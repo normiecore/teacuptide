@@ -5,7 +5,8 @@ extends RefCounted
 ## What an animal wears is one of these garments with at = "friend" and who = its key: "crab:<uid>" for a small crab,
 ## "animal:<uid>" for one of core/kin.gd, and "named:<id>" for one of core/named.gd, at home too: see Kin.key(). Nothing about clothes is saved with the animal itself.
 ## `loved` has the kinds whose favourite the player has found. A garment may also have "own", the key of somebody who came
-## with it, and later "material" and "finish", which look_of passes on to whoever draws it.
+## with it, and later "material" and "finish", which look_of passes on to whoever draws it. What one made of cloth keeps is
+## in core/tailoring.gd.
 
 const PEGS := {"short_washing_line": 2, "washing_line": 4, "long_washing_line": 6, "towel_rail": 1}
 const OWN := "own"  ## Among the dyes, in place of a flower: the colour a garment came with.
@@ -140,6 +141,8 @@ static func look_of(item: Dictionary) -> Dictionary:
 			out[more] = item[more]
 	if Knitted.is_knitted(item.id):
 		out.dye = Knitted.code(item)
+	elif Tailoring.could_be(item.id):
+		out.dye = Tailoring.code(item)
 	if Laundry.is_wet(item):
 		out.wet = Laundry.stage(item)
 	return out
@@ -275,7 +278,10 @@ static func answer(sim: Sim, item: Dictionary, who: String, kind: String) -> Str
 
 
 ## What it was dyed with, or the wool there is most of in it. Null for its own colour.
+## Something made of cloth goes by the first colour in it.
 static func colour_of(item: Dictionary) -> Variant:
+	if item.dye == null and not Weaving.tidy(item.get("woven")).is_empty() and dyes().has(Weaving.tidy(item.woven)[0]):
+		return Weaving.tidy(item.woven)[0]
 	return Knitted.dye_of(Scarves.wools(item)[0]) if about(item.id).has("knit") and not item.get("runs", []).is_empty() else item.dye
 
 
@@ -386,13 +392,9 @@ static func flowers(sim: Sim) -> Array:
 ## What is still missing for a garment, by material.
 static func short_of(sim: Sim, id: String) -> Dictionary:
 	var out := {}
-	var cost: Dictionary = about(id).get("cost", {})
+	var cost := Tailoring.price(sim, id) if about(id).has("cost") else {}
 	for what: String in cost:
-		var have := Carry.at_hand(sim, what)
-		if what == "flower":
-			have = 0
-			for f: String in flowers(sim):
-				have += int(sim.state.bag.gifts[f])
+		var have := Tailoring.at_hand(sim, what)
 		if have < int(cost[what]):
 			out[what] = int(cost[what]) - have
 	return out
@@ -406,20 +408,16 @@ static func can_sew(sim: Sim, id: String) -> bool:
 static func sew(sim: Sim, id: String, now: float) -> Dictionary:
 	if not can_sew(sim, id):
 		return {}
-	var cost: Dictionary = about(id).cost
 	var petals := []
-	for what: String in cost:
-		if what != "flower":
-			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - int(cost[what])
-			continue
-		while petals.size() < int(cost.flower):
-			# One of each kind while there are different ones, but never the last of a kind while there are more of another.
-			var from := flowers(sim)
-			var fresh := from.filter(func(f: String) -> bool: return f not in petals and (int(sim.state.bag.gifts[f]) > 1 or int(sim.state.bag.gifts[from[0]]) < 2))
-			var f: String = fresh[0] if not fresh.is_empty() else from[0]
-			petals.append(f)
-			sim.give_away(f)
+	while petals.size() < int(about(id).cost.get("flower", 0)):
+		# One of each kind while there are different ones, but never the last of a kind while there are more of another.
+		var from := flowers(sim)
+		var fresh := from.filter(func(f: String) -> bool: return f not in petals and (int(sim.state.bag.gifts[f]) > 1 or int(sim.state.bag.gifts[from[0]]) < 2))
+		var f: String = fresh[0] if not fresh.is_empty() else from[0]
+		petals.append(f)
+		sim.give_away(f)
 	var item := _add(sim, id, now)
+	Tailoring.pay(sim, item)
 	if not petals.is_empty():
 		item.dye = petals[0]  # A crown is the colour of what it was made from.
 	sim.mark_seen("sewed")

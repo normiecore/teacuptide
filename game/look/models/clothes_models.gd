@@ -18,7 +18,7 @@ const FLIES := [0.135, 0.095, 0.060, 0.030]  ## How far a hem goes, dry to dripp
 const INDOORS := 0.010  ## On a rail there is only a draught.
 
 static var _made := {}
-static var _knitted: Array[String] = []  ## Which of them are knitted, the oldest first. No two pieces are alike, so only some are kept.
+static var _knitted: Array[String] = []  ## Which of them are knitted or of cloth somebody wove, the oldest first. No two pieces are alike, so only some are kept.
 const MOST_KNITTED := 60
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
@@ -40,6 +40,7 @@ static func limbs(id: String) -> Array:
 		"knit_jumper", "knit_patterned", "knit_cable": return [Color(Wardrobe.about(id).base), DENIM]
 		"knit_poncho": return [CREAM, DENIM]
 		"knit_robe": return [Color(Wardrobe.about(id).base), SKIN]
+		"winter_coat": return [Color(Wardrobe.about(id).base), DENIM]
 	return [SKIN, DENIM]
 
 
@@ -81,6 +82,8 @@ static func arm(id: String, dye: String, side: float) -> Mesh:
 				TaughtModels.robe_sleeve(m, side)
 			else:
 				KnittedModels.sleeve(m, side)
+		elif id == "winter_coat":
+			ClothModels.sleeve(m, side)
 		else:
 			_arm(m, limbs(id)[0], side, limbs(id)[0] != SKIN), 9)
 
@@ -115,6 +118,8 @@ static func cheeks() -> Mesh:
 static func _keep(key: String, id: String, dye: String, draw: Callable, seed_value: int) -> Mesh:
 	if Knitted.is_knitted(id) and not Knitted.is_code(dye):
 		dye = Knitted.PLAIN
+	if ClothModels.is_layered(id) and not Tailoring.is_code(dye):
+		dye = ClothModels.PLAIN
 	var full := key + "/" + dye
 	if not _made.has(full):
 		if Knitted.is_code(dye):
@@ -125,9 +130,16 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 				draw.call(m)
 				_made[wool] = m.mesh()
 			_made[full] = KnittedModels.paint(_made[wool], id, dye)
-			_knitted.append(full)
-			if _knitted.size() > MOST_KNITTED:
-				_made.erase(_knitted.pop_front())
+			_keep_some(full)
+		elif Tailoring.is_code(dye):
+			var raw := key + "/cloth"
+			if not _made.has(raw):
+				var m := MeshKit.new(seed_value)
+				m.usual = STUFFS.get(id, "cloth")
+				draw.call(m)
+				_made[raw] = m.mesh()
+			_made[full] = ClothModels.paint(_made[raw], id, dye, ClothModels.HUNG_HAT if key.begins_with("hung:") and Wardrobe.about(id).slot == "head" else Vector3.UP)
+			_keep_some(full)
 		elif dye == "" or not Wardrobe.dyes().has(dye):
 			var m := MeshKit.new(seed_value)
 			m.usual = STUFFS.get(id, "smooth" if key == "shoe" else "cloth")
@@ -136,6 +148,13 @@ static func _keep(key: String, id: String, dye: String, draw: Callable, seed_val
 		else:
 			_made[full] = _repaint(_keep(key, id, "", draw, seed_value), Color(Wardrobe.about(id).base), Color(Wardrobe.dyes()[dye]))
 	return _made[full]
+
+
+## There are as many looks as pieces, so only the newest are kept.
+static func _keep_some(full: String) -> void:
+	_knitted.append(full)
+	if _knitted.size() > MOST_KNITTED:
+		_made.erase(_knitted.pop_front())
 
 
 ## The same piece with what the day left on it, and as wet as it is. `worn` is what Wardrobe.look_of() gives. Earth and sand lie
@@ -242,6 +261,8 @@ static func _torso(m: MeshKit, id: String) -> void:
 		KnittedModels.torso(m, id)
 		return
 	match id:
+		"winter_coat":
+			ClothModels.coat(m)
 		"yellow_coat":
 			_cone(m, 0.98, 0.36, 0.17, 0.34, Color("f2b632"))
 		"striped_shirt":
@@ -544,6 +565,8 @@ static func _hung(m: MeshKit, id: String) -> void:
 		KnittedModels.hung(m, id)
 		return
 	match id:
+		"winter_coat":
+			ClothModels.coat_hung(m)
 		"yellow_coat":
 			_top(m, 0.34, 0.68, Color("f2b632"), Color("f2b632"), 0.14)
 			for i in 3:

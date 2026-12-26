@@ -365,7 +365,7 @@ func _laid_out(item: Dictionary) -> Dictionary:
 
 static func short_name(called: String) -> String:
 	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks",
-		"Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
+		"Winter coat": "Coat", "Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.
@@ -420,6 +420,7 @@ func sew(id: String) -> void:
 		return
 	game.hud.cloth.open = false
 	game.satchel.linger = 3.2
+	var before: Dictionary = Wardrobe.worn(sim).get(Wardrobe.about(id).slot, {})
 	Wardrobe.wear(sim, int(item.uid), game.clock.now())
 	var person: PersonModel = game.person
 	person.action = "tie"
@@ -447,10 +448,27 @@ func sew(id: String) -> void:
 		_flourish()
 		game.buzz(0.4)
 		game.hands.puff(person.global_position + Vector3(0, 0.6, 0), 0.7)
+		if item.has("woven"):  # Cloth takes a while to weave, so it can be had back.
+			game.arrange.offer_undo(_place_of(item), _unpick.bind(int(item.uid), int(before.get("uid", -1))))
 		if game.sim.seen("undressed"):
 			game.hud.say(Wardrobe.about(id).name + ".", 2.0)
 		else:
 			game.hud.say("%s. %s" % [Wardrobe.about(id).name, game.words.home.worn_new], 5.0))
+
+
+## What has only just been sewn is cloth again, and what they had on before is back on.
+func _unpick(uid: int, before: int) -> void:
+	if not Tailoring.unpick(game.sim, uid):
+		game.hud.say(game.words.hints.undo_not, 4.0)
+		return
+	if Wardrobe.by_uid(game.sim, before).get("at") == "basket":
+		Wardrobe.wear(game.sim, before, game.clock.now())
+	refresh()
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("cloth", 0.9, 0.8)
+	game.buzz(0.2)
+	game.save()
 
 
 # --- Dyeing -----------------------------------------------------------------------------------------------------------
@@ -1086,9 +1104,10 @@ func act_for(thing: Dictionary) -> void:
 
 func _to_sew(id: String) -> Dictionary:
 	var about := Wardrobe.about(id)
-	var thing := {"kind": "sew", "id": id, "picture": picture(id, ""), "under": "%d flowers" % int(about.cost.flower) if about.cost.has("flower") else Satchel.list(about.cost), "name": short_name(about.name)}
-	if not about.cost.has("flower"):
-		thing.cost = about.cost
+	var cost := Tailoring.price(game.sim, id)
+	var thing := {"kind": "sew", "id": id, "picture": picture(id, Tailoring.would_be(game.sim, id)), "under": "%d flowers" % int(cost.flower) if cost.has("flower") else Satchel.list(cost), "name": short_name(about.name)}
+	if not cost.has("flower"):
+		thing.cost = cost
 	return thing
 
 

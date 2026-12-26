@@ -42,6 +42,7 @@ static func keep(sim: Sim, loom: Dictionary, stripes: Array) -> int:
 	bag.material_sources.get_or_add(CLOTH, sim.state.crab.place)
 	sim.state.cloth = stripes.duplicate()
 	loom.look.erase("stripes")
+	sim.mark_seen("made:" + CLOTH)
 	sim.dirty = true
 	return stripes.size()
 

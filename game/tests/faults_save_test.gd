@@ -521,6 +521,8 @@ func _lived_in() -> Dictionary:
 	h.wardrobe.items.append({"uid": 880, "id": "knit_cowl", "dye": null, "runs": [["ginger", 20], ["silk.moonflower", 16]], "at": "friend", "who": "animal:1", "given_utc": now - 5000.0, "thanked": false, "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	h.wardrobe.loved = ["biscuit"]
 	h.wardrobe.items[-1].first_dye = "sea_daisy"
+	h.wardrobe.items.append({"uid": 881, "id": "winter_coat", "dye": null, "woven": ["taro", "white"], "buttons": "clay", "lining": [["wool", 25], ["silk.ginger", 15]], "at": "line", "line_uid": 1, "peg": 3, "hung_utc": now - 50.0, "worn_utc": null})
+	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
 	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
