@@ -1300,17 +1300,17 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 			return c.darkened(0.10 * sin(p.y * 60.0 + 3.0 * sin(p.x * 9.0))).lerp(Color("b8564a") if p.z > -0.02 else Color("5d8a92"), 0.75 * smoothstep(0.78, 1.0, spot))
 	# The post that it was put on.
 	m.stuff = "wood"
-	Kitchenware.slab(m, Vector3(0, 0.030, 0), Vector3(0.460, 0.060, 0.400), Kitchenware.grain(m, Color("7a5238")), 5.0, Vector3.ZERO, 28)
-	Kitchenware.slab(m, Vector3(0, 0.078, 0), Vector3(0.320, 0.040, 0.280), Kitchenware.grain(m, Color("8c6044")), 5.0, Vector3.ZERO, 28)
+	Kitchenware.slab(m, Vector3(0, 0.030, 0), Vector3(0.460, 0.060, 0.400), Kitchenware.grain(m, Color("7a5238")), 5.0, Vector3.ZERO, 20)
+	Kitchenware.slab(m, Vector3(0, 0.078, 0), Vector3(0.320, 0.040, 0.280), Kitchenware.grain(m, Color("8c6044")), 5.0, Vector3.ZERO, 20)
 	Kitchenware.slab(m, Vector3(0, 0.300, -0.030), Vector3(0.150, 0.460, 0.140), Kitchenware.grain(m, Color("8c6044"), false), 6.0, Vector3.ZERO, 20)
 	# From a curl at its foot up through the belly to the neck.
 	m.stuff = stuff
-	m.tube([Vector3(0, 0.300, 0.205), Vector3(0, 0.250, 0.165), Vector3(0, 0.205, 0.205), Vector3(0, 0.230, 0.262), Vector3(0, 0.320, 0.262), Vector3(0, 0.420, 0.180), Vector3(0, 0.560, 0.090), Vector3(0, 0.740, 0.070), Vector3(0, 0.900, 0.110)], [0.026, 0.030, 0.036, 0.044, 0.060, 0.098, 0.150, 0.185, 0.150], old.call(body), 18, 34)
+	m.tube([Vector3(0, 0.300, 0.205), Vector3(0, 0.250, 0.165), Vector3(0, 0.205, 0.205), Vector3(0, 0.230, 0.262), Vector3(0, 0.320, 0.262), Vector3(0, 0.420, 0.180), Vector3(0, 0.560, 0.090), Vector3(0, 0.740, 0.070), Vector3(0, 0.900, 0.110)], [0.026, 0.030, 0.036, 0.044, 0.060, 0.098, 0.150, 0.185, 0.150], old.call(body), 14, 22)
 	for i in 5:  # Carved bands across its front.
 		var y: float = [0.455, 0.545, 0.640, 0.735, 0.825][i]
 		var z: float = [0.148, 0.102, 0.080, 0.070, 0.086][i]
 		var r: float = [0.114, 0.146, 0.170, 0.186, 0.172][i]
-		m.surf(12, 4, func(u: float, v: float) -> Vector3:
+		m.surf(10, 4, func(u: float, v: float) -> Vector3:
 			var a := lerpf(-0.92, 0.92, u)
 			var out: float = r + [0.0, 0.016, 0.022, 0.016, 0.0][roundi(v * 4)] * cos(a * 1.45)
 			return Vector3(sin(a) * out, y - 0.020 * cos(a * 1.6) + (v - 0.5) * 0.078, z + cos(a) * out * 0.96 + 0.004), old.call(tints[1]), false, true)
@@ -1319,7 +1319,7 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 	_place(m, axis, func() -> void:
 		var stripes: Callable = old.call(tints[3])
 		var plain: Callable = old.call(tints[2])
-		m.surf(28, 36, func(u: float, v: float) -> Vector3:
+		m.surf(22, 22, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var turns := v * 4.2 + u
 			var ridge := pow(absf(sin(turns * PI)), 0.55)
@@ -1331,45 +1331,45 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 	m.stuff = stuff
 	# The rim of the shell, like a ruff.
 	var neck := Transform3D(Basis(Vector3.RIGHT, 0.95), Vector3(0, 0.880, 0.020))
-	_place(m, neck, func() -> void: _ring(m, Vector3.ZERO, Vector3.UP, 0.232, 0.038, old.call(tints[4]), 9, 34))
+	_place(m, neck, func() -> void: _ring(m, Vector3.ZERO, Vector3.UP, 0.232, 0.038, old.call(tints[4]), 6, 24))
 	_place(m, neck, func() -> void:
-		for i in 12:
-			var a := (i + 0.5) * TAU / 12.0
-			m.ball(Vector3(cos(a) * 0.246, 0.030, sin(a) * 0.246), Vector3(0.017, 0.013, 0.017), gold, 7, 4))
+		for i in 9:
+			var a := (i + 0.5) * TAU / 9.0
+			m.ball(Vector3(cos(a) * 0.246, 0.030, sin(a) * 0.246), Vector3(0.017, 0.013, 0.017), gold, 6, 3))
 	# The head.
 	var head := Vector3(0, 1.010, 0.190)
-	m.ball(head, Vector3(0.205, 0.150, 0.170), old.call(body), 26, 16)
-	m.ball(head + Vector3(0, -0.062, 0.070), Vector3(0.140, 0.070, 0.096), old.call(tints[1]), 18, 10)
+	m.ball(head, Vector3(0.205, 0.150, 0.170), old.call(body), 20, 12)
+	m.ball(head + Vector3(0, -0.062, 0.070), Vector3(0.140, 0.070, 0.096), old.call(tints[1]), 14, 6)
 	for s: float in [-1.0, 1.0]:
 		m.tube([head + Vector3(s * 0.070, 0.100, 0.030), head + Vector3(s * 0.088, 0.200, 0.045), head + Vector3(s * 0.096, 0.300, 0.050)], [0.036, 0.029, 0.036], old.call(body), 10, 6)
 		var eye := head + Vector3(s * 0.098, 0.350, 0.055)
 		m.stuff = "eye" if paint != "" else "wood"
-		m.ball(eye, 0.074, Color("fff6e2") if paint != "" else Color("cbbba0"), 18, 12)
+		m.ball(eye, 0.074, Color("fff6e2") if paint != "" else Color("cbbba0"), 14, 9)
 		m.stuff = "eye"
-		m.ball(eye + Vector3(-s * 0.010, 0.004, 0.047), Vector3(0.036, 0.040, 0.032), Color("2a2730") if paint != "" else Color("6a5a4c"), 14, 8)
+		m.ball(eye + Vector3(-s * 0.010, 0.004, 0.047), Vector3(0.036, 0.040, 0.032), Color("2a2730") if paint != "" else Color("6a5a4c"), 13, 6)
 		m.ball(eye + Vector3(-s * 0.010 - 0.012, 0.022, 0.074), 0.0095, Color("ffffff") if paint != "" else Color("b8a78c"), 7, 5)
 		m.stuff = stuff
-		m.ball(eye + Vector3(0, 0.022, -0.012), Vector3(0.081, 0.064, 0.074), old.call(body), 16, 8)  # A lid, half up.
-		m.ball(head + Vector3(s * 0.140, -0.020, 0.112), Vector3(0.034, 0.026, 0.020), body.lerp(Color("ff9f8a"), 0.6) if paint != "" else body.darkened(0.08), 10, 6)
-		m.tube([head + Vector3(s * 0.050, 0.060, 0.150), head + Vector3(s * 0.110, 0.105, 0.250), head + Vector3(s * 0.190, 0.075, 0.300), head + Vector3(s * 0.250, 0.100, 0.290)], [0.012, 0.010, 0.008, 0.005], gold, 6, 12)
+		m.ball(eye + Vector3(0, 0.022, -0.012), Vector3(0.081, 0.064, 0.074), old.call(body), 14, 6)  # A lid, half up.
+		m.ball(head + Vector3(s * 0.140, -0.020, 0.112), Vector3(0.034, 0.026, 0.020), body.lerp(Color("ff9f8a"), 0.6) if paint != "" else body.darkened(0.08), 8, 5)
+		m.tube([head + Vector3(s * 0.145, 0.060, 0.085), head + Vector3(s * 0.225, 0.150, 0.130), head + Vector3(s * 0.300, 0.255, 0.120), head + Vector3(s * 0.300, 0.350, 0.060)], [0.013, 0.011, 0.009, 0.005], gold, 5, 10)
 	# A smile, cut deep.
 	m.stuff = "smooth"
 	m.tube(range(9).map(func(i: int) -> Vector3:
 		var x := lerpf(-0.082, 0.082, i / 8.0)
-		return head + Vector3(x, -0.066 + 3.6 * x * x, 0.168 - 2.4 * x * x)), [0.005, 0.008, 0.010, 0.011, 0.011, 0.011, 0.010, 0.008, 0.005], Color("6e2a2a") if paint != "" else Color("5a4a3e"), 6, 16)
+		return head + Vector3(x, -0.066 + 3.6 * x * x, 0.168 - 2.4 * x * x)), [0.005, 0.008, 0.010, 0.011, 0.011, 0.011, 0.010, 0.008, 0.005], Color("6e2a2a") if paint != "" else Color("5a4a3e"), 5, 10)
 	# Two small legs on each side, folded round it.
 	m.stuff = stuff
 	for s: float in [-1.0, 1.0]:
 		for i in 2:
 			var y := 0.690 - 0.120 * i
-			m.tube([Vector3(s * 0.130, y, 0.090), Vector3(s * 0.262 - s * 0.030 * i, y + 0.020, 0.140), Vector3(s * 0.250 - s * 0.040 * i, y - 0.090, 0.230), Vector3(s * 0.160 - s * 0.030 * i, y - 0.170, 0.262 + 0.010 * i)], [0.036, 0.036, 0.027, 0.008], old.call(body.lightened(0.06)), 9, 14)
+			m.tube([Vector3(s * 0.130, y, 0.090), Vector3(s * 0.262 - s * 0.030 * i, y + 0.020, 0.140), Vector3(s * 0.250 - s * 0.040 * i, y - 0.090, 0.230), Vector3(s * 0.160 - s * 0.030 * i, y - 0.170, 0.262 + 0.010 * i)], [0.036, 0.036, 0.027, 0.008], old.call(body.lightened(0.06)), 6, 6)
 	# One claw is its own, held up and hallooing. The other is what was missing.
 	var arm := func(s: float) -> void:
-		m.tube([Vector3(s * 0.150, 0.800, 0.150), Vector3(s * 0.310, 0.750, 0.205), Vector3(s * 0.385, 0.830, 0.230)], [0.052, 0.050, 0.044], old.call(body), 12, 10)
+		m.tube([Vector3(s * 0.150, 0.800, 0.150), Vector3(s * 0.310, 0.750, 0.205), Vector3(s * 0.385, 0.830, 0.230)], [0.052, 0.050, 0.044], old.call(body), 10, 7)
 	arm.call(-1.0)
 	_place(m, Transform3D(Basis(Vector3.BACK, 0.22), Vector3(-0.392, 0.865, 0.235)), func() -> void: _claw(m, old.call(body.lightened(0.04)), old.call(tints[1])))
 	m.stuff = "eye" if paint != "" else "wood"
-	_ring(m, Vector3(-0.390, 0.850, 0.233), Vector3(-0.25, 1, 0).normalized(), 0.047, 0.014, gold, 7, 18)
+	_ring(m, Vector3(-0.390, 0.850, 0.233), Vector3(-0.25, 1, 0).normalized(), 0.047, 0.014, gold, 5, 14)
 	m.stuff = stuff
 	arm.call(1.0)
 	var hand_: String = of.get("hand", "")
@@ -1377,7 +1377,7 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 	var at := Transform3D(Basis(Vector3.BACK, -0.22), Vector3(0.392, 0.865, 0.235))
 	match hand_:
 		"planks":  # Sawn and pegged, and left as wood.
-			_ring(m, Vector3(0.390, 0.850, 0.233), Vector3(0.25, 1, 0).normalized(), 0.047, 0.014, _metal(m, COPPER, of), 7, 18)
+			_ring(m, Vector3(0.390, 0.850, 0.233), Vector3(0.25, 1, 0).normalized(), 0.047, 0.014, _metal(m, COPPER, of), 5, 14)
 			m.stuff = "wood"
 			var grain := func(_u: float, _v: float, p: Vector3) -> Color: return Color("c08a52").darkened(0.12 + 0.12 * sin(p.x * 120.0 + 2.0 * sin(p.y * 14.0)))
 			_place(m, at * Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO), func() -> void: _claw(m, grain, grain))
@@ -1387,8 +1387,8 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 			m.stuff = "wood"
 			var pale := func(_u: float, _v: float, p: Vector3) -> Color: return DRIFT.darkened(0.10 + 0.09 * sin(p.x * 150.0 + 2.5 * sin(p.y * 12.0)))
 			_place(m, at, func() -> void:
-				m.tube([Vector3(0, -0.050, 0), Vector3(0.004, 0.060, 0), Vector3(-0.050, 0.150, 0.006), Vector3(-0.076, 0.240, 0.010), Vector3(-0.030, 0.325, 0.016)], [0.040, 0.054, 0.045, 0.034, 0.009], pale, 10, 16)
-				m.tube([Vector3(0.010, 0.050, 0), Vector3(0.070, 0.130, 0.010), Vector3(0.088, 0.200, 0.014), Vector3(0.052, 0.262, 0.018)], [0.044, 0.036, 0.024, 0.007], pale, 9, 12))
+				m.tube([Vector3(0, -0.050, 0), Vector3(0.004, 0.060, 0), Vector3(-0.050, 0.150, 0.006), Vector3(-0.076, 0.240, 0.010), Vector3(-0.030, 0.325, 0.016)], [0.040, 0.054, 0.045, 0.034, 0.009], pale, 9, 11)
+				m.tube([Vector3(0.010, 0.050, 0), Vector3(0.070, 0.130, 0.010), Vector3(0.088, 0.200, 0.014), Vector3(0.052, 0.262, 0.018)], [0.044, 0.036, 0.024, 0.007], pale, 8, 8))
 			for i in 3:
 				m.stuff = "rope"
 				_ring(m, Vector3(0.384 + 0.004 * i, 0.828 + 0.019 * i, 0.231), Vector3(0.25, 1, 0).normalized(), 0.050, 0.0115, ROPE.darkened(0.06 * i), 5, 18)
@@ -1404,11 +1404,11 @@ static func _figurehead(m: MeshKit, of: Dictionary) -> void:
 
 ## A claw held up, its large finger to the outside, by the wrist.
 static func _claw(m: MeshKit, color: Callable, inner: Callable) -> void:
-	m.ball(Vector3(-0.004, 0.092, 0), Vector3(0.094, 0.098, 0.070), color, 18, 12)
-	m.tube([Vector3(-0.040, 0.120, 0), Vector3(-0.094, 0.200, 0.004), Vector3(-0.084, 0.285, 0.008), Vector3(-0.014, 0.345, 0.012)], [0.056, 0.054, 0.040, 0.007], color, 12, 14)
-	m.tube([Vector3(0.036, 0.128, 0.004), Vector3(0.078, 0.190, 0.008), Vector3(0.076, 0.246, 0.010), Vector3(0.034, 0.292, 0.012)], [0.042, 0.038, 0.026, 0.006], color, 10, 12)
+	m.ball(Vector3(-0.004, 0.092, 0), Vector3(0.094, 0.098, 0.070), color, 14, 9)
+	m.tube([Vector3(-0.040, 0.120, 0), Vector3(-0.094, 0.200, 0.004), Vector3(-0.084, 0.285, 0.008), Vector3(-0.014, 0.345, 0.012)], [0.056, 0.054, 0.040, 0.007], color, 9, 9)
+	m.tube([Vector3(0.036, 0.128, 0.004), Vector3(0.078, 0.190, 0.008), Vector3(0.076, 0.246, 0.010), Vector3(0.034, 0.292, 0.012)], [0.042, 0.038, 0.026, 0.006], color, 8, 8)
 	for i in 3:  # Teeth.
-		m.ball(Vector3([-0.044, -0.046, -0.032][i], 0.200 + 0.036 * i, 0.010), 0.0135, inner, 7, 5)
+		m.ball(Vector3([-0.044, -0.046, -0.032][i], 0.200 + 0.036 * i, 0.010), 0.0135, inner, 6, 3)
 
 
 # --- A ferry's ticket things ------------------------------------------------------------------------------------------

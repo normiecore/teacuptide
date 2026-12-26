@@ -42,7 +42,7 @@ static func small() -> ArrayMesh:
 ## The large one, for both arms: 0.8 across, with the end of something long standing out of it.
 static func big() -> ArrayMesh:
 	if not _made.has("big"):
-		_made.big = _lump(Vector3(0.325, 0.265, 0.280), 46, 30, 22, 8, 1.45)
+		_made.big = _lump(Vector3(0.360, 0.255, 0.300), 40, 26, 14, 7, 1.45)
 	return _made.big
 
 
@@ -69,7 +69,7 @@ static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int, co
 		var middle := Vector3(cos(a) * sqrt(1 - y * y), y, sin(a) * sqrt(1 - y * y))
 		if middle.dot(CORNER) > 0.80:
 			continue
-		for i in r.randi_range(3, 5):
+		for i in r.randi_range(3, 5 if coarse == 1.0 else 4):
 			var d := (middle + Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * 0.20).normalized()
 			_barnacle(m, where.call(d) - d * 0.004, (d + Vector3(0, 0.1, 0)).normalized(), r.randf_range(0.015, 0.028) * coarse, r)
 	if coarse > 1.0:
