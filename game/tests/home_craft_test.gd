@@ -365,7 +365,7 @@ func loom() -> void:
 	await picture("keep_cloth")
 	await tap_on_cloth("cloth")
 	await until(func() -> bool: return int(sim.state.bag.materials.get("cloth", 0)) == 2, "two stripes come off as two pieces of cloth")
-	check(int(sim.state.bag.materials.fibre) == 2 and not it.look.has("stripes") and sim.state.cloth == ["taro", "pigface"], "for two grass, and it keeps its colours: %s" % [sim.state.cloth])
+	check(int(sim.state.bag.materials.fibre) == 0 and not it.look.has("stripes") and sim.state.cloth == ["taro", "pigface"], "for four grass, and it keeps its colours: %s" % [sim.state.cloth])
 	await back_to_normal("after keeping the cloth")
 	var rug := sim.place_stored("woven_rug", Vector2i(2, 4), 0, main.clock.now())
 	main.home.refresh()

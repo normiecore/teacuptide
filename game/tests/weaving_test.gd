@@ -8,9 +8,9 @@ func _loom(stripes: Array) -> Dictionary:
 
 func case_a_piece_for_every_stripe() -> void:
 	var s := fresh()
-	with(s, {"fibre": 3})
+	with(s, {"fibre": 5})
 	var loom := _loom(["taro", "white"])
-	check(Weaving.keep(s, loom, loom.look.stripes) == 2 and int(s.state.bag.materials.cloth) == 2 and int(s.state.bag.materials.fibre) == 1, "two for two grass")
+	check(Weaving.keep(s, loom, loom.look.stripes) == 2 and int(s.state.bag.materials.cloth) == 2 and int(s.state.bag.materials.fibre) == 1, "two for four grass")
 	check(not loom.look.has("stripes") and Materials.shown(s).has("cloth"), "the loom is empty and the satchel counts cloth")
 	loom = _loom(["taro", "white"])
 	check(Weaving.keep(s, loom, loom.look.stripes) == 0 and loom.look.stripes.size() == 2 and int(s.state.bag.materials.fibre) == 1, "nothing is taken when there is too little")
