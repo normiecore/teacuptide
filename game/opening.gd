@@ -102,6 +102,7 @@ const TOGETHER := [
 	preload("res://core/presents.gd"),
 	preload("res://core/purpose.gd"),
 	preload("res://core/recent.gd"),
+	preload("res://core/layered.gd"),
 	preload("res://core/refine.gd"),
 	preload("res://core/residents.gd"),
 	preload("res://core/retold.gd"),
