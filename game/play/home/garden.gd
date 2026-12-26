@@ -515,7 +515,7 @@ func _take_back(crow: Dictionary, item: Dictionary) -> void:
 
 ## Clothes nobody has on that would fit it. It has no feet.
 func _spare() -> Array:
-	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot != "feet")
+	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot not in ["feet", Linen.SLOT])
 
 
 # --- The hive ----------------------------------------------------------------------------------------------------------

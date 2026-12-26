@@ -213,6 +213,7 @@ func _tell_friends() -> void:
 ## Whatever was going on in here is over.
 func _let_go() -> void:
 	moving_stairs = false
+	game.tea_guests.part()  # First, so that whoever lives here goes out with the others.
 	game.housemates.go_out()
 	game.shelf.finish()
 	game.hands.cancel()
@@ -343,6 +344,7 @@ func step(dt: float) -> void:
 	game.build.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
+	game.tea.step(dt)
 	game.housemates.step(dt)
 	game.postcards.step(dt)
 	if not on():
@@ -379,6 +381,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var near: float = game.hands.gap_to_thing
 	if not thing.is_empty() and game.chores.help(int(thing.uid)):
 		game._call(thing)
+		return
+	if game.tea_guests.tap(at, thing, near):
 		return
 	var door := INF
 	for point in room.door_points():

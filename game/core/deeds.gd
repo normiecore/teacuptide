@@ -22,11 +22,12 @@ extends RefCounted
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
-## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
+## {"hung": 1} is so many pieces of washing out on the lines in the garden now.
+## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at, hung.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "hung"]
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
@@ -34,7 +35,7 @@ const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed"
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg"]
 ## Kinds that can stop being so.
-const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at"]
+const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung"]
 
 
 ## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
@@ -243,6 +244,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"garden": return Rooms.garden(sim).plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
+		"hung": return Laundry.hung(sim)
 	return 0
 
 

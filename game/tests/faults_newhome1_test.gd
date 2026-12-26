@@ -216,6 +216,7 @@ func case_tea_waits_for_whoever_is_eating() -> void:
 	var cloth: Cloth = main.hud.cloth
 	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the leaves are laid out")
 	await tap_at(cloth.middle_of(0))
+	await tap_act()
 	var tea: Node = main.furniture.sets.kitchen
 	check(not tea._tea.is_empty(), "it is poured")
 	await until(func() -> bool: return main.hud.satchel_shown(), "the cloth is away")

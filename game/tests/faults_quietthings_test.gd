@@ -237,7 +237,7 @@ func case_a_call_changes_nothing_by_itself() -> void:
 	await quiet_home([["knitting_basket", 3, 3]])
 	var knits := pastime("knitting")
 	knits.kept().merge({"runs": [["ginger", 12]], "told": true, "shown": true}, true)
-	main.pastimes.use(thing("knitting_basket"))
+	knits.sit_down(thing("knitting_basket"))
 	await until(func() -> bool: return main.pastimes.now == knits, "knitting", 30.0)
 	await wait(4.0)
 	touch(on_screen(knits._work.global_transform * KnittingModels.END_AT), true)

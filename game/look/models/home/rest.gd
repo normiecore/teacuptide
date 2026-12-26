@@ -30,6 +30,11 @@ const MATTER := {"log_stool": "wood", "floor_cushion": "cloth", "deck_chair": "w
 const IN_BATH := [Vector3(0.30, -0.15, 0), -PI * 0.5, "floor"]
 
 
+## A bath whose towel is wet stands there without it.
+static func drawn(thing: Dictionary, sim: Sim) -> String:
+	return Linen.drawn(sim, thing, ObjectModels.shown_as(thing.id, sim.is_on(thing)))
+
+
 ## A round sawn off a washed-up trunk, bark on the outside and rings on top.
 static func _log_stool(m: MeshKit) -> void:
 	var bark := Color("7f624c")
@@ -284,8 +289,12 @@ static func _swing_bench__swing(m: MeshKit) -> void:
 	m.stuff = ""
 
 
+static func _bath_tub_bare(m: MeshKit) -> void:
+	_bath_tub(m, false)
+
+
 ## An oval tub of staves with brass round it, on four stones that hold their heat, and more foam than it needs.
-static func _bath_tub(m: MeshKit) -> void:
+static func _bath_tub(m: MeshKit, with_towel := true) -> void:
 	m.part(1, "set")
 	for x: float in [-0.52, 0.52]:
 		for z: float in [-0.24, 0.24]:
@@ -328,8 +337,9 @@ static func _bath_tub(m: MeshKit) -> void:
 		var big: float = [0.115, 0.065, 0.09, 0.05, 0.10][i % 5]
 		m.ball(Vector3(at.x, 0.555 + 0.235 * (1.0 - pow(r / 0.90, 2.4)) + big * 0.22, at.z), Vector3(big * 1.2, big, big * 1.15), foam.lerp(Color("cfe6ee"), 0.75 * float(i % 4 == 1)), 7, 5)
 	m.glow = 0.0
-	m.part(6, "drape")  # A towel over the near side.
-	_cloth_over(m, -0.46, 0.60, 0.455, 0.125)
+	if with_towel:
+		m.part(6, "drape")  # A towel over the near side.
+		_cloth_over(m, -0.46, 0.60, 0.455, 0.125)
 
 
 ## A towel hung over the edge of the bath: down the outside, over the rim and a little way in.

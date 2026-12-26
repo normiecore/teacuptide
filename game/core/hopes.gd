@@ -85,7 +85,7 @@ static func pick(sim: Sim, hope: String) -> void:
 
 ## False for something from a later version of the game.
 static func _known(sim: Sim, hope: String) -> bool:
-	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "stage": sim.content.objects, "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
+	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "stage": sim.content.objects, "knit": Wardrobe.garments(), "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
 
 
 static func _came_true(sim: Sim, hope: String) -> bool:
@@ -95,6 +95,7 @@ static func _came_true(sim: Sim, hope: String) -> bool:
 		"build": return _has(sim, id) and Sites.of(Sites.standing(sim).get("id", "")) != id  # Or it is a second one, still to be built.
 		"stage": return Stages.standing(sim, id).is_empty()
 		"favour": return favour(sim, id).is_empty()
+		"knit": return Fleece.wish(sim).get("what", "") != id  # Begun, or no longer wished for.
 		"animal": return sim.creature_step(id) != "" or sim.needs_met(id)
 	return true
 
@@ -146,6 +147,14 @@ static func now(sim: Sim) -> Dictionary:
 			var wants := Stages.wants(sim, thing)
 			out.merge({"id": "hope_stage", "at": "thing", "uid": int(thing.uid), "words": {"thing": sim.content.name_of(id).to_lower(), "stage": stage.name.to_lower(), "wants": Satchel.list(wants)},
 				"have": Stages.count(stage.cost) - Stages.count(wants), "need": Stages.count(stage.cost), "names": Names.called(sim.content, id)}, true)
+		"knit":
+			var wish := Fleece.wish(sim)
+			out.merge({"id": "hope_knit", "words": {"thing": str(Wardrobe.about(id).name).to_lower()}, "have": wish.have, "need": wish.need}, true)
+			var baskets: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "knitting_basket")
+			if wish.have >= wish.need:  # There is enough, so it is time to knit.
+				out.merge({"id": "hope_knit_it", "have": 0, "need": 0}, true)
+				if not baskets.is_empty():
+					out.merge({"at": "thing", "uid": int(baskets[0].uid)}, true)
 		"favour":
 			var f := favour(sim, id)
 			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.

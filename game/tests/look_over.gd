@@ -40,6 +40,10 @@ var PAGES := {
 		main.cooking.open_page()
 		main.crabs.book.show_one("island_crumble"),
 	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
+	"scarves": func() -> void:
+		_some_scarves()
+		main.pastimes.named("knitting").tray.open(-1, 1),
+	"scarf_length": func() -> void: main.pastimes.named("knitting").ask_length(func(_rows: int) -> void: pass, 0),
 	"looks": func() -> void: main.dressing.open_looks(),
 	"mind": func() -> void: main.hopes.open_page(),
 	"mind_done": func() -> void:
@@ -599,3 +603,10 @@ func _window(c: Control) -> Rect2:
 			out = out.intersection(at.get_global_rect())
 		at = at.get_parent()
 	return out
+
+
+## One the crab wears, and others in the basket.
+func _some_scarves() -> void:
+	var kept: Dictionary = main.pastimes.named("knitting").kept()
+	kept.merge({"runs": [["sea_daisy", 30], ["moonflower", 60]], "id": 1, "goal": 140, "on": true, "wears": 1, "shown": true,
+		"more": [{"id": 2, "runs": [["beach_glory", 200], ["sea_daisy", 60]], "goal": 260, "done": true}, {"id": 3, "runs": [["ginger", 55]], "goal": 55, "done": true}]}, true)

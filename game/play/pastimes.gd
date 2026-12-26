@@ -161,6 +161,11 @@ func _step_also(dt: float) -> void:
 
 
 ## Smaller for a long one in large words, rather than under the way out.
+## Wool, or anything else that is spun, has just been collected: {material: rows}.
+func wool_came(got: Dictionary) -> void:
+	named("knitting").came(got)
+
+
 func _points() -> int:
 	var points := Paper.pt(20)
 	var room: float = _next.get_viewport_rect().size.x - BESIDE * 2.0 - (44.0 if _step.has("do") else 0.0)

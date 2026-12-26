@@ -226,7 +226,7 @@ func rub(squares: Array, at: Vector2) -> Dictionary:
 	_heard += fresh.size()
 	if _heard >= 2.0:
 		_heard = 0.0
-		game.sound.effect("sand", 1.25 + 0.4 * SeaFinds.how_clean(it) + _rng.randf_range(-0.06, 0.06), 0.55)
+		game.sound.effect("brush", 1.25 + 0.4 * SeaFinds.how_clean(it) + _rng.randf_range(-0.06, 0.06), 0.55)
 		game.buzz(0.08)
 	return got
 
@@ -256,7 +256,7 @@ func _let_fall(i: int, with_the_rest: bool) -> void:
 		game.sound.effect("rustle", 1.4, 0.4)
 		game.buzz(0.1)
 	else:
-		game.sound.effect("place_shell" if game.sound.has("place_shell") else "pick", 1.25 + _rng.randf() * 0.4 - 0.3 * about.big, 0.6)
+		game.sound.effect("pick", 1.25 + _rng.randf() * 0.4 - 0.3 * about.big, 0.6)
 		game.buzz(0.22)
 
 
@@ -307,7 +307,7 @@ func come_clean(then: Callable) -> void:
 		var y := _rng.randf_range(-0.8, 0.9)
 		var r := sqrt(1.0 - y * y)
 		_grain(_holds.transform * (_box.get_center() + Vector3(cos(a) * r, y, sin(a) * r) * half), 0.25)
-	game.sound.effect("sand", 0.85, 0.8)
+	game.sound.effect("sand_wood", 0.85, 0.8)
 	game.buzz(0.4)
 	var t := create_tween()
 	t.tween_interval(0.75)

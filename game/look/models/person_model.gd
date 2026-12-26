@@ -92,6 +92,7 @@ var _hat_off := 0.0
 # The face.
 var _look_at := Vector3.INF
 var _look_for := 0.0
+var gaze := Vector3.INF  ## A point in the world that they look at whatever else they were asked, while they talk to whoever holds the phone.
 var _gaze := Vector2.ZERO  ## Yaw and pitch of the head.
 var _eye := Vector2.ZERO  ## The eyes go first.
 var _glance := Vector2.ZERO
@@ -806,6 +807,8 @@ func _face(dt: float) -> void:
 	_look_for = maxf(0.0, _look_for - dt)
 	# Where to: a point somebody asked for, or a glance about now and then.
 	var to := _glance
+	if gaze != Vector3.INF:
+		look_at_point(gaze, 0.3)
 	if _look_for > 0.0 and is_inside_tree():
 		var here := (rig.global_transform * rig.of(CHEST)).affine_inverse() * _look_at - Vector3(0, 1.22 * _tall, 0)
 		to = Vector2(atan2(here.x, here.z), -atan2(here.y, Vector2(here.x, here.z).length()))

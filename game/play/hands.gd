@@ -253,7 +253,7 @@ func take_out(how: String, id: String, like := {}) -> bool:
 	match how:
 		"seed": mesh = PlantModels.body(id, 0, true)
 		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
-		"gift", "dye": mesh = PlantModels.gift(id) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
+		"gift", "dye": mesh = PlantModels.gift(Tea.plant_of(id)) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)

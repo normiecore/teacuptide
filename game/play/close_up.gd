@@ -9,7 +9,8 @@ extends Node
 ## Two or more can talk among themselves: a line that begins with somebody's id and a colon, such as "bo: Mine.", is theirs if
 ## `about.cast` knows them. It is called with the id and gives {node, name}, or {}.
 ## Without a node they are only heard. They are all in the picture from the start.
-## The view turns as little as it can and holds still until it is over. The picture melts from one view to the other, with
+## The view is in front of them, turns no further than it must for that, and has nothing between (play/clear_side.gd). It holds
+## still until it is over, and they turn to it and look into it, so that they talk to whoever holds the phone. The picture melts from one view to the other, with
 ## nothing dark in between: a quick zoom made people dizzy, and a quick dark fade is a flash. Whoever likes the zoom can
 ## choose it in Settings (main.talks_by_zoom), and it is slower than it first was.
 ## An animal that happens to stand in front of them is left out of the picture until the view goes back, and no other walks in.
@@ -17,8 +18,10 @@ extends Node
 const FOV := 34.0
 const HIGH := [1.9, 5.6]  ## The least and the most metres of the world that fit in the picture from top to bottom.
 const SHARE := 0.27  ## How much of that somebody takes up.
-const SIDE := 1.15  ## Radians the view may be off from straight in front of them.
-const TURN := 0.8  ## Radians it turns from where the player was looking, at the most.
+const SIDE := 1.15  ## Radians they turn from the player towards a view that has stayed where it was.
+const ASIDE := 0.2  ## Radians they turn from the view towards the player, so that nobody stands square on like a photograph.
+const EASES := 0.9  ## Radians the view may be off from where the player stands, for somebody who can turn to it.
+const FIXED := 0.35  ## The same from straight in front of somebody who can't, because they sit somewhere.
 const MELT := 1.1  ## Seconds.
 const HOLD := 0.06  ## Before that.
 const PACE := 2.0  ## How quickly it flies, for those who chose that.
@@ -52,11 +55,16 @@ var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they st
 var _things_out: Array[int] = []  ## The same for furniture and plants.
 var _how := {}  ## How a thing is looked at, if it is one. See look_at_thing.
 var _stays := Callable()
+var _clear: ClearSide
+var _tilt := 0.0  ## How steeply it looks down on them.
+var _shy := false  ## They won't talk, and look away.
+var _melted := false  ## It melted there, so it melts back.
 var _looked := false  ## Whether that has been seen to since the view came in.
 
 
 func _init(main: Node) -> void:
 	game = main
+	_clear = ClearSide.new(main)
 
 
 func is_on() -> bool:
@@ -80,6 +88,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	if whom != node or not _on or all.any(func(each: Node3D) -> bool: return each not in _all):
 		_let_go()
 		node = whom
+		_shy = about.get("shy", false)
 		_all = all
 		_measure()
 		if game.walker.is_walking() and not game.chores.busy():  # Whatever they were on their way to would end the talk.
@@ -255,11 +264,14 @@ func _come_in() -> void:
 		_was_at = game.person.position
 	var shape: Vector2 = game.get_viewport().get_visible_rect().size
 	var high: float = _how.get("high", clampf(maxf(_tall / SHARE, _wide * 1.35 * shape.y / shape.x), HIGH[0], HIGH[1]))
-	_yaw = _way_to_look()
-	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": _how.get("pitch", lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall))), "distance": high / (2.0 * tan(deg_to_rad(FOV) * 0.5)),
+	var distance := high / (2.0 * tan(deg_to_rad(FOV) * 0.5))
+	var was := view.global_rotation.y
+	_choose(high, distance, _how.get("pitch", lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall))))
+	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": _tilt, "distance": distance,
 		"fov": FOV, "lift": high * (_how.get("low", LOW) - 0.5), "close": true}
 	view.frame(_framed)
 	_looked = false
+	_melted = not game.talks_by_zoom() or absf(wrapf(_yaw - was, -PI, PI)) > View.WIDE  # That far would be a sweep.
 	_change_view()
 	var nipper: Nipper = game.nipper
 	if nipper.body != node and nipper.body.is_visible_in_tree() and blocks(nipper.stands_at()) > 0.0:
@@ -269,68 +281,40 @@ func _come_in() -> void:
 
 
 func _change_view() -> void:
-	if game.talks_by_zoom():
+	if _melted:
+		game.view.blink(HOLD, MELT)
+	else:
 		game.view.fly()
 		game.view.pace = PACE
-	else:
-		game.view.blink(HOLD, MELT)
 
 
-## As near as can be to how the player was looking, but from in front and with nothing in between.
-func _way_to_look() -> float:
-	var now: float = game.view.global_rotation.y
-	var at: Vector3 = node.global_position + _middle
-	var to: Vector3 = game.person.global_position - at
-	var front: float = atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.4 else now
+## From in front, as near as can be to how the player was looking, and with nothing in between.
+func _choose(high: float, distance: float, pitch: float) -> void:
+	_yaw = game.view.global_rotation.y
+	_tilt = pitch
 	if not _how.is_empty():  # A shelf is only of use from in front. What stands there is left out of the picture.
-		return _how.front if _how.front < INF else now
-	var best := now
-	var least := INF
-	for i in range(-12, 13):
-		var yaw := now + i * TURN / 12.0
-		var cost := 1.3 * absf(yaw - now) + 2.0 * maxf(0.0, absf(wrapf(yaw - front, -PI, PI)) - SIDE)
-		cost += 1.2 * maxf(0.0, 0.45 - absf(wrapf(yaw - front, -PI, PI)))  # The player stands there.
-		cost += 3.0 * _in_the_way(at, Vector2(sin(yaw), cos(yaw)))
-		if cost < least:
-			least = cost
-			best = yaw
-	return best
+		_yaw = _how.front if _how.front < INF else _yaw
+		return
+	var at := node.global_position + _middle
+	var to: Vector3 = game.person.global_position - at
+	var player := atan2(to.x, to.z) if Vector2(to.x, to.z).length() > 0.4 else INF
+	var turns := _can_turn()
+	var found := _clear.best({"at": at, "tall": _tall, "wide": _wide, "high": high, "distance": distance, "pitch": pitch, "now": _yaw, "reach": View.WIDE if game.talks_by_zoom() else INF, "aside": player,
+			"front": player if turns else node.global_rotation.y, "eases": EASES if turns else FIXED}, _all)
+	_yaw = found[0]
+	_tilt = found[1]
 
 
-## How much stands between them and a view from that side.
-func _in_the_way(at: Vector3, towards: Vector2) -> float:
-	var out := 0.0
-	var things := [[game.person.global_position, 1.6]]
-	if game.shore == null:
-		for item: Dictionary in game.sim.state.home.items:
-			if game.home.things.has(int(item.uid)):
-				things.append([game.home.things[int(item.uid)].global_position, ObjectModels.height_of(item) * (1.5 if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
-		for plant: Dictionary in game.sim.state.home.plants:
-			if game.home.things.has(int(plant.uid)):
-				things.append([game.home.things[int(plant.uid)].global_position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
-	for spots: NeighbourSpots in game.whereabouts.spots.values():
-		if is_instance_valid(spots) and spots.is_visible_in_tree():
-			for one: NeighbourSpots.One in spots.ones.values():
-				if is_instance_valid(one.node) and one.node.visible and one.node not in _all:
-					things.append([one.node.global_position, 0.9])
-	if game.shore:
-		for part: Shore in game.shore.parts():
-			for id: String in part.patches:
-				things.append([part.patch_middle(id), 0.5])
-			for tile: Vector2i in part.kinds:
-				if part.kinds[tile] not in ["rock", "log"]:  # Those are low. The tall ones fade out by themselves, but not whole.
-					things.append([part.global_transform * part.at(tile), 1.4])
-	for each: Array in things:
-		var off := Vector2(each[0].x - at.x, each[0].z - at.z)
-		var along := off.dot(towards)
-		if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 0.8 + _wide * 0.3:
-			out += maxf(0.0, each[0].y + each[1] - at.y - along * 0.35)
-	return minf(out, 3.0)
+## Whoever sits, or has a perch or a burrow at home, stays as they are.
+func _can_turn() -> bool:
+	if node is PersonModel:
+		return node.action == ""
+	return not node is Animal or node.get_parent() is NeighbourSpots or node.get_parent() is Crablets
 
 
 ## Where the view is, or will be once it has flown there.
 func _eye() -> Vector3:
-	if not game.talks_by_zoom():
+	if _melted:
 		return game.view.global_position
 	var up: float = _framed.pitch
 	return node.global_position + _middle + Vector3(sin(_yaw) * cos(up), sin(up), cos(_yaw) * cos(up)) * float(_framed.distance)
@@ -353,7 +337,9 @@ func is_in_front(at: Vector3, wide := 0.4, high := 0.5) -> bool:
 ## Done behind the old picture, so that nobody is seen to vanish.
 func _leave_out() -> void:
 	_looked = true
-	var about: Array[Node3D] = []
+	var about: Array[Node3D] = [game.person]
+	if game.shore:
+		about.append_array(game.shore.people.values())
 	for group: Variant in game.wildlife.ashore.values() + [game.wildlife.at_home, game.wildlife.on_ice, game.kin.out]:
 		if is_instance_valid(group) and group.is_visible_in_tree():
 			for one: Critters.One in group.ones:
@@ -362,8 +348,7 @@ func _leave_out() -> void:
 		if is_instance_valid(group) and group.is_visible_in_tree():
 			for pal: SmallCrabs.Pal in group.pals:
 				about.append(pal.node)
-	if not _how.is_empty():
-		about.append(game.person)
+	if game.shore == null and not game.rooms.on() or not _how.is_empty():
 		_leave_things_out()
 	for each in about:
 		if not is_instance_valid(each) or not each.visible or _all.any(func(who: Node3D) -> bool: return who == each or each.is_ancestor_of(who)):
@@ -373,11 +358,13 @@ func _leave_out() -> void:
 			_left_out.append(each)
 
 
-## Furniture and plants in front of a shelf. They go by number, because a thing is made afresh whenever it changes.
+## Furniture and plants in front of a shelf, or of somebody in a garden so full that no side is clear. They go by number, because a thing is made afresh whenever it changes.
 func _leave_things_out() -> void:
+	var who := {"at": node.global_position + _middle, "tall": _tall, "wide": _wide}
 	for uid: int in game.home.things:
 		var thing: Node3D = game.home.things[uid]
-		if thing.visible and thing.global_position.distance_to(node.global_position) > 0.1 and _hides(thing):
+		var off := thing.global_position.distance_to(node.global_position)
+		if thing.visible and (off > 0.1 and _hides(thing) if not _how.is_empty() else off < _framed.distance + 3.0 and _clear.covers(thing, who, _eye())):  # They may stand right under an arch.
 			game.home.show_thing(uid, false)
 			_things_out.append(uid)
 
@@ -417,13 +404,22 @@ func _to_view() -> float:
 	return atan2(off.x, off.z)
 
 
-## Which way they turn to be seen as well as to see: between the player and the view, in the space of `inside`.
+## Which way they turn, in the space of `inside`: to the view, and a little to the player. Without a view of their own it is
+## between the two.
 func faces(inside: Node3D) -> float:
 	var at := node.global_position
 	var to: Vector3 = game.person.global_position - at
 	var mine := atan2(to.x, to.z)
-	var yaw := mine + clampf(wrapf(_to_view() - mine, -PI, PI), -SIDE, SIDE) * (0.85 if has_view() else 0.6)
+	var off := wrapf(_to_view() - mine, -PI, PI)
+	var yaw := _yaw - clampf(off, -ASIDE, ASIDE) if has_view() else mine + clampf(off, -SIDE, SIDE) * 0.6
 	return yaw - inside.global_rotation.y
+
+
+## Whoever speaks looks into the view, not past it at where the player stands.
+func _look_at_us() -> void:
+	for one in _all:
+		if is_instance_valid(one) and "gaze" in one:
+			one.gaze = game.view.global_position if has_view() and _how.is_empty() and not _shy and (one == node or one == _speaks) else Vector3.INF
 
 
 ## Called by the game for every frame in which it aims the view. True while this does it.
@@ -434,6 +430,8 @@ func aims(dt: float) -> bool:
 		_framed = {}
 		return false
 	game.view.follow(dt, _base(), node.global_position + _middle)
+	if not game.view.is_leaving():
+		_look_at_us()
 	if not _looked and not game.view.is_leaving():
 		_bring_back()
 		_leave_out()
@@ -441,6 +439,8 @@ func aims(dt: float) -> bool:
 
 
 func step(_dt: float) -> void:
+	if not _on and game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.rooms.on():
+		_clear.learn()
 	if not has_view() and not (_left_out.is_empty() and _things_out.is_empty()) and not game.view.is_leaving():
 		_bring_back()
 	if not _on:
@@ -478,6 +478,9 @@ func _let_go() -> void:
 	_ended = Callable()
 	_how = {}
 	_stays = Callable()
+	for one in _all:
+		if is_instance_valid(one) and "gaze" in one:
+			one.gaze = Vector3.INF
 	node = null
 	_all.clear()
 	if over.is_valid():

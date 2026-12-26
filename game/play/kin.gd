@@ -133,7 +133,7 @@ func _one_of(uid: int) -> Critters.One:
 func _bring_out(arrives := false) -> void:
 	for c: Dictionary in Kin.about(game.sim):
 		var uid := int(c.uid)
-		if _one_of(uid) != null or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
+		if _one_of(uid) != null or game.tea_guests.has(str(uid)) or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
 			continue
 		var one := make(out, c)
 		one.arrives = arrives
@@ -977,6 +977,7 @@ func _stroked(one: Critters.One) -> void:
 	game.wildlife._call(one.id, 0.6)
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
+	game.pastimes.wool_came(Fleece.stroke(game.sim, c, game.clock.now()))
 	if not c.made.has("bowl") and c.from != "born":
 		var any := _any_water()
 		if not _house("bowl").is_empty():

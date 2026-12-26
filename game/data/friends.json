@@ -147,7 +147,7 @@
  ],
  "report_to": "hello@dataaustralia.org",
  "taken": ["n_wren", "n_marram"],
- "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse"],
+ "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", ],
  "gestures": [
   [
    "wave",
@@ -405,6 +405,8 @@
   "pot_empty": "You have nothing to put in the pot. Things you pick at home would do.",
   "pot_in": "{name} puts {thing} in the pot.",
   "pot_done": "{dish}. There's a bowl for everybody.",
+  "tea_cup": "{tea}. Touch the table for another sip.",
+  "tea_full": "Every chair at the table is taken.",
   "pot_out": "The fire is only lit while {host} is up here.",
   "pot_full": "The pot can't take any more just now. Your {thing} can wait in the satchel.",
   "fire_out": "The fire has gone out.",

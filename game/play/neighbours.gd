@@ -155,7 +155,7 @@ func _say(id: String, node: Node3D, lines: Array, done := Callable(), again := C
 		if done.is_valid():
 			done.call()
 		return
-	var with := {"cast": _who, "who": id, "ended": func() -> void: talking_to = ""}
+	var with := {"cast": _who, "who": id, "shy": manner(id) == "not_yet" and not answers.has(id), "ended": func() -> void: talking_to = ""}
 	if again.is_valid():
 		with.again = func() -> String: return game.islanders.fill(again.call())
 	game.close.talk(node, Named.about(id).name, lines.map(game.islanders.fill), done, with)

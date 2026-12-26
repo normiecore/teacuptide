@@ -50,6 +50,8 @@ func _initialize() -> void:
 		var name: String = method.name
 		if not name.begins_with("case_") or not only.is_empty() and name.trim_prefix("case_") not in only:
 			continue
+		if only.is_empty() and not second_half().is_empty() and (name.trim_prefix("case_") in second_half()) != (OS.get_environment("HALF") == "2"):
+			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
 		await call(name)
@@ -65,6 +67,11 @@ func _initialize() -> void:
 		printerr("FAILED: " + f)
 	print("%d of %d cases passed" % [ran - bad, ran])
 	quit(1 if bad or ran == 0 else 0)
+
+
+## The cases of a long test that are played by themselves, with HALF=2. It then says "Also run with: HALF=2" at its top.
+func second_half() -> Array:
+	return []
 
 
 ## What is wrong with the home as it stands, in words; nothing, if it is sound. Looked at after every case, whatever it was

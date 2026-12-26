@@ -100,11 +100,15 @@ static func stripes_of(look: Variant) -> Array:
 	return from.filter(func(s: Variant) -> bool: return s is String and (s == Pottery.WHITE or Wardrobe.dyes().has(s))).slice(0, 5) if from is Array else []
 
 
-static func state(thing: Dictionary, _sim: Sim) -> String:
+static func state(thing: Dictionary, of: Sim) -> String:
+	if thing.id == "clay_nest":
+		return Blankets.code_on(of, int(thing.get("uid", 0)))
 	return str(thing.get("look", "")) if thing.id in ["potters_wheel", "loom", "easel"] else ""
 
 
 static func dress(node: Node3D, thing: Dictionary, look: Look, of: Sim) -> void:
+	if thing.id == "clay_nest":
+		BlanketModels.dress(node, thing, look, of)
 	if thing.id == ClayThings.FOUNTAIN:
 		_let_it_run(node, thing, look)
 	var own: Variant = thing.get("look")

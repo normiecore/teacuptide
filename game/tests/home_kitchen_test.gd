@@ -25,6 +25,8 @@ func tea() -> void:
 	var greens := int(sim.state.bag.gifts.sea_spinach)
 	await picture("tea_cloth")
 	await tap_on_cloth("tea", "sea_spinach")
+	check(int(sim.state.bag.gifts.sea_spinach) == greens and not cup(), "nothing is used up before it is poured")
+	await tap_act()
 	await until(cup, "there is a cup in the hand")
 	await picture("tea")
 	check(int(sim.state.bag.gifts.sea_spinach) == greens - 1, "one leaf went in")

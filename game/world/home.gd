@@ -402,6 +402,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
+var calm := false  ## Less movement was asked for: washing hardly stirs. Refresh after changing it.
 const RAIL := Vector3(-0.02, 1.37, -0.185)  ## Where a garment hangs on a towel rail, in front of the towel.
 const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look", "other"]
 
@@ -417,6 +418,7 @@ func _what_is_on(item: Dictionary) -> String:
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if Hanging.of(item.id) in Laundry.LINES:
+		out += "~" if calm else ""
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
 			out += " %d%s" % [peg, Wardrobe.look_of(hung[peg])]
@@ -478,6 +480,8 @@ func _ground_things() -> void:
 			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE, Content.HOUSE]:
 				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
+			if shape == "picnic_blanket~bare":
+				continue  # Only its small basket stands there.
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
@@ -510,7 +514,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			var hung := Wardrobe.on_line(sim, uid)
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
-				_look.put_mesh(ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn), node, ObjectModels.peg(peg, thing.id))
+				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
+				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.lift(int(worn.get("wet", 0)), calm)), node, ObjectModels.peg(peg, thing.id))
 		if Loft.built(thing) == Loft.ROOF:
 			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
 			vane.position = BuildModels.VANE
@@ -521,7 +526,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for hung: Dictionary in Wardrobe.on_line(sim, uid).values():
 				var worn := Wardrobe.look_of(hung)
 				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
-				_look.put_mesh(cloth, node, RAIL - Vector3(0, 0, cloth.get_aabb().position.z))
+				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.INDOORS), node, RAIL - Vector3(0, 0, cloth.get_aabb().position.z))
 		if Sites.is_site(thing.id):
 			for piece: Dictionary in SiteModels.up(sim.content, thing):
 				_look.put_mesh(piece.mesh, node)

@@ -118,9 +118,12 @@ static func ware_of(sim: Sim, dish: Variant) -> Dictionary:
 	return {}
 
 
+static var poured := []  ## Cups that are out for tea, as in `ware`. Never saved: play/tea_table.gd puts them back.
+
+
 ## Which places of a cupboard are bare because what belongs there is on a table.
 static func out_of(sim: Sim, cupboard: Dictionary) -> Array:
-	var out := []
+	var out := poured.filter(func(c: Array) -> bool: return c[0] == int(cupboard.uid)).map(func(c: Array) -> int: return c[1])
 	for table: Dictionary in tables(sim):
 		for dish: Variant in Holds.on(table):
 			if not ware_of(sim, dish).is_empty() and int(dish.ware[0]) == int(cupboard.uid):

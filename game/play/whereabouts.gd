@@ -154,6 +154,11 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		if inside is Shore:
 			_offer_seat(inside, _told[place])
 	var told: Dictionary = _told[place]
+	if not game.tea_guests.guests.is_empty():
+		told = told.duplicate()
+		for id: String in _told[place]:  # Whoever is having tea is nowhere else.
+			if game.tea_guests.has(id):
+				told.erase(id)
 	if inside is Shore:  # The plain ones only stood in for them. They would be there twice, or while they are somewhere else.
 		for called: String in AT_HOME:
 			var who: String = AT_HOME[called]

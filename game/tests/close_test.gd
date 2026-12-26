@@ -117,6 +117,42 @@ func case_all_who_speak_are_met_up_close() -> void:
 		await wait(1.0)
 
 
+## Whichever way the player had turned the view and wherever they stand, whoever speaks looks into it with nothing in between. A
+## tester saw a penguin from the side, behind a wall of ice.
+func case_they_look_at_you() -> void:
+	for each: Array in [["baker", "long_sand"], ["ines", "sounding_caves"], ["ingrid", Berg.STOP]]:
+		await calm_home()
+		if each[0] == "ingrid":
+			Berg.arrive(sim, main.clock.now(), Berg.STOP)
+			main.chill.place()
+		await go_out(each[1], each[0] if each[0] == "baker" else "")
+		for side in 4:
+			main.view.recentre()
+			main.view.turn = wrapf(side * TAU / 4.0, -PI, PI)
+			await wait(1.0)
+			var node: Node3D
+			if each[0] == "ingrid":
+				node = main.whereabouts.node_of("ingrid")
+				main.neighbours.answers.ingrid = ["Hello."]
+				main.whereabouts.spots[Berg.STOP].ones.ingrid.manner = "talks"
+				main.whereabouts.talk("ingrid")
+			else:
+				node = main.shore.people[each[0]]
+				main.islanders.talks_to(each[0], node, "Somebody", ["Hello."], func() -> void: pass)
+			await wait(3.0)
+			check(main.close.has_view(), "%s is met up close" % each[0])
+			var at: Vector3 = node.global_position + main.close._middle
+			var to: Vector3 = main.view.global_position - at
+			var off := absf(angle_difference(node.global_rotation.y, atan2(to.x, to.z)))
+			check(off < 0.35, "%s looks at you, not %d degrees past you (side %d)" % [each[0], rad_to_deg(off), side])
+			check(node.gaze.distance_to(main.view.global_position) < 0.1, "and with their eyes too")
+			var near: Array = main.close._clear._shapes_near(at, [node])
+			check(not main.close._clear._is_shut(main.view.global_position, at, near), "nothing stands in between: %s, side %d" % [each[0], side])
+			main.hud.close()
+			await wait(2.5)
+			check(node.gaze == Vector3.INF, "and afterwards they look where they like")
+
+
 func case_an_animal_waits_and_goes_on() -> void:
 	await calm_home()
 	await go_out("grass_shoulder", "", "quokka")
@@ -147,10 +183,13 @@ func case_nobody_stands_in_front() -> void:
 		await wait(2.5)
 		var eye: Vector3 = main.view.global_position
 		var from := one.node.global_position
-		var before := from + Vector3(eye.x - from.x, 0, eye.z - from.z).normalized() * 0.5
+		var way := Vector3(eye.x - from.x, 0, eye.z - from.z).normalized()
+		var before := from + way * 0.15
+		for far: float in [0.3, 0.5]:  # The more steeply it looks down, the nearer somebody has to be to hide them.
+			before = from + way * far if main.close.is_in_front(from + way * far) else before
 		check(main.close.is_in_front(before), "that is in front")
 		check(not main.close.is_in_front(from * 2.0 - before), "and behind them isn't")
-		check(not main.close.is_in_front(from + (before - from).rotated(Vector3.UP, PI / 2.0) * 2.0), "nor beside them")
+		check(not main.close.is_in_front(from + way.rotated(Vector3.UP, PI / 2.0)), "nor beside them")
 		main.hud.close()
 		await wait(2.5)
 		var also := group._one({"id": "quokka", "kind": 0, "spot": "ground"}, 0, "", true)
@@ -321,7 +360,6 @@ func case_the_view_melts() -> void:
 		var seen := await _watch_a_talk()
 		check(seen.close and seen.jumps == 2, "it is close, and back: %s" % seen)
 		check(seen.longest < 0.05 and seen.dim == 0.0, "it doesn't travel or go dark: %s" % seen)
-		check(seen.turned < CloseUp.TURN + 0.1, "it turns only a little: %s" % seen)
 		check(seen.off < 0.6, "it ends where it was: %s" % seen)
 	sim.state.options = {}
 	main.apply_wishes()

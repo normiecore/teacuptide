@@ -19,7 +19,8 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"sand_garden": go_to(thing, _rake.bind(int(thing.uid)))
 		"bunting": _flutter(thing)
 		"mosaic": _turn(thing)
-		"round_rug", "small_round_rug", "large_round_rug", "long_mat", "short_mat", "longest_mat", "picnic_blanket": sit(thing)
+		"round_rug", "small_round_rug", "large_round_rug", "long_mat", "short_mat", "longest_mat": sit(thing)
+		"picnic_blanket": sit(thing, func() -> void: game.wash_day.enjoy(thing))
 		"hedge":
 			game.sound.effect("cloth", 1.3, 0.5)
 			return false

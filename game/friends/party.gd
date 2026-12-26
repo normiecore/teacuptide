@@ -26,7 +26,7 @@ extends RefCounted
 const VERSION := 7  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab.
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
-const LONG := 4000  ## Letters in what anybody else has to say.
+const LONG := 8000  ## Letters in what anybody else has to say. A greeting tells every stripe of what they have knitted.
 const MOST_PIECES := 400
 const MOST_UNPACKED := 1000000  ## Letters in a friend's home once unpacked. A garden with something on every tile has a third of that.
 const MOST_KEPT := 4000  ## Things in the plain copy of a home.

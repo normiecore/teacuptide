@@ -901,6 +901,20 @@ func feed(group: SmallCrabs, p: SmallCrabs.Pal, plant_id: String) -> bool:
 # --- Moving house -------------------------------------------------------------------------------------------------
 
 
+## Two of the small crabs come to see what is being done at a tile in the garden. Returns them.
+func come_and_look(tile: Vector2i, seconds: float) -> Array[SmallCrabs.Pal]:
+	var out: Array[SmallCrabs.Pal] = []
+	if at_home == null or not is_instance_valid(at_home) or game.rooms.on() or game.together.away.on():
+		return out
+	var near := at_home.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and p.rides == null and p.perch.is_empty() and not p.c.has("by"))
+	near.sort_custom(func(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> bool: return (a.tile - tile).length_squared() < (b.tile - tile).length_squared())
+	for p: SmallCrabs.Pal in near.slice(0, 2):
+		at_home.games.leave(p)
+		if at_home.go(p, at_home.free_near(tile, p, 1), {"face": game.home.tile_middle(tile), "pose": "peer", "for": seconds}):
+			out.append(p)
+	return out
+
+
 ## Two of the others come over to see somebody grow.
 func _watch(at: Vector3, tile: Vector2i, line: Array) -> void:
 	var others := at_home.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p not in line and not p.held and p.node.position.distance_to(at) < 6.0)

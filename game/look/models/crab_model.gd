@@ -405,6 +405,11 @@ func limbs() -> Array:
 	return out
 
 
+## The same for its head.
+func head() -> Array:
+	return [_face.global_transform * _face.of(HEAD), _head_box]
+
+
 ## Its face is one drawing and its limbs are four, and the graphics chip takes on each of them whole however little of it is
 ## in the picture. So whichever has nothing in the picture is left out. Its shadow stays.
 func leave_out_unseen(camera: Camera3D) -> void:

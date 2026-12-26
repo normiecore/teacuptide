@@ -65,6 +65,8 @@ func _names_fit() -> void:
 			names[str(all[id].get("name", ""))] = true
 	for id: String in Wardrobe.garments():
 		names[str(Wardrobe.about(id).name)] = true
+	for id: String in main.content.plants:  # What is picked from it is on the trays for colours.
+		names[Sayings.capital(str(main.content.plants[id].get("gift", "")))] = true
 	for id: String in Satchel.KEPT:
 		names[Satchel.KEPT[id]] = true
 	for size: float in Paper.SIZES:

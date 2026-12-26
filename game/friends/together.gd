@@ -16,6 +16,7 @@ extends Node
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
 ## inside (what is in a room of a house. See Mirror.room_changes),
 ## note (there is something by your door from me), swap (exchanging things in person: see swapping.gd), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## tea, sip and more (tea at the host's table: see tea_together.gd),
 ## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
@@ -39,7 +40,8 @@ var touches: Touches
 var guests: GuestPages
 var swapping: Swapping  ## Exchanging things in person.
 var chat: Chat  ## Writing to each other.
-var parts: Array[VisitPart] = []  ## The nine above. A touch goes to the first that wants it.
+var tea: TeaTogether  ## Tea at the host's table.
+var parts: Array[VisitPart] = []  ## The ten above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -110,7 +112,8 @@ func build() -> void:
 	guests = GuestPages.new(self)
 	swapping = Swapping.new(self)
 	chat = Chat.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping, chat]
+	tea = TeaTogether.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -887,6 +890,7 @@ func _tell_all_to(id: String) -> void:
 		_tell_rooms(id)
 		party.tell("about", LocalsAway.scene(game), id)
 		party.tell("pals", {"list": _pals()}, id)
+		tea.tell_to(id)
 		party.tell("site", _site_for_others(), id)  # Also when there is none, for somebody who missed the end of it.
 
 

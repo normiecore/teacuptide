@@ -31,6 +31,7 @@ var way := 0.0  ## Metres gone, so that feet keep up with the ground.
 var pace := 0.0  ## Metres a second just now.
 var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
+var gaze := Vector3.INF  ## A point in the world that it looks at whatever else is near, while it talks to whoever holds the phone.
 var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
 var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
@@ -39,6 +40,8 @@ var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual sel
 var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
 var talking := 0.0  ## Seconds it will go on saying something.
 var raised := Vector2.ZERO  ## How high the left and right claws are held, 0 to 1, for small crabs who copy a big one.
+var table: AtTable = null  ## Set while it is at a table with a cup. See sit_at_table().
+var paint: Material  ## What things of its own are drawn with.
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.
 var _code: GDScript
 var _part_way := 1.0
@@ -86,6 +89,7 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 	a._code = code(id_)
 	a.kind = clampi(kind_, 0, a._code.KINDS.size() - 1)
 	a.about = a._code.ABOUT
+	a.paint = look.paint
 	a.name = id_
 	var reach: float = a.about.get("reach", 0.5)
 	var stored := {} if fresh else Skins.of(id_)
@@ -132,13 +136,36 @@ func lighten_shadow() -> void:
 func play(what: String, again := false) -> void:
 	if what == doing and not again:
 		return
+	_begin_change()
+	doing = what
+	since = 0.0
+
+
+## The next pose is blended in from the one it has now.
+func _begin_change() -> void:
 	for i in _at_turn.size():
 		_from_turn[i] = _at_turn[i]
 		_from_shift[i] = _at_shift[i]
 		_from_size[i] = _at_size[i]
 	_part_way = 0.0
-	doing = what
-	since = 0.0
+
+
+## At a table with a cup of its own, or up from it again. Whoever brings it there puts it on the chair: see AtTable.
+func sit_at_table(on: bool) -> void:
+	if on == (table != null):
+		return
+	_begin_change()
+	if on:
+		table = AtTable.new(self)
+	else:
+		table.leave()
+		table = null
+
+
+## A quiet drink from the cup. It ends as it began, and nothing happens with less movement on.
+func sip() -> void:
+	if table:
+		table.sip()
 
 
 ## Gives it a nature that goes with a number that stays the same, such as who it is at home.
@@ -158,7 +185,7 @@ func is_changing() -> bool:
 
 ## Only breathing and looking about, with nobody close by. Those are slow, so a dozen poses a second are plenty.
 func _is_calm() -> bool:
-	return doing in ["rest", "sleep"] and raised == Vector2.ZERO and not is_changing() and talking <= 0.0 and glad <= 0.0 and mood == "" and (near == Vector3.INF or near.length() * scale.x > 3.0)
+	return (doing in ["rest", "sleep"] or table) and not (table and table.is_sipping()) and raised == Vector2.ZERO and not is_changing() and talking <= 0.0 and glad <= 0.0 and mood == "" and (near == Vector3.INF or near.length() * scale.x > 3.0)
 
 
 ## Whether any of it, or the shadow beside it, may be in the picture. The sides of the picture are worked out once a frame.
@@ -195,6 +222,8 @@ func step(dt: float, gone := 0.0) -> void:
 			return
 		dt = _owed
 	_owed = 0.0
+	if gaze != Vector3.INF:
+		near = global_transform.affine_inverse() * gaze
 	_part_way = minf(1.0, _part_way + dt / BLEND)
 	shut = false
 	lids = 0.0
@@ -202,7 +231,9 @@ func step(dt: float, gone := 0.0) -> void:
 	_to_shift.fill(Vector3.ZERO)
 	_to_size.fill(Vector3.ONE)
 	_shown.clear()
-	_code.act(self, doing, since)
+	_code.act(self, table.base if table else doing, since)
+	if table:
+		table.pose(dt)
 	for part: String in about.get("hidden", []):
 		swell(part, Vector3.ONE * float(_shown.get(part, 0.001)))
 	if names.has("eyes") or not _face.is_empty():
@@ -228,6 +259,8 @@ func step(dt: float, gone := 0.0) -> void:
 	if not _face.is_empty():
 		_look_out(dt)
 	show_pose()
+	if table:
+		table.carry()
 
 
 ## One with a face has more joints than Figure allows for.

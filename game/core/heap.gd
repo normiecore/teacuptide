@@ -54,6 +54,11 @@ static func put(sim: Sim, heap: Dictionary, id: String) -> int:
 	return n
 
 
+## One more goes in that never was in the satchel.
+static func fill_one(sim: Sim, heap: Dictionary) -> void:
+	_fill(sim, heap, _all(heap) + 1)
+
+
 ## The last handful comes out again. False if its soil has been used since.
 static func take_back(sim: Sim, heap: Dictionary, id: String, n: int) -> bool:
 	if _all(heap) < n:

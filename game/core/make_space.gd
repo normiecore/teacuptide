@@ -213,7 +213,8 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	var have := _small_things(sim)
 	var bowls := Meals.bowls_in(was.full)
 	var pots := Shelf.pots(was.full).values()
-	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
+	var tea := Tea.pot_on(was.full)
+	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() and tea.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
 		return
 	for what: Array in was.held:
 		for i in was.held[what]:
@@ -224,6 +225,11 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	for part: String in ["holds", "shows", "spots", "pots", "look"]:
 		if was.full.has(part):
 			thing[part] = was.full[part]
+	if not tea.is_empty() and Tea.take_stored(sim, tea).is_empty():  # Used elsewhere since. The rest goes back without it.
+		thing.look = thing.look.duplicate()
+		thing.look.erase("tea")
+		if thing.look.is_empty():
+			thing.erase("look")
 	sim.dirty = true
 
 

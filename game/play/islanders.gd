@@ -115,6 +115,8 @@ func _free_seats() -> Array:
 ## On the ground beside a table, facing it. If something is put down where they sit, they move along.
 func _seat_caller() -> void:
 	var who := Folk.caller(game.sim)
+	if game.tea_guests.has(who):  # They have been asked to the table.
+		who = ""
 	var at := _caller_at
 	_caller_at = Vector2i(-99, 0)  # So that they are not in their own way.
 	if who != "" and who == _caller_who and is_instance_valid(_caller) and is_by_table(at):
@@ -180,7 +182,7 @@ func _table_by(tile: Vector2i) -> Dictionary:
 
 ## Whether somebody is sitting on this tile.
 func is_sitting_at(tile: Vector2i) -> bool:
-	return tile == _caller_at
+	return tile == _caller_at or game.tea_guests.is_sitting_at(tile)
 
 
 ## Nipper says when it is somebody's stop.

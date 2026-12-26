@@ -28,14 +28,49 @@ func play() -> void:
 
 
 func start() -> void:
+	await touch_basket()
+	if main.hud.cloth.open:  # There is a scarf already, so it asks which.
+		await press("Knit on")
+	await until(func() -> bool: return knit.on and main.person.action == "floor", "a touch on the basket sits them down to knit")
+	await wait(5.0)
+
+
+func touch_basket() -> void:
 	main.set_mode(main.Mode.HOME)
 	main.view.recentre()
 	main.view.cut()
 	main.hud.hush()
 	await wait(1.0)
 	await tap_at(on_screen(main.home.things[int(basket.uid)].global_position + Vector3(0, 0.25, 0)))
-	await until(func() -> bool: return knit.on and main.person.action == "floor", "a touch on the basket sits them down to knit")
-	await wait(5.0)
+	await wait(1.0)
+
+
+## A button over the tray, by its words.
+func press(says: String) -> void:
+	var cloth: Cloth = main.hud.cloth
+	var box := cloth.act_box() if cloth.act.get("says", "") == says else Rect2()
+	for what: String in cloth.more:
+		if cloth.more[what] == says:
+			box = cloth.more_box(what)
+	check(box.has_area(), "there is a button that says %s" % says)
+	await tap_at(cloth.position + box.get_center())
+	await wait(0.8)
+
+
+## An answer on a sheet, by how it begins.
+func answer(says: String) -> void:
+	await wait(0.5)
+	var found: Array = main.hud._sheet.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with(says)) if main.hud._sheet else []
+	check(found.size() == 1, "there is an answer that says %s" % says)
+	if found:
+		found[0].pressed.emit()
+	await wait(0.8)
+
+
+## The finished one.
+func choose_scarf() -> void:
+	main.satchel.turn_to("scarf:1")
+	await wait(0.6)
 
 
 func leave_it() -> void:
@@ -59,16 +94,44 @@ func set_rows(n: int) -> void:
 
 
 func rules() -> void:
-	var script: GDScript = load("res://play/pastimes/knitting.gd")
 	var runs := []
 	for i in 400:
-		script.add_row(runs, KnittingModels.WOOL[(i / 3) % 7])
+		Scarves.add_row(runs, KnittingModels.WOOL[(i / 3) % 7])
 	check(runs.size() == 60, "no more than sixty stripes are kept (%d)" % runs.size())
 	var all := 0
 	for run: Array in runs:
 		all += int(run[1])
 	check(all == 400, "and no row is lost (%d)" % all)
 	check(runs[-1][0] == KnittingModels.WOOL[(399 / 3) % 7], "the young end is as it was knitted")
+	# Rows come off as they went on.
+	var some := []
+	for of: String in ["ginger", "ginger", "pigface"]:
+		Scarves.add_row(some, of)
+	check(Scarves.take_row(some) == "pigface" and some == [["ginger", 2]], "a row comes off, stripe and all")
+	check(Scarves.take_row(some) == "ginger" and Scarves.take_row(some) == "ginger" and some.is_empty() and Scarves.take_row(some) == "", "down to nothing, and no further")
+	# A home from before there were several.
+	var old := {"runs": [["ginger", 12.0], ["pigface", 8.0]], "on": true, "stitches": 3.0, "wool": "pigface", "shown": true}
+	check(Scarves.rows(Scarves.worn(old)) == 20 and Scarves.left(old) == -1, "an older scarf is worn as it was, and has no end")
+	check(Scarves.worn({"runs": [["ginger", 12.0]], "on": false}).is_empty(), "and one that was taken off stays off")
+	check(Scarves.begin_new(old, 55) and Scarves.rows(old) == 0 and Scarves.rows(Scarves.worn(old)) == 20, "a new one is begun, and the crab keeps the old one on")
+	Scarves.add_row(old.runs, "ginger")
+	Scarves.take_up(old, 1)
+	check(Scarves.rows(old) == 20 and int(old.stitches) == 3 and Scarves.is_worn(old, old) and Scarves.all(old).size() == 2, "the old one goes back on the needles as it was")
+	Scarves.unravel(old, 1)
+	check(Scarves.worn(old).is_empty() and Scarves.all(old).size() == 1, "unravelled, it is off the crab, and the other is left")
+	for i in 30:
+		if Scarves.begin_new(old, 55):
+			Scarves.add_row(old.runs, "ginger")
+	var ids := Scarves.all(old).map(Scarves.id_of)
+	check(ids.size() == Scarves.MOST + 1 and ids.all(func(id: int) -> bool: return ids.count(id) == 1), "the basket fills up, each with a number of its own: %s" % [ids])
+	var bad := {"runs": [["ginger", 4], "x", ["pigface", -1]], "id": "x", "goal": [], "on": 3, "more": [7, {"id": 1, "runs": [["ginger", 5]]}, {"runs": [["ginger", 6]]}, {"id": 2, "runs": 5}]}
+	Scarves.mend(bad, PackedStringArray())
+	check(Scarves.all(bad).map(Scarves.rows) == [4, 5, 6] and Scarves.all(bad).map(Scarves.id_of).count(1) == 1, "damaged ones are mended and none that is whole is lost: %s" % [bad])
+	var whole := {"runs": [["ginger", 4.0]], "id": 3.0, "wears": 1.0, "on": true, "more": [{"id": 1.0, "runs": [["pigface", 9.0]], "goal": 55.0, "stitches": 0.0, "done": true, "later": 1}]}
+	var as_was := whole.duplicate(true)
+	var said := PackedStringArray()
+	Scarves.mend(whole, said)
+	check(whole == as_was and said.is_empty(), "and a sound one is left alone")
 	sim.state.visit.number = 2
 	check(knit.brings() == "", "no basket on the second visit")
 	sim.state.visit.number = 4
@@ -77,6 +140,8 @@ func rules() -> void:
 
 
 func by_hand() -> void:
+	for wool: String in KnittingModels.WOOL:  # Wool that never runs out here. When it does is in knit_craft_test.gd.
+		Knitted.wind(knit.kept(), wool, 900)
 	check(not knit._scarf.is_worn(), "no scarf at first")
 	await start()
 	check(knit.rows() == 0, "nothing is knitted by starting")
@@ -94,9 +159,10 @@ func by_hand() -> void:
 	check(made == [knit.rows(), knit._stitches()], "at rest nothing happens")
 	# Another ball of wool.
 	var before: String = knit.wool()
-	var ball: int = 1 if before != KnittingModels.WOOL[1] else 2
+	var ball: int = 1 if before != knit._in_basket[1] else 2
+	var other: String = knit._in_basket[ball]
 	await tap_at(on_screen(knit._balls[ball].global_position))
-	check(knit.wool() == KnittingModels.WOOL[ball], "a touch on a ball takes that wool")
+	check(knit.wool() == other, "a touch on a ball takes that wool")
 	# Two touches, and a minute of looking away.
 	await wait(1.0)
 	touch(LAWN, true)
@@ -129,16 +195,105 @@ func by_hand() -> void:
 	await through_file()
 	check(knit.rows() == had and JSON.stringify(knit._runs()) == runs.replace(".0", "") or knit.rows() == had, "it is all there after a save")
 	check(knit._scarf.is_worn(), "the crab still wears it")
-	# Off and on by the end in the basket.
+	# A row at a time, back and forth.
 	await wait(1.0)
 	await start()
 	check(knit.rows() == had, "the same piece is on the needles")
-	var end := on_screen(knit._work.global_transform * KnittingModels.END_AT)
-	await tap_at(end)
-	check(not knit._scarf.is_worn(), "a touch on the scarf's end takes it off")
+	check(Scarves.goal(knit.kept()) == Scarves.FIRST, "the first one is a short one")
+	var side: ScarfSide = knit._side_view
+	check(side.visible and side.number == str(Scarves.FIRST - had), "it says how many rows are to go (%s)" % side.number)
+	runs = JSON.stringify(knit._runs())
+	if knit._stitches() > 0:
+		await tap_at(side.undo_at())
+		check(knit.rows() == had and knit._stitches() == 0, "the begun row goes first")
+	for i in 2:
+		await tap_at(side.undo_at())
+		await wait(0.3)
+	check(knit.rows() == had - 2 and side.redo_on, "Undo takes back a row at a time (%d of %d)" % [knit.rows(), had])
+	await tap_at(side.redo_at())
+	await wait(0.3)
+	await tap_at(side.redo_at())
+	await wait(0.3)
+	check(JSON.stringify(knit._runs()).replace(".0", "") == runs.replace(".0", "") and not side.redo_on, "and Redo puts them back as they were")
+	touch(side.plate().get_center(), true)  # A thumb that rests on the small scarf knits like anywhere else.
+	await wait(2.0)
+	var on: int = knit._stitches() + knit.rows() * KnittingModels.ACROSS
 	await wait(1.0)
-	await tap_at(end)
-	check(knit._scarf.is_worn(), "and another puts it on")
+	check(knit._stitches() + knit.rows() * KnittingModels.ACROSS > on, "held there, it is knitted too")
+	touch(side.plate().get_center(), false)
+	await wait(0.5)
+	check(not main.hud.is_open(), "and nothing is asked")
+	knit.kept().runs = JSON.parse_string(runs)
+	knit.kept().stitches = 0
+	await wait(1.0)
+	touch(side.undo_at(), true)
+	await wait(1.6)
+	touch(side.undo_at(), false)
+	check(knit.rows() < had - 3, "held, it goes on (%d of %d)" % [knit.rows(), had])
+	# As long as it was meant to be.
+	knit.kept().runs = [["ginger", 30], ["pigface", Scarves.FIRST - 31]]
+	touch(LAWN, true)
+	await until(func() -> bool: return knit.is_full(), "the last row is knitted", 30.0)
+	await wait(6.0)
+	touch(LAWN, false)
+	check(knit.rows() == Scarves.FIRST and not knit._own, "and there it stops")
+	check(main.pastimes._step.get("say", "") == "Finish it", "the button says to finish it")
+	# A look at it on the crab, and back.
+	await tap_at(side.plate().get_center())
+	await answer("See it on")
+	check(knit._phase == "try" and knit.on and knit._scarf.is_worn(), "it can be seen on the crab")
+	await wait(1.5)
+	await leave_it()
+	check(knit.on and knit._phase == "knit" and knit._work != null, "and then the knitting goes on")
+	await wait(5.0)
+	await tap_at(main.pastimes._next.position + main.pastimes._next.size * 0.5)
+	await wait(0.5)
+	check(knit._phase == "wear" and knit.kept().done, "finished, it goes round the crab")
+	await until(func() -> bool: return not knit.on, "which looks at it", 30.0)
+	# Another one.
+	await touch_basket()
+	var cloth: Cloth = main.hud.cloth
+	check(cloth.open and cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "scarf") and cloth.things[cloth.chosen].id == ScarfTray.NEW, "the basket shows the finished one and offers a new one")
+	await press("Begin it")
+	await answer("Middle")
+	await until(func() -> bool: return knit.on and main.person.action == "floor", "and they sit down to it")
+	check(knit.rows() == 0 and Scarves.goal(knit.kept()) == 140 and Scarves.rows(Scarves.worn(knit.kept())) == Scarves.FIRST, "bare needles, and the crab keeps on what it wears")
+	await wait(4.0)
+	touch(LAWN, true)
+	await until(func() -> bool: return knit.rows() >= 1, "it grows")
+	touch(LAWN, false)
+	await leave_it()
+	await wait(1.5)
+	check(not knit.on and knit._scarf.rows_shown == Scarves.FIRST, "the crab isn't given a scarf that is only begun")
+	await through_file()
+	check(Scarves.all(knit.kept()).map(Scarves.rows) == [1, Scarves.FIRST] and knit._scarf.rows_shown == Scarves.FIRST, "both are there after a save")
+	# Off the crab and on again.
+	await touch_basket()
+	check(cloth.things[cloth.chosen].id == str(Scarves.id_of(knit.kept())), "the one on the needles is chosen")
+	await choose_scarf()
+	await press("Take it off")
+	check(not knit._scarf.is_worn(), "it comes off")
+	await touch_basket()
+	await choose_scarf()
+	await press("Put it on")
+	check(knit._scarf.is_worn() and knit._phase == "wear", "and goes on")
+	await until(func() -> bool: return not knit.on, "after a look at it", 30.0)
+	# By a touch on the scarf itself, from the seat by its eyes.
+	knit.tray.open(-1, 1)
+	await wait(1.0)
+	check(cloth.act.get("says", "") == "Take it off" and cloth.things.all(func(t: Dictionary) -> bool: return t.id != ScarfTray.NEW), "from the crab it is about what it wears")
+	await press("Take it off")
+	check(not knit._scarf.is_worn(), "which comes off too")
+	# Unravelling asks first.
+	await touch_basket()
+	await choose_scarf()
+	await press("Unravel")
+	check(Scarves.all(knit.kept()).size() == 2, "nothing is unravelled without asking")
+	await answer("Unravel")
+	check(Scarves.all(knit.kept()).size() == 1, "and then it is")
+	main.hud.cloth.open = false
+	await wait(1.0)
+	await start()
 	# Halfway, at any moment.
 	touch(LAWN, true)
 	await wait(0.7)
@@ -252,6 +407,23 @@ func take_pictures() -> void:
 		main.view.zoom = 1.0
 	if wants("lap"):
 		await lap()
+	if wants("tray"):
+		await tray_pictures()
+	if wants("gap"):
+		set_rows(140)
+		knit._put_on()
+		main.set_mode(main.Mode.HOME)
+		main.view.cut()
+		await wait(2.0)
+		count_touches("home")
+		await picture("gap_home")
+		main.ashore.go_down()
+		await until(func() -> bool: return main.mode == main.Mode.SHORE, "ashore", 40.0)
+		await wait(6.0)
+		main.turn_towards(main.crab.eyes_position())
+		await wait(3.0)
+		count_touches("shore")
+		await picture("gap_shore")
 	if wants("crab"):
 		for n: int in [30, 260, 560]:
 			set_rows(n)
@@ -366,3 +538,61 @@ func lap() -> void:
 	touch(LAWN, false)
 	light("day")
 	main.pastimes.leave()
+
+
+## A scarf nearly done beside a finished one, and everything that asks about them.
+func tray_pictures() -> void:
+	set_rows(55)
+	knit.kept().merge({"shown": true, "told": true, "told_off": true, "done": true, "goal": 55, "id": 1}, true)
+	Scarves.begin_new(knit.kept(), 260)
+	set_rows(190)
+	Scarves.begin_new(knit.kept(), 140)
+	set_rows(96)
+	knit.kept().wool = "sea_daisy"
+	knit._put_on()
+	await touch_basket()
+	await picture("tray")
+	await press("Knit on")
+	await until(func() -> bool: return knit.on and main.person.action == "floor", "they sit down")
+	await wait(4.0)
+	if OS.has_environment("TEXT"):  # As on a phone with a notch and other words.
+		main.hud.notch = Vector2(62, 34)
+		Paper.text = float(OS.get_environment("TEXT"))
+		main.hud.resize_words()
+	touch(LAWN, true)
+	await wait(1.6)
+	touch(LAWN, false)
+	await wait(1.0)
+	await picture("side")
+	for i in 2:
+		await tap_at(knit._side_view.undo_at())
+		await wait(0.3)
+	await wait(0.6)
+	await picture("undo")
+	await tap_at(knit._side_view.plate().get_center())
+	await wait(1.0)
+	await picture("ask")
+	await answer("See it on")
+	await wait(1.5)
+	await picture("try")
+	await leave_it()
+	await wait(3.0)
+	knit.kept().goal = knit.rows()
+	await wait(2.0)
+	await picture("full")
+	await leave_it()
+	await wait(1.0)
+	knit.ask_length(func(_n: int) -> void: pass, 0)
+	await wait(1.0)
+	await picture("length")
+	main.hud.close()
+
+
+## How much of the screen answers for the scarf on the crab.
+func count_touches(where: String) -> void:
+	var hits := []
+	for y in range(60, 780, 12):
+		for x in range(10, 390, 12):
+			if knit.gap_to_worn(Vector2(x, y)) <= knit._thick_on_screen():
+				hits.append(Vector2(x, y))
+	print("touches on the scarf from %s: %d, such as %s" % [where, hits.size(), hits.slice(0, 4)])

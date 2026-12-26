@@ -123,6 +123,8 @@ func _turn(dt: float) -> void:
 	elif _show_for > 0.0 and _meant != Vector3.INF:  # First what he means, over his shoulder to you.
 		var there := _meant - body.global_position
 		d = d * 0.75 + Vector3(there.x, 0, there.z).normalized()
+	elif body == game.close.node and game.close.has_view():
+		pass
 	elif _face != Vector3.INF:
 		d = _face - body.global_position
 	elif nipper._talking <= 0.0 and game.mode != game.Mode.WAKING:
@@ -142,7 +144,7 @@ func _turn(dt: float) -> void:
 func _look() -> void:
 	if _show_for > 0.0 and _meant != Vector3.INF:
 		body.look_at_point(_meant, 0.2)
-	elif nipper._talking > 0.0 or nipper._calling > 0.0:
+	elif nipper._talking > 0.0 or nipper._calling > 0.0 or body == game.close.node and game.close.has_view():
 		body.look_at_point(game.view.global_position, 0.2)
 	elif habit == "" and game.person._look_for > 0.0 and game.person._gaze.y < -0.16:  # Whatever it is up there, he wants to see it too.
 		body.look_at_point(game.person._look_at, 0.4)

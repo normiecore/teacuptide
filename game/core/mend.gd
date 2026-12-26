@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -48,12 +48,14 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
+	Tea.mend(state, said)
 	HomeTune.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			Laundry.mend(g, said)
+			Knitted.mend_item(g, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
 			if g.at == "friend" and not g.get("who") is String:
@@ -61,6 +63,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				g.at = "basket"
 			if g.at != "friend":
 				g.erase("who")
+		Knitted.mend_worn(state.wardrobe.items, said)
 		if state.wardrobe.has("loved"):
 			if not state.wardrobe.loved is Array:
 				said.append("wardrobe.loved")
@@ -119,6 +122,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
 				said.append("quiet." + pastime)
 				state.quiet.erase(pastime)
+		if state.quiet.has("knitting"):
+			Scarves.mend(state.quiet.knitting, said)
 		for part: Array in [["sand", "stop", ""], ["prints", "at", 0], ["lamps", "aims", []], ["frogs", "aims", []], ["vanes", "right", []]] + Guide.FINDS.values().map(func(find: Array) -> Array: return [find[0], "seen", []]):  # What is read for other things, too.
 			var its: Dictionary = state.quiet.get(part[0], {})
 			if its.has(part[1]) and not _alike(its[part[1]], part[2]):
@@ -525,6 +530,15 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
 					elif each.kind == "thing":
 						_thing(each.item, said)
+	if item.id in Meals.TABLES and look.has("tea"):  # The pot in the middle. One of a newer build is left as it is.
+		if look.tea is Dictionary and look.tea.get("id") is String:
+			if look.tea.get("skin") != null and not look.tea.skin is String:
+				said.append("%s.look.tea.skin" % item.id)
+				look.tea.skin = null
+			_thing(look.tea, said)
+		else:
+			said.append("%s.look.tea" % item.id)
+			look.erase("tea")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)
