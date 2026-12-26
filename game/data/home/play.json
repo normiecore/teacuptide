@@ -15,7 +15,7 @@
 {"id": "music_box", "name": "Music box", "cost": {"driftwood": 2}, "tags": [], "day": 15, "after": [{"made": "shell_chime"}],
  "about": "Wind the key and a small crab turns to a small tune.",
  "idea": "The chime needs wind. I thought of one you wind yourself. There's a dancer in it. No, I'm not free."},
-{"id": "kite", "name": "Kite", "cost": {"driftwood": 1, "fibre": 3}, "tags": [], "day": 18, "after": [{"been": "grass_shoulder"}],
+{"id": "kite", "name": "Kite", "cost": {"driftwood": 1, "fibre": 3}, "or": {"driftwood": 1, "cloth": 1}, "tags": [], "day": 18, "after": [{"been": "grass_shoulder"}],
  "about": "The string stays on its peg, so nobody has to run anywhere.",
  "idea": "The wind at Grass Shoulder took my hat for a walk. If we tie something on first, it comes back."},
 {"id": "weathervane", "name": "Whale weathervane", "cost": {"driftwood": 2, "stone": 1}, "or": {"driftwood": 2, "copper": 1}, "tags": [], "day": 22, "after": [{"been": ["river_mouth", "washing_cove"]}],

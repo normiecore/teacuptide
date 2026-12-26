@@ -31,7 +31,7 @@ static func maker_of(material: String) -> String:
 	for id: String in MACHINES:
 		if MACHINES[id].to == material:
 			return id
-	return ""
+	return Weaving.LOOM if material == Weaving.CLOTH else ""
 
 
 ## How many times over it is filled now.
@@ -175,7 +175,9 @@ static func waits_for(sim: Sim, id: String) -> Array:
 static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
 	var id := maker_of(material)
 	var how := "unknown"
-	if next(sim) == FIRST:
+	if id == Weaving.LOOM:
+		how = "no_loom"
+	elif next(sim) == FIRST:
 		how = "storehouse" if Patterns.knows(sim, FIRST) else "workbench"
 	if Patterns.knows(sim, id):
 		how = "satchel" if sim.stored_count(id) > 0 else "to_make"
@@ -183,5 +185,5 @@ static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
 		if item.id == id:
 			var is_now := "ready" if is_done(sim, item, now) else "working" if load_of(item) > 0 else "machine"
 			if is_now == "ready" or how not in ["ready", "working"]:
-				how = is_now
+				how = is_now if id != Weaving.LOOM else "loom"
 	return {"how": "made_" + how, "place": sim.state.crab.place, "when": ""}

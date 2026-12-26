@@ -57,6 +57,8 @@ static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
 		var item := {"id": id, "from_place": _source_of(sim, cost), "skin": null, "fresh": true}
 		if other:
 			item.other = true
+			if Weaving.is_of(cost):
+				item.woven = Weaving.colours(sim)
 		sim.state.bag.stored_items.append(item)
 	sim.dirty = true
 	return true
