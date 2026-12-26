@@ -13,10 +13,10 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -198,6 +198,8 @@ func _fill() -> void:
 				want.append({"kind": "flow"})
 			if game.wash_day.can_wash(thing):
 				want.append({"kind": "wash"})
+			for offer: Array in game.furniture.sets.boxes.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
 			if game.wash_day.can_strip(thing):
 				want.append({"kind": "strip"})
 			if game.wash_day.can_make(thing):
@@ -1423,7 +1425,8 @@ func _picture(kind: String, clear: float) -> void:
 		"move": _hop_over(clear)
 		"stay": _cross(clear)
 		"eat", "drink": _bowl(clear)
-		"tea": _teapot(clear)
+		"tea", "blend": _teapot(clear)
+		"sea": _waves(clear)
 		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
@@ -1431,7 +1434,7 @@ func _picture(kind: String, clear: float) -> void:
 		"ask": _plus(Vector2.ZERO, clear)
 		"bye": _bloom(Vector2(0, -4), 1.0, clear)
 		"belt": _loop(clear)
-		"tune":
+		"tune", "this_tune":
 			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
 			Glyphs.mark(_layer, "music", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color.TRANSPARENT)
 		"photo": _card(clear)
@@ -1727,6 +1730,16 @@ func _suds(clear: float) -> void:
 		for i in 17:
 			wave.append(Vector2(-11.0 + 22.0 * i / 16.0, 9.0 + 1.8 * sin(i * TAU / 8.0)) + pass_[0])
 		_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## Two waves, one over the other.
+func _waves(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for row: float in [-6.0, 1.0, 8.0]:
+			var wave := PackedVector2Array()
+			for i in 17:
+				wave.append(Vector2(-11.0 + 22.0 * i / 16.0, row + 2.2 * sin(i * TAU / 8.0)) + pass_[0])
+			_layer.draw_polyline(wave, pass_[1], 3.0, true)
 
 
 ## Three drops of water.

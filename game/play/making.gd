@@ -33,6 +33,8 @@ var counts := Callable()  ## A material to how many there are.
 var picture := Callable()  ## A material to its picture.
 var colours := []
 var _all_colours := []
+var also := Callable()  ## For the soap: [the picture of a coconut, how many there are].
+var flowers_held := []  ## What it could smell of.
 var help := ""
 var place := Callable()  ## Where the thing on the bench is on the screen.
 var closing := false
@@ -79,7 +81,7 @@ func colour_middle(i: int) -> Vector2:
 
 
 func of_box() -> Rect2:
-	return Rect2(8, colours_box().position.y - 78.0, PICK * materials.size(), 74.0)
+	return Rect2(8, colours_box().position.y - 78.0, PICK * (materials.size() + int(job == Soap.ID)), 74.0)
 
 
 func of_middle(i: int) -> Vector2:
@@ -213,6 +215,8 @@ func choose(what: String) -> void:
 	if look.of not in materials:
 		look.of = materials[0]
 	colours = _all_colours if job == "feeder" else _all_colours.filter(func(c: String) -> bool: return c != Pottery.WHITE)  # The rest are dyed with flowers, and no flower is white.
+	if job == Soap.ID:
+		colours = [""] + flowers_held
 	if look.paint not in colours:
 		look.paint = ""
 	_slide = clampf(_slide, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x)) if size.x > 0.0 else _slide
@@ -232,13 +236,16 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
 	row.draw(self, jobs_box(), job)
-	for i in materials.size():
+	var cells: Array = materials.map(func(m: String) -> Array: return [picture.call(m), counts.call(m), look.of == m])
+	if job == Soap.ID:
+		cells.append(also.call() + [true])
+	for i in cells.size():
 		var at := of_middle(i)
-		Tray.well(self, Rect2(at - Vector2(PICK * 0.5 - 2.0, 33), Vector2(PICK - 4.0, 72)), look.of == materials[i])
-		var shown: Texture2D = picture.call(materials[i])
+		Tray.well(self, Rect2(at - Vector2(PICK * 0.5 - 2.0, 33), Vector2(PICK - 4.0, 72)), cells[i][2])
+		var shown: Texture2D = cells[i][0]
 		if shown:
 			draw_texture_rect(shown, Rect2(at - Vector2(21, 27), Vector2.ONE * 42.0), false)
-		var there: int = counts.call(materials[i])
+		var there: int = cells[i][1]
 		var words := "%d of %d" % [mini(there, Workshop.COST[job]), Workshop.COST[job]]
 		var under := Rect2(at + Vector2(-PICK * 0.5, 15), Vector2(PICK, 20))
 		_middle(words, under, 14, CREAM if there >= Workshop.COST[job] else LACKS)
@@ -248,7 +255,7 @@ func _draw() -> void:
 		var at := colour_middle(i)
 		if at.x < -DROP or at.x > size.x + DROP:
 			continue
-		var c: Color = FurnitureModels.SETS.workshop.colour(look.of, colours[i])
+		var c: Color = FurnitureModels.SETS.workshop.colour(look.of, colours[i]) if job != Soap.ID else FurnitureModels.SETS.boxes.soap_color(colours[i])
 		draw_circle(at + Vector2(0, 2), 21.0, Color(0, 0, 0, 0.30), true, -1.0, true)
 		if colours[i] == look.paint:
 			draw_circle(at, 25.0, CREAM, true, -1.0, true)
@@ -256,9 +263,10 @@ func _draw() -> void:
 		draw_circle(at, 19.0, c.darkened(0.22), true, -1.0, true)
 		draw_circle(at - Vector2(0, 1.2), 17.5, c, true, -1.0, true)
 		draw_circle(at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55), true, -1.0, true)
-	var enough: bool = counts.call(look.of) >= Workshop.COST[job]
+	var short := maxi(0, Workshop.COST[job] - int(counts.call(look.of))) + (maxi(0, 1 - int(also.call()[1])) if job == Soap.ID else 0)
+	var enough := short == 0
 	Tray.well(self, make_box(), enough, _press > 0.0)
-	_middle("Make it" if enough else "Needs %d more" % (Workshop.COST[job] - counts.call(look.of)), make_box(), 21, CREAM if enough else LACKS)
+	_middle("Make it" if enough else "Needs %d more" % short, make_box(), 21, CREAM if enough else LACKS)
 	Glyphs.closer(self, closer(), "down")
 	if can_undo and not closing:  # Nobody is at the bench to say where it stands any more.
 		buttons.call(self, [{"kind": "back", "says": Arrange.SAYS.back, "at": back_middle(), "press": float(_down and _on == "back")}])

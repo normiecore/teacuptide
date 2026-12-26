@@ -94,6 +94,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
+		if state.kitchen.has("salted") and not state.kitchen.salted is Dictionary:
+			said.append("kitchen.salted")
+			state.kitchen.erase("salted")
+		_keep(state.kitchen.get("salted", {}), "kitchen.salted", said, is_number)
 	if state.get("either") is Dictionary:
 		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):
@@ -496,6 +500,8 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 				said.append("%s.look.%s" % [item.id, part])
 				item.look.erase(part)
 	Refine.mend(item, said)
+	Salt.mend(item, said)
+	Boxes.mend(item, said)
 	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)

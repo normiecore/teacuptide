@@ -2,10 +2,12 @@ class_name Kitchen
 extends RefCounted
 ## The rules for cooking and eating. Any mix makes something, eating only ever helps, and nobody is ever hungry.
 ## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc,
-## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. The last three are missing until something is eaten.
+## salted: {dish: how many of its bowls had salt in the pot},
+## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. What is after recipes_utc is missing until it happens.
 
 const MOST := 3  ## Things in the pot at once.
 const FED := 4.0 * 3600.0
+const SALTED := 1.5  ## With a pinch of salt in the pot a meal does good for this much longer.
 const HOT := 3600.0
 const BY_FIRE := 900.0
 const GOODS := ["stew", "greens", "drink", "sweet"]  ## What a meal can add, by the kind of dish. What each does is asked for with `does`.
@@ -99,7 +101,7 @@ static func untried(sim: Sim, oven := false) -> Array:
 
 
 ## Cooks one to three things. Returns the dish, or "" if they are not all there.
-static func cook(sim: Sim, what: Array, now: float, oven := false) -> String:
+static func cook(sim: Sim, what: Array, now: float, oven := false, pinch := false) -> String:
 	if what.is_empty() or what.size() > MOST:
 		return ""
 	for id: String in what:
@@ -109,7 +111,16 @@ static func cook(sim: Sim, what: Array, now: float, oven := false) -> String:
 		sim.give_away(id)
 	var k: Dictionary = sim.state.kitchen
 	var dish := dish_from(what, oven)
-	k.dishes[dish] = int(k.dishes.get(dish, 0)) + what.size() + Wardrobe.more_bowls(sim)
+	var gives := what.size() + Wardrobe.more_bowls(sim)
+	var salted := mini(int(k.get("salted", {}).get(dish, 0)), bowls(sim, dish))  # Some of those may have been given away since.
+	if pinch and int(sim.state.bag.materials.get(Salt.ID, 0)) > 0:
+		sim.state.bag.materials[Salt.ID] = int(sim.state.bag.materials[Salt.ID]) - 1
+		salted += gives
+	if salted > 0:
+		k.get_or_add("salted", {})[dish] = salted
+	elif k.has("salted"):
+		k.salted.erase(dish)
+	k.dishes[dish] = int(k.dishes.get(dish, 0)) + gives
 	if not k.recipes_utc.has(dish):
 		k.recipes_utc[dish] = now
 		sim._event("cooked", dish, now)
@@ -148,12 +159,17 @@ static func eaten(sim: Sim, now: float, dish := "") -> String:
 	if good == "luck":
 		good = GOODS[sim.rng.randi() % GOODS.size()]
 	var begun := good if good != "" and not does(sim, good, now) else ""
+	var lasts := FED
+	if int(k.get("salted", {}).get(dish, 0)) > 0:
+		k.salted[dish] = int(k.salted[dish]) - 1
+		lasts *= SALTED
 	k.last = dish
 	k.last_good = good
-	k.fed_until_utc = now + FED
+	var most := now + FED * SALTED  # Whatever an earlier one still had to give, a clock put back gives no more than this.
+	k.fed_until_utc = clampf(float(k.fed_until_utc) if k.fed_until_utc != null else 0.0, now + lasts, most)
 	if good != "":
-		k.get_or_add("good_utc", {})[good] = now + FED
-	var warm := now + (FED if good == "drink" else HOT)
+		k.get_or_add("good_utc", {})[good] = clampf(float(k.get("good_utc", {}).get(good, 0.0)), now + lasts, most)
+	var warm := now + (lasts if good == "drink" else HOT)
 	k.hot_until_utc = warm if k.hot_until_utc == null else maxf(warm, float(k.hot_until_utc))  # Cake after tea takes no warmth away.
 	sim.mark_seen("ate")
 	sim.dirty = true
@@ -186,6 +202,11 @@ static func care(sim: Sim, now: float) -> float:
 static func is_fed(sim: Sim, now: float) -> bool:
 	var until: Variant = sim.state.get("kitchen", {}).get("fed_until_utc")
 	return until != null and now < float(until)
+
+
+## Hours that the last meal still does good.
+static func hours(sim: Sim, now: float) -> float:
+	return (float(sim.state.kitchen.fed_until_utc) - now) / 3600.0 if is_fed(sim, now) else 0.0
 
 
 ## How much of the last meal is still to come, 1 to 0.

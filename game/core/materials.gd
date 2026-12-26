@@ -7,7 +7,8 @@ extends RefCounted
 const PLAIN := ["driftwood", "stone", "fibre"]
 const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 const MADE := ["planks", "bricks", "rope"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd).
-const ALL := PLAIN + FOUND + MADE + ["ship_wheel", "ship_window", "copper_crab"]
+const DRIED := ["salt"]  ## Left behind by sea water in a bowl (core/salt.gd).
+const ALL := PLAIN + FOUND + MADE + DRIED + ["ship_wheel", "ship_window", "copper_crab"]
 
 ## One-of-a-kind pieces for something built in stages (core/stages.gd), each at one spot of one place (core/patches.gd). One
 ## lies there for as long as the next stage of something at home wants it and there is none in the satchel. Before and after
@@ -19,7 +20,7 @@ const SPECIAL := {"ship_wheel": ["sounding_caves", "patch_wood"], "ship_window":
 ## Those the satchel counts: the plain ones, and any other that has been found.
 static func shown(sim: Sim) -> Array:
 	var bag: Dictionary = sim.state.bag
-	return PLAIN + (FOUND + MADE + SPECIAL.keys()).filter(func(m: String) -> bool: return bag.material_sources.has(m) or int(bag.materials.get(m, 0)) > 0)
+	return PLAIN + (FOUND + MADE + DRIED + SPECIAL.keys()).filter(func(m: String) -> bool: return bag.material_sources.has(m) or int(bag.materials.get(m, 0)) > 0)
 
 
 static func can_give(kind: String) -> bool:

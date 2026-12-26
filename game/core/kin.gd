@@ -225,7 +225,7 @@ static func _at_home(sim: Sim, id: String) -> bool:
 ## by itself (play/kin.gd).
 static func stands(sim: Sim, what: String) -> bool:
 	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool:
-		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)) and not Arranging.holds_any(i))  # Not out of a vase.
+		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)) and not Arranging.holds_any(i) and not Salt.is_in(i))  # Not out of a vase, nor the sea.
 
 
 ## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.

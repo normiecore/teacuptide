@@ -204,6 +204,7 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	Holds.clear(sim, item)
 	Tea.take_pot(sim, item)
 	Refine.clear(sim, item)
+	Salt.clear(sim, item)
 	Wardrobe.line_put_away(sim, int(item.uid))
 	Blankets.thing_put_away(sim, int(item.uid))
 	from.items.erase(item)

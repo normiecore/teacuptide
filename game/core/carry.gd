@@ -18,7 +18,7 @@ const STORE := "storehouse"
 const SATCHEL := "satchel"
 const PACKS := ["backpack", "framed_pack"]  ## In the order they are made.
 const PILE_FROM := 12  ## So many pieces there are before they are worth a pile.
-const WEIGHT := {"fibre": 1, "reeds": 1, "shells": 1, "wax": 1, "bark": 1, "glass": 1, "stone": 3, "sandstone": 3, "bricks": 3}  ## Anything else is 2.
+const WEIGHT := {"fibre": 1, "reeds": 1, "shells": 1, "wax": 1, "salt": 1, "bark": 1, "glass": 1, "stone": 3, "sandstone": 3, "bricks": 3}  ## Anything else is 2.
 const SLOWEST := 0.55  ## It never gets slower than this part of a walk.
 const WITH_GIANT := 0.6
 
