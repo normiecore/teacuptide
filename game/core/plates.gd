@@ -35,6 +35,12 @@ static func _tray(sim: Sim) -> Dictionary:
 	return part
 
 
+## Whether there have been broken plates here: a tray that stands somewhere or waits in the satchel, or a plate mended once.
+static func met(sim: Sim) -> bool:
+	var is_tray := func(item: Dictionary) -> bool: return item.id == "mending_tray"
+	return not _tray(sim).plates.is_empty() or Rooms.garden(sim).items.any(is_tray) or sim.state.bag.stored_items.any(is_tray)
+
+
 static func is_taken(sim: Sim, number: int) -> bool:
 	return _tray(sim).taken.any(func(n: Variant) -> bool: return (n is int or n is float) and int(n) == number)
 

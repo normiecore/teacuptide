@@ -43,6 +43,9 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	game.close.said.connect(_night_goes_on)
+	game.close.said.connect(func(line: String) -> void:
+		if GivenBack.is_rung_in(line):
+			_ting())
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
 		if kind == "peg":
 			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0)
@@ -217,6 +220,8 @@ func points(shore: Shore) -> Array:
 	for what: String in Strand.WHOSE:
 		if shore.extras.has(what) and not Strand.words(game.sim, what).is_empty():
 			add.callv([what] + Strand.where(shore, what))
+	for id: String in GivenBack.about(shore, game.sim, game.walker.tile):
+		add.callv([id] + GivenBack.where(shore, id))
 	return out
 
 
@@ -263,6 +268,8 @@ func _touch(id: String, shore: Shore) -> void:
 			_look_over(id, shore)
 		"stone_1", "stone_2", "stone_3":
 			_ring_stone(id, shore)
+		"washed_bell", "washed_trumpet", "washed_board", "washed_lamp":
+			_look_at_theirs(id, shore)
 		"marks":
 			if "s_marks" not in game.sim.state.secrets:
 				say("slab", 5.0)
@@ -333,6 +340,26 @@ func _look_over(what: String, shore: Shore) -> void:
 		next[0] += 1
 		return all[next[0]] if next[0] < all.size() else ""
 	game.close.talk(shore.extras[what], Named.about(Strand.WHOSE[what]).name, [all[0]], Callable(), {"again": more, "view": false})
+
+
+## Something that somebody has back. The bell rings and swings, there is the cave in the trumpet, and the rest is looked at.
+func _look_at_theirs(id: String, shore: Shore) -> void:
+	game.person.look_at_point(shore.global_transform * GivenBack.where(shore, id)[0], 2.0)
+	match id:
+		"washed_bell":
+			_ting()
+			game.buzz(0.15)
+			GivenBack.swing(shore, game.view.still)
+		"washed_trumpet":
+			_note(Headland.STONES[Headland.HUM][0], 0.45, true)
+			game.hud.say(SeaFinds.all()[id].carry + ".", 4.0)
+		_:
+			game.sound.play("tap")
+			game.hud.say(SeaFinds.all()[id].carry + ".", 4.0)
+
+
+func _ting() -> void:
+	game.sound.effect("bell", 1.9, 0.6)
 
 
 func _ring_stone(id: String, shore: Shore) -> void:

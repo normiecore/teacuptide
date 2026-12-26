@@ -168,7 +168,7 @@ func take(on: Dictionary, place: int) -> void:
 	node.global_position = from
 	game.into_satchel(node, node.queue_free)
 	if was.kind == "keepsake":
-		game.hud.say(game.words.keepsakes.get(was.id, ""), 4.0)
+		game.hud.say(SeaFinds.about_keepsake(game.sim, game.words, was.id), 4.0)
 
 
 func _spot(on: Dictionary, place: int) -> Vector3:

@@ -40,7 +40,7 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if not Named.all().has("norris"):
 		return {}
 	if place == "sounding_caves" and not (sleeps_at_home(sim) and light in ["dusk", "night"]):
-		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim))}}
+		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim)), "with_them": GivenBack.queue.bind(SeaFinds.has_company(sim))}}
 	if walks_wren(sim, place, light):
 		return {"norris": {"at": BESIDE_WREN, "yaw": 0.6, "acts": ACTS[POST], "live": _see_home}}
 	return {}

@@ -20,6 +20,7 @@ const MOST_FILES := 400
 
 var game: Node
 var _view_was := {}  ## How the player had the view in a room.
+var _about: Node3D  ## Whoever was touched for the card that is open. Null when it was opened in another way.
 var _remembered := {}  ## What somebody was in the middle of when they were touched.
 var _sure: Node3D  ## A touch has been thought over, and goes to this one.
 var _held: Array = []  ## Who goes on with what they are doing, for the card.
@@ -216,6 +217,7 @@ func open(node: Node3D) -> void:
 	game.postcards.open()
 	if not game.postcards.is_open():
 		return
+	_about = node
 	if game.rooms.on() or game.shore:
 		_go_near(node)
 	_hold()
@@ -274,6 +276,7 @@ func _go_on_with(node: Node3D) -> void:
 
 func step(dt: float) -> void:
 	if not game.postcards.is_open():
+		_about = null
 		if not _held.is_empty() or not _view_was.is_empty():
 			_let_go()
 		return
@@ -330,7 +333,7 @@ func holds_view() -> bool:
 
 
 ## The moment a card shows, with its recipe, or {}. Asked just before the picture is drawn. One there is no picture of yet
-## goes before others, and then whoever is nearest to the middle.
+## goes before others, then whoever was touched for it, and then whoever is nearest to the middle.
 func seen(lens: Dictionary) -> Dictionary:
 	var best := {}
 	var least := INF
@@ -344,7 +347,7 @@ func seen(lens: Dictionary) -> Dictionary:
 			continue
 		if sub.what == "":
 			continue
-		var off := at.distance_to(Vector2(0.5, 0.5)) + (0.0 if not Album.has(game.sim, sub.key, sub.what) else 1.0)
+		var off := at.distance_to(Vector2(0.5, 0.5)) + (0.0 if not Album.has(game.sim, sub.key, sub.what) else 1.0) - (0.7 if is_instance_valid(_about) and sub.node == _about else 0.0)
 		if off < least:
 			least = off
 			best = sub

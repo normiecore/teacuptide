@@ -16,6 +16,8 @@ const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
+const LUMP := "lump"  ## The id of the one about whatever the sea has brought (core/sea_finds.gd). There is one at a time.
+
 const Norris := preload("res://world/neighbours/norris.gd")
 
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
@@ -40,6 +42,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_beds(sim, words, out)
 	_fields(sim, words, out)
 	_fruits(sim, words, out)
+	_lump(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -313,7 +316,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var from := Folk.called(about.who, sim)
 		var steps := []
 		if about.has("to"):
-			steps.append(_step(words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
+			steps.append(_step(words.mind.washed if Favours.is_washed(id) else words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
 			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
@@ -426,6 +429,27 @@ static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
 			continue
 		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
 		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
+
+
+## The lump from the sea: fetched, rubbed clean, mended. Each step shows once the one before is done. After the first few it is
+## only here, and isn't asked for.
+static func _lump(sim: Sim, words: Dictionary, out: Array) -> void:
+	var said: Dictionary = words.mind.lump
+	var it := SeaFinds.lump(sim)
+	if not it.is_empty():
+		var bag := not SeaFinds.is_ashore(sim)
+		var clean := SeaFinds.is_clean(it)
+		var bench := "" if not bag else _at_bench(sim, "lump_mend" if clean else "lump_clean")
+		var steps := [_step(said.fetch, bag, "lump")]
+		if bag:
+			steps.append(_step(said.clean, clean, bench))
+		if clean:
+			steps.append(_step(said.mend.format({"thing": str(SeaFinds.all()[it.id].name).to_lower()}), false, bench))
+		_add(out, LUMP, HOME if bag or sim.is_walking() else str(sim.state.crab.place), "find", said.title, steps, {"note": said.note})
+
+
+static func _at_bench(sim: Sim, idea: String) -> String:
+	return idea if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == SeaFinds.BENCH) else Guide.leads_to(Rooms.house_with(sim, SeaFinds.BENCH), "lump_inside", "lump_bench")
 
 
 ## The dunes, one step at a time.

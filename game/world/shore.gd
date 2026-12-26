@@ -1174,6 +1174,8 @@ func lamps() -> Array[Vector4]:
 	for p: Vector4 in from:
 		var w := global_transform * Vector3(p.x, p.y, p.z)
 		out.append(Vector4(w.x, w.y, w.z, p.w))
+	if place == "green_pool":
+		out.append_array(GivenBack.lamps(landing()))
 	return out
 
 

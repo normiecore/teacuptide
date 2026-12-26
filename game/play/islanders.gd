@@ -410,8 +410,8 @@ func about() -> Array:
 # --- Handing over -------------------------------------------------------------------------------------------------------
 
 
-## A small parcel goes from their hands to the satchel, and a line says what was in it.
-func _hand_over(who: String, got: Dictionary) -> void:
+## A small parcel goes from their hands to the satchel, and a line says what was in it. `by` is an animal who gives it.
+func _hand_over(who: String, got: Dictionary, by: Node3D = null) -> void:
 	if got.is_empty():
 		return
 	for kind: String in got:
@@ -420,12 +420,13 @@ func _hand_over(who: String, got: Dictionary) -> void:
 			game.hud.say(said, 5.0)
 	if got.has("pattern"):
 		return
-	var from: PersonModel = seated.get(who, game.shore.people.get(who) if game.shore else (_caller if who == _caller_who else null))
+	var from: Node3D = by if by else seated.get(who, game.shore.people.get(who) if game.shore else (_caller if who == _caller_who else null))
 	if from == null:
 		game.hud.bump()
 		return
-	from.play("bow")
-	var node: Node3D = game.look.put(parcel(), game, from.global_position + Vector3(0, 0.9, 0))
+	if from is PersonModel:
+		from.play("bow")
+	var node: Node3D = game.look.put(parcel(), game, from.global_position + Vector3(0, 0.9 if from is PersonModel else 0.4, 0))
 	game.sound.play("pick")
 	game.into_satchel(node, node.queue_free)
 

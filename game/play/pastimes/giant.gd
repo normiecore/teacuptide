@@ -4,7 +4,7 @@ extends Pastime
 ## ashore offers to put them back in the water. At home there is a moment at the old barnacle, and then they go down it, to
 ## live in the crab's shell. However it ends, nobody is lost. Who it is, is in core/fishing.gd, in `giant`.
 
-const IN_ARMS := Vector3(0, 0.66, 0.35)  ## In the space of the player's own person.
+const IN_ARMS := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 0.66, 0.35))  ## In the space of the player's own person.
 const WAITS := 1.0  ## Seconds at home before they are taken to the barnacle.
 const GOES := 1.3  ## And on the way down it.
 const EDGE := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.32, 9.68, 3.05))  ## Where they stand with it, on the edge of the grass over the barnacle,
@@ -12,9 +12,9 @@ const STANDS := [Vector2i(0, 3), Vector2i(0, 2), Vector2i(0, 4), Vector2i(1, 3),
 
 var _fish: Animal
 var _shown := ""
-var _down := 0.0  ## 1 while they lie on the ground.
-var _lies := Transform3D.IDENTITY
-var _was_busy := false
+var _arms := Armful.new()
+var _down: float:  ## 1 while they lie on the ground.
+	get: return _arms.down
 var _home_for := 0.0
 var _is_there := false
 var _going := -1.0  ## Seconds since the button, or -1.
@@ -29,6 +29,7 @@ func begin() -> void:
 
 
 func _drop() -> void:
+	_arms.let_go(game.person)
 	if is_instance_valid(_fish):
 		_fish.queue_free()
 	_fish = null
@@ -44,8 +45,6 @@ func step(dt: float) -> void:
 	var seen: bool = not who.is_empty() and is_instance_valid(person) and person.is_inside_tree() and not game.together.away.on()
 	if not seen:
 		_drop()
-		if is_instance_valid(person):
-			person.laden = false
 		return
 	var key := "%s %d" % [who.id, int(who.cm)]
 	if key != _shown or not is_instance_valid(_fish):
@@ -64,41 +63,14 @@ func _make(who: Dictionary) -> void:
 	_fish.play("held")
 	game.add_child(_fish)
 	game.look.put_mesh(FishingModels.weed(), _fish, Vector3.ZERO, false)
-	_down = 0.0
-	_was_busy = false
+	_arms.hold(_fish)
 
 
 ## In both arms, or on the ground beside them while those are wanted for something else.
 func _place(dt: float) -> void:
-	var person: PersonModel = game.person
-	_fish.visible = person.is_visible_in_tree()
-	var busy: bool = person.action != "" or game.pastimes.is_on() and not on
-	if busy and not _was_busy:
-		_lies = _beside()
-	_was_busy = busy
-	_down = move_toward(_down, float(busy), dt * 3.0) if not game.view.still else float(busy)
-	person.laden = not busy
 	_fish.pace = 0.0
 	_fish.step(dt)
-	var arms := person.global_transform.orthonormalized() * Transform3D(Basis(Vector3.UP, PI * 0.5), IN_ARMS)
-	var at := arms.interpolate_with(_lies, smoothstep(0.0, 1.0, _down))
-	at.origin.y += 0.25 * sin(_down * PI)
-	_fish.global_transform = Transform3D(at.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * _long), at.origin)
-
-
-## On the ground behind them, where there is any.
-func _beside() -> Transform3D:
-	var person: PersonModel = game.person
-	var into := person.global_transform.orthonormalized()
-	var best := into * Vector3(0, 0.12, -0.6)
-	if game.shore:
-		for off: Vector3 in [Vector3(0, 0, -0.6), Vector3(-0.75, 0, 0), Vector3(0.75, 0, 0)]:
-			var p: Vector3 = game.shore.to_local(into * off)
-			var high: float = game.shore.floor_at(p.x, p.z)
-			if absf(high - game.shore.to_local(into.origin).y) < 0.35:
-				best = game.shore.to_global(Vector3(p.x, high + 0.10, p.z))
-				break
-	return Transform3D(into.basis * Basis(Vector3.UP, PI * 0.5), best)
+	_arms.step(dt, game, game.person.action != "" or game.pastimes.is_on() and not on, IN_ARMS, _long, Vector2(0.6, 0.10))
 
 
 # --- Back in the water ------------------------------------------------------------------------------------------------

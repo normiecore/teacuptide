@@ -287,7 +287,7 @@ func case_what_takes_time_says_when() -> void:
 ## Nipper says what to look at ashore, and also how: "bring some sea with you" left somebody looking for a bucket.
 func case_what_he_points_out_ashore_says_how() -> void:
 	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
-	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
+	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "lump", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
 			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "full", "full_up", "extra", "hook", "wanted"]:
 		for part: String in ["say", "stuck"]:
 			var line: String = main.words.guide[id].get(part, "")
@@ -341,7 +341,7 @@ func case_no_part_of_the_words_hides_another() -> void:
 
 ## A star means "touch this, it's yours to take". Whoever gives it to something else teaches people to touch for nothing,
 ## as the bottle crab did. Anything new on this list must be there to be had, or be what the guide is asking for.
-const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
+const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/sea_lumps.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
 
 
 func case_a_star_only_shines_on_what_can_be_had() -> void:

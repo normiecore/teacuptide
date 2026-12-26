@@ -351,6 +351,12 @@
  "guide": {
   "tide": {"goal": "See what the tide has left", "say": "The tide's left something over there. It wasn't there last time. Touch it and we'll see.", "stuck": "What the tide left is the thing that sparkles. Touch it."},
   "friends": {"goal": "Ask a friend over", "say": "It's looking nice up here. We could have somebody over. It's in the satchel, under Friends.", "stuck": "Open the satchel and touch Friends, along the top. Up to three can be here at once."},
+  "lump": {"goal": "Fetch the lump at the water's edge", "say": "There's a lump in the shallows, with barnacles all over it. Touch it and we'll see what it is.", "stuck": "The lump is right at the water's edge. Touch it."},
+  "lump_home": {"goal": "Fetch the lump at the water's edge", "say": "The sea's left a lump at the edge of the beach. It has barnacles all over it. Touch the beach and we'll go and look."},
+  "lump_clean": {"goal": "Rub the lump clean at the workbench", "say": "That lump will rub clean, and the workbench is the place to do it. Touch the bench.", "stuck": "This is the workbench. Touch it, and we'll get the lump out."},
+  "lump_mend": {"goal": "Mend the {thing}", "say": "The {thing}'s clean, and there's a bit of it missing. It can be mended at the workbench. Touch the bench.", "stuck": "This is the workbench. Touch it, and we'll mend the {thing}."},
+  "lump_inside": {"goal": "Go in to the workbench", "say": "The workbench is indoors, through here. That's the place for the lump."},
+  "lump_bench": {"goal": "Put a workbench in the garden", "say": "The lump wants a workbench to be cleaned on, and there isn't one out."},
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
   "bench": {"goal": "Make {thing}", "say": "I counted what's in the bag. There's enough for {thing}. The bench is free, too.", "stuck": "It's made here, at the bench. Touch it and look along the row at the top."},
@@ -597,6 +603,7 @@
   "giant_first": "Both arms full, and wrapped in wet weed, so it'll be all right. It's a slow way home with one like that.",
   "giant_again": "In your arms, in wet weed.",
   "giant_full": "You've one in your arms already.",
+  "giant_or_lump": "Your arms are full of lump already.",
   "giant_back": "Back in the water",
   "giant_dry": "No water here to put it back in.",
   "giant_gone": "Slowly at first, and then all at once it's gone.",
@@ -977,6 +984,8 @@
  },
  "touches": {
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
+  "washed_bottle": "put a flower in it", "washed_jar": "light it or put it out", "washed_tin": "keep something in it", "diver_helmet": "fill it with water", "copper_kettle": "make tea", "ship_lamp": "light it or put it out", "clockwork_crab": "wind it up",
+  "diver_boots": "put flowers in them", "sea_globe": "turn it over", "musical_box": "wind it up", "weather_glass": "see what's coming", "concertina": "play it", "ship_compass": "see where the crab is going", "ship_anchor": "ring it", "figurehead": "look up at her",
   "tarp_shelter": "sit under it", "bench": "sit down", "short_bench": "sit down", "long_bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "short_washing_line": "hang up clothes", "long_washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
   "pot": "plant in it", "rug": "sit down", "small_rug": "sit down", "large_rug": "sit down", "table": "lay something on it", "long_table": "lay something on it", "hammock": "lie down", "sewing_basket": "make and wear clothes", "hut": "go in",
   "cottage": "go in", "perch_post": "whistle for birds", "small_pond": "splash", "shell_chime": "play its tune", "arbour": "swing", "low_wall": "sit down",
@@ -1296,6 +1305,7 @@
     "favour": "{who} asked for this.",
     "tell": "Tell {who}",
     "took": "Take it from {who}",
+    "washed": "Rub it clean and mend it",
     "found": "Find it in the old boat",
     "lost": "The sea brought this back. It belongs to {who}.",
     "give": "Give it to {who}",
@@ -1305,6 +1315,13 @@
     "see": "Have a look at {place}",
     "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
       "flag": "Put the flag up on the post by the water, then come back another time"},
+    "lump": {
+     "title": "A lump from the sea",
+     "fetch": "Fetch the lump at the water's edge",
+     "clean": "Rub it clean at the workbench",
+     "mend": "Mend the {thing}",
+     "note": "It'll keep for as long as it takes."
+    },
     "fields": {
      "title": "Plant a whole row at Long Sand",
      "mend": "Mend the old plough",
@@ -1604,6 +1621,17 @@
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
  },
+ "sea_lumps": {
+  "name": "Lump from the sea",
+  "where": "The workbench at home would do for getting it clean.",
+  "about": "A lump from the sea, barnacles and all. It'll rub clean at the workbench at home.",
+  "mend": "It can be mended at the workbench.",
+  "bench": "To the workbench",
+  "heavy": "It takes both arms. It'll be a slow walk home.",
+  "full": "Your arms are full already. It'll wait here.",
+  "down": "Down it goes, beside the workbench. Touch it to get on with it.",
+  "down_alone": "Down it goes. It wants a workbench, when there is one."
+ },
  "tides": {
   "letters": [
    "To whoever finds this. I live on the back of a very large crab. I expect you think I'm making it up. P.",
@@ -1674,6 +1702,7 @@
   "s_doorway": "A door knob, worn smooth. It was under the step.",
   "k_spoon": "A teaspoon, left by the gull in exchange for a fruit.",
   "k_key": "A small key from the gull. It has never opened anything you've met.",
+  "ticket_punch": "It goes click, and leaves a small hole in the shape of a crab.",
   "k_button": "A big blue button from the gull. Somebody's coat is open.",
   "s_teapot": "Chipped teapot. A crab with a house on its back is scratched inside the lid.",
   "s_steps": "A worn tile from the top of the steps under the pool. The little crab on it has a house on its back.",

@@ -111,7 +111,7 @@ static func stays(sim: Sim, kind: String, id: String, item := {}) -> String:
 	if kind == "carry":
 		return "stays_carry"
 	if kind == "keepsake":
-		return "stays_once" if sim.content.secrets.has(id) else ""
+		return "stays_once" if sim.content.secrets.has(id) or id == "ticket_punch" or SeaFinds.is_open(sim) and SeaFinds.needs(sim, id) else ""
 	if kind != "stored":
 		return ""
 	if id in Friends._data.once:

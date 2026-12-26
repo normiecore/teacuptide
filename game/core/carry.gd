@@ -125,9 +125,9 @@ static func is_heavy(sim: Sim) -> bool:
 	return part(sim) > 1.0
 
 
-## What is left of the usual walk: a twentieth over is a twentieth slower, and a giant fish in their arms slows anybody.
+## What is left of the usual walk: a twentieth over is a twentieth slower, and a giant fish or a large lump in their arms slows anybody.
 static func pace(sim: Sim) -> float:
-	var free: float = 1.0 if sim.state.get("fishing", {}).get("giant", {}).is_empty() else WITH_GIANT
+	var free: float = 1.0 if sim.state.get("fishing", {}).get("giant", {}).is_empty() and not SeaFinds.in_arms(sim) else WITH_GIANT
 	return clampf(2.0 - part(sim), SLOWEST, free)
 
 

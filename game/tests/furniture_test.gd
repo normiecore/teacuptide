@@ -40,7 +40,7 @@ func test_words() -> void:
 			continue
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
-		check(about.get("cost", {}) != {} or Sizes.kind(id) != id or id == Carry.PILE or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn, and a pile is only what lies on it.
+		check(about.get("cost", {}) != {} or id in Shelf.FINDS or SeaFinds.is_big(id) or Sizes.kind(id) != id or id == Carry.PILE or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn, and a pile is only what lies on it.
 		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
 			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
 		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)
@@ -68,7 +68,7 @@ func test_models() -> void:
 		var size := content.size_of(id, 0)
 		var mesh := ObjectModels.whole(id)
 		var count := mesh.surface_get_array_index_len(0) / 3
-		check(count <= (2000 if size.x * size.y == 1 else 5500 if Stages.has(content, id) else 4000), "%s is light enough to draw: %d triangles" % [id, count])
+		check(count <= (8500 if SeaFinds.is_big(id) else 6000 if id in Shelf.FINDS else 2000 if size.x * size.y == 1 else 5500 if Stages.has(content, id) else 4000), "%s is light enough to draw: %d triangles" % [id, count])
 		var box := mesh.get_aabb()
 		check(box.position.x > -size.x * 0.5 - SEAMS and box.end.x < size.x * 0.5 + SEAMS and box.position.z > -size.y * 0.5 - SEAMS and box.end.z < size.y * 0.5 + SEAMS,
 				"%s keeps to its tiles: %s" % [id, box])

@@ -119,6 +119,8 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "shell", "shell")
 	if sim.walked_in == "" and Tides.waiting(sim, "find") != "":
 		_add(out, "tide", "tide")
+	if sim.walked_in == "" and SeaFinds.is_ashore(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+		_add(out, "lump", "lump")
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
@@ -555,6 +557,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var here: Dictionary = sim.state.places.get(place, {})
 		if Tides.waiting(sim, "find") != "":
 			_add(out, "tide_home", "beach")
+		if SeaFinds.is_ashore(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+			_add(out, "lump_home", "beach")
 		if Berg.is_near(sim) and sim.state.berg.taken.is_empty():
 			_add(out, "berg", "beach")
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
@@ -571,6 +575,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 					_add(out, "pool_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
+	if SeaFinds.in_bag(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+		_lump(sim, out)
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
 	_kin(sim, out)
@@ -611,6 +617,17 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_garden(sim, now, out)
 	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "" and sim.state.home.plants.size() < LEAFY:  # More of the same can wait.
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
+
+
+## The lump in the satchel, over to a workbench: in the garden, in a house, or still to be put out.
+static func _lump(sim: Sim, out: Array) -> void:
+	var it := SeaFinds.lump(sim)
+	for item: Dictionary in sim.state.home.items:
+		if item.id == SeaFinds.BENCH:
+			_add(out, "lump_mend" if SeaFinds.is_clean(it) else "lump_clean", "thing", {"thing": str(SeaFinds.all()[it.id].name).to_lower()}, {"uid": int(item.uid)})
+			return
+	if not _behind_a_door(sim, out, SeaFinds.BENCH, "lump_inside", {"thing": sim.content.name_of(SeaFinds.BENCH).to_lower()}):
+		_add(out, "lump_bench", "satchel", {}, {"show": SeaFinds.BENCH})
 
 
 const KIN := {"meet": "kin_meet", "bowl": "kin_bowl", "nest": "kin_nest", "water": "kin_water", "food": "kin_food", "stroke": "kin_stroke"}  ## By what it wishes for.

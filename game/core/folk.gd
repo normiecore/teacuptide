@@ -37,7 +37,7 @@ static func rides() -> Dictionary:
 
 
 static func about(who: String) -> Dictionary:
-	return people().get(who, {"name": "Somebody"})
+	return people().get(who, Named.all().get(who, {"name": "Somebody"}))  # An animal with a name can be brought something too.
 
 
 ## What is written over their words. One of them can end up with another name for good.
@@ -140,6 +140,8 @@ static func usual_place(sim: Sim, who: String) -> String:
 
 ## The same for whoever brings somebody something. Bartle keeps to his beach, but some days he sits up on the shell.
 static func look_for(sim: Sim, who: String) -> String:
+	if Named.all().has(who):
+		return Tasks.where_now(sim, who)
 	return "" if who == "bartle" and Shore.bartle_is_visiting(sim) else usual_place(sim, who)
 
 
@@ -330,6 +332,8 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 		"line", "choice", "again", "ride":
 			f.said[what.id] = maxi(int(f.said.get(what.id, 0)), int(what.get("level", 0)))
 			_say(sim, what.id)
+			if what.kind == "line" and what.has("say"):
+				SeaFinds.heard(sim, who, what.say[0])
 	return {}
 
 
@@ -404,7 +408,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	var said: Dictionary = of(sim).said
 	var best := {}
 	var least := INF
-	for line: Variant in _data.lines.get(who, []) + TeaParty.hints(sim, who):
+	for line: Variant in _lines(sim, who) + TeaParty.hints(sim, who):
 		if not line is Dictionary:
 			line = {"say": line}
 		var id := _name(who, line)
@@ -413,10 +417,18 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 		var worth := 2.0 * int(said.get(id, 0)) + float(not Deeds.fits_now(line.get("after", [])))
 		if str(line.get("where", "")) == "far":  # They can only be said on some days.
 			worth -= 1.5
+		if line.say is String and SeaFinds.is_new_line(sim, who, line.say):
+			worth -= 1000.0
 		if worth < least:
 			least = worth
 			best = line
 	return best
+
+
+## Everything they may say on any day, and about what the sea brought back to them.
+static func _lines(sim: Sim, who: String) -> Array:
+	var washed := SeaFinds.later(sim, who)
+	return _data.lines.get(who, []) + ([washed] if washed != "" else [])
 
 
 ## How often the others that could be said now have been. A line that is new after months of them starts from there, or it
@@ -424,7 +436,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 static func _level(sim: Sim, who: String, around: Array, but: Dictionary) -> int:
 	var said: Dictionary = of(sim).said
 	var least := -1
-	for line: Variant in _data.lines.get(who, []) + TeaParty.hints(sim, who):
+	for line: Variant in _lines(sim, who) + TeaParty.hints(sim, who):
 		if not line is Dictionary:
 			line = {"say": line}
 		if str(line.say) == str(but.say) or not _is_here(line, around) or not Deeds.met(sim, line.get("after", [])):

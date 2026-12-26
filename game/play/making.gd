@@ -11,20 +11,21 @@ signal done
 signal made
 signal unmade
 signal turned(by: float)
+signal other(job: String)  ## A job that has a page of its own.
 signal flowers  ## They'd rather arrange some.
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
 const LACKS := Tray.LACKS
-const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse"}
-const EACH := 118.0  ## How wide a job is, when they don't all fit.
 const SLIP := 12.0
 const DROP := 54.0
 const PICK := 64.0
 
 var job := "feeder"
 var look := {}  ## {of, paint, mark}
-var jobs := []
+var row: BenchJobs
+var jobs: Array:
+	get: return row.ids
 var offers := {}  ## {job: the materials for it that have been found}
 var materials: Array:
 	get: return offers[job]
@@ -47,17 +48,16 @@ var _down := false
 var _from := Vector2.ZERO
 var _slid := 0.0
 var _slide := 0.0
-var _along := 0.0  ## How far the jobs have been pulled along.
 var _shown := 0.0
 var _press := 0.0
 var _safe := Vector2.ZERO
 var _font := Paper.font("Alegreya", 700)
 
 
-func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2) -> void:
+func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2, others := BenchJobs.new(of.keys())) -> void:
 	look = with
 	offers = of
-	jobs = of.keys()
+	row = others
 	_all_colours = paints
 	colours = paints
 	_safe = safe
@@ -118,8 +118,7 @@ func jobs_box() -> Rect2:
 
 
 func job_box(i: int) -> Rect2:
-	var each := minf(EACH, 270.0 if jobs.size() < 3 else INF)
-	return Rect2(jobs_box().position + Vector2(each * i - _along, 0), Vector2(each, 44.0)).grow_individual(-3, 0, -3, 0)
+	return row.box(i, jobs_box())
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
@@ -148,7 +147,7 @@ func _gui_input(event: InputEvent) -> void:
 		elif _on == "colours":
 			_slide = clampf(_slide - event.relative.x, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x))
 		elif _on == "jobs":
-			_along = clampf(_along - event.relative.x, 0.0, maxf(0.0, jobs.size() * EACH - jobs_box().size.x))
+			row.slide(event.relative.x, jobs_box())
 		elif _on in ["thing", "away"]:
 			turned.emit(event.relative.x)
 
@@ -191,10 +190,12 @@ func _end(at: Vector2) -> void:
 			look.of = materials[clampi(floori((at.x - of_box().position.x) / PICK), 0, materials.size() - 1)]
 			changed.emit()
 		"jobs":
-			for i in jobs.size():
-				if job_box(i).has_point(at):
-					choose(jobs[i])
-					changed.emit()
+			var to := row.at(at, jobs_box())
+			if offers.has(to):
+				choose(to)
+				changed.emit()
+			elif to != "":
+				other.emit(to)
 		"thing":
 			if job == "feeder":  # A channel is too narrow for one.
 				look.mark = Workshop.MARKS[(Workshop.MARKS.find(look.mark) + 1) % Workshop.MARKS.size()]
@@ -215,9 +216,8 @@ func choose(what: String) -> void:
 	if look.paint not in colours:
 		look.paint = ""
 	_slide = clampf(_slide, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x)) if size.x > 0.0 else _slide
-	var at := jobs.find(job)
-	if size.x > 0.0:  # The one after it shows as well, so that it is seen that there are more.
-		_along = clampf(_along, minf((at + 1.6) * EACH, jobs.size() * EACH) - jobs_box().size.x, maxf(0.0, (at - 0.6) * EACH)) if jobs.size() * EACH > jobs_box().size.x else 0.0
+	if size.x > 0.0:
+		row.bring(job, jobs_box())
 
 
 func _process(dt: float) -> void:
@@ -231,10 +231,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	for i in jobs.size():
-		if job_box(i).end.x > 0.0 and job_box(i).position.x < size.x:
-			Tray.well(self, job_box(i), jobs[i] == job)
-			_middle(NAMES[jobs[i]], job_box(i), 18, Tray.RIM)
+	row.draw(self, jobs_box(), job)
 	for i in materials.size():
 		var at := of_middle(i)
 		Tray.well(self, Rect2(at - Vector2(PICK * 0.5 - 2.0, 33), Vector2(PICK - 4.0, 72)), look.of == materials[i])
