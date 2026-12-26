@@ -33,6 +33,10 @@ func play() -> void:
 		await _a_larger_one()
 	if wants("gear"):
 		await _further_and_smaller()
+	if wants("sea"):
+		await _open_sea()
+	if wants("giant"):
+		await _a_giant()
 	if wants("chance"):
 		_chances()
 
@@ -240,6 +244,21 @@ func _home_again() -> void:
 	await wait(1.5)
 	await picture("home_4_book")
 	main.crabs.close_book()
+	for id: String in Fishing.all():
+		Wildlife.meet(sim, id, 0, main.clock.now())
+	for size: float in Paper.SIZES:
+		Paper.text = size
+		var wide: float = 336.0 / (3 if size < 1.1 else 2)
+		for id: String in Fishing.all():
+			var lines := Paper.font("Alegreya", 700).get_multiline_string_size(Wildlife.all()[id].name, HORIZONTAL_ALIGNMENT_LEFT, wide, Paper.pt(15))
+			var one := Paper.font("Alegreya", 700).get_height(Paper.pt(15))
+			check(lines.x <= wide and lines.y <= one * 2.1, "%s fits under its picture at %s: %s" % [id, size, lines])
+		main.wildlife.open_page()
+		await wait(0.6)
+		await picture("home_5_book_%d" % int(size * 100))
+		main.crabs.close_book()
+		await wait(0.3)
+	Paper.text = Paper.NORMAL
 	await wait(0.4)
 
 
@@ -379,6 +398,142 @@ func _a_larger_one() -> void:
 	bucket.next_step().do.call()
 	await wait(0.8)
 	check(Fishing.has(sim, "pail") and not bucket.on, "and then there is nothing left to do there")
+
+
+## With the strong rod, out over the deep water from the garden, while the crab walks.
+func _open_sea() -> void:
+	light("day")
+	var sea := pastime("open_sea")
+	SeaLife.who(sim).erase("sailfish")
+	var bucket := pastime("fish_bucket")
+	Fishing.take_along(sim)
+	Fishing.of(sim).merge({"pail": true, "far": true, "net": true, "tub": false, "strong": false, "bucket": []}, true)
+	Fishing.of(sim).told.merge({"full_pail": true, "heavy": true}, true)
+	sim.state.bag.materials.merge({"planks": 6, "rope": 1, "copper": 5}, true)
+	await wait(0.6)
+	bucket.start()
+	await wait(1.4)
+	for gear: String in ["tub", "strong"]:
+		check(bucket.next_step().get("say", "") == main.words.fishing.gear[gear].make, "%s can be made: %s" % [gear, bucket.next_step()])
+		bucket.next_step().do.call()
+		await wait(0.9)
+		check(Fishing.has(sim, gear), "and it is: %s" % gear)
+		await picture("sea_made_%s" % gear)
+	check(Fishing.room(sim) == 10, "ten go in a tub")
+	bucket.leave()
+	Fishing.take_along(sim, false)
+	pastime("cup").on_foot()
+	await wait(0.5)
+	check(not sea.is_open(), "there is no deep water beside a beach")
+	sim.state.crab.leaves_utc = main.clock.now() - 1.0
+	await until(func() -> bool: return main.crab_is_moving(), "the crab setting off", 60.0)
+	await wait(4.0)
+	sim.state.crab.walk_started_utc = main.clock.now()
+	pastime("cup").start()
+	await wait(1.5)
+	check(pastime("cup").also().get("say", "") == main.words.fishing.sea, "the cup says so")
+	pastime("cup").also().do.call()
+	for id: String in ["flying_fish", "dolphinfish", "sailfish"]:
+		sim.state.crab.walk_started_utc = main.clock.now()
+		await until(func() -> bool: return sea.stage == sea.OUT, "the float going out")
+		if id == "flying_fish":
+			await wait(2.5)
+			await picture("sea_out")
+		sea._who = {"id": id, "cm": Wildlife.all()[id].caught.cm[0] + 12.0}
+		await until(func() -> bool: return sea._hooked, "somebody pulling", 60.0)
+		sea._bite._since = 9.0  # Not a quick one, which may turn out to be somebody else.
+		sea._pull()
+		await until(func() -> bool: return sea._shown_up, "%s coming out of the water" % id, 10.0)
+		await picture("sea_%s" % id)
+		await wait(1.6)
+		await picture("sea_%s_along" % id)
+		check(Wildlife.has_met(sim, id), "%s is in the book" % id)
+		check(sea.next_step().get("say", "") == (main.words.what_next.open_sea.free if id == "sailfish" else main.words.fishing.sea_bring), "what can be done with it")
+		sea.next_step().do.call()
+		if id != "sailfish":
+			await wait(0.9)
+			await picture("sea_%s_up" % id)
+			await until(func() -> bool: return sea.stage == sea.READY, "%s going in" % id, 5.0)
+			check(SeaLife.who(sim).has(id), "%s lives in the shell" % id)
+		if id != "sailfish":
+			sea.next_step().do.call()
+	await wait(1.0)
+	sim.state.crab.walk_started_utc = 0.0
+	await until(func() -> bool: return not sea.on, "it being over at the shore", 60.0)
+	check(pastime("cup")._rod.visible and not SeaLife.who(sim).has("sailfish"), "the cup hangs on its rod again, and nobody that long is in the shell")
+	sim.state.crab.leaves_utc = main.clock.now() + 9e6
+
+
+## Too long for any bucket: home in both arms, or back in the water, and never lost.
+func _a_giant() -> void:
+	light("dusk")
+	Fishing.take_along(sim)
+	Fishing.of(sim).merge({"bucket": [], "giant": {}, "hauled": {}, "strong": true}, true)
+	SeaLife.who(sim).erase("mulloway")
+	await stand_on("long_sand")
+	await wait(0.8)
+	var fishing := pastime("fishing")
+	var giant := pastime("giant")
+	for again: bool in [false, true]:
+		fishing.go_to_nearest()
+		await until(func() -> bool: return fishing.on and fishing.stage == fishing.OUT, "a cast", 30.0)
+		fishing.spot.fish = {"id": "mulloway", "cm": 128.0}
+		await until(func() -> bool: return fishing._hooked, "somebody pulling", 60.0)
+		fishing._bite._since = 9.0
+		fishing._pull()
+		await until(func() -> bool: return fishing.stage == fishing.HELD, "it being held up")
+		check(fishing.next_step().get("say", "") == main.words.fishing.giant_carry and fishing.also().get("say", "") == main.words.what_next.fishing.free, "it can be carried, or let go")
+		await picture("giant_1_held")
+		fishing.next_step().do.call()
+		await wait(0.8)
+		check(not fishing.on and Fishing.giant(sim).get("cm", 0.0) == 128.0 and is_instance_valid(giant._fish), "it is in their arms")
+		check(main.hud.toast_text() != "", "and something is said of it")
+		await picture("giant_2_arms")
+		if not again:
+			main.walker.go([main.shore.spot("entry")] as Array[Vector2i], false)
+			await wait(1.2)
+			await picture("giant_3_walks")
+			await until(func() -> bool: return not main.walker.is_walking(), "getting there", 30.0)
+			fishing.go_to_nearest()
+			await until(func() -> bool: return fishing.on and fishing.stage == fishing.OUT, "another cast", 30.0)
+			await wait(0.6)
+			check(giant._down == 1.0, "it lies beside them while they fish")
+			await picture("giant_4_lies")
+			check(not Fishing.can_carry(sim, {"id": "mulloway", "cm": 130.0, "place": "long_sand"}), "one at a time")
+			fishing.leave()
+			await wait(1.0)
+			check(giant.tap_ashore(main.view.unproject_position(giant._fish.global_position), Vector3.ZERO, Vector3.DOWN) and not Fishing.giant(sim).is_empty(), "a touch only asks")
+			await wait(0.6)
+			await picture("giant_5_asks")
+			check(main.wild.tokens.size() == 1, "with one button")
+			main.wild.tokens[0].do.call()
+			await until(func() -> bool: return Fishing.giant(sim).is_empty(), "it going back in", 30.0)
+			await wait(0.4)
+			check(not is_instance_valid(giant._fish) and not main.person.laden, "their arms are empty")
+			main.wild.leave()
+	await wait(0.2)
+	check(is_equal_approx(main.walker.pace, Carry.WITH_GIANT), "with that in their arms they walk slower")
+	main.ashore.walk_home()
+	await until(func() -> bool: return giant.on, "being home with it", 60.0)
+	await until(func() -> bool: return not giant.next_step().is_empty(), "standing at the barnacle", 20.0)
+	await wait(0.8)
+	await picture("giant_6_home")
+	giant.next_step().do.call()
+	check(SeaLife.who(sim).has("mulloway") and Fishing.giant(sim).is_empty(), "it counts as home at once")
+	await wait(0.7)
+	await picture("giant_7_down")
+	await until(func() -> bool: return not giant.on, "it being over", 10.0)
+	await wait(0.5)
+	check(Fishing.of(sim).hauled.get("mulloway", 0.0) == 128.0 and main.hud.toast_text() != "", "that is remembered, and said")
+	await picture("giant_8_after")
+	# Called away halfway, it gets there just the same.
+	Fishing.carry(sim, {"id": "yellowtail_kingfish", "cm": 120.0, "place": "grass_shoulder", "light": "day"}, main.clock.now())
+	await until(func() -> bool: return giant.on, "taking the next one there", 20.0)
+	giant.leave()
+	check(SeaLife.who(sim).has("yellowtail_kingfish") and Fishing.giant(sim).is_empty(), "leaving loses nobody")
+	var state := {"fishing": {"giant": {"id": 7}, "hauled": {"mulloway": "long"}}}
+	Fishing.mend(state, PackedStringArray())
+	check(state.fishing.giant == {} and state.fishing.hauled == {}, "damaged ones are mended")
 
 
 ## Everybody can be met by whoever goes on, and what is unusual stays unusual.

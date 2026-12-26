@@ -16,7 +16,7 @@ const BELT := 4
 const SPARE := 20  ## Pieces of wood that stay for other things.
 const PLENTY := 20  ## Planks, and the saw rests.
 const LOAD := 4  ## How many times over the saw is filled.
-const HIGH := ["hut", "cottage"]  ## No rope goes through these, or through a drawn house, if there is another way.
+const HIGH := ["hut", "cottage"]  ## No rope goes through these, a drawn house or a large glasshouse, if there is another way.
 
 
 ## The one that does the most, of those that stand outside. The ropes are of that one.
@@ -37,6 +37,16 @@ static func is_covered(sim: Sim, wheel: Dictionary) -> bool:
 	return _cells(sim, wheel).any(func(cell: Vector2i) -> bool: return House.has_roof(sim, cell))
 
 
+## The squares with something on them that is too high for a rope to go over: {tile: true}.
+static func walls(sim: Sim) -> Dictionary:
+	var out := {}
+	for item: Dictionary in sim.state.home.items:
+		if item.id in HIGH or House.is_house(item) or UnderGlass.built(item) >= UnderGlass.FRAME:
+			for cell in _cells(sim, item):
+				out[House.down(cell)] = true
+	return out
+
+
 ## Every place a rope with buckets goes to: [{tile, level, to: "channel" | "pot"}], one for a level: its nearest channel, or else
 ## its nearest pot. Somebody is taken to tip a bucket into the other pots there.
 static func landings(sim: Sim) -> Array:
@@ -46,31 +56,27 @@ static func landings(sim: Sim) -> Array:
 	var from := Vector2(Sim.tile_of(wheel)) + Vector2(0.5, 0.5)
 	var home := sim.terrace_of(Sim.tile_of(wheel))
 	var near := {}  # Level to [how far, tile, level, what].
-	var walls := {}
+	var high := walls(sim)
 	for item: Dictionary in sim.state.home.items:
-		if item.id in HIGH or House.is_house(item):
-			for cell in _cells(sim, item):
-				walls[House.down(cell)] = true
-	for item: Dictionary in sim.state.home.items:
-		var what := "channel" if Workshop.is_channel(item.id) else "pot" if Stages.built(wheel) >= POTS and sim.content.is_planter(item.id) and item.id != "glasshouse" else ""
+		var what := "channel" if Workshop.is_channel(item.id) else "pot" if Stages.built(wheel) >= POTS and sim.content.is_planter(item.id) and item.id != "glasshouse" and UnderGlass.built(item) < UnderGlass.FRAME else ""
 		if what == "":
 			continue
 		for cell in _cells(sim, item):
 			var level := sim.terrace_of(cell)
 			if level == "" or what == "channel" and level == home:
 				continue
-			var far := from.distance_to(House.down(cell)) + (0.0 if what == "channel" else 1000.0) + (100.0 if not House.is_up(cell) and _is_in_the_way(walls, from, House.down(cell)) else 0.0)
+			var far := from.distance_to(House.down(cell)) + (0.0 if what == "channel" else 1000.0) + (100.0 if not House.is_up(cell) and is_in_the_way(high, from, House.down(cell)) else 0.0)
 			if not near.has(level) or far < near[level][0]:
 				near[level] = [far, cell, level, what]
 	return near.values().map(func(one: Array) -> Dictionary: return {"tile": one[1], "level": one[2], "to": one[3]})
 
 
-static func _is_in_the_way(walls: Dictionary, from: Vector2, to: Vector2i) -> bool:
-	if walls.is_empty():
+static func is_in_the_way(high: Dictionary, from: Vector2, to: Vector2) -> bool:
+	if high.is_empty():
 		return false
 	var steps := ceili(from.distance_to(to) * 3.0)
 	for i in range(1, steps):
-		if walls.has(Vector2i(from.lerp(Vector2(to), i / float(steps)).round())):
+		if high.has(Vector2i(from.lerp(to, i / float(steps)).round())):
 			return true
 	return false
 

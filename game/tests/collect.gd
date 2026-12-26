@@ -44,6 +44,8 @@ func _initialize() -> void:
 	Iceberg.new().build(main.look)
 	main.home.open_terrace("terrace_2")
 	main.home.open_terrace("terrace_3")
+	for id: String in Grown.GROUND:
+		main.home.open_terrace(id)
 	for id: String in ["nipper"]:
 		Callable(CreatureModels, id).call(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:

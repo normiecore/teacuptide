@@ -4,6 +4,7 @@ extends RefCounted
 ##   marks: "earth" or "sand", one light layer that never gets worse and stays until it is washed
 ##   wet: seconds of sunshine it still wants, and wet_utc: when that was last reckoned
 ##   scent: the flower that was in the water, and aired: dried on a line or a rail, so warm to put on
+##   whose: the key of the animal it was taken off to be washed, until somebody has it on again (core/wardrobe.gd)
 ## Marked or wet, it can be worn and lent like any other. Nobody minds, and nothing is lost by leaving it.
 
 const DRY := 240.0  ## Seconds in the sun.
@@ -49,13 +50,16 @@ static func mark(sim: Sim, what: String) -> bool:
 	return fresh
 
 
-## What goes in the water: whatever is marked, worn before put by, or else what they have on. Uids.
+## What goes in the water: whatever is marked, worn before put by, then what is off a bed, or else what they have on. Uids.
 static func to_wash(sim: Sim) -> Array:
 	var out := []
 	for at: String in ["worn", "basket"]:
 		for item: Dictionary in Wardrobe.items(sim):
 			if item.at == at and is_marked(item):
 				out.append(int(item.uid))
+	for item: Dictionary in Wardrobe.items(sim):
+		if Linen.waits(item):
+			out.append(int(item.uid))
 	if out.is_empty():
 		for slot: String in ["body", "neck", "feet", "head"]:
 			var item: Dictionary = Wardrobe.worn(sim).get(slot, {})
@@ -64,14 +68,17 @@ static func to_wash(sim: Sim) -> Array:
 	return out.slice(0, MOST)
 
 
-## Takes these off, and puts something clean on instead if there is any.
+## Takes these off, and puts something clean on instead if there is any. What an animal had on is kept in mind as its own.
 static func undress(sim: Sim, uids: Array, now: float) -> void:
 	for uid: int in uids:
 		var item := Wardrobe.by_uid(sim, uid)
 		if item.is_empty() or item.at == "basket":
 			continue
 		var bare: bool = item.at == "worn" and Wardrobe.about(item.id).slot == "body"
+		var from: Variant = item.who if item.at == "friend" else null
 		Wardrobe.take_off(sim, uid)
+		if from != null:
+			item.whose = from
 		if bare:
 			for other: Dictionary in Wardrobe.in_basket(sim):
 				if Wardrobe.about(other.id).slot == "body" and int(other.uid) not in uids and not is_marked(other) and not is_wet(other):
@@ -95,6 +102,16 @@ static func wash(sim: Sim, uids: Array, now: float, scent := "") -> void:
 	sim.dirty = true
 
 
+## How many pieces hang on the lines in the garden, where anybody can see them.
+static func hung(sim: Sim) -> int:
+	var lines := _in_the_garden(sim)
+	return Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.at == "line" and int(i.line_uid) in lines).size()
+
+
+static func _in_the_garden(sim: Sim) -> Array:
+	return Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == "washing_line").map(func(i: Dictionary) -> int: return int(i.uid))
+
+
 ## What came out of the wash and hangs nowhere yet.
 static func to_hang(sim: Sim) -> Array:
 	return Wardrobe.in_basket(sim).filter(is_wet)
@@ -102,7 +119,7 @@ static func to_hang(sim: Sim) -> Array:
 
 ## A shower on the lines in the garden. It only has to dry again. Returns whether anything got wetter to look at.
 static func rain(sim: Sim, now: float) -> bool:
-	var lines: Array = Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == "washing_line").map(func(i: Dictionary) -> int: return int(i.uid))
+	var lines := _in_the_garden(sim)
 	var changed := false
 	for item: Dictionary in Wardrobe.items(sim):
 		if item.at == "line" and int(item.line_uid) in lines:
@@ -117,7 +134,7 @@ static func rain(sim: Sim, now: float) -> bool:
 ## Time goes by. `sky` is how fast things dry on a line in the garden just now. Returns whether anything looks drier.
 static func dry(sim: Sim, now: float, sky: float) -> bool:
 	var changed := false
-	for item: Dictionary in Wardrobe.items(sim):
+	for item: Dictionary in Wardrobe.items(sim).duplicate():
 		if not is_wet(item):
 			continue
 		var before := stage(item)
@@ -129,6 +146,9 @@ static func dry(sim: Sim, now: float, sky: float) -> bool:
 			item.erase("wet_utc")
 			if item.at == "line":
 				item.aired = true
+			elif Linen.is_linen(item):
+				Linen.put_back(sim, item)
+				changed = true
 		changed = changed or stage(item) != before
 	sim.dirty = sim.dirty or changed
 	return changed
@@ -171,10 +191,13 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 		item.erase("wet_utc")
 	if item.has("wet"):
 		item.wet = clampf(float(item.wet), 0.0, DRY)
-	for key: String in ["marks", "scent"]:
+	for key: String in ["marks", "scent", "whose"]:
 		if item.has(key) and not item[key] is String:
 			said.append("wardrobe.items.%s.%s" % [item.id, key])
 			item.erase(key)
+	if item.has("of") and not Mend.is_number(item.of):
+		said.append("wardrobe.items.%s.of" % item.id)
+		item.erase("of")
 	if item.has("aired") and not item.aired is bool:
 		said.append("wardrobe.items.%s.aired" % item.id)
 		item.erase("aired")

@@ -33,6 +33,7 @@ var far := false:  ## Seen from the crab's back: drawn once and without shadows,
 		far = on
 		for node: Node in get_children():
 			_place(node)
+var flat := false  ## It lies on the ground and throws no shadow. Set it before anything is put down.
 var repicks := 0  ## How often it was worked out. For tests.
 var _look: Look
 var _names := []  ## The plants that are drawn from batches, in the order of what follows.
@@ -237,7 +238,8 @@ func _sort() -> void:
 	var wanted := {}
 	for sinks: int in 2:
 		_split(few[sinks], PIECE, "few %d" % sinks, wanted)
-		_split(plants.keys().filter(func(id: Variant) -> bool: return kinds[plants[id][0]].sinks == bool(sinks)), SHADE_PIECE, "shade %d" % sinks, wanted)
+		if not flat:
+			_split(plants.keys().filter(func(id: Variant) -> bool: return kinds[plants[id][0]].sinks == bool(sinks)), SHADE_PIECE, "shade %d" % sinks, wanted)
 	_join_all(wanted)
 	_drawn.resize(_names.size())
 	_drawn.fill(-1)  # They come at once.

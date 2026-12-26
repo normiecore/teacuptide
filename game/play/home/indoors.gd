@@ -34,7 +34,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 func _clothes(thing: Dictionary) -> void:
 	game.home.pop(int(thing.uid), 0.06, false)
 	game.sound.effect("cloth", 1.0, 0.8)
-	game.satchel.open("sewing")
+	game.dressing.open_clothes()
 
 
 ## Stands in front of a thing rather than anywhere beside it, if there is room, and turns to it.

@@ -6,8 +6,8 @@ extends RefCounted
 ## phone show that it knows the code too. Somebody who comes by Apple's own invite has no code and is asked about in the
 ## same way. Whoever is let in gets the key, a secret of this evening, and by that the guests know each other. Its messages
 ## start with "@", and the visit never sees them:
-##   who {v, n, host, asked}   on meeting, and again until there is trust. `n` is a number used once. `asked`: I have no
-##                             code, I came by invite
+##   who {v, g, n, host, asked}  on meeting, and again until there is trust. `n` is a number used once. `asked`: I have no
+##                             code, I came by invite. `g` is Party.VERSION, and builds before 27 December don't say it
 ##   pass {p, to, n, host}     the answer: `p` can only be worked out from the secret and both numbers, and says who made
 ##                             it and for whom: a host or a guest. The secret is the code, or the key between two guests
 ##   wait                      host to somebody who knocked: I have asked
@@ -34,7 +34,7 @@ var hosting := false
 var code := ""  ## "" for somebody who came by invite, until they are let in.
 var post: Callable  ## func(to: String, sure: bool, text: String).
 var is_full: Callable  ## Host only.
-var people := {}  ## ID to {name, mine, theirs, in, host, here, gap, wait, knocks, words, old}
+var people := {}  ## ID to {name, mine, theirs, in, host, here, gap, wait, knocks, words, old, game}
 var before := []  ## Who was in last time. Something they still have to answer may be on its way.
 var _by_invite := false
 var _key := ""  ## Guest: "" until the host has let them in.
@@ -109,7 +109,7 @@ func _meet(id: String, name: String) -> bool:
 		if people.size() >= MOST_PEOPLE:
 			return false
 	people[id] = {"name": name, "mine": _new_number(), "theirs": "", "in": false, "host": false, "here": true, "gap": AGAIN, "wait": AGAIN,
-		"knocks": "", "words": ANSWERS, "old": false}
+		"knocks": "", "words": ANSWERS, "old": false, "game": 0}
 	return true
 
 
@@ -159,11 +159,12 @@ func turn_away(id: String) -> void:
 		_say(id, "no")
 
 
-## Host only. Somebody who is here has to go, and can't come back while the home is open.
-func send_home(id: String) -> void:
+## Host only. Somebody who is here has to go. With `bar` they can't come back while the home is open.
+func send_home(id: String, bar := true) -> void:
 	if not hosting or not knows(id):
 		return
-	_barred[id] = true
+	if bar:
+		_barred[id] = true
 	people[id].in = false
 	people[id].knocks = "no"
 	_key = _new_number()
@@ -183,7 +184,7 @@ func is_waiting(id: String) -> bool:
 
 
 func _ask(id: String) -> void:
-	_say(id, "who", {"v": VERSION, "n": people[id].mine, "host": hosting, "asked": _by_invite})
+	_say(id, "who", {"v": VERSION, "g": Party.VERSION, "n": people[id].mine, "host": hosting, "asked": _by_invite})
 
 
 func _say(id: String, what: String, with := {}) -> void:
@@ -341,6 +342,7 @@ func _who(from: String, m: Dictionary) -> void:
 		return
 	if not _is_number(m.get("n")) or _is_mine(m.n):
 		return
+	who.game = Friends.whole(m.get("g"))
 	var is_back: bool = who.in and who.theirs != m.n
 	who.theirs = m.n
 	var is_host := is_same(m.get("host"), true)

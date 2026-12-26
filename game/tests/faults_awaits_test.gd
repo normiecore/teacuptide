@@ -10,7 +10,7 @@ func garden(things: Array) -> Dictionary:
 	made.start_new(now - 3.0 * 86400.0)
 	var s := made.state
 	s.crab.name = "Biscuit"
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.visit = {"started_utc": now, "number": 9, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.home.items = []
 	s.home.plants = []
@@ -454,6 +454,8 @@ func case_names_over_the_garden_lead_nowhere() -> void:
 			var on: Vector2 = main.hud.label_rect(text).get_center()
 			if not main.hud.label_rect(text).has_area() or main.home.tile_under(main.view.project_ray_origin(on), main.view.project_ray_normal(on)) == null:
 				continue
+			if main.hands.thing_at(on).get("id", "") in ["hut", "cottage"]:
+				continue  # That leads in through its door, as it should.
 			over += 1
 			await tap_at(on)
 			await wait(0.3)

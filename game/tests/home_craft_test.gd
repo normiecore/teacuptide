@@ -59,6 +59,12 @@ func kind_at(id: String) -> Vector2:
 	return page().pick_middle(i)
 
 
+## Where a shape is, slid into sight if there are more than fit.
+func shape_at(i: int) -> Vector2:
+	page()._shelf = clampf(page()._shelf, minf(Potting.MAKE * (i - 1), page()._farthest_make()), Potting.MAKE * i) if page()._is_long() else 0.0
+	return page().make_box(i).get_center()
+
+
 func ware_at(id: String) -> Vector2:
 	return page().colour_middle(page().choices().find(id))
 
@@ -153,20 +159,20 @@ func makes() -> void:
 	await sit_at_wheel()
 	check(page().could.size() == 4, "there is a choice")
 	var lump: Array = page().clay().rings
-	await tap_at(page().make_box(0).get_center())
+	await tap_at(shape_at(0))
 	await wait(0.8)
 	check(str(page().rings) != str(lump), "a touch on a pot makes a pot of the lump")
 	await picture("a_pot")
 	await drag(clay_at(0.9, 0.8), clay_at(0.9, 0.8) - Vector2(0, 70))
 	var pot: Array = page().clay().rings
-	await tap_at(page().make_box(1).get_center())
+	await tap_at(shape_at(1))
 	await wait(0.2)
 	var halfway := Pottery.height(page().rings)
 	await wait(0.6)
 	var bowl: Array = page().clay().rings
 	check(page().makes == "bowl" and Pottery.height(bowl) < Pottery.height(pot) - 0.08 and halfway > Pottery.height(bowl), "the pot is drawn down into a bowl (%.3f, %.3f, %.3f)" % [Pottery.height(pot), halfway, Pottery.height(bowl)])
 	await picture("a_bowl")
-	await tap_at(page().make_box(3).get_center())
+	await tap_at(shape_at(3))
 	await wait(0.8)
 	check(str(page().clay().rings) != str(bowl), "a nest is another shape again")
 	await picture("a_nest")
@@ -176,7 +182,7 @@ func makes() -> void:
 	await reload_craft()
 	await sit_at_wheel()
 	check(page().makes == "nest", "it is still a nest after closing the game, not a %s" % page().makes)
-	await tap_at(page().make_box(0).get_center())
+	await tap_at(shape_at(0))
 	await wait(0.8)
 	check(Pottery.alike(page().clay().rings, pot), "and the pot is as it was left")
 	await tap_at(page().keep_box().get_center())
@@ -211,10 +217,10 @@ func kinds() -> void:
 			check(page().ware == ware.id and page().is_chosen(ware.id), "%s goes on" % ware.name)
 			await picture("kind_" + ware.id)
 	check(forms.size() == Wares.kinds().size(), "each kind has a shape of its own")
-	await tap_at(page().make_box(1).get_center())
+	await tap_at(shape_at(1))
 	await wait(0.8)
 	await picture("kind_bowl")
-	await tap_at(page().make_box(2).get_center())
+	await tap_at(shape_at(2))
 	await wait(1.2)
 	check(page().makes == "plate" and Pottery.height(page().drawn()) < 0.08, "a plate lies flat")
 	await picture("kind_plate")

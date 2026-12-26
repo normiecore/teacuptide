@@ -16,6 +16,7 @@ extends Node
 ## hand and hands, down (off to the beach, or back), water, pet, help (asked of the host), now (what has changed), clock,
 ## inside (what is in a room of a house. See Mirror.room_changes),
 ## note (there is something by your door from me), swap (exchanging things in person: see swapping.gd), pals and pal (the small crabs, and where one is going), joy, site and built (building together), pot (who put what in),
+## tea, sip and more (tea at the host's table: see tea_together.gd),
 ## too_new (no such thing in this game, just before the answer to a present).
 
 const SOON := 0.5  ## Seconds between looks at what has changed.
@@ -39,7 +40,8 @@ var touches: Touches
 var guests: GuestPages
 var swapping: Swapping  ## Exchanging things in person.
 var chat: Chat  ## Writing to each other.
-var parts: Array[VisitPart] = []  ## The nine above. A touch goes to the first that wants it.
+var tea: TeaTogether  ## Tea at the host's table.
+var parts: Array[VisitPart] = []  ## The ten above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -110,7 +112,8 @@ func build() -> void:
 	guests = GuestPages.new(self)
 	swapping = Swapping.new(self)
 	chat = Chat.new(self)
-	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping, chat]
+	tea = TeaTogether.new(self)
+	parts = [answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -255,6 +258,7 @@ func _me() -> Dictionary:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	worn.merge(Carry.worn(game.sim))
 	var crab := {}
 	var out: Array = game.sim.crabs.out()
 	var c: Dictionary = game.sim.crabs.companion()
@@ -293,6 +297,7 @@ func _new_party() -> void:
 			say("back_up", {"name": called(id)}, 3.0))
 	party.person_moved.connect(func(id: String, tile: Vector2i, _jump: bool) -> void: company.walk(id, tile))
 	party.person_changed.connect(_person_changed)
+	party.person_differs.connect(meeting.guest_differs, CONNECT_DEFERRED)  # Not while the party still reads what they said.
 	party.told.connect(_told)
 	party.present_answered.connect(_answered)
 	party.arrived_after_all.connect(_arrived_after_all.bind(game.sim.state))
@@ -453,10 +458,15 @@ var _names_of := {}  ## And the ids of their names.
 func _over(why: String) -> void:
 	if not away.pal.is_empty():  # We never got as far as seeing each other.
 		_end_party()
-		meeting.gone_again(host_name())
+		if why == "version":
+			meeting.host_differs()
+		else:
+			meeting.gone_again(host_name())
 		return
 	if meeting.can_stay(why):
 		_stay()
+		if why == "version":  # They brought their game up to date while I was there.
+			meeting.host_differs()
 		return
 	var host := str(_last_names.get(party.host, "your friend"))
 	_last_code = door.gate.code if why == "dropped" else ""
@@ -881,6 +891,7 @@ func _tell_all_to(id: String) -> void:
 		_tell_rooms(id)
 		party.tell("about", LocalsAway.scene(game), id)
 		party.tell("pals", {"list": _pals()}, id)
+		tea.tell_to(id)
 		party.tell("site", _site_for_others(), id)  # Also when there is none, for somebody who missed the end of it.
 
 

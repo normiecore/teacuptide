@@ -20,6 +20,7 @@ static func plant_seed(sim: Sim, id: String, tile: Vector2i, now: float) -> Dict
 	sim.state.bag.seeds[id] = int(sim.state.bag.seeds[id]) - 1
 	if sim.state.bag.seeds[id] == 0:
 		sim.state.bag.seeds.erase(id)
+	Arranging.make_way(sim, tile)
 	var plant := _add_plant(sim, id, tile, sim.state.bag.seed_sources.get(id, sim.state.crab.place), now)
 	if sim.is_first_visit():
 		plant.stage_ready_utc = minf(plant.stage_ready_utc, now + sim.content.rules.first_visit.sprout_seconds)

@@ -132,7 +132,7 @@ static func _choose(sim: Sim) -> String:
 	var least := 999999
 	for id: String in sim.content.plants:
 		var plant: Dictionary = sim.content.plants[id]
-		if not areas.has(plant.area) or plant.has("first_at") and not sim.been_to(plant.first_at):
+		if not Fleece.grows(sim, id) or not areas.has(plant.area) or plant.has("first_at") and not sim.been_to(plant.first_at):
 			continue
 		var n := int(sim.state.bag.seeds.get(id, 0))
 		if n < least:

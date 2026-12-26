@@ -41,6 +41,8 @@ const SETS := {
 	"parlour": preload("res://look/models/home/parlour.gd"),
 	"yard": preload("res://look/models/home/yard.gd"),
 	"glass": preload("res://look/models/home/glass.gd"),
+	"finds": preload("res://look/models/home/finds.gd"),
+	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }
 
 static var _with_state := {}  ## Which of them have a state(), and a drawn(): asked for everything in the garden, every time it is looked over.
@@ -116,6 +118,8 @@ static func furnish(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> vo
 		look.put_mesh(part_, holder, -pivots[name], part_.get_aabb().get_longest_axis_size() > SMALL)
 	if _script_of.has(thing.id) and _script_of[thing.id].has_method("dress"):
 		_script_of[thing.id].dress(node, thing, look, sim)
+	if thing.id in Shelf.FINDS:
+		SETS.finds_kept.dress(node, thing, look, sim)
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:

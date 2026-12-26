@@ -8,7 +8,13 @@ const TERRACE_RECTS := {
 	"terrace_1": Rect2i(0, 0, 6, 6),
 	"terrace_2": Rect2i(0, -4, 7, 4),
 	"terrace_3": Rect2i(-2, -10, 6, 6),
+	"terrace_4": Rect2i(-3, -14, 12, 4),  # From here on, ground on a crab that has grown (core/grown.gd).
+	"terrace_5": Rect2i(-7, -10, 5, 6),
+	"terrace_6": Rect2i(7, -10, 5, 6),
+	"terrace_7": Rect2i(9, -4, 4, 6),
+	"terrace_8": Rect2i(-7, -4, 5, 4),
 }
+const GARDEN := Rect2i(-7, -14, 20, 20)  ## Everything above, and what can be laid beside it. To look through when any tile will do.
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.
 const ROOM_RECTS := {"room_hut": Rect2i(20, 0, 4, 4), "room_cottage": Rect2i(28, 0, 6, 5), "room_loft": Rect2i(36, 0, 6, 5)}
 
@@ -34,7 +40,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE, WALL }
 ##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
-const HOME_SETS := ["rest", "light", "kitchen", "dining", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "walls", "inner", "parlour", "yard", "glass"]
+const HOME_SETS := ["rest", "light", "kitchen", "dining", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "walls", "inner", "parlour", "yard", "glass", "finds"]
 
 var rules: Dictionary
 var places := {}

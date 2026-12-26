@@ -45,6 +45,8 @@ static func parts_of(mesh: Mesh) -> Array:
 		var kept := read(mesh.get_meta("from"))
 		if mesh.has_meta("colors"):
 			kept[0][Mesh.ARRAY_COLOR] = mesh.get_meta("colors")
+		if mesh.has_meta("extras"):
+			kept[0][Mesh.ARRAY_TEX_UV2] = mesh.get_meta("extras")
 		return kept
 	var parts := [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
 	if mesh.has_meta("outline"):
@@ -62,6 +64,25 @@ static func repainted(mesh: Mesh, paint: Callable) -> ArrayMesh:
 	if mesh.has_meta("from"):
 		out.set_meta("from", mesh.get_meta("from"))
 		out.set_meta("colors", colors)
+		if mesh.has_meta("extras"):
+			out.set_meta("extras", mesh.get_meta("extras"))
+	return out
+
+
+## The same mesh, giving way to the wind otherwise: `sways` takes a point and says how much, as MeshKit.sway does.
+static func swaying(mesh: Mesh, sways: Callable) -> ArrayMesh:
+	var parts := parts_of(mesh)
+	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	var extras: PackedVector2Array = parts[0][Mesh.ARRAY_TEX_UV2]
+	for i in extras.size():
+		extras[i].x = sways.call(at[i])
+	parts[0][Mesh.ARRAY_TEX_UV2] = extras
+	var out := build(parts[0], parts[1])
+	if mesh.has_meta("from"):
+		out.set_meta("from", mesh.get_meta("from"))
+		out.set_meta("extras", extras)
+		if mesh.has_meta("colors"):
+			out.set_meta("colors", mesh.get_meta("colors"))
 	return out
 
 
@@ -73,6 +94,27 @@ static func build(arrays: Array, simpler: Dictionary) -> ArrayMesh:
 			flags |= Mesh.ARRAY_CUSTOM_RG_FLOAT << slot[1]
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], simpler, flags)
 	return m
+
+
+## A mesh made while the game runs, with simpler copies of its own for when it is small on the screen. What is baked has
+## better ones already. It takes a few thousandths of a second, so keep what comes back.
+static func thinned(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		plain[slot] = arrays[slot]
+	var maker := ImporterMesh.new()
+	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	maker.generate_lods(60.0, 25.0, [])
+	if maker.get_surface_arrays(0)[Mesh.ARRAY_VERTEX].size() != plain[Mesh.ARRAY_VERTEX].size():
+		return mesh  # It put in points of its own, which the rest knows nothing of.
+	var simpler := {}
+	for k in maker.get_surface_lod_count(0):
+		simpler[maker.get_surface_lod_size(0, k)] = maker.get_surface_lod_indices(0, k)
+	var out := build(arrays, simpler)
+	out.set_meta("simpler", simpler)
+	return out
 
 
 ## The corners to throw a shadow with: made for that by tools/bake.py, or the roughest copy that is no further off than

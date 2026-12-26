@@ -21,6 +21,7 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var had := {}  ## What was owned when the satchel was last looked into ashore. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var side_door := {}  ## While somebody is in a house with a second door: {room, tile}. See House.side_door().
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
@@ -93,11 +94,13 @@ func _leave_belongings(now: float) -> void:
 func _furnish(now: float) -> void:
 	Wardrobe.ensure(self, now)
 	Kitchen.ensure(self)
+	Tea.ensure(self)
 	Berg.ensure(self)
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Calm.ensure(self)
+	Knitted.ensure(Calm.part(self, "knitting"))
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
@@ -113,8 +116,10 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Ledge.ensure(self)
 	Fruits.ensure(self)
 	Fishing.ensure(self)
+	SeaFinds.ensure(self)
 	Swap.ensure(self)
 	Wild.ensure(self)
 	Cuttings.ensure(self)
@@ -124,10 +129,16 @@ func _furnish(now: float) -> void:
 	Named.ensure(self)
 	Hoard.ensure(self)
 	Layouts.ensure(self)
+	Album.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
 	Weaving.ensure(state)
+	HomeTune.ensure(self)
 	Recent.ensure(self)
+	Carry.ensure(self)
+	Blankets.gather(self)  # Once the rooms are known.
+	Firing.ensure(self)
+	Arranging.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -194,6 +205,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Workshop.step(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
+	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -215,7 +227,9 @@ func tick(now: float, was_away := false) -> void:
 	Kin.step(self, now)
 	Patterns.step(self, now)
 	Fruits.step(self)
+	SeaFinds.step(self, now)
 	Cups.step(self, now)
+	Fleece.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
@@ -223,6 +237,7 @@ func tick(now: float, was_away := false) -> void:
 	Revive.look_after(self, now)
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
+	Ledge.step(self, now, was_away)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -247,6 +262,7 @@ func _shift_pending(by: float) -> void:
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Holds.shift(self, by)
+	Firing.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)
@@ -256,6 +272,8 @@ func _shift_pending(by: float) -> void:
 	Fields.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Ledge.shift(self, by)
+	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)
 	Refine.shift(self, by)
 	Tales.shift(self, by)
@@ -565,6 +583,7 @@ func full_nearby(now: float) -> String:
 func go_ashore(now: float) -> bool:
 	if is_walking():
 		return false
+	Carry.go_ashore(self)
 	ashore = true
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
@@ -636,6 +655,7 @@ func come_out(at: String, now: float) -> bool:
 
 ## With `was_away`, days may have gone by with the phone put down on the beach.
 func come_home(now: float, was_away := false) -> void:
+	Carry.come_home(self)
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, was_away)

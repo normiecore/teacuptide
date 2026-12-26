@@ -65,8 +65,10 @@ static func _pick_seed(sim: Sim, place: String) -> String:
 static func new_seed(sim: Sim, areas: Array, place: String) -> String:
 	var pool: Array = sim.content.plants.keys().filter(func(id: String) -> bool:
 		var first: String = sim.content.plants[id].get("first_at", place)
-		return sim.content.plants[id].area in areas and (first == place or sim.been_to(first)))
+		return sim.content.plants[id].area in areas and (first == place or sim.been_to(first)) and Fleece.grows(sim, id))
 	var lying: Array = sim.state.places.get(place, {}).get("spots", []).map(func(s: Dictionary) -> String: return s.kind)
+	if Fleece.is_due(sim) and "seed:" + Fleece.COTTON not in lying:
+		return "seed:" + Fleece.COTTON
 	var fresh := pool.filter(func(id: String) -> bool:
 		return not sim.state.bag.seeds.has(id) and "seed:" + id not in lying \
 				and not sim.state.home.plants.any(func(p: Dictionary) -> bool: return p.id == id))
@@ -84,7 +86,7 @@ static func new_seed(sim: Sim, areas: Array, place: String) -> String:
 static func plant_places(sim: Sim, id: String) -> Array:
 	var plant: Dictionary = sim.content.plants[id]
 	return sim.content.places.keys().filter(func(place: String) -> bool:
-		return sim.been_to(place) and plant.area in sim.content.places[place].get("seed_areas", [sim.content.places[place].area]) \
+		return Fleece.grows(sim, id) and sim.been_to(place) and plant.area in sim.content.places[place].get("seed_areas", [sim.content.places[place].area]) \
 				and plant.get("first_at", place) == place)
 
 

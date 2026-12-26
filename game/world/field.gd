@@ -1,8 +1,8 @@
 class_name Field
 extends Node3D
 ## One of the three fields as it is seen: turned earth, what grows in it and what stands about to work it with. The rules
-## are in core/fields.gd, and a touch goes through play/field.gd. All its plants are one Crowd, so that a large field costs a
-## phone little more than a small one, and only what has changed is made again.
+## are in core/fields.gd, and a touch goes through play/field.gd. All its plants are one Crowd and all its beds another, so
+## that a large field costs a phone little more than a small one, and only what has changed is made again.
 
 const SIZE := {"long_sand": 0.88, "dunes": 0.88, "grass_shoulder": 0.80}  ## Beside the same plant at home.
 const BROAD := {"banana": 0.7, "coconut": 0.7, "pandanus": 0.75, "banksia": 0.8, "lilly_pilly": 0.8, "mango": 0.8, "fig": 0.8, "lychee": 0.8, "starfruit": 0.8, "papaya": 0.8, "beach_hibiscus": 0.7, "tree_fern": 0.7, "tea_tree": 0.75}  ## These would hang over the next bed.
@@ -11,6 +11,7 @@ const TALL := 1.5  ## Metres. What is taller sinks out of the way when it hides 
 const WEED := Vector2i(18, 7)
 const GATE := Vector3(-3.4, 0.0, -22.0)  ## In the landing's own space, as everything here is.
 const WAY := [Vector2(-3.4, -21.9), Vector2(-3.0, -20.9), Vector2(-1.9, -19.6), Vector2(-1.3, -18.2), Vector2(-1.1, -16.9), Vector2(-0.5, -15.6), Vector2(0.0, -14.9)]
+const WILD := {"grass_shoulder": 6}  ## The row from which a field is overgrown until it is ploughed.
 const GROWS := 1.6  ## Seconds.
 
 var place := ""
@@ -21,7 +22,7 @@ var gate: MeshInstance3D
 var creek: MeshInstance3D
 var part: Shore
 var _look: Look
-var _earth: MeshInstance3D
+var _earth: Crowd  ## The dug beds, and long grass where nobody has ploughed yet.
 var _crowd: Crowd
 var _was := {}  ## Bed: what it shows.
 var _dug := -1
@@ -48,6 +49,9 @@ static func on(of_part: Shore, at_place: String) -> Field:
 	of_part.add_child(f)
 	f._crowd = Crowd.new(of_part._look)
 	f.add_child(f._crowd)
+	f._earth = Crowd.new(of_part._look)
+	f._earth.flat = true
+	f.add_child(f._earth)
 	return f
 
 
@@ -63,14 +67,15 @@ func bed_at(b: String) -> Vector3:
 ## The first bed of the next row to be ploughed, where the plough waits, or "".
 func next_bed(sim: Sim) -> String:
 	var n := Fields.rows(sim, place)
-	return Fields.bed(n, 0) if n < Fields.SHAPE[place].y else ""
+	return Fields.bed(n, 0) if n < Fields.ROWS[place].size() else ""
 
 
 ## Draws everything as it is. `quietly` lets what has changed grow in, for somebody who is standing there.
 func show_all(sim: Sim, now: float, quietly := false) -> void:
 	_crowd.far = _is_far()
+	_earth.far = _crowd.far
 	_show_earth(sim)
-	for row in Fields.SHAPE[place].y:
+	for row: int in Fields.ROWS[place].size():
 		_show_row(sim, row, now, quietly)
 	_show_tools(sim, now, quietly)
 	_show_trowel(sim)
@@ -81,17 +86,39 @@ func _show_earth(sim: Sim) -> void:
 	if n == _dug:
 		return
 	_dug = n
-	if _earth:
-		_earth.queue_free()
-		_earth = null
-	if n == 0:
-		return
-	var m := MeshKit.new(7)
-	for b: String in Fields.ploughed(sim, place):
-		DuneModels.bed(m, bed_at(b), place == "grass_shoulder")
-	_earth = _look.put(m, self, Vector3.ZERO, false)
-	_earth.set_meta("no_shadow", true)  # Or Shore.set_far gives it one, and the whole of it is drawn twice.
-	_far(_earth)
+	for row: int in Fields.ROWS[place].size():
+		for column: int in Fields.ROWS[place][row]:
+			var b := Fields.bed(row, column)
+			if row < n:
+				var which := posmod(hash(b), FieldShapes.BEDS)
+				var on_earth := place == "grass_shoulder"
+				_earth.learn("bed %d %s" % [which, on_earth], FieldShapes.bed.bind(which, on_earth))
+				_earth.put(b, "bed %d %s" % [which, on_earth], Transform3D(Basis.IDENTITY, bed_at(b)))
+			elif row >= WILD.get(place, 99):
+				_grow_over(b)
+
+
+## The beds that grass still stands on.
+func overgrown(sim: Sim) -> PackedStringArray:
+	var out := PackedStringArray()
+	for row in range(maxi(Fields.rows(sim, place), WILD.get(place, 99)), Fields.ROWS[place].size()):
+		for column: int in Fields.ROWS[place][row]:
+			out.append(Fields.bed(row, column))
+	return out
+
+
+## Grass has grown over the terraces since somebody last ploughed there.
+func _grow_over(b: String) -> void:
+	ShoulderModels.learn()
+	var luck := posmod(hash(b), 1000) / 1000.0
+	var id := "long_grass_%d" % (posmod(hash(b), 7) % 3)
+	_earth.learn(id, func() -> Array: return Nature._models[id])
+	_earth.put(b, id, Transform3D(Basis(Vector3.UP, luck * TAU).scaled(Vector3.ONE * (0.8 + 0.5 * luck)), bed_at(b) + Vector3(luck - 0.5, 0, 0.5 - fmod(luck * 7.0, 1.0)) * 0.5))
+
+
+## The plough goes through a bed: whatever had grown over it is gone.
+func cut(b: String) -> void:
+	_earth.drop(b)
 
 
 static func _key(sim: Sim, at_place: String, b: String, now: float) -> String:
@@ -102,7 +129,7 @@ static func _key(sim: Sim, at_place: String, b: String, now: float) -> String:
 func _show_row(sim: Sim, row: int, now: float, quietly: bool) -> void:
 	var ground: Shore = part if part.get_parent() is not Shore else part.get_parent()
 	var changed := {}
-	for column: int in Fields.SHAPE[place].x:
+	for column: int in Fields.ROWS[place][row]:
 		var b := Fields.bed(row, column)
 		var key := _key(sim, place, b, now)
 		if _was.get(b, "") == key:
@@ -149,19 +176,8 @@ func _stand(b: String, id: String) -> Transform3D:
 ## Puts what grows in a bed among the others. A plant and what it bears are one thing to draw.
 func _plant(b: String, key: String) -> void:
 	var what := key.split(" ")
-	_crowd.learn("field " + key, _read.bind(what), _is_tall(key), FINE / (SIZE[place] * BROAD.get(what[0], 1.0)) * 0.97)  # The same copy as in _join.
+	_crowd.learn("field " + key, FieldShapes.plant.bind(what[0], int(what[1]), what[2] == "1"), _is_tall(key), FINE / (SIZE[place] * BROAD.get(what[0], 1.0)) * 0.97)  # The same copy as in _join.
 	_crowd.put(b, "field " + key, _stand(b, what[0]))
-
-
-## The plant without the mound of soil it was set in, since it stands in dug earth.
-static func _read(what: PackedStringArray) -> Array:
-	var body := PlantModels.without_soil(Better.parts_of(PlantModels.body(what[0], int(what[1]))).slice(0, 2))
-	if what[2] == "0":
-		return body
-	var j := Join.new()
-	j.add_parts(body)
-	j.add_parts(Better.parts_of(PlantModels.gift(what[0])).slice(0, 2))
-	return [j.arrays(), j.copies()]
 
 
 ## The plants of these beds, joined, for while they come up: the low ones and any tall ones.

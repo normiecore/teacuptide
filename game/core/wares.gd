@@ -27,6 +27,8 @@ static func all() -> Dictionary:
 		for k: Dictionary in _data.kinds:
 			for ware: Dictionary in k.wares:
 				_all[ware.id] = ware.merged({"kind": k.id})
+		_all.merge(Glazes.all())
+		_all[Glazes.RAW] = Glazes.RAW_WARE
 	return _all
 
 

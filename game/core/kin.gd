@@ -225,7 +225,7 @@ static func _at_home(sim: Sim, id: String) -> bool:
 ## by itself (play/kin.gd).
 static func stands(sim: Sim, what: String) -> bool:
 	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool:
-		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)))
+		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)) and not Arranging.holds_any(i))  # Not out of a vase.
 
 
 ## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.
@@ -455,7 +455,7 @@ static func _bring(sim: Sim, c: Dictionary, now: float) -> void:
 	var area: String = sim.content.places[place].area
 	var seeds: Array = sim.content.plants.keys().filter(func(id: String) -> bool:
 		var about_it: Dictionary = sim.content.plants[id]
-		return about_it.area == area and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
+		return about_it.area == area and Fleece.grows(sim, id) and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
 	var pick := absi(hash("%s %d %d" % [sim.state.save_id, int(c.uid), int(c.cared)]))
 	if not seeds.is_empty() and pick % 3 > 0:
 		var seed_: String = seeds[pick % seeds.size()]

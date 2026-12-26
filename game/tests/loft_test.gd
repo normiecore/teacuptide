@@ -14,6 +14,7 @@ func play() -> void:
 	await stairs_move()
 	await out_from_upstairs()
 	carried_about()
+	given()
 	kept_layouts()
 	opened_again()
 	damaged()
@@ -186,6 +187,22 @@ func carried_about() -> void:
 	var back := sim.place_stored("cottage", Vector2i(1, 1), 1, main.clock.now())
 	check(int(back.get("built", 1)) == Loft.ROOF and Loft.has_loft(sim, back), "and out again")
 	main.home.refresh()
+
+
+## One that a friend built and gave has no rooms yet. The first step inside makes both, and the stairs.
+func given() -> void:
+	for far in range(1, Loft.ROOF + 1):
+		var fresh := Sim.new(sim.content, 3)
+		fresh.start_new(main.clock.now())
+		var one := {"id": "cottage", "from_place": "long_sand", "skin": null, "uid": 9001, "tile": [4, 4], "turn": 0}
+		if far > 1:
+			one.built = far
+		fresh.state.home.items.append(one)
+		var n := Rooms.number_of(fresh, one)
+		check(n > 0, "a given cottage has a room")
+		check(Loft.has_loft(fresh, one) == (far >= Loft.FLOOR), "and a room upstairs from its floor on (stage %d)" % far)
+		check((Loft.stair(Rooms.all(fresh)[str(n)]) != null) == (far >= Loft.FLOOR), "with stairs up to it (stage %d)" % far)
+		check(not Loft.raise(fresh, one), "and nothing left to make (stage %d)" % far)
 
 
 func kept_layouts() -> void:

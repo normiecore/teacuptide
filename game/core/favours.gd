@@ -21,6 +21,9 @@ static func all() -> Dictionary:
 			_all[f.id] = f
 		for f: Dictionary in _data.found:
 			_all[f.id] = f.merged({"who": f.to})
+		for id: String in SeaFinds.all():
+			if SeaFinds.is_owned(id):  # Its `after` is for the sea, not for them.
+				_all[id] = {"id": id, "who": SeaFinds.all()[id].to, "washed": true}.merged(SeaFinds.all()[id])
 	return _all
 
 
@@ -85,9 +88,13 @@ static func ask(sim: Sim, id: String, now: float) -> void:
 	sim.dirty = true
 
 
-## Something somebody lost, which the sea brings back.
+## Something somebody lost, which the sea brings back: into the old boat, or in a lump (core/sea_finds.gd).
 static func is_lost(id: String) -> bool:
-	return all().get(id, {}).has("find")
+	return all().get(id, {}).has("find") or is_washed(id)
+
+
+static func is_washed(id: String) -> bool:
+	return all().get(id, {}).has("washed")
 
 
 ## What the tide has left in the old boat for somebody the player knows, or "". Now and then, one at a time, and it lies

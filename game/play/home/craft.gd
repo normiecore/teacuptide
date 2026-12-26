@@ -7,9 +7,18 @@ const NEAR := 2.15  ## Metres from the camera to the clay.
 const SPIN := 5.5  ## Radians a second.
 const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
+const FIND := Vector3(-0.13, 0, 0.02)  ## From where things are made, to where something from the sea lies: clear of the boat.
+const PLATES := Vector3(-0.15, 0, 0.02)  ## The same for the tray with a broken plate.
+const FIND_FAR := 2.3
+const FIND_AIM := 0.10
 
 var potting: Potting
+var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
+var flowers: FlowerBench  ## Arranging, at the workbench.
+var clay: ClayTouches  ## Cups, jugs, jars, teapots and fountains, once they stand somewhere.
 var making: Making
+var cleaning: Cleaning  ## The same bench, with something from the sea on it.
+var _side := 0.0  ## Which side of the bench it is seen from.
 var _bench := {}  ## The workbench stood at.
 var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
 var _piece: Node3D  ## What is being made, on the bench.
@@ -19,6 +28,8 @@ var _pot_part: MeshInstance3D
 var _open := 1.0
 var _wobble := 0.0
 var _whirl := 0.0
+var _spun := 0.0  ## How far a finger has turned it since the last frame.
+var _extra: MeshInstance3D  ## Handles, lids and lines on the clay.
 var _heard := 0.0
 var _seated := false
 var _redraw := false
@@ -37,6 +48,18 @@ var _easel_t := 0.0
 
 func _ready() -> void:
 	Models.sim = game.sim
+	fires = Fires.new(self)
+	add_child(fires)
+	flowers = FlowerBench.new(self)
+	add_child(flowers)
+	clay = ClayTouches.new(self)
+	add_child(clay)
+
+
+func new_home() -> void:
+	fires.new_home()
+	flowers.new_home()
+	clay.new_home()
 
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
@@ -68,6 +91,10 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_vase":
 			_vase(thing)
 			return true
+		"clay_pot", "bouquet":
+			return flowers.touch(thing)
+		"clay_bowl" when flowers.touch(thing):
+			return true
 		"clay_bowl":
 			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
 			return true
@@ -77,7 +104,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_nest":
 			go_to(thing, game.kin.at_nest.bind(int(thing.uid)))
 			return true
-	return false
+	return clay.touch(thing)
 
 
 ## Everybody straightens a picture that was straight already.
@@ -99,6 +126,9 @@ func _look_closer(thing: Dictionary) -> void:
 
 
 func step(dt: float) -> void:
+	fires.step(dt)
+	flowers.step(dt)
+	clay.step(dt)
 	for uid: int in _slowing.keys():
 		_slowing[uid] -= dt * 2.2
 		var head: Node3D = game.home.part_of(uid, "head")
@@ -175,15 +205,24 @@ func _begin(uid: int) -> void:
 	_seated = false
 	_slowing.erase(uid)
 	game.sound.effect("clay", 0.9, 0.7)
-	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, Wares.known(game.sim), Wares.newest(game.sim))
+	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, _fires_there() + Wares.known(game.sim), Wares.newest(game.sim))
 	potting.flowers = game.hud.thumbs
+	potting.said = game.content.said.craft
+	potting.has = game.sim.state.bag.materials
+	potting.lumps = Firing.lumps(game.sim)
+	potting.price = func(look: Dictionary, what: String) -> Dictionary: return Firing.price(game.sim, what, look)
+	potting.knows = func(id: String) -> bool: return Glazes.knows(game.sim, id)
+	potting.around = _round_the_clay
+	potting.ways = [Firing.TWO, Firing.DRAW, Firing.WAX].filter(func(way: String) -> bool: return Firing.knows(game.sim, way))
+	potting.steps = Firing.ahead(game.sim) if potting.lumps > 0 else []
+	potting.spun.connect(func(by: float) -> void: _spun += by * 0.012)
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
 	potting.felt.connect(_felt)
 	potting.done.connect(_leave)
 	potting.kept.connect(_keep_pot)
 	potting.turned_into.connect(_says_what)
-	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return what != "nest" or Kin.makes_for(game.sim))  # Nobody else needs a nest.
+	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return (what != "nest" or Kin.makes_for(game.sim)) and Firing.knows(game.sim, what))  # Nobody else needs a nest.
 	var was: Variant = own(wheel, "makes")
 	if was is String and Pottery.MAKES.has(was):
 		potting.makes = was
@@ -203,9 +242,28 @@ func _begin(uid: int) -> void:
 	_clear_the_way(wheel, Models.HEAD, 0.42)
 
 
+## The fires as kinds of their own at the wheel, once there is any mixing. Without one at home the fire ring is still shown,
+## and says what is missing.
+func _fires_there() -> Array:
+	if not Firing.knows(game.sim, Firing.MIX):
+		return []
+	var there := Firing.there(game.sim)
+	return (there if not there.is_empty() else ["ring"]).map(func(fire: String) -> Dictionary: return {"id": Potting.FIRE + fire, "name": line("short_" + fire)})
+
+
+## How far round the clay, from 0 to 1, something is that lies so far to the right of the side that faces the camera.
+func _round_the_clay(phi: float) -> float:
+	var head := part_of(_pot, "head")
+	var back: Vector3 = game.view.global_basis.z
+	back.y = 0.0
+	var way := back.normalized().rotated(Vector3.UP, phi)
+	var on := head.global_basis.inverse() * way
+	return atan2(on.z, on.x) / TAU
+
+
 ## A plate is seen from higher up, or the pattern on it wouldn't show.
 func _see_clay() -> void:
-	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, 0.62 if potting.makes == "plate" else 0.30)
+	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, potting.tilt())
 
 
 ## The small pictures of what can go on the clay, one at a time while they shape it.
@@ -213,6 +271,13 @@ func _paint_wares() -> void:
 	var page := potting
 	var ids := [Wares.PLAIN]
 	for kind: Dictionary in page.kinds:
+		if kind.id.begins_with(Potting.FIRE):
+			var fire: String = Firing.FIRES[kind.id.trim_prefix(Potting.FIRE)]
+			if not game.hud.thumbs.has(fire):
+				await Thumbs.add(game.hud.thumbs, game.look, game, fire, Thumbs.thing_job(game.content, fire), null)
+				if not is_instance_valid(page):
+					return
+			continue
 		ids.append_array(kind.get("wares", []).map(func(w: Dictionary) -> String: return w.id))
 	for id: String in ids:
 		if not is_instance_valid(page):
@@ -267,9 +332,11 @@ func _turn_wheel(dt: float) -> void:
 	if head == null:
 		return
 	_keep_aim(_pot, dt)
-	_hum("wheel")
-	_whirl = lerpf(_whirl, SPIN, 1.0 - exp(-dt * 3.0))
-	head.rotation.y = fposmod(head.rotation.y + _whirl * dt, TAU)
+	if potting.tool == "":
+		_hum("wheel")
+	_whirl = lerpf(_whirl, SPIN if potting.tool == "" else 0.0, 1.0 - exp(-dt * (3.0 if potting.tool == "" else 9.0)))  # It stands still to be drawn on.
+	head.rotation.y = fposmod(head.rotation.y + _whirl * dt + _spun, TAU)
+	_spun = 0.0
 	var depth: float = maxf(0.6, -(game.view.global_transform.affine_inverse() * node.to_global(Models.HEAD)).z)
 	potting.scale_to = 2.0 * depth * tan(deg_to_rad(game.view.fov) * 0.5) / potting.get_viewport_rect().size.y
 	if _open < 1.0 and (_redraw or _open > 0.0):  # The first touch opens the lump.
@@ -284,11 +351,23 @@ func _turn_wheel(dt: float) -> void:
 		return
 	if _redraw:
 		_redraw = false
-		_pot_part.mesh = PotteryModels.clay(potting.looks(), {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0, "glow": PotteryModels.WET})
+		var looks := potting.looks()
+		var tiles := potting.makes == "tiles"
+		_pot_part.mesh = ClayParts.tile(looks) if tiles else PotteryModels.clay(looks, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0,
+			"glow": PotteryModels.WET, "lip": ClayParts.LIP if potting.makes == "jug" else 0.0})
+		if not is_instance_valid(_extra):
+			_extra = MeshInstance3D.new()
+			_pot_part.add_child(_extra)
+			_extra.material_override = game.look.joined
+		var more: Mesh = null if tiles or _open < 1.0 else ClayParts.on(potting.makes, looks, 1.0)
+		if potting.makes == "fountain" and _open >= 1.0:
+			var rest := ClayParts.fountain(looks, 1.0)
+			more = rest if more == null else ClothesModels.joined([more, rest])
+		_extra.mesh = more
 	_wobble = maxf(0.0, _wobble - dt * 2.4)
 	var sway := 0.0045 * _wobble
 	_pot_part.position = Models.HEAD * Vector3(0, 1, 0) + Vector3(sway * sin(game.time() * 21.0), 0, sway * cos(game.time() * 17.0))
-	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway)
+	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway) * (0.46 if potting.makes == "tiles" else 1.0)
 	_hands(node)
 
 
@@ -317,6 +396,7 @@ func _hands(node: Node3D) -> void:
 
 
 func keep_work() -> void:
+	flowers.keep_work()
 	if is_instance_valid(potting) and not still(_pot).is_empty():
 		_pot.look.merge({"clay": potting.clay(), "makes": potting.makes, "shapes": potting.shapes, "open": 1.0 if _open > 0.0 else 0.0}, true)
 		game.sim.dirty = true
@@ -364,24 +444,127 @@ func _show_the_way() -> void:
 ## The bench is seen from the side the player is not on, so that they look up from their work.
 func _to_bench(uid: int) -> void:
 	var bench: Dictionary = game.sim.by_uid(uid)
-	if bench.is_empty() or making != null or game.hud.is_open() or game.hud.cloth.open:
+	if bench.is_empty() or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
 		return
 	_bench = bench
+	_side = 0.30 if node_of(bench).to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	game.hud.hush()
+	game.hud.framing = true
+	game.hud.show_dial(false)
+	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
+	if SeaFinds.in_bag(game.sim):
+		_side = _beside_the_face()
+		_to_find()
+	else:
+		_to_make()
+	_clear_the_way(bench, Models.BENCH, _side)
+
+
+## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
+func _jobs() -> BenchJobs:
+	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
+	if first and flowers.offers(_bench):  # Otherwise there is a button for them beside the bench.
+		first.append("flowers")
+	var last := ["plate"] if Plates.met(game.sim) and not game.rooms.on() and not game.together.in_company() else []
+	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+
+
+## A little to one side or the other, wherever neither of the big crab's eyes is right behind what lies there. Where there is
+## a choice, they are to the right of it.
+func _beside_the_face() -> float:
+	var node := node_of(_bench)
+	var at := node.to_global(Models.BENCH + FIND)
+	var best := _side
+	var most := -INF
+	for lean: float in [0.30, 0.0, -0.30, 0.48, -0.48]:
+		var side := lean if absf(_side) < PI * 0.5 else PI - lean
+		var out := (node.global_basis * Vector3(sin(side), 0, cos(side))).normalized()
+		var near := INF
+		for i in 2:
+			var to: Vector3 = game.crab.eye(i) - (at + out * FIND_FAR)
+			var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
+			near = minf(near, absf(off) + (0.08 if off > 0.0 else 0.0))
+		near = minf(near, 0.45)
+		if near > most + 0.03:
+			most = near
+			best = side
+	return best
+
+
+## A plate is mended with the tray stood on the bench: the same page and the same plate as at the tray in the garden.
+func _to_plate() -> void:
+	var bench := _bench
+	var from_front := absf(_side) < PI * 0.5
+	var was := _was
+	used(bench)
+	_leave_bench()
+	if game.view._easing:
+		game.view._easing.kill()
+	for what: String in was:  # The view that is come back to afterwards is the garden's, and not the one from close by.
+		game.view.set(what, was[what])
+	game.pastimes.named("mending").start_at(int(bench.uid), Models.BENCH + PLATES, 0.0 if from_front else PI)
+
+
+func _to_flowers() -> void:
+	var uid := int(_bench.uid)
+	_leave_bench()
+	flowers.begin(uid)
+
+
+## From one job to another without stepping back from the bench.
+func _to_job(job: String) -> void:
+	if job == "flowers":
+		_to_flowers()
+		return
+	if job == "plate":
+		_to_plate()
+		return
+	_put_page_away()
+	match job:
+		"find": _to_find()
+		_: _to_make(job)
+	(making if making else cleaning).set("_shown", 1.0)  # The tray doesn't come up a second time.
+
+
+## Whatever came out of the sea lies on the bench, to be cleaned and mended.
+func _to_find() -> void:
+	var stage := CleaningStage.new(game, SeaFinds.lump(game.sim), _side)
+	stage.position = Models.BENCH + FIND
+	node_of(_bench).add_child(stage)
+	_piece = stage
+	cleaning = Cleaning.new(game, _jobs(), stage, game.hud._safe)
+	cleaning.done.connect(_leave_bench)
+	cleaning.other.connect(_to_job)
+	cleaning.set_out.connect(func() -> void:
+		var thing: Dictionary = cleaning.made
+		_leave_bench()
+		game.sim.pick_stored(Sim.look_key(thing))
+		if game.hands.take_out("stored", thing.id):
+			game.arrange.put_near(-1))
+	game.hud.show_page(cleaning)
+	_come_close(_bench, stage.global_position + Vector3(0, FIND_AIM, 0), FIND_FAR, _side, 0.30)
+
+
+func _to_make(job := "") -> void:
+	var bench := _bench
 	var node := node_of(bench)
-	var side := 0.30 if node.to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	var side := _side
 	var kept: Variant = own(bench, "last")
 	var offers := {}
-	for job: String in Workshop.jobs(game.sim):
-		offers[job] = Workshop.materials(game.sim, job)
-	var last: String = kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
-	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe)
+	for each: String in Workshop.jobs(game.sim):
+		offers[each] = Workshop.materials(game.sim, each)
+	var last: String = job if job != "" else kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
+	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe, _jobs())
 	making.choose(last)
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
+	making.with_flowers = flowers.offers(bench) and "flowers" not in making.jobs
+	making.flowers.connect(_to_flowers)
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
+	making.other.connect(_to_job)
 	making.unmade.connect(_unmake)
 	making.buttons = func(on: Control, buttons: Array) -> void: game.arrange.draw_for(on, buttons, [], 1.0)
 	making.turned.connect(func(by: float) -> void: _turned += by * 0.012)
@@ -392,12 +575,8 @@ func _to_bench(uid: int) -> void:
 	_piece.rotation.y = _turned
 	_on_bench(false)
 	making.help = game.content.said.workshop["job_" + making.job]
-	game.hud.hush()
-	game.hud.framing = true
-	game.hud.show_dial(false)
 	game.hud.show_page(making)
 	_come_close(bench, node.to_global(Models.BENCH + Vector3(0, 0.16, 0)), 2.9, side, 0.34)
-	_clear_the_way(bench, Models.BENCH, side)
 
 
 ## What it looks like so far. `anew` when the player has just changed something.
@@ -425,11 +604,12 @@ func _on_bench(anew: bool) -> void:
 
 func _at_bench(dt: float) -> void:
 	var node := node_of(_bench)
-	if node == null or not is_instance_valid(making) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
+	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
 		_leave_bench()
 		return
 	_keep_aim(_bench, dt)
-	_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
+	if making:
+		_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
 	var to: Vector3 = node.global_position - game.person.global_position
 	game.person.global_rotation.y = lerp_angle(game.person.global_rotation.y, atan2(to.x, to.z), 1.0 - exp(-dt * 8.0))
 	game.person.look_at_point(node.to_global(Models.BENCH + Vector3(0, 0.2, 0)), 0.3)
@@ -486,23 +666,30 @@ func _unmake() -> void:
 	game.save()
 
 
-## Steps back. What was chosen last is there next time.
-func _leave_bench() -> void:
-	var bench := _bench
-	var page := making
-	_bench = {}
+## The page fades, and what lay on the bench goes with it.
+func _put_page_away() -> void:
+	var page: Control = making if making else cleaning
+	if is_instance_valid(making) and not still(_bench).is_empty():
+		keep(_bench, "last", making.look.merged({"job": making.job}))
+	if is_instance_valid(cleaning) and not cleaning.made.is_empty():
+		used(_bench)
 	_just = {}
 	making = null
+	cleaning = null
 	if is_instance_valid(_piece):
 		_piece.queue_free()
 	_piece = null
 	if is_instance_valid(page):
-		page.closing = true
+		page.set("closing", true)
 		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		game.hud.show_page(null)
 		page.create_tween().tween_callback(page.queue_free).set_delay(0.3)
-		if not still(bench).is_empty():
-			keep(bench, "last", page.look.merged({"job": page.job}))
+
+
+## Steps back. What was chosen last is there next time.
+func _leave_bench() -> void:
+	_put_page_away()
+	_bench = {}
 	_show_the_way()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
@@ -514,10 +701,14 @@ func _keep_pot() -> void:
 	var from := node_of(_pot).to_global(Models.HEAD)
 	var wheel := _pot
 	var makes := potting.makes
-	var pot := Pottery.fire(game.sim, potting.clay(), makes)
-	if pot.is_empty():
-		potting.help = line("no_grass" if makes == "nest" and Pottery.can_pay(game.sim) else "no_clay")
+	var clay := potting.clay()
+	var into_fire := Firing.needs(clay)
+	potting.help = _why_not(clay, makes, into_fire)
+	if potting.help != "":
+		game.sound.effect("tap", 0.8, 0.5)
 		return
+	var entry := Firing.put_in(game.sim, clay, makes, game.clock.now()) if into_fire != "" else {}
+	var pot: Dictionary = Pottery.fire(game.sim, clay, makes) if into_fire == "" else entry.item
 	var flying := Node3D.new()
 	game.add_child(flying)
 	game.look.put_mesh(PotteryModels.made(pot.id, pot.look), flying).scale = Vector3.ONE / (Pottery.NEST_GROWS if makes == "nest" else Pottery.GROWS)
@@ -530,6 +721,14 @@ func _keep_pot() -> void:
 		wheel.look.erase(part)
 	game.sim.dirty = true
 	game.home.refresh()
+	if into_fire != "":
+		flying.queue_free()
+		fires.goes_in(entry, from)
+		game.sound.effect("clay", 0.8, 0.8)
+		game.buzz(0.3)
+		say(("in_the_%s" if not fires.a_fire(into_fire).is_empty() else "in_the_%s_outside") % into_fire, 6.0, {"crab": game.crab_name()})
+		game.save()
+		return
 	game.sound.effect("make", 1.0, 0.8)
 	game.hands.puff(from, 0.4)
 	game.buzz(0.4)
@@ -537,7 +736,26 @@ func _keep_pot() -> void:
 	t.tween_property(flying, "global_position", from + Vector3(0, 0.22, 0), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_interval(0.25)
 	t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
+	if pot.id not in ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest"]:
+		say("kept_" + makes)
+		return
 	say({"clay_pot": "kept_pot", "clay_vase": "kept_vase", "clay_bowl": "kept_bowl", "clay_plate": "kept_plate", "clay_nest": "kept_nest"}[pot.id])
+
+
+## What stands in the way of keeping it, in words, or "".
+func _why_not(clay: Dictionary, makes: String, into_fire: String) -> String:
+	var lacks := Firing.lacks(game.sim, Firing.price(game.sim, makes, clay))
+	if lacks.has("stone"):
+		return line("no_clay")
+	if makes == "nest" and lacks.has("fibre") and into_fire == "":
+		return line("no_grass")
+	for m: String in lacks:
+		return line("lacks").format({"n": lacks[m], "what": line("of_" + m) if line("of_" + m) != "" else m, "where": game.where_from(m)})
+	if into_fire != "" and into_fire not in Firing.there(game.sim):
+		return line("no_" + into_fire)
+	if into_fire != "" and not Firing.has_room(game.sim, into_fire):
+		return line("full_" + into_fire)
+	return ""
 
 
 ## Round once on its foot, and it settles.
@@ -557,12 +775,15 @@ func _spin(plate: Dictionary) -> void:
 
 ## Takes the flower out, or offers the flowers there are.
 func _vase(vase: Dictionary) -> void:
-	if own(vase, "flower") != null:
-		game.arrange.ask(vase, [["take", func() -> void:
-			go_to(vase, func() -> void:
-				if own(vase, "flower") != null:
-					_take_flower(vase))]])
+	if flowers.touch(vase):
 		return
+	if Arranging.can(game.sim) and not flowers.bench().is_empty():
+		game.arrange.ask(vase, [["flowers", flowers.arrange.bind(int(vase.uid))], ["add", _fill_vase.bind(vase)]])
+		return
+	_fill_vase(vase)
+
+
+func _fill_vase(vase: Dictionary) -> void:
 	go_to(vase, func() -> void:
 		if game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0):
 			_filling = int(vase.uid)
@@ -575,26 +796,12 @@ func _vase(vase: Dictionary) -> void:
 var _filling := -1  ## The vase a flower is being chosen for.
 
 
-func _take_flower(vase: Dictionary) -> void:
-	var id: String = own(vase, "flower", "")
-	vase.look.erase("flower")
-	game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
-	game.sim.dirty = true
-	game.home.refresh()
-	game.sound.play("pick")
-	var flying := Node3D.new()
-	game.add_child(flying)
-	game.look.put_mesh(PlantModels.gift(id), flying)
-	flying.global_position = node_of(vase).to_global(Vector3(0, 0.7, 0))
-	game.into_satchel(flying, flying.queue_free)
-
-
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	return thing.id == "clay_vase" and how == "gift" and PotteryModels.FLOWERS.has(Crosses.like(id)) and own(thing, "flower") == null
+	return thing.id == "clay_vase" and how == "gift" and PotteryModels.FLOWERS.has(Crosses.like(id)) and own(thing, "flower") == null and not Arranging.holds_any(thing)
 
 
 func given(thing: Dictionary, how: String, id: String) -> bool:
-	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or not game.sim.give_away(id):
+	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or Arranging.holds_any(thing) or not game.sim.give_away(id):
 		return false
 	if thing.get("look") == null:
 		thing.look = Pottery.tidy(Models.SOME_VASE)
@@ -604,10 +811,8 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 
 
 func put_away(thing: Dictionary) -> void:
-	if thing.id == "clay_vase" and own(thing, "flower") != null:
-		var id: String = thing.look.flower
-		thing.look.erase("flower")
-		game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
+	if thing.id == "clay_vase" and own(thing, "flower") != null:  # One flower alone goes back. What was arranged stays in its pot.
+		Arranging.empty(game.sim, thing)
 	for busy: Dictionary in [_pot, _web, _easel]:
 		if not busy.is_empty() and int(busy.uid) == int(thing.uid):
 			if busy == _pot:

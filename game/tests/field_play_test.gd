@@ -40,6 +40,8 @@ func long_sand() -> void:
 	await stand_on(place)
 	main.walker.enter(Vector2i(19, 7), main.shore.at, main.shore.can_walk)
 	sim.state.bag.materials = {"driftwood": 1, "stone": 2, "fibre": 0}
+	sim.state.pack = {"driftwood": 1, "stone": 2}
+	sim.had = sim.state.bag.materials.duplicate()
 	Unfold.met_alone(sim, "field", main.clock.now())
 	await wait(1.0)
 	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "field"), "Nipper has an idea about the plough")
@@ -150,3 +152,42 @@ func shoulder() -> void:
 	await until(func() -> bool: return Fields.beds(sim, place).size() > 5, "the wind sows some more", 20.0)
 	await wait(2.0)
 	await picture("shoulder_blown")
+	await terraces()
+
+
+## Up the cart track to the terraces, which are ploughed, sown, watered and picked like the rest.
+func terraces() -> void:
+	var place := "grass_shoulder"
+	while Fields.rows(sim, place) < 6:
+		Fields.plough(sim, place)
+	main.walker.enter(Vector2i(24, 1), main.shore.at, main.shore.can_walk)
+	for to: Vector2i in [Vector2i(20, -4), Vector2i(28, -10), Vector2i(18, -15)]:
+		check(not main.walker.find_path(main.walker.tile, {to: true}).is_empty(), "%s can be walked to" % to)
+	main.walker.go([Vector2i(24, -4)] as Array[Vector2i], false, func() -> void: pass)
+	await until(func() -> bool: return main.walker.tile == Vector2i(24, -4), "up the steps", 20.0)
+	await wait(1.0)
+	check(sim.here() == place and main.person.position.y > 2.4, "on the first terrace, and still at Grass Shoulder")
+	await picture("terrace_overgrown")
+	await work("bed", "6_9")
+	await until(func() -> bool: return main.hud.toast_text() == main.words.fields.overgrown, "touching the long grass says what it is", 20.0)
+	await work("plough")
+	await until(func() -> bool: return Fields.rows(sim, place) == 7 and not main.field._ploughing, "the plough goes on up there", 30.0)
+	sim.state.bag.seeds = {"silver_grass": 20}
+	await work("bed", "6_7")
+	await until(func() -> bool: return main.hud.cloth.open, "a touch on it opens the satchel", 20.0)
+	main.satchel._choose(main.hud.cloth.things[0], 0)
+	await touch_button("sow")
+	await wait(2.5)
+	var row := func() -> Array: return Fields.beds(sim, place).keys().filter(func(b: String) -> bool: return Fields.row_of(b) == 6)
+	check(row.call().size() == 14, "one button sows fourteen")
+	await work("bed", "6_7")
+	await until(func() -> bool: return row.call().all(func(b: String) -> bool: return Fields.beds(sim, place)[b].has("cared")), "one waters them", 20.0)
+	older(place, 1000.0)
+	sim.state.bag.gifts.erase("silver_grass")
+	await wait(3.0)
+	await picture("terrace_grown")
+	await work("bed", "6_7")
+	await touch_button("all")
+	await until(func() -> bool: return int(sim.state.bag.gifts.get("silver_grass", 0)) == 14, "and one picks them", 20.0)
+	main.walker.go([Vector2i(24, 1)] as Array[Vector2i], false, func() -> void: pass)
+	await until(func() -> bool: return main.walker.tile == Vector2i(24, 1), "and down again", 20.0)

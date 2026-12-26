@@ -64,9 +64,9 @@ const LAYOUTS := {
 	],
 	# The rest of Grass Shoulder, past its last column: level ground on the top of the headland, for a field.
 	"far_shoulder": [
-		"6677788877776655",
-		"6666677776666655",
-		"6655555555555565",
+		"5555555555555555",
+		"5555555555555555",
+		"5555555555555565",
 		"5555555555555555",
 		"5555555555555555",
 		"5555555555555554",
@@ -80,6 +80,25 @@ const LAYOUTS := {
 		"~~1222111111~~~~",
 		"~~~~111~~~~~~~~~",
 		"~~~~~~~~~~~~~~~~",
+	],
+	# Three terraces cut into the hill behind that, each a step up from the one before, with a cart track up the middle.
+	"terraces": [
+		"ffffffffffffffff",
+		"eeeeeeeeeeeeeeee",
+		"eeeeeeeeeeeeeeee",
+		"eeeeeeeeeeeeeeee",
+		"eeeeeeeedeeeeeee",
+		"eeeeeeeeceeeeeee",
+		"cbbbbbbbbbbbbbbb",
+		"cbbbbbbbbbbbbbbb",
+		"cbbbbbbbbbbbbbbb",
+		"cbbbbbbbabbbbbbb",
+		"cbbbbbbb9bbbbbbb",
+		"c888888888888888",
+		"c888888888888888",
+		"c888888888888888",
+		"c888888878888888",
+		"c888888868888888",
 	],
 	"grass_shoulder": [
 		"9987766555555556",
@@ -220,7 +239,8 @@ const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "du
 ## kept all belong to the beach, whose tiles go on past its last column.
 const ASIDE := {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}
 const BESIDE := {"far_sand": "long_sand", "far_shoulder": "grass_shoulder"}
-const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE)}
+const UP := {"far_shoulder": "terraces"}  ## Ground further up the hill behind that. It belongs to the same landing, and nobody has gone anywhere by standing on it.
+const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE), "terraces": Vector2i(SIZE, -SIZE)}
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
@@ -299,6 +319,8 @@ var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
 var pickup_nodes: Array[Node3D] = []
 var patches := {}  ## What grows back, by the names in core/patches.gd: {node, gift, kind}. The gift is hidden while there is none.
+var own_seats := []  ## What the player has put out that an animal could be on, as Haunts.seat gives it, with "own": the spot.
+var own_lamps: Array[Vector4] = []  ## Lit lamps they have put out, in this place's own space.
 var patch_tiles := {}
 var _stands_there: Node3D  ## What is left of those when there is nothing to take, drawn as one.
 var berg: Iceberg  ## Run aground at the left end, while it is here.
@@ -318,6 +340,8 @@ var leaves: MeshInstance3D  ## What a place has on its trees that throws no shad
 var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the crab's back, where they are less than a pixel.
 var _ring: Node3D
 var _contact := Contact.new()
+const SMALL := 0.7  ## Metres across: a shell, a stone, a stick.
+const SMALL_FROM := 50.0  ## From the crab's back such a thing isn't drawn from so far off. Each would be one more to draw.
 var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
@@ -348,7 +372,7 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	var c: String = LAYOUTS[at_place][tile.y][tile.x]
 	if c == "~":
 		return -1.0
-	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) else 0.0)
+	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) or at_place in UP.values() else 0.0)
 
 
 ## The landing in front of a place, or the place itself.
@@ -371,6 +395,8 @@ static func part_at(any_place: String, row: int) -> String:
 ## The same for a tile, which may also be on the rest of a long beach.
 static func part_under(any_place: String, tile: Vector2i) -> String:
 	any_place = BESIDE.get(any_place, any_place)
+	if tile.x >= SIZE and tile.y < 0 and UP.has(ASIDE.get(landing_of(any_place), "")):
+		return UP[ASIDE[landing_of(any_place)]]
 	var out := part_at(any_place, tile.y)
 	return ASIDE[out] if tile.x >= SIZE and ASIDE.has(out) else out
 
@@ -413,6 +439,8 @@ func set_far(far: bool) -> void:
 		if node.layers == 0 or node.has_meta("piece"):  # Something else draws it, such as a Gather.
 			continue
 		node.layers = 2 if far else 1
+		if node.get_aabb().size.length() * node.global_basis.x.length() < SMALL:
+			node.visibility_range_end = SMALL_FROM if far else 0.0
 		if node is MeshInstance3D and _is_wide(node.mesh):
 			node.lod_bias = 1.0 if far else UP_CLOSE
 		if node.has_meta("only_shadow"):
@@ -529,7 +557,8 @@ func landing() -> Shore:
 
 ## The first row that can be walked on, counted on the landing's grid.
 func first_row() -> int:
-	return inland.first_row() if inland else _origin.y
+	var own := _origin.y - (SIZE if aside and UP.has(aside.place) else 0)
+	return mini(own, inland.first_row()) if inland else own
 
 
 ## Middle of a tile, on the ground, in this landing's space.
@@ -550,6 +579,8 @@ func build(look: Look, id: String, open := 99) -> void:
 		block(tile)
 	var m := MeshKit.new(hash(id) % 1000)
 	add_child(Ground.draw(id, look))
+	if UP.has(id):
+		add_child(Ground.draw(UP[id], look))
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
 	call("_dress_" + id, m)
 	await Cover.breath()
@@ -701,12 +732,29 @@ func clear_trees(gone: Array) -> void:
 			sights.erase(s)
 	_cleared = gone.duplicate()
 	for node: Node in get_children():
-		if node is MeshInstance3D and node.material_override == _look.tall and node.mesh and node.mesh.get_surface_count() > 0:
-			if not node.has_meta("whole"):
-				node.set_meta("whole", node.mesh)
-			node.mesh = _without(node.get_meta("whole"), gone)
+		if node is MeshInstance3D:
+			_clear_in(node)
+			for piece: Node in node.get_children():
+				if piece.has_meta("piece"):
+					_clear_in(piece)
 	if landing().is_inside_tree():
 		landing()._find_cut_off()
+
+
+## What has been cut up beside the game (Nature._hang) still has the trees that went in the meantime.
+func pieces_came(node: MeshInstance3D) -> void:
+	if not _cleared.is_empty():
+		for piece: Node in node.get_children():
+			if piece.has_meta("piece"):
+				_clear_in(piece)
+
+
+func _clear_in(node: MeshInstance3D) -> void:
+	if node.material_override != _look.tall or node.mesh == null or node.mesh.get_surface_count() == 0:
+		return
+	if not node.has_meta("whole"):
+		node.set_meta("whole", node.mesh)
+	node.mesh = _without(node.get_meta("whole"), _cleared)
 
 
 static func _without(whole: Mesh, gone: Array) -> Mesh:
@@ -1126,6 +1174,8 @@ func lamps() -> Array[Vector4]:
 	for p: Vector4 in from:
 		var w := global_transform * Vector3(p.x, p.y, p.z)
 		out.append(Vector4(w.x, w.y, w.z, p.w))
+	if place == "green_pool":
+		out.append_array(GivenBack.lamps(landing()))
 	return out
 
 

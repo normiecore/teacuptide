@@ -568,6 +568,8 @@ func says(kind: String) -> String:
 		var place := str(from.get("place", ""))
 		if Fishing.is_fish(kind) and game.sim.content.places.has(place):
 			said = game.words.fishing.from.format({"place": game.sim.content.place_in(place), "hour": words.hours.get(from.get("light", ""), words.hours.day)})
+		elif place == Fishing.SEA and Fishing.is_fish(kind):
+			said = game.words.fishing.sea_from.format({"hour": words.hours.get(from.get("light", ""), words.hours.day)})
 		elif place == "sea":
 			said = words.from_sea % words.hours.get(from.get("light", ""), words.hours.day)
 		elif game.sim.content.places.has(place):

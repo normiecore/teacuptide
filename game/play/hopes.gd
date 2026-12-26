@@ -3,6 +3,7 @@ extends Node
 ## The page of everything there is to do, what its answers do, and a word from Nipper when something that was kept at the
 ## top of the screen has come true. The rules are in core/tasks.gd and core/hopes.gd.
 
+const LEDGE_FROM := 16.0  ## Metres the view keeps from the middle of it.
 var game: Node
 var page: HopePage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
@@ -74,6 +75,8 @@ func way_to(task: Dictionary) -> Dictionary:
 		if not one.is_empty():
 			var way: Dictionary = game.known.seek.way_to(one)
 			return _way(way.answer, game.known.seek.go_to.bind(one), way.says if way.answer == "" else "")
+	if task.get("id", "") == "ledge":
+		return _way("", Callable(), game.words.mind.from_home) if sim.ashore else _way(game.words.mind.show, _show_ledge)
 	var idea: String = Tasks.next_step(task).get("idea", "") if not task.has("to") else ""
 	if idea == "rest":  # All of it is there, and they come by themselves.
 		return _way()
@@ -149,6 +152,16 @@ func _idea_for(task: Dictionary) -> String:
 		return ""
 	var ids: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and s.idea != "").map(func(s: Dictionary) -> String: return s.idea)
 	return game.nipper.key_of(ids)
+
+
+## The bare shell, all of it.
+func _show_ledge() -> void:
+	game.crabs.close_book()
+	if game.rooms.on():
+		await game.rooms.leave()
+	var id := Ledge.at(game.sim.state)
+	if id != "":
+		game.showing.place(game.ledge._middle.bind(id), LEDGE_FROM)
 
 
 func _show(task: Dictionary) -> void:

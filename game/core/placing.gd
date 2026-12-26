@@ -141,6 +141,7 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 		sim.mark_seen("unpacked")
 	item.merge({"uid": sim._uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null})
+	ClayThings.stands(sim, item)
 	if id == "feeder" and item.get("look") is Dictionary:
 		item.look.eats_utc = null  # Nobody could come to it in the satchel.
 	sim.state.home.items.append(item)
@@ -170,6 +171,7 @@ static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -
 	if thing.has("stage"):
 		if not sim.can_plant(tile, uid, thing.id):
 			return false
+		Arranging.make_way(sim, tile)
 	else:
 		if not sim.can_place(thing.id, tile, turn, uid):
 			return false
@@ -200,8 +202,10 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	take_held(sim, item)
 	Shelf.clear(sim, item)
 	Holds.clear(sim, item)
+	Tea.take_pot(sim, item)
 	Refine.clear(sim, item)
 	Wardrobe.line_put_away(sim, int(item.uid))
+	Blankets.thing_put_away(sim, int(item.uid))
 	from.items.erase(item)
 	if Groundwork.is_drawn(item):
 		Groundwork.hand_back(sim.state, item)
@@ -217,6 +221,8 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
 	kept.id = Hanging.of(kept.id)
+	if kept.id == ClayThings.CUP and ClayThings.is_full(kept):
+		ClayThings.fill(sim, kept, false)
 	sim.state.bag.stored_items.append(kept)
 	sim.dirty = true
 
@@ -273,7 +279,7 @@ static func take_held(sim: Sim, table: Dictionary) -> Dictionary:
 static func things_placed(sim: Sim) -> int:
 	var count := float(Rooms.plants(sim).size())
 	for item: Dictionary in Rooms.items(sim):
-		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
+		if item.id in [Friends.PARCEL, Bond.SHELL, Carry.PILE] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
 			continue
 		count += 1.0 / sim.content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
@@ -284,7 +290,7 @@ static func _check_terraces(sim: Sim, now: float) -> void:
 		return
 	for id: String in sim.content.terraces:
 		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null:
+		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
 			continue
 		if things_placed(sim) >= opens.things_placed:
 			sim.state.home.terraces.append(id)

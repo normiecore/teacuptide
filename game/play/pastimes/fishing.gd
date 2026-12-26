@@ -33,6 +33,7 @@ const WATCHERS := [
 	{"who": "turnstone", "place": "long_sand", "at": [16.5, 6.5], "tile": [24, 14], "to": [21.8, 9.6]},
 	{"who": "water_rat", "place": "washing_cove", "at": [0.75, 5.4], "to": [2.3, 8.8], "light": "night"},
 ]
+const MOST_ASKED := 4  ## How many in the bucket are named when somebody has to go.
 const NEAREST := 1.5  ## Metres from the feet to the float,
 const FURTHEST := 5.2  ## and the most,
 const FAR := 8.0  ## with the longer rod.
@@ -191,9 +192,9 @@ func _show_tackle(yes: bool) -> void:
 		each.visible = yes
 	_net.visible = yes and _netting()
 	_rod.visible = yes and not _netting()
-	if yes and _is_far != Fishing.has(game.sim, "far"):
-		_is_far = not _is_far
-		_rod.mesh = FishingModels.rod(_is_far)
+	if yes:
+		_is_far = Fishing.has(game.sim, "far")
+		_rod.mesh = FishingModels.rod(_is_far, Fishing.has(game.sim, "strong"))
 
 
 func _netting() -> bool:
@@ -398,7 +399,7 @@ func began() -> void:
 	_idle = 0.0
 	_crab_back = false
 	game.ashore.stay_there()
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_show_tackle(true)
 	var side := Vector3(cos(_dir), 0, -sin(_dir))
 	_bucket.position = stand + side * 0.55 - Vector3(sin(_dir), 0, cos(_dir)) * 0.05
@@ -543,6 +544,8 @@ func _hold_up() -> void:
 		game.sound.play("arrive")
 	elif got.largest and not met_now:
 		said = words.largest
+	if Fishing.is_giant(held) and not Fishing.can_carry(game.sim, held):
+		said = words.giant_or_lump if SeaFinds.in_arms(game.sim) else words.giant_full
 	say("%s %s" % [said, words.cm.format({"cm": int(held.cm)})] if met_now else "%s %s" % [long, said], 7.0)
 
 
@@ -554,7 +557,7 @@ func _into_bucket() -> void:
 		return
 	sound("plop", 0.6, 1.1)
 	_drop_fish()
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_after()
 
 
@@ -567,12 +570,29 @@ func _back_in() -> void:
 	_after()
 
 
+## Too long for any bucket, so both arms are full and the fishing is over for now.
+func _in_arms() -> void:
+	if stage != HELD or not Fishing.carry(game.sim, held, game.clock.now()):
+		return
+	var told: Dictionary = Fishing.of(game.sim).told
+	var said: String = game.words.fishing.giant_again if told.has("giant") else game.words.fishing.giant_first
+	told.giant = true
+	game.buzz(0.5)
+	_drop_fish()
+	leave()
+	game.hud.say(said, 7.0)
+
+
 func _after() -> void:
 	_look_out()
 	_go_to(READY)
-	if Fishing.filled(game.sim) >= Fishing.room(game.sim) and not Fishing.of(game.sim).told.has("full"):
-		Fishing.of(game.sim).told.full = true
-		say(game.words.fishing.full, 5.0)
+	var full: String = "full_pail" if Fishing.has(game.sim, "pail") else "full"
+	if Fishing.filled(game.sim) >= Fishing.room(game.sim) and not Fishing.of(game.sim).told.has(full):
+		Fishing.of(game.sim).told[full] = true
+		say(game.words.fishing[full], 5.0)
+	elif Fishing.is_wanted(game.sim, "strong") and not Fishing.of(game.sim).told.has("heavy_said"):
+		Fishing.of(game.sim).told.heavy_said = true
+		say(game.words.fishing.heavy, 6.0)
 
 
 ## No room. Somebody goes back, and the player says who.
@@ -580,21 +600,28 @@ func _ask_who_goes() -> void:
 	var words: Dictionary = game.words.fishing
 	var bucket := Fishing.bucket(game.sim)
 	var options := []
+	var kinds := {}  # Only the smallest of a kind, and the four smallest of those, or the question fills the screen.
+	for f: Dictionary in Fishing.known_in_bucket(game.sim):
+		if not kinds.has(f.id) or float(f.cm) < float(kinds[f.id].cm):
+			kinds[f.id] = f
+	var asked := kinds.values()
+	asked.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cm < b.cm)
+	asked = asked.slice(0, MOST_ASKED)
 	for i in bucket.size():
-		if Fishing.is_fish(bucket[i].id):
+		if asked.any(func(f: Dictionary) -> bool: return is_same(f, bucket[i])):
 			options.append([words.swap.format({"name": Wildlife.all()[bucket[i].id].name, "cm": int(bucket[i].cm)}), _swap.bind(i)])
 	options.append([words.swap.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}), func() -> void:
 		game.hud.close()
 		_back_in()])
 	options.append(["Back", game.hud.close])
-	game.hud.open_choice(words.who_goes, options, game.hud.close, "", 2 if options.size() > 5 else 1)
+	game.hud.open_choice(words.who_goes, options, game.hud.close, "", 2 if options.size() > 5 and Paper.text < 1.3 else 1)
 
 
 func _swap(i: int) -> void:
 	game.hud.close()
 	Fishing.let_go(game.sim, i)
 	sound("plop", 0.7, 0.8)
-	_bucket.fill(Fishing.bucket(game.sim), Fishing.has(game.sim, "pail"))
+	_bucket.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
 	_into_bucket()
 
 
@@ -609,12 +636,14 @@ func next_step() -> Dictionary:
 				return step_of("lift", _pull)
 			return step_of("in", _pull) if _hooked else step_of("reel", _pull)
 		HELD:
+			if Fishing.can_carry(game.sim, held):
+				return {"say": game.words.fishing.giant_carry, "do": _in_arms}
 			return step_of("keep", _into_bucket) if Fishing.can_go_in(held) else step_of("free", _back_in)
 	return {}
 
 
 func also() -> Dictionary:
-	return step_of("free", _back_in) if stage == HELD and Fishing.can_go_in(held) else {}
+	return step_of("free", _back_in) if stage == HELD and (Fishing.can_go_in(held) or Fishing.can_carry(game.sim, held)) else {}
 
 
 func touched(event: InputEvent) -> void:

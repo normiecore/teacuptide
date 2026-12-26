@@ -11,6 +11,7 @@ const TALL := 0.27
 const PAIL_RIM := 0.215  ## The wooden pail, which is wider and a little higher.
 const PAIL_DEEP := 0.235
 const PAIL_TALL := 0.31
+const TUB := 1.45  ## How much wider than the pail the tub is.
 
 static var _made := {}
 
@@ -23,10 +24,14 @@ static func _keep(id: String, draw: Callable) -> ArrayMesh:
 	return _made[id]
 
 
-static func rod(far := false) -> ArrayMesh:
-	return _keep("rod_far" if far else "rod", func(m: MeshKit) -> void:
+## The strong one is the longer one with copper wound round it.
+static func rod(far := false, strong := false) -> ArrayMesh:
+	return _keep("rod_strong" if strong else "rod_far" if far else "rod", func(m: MeshKit) -> void:
 		var line := [Vector3(0, -0.10, -0.42), Vector3(0, 0, 0), Vector3(0, 0.15, 0.75), Vector3(0, 0.29, 1.45), TIP]
-		if far:  # Two canes, with a rope wound round where they meet.
+		if strong:
+			for z: float in [0.42, 0.72, 1.45, 1.75, 2.30]:
+				m.tube([Vector3(0, 0.19 * z, z), Vector3(0, 0.19 * z + 0.019, z + 0.10)], [0.033 - 0.006 * z, 0.032 - 0.006 * z], Color("c77f4e"), 9, 2)
+		if far or strong:  # Two canes, with a rope wound round where they meet.
 			line = [Vector3(0, -0.12, -0.52), Vector3(0, 0, 0), Vector3(0, 0.20, 1.05), Vector3(0, 0.42, 2.10), FAR_TIP]
 			m.tube([Vector3(0, 0.17, 0.90), Vector3(0, 0.235, 1.22)], [0.030, 0.027], SeaCupModels.CORD, 8, 4)
 			m.ball(FAR_TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5)
@@ -36,7 +41,7 @@ static func rod(far := false) -> ArrayMesh:
 		m.tube([Vector3(0, -0.075, -0.32), Vector3(0, 0.02, 0.10)], [0.034, 0.032], SeaCupModels.CORD, 8, 3)  # Cord wound round the grip.
 		for z: float in [-0.32, 0.10]:
 			m.ball(Vector3(0, 0.02 if z > 0.0 else -0.075, z), Vector3(0.037, 0.037, 0.016), SeaCupModels.BRICK, 8, 6)
-		if not far:
+		if not far and not strong:
 			m.ball(TIP, Vector3.ONE * 0.016, SeaCupModels.BRICK, 7, 5))
 
 
@@ -147,11 +152,23 @@ static func together(with_pail := false) -> ArrayMesh:
 		m.surf(24, 1, func(u: float, v: float) -> Vector3: return Vector3(0.18 + cos(u * TAU) * v * 0.30, 0.38, -0.12 + sin(u * TAU) * v * 0.30), Color("2f8f98"), true, false))
 
 
+## Wet weed round somebody long, in the measures of look/fish_kit.gd: two loose turns, with ends that hang.
+static func weed() -> ArrayMesh:
+	return _keep("weed", func(m: MeshKit) -> void:
+		for band: Array in [[0.026, 0.0300, 0.0195, 0.3], [-0.004, 0.0290, 0.0180, -0.2], [-0.034, 0.0225, 0.0140, 0.35]]:
+			var path := []
+			for i in 9:
+				var a := TAU * i / 8.0
+				path.append(Vector3(sin(a) * float(band[2]), cos(a) * float(band[1]), float(band[0]) + float(band[3]) * 0.02 * cos(a)))
+			m.tube(path, path.map(func(p: Vector3) -> float: return 0.0030 + 0.0009 * sin(p.y * 260.0)), Color("4f6b3a") if band[0] > 0.0 else Color("5f7a3c"), 5, 14)
+			m.tube([Vector3(band[2] * 0.7, -band[1] * 0.75, band[0]), Vector3(band[2] * 0.95, -band[1] - 0.010, band[0] + 0.004), Vector3(band[2] * 0.8, -band[1] - 0.021, band[0] - 0.002)], [0.0028, 0.0036, 0.0010], Color("6c8442"), 5, 3))
+
+
 ## The bucket with water in it and those who are in it, as a node. fill() puts them in, and stir() moves them.
 class Bucket extends Node3D:
 	var look: Look
 	var folk: Array[Animal] = []
-	var is_pail := false
+	var size := 0  ## 0 the small bucket, 1 the pail, 2 the tub.
 	var _t := 0.0
 	var _made_of: Array[Node3D] = []
 
@@ -162,25 +179,29 @@ class Bucket extends Node3D:
 	func _build() -> void:
 		for each in _made_of:
 			each.queue_free()
-		_made_of = [look.put_mesh(FishingModels.pail() if is_pail else FishingModels.bucket(), self), look.put_mesh(FishingModels.water(), self, Vector3(0, deep(), 0), false)]
-		if is_pail:
-			_made_of[1].scale = Vector3(PAIL_RIM / RIM * 0.96, 1.0, PAIL_RIM / RIM * 0.96)
+		_made_of = [look.put_mesh(FishingModels.pail() if size > 0 else FishingModels.bucket(), self), look.put_mesh(FishingModels.water(), self, Vector3(0, deep(), 0), false)]
+		if size > 0:
+			_made_of[1].scale = Vector3(PAIL_RIM / RIM * 0.96, 1.0, PAIL_RIM / RIM * 0.96) * _wide()
+			_made_of[0].scale = _wide()
+
+	func _wide() -> Vector3:
+		return Vector3(TUB, 1.0, TUB) if size == 2 else Vector3.ONE
 
 	func deep() -> float:
-		return PAIL_DEEP if is_pail else DEEP
+		return PAIL_DEEP if size > 0 else DEEP
 
 	func tall() -> float:
-		return PAIL_TALL if is_pail else TALL
+		return PAIL_TALL if size > 0 else TALL
 
-	func fill(fish: Array, pail_ := false) -> void:
-		if pail_ != is_pail:
-			is_pail = pail_
+	func fill(fish: Array, size_ := 0) -> void:
+		if size_ != size:
+			size = size_
 			_build()
 		for one in folk:
 			one.queue_free()
 		folk.clear()
 		for f: Dictionary in fish:
-			if folk.size() < (Fishing.PAIL_ROOM if is_pail else Fishing.ROOM) and Fishing.is_fish(f.id):
+			if folk.size() < [Fishing.ROOM, Fishing.PAIL_ROOM, Fishing.TUB_ROOM][size] and Fishing.is_fish(f.id):
 				var one := Animal.make(look, f.id)
 				one.play("go")
 				one.scale = Vector3.ONE * clampf(float(f.cm) * 0.006, 0.13, 0.24) / FishKit.UNIT
@@ -193,7 +214,7 @@ class Bucket extends Node3D:
 		_t += dt
 		for i in folk.size():
 			var a := _t * (0.55 + 0.08 * i) + i * TAU / folk.size()
-			var r := 0.128 if is_pail else 0.088
+			var r: float = [0.088, 0.128, 0.200 if i % 2 == 0 else 0.115][size]
 			folk[i].position = Vector3(cos(a) * r, deep() + 0.004 * sin(_t * 1.3 + i), sin(a) * r)
 			folk[i].rotation.y = atan2(-sin(a), cos(a))
 			folk[i].pace = 0.1

@@ -65,7 +65,7 @@ static func put_in(sim: Sim, site: Dictionary, now: float) -> Dictionary:
 	var went := {}
 	var still := wants(sim, site)
 	for m: String in still:
-		var n := mini(int(still[m]), int(sim.state.bag.materials.get(m, 0)))
+		var n := mini(int(still[m]), Carry.at_hand(sim, m))
 		if n > 0:
 			went[m] = n
 			sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - n

@@ -136,6 +136,7 @@ static func number_of(sim: Sim, house: Dictionary) -> int:
 			house.room = i
 			sim.state.get_or_add("rooms", {})[str(i)] = {"items": [], "plants": [], "terraces": [LEVELS[house.id]], "next_uid": 1, "style": 0}
 			_leave_something(sim, sim.state.rooms[str(i)])
+			Loft.raise(sim, house)  # A cottage from a friend may have its floor above already.
 			sim.dirty = true
 			return i
 	return 0

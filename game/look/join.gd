@@ -12,6 +12,9 @@ extends RefCounted
 ## 0.1 and 0.25 are the spare ones of tools/spares.py, which are nearer than that but have lost something.
 const STEPS := [0.003, 0.005, 0.009, 0.015, 0.026, 0.045, 0.075, 0.1, 0.13, 0.25]
 
+const FAR_SHADE := 0.3  ## How far off a shadow may be when all of home is in the picture.
+const LOW := 0.7  ## And what is lower than this throws none that could be seen from there.
+
 var marked := true  ## Set to false for something drawn with a material that works the glaze out by itself.
 var shaded := false  ## Set to true for what Look.lighten_shadow() is used on: the mesh brings a rough one for its shadow.
 var least := 0.0  ## Detail finer than this is left out, in metres. For places so full that the finest would never be seen.
@@ -118,12 +121,28 @@ func _add_points(a: Array, at: Transform3D, bone: int, tint: Color) -> void:
 
 
 ## Only what a part throws its shadow with, for a mesh that does nothing else. Then take shade_arrays().
-func add_shade(parts: Array, at := Transform3D.IDENTITY, off := Look.SHADOW_OFF) -> void:
-	var a := Better.rough_arrays(parts[0], Better.shade_of(parts, off))
-	corners.append_array(_shifted(a[Mesh.ARRAY_INDEX], points.size()))
+func add_shade(parts: Array, at := Transform3D.IDENTITY, off := Look.SHADOW_OFF, low := false) -> void:
+	var fine := Better.shade_of(parts, off)
+	var few := fine
+	for each: float in parts[1]:
+		if each > off and each <= FAR_SHADE and parts[1][each].size() < few.size():
+			few = parts[1][each]
+	if low:
+		few = PackedInt32Array()
+	var a := Better.rough_arrays(parts[0], fine + few)
+	var all := _shifted(a[Mesh.ARRAY_INDEX], points.size())
+	corners.append_array(all.slice(0, fine.size()))
+	shade.append_array(all.slice(fine.size()))
 	points.append_array(at * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 	normals.append_array(_turned(a[Mesh.ARRAY_NORMAL], at.basis))
 	extras.append_array(a[Mesh.ARRAY_TEX_UV2])
+
+
+## And the corners of a rougher one, for when home is far off. See Better.build().
+func far_shade() -> Dictionary:
+	if shade.size() >= corners.size() * 0.8:
+		return {}
+	return {FAR_SHADE: shade if not shade.is_empty() else PackedInt32Array([0, 0, 0])}
 
 
 func shade_arrays() -> Array:

@@ -62,6 +62,7 @@ var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
 var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
+var beside_bubble := Callable()  ## (at): whether a touch while somebody is talking was for a button beside them (play/album.gd).
 var player_head := func() -> Rect2: return Rect2()  ## Where that is on the screen, or nothing.
 var _goal_laid := []  ## What _goal_wide was worked out for.
 var _goal_wide := 0.0
@@ -183,6 +184,8 @@ func lay_over_cloth(what: Control) -> void:
 
 func _touch_outside(sheet: int) -> void:
 	if _sheet and _sheet.get_instance_id() == sheet and _outside.is_valid():
+		if has_bubble() and beside_bubble.is_valid() and beside_bubble.call(touched_at):
+			return
 		_outside.call()
 
 

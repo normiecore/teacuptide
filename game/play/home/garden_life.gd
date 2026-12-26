@@ -3,6 +3,7 @@ extends Node
 ## saved, and nobody has to look after them. garden.gd says where they may go.
 
 const Models := preload("res://look/models/home/garden.gd")
+const Craft := preload("res://look/models/home/craft.gd")
 const SHY := 1.25  ## How near somebody may come before a bird on a scarecrow finds something to do elsewhere, in metres.
 const FLIGHT := 0.95  ## Seconds in the air.
 const BEES := 5  ## For each hive.
@@ -32,7 +33,10 @@ const BATHS := {"bird_bath": [0.40, 0.40, 0.845, Models.WATER_AT], "tin_bath": [
 
 ## Three birds come down to the bath and stay a good while. Called again, they stay longer.
 func bathe(bath: Dictionary, seconds: float) -> void:
-	var at: Array = BATHS[bath.id]
+	var at: Array = BATHS.get(bath.id, [])
+	if bath.id == ClayThings.FOUNTAIN:
+		var rim := Craft.rim_of(bath)
+		at = [rim.x, rim.x, rim.y, rim.z]
 	for i in 3:
 		var a := 0.5 + i * 2.2
 		var bird := _bird(i)

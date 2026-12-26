@@ -40,8 +40,18 @@ static func get_mesh(name: String) -> ArrayMesh:
 	return _kept[name]
 
 
+## A ball of any wool, wound one of seven ways.
+static func ball_of(key: String, way: int) -> ArrayMesh:
+	var name := "of.%s.%d" % [Knitted.dye_of(key), way]
+	if not _kept.has(name):
+		var m := MeshKit.new(100 + way)
+		ball(m, Vector3.ZERO, colour(key), way)
+		_kept[name] = m.mesh()
+	return _kept[name]
+
+
 static func colour(wool: String) -> Color:
-	return Color(Wardrobe.dyes().get(wool, "f4f0e4")).lerp(Color("f6e6cc"), 0.13)  # Wool takes a dye more softly than cloth.
+	return Color(Wardrobe.dyes().get(Knitted.dye_of(wool), "f4f0e4")).lerp(Color("f6e6cc"), 0.13)  # Wool takes a dye more softly than cloth.
 
 
 static var _matt: ShaderMaterial
@@ -72,6 +82,7 @@ static func band(row: int) -> Array:
 
 
 static func other(wool: String) -> String:
+	wool = Knitted.dye_of(wool)
 	return "coast_rosemary" if wool == "moonflower" else ("beach_glory" if wool == "sea_daisy" else "moonflower")
 
 

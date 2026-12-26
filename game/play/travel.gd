@@ -369,6 +369,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.moods.touch(at)
 		pet()
 		return
+	if game.pastimes.named("knitting").tap_worn(at):
+		return
 	var part: String = game.moods.touch(at)
 	if part == "face" and not offer_present():
 		pet()

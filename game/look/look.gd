@@ -450,6 +450,7 @@ func set_lamps(lamps: Array[Vector4]) -> void:
 	_lamps_sent = list
 	for material: ShaderMaterial in [paint, joined, tall, melting, melting_tall, ground, water, land]:
 		material.set_shader_parameter("lamps", list)
+	PhotoModels.light_up(list)
 
 
 ## Repaints everything for an hour of the day, as seen by this camera.

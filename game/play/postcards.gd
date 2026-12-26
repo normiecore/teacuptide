@@ -5,21 +5,26 @@ extends Node
 ## Nothing leaves the phone unless the player picks where to send it. Friends in the picture: friends/portrait.gd.
 
 const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 1680.
+const CLOSER := 20  ## So many moments in the album for a closer look.
+const NEAR := 0.5  ## How much nearer that is.
 static var FILE := "user://%s postcard.jpg" % GameName.text()
 
 var game: Node
 var page: PostcardPage
 var framing := false  ## The world is being looked at through a card.
 var sent := ""  ## Where the last one was written.
+var kept := {}  ## The card in the album that the picture in hand has become (play/album.gd).
 var stays := false  ## The card in hand is kept while the page turns from a friend's home to the player's own.
 var _lines := []
 var _line := 0
 var _wave := 0.0
 var _greeting := 0.0
 var _busy := false
+var _held_up := false  ## Whether the view has been told that a card is up.
 var _before: Texture2D  ## The place in the last picture as it was before anything grew there.
 var _back := Callable()
 var _crab_view: SubViewport
+var _from_album := false  ## A picture that has been taken before lies over the book.
 var _white := ColorRect.new()
 
 
@@ -82,6 +87,21 @@ func show_taken(picture: Texture2D, says: Array, below: String) -> void:
 	game.sound.effect("page", 1.0, 0.8)
 
 
+## A picture out of the album, to send. The book it was opened from waits underneath, and `back` shows it again.
+func show_caught(card: Dictionary, picture: Texture2D, below: String, back: Callable) -> void:
+	if page:
+		return
+	_lines = [card.words] + _filled(game.words.postcards.world, {"crab": game.crab_name()})
+	page = _make(true)
+	_from_album = true
+	_back = back
+	page.card.picture = picture
+	page.card.under = below
+	page.tell(game.words.postcards.caught)
+	game.hud.add_over(page)
+	game.sound.effect("page", 1.0, 0.8)
+
+
 ## One small crab. `view` is a see-through picture of it that is always being drawn, and `turn` spins it.
 func open_crab(view: SubViewport, turn: Callable, called: String, about: String, back: Callable, lines := []) -> void:
 	if page:
@@ -129,8 +149,9 @@ func close() -> void:
 	page.remove_child(_white)
 	page.queue_free()
 	page = null
+	kept = {}
 	_busy = false
-	if _crab_view == null:
+	if _crab_view == null and not _from_album:
 		game.get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 		framing = false
 		game.hud.framing = false
@@ -139,6 +160,7 @@ func close() -> void:
 		if game.person.action == "wave":
 			game.person.action = ""
 	_crab_view = null
+	_from_album = false
 	var back := _back
 	_back = Callable()
 	if back.is_valid():
@@ -188,6 +210,9 @@ func _choose_border(id: String) -> void:
 func _next_words() -> void:
 	_line = (_line + 1) % _lines.size()
 	page.card.words = _lines[_line]
+	if not kept.is_empty():  # It says the same on their page.
+		kept.words = page.card.words.left(Album.WORDS)
+		game.sim.dirty = true
 	game.sound.effect("tap", 1.1, 0.5)
 
 
@@ -203,7 +228,16 @@ func under() -> String:
 	return here if here != "" else "%s, %s" % [_where(), _date(game.clock.now())]
 
 
+## Step 3 of the album: with enough moments in it a card can be held closer, for very small animals. It is said once.
+func _look_closer() -> bool:
+	return framing and game.mode != game.Mode.VISITING and Album.count(game.sim) >= CLOSER
+
+
 func _how_to_frame() -> String:
+	if _look_closer() and "closer" not in _kept().told:
+		_kept().told.append("closer")
+		game.sim.dirty = true
+		return game.words.postcards.fresh.closer
 	return Friends.say_in("portrait", "frame") if game.together.portrait.in_company() else game.words.postcards.frame
 
 
@@ -228,9 +262,13 @@ static func _date(at: float) -> String:
 
 
 func step(dt: float) -> void:
+	game.album.step(dt)
+	if (page != null and _crab_view == null and not _from_album) != _held_up:  # Step 3 of the album. It goes back when the card is put away.
+		_held_up = not _held_up
+		game.view.come_near(NEAR if _held_up and _look_closer() else 1.0)
 	if page:
 		_white.color.a = 0.35 * page.flash() * page.flash()  # A shutter, and never a whole white screen.
-		if page.taken and _crab_view == null:  # Coming home behind the card would bring the dial back.
+		if page.taken and _crab_view == null and not _from_album:  # Coming home behind the card would bring the dial back.
 			game.hud.show_dial(false)
 	if game.mode == game.Mode.HOME:
 		stays = false
@@ -301,6 +339,11 @@ func _do(what: String) -> void:
 			game.sound.effect("tap", 1.0, 0.5)
 			page.card.picture = null
 			page.card.before = null
+			if not kept.is_empty():
+				kept = {}
+				_lines.pop_front()
+				_line = 0
+				page.card.words = _lines[0]
 			page.again()
 			game.get_viewport().msaa_2d = Viewport.MSAA_DISABLED
 			framing = true
@@ -317,13 +360,21 @@ func _take() -> void:
 	page.card.under = under()
 	var lens := lens_of(page.window())
 	game.together.portrait.taken(lens)
+	var moment: Dictionary = game.album.seen(lens)
 	var picture: Image = await photograph(lens)
 	if page != here:  # Put away while the picture was being drawn.
 		return
 	_busy = false
 	page.card.picture = ImageTexture.create_from_image(picture) if picture else PlaceholderTexture2D.new()
 	page.take()
+	if not moment.is_empty():
+		kept = game.album.keep(moment, picture)
+		_lines.push_front(kept.words)
+		_line = 0
+		page.card.words = kept.words
 	_put_down()
+	if not kept.is_empty():
+		page.tell(game.album.kept_line(moment))
 	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
 	await _then(lens)
@@ -356,7 +407,8 @@ func _then(lens: Dictionary) -> void:
 	_before = ImageTexture.create_from_image(picture) if picture else PlaceholderTexture2D.new()
 	page.card.before = _before
 	page.answers_touch(true)
-	page.tell(game.words.postcards.then_now)
+	if kept.is_empty():
+		page.tell(game.words.postcards.then_now)
 
 
 ## A touch on the picture: with how it was, or only as it is.

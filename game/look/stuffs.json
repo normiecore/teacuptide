@@ -64,5 +64,13 @@
 	{"name": "feathered", "layer": 62, "tile": 1.0, "relief": 0.7, "pool": 0.28, "coat": 1.0, "ink": "#4a2212", "inked": 0.97, "whole": false, "ground": false, "along": false},
 	{"name": "ships", "layer": 63, "tile": 1.0, "relief": 0.3, "pool": 0.1, "coat": 1.0, "ink": "#1d4596", "inked": 0.98, "whole": false, "ground": false, "along": false},
 	{"name": "gold_mended", "layer": 64, "tile": 1.0, "relief": 1.2, "pool": 0.1, "coat": 1.2, "ink": "#d9a02c", "inked": 1.0, "whole": false, "ground": false, "along": false},
-	{"name": "glazed_brick", "layer": 38, "tile": 1.0, "relief": 0.45, "pool": 0.42, "coat": 1.1, "ink": "#efe2c4", "inked": 0.5, "whole": false, "ground": false, "along": false}
+	{"name": "glazed_brick", "layer": 38, "tile": 1.0, "relief": 0.45, "pool": 0.42, "coat": 1.1, "ink": "#efe2c4", "inked": 0.5, "whole": false, "ground": false, "along": false},
+	{"name": "tweed_knit", "layer": 66, "tile": 0.4, "relief": 0.6, "pool": 0.5, "coat": 0.13, "ink": "#fbeecb", "inked": 0.75, "whole": false, "ground": false, "along": false},
+	{"name": "cable_knit", "layer": 67, "tile": 0.4, "relief": 0.75, "pool": 0.75, "coat": 0.13, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "lace_knit", "layer": 68, "tile": 0.4, "relief": 0.7, "pool": 0.5, "coat": 0.13, "ink": "#3b2c33", "inked": 0.62, "whole": false, "ground": false, "along": false},
+	{"name": "two_colour_knit", "layer": 69, "tile": 0.4, "relief": 0.6, "pool": 0.5, "coat": 0.13, "ink": "#f6ecd6", "inked": 0.95, "whole": false, "ground": false, "along": false},
+	{"name": "cotton_knit", "layer": 10, "tile": 0.4, "relief": 0.85, "pool": 0.75, "coat": 0.1, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "merino_knit", "layer": 10, "tile": 0.4, "relief": 0.34, "pool": 0.3, "coat": 0.3, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false},
+	{"name": "alpaca_knit", "layer": 32, "tile": 0.3, "relief": 0.42, "pool": 0.35, "coat": 0.22, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": true},
+	{"name": "silk_knit", "layer": 10, "tile": 0.4, "relief": 0.42, "pool": 0.55, "coat": 1.05, "ink": "#000000", "inked": 0.0, "whole": false, "ground": false, "along": false}
 ]

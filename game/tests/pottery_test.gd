@@ -5,6 +5,8 @@ extends SceneTree
 const START := 1_798_000_000.0
 var failures := 0
 
+const TOLD_APART := ["plate", "cup", "jug", "jar", "teapot", "tiles", "great_jar", "fountain"]  ## By a handle, a lid, a size or a use of their own, however like another they are on the wheel.
+
 
 func check(ok: bool, what: String) -> void:
 	if not ok:
@@ -71,9 +73,9 @@ func test_forms() -> void:
 			check(absf(Pottery.height(Pottery.low(one)) - Pottery.height(one)) < 0.002, "a %s is low enough already" % what)
 		for other: String in Pottery.MAKES:
 			var by := absf(Pottery.height(one) - Pottery.height(Pottery.form(other))) + absf(one[0][1] - Pottery.form(other)[0][1])
-			check(other == what or by > 0.04 or "plate" in [what, other], "a %s doesn't look like a %s (%.3f)" % [what, other, by])
+			check(other == what or by > 0.04 or [what, other].any(func(w: String) -> bool: return w in TOLD_APART), "a %s doesn't look like a %s (%.3f)" % [what, other, by])
 	check(Pottery.becomes({"rings": Pottery.form("pot")}) == "clay_pot", "something can be planted in a pot")
-	check(Pottery.shapes({"bowl": [1], "nest": "x", "cup": []}).keys() == ["bowl"] and Pottery.shapes(3) == {}, "a spoilt note of the shapes does no harm")
+	check(Pottery.shapes({"bowl": [1], "nest": "x", "spoon": []}).keys() == ["bowl"] and Pottery.shapes(3) == {}, "a spoilt note of the shapes does no harm")
 
 
 ## How much of a plate is flat, from 0 to 1.

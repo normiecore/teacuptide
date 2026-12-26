@@ -75,6 +75,8 @@ func talk(id: String, node: Node3D) -> bool:
 			_before[id] = int(_before.get(id, 0)) + 1
 			return true
 		"news":
+			if _take_back(id, node):
+				return true
 			next = Named.ready(game.sim, id, now)
 		"talks":  # Somebody who still lies there hurt asks again, and doesn't pass the time of day.
 			if _is_put_off(id, now) and not StrandNight.stands_by(game.sim, id) and Named.ready(game.sim, id, now).get("scene", false):
@@ -88,6 +90,20 @@ func talk(id: String, node: Node3D) -> bool:
 				game.hud.close()]], game.hud.close))
 	else:
 		_tell(id, node, next)
+	return true
+
+
+## What the sea brought and the player mended, if it is theirs and in the satchel.
+func _take_back(id: String, node: Node3D) -> bool:
+	var parcel := Favours.parcel_for(game.sim, id)
+	if parcel == "":
+		return false
+	_say(id, node, Favours.all()[parcel].take, func() -> void:
+		var got := Favours.finish(game.sim, parcel, game.clock.now())
+		Named.share(game.sim, id, game.clock.now())
+		game.hud.close()
+		game.islanders._hand_over(id, got, node if is_instance_valid(node) else null)
+		game.save())
 	return true
 
 
@@ -139,7 +155,7 @@ func _say(id: String, node: Node3D, lines: Array, done := Callable(), again := C
 		if done.is_valid():
 			done.call()
 		return
-	var with := {"cast": _who, "who": id, "ended": func() -> void: talking_to = ""}
+	var with := {"cast": _who, "who": id, "shy": manner(id) == "not_yet" and not answers.has(id), "ended": func() -> void: talking_to = ""}
 	if again.is_valid():
 		with.again = func() -> String: return game.islanders.fill(again.call())
 	game.close.talk(node, Named.about(id).name, lines.map(game.islanders.fill), done, with)

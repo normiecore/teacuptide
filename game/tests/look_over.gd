@@ -31,6 +31,8 @@ var PAGES := {
 	"make_last": func() -> void:
 		main.satchel.pocket = main.satchel._pockets()[-1].id
 		main.satchel.open("making"),
+	"tune": func() -> void: _tune([2, -1, 4, 5, 4, -1, 1, -1]),
+	"tune_empty": func() -> void: _tune([]),
 	"sew": func() -> void: main.satchel.open("sewing"),
 	"cook": func() -> void: main.satchel.open("cooking"),
 	"recipes_islands": func() -> void:  # The longest words about what goes in.
@@ -38,6 +40,10 @@ var PAGES := {
 		main.cooking.open_page()
 		main.crabs.book.show_one("island_crumble"),
 	"dress": func() -> void: main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c)),
+	"scarves": func() -> void:
+		_some_scarves()
+		main.pastimes.named("knitting").tray.open(-1, 1),
+	"scarf_length": func() -> void: main.pastimes.named("knitting").ask_length(func(_rows: int) -> void: pass, 0),
 	"looks": func() -> void: main.dressing.open_looks(),
 	"mind": func() -> void: main.hopes.open_page(),
 	"mind_done": func() -> void:
@@ -100,6 +106,17 @@ var PAGES := {
 	"recipes_one": func() -> void:
 		main.satchel.open_shelf("recipes")
 		main.crabs.book.show_one(Kitchen.known(main.sim)[0]),
+	"glazes": func() -> void: _glazes(8),
+	"glazes_all": func() -> void: _glazes(1),
+	"glazes_kiln": func() -> void:
+		_glazes(3)
+		main.crabs.book._turn_to("kiln"),
+	"glazes_one": func() -> void:
+		_glazes(1)
+		main.crabs.book.show_one("mix_driftwood_sandstone_ring"),
+	"glazes_unmet": func() -> void:  # As much as such a page can say: no kiln, and none of the things.
+		_glazes(2)
+		main.crabs.book.show_one("mix_driftwood_sandstone_kiln"),
 	"postcard": func() -> void: main.postcards.open(),
 	"settings": func() -> void: main.open_settings(),
 	"volume": func() -> void: main.open_volume(),
@@ -275,6 +292,28 @@ func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
 
 
+## The glaze book with every so many'th in it.
+func _glazes(every: int) -> void:
+	Firing.ensure(main.sim)
+	main.sim.state.pottery.book = {}
+	var ids := Glazes.all().keys()
+	for i in range(0, ids.size(), every):
+		main.sim.state.pottery.book[ids[i]] = {"t": 1.0e9}
+	main.satchel.open_shelf("glazes")
+
+
+## Picking out a tune with these notes in it.
+func _tune(notes: Array) -> void:
+	main.sim.state.tune.notes = notes
+	if main.sim.state.home.items.all(func(i: Dictionary) -> bool: return i.id != "marimba"):
+		main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sim.tile_of(i).x > 3 or Sim.tile_of(i).y > 3)
+		main.sim.state.home.plants = []
+		main.sim.state.bag.stored_items.append({"id": "marimba", "from_place": "long_sand", "skin": null})
+		main.sim.place_stored("marimba", Vector2i(1, 2), 0, main.clock.now())
+		main.home.refresh()
+	main.tunes.open(main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "marimba")[0])
+
+
 ## This many friends: one is at home, one has a long name, and one hasn't answered yet. Then one of their pages. A number
 ## stands for one of the friends. -1 for somebody who hasn't said yes to visits.
 func _pals(many: int, page: String, with := []) -> void:
@@ -398,6 +437,7 @@ func _turn_to(page: String) -> void:
 	if is_instance_valid(main.hud._reading):
 		main.hud._reading.queue_free()
 	main.stages.close()
+	main.tunes.close()
 	main.hands.cancel()
 	main.build.close()
 	if main.furniture.sets.craft.making != null:
@@ -563,3 +603,10 @@ func _window(c: Control) -> Rect2:
 			out = out.intersection(at.get_global_rect())
 		at = at.get_parent()
 	return out
+
+
+## One the crab wears, and others in the basket.
+func _some_scarves() -> void:
+	var kept: Dictionary = main.pastimes.named("knitting").kept()
+	kept.merge({"runs": [["sea_daisy", 30], ["moonflower", 60]], "id": 1, "goal": 140, "on": true, "wears": 1, "shown": true,
+		"more": [{"id": 2, "runs": [["beach_glory", 200], ["sea_daisy", 60]], "goal": 260, "done": true}, {"id": 3, "runs": [["ginger", 55]], "goal": 55, "done": true}]}, true)

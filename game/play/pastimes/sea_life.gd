@@ -12,6 +12,7 @@ const CLASSES := {"shrimps": Shrimp, "fish": Fish, "hermit": Hermit, "seahorse":
 const EACH := {"shrimps": 2}  ## Two of them came in one cup.
 const AT_ONCE := 12  ## Fish from ashore in the sea,
 const SPRING := 6  ## and in the spring.
+const HAULED := 1.3  ## Whoever was carried home in both arms is larger than anybody else.
 const FRONT := -1.45  ## As near to the water's face as anybody swims by themselves,
 const FAR := -4.4  ## and as far back.
 
@@ -211,7 +212,7 @@ class Caught extends Living:
 	func build() -> void:
 		var about: Dictionary = Wildlife.all()[id].caught
 		fresh = about.get("fresh", false)
-		var long := clampf(0.26 + float(about.cm[1]) * 0.0062, 0.34, 1.05) * (1.0 - 0.16 * number)
+		var long := clampf(0.26 + float(about.cm[1]) * 0.0062, 0.34, 1.05) * (1.0 - 0.16 * number) * (HAULED if number == 0 and Fishing.of(room.game.sim).hauled.has(id) else 1.0)
 		big = long / FishKit.UNIT
 		wide = maxf(long * 0.55, 0.30)
 		pace = 0.40 + 0.22 * fposmod(hash(id) * 0.013, 1.0)

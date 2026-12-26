@@ -3,8 +3,9 @@ extends RefCounted
 ## Dishes and picked things kept on furniture, each in a place of its own: a pantry, a drying rack. Saved on the thing
 ## itself as look.on, a list as long as there are places, with null or {kind, id, t} in each. Keepsakes are in core/shelf.gd.
 
-const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "bunch_hook": 3, "flower_boots": 3, "dining_table": 4, "round_table": 2, "long_dining_table": 6, "dish_cupboard": 6}
-const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "bunch_hook": ["gift"], "flower_boots": ["gift"], "dining_table": ["dish"], "round_table": ["dish"], "long_dining_table": ["dish"], "dish_cupboard": ["keepsake", "thing"]}
+const ROOM := {"pantry": 6, "kitchen_counter": 2, "drying_rack": 4, "bunch_hook": 3, "flower_boots": 3, "dining_table": 4, "round_table": 2, "long_dining_table": 6, "dish_cupboard": 6, "washed_bottle": 1, "washed_tin": 1, "diver_boots": 2}
+const KINDS := {"pantry": ["dish"], "kitchen_counter": ["dish", "gift"], "drying_rack": ["gift"], "bunch_hook": ["gift"], "flower_boots": ["gift"], "dining_table": ["dish"], "round_table": ["dish"], "long_dining_table": ["dish"], "dish_cupboard": ["keepsake", "thing"], "washed_bottle": ["gift"], "washed_tin": ["keepsake", "gift"], "diver_boots": ["gift"]}
+const ONLY_STEMS := ["drying_rack", "bunch_hook", "flower_boots", "washed_bottle", "diver_boots"]
 ## What has a stem to hang it by or stand it up on.
 const STEMS := ["pigface", "sea_spinach", "beach_glory", "sea_daisy", "moonflower", "nest_fern", "ginger", "silver_grass", "paper_daisy", "coast_rosemary", "banksia", "grass_tree",
 	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory", "beach_hibiscus", "tree_fern", "tea_tree", "boronia", "white_boronia"]
@@ -24,7 +25,7 @@ static func count(item: Dictionary) -> int:
 
 
 static func fits(item: Dictionary, kind: String, id: String) -> bool:
-	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ["drying_rack", "bunch_hook", "flower_boots"] or id in STEMS) and (item.id != Meals.CUPBOARD or Meals.is_ware(kind, id))
+	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ONLY_STEMS or id in STEMS) and (item.id != Meals.CUPBOARD or Meals.is_ware(kind, id))
 
 
 ## Out of the satchel and into place `slot`, or the first that is free. Returns where it is now, or -1. A "thing" is one of

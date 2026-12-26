@@ -11,8 +11,12 @@ const TOUCHED := {
 	"tea_dresser": ["cup", 1.0, 0.5], "tea_tray": ["cup", 1.08, 0.5], "plate_rack": ["bowl", 1.12, 0.5], "dining_table": ["bowl", 1.05, 0.45], "round_table": ["bowl", 1.12, 0.45], "long_dining_table": ["bowl", 0.98, 0.45], "dish_cupboard": ["bowl", 1.2, 0.5], "kitchen_counter": ["bowl", 0.95, 0.5],
 	"clay_bowl": ["bowl", 0.9, 0.5], "clay_plate": ["bowl", 1.2, 0.5], "mending_tray": ["clink", 1.0, 0.6], "bottle_tree": ["clink", 0.85, 0.6],
 	# Clay and glass.
-	"pot": ["place_clay", 1.0, 0.45], "clay_pot": ["place_clay", 1.06, 0.45], "clay_vase": ["place_clay", 1.18, 0.45], "clay_nest": ["place_clay", 0.94, 0.45],
+	"pot": ["place_clay", 1.0, 0.45], "clay_pot": ["place_clay", 1.06, 0.45], "clay_vase": ["place_clay", 1.18, 0.45], "bouquet": ["rustle", 1.2, 0.5], "clay_nest": ["place_clay", 0.94, 0.45], "clay_great_jar": ["place_clay", 0.7, 0.55],
+	"clay_cup": ["cup", 1.0, 0.5], "clay_jug": ["place_clay", 1.24, 0.4], "clay_jar": ["lid", 1.1, 0.5], "clay_teapot": ["lid", 1.25, 0.45],
 	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "large_glasshouse": ["clink", 0.62, 0.5], "glasshouse_frame": ["clink", 0.78, 0.5],
+	# From the sea.
+	"washed_bottle": ["clink", 0.95, 0.5], "washed_jar": ["jar", 1.1, 0.4], "washed_tin": ["lid", 1.2, 0.5], "diver_helmet": ["lid", 0.7, 0.6], "copper_kettle": ["lid", 1.0, 0.5], "ship_lamp": ["lid", 0.9, 0.4],
+	"clockwork_crab": ["tap", 1.3, 0.5], "diver_boots": ["place", 0.8, 0.5], "sea_globe": ["clink", 1.1, 0.4], "musical_box": ["lid", 1.3, 0.4], "weather_glass": ["clink", 0.8, 0.4], "concertina": ["cloth", 0.8, 0.5], "ship_compass": ["clink", 1.2, 0.3],
 	# Baskets and what is woven.
 	"sewing_basket": ["basket", 1.0, 0.6], "knitting_basket": ["basket", 0.94, 0.6], "peg_basket": ["basket", 1.1, 0.6], "reed_nest": ["basket", 0.85, 0.6],
 	"loom": ["weave", 1.0, 0.8],
@@ -25,6 +29,8 @@ const TOUCHED := {
 	"feeder": ["scoop", 1.25, 0.5], "leaf_heap": ["rustle", 0.85, 0.9], "trellis": ["rustle", 1.08, 0.9], "arbour": ["rustle", 0.92, 0.9], "hedge": ["rustle", 1.0, 1.0],
 	# Sand.
 	"sandcastle": ["pat", 0.95, 0.5], "small_sandcastle": ["pat", 1.05, 0.5], "sandpit": ["pat", 0.9, 0.5],
+	# Whatever lies in a heap.
+	"loose_pile": ["knock", 1.05, 0.5],
 }
 ## Sitting or lying down, once the player has got there.
 const SAT := {"wood": ["creak", 1.0, 0.7], "cloth": ["cloth", 0.9, 0.7]}

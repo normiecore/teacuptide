@@ -210,6 +210,8 @@ static func thing_for(thing: Dictionary) -> Dictionary:
 	var out := thing.duplicate(true)
 	out.erase("gift")
 	out.erase("pal")
+	if out.get("look") is Dictionary:  # Which picture out of the album is in a frame is nobody else's business. They see the frame.
+		out.look.erase("card")
 	return out
 
 
@@ -226,7 +228,7 @@ static func clothes_out(state: Dictionary) -> Array:
 	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
 	return out.map(func(i: Dictionary) -> Dictionary:
 		var one := i.duplicate()
-		for key: String in ["marks", "wet", "wet_utc", "scent", "aired"]:  # They see it clean and dry. Drying would be news every second.
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "given_utc", "thanked", "under", "whose", "of"]:  # They see it clean and dry. Drying would be news every second. And who gave what when is not theirs to know.
 			one.erase(key)
 		return one)
 
@@ -275,6 +277,9 @@ static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
 	out.name = str(card.get("name", ""))
 	out.rosy = yes(card.get("rosy"))
 	out.worn = tidy_worn(card.get("worn"), ["head", "neck", "body", "feet"])
+	var back: Variant = _group(_group(card.get("worn")).get("back")).get("id")
+	if back is String and back in Carry.PACKS:
+		out.worn.back = {"id": back, "dye": ""}
 	out.crab = tidy_crab(card.get("crab"), sim)
 	return out
 
@@ -299,7 +304,7 @@ static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
 	for slot: String in slots:
 		var w: Variant = _group(worn).get(slot)
 		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and Wardrobe.about(w.id).slot == slot:
-			out[slot] = {"id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
 	return out
 
 
@@ -444,12 +449,32 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					if on.has("done"):  # Eaten, or nearly, and no meal again for whoever gets the table.
 						each.done = clampi(whole(on.done), 0, 3)
 					return each)
+			"tea":
+				if not Tea.pot_on(thing).is_empty():
+					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
+					if value.id == ClayThings.TEAPOT and value.get("look") is Dictionary and value.look.has("rings"):
+						out.tea.look = Pottery.tidy(value.look)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
 				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if thing.get("id") in Shelf.FINDS or SeaFinds.is_big(str(thing.get("id"))):  # What each part of it was mended with, and who lives there.
+		for part: Dictionary in SeaFinds.parts(thing.id):
+			if part.of.has(look.get(part.part)):
+				out[part.part] = look[part.part]
+		if look.get("polish") is String and look.polish == "wax":
+			out.polish = "wax"
+		for key: String in ["water", "frog"]:
+			if look.get(key) is bool:
+				out[key] = look[key]
+	if look.has("stems") and Arranging.is_holder(thing):
+		var stems := Arranging.tidy(look.stems)
+		if not stems.is_empty():
+			out.stems = stems
+	if Bouquets.is_one(thing):
+		out.merge(Bouquets.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == Wheel.ID:
@@ -584,7 +609,7 @@ static func finish(sim: Sim, site: Dictionary, by: Array, now: float) -> Diction
 
 
 const DEEPEST := 12  ## Things inside things inside things. No home goes deeper than half of this.
-const MOST_THINGS := 600  ## In one garden. If every tile had a thing, a rug, a plant and edging, with all the boards there can be, there would be about 520.
+const MOST_THINGS := 1100  ## In one garden. If every tile of a grown crab had a thing, a rug, a plant and edging, with all the boards there can be, there would be about 1000.
 const LATEST := 4102444800.0  ## The year 2100. No day that is saved is later.
 
 
@@ -731,20 +756,26 @@ static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
 static func _tidy_clothes(list: Variant) -> Array:
 	var out := []
 	for w: Variant in _list(list).slice(0, MOST_CLOTHES):
-		if not w is Dictionary or not w.get("id") is String or not Wardrobe.garments().has(w.id) or not w.get("at") is String:
+		if not w is Dictionary or not w.get("id") is String or not (Wardrobe.garments().has(w.id) or Linen.PIECES.has(w.id) and w.get("at") == "line") or not w.get("at") is String:
 			continue
 		var one := {"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": w.at,
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
+		if Knitted.is_knitted(w.id):
+			one.runs = Knitted.read(Knitted.code(w)) if _are_runs(w.get("runs")) else []
 		match w.at:
 			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS.values().max() - 1)}, true)
 			"scarecrow": one.line_uid = whole(w.get("line_uid"))
 			"friend":
-				if not _is_wearer(w.get("who")) or Wardrobe.about(w.id).slot not in Wardrobe.FITS_ANYONE:
+				if not _is_wearer(w.get("who")) or not (Wardrobe.about(w.id).slot in Wardrobe.FITS_ANYONE or Knitted.is_knitted(w.id)):
 					continue
 				one.who = w.who
 			_: continue
 		out.append(one)
 	return out
+
+
+static func _are_runs(runs: Variant) -> bool:
+	return runs is Array and runs.size() <= Scarves.RUNS and runs.all(func(r: Variant) -> bool: return r is Array and r.size() == 2 and r[0] is String and r[0].length() < 60 and Mend.is_number(r[1]))
 
 
 ## "crab:12", "animal:3" or "named:sid", as core/wardrobe.gd writes who wears something.

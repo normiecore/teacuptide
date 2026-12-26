@@ -59,11 +59,16 @@ static func grain(m: MeshKit, color: Color, along_x := true) -> Callable:
 		return color.darkened(0.09 * (0.5 + 0.5 * sin((p.z if along_x else p.x) * 42.0 + shift + 1.4 * sin((p.x if along_x else p.z) * 4.0))))
 
 
+## Those that aren't drawn as a plain open flower, and don't have a shape of their own below.
+const SHAPED_AS := {"tree_fern": "nest_fern", "lilly_pilly": "coast_rosemary", "tea_tree": "coast_rosemary", "boronia": "coast_rosemary", "white_boronia": "coast_rosemary"}
+const PETALS := {"beach_hibiscus": "f3c548", "tea_tree": "fbe9ee", "boronia": "dc5a86", "white_boronia": "f7f1e6"}  ## Of those that no colour is made from.
+
+
 ## A flower or a few leaves on a stem from `at` towards `way`, `long` long. What has been dried has gone darker and thinner.
 static func stem(m: MeshKit, id: String, at: Vector3, way: Vector3, long: float, dried := false, size := 1.0) -> void:
 	var up := way.normalized()
 	var turn := Basis(Quaternion(Vector3.UP, up)) if up.y > -0.99 else Basis(Vector3.RIGHT, PI)
-	var petal := Color(Wardrobe.dyes().get(id, "6f9a50"))
+	var petal := Color(Wardrobe.dyes().get(id, PETALS.get(id, "6f9a50")))
 	var leaf := Color("5f9a50")
 	if dried:
 		petal = petal.lerp(Color("a5743f"), 0.38).darkened(0.05)
@@ -73,11 +78,12 @@ static func stem(m: MeshKit, id: String, at: Vector3, way: Vector3, long: float,
 	var thin := 0.85 if dried else 1.0
 	var top := Vector3(0.0, long, 0.0)
 	m.tube([Vector3.ZERO, Vector3(0.008, long * 0.5, 0), top], [0.008, 0.007, 0.006], leaf.darkened(0.15), 4, 3)
-	match id:
+	id = Crosses.like(id)  # Its colour is its own already.
+	match SHAPED_AS.get(id, id):
 		"sea_spinach", "nest_fern", "silver_grass":
 			for i in 5:
 				var a := i * 2.4
-				var wide: float = {"sea_spinach": 0.055, "nest_fern": 0.040, "silver_grass": 0.018}[id]
+				var wide: float = {"sea_spinach": 0.055, "nest_fern": 0.040, "tree_fern": 0.034, "silver_grass": 0.018}[id]
 				var tip := leaf.lightened(0.25) if id != "silver_grass" else (Color("d9d2b4") if not dried else Color("cbb98a"))
 				_leaf(m, Vector3(0, long * (0.45 + 0.12 * i), 0), Vector3(cos(a) * 0.55, 0.85, sin(a) * 0.55) * 0.17 * size, wide * size * thin, leaf, tip)
 		"coast_rosemary":

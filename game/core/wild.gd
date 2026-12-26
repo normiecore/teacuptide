@@ -8,6 +8,7 @@ extends RefCounted
 ## picked from like a wild one.
 ## Kept in state.wild as {place: {patch: {"t": since when, "grows_utc": when it is back, or null while the ground is bare}}}.
 ## A plant of the player's own has "own": its id with that, and "grown": true once it is.
+## Something of the player's own that stands there is its "thing" (core/outdoors.gd). A plant may grow in that, if it is a pot.
 ## Whatever isn't in there grows as it always did, so older homes need nothing.
 
 const GRASS := "fibre"
@@ -44,6 +45,8 @@ static func _entry(sim: Sim, place: String, id: String) -> Dictionary:
 
 ## Bare ground, or something still small.
 static func is_gone(sim: Sim, place: String, id: String) -> bool:
+	if _entry(sim, place, id).has("thing") and not is_own(sim, place, id):
+		return false
 	return kind_of(sim, place, id) != "" and not _entry(sim, place, id).is_empty() and not _entry(sim, place, id).get("grown", false)
 
 
@@ -58,7 +61,7 @@ static func up_at(sim: Sim, place: String, id: String) -> float:
 
 ## All that isn't as it was at a place.
 static func gone_at(sim: Sim, place: String) -> Array:
-	return sim.state.get("wild", {}).get(place, {}).keys().filter(func(id: String) -> bool: return is_gone(sim, place, id))
+	return sim.state.get("wild", {}).get(place, {}).keys().filter(func(id: String) -> bool: return is_gone(sim, place, id) or not Outdoors.thing(sim, place, id).is_empty() and not is_own(sim, place, id))
 
 
 ## What the player has set out and has grown up: {id: the plant}.
@@ -90,7 +93,7 @@ static func hours(sim: Sim, kind: String) -> float:
 static func dig_up(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 	var kind := kind_of(sim, place, id)
 	var own := is_own(sim, place, id)
-	if kind in ["", GRASS] or not own and (is_gone(sim, place, id) or is_tree(place, id)):
+	if kind in ["", GRASS] or not own and (not Outdoors.thing(sim, place, id).is_empty() or is_gone(sim, place, id) or is_tree(place, id)):
 		return {}
 	var step := _step(sim, place, id)
 	step.potted = {"id": kind, "planted_utc": now, "from_place": place, "stage": int(sim.content.rules.growth_stages), "cared_this_stage": false,
@@ -110,7 +113,7 @@ static func dig_up(sim: Sim, place: String, id: String, now: float) -> Dictionar
 ## Gives a seed and whatever it was bearing. Of one still growing again there is nothing to have.
 static func clear(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 	var kind := kind_of(sim, place, id)
-	if kind == "" or is_own(sim, place, id) or is_gone(sim, place, id) and not is_young(sim, place, id) or is_tree(place, id) and not Cuttings.is_open(sim, place):
+	if kind == "" or is_own(sim, place, id) or not Outdoors.thing(sim, place, id).is_empty() or is_gone(sim, place, id) and not is_young(sim, place, id) or is_tree(place, id) and not Cuttings.is_open(sim, place):
 		return {}
 	var step := _step(sim, place, id)
 	step.got = {}
@@ -158,7 +161,7 @@ static func is_bare(sim: Sim, place: String, id: String) -> bool:
 	return is_gone(sim, place, id) and not is_young(sim, place, id)
 
 
-## What of the satchel could go into bare ground: [["seed" or "potted", id]]. What grew there anyway comes back by itself.
+## What of the satchel could go into bare ground, or a pot that stands there: [["seed" or "potted", id]]. What grew there anyway comes back by itself.
 static func could_plant(sim: Sim, place: String, id: String) -> Array:
 	var out := []
 	for plant: String in sim.content.plants:
@@ -173,7 +176,7 @@ static func could_plant(sim: Sim, place: String, id: String) -> Array:
 
 ## One of the player's own goes into bare ground, as far grown as it is.
 static func plant(sim: Sim, place: String, id: String, how: String, what: String, now: float) -> Dictionary:
-	if not is_bare(sim, place, id) or [how, what] not in could_plant(sim, place, id):
+	if not is_bare(sim, place, id) and not Outdoors.is_empty_pot(sim, place, id) or [how, what] not in could_plant(sim, place, id):
 		return {}
 	var step := _step(sim, place, id)
 	step.set_out = how
@@ -193,6 +196,8 @@ static func plant(sim: Sim, place: String, id: String, how: String, what: String
 		else:
 			it.grows_utc = now + _left(sim, step.from)
 	step.what = what
+	if step.was.has("thing"):
+		it.thing = step.was.thing
 	_put(sim, place, id, it)
 	return step
 
@@ -211,6 +216,8 @@ static func can_put_back(sim: Sim, place: String, id: String) -> bool:
 static func undo(sim: Sim, step: Dictionary) -> bool:
 	var bag: Dictionary = sim.state.bag
 	var kind := kind_of(sim, step.place, step.id)
+	if not Outdoors.undo(sim, step):
+		return false
 	if step.has("set_out"):
 		if _entry(sim, step.place, step.id).get("own", "") != step.what:
 			return false
@@ -241,8 +248,10 @@ static func _step(sim: Sim, place: String, id: String) -> Dictionary:
 	return {"place": place, "id": id, "was": _entry(sim, place, id).duplicate()}
 
 
-static func _go(sim: Sim, place: String, id: String, now: float) -> void:
-	_put(sim, place, id, {"t": now, "grows_utc": null})
+## Bare from now on, but for the pot it grew in.
+static func _go(sim: Sim, place: String, id: String, now: float, in_pot := true) -> void:
+	var pot := Outdoors.thing(sim, place, id)
+	_put(sim, place, id, {"t": now, "grows_utc": null}.merged({"thing": pot} if in_pot and not pot.is_empty() else {}))
 
 
 static func _put(sim: Sim, place: String, id: String, it: Dictionary) -> void:
@@ -300,6 +309,11 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 		state.wild = {}
 	Mend._keep(state.wild, "wild", said, func(v: Variant) -> bool: return v is Dictionary)
 	for place: String in state.wild:
+		if state.wild[place] is Dictionary:
+			for it: Variant in state.wild[place].values():
+				if it is Dictionary and it.has("thing") and not Mend.is_number(it.get("t")):  # What stands there is worth more than when it was put there.
+					said.append("wild.%s.t" % place)
+					it.t = 0.0
 		Mend._keep(state.wild[place], "wild." + place, said, func(v: Variant) -> bool: return v is Dictionary and Mend.is_number(v.get("t")))
 		for id: String in state.wild[place]:
 			var it: Dictionary = state.wild[place][id]
@@ -311,3 +325,4 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 				it.erase("own")
 				it.erase("grown")
 				it.grows_utc = null
+			Outdoors.mend(it, "wild.%s.%s" % [place, id], said)

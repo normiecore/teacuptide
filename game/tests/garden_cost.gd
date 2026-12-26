@@ -83,9 +83,11 @@ func _initialize() -> void:
 				main.look.budget.at = 0
 				main.look.budget.now = 1.0
 				main.look.budget._wait = 0 if "budget" in args else 1000  # Or it does nothing.
-				for k in 90 if "budget" in args else 2:
+				var still := 0
+				for k in 400 if "budget" in args else 2:
 					await process_frame
-					if main.look.budget._wait < -4:  # It has looked at this view a few times and left it as it is.
+					still = still + 1 if main.look.budget._wait < -4 and not main.look.budget.waits else 0
+					if still > 20:  # It has looked at this view for a while and left it as it is, and the garden has caught up.
 						break
 				for k in 10:  # Something at home may have moved meanwhile, and then its strip is drawn in pieces for a second.
 					if main.home._batch.is_joined():
@@ -171,7 +173,7 @@ func _who(main: Node) -> void:
 			if node is MeshInstance3D and node.mesh is ArrayMesh:
 				var parts: Array = Better.parts_of(node.mesh)[0] if node.mesh.get_surface_count() > 0 else []
 				full = 0 if parts.is_empty() else (parts[Mesh.ARRAY_INDEX] if parts[Mesh.ARRAY_INDEX] else parts[Mesh.ARRAY_VERTEX]).size() / 3
-			found.append([less.y, less.x, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + (" [%s]" % str(node.mesh.get_meta("from")).get_file() if node is MeshInstance3D and node.mesh and node.mesh.has_meta("from") else "") + _copies(node)])
+			found.append([less.y, less.x, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + (" [%s]" % str(node.mesh.get_meta("from")).get_file() if node is MeshInstance3D and node.mesh and node.mesh.has_meta("from") else "") + _copies(node) + "  %.2f large, %.0f m off" % [node.get_aabb().size.length() * node.global_basis.x.length(), node.global_position.distance_to(main.view.global_position)]])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	print("WHO %d draws, %d triangles in all, what lies over the world included" % [whole.y, whole.x])
 	for each: Array in found:

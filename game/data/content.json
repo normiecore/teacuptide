@@ -6,7 +6,9 @@
   "growth_stages": 2,
   "harvest_gives": {"gift": 1, "seed": 1},
   "harvest_seed_only_if_holding_fewer_than": 3,
-  "gathering": {"heap": 1, "patch_gives": {"driftwood": 4, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how long after the last of it was picked each is there again. Long enough that going on to the next place beats waiting at this one, and short enough that a walk round the island finds every beach full. builder_test.gd plays three hours with these."},
+  "gathering": {"heap": 1, "patch_gives": {"driftwood": 4, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "pack_holds": 60, "store_holds": [400, 800, 1600], "packs": {
+   "backpack": {"holds": 120, "cost": {"fibre": 10, "driftwood": 2}, "after": [{"any": [{"seen": "heavy:satchel"}, {"seen": "used:storehouse"}]}]},
+   "framed_pack": {"holds": 200, "cost": {"planks": 4, "fibre": 8}, "after": [{"seen": "made:planks"}, {"any": [{"seen": "heavy:backpack"}, {"built": "storehouse", "n": 2}]}]}}, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how long after the last of it was picked each is there again. Long enough that going on to the next place beats waiting at this one, and short enough that a walk round the island finds every beach full. builder_test.gd plays three hours with these. pack_holds and store_holds: how much weight goes in the satchel, and in the storehouse with so many of its stages done, with grass at 1, wood at 2 and stone at 3. packs: what holds more, each made after the one before it (core/carry.gd)."},
   "creature_step_min_hours": 8,
   "creature_steps": ["passing", "visiting", "settled"],
   "crab_own_stay_hours": [20, 44],
@@ -18,8 +20,13 @@
   "crab_stay_adds_hours": 24,
   "terraces": [
    {"id": "terrace_1", "tiles": 36, "opens": null, "phase": "first"},
-   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12}, "phase": "first"},
-   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30}, "phase": "first"}
+   {"id": "terrace_2", "tiles": 28, "opens": {"things_placed": 12}, "where": "at the back", "phase": "first"},
+   {"id": "terrace_3", "tiles": 36, "opens": {"things_placed": 30}, "where": "at the back", "phase": "first"},
+   {"id": "terrace_4", "tiles": 48, "opens": {"things_placed": 75, "boards": 44, "full": 110, "wants": {"planks": 12, "stone": 10}}, "where": "right at the back", "phase": "first"},
+   {"id": "terrace_5", "tiles": 30, "opens": {"things_placed": 95, "wants": {"planks": 24, "bricks": 8}}, "where": "on the left shoulder", "phase": "first"},
+   {"id": "terrace_6", "tiles": 30, "opens": {"things_placed": 115, "wants": {"planks": 16, "bricks": 24}}, "where": "on the right shoulder", "phase": "first"},
+   {"id": "terrace_7", "tiles": 24, "opens": {"things_placed": 135, "wants": {"bricks": 28, "sandstone": 12}}, "where": "down along the right side", "phase": "first"},
+   {"id": "terrace_8", "tiles": 20, "opens": {"things_placed": 155, "wants": {"bricks": 28, "copper": 8, "glass": 8}}, "where": "down along the left side", "phase": "first"}
   ]
  },
  "places": [
@@ -52,6 +59,7 @@
   {"id": "finger_lime", "name": "Finger lime", "area": "headland", "phase": "first", "grow_hours": 168, "bear_hours": 48, "gift": "limes", "tags": ["fruit"]},
   {"id": "banksia", "name": "Banksia", "area": "headland", "phase": "first", "grow_hours": 312, "bear_hours": 72, "gift": "cones", "tags": ["tree", "nectar", "tall"]},
   {"id": "grass_tree", "name": "Grass tree", "area": "headland", "phase": "first", "grow_hours": 504, "bear_hours": 168, "gift": "flower spike", "tags": ["tree", "nectar"]},
+  {"id": "cotton", "name": "Cotton", "area": "headland", "phase": "first", "grow_hours": 24, "bear_hours": 24, "gift": "cotton heads", "tags": ["low"]},
   {"id": "coral_daisy", "name": "Coral daisy", "area": "home", "phase": "first", "grow_hours": 14, "bear_hours": 24, "gift": "coral flowers", "tags": ["flower", "low"]},
   {"id": "blue_glory", "name": "Blue glory", "area": "home", "phase": "first", "grow_hours": 30, "bear_hours": 24, "gift": "blue flowers", "tags": ["flower", "trails"]},
   {"id": "blush_moonflower", "name": "Blush moonflower", "area": "home", "phase": "first", "grow_hours": 40, "bear_hours": 24, "gift": "blush flowers", "tags": ["flower", "night", "trails"]},

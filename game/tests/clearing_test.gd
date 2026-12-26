@@ -86,7 +86,7 @@ func by_the_rules() -> void:
 ## How much is drawn over these tiles.
 func drawn_at(area: Shore, tile: Vector2i) -> float:
 	var high := 0.0
-	for node: Node in area.get_children():
+	for node: Node in area.get_children() + area.get_children().reduce(func(all: Array, n: Node) -> Array: return all + n.get_children().filter(func(c: Node) -> bool: return c.has_meta("piece")), []):
 		if node is MeshInstance3D and node.material_override == area._look.tall and node.mesh and node.mesh.get_surface_count() > 0:
 			var a: Array = node.mesh.surface_get_arrays(0)
 			if a[Mesh.ARRAY_CUSTOM1] == null:
@@ -192,7 +192,7 @@ func by_touch() -> void:
 	await until(func() -> bool: return main.wild._id == "", "Undo goes by itself", 20.0)
 	main.hud.hush()
 	main.wild._look_at(area, RIVER)
-	await until(func() -> bool: return main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["grow", "plant"], "bare ground offers to let it grow, or to plant there", 5.0)
+	await until(func() -> bool: return main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["grow", "plant", "put"], "bare ground offers to let it grow, to plant there, or to put something there", 5.0)
 	await wait(1.0)
 	await picture("3_bare")
 	await press("plant")

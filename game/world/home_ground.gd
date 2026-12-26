@@ -2,10 +2,16 @@ class_name HomeGround
 extends RefCounted
 ## The ground of the home: terraces, their fringe and tufts, and what is staked out. world/home.gd shows the things on it.
 
+const RISES := 0.5  ## Metres that new ground comes up.
+const LOW := 2.6  ## Metres further down that a ledge begins, inside the shell.
+
 var home: Home
 var _fringes := {}  ## By terrace: the long grass along its edge, and what has been laid against that, as text.
 var _frost: MeshInstance3D
-static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own.
+var _ledge := {}  ## Bare shell that will be ground: {id, node, extent, laid, planks}.
+var _comes := {}  ## Ground that is only just coming out from under one.
+static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own,
+static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
 
 
 func _init(of: Home) -> void:
@@ -30,7 +36,7 @@ func _show_fringe(id: String) -> void:
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(Home._draw_fringe(id, laid), home)
+	var part := home._look.put_mesh(_kept(id + " fringe", now, func() -> Mesh: return Home._draw_fringe(id, laid)), home)
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -51,6 +57,24 @@ func _show_tufts(id: String) -> void:
 		if home._tufts[id][1] == now:
 			return
 		home._tufts[id][0].queue_free()
+	home._tufts[id] = [home._look.put_mesh(_kept(id + " tufts", now, _draw_tufts.bind(id, covered)), home), now]
+	_lay(id)
+
+
+## Making these takes a while, so they are kept for the next home that has the same.
+static func _kept(what: String, now: String, make: Callable) -> Mesh:
+	var some: Array = _grass.get_or_add(what, [])
+	for one: Array in some:
+		if one[0] == now:
+			return one[1]
+	some.append([now, make.call()])
+	if some.size() > 2:
+		some.pop_front()
+	return some[-1][1]
+
+
+static func _draw_tufts(id: String, covered: Dictionary) -> Mesh:
+	var b := Home._bounds(id)
 	var m := MeshKit.new(hash(id) % 100 + 7)
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
@@ -64,14 +88,91 @@ func _show_tufts(id: String) -> void:
 					if flower:
 						m.daisy(p + Vector3(0.05, 0.12, 0), 0.05, Color("fbf6e6"), Color("f6d36b"), 6)
 				m.rng.state = luck  # So that the others stay as they are.
-	home._tufts[id] = [home._look.put(m, home), now]
-	_lay(id)
+	return m.mesh()
 
 
 ## The lawn, its fringe and its tufts are drawn as one.
 func _lay(id: String) -> void:
-	if home._tufts.has(id):
+	if home._tufts.has(id) and not _comes.has(id):
 		home._batch.lay(id, [home._grounds[id], _fringes[id][0], home._tufts[id][0]] as Array[MeshInstance3D])
+
+
+# --- Bare shell that has grown for more ground (core/ledge.gd) ----------------------------------------------------------
+
+
+## Asked on every frame. It comes up out of the side of the shell, and what has been laid on it
+## lies there, the front first.
+func show_ledge(now: float) -> void:
+	var id := Ledge.at(home.sim.state)
+	if id != _ledge.get("id", ""):
+		if not _ledge.is_empty() and home._crusts.get(_ledge.id) == _ledge.node:  # Not one that has just been laid: that sinks away.
+			home._crusts.erase(_ledge.id)
+			_ledge.node.queue_free()
+		_ledge = {}
+		if id != "":
+			_ledge = {"id": id, "node": _build_ledge(id), "extent": -1.0, "laid": -1}
+			home._crusts[id] = _ledge.node
+	if id == "":
+		return
+	var extent := snappedf(Ledge.extent(home.sim.state, now), 0.0005)
+	if extent != _ledge.extent:
+		_ledge.extent = extent
+		var b := Home._bounds(id)
+		var node: MeshInstance3D = _ledge.node
+		var wide := Vector3(lerpf(0.5, 1.0, extent), 1.0, lerpf(0.5, 1.0, extent))
+		var root := _root_of(b)
+		node.scale = wide
+		node.position = Vector3(root.x, 0, root.y) - Vector3(root.x, 0, root.y) * wide + Vector3(0, -LOW * (1.0 - extent), 0)
+		node.visible = extent > 0.0
+	var laid := ceili(Ledge.share(home.sim.state, home.sim.content) * Content.TERRACE_RECTS[id].size.y * 2)
+	if laid != _ledge.laid:
+		_ledge.laid = laid
+		if is_instance_valid(_ledge.get("planks")):
+			_ledge.planks.queue_free()
+		_ledge.planks = _lay_planks(id, laid) if laid > 0 else null
+
+
+## Where it is joined to the crab: the point of it that is nearest to the first garden.
+static func _root_of(b: Rect2) -> Vector2:
+	return Vector2(clampf(0.0, b.position.x, b.end.x), clampf(0.0, b.position.y, b.end.y))
+
+
+func _build_ledge(id: String) -> MeshInstance3D:
+	var b := Home._bounds(id)
+	var c := b.get_center()
+	var half := b.size * 0.5 - Vector2.ONE * 0.12
+	var top: float = Home.TOP[id] - 0.10
+	var m := MeshKit.new(hash(id) % 50)
+	m.stuff = "crab_shell"
+	m.surf(44, 16, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var square := pow(pow(absf(cos(a)), 5.0) + pow(absf(sin(a)), 5.0), -0.2)  # Nearly the shape of the ground it will be.
+		var out := minf(v / 0.6, 1.0) if v < 0.6 else 1.0 - 0.5 * pow((v - 0.6) / 0.4, 1.6)
+		var wave := 0.025 * sin(a * 7.0 + 1.0) + 0.02 * sin(a * 13.0)
+		var down := 0.0 if v < 0.6 else 2.4 * pow((v - 0.6) / 0.4, 0.8)
+		var lip := 0.10 * smoothstep(0.75, 1.0, out) * float(v <= 0.6)
+		var r := square * out * (1.0 + wave * out)
+		return Vector3(c.x + cos(a) * r * half.x, top - down - 0.06 * (1.0 - out) + lip, c.y + sin(a) * r * half.y),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var band := 0.5 + 0.5 * sin(v * 40.0 + 0.5 * sin(u * TAU * 3.0))  # It has grown in rings, as shells do.
+			var base := Color("ecd9ba").lerp(Color("d0a184"), smoothstep(0.55, 0.95, band) * 0.55)
+			return m.vary(base.lerp(Color("8fa58f"), 0.35 * smoothstep(0.75, 1.0, v)), 0.015), true)
+	for i in 9:
+		var a := m.rng.randf() * TAU
+		m.ball(Vector3(c.x + cos(a) * half.x * 0.98, top - m.rng.randf_range(0.35, 1.1), c.y + sin(a) * half.y * 0.98), m.rng.randf_range(0.07, 0.15), m.vary(Color("e6dfcc")), 7, 5, 0.1)
+	var node := home._look.put(m, home)
+	Look.lighten_shadow(node)
+	return node
+
+
+## Half a square deep each, the ones next to the garden first.
+func _lay_planks(id: String, rows: int) -> MeshInstance3D:
+	var b := Home._bounds(id)
+	var m := MeshKit.new(hash(id) % 50 + 1)
+	for i in rows:
+		var z: float = b.end.y - 0.35 - i * (b.size.y - 0.5) / (Content.TERRACE_RECTS[id].size.y * 2)
+		m.box(Vector3(b.get_center().x + m.rng.randf_range(-0.06, 0.06), Home.TOP[id] + 0.02, z), Vector3(b.size.x - 0.9, 0.07, 0.42), m.vary(Color("b98f62"), 0.05))
+	return home._look.put(m, _ledge.node)
 
 
 ## Old shell crust over a terrace that has not opened yet.
@@ -102,7 +203,7 @@ func _show_crust(id: String) -> void:
 ## is garden under there, and that it wants out.
 func _show_sprouts() -> void:
 	var id := Guide.next_terrace(home.sim)
-	if not home._crusts.has(id):
+	if not home._crusts.has(id) or id in Grown.GROUND:
 		return
 	var need := float(home.sim.content.terraces[id].opens.things_placed)
 	var count := roundi(6.0 + 22.0 * clampf(home.sim.things_placed() / need, 0.0, 1.0))
@@ -137,6 +238,8 @@ func crust_under(origin: Vector3, direction: Vector3) -> String:
 
 ## It gives a little, and settles again.
 func rattle(id: String) -> void:
+	if id in Grown.GROUND:  # That is firm.
+		return
 	var crust: MeshInstance3D = home._crusts[id]
 	var t := crust.create_tween()
 	for i in 6:
@@ -146,6 +249,9 @@ func rattle(id: String) -> void:
 
 ## The crust falls away and there is a terrace under it.
 func open_terrace(id: String) -> void:
+	if id in Grown.GROUND:
+		_come_up(id)
+		return
 	_show_terrace(id)
 	if home._crusts.has(id):
 		var crust: MeshInstance3D = home._crusts[id]
@@ -157,6 +263,27 @@ func open_terrace(id: String) -> void:
 		tween.tween_property(crust, "position:y", -5.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tween.parallel().tween_property(crust, "scale", Vector3(1.05, 0.9, 1.05), 1.6)
 		tween.tween_callback(crust.queue_free)
+
+
+## Earth and grass come up through what has been laid on a ledge, while that goes under.
+func _come_up(id: String) -> void:
+	_comes[id] = true
+	_show_terrace(id)
+	var under: MeshInstance3D = home._crusts.get(id)
+	home._crusts.erase(id)
+	_ledge = {}
+	var parts: Array = [home._grounds[id], _fringes[id][0], home._tufts[id][0]]
+	var tween := home.create_tween().set_parallel()
+	for part: Node3D in parts:
+		part.position.y = -RISES
+		tween.tween_property(part, "position:y", 0.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if under:
+		tween.tween_property(under, "position:y", -LOW, 3.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.chain().tween_callback(func() -> void:
+		if under:
+			under.queue_free()
+		_comes.erase(id)
+		_lay(id))
 
 
 ## Frost along the edges, while an iceberg is near.

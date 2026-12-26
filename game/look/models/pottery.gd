@@ -9,6 +9,8 @@ const BAND := 0.075  ## How tall a band is, as a part of the whole.
 const WET := -2.55  ## (At exactly -2.5 the paint cannot decide, dot by dot.) Glazed and shining, without the dark specks other things have: on something this small they look like dirt.
 const DRY := -2.75
 
+const TEA := Color("b9793a")
+
 static var _made := {}
 
 
@@ -22,6 +24,9 @@ static func pot(look: Dictionary) -> ArrayMesh:
 			var m := MeshKit.new(5)
 			_stem(m, look.flower, (Pottery.height(tidy.rings) - 0.01) * Pottery.GROWS, (tidy.rings[-1][1] - Pottery.WALL) * Pottery.GROWS)
 			out = ClothesModels.joined([out, m.mesh()])
+		var stems := ArrangementModels.standing("clay_pot", look)
+		if stems != null:
+			out = ArrangementModels.together([out, stems])
 		if _made.size() > 200:
 			_made.clear()
 		_made[key] = out
@@ -30,42 +35,100 @@ static func pot(look: Dictionary) -> ArrayMesh:
 
 ## The same for a thing as it is saved, whatever is written on it.
 static func of(thing: Dictionary) -> ArrayMesh:
+	if thing.id in Shelf.FINDS:  # From the sea, not from the wheel.
+		return FurnitureModels.whole(thing.id, FurnitureModels.dye_of(thing))
 	var look: Variant = thing.get("look")
 	return made(thing.id, look if look is Dictionary else {})
 
 
 ## Whatever came off the wheel, by what it is.
 static func made(id: String, look: Dictionary) -> ArrayMesh:
-	if id not in ["clay_bowl", "clay_plate", "clay_nest"]:
+	if id == Bouquets.ID:
+		return BouquetModels.mesh(look)
+	if id in ["clay_pot", "clay_vase"]:
 		return pot(look)
 	var key := id + JSON.stringify(look)
 	if not _made.has(key):
-		var parts := [shell_of(id, look)]
+		var parts := [shell_of(id, look)] if id != "clay_tile" else [ClayParts.tile(Pottery.tidy(look))]
 		var m := MeshKit.new(6)
 		var line := Pottery.outline(Pottery.tidy(look).rings, 24)
 		if id == "clay_nest":
-			_bedding(m, line)
+			_bedding(m, line, not look.get("covered", false))
 			parts.append(m.mesh())
-		elif look.get("full", false):
+		elif id == "clay_fountain":
+			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id), false))
+		elif look.get("full", false) and id == "clay_bowl":
 			_water(m, line)
+			parts.append(m.mesh())
+		if look.has("stems") and id in Arranging.INTO:
+			var stems := ArrangementModels.standing(id, look)
+			parts += [stems] if stems != null else []
+		elif look.get("full", false) and id == "clay_cup":
+			_water(m, line, grows_of(id), TEA)
 			parts.append(m.mesh())
 		if _made.size() > 200:
 			_made.clear()
-		_made[key] = ClothesModels.joined(parts) if parts.size() > 1 else parts[0]
+		_made[key] = parts[0] if parts.size() == 1 else ArrangementModels.together(parts) if look.has("stems") else ClothesModels.joined(parts)
 	return _made[key]
+
+
+## A jar without its lid, for while somebody looks in.
+static func opened(id: String, look: Dictionary) -> ArrayMesh:
+	var tidy := Pottery.tidy(look)
+	var shell := clay(tidy, {"grows": grows_of(id)})
+	var more := ClayParts.on("", tidy, grows_of(id))
+	return shell if more == null else ClothesModels.joined([shell, more])
+
+
+static func lid(id: String, look: Dictionary) -> ArrayMesh:
+	return ClayParts.lid(Pottery.tidy(look), grows_of(id))
+
+
+## Where tea or water leaves a teapot or a jug, and the point it turns about when it is tipped, in the garden. The front of
+## one is along x.
+static func spout(id: String, look: Dictionary) -> Vector3:
+	return ClayParts.spout(Pottery.made_as(id), Pottery.tidy(look), grows_of(id))
+
+
+static func turning(id: String, look: Dictionary) -> Vector3:
+	return ClayParts.turning(Pottery.made_as(id), Pottery.tidy(look), grows_of(id))
+
+
+static var _falls := {}
+
+
+## The water that moves in a fountain. Kept, because a home is drawn again whenever anything in it changes.
+static func falling(look: Dictionary) -> ArrayMesh:
+	var tidy := Pottery.tidy(look)
+	var key := JSON.stringify(tidy.rings)
+	if not _falls.has(key):
+		_falls[key] = ClayParts.falling(tidy, grows_of("clay_fountain"))
+	return _falls[key]
 
 
 ## Only the clay of it.
 static func shell_of(id: String, look: Dictionary) -> ArrayMesh:
-	return clay(Pottery.tidy(look), {"grows": Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS, "plate": id == "clay_plate"})
+	var tidy := Pottery.tidy(look)
+	var makes := Pottery.made_as(id)
+	var grows := grows_of(id)
+	var shell := clay(tidy, {"grows": grows, "plate": id == "clay_plate", "lip": ClayParts.LIP if makes == "jug" else 0.0, "lidded": makes in ["jar", "teapot"]})
+	var more := ClayParts.on(makes, tidy, grows, Pottery.FLAT)
+	return shell if more == null else ClothesModels.joined([shell, more])
+
+
+## How much larger than on the wheel something stands in the garden.
+static func grows_of(id: String) -> float:
+	return {"clay_nest": Pottery.NEST_GROWS, "clay_cup": 0.80, "clay_teapot": 1.15, "clay_jug": 1.20, "clay_great_jar": 2.30, "clay_fountain": 2.60}.get(id, Pottery.GROWS)
 
 
 ## The clay as it is, finished or still on the wheel. `how` is as in draw() and WareModels.draw(). A plate nobody has
 ## glazed is drawn as bare clay by WareModels, which knows how to draw one.
 static func clay(look: Dictionary, how := {}) -> ArrayMesh:
+	if look.has("over"):
+		how = how.merged({"over": look.over, "over_glaze": look.get("over_glaze", "")})
 	if look.has("ware"):
 		return WareModels.draw(look.rings, look.ware, how.merged({"glaze": look.glaze}))
-	if how.get("plate", false):
+	if how.get("plate", false) or look.has("over") or look.has("lines") or look.has("wax") or how.get("lip", 0.0) > 0.0:
 		return WareModels.draw(look.rings, Wares.PLAIN, how.merged({"glaze": look.glaze}))
 	return draw(look.rings, look.glaze, look.bands, {"sides": 22, "glow": DRY if look.glaze == "" and look.bands.is_empty() else WET}.merged(how, true))
 
@@ -73,7 +136,7 @@ static func clay(look: Dictionary, how := {}) -> ArrayMesh:
 ## Half as wide and as high as one stands in the garden, for whatever is put on it or in it: x and y.
 static func size_of(id: String, look: Dictionary) -> Vector2:
 	var rings: Array = Pottery.tidy(look).rings
-	return Vector2(Pottery.widest(rings), Pottery.height(rings) * (Pottery.FLAT if id == "clay_plate" else 1.0)) * (Pottery.NEST_GROWS if id == "clay_nest" else Pottery.GROWS)
+	return Vector2(Pottery.widest(rings), Pottery.height(rings) * (Pottery.FLAT if id == "clay_plate" else 1.0)) * grows_of(id)
 
 
 ## How high the floor of a plate is in the garden. It is flat over more than half its width.
@@ -87,15 +150,15 @@ static func filled_to(id: String, look: Dictionary) -> float:
 	return tall * 0.60 * Pottery.NEST_GROWS if id == "clay_nest" else tall * 0.74 * Pottery.GROWS
 
 
-static func _water(m: MeshKit, line: PackedVector2Array) -> void:
+static func _water(m: MeshKit, line: PackedVector2Array, grows := Pottery.GROWS, color := Color("6fb3c4")) -> void:
 	var y := line[-1].y * 0.74
-	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * Pottery.GROWS
-	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * Pottery.GROWS, sin(u * TAU) * r * (1.0 - v)),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("6fb3c4").lerp(Color("a5dbe2"), v), true)
+	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * grows
+	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * grows, sin(u * TAU) * r * (1.0 - v)),
+		func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(color.lightened(0.38), v), true)
 
 
-## Long grass, turned round and round by somebody, with the ends sticking out over the rim.
-static func _bedding(m: MeshKit, line: PackedVector2Array) -> void:
+## Long grass, turned round and round by somebody, with the ends sticking out over the rim, unless a blanket lies on it.
+static func _bedding(m: MeshKit, line: PackedVector2Array, ends := true) -> void:
 	var grows := Pottery.NEST_GROWS
 	var y := line[-1].y * 0.60
 	var r := (Pottery.wide_at(line, y) - Pottery.WALL) * grows
@@ -111,7 +174,7 @@ static func _bedding(m: MeshKit, line: PackedVector2Array) -> void:
 			path.append(Vector3(cos(a) * out * (1.0 + 0.04 * sin(a * 3.0 + i)), y + 0.018 + 0.022 * (i % 2) + 0.012 * sin(a * 2.0 + i * 2.0), sin(a) * out))
 		m.tube(path, path.map(func(_p: Vector3) -> float: return 0.024), m.vary(straw.darkened(0.05 * (i % 3)), 0.05), 5, 14)
 	var rim := (line[-1].x - Pottery.WALL * 0.5) * grows
-	for i in 11:
+	for i in 11 if ends else 0:
 		var a := i * TAU / 11.0 + 0.4 * sin(i * 5.0)
 		var way := Vector3(cos(a), 0, sin(a))
 		m.blade(way * r * 0.75 + Vector3(0, y, 0), way * (rim - r * 0.45) + Vector3(0, line[-1].y * grows - y + 0.05 + 0.02 * (i % 3), 0), 0.030, straw, Color("efdca0"), 0.4, 0.0)
@@ -181,7 +244,7 @@ static func draw(rings: Array, glaze: String, bands: Array, how := {}) -> ArrayM
 	for k in 4:
 		var a := (k + 1) * PI / 4.0
 		inner.append([rim - wall * 0.5 + cos(a) * wall * 0.5, tall + sin(a) * wall * 0.55, Vector2(cos(a), sin(a)), 1.0])
-	for k in range(1, 7):
+	for k in range(1, 7) if not how.get("lidded", false) else [1]:  # Nobody sees down inside under a lid.
 		var y := lerpf(tall, 0.022, k / 6.0)
 		inner.append([maxf(Pottery.wide_at(line, y) - wall, 0.02), y, Vector2(-0.95, 0.3), 1.0 - 0.75 * sqrt(k / 6.0)])
 	inner.append([0.0, 0.020, Vector2(0, 1), 0.22])

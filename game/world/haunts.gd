@@ -42,6 +42,7 @@ static func of(beach: Shore) -> Array:
 		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
 	if beach.place == Dunes.PLACE:
 		out.append_array(SwampView.seats(beach))
+	out.append_array(beach.own_seats)
 	return out + of(beach.aside) if beach.aside else out
 
 

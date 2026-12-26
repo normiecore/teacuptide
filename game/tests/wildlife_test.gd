@@ -6,7 +6,7 @@ const DAY := 86400.0
 const START := 1_798_000_000.0
 const PLACES := ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove", "iceberg", "home"]
 const LIGHTS := ["dawn", "day", "dusk", "night"]
-const LOTS := {"bough": 3, "post": 3, "ledge": 3, "rock": 3, "log": 3, "pool": 3, "flowers": 3, "reeds": 3, "mud": 3, "perch": 3, "bowl": 1, "basin": 1}
+const LOTS := {"bough": 3, "post": 3, "ledge": 3, "rock": 3, "log": 3, "pool": 3, "flowers": 3, "reeds": 3, "mud": 3, "perch": 3, "bowl": 1, "basin": 1, "stool": 2, "bath": 2}
 var failures := 0
 var content := Content.new()
 

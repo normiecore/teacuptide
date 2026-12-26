@@ -213,6 +213,7 @@ func _tell_friends() -> void:
 ## Whatever was going on in here is over.
 func _let_go() -> void:
 	moving_stairs = false
+	game.tea_guests.part()  # First, so that whoever lives here goes out with the others.
 	game.housemates.go_out()
 	game.shelf.finish()
 	game.hands.cancel()
@@ -316,6 +317,11 @@ func keep(kind: String, id: String) -> bool:
 # --- Every frame ----------------------------------------------------------------------------------------------------------
 
 
+## What the view goes round in a room when it is so near.
+func circled(zoom: float) -> Vector3:
+	return room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, zoom)) + Vector3(0, 0.75, 0)
+
+
 func step(dt: float) -> void:
 	game.walker.step(dt)
 	var light: String = game.light_now()
@@ -330,9 +336,8 @@ func step(dt: float) -> void:
 	view.ground = Callable()  # A room has a floor of its own, at 0.
 	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
-	var there: Vector3 = room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, view.zoom))
 	if not game.close.aims(dt):
-		view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
+		view.follow(dt, room.rotation.y, circled(view.zoom))
 	_look_at_walls()
 	room.look_from(view.global_position)
 	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light].darkened(0.22 * clampf(game.weather.cover, 0.0, 1.0)), 1.0 - exp(-dt * 2.0))
@@ -343,7 +348,9 @@ func step(dt: float) -> void:
 	game.build.step(dt)
 	game.cooking.step(dt)
 	game.furniture.step(dt)
+	game.tea.step(dt)
 	game.housemates.step(dt)
+	game.silly.step(dt)
 	game.postcards.step(dt)
 	if not on():
 		return
@@ -379,6 +386,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var near: float = game.hands.gap_to_thing
 	if not thing.is_empty() and game.chores.help(int(thing.uid)):
 		game._call(thing)
+		return
+	if game.tea_guests.tap(at, thing, near):
 		return
 	var door := INF
 	for point in room.door_points():

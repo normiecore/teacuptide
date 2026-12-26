@@ -703,7 +703,7 @@ func go_back() -> void:
 func no_more_ground() -> String:
 	var said: Dictionary = game.words.hints.ground_most
 	var squares := House.map(game.sim).size()
-	return said.room if squares == 0 else said.up if squares < House.MOST else said.full
+	return said.room if squares == 0 else said.up if squares < Grown.houses(game.sim.state.home.terraces) else said.full
 
 
 ## Why some of it was not drawn, if the player would wonder.

@@ -96,7 +96,7 @@ func in_the_dunes() -> void:
 		s.fields = {"plough": true, "at": {HERE: {"rows": 1, "beds": {}}}}
 		s.revive = {HERE: {"step": 0, "since_utc": null, "planted": {}}}
 		s.places.dunes = {"visits": 1}
-		s.steps_seen = Homes.full(main.content).steps_seen)
+		s.steps_seen = Homes.seen_all(main.content))
 	await down()
 	await wait(2.0)
 	main.walker.enter(Vector2i(7, -4), main.shore.at, main.shore.can_walk)

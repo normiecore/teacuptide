@@ -31,6 +31,8 @@ const ALL := [
 		{"id": "long_photo_line", "says": "Long", "worth": {"driftwood": 2, "fibre": 3}}],
 	[{"id": "short_washing_line", "says": "Two pegs", "worth": {"driftwood": 2, "fibre": 1}}, {"id": "washing_line", "says": "Four pegs", "worth": {"driftwood": 2, "fibre": 2}, "usual": true},
 		{"id": "long_washing_line", "says": "Six pegs", "worth": {"driftwood": 2, "fibre": 4}}],
+	[{"id": "picture_frame", "says": "Small", "worth": {"driftwood": 2}, "usual": true, "shape": [0.8, 0.6]}, {"id": "large_picture_frame", "says": "Large", "worth": {"driftwood": 4}, "moments": 45, "shape": [0.9, 1.08]}],
+	[{"id": "hung_picture_frame", "says": "Small", "worth": {"driftwood": 2}, "usual": true, "shape": [0.8, 0.6]}, {"id": "hung_large_picture_frame", "says": "Large", "worth": {"driftwood": 4}, "moments": 45, "shape": [0.9, 1.08]}],
 ]
 
 
@@ -40,6 +42,17 @@ static func of(id: String) -> Array:
 		if sizes.any(func(s: Dictionary) -> bool: return s.id == id):
 			return sizes
 	return []
+
+
+## Those that can be chosen now. Some wait until so many different `moments` are in the album (core/album.gd), and with only
+## one size left there is nothing to choose.
+static func open(sim: Sim, id: String) -> Array:
+	var all := of(id)
+	if not all.any(func(s: Dictionary) -> bool: return s.has("moments")):
+		return all
+	var many := Album.count(sim)
+	var out := all.filter(func(s: Dictionary) -> bool: return s.id == id or many >= int(s.get("moments", 0)))
+	return out if out.size() > 1 else []
 
 
 static func about(id: String) -> Dictionary:
@@ -151,7 +164,7 @@ static func _off(sim: Sim, item: Dictionary) -> Array:
 		for place in range(int(item.id in Shelf.TABLES), places.size()):
 			var on := Shelf.at(item, place)
 			if not on.is_empty():
-				out.append({"place": place, "kind": on.kind, "key": Sim.look_key(on.thing) if on.kind == "stored" else on.id, "at": places[place]})
+				out.append({"place": place, "kind": on.kind, "key": Sim.look_key(ClayThings.emptied(on.thing)) if on.kind == "stored" else on.id, "at": places[place]})
 		Shelf.clear(sim, item)
 	elif ObjectModels.LINES.has(item.id):
 		var hung := Wardrobe.on_line(sim, int(item.uid))

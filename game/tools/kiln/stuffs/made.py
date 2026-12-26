@@ -214,3 +214,86 @@ def brass():
     d = c.near * 0.5
     h = 5.0 * d ** 2
     return dict(tile=0.5, relief=0.8, pool=0.16, coat=1.2, height=blur(h, 1.5))
+
+
+# --- Yarns and stitches of what is knitted by hand (data/knitting.json) ---
+
+
+def tweed_knit():
+    """Wool with flecks of other wool spun in."""
+    d = knit()
+    r = rng(41)
+    ink = np.zeros((N, N))
+    for _ in range(150):
+        a, w, s = r.uniform(-1.2, 1.2), r.uniform(0.006, 0.010), r.uniform(0.010, 0.022)
+
+        def one(x, y, a=a, w=w, s=s):
+            p, q = turned(x, y, a)
+            return np.where((p / w) ** 2 + (q / s) ** 2 < 1, 1.0, -np.inf)
+        stamp(ink, (r.random(), r.random()), 0.03, one)
+    return d | dict(ink=blur(np.maximum(ink, 0), 1.0), ink_color="#fbeecb", inked=0.75)
+
+
+def cable_knit():
+    """Two ropes that cross and cross again, with a field of small stitches between."""
+    u, v = grid()
+    h = 0.3 * knit()["height"]
+    for middle in (0.25, 0.75):
+        for strand in (0.0, 0.5):
+            turn = 2 * np.pi * (2 * v + strand)
+            x = middle + 0.070 * np.sin(turn)
+            d = np.abs(u - x) / 0.062
+            ribs = 0.0016 * np.cos(2 * np.pi * 20 * (v + 1.6 * (u - x)))
+            h = np.maximum(h, np.where(d < 1, 0.026 * np.sqrt(np.clip(1 - d ** 2, 0, 1)) + 0.010 * np.cos(turn) + ribs, -np.inf))
+        for side in (-0.165, 0.165):
+            d = np.abs(u - middle - side) / 0.022
+            h = np.maximum(h, np.where(d < 1, 0.012 * np.sqrt(np.clip(1 - d ** 2, 0, 1)), -np.inf))
+    return dict(tile=0.4, relief=0.75, pool=0.75, coat=0.13, height=blur(h, 1.6))
+
+
+def lace_knit():
+    """Leaves with rows of small holes along them."""
+    u, v = grid()
+    d = knit()
+    ink = np.zeros((N, N))
+    k, m = 4, 3
+    for j in range(m):
+        for i in range(k):
+            for side in (-1, 1):
+                for n in range(5):
+                    t = n / 5
+                    at = ((i + 0.5 + 0.5 * (j % 2) + side * 0.40 * np.sin(np.pi * (t * 0.9 + 0.08))) / k, (j + t) / m)
+                    stamp(ink, at, 0.05, lambda x, y: np.where((x / 0.015) ** 2 + (y / 0.018) ** 2 < 1, 1.0, -np.inf))
+    ink = blur(np.maximum(ink, 0), 1.6)
+    return d | dict(height=blur(0.6 * d["height"] - 0.016 * ink, 1.0), relief=0.7, ink=ink, ink_color="#3b2c33", inked=0.62)
+
+
+def two_colour_knit():
+    """Bands of small figures in a pale wool, stitch by stitch, as on a patterned jumper."""
+    figures = ["X.......X.......", ".X.....X.X.....X", "..X...X...X...X.", "...X.X.....X.X..", "....X.......X...", "................",
+               "X.X.X.X.X.X.X.X.", "................", "....X.......X...", "...XXX.....XXX..", "..XX.XX...XX.XX.", ".XX...XX.XX...XX",
+               "..XX.XX...XX.XX.", "...XXX.....XXX..", "....X.......X...", "................", ".X.X.X.X.X.X.X.X", "................", "................", "................"]
+    d = knit()
+    u, v = grid()
+    m, k = len(figures), len(figures[0])
+    row = np.floor(v * m + 0.35 * np.abs(((u * k) % 1) - 0.5)).astype(int) % m
+    across = np.floor(u * k).astype(int) % k
+    marks = np.array([[c == "X" for c in line] for line in figures], float)
+    small = knit()["height"]
+    return dict(tile=0.4, relief=0.6, pool=0.5, coat=0.13, height=small, ink=blur(marks[row, across], 1.2), ink_color="#f6ecd6", inked=0.95)
+
+
+def cotton_knit():
+    return knit() | dict(picture="knit", relief=0.85, pool=0.75, coat=0.10)
+
+
+def merino_knit():
+    return knit() | dict(picture="knit", relief=0.34, pool=0.3, coat=0.30)
+
+
+def alpaca_knit():
+    return dict(tile=0.30, relief=0.42, pool=0.35, coat=0.22, picture="fur", height=np.zeros((N, N)), along=True)
+
+
+def silk_knit():
+    return knit() | dict(picture="knit", relief=0.42, pool=0.55, coat=1.05)

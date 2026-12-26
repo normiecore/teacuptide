@@ -55,7 +55,9 @@ var halves := PackedVector3Array()  ## and half its size.
 var offs: Array[PackedFloat32Array] = []  ## How far off each of its copies is, the finest first.
 var copies: Array[Array] = []  ## The corners of each.
 var full := 0  ## Triangles when nothing is left out.
-var shade: ArrayMesh  ## What throws its shadow.
+var shade: ArrayMesh  ## What throws its shadow,
+var shade_arrays := []  ## and what that is made of, to be joined to the shadows beside it,
+var far_shade := {}  ## with a rougher one for far away.
 var box := AABB()
 
 
@@ -77,10 +79,12 @@ func _init(parts: Array) -> void:
 		offs.append(levels[0])
 		copies.append(levels[1])
 		if each[2]:
-			dark.add_shade(each[0], at, each[4])
+			dark.add_shade(each[0], at, each[4], here.size.y < Join.LOW)
 	arrays = all.arrays()
 	if not dark.is_empty():
-		shade = Better.build(dark.shade_arrays(), {})
+		shade_arrays = dark.shade_arrays()
+		far_shade = dark.far_shade()
+		shade = Better.build(shade_arrays, far_shade)
 
 
 ## What to draw of it for somebody who looks at it so: {levels, mesh, slack, dark}. `was` is the levels it is drawn with

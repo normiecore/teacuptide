@@ -155,8 +155,8 @@ func _tile_at(p: SmallCrabs.Pal) -> Vector2i:
 	var best := p.tile
 	var here: Vector2i = game.home.tile_at(p.node.position)
 	var least := INF
-	for x in range(-3, 9):
-		for y in range(-10, 6):
+	for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
+		for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
 			var t := Vector2i(x, y)
 			if game.sim.terrace_of(t) != "" and crabs.at_home.is_free(t, p):
 				var gap: float = game.home.tile_middle(t).distance_to(p.node.position)

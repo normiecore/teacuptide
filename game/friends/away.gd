@@ -19,6 +19,7 @@ var hour := 12.0
 var _hour_to := 12.0
 var _ahead := 0.0  ## The host's clock less this one.
 var _second := 0.0
+var _set_out := -1  ## How large the shell was when it last stood still.
 
 
 func _init(main: Node) -> void:
@@ -101,6 +102,7 @@ func set_clock(theirs: float, their_hour: float) -> void:
 func open(state: Dictionary) -> void:
 	game.rooms.out_now()
 	sim = Sim.new(game.content)
+	_set_out = -1
 	sim.state = state
 	Fruits.saw(game.sim, state.home.plants)
 	Fruits.note(game.sim, pal, state.home.plants)
@@ -290,7 +292,9 @@ func _gather_pals() -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
-	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()))
+	if _set_out < 0 or not sim.is_walking():  # As in main.gd: one that grows on the way goes on as it set out.
+		_set_out = Grown.of(sim.state.home.terraces, sim.state)
+	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()), _set_out)
 
 
 func light() -> String:
@@ -318,6 +322,7 @@ func step(dt: float) -> void:
 	crab.sit = 0.0
 	crab.lean = game.together.portrait.lean
 	crab.drowsy = false
+	game.fit_shell(sim, home, now())
 	crab.step(dt, pose[0], pose[1])
 	var look: Look = game.look
 	look.water.set_shader_parameter("feet", crab.feet())
@@ -379,6 +384,8 @@ func _dress_beach() -> void:
 		return
 	beach().show_pickups([])
 	beach().show_life(sim)
+	for part: Shore in beach().grounds():
+		game.wild.outdoors.take_in(part)
 	for who: Node3D in beach().people.values():
 		who.visible = false
 	game.whereabouts.hide()

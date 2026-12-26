@@ -5,6 +5,7 @@ extends Node3D
 ##
 ## A patch is a square of the home, wherever that has land: one draw for its things and one for their shadow. Those out of
 ## the picture aren't drawn at all, and in the others every thing is as fine as its own distance asks (world/still_patch.gd).
+## Once all is still, the shadows of neighbouring patches are joined again, for a shadow never needs another fineness.
 ## So what a home costs grows with what is in the picture and near, not with how much land there is.
 
 const SIDE := 5.2  ## How wide and how deep a patch is, in metres. Smaller ones are no lighter, only more to draw.
@@ -21,6 +22,8 @@ const JUMP := 2.0  ## Metres in one picture: the view was cut and didn't move.
 const JUMP_LASTS := 0.5
 
 var _groups := {}  ## By patch, and the ground by its name: {piece, shade, wait, parts, own, job, done, patch, levels, sight, slack}.
+var _wide := {}  ## Shadows of several patches as one, by the patches: {node, of, job}. What each is of goes on having its own, for when only some fall in the picture.
+var _at_rest := false  ## Nothing is left to join.
 var _in := {}  ## The patch each thing is in, by uid.
 var held := {}  ## Things in the hand. They are never joined.
 var _look: Look
@@ -39,6 +42,8 @@ func _init(look: Look) -> void:
 func _exit_tree() -> void:
 	for g: Dictionary in _groups.values():
 		_drop(g)
+	for w: Dictionary in _wide.values():
+		_drop(w)
 
 
 ## Which patch a place at home is in.
@@ -58,7 +63,7 @@ func _group(at: Variant) -> Dictionary:
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.set_meta("shade", true)
 		add_child(shade)
-		_groups[at] = {"piece": piece, "shade": shade, "wait": 0.0, "parts": [], "own": [], "job": {}, "done": true, "patch": null, "levels": PackedByteArray(), "sight": null, "slack": INF}
+		_groups[at] = {"piece": piece, "shade": shade, "wait": 0.0, "parts": [], "own": [], "job": {}, "done": true, "patch": null, "levels": PackedByteArray(), "sight": null, "slack": INF, "dark": true, "wide": ""}
 	return _groups[at]
 
 
@@ -81,7 +86,10 @@ func lay(called: String, ground: Array[MeshInstance3D]) -> void:
 ## Its things are drawn one by one again, until it has been calm for a while.
 func _open(g: Dictionary) -> void:
 	g.wait = CALM
+	_at_rest = false
 	_drop(g)
+	if g.wide != "":
+		_part(g.wide)
 	Melt.stop(g.piece)
 	if g.done:
 		g.done = false
@@ -103,6 +111,8 @@ func step(dt: float, things: Dictionary) -> bool:
 			if not _in.has(uid):
 				_in[uid] = patch_of(things[uid].position)
 				_open(_group(_in[uid]))
+	if _at_rest:
+		return false
 	for at: Variant in _groups:
 		var g: Dictionary = _groups[at]
 		if g.done:
@@ -121,7 +131,8 @@ func step(dt: float, things: Dictionary) -> bool:
 		elif WorkerThreadPool.is_task_completed(g.job.task):
 			_finish(g)
 		return true  # A little each frame, so that joining never shows as a stutter.
-	return not is_joined()
+	_at_rest = is_joined() and not _widen()
+	return not _at_rest
 
 
 ## Whether everything is drawn as one that can be.
@@ -163,7 +174,8 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 		g.done = true
 		return
 	var sight := _sight(ROOM)
-	var job := {"sight": sight}
+	var made := [null, null]  # The other thread writes here and nowhere else. Two that add to one dictionary at once can break it.
+	var job := {"sight": sight, "made": made}
 	job.task = WorkerThreadPool.add_task(func() -> void:
 		var read := {}
 		for each: Array in from:
@@ -171,8 +183,9 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 				if not read.has(each[0]):
 					read[each[0]] = Better.parts_of(each[0])
 				each[0] = read[each[0]]
-		job.patch = StillPatch.new(from)
-		job.out = job.patch.pick(sight, PackedByteArray()))
+		var patch := StillPatch.new(from)
+		made[1] = patch
+		made[0] = patch.pick(sight, PackedByteArray()))
 	g.job = job
 
 
@@ -189,13 +202,98 @@ func _drop(g: Dictionary) -> void:
 
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
-	g.patch = g.job.patch
+	g.patch = g.job.made[1]
 	g.shade.mesh = g.patch.shade
 	_show(g)
 	g.piece.visible = true
 	for thing: Node3D in g.parts:
 		_show_parts(thing, false)
 	g.done = true
+
+
+# --- Shadows of several patches -------------------------------------------------------------------------------------------
+
+
+## The patches whose shadows go together: four that meet, or all the ground.
+static func _wide_of(at: Variant) -> String:
+	return "%d %d" % [floori(at.x / 2.0), floori(at.y / 2.0)] if at is Vector2i else "ground"
+
+
+## Joins the shadows of patches that are all still, one set at a time. Returns whether there was anything left to do.
+func _widen() -> bool:
+	for key: String in _wide:
+		var w: Dictionary = _wide[key]
+		if not w.job.is_empty():
+			if WorkerThreadPool.is_task_completed(w.job.task):
+				WorkerThreadPool.wait_for_task_completion(w.job.task)
+				w.node.mesh = w.job.made[0]
+				w.job = {}
+				_cast(w.of[0])
+			return true
+	var sets := {}
+	for at: Variant in _groups:
+		var g: Dictionary = _groups[at]
+		if g.wide == "" and g.patch != null and g.patch.shade != null:
+			sets.get_or_add(_wide_of(at), []).append(g)
+	for key: String in sets:
+		if _wide.has(key):  # One was added to those that are joined already.
+			_part(key)
+			return true
+		if sets[key].size() < 2:
+			continue
+		var node := MeshInstance3D.new()
+		node.material_override = _look.joined
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		node.set_meta("shade", true)
+		node.visible = false
+		add_child(node)
+		var from: Array = sets[key].map(func(g: Dictionary) -> Array: return [g.patch.shade_arrays, g.patch.far_shade])
+		var made := [null]
+		var job := {"made": made}
+		job.task = WorkerThreadPool.add_task(func() -> void: made[0] = _together(from))
+		_wide[key] = {"node": node, "of": sets[key], "job": job}
+		for g: Dictionary in sets[key]:
+			g.wide = key
+		return true
+	return false
+
+
+## Each throws its own shadow again.
+func _part(key: String) -> void:
+	var w: Dictionary = _wide[key]
+	_drop(w)
+	_wide.erase(key)
+	w.node.queue_free()
+	w.node.visible = false
+	for g: Dictionary in w.of:
+		g.wide = ""
+		g.shade.visible = g.dark
+
+
+## Shows the joined shadow only when all of it falls in the picture, so that it never costs more than those it is made of.
+func _cast(g: Dictionary) -> void:
+	if g.wide == "" or _wide[g.wide].node.mesh == null:
+		g.shade.visible = g.dark
+		return
+	var w: Dictionary = _wide[g.wide]
+	var all: bool = w.of.all(func(each: Dictionary) -> bool: return each.dark)
+	w.node.visible = all
+	for each: Dictionary in w.of:
+		each.shade.visible = each.dark and not all
+
+
+static func _together(from: Array) -> ArrayMesh:
+	var out: Array = from[0][0].duplicate(true)
+	var far := PackedInt32Array()
+	for i in from.size():
+		var first: int = 0 if i == 0 else out[Mesh.ARRAY_VERTEX].size()
+		var each: Array = from[i][0]
+		if i > 0:
+			for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV2]:
+				out[slot].append_array(each[slot])
+			out[Mesh.ARRAY_INDEX].append_array(Join._shifted(each[Mesh.ARRAY_INDEX], first))
+		far.append_array(Join._shifted(from[i][1].get(Join.FAR_SHADE, each[Mesh.ARRAY_INDEX]), first))
+	return Better.build(out, {Join.FAR_SHADE: far} if far.size() < out[Mesh.ARRAY_INDEX].size() * 0.8 else {})
 
 
 # --- As the eye moves ---------------------------------------------------------------------------------------------------
@@ -205,7 +303,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var now := _sight(ROOM)
-	var moved := now.since(_last, AABB(Vector3(-5, 9, -10), Vector3(10, 3, 14))) if _last != null else INF
+	var moved := now.since(_last, AABB(Vector3(-5, 9, -10), Vector3(10, 3, 14)) if _groups.size() < 24 else AABB(Vector3(-10, 8, -16), Vector3(20, 5, 20))) if _last != null else INF
 	_jumped = JUMP_LASTS if moved > JUMP else _jumped - dt
 	_still = _still + dt if moved < STEADY * dt and now.dot == _last.dot else 0.0
 	_last = now
@@ -219,7 +317,7 @@ func _process(dt: float) -> void:
 		if not g.done or g.patch == null:
 			continue
 		if not g.job.is_empty() and WorkerThreadPool.is_task_completed(g.job.task):
-			if g.job.get("patient", false) and _has_to_wait(g.job.out) and _moved_on(g, now) < 1.0:
+			if g.job.get("patient", false) and _has_to_wait(g.job.made[0]) and _moved_on(g, now) < 1.0:
 				continue
 			_refit(g)
 		var late := _late(g, now)
@@ -266,8 +364,9 @@ func _fit(g: Dictionary, sight: StillPatch.Sight, closely := true, patient := fa
 	var was: PackedByteArray = g.levels
 	var soft := _jumped <= 0.0 and (Melt.has_room(1) or patient and not Melt.off)
 	var by_parts := soft and patient
-	var job := {"sight": sight, "patient": patient}
-	job.task = WorkerThreadPool.add_task(func() -> void: job.out = patch.pick(sight, was, closely, soft, by_parts))
+	var made := [null]
+	var job := {"sight": sight, "patient": patient, "made": made}
+	job.task = WorkerThreadPool.add_task(func() -> void: made[0] = patch.pick(sight, was, closely, soft, by_parts))
 	g.job = job
 
 
@@ -277,12 +376,13 @@ func _refit(g: Dictionary) -> void:
 
 
 func _show(g: Dictionary) -> void:
-	var out: Dictionary = g.job.out
+	var out: Dictionary = g.job.made[0]
 	if out.mesh:
 		g.piece.mesh = out.mesh
 		if out.left and _jumped <= 0.0 and Melt.has_room(out.left_many):
 			Melt.of(g.piece, out.left, out.left_many, _look)
-	g.shade.visible = out.dark
+	g.dark = out.dark
+	_cast(g)
 	g.levels = out.levels
 	if out.part:  # The rest of it is still to come, so it asks again.
 		g.slack = minf(g.slack, out.slack)

@@ -12,6 +12,7 @@ var _bed := ""  ## The one the satchel was opened for.
 var _place := ""
 var _look := 0.0
 var _ploughing := false
+var _told_wild := false
 
 
 func _init(main: Node) -> void:
@@ -69,6 +70,9 @@ func _under(at: Vector2) -> Array:
 			best[2] = away
 	for b: String in Fields.ploughed(game.sim, place):
 		seen.call("bed", b, v.bed_at(b) + Vector3(0, _half_high(place, b), 0))
+	for b: String in v.overgrown(game.sim):
+		if b != v.next_bed(game.sim) or not v.plough or not v.plough.visible:  # There the touch is for the plough.
+			seen.call("wild", b, v.bed_at(b) + Vector3(0, 0.3, 0))
 	if v.plough and v.plough.visible:
 		seen.call("plough", "", v.plough.position + Vector3(0, 0.35, 0))
 	if v.weed and v.weed.visible:
@@ -97,7 +101,7 @@ func tap(at: Vector2) -> bool:
 	game.sound.play("tap")
 	var to: Vector2i
 	match found[0]:
-		"bed": to = Field.tile(place, found[1])
+		"bed", "wild": to = Field.tile(place, found[1])
 		"plough": to = Field.tile(place, v.next_bed(game.sim))
 		"weed": to = Field.WEED
 		"gate": to = Shore.tile_under(v.gate.position.x, v.gate.position.z)
@@ -118,7 +122,9 @@ func _use_plough(place: String, _which: String) -> void:
 		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
 		game.hud.say(game.words.fields.can_mend, 6.0)
 	else:
-		game.hud.say(game.words.fields.broken % _missing(), 7.0)
+		Carry.want(game.sim, Fields.PLOUGH, "plough")
+		var short: Array = Fields.PLOUGH.keys().filter(func(m: String) -> bool: return Carry.at_hand(game.sim, m) < int(Fields.PLOUGH[m]))
+		game.hud.say("%s %s" % [game.words.fields.broken % _missing(), game.where_from(short[0])], 7.0)
 
 
 func _mend(place: String) -> void:
@@ -128,10 +134,17 @@ func _mend(place: String) -> void:
 		game.hud.say(game.words.fields.mended, 6.0)
 
 
+## Up on the terraces, where grass has grown over the rows. They only go there, and the first time it says what the place is.
+func _use_wild(_place_: String, _which: String) -> void:
+	if not _told_wild:
+		_told_wild = true
+		game.hud.say(game.words.fields.overgrown, 6.0)
+
+
 func _missing() -> String:
 	var out := PackedStringArray()
 	for m: String in Fields.PLOUGH:
-		var short := int(Fields.PLOUGH[m]) - int(game.sim.state.bag.materials.get(m, 0))
+		var short := int(Fields.PLOUGH[m]) - Carry.at_hand(game.sim, m)
 		if short > 0:
 			out.append("%d %s" % [short, game.words.fields.wants[m][0 if short == 1 else 1]])
 	return " and ".join(out)
@@ -146,7 +159,7 @@ func _plough(place: String) -> void:
 		return
 	_ploughing = true
 	game.save()
-	var beds := range(Fields.SHAPE[place].x).map(func(c: int) -> String: return Fields.bed(row, c))
+	var beds := range(Fields.ROWS[place][row]).map(func(c: int) -> String: return Fields.bed(row, c))
 	v.plough.set_meta("held", true)
 	var m: Array[MeshInstance3D] = []
 	for i in beds.size():
@@ -163,6 +176,7 @@ func _plough(place: String) -> void:
 		if game.sound.has("scoop"):
 			game.sound.effect("scoop", 0.8 + 0.05 * (i % 3), 0.6)
 		game.buzz(0.12)
+		v.cut(beds[i])
 		var kit := MeshKit.new(i + 1)
 		DuneModels.bed(kit, Vector3.ZERO, place == "grass_shoulder")
 		var one: MeshInstance3D = game.look.put(kit, v, from, false)
@@ -351,6 +365,7 @@ func gathered(got: Dictionary, from: Callable) -> void:
 		said = said.slice(0, -rest)
 		said.append(game.words.fields.and_more % rest)
 	game.hud.got("\n".join(said))
+	game.pastimes.wool_came(Fleece.of_heads(Fleece.COTTON, int(n.get(Fleece.COTTON, 0))))
 
 
 # --- For the button beside a plant (play/wild.gd) ---------------------------------------------------------------------------

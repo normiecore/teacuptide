@@ -160,6 +160,8 @@ static func _hang(id: int, joins: Array, task: Array) -> void:
 			piece.lod_bias = Shore.UP_CLOSE  # As the whole has it for somebody who stands on it.
 		node.add_child(piece)
 	node.set_meta("pieces", true)
+	if node.get_parent() is Shore:
+		(node.get_parent() as Shore).pieces_came(node)
 	show_pieces(node, node.layers == 2)
 
 

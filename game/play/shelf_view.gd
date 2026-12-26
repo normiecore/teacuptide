@@ -168,7 +168,7 @@ func take(on: Dictionary, place: int) -> void:
 	node.global_position = from
 	game.into_satchel(node, node.queue_free)
 	if was.kind == "keepsake":
-		game.hud.say(game.words.keepsakes.get(was.id, ""), 4.0)
+		game.hud.say(SeaFinds.about_keepsake(game.sim, game.words, was.id), 4.0)
 
 
 func _spot(on: Dictionary, place: int) -> Vector3:
@@ -211,7 +211,7 @@ func step(dt: float) -> void:
 func _show_shades() -> void:
 	var on := thing()
 	var want := {}
-	if on.id in Shelf.POTS_ON and not game.together.away.on():
+	if on.id in Shelf.POTS_ON and FRAMES[on.id][0] < 0.5 and not game.together.away.on():
 		var next := _next("keepsake")
 		for place: int in _free():
 			if place != next and place < TO_FIND.size() and not Berg.has_keepsake(game.sim, TO_FIND[place]):
@@ -268,7 +268,7 @@ func _draw() -> void:
 	var on := thing()
 	if on.is_empty() or not game.home.things.has(_uid):
 		return
-	var kind := "keepsake" if on.id not in Shelf.TABLES or not game.sim.state.bag.keepsakes.is_empty() else "dish"
+	var kind := "keepsake" if on.id not in Shelf.TABLES or not game.sim.state.bag.keepsakes.is_empty() else "stored" if not Shelf.pots_in_satchel(game.sim).is_empty() and Shelf.first_free(on, "stored") >= 0 else "dish"
 	var next := _next(kind)
 	for place: int in _free():
 		var at := _spot(on, place) + Vector3(0, 0.10, 0)

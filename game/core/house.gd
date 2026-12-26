@@ -525,11 +525,12 @@ static func is_too_big(id: String) -> bool:
 static func scale_under(sim: Sim, item: Dictionary) -> float:
 	if not _heights.has(item.id):
 		_heights[item.id] = ObjectModels.height(item.id)
-	if _heights[item.id] <= TALL:
+	var high: float = _heights[item.id] if not item.has("built") else ObjectModels.height_of(item)
+	if high <= TALL:
 		return 1.0
 	for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 		if has_roof(sim, cell):
-			return TALL / _heights[item.id]
+			return TALL / high
 	return 1.0
 
 
@@ -566,7 +567,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
 		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
-	if there.is_empty() and map(sim).size() >= MOST:
+	if there.is_empty() and map(sim).size() >= Grown.houses(sim.state.home.terraces):
 		return "many"
 	var wall: String = there.get("wall", "")
 	var roof: String = there.get("roof", "")

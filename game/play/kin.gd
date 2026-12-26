@@ -133,7 +133,7 @@ func _one_of(uid: int) -> Critters.One:
 func _bring_out(arrives := false) -> void:
 	for c: Dictionary in Kin.about(game.sim):
 		var uid := int(c.uid)
-		if _one_of(uid) != null or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
+		if _one_of(uid) != null or game.tea_guests.has(str(uid)) or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
 			continue
 		var one := make(out, c)
 		one.arrives = arrives
@@ -272,6 +272,8 @@ func _drop(one: Critters.One) -> void:
 
 
 func _go_on(one: Critters.One, dt: float) -> void:
+	if one.posing:
+		return
 	var c := one.own
 	_idle[int(c.uid)] = float(_idle.get(int(c.uid), 0.0)) + dt
 	if not c.met:  # It sits where it is, quite still, and watches.
@@ -682,7 +684,7 @@ func _house(what: String) -> Dictionary:
 	var found := {}
 	var laid_in := int(Young.nest(game.sim).get("uid", -1)) if what == "nest" and not Young.egg(game.sim).is_empty() else -1
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and _home.things.has(int(item.uid)) \
+		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and not Arranging.holds_any(item) and _home.things.has(int(item.uid)) \
 				and not House.is_up(Sim.tile_of(item)) and int(item.uid) != laid_in and not _shut_off.has(int(item.uid)):
 			found = item
 	return found
@@ -937,6 +939,8 @@ func _touch(one: Critters.One) -> void:
 			if is_instance_valid(one.node) and not c.met:
 				_meet(one))
 		return
+	if game.album.touch(one.node, _touch.bind(one)):
+		return
 	if one.spot == "nest" and one.asleep:
 		_tell(say("asleep", c))
 		_get_up(one)
@@ -977,6 +981,7 @@ func _stroked(one: Critters.One) -> void:
 	game.wildlife._call(one.id, 0.6)
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
+	game.pastimes.wool_came(Fleece.stroke(game.sim, c, game.clock.now()))
 	if not c.made.has("bowl") and c.from != "born":
 		var any := _any_water()
 		if not _house("bowl").is_empty():
@@ -1004,6 +1009,8 @@ func touch_settled(creature: String) -> bool:
 	if c.is_empty():
 		return false
 	var first: bool = not c.done
+	if _home.animals.has(creature) and _home.animals[creature].get_child_count() > 0:
+		game.album.touch(_home.animals[creature].get_child(0), Callable())
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
 	if c.name == "":
@@ -1185,6 +1192,7 @@ func _load_up(one: Critters.One, of: String) -> void:
 	game.look.put_mesh(game.furniture.sets.yard.load_of(of), on)
 	var seat: Array = _head_of(one)
 	on.scale = Vector3.ONE * clampf(float(seat[2]) * 5.4, 0.24, 0.54)
+	on.set_meta("of", of)
 	_loads[int(one.own.uid)] = on
 
 

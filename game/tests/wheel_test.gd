@@ -11,6 +11,7 @@ func play() -> void:
 	belt()
 	kept()
 	await by_hand()
+	await over_everything()
 
 
 func fresh(built: int) -> Sim:
@@ -62,6 +63,11 @@ func where_ropes_go() -> void:
 	check(Workshop.watered(s).has(Vector2i(2, -2)), "the pot there still has its water")
 	lay(s, "pot", 5, 5)
 	check(not Workshop.watered(s).has(Vector2i(5, 5)) or Wheel.landings(s).any(func(l: Dictionary) -> bool: return l.level == "terrace_1"), "no water without a rope")
+	var glass := lay(s, UnderGlass.ID, 1, -10)
+	glass.built = 1
+	check(Wheel.landings(s).size() == 3, "a large glasshouse with only its beds is as good as a pot")
+	glass.built = UnderGlass.FRAME
+	check(Wheel.landings(s).size() == 2 and Wheel.walls(s).has(Vector2i(2, -9)), "with its frame up no rope goes there or through it: %s" % [Wheel.landings(s)])
 	var better := lay(s, "water_wheel", 0, 4)
 	better.built = 4
 	check(Wheel.standing(s) == better, "of two, the ropes are of the one that does more")
@@ -147,3 +153,39 @@ func by_hand() -> void:
 	await wait(3.0)
 	check(Refine.load_of(thing("saw_bench")) == 0, "and the saw takes nothing more")
 	await picture("belt_off")
+
+
+## However high the ground between, and with a house in the way: no rope runs through anything, and each has its buckets.
+func over_everything() -> void:
+	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	put("water_wheel", Vector2i(2, 3)).built = 4
+	put("hut", Vector2i(2, -3))
+	for id: String in sim.state.home.terraces.slice(1):
+		var rect := Content.rect_of(id)
+		for tile: Vector2i in [rect.position + Vector2i(1, 0), rect.end - Vector2i(2, 1)]:
+			if sim.can_place("pot", tile, 0):
+				put("pot", tile)
+				break
+	await wait(1.0)
+	var lines: WheelLines = main.home.lines
+	check(lines._lines.size() == sim.state.home.terraces.size() - 1, "a rope to each terrace: %d" % lines._lines.size())
+	var high := Wheel.walls(sim)
+	for one: Dictionary in lines._lines:
+		for i in one.points.size() - 1:
+			check(not Wheel.is_in_the_way(high, lines._tile_at(one.points[i]), lines._tile_at(one.points[i + 1])), "no rope through the hut")
+			for k in 21:
+				var p := WheelLines.hangs(one.points[i], one.points[i + 1], k / 20.0)
+				var tile := Vector2i(lines._tile_at(p).round())
+				check(sim.terrace_of(tile) == "" or p.y - main.home.tile_middle(tile).y > 0.4, "a rope hangs clear of the ground at %s: %.2f" % [tile, p.y - main.home.tile_middle(tile).y])
+	var need := 0
+	for one: Dictionary in lines._lines:
+		need += maxi(1, roundi(one.to[-1] * 2.0 / lines._every))
+	check(lines._buckets.multimesh.visible_instance_count == need and need <= WheelLines.MOST, "every rope has its buckets: %d of %d" % [lines._buckets.multimesh.visible_instance_count, need])
+	print("%d ropes, %d buckets, %.1f m apart" % [lines._lines.size(), need, lines._every])
+	await picture("over_everything")
+	main.show_shelter(false)
+	check(not lines.is_visible_in_tree(), "from the front seat no rope is left hanging in the air")
+	main.show_shelter(true)
+	check(lines.is_visible_in_tree(), "and then they are back")

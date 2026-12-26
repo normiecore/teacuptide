@@ -1,10 +1,12 @@
 extends HomeSet
 ## Signs, pictures and curious things: what they do when they are touched. What is on a thing is kept in its own look:
 ## `picture` on a sign or a flag, `kind` on a statue, `shows` (a painting's id) in a frame, and `pegs` on a picture line,
-## each "", "painting:ID" or "flower:PLANT".
+## each "", "painting:ID" or "flower:PLANT". A frame may have `card` as well, the uid of a picture in the album, which goes
+## before `shows` for as long as it is on its page. With a few moments in the album a frame lays out what could go in it.
 
 const Drawn := preload("res://look/models/home/show.gd")
 const IDLE := {"fish_bowl": -0.55, "shell_mobile": 0.16}  ## How fast they turn when left alone, in radians a second.
+const CHOICE := 6  ## So many moments in the album, and a frame asks which picture. Before that it goes on to the next.
 const TURNS := {"fish_bowl": "fish", "shell_mobile": "ring"}
 
 var _turning := []  ## [uid, id] of everything that turns, looked up once a second.
@@ -16,6 +18,13 @@ var _striking := 0.0
 var _line := -1  ## The picture line something is being chosen for, and which peg.
 var _peg := 0
 var _seen: Image = null  ## What there was to see when it was touched.
+var _frame := -1  ## The frame something is being chosen for, or -1 while it is a line.
+var _small := {}  ## Pictures out of the album as they lie on the cloth.
+var _asked := {}  ## Cards whose picture is being drawn again, or could not be.
+
+
+func _ready() -> void:
+	PhotoModels.photo_of = _photo_of
 
 
 func touch(thing: Dictionary, at: Vector2) -> bool:
@@ -28,9 +37,9 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"cabinet":
 			used(thing)
 			game.uses._shelf(thing)
-		"picture_frame":
+		"picture_frame", "large_picture_frame":
 			var seen := Paintings.sight(game.look)  # As it was when the finger landed, before anybody walks into it.
-			go_to(thing, _next_picture.bind(thing, seen))
+			go_to(thing, _choose.bind(thing, seen) if Album.count(game.sim) >= CHOICE or not PhotoModels.card_of(game.sim, thing).is_empty() else _next_picture.bind(thing, seen))
 		"fish_bowl": go_to(thing, _feed.bind(thing))
 		"rock_pool": go_to(thing, _dip.bind(thing, _nearest(thing, Drawn.ANEMONES, at)))
 		"shell_mobile": go_to(thing, _spin.bind(thing))
@@ -38,6 +47,12 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"photo_line", "short_photo_line", "long_photo_line": _touch_line(thing, at)
 		_: return false
 	return true
+
+
+func new_home() -> void:
+	_frame = -1
+	_small.clear()
+	_asked.clear()
 
 
 func step(dt: float) -> void:
@@ -178,13 +193,19 @@ func _next_picture(thing: Dictionary, seen: Image) -> void:
 	var ids := Paintings.ids(sim)
 	var at := ids.find(before)
 	gesture("tie", 0.6)
-	var mine: String = own(thing, "mine", "")
 	if before != "":
-		game.arrange.changed(thing, _show_again.bind(int(thing.uid), before, mine, Paintings.all(sim).duplicate()))
+		_can_undo(thing)
 	if at + 1 < ids.size():
 		game.sound.effect("page", 1.1, 0.8)
 		keep(thing, "shows", ids[at + 1])
 		return
+	_paint(thing, seen)
+
+
+## The view from here goes in a frame.
+func _paint(thing: Dictionary, seen: Image) -> void:
+	var sim: Sim = game.sim
+	var mine: String = own(thing, "mine", "")
 	if mine != "" and not Paintings.is_shown(sim, mine, int(thing.uid)):
 		Paintings.remove(sim, mine)
 	var id := Paintings.add(sim, seen, game.clock.now())
@@ -194,9 +215,13 @@ func _next_picture(thing: Dictionary, seen: Image) -> void:
 	say("look", 3.6)
 
 
+func _can_undo(thing: Dictionary) -> void:
+	game.arrange.changed(thing, _show_again.bind(int(thing.uid), own(thing, "shows", ""), own(thing, "mine", ""), Paintings.all(game.sim).duplicate(), own(thing, "card")))
+
+
 ## Undo beside a frame: it shows what it did before the last touch, also if that had been painted over. `were` is all the
 ## paintings there were then.
-func _show_again(uid: int, before: String, mine: String, were: Array) -> void:
+func _show_again(uid: int, before: String, mine: String, were: Array, card: Variant = null) -> void:
 	var thing: Dictionary = game.sim.by_uid(uid)
 	if thing.is_empty():
 		return
@@ -213,9 +238,172 @@ func _show_again(uid: int, before: String, mine: String, were: Array) -> void:
 				i = first
 			first = i + 1
 		thing.look.mine = mine
+	_set_card(thing, card)
 	game.sound.effect("page", 0.95, 0.8)
 	game.hud.hush()
-	keep(thing, "shows", before)
+	thing.look.shows = before
+	_look_plain(thing)
+
+
+## With nothing in it that isn't its own it is like any other frame again, also in the satchel.
+func _look_plain(thing: Dictionary) -> void:
+	for part: String in ["shows", "mine"]:
+		if own(thing, part) == "":
+			thing.look.erase(part)
+	if thing.get("look") is Dictionary and thing.look.is_empty():
+		thing.erase("look")
+	game.sim.dirty = true
+	game.home.refresh()
+
+
+# --- Pictures out of the album -----------------------------------------------------------------------------------
+
+
+func _choose(thing: Dictionary, seen: Image) -> void:
+	_seen = seen
+	_frame = int(thing.uid)
+	lay_out()
+	say("frame", 3.0)
+	_draw_small()
+
+
+## The number of the picture only, so one picture can hang in several frames and is never kept twice.
+func _set_card(thing: Dictionary, uid: Variant) -> void:
+	if not thing.get("look") is Dictionary:
+		thing.look = {}
+	if uid == null:
+		thing.look.erase("card")
+	else:
+		thing.look.card = int(uid)
+
+
+func _fill_frame(cloth: Cloth, thing: Dictionary) -> void:
+	var sim: Sim = game.sim
+	var up := PhotoModels.card_of(sim, thing)
+	var under: Dictionary = Paintings.by_id(sim, own(thing, "shows", ""))
+	if not up.is_empty():  # How it comes off again.
+		cloth.things.append({"kind": "before", "id": "before", "picture": _picture(under if not under.is_empty() else {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}),
+			"under": line("before_under"), "name": line("before")})
+	var cards: Array = Album.cards(sim).filter(func(c: Dictionary) -> bool: return int(c.uid) != int(up.get("uid", -1)))
+	cards.reverse()
+	for c: Dictionary in cards:
+		cloth.things.append({"kind": "card", "id": str(int(c.uid)), "picture": _small.get(int(c.uid), _blank()), "under": Postcards._date(c.t), "name": _who(c.who[0])})
+	if _seen != null:
+		cloth.things.append({"kind": "view", "id": "view", "picture": _picture({"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": Paintings.dabs_of(_seen)}), "under": line("view_under"), "name": line("view")})
+	var paintings := Paintings.all(sim).filter(func(p: Dictionary) -> bool: return p.id != under.get("id"))
+	paintings.reverse()
+	for p: Dictionary in paintings:
+		cloth.things.append({"kind": "painting", "id": p.id, "picture": _picture(p), "under": line("painting_under"), "name": line("painting")})
+
+
+## Whoever is in a picture, short enough to go under it.
+func _who(key: String) -> String:
+	var sim: Sim = game.sim
+	var id := key.get_slice(":", 1)
+	if key.begins_with("crab:"):
+		var crab := sim.crabs.by_uid(int(id))
+		return line("card") if crab.is_empty() else sim.crabs.name_of(crab)
+	for c: Dictionary in Kin.of(sim).get("mine", []):
+		if Kin.key(c) == key:
+			return c.name if c.name != "" else Wildlife.all()[c.id].name
+	return Wildlife.all()[id].name if Wildlife.all().has(id) else line("card")
+
+
+## The pictures come one after another while the cloth is open, so that it never waits for a hundred of them.
+func _draw_small() -> void:
+	var uid := _frame
+	var cards := Album.cards(game.sim).duplicate()
+	cards.reverse()
+	for card: Dictionary in cards:
+		if _small.has(int(card.uid)):
+			continue
+		await get_tree().process_frame
+		if not _is_choosing(uid):
+			return
+		_lay_small(card, game.album.picture(card))
+	for card: Dictionary in cards:  # Those that aren't on this phone take longer.
+		if _small.has(int(card.uid)) or _asked.has(int(card.uid)):
+			continue
+		var got := [false]
+		_draw_again(card, func() -> void: got[0] = true)
+		while not got[0]:
+			await get_tree().process_frame
+			if not _is_choosing(uid):
+				return
+
+
+func _is_choosing(uid: int) -> bool:
+	return is_inside_tree() and _frame == uid and game.hud.cloth.open and game.satchel.mode == "home:" + set_name
+
+
+func _lay_small(card: Dictionary, picture: Texture2D) -> void:
+	if picture == null:
+		return
+	_small[int(card.uid)] = _as_small(picture.get_image())
+	if _is_choosing(_frame):
+		for t: Dictionary in game.hud.cloth.things:
+			if t.kind == "card" and t.id == str(int(card.uid)):
+				t.picture = _small[int(card.uid)]
+				game.hud.cloth.queue_redraw()
+
+
+static func _as_small(picture: Image) -> Texture2D:
+	var out := Image.create_empty(112, 112, false, Image.FORMAT_RGBA8)
+	var mount := PhotoModels.mounted(picture, Vector2i(92, 108), 0.92)
+	mount.convert(Image.FORMAT_RGBA8)
+	out.blit_rect(mount, Rect2i(0, 0, 92, 108), Vector2i(10, 2))
+	return ImageTexture.create_from_image(out)
+
+
+## A mount with nothing on it yet.
+func _blank() -> Texture2D:
+	if not _small.has(-1):
+		var none := Image.create_empty(316, 380, false, Image.FORMAT_RGB8)
+		none.fill(Color("dfe6df"))
+		_small[-1] = _as_small(none)
+	return _small[-1]
+
+
+## For PhotoModels: the picture of a card if it is on this phone. If not it is drawn again, and hangs there once it is done.
+func _photo_of(card: Dictionary) -> Texture2D:
+	var picture: Texture2D = game.album.picture(card)
+	if picture == null and not _asked.has(int(card.uid)):
+		_draw_again.call_deferred(card)
+	return picture
+
+
+func _draw_again(card: Dictionary, then := Callable()) -> void:
+	_asked[int(card.uid)] = true
+	game.album.want(card, func(picture: Texture2D) -> void:
+		if picture and is_inside_tree():
+			_asked.erase(int(card.uid))
+			PhotoModels.keep(card, picture)
+			_lay_small(card, picture)
+			game.home.refresh()
+		if then.is_valid():
+			then.call())
+
+
+func _put_in_frame(choice: Dictionary) -> void:
+	var thing: Dictionary = game.sim.by_uid(_frame)
+	if thing.is_empty() or Sizes.kind(Hanging.of(thing.id)) != "picture_frame":
+		return
+	_can_undo(thing)
+	gesture("tie", 0.6)
+	if choice.kind == "card":
+		game.sound.effect("page", 1.1, 0.8)
+		_set_card(thing, int(choice.id))
+		game.sim.dirty = true
+		game.home.refresh()
+		return
+	_set_card(thing, null)
+	if choice.kind == "view":
+		_paint(thing, _seen)
+		return
+	game.sound.effect("page", 1.1, 0.8)
+	if choice.kind == "painting":
+		thing.look.shows = choice.id
+	_look_plain(thing)
 
 
 func _touch_line(thing: Dictionary, at: Vector2) -> void:
@@ -239,6 +427,7 @@ func _fill_peg(thing: Dictionary, i: int) -> void:
 		if Drawn.pegged(thing)[i] != "":
 			return
 		_line = int(thing.uid)
+		_frame = -1
 		_peg = i
 		lay_out()
 		say("line", 3.0), false)
@@ -279,6 +468,9 @@ func _hang(thing: Dictionary, i: int, what: String) -> void:
 
 
 func fill(cloth: Cloth) -> void:
+	if _frame >= 0:
+		_fill_frame(cloth, game.sim.by_uid(_frame))
+		return
 	if _seen != null:
 		cloth.things.append({"kind": "view", "id": "view", "picture": _picture({"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": Paintings.dabs_of(_seen)}),
 			"under": line("view_under"), "name": line("view")})
@@ -305,6 +497,9 @@ static func _picture(painting: Dictionary) -> Texture2D:
 
 func act(choice: Dictionary) -> void:
 	game.hud.cloth.open = false
+	if _frame >= 0:
+		_put_in_frame(choice)
+		return
 	var thing: Dictionary = game.sim.by_uid(_line)
 	if not Drawn.PEGS.has(thing.get("id")) or _peg >= Drawn.pegged(thing).size() or Drawn.pegged(thing)[_peg] != "":
 		return

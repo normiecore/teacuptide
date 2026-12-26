@@ -375,7 +375,7 @@ func _sit() -> void:
 	if here == tile and game.walker.is_seated() and game.person.position.distance_to(SEAT.origin) < 0.1:
 		return
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
-		if on:
+		if on or game.pastimes.named("open_sea").on:
 			game.walker.take_seat(SEAT, "sit"))
 
 
@@ -444,7 +444,7 @@ func step(dt: float) -> void:
 		return
 	now += dt
 	_tell_of_rod()
-	if is_away():
+	if is_away() or game.pastimes.named("open_sea").on:  # That has a rod of its own on this foot.
 		_stand_alone()
 		return
 	if not on and game.shore and stage == ROD and low == goal:
@@ -851,13 +851,18 @@ func _stand_alone() -> void:
 
 func bring_back() -> void:
 	Fishing.take_along(game.sim, false)
+	on_foot()
+	game.sound.effect("wood" if game.sound.has("wood") else "tap", 0.9, 0.5)
+
+
+## The rod with the cup on it stands where it always did.
+func on_foot() -> void:
 	_rod.visible = true
 	_string.visible = true
 	_sling.visible = true
 	_rod.rotation.y = ASIDE
 	_tip_was = Vector3.INF
 	_place(0.0)
-	game.sound.effect("wood" if game.sound.has("wood") else "tap", 0.9, 0.5)
 
 
 ## Said by Nipper when it is the turn of it, once, and only at home, where the rod is.
@@ -870,6 +875,8 @@ func _tell_of_rod() -> void:
 
 
 func also() -> Dictionary:
+	if game.pastimes.named("open_sea").is_open() and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held:
+		return {"say": game.words.fishing.sea, "do": game.pastimes.named("open_sea").start}
 	return {"say": game.words.fishing.along, "do": _take_along} if Fishing.is_open(game.sim) and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held else {}
 
 

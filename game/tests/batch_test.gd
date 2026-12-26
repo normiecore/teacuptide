@@ -50,11 +50,40 @@ func _initialize() -> void:
 	_join(large)
 	check(large.batch.is_joined() and lawn.layers == 0 and not Look.shade_of(lawn).visible and large.batch._groups.lawn.piece.mesh != null, "and then joined like things are, its shadow too")
 
+	_shadows(large)
 	_as_seen(look)
 	_by_parts()
 	_eye_moves(look)
 	print("ok" if failures.is_empty() else "FAILED\n  " + "\n  ".join(failures))
 	quit(1 if failures else 0)
+
+
+## Shadows are drawn in fewer pieces than what throws them, with nothing lost and nothing thrown twice.
+func _shadows(home: Dictionary) -> void:
+	var batch: Batch = home.batch
+	var all := func(only_seen: bool) -> Array:
+		var out := []
+		for g: Dictionary in batch._groups.values():
+			if g.shade.mesh and (g.shade.visible or not only_seen):
+				out.append(g.shade)
+		for w: Dictionary in batch._wide.values() if only_seen else []:
+			if w.node.visible:
+				out.append(w.node)
+		return out
+	var sum := func(of: Array) -> int: return of.reduce(func(so_far: int, p: MeshInstance3D) -> int: return so_far + _len(p), 0)
+	var apart: Array = all.call(false)
+	var thrown: Array = all.call(true)
+	check(thrown.size() < apart.size() * 0.5, "%d shadows for %d patches" % [thrown.size(), apart.size()])
+	check(sum.call(thrown) == sum.call(apart), "which is all of them, once")
+	var g: Dictionary = batch._groups[Batch.patch_of(home.things[0].position)]
+	batch.disturb(0)
+	check(sum.call(all.call(true)) == sum.call(all.call(false)) and g.shade.mesh == null, "a touch gives its neighbours their own again at once")
+	_join(home)
+	check(sum.call(all.call(true)) == sum.call(apart) and all.call(true).size() == thrown.size(), "and then they are joined as before")
+	var other: Dictionary = batch._groups.values()[0]
+	other.dark = false
+	batch._cast(other)
+	check(sum.call(all.call(true)) == sum.call(apart) - _len(other.shade), "and what can't fall in the picture isn't drawn")
 
 
 ## What is drawn of things by where they are in the picture.

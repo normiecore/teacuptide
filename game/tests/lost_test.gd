@@ -8,7 +8,7 @@ const DAY := 86400.0
 
 func play() -> void:
 	light("day")
-	var ids: Array = Favours.all().keys().filter(Favours.is_lost)
+	var ids: Array = Favours.all().keys().filter(func(id: String) -> bool: return Favours.is_lost(id) and not Favours.is_washed(id))
 	check(ids.size() == 6, "six people have lost something")
 	var now: float = main.clock.now()
 	var clean: Dictionary = sim.state.duplicate(true)

@@ -46,10 +46,15 @@ const LEGS_ASIDE := 0
 const ARMS_ASIDE := 6
 const FEELERS_ASIDE := 8
 # The joints of the limbs: three for each leg, then four for each arm.
+const STEPS := 300.0  ## From one size of shell to the next, each too small to see.
 const ARM := 18
 const LIMB_PIECES := [[0, 1, 2, 6, 7, 8, 12, 13, 14], [3, 4, 5, 9, 10, 11, 15, 16, 17], [18, 19, 20, 21], [22, 23, 24, 25]]  ## The limbs are drawn as these: the legs of each side, and each arm.
 
 var back := Node3D.new()
+var grown := 0.0  ## How far its shell has grown, see grow().
+var _growing := {}  ## The next step of that, while it is being made: {task, amount, parts, shade}.
+var _sizes := {}  ## What the shells it is between are made of.
+var _shell: MeshInstance3D
 var tuck_for := 0.0  ## Seconds left hiding in the shell.
 var peek := 0.0  ## 0 is eyes at rest, 1 is eyes raised over the edge of the home.
 var lean := 0.0  ## Turns the body towards where it would like to go.
@@ -149,10 +154,68 @@ func build(look: Look) -> void:
 	back.scale = Vector3.ONE / SIZE
 
 
+## Its shell as far as it has grown (Grown.amount()), asked on every frame. Between two sizes it is put together out of both,
+## beside the game, a little further each time: the points are the same ones, moved.
+func grow(amount: float) -> void:
+	if not _growing.is_empty():
+		if not WorkerThreadPool.is_task_completed(_growing.task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_growing.task)
+		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount)
+		_growing = {}
+	amount = snappedf(amount, 1.0 / STEPS)
+	if amount == grown or _shell == null:
+		return
+	if amount == floorf(amount):
+		var made := Sculpt.mesh("crab_shell" if amount == 0.0 else "crab_shell_%d" % int(amount))
+		_wear(made, Look.shade_mesh(made), amount)
+		_sizes = {}
+		return
+	var made := [null, null]  # The other thread writes here and in the sizes, which nobody else reads while it runs.
+	var job := {"amount": amount, "made": made}
+	var sizes := _sizes
+	var kept := {}  # Asked for here: reading files is not for the other thread.
+	for size: int in [floori(amount), ceili(amount)]:
+		kept[size] = Sculpt.mesh("crab_shell" if size == 0 else "crab_shell_%d" % size).get_meta("from")
+	job.task = WorkerThreadPool.add_task(func() -> void:
+		for size: int in kept:
+			if not sizes.has(size):
+				sizes[size] = Better.read(kept[size])
+		var parts := _between(sizes[floori(amount)], sizes[ceili(amount)], amount - floorf(amount))
+		made[0] = parts
+		made[1] = Better.rough_arrays(parts[0], Better.shade_of(parts)))
+	_growing = job
+
+
+func _wear(made: Mesh, shade: Mesh, amount: float) -> void:
+	grown = amount
+	_shell.mesh = made
+	Look.shade_of(_shell).mesh = shade
+
+
+static func _between(from: Array, to: Array, part: float) -> Array:
+	var out: Array = to.duplicate()
+	out[0] = to[0].duplicate()
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		var a: PackedVector3Array = from[0][slot]
+		var b: PackedVector3Array = to[0][slot].duplicate()
+		for i in b.size():
+			b[i] = a[i].lerp(b[i], part)
+		out[0][slot] = b
+	return out
+
+
+func _exit_tree() -> void:
+	if not _growing.is_empty():
+		WorkerThreadPool.wait_for_task_completion(_growing.task)
+		_growing = {}
+
+
 func _build_shell() -> void:
 	var made := Sculpt.mesh("crab_shell")
 	if made:
-		Look.lighten_shadow(_look.put_mesh(made, _body))
+		_shell = _look.put_mesh(made, _body)
+		Look.lighten_shadow(_shell)
 		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
@@ -340,6 +403,11 @@ func limbs() -> Array:
 		var size: float = CLAWS[(i - ARM) / 4] if i >= ARM and (i - ARM) % 4 >= 2 else 1.0
 		out.append([_limbs.global_transform * Transform3D(to.basis.scaled_local(Vector3.ONE * size), to * _drawn_at[i]), _boxes[i]])
 	return out
+
+
+## The same for its head.
+func head() -> Array:
+	return [_face.global_transform * _face.of(HEAD), _head_box]
 
 
 ## Its face is one drawing and its limbs are four, and the graphics chip takes on each of them whole however little of it is

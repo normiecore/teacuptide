@@ -11,7 +11,7 @@ extends RefCounted
 
 const MOST := 3  ## For each room, and for the garden. The player chooses which one goes.
 const GARDEN := "garden"
-const STAYS := [Friends.PARCEL, Bond.SHELL, "clay_nest", "clay_bowl"]  ## Somebody's own, or not yet opened. They are never put away for the player.
+const STAYS := [Friends.PARCEL, Bond.SHELL, Carry.PILE, "clay_nest", "clay_bowl"]  ## Somebody's own, or not yet opened. They are never put away for the player.
 
 
 static func ensure(sim: Sim) -> void:
@@ -59,7 +59,7 @@ static func drop(sim: Sim, i: int) -> void:
 static func line(sim: Sim) -> String:
 	var out := PackedStringArray()
 	for thing: Dictionary in movable(sim):
-		if thing.id == Friends.PARCEL:
+		if thing.id in [Friends.PARCEL, Carry.PILE]:
 			continue
 		var skin := _skin_of(thing)
 		out.append("%s,%d,%d,%d,%d,%s;" % [thing.id, thing.tile[0], thing.tile[1], int(thing.get("turn", 0)), thing.uid, "" if "," in skin or ";" in skin else skin])
@@ -95,7 +95,7 @@ static func is_now(sim: Sim, layout: Dictionary) -> bool:
 		then["%s,%d,%d,%d" % [part.id, part.tile.x, part.tile.y, part.turn]] = true
 	var n := 0
 	for thing: Dictionary in movable(sim):
-		if thing.id == Friends.PARCEL:
+		if thing.id in [Friends.PARCEL, Carry.PILE]:
 			continue
 		n += 1
 		if not then.has("%s,%d,%d,%d" % [thing.id, thing.tile[0], thing.tile[1], int(thing.get("turn", 0))]):
@@ -404,9 +404,12 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	thing.merge({"id": g.full.id, "uid": g.uid, "tile": g.tile.duplicate(), "turn": g.turn}, true)
 	if g.full.has("on"):
 		thing.on = g.full.on
+	if thing.id == "diver_helmet" and g.full.get("look") is Dictionary:  # The water is still in it.
+		thing.look = g.full.look.duplicate(true)
 	sim.state.home.items.append(thing)
 	if Sizes.kind(thing.id) == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)
+	Blankets.thing_back(sim, int(thing.uid))
 	if thing.id == "feeder" and thing.get("look") is Dictionary:
 		thing.look.eats_utc = null  # As Sim.place_stored does.
 	MakeSpace._fill_again(sim, thing, g)

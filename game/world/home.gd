@@ -3,7 +3,7 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
+const TOP := {"above_terrace_4": 15.15, "terrace_4": 12.85, "above_terrace_5": 12.70, "terrace_5": 10.4, "above_terrace_6": 12.70, "terrace_6": 10.4, "above_terrace_7": 11.20, "terrace_7": 8.9, "above_terrace_8": 11.30, "terrace_8": 9.0, "above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -60,7 +60,7 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		else:
+		elif id not in Grown.GROUND:
 			_show_crust(id)
 	_build_ladder()
 	refresh()
@@ -402,6 +402,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
+var calm := false  ## Less movement was asked for: washing hardly stirs. Refresh after changing it.
 const RAIL := Vector3(-0.02, 1.37, -0.185)  ## Where a garment hangs on a towel rail, in front of the towel.
 const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look", "other", "woven"]
 
@@ -417,6 +418,7 @@ func _what_is_on(item: Dictionary) -> String:
 	if item.id == Cups.DRESSER:
 		out += str(Cups.on_shelf(sim))
 	if Hanging.of(item.id) in Laundry.LINES:
+		out += "~" if calm else ""
 		var hung := Wardrobe.on_line(sim, int(item.uid))
 		for peg: int in hung:
 			out += " %d%s" % [peg, Wardrobe.look_of(hung[peg])]
@@ -478,6 +480,8 @@ func _ground_things() -> void:
 			if sim.content.layer_of(thing.id) in [Content.LAND, Content.SURFACE, Content.HOUSE]:
 				continue
 			var shape := "" if thing.has("stage") else drawn(thing)
+			if shape == "picnic_blanket~bare":
+				continue  # Only its small basket stands there.
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
@@ -510,7 +514,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			var hung := Wardrobe.on_line(sim, uid)
 			for peg: int in hung:
 				var worn := Wardrobe.look_of(hung[peg])
-				_look.put_mesh(ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn), node, ObjectModels.peg(peg, thing.id))
+				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
+				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.lift(int(worn.get("wet", 0)), calm)), node, ObjectModels.peg(peg, thing.id))
 		if Loft.built(thing) == Loft.ROOF:
 			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
 			vane.position = BuildModels.VANE
@@ -521,7 +526,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for hung: Dictionary in Wardrobe.on_line(sim, uid).values():
 				var worn := Wardrobe.look_of(hung)
 				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
-				_look.put_mesh(cloth, node, RAIL - Vector3(0, 0, cloth.get_aabb().position.z))
+				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.INDOORS), node, RAIL - Vector3(0, 0, cloth.get_aabb().position.z))
 		if Sites.is_site(thing.id):
 			for piece: Dictionary in SiteModels.up(sim.content, thing):
 				_look.put_mesh(piece.mesh, node)
@@ -540,18 +545,25 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			var pots := Shelf.pots(thing)
 			for place: int in pots:
 				var pot := PotteryModels.of(pots[place])
-				_look.put_mesh(pot, node).transform = Shelf.stand(thing, places[place], pot.get_aabb(), true)
+				var part := _look.put_mesh(pot, node)
+				part.transform = Shelf.stand_pot(thing, places[place], pot.get_aabb(), pots[place])
+				part.set_meta("pot", place)
 		if thing.get("holds") != null:
-			var held: Dictionary = thing.holds
-			var part := _look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.plate(thing.id))
-			if held.kind == "keepsake":
-				part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
-			if held.kind == "gift":  # A plant is taller than a table wants.
-				part.scale = Vector3.ONE * 0.6
-				part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6
+			lay_on(node, thing, _look)
 	things[uid] = node
 	_batch.disturb(uid)
 	_shown[uid] = state
+
+
+## What lies on a table in the place for a dish.
+static func lay_on(node: Node3D, thing: Dictionary, look: Look) -> void:
+	var held: Dictionary = thing.holds
+	var part := look.put_mesh(FoodModels.bowl(held.id) if held.kind == "dish" else (PlantModels.gift(held.id) if held.kind == "gift" else FoodModels.keepsake(held.id)), node, ObjectModels.plate(thing.id))
+	if held.kind == "keepsake":
+		part.scale = Vector3.ONE * Shelf.scale_of(thing, FoodModels.keepsake(held.id).get_aabb().size)
+	if held.kind == "gift":  # A plant is taller than a table wants.
+		part.scale = Vector3.ONE * 0.6
+		part.position.y -= PlantModels.gift(held.id).get_aabb().position.y * 0.6
 
 
 ## Something in the hand is drawn as something else until it is let go. Returns what it is drawn as.
@@ -601,6 +613,11 @@ func pop(uid: int, strength := 0.16, bright := true) -> void:
 		if part is MeshInstance3D:
 			part.set_instance_shader_parameter("flash", 0.8)
 			tween.parallel().tween_method(func(v: float) -> void: part.set_instance_shader_parameter("flash", v), 0.8, 0.0, 0.5)
+
+
+## Its parts are about to move, so it is drawn by itself until it has been still for a while.
+func wake(uid: int) -> void:
+	_batch.disturb(uid)
 
 
 ## A new movement for a thing, in place of any it is still making.
@@ -835,6 +852,10 @@ func _show_crust(id: String) -> void:
 
 func _show_sprouts() -> void:
 	ground._show_sprouts()
+
+
+func show_ledge(now: float) -> void:
+	ground.show_ledge(now)
 
 
 func crust_under(origin: Vector3, direction: Vector3) -> String:

@@ -160,6 +160,17 @@ static func eaten(sim: Sim, now: float, dish := "") -> String:
 	return begun
 
 
+## A cup of tea is empty. Hot, it warms. Cold, watering does more good for as long, as after greens.
+static func drunk(sim: Sim, now: float, cold: bool) -> void:
+	var k: Dictionary = sim.state.kitchen
+	if cold:
+		var goods: Dictionary = k.get_or_add("good_utc", {})
+		goods.greens = maxf(now + HOT, float(goods.get("greens", 0.0)))
+	else:
+		k.hot_until_utc = now + HOT if k.hot_until_utc == null else maxf(now + HOT, float(k.hot_until_utc))
+	sim.dirty = true
+
+
 ## Whether something of GOODS is at work.
 static func does(sim: Sim, good: String, now: float) -> bool:
 	return now < float(sim.state.get("kitchen", {}).get("good_utc", {}).get(good, 0.0))

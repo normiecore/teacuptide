@@ -98,6 +98,11 @@ func _show_act(n: int) -> void:
 	_act_left = {"habit": 6.0, "gentle": 4.2, "rest": 2.6}[act]
 
 
+## Fish have long names, so there are fewer of them side by side.
+func _across() -> int:
+	return super() if tab != "fish" else 3 if Paper.text < 1.1 else 2
+
+
 # --- Everybody ----------------------------------------------------------------------------------------------------
 
 
@@ -113,9 +118,10 @@ func show_kinds() -> void:
 	grid.add_theme_constant_override("h_separation", 0)
 	grid.add_theme_constant_override("v_separation", 6)
 	_scroll().add_child(grid)
+	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.all()[id].name))
 	for i in ids.size():
 		var met := Wildlife.has_met(play.game.sim, ids[i])
-		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i])))
+		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i]), two_lines))
 	_foot("kinds:" + tab)
 
 
@@ -175,6 +181,7 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words("%s.%s Met on %s." % [HOW_OFTEN[a.often], where, _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
+	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
 	_offer_light(a, body)
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))

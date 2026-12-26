@@ -267,7 +267,7 @@ func case_any_name_at_all_is_said_as_it_was_typed() -> void:
 				var text: String = main.words.guide[id].get(how, "")
 				if "{crab}" not in text:
 					continue
-				main.nipper.say(main.nipper._fill(text, {"words": {"thing": "taro", "gift": "lime", "place": "Long Sand", "animals": "an animal", "when": "tomorrow", "moved": "an animal has", "who": "A gull", "wants": "a perch", "drop": "drops by"}, "have": 1, "need": 2}))
+				main.nipper.say(main.nipper._fill(text, {"words": {"thing": "taro", "gift": "lime", "place": "Long Sand", "animals": "an animal", "when": "tomorrow", "moved": "an animal has", "who": "A gull", "wants": "a perch", "drop": "drops by", "where": "at the back"}, "have": 1, "need": 2}))
 				var said: String = main.hud.toast_text()
 				check((name in said or shown in said) and (name.contains("{") or not said.contains("{")), "\"%s\" is said in guide.%s.%s: \"%s\"" % [name, id, how, said])
 		sim.state.bag.gifts["taro"] = 1

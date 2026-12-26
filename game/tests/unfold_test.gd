@@ -38,4 +38,6 @@ func _initialize() -> void:
 	check(not Unfold.knows(sim, "creek"), "what nothing has led to doesn't come")
 	Unfold.met_alone(sim, "creek", now)
 	check(Unfold.knows(sim, "creek"), "somebody who found it needn't be told")
+	var bricks: Array = content.objects.keys().filter(func(id: String) -> bool: return {"seen": "made:bricks"} in content.objects[id].get("after", []) and Unfold.turn_of(sim, id) == 0)
+	check(bricks == ["brick_path"], "the first bricks bring paving at once, and the rest one at a time: %s" % [bricks])
 	quit(mini(failed, 1))

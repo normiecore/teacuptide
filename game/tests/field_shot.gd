@@ -24,7 +24,7 @@ func _set_up(main: Node, shot: String) -> void:
 			if how == "full":
 				Fields.let_in(sim, now)
 		while Fields.plough(sim, place) >= 0:
-			if how == "half" and Fields.rows(sim, place) >= Fields.SHAPE[place].y - 1:
+			if how == "half" and Fields.rows(sim, place) >= Fields.ROWS[place].size() - 1:
 				break
 		for b: String in Fields.ploughed(sim, place):
 			var id: String = DRY[place][(Fields.row_of(b) + (1 if how == "full" and int(b.get_slice("_", 1)) > 2 else 0)) % 4]

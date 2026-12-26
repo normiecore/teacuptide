@@ -10,7 +10,7 @@ const TABLE := "dining_table"
 const TABLES := ["dining_table", "round_table", "long_dining_table"]  ## Its sizes: for four, for two, and for six.
 const CUPBOARD := "dish_cupboard"
 const CHAIRS := ["dining_chair", "log_stool", "armchair"]  ## What stands high enough to eat from there.
-const WARE := ["clay_bowl", "clay_plate"]  ## Off the potter's wheel. Mended plates go in too.
+const WARE := ["clay_bowl", "clay_plate", "clay_cup"]  ## Off the potter's wheel. Mended plates go in too.
 const ON_PLATES := ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey"]  ## Shapes of food that lie on a plate.
 const IN_CUPS := ["tea", "drink"]
 
@@ -118,9 +118,12 @@ static func ware_of(sim: Sim, dish: Variant) -> Dictionary:
 	return {}
 
 
+static var poured := []  ## Cups that are out for tea, as in `ware`. Never saved: play/tea_table.gd puts them back.
+
+
 ## Which places of a cupboard are bare because what belongs there is on a table.
 static func out_of(sim: Sim, cupboard: Dictionary) -> Array:
-	var out := []
+	var out := poured.filter(func(c: Array) -> bool: return c[0] == int(cupboard.uid)).map(func(c: Array) -> int: return c[1])
 	for table: Dictionary in tables(sim):
 		for dish: Variant in Holds.on(table):
 			if not ware_of(sim, dish).is_empty() and int(dish.ware[0]) == int(cupboard.uid):
@@ -137,22 +140,26 @@ static func serve(sim: Sim, table: Dictionary, place: int) -> void:
 	var wanted := served_in(dish.id)
 	if wanted == "cup":
 		return
-	var plate := []
+	var found := free_ware(sim, wanted)
+	if found.is_empty() and wanted == "bowl":
+		found = free_ware(sim, "plate")
+	if not found.is_empty():
+		dish.ware = found
+		sim.dirty = true
+
+
+## The first bowl, plate or cup of the player's own that stands in a cupboard and isn't out on a table: [uid of the cupboard,
+## its place there], as in a dish's `ware`, or [].
+static func free_ware(sim: Sim, wanted: String) -> Array:
 	for cupboard: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == CUPBOARD):
 		var gone := out_of(sim, cupboard)
 		var on := Holds.on(cupboard)
 		for i in on.size():
-			if on[i] == null or i in gone or not is_ware(on[i].kind, on[i].id):
+			if on[i] == null or i in gone or not is_ware(on[i].kind, on[i].id) or on[i].get("item") is Dictionary and Arranging.holds_any(on[i].item):
 				continue
-			if (on[i].id == "clay_bowl") == (wanted == "bowl"):
-				dish.ware = [int(cupboard.uid), i]
-				sim.dirty = true
-				return
-			if on[i].id != "clay_bowl" and plate.is_empty():
-				plate = [int(cupboard.uid), i]
-	if not plate.is_empty():
-		dish.ware = plate
-		sim.dirty = true
+			if {"clay_bowl": "bowl", "clay_cup": "cup"}.get(on[i].id, "plate") == wanted:
+				return [int(cupboard.uid), i]
+	return []
 
 
 # --- Clearing away ----------------------------------------------------------------------------------------------------
@@ -205,7 +212,7 @@ static func bowls_in(thing: Dictionary) -> Array:
 static func take_all(sim: Sim, bowls: Array) -> bool:
 	var got := []
 	for bowl: Dictionary in bowls:
-		var one := take_stored(sim, Sim.look_key(bowl))
+		var one := take_stored(sim, Sim.look_key(ClayThings.emptied(bowl)))
 		if one.is_empty():
 			sim.state.bag.stored_items.append_array(got)
 			return false

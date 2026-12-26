@@ -4,7 +4,7 @@ extends Node
 ## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
 ## the satchel's place. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -161,6 +161,11 @@ func _step_also(dt: float) -> void:
 
 
 ## Smaller for a long one in large words, rather than under the way out.
+## Wool, or anything else that is spun, has just been collected: {material: rows}.
+func wool_came(got: Dictionary) -> void:
+	named("knitting").came(got)
+
+
 func _points() -> int:
 	var points := Paper.pt(20)
 	var room: float = _next.get_viewport_rect().size.x - BESIDE * 2.0 - (44.0 if _step.has("do") else 0.0)
@@ -204,6 +209,7 @@ func leave() -> void:
 	was.on = false
 	was.ended()
 	game.hud.hush()
+	game.hud.hushed = game.quiet.hushes()  # Or whatever is said on the way out is kept back.
 	game.set_mode(game.Mode.SHORE if game.shore else game.Mode.HOME)
 	if not game.shore:  # The garden as they had it.
 		game.view.turn = _before.get("turn", 0.0)
@@ -305,7 +311,10 @@ func _has_also(at: Vector2) -> bool:
 
 func use(thing: Dictionary) -> bool:
 	if game.rooms.on():  # The tray, the basket and the bucket want the garden round them.
-		if thing.get("id") in ["mending_tray", "knitting_basket", "ferry_bucket"]:
+		if thing.get("id") == Fleece.BASKET:  # Sewing can be done anywhere, and says that knitting can't.
+			game.dressing.touch_basket(thing)
+			return true
+		if thing.get("id") in ["mending_tray", "ferry_bucket"]:
 			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name() if thing.id == "ferry_bucket" else game.words.quiet.indoors)
 			return true
 		return false
