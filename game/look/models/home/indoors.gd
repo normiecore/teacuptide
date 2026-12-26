@@ -21,6 +21,15 @@ const KETTLE := Vector3(0.07, 1.02, 0.09)  ## The top of the one on the stove, w
 const HONEY := Color("c98f55")
 
 
+static func state(thing: Dictionary, sim: Sim) -> String:
+	return Blankets.code_on(sim, int(thing.get("uid", 0))) if thing.id in Blankets.BEDS else ""
+
+
+static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
+	if thing.id in Blankets.BEDS:
+		BlanketModels.dress(node, thing, look, sim)
+
+
 ## A bed whose quilt is in the wash stands there without it.
 static func drawn(thing: Dictionary, sim: Sim) -> String:
 	return Linen.drawn(sim, thing, ObjectModels.shown_as(thing.id, sim.is_on(thing)))

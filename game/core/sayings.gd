@@ -6,6 +6,7 @@ extends RefCounted
 
 const TOLD := "~ "  ## A line that begins with this tells about somebody. Any other is what they say themselves. See ui/bubble.gd.
 
+static var _one_row: RegEx
 static var _more: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sayings.json"))
 
 
@@ -31,6 +32,13 @@ static func _in_turn(sim: Sim, key: String, lines: Array) -> String:
 	said[key] = times + 1
 	sim.dirty = true
 	return lines[times % lines.size()]
+
+
+## The same for one row: "1 row" and "1 more row", where the words were written for many.
+static func rows(text: String) -> String:
+	if _one_row == null:
+		_one_row = RegEx.create_from_string("(?<![0-9])1 (more )?rows")
+	return _one_row.sub(text, "1 $1row", true)
 
 
 ## The same with a capital in front, for the start of a sentence.

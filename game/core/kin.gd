@@ -455,7 +455,7 @@ static func _bring(sim: Sim, c: Dictionary, now: float) -> void:
 	var area: String = sim.content.places[place].area
 	var seeds: Array = sim.content.plants.keys().filter(func(id: String) -> bool:
 		var about_it: Dictionary = sim.content.plants[id]
-		return about_it.area == area and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
+		return about_it.area == area and Fleece.grows(sim, id) and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
 	var pick := absi(hash("%s %d %d" % [sim.state.save_id, int(c.uid), int(c.cared)]))
 	if not seeds.is_empty() and pick % 3 > 0:
 		var seed_: String = seeds[pick % seeds.size()]

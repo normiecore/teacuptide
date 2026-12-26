@@ -363,6 +363,7 @@ func gathered(got: Dictionary, from: Callable) -> void:
 		said = said.slice(0, -rest)
 		said.append(game.words.fields.and_more % rest)
 	game.hud.got("\n".join(said))
+	game.pastimes.wool_came(Fleece.of_heads(Fleece.COTTON, int(n.get(Fleece.COTTON, 0))))
 
 
 # --- For the button beside a plant (play/wild.gd) ---------------------------------------------------------------------------

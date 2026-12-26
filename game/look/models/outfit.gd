@@ -10,6 +10,7 @@ extends RefCounted
 
 const HAT := 0.36  ## How wide a head hats are drawn for, from its middle.
 const FINE := 0.0016  ## Detail smaller than this is left out: these are small things on small animals.
+const SHAWLS := ["shawl", "knit_shawl", "knit_lace", "knit_collar"]
 const HANGS := ["scarf", "neckerchief"]  ## Long enough in front to touch the ground.
 
 ## Where clothes sit on each kind of animal, at rest, in its own space.
@@ -50,7 +51,7 @@ static var _worn := {}
 
 ## Which slots stay on this kind of animal.
 static func slots(id: String) -> Array:
-	return SEATS.get(id, {}).keys()
+	return SEATS.get(id, {}).keys() + (["body"] if KnittedModels.BODY.has(id) else [])
 
 
 ## Who an animal is drawn as: its own name if it has one, or its kind.
@@ -70,16 +71,24 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 	if seats.has("neck") and worn.has("neck"):
 		var s: Array = seats.neck
 		var item: Dictionary = worn.neck
-		var on := Transform3D(Basis(Vector3.RIGHT, s[3]), s[1])
+		var lean: float = s[3]
+		if item.id in ["knit_collar", "knit_lace"] and s.size() > 4:  # The widest lie flatter, or the front of them would be in the ground.
+			lean = minf(lean, 0.25)
+		elif item.id == "knit_collar" and lean < 2.0:
+			lean = minf(lean, 0.80)
+		var on := Transform3D(Basis(Vector3.RIGHT, lean), s[1])
 		var wide: Vector2 = s[2]
 		var mean := (wide.x + wide.y) * 0.5
-		var deep := mean * (0.25 if item.id == "shawl" and s.size() > 4 else 1.0)  # Or the hem would be in the ground.
+		var deep := mean * (0.25 if item.id in SHAWLS and s.size() > 4 else 0.72 if item.id == "knit_lace" and s[3] > 0.8 else 1.0)  # Or the hem would be in the ground.
 		out.append([band(item.id, item.dye), s[0], on * Transform3D(Basis.from_scale(Vector3(wide.x, deep, wide.y)), Vector3.ZERO)])
 		var at := on * Transform3D(Basis.from_scale(Vector3.ONE * mean), Vector3(0, 0, wide.y))
 		if s.size() > 4:
 			var low: Array = s[4]
 			at = Transform3D(Basis(Vector3.RIGHT, low[3]) * Basis.from_scale(Vector3(1.0, low[2] if item.id in HANGS else 1.0, 1.0) * low[1]), low[0])
-		out.append([front(item.id, item.dye), s[0], at])
+		if item.id == "knit_pockets":
+			out.append_array(TaughtModels.ends(item.dye, s))
+		elif not Knitted.is_knitted(item.id):
+			out.append([front(item.id, item.dye), s[0], at])
 	return out
 
 
@@ -93,13 +102,23 @@ static func put_on(a: Animal, worn: Dictionary) -> void:
 		var on := parts(SEATS.get(who(a), {}), worn)
 		if _worn.size() > 40:
 			_worn.clear()
-		_worn[key] = Skins.mesh(a.id, a.kind) if on.is_empty() else _joined(a, on)
+		var jumper: Dictionary = worn.get("body", {}) if KnittedModels.BODY.has(who(a)) else {}
+		_worn[key] = Skins.mesh(a.id, a.kind) if on.is_empty() and jumper.is_empty() else _joined(a, on, jumper)
 	if a.mesh != _worn[key]:
 		a.put_on(_worn[key], a.about.get("reach", 0.5))
 
 
-static func _joined(a: Animal, on: Array) -> ArrayMesh:
+static func _joined(a: Animal, on: Array, jumper := {}) -> ArrayMesh:
 	var own := Skins.parts(a.id, a.kind)
+	var wool := []
+	if not jumper.is_empty():
+		var how := TaughtModels.reach(KnittedModels.BODY[who(a)], jumper.id)
+		var over := TaughtModels.over(own, a.names["body"], how, jumper.id, jumper.dye)
+		if over != null:
+			on = on + [[over, "body", Transform3D.IDENTITY]]
+		var both := KnittedModels.wrapped(own, a.names["body"], how, jumper.id, jumper.dye)
+		wool = both[0]
+		own = both[1]
 	var j := Join.new()
 	j.add_parts(own, Transform3D.IDENTITY, 0)
 	var head: Array = SEATS[who(a)].get("head", [])
@@ -107,6 +126,12 @@ static func _joined(a: Animal, on: Array) -> ArrayMesh:
 		_tuck(j, head[4], head[1])
 	j.bones = own[0][Mesh.ARRAY_BONES].duplicate()
 	j.weights = own[0][Mesh.ARRAY_WEIGHTS].duplicate()
+	if not wool.is_empty():
+		j.add_parts(wool)
+		var from: int = own[0][Mesh.ARRAY_VERTEX].size() * 4
+		for i in wool[0][Mesh.ARRAY_BONES].size():  # It bends as what is under it does.
+			j.bones[from + i] = wool[0][Mesh.ARRAY_BONES][i]
+			j.weights[from + i] = wool[0][Mesh.ARRAY_WEIGHTS][i]
 	j.least = FINE
 	for part: Array in on:
 		j.add(part[0], part[2], a.names[part[1]])
@@ -165,6 +190,9 @@ static func _ring(m: MeshKit, fat: Vector2, color: Variant, nu := 16, nv := 6, l
 
 
 static func _band(m: MeshKit, id: String) -> void:
+	if Knitted.is_knitted(id):
+		KnittedModels.band(m, id)
+		return
 	var color := Color(Wardrobe.about(id).base)
 	match id:
 		"scarf": _ring(m, Vector2(0.26, 0.30), color)
@@ -229,4 +257,5 @@ static func make_all() -> void:
 	for id: String in Wardrobe.garments():
 		if Wardrobe.about(id).slot == "neck":
 			band(id)
-			front(id)
+			if not Knitted.is_knitted(id):
+				front(id)
