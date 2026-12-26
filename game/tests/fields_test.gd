@@ -66,7 +66,7 @@ func test_climates() -> void:
 	var at_home := {}
 	for place: String in Fields.ROWS:
 		at_home[place] = content.plants.keys().filter(func(id: String) -> bool: return content.plants[id].area == Fields.CLIMATE[place])
-		check(at_home[place].size() == 6, "six plants belong at %s" % place)
+		check(at_home[place].size() == (7 if place == "grass_shoulder" else 6), "six plants belong at %s, and cotton at Grass Shoulder" % place)
 	for place: String in Fields.ROWS:
 		for id: String in content.plants:
 			var sim := home(1)

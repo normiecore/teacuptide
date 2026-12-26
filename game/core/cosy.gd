@@ -53,6 +53,8 @@ static func choose(sim: Sim, animal: String, room: Dictionary, but: Dictionary, 
 	for thing: Dictionary in sim.state.home.items:
 		if room.has(Sim.tile_of(thing)) and not but.has(int(thing.uid)):
 			var much := liking(animal, thing, sim)
+			if much > 0 and not Blankets.on(sim, int(thing.uid)).is_empty():
+				much += Blankets.LIKED
 			if much > 0:
 				can.append([much, int(thing.uid), thing])
 	if can.is_empty():

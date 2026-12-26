@@ -35,7 +35,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
-	for id: String in Wardrobe.garments():
+	for id: String in Wardrobe.garments().keys().filter(func(g: String) -> bool: return not Knitted.is_knitted(g)):  # Those have pictures of their own (ui/garment_shape.gd).
 		jobs[wear_key(id, "")] = _hung_job(id, "")
 		await Cover.breath()
 	jobs.looks = [[_mirror_mesh()], 0.92, 0.78]
@@ -187,8 +187,8 @@ static func add_animal(into: Dictionary, look: Look, parent: Node, key: String, 
 		return
 	var holder := Node3D.new()
 	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.3, 0.4))
-	if skin == "":
-		holder.add_child(CreatureModels.crablet(look))
+	if skin == "" or Animal.kinds("crablet").any(func(k: Dictionary) -> bool: return k.id == skin):
+		holder.add_child(CreatureModels.crablet(look, skin))
 	else:
 		var a := Animal.make(look, skin, 0)
 		a.clock = 1.0

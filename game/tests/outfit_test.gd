@@ -132,7 +132,7 @@ func named() -> void:
 			check("nothing suits %s, and there are words for it" % who, "{name}" in t.no and goes.call(who, "bow") == "wont" and goes.call(who, "straw_hat", "coconut") == "wont")
 			continue
 		check("%s can wear what they love" % who, Wardrobe.about(t.loves).slot in Outfit.slots(who) and "{name}" in t.say and t.colours.all(func(c: String) -> bool: return Wardrobe.dyes().has(c)))
-		check("%s has words for a place that is taken" % who, Outfit.slots(who).size() == 2 or t.has("own"))
+		check("%s has words for a place that is taken" % who, Wardrobe.FITS_ANYONE.all(func(s: String) -> bool: return s in Outfit.slots(who)) or t.has("own"))
 	check("Norris won't be seen in red", goes.call("norris", "woolly_hat") == "wont" and goes.call("norris", "woolly_hat", "ginger") == "wont")
 	check("but loves it in grey", goes.call("norris", "woolly_hat", "silver_grass") == "loves" and Wardrobe.likes_dye("silver_grass", "named:norris", "") and not Wardrobe.likes_dye("ginger", "named:norris", ""))
 	check("Sid wants nothing from you", goes.call("sid", "scarf") == "wont")

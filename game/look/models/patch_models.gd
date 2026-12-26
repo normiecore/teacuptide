@@ -31,6 +31,7 @@ static func make_all() -> void:
 		for part: String in ["stem", "gift"]:
 			_part(kind, part)
 	rough()
+	tuft()
 	bare_ground()
 
 
@@ -63,6 +64,25 @@ static func rough() -> Mesh:
 			m.tuft(Vector3(cos(a) * 0.27, 0.0, sin(a) * 0.24), 5, 0.17 + 0.035 * (i * 3 % 4), Color("71803f"), Color("c3bd72"), 0.03, 0.8)
 		_made.rough = m.mesh()
 	return _made.rough
+
+
+## A little wool that somebody left on a bush.
+static func tuft() -> Mesh:
+	if not _made.has("tuft"):
+		var m := MeshKit.new(93)
+		m.stuff = "cloth"
+		m.glow = Figure.FACE
+		for i in 7:
+			var a := i * 2.4
+			var r := 0.0 if i == 0 else 0.062 + 0.006 * i
+			var big := 0.085 if i == 0 else 0.052 - 0.002 * i
+			m.ball(Vector3(cos(a) * r, 0.014 * (i % 3), sin(a) * r), Vector3(1.0, 0.8, 1.0) * big, m.vary(Color("fff9ea"), 0.02), 6, 4, 0.03)
+		for i in 3:  # Threads that hang from it.
+			var a := i * 2.1 + 0.4
+			var out := Vector3(cos(a), 0, sin(a)) * 0.10
+			m.tube([out * 0.6, out + Vector3(0, -0.07, 0), out * 1.25 + Vector3(0, -0.15, 0)], [0.016, 0.011, 0.003], Color("f7efdc"), 4, 3)
+		_made.tuft = m.mesh()
+	return _made.tuft
 
 
 ## Ground that something was dug out of: loose earth, a little hollow, with grass already coming in at its edge.

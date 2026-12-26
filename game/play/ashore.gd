@@ -139,7 +139,7 @@ func _lay_out(shore: Shore) -> void:
 	var growing := {}
 	var there := Patches.at_tide(game.sim, shore.place, now)
 	for id: String in there:
-		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id), Outdoors.lift(game.sim, shore.place, id)]
+		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id), Outdoors.lift(game.sim, shore.place, id), Fleece.has_tuft(game.sim, shore.place, id)]
 	shore.goes_far = game.sim.seen("made")
 	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
 	game.wild.lay_out(shore)
@@ -1286,6 +1286,7 @@ func _take_patch(area: Shore, id: String) -> void:
 	var got := Patches.take(game.sim, area.place, id, game.clock.now())
 	if got.is_empty():
 		return
+	var tuft := Fleece.take_tuft(game.sim, area.place, id)
 	var gift: Node3D = area.patches[id].gift
 	var flies: MeshInstance3D = game.look.put_mesh(PatchModels.gift(got.kind), area, gift.position, false)
 	flies.rotation = gift.rotation
@@ -1304,6 +1305,9 @@ func _take_patch(area: Shore, id: String) -> void:
 		game.save()
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
+	var came := Fleece.of_heads(got.kind, int(got.get("n", 1)))
+	came[Knitted.WOOL] = tuft
+	game.pastimes.wool_came(came)
 	game.wild.touched(area, id)
 
 

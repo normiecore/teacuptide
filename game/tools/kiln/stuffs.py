@@ -13,7 +13,7 @@ Each stuff is a function in stuffs/*.py that returns a dict:
   picture    the name of another stuff whose picture it shares, when only the numbers differ
   along      it runs along the part (down the picture), as grain, fur and feathers do
 The order of the list is the number stored in models, so add new ones at the end of ORDER and never move one.
-The picture holds 72. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
+The picture holds 72, and those that share one need no room in it if they come last. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
 takes 96 at most, see stuffs.gd and paint.gdshader)."""
 import importlib, inspect, json, os, sys
 import numpy as np
@@ -27,7 +27,8 @@ ORDER = ["clay", "smooth", "thrown", "crackle", "skin", "eye", "iron", "wood", "
          "spiral_shell", "crab_shell", "coral", "ice", "fur", "feather", "scale", "wet_skin", "wing",
          "thatch", "brick", "tiles", "plaster", "boards", "brass", "cactus", "spines", "cone_scale", "turtle_plate", "beetle",
          "tobikanna", "takokarakusa", "aztec_lines", "water_weed", "carved_petals", "poured", "copper_splash",
-         "cranes", "tulips", "carnations", "garden_stems", "octopus", "dolphins", "hares_fur", "feathered", "ships", "gold_mended", "glazed_brick"]
+         "cranes", "tulips", "carnations", "garden_stems", "octopus", "dolphins", "hares_fur", "feathered", "ships", "gold_mended", "glazed_brick",
+         "tweed_knit", "cable_knit", "lace_knit", "two_colour_knit", "cotton_knit", "merino_knit", "alpaca_knit", "silk_knit"]
 SIZE, WIDE = 256, 8
 
 

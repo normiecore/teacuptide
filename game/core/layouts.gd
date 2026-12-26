@@ -407,6 +407,7 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	sim.state.home.items.append(thing)
 	if Sizes.kind(thing.id) == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)
+	Blankets.thing_back(sim, int(thing.uid))
 	if thing.id == "feeder" and thing.get("look") is Dictionary:
 		thing.look.eats_utc = null  # As Sim.place_stored does.
 	MakeSpace._fill_again(sim, thing, g)

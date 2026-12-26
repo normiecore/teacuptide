@@ -4,9 +4,9 @@ extends RefCounted
 ## what can be picked, `k` its size. Crowns that spread past their own tile stay above head height.
 
 const LEAF := {"coconut": Color("9fbf58"), "pandanus": Color("7f9f58"), "silver_grass": Color("aab38a"), "banksia": Color("8d9f78"), "coast_rosemary": Color("93a68a"),
-	"paper_daisy": Color("a3b27f"), "grass_tree": Color("7f9a52"), "beach_glory": Color("6fa85a"), "sea_daisy": Color("7fae5a"), "finger_lime": Color("5f8f4a")}
+	"paper_daisy": Color("a3b27f"), "grass_tree": Color("7f9a52"), "beach_glory": Color("6fa85a"), "sea_daisy": Color("7fae5a"), "finger_lime": Color("5f8f4a"), "cotton": Color("7f9f5c")}
 const HEIGHT := {"beach_glory": 0.45, "sea_daisy": 0.55, "coconut": 3.0, "pandanus": 2.3, "silver_grass": 0.95, "paper_daisy": 0.6, "coast_rosemary": 1.0,
-	"finger_lime": 1.45, "banksia": 2.4, "grass_tree": 2.3}
+	"finger_lime": 1.45, "cotton": 0.85, "banksia": 2.4, "grass_tree": 2.3}
 
 const PERCH := {"coast_rosemary": 0.93, "banksia": 2.26, "grass_tree": 1.12, "ginger": 1.02, "boronia": 0.92, "white_boronia": 0.92}  ## Where a small bird would sit.
 
@@ -157,6 +157,28 @@ static func _coast_rosemary(g: MeshKit, f: MeshKit, k: float) -> void:
 		var ring := sqrt(maxf(0.0, 1.0 - y * y))
 		var a := i * 2.4 + 0.8
 		f.daisy(Vector3(0, 0.50, 0) + Vector3(cos(a) * ring, y, sin(a) * ring) * 0.42, 0.055, Color("fbf6ff"), Color("b79ad2"), 5)
+
+
+## A low open bush, and where its flowers were, split brown husks with white coming out of them.
+static func _cotton(g: MeshKit, f: MeshKit, k: float) -> void:
+	for i in 7:
+		var a := i * 2.4
+		var r := 0.10 + 0.032 * i
+		var top := Vector3(cos(a) * r, 0.72 - 0.050 * i, sin(a) * r)
+		var bend := Vector3(cos(a) * r * 0.35, top.y * 0.5, sin(a) * r * 0.35)
+		g.tube([Vector3.ZERO, bend * k, top * k], [0.022 * k, 0.017 * k, 0.010 * k], Color("8a5f48"), 5, 5)
+		for j in 5:
+			var b := a + (j - 2) * 1.15
+			var at := bend.lerp(top, 0.18 * j) * k
+			var c := g.vary(Color("6f9a50"), 0.05)
+			for lobe in 3:  # A leaf like a hand with three fingers.
+				var way := b + (lobe - 1) * 0.62
+				g.blade(at, Vector3(cos(way), 0.34, sin(way)) * (0.21 if lobe == 1 else 0.16) * k, 0.052 * k, c, c.lerp(Color("cfdc94"), 0.5), 0.18, 0.02)
+		for s in 4:
+			var b := s * TAU / 4.0 + a
+			f.blade(top - Vector3(0, 0.012, 0), Vector3(cos(b), 0.35, sin(b)) * 0.075, 0.030, Color("8f6545"), Color("b98a5e"), 0.1, 0.02)
+			f.ball(top + Vector3(cos(b + 0.4) * 0.030, 0.040, sin(b + 0.4) * 0.030), Vector3(0.042, 0.040, 0.042), Color("fbf8ee"), 8, 5, 0.03)
+		f.ball(top + Vector3(0, 0.068, 0), Vector3(0.036, 0.030, 0.036), Color("fffdf6"), 7, 4, 0.03)
 
 
 ## Thin thorny branches and limes like little pickles.
