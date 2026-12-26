@@ -1,3 +1,21 @@
 {"things": [
+{"id": "glass_garden", "name": "Glass garden", "pocket": "garden", "cost": {"glass": 4, "stone": 1, "clay": 1}, "tags": ["display"], "turn": 57, "after": [{"been": "washing_cove"}, {"any": [{"made": "clay_pot"}, {"made": "clay_bowl"}, {"seen": "made:bricks"}]}],
+ "about": "It has weather of its own in there. Mostly drizzle.",
+ "idea": "I live in a cup, so I'm no judge of size. But I think a whole garden would fit in a jar of sea glass.",
+ "try": {"goal": "Plant something small in the glass garden", "say": "It has earth in it and nobody to use it. Touch the jar and give it a small plant, a seed, or something you've picked.", "stuck": "The glass garden wants something small, such as a daisy or a fern. Touch it to see what you've got."}},
+{"id": "hanging_garden", "name": "Hanging garden", "pocket": "garden", "cost": {"rope": 2, "planks": 2}, "parts": [{"of": ["clay_pot", "clay_bowl"], "n": 3}], "size": [3, 1], "under": [0, 1, 2], "tags": ["planter", "hung"], "turn": 66,
+ "after": [{"seen": "made:rope"}, {"seen": "made:planks"}, {"any": [{"made": "clay_pot"}, {"made": "clay_bowl"}]}],
+ "about": "Three of your own pots, up where the wind is. Mind your hat.",
+ "idea": "We're running out of floor, and there's all that air going spare. Rope would hold a pot. Rope would hold three.",
+ "try": {"goal": "Plant something in the hanging garden", "say": "There's earth in all three pots. Touch one and choose something for it. Whatever trails will hang down over the side.", "stuck": "Touch one of the pots in the hanging garden, then choose something that stays small."}}
 ], "say": {
+"jar_choose": "Something small, and it can stay as long as it likes.",
+"jar_none": "It wants something small. Daisies, ferns, grass and things that trail all fit, as a seed, dug up or picked.",
+"jar_no": "That would be out through the lid in a week.",
+"jar_in": "There. It won't need watering, or anything else.",
+"jar_out": "Back in the satchel, just as it was.",
+"jar_rich": "A handful from the leaf heap. There's moss coming up already.",
+"crab": "Somebody's moved in. Rent seems to be nothing.",
+"beetle": "A beetle. It looks very pleased with the weather in there.",
+"too_tall": "{plant} would get too big to hang. It'll do well in the ground or in a pot that stands."
 }}

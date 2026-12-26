@@ -22,6 +22,7 @@ extends RefCounted
 ##   static func own_look(thing) -> String      for something no two of which are alike, what is its own as text, or "".
 ##   static func own_mesh(id, own) -> ArrayMesh  draws it from that. It is used in the garden, the hand and the satchel.
 ##   static func room(thing) -> Vector2          for a planter: how high its earth is, and how large a plant is in it
+##   static func rooms(thing) -> Array           the same for each of its tiles, along x first, or [] where they are all alike
 
 const SETS := {
 	"rest": preload("res://look/models/home/rest.gd"),
@@ -157,6 +158,12 @@ static func dye_of(thing: Dictionary) -> String:
 static func room(thing: Dictionary) -> Vector2:
 	var file: Variant = _script_of.get(thing.get("id", ""))
 	return file.room(thing) if file != null and file.has_method("room") else Vector2(ObjectModels.soil(thing.get("id", "")), 1.0)
+
+
+## The same for each of its tiles, along x first, where they aren't all alike. Otherwise empty.
+static func rooms(thing: Dictionary) -> Array:
+	var file: Variant = _script_of.get(thing.get("id", ""))
+	return file.rooms(thing) if file != null and file.has_method("rooms") else []
 
 
 static func script_for(drawn: String) -> Variant:

@@ -9,6 +9,7 @@ extends RefCounted
 ## It stands in the garden only. Nothing about it is saved but how far it is built.
 
 const ID := "large_glasshouse"
+const HANGING := "hanging_garden"  ## Three pots in ropes. Things like it have the tag "hung", and are walked under everywhere.
 const FRAME := 2
 const GLASS := 3
 const WINDOW := 4
@@ -20,7 +21,35 @@ static func built(house: Dictionary) -> int:
 
 ## Whether one of the tiles a thing stands on has earth in it. Some have a walk down the middle.
 static func is_bed(sim: Sim, item: Dictionary, tile: Vector2i) -> bool:
-	return sim.content.is_planter(item.get("id", "")) and not Placing.goes_under(sim, item, tile)
+	return sim.content.is_planter(item.get("id", "")) and (hangs(sim.content, item) or not Placing.goes_under(sim, item, tile))
+
+
+## Whether its pots hang over people's heads, so that every tile under it is a way as well as a bed.
+static func hangs(content: Content, item: Dictionary) -> bool:
+	return "hung" in content.objects.get(item.get("id", ""), {}).get("tags", [])
+
+
+## Whether what grows on this tile grows over people's heads, and not in the ground there.
+static func is_overhead(sim: Sim, tile: Vector2i) -> bool:
+	return hangs(sim.content, sim.item_at(tile))
+
+
+## Whether a plant gets too tall, or too heavy with fruit, for a pot that hangs.
+static func too_tall(content: Content, id: String) -> bool:
+	return content.plants.get(id, {}).get("tags", []).any(func(tag: String) -> bool: return tag in ["tree", "tall", "fruit"])
+
+
+## The corners of its tiles where its posts stand, which nobody cuts across: {tile and the way across it, see Home.can_cross: true}.
+static func posts(sim: Sim) -> Dictionary:
+	var out := {}
+	for item: Dictionary in sim.state.home.items:
+		if not hangs(sim.content, item):
+			continue
+		var there := sim.cells(item.id, Sim.tile_of(item), int(item.turn))
+		for x: int in [there[0].x * 2 - 1, there[-1].x * 2 + 1]:
+			for y: int in [there[0].y * 2 - 1, there[-1].y * 2 + 1]:
+				out[Vector2i(x, y)] = true
+	return out
 
 
 ## The tiles of a pot, a trough or a glasshouse that something can grow in.

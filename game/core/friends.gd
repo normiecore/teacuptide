@@ -480,6 +480,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
 			out[part] = _list(look.get(part)).slice(0, Workshop.HOLDS).filter(_is_id)
+	if thing.get("id") == GlassGarden.ID:
+		out.merge(GlassGarden.tidy(look))
 	if thing.get("id") == Heap.ID:
 		out.merge({"holds": Heap.holds(thing), "soil": Heap.soil(thing)})
 	return out

@@ -189,7 +189,7 @@ func covers(eye: Vector3, place: Vector3) -> bool:
 
 ## Whether a step from this tile goes through no wall.
 func can_cross(from: Vector2i, d: Vector2i) -> bool:
-	return House.can_cross(sim, from, d)
+	return (d.x == 0 or d.y == 0 or not _posts.has(from * 2 + d)) and House.can_cross(sim, from, d)
 
 
 ## The tile this place in the home's own space is on, on whichever floor.
@@ -313,6 +313,7 @@ func refresh(drying := false) -> void:
 	var now: float = sim.state.last_seen_utc
 	var alive := {}
 	var soils := _soils()
+	_posts = UnderGlass.posts(sim)
 	var moved := false
 	House.look_again(sim)
 	_hung = sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL)
@@ -446,6 +447,15 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
 
 
+## The top of the earth on a tile, in whatever pot stands or hangs there.
+func soil_at(tile: Vector2i) -> Vector3:
+	return tile_middle(tile) + Vector3(0, _soils().get(tile, Vector3.ZERO).x, 0)
+
+
+const OVERHEAD := 1.2  ## Earth higher up than this hangs, and what grows in it stands on no ground.
+var _posts := {}  ## See UnderGlass.posts.
+
+
 ## The earth in every pot and trough, by tile: how high it is, how large a plant is in it, and how high there is room for
 ## one to grow, or 0 under the sky.
 func _soils() -> Dictionary:
@@ -456,6 +466,9 @@ func _soils() -> Dictionary:
 			var over: float = FurnitureModels.fact("CEILING", item.id) if FurnitureModels.fact("CEILING", item.id) != null else 0.0
 			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 				out[cell] = Vector3(soil.x, soil.y, over)
+			var each := FurnitureModels.rooms(item)  # Pots of its own, no two alike.
+			for i in each.size():
+				out[sim.own_cells(item.id, Sim.tile_of(item), int(item.turn))[i]] = Vector3(each[i].x, each[i].y, over)
 	return out
 
 
@@ -485,6 +498,8 @@ func _ground_things() -> void:
 			if Joins.joins(thing.id) and "~" in shape:
 				Joins.shade(_contact, rest_of(thing, soils), shape)
 			else:
+				if thing.has("stage") and soils.get(Sim.tile_of(thing), Vector3.ZERO).x > OVERHEAD:
+					continue
 				if thing.has("stage") and Heap.richness(thing) > 0:
 					_contact.add_soil(rest_of(thing, soils), 0.27 if soils.has(Sim.tile_of(thing)) else 0.47)
 				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
