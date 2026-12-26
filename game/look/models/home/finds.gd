@@ -7,7 +7,7 @@ const More := preload("res://look/models/home/finds_more.gd")
 
 const HEIGHT := {"washed_bottle": 0.34, "washed_jar": 0.26, "washed_tin": 0.24, "diver_helmet": 0.52, "copper_kettle": 0.36, "ship_lamp": 0.50, "clockwork_crab": 0.24,
 	"diver_boots": 0.34, "sea_globe": 0.32, "musical_box": 0.24, "weather_glass": 0.36, "concertina": 0.28, "ship_compass": 0.22,
-	"ship_anchor": 1.15, "figurehead": 1.45}  ## The last two are hauled home in both arms and stand by themselves.
+	"ship_anchor": 1.15, "figurehead": 1.25}  ## The last two are hauled home in both arms and stand by themselves.
 const MATTER := {"washed_bottle": "stone", "washed_jar": "stone", "washed_tin": "stone", "diver_helmet": "stone", "copper_kettle": "stone", "ship_lamp": "stone", "clockwork_crab": "stone",
 	"diver_boots": "stone", "sea_globe": "stone", "musical_box": "stone", "weather_glass": "stone", "concertina": "stone", "ship_compass": "stone",
 	"ship_anchor": "stone", "figurehead": "wood"}

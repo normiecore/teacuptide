@@ -50,7 +50,11 @@ static func draw(m: MeshKit, id: String, of: Dictionary) -> void:
 		"washed_board": _board(m, of)
 		"washed_lamp": _lamp(m, of)
 		"ship_anchor": _anchor(m, of)
-		"figurehead": _figurehead(m, of)
+		"figurehead":  # As large as the ground it stands on lets it be, with both claws out.
+			var was := m.xf
+			m.xf = was.scaled_local(Vector3.ONE * 0.865)
+			_figurehead(m, of)
+			m.xf = was
 		"ticket_punch": _punch(m, of)
 		"tin_box": _tin(m, of)
 	m.stuff = ""
