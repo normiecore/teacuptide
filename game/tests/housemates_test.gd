@@ -92,7 +92,10 @@ func case_a_cottage() -> void:
 	for i in 12:
 		await until(func() -> bool: return not KinPlay._moves(mates()[0]), "it keeps still")
 		await tap_at(on_screen(mates()[0].middle()))
-		await wait(3.0)
+		await wait(1.0)
+		if not c.done and main.arrange.tokens.size() == 2 and main.arrange.tokens[0].at != Vector2.INF:
+			await tap_at(main.arrange.tokens[0].at)  # Asleep, so Stroke is there to choose.
+		await wait(2.0)
 		if c.done:
 			break
 	check(c.done, "a touch is a stroke in here too")

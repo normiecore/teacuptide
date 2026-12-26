@@ -123,8 +123,11 @@ func step(dt: float) -> void:
 		_stop()
 		_much = 0.0
 		return
-	_left -= dt
 	var now: Variant = _at.call()
+	if now != null and game.album.holds_view():  # A card is held up to it.
+		_left = 0.0
+		return
+	_left -= dt
 	if _left <= 0.0 or now == null or game.hud.is_open() or game.hands.busy() or game.build.on or game.postcards.is_open() \
 			or game.view.zoom > LET_GO and not _is_gliding():
 		end()

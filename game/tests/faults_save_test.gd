@@ -414,7 +414,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "flowers", "pack", "packs", "along"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "flowers", "pack", "packs", "along", "album"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -499,6 +499,8 @@ func _lived_in() -> Dictionary:
 		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
+	h.album = {"next": 3, "cards": [{"uid": 1, "t": now - 90.0, "what": "ride", "who": ["crab:1", "crab:2"], "words": "The best seat", "place": "home", "again": "{}"},
+		{"uid": 2, "t": now - 60.0, "what": "habit", "who": ["wild:gecko"], "words": "Something in its eye", "place": "long_sand", "again": ""}]}
 	h.colours = ["pigface", "banksia"]
 	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}

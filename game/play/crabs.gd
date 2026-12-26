@@ -619,6 +619,8 @@ func pet(p: SmallCrabs.Pal) -> void:
 	if c.has("by"):  # A friend's.
 		game.together.pet_visitor(p)
 		return
+	if game.album.touch(p.node, pet.bind(p)):
+		return
 	var group: SmallCrabs = game.housemates.crabs if game.rooms.on() else (ashore if game.shore else at_home)
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())

@@ -11,15 +11,22 @@ static func keep(sim: Sim, now: float) -> void:
 	var line := ""
 	var home := Rooms.garden(sim)
 	for thing: Dictionary in home.items:
-		line += "%s,%d,%d,%d;" % [House.ID + ":%s:%s" % [thing.wall, thing.roof] if House.is_house(thing) else thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
+		line += line_of(thing)
 	for plant: Dictionary in home.plants:
-		line += "%s,%d,%d,0,%d;" % [plant.id, plant.tile[0], plant.tile[1], plant.stage]
+		line += line_of(plant)
 	var plans: Array = sim.state.home_snapshots
 	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == home.terraces.size():
 		if now - float(plans[-1].t) < 3600.0:
 			return  # Nothing has moved since.
 	plans.append({"t": now, "terraces": home.terraces.duplicate(), "layout": line})
 	sim.dirty = true
+
+
+## One thing or plant of a plan.
+static func line_of(thing: Dictionary) -> String:
+	if thing.has("stage"):
+		return "%s,%d,%d,0,%d;" % [thing.id, thing.tile[0], thing.tile[1], thing.stage]
+	return "%s,%d,%d,%d;" % [House.ID + ":%s:%s" % [thing.wall, thing.roof] if House.is_house(thing) else thing.id, thing.tile[0], thing.tile[1], thing.get("turn", 0)]
 
 
 ## A plan as [id, x, y, turn] for each thing, with a fifth number for a plant whose growth was written down.
@@ -76,8 +83,11 @@ static func ensure_first(sim: Sim) -> void:
 ## That home, as rules of its own, for drawing. Null if no plan was kept.
 static func home_at(sim: Sim, at: float) -> Sim:
 	var plan := plan_near(sim, at)
-	if plan.is_empty():
-		return null
+	return null if plan.is_empty() else home_of(sim, plan)
+
+
+## A home of its own from any plan.
+static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 	var out := Sim.new(sim.content, 1)
 	out.start_new(plan.t)
 	var room := Rooms.step_out(sim)  # It is the garden that is looked back on, also from the dresser in a room.

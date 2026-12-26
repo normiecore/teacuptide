@@ -88,6 +88,7 @@ var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
+var nearer := 1.0  ## See come_near().
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -118,9 +119,16 @@ func want() -> Dictionary:
 
 
 func limits() -> Array:
-	if shot == "home" and grown > 0:
-		return LIMITS.home_grown
-	return reach if shot == "framed" else LIMITS.get(shot, [])
+	var out: Array = LIMITS.home_grown if shot == "home" and grown > 0 else reach if shot == "framed" else LIMITS.get(shot, [])
+	return out if nearer == 1.0 or out.is_empty() else [out[0] * nearer] + out.slice(1)
+
+
+## How much nearer than usual two fingers can bring it: 1 is as usual. Set by play/postcards.gd while a card is held up, and
+## afterwards the view goes back to as near as it may be.
+func come_near(times: float) -> void:
+	nearer = times
+	if times == 1.0 and can_move():
+		zoom = maxf(zoom, limits()[0])
 
 
 ## One finger: the near side of the scene follows it.

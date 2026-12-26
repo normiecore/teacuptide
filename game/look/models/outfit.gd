@@ -67,7 +67,10 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 	if seats.has("head") and worn.has("head"):
 		var s: Array = seats.head
 		var item: Dictionary = worn.head
-		out.append([_hat(item.id, item.dye), s[0], Transform3D(Basis(Vector3.RIGHT, s[3]).scaled(Vector3.ONE * s[2] / HAT), s[1])])
+		if item.get("down", false):  # Far too big, and down over the eyes (play/silly.gd). Only a crab's head is round enough for it.
+			out.append([_hat(item.id, item.dye), s[0], Transform3D(Basis(Vector3.RIGHT, s[3] + 0.30).scaled(Vector3.ONE * s[2] / HAT * 1.30), s[1] + Vector3(0, -0.62, 0.20) * s[2])])
+		else:
+			out.append([_hat(item.id, item.dye), s[0], Transform3D(Basis(Vector3.RIGHT, s[3]).scaled(Vector3.ONE * s[2] / HAT), s[1])])
 	if seats.has("neck") and worn.has("neck"):
 		var s: Array = seats.neck
 		var item: Dictionary = worn.neck

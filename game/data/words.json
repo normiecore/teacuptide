@@ -340,9 +340,10 @@
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
   "frame": "Drag and pinch to frame it.",
   "taken": "Pick an edge. Touch the words to change them. It isn't kept unless you send or save it.",
+  "caught": "Touch the words to change them.",
   "then_now": "As we found it, and as it is. Touch the picture for only today.",
   "turn": "Drag to turn it. Touch the words to change them.",
-  "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg."},
+  "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
   "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
@@ -996,7 +997,7 @@
   "weathervane": "see where the crab is going", "marimba": "play it", "wind_harp": "play it", "sandpit": "dig", "telescope": "look through it", "gramophone": "play a record",
   "crab_slide": "tap a tune on it", "log_stool": "sit down", "floor_cushion": "sit down", "deck_chair": "sit back", "rocking_chair": "rock", "parasol": "sit in the shade",
   "hanging_chair": "swing", "rope_swing": "swing", "bath_tub": "have a bath", "name_sign": "read it", "crab_statue": "change its pose", "welcome_sign": "change its picture",
-  "shell_mobile": "spin it", "fish_bowl": "feed the fish", "picture_frame": "change the picture", "flag": "change the flag", "photo_line": "peg something up", "short_photo_line": "peg something up", "long_photo_line": "peg something up", "bottle_tree": "ring it",
+  "shell_mobile": "spin it", "fish_bowl": "feed the fish", "picture_frame": "change the picture", "large_picture_frame": "change the picture", "flag": "change the flag", "photo_line": "peg something up", "short_photo_line": "peg something up", "long_photo_line": "peg something up", "bottle_tree": "ring it",
   "rock_pool": "dip a hand in", "harbour_clock": "hear the time", "cabinet": "put finds and pots in it", "narrow_cabinet": "put finds and pots in it", "feeder": "put food in it", "reed_nest": "look in", "bark_hollow": "look in",
   "sandstone_bank": "look in", "copper_bell": "call everybody"
  },

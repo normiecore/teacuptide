@@ -59,6 +59,8 @@ var rooms := Indoors.new(self)
 var backup := Backup.new(self)
 var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
+var album := AlbumPlay.new(self)
+var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
 var quiet := Quiet.new(self)
@@ -171,7 +173,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, tea_guests]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -300,6 +302,8 @@ func _start(begin_again := false) -> void:
 	wildlife.begin()
 	kin.begin()
 	housemates.begin()
+	silly.begin()
+	album.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -619,6 +623,7 @@ func _process(dt: float) -> void:
 	whereabouts.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
+	silly.step(dt)
 	dressing.step(dt)
 	wash_day.step(dt)
 	tunes.step(dt)
@@ -825,6 +830,8 @@ func _come_back(now: float) -> void:
 	wildlife.begin()
 	kin.begin()
 	housemates.begin()
+	silly.begin()
+	album.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)

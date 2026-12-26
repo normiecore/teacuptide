@@ -263,7 +263,7 @@ func _is_here(area: Shore) -> bool:
 
 
 func _is_calm() -> bool:
-	return game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not game.hands.busy() \
+	return game.mode == game.Mode.SHORE and (not game.hud.is_open() or not _asks.is_empty() and game.hud.has_bubble()) and not game.hud.cloth.open and not game.hud.framing and not game.hands.busy() \
 			and not game.crabs.busy() and not game.close.has_view()
 
 

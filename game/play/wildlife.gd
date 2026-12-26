@@ -570,6 +570,7 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 ## Says something about it, and strolls over if it is a way off. Never right up to it: that is for the animal to decide.
 func _touch(one: Critters.One, where: Critters) -> void:
 	one.noted = true
+	game.album.touch(one.node, Callable())
 	if not _meet_up_close(one, where):
 		tell(one.id, one.kind)
 	var person: Vector3 = game.person.position

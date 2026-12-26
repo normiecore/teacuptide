@@ -8,21 +8,22 @@ const Show := preload("res://look/models/home/show.gd")
 const Indoors := preload("res://look/models/home/indoors.gd")
 
 const BACK := -0.41  ## Where a wall drawn with Build has its face. World/room.gd's are a little further off, see Home.rest_of.
-const HEIGHT := {"one_wall_shelf": 1.44, "three_wall_shelf": 1.70, "hung_painting": 1.80, "hung_picture_frame": 1.90, "hung_harbour_clock": 1.95, "hung_mirror": 1.98, "hung_keepsake_shelf": 1.75,
+const HEIGHT := {"one_wall_shelf": 1.44, "three_wall_shelf": 1.70, "hung_painting": 1.80, "hung_picture_frame": 1.90, "hung_large_picture_frame": 1.98, "hung_harbour_clock": 1.95, "hung_mirror": 1.98, "hung_keepsake_shelf": 1.75,
 	"wall_hanging": 1.86, "wall_lamp": 1.70, "wall_lamp_off": 1.70}
-const UNDER := {"one_wall_shelf": [], "three_wall_shelf": [], "hung_painting": [], "hung_picture_frame": [], "hung_harbour_clock": [], "hung_mirror": [], "hung_keepsake_shelf": [], "wall_hanging": [], "wall_lamp": []}
-const TOUCH := {"one_wall_shelf": [Vector3(0, 1.30, BACK)], "three_wall_shelf": [Vector3(0, 0.90, BACK), Vector3(0, 1.30, BACK), Vector3(0, 1.72, BACK)], "hung_painting": [Vector3(0, 1.40, BACK)], "hung_picture_frame": [Vector3(0, 1.42, BACK)], "hung_harbour_clock": [Vector3(0, 1.50, BACK)],
+const UNDER := {"one_wall_shelf": [], "three_wall_shelf": [], "hung_painting": [], "hung_picture_frame": [], "hung_large_picture_frame": [], "hung_harbour_clock": [], "hung_mirror": [], "hung_keepsake_shelf": [], "wall_hanging": [], "wall_lamp": []}
+const TOUCH := {"one_wall_shelf": [Vector3(0, 1.30, BACK)], "three_wall_shelf": [Vector3(0, 0.90, BACK), Vector3(0, 1.30, BACK), Vector3(0, 1.72, BACK)], "hung_painting": [Vector3(0, 1.40, BACK)], "hung_picture_frame": [Vector3(0, 1.42, BACK)], "hung_large_picture_frame": [Vector3(0, 1.60, BACK), Vector3(0, 1.15, BACK)], "hung_harbour_clock": [Vector3(0, 1.50, BACK)],
 	"hung_mirror": [Vector3(0, 1.65, BACK), Vector3(0, 1.20, BACK)], "hung_keepsake_shelf": [Vector3(0, 1.12, BACK), Vector3(0, 1.52, BACK)],
 	"wall_hanging": [Vector3(0, 1.60, BACK), Vector3(0, 1.15, BACK)], "wall_lamp": [Vector3(0, 1.52, BACK)]}
-const PAINT := {"hung_picture_frame": Show.PAINT.picture_frame, "hung_harbour_clock": Show.PAINT.harbour_clock, "wall_hanging": HomeKit.CORAL}
-const MATTER := {"one_wall_shelf": "wood", "three_wall_shelf": "wood", "hung_painting": "wood", "hung_picture_frame": "wood", "hung_harbour_clock": "wood", "hung_mirror": "wood", "hung_keepsake_shelf": "wood",
+const PAINT := {"hung_picture_frame": Show.PAINT.picture_frame, "hung_large_picture_frame": Show.PAINT.large_picture_frame, "hung_harbour_clock": Show.PAINT.harbour_clock, "wall_hanging": HomeKit.CORAL}
+const MATTER := {"one_wall_shelf": "wood", "three_wall_shelf": "wood", "hung_painting": "wood", "hung_picture_frame": "wood", "hung_large_picture_frame": "wood", "hung_harbour_clock": "wood", "hung_mirror": "wood", "hung_keepsake_shelf": "wood",
 	"wall_hanging": "cloth", "wall_lamp": "metal"}
-const MOVES := {"hung_harbour_clock": {"hour": DIAL, "minute": DIAL}, "hung_picture_frame": {"picture": Vector3.ZERO}}
+const MOVES := {"hung_harbour_clock": {"hour": DIAL, "minute": DIAL}, "hung_picture_frame": {"picture": Vector3.ZERO}, "hung_large_picture_frame": {"picture": Vector3.ZERO}}
 const LAMPS := {"wall_lamp": [Vector3(0, 1.56, -0.18), 0.70]}
 const SHELF := {"one_wall_shelf": [Vector3(-0.21, 1.265, -0.26), Vector3(0.21, 1.265, -0.26)], "three_wall_shelf": [Vector3(-0.21, 1.685, -0.26), Vector3(0.21, 1.685, -0.26), Vector3(-0.21, 1.265, -0.26), Vector3(0.21, 1.265, -0.26), Vector3(-0.21, 0.845, -0.26), Vector3(0.21, 0.845, -0.26)], "hung_keepsake_shelf": [Vector3(-0.21, 1.475, -0.26), Vector3(0.21, 1.475, -0.26), Vector3(-0.21, 1.055, -0.26), Vector3(0.21, 1.055, -0.26)]}
 
 const DIAL := Vector3(0, 1.50, -0.27)
 const PICTURE := Vector3(0, 1.40, BACK + 0.045)
+const LARGE_AT := 1.37  ## The middle of a large frame.
 const WAYS := ["bands", "waves", "sun"]  ## What can be woven into a hanging.
 
 
@@ -52,9 +53,14 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 	match thing.id:
 		"hung_harbour_clock":
 			Show.set_hands(node)
-		"hung_picture_frame":
-			var part := Show._instead(node, "picture", Paintings.mesh(sim, str(HomeSet.own(thing, "shows", "")), Show.FRAME.x, Show.FRAME.y), look)
-			part.position = Vector3(0, 1.42, BACK + 0.052)
+		"hung_picture_frame", "hung_large_picture_frame":
+			var large: bool = thing.id == "hung_large_picture_frame"
+			var part := Show._instead(node, "picture", Show.in_frame(sim, thing, Show.LARGE if large else Show.FRAME), look)
+			part.position = Vector3(0, LARGE_AT if large else 1.42, BACK + 0.052)
+
+
+static func state(thing: Dictionary, sim: Sim) -> String:
+	return PhotoModels.state(thing, sim) if thing.id in ["hung_picture_frame", "hung_large_picture_frame"] else ""
 
 
 static func make_more() -> void:
@@ -117,6 +123,19 @@ static func _hung_picture_frame(m: MeshKit) -> void:
 static func _hung_picture_frame__picture(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(), Vector3(0, 1.42, BACK + 0.052))
 	PaintingModels.draw(m, {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}, Show.FRAME.x, Show.FRAME.y)
+	m.xf = Transform3D.IDENTITY
+
+
+static func _hung_large_picture_frame(m: MeshKit) -> void:
+	m.part(1, "hang")
+	m.xf = Transform3D(Basis(), Vector3(0, LARGE_AT, BACK + 0.04))
+	Show._large_sides(m, PAINT.hung_large_picture_frame)
+	m.xf = Transform3D.IDENTITY
+
+
+static func _hung_large_picture_frame__picture(m: MeshKit) -> void:
+	m.xf = Transform3D(Basis(), Vector3(0, LARGE_AT, BACK + 0.052))
+	PaintingModels.draw(m, {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}, Show.LARGE.x, Show.LARGE.x * 0.75)
 	m.xf = Transform3D.IDENTITY
 
 

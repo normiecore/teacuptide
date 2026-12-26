@@ -128,7 +128,7 @@ func _let_be(p: SmallCrabs.Pal) -> void:
 
 
 func _idle() -> Array:
-	return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and not p.stay and p.perch.is_empty() and p.hop.is_empty() and p.then.is_empty() and not p.sent.is_valid() and p.node.visible)
+	return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and not p.stay and p.scene == "" and p.perch.is_empty() and p.hop.is_empty() and p.then.is_empty() and not p.sent.is_valid() and p.node.visible)
 
 
 ## What suits the hour and the company.

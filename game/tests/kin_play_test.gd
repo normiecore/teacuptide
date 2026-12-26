@@ -80,7 +80,9 @@ func nest() -> void:
 	await wait(1.0)
 	check(one().spot != "nest" or one().node.position.distance_to(main.home.things[int(item.uid)].position) < 0.6, "it goes where the nest goes")
 	await touch_it()
-	await until(func() -> bool: return one().spot == "ground", "a touch and it gets up")
+	await until(func() -> bool: return main.arrange.tokens.size() == 2 and main.arrange._out >= 1.0 and main.arrange.tokens[0].at != Vector2.INF, "a touch lets it sleep, and lays out what can be done", 6.0)
+	await tap_at(main.arrange.tokens[0].at)
+	await until(func() -> bool: return one().spot == "ground", "a stroke and it gets up")
 
 
 func put_nest() -> void:
