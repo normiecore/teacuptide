@@ -24,8 +24,15 @@
 {"id": "concertina", "name": "Concertina", "found": true, "cost": {}, "tags": ["music"], "pocket": "show",
  "about": "It wheezes before it starts, like somebody getting out of a low chair."},
 {"id": "ship_compass", "name": "Ship's compass", "found": true, "cost": {}, "tags": ["compass"], "pocket": "show",
- "about": "Whichever way we go, it goes the other way round until it's right."}
+ "about": "Whichever way we go, it goes the other way round until it's right."},
+{"id": "ship_anchor", "name": "Ship's anchor", "short": "Anchor", "found": true, "cost": {}, "tags": ["anchor"], "pocket": "show",
+ "about": "It held a ship still in all weathers. Now it holds down one corner of a garden on a crab that walks."},
+{"id": "figurehead", "name": "Figurehead", "found": true, "cost": {}, "tags": ["figurehead"], "pocket": "show",
+ "about": "It went in front of a ship and saw everything first. Small crabs think it's somebody important."}
 ], "say": {
+"anchor": "It rings, if you're kind about it. Things used to stop when they heard that.",
+"figurehead": "It hasn't moved. It's very good at that.",
+"figurehead_met": "They've come to look up at it. I think one of them just bowed.",
 "frog": "Somebody's moved in. They've been looking for a place with a window.",
 "filled": "It holds water very well, from this side. Somebody small might like that.",
 "waits": "It's full. Nobody's in yet, but it's only just gone on the market.",

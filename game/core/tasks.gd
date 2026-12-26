@@ -432,7 +432,7 @@ static func _lump(sim: Sim, words: Dictionary, out: Array) -> void:
 	var said: Dictionary = words.mind.lump
 	var it := SeaFinds.lump(sim)
 	if not it.is_empty():
-		var bag := SeaFinds.in_bag(sim)
+		var bag := not SeaFinds.is_ashore(sim)
 		var clean := SeaFinds.is_clean(it)
 		var bench := "" if not bag else _at_bench(sim, "lump_mend" if clean else "lump_clean")
 		var steps := [_step(said.fetch, bag, "lump")]

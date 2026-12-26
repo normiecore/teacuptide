@@ -9,6 +9,7 @@ func play() -> void:
 	arriving()
 	rubbing_and_mending()
 	in_order()
+	in_both_arms()
 	from_a_save()
 
 
@@ -83,6 +84,8 @@ func in_order() -> void:
 			SeaFinds.step(s, now)
 			if SeaFinds.take(s):
 				var it := SeaFinds.lump(s)
+				check(not SeaFinds.is_big(it.id) or SeaFinds.whole(s) >= SeaFinds.BIG_AT and SeaFinds.in_arms(s), "%s comes late, and takes both arms" % it.id)
+				SeaFinds.put_down(s)
 				came.append(it.id)
 				SeaFinds.rub(s, range(SeaFinds.ACROSS * SeaFinds.DOWN))
 				for p: Dictionary in SeaFinds.parts(it.id):
@@ -93,6 +96,30 @@ func in_order() -> void:
 		check(came.slice(0, 2) == ["washed_bottle", "diver_helmet"], "a small one first, then something to show")
 		check(SeaFinds.all().keys().all(func(id: String) -> bool: return SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens") or came.count(id) == 1 or SeaFinds.all()[id].kind == "everyday" and came.count(id) > 0), "every special one comes once: %s" % [came])
 		print("  all of them in %.1f days, %d lumps" % [(now - T0) / 86400.0, came.size()])
+
+
+## A big one is carried, and never together with a fish that takes both arms as well.
+func in_both_arms() -> void:
+	var s := with_lump()
+	SeaFinds.lump(s).merge({"id": "ship_anchor", "in": "sea"}, true)
+	var fish := {"id": "mulloway", "cm": 128.0, "place": "long_sand", "light": "dusk", "t": T0}
+	check(Fishing.carry(s, fish, T0), "a long fish is in their arms")
+	check(not SeaFinds.take(s) and SeaFinds.is_ashore(s), "so the lump waits")
+	Fishing.put_giant_back(s)
+	check(SeaFinds.take(s) and SeaFinds.in_arms(s) and not SeaFinds.in_bag(s), "then it is in their arms")
+	check(not Fishing.can_carry(s, fish) and not Fishing.carry(s, fish, T0), "and the fish waits")
+	check(SeaFinds.rub(s, [3]).off.is_empty() and "1" not in SeaFinds.lump(s).rubbed, "nothing is rubbed on the way")
+	var state := SaveFile.decode(SaveFile.encode(s.state))
+	check(Mend.home(state, main.content, T0).is_empty() and state.sea_finds.lump["in"] == "arms", "closing the game keeps it there")
+	for wrong: Variant in ["roof", 7, null]:
+		state.sea_finds.lump["in"] = wrong
+		Mend.home(state, main.content, T0)
+		check(state.sea_finds.lump["in"] == "bag", "%s is mended" % [wrong])
+	state.sea_finds.lump["in"] = "arms"
+	state.fishing.giant = fish.duplicate()
+	Mend.home(state, main.content, T0)
+	check(state.sea_finds.lump["in"] == "bag" and state.fishing.giant.id == "mulloway", "both at once keep the fish, and the lump is at home")
+	check(SeaFinds.put_down(s) and SeaFinds.in_bag(s) and not SeaFinds.put_down(s), "at home it is put down once")
 
 
 func from_a_save() -> void:

@@ -593,6 +593,7 @@
   "giant_first": "Both arms full, and wrapped in wet weed, so it'll be all right. It's a slow way home with one like that.",
   "giant_again": "In your arms, in wet weed.",
   "giant_full": "You've one in your arms already.",
+  "giant_or_lump": "Your arms are full of lump already.",
   "giant_back": "Back in the water",
   "giant_dry": "No water here to put it back in.",
   "giant_gone": "Slowly at first, and then all at once it's gone.",
@@ -1521,7 +1522,11 @@
   "where": "The workbench at home would do for getting it clean.",
   "about": "A lump from the sea, barnacles and all. It'll rub clean at the workbench at home.",
   "mend": "It can be mended at the workbench.",
-  "bench": "To the workbench"
+  "bench": "To the workbench",
+  "heavy": "It takes both arms. It'll be a slow walk home.",
+  "full": "Your arms are full already. It'll wait here.",
+  "down": "Down it goes, beside the workbench. Touch it to get on with it.",
+  "down_alone": "Down it goes. It wants a workbench, when there is one."
  },
  "tides": {
   "letters": [

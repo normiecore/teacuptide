@@ -248,7 +248,7 @@ static func is_giant(fish: Dictionary) -> bool:
 
 
 static func can_carry(sim: Sim, fish: Dictionary) -> bool:
-	return is_giant(fish) and of(sim).giant.is_empty()
+	return is_giant(fish) and of(sim).giant.is_empty() and not SeaFinds.in_arms(sim)
 
 
 static func carry(sim: Sim, fish: Dictionary, now: float) -> bool:

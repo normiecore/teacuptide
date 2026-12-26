@@ -578,9 +578,11 @@ func _process(dt: float) -> void:
 	together.step(dt)
 	weather.step(dt)
 	if together.away.on():
+		sea_lumps.set_aside()
 		together.away.step(dt)
 		return
 	if rooms.on():
+		sea_lumps.set_aside()
 		rooms.step(dt)
 		return
 	_move_crab(dt)
@@ -1096,7 +1098,7 @@ func is_clear_but_for_plants(tile: Vector2i) -> bool:
 
 func _is_free_ground(tile: Vector2i) -> bool:
 	var at := here_sim()
-	return not (at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)))
+	return not (at == sim and sea_lumps.lies_on(tile) or at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)))
 
 
 ## Whether somebody can stay where they are: on open ground, or beside what grows there.
@@ -1517,7 +1519,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
-	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
+	if tides.tap_home(at) or sea_lumps.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
 		return

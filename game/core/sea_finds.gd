@@ -9,9 +9,11 @@ extends RefCounted
 ## What is rubbed is a grid of ACROSS by DOWN squares over the side one sees, kept as a text of 0 and 1. A barnacle sits on
 ## one square and pops off with it. Once CLEAN of it is done the rest falls off by itself, back and all.
 ##
-## Saved in state.sea_finds as {"lump": null or {"id", "n": how many of these came before, "in": "sea" or "bag", "rubbed", "look"},
+## Saved in state.sea_finds as {"lump": null or {"id", "n": how many of these came before, "in": "sea", "arms" or "bag", "rubbed", "look"},
 ## "made": {id: {"n", "t": when the first was made whole}}, "last_utc": when a lump was last made whole, "special_utc", 
 ## "told": {id of a somebody's: the visit in which they first spoke of having it back}, "looks": {the same: its `look`}}.
+## A big one goes home in both arms and is put down there, beside the workbench if there is one. From then on it counts as
+## in the "bag", like any other, although it is seen lying in the garden (play/sea_lumps.gd).
 ## A find made whole is a thing like any other (data/home/finds.json) and its `look` says what each part is made of,
 ## and "polish" when it was rubbed with beeswax as well, which can be done once POLISH_AT are whole.
 ## One that belongs to somebody is carried to them like anything else that was lost: from the moment it is whole it is one of
@@ -32,6 +34,7 @@ const QUEUE := "washed_board"  ## The one that says where to stand, and where th
 const QUEUE_AT := "sounding_caves"
 const SOON := 20.0 * 60.0  ## Seconds until the next lump, for the first FIRST of them,
 const FIRST := 6
+const BIG_AT := 10  ## So many are whole before one comes that takes both arms.
 const LATER := 12.0 * 3600.0  ## and after that.
 const SPECIAL := 52.0 * 3600.0  ## Between one special find and the next. The first comes second of all.
 
@@ -67,6 +70,10 @@ static func whole(sim: Sim) -> int:
 	return of(sim).made.values().reduce(func(n: int, m: Dictionary) -> int: return n + int(m.n), 0)
 
 
+static func is_big(id: String) -> bool:
+	return all().get(id, {}).get("big", false)
+
+
 # --- The lump ---------------------------------------------------------------------------------------------------------
 
 
@@ -82,6 +89,10 @@ static func is_ashore(sim: Sim) -> bool:
 
 static func in_bag(sim: Sim) -> bool:
 	return lump(sim).get("in") == "bag"
+
+
+static func in_arms(sim: Sim) -> bool:
+	return lump(sim).get("in") == "arms"
 
 
 ## The sea brings the next one when it is time.
@@ -111,14 +122,28 @@ static func next(sim: Sim, now: float) -> String:
 ## The special find that comes after those there have been, or "" when all have.
 static func next_special(sim: Sim) -> String:
 	for id: String in all():
-		if all()[id].kind != "everyday" and not of(sim).made.has(id) and lump(sim).get("id") != id and not (is_owned(id) and not carried(sim).is_empty()) and _has_key(sim, id) and Deeds.met(sim, all()[id].get("after", [])):
+		if all()[id].kind != "everyday" and (not is_big(id) or whole(sim) >= BIG_AT) and not of(sim).made.has(id) and lump(sim).get("id") != id and not (is_owned(id) and not carried(sim).is_empty()) and _has_key(sim, id) and Deeds.met(sim, all()[id].get("after", [])):
 			return id
 	return ""
 
 
-## Off the beach and into the satchel.
+## Whether there is somewhere to put it: a big one needs both arms, and there may be a fish in them.
+static func can_take(sim: Sim) -> bool:
+	return is_ashore(sim) and (not is_big(lump(sim).id) or Fishing.of(sim).giant.is_empty())
+
+
+## Off the beach and into the satchel, or into both arms.
 static func take(sim: Sim) -> bool:
-	if not is_ashore(sim):
+	if not can_take(sim):
+		return false
+	lump(sim)["in"] = "arms" if is_big(lump(sim).id) else "bag"
+	sim.dirty = true
+	return true
+
+
+## Out of their arms, at home.
+static func put_down(sim: Sim) -> bool:
+	if not in_arms(sim):
 		return false
 	lump(sim)["in"] = "bag"
 	sim.dirty = true
@@ -402,7 +427,9 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not Mend.is_number(l.get("n")):
 		said.append("sea_finds.lump.n")
 		l.n = 0
-	if l.get("in") not in ["sea", "bag"]:
+	var fishing: Variant = state.get("fishing")
+	var full: bool = fishing is Dictionary and fishing.get("giant") is Dictionary and not fishing.giant.is_empty()
+	if l.get("in") not in ["sea", "bag", "arms"] or l["in"] == "arms" and all().has(l.id) and (full or not is_big(l.id)):
 		said.append("sea_finds.lump.in")
 		l["in"] = "bag"
 	var rubbed: Variant = l.get("rubbed")

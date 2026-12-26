@@ -215,7 +215,7 @@ func _lay_out() -> void:
 		return
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
-	if SeaFinds.in_bag(game.sim):
+	if SeaFinds.in_bag(game.sim) and not game.sea_lumps.lies_at_home():
 		var lump := face_of("lump", SeaFinds.lump(game.sim).id)
 		_add("lump", SeaFinds.lump(game.sim).id, lump[0], "to mend" if SeaFinds.is_clean(SeaFinds.lump(game.sim)) else "to clean", lump[1])
 	if Fishing.is_along(game.sim):

@@ -115,6 +115,8 @@ func tap(at: Vector2) -> bool:
 ## and often has some small thing to tell, so his never takes a touch that is on a thing itself (`gives_way`).
 func _lying(at: Vector2, gap: float, gives_way := false) -> float:
 	if game.shore == null:
+		if game.sea_lumps.gap_home(at) < gap:
+			return 0.0
 		var thing: Dictionary = game.hands.thing_at(at)
 		if game._is_ready(thing):
 			return game.hands.gap_to_thing * 0.5

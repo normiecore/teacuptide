@@ -545,7 +545,7 @@ func _hold_up() -> void:
 	elif got.largest and not met_now:
 		said = words.largest
 	if Fishing.is_giant(held) and not Fishing.can_carry(game.sim, held):
-		said = words.giant_full
+		said = words.giant_or_lump if SeaFinds.in_arms(game.sim) else words.giant_full
 	say("%s %s" % [said, words.cm.format({"cm": int(held.cm)})] if met_now else "%s %s" % [long, said], 7.0)
 
 

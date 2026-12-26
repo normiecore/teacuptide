@@ -7,7 +7,7 @@ const AT := Vector2i(3, 3)
 
 func play() -> void:
 	main.light_override = "day"
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["flowers", "tin", "lights", "helmet", "kettle", "toy", "followed", "globe", "tunes", "readings", "shelves", "moved", "nothing_lost"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["flowers", "tin", "lights", "helmet", "kettle", "toy", "followed", "globe", "tunes", "readings", "large", "shelves", "moved", "nothing_lost"]:
 		await call(part)
 
 
@@ -285,6 +285,25 @@ func readings() -> void:
 	await until(func() -> bool: return sim.content.place_in(main.travel.wish()) in main.hud.toast_text(), "the compass says where: %s" % main.hud.toast_text())
 	await wait(1.0)
 	await picture("ship_compass")
+
+
+## The two that were hauled home stand by themselves. One rings, and the small crabs look up at the other.
+func large() -> void:
+	await clear()
+	await stand("ship_anchor")
+	await stand("figurehead", Vector2i(5, 3))
+	await picture("large")
+	check("ship_anchor" not in Shelf.FINDS and "figurehead" not in Shelf.FINDS, "neither goes on a shelf")
+	await tap_thing("ship_anchor", Vector3(0, 0.5, 0))
+	await until(func() -> bool: return said("anchor"), "the anchor rings")
+	main.hud.hush()
+	await tap_thing("figurehead", Vector3(0, 0.8, 0))
+	await until(func() -> bool: return said("figurehead") or said("figurehead_met"), "the figurehead is looked at")
+	await wait(3.0)
+	await picture("large_met")
+	var look := Friends._tidy_look(standing("ship_anchor"))
+	check(look.get("ring") == "copper", "friends see what it is made of")
+	await clear()
 
 
 ## All of them stand on a shelf as pots do, and come back out of it.

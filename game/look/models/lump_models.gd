@@ -258,10 +258,10 @@ class Crust extends Node3D:
 			m.keep_shape = true
 			if all[i].weed:
 				m.stuff = "water_weed"
-				LumpModels._strands(m, Vector3.ZERO, Vector3(out.x, 0, out.z).normalized(), lerpf(0.07, 0.12, all[i].big), 3, r, -_body.points[at].y)
+				LumpModels._strands(m, Vector3.ZERO, Vector3(out.x, 0, out.z).normalized(), lerpf(0.07, 0.12, all[i].big) * _body.large, 3, r, -_body.points[at].y)
 			else:
 				m.stuff = "stone"
-				LumpModels._family(m, lerpf(0.017, 0.029, all[i].big), out, _body.reach, r)
+				LumpModels._family(m, lerpf(0.017, 0.029, all[i].big) * _body.large, out, _body.reach, r)
 			var node := Node3D.new()
 			node.name = "bit%d" % i
 			node.position = _body.points[at]
@@ -302,6 +302,7 @@ static func _shape(find: ArrayMesh) -> Dictionary:
 		for i in NU + 1:
 			points.append(_outside(body, _way(float(i % NU) / NU, float(j) / NV)))
 	body.points = points
+	body.large = maxf(1.0, body.reach / 0.45)  # It is seen from as far off as it is large, and so are its barnacles.
 	_measure(body)
 	return body
 
@@ -420,13 +421,13 @@ static func _sand(body: Dictionary, it: Dictionary) -> ArrayMesh:
 	for g in 30:
 		var k := int(r.randf_range(0.14, 0.80) * NV) * (NU + 1) + r.randi() % NU
 		var at: Vector3 = body.points[k]
-		if at.y < body.low + 0.01 or taken.any(func(t: Vector3) -> bool: return t.distance_to(at) < 0.055):
+		if at.y < body.low + 0.01 or taken.any(func(t: Vector3) -> bool: return t.distance_to(at) < 0.055 * body.large):
 			continue
 		taken.append(at)
 		var out: Vector3 = body.normals[k]
 		var was := m.xf
 		m.xf = Transform3D(Basis(), at)
-		_family(m, r.randf_range(0.010, 0.017), out, body.reach, r)
+		_family(m, r.randf_range(0.010, 0.017) * body.large, out, body.reach, r)
 		m.xf = was
 		var which: Vector2 = body.uvs[k] + Vector2(10, 0) if out.dot(face()) > 0.05 else Vector2(20, 0)
 		while m.anchors.size() < m.points.size():

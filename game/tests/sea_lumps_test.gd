@@ -14,6 +14,8 @@ func play() -> void:
 		await _every_edge()
 	if wants("first"):
 		await _the_first()
+	if wants("big"):
+		await _in_both_arms()
 	if wants("later"):
 		await _not_before_somebodys_eyes()
 
@@ -81,6 +83,8 @@ func _every_edge() -> void:
 			check(at.y < 0.0 and at.y > -0.24, "%s is shallow: %.2f" % [name, at.y])
 			check(beach.can_walk(t) and Vector2(at.x - beach.at(t).x, at.z - beach.at(t).z).length() > 0.44, "%s is clear of feet" % name)
 			check(not Shore.SPOTS[place].pickups.any(func(p: Array) -> bool: return Vector2i(p[0], p[1]) == t) and t not in stands, "%s is nobody else's" % name)
+			var big := SeaLumps._lies(beach, edge, true)
+			check(big.y < 0.0 and big.y > -0.24 and Vector2(big.x - beach.at(t).x, big.z - beach.at(t).z).length() > 0.70, "%s has room for a big one: %.2f" % [name, big.y])
 			check(not trodden.has(edge), "%s is not under a claw" % name)
 	clears()
 	await up_home()
@@ -167,6 +171,103 @@ func _the_first() -> void:
 	SeaFinds.mend_it(sim, main.clock.now())
 	check(task().is_empty() and not has_idea("lump_mend"), "mended, it is off their mind")
 	main.ideas_on = false
+
+
+## A big one: slowly home in both arms, down beside the bench, and mended there.
+func _in_both_arms() -> void:
+	await up_home()
+	sim.state.home.items = []
+	sim.state.home.plants = []
+	put(SeaFinds.BENCH, Vector2i(3, 3))
+	SeaFinds.of(sim).made = {"washed_bottle": {"n": 10, "t": 1.0}}
+	brings("figurehead")
+	SeaFinds.of(sim).told.erase("heavy")
+	await stand_on("long_sand")
+	await wait(1.0)
+	Fishing.of(sim).giant = {"id": "mulloway", "cm": 128.0, "place": "long_sand", "light": "dusk", "t": 1.0}
+	await wait(0.5)
+	main.nipper._place(main.shore.spot("entry"))
+	main.turn_towards(lumps()._node.global_position)
+	await wait(2.0)
+	await picture("big_ashore")
+	await tap_at(on_screen(lumps()._node.global_position + Vector3(0, SeaLumps.HIGH_BIG, 0)))
+	await wait(0.3)
+	check(main.hud.toast_text() == main.words.sea_lumps.full and SeaFinds.is_ashore(sim) and not main.walker.is_walking(), "with a fish in their arms it waits, and that is said")
+	Fishing.put_giant_back(sim)
+	main.hud.hush()
+	await wait(0.5)
+	await tap_at(on_screen(lumps()._node.global_position + Vector3(0, SeaLumps.HIGH_BIG, 0)))
+	await until(func() -> bool: return SeaFinds.in_arms(sim), "one touch takes it up", 25.0)
+	await wait(1.0)
+	check(main.words.sea_lumps.heavy in main.hud.toast_text(), "Nipper says that it takes both arms")
+	check(main.person.laden and is_instance_valid(lumps()._arms.node) and main.walker.pace < 1.0, "it is in both arms, and they walk slowly")
+	await picture("big_arms")
+	main.hud.hush()
+	main.walker.go([main.shore.spot("entry")] as Array[Vector2i], false)
+	await wait(1.0)
+	await picture("big_walks")
+	main.person.action = "pick"
+	await wait(1.0)
+	check(lumps()._arms.down == 1.0 and not main.person.laden, "it lies beside them while their hands are wanted")
+	await picture("big_beside")
+	main.person.action = ""
+	await through_file()
+	lumps().begin()
+	await wait(1.0)
+	check(SeaFinds.in_arms(sim) and main.person.laden, "closing the game loses nothing")
+	main.ashore.go_up()
+	await quickly(func() -> bool: return main.mode == main.Mode.HOME, "going home")
+	await until(func() -> bool: return SeaFinds.in_bag(sim), "it is put down by itself", 40.0)
+	await wait(1.0)
+	var bench: Dictionary = lumps()._bench()
+	check(not main.person.laden and main.walker.pace == 1.0 and lumps().lies_at_home(), "their arms are empty and it lies there")
+	check(maxi(absi(lumps()._lying_on.x - 3), absi(lumps()._lying_on.y - 3)) <= 2 and not main.open_at_home(lumps()._lying_on), "beside the bench, and nobody walks through it: %s" % lumps()._lying_on)
+	await picture("big_home")
+	main.hud.hush()
+	main.satchel.open()
+	await wait(0.8)
+	check(not main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.kind == "lump"), "it isn't in the satchel as well")
+	main.hud.cloth.open = false
+	await wait(0.5)
+	var was := lumps()._lying_on
+	put("log_stool", was)
+	await wait(1.0)
+	check(lumps().lies_at_home() and lumps()._lying_on != was, "it makes room for what is built there")
+	var craft: Node = main.furniture.sets.craft
+	main.hud.note.open = false
+	main.hud.hush()
+	await tap_at(on_screen(lumps()._lying.global_position + Vector3(0, SeaLumps.HIGH_BIG, 0)))
+	await until(func() -> bool: return craft.cleaning != null, "a touch on it goes to the bench", 20.0)
+	await wait(2.0)
+	check(not lumps()._lying.visible, "where it is now")
+	await picture("big_bench")
+	var box: Rect2 = craft.cleaning.stage.on_screen()
+	check(box.position.y > 40.0 and box.end.y < craft.cleaning.tray_top() + 4.0 and box.position.x > 0.0 and box.end.x < 390.0, "all of it can be seen: %s" % box)
+	SeaFinds.rub(sim, range(40))
+	craft._leave_bench()
+	await wait(1.0)
+	SeaFinds.rub(sim, range(SeaFinds.ACROSS * SeaFinds.DOWN))
+	await wait(1.0)
+	await picture("big_clean")
+	check(lumps()._lying_as == "figurehead true", "clean, it lies there as what it is")
+	craft._to_bench(int(bench.uid))
+	await wait(2.0)
+	await picture("big_bench_clean")
+	craft._leave_bench()
+	main.furniture.put_away(bench)
+	Placing.put_away(sim, bench, sim.state.home)
+	main.home.refresh()
+	await wait(1.0)
+	check(SeaFinds.in_bag(sim) and lumps().lies_at_home() and task().steps[-1].idea == "lump_bench", "without the bench it stays, and a bench is what comes next")
+	for p: Dictionary in SeaFinds.parts("figurehead"):
+		SeaFinds.choose(sim, p.part, p.of.keys()[-1])
+	sim.state.bag.materials.merge({"driftwood": 9, "shells": 9}, true)
+	SeaFinds.mend_it(sim, main.clock.now())
+	await wait(1.0)
+	check(not lumps().lies_at_home() and sim.stored_count("figurehead") == 1, "mended, it is ready to be placed")
+	sim.state.home.items = []
+	main.home.refresh()
+	clears()
 
 
 ## The next one comes while the player is on the beach. It isn't seen to appear, and later ones aren't asked for.

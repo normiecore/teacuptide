@@ -441,6 +441,7 @@ func _to_bench(uid: int) -> void:
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)
+	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
 	if SeaFinds.in_bag(game.sim):
 		_side = _beside_the_face()
 		_to_find()

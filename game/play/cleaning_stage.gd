@@ -76,6 +76,8 @@ class Falling extends MultiMeshInstance3D:
 			multimesh.visible_instance_count = 0
 
 
+static var _bare := {}
+
 var game: Node
 var it := {}  ## The lump: core/sea_finds.gd.
 var still := false  ## With less movement, nothing hops or swings.
@@ -129,7 +131,7 @@ func _ready() -> void:
 		_crust.show_rubbed(it.rubbed, true)
 		_box = _box.merge(_around(_crust, _crust))
 	var fits := minf(WIDEST / maxf(_box.size.x, 0.05), TALLEST / maxf(_box.size.y, 0.05))
-	_holds.scale = Vector3.ONE * clampf(fits, 0.6, 1.35)
+	_holds.scale = Vector3.ONE * clampf(fits, 0.25, 1.35)
 	_holds.rotation.y = front
 
 
@@ -354,6 +356,16 @@ static func _mesh(id: String, of: Dictionary) -> MeshKit:
 	var m := MeshKit.new()
 	FurnitureModels.SETS.finds.draw(m, id, of)
 	return m
+
+
+## A find with everything still missing, for wherever else it is seen.
+static func bare(id: String) -> ArrayMesh:
+	if not _bare.has(id):
+		var of := {}
+		for p: Dictionary in SeaFinds.parts(id):
+			of[p.part] = ""
+		_bare[id] = _mesh(id, of).mesh()
+	return _bare[id]
 
 
 func _show_look(part: String) -> void:

@@ -80,6 +80,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"musical_box", "concertina": _music(thing)
 		"weather_glass": _read_glass(thing)
 		"ship_compass": _read_compass(thing)
+		"ship_anchor": go_to(thing, _ring.bind(thing))
+		"figurehead": _look_up_at(thing)
 		_: return false
 	return true
 
@@ -507,6 +509,40 @@ func _step_tune(dt: float) -> void:
 	if _tune.bar <= 0.0 and game.sim.by_uid(uid).id == "concertina":  # In and out.
 		_tune.bar = 1.2
 		game.home.pop(uid, 0.06, false)
+
+
+# --- The large ones ---------------------------------------------------------------------------------------------------
+
+
+## A knock on it, and it answers from a long way down.
+func _ring(anchor: Dictionary) -> void:
+	gesture("pat", 0.6)
+	game.sound.effect("clink", 0.42, 1.0)
+	game.sound.effect("bell", 0.34, 0.5)
+	game.buzz(0.3)
+	game.home.pop(int(anchor.uid), 0.015, false)
+	used(anchor)
+	_once("anchor", 5.0)
+
+
+## The small crabs near by come to look up at it.
+func _look_up_at(figure: Dictionary) -> void:
+	game.sound.effect("knock", 0.8, 0.7)
+	game.home.pop(int(figure.uid), 0.02, false)
+	used(figure)
+	var line: SmallCrabs = game.crabs.at_home
+	var tile := Sim.tile_of(figure)
+	var ring := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)].map(func(d: Vector2i) -> Vector2i: return tile + d)
+	var came := false
+	for p: SmallCrabs.Pal in _small_ones(figure):
+		if line.games:
+			line.games.leave(p)
+		for to: Vector2i in ring:
+			if line.is_free(to, p) and line.go(p, to, {"face": node_of(figure).position, "pose": "admire", "for": 5.0}):
+				ring.erase(to)
+				came = true
+				break
+	_once("figurehead_met" if came else "figurehead", 5.0)
 
 
 # --- What tells something ---------------------------------------------------------------------------------------------

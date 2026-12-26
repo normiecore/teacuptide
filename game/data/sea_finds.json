@@ -1,5 +1,5 @@
 {
-"note": "What the sea brings in a lump: what it looks like crusted, and what it is mended with. See core/sea_finds.gd. An id that has shipped is never renamed. `parts` is in the order they are fitted, and the last material of each is one that everybody has or gets out of the barnacles. An `owned` one belongs to somebody on the island and goes back to them: `to`, and what they say. A part that is `inside` is fitted with the find opened up. One that `opens` with a keepsake has no parts: it is opened with that once it is clean, which `gives` something. `gives` on an owned one is what they hand over for it, and `later` is what they say about it from the next day on.",
+"note": "What the sea brings in a lump: what it looks like crusted, and what it is mended with. See core/sea_finds.gd. An id that has shipped is never renamed. `parts` is in the order they are fitted, and the last material of each is one that everybody has or gets out of the barnacles. A `big` one is carried home in both arms, and only comes once ten are whole. An `owned` one belongs to somebody on the island and goes back to them: `to`, and what they say. A part that is `inside` is fitted with the find opened up. One that `opens` with a keepsake has no parts: it is opened with that once it is clean, which `gives` something. `gives` on an owned one is what they hand over for it, and `later` is what they say about it from the next day on.",
 "finds": [
 {"id": "washed_bottle", "kind": "everyday", "name": "Green bottle",
  "crusted": "Something long with a neck. The barnacles have been at it for years.", "clean": "A bottle, and all in one piece. It only wants something in the top of it.",
@@ -68,6 +68,12 @@
  "parts": [{"part": "bellows", "name": "Bellows", "of": {"bark": 1, "wax": 2, "fibre": 3}, "inside": true}, {"part": "straps", "name": "Straps", "of": {"reeds": 1, "rope": 1, "fibre": 1}}]},
 {"id": "ship_compass", "kind": "special", "name": "Ship's compass",
  "crusted": "A round thing in a square box. It turns a little by itself.", "clean": "A compass that's lost its needle, so it hasn't an opinion about anything.",
- "parts": [{"part": "needle", "name": "Needle", "of": {"copper": 1, "shells": 1}, "inside": true}, {"part": "pane", "name": "Glass", "of": {"glass": 1, "wax": 1, "shells": 1}}]}
+ "parts": [{"part": "needle", "name": "Needle", "of": {"copper": 1, "shells": 1}, "inside": true}, {"part": "pane", "name": "Glass", "of": {"glass": 1, "wax": 1, "shells": 1}}]},
+{"id": "ship_anchor", "kind": "special", "big": true, "name": "Ship's anchor",
+ "crusted": "That isn't a lump, it's a landmark. There's a beam sticking out of it.", "clean": "An anchor! It's lost its ring and the bar across it. It can still stay put, which is most of the job.",
+ "parts": [{"part": "ring", "name": "Ring", "of": {"copper": 2, "rope": 1, "fibre": 3}}, {"part": "stock", "name": "Bar", "of": {"planks": 2, "driftwood": 3}}]},
+{"id": "figurehead", "kind": "special", "big": true, "name": "Figurehead",
+ "crusted": "Something large, holding up an arm. I waved back, to be safe.", "clean": "A figurehead, and it's one of us! It's missing a claw and nearly all of its paint.",
+ "parts": [{"part": "hand", "name": "Claw", "of": {"planks": 1, "driftwood": 2}}, {"part": "paint", "name": "Paint", "of": {"wax": 2, "clay": 2, "shells": 2}}]}
 ]
 }
