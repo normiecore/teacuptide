@@ -461,6 +461,12 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		for key: String in ["water", "frog"]:
 			if look.get(key) is bool:
 				out[key] = look[key]
+	if look.has("stems") and Arranging.is_holder(thing):
+		var stems := Arranging.tidy(look.stems)
+		if not stems.is_empty():
+			out.stems = stems
+	if Bouquets.is_one(thing):
+		out.merge(Bouquets.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == Wheel.ID:

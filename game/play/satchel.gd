@@ -1383,6 +1383,13 @@ func _not_here(thing: Dictionary) -> String:
 
 
 func _tell(thing: Dictionary) -> void:
+	if thing.kind in ["knitting", "sewing"]:
+		_touching = false
+		if thing.kind == "sewing":
+			_scarves().to_sewing()
+		else:
+			game.dressing.to_knitting()
+		return
 	if mode == "scarves":
 		_scarves().tell(thing)
 		return

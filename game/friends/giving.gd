@@ -348,6 +348,8 @@ func _way_back(item: Dictionary, elsewhere: bool) -> Callable:
 
 
 func _mesh_of(gift: Dictionary) -> Mesh:
+	if gift.get("look") is Dictionary and Arranging.is_holder(gift):
+		return PotteryModels.made(gift.id, gift.look)
 	match gift.kind:
 		"gift": return PlantModels.gift(gift.id)
 		"seed", "potted": return PlantModels.body(gift.id, 0)

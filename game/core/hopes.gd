@@ -150,11 +150,11 @@ static func now(sim: Sim) -> Dictionary:
 		"knit":
 			var wish := Fleece.wish(sim)
 			out.merge({"id": "hope_knit", "words": {"thing": str(Wardrobe.about(id).name).to_lower()}, "have": wish.have, "need": wish.need}, true)
-			var baskets: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "knitting_basket")
+			var basket := Fleece.basket(sim)
 			if wish.have >= wish.need:  # There is enough, so it is time to knit.
 				out.merge({"id": "hope_knit_it", "have": 0, "need": 0}, true)
-				if not baskets.is_empty():
-					out.merge({"at": "thing", "uid": int(baskets[0].uid)}, true)
+				if not basket.is_empty():
+					out.merge({"at": "thing", "uid": int(basket.uid)}, true)
 		"favour":
 			var f := favour(sim, id)
 			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.

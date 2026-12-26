@@ -8,6 +8,8 @@ extends RefCounted
 ##   tweed    spun at the basket from three other balls (Knitted.spin_tweed)
 ## Nothing is there before somebody has a knitting basket. In state.quiet.knitting, brushed: {day, who} is who was stroked today.
 
+const BASKET := "knitting_basket"
+const SEWING := "sewing_basket"
 const TUFT := 20  ## Rows of wool on one bush,
 const STROKED := 10  ## from one animal, once a day,
 const THANKS := {"wool": 20, "silk": 40}  ## and in return for something knitted.
@@ -18,8 +20,20 @@ const FURRY := ["quokka", "flying_fox", "wombat"]
 const BUSHES := ["patch_flower", "patch_grass"]
 
 
+## Whether the needles have turned up. Until then there is no knitting anywhere.
 static func has_basket(sim: Sim) -> bool:
-	return sim.stored_count("knitting_basket") > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == "knitting_basket")
+	return sim.stored_count(BASKET) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == BASKET)
+
+
+## The one to knit at in the garden: its own basket, or the sewing basket once there are needles. {} for none.
+static func basket(sim: Sim) -> Dictionary:
+	if not has_basket(sim):
+		return {}
+	for id: String in [BASKET, SEWING]:
+		for item: Dictionary in sim.state.home.items:
+			if item.id == id:
+				return item
+	return {}
 
 
 static func is_open(sim: Sim, of: String) -> bool:

@@ -75,8 +75,19 @@ func rub(most := 30) -> int:
 func rubbed_and_mended() -> void:
 	lump("washed_bottle")
 	sim.state.bag.materials = {"driftwood": 9, "stone": 0, "fibre": 2, "wax": 3}
+	var known: bool = sim.state.unfold.known.has("flowers")
+	sim.state.unfold.known.flowers = {"t": main.clock.now()}
 	await open_bench()
 	check(page() != null and page().row.ids[0] == "find", "with a lump in the satchel the bench opens on it")
+	await tap_at(page().row.box(1, page().jobs_box()).get_center())
+	await until(func() -> bool: return craft().flowers.page != null and page() == null, "the flowers are the job beside it")
+	await wait(1.5)
+	await picture("flowers_beside")
+	craft().flowers.leave()
+	await wait(1.5)
+	if not known:
+		sim.state.unfold.known.erase("flowers")
+	await open_bench()
 	check(page().help == main.content.said.workshop.rub_it, "and says how, the first time")
 	await picture("lump")
 	var box := page().stage.on_screen()

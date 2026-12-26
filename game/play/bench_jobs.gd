@@ -1,13 +1,13 @@
 class_name BenchJobs
 extends RefCounted
 ## The row of jobs over a workbench page, which slides along where they don't all fit. Every page that opens at the bench has
-## the same one, so that somebody can go from any job to any other. Two of the jobs have a page of their own:
-## "find" (play/cleaning.gd) and "plate" (play/pastimes/mending.gd). The rest are core/workshop.gd, on play/making.gd.
+## the same one, so that somebody can go from any job to any other. Three of the jobs have a page of their own:
+## "find" (play/cleaning.gd), "flowers" (play/flower_bench.gd) and "plate" (play/pastimes/mending.gd). The rest are core/workshop.gd, on play/making.gd.
 ##
 ## Another page at the bench: give its job a name here, put it in the list in play/home/craft.gd, and open it there.
 
 const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse",
-	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate"}
+	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate", "flowers": "Flowers"}
 const EACH := 118.0  ## How wide one is, when they don't all fit.
 const HIGH := 44.0
 

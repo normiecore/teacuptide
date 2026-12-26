@@ -12,6 +12,7 @@ const NAMED_REACH := 60.0  ## How near one of the animals with a name something 
 const CLOSE_TO := 0.28  ## How near the view comes to whoever is being dressed from the cloth.
 
 var game: Node
+var _basket := -1  ## The basket the clothes lie beside, or -1.
 var cast: Array[Callable] = []  ## Whoever draws the animals with a name adds one: it takes an id and gives that Animal if it is about, or null.
 var whose := {}  ## Who the cloth was laid out for by dress_up(): {who, name, kind}.
 var _asked := {}  ## Whom it was offered to dress after a talk, so that it is offered once in a sitting.
@@ -288,11 +289,32 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 # --- The basket -------------------------------------------------------------------------------------------------------
 
 
+## Either basket has both sewing and knitting in it, so that one of them is enough.
 func touch_basket(basket: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(basket)] as Array[Vector2i], true, func() -> void:
 		game.home.pop(int(basket.uid), 0.08, false)
 		game.crabs.come_and_look(Sim.tile_of(basket), 14.0)  # What is being made may be for them.
-		game.satchel.open("sewing"))
+		open_clothes(int(basket.uid)))
+
+
+## What there is to sew and to wear. From a basket (its uid) knitting lies beside it, and from a screen or a chest of drawers it doesn't.
+func open_clothes(basket := -1) -> void:
+	_basket = basket
+	game.satchel.open("sewing")
+
+
+## From the sewing to the knitting, at the same basket.
+func to_knitting() -> void:
+	if game.rooms.on():
+		game.hud.say(game.words.quiet.indoors)
+		return
+	var basket: Dictionary = game.sim.by_uid(_basket)
+	if basket.is_empty():
+		return
+	game.sound.effect("page", 1.1, 0.5)
+	game.hud.cloth.open = false
+	game.hud.hush()
+	game.pastimes.named("knitting").begin_at(basket)
 
 
 ## Lays out what can be sewn, then flowers to dye with, then clothes to change into, then what needs more.
@@ -325,6 +347,8 @@ func fill(cloth: Cloth) -> void:
 			if item.at == at and not Linen.is_linen(item):
 				cloth.things.append(_laid_out(item))
 	cloth.things.append_array(later)
+	if Fleece.has_basket(sim) and not sim.by_uid(_basket).is_empty():
+		cloth.pages.append({"kind": "knitting", "id": "knitting", "paint": Fleece.BASKET, "picture": game.satchel.picture_of(Fleece.BASKET), "name": "Knitting"})
 	cloth.pages.append({"kind": "looks", "id": "looks", "picture": game.hud.thumbs.get("looks"), "name": "How you look"})
 
 
