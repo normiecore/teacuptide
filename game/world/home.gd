@@ -546,7 +546,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 			for place: int in pots:
 				var pot := PotteryModels.of(pots[place])
 				var part := _look.put_mesh(pot, node)
-				part.transform = Shelf.stand(thing, places[place], pot.get_aabb(), true, pots[place].id)
+				part.transform = Shelf.stand_pot(thing, places[place], pot.get_aabb(), pots[place])
 				part.set_meta("pot", place)
 		if thing.get("holds") != null:
 			lay_on(node, thing, _look)

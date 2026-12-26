@@ -144,7 +144,7 @@ static func arrive(sim: Sim, now: float, where := "") -> void:
 ## In the satchel, or out on a table.
 static func has_keepsake(sim: Sim, id: String) -> bool:
 	return id in sim.state.bag.keepsakes or (Rooms.items(sim) + Outdoors.all(sim)).any(func(i: Dictionary) -> bool:
-		return i.get("holds") != null and i.holds.id == id or id in Shelf.shows(i))
+		return i.get("holds") != null and i.holds.id == id or id in Shelf.shows(i)) or Arranging.holds(sim, id)
 
 
 ## What is lying on it for this player now, by number.

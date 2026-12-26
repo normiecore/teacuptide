@@ -359,6 +359,9 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 			for i: Dictionary in Rooms.items(sim) + Outdoors.all(sim):
 				for id: String in Shelf.shows(i) + ([i.holds.id] if i.get("holds") != null and i.holds.kind == "keepsake" else []):
 					out.get_or_add(id, 0.0)
+			for id: String in Arranging.FINDS:
+				if Arranging.holds(sim, id):
+					out.get_or_add(id, 0.0)
 		"secret":
 			out = _only(s.secrets, out)
 		"wonder":

@@ -14,7 +14,8 @@ const PARTS := {
 	"fishing": {"after": [{"seen": "cup_twice"}], "turn": 22},
 	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
 	"loft": {"after": [{"seen": "planks_used"}, {"made": "cottage"}, {"been": "grass_shoulder"}], "turn": 65},  # The room upstairs in a cottage (core/loft.gd).
-	"glazes": {"after": [{"seen": "clay_8"}], "turn": 40},  # Mixing a glaze and opening the fire (core/firing.gd).
+	"glazes": {"after": [{"seen": "clay_8"}], "turn": 41},  # Mixing a glaze and opening the fire (core/firing.gd).
+	"flowers": {"after": [{"seen": "flowers_ready"}], "turn": 43},  # Arranging flowers at the workbench (core/arranging.gd).
 	"creek": {"after": [{"revived": "dunes:2"}], "turn": 45},
 }
 const LANDED := 5.0 * 60.0  ## Seconds between two, if the crab has walked somewhere since.

@@ -169,6 +169,7 @@ static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -
 	if thing.has("stage"):
 		if not sim.can_plant(tile, uid, thing.id):
 			return false
+		Arranging.make_way(sim, tile)
 	else:
 		if not sim.can_place(thing.id, tile, turn, uid):
 			return false

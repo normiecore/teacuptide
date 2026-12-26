@@ -135,6 +135,7 @@ func _furnish(now: float) -> void:
 	Carry.ensure(self)
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
+	Arranging.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.

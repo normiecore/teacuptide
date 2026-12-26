@@ -96,6 +96,27 @@ static func build(arrays: Array, simpler: Dictionary) -> ArrayMesh:
 	return m
 
 
+## A mesh made while the game runs, with simpler copies of its own for when it is small on the screen. What is baked has
+## better ones already. It takes a few thousandths of a second, so keep what comes back.
+static func thinned(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var plain := []
+	plain.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		plain[slot] = arrays[slot]
+	var maker := ImporterMesh.new()
+	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	maker.generate_lods(60.0, 25.0, [])
+	if maker.get_surface_arrays(0)[Mesh.ARRAY_VERTEX].size() != plain[Mesh.ARRAY_VERTEX].size():
+		return mesh  # It put in points of its own, which the rest knows nothing of.
+	var simpler := {}
+	for k in maker.get_surface_lod_count(0):
+		simpler[maker.get_surface_lod_size(0, k)] = maker.get_surface_lod_indices(0, k)
+	var out := build(arrays, simpler)
+	out.set_meta("simpler", simpler)
+	return out
+
+
 ## The corners to throw a shadow with: made for that by tools/bake.py, or the roughest copy that is no further off than
 ## Look.SHADOW_OFF, or everything. `parts` is what parts_of gives.
 static func shade_of(parts: Array, off := Look.SHADOW_OFF) -> PackedInt32Array:
