@@ -24,6 +24,9 @@ static func pot(look: Dictionary) -> ArrayMesh:
 			var m := MeshKit.new(5)
 			_stem(m, look.flower, (Pottery.height(tidy.rings) - 0.01) * Pottery.GROWS, (tidy.rings[-1][1] - Pottery.WALL) * Pottery.GROWS)
 			out = ClothesModels.joined([out, m.mesh()])
+		var stems := ArrangementModels.standing("clay_pot", look)
+		if stems != null:
+			out = ArrangementModels.together([out, stems])
 		if _made.size() > 200:
 			_made.clear()
 		_made[key] = out
@@ -38,6 +41,8 @@ static func of(thing: Dictionary) -> ArrayMesh:
 
 ## Whatever came off the wheel, by what it is.
 static func made(id: String, look: Dictionary) -> ArrayMesh:
+	if id == Bouquets.ID:
+		return BouquetModels.mesh(look)
 	if id in ["clay_pot", "clay_vase"]:
 		return pot(look)
 	var key := id + JSON.stringify(look)
@@ -53,12 +58,15 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 		elif look.get("full", false) and id == "clay_bowl":
 			_water(m, line)
 			parts.append(m.mesh())
+		if look.has("stems") and id in Arranging.INTO:
+			var stems := ArrangementModels.standing(id, look)
+			parts += [stems] if stems != null else []
 		elif look.get("full", false) and id == "clay_cup":
 			_water(m, line, grows_of(id), TEA)
 			parts.append(m.mesh())
 		if _made.size() > 200:
 			_made.clear()
-		_made[key] = ClothesModels.joined(parts) if parts.size() > 1 else parts[0]
+		_made[key] = parts[0] if parts.size() == 1 else ArrangementModels.together(parts) if look.has("stems") else ClothesModels.joined(parts)
 	return _made[key]
 
 

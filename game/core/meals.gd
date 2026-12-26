@@ -155,7 +155,7 @@ static func free_ware(sim: Sim, wanted: String) -> Array:
 		var gone := out_of(sim, cupboard)
 		var on := Holds.on(cupboard)
 		for i in on.size():
-			if on[i] == null or i in gone or not is_ware(on[i].kind, on[i].id):
+			if on[i] == null or i in gone or not is_ware(on[i].kind, on[i].id) or on[i].get("item") is Dictionary and Arranging.holds_any(on[i].item):
 				continue
 			if {"clay_bowl": "bowl", "clay_cup": "cup"}.get(on[i].id, "plate") == wanted:
 				return [int(cupboard.uid), i]

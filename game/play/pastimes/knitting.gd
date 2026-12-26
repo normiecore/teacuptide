@@ -6,7 +6,7 @@ extends Pastime
 ## pieces: play/scarf_tray.gd shows them. There is only the wool that was collected (core/knitted.gd), and the needles rest when a ball is empty.
 ## Kept: what core/scarves.gd says, and {wool: the ball in use, shown: whether the crab has had its first look at itself}.
 
-const BASKET := "knitting_basket"
+const BASKET := Fleece.BASKET
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
@@ -195,18 +195,15 @@ func brings() -> String:
 
 func idea() -> Dictionary:
 	var one := basket()
-	if one.is_empty():
+	if one.get("id") != BASKET:  # He never points at the sewing basket for its wool.
 		return {}
 	return {"say": "There's always another row in that basket. No hurry about it." if rows() > 0 else "Somebody left a basket of wool. As far as I know, the crab has never had a scarf.",
 		"at": game.home.to_global(game.home.rest_of(one).origin)}
 
 
-## The first basket there is at home.
+## Where they would sit to knit at home.
 func basket() -> Dictionary:
-	for item: Dictionary in game.sim.state.home.items:
-		if item.id == BASKET:
-			return item
-	return {}
+	return Fleece.basket(game.sim)
 
 
 func use(thing: Dictionary) -> bool:
@@ -214,13 +211,18 @@ func use(thing: Dictionary) -> bool:
 		return false
 	if game.together.away.on():  # Somebody else's.
 		return true
+	begin_at(thing)
+	return true
+
+
+## At either basket.
+func begin_at(thing: Dictionary) -> void:
 	var k := kept()
 	if Scarves.all(k).is_empty() and Knitted.total(k) == 0 and int(k.get("goal", Scarves.FIRST)) == Scarves.FIRST and not k.has("wears"):  # The first time, it just begins.
 		k.goal = Scarves.FIRST
 		sit_down(thing)
 	else:
 		tray.open(int(thing.uid))
-	return true
 
 
 ## Walks up to the basket and knits.

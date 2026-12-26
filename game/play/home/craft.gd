@@ -10,6 +10,7 @@ const WEAVING := 0.75
 
 var potting: Potting
 var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
+var flowers: FlowerBench  ## Arranging, at the workbench.
 var clay: ClayTouches  ## Cups, jugs, jars, teapots and fountains, once they stand somewhere.
 var making: Making
 var _bench := {}  ## The workbench stood at.
@@ -43,12 +44,15 @@ func _ready() -> void:
 	Models.sim = game.sim
 	fires = Fires.new(self)
 	add_child(fires)
+	flowers = FlowerBench.new(self)
+	add_child(flowers)
 	clay = ClayTouches.new(self)
 	add_child(clay)
 
 
 func new_home() -> void:
 	fires.new_home()
+	flowers.new_home()
 	clay.new_home()
 
 
@@ -80,6 +84,10 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			return true
 		"clay_vase":
 			_vase(thing)
+			return true
+		"clay_pot", "bouquet":
+			return flowers.touch(thing)
+		"clay_bowl" when flowers.touch(thing):
 			return true
 		"clay_bowl":
 			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
@@ -113,6 +121,7 @@ func _look_closer(thing: Dictionary) -> void:
 
 func step(dt: float) -> void:
 	fires.step(dt)
+	flowers.step(dt)
 	clay.step(dt)
 	for uid: int in _slowing.keys():
 		_slowing[uid] -= dt * 2.2
@@ -381,6 +390,7 @@ func _hands(node: Node3D) -> void:
 
 
 func keep_work() -> void:
+	flowers.keep_work()
 	if is_instance_valid(potting) and not still(_pot).is_empty():
 		_pot.look.merge({"clay": potting.clay(), "makes": potting.makes, "shapes": potting.shapes, "open": 1.0 if _open > 0.0 else 0.0}, true)
 		game.sim.dirty = true
@@ -443,6 +453,10 @@ func _to_bench(uid: int) -> void:
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
+	making.with_flowers = flowers.offers(bench)
+	making.flowers.connect(func() -> void:
+		_leave_bench()
+		flowers.begin(uid))
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
@@ -652,12 +666,15 @@ func _spin(plate: Dictionary) -> void:
 
 ## Takes the flower out, or offers the flowers there are.
 func _vase(vase: Dictionary) -> void:
-	if own(vase, "flower") != null:
-		game.arrange.ask(vase, [["take", func() -> void:
-			go_to(vase, func() -> void:
-				if own(vase, "flower") != null:
-					_take_flower(vase))]])
+	if flowers.touch(vase):
 		return
+	if Arranging.can(game.sim) and not flowers.bench().is_empty():
+		game.arrange.ask(vase, [["flowers", flowers.arrange.bind(int(vase.uid))], ["add", _fill_vase.bind(vase)]])
+		return
+	_fill_vase(vase)
+
+
+func _fill_vase(vase: Dictionary) -> void:
 	go_to(vase, func() -> void:
 		if game.sim.state.bag.gifts.keys().any(func(id: String) -> bool: return PotteryModels.FLOWERS.has(Crosses.like(id)) and int(game.sim.state.bag.gifts[id]) > 0):
 			_filling = int(vase.uid)
@@ -670,26 +687,12 @@ func _vase(vase: Dictionary) -> void:
 var _filling := -1  ## The vase a flower is being chosen for.
 
 
-func _take_flower(vase: Dictionary) -> void:
-	var id: String = own(vase, "flower", "")
-	vase.look.erase("flower")
-	game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
-	game.sim.dirty = true
-	game.home.refresh()
-	game.sound.play("pick")
-	var flying := Node3D.new()
-	game.add_child(flying)
-	game.look.put_mesh(PlantModels.gift(id), flying)
-	flying.global_position = node_of(vase).to_global(Vector3(0, 0.7, 0))
-	game.into_satchel(flying, flying.queue_free)
-
-
 func takes(thing: Dictionary, how: String, id: String) -> bool:
-	return thing.id == "clay_vase" and how == "gift" and PotteryModels.FLOWERS.has(Crosses.like(id)) and own(thing, "flower") == null
+	return thing.id == "clay_vase" and how == "gift" and PotteryModels.FLOWERS.has(Crosses.like(id)) and own(thing, "flower") == null and not Arranging.holds_any(thing)
 
 
 func given(thing: Dictionary, how: String, id: String) -> bool:
-	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or not game.sim.give_away(id):
+	if thing.id != "clay_vase" or how != "gift" or not PotteryModels.FLOWERS.has(Crosses.like(id)) or own(thing, "flower") != null or Arranging.holds_any(thing) or not game.sim.give_away(id):
 		return false
 	if thing.get("look") == null:
 		thing.look = Pottery.tidy(Models.SOME_VASE)
@@ -699,10 +702,8 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 
 
 func put_away(thing: Dictionary) -> void:
-	if thing.id == "clay_vase" and own(thing, "flower") != null:
-		var id: String = thing.look.flower
-		thing.look.erase("flower")
-		game.sim.state.bag.gifts[id] = int(game.sim.state.bag.gifts.get(id, 0)) + 1
+	if thing.id == "clay_vase" and own(thing, "flower") != null:  # One flower alone goes back. What was arranged stays in its pot.
+		Arranging.empty(game.sim, thing)
 	for busy: Dictionary in [_pot, _web, _easel]:
 		if not busy.is_empty() and int(busy.uid) == int(thing.uid):
 			if busy == _pot:
