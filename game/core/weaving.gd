@@ -6,7 +6,7 @@ extends RefCounted
 
 const LOOM := "loom"
 const CLOTH := "cloth"
-const EACH := {"fibre": 1}  ## What one piece of cloth takes. A rug takes 2 of the same (play/home/craft.gd).
+const EACH := {"fibre": 2}  ## What one piece of cloth takes, as much as a stripe of a rug (play/home/craft.gd).
 const MOST := 5  ## Stripes in one web.
 
 

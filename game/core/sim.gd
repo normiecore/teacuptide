@@ -552,7 +552,8 @@ func can_care(plant: Dictionary) -> bool:
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
 	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") + (":other" if item.get("other", false) else "") + (":%s" % ",".join(item.woven) if item.has("woven") else "") \
-			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "")
+			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "") \
+			+ (":of %x" % hash(Layered.own_look(item)) if item.has("parts") else "")
 
 
 # --- Ashore ---------------------------------------------------------------------------------------------------

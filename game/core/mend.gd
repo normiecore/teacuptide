@@ -515,6 +515,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
 	Stages.mend(item, said)
+	Layered.mend(item, said)
 	ClayThings.mend(item, said)
 
 
