@@ -39,7 +39,7 @@ def play(program: str, script: str, args: list, drawn: bool) -> str:
     how = ["--rendering-driver", "vulkan", "--rendering-method", "mobile", "--resolution", "390x844"] if drawn else ["--headless"]
     with tempfile.TemporaryDirectory() as own:
         run = subprocess.run([*screen, program, "--path", ROOT / "game", *how, "--audio-driver", "Dummy", "-s", f"res://tests/{script}", "--", *map(str, args)],
-                             capture_output=True, text=True, env={**env, "XDG_DATA_HOME": own}, timeout=900)
+                             capture_output=True, text=True, env={**env, "XDG_DATA_HOME": own}, timeout=3600)
     if "SCRIPT ERROR" in run.stdout + run.stderr:
         raise SystemExit(f"{script} {args} went wrong:\n" + "\n".join((run.stdout + run.stderr).splitlines()[-25:]))
     return run.stdout

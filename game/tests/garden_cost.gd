@@ -83,9 +83,11 @@ func _initialize() -> void:
 				main.look.budget.at = 0
 				main.look.budget.now = 1.0
 				main.look.budget._wait = 0 if "budget" in args else 1000  # Or it does nothing.
-				for k in 90 if "budget" in args else 2:
+				var still := 0
+				for k in 400 if "budget" in args else 2:
 					await process_frame
-					if main.look.budget._wait < -4:  # It has looked at this view a few times and left it as it is.
+					still = still + 1 if main.look.budget._wait < -4 and not main.look.budget.waits else 0
+					if still > 20:  # It has looked at this view for a while and left it as it is, and the garden has caught up.
 						break
 				for k in 10:  # Something at home may have moved meanwhile, and then its strip is drawn in pieces for a second.
 					if main.home._batch.is_joined():
