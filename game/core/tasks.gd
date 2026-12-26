@@ -343,6 +343,11 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))
 			laid.append(_step(words.cards.stuff[m], given >= int(takes[m]), "", given, int(takes[m])))
 		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
+	var wish := Fleece.wish(sim)
+	if not wish.is_empty():
+		var thing := str(Wardrobe.about(wish.what).name)
+		_add(out, "knit", HOME, "make", words.guide.hope_knit.goal.format({"thing": thing.to_lower()}), [_step(words.mind.knit_rows.format(wish), wish.have >= wish.need, "", wish.have, wish.need), _step(words.mind.knit_it, false)],
+			{"note": words.mind.knit, "pin": "knit:" + wish.what})
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		var id := Sites.of(site.id)

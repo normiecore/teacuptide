@@ -202,6 +202,7 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	Tea.take_pot(sim, item)
 	Refine.clear(sim, item)
 	Wardrobe.line_put_away(sim, int(item.uid))
+	Blankets.thing_put_away(sim, int(item.uid))
 	from.items.erase(item)
 	if Groundwork.is_drawn(item):
 		Groundwork.hand_back(sim.state, item)

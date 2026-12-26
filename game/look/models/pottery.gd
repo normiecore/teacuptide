@@ -46,7 +46,7 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 		var m := MeshKit.new(6)
 		var line := Pottery.outline(Pottery.tidy(look).rings, 24)
 		if id == "clay_nest":
-			_bedding(m, line)
+			_bedding(m, line, not look.get("covered", false))
 			parts.append(m.mesh())
 		elif id == "clay_fountain":
 			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id), false))
@@ -147,8 +147,8 @@ static func _water(m: MeshKit, line: PackedVector2Array, grows := Pottery.GROWS,
 		func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(color.lightened(0.38), v), true)
 
 
-## Long grass, turned round and round by somebody, with the ends sticking out over the rim.
-static func _bedding(m: MeshKit, line: PackedVector2Array) -> void:
+## Long grass, turned round and round by somebody, with the ends sticking out over the rim, unless a blanket lies on it.
+static func _bedding(m: MeshKit, line: PackedVector2Array, ends := true) -> void:
 	var grows := Pottery.NEST_GROWS
 	var y := line[-1].y * 0.60
 	var r := (Pottery.wide_at(line, y) - Pottery.WALL) * grows
@@ -164,7 +164,7 @@ static func _bedding(m: MeshKit, line: PackedVector2Array) -> void:
 			path.append(Vector3(cos(a) * out * (1.0 + 0.04 * sin(a * 3.0 + i)), y + 0.018 + 0.022 * (i % 2) + 0.012 * sin(a * 2.0 + i * 2.0), sin(a) * out))
 		m.tube(path, path.map(func(_p: Vector3) -> float: return 0.024), m.vary(straw.darkened(0.05 * (i % 3)), 0.05), 5, 14)
 	var rim := (line[-1].x - Pottery.WALL * 0.5) * grows
-	for i in 11:
+	for i in 11 if ends else 0:
 		var a := i * TAU / 11.0 + 0.4 * sin(i * 5.0)
 		var way := Vector3(cos(a), 0, sin(a))
 		m.blade(way * r * 0.75 + Vector3(0, y, 0), way * (rim - r * 0.45) + Vector3(0, line[-1].y * grows - y + 0.05 + 0.02 * (i % 3), 0), 0.030, straw, Color("efdca0"), 0.4, 0.0)
