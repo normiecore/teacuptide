@@ -608,6 +608,13 @@ func houses() -> void:
 	check(int(ann.by_uid(int(cottage.uid)).get("room", 0)) > 0 and Rooms.holds_any(ann, {"room": ann.by_uid(int(cottage.uid)).room}), "with what was inside")
 	main.arrange.put_away([ann.by_uid(int(cottage.uid))])
 	main.build.take_down(hall[0])
+	for other: Dictionary in ann.state.home.items.duplicate():  # They stand wherever there was room, and it is large.
+		if other.id in ["sandcastle", "feast_table"]:
+			main.arrange.put_away([other])
+	for who: String in phones:  # And nobody is built over.
+		var tile := Vector2i(phones.keys().find(who), 5)
+		phones[who].main.walker.enter(tile, (away(who).home if away(who).on() else main.home).tile_middle, phones[who].main.open_at_home)
+	await until(func() -> bool: return company("ann").tiles("ann").keys().all(func(t: Vector2i) -> bool: return t.y == 5), "they step aside")
 	cottage = put("cottage")  # There is room for it now.
 	if not cottage.is_empty():
 		var n := Rooms.number_of(ann, cottage)
@@ -857,6 +864,8 @@ func can_touch_ground(who: String, tile: Vector2i) -> bool:
 	var line: Crablets = main.home.crablets() if not away(who).on() else null
 	if line and Residents.LINE.any(func(id: String) -> bool: return main.screen_gap(line.one(id).global_transform * Vector3(0, 0.2, 0), p) < 50.0):
 		return false  # Whoever is touched there has something to say.
+	if not away(who).on() and minf(main.pastimes.named("cup").gap_to(p), main.pastimes.named("sea_room").gap_to(p)) < 1.1:
+		return false  # That waits for when they are alone.
 	return Rect2(20, 120, 350, 590).has_point(p) and company(who).at(p) == "" and main.hands.thing_at(p).is_empty() and not main.hud.satchel_has(p) \
 			and not main.together.button_has(p) and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 40.0)
 

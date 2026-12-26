@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -142,6 +142,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_newer_parts(state, said)
 	if state.has("layouts"):
 		Layouts.mend(state, said)
+	if state.has("album"):
+		Album.mend(state, said)
 	if state.has("revive"):
 		_revive(state.revive, said)
 	if state.has("fields"):
@@ -537,6 +539,9 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
 					elif each.kind == "thing":
 						_thing(each.item, said)
+	if look.has("card") and not is_number(look.card):  # Which picture out of the album a frame shows. One nobody has is no fault: it may be put back.
+		said.append("%s.look.card" % item.id)
+		look.erase("card")
 	if item.id in Meals.TABLES and look.has("tea"):  # The pot in the middle. One of a newer build is left as it is.
 		if look.tea is Dictionary and look.tea.get("id") is String:
 			if look.tea.get("skin") != null and not look.tea.skin is String:

@@ -13,10 +13,10 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -131,8 +131,13 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building \
+	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and (not game.hud.is_open() or _is_offer()) and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
+
+
+## Buttons beside somebody stay while that one is talking, unless the view has gone up close.
+func _is_offer() -> bool:
+	return _away.has("offers") and game.hud.has_bubble() and not game.close.has_view()
 
 
 ## At once, for when something else has begun.
@@ -160,7 +165,10 @@ func clear() -> void:
 func _fill() -> void:
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	var want := []
-	if _uid == AWAY:
+	if _uid == AWAY and _away.has("offers"):
+		for offer: Array in _away.offers:
+			want.append({"kind": offer[0], "do": offer[2]})
+	elif _uid == AWAY:
 		want.append({"kind": _away.get("kind", "back")})
 	elif thing.is_empty():
 		pass
@@ -174,7 +182,7 @@ func _fill() -> void:
 		for id: String in Colours.known(game.sim):
 			want.append({"kind": "dab", "id": id})
 	elif _sizes:
-		for size: Dictionary in Sizes.of(thing.id):
+		for size: Dictionary in Sizes.open(game.sim, thing.id):
 			want.append({"kind": "one", "id": size.id, "faint": size.id != thing.id and (Sizes.place(game.sim, thing, size.id) == null or not Sizes.short(game.sim, thing.id, size.id).is_empty())})
 		if _is_changed(_uid):
 			want.append({"kind": "back"})
@@ -210,7 +218,7 @@ func _fill() -> void:
 				want.append({"kind": "colour"})
 			if game.furniture.sets.craft.flowers.offers(thing):
 				want.append({"kind": "flowers"})
-			if not Sizes.of(thing.id).is_empty():
+			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
 			if can_more(thing.id, thing):
 				want.append({"kind": "another"})
@@ -520,6 +528,11 @@ func tapped(at: Vector2) -> bool:
 
 
 func _act(token: Dictionary) -> void:
+	if _uid == AWAY and token.do.is_valid():
+		game.hud.hush()
+		_away = {}
+		token.do.call()
+		return
 	if _uid == AWAY:
 		_bring_out()
 		return
@@ -756,6 +769,15 @@ func put_away(things: Array) -> void:
 ## place in the world, and `back` undoes it.
 func offer_undo(where: Callable, back: Callable) -> void:
 	_away = {"where": where, "back": back, "left": AWAY_FOR, "home": game.home}
+
+
+## What can be done with somebody, beside them: [kind, words, what it does]. As play/wild.gd does it away from home.
+func offer_some(where: Callable, offers: Array) -> void:
+	_away = {"where": where, "offers": offers, "left": AWAY_FOR, "home": game.home}
+
+
+func offer_over() -> void:
+	_away = {}
 
 
 ## The same for the one thing that can be done with something that isn't a thing of the garden, such as new shell.
@@ -1412,6 +1434,27 @@ func _picture(kind: String, clear: float) -> void:
 		"tune":
 			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
 			Glyphs.mark(_layer, "music", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color.TRANSPARENT)
+		"photo": _card(clear)
+		"stroke": _hand(clear)
+
+
+## A postcard with a hill and a sun on it.
+func _card(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_rect(Rect2(Vector2(-9.5, -12) + pass_[0], Vector2(19, 23)), pass_[1], false, 2.6, true)
+		_layer.draw_circle(Vector2(3.5, -5.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+		_layer.draw_colored_polygon(PackedVector2Array([Vector2(-8, 4), Vector2(-3, -3), Vector2(2, 2), Vector2(4, 0), Vector2(8, 4)].map(func(v: Vector2) -> Vector2: return v + pass_[0])), pass_[1])
+
+
+## A back that is stroked: two lines the way a hand goes.
+func _hand(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 3:
+			var points := PackedVector2Array()
+			for k in 13:
+				var x := -11.0 + 22.0 * k / 12.0
+				points.append(Vector2(x, -6.0 + 6.5 * i - 4.0 * sin(PI * k / 12.0)) + pass_[0])
+			_layer.draw_polyline(points, pass_[1], 2.8, true)
 
 
 ## Something to sit on, standing on the ground.
@@ -1577,10 +1620,12 @@ func _boxes(clear: float) -> void:
 func _shape(id: String, own: bool, clear: float) -> void:
 	if own:
 		_layer.draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 40, Color(Hud.CREAM, clear), 3.0, true)
-	var size := Vector2(game.content.size_of(id, 0).x, ObjectModels.height(id))
+	var shape := func(each: Dictionary) -> Vector2:
+		return Vector2(each.shape[0], each.shape[1]) if each.has("shape") else Vector2(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id))
+	var size: Vector2 = shape.call(Sizes.about(id))
 	var most := 0.0
 	for each: Dictionary in Sizes.of(id):
-		most = maxf(most, maxf(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id)))
+		most = maxf(most, maxf(shape.call(each).x, shape.call(each).y))
 	size *= 25.0 / most
 	_layer.draw_rect(Rect2(-size * 0.5, size), Color(Hud.CREAM, clear))
 

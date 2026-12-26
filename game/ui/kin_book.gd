@@ -11,7 +11,8 @@ const PORTRAIT_ORDER := ["little", "young", "grown"]
 const PLACES := [Vector3(-0.30, 0, 0.95), Vector3(0.32, 0, 0.95), Vector3(-0.66, 0, 0.45), Vector3(0.80, 0, 0.45), Vector3(0.0, 0, 1.35), Vector3(-0.72, 0, 1.30), Vector3(0.74, 0, 1.30),
 	Vector3(-1.12, 0, 0.0), Vector3(1.14, 0, 0.0), Vector3(-0.68, 0.45, -0.35), Vector3(0.70, 0.45, -0.35)]
 
-static var _said: Dictionary = Kin.data.page
+static var _said: Dictionary:  ## Read when it is wanted, because Kin may not be ready while this script is read.
+	get: return Kin.data.page
 static var _chosen := false  ## Whether it has been open before. The first time, those at home come first.
 
 
@@ -175,6 +176,7 @@ func show_one(uid: int) -> void:
 	_add_clothes(body, who, who if who.begins_with("named:") else c.id)
 	if not c.made.is_empty():
 		_add_made(body, c)
+	_add_caught(body, who, c.id, "home", show_one.bind(uid))
 	_add_days(body, c)
 	if not Kin.is_somebody(c):
 		_column.add_child(_answer(_said.change_name, _ask_name.bind(c)))

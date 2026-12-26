@@ -100,6 +100,10 @@ first two change, and players see none of them.
   it prints what each one sounds like.
 - What a thing at home sounds like when touched is in `play/touch_sounds.gd`, what an animal answers with in `Sound.answer`, and
   what the place, the ground and everything living nearby add in `play/surroundings.gd`. All three volumes are in `Sound.loudness`.
+- The album is `core/album.gd` (what is kept, by the rules), `play/album.gd` (the Picture button, catching a moment, the
+  files on the phone) and `data/album.json` (moments, words and hints). A home keeps a short recipe for each picture, and
+  `ui/album_view.gd` draws it again on a phone that never had it. `play/silly.gd` has the scenes with a ball, a pot, a hat
+  and so on. `tests/album_shot.gd` saves a taken picture beside its redrawn one. Run it after changing light or paint.
 - The tune of a home is picked out on the marimba: `core/home_tune.gd` keeps it and says who has a voice to hum with,
   `ui/tune_page.gd` is the tray and `play/tune_play.gd` says when it is heard. A new animal needs a line in `THROATS`. The
   humming voices are made by `game/tools/sound/hums.py`.

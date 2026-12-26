@@ -181,6 +181,7 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words("%s.%s Met on %s." % [HOW_OFTEN[a.often], where, _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
+	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
 	_offer_light(a, body)
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))

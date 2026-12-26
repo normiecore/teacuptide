@@ -129,6 +129,7 @@ func _furnish(now: float) -> void:
 	Named.ensure(self)
 	Hoard.ensure(self)
 	Layouts.ensure(self)
+	Album.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
 	HomeTune.ensure(self)

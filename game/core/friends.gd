@@ -210,6 +210,8 @@ static func thing_for(thing: Dictionary) -> Dictionary:
 	var out := thing.duplicate(true)
 	out.erase("gift")
 	out.erase("pal")
+	if out.get("look") is Dictionary:  # Which picture out of the album is in a frame is nobody else's business. They see the frame.
+		out.look.erase("card")
 	return out
 
 

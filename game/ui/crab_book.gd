@@ -513,6 +513,148 @@ func hint(kind: Dictionary) -> String:
 	return play.say("hint_at", {"place": Content.listed(open.map(_place), "or")})
 
 
+# --- Caught at something ------------------------------------------------------------------------------------------
+
+
+## What a small crab, an animal at home and one that lives wild can be caught at, in the order it is hinted at.
+const CAN := {"crab": ["habit", "ride", "ball", "hat", "pot", "throne", "mirror", "tangle", "statue", "try", "bath", "pillow"],
+	"home": ["habit", "nest", "rug", "chair", "share", "bed", "table", "carry"], "wild": ["habit"]}
+const ROW := 3  ## Cards side by side.
+
+
+## The pictures somebody is in, the newest first, and once the player knows what this is, one faint card for something they
+## haven't been caught at yet. Nothing at all before the first picture.
+func _add_caught(body: Control, who: String, id: String, sort: String, back: Callable) -> void:
+	var sim: Sim = play.game.sim
+	var cards := Album.of(sim, who)
+	var next := Album.next(sim, who, CAN[sort].filter(func(what: String) -> bool: return what != "habit" or Album.data.habits.has(id)))
+	if cards.is_empty() and next == "":
+		return
+	var said: Dictionary = Album.data.words
+	body.add_child(_words(said.caught, 16, THREAD))
+	var across := ROW if Paper.text < 1.3 else 2
+	var grid := GridContainer.new()
+	grid.columns = across
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	body.add_child(grid)
+	var wide := floorf(318.0 / across) - 8.0
+	var waits := []
+	for card: Dictionary in cards:
+		var b := _small_card(card.words, wide, show_caught.bind(int(card.uid), back))
+		grid.add_child(b)
+		waits.append([b.get_node("inside/picture"), card])
+	if next != "":
+		var hint := _words(Album.hint(next), 16, Color(CREAM, 0.85))
+		hint.visible = false
+		var faint := _small_card(said.not_yet, wide, func() -> void: hint.visible = not hint.visible)
+		faint.name = "not_yet"
+		faint.modulate.a = 0.55
+		grid.add_child(faint)
+		body.add_child(hint)
+	_bring_pictures(waits)
+
+
+## A small cream card with a picture, still empty, and its words under it.
+func _small_card(words: String, wide: float, action: Callable) -> Button:
+	var b := _answer("", action)
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var paper := StyleBoxFlat.new()
+		paper.bg_color = Color("f3e6c8") if state != "pressed" else Color("e6d6b0")
+		paper.set_corner_radius_all(4)
+		b.add_theme_stylebox_override(state, paper)
+	var inside := VBoxContainer.new()
+	inside.name = "inside"
+	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(inside)
+	var p := _picture(null, wide - 10.0)
+	p.name = "picture"
+	p.custom_minimum_size = Vector2(wide - 10.0, (wide - 10.0) * 1.2)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_child(p)
+	var empty := ColorRect.new()  # Until the picture is there.
+	empty.color = Color("cfdcd8")
+	empty.show_behind_parent = true
+	empty.set_anchors_preset(Control.PRESET_FULL_RECT)
+	empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(empty)
+	var l := _words(words, 13, Color("1d3a52"))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.custom_minimum_size = Vector2(wide - 10.0, 0)
+	inside.add_child(l)
+	b.custom_minimum_size = Vector2(wide, wide * 1.2 + 24)
+	inside.minimum_size_changed.connect(func() -> void: b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, inside.get_combined_minimum_size().y + 10.0))
+	return b
+
+
+## One after another, so that the page never waits for them. Those that aren't on this phone are drawn again.
+func _bring_pictures(waits: Array) -> void:
+	for each: Array in waits:
+		await get_tree().process_frame
+		if not is_instance_valid(each[0]) or not is_inside_tree():
+			return
+		var there: Texture2D = play.game.album.picture(each[1])
+		if there:
+			each[0].texture = there
+		else:
+			var into: WeakRef = weakref(each[0])
+			play.game.album.want(each[1], func(drawn: Texture2D) -> void:
+				if into.get_ref():
+					into.get_ref().texture = drawn)
+
+
+## One of them, large.
+func show_caught(uid: int, back: Callable) -> void:
+	_clear()
+	var card := Album.by_uid(play.game.sim, uid)
+	if card.is_empty():
+		back.call()
+		return
+	var said: Dictionary = Album.data.words
+	var body := _body()
+	var large := _picture(null, 380)
+	large.custom_minimum_size.x = 316.0  # As wide as it is with 380 to its height.
+	large.set_meta("side", 380.0)
+	body.add_child(large)
+	body.add_child(_words(card.words, 26))
+	body.add_child(_words(_under_card(card), 16, THREAD))
+	var send := _answer(said.card, func() -> void:
+		visible = false
+		var picture: Texture2D = large.texture if large.texture else PlaceholderTexture2D.new()
+		play.game.postcards.show_caught(card, picture, _under_card(card), func() -> void: visible = true))
+	send.disabled = true
+	_column.add_child(send)
+	_column.add_child(_answer(said.off, func() -> void:
+		Album.remove(play.game.sim, card)
+		play.game.save()
+		play.game.sound.effect("page", 0.9, 0.7)
+		_took_off(card, back)))
+	_foot("caught:%d" % uid, back)
+	var into: WeakRef = weakref(large)
+	play.game.album.want(card, func(picture: Texture2D) -> void:
+		if into.get_ref():
+			large.texture = picture
+			send.disabled = picture == null and DisplayServer.get_name() != "headless")
+
+
+func _under_card(card: Dictionary) -> String:
+	return "%s, %s" % ["At home" if card.place == "home" else _place(card.place), _date(card.t)]
+
+
+func _took_off(card: Dictionary, back: Callable) -> void:
+	_clear()
+	var said: Dictionary = Album.data.words
+	_body().add_child(_words(said.off_said, 26))
+	_column.add_child(_answer(said.undo, func() -> void:
+		Album.put_back(play.game.sim, card)
+		play.game.save()
+		show_caught(int(card.uid), back)))
+	_foot("caught_off", back)
+
+
 ## A picture of one of them on a card, to send. The book waits underneath.
 func _postcard(job: Array, called: String, about: String) -> void:
 	var view := _view(Vector2i((Postcard.WINDOW.size * Postcards.SHARP).round()), SubViewport.UPDATE_ALWAYS)
@@ -634,6 +776,7 @@ func show_crab(uid: int) -> void:
 	if play.rules.wants_shell(c):
 		body.add_child(_words(play.say(("wants" if c.out else "wants_out") if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
+	_add_caught(body, CrabPlay.key(c), c.kind, "crab", show_crab.bind(uid))
 	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
 	_add_way(body, under, c)
 	var name_it := _answer("Change its name", _name_it.bind(uid))

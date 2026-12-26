@@ -3,24 +3,24 @@ extends RefCounted
 ## See FurnitureModels for what these constants mean.
 
 const HEIGHT := {"narrow_cabinet": 1.86, "short_photo_line": 2.36, "long_photo_line": 2.36, "name_sign": 1.42, "welcome_sign": 1.72, "flag": 2.62, "crab_statue": 1.02, "harbour_clock": 2.22, "cabinet": 1.86,
-	"picture_frame": 1.22, "fish_bowl": 0.74, "rock_pool": 0.42, "shell_mobile": 1.90, "bottle_tree": 1.86, "photo_line": 2.36}
+	"picture_frame": 1.22, "large_picture_frame": 1.50, "fish_bowl": 0.74, "rock_pool": 0.42, "shell_mobile": 1.90, "bottle_tree": 1.86, "photo_line": 2.36}
 const UNDER := {"narrow_cabinet": [0.52, 0.42, 0.80], "short_photo_line": [[-0.86, 0.0, 0.26, 0.26, 0.75], [0.86, 0.0, 0.26, 0.26, 0.75]], "long_photo_line": [[-1.84, 0.0, 0.26, 0.26, 0.75], [1.84, 0.0, 0.26, 0.26, 0.75]], "name_sign": [0.40, 0.30, 0.72], "welcome_sign": [[-0.36, 0.0, 0.26, 0.26, 0.75]], "flag": [[-0.37, 0.0, 0.28, 0.28, 0.78]],
-	"crab_statue": [0.52, 0.52, 0.80], "harbour_clock": [0.44, 0.44, 0.80], "cabinet": [1.02, 0.42, 0.80], "picture_frame": [0.56, 0.36, 0.72],
+	"crab_statue": [0.52, 0.52, 0.80], "harbour_clock": [0.44, 0.44, 0.80], "cabinet": [1.02, 0.42, 0.80], "picture_frame": [0.56, 0.36, 0.72], "large_picture_frame": [0.56, 0.38, 0.74],
 	"fish_bowl": [0.46, 0.46, 0.80], "rock_pool": [1.0, 0.52, 0.78], "shell_mobile": [[-0.34, 0.0, 0.30, 0.28, 0.78]], "bottle_tree": [0.40, 0.38, 0.76],
 	"photo_line": [[-1.34, 0.0, 0.26, 0.26, 0.75], [1.34, 0.0, 0.26, 0.26, 0.75]]}
 const TOUCH := {"narrow_cabinet": [Vector3(0, 1.0, 0), Vector3(0, 0.5, 0)], "short_photo_line": [Vector3(-0.61, 1.9, 0), Vector3(-0.20, 1.9, 0), Vector3(0.20, 1.9, 0), Vector3(0.61, 1.9, 0), Vector3(-0.86, 0.9, 0), Vector3(0.86, 0.9, 0)], "long_photo_line": [Vector3(-1.43, 1.9, 0), Vector3(-1.02, 1.9, 0), Vector3(-0.61, 1.9, 0), Vector3(-0.20, 1.9, 0), Vector3(0.20, 1.9, 0), Vector3(0.61, 1.9, 0), Vector3(1.02, 1.9, 0), Vector3(1.43, 1.9, 0), Vector3(-1.84, 0.9, 0), Vector3(1.84, 0.9, 0)], "name_sign": [Vector3(0, 1.04, 0), Vector3(-0.30, 1.04, 0), Vector3(0.30, 1.04, 0), Vector3(0, 0.4, 0)],
 	"welcome_sign": [Vector3(0.12, 0.98, 0), Vector3(-0.36, 0.6, 0)], "flag": [Vector3(0.10, 2.22, 0), Vector3(-0.37, 1.2, 0), Vector3(-0.37, 0.3, 0)],
 	"harbour_clock": [Vector3(0, 1.66, 0), Vector3(0, 0.6, 0)], "cabinet": [Vector3(-0.42, 0.9, 0), Vector3(0.42, 0.9, 0), Vector3(0, 0.5, 0)],
 	"rock_pool": [Vector3(-0.60, 0.2, 0), Vector3(0, 0.15, 0), Vector3(0.60, 0.2, 0)], "shell_mobile": [Vector3(0.06, 1.1, 0), Vector3(-0.34, 0.5, 0)],
-	"bottle_tree": [Vector3(0, 1.25, 0), Vector3(0, 0.5, 0)],
+	"bottle_tree": [Vector3(0, 1.25, 0), Vector3(0, 0.5, 0)], "large_picture_frame": [Vector3(0, 1.10, 0), Vector3(0, 0.70, 0)],
 	"photo_line": [Vector3(-1.02, 1.94, 0), Vector3(-0.61, 1.90, 0), Vector3(-0.20, 1.88, 0), Vector3(0.20, 1.88, 0), Vector3(0.61, 1.90, 0), Vector3(1.02, 1.94, 0), Vector3(-1.34, 0.9, 0), Vector3(1.34, 0.9, 0)]}
-const PAINT := {"narrow_cabinet": Color("3f8088"), "name_sign": Color("2f7f8c"), "welcome_sign": Color("4f8a5c"), "flag": Color("35749a"), "cabinet": Color("3f8088"), "picture_frame": Color("d8933c"),
+const PAINT := {"narrow_cabinet": Color("3f8088"), "name_sign": Color("2f7f8c"), "welcome_sign": Color("4f8a5c"), "flag": Color("35749a"), "cabinet": Color("3f8088"), "picture_frame": Color("d8933c"), "large_picture_frame": Color("d8933c"),
 	"harbour_clock": Color("b8493a")}
 const MATTER := {"narrow_cabinet": "wood", "short_photo_line": "wood", "long_photo_line": "wood", "name_sign": "wood", "welcome_sign": "wood", "flag": "wood", "crab_statue": "stone", "harbour_clock": "wood", "cabinet": "wood",
-	"picture_frame": "wood", "fish_bowl": "stone", "rock_pool": "stone", "shell_mobile": "wood", "bottle_tree": "wood", "photo_line": "wood"}
+	"picture_frame": "wood", "large_picture_frame": "wood", "fish_bowl": "stone", "rock_pool": "stone", "shell_mobile": "wood", "bottle_tree": "wood", "photo_line": "wood"}
 ## What moves, and whatever dress() puts something else in place of.
 const MOVES := {"short_photo_line": {"pictures": Vector3.ZERO}, "long_photo_line": {"pictures": Vector3.ZERO}, "name_sign": {"name": Vector3.ZERO}, "welcome_sign": {"board": Vector3(0.12, 1.42, 0)}, "flag": {"emblem": Vector3.ZERO},
-	"crab_statue": {"crab": Vector3(0, 0.44, 0)}, "harbour_clock": {"hour": DIAL, "minute": DIAL}, "picture_frame": {"picture": Vector3.ZERO},
+	"crab_statue": {"crab": Vector3(0, 0.44, 0)}, "harbour_clock": {"hour": DIAL, "minute": DIAL}, "picture_frame": {"picture": Vector3.ZERO}, "large_picture_frame": {"picture": Vector3.ZERO},
 	"fish_bowl": {"fish": BOWL}, "rock_pool": {"left": ANEMONES[0], "right": ANEMONES[1], "shrimp": Vector3(0.02, 0.17, 0.02)},
 	"shell_mobile": {"ring": Vector3(0.12, 1.70, 0)}, "photo_line": {"pictures": Vector3.ZERO}}
 
@@ -28,6 +28,8 @@ const DIAL := Vector3(0, 1.66, 0.185)
 const BOWL := Vector3(0, 0.62, 0)
 const ANEMONES := [Vector3(-0.44, 0.15, 0.05), Vector3(0.42, 0.15, -0.09)]
 const FRAME := Vector2(0.80, 0.60)  ## The picture inside the frame.
+const LARGE := Vector2(0.72, 0.86)  ## The same in the large one, which is the shape of a postcard.
+const LARGE_AT := 0.89  ## How high its middle is.
 const LEAN := 0.13  ## How far the frame leans back.
 ## Where finds stand in things that hold some, see core/shelf.gd.
 const SHELF := {"narrow_cabinet": [Vector3(-0.19, 1.03, 0.02), Vector3(0.19, 1.03, 0.02), Vector3(-0.19, 0.45, 0.02), Vector3(0.19, 0.45, 0.02)], "cabinet": [Vector3(-0.63, 1.03, 0.02), Vector3(-0.21, 1.03, 0.02), Vector3(0.21, 1.03, 0.02), Vector3(0.63, 1.03, 0.02),
@@ -44,7 +46,7 @@ static var _made := {}
 static func state(thing: Dictionary, sim: Sim) -> String:
 	if thing.id == "name_sign":
 		return str(sim.state.crab.name)
-	return ""
+	return PhotoModels.state(thing, sim) if thing.id in ["picture_frame", "large_picture_frame"] else ""
 
 
 ## Where peg `i` is on a line with so many.
@@ -83,10 +85,10 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			_instead(node, "crab", _once("statue:" + kind, func(m: MeshKit) -> void: _stone_crab(m, kind)) if SmallCrabModels.has(kind) else null, look)
 		"harbour_clock":
 			set_hands(node)
-		"picture_frame":
-			var tilt := Basis(Vector3.RIGHT, -LEAN)
-			var part := _instead(node, "picture", Paintings.mesh(sim, str(HomeSet.own(thing, "shows", "")), FRAME.x, FRAME.y), look)
-			part.transform = Transform3D(tilt, picture_middle())
+		"picture_frame", "large_picture_frame":
+			var large: bool = thing.id == "large_picture_frame"
+			var part := _instead(node, "picture", in_frame(sim, thing, LARGE if large else FRAME), look)
+			part.transform = Transform3D(Basis(Vector3.RIGHT, -LEAN), picture_middle(LARGE_AT if large else 0.76))
 		"photo_line", "short_photo_line", "long_photo_line":
 			_instead(node, "pictures", null, look)
 			var on := pegged(thing)
@@ -422,8 +424,14 @@ static func _case(m: MeshKit, half: float) -> void:
 		m.tube([Vector3(s * 0.18, 1.69, 0.10), Vector3(s * 0.40, 1.74, 0.10), Vector3(s * 0.60, 1.67, 0.10), Vector3(s * 0.70, 1.71, 0.10)], [0.030, 0.034, 0.030, 0.018], painted, 7, 9)
 
 
-static func picture_middle() -> Vector3:
-	return Vector3(0, 0.76, 0.0) + Vector3(0, sin(LEAN), cos(LEAN)) * 0.012
+## What is in a frame: a picture out of the album, or a painting across it.
+static func in_frame(sim: Sim, thing: Dictionary, room: Vector2) -> Mesh:
+	var photo := PhotoModels.mesh(sim, thing, room)
+	return photo if photo else Paintings.mesh(sim, str(HomeSet.own(thing, "shows", "")), room.x, room.x * 0.75)
+
+
+static func picture_middle(high := 0.76) -> Vector3:
+	return Vector3(0, high, 0.0) + Vector3(0, sin(LEAN), cos(LEAN)) * 0.012
 
 
 static func _picture_frame(m: MeshKit) -> void:
@@ -456,6 +464,40 @@ static func _picture_frame(m: MeshKit) -> void:
 static func _picture_frame__picture(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(Vector3.RIGHT, -LEAN), picture_middle())
 	PaintingModels.draw(m, {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}, FRAME.x, FRAME.y)
+	m.xf = Transform3D.IDENTITY
+
+
+## The same, taller than it is wide, with a mount behind a painting that doesn't reach the top of it.
+static func _large_picture_frame(m: MeshKit) -> void:
+	m.part(1, "post")
+	for x: float in [-0.32, 0.32]:
+		m.tube([Vector3(x * 1.24, 0.02, 0.27), Vector3(x, 0.39, 0.12)], [0.048, 0.044], HomeKit.DARK_WOOD, 7, 1)
+		m.tube([Vector3(x, 0.38, -0.03), Vector3(x * 0.4, 1.26, -0.16)], [0.032, 0.028], HomeKit.DARK_WOOD, 5, 1)
+	m.part(2, "post")
+	m.tube([Vector3(0, 0.02, -0.44), Vector3(0, 0.66, -0.25), Vector3(0, 1.32, -0.14)], [0.046, 0.040, 0.032], HomeKit.DARK_WOOD, 8, 5)
+	m.part(3, "lay")
+	m.tube([Vector3(-0.42, 0.385, 0.13), Vector3(0.42, 0.385, 0.13)], [0.050, 0.050], HomeKit.WOOD, 8, 1)
+	m.part(4, "lay")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -LEAN), Vector3(0, LARGE_AT, 0.0))
+	_large_sides(m, PAINT.large_picture_frame)
+	m.xf = Transform3D.IDENTITY
+
+
+static func _large_sides(m: MeshKit, painted: Color) -> void:
+	Relief.slab(m, Vector3(0, 0, -0.03), Vector3(LARGE.x + 0.10, LARGE.y + 0.10, 0.05), HomeKit.PALE_WOOD, 9.0, 12)
+	m.box(Vector3(0, 0, 0.0), Vector3(LARGE.x, LARGE.y, 0.012), PhotoModels.MOUNT, Vector3.ZERO, 0.002)
+	var half := LARGE * 0.5 + Vector2.ONE * 0.022
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(-half.x, s * half.y, 0.02), Vector3(0, s * half.y, 0.028), Vector3(half.x, s * half.y, 0.02)], [0.054, 0.046, 0.054], painted, 7, 3)
+		m.tube([Vector3(s * half.x, -half.y, 0.02), Vector3(s * half.x, 0, 0.028), Vector3(s * half.x, half.y, 0.02)], [0.054, 0.046, 0.054], painted, 7, 3)
+		for t: float in [-1.0, 1.0]:
+			m.ball(Vector3(s * half.x, t * half.y, 0.03), Vector3(0.072, 0.072, 0.056), painted.lightened(0.12), 8, 5)
+	_scallop(m, Vector3(0, half.y + 0.03, 0.05), 0.115, Color("f0c9a8"))
+
+
+static func _large_picture_frame__picture(m: MeshKit) -> void:
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -LEAN), picture_middle(LARGE_AT))
+	PaintingModels.draw(m, {"w": Paintings.WIDE, "h": Paintings.HIGH, "dabs": PaintingModels.first_dabs()}, LARGE.x, LARGE.x * 0.75)
 	m.xf = Transform3D.IDENTITY
 
 

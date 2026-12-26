@@ -40,6 +40,7 @@ var mood := ""  ## One of Face.MOODS, for those with a face. "" is its usual sel
 var nature := ""  ## One of Face.NATURES: what this one is like, whatever its mood. "" is neither one thing nor another.
 var talking := 0.0  ## Seconds it will go on saying something.
 var raised := Vector2.ZERO  ## How high the left and right claws are held, 0 to 1, for small crabs who copy a big one.
+var posing := false  ## Its picture is being taken, so it goes on with what it is doing (play/album.gd).
 var table: AtTable = null  ## Set while it is at a table with a cup. See sit_at_table().
 var paint: Material  ## What things of its own are drawn with.
 var ease_ := 0.0  ## 0 is wary and 1 is quite at home with whoever is watching.

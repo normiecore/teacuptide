@@ -54,6 +54,9 @@ class One:
 	var own := {}  ## Who it is, if it is somebody who lives here (core/kin.gd).
 	var owed := 0.0  ## Seconds since it was last posed.
 	var held := false  ## Somebody is talking to it, so it stays.
+	var posing := false  ## Its picture is being taken, so it goes on with what it is doing (play/album.gd).
+	var scene := ""  ## The silly thing it is in the middle of, one of `moments` in data/album.json, or "".
+	var scene_with := []  ## Who else is in it, as keys (Kin.key, CrabPlay.key).
 	var boxed := 0.0  ## Seconds until it looks again for somewhere to go, from under something in a garden that is full.
 	var far := 1  ## How many tiles off it looks next.
 
@@ -471,7 +474,8 @@ func step(dt: float, now: Dictionary) -> void:
 	var many := _shade.multimesh
 	for one in ones:
 		var was := one.node.position
-		_live(one, dt)
+		if not one.posing:
+			_live(one, dt)
 		if one.flight.get("away", false) and one.flight.t >= 1.0:
 			left.append(one)
 		var gone := Vector2(one.node.position.x - was.x, one.node.position.z - was.z).length()
