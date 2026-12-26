@@ -39,7 +39,14 @@ static func small() -> ArrayMesh:
 	return _made.small
 
 
-static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int) -> ArrayMesh:
+## The large one, for both arms: 0.8 across, with the end of something long standing out of it.
+static func big() -> ArrayMesh:
+	if not _made.has("big"):
+		_made.big = _lump(Vector3(0.325, 0.265, 0.280), 46, 30, 22, 8, 1.45)
+	return _made.big
+
+
+static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int, coarse := 1.0) -> ArrayMesh:
 	var m := MeshKit.new(9)
 	m.keep_shape = true
 	var where := func(d: Vector3) -> Vector3:
@@ -64,16 +71,40 @@ static func _lump(half: Vector3, nu: int, nv: int, families: int, weeds: int) ->
 			continue
 		for i in r.randi_range(3, 5):
 			var d := (middle + Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * 0.20).normalized()
-			_barnacle(m, where.call(d) - d * 0.004, (d + Vector3(0, 0.1, 0)).normalized(), r.randf_range(0.015, 0.028), r)
-	_corner(m, where)
+			_barnacle(m, where.call(d) - d * 0.004, (d + Vector3(0, 0.1, 0)).normalized(), r.randf_range(0.015, 0.028) * coarse, r)
+	if coarse > 1.0:
+		_end(m, where)
+	else:
+		_corner(m, where)
 	m.stuff = "water_weed"
 	for i in weeds:
 		var a := 0.5 + i * TAU / weeds + r.randf() * 0.5
 		var d := Vector3(cos(a) * 0.7, r.randf_range(0.2, 0.7), sin(a) * 0.7).normalized()
 		if d.dot(CORNER.normalized()) > 0.7:
 			continue
-		_strands(m, where.call(d), Vector3(d.x, 0, d.z).normalized(), r.randf_range(0.10, 0.17), 3, r)
+		_strands(m, where.call(d), Vector3(d.x, 0, d.z).normalized(), r.randf_range(0.10, 0.17) * coarse, 3, r)
 	return m.mesh()
+
+
+## The end of a stout beam with a brass cap, slanting up out of the sand, with a ring of barnacles where it goes in. It may be
+## the bar of an anchor or the arm of somebody: nobody can tell yet.
+static func _end(m: MeshKit, where: Callable) -> void:
+	var out := CORNER.normalized()
+	var at: Vector3 = where.call(out)
+	var way := Vector3(0.62, 0.66, 0.42).normalized()
+	m.stuff = "wood"
+	m.tube([at - way * 0.12, at + way * 0.07, at + way * 0.20], [0.066, 0.060, 0.055], func(u: float, _v: float, p: Vector3) -> Color: return Color("9a6a48").darkened(0.10 + 0.12 * sin(u * 44.0 + 2.0 * sin(p.y * 20.0))), 14, 6)
+	m.stuff = "smooth"
+	m.tube([at + way * 0.170, at + way * 0.180, at + way * 0.250, at + way * 0.262], [0.060, 0.068, 0.066, 0.050], Color("e8a63c"), 16, 6)
+	m.tube([at + way * 0.090, at + way * 0.112], [0.068, 0.068], Color("e8a63c"), 16, 1)
+	m.stuff = "stone"
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var side := way.cross(Vector3.UP).normalized()
+	for i in 5:
+		var a := 0.5 + i * 1.18
+		var o := side * cos(a) + side.cross(way) * sin(a)
+		_barnacle(m, at + way * (0.022 + 0.012 * (i % 2)) + o * 0.060, (o + way * 0.35).normalized(), r.randf_range(0.022, 0.034), r)
 
 
 ## A round window with a brass rim, mostly still in the sand.

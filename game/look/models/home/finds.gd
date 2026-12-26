@@ -6,12 +6,15 @@ extends RefCounted
 const More := preload("res://look/models/home/finds_more.gd")
 
 const HEIGHT := {"washed_bottle": 0.34, "washed_jar": 0.26, "washed_tin": 0.24, "diver_helmet": 0.52, "copper_kettle": 0.36, "ship_lamp": 0.50, "clockwork_crab": 0.24,
-	"diver_boots": 0.34, "sea_globe": 0.32, "musical_box": 0.24, "weather_glass": 0.36, "concertina": 0.28, "ship_compass": 0.22}
+	"diver_boots": 0.34, "sea_globe": 0.32, "musical_box": 0.24, "weather_glass": 0.36, "concertina": 0.28, "ship_compass": 0.22,
+	"ship_anchor": 1.15, "figurehead": 1.45}  ## The last two are hauled home in both arms and stand by themselves.
 const MATTER := {"washed_bottle": "stone", "washed_jar": "stone", "washed_tin": "stone", "diver_helmet": "stone", "copper_kettle": "stone", "ship_lamp": "stone", "clockwork_crab": "stone",
-	"diver_boots": "stone", "sea_globe": "stone", "musical_box": "stone", "weather_glass": "stone", "concertina": "stone", "ship_compass": "stone"}
+	"diver_boots": "stone", "sea_globe": "stone", "musical_box": "stone", "weather_glass": "stone", "concertina": "stone", "ship_compass": "stone",
+	"ship_anchor": "stone", "figurehead": "wood"}
 const USUAL := {"washed_bottle": {"stopper": "wax"}, "washed_jar": {"cover": "reeds"}, "washed_tin": {"handle": "copper"}, "diver_helmet": {"window": "glass", "handle": "reeds"},
 	"copper_kettle": {"handle": "reeds", "top": "copper"}, "ship_lamp": {"pane": "glass", "wick": "wax"}, "clockwork_crab": {"key": "copper", "leg": "copper"},
 	"diver_boots": {"laces": "reeds", "toes": "copper"}, "sea_globe": {"dome": "glass", "foot": "clay"}, "musical_box": {"comb": "copper", "crank": "copper"}, "weather_glass": {"works": "copper", "hand": "copper"}, "concertina": {"bellows": "bark", "straps": "reeds"}, "ship_compass": {"needle": "copper", "pane": "glass"},
+	"ship_anchor": {"ring": "copper", "stock": "planks"}, "figurehead": {"hand": "planks", "paint": "wax"},
 	"washed_bell": {"bracket": "copper", "pull": "rope"}, "washed_trumpet": {"split": "copper"}, "washed_board": {"post": "driftwood", "tie": "rope"}, "washed_lamp": {"pane": "glass", "handle": "copper"}}  ## The last four go back to somebody and never stand at home.
 const SHOWS := ["polish", "lit", "water", "flower", "candle"]  ## What else in `look` changes the drawing, by being there. `water` stands the helmet's window open, `flower` and `candle` lay the top beside it.
 const LAMPS := {"ship_lamp": [Vector3(0, 0.22, 0), 0.8]}
@@ -86,6 +89,8 @@ static func _musical_box(m: MeshKit) -> void: draw(m, "musical_box", USUAL.music
 static func _weather_glass(m: MeshKit) -> void: draw(m, "weather_glass", USUAL.weather_glass)
 static func _concertina(m: MeshKit) -> void: draw(m, "concertina", USUAL.concertina)
 static func _ship_compass(m: MeshKit) -> void: draw(m, "ship_compass", USUAL.ship_compass)
+static func _ship_anchor(m: MeshKit) -> void: draw(m, "ship_anchor", USUAL.ship_anchor)
+static func _figurehead(m: MeshKit) -> void: draw(m, "figurehead", USUAL.figurehead)
 
 
 # --- Green bottle -----------------------------------------------------------------------------------------------------
