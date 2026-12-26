@@ -13,22 +13,24 @@ page is not about it.
 ## Next build
 
 New
-- Build large things a bit at a time: a rope walk, a water wheel and a large glasshouse.
-- Your cottage can grow a second storey. Rooms have a whole floor, and a room drawn against a cottage gets a door into it.
-- Walls can be made of glazed brick.
-- Take the rod off your crab and carry it ashore. Look for rings on the water.
-- Grow the island's own trees at home from cuttings, once a place's story is done.
-- Plants are good for more than they were. Touch one to find out.
+- There is more room on your crab, and the field at Grass Shoulder can grow.
+- Build large things a bit at a time: a rope walk, a water wheel, a large glasshouse and a second storey for your cottage.
+- Walls of glazed brick, and rooms that join a cottage by a door.
+- Go fishing: ashore, or in the open sea from your garden.
+- Things to make and do by hand: knitting for anybody, more pottery, flowers to arrange, tea for company, sea finds to clean and mend, and a tune for home.
+- An album for the silliest things animals do.
+- Grow the island's own trees from cuttings, and put things of your own ashore where you have cleared the ground.
+- Plants, shells and sea glass are good for more. Quilts and towels go on the washing line, and furniture comes in more sizes.
+- Wood and stone have weight. Make a backpack, and a storehouse with room.
 - Animals who watch you work may start to help.
+
+Changed
+- In the fields and beds, a touch plants one seed. A button beside it plants the rest.
 - Begin a storehouse, a saw or a kiln with what you have, and fill it as you find more.
-- Furniture and washing lines come in more sizes.
-- In the fields and beds ashore, a touch plants one seed. A button beside it plants the rest.
 
 Fixed
-- "Show me" takes you right up to what it means.
 - Hills and rocks no longer hide you on the beaches.
-- The crab's face stays put while you hold out a present.
-- Full gardens and beaches are lighter to draw.
+- If a friend has a different version of the game, you are both told.
 
 ## 20261226.1118
 
