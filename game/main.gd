@@ -506,6 +506,8 @@ func crab_name() -> String:
 func where_from(kind: String) -> String:
 	if Materials.SPECIAL.has(kind) and not Stages.is_wanted(sim, kind):  # It has been found.
 		return ""
+	if sim.ashore and int(sim.state.bag.materials.get(kind, 0)) > Carry.at_hand(sim, kind):
+		return words.home.stuff_at_home
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
 	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
@@ -577,6 +579,8 @@ func _process(dt: float) -> void:
 		save(true)
 	together.step(dt)
 	weather.step(dt)
+	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
+	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
 	if together.away.on():
 		together.away.step(dt)
 		return
@@ -1350,7 +1354,7 @@ func _tap(at: Vector2) -> void:
 		elif together.away.on():
 			together.open_page()  # It asks, because a stray touch must not end a visit.
 		else:
-			ashore.go_up()
+			ashore.walk_home()
 		return
 	if rooms.on():
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
@@ -1856,6 +1860,16 @@ func into_satchel(node: Node3D, then: Callable) -> void:
 	t.tween_callback(func() -> void:
 		hud.bump()
 		then.call())
+
+
+## The satchel looks as full as it is.
+func fill_satchel() -> void:
+	var pack := Carry.on_back(sim)
+	var full := Carry.looks(sim)
+	var key := Thumbs.satchel_key(full, pack)
+	if pack != "" and not hud.thumbs.has(key):
+		Thumbs.add(hud.thumbs, look, self, key, Thumbs.pack_job(full, pack), hud.satchel.texture)  # A moment later it is there.
+	hud.satchel.texture = hud.thumbs.get(key, hud.thumbs.get(Thumbs.satchel_key(full)))
 
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.

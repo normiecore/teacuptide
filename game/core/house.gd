@@ -525,11 +525,12 @@ static func is_too_big(id: String) -> bool:
 static func scale_under(sim: Sim, item: Dictionary) -> float:
 	if not _heights.has(item.id):
 		_heights[item.id] = ObjectModels.height(item.id)
-	if _heights[item.id] <= TALL:
+	var high: float = _heights[item.id] if not item.has("built") else ObjectModels.height_of(item)
+	if high <= TALL:
 		return 1.0
 	for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 		if has_roof(sim, cell):
-			return TALL / _heights[item.id]
+			return TALL / high
 	return 1.0
 
 

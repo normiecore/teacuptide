@@ -345,7 +345,7 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 					out[p.id] = 0.0
 		"made":
 			for i: Dictionary in Rooms.items(sim):
-				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
+				if i.get("memory") != "here_before" and i.id != Carry.PILE and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
 			out = _only(Rooms.garden(sim).terraces, out)

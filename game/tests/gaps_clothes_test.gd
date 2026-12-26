@@ -40,6 +40,7 @@ func let_go_over(how: String, id: String, at: Vector2) -> void:
 
 func case_sewing_ashore() -> void:
 	await set_up()
+	sim.state.pack = {"fibre": 9}  # What stays at home can't be used down there.
 	await go_ashore()
 	main.dressing.dress_up(who())
 	await until(func() -> bool: return main.hud.cloth.out > 0.95, "what would fit is laid out")

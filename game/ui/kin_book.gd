@@ -63,6 +63,7 @@ func _portrait(mine: Array) -> void:
 	var worn := {}
 	for slot: String in Wardrobe.worn(play.game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(play.game.sim)[slot])
+	worn.merge(Carry.worn(play.game.sim))
 	person.dress(worn, true)
 	person.look_at_point(Vector3(0, 41.6, 12), 0.5)
 	person.step(0.4, false)

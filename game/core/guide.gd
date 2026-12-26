@@ -165,13 +165,21 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		var when := in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))
 		var next := sim.full_nearby(now) if sim.seen("nudged") else ""  # Nor wait for it, with a full beach round the corner.
 		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": when if next == "" else "%s, and there's plenty at %s already" % [when, sim.content.place_in(next)]})
+	elif Carry.is_heavy(sim):
+		_add(out, "full_up" if sim.walked_in != "" else "full", "crab")
 	else:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
-	if short <= 0 and lying > 0:
+	if short <= 0 and lying > 0 and not Carry.is_heavy(sim):
 		_add(out, "extra", "pickup")
 
 
 ## Behind a beach things are counted afresh, so there it says where, or it looks as if what was found had been lost.
+## What something is to be packed for, as it is called in the middle of a sentence.
+static func _packed_for(sim: Sim) -> String:
+	var what: String = sim.state.along.what
+	return ("the " + (Wardrobe.about(what).get("name", what) if not sim.content.objects.has(what) else sim.content.name_of(what)) as String).to_lower()
+
+
 static func _add_gather(sim: Sim, out: Array, count: Dictionary) -> void:
 	if sim.walked_in == "":
 		_add(out, "gather", "pickup", {}, count)
@@ -537,6 +545,12 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	var place: String = sim.state.crab.place
 	var walking := sim.is_walking()
+	if Carry.wants(sim) and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+		var by := Carry.place(sim)
+		_add(out, "take_along", "thing", {"where": "storehouse" if by.id == Carry.STORE else "pile", "what": _packed_for(sim)}, {"uid": by.uid})
+	if Carry.is_heavy(sim) and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+		var to := Carry.place(sim)
+		_add(out, "put_down", "thing", {"where": "storehouse" if to.id == Carry.STORE else "pile"}, {"uid": to.uid})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if Tides.waiting(sim, "find") != "":
@@ -581,6 +595,10 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
+		var larger := Carry.offer(sim)
+		if larger != "" and Carry.needs(sim, larger).is_empty() and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+			var at := Carry.place(sim)
+			_add(out, "pack", "thing", {"what": larger.replace("_", " "), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
 		if fresh != "" and not wanted:
 			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):

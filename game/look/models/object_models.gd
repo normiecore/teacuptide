@@ -243,7 +243,8 @@ static func height(id: String) -> float:
 
 ## The same for one that stands somewhere, which may have been built higher.
 static func height_of(thing: Dictionary) -> float:
-	return height(thing.id) + BuildModels.lift(thing)
+	var rises: Variant = FurnitureModels.fact("RISES", thing.id)
+	return height(thing.id) + BuildModels.lift(thing) + (0.0 if rises == null else float(rises[clampi(Stages.built(thing), 1, rises.size()) - 1]))
 
 
 static func _tarp_shelter(m: MeshKit) -> void:

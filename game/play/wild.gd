@@ -553,7 +553,7 @@ func fill(_cloth: Cloth) -> void:
 		return
 	if _for[2] == "put":
 		for each: Array in Outdoors.could_put(game.sim, _for[0].place, _for[1]):
-			if each[0] == "made":
+			if each[0] in ["made", "lacks"]:  # What there is enough for at home says so.
 				game.satchel._add_one_made(each[1])
 			else:
 				game.satchel.add_pot(each[1], each[2])

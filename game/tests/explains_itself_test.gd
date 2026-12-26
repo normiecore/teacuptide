@@ -57,6 +57,8 @@ func case_everything_has_a_name_and_a_word_about_it() -> void:
 func case_what_is_said_to_take_something_does() -> void:
 	var dish: String = Kitchen.dishes().keys()[0]
 	var ids: Array = main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and not Sites.is_site(id))
+	ids.erase(Carry.PILE)
+	ids.append(Carry.PILE)  # Not in the same garden as a storehouse, which takes it in.
 	var left_out := []
 	for from in range(0, ids.size(), 4):
 		var some: Array = ids.slice(from, from + 4)
@@ -286,7 +288,7 @@ func case_what_takes_time_says_when() -> void:
 func case_what_he_points_out_ashore_says_how() -> void:
 	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
 	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
-			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
+			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "full", "full_up", "extra", "hook", "wanted"]:
 		for part: String in ["say", "stuck"]:
 			var line: String = main.words.guide[id].get(part, "")
 			check(line == "" or how.search(line) != null or id in ["gather", "one_seed", "one_more"] and part == "stuck", "%s says what to do: \"%s\"" % [id, line])

@@ -48,7 +48,7 @@ func go_to(c: Dictionary) -> void:
 		return
 	game.crabs.close_book()
 	if way.how == "up":
-		await game.ashore.go_up()
+		await game.ashore.walk_home()
 		if game.shore:
 			return
 	elif way.how != "here":

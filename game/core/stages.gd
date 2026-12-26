@@ -96,7 +96,7 @@ static func could_give(sim: Sim, thing: Dictionary) -> Dictionary:
 	var out := {}
 	var still := wants(sim, thing)
 	for m: String in still:
-		var n := mini(int(still[m]), int(sim.state.bag.materials.get(m, 0)))
+		var n := mini(int(still[m]), Carry.at_hand(sim, m))
 		if n > 0:
 			out[m] = n
 	return out

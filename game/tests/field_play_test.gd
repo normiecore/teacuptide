@@ -40,6 +40,8 @@ func long_sand() -> void:
 	await stand_on(place)
 	main.walker.enter(Vector2i(19, 7), main.shore.at, main.shore.can_walk)
 	sim.state.bag.materials = {"driftwood": 1, "stone": 2, "fibre": 0}
+	sim.state.pack = {"driftwood": 1, "stone": 2}
+	sim.had = sim.state.bag.materials.duplicate()
 	Unfold.met_alone(sim, "field", main.clock.now())
 	await wait(1.0)
 	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "field"), "Nipper has an idea about the plough")

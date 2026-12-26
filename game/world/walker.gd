@@ -16,6 +16,7 @@ var errand := 0  ## Goes up each time it is sent somewhere, so that whoever sent
 var _path: Array[Vector2i] = []
 var _then := Callable()
 var waits := false  ## Something is open that comes first. They stand on the next tile, and go on once it has gone.
+var pace := 1.0  ## Less than 1 for somebody with a lot to carry (core/carry.gd). They don't hurry on a long way either.
 var _brisk := 1.0  ## A long way is walked a little faster.
 var _face: Variant = null
 var _from := Vector3.ZERO
@@ -430,7 +431,7 @@ func step(dt: float) -> void:
 		_climb(dt, to)
 		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
-	_t += dt * SPEED * _brisk / maxf(flat, 0.4)
+	_t += dt * speed() / maxf(flat, 0.4)
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
 	var p := _from.lerp(to, minf(_t, 1.0))
 	var rise := absf(to.y - _from.y)
@@ -439,6 +440,11 @@ func step(dt: float) -> void:
 	person.position = p
 	if _t >= 1.0:
 		_arrive(to)
+
+
+## Metres a second.
+func speed() -> float:
+	return SPEED * pace * lerpf(1.0, _brisk, clampf(1.0 - (1.0 - pace) * 5.0, 0.0, 1.0))
 
 
 func _arrive(at: Vector3) -> void:

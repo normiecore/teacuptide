@@ -275,6 +275,9 @@ static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
 	out.name = str(card.get("name", ""))
 	out.rosy = yes(card.get("rosy"))
 	out.worn = tidy_worn(card.get("worn"), ["head", "neck", "body", "feet"])
+	var back: Variant = _group(_group(card.get("worn")).get("back")).get("id")
+	if back is String and back in Carry.PACKS:
+		out.worn.back = {"id": back, "dye": ""}
 	out.crab = tidy_crab(card.get("crab"), sim)
 	return out
 
