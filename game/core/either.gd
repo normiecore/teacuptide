@@ -48,7 +48,7 @@ static func price(sim: Sim, id: String) -> Dictionary:
 
 
 static func can_pay(sim: Sim, cost: Dictionary) -> bool:
-	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
+	return cost.keys().all(func(m: String) -> bool: return Carry.at_hand(sim, m) >= int(cost[m]))
 
 
 ## The price they could choose instead, or nothing if there is no choice.

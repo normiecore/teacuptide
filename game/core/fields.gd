@@ -57,7 +57,7 @@ static func has_plough(sim: Sim) -> bool:
 
 
 static func can_mend_plough(sim: Sim) -> bool:
-	return not has_plough(sim) and PLOUGH.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= PLOUGH[m])
+	return not has_plough(sim) and PLOUGH.keys().all(func(m: String) -> bool: return Carry.at_hand(sim, m) >= PLOUGH[m])
 
 
 static func mend_plough(sim: Sim) -> bool:

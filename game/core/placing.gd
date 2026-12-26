@@ -277,7 +277,7 @@ static func take_held(sim: Sim, table: Dictionary) -> Dictionary:
 static func things_placed(sim: Sim) -> int:
 	var count := float(Rooms.plants(sim).size())
 	for item: Dictionary in Rooms.items(sim):
-		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
+		if item.id in [Friends.PARCEL, Bond.SHELL, Carry.PILE] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
 			continue
 		count += 1.0 / sim.content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)

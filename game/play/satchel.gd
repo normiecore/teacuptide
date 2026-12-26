@@ -193,9 +193,9 @@ func _lay_out() -> void:
 	cloth.help = ""
 	cloth.brew.on = false
 	cloth.stuff = pictures
-	cloth.purse_of = bag.materials
+	cloth.purse_of = Carry.all_at_hand(game.sim)  # On a beach only what was brought.
 	for m: String in Materials.shown(game.sim):
-		cloth.piles.append([pictures.get(m), int(bag.materials.get(m, 0)), m])
+		cloth.piles.append([pictures.get(m), cloth.purse_of.get(m, 0), m])
 	if mode != "":
 		match mode:
 			"sewing": game.dressing.fill(cloth)
@@ -296,7 +296,7 @@ func _sort_out(cloth: Cloth) -> void:
 		var made := cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "made")
 		cloth.things = own
 		for m: String in Materials.shown(game.sim):
-			var count := int(game.sim.state.bag.materials.get(m, 0))
+			var count := Carry.at_hand(game.sim, m)
 			if count > 0:
 				_add("material", m, game.hud.thumbs.get(m), str(count), STUFF.get(m, Sayings.capital(m)))
 		own = cloth.things.duplicate()
@@ -550,7 +550,7 @@ func _most(id: String) -> int:
 	var cost := Either.price(game.sim, id)
 	if cost.is_empty():
 		return 1
-	return cost.keys().map(func(m: String) -> int: return int(game.sim.state.bag.materials.get(m, 0)) / int(cost[m])).min()
+	return cost.keys().map(func(m: String) -> int: return Carry.at_hand(game.sim, m) / int(cost[m])).min()
 
 
 ## One of the small buttons beside the large one.
@@ -1022,7 +1022,7 @@ func _short_of(id: String) -> Dictionary:
 	var out := {}
 	var cost := Either.price(game.sim, id)
 	for m: String in cost:
-		var gap := int(cost[m]) - int(game.sim.state.bag.materials.get(m, 0))
+		var gap := int(cost[m]) - Carry.at_hand(game.sim, m)
 		if gap > 0:
 			out[m] = gap
 	return out
@@ -1287,6 +1287,8 @@ func _say_short(thing: Dictionary) -> void:
 	if thing.kind == "recipe":
 		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
 		return
+	if thing.kind in ["made", "sew"]:
+		Carry.want(game.sim, Either.price(game.sim, thing.id) if thing.kind == "made" else Wardrobe.about(thing.id).cost, thing.id)
 	var kind: String = thing.get("from", "")
 	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
 	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges() + (or_else(thing.id) if thing.kind == "made" else ""), 7.0 if known else 4.0)

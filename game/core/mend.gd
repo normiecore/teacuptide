@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "tea": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "flowers": {}, "tune": {}, "album": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "flowers": {}, "tune": {}, "pack": {}, "packs": {}, "along": {}, "album": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -48,6 +48,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
+	Carry.mend(state, said)
 	Tea.mend(state, said)
 	HomeTune.mend(state, said)
 	if state.has("wardrobe"):

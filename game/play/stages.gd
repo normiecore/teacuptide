@@ -38,7 +38,7 @@ func open(thing: Dictionary) -> void:
 	page.cost = stage.cost
 	page.kinds = stage.cost.keys()
 	for m: String in stage.cost:
-		page.there[m] = Stages.given(thing, m) + int(game.sim.state.bag.materials.get(m, 0))
+		page.there[m] = Stages.given(thing, m) + Carry.at_hand(game.sim, m)
 	page.can_give = not Stages.could_give(game.sim, thing).is_empty()
 	page.look = "%s~%d" % [thing.id, n]
 	page.picture = _picture

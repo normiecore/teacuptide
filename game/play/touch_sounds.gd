@@ -26,6 +26,8 @@ const TOUCHED := {
 	"feeder": ["scoop", 1.25, 0.5], "leaf_heap": ["rustle", 0.85, 0.9], "trellis": ["rustle", 1.08, 0.9], "arbour": ["rustle", 0.92, 0.9], "hedge": ["rustle", 1.0, 1.0],
 	# Sand.
 	"sandcastle": ["pat", 0.95, 0.5], "small_sandcastle": ["pat", 1.05, 0.5], "sandpit": ["pat", 0.9, 0.5],
+	# Whatever lies in a heap.
+	"loose_pile": ["knock", 1.05, 0.5],
 }
 ## Sitting or lying down, once the player has got there.
 const SAT := {"wood": ["creak", 1.0, 0.7], "cloth": ["cloth", 0.9, 0.7]}

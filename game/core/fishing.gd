@@ -198,7 +198,7 @@ static func offer(sim: Sim) -> String:
 static func needs(sim: Sim, gear: String) -> Dictionary:
 	var out := {}
 	for m: String in GEAR[gear]:
-		var short := int(GEAR[gear][m]) - int(sim.state.bag.materials.get(m, 0))
+		var short := int(GEAR[gear][m]) - Carry.at_hand(sim, m)
 		if short > 0:
 			out[m] = short
 	return out

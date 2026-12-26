@@ -64,7 +64,16 @@ static func could_put(sim: Sim, place: String, id: String) -> Array:
 		if THINGS.has(item.id):
 			out[Sim.look_key(item)] = ["stored", Sim.look_key(item), item]
 	var have := out.values().map(func(each: Array) -> String: return each[2].id)
-	return out.values() + THINGS.keys().filter(func(what: String) -> bool: return what not in have and sim.content.objects.has(what) and Placing.can_make(sim, what)).map(func(what: String) -> Array: return ["made", what])
+	var rest := THINGS.keys().filter(func(what: String) -> bool: return what not in have and sim.content.objects.has(what))
+	var now := rest.filter(func(what: String) -> bool: return Placing.can_make(sim, what))
+	var later := rest.filter(func(what: String) -> bool: return what not in now and _is_at_home(sim, what))
+	return out.values() + now.map(func(what: String) -> Array: return ["made", what]) + later.map(func(what: String) -> Array: return ["lacks", what])
+
+
+## Whether it could be made if all that lies at home had been brought.
+static func _is_at_home(sim: Sim, what: String) -> bool:
+	var about: Dictionary = sim.content.objects[what]
+	return not about.get("found", false) and Patterns.knows(sim, what) and about.cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(about.cost[m]))
 
 
 # --- What can be done ---------------------------------------------------------------------------------------------

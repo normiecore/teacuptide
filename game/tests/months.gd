@@ -655,6 +655,7 @@ func down(light: String, busy: float) -> void:
 	sim.walk_out()
 	t += 5.0
 	sim.come_home(t)
+	Carry.unload(sim)
 	sim.tick(t)
 
 
@@ -792,7 +793,7 @@ func stories(place: String, busy: float) -> void:
 			elif idea.id == "garden":
 				sim.choose("c_garden", content.choices.c_garden[pick(["a", "b"])].id, t)
 			else:
-				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "middle", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
+				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "full", "full_up", "put_down", "take_along", "back", "climb", "extra", "pool", "pool_again", "dunes", "middle", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
 						"lamp", "ines", "stone", "nell", "boat", "olive"]:
 					unknown[idea.id] = int(unknown.get(idea.id, 0)) + 1
 				continue
@@ -827,6 +828,7 @@ func craft(busy: float) -> void:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
 	yard()
+	Carry.make(sim, Carry.offer(sim))  # The next larger pack, once they have what it takes.
 	knitting(busy)
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
