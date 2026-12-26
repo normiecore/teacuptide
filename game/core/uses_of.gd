@@ -28,6 +28,8 @@ static func of(sim: Sim, id: String) -> Array:
 			out.append("colour")
 		if stands.call("potters_wheel"):
 			out.append("glaze")
+	if id in Arranging.offered(sim) and Arranging.can(sim):
+		out.append("arrange")
 	return out
 
 
@@ -42,7 +44,7 @@ static func signs(sim: Sim, id: String) -> Array:
 	var out := []
 	if has_had(sim, id):
 		for use: String in of(sim, id):
-			out.append([use, {"cook": "sign:cook", "feed": "feeder", "soil": Heap.ID, "hang": Bunches.ID, "colour": "gift:" + id, "glaze": Kin.WHEEL, "grass": "fibre", "knit": "knitting_basket"}[use]])
+			out.append([use, {"cook": "sign:cook", "feed": "feeder", "soil": Heap.ID, "hang": Bunches.ID, "colour": "gift:" + id, "glaze": Kin.WHEEL, "grass": "fibre", "arrange": "clay_vase", "knit": "knitting_basket"}[use]])
 		if Cuttings.GIVES.get(id, {}).has("fibre"):
 			out.append(["grass", "fibre"])
 	var tags: Array = sim.content.plants[id].tags

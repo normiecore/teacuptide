@@ -414,7 +414,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "flowers"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -468,6 +468,10 @@ func _lived_in() -> Dictionary:
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
+	var stems := [{"id": "ginger", "turn": 0.4, "lean": 0.3, "long": 0.4, "bend": 0.1}, {"id": "k_blue_feather", "turn": 2.0, "lean": 1.0, "long": 0.1, "bend": -0.5}]
+	shelf.pots[0].thing.look.stems = stems.duplicate(true)
+	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl", "japan"), "glaze": "white", "ware": "tobikanna"}).merged({"stems": stems.duplicate(true)})})
+	h.flowers = {"stems": 12, "back": {"pigface": 2}}
 	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
 	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
 	h.home.next_uid = 8010
@@ -538,7 +542,7 @@ func _lived_in() -> Dictionary:
 		item.spots = [2, 0]
 		if item.id == "table":
 			item.holds = {"kind": "gift", "id": "pigface"}
-	for id: String in ["pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
+	for id: String in ["pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "clay_bowl"]:
 		if not h.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
 			h.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
 	for item: Dictionary in h.home.items + h.bag.stored_items:

@@ -4,7 +4,8 @@ extends RefCounted
 ## `shows`, and handed back when it is put away. On some of them each find has a place the player chose: `spots`, a list as
 ## long as `shows`. Without it, or when it makes no sense, they stand in order, as in homes from before there was one.
 ## A shelf, a cabinet and a table also take what somebody made on the wheel: `pots`, a list of {at: the place, thing: the pot, whole}.
-## A build from before that carries it along, and nothing is lost.
+## A build from before that carries it along, and nothing is lost. A table takes them beside its first place, and there `at` is
+## counted without that one, as in `spots`.
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
@@ -12,8 +13,9 @@ const TABLES := ["table", "long_table"]  ## What a dish or a flower can lie on, 
 const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM}
 const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
 
-const POTS_ON := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf", "table", "long_table", "low_table"]
-const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot"]  ## What stands on a shelf. A great jar, a fountain and tiles don't.
+const FLAT := ["table", "long_table", "low_table"]  ## Seen from above, with nothing over it.
+const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
+const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", Bouquets.ID]  ## What stands on a shelf, and a bouquet with it. A great jar, a fountain and tiles don't.
 
 
 ## How many finds a thing has places for. None, for most things.
@@ -184,6 +186,23 @@ static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false, c
 	if on_board:
 		at.y -= box.position.y * big
 	at.z = maxf(at.z, BACKS.get(item.id, -INF) - box.position.z * big)
+	return Transform3D(Basis.from_scale(Vector3.ONE * big), at)
+
+
+## The same for a pot. What is arranged in it may reach out over its neighbours, or everything would be tiny, but never
+## through the board above.
+static func stand_pot(item: Dictionary, at: Vector3, box: AABB, pot: Dictionary) -> Transform3D:
+	if not Arranging.holds_any(pot):
+		return stand(item, at, box, true, pot.id)
+	var wide := Bouquets.RIM.y
+	var high := Bouquets.RIM.x
+	if not Bouquets.is_one(pot):
+		var rings: Array = Pottery.tidy(pot.look).rings
+		wide = Pottery.widest(rings) * Pottery.GROWS
+		high = Pottery.height(rings) * Pottery.GROWS
+	var flat: bool = item.id in FLAT
+	var big := minf(0.62, minf(0.19 / wide, (0.5 if flat else 0.44) / (high if flat else box.size.y)))
+	at.z = maxf(at.z, BACKS.get(item.id, -INF) + wide * big)
 	return Transform3D(Basis.from_scale(Vector3.ONE * big), at)
 
 

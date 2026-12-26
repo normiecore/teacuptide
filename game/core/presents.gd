@@ -10,6 +10,7 @@ extends RefCounted
 
 const KINDS := ["gift", "dish", "seed", "stored", "material", "potted", "keepsake"]
 const FIRST_KINDS := ["gift", "dish", "seed", "stored"]  ## What the first games with friends know.
+const ARRANGED := "arranged"  ## How a "stored" thing with flowers in it is sent. An older game would throw the flowers away, and this it says it doesn't know, so the giver keeps it.
 const BUNDLE := "bundle"
 const MOST_LINES := 12  ## Different things in one present.
 const MOST_MANY := 999  ## Of one thing.
@@ -27,7 +28,8 @@ static func lines(gift: Variant) -> Array:
 		return []
 	var all: Array = Friends._list(gift.get("holds")) if is_bundle(gift) else [gift]
 	return all.filter(func(l: Variant) -> bool:
-		return l is Dictionary and l.get("kind") is String and l.get("id") is String and l.id != "" and l.kind != BUNDLE)
+		return l is Dictionary and l.get("kind") is String and l.get("id") is String and l.id != "" and l.kind != BUNDLE) \
+			.map(func(l: Dictionary) -> Dictionary: return l.merged({"kind": "stored"}, true) if l.kind == ARRANGED else l)
 
 
 static func many(line: Dictionary) -> int:
@@ -36,6 +38,7 @@ static func many(line: Dictionary) -> int:
 
 ## Lines as one present, in the oldest shape that says all of it.
 static func as_one(of: Array) -> Dictionary:
+	of = of.map(func(l: Dictionary) -> Dictionary: return l.merged({"kind": ARRANGED}, true) if l.kind == "stored" and l.get("look") is Dictionary and l.look.has("stems") else l)
 	if of.size() == 1 and (many(of[0]) == 1 or of[0].kind not in FIRST_KINDS):
 		return of[0].duplicate(true)
 	return {"kind": BUNDLE, "id": BUNDLE, "holds": of.duplicate(true)}
@@ -81,7 +84,9 @@ static func _tidy_line(content: Content, line: Dictionary) -> Dictionary:
 	if many(line) > 1:
 		out.many = many(line)
 	match line.kind:
-		"stored": out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
+		"stored", ARRANGED:
+			out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
+			out.kind = ARRANGED if out.get("look", {}).has("stems") else "stored"
 		"potted": out.plant = _tidy_plant(content, line)
 	return out
 

@@ -63,6 +63,7 @@ static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -
 		if plant.get(key) != null:
 			plant[key] = now + float(plant[key])
 	plant.merge({"uid": sim._uid(), "tile": [tile.x, tile.y]})
+	Arranging.make_way(sim, tile)
 	sim.state.home.plants.append(plant)
 	sim.dirty = true
 	return plant

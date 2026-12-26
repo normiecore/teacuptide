@@ -452,6 +452,12 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 				out.last = Workshop.tidy(value, value.job if value is Dictionary and value.get("job") in Workshop.JOBS else "feeder")
 	if look.has("rings"):
 		out.merge(Pottery.tidy(look))
+	if look.has("stems") and Arranging.is_holder(thing):
+		var stems := Arranging.tidy(look.stems)
+		if not stems.is_empty():
+			out.stems = stems
+	if Bouquets.is_one(thing):
+		out.merge(Bouquets.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
 	if thing.get("id") == Wheel.ID:

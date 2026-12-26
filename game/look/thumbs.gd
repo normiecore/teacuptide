@@ -134,6 +134,10 @@ static func _gift_job(id: String) -> Array:
 
 
 static func thing_job(content: Content, id: String, dye := "") -> Array:
+	if dye.begins_with("~") and id in Arranging.HOLD:  # What stands in it is as tall as it likes.
+		var whole := ObjectModels.whole(id, dye)
+		var box := whole.get_aabb()
+		return [[whole], maxf(0.62, box.size.length() * 0.80), box.get_center()]
 	var size := content.size_of(id, 0)
 	return [[ObjectModels.whole(id, dye)], maxf(maxf(size.x, size.y) * 1.0, ObjectModels.height(id) * 1.1), ObjectModels.height(id)]
 

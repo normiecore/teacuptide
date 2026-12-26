@@ -77,6 +77,7 @@ static func _tidy(content: Content, line: Variant) -> Dictionary:
 	if all.size() != 1 or not Presents.knows(content, all[0]) or Presents.is_bundle(line):
 		return {}
 	var out := Presents._tidy_line(content, all[0])
+	out.kind = all[0].kind
 	out.erase("many")
 	out.erase("plant")
 	out.have = clampi(Friends.whole(line.get("have"), 1), 1, Presents.MOST_MANY)
