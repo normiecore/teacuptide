@@ -98,6 +98,7 @@ func fill(cloth: Cloth) -> void:
 			_add_scarf(cloth, k, piece)
 		return
 	cloth.help = says.help
+	cloth.pages.append({"kind": "sewing", "id": "sewing", "paint": Fleece.SEWING, "picture": game.satchel.picture_of(Fleece.SEWING), "name": "Sewing"})
 	for piece: Dictionary in Scarves.all(k):
 		if not piece.get("done", false):
 			_add_begun(cloth, k, piece)
@@ -438,6 +439,13 @@ func _ask_unravel(then: Callable, show: String) -> void:
 func _close() -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
+
+
+## From the knitting to the sewing, at the same basket.
+func to_sewing() -> void:
+	game.sound.effect("page", 1.1, 0.5)
+	_close()
+	game.dressing.open_clothes(_uid if _uid >= 0 else int(_knit.basket().get("uid", -1)))
 
 
 func _sit() -> void:

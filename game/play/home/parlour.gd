@@ -14,7 +14,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			_facing(thing, func() -> void:
 				game.sound.effect("cloth", 1.0, 0.8)
 				game.home.pop(int(thing.uid), 0.05, false)
-				game.satchel.open("sewing"))
+				game.dressing.open_clothes())
 		"towel_rail":
 			if not Wardrobe.on_line(game.sim, int(thing.uid)).is_empty():
 				game.dressing.ask_hung(thing, 0)
