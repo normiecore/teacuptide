@@ -119,7 +119,7 @@ func test_data() -> void:
 		check(not r.has("stays") or Folk.moments().has(r.stays), "%s stays for something" % r.id)
 	for f: Dictionary in Favours.all().values():
 		told[f.id] = true
-		check(folk.people.has(f.who) and (folk.people.has(f.get("to", f.who))), "%s is asked by somebody" % f.id)
+		check([f.who, f.get("to", f.who)].all(func(who: String) -> bool: return folk.people.has(who) or f.has("washed") and Named.all().has(who)), "%s is asked by somebody" % f.id)
 		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and f.gives.size() == 1, "%s asks for one thing and gives one thing" % f.id)
 		check(f.has("to") or f.has("already"), "%s has words for being done already" % f.id)
 	for wants: Array in wants_in([folk, Favours._data], []):

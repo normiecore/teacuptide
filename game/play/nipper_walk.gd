@@ -58,7 +58,7 @@ func _stand(dt: float) -> void:
 		nipper._tile = game.walker.tile
 
 
-## Whether this one thing is what the line at the top asks for: "shell" or "tide". Then its star comes more often and
+## Whether this one thing is what the line at the top asks for: "shell", "tide" or "lump". Then its star comes more often and
 ## larger, and nothing else on the beach has one, so nobody has to guess which is meant.
 func asks_for(at: String) -> bool:
 	return game.ideas_on and game.shore != null and nipper.idea.get("at", "") == at
@@ -184,6 +184,8 @@ func _goal_tile() -> Vector2i:
 			return Vector2i(-2, 13) if game.shore.berg else here
 		"tide":
 			return game.tides.tile() if game.tides.tile().x >= 0 else here
+		"lump":
+			return game.sea_lumps.tile() if game.sea_lumps.tile().x >= 0 else here
 		"shell":
 			return game.crabs.waiting_tile() if game.crabs.waiting_tile().x > -90 else here
 	if at.begins_with("spot:") and Shore.SPOTS[game.ashore.part().place].has(at.trim_prefix("spot:")):

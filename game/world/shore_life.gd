@@ -203,6 +203,7 @@ func show_life(sim: Sim) -> void:
 	if shore.place == "river_mouth" and shore.inland:
 		PoolHome.dress(shore, sim)
 		PoolStage.dress(shore, sim)
+	GivenBack.life(shore, sim)
 	shore.landing()._find_cut_off()
 
 

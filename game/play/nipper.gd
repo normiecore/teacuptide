@@ -21,7 +21,7 @@ const HELLO := 20.0 * 3600.0  ## Whoever was away for less than this is waved to
 const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody asked for.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "lump_home": "lump", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const CAME_FOR := {"kin_stuff": "kin_find"}  ## The same, where the page In mind goes by the first name.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
@@ -302,6 +302,8 @@ func _rethink() -> void:
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
+	if not game.sea_lumps.can_be_fetched():
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id not in ["lump", "lump_home"])
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"] or i.id == "give" and idea.get("id", "") == "give"  # They came up to give it something.
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
@@ -581,7 +583,7 @@ func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
 		return
 	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide"]:
+	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
 	if not _is_early():
 		patience *= PATIENT
@@ -1061,7 +1063,7 @@ func _look_round_to(tile: Vector2i) -> bool:
 
 ## Whether an idea is about something on foot, off the crab.
 static func is_ashore(at: String) -> bool:
-	return at in ["pickup", "tile", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
+	return at in ["pickup", "tile", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide", "lump"] or at.begins_with("spot:")
 
 
 # --- For others to ask ------------------------------------------------------------------------------------------------

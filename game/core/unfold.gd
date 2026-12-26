@@ -12,6 +12,7 @@ extends RefCounted
 const PARTS := {
 	"field": {"after": [{"been": "long_sand"}, {"grown": "any", "n": 2}], "turn": 10},
 	"fishing": {"after": [{"seen": "cup_twice"}], "turn": 22},
+	"sea_finds": {"after": [{"seen": "used:workbench"}], "turn": 23},
 	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
 	"loft": {"after": [{"seen": "planks_used"}, {"made": "cottage"}, {"been": "grass_shoulder"}], "turn": 65},  # The room upstairs in a cottage (core/loft.gd).
 	"glazes": {"after": [{"seen": "clay_8"}], "turn": 41},  # Mixing a glaze and opening the fire (core/firing.gd).

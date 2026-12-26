@@ -7,12 +7,18 @@ const NEAR := 2.15  ## Metres from the camera to the clay.
 const SPIN := 5.5  ## Radians a second.
 const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
+const FIND := Vector3(-0.13, 0, 0.02)  ## From where things are made, to where something from the sea lies: clear of the boat.
+const PLATES := Vector3(-0.15, 0, 0.02)  ## The same for the tray with a broken plate.
+const FIND_FAR := 2.3
+const FIND_AIM := 0.10
 
 var potting: Potting
 var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
 var flowers: FlowerBench  ## Arranging, at the workbench.
 var clay: ClayTouches  ## Cups, jugs, jars, teapots and fountains, once they stand somewhere.
 var making: Making
+var cleaning: Cleaning  ## The same bench, with something from the sea on it.
+var _side := 0.0  ## Which side of the bench it is seen from.
 var _bench := {}  ## The workbench stood at.
 var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
 var _piece: Node3D  ## What is being made, on the bench.
@@ -438,28 +444,127 @@ func _show_the_way() -> void:
 ## The bench is seen from the side the player is not on, so that they look up from their work.
 func _to_bench(uid: int) -> void:
 	var bench: Dictionary = game.sim.by_uid(uid)
-	if bench.is_empty() or making != null or game.hud.is_open() or game.hud.cloth.open:
+	if bench.is_empty() or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
 		return
 	_bench = bench
+	_side = 0.30 if node_of(bench).to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	game.hud.hush()
+	game.hud.framing = true
+	game.hud.show_dial(false)
+	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
+	if SeaFinds.in_bag(game.sim):
+		_side = _beside_the_face()
+		_to_find()
+	else:
+		_to_make()
+	_clear_the_way(bench, Models.BENCH, _side)
+
+
+## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
+func _jobs() -> BenchJobs:
+	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
+	if first and flowers.offers(_bench):  # Otherwise there is a button for them beside the bench.
+		first.append("flowers")
+	var last := ["plate"] if Plates.met(game.sim) and not game.rooms.on() and not game.together.in_company() else []
+	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+
+
+## A little to one side or the other, wherever neither of the big crab's eyes is right behind what lies there. Where there is
+## a choice, they are to the right of it.
+func _beside_the_face() -> float:
+	var node := node_of(_bench)
+	var at := node.to_global(Models.BENCH + FIND)
+	var best := _side
+	var most := -INF
+	for lean: float in [0.30, 0.0, -0.30, 0.48, -0.48]:
+		var side := lean if absf(_side) < PI * 0.5 else PI - lean
+		var out := (node.global_basis * Vector3(sin(side), 0, cos(side))).normalized()
+		var near := INF
+		for i in 2:
+			var to: Vector3 = game.crab.eye(i) - (at + out * FIND_FAR)
+			var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
+			near = minf(near, absf(off) + (0.08 if off > 0.0 else 0.0))
+		near = minf(near, 0.45)
+		if near > most + 0.03:
+			most = near
+			best = side
+	return best
+
+
+## A plate is mended with the tray stood on the bench: the same page and the same plate as at the tray in the garden.
+func _to_plate() -> void:
+	var bench := _bench
+	var from_front := absf(_side) < PI * 0.5
+	var was := _was
+	used(bench)
+	_leave_bench()
+	if game.view._easing:
+		game.view._easing.kill()
+	for what: String in was:  # The view that is come back to afterwards is the garden's, and not the one from close by.
+		game.view.set(what, was[what])
+	game.pastimes.named("mending").start_at(int(bench.uid), Models.BENCH + PLATES, 0.0 if from_front else PI)
+
+
+func _to_flowers() -> void:
+	var uid := int(_bench.uid)
+	_leave_bench()
+	flowers.begin(uid)
+
+
+## From one job to another without stepping back from the bench.
+func _to_job(job: String) -> void:
+	if job == "flowers":
+		_to_flowers()
+		return
+	if job == "plate":
+		_to_plate()
+		return
+	_put_page_away()
+	match job:
+		"find": _to_find()
+		_: _to_make(job)
+	(making if making else cleaning).set("_shown", 1.0)  # The tray doesn't come up a second time.
+
+
+## Whatever came out of the sea lies on the bench, to be cleaned and mended.
+func _to_find() -> void:
+	var stage := CleaningStage.new(game, SeaFinds.lump(game.sim), _side)
+	stage.position = Models.BENCH + FIND
+	node_of(_bench).add_child(stage)
+	_piece = stage
+	cleaning = Cleaning.new(game, _jobs(), stage, game.hud._safe)
+	cleaning.done.connect(_leave_bench)
+	cleaning.other.connect(_to_job)
+	cleaning.set_out.connect(func() -> void:
+		var thing: Dictionary = cleaning.made
+		_leave_bench()
+		game.sim.pick_stored(Sim.look_key(thing))
+		if game.hands.take_out("stored", thing.id):
+			game.arrange.put_near(-1))
+	game.hud.show_page(cleaning)
+	_come_close(_bench, stage.global_position + Vector3(0, FIND_AIM, 0), FIND_FAR, _side, 0.30)
+
+
+func _to_make(job := "") -> void:
+	var bench := _bench
 	var node := node_of(bench)
-	var side := 0.30 if node.to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	var side := _side
 	var kept: Variant = own(bench, "last")
 	var offers := {}
-	for job: String in Workshop.jobs(game.sim):
-		offers[job] = Workshop.materials(game.sim, job)
-	var last: String = kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
-	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe)
+	for each: String in Workshop.jobs(game.sim):
+		offers[each] = Workshop.materials(game.sim, each)
+	var last: String = job if job != "" else kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
+	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe, _jobs())
 	making.choose(last)
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
-	making.with_flowers = flowers.offers(bench)
-	making.flowers.connect(func() -> void:
-		_leave_bench()
-		flowers.begin(uid))
+	making.with_flowers = flowers.offers(bench) and "flowers" not in making.jobs
+	making.flowers.connect(_to_flowers)
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
+	making.other.connect(_to_job)
 	making.unmade.connect(_unmake)
 	making.buttons = func(on: Control, buttons: Array) -> void: game.arrange.draw_for(on, buttons, [], 1.0)
 	making.turned.connect(func(by: float) -> void: _turned += by * 0.012)
@@ -470,12 +575,8 @@ func _to_bench(uid: int) -> void:
 	_piece.rotation.y = _turned
 	_on_bench(false)
 	making.help = game.content.said.workshop["job_" + making.job]
-	game.hud.hush()
-	game.hud.framing = true
-	game.hud.show_dial(false)
 	game.hud.show_page(making)
 	_come_close(bench, node.to_global(Models.BENCH + Vector3(0, 0.16, 0)), 2.9, side, 0.34)
-	_clear_the_way(bench, Models.BENCH, side)
 
 
 ## What it looks like so far. `anew` when the player has just changed something.
@@ -503,11 +604,12 @@ func _on_bench(anew: bool) -> void:
 
 func _at_bench(dt: float) -> void:
 	var node := node_of(_bench)
-	if node == null or not is_instance_valid(making) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
+	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
 		_leave_bench()
 		return
 	_keep_aim(_bench, dt)
-	_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
+	if making:
+		_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
 	var to: Vector3 = node.global_position - game.person.global_position
 	game.person.global_rotation.y = lerp_angle(game.person.global_rotation.y, atan2(to.x, to.z), 1.0 - exp(-dt * 8.0))
 	game.person.look_at_point(node.to_global(Models.BENCH + Vector3(0, 0.2, 0)), 0.3)
@@ -564,23 +666,30 @@ func _unmake() -> void:
 	game.save()
 
 
-## Steps back. What was chosen last is there next time.
-func _leave_bench() -> void:
-	var bench := _bench
-	var page := making
-	_bench = {}
+## The page fades, and what lay on the bench goes with it.
+func _put_page_away() -> void:
+	var page: Control = making if making else cleaning
+	if is_instance_valid(making) and not still(_bench).is_empty():
+		keep(_bench, "last", making.look.merged({"job": making.job}))
+	if is_instance_valid(cleaning) and not cleaning.made.is_empty():
+		used(_bench)
 	_just = {}
 	making = null
+	cleaning = null
 	if is_instance_valid(_piece):
 		_piece.queue_free()
 	_piece = null
 	if is_instance_valid(page):
-		page.closing = true
+		page.set("closing", true)
 		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		game.hud.show_page(null)
 		page.create_tween().tween_callback(page.queue_free).set_delay(0.3)
-		if not still(bench).is_empty():
-			keep(bench, "last", page.look.merged({"job": page.job}))
+
+
+## Steps back. What was chosen last is there next time.
+func _leave_bench() -> void:
+	_put_page_away()
+	_bench = {}
 	_show_the_way()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)

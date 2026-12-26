@@ -539,7 +539,7 @@ func tap_ashore(at: Vector2) -> bool:
 		for who: String in part.people:  # Nor one beside somebody the touch on them.
 			if part.people[who].visible:
 				lying_near = minf(lying_near, game.screen_gap(part.people[who].global_position + Vector3(0, 0.8, 0), at))
-	lying_near = minf(lying_near, minf(game.tides.gap(at), game.whereabouts.gap(at)))
+	lying_near = minf(lying_near, minf(minf(game.tides.gap(at), game.sea_lumps.gap(at)), game.whereabouts.gap(at)))
 	var p := _pal_at(at, minf(minf(best, 34.0), lying_near))
 	if p:
 		pet(p)

@@ -16,6 +16,8 @@ const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsa
 const FLAT := ["table", "long_table", "low_table"]  ## Seen from above, with nothing over it.
 const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
 const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", Bouquets.ID]  ## What stands on a shelf, and a bouquet with it. A great jar, a fountain and tiles don't.
+const FINDS := ["washed_bottle", "washed_jar", "washed_tin", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab",
+	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
 
 
 ## How many finds a thing has places for. None, for most things.
@@ -52,12 +54,12 @@ static func pots(item: Dictionary) -> Dictionary:
 
 
 static func is_pot(each: Variant) -> bool:
-	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY
+	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS
 
 
 ## Whether this thing in the satchel can stand on a shelf. A nest with an egg in it is somebody's.
 static func is_for_show(thing: Dictionary) -> bool:
-	return thing.get("id") in CLAY and not is_same(thing.get("egg"), true)
+	return thing.get("id") in CLAY + FINDS and not is_same(thing.get("egg"), true)
 
 
 ## The satchel's own, one of each look: [key, the pot].

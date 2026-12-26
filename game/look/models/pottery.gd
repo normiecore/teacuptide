@@ -35,6 +35,8 @@ static func pot(look: Dictionary) -> ArrayMesh:
 
 ## The same for a thing as it is saved, whatever is written on it.
 static func of(thing: Dictionary) -> ArrayMesh:
+	if thing.id in Shelf.FINDS:  # From the sea, not from the wheel.
+		return FurnitureModels.whole(thing.id, FurnitureModels.dye_of(thing))
 	var look: Variant = thing.get("look")
 	return made(thing.id, look if look is Dictionary else {})
 

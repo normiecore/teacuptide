@@ -115,13 +115,15 @@ func tap(at: Vector2) -> bool:
 ## and often has some small thing to tell, so his never takes a touch that is on a thing itself (`gives_way`).
 func _lying(at: Vector2, gap: float, gives_way := false) -> float:
 	if game.shore == null:
+		if game.sea_lumps.gap_home(at) < gap:
+			return 0.0
 		var thing: Dictionary = game.hands.thing_at(at)
 		if game._is_ready(thing):
 			return game.hands.gap_to_thing * 0.5
 		if gives_way:
 			return 0.0 if game.hands.is_on_it() else game.hands.gap_to_thing
 		return INF if gap < BeckonMarks.SIZE.y * 0.5 else game.hands.gap_to_thing
-	var near: float = game.tides.gap(at)
+	var near: float = minf(game.tides.gap(at), game.sea_lumps.gap(at))
 	if is_instance_valid(game.crabs.shell) and game.crabs.shell.visible:
 		near = minf(near, game.screen_gap(game.crabs.shell.global_position + Vector3(0, 0.15, 0), at))
 	for part: Shore in game.shore.parts():

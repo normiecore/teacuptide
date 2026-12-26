@@ -233,17 +233,25 @@ static func small_talk(sim: Sim, id: String, here := "") -> String:
 	var said: Dictionary = of(sim).get(id, NEW).said
 	var best := ""
 	var least := INF
-	for l: Variant in about(id).get("lines", []) + Brought.lines(sim, id, here) + TeaParty.hints(sim, id):
+	for l: Variant in _lines(sim, id) + Brought.lines(sim, id, here) + TeaParty.hints(sim, id):
 		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
 			continue
 		var words: String = l if l is String else l.say
 		if words in left_out:
 			continue
+		if SeaFinds.is_new_line(sim, id, words):
+			return words
 		var worth := 2.0 * int(said.get(_key(words), 0)) + float(l is String or not Deeds.fits_now(l.get("after", [])))
 		if worth < least:
 			least = worth
 			best = words
 	return best
+
+
+## Everything they may say on any day, and about what the sea brought back to them.
+static func _lines(sim: Sim, id: String) -> Array:
+	var washed := SeaFinds.later(sim, id)
+	return about(id).get("lines", []) + ([washed] if washed != "" else [])
 
 
 ## A line that is new after months of others takes its place among them, or it would be said again and again until it had
@@ -252,7 +260,8 @@ static func heard(sim: Sim, id: String, words: String) -> void:
 	if is_met(sim, id):
 		var said: Dictionary = of(sim)[id].said
 		var others := []
-		for l: Variant in about(id).get("lines", []):
+		SeaFinds.heard(sim, id, words)
+		for l: Variant in _lines(sim, id):
 			var other: String = l if l is String else l.say
 			if other != words and (l is String or Deeds.met(sim, l.get("after", []))):
 				others.append(int(said.get(_key(other), 0)))
@@ -272,7 +281,7 @@ static func _key(words: String) -> String:
 ##   ""      isn't about
 static func manner(sim: Sim, id: String, now: float) -> String:
 	if is_met(sim, id):
-		return "talks" if ready(sim, id, now).is_empty() else "news"
+		return "talks" if ready(sim, id, now).is_empty() and Favours.parcel_for(sim, id) == "" else "news"
 	var may_come := arriving(sim, now, place_of(sim, id)) == id if about(id).has("turn") else not ready(sim, id, now).is_empty()
 	return "news" if may_come else "not_yet" if about(id).has("before") else ""
 

@@ -354,6 +354,7 @@
    {"where": ["beach", "cove", "aboard"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:low"}, {"told": "m_wave"}], "say": "I had a word with that Norris. I told him about waving. We both looked at the sea."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
+   {"where": ["beach", "cove", "aboard"], "after": [{"told": "m_used_to"}, {"told": "m_boathouse"}, {"found": "ticket_punch"}], "say": "So there was a key. It wasn't the one I asked for. That's the ferry all over."},
    {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."]},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "You came on that? Goodness. Does it take luggage?"},

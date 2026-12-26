@@ -404,6 +404,8 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	thing.merge({"id": g.full.id, "uid": g.uid, "tile": g.tile.duplicate(), "turn": g.turn}, true)
 	if g.full.has("on"):
 		thing.on = g.full.on
+	if thing.id == "diver_helmet" and g.full.get("look") is Dictionary:  # The water is still in it.
+		thing.look = g.full.look.duplicate(true)
 	sim.state.home.items.append(thing)
 	if Sizes.kind(thing.id) == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)

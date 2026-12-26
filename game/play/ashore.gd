@@ -804,6 +804,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 				continue
 			add.call(_gap_to_pool(area, pool, at, origin, ray), reach * 1.2, _look_in.bind(area, pool))
 	add.call(game.tides.gap(at), INF, game.tides.tap_ashore.bind(at))
+	add.call(game.sea_lumps.gap(at), INF, game.sea_lumps.tap_ashore.bind(at))
 	if not is_asked_for(at):  # A small crab may sit in the very tuft of grass.
 		add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
 	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))

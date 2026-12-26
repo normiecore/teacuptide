@@ -51,6 +51,9 @@ static func _chapters(sim: Sim, id: String) -> Array:
 			if o.id == kept.choice.get(c.choice.id, ""):
 				more = {"question": c.choice.ask, "answer": o.label, "reply": o.get("says", [])}
 		out.append(_talk(at, says, more))
+	for f: String in Favours.all():
+		if Favours.is_washed(f) and Favours.all()[f].to == id and Favours.done(sim).has(f):
+			out.append(_talk(float(Favours.done(sim)[f]), Favours.all()[f].take))
 	return out
 
 

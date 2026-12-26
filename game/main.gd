@@ -63,6 +63,7 @@ var album := AlbumPlay.new(self)
 var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
 var tides := Tideline.new(self)
+var sea_lumps := SeaLumps.new(self)
 var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
@@ -173,7 +174,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, sea_lumps, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -295,6 +296,7 @@ func _start(begin_again := false) -> void:
 		_nipper_aside()
 	stories.begin()
 	tides.begin()
+	sea_lumps.begin()
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
@@ -586,9 +588,11 @@ func _process(dt: float) -> void:
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
 	if together.away.on():
+		sea_lumps.set_aside()
 		together.away.step(dt)
 		return
 	if rooms.on():
+		sea_lumps.set_aside()
 		rooms.step(dt)
 		return
 	_move_crab(dt)
@@ -617,6 +621,7 @@ func _process(dt: float) -> void:
 	residents.step(dt)
 	stories.step(dt)
 	tides.step(dt)
+	sea_lumps.step(dt)
 	pastimes.step(dt)
 	quiet.step(dt)
 	islanders.step(dt)
@@ -821,6 +826,7 @@ func _come_back(now: float) -> void:
 	_start_close(changed)
 	stories.begin()
 	tides.begin()
+	sea_lumps.begin()
 	pastimes.begin()
 	islanders.begin()
 	whereabouts.begin()
@@ -1106,7 +1112,7 @@ func is_clear_but_for_plants(tile: Vector2i) -> bool:
 
 func _is_free_ground(tile: Vector2i) -> bool:
 	var at := here_sim()
-	return not (at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)))
+	return not (at == sim and sea_lumps.lies_on(tile) or at.terrace_of(tile) == "" or Groundwork.is_wet(at, tile) or House.is_stair(at, tile) or together.is_building_on(tile) or (islanders.is_sitting_at(tile) if at == sim else together.away.locals.is_sitting_at(tile)))
 
 
 ## Whether somebody can stay where they are: on open ground, or beside what grows there.
@@ -1529,7 +1535,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		thing = {}
 	if tea_guests.tap(at, thing, hands.gap_to_thing):
 		return
-	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
+	if tides.tap_home(at) or sea_lumps.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
 		return
