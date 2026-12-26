@@ -35,6 +35,9 @@ func every_stage() -> void:
 			check(stage.get("name", "") != "" and stage.get("about", "") != "", "%s says what it is" % what)
 			been += stage.get("after", []) + (main.content.objects[id].get("after", []) if n == 0 else [])
 			for m: String in stage.cost:
+				if Stages.is_part(m):
+					check(n > 0 and main.content.objects.has(m) and main.words.stages.things.has(m) and int(stage.cost[m]) > 0, "%s asks for %s, which can be made" % [what, m])
+					continue
 				check(m in Materials.PLAIN + Materials.MADE or been.has({"been": Materials.home_of(m)}), "%s asks for %s of somebody who knows where it is" % [what, m])
 				check(m in Materials.ALL and int(stage.cost[m]) > 0 and (not Materials.SPECIAL.has(m) or int(stage.cost[m]) == 1), "%s asks for %s" % [what, m])
 			for want: Dictionary in stage.get("after", []):
@@ -215,4 +218,13 @@ func rules() -> void:
 		var broken := {"id": "shed", "built": bad, "given": {"stone": "x", "fibre": 1}}
 		Stages.mend(broken, PackedStringArray())
 		check(Stages.built(broken) == 1 and broken.given == {"fibre": 1}, "a damaged one is mended: %s" % [bad])
+	content.objects.shed.stages.append({"name": "The floor", "about": "It is yours.", "cost": {"stone": 1, "clay_tile": 3}})
+	for of: String in ["wattle", "banksia"]:
+		s.state.bag.stored_items.append({"id": "clay_tile", "from_place": "long_sand", "skin": null, "look": {"glaze": of}})
+	s.state.bag.materials.stone = 1
+	check(Stages.put_in(s, shed, T0) == {"stone": 1, "clay_tile": 2} and s.stored_count("clay_tile") == 0 and Stages.wants(s, shed) == {"clay_tile": 1}, "things the player made go in, too")
+	check(Stages.parts(shed, "clay_tile").map(func(t: Dictionary) -> String: return t.look.glaze) == ["banksia", "wattle"], "and stay what they are")
+	var hurt := {"id": "shed", "parts": [{"id": "clay_tile"}, 3, {"look": {}}]}
+	Stages.mend(hurt, PackedStringArray())
+	check(hurt.parts == [{"id": "clay_tile"}], "a damaged one is left out")
 	PartBuilt.many.erase("shed")

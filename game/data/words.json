@@ -1474,7 +1474,10 @@
     "lacks": "Still to find: {wants}",
     "done": "That's the last of it. {about}",
     "stairs": "The stairs need one free square to stand on, with a way to walk to it. Move something inside, then come back.",
-    "rooms": "There are as many rooms as there can be. Empty another house first."
+    "rooms": "There are as many rooms as there can be. Empty another house first.",
+    "things": {
+      "clay_tile": "Floor tiles come from the potter's wheel, four at a time. The ones you put in keep their glaze."
+    }
   },
   "cups": {
     "title": "The tea dresser",

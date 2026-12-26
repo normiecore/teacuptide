@@ -12,6 +12,7 @@ var brings := ""
 var cost := {}
 var there := {}  ## Of every material: what is in it already and what is in the satchel, together.
 var can_give := false
+var list: Callable  ## {what: how many} in words.
 var look := ""  ## The picture of it.
 
 
@@ -98,4 +99,4 @@ func _draw_shelves() -> void:
 		if not enough:
 			draw_line(Vector2(under.get_center().x - 22.0, under.end.y), Vector2(under.get_center().x + 22.0, under.end.y), LACKS, 1.6)
 	Tray.well(self, button_box(), can_give, _down and _on == "button")
-	_middle(said.finish if lacks().is_empty() else said.put if can_give else said.lacks.format({"wants": Satchel.list(lacks())}), button_box(), 21, CREAM if can_give else LACKS)
+	_middle(said.finish if lacks().is_empty() else said.put if can_give else said.lacks.format({"wants": list.call(lacks())}), button_box(), 21, CREAM if can_give else LACKS)
