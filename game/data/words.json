@@ -514,6 +514,7 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
  "what_next": {
+  "sit_ashore": {"drink": "Drink", "out": "Pack up"},
   "fishing": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "dip": "Dip again", "lift": "Lift it out", "scoop": "Lift!", "keep": "Keep it", "free": "Let it go", "out": "Stop fishing"},
   "open_sea": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "free": "Let it go", "out": "Stop fishing"},
   "out": "Done",
@@ -1437,7 +1438,8 @@
     "wools": {"moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
-  "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "satchel": {
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."

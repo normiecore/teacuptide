@@ -209,6 +209,7 @@ func _teach(uid: int) -> void:
 	go_to(box, func() -> void:
 		_stop()
 		TuneBox.learn(game.sim, still(box))
+		game.home.refresh()  # Drawn again for that, so before its lid goes up.
 		_wind(uid)
 		say("tune_new", 3.0)
 		game.save())
@@ -222,6 +223,8 @@ func _wind(uid: int) -> void:
 	for i in 4:
 		game.sound.effect("tap", 1.7 + i * 0.1, 0.35)
 	var tune := TuneBox.notes(box)
+	if TuneBox.could_learn(game.sim, box):  # So that This tune lies beside it.
+		game.hands.keep_warm(uid)
 	if tune.is_empty():
 		game.home.pop(uid, 0.05, false)
 		say("tune_none", 5.0)
@@ -237,7 +240,7 @@ func _wind(uid: int) -> void:
 	notes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	if game.furniture.sets.play.playing() >= 0:  # One at a time.
 		game.furniture.sets.play._stop_song()
-	_song = {"uid": uid, "notes": notes, "at": 0.0, "until": notes[-1][0] + 1.4}
+	_song = {"uid": uid, "notes": notes, "at": 0.0, "until": notes[-1][0] + 1.4, "tune": tune}
 	_lift(uid, tune)
 	game.sound.stop_tune()
 	if not game.sim.seen("told:tune_box"):
@@ -268,7 +271,9 @@ func _play_on(dt: float) -> void:
 	while not _song.notes.is_empty() and _song.notes[0][0] <= _song.at:
 		var n: Array = _song.notes.pop_front()
 		game.sound.effect(n[3], n[1], n[2])
-	if is_instance_valid(_song.get("node")) and not _song.node.is_queued_for_deletion():
+	if not is_instance_valid(_song.get("node")) or _song.node.is_queued_for_deletion():
+		_lift(int(_song.uid), _song.tune)  # Drawn anew meanwhile.
+	if is_instance_valid(_song.get("lid")):
 		var open: float = smoothstep(0.35, 0.95, _song.at) * (1.0 - smoothstep(_song.until - 0.5, _song.until, _song.at))
 		_song.lid.rotation.x = -1.75 * open
 		_song.drum.rotation.x += dt * TAU / (BEAT * (HomeTune.STEPS + 1)) * float(_song.at > 0.6)
@@ -303,6 +308,8 @@ func _open_tea(uid: int) -> void:
 	gesture("tie", 0.5)
 	game.sound.effect("knock", 1.25 if open else 0.95, 0.5)
 	keep(box, "open", open)
+	if open:  # So that its tea lies beside it.
+		game.hands.keep_warm(uid)
 	if open and TeaBox.blend(box) == "":
 		say("tea_empty" if not TeaBox.blends(game.sim).is_empty() else "tea_no_blend", 5.0)
 	elif open:
@@ -317,3 +324,57 @@ func _ask_blend(uid: int) -> void:
 	_for = {"kind": "blend", "uid": uid}
 	lay_out()
 	say("tea_which")
+
+
+## On a beach, from the satchel: the player sits down on the sand, and the box stands open with both cups beside it.
+func ashore(box: Dictionary) -> void:
+	var blend := TeaBox.blend(box)
+	if blend == "":
+		if TeaBox.blends(game.sim).is_empty():
+			say("tea_no_blend", 4.0)
+			return
+		blend = TeaBox.blends(game.sim)[0]  # Down here nobody wants to be sent home for it.
+		TeaBox.fill(game.sim, box, blend)
+	var out := Node3D.new()
+	var shown := box.duplicate(true)
+	shown.look.open = true
+	var parts := Layered.parts(box)
+	shown.parts = []
+	game.look.put_mesh(Models.own_mesh(TeaBox.ID, Layered.own_look(shown)), out, Vector3(-0.42, 0, -0.10)).rotation.y = -0.45
+	var cups := []
+	for i in 2:
+		var part: Variant = parts[i] if i < parts.size() else null
+		var mesh := Models.cup_of(part, true)
+		var size := 0.17 / maxf(mesh.get_aabb().size.x, 0.01)
+		var cup: MeshInstance3D = game.look.put_mesh(mesh, out, Vector3(0.10 + 0.30 * i, -mesh.get_aabb().position.y * size, 0.14 - 0.26 * i))
+		cup.scale = Vector3.ONE * size
+		cups.append(cup)
+	var sits := SitAshore.of(game)
+	var sips := [0]
+	var steps: Dictionary = game.words.what_next.sit_ashore
+	sits.begin(out, {"step": steps.drink, "do": func() -> void: _drink_ashore(sits, cups, sips), "out": steps.out, "nobody": line("tea_alone"), "joined": line("tea_joined")}, func() -> void:
+		game.sim.mark_seen("used:" + TeaBox.ID)
+		game.save())
+	if not sits.on:
+		say("tea_not_here", 4.0)
+		return
+	game.hud.say(Tea.name_of(blend) + ".", 3.0, "", true)
+
+
+## The cup never runs dry. The first sip warms, and with company there is something to listen to.
+func _drink_ashore(sits: SitAshore, cups: Array, sips: Array) -> void:
+	sips[0] += 1
+	if is_instance_valid(cups[0]):
+		cups[0].visible = false
+	game.person.cup = true
+	game.person.set("_sip", 0.0)  # A sip now, and then one now and then.
+	sits.sound("cup", 0.5)
+	sits.guest_sips()
+	if sits.guest != "" and is_instance_valid(cups[1]) and sits._who.kind == "folk":
+		cups[1].visible = false
+	if sips[0] == 1:
+		Kitchen.drunk(game.sim, game.clock.now(), false)
+	if sits.guest != "" and sits.talk():
+		return
+	if sips[0] == 1:
+		sits.say(line("tea_warm"), 4.0)

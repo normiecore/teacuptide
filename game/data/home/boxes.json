@@ -28,5 +28,8 @@
 "tea_in": "{tea}. It won't run out.",
 "tea_take": "Take it along in your satchel, and you can have it on any beach.",
 "tea_not_here": "There's no room to sit down just here. Try a bit further along.",
+"tea_alone": "Nobody about. There's a cup spare all the same.",
+"tea_joined": "{name} has come for a cup.",
+"tea_warm": "That'll keep you warm for a while.",
 "tea_home": "At home it opens where it stands. Put it down first."
 }}

@@ -115,6 +115,8 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 		if item.look[KEY].has(key) and not Mend.is_number(item.look[KEY][key]):
 			said.append("%s.look.%s.%s" % [item.id, KEY, key])
 			item.look[KEY].erase(key)
+	if item.look[KEY].is_empty():
+		item.look[KEY] = {"s": DRY}
 
 
 ## What friends see of it: how it looks now.

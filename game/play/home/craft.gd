@@ -98,7 +98,10 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"clay_bowl" when flowers.touch(thing):
 			return true
 		"clay_bowl":
-			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
+			go_to(thing, func() -> void:
+				game.kin.at_bowl(int(thing.uid))
+				if Salt.can_fill(game.sim, still(thing)):  # Sea water lies beside it.
+					game.hands.keep_warm(int(thing.uid)))
 			return true
 		"clay_plate":
 			_spin(thing)

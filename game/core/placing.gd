@@ -58,6 +58,8 @@ static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
 		if other:
 			item.other = true
 		Layered.put_in(sim, item, sim.state.get("wanted_parts", {}).get(id, []))
+		if id == TuneBox.ID and HomeTune.has(sim):
+			TuneBox.learn(sim, item)
 		sim.state.bag.stored_items.append(item)
 	sim.dirty = true
 	return true
