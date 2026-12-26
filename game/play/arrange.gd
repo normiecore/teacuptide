@@ -12,10 +12,10 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "give": "Lay it", "belt": "Belt off", "flow": "Water off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "uses": "Uses", "feed": "Feed", "spread": "Spread", "tune": "Tune", "photo": "Picture", "stroke": "Stroke"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "flow": Color("4f93a8"), "clear": Color("b0763c"), "give": Color("6f8f45"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "photo": "Picture", "stroke": "Stroke"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -187,6 +187,8 @@ func _fill() -> void:
 			want.append({"kind": "back"})
 	else:
 		if not thing.has("stage"):
+			for offer: Array in game.tea_guests.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
 			if game.stages.can_build(thing):
 				want.append({"kind": "build"})
 			if Wheel.has_belt(thing):
@@ -195,6 +197,10 @@ func _fill() -> void:
 				want.append({"kind": "flow"})
 			if game.wash_day.can_wash(thing):
 				want.append({"kind": "wash"})
+			if game.wash_day.can_strip(thing):
+				want.append({"kind": "strip"})
+			if game.wash_day.can_make(thing):
+				want.append({"kind": "make"})
 			if thing.id == HomeTune.PLAYED_ON:
 				want.append({"kind": "tune"})
 			if game.uses.holds_any(thing):
@@ -583,6 +589,10 @@ func _act(token: Dictionary) -> void:
 			put_away([thing])
 		"wash":
 			game.wash_day.go(thing)
+		"strip":
+			game.wash_day.strip(thing)
+		"make":
+			game.wash_day.make(thing)
 		"take":
 			game.uses.take_off(thing)
 		"dig":
@@ -881,7 +891,8 @@ func _colour(thing: Dictionary, skin: Variant) -> void:
 
 
 ## A picked flower was let go over something. It gives its colour and is kept, because a colour once known is free.
-func dye_at(plant: String, points: Array) -> bool:
+func dye_at(dye: String, points: Array) -> bool:
+	var plant := Tea.plant_of(dye)
 	if game.mode != game.Mode.HOME or plant != Wardrobe.OWN and not Wardrobe.dyes().has(plant):
 		return false
 	for at: Vector2 in points:
@@ -1371,10 +1382,10 @@ func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> voi
 func _picture(kind: String, clear: float) -> void:
 	match kind:
 		"turn": _arrow(clear)
-		"back": _back(clear)
+		"back", "make": _back(clear)
 		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
-		"wash": _suds(clear)
+		"wash", "strip": _suds(clear)
 		"size": _boxes(clear)
 		"stow", "down": _into(clear)
 		"put": _stool(clear)
@@ -1382,6 +1393,7 @@ func _picture(kind: String, clear: float) -> void:
 		"gather":
 			for one: Array in [[Vector2(-7, -5), 0.62], [Vector2(7, 4), 0.62]]:
 				_shirt(one[0], one[1], clear)
+		"return": _heart(clear)
 		"door", "fill": _doorway(clear, kind == "door")
 		"rest", "flow": _drops(clear)
 		"colour": _flowers(clear)
@@ -1393,10 +1405,13 @@ func _picture(kind: String, clear: float) -> void:
 				_bloom(one[0], one[1], clear)
 		"move": _hop_over(clear)
 		"stay": _cross(clear)
-		"eat": _bowl(clear)
+		"eat", "drink": _bowl(clear)
+		"tea": _teapot(clear)
 		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
+		"ask": _plus(Vector2.ZERO, clear)
+		"bye": _bloom(Vector2(0, -4), 1.0, clear)
 		"belt": _loop(clear)
 		"tune":
 			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
@@ -1440,6 +1455,16 @@ func _asks(clear: float) -> void:
 	_layer.draw_string(_bold, Vector2(-wide * 0.5, 9.0), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
 
 
+## A heart, for something that goes back to somebody.
+func _heart(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var round_it := PackedVector2Array()
+		for i in 28:
+			var a := i * TAU / 28.0
+			round_it.append(Vector2(0.66 * 16.0 * pow(sin(a), 3.0), -0.66 * (13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) + pass_[0])
+		_layer.draw_colored_polygon(round_it, pass_[1])
+
+
 ## A flower on its stalk.
 func _bloom(at: Vector2, big: float, clear: float) -> void:
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
@@ -1479,6 +1504,15 @@ func _bowl(clear: float) -> void:
 		_layer.draw_colored_polygon(half, pass_[1])
 		for x: float in [-4.5, 0.5, 5.5]:
 			_layer.draw_polyline(PackedVector2Array([Vector2(x, -3), Vector2(x - 1.6, -6), Vector2(x + 1.6, -9), Vector2(x, -12)].map(func(p: Vector2) -> Vector2: return p + pass_[0])), pass_[1], 2.4, true)
+
+
+## A round pot with a spout on one side and a handle on the other.
+func _teapot(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_circle(Vector2(-0.5, 3) + pass_[0], 8.0, pass_[1], true, -1.0, true)
+		_layer.draw_circle(Vector2(-0.5, -7) + pass_[0], 1.9, pass_[1], true, -1.0, true)
+		_layer.draw_polyline(PackedVector2Array([Vector2(5, 5) + pass_[0], Vector2(9.5, 1) + pass_[0], Vector2(12.5, -4) + pass_[0]]), pass_[1], 3.4, true)
+		_layer.draw_arc(Vector2(-8, 2) + pass_[0], 5.0, PI * 0.5, PI * 1.5, 12, pass_[1], 2.4, true)
 
 
 func _hammer(clear: float) -> void:

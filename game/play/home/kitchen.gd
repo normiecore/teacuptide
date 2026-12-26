@@ -4,12 +4,18 @@ extends HomeShelves
 const Models := preload("res://look/models/home/kitchen.gd")
 const POURS := 0.75  ## Seconds the pot is tipped.
 const SIPS := 2.4
+const SLICE := Color("cddc7a")  ## Of lime, on a glass of cold tea.
 const BACK := ["pantry", "kitchen_counter"]
 const ONLY_TEA := {"tea_tree": Color("c9b45e")}  ## Good in a pot of tea and in nothing else, with the colour it makes.
+const NUMBERS := ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"]
+## What a blend with no line of its own is called after: the first of these that most of it is.
+const TASTES := {"flower": ["beach_hibiscus"], "sharp": ["finger_lime", "tea_tree"], "warm": ["ginger", "coast_rosemary"], "green": ["sea_spinach", "taro"], "sweet": ["lilly_pilly", "pandanus", "coconut", "banana", "mango", "fig", "lychee", "starfruit", "papaya"]}
 const LEAVES := ["coast_rosemary", "sea_spinach", "ginger", "lilly_pilly", "finger_lime"]  ## What goes in a pot of tea first.
 
+var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}. The line is the words themselves.
+var _pot := []  ## What has been put in and not poured yet, as in core/tea.gd: [{id, dry}].
+var _cold := false  ## Whether it is to be poured cold.
 var _bunches: BunchesPlay
-var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}.
 var _sipping := false
 var _smoke: Array[MeshInstance3D] = []
 var _ovens := []  ## The lit ones.
@@ -24,6 +30,7 @@ func _ready() -> void:
 func new_home() -> void:
 	_bunches.new_home()
 	_tea = {}
+	_pot = []
 	if _sipping:
 		_sipping = false
 		_sip(false)
@@ -47,7 +54,7 @@ func words_for(id: String) -> Dictionary:
 
 func touch(thing: Dictionary, at: Vector2) -> bool:
 	match thing.id:
-		"tea_tray": _touch_tray(thing)
+		"tea_tray": open_pot(thing)
 		"bread_oven":
 			game.cooking.touch_fire(thing)
 			_look_again = 0.5
@@ -97,7 +104,7 @@ func fill(cloth: Cloth) -> void:
 	if thing.get("id") == "plate_rack":
 		game.furniture.sets.dining.add_ware(cloth, _choices(thing))
 		return
-	if thing.get("id") == "tea_tray":
+	if is_pot(thing):
 		_fill_tea(cloth)
 		return
 	if thing.get("id") not in BACK or how_many(thing) < room(thing):
@@ -120,10 +127,8 @@ func act(choice: Dictionary) -> void:
 				game.hud.cloth.open = false
 			else:
 				give_back(thing)
-		"tea":
-			game.hud.cloth.open = false
-			if not thing.is_empty():
-				pour(thing, choice.id)
+		"tea", "dried": put_in(choice.id, choice.kind == "dried")
+		"kept": put_again(choice.id)
 		_: super(choice)
 
 
@@ -154,45 +159,237 @@ func leaves() -> Array:
 	return ONLY_TEA.keys().filter(func(id: String) -> bool: return int(game.sim.state.bag.gifts.get(id, 0)) > 0) + LEAVES.filter(func(id: String) -> bool: return id in have) + have.filter(func(id: String) -> bool: return id not in LEAVES)
 
 
-func _touch_tray(thing: Dictionary) -> void:
+## Whether tea can be poured from it: the tray, or a table with a pot on it.
+func is_pot(thing: Dictionary) -> bool:
+	return thing.get("id", "") == "tea_tray" or thing.get("id", "") in Meals.TABLES
+
+
+## Goes to a tray, or a table with a pot on it, and lays out what could go in. With nothing to put in there is hot water.
+func open_pot(thing: Dictionary) -> void:
 	var then := func() -> void:
 		if not _tea.is_empty() or game.cooking.mouth_full():
 			return
 		_for = int(thing.uid)
-		if leaves().is_empty():
-			pour(thing, "")
-		else:
-			lay_out()
-			say("tea_choose", 2.4)
+		_pot = []
+		_cold = false
+		if Tea.larder(game.sim, game.clock.now()).is_empty():
+			pour_blend(thing, [])
+			return
+		game.hud.cloth.brew.begin()
+		lay_out()
+		say("tea_choose", 2.4)
 	# From where they sit, if they can reach it.
-	if game.person.action in PersonModel.SITS and game.person.position.distance_to(node_of(thing).position) < 2.0 and not game.walker.is_walking():
+	if game.person.action in PersonModel.SITS and game.person.position.distance_to(node_of(thing).position) < (2.0 if thing.id == "tea_tray" else 2.6) and not game.walker.is_walking():
 		then.call()
 	else:
 		go_to(thing, then, false)
 
 
+## The ones they keep, then what is picked, then what has dried. Everything stays where it lies while they try things out,
+## so what is in the pot is lit up and not taken away.
 func _fill_tea(cloth: Cloth) -> void:
-	for id: String in leaves():
-		game.satchel.add_gift(id)
-		cloth.things[-1].kind = "tea"
-	cloth.things.append({"kind": "tea", "id": "", "picture": game.satchel.picture_of("tea_tray"), "paint": "tea_tray", "under": "no leaves", "name": "Hot water"})
+	var now: float = game.clock.now()
+	var have := Tea.larder(game.sim, now)
+	_pot = _pot.filter(func(l: Dictionary) -> bool: return _find(have, l) >= 0)
+	for blend: String in Tea.of(game.sim).kept:
+		if Tea.is_blend(blend):
+			var kept := {"kind": "kept", "id": blend, "picture": _cup_picture(blend), "name": Tea.name_of(blend) if Tea.is_named(blend) or Tea.parts(blend).size() == 1 else line("tea_yours"), "under": " + ".join(Tea.parts(blend).map(Tea.word))}
+			var missing := Tea.parts(blend).filter(func(id: String) -> bool: return not have.any(func(l: Dictionary) -> bool: return l.id == id))
+			if not missing.is_empty():
+				kept.short = Content.listed(missing.map(Tea.word))
+			kept["in"] = not _pot.is_empty() and Tea.blend(_pot) == blend
+			cloth.things.append(kept)
+	for dry: bool in [false, true]:
+		for leaf: Dictionary in have.filter(func(l: Dictionary) -> bool: return l.dry == dry):
+			cloth.things.append({"kind": "dried" if dry else "tea", "id": leaf.id, "dry": dry, "picture": game.satchel.face_of("gift", leaf.id)[0], "name": Sayings.capital(Tea.word(leaf.id)), "under": "dried, %d" % leaf.many if dry else "%d picked" % leaf.many, "in": _find(_pot, leaf) >= 0})
+	var brew := cloth.brew
+	cloth.piles = []
+	brew.on = true
+	brew.called = Tea.name_of(Tea.blend(_pot), _cold)
+	brew.color = Tea.color(_pot, _cold)
+	brew.room = Tea.room(game.sim)
+	brew.next = _next()
+	brew.holds = _pot.map(func(l: Dictionary) -> Dictionary: return {"picture": game.satchel.face_of("gift", l.id)[0], "dry": l.dry})
+
+
+static func _find(among: Array, leaf: Dictionary) -> int:
+	return among.find_custom(func(l: Dictionary) -> bool: return l.id == leaf.id and l.dry == leaf.dry)
+
+
+## What opens next, or "" when there is nothing more to come.
+func _next() -> String:
+	var next := Tea.next(game.sim)
+	if next.is_empty() or next[0] not in Tea.BUILT:
+		return ""
+	return line("tea_next_" + next[0]).format({"more": "%s more %s of tea" % [NUMBERS[next[1]], "kind" if next[1] == 1 else "kinds"]})
+
+
+## Puts one in the pot, or takes it out again if it is in there. Fresh and dried of the same are one thing, and change places.
+func put_in(id: String, dry: bool) -> void:
+	var there := _pot.find_custom(func(l: Dictionary) -> bool: return l.id == id)
+	if there >= 0 and _pot[there].dry == dry:
+		take_out(there)
+		return
+	var leaf := {"id": id, "dry": dry}
+	if there >= 0:
+		_pot[there] = leaf
+	elif _pot.size() >= Tea.room(game.sim):
+		game.hud.cloth.refuse(game.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == id and t.get("dry", false) == dry))
+		game.sound.effect("tap", 0.7, 0.7)
+		say("tea_full_%d" % Tea.room(game.sim))
+		return
+	else:
+		_pot.append(leaf)
+	_stirred(1.0 + 0.12 * _pot.size())
+
+
+func take_out(i: int) -> void:
+	if i < _pot.size():
+		_pot.remove_at(i)
+		_stirred(0.85)
+
+
+## One that they keep, all of it with one touch.
+func put_again(blend: String) -> void:
+	_pot = Tea.again(game.sim, blend, game.clock.now())
+	_stirred(1.3)
+
+
+func _stirred(pitch: float) -> void:
+	sound("splash", "water", 1.2 * pitch, 0.25)
+	game.hud.hush()  # What was said about it before is over.
+	game.satchel.fill()
+
+
+## The button over the tray, and the small ones beside it: to keep a tea that has been poured before, and to pour it cold.
+func offer() -> Dictionary:
+	if not is_pot(game.sim.by_uid(_for)):
+		return {}
+	return {"says": line("tea_pour" if not _pot.is_empty() else "tea_pour_water")}
+
+
+func offer_more() -> Dictionary:
+	var blend := Tea.blend(_pot)
+	var out := {}
+	if blend == "" or not is_pot(game.sim.by_uid(_for)):
+		return out
+	if Tea.opened(game.sim, "keep") and Tea.of(game.sim).blends.has(blend):
+		out["keep"] = line("tea_let_go" if blend in Tea.of(game.sim).kept else "tea_keep")
+	if Tea.opened(game.sim, "cold"):
+		out["cold"] = line("tea_hot" if _cold else "tea_cold")
+	return out
+
+
+## Cold instead of hot, and hot again.
+func press_cold() -> void:
+	_cold = not _cold
+	_stirred(1.5 if _cold else 1.0)
+
+
+func press_keep() -> void:
+	var kept: Array = Tea.of(game.sim).kept
+	var blend := Tea.blend(_pot)
+	var had := blend in kept
+	if not Tea.keep(game.sim, blend) and not had:
+		say("tea_kept_full")
+		return
+	game.sound.effect("tap", 1.2 if not had else 0.9, 0.7)
+	say("tea_gone" if had else "tea_kept")
+	game.satchel.fill()
+
+
+func press() -> void:
+	var thing: Dictionary = game.sim.by_uid(_for)
+	var leaves := _pot
+	_pot = []
+	game.hud.cloth.open = false
+	if is_pot(thing):
+		pour_blend(thing, leaves, _cold)
 
 
 ## Makes a cup out of one picked thing, or of nothing but hot water, and drinks it where they are. Anybody may call this
 ## for somebody who is near the tray, sitting or standing.
 func pour(thing: Dictionary, plant_id: String) -> void:
+	pour_blend(thing, [{"id": plant_id, "dry": false}] if plant_id != "" else [])
+
+
+## Pours what these make, and only now are they used up. At a table every place gets a cup. From a tray they drink it
+## where they are.
+func pour_blend(thing: Dictionary, leaves: Array, cold := false) -> void:
 	if not _tea.is_empty() or game.cooking._bites > 0.0 or node_of(thing) == null:
 		return
-	if plant_id != "" and (not (ONLY_TEA.has(plant_id) or Kitchen.is_edible(game.content, plant_id)) or not game.sim.give_away(plant_id)):
-		plant_id = ""
-	var color := Color("dfeeee")
-	if ONLY_TEA.has(plant_id):
-		color = ONLY_TEA[plant_id]
-	elif plant_id != "":
-		color = Color("b9793a").lerp(Color(Kitchen.about(Kitchen.dish_from([plant_id])).color), 0.55)
-	_tea = {"left": POURS, "color": color, "line": "tea_" + (plant_id if plant_id != "" else "none"), "uid": int(thing.uid)}
+	var now: float = game.clock.now()
+	if not leaves.is_empty() and not Tea.use(game.sim, leaves, now):
+		leaves = []
+	var blend := Tea.blend(leaves)
+	Tea.poured(game.sim, blend, now)
+	Tea.leave(game.sim, leaves)
+	cold = cold and blend != ""
+	if not leaves.is_empty() and Tea.to_heap(game.sim):
+		game.home.refresh()
+	if leaves.any(func(l: Dictionary) -> bool: return l.dry):  # It has gone from the rack.
+		game.home.refresh()
+	var table: Object = game.get("tea")
+	if thing.id in Meals.TABLES and table != null:
+		table.fill(thing, leaves, cold)
+		game.hud.say(_about(blend, cold), 3.6)
+		get_tree().create_timer(4.2).timeout.connect(_tell_opened)
+		return
+	_tea = {"left": POURS, "color": Tea.color(leaves, cold), "line": _about(blend, cold), "uid": int(thing.uid), "cold": cold}
 	used(thing)
-	_tip(thing, color)
+	_tip(thing, _tea.color)
+
+
+## What there is to say about a cup of it: a plant by itself has its own line, some blends do, and the others go by what
+## there is most of.
+func _about(blend: String, cold := false) -> String:
+	if cold:
+		return line("tea_is_cold").format({"tea": Tea.name_of(blend, true)})
+	if blend == "":
+		return line("tea_none")
+	if line("tea_" + blend) != "":
+		return line("tea_" + blend)
+	var best := ""
+	var most := 0
+	for taste: String in TASTES:
+		var many: int = Tea.parts(blend).filter(func(id: String) -> bool: return id in TASTES[taste]).size()
+		if many > most:
+			most = many
+			best = taste
+	return line("tea_blend_" + (best if best != "" else "sweet")).format({"tea": Tea.name_of(blend)})
+
+
+## Says what has opened, once in a home, when the cup is empty.
+func _tell_opened() -> void:
+	var told: Dictionary = Tea.of(game.sim).told
+	var newest := ""
+	for what: String in Tea.BUILT:
+		if Tea.opened(game.sim, what) and not told.has(what):
+			told[what] = true
+			newest = what
+	if newest != "":
+		game.sim.dirty = true
+		say("tea_opens_" + newest, 5.0)
+
+
+## A cup of it, painted the first time it is laid out.
+func _cup_picture(blend: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	var key := "tea:" + blend
+	if not pictures.has(key) and not pictures.is_empty():
+		_paint_cup(blend, key)
+	return pictures.get(key)
+
+
+func _paint_cup(blend: String, key: String) -> void:
+	await Thumbs.add(game.hud.thumbs, game.look, self, key, [[_cup_of(Tea.color(Tea.parts(blend).map(func(id: String) -> Dictionary: return {"id": id})))], 0.29, 0.10], null)
+	if game.hud.cloth.open and game.satchel.mode == "home:kitchen":
+		game.satchel.fill()
+
+
+## Cold, it is a tall one with a straw.
+static func _cup_of(color: Color, cold := false) -> Mesh:
+	return FoodModels._painted(FoodModels.form("drink" if cold else "tea"), color, SLICE if cold else color.lightened(0.3))
 
 
 func _tip(thing: Dictionary, color: Color) -> void:
@@ -219,9 +416,19 @@ func _tip(thing: Dictionary, color: Color) -> void:
 func _take_cup() -> void:
 	_sipping = true
 	_tea.left = SIPS
-	game.person.hold_bowl(game.look, FoodModels._painted(FoodModels.form("tea"), _tea.color, (_tea.color as Color).lightened(0.3)))
+	game.person.hold_bowl(game.look, _cup_of(_tea.color, _tea.get("cold", false)))
 	_sip(true)
-	say(_tea.line, 3.6)
+	if _tea.line != "":
+		game.hud.say(_tea.line, 3.6)
+
+
+## Drinks a cup that was poured at a table, just as one from the tray. Returns whether there was a hand free for it.
+func drink(uid: int, color: Color, cold := false) -> bool:
+	if not _tea.is_empty() or game.cooking._bites > 0.0:
+		return false
+	_tea = {"left": SIPS, "color": color, "line": "", "uid": uid, "cold": cold}
+	_take_cup()
+	return true
 
 
 func _sip(on: bool) -> void:
@@ -229,6 +436,7 @@ func _sip(on: bool) -> void:
 
 
 func _drunk() -> void:
+	var cold: bool = _tea.get("cold", false)
 	_tea = {}
 	_sipping = false
 	_sip(false)
@@ -236,11 +444,9 @@ func _drunk() -> void:
 		game.person.eating = 1.0
 		return
 	game.person.hold_bowl(game.look, null)
-	var until: Variant = game.sim.state.kitchen.hot_until_utc
-	var warm: float = game.clock.now() + Kitchen.HOT
-	game.sim.state.kitchen.hot_until_utc = warm if until == null else maxf(warm, float(until))
-	game.sim.dirty = true
+	Kitchen.drunk(game.sim, game.clock.now(), cold)
 	game.crabs.tune([4, 7], 0.16, 0.3)
+	_tell_opened()
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------------

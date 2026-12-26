@@ -170,6 +170,7 @@ func _bathe(bath: Dictionary) -> void:
 		_take(bath)
 		_bath = int(bath.uid)
 		_warm_in = 0.6
+		game.wash_day.enjoy(bath)
 		game.wash_day.bathing()
 		_soaked = 0
 		await get_tree().create_timer(0.3).timeout
@@ -218,6 +219,7 @@ func _steam(dt: float) -> void:
 			_puffs[i].position = node.position + node.basis.orthonormalized() * Vector3(-0.30 + 0.34 * sin(i * 2.4), 0.78 + 1.0 * t, 0.22 * cos(i * 2.4)) + Vector3(0.07 * sin(t * 5.0 + i), 0, 0)
 			_puffs[i].scale = Vector3.ONE * maxf(0.01, sin(t * PI) * (0.45 + 0.35 * t))
 	if not there:
+		game.wash_day.out_of_bath(_bath)
 		_bath = -1
 		return
 	_warm_in -= dt

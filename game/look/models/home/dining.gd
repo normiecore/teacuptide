@@ -35,9 +35,11 @@ const FULL := 0.88  ## And how large a plain bowl is there.
 static func state(thing: Dictionary, sim: Sim) -> String:
 	match thing.id:
 		"dining_table", "round_table", "long_dining_table":
+			var pot := Tea.pot_on(thing)
+			var tea := "" if pot.is_empty() else Sim.look_key(pot)
 			if Holds.count(thing) == 0:
-				return ""
-			return str(Holds.on(thing).map(func(dish: Variant) -> Array:
+				return tea
+			return tea + str(Holds.on(thing).map(func(dish: Variant) -> Array:
 				var ware := Meals.ware_of(sim, dish)
 				return [] if dish == null else [dish.id, int(dish.get("done", 0)), "" if ware.is_empty() else _name(ware)])) + str(has_cutlery(sim))
 		"dish_cupboard": return str(Meals.out_of(sim, thing)) if Holds.count(thing) > 0 else ""
@@ -63,6 +65,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			if on[i] != null and i not in gone:
 				_put_up(look, node, on[i], SLOTS.dish_cupboard[i])
 		return
+	_stand_pot(node, thing, look)
 	var laid := has_cutlery(sim)
 	for i in on.size():
 		if on[i] != null and int(on[i].get("done", 0)) < 3:
@@ -167,6 +170,8 @@ static func make_more() -> void:
 		plain(what)
 	cutlery()
 	spoon()
+	for i in CUP_TINTS.size():
+		tea_cup(i)
 	for id: String in Kitchen.dishes():
 		if Meals.served_in(id) != "cup":
 			FoodModels.contents(id)
@@ -294,3 +299,98 @@ static func _dish_cupboard(m: MeshKit) -> void:
 		m.stick(Vector3(-0.42, at.y + 0.035, 0.065), Vector3(0.42, at.y + 0.035, 0.065), 0.011, HomeKit.BRASS, 6)
 	m.part(7, "lay")
 	Kit.slab(m, Vector3(0, 1.715, -0.105), Vector3(0.98, 0.05, 0.50), blue.darkened(0.10), 8.0, Vector3.ZERO, 20)
+
+
+# --- Tea on the table -------------------------------------------------------------------------------------------------
+
+
+## Where the pot stands on each, which way its spout points and how large it is, and where there is room beside it for a
+## vase no wider than VASE. Neither touches the other, nor a bowl in any of the places.
+const POT_AT := {"dining_table": [Vector3(0, TOP, 0.15), 0.0, 1.08], "round_table": [Vector3(-0.265, TOP, 0), 0.0, 0.92], "long_dining_table": [Vector3(-0.475, TOP, 0), 0.0, 1.08]}
+const VASE_AT := {"dining_table": Vector3(0, TOP, -0.18), "round_table": Vector3(0.27, TOP, 0), "long_dining_table": Vector3(0.475, TOP, 0)}
+const VASE := 0.22  ## Metres across.
+const POT_WIDE := 0.152  ## From the middle of the pot to its side.
+const SPOUT := Vector3(0.235, 0.195, 0)  ## Its tip, from the middle of the foot.
+const CUP_TINTS := [Color("d9694f"), Color("e3ae45"), Color("3f7f9f"), Color("5f9560"), Color("a8567a"), Color("4f93a8")]
+const CUP_DEEP := [0.034, 0.108]  ## How high the tea stands in a cup: the last of it, and full.
+const CUP_WIDE := [0.046, 0.0605]  ## And how wide the cup is there.
+
+
+## What stands on the table to pour from, about the middle of its foot.
+static func pot_of(pot: Dictionary) -> ArrayMesh:
+	if pot.id == ClayThings.TEAPOT:
+		return PotteryModels.of(pot)
+	return FurnitureModels.part("tea_tray", "pot", FurnitureModels.dye_of(pot))
+
+
+static func _shape(thing: Dictionary) -> Dictionary:
+	return preload("res://look/models/home/craft.gd").shape_of(thing)
+
+
+## Where tea leaves it, and how much smaller than usual it stands here so that one from the wheel fits between the cups.
+static func spout_of(pot: Dictionary) -> Vector3:
+	return PotteryModels.spout(pot.id, _shape(pot)) if pot.get("id") == ClayThings.TEAPOT else SPOUT
+
+
+static func fits(pot: Dictionary) -> float:
+	return minf(1.0, POT_WIDE / PotteryModels.size_of(pot.id, _shape(pot)).x) if pot.get("id") == ClayThings.TEAPOT else 1.0
+
+
+static func _stand_pot(node: Node3D, thing: Dictionary, look: Look) -> void:
+	var pot := Tea.pot_on(thing)
+	if pot.is_empty():
+		return
+	var at: Array = POT_AT[thing.id]
+	var holder := Node3D.new()
+	holder.name = "teapot"
+	holder.transform = Transform3D(Basis(Vector3.UP, at[1]).scaled(Vector3.ONE * at[2] * fits(pot)), at[0])
+	holder.set_meta("stays", true)
+	node.add_child(holder)
+	look.put_mesh(pot_of(pot), holder, Vector3.ZERO if pot.id == ClayThings.TEAPOT else Vector3(0.15, -0.255, 0))
+
+
+## A small glazed cup on its saucer, about the middle of the saucer's foot, with the handle to +x.
+static func tea_cup(i: int) -> ArrayMesh:
+	i = i % CUP_TINTS.size()
+	var key := "tea_cup%d" % i
+	if not _plain.has(key):
+		var m := MeshKit.new(20 + i)
+		var tint: Color = CUP_TINTS[i]
+		var white := HomeKit.CREAM
+		HomeKit.turned(m, Vector3.ZERO, [[0.0, 0.0], [0.0, 0.050], [0.006, 0.058], [0.015, 0.098], [0.020, 0.103], [0.022, 0.098], [0.013, 0.060], [0.012, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
+			return white if v > 0.5 and v < 0.78 else tint, 20)
+		HomeKit.turned(m, Vector3(0, 0.012, 0), [[0.0, 0.0], [0.0, 0.032], [0.008, 0.035], [0.014, 0.046], [0.045, 0.060], [0.088, 0.066], [0.113, 0.070], [0.117, 0.067], [0.113, 0.063], [0.085, 0.060], [0.040, 0.053], [0.018, 0.038], [0.014, 0.0]], func(_u: float, v: float, p: Vector3) -> Color:
+			if v > 0.52:
+				return white
+			return Color("b98a5c") if p.y < 0.021 else white if p.y > 0.115 else tint.darkened(0.10 * smoothstep(0.07, 0.02, p.y)), 20)
+		m.tube([Vector3(0.060, 0.104, 0), Vector3(0.096, 0.104, 0), Vector3(0.108, 0.078, 0), Vector3(0.090, 0.052, 0), Vector3(0.054, 0.050, 0)], [0.009, 0.010, 0.010, 0.010, 0.009], tint, 7, 10)
+		_plain[key] = m.mesh()
+	return _plain[key]
+
+
+## The tea in a cup, a metre across. It is drawn as wide and as high as there is tea.
+static func tea_top(color: Color, cold := false) -> ArrayMesh:
+	var m := MeshKit.new(30)
+	HomeKit.turned(m, Vector3.ZERO, [[-0.002, 1.0], [0.0, 0.96], [0.001, 0.80], [0.001, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
+		return color.lightened(0.16) if v < 0.5 else color, 18)
+	if cold:  # A slice of lime.
+		m.ball(Vector3(0.24, 0.002, 0.16), Vector3(0.50, 0.003, 0.50), Color("9db544"), 12, 4)
+		m.ball(Vector3(0.24, 0.004, 0.16), Vector3(0.40, 0.003, 0.40), Color("eef0b8"), 12, 4)
+	return m.mesh()
+
+
+## How large one of the player's own cups stands at a place, so that none is wider than the plain ones.
+static func cup_size(own: Dictionary) -> float:
+	return minf(1.0, 0.078 / PotteryModels.size_of(own.id, _shape(own)).x)
+
+
+## Where the top of the tea is in a cup that is this full, 0 to 1. `own` is one of the player's, or {}.
+static func tea_in(full: float, own := {}) -> Transform3D:
+	if not own.is_empty() and full > 0.0:
+		var line := Pottery.outline(Pottery.tidy(_shape(own)).rings, 24)
+		var up := line[-1].y * lerpf(0.26, 0.76, full)
+		var grows := PotteryModels.grows_of(own.id) * cup_size(own)
+		var across := (Pottery.wide_at(line, up) - Pottery.WALL * 0.6) * grows
+		return Transform3D(Basis.from_scale(Vector3(across, 1.0, across)), Vector3(0, up * grows, 0))
+	var wide := lerpf(CUP_WIDE[0], CUP_WIDE[1], full) if full > 0.0 else 0.0
+	return Transform3D(Basis.from_scale(Vector3(wide, 1.0 if full > 0.0 else 0.0, wide)), Vector3(0, lerpf(CUP_DEEP[0], CUP_DEEP[1], full), 0))

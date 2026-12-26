@@ -1,6 +1,12 @@
 extends "res://tests/faults.gd"
 ## Homes are never lost, and only change for another when the player asks.
 ##   scripts/test.py faults_save
+## Also run with: HALF=2
+
+
+## Every piece of a home, damaged in every way, takes as long as all the rest.
+func second_half() -> Array:
+	return ["any_piece_can_be_missing_from_the_game", "any_piece_can_be_wrong", "any_newer_piece_can_be_wrong"]
 
 
 ## The home being left used to save itself on its way out, over the one about to be opened, if anything had just changed.
@@ -183,6 +189,8 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
 	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
+	for one: Array in [[{}, 1], [{"look": {"tea": {"id": "tea_tray"}}}, 8]]:
+		check(SaveFile.version_of({"home": {}, "rooms": {"1": {"items": [{"id": "dining_table"}.merged(one[0])]}}}) == one[1], "%s needs save_version %d" % one)
 	check(SaveFile.version_of({"home": {"items": []}, "rooms": {"1": {"items": [{"id": "wall_lamp"}, {"id": "bunch_hook"}]}}}) == 6, "and in a room too, whatever else hangs there")
 	var walls: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.WALL and not Hanging.is_hung(id))
 	walls.sort()
@@ -406,7 +414,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "album"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "tea", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "album"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -429,7 +437,7 @@ func _lived_in() -> Dictionary:
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
-	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
+	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true, "whose": "crab:1", "of": 1}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
 		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {},
 		"giant": {"id": "mulloway", "cm": 128.0, "place": "long_sand", "light": "dusk", "t": now - 30.0}, "hauled": {"mulloway": 121.0}}
@@ -460,6 +468,8 @@ func _lived_in() -> Dictionary:
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
+	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
+	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
 	h.home.next_uid = 8010
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
@@ -486,6 +496,7 @@ func _lived_in() -> Dictionary:
 		{"uid": 2, "t": now - 60.0, "what": "habit", "who": ["wild:gecko"], "words": "Something in its eye", "place": "long_sand", "again": ""}]}
 	h.colours = ["pigface", "banksia"]
 	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}

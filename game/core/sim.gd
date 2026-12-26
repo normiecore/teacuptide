@@ -93,6 +93,7 @@ func _leave_belongings(now: float) -> void:
 func _furnish(now: float) -> void:
 	Wardrobe.ensure(self, now)
 	Kitchen.ensure(self)
+	Tea.ensure(self)
 	Berg.ensure(self)
 	Tales.ensure(self)
 	Tides.ensure(self)

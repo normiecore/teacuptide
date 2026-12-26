@@ -228,7 +228,7 @@ static func clothes_out(state: Dictionary) -> Array:
 	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
 	return out.map(func(i: Dictionary) -> Dictionary:
 		var one := i.duplicate()
-		for key: String in ["marks", "wet", "wet_utc", "scent", "aired"]:  # They see it clean and dry. Drying would be news every second.
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "whose", "of"]:  # They see it clean and dry. Drying would be news every second.
 			one.erase(key)
 		return one)
 
@@ -443,6 +443,11 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					if on.has("done"):  # Eaten, or nearly, and no meal again for whoever gets the table.
 						each.done = clampi(whole(on.done), 0, 3)
 					return each)
+			"tea":
+				if not Tea.pot_on(thing).is_empty():
+					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
+					if value.id == ClayThings.TEAPOT and value.get("look") is Dictionary and value.look.has("rings"):
+						out.tea.look = Pottery.tidy(value.look)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
@@ -730,7 +735,7 @@ static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
 static func _tidy_clothes(list: Variant) -> Array:
 	var out := []
 	for w: Variant in _list(list).slice(0, MOST_CLOTHES):
-		if not w is Dictionary or not w.get("id") is String or not Wardrobe.garments().has(w.id) or not w.get("at") is String:
+		if not w is Dictionary or not w.get("id") is String or not (Wardrobe.garments().has(w.id) or Linen.PIECES.has(w.id) and w.get("at") == "line") or not w.get("at") is String:
 			continue
 		var one := {"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": w.at,
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}

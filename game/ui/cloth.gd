@@ -32,6 +32,7 @@ var pages := []  ## The same, for the books and Settings. They keep their place 
 var page_held := -1
 var page_slide := 0.0  ## How far the pages are slid along, when there are more of them than fit.
 var chips := Chips.new()  ## The kinds of things there are, in place of the counts of wood and stone.
+var brew := Brew.new()  ## What is in the teapot, in their place while tea is made.
 var pull := Pull.new()  ## How high it is pulled up. The player can leave it at any number of rows.
 var spread: bool:  ## Pulled up, with everything in rows.
 	get: return pull.up
@@ -73,6 +74,8 @@ func row() -> float:
 
 ## Height of the counts of wood, stone and grass, or of the kinds of things in their place.
 func purse() -> float:
+	if brew.on:
+		return brew.high()
 	return 14.0 + 16.0 * Paper.text if chips.all.is_empty() else Chips.high()
 
 
@@ -153,7 +156,7 @@ func _turn() -> void:
 func puller() -> Rect2:
 	if not can_spread():
 		return Rect2()
-	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - Pull.MARK, row() + purse() * 0.5 - 15.0, Pull.MARK, 34.0)
+	return Rect2(Tray.PAD - 4.0 if Tray.left else size.x - Tray.PAD + 4.0 - Pull.MARK, row() + (brew.row() if brew.on else purse() * 0.5) - 15.0, Pull.MARK, 34.0)
 
 
 func puller_has(p: Vector2) -> bool:
@@ -175,6 +178,23 @@ func chip_at(p: Vector2) -> int:
 func middle_of_chip(id: String) -> Vector2:
 	_lay_chips()
 	return position + _names.position + chips.box_of(chips.all.find_custom(func(c: Dictionary) -> bool: return c.id == id)).get_center()
+
+
+func _lay_brew() -> void:
+	brew.box = Rect2(Tray.PAD, row() + 2.0, size.x - Tray.PAD * 2.0, purse())
+	brew.left = Tray.left
+	brew.edge = Pull.MARK + 2.0 if can_spread() else 0.0
+
+
+## Which of the things in the teapot is under a finger, or -1.
+func brew_at(p: Vector2) -> int:
+	_lay_brew()
+	return brew.at(p - position)
+
+
+func middle_of_brew(i: int) -> Vector2:
+	_lay_brew()
+	return position + brew.box_of(i).get_center()
 
 
 func _lay_chips() -> void:
@@ -358,6 +378,8 @@ func _process(dt: float) -> void:
 		if spread and not touched:
 			down = Pull.rest(down, cell().y, widest_down(), dt, still)
 	_sized().step(dt, still or not open)
+	if brew.on:
+		brew.step(dt, still)
 	if visible:
 		queue_redraw()
 		_lap.queue_redraw()
@@ -390,7 +412,10 @@ func _draw() -> void:
 	_names.visible = not chips.all.is_empty()
 	if can_spread():
 		Pull.mark(self, puller(), puller_held, spread and pull.want > 0.9)
-	if chips.all.is_empty():
+	if brew.on:
+		_lay_brew()
+		brew.draw(self)
+	elif chips.all.is_empty():
 		var px := _band().x - 3.0
 		var side := minf(34.0, pile_room() * 0.55)
 		var y := row() + purse() * 0.5 + 3.0
@@ -422,7 +447,7 @@ func _draw_things() -> void:
 		var corner := _corner(i) - Vector2(0, _head()) if spread else Vector2(10.0 + i * each() - slide, row() + purse() + 1.0)
 		if corner.y <= -room.y or corner.y >= _lap.size.y or corner.x <= -room.x or corner.x >= w:
 			continue
-		if i == chosen:
+		if i == chosen or things[i].get("in", false):
 			Tray.well(_lap, Rect2(corner + Vector2(2, 0), room - Vector2(4, 4)), true)
 		seen.append([things[i], corner.x + room.x * 0.5 + (shake if i == _nudged else 0.0), corner.y + 5.0, 10.0 if held == i and (lifted or not spread) else 0.0])
 	var high := LOW if spread else PICTURE
@@ -491,7 +516,7 @@ func _draw_under(seen: Array, high: float) -> void:
 func _draw_picture(t: Dictionary, cx: float, top: float, high: float, up: float) -> void:
 	var s := high + up
 	if t.picture:
-		_lap.draw_texture_rect(t.picture, Rect2(cx - s * 0.5, top - up * 1.9, s, s), false, Color(1, 1, 1, _faint(t)))
+		Brew.picture(_lap, t.picture, Rect2(cx - s * 0.5, top - up * 1.9, s, s), t.get("dry", false), _faint(t))
 	if t.get("new", false):
 		daisy(_lap, Vector2(cx + 30.0, top + 8.0))
 

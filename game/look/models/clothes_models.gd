@@ -14,6 +14,9 @@ const HAT_BRIM := Vector3(0, 1.46, -0.02)  ## Where a hat's own middle sits on a
 const EARTH := Color("7d5535")
 const SAND := Color("e3c993")
 
+const FLIES := [0.135, 0.095, 0.060, 0.030]  ## How far a hem goes, dry to dripping: see lift().
+const INDOORS := 0.010  ## On a rail there is only a draught.
+
 static var _made := {}
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
@@ -134,6 +137,21 @@ static func as_it_is(mesh: Mesh, worn: Dictionary, marked := true) -> Mesh:
 				var dark := wet / 3.0
 				colors[i] = Color(c.r * (1.0 - 0.46 * dark), c.g * (1.0 - 0.40 * dark), c.b * (1.0 - 0.32 * dark), c.a))
 	return _made[key]
+
+
+## The same piece as it hangs in the wind. The paint does the moving (paint.gdshader), so nothing is done for it each frame
+## and it is still joined with what stands round it. The whole garment goes by how far down it is, buttons and all.
+static func blowing(mesh: Mesh, far: float) -> Mesh:
+	var key := "blowing:%d/%.3f" % [mesh.get_instance_id(), far]
+	if not _made.has(key):
+		_made[key] = Better.swaying(mesh, func(p: Vector3) -> float: return far * pow(clampf((-p.y - 0.03) / 0.7, 0.0, 1.1), 1.6))
+	return _made[key]
+
+
+## How far the wind takes the hem of something this wet on a line, against everything else in the garden. Dripping it is
+## heavy, and dry it flies.
+static func lift(wet: int, calm := false) -> float:
+	return FLIES[clampi(wet, 0, 3)] * (0.25 if calm else 1.0)
 
 
 ## Every shade of one colour becomes the same shade of another. Skin, hair and trimmings are left alone.
@@ -485,6 +503,9 @@ static func _top(m: MeshKit, wide: float, long: float, color: Variant, sleeve: C
 
 
 static func _hung(m: MeshKit, id: String) -> void:
+	if Linen.PIECES.has(id):
+		LinenModels.hung(m, id)
+		return
 	match id:
 		"yellow_coat":
 			_top(m, 0.34, 0.68, Color("f2b632"), Color("f2b632"), 0.14)

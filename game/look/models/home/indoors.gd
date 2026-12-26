@@ -21,6 +21,11 @@ const KETTLE := Vector3(0.07, 1.02, 0.09)  ## The top of the one on the stove, w
 const HONEY := Color("c98f55")
 
 
+## A bed whose quilt is in the wash stands there without it.
+static func drawn(thing: Dictionary, sim: Sim) -> String:
+	return Linen.drawn(sim, thing, ObjectModels.shown_as(thing.id, sim.is_on(thing)))
+
+
 ## A rounded box: how it is wide, high and deep, standing on `at`. `square` is how nearly it is a box.
 static func _loaf(m: MeshKit, at: Vector3, size: Vector3, color: Variant, square := 5.0, nu := 20, nv := 8) -> void:
 	m.surf(nu, nv, func(u: float, v: float) -> Vector3:
@@ -44,8 +49,16 @@ static func _wide_bed(m: MeshKit) -> void:
 	_bed_of(m, 0.84, [-0.42, 0.42])
 
 
+static func _bed_bare(m: MeshKit) -> void:
+	_bed_of(m, 0.40, [0.0], false)
+
+
+static func _wide_bed_bare(m: MeshKit) -> void:
+	_bed_of(m, 0.84, [-0.42, 0.42], false)
+
+
 ## A bed with its posts `half` to each side, and a pillow at each of `pillows`.
-static func _bed_of(m: MeshKit, half: float, pillows: Array) -> void:
+static func _bed_of(m: MeshKit, half: float, pillows: Array, made := true) -> void:
 	m.part(1, "post")
 	for x: float in [-0.90, 0.90]:
 		for z: float in [-half, half]:
@@ -62,6 +75,8 @@ static func _bed_of(m: MeshKit, half: float, pillows: Array) -> void:
 	m.part(4, "hang")
 	for z: float in pillows:
 		HomeKit.cushion(m, Vector3(-0.66, 0.475, z), Vector3(0.36, 0.13, 0.62), Color("fbf3e2"), Color("dcc9a4"))
+	if not made:
+		return
 	m.part(5, "drape")
 	_quilt(m, Vector3(0.19, 0.505, 0), 1.36, half + 0.03, 0.20, HomeKit.CORAL)
 	m.box(Vector3(-0.475, 0.517, 0), Vector3(0.13, 0.030, half * 2.0), Color("fbf3e2"), Vector3.ZERO, 0.004)  # The sheet, turned down.
@@ -101,21 +116,31 @@ static func _quilt(m: MeshKit, at: Vector3, long: float, half: float, drop: floa
 		return at + Vector3(long * 0.5 - 0.004, -0.02 - 0.10 * u, (v - 0.5) * 2.0 * half * 0.95), color)
 
 
+static func _bed_roll_bare(m: MeshKit) -> void:
+	_bed_roll(m, false)
+
+
+static func _wide_bed_roll_bare(m: MeshKit) -> void:
+	_wide_bed_roll(m, false)
+
+
 ## A thin mattress rolled out on the floor, with its own small pillow and one end still curled up.
-static func _bed_roll(m: MeshKit) -> void:
+static func _bed_roll(m: MeshKit, made := true) -> void:
 	m.part(1, "drape")
 	_loaf(m, Vector3(-0.02, 0.0, 0), Vector3(1.78, 0.13, 0.74), HomeKit.CANVAS)
-	m.part(2, "drape")
-	_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.38, 0.09, HomeKit.SEA)
+	if made:
+		m.part(2, "drape")
+		_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.38, 0.09, HomeKit.SEA)
 	m.part(3, "hang")
 	HomeKit.cushion(m, Vector3(-0.66, 0.115, 0), Vector3(0.32, 0.12, 0.54), Color("fbf3e2"), Color("dcc9a4"))
 
 
-static func _wide_bed_roll(m: MeshKit) -> void:
+static func _wide_bed_roll(m: MeshKit, made := true) -> void:
 	m.part(1, "drape")
 	_loaf(m, Vector3(-0.02, 0.0, 0), Vector3(1.78, 0.13, 1.60), HomeKit.CANVAS, 9.0, 32)
-	m.part(2, "drape")
-	_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.80, 0.09, HomeKit.SEA)
+	if made:
+		m.part(2, "drape")
+		_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.80, 0.09, HomeKit.SEA)
 	m.part(3, "hang")
 	for z: float in [-0.40, 0.40]:
 		HomeKit.cushion(m, Vector3(-0.66, 0.115, z), Vector3(0.32, 0.12, 0.60), Color("fbf3e2"), Color("dcc9a4"))

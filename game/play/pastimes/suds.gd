@@ -7,6 +7,8 @@ const WATER := {"ferry_bucket": [0.52, 0.31, 0.31], "tin_bath": [0.31, 0.36, 0.2
 const ROUND := 1500.0  ## Points a thumb slides for the whole wash.
 const TAP := 0.09
 const BUBBLES := 7
+const SNAP_EVERY := 3.4  ## Seconds from one bubble that a small crab gets to the next, or a little more.
+const OVER := 2.2  ## Seconds a bubble takes to drift over to it.
 
 var words: Dictionary
 var done := 0.0  ## 0 to 1.
@@ -23,6 +25,11 @@ var _time := 0.0
 var _pressed := Vector2.ZERO
 var _slid := 0.0
 var _heard := 0.0
+var _crabs: Array[SmallCrabs.Pal] = []  ## Come for the bubbles.
+var _stray := {}  ## The bubble on its way to one of them: {node, to, from, t}.
+var _stray_in := SNAP_EVERY
+var _turn := 0
+var popped := 0
 
 
 func begin() -> void:
@@ -45,6 +52,9 @@ func began() -> void:
 	game.dressing.refresh()
 	game.home.refresh()
 	_make()
+	popped = 0
+	_stray_in = SNAP_EVERY
+	_crabs = game.crabs.come_and_look(Sim.tile_of(_tub), 90.0)
 	look_from = {"at": _between, "yaw": _side(), "pitch": 0.62, "distance": 4.4 + 5.2 * WATER[_tub.id][1], "fov": 40.0, "lift": 0.0}
 	sound("water", 0.6, 1.0)
 	game.sound.effect("cloth", 1.0, 0.7)
@@ -70,6 +80,12 @@ func ended() -> void:
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
+	_stray = {}
+	for p in _crabs.filter(_is_about):
+		if p.pose == "peer" or not p.path.is_empty():  # Off again soon, each in its own time.
+			p.next = {}
+			game.crabs.at_home.act(p, [["proud" if popped > 0 else "peer", randf_range(1.0, 2.5)], ["", 0.5]])
+	_crabs.clear()
 	_cloth.clear()
 	_bubbles.clear()
 	if game.person.action in ["splash", "tie"]:
@@ -155,9 +171,51 @@ func step(dt: float) -> void:
 		_bubbles[i].visible = done > 0.12 and not still
 		_bubbles[i].position = Vector3(water[1] * 0.8 * sin(i * 2.4 + t), 0.15 + 0.95 * t, water[2] * 0.8 * cos(i * 2.4))
 		_bubbles[i].scale = Vector3.ONE * maxf(0.01, sin(t * PI))
+	_let_one_go(dt)
 	if not game.walker.is_walking():
 		game.person.action = "splash" if absf(_spin) > 0.6 and not clean else ""
 		game.person.look_at_point(_root.global_position, 0.5)
+
+
+func _is_about(p: SmallCrabs.Pal) -> bool:
+	return is_instance_valid(game.crabs.at_home) and p in game.crabs.at_home.pals and not p.held
+
+
+## Now and then a bubble drifts over to one of the small crabs, which snaps at it.
+func _let_one_go(dt: float) -> void:
+	if not _stray.is_empty():
+		_stray.t += dt / OVER
+		var p: SmallCrabs.Pal = _stray.to
+		if not _is_about(p) or not p.path.is_empty():
+			_stray.node.queue_free()
+			_stray = {}
+			return
+		var to: Vector3 = _root.to_local(p.middle() + Vector3(0, 0.34 * p.size(), 0))
+		var t: float = minf(_stray.t, 1.0)
+		_stray.node.position = (_stray.from as Vector3).lerp(to, smoothstep(0.0, 1.0, t)) + Vector3(0, 0.35 * sin(t * PI), 0)
+		_stray.node.scale = Vector3.ONE * minf(1.6, 0.3 + 4.0 * t)
+		if t >= 0.72 and p.whole.playing() != "snip":
+			p.whole.play("snip")
+		if t >= 1.0:
+			_stray.node.queue_free()
+			_stray = {}
+			popped += 1
+			p.squash = 0.6
+			p.joy = maxf(p.joy, 0.5)
+			game.sound.effect("bubble", randf_range(1.2, 1.5), 0.4)
+		return
+	_stray_in -= dt
+	var there := _crabs.filter(func(p: SmallCrabs.Pal) -> bool: return _is_about(p) and p.pose == "peer" and p.path.is_empty() and p.hop.is_empty())
+	if _stray_in > 0.0 or done < 0.12 or there.is_empty() or game.view.still:
+		return
+	_stray_in = SNAP_EVERY * randf_range(0.8, 1.4)
+	_turn += 1
+	var p: SmallCrabs.Pal = there[_turn % there.size()]
+	var b := MeshKit.new(4)
+	b.ball(Vector3.ZERO, 0.045, Color("dff3f6"), 9, 6)
+	var from := Vector3(0, 0.30, 0)
+	_stray = {"node": game.look.put(b, _root, from, false), "to": p, "from": from, "t": 0.0}
+	game.crabs.at_home.look_at_spot(p, _root.global_position + Vector3(0, 0.4, 0), OVER)
 
 
 func _swirl(by: float, way: float) -> void:

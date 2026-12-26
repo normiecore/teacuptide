@@ -1,0 +1,318 @@
+{
+ "note": "Who may be asked to tea, what they notice there and what they tell (core/tea_party.gd). A guest is a list of wants in the language of core/deeds.gd, or \"folk\" for whoever Folk would let drop in. tea in a story is what has to be in the pot, whatever else is. hint is an everyday line until the story has been told. not_with names who mustn't be at the table while it is told. not_at_table has the everyday lines of data/neighbours.json that only make sense where somebody lives.",
+ "guests": {
+  "pim": [
+   {
+    "chapter": "pim:met"
+   }
+  ],
+  "bo": [
+   {
+    "chapter": "bo:met"
+   }
+  ],
+  "dilly": [
+   {
+    "chapter": "dilly:met"
+   }
+  ],
+  "tuck": [
+   {
+    "chapter": "tuck:met"
+   }
+  ],
+  "button": [
+   {
+    "chapter": "button:front_row"
+   },
+   {
+    "heard": "doris:hers"
+   }
+  ],
+  "walter": [
+   {
+    "chapter": "walter:after"
+   }
+  ],
+  "pearl": [
+   {
+    "chapter": "walter:after"
+   }
+  ],
+  "monty": [
+   {
+    "heard": "monty:after"
+   }
+  ],
+  "sid": [
+   {
+    "heard": "sid:back"
+   }
+  ],
+  "doris": [
+   {
+    "chapter": "doris:wants"
+   }
+  ],
+  "norris": [
+   {
+    "chapter": "norris:met"
+   },
+   {
+    "not": [
+     {
+      "chapter": "norris:ice"
+     },
+     {
+      "not": [
+       {
+        "chapter": "norris:told"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "marram": [
+   {
+    "chapter": "marram:over"
+   }
+  ],
+  "nettle": [
+   {
+    "chapter": "nettle:told_mum"
+   }
+  ],
+  "bartle": "folk",
+  "nell": "folk",
+  "baker": "folk",
+  "choir_low": "folk",
+  "choir_high": "folk",
+  "postie": "folk",
+  "gardener": "folk",
+  "boat_child": "folk",
+  "olive": [
+   {
+    "heard": "r_olive"
+   }
+  ],
+  "ines": [
+   {
+    "heard": "r_ines"
+   }
+  ],
+  "mapmaker": [
+   {
+    "heard": "r_fitch"
+   }
+  ],
+  "holiday": [
+   {
+    "heard": "r_dace"
+   }
+  ],
+  "tam": [
+   {
+    "heard": "m_tam_thing"
+   }
+  ]
+ },
+ "apart": [
+  [
+   "monty",
+   "sid"
+  ]
+ ],
+ "together": [
+  {
+   "who": [
+    "walter",
+    "pearl"
+   ],
+   "tie": "walter_pearl:together"
+  }
+ ],
+ "stories": {
+  "walter": {
+   "tea": [
+    "ginger"
+   ],
+   "after": [
+    {
+     "chapter": "walter:after"
+    }
+   ],
+   "hint": "June put ginger in everything. I've not had any since. I'm fine without.",
+   "story": [
+    "That's ginger, that is.",
+    "June made a flask of it for the wedding. For nerves. I said I hadn't any nerves.",
+    "~ He looks into the cup.",
+    "I drank the lot. I couldn't get a word out. She had to do her bit and mine.",
+    "She did me very well. I've never sounded so sure of anything."
+   ],
+   "again": "That's the one. I'll only have half, this time."
+  },
+  "norris": {
+   "tea": [
+    "coast_rosemary"
+   ],
+   "after": [
+    {
+     "chapter": "norris:told"
+    }
+   ],
+   "hint": "I have rosemary in my flask, when I can get it. It tastes of waiting. I like it.",
+   "story": [
+    "You'll want to know what I do. When I go in. Nobody's ever asked.",
+    "I count the waves. I started the first year, so as to have somewhere to be.",
+    "I got to four thousand, and a seal sat on it.",
+    "~ He drinks some of his tea.",
+    "I still go in. They'd notice, if I stopped. The waves would."
+   ],
+   "again": "Rosemary. Good. That's ten to four, by the taste."
+  },
+  "sid": {
+   "tea": [
+    "sea_spinach"
+   ],
+   "after": [
+    {
+     "chapter": "sid:brother"
+    }
+   ],
+   "hint": "My mum did us that green stuff off the beach. The water was the best bit, and that's not saying much.",
+   "story": [
+    "This is horrible. My mum used to make this.",
+    "There were three of us and one end bit. I always said I didn't want it.",
+    "My brother got it every time. He'd say, 'Are you sure?' I'd say, 'I'm sure.'",
+    "~ He has finished the cup. He looks into it as if somebody else had.",
+    "I wasn't sure."
+   ],
+   "again": "Not this again. Fill it up."
+  },
+  "marram": {
+   "tea": [
+    "lilly_pilly"
+   ],
+   "after": [
+    {
+     "chapter": "marram:over"
+    },
+    {
+     "chapter": "nettle:told_mum"
+    }
+   ],
+   "hint": "Berry tea, my mum made. Pink. You had to sit still for it. That's what it was for.",
+   "story": [
+    "Oh, that's the pink one. Sit still, everybody.",
+    "I was the one who wandered, you know. Four times. My mum had to count us as well.",
+    "She tied a berry to my ear, so she could see me coming through the grass.",
+    "I ate it.",
+    "~ She looks round to see who heard that.",
+    "Don't tell Nettle. I'll never get her in for dinner."
+   ],
+   "again": "Everybody sit still. There. That's all it's for.",
+   "not_with": [
+    "nettle"
+   ]
+  },
+  "baker": {
+   "tea": [
+    "ginger",
+    "banana"
+   ],
+   "after": [
+    {
+     "heard": "r_bartle"
+    },
+    {
+     "told": "m_cup_hetty"
+    }
+   ],
+   "hint": "Banana and ginger. I've always said that's a loaf. I've never thought of it as a cup.",
+   "story": [
+    "Ooh. That's my loaf. You've made my loaf wet.",
+    "The first one I ever baked, I gave to him on the ferry. I was that proud.",
+    "He thanked me very much, and he stood the ladder on it.",
+    "A year, it was under there. He said it never moved an inch.",
+    "I've had a lot of kind things said about my bread. That's still the best one."
+   ],
+   "again": "I had a go at this at home. It wants a crumb in it."
+  },
+  "choir_high": {
+   "tea": [
+    "finger_lime"
+   ],
+   "after": [
+    {
+     "told": "m_scarf"
+    }
+   ],
+   "hint": "When my throat's bad I have a lime. First the face goes, and then the note comes.",
+   "story": [
+    "Lime! That's how we met. Well, it was cough drops. They'd run out of lime.",
+    "We were in the queue, and he was humming. I thought it was the building.",
+    "So I put a top line on it. I didn't know there was anybody underneath.",
+    "~ She does a very small bit of it, into the cup.",
+    "The whole shop stopped coughing. We never did get the cough drops."
+   ],
+   "again": "Lime. I'll have the top one back by Thursday."
+  }
+ },
+ "says": {
+  "ask": "Who would you like to ask?",
+  "nobody": "Everybody is busy today. The tea is just as good.",
+  "no_chair": "There's no free chair. One more would go by the table.",
+  "comes": "{name} is on the way.",
+  "friends": "You have company already. The others will come another day.",
+  "seat": "Sit here"
+ },
+ "notices": {
+  "tea": [
+   "{name} smells the tea, and then smells it again.",
+   "{name} looks into the cup, and up at you, and into the cup."
+  ],
+  "dish": [
+   "{name} moves a little closer to the dish. Only a little."
+  ],
+  "flowers": [
+   "{name} leans over to smell the flowers."
+  ],
+  "first": [
+   "{name} looks all round, and settles in."
+  ]
+ },
+ "not_at_table": {
+  "button": [
+   "{you}! I said you'd come. I told Walter twice."
+  ],
+  "walter": [
+   "I don't prune. It's the water.",
+   "Button's bothering me again. If you see him, tell him I'm in.",
+   "There's a draught from that hill now. It smells of toast. I don't mind it.",
+   "Evening, {you}. Or morning. It's all one in here."
+  ],
+  "pearl": [
+   "It's the damp that gives it the tone."
+  ],
+  "doris": [
+   "That's my post it's tied to. Four foot down, and a stone at the bottom. It's not going anywhere."
+  ],
+  "norris": [
+   "You've come at a bad time. It's all bad, till about four."
+  ],
+  "marram": [
+   "You came. I wasn't watching the path. I was near the path, looking at it.",
+   "Sit down a minute. The sand'll still be there. That's the trouble with it.",
+   "One, two, Pocket. And {you}. Good. That's everybody."
+  ],
+  "nettle": [
+   "I've named that dune Mum, because it keeps coming after us.",
+   "Burr's asleep. If you're quiet you can hear him being annoying."
+  ],
+  "tuck": [
+   "~ Two eyes come up, see that it's you, and stay up.",
+   "~ He digs himself in, a bit less deep than last time."
+  ]
+ }
+}

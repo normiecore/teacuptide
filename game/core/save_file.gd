@@ -233,7 +233,7 @@ func _thin_out(kind: String, most: int) -> void:
 ##   5  a plant that stands in water (Cuttings.IN_WATER), or one of the player's own ashore (Wild.is_own)
 ##   6  a room upstairs in a cottage (Loft.since), or walls of glazed brick (House.SINCE)
 ##   7  anything on the ground of a grown crab (Grown.is_lived_on)
-##   8  a thing of the player's own ashore (Outdoors)
+##   8  a thing of the player's own ashore (Outdoors), or a teapot in the middle of a dining table (Tea.since)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
 	var squares := 0
@@ -249,7 +249,7 @@ static func version_of(state: Dictionary) -> int:
 		out = maxi(out, 5)
 	if _has_ashore(state, "thing"):
 		out = 8
-	return maxi(maxi(out, House.stands_since(state)), maxi(Hanging.since(state), Loft.since(state)))
+	return maxi(maxi(out, House.stands_since(state)), maxi(maxi(Hanging.since(state), Loft.since(state)), Tea.since(state)))
 
 
 ## Whether any spot ashore has this of the player's, core/wild.gd.

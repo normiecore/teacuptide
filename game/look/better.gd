@@ -45,6 +45,8 @@ static func parts_of(mesh: Mesh) -> Array:
 		var kept := read(mesh.get_meta("from"))
 		if mesh.has_meta("colors"):
 			kept[0][Mesh.ARRAY_COLOR] = mesh.get_meta("colors")
+		if mesh.has_meta("extras"):
+			kept[0][Mesh.ARRAY_TEX_UV2] = mesh.get_meta("extras")
 		return kept
 	var parts := [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
 	if mesh.has_meta("outline"):
@@ -62,6 +64,25 @@ static func repainted(mesh: Mesh, paint: Callable) -> ArrayMesh:
 	if mesh.has_meta("from"):
 		out.set_meta("from", mesh.get_meta("from"))
 		out.set_meta("colors", colors)
+		if mesh.has_meta("extras"):
+			out.set_meta("extras", mesh.get_meta("extras"))
+	return out
+
+
+## The same mesh, giving way to the wind otherwise: `sways` takes a point and says how much, as MeshKit.sway does.
+static func swaying(mesh: Mesh, sways: Callable) -> ArrayMesh:
+	var parts := parts_of(mesh)
+	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	var extras: PackedVector2Array = parts[0][Mesh.ARRAY_TEX_UV2]
+	for i in extras.size():
+		extras[i].x = sways.call(at[i])
+	parts[0][Mesh.ARRAY_TEX_UV2] = extras
+	var out := build(parts[0], parts[1])
+	if mesh.has_meta("from"):
+		out.set_meta("from", mesh.get_meta("from"))
+		out.set_meta("extras", extras)
+		if mesh.has_meta("colors"):
+			out.set_meta("colors", mesh.get_meta("colors"))
 	return out
 
 

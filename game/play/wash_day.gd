@@ -92,7 +92,8 @@ func tub_under(at: Vector2, finger: Vector2) -> Dictionary:
 
 
 ## A flower let go over the water lies in it until the next wash. Returns whether it was taken.
-func flower(plant: String, at: Vector2, finger: Vector2) -> bool:
+func flower(dye: String, at: Vector2, finger: Vector2) -> bool:
+	var plant := Tea.plant_of(dye)
 	if not Wardrobe.dyes().has(plant):
 		return false
 	var tub := tub_under(at, finger)
@@ -101,7 +102,7 @@ func flower(plant: String, at: Vector2, finger: Vector2) -> bool:
 	if in_water(int(tub.uid)) == plant:
 		game.hud.say(game.words.laundry.same_flower, 3.0)
 		return true
-	if not game.sim.give_away(plant):
+	if not Tea.use_dye(game.sim, dye):
 		return false
 	var before := in_water(int(tub.uid))
 	if before != "":  # Whole again, as nothing has been washed with it.
@@ -155,6 +156,78 @@ func _show_petals() -> void:
 		var r := 0.75 * sqrt((i + 0.5) / 7.0)
 		m.ball(Vector3(cos(a) * r * water[1], water[0] + 0.012, sin(a) * r * water[2]), Vector3(0.055, 0.010, 0.036), Color(Wardrobe.dyes()[plant]).lightened(0.12 * (i % 3)), 8, 4)
 	game.look.put(m, _petals, Vector3.ZERO, false)
+
+
+# --- A quilt, a picnic's cloth, a towel ---------------------------------------------------------------------------------
+
+
+## Whether what lies on this can be taken off for the wash now. A bath's towel goes by itself, once it has been used.
+func can_strip(thing: Dictionary) -> bool:
+	return Linen.FROM.has(thing.get("id")) and thing.id not in Laundry.TUBS and not game.together.away.on() and Laundry.has_tub(game.sim) \
+		and Linen.off(game.sim, thing).is_empty() and not game.furniture.sets.rest.is_on(thing) and HomeSet.own(thing, "dishes", []).is_empty()
+
+
+func can_make(thing: Dictionary) -> bool:
+	return not game.together.away.on() and not Linen.off(game.sim, thing).is_empty()
+
+
+## Off it comes, and to the water if there is some in this part of the home. Otherwise it waits in the basket.
+func strip(thing: Dictionary) -> void:
+	_at_it(thing, func(it: Dictionary) -> void:
+		var item := Linen.take(game.sim, it, game.clock.now())
+		if item.is_empty():
+			return
+		game.home.refresh()
+		for id: String in Laundry.TUBS:
+			for tub: Dictionary in game.sim.state.home.items:
+				if tub.id == id:
+					go(tub, [int(item.uid)])
+					return
+		game.hud.say(game.words.laundry.off, 5.0))
+
+
+## It goes back as it is, from wherever it hangs or lies.
+func make(thing: Dictionary) -> void:
+	_at_it(thing, func(it: Dictionary) -> void:
+		var item := Linen.off(game.sim, it)
+		if not item.is_empty():
+			Linen.put_back(game.sim, item)
+			game.home.refresh())
+
+
+func _at_it(thing: Dictionary, then: Callable) -> void:
+	game.walker.go(game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.get("turn", 0))), true, func() -> void:
+		var it: Dictionary = game.sim.by_uid(int(thing.uid))
+		if it.is_empty() or not game.home.things.has(int(thing.uid)):
+			return
+		game.sound.effect("cloth", 0.9, 0.9)
+		then.call(it)
+		game.home.pop(int(thing.uid), 0.05, false))
+
+
+## Somebody lies or sits down on it. Fresh from the line, it is warm.
+func enjoy(thing: Dictionary) -> void:
+	if game.together.away.on():
+		return
+	var fresh := Linen.enjoy(game.sim, game.sim.by_uid(int(thing.uid)))
+	if fresh == "":
+		return
+	Kitchen.warm_up(game.sim, game.clock.now(), Purpose.LONGER)
+	game.hud.say((game.words.laundry.fresh as String).format({"flower": "the sun" if fresh == "sun" else str(game.content.plants[fresh].name).to_lower()}), 4.0)
+
+
+## They have got out of the bath, and dried themselves.
+func out_of_bath(uid: int) -> void:
+	if game.mode != game.Mode.HOME or game.together.away.on():
+		return
+	var item := Linen.take(game.sim, game.sim.by_uid(uid), game.clock.now())
+	if item.is_empty():
+		return
+	Laundry.wash(game.sim, [int(item.uid)], game.clock.now())
+	game.home.refresh()
+	if not game.sim.seen("towel_wet"):
+		game.sim.mark_seen("towel_wet")
+		game.hud.say(game.words.laundry.towel, 5.0)
 
 
 # --- Undressing for the bath ----------------------------------------------------------------------------------------------
@@ -223,6 +296,10 @@ func _go_on() -> void:
 	var changed := Laundry.dry(game.sim, now, sky())
 	if game.weather.rain > 0.5 and not game.together.away.on():
 		changed = Laundry.rain(game.sim, now) or changed
+	if game.home.calm != game.view.still:
+		game.home.calm = game.view.still
+		changed = true
+	changed = Linen.tidy(game.sim) or changed
 	if changed and game.mode != game.Mode.LOADING:
 		game.home.refresh(true)
 		game.dressing.refresh()

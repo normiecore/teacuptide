@@ -98,11 +98,16 @@ static func _drop_in(sim: Sim) -> void:
 	if not sim.state.home.items.any(func(i: Dictionary) -> bool: return "table" in sim.content.objects.get(i.id, {}).get("tags", [])):
 		return
 	var can: Array = people().keys().filter(func(who: String) -> bool:
-		return not (who == "nell" and Cove.is_needed(sim)) and (is_home(sim, who) or who == "nell" and Favours.is_told(sim, "m_packed")) and is_known(sim, who) and not is_aboard(sim, who) and _data.lines.get(who, []).any(func(l: Variant) -> bool: return l is Dictionary and l.get("where", "") is String and l.get("where", "") == "home"))
+		return may_visit(sim, who) and _data.lines.get(who, []).any(func(l: Variant) -> bool: return l is Dictionary and l.get("where", "") is String and l.get("where", "") == "home"))
 	if can.is_empty() or hash([sim.state.save_id, "tea", f.visit]) % 3 == 0:  # So that it isn't like clockwork.
 		return
 	can.sort_custom(func(a: String, b: String) -> bool: return int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
 	f.caller = {"who": can[0], "visit": int(f.visit)}
+
+
+## Whether somebody lives near enough to walk over, and is free to.
+static func may_visit(sim: Sim, who: String) -> bool:
+	return not (who == "nell" and Cove.is_needed(sim)) and (is_home(sim, who) or who == "nell" and Favours.is_told(sim, "m_packed")) and is_known(sim, who) and not is_aboard(sim, who)
 
 
 ## Who is having tea at home now, or "".
@@ -266,6 +271,16 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 	return _saying(sim, "enough", "", [enough[(int(of(sim).visit) + today) % enough.size()]])
 
 
+## An everyday line for somebody who sits at the player's table, or [] if they have none left for today.
+static func table_talk(sim: Sim, who: String) -> Array:
+	var line := _line_for(sim, who, ["home"])
+	if line.is_empty() or int(of(sim).today.get(who, 0)) >= LINES:
+		return []
+	var what := _saying(sim, "line", _name(who, line), line.say).merged({"level": _level(sim, who, ["home"], line)})
+	heard(sim, who, what, float(sim.state.last_seen_utc))
+	return what.say
+
+
 ## Some words come in more than one version, of which the first that fits is said.
 static func _saying(sim: Sim, kind: String, id: String, say: Variant) -> Dictionary:
 	if say is Array and not say.is_empty() and say[0] is Dictionary:
@@ -389,7 +404,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	var said: Dictionary = of(sim).said
 	var best := {}
 	var least := INF
-	for line: Variant in _data.lines.get(who, []):
+	for line: Variant in _data.lines.get(who, []) + TeaParty.hints(sim, who):
 		if not line is Dictionary:
 			line = {"say": line}
 		var id := _name(who, line)
@@ -409,7 +424,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 static func _level(sim: Sim, who: String, around: Array, but: Dictionary) -> int:
 	var said: Dictionary = of(sim).said
 	var least := -1
-	for line: Variant in _data.lines.get(who, []):
+	for line: Variant in _data.lines.get(who, []) + TeaParty.hints(sim, who):
 		if not line is Dictionary:
 			line = {"say": line}
 		if str(line.say) == str(but.say) or not _is_here(line, around) or not Deeds.met(sim, line.get("after", [])):

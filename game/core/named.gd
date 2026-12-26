@@ -229,13 +229,16 @@ static func share(sim: Sim, id: String, now: float) -> void:
 ## that has happened before one for any day. "" if they have nothing to say. `heard` says that it was said.
 ## `here` is where they are, for what they say about a plant (core/brought.gd).
 static func small_talk(sim: Sim, id: String, here := "") -> String:
+	var left_out: Array = TeaParty.data.not_at_table.get(id, []) if here == TeaParty.TABLE else []
 	var said: Dictionary = of(sim).get(id, NEW).said
 	var best := ""
 	var least := INF
-	for l: Variant in about(id).get("lines", []) + Brought.lines(sim, id, here):
+	for l: Variant in about(id).get("lines", []) + Brought.lines(sim, id, here) + TeaParty.hints(sim, id):
 		if l is Dictionary and not Deeds.met(sim, l.get("after", [])):
 			continue
 		var words: String = l if l is String else l.say
+		if words in left_out:
+			continue
 		var worth := 2.0 * int(said.get(_key(words), 0)) + float(l is String or not Deeds.fits_now(l.get("after", [])))
 		if worth < least:
 			least = worth

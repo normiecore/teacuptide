@@ -405,6 +405,8 @@
   "pot_empty": "You have nothing to put in the pot. Things you pick at home would do.",
   "pot_in": "{name} puts {thing} in the pot.",
   "pot_done": "{dish}. There's a bowl for everybody.",
+  "tea_cup": "{tea}. Touch the table for another sip.",
+  "tea_full": "Every chair at the table is taken.",
   "pot_out": "The fire is only lit while {host} is up here.",
   "pot_full": "The pot can't take any more just now. Your {thing} can wait in the satchel.",
   "fire_out": "The fire has gone out.",

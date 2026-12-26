@@ -714,6 +714,12 @@
   "damp": "Still damp. It dries as you go.",
   "is_damp": "{what}, still damp.",
   "down": "In the sewing basket.",
+  "whose": "It's {name}'s.",
+  "smells": "{name} smells of {flower} now, and knows it.",
+  "off": "It's in the sewing basket, ready for the wash.",
+  "towel": "Your towel's wet. A touch on a peg hangs it up, or it dries by itself.",
+  "fresh": "It smells of {flower}, and it's still warm.",
+  "back": {"quilt": "Back on the bed.", "thin_quilt": "Back on the bed-roll.", "picnic_cloth": "Back on the grass.", "bath_towel": "Back over the bath."},
   "rail": "On the rail to dry. Quicker with a fire lit near it."
  },
  "bucket": {

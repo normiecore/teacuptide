@@ -50,6 +50,7 @@ var wash_day := WashDay.new(self)
 var cooking := Cooking.new(self)
 var uses := Uses.new(self)
 var furniture := Furniture.new(self)
+var tea := TeaTable.new(self)
 var chill := Chill.new(self)
 var crabs := CrabPlay.new(self)
 var residents := ResidentPlay.new(self)
@@ -97,6 +98,7 @@ var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
+var tea_guests := TeaGuests.new(self)
 
 var _last_pick := {}  ## What came off the plant picked last. See Growing.unpick.
 var light_override := ""  ## Set by the hammock, the sky dial or the animal book, until the game is closed. Who is about goes by it. Nothing grows or is told by it.
@@ -171,7 +173,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, silly]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, tides, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -605,6 +607,7 @@ func _process(dt: float) -> void:
 	trying.step(dt)
 	cooking.step(dt)
 	furniture.step(dt)
+	tea.step(dt)
 	chill.step(dt)
 	crabs.step(dt)
 	residents.step(dt)
@@ -1520,6 +1523,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
 	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
+	if tea_guests.tap(at, thing, hands.gap_to_thing):
+		return
 	if tides.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if together.neighbours.tap_far(at):
@@ -1946,6 +1951,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
+		wash_day.enjoy(item)
 		var options := [["Just lie here", lie_back]]
 		for l: String in ["dawn", "day", "dusk", "night"]:
 			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])

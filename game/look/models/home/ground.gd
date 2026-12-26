@@ -60,7 +60,7 @@ static func drawn(thing: Dictionary, sim: Sim) -> String:
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
 		return "lawn~new"
 	var how: String = PATTERNS[int(HomeSet.own(thing, "sand", 0)) % PATTERNS.size()] if thing.id == "sand_garden" else ""
-	return thing.id + ("~" + how if how != "" else "")
+	return Linen.drawn(sim, thing, thing.id + ("~" + how if how != "" else ""))
 
 
 ## What the bowls on a blanket are, and which way a gate stands open.
@@ -599,6 +599,10 @@ static func _cloth_at(u: float, v: float) -> Vector3:
 	return Vector3(x + 0.015 * sin(z * 9.0) * edge, 0.028 + 0.010 * sin(x * 6.0 + z * 3.0) + 0.006 * sin(z * 11.0) - 0.010 * smoothstep(0.9, 1.0, edge), z + 0.015 * sin(x * 8.0) * edge)
 
 
+static func _picnic_blanket_bare(m: MeshKit) -> void:
+	_picnic_basket(m)
+
+
 ## A checked cloth thrown down not quite straight, and a basket with a lid at the back corner.
 static func _picnic_blanket(m: MeshKit) -> void:
 	m.part(1, "drape")
@@ -608,6 +612,10 @@ static func _picnic_blanket(m: MeshKit) -> void:
 			var color := HomeKit.CORAL if a % 2 and b % 2 else HomeKit.CORAL.lerp(HomeKit.CREAM, 0.50) if a % 2 or b % 2 else HomeKit.CREAM
 			m.surf(3, 3, func(u: float, v: float) -> Vector3: return _cloth_at((a + u) / 8.0, (b + v) / 8.0), m.vary(color, 0.01), false, false)
 	m.glow = 0.0
+	_picnic_basket(m)
+
+
+static func _picnic_basket(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(Vector3.UP, 0.62), Vector3(-0.765, 0.03, -0.765))
 	var cane := Color("c08a4c")
 	m.part(2, "shape")
