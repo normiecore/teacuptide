@@ -111,7 +111,7 @@ func test_a_group_turns() -> void:
 ## Whatever fits() lets through, the rules for one thing after another let through too.
 func test_a_group_at_random() -> void:
 	var moved := 0
-	for run in 4:
+	for run in 8:  # The garden with one of everything has little room, so only about three of twelve tries fit.
 		var sim := Sim.new(rich().content, run + 1)
 		sim.state = Homes.full(sim.content, run + 1)
 		Layouts._forget()

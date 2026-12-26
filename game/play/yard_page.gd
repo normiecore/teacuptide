@@ -2,6 +2,7 @@ class_name YardPage
 extends Control
 ## What a machine is given, or everything there is in the storehouse. It lies over the whole screen while somebody stands
 ## there, with its tray at the bottom. The rules are in core/refine.gd, and play/home/yard.gd opens it.
+## A larger pack is offered at the bottom, beside that one. The first touch says what it is and takes, and the second makes it.
 ##
 ## On a machine's tray: what goes in, what comes of it, and less and more on either side. Then the button that starts it. While
 ## it is working the same button has everything back. On the storehouse's: what there is of everything, then the machine that
@@ -11,6 +12,7 @@ signal done
 signal go(times: int)
 signal back
 signal make(id: String)
+signal make_pack
 
 const CREAM := Tray.RIM
 const LACKS := Tray.LACKS
@@ -32,6 +34,8 @@ var kinds := []
 var about := Callable()  ## A material to what is said of it.
 var chosen := ""
 var next := {}  ## {id, name, line, known} of what comes after, or nothing.
+var pack := {}  ## {id, name, line, can} of something larger to carry things in (core/carry.gd), or nothing. With `now` the first touch does it.
+var _asked := false  ## It has been touched and has said what it is and takes. The next touch makes it.
 
 var _down := false
 var _from := Vector2.ZERO
@@ -66,17 +70,28 @@ func _grown() -> float:
 	return maxf(1.0, Paper.text)
 
 
-## The lowest thing on the tray: the button of a machine, or what comes after in the storehouse.
+## The button of a machine, or what comes after in the storehouse. With a pack to be made as well, each has half.
 func button_box() -> Rect2:
+	var low := low_box()
+	return low if pack.is_empty() else Rect2(low.position.x + low.size.x * 0.5 + 3.0, low.position.y, low.size.x * 0.5 - 3.0, low.size.y) if not next.is_empty() else Rect2()
+
+
+func pack_box() -> Rect2:
+	var low := low_box()
+	return Rect2() if pack.is_empty() else low if next.is_empty() else Rect2(low.position, Vector2(low.size.x * 0.5 - 3.0, low.size.y))
+
+
+## The lowest thing on the tray.
+func low_box() -> Rect2:
 	var high := 54.0 * _grown() if is_machine() else 66.0 * _grown()
-	if not is_machine() and next.is_empty():
+	if not is_machine() and next.is_empty() and pack.is_empty():
 		high = -8.0
 	return Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
 
 
 func row_box() -> Rect2:
 	var high := 86.0 * _grown() if is_machine() else _cell() * ceili(kinds.size() / float(ACROSS))
-	return Rect2(Tray.PAD, button_box().position.y - 10.0 - high, size.x - Tray.PAD * 2.0, high)
+	return Rect2(Tray.PAD, low_box().position.y - 10.0 - high, size.x - Tray.PAD * 2.0, high)
 
 
 func _cell() -> float:
@@ -134,6 +149,8 @@ func _gui_input(event: InputEvent) -> void:
 func _at(at: Vector2) -> String:
 	if at.distance_to(closer()) < Tray.CLOSER + 6.0 or at.y < tray_top():
 		return "away"
+	if pack_box().size.y > 0.0 and pack_box().has_point(at):
+		return "pack"
 	if button_box().size.y > 0.0 and button_box().grow(4).has_point(at):
 		return "button"
 	if is_machine():
@@ -147,7 +164,15 @@ func _at(at: Vector2) -> String:
 
 
 func _do(what: String) -> void:
+	var asked := _asked
+	_asked = what == "pack"
 	match what:
+		"pack":
+			if pack.get("now", false) or asked and pack.can:
+				make_pack.emit()
+			else:
+				chosen = ""
+				help = pack.line
 		"away": done.emit()
 		"less": times = maxi(1, times - 1)
 		"more": times = clampi(times + 1, 1, maxi(1, could))
@@ -248,23 +273,34 @@ func _draw_shelves() -> void:
 			var tall := side * Tray.size_of(of)
 			draw_texture_rect(shown, Rect2(Vector2(box.get_center().x, box.position.y + side * 0.5 - 1.0) - Vector2.ONE * tall * 0.5, Vector2.ONE * tall), false)
 		_middle(str(int(counts.get(of, 0))), Rect2(box.position.x, box.end.y - 13.0 - 7.0 * _grown(), box.size.x, 17.0), 15, CREAM)
-	if next.is_empty():
-		return
-	var box := button_box()
-	Tray.well(self, box, next.known, _down and _on == "button")
+	if not pack.is_empty():
+		_offer(pack_box(), pack.id, "" if _asked and pack.can else pack.line, said.pack_make if _asked and pack.can else pack.name, true, pack.can and (_asked or pack.get("now", false)), "pack")
+	if not next.is_empty():
+		_offer(button_box(), next.id, next.line, said.next.format({"name": next.name}), next.known, next.known, "button")
+
+
+## A picture and what it is called. Where it has the whole width there is room for a line about it.
+func _offer(box: Rect2, of: String, line: String, title: String, known: bool, lit: bool, what: String) -> void:
+	Tray.well(self, box, lit, _down and _on == what)
 	var side := box.size.y - 10.0
-	var shown: Texture2D = picture.call(next.id)
+	var shown: Texture2D = picture.call(of)
 	if shown:  # Only a sketch of it, until it can be made.
-		draw_texture_rect(shown, Rect2(box.position + Vector2(6, 5), Vector2.ONE * side), false, Color.WHITE if next.known else Color(0.30, 0.52, 0.58, 0.75))
-	var left := box.position.x + side + 14.0
+		draw_texture_rect(shown, Rect2(box.position + Vector2(6, 5), Vector2.ONE * side), false, Color.WHITE if known else Color(0.30, 0.52, 0.58, 0.75))
+	var left := box.position.x + side + (14.0 if box.size.x > size.x * 0.6 else 9.0)
 	var wide := box.end.x - 8.0 - left
 	var large := Paper.pt(17)
-	draw_string(_font, Vector2(left, box.position.y + 8.0 + _font.get_ascent(large)), said.next.format({"name": next.name}), HORIZONTAL_ALIGNMENT_LEFT, wide, large, CREAM)
+	if box.size.x < size.x * 0.6 or line == "":
+		while large > Paper.LEAST and _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y > box.size.y - 8.0:
+			large -= 1
+		var high := _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y
+		draw_multiline_string(_font, Vector2(left, box.get_center().y - high * 0.5 + _font.get_ascent(large)), title, HORIZONTAL_ALIGNMENT_LEFT, wide, large, -1, CREAM)
+		return
+	draw_string(_font, Vector2(left, box.position.y + 8.0 + _font.get_ascent(large)), title, HORIZONTAL_ALIGNMENT_LEFT, wide, large, CREAM)
 	var small := Paper.pt(14)
 	var from := box.position.y + 9.0 + _font.get_height(large)
-	while small > Paper.LEAST and _font.get_multiline_string_size(next.line, HORIZONTAL_ALIGNMENT_LEFT, wide, small).y > box.end.y - 4.0 - from:
+	while small > Paper.LEAST and _font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, wide, small).y > box.end.y - 4.0 - from:
 		small -= 1
-	draw_multiline_string(_font, Vector2(left, from + _font.get_ascent(small)), next.line, HORIZONTAL_ALIGNMENT_LEFT, wide, small, -1, Color(CREAM, 0.88))
+	draw_multiline_string(_font, Vector2(left, from + _font.get_ascent(small)), line, HORIZONTAL_ALIGNMENT_LEFT, wide, small, -1, Color(CREAM, 0.88))
 
 
 func _middle(text: String, box: Rect2, large: int, color: Color) -> void:

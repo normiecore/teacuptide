@@ -12,6 +12,7 @@ const STAND := Vector3(0, 0.62, 1.15)  ## Where the player stands on the claw, i
 const MiddleDress := preload("res://world/dress/middle.gd")
 const STONE_SEAT := 0.34  ## How high the flat stones in the Middle are.
 const Plug := preload("res://play/pastimes/plug.gd")
+const LONGEST := 14.0  ## Seconds a walk home by itself lasts at most.
 const POOL_WIDE := 1.25  ## How far from the middle of a rock pool, in metres, a touch is on it.
 const LOG_SEAT := 0.42  ## How far below the top of a log somebody sitting on it is.
 const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. They lie close together, so not far.
@@ -30,6 +31,7 @@ var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _to_dress: Array[Callable] = []  ## What is still to be done to lay out the beach, one piece of work each frame.
 var _dressed := ""
 var _left := 0  ## Things still lying about.
+var _heavy := false  ## Whether the satchel was too heavy when last something went in.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
 var _looked := 0
 var _looked_in := 0  ## How often a hand has been in a rock pool.
@@ -459,6 +461,46 @@ func go_down() -> void:
 # --- Up -----------------------------------------------------------------------------------------------------------
 
 
+## Back to the crab, as "Go home" and a touch on it ask for. Somebody with too much to carry has to walk there, slowly and by
+## itself, and a touch on the ground stops them on the way. It never lasts longer than LONGEST: the rest is passed over.
+func walk_home() -> void:
+	if game.mode != game.Mode.SHORE:
+		return
+	if game.walker.pace >= 1.0:
+		await go_up()
+		return
+	game.hud.close()
+	game.hud.hush()
+	var entry: Vector2i = land().spot("entry")
+	var way: Array[Vector2i] = game.walker.find_path(game.walker.tile, {entry: true}, {}, {}, true)
+	var from := _skip_to(way)
+	if from > 0:
+		_run += 1
+		var run := _run
+		game.view.blink(0.5)
+		await _wait(0.25)
+		if run != _run or game.mode != game.Mode.SHORE:
+			return
+		game.walker.enter(way[from], land().at, land().can_walk)
+	var there := [false]
+	game.walker.go([entry] as Array[Vector2i], false, func() -> void: there[0] = true)
+	var errand: int = game.walker.errand
+	while not there[0] and game.walker.errand == errand and game.mode == game.Mode.SHORE:
+		await get_tree().process_frame
+	if there[0] and game.mode == game.Mode.SHORE:
+		await go_up()
+
+
+## How much of the way home nobody has to watch: all but the last seconds, and whatever is under a hill.
+func _skip_to(way: Array[Vector2i]) -> int:
+	var left: float = LONGEST * Walker.SPEED * game.walker.pace
+	for i in range(way.size() - 1, 0, -1):
+		left -= Vector2(way[i] - way[i - 1]).length()
+		if left < 0.0 or game.sim.here() == Burrows.PLACE and way[i - 1].y < 0:
+			return i
+	return 0
+
+
 func go_up() -> void:
 	if game.mode != game.Mode.SHORE:
 		return
@@ -524,6 +566,7 @@ func go_up() -> void:
 	game.walker.enter(tile, game.home.tile_middle, game.open_at_home)
 	_home_again()
 	game.set_mode(game.Mode.HOME)
+	game.furniture.sets.yard.arrive(tile)
 	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
@@ -551,6 +594,7 @@ func leave_now() -> void:
 	game.shore = null
 	game.walker.enter(game.free_tile_near(Vector2i(2, 4)), game.home.tile_middle, game.open_at_home)
 	_home_again(true)
+	game.furniture.sets.yard.arrive(game.walker.tile)
 
 
 # --- Moving about -------------------------------------------------------------------------------------------------
@@ -914,10 +958,10 @@ func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 ## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
 ## second does. When going up is what Nipper has just suggested, one is enough.
 func _touch_crab(at: Vector2) -> void:
-	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up"] and game.ideas_on
+	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up", "full", "full_up"] and game.ideas_on
 	if sure or game.time() - _patted < PAT:
 		_patted = -99.0
-		go_up()
+		walk_home()
 		return
 	_patted = game.time()
 	_patted_at = at
@@ -1256,6 +1300,20 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	return [found, near_to]
 
 
+## Something went into the satchel. When that made it too heavy, a word says so at once, and Nipper explains it one time.
+func _went_in() -> void:
+	game.fill_satchel()
+	var heavy := Carry.is_heavy(game.sim)
+	if heavy and not _heavy:
+		game.hud.got(game.words.steps.satchel_heavy)
+		game.hud.bump()
+		if not game.nipper.voice._was_told("full"):
+			game.nipper.voice.knows("full")
+			game.nipper.voice.knows("full_up")
+			game.nipper.later(game.words.guide.full.say)
+	_heavy = heavy
+
+
 func _take(area: Shore, index: int) -> void:
 	game.person.action = "pick"
 	await _wait(0.35)
@@ -1274,6 +1332,7 @@ func _take(area: Shore, index: int) -> void:
 	if game.sim.state.places[area.place].spots[index].get("stew") == true:
 		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
+	_went_in()
 
 
 ## From something that grows back. What is taken flies into the satchel, and the rest stays.
@@ -1306,6 +1365,7 @@ func _take_patch(area: Shore, id: String) -> void:
 		game.save()
 	else:
 		game.hud.got(Satchel.list({got.kind: got.n}))
+		_went_in()
 	var came := Fleece.of_heads(got.kind, int(got.get("n", 1)))
 	came[Knitted.WOOL] = tuft
 	game.pastimes.wool_came(came)

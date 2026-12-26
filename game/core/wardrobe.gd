@@ -388,7 +388,7 @@ static func short_of(sim: Sim, id: String) -> Dictionary:
 	var out := {}
 	var cost: Dictionary = about(id).get("cost", {})
 	for what: String in cost:
-		var have := int(sim.state.bag.materials.get(what, 0))
+		var have := Carry.at_hand(sim, what)
 		if what == "flower":
 			have = 0
 			for f: String in flowers(sim):

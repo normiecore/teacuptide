@@ -289,6 +289,34 @@ func by_touch() -> void:
 	await picture("6_table")
 	await press("take")
 	check(bag.keepsakes == ["float"], "and is")
+
+	# Something there is only enough for at home.
+	var table := Outdoors.thing(sim, PLACE, SPOT).duplicate(true)
+	Outdoors.stow(sim, PLACE, SPOT, main.clock.now())
+	main.ashore._lay_out(area)
+	var had: Array = bag.stored_items
+	bag.stored_items = []
+	sim.state.patterns_utc.log_stool = main.clock.now()
+	bag.materials = sim.content.objects.log_stool.cost.duplicate()
+	sim.state.pack = {}
+	sim.had = bag.materials.duplicate()  # It all lies at home.
+	main.wild._forget()
+	await go_to(tile)
+	await until(func() -> bool: return "put" in kinds(), "with enough at home it is offered as well: %s" % [kinds()], 5.0)
+	await press("put")
+	await until(func() -> bool: return main.hud.cloth.open and main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.id == "log_stool"), "and laid out")
+	await wait(1.0)
+	await tap_at(main.hud.cloth.middle_of(main.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "log_stool")))
+	await wait(0.6)
+	check(main.words.home.stuff_at_home in main.hud.toast_text() and sim.state.along.get("what") == "log_stool", "a touch says that there is some at home, and it is remembered: %s" % main.hud.toast_text())
+	await picture("7_at_home")
+	main.hud.close()
+	main.wild._for = []
+	bag.materials = {}
+	bag.stored_items = had
+	await wait(1.0)
+	Outdoors.put(sim, PLACE, SPOT, "stored", Sim.look_key(table), main.clock.now())
+	main.ashore._lay_out(area)
 	await through_file()
 
 

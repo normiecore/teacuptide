@@ -258,6 +258,7 @@ func _me() -> Dictionary:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	worn.merge(Carry.worn(game.sim))
 	var crab := {}
 	var out: Array = game.sim.crabs.out()
 	var c: Dictionary = game.sim.crabs.companion()

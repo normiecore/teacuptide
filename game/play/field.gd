@@ -122,7 +122,9 @@ func _use_plough(place: String, _which: String) -> void:
 		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
 		game.hud.say(game.words.fields.can_mend, 6.0)
 	else:
-		game.hud.say(game.words.fields.broken % _missing(), 7.0)
+		Carry.want(game.sim, Fields.PLOUGH, "plough")
+		var short: Array = Fields.PLOUGH.keys().filter(func(m: String) -> bool: return Carry.at_hand(game.sim, m) < int(Fields.PLOUGH[m]))
+		game.hud.say("%s %s" % [game.words.fields.broken % _missing(), game.where_from(short[0])], 7.0)
 
 
 func _mend(place: String) -> void:
@@ -142,7 +144,7 @@ func _use_wild(_place_: String, _which: String) -> void:
 func _missing() -> String:
 	var out := PackedStringArray()
 	for m: String in Fields.PLOUGH:
-		var short := int(Fields.PLOUGH[m]) - int(game.sim.state.bag.materials.get(m, 0))
+		var short := int(Fields.PLOUGH[m]) - Carry.at_hand(game.sim, m)
 		if short > 0:
 			out.append("%d %s" % [short, game.words.fields.wants[m][0 if short == 1 else 1]])
 	return " and ".join(out)

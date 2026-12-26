@@ -1,6 +1,13 @@
 extends "res://tests/faults.gd"
 ## Talking to somebody: by touch, for animals, islanders and two at once, with the largest words, and the small bubbles over whoever has something new to say.
 ## scripts/test.py close
+## Also run with: HALF=2
+
+
+## All of it together came close to the longest a test may take on GitHub.
+func second_half() -> Array:
+	return ["somebody_has_something_new", "two_talk_among_themselves", "a_choice_belongs_to_the_talk", "everybody_has_a_voice", "nipper_has_his_voice_from_the_first",
+		"the_view_melts", "the_zoom_can_be_chosen", "the_longest_words_fit", "who_is_not_in_sight_is_only_heard", "the_name_the_player_gave_is_said"]
 
 
 func garden() -> Dictionary:

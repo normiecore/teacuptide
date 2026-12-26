@@ -2,8 +2,9 @@ extends RefCounted
 ## The storehouse, the machines and what is made of planks and bricks. The rules are in core/refine.gd. See FurnitureModels
 ## for what these constants mean.
 
-const HEIGHT := {"storehouse": 2.12, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055,
+const HEIGHT := {"storehouse": 2.12, "loose_pile": 0.14, "saw_bench": 1.84, "kiln": 1.90, "pergola": 2.28, "brick_arch": 2.26, "brick_arch_off": 2.26, "tiled_pool": 0.46, "brick_path": 0.055,
 	"rope_walk": 2.03, "water_wheel": 2.31, "awning": 2.30, "net_bed": 1.0, "hanging_bridge": 1.36}
+const RISES := {"storehouse": [0.0, 0.93, 2.32]}  ## How much taller each stage makes it.
 const SEATS := {
 	"pergola": [[Vector3(-0.85, 0.18, 0.0), PI * 0.5, "sit"], [Vector3(0.85, 0.18, 0.0), -PI * 0.5, "sit"]],
 	"tiled_pool": [[Vector3(0, 0.17, 0.74), PI, "sit"], [Vector3(0, 0.17, -0.74), 0.0, "sit"]],
@@ -11,12 +12,13 @@ const SEATS := {
 	"net_bed": [[Vector3(0.80, 0.62, -0.34), PI * 0.5, "lie"], [Vector3(0.80, 0.62, 0.34), PI * 0.5, "lie"]],
 	"hanging_bridge": [[Vector3(0, 0.155, 0.19), 0.0, "sit"]],
 }
-const UNDER := {"storehouse": [1.10, 0.94, 0.80], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
+const UNDER := {"storehouse": [1.10, 0.94, 0.80], "loose_pile": [0.50, 0.46, 0.70], "saw_bench": [0.96, 0.44, 0.62], "kiln": [0.62, 0.60, 0.85],
 	"pergola": [[0.0, 0.0, 1.45, 0.95, 0.34], [-1.10, 0.0, 0.34, 0.72, 0.66], [1.10, 0.0, 0.34, 0.72, 0.66]],
 	"brick_arch": [[-1.05, 0.0, 0.46, 0.42, 0.82], [1.05, 0.0, 0.46, 0.42, 0.82]], "tiled_pool": [1.06, 1.06, 0.80], "brick_path": [0.62, 0.62, 0.35],
 	"rope_walk": [1.45, 0.50, 0.62], "water_wheel": [1.04, 1.04, 0.85], "awning": [1.35, 0.95, 0.36], "net_bed": [1.25, 0.80, 0.50], "hanging_bridge": [[-1.25, 0.0, 0.30, 0.45, 0.8], [1.25, 0.0, 0.30, 0.45, 0.8], [0.0, 0.0, 1.0, 0.36, 0.45]]}
 const TOUCH := {
 	"storehouse": [Vector3(-0.6, 0.5, 0.2), Vector3(0.6, 0.5, 0.2), Vector3(-0.6, 1.3, 0), Vector3(0.6, 1.3, 0), Vector3(0, 1.8, 0), Vector3(0, 0.9, 0)],
+	"loose_pile": [Vector3(0, 0.25, 0), Vector3(-0.25, 0.2, 0.2), Vector3(0.25, 0.2, 0.2)],
 	"saw_bench": [Vector3(-0.6, 0.5, 0), Vector3(0.6, 0.5, 0), Vector3(0, 0.9, 0), Vector3(0, 1.5, 0)],
 	"kiln": [Vector3(0, 0.45, 0.2), Vector3(0, 0.9, 0), Vector3(0, 1.45, 0)],
 	"pergola": [Vector3(-1.0, 0.5, 0), Vector3(1.0, 0.5, 0), Vector3(-1.1, 1.2, 0), Vector3(1.1, 1.2, 0)],
@@ -27,8 +29,8 @@ const TOUCH := {
 	"awning": [Vector3(-0.7, 1.8, 0), Vector3(0.7, 1.8, 0), Vector3(0, 1.8, 0.4), Vector3(-0.4, 0.2, 0.3), Vector3(0.5, 0.2, 0.3)],
 	"net_bed": [Vector3(-0.8, 0.5, 0), Vector3(0, 0.4, 0), Vector3(0.8, 0.5, 0)],
 	"hanging_bridge": [Vector3(-1.2, 0.7, 0), Vector3(-0.5, 0.45, 0), Vector3(0.5, 0.45, 0), Vector3(1.2, 0.7, 0)]}
-const PAINT := {"storehouse": ROOF, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98"), "awning": HomeKit.CORAL, "net_bed": HomeKit.CORAL}
-const MATTER := {"storehouse": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone",
+const PAINT := {"storehouse": ROOF, "loose_pile": WOOD, "saw_bench": HomeKit.CORAL, "kiln": Color("e6c49a"), "pergola": Color("6fa58f"), "brick_arch": Color("3f8f98"), "tiled_pool": Color("3f8f98"), "awning": HomeKit.CORAL, "net_bed": HomeKit.CORAL}
+const MATTER := {"storehouse": "wood", "loose_pile": "wood", "saw_bench": "wood", "kiln": "stone", "pergola": "wood", "brick_arch": "stone", "tiled_pool": "stone", "brick_path": "stone",
 	"rope_walk": "wood", "water_wheel": "wood", "awning": "cloth", "net_bed": "cloth", "hanging_bridge": "wood"}
 const MOVES := {"saw_bench": {"saw": Vector3(0, 1.70, 0)}, "rope_walk": {"wheel": WHEEL}, "water_wheel": {"wheel": AXLE}}
 const LAMPS := {"brick_arch": [Vector3(0, 1.50, 0.0), 0.85]}
@@ -49,6 +51,9 @@ const TURNS := Vector3(0.80, 1.52, 0.60)  ## Where the belt leaves for the saw.
 const FULL := 4  ## How many heights each pile on the shelves has.
 const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay", "rope"]  ## What is seen on them, in the order state() has it.
 const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third and fourth height.
+const UPSTAIRS := ["driftwood", "stone", "fibre"]  ## What there is most of goes on up, once there is a floor for it.
+const STEPS_UP := [[40, 70, 110], [140, 190, 260]]  ## The same for the loft and for the floor over it.
+const FLOORS := [2.045, 3.065]  ## How high up those are.
 const MOUTH := Vector3(0, 0.42, 0.435)  ## Of the kiln.
 const TOP := Vector3(0, 1.94, 0)  ## Where its smoke comes out.
 
@@ -59,21 +64,25 @@ static var _shelves := {}
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:
-	if thing.id == "storehouse":
-		return "".join(PILES.map(func(m: String) -> String: return str(height_of(int(sim.state.get("bag", {}).get("materials", {}).get(m, 0))))))
+	if thing.id in ["storehouse", "loose_pile"]:
+		var own: Dictionary = sim.state.get("bag", {}).get("materials", {})
+		var out := "".join(PILES.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0))))))
+		for floor_ in mini(Stages.built(thing) - 1, FLOORS.size()) if thing.id == "storehouse" else 0:
+			out += "".join(UPSTAIRS.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0)), STEPS_UP[floor_]))))
+		return out
 	if Refine.is_machine(thing.id):
 		var n := Refine.load_of(thing)
 		return "" if n == 0 else "%d%s" % [ceili(n / 2.0), "done" if Refine.is_done(sim, thing, float(sim.state.get("last_seen_utc", 0.0))) else "on"]
 	return ""
 
 
-static func height_of(count: int) -> int:
-	return STEPS.filter(func(least: int) -> bool: return count >= least).size()
+static func height_of(count: int, steps := STEPS) -> int:
+	return steps.filter(func(least: int) -> bool: return count >= least).size()
 
 
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	var now := state(thing, sim)
-	if now == "" or now == "0".repeat(PILES.size()):
+	if now == "" or now == "0".repeat(now.length()):
 		return
 	var key: String = thing.id + now
 	if not _shelves.has(key):
@@ -82,6 +91,12 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			"storehouse":
 				for i in PILES.size():
 					_pile(m, PILES[i], now[i].to_int())
+				for i in range(PILES.size(), now.length()):
+					var at := i - PILES.size()
+					_pile_up(m, UPSTAIRS[at % UPSTAIRS.size()], now[i].to_int(), FLOORS[at / UPSTAIRS.size()])
+			"loose_pile":
+				for i in PILES.size():
+					_heap(m, PILES[i], now[i].to_int())
 			"saw_bench": _on_the_saw(m, now[0].to_int(), now.ends_with("done"))
 			"rope_walk": _on_the_walk(m, now[0].to_int(), now.ends_with("done"))
 			"kiln": _at_the_kiln(m, now[0].to_int(), now.ends_with("done"))
@@ -145,11 +160,8 @@ static func _pile(m: MeshKit, of: String, high: int) -> void:
 			for i: int in [5, 10, 15, 20][high - 1]:
 				m.box(Vector3(0.19 + (i % 5) * 0.168 + 0.02 * (i / 5 % 2), 0.795 + (i / 5) * 0.094, -0.36), Vector3(0.155, 0.084, 0.27), m.vary(BRICK, 0.07), Vector3.ZERO, 0.006)
 		"fibre":  # Sheaves on the top shelf.
-			m.stuff = "straw"
 			for i in high:
-				var at := Vector3(-0.82 + i * 0.21, 1.355, -0.36)
-				m.tube([at + Vector3(0, 0, -0.26), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.28)], [0.105, 0.070, 0.115], m.vary(Color("dfb95e"), 0.05), 9, 6)
-				m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.078, 0.01 + sin(k * TAU / 8.0) * 0.078, 0.0)), range(9).map(func(_k: int) -> float: return 0.016), HomeKit.CORAL, 5, 8)
+				_sheaf(m, Vector3(-0.82 + i * 0.21, 1.355, -0.36))
 		"rope":  # Coils on the floor, beside the wood.
 			for i: int in [2, 4, 6, 8][high - 1]:
 				coil(m, Vector3(0.05, 0.16 + i * 0.055, 0.58), 0.155, i * 1.9)
@@ -160,6 +172,32 @@ static func _pile(m: MeshKit, of: String, high: int) -> void:
 				HomeKit.turned(m, at, [[0.0, 0.0], [0.0, 0.085], [0.09, 0.125], [0.18, 0.115], [0.20, 0.10]], [Color("6fa58f"), Color("e6c49a"), Color("5f8fa8")][i], 14)
 				m.stuff = "smooth"
 				m.ball(at + Vector3(0, 0.20, 0), Vector3(0.10, 0.055, 0.10), Color("d9805c"), 10, 5)
+	m.stuff = ""
+
+
+static func _sheaf(m: MeshKit, at: Vector3) -> void:
+	m.stuff = "straw"
+	m.tube([at + Vector3(0, 0, -0.26), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.28)], [0.105, 0.070, 0.115], m.vary(Color("dfb95e"), 0.05), 9, 6)
+	m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.078, 0.01 + sin(k * TAU / 8.0) * 0.078, 0.0)), range(9).map(func(_k: int) -> float: return 0.016), HomeKit.CORAL, 5, 8)
+
+
+## On a floor further up, behind the rail.
+static func _pile_up(m: MeshKit, of: String, high: int, y: float) -> void:
+	match of:
+		"driftwood":
+			m.stuff = "wood"
+			for i: int in [3, 5, 7][high - 1] if high > 0 else 0:
+				var row := int(i >= 4)
+				m.stick(Vector3(-0.80 + (i - row * 4) * 0.165 + row * 0.082, y + 0.115 + row * 0.140, -0.55), Vector3(-0.79 + (i - row * 4) * 0.165 + row * 0.082, y + 0.115 + row * 0.140, 0.45), 0.076, m.vary(WOOD, 0.08), 7)
+		"stone":
+			m.stuff = "stone"
+			for i: int in [3, 5, 7][high - 1] if high > 0 else 0:
+				var a := i * 2.4
+				var row := int(i >= 5)
+				m.ball(Vector3(0.52 + cos(a) * (0.24 - row * 0.14), y + 0.12 + row * 0.14, 0.05 + sin(a) * (0.30 - row * 0.16)), Vector3(0.145, 0.105, 0.13), m.vary(HomeKit.STONE, 0.06), 8, 5, 0.05)
+		"fibre":  # On the shelf.
+			for i in high:
+				_sheaf(m, Vector3(-0.62 + i * 0.24, y + 0.60, -0.38))
 	m.stuff = ""
 
 
@@ -194,8 +232,24 @@ static func _at_the_kiln(m: MeshKit, size: int, done: bool) -> void:
 # --- The storehouse ---------------------------------------------------------------------------------------------------
 
 
-## An open shed of old boat boards on four stones, two shelves deep.
+const OLD := [Color("8fb0a8"), Color("9dbab0"), Color("86a69f"), Color("a7b9a4"), Color("d8d2bd")]  ## Boards off more than one boat.
+
+
+## It grows on its own ground: a loft with a ladder, then a third floor under a tall roof. What is on top has the roof.
+static func _storehouse_up(m: MeshKit, n: int, of: int) -> void:
+	match n:
+		1: _shed(m, of == 1)
+		2: _loft(m, of == 2)
+		3: _high_roof(m)
+	m.stuff = ""
+
+
 static func _storehouse(m: MeshKit) -> void:
+	_shed(m, true)
+
+
+## An open shed of old boat boards on four stones, two shelves deep.
+static func _shed(m: MeshKit, roof: bool) -> void:
 	m.part(1, "set")
 	for x: float in [-0.94, 0.94]:
 		for z: float in [-0.72, 0.76]:
@@ -205,16 +259,11 @@ static func _storehouse(m: MeshKit) -> void:
 	m.stuff = "wood"
 	for x: float in [-0.94, 0.94]:
 		m.stick(Vector3(x, 0, 0.76), Vector3(x, 1.94, 0.76), 0.058, DARK, 9)
-		m.stick(Vector3(x, 0, -0.72), Vector3(x, 1.56, -0.72), 0.058, DARK, 9)
+		m.stick(Vector3(x, 0, -0.72), Vector3(x, 1.56 if roof else 1.94, -0.72), 0.058, DARK, 9)
 	m.part(3, "lay")
 	HomeKit.boards(m, Vector3(0, 0.085, 0), Vector2(1.92, 1.56), 7, 0.05, WOOD)
 	m.part(4, "lay")
-	var old := [Color("8fb0a8"), Color("9dbab0"), Color("86a69f"), Color("a7b9a4"), Color("d8d2bd")]  # Boards off more than one boat.
-	for i in 6:
-		var y := 0.235 + i * 0.225
-		m.box(Vector3(0, y, -0.76), Vector3(1.90, 0.205, 0.04), m.vary(old[i * 3 % 5], 0.03), Vector3.ZERO, 0.008)
-		for x: float in [-0.965, 0.965]:
-			m.box(Vector3(x, y, 0.02), Vector3(0.04, 0.205, 1.42), m.vary(old[(i * 2 + int(x > 0.0)) % 5], 0.03), Vector3.ZERO, 0.008)
+	_walls(m, 0.235, 6 if roof else 8)
 	m.part(5, "lay")
 	for y: float in [0.73, 1.225]:
 		m.box(Vector3(0, y, -0.40), Vector3(1.88, 0.05, 0.62), WOOD.lightened(0.08), Vector3.ZERO, 0.005)
@@ -222,22 +271,146 @@ static func _storehouse(m: MeshKit) -> void:
 	m.stick(Vector3(0.05, 0.1, -0.12), Vector3(0.05, 1.68, -0.12), 0.034, DARK, 8)
 	m.part(6, "lay")
 	m.stick(Vector3(-1.0, 1.93, 0.78), Vector3(1.0, 1.93, 0.78), 0.052, DARK, 9)
+	if not roof:
+		_skirt(m, 7, FLOORS[0])
+		return
 	m.stick(Vector3(-1.0, 1.56, -0.74), Vector3(1.0, 1.56, -0.74), 0.045, DARK, 8)
 	for x: float in [-0.94, 0.94]:
 		m.stick(Vector3(x, 1.95, 0.92), Vector3(x, 1.52, -0.86), 0.040, DARK, 8)
 	m.part(7, "hang")
-	m.stuff = "shingle"
-	for row in 6:
-		var t := row / 5.0
-		for i in 8:
-			var x := -0.875 + i * 0.248 + 0.014 * (row % 2)
-			m.box(Vector3(x, lerpf(1.615, 2.0, t), lerpf(-0.79, 0.79, t)), Vector3(0.240, 0.040, 0.42), m.vary(ROOF, 0.05), Vector3(-0.235 + 0.02 * ((i + row) % 2), 0, 0), 0.008)
+	_shingles(m, 1.615, 2.0)
 	m.part(8, "hang")
 	m.stuff = "iron"
 	m.tube([Vector3(0.94, 1.66, 0.82), Vector3(0.94, 1.63, 0.90), Vector3(0.94, 1.56, 0.90), Vector3(0.94, 1.545, 0.85)], [0.012, 0.012, 0.012, 0.010], HomeKit.IRON, 6, 6)
 	m.stuff = "rope"
 	for j in 3:
 		m.tube(range(17).map(func(k: int) -> Vector3: return Vector3(0.94 + 0.02 * j - 0.02, 1.44 - 0.012 * j + cos(k * TAU / 16.0) * 0.12, 0.875 + 0.018 * j + sin(k * TAU / 16.0) * 0.03)), range(17).map(func(_k: int) -> float: return 0.014), HomeKit.ROPE, 5, 16)
+	m.stuff = ""
+
+
+## Boards round the back and both sides, `rows` of them from `y` up.
+static func _walls(m: MeshKit, y: float, rows: int) -> void:
+	for i in rows:
+		m.box(Vector3(0, y + i * 0.225, -0.76), Vector3(1.90, 0.205, 0.04), m.vary(OLD[i * 3 % 5], 0.03), Vector3.ZERO, 0.008)
+		for x: float in [-0.965, 0.965]:
+			m.box(Vector3(x, y + i * 0.225, 0.02), Vector3(0.04, 0.205, 1.42), m.vary(OLD[(i * 2 + int(x > 0.0)) % 5], 0.03), Vector3.ZERO, 0.008)
+
+
+## A roof that is low at the back and high in front.
+static func _shingles(m: MeshKit, back: float, front: float) -> void:
+	m.stuff = "shingle"
+	for row in 6:
+		var t := row / 5.0
+		for i in 8:
+			var x := -0.875 + i * 0.248 + 0.014 * (row % 2)
+			m.box(Vector3(x, lerpf(back, front, t), lerpf(-0.79, 0.79, t)), Vector3(0.240, 0.040, 0.42), m.vary(ROOF, 0.05), Vector3(-atan2(front - back, 1.58) + 0.02 * ((i + row) % 2), 0, 0), 0.008)
+
+
+## What is left of the roof in front once there is a floor over it: one row that keeps the rain off.
+static func _skirt(m: MeshKit, order: int, y: float) -> void:
+	m.part(order, "hang")
+	m.stuff = "shingle"
+	for i in 8:
+		m.box(Vector3(-0.875 + i * 0.248, y - 0.075, 0.90), Vector3(0.240, 0.040, 0.32), m.vary(ROOF, 0.05), Vector3(0.42 + 0.02 * (i % 2), 0, 0), 0.008)
+
+
+## A floor with posts, walls, a shelf and a rail. `back` and `front` are how high its posts are.
+static func _storey(m: MeshKit, y: float, back: float, front: float) -> void:
+	m.stuff = "wood"
+	m.part(1, "lay")
+	HomeKit.boards(m, Vector3(0, y, 0), Vector2(1.96, 1.60), 7, 0.06, WOOD)
+	m.part(2, "post")
+	for x: float in [-0.93, 0.93]:
+		m.stick(Vector3(x, y, 0.75), Vector3(x, y + front, 0.75), 0.050, DARK, 9)
+		m.stick(Vector3(x, y, -0.72), Vector3(x, y + back, -0.72), 0.050, DARK, 9)
+	m.part(3, "lay")
+	_walls(m, y + 0.135, roundi((back - 0.05) / 0.225))
+	m.part(4, "lay")
+	m.box(Vector3(0, y + 0.465, -0.42), Vector3(1.86, 0.05, 0.58), WOOD.lightened(0.08), Vector3.ZERO, 0.005)
+	m.stick(Vector3(-0.93, y + 0.27, 0.76), Vector3(0.93, y + 0.27, 0.76), 0.028, DARK, 7)
+	m.part(5, "lay")
+	m.stick(Vector3(-1.0, y + front, 0.77), Vector3(1.0, y + front, 0.77), 0.046, DARK, 8)
+
+
+static func _loft(m: MeshKit, roof: bool) -> void:
+	var y: float = FLOORS[0]
+	_storey(m, y, 0.72 if roof else 0.96, 0.94)
+	if roof:
+		m.part(6, "hang")
+		_shingles(m, y + 0.70, y + 0.985)
+	else:
+		_skirt(m, 6, FLOORS[1])
+	m.part(7, "set")
+	m.stuff = "wood"
+	var foot := 0.98
+	for x: float in [0.60, 0.86]:  # The ladder leans on the edge of the floor.
+		m.stick(Vector3(x, 0, foot), Vector3(x, y + 0.36, 0.835), 0.026, DARK, 7)
+	for i in 9:
+		var up := 0.24 + i * 0.24
+		m.stick(Vector3(0.60, up, lerpf(foot, 0.835, up / (y + 0.36))), Vector3(0.86, up, lerpf(foot, 0.835, up / (y + 0.36))), 0.019, WOOD, 6)
+
+
+## The top floor. Its roof is steep, and a beam sticks out in front with a rope over a wheel.
+static func _high_roof(m: MeshKit) -> void:
+	var y: float = FLOORS[1]
+	_storey(m, y, 0.72, 1.30)
+	m.part(6, "hang")
+	_shingles(m, y + 0.72, y + 1.35)
+	m.part(7, "lay")
+	m.stuff = "wood"
+	m.stick(Vector3(-0.52, y + 1.19, 0.35), Vector3(-0.52, y + 1.19, 1.12), 0.042, DARK, 8)
+	m.stick(Vector3(-0.93, y + 1.19, 0.35), Vector3(0.93, y + 1.19, 0.35), 0.036, DARK, 7)
+	m.part(8, "rope")
+	var over := Vector3(-0.52, y + 1.06, 1.04)
+	m.xf = Transform3D(Basis(Vector3.UP, PI * 0.5), over)
+	_pulley(m, Vector3.ZERO, 0.085, HomeKit.CORAL)
+	m.xf = Transform3D.IDENTITY
+	m.stuff = "rope"
+	m.stick(over + Vector3(0, 0, 0.075), Vector3(-0.52, 2.42, 1.115), 0.014, HomeKit.ROPE, 5)
+	m.stick(over - Vector3(0, 0, 0.075), Vector3(-0.52, y + 0.29, 0.79), 0.014, HomeKit.ROPE, 5)
+	m.stuff = "iron"
+	m.tube([Vector3(-0.52, 2.43, 1.115), Vector3(-0.52, 2.36, 1.115), Vector3(-0.52, 2.30, 1.145), Vector3(-0.52, 2.27, 1.115), Vector3(-0.52, 2.30, 1.085)], [0.013, 0.013, 0.013, 0.013, 0.008], HomeKit.IRON, 5, 8)
+
+
+# --- The pile, until there is a storehouse ------------------------------------------------------------------------------
+
+
+## Three old boards on the grass, so that nothing lies in the wet, and a bit of sail to throw over it.
+static func _loose_pile(m: MeshKit) -> void:
+	m.stuff = "wood"
+	for z: float in [-0.26, 0.24]:
+		m.stick(Vector3(-0.44, 0.03, z), Vector3(0.44, 0.03, z), 0.034, DARK, 7)
+	var old := [Color("8fb0a8"), Color("d8d2bd"), Color("a7b9a4"), Color("9dbab0")]
+	for i in 4:
+		m.box(Vector3(-0.33 + i * 0.22, 0.078, 0.01 * (i % 2)), Vector3(0.20, 0.032, 0.84), m.vary(old[i], 0.03), Vector3(0, 0.02 * (i % 3 - 1), 0), 0.005)
+	m.stuff = ""
+
+
+static func _heap(m: MeshKit, of: String, high: int) -> void:
+	if high == 0:
+		return
+	match of:
+		"driftwood":  # Stacked along the back.
+			m.stuff = "wood"
+			for i: int in [3, 6, 9, 10][high - 1]:
+				var row := 0 if i < 4 else 1 if i < 7 else 2 if i < 9 else 3
+				var along: int = i - [0, 4, 7, 9][row]
+				var z := -0.38 + along * 0.148 + row * 0.074
+				m.stick(Vector3(-0.47 + 0.03 * (i % 3), 0.165 + row * 0.128, z), Vector3(0.44 + 0.03 * (i * 2 % 3), 0.165 + row * 0.128, z), 0.071, m.vary(WOOD, 0.09), 8)
+		"stone":
+			m.stuff = "stone"
+			for i: int in [2, 4, 6, 7][high - 1]:
+				var row := 0 if i < 4 else 1 if i < 6 else 2
+				m.ball(Vector3([0.10, 0.31, 0.21, 0.38, 0.17, 0.30, 0.23][i], 0.150 + row * 0.10, [0.24, 0.23, 0.38, 0.38, 0.29, 0.31, 0.29][i]), Vector3(0.122, 0.092, 0.108), m.vary(HomeKit.STONE, 0.06), 8, 6, 0.05)
+		"fibre":  # Sheaves on their side.
+			m.stuff = "straw"
+			for i: int in [1, 2, 3, 3][high - 1]:
+				var at := Vector3(-0.32 + 0.15 * (i % 2) + 0.075 * (i / 2), 0.165 + 0.12 * (i / 2), 0.30)
+				m.tube([at + Vector3(0, 0, -0.14), at + Vector3(0, 0.01, 0.0), at + Vector3(0, 0, 0.17)], [0.092, 0.060, 0.102], m.vary(Color("dfb95e"), 0.05), 9, 6)
+				m.tube(range(9).map(func(k: int) -> Vector3: return at + Vector3(cos(k * TAU / 8.0) * 0.058, 0.01 + sin(k * TAU / 8.0) * 0.058, 0.0)), range(9).map(func(_k: int) -> float: return 0.013), HomeKit.CORAL, 5, 8)
+		"clay":
+			m.stuff = "clay"
+			m.ball(Vector3(-0.02, 0.14, 0.40), Vector3(0.085, 0.062, 0.07), Color("c98a68"), 9, 6, 0.04)
 	m.stuff = ""
 
 

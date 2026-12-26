@@ -8,7 +8,7 @@ const NOW := 1798000000.0
 ## of that sort belongs here, or in "once" in data/friends.json if there is only ever one of it.
 const AGAIN := ["doorstep_shell", "parcel", "shell_smooth", "shell_ridged", "sandcastle", "driftwood_arch", "lantern_string", "feast_table", "small_sandcastle", "small_driftwood_arch", "small_lantern_string", "small_feast_table",
 	"patchwork", "patchwork_cushion", "site_hut", "site_cottage", "site_bread_oven", "site_cabinet", "site_storehouse", "site_saw_bench", "site_kiln", "site_rope_walk", "site_water_wheel", "site_large_glasshouse", "clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", "clay_tile", "clay_great_jar", "clay_fountain", "painting", "woven_rug", "boards", "grass_seed", "ground_boards", "ground_sand",
-	"ground_stone", "ground_moss", "ground_soil", "ground_water", "lawn", "bed_roll", "feeder", "channel_driftwood", "channel_clay", "channel_copper", "reed_nest", "bark_hollow", "sandstone_bank", "wax_lamp", "copper_bell", "glasshouse", "washed_bottle", "washed_jar", "washed_tin", "bouquet"]
+	"ground_stone", "ground_moss", "ground_soil", "ground_water", "lawn", "bed_roll", "feeder", "channel_driftwood", "channel_clay", "channel_copper", "reed_nest", "bark_hollow", "sandstone_bank", "wax_lamp", "copper_bell", "glasshouse", "washed_bottle", "washed_jar", "washed_tin", "bouquet", "loose_pile"]
 
 var content := Content.new()
 var fails := 0

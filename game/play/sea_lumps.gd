@@ -27,7 +27,6 @@ const HIGH_BIG := 0.30
 const EVERY := 0.5
 const IN_ARMS := Transform3D(Basis.IDENTITY, Vector3(0, 0.47, 0.44))  ## In the space of the player's own person.
 const ARMS_SIZE := 0.86  ## A little smaller there, or it would hide whoever carries it.
-const SLOW := 0.6  ## What is left of the usual walk.
 const WAITS := 1.0  ## Seconds at home before it is put down.
 const TRIES := 3
 const SETTLES := 0.45
@@ -47,7 +46,6 @@ var _busy := false
 var _mode := -1
 var _look_in := 0.0
 var _arms := Armful.new()
-var _slowed := false
 var _home_for := 0.0
 var _tried := 0  ## So often they have been sent to put it down.
 var _lying: Node3D  ## The big one in the garden,
@@ -284,8 +282,6 @@ func _carry(dt: float) -> void:
 		Gather.edge(game.look.put_mesh(LumpModels.big(), node), game.look)
 		_arms.hold(node)
 	_arms.step(dt, game, game.person.action != "" or game.pastimes.is_on(), IN_ARMS, ARMS_SIZE, Vector2(0.75, -0.02))
-	game.walker.pace = minf(game.walker.pace, SLOW)
-	_slowed = true
 	_come_home(dt)
 
 
@@ -293,9 +289,6 @@ func _forget_arms() -> void:
 	var node := _arms.let_go(game.person)
 	if is_instance_valid(node):
 		node.queue_free()
-	if _slowed:
-		game.walker.pace = 1.0
-	_slowed = false
 
 
 ## They are in a house, or at somebody else's home. It waits, and nothing of it is seen.

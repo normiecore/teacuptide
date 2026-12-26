@@ -178,6 +178,17 @@ func the_way_through() -> void:
 func home_from_deep_inside() -> void:
 	main.ideas_on = true
 	await until(func() -> bool: return main.nipper.body.is_visible_in_tree() and main.nipper.rows().any(func(r: Dictionary) -> bool: return r.text.begins_with("Walk back down")), "Nipper has come in too, and the note at the top can lead home")
+	var deep: Vector2i = main.walker.tile
+	sim.state.bag.materials.stone = int(sim.state.bag.materials.get("stone", 0)) + 60  # Far too much to carry.
+	await wait(0.2)
+	main.ashore.walk_home()
+	await until(func() -> bool: return sim.here() != "burrows" and main.walker.is_walking() and main.shore.can_walk(main.walker.tile), "with a heavy satchel they walk the last of it, out in the open", 10.0)
+	main.walker.stop()
+	await wait(1.5)
+	check(main.mode == main.Mode.SHORE, "and somebody who stops isn't taken up")
+	sim.state.bag.materials.stone = 0
+	main.walker.enter(deep, main.shore.at, main.shore.can_walk)
+	await wait(0.3)
 	main.ashore.go_up()
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "home from the far end of the burrows", 60.0)
 	check(sim.walked_in == "" and main.shore == null, "nothing is left of having been inside")

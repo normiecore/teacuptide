@@ -49,7 +49,7 @@ static func knows(content: Content, line: Dictionary) -> bool:
 	match line.kind:
 		"gift", "seed", "potted": return content.plants.has(line.id)
 		"dish": return Kitchen.dishes().has(line.id)
-		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL]
+		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL, Carry.PILE]
 		"material": return Materials.can_give(line.id)
 		"keepsake": return Friends._is_keepsake(line.id, content)
 	return false

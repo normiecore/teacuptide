@@ -21,6 +21,7 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var had := {}  ## What was owned when the satchel was last looked into ashore. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var side_door := {}  ## While somebody is in a house with a second door: {room, tile}. See House.side_door().
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
@@ -132,6 +133,7 @@ func _furnish(now: float) -> void:
 	Either.ensure(state)
 	HomeTune.ensure(self)
 	Recent.ensure(self)
+	Carry.ensure(self)
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 	Arranging.ensure(self)
@@ -579,6 +581,7 @@ func full_nearby(now: float) -> String:
 func go_ashore(now: float) -> bool:
 	if is_walking():
 		return false
+	Carry.go_ashore(self)
 	ashore = true
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
@@ -650,6 +653,7 @@ func come_out(at: String, now: float) -> bool:
 
 ## With `was_away`, days may have gone by with the phone put down on the beach.
 func come_home(now: float, was_away := false) -> void:
+	Carry.come_home(self)
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, was_away)

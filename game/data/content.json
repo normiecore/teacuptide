@@ -6,7 +6,9 @@
   "growth_stages": 2,
   "harvest_gives": {"gift": 1, "seed": 1},
   "harvest_seed_only_if_holding_fewer_than": 3,
-  "gathering": {"heap": 1, "patch_gives": {"driftwood": 4, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how long after the last of it was picked each is there again. Long enough that going on to the next place beats waiting at this one, and short enough that a walk round the island finds every beach full. builder_test.gd plays three hours with these."},
+  "gathering": {"heap": 1, "patch_gives": {"driftwood": 4, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "pack_holds": 60, "store_holds": [400, 800, 1600], "packs": {
+   "backpack": {"holds": 120, "cost": {"fibre": 10, "driftwood": 2}, "after": [{"any": [{"seen": "heavy:satchel"}, {"seen": "used:storehouse"}]}]},
+   "framed_pack": {"holds": 200, "cost": {"planks": 4, "fibre": 8}, "after": [{"seen": "made:planks"}, {"any": [{"seen": "heavy:backpack"}, {"built": "storehouse", "n": 2}]}]}}, "note": "How much wood, stone or grass is in one heap lying loose, how much a patch that grows back gives, and how long after the last of it was picked each is there again. Long enough that going on to the next place beats waiting at this one, and short enough that a walk round the island finds every beach full. builder_test.gd plays three hours with these. pack_holds and store_holds: how much weight goes in the satchel, and in the storehouse with so many of its stages done, with grass at 1, wood at 2 and stone at 3. packs: what holds more, each made after the one before it (core/carry.gd)."},
   "creature_step_min_hours": 8,
   "creature_steps": ["passing", "visiting", "settled"],
   "crab_own_stay_hours": [20, 44],

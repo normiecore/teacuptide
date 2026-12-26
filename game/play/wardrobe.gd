@@ -35,6 +35,7 @@ func refresh() -> void:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	worn.merge(Carry.worn(game.sim))
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
