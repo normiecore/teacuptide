@@ -226,7 +226,7 @@ static func clothes_out(state: Dictionary) -> Array:
 	var out: Array = state.get("wardrobe", {}).get("items", []).filter(func(i: Dictionary) -> bool: return i.get("at", "") in ["line", "scarecrow", "friend"])
 	return out.map(func(i: Dictionary) -> Dictionary:
 		var one := i.duplicate()
-		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "whose", "of"]:  # They see it clean and dry. Drying would be news every second.
+		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "given_utc", "thanked", "under", "whose", "of"]:  # They see it clean and dry. Drying would be news every second. And who gave what when is not theirs to know.
 			one.erase(key)
 		return one)
 
@@ -299,7 +299,7 @@ static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
 	for slot: String in slots:
 		var w: Variant = _group(worn).get(slot)
 		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and Wardrobe.about(w.id).slot == slot:
-			out[slot] = {"id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
 	return out
 
 
@@ -737,16 +737,22 @@ static func _tidy_clothes(list: Variant) -> Array:
 			continue
 		var one := {"uid": whole(w.get("uid")), "id": w.id, "dye": w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else null, "at": w.at,
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
+		if Knitted.is_knitted(w.id):
+			one.runs = Knitted.read(Knitted.code(w)) if _are_runs(w.get("runs")) else []
 		match w.at:
 			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS.values().max() - 1)}, true)
 			"scarecrow": one.line_uid = whole(w.get("line_uid"))
 			"friend":
-				if not _is_wearer(w.get("who")) or Wardrobe.about(w.id).slot not in Wardrobe.FITS_ANYONE:
+				if not _is_wearer(w.get("who")) or not (Wardrobe.about(w.id).slot in Wardrobe.FITS_ANYONE or Knitted.is_knitted(w.id)):
 					continue
 				one.who = w.who
 			_: continue
 		out.append(one)
 	return out
+
+
+static func _are_runs(runs: Variant) -> bool:
+	return runs is Array and runs.size() <= Scarves.RUNS and runs.all(func(r: Variant) -> bool: return r is Array and r.size() == 2 and r[0] is String and r[0].length() < 60 and Mend.is_number(r[1]))
 
 
 ## "crab:12", "animal:3" or "named:sid", as core/wardrobe.gd writes who wears something.

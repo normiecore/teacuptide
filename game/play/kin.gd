@@ -977,6 +977,7 @@ func _stroked(one: Critters.One) -> void:
 	game.wildlife._call(one.id, 0.6)
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
+	game.pastimes.wool_came(Fleece.stroke(game.sim, c, game.clock.now()))
 	if not c.made.has("bowl") and c.from != "born":
 		var any := _any_water()
 		if not _house("bowl").is_empty():

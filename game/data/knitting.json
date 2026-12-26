@@ -1,0 +1,16 @@
+{
+	"note": "What is knitted with. Ids are permanent, because saves refer to them. opens is how many rows, all finished pieces together, before it turns up anywhere. where is where it turns up, said when it opens. stuff is what it looks like (look/stuffs.json). fond is what each kind of animal or small crab likes best; whoever isn't there has no favourite. The patterns are the garments in clothes.json that say knit.",
+	"yarns": [
+		{"id": "wool", "name": "Wool", "opens": 0, "stuff": "knit", "says": "Plain, warm, and it holds any colour.", "where": "Tufts of it hang on flowers and long grass ashore, and anybody with fur leaves some when they're stroked."},
+		{"id": "cotton", "name": "Cotton", "opens": 180, "stuff": "cotton_knit", "says": "Crisp and matt, and every stitch shows.", "where": "It's a plant with white heads. A seedling will turn up ashore, and then it grows at home."},
+		{"id": "merino", "name": "Fine wool", "on_ball": "fine", "opens": 750, "stuff": "merino_knit", "says": "Fine and smooth, and it never itches.", "where": "It's wool, spun thinner at this basket. Row for row, it takes the same."},
+		{"id": "tweed", "name": "Tweed", "opens": 2200, "stuff": "tweed_knit", "says": "Wool with flecks of other wool in it.", "where": "Spin it here, from three balls of wool in different colours."},
+		{"id": "alpaca", "name": "Fluffy wool", "on_ball": "fluffy", "opens": 4000, "stuff": "alpaca_knit", "says": "So soft that the stitches hide.", "where": "It's wool, brushed up as it's spun at this basket. Row for row, it takes the same."},
+		{"id": "silk", "name": "Silk", "opens": 6400, "stuff": "silk_knit", "says": "It shines, and slips off the needles if you let it.", "where": "Knit something for a neighbour with a story. Three days on, they leave you some."}
+	],
+	"things_note": "What is knitted and nobody wears, as the garments in clothes.json that say knit. A blanket lies on a bed or in a nest (core/blankets.gd).",
+	"things": [
+		{"id": "knit_blanket", "name": "Knitted blanket", "slot": "bed", "knit": {"opens": 2800, "rows": 160}, "base": "f4f0e4"}
+	],
+	"fond": {"biscuit": "cotton", "pebble": "tweed", "dapple": "cotton", "button": "merino", "reed": "cotton", "mudpie": "wool", "moss": "tweed", "straw": "cotton", "barnacle": "wool", "teacup": "silk", "berry": "merino", "bottle": "silk", "thimble": "merino", "fernlet": "alpaca", "thistle": "tweed", "bell": "silk", "garden": "cotton", "ember": "wool", "frost": "alpaca", "musicbox": "silk", "moonmilk": "silk", "stargazer": "alpaca", "lantern_keeper": "wool", "little_giant": "wool", "quokka": "merino", "tree_frog": "silk", "gull": "cotton", "water_dragon": "cotton", "honeyeater": "silk", "flying_fox": "alpaca", "little_penguin": "wool", "wombat": "tweed", "bowerbird": "silk"}
+}

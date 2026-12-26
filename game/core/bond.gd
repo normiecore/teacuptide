@@ -73,7 +73,7 @@ static func _choose(sim: Sim) -> Dictionary:
 			areas[sim.content.places[place].area] = true
 	for id: String in sim.content.plants:
 		var plant: Dictionary = sim.content.plants[id]
-		if areas.has(plant.area) and (not plant.has("first_at") or sim.been_to(plant.first_at)) and int(sim.state.bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id):
+		if Fleece.grows(sim, id) and areas.has(plant.area) and (not plant.has("first_at") or sim.been_to(plant.first_at)) and int(sim.state.bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id):
 			return {"kind": "seed", "id": id, "n": 1}
 	var least: String = ["driftwood", "stone", "fibre"].reduce(func(a: String, m: String) -> String: return a if int(sim.state.bag.materials.get(a, 0)) <= int(sim.state.bag.materials.get(m, 0)) else m)
 	return {"kind": "material", "id": least, "n": 3}

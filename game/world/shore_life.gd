@@ -62,6 +62,8 @@ func _show_patches(growing: Dictionary) -> void:
 		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
 		gift.rotation.y = turn
 		shore._look.put_mesh(PatchModels.gift(kind), gift)
+		if growing[id].size() > 4 and growing[id][4]:
+			shore._look.put_mesh(PatchModels.tuft(), gift, Vector3(0, (PatchModels.high(kind) - 0.1) * 0.86, 0), false)
 		var star := Shore._star()
 		star.position.y = PatchModels.high(kind)
 		gift.add_child(star)

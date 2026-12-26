@@ -61,6 +61,8 @@ var astray := {}  ## Where the page of things in mind sends the player to somebo
 var brood := {}  ## What keeps young ones from coming: {why: visits}, and how many came.
 var took := {}  ## Milliseconds of the slowest and of all: {what: [slowest, sum, times]}. Only to compare on one computer.
 var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
+var knitted := {}  ## The day each thing to knit opened.
+var start_of := 0.0
 
 
 func _initialize() -> void:
@@ -133,6 +135,8 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	var fresh := []  # How much was new on each visit.
 	var quiet := 0
 	var out := {"who": who, "visits": 0, "gap": 0, "gaps": [], "weeks": [], "tops": {}, "late_tops": {}, "stood": {}, "piles": [], "first": {}}
+	knitted = {}
+	start_of = began
 	hidden = {}
 	brood = {}
 	astray = {}
@@ -211,6 +215,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		last.store_string(SaveFile.encode(sim.state))
 	out.visits = n
 	out.hidden = hidden
+	out.knitted = [Knitted.total(Knitted.kept(sim)), Knitted.have(Knitted.kept(sim)), knitted]
 	out.brood = brood
 	out.astray = astray
 	for i in range(0, fresh.size(), 10):
@@ -661,7 +666,8 @@ func on_beach(place: String, light: String, busy: float) -> void:
 			sim.take(place, i, t)
 	for id: String in Patches.at_tide(sim, place, t):
 		if r.randf() < 0.5 * busy:
-			Patches.take(sim, place, id, t)
+			if not Patches.take(sim, place, id, t).is_empty():
+				Fleece.take_tuft(sim, place, id)
 	if Tides.waiting(sim, "find") != "" and r.randf() < 0.9:
 		tide()
 	if likes("crabs"):
@@ -821,6 +827,7 @@ func craft(busy: float) -> void:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
 	yard()
+	knitting(busy)
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
@@ -837,6 +844,59 @@ func craft(busy: float) -> void:
 	var packed: Array = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id not in Crabs.SHELLS)
 	for i in mini(2, packed.size()):
 		place(sim, pick(packed).id, t, r, true)
+
+
+## Some minutes with the needles: whatever pattern they like of those they know, with the wool there is, and what is finished goes to
+## somebody who is ready for it.
+func knitting(busy: float) -> void:
+	if int(sim.state.visit.number) < 3:
+		return
+	if not Fleece.has_basket(sim):  # It comes with the sea, as play/pastimes.gd has it.
+		sim.state.bag.stored_items.append({"id": "knitting_basket", "from_place": "sea", "skin": null})
+		place(sim, "knitting_basket", t, r, true)
+	var k := Knitted.part(sim)
+	var rows := roundi(r.randf_range(10.0, 60.0) * busy)
+	for of: Dictionary in Knitted.materials():
+		while Fleece.raw(sim, of.id) > 0 and (of.id not in Fleece.FROM_WOOL or of.id in Knitted.open_materials(k)):
+			Fleece.ready(sim, of.id)
+			var dyes: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return Wardrobe.dyes().has(id))
+			Knitted.spin(sim, k, of.id, pick(dyes) if not dyes.is_empty() and r.randf() < 0.6 else "")
+	if "tweed" in Knitted.open_materials(k) and r.randf() < 0.3:
+		Knitted.spin_tweed(sim, k)
+	while rows > 0:
+		if not Scarves.is_begun(k) or k.get("done", false):
+			var can: Array = Knitted.open_patterns(k)
+			if can.is_empty() or r.randf() < 0.15:
+				if not Scarves.begin_new(k, Scarves.FIRST):
+					Knitted.unravel(sim, k, Scarves.id_of(Scarves.all(k)[-1]))
+					Scarves.begin_new(k, Scarves.FIRST)
+				k.erase("what")
+			elif Knitted.begin(sim, k, can[-1] if r.randf() < 0.5 else pick(can)) != "":
+				return
+		var key := Knitted.next_ball(k, str(k.get("wool", "")))
+		if key == "":
+			return
+		while rows > 0 and not Scarves.is_full(k) and Knitted.knit_row(k, key):
+			rows -= 1
+			t += 3.0
+		if Scarves.is_full(k):
+			var opened: Array = []
+			if Scarves.is_scarf(k):
+				k.done = true
+				opened = Knitted.count(k, k)
+			else:
+				var done := Knitted.finish(sim, k, t)
+				opened = done.opened
+				_give_away(done.item)
+			for step: Dictionary in opened:
+				knitted[step.id] = int((t - start_of) / DAY)
+
+
+func _give_away(item: Dictionary) -> void:
+	for c: Dictionary in Kin.mine(sim):
+		if Wardrobe.fits(item.id, Outfit.slots(c.id)) and Knitted.in_the_way(sim, Kin.key(c), item.id, t).is_empty():
+			Wardrobe.lend_to(sim, int(item.uid), Kin.key(c), t)
+			return
 
 
 ## What the machines have made is taken, and they are filled again while there is plenty.
@@ -1298,6 +1358,7 @@ func sum_up(name: String, homes: Array) -> void:
 			stood[id] = [int(stood.get(id, [0])[0]) + 1, h.stood[id]]
 	print("  In mind, no step forward in %d visits: %s" % [LONG_OPEN, stood])
 	print("  parts of the game that opened, and on which day: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.parts)])
+	print("  rows in finished pieces, rows of wool left, and the day each pattern or yarn opened: %s" % [homes.map(func(h: Dictionary) -> Array: return h.knitted)])
 	print("  open at the end: %s" % [homes.map(func(h: Dictionary) -> int: return h.open.size())])
 	var never := {}
 	for h: Dictionary in homes:

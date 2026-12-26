@@ -1834,6 +1834,7 @@ func take_ripe(plant: Dictionary) -> bool:
 	into_satchel(flying, flying.queue_free)
 	var gift: String = content.plants[plant.id].gift
 	hud.got("%s%s%s" % [Sayings.capital(gift), ["", "", words.links.twice, words.links.thrice, words.links.four][clampi(int(got.n), 0, 4)], words.links.crossed % content.name_of(got.crossed).to_lower() if got.crossed != "" else (", and a " + Cuttings.seed_word(plant.id) if got.seed else "") + _bark(got.more)])
+	pastimes.wool_came(Fleece.of_heads(plant.id, int(got.n)))
 	return true
 
 

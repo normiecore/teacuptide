@@ -28,7 +28,7 @@ func _initialize() -> void:
 		what = what.get_slice("@", 0)
 		var worn := {}
 		for on: String in what.split("+").slice(1):
-			worn[Wardrobe.about(on.get_slice(".", 0)).slot] = {"id": on.get_slice(".", 0), "dye": on.get_slice(".", 1) if "." in on else ""}
+			worn[Wardrobe.about(on.get_slice(".", 0)).slot] = {"id": on.get_slice(".", 0), "dye": on.substr(on.find(".") + 1) if "." in on else ""}
 		what = what.get_slice("+", 0)
 		var id := what.get_slice(":", 0)
 		var kind := what.get_slice(":", 1) if ":" in what else "0"

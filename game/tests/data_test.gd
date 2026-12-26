@@ -157,7 +157,7 @@ func test_plants() -> void:
 			check(holds_something(PlantModels.body(id, stage)), "%s is drawn at stage %d" % [id, stage])
 		check(holds_something(PlantModels.gift(id)), "what %s gives can be seen on it" % id)
 		check("nectar" not in plant.tags or ShorePlants.PERCH.has(id), "a honeyeater knows where to sit on %s" % id)
-		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or id in Twist.FROM or Cuttings.is_one(id), "what %s gives is good for something" % id)
+		check(Kitchen.is_edible(content, id) or Wardrobe.dyes().has(id) or id in Twist.FROM or Cuttings.is_one(id) or id == Fleece.COTTON, "what %s gives is good for something" % id)
 
 
 func test_objects() -> void:
@@ -332,7 +332,7 @@ func test_garments() -> void:
 		for m: String in about.get("cost", {}):
 			check(m in MATERIALS + ["flower"], "%s is sewn from %s, which there is none of" % [id, m])
 		var first: Array = read("clothes").worn_at_first + read("clothes").on_the_line_at_first
-		check(about.has("cost") or id in first or id == "odd_socks" or Tides.all().values().any(func(t: Dictionary) -> bool: return t.get("garment", "") == id), "%s can be had" % id)
+		check(about.has("cost") or about.has("knit") or id in first or id == "odd_socks" or Tides.all().values().any(func(t: Dictionary) -> bool: return t.get("garment", "") == id), "%s can be had" % id)
 	for id: String in Wardrobe.dyes():
 		check(content.plants.has(id) and Color.html_is_valid(Wardrobe.dyes()[id]), "%s gives a colour" % id)
 

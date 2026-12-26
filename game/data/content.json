@@ -57,6 +57,7 @@
   {"id": "finger_lime", "name": "Finger lime", "area": "headland", "phase": "first", "grow_hours": 168, "bear_hours": 48, "gift": "limes", "tags": ["fruit"]},
   {"id": "banksia", "name": "Banksia", "area": "headland", "phase": "first", "grow_hours": 312, "bear_hours": 72, "gift": "cones", "tags": ["tree", "nectar", "tall"]},
   {"id": "grass_tree", "name": "Grass tree", "area": "headland", "phase": "first", "grow_hours": 504, "bear_hours": 168, "gift": "flower spike", "tags": ["tree", "nectar"]},
+  {"id": "cotton", "name": "Cotton", "area": "headland", "phase": "first", "grow_hours": 24, "bear_hours": 24, "gift": "cotton heads", "tags": ["low"]},
   {"id": "coral_daisy", "name": "Coral daisy", "area": "home", "phase": "first", "grow_hours": 14, "bear_hours": 24, "gift": "coral flowers", "tags": ["flower", "low"]},
   {"id": "blue_glory", "name": "Blue glory", "area": "home", "phase": "first", "grow_hours": 30, "bear_hours": 24, "gift": "blue flowers", "tags": ["flower", "trails"]},
   {"id": "blush_moonflower", "name": "Blush moonflower", "area": "home", "phase": "first", "grow_hours": 40, "bear_hours": 24, "gift": "blush flowers", "tags": ["flower", "night", "trails"]},

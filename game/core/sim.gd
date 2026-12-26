@@ -99,6 +99,7 @@ func _furnish(now: float) -> void:
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Calm.ensure(self)
+	Knitted.ensure(Calm.part(self, "knitting"))
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
@@ -130,6 +131,7 @@ func _furnish(now: float) -> void:
 	Either.ensure(state)
 	HomeTune.ensure(self)
 	Recent.ensure(self)
+	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 
 
@@ -220,6 +222,7 @@ func tick(now: float, was_away := false) -> void:
 	Patterns.step(self, now)
 	Fruits.step(self)
 	Cups.step(self, now)
+	Fleece.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
