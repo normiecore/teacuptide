@@ -16,10 +16,11 @@ const DRAW := "draw"
 const WAX := "wax"
 ## What opens after how many lumps, the nearest first. The ways to decorate have a name of their own; the rest are shapes, as
 ## Pottery.MAKES has them.
-const LADDER := [{"id": MIX, "opens": 8}, {"id": "cup", "opens": 20}, {"id": TWO, "opens": 40}, {"id": "jug", "opens": 70}, {"id": DRAW, "opens": 110},
-	{"id": "jar", "opens": 170}, {"id": WAX, "opens": 240}, {"id": "teapot", "opens": 330}, {"id": "tiles", "opens": 440}, {"id": "great_jar", "opens": 600},
-	{"id": "fountain", "opens": 800}]
+const LADDER := [{"id": MIX, "opens": 8}, {"id": "cup", "opens": 20}, {"id": "tiles", "opens": 30}, {"id": TWO, "opens": 40}, {"id": "jug", "opens": 70}, {"id": DRAW, "opens": 110},
+	{"id": "jar", "opens": 170}, {"id": WAX, "opens": 240}, {"id": "teapot", "opens": 330}, {"id": "great_jar", "opens": 440},
+	{"id": "fountain", "opens": 600}]
 const FIRES := {"ring": "fire_ring", "kiln": "kiln"}
+const COATS := 4.0  ## Lumps of clay that one ash and one thing from the shore will glaze.
 const HOLDS := 6  ## Pieces in one kind of fire at once.
 const READY := "clay_8"  ## Seen once there is clay enough behind somebody to begin mixing.
 
@@ -77,13 +78,13 @@ static func ahead(sim: Sim, most := 3) -> Array:
 # --- What it takes ----------------------------------------------------------------------------------------------------
 
 
-## Everything a piece takes: its clay, for each lump of it one of either thing in its glaze, and a little wax to draw with.
+## Everything a piece takes: its clay, one of either thing in its glaze for every COATS lumps, and a little wax to draw with.
 static func price(sim: Sim, makes: String, look := {}) -> Dictionary:
 	var cost := Pottery.price(sim, makes)
 	for key: String in ["ware", "over"]:
 		if Glazes.is_one(look.get(key)):
 			for m: String in [Glazes.all()[look[key]].ash, Glazes.all()[look[key]].shore]:
-				cost[m] = int(cost.get(m, 0)) + Pottery.lumps_of(makes)
+				cost[m] = int(cost.get(m, 0)) + ceili(Pottery.lumps_of(makes) / COATS)
 	if not look.get("wax", []).is_empty():
 		cost.wax = 1
 	return cost
