@@ -1,0 +1,18 @@
+{"things": [
+{"id": "bath_house", "name": "Bath house", "pocket": "garden", "size": [4, 3], "tags": [], "turn": 68, "after": [{"seen": "made:bricks"}, {"been": "sounding_caves"}],
+ "stages": [
+  {"name": "The pool", "about": "A round-cornered pool with room for four. The water is cool, and you can get in straight away.", "cost": {"bricks": 8, "stone": 5}},
+  {"name": "The stove", "about": "Warm water and steam. In the evening you may not be the only one in it.", "cost": {"copper": 4, "clay": 4, "stone": 4}, "after": [{"been": "sounding_caves"}, {"been": "green_pool"}]},
+  {"name": "The tiles", "about": "Your own tiles, all round the rim and over the ground, in the glazes you gave them.", "cost": {"bricks": 4, "clay_tile": 8}, "after": [{"seen": "clay_tiles"}]},
+  {"name": "The roof", "about": "Rain runs off the reeds while you sit in the warm. The warmth stays with you longer.", "cost": {"planks": 8, "reeds": 6}, "after": [{"been": "river_mouth"}]}],
+ "about": "A pool to sit in up to the chest, with room for whoever comes along.",
+ "idea": "I've only ever had a bath in a tub, with my knees up. We've the bricks for one you could stretch out in, with friends.",
+ "try": {"goal": "Get into the bath house pool", "say": "There's water in it. Touch it, and in you go. I'll look the other way.", "stuck": "The bath house is in the garden. Touch the water to get in."}}
+], "say": {
+ "cool": "Cool! It'd be warm if there were a stove at the corner.",
+ "warm": "Warm right through, down to the toes.",
+ "guests": "It seems word has got round about the warm water.",
+ "salt": "The water has gone as white as milk.",
+ "soap": "It smells of {flower}, and the water has gone soft and white.",
+ "soap_plain": "The water has gone soft and white."
+}}

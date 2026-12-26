@@ -13,6 +13,7 @@ extends RefCounted
 ##   SOIL    how high up a plant stands in it
 ##   CEILING how tall a plant can grow in it before it meets a roof
 ##   WATER   how high the water in it is, for whoever sits in it
+##   STEP    how far off a friend can step into it from, where that is more than a stride
 ##   MATTER  wood, stone or cloth, for how it lands
 ##   STARTS_OFF  true for something that isn't lit until somebody lights it
 ## and, where what it looks like depends on more than that:
@@ -41,6 +42,7 @@ const SETS := {
 	"parlour": preload("res://look/models/home/parlour.gd"),
 	"yard": preload("res://look/models/home/yard.gd"),
 	"glass": preload("res://look/models/home/glass.gd"),
+	"bath": preload("res://look/models/home/bath.gd"),
 	"finds": preload("res://look/models/home/finds.gd"),
 	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }

@@ -508,6 +508,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			item.erase(part)
 	Stages.mend(item, said)
 	ClayThings.mend(item, said)
+	BathHouse.mend(item, said)
 
 
 ## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.

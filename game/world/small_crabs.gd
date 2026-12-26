@@ -123,7 +123,7 @@ var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
-var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0)}  ## In the water, up to its eyes.
+var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0), "bath_house": Vector3(0, 0.30, 0.56)}  ## In the water, up to its eyes.
 var _stones_in := 0.0
 var _climb_in := 0.0  ## Seconds until the next may stop for a look round on its way over somebody.
 var _asked: Pal  ## Who was last asked to stand aside.
@@ -971,7 +971,7 @@ func _think(p: Pal) -> void:
 	if close >= 2 and gap > 3.5 - 0.5 * close and randf() < 0.45 or close >= 1 and randf() < 0.12 or close == 3 and _now.seated and gap > 1.6:
 		come(p, {"for": 10.0 if _now.seated else 5.0, "pose": "nap" if close == 3 and _now.seated else ""})
 		return
-	if randf() < 0.16 and _bathes(p):
+	if randf() < (0.34 if _likes_the_pool() else 0.16) and _bathes(p):
 		return
 	if _rules.sim.state.home.items.any(func(t: Dictionary) -> bool: return t.id == "big_teapot") and randf() < 0.20 and _waits_for_the_pot(p):
 		return
@@ -980,9 +980,17 @@ func _think(p: Pal) -> void:
 	go(p, _somewhere(p), {"for": randf_range(2.0, 6.0)})
 
 
+## Warm water, and the evening to sit in it.
+func _likes_the_pool() -> bool:
+	return home != null and _now.light in Cosy.NIGHT and not BathHouse.warm(_rules.sim).is_empty()
+
+
 ## The tin bath is for everybody, one at a time, for as long as they like.
 func _bathes(p: Pal) -> bool:
-	var at := _beside(p, ["tin_bath"], false, true)
+	var of := ["tin_bath"]
+	if _likes_the_pool():
+		of.append(BathHouse.ID)
+	var at := _beside(p, of, false, true)
 	if at.is_empty():
 		return false
 	go(p, at[0], {"on": at[2], "pose": "nap" if randf() < 0.5 else "sway", "for": 24.0})

@@ -207,6 +207,7 @@ func _places_on(item: Dictionary, facing: float) -> Array:
 		return out
 	var node: Node3D = home.things[int(item.uid)]
 	var turn := home.way_out(item)
+	var step: Variant = FurnitureModels.fact("STEP", item.id)
 	return ObjectModels.seats(item.id).map(func(seat: Array) -> Dictionary:
 		var at: Vector3 = node.position + turn * (seat[0] as Vector3)
 		var from: Array[Vector2i] = []
@@ -214,7 +215,7 @@ func _places_on(item: Dictionary, facing: float) -> Array:
 		for t: Vector2i in cells:
 			for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
 				var reach := home.tile_middle(t + d) - at
-				if t + d not in cells and game.open_at_home(t + d) and sim.terrace_of(t + d) == sim.terrace_of(t) and Vector2(reach.x, reach.z).length() < 1.3:
+				if t + d not in cells and game.open_at_home(t + d) and sim.terrace_of(t + d) == sim.terrace_of(t) and Vector2(reach.x, reach.z).length() < (1.3 if step == null else float(step)):
 					from.append(t + d)
 		var free := from.filter(func(t: Vector2i) -> bool: return not taken.has(t))
 		return {"at": at, "face": (turn * Basis(Vector3.UP, seat[1])).get_euler().y, "how": seat[2], "from": free if not free.is_empty() else from, "uid": int(item.uid)}

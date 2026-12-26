@@ -153,6 +153,7 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 		thing.built = built(thing) + 1
 		var done := "%s:%d" % [thing.id, thing.built]
 		Loft.raise(sim, thing)
+		BathHouse.lay(sim, thing)
 		sim.mark_seen("built:" + done)
 		sim.dirty = true
 		sim.happened.emit("built", done)

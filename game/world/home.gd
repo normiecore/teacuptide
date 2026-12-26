@@ -667,7 +667,7 @@ func lamps() -> Array[Vector4]:
 		if not _lamp_points.has(item.id):
 			_lamp_points[item.id] = ObjectModels.lamp_point(item.id)
 		var p: Vector3 = _lamp_points[item.id]
-		if p != Vector3.INF and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
+		if p != Vector3.INF and (item.id != BathHouse.ID or BathHouse.is_warm(item)) and sim.is_on(item) and things.has(int(item.uid)) and not rising.has(int(item.uid)):
 			p *= House.scale_under(sim, item)
 			var beam: Node3D = things[int(item.uid)].get_node_or_null("beam")
 			if beam and beam.visible:  # What a lighthouse lights goes round with its beam.
