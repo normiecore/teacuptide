@@ -110,7 +110,7 @@ static func get_mesh(id: String, dye := "") -> ArrayMesh:
 ## What a flower's colour does to a mesh of this thing.
 static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 	if dye.begins_with("~"):  # One of a kind, see FurnitureModels.
-		return FurnitureModels.script_for(id).own_mesh(id, dye.substr(1))
+		return FurnitureModels.script_for(id.get_slice("~", 0) if PartBuilt.draws(id) else id).own_mesh(id, dye.substr(1))
 	if dye == FurnitureModels.SANDSTONE:
 		return Better.repainted(mesh, _to_sandstone)
 	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))

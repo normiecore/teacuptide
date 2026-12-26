@@ -1029,6 +1029,7 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":
 		out.append_array(shore.lamps())
+	out.append_array(pastimes.named("sailing").lights())
 	pastimes.named("hearth").flicker(out)
 	var from := view.position
 	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
@@ -1041,6 +1042,8 @@ func _lamps() -> Array[Vector4]:
 		glow = stories.sea_glow
 	elif tides.sea_glow != Vector3.ZERO:
 		glow = tides.sea_glow
+	if pastimes.named("sailing").sea_glow != Vector3.ZERO:
+		glow = pastimes.named("sailing").sea_glow
 	look.water.set_shader_parameter("glow_at", glow)
 	return out
 

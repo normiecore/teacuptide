@@ -1,0 +1,21 @@
+{"things": [
+{"id": "sail_boat", "name": "Sailing boat", "short": "Boat", "pocket": "garden", "size": [3, 2], "tags": ["boat"], "turn": 78, "after": [{"seen": "planks_used"}, {"seen": "made:rope"}, {"fished": 8}],
+ "stages": [
+  {"name": "The hull", "about": "You can row out from here, and see your home from the water.", "cost": {"planks": 8, "rope": 3}},
+  {"name": "Mast and sail", "about": "It goes out to the deep water, where other fish are.", "cost": {"planks": 3, "rope": 4, "fibre": 9}},
+  {"name": "The lantern", "about": "You can go out after dark.", "cost": {"copper": 2, "rope": 1, "wax": 2, "glass": 2}, "after": [{"been": "sounding_caves"}, {"been": "washing_cove"}, {"been": "grass_shoulder"}]}],
+ "about": "It stands with its nose to the sea, like somebody by the door with their coat on.",
+ "idea": "We live on something enormous in the middle of the sea, and we've never once been out to look at it. That would take a boat.",
+ "try": {"goal": "Go out in the boat", "say": "Touch the boat and it goes down to the water. I'll mind the garden.", "stuck": "The boat is in the garden. Touch it, and you're off."}}
+], "say": {
+ "company": "You can't both leave. The boat waits until your friends have gone home.",
+ "walking": "{Crab} is on the move, and you'd never catch up. The boat can go out when we're at a shore.",
+ "dark": "It's too dark out there without a light. A lantern at the stern would do it, or wait until morning.",
+ "first": "Touch the water, and the boat goes there.",
+ "sail": "The wind has it now. Further out, the water is deep.",
+ "deep": "It's a long way down here. Somebody may be at home.",
+ "night": "The water lights up wherever you touch it.",
+ "along": "{Crab} is off for a walk. The boat has a rope on it, so you come along.",
+ "home": "Up it goes, dripping, and back on its cradle.",
+ "row": "Row round", "round": "Sail round", "out": "Further out", "in": "Closer in", "cast": "Fish here", "keep": "Bring it home"
+}}

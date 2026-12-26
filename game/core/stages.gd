@@ -25,6 +25,7 @@ extends RefCounted
 
 ## What the rest of the game asks of anything it can make, taken from the first stage.
 static func prepare(objects: Dictionary) -> void:
+	SailBoat.prepare(objects)
 	for id: String in objects:
 		var about: Dictionary = objects[id]
 		if about.has("stages"):

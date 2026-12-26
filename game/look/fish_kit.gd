@@ -8,7 +8,7 @@ extends RefCounted
 ##   top, under: fins on the back and below, each {from, to: z, high: heights along it, sweep: how far it leans back, color, tip}
 ##   tail: {long, wide, fork: 0 is straight, 1 deeply forked, below 0 is round, color, tip}
 ##   side: the fin behind the gill, and low_fin: the pair under it, each [foot, tip, how broad, color, tip color]
-##   marks: laid on both sides. See _marks().
+##   marks: laid on both sides, with "glow" for those that shine. See _marks().
 
 const Reef := preload("res://look/models/animals/reef_fish.gd")
 const RINGS := 16
@@ -108,6 +108,7 @@ static func _marks(m: MeshKit, hull: Array, marks: Array) -> void:
 	for i in marks.size():
 		var k: Dictionary = marks[i]
 		var color := Color(k.color)
+		m.glow = float(k.get("glow", 0.0))  # A light of its own.
 		var proud: float = 0.0008 + 0.0002 * i
 		if k.has("spots"):
 			for s: Array in k.spots:
@@ -131,6 +132,7 @@ static func _marks(m: MeshKit, hull: Array, marks: Array) -> void:
 			for n: int in k.mottle:
 				var z := lerpf(float(hull[0][0]) + 0.006, float(hull[-1][0]) - 0.03, (n + r.randf()) / float(k.mottle))
 				Reef._dot(m, hull, z, r.randf_range(-0.25, 0.92), float(k.large) * r.randf_range(0.6, 1.3), 0.20 * r.randf_range(0.6, 1.3), color, 6, proud)
+	m.glow = 0.0
 
 
 # --- How it moves -------------------------------------------------------------------------------------------------

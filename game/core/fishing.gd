@@ -22,6 +22,7 @@ const SMALL_AFTER := 3  ## Catches until somebody stirs in the rock pools,
 const FAR_AFTER := 8  ## until rings show further out,
 const HEAVY_AFTER := 16  ## and until somebody heavy is thought of, if none has been on the line before.
 const SEA := "sea"  ## Where the strong rod is cast: off the crab's back, while it walks.
+const DEEP := "deep"  ## Out in the boat, once it has a sail (core/sail_boat.gd).
 const STRONGER := 0.4  ## How much of the way to their longest the strong rod brings those who grow to a metre and more,
 const HEAVIER := 0.5  ## and how often. The others are as they always were, so that there are still some who go in a bucket.
 const LARGE := 60.0  ## From this length on, in centimetres, one takes two places,
@@ -244,7 +245,7 @@ static func giant(sim: Sim) -> Dictionary:
 
 ## Whether this one could be carried home, if nobody else is in their arms.
 static func is_giant(fish: Dictionary) -> bool:
-	return not can_go_in(fish) and fish.get("place", "") != SEA
+	return not can_go_in(fish) and fish.get("place", "") not in [SEA, DEEP]
 
 
 static func can_carry(sim: Sim, fish: Dictionary) -> bool:
