@@ -147,7 +147,7 @@
  ],
  "report_to": "hello@dataaustralia.org",
  "taken": ["n_wren", "n_marram"],
- "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", ],
+ "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab", "diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "ship_anchor", "figurehead", ],
  "gestures": [
   [
    "wave",
