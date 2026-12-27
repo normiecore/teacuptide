@@ -117,6 +117,17 @@ The release notes go along with **send**. `what_to_test_friends.txt` and `review
 Playing together can't be switched off from outside the game, as there is no server of ours. To take it away, set
 `friends=false` there and send a new build. Homes are not touched by that. What was built together stays.
 
+## How the game knows of a newer version
+
+On opening, the game reads `teacuptide.com/newest.json` and says once a day at most that a newer version is ready
+(`game/play/newer.gd`). The site passes on the file of that name from the public pages. `scripts/newest.py` writes it from what Apple says can be installed now, in three parts: the
+team's newest build, the builds friends outside the team have, and the version in the App Store. Whoever has a build that friends
+have hears only of a newer one of theirs.
+
+The TestFlight workflow puts it online after a build, once testers can install it. **Run
+[Public pages](https://github.com/normiecore/teacuptide/actions/workflows/pages.yml) by hand** after Apple approves a build for friends,
+after **withdraw**, after expiring a build, and once a version is out in the App Store.
+
 ## A build for the App Store
 
 Choose Run workflow and type the version, such as 1.0.0, in the box. That build has the store's version number, no
@@ -132,6 +143,7 @@ Nothing is submitted to Apple for review: that is done by hand in App Store Conn
 | TestFlight | When started by hand, on tested code on `main`, unless there is a hold | Builds, opens the app in a simulator, signs and uploads |
 | Tester crashes | After every build, or when started by hand | Says how often the newest builds crashed, and where |
 | Release notes | When started by hand | Puts the notes on a build that is out already |
+| Public pages | After every build, when the pages change on `main`, or when started by hand | Puts the privacy, support and invitation pages online, and which version is newest |
 | Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
 
 ## Changing things

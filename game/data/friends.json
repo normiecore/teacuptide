@@ -145,7 +145,7 @@
    "Bay"
   ]
  ],
- "report_to": "hello@dataaustralia.org",
+ "report_to": "hello@teacuptide.com",
  "taken": ["n_wren", "n_marram"],
  "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab", "diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "ship_anchor", "figurehead", ],
  "gestures": [
@@ -314,7 +314,7 @@
   "open": "Open your home to friends, or go and see one of theirs. Everybody who comes is somebody you asked.",
   "who": "What should your friends call you? They'll see this name. A nickname is best, and never your full name.",
   "who_not": "That one can't be shown to friends. Is there another? A nickname is best.",
-  "report": "Is {name} a name nobody should have to read? This opens an email to us, hello@dataaustralia.org, with the name in it and nothing else, for you to send. From now on you'll see another name in its place.",
+  "report": "Is {name} a name nobody should have to read? This opens an email to us, hello@teacuptide.com, with the name in it and nothing else, for you to send. From now on you'll see another name in its place.",
   "report_which": "Which name?",
   "alone": "Your home is open. Ask up to three friends over.",
   "with": "{names} here with you.",
@@ -363,6 +363,8 @@
   "offered": "You hold out a hand to {name}.",
   "holding": "Hand in hand with {name}. Whoever offered leads the way.",
   "let_go": "You let go.",
+  "not_along": "You couldn't stay with {name} just now, so you let go.",
+  "stayed_behind": "{name} couldn't come along just now.",
   "left_gift": "Left for {host}, wrapped up.",
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "no_room_there": "{host} has no room for another parcel just now, so it's back in your satchel.",
@@ -664,6 +666,7 @@
   "hint": "Say something",
   "say": "Say",
   "phrases": "Phrases",
+  "emotes": "Emotes",
   "keyboard": "Keyboard",
   "ask": "Write to each other",
   "about": "Write to each other while you're together? Friends here who turn this on too can read what you write, and you read what they do. It's forgotten when the visit ends. If you're a child, ask a grown-up first.",

@@ -123,7 +123,7 @@ jobs:
       - name: Open the finished app in a simulator
         # The same archive that is signed and uploaded next. It works on a copy. The tests on Linux only pretend to be a phone.
         if: matrix.cloudkit == 1
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - name: Sign and upload
         env:
@@ -178,6 +178,22 @@ jobs:
         with:
           ref: ${{ inputs.commit || github.sha }}
       - run: python3 scripts/release_notes.py send "$BUILD"
+
+  newest:
+    # Only now, when testers can install it, do older versions of the game hear of it. Trouble here doesn't touch the build:
+    # run Public pages by hand afterwards.
+    name: Let the game say there is a newer version
+    needs: notes
+    if: ${{ !inputs.rehearse }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
 
   crashes:
     # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.

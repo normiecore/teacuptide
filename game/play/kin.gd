@@ -337,9 +337,9 @@ func _go_on(one: Critters.One, dt: float) -> void:
 
 ## How much further than one tile the middle of a large thing is from whoever stands beside it.
 func _reach_of(job: Dictionary) -> float:
-	if job.what not in ["fetch", "bring"] or job.uid < 0:
+	var thing: Dictionary = game.sim.by_uid(job.uid) if job.uid >= 0 else {}
+	if thing.is_empty() or job.what not in ["fetch", "bring"] and not BathHouse.is_one(thing):
 		return 0.0
-	var thing: Dictionary = game.sim.by_uid(job.uid)
 	return (Vector2(game.content.size_of(thing.id, int(thing.turn))) - Vector2.ONE).length() * 0.5
 
 

@@ -7,7 +7,7 @@ func _initialize() -> void:
 	Chat.switched_on = true
 	wire.children = ["dee"]
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([off_at_first, turning_on, writing, phrases_too, wrong, away_a_while, a_child, not_read, at_the_front, nonsense, off_again, forgotten])
+	await play([off_at_first, turning_on, writing, emotes, name_stays_clear, phrases_too, wrong, away_a_while, a_child, not_read, at_the_front, nonsense, off_again, forgotten])
 	finish("Chat test")
 
 
@@ -19,8 +19,13 @@ func chat(who: String) -> Chat:
 func press_words(who: String) -> void:
 	await speech_button(who)
 	if field(who):
-		await press_small(who, "Phrases")
+		await to_phrases(who)
 	await press(who, "More")
+
+
+func to_phrases(who: String) -> void:
+	await press_small(who, "Emotes")
+	await press_small(who, "Phrases")
 
 
 func field(who: String) -> LineEdit:
@@ -110,8 +115,58 @@ func writing() -> void:
 	await fits("ann", "a long line")
 
 
+## They take the keyboard's place as pictures, and it comes back once one is done.
+func emotes() -> void:
+	var ids := Friends.gestures().map(func(g: Array) -> String: return g[0])
+	check(ids.all(func(id: String) -> bool: return EmoteIcons.POSES.has(id)) and EmoteIcons.POSES.size() == ids.size(), "each has a picture")
+	field("ben").text_changed.emit("half a")
+	for what: String in ["Dance", "Clap"]:
+		await press_small("ben", "Emotes")
+		check(field("ben") == null and small("ben", "Stretch") != null, "they come up, and the keyboard goes")
+		check(button("ben", "half a") != null, "what was begun is still on show")
+		check(ids.size() == buttons("ben").filter(func(b: Button) -> bool: return b.text == "" and b.get_meta("says", "") in Friends.gestures().map(func(g: Array) -> String: return g[1])).size(), "all of them, without words")
+		await fits("ben", "the emotes")
+		for b: Button in buttons("ben"):
+			check(Rect2(0, 0, 390, 844).encloses(b.get_global_rect()) and b.size.x >= 44.0 and b.size.y >= 44.0, "%s can be touched: %s" % [b.get_meta("says", b.text), b.get_global_rect()])
+		var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
+		var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
+		check(body.y < top and body.y > 70.0, "Ben is in view: %s over %s" % [body, top])
+		if what == "Dance":
+			await picture("ben", "emotes")
+		await press_small("ben", what)
+		check(phones.ben.main.person.gesture == what.to_lower(), "Ben does it: %s" % phones.ben.main.person.gesture)
+		check(field("ben") == null, "and is seen doing it first")
+		await until(func() -> bool: return company("ann").people.ben.person.gesture == what.to_lower(), "and Ann sees it")
+		await until(func() -> bool: return field("ben") != null and field("ben").has_focus(), "then the keyboard comes back", 4.0)
+		check(field("ben").text == "half a" and field("ben").caret_column == 6, "with what was begun")
+	await press_small("ben", "Emotes")
+	await press_small("ben", "Bow")
+	phones.ben.main.hud.close()
+	await wait(3.0)
+	check(field("ben") == null, "it doesn't come back once the player has put it all away")
+	await speech_button("ben")
+	chat("ben").draft = ""
+
+
+## At the top of the screen there is no room over the name.
+func name_stays_clear() -> void:
+	var c: Company = company("ben")
+	var g: Company.Guest = c.people.ann
+	var main: Node = phones.ben.main
+	main.hud.close()
+	await until(func() -> bool: return chat("ann").write("ahhhhhh") == "", "Ann writes")
+	await until(func() -> bool: return sees("ben", "ann", "ahhhhhh") and g.words.visible, "Ben sees it")
+	var safe: Vector2 = main.hud._safe
+	for down: float in [0.0, 60.0, 120.0]:  # As if the screen began lower, until the head is close under its edge.
+		main.hud._safe.x = main.view.unproject_position(g.person.global_transform * Vector3(0, 1.72, 0)).y - 100.0 + down * 0.5
+		c._place_words()
+		check(not Rect2(g.words.position, g.words.size + Vector2(0, Company.TAIL - 3.0)).intersects(Rect2(g.name.position + Vector2(0, 5), g.name.size - Vector2(0, 10))), "the bubble and its tail leave the name alone, %s: %s %s" % [down, g.words.get_rect(), g.name.get_rect()])
+	main.hud._safe = safe
+	await speech_button("ben")
+
+
 func phrases_too() -> void:
-	await press_small("ben", "Phrases")
+	await to_phrases("ben")
 	check(field("ben") == null and button("ben", "Wave") != null and button("ben", "It's lovely here") != null, "the phrases take the keyboard's place")
 	await wait(0.4)
 	await picture("ben", "phrases")
@@ -121,25 +176,32 @@ func phrases_too() -> void:
 		await until(func() -> bool: return sees(who, "ben", "It's lovely here"), "a phrase reaches everybody")
 	await speech_button("ben")
 	field("ben").text_changed.emit("half a")
-	await press_small("ben", "Phrases")
+	await to_phrases("ben")
 	await press("ben", "More")
 	await fits("ben", "all phrases")
 	await picture("ben", "all")
 	await press("ben", "Back")
 	await press_small("ben", "Keyboard")
+	await wait(0.3)
 	check(field("ben") != null and field("ben").text == "half a", "what was begun is still there")
 	chat("ben").draft = ""
 	phones.ben.main.hud.close()
 
 
-func press_small(who: String, says: String) -> void:
-	await wait(0.4)
+func small(who: String, says: String) -> Button:
 	for b: Button in buttons(who):
 		if b.get_meta("says", "") == says:
-			await tap_at(who, b.get_global_rect().get_center())
-			await wait(0.4)
-			return
-	check(false, "%s has no small button %s" % [who, says])
+			return b
+	return null
+
+
+func press_small(who: String, says: String) -> void:
+	await wait(0.4)
+	var b := small(who, says)
+	check(b != null, "%s has no small button %s" % [who, says])
+	if b:
+		await tap_at(who, b.get_global_rect().get_center())
+		await wait(0.4)
 
 
 func wrong() -> void:

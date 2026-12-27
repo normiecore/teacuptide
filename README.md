@@ -81,8 +81,8 @@ first two change, and players see none of them.
   cards as pictures. `friend_code` on the card is set once the player has one.
 - The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
   it, and the policy on the store page, together with anything that alters what leaves the phone.
-- The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file, and
-  put online by `.github/workflows/pages.yml` when they change on main. Nothing else in here is published that way.
+- The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file. They are
+  at teacuptide.com, and are put there before a change to them is merged. `.github/workflows/pages.yml` keeps the old addresses, which only send people on.
 - App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
   of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
 - Whether a page fits every iPhone: `look_over_test` opens each one on both shapes at the usual and the largest words, and names
