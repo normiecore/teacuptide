@@ -237,7 +237,9 @@ static func _plant(n: Nature, id: String, stage: int, p: Vector3, size: float, b
 	var there := Transform3D(Basis(Vector3.UP, n.rng.randf() * TAU).scaled(Vector3.ONE * size), p)
 	n.put_wild(id, stage, there, FINE / size)
 	if bearing:
-		n.put_wild(id, stage, there, FINE / size, true)
+		n.put_wild(id, stage, there.translated(Nature.FRUIT_FOOT) if id == "pandanus" else there, FINE / size, true)
+		if id == "pandanus":  # It can be picked.
+			n.shore().bearing(p, there * PlantModels.gift(id).get_aabb().get_center(), [])
 
 
 ## Puts `draw` down `count` times round the pan, thick near it and thin further out, and off the way in, the beds and
