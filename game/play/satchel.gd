@@ -24,7 +24,7 @@ const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about 
 
 var game: Node
 const Finds := preload("res://look/models/home/finds.gd")
-const ERRANDS := ["carry", "lump"]  ## What somebody has on their mind to do something with. It lies before all else.
+const ERRANDS := ["carry", "lump", "broken"]  ## What somebody has on their mind to do something with. It lies before all else.
 const LASTING := ["dish", "stored", "potted", "keepsake", "seed"]  ## What gets a daisy when it is new in the satchel.
 const SUGGESTED := 6  ## At most this many things to make lie in the satchel itself. All of them are behind "Make".
 const MOST_COUNTS := 5  ## Counts of materials that lie side by side at their full size.
@@ -227,6 +227,9 @@ func _lay_out() -> void:
 	if SeaFinds.in_bag(game.sim) and not game.sea_lumps.lies_at_home():
 		var lump := face_of("lump", SeaFinds.lump(game.sim).id)
 		_add("lump", SeaFinds.lump(game.sim).id, lump[0], "to mend" if SeaFinds.is_clean(SeaFinds.lump(game.sim)) else "to clean", lump[1])
+	var broken := Plates.waiting(game.sim)
+	if not broken.is_empty() and not game.together.away.on():
+		_add("broken", broken[0], face_of("broken", broken[0])[0], "%d to mend" % broken.size(), game.words.plates.name)
 	if Fishing.is_along(game.sim):
 		_add("rod", "rod", pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod"), "%d of %d" % [Fishing.filled(game.sim), Fishing.room(game.sim)], "Rod")
 	if Fleece.has_basket(game.sim) and Fleece.have(game.sim) > 0 and not game.together.away.on():
@@ -708,6 +711,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id) or Either.second(game.content, id).has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
 	if thing.kind == "lump":
 		return {"says": game.words.sea_lumps.bench} if game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() else {}
+	if thing.kind == "broken":
+		return {"says": game.words.plates.mend} if game.plate_finds.can_be_mended() else {}
 	if thing.kind == "wool":  # Spun and knitted at the basket. Out here it is only counted.
 		return {}
 	if thing.kind == "rod":
@@ -761,6 +766,10 @@ func _do() -> void:
 	if thing.kind == "lump":
 		_touching = false
 		game.sea_lumps.to_bench()
+		return
+	if thing.kind == "broken":
+		_touching = false
+		game.plate_finds.to_mend()
 		return
 	if thing.kind == "rod":
 		_do_with_rod()
@@ -1063,6 +1072,9 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 			var clean: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
 			picture = _find_picture(id) if clean else pictures.get("lump")
 			called = SeaFinds.all()[id].name if clean else game.words.sea_lumps.name
+		"broken":
+			picture = _broken_picture(id)
+			called = game.words.plates.name
 		"wool": picture = GarmentShape.ball(Knitted.NATURAL, false)
 		"rod":
 			picture = pictures.get("rod_pail" if Fishing.has(game.sim, "pail") else "rod")
@@ -1097,8 +1109,21 @@ func _plate_picture(id: String) -> Texture2D:
 	return pictures.get(id)
 
 
+func _broken_picture(id: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	if not pictures.has("broken:" + id) and not pictures.is_empty():
+		_paint_broken(id)
+	return pictures.get("broken:" + id)
+
+
+func _paint_broken(id: String) -> void:
+	await Thumbs.add(game.hud.thumbs, game.look, self, "broken:" + id, [[PlateModels.heap(id)], 0.60, 0.20], null)
+	if game.hud.cloth.open and mode == "":
+		fill()
+
+
 func _paint_plate(id: String) -> void:
-	await Thumbs.add(game.hud.thumbs, game.look, self, id, [[FoodModels.plate(id)], 0.42, 0.02], null)
+	await Thumbs.add(game.hud.thumbs, game.look, self, id, [[PlateModels.shown(FoodModels.plate(id))], 0.42, 0.36], null)
 	if game.hud.cloth.open and (mode in ["", "shelf"] or mode.begins_with("home:")):
 		fill()
 
@@ -1409,7 +1434,7 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind in ["carry", "lump", "material", "rod", "wool"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
+	if thing.kind in ["carry", "lump", "broken", "material", "rod", "wool"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -1523,6 +1548,7 @@ func _tell(thing: Dictionary) -> void:
 		"lump":
 			var found: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
 			game.hud.say("%s %s" % [SeaFinds.all()[thing.id].clean, game.words.sea_lumps.mend] if found else game.words.sea_lumps.about, 6.0)
+		"broken": game.hud.say(game.words.plates.about if game.plate_finds.can_be_mended() or game.mode == game.Mode.SHORE else game.words.plates.bench, 6.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
 			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)

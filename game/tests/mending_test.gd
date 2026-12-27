@@ -32,6 +32,11 @@ func play() -> void:
 		await all_plates()
 
 
+## These are mended, and this one lies open on the tray.
+func begun(plates: Array, on: String) -> void:
+	m.kept().merge({"plates": plates, "on": on, "on_n": plates.size(), "open": true, "at": [], "order": []}, true)
+
+
 # --- The test ---------------------------------------------------------------------------------------------------------
 
 
@@ -120,6 +125,7 @@ func rules() -> void:
 	await tap_at(main.pastimes._button.position + main.pastimes._button.size * 0.5)
 	await wait(1.0)
 	check(not m.on, "the button leaves")
+	m.kept().found.append("whale_moon")  # Another has been found meanwhile.
 	await sit()
 	while not m._order.is_empty() and failures.is_empty():
 		await slide_home(m._order[0])
@@ -138,21 +144,19 @@ func rules() -> void:
 	await tap_at(place_on_screen())
 	await until(func() -> bool: return m.now == m.Now.MENDING, "a touch takes the cloth off")
 	check(m._pieces.size() >= 7 and m._id() == "whale_moon", "the second plate is another one")
-	# Many plates later. They begin again, broken another way.
+	# Many plates later, in a home from when they began again, broken another way.
 	main.pastimes.leave()
-	m.kept().plates = PlateModels.IDS.duplicate()
-	m.kept().open = true
-	m.kept().at = []
+	begun(PlateModels.IDS.duplicate(), "crab_tree")
 	await through_file()
 	await sit()
-	check(m._id() == "crab_tree", "after the last they begin again")
+	check(m._id() == "crab_tree" and m._pieces.size() == Plates.pieces(12), "the one that had come round again is still there")
 	check(PlateModels.broken(12, 8).shapes != PlateModels.broken(0, 8).shapes, "broken another way")
 	check(m._rack.all(func(p: Variant) -> bool: return p != null), "with four in the rack")
 	main.view.still = true  # With less movement nothing flies.
 	while not m._order.is_empty() and failures.is_empty():
 		await slide_home(m._order[0])
 		await wait(0.5)
-	await until(func() -> bool: return m.now == m.Now.COVERED, "it goes on with less movement, too")
+	await until(func() -> bool: return m.now == m.Now.EMPTY, "it goes on with less movement, too, and that was the last")
 	main.view.still = false
 	check(m.kept().plates.size() == 13, "thirteen kept")
 	main.pastimes.leave()
@@ -191,8 +195,7 @@ func picture(what: String) -> void:
 
 
 func garden() -> void:
-	m.kept().plates = ["heron", "octopus_tea", "own_crab", "whale_moon"]
-	m.kept().open = true
+	begun(["heron", "octopus_tea", "own_crab", "whale_moon"], "wave")
 	main.pastimes.begin()
 	await wait(1.5)
 	await picture("garden")
@@ -203,7 +206,7 @@ func garden() -> void:
 	main.hud.hush()
 	await near("beside", {"yaw": 0.75, "pitch": 0.35, "distance": 5.0, "fov": 38.0, "lift": 0.0})
 	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
-	m.kept().plates = []
+	begun([], "crab_tree")
 	main.pastimes.begin()
 	await wait(0.5)
 
@@ -268,8 +271,7 @@ func mend() -> void:
 func short_film() -> void:
 	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
 	m.kept().told = true
-	m.kept().plates = ["crab_tree", "octopus_tea", "own_crab", "gulls_teapot", "heron"]
-	m.kept().open = true
+	begun(["crab_tree", "octopus_tea", "own_crab", "gulls_teapot", "heron"], "tortoise_town")
 	m.kept().at = []
 	main.pastimes.begin()
 	await wait(0.5)
@@ -336,8 +338,7 @@ func reach(to: Vector2, seconds: float) -> void:
 
 func at_light(which: String) -> void:
 	light(which)
-	m.kept().plates = ["heron", "octopus_tea", "own_crab", "whale_moon"]
-	m.kept().open = true
+	begun(["heron", "octopus_tea", "own_crab", "whale_moon"], "wave")
 	m.kept().at = []
 	main.pastimes.begin()
 	await wait(2.0)
@@ -356,8 +357,7 @@ func at_light(which: String) -> void:
 func all_plates() -> void:
 	for i in 12:
 		main.pastimes.leave()
-		m.kept().plates = PlateModels.IDS.slice(0, i)
-		m.kept().open = true
+		begun(PlateModels.IDS.slice(0, i), PlateModels.IDS[i])
 		m.kept().at = []
 		main.pastimes.begin()
 		await wait(0.5)
