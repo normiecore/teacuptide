@@ -478,6 +478,8 @@ func _lived_in() -> Dictionary:
 	var stems := [{"id": "ginger", "turn": 0.4, "lean": 0.3, "long": 0.4, "bend": 0.1}, {"id": "k_blue_feather", "turn": 2.0, "lean": 1.0, "long": 0.1, "bend": -0.5}]
 	shelf.pots[0].thing.look.stems = stems.duplicate(true)
 	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl", "japan"), "glaze": "white", "ware": "tobikanna"}).merged({"stems": stems.duplicate(true)})})
+	h.bag.stored_items.append({"id": "paper_lantern", "from_place": "long_sand", "skin": null, "parts": [{"id": "gift:pigface"}, {"id": "gift:ginger"}]})
+	h.bag.stored_items.append({"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "woven": ["ginger", "white"], "parts": [{"id": "clay_cup", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"})}, {"id": "clay_plate", "from_place": "long_sand", "skin": null}]})
 	h.flowers = {"stems": 12, "back": {"pigface": 2}}
 	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
 	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
@@ -501,7 +503,8 @@ func _lived_in() -> Dictionary:
 	h.brought = {"norris": {"id": "coast_rosemary", "place": "sounding_caves", "given_utc": now - 90000.0, "heard": true}, "monty": {"id": "blue_glory", "place": "green_pool", "given_utc": now - 50.0, "heard": false}}
 	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
 		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
-		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}
+		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}},
+		"tree_1_3": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "turn": 1, "on": true, "woven": ["ginger"], "parts": [{"id": "clay_cup"}, {"id": "clay_bowl"}], "holds": {"kind": "dish", "id": "jam"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.album = {"next": 3, "cards": [{"uid": 1, "t": now - 90.0, "what": "ride", "who": ["crab:1", "crab:2"], "words": "The best seat", "place": "home", "again": "{}"},

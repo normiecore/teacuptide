@@ -166,7 +166,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			if plain and Named.all().has(who) and (not told.has(who) or NeighbourSpots.model(who) != plain.id):
 				plain.visible = false
 	for id: String in s.ones.keys():
-		if not told.has(id) and not _is_seen(s, id):
+		if not told.has(id) and not _is_seen(s, id) and not game.wild.company.has(id):
 			s.take_away(id)
 	for id: String in told:
 		var to: Dictionary = told[id]
@@ -174,7 +174,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		if node and NeighbourSpots.model(id) != node.id:  # They have a drawing of their own.
 			node = null
 		var one: NeighbourSpots.One = s.ones.get(id)
-		if one and one.held:
+		if one and (one.held or game.wild.company.has(id)):
 			continue
 		var moved := false
 		var fresh := not s.has(id) or node != null and one.node != node and not one.mine
