@@ -1,9 +1,16 @@
 name: Public pages
 
 # The privacy policy, the support page and the page an invitation opens are at teacuptide.com. This keeps their old addresses, which
-# send people on: only what scripts/public_pages.py --old makes. Needs Settings > Pages > Source set to GitHub Actions, once.
+# send people on: only what scripts/public_pages.py --old makes. Beside them is newest.json, which teacuptide.com passes on
+# and from which the game learns that a newer version can be installed (scripts/newest.py). The TestFlight workflow runs this
+# once testers can install a build. Needs Settings > Pages > Source set to GitHub Actions, once.
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      ASC_KEY_ID: {required: true}
+      ASC_ISSUER_ID: {required: true}
+      ASC_KEY_P8: {required: true}
   push:
     branches: [main]
     paths:
@@ -25,14 +32,40 @@ concurrency:
   group: pages-${{ github.ref }}
 
 jobs:
+  newest:
+    # A job of its own and never for a pull request, so no code that isn't on main sees Apple's keys.
+    name: Ask Apple which version people can install
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      newest: ${{ steps.ask.outputs.newest }}
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: ask
+        run: |
+          newest="$(python3 scripts/newest.py)"
+          echo "$newest"
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+
   make:
     name: Make the pages
+    needs: newest
+    if: ${{ !cancelled() && (needs.newest.result == 'success' || needs.newest.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/public_pages.py build/site
       - run: python3 scripts/public_pages.py --old build/pages
+      - if: needs.newest.outputs.newest != ''
+        env:
+          NEWEST: ${{ needs.newest.outputs.newest }}
+        run: printf '%s\n' "$NEWEST" > build/pages/newest.json
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/pages
@@ -40,7 +73,7 @@ jobs:
   publish:
     name: Put them online
     needs: make
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.make.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
