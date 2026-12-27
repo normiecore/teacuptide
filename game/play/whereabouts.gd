@@ -103,7 +103,7 @@ func hide() -> void:
 
 
 func talking_to() -> String:
-	return game.neighbours.talking_to if game.neighbours.talking_to != "" else game.neighbours.bringing.waits()
+	return game.neighbours.talking_to
 
 
 func _all() -> Array:
@@ -142,7 +142,6 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 	var inside := s.get_parent()
 	if inside is Shore:  # Dressed anew, its animals are other ones.
 		asked += " %s" % [inside.animals.values().map(func(n: Node) -> int: return n.get_instance_id())]
-		asked += " %s" % [inside.own_seats]
 	elif _told.has(place):  # Something put down where one of them stays, and they find another place. In a full garden there may be none.
 		asked += " %s" % [_told[place].values().map(func(to: Dictionary) -> bool: return to.at is Vector2i and PoolDays._is_free(game.sim, to.at))]
 	_light_the_night(place, s)
@@ -151,14 +150,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		_told[place] = {}
 		for who: GDScript in HERE:
 			_told[place].merge(who.here(game.sim, place, game.light_now()))
-		if inside is Shore:
-			_offer_seat(inside, _told[place])
 	var told: Dictionary = _told[place]
-	if not game.tea_guests.guests.is_empty():
-		told = told.duplicate()
-		for id: String in _told[place]:  # Whoever is having tea is nowhere else.
-			if game.tea_guests.has(id):
-				told.erase(id)
 	if inside is Shore:  # The plain ones only stood in for them. They would be there twice, or while they are somewhere else.
 		for called: String in AT_HOME:
 			var who: String = AT_HOME[called]
@@ -166,7 +158,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			if plain and Named.all().has(who) and (not told.has(who) or NeighbourSpots.model(who) != plain.id):
 				plain.visible = false
 	for id: String in s.ones.keys():
-		if not told.has(id) and not _is_seen(s, id) and not game.wild.company.has(id):
+		if not told.has(id) and not _is_seen(s, id):
 			s.take_away(id)
 	for id: String in told:
 		var to: Dictionary = told[id]
@@ -174,7 +166,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		if node and NeighbourSpots.model(id) != node.id:  # They have a drawing of their own.
 			node = null
 		var one: NeighbourSpots.One = s.ones.get(id)
-		if one and (one.held or game.wild.company.has(id)):
+		if one and one.held:
 			continue
 		var moved := false
 		var fresh := not s.has(id) or node != null and one.node != node and not one.mine
@@ -204,24 +196,6 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 			Whereabouts.match_far(one.node, inside.is_far)
 		if fresh:
 			one.manner = StrandNight.manner(game.sim, id, now)
-
-
-## Whether somebody with a name is on one of these seats.
-func sits_on(place: String, seats: Array) -> bool:
-	return is_instance_valid(spots.get(place)) and spots[place].ones.values().any(func(one: NeighbourSpots.One) -> bool:
-		return seats.any(func(s: Dictionary) -> bool: return one.node.position.distance_to(s.at) < 0.3))
-
-
-## On every other visit these sit on something the player has put out where they live, unless they have news.
-const SITTERS := {"dunes": "nettle"}
-
-
-func _offer_seat(shore: Shore, told: Dictionary) -> void:
-	var who: String = SITTERS.get(shore.place, "")
-	var free: Array = shore.own_seats.filter(func(s: Dictionary) -> bool: return s.kind == "stool")
-	if free.is_empty() or not told.has(who) or not told[who].at is Vector2i or int(game.sim.state.visit.number) % 2 == 1 or Named.manner(game.sim, who, game.clock.now()) in ["news", "not_yet"]:
-		return
-	told[who] = told[who].merged({"at": free[0].at, "yaw": free[0].yaw, "act": "", "acts": []}, true)
 
 
 ## The one night on Long Sand, when evening comes with the player on the beach already, and once more from the beginning when
@@ -296,14 +270,6 @@ func node_of(id: String) -> Node3D:
 		if AT_HOME[called] == id and game.shore == null and not game.rooms.on() and game.home.animals.has(called) and game.home.animals[called].visible:
 			return game.home.animals[called].get_child(0)
 	return null
-
-
-## The place somebody is in, if the player can see them there, or "".
-func where_is(id: String) -> String:
-	for place: String in spots:
-		if is_instance_valid(spots[place]) and spots[place].has(id) and spots[place].is_visible_in_tree():
-			return place
-	return ""
 
 
 ## Tiles that somebody with a name stands on, where the player is, for others to walk round.

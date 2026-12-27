@@ -65,24 +65,11 @@ static func remove(sim: Sim, id: String) -> void:
 ## Whether anything at home or in the satchel shows it. `but` is the uid of a thing that doesn't count.
 static func is_shown(sim: Sim, id: String, but := -2) -> bool:
 	for item: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
-		if Layered.parts(item).any(func(p: Variant) -> bool: return p is Dictionary and int(item.get("uid", -1)) != but and of_thing(p) == id):  # Framed.
-			return true
 		if item.get("look") is Dictionary and int(item.get("uid", -1)) != but:
 			for value: Variant in item.look.values():
 				if value is String and value == id or value is Array and value.any(func(v: Variant) -> bool: return v is String and (v == id or v.ends_with(":" + id))):
 					return true
 	return false
-
-
-## The player's own picture on this thing or on what it is made of, as its id, or "".
-static func of_thing(item: Dictionary) -> String:
-	var look: Variant = item.get("look")
-	if item.get("id") == "painting" and look is Dictionary and look.get("painting") is String:
-		return look.painting
-	for part: Variant in Layered.parts(item):
-		if part is Dictionary and of_thing(part) != "":
-			return of_thing(part)
-	return ""
 
 
 ## The middle of a picture as dabs. Pale or dark ones are stretched, so that every painting has some of each.

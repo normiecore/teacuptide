@@ -87,8 +87,6 @@ func begin() -> void:
 		_make()
 	_root.visible = _is_here()
 	var had: Dictionary = kept()
-	if had.get("seen") is Array and had.seen.size() > 1 and not game.sim.seen("cup_twice"):  # A home from before the rod came off.
-		game.sim.mark_seen("cup_twice")
 	stage = ROD
 	_bite.stop()  # Nothing of a pull at the home that was open before.
 	_quick = false
@@ -230,8 +228,6 @@ func _fill() -> void:
 	var seen: Array = kept().get_or_add("seen", [])
 	inside = CupScenes.choose(_place_name(), game.light_now(), seen, _quick)
 	seen.append(inside)
-	if seen.size() > 1:
-		game.sim.mark_seen("cup_twice")
 	while seen.size() > 40:
 		seen.pop_front()
 	_quick = false
@@ -325,8 +321,6 @@ func gap_to(at: Vector2) -> float:
 	var cup: Vector3 = _cup.global_transform * Vector3(0, 2.0, 0)
 	if not is_hidden(cup):
 		best = game.screen_gap(cup, at) / clampf(game.screen_gap(cup + game.view.global_transform.basis.x * 0.5, game.view.unproject_position(cup)), 22.0, 32.0)
-	if is_away():
-		return best
 	var grip: Vector3 = _rod.global_transform * Vector3(-0.05, 0.30, 0)
 	if not is_hidden(grip):
 		best = minf(best, game.screen_gap(grip, at) / 24.0)
@@ -347,8 +341,6 @@ func idea() -> Dictionary:
 
 
 func began() -> void:
-	if is_away():  # Whoever comes for the cup has brought the rod.
-		bring_back()
 	_idle = 0.0
 	_held = false
 	_look = game.home.to_local(game.view._focus)
@@ -375,7 +367,7 @@ func _sit() -> void:
 	if here == tile and game.walker.is_seated() and game.person.position.distance_to(SEAT.origin) < 0.1:
 		return
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
-		if on or game.pastimes.named("open_sea").on:
+		if on:
 			game.walker.take_seat(SEAT, "sit"))
 
 
@@ -443,10 +435,6 @@ func step(dt: float) -> void:
 			_root.visible = true
 		return
 	now += dt
-	_tell_of_rod()
-	if is_away() or game.pastimes.named("open_sea").on:  # That has a rod of its own on this foot.
-		_stand_alone()
-		return
 	if not on and game.shore and stage == ROD and low == goal:
 		return
 	var turned := 0.0 if on or stage != ROD or low > 0.0 or goal > 0.0 else ASIDE
@@ -836,62 +824,6 @@ func on_water(at: Vector2) -> Vector3:
 ## Down into the sea, while it hangs there. Up again comes by itself, and somebody pulling says when.
 func trail() -> Dictionary:
 	return {"id": "cup", "path": across([[0.62, 0.34], [0.62, 0.60]])} if stage == ROD and inside == "" and goal == 0.0 and low < 0.05 else {}
-
-
-## Whether the rod has gone along in the bag. The cup waits on its stone.
-func is_away() -> bool:
-	return Fishing.is_along(game.sim)
-
-
-func _stand_alone() -> void:
-	_cup.transform = _standing()
-	for gone: Node3D in [_rod, _string, _sling, _rings, _drops, _pour]:
-		gone.visible = false
-
-
-func bring_back() -> void:
-	Fishing.take_along(game.sim, false)
-	on_foot()
-	game.sound.effect("wood" if game.sound.has("wood") else "tap", 0.9, 0.5)
-
-
-## The rod with the cup on it stands where it always did.
-func on_foot() -> void:
-	_rod.visible = true
-	_string.visible = true
-	_sling.visible = true
-	_rod.rotation.y = ASIDE
-	_tip_was = Vector3.INF
-	_place(0.0)
-
-
-## Said by Nipper when it is the turn of it, once, and only at home, where the rod is.
-func _tell_of_rod() -> void:
-	if not Fishing.is_open(game.sim) or game.mode != game.Mode.HOME or Fishing.of(game.sim).told.has("open"):
-		return
-	Fishing.of(game.sim).told.open = true
-	game.sim.dirty = true
-	game.nipper.later(game.words.fishing.open)
-
-
-func also() -> Dictionary:
-	if game.pastimes.named("open_sea").is_open() and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held:
-		return {"say": game.words.fishing.sea, "do": game.pastimes.named("open_sea").start}
-	return {"say": game.words.fishing.along, "do": _take_along} if Fishing.is_open(game.sim) and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held else {}
-
-
-## Off its foot and into the bag, with the bucket. The cup stays.
-func _take_along() -> void:
-	var flying: MeshInstance3D = game.look.put_mesh(FishingModels.rod(), game, Vector3.ZERO, false)
-	flying.global_position = _rod.global_position
-	Fishing.take_along(game.sim)
-	_stand_alone()
-	leave()
-	game.sound.effect("rope", 1.1, 0.5)
-	game.into_satchel(flying, flying.queue_free)
-	var told: Dictionary = Fishing.of(game.sim).told
-	game.hud.say(game.words.fishing.taken_again if told.has("taken") else game.words.fishing.taken, 3.0 if told.has("taken") else 7.0)
-	told.taken = true
 
 
 ## Down, up and out, one after another for as long as anybody likes.

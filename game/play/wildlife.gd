@@ -193,25 +193,6 @@ func _settle_in(beach: Shore) -> Critters:
 	return c
 
 
-## The player has put something out ashore, or taken it in. Whoever sat on what is gone goes elsewhere.
-func new_seats(beach: Shore) -> void:
-	for on: Shore in ashore:
-		if not is_instance_valid(on) or on != beach and on.aside != beach:
-			continue
-		var c: Critters = ashore[on]
-		var had: Array = c.seats.filter(func(s: Dictionary) -> bool: return s.has("own"))
-		c.seats = Haunts.of(on)
-		c.unseat(had)
-		for one: Critters.One in c.ones:
-			if one.seat.has("own") and one.seat in had and one.seat not in c.seats and one.flight.is_empty():
-				c.lose_seat(one)
-
-
-func sits_on(beach: Shore, id: String) -> bool:
-	return ashore.keys().any(func(on: Shore) -> bool: return is_instance_valid(on) and (on == beach or on.aside == beach) \
-			and ashore[on].ones.any(func(one: Critters.One) -> bool: return one.seat.get("own", "") == id and not one.flight.has("away")))
-
-
 ## Puts out whoever is about, once for each visit and time of day. While somebody is there to see it, nobody comes or goes.
 func _lay_out(beach: Shore, c: Critters) -> void:
 	var light: String = game.light_now()
@@ -570,7 +551,6 @@ func _meet_up_close(one: Critters.One, where: Critters) -> bool:
 ## Says something about it, and strolls over if it is a way off. Never right up to it: that is for the animal to decide.
 func _touch(one: Critters.One, where: Critters) -> void:
 	one.noted = true
-	game.album.touch(one.node, Callable())
 	if not _meet_up_close(one, where):
 		tell(one.id, one.kind)
 	var person: Vector3 = game.person.position

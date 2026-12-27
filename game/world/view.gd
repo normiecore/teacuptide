@@ -8,7 +8,6 @@ const SHOTS := {
 	"home": {"yaw": -0.42, "pitch": 0.50, "distance": 23.0, "fov": 45.0, "lift": 0.2},
 	"room_hut": {"yaw": -0.66, "pitch": 0.60, "distance": 19.6, "fov": 38.0, "lift": 0.0},
 	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
-	"room_loft": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
 	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": -1.6},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
 	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},
@@ -34,10 +33,8 @@ const SHOTS := {
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
 const LIMITS := {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
-	"home_grown": [0.34, 2.3, 0.16, 1.35, 15.0],  # Of a crab whose shell has grown (core/grown.gd).
 	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
 	"room_cottage": [0.30, 1.25, 0.20, 1.35, 4.0],
-	"room_loft": [0.30, 1.25, 0.20, 1.35, 4.0],
 	"lift": [0.7, 1.6, 0.05, 1.0, 0.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
@@ -59,7 +56,6 @@ const LIMITS := {
 
 const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.
-const WHOLE := 0.7  ## Metres below the point it circles that it still looks over a hill at, so that more than a hat shows.
 const BLINK := 0.2  ## Seconds the old picture is held while the next view is made ready behind it.
 const MELT := 0.5  ## Seconds it then takes to melt into that.
 const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
@@ -67,7 +63,6 @@ const QUICK := 1.1  ## Radians a second, above which a sweep is quick.
 
 var _climbed := []  ## What _climb was last asked and what it said.
 var shot := "home"
-var grown := 0  ## How far the giant crab has grown.
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
 var zoom := 1.0
@@ -88,7 +83,6 @@ var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
-var nearer := 1.0  ## See come_near().
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -99,7 +93,6 @@ var _slide := Vector3.ZERO
 var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
-var borrowed := {}  ## How the player had it, as kept() gives it, while they are being shown something (play/look_in.gd).
 var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
 var _easing: Tween
 
@@ -119,16 +112,7 @@ func want() -> Dictionary:
 
 
 func limits() -> Array:
-	var out: Array = LIMITS.home_grown if shot == "home" and grown > 0 else reach if shot == "framed" else LIMITS.get(shot, [])
-	return out if nearer == 1.0 or out.is_empty() else [out[0] * nearer] + out.slice(1)
-
-
-## How much nearer than usual two fingers can bring it: 1 is as usual. Set by play/postcards.gd while a card is held up, and
-## afterwards the view goes back to as near as it may be.
-func come_near(times: float) -> void:
-	nearer = times
-	if times == 1.0 and can_move():
-		zoom = maxf(zoom, limits()[0])
+	return reach if shot == "framed" else LIMITS.get(shot, [])
 
 
 ## One finger: the near side of the scene follows it.
@@ -178,9 +162,6 @@ func reframe(to: String) -> void:
 
 ## To a view made up on the spot, from wherever it is now. See `framed`.
 func frame(what: Dictionary, how_far := []) -> void:
-	for t: Tween in [_swinging, _easing]:  # Or it would go on moving this one.
-		if t:
-			t.kill()
 	framed = what
 	reach = how_far
 	shot = "framed"
@@ -201,7 +182,7 @@ func frame(what: Dictionary, how_far := []) -> void:
 
 ## What the player's own hand has done to this view, to give to unframe() later.
 func kept() -> Dictionary:
-	return borrowed.duplicate() if not borrowed.is_empty() else {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
+	return {"turn": turn, "tilt": tilt, "zoom": zoom, "slide": slide}
 
 
 ## Back from such a view to the one before, just as the player had it, from wherever it is now.
@@ -278,22 +259,6 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 	_easing = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for what: String in where:
 		_easing.tween_property(self, what, where[what], seconds)
-
-
-## The same, slowly, to something the player wants to see. Where that would be a wide sweep it melts instead, and with less
-## movement always. Returns whether it is on its way, and not there already behind the old picture.
-func glide(where: Dictionary, seconds: float) -> bool:
-	if _swinging:
-		_swinging.kill()
-	if _easing:
-		_easing.kill()
-	if still or absf(where.turn - turn) > WIDE:
-		for what: String in where:
-			set(what, where[what])
-		blink()
-		return false
-	ease_to(where, seconds)
-	return true
 
 
 func recentre() -> void:
@@ -410,10 +375,9 @@ func _steeper(from: Vector3, flat: Vector3, far: float, pitch: float) -> float:
 	var reach := minf(far * cos(pitch), 24.0)
 	var d := 0.6
 	while d < reach:
-		var low := from.y - WHOLE * smoothstep(1.2, 3.0, d)  # Further off than a step in the ground, it sees over it to their feet.
 		for k: float in [-1.0, 0.0, 1.0]:
-			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - low, d * 0.96))  # The top may be between two steps.
-		d += 0.4 if d < 14.0 else 0.8  # Rocks have steep sides.
+			least = maxf(least, atan2(float(sight.call(from + flat * d + side * k)) + 0.15 - from.y, d))
+		d += 0.4 if d < 6.0 else (0.6 if d < 14.0 else 1.2)
 	return minf(least, STEEPEST) - pitch if least > pitch and pitch < STEEPEST else 0.0
 
 

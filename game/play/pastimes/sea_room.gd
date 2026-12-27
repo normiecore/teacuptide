@@ -131,10 +131,9 @@ func idea() -> Dictionary:
 
 
 ## Whoever was in the cup goes in at the barnacle's mouth.
-func let_in(kind: String, place := "", light := "") -> void:
-	if place == "":
-		place = "sea" if game.crab_is_moving() else str(game.sim.state.crab.place)
-	SeaLife.let_in(game.sim, kind, place, light if light != "" else game.light_now())
+func let_in(kind: String) -> void:
+	var place: String = "sea" if game.crab_is_moving() else str(game.sim.state.crab.place)
+	SeaLife.let_in(game.sim, kind, place, game.light_now())
 	_fresh = kind
 	_swell = 1.0
 	_spots.push_front(Vector4(0, 0, 0, 1.0))
@@ -176,7 +175,7 @@ func enter() -> void:
 	elif first:
 		say(words.first % game.crab_name(), 6.0)
 	elif _fresh != "":
-		say(words.arrived % about(_fresh).name, 4.5)
+		say(words.arrived % words.kinds[_fresh].name, 4.5)
 	_fresh = ""
 
 
@@ -283,34 +282,6 @@ func _make() -> void:
 				one.here = 7.0
 			folk.append(one)
 			one.live(0.0)
-	_bring_caught()
-
-
-## The paint of the dry side, for those in the spring.
-func dry_paint() -> ShaderMaterial:
-	return _dry
-
-
-## Those from ashore, and what was made for them.
-func _bring_caught() -> void:
-	for each: Array in SeaLife.caught(game.sim, false) + SeaLife.caught(game.sim, true):
-		var one := SeaLife.make(each[0], each[1], self) as SeaLife.Caught
-		_sea.add_child(one)
-		if not one.fresh:
-			one.position = one.somewhere()
-			one.goal = one.position
-			if each[0] == _fresh and each[1] == 0:
-				one.position = Vector3(1.1, 6.6, -2.2)
-				one.here = 7.0
-		folk.append(one)
-		one.live(0.0)
-	if not SeaLife.caught(game.sim, true).is_empty():
-		for each: Array in [[SeaRoomModels.spring(), _dry], [SeaRoomModels.spring_water(), _dry]]:
-			var node: MeshInstance3D = game.look.put_mesh(each[0], _root, SeaRoomModels.SPRING, false)
-			node.material_override = each[1]
-	if SeaLife.caught(game.sim, false).any(func(c: Array) -> bool: return Wildlife.all()[c[0]].caught.where.any(func(w: Dictionary) -> bool: return w.place == "river_mouth")):
-		var roots: MeshInstance3D = game.look.put_mesh(SeaRoomModels.roots(), _root, Vector3.ZERO, false)
-		roots.material_override = paint
 
 
 ## The crab may be walking meanwhile. The room turns with it, so that nothing in here is seen to.
@@ -552,28 +523,20 @@ func _meet(one: SeaLife.Living, at: Vector2) -> void:
 	say(says(one.id), 5.5)
 
 
-## The name and the lines of a kind. Those who were caught ashore have theirs in the animal book.
-func about(kind: String) -> Dictionary:
-	return Wildlife.all()[kind] if Fishing.is_fish(kind) else words.kinds[kind]
-
-
 ## Its name, and then, the first time, where it got in the cup. After that something about it, a different one each time.
 func says(kind: String) -> String:
-	var lines: Array = about(kind).lines
+	var about: Dictionary = words.kinds[kind]
+	var lines: Array = about.lines
 	var n := int(_spoke.get(kind, 0))
 	_spoke[kind] = n + 1
 	var from: Dictionary = SeaLife.who(game.sim).get(kind, {})
 	var said: String = lines[posmod(n - 1, lines.size())]
 	if n % (lines.size() + 1) == 0:
 		var place := str(from.get("place", ""))
-		if Fishing.is_fish(kind) and game.sim.content.places.has(place):
-			said = game.words.fishing.from.format({"place": game.sim.content.place_in(place), "hour": words.hours.get(from.get("light", ""), words.hours.day)})
-		elif place == Fishing.SEA and Fishing.is_fish(kind):
-			said = game.words.fishing.sea_from.format({"hour": words.hours.get(from.get("light", ""), words.hours.day)})
-		elif place == "sea":
+		if place == "sea":
 			said = words.from_sea % words.hours.get(from.get("light", ""), words.hours.day)
 		elif game.sim.content.places.has(place):
 			said = words.from_place % [game.sim.content.place_in(place), words.hours.get(from.get("light", ""), words.hours.day)]
 		else:
 			said = words.from_before
-	return "%s. %s" % [about(kind).name, said]
+	return "%s. %s" % [about.name, said]

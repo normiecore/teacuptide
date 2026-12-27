@@ -83,7 +83,7 @@ func story(thing: Dictionary) -> Array[String]:
 	var day := _day(thing.get("placed_utc"))
 	if day != "":
 		out.append(Friends.say_in("showing", "put" + whose, {"host": host, "date": day}))
-	var cost := Either.paid(content, thing)
+	var cost: Dictionary = content.objects[thing.id].get("cost", {})
 	if place != "" and not cost.is_empty():
 		out.append(Friends.say_in("showing", "from", {"what": str(cost.keys()[0]).capitalize(), "place": place}))
 	return out
@@ -385,7 +385,7 @@ func _turn_view(mark: Dictionary, at: Vector3) -> void:
 			before.append([person.position - at, 0.45])
 	for thing: Dictionary in game.here_sim().state.home.items:
 		var off: Vector3 = game.here_home().rest_of(thing).origin - at
-		var high := ObjectModels.height_of(thing)
+		var high := ObjectModels.height(thing.id)
 		if high > 0.8 and off.length() < high * 1.8 and (mark.c or int(thing.uid) != mark.u):
 			before.append([off, 0.4 * game.content.size_of(thing.id, 0).x])
 	var from: float = game.crab.yaw() + View.SHOTS[view.shot].yaw + view.turn - game.here_home().global_rotation.y

@@ -928,11 +928,9 @@ func _who_is_here() -> Dictionary:
 	return out
 
 
-## Only somebody with friends has anybody to meet. A key into the words, or "".
+## Only somebody with friends has anybody to meet.
 func _why_apart() -> String:
-	if Visits.friends(game.sim).is_empty():
-		return ""
-	return "versions_apart" if game.together.meeting.is_apart_by_version() else game.together.door.why_apart()
+	return "" if Visits.friends(game.sim).is_empty() else game.together.door.why_apart()
 
 
 ## What is seldom needed.

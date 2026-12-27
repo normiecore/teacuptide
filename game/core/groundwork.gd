@@ -149,8 +149,6 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "out"
 	if what in PIECES:
 		return _lay_piece(sim, what, tile, now) if laid else "far"
-	if what != "water" and is_wet(sim, tile) and not sim.plant_at(tile).is_empty():  # A mangrove, which has to have it.
-		return "full"
 	var piece := sim.item_at(tile, true)
 	var on_top: bool = piece.get("id", "") in PIECES
 	if what == REMOVE:
@@ -203,7 +201,6 @@ static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> Stri
 				return "short"
 	for key: String in new_under:
 		_give(sim, key, -int(new_under[key]))
-		sim.mark_seen(Refine.USED)
 	for key: String in cost:
 		_give(sim, key, -int(cost[key]))
 	for key: String in owed:
@@ -383,7 +380,7 @@ class Stroke extends RefCounted:
 				for id: String in Groundwork.PLANKS:
 					if int(_copy.state.bag.materials.get(id, 0)) < int(Groundwork.PLANKS[id]):
 						return id
-		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else Either.price(_copy, what))
+		var needs: Dictionary = House.cost_of(what) if House.is_ours(what) else (Groundwork.COST[what] if Groundwork.COST.has(what) else _copy.content.objects[what].cost)
 		for id: String in needs:
 			if int(_copy.state.bag.materials.get(id, 0)) < int(needs[id]):
 				return id

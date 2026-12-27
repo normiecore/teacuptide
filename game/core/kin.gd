@@ -27,8 +27,7 @@ const HOUSE := {"bowl": "clay_bowl", "nest": "clay_nest"}
 const WHEEL := "potters_wheel"
 const RUNS := 2  ## Shared days before it comes running,
 const FOLLOWS := 4  ## and before it keeps you company in the garden.
-const FULL := 8  ## Things in the garden with which somebody may turn up on the very first visit,
-const SETTLED := 25.0 * 60.0  ## and how long that visit has lasted. Sooner, the sea in the shell, the hut and the first neighbours are news enough.
+const FULL := 8  ## Things in the garden with which somebody may turn up on the very first visit.
 const MOMENTS := 24  ## As many as are kept.
 const SEATS := {"tree_frog": "water", "gull": "perch", "water_dragon": "stone", "honeyeater": "nectar", "flying_fox": "line", "penguin": "burrow"}
 const USUAL := {"uid": 0, "id": "quokka", "kind": "", "name": "", "from": "alone", "creature": "", "parents": [], "came_utc": 0.0, "age": "grown", "cared": 0,
@@ -157,12 +156,6 @@ static func likes(c: Dictionary) -> Array:
 	return data.settled.get(c.creature, {}).get("likes", []) if c.from in ["settled", "born"] else data.alone.get(c.id, {}).get("likes", [])
 
 
-## Whether this can be somebody's favourite: always one that can be had. A crossed flower, a fruit tree or one from a cutting
-## only once it has grown up here.
-static func _within_reach(sim: Sim, id: String) -> bool:
-	return UsesOf.has_had(sim, id) or not (Crosses.is_one(id) or Fruits.is_one(id) or Cuttings.is_one(id))
-
-
 # --- Coming to live here ------------------------------------------------------------------------------------------
 
 
@@ -185,7 +178,7 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 			at -= float(each.share)
 			if at <= 0.0:
 				break
-	var can := likes(c).filter(func(p: String) -> bool: return sim.content.plants.has(p) and _within_reach(sim, p))
+	var can := likes(c).filter(func(p: String) -> bool: return sim.content.plants.has(p))
 	c.favourite = can[r.randi() % can.size()] if not can.is_empty() else ""
 	k.mine.append(c)
 	_note(c, {"alone": "came", "born": "hatched_here"}.get(from, "moved_in"), now)
@@ -194,9 +187,9 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 
 
 ## Whether it is time for somebody small to turn up: there is a garden to turn up in, and the first things to do are done.
-static func is_due(sim: Sim, now: float) -> bool:
+static func is_due(sim: Sim) -> bool:
 	return mine(sim).all(func(c: Dictionary) -> bool: return c.from != "alone") and not of(sim).get("came", false) \
-			and sim.seen("made") and sim.seen("planted") and sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL and now - sim.state.visit.started_utc >= SETTLED)
+			and sim.seen("made") and sim.seen("planted") and sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL)
 
 
 static func arrive(sim: Sim, now: float) -> Dictionary:
@@ -225,7 +218,7 @@ static func _at_home(sim: Sim, id: String) -> bool:
 ## by itself (play/kin.gd).
 static func stands(sim: Sim, what: String) -> bool:
 	return Rooms.garden(sim).items.any(func(i: Dictionary) -> bool:
-		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)) and not Arranging.holds_any(i) and not Salt.is_in(i))  # Not out of a vase, nor the sea.
+		return i.id == HOUSE.get(what, "") and i.get("look") is Dictionary and not i.get("egg", false) and not House.is_up(Sim.tile_of(i)))
 
 
 ## The one of these that stands on a floor above, where nobody can use it, or {}. A nest with an egg in it is where it should be.
@@ -455,7 +448,7 @@ static func _bring(sim: Sim, c: Dictionary, now: float) -> void:
 	var area: String = sim.content.places[place].area
 	var seeds: Array = sim.content.plants.keys().filter(func(id: String) -> bool:
 		var about_it: Dictionary = sim.content.plants[id]
-		return about_it.area == area and Fleece.grows(sim, id) and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
+		return about_it.area == area and not about_it.has("first_at") and int(bag.seeds.get(id, 0)) == 0 and not Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id == id))
 	var pick := absi(hash("%s %d %d" % [sim.state.save_id, int(c.uid), int(c.cared)]))
 	if not seeds.is_empty() and pick % 3 > 0:
 		var seed_: String = seeds[pick % seeds.size()]
@@ -486,7 +479,7 @@ static func news(sim: Sim) -> Array:
 
 ## What something it brought or likes is called, inside a sentence.
 static func thing_name(sim: Sim, thing: String) -> String:
-	return {"pick": "picking", "water": "watering", "carry": "carrying", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
+	return {"pick": "picking", "water": "watering", "seed": "a seed", "driftwood": "some driftwood", "stone": "two good stones", "fibre": "some long grass"}.get(thing, sim.content.plants.get(thing, {}).get("gift", "something"))
 
 
 ## The phone's clock went backwards. A day gone back over doesn't count twice, and none is lost.

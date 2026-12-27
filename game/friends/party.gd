@@ -23,12 +23,12 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
-const VERSION := 7  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab.
+const VERSION := 4
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
-const LONG := 8000  ## Letters in what anybody else has to say. A greeting tells every stripe of what they have knitted.
+const LONG := 4000  ## Letters in what anybody else has to say.
 const MOST_PIECES := 400
-const MOST_UNPACKED := 1000000  ## Letters in a friend's home once unpacked. A garden with something on every tile has a third of that.
+const MOST_UNPACKED := 1000000  ## Letters in a friend's home once unpacked. A garden with something on every tile has a sixth of that.
 const MOST_KEPT := 4000  ## Things in the plain copy of a home.
 const MOST_PRESENTS := 200  ## From one person in one visit.
 const PIECE := 12000  ## Letters in each piece of a home. Apple takes about 87,000 at most, and small pieces travel better.
@@ -55,7 +55,6 @@ signal person_said(id: String, line: int)
 signal thing_came(thing: Dictionary, from: String)
 signal gift_kept(n: int)
 signal person_changed(id: String)
-signal person_differs(id: String)  ## Host only. Their game is newer or older than ours, so we can't be together.
 signal told(id: String, what: String, with: Dictionary)
 signal present_answered(n: int, ok: bool)
 signal arrived_after_all(to: String, gift: Dictionary, with: Dictionary)  ## Given up, and now they say they have it.
@@ -136,7 +135,7 @@ func met(id: String, name: String) -> void:
 
 
 func _get_to_know(id: String, name: String, early: bool) -> void:
-	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "woken": 0, "greeted": false, "differs": false, "s": 0, "me": {}, "early": early,
+	people[id] = {"name": name, "look": 0, "tile": Vector2i(99, 99), "heard": _clock, "quiet": false, "slipped": -1.0, "away": -1.0, "away_c": 0, "trip": -1.0, "woken": 0, "greeted": false, "s": 0, "me": {}, "early": early,
 		"sure": 0, "awaited": 0, "since": 0.0, "owed": false, "asked": -LATE}
 	_lost_sight.erase(id)
 	_say_hello(id, true)
@@ -517,9 +516,6 @@ func _greet(from: String, m: Dictionary) -> void:
 	if Friends.whole(m.get("v")) != VERSION:
 		if their_home and not hosting and host in ["", from]:
 			_end("version")
-		elif hosting and not their_home and not who.differs:
-			who.differs = true
-			person_differs.emit(from)
 		return
 	var trip := Friends.whole(m.get("s"))
 	var is_new := Friends.yes(m.get("new"))

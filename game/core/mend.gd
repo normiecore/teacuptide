@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "ledge": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wild_fruit": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "swamp": {}, "unfold": {}, "fruits": {}, "swaps": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -48,16 +48,11 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				state.crabs.book[id].erase("waved")
 	Kin.mend(state, said)
 	GuestBook.mend(state, said)
-	Carry.mend(state, said)
-	Tea.mend(state, said)
-	HomeTune.mend(state, said)
 	if state.has("wardrobe"):
 		_only(state.wardrobe.items, "wardrobe.items", said, func(g: Variant) -> bool: return g is Dictionary and g.get("id") is String)
 		for g: Dictionary in state.wardrobe.items:
 			_fill(g, GARMENT, "wardrobe.items.%s" % g.id, said)
 			Laundry.mend(g, said)
-			Knitted.mend_item(g, said)
-			Tailoring.mend_item(g, said)
 			if g.at == "line" and not is_number(g.line_uid):
 				g.at = "basket"
 			if g.at == "friend" and not g.get("who") is String:
@@ -65,7 +60,6 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 				g.at = "basket"
 			if g.at != "friend":
 				g.erase("who")
-		Knitted.mend_worn(state.wardrobe.items, said)
 		if state.wardrobe.has("loved"):
 			if not state.wardrobe.loved is Array:
 				said.append("wardrobe.loved")
@@ -94,18 +88,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if state.kitchen.has("good_utc") and not state.kitchen.good_utc is Dictionary:
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
-		Kitchen.mend_jars(state.kitchen, said)
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
-		if state.kitchen.has("salted") and not state.kitchen.salted is Dictionary:
-			said.append("kitchen.salted")
-			state.kitchen.erase("salted")
-		_keep(state.kitchen.get("salted", {}), "kitchen.salted", said, is_number)
-	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
-		said.append("cloth")
-		state.cloth = Weaving.tidy(state.cloth)
-	Layered.mend_wanted(state, said)
-	if state.get("either") is Dictionary:
-		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):
 		_keep(state.handy, "handy", said, is_number)
 	if state.has("recent"):
@@ -133,8 +116,6 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
 				said.append("quiet." + pastime)
 				state.quiet.erase(pastime)
-		if state.quiet.has("knitting"):
-			Scarves.mend(state.quiet.knitting, said)
 		for part: Array in [["sand", "stop", ""], ["prints", "at", 0], ["lamps", "aims", []], ["frogs", "aims", []], ["vanes", "right", []]] + Guide.FINDS.values().map(func(find: Array) -> Array: return [find[0], "seen", []]):  # What is read for other things, too.
 			var its: Dictionary = state.quiet.get(part[0], {})
 			if its.has(part[1]) and not _alike(its[part[1]], part[2]):
@@ -152,8 +133,6 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	_newer_parts(state, said)
 	if state.has("layouts"):
 		Layouts.mend(state, said)
-	if state.has("album"):
-		Album.mend(state, said)
 	if state.has("revive"):
 		_revive(state.revive, said)
 	if state.has("fields"):
@@ -162,28 +141,12 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Swamp.mend(state, said)
 	if state.has("unfold"):
 		Unfold.mend(state, said)
-	if state.has("pottery"):
-		Firing.mend(state, said)
-	if state.has("flowers"):
-		Arranging.mend(state, said)
-	if state.has("ledge"):
-		Ledge.mend(state, said)
 	if state.has("fruits"):
 		Fruits.mend(state, said)
-	if state.has("fishing"):
-		Fishing.mend(state, said)
-	if state.has("sea_finds"):
-		SeaFinds.mend(state, said)
 	if state.has("swaps"):
 		Swap.mend(state, said)
 	if state.has("wild"):
 		Wild.mend(state, said)
-	if state.has("cuttings"):
-		Cuttings.mend(state, said)
-	if state.has("wild_fruit"):
-		WildFruit.mend(state, said)
-	if state.has("brought"):
-		Brought.mend(state, said)
 	_crab(state.crab, content, now, said)
 	_bag(state.bag, int(content.rules.growth_stages), said)
 	_garden(state, content, now, said)
@@ -340,22 +303,17 @@ static func _bag(bag: Dictionary, stages: int, said: PackedStringArray) -> void:
 		if not bag.potted is Array:
 			said.append("bag.potted")
 			bag.potted = []
-		potted(bag.potted, stages, said)
+		_only(bag.potted, "bag.potted", said, func(v: Variant) -> bool:
+			return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
+		for plant: Dictionary in bag.potted:
+			for key: String in MakeSpace.WAITS:
+				if not is_number(plant.get(key)):
+					plant[key] = null
+			if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
+				said.append("bag.potted.%s" % plant.id)
+				plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
+			_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
 	_only(bag.keepsakes, "bag.keepsakes", said, func(v: Variant) -> bool: return v is String)
-
-
-## Plants that were dug up, in the satchel or in a jar.
-static func potted(plants: Array, stages: int, said: PackedStringArray) -> void:
-	_only(plants, "bag.potted", said, func(v: Variant) -> bool:
-		return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
-	for plant: Dictionary in plants:
-		for key: String in MakeSpace.WAITS:
-			if not is_number(plant.get(key)):
-				plant[key] = null
-		if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
-			said.append("bag.potted.%s" % plant.id)
-			plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
-		_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
 
 
 static func _garden(state: Dictionary, content: Content, now: float, said: PackedStringArray) -> void:
@@ -414,9 +372,9 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	for plant: Dictionary in g.plants:
 		_plant(plant, stages, now, said)
 		var tile: Variant = Sim.tile_of(plant) if stands.call(plant) else null
-		if tile == null or not sim.can_plant(tile, -1, plant.id):
+		if tile == null or not sim.can_plant(tile):
 			said.append("%s.tile" % plant.id)
-			tile = _free_bed(sim, plant.id)
+			tile = _free_bed(sim)
 		if tile == null:
 			state.bag.seeds[plant.id] = int(state.bag.seeds.get(plant.id, 0)) + 1
 			continue
@@ -476,14 +434,6 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	if item.has("on") and not item.on is bool:
 		said.append("%s.on" % item.id)
 		item.erase("on")
-	if item.has("other") and not item.other is bool:
-		said.append("%s.other" % item.id)
-		item.erase("other")
-	if item.has("woven") and (Weaving.tidy(item.woven).is_empty() or Weaving.tidy(item.woven) != item.woven):
-		said.append("%s.woven" % item.id)
-		item.woven = Weaving.tidy(item.woven)
-		if item.woven.is_empty():
-			item.erase("woven")
 	if item.get("holds") != null and not _is_one(item.holds):
 		said.append("%s.holds" % item.id)
 		item.erase("holds")
@@ -512,15 +462,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if look.get("eats_utc") != null and not is_number(look.eats_utc):
 			said.append("feeder.look.eats_utc")
 			look.eats_utc = null
-	if item.id == Heap.ID and item.get("look") is Dictionary:
-		for part: String in ["holds", "soil"]:
-			if item.look.has(part) and not (is_number(item.look[part]) and item.look[part] >= 0 and item.look[part] <= Heap.MOST):
-				said.append("%s.look.%s" % [item.id, part])
-				item.look.erase(part)
 	Refine.mend(item, said)
-	Salt.mend(item, said)
-	Boxes.mend(item, said)
-	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")
@@ -530,19 +472,11 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 		if item.has(part) and not item[part] is Dictionary:
 			said.append("%s.%s" % [item.id, part])
 			item.erase(part)
-	Stages.mend(item, said)
-	Layered.mend(item, said)
-	GlassGarden.mend(item, said)
-	ClayThings.mend(item, said)
 
 
 ## What is kept on a thing: each in a place of its own, so a place whose dish or flower can't be read is a free one.
 static func _look(item: Dictionary, said: PackedStringArray) -> void:
 	var look: Dictionary = item.look
-	if Arranging.is_holder(item):
-		Arranging.mend_look(look, item.id, said)
-	if Bouquets.is_one(item):
-		Bouquets.mend_look(look, said)
 	if Holds.ROOM.has(item.id) and look.has("on"):
 		if not look.on is Array:
 			said.append("%s.look.on" % item.id)
@@ -565,26 +499,6 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 						each.item = {"id": each.id, "from_place": "long_sand", "skin": null}
 					elif each.kind == "thing":
 						_thing(each.item, said)
-	if look.has("card") and not is_number(look.card):  # Which picture out of the album a frame shows. One nobody has is no fault: it may be put back.
-		said.append("%s.look.card" % item.id)
-		look.erase("card")
-	if item.id in Meals.TABLES and look.has("tea"):  # The pot in the middle. One of a newer build is left as it is.
-		if look.tea is Dictionary and look.tea.get("id") is String:
-			if look.tea.get("skin") != null and not look.tea.skin is String:
-				said.append("%s.look.tea.skin" % item.id)
-				look.tea.skin = null
-			_thing(look.tea, said)
-		else:
-			said.append("%s.look.tea" % item.id)
-			look.erase("tea")
-	if item.id == TileLay.ID:
-		TileLay.mend(item, said)
-	if Dried.IN.has(item.id) and look.has("dried"):
-		if look.dried is Array:
-			_only(look.dried, "%s.look.dried" % item.id, said, func(id: Variant) -> bool: return id is String)
-		else:
-			said.append("%s.look.dried" % item.id)
-			look.erase("dried")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)
@@ -755,23 +669,20 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 	for key: String in ["stage_ready_utc", "gift_ready_utc"]:
 		if not is_number(plant.get(key)):
 			plant[key] = null
-	if plant.has("rich") and not (is_number(plant.rich) and plant.rich >= 1 and plant.rich <= Heap.TIMES):
-		said.append("%s.rich" % plant.id)
-		plant.erase("rich")
 	var grown := int(plant.stage) >= stages
 	if grown and plant.gift_ready_utc == null or not grown and plant.stage_ready_utc == null and (int(plant.stage) > 0 or plant.cared_this_stage):
 		said.append("%s.waits" % plant.id)
 		plant["gift_ready_utc" if grown else "stage_ready_utc"] = now
 
 
-static func _free_bed(sim: Sim, plant_id := "") -> Variant:
+static func _free_bed(sim: Sim) -> Variant:
 	for id: String in sim.state.home.terraces:
 		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
-				if sim.can_plant(Vector2i(x, y), -1, plant_id):
+				if sim.can_plant(Vector2i(x, y)):
 					return Vector2i(x, y)
 		for tile in Content.land_tiles(id):
-			if sim.can_plant(tile, -1, plant_id):
+			if sim.can_plant(tile):
 				return tile
 	return null

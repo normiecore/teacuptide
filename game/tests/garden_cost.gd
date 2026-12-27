@@ -5,7 +5,7 @@ extends "res://tests/shot.gd"
 ## The name of a view lists what it is made of (not with "pictures", for it takes a minute or two), and "only" leaves out the views that aren't named.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come. "glass" puts the whole large glasshouse, full of plants, in place of what stood in the front.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -27,8 +27,6 @@ func _initialize() -> void:
 		_one_of_each(main)
 	if "bare" not in args:
 		lay_all(main)
-	if "glass" in args:
-		_large_glasshouse(main)
 	if "drawn" in args:
 		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
 		for level: String in main.sim.state.home.terraces:
@@ -81,23 +79,17 @@ func _initialize() -> void:
 				main.home.join_now()
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 				main.look.budget.at = 0
-				main.look.budget.now = 1.0
 				main.look.budget._wait = 0 if "budget" in args else 1000  # Or it does nothing.
-				var still := 0
-				for k in 400 if "budget" in args else 2:
+				for k in 40 if "budget" in args else 2:
 					await process_frame
-					still = still + 1 if main.look.budget._wait < -4 and not main.look.budget.waits else 0
-					if still > 20:  # It has looked at this view for a while and left it as it is, and the garden has caught up.
+					if main.look.budget._wait < -4:  # It has looked at this view a few times and left it as it is.
 						break
 				for k in 10:  # Something at home may have moved meanwhile, and then its strip is drawn in pieces for a second.
-					if main.home._batch.is_joined():
+					if main.home._batch._groups.all(func(g: Dictionary) -> bool: return g.done):
 						break
 					main.home.join_now()
 					for j in 2:
 						await process_frame
-				if "budget" not in args:
-					main.home._batch.settle()  # As it is once the eye has rested for a moment.
-				await process_frame
 				await RenderingServer.frame_post_draw
 				var cost := [0, 0]
 				var each := ""
@@ -118,22 +110,6 @@ func _initialize() -> void:
 	print("%d animals" % main.wildlife.at_home.ones.size())
 	print("WORST %d draws, %d triangles" % worst)
 	quit()
-
-
-func _large_glasshouse(main: Node) -> void:
-	var now: float = main.clock.now() - 900000.0
-	main.sim.state.bag.stored_items.append({"id": UnderGlass.ID, "from_place": "long_sand", "skin": null, "built": 4})
-	MakeSpace.clear(main.sim, UnderGlass.ID, Vector2i(1, 1), 0, now)
-	var house: Dictionary = main.sim.place_stored(UnderGlass.ID, Vector2i(1, 1), 0, now)
-	if house.is_empty():
-		printerr("there is no room for the glasshouse")
-		return
-	var kinds := ["ginger", "lilly_pilly", "taro", "banana", "pigface", "sea_daisy", "moonflower", "nest_fern"]
-	for tile: Vector2i in UnderGlass.beds(main.sim, house):
-		main.sim.state.bag.seeds[kinds[0]] = 1
-		main.sim.plant_seed(kinds.pop_front(), tile, now)
-	main.sim.tick(main.clock.now())
-	main.home.refresh()
 
 
 ## Ten floors, which nobody can build yet: to see what a phone would have to draw if they could.
@@ -173,7 +149,7 @@ func _who(main: Node) -> void:
 			if node is MeshInstance3D and node.mesh is ArrayMesh:
 				var parts: Array = Better.parts_of(node.mesh)[0] if node.mesh.get_surface_count() > 0 else []
 				full = 0 if parts.is_empty() else (parts[Mesh.ARRAY_INDEX] if parts[Mesh.ARRAY_INDEX] else parts[Mesh.ARRAY_VERTEX]).size() / 3
-			found.append([less.y, less.x, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + (" [%s]" % str(node.mesh.get_meta("from")).get_file() if node is MeshInstance3D and node.mesh and node.mesh.has_meta("from") else "") + _copies(node) + "  %.2f large, %.0f m off" % [node.get_aabb().size.length() * node.global_basis.x.length(), node.global_position.distance_to(main.view.global_position)]])
+			found.append([less.y, less.x, full, "/".join(path.filter(func(p: StringName) -> bool: return p != &"")) + (" (shadow)" if node.has_meta("shade") else "") + (" [%s]" % str(node.mesh.get_meta("from")).get_file() if node is MeshInstance3D and node.mesh and node.mesh.has_meta("from") else "") + _copies(node)])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	print("WHO %d draws, %d triangles in all, what lies over the world included" % [whole.y, whole.x])
 	for each: Array in found:

@@ -12,20 +12,16 @@ var _meal := {}  ## What the player is eating: {uid, place, sat}, the last once 
 var _look_again := 0.0
 var _alone := 0  ## How many times it has been said that a chair would help.
 var _own := false
-var _cup := []  ## Whose cup is in the player's hand: [uid of the table, place].
 var _clearing := 0  ## Empty bowls on their way back.
 
 
 func new_home() -> void:
 	_meal = {}
-	_cup = []
 	_look_again = 0.0
 
 
 func finish() -> void:
 	_meal = {}
-	_cup = []
-	game.tea.clear()
 	_sweep()
 
 
@@ -46,7 +42,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			if not here.is_empty():
 				_tuck_in(here[0], here[1])
 			sit(thing)
-		"dining_table", "round_table", "long_dining_table", "tiled_table": _touch_table(thing, at)
+		"dining_table": _touch_table(thing, at)
 		"dish_cupboard": touch_places(thing, at)
 		_: return false
 	return true
@@ -58,13 +54,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 func _touch_table(table: Dictionary, at: Vector2) -> void:
 	var place := place_at(table, at)
 	var dish := Meals.dish_at(table, place)
-	if game.tea.is_pouring() and is_same(game.tea.table(), table):
-		return
-	if _is_mine(table, place):
-		_drink_mine(table, place)
-	elif dish.is_empty() and not Tea.pot_on(table).is_empty():
-		_ask_for_tea(table)
-	elif not dish.is_empty():
+	if not dish.is_empty():
 		var offers := [["eat", eat_at.bind(table, place)], ["take", func() -> void:
 			go_to(table, func() -> void:
 				if Meals.dish_at(still(table), place) == dish:
@@ -78,131 +68,9 @@ func _touch_table(table: Dictionary, at: Vector2) -> void:
 		go_to(table, func() -> void: choose(still(table)), false)
 
 
-# --- The pot in the middle, and tea from it. The cups are in play/tea_table.gd ---
-
-
-## Whether this place has a cup and the player sits at it.
-func _is_mine(table: Dictionary, place: int) -> bool:
-	return is_same(game.tea.table(), table) and game.tea.cup_at(place) and _sits_at(table) == place
-
-
-## What a pot on the table is good for: a cup that is poured, a new pot of it, or something to eat beside it.
-func _ask_for_tea(table: Dictionary) -> void:
-	var near := func(what: Callable) -> Callable:
-		return func() -> void:
-			if _sits_at(table) >= 0:  # Without getting up.
-				what.call(still(table))
-			else:
-				go_to(table, func() -> void: what.call(still(table)), false)
-	var offers := []
-	if place_for_tea(table) >= 0:
-		offers.append(["drink", func() -> void: drink_at(still(table), place_for_tea(still(table)))])
-	offers.append(["tea", near.call(make_tea)])
-	offers.append(["take", near.call(take_pot)])
-	if how_many(table) < room(table) and not _choices(table).is_empty():
-		offers.append(["add", near.call(choose)])
-	game.arrange.ask(table, offers)
-
-
-## Out comes what could go in the pot.
-func make_tea(table: Dictionary) -> void:
-	if Tea.pot_on(table).is_empty():
-		return
-	if how_many(table) >= room(table):
-		say("tea_no_room")
-	elif game.furniture.sets.kitchen.has_method("open_pot"):
-		game.furniture.sets.kitchen.open_pot(table)
-	else:
-		game.tea.fill(table, [])
-
-
-func put_pot(table: Dictionary, pot: Dictionary) -> bool:
-	if pot.has("uid"):
-		game.furniture.put_away(pot)
-	if not Tea.put_pot(game.sim, table, pot):
-		return false
-	game.home.refresh()
-	game.hands.thud("tea_tray", 0.7)
-	return true
-
-
-## Back into the satchel, and the cups with it.
-func take_pot(table: Dictionary) -> void:
-	var node: Node3D = part_of(table, "teapot")
-	var from: Vector3 = node.global_position if node else node_of(table).global_position
-	var pot := Tea.take_pot(game.sim, table)
-	if pot.is_empty():
-		return
-	game.tea.clear()
-	game.home.refresh()
-	game.sound.play("pick")
-	var flying := Node3D.new()
-	game.add_child(flying)
-	game.look.put_mesh(Models.pot_of(pot), flying, Vector3(0.15, -0.255, 0))
-	flying.global_position = from
-	game.into_satchel(flying, flying.queue_free)
-
-
-## Where the player would drink: the cup before them, then one with a chair to spare. -1 with none.
-func place_for_tea(table: Dictionary) -> int:
-	if not game.tea.is_on(table):
-		return -1
-	var mine := _sits_at(table)
-	if mine >= 0:
-		return mine if game.tea.is_left(mine) else -1
-	for place in Holds.ROOM[table.id]:
-		if game.tea.is_left(place) and _free_chair(table, place):
-			return place
-	return -1
-
-
-## Sits down to a cup and drinks some of it.
-func drink_at(table: Dictionary, place: int) -> void:
-	if place < 0 or table.is_empty():
-		return
-	game.hud.cloth.open = false
-	var turned := _tuck_in(table, place)
-	var chair := Meals.chair_at(game.sim, table, place)
-	used(chair)
-	var then := func() -> void:
-		if is_same(game.tea.table(), still(table)):  # They may still be sliding onto the chair, so it isn't asked whether they sit there.
-			_drink_mine(still(table), place)
-	if is_on(chair) and not turned:
-		then.call()
-	else:
-		game.uses.sit(chair, then)
-
-
-## A sip of their own, with what a cup from the tray does for them. With nothing left in it the pot comes round again.
-func _drink_mine(table: Dictionary, place: int) -> void:
-	if not game.tea.cup_at(place) or game.cooking.mouth_full() or game.tea.is_pouring():
-		return
-	if not game.tea.is_left(place):
-		game.tea.top_up(place)
-		game.tea.topped.emit(place)
-		return
-	if game.furniture.sets.kitchen.drink(int(table.uid), game.tea.color(), game.tea.is_cold()):
-		used(table)
-		game.tea.sip(place)
-		game.tea.sipped.emit(place)
-		game.tea.lift(place, true)
-		_cup = [int(table.uid), place]
-
-
-## The cup is down again once they have drunk.
-func _step_cup() -> void:
-	if not _cup.is_empty() and not game.person.sipping:
-		if int(game.tea.table().get("uid", -1)) == _cup[0]:
-			game.tea.lift(_cup[1], false)
-		_cup = []
-
-
-# --- Where a dish goes ---
-
-
 ## The place the player is sitting at, or -1.
 func _sits_at(table: Dictionary) -> int:
-	for place in Holds.ROOM[table.id]:
+	for place in Holds.ROOM[Meals.TABLE]:
 		var chair := Meals.chair_at(game.sim, table, place)
 		if not chair.is_empty() and is_on(chair) and game.person.position.distance_to(node_of(chair).position) < 0.6:
 			return place
@@ -229,7 +97,7 @@ func next_place(table: Dictionary) -> int:
 
 
 func put(thing: Dictionary, kind: String, id: String) -> bool:
-	if thing.id not in Meals.TABLES:
+	if thing.id != Meals.TABLE:
 		return super(thing, kind, id)
 	var place := next_place(thing)
 	if place < 0 or kind != "dish" or Kitchen.bowls(game.sim, id) < 1 and not _fetch(id):
@@ -277,14 +145,11 @@ func _tuck_in(table: Dictionary, place: int) -> bool:
 
 
 func _choices(thing: Dictionary) -> Array:
-	if thing.id in Meals.TABLES:
+	if thing.id == Meals.TABLE:
 		var out := super(thing)
 		for id: String in larder():
 			if ["dish", id] not in out:
 				out.append(["dish", id])
-		if not Tea.has_pot(thing):
-			for pot: Dictionary in Tea.pots(game.sim):
-				out.append(["pot", pot.id, "%s@%d" % [Sim.look_key(pot), int(pot.get("uid", -1))], pot])
 		return out
 	return ware_choices(true)
 
@@ -306,7 +171,7 @@ func ware_choices(bowls: bool) -> Array:
 func choose(thing: Dictionary) -> void:
 	if thing.is_empty():
 		return
-	if thing.id in Meals.TABLES and _next_dish(thing) >= 0:  # Laid already, so there is something to sit down to whatever else there is.
+	if thing.id == Meals.TABLE and _next_dish(thing) >= 0:  # Laid already, so there is something to sit down to whatever else there is.
 		_for = int(thing.uid)
 		lay_out()
 		say("table_full" if how_many(thing) >= room(thing) else "table_rest" if _choices(thing).is_empty() else "table_choose")
@@ -318,33 +183,21 @@ func fill(cloth: Cloth) -> void:
 	var thing: Dictionary = game.sim.by_uid(_for)
 	if thing.is_empty():
 		return
-	if thing.id not in Meals.TABLES:
+	if thing.id != Meals.TABLE:
 		add_ware(cloth, ware_choices(true))
 		return
 	var laid := range(room(thing)).any(func(p: int) -> bool: return not Meals.dish_at(thing, p).is_empty())
 	if how_many(thing) >= room(thing):
-		_add_pots(cloth, thing)
 		if laid:
 			offer_back(cloth, thing)
 		return
 	var put_by := larder()
 	for each: Array in _choices(thing):
-		if each[0] == "pot":
-			continue
 		game.satchel.add_dish(each[1])
 		if Kitchen.bowls(game.sim, each[1]) < 1:
 			cloth.things[-1].under = "%d %s" % [put_by[each[1]], line("larder")]
-	_add_pots(cloth, thing)
 	if laid:
 		offer_back(cloth, thing)
-
-
-func _add_pots(cloth: Cloth, thing: Dictionary) -> void:
-	for each: Array in _choices(thing):
-		if each[0] == "pot":
-			var dye := FurnitureModels.dye_of(each[3])
-			cloth.things.append({"kind": "pot", "id": each[1], "key": each[2], "picture": game.satchel.picture_of(each[1], dye), "paint": each[1] if dye == "" else each[1] + ":" + dye,
-				"under": line("pot_here" if each[3].has("uid") else "pot_bag"), "name": line("pot")})
 
 
 func add_ware(cloth: Cloth, choices: Array) -> void:
@@ -365,13 +218,7 @@ func act(choice: Dictionary) -> void:
 		game.hud.cloth.open = false
 	elif choice.kind == "back":
 		give_back(thing)
-	elif choice.kind == "pot":
-		for each: Array in _choices(thing):
-			if each[0] == "pot" and each[2] == choice.key and put_pot(thing, each[3]):
-				say("pot_up")
-				break
-		game.hud.cloth.open = false
-	elif thing.id in Meals.TABLES:  # It stays open, because there is the button to press.
+	elif thing.id == Meals.TABLE:  # It stays open, because there is the button to press.
 		if not put(thing, "dish", choice.id):
 			say("table_full")
 		game.satchel.fill()
@@ -400,24 +247,19 @@ func put_ware(thing: Dictionary, choice: Dictionary) -> bool:
 ## The button over the tray: {} or what it says.
 func offer() -> Dictionary:
 	var thing: Dictionary = game.sim.by_uid(_for)
-	if thing.get("id", "") not in Meals.TABLES:
-		return {}
-	return {"says": line("eat")} if _next_dish(thing) >= 0 else {"says": line("drink")} if place_for_tea(thing) >= 0 else {}
+	return {"says": line("eat")} if thing.get("id", "") == Meals.TABLE and _next_dish(thing) >= 0 else {}
 
 
 func press() -> void:
 	var table: Dictionary = game.sim.by_uid(_for)
 	game.hud.cloth.open = false
-	if table.get("id", "") in Meals.TABLES:
-		if _next_dish(table) >= 0:
-			eat_at(table, _next_dish(table))
-		else:
-			drink_at(table, place_for_tea(table))
+	if table.get("id", "") == Meals.TABLE:
+		eat_at(table, _next_dish(table))
 
 
 ## The dish to sit down to: the one before them, one with a chair, or any.
 func _next_dish(table: Dictionary) -> int:
-	var laid := range(Holds.ROOM[table.id]).filter(func(p: int) -> bool: return not Meals.dish_at(table, p).is_empty())
+	var laid := range(Holds.ROOM[Meals.TABLE]).filter(func(p: int) -> bool: return not Meals.dish_at(table, p).is_empty())
 	if laid.is_empty() or _sits_at(table) in laid:
 		return -1 if laid.is_empty() else _sits_at(table)
 	var with_chair := laid.filter(func(p: int) -> bool: return _free_chair(table, p))
@@ -510,7 +352,7 @@ func _clear_away(uid: int, place: int) -> void:
 	var here: int = game.homes
 	await get_tree().create_timer(LOOKED_AT).timeout
 	table = game.sim.by_uid(uid)
-	if here != game.homes or table.is_empty() or node_of(table) == null or place >= Holds.on(table).size() or Holds.on(table)[place] == null or int(Holds.on(table)[place].get("done", 0)) != 2:
+	if here != game.homes or table.is_empty() or node_of(table) == null or Holds.on(table)[place] == null or int(Holds.on(table)[place].get("done", 0)) != 2:
 		return
 	var dish: Dictionary = Holds.on(table)[place]
 	var ware := Meals.ware_of(game.sim, dish)
@@ -518,7 +360,7 @@ func _clear_away(uid: int, place: int) -> void:
 	if not cupboard.is_empty() and node_of(cupboard) != null and not game.view.still:
 		Meals.mark(game.sim, table, place, 3)
 		game.home.refresh()
-		await _fly(ware, node_of(table).global_transform * (Models.SLOTS[table.id][place] as Vector3), node_of(cupboard).global_transform * (Models.SLOTS.dish_cupboard[int(dish.ware[1])] as Vector3))
+		await _fly(ware, node_of(table).global_transform * (Models.SLOTS.dining_table[place] as Vector3), node_of(cupboard).global_transform * (Models.SLOTS.dish_cupboard[int(dish.ware[1])] as Vector3))
 		table = game.sim.by_uid(uid)
 		if here != game.homes or table.is_empty():
 			return
@@ -548,7 +390,6 @@ func step(dt: float) -> void:
 			game.cooking.enough()
 		elif sits:
 			_meal.sat = true
-	_step_cup()
 	_look_again -= dt
 	if _look_again > 0.0:
 		return
@@ -584,14 +425,14 @@ func guest_places() -> Array:
 		if node == null:
 			continue
 		var mine := _sits_at(table)
-		for place in Holds.ROOM[table.id]:
+		for place in Holds.ROOM[Meals.TABLE]:
 			var dish := Meals.dish_at(table, place)
 			if dish.is_empty() or place == mine:
 				continue
 			var chair := Meals.chair_at(game.sim, table, place)
 			var side := Meals.side(game.sim, table, place)
 			out.append({"table": int(table.uid), "place": place, "dish": dish.id, "seat": int(chair.uid) if not chair.is_empty() else -1,
-				"tile": Meals.seat_tile(game.sim, table, place), "at": node.transform * (Models.SLOTS[table.id][place] as Vector3), "yaw": atan2(-side.x, -side.y)})
+				"tile": Meals.seat_tile(game.sim, table, place), "at": node.transform * (Models.SLOTS.dining_table[place] as Vector3), "yaw": atan2(-side.x, -side.y)})
 	return out
 
 

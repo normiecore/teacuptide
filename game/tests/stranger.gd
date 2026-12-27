@@ -16,8 +16,6 @@ extends "res://tests/explains_itself_test.gd"
 const KEEPS := {
 	"trellis": "the flower grows there, and another takes its place",
 	"feeder": "the food is for whoever drops in",
-	"leaf_heap": "it turns into soil, and Undo beside it gives the last handful back",
-	"glass_garden": "it grows there, and Replant beside it hands it back",
 	"picnic_blanket": "a meal is eaten off it",
 }
 const NOT_HERE := ["parcel", "doorstep_shell"]  ## Only there for a moment, when somebody leaves one.
@@ -287,7 +285,7 @@ func _among(area: Shore) -> void:
 			main.view.turn = r.randf_range(-PI, PI)
 			await wait(1.5)
 		_nothing_on()
-		check(main.nipper.body.is_visible_in_tree() and main.nipper._all.any(func(i: Dictionary) -> bool: return i.id in ["back", "climb", "bare", "bare_up", "full", "full_up"]), "%s: Nipper is there, and knows the way home" % main.sim.here())
+		check(main.nipper.body.is_visible_in_tree() and main.nipper._all.any(func(i: Dictionary) -> bool: return i.id in ["back", "climb", "bare", "bare_up"]), "%s: Nipper is there, and knows the way home" % main.sim.here())
 		var all := _all_about()
 		for each: Array in all:
 			await process_frame

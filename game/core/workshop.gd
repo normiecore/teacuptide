@@ -7,23 +7,22 @@ extends RefCounted
 ##   A shelter is for one sort of guest, and what it is made of decides which: they sit at its door.
 ##   A lamp of wax brings moths to the flowers of the night (core/links.gd). A bell calls everybody who lives here.
 ##   A glasshouse has four beds, where everything takes half as long.
-##   Soap also takes a coconut and, if they like, a flower (core/soap.gd).
 ##   Channels carry water from a barrel or a pond to the beds beside them, for as far as they are laid.
 ## A feeder keeps {of, paint, mark, food, eats_utc, n, left} in its look. Everything else is a plain thing, one id for each
 ## material (MADE), coloured like anything else that a flower can dye.
 
-const JOBS := ["feeder", "channel", "shelter", "lamp", "bell", "glasshouse", Soap.ID]
-const SUITS := {"feeder": OF, "channel": OF, "shelter": ["reeds", "bark", "sandstone"], "lamp": ["wax"], "bell": ["copper"], "glasshouse": ["glass"], Soap.ID: ["driftwood"]}
+const JOBS := ["feeder", "channel", "shelter", "lamp", "bell", "glasshouse"]
+const SUITS := {"feeder": OF, "channel": OF, "shelter": ["reeds", "bark", "sandstone"], "lamp": ["wax"], "bell": ["copper"], "glasshouse": ["glass"]}
 const OF := ["driftwood", "clay", "copper"]
-const COST := {"feeder": 3, "channel": 2, "shelter": 8, "lamp": 6, "bell": 10, "glasshouse": 12, Soap.ID: 1}
-const GIVES := {"channel": 3, Soap.ID: Soap.GIVES}
+const COST := {"feeder": 3, "channel": 2, "shelter": 8, "lamp": 6, "bell": 10, "glasshouse": 24}
+const GIVES := {"channel": 3}
 const MARKS := ["", "bands", "dots", "waves"]
 const HOLDS := 6
 const EATS := 4.0 * 3600.0  ## Seconds between one helping and the next.
 const LEAVES := 2  ## After so many helpings somebody leaves something.
 const DISH := 3  ## And no more than this lies in it at once.
 const REACH := {"driftwood": 1, "clay": 1, "copper": 2}  ## How many squares to either side a channel waters.
-const SOURCES := ["rain_barrel", "small_pond", Wheel.ID]
+const SOURCES := ["rain_barrel", "small_pond"]
 const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 
@@ -38,22 +37,22 @@ static func materials(sim: Sim, job := "feeder") -> Array:
 
 ## What can be made with what has been found. The rest isn't shown until then.
 static func jobs(sim: Sim) -> Array:
-	return JOBS.filter(func(job: String) -> bool: return not materials(sim, job).is_empty() and (job != Soap.ID or Unfold.knows(sim, Soap.PART)))
+	return JOBS.filter(func(job: String) -> bool: return not materials(sim, job).is_empty())
 
 
 ## Which thing comes of it.
 static func thing_of(job: String, of: String) -> String:
-	return {"feeder": "feeder", "channel": "channel_" + of, "bell": "copper_bell", Soap.ID: Soap.ID}.get(job, MADE.get(of, ""))
+	return {"feeder": "feeder", "channel": "channel_" + of, "bell": "copper_bell"}.get(job, MADE.get(of, ""))
 
 
 static func has_enough(sim: Sim, job: String, of: String) -> bool:
-	return int(sim.state.bag.materials.get(of, 0)) >= int(COST[job]) and (job != Soap.ID or Soap.has_coconut(sim))
+	return int(sim.state.bag.materials.get(of, 0)) >= int(COST[job])
 
 
 ## Only what there is, whatever it came from.
 static func tidy(look: Variant, job := "feeder") -> Dictionary:
 	var from: Dictionary = look if look is Dictionary else {}
-	return {"of": from.of if from.get("of") in SUITS[job] else SUITS[job][0], "paint": Pottery._known(from.get("paint")) if job != Soap.ID or Wardrobe.dyes().has(from.get("paint")) else "", "mark": from.mark if from.get("mark") in MARKS else ""}
+	return {"of": from.of if from.get("of") in SUITS[job] else SUITS[job][0], "paint": Pottery._known(from.get("paint")), "mark": from.mark if from.get("mark") in MARKS else ""}
 
 
 ## Makes it, into the satchel. Returns what was put there, or nothing without the material for it.
@@ -64,11 +63,6 @@ static func make(sim: Sim, job: String, look: Dictionary) -> Array:
 	if not has_enough(sim, job, with.of):
 		return []
 	sim.state.bag.materials[with.of] = int(sim.state.bag.materials[with.of]) - int(COST[job])
-	if job == Soap.ID:
-		var bars := Soap.make(sim, with.paint, sim.state.bag.material_sources.get(with.of, sim.state.crab.place))
-		sim.state.bag.stored_items.append_array(bars)
-		sim.dirty = true
-		return bars
 	var out := []
 	for i in int(GIVES.get(job, 1)):
 		var item := {"id": thing_of(job, with.of), "from_place": sim.state.bag.material_sources.get(with.of, sim.state.crab.place), "skin": null}
@@ -89,8 +83,6 @@ static func unmake(sim: Sim, job: String, of: String, made: Array) -> bool:
 	var at := made.map(func(item: Dictionary) -> int: return stored.find_custom(func(i: Dictionary) -> bool: return is_same(i, item)))
 	if made.is_empty() or -1 in at:
 		return false
-	if job == Soap.ID:
-		Soap.give_back(sim, made[0])
 	at.sort()
 	at.reverse()
 	for i: int in at:
@@ -104,18 +96,17 @@ static func unmake(sim: Sim, job: String, of: String, made: Array) -> bool:
 
 
 ## How long something takes on this square, of what it takes in the open: where the player is, or where this `plant` grows.
-## Every room has the same squares, so a plant is looked for in each. `id` is for one that isn't there yet. Glass and the
-## shade of a tree fern (core/cuttings.gd) don't add up.
-static func haste(sim: Sim, tile: Vector2i, plant := {}, id := "") -> float:
+## Every room has the same squares, so a plant is looked for in each.
+static func haste(sim: Sim, tile: Vector2i, plant := {}) -> float:
 	var home: Dictionary = sim.state.home
 	if not plant.is_empty():
 		for each: Dictionary in [Rooms.garden(sim)] + Rooms.all(sim).values():
 			if each.plants.any(func(p: Dictionary) -> bool: return is_same(p, plant)):
 				home = each
 	for item: Dictionary in home.items:
-		if (item.id == "glasshouse" or UnderGlass.built(item) >= UnderGlass.GLASS) and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
+		if item.id == "glasshouse" and tile in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 			return UNDER_GLASS
-	return Cuttings.SHADE if Cuttings.is_shaded(sim, home.plants, tile, plant.get("id", id)) else 1.0
+	return 1.0
 
 
 # --- Feeders ----------------------------------------------------------------------------------------------------------
@@ -211,7 +202,7 @@ static func is_channel(id: String) -> bool:
 	return id.begins_with("channel_") and id.trim_prefix("channel_") in OF
 
 
-## Every square that has a channel with water in it: {tile: material}. Water runs from a barrel, a pond or a water wheel into the
+## Every square that has a channel with water in it: {tile: material}. Water runs from a barrel or a pond into the
 ## channel beside it, and on through all that touch it on the same level. Only asked of the garden.
 static func running(sim: Sim) -> Dictionary:
 	var laid := {}
@@ -227,9 +218,6 @@ static func running(sim: Sim) -> Dictionary:
 		elif item.id == "ground_water":
 			from.append(Sim.tile_of(item))
 	var out := {}
-	for tile: Vector2i in Wheel.fills(sim):  # Brought up in buckets.
-		out[tile] = laid[tile]
-		from.append(tile)
 	var head := 0
 	while head < from.size():
 		var at := from[head]
@@ -242,10 +230,9 @@ static func running(sim: Sim) -> Dictionary:
 	return out
 
 
-## The squares those water, the gutters of a large glasshouse, and what a water wheel does by itself: {tile: true}.
+## The squares those water: {tile: true}.
 static func watered(sim: Sim) -> Dictionary:
-	var out := UnderGlass.watered(sim)
-	out.merge(Wheel.wets(sim))
+	var out := {}
 	var water := running(sim)
 	for tile: Vector2i in water:
 		var r: int = REACH[water[tile]]

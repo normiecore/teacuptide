@@ -10,7 +10,6 @@ extends RefCounted
 
 const KINDS := ["gift", "dish", "seed", "stored", "material", "potted", "keepsake"]
 const FIRST_KINDS := ["gift", "dish", "seed", "stored"]  ## What the first games with friends know.
-const ARRANGED := "arranged"  ## How a "stored" thing with flowers in it is sent. An older game would throw the flowers away, and this it says it doesn't know, so the giver keeps it.
 const BUNDLE := "bundle"
 const MOST_LINES := 12  ## Different things in one present.
 const MOST_MANY := 999  ## Of one thing.
@@ -28,8 +27,7 @@ static func lines(gift: Variant) -> Array:
 		return []
 	var all: Array = Friends._list(gift.get("holds")) if is_bundle(gift) else [gift]
 	return all.filter(func(l: Variant) -> bool:
-		return l is Dictionary and l.get("kind") is String and l.get("id") is String and l.id != "" and l.kind != BUNDLE) \
-			.map(func(l: Dictionary) -> Dictionary: return l.merged({"kind": "stored"}, true) if l.kind == ARRANGED else l)
+		return l is Dictionary and l.get("kind") is String and l.get("id") is String and l.id != "" and l.kind != BUNDLE)
 
 
 static func many(line: Dictionary) -> int:
@@ -38,7 +36,6 @@ static func many(line: Dictionary) -> int:
 
 ## Lines as one present, in the oldest shape that says all of it.
 static func as_one(of: Array) -> Dictionary:
-	of = of.map(func(l: Dictionary) -> Dictionary: return l.merged({"kind": ARRANGED}, true) if l.kind == "stored" and l.get("look") is Dictionary and l.look.has("stems") else l)
 	if of.size() == 1 and (many(of[0]) == 1 or of[0].kind not in FIRST_KINDS):
 		return of[0].duplicate(true)
 	return {"kind": BUNDLE, "id": BUNDLE, "holds": of.duplicate(true)}
@@ -49,8 +46,8 @@ static func knows(content: Content, line: Dictionary) -> bool:
 	match line.kind:
 		"gift", "seed", "potted": return content.plants.has(line.id)
 		"dish": return Kitchen.dishes().has(line.id)
-		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL, Carry.PILE]
-		"material": return Materials.can_give(line.id)
+		"stored": return content.objects.has(line.id) and line.id not in [Friends.PARCEL, Bond.SHELL]
+		"material": return line.id in Materials.ALL
 		"keepsake": return Friends._is_keepsake(line.id, content)
 	return false
 
@@ -69,11 +66,6 @@ static func is_too_new(content: Content, gift: Variant) -> bool:
 	return lines(gift).any(func(l: Dictionary) -> bool: return not knows(content, l) and (l.kind not in KINDS or l.id != Friends.PARCEL))
 
 
-## Whether there is something in it that has been built on in stages. Older games would make it a plain one again.
-static func is_built_on(gift: Variant) -> bool:
-	return lines(gift).any(func(l: Dictionary) -> bool: return l.has("built") or l.has("given"))
-
-
 ## The same present with only what belongs to each thing, as it is kept and sent.
 static func tidy(content: Content, gift: Dictionary) -> Dictionary:
 	return as_one(lines(gift).slice(0, MOST_LINES).map(func(l: Dictionary) -> Dictionary: return _tidy_line(content, l)))
@@ -84,9 +76,7 @@ static func _tidy_line(content: Content, line: Dictionary) -> Dictionary:
 	if many(line) > 1:
 		out.many = many(line)
 	match line.kind:
-		"stored", ARRANGED:
-			out.merge(Friends.story_of(line).merged(Stages.tidy(content, line.id, line)))
-			out.kind = ARRANGED if out.get("look", {}).has("stems") else "stored"
+		"stored": out.merge(Friends.story_of(line))
 		"potted": out.plant = _tidy_plant(content, line)
 	return out
 
@@ -111,7 +101,7 @@ static func stays(sim: Sim, kind: String, id: String, item := {}) -> String:
 	if kind == "carry":
 		return "stays_carry"
 	if kind == "keepsake":
-		return "stays_once" if sim.content.secrets.has(id) or id == "ticket_punch" or SeaFinds.is_open(sim) and SeaFinds.needs(sim, id) else ""
+		return "stays_once" if sim.content.secrets.has(id) else ""
 	if kind != "stored":
 		return ""
 	if id in Friends._data.once:
@@ -120,9 +110,7 @@ static func stays(sim: Sim, kind: String, id: String, item := {}) -> String:
 		return "stays_full"
 	if is_same(item.get("egg"), true):
 		return "stays_egg"
-	if ClayThings.lodger(item) != "":
-		return "stays_lodger"
-	if Paintings.of_thing(item) != "":  # Nothing anybody drew leaves the phone but on a postcard.
+	if id == "painting" and Friends._group(item.get("look")).has("painting"):  # Nothing anybody drew leaves the phone but on a postcard.
 		return "stays_painting"
 	return ""
 
@@ -148,10 +136,10 @@ static func in_satchel(sim: Sim) -> Array:
 		add.call("potted", id, potted[id])
 	var stored := {}
 	for item: Dictionary in bag.stored_items:
-		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) or ClayThings.lodger(item) != "" else ""), []).append(item)
+		stored.get_or_add(Sim.look_key(item) + (":egg" if is_same(item.get("egg"), true) else ""), []).append(item)
 	for key: String in stored:
 		add.call("stored", stored[key][0].id, stored[key].size(), {"key": key.trim_suffix(":egg"), "item": stored[key][0]})
-	for id: String in Materials.ALL.filter(Materials.can_give):
+	for id: String in Materials.ALL:
 		add.call("material", id, int(bag.materials.get(id, 0)))
 	var kept := {}
 	for id: String in bag.keepsakes:
@@ -171,7 +159,7 @@ static func held(sim: Sim, line: Dictionary) -> int:
 		"gift": return int(bag.gifts.get(line.id, 0))
 		"dish": return Kitchen.bowls(sim, line.id)
 		"seed": return int(bag.seeds.get(line.id, 0))
-		"material": return int(bag.materials.get(line.id, 0)) if Materials.can_give(line.id) else 0
+		"material": return int(bag.materials.get(line.id, 0)) if line.id in Materials.ALL else 0
 		"potted": return MakeSpace.potted(sim, line.id)
 		"keepsake": return bag.keepsakes.count(line.id) if stays(sim, "keepsake", line.id) == "" else 0
 		"stored": return _stored(sim, line).size()
@@ -329,7 +317,7 @@ static func _receive_line(sim: Sim, line: Dictionary, n: int) -> void:
 				return
 			for i in n:
 				var item := {"id": line.id, "from_place": sim.state.crab.place, "skin": null}
-				item.merge(Friends.story_of(line).merged(Stages.tidy(sim.content, line.id, line)).duplicate(true), true)
+				item.merge(Friends.story_of(line).duplicate(true), true)
 				bag.stored_items.append(item)
 
 

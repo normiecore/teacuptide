@@ -122,7 +122,7 @@ func test_sewing() -> void:
 	check(Wardrobe.sew(sim, "flower_crown", START).is_empty(), "no flowers, no crown")
 	rich(sim)
 	for id: String in Wardrobe.garments():
-		if Wardrobe.about(id).has("cost") and not Wardrobe.about(id).has("after"):
+		if Wardrobe.about(id).has("cost"):
 			var made := Wardrobe.sew(sim, id, START)
 			check(not made.is_empty() and made.at == "basket", "sew " + id)
 			Wardrobe.wear(sim, int(made.uid), START + 1)

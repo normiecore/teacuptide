@@ -35,7 +35,6 @@ func touch(site: Dictionary) -> void:
 		if not Sites.is_site(here.id):
 			game.sound.shimmer(3.0)
 			game.hud.say(_told("done", id, {}), 6.0)
-			game.stages.touched(here)  # If more can be built on to it.
 		else:
 			game.hud.say(_told("more", id, Sites.wants(sim, here)), 4.5)
 		game.save())

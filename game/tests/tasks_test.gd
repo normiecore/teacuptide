@@ -4,9 +4,9 @@ extends SceneTree
 
 const Homes := preload("res://tests/homes.gd")
 const PASSING := ["ashore", "dunes_home", "burrows_home", "beds_back", "middle", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "gather_in", "kin_find", "wanted", "extra", "more", "beach",
-	"tide", "tide_home", "lump_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make", "full", "full_up", "put_down", "take_along",
+	"tide", "tide_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make",
 	"plant", "pick", "water", "water_some", "cook", "cook_new", "bench", "cross", "young_nest", "young_wheel", "young_put", "young_warm", "young_back", "house_back", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
-	"listen", "wind", "plug", "pack"]  ## Said while they can be done, or things that are only nice to try. They are not kept.
+	"listen", "wind", "plug"]  ## Said while they can be done, or things that are only nice to try. They are not kept.
 
 var content := Content.new()
 var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
@@ -62,7 +62,7 @@ func the_data() -> void:
 		if id in PASSING or id.begins_with("use_") or id.begins_with("hope_") or content.creatures.has(id):
 			continue
 		var kept: bool = Tasks._data.any(func(t: Dictionary) -> bool: return t.steps.any(func(s: Dictionary) -> bool: return s.idea == id))
-		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "sock_line", "sock_inside", "pair", "terrace", "big_shell", "beds", "field", "creek", "lump", "lump_clean", "lump_mend", "lump_inside", "lump_bench"])
+		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "sock_line", "sock_inside", "pair", "terrace", "big_shell", "beds", "field", "creek"])
 
 
 func animals() -> void:
@@ -82,8 +82,7 @@ func animals() -> void:
 	check("and in the save", again.state.hope == "animal:penguin")
 	sim.state.creatures.penguin = {"step": "passing", "since_utc": t0, "home_uid": null}
 	penguin = by_id(Tasks.open(sim, words)).animal_penguin
-	check("on its way, it comes whatever has been moved since, so nothing is asked for", penguin.steps.slice(0, -1).all(func(s: Dictionary) -> bool: return s.done))
-	check("and all that is left is to wait for it", penguin.steps.size() == 3 and not penguin.steps[-1].done and penguin.steps[-1].text == words.mind.comes)
+	check("on its way, what isn't there for it still shows", penguin.steps.size() == 2 and not penguin.steps[0].done and not penguin.steps[1].done)
 	sim.state.creatures.penguin = {"step": "settled", "since_utc": t0, "home_uid": null}
 	Hopes.step(sim)
 	check("once it lives here it is let go", sim.state.hope == "")

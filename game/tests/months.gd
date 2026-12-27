@@ -44,7 +44,7 @@ const LISTENS := {"listen": "shell", "wind": "string", "plug": "plug"}
 const DONE_AT := {"button:splint": "green_pool", "button:sat": "green_pool", "walter:warm": "green_pool", "monty:plank": "green_pool", "pearl:song": "sounding_caves", "doris:dug": "burrows", "monty:rope": "green_pool"}
 const SHELTERS := {"nest_door": "reed_nest", "hollow_door": "bark_hollow", "bank_door": "sandstone_bank"}  ## The door is there when the shelter is.
 const MOST_OF_ONE := 3  ## Of one thing, before somebody makes something else instead.
-const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln", "rope_walk", "water_wheel"]  ## Used too often for anybody to pack them away.
+const STAYS := ["fire_ring", "bread_oven", "washing_line", "sewing_basket", "workbench", "potters_wheel", "clay_bowl", "clay_nest", "storehouse", "saw_bench", "kiln"]  ## Used too often for anybody to pack them away.
 const BEDS := 30  ## Plants in a garden.
 const FULLEST := 400  ## Things standing in the fullest garden, which is more than there is room for.
 const LONG_OPEN := 60  ## Visits a task may stand on the page without a step forward before it is worth a word.
@@ -61,8 +61,6 @@ var astray := {}  ## Where the page of things in mind sends the player to somebo
 var brood := {}  ## What keeps young ones from coming: {why: visits}, and how many came.
 var took := {}  ## Milliseconds of the slowest and of all: {what: [slowest, sum, times]}. Only to compare on one computer.
 var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
-var knitted := {}  ## The day each thing to knit opened.
-var start_of := 0.0
 
 
 func _initialize() -> void:
@@ -135,8 +133,6 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	var fresh := []  # How much was new on each visit.
 	var quiet := 0
 	var out := {"who": who, "visits": 0, "gap": 0, "gaps": [], "weeks": [], "tops": {}, "late_tops": {}, "stood": {}, "piles": [], "first": {}}
-	knitted = {}
-	start_of = began
 	hidden = {}
 	brood = {}
 	astray = {}
@@ -215,7 +211,6 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 		last.store_string(SaveFile.encode(sim.state))
 	out.visits = n
 	out.hidden = hidden
-	out.knitted = [Knitted.total(Knitted.kept(sim)), Knitted.have(Knitted.kept(sim)), knitted]
 	out.brood = brood
 	out.astray = astray
 	for i in range(0, fresh.size(), 10):
@@ -290,11 +285,6 @@ func day_of(light: String, n: int) -> void:
 		down(light, busy)
 	if likes("people") and n % 6 == 5:
 		a_friend(n)
-	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.
-		sim.state.ledge.seen = true
-		var went := Ledge.give(sim, t)
-		if not went.is_empty():
-			print("LEDGE visit %d: %s laid, %d things, %d boards, terraces %d" % [n, went, Placing.things_placed(sim), Land.map(sim).size(), sim.state.home.terraces.size()])
 	craft(busy)
 	garden(busy)
 	indoors(busy)
@@ -382,16 +372,6 @@ func tend(busy: float) -> void:
 			sim.care(p, t)
 			Jobs.watched(sim, "water")
 		t += 1.0
-	for c: Dictionary in Kin.about(sim):  # Those who carry go there and back at once.
-		for go in 9:
-			var what := Jobs.next_load(sim, c, t)
-			if what.is_empty():
-				break
-			if what.way == "out":
-				Refine.collect(sim, what.machine, t)
-			elif Refine.fill(sim, what.machine, what.n, t) == 0 or int(sim.state.bag.materials.get(what.of, 0)) < Jobs.KEEPS:
-				fault("somebody carried more than there was to spare", str(what))
-			Jobs.did(sim, c)
 	for c: Dictionary in Kin.about(sim):  # And what those who have learnt it do while somebody is at home.
 		for go in 9:
 			var bed := Jobs.next(sim, c, t)
@@ -500,7 +480,7 @@ func by_hand(place: String) -> void:
 
 ## The little one that turns up in the garden: a wheel, a bowl and a nest for it, and something kind each day.
 func raise() -> void:
-	if Kin.is_due(sim, t):
+	if Kin.is_due(sim):
 		Kin.arrive(sim, t)
 		return
 	for c: Dictionary in Kin.about(sim):
@@ -655,7 +635,6 @@ func down(light: String, busy: float) -> void:
 	sim.walk_out()
 	t += 5.0
 	sim.come_home(t)
-	Carry.unload(sim)
 	sim.tick(t)
 
 
@@ -667,8 +646,7 @@ func on_beach(place: String, light: String, busy: float) -> void:
 			sim.take(place, i, t)
 	for id: String in Patches.at_tide(sim, place, t):
 		if r.randf() < 0.5 * busy:
-			if not Patches.take(sim, place, id, t).is_empty():
-				Fleece.take_tuft(sim, place, id)
+			Patches.take(sim, place, id, t)
 	if Tides.waiting(sim, "find") != "" and r.randf() < 0.9:
 		tide()
 	if likes("crabs"):
@@ -793,7 +771,7 @@ func stories(place: String, busy: float) -> void:
 			elif idea.id == "garden":
 				sim.choose("c_garden", content.choices.c_garden[pick(["a", "b"])].id, t)
 			else:
-				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "full", "full_up", "put_down", "take_along", "back", "climb", "extra", "pool", "pool_again", "dunes", "middle", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
+				if idea.id not in ["gather", "gather_in", "kin_find", "one_seed", "one_more", "shell", "tide", "wanted", "bare", "bare_up", "back", "climb", "extra", "pool", "pool_again", "dunes", "middle", "burrows", "beds", "beds_back", "earth", "flag", "ice", "bartle",
 						"lamp", "ines", "stone", "nell", "boat", "olive"]:
 					unknown[idea.id] = int(unknown.get(idea.id, 0)) + 1
 				continue
@@ -828,8 +806,6 @@ func craft(busy: float) -> void:
 			Wardrobe.wear(sim, int(made.uid), t)
 	workshop(busy)
 	yard()
-	Carry.make(sim, Carry.offer(sim))  # The next larger pack, once they have what it takes.
-	knitting(busy)
 	var goes := roundi(busy * r.randf_range(0.0, 3.0))
 	var can: Array = content.objects.keys().filter(func(id: String) -> bool: return sim.can_make(id) and owned(id) < MOST_OF_ONE)
 	shuffle(can)
@@ -848,71 +824,14 @@ func craft(busy: float) -> void:
 		place(sim, pick(packed).id, t, r, true)
 
 
-## Some minutes with the needles: whatever pattern they like of those they know, with the wool there is, and what is finished goes to
-## somebody who is ready for it.
-func knitting(busy: float) -> void:
-	if int(sim.state.visit.number) < 3:
-		return
-	if not Fleece.has_basket(sim):  # It comes with the sea, as play/pastimes.gd has it.
-		sim.state.bag.stored_items.append({"id": "knitting_basket", "from_place": "sea", "skin": null})
-		place(sim, "knitting_basket", t, r, true)
-	var k := Knitted.part(sim)
-	var rows := roundi(r.randf_range(10.0, 60.0) * busy)
-	for of: Dictionary in Knitted.materials():
-		while Fleece.raw(sim, of.id) > 0 and (of.id not in Fleece.FROM_WOOL or of.id in Knitted.open_materials(k)):
-			Fleece.ready(sim, of.id)
-			var dyes: Array = sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return Wardrobe.dyes().has(id))
-			Knitted.spin(sim, k, of.id, pick(dyes) if not dyes.is_empty() and r.randf() < 0.6 else "")
-	if "tweed" in Knitted.open_materials(k) and r.randf() < 0.3:
-		Knitted.spin_tweed(sim, k)
-	while rows > 0:
-		if not Scarves.is_begun(k) or k.get("done", false):
-			var can: Array = Knitted.open_patterns(k)
-			if can.is_empty() or r.randf() < 0.15:
-				if not Scarves.begin_new(k, Scarves.FIRST):
-					Knitted.unravel(sim, k, Scarves.id_of(Scarves.all(k)[-1]))
-					Scarves.begin_new(k, Scarves.FIRST)
-				k.erase("what")
-			elif Knitted.begin(sim, k, can[-1] if r.randf() < 0.5 else pick(can)) != "":
-				return
-		var key := Knitted.next_ball(k, str(k.get("wool", "")))
-		if key == "":
-			return
-		while rows > 0 and not Scarves.is_full(k) and Knitted.knit_row(k, key):
-			rows -= 1
-			t += 3.0
-		if Scarves.is_full(k):
-			var opened: Array = []
-			if Scarves.is_scarf(k):
-				k.done = true
-				opened = Knitted.count(k, k)
-			else:
-				var done := Knitted.finish(sim, k, t)
-				opened = done.opened
-				_give_away(done.item)
-			for step: Dictionary in opened:
-				knitted[step.id] = int((t - start_of) / DAY)
-
-
-func _give_away(item: Dictionary) -> void:
-	for c: Dictionary in Kin.mine(sim):
-		if Wardrobe.fits(item.id, Outfit.slots(c.id)) and Knitted.in_the_way(sim, Kin.key(c), item.id, t).is_empty():
-			Wardrobe.lend_to(sim, int(item.uid), Kin.key(c), t)
-			return
-
-
 ## What the machines have made is taken, and they are filled again while there is plenty.
 func yard() -> void:
 	for machine: Dictionary in Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Refine.is_machine(i.id)):
 		var about: Dictionary = Refine.MACHINES[machine.id]
 		if Refine.collect(sim, machine, t) > 0:
 			sim.mark_seen("made:" + about.to)
-			Jobs.watched(sim, "carry")
 		if int(sim.state.bag.materials.get(about.to, 0)) < 16 and Refine.fill(sim, machine, r.randi_range(1, 6), t) > 0:
 			sim.mark_seen("used:" + machine.id)
-	for thing: Dictionary in Rooms.items(sim):  # What is built in stages gets what there is for it.
-		if Stages.has(content, thing.id) and r.randf() < 0.7:
-			Stages.put_in(sim, thing, t)
 
 
 ## Something from the workbench now and then, and the feeders seen to.
@@ -923,12 +842,6 @@ func workshop(busy: float) -> void:
 		var larder := Kitchen.larder(sim)
 		if Workshop.food(f) == 0 and not larder.is_empty() and r.randf() < 0.6:
 			Workshop.fill(sim, f, pick(larder))
-	for heap: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Heap.ID):
-		for id: String in sim.state.bag.gifts.keys():  # Only what there is plenty of.
-			if int(sim.state.bag.gifts.get(id, 0)) > 12:
-				Heap.put(sim, heap, id)
-		for p: Dictionary in Heap.hungry(sim, heap):
-			Heap.feed(sim, heap, p)
 	if here_count(sim, "workbench") == 0:
 		return
 	var asked := likes("follow") and r.randf() < 0.4 * busy and Guide.ideas(sim, t).any(func(i: Dictionary) -> bool: return i.id == "bench")
@@ -1172,7 +1085,7 @@ func ledger() -> Dictionary:
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):
-			if held != null and not held.has("done"):  # What was eaten at the table is gone, and only its plate is left.
+			if held != null:
 				add.call({"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id)
 	for plant: Dictionary in Rooms.plants(sim) + sim.state.bag.get("potted", []):
 		add.call("plant", plant.id)
@@ -1214,8 +1127,6 @@ func turn_out(when: String) -> void:
 		Refine.clear(sim, item)  # What lies in a saw or a kiln, made or not.
 	for feeder: Dictionary in Workshop.feeders(sim):
 		Workshop.collect(sim, feeder)  # And what guests have left in a feeder.
-	for shell: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Bond.SHELL):
-		Bond.take(sim, shell)  # And what the giant crab left that morning, which nobody has opened.
 	var had := ledger()
 	for n: String in Rooms.all(sim).keys():
 		Rooms.enter(sim, int(n))
@@ -1360,7 +1271,6 @@ func sum_up(name: String, homes: Array) -> void:
 			stood[id] = [int(stood.get(id, [0])[0]) + 1, h.stood[id]]
 	print("  In mind, no step forward in %d visits: %s" % [LONG_OPEN, stood])
 	print("  parts of the game that opened, and on which day: %s" % [homes.map(func(h: Dictionary) -> Dictionary: return h.parts)])
-	print("  rows in finished pieces, rows of wool left, and the day each pattern or yarn opened: %s" % [homes.map(func(h: Dictionary) -> Array: return h.knitted)])
 	print("  open at the end: %s" % [homes.map(func(h: Dictionary) -> int: return h.open.size())])
 	var never := {}
 	for h: Dictionary in homes:

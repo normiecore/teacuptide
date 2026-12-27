@@ -64,9 +64,6 @@ func machine_rules() -> void:
 		Refine.mend(one, said)
 		check(Refine.load_of(one) == (2 if bad.n is int and bad.n == 2 else 0) and (Refine.load_of(one) == 0 or Refine.is_done(s, one, T0)), "a damaged one is mended: %s" % [one])
 	check(Friends._tidy_look({"id": "kiln", "look": {"n": 400, "done_utc": T0, "walks": 3, "x": "words"}}) == {"n": 8, "done_utc": T0}, "friends see no more than they need")
-	var table := {"id": "dining_table", "look": {"on": [{"kind": "dish", "id": "honey", "t": T0, "done": 9}, {"kind": "dish", "id": "honey", "t": T0}]}}
-	var given: Array = Friends._tidy_look(table).on
-	check(given[0].get("done") == 3 and not given[1].has("done"), "what was eaten at a table is not a meal again for a friend")
 
 
 func order_rules() -> void:
@@ -76,78 +73,20 @@ func order_rules() -> void:
 	s.mark_seen("used:workbench")
 	check(Refine.waits_for(s, "storehouse")[0] == ["wait_seen_used_workbench", true], "after something was made at the workbench")
 	check(Refine.waits_for(s, "storehouse")[1] == ["wait_made_any", false], "and after five different things")
-	saw_first()
-	bit_by_bit()
 	for id: String in Refine.NEXT:
 		for wait: Array in Refine.waits_for(s, id):
 			check(main.content.said.yard.has(wait[0]), "what %s waits for is said: %s" % [id, wait[0]])
 	s._event("made", "storehouse", T0)
 	Patterns.learn(s, "storehouse", T0)
-	for made: String in Refine.MACHINES.values().map(func(m: Dictionary) -> String: return m.to):
+	for made: String in Materials.MADE:
 		var id := Refine.maker_of(made)
 		check(Refine.where_is(s, made, T0).how == "made_unknown", "nobody knows yet how to make %s" % made)
 		Patterns.learn(s, id, T0)
 		check(s.where_is(made, T0).how == "made_to_make", "then it could be built")
 		var one := lay(s, id)
 		check(s.where_is(made, T0).how == "made_machine", "then it only has to be filled")
-		s.state.bag.materials.fibre = 3
 		Refine.fill(s, one, 1, T0)
 		check(s.where_is(made, T0).how == "made_working" and s.where_is(made, T0 + 9999.0).how == "made_ready", "and then it is waited for")
-
-
-## The kiln waits until something has been done with planks, and whoever builds nothing of them only has to saw again.
-func saw_first() -> void:
-	var busy := fresh()
-	lay(busy, "storehouse")
-	busy.was_made("storehouse", T0)
-	check(not Deeds.met(busy, busy.content.objects.saw_bench.after), "a storehouse nobody has looked in brings no saw at once")
-	for id: String in busy.content.objects.keys().slice(0, 40):
-		busy.was_made(id, T0)
-	check(Deeds.met(busy, busy.content.objects.saw_bench.after), "but it comes in the end to somebody who never looks")
-	for how: String in ["again", "pergola", "square"]:
-		var s := fresh()
-		s.state.bag.materials = {"driftwood": 40, "planks": 20, "fibre": 9}
-		s.mark_seen("made:planks")
-		s._event("place", "green_pool", T0)
-		s.state.places.get_or_add("green_pool", {"visits": 1, "spots": [], "refills_utc": T0}).visits = 1
-		check(not Deeds.met(s, s.content.objects.kiln.after), "a first load alone brings no kiln")
-		match how:
-			"again":
-				var saw := lay(s, "saw_bench")
-				Refine.fill(s, saw, 1, T0)
-				Refine.collect(s, saw, T0 + 9999.0)
-			"pergola":
-				s.was_made("pergola", T0)
-			"square":
-				for i in Land.PLAIN:
-					s.state.home.items.append({"uid": 9100 + i, "id": Land.BOARDS, "tile": [40 + i, 40], "turn": 0, "placed_utc": T0})
-				Land.forget()
-				var laid := false
-				for x in range(-3, 12):
-					for y in range(-14, 8):
-						laid = laid or s.terrace_of(Vector2i(x, y)) == "" and Groundwork.change(s, "boards", Vector2i(x, y), T0) == "" and s.seen(Refine.USED)
-				check(laid, "a square can be laid on planks")
-		check(Deeds.met(s, s.content.objects.kiln.after), "and then it can come: %s" % how)
-	Land.forget()
-
-
-## Nobody has to have all of it at once: each can be marked out and filled as things are found.
-func bit_by_bit() -> void:
-	for id: String in Refine.NEXT:
-		var s := fresh()
-		for i in 6:
-			s.state.home.items.append({"uid": 9200 + i, "id": "lantern", "tile": [i, 5], "turn": 0, "placed_utc": T0})
-		Patterns.learn(s, id, T0)
-		s.state.bag.materials = {}
-		check(Sites.can_begin(s, Sites.MARK + id), "%s can be begun with nothing" % id)
-		var site := lay(s, Sites.MARK + id)
-		var cost: Dictionary = s.content.objects[id].cost
-		var asked: Array = Tasks.open(s, main.words).filter(func(t: Dictionary) -> bool: return t.id == "site")
-		check(asked.size() == 1 and asked[0].steps.size() == cost.size(), "In mind lists all that %s takes" % id)
-		for m: String in cost:
-			s.state.bag.materials = {m: int(cost[m])}
-			check(Sites.put_in(s, site, T0) == {m: int(cost[m])}, "%s takes its %s" % [id, m])
-		check(site.id == id and Deeds.holds(s, {"made": id}), "and with the last of it, it is %s" % id)
 
 
 func page() -> YardPage:

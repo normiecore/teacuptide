@@ -17,25 +17,22 @@ extends RefCounted
 ## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
 ## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
-## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
-## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
-## {"hung": 1} is so many pieces of washing out on the lines in the garden now.
-## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at, hung.
+## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "hung"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond"]
 ## Kinds where "n" is how many of the same one.
-const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
+const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived", "part"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived"]
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg"]
 ## Kinds that can stop being so.
-const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung"]
+const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at"]
 
 
 ## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
@@ -193,8 +190,6 @@ static func _known(content: Content, kind: String) -> Array:
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys()
 		"made", "placed": return content.objects.keys()
-		"built": return content.objects.keys().filter(func(id: String) -> bool: return Stages.has(content, id))
-		"part": return Unfold.PARTS.keys()
 		"terrace": return content.terraces.keys()
 		"settled": return content.creatures.keys()
 		"cooked": return Kitchen.dishes().keys()
@@ -244,20 +239,16 @@ static func _number(sim: Sim, kind: String) -> int:
 		"garden": return Rooms.garden(sim).plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
-		"hung": return Laundry.hung(sim)
 	return 0
 
 
 static func _of_one(sim: Sim, kind: String, which: Variant) -> int:
 	var ids: Array = which if which is Array else [which]
 	match kind:
-		"built":
-			return Stages.most(sim, str(ids[0]))
 		"talks":
 			return ids.reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.people.get(id, {}).get("talks", 0)), 0)
 		"placed":
-			var kinds := ids.map(Sizes.kind)  # Whichever size it has.
-			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) in kinds).size()
+			return Rooms.items(sim).filter(func(i: Dictionary) -> bool: return i.id in ids).size()
 		"tag":
 			return Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return _tagged(sim.content.objects, i.id, ids)).size() \
 					+ Rooms.garden(sim).plants.filter(func(p: Dictionary) -> bool: return sim.is_grown(p) and _tagged(sim.content.plants, p.id, ids)).size()
@@ -307,8 +298,6 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 			return sim.crabs.data.book.has(id)
 		"told":
 			return s.get("favours", {}).get("told", {}).has(id)
-		"part":
-			return Unfold.knows(sim, id)
 		"seen":
 			return id in s.steps_seen
 		"chapter":
@@ -345,7 +334,7 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 					out[p.id] = 0.0
 		"made":
 			for i: Dictionary in Rooms.items(sim):
-				if i.get("memory") != "here_before" and i.id != Carry.PILE and not Sites.is_site(i.id) and not out.has(i.id):
+				if i.get("memory") != "here_before" and not Sites.is_site(i.id) and not out.has(i.id):
 					out[i.id] = float(i.get("placed_utc", 0.0))
 		"terrace":
 			out = _only(Rooms.garden(sim).terraces, out)
@@ -356,11 +345,8 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 		"found":
 			for id: String in s.bag.keepsakes:
 				out.get_or_add(id, 0.0)
-			for i: Dictionary in Rooms.items(sim) + Outdoors.all(sim):
+			for i: Dictionary in Rooms.items(sim):
 				for id: String in Shelf.shows(i) + ([i.holds.id] if i.get("holds") != null and i.holds.kind == "keepsake" else []):
-					out.get_or_add(id, 0.0)
-			for id: String in Arranging.FINDS:
-				if Arranging.holds(sim, id):
 					out.get_or_add(id, 0.0)
 		"secret":
 			out = _only(s.secrets, out)
@@ -375,9 +361,6 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 		"crab":
 			for id: String in sim.crabs.data.book:
 				out[id] = float(sim.crabs.data.book[id].met_utc)
-		"part":
-			for id: String in s.get("unfold", {}).get("known", {}):
-				out[id] = float(s.unfold.known[id].t)
 		"told":
 			out.merge(s.get("favours", {}).get("told", {}))
 		"chapter", "heard":

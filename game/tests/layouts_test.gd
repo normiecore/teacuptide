@@ -111,12 +111,12 @@ func test_a_group_turns() -> void:
 ## Whatever fits() lets through, the rules for one thing after another let through too.
 func test_a_group_at_random() -> void:
 	var moved := 0
-	for run in 8:  # The garden with one of everything has little room, so only about three of twelve tries fit.
+	for run in 4:
 		var sim := Sim.new(rich().content, run + 1)
 		sim.state = Homes.full(sim.content, run + 1)
 		Layouts._forget()
 		var all := Layouts.movable(sim)
-		for i in 20:
+		for i in 12:
 			var group := []
 			for j in sim.rng.randi_range(2, 5):
 				var thing: Dictionary = all[sim.rng.randi() % all.size()]

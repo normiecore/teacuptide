@@ -46,15 +46,9 @@ const LEGS_ASIDE := 0
 const ARMS_ASIDE := 6
 const FEELERS_ASIDE := 8
 # The joints of the limbs: three for each leg, then four for each arm.
-const STEPS := 300.0  ## From one size of shell to the next, each too small to see.
 const ARM := 18
-const LIMB_PIECES := [[0, 1, 2, 6, 7, 8, 12, 13, 14], [3, 4, 5, 9, 10, 11, 15, 16, 17], [18, 19, 20, 21], [22, 23, 24, 25]]  ## The limbs are drawn as these: the legs of each side, and each arm.
 
 var back := Node3D.new()
-var grown := 0.0  ## How far its shell has grown, see grow().
-var _growing := {}  ## The next step of that, while it is being made: {task, amount, parts, shade}.
-var _sizes := {}  ## What the shells it is between are made of.
-var _shell: MeshInstance3D
 var tuck_for := 0.0  ## Seconds left hiding in the shell.
 var peek := 0.0  ## 0 is eyes at rest, 1 is eyes raised over the edge of the home.
 var lean := 0.0  ## Turns the body towards where it would like to go.
@@ -106,7 +100,6 @@ var _face := Rig.new()
 var _limbs := Rig.new()
 var _drawn_at := PackedVector3Array()  ## Where the hinge of each part of a limb was drawn.
 var _boxes: Array[AABB] = []
-var _head_box := AABB()  ## Round the head and what doesn't stick out of it far: mouth, nibs and all.
 var _head := Transform3D.IDENTITY
 var neck := Node3D.new()  ## Goes wherever the head goes, for what it wears there.
 var _eye_at: Array[Vector3] = [EYE_REST * Vector3(-1, 1, 1), EYE_REST]
@@ -154,68 +147,10 @@ func build(look: Look) -> void:
 	back.scale = Vector3.ONE / SIZE
 
 
-## Its shell as far as it has grown (Grown.amount()), asked on every frame. Between two sizes it is put together out of both,
-## beside the game, a little further each time: the points are the same ones, moved.
-func grow(amount: float) -> void:
-	if not _growing.is_empty():
-		if not WorkerThreadPool.is_task_completed(_growing.task):
-			return
-		WorkerThreadPool.wait_for_task_completion(_growing.task)
-		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount)
-		_growing = {}
-	amount = snappedf(amount, 1.0 / STEPS)
-	if amount == grown or _shell == null:
-		return
-	if amount == floorf(amount):
-		var made := Sculpt.mesh("crab_shell" if amount == 0.0 else "crab_shell_%d" % int(amount))
-		_wear(made, Look.shade_mesh(made), amount)
-		_sizes = {}
-		return
-	var made := [null, null]  # The other thread writes here and in the sizes, which nobody else reads while it runs.
-	var job := {"amount": amount, "made": made}
-	var sizes := _sizes
-	var kept := {}  # Asked for here: reading files is not for the other thread.
-	for size: int in [floori(amount), ceili(amount)]:
-		kept[size] = Sculpt.mesh("crab_shell" if size == 0 else "crab_shell_%d" % size).get_meta("from")
-	job.task = WorkerThreadPool.add_task(func() -> void:
-		for size: int in kept:
-			if not sizes.has(size):
-				sizes[size] = Better.read(kept[size])
-		var parts := _between(sizes[floori(amount)], sizes[ceili(amount)], amount - floorf(amount))
-		made[0] = parts
-		made[1] = Better.rough_arrays(parts[0], Better.shade_of(parts)))
-	_growing = job
-
-
-func _wear(made: Mesh, shade: Mesh, amount: float) -> void:
-	grown = amount
-	_shell.mesh = made
-	Look.shade_of(_shell).mesh = shade
-
-
-static func _between(from: Array, to: Array, part: float) -> Array:
-	var out: Array = to.duplicate()
-	out[0] = to[0].duplicate()
-	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
-		var a: PackedVector3Array = from[0][slot]
-		var b: PackedVector3Array = to[0][slot].duplicate()
-		for i in b.size():
-			b[i] = a[i].lerp(b[i], part)
-		out[0][slot] = b
-	return out
-
-
-func _exit_tree() -> void:
-	if not _growing.is_empty():
-		WorkerThreadPool.wait_for_task_completion(_growing.task)
-		_growing = {}
-
-
 func _build_shell() -> void:
 	var made := Sculpt.mesh("crab_shell")
 	if made:
-		_shell = _look.put_mesh(made, _body)
-		Look.lighten_shadow(_shell)
+		Look.lighten_shadow(_look.put_mesh(made, _body))
 		return
 	var axis := Vector3(0.74, 0.34, -0.58).normalized()
 	var e1 := axis.cross(Vector3.UP).normalized()
@@ -273,7 +208,6 @@ func _build_face() -> void:
 	_face.material_override = _look.joined
 	_body.add_child(_face)
 	var parts := [[CrabParts.head(), "head"]]
-	_head_box = (parts[0][0] as Mesh).get_aabb().grow(1.2)
 	var pair := func(called: String, at: Vector3, from: String) -> void:
 		for i in 2:
 			_face.joint(called + str(i), at * Vector3(-1.0 if i == 0 else 1.0, 1, 1), from + str(i) if from != "head" else from)
@@ -345,7 +279,7 @@ func _build_limbs() -> void:
 		add.call(CrabParts.palm(s), CLAWS[i])
 		add.call(CrabParts.finger(s), CLAWS[i])
 	_limbs.lighten_shadow()
-	_limbs.wear_apart(LIMB_PIECES.map(func(piece: Array) -> Array: return piece.map(func(i: int) -> Array: return parts[i])))
+	_limbs.wear(parts)
 
 
 ## Puts a part of a limb with its hinge here, in the crab's own space.
@@ -405,39 +339,23 @@ func limbs() -> Array:
 	return out
 
 
-## The same for its head.
-func head() -> Array:
-	return [_face.global_transform * _face.of(HEAD), _head_box]
-
-
-## Its face is one drawing and its limbs are four, and the graphics chip takes on each of them whole however little of it is
-## in the picture. So whichever has nothing in the picture is left out. Its shadow stays.
+## Its face and its limbs are each one drawing, which the graphics chip takes on whole however little of it is in the picture.
+## So whichever has nothing in the picture is left out. Its shadow stays.
 func leave_out_unseen(camera: Camera3D) -> void:
 	var sides := camera.get_frustum()
 	var seen := func(at: Vector3, wide: float) -> bool:
 		return sides.all(func(side: Plane) -> bool: return side.distance_to(at) < wide * SIZE)
-	var face_in: bool = not OutOfFrame.is_beside(_head_box, _face.global_transform * _face.of(HEAD), sides) or seen.call(eye(0), 1.6) or seen.call(eye(1), 1.6)
+	var face_in: bool = seen.call(_face.spot(HEAD, Vector3.ZERO), 3.2) or seen.call(eye(0), 1.6) or seen.call(eye(1), 1.6)
 	for i in 2:
 		for k: int in range(1, 7):
 			face_in = face_in or seen.call(_face.spot(_face.names["feeler%d_%d" % [i, mini(k, 5)]], CrabParts.FEELER[k] * Vector3(i * 2.0 - 1.0, 1, 1)), 1.6)
 	_face.layers = int(face_in)
-	var parts := limbs()
-	var some := 0
-	for k in _limbs.pieces.size():
-		_limbs.pieces[k].layers = int(LIMB_PIECES[k].any(func(i: int) -> bool: return not OutOfFrame.is_beside(parts[i][1], parts[i][0], sides, 0.1)))
-		some += _limbs.pieces[k].layers
-	_limbs.layers = int(some == _limbs.pieces.size())  # Then one drawing of it all does.
-	if _limbs.layers:
-		for piece in _limbs.pieces:
-			piece.layers = 0
-
-
-## All of it, for a picture taken from somewhere else.
-func leave_nothing_out() -> void:
-	_face.layers = 1
-	_limbs.layers = 1
-	for piece in _limbs.pieces:
-		piece.layers = 0
+	_limbs.layers = int(limbs().any(func(each: Array) -> bool:
+		var to: Transform3D = each[0]
+		var half := (each[1] as AABB).size * 0.5
+		var middle := to * (each[1] as AABB).get_center()
+		return sides.all(func(side: Plane) -> bool:
+			return side.distance_to(middle) < absf(side.normal.dot(to.basis.x)) * half.x + absf(side.normal.dot(to.basis.y)) * half.y + absf(side.normal.dot(to.basis.z)) * half.z + 0.1)))
 
 
 ## What a ray meets first: {"what": eye, face, claw, leg or shell, "side": 0 or 1, "along": how far}, or nothing.

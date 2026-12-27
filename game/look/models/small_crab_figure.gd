@@ -14,7 +14,6 @@ const ARM := OUT_A
 const PER_ARM := 5
 const LASTS := {"wipe": 1.7, "snip": 0.9, "stretch": 2.0, "yawn": 2.4, "shrug": 1.0, "tap": 1.2, "listen": 1.8, "look_out": 2.2, "wave": 1.6, "nod": 0.9, "sniff": 1.5, "drum": 1.6,
 	"startle": 1.5, "shake": 0.8, "bow": 1.4, "polish": 1.8, "wiggle": 1.3}
-const SIPS := 1.6  ## A drink at a table, which is no habit and only done with a cup.
 const STRIDE := 0.105  ## How far a foot goes ahead of and behind its own place, before SIZE.
 const SHUT := deg_to_rad(SmallCrabModels.LID_OPEN + 33.0)  ## How far a lid turns to close.
 const FLAT := -SmallCrabModels.LEAN
@@ -55,9 +54,6 @@ var stand := 0.0  ## How far above its place it stands, as on a flat stone.
 var dome := 0.0  ## How round the thing it stands on is: its feet go down this much a metre out, by the square.
 var bare := false  ## Its shell has been left somewhere.
 
-var look_paint: Material  ## What things of its own are drawn with.
-var at_table := false  ## With a cup in its smaller claw. See sit_at_table().
-var _set: Node3D  ## The cup, and the cushions it sits on.
 var _now := PackedFloat32Array()
 var _to := PackedFloat32Array()
 var _quick := 9.0
@@ -105,7 +101,6 @@ func _init() -> void:
 ## Wardrobe.on() gives.
 func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}, clothes := {}) -> void:
 	material_override = look.joined
-	look_paint = look.paint
 	if not _shade:
 		lighten_shadow()
 	scale_by = SmallCrabModels.size_of(age)
@@ -180,7 +175,7 @@ func _make_joints() -> void:
 
 ## Adds one of LASTS on top of what it is doing.
 func play(what: String) -> void:
-	if LASTS.has(what) or what == "sip":
+	if LASTS.has(what):
 		_doing = what
 		_did = 0.0
 
@@ -239,10 +234,10 @@ func step(dt: float, time: float, at: Vector3, yaw: float) -> void:
 	_aim_for(time)
 	if _doing != "":
 		_did += dt
-		if _did >= LASTS.get(_doing, SIPS):
+		if _did >= LASTS[_doing]:
 			_doing = ""
 		else:
-			_add(_doing, _did, sin(PI * _did / LASTS.get(_doing, SIPS)))
+			_add(_doing, _did, sin(PI * _did / LASTS[_doing]))
 	var k := 1.0 - exp(-dt * _quick)
 	for i in MOVES:
 		_now[i] += (_to[i] - _now[i]) * k
@@ -250,8 +245,6 @@ func step(dt: float, time: float, at: Vector3, yaw: float) -> void:
 	_look_about(dt, at, yaw)
 	_place(dt, at, yaw)
 	show_pose()
-	if at_table:
-		_carry_cup()
 
 
 ## The same while nobody can see it: only the clocks go on.
@@ -337,12 +330,9 @@ func _aim_for(t: float) -> void:
 		_to[PITCH] = -0.08
 		_to[FEEL] = 0.35
 		_claws(0.35, 0.45, 0.2, 0.2, 0.7)
-	elif at_table:
-		_claw(0, 0.10, 0.20 + 0.01 * breath, -0.10, 0.10, 0.10)
-		_claw(1, -0.20, 0.02 * breath, -0.1, 0.0, 0.10)
 	else:
 		_hold(t, q)
-	if snug or at_table:
+	if snug:
 		_to[SPAN] -= 0.24
 	if joy > 0.0:
 		_to[LIDS] = maxf(_to[LIDS], 0.62) if fmod(joy, 1.3) > 0.45 else 0.0
@@ -603,33 +593,6 @@ func _doze(t: float) -> void:
 	_claws(-0.28, -0.02, -0.22, 0.0, 0.0)
 
 
-## At a table with a cup, or up again. Whoever brings it there puts it on the chair: AtTable.seat_height(crab). Only a little
-## one fits on a chair with its shell. The others have cushions beside the table: AtTable.on_chair(crab).
-func sit_at_table(on: bool) -> void:
-	if on == at_table:
-		return
-	at_table = on
-	if on:
-		_set = AtTable.set_for_crab(self)
-		add_child(_set)
-	else:
-		_set.queue_free()
-		_set = null
-
-
-## A drink from its cup. It ends as it began, and nothing moves with less movement on.
-func sip() -> void:
-	if at_table and _doing != "sip" and not calm:
-		play("sip")
-
-
-func _carry_cup() -> void:
-	var at := of(CLAW_A) * (_hinge[CLAW_A] + Vector3(0.055, 0.03, 0.17))
-	var k := smoothstep(0.7, 1.0, sin(PI * _did / SIPS)) if _doing == "sip" else 0.0
-	var cup: Node3D = _set.get_child(0)
-	cup.transform = Transform3D(Basis(Vector3.RIGHT, -0.5 * k).scaled(cup.scale), at)
-
-
 ## A small habit on top of the rest: `k` rises to 1 and falls again.
 func _add(what: String, q: float, k: float) -> void:
 	_quick = maxf(_quick, 13.0)
@@ -639,11 +602,6 @@ func _add(what: String, q: float, k: float) -> void:
 			_to[TILT] += -0.16 * k
 			_to[LOW] = maxf(_to[LOW], 0.55 * k)
 			_to[LIDS] = maxf(_to[LIDS], minf(1.0, k * 1.6))
-		"sip":  # Up to its mouth, eyes half shut.
-			var up := smoothstep(0.0, 0.75, k)
-			_claw(0, lerpf(0.10, 0.0, up), lerpf(0.20, 0.45, up), lerpf(-0.10, -0.4, up), lerpf(0.10, 0.3, up), 0.10)
-			_to[LIDS] = maxf(_to[LIDS], 0.55 * up)
-			_to[TILT] += 0.10 * up
 		"snip": _claw(1, 0.10 * k, 0.45 * k, 0.0, 0.2 * k, _snap(q, 2.4))
 		"stretch":
 			_to[UP] += 0.055 * k

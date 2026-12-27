@@ -223,9 +223,7 @@ func aim(dt: float) -> void:
 			view.turn = lerp_angle(view.turn, bearing(place()), 1.0 - exp(-dt * 1.4))
 		else:
 			_keep_to_coast(dt)
-	elif going_to != "" and untouched > 1.5 and not game.hud.cloth.open and not game.hands.busy():
-		# On the move, the view eases round to where you are heading. Not while something is chosen or held out to the
-		# crab: its face would slide away from under the finger.
+	elif going_to != "" and untouched > 1.5:  # On the move, the view eases round to where you are heading.
 		var shore := Island.landing(going_to).origin - crab.position
 		var near: bool = game.sim.walk_progress(game.clock.now()) >= 0.80 or not game.sim.is_walking()
 		var to := wrapf(atan2(shore.x, shore.z) - crab.yaw(), -PI, PI) if near else bearing(going_to)
@@ -368,8 +366,6 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 		game.moods.touch(at)
 		pet()
-		return
-	if game.pastimes.named("knitting").tap_worn(at):
 		return
 	var part: String = game.moods.touch(at)
 	if part == "face" and not offer_present():

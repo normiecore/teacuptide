@@ -2,12 +2,12 @@ extends RefCounted
 ## Floors, fences and things that lie on the ground. See FurnitureModels for what these constants mean, and Joins for the
 ## pieces that run on into their neighbours.
 
-const HEIGHT := {"small_round_rug": 0.05, "large_round_rug": 0.05, "short_mat": 0.05, "longest_mat": 0.05, "picket_fence": 0.80, "hedge": 0.72, "gate": 0.95, "deck": 0.055, "mosaic": 0.05, "checker_tile": 0.055, "sand_garden": 0.42,
+const HEIGHT := {"picket_fence": 0.80, "hedge": 0.72, "gate": 0.95, "deck": 0.055, "mosaic": 0.05, "checker_tile": 0.055, "sand_garden": 0.42,
 	"round_rug": 0.05, "long_mat": 0.05, "picnic_blanket": 0.36, "bunting": 2.30,
 	"boards": 0.06, "grass_seed": 0.30, "lawn": 0.12, "ground_boards": 0.02, "ground_sand": 0.03, "ground_stone": 0.02, "ground_moss": 0.07, "ground_soil": 0.03, "ground_water": 0.06, "log_edging": 0.13, "pebble_edging": 0.13}
 const FLOOR := Vector3(0, -0.23, 0)  ## Sitting on something flat, from the middle of a tile.
-const SEATS := {"small_round_rug": [[FLOOR, 0.0, "floor"]], "large_round_rug": [[FLOOR, 0.0, "floor"]], "short_mat": [[FLOOR, 0.0, "floor"]], "longest_mat": [[FLOOR, 0.0, "floor"]], "round_rug": [[FLOOR, 0.0, "floor"]], "long_mat": [[FLOOR, 0.0, "floor"]], "picnic_blanket": [[FLOOR, 0.0, "floor"]]}
-const UNDER := {"small_round_rug": [0.56, 0.56, 0.45], "large_round_rug": [1.70, 1.70, 0.45], "short_mat": [1.12, 0.56, 0.42], "longest_mat": [2.18, 0.56, 0.42], "picket_fence": [0.60, 0.20, 0.70], "hedge": [0.62, 0.42, 0.82], "gate": [[-0.44, 0, 0.17, 0.17, 0.75], [0.44, 0, 0.17, 0.17, 0.75], [0, 0, 0.5, 0.14, 0.35]],
+const SEATS := {"round_rug": [[FLOOR, 0.0, "floor"]], "long_mat": [[FLOOR, 0.0, "floor"]], "picnic_blanket": [[FLOOR, 0.0, "floor"]]}
+const UNDER := {"picket_fence": [0.60, 0.20, 0.70], "hedge": [0.62, 0.42, 0.82], "gate": [[-0.44, 0, 0.17, 0.17, 0.75], [0.44, 0, 0.17, 0.17, 0.75], [0, 0, 0.5, 0.14, 0.35]],
 	"deck": [0.62, 0.62, 0.45], "mosaic": [0.62, 0.62, 0.35], "checker_tile": [0.62, 0.62, 0.35], "sand_garden": [1.18, 1.18, 0.75], "round_rug": [1.16, 1.16, 0.45],
 	"long_mat": [1.65, 0.56, 0.42], "picnic_blanket": [1.12, 1.12, 0.40], "bunting": [[-1.38, 0, 0.28, 0.28, 0.75], [1.38, 0, 0.28, 0.28, 0.75]],
 	"boards": [], "lawn": [], "ground_boards": [], "ground_sand": [], "ground_stone": [], "ground_moss": [], "ground_soil": [], "ground_water": [], "log_edging": [[0, -0.5, 0.52, 0.12, 0.55]], "pebble_edging": [[0, -0.5, 0.52, 0.12, 0.5]]}
@@ -17,10 +17,10 @@ const TOUCH := {"gate": [Vector3(0, 0.45, 0), Vector3(-0.35, 0.5, 0), Vector3(0.
 	"log_edging": [Vector3(0, 0.06, -0.5), Vector3(-0.3, 0.06, -0.5), Vector3(0.3, 0.06, -0.5)], "pebble_edging": [Vector3(0, 0.06, -0.5), Vector3(-0.3, 0.06, -0.5), Vector3(0.3, 0.06, -0.5)]}
 const TILE := Color("4f93a3")
 const RUG := Color("c95f4a")
-const PAINT := {"small_round_rug": RUG, "large_round_rug": RUG, "short_mat": HomeKit.SEA, "longest_mat": HomeKit.SEA, "picket_fence": Joins.WHITE, "gate": HomeKit.SEA, "mosaic": HomeKit.CORAL, "checker_tile": TILE, "round_rug": RUG, "long_mat": HomeKit.SEA,
+const PAINT := {"picket_fence": Joins.WHITE, "gate": HomeKit.SEA, "mosaic": HomeKit.CORAL, "checker_tile": TILE, "round_rug": RUG, "long_mat": HomeKit.SEA,
 	"picnic_blanket": HomeKit.CORAL, "bunting": HomeKit.CORAL}
 const MOVES := {"gate": {"left": Vector3(-0.40, 0, 0), "right": Vector3(0.40, 0, 0)}, "sand_garden": {"rake": Vector3(0.86, 0.17, 0)}, "bunting": {"flags": Vector3(0, 2.12, 0)}}
-const MATTER := {"small_round_rug": "cloth", "large_round_rug": "cloth", "short_mat": "cloth", "longest_mat": "cloth", "picket_fence": "wood", "hedge": "earth", "gate": "wood", "deck": "wood", "mosaic": "stone", "checker_tile": "stone", "sand_garden": "stone",
+const MATTER := {"picket_fence": "wood", "hedge": "earth", "gate": "wood", "deck": "wood", "mosaic": "stone", "checker_tile": "stone", "sand_garden": "stone",
 	"round_rug": "cloth", "long_mat": "cloth", "picnic_blanket": "cloth", "bunting": "wood",
 	"boards": "wood", "grass_seed": "earth", "lawn": "earth", "ground_boards": "wood", "ground_sand": "earth", "ground_stone": "stone", "ground_moss": "earth", "ground_soil": "earth", "ground_water": "stone", "log_edging": "wood", "pebble_edging": "stone"}
 const WATER := {"ground_water": 0.02}  ## Where its surface is.
@@ -55,12 +55,12 @@ static func _is_under(thing: Dictionary, sim: Sim) -> bool:
 static func drawn(thing: Dictionary, sim: Sim) -> String:
 	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
 		return thing.id + "~under"
-	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()) or thing.id == Land.LAWN and House.is_room(sim, Sim.tile_of(thing)):  # Nothing comes up through a rug, or a floor.
+	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()):  # Nothing comes up through a rug.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
 		return "lawn~new"
 	var how: String = PATTERNS[int(HomeSet.own(thing, "sand", 0)) % PATTERNS.size()] if thing.id == "sand_garden" else ""
-	return Linen.drawn(sim, thing, thing.id + ("~" + how if how != "" else ""))
+	return thing.id + ("~" + how if how != "" else "")
 
 
 ## What the bowls on a blanket are, and which way a gate stands open.
@@ -256,14 +256,11 @@ static func _boards(m: MeshKit) -> void:
 		m.box(Vector3(0, -0.028, -0.4 + i * 0.2), Vector3(0.995, 0.062, 0.186), m.vary(PLANKS[i], 0.03), Vector3.ZERO, 0.004)
 
 
-## On a side with nothing beyond it: a beam along the edge, and earth packed in under it down to the shell, like that under a terrace.
+## On a side with nothing beyond it: a beam along the edge, and a post that goes down until it meets the shell.
 static func _boards_edge(m: MeshKit) -> void:
 	m.box(Vector3(0, -0.105, -0.462), Vector3(1.0, 0.10, 0.07), HomeKit.DARK_WOOD.lightened(0.06), Vector3.ZERO, 0.004)
-	m.stuff = "soil"
-	m.surf(4, 5, func(u: float, v: float) -> Vector3:
-		return Vector3((u - 0.5) * 1.06, -0.05 - 2.5 * v, -0.45 - 0.06 * sin(v * PI) - 0.05 * sin(u * TAU) * sin(v * PI) + 1.0 * v * v),
-		func(_u: float, v: float, p: Vector3) -> Color: return Color("6b9450").lerp(Color("9a6f50"), smoothstep(0.02, 0.14, v)).lerp(Color("6a4a3c"), smoothstep(0.2, 1.0, v)).lightened(0.06 * sin(p.y * 14.0)), false, true)
-	m.stuff = ""
+	m.tube([Vector3(0, -3.9, -0.40), Vector3(0, -0.06, -0.40)], [0.075, 0.062], HomeKit.WOOD.darkened(0.12), 6, 1)
+	HomeKit.binding(m, Vector3(0, -0.20, -0.40), 0.066, 0.07, 2)
 
 
 ## Four sods, laid edge to edge, and grass coming up between them.
@@ -521,26 +518,14 @@ static func _sand_garden__rake(m: MeshKit) -> void:
 
 ## Wound out of a rope of rags, with one big daisy worked into the middle.
 static func _round_rug(m: MeshKit) -> void:
-	_round(m, 1.0)
-
-
-static func _small_round_rug(m: MeshKit) -> void:
-	_round(m, 0.49)
-
-
-static func _large_round_rug(m: MeshKit) -> void:
-	_round(m, 1.51)
-
-
-static func _round(m: MeshKit, big: float) -> void:
 	m.glow = -1.75
 	var bands := [RUG, RUG, RUG, RUG, RUG, RUG, HomeKit.CREAM, HomeKit.GOLD, HomeKit.SEA]
 	for band in 9:
 		m.part(1 + band / 3, "rope")
 		m.surf(40, 2, func(u: float, v: float) -> Vector3:
-			var r := (band + v) / 9.0 * 0.93 * big
+			var r := (band + v) / 9.0 * 0.93
 			if band == 8 and v == 1.0:  # A scalloped edge.
-				r += 0.045 * big * absf(sin(u * 20.0 * PI))
+				r += 0.045 * absf(sin(u * 20.0 * PI))
 			return Vector3(cos(u * TAU) * r, 0.026 + (0.018 if roundi(v * 2.0) == 1 else 0.0) - (0.018 if band == 8 and v == 1.0 else 0.0), sin(u * TAU) * r), m.vary(bands[band], 0.03), true, false)
 	m.part(4, "hang")
 	for i in 10:
@@ -548,36 +533,24 @@ static func _round(m: MeshKit, big: float) -> void:
 		var way := Vector3(cos(a), 0, sin(a))
 		m.surf(8, 2, func(u: float, v: float) -> Vector3:
 			var b := u * TAU
-			return (way * (0.33 + cos(b) * 0.20 * v) + way.cross(Vector3.UP) * sin(b) * 0.080 * v * (1.0 + 0.25 * cos(b))) * big + Vector3(0, 0.050 - 0.004 * v, 0), HomeKit.CREAM, true, false)
-	m.surf(16, 2, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.155 * big * v, 0.058 - 0.008 * v, sin(u * TAU) * 0.155 * big * v), HomeKit.GOLD, true, false)
+			return way * (0.33 + cos(b) * 0.20 * v) + way.cross(Vector3.UP) * sin(b) * 0.080 * v * (1.0 + 0.25 * cos(b)) + Vector3(0, 0.050 - 0.004 * v, 0), HomeKit.CREAM, true, false)
+	m.surf(16, 2, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * 0.155 * v, 0.058 - 0.008 * v, sin(u * TAU) * 0.155 * v), HomeKit.GOLD, true, false)
 
 
 ## A long woven runner with diamonds down the middle. Each colour is a piece of its own, so that the edges are clean.
 static func _long_mat(m: MeshKit) -> void:
-	_mat(m, 1.35, 4)
-
-
-static func _short_mat(m: MeshKit) -> void:
-	_mat(m, 0.85, 2)
-
-
-static func _longest_mat(m: MeshKit) -> void:
-	_mat(m, 1.85, 6)
-
-
-static func _mat(m: MeshKit, half: float, diamonds: int) -> void:
 	m.glow = -1.75
 	m.part(1, "rope")
 	var strip := func(x0: float, x1: float, z0: float, z1: float, color: Color, lift: float) -> void:
 		m.surf(maxi(1, roundi((x1 - x0) * 12.0)), maxi(1, roundi((z1 - z0) * 5.0)), func(u: float, v: float) -> Vector3: return _mat_at(lerpf(x0, x1, u), lerpf(z0, z1, v), lift), color, false, false)
-	strip.call(-half, half, -0.42, 0.42, HomeKit.SEA, 0.0)
+	strip.call(-1.35, 1.35, -0.42, 0.42, HomeKit.SEA, 0.0)
 	for s: float in [-1.0, 1.0]:
-		strip.call(-half, half, minf(s * 0.38, s * 0.33), maxf(s * 0.38, s * 0.33), HomeKit.CREAM, 0.004)
+		strip.call(-1.35, 1.35, minf(s * 0.38, s * 0.33), maxf(s * 0.38, s * 0.33), HomeKit.CREAM, 0.004)
 		for i in 3:
-			var x := s * (half - 0.08 - i * 0.10)
+			var x := s * (1.27 - i * 0.10)
 			strip.call(x - 0.05, x + 0.05, -0.42, 0.42, [HomeKit.CORAL, HomeKit.CREAM, HomeKit.GOLD][i], 0.007)
-	for i in diamonds:
-		var middle := (i - (diamonds - 1) * 0.5) * 0.5
+	for i in 4:
+		var middle := -0.75 + i * 0.5
 		for ring: Array in [[1.0, HomeKit.CREAM, 0.004], [0.60, HomeKit.CORAL, 0.007], [0.28, HomeKit.GOLD, 0.010]]:
 			m.surf(4, 4, func(u: float, v: float) -> Vector3:  # A square stood on its corner.
 				return _mat_at(middle + (u - v) * 0.235 * ring[0], (u + v - 1.0) * 0.29 * ring[0], ring[2]), ring[1], false, false)
@@ -585,7 +558,7 @@ static func _mat(m: MeshKit, half: float, diamonds: int) -> void:
 	for i in 13:
 		for s: float in [-1.0, 1.0]:
 			var z := -0.39 + i * 0.065
-			m.stick(Vector3(s * (half - 0.01), 0.032, z), Vector3(s * (half + 0.11), 0.014, z + 0.01 * sin(i * 3.0)), 0.013, HomeKit.CREAM, 4)
+			m.stick(Vector3(s * 1.34, 0.032, z), Vector3(s * 1.46, 0.014, z + 0.01 * sin(i * 3.0)), 0.013, HomeKit.CREAM, 4)
 
 
 static func _mat_at(x: float, z: float, lift: float) -> Vector3:
@@ -599,10 +572,6 @@ static func _cloth_at(u: float, v: float) -> Vector3:
 	return Vector3(x + 0.015 * sin(z * 9.0) * edge, 0.028 + 0.010 * sin(x * 6.0 + z * 3.0) + 0.006 * sin(z * 11.0) - 0.010 * smoothstep(0.9, 1.0, edge), z + 0.015 * sin(x * 8.0) * edge)
 
 
-static func _picnic_blanket_bare(m: MeshKit) -> void:
-	_picnic_basket(m)
-
-
 ## A checked cloth thrown down not quite straight, and a basket with a lid at the back corner.
 static func _picnic_blanket(m: MeshKit) -> void:
 	m.part(1, "drape")
@@ -612,10 +581,6 @@ static func _picnic_blanket(m: MeshKit) -> void:
 			var color := HomeKit.CORAL if a % 2 and b % 2 else HomeKit.CORAL.lerp(HomeKit.CREAM, 0.50) if a % 2 or b % 2 else HomeKit.CREAM
 			m.surf(3, 3, func(u: float, v: float) -> Vector3: return _cloth_at((a + u) / 8.0, (b + v) / 8.0), m.vary(color, 0.01), false, false)
 	m.glow = 0.0
-	_picnic_basket(m)
-
-
-static func _picnic_basket(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(Vector3.UP, 0.62), Vector3(-0.765, 0.03, -0.765))
 	var cane := Color("c08a4c")
 	m.part(2, "shape")

@@ -26,19 +26,13 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
-	for kind: String in Materials.DRIED:
-		jobs[kind] = [[PatchModels.gift(kind)], 0.62, 0.16]
-	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.
-		var high := PatchModels.gift(kind).get_aabb().end.y
-		jobs[kind] = [[PatchModels.gift(kind)], maxf(1.0, high * 1.25), high]
 	for kind: String in Materials.MADE:
 		jobs[kind] = [[FurnitureModels.SETS.yard.pile(kind)], 0.95, 0.26]
-	for full in 3:
-		jobs[satchel_key(full)] = [[_satchel_mesh(full)], 1.0, 0.8]
+	jobs.satchel = [[_satchel_mesh()], 1.0, 0.8]
 	jobs.settings = [[_cog_mesh()], 0.92, 0.72]
 	for id: String in ["s_teapot", "s_steps", "s_hook"] + FoodModels.FINDS + Berg.KEEPSAKES:
 		jobs[id] = [[FoodModels.keepsake(id)], 0.95 if id in ["s_teapot", "s_steps", "s_hook"] else 0.55, {"s_teapot": 0.5, "s_steps": 0.3, "s_hook": 0.7}.get(id, 0.42)]
-	for id: String in Wardrobe.garments().keys().filter(func(g: String) -> bool: return not Knitted.is_knitted(g)):  # Those have pictures of their own (ui/garment_shape.gd).
+	for id: String in Wardrobe.garments():
 		jobs[wear_key(id, "")] = _hung_job(id, "")
 		await Cover.breath()
 	jobs.looks = [[_mirror_mesh()], 0.92, 0.78]
@@ -52,19 +46,14 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs["sign:" + kind] = [[_mallet_mesh()], 0.86, 0.72] if kind == "make" else SignModels.job(kind)
 	jobs.book = [[_book_mesh()], 0.85, 0.35]
 	jobs.neighbours = SignModels.job("meet")
-	jobs.rod = [[FishingModels.together()], 1.62, 1.2]
-	jobs.rod_pail = [[FishingModels.together(true)], 1.62, 1.2]
-	jobs.lump = [[LumpModels.ashore()], 0.62, 0.40]
 	jobs.tides = [[TideModels.find("bottle")], 0.62, 0.40]
 	jobs.recipes = [[FoodModels.bowl("green_soup")], 0.50, 0.24]
-	jobs.glazes = [[GlazeTiles.plain()], 0.36, 0.36]
 	jobs.guests = [[SharedModels.book_alone()], 0.56, 0.40]
 	jobs.animals = [[Skins.mesh("quokka", 0)], 0.86, 0.60]
 	jobs.carry = [[Islanders.parcel().mesh()], 0.55, 0.1]
 	for id: String in Favours.all():
 		if Favours.is_lost(id):
-			var high := PatchModels.gift(id).get_aabb().end.y
-			jobs["carry:" + id] = [[PatchModels.gift(id)], maxf(0.5, high * 1.3) if Favours.is_washed(id) else 0.75, high if Favours.is_washed(id) else 0.35]
+			jobs["carry:" + id] = [[PatchModels.gift(id)], 0.75, 0.35]
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
@@ -139,10 +128,6 @@ static func _gift_job(id: String) -> Array:
 
 
 static func thing_job(content: Content, id: String, dye := "") -> Array:
-	if dye.begins_with("~") and id in Arranging.HOLD:  # What stands in it is as tall as it likes.
-		var whole := ObjectModels.whole(id, dye)
-		var box := whole.get_aabb()
-		return [[whole], maxf(0.62, box.size.length() * 0.80), box.get_center()]
 	var size := content.size_of(id, 0)
 	return [[ObjectModels.whole(id, dye)], maxf(maxf(size.x, size.y) * 1.0, ObjectModels.height(id) * 1.1), ObjectModels.height(id)]
 
@@ -196,8 +181,8 @@ static func add_animal(into: Dictionary, look: Look, parent: Node, key: String, 
 		return
 	var holder := Node3D.new()
 	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.3, 0.4))
-	if skin == "" or Animal.kinds("crablet").any(func(k: Dictionary) -> bool: return k.id == skin):
-		holder.add_child(CreatureModels.crablet(look, skin))
+	if skin == "":
+		holder.add_child(CreatureModels.crablet(look))
 	else:
 		var a := Animal.make(look, skin, 0)
 		a.clock = 1.0
@@ -212,7 +197,6 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	if into.has(key) or DisplayServer.get_name() == "headless":
 		return
 	into[key] = meanwhile
-	await parent.get_tree().process_frame  # Asked for while a page is being drawn, it was painted before its camera had been put in place.
 	var view := _stage(look, parent, job[0], job[1], job[2])
 	if job.size() > 3:
 		view.get_child(0).add_child(job[3])
@@ -227,16 +211,7 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 	view.queue_free()
 
 
-## `full` is what Carry.looks() says, and `pack` what Carry.on_back() does. A pack is painted when it is first wanted.
-static func satchel_key(full: int, pack := "") -> String:
-	return "satchel" + ("" if pack == "" else ":" + pack) + ["", "_half", "_full"][full]
-
-
-static func pack_job(full: int, pack: String) -> Array:
-	return [[PackModels.shown(pack, full)], 1.0, 0.8]
-
-
-static func _satchel_mesh(full := 0) -> ArrayMesh:
+static func _satchel_mesh() -> ArrayMesh:
 	var m := MeshKit.new(8)
 	var hide := Color("b8763f")
 	m.ball(Vector3(0, 0.30, 0), Vector3(0.42, 0.31, 0.20), func(_u: float, _v: float, p: Vector3) -> Color:
@@ -253,17 +228,6 @@ static func _satchel_mesh(full := 0) -> ArrayMesh:
 	m.tube([Vector3(-0.38, 0.42, 0), Vector3(-0.34, 0.78, -0.02), Vector3(0, 0.93, -0.04), Vector3(0.34, 0.78, -0.02), Vector3(0.38, 0.42, 0)], [0.035, 0.035, 0.035, 0.035, 0.035], Color("7a4a30"), 6, 18)
 	m.blade(Vector3(0.24, 0.52, -0.05), Vector3(0.16, 0.42, 0.0), 0.13, Color("5f9d4c"), Color("c3d873"), 0.3, 0.0)
 	m.blade(Vector3(0.2, 0.52, -0.05), Vector3(0.02, 0.46, 0.0), 0.12, Color("4f8a45"), Color("b3ca74"), 0.3, 0.0)
-	var wood := Color("b99a74")
-	for i: int in [0, 2, 5][full]:  # Driftwood out of the top, a sheaf of grass and stones under the flap.
-		var x := -0.27 + i * 0.125
-		var end := Vector3(x * 1.25, 0.73 + 0.045 * (i * 3 % 4), -0.13 + 0.04 * (i % 2))
-		m.stick(Vector3(x, 0.40, -0.08), end, 0.047, m.vary(wood, 0.10), 8)
-		m.ball(end, 0.047, Color("ecd6ae"), 8, 5)
-	if full == 2:
-		for k in 5:
-			m.tube([Vector3(0.30, 0.45, -0.02), Vector3(0.36 + k * 0.012, 0.66, 0.02), Vector3(0.36 + k * 0.045, 0.86 - 0.02 * k, 0.05)], [0.022, 0.020, 0.008], m.vary(Color("dfb95e"), 0.08), 6, 6)
-		for k in 3:
-			m.ball([Vector3(-0.30, 0.60, 0.07), Vector3(-0.13, 0.645, 0.08), Vector3(0.06, 0.635, 0.09)][k], [Vector3(0.10, 0.075, 0.09), Vector3(0.115, 0.085, 0.09), Vector3(0.10, 0.07, 0.09)][k], m.vary(HomeKit.STONE, 0.06), 10, 7, 0.04)
 	return m.mesh()
 
 

@@ -57,7 +57,7 @@ func at_bench(of: Dictionary, job: String) -> Making:
 
 
 func case_made_and_put_back() -> void:
-	var page := await at_bench({"glass": 12, "copper": 4}, "glasshouse")
+	var page := await at_bench({"glass": 24, "copper": 4}, "glasshouse")
 	var before: Array = sim.state.bag.stored_items.duplicate(true)
 	check(not page.can_undo, "nothing made, nothing to put back")
 	await tap_at(page.make_box().get_center())
@@ -66,11 +66,11 @@ func case_made_and_put_back() -> void:
 	await wait(1.5)
 	await tap_at(page.back_middle())
 	await wait(0.3)
-	check(int(sim.state.bag.materials.glass) == 12 and sim.state.bag.stored_items == before and not page.can_undo, "another gives back exactly that")
-	check("12 sea glass" in page.help, page.help)
+	check(int(sim.state.bag.materials.glass) == 24 and sim.state.bag.stored_items == before and not page.can_undo, "another gives back exactly that")
+	check("24 sea glass" in page.help, page.help)
 	await tap_at(page.back_middle())
 	page.unmade.emit()
-	check(int(sim.state.bag.materials.glass) == 12 and craft().making == page, "and never twice")
+	check(int(sim.state.bag.materials.glass) == 24 and craft().making == page, "and never twice")
 	page.choose("channel")
 	page.look.of = "copper"
 	page.made.emit()

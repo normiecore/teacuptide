@@ -12,7 +12,7 @@ first two change, and players see none of them.
 - Tests: `scripts/test.py` plays them all side by side (about 20 minutes on four cores), `scripts/test.py play tide` only those with
   these words in their names, `scripts/test.py --failed` what failed last time. Frames, clock and chance are the same each
   time, so a failure comes from the change and can be seen again. Any new `game/tests/*_test.gd` is found by itself, here
-  and on GitHub, where eight machines share them by the times in `game/tests/times.json`. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
+  and on GitHub, where six machines share them by the times in `game/tests/times.json`. Before believing that something works for everyone, `scripts/test.py --soak 4` plays the touch tests with
   other luck at other times of day.
 - `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
   headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
@@ -100,13 +100,6 @@ first two change, and players see none of them.
   it prints what each one sounds like.
 - What a thing at home sounds like when touched is in `play/touch_sounds.gd`, what an animal answers with in `Sound.answer`, and
   what the place, the ground and everything living nearby add in `play/surroundings.gd`. All three volumes are in `Sound.loudness`.
-- The album is `core/album.gd` (what is kept, by the rules), `play/album.gd` (the Picture button, catching a moment, the
-  files on the phone) and `data/album.json` (moments, words and hints). A home keeps a short recipe for each picture, and
-  `ui/album_view.gd` draws it again on a phone that never had it. `play/silly.gd` has the scenes with a ball, a pot, a hat
-  and so on. `tests/album_shot.gd` saves a taken picture beside its redrawn one. Run it after changing light or paint.
-- The tune of a home is picked out on the marimba: `core/home_tune.gd` keeps it and says who has a voice to hum with,
-  `ui/tune_page.gd` is the tray and `play/tune_play.gd` says when it is heard. A new animal needs a line in `THROATS`. The
-  humming voices are made by `game/tools/sound/hums.py`.
 - Before a major release `scripts/speed.py` measures the whole game against its limits: every place, the fullest gardens, script
   time, what piles up in a long sitting and the size. `--before OLD.json` sets it beside the last one.
 - The look is glazed pottery. Models are made in code, then `scripts/improve-meshes.sh` rounds them and stores soft

@@ -50,8 +50,6 @@ func _initialize() -> void:
 		var name: String = method.name
 		if not name.begins_with("case_") or not only.is_empty() and name.trim_prefix("case_") not in only:
 			continue
-		if only.is_empty() and not second_half().is_empty() and (name.trim_prefix("case_") in second_half()) != (OS.get_environment("HALF") == "2"):
-			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
 		await call(name)
@@ -67,11 +65,6 @@ func _initialize() -> void:
 		printerr("FAILED: " + f)
 	print("%d of %d cases passed" % [ran - bad, ran])
 	quit(1 if bad or ran == 0 else 0)
-
-
-## The cases of a long test that are played by themselves, with HALF=2. It then says "Also run with: HALF=2" at its top.
-func second_half() -> Array:
-	return []
 
 
 ## What is wrong with the home as it stands, in words; nothing, if it is sound. Looked at after every case, whatever it was
@@ -206,7 +199,7 @@ func everything_open(place: String) -> void:
 	Revive.set_step(sim, "dunes", Revive.LAST, main.clock.now())
 	var then: float = main.clock.now() - 40.0 * 86400.0
 	for each: String in Fields.TILES:  # Every row ploughed and every bed grown.
-		sim.state.fields.at[each] = {"rows": Fields.ROWS[each].size(), "beds": {}}
+		sim.state.fields.at[each] = {"rows": Fields.SHAPE[each].y, "beds": {}}
 		for b in Fields.ploughed(sim, each):
 			sim.state.fields.at[each].beds[b] = {"id": {"long_sand": "sea_daisy", "dunes": "taro"}.get(each, "banksia"), "t": then, "from": each, "cared": 2, "gift_utc": main.clock.now() - 60.0}
 	sim.state.fields.plough = true
@@ -298,7 +291,7 @@ func quiet_home(items := [], plants := [], place := "") -> void:
 		s.crab.next_place = sim.content.neighbours(place)[0]
 	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
 	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.seen_all(sim.content) + ["rested"]
+	s.steps_seen = Homes.full(sim.content).steps_seen + ["rested"]
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.bag.stored_items = []
 	s.home.items = []

@@ -1,29 +1,26 @@
 extends RefCounted
 ## Things to cook, eat and keep food with. See FurnitureModels for what these constants mean.
 
-const WALL := -0.41  ## The face of the wall behind what hangs, as BACK in walls.gd.
-const HEIGHT := {"tea_tray": 0.60, "drying_rack": 1.42, "bunch_hook": 1.72, "plate_rack": 1.14, "kitchen_counter": 1.24, "pantry": 1.62, "bread_oven": 1.62, "bread_oven_off": 1.62}
+const HEIGHT := {"tea_tray": 0.60, "drying_rack": 1.42, "plate_rack": 1.14, "kitchen_counter": 1.24, "pantry": 1.62, "bread_oven": 1.62, "bread_oven_off": 1.62}
 const LAMPS := {"bread_oven": [Vector3(-0.42, 0.72, 0.62), 0.75]}
 const STARTS_OFF := {"bread_oven": true}
-const UNDER := {"tea_tray": [0.46, 0.36, 0.72], "drying_rack": [0.46, 0.34, 0.55], "bunch_hook": [], "plate_rack": [0.46, 0.28, 0.75], "kitchen_counter": [0.96, 0.44, 0.85],
+const UNDER := {"tea_tray": [0.46, 0.36, 0.72], "drying_rack": [0.46, 0.34, 0.55], "plate_rack": [0.46, 0.28, 0.75], "kitchen_counter": [0.96, 0.44, 0.85],
 	"pantry": [0.46, 0.40, 0.85], "bread_oven": [0.98, 0.50, 0.9]}
 const TOUCH := {
 	"tea_tray": [Vector3(-0.12, 0.42, 0), Vector3(0.22, 0.32, 0)],
 	"drying_rack": [Vector3(-0.2, 1.0, 0), Vector3(0.2, 1.0, 0), Vector3(0, 0.4, 0)],
-	"bunch_hook": [Vector3(0, 1.58, WALL), Vector3(0, 1.28, WALL)],
 	"plate_rack": [Vector3(0, 0.85, 0), Vector3(0, 0.35, 0.1)],
 	"kitchen_counter": [Vector3(-0.55, 0.85, 0), Vector3(0.05, 0.85, 0.05), Vector3(0.55, 0.85, 0.05), Vector3(-0.4, 0.4, 0.3), Vector3(0.4, 0.4, 0.3)],
 	"pantry": [Vector3(0, 0.25, 0.2), Vector3(0, 0.75, 0.1), Vector3(0, 1.25, 0)],
 	"bread_oven": [Vector3(-0.42, 0.95, 0.2), Vector3(-0.42, 0.5, 0.4), Vector3(0.5, 0.6, 0)],
 }
-const PAINT := {"tea_tray": HomeKit.CORAL, "drying_rack": HomeKit.CORAL, "bunch_hook": HomeKit.SEA, "plate_rack": HomeKit.SEA, "kitchen_counter": HomeKit.CORAL, "pantry": HomeKit.SEA}
+const PAINT := {"tea_tray": HomeKit.CORAL, "drying_rack": HomeKit.CORAL, "plate_rack": HomeKit.SEA, "kitchen_counter": HomeKit.CORAL, "pantry": HomeKit.SEA}
 const MOVES := {"tea_tray": {"pot": Vector3(-0.15, 0.27, 0.0)}}
-const MATTER := {"tea_tray": "wood", "drying_rack": "wood", "bunch_hook": "wood", "plate_rack": "wood", "kitchen_counter": "wood", "pantry": "wood", "bread_oven": "stone"}
+const MATTER := {"tea_tray": "wood", "drying_rack": "wood", "plate_rack": "wood", "kitchen_counter": "wood", "pantry": "wood", "bread_oven": "stone"}
 
 ## Where each thing that is put on them stands or hangs, and how large.
 const SLOTS := {
 	"drying_rack": [Vector3(-0.285, 1.21, 0.02), Vector3(-0.095, 1.19, 0.02), Vector3(0.095, 1.19, 0.02), Vector3(0.285, 1.21, 0.02)],
-	"bunch_hook": [Vector3(-0.055, 1.52, WALL + 0.13), Vector3(0.055, 1.52, WALL + 0.13), Vector3(0.0, 1.49, WALL + 0.17)],
 	"plate_rack": [Vector3(-0.21, 0.655, -0.03), Vector3(0.21, 0.655, -0.03), Vector3(-0.21, 0.165, 0.09), Vector3(0.21, 0.165, 0.09)],
 	"kitchen_counter": [Vector3(0.10, 0.80, 0.06), Vector3(0.58, 0.80, 0.02)],
 	"pantry": [Vector3(-0.205, 1.075, -0.10), Vector3(0.205, 1.075, -0.10), Vector3(-0.205, 0.605, 0.02), Vector3(0.205, 0.605, 0.02), Vector3(-0.205, 0.135, 0.15), Vector3(0.205, 0.135, 0.15)],
@@ -59,16 +56,11 @@ static func grain(m: MeshKit, color: Color, along_x := true) -> Callable:
 		return color.darkened(0.09 * (0.5 + 0.5 * sin((p.z if along_x else p.x) * 42.0 + shift + 1.4 * sin((p.x if along_x else p.z) * 4.0))))
 
 
-## Those that aren't drawn as a plain open flower, and don't have a shape of their own below.
-const SHAPED_AS := {"tree_fern": "nest_fern", "lilly_pilly": "coast_rosemary", "tea_tree": "coast_rosemary", "boronia": "coast_rosemary", "white_boronia": "coast_rosemary"}
-const PETALS := {"beach_hibiscus": "f3c548", "tea_tree": "fbe9ee", "boronia": "dc5a86", "white_boronia": "f7f1e6"}  ## Of those that no colour is made from.
-
-
 ## A flower or a few leaves on a stem from `at` towards `way`, `long` long. What has been dried has gone darker and thinner.
 static func stem(m: MeshKit, id: String, at: Vector3, way: Vector3, long: float, dried := false, size := 1.0) -> void:
 	var up := way.normalized()
 	var turn := Basis(Quaternion(Vector3.UP, up)) if up.y > -0.99 else Basis(Vector3.RIGHT, PI)
-	var petal := Color(Wardrobe.dyes().get(id, PETALS.get(id, "6f9a50")))
+	var petal := Color(Wardrobe.dyes().get(id, "6f9a50"))
 	var leaf := Color("5f9a50")
 	if dried:
 		petal = petal.lerp(Color("a5743f"), 0.38).darkened(0.05)
@@ -78,12 +70,11 @@ static func stem(m: MeshKit, id: String, at: Vector3, way: Vector3, long: float,
 	var thin := 0.85 if dried else 1.0
 	var top := Vector3(0.0, long, 0.0)
 	m.tube([Vector3.ZERO, Vector3(0.008, long * 0.5, 0), top], [0.008, 0.007, 0.006], leaf.darkened(0.15), 4, 3)
-	id = Crosses.like(id)  # Its colour is its own already.
-	match SHAPED_AS.get(id, id):
+	match id:
 		"sea_spinach", "nest_fern", "silver_grass":
 			for i in 5:
 				var a := i * 2.4
-				var wide: float = {"sea_spinach": 0.055, "nest_fern": 0.040, "tree_fern": 0.034, "silver_grass": 0.018}[id]
+				var wide: float = {"sea_spinach": 0.055, "nest_fern": 0.040, "silver_grass": 0.018}[id]
 				var tip := leaf.lightened(0.25) if id != "silver_grass" else (Color("d9d2b4") if not dried else Color("cbb98a"))
 				_leaf(m, Vector3(0, long * (0.45 + 0.12 * i), 0), Vector3(cos(a) * 0.55, 0.85, sin(a) * 0.55) * 0.17 * size, wide * size * thin, leaf, tip)
 		"coast_rosemary":
@@ -132,12 +123,10 @@ static func bunch(id: String, dried: bool) -> ArrayMesh:
 	var key := "%s %s" % [id, dried]
 	if not _bunches.has(key):
 		var m := MeshKit.new(hash(id) % 1000)
-		for i in 4 if not Dried.is_fruit(id) else 0:
+		for i in 4:
 			var a := i * TAU / 4.0 + 0.5
 			stem(m, id, Vector3(cos(a) * 0.006, 0.02, sin(a) * 0.006), Vector3(cos(a) * 0.20, -1.0, sin(a) * 0.20), 0.27 + 0.045 * (i % 3), dried, 1.0)
 			m.stick(Vector3(0, 0, 0), Vector3(cos(a) * 0.022, 0.075, sin(a) * 0.022), 0.006, Color("7f8a4e") if not dried else Color("94805a"), 4)
-		if Dried.is_fruit(id):
-			DriedModels.string(m, id, dried)
 		HomeKit.binding(m, Vector3(0, 0.005, 0), 0.019, 0.045, 2)
 		_bunches[key] = m.mesh()
 	return _bunches[key]
@@ -159,9 +148,6 @@ static func make_more() -> void:
 		bunch(id, false)
 		bunch(id, true)
 		upright(id)
-	for id: String in Dried.FRUITS:
-		bunch(id, false)
-		bunch(id, true)
 
 
 ## A picked thing standing on a table top, no larger than a bowl: its middle over the spot and its foot on the wood.
@@ -178,7 +164,7 @@ static func set_down(look: Look, node: Node3D, mesh: Mesh, at: Vector3, most := 
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:
-	if thing.id not in ["drying_rack", Bunches.ID]:
+	if thing.id != "drying_rack":
 		return ""
 	return str(Holds.on(thing).map(func(each: Variant) -> bool: return each != null and Holds.is_dry(each, sim.state.last_seen_utc)))
 
@@ -195,8 +181,6 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 		var at: Vector3 = SLOTS[thing.id][i]
 		if thing.id == "drying_rack":
 			look.put_mesh(bunch(on[i].id, Holds.is_dry(on[i], sim.state.last_seen_utc)), node, at - Vector3(0, 0.09, 0)).rotation.y = i * 1.3
-		elif thing.id == Bunches.ID:  # They meet at the top, where the ribbon is.
-			look.put_mesh(bunch(on[i].id, Holds.is_dry(on[i], sim.state.last_seen_utc)), node, at).transform.basis = Basis(Vector3.BACK, at.x * 5.0) * Basis(Vector3.UP, i * 1.3) * Basis.from_scale(Vector3.ONE * 1.5)
 		elif on[i].kind == "dish":
 			look.put_mesh(FoodModels.bowl(on[i].id), node, at)
 		elif on[i].id in Holds.STEMS:
@@ -301,22 +285,6 @@ static func _drying_rack(m: MeshKit) -> void:
 	for i in 4:  # A few leaves have come down already.
 		var a := i * 1.8 + 0.4
 		_leaf(m, Vector3(cos(a) * 0.05, 0.40, sin(a) * 0.05), Vector3(cos(a) * 0.14, 0.02, sin(a) * 0.14), 0.05, Color("94905a"), Color("c0a86a"))
-
-
-# --- The bunch hook -------------------------------------------------------------------------------------------------------
-
-
-## A round of driftwood on the wall with a peg in it, and a ribbon on the peg.
-static func _bunch_hook(m: MeshKit) -> void:
-	m.part(1, "hang")
-	m.ball(Vector3(0, 1.60, WALL + 0.012), Vector3(0.115, 0.115, 0.030), HomeKit.PALE_WOOD, 20, 7)
-	m.ball(Vector3(0, 1.60, WALL + 0.030), Vector3(0.080, 0.080, 0.022), HomeKit.SEA, 18, 6)
-	m.tube([Vector3(0, 1.595, WALL + 0.03), Vector3(0, 1.600, WALL + 0.12), Vector3(0, 1.640, WALL + 0.17)], [0.022, 0.020, 0.024], HomeKit.WOOD, 8, 4)
-	m.part(2, "rope")
-	for s: float in [-1.0, 1.0]:
-		m.tube([Vector3(0, 1.605, WALL + 0.125), Vector3(s * 0.045, 1.55, WALL + 0.13), Vector3(s * 0.060, 1.50, WALL + 0.125)], [0.009, 0.009, 0.009], HomeKit.ROPE, 5, 4)
-		m.tube([Vector3(0, 1.585, WALL + 0.145), Vector3(s * 0.060, 1.615, WALL + 0.16), Vector3(s * 0.095, 1.585, WALL + 0.16), Vector3(s * 0.050, 1.565, WALL + 0.16), Vector3(0, 1.585, WALL + 0.15)], [0.012, 0.015, 0.016, 0.015, 0.012], HomeKit.CORAL, 6, 8)
-	m.ball(Vector3(0, 1.585, WALL + 0.158), 0.021, HomeKit.CORAL.lightened(0.1), 8, 6)
 
 
 # --- The plate rack -------------------------------------------------------------------------------------------------------

@@ -362,12 +362,12 @@ func _dress(c: Card, line: Dictionary) -> void:
 
 func _face_of(line: Dictionary) -> Callable:
 	var look: Dictionary = line.get("item", line)
-	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look"), "other": look.get("other", false), "woven": look.get("woven", [])}) if line.kind == "stored" else ""
+	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look")}) if line.kind == "stored" else ""
 	return func() -> Texture2D: return play.game.satchel.face_of(line.kind, line.id, dye)[0]
 
 
 func _called(line: Dictionary, many := 1) -> String:
-	return play.game.satchel.face_of(line.kind, line.id)[1] + str({"seed": " " + Cuttings.seed_word(line.id, many), "potted": " plant" if many == 1 else " plants"}.get(line.kind, ""))
+	return play.game.satchel.face_of(line.kind, line.id)[1] + str({"seed": " seed" if many == 1 else " seeds", "potted": " plant" if many == 1 else " plants"}.get(line.kind, ""))
 
 
 # --- What the player does -----------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ func garden(things: Array) -> Dictionary:
 	made.start_new(now - 3.0 * 86400.0)
 	var s := made.state
 	s.crab.name = "Biscuit"
-	s.steps_seen = Homes.seen_all(sim.content)
+	s.steps_seen = Homes.full(sim.content).steps_seen
 	s.visit = {"started_utc": now, "number": 9, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.home.items = []
 	s.home.plants = []
@@ -442,37 +442,21 @@ func case_the_way_home_keeps_its_place() -> void:
 	main.hud.labels_on = false
 
 
-## Names were switched on to know what things are, and the crab's and "Go ashore" then lay across every view of the sea.
-func case_names_leave_the_view_from_home_alone() -> void:
-	await open_home(Homes.full(sim.content))
-	main.hud.labels_on = true
-	for i in 12:
-		main.view.spin(Vector2(70, 0))
-		await wait(0.5)
-		for text: String in ["Go ashore", main.crab_name()]:
-			check(not main.hud.label_rect(text).has_area(), "\"%s\" is not across the view after turn %d" % [text, i + 1])
-		check(main.hud.label_rect("Satchel").has_area() and main.hud.label_rect("Build").has_area(), "the two buttons still have their names")
-	main.hud.labels_on = false
-
-
-## Until they have been down once, "Go ashore" shows the way. It may lie over the garden, where a touch is for the garden.
+## The crab's name and "Go ashore" may lie over the garden, where a touch is for the garden.
 func case_names_over_the_garden_lead_nowhere() -> void:
-	var s := Homes.full(sim.content)
-	s.steps_seen.erase("shore")
-	await open_home(s)
+	await open_home(Homes.full(sim.content))
 	main.hud.labels_on = true
 	var over := 0
 	for i in 12:
 		main.view.spin(Vector2(70, 0))
 		await wait(0.5)
-		var on: Vector2 = main.hud.label_rect("Go ashore").get_center()
-		if not main.hud.label_rect("Go ashore").has_area() or main.home.tile_under(main.view.project_ray_origin(on), main.view.project_ray_normal(on)) == null:
-			continue
-		if main.hands.thing_at(on).get("id", "") in ["hut", "cottage"]:
-			continue  # That leads in through its door, as it should.
-		over += 1
-		await tap_at(on)
-		await wait(0.3)
-		check(main.mode == main.Mode.HOME and not main.travel.busy, "a touch on the garden through \"Go ashore\" stays at home")
+		for text: String in ["Go ashore", main.crab_name()]:
+			var on: Vector2 = main.hud.label_rect(text).get_center()
+			if not main.hud.label_rect(text).has_area() or main.home.tile_under(main.view.project_ray_origin(on), main.view.project_ray_normal(on)) == null:
+				continue
+			over += 1
+			await tap_at(on)
+			await wait(0.3)
+			check(main.mode == main.Mode.HOME and not main.travel.busy, "a touch on the garden through \"%s\" stays at home" % text)
 	check(over > 0, "a name did lie over the garden")
 	main.hud.labels_on = false

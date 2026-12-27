@@ -45,11 +45,6 @@ func takes(_thing: Dictionary, _how: String, _id: String) -> bool:
 	return false
 
 
-## What else can be done with it, for the round buttons beside it (play/arrange.gd): [[kind, what it does]].
-func offers(_thing: Dictionary) -> Array:
-	return []
-
-
 ## Something is about to be put in the satchel, so anything lying in it goes back first.
 func put_away(_thing: Dictionary) -> void:
 	pass
@@ -122,7 +117,7 @@ func is_on(thing: Dictionary) -> bool:
 
 ## It has done what it is for, so Nipper need not suggest it any more.
 func used(thing: Dictionary) -> void:
-	game.sim.mark_seen("used:" + Sizes.kind(Hanging.of(thing.id)))
+	game.sim.mark_seen("used:" + Hanging.of(thing.id))
 
 
 ## Lets the hands do something for a moment: water, pick, dig, pat, tie, stir, hammer, point or splash.
