@@ -428,6 +428,8 @@ func _add_one_made(id: String) -> void:
 	thing.cost = cost.merged(parts)
 	if not parts.is_empty():
 		game.hud.cloth.purse_of.merge(Layered.have(game.sim, id), true)
+		for key: String in parts:  # Painted the first time somebody looks for them.
+			picture_of(Layered.face(key))
 	var short := _short_of(id)
 	if not short.is_empty():
 		thing.short = list(short) + " more"
