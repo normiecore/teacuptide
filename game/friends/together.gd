@@ -85,6 +85,7 @@ var _too_new := {}  ## Whose next answer is no, because their game doesn't know 
 var pot := SharedPot.new(self)  ## One pot for everybody.
 var building := BuildingTogether.new(self)  ## Putting one thing up with many hands.
 var giving := Giving.new(self)  ## Presents from one to another.
+var pair := HandInHand.new(self)  ## Going through doors hand in hand.
 var little := VisitingCrabs.new(self)  ## The small crabs that came along.
 var meeting := Meeting.new(self)  ## Finding each other without anybody asking.
 var pages := VisitPages.new(self)  ## What there is to choose and read.
@@ -199,17 +200,23 @@ func in_place(n: int, f: Callable) -> Variant:
 func went_place() -> void:
 	if not is_together():
 		return
-	company.let_go("me")
+	pair.went()
 	_tell_place()
+	_tell_hands()  # Again, because an older game takes going through a door for letting go.
 	party.walk(company.tile_of("me"))
 	_stood = ""
 	for part in parts:
 		part.moved_place()
 
 
-## An older game takes a room for the beach, and shows nobody there either.
+## An older game takes a room for the beach, and shows nobody there either. Whoever I have only come along with is told so.
 func _tell_place(id := "") -> void:
-	party.tell("down", {"on": _was_down or my_place() > 0, "in": my_place(), "t": [game.walker.tile.x, game.walker.tile.y]}, id)
+	var at := {"on": _was_down or my_place() > 0, "in": my_place(), "t": [game.walker.tile.x, game.walker.tile.y]}
+	if id == "" and pair.going_after in others():
+		for each: String in others():
+			party.tell("down", at.merged({"after": "you"}) if each == pair.going_after else at, each)
+	else:
+		party.tell("down", at, id)
 
 
 func _tell_rooms(id := "") -> void:
@@ -729,6 +736,7 @@ func step(dt: float) -> void:
 	if not is_together() or _turning:
 		return
 	_tell_of_me()
+	pair.step(dt)
 	_follow()
 	_next_second -= dt
 	if _next_second <= 0.0:
@@ -863,11 +871,16 @@ func _hear(id: String, what: String, with: Dictionary) -> void:
 			if company.people.has(id) and (company.people[id].beach != beach or company.people[id].place != place):
 				var was: int = company.people[id].place
 				var led: bool = company.hands.get("me", "") == id
+				var with_me := pair.holds(id) and not beach
 				company.goes_to(id, place, beach, Friends.tile(with.t) if with.has("t") else company.people[id].goal)
-				company.let_go(id)
-				if led:  # Said, because the hand may have been taken just as they went.
-					_tell_hands()
-				say("down" if beach else "back_up" if place == was else "went_in" if place > 0 and place != my_place() else "came_in" if place > 0 else "came_out", {"name": called(id)}, 3.0)
+				if beach:
+					company.let_go(id)
+					if led:  # Said, because the hand may have been taken just as they went.
+						_tell_hands()
+				elif place != was:
+					pair.heard(id, Friends._is(with.get("after"), "you"))
+				if not with_me:  # Hand in hand it is plain enough.
+					say("down" if beach else "back_up" if place == was else "went_in" if place > 0 and place != my_place() else "came_in" if place > 0 else "came_out", {"name": called(id)}, 3.0)
 		"too_new":
 			_too_new[id] = true
 		"note":
@@ -1119,6 +1132,8 @@ func _tell_hands(to := others()) -> void:
 
 
 func _hands(id: String, leader: String) -> void:
+	if company.hands.get(id, "") == "me" and leader != "you" and company.people.has(id) and company.people[id].place != my_place():
+		say("stayed_behind", {"name": called(id)})
 	company.hands.erase(id)
 	if leader == "you":
 		company.hands[id] = "me"
@@ -1156,7 +1171,7 @@ func _break_ring() -> void:
 func _follow() -> void:
 	_break_ring()
 	var leader: String = company.hands.get("me", "")
-	if leader == "" or not company.people.has(leader):
+	if leader == "" or not company.people.has(leader) or company.people[leader].place != my_place() or pair.goes_first() or game.mode == game.Mode.MOVING:
 		return
 	var to := company.tile_of(leader)
 	var mine := company.tile_of("me")
@@ -1270,7 +1285,7 @@ func tap(at: Vector2) -> bool:
 		game.sound.play("tap")
 		_lend_a_hand()
 		return true
-	if company.hands.has("me") and game.here_home().tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at)) != null:
+	if company.hands.has("me") and not pair.touches_a_way(at) and game.here_home().tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at)) != null:
 		_let_go()  # Going one's own way.
 	return false
 

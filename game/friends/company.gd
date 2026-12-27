@@ -134,7 +134,7 @@ func move_to(home: Home) -> void:
 			g.person.reparent(home, false)
 		_appear(g)
 	for id: String in people:
-		if people[id].down:
+		if people[id].beach:
 			let_go(id)
 
 
@@ -326,6 +326,8 @@ func body(id: String) -> PersonModel:
 func _join_hands() -> void:
 	var want := {}
 	for led: String in hands:
+		if [led, hands[led]].any(func(id: String) -> bool: return id != "me" and people[id].down):  # On either side of a door.
+			continue
 		var a := body(led)
 		var b := body(hands[led])
 		if a.global_position.distance_to(b.global_position) < HAND:
