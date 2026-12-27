@@ -187,7 +187,7 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:
 		check(House.stands_since({"home": {"items": [square, {"id": one[0], "tile": one[1], "turn": one[2]}]}}) == one[3], "%s at %s, turned %d, needs save_version %d" % one)
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
-	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
+	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["paper_lantern", 1], ["hung_paper_lantern", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
 	for one: Array in [[{}, 1], [{"look": {"tea": {"id": "tea_tray"}}}, 8]]:
 		check(SaveFile.version_of({"home": {}, "rooms": {"1": {"items": [{"id": "dining_table"}.merged(one[0])]}}}) == one[1], "%s needs save_version %d" % one)
