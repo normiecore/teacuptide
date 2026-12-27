@@ -28,7 +28,8 @@ func _rules() -> void:
 	var look := {"rings": Pottery.form("cup"), "ware": Glazes.of("reeds", "glass", "ring"), "wax": ["1010"]}
 	check(Firing.needs(look) == "ring" and Firing.needs({"glaze": "white"}) == "", "a mixed glaze needs its fire, a plain one none")
 	var cost := Firing.price(sim, "cup", look)
-	check(cost.get("reeds") == 2 and cost.get("glass") == 2 and cost.get("wax") == 1, "two lumps take two of each, and the wax is one: %s" % [cost])
+	check(cost.get("reeds") == 1 and cost.get("glass") == 1 and cost.get("wax") == 1, "two lumps take one of each, and the wax is one: %s" % [cost])
+	check(Firing.price(sim, "fountain", {"ware": look.ware}).get("reeds") == ceili(Pottery.lumps_of("fountain") / Firing.COATS), "a large piece takes one for every four lumps")
 	check(Firing.put_in(sim, look, "cup", 0.0).is_empty() and sim.state.bag.materials == plenty, "without a fire nothing goes in and nothing is taken")
 	var ring := put("fire_ring", Vector2i(3, 3))
 	var now: float = main.clock.now()
@@ -36,7 +37,7 @@ func _rules() -> void:
 	for i in Firing.HOLDS:
 		check(not Firing.put_in(sim, look, "cup", now).is_empty(), "piece %d goes in" % (i + 1))
 	check(Firing.put_in(sim, look, "cup", now).is_empty(), "and no more than that")
-	check(Firing.lumps(sim) == was + 2 * Firing.HOLDS and int(sim.state.bag.materials.reeds) == 60 - 2 * Firing.HOLDS, "clay is counted and paid for once")
+	check(Firing.lumps(sim) == was + 2 * Firing.HOLDS and int(sim.state.bag.materials.reeds) == 60 - Firing.HOLDS, "clay is counted and paid for once")
 	check(Firing.ready(sim, "ring", now).is_empty() and Firing.ready(sim, "ring", now + sim.walk_seconds() + 1.0).size() == Firing.HOLDS, "done after as long as a walk takes")
 	sim.state.crab.walks += 1
 	check(Firing.ready(sim, "ring", now).size() == Firing.HOLDS, "or when the crab gets somewhere")
@@ -103,10 +104,10 @@ func _wheel() -> void:
 	await tap_at(page().way_middle(1))
 	check(page().tool == "", "and the tool is put down")
 	var missing: Dictionary = sim.state.bag.materials.duplicate()
-	sim.state.bag.materials.copper = 1
+	sim.state.bag.materials.copper = 0
 	await tap_at(page().keep_box().get_center())
 	await wait(0.5)
-	check(page() != null and "copper" in page().help and "2" in page().help, "too little copper is said, and how much: %s" % page().help)
+	check(page() != null and "copper" in page().help and "1" in page().help, "too little copper is said, and how much: %s" % page().help)
 	sim.state.bag.materials.merge(missing, true)
 	await tap_at(page().keep_box().get_center())
 	await until(func() -> bool: return page() == null, "it goes into the fire")
