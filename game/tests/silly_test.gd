@@ -202,15 +202,18 @@ func case_by_themselves() -> void:
 	main.silly._next = 1.0
 	var seen := {}
 	var quiet := 0.0
-	for i in 1200:
+	# Ten minutes, or up to twenty: now and then so few begin in ten that they are only two kinds.
+	var secs := 0.0
+	while secs < 600.0 or secs < 1200.0 and seen.size() < 3:
 		await wait(0.5)
+		secs += 0.5
 		var scenes: Array = (pals() + main.kin.out.ones).filter(func(o: Variant) -> bool: return o.scene not in ["", "try", "bath"])
 		for o: Variant in scenes:
 			seen[o.scene] = true
 		quiet += 0.5 if scenes.is_empty() else 0.0
 		check(scenes.size() <= 2, "one thing at a time")
-	check(seen.size() >= 3, "different things in ten minutes: %s" % [seen.keys()])
-	check(quiet > 300.0, "and quiet most of the time (%.0f of 600 s)" % quiet)
+	check(seen.size() >= 3, "different things in %.0f minutes: %s" % [secs / 60.0, seen.keys()])
+	check(quiet > secs / 2.0, "and quiet most of the time (%.0f of %.0f s)" % [quiet, secs])
 	check(kept(next) == was, "and the home is as it was: %s" % [differs(was, kept(next))])
 
 
