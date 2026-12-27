@@ -125,7 +125,7 @@ func start_with(id: String) -> void:
 		if not game.together.sharing_pot():  # Begun meanwhile.
 			leave_pot()
 		game.satchel.open("cooking")
-		if game.hud.cloth.open and id in Kitchen.larder(game.sim) and pot.size() < Kitchen.MOST:
+		if game.hud.cloth.open and id in Kitchen.larder(game.sim, _at_oven()) and pot.size() < Kitchen.MOST:
 			pot.append(id)
 			game.satchel.fill())
 
@@ -156,15 +156,19 @@ func fill(cloth: Cloth) -> void:
 	elif jam:
 		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("fire_ring"), "under": "", "name": game.words.jam.leave})
 	if pot.size() < Kitchen.MOST:
-		for id: String in Kitchen.larder(sim):
-			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
+		for id: String in Kitchen.larder(sim, _at_oven() and not game.together.sharing_pot()):
+			var left := Kitchen.held(sim, id) - pot.count(id)
+			if Kitchen.is_jam(id):
+				if left > 0:
+					cloth.things.append({"kind": "food", "id": id, "picture": picture(id), "under": "%d jars" % left if left > 1 else "1 jar", "name": Kitchen.about(id).name})
+				continue
 			if left > 0 and (not jam or Kitchen.is_fruit(sim.content, id)):
 				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.left(1).to_upper() + game.content.plants[id].gift.substr(1)})
 	if pot.is_empty() and not jam:
 		_add_jam(cloth)
 		var fresh := Kitchen.untried(sim, _at_oven())
 		if not fresh.is_empty() and sim.seen("cooked"):
-			cloth.things.append({"kind": "new", "id": "new", "picture": thumbs.get("gift:" + fresh[0]), "under": " + ".join(fresh.map(_word)), "name": "Try new"})
+			cloth.things.append({"kind": "new", "id": "new", "picture": picture(fresh[0]) if Kitchen.is_jam(fresh[0]) else thumbs.get("gift:" + fresh[0]), "under": " + ".join(fresh.map(_word)), "name": "Try new"})
 		cloth.things.append_array(_recipes())
 		cloth.things.append({"kind": "out", "id": "out", "picture": thumbs.get("fire_ring"), "under": "", "name": "Put it out"})
 
@@ -213,7 +217,7 @@ func _recipes() -> Array:
 		var about := Kitchen.about(dish)
 		if about.from.is_empty() or Kitchen.dish_from(about.from, _at_oven()) != dish:
 			continue
-		var missing: Array = about.from.filter(func(id: String) -> bool: return int(sim.state.bag.gifts.get(id, 0)) < 1)
+		var missing: Array = about.from.filter(func(id: String) -> bool: return Kitchen.held(sim, id) < 1)
 		var thing := {"kind": "recipe", "id": dish, "name": Satchel.SHORT_NAMES.get(about.name, about.name), "under": " + ".join(about.from.map(_word))}
 		if missing.is_empty():
 			ready.append(thing)
@@ -292,7 +296,7 @@ func why_not(dish: String) -> String:
 		return says.home
 	if busy() or game.together.sharing_pot():
 		return says.busy
-	var missing := from.filter(func(id: String) -> bool: return int(game.sim.state.bag.gifts.get(id, 0)) < 1)
+	var missing := from.filter(func(id: String) -> bool: return Kitchen.held(game.sim, id) < 1)
 	if not missing.is_empty():
 		return says.short.format({"what": Content.listed(missing.map(_word))})
 	if _fire_for(dish).is_empty():
@@ -325,7 +329,7 @@ func again(dish: String) -> void:
 		_fire = int(fire.uid)
 		if not game.sim.is_on(fire):
 			_switch(fire)
-		pot.assign(Kitchen.about(dish).from)
+		pot.assign(Kitchen.things_for(game.sim, Kitchen.about(dish).from))
 		for i in pot.size():
 			_toss(pot[i], i)
 		start())
@@ -349,7 +353,7 @@ func act(thing: Dictionary) -> void:
 			game.satchel.fill()
 			game.hud.say(game.words.jam.choose, 4.0)
 		"recipe":
-			pot.assign(Kitchen.about(thing.id).from)
+			pot.assign(Kitchen.things_for(game.sim, Kitchen.about(thing.id).from))
 			for i in pot.size():
 				_toss(pot[i], i)
 			start()
@@ -376,8 +380,9 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 		return
 	var node := Node3D.new()
 	game.home.add_child(node)
-	var mesh: MeshInstance3D = game.look.put_mesh(PlantModels.gift(id), node)
-	mesh.position.y = -PlantModels.gift(id).get_aabb().get_center().y
+	var drawn: ArrayMesh = FoodModels.bowl(id) if Kitchen.is_jam(id) else PlantModels.gift(id)
+	var mesh: MeshInstance3D = game.look.put_mesh(drawn, node)
+	mesh.position.y = -drawn.get_aabb().get_center().y
 	var to := _pot_at()
 	var from: Vector3 = (by if by else game.person).position + Vector3(0, 0.9, 0)
 	var t := node.create_tween()
@@ -395,7 +400,7 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 func most() -> int:
 	if pot.is_empty() or jam or game.together.sharing_pot():
 		return 1
-	return pot.map(func(id: String) -> int: return int(game.sim.state.bag.gifts.get(id, 0)) / pot.count(id)).min()
+	return pot.map(func(id: String) -> int: return Kitchen.held(game.sim, id) / pot.count(id)).min()
 
 
 ## `times` cooks the same again and again in one go.
@@ -406,7 +411,7 @@ func start(by_hand := true, times := 1) -> void:
 	game.hud.cloth.open = false
 	var there: Array[String] = []  # What was put in may have been given away since.
 	for id: String in pot:
-		if there.count(id) < int(game.sim.state.bag.gifts.get(id, 0)):
+		if there.count(id) < Kitchen.held(game.sim, id):
 			there.append(id)
 	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()

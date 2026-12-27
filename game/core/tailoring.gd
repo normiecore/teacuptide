@@ -101,11 +101,11 @@ static func pay(sim: Sim, item: Dictionary) -> void:
 	if parts.has("buttons"):
 		item.buttons = parts.buttons.keys()[0]
 	if parts.has("lining"):
-		item.lining = _take_wool(sim, int(parts.lining[WOOL])) if parts.lining.has(WOOL) else []
+		item.lining = take_wool(sim, int(parts.lining[WOOL])) if parts.lining.has(WOOL) else []
 	sim.dirty = true
 
 
-static func _take_wool(sim: Sim, rows: int) -> Array:
+static func take_wool(sim: Sim, rows: int) -> Array:
 	var k := Knitted.part(sim)
 	var out := []
 	var loose := mini(rows, Knitted.raw(k, WOOL))

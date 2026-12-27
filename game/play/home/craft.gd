@@ -869,9 +869,9 @@ func fill(cloth: Cloth) -> void:
 			rug.short = Satchel.list({"fibre": short}) + " more"
 			rug.from = "fibre"
 		cloth.things.append(rug)
-		var keep_it := {"kind": "cloth", "id": Weaving.CLOTH, "picture": game.satchel.picture_of(Weaving.CLOTH), "name": "Keep as cloth", "under": Satchel.list(Weaving.cost_of(stripes.size()))}
-		var lacks := stripes.size() - int(game.sim.state.bag.materials.get("fibre", 0))
-		if lacks > 0:
+		var keep_it := {"kind": "cloth", "id": Weaving.CLOTH, "picture": game.satchel.picture_of(Weaving.CLOTH), "name": "Keep as cloth", "under": _takes(Weaving.cost_of(stripes.size(), game.sim))}
+		if not Weaving.can_keep(game.sim, stripes.size()):
+			var lacks := int(Weaving.cost_of(stripes.size()).fibre) - Carry.at_hand(game.sim, "fibre")
 			keep_it.short = Satchel.list({"fibre": lacks}) + " more"
 			keep_it.from = "fibre"
 		cloth.things.append(keep_it)
@@ -880,6 +880,12 @@ func fill(cloth: Cloth) -> void:
 		for id: String in Pottery.colours(game.sim):
 			if id != "":
 				cloth.things.append({"kind": "stripe", "id": id, "picture": _wool(id), "name": "White" if id == Pottery.WHITE else Dressing._first_up(_colour_name(id)), "under": "wool"})
+
+
+func _takes(cost: Dictionary) -> String:
+	if cost.has(Tailoring.WOOL):
+		return Sayings.rows(game.words.scarves.rows.format({"n": cost[Tailoring.WOOL]}))
+	return "%d cotton" % int(cost[Fleece.COTTON]) if cost.has(Fleece.COTTON) else Satchel.list(cost)
 
 
 func _colour_name(id: String) -> String:
@@ -960,12 +966,12 @@ func _take_rug(stripes: Array) -> void:
 
 ## The web is cut from the loom and folded: a piece of cloth for every stripe.
 func _keep_cloth(stripes: Array) -> void:
+	var known: bool = game.sim.seen("made:cloth")
 	var n := Weaving.keep(game.sim, _web, stripes)
 	if n == 0:
 		return
 	_comes_off(FurnitureModels.SETS.yard.pile(Weaving.CLOTH))
-	say("kept_cloth", 5.0 if game.sim.seen("made:cloth") else 7.0)
-	game.sim.mark_seen("made:cloth")
+	say("kept_cloth", 5.0 if known else 7.0)
 
 
 func _comes_off(mesh: Mesh) -> void:
