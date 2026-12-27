@@ -187,15 +187,16 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:
 		check(House.stands_since({"home": {"items": [square, {"id": one[0], "tile": one[1], "turn": one[2]}]}}) == one[3], "%s at %s, turned %d, needs save_version %d" % one)
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
-	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["paper_lantern", 1], ["hung_paper_lantern", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
+	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["paper_lantern", 1], ["hung_paper_lantern", 6], ["hung_framed_painting", 6], ["coloured_window", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
 	for one: Array in [[{}, 1], [{"look": {"tea": {"id": "tea_tray"}}}, 8]]:
 		check(SaveFile.version_of({"home": {}, "rooms": {"1": {"items": [{"id": "dining_table"}.merged(one[0])]}}}) == one[1], "%s needs save_version %d" % one)
 	check(SaveFile.version_of({"home": {"items": []}, "rooms": {"1": {"items": [{"id": "wall_lamp"}, {"id": "bunch_hook"}]}}}) == 6, "and in a room too, whatever else hangs there")
 	var walls: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.WALL and not Hanging.is_hung(id))
 	walls.sort()
-	var known: Array = ["wall_hanging", "wall_lamp", "towel_rail", "curtains"] + Hanging.LATELY
+	var known: Array = ["wall_hanging", "wall_lamp", "towel_rail", "curtains"] + Hanging.LATELY.filter(func(id: String) -> bool: return not Hanging.is_hung(id))
 	known.sort()
+	check(Hanging.CAN.filter(func(id: String) -> bool: return Hanging.MARK + id not in Hanging.LATELY) == ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf"], "nor do they know of anything new that stands on the floor and hangs as well")
 	check(walls == known, "older builds would take a new thing down from a wall, so Hanging.LATELY has to know it: %s" % [walls])
 	_clean(at)
 

@@ -61,6 +61,8 @@ func _initialize() -> void:
 	check(JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true) == had, "not everything came back:\n%s\n%s" % [had, JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true)])
 	_prices(content, sim)
 	_from_friends()
+	var hung := {"home": {"items": [{"id": "hung_framed_painting"}]}}
+	check(Hanging.since(hung) == 6 and Hanging.since({"home": {"items": [{"id": "hung_painting"}]}}) == 4, "builds that don't know what hangs there leave the home alone")
 	print("layered: %s" % ("ok" if failed == 0 else "%d failed" % failed))
 	quit(mini(failed, 1))
 

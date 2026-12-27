@@ -350,6 +350,9 @@ func tea_ashore() -> void:
 	main.pastimes._step.do.call()
 	await wait(3.0)
 	await picture("tea_ashore")
+	main.wild.company.who = "nell"  # As if somebody sat by the hamper.
+	check(sits._nearest().is_empty(), "nobody else comes while somebody is here for the hamper")
+	main.wild.company.who = ""
 	sits.back()
 	await wait(2.0)
 	check(main.mode == main.Mode.SHORE and main.person.action == "" and sim.stored_count("tea_box") == before and not is_instance_valid(sits._things), "all of it is packed up again")

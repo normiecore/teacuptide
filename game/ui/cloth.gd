@@ -546,7 +546,7 @@ func _draw_name(t: Dictionary, cx: float, top: float, high: float, _up: float) -
 func _draw_about(t: Dictionary, cx: float, top: float, high: float, _up: float) -> void:
 	var line := top + high + 30.0 * Paper.text
 	if t.has("cost"):
-		Tray.cost(_lap, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 5.0, t.cost, stuff, purse_of)
+		Tray.cost(_lap, _small, Vector2(cx, line - 4.5 * Paper.text), each() - 11.0, t.cost, stuff, purse_of)
 		return
 	var lines := [t.under]
 	var size_ := _fit(_small, t.under, 13)

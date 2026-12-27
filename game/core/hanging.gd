@@ -11,8 +11,7 @@ extends RefCounted
 const MARK := "hung_"
 const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf", "framed_painting", "paper_lantern"]  ## What stands on a floor and can hang as well.
 const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland"]  ## What never does anything else.
-const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
-const HUNG_LATELY := ["hung_paper_lantern"]  ## The same for what stands and can hang.
+const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland", "hung_framed_painting", "hung_paper_lantern"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
 const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.
@@ -52,7 +51,7 @@ static func give_words(words: Dictionary) -> void:
 
 
 ## 4 for a home with something on a wall or a wall inside, which a build before that would put on the floor or in the satchel, 6 if one of
-## LATELY or HUNG_LATELY is among them, or else 1. Read from a file as it is, so nothing in it can be counted on.
+## LATELY is among them, or else 1. Read from a file as it is, so nothing in it can be counted on.
 static func since(state: Dictionary) -> int:
 	var rooms: Array = state.rooms.values() if state.get("rooms") is Dictionary else []
 	var out := 1
@@ -62,7 +61,7 @@ static func since(state: Dictionary) -> int:
 		for i: Variant in home.items:
 			if not (i is Dictionary and i.get("id") is String):
 				continue
-			if i.id in LATELY or i.id in HUNG_LATELY:
+			if i.id in LATELY:
 				return 6
 			if is_hung(i.id) or i.id in ONLY or Inner.is_wall(i.id):
 				out = 4

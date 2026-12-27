@@ -150,8 +150,11 @@ func step(dt: float) -> void:
 # --- Company ----------------------------------------------------------------------------------------------------------
 
 
-## Whoever is nearest and only has everyday things to say. Nobody is fetched away from news, or from being hurt or shy.
+## Whoever is nearest and only has everyday things to say. Nobody is fetched away from news, or from being hurt or shy, and
+## nobody comes while somebody is already here for the hamper: one guest at a time.
 func _nearest() -> Dictionary:
+	if game.wild.company.who != "":
+		return {}
 	var best := {}
 	var least := NEAR
 	var me: Vector3 = game.person.global_position
