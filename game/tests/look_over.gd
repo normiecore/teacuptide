@@ -96,6 +96,10 @@ var PAGES := {
 		main.tides.page.show_mine(),
 	"cups": func() -> void: main.cups.open_page(),
 	"cups_one": func() -> void: main.cups.open_page(Cups.of(main.sim)[0]),
+	"cups_late": func() -> void:  # The most words there can be on one.
+		var id: String = Cups.of(main.sim).filter(func(c: String) -> bool: return Cups.can_look_back(main.sim, c))[0]
+		main.sim.state.cups_new = [id]
+		main.cups.open_page(id),
 	"cups_then_one": func() -> void:
 		var old: String = Cups.of(main.sim).filter(func(id: String) -> bool: return Cups.can_look_back(main.sim, id))[0]
 		main.cups.open_page(old)

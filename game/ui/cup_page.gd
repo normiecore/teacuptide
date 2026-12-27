@@ -84,19 +84,24 @@ func _cup_job(id: String) -> Array:
 func show_one(id: String) -> void:
 	_clear()
 	var about: Dictionary = Cups.all()[id]
+	var late := Cups.is_new(_sim(), id) and Cups.is_late(_sim(), id, play.game.clock.now())
 	Cups.picked_up(_sim(), id)
 	var body := _body()
 	body.add_child(_in_hand(id, 320))
 	body.add_child(_words(about.name, 30))
 	body.add_child(_words(_dated(id), 16, THREAD))
 	body.add_child(_words(about.says, 20))
+	if late:
+		body.add_child(_words(_said().late, 16, Color(CREAM, 0.85)))
 	if Cups.can_look_back(_sim(), id):
 		_column.add_child(_answer(_said().look, look_back.bind(id)))
 	_foot("one:" + id, show_kinds)
 
 
+## The day it is about, said so that nobody takes it for the day the cup came.
 func _dated(id: String) -> String:
-	return _date(_sim().state.cups_utc[id])
+	var day := _date(_sim().state.cups_utc[id])
+	return day if Cups.all()[id].has("from") else _said().day.format({"day": day})
 
 
 ## The cup, large and turning a little each way so that its picture stays in sight.
