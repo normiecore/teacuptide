@@ -14,7 +14,7 @@ extends RefCounted
 const JOBS := ["feeder", "channel", "shelter", "lamp", "bell", "glasshouse"]
 const SUITS := {"feeder": OF, "channel": OF, "shelter": ["reeds", "bark", "sandstone"], "lamp": ["wax"], "bell": ["copper"], "glasshouse": ["glass"]}
 const OF := ["driftwood", "clay", "copper"]
-const COST := {"feeder": 3, "channel": 2, "shelter": 8, "lamp": 6, "bell": 10, "glasshouse": 24}
+const COST := {"feeder": 3, "channel": 2, "shelter": 8, "lamp": 6, "bell": 10, "glasshouse": 12}
 const GIVES := {"channel": 3}
 const MARKS := ["", "bands", "dots", "waves"]
 const HOLDS := 6

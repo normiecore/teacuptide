@@ -8,9 +8,11 @@ extends RefCounted
 ##
 ## Two more things a data file may say. "day" is the first day played on which it can come. Those come at most TWO a
 ## day, the earliest first, so that there is something new each time and never a heap of it, and nothing is lost by
-## staying away: only days played are counted, in state.patterns_days. "from": "reward" waits to be handed over with learn().
+## staying away: only days played are counted, in state.patterns_days, and one after a long while away counts for three. "from": "reward" waits to be handed over with learn().
 
 const TWO := 2
+const LONG_AWAY := 5.0 * 86400.0  ## Seconds between two days played, after which the second counts for THREE.
+const THREE := 3
 const HANDFUL := 6  ## What a home begun before any of this gets on its first day.
 const NEW_DAY := 16.0 * 3600.0  ## Seconds after the last day played began. An evening and the next lunchtime are two days.
 const AT_ONCE := 3  ## How many of those with a day are looked into each second.
@@ -28,9 +30,10 @@ static func _count_days(sim: Sim, now: float) -> bool:
 	days.began_utc = minf(float(days.began_utc), now)  # A home from an earlier build may still have a day to come here.
 	if now - float(days.began_utc) < NEW_DAY:
 		return false
-	days.n = int(days.n) + 1
+	var counts := THREE if now - float(days.began_utc) >= LONG_AWAY else 1  # Or somebody who comes once a week waits most of a year.
+	days.n = int(days.n) + counts
 	days.began_utc = now
-	days.left = maxi(int(days.left), TWO)  # The handful an older home is owed comes even if the first of them has to wait.
+	days.left = maxi(int(days.left), maxi(TWO, counts))  # The handful an older home is owed comes even if the first of them has to wait.
 	sim.dirty = true
 	return true
 
