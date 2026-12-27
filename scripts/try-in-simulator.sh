@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the finished iPhone app in a simulator. Fails if the game's files can't be read while a home is saved, if the game
-# doesn't find its link to Apple, or if the link in an invitation doesn't reach it. macOS on Apple silicon only.
+# doesn't find its link to Apple or can't read what it answers, or if the link in an invitation doesn't reach it. macOS on Apple silicon only.
 #   scripts/try-in-simulator.sh path/to/Shellbound.app
 # Godot's own simulator library is Intel only, so this takes the real iPhone program and relabels a copy for the simulator.
 set -euo pipefail
@@ -82,6 +82,13 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
   running=no
   if grep -aq "Link to Apple: yes" "$log"; then
     echo "ok      the game found its link to Apple ($way)"
+    # The way into a home that friends may visit. Without it "Let friends visit" can't work.
+    if ! grep -aq "Lock from Apple: yes" "$log"; then
+      grep -a "Lock from Apple" "$log" | cut -c1-300 || true
+      echo "::error::The iPhone did not make a lock that the game understands"
+      exit 1
+    fi
+    echo "ok      the game understands the lock the iPhone made"
     # An invitation's link, while the game runs and when it has to start for it. iOS asks first, so the yes is given here.
     xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->teacuptide" -string "$id" || true
     opened() {

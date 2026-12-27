@@ -5,6 +5,9 @@ extends Node
 
 signal happened(event: Dictionary)
 
+## What is always a yes or a no. The iPhone may write it as 1 or 0, and 1 == true is a mistake that closes the finished app.
+const YES_OR_NO := ["ok", "found", "done", "chosen", "allowed", "personal", "saving", "charging", "other_sound", "less_motion"]
+
 var _link: Object
 
 
@@ -30,9 +33,18 @@ func _process(_dt: float) -> void:
 		var next: String = _link.call("take")
 		if next == "":
 			return
-		var event: Variant = JSON.parse_string(next)
-		if event is Dictionary:
-			happened.emit(event)
+		hear(next)
+
+
+## What the iPhone says, as it says it.
+func hear(text: String) -> void:
+	var event: Variant = JSON.parse_string(text)
+	if not event is Dictionary:
+		return
+	for key: String in YES_OR_NO:
+		if event.get(key) is float:
+			event[key] = event[key] != 0.0
+	happened.emit(event)
 
 
 func _notification(what: int) -> void:
