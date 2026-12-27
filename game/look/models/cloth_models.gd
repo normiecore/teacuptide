@@ -144,12 +144,12 @@ static func _on(a: float, y: float, off := 0.0) -> Vector3:
 static func coat(m: MeshKit) -> void:
 	var cloth := Color(Wardrobe.about(COAT).base)
 	var deep := cloth.darkened(0.14)
-	m.surf(30, 18, func(u: float, v: float) -> Vector3: return _on(u * TAU, lerpf(0.990, 0.360, v), 0.007 * v * cos(u * TAU * 5.0)), cloth, true)
-	m.surf(28, 6, func(u: float, v: float) -> Vector3:  # The hem, turned up and sewn.
+	m.surf(25, 12, func(u: float, v: float) -> Vector3: return _on(u * TAU, lerpf(0.990, 0.360, v), 0.007 * v * cos(u * TAU * 5.0)), cloth, true)
+	m.surf(25, 5, func(u: float, v: float) -> Vector3:  # The hem, turned up and sewn.
 		var b := v * TAU
 		return _on(u * TAU, 0.368 + 0.022 * sin(b), 0.007 * cos(u * TAU * 5.0) + 0.013 * cos(b)), deep, true)
 	ClothesModels._hips(m, ClothesModels.DENIM)
-	_strip(m, Vector2(-0.10, 0.17), Vector2(0.925, 0.372), 12, 0.016, cloth)  # One side over the other.
+	_strip(m, Vector2(-0.10, 0.17), Vector2(0.925, 0.372), 8, 0.016, cloth)  # One side over the other.
 	for i in 4:
 		_button(m, _on(0.055, 0.842 - i * 0.112, 0.019), 0.055)
 	for s: float in [-1.0, 1.0]:  # A pocket, and its flap.
@@ -158,7 +158,7 @@ static func coat(m: MeshKit) -> void:
 	_strip(m, Vector2(PI - 0.62, PI + 0.62), Vector2(0.722, 0.676), 2, 0.013, deep)  # Half a belt, behind.
 	for s: float in [-1.0, 1.0]:
 		_button(m, _on(PI + s * 0.50, 0.699, 0.015), PI + s * 0.50)
-	m.surf(30, 9, _collar, LINING, false)
+	m.surf(26, 8, _collar, LINING, false)
 
 
 ## Something flat sewn on: from `round_.x` to `round_.y` radians round, and from `high.x` down to `high.y`. Its edges go into the cloth.
@@ -172,7 +172,7 @@ static func _strip(m: MeshKit, round_: Vector2, high: Vector2, rows: int, thick:
 
 static func _button(m: MeshKit, at: Vector3, a: float, size := 0.024) -> void:
 	m.xf = Transform3D(Basis(Vector3.UP, a), at)
-	m.surf(12, 5, func(u: float, v: float) -> Vector3:  # A rim, with a hollow in the middle.
+	m.surf(9, 5, func(u: float, v: float) -> Vector3:  # A rim, with a hollow in the middle.
 		var r: float = [1.0, 1.05, 0.88, 0.58, 0.44, 0.0][roundi(v * 5)]
 		var z: float = [-0.2, 0.18, 0.42, 0.36, 0.16, 0.14][roundi(v * 5)]
 		return Vector3(cos(u * TAU) * r, sin(u * TAU) * r, z) * size, func(_u: float, v: float, _p: Vector3) -> Color: return BUTTON.darkened(0.34) if v > 0.75 else BUTTON, true)
@@ -196,8 +196,8 @@ static func _collar(u: float, v: float) -> Vector3:
 static func sleeve(m: MeshKit, s: float) -> void:
 	var cloth := Color(Wardrobe.about(COAT).base)
 	m.tube([Vector3(0, 0.08, 0), Vector3(0, 0.068, 0), Vector3(0, 0.04, 0), Vector3(0, 0.0, 0), Vector3(s * 0.05, -0.10, 0.0), Vector3(s * 0.1, -0.2, 0.0), Vector3(s * 0.108, -0.28, 0.015), Vector3(s * 0.11, -0.35, 0.028)],
-		[0.004, 0.050, 0.077, 0.087, 0.088, 0.086, 0.086, 0.088], cloth, 12, 18)
-	m.surf(14, 7, func(u: float, v: float) -> Vector3:
+		[0.004, 0.050, 0.077, 0.087, 0.088, 0.086, 0.086, 0.088], cloth, 10, 13)
+	m.surf(12, 6, func(u: float, v: float) -> Vector3:
 		var b := v * TAU
 		var r := 0.085 + 0.022 * cos(b)
 		return Vector3(s * 0.1095 + cos(u * TAU) * r, -0.335 + 0.036 * sin(b), 0.025 + sin(u * TAU) * r), LINING, true)
@@ -215,13 +215,16 @@ static func coat_hung(m: MeshKit) -> void:
 		return Vector3(x, y, 0.03 * sin((x / (0.36 + 0.13 * v) + 0.5) * 7.0 + v * 2.0) * v)
 	var sways := func(y: float) -> float: return 0.10 * pow(clampf((-y - 0.02) / 0.66, 0.0, 1.0), 2.0)
 	var strip := func(x: Vector2, y: Vector2, rows: int, thick: float, color: Color) -> void:
-		m.surf(4, rows, func(u: float, v: float) -> Vector3:
-			return front.call(lerpf(x.x, x.y, u), lerpf(y.x, y.y, v)) + Vector3(0, 0, thick if u > 0.0 and u < 1.0 else 0.003), color, false, false,
-				func(_u: float, v: float) -> float: return sways.call(lerpf(y.x, y.y, v)))
+		m.surf(8, rows, func(u: float, v: float) -> Vector3:  # All the way round, so that it is sure to face whoever looks.
+			var side := cos(u * TAU)
+			return front.call(lerpf(x.x, x.y, 0.5 + 0.5 * side), lerpf(y.x, y.y, v)) + Vector3(0, 0, thick * signf(sin(u * TAU)) * pow(absf(sin(u * TAU)), 0.6)), color, true, true,
+			func(_u: float, v: float) -> float: return sways.call(lerpf(y.x, y.y, v)))
 	strip.call(Vector2(-0.022, 0.040), Vector2(-0.10, -0.675), 10, 0.014, cloth)
 	for s: float in [-1.0, 1.0]:
 		strip.call(Vector2(s * 0.125 - 0.050, s * 0.125 + 0.050), Vector2(-0.455, -0.500), 2, 0.016, deep)
-		m.ball(Vector3(s * 0.264, -0.400, -0.008), Vector3(0.076, 0.034, 0.030), LINING, 10, 6)
+		m.sway = 0.088  # As much as the end of the sleeve.
+		m.ball(Vector3(s * 0.264, -0.400, -0.008), Vector3(0.074, 0.034, 0.030), LINING, 10, 6)
+		m.sway = 0.0
 		m.tube([Vector3(s * 0.115, -0.022, 0.0), Vector3(s * 0.085, -0.050, 0.026), Vector3(s * 0.046, -0.095, 0.034), Vector3(s * 0.020, -0.135, 0.030)], [0.030, 0.038, 0.036, 0.018], LINING, 8, 8)
 	for i in 4:
 		m.sway = sways.call(-0.200 - i * 0.115)
