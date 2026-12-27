@@ -62,7 +62,7 @@ func keeps_quiet(where: String) -> void:
 	for g: Dictionary in Glazes.all().values():
 		if not Glazes.knows(sim, g.id):
 			check(not g.name in says, "%s doesn't give %s away" % [where, g.name])
-	for sign_of: String in ["%", "/", "16", "32"]:
+	for sign_of: String in ["%", "/", "20", "40"]:
 		check(not sign_of in says.replace(str(Time.get_date_dict_from_unix_time(int(main.clock.now())).year), ""), "%s keeps no score: %s" % [where, sign_of])
 
 
@@ -76,7 +76,7 @@ func case_an_old_home() -> void:
 	sim.state.erase("pottery")
 	check(not is_there() and Glazes.known(sim).is_empty(), "nor without that part of the save")
 	main.satchel.open_shelf("glazes")
-	check(page() != null and tiles().size() == 16, "and nothing goes wrong if it is opened all the same")
+	check(page() != null and tiles().size() == 20, "and nothing goes wrong if it is opened all the same")
 	page().show_one("mix_driftwood_shells_ring")
 	keeps_quiet("the page")
 	sim.state.pottery = part
@@ -88,14 +88,14 @@ func case_an_empty_book() -> void:
 	can_mix()
 	check(is_there(), "whoever can mix has the book")
 	await open_book()
-	check(tiles().size() == 16 and main.words.glaze_book.none in written(), "all of it is bare clay")
+	check(tiles().size() == 20 and main.words.glaze_book.none in written(), "all of it is bare clay")
 	check(not main.words.glaze_book.no_ring.build.get_slice(".", 0) in written(), "there is a fire ring, so nothing is said of one")
 	keeps_quiet("an empty book")
 	await touch_tile(6)  # Reeds and sandstone.
 	check("reed ash" in written() and "sandstone" in written() and "fire ring" in written(), "a bare one says what nobody has tried: " + written())
 	keeps_quiet("a bare tile")
 	await press("Back")
-	check(tiles().size() == 16, "Back goes to the tiles")
+	check(tiles().size() == 20, "Back goes to the tiles")
 	await press("Close")
 	await wait(0.5)
 	check(not is_instance_valid(main.crabs.book), "Close goes to the world")
@@ -153,7 +153,7 @@ func case_from_a_newer_build() -> void:
 	fired(["mix_fibre_glass_ring"])
 	sim.state.pottery.book.mix_fibre_glass_ring.t = 0.0  # As a mended one is.
 	await open_book()
-	check(tiles().size() == 16 and "Lichen" in written() and not "moonrock" in written(), "it shows those it knows")
+	check(tiles().size() == 20 and "Lichen" in written() and not "moonrock" in written(), "it shows those it knows")
 	page().show_one("mix_fibre_glass_ring")
 	check(not "First out" in written(), "a day that was lost isn't made up")
 	check(sim.state.pottery.book.has("mix_moonrock_pearl_volcano"), "and the other stays in the save")

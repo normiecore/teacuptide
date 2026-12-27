@@ -5,7 +5,7 @@ extends RefCounted
 
 ## How it lies on each bed: the middle of the quilt under it (HomeKit's beds, indoors.gd), how long the blanket is, half of how
 ## wide the quilt is, and how far the blanket falls at the sides, a little less than the quilt, so that its hem still shows.
-const ON := {"bed": [Vector3(0.24, 0.505, 0), 1.02, 0.43, 0.165], "wide_bed": [Vector3(0.24, 0.505, 0), 1.02, 0.87, 0.165],
+const ON := {"canopy_bed": [Vector3(0.24, 0.519, 0), 1.02, 0.43, 0.165], "bed": [Vector3(0.24, 0.505, 0), 1.02, 0.43, 0.165], "wide_bed": [Vector3(0.24, 0.505, 0), 1.02, 0.87, 0.165],
 	"bed_roll": [Vector3(0.21, 0.115, 0), 0.98, 0.38, 0.070], "wide_bed_roll": [Vector3(0.21, 0.115, 0), 0.98, 0.80, 0.070]}
 const OVER := 0.056  ## How high over the middle of the quilt it lies. The quilt is up to 0.042 thick.
 const TASSEL := 0.055

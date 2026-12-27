@@ -212,6 +212,11 @@ static func thing_for(thing: Dictionary) -> Dictionary:
 	out.erase("pal")
 	if out.get("look") is Dictionary:  # Which picture out of the album is in a frame is nobody else's business. They see the frame.
 		out.look.erase("card")
+	if out.get("parts") is Array:  # Nor what somebody painted, in a frame. They see it empty.
+		out.parts = out.parts.filter(func(part: Variant) -> bool: return part is Dictionary).map(thing_for)
+		for part: Dictionary in out.parts:
+			if part.get("look") is Dictionary:
+				part.look.erase("painting")
 	return out
 
 
@@ -304,7 +309,7 @@ static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
 	for slot: String in slots:
 		var w: Variant = _group(worn).get(slot)
 		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and Wardrobe.about(w.id).slot == slot:
-			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else Tailoring.tidy(w.id, w.dye) if w.get("dye") is String and Tailoring.is_code(w.dye) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
 	return out
 
 
@@ -404,6 +409,12 @@ static func story_of(thing: Dictionary) -> Dictionary:
 		out.skin = thing.skin
 	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
 		out.other = true
+	var woven := Weaving.tidy(thing.get("woven"))
+	if not woven.is_empty():
+		out.woven = woven
+	var parts := Layered.tidy(thing)
+	if not parts.is_empty():  # What it was made of, which is most of how it looks.
+		out.parts = parts
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look
@@ -451,6 +462,15 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
 					if value.id == ClayThings.TEAPOT and value.get("look") is Dictionary and value.look.has("rings"):
 						out.tea.look = Pottery.tidy(value.look)
+			"lay":
+				if thing.get("id") == TileLay.ID and TileLay.is_one(value):
+					out.lay = TileLay.whole(value)
+			"design":
+				if value in FurnitureModels.SETS.glow.DESIGNS:
+					out.design = value
+			"dried":
+				if Dried.IN.has(thing.get("id")):
+					out.dried = Dried.tidy(value)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
@@ -474,19 +494,24 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Bouquets.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
+	if Salt.is_in(thing):
+		out[Salt.KEY] = Salt.tidy(look[Salt.KEY])
+	out.merge(Boxes.tidy(thing))
 	if thing.get("id") == Wheel.ID:
 		out.merge(Wheel.tidy(look))
 	if thing.get("id") == "feeder":
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:
 			out[part] = _list(look.get(part)).slice(0, Workshop.HOLDS).filter(_is_id)
+	if thing.get("id") == GlassGarden.ID:
+		out.merge(GlassGarden.tidy(look))
 	if thing.get("id") == Heap.ID:
 		out.merge({"holds": Heap.holds(thing), "soil": Heap.soil(thing)})
 	return out
 
 
 static func _is_known(kind: String, id: String) -> bool:
-	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS
+	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS or Dried.is_fruit(id)
 
 
 static func _is_id(what: Variant) -> bool:
@@ -759,6 +784,8 @@ static func _tidy_clothes(list: Variant) -> Array:
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
 		if Knitted.is_knitted(w.id):
 			one.runs = Knitted.read(Knitted.code(w)) if _are_runs(w.get("runs")) else []
+		elif Tailoring.could_be(w.id):
+			one.merge(Tailoring.tidy_item(w))
 		match w.at:
 			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS.values().max() - 1)}, true)
 			"scarecrow": one.line_uid = whole(w.get("line_uid"))

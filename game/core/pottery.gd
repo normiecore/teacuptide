@@ -411,6 +411,7 @@ static func fire(sim: Sim, look: Dictionary, makes := "pot") -> Dictionary:
 		return {}
 	var item := piece(sim, look, makes, cost)
 	sim.mark_seen(SHAPED)
+	sim.mark_seen("made:" + str(item.id))
 	Firing.pay(sim, cost)
 	Firing.add(sim, lumps_of(makes))
 	for i in gives(makes):

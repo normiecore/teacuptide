@@ -159,9 +159,10 @@ func thing_at(at: Vector2) -> Dictionary:
 			near = one[1]
 	gap_to_thing = near if not best.is_empty() else INF
 	if best.is_empty() and tile != null and (shut.size() < 2 or shut[1] != tile):
-		best = sim.plant_at(tile)
-		if best.is_empty():
-			best = sim.item_at(tile)
+		if not UnderGlass.is_overhead(sim, tile):  # Beneath pots that hang there is only the ground.
+			best = sim.plant_at(tile)
+			if best.is_empty():
+				best = sim.item_at(tile)
 		if best.is_empty():
 			best = sim.item_at(tile, true)
 		if best.is_empty():
@@ -514,7 +515,10 @@ func _carry(dt: float) -> void:
 	if best != null:
 		job.turn = best[1]
 		best = best[0]
-	for t: Vector2i in job.fits if not job.has("rims") and not job.on_wall else []:
+	var aloft: Variant = _pot_overhead(job) if job.plant else null
+	if aloft != null:
+		best = aloft
+	for t: Vector2i in job.fits if not job.has("rims") and not job.on_wall and aloft == null else []:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
 		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t) + (game.space.LAST if job.across.has(t) else 0.0)
 		if s < score:
@@ -528,7 +532,7 @@ func _carry(dt: float) -> void:
 	if not wall.is_empty():
 		rest = game.on_walls.rest(best, job.turn) - Vector3(Rims.SIDES[job.turn].x, 0, Rims.SIDES[job.turn].y) * OnWalls.OUT
 	elif best != null:
-		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45)
+		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45) if aloft == null else game.home.soil_at(best)
 	_swing(job, rest, dt)
 	node.position = job.at + Vector3(0, (0.04 if job.on_wall else 0.85) * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
 	var yaw := node.rotation.y if job.plant else lerp_angle(node.rotation.y, -job.turn * PI * 0.5, 1.0 - exp(-dt * 12.0))
@@ -679,6 +683,19 @@ func _carry_gift(dt: float) -> void:
 	_patch.visible = false
 
 
+## The pot that hangs where the finger is, which stands over quite other ground than it seems to.
+func _pot_overhead(job: Dictionary) -> Variant:
+	var near := 46.0
+	var out: Variant = null
+	for t: Vector2i in job.fits:
+		if UnderGlass.is_overhead(game.sim, t):
+			var gap: float = game.screen_gap(game.home.to_global(game.home.soil_at(t)), finger - Vector2(0, ABOVE))
+			if gap < near:
+				near = gap
+				out = t
+	return out
+
+
 ## Once a present has been taken, or not, the view goes back to where it was, unless the player has turned it since.
 func _look_away(dt: float) -> void:
 	if _faced_from == INF or carrying.get("how", "") in ["gift", "dish"]:
@@ -724,7 +741,7 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
-	if job.how == "stored" and job.id in Shelf.CLAY and _on_a_shelf(job):
+	if job.how == "stored" and job.id in Shelf.CLAY + Shelf.LATER and _on_a_shelf(job):
 		return
 	game.on_walls.settle(job)
 	var sim: Sim = game.sim

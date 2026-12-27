@@ -146,7 +146,7 @@ func _what(one: Critters.One, kin: KinPlay) -> String:
 			var id: String = game.sim.by_uid(int(one.seat.get("uid", -1))).get("id", "")
 			if id == "":
 				return ""
-			return "rug" if Cosy.is_flat(id) else "bed" if Sizes.kind(id) in ["bed", "bed_roll"] else "chair"
+			return "rug" if Cosy.is_flat(id) else "bed" if Sizes.kind(id) in ["bed", "bed_roll", "canopy_bed"] else "chair"
 	return "habit" if one.act == "habit" and one.path.is_empty() and Album.data.habits.has(one.id) else ""
 
 

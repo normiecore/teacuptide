@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark", "ship_wheel", "ship_window", "copper_crab"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "salt", "sandstone", "bark", "ship_wheel", "ship_window", "copper_crab"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "salt": 0.40, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -299,6 +299,30 @@ static func _wax_gift() -> MeshKit:
 	m.stuff = "smooth"
 	for each: Array in [[Vector3(-0.26, 0.17, 0.16), Vector3(-0.35, 0.25, 0.10), 0.185], [Vector3(0.05, 0.19, 0.22), Vector3(-0.45, -0.15, -0.08), 0.205], [Vector3(0.32, 0.13, 0.20), Vector3(-0.60, 0.50, 0.0), 0.150]]:
 		_comb(m, each[0], each[1], each[2])
+	m.stuff = ""
+	return m
+
+
+## Never lies ashore, so nothing stands where it was.
+static func _salt_stem() -> MeshKit:
+	return MeshKit.new(96)
+
+
+## A handful of it in a teal saucer.
+static func _salt_gift() -> MeshKit:
+	var m := MeshKit.new(97)
+	HomeKit.turned(m, Vector3.ZERO, [[0.0, 0.0], [0.0, 0.115], [0.018, 0.125], [0.050, 0.225], [0.066, 0.232], [0.072, 0.220], [0.050, 0.185], [0.040, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
+		return Pottery.CLAY if v < 0.30 else (HomeKit.CREAM if v > 0.52 and v < 0.75 else HomeKit.SEA), 28)
+	m.stuff = "sand"
+	var white := Color("fffaf0")
+	m.surf(22, 7, func(u: float, v: float) -> Vector3:
+		var out := 0.190 * (1.0 - v) * (1.0 + 0.05 * sin(u * TAU * 3.0))
+		return Vector3(cos(u * TAU) * out, 0.052 + 0.135 * pow(v, 0.8) + 0.007 * sin(u * 37.0 + v * 11.0), sin(u * TAU) * out),
+		func(u: float, v: float, _p: Vector3) -> Color: return white.darkened(0.10 * (1.0 - v) + 0.05 * float((roundi(u * 22.0) + roundi(v * 7.0)) % 2)), true)
+	for i in 14:
+		var a := i * 2.4
+		var r := 0.165 * sqrt((i + 0.5) / 14.0)
+		m.box(Vector3(cos(a) * r, 0.062 + 0.135 * pow(1.0 - r / 0.190, 0.8), sin(a) * r), Vector3.ONE * (0.026 + 0.008 * (i % 3)), [white, Color("dfeae9"), Color("ffffff")][i % 3], Vector3(0.5 * i, 0.9 * i, 0.3 * i), 0.003)
 	m.stuff = ""
 	return m
 

@@ -7,7 +7,7 @@ extends RefCounted
 
 const KINDS := {
 	"bathroom": ["bath_tub", "washstand"],
-	"bedroom": ["bed", "bed_roll", "hammock"],
+	"bedroom": ["bed", "bed_roll", "canopy_bed", "hammock"],
 	"living_room": ["sofa", "armchair", "rocking_chair"],
 	"kitchen": ["stove", "bread_oven", "kitchen_counter", "pantry"],
 }

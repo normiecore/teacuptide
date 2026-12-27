@@ -177,7 +177,7 @@ func take_off(thing: Dictionary, i: int) -> void:
 func _fly_off(was: Dictionary, from: Vector3) -> void:
 	var flying := Node3D.new()
 	game.add_child(flying)
-	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else PlantModels.gift(was.id), flying)
+	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else preload("res://look/models/home/kitchen.gd").bunch(was.id, false) if Dried.is_fruit(was.id) else PlantModels.gift(was.id), flying)
 	flying.global_position = from
 	game.into_satchel(flying, flying.queue_free)
 

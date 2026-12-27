@@ -123,6 +123,7 @@ func _furnish(now: float) -> void:
 	Swap.ensure(self)
 	Wild.ensure(self)
 	Cuttings.ensure(self)
+	WildFruit.ensure(self)
 	Brought.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
@@ -132,6 +133,7 @@ func _furnish(now: float) -> void:
 	Album.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
+	Weaving.ensure(state)
 	HomeTune.ensure(self)
 	Recent.ensure(self)
 	Carry.ensure(self)
@@ -275,6 +277,7 @@ func _shift_pending(by: float) -> void:
 	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)
 	Refine.shift(self, by)
+	Salt.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -517,6 +520,8 @@ func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 		return Groundwork.is_wet(self, tile) and item.is_empty() and (plant_at(tile).is_empty() or int(plant_at(tile).uid) == ignore_uid)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
+	if UnderGlass.hangs(content, item) and UnderGlass.too_tall(content, id if id != "" else by_uid(ignore_uid).get("id", "")):
+		return false
 	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
 	var plant := plant_at(tile)
@@ -550,8 +555,9 @@ func can_care(plant: Dictionary) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") + (":other" if item.get("other", false) else "") \
-			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "")
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") + (":other" if item.get("other", false) else "") + (":%s" % ",".join(item.woven) if item.has("woven") else "") \
+			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "") \
+			+ (":of %x" % hash(Layered.own_look(item)) if item.has("parts") else "")
 
 
 # --- Ashore ---------------------------------------------------------------------------------------------------

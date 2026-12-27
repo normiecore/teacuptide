@@ -113,8 +113,68 @@ static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 		return FurnitureModels.script_for(id).own_mesh(id, dye.substr(1))
 	if dye == FurnitureModels.SANDSTONE:
 		return Better.repainted(mesh, _to_sandstone)
+	if dye == FurnitureModels.PLANKS:
+		return Better.repainted(mesh, _to_planks)
+	if dye == FurnitureModels.BRICKS:
+		return Better.repainted(mesh, _to_bricks)
+	var of := id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit").trim_suffix("_shut")
+	if dye.begins_with(FurnitureModels.BANDS):
+		return _woven(mesh, of, dye.trim_prefix(FurnitureModels.BANDS).split(","))
 	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
+
+
+const BANDED := ["curtains", "bunting", "kite"]  ## With corners enough to show every colour of the cloth in bands. The rest keep the pattern they were drawn with, in its first two.
+const TIMES := 2  ## How often the colours of a cloth come round in one thing.
+
+
+## The cloth in a thing gets the colours of the cloth it was made of, in bands along it. Wood, pillows and trimmings stay.
+static func _woven(mesh: ArrayMesh, of: String, stripes: PackedStringArray) -> ArrayMesh:
+	var from: Variant = paint(of)
+	if from == null:
+		return mesh
+	var way: Variant = FurnitureModels.WOVEN.get(of)
+	var along: Vector3 = way if way != null else Vector3.RIGHT
+	var points: PackedVector3Array = Better.parts_of(mesh)[0][Mesh.ARRAY_VERTEX]
+	var box := mesh.get_aabb()
+	var tones := Array(stripes).map(func(s: String) -> Color: return Pottery.colour(s))
+	if tones.size() == 1:  # One colour gets a pale thread beside it, or nobody would see that it is woven.
+		tones.append((tones[0] as Color).lerp(HomeKit.CREAM, 0.62) if stripes[0] != Pottery.WHITE else (tones[0] as Color).darkened(0.16))
+	var bright := maxf(from.r, maxf(from.g, from.b))
+	var hue := Vector3(from.r, from.g, from.b) / bright
+	return Better.repainted(mesh, func(colors: PackedColorArray) -> void:
+		for i in colors.size():
+			var c := colors[i]
+			var top := maxf(c.r, maxf(c.g, c.b))
+			if of not in BANDED and stripes.size() > 1 and c.s < 0.23 and c.s > 0.03 and top > 0.84 and c.h > 0.07 and c.h < 0.18:  # The pale half of its pattern.
+				colors[i] = Color(tones[1] * minf(top / 0.96, 1.0), c.a)
+				continue
+			if top <= 0.0 or (Vector3(c.r, c.g, c.b) / top).distance_to(hue) > 0.17:
+				continue
+			if of not in BANDED:
+				colors[i] = Color(tones[0] * minf(top / bright, 1.2), c.a)
+				continue
+			var at := (points[i] - box.position) / box.size.max(Vector3.ONE * 0.01)
+			var k := at.dot(along) if along != Vector3.ZERO else atan2(points[i].z, points[i].x) / TAU + 0.5
+			var tone: Color = tones[posmod(floori(k * tones.size() * TIMES * 0.999), tones.size())]
+			colors[i] = Color(tone * minf(top / bright, 1.2), c.a))
+
+
+## Bleached driftwood turns to sawn wood, as light or dark as it was. Rope, cream, paint and leaves stay.
+static func _to_planks(colors: PackedColorArray) -> void:
+	for i in colors.size():
+		var c := colors[i]
+		if c.h > 0.04 and c.h < 0.13 and c.s > 0.12 and c.s < 0.52 and c.v < 0.84:
+			var new := Color.from_hsv(0.083, 0.60, clampf(c.v * 1.16, 0.0, 0.92))
+			colors[i] = Color(new, c.a)
+
+
+## Whatever is grey or nearly so turns to brick.
+static func _to_bricks(colors: PackedColorArray) -> void:
+	for i in colors.size():
+		var c := colors[i]
+		if c.s < 0.24 and c.v > 0.2 and c.v < 0.92:
+			colors[i] = Color(Color("b5573c") * clampf(c.v / 0.66, 0.6, 1.25), c.a)
 
 
 ## Whatever is grey or nearly so turns to sandstone, as light or dark as it was. Leaves, wood and light stay.

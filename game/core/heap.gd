@@ -68,6 +68,14 @@ static func take_back(sim: Sim, heap: Dictionary, id: String, n: int) -> bool:
 	return true
 
 
+## A handful out of a barrow that is ready, as much as one picking makes. False if there is none.
+static func handful(sim: Sim, heap: Dictionary) -> bool:
+	if soil(heap) < 1:
+		return false
+	_fill(sim, heap, _all(heap) - 1)
+	return true
+
+
 ## How many more times a plant gives one more.
 static func richness(plant: Dictionary) -> int:
 	var n: Variant = plant.get("rich")

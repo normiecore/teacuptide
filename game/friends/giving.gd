@@ -354,5 +354,5 @@ func _mesh_of(gift: Dictionary) -> Mesh:
 		"gift": return PlantModels.gift(gift.id)
 		"seed", "potted": return PlantModels.body(gift.id, 0)
 		"dish": return FoodModels.bowl(gift.id)
-		"stored": return ObjectModels.get_mesh(gift.id, FurnitureModels.SANDSTONE if FurnitureModels.dye_of(gift) == FurnitureModels.SANDSTONE else "")
+		"stored": return ObjectModels.get_mesh(gift.id, FurnitureModels.dye_of(gift) if FurnitureModels.dye_of(gift).begins_with("=") else "")
 	return null

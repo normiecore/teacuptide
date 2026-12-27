@@ -116,6 +116,11 @@ static func pile(of: String) -> Mesh:
 			for i in 5:
 				coil(m, Vector3(0.0, 0.05 + i * 0.062, 0.0), 0.215 - 0.004 * (i % 2), i * 1.3)
 			m.tube([Vector3(0.20, 0.33, 0.05), Vector3(0.31, 0.27, 0.13), Vector3(0.36, 0.10, 0.20), Vector3(0.40, 0.035, 0.32)], [0.034, 0.034, 0.034, 0.030], HomeKit.ROPE, 6, 9)
+		elif of == "cloth":  # Folded, one on another, the top one turned back at a corner.
+			m.stuff = "cloth"
+			for i in 4:
+				m.box(Vector3(0.012 * (i % 2), 0.05 + i * 0.088, 0.0), Vector3(0.62 - 0.02 * i, 0.078, 0.44), m.vary([HomeKit.CREAM, HomeKit.SEA, HomeKit.CREAM, HomeKit.CORAL][i], 0.02), Vector3(0, 0.05 * (i % 3 - 1), 0), 0.030)
+				m.box(Vector3(0.012 * (i % 2), 0.05 + i * 0.088, 0.205), Vector3(0.60 - 0.02 * i, 0.014, 0.05), HomeKit.CREAM.darkened(0.08), Vector3(0, 0.05 * (i % 3 - 1), 0), 0.004)
 		elif of == "driftwood":
 			m.stuff = "wood"
 			for i in 6:

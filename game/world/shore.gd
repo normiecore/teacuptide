@@ -314,6 +314,7 @@ var floats: Node3D  ## What lies on the pool and goes down with it.
 var place := ""
 var people := {}
 var moved := {}  ## Where somebody stands today who has a place of their own, but has left it.
+var led := {}  ## Whoever is walked about by somebody else for now, play/beach_company.gd.
 var stands := {}  ## Where whoever is passing stands today, for those who have no place of their own.
 var animals := {}
 var _lying: Node3D  ## Holds them, so that they are drawn as one.
@@ -329,6 +330,11 @@ var _look: Look
 const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
 var _cleared := []  ## Tiles of trees that are gone. See clear_trees().
+var bears := {}  ## Big trees with something to pick, by their names in core/wild_fruit.gd: [the foot its fruit knows, the middle of that].
+var bears_on := {}  ## Every tile where a touch means such a tree, and its name.
+var _bare := []  ## Those that have been picked. See show_fruit().
+var _spread := {}  ## Cloths that lie on it, by the place they are in: see press_under().
+var _spread_half := Vector2.ZERO
 var _stood := {}  ## What each of them was: [whether nobody could walk there, its name in `kinds`, its `sights`].
 var nudged := {}  ## Tiles where people walk a little to one side of the middle, past something that reaches in: the tile, and how far.
 var _cut_off := {}  ## Ground with no way to it on foot, such as a ledge behind trees.
@@ -731,19 +737,44 @@ func clear_trees(gone: Array) -> void:
 		for s: Array in seen:
 			sights.erase(s)
 	_cleared = gone.duplicate()
-	for node: Node in get_children():
-		if node is MeshInstance3D:
-			_clear_in(node)
-			for piece: Node in node.get_children():
-				if piece.has_meta("piece"):
-					_clear_in(piece)
+	_clear_all()
 	if landing().is_inside_tree():
 		landing()._find_cut_off()
 
 
-## What has been cut up beside the game (Nature._hang) still has the trees that went in the meantime.
+## A tree whose foot is there has something to pick, drawn apart from it with Nature.FRUIT_FOOT. `tiles` are those where it is in the way.
+func bearing(foot: Vector3, middle: Vector3, tiles: Array) -> void:
+	var on := tile_under(foot.x, foot.z) - (Vector2i.ZERO if BESIDE.has(place) else _origin)
+	var id := "tree_%d_%d" % [on.x, on.y]
+	if not WildFruit.TREES.get(BESIDE.get(place, place), {}).has(id):
+		return
+	bears[id] = [Vector2(foot.x + Nature.FRUIT_FOOT.x, foot.z + Nature.FRUIT_FOOT.z), middle]
+	for tile: Vector2i in tiles + [tile_under(foot.x, foot.z)]:
+		bears_on[tile] = id
+
+
+## These have been picked, and the others have their fruit. It is left out of the one drawing as a cleared tree is, so it costs nothing.
+func show_fruit(bare_: Array) -> void:
+	var mine := bare_.filter(func(id: String) -> bool: return bears.has(id))
+	if mine != _bare:
+		_bare = mine
+		_clear_all()
+
+
+func _clear_all() -> void:
+	for node: Node in get_children():
+		if node is MeshInstance3D:
+			_clear_in(node)
+			for piece: Node in node.get_children():
+				if piece.has_meta("piece") or piece.has_meta("shade"):
+					_clear_in(piece)
+
+
+## What has been cut up beside the game (Nature._hang) still has the trees and the fruit that went in the meantime.
 func pieces_came(node: MeshInstance3D) -> void:
-	if not _cleared.is_empty():
+	if node == _small and not landing()._spread.is_empty():
+		landing()._press_small()
+	if not _cleared.is_empty() or not _bare.is_empty():
 		for piece: Node in node.get_children():
 			if piece.has_meta("piece"):
 				_clear_in(piece)
@@ -754,11 +785,55 @@ func _clear_in(node: MeshInstance3D) -> void:
 		return
 	if not node.has_meta("whole"):
 		node.set_meta("whole", node.mesh)
-	node.mesh = _without(node.get_meta("whole"), _cleared)
+	node.mesh = _without(node.get_meta("whole"), _cleared, _bare.map(func(id: String) -> Vector2: return bears[id][0]))
 
 
-static func _without(whole: Mesh, gone: Array) -> Mesh:
-	if gone.is_empty():
+## Grass and low leaves lie flat under a cloth that is spread there, and stand up again when it has gone. `cloths` are the
+## middles of them, turned as they lie, and `half` is half of how large each is. The landing keeps them for every place
+## behind it, because the plants of one reach into the next.
+func press_under(cloths: Array, half: Vector2) -> void:
+	var all := landing()
+	if all._spread.get(place, []) == cloths:
+		return
+	all._spread[place] = cloths
+	if not cloths.is_empty():
+		all._spread_half = half
+	all._press_small()
+
+
+func _press_small() -> void:
+	var nodes := []
+	for part in drawn():
+		if is_instance_valid(part._small):
+			nodes.append_array([part._small] + part._small.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D))
+	var cloths: Array = _spread.values().reduce(func(sum: Array, some: Array) -> Array: return sum + some, [])
+	for node: MeshInstance3D in nodes:
+		if node.mesh == null or node.mesh.get_surface_count() == 0:
+			continue
+		if node.has_meta("stood"):
+			node.mesh = node.get_meta("stood")
+		var whole := node.mesh
+		var box := whole.get_aabb()
+		var parts := []
+		for cloth: Transform3D in cloths:
+			if not box.grow(0.05).intersects(cloth * AABB(Vector3(-_spread_half.x, -0.5, -_spread_half.y), Vector3(_spread_half.x * 2.0, 1.5, _spread_half.y * 2.0))):
+				continue
+			if parts.is_empty():
+				parts = Better.parts_of(whole)
+			var points: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+			var back := cloth.affine_inverse()
+			for i in points.size():
+				var at := back * points[i]
+				if absf(at.x) < _spread_half.x and absf(at.z) < _spread_half.y and at.y < 1.0:
+					points[i].y = minf(points[i].y, floor_at(points[i].x, points[i].z) - 0.01)
+			parts[0][Mesh.ARRAY_VERTEX] = points
+		if not parts.is_empty():
+			node.set_meta("stood", whole)
+			node.mesh = Better.build(parts[0], parts[1] if not parts[1].is_empty() else _copies_in(whole))
+
+
+static func _without(whole: Mesh, gone: Array, picked := []) -> Mesh:
+	if gone.is_empty() and picked.is_empty():
 		return whole
 	var parts := Better.parts_of(whole)
 	var feet: Variant = parts[0][Mesh.ARRAY_CUSTOM1]
@@ -772,7 +847,7 @@ static func _without(whole: Mesh, gone: Array) -> Mesh:
 		var foot := Vector2(feet[i * 2], feet[i * 2 + 1])
 		if foot != last:
 			last = foot
-			out = tile_under(foot.x, foot.y) in gone
+			out = tile_under(foot.x, foot.y) in gone or picked.any(func(p: Vector2) -> bool: return p.distance_squared_to(foot) < 0.0001)
 		if out:
 			points[i] = Vector3(foot.x, 0, foot.y)
 			any = true
@@ -1291,6 +1366,8 @@ func animate(time: float, dt: float, watcher: Vector3) -> void:
 	if inland:
 		inland.animate(time, dt, watcher)
 	for who: String in people:
+		if led.has(who):
+			continue
 		FolkHabits.live(people[who], who, time, dt, to_global(watcher))
 		people[who].step(dt, false)
 

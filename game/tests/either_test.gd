@@ -27,7 +27,7 @@ func case_every_second_price_can_be_paid() -> void:
 		check(not main.content.objects[id].cost.is_empty() and other != main.content.objects[id].cost, "%s has a first price too" % id)
 		check(other.keys().any(func(m: String) -> bool: return not main.content.objects[id].cost.has(m)) and main.content.objects[id].cost.keys().any(func(m: String) -> bool: return not other.has(m)), "each price of %s has something to call it by" % id)
 		for m: String in other:
-			check(m in Materials.PLAIN + Materials.FOUND and int(other[m]) > 0, "%s for %s lies ashore somewhere" % [m, id])
+			check((m in Materials.PLAIN + Materials.FOUND or Refine.maker_of(m) != "") and int(other[m]) > 0, "%s for %s lies ashore somewhere, or is made of what does" % [m, id])
 			if m in Materials.FOUND:
 				uses[m] = int(uses.get(m, 0)) + 1
 	for m: String in ["shells", "glass", "copper", "reeds", "wax", "sandstone"]:
@@ -39,7 +39,7 @@ func case_every_second_price_can_be_paid() -> void:
 func case_the_first_price_still_works() -> void:
 	var s := fresh()
 	for id: String in main.content.objects:
-		if Either.second(main.content, id).is_empty():
+		if Either.second(main.content, id).keys().all(func(m: String) -> bool: return m in Materials.PLAIN or main.content.objects[id].cost.has(m)):  # Or of what everybody knows from the start, such as wood in place of planks.
 			continue
 		var cost: Dictionary = main.content.objects[id].cost
 		s.state.patterns_utc = {id: T0}

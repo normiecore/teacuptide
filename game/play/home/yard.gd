@@ -80,12 +80,28 @@ func _at_machine(machine: Dictionary) -> void:
 	var it := _open(machine)
 	if it == null:
 		return
-	it.could = Refine.could_take(game.sim, machine.id, Stages.built(machine))
-	it.times = clampi(USUAL, 1, maxi(1, it.could))
+	_goes_in("")
+	it.swap.connect(func() -> void: _goes_in(Refine.MACHINES[machine.id]["or"].from if it.of == "" else ""))
 	it.inside = Refine.load_of(machine)
-	it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine))) if it.inside > 0 else line("how_" + about.to)
+	if it.inside > 0:
+		it.of = str(machine.look.get("of", ""))
+		it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine)))
 	it.go.connect(_fill)
 	it.back.connect(_take_back)
+
+
+## The page is for filling it with this, or with the usual when `of` is "". The other way is only offered to somebody who has some.
+func _goes_in(of: String) -> void:
+	var machine := still(_of)
+	if page == null or machine.is_empty():
+		return
+	var other: String = Refine.MACHINES[machine.id].get("or", {}).get("from", "")
+	page.of = of
+	page.other = Refine.MACHINES[machine.id].from if of != "" else other if other != "" and Refine.has(game.sim, other) > 0 else ""
+	page.counts = game.sim.state.bag.materials.merged({other: Refine.has(game.sim, other)}) if other != "" else game.sim.state.bag.materials
+	page.could = Refine.could_take(game.sim, machine.id, Stages.built(machine), of)
+	page.times = clampi(USUAL, 1, maxi(1, page.could))
+	page.help = line("how_" + Refine.MACHINES[machine.id].to + ("" if of == "" else "_" + of))
 
 
 func _fill(times: int) -> void:
@@ -94,8 +110,8 @@ func _fill(times: int) -> void:
 		_close()
 		return
 	var about: Dictionary = Refine.MACHINES[machine.id]
-	if Refine.fill(game.sim, machine, times, game.clock.now()) == 0:
-		page.help = game.where_from(about.from)
+	if Refine.fill(game.sim, machine, times, game.clock.now(), page.of) == 0:
+		page.help = game.where_from(about.from) if page.of == "" else page.help
 		game.sound.effect("tap", 0.8, 0.5)
 		return
 	used(machine)
@@ -117,9 +133,9 @@ func _take_back() -> void:
 	if Refine.is_done(game.sim, machine, game.clock.now()):  # It was done while they were deciding.
 		_collect(machine)
 		return
-	var of: String = Refine.MACHINES[machine.id].from
+	var of: String = Refine.inside(machine).from
 	_fly(machine, of, Refine.take_back(game.sim, machine))
-	say("back_" + str(Refine.MACHINES[machine.id].to))
+	say("back_" + str(Refine.MACHINES[machine.id].to) + ("" if of in Materials.ALL else "_" + of))
 	game.home.refresh()
 	game.save()
 
@@ -232,7 +248,7 @@ static func load_of(material: String) -> Mesh:
 
 
 static func mesh_of(material: String) -> Mesh:
-	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
+	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material) if material in Materials.ALL else PlantModels.gift(material)
 
 
 # --- What was carried home ----------------------------------------------------------------------------------------
@@ -438,6 +454,8 @@ func _open(thing: Dictionary) -> YardPage:
 ## Things of a set are painted when they are first wanted.
 func _picture(id: String) -> Texture2D:
 	var pictures: Dictionary = game.hud.thumbs
+	if game.content.plants.has(id):
+		return pictures.get("gift:" + id)
 	if not pictures.has(id) and game.content.objects.has(id):
 		pictures[id] = null
 		_paint(id)

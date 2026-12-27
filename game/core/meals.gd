@@ -7,11 +7,11 @@ extends RefCounted
 ## Nothing has to be washed or carried back, and with nothing of their own on the table there is always a plain bowl.
 
 const TABLE := "dining_table"
-const TABLES := ["dining_table", "round_table", "long_dining_table"]  ## Its sizes: for four, for two, and for six.
+const TABLES := ["dining_table", "round_table", "long_dining_table", "tiled_table"]  ## Its sizes: for four, for two, and for six. And the one with tiles in its top, for four.
 const CUPBOARD := "dish_cupboard"
 const CHAIRS := ["dining_chair", "log_stool", "armchair"]  ## What stands high enough to eat from there.
 const WARE := ["clay_bowl", "clay_plate", "clay_cup"]  ## Off the potter's wheel. Mended plates go in too.
-const ON_PLATES := ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey"]  ## Shapes of food that lie on a plate.
+const ON_PLATES := ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey", "jam"]  ## Shapes of food that lie on a plate.
 const IN_CUPS := ["tea", "drink"]
 
 

@@ -40,7 +40,7 @@ enum { SOLID, GROUND, LAND, RIM, SURFACE, HOUSE, WALL }
 ##   joins    whether it is laid in rows, if its name says otherwise (core/groups.gd)
 ##   big      takes more than a visit to gather for
 ##   pocket   the pocket it is kept in, if that is not the one named after its file
-const HOME_SETS := ["rest", "light", "kitchen", "dining", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "walls", "inner", "parlour", "yard", "glass", "finds"]
+const HOME_SETS := ["rest", "light", "kitchen", "dining", "craft", "garden", "ground", "play", "show", "indoors", "island", "workshop", "walls", "inner", "parlour", "yard", "glass", "finds", "inlay", "glow", "hung", "boxes", "lantern", "hamper"]
 
 var rules: Dictionary
 var places := {}
@@ -94,6 +94,7 @@ func _read_sets() -> void:
 					pocket.things.append(thing.id)
 	Sites.add_to(objects)  # Once more, for the large things among these.
 	Hanging.add_to(objects)
+	Layered.learn(objects)
 	_layers = {}
 
 

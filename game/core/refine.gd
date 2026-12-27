@@ -8,6 +8,9 @@ extends RefCounted
 ## A machine keeps {n, walks, done_utc} in its look: how many times over it was filled, how many walks the crab had made by
 ## then, and when it is done at the latest. Empty, it has none of them.
 ##
+## One with "or" takes something else just as well, which was picked and lies with the gifts: a whole coconut, whose husk is
+## what ropes are made of. Filled with that, the look has "of": its name.
+##
 ## Which machine comes after which is said with "after" in data/home/yard.json, and NEXT is that order. Only the next one is
 ## ever shown before it is known (the storehouse's page, play/yard_page.gd).
 
@@ -15,7 +18,7 @@ extends RefCounted
 const MACHINES := {
 	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 8},
 	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
-	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2},  # Built in stages: so many more for `each` of them.
+	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2, "or": {"from": "coconut", "takes": 1}},  # Built in stages: so many more for `each` of them.
 }
 const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk", Wheel.ID]
 const FIRST := "storehouse"
@@ -26,12 +29,32 @@ static func is_machine(id: String) -> bool:
 	return MACHINES.has(id)
 
 
+## What goes in and how much of it each time over, {from, takes}: the usual, or what it takes as well when `of` is that.
+static func way(id: String, of := "") -> Dictionary:
+	var other: Dictionary = MACHINES[id].get("or", {})
+	return other if of != "" and other.get("from", "") == of else {"from": MACHINES[id].from, "takes": MACHINES[id].takes}
+
+
+## What it was filled with.
+static func inside(machine: Dictionary) -> Dictionary:
+	return way(machine.id, str(machine.look.get("of", "")) if machine.get("look") is Dictionary else "")
+
+
+## How much there is of something that could go in.
+static func has(sim: Sim, from: String) -> int:
+	return int(_pocket(sim, from).get(from, 0))
+
+
+static func _pocket(sim: Sim, from: String) -> Dictionary:
+	return sim.state.bag.materials if from in Materials.ALL else sim.state.bag.gifts
+
+
 ## The machine that makes this, or "".
 static func maker_of(material: String) -> String:
 	for id: String in MACHINES:
 		if MACHINES[id].to == material:
 			return id
-	return ""
+	return Weaving.LOOM if material == Weaving.CLOTH else ""
 
 
 ## How many times over it is filled now.
@@ -61,31 +84,39 @@ static func is_working(sim: Sim, machine: Dictionary, now: float) -> bool:
 
 
 ## The most times over it could be filled with what there is. `stages` is how many of its stages are done, if it has any.
-static func could_take(sim: Sim, id: String, stages := 99) -> int:
+static func could_take(sim: Sim, id: String, stages := 99, of := "") -> int:
 	var about: Dictionary = MACHINES[id]
-	return mini(mini(int(about.most), int(about.get("each", about.most)) * stages), int(sim.state.bag.materials.get(about.from, 0)) / int(about.takes))
+	var goes_in := way(id, of)
+	return mini(mini(int(about.most), int(about.get("each", about.most)) * stages), has(sim, goes_in.from) / int(goes_in.takes))
 
 
 ## Fills it so many times over. Returns how many times it was, which is none while something is in it or without enough.
-static func fill(sim: Sim, machine: Dictionary, times: int, now: float) -> int:
+static func fill(sim: Sim, machine: Dictionary, times: int, now: float, of := "") -> int:
 	if not is_machine(machine.id) or load_of(machine) > 0:
 		return 0
-	var n := clampi(times, 0, could_take(sim, machine.id, Stages.built(machine)))
+	var n := clampi(times, 0, could_take(sim, machine.id, Stages.built(machine), of))
 	if n == 0:
 		return 0
-	var about: Dictionary = MACHINES[machine.id]
-	sim.state.bag.materials[about.from] = int(sim.state.bag.materials[about.from]) - n * int(about.takes)
+	var goes_in := way(machine.id, of)
+	if goes_in.from in Materials.ALL:
+		sim.state.bag.materials[goes_in.from] = int(sim.state.bag.materials[goes_in.from]) - n * int(goes_in.takes)
+	else:
+		for i in n * int(goes_in.takes):
+			sim.give_away(goes_in.from)
 	if not machine.get("look") is Dictionary:
 		machine.look = {}
 	machine.look.merge({"n": n, "walks": int(sim.state.crab.walks), "done_utc": now + sim.walk_seconds()}, true)
+	machine.look.erase("of")
+	if goes_in.from != MACHINES[machine.id].from:
+		machine.look.of = goes_in.from
 	sim.dirty = true
 	return n
 
 
 ## Has back what is in it, before it is done. Returns how much of it.
 static func take_back(sim: Sim, machine: Dictionary) -> int:
-	var about: Dictionary = MACHINES[machine.id]
-	return _out_of(sim, machine, about.from, load_of(machine) * int(about.takes))
+	var went_in := inside(machine)
+	return _out_of(sim, machine, went_in.from, load_of(machine) * int(went_in.takes))
 
 
 ## Takes what has been made. Returns how much.
@@ -100,14 +131,15 @@ static func collect(sim: Sim, machine: Dictionary, now: float) -> int:
 
 
 static func _out_of(sim: Sim, machine: Dictionary, material: String, n: int) -> int:
-	sim.state.bag.materials[material] = int(sim.state.bag.materials.get(material, 0)) + n
+	var pocket := _pocket(sim, material)
+	pocket[material] = int(pocket.get(material, 0)) + n
 	_empty(machine)
 	sim.dirty = true
 	return n
 
 
 static func _empty(machine: Dictionary) -> void:
-	for key: String in ["n", "walks", "done_utc"]:
+	for key: String in ["n", "walks", "done_utc", "of"]:
 		machine.look.erase(key)
 	if machine.look.is_empty():
 		machine.erase("look")
@@ -145,6 +177,9 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 		said.append("%s.look.n" % item.id)
 		_empty(item)
 		return
+	if look.has("of") and (not look.of is String or MACHINES[item.id].get("or", {}).get("from", "") != look.of):  # Then it was the usual.
+		said.append("%s.look.of" % item.id)
+		look.erase("of")
 	for key: String in ["walks", "done_utc"]:
 		if look.has(key) and not Mend.is_number(look[key]):
 			said.append("%s.look.%s" % [item.id, key])
@@ -175,7 +210,9 @@ static func waits_for(sim: Sim, id: String) -> Array:
 static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
 	var id := maker_of(material)
 	var how := "unknown"
-	if next(sim) == FIRST:
+	if id == Weaving.LOOM:
+		how = "no_loom"
+	elif next(sim) == FIRST:
 		how = "storehouse" if Patterns.knows(sim, FIRST) else "workbench"
 	if Patterns.knows(sim, id):
 		how = "satchel" if sim.stored_count(id) > 0 else "to_make"
@@ -183,5 +220,5 @@ static func where_is(sim: Sim, material: String, now: float) -> Dictionary:
 		if item.id == id:
 			var is_now := "ready" if is_done(sim, item, now) else "working" if load_of(item) > 0 else "machine"
 			if is_now == "ready" or how not in ["ready", "working"]:
-				how = is_now
+				how = is_now if id != Weaving.LOOM else "loom"
 	return {"how": "made_" + how, "place": sim.state.crab.place, "when": ""}

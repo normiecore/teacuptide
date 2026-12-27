@@ -150,6 +150,7 @@
 "of_reeds": "reeds",
 "of_bark": "bark",
 "of_shells": "shells",
+"of_salt": "salt",
 "of_sandstone": "sandstone",
 "of_glass": "sea glass",
 "of_copper": "copper",
@@ -167,5 +168,6 @@
 "fire_gone": "What was in the fire is in the satchel.",
 "new_glaze": "{name}. That's {ash} and {shore}, and it's in the glaze book.",
 "no_room": "Five is as many as it has room for.",
-"kept_rug": "The rug is in the satchel."
+"kept_rug": "The rug is in the satchel.",
+"kept_cloth": "Folded and in the satchel. What you make of it has these colours."
 }}

@@ -403,7 +403,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if tile != null:
 			_move_stairs(tile)
 		return
-	if tile != null:
+	if tile != null and not UnderGlass.is_overhead(sim, tile):
 		var ready := sim.plant_at(tile)
 		if not ready.is_empty() and game.content.plants.has(ready.id) and (sim.has_gift(ready, game.clock.now()) or sim.can_care(ready)):
 			game._tend(ready)
