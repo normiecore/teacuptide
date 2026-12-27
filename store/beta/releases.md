@@ -14,10 +14,11 @@ page is not about it.
 
 New
 - There is more room on your crab, and the field at Grass Shoulder can grow.
-- Build large things a bit at a time: a rope walk, a water wheel, a large glasshouse and a second storey for your cottage.
+- Build large things a bit at a time: a rope walk, a water wheel, a large glasshouse, a second storey for your cottage, a bath house and a sailing boat.
 - Walls of glazed brick, and rooms that join a cottage by a door.
 - Go fishing: ashore, or in the open sea from your garden.
 - Things to make and do by hand: knitting for anybody, more pottery, flowers to arrange, tea for company, sea finds to clean and mend, and a tune for home.
+- Make things out of things you made. It begins with cloth from the loom and fruit from the big palms.
 - An album for the silliest things animals do.
 - Grow the island's own trees from cuttings, and put things of your own ashore where you have cleared the ground.
 - Plants, shells and sea glass are good for more. Quilts and towels go on the washing line, and furniture comes in more sizes.
@@ -31,6 +32,12 @@ Changed
 Fixed
 - Hills and rocks no longer hide you on the beaches.
 - If a friend has a different version of the game, you are both told.
+- With names on, the view from home stays clear.
+
+## 20261227.243
+
+Fixed
+- The game no longer closes when you turn on "Let friends visit".
 
 ## 20261226.1118
 
