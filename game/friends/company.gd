@@ -42,6 +42,7 @@ var _mine_until := 0.0
 var _mine_said := -1.0
 var _time := 0.0
 var _placed: Array[Rect2] = []  ## Where words already are, this frame.
+var _placed_names := {}  ## Which name each of those is, by its number.
 
 
 func _init(main: Node) -> void:
@@ -408,6 +409,7 @@ func _hold(g: Guest) -> void:
 func _place_words() -> void:
 	var hidden: bool = game.hud.is_open() and not game.together.chat.is_open() or game.hud.cloth.out > 0.5 or game.hud.framing or game.postcards.is_open()
 	_placed.clear()
+	_placed_names.clear()
 	var nearest := people.values()
 	nearest.sort_custom(func(a: Guest, b: Guest) -> bool: return _far(a) < _far(b))
 	for g: Guest in nearest:
@@ -461,8 +463,25 @@ func _put(l: Label, over: PersonModel, high: float, on: bool, up: float) -> void
 			l.visible = false  # No room over what was said since, or over another name.
 			return
 		p.y = top
+		_names_under(Rect2(p, l.size + Vector2(0, under)))
 	l.position = p
 	if l.has_theme_stylebox_override("normal"):  # The tail goes on pointing at them, also at the side of the screen.
 		l.set_meta("tip", clampf(game.view.unproject_position(where).x - p.x, 20.0, l.size.x - 20.0))
 		l.queue_redraw()
+	else:
+		_placed_names[_placed.size()] = l
 	_placed.append(Rect2(p + Vector2(0, 4), l.size - Vector2(0, 8)))  # Letters don't fill the whole line.
+
+
+## At the top of the screen a bubble has nowhere to go, so the names it would cover go down to where its tail ends, one under
+## the other if they would meet there.
+func _names_under(bubble: Rect2) -> void:
+	var moved: Array[Rect2] = []
+	for i: int in _placed_names:
+		if _placed[i].intersects(bubble):
+			_placed[i].position.y = bubble.end.y + 2.0
+			for other in moved:
+				if other.intersects(_placed[i]):
+					_placed[i].position.y = other.end.y
+			moved.append(_placed[i])
+			_placed_names[i].position.y = _placed[i].position.y - 4.0
