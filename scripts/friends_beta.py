@@ -23,7 +23,8 @@ from pathlib import Path
 from check_apple_setup import BUNDLE, SECRETS, fail, token
 
 GROUP = "Friends"
-FEEDBACK = "hello@dataaustralia.org"  # The game's public support address.
+# What testers see beside the game. Only our own address: nobody who plays should be sent to GitHub.
+SEEN = {"feedbackEmail": "hello@teacuptide.com", "marketingUrl": "https://teacuptide.com", "privacyPolicyUrl": "https://teacuptide.com/privacy"}
 CONTACT = {"contactFirstName": "first name", "contactLastName": "last name", "contactPhone": "phone number",
            "contactEmail": "email"}
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,7 +100,8 @@ def report(apple, app):
     print("Contact for Apple's reviewer:", "missing " + ", ".join(missing) if missing else "filled in")
     texts = [x["attributes"] for x in apple(f"apps/{app['id']}/betaAppLocalizations")["data"]]
     print("Description:", "filled in" if any(t.get("description") for t in texts) else "missing")
-    print("Feedback email:", "filled in" if any(t.get("feedbackEmail") for t in texts) else "missing")
+    for name, ours in SEEN.items():
+        print(f"{name}:", "ours" if texts and all(t.get(name) == ours for t in texts) else "NOT teacuptide.com yet. Run prepare")
     group = find_group(apple, app)
     if not group:
         print(f"Group '{GROUP}': not made yet")
@@ -125,7 +127,7 @@ def prepare(apple, app):
         apple.add("betaGroups", {"name": GROUP, "publicLinkEnabled": False}, app=app["id"])
         print(f"Made the group '{GROUP}'")
     set_words(apple, f"apps/{app['id']}/betaAppLocalizations", "betaAppLocalizations", locale,
-              {"description": words("description"), "feedbackEmail": FEEDBACK}, app=app["id"])
+              {"description": words("description"), **SEEN}, app=app["id"])
     print("Filled in the texts testers see")
     if missing_contact(apple, app):
         print("The notes for Apple's reviewer wait for the contact, because Apple takes nothing on that form without it")
