@@ -93,6 +93,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if state.kitchen.has("good_utc") and not state.kitchen.good_utc is Dictionary:
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
+		Kitchen.mend_jars(state.kitchen, said)
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
 	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
 		said.append("cloth")

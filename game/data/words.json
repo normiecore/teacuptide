@@ -1182,6 +1182,17 @@
     "where": "You can take a cutting at {places}. Touch it there.",
     "water": "It only grows standing in water. Draw a pond with the trowel, and it goes in there."
   },
+  "jam": {
+    "name": "Jam",
+    "price": "{n} fruit, {what}",
+    "own": "your jar",
+    "glass": "%d sea glass",
+    "fruit": "%d fruit",
+    "choose": "Any fruit, and three of them. They can all be the same.",
+    "says": ["Choose 3 fruit", "Jam: 2 more fruit", "Jam: 1 more fruit"],
+    "leave": "Something else",
+    "jar_back": "Your jar comes back once it's empty."
+  },
   "wild_fruit": {
     "first": "It's too big to dig up, but one of these wouldn't be missed. A seed from the beach grows the same at home.",
     "next": "Another one {when}"
@@ -1233,7 +1244,8 @@
   },
   "recipes": {
     "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
-    "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
+    "jam": "Three fruit, mostly {what}, and sea glass or a clay jar to keep it in",
+    "first": "First made on %s.", "jar": "There is one jar in your satchel.", "jars": "There are %d jars in your satchel.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
     "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The {what} is out in the garden.", "indoors": "There's a {what} in another room.", "in_bag": "There's a {what} in your satchel. Find a place for it first.", "busy": "Something is on the fire already."},
   "glaze_book": {
