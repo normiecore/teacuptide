@@ -7,7 +7,7 @@
  "about": "Two legs in front and one behind, like somebody leaning in to look.",
  "idea": "I tried to describe the view to a friend and ran out of words. You could paint it.",
  "try": {"goal": "Paint the view at the easel", "say": "Touch the easel and it paints whatever you can see. I'll stand still.", "stuck": "The easel is in the garden. Touch it, and touch it again to take the picture down."}},
-{"id": "loom", "name": "Loom", "cost": {"driftwood": 5, "fibre": 3}, "size": [2, 1], "tags": ["loom"], "day": 21, "after": [{"made": "rug"}],
+{"id": "loom", "name": "Loom", "cost": {"driftwood": 5, "fibre": 3}, "size": [2, 1], "tags": ["loom"], "turn": 32, "after": [{"made": "rug"}],
  "about": "Strung with more thread than there seemed to be. The shuttle knows its way across.",
  "idea": "I unpicked a corner of the rug to see how it was done. We need a loom now, and I'm sorry.",
  "try": {"goal": "Weave a rug on the loom", "say": "Touch the loom, then lay colours on it. One is a rug already. Five is showing off.", "stuck": "Touch the loom and choose a colour. Then take the rug off the end of the cloth."}},
