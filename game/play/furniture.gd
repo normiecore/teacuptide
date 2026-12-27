@@ -25,6 +25,8 @@ const SETS := {
 	"glow": preload("res://play/home/glow.gd"),
 	"hung": preload("res://play/home/hung.gd"),
 	"boxes": preload("res://play/home/boxes.gd"),
+	"lantern": preload("res://play/home/lantern.gd"),
+	"hamper": preload("res://play/home/hamper.gd"),
 }
 
 ## Things that are used just as those of another set are: that set has every touch on them.

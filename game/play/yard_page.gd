@@ -11,6 +11,7 @@ extends Control
 signal done
 signal go(times: int)
 signal back
+signal swap  ## To the other thing that it takes.
 signal make(id: String)
 signal make_pack
 
@@ -18,6 +19,7 @@ const CREAM := Tray.RIM
 const LACKS := Tray.LACKS
 const ACROSS := 5  ## Kinds of material in a row.
 const SLIP := 12.0
+const SWAP := 44.0  ## How high the button is that changes what goes in.
 
 var id := ""  ## The machine, or the storehouse.
 var said := {}  ## The lines in data/home/yard.json.
@@ -28,6 +30,8 @@ var closing := false
 # A machine.
 var times := 1
 var could := 0
+var of := ""  ## What goes in instead of the usual, or "".
+var other := ""  ## What could go in instead of that, or "". It has a button of its own.
 var inside := 0  ## Times over it is filled already.
 # The storehouse.
 var kinds := []
@@ -89,9 +93,17 @@ func low_box() -> Rect2:
 	return Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
 
 
+## The button to the other thing that goes in, between those two.
+func swap_box() -> Rect2:
+	if not is_machine() or other == "" or inside > 0:
+		return Rect2()
+	var wide := minf(190.0 * _grown(), size.x - Tray.PAD * 2.0)
+	return Rect2(size.x * 0.5 - wide * 0.5, low_box().position.y - 10.0 - SWAP, wide, SWAP)
+
+
 func row_box() -> Rect2:
 	var high := 86.0 * _grown() if is_machine() else _cell() * ceili(kinds.size() / float(ACROSS))
-	return Rect2(Tray.PAD, low_box().position.y - 10.0 - high, size.x - Tray.PAD * 2.0, high)
+	return Rect2(Tray.PAD, low_box().position.y - 10.0 - high - (SWAP + 8.0 if swap_box().size.y > 0.0 else 0.0), size.x - Tray.PAD * 2.0, high)
 
 
 func _cell() -> float:
@@ -156,6 +168,8 @@ func _at(at: Vector2) -> String:
 	if is_machine():
 		if inside > 0:
 			return ""
+		if swap_box().size.y > 0.0 and swap_box().has_point(at):
+			return "swap"
 		return "less" if less_box().grow(8).has_point(at) else "more" if more_box().grow(8).has_point(at) else ""
 	for i in kinds.size():
 		if cell_box(i).grow(2.5).has_point(at):
@@ -174,6 +188,7 @@ func _do(what: String) -> void:
 				chosen = ""
 				help = pack.line
 		"away": done.emit()
+		"swap": swap.emit()
 		"less": times = maxi(1, times - 1)
 		"more": times = clampi(times + 1, 1, maxi(1, could))
 		"button":
@@ -224,10 +239,11 @@ func _draw_machine() -> void:
 	var box := row_box()
 	var middle := box.get_center()
 	var apart := minf(76.0, box.size.x * 0.5 - 56.0 - 44.0)
-	var goes_in := n * int(one.takes)
-	var there := int(counts.get(one.from, 0))
+	var takes := Refine.way(id, of)
+	var goes_in := n * int(takes.takes)
+	var there := int(counts.get(takes.from, 0))
 	var enough := inside > 0 or there >= goes_in
-	_stuff(one.from, middle - Vector2(apart, 0), str(goes_in) if inside > 0 else "%d of %d" % [goes_in, there], enough)
+	_stuff(takes.from, middle - Vector2(apart, 0), str(goes_in) if inside > 0 else "%d of %d" % [goes_in, there], enough)
 	_stuff(one.to, middle + Vector2(apart, 0), str(n * int(one.gives)), true)
 	var tip := middle + Vector2(13, -9)
 	draw_line(tip - Vector2(26, 0), tip, CREAM, 3.0, true)
@@ -235,6 +251,9 @@ func _draw_machine() -> void:
 	if inside == 0:
 		_sign(less_box(), false, times > 1, "less")
 		_sign(more_box(), true, times < could, "more")
+	if swap_box().size.y > 0.0:
+		Tray.well(self, swap_box(), false, _down and _on == "swap")
+		_middle(said["swap_" + other], swap_box(), 17, CREAM)
 	var lit := inside > 0 or enough
 	Tray.well(self, button_box(), lit, _down and _on == "button")
 	var text: String = said.take_back if inside > 0 else said["go_" + one.to].format({"what": amount(said, one.to, n * int(one.gives))}) if enough else said.needs.format({"n": goes_in - there})

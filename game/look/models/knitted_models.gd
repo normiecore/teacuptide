@@ -57,7 +57,8 @@ static func paint(mesh: Mesh, id: String, code: String) -> Mesh:
 
 ## The triangles of `parts` in the wool of `runs`. `done` says for each point how far up it is, or -1 for no wool: those stay
 ## as they are, or with `only` are left out, with whatever lies outside 0 to 1.
-static func cut(parts: Array, done: PackedFloat32Array, id: String, runs: Array, only: bool) -> Array:
+## With `shades`, how light each point is, it is woven and not knitted: a run then says a Color in place of a ball.
+static func cut(parts: Array, done: PackedFloat32Array, id: String, runs: Array, only: bool, shades := PackedFloat32Array()) -> Array:
 	var ends := PackedFloat32Array([0.0])  # Where each wool ends.
 	var all := 0.0
 	for run: Array in runs:
@@ -68,8 +69,8 @@ static func cut(parts: Array, done: PackedFloat32Array, id: String, runs: Array,
 	for run: Array in runs:
 		up += int(run[1])
 		ends.append(up / all)
-		paints.append(KnittingModels.colour(run[0]))
-		stuffs.append(Stuffs.number(Knitted.stuff(id, run[0])))
+		paints.append(KnittingModels.colour(run[0]) if shades.is_empty() else run[0])
+		stuffs.append(Stuffs.number(Knitted.stuff(id, run[0]) if shades.is_empty() else "cloth"))
 	if not only:
 		ends[0] = -INF
 		ends[-1] = INF
@@ -128,7 +129,7 @@ static func cut(parts: Array, done: PackedFloat32Array, id: String, runs: Array,
 	for i in bands.size():
 		if bands[i] >= 0:
 			var c: Color = paints[bands[i]]
-			var shade := 1.0 if only else colors[i].g * 2.0
+			var shade := 1.0 if only else colors[i].g * 2.0 if shades.is_empty() else lerpf(shades[a[i]], shades[b[i]], along[i])
 			colors[i] = Color(c.r * shade, c.g * shade, c.b * shade, colors[i].a)
 			made[i * 2] = stuffs[bands[i]]
 	arrays[Mesh.ARRAY_COLOR] = colors

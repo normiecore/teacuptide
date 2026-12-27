@@ -196,6 +196,9 @@ func _lay_out() -> void:
 	cloth.brew.on = false
 	cloth.stuff = pictures
 	cloth.purse_of = Carry.all_at_hand(game.sim)  # On a beach only what was brought.
+	if mode in ["sewing", "dress"] and Tailoring.is_known(game.sim, Tailoring.WOOL):  # For a lining, counted in rows.
+		cloth.stuff = pictures.merged({Tailoring.WOOL: GarmentShape.ball(Knitted.NATURAL, false)})
+		cloth.purse_of[Tailoring.WOOL] = Tailoring.wool(game.sim)
 	for m: String in Materials.shown(game.sim):
 		cloth.piles.append([pictures.get(m), cloth.purse_of.get(m, 0), m])
 	if mode != "":
@@ -540,6 +543,11 @@ func _offer() -> void:
 			_offer_many(0 if cloth.act.get("short", false) or Sites.is_site(thing.id) else _most(thing.id))
 			if many > 1:
 				cloth.act.says = "%s %d" % [game.words.satchel.make, many]
+		if thing.kind == "sew" and not cloth.act.is_empty():
+			var choices := Tailoring.choices(game.sim, thing.id)
+			for name: String in choices:  # What it is made of, and each of its layers.
+				var new: Array = choices[name].keys().filter(func(m: String) -> bool: return not Either.price(game.sim, name).has(m))
+				cloth.more["either:" + name] = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]
 
 
 ## A small button that says how many, where there is enough for more than one.
@@ -578,6 +586,10 @@ func _do_more(what: String) -> void:
 	elif what == "either":
 		many = 1
 		Either.swap(game.sim, game.hud.cloth.things[game.hud.cloth.chosen].id)
+		game.sound.effect("tap", 1.06, 0.6)
+		fill()
+	elif what.begins_with("either:"):
+		Either.swap(game.sim, what.trim_prefix("either:"))
 		game.sound.effect("tap", 1.06, 0.6)
 		fill()
 	elif what == "cook" and game.cooking.busy():
@@ -957,7 +969,8 @@ func _page(id: String, called: String) -> void:
 
 func add_dish(id: String) -> void:
 	var left := Kitchen.bowls(game.sim, id)
-	_add("dish", id, game.cooking.picture(id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+	var word := "jar" if Kitchen.about(id).has("jam") else "bowl"
+	_add("dish", id, game.cooking.picture(id), "one " + word if left == 1 else "%d %ss" % [left, word], Kitchen.about(id).name)
 
 
 func add_seed(id: String) -> void:
@@ -1075,7 +1088,7 @@ func _short_of(id: String) -> Dictionary:
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
-		var called: String = {"driftwood": "wood", "fibre": "grass"}.get(m, m.replace("_", " "))
+		var called: String = {"driftwood": "wood", "fibre": "grass", "wool": "rows of wool"}.get(m, m.replace("_", " "))
 		parts.append("%d %s" % [int(cost[m]), called.trim_suffix("s") if int(cost[m]) == 1 and called in ["shells", "reeds", "planks", "bricks"] else called])
 	return ", ".join(parts)
 
@@ -1243,7 +1256,7 @@ func _roll_up() -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
 	if mode == "cooking" and not game.together.sharing_pot():  # Nothing is cooked that nobody asked for.
-		game.cooking.pot.clear()
+		game.cooking.leave_pot()
 
 
 ## The finger on the cloth is gone without having let go.
@@ -1323,7 +1336,13 @@ func _refuse(thing: Dictionary, index: int) -> void:
 
 ## What else it could be made of, if that has been found before.
 func or_else(id: String) -> String:
-	return " " + game.words.satchel.or_else % list(Either.second(game.content, id)) if Either.is_known(game.sim, id) else ""
+	var out: String = " " + game.words.satchel.or_else % list(Either.second(game.content, id)) if Either.is_known(game.sim, id) else ""
+	for layer: String in Tailoring.layers(id):  # Only what is still missing from it.
+		var name := "%s.%s" % [id, layer]
+		var now := Tailoring.of_layer(game.sim, id, layer)
+		if not Either.can_pay(game.sim, now) and now == Either.of(game.content, name, false):
+			out += or_else(name)
+	return out
 
 
 ## What it still needs, and where that comes from.
@@ -1332,10 +1351,10 @@ func _say_short(thing: Dictionary) -> void:
 		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
 		return
 	if thing.kind in ["made", "sew"]:
-		Carry.want(game.sim, Either.price(game.sim, thing.id) if thing.kind == "made" else Wardrobe.about(thing.id).cost, thing.id)
+		Carry.want(game.sim, Either.price(game.sim, thing.id) if thing.kind == "made" else Tailoring.price(game.sim, thing.id), thing.id)
 	var kind: String = thing.get("from", "")
 	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
-	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else ""]).strip_edges() + (or_else(thing.id) if thing.kind == "made" else ""), 7.0 if known else 4.0)
+	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else game.words.home.wool if kind == Tailoring.WOOL else ""]).strip_edges() + (or_else(thing.id) if thing.kind in ["made", "sew"] else ""), 7.0 if known else 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:

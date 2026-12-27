@@ -1,6 +1,6 @@
 extends "res://tests/shot.gd"
 ## Pictures of things that have two prices (core/either.gd), each beside itself made the other way, and of the button that
-## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others cloth make candles short
+## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others cloth make candles short coat
 
 
 func _set_up(main: Node, shot: String) -> void:
@@ -30,6 +30,15 @@ func _set_up(main: Node, shot: String) -> void:
 				if not done:
 					print("no room for ", id)
 				sim.state.bag.stored_items = []
+	elif shot == "coat":  # The sewing basket, with what each layer could be of (core/tailoring.gd).
+		sim.state.patterns_utc.winter_coat = now
+		sim.state.bag.materials.clay = 60
+		sim.state.bag.stored_items = [{"id": "knitting_basket", "from_place": "long_sand", "skin": null}]
+		main.dressing.open_clothes()
+		await create_timer(0.6).timeout
+		main.satchel._chosen = "sew:winter_coat"
+		main.satchel.fill()
+		main.hud.cloth.slide = maxf(0.0, main.hud.cloth.chosen - 1.5) * main.hud.cloth.each()
 	else:
 		if shot == "short":
 			sim.state.bag.materials = {"sandstone": 1, "stone": 1}
