@@ -22,12 +22,13 @@ extends RefCounted
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
+## {"fished": 8} is so many fish held up, whoever they were and wherever they went next, and stays true.
 ## {"hung": 1} is so many pieces of washing out on the lines in the garden now.
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at, hung.
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "hung"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "fished", "hung"]
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
@@ -244,6 +245,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"garden": return Rooms.garden(sim).plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
+		"fished": return int(Fishing.of(sim).n)
 		"hung": return Laundry.hung(sim)
 	return 0
 

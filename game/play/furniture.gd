@@ -21,6 +21,7 @@ const SETS := {
 	"yard": preload("res://play/home/yard.gd"),
 	"glass": preload("res://play/home/glass.gd"),
 	"bath": preload("res://play/home/bath.gd"),
+	"boat": preload("res://play/home/boat.gd"),
 	"finds": preload("res://play/home/finds.gd"),
 }
 

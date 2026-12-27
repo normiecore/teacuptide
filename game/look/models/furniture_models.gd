@@ -43,6 +43,7 @@ const SETS := {
 	"yard": preload("res://look/models/home/yard.gd"),
 	"glass": preload("res://look/models/home/glass.gd"),
 	"bath": preload("res://look/models/home/bath.gd"),
+	"boat": preload("res://look/models/home/boat.gd"),
 	"finds": preload("res://look/models/home/finds.gd"),
 	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }
