@@ -59,5 +59,54 @@ func _initialize() -> void:
 	check(Layered.take_apart(sim, stands) and sim.stored_count("test_light") == 0, "it can't be taken apart where it stands")
 	sim.state.bag.gifts = {"pigface": int(sim.state.bag.gifts.pigface), "taro": 1}
 	check(JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true) == had, "not everything came back:\n%s\n%s" % [had, JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true)])
+	_prices(content, sim)
+	_from_friends()
 	print("layered: %s" % ("ok" if failed == 0 else "%d failed" % failed))
 	quit(mini(failed, 1))
+
+
+## What a price shows beside materials, and going through the ways to put a thing together.
+func _prices(content: Content, sim: Sim) -> void:
+	var tile := func(glaze: String) -> Dictionary: return {"id": "clay_tile", "from_place": "long_sand", "skin": null, "look": {"glaze": glaze}}
+	sim.state.wanted_parts = {}
+	sim.state.bag.stored_items = [tile.call("white"), tile.call("white"), tile.call("ginger")]
+	check(Layered.wants(content, "tiled_table") == {"of:clay_tile": 4} and Layered.short(sim, "tiled_table") == {"of:clay_tile": 1}, "one tile is still missing")
+	check(Layered.ways(sim, "tiled_table").is_empty() and Layered.other_way(sim, "tiled_table").is_empty(), "with too few there is nothing to choose")
+	sim.state.bag.stored_items.append(tile.call("taro"))
+	check(Layered.short(sim, "tiled_table").is_empty() and Layered.most(sim, "tiled_table") == 1 and Layered.ways(sim, "tiled_table").size() == 1, "four of four is one way")
+	sim.state.bag.stored_items.append(tile.call("wattle"))
+	var ways := Layered.ways(sim, "tiled_table")
+	check(ways.size() > 1 and ways.size() <= 5, "five give a few ways: %d" % ways.size())
+	var seen := {}
+	for i in ways.size():
+		var now := Layered.chosen(sim, "tiled_table")
+		now.sort()
+		seen[now] = true
+		Layered.choose(sim, "tiled_table", Layered.other_way(sim, "tiled_table"))
+	check(seen.size() == ways.size(), "one button goes through all of them: %d of %d" % [seen.size(), ways.size()])
+	sim.state.bag.stored_items = [{"id": "patchwork", "from_place": "x", "skin": null, "sewn": "aa"}]
+	check(Layered.wants(content, "canopy_bed").is_empty() and Layered.chosen(sim, "canopy_bed") == [""], "a patchwork is never asked for")
+	Layered.choose(sim, "canopy_bed", Layered.other_way(sim, "canopy_bed"))
+	check(Layered.as_made(sim, "canopy_bed").parts.size() == 1, "it can be laid on the bed")
+	Layered.choose(sim, "canopy_bed", Layered.other_way(sim, "canopy_bed"))
+	check(Layered.as_made(sim, "canopy_bed").parts.is_empty(), "and left off again")
+	for id: String in content.objects:
+		for key: String in Layered.wants(content, id):
+			if not id.begins_with("test_"):
+				check(key.trim_prefix(Layered.MARK) in words().home.part_where, "%s says where to get %s" % [id, key])
+
+
+func words() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+
+
+## Whatever another phone says a thing is made of, only what belongs in it gets through.
+func _from_friends() -> void:
+	var cup := {"id": "clay_cup", "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"}), "note": "hello"}
+	var got: Array = Friends.story_of({"id": "tea_box", "parts": [cup, {"id": "tea_dresser"}, 4, cup, cup]}).get("parts", [])
+	check(got.size() == 2 and got.all(func(p: Dictionary) -> bool: return p.id == "clay_cup" and p.look.glaze == "white" and not p.has("note")), "two cups, as they were made: %s" % [got])
+	check(not Friends.story_of({"id": "lantern", "parts": [cup]}).has("parts") and not Friends.story_of({"id": "tea_box", "parts": "x"}).has("parts"), "and nothing where nothing belongs")
+	var framed: Dictionary = Friends.story_of({"id": "framed_painting", "parts": [{"id": "painting", "look": {"painting": "p1"}}]})
+	check(framed.parts.size() == 1 and not "p1" in JSON.stringify(framed), "a frame, and not the picture in it")
+	var lit: Array = Friends.story_of({"id": "paper_lantern", "parts": [{"id": "gift:pigface"}, {"id": "gift:not_a_flower"}]}).get("parts", [])
+	check(lit == [{"id": "gift:pigface"}], "flowers there are: %s" % [lit])
