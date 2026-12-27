@@ -21,6 +21,7 @@ const COSY_FIRST := 5.0  ## Seconds somebody has been in a room before the first
 const COSY_NEXT := 22.0  ## and between one of them and the next.
 const BATH_FIRST := 6.0  ## The same for the bath house, once it is evening.
 const BATH_NEXT := 14.0
+const SINKS := 0.34  ## How much of its height an animal has under water there.
 const SIDE_BY_SIDE := 0.6  ## Nearer than this to somebody who sits, it would be on their lap.
 const WALLED := 20.0  ## How much worse a tile behind a wall is, for somebody to be put down on.
 
@@ -638,6 +639,8 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 	if game.person.action in PersonModel.SEATS and _off(on * where) < SIDE_BY_SIDE:
 		one.node.play("rest")
 		return
+	if BathHouse.is_one(thing):  # Up to the shoulders, however large it is.
+		where.y = float(FurnitureModels.fact("WATER", BathHouse.ID)) - one.size * SINKS
 	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf(), Bunches.has(game.sim, Sim.tile_of(thing), "soft"))})
 	one.spot = "nest"
 	_hop(one, one.seat.at)
@@ -660,7 +663,7 @@ func _settled_down(one: Critters.One, thing: Dictionary) -> void:
 	one.asleep = on
 	one.again = 99.0
 	one.given = true
-	out._do(one, "sleep" if on or game.light_now() in Cosy.NIGHT else "rest", long)
+	out._do(one, "sleep" if not BathHouse.is_one(thing) and (on or game.light_now() in Cosy.NIGHT) else "rest", long)
 	_idle[int(one.own.uid)] = 0.0
 	if BathHouse.is_one(thing):
 		game.furniture.sets.bath.has_guests()

@@ -123,7 +123,7 @@ var _open: Callable
 var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
-var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0), "bath_house": Vector3(0, 0.30, 0.56)}  ## In the water, up to its eyes.
+var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0), "bath_house": Vector3(-0.74, 0.26, -0.28)}  ## In the water, up to its eyes.
 var _stones_in := 0.0
 var _climb_in := 0.0  ## Seconds until the next may stop for a look round on its way over somebody.
 var _asked: Pal  ## Who was last asked to stand aside.

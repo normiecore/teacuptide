@@ -74,7 +74,7 @@ func _process(_dt: float) -> void:
 ## A stage is painted when it is first looked at.
 func _picture(key: String) -> Texture2D:
 	var pictures: Dictionary = game.hud.thumbs
-	if "~" in key and not pictures.has(key):
+	if ("~" in key or Stages.is_part(key)) and not pictures.has(key):
 		var id := key.get_slice("~", 0)
 		var mesh := ObjectModels.whole(PartBuilt.shown(id, key.get_slice("~", 1).to_int()))
 		var size := Vector2(game.content.size_of(id, 0))

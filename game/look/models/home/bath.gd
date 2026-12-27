@@ -3,7 +3,7 @@ extends RefCounted
 ## a wide opening over the water. The rules are in core/bath_house.gd. See FurnitureModels for what these constants mean.
 
 const HEIGHT := {"bath_house": 0.47}
-const RISES := {"bath_house": [0.0, 1.10, 1.10, 2.25]}
+const RISES := {"bath_house": [0.0, 1.10, 1.10, 2.40]}
 const SEATS := {"bath_house": [[Vector3(0.42, SIT, -0.50), 0.0, "floor"], [Vector3(-0.42, SIT, -0.50), 0.0, "floor"], [Vector3(0.96, SIT, -0.02), -PI * 0.5, "floor"], [Vector3(-0.96, SIT, 0.06), PI * 0.5, "floor"]]}
 const STEP := {"bath_house": 1.95}  ## How far off somebody can still step into it from. It is wide, and they are glad to jump.
 const UNDER := {"bath_house": [1.96, 1.50, 0.72]}
@@ -21,7 +21,7 @@ const WIDE := 0.25  ## The rim.
 const STOVE := Vector3(-1.62, 0.06, -1.13)
 const SPOUT := Vector3(-0.90, 0.56, -0.66)  ## Where the warm water runs in.
 const FLUE := Vector3(-1.72, 0, -1.26)
-const EAVE := 2.16
+const EAVE := 2.32
 
 const BRICK := Color("c9714f")
 const MORTAR := Color("d9c4a2")
@@ -194,7 +194,7 @@ static func _stove(m: MeshKit, of: int) -> void:
 	m.ball(c + Vector3(0, 1.035, 0), 0.030, COPPER.lightened(0.15), 7, 5)
 	m.part(5, "set")
 	m.stuff = "iron"
-	var top := 1.42 if of < 4 else 2.62
+	var top := 1.42 if of < 4 else 2.74
 	m.stick(FLUE + Vector3(0, 0.45, 0), FLUE + Vector3(0, top, 0), 0.055, HomeKit.IRON.lightened(0.05), 8)
 	m.tube([FLUE + Vector3(0, top + 0.02, 0), FLUE + Vector3(0, top + 0.05, 0), FLUE + Vector3(0, top + 0.13, 0)], [0.115, 0.110, 0.012], HomeKit.IRON.darkened(0.05), 9, 3)
 	m.part(6, "hang")
@@ -235,18 +235,18 @@ static func _tiles(m: MeshKit) -> void:
 # --- Four: the roof ---------------------------------------------------------------------------------------------------
 
 
-const OUTER := Vector2(1.98, 1.48)
+const OUTER := Vector2(1.98, 1.36)
 
 
 static func _over(u: float, k: float, y := 0.0) -> Vector3:
-	var a := _edge(u, OUTER, 0.62)
-	var b := _edge(u, Vector2(1.34, 0.92), 0.70) + Vector3(0, 0, 0.18)  # Further forward than the roof, so that whoever sits at the back is seen.
-	return a.lerp(b, k) + Vector3(0, y + lerpf(EAVE, 2.52, k), 0)
+	var a := _edge(u, OUTER, 0.62) + Vector3(0, 0, -0.12)
+	var b := _edge(u, Vector2(1.36, 0.86), 0.70) + Vector3(0, 0, 0.08)  # Further forward than the roof, so that whoever sits at the back is seen.
+	return a.lerp(b, k) + Vector3(0, y + lerpf(EAVE, 2.62, k), 0)
 
 
 static func _roof(m: MeshKit) -> void:
 	m.stuff = "wood"
-	var posts := [Vector3(1.66, 0, 1.18), Vector3(1.66, 0, -1.18), Vector3(-1.66, 0, 1.18), Vector3(-1.22, 0, -1.36)]
+	var posts := [Vector3(1.66, 0, 1.06), Vector3(1.66, 0, -1.18), Vector3(-1.66, 0, 1.06), Vector3(-1.22, 0, -1.36)]
 	for i in 4:
 		m.part(1 + i / 2, "post")
 		var p: Vector3 = posts[i]
@@ -257,24 +257,24 @@ static func _roof(m: MeshKit) -> void:
 		for s: float in [-1.0, 1.0]:
 			m.stick(Vector3(p.x, EAVE - 0.32, p.z), Vector3(p.x - s * 0.24 * float(s == signf(p.x)), EAVE + 0.04, p.z - 0.24 * signf(p.z) * float(s != signf(p.x))), 0.034, WOOD, 4)
 	m.part(3, "lay")
-	m.tube(range(21).map(func(i: int) -> Vector3: return _over(i / 20.0, 0.30, -0.045)), range(21).map(func(_i: int) -> float: return 0.055), DARK, 3, 20)
-	for i in 12:
-		m.stick(_over((i + 0.5) / 12.0, 0.04, -0.02), _over((i + 0.5) / 12.0, 0.97, -0.02), 0.028, WOOD, 3)
+	m.tube(range(19).map(func(i: int) -> Vector3: return _over(i / 18.0, 0.30, -0.045)), range(19).map(func(_i: int) -> float: return 0.055), DARK, 3, 18)
+	for i in 10:
+		m.stick(_over((i + 0.5) / 10.0, 0.04, -0.02), _over((i + 0.5) / 10.0, 0.97, -0.02), 0.028, WOOD, 3)
 	m.stuff = "straw"
 	for row in 2:
 		m.part(4 + row, "lay")
 		var low := row * 0.42 - 0.04
 		var high := minf(low + 0.60, 0.99)
-		m.surf(44, 3, func(u: float, v: float) -> Vector3:
+		m.surf(42, 3, func(u: float, v: float) -> Vector3:
 			var j := roundi(v * 3.0)  # Down the inside, over the thick edge and up the outside.
 			var ragged := 0.030 * sin(u * TAU * 13.0 + row * 2.0) + 0.020 * sin(u * TAU * 19.0) if j in [1, 2] else 0.0
 			return _over(-u, [high, low + ragged, low + ragged * 0.5, high][j], [0.0, 0.0, 0.135, 0.060 + 0.03 * row][j]),
-			func(u: float, v: float, _p: Vector3) -> Color: return REED.darkened(0.34) if v < 0.5 else REED.lerp(Color("b48c45"), 0.45 * absf(sin(u * TAU * 15.0 + row)) + 0.18 * absf(sin(u * TAU * 5.0))), false, true)
+			func(u: float, v: float, _p: Vector3) -> Color: return REED.darkened(0.34) if v < 0.5 else REED.lerp(Color("b48c45"), 0.45 * absf(sin(u * TAU * 15.0 + row)) + 0.18 * absf(sin(u * TAU * 5.0))), true, true)
 	m.part(6, "rope")
 	m.tube(range(25).map(func(i: int) -> Vector3: return _over(i / 24.0, 0.985, 0.055)), range(25).map(func(_i: int) -> float: return 0.070), REED.darkened(0.14), 4, 24)
 	m.stuff = "rope"
-	for i in 7:
-		var at := _over((i + 0.5) / 7.0, 0.985, 0.055)
+	for i in 6:
+		var at := _over((i + 0.5) / 6.0, 0.985, 0.055)
 		var out := (at * Vector3(1, 0, 1)).normalized()
 		m.tube(range(7).map(func(k: int) -> Vector3: return at + out * cos(k * TAU / 6.0) * 0.080 + Vector3(0, sin(k * TAU / 6.0) * 0.080, 0)), range(7).map(func(_k: int) -> float: return 0.019), HomeKit.CORAL, 3, 6)
 
