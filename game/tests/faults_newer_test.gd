@@ -8,6 +8,11 @@ const TEAM := '{"team": "20261230.915", "friends": ["20261224.1915", "20261228.3
 var opened: Array[String] = []
 
 
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
 ## `page` answers what is asked of it with `answer`, or never when that is empty.
 class Page extends Node:
 	var server := TCPServer.new()
