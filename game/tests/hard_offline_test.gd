@@ -123,7 +123,7 @@ func _initialize() -> void:
 	for who: String in phones:
 		near(who).letters.patience = 3.0
 	if OS.get_environment("HALF") == "2":
-		await play([gaps_by_the_door, fifty, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
+		await play([gaps_by_the_door, as_it_was, fifty, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
 	elif OS.get_environment("HALF") == "3":
 		await play([signed_out, no_place_left, another_name, a_month_away, stopped_at_home, older_day])
 	else:
@@ -452,6 +452,30 @@ func gaps_by_the_door() -> void:
 	one_ginger("ann", "the eighth place by the door")
 
 
+## A home is only fetched when there is something new in it.
+func as_it_was() -> void:
+	await begin()
+	await round_of("ann")
+	await round_of("ben")
+	await round_of("ben")
+	var asked: Array = phones.ben.apple.asked
+	var looks := []
+	for forget: bool in [false, true, false]:
+		if forget:
+			near("ben")._known.clear()
+		asked.clear()
+		await round_of("ben")
+		looks.append(asked.count("visit"))
+	check(looks[1] == looks[0] + 1 and looks[2] == looks[0] and near("ben").copies.size() == 1, "one look less while Ann's home is as it was: %s" % [looks])
+	var was: float = near("ben")._known.values()[0]
+	phones.ann.sim.state.home.items[0].turn = 1 - int(phones.ann.sim.state.home.items[0].turn)
+	near("ann")._kept_at = -INF
+	await round_of("ann")
+	asked.clear()
+	await round_of("ben")
+	check(asked.count("visit") >= looks[1] and near("ben")._known.values()[0] > was, "and what is new there is fetched")
+
+
 ## Fifty friends, all with something to say, and one of them with a different kind of game.
 func fifty() -> void:
 	await begin()
@@ -471,10 +495,12 @@ func fifty() -> void:
 	check(near("ann").copies.size() == Neighbours.MOST_COPIES, "and no more of them are kept in mind than there is room for: %d" % near("ann").copies.size())
 	var had := parcels("ann")
 	var asked: Array = phones.ann.apple.asked
-	asked.clear()
 	await round_of("ann")
 	check(parcels("ann") == had, "none comes twice")
-	check(asked.count("visit") <= Visits.PLACES * 2 + 8, "a home that hasn't changed isn't fetched again: %d looks" % asked.count("visit"))
+	await round_of("ann")
+	asked.clear()
+	await _one_round("ann")  # There are knocks there is no room for, and with those round_of makes two.
+	check(asked.count("visit") <= Visits.PLACES * 2 + 10, "once all is said a round is a look at each place by the door and one at each friend's gate: %d" % asked.count("visit"))
 	var far: Dictionary = Visits.friends(ann).filter(func(p: Dictionary) -> bool: return near("ann")._known.has(int(p.uid)) and not near("ann").copies.has(int(p.uid)))[0]
 	await calm("ann")
 	near("ann").open_page()
