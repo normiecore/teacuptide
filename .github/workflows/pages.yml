@@ -1,8 +1,9 @@
 name: Public pages
 
-# Puts the privacy policy and support page online, which the App Store asks for, and the page an invitation opens: only what
-# scripts/public_pages.py makes, and newest.json, from which the game learns that a newer version can be installed
-# (scripts/newest.py). The TestFlight workflow runs this once testers can install a build. Needs Settings > Pages > Source set to GitHub Actions, once.
+# The privacy policy, the support page and the page an invitation opens are at teacuptide.com. This keeps their old addresses, which
+# send people on: only what scripts/public_pages.py --old makes. Beside them is newest.json, which teacuptide.com passes on
+# and from which the game learns that a newer version can be installed (scripts/newest.py). The TestFlight workflow runs this
+# once testers can install a build. Needs Settings > Pages > Source set to GitHub Actions, once.
 on:
   workflow_dispatch:
   workflow_call:
@@ -59,7 +60,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/public_pages.py build/pages
+      - run: python3 scripts/public_pages.py build/site
+      - run: python3 scripts/public_pages.py --old build/pages
       - if: needs.newest.outputs.newest != ''
         env:
           NEWEST: ${{ needs.newest.outputs.newest }}

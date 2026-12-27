@@ -91,21 +91,54 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
     echo "ok      the game understands the lock the iPhone made"
     # An invitation's link, while the game runs and when it has to start for it. iOS asks first, so the yes is given here.
     xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->teacuptide" -string "$id" || true
-    opened() {
-      LIMIT=60 simctl openurl "$phone" teacuptide://visit/TEST || true
-      for _ in $(seq 30); do
-        sleep 2
-        if [ "$(grep -ac "Opened by a link" "$log")" -ge "$1" ]; then return 0; fi
+    # Now and then the simulator itself stops answering here: no program in it writes to the log any more and it refuses the
+    # next link. So a try that fails says what state everything is in, and the next one gets a simulator started afresh.
+    # A fault in the game fails all three.
+    links() { grep -ac "Opened by a link" "$log" || true; }
+    how_it_stands() {
+      echo "the Mac: load $(sysctl -n vm.loadavg), $(memory_pressure 2> /dev/null | tail -1)"
+      echo "the simulator: $(LIMIT=20 simctl list devices booted 2>&1 | grep -a "$phone" || echo "not running")"
+      echo "the game: $(ps -axo pid,stat,etime,time,command | grep "[S]hellbound.app/Shellbound" | cut -c1-60 || echo "not running")"
+      echo "crashes: $(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Logs" -name "*.ips" -mmin -15 2> /dev/null | xargs -n1 basename 2> /dev/null | tr '\n' ' ')"
+      echo "its last words:"
+      tail -3 "$log" | cut -c1-200
+      LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/link-$1.png" > /dev/null 2>&1 || echo "no picture"
+      return 0
+    }
+    afresh() {
+      kill $listening 2> /dev/null || true
+      LIMIT=60 simctl shutdown "$phone" || true
+      LIMIT=60 simctl boot "$phone" || true
+      LIMIT=300 simctl bootstatus "$phone" -b > "$work/boot-again.log" || true
+      xcrun simctl spawn "$phone" log stream --level debug --style compact --predicate 'process == "Shellbound" AND subsystem == "'"$id"'"' >> "$log" 2>&1 &
+      listening=$!
+      sleep 3
+    }
+    opened() {  # $1 is "running", or "starting" to close the game first.
+      local try had begun
+      for try in 1 2 3; do
+        if [ "$1" = starting ]; then
+          if [ $try = 1 ]; then LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true; else afresh; fi
+          sleep 2
+        fi
+        had="$(links)"
+        begun=$SECONDS
+        LIMIT=60 simctl openurl "$phone" teacuptide://visit/TEST || true
+        for _ in $(seq 30); do
+          if [ "$(links)" -gt "$had" ]; then
+            echo "$1: the link arrived after $((SECONDS - begun)) s, try $try"
+            return 0
+          fi
+          sleep 2
+        done
+        echo "$1: no link after $((SECONDS - begun)) s, try $try"
+        how_it_stands "$1-$try"
       done
-      LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/link-$1.png" 2> /dev/null || true
       return 1
     }
-    if opened 1; then running=yes; fi
-    LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
-    sleep 2
-    seen="$(grep -ac "Opened by a link" "$log" || true)"
+    if opened running; then running=yes; fi
     starting=no
-    if opened $((seen + 1)); then starting=yes; fi
+    if opened starting; then starting=yes; fi
   fi
   LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true

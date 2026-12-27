@@ -135,7 +135,7 @@ func words() -> void:
 	await press("Privacy")
 	await fits("privacy")
 	var shown := "\n".join(main.hud.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(func(l: Label) -> String: return l.text))
-	check(("keeps nothing about you" if Visits.on() else "doesn't collect") in shown and "Copies in your iCloud" in shown and "hello@dataaustralia.org" in shown, "the privacy page says what the game does")
+	check(("keeps nothing about you" if Visits.on() else "doesn't collect") in shown and "Copies in your iCloud" in shown and "hello@teacuptide.com" in shown, "the privacy page says what the game does")
 	check("Visits with friends" in shown and ("Visits while you are out" in shown) == Visits.on() and ("If you send an invitation" in shown) == Visits.on(), "of friends too, and of nothing that is switched off")
 	await press("Back")
 	Friends.switched_on = false
