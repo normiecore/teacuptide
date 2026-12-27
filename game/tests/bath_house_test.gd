@@ -268,6 +268,7 @@ func evening(it: Dictionary) -> void:
 	main.light_override = "dusk"
 	await until(func() -> bool: return in_water(uid).size() >= 2, "in the evening two of them get in as well", 120.0)
 	check(main.person.action == "floor", "while the player stays where they are")
+	check(not main.kin._shut_off.has(uid), "and nobody at a corner of it took it for out of reach")
 	for one: Critters.One in in_water(uid):
 		var off: Vector3 = main.home.things[uid].transform.affine_inverse() * one.node.position
 		check(absf(off.x) < 1.2 and absf(off.z) < 0.85 and off.y < 0.4, "in the water: %s" % off)
