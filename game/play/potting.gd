@@ -24,7 +24,7 @@ const NIGHT := Color("0d2230")
 const NAMES := {"pot": "A pot", "bowl": "A bowl", "plate": "A plate", "nest": "A nest", "vase": "A vase", "cup": "A cup", "jug": "A jug", "jar": "A jar", "teapot": "A teapot", "tiles": "Tiles",
 	"great_jar": "A great jar", "fountain": "A fountain"}
 const FIRE := "fire:"  ## Before the name of a fire, a kind of its own among the kinds.
-const MIXED := 43.0  ## Room for one thing to mix a glaze of. All eight show at once.
+const MIXED := 43.0  ## Room for one thing to mix a glaze of. They slide along when they don't all fit.
 const MAKE := 88.0  ## Room for one shape, once there are more than fit side by side.
 const SHADOW := 50.0
 const NEXT_POINT := 0.016  ## How far a finger goes before a line gets another point, in metres.
@@ -312,14 +312,14 @@ func _turn_to(what: Array) -> void:
 
 func colour_middle(i: int) -> Vector2:
 	if is_mixing():  # The things to burn, a gap, and the things from the shore.
-		var room := minf(MIXED + 4.0, (size.x - 26.0) / choices().size())
-		return Vector2((size.x - room * choices().size() - 10.0) * 0.5 + room * (i + 0.5) + (10.0 if i >= Glazes.ashes().size() else 0.0), colours_box().position.y + 31.0)
+		var room := MIXED + 2.0
+		return Vector2(maxf(8.0, (size.x - room * choices().size() - 10.0) * 0.5) - _slide + room * (i + 0.5) + (10.0 if i >= Glazes.ashes().size() else 0.0), colours_box().position.y + 31.0)
 	return Vector2(12.0 + DROP * (i + 0.5) - _slide, colours_box().position.y + 31.0)
 
 
 func _widest() -> float:
 	if is_mixing():
-		return 0.0
+		return maxf(0.0, choices().size() * (MIXED + 2.0) + 26.0 - size.x)
 	return maxf(0.0, choices().size() * DROP + 24.0 - size.x)
 
 

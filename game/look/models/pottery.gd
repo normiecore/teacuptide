@@ -36,6 +36,7 @@ static func pot(look: Dictionary) -> ArrayMesh:
 ## The same for a thing as it is saved, whatever is written on it.
 static func of(thing: Dictionary) -> ArrayMesh:
 	if thing.id in Shelf.FINDS + Shelf.LATER:  # From the sea, or made, and not from the wheel.
+	if thing.id in Shelf.FINDS + Boxes.OURS:  # From the sea, not from the wheel.
 		return FurnitureModels.whole(thing.id, FurnitureModels.dye_of(thing))
 	var look: Variant = thing.get("look")
 	return made(thing.id, look if look is Dictionary else {})
@@ -57,6 +58,9 @@ static func made(id: String, look: Dictionary) -> ArrayMesh:
 			parts.append(m.mesh())
 		elif id == "clay_fountain":
 			parts.append(ClayParts.fountain(Pottery.tidy(look), grows_of(id), false))
+		elif look.get(Salt.KEY) is Dictionary and id == Salt.BOWL:
+			_brine(m, line, int(look[Salt.KEY].get("s", Salt.WATER)))
+			parts.append(m.mesh())
 		elif look.get("full", false) and id == "clay_bowl":
 			_water(m, line)
 			parts.append(m.mesh())
@@ -150,11 +154,43 @@ static func filled_to(id: String, look: Dictionary) -> float:
 	return tall * 0.60 * Pottery.NEST_GROWS if id == "clay_nest" else tall * 0.74 * Pottery.GROWS
 
 
-static func _water(m: MeshKit, line: PackedVector2Array, grows := Pottery.GROWS, color := Color("6fb3c4")) -> void:
-	var y := line[-1].y * 0.74
+static func _water(m: MeshKit, line: PackedVector2Array, grows := Pottery.GROWS, color := Color("6fb3c4"), part := 0.74) -> void:
+	var y := line[-1].y * part
 	var r := (Pottery.wide_at(line, y) - Pottery.WALL * 0.6) * grows
 	m.surf(18, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * r * (1.0 - v), y * grows, sin(u * TAU) * r * (1.0 - v)),
 		func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(color.lightened(0.38), v), true)
+
+
+## Sea water in a bowl, then less of it with a white rim, then only salt. See core/salt.gd.
+static func _brine(m: MeshKit, line: PackedVector2Array, stage: int) -> void:
+	var grows := Pottery.GROWS
+	var at := func(part: float) -> Vector2:  # How far out the wall is so far up, and how high that is.
+		return Vector2(Pottery.wide_at(line, line[-1].y * part) - Pottery.WALL * 0.6, line[-1].y * part) * grows
+	if stage < Salt.DRY:
+		_water(m, line, grows, Color("2f8f9d") if stage == Salt.WATER else Color("8fc7c6"), 0.74 if stage == Salt.WATER else 0.50)
+	if stage == Salt.WATER:
+		return
+	var white := Color("fffaf0")
+	var low: Vector2 = at.call(0.46 if stage == Salt.RIM else 0.30)
+	var high: Vector2 = at.call(0.76)
+	m.stuff = "sand"
+	m.surf(26, 3, func(u: float, v: float) -> Vector3:  # Left on the wall where the water was, thickest at its foot.
+		var up := lerpf(low.y, high.y + 0.014 * sin(u * TAU * 5.0) + 0.009 * sin(u * TAU * 11.0 + 1.0), v)
+		var out := lerpf(low.x, high.x, v) - 0.016 * (1.0 - v) - 0.004
+		return Vector3(cos(u * TAU) * out, up, sin(u * TAU) * out),
+		func(u: float, v: float, _p: Vector3) -> Color: return white.darkened(0.07 * float(roundi(u * 26.0) % 3 == 0) + 0.05 * v), true)
+	if stage == Salt.RIM:
+		return
+	m.surf(20, 5, func(u: float, v: float) -> Vector3:  # A drift of it, higher to one side.
+		var out := low.x * (1.0 - v)
+		return Vector3(cos(u * TAU) * out, low.y + (0.050 + 0.018 * sin(u * TAU + 0.8)) * sin(v * PI * 0.5) + 0.006 * sin(u * 31.0 + v * 9.0), sin(u * TAU) * out),
+		func(u: float, v: float, _p: Vector3) -> Color: return white.darkened(0.09 * (1.0 - v) + 0.05 * float((roundi(u * 20.0) + roundi(v * 5.0)) % 2)), true)
+	for i in 11:  # Larger grains, square as they grow.
+		var a := i * 2.4
+		var r := low.x * 0.80 * sqrt((i + 0.5) / 11.0)
+		var big := 0.020 + 0.006 * (i % 3)
+		m.box(Vector3(cos(a) * r, low.y + 0.060 - 0.034 * r / low.x + 0.006 * (i % 2), sin(a) * r), Vector3.ONE * big, [white, Color("e8f0ee"), Color("ffffff")][i % 3], Vector3(0.5 * i, 0.9 * i, 0.3 * i), 0.002)
+	m.stuff = ""
 
 
 ## Long grass, turned round and round by somebody, with the ends sticking out over the rim, unless a blanket lies on it.

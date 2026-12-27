@@ -491,6 +491,9 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Bouquets.tidy(look))
 	if Refine.is_machine(str(thing.get("id"))):
 		out.merge(Refine.tidy(thing.id, look))
+	if Salt.is_in(thing):
+		out[Salt.KEY] = Salt.tidy(look[Salt.KEY])
+	out.merge(Boxes.tidy(thing))
 	if thing.get("id") == Wheel.ID:
 		out.merge(Wheel.tidy(look))
 	if thing.get("id") == "feeder":

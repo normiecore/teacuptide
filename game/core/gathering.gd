@@ -128,6 +128,8 @@ static func has_lying(sim: Sim, place: String, kind: String, now: float) -> bool
 static func where_is(sim: Sim, kind: String, now: float) -> Dictionary:
 	if kind in Materials.MADE:
 		return Refine.where_is(sim, kind, now)
+	if kind == Salt.ID:
+		return Salt.where_is(sim, now)
 	var at := sim.here()
 	if sim.ashore and has_lying(sim, at, kind, now):
 		return {"how": "down_here", "place": at, "when": ""}

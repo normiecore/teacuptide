@@ -71,12 +71,12 @@ func can_wash(thing: Dictionary) -> bool:
 	return thing.get("id") in Laundry.TUBS and not game.together.away.on() and not Laundry.to_wash(game.sim).is_empty()
 
 
-func go(tub: Dictionary, uids := []) -> void:
+func go(tub: Dictionary, uids := [], soap := {}) -> void:
 	game.walker.go(game.sim.cells(tub.id, Sim.tile_of(tub), int(tub.get("turn", 0))), true, func() -> void:
 		if game.mode != game.Mode.HOME or game.hud.is_open() or game.sim.by_uid(int(tub.uid)).is_empty() or not game.home.things.has(int(tub.uid)):
 			return
 		var suds: Pastime = game.pastimes.named("suds")
-		suds.prepare(tub, uids if not uids.is_empty() else Laundry.to_wash(game.sim))
+		suds.prepare(tub, uids if not uids.is_empty() else Laundry.to_wash(game.sim), soap)
 		suds.start())
 
 

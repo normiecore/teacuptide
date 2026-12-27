@@ -7,6 +7,7 @@ const WATER := {"ferry_bucket": [0.52, 0.31, 0.31], "tin_bath": [0.31, 0.36, 0.2
 const ROUND := 1500.0  ## Points a thumb slides for the whole wash.
 const TAP := 0.09
 const BUBBLES := 7
+const WITH_SOAP := 16
 const SNAP_EVERY := 3.4  ## Seconds from one bubble that a small crab gets to the next, or a little more.
 const OVER := 2.2  ## Seconds a bubble takes to drift over to it.
 
@@ -15,6 +16,7 @@ var done := 0.0  ## 0 to 1.
 var clean := false
 var _tub := {}
 var _uids := []
+var _soap := {}  ## The bar it is washed with, or {}.
 var _root: Node3D
 var _foam: Node3D
 var _turning: Node3D
@@ -36,7 +38,8 @@ func begin() -> void:
 	words = game.words.laundry
 
 
-func prepare(tub: Dictionary, uids: Array) -> void:
+func prepare(tub: Dictionary, uids: Array, soap := {}) -> void:
+	_soap = soap
 	_tub = tub
 	_uids = uids
 
@@ -117,7 +120,7 @@ func _make() -> void:
 	for i in 30:
 		var a := i * 2.4
 		var r := 0.86 * sqrt((i + 0.4) / 30.0)
-		var big := 0.17 + 0.05 * (i * 7 % 4)
+		var big := (0.17 if _soap.is_empty() else 0.23) + 0.05 * (i * 7 % 4)
 		m.ball(Vector3(cos(a) * r, 0.16 + 0.30 * (1.0 - r) + 0.04 * (i % 3), sin(a) * r), big, Color("ffffff").lerp(Color("cfe6ee"), 0.7 * float(i % 4 == 1)), 8, 6)
 	_foam = game.look.put(m, _turning, Vector3.ZERO, false)
 	for k in _uids.size():
@@ -126,7 +129,7 @@ func _make() -> void:
 		holder.set_meta("uid", _uids[k])
 		_cloth.append(holder)
 	_show_cloth()
-	for i in BUBBLES:
+	for i in WITH_SOAP if not _soap.is_empty() else BUBBLES:
 		var b := MeshKit.new(4)
 		b.ball(Vector3.ZERO, 0.035 + 0.008 * (i % 3), Color("dff3f6"), 9, 6)
 		_bubbles.append(game.look.put(b, _root, Vector3.ZERO, false))
@@ -235,6 +238,11 @@ func _swirl(by: float, way: float) -> void:
 func _come_clean() -> void:
 	clean = true
 	var plant: String = game.wash_day.use_flower(int(_tub.uid))
+	if not _soap.is_empty():  # A flower in the water is stronger than the one in the soap.
+		var scent := Soap.use(game.sim, _soap)
+		plant = scent if plant == "" else plant
+		_soap = {}
+		game.home.refresh()
 	Laundry.wash(game.sim, _uids, game.clock.now(), plant)
 	_show_cloth()
 	sound("water", 0.8, 1.2)

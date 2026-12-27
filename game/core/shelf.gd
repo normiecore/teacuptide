@@ -65,11 +65,12 @@ static func pots(item: Dictionary) -> Dictionary:
 
 static func is_pot(each: Variant) -> bool:
 	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS + LATER
+	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS + Boxes.OURS
 
 
 ## Whether this thing in the satchel can stand on a shelf. A nest with an egg in it is somebody's.
 static func is_for_show(thing: Dictionary) -> bool:
-	return thing.get("id") in CLAY + FINDS + LATER and not is_same(thing.get("egg"), true)
+	return thing.get("id") in CLAY + FINDS + LATER and not is_same(thing.get("egg"), 	return thing.get("id") in CLAY + FINDS + Boxes.OURS and not is_same(thing.get("egg"), true)
 
 
 ## The satchel's own, one of each look: [key, the pot].

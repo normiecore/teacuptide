@@ -7,6 +7,7 @@ const TOUCHED := {
 	# Drawers, doors and lids.
 	"cabinet": ["drawer", 1.0, 0.6], "dresser": ["drawer", 0.92, 0.6], "writing_box": ["drawer", 1.15, 0.5], "old_case": ["lid", 0.8, 0.6], "captains_chest": ["lid", 0.75, 0.5],
 	"pantry": ["jar", 0.95, 0.55], "spark_jar": ["jar", 1.15, 0.5], "candle_jars": ["jar", 1.2, 0.4], "big_teapot": ["lid", 0.9, 0.6],
+	"tea_box": ["lid", 0.95, 0.5], "tune_box": ["lid", 1.35, 0.4], "soap": ["place", 1.4, 0.3],
 	# Dishes.
 	"tea_dresser": ["cup", 1.0, 0.5], "tea_tray": ["cup", 1.08, 0.5], "plate_rack": ["bowl", 1.12, 0.5], "dining_table": ["bowl", 1.05, 0.45], "tiled_table": ["bowl", 1.0, 0.45], "round_table": ["bowl", 1.12, 0.45], "long_dining_table": ["bowl", 0.98, 0.45], "dish_cupboard": ["bowl", 1.2, 0.5], "kitchen_counter": ["bowl", 0.95, 0.5],
 	"clay_bowl": ["bowl", 0.9, 0.5], "clay_plate": ["bowl", 1.2, 0.5], "mending_tray": ["clink", 1.0, 0.6], "bottle_tree": ["clink", 0.85, 0.6],

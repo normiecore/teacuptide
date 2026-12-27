@@ -478,7 +478,12 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})
 	h.home.plants[0].rich = 2
 	h.bag.stored_items.append({"id": "water_wheel", "from_place": "long_sand", "skin": null, "built": 4, "look": {"belt": 0}})
-	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1})
+	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1, "salt": 3})
+	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl"), "glaze": "white"}).merged({"brine": {"walks": 2, "done_utc": now + 100.0}})})
+	h.bag.stored_items.append({"id": "soap", "from_place": "long_sand", "skin": null, "look": {"scent": "pigface", "left": 2}})
+	h.bag.stored_items.append({"id": "tune_box", "from_place": "long_sand", "skin": null, "look": {"notes": [0, 2, 4, -1, 7, 5, 3, 1]}})
+	var cup := {"id": "clay_cup", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"})}
+	h.bag.stored_items.append({"id": "tea_box", "from_place": "long_sand", "skin": null, "look": {"blend": "ginger+taro", "open": true}, "parts": [cup.duplicate(true), cup.duplicate(true)]})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
 	var stems := [{"id": "ginger", "turn": 0.4, "lean": 0.3, "long": 0.4, "bend": 0.1}, {"id": "k_blue_feather", "turn": 2.0, "lean": 1.0, "long": 0.1, "bend": -0.5}]
@@ -512,7 +517,7 @@ func _lived_in() -> Dictionary:
 	h.album = {"next": 3, "cards": [{"uid": 1, "t": now - 90.0, "what": "ride", "who": ["crab:1", "crab:2"], "words": "The best seat", "place": "home", "again": "{}"},
 		{"uid": 2, "t": now - 60.0, "what": "habit", "who": ["wild:gecko"], "words": "Something in its eye", "place": "long_sand", "again": ""}]}
 	h.colours = ["pigface", "banksia"]
-	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.kitchen.merge({"last": "ginger_tea", "salted": {"ginger_tea": 1}, "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
@@ -604,7 +609,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 		var had := {}
 		for i: int in home[inside[0]][inside[1]].size():
 			var item: Dictionary = home[inside[0]][inside[1]][i]
-			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl"]:
 				continue
 			had[item.id] = true
 			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:
