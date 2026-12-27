@@ -71,7 +71,7 @@ func _craft(what: String, with: Dictionary) -> Dictionary:
 			await get_tree().process_frame
 	var out: Dictionary = _crafted[id]
 	_crafted.erase(id)
-	return out if out.get("ok") == true else {}
+	return out if Friends.yes(out.get("ok")) else {}
 
 
 func _ask(what: String, with: Dictionary) -> Dictionary:
@@ -110,7 +110,7 @@ func _on_apple(event: Dictionary) -> void:
 		return
 	match [event.get("e"), _asking[0]]:
 		["visited", "visit"]:
-			_answer = {"found": event.get("found") == true, "text": str(event.get("text", "")), "saved": float(event.get("saved", 0.0))}
+			_answer = {"found": Friends.yes(event.get("found")), "text": str(event.get("text", "")), "saved": float(event.get("saved", 0.0))}
 		["published", "publish"], ["unpublished", "unpublish"]:
 			_answer = {"done": true}
 		["cloud_failed", _]:

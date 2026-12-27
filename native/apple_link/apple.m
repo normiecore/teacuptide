@@ -38,6 +38,12 @@ static void tell(NSString *what, NSDictionary *more) {
 	}
 }
 
+// In C, !a, a == b and a && b are whole numbers, so @(a == b) reaches the game as 1. There 1 == true is a mistake that
+// closes the finished app. Every yes or no goes through here instead. tests/apple_answers_test.gd looks for the others.
+static NSNumber *yes(BOOL it) {
+	return it ? @YES : @NO;
+}
+
 static NSDictionary *trouble(NSError *error) {
 	return @{@"why": error.localizedDescription ?: @"", @"domain": error.domain ?: @"", @"code": @(error.code)};
 }
@@ -132,8 +138,8 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		[player registerListener:self];
 	}
 	tell(@"signed_in", @{@"id": player.gamePlayerID ?: @"", @"name": player.displayName ?: @"",
-		@"allowed": @(!player.isMultiplayerGamingRestricted),
-		@"personal": @(!player.isUnderage && !player.isPersonalizedCommunicationRestricted),
+		@"allowed": yes(!player.isMultiplayerGamingRestricted),
+		@"personal": yes(!player.isUnderage && !player.isPersonalizedCommunicationRestricted),
 		@"most": @([GKMatchRequest maxPlayersAllowedForMatchOfType:GKMatchTypePeerToPeer])});
 }
 
@@ -326,10 +332,10 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	task_vm_info_data_t memory;
 	mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
 	double used = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&memory, &count) == KERN_SUCCESS ? memory.phys_footprint / 1048576.0 : 0;
-	tell(@"phone", @{@"heat": @(NSProcessInfo.processInfo.thermalState), @"saving": @(NSProcessInfo.processInfo.lowPowerModeEnabled),
-		@"battery": @(device.batteryLevel), @"charging": @(device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull),
+	tell(@"phone", @{@"heat": @(NSProcessInfo.processInfo.thermalState), @"saving": yes(NSProcessInfo.processInfo.lowPowerModeEnabled),
+		@"battery": @(device.batteryLevel), @"charging": yes(device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull),
 		@"model": @(name.machine), @"system": device.systemVersion,
-		@"other_sound": @(sound.otherAudioPlaying), @"less_motion": @(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text),
+		@"other_sound": yes(sound.otherAudioPlaying), @"less_motion": yes(UIAccessibilityIsReduceMotionEnabled()), @"text": @(text),
 		@"used": @(used), @"room": @(os_proc_available_memory() / 1048576.0)});
 }
 
@@ -371,7 +377,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	UIActivityViewController *page = [[UIActivityViewController alloc] initWithActivityItems:things applicationActivities:nil];
 	page.completionWithItemsHandler = ^(UIActivityType to, BOOL done, NSArray *back, NSError *error) {
 		if (error) tell(@"share_failed", trouble(error));
-		else tell(@"shared", @{@"done": @(done), @"to": to ?: @""});
+		else tell(@"shared", @{@"done": yes(done), @"to": to ?: @""});
 	};
 	// On an iPad the sheet needs somewhere to point at.
 	page.popoverPresentationController.sourceView = under.view;
@@ -397,7 +403,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	[file getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
 	// A home is under 100 KB. Someone may pick a film.
 	NSString *text = size && size.longLongValue < 4000000 ? [NSString stringWithContentsOfURL:file encoding:NSUTF8StringEncoding error:nil] : nil;
-	tell(@"file", @{@"chosen": @YES, @"found": @(text != nil), @"text": text ?: @""});
+	tell(@"file", @{@"chosen": @YES, @"found": yes(text != nil), @"text": text ?: @""});
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)page {
@@ -426,7 +432,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	if (![with[@"text"] isKindOfClass:NSString.class] || ![with[@"key"] isKindOfClass:NSString.class]) return;
 	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
 	[store setString:with[@"text"] forKey:with[@"key"]];
-	tell(@"keeping", @{@"key": with[@"key"], @"ok": @([store synchronize])});
+	tell(@"keeping", @{@"key": with[@"key"], @"ok": yes([store synchronize])});
 }
 
 - (void)kept:(NSDictionary *)with {
@@ -434,7 +440,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	NSUbiquitousKeyValueStore *store = NSUbiquitousKeyValueStore.defaultStore;
 	BOOL ok = [store synchronize];
 	NSString *text = [store stringForKey:with[@"key"]];
-	tell(@"kept", @{@"key": with[@"key"], @"found": @(text != nil), @"text": text ?: @"", @"ok": @(ok)});
+	tell(@"kept", @{@"key": with[@"key"], @"found": yes(text != nil), @"text": text ?: @"", @"ok": yes(ok)});
 }
 
 // Everything whose key starts this way.
@@ -446,7 +452,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	[store.dictionaryRepresentation enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
 		if ([key hasPrefix:with[@"starts"] ?: @""] && [value isKindOfClass:NSString.class]) all[key] = value;
 	}];
-	tell(@"all_kept", @{@"all": all, @"ok": @(ok)});
+	tell(@"all_kept", @{@"all": all, @"ok": yes(ok)});
 }
 
 - (void)forget:(NSDictionary *)with {
@@ -471,7 +477,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 - (void)craft:(NSString *)what with:(NSDictionary *)with {
 	NSMutableDictionary *out = [(lock_ask(what, with) ?: @{}) mutableCopy];
-	out[@"ok"] = @(out.count > 0);
+	out[@"ok"] = yes(out.count > 0);
 	out[@"id"] = with[@"id"] ?: @"";
 	tell(@"crafted", out);
 }

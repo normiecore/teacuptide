@@ -466,7 +466,7 @@ func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 func _labels() -> Dictionary:
 	var to: Vector3 = game.ashore.beach_middle()
-	if not game.hud.labels_on or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
+	if not game.calling.names_the_way_down() or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
 		return {}
 	return {"Go ashore": game.view.unproject_position(to)}
 
