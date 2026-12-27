@@ -5,15 +5,15 @@
  },
  "names": ["Clover", "Bramble", "Sorrel", "Wattle", "Dumpling", "Rolo", "Figgy", "Marmalade", "Twig", "Acorn", "Maple", "Biscuit", "Tansy", "Pudding", "Olly", "Fennel", "Scout", "Peggy"],
  "alone": {
-  "quokka": {"likes": ["sea_spinach", "lilly_pilly", "banana", "pigface", "sea_daisy", "beach_glory", "silver_grass", "taro", "finger_lime", "paper_daisy", "nest_fern", "coast_rosemary"]}
+  "quokka": {"likes": ["sea_spinach", "lilly_pilly", "banana", "pigface", "sea_daisy", "beach_glory", "silver_grass", "taro", "finger_lime", "paper_daisy", "nest_fern", "coast_rosemary", "coral_daisy", "blue_glory", "sky_daisy", "lagoon_daisy", "midnight_glory", "starfruit"]}
  },
  "settled": {
-  "tree_frog": {"called": ["Gulp", "Ripple", "Bogart"], "is": "tree_frog", "likes": ["taro", "nest_fern", "moonflower", "ginger"], "glad": "{name} has turned round in the water to face you. For a frog that's a parade."},
-  "gull": {"is": "gull", "who": "sid", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut"], "glad": "{name} says one word, loudly. It's a kind one."},
-  "water_dragon": {"called": ["Basker", "Slate", "Duchess"], "is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana"], "glad": "{name} does a push-up at you. That one was meant."},
-  "honeyeater": {"called": ["Salt and Pepper", "Hustle and Bustle", "Hither and Yon"], "is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
-  "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
-  "penguin": {"is": "little_penguin", "who": "norris", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
+  "tree_frog": {"called": ["Gulp", "Ripple", "Bogart"], "is": "tree_frog", "likes": ["taro", "nest_fern", "moonflower", "ginger", "blush_moonflower", "plum_ginger"], "glad": "{name} has turned round in the water to face you. For a frog that's a parade."},
+  "gull": {"is": "gull", "who": "sid", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut", "mango", "starfruit"], "glad": "{name} says one word, loudly. It's a kind one."},
+  "water_dragon": {"called": ["Basker", "Slate", "Duchess"], "is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana", "coral_daisy", "fig", "papaya"], "glad": "{name} does a push-up at you. That one was meant."},
+  "honeyeater": {"called": ["Salt and Pepper", "Hustle and Bustle", "Hither and Yon"], "is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger", "plum_ginger", "boronia", "white_boronia"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
+  "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus", "mango", "fig", "lychee", "papaya"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
+  "penguin": {"is": "little_penguin", "who": "norris", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy", "sky_daisy", "lagoon_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
  },
  "ages": {"little": "Little", "young": "Half grown", "grown": "Grown"},
  "say": {
@@ -57,6 +57,12 @@
   "brought": "{name} was sitting on something for you: {thing}. It's in your satchel.",
   "learnt_pick": "{name} has been watching you pick, and would like to help. It only will if you say so on its page.",
   "learnt_water": "{name} has been watching you water, and has wet feet and a plan. It would like to do that now and then.",
+  "learnt_carry": "{name} has been watching you load and unload, and has practised with a stick. It would like to carry now and then.",
+  "learnt_carry_too": "{name} knows how to carry now, from watching you. It's busy as it is, but you can change that on its page.",
+  "carries_in": "{name} found a load of {of} nobody needed just now, and has put it to use.",
+  "carries_out": "{name} has carried the {of} to the storehouse, and only stopped to look at you twice.",
+  "carries_you": "{name} has brought you the {of}, one careful step at a time.",
+  "carrying": ["{name} would wave, but look.", "{name} walks a little taller now that you've seen it."],
   "job_from": "{name} has been following {other} about all day, and does what {other} does now.",
   "born": "There's somebody in the nest, looking out over the edge. {name} has {parent} for family, and now you.",
   "egg": "{parent} has been in the clay nest, and left something. Go and see.",
@@ -121,7 +127,7 @@
   "days": "What has happened",
   "change_name": "Change the name",
   "job": "What it does here",
-  "jobs": {"pick": "Picks what is ripe", "water": "Waters what is thirsty", "": "Nothing in particular"},
+  "jobs": {"pick": "Picks what is ripe", "water": "Waters what is thirsty", "carry": "Carries for the machines", "": "Nothing in particular"},
   "postcard": "Send a postcard",
   "portrait": "A family portrait",
   "portrait_lines": ["All of us", "Nobody blinked", "Everybody who lives here", "This is home"],

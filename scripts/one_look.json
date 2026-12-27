@@ -118,5 +118,17 @@
   "colour": 27.1,
   "loudest": 58.6,
   "black": 10.4
+ },
+ "terraces day": {
+  "light": 59.0,
+  "colour": 39.5,
+  "loudest": 52.2,
+  "black": 0.0
+ },
+ "terraces night": {
+  "light": 24.4,
+  "colour": 20.2,
+  "loudest": 30.0,
+  "black": 3.7
  }
 }

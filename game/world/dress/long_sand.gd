@@ -48,7 +48,7 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 			[Vector2(-5.75, 2.2), Vector3(0.9, 4.9, 0.8)], [Vector2(-7.5, 0.5), Vector3(-1.3, 5.2, -0.6)],
 			[Vector2(-6.5, -3.5), Vector3(-0.9, 5.0, -0.9)], [Vector2(6.5, -2.5), Vector3(0.6, 5.0, -1.0)], [Vector2(5.5, -4.5), Vector3(0.5, 5.9, -0.9)]]:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
-		_palm(nature, foot, p[1])
+		_palm(nature, foot, p[1], shore, [Vector2i(13, 11)] if foot.x == 6.35 else [])
 		shore.block(Shore.tile_under(foot.x, foot.z))
 		shore.kinds[Shore.tile_under(foot.x, foot.z)] = "palm"
 	# Behind the beach and along the coast to the left. What is on the right is in far_sand.gd.
@@ -56,17 +56,33 @@ static func _palms(shore: Shore, nature: Nature) -> void:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
 		_palm(nature, foot, p[1])
 	var corner := Vector3(-7.0, shore.floor_at(-7.0, -7.2), -7.2)
-	BeachModels.pandanus(nature.tall, corner, 1.25)
-	nature.stands(corner)
+	_pandanus(shore, nature, corner, 1.25, [Vector2i(0, 0)])
 	for t: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(13, 11)]:
 		shore.block(t)
 		shore.kinds[t] = "palm" if t.x == 13 else "pandanus"
 
 
-## A palm whose crown ends up about at `lean` from its foot.
-static func _palm(nature: Nature, foot: Vector3, lean: Vector3) -> void:
+## A palm whose crown ends up about at `lean` from its foot. With a `shore` it is one that can be picked from, and a touch on
+## `tiles` means it as well as one on its own.
+static func _palm(nature: Nature, foot: Vector3, lean: Vector3, shore: Shore = null, tiles: Array = []) -> void:
 	var over := Vector2(lean.x, lean.z).length() > 1.45
-	nature.put("palm_lean" if over else "palm_tall", foot, -atan2(lean.z, lean.x), lean.y / (3.7 if over else 4.4), Nature.SINKS, Color.WHITE.lerp(Color("e6d9b8"), nature.rng.randf() * 0.5))
+	var id := "palm_lean" if over else "palm_tall"
+	var turn := -atan2(lean.z, lean.x)
+	var size := lean.y / (3.7 if over else 4.4)
+	var tint := Color.WHITE.lerp(Color("e6d9b8"), nature.rng.randf() * 0.5)
+	if shore == null:
+		nature.put(id, foot, turn, size, Nature.SINKS, tint)
+		return
+	nature.put_bearing(id, foot, turn, size, tint)
+	shore.bearing(foot, nature.nuts(), tiles)
+
+
+static func _pandanus(shore: Shore, nature: Nature, foot: Vector3, size: float, tiles: Array = []) -> void:
+	BeachModels.pandanus(nature.tall, foot, size)
+	nature.stands(foot)
+	var fruit := foot + BeachModels.PANDANUS_FRUIT * size
+	nature.hangs(fruit, 0.32 * size)
+	shore.bearing(foot, fruit, tiles)
 
 
 ## Rock standing in the shallows, with clear water left in the top of it and small lives round the edge.

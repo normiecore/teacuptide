@@ -283,6 +283,38 @@ func case_through_to_the_next_place() -> void:
 
 
 ## "Over here, by me" is no help from somebody behind the camera.
+## The line left people with their back to the door of the old shell, or to the gap, and nothing but sea in the picture.
+func case_the_line_shows_what_it_led_to() -> void:
+	for at: String in ["spot:front_door", "secret"]:
+		await home_at("grass_shoulder", func(s: Dictionary) -> void:
+			s.steps_seen.append_array(["got", "went"])
+			if at != "secret":
+				s.secrets = ["s_teapot", "s_old_shell"]
+				s.choices = {"c_garden": "clear"}
+				s.steps_seen.append("shell_open"))
+		await down()
+		main.arrivals.know_all()
+		var shown := 0
+		for from: Vector2i in [Vector2i(5, 11), Vector2i(12, 11), Vector2i(6, 4)]:
+			for turned: float in [0.0, 1.5, PI, -1.5]:
+				main.walker.enter(from, main.shore.at, main.shore.can_walk)
+				main.view.recentre()
+				main.view.turn = turned
+				main.view.cut()
+				main.nipper._all = [{"id": "gap" if at == "secret" else "old_house", "at": at, "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}]
+				main.nipper.idea = main.nipper._all[0]
+				main.nipper._pick = 0
+				check(main.nipper._walk_there(), "they set off")
+				await until(func() -> bool: return not main.walker.is_walking(), "and get there", 20.0)
+				var goal: Vector3 = main.shore.global_transform * main.shore.at(main.shore.spot(at.trim_prefix("spot:"))) + Vector3(0, 0.6, 0)
+				await wait(3.5)
+				var on: Vector2 = main.view.unproject_position(goal)
+				check(not main.view.is_position_behind(goal) and Rect2(20, 60, 350, 640).has_point(on), "%s from %s, view at %.1f, lies in the picture: %s" % [at, from, turned, on])
+				await picture("led_%s_%d_%d" % [at.trim_prefix("spot:"), from.x, int(turned * 10.0)])
+				shown += int(main.shore.shows_front(at, main.view.global_position))
+		check(shown >= 11, "%s shows its front from %d of 12, and the crab's legs can be in the way of one" % [at, shown])
+
+
 func case_by_me_only_in_sight() -> void:
 	for sees: bool in [true, false]:
 		await home_at("river_mouth", func(s: Dictionary) -> void: s.steps_seen.append("got"))

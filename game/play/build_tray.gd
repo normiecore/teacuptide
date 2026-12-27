@@ -13,10 +13,10 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
-	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
+	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glazed_nagashi": "Cream", "wall_glazed_longquan": "Longquan", "wall_glazed_jun": "Jun", "wall_glazed_kashan": "Turquoise", "wall_glazed_hares_fur": "Hare's fur", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "brick_path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
-	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
+	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glazed_nagashi": "stone", "wall_glazed_longquan": "stone", "wall_glazed_jun": "stone", "wall_glazed_kashan": "stone", "wall_glazed_hares_fur": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
 const THINGS := 4  ## The tab for what stands about, and the only one in a room.
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
@@ -164,7 +164,7 @@ func _settle() -> void:
 func choices() -> Array:
 	match tab:
 		1:
-			var walls := House.WALLS.map(func(id: String) -> String: return "wall_" + id)
+			var walls := House.walls(game.sim).map(func(id: String) -> String: return "wall_" + id)
 			if is_high():  # After those everybody can make, so that it's seen without pulling.
 				walls.insert(4, House.BALCONY)
 			if is_removing() and has_floors():  # First, so that it's seen at once.
@@ -286,6 +286,8 @@ func takes(event: InputEvent) -> bool:
 			if event is InputEventScreenTouch:
 				if tab == 0 and not is_removing() and not Land.can_grow(game.sim):  # It was the edge they touched, most likely.
 					game.hud.say(game.words.hints.land_all if Land.map(game.sim).size() < Land.MOST else no_more_ground(), 5.0)
+				elif is_high() and not _cabin_at(event.position).is_empty():
+					game.hud.say(game.words.hints.house_own, 5.0)
 				else:
 					_say_how()
 	if event.index != _finger:
@@ -612,10 +614,18 @@ func _drop_stroke() -> void:
 
 func _finish() -> void:
 	var before := BuildUndo.look(game.sim)
+	var fresh := stroke.tiles.filter(func(t: Vector2i) -> bool: return not House.is_room(game.sim, t)) if what.begins_with("wall_") else []
+	var met: Array = House.plan(game.sim).joins.keys()
 	var done := stroke.finish(game.sim, game.clock.now())
 	undo.keep(game.sim, before)
 	game.on_walls.sweep()
 	var why := _why()
+	var out := _make_way(fresh.filter(func(t: Vector2i) -> bool: return t in done))
+	if out != "":
+		why = out if why == "" else out + " " + why
+	for uid: int in House.plan(game.sim).joins:
+		if uid not in met and why in ["", out]:
+			why += (" " if why != "" else "") + game.words.hints.house_joined % game.content.name_of(game.sim.by_uid(uid).id).get_slice(" ", 0).to_lower()
 	_drop_stroke()
 	if not done.is_empty():
 		game.sim.mark_seen("ground_drawn")
@@ -644,6 +654,20 @@ func _finish() -> void:
 	if why != "":
 		game.hud.say(why, 4.0)
 	_mark_out()
+
+
+## What grew where there is a room now goes out into the garden, with the same Undo as the room. Returns what to say of it.
+func _make_way(tiles: Array) -> String:
+	var plan := House.moves_out(game.sim, tiles)
+	if plan.moves.is_empty() and plan.stow.is_empty() or things._is_busy_there(plan.moves):
+		return ""
+	game.home.refresh()
+	things._carry_out(plan)
+	undo.join_before()
+	var hints: Dictionary = game.words.hints
+	if plan.stow.is_empty():
+		return hints.house_plant_out % game.content.name_of(plan.moves[0].thing.id).to_lower() if plan.moves.size() == 1 else hints.house_plants_out
+	return hints.house_plants_kept if plan.moves.is_empty() else hints.house_plants_both
 
 
 ## The last thing drawn is as it was before, and what it took or gave with it.
@@ -679,7 +703,7 @@ func go_back() -> void:
 func no_more_ground() -> String:
 	var said: Dictionary = game.words.hints.ground_most
 	var squares := House.map(game.sim).size()
-	return said.room if squares == 0 else said.up if squares < House.MOST else said.full
+	return said.room if squares == 0 else said.up if squares < Grown.houses(game.sim.state.home.terraces) else said.full
 
 
 ## Why some of it was not drawn, if the player would wonder.
@@ -993,7 +1017,7 @@ func _purse() -> Array:
 			return game.content.objects[what].cost.keys()
 		return Materials.PLAIN + (["planks"] if Groundwork.needs_planks(game.sim) or int(game.sim.state.bag.materials.get("planks", 0)) > 0 else [])
 	var kinds := House.cost_of(_brush()).keys()
-	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND) else Materials.PLAIN
+	return kinds if kinds.any(func(m: String) -> bool: return m in Materials.FOUND + Materials.MADE) else Materials.PLAIN
 
 
 ## A gable, and an arrow down through it.
@@ -1035,7 +1059,7 @@ func _price(id: String) -> String:
 	if id in Groundwork.PIECES:
 		var stored: int = game.sim.stored_count(id)
 		var about: Dictionary = game.content.objects[id]
-		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(about.cost), int(about.gives)]
+		return "%d ready" % stored if stored > 0 else "%s = %d" % [Satchel.list(Either.price(game.sim, id)), int(about.gives)]
 	return Satchel.list(_wants(id))
 
 

@@ -260,8 +260,8 @@ func case_no_butterflies_on_washing_that_is_not_there() -> void:
 	s.tides.merge({"now": "butterflies", "drawn_utc": GameClock.time(), "done": false}, true)
 	await open_home(s)
 	check(Tides.waiting(sim) == "butterflies", "with a line up, they are on their way")
-	for item: Dictionary in s.home.items:
-		if item.id == "washing_line":
+	for item: Dictionary in s.home.items.duplicate():
+		if Sizes.kind(item.id) == "washing_line":
 			sim.put_away(sim.by_uid(int(item.uid)))
 	main.home.refresh()
 	for i in 40:

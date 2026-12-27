@@ -42,7 +42,7 @@ func _animate_whale(dt: float) -> void:
 	game._whale.visible = not game._whale_hidden
 	game.crab.look_at_point(game._whale.position, 1.0)
 	# Let the shadow cross the garden first, then look up. Not from under a finger that is on the satchel.
-	if not game._whale_hidden and game._whale_t > 11.0 and game._whale_t < 27.0 and game.mode in [game.Mode.HOME, game.Mode.LOOKING] and game.view.shot != "whale" and not game.hands.busy() and not game.build.on and not game.hud.is_open() and not game.postcards.is_open() \
+	if not game._whale_hidden and game._whale_t > 11.0 and game._whale_t < 27.0 and game.mode in [game.Mode.HOME, game.Mode.LOOKING] and game.view.shot != "whale" and not game.hands.busy() and not game.build.on and not game.showing.is_on() and not game.hud.is_open() and not game.postcards.is_open() \
 			and game.trying.id == "" and not game.satchel._touching:
 		game.hud.close()
 		game.view.shot = "whale"

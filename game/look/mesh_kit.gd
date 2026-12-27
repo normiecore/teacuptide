@@ -27,6 +27,7 @@ var usual := "clay"  ## What the kit takes a part for when it can't tell.
 var stuff_at := Callable()  ## For a sheet made of more than one thing: takes (u, v, point) and gives the name. Clear it afterwards.
 var ground := NAN  ## Set to the height of the top when drawing ground, so that neighbouring pieces join without a seam.
 var rng := RandomNumberGenerator.new()
+var first := 0  ## Added to the order of every part, so that several drawings in one go up one after another.
 var _outlined := 0  ## How many of the corners the outline has seen.
 var _marks := []  ## Where each part begins: first point, order, how.
 
@@ -37,7 +38,7 @@ func _init(seed_value := 1) -> void:
 
 ## What is drawn from here on goes in as step `order` when the thing is put together, in the manner of `how`.
 func part(order: int, how: String) -> void:
-	_marks.append([points.size(), order, how])
+	_marks.append([points.size(), first + order, how])
 
 
 ## The finished mesh cut into the parts marked while drawing, in order: {how, mesh, box}. The improved copy has other

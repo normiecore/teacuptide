@@ -4,7 +4,7 @@
     scripts/test.py                 everything, as the checks on GitHub do (about 20 minutes on four cores)
     scripts/test.py play tide       only the tests with these in their names
     scripts/test.py --failed        only what failed last time
-    scripts/test.py --part 2/6      the second of six shares that take about equally long, for six machines
+    scripts/test.py --part 2/8      the second of eight shares that take about equally long, for eight machines
     ... | scripts/test.py --learn   how long each takes, from the lines a run printed. See TIMES
     scripts/test.py --soak 4        every played test with four other seeds, each at another time of day
     scripts/test.py --stranger      before a build: touches everything, puts it back, and runs errands ashore (tests/stranger.gd)

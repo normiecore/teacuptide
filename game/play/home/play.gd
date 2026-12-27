@@ -5,7 +5,7 @@ extends HomeSet
 
 const Models := preload("res://look/models/home/play.gd")
 const LIVE := ["pinwheel", "weathervane", "kite", "gramophone", "music_box"]  ## These move by themselves.
-const NOTES := [0, 2, 4, 7, 9, 12, 14, 16]  ## The marimba's bars, in semitones above C. No two of them clash.
+const NOTES := HomeTune.SCALE  ## The marimba's bars, in semitones above C. No two of them clash.
 const HUMS := [[0, 7, 12, 16, 19], [-3, 4, 9, 12, 16], [5, 9, 12, 16, 21], [-5, 2, 7, 11, 14]]
 const GLIDE := 0.9  ## Seconds the kite takes to go up, and to come down again.
 const BUBBLES := 12
@@ -65,6 +65,8 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			_come(thing, "pat")
 			if thing.id == "drum":
 				_once("drum")
+			else:  # What it plays can be kept: Tune lies beside it.
+				game.hands.keep_warm(int(thing.uid))
 		"music_box": go_to(thing, _wind_up.bind(thing))
 		"kite": _toggle_kite(thing)
 		"weathervane": _read_vane(thing)
@@ -463,8 +465,22 @@ func _wind_up(box: Dictionary) -> void:
 		_later(i * 0.11, "tap", 1.5 + i * 0.1, 0.45)
 	if part_of(box, "key"):
 		part_of(box, "key").create_tween().tween_property(part_of(box, "key"), "rotation:x", -TAU, 0.6).as_relative()
-	_play(box, WOUND, 1, 0.75)
-	_once("music_box", 4.0)
+	if HomeTune.has(game.sim):
+		_play_ours(box, 0.75)
+		_once("music_box_ours", 4.0)
+	else:
+		_play(box, WOUND, 1, 0.75)
+		_once("music_box", 4.0)
+
+
+## It has learnt the tune of the home (core/home_tune.gd), and plays that for as long as there is one.
+func _play_ours(box: Dictionary, wait: float) -> void:
+	var beat := 0.36
+	var all := HomeTune.STEPS * 2.0
+	var notes := HomeTune.boxed(HomeTune.notes(game.sim)).map(func(n: Array) -> Array:
+		return [wait + n[0] * beat * (1.0 + 0.30 * pow(n[0] / all, 4.0)), _voice("music_box", "note"), n[1], n[2]])
+	_song = {"uid": int(box.uid), "notes": notes, "at": 0.0, "until": notes[-1][0] + 1.6}
+	game.sound.stop_tune()
 
 
 # --- The ball ---------------------------------------------------------------------------------------------------------
@@ -941,4 +957,5 @@ func _lift(event: InputEventScreenTouch) -> void:
 		var thing: Dictionary = game.sim.by_uid(_playing)
 		if not thing.is_empty():
 			_come(thing, "pat")
+			game.hands.keep_warm(int(thing.uid))
 	_let_be()

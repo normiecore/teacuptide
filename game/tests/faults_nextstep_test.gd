@@ -9,7 +9,7 @@ func calm(items := []) -> void:
 	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
 	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
 	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.bag.materials = {"driftwood": 10, "stone": 10, "fibre": 10}
 	s.bag.stored_items = []
@@ -346,6 +346,9 @@ func case_each_material_says_what_it_is() -> void:
 		var said: String = main.hud.toast_text()
 		check(thing.under == "7" and thing.name.length() > 3, "%s has a name and a number: %s, %s" % [m, thing.name, thing.under])
 		var where: String = main.where_from(m)
+		if Materials.SPECIAL.has(m):  # There is only ever one, so nothing sends anybody out for more once it is found.
+			check(said.begins_with(main.words.home.stuff[m]) and where == "", "%s says what it is for, and no more: %s" % [m, said])
+			continue
 		check(said.begins_with(main.words.home.stuff[m]) and where.length() > 12 and where in said, "%s says what it is for and where it is found: %s" % [m, said])
 
 

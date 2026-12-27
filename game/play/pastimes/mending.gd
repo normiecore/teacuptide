@@ -2,6 +2,9 @@ extends Pastime
 ## Mending plates. The pieces of one broken plate lie round its place on a low table, already the right way round. Slide
 ## one near where it belongs and it settles in, and gold runs along the join. Whatever is left lying stays there for good.
 ##
+## It is mended at the tray in the garden, or with a small one stood on the workbench (play/home/craft.gd). Both show the same
+## plate, and it lies wherever the player is mending it.
+##
 ## Kept: {plates: [ids of the mended ones, oldest first], open, at: [[x, z] or null for a piece in its place], order, told}.
 ## How many are mended says which plate comes next and how it broke, so the same painting never breaks the same way twice.
 
@@ -14,12 +17,15 @@ const REACH := 26.0  ## Points round a piece that still count as touching it.
 const LEFT := 0.300  ## The board that shows, either side of the middle.
 const FAR := -0.325
 const CLOSE := 0.436
+const AT_BENCH := 0.70  ## How large the tray is on the workbench, where the boat leaves so much room.
 const RUN := 0.17  ## Metres of gold in a second.
 
 enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }
 
 var now := Now.MENDING
 var _base: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
+var _bench := {}  ## The workbench it is mended at: {uid, at, turn}. Nothing at the tray in the garden.
+var _on_bench: Node3D  ## The tray there.
 var _still: MeshInstance3D  ## The pieces as they were left, drawn as one while nobody is mending.
 var _under_them: MeshInstance3D  ## The dark along the edges of the loose ones.
 var _view := {}  ## The view asked for, turned with the table as the crab sways.
@@ -51,6 +57,7 @@ var _notes := []
 
 
 func begin() -> void:
+	_off_the_bench()
 	_check()
 	_number = -1
 	if is_instance_valid(_base):  # Laid out again from what was kept.
@@ -95,10 +102,42 @@ func _thing() -> Dictionary:
 func _tray() -> Node3D:
 	if game.home == null or game.together.away.on():
 		return null
+	if not _bench.is_empty():
+		return _tray_on_bench()
 	var item := _thing()
 	if item.is_empty() or not game.home.things.has(int(item.uid)):
 		return null
 	return game.home.things[int(item.uid)]
+
+
+## Begins at a workbench. `at` is where on it the tray stands, and `turn` which way its front looks there.
+func start_at(uid: int, at: Vector3, turn: float) -> void:
+	_bench = {"uid": uid, "at": at, "turn": turn}
+	start()
+
+
+func _tray_on_bench() -> Node3D:
+	var bench: Node3D = game.home.things.get(_bench.uid)
+	if bench == null:
+		return null
+	if not is_instance_valid(_on_bench) or _on_bench.is_queued_for_deletion() or _on_bench.get_parent() != bench:
+		_on_bench = Node3D.new()
+		bench.add_child(_on_bench)
+		_on_bench.transform = Transform3D(Basis(Vector3.UP, _bench.turn).scaled(Vector3.ONE * AT_BENCH), _bench.at)
+		game.look.put_mesh(ObjectModels.whole(TRAY), _on_bench)
+	return _on_bench
+
+
+## What lay on the bench goes, and the tray in the garden, if there is one, is laid out with it again.
+func _off_the_bench() -> void:
+	if _bench.is_empty():
+		return
+	_bench = {}
+	if is_instance_valid(_on_bench):
+		_on_bench.queue_free()
+		if is_instance_valid(_base):
+			_base.queue_free()
+	_on_bench = null
 
 
 func brings() -> String:
@@ -400,7 +439,7 @@ func began() -> void:
 	look_from = {"at": func() -> Vector3:
 		var tray := _tray()
 		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.078) if tray else game.person.global_position,
-		"yaw": _yaw(), "pitch": 1.4, "distance": 1.8, "fov": 41.0, "lift": 0.0}
+		"yaw": _yaw(), "pitch": 1.4, "distance": 1.8 * (1.0 if _bench.is_empty() else AT_BENCH), "fov": 41.0, "lift": 0.0}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
@@ -422,6 +461,11 @@ func _set_to_work() -> void:
 
 
 func ended() -> void:
+	_put_down()
+	_off_the_bench()
+
+
+func _put_down() -> void:
 	if _held >= 0 and is_instance_valid(_pieces[_held]):
 		_let_go()
 	if not is_instance_valid(_base) or _base.is_queued_for_deletion():

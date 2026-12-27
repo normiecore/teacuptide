@@ -66,7 +66,7 @@ const WATERED := 0.25  ## Of what is left of a stage, as at home.
 
 
 static func suits(sim: Sim, place: String, id: String) -> bool:
-	return sim.content.plants.has(id) and (sim.content.plants[id].area in HARDY or step(sim, place) >= SHELTER)
+	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and (sim.content.plants[id].area in HARDY or step(sim, place) >= SHELTER)
 
 
 static func grown(sim: Sim, place: String, now: float) -> Array:

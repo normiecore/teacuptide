@@ -17,6 +17,7 @@ const RIM := {"driftwood": Color("d8b27a"), "clay": Color("e6c49a"), "copper": C
 const PAINT := {"channel_driftwood": RIM.driftwood, "channel_clay": RIM.clay, "channel_copper": RIM.copper,
 	"reed_nest": RIM.reeds, "bark_hollow": RIM.bark, "sandstone_bank": RIM.sandstone, "wax_lamp": RIM.wax, "copper_bell": RIM.copper, "glasshouse": RIM.glass}
 const SOIL := {"glasshouse": 0.20}
+const CEILING := {"glasshouse": 1.35}
 const LAMPS := {"wax_lamp": [Vector3(0, 0.50, 0.06), 0.85]}
 const MOVES := {"copper_bell": {"bell": BELL}}
 const BELL := Vector3(0, 1.13, 0)  ## What the bell swings from.

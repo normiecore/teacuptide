@@ -1,0 +1,266 @@
+{
+ "loves": {
+  "walter": {
+   "plant": "ginger",
+   "hint": "There's red flowers at both ends of this pool. Can I see either one from the bath? I can't. I'm fine.",
+   "planted": [
+    "Well, look at that. A view.",
+    "I'm fine. It's the steam."
+   ],
+   "later": [
+    "I say good morning to it. It doesn't say it's fine. It just gets on."
+   ],
+   "after": [
+    {
+     "chapter": "walter:bath"
+    },
+    {
+     "not": [
+      {
+       "chapter": "walter:after"
+      },
+      {
+       "chose": "walter:home",
+       "is": "crab"
+      }
+     ]
+    }
+   ]
+  },
+  "pearl": {
+   "plant": "moonflower",
+   "hint": "There's a flower that only bothers once it's dark. It's the only one with any sense.",
+   "planted": [
+    "White. And it waits for the evening, like a professional.",
+    "You can put it where I can see it. I didn't say thank you. I'm about to."
+   ],
+   "later": [
+    "It opened in the middle of my second song. I've had worse audiences."
+   ],
+   "after": [
+    {
+     "chapter": "pearl:met"
+    },
+    {
+     "not": [
+      {
+       "chapter": "walter:after"
+      },
+      {
+       "chose": "walter:home",
+       "is": "crab"
+      }
+     ]
+    }
+   ]
+  },
+  "monty": {
+   "plant": "blue_glory",
+   "hint": "I've seen purple called blue. I've seen grey called blue. I walked out both times.",
+   "planted": [
+    "That's blue. Nobody speak.",
+    "That's blue all the way down."
+   ],
+   "later": [
+    "It opens, and I bow. Or I bow, and it opens. One of us started it."
+   ],
+   "after": [
+    {
+     "chapter": "monty:wants"
+    }
+   ]
+  },
+  "button": {
+   "plant": "grass_tree",
+   "hint": "There's a thing called a grass tree. Which IS it, though? I've asked five people.",
+   "planted": [
+    "You brought an actual one! It's both. Look at it! It's BOTH!",
+    "I'm putting that on the list."
+   ],
+   "later": [
+    "We're having a race, me and the grass tree. Who gets tallest. It's very slow. So am I. It's close."
+   ],
+   "after": [
+    {
+     "chapter": "button:wants"
+    },
+    {
+     "not": [
+      {
+       "chapter": "button:fall"
+      },
+      {
+       "not": [
+        {
+         "chapter": "button:up"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "doris": {
+   "plant": "silver_grass",
+   "hint": "I like a grass with a bit of silver in it. Good straight roots. They hold a ceiling up and they don't chat.",
+   "planted": [
+    "Oh, that's a proper one. I'll have that by my door, up top. It'll hold the kitchen up.",
+    "If you hear a thump, that's me, telling it where to go."
+   ],
+   "later": [
+    "There's a root come through over the kettle. I hang the tea towel on it."
+   ],
+   "after": [
+    {
+     "chapter": "doris:wants"
+    }
+   ]
+  },
+  "agnes": {
+   "plant": "beach_glory",
+   "hint": "There was a purple flower along the top of this bank once. It kept the sand where it was. I liked that in it.",
+   "planted": [
+    "That's the one. It goes along the ground and it gets there in the end.",
+    "I've never seen what the hurry was."
+   ],
+   "later": [
+    "It's got a bit further since I was last up. So have I."
+   ],
+   "after": [
+    {
+     "chapter": "agnes:met"
+    }
+   ]
+  },
+  "norris": {
+   "plant": "coast_rosemary",
+   "hint": "There's a grey bush up on the headland. Out in all weathers, same place every day. I respect that.",
+   "planted": [
+    "It's grey. Mostly. I can overlook the flowers.",
+    "I'll say good morning to it. At six."
+   ],
+   "later": [
+    "It's never once been late. I've checked. I can't say that about anybody else here."
+   ],
+   "after": [
+    {
+     "chapter": "norris:met"
+    },
+    {
+     "not": [
+      {
+       "chapter": "norris:ice"
+      },
+      {
+       "not": [
+        {
+         "chapter": "norris:told"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ingrid": {
+   "plant": "paper_daisy",
+   "hint": "Is there anything on land that's dry? Everything here's wet! Even the dry things are wet!",
+   "planted": [
+    "It rustles! It's a flower and it RUSTLES! It's like getting a letter!",
+    "~ The seal opens one eye. Ingrid says he loves it."
+   ],
+   "later": [
+    "I told it a secret, and it rustled. So that's out."
+   ],
+   "after": [
+    {
+     "chapter": "ingrid:met"
+    }
+   ]
+  },
+  "marram": {
+   "plant": "lilly_pilly",
+   "hint": "My mum had a berry tree by the door. Little pink ones. You could smell when it was dinner.",
+   "planted": [
+    "Pink berries. By the door. No, I'm not. It's the wind. Have you eaten?"
+   ],
+   "later": [
+    "One berry each, and one for whoever turns up. Burr's had four. I was counting."
+   ],
+   "after": [
+    {
+     "chapter": "marram:met"
+    },
+    {
+     "not": [
+      {
+       "chapter": "marram:short"
+      },
+      {
+       "not": [
+        {
+         "heard": "marram:short"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "nettle": {
+   "plant": "finger_lime",
+   "hint": "There's a fruit like a little finger, and it's so sour your ears go in. I think about it a lot.",
+   "planted": [
+    "It's the finger one! Burr, shut your eyes and open your mouth. It's a present."
+   ],
+   "later": [
+    "I've done everybody now. Mum's face was the best. She went back for another one."
+   ],
+   "after": [
+    {
+     "chapter": "nettle:met"
+    },
+    {
+     "not": [
+      {
+       "chapter": "nettle:hand"
+      },
+      {
+       "not": [
+        {
+         "heard": "nettle:hand"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "sid": {
+   "plant": "sea_spinach",
+   "hint": "That green stuff that grows on beaches. Horrible. I've had it twice. I was checking.",
+   "planted": [
+    "What's that for? I don't want it.",
+    "Leave it there. Where I don't want it."
+   ],
+   "later": [
+    "~ There's a row of neat bites along the sea spinach.",
+    "That's wind."
+   ],
+   "after": [
+    {
+     "chapter": "sid:rude"
+    }
+   ],
+   "touched": "{thing}. Sid says it isn't his."
+  }
+ },
+ "wrong": {
+  "any": "~ {name} looks at it from both sides, says it's very nice, and gives it back.",
+  "monty": "Nearly. I've had a whole career of nearly.",
+  "sid": "That's a plant. I've seen one. Take it away.",
+  "ingrid": "~ Ingrid shouts hello to it, asks how it's been, and gives it back.",
+  "button": "I don't know what that is! Can I hold it? ...You can have it back now.",
+  "keith": "~ Keith looks at the plant. He gives it the same look he gives you."
+ }
+}

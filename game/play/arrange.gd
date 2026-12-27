@@ -12,10 +12,11 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "door": "Doorway", "fill": "Fill in", "size": "Size",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "door": Color("c9793f"), "fill": Color("c9793f"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a")}
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -130,8 +131,13 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.building \
+	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and (not game.hud.is_open() or _is_offer()) and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
+
+
+## Buttons beside somebody stay while that one is talking, unless the view has gone up close.
+func _is_offer() -> bool:
+	return _away.has("offers") and game.hud.has_bubble() and not game.close.has_view()
 
 
 ## At once, for when something else has begun.
@@ -159,8 +165,11 @@ func clear() -> void:
 func _fill() -> void:
 	var thing: Dictionary = game.sim.by_uid(_uid)
 	var want := []
-	if _uid == AWAY:
-		want.append({"kind": "back"})
+	if _uid == AWAY and _away.has("offers"):
+		for offer: Array in _away.offers:
+			want.append({"kind": offer[0], "do": offer[2]})
+	elif _uid == AWAY:
+		want.append({"kind": _away.get("kind", "back")})
 	elif thing.is_empty():
 		pass
 	elif _is_moving():
@@ -173,16 +182,36 @@ func _fill() -> void:
 		for id: String in Colours.known(game.sim):
 			want.append({"kind": "dab", "id": id})
 	elif _sizes:
-		for size: Dictionary in Sizes.of(thing.id):
+		for size: Dictionary in Sizes.open(game.sim, thing.id):
 			want.append({"kind": "one", "id": size.id, "faint": size.id != thing.id and (Sizes.place(game.sim, thing, size.id) == null or not Sizes.short(game.sim, thing.id, size.id).is_empty())})
 		if _is_changed(_uid):
 			want.append({"kind": "back"})
 	else:
 		if not thing.has("stage"):
+			for offer: Array in game.tea_guests.offers(thing) + game.furniture.sets.hung.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
+			for offer: Array in game.furniture.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
+			if game.stages.can_build(thing):
+				want.append({"kind": "build"})
+			if Wheel.has_belt(thing):
+				want.append({"kind": "belt"})
+			if thing.id == ClayThings.FOUNTAIN:
+				want.append({"kind": "flow"})
 			if game.wash_day.can_wash(thing):
 				want.append({"kind": "wash"})
-			if game.uses.holds_any(thing):
+			for offer: Array in game.furniture.sets.boxes.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
+			if game.wash_day.can_strip(thing):
+				want.append({"kind": "strip"})
+			if game.wash_day.can_make(thing):
+				want.append({"kind": "make"})
+			if thing.id == HomeTune.PLAYED_ON:
+				want.append({"kind": "tune"})
+			if game.uses.holds_any(thing) and not Shelf.is_shut(thing):
 				want.append({"kind": "take"})
+			if _blankets().bed_offers(thing) != "":
+				want.append({"kind": _blankets().bed_offers(thing)})
 			if Inner.is_wall(thing.id):  # It is turned by carrying it to another line.
 				var kind := Inner.kind_at(game.sim, Sim.tile_of(thing), int(thing.turn))
 				if kind != "":
@@ -191,14 +220,18 @@ func _fill() -> void:
 				want.append({"kind": "turn"})
 			if can_colour(thing) and not Colours.known(game.sim).is_empty():
 				want.append({"kind": "colour"})
-			if not Sizes.of(thing.id).is_empty():
+			if game.furniture.sets.craft.flowers.offers(thing):
+				want.append({"kind": "flowers"})
+			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
-			if can_more(thing.id):
+			if can_more(thing.id, thing):
 				want.append({"kind": "another"})
 			elif _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
 			if can_stow(thing) and not game.sim.is_first_visit() and not _is_new(_uid):  # Put back does that for what is new.
 				want.append({"kind": "stow"})
+				if Layered.can_part(thing):
+					want.append({"kind": "apart"})
 		elif _is_tending(_uid):
 			if rest().size() >= REST:
 				want.append({"kind": "rest"})
@@ -207,6 +240,10 @@ func _fill() -> void:
 		elif not game.sim.is_first_visit() and not _is_new(_uid):
 			want.append({"kind": "move"})
 			want.append({"kind": "dig"})
+			if can_feed(thing):
+				want.append({"kind": "feed"})
+			if has_uses(thing):
+				want.append({"kind": "uses"})
 		if _undo_of == _uid or _is_changed(_uid) or game.space.can_undo(_uid) or _is_new(_uid) or _is_picked(_uid):
 			want.append({"kind": "back"})
 	var had := tokens.duplicate()
@@ -221,10 +258,19 @@ func _fill() -> void:
 		_side = ""
 
 
+## Whoever knows about blankets (play/scarf_tray.gd).
+func _blankets() -> ScarfTray:
+	return game.pastimes.named("knitting").tray
+
+
 ## What has just come out of the satchel is put back there. What was only moved hops to where it stood, which is Undo, as in Build.
 func _says(token: Dictionary) -> String:
 	if token.kind == "one":
 		return Sizes.about(token.id).says
+	if token.kind == "belt" and not Wheel.is_belt_on(game.sim.by_uid(_uid)):
+		return "Belt on"
+	if token.kind == "flow" and not ClayThings.runs(game.sim.by_uid(_uid)):
+		return "Water on"
 	return "Undo" if token.kind == "back" and not _is_new(_uid) and not _is_picked(_uid) else SAYS.get(token.kind, "")
 
 
@@ -237,10 +283,10 @@ static func can_colour(thing: Dictionary) -> bool:
 	return not thing.is_empty() and not thing.has("stage") and ObjectModels.paint(thing.id) != null
 
 
-## Whether there could be another of these at once, from the satchel or from materials.
-func can_more(id: String) -> bool:
+## Whether there could be another of these at once, from the satchel or from what this one was made of.
+func can_more(id: String, like: Dictionary) -> bool:
 	id = Land.more(id)
-	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id)
+	return game.sim.stored_count(id) > 0 or _is_made(id) and game.sim.can_make(id, like.get("other", false))
 
 
 func _is_made(id: String) -> bool:
@@ -299,7 +345,7 @@ func _thing_rect() -> Rect2:
 	if thing.is_empty() or not game.home.things.has(_uid):
 		return Rect2()
 	var plant := thing.has("stage")
-	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height(thing.id))
+	return _rect_of(game.home.things[_uid], thing.id if not plant else "", PlantModels.height(thing.id, int(thing.stage)) if plant else ObjectModels.height_of(thing))
 
 
 ## Below the thing, beside it or above it, in that order, and rather where nothing else is.
@@ -321,6 +367,9 @@ func _find_room() -> bool:
 		others.append(game.view.unproject_position(game.person.global_position + Vector3(0, up, 0)))
 	if game.nipper.body.visible:
 		others.append(game.view.unproject_position(game.nipper.head()))
+	if game.furniture.sets.inlay.is_laying():  # Under the pattern, in one place all the while.
+		_side = "low 0"
+		return true
 	var best := ""
 	var least := INF
 	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 else ["below", "above"]:
@@ -470,6 +519,8 @@ func lose_finger() -> void:
 ## A tap somewhere in the garden. On the pale one it lays it. Anywhere else but on the thing itself, or on something that
 ## is still being put together, all of this goes.
 func tapped(at: Vector2) -> bool:
+	if game.furniture.sets.inlay.tapped(at):  # The pattern of a table is being laid.
+		return true
 	if _is_on_ghost(at):
 		_lay_next()
 		return true
@@ -488,6 +539,11 @@ func tapped(at: Vector2) -> bool:
 
 
 func _act(token: Dictionary) -> void:
+	if _uid == AWAY and token.do.is_valid():
+		game.hud.hush()
+		_away = {}
+		token.do.call()
+		return
 	if _uid == AWAY:
 		_bring_out()
 		return
@@ -513,6 +569,14 @@ func _act(token: Dictionary) -> void:
 			game.hands.turn(thing)
 			if not lay.is_empty() and lay.after == _uid:  # The row goes on from how it stands now.
 				_look_ahead(thing, 0, Vector2i.ZERO)
+		"build":
+			game.stages.open(thing)
+		"tune":
+			game.tunes.open(thing)
+		"belt":
+			game.furniture.sets.yard.turn_belt(thing)
+		"flow":
+			game.furniture.sets.craft.clay.switch(thing)
 		"door", "fill":
 			game.furniture.sets.inner.change(thing)
 			_fill()
@@ -544,14 +608,30 @@ func _act(token: Dictionary) -> void:
 			put_back()
 		"stow":
 			put_away([thing])
+		"apart":
+			take_apart(thing)
 		"wash":
 			game.wash_day.go(thing)
+		"strip":
+			game.wash_day.strip(thing)
+		"make":
+			game.wash_day.make(thing)
 		"take":
 			game.uses.take_off(thing)
+		"cover":
+			_blankets().lay_from_bed(_uid)
+		"uncover":
+			_blankets().take_off_bed(_uid)
 		"dig":
 			game.hands.dig_up(thing)
 		"rest":
 			tend_rest()
+		"feed":
+			game.furniture.sets.garden.feed(thing)
+		"uses":
+			game.cards.open(thing.id)
+		"flowers":
+			game.furniture.sets.craft.flowers.open(thing)
 
 
 # --- What a touch asks first --------------------------------------------------------------------------------------
@@ -583,7 +663,21 @@ func ask_plant(plant: Dictionary) -> void:
 	if not game.sim.is_first_visit():
 		offers.append(["move", begin_move.bind(plant)])
 		offers.append(["dig", game.hands.dig_up.bind(plant)])
+		if can_feed(plant):
+			offers.append(["feed", game.furniture.sets.garden.feed.bind(plant)])
+		if has_uses(plant):
+			offers.append(["uses", game.cards.open.bind(plant.id)])
 	ask(plant, offers)
+
+
+## Whether there is dark soil on a leaf heap for this plant.
+func can_feed(plant: Dictionary) -> bool:
+	return Heap.can_feed(game.sim, plant) and not Heap.ready(game.sim, Sim.tile_of(plant)).is_empty()
+
+
+## Whether its card has anything to tell yet.
+func has_uses(plant: Dictionary) -> bool:
+	return game.content.plants.has(plant.id) and not UsesOf.signs(game.sim, plant.id).is_empty()
 
 
 func _pick(plant: Dictionary) -> void:
@@ -628,7 +722,8 @@ func _move_to(at: Vector2) -> void:
 		return
 	if to == null or not game.sim.can_plant(to, _moving) or game.together.is_building_on_any([to]):
 		game.sound.effect("tap", 0.7, 0.7)
-		game.hud.say(game.words.hints.move_not, 4.0)
+		if to == null or not game.furniture.sets.hung.is_too_tall(plant.id, game.sim.item_at(to)):
+			game.hud.say(game.words.hints.move_not, 4.0)
 		return
 	var was: Vector3 = game.home.things[_moving].position
 	game.chores.finish_now(_moving)
@@ -651,8 +746,8 @@ func _bed_under(at: Vector2) -> Variant:
 	if not thing.is_empty() and not thing.has("stage") and game.content.is_planter(thing.id):
 		var free: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).filter(func(t: Vector2i) -> bool: return game.sim.can_plant(t, _moving))
 		free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return game.screen_gap(game.home.to_global(game.home.tile_middle(a)), at) < game.screen_gap(game.home.to_global(game.home.tile_middle(b)), at))
-		return null if free.is_empty() else free[0]
+			return game.screen_gap(game.home.to_global(game.home.soil_at(a)), at) < game.screen_gap(game.home.to_global(game.home.soil_at(b)), at))
+		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) else null) if free.is_empty() else free[0]
 	return Sim.tile_of(thing) if thing.has("stage") else game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 
 
@@ -684,10 +779,42 @@ func put_away(things: Array) -> void:
 	_away = {"step": step, "at": stood, "left": AWAY_FOR, "home": game.home}
 
 
+## Back to what it was made of. The parts are in the satchel, whole, and it can be made again of the same.
+func take_apart(thing: Dictionary) -> void:
+	var called: String = game.content.name_of(thing.id).to_lower()
+	game.hands.puff(game.home.rest_of(thing).origin + Vector3(0, 0.3, 0), 0.8)
+	if game.chores._errand != game.walker.errand:
+		game.walker.stop()
+	game.furniture.put_away(thing)
+	if not Layered.take_apart(game.sim, thing):
+		return
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
+	game.hud.say(game.words.hints.apart % called, 5.0)
+
+
 ## Undo lies for a while beside something that has no buttons of its own, such as clothes on somebody. `where` gives its
 ## place in the world, and `back` undoes it.
 func offer_undo(where: Callable, back: Callable) -> void:
 	_away = {"where": where, "back": back, "left": AWAY_FOR, "home": game.home}
+
+
+## What can be done with somebody, beside them: [kind, words, what it does]. As play/wild.gd does it away from home.
+func offer_some(where: Callable, offers: Array) -> void:
+	_away = {"where": where, "offers": offers, "left": AWAY_FOR, "home": game.home}
+
+
+func offer_over() -> void:
+	_away = {}
+
+
+## The same for the one thing that can be done with something that isn't a thing of the garden, such as new shell.
+func offer(kind: String, where: Callable, what: Callable) -> void:
+	_away = {"kind": kind, "where": where, "back": what, "left": AWAY_FOR, "home": game.home}
+	_out = 0.0  # Not the one that lay there before.
+	_uid = -1
+	tokens.clear()
 
 
 func _bring_out() -> void:
@@ -809,7 +936,8 @@ func _colour(thing: Dictionary, skin: Variant) -> void:
 
 
 ## A picked flower was let go over something. It gives its colour and is kept, because a colour once known is free.
-func dye_at(plant: String, points: Array) -> bool:
+func dye_at(dye: String, points: Array) -> bool:
+	var plant := Tea.plant_of(dye)
 	if game.mode != game.Mode.HOME or plant != Wardrobe.OWN and not Wardrobe.dyes().has(plant):
 		return false
 	for at: Vector2 in points:
@@ -839,7 +967,7 @@ func resize(thing: Dictionary, id: String) -> void:
 	_undo_of = -1
 	_resized(thing)
 	if not was.off.is_empty():
-		game.hud.say(game.words.home.shelf_smaller, 5.0)
+		game.hud.say(game.words.home.line_smaller if was.off[0].kind == "garment" else game.words.home.shelf_smaller, 5.0)
 		game.hud.bump()
 	changed(thing, func() -> void:
 		if Sizes.undo(game.sim, thing, was):
@@ -864,7 +992,7 @@ func _resized(thing: Dictionary) -> void:
 
 ## Another of these is in the hand: one that looks the same if there is one, then any, then a new one.
 func _one_more(thing: Dictionary) -> bool:
-	if thing.is_empty() or not can_more(thing.id):
+	if thing.is_empty() or not can_more(thing.id, thing):
 		return false
 	game.sim.pick_stored(Sim.look_key(thing))
 	var id := Land.more(thing.id)
@@ -884,6 +1012,9 @@ func put_near(into := -1) -> void:
 	var open := Rect2(Vector2(36, 120), screen - Vector2(72, 300))
 	var least := INF
 	var pot: Dictionary = game.sim.by_uid(into) if job.plant else {}
+	if not pot.is_empty() and game.furniture.sets.hung.is_too_tall(job.id, pot):
+		game.hands.lay_down()
+		return
 	var soil: Array = [] if pot.is_empty() else game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn))
 	for one: Array in job.get("rims", job.fits.map(func(t: Vector2i) -> Array: return [t, job.turn])):
 		var middle: Vector3 = game.hands.rim_at(one[0], one[1]) if job.has("rims") else game.home.thing_middle(job.id, one[0], job.turn, job.plant)
@@ -1090,7 +1221,7 @@ func stop_laying() -> void:
 ## Finds where the next would go: on from the piece before, or along the piece itself, whichever side has more room.
 func _look_ahead(thing: Dictionary, count: int, way: Vector2i) -> void:
 	stop_laying()
-	if not can_more(thing.id):
+	if not can_more(thing.id, thing):
 		return
 	var id := Land.more(thing.id)
 	var land: bool = game.content.layer_of(id) == Content.LAND
@@ -1129,7 +1260,7 @@ func _look_for_bed(plant: Dictionary, count: int, way: Vector2i) -> void:
 	var most := 0
 	for to: Vector2i in ([way] if way != Vector2i.ZERO else []) + WAYS:
 		var n := 0
-		while n < 6 and _takes_seed(tile + to * (n + 1), tile):
+		while n < 6 and _takes_seed(plant.id, tile + to * (n + 1), tile):
 			n += 1
 		if n > most:
 			most = n
@@ -1140,8 +1271,8 @@ func _look_for_bed(plant: Dictionary, count: int, way: Vector2i) -> void:
 		lay = {"id": plant.id, "tile": tile + way, "turn": 0, "way": way, "after": int(plant.uid), "count": count, "left": LAID, "wait": 0.3, "node": null, "plant": true}
 
 
-func _takes_seed(tile: Vector2i, beside: Vector2i) -> bool:
-	return game.sim.can_plant(tile) and game.sim.terrace_of(tile) == game.sim.terrace_of(beside)
+func _takes_seed(id: String, tile: Vector2i, beside: Vector2i) -> bool:
+	return game.sim.can_plant(tile, -1, id) and game.sim.terrace_of(tile) == game.sim.terrace_of(beside)
 
 
 func _has_seed(id: String) -> bool:
@@ -1150,8 +1281,8 @@ func _has_seed(id: String) -> bool:
 
 func _can_lay() -> bool:
 	if lay.has("plant"):
-		return _has_seed(lay.id) and game.sim.can_plant(lay.tile)
-	return can_more(lay.id) and game.sim.can_place(lay.id, lay.tile, lay.turn)
+		return _has_seed(lay.id) and game.sim.can_plant(lay.tile, -1, lay.id)
+	return can_more(lay.id, game.sim.by_uid(lay.after)) and game.sim.can_place(lay.id, lay.tile, lay.turn)
 
 
 func _lay_height() -> float:
@@ -1299,31 +1430,110 @@ func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> voi
 func _picture(kind: String, clear: float) -> void:
 	match kind:
 		"turn": _arrow(clear)
-		"back": _back(clear)
-		"dig", "rake": _spade(clear)
+		"back", "make", "undo_lay": _back(clear)
+		"pattern", "other_way": _tiles(clear, kind == "other_way")
+		"keep": _tick(clear)
+		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
-		"wash": _suds(clear)
+		"wash", "strip": _suds(clear)
+		"cover", "uncover": _folded(clear)
 		"size": _boxes(clear)
 		"stow", "down": _into(clear)
+		"apart": _out_of_each_other(clear)
+		"put": _stool(clear)
 		"wear": _shirt(Vector2.ZERO, 1.0, clear)
 		"gather":
 			for one: Array in [[Vector2(-7, -5), 0.62], [Vector2(7, 4), 0.62]]:
 				_shirt(one[0], one[1], clear)
+		"return": _heart(clear)
 		"door", "fill": _doorway(clear, kind == "door")
-		"rest": _drops(clear)
+		"rest", "flow": _drops(clear)
 		"colour": _flowers(clear)
 		"clear": _sickle(clear)
-		"grow": _sprout(clear)
+		"grow", "cut", "plant", "sow", "feed", "replant": _sprout(clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
 		"all":
 			for one: Array in [[Vector2(-8, -1), 0.66], [Vector2(8, -1), 0.66], [Vector2(0, -7), 0.72]]:
 				_bloom(one[0], one[1], clear)
 		"move": _hop_over(clear)
 		"stay": _cross(clear)
-		"eat": _bowl(clear)
-		"add": _plus(Vector2.ZERO, clear)
-		"mend": _hammer(clear)
-		"size": _boxes(clear)
+		"eat", "drink": _bowl(clear)
+		"tea", "blend": _teapot(clear)
+		"sea": _waves(clear)
+		"soap": _bar(clear)
+		"add", "lay": _plus(Vector2.ZERO, clear)
+		"mend", "build": _hammer(clear)
+		"uses": _asks(clear)
+		"flowers": _potful(clear)
+		"ask": _plus(Vector2.ZERO, clear)
+		"bye": _bloom(Vector2(0, -4), 1.0, clear)
+		"belt": _loop(clear)
+		"tune", "this_tune":
+			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
+			Glyphs.mark(_layer, "music", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color.TRANSPARENT)
+		"photo": _card(clear)
+		"stroke": _hand(clear)
+
+
+## A postcard with a hill and a sun on it.
+func _card(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_rect(Rect2(Vector2(-9.5, -12) + pass_[0], Vector2(19, 23)), pass_[1], false, 2.6, true)
+		_layer.draw_circle(Vector2(3.5, -5.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+		_layer.draw_colored_polygon(PackedVector2Array([Vector2(-8, 4), Vector2(-3, -3), Vector2(2, 2), Vector2(4, 0), Vector2(8, 4)].map(func(v: Vector2) -> Vector2: return v + pass_[0])), pass_[1])
+
+
+## A back that is stroked: two lines the way a hand goes.
+func _hand(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 3:
+			var points := PackedVector2Array()
+			for k in 13:
+				var x := -11.0 + 22.0 * k / 12.0
+				points.append(Vector2(x, -6.0 + 6.5 * i - 4.0 * sin(PI * k / 12.0)) + pass_[0])
+			_layer.draw_polyline(points, pass_[1], 2.8, true)
+
+
+## Four tiles, two of them standing on their points, and the other two if they change places.
+func _tiles(clear: float, other: bool) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 4:
+			var at: Vector2 = Vector2(i % 2 - 0.5, i / 2 - 0.5) * 13.6 + pass_[0]
+			if (i in [0, 3]) == other:
+				_layer.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6.4), at + Vector2(6.4, 0), at + Vector2(0, 6.4), at + Vector2(-6.4, 0)]), pass_[1])
+			else:
+				_layer.draw_rect(Rect2(at - Vector2(5.4, 5.4), Vector2(10.8, 10.8)), pass_[1])
+
+
+func _tick(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_polyline(PackedVector2Array([Vector2(-9, 0.5) + pass_[0], Vector2(-2.5, 7) + pass_[0], Vector2(9.5, -7) + pass_[0]]), pass_[1], 4.4, true)
+
+
+## Something to sit on, standing on the ground.
+func _stool(clear: float) -> void:
+	var ink := Color(Hud.CREAM, clear)
+	_layer.draw_line(Vector2(-9, -4), Vector2(9, -4), ink, 4.5, true)
+	for x: float in [-6.0, 6.0]:
+		_layer.draw_line(Vector2(x, -3), Vector2(x * 1.2, 7), ink, 3.0, true)
+	_layer.draw_line(Vector2(-13, 10), Vector2(13, 10), Color(ink, clear * 0.6), 2.0, true)
+
+
+## A question mark, as beside a name in the guide.
+func _asks(clear: float) -> void:
+	var points := 27
+	var wide := _bold.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_layer.draw_string(_bold, Vector2(-wide * 0.5, 9.0), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(Hud.CREAM, clear))
+
+
+## A heart, for something that goes back to somebody.
+func _heart(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var round_it := PackedVector2Array()
+		for i in 28:
+			var a := i * TAU / 28.0
+			round_it.append(Vector2(0.66 * 16.0 * pow(sin(a), 3.0), -0.66 * (13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) + pass_[0])
+		_layer.draw_colored_polygon(round_it, pass_[1])
 
 
 ## A flower on its stalk.
@@ -1336,6 +1546,14 @@ func _bloom(at: Vector2, big: float, clear: float) -> void:
 			var a := i * TAU / 5.0 - PI * 0.5
 			_layer.draw_circle(middle + Vector2(cos(a), sin(a)) * 5.6 * big, 4.0 * big, pass_[1], true, -1.0, true)
 	_layer.draw_circle(at, 3.0 * big, Color(Color("e0a03a"), clear), true, -1.0, true)
+
+
+## Three flowers in a pot.
+func _potful(clear: float) -> void:
+	for one: Array in [[Vector2(-8, -6), 0.62], [Vector2(8, -6), 0.62], [Vector2(0, -10), 0.70]]:
+		_bloom(one[0], one[1], clear)
+	for off: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_colored_polygon(PackedVector2Array([Vector2(-7, 3), Vector2(7, 3), Vector2(10, 8), Vector2(6, 15), Vector2(-6, 15), Vector2(-10, 8)].map(func(p: Vector2) -> Vector2: return p + off[0])), off[1])
 
 
 ## From one place over to another.
@@ -1365,6 +1583,15 @@ func _bowl(clear: float) -> void:
 		_layer.draw_colored_polygon(half, pass_[1])
 		for x: float in [-4.5, 0.5, 5.5]:
 			_layer.draw_polyline(PackedVector2Array([Vector2(x, -3), Vector2(x - 1.6, -6), Vector2(x + 1.6, -9), Vector2(x, -12)].map(func(p: Vector2) -> Vector2: return p + pass_[0])), pass_[1], 2.4, true)
+
+
+## A round pot with a spout on one side and a handle on the other.
+func _teapot(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_circle(Vector2(-0.5, 3) + pass_[0], 8.0, pass_[1], true, -1.0, true)
+		_layer.draw_circle(Vector2(-0.5, -7) + pass_[0], 1.9, pass_[1], true, -1.0, true)
+		_layer.draw_polyline(PackedVector2Array([Vector2(5, 5) + pass_[0], Vector2(9.5, 1) + pass_[0], Vector2(12.5, -4) + pass_[0]]), pass_[1], 3.4, true)
+		_layer.draw_arc(Vector2(-8, 2) + pass_[0], 5.0, PI * 0.5, PI * 1.5, 12, pass_[1], 2.4, true)
 
 
 func _hammer(clear: float) -> void:
@@ -1436,6 +1663,12 @@ func _into(clear: float) -> void:
 	_layer.draw_polyline(line, Color(Hud.CREAM, clear), 3.0, true)
 
 
+## Three pieces that were one.
+func _out_of_each_other(clear: float) -> void:
+	for at: Vector2 in [Vector2(-11, 1), Vector2(3, 1), Vector2(-4, -11)]:
+		_layer.draw_rect(Rect2(at, Vector2(8, 8)), Color(Hud.CREAM, clear), false, 2.6, true)
+
+
 ## A small one inside a large one.
 func _boxes(clear: float) -> void:
 	_layer.draw_rect(Rect2(-10, -10, 20, 20), Color(Hud.CREAM, 0.75 * clear), false, 2.4, true)
@@ -1446,10 +1679,12 @@ func _boxes(clear: float) -> void:
 func _shape(id: String, own: bool, clear: float) -> void:
 	if own:
 		_layer.draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 40, Color(Hud.CREAM, clear), 3.0, true)
-	var size := Vector2(game.content.size_of(id, 0).x, ObjectModels.height(id))
+	var shape := func(each: Dictionary) -> Vector2:
+		return Vector2(each.shape[0], each.shape[1]) if each.has("shape") else Vector2(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id))
+	var size: Vector2 = shape.call(Sizes.about(id))
 	var most := 0.0
 	for each: Dictionary in Sizes.of(id):
-		most = maxf(most, maxf(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id)))
+		most = maxf(most, maxf(shape.call(each).x, shape.call(each).y))
 	size *= 25.0 / most
 	_layer.draw_rect(Rect2(-size * 0.5, size), Color(Hud.CREAM, clear))
 
@@ -1518,6 +1753,30 @@ func _shirt(at: Vector2, big: float, clear: float) -> void:
 		_layer.draw_colored_polygon(PackedVector2Array(cut.map(func(p: Vector2) -> Vector2: return at + p * big + pass_[0])), pass_[1])
 
 
+## Two wheels with a belt round them.
+func _loop(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var by: Vector2 = pass_[0]
+		_layer.draw_arc(Vector2(-5, 0) + by, 7.0, PI * 0.5, PI * 1.5, 16, pass_[1], 2.6, true)
+		_layer.draw_arc(Vector2(7, 0) + by, 4.4, -PI * 0.5, PI * 0.5, 14, pass_[1], 2.6, true)
+		_layer.draw_line(Vector2(-5, -7) + by, Vector2(7, -4.4) + by, pass_[1], 2.6, true)
+		_layer.draw_line(Vector2(-5, 7) + by, Vector2(7, 4.4) + by, pass_[1], 2.6, true)
+		_layer.draw_circle(Vector2(-5, 0) + by, 2.6, pass_[1], true, -1.0, true)
+		_layer.draw_circle(Vector2(7, 0) + by, 1.8, pass_[1], true, -1.0, true)
+
+
+## A folded blanket with two stripes.
+func _folded(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for row in 3:
+			var y := 7.0 - row * 6.4
+			_layer.draw_line(Vector2(-9.5, y) + pass_[0], Vector2(9.5, y) + pass_[0], pass_[1], 5.2, true)
+			_layer.draw_circle(Vector2(-9.5 if row % 2 else 9.5, y) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+	for row in 3:
+		for x: float in [-3.5, 3.5]:
+			_layer.draw_line(Vector2(x, 5.0 - row * 6.4), Vector2(x, 9.0 - row * 6.4), Color(Color("d9694a"), clear), 2.6, true)
+
+
 ## Bubbles over water.
 func _suds(clear: float) -> void:
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
@@ -1527,6 +1786,29 @@ func _suds(clear: float) -> void:
 		for i in 17:
 			wave.append(Vector2(-11.0 + 22.0 * i / 16.0, 9.0 + 1.8 * sin(i * TAU / 8.0)) + pass_[0])
 		_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## Two waves, one over the other.
+func _waves(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for row: float in [-6.0, 1.0, 8.0]:
+			var wave := PackedVector2Array()
+			for i in 17:
+				wave.append(Vector2(-11.0 + 22.0 * i / 16.0, row + 2.2 * sin(i * TAU / 8.0)) + pass_[0])
+			_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## A bar of soap with two bubbles over it.
+func _bar(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var line := PackedVector2Array()
+		for i in 25:
+			var a := i * TAU / 24.0
+			line.append(Vector2(signf(cos(a)) * pow(absf(cos(a)), 0.45) * 12.0, 5.0 + signf(sin(a)) * pow(absf(sin(a)), 0.6) * 6.5) + pass_[0])
+		_layer.draw_polyline(line, pass_[1], 2.8, true)
+		_layer.draw_line(Vector2(-5, 5) + pass_[0], Vector2(5, 5) + pass_[0], pass_[1], 2.4, true)
+		_layer.draw_arc(Vector2(-4, -8) + pass_[0], 4.0, 0, TAU, 20, pass_[1], 2.2, true)
+		_layer.draw_circle(Vector2(5, -10.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
 
 
 ## Three drops of water.

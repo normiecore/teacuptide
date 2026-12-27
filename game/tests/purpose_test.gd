@@ -49,6 +49,7 @@ func rules_of_rooms() -> void:
 	check(Purpose.of(sim, Vector2i(3, 3)) == "bathroom", "with a bath it is a bathroom")
 	put("sofa", Vector2i(2, 4), 2)
 	check(Purpose.of(sim, Vector2i(3, 3)) == "" and Purpose.warmth(sim, Vector2i(3, 3)) == 1.0, "with a bath and a sofa it is neither")
+	check(Purpose.KINDS.values().all(func(ids: Array) -> bool: return ids.all(func(id: String) -> bool: return Sizes.kind(id) == id)), "a longer sofa or a wider bed counts like the usual one")
 	for x in range(1, 5):
 		inner(Vector2i(x, 2), 2)
 	check(Purpose.of(sim, Vector2i(3, 1)) == "bathroom" and Purpose.of(sim, Vector2i(3, 4)) == "living_room", "with a wall between them it is both")

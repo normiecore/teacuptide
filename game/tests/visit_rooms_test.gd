@@ -57,9 +57,9 @@ func _initialize() -> void:
 		at_home[who] = own_home(who)
 	things = count_things()
 	await sound("to begin with")
-	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, soak]
+	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, beside, upstairs, soak]
 	if not OS.has_environment("ONLY"):
-		all = {"2": [arrive_while_in, old_guest], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
+		all = {"2": [arrive_while_in, old_guest, beside, upstairs], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
 	await play(all)
 	print("the home was looked over %d times" % _checked)
 	finish("Rooms on a visit test")
@@ -630,6 +630,119 @@ func two_inside() -> void:
 	await go_in("ann")
 	await go_in("ben")
 	await until(func() -> bool: return sees("ann", "ben"), "Ann and Ben are in")
+
+
+## Through the door from a room that is drawn against the cottage during the visit, and back.
+func beside() -> void:
+	await all_out()
+	var ann: Node = phones.ann.main
+	for what: String in ["driftwood", "stone"]:
+		phones.ann.sim.state.bag.materials[what] = 50
+	for y in [1, 2, 3]:
+		var said := Groundwork.change(phones.ann.sim, "wall_timber+tile", Vector2i(5, y), ann.clock.now())
+		check(said == "", "Ann draws a room at %d: %s" % [y, said])
+	things = count_things()
+	ann.home.refresh()
+	await alike("a room is drawn")
+	var ben: Node = phones.ben.main
+	var there := away("ben").sim
+	var line: Array = House.plan(there).joins.get(house, [])
+	check(not line.is_empty() and line[2] == "house", "Ben's phone knows of the door: %s" % [line])
+	if line.is_empty():
+		return
+	await calm("ben")
+	ben.walker.enter(line[0], away("ben").garden.tile_middle, ben.open_at_home)
+	await wait(1.0)
+	var side: Vector2i = Rims.SIDES[line[1]]
+	var foot: Vector3 = away("ben").garden.tile_middle(line[0]) + Vector3(side.x, 0, side.y) * 0.5
+	for i in 14:
+		var at := on_screen("ben", away("ben").garden.to_global(foot + Vector3(0, 0.9, 0)))
+		if Rect2(20, 120, 350, 590).has_point(at) and ben.stories.house_through(at, there, away("ben").garden).get("uid") == house and company("ben").at(at) == "":
+			await tap_at("ben", at)
+			await wait(1.0)
+			if ben.mode == ben.Mode.MOVING or is_in("ben"):
+				break
+		ben.view.turn += 0.45
+		await wait(0.5)
+	await until(func() -> bool: return is_in("ben") and settled("ben"), "Ben goes in by it", 30.0)
+	var tile: Variant = away("ben").home.side_tile()
+	check(tile != null and (ben.walker.tile - tile).length_squared() <= 8, "and stands inside the second door")
+	check(tile == House.side_door(phones.ann.sim, phones.ann.sim.by_uid(house)), "which is where Ann has it")
+	await sound("Ben goes in by the second door")
+	await picture("ben", "second_door")
+	for i in 14:
+		var gone := false
+		for point: Vector3 in away("ben").home.side_points() if is_in("ben") else []:
+			var at := on_screen("ben", away("ben").home.to_global(point))
+			if Rect2(20, 120, 350, 590).has_point(at) and company("ben").at(at) == "":
+				await tap_at("ben", at)
+				await wait(3.0)
+				gone = not is_in("ben")
+				break
+		if gone:
+			break
+		ben.view.turn += 0.45
+		await wait(0.5)
+	await until(func() -> bool: return not is_in("ben") and settled("ben"), "Ben goes back out by it", 30.0)
+	check(ben.walker.tile in House.plan(there).rooms[0], "and is in the drawn room")
+	check(there.side_door.is_empty(), "and it is forgotten")
+	await sound("Ben is out again by the second door")
+
+
+## Up the stairs of a cottage that is finished during the visit, and down again.
+func upstairs() -> void:
+	await all_out()
+	var sim: Sim = phones.ann.sim
+	sim.by_uid(house).built = Loft.ROOF
+	check(Loft.raise(sim, sim.by_uid(house)), "Ann's cottage has a room upstairs")
+	phones.ann.main.home.refresh()
+	var top := Loft.above(n)
+	await until(func() -> bool: return away("ben").rooms.has(top) and away("ben").rooms[n].home.get("stair") == sim.state.rooms[str(n)].stair, "Ben's phone hears of it")
+	await go_in("ben")
+	check(away("ben").room_number() == n, "the door leads into the room below")
+	await climb("ben", top)
+	await sound("Ben goes up")
+	check(away("ben").home.level == Loft.LEVEL, "he is upstairs, with nobody at home below")
+	await go_in("ann")
+	await sound("Ann goes in below him")
+	check(does_not_see("ann", "ben") and does_not_see("ben", "ann"), "they don't see each other through the floor")
+	await climb("ann", top)
+	await sound("Ann goes up")
+	await until(func() -> bool: return sees("ann", "ben") and sees("ben", "ann"), "upstairs they do")
+	await picture("ann", "upstairs")
+	await picture("ben", "upstairs")
+	await climb("ben", n)
+	await sound("Ben goes down")
+	await until(func() -> bool: return does_not_see("ann", "ben") and does_not_see("ben", "ann"), "and not any more")
+	await picture("ben", "below_the_stairs")
+	await climb("ann", n)
+	await until(func() -> bool: return sees("ann", "ben") and sees("ben", "ann"), "down here they are together again")
+	await climb("ben", top)
+	phones.ann.main.together.stop()
+	await until(func() -> bool: return not away("ben").on(), "Ben gets home from upstairs", 40.0)
+	await sound("the visit ends with Ben upstairs")
+
+
+## Touches the stairs, or the hole they come up through.
+func climb(who: String, to: int) -> void:
+	var main: Node = phones[who].main
+	var place := func() -> int: return together(who).my_place()
+	for go in 5:
+		await calm(who)
+		main.view.recentre()
+		main.view.turn += go * 0.7  # Somebody may stand in front of them.
+		await wait(0.6)
+		var points: Array = main.here_home().door_points() if Loft.is_above(place.call()) else main.here_home().stair_points()
+		for point: Vector3 in points:
+			var at := on_screen(who, main.here_home().to_global(point))
+			if Rect2(20, 120, 350, 590).has_point(at) and company(who).at(at) == "":
+				await tap_at(who, at)
+				break
+		await wait(3.0)
+		if place.call() == to:
+			break
+	await until(func() -> bool: return place.call() == to and settled(who), "%s takes the stairs to room %d" % [who, to], 30.0)
+	await wait(0.6)
 
 
 ## However a visit ends, everybody is where they belong and nothing is lost.

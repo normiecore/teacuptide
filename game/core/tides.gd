@@ -48,7 +48,7 @@ static func waiting(sim: Sim, kind := "") -> String:
 static func fits(sim: Sim, id: String) -> bool:
 	if id == Visits.HALF and (sim.state.last_seen_utc - float(sim.state.created_utc) < _data.half_shell_after_days * 24.0 * HOUR or Visits.has_half(sim)):
 		return false
-	if all()[id].has("needs_out") and not sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == all()[id].needs_out):
+	if all()[id].has("needs_out") and not sim.state.home.items.any(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == all()[id].needs_out):
 		return false  # Butterflies come to the washing, so there has to be a line for it.
 	if Wares.opened_by(id) != "" and not of(sim).seen_utc.has(id) and _too_soon(sim):
 		return false

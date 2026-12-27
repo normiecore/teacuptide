@@ -15,6 +15,7 @@ const SEATS := {
 }
 const DOORS := {"hut": Vector3(0, 0, 1.12), "cottage": Vector3(-0.5, 0, 1.18)}  ## The middle of the doorstep.
 const PANES := {"hut": [[Vector3(0.78, 1.12, 1.045), Vector3(0.40, 0.46, 0.04)]], "cottage": [[Vector3(0.65, 1.12, 1.115), Vector3(0.62, 0.52, 0.04)], [Vector3(-1.38, 1.12, 1.115), Vector3(0.36, 0.52, 0.04)]]}
+const UPSTAIRS := [[Vector3(-0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)], [Vector3(0.80, 2.86, 1.115), Vector3(0.56, 0.60, 0.04)]]  ## The windows of the floor above in a cottage.
 const CHIMNEY := {"hut": Vector3(-0.75, 2.75, -0.45), "cottage": Vector3(1.15, 3.1, -0.35)}
 ## Where things stand on the shelf.
 const SHELF := {"keepsake_shelf": [Vector3(-0.20, 1.03, 0), Vector3(0.20, 1.03, 0), Vector3(-0.20, 0.57, 0.02), Vector3(0.20, 0.57, 0.02),
@@ -72,37 +73,201 @@ static func _hut(m: MeshKit) -> void:
 
 ## Whitewashed stone, a tiled roof, two windows and a box of flowers.
 static func _cottage(m: MeshKit) -> void:
-	var wall := Color("f3e8d4")
+	_cottage_below(m)
+	_cottage_roof(m, 0.0)
+
+
+const STOREY := 1.80  ## How much higher the roof of a cottage is with a room under it.
+const COTTAGE_WALL := Color("f3e8d4")
+const VANE := Vector3(-1.05, 4.76, 0)  ## What the copper vane turns about.
+
+
+## What each stage of a cottage adds, when it has got as far as `of` (core/loft.gd): the cottage, scaffolding round it, a deck
+## in place of the roof, walls with canvas over them, and the roof again, higher up.
+static func _cottage_up(m: MeshKit, n: int, of: int) -> void:
+	match n:
+		1:
+			_cottage_below(m)
+			if of < Loft.FLOOR:
+				_cottage_roof(m, 0.0)
+		2:
+			if of < Loft.ROOF:
+				_scaffold(m, of)
+		3: _cottage_deck(m, of == Loft.FLOOR)
+		4: _cottage_above(m, of == Loft.WALLS)
+		5: _cottage_roof(m, STOREY)
+
+
+## How much taller this one is than others of its kind: a cottage grows (core/loft.gd).
+static func lift(thing: Dictionary) -> float:
+	return STOREY if Loft.built(thing) >= Loft.WALLS else 0.0
+
+
+static func chimney(house: Dictionary) -> Vector3:
+	return CHIMNEY[house.id] + Vector3(0, lift(house), 0)
+
+
+static func _cottage_below(m: MeshKit) -> void:
 	m.part(0, "set")
 	m.box(Vector3(0, 0.10, 0), Vector3(3.36, 0.34, 2.18), STONE)
 	m.box(Vector3(-0.5, 0.03, 1.24), Vector3(0.86, 0.12, 0.34), STONE.lightened(0.08))
 	m.part(1, "set")
-	m.box(Vector3(0, 1.02, 0), Vector3(3.24, 1.70, 2.08), wall)
+	m.box(Vector3(0, 1.02, 0), Vector3(3.24, 1.70, 2.08), COTTAGE_WALL)
 	for p: Array in [[-1.25, 0.55, 0.20], [1.35, 0.50, 0.16], [0.35, 0.42, 0.17], [1.3, 1.55, 0.15], [-0.95, 1.62, 0.13], [0.15, 1.66, 0.14]]:
 		m.box(Vector3(p[0], p[1], 1.04), Vector3(p[2] * 1.7, p[2], 0.03), Color("d6c4a6"), Vector3.ZERO, 0.02)
-	m.part(2, "lay")
-	for x: float in [-1.62, 1.62]:
-		m.quad(Vector3(x, 1.86, -1.04), Vector3(x, 1.86, 1.04), Vector3(x, 2.76, 0.02), Vector3(x, 2.76, -0.02), wall, Vector3.ZERO)
-	m.part(3, "set")
-	for s: float in [-1.0, 1.0]:
-		for row in 6:
-			for i in 13:
-				var t := row / 6.0
-				m.tube([Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.05, s * lerpf(1.20, 0.18, t) + s * 0.10), Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.20, s * lerpf(1.20, 0.18, t) - s * 0.12)], [0.135, 0.125],
-						m.vary(Color("c4603f"), 0.045), 7, 1)
-	m.tube([Vector3(-1.80, 2.86, 0), Vector3(1.80, 2.86, 0)], [0.10, 0.10], Color("a94f35"), 8, 2)
-	m.part(4, "set")
-	m.box(Vector3(1.15, 2.72, -0.35), Vector3(0.40, 0.85, 0.40), wall.darkened(0.06))
-	m.box(Vector3(1.15, 3.14, -0.35), Vector3(0.50, 0.09, 0.50), STONE)
 	m.part(5, "hang")
 	_door(m, Vector3(-0.5, 0.10, 1.09), Color("3f7f92"))
 	_window(m, Vector3(0.65, 1.12, 1.10), 0.62, 0.52)
 	_window(m, Vector3(-1.38, 1.12, 1.10), 0.36, 0.52)
 	m.part(6, "hang")
-	m.box(Vector3(0.65, 0.76, 1.20), Vector3(0.80, 0.16, 0.20), WOOD)
-	for i in 6:
-		m.tuft(Vector3(0.34 + i * 0.125, 0.83, 1.20), 4, 0.16, Color("5f9a4f"), Color("b7dd86"), 0.03, 0.8)
-		m.daisy(Vector3(0.34 + i * 0.125, 0.97 + 0.02 * (i % 2), 1.23), 0.062, [Color("e8559a"), Color("fbf3e2"), Color("f2c63d")][i % 3], Color("e9a23c"), 7)
+	_flower_box(m, Vector3(0.65, 0.76, 1.20), 0.80)
+
+
+static func _flower_box(m: MeshKit, at: Vector3, wide: float) -> void:
+	m.box(at, Vector3(wide, 0.16, 0.20), WOOD)
+	var n := roundi(wide / 0.133)
+	for i in n:
+		var x := (i - (n - 1) * 0.5) * 0.125
+		m.tuft(at + Vector3(x, 0.07, 0), 4, 0.16, Color("5f9a4f"), Color("b7dd86"), 0.03, 0.8)
+		m.daisy(at + Vector3(x, 0.21 + 0.02 * (i % 2), 0.03), 0.062, [Color("e8559a"), Color("fbf3e2"), Color("f2c63d")][i % 3], Color("e9a23c"), 7)
+
+
+## The gables, the tiles and the chimney, so much higher than on a cottage of one storey.
+static func _cottage_roof(m: MeshKit, up: float) -> void:
+	m.part(2, "lay")
+	for x: float in [-1.62, 1.62]:
+		m.quad(Vector3(x, 1.86 + up, -1.04), Vector3(x, 1.86 + up, 1.04), Vector3(x, 2.76 + up, 0.02), Vector3(x, 2.76 + up, -0.02), COTTAGE_WALL, Vector3.ZERO)
+	m.part(3, "set")
+	for s: float in [-1.0, 1.0]:
+		for row in 6:
+			for i in 13:
+				var t := row / 6.0
+				m.tube([Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.05 + up, s * lerpf(1.20, 0.18, t) + s * 0.10), Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.20 + up, s * lerpf(1.20, 0.18, t) - s * 0.12)], [0.135, 0.125],
+						m.vary(Color("c4603f"), 0.045), 7, 1)
+	m.tube([Vector3(-1.80, 2.86 + up, 0), Vector3(1.80, 2.86 + up, 0)], [0.10, 0.10], Color("a94f35"), 8, 2)
+	m.part(4, "set")
+	_cottage_chimney(m, 2.30 + up, 3.145 + up)
+
+
+static func _cottage_chimney(m: MeshKit, from: float, to: float) -> void:
+	m.box(Vector3(1.15, (from + to) * 0.5, -0.35), Vector3(0.40, to - from, 0.40), COTTAGE_WALL.darkened(0.06))
+	m.box(Vector3(1.15, to - 0.005, -0.35), Vector3(0.50, 0.09, 0.50), STONE)
+
+
+## Poles round the house, lashed together, with a ladder and a bucket on a rope.
+static func _scaffold(m: MeshKit, of: int) -> void:
+	var high := 4.35 if of < Loft.WALLS else 4.05
+	m.part(1, "post")
+	for x: float in [-1.90, 0.12, 1.90]:
+		for z: float in [-1.40, 1.40]:
+			m.stick(Vector3(x, 0, z), Vector3(x * 0.995, high + 0.05 * sin(x * 7.0 + z), z * 0.99), 0.05, m.vary(WOOD, 0.05), 7)
+	m.part(2, "lay")
+	for y: float in [2.12, 3.86]:
+		for z: float in [-1.40, 1.40]:
+			m.stick(Vector3(-1.97, y, z), Vector3(1.97, y + 0.03, z), 0.042, m.vary(DARK_WOOD, 0.05), 6)
+		for x: float in [-1.90, 1.90]:
+			m.stick(Vector3(x, y + 0.07, -1.47), Vector3(x, y + 0.05, 1.47), 0.042, m.vary(DARK_WOOD, 0.05), 6)
+	m.stick(Vector3(1.90, 2.20, -1.40), Vector3(1.90, 3.80, 1.40), 0.036, m.vary(WOOD, 0.05), 6)
+	m.part(3, "rope")
+	for x: float in [-1.90, 0.12, 1.90]:
+		for z: float in [-1.40, 1.40]:
+			for y: float in [2.14, 3.88]:
+				m.tube([Vector3(x - 0.07, y - 0.06, z + 0.02 * signf(z)), Vector3(x + 0.07, y + 0.07, z + 0.02 * signf(z))], [0.066, 0.066], ROPE, 7, 1)
+	m.part(4, "lay")
+	for x: float in [1.12, 1.50]:  # The ladder leans on the beam in front.
+		m.stick(Vector3(x, 0, 1.46), Vector3(x, 2.50, 1.44), 0.032, WOOD, 6)
+	for i in 8:
+		m.stick(Vector3(1.10, 0.26 + i * 0.28, 1.455), Vector3(1.52, 0.26 + i * 0.28, 1.455), 0.022, m.vary(WOOD, 0.05), 5)
+	m.part(5, "rope")
+	m.tube([Vector3(-1.45, 3.88, 1.40), Vector3(-1.45, 3.05, 1.41)], [0.014, 0.014], ROPE, 5, 1)
+	m.tube([Vector3(-1.45, 2.74, 1.41), Vector3(-1.45, 3.0, 1.41)], [0.095, 0.125], Color("5f93a0"), 10, 1)
+
+
+## The floor above on its beams, which stays to be seen as a band round the house, and a rope round it while it is a deck.
+static func _cottage_deck(m: MeshKit, open: bool) -> void:
+	m.part(0, "lay")
+	m.box(Vector3(0, 1.93, 0), Vector3(3.44, 0.14, 2.28), DARK_WOOD)
+	for i in 6:  # The ends of the beams.
+		for s: float in [-1.0, 1.0]:
+			m.box(Vector3(-1.45 + i * 0.58, 1.90, s * 1.16), Vector3(0.12, 0.12, 0.14), DARK_WOOD.darkened(0.12))
+	if not open:
+		return
+	m.part(1, "lay")
+	for i in 9:
+		m.box(Vector3(0, 2.02, -1.0 + i * 0.25), Vector3(3.40, 0.05, 0.235), m.vary(Color("d6a262"), 0.05), Vector3.ZERO, 0.004)
+	m.part(2, "post")
+	for x: float in [-1.62, -0.54, 0.54, 1.62]:
+		for z: float in [-1.05, 1.05]:
+			m.stick(Vector3(x, 2.0, z), Vector3(x, 2.66, z), 0.038, m.vary(WOOD, 0.04), 6)
+	m.part(3, "rope")
+	for z: float in [-1.05, 1.05]:
+		for i in 3:
+			var x := -1.62 + i * 1.08
+			m.tube([Vector3(x, 2.60, z), Vector3(x + 0.54, 2.50, z), Vector3(x + 1.08, 2.60, z)], [0.016, 0.016, 0.016], ROPE, 5, 6)
+	for x: float in [-1.62, 1.62]:
+		m.tube([Vector3(x, 2.60, -1.05), Vector3(x, 2.48, 0), Vector3(x, 2.60, 1.05)], [0.016, 0.016, 0.016], ROPE, 5, 6)
+	m.part(4, "set")
+	_cottage_chimney(m, 2.0, 2.95)
+
+
+## Walls and windows upstairs. Until there is a roof a striped canvas hangs over them, on a ridge pole.
+static func _cottage_above(m: MeshKit, under_canvas: bool) -> void:
+	m.part(0, "set")
+	m.box(Vector3(0, 2.0 + (STOREY - 0.14) * 0.5, 0), Vector3(3.24, STOREY - 0.14, 2.08), COTTAGE_WALL)
+	for p: Array in [[-1.42, 2.25, 0.15], [0.05, 2.20, 0.17], [1.36, 3.38, 0.16], [-0.35, 3.42, 0.13]]:
+		m.box(Vector3(p[0], p[1], 1.04), Vector3(p[2] * 1.7, p[2], 0.03), Color("d6c4a6"), Vector3.ZERO, 0.02)
+	m.part(1, "hang")
+	for x: float in [-0.80, 0.80]:
+		_window(m, Vector3(x, 2.86, 1.10), 0.56, 0.60)
+		for s: float in [-1.0, 1.0]:  # Shutters, folded back.
+			m.box(Vector3(x + s * 0.50, 2.86, 1.075), Vector3(0.24, 0.72, 0.05), m.vary(Color("3f7f92"), 0.03), Vector3.ZERO, 0.006)
+	if not under_canvas:
+		_flower_box(m, Vector3(-0.80, 2.42, 1.20), 0.70)
+		return
+	m.part(2, "post")
+	m.stick(Vector3(-1.75, 4.32, 0), Vector3(1.75, 4.32, 0), 0.045, WOOD, 7)
+	for x: float in [-1.60, 1.60]:
+		m.stick(Vector3(x, 3.55, 0), Vector3(x, 4.36, 0), 0.045, WOOD, 7)
+	m.part(3, "drape")
+	for s: float in [-1.0, 1.0]:
+		m.surf(14, 6, func(u: float, v: float) -> Vector3:
+			return Vector3((u - 0.5) * 3.56, lerpf(4.38, 3.58, v) - 0.11 * sin(v * PI) - 0.05 * absf(sin(u * PI * 3.0)) * v, s * v * 1.34),
+			func(u: float, _v: float, _p: Vector3) -> Color: return Color("f4ead4") if int(u * 7.0) % 2 == 0 else Color("e2b45c"), false, true)
+
+
+static var _vanes := {}
+
+
+## The copper vane: a crab over an arrow that points into the wind, along +x. It turns about its foot, or stands `on` a roof
+## in a picture.
+static func vane(on := Vector3.ZERO) -> ArrayMesh:
+	if not _vanes.has(on):
+		var m := MeshKit.new(11)
+		m.xf.origin = on
+		_draw_vane(m)
+		_vanes[on] = m.mesh()
+	return _vanes[on]
+
+
+static func make_all() -> void:
+	vane()
+
+
+static func _draw_vane(m: MeshKit) -> void:
+	var copper := Color("c9784a")
+	m.tube([Vector3(0, -0.12, 0), Vector3(0, 0.34, 0)], [0.022, 0.018], copper.darkened(0.2), 6, 1)
+	m.tube([Vector3(-0.42, 0.34, 0), Vector3(0.42, 0.34, 0)], [0.018, 0.018], copper, 6, 1)
+	m.tube([Vector3(0.38, 0.34, 0), Vector3(0.60, 0.34, 0)], [0.075, 0.004], copper, 8, 1)
+	for s: float in [-1.0, 1.0]:
+		m.box(Vector3(-0.42, 0.34 + s * 0.05, 0), Vector3(0.20, 0.10, 0.018), copper.lightened(0.06), Vector3(0, 0, s * -0.35), 0.002)
+	m.ball(Vector3(0, 0.50, 0), Vector3(0.20, 0.13, 0.05), copper.lightened(0.05), 14, 8)
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.15, 0.54, 0), Vector3(s * 0.27, 0.62, 0), Vector3(s * 0.25, 0.72, 0)], [0.022, 0.026, 0.022], copper, 6, 4)
+		m.ball(Vector3(s * 0.23, 0.76, 0), Vector3(0.065, 0.08, 0.03), copper.lightened(0.08), 8, 6)
+		m.tube([Vector3(s * 0.06, 0.60, 0), Vector3(s * 0.07, 0.70, 0)], [0.012, 0.010], copper, 5, 1)
+		m.ball(Vector3(s * 0.07, 0.71, 0), 0.022, Color("3b2a2a"), 6, 4)
+		for i in 3:
+			m.tube([Vector3(s * (0.08 + i * 0.05), 0.44, 0), Vector3(s * (0.13 + i * 0.06), 0.37, 0)], [0.012, 0.008], copper, 5, 1)
 
 
 ## A round-topped door with a brass knob. It stands on `at`.
@@ -124,9 +289,9 @@ static func _window(m: MeshKit, at: Vector3, wide: float, high: float) -> void:
 
 
 ## The windows alone, as they look with somebody in.
-static func light(id: String) -> ArrayMesh:
+static func light(house: Dictionary) -> ArrayMesh:
 	var m := MeshKit.new(3)
-	for p: Array in PANES[id]:
+	for p: Array in PANES[house.id] + (UPSTAIRS if Loft.built(house) >= Loft.WALLS else []):
 		m.box(p[0] + Vector3(0, 0, 0.022), p[1] * Vector3(0.96, 0.96, 0.5), Color(1.32, 1.12, 0.62), Vector3.ZERO, 0.0)
 		m.box(p[0] + Vector3(0, 0, 0.034), Vector3(0.030, p[1].y, 0.03), Color("f7efdf"), Vector3.ZERO, 0.0)
 		m.box(p[0] + Vector3(0, 0, 0.034), Vector3(p[1].x, 0.030, 0.03), Color("f7efdf"), Vector3.ZERO, 0.0)

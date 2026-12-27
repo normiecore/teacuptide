@@ -51,7 +51,7 @@ func go_in(it: Pastime, far: int) -> void:
 ## Everything outside is as it was, and the player stands on their own feet somewhere.
 func check_outside(what: String) -> void:
 	check(not main.pastimes.is_on(), what + ": nothing is being done")
-	check(main.look._sky.visible and main.weather.visible, what + ": there is a sky")
+	check(main.look._outside and main.weather.visible, what + ": there is a sky")
 	check(main.person.is_visible_in_tree(), what + ": the player can be seen")
 	check(main.mode in [main.Mode.HOME, main.Mode.SHORE], what + ": in the garden or ashore")
 	check(main.person.get_parent() == (main.shore if main.shore else main.home), what + ": where they belong")

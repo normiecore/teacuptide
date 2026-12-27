@@ -11,7 +11,7 @@ extends RefCounted
 
 const MOST := 3  ## For each room, and for the garden. The player chooses which one goes.
 const GARDEN := "garden"
-const STAYS := [Friends.PARCEL, Bond.SHELL, "clay_nest", "clay_bowl"]  ## Somebody's own, or not yet opened. They are never put away for the player.
+const STAYS := [Friends.PARCEL, Bond.SHELL, Carry.PILE, "clay_nest", "clay_bowl"]  ## Somebody's own, or not yet opened. They are never put away for the player.
 
 
 static func ensure(sim: Sim) -> void:
@@ -59,9 +59,9 @@ static func drop(sim: Sim, i: int) -> void:
 static func line(sim: Sim) -> String:
 	var out := PackedStringArray()
 	for thing: Dictionary in movable(sim):
-		if thing.id == Friends.PARCEL:
+		if thing.id in [Friends.PARCEL, Carry.PILE]:
 			continue
-		var skin := "" if thing.get("skin") == null else str(thing.skin)
+		var skin := _skin_of(thing)
 		out.append("%s,%d,%d,%d,%d,%s;" % [thing.id, thing.tile[0], thing.tile[1], int(thing.get("turn", 0)), thing.uid, "" if "," in skin or ";" in skin else skin])
 	return "".join(out)
 
@@ -95,7 +95,7 @@ static func is_now(sim: Sim, layout: Dictionary) -> bool:
 		then["%s,%d,%d,%d" % [part.id, part.tile.x, part.tile.y, part.turn]] = true
 	var n := 0
 	for thing: Dictionary in movable(sim):
-		if thing.id == Friends.PARCEL:
+		if thing.id in [Friends.PARCEL, Carry.PILE]:
 			continue
 		n += 1
 		if not then.has("%s,%d,%d,%d" % [thing.id, thing.tile[0], thing.tile[1], int(thing.get("turn", 0))]):
@@ -169,12 +169,19 @@ static func plan(sim: Sim, layout: Dictionary) -> Dictionary:
 	return out
 
 
+## What tells it from others of its kind: a flower's colour, or that it was made for its second price.
+static func _skin_of(thing: Dictionary) -> String:
+	if thing.get("skin") != null:
+		return str(thing.skin)
+	return "=other" if thing.get("other", false) else ""
+
+
 static func _is_like(thing: Dictionary, part: Dictionary, close: int) -> bool:
 	if Sizes.kind(Hanging.of(thing.id)) != Sizes.kind(Hanging.of(part.id)) and not (close == 0 and Sites.MARK + str(thing.id) == part.id):  # Finished since.
 		return false
 	match close:
 		0: return int(thing.uid) == part.uid
-		1: return Hanging.of(thing.id) == Hanging.of(part.id) and ("" if thing.get("skin") == null else str(thing.skin)) == part.skin
+		1: return Hanging.of(thing.id) == Hanging.of(part.id) and _skin_of(thing) == part.skin
 	return true
 
 
@@ -226,7 +233,7 @@ static func _number(paper: Sim, thing: Dictionary) -> int:
 ## A plant only goes into the earth here. One in a pot goes with that.
 static func _is_free(paper: Sim, thing: Dictionary, tile: Vector2i, turn: int, id := "") -> bool:
 	if thing.has("stage"):
-		return paper.item_at(tile).is_empty() and paper.can_plant(tile)
+		return paper.item_at(tile).is_empty() and paper.can_plant(tile, -1, thing.id)
 	return paper.can_place(id if id != "" else str(thing.id), tile, turn)
 
 
@@ -289,7 +296,7 @@ static func carry_out(sim: Sim, plan_: Dictionary, now: float, emptied := Callab
 	for b: Dictionary in bring:
 		var placed := {}
 		if b.thing.has("stage"):
-			placed = MakeSpace._set_down(sim, b.thing, b.tile, now) if sim.can_plant(b.tile) else {}
+			placed = MakeSpace._set_down(sim, b.thing, b.tile, now) if sim.can_plant(b.tile, -1, b.thing.id) else {}
 		else:
 			var stored: Array = sim.state.bag.stored_items
 			stored.append(stored.pop_at(_find(stored, b.thing)))  # The last of a kind comes out first.
@@ -357,7 +364,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	var fits := true
 	for job: Dictionary in jobs:
 		if job.thing.has("stage"):
-			fits = fits and paper.can_plant(job.tile)
+			fits = fits and paper.can_plant(job.tile, -1, job.thing.id)
 			paper.state.home.plants.append({"id": job.thing.id, "uid": _number(paper, {}), "tile": [job.tile.x, job.tile.y]})
 		else:
 			fits = fits and _stand(paper, job.thing, job.tile, job.turn, job.id)
@@ -397,9 +404,12 @@ static func _take_out(sim: Sim, g: Dictionary, now: float) -> void:
 	thing.merge({"id": g.full.id, "uid": g.uid, "tile": g.tile.duplicate(), "turn": g.turn}, true)
 	if g.full.has("on"):
 		thing.on = g.full.on
+	if thing.id == "diver_helmet" and g.full.get("look") is Dictionary:  # The water is still in it.
+		thing.look = g.full.look.duplicate(true)
 	sim.state.home.items.append(thing)
-	if thing.id == "washing_line":
+	if Sizes.kind(thing.id) == "washing_line":
 		Wardrobe.line_placed(sim, int(thing.uid), now)
+	Blankets.thing_back(sim, int(thing.uid))
 	if thing.id == "feeder" and thing.get("look") is Dictionary:
 		thing.look.eats_utc = null  # As Sim.place_stored does.
 	MakeSpace._fill_again(sim, thing, g)

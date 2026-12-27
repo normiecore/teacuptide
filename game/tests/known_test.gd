@@ -15,7 +15,7 @@ func _half_way(ago: float, walks := 9) -> Dictionary:
 	made.start_new(then - 6.0 * 86400.0)
 	var s := made.state
 	s.crab.name = "Biscuit"
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.visit = {"started_utc": then - 600.0, "number": 9, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.last_seen_utc = then
 	s.crab.merge({"place": "long_sand", "next_place": "river_mouth", "arrived_utc": then, "leaves_utc": then + 72000.0, "walks": walks}, true)

@@ -17,6 +17,7 @@ PLAIN=1 xvfb-run -a "$godot" --path game --rendering-driver opengl3 --audio-driv
 grep different "$work/said" || { cat "$work/said" >&2; echo "The models could not be collected" >&2; exit 1; }
 "$python" game/tools/bake.py "$work/plain" "$work/better" game/look/better "$@"
 "$godot" --headless --path game -s res://tests/store.gd -- "$work/better" | grep stored
+"$godot" --headless --path game -s res://tests/grow_shell.gd 2>&1 | grep stored || true  # Out of the shell it starts with.
 "$godot" --headless --path game -s res://tests/store_shades.gd 2>&1 | grep stored
 "$godot" --headless --path game -s res://tests/spares.gd -- out "$work/whole" 2>&1 | grep spare
 "$python" game/tools/spares.py "$work/whole" "$work/spares"

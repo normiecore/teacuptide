@@ -13,11 +13,14 @@ extends RefCounted
 ## {"0" to "3", as in Rims: one of SIDES}. `back` and `roof_back` are what is handed back for the walls and for the roof.
 
 const ID := "house"
-const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glass"]  ## The last three, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const WALLS := ["timber", "stone", "lime", "reed", "shells", "clay", "glazed_nagashi", "glazed_longquan", "glazed_jun", "glazed_kashan", "glazed_hares_fur", "glass"]  ## Shells, clay and glass, and the last two roofs, are of what is found at one place only (core/materials.gd).
+const GLAZED := "glazed_"  ## Walls of bricks out of the kiln, each in the glaze of the ware it is called after (data/wares.json).
 const ROOFS := ["shingle", "tile", "thatch", "turf", "shell", "copper", "glass"]
 const SIDES := ["door", "window", "wall", "open"]
-const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
-const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2}}
+const SINCE := {"shell": 2, "shells": 2, "clay": 2, "glass": 2, "copper": 2, "glazed_nagashi": 6, "glazed_longquan": 6, "glazed_jun": 6, "glazed_kashan": 6, "glazed_hares_fur": 6}  ## A wall, roof or side that came after build 20261224.1014, and the save_version it needs: older builds put another in its place.
+const INTO := ["house", "front"]  ## Two more, which nobody chooses: where a room stands against a hut or a cottage, a door leads into that, or its own front door opens into the room. Never saved.
+const COST := {"timber": {"driftwood": 2}, "stone": {"stone": 2}, "lime": {"driftwood": 1, "stone": 1}, "reed": {"fibre": 2}, "shells": {"shells": 2}, "clay": {"clay": 2}, "glass": {"glass": 2},
+	"glazed_nagashi": {"bricks": 4}, "glazed_longquan": {"bricks": 4}, "glazed_jun": {"bricks": 4}, "glazed_kashan": {"bricks": 4}, "glazed_hares_fur": {"bricks": 4}}
 const ROOF_COST := {"shingle": {"driftwood": 1}, "tile": {"stone": 1}, "thatch": {"fibre": 2}, "turf": {"fibre": 1}, "shell": {"stone": 1, "fibre": 1}, "copper": {"copper": 1}, "glass": {"glass": 1}}
 const BALCONY := "wall_open"  ## To draw with, on the floor above.
 const FLOOR := {"driftwood": 1}  ## What a room on the floor above takes besides its walls and roof.
@@ -25,7 +28,9 @@ const ABOVE := 100
 const REMOVE := "remove_house"
 const WHOLE := "whole_house"  ## Takes all of a house down with one touch.
 const MOST := 24  ## Squares, for what a phone can draw.
-const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
+const LATELY := {"flag": Vector2i(1, 1), "photo_line": Vector2i(3, 1), "short_photo_line": Vector2i(2, 1), "long_photo_line": Vector2i(4, 1), "lighthouse": Vector2i(2, 2), "site_bread_oven": Vector2i(2, 1), "site_cabinet": Vector2i(2, 1),
+	"site_storehouse": Vector2i(2, 2), "site_saw_bench": Vector2i(2, 1), "site_kiln": Vector2i(1, 1), "site_rope_walk": Vector2i(3, 1), "site_water_wheel": Vector2i(2, 2)}  ## What could stand under no roof up to build 20261224.1915, and how large it is.
+const OUT_TO := 4  ## Tiles a plant goes at most to make way for a room.
 const TALL := 2.31  ## Higher than this and it would come out of the roof, so it is drawn smaller there.
 
 static var _plan := {}
@@ -47,6 +52,20 @@ static func is_house(item: Dictionary) -> bool:
 ## "roof_tile" or REMOVE.
 static func is_ours(what: String) -> bool:
 	return what == REMOVE or what.begins_with("wall_") or what.begins_with("roof_")
+
+
+static func is_glazed(wall: String) -> bool:
+	return wall.begins_with(GLAZED)
+
+
+## The walls there are to choose from: all of them from the start, except that glazed ones wait for the first bricks, and each
+## for its own glaze to be known at the wheel.
+static func walls(sim: Sim) -> Array:
+	var glazes := []
+	if sim.seen("made:bricks"):
+		for kind: Dictionary in Wares.known(sim):
+			glazes.append_array(kind.wares.map(func(ware: Dictionary) -> String: return GLAZED + ware.id))
+	return WALLS.filter(func(wall: String) -> bool: return not is_glazed(wall) or wall in glazes)
 
 
 static func is_up(tile: Vector2i) -> bool:
@@ -139,7 +158,8 @@ static func look_again(sim: Sim) -> bool:
 
 
 ## What stands: {tiles: tile to square, rooms: [tiles of each], roofs: [tiles under each], sides: line to [tile, side,
-## what], inner: line to "wall" or "door" for the walls inside (core/inner.gd), stops: the lines nobody walks through, stairs: tile to tile, both ways}. Asked many times a frame, so it is only worked out again when needed.
+## what], inner: line to "wall" or "door" for the walls inside (core/inner.gd), stops: the lines nobody walks through, stairs: tile to tile, both ways,
+## joins: the uid of a hut or a cottage to [tile, side, kind], where a room leads into it}. Asked many times a frame, so it is only worked out again when needed.
 static func plan(sim: Sim) -> Dictionary:
 	var items: Array = sim.state.home.items
 	var newest: int = 0 if items.is_empty() else int(items[-1].get("uid", 0))
@@ -154,13 +174,18 @@ static func _work_out(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
 		if item.id == ID and item.has("tile") and item.has("wall"):
 			tiles[Sim.tile_of(item)] = item
-	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}, "inner": {}}
+	var out := {"tiles": tiles, "rooms": [], "roofs": [], "sides": {}, "stops": {}, "stairs": {}, "inner": {}, "joins": {}}
 	_stairs = out.stairs
 	if tiles.is_empty():
 		var level: String = sim.state.home.terraces[0] if sim.state.home.get("terraces") else ""
 		if Content.ROOM_RECTS.has(level):  # A hut or a cottage has walls of its own, and only what is put up inside it is known here.
-			var r := Content.rect_of(level)
-			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], {Vector2i(r.end.x - 1, r.position.y + Room.DOOR_ROW[level]): true}))
+			var stair: Variant = Loft.stair(sim.state.home)
+			if stair != null:
+				out.stairs[stair] = stair  # They lead to another room, not to another tile.
+			var doors := {stair if level == Loft.LEVEL and stair != null else Room.door_of(level): true}
+			if side_door_here(sim) != null:
+				doors[side_door_here(sim)] = true
+			_with_inner(out, Inner.work_out(sim, [sim.tiles_of(level)], doors))
 		return out
 	var there := sim.standing()
 	_solid = there[0]
@@ -181,6 +206,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 		if is_up(t):
 			ways[t] = true
 	var hung := Hanging.all(sim)
+	var met := {}  # Houses that have been joined to a room. One door is enough for each.
 	for room: Array in out.rooms:
 		var lines := []
 		for t: Vector2i in room:
@@ -192,6 +218,7 @@ static func _work_out(sim: Sim) -> Dictionary:
 					elif kind == "" and hung.has([t, side]):
 						kind = hung[[t, side]]
 					lines.append([t, side, kind])
+		_join(sim, out, lines, met)
 		if not lines.any(func(l: Array) -> bool: return l[2] in ["door", "open"] and is_way_out(sim, l[0], l[1])):
 			var way := _best_way_out(sim, lines, room)
 			if way >= 0:
@@ -201,12 +228,73 @@ static func _work_out(sim: Sim) -> Dictionary:
 				l[2] = "window" if is_window(l[0]) else "wall"
 			var line := Rims.line(l[0], l[1])
 			out.sides[line] = l
-			if l[2] in ["wall", "window"]:
+			if l[2] in ["wall", "window"] + INTO:
 				out.stops[line] = true
 			elif not is_up(l[0]):
 				ways[l[0]] = true
 	_with_inner(out, Inner.work_out(sim, out.rooms, ways))
 	return out
+
+
+## Where a room stands against a hut or a cottage, one of its lines leads into that. It is before the front door of the house
+## if the room goes round that, or else in the middle of the side they share. A door that the player has put there instead
+## counts first, and where they want a wall it stays a wall.
+static func _join(sim: Sim, out: Dictionary, lines: Array, met: Dictionary) -> void:
+	var best := {}
+	for i in lines.size():
+		var t: Vector2i = lines[i][0]
+		var beyond: Vector2i = t + Rims.SIDES[lines[i][1]]
+		var house: Dictionary = _solid.get(beyond, {})
+		if house.get("id", "") not in Rooms.TOO_BIG or is_up(t) or met.has(int(house.uid)) or sim.terrace_of(beyond) != sim.terrace_of(t) or not _is_free(sim, t):
+			continue
+		var chosen: bool = lines[i][2] == "door"
+		var front := t == front_of(sim, house)
+		var size := sim.content.size_of(house.id, int(house.turn))
+		var worth := (Vector2(beyond - Sim.tile_of(house)) - Vector2(size - Vector2i.ONE) * 0.5).length() - 100.0 * float(chosen) - 50.0 * float(front) + 0.01 * i
+		if worth < best.get(int(house.uid), [INF])[0]:
+			best[int(house.uid)] = [worth, i, front]
+	for uid: int in best:
+		met[uid] = true
+		var line: Array = lines[best[uid][1]]
+		if line[2] in ["", "door"]:
+			line[2] = INTO[int(best[uid][2])]
+			out.joins[uid] = line
+
+
+## The tile before the front door of a hut or a cottage.
+static func front_of(sim: Sim, house: Dictionary) -> Vector2i:
+	var turn := posmod(int(house.turn), 4)
+	var size := Vector2(sim.content.size_of(house.id, 0))
+	var out := Vector2(BuildModels.DOORS[house.id].x, size.y * 0.5 + 0.5)
+	for i in turn:
+		out = Vector2(-out.y, out.x)
+	var middle := Vector2(Sim.tile_of(house)) + Vector2(sim.content.size_of(house.id, turn)) * 0.5
+	return Vector2i((middle + out).floor())
+
+
+## Where the second door is in the room of a hut or a cottage that a drawn room leads into: the tile before it, by its wall on
+## the left. null if there is none, or if something stands or hangs wherever it could be. To be asked in the garden. A friend's phone
+## says which `room` it is, as it keeps them elsewhere.
+static func side_door(sim: Sim, house: Dictionary, room := {}) -> Variant:
+	if plan(sim).joins.get(int(house.get("uid", -1)), ["", 0, ""])[2] != INTO[0]:
+		return null
+	if room.is_empty() and Rooms.has_room(house):
+		room = Rooms.all(sim).get(str(int(house.room)), {})
+	if room.is_empty():
+		return null
+	var r := Content.rect_of(room.terraces[0])
+	for y: int in [r.end.y - 1, r.position.y]:  # The window is between them.
+		var tile := Vector2i(r.position.x, y)
+		if tile != Loft.stair(room) and not room.items.any(func(i: Dictionary) -> bool:
+				return sim.content.layer_of(i.id) == Content.SOLID and tile in sim.cells(i.id, Sim.tile_of(i), int(i.turn)) \
+						or sim.content.layer_of(i.id) == Content.WALL and Sim.tile_of(i) == tile and posmod(int(i.turn), 4) == 3):
+			return tile
+	return null
+
+
+## The same for the room somebody is in, as it was when they came in.
+static func side_door_here(sim: Sim) -> Variant:
+	return sim.side_door.tile if is_same(sim.side_door.get("room"), sim.state.home) else null
 
 
 static func _with_inner(out: Dictionary, inner: Dictionary) -> void:
@@ -220,6 +308,46 @@ static func _with_inner(out: Dictionary, inner: Dictionary) -> void:
 static func is_bare(sim: Sim, tile: Vector2i) -> bool:
 	return not is_up(tile) and at(sim, tile).get("wall", "") != "" and Groundwork.at(sim, tile).is_empty() and Land.at(sim, tile).get("id") != Land.BOARDS \
 			and (sim.plant_at(tile).is_empty() or not sim.item_at(tile).is_empty())
+
+
+## Whether something grows in the floor of a room. It has a bed let into the boards (HouseView), and not a square of the lawn.
+static func is_bed(sim: Sim, tile: Vector2i) -> bool:
+	return is_room(sim, tile) and not is_up(tile) and Groundwork.at(sim, tile).is_empty() and Land.at(sim, tile).get("id") != Land.BOARDS \
+			and not sim.plant_at(tile).is_empty() and sim.item_at(tile).is_empty()
+
+
+## Whether there are walls round this tile, and not only a roof on posts.
+static func is_room(sim: Sim, tile: Vector2i) -> bool:
+	return at(sim, tile).get("wall", "") != ""
+
+
+## What grew where a room has just been drawn goes out into the garden: {moves, stow}, as core/layouts.gd carries it out. It
+## goes to bare lawn nearby, or into the satchel as it is if there is none. What is in a pot stays, and so does everything
+## that was meant to be there: under glass, and on ground that somebody has drawn.
+static func moves_out(sim: Sim, tiles: Array) -> Dictionary:
+	var out := {"moves": [], "stow": []}
+	var taken := {}
+	for line: Vector3i in ways_in(sim):  # Nor right before a door.
+		taken[plan(sim).sides[line][0] + Rims.SIDES[plan(sim).sides[line][1]]] = true
+	for plant: Dictionary in sim.state.home.plants:
+		var from := Sim.tile_of(plant)
+		if from not in tiles or not is_bed(sim, from) or "glass" in [at(sim, from).wall, at(sim, from).roof]:
+			continue
+		var level := sim.terrace_of(from)
+		var best: Variant = null
+		var least := OUT_TO * OUT_TO + 1
+		for t: Vector2i in sim.tiles_of(level):
+			var far := (t - from).length_squared()
+			if far < least and not taken.has(t) and at(sim, t).is_empty() and Groundwork.at(sim, t).is_empty() and Land.at(sim, t).get("id") != Land.BOARDS \
+					and sim.can_plant(t) and sim.item_at(t).is_empty():
+				least = far
+				best = t
+		if best == null:
+			out.stow.append(plant)
+		else:
+			taken[best] = true
+			out.moves.append({"thing": plant, "tile": best, "turn": 0})
+	return out
 
 
 ## Whether a wall that nobody has chosen anything for has a window on this tile.
@@ -390,18 +518,19 @@ static func fits(sim: Sim, tile: Vector2i, ignore_uid := -1) -> bool:
 
 
 static func is_too_big(id: String) -> bool:
-	return Sites.of(id) in Rooms.TOO_BIG
+	return Sites.of(id) in Rooms.TOO_BIG + Rooms.OUTDOORS
 
 
 ## How large a thing is drawn: 1, or less for what would come out through the roof over it.
 static func scale_under(sim: Sim, item: Dictionary) -> float:
 	if not _heights.has(item.id):
 		_heights[item.id] = ObjectModels.height(item.id)
-	if _heights[item.id] <= TALL:
+	var high: float = _heights[item.id] if not item.has("built") else ObjectModels.height_of(item)
+	if high <= TALL:
 		return 1.0
 	for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
 		if has_roof(sim, cell):
-			return TALL / _heights[item.id]
+			return TALL / high
 	return 1.0
 
 
@@ -438,7 +567,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "out" if Content.land_level(tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
 		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
-	if there.is_empty() and map(sim).size() >= MOST:
+	if there.is_empty() and map(sim).size() >= Grown.houses(sim.state.home.terraces):
 		return "many"
 	var wall: String = there.get("wall", "")
 	var roof: String = there.get("roof", "")
@@ -554,7 +683,7 @@ static func upstairs(sim: Sim, tiles: Array) -> Array:
 ## What stands on one line of a room: one of SIDES. It costs nothing.
 static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 	var line: Array = plan(sim).sides.get(Rims.line(tile, side), [])
-	if line.is_empty() or line[2] == kind:
+	if line.is_empty() or line[2] == kind or line[2] in INTO and kind == "door":
 		return false
 	var square := at(sim, line[0])
 	if not square.get("sides") is Dictionary:
@@ -562,7 +691,8 @@ static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 	var was: Variant = square.sides.get(str(line[1]))
 	square.sides[str(line[1])] = kind
 	forget()
-	if plan(sim).sides[Rims.line(tile, side)][2] == kind:
+	var now: String = plan(sim).sides[Rims.line(tile, side)][2]
+	if now == kind or now in INTO and kind == "door":
 		sim.dirty = true
 		return true
 	if was == null:  # It can't be that now, and nobody wants it to change by itself some other day.
@@ -577,7 +707,7 @@ static func set_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> bool:
 ## it is like that already.
 static func why_side(sim: Sim, tile: Vector2i, side: int, kind: String) -> String:
 	var line: Array = plan(sim).sides.get(Rims.line(tile, side), [])
-	if line.is_empty() or line[2] == kind:
+	if line.is_empty() or line[2] == kind or line[2] in INTO and kind == "door":
 		return ""
 	return "across" if Rims.all(sim).has(Rims.line(tile, side)) or _goes_through(line[0], line[1]) else "only"
 

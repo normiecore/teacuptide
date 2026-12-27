@@ -9,7 +9,7 @@ func _everybody_at(place: String) -> Dictionary:
 	made.start_new(then - 90.0 * 86400.0)
 	var s := made.state
 	s.crab.name = "Biscuit"
-	s.steps_seen = Homes.full(sim.content).steps_seen + ["told:cup"]
+	s.steps_seen = Homes.seen_all(sim.content) + ["told:cup"]
 	s.visit = {"started_utc": then - 600.0, "number": 90, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.last_seen_utc = then
 	s.crab.merge({"place": place, "next_place": "long_sand" if place != "long_sand" else "river_mouth", "arrived_utc": then, "leaves_utc": then + 720000.0, "walks": 60}, true)

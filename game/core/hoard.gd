@@ -61,7 +61,7 @@ static func has_leaf(sim: Sim) -> bool:
 ## The washing line at home, or {}.
 static func line(sim: Sim) -> Dictionary:
 	for item: Dictionary in sim.state.home.items:
-		if item.id == "washing_line":
+		if Sizes.kind(item.id) == "washing_line":
 			return item
 	return {}
 

@@ -38,4 +38,24 @@ func _initialize() -> void:
 	check(not Unfold.knows(sim, "creek"), "what nothing has led to doesn't come")
 	Unfold.met_alone(sim, "creek", now)
 	check(Unfold.knows(sim, "creek"), "somebody who found it needn't be told")
+	var bricks: Array = content.objects.keys().filter(func(id: String) -> bool: return {"seen": "made:bricks"} in content.objects[id].get("after", []) and Unfold.turn_of(sim, id) == 0)
+	check(bricks == ["brick_path"], "the first bricks bring paving at once, and the rest one at a time: %s" % [bricks])
+	check(Unfold.turn_of(sim, "loom") > 0 and not content.objects.loom.has("day"), "the loom comes with the first rug and not after weeks, because cloth is woven on it")
+	check(Firing.step_of("tiles").opens <= 30, "tiles come early, because larger things are made of them")
+	check(Firing.LADDER.map(func(s: Dictionary) -> int: return s.opens) == [8, 20, 30, 40, 70, 110, 170, 240, 330, 440, 600], "what a potter learns lies in order")
+	_long_away(content)
 	quit(mini(failed, 1))
+
+
+## Somebody who comes once a week gets what comes with the days in weeks, and not in most of a year.
+func _long_away(content: Content) -> void:
+	var sim := Sim.new(content, 6)
+	sim.start_new(T0)
+	sim.state.patterns_days = {"n": 4, "began_utc": T0, "left": 0}
+	Patterns.step(sim, T0 + 86400.0)
+	check(int(sim.state.patterns_days.n) == 5, "the next day counts for one")
+	sim.state.patterns_days.left = 0
+	var had: int = sim.state.patterns_utc.size()
+	Patterns.step(sim, T0 + 8 * 86400.0)
+	check(int(sim.state.patterns_days.n) == 5 + Patterns.THREE, "a day after a week away counts for three")
+	check(int(sim.state.patterns_days.left) + sim.state.patterns_utc.size() - had >= Patterns.THREE, "and up to three things may come")

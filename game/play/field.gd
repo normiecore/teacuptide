@@ -4,6 +4,7 @@ extends Node
 ## place adds of its own. The rules are in core/fields.gd, and world/field.gd draws it.
 
 const PICKS := "row"  ## What Pick does here: a row at a time.
+const SOWS := "sow_row"  ## And for sowing it from end to end.
 const PACE := 0.42  ## Seconds a bed takes to plough.
 
 var game: Node
@@ -11,6 +12,7 @@ var _bed := ""  ## The one the satchel was opened for.
 var _place := ""
 var _look := 0.0
 var _ploughing := false
+var _told_wild := false
 
 
 func _init(main: Node) -> void:
@@ -68,6 +70,9 @@ func _under(at: Vector2) -> Array:
 			best[2] = away
 	for b: String in Fields.ploughed(game.sim, place):
 		seen.call("bed", b, v.bed_at(b) + Vector3(0, _half_high(place, b), 0))
+	for b: String in v.overgrown(game.sim):
+		if b != v.next_bed(game.sim) or not v.plough or not v.plough.visible:  # There the touch is for the plough.
+			seen.call("wild", b, v.bed_at(b) + Vector3(0, 0.3, 0))
 	if v.plough and v.plough.visible:
 		seen.call("plough", "", v.plough.position + Vector3(0, 0.35, 0))
 	if v.weed and v.weed.visible:
@@ -96,7 +101,7 @@ func tap(at: Vector2) -> bool:
 	game.sound.play("tap")
 	var to: Vector2i
 	match found[0]:
-		"bed": to = Field.tile(place, found[1])
+		"bed", "wild": to = Field.tile(place, found[1])
 		"plough": to = Field.tile(place, v.next_bed(game.sim))
 		"weed": to = Field.WEED
 		"gate": to = Shore.tile_under(v.gate.position.x, v.gate.position.z)
@@ -117,7 +122,9 @@ func _use_plough(place: String, _which: String) -> void:
 		game.wild.ask(game.ashore.part(), func() -> Vector3: return v.plough.global_position + Vector3(0, 0.35, 0), [["mend", game.words.fields.mend, _mend.bind(place)]])
 		game.hud.say(game.words.fields.can_mend, 6.0)
 	else:
-		game.hud.say(game.words.fields.broken % _missing(), 7.0)
+		Carry.want(game.sim, Fields.PLOUGH, "plough")
+		var short: Array = Fields.PLOUGH.keys().filter(func(m: String) -> bool: return Carry.at_hand(game.sim, m) < int(Fields.PLOUGH[m]))
+		game.hud.say("%s %s" % [game.words.fields.broken % _missing(), game.where_from(short[0])], 7.0)
 
 
 func _mend(place: String) -> void:
@@ -127,10 +134,17 @@ func _mend(place: String) -> void:
 		game.hud.say(game.words.fields.mended, 6.0)
 
 
+## Up on the terraces, where grass has grown over the rows. They only go there, and the first time it says what the place is.
+func _use_wild(_place_: String, _which: String) -> void:
+	if not _told_wild:
+		_told_wild = true
+		game.hud.say(game.words.fields.overgrown, 6.0)
+
+
 func _missing() -> String:
 	var out := PackedStringArray()
 	for m: String in Fields.PLOUGH:
-		var short := int(Fields.PLOUGH[m]) - int(game.sim.state.bag.materials.get(m, 0))
+		var short := int(Fields.PLOUGH[m]) - Carry.at_hand(game.sim, m)
 		if short > 0:
 			out.append("%d %s" % [short, game.words.fields.wants[m][0 if short == 1 else 1]])
 	return " and ".join(out)
@@ -145,7 +159,7 @@ func _plough(place: String) -> void:
 		return
 	_ploughing = true
 	game.save()
-	var beds := range(Fields.SHAPE[place].x).map(func(c: int) -> String: return Fields.bed(row, c))
+	var beds := range(Fields.ROWS[place][row]).map(func(c: int) -> String: return Fields.bed(row, c))
 	v.plough.set_meta("held", true)
 	var m: Array[MeshInstance3D] = []
 	for i in beds.size():
@@ -162,6 +176,7 @@ func _plough(place: String) -> void:
 		if game.sound.has("scoop"):
 			game.sound.effect("scoop", 0.8 + 0.05 * (i % 3), 0.6)
 		game.buzz(0.12)
+		v.cut(beds[i])
 		var kit := MeshKit.new(i + 1)
 		DuneModels.bed(kit, Vector3.ZERO, place == "grass_shoulder")
 		var one: MeshInstance3D = game.look.put(kit, v, from, false)
@@ -306,7 +321,7 @@ func fill(_cloth: Cloth) -> void:
 			game.satchel.add_potted(each[1])
 
 
-## A seed goes in here and all along the row, as far as they last. A dug-up plant is one, and goes where it was meant.
+## One seed for each touch, or a dug-up plant. A button beside it plants the rest of the row (`sow_on`).
 func act(thing: Dictionary) -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
@@ -315,10 +330,9 @@ func act(thing: Dictionary) -> void:
 	var now: float = game.clock.now()
 	if not Fields.put_in(game.sim, _place, _bed, thing.kind, thing.id, now):
 		return
-	if thing.kind == "seed":
-		Fields.sow_row(game.sim, _place, Fields.row_of(_bed), thing.id, now)
 	_do("dig", "scoop")
 	_after(_place)
+	game.wild.touched_bed(self, game.ashore.part(), _bed)
 
 
 func _pick(place: String, row: int) -> void:
@@ -345,12 +359,13 @@ func gathered(got: Dictionary, from: Callable) -> void:
 	var said := PackedStringArray()
 	for id: String in n:
 		var gift: String = game.content.plants[id].gift
-		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + (game.words.fields.and_seed if seeds.has(id) else ""))
+		said.append(("%d × %s" % [n[id], gift] if n[id] > 1 else Sayings.capital(gift)) + ((game.words.cuttings.and_one if Cuttings.is_one(id) else game.words.fields.and_seed) if seeds.has(id) else ""))
 	if said.size() > Hud.GOT_LINES:  # No more than that can be read beside the satchel.
 		var rest := said.size() - Hud.GOT_LINES + 1
 		said = said.slice(0, -rest)
 		said.append(game.words.fields.and_more % rest)
 	game.hud.got("\n".join(said))
+	game.pastimes.wool_came(Fleece.of_heads(Fleece.COTTON, int(n.get(Fleece.COTTON, 0))))
 
 
 # --- For the button beside a plant (play/wild.gd) ---------------------------------------------------------------------------
@@ -370,6 +385,20 @@ func plant_at(place: String, b: String) -> Array:
 
 func is_ripe(place: String, b: String) -> bool:
 	return Fields.has_gift(game.sim, place, b, game.clock.now())
+
+
+## More of the same seed, and room for it in the row.
+func can_sow_on(place: String, b: String) -> bool:
+	var id: String = Fields.beds(game.sim, place).get(b, {}).get("id", "")
+	return int(game.sim.state.bag.seeds.get(id, 0)) > 0 and Fields.suits(game.sim, place, id) \
+			and Array(Fields.empty_beds(game.sim, place)).any(func(each: String) -> bool: return Fields.row_of(each) == Fields.row_of(b))
+
+
+func sow_on(place: String, b: String) -> void:
+	if Fields.sow_row(game.sim, place, Fields.row_of(b), Fields.beds(game.sim, place)[b].id, game.clock.now()).is_empty():
+		return
+	_do("dig", "scoop")
+	_after(place)
 
 
 func pick_ripe(place: String, b: String) -> void:

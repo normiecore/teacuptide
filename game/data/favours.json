@@ -82,7 +82,7 @@
    "thanks": ["It sang it back. It's the first thing they've ever got right.", "Have the old desk. I've left the first page blank, so you'll have something to disagree with."],
    "already": ["That tune they do. That's yours, isn't it? They got it right. They never get anything right.", "Have the old desk. I've left the first page blank, so you'll have something to disagree with."],
    "gives": {"thing": "writing_box"}},
-  {"id": "f_tree", "who": "gardener", "after": [{"told": "r_maud"}, {"days": 36}], "want": [{"grown": ["coconut", "pandanus", "lilly_pilly", "banksia", "grass_tree", "mango", "fig", "lychee", "starfruit", "papaya"], "n": 1, "home": true}],
+  {"id": "f_tree", "who": "gardener", "after": [{"told": "r_maud"}, {"days": 36}], "want": [{"grown": ["coconut", "pandanus", "lilly_pilly", "banksia", "grass_tree", "mango", "fig", "lychee", "starfruit", "papaya", "beach_hibiscus", "tree_fern", "tea_tree", "mangrove"], "n": 1, "home": true}],
    "line": "Grow one tree, however long it takes, and tell Maud",
    "ask": ["Have you got a tree up there? A proper one, that takes its time.", "Put one in and then forget about it. That's how they like it."],
    "again": "How's that tree? Don't look at it. Don't let it see you looking.",

@@ -6,14 +6,14 @@ const Walls := preload("res://look/models/home/walls.gd")
 const Indoors := preload("res://look/models/home/indoors.gd")
 
 const BACK := Walls.BACK
-const HEIGHT := {"washstand": 1.22, "folding_screen": 1.56, "towel_rail": 1.45, "sofa": 0.96, "low_table": 0.42, "curtains": 2.02}
-const SEATS := {"sofa": [[Vector3(-0.40, 0.262, 0.13), 0.0, "sit"], [Vector3(0.40, 0.262, 0.13), 0.0, "sit"]]}
-const UNDER := {"washstand": [0.44, 0.34, 0.80], "folding_screen": [0.50, 0.26, 0.75], "towel_rail": [], "sofa": [1.0, 0.46, 0.80], "low_table": [0.48, 0.40, 0.80], "curtains": []}
-const TOUCH := {"washstand": [Vector3(0, 0.75, 0), Vector3(0, 0.35, 0)], "folding_screen": [Vector3(0, 0.8, 0), Vector3(0, 0.35, 0)],
+const HEIGHT := {"long_sofa": 0.96, "washstand": 1.22, "folding_screen": 1.56, "towel_rail": 1.45, "sofa": 0.96, "low_table": 0.42, "curtains": 2.02}
+const SEATS := {"long_sofa": [[Vector3(0, 0.262, 0.13), 0.0, "sit"], [Vector3(-0.86, 0.262, 0.13), 0.0, "sit"], [Vector3(0.86, 0.262, 0.13), 0.0, "sit"]], "sofa": [[Vector3(-0.40, 0.262, 0.13), 0.0, "sit"], [Vector3(0.40, 0.262, 0.13), 0.0, "sit"]]}
+const UNDER := {"long_sofa": [1.48, 0.46, 0.80], "washstand": [0.44, 0.34, 0.80], "folding_screen": [0.50, 0.26, 0.75], "towel_rail": [], "sofa": [1.0, 0.46, 0.80], "low_table": [0.48, 0.40, 0.80], "curtains": []}
+const TOUCH := {"long_sofa": [Vector3(-0.9, 0.5, 0), Vector3(0.9, 0.5, 0), Vector3(0, 0.45, 0)], "washstand": [Vector3(0, 0.75, 0), Vector3(0, 0.35, 0)], "folding_screen": [Vector3(0, 0.8, 0), Vector3(0, 0.35, 0)],
 	"towel_rail": [Vector3(0, 1.10, BACK)], "sofa": [Vector3(-0.45, 0.5, 0), Vector3(0.45, 0.5, 0), Vector3(0, 0.4, 0)],
 	"curtains": [Vector3(-0.40, 1.3, BACK), Vector3(0.40, 1.3, BACK), Vector3(0, 1.3, BACK)]}
-const PAINT := {"washstand": HomeKit.SEA, "folding_screen": HomeKit.SEA, "towel_rail": HomeKit.CORAL, "sofa": HomeKit.SEA, "curtains": HomeKit.CORAL}
-const MATTER := {"washstand": "wood", "folding_screen": "wood", "towel_rail": "wood", "sofa": "cloth", "low_table": "wood", "curtains": "cloth"}
+const PAINT := {"long_sofa": HomeKit.SEA, "washstand": HomeKit.SEA, "folding_screen": HomeKit.SEA, "towel_rail": HomeKit.CORAL, "sofa": HomeKit.SEA, "curtains": HomeKit.CORAL}
+const MATTER := {"long_sofa": "cloth", "washstand": "wood", "folding_screen": "wood", "towel_rail": "wood", "sofa": "cloth", "low_table": "wood", "curtains": "cloth"}
 const SHELF := {"low_table": [Vector3(-0.24, 0.42, 0.02), Vector3(0.24, 0.42, 0.02), Vector3(0, 0.42, -0.14)]}
 
 
@@ -106,26 +106,36 @@ static func _towel_rail(m: MeshKit) -> void:
 
 ## The armchair's wider sister: a low back that runs round into the arms, and two cushions.
 static func _sofa(m: MeshKit) -> void:
+	_seat_for(m, 0.93, [-0.36, 0.36], [0.0])
+
+
+static func _long_sofa(m: MeshKit) -> void:
+	_seat_for(m, 1.42, [-0.82, 0.0, 0.82], [-0.41, 0.41])
+
+
+## A sofa that is twice `half` long, with a seat at each of `seats` and a small cushion at each of `between`.
+static func _seat_for(m: MeshKit, half: float, seats: Array, between: Array) -> void:
 	var cloth: Color = PAINT.sofa
 	m.part(1, "post")
-	for x: float in [-0.78, 0.78]:
+	for x: float in [0.15 - half, half - 0.15]:
 		for z: float in [-0.26, 0.28]:
 			m.tube([Vector3(x, 0.0, z), Vector3(x * 0.98, 0.13, z * 0.95)], [0.030, 0.045], HomeKit.DARK_WOOD, 8, 2)
 	m.stuff = "cloth"
 	m.part(2, "shape")
-	Indoors._loaf(m, Vector3(0, 0.11, 0.01), Vector3(1.86, 0.22, 0.84), cloth.darkened(0.10), 9.0, 28, 7)
+	Indoors._loaf(m, Vector3(0, 0.11, 0.01), Vector3(half * 2.0, 0.22, 0.84), cloth.darkened(0.10), 9.0, 28 if half < 1.0 else 22, 7)
 	m.part(3, "shape")
-	Indoors._loaf(m, Vector3(0, 0.24, -0.30), Vector3(1.80, 0.70, 0.24), cloth, 7.0, 28, 9)
+	Indoors._loaf(m, Vector3(0, 0.24, -0.30), Vector3(half * 2.0 - 0.06, 0.70, 0.24), cloth, 7.0, 28 if half < 1.0 else 22, 9)
 	for s: float in [-1.0, 1.0]:
-		Indoors._loaf(m, Vector3(s * 0.83, 0.24, 0.02), Vector3(0.22, 0.38, 0.82), cloth.lightened(0.04), 5.0, 18, 8)
+		Indoors._loaf(m, Vector3(s * (half - 0.10), 0.24, 0.02), Vector3(0.22, 0.38, 0.82), cloth.lightened(0.04), 5.0, 18 if half < 1.0 else 16, 8)
 	m.stuff = ""
 	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.83, 0.45, 0.425), Vector3(0.028, 0.028, 0.014), HomeKit.GOLD, 8, 5)
+		m.ball(Vector3(s * (half - 0.10), 0.45, 0.425), Vector3(0.028, 0.028, 0.014), HomeKit.GOLD, 8, 5)
 	m.part(4, "hang")
-	for s: float in [-1.0, 1.0]:
-		HomeKit.cushion(m, Vector3(s * 0.36, 0.315, 0.08), Vector3(0.70, 0.13, 0.66), HomeKit.CREAM, HomeKit.GOLD)
-	HomeKit.cushion(m, Vector3(0, 0.48, -0.12), Vector3(0.26, 0.26, 0.12), HomeKit.CORAL, HomeKit.CREAM, 0.0)  # Between the two who sit there.
-	for x: float in [-0.45, 0.0, 0.45]:
+	for x: float in seats:
+		HomeKit.cushion(m, Vector3(x, 0.315, 0.08), Vector3(minf(0.80, (half - 0.21) * 2.0 / seats.size() - 0.02), 0.13, 0.66), HomeKit.CREAM, HomeKit.GOLD, 0.0, 20 if half < 1.0 else 16)
+	for x: float in between:  # Between those who sit there.
+		HomeKit.cushion(m, Vector3(x, 0.48, -0.12), Vector3(0.26, 0.26, 0.12), HomeKit.CORAL, HomeKit.CREAM, 0.0, 20 if half < 1.0 else 14)
+	for x: float in [-half * 0.484, 0.0, half * 0.484]:
 		m.ball(Vector3(x, 0.74, -0.178), Vector3(0.022, 0.022, 0.014), HomeKit.GOLD, 7, 5)
 
 

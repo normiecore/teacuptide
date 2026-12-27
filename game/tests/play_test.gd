@@ -964,6 +964,10 @@ func visit_crab(suggest: bool) -> void:
 			await drag(Vector2(195 + way * 0.5, 300), Vector2(195 - way * 0.5, 300))
 			await wait(0.4)
 		if await pick_from_cloth("gift", gifts[0]):
+			if main.travel.going() != "":  # Looking back at its face, with something for it in the hand.
+				main.view.turn = 0.3
+				await wait(3.0)
+				check(absf(main.view.turn - 0.3) < 0.05 or main.travel.going() == "", "the view stays on its face while something is held out (turned %.2f)" % main.view.turn)
 			var face := Vector2.ZERO
 			var to_eye := func(at: Vector2) -> float: return minf(at.distance_to(on_screen(main.crab.eye(0))), at.distance_to(on_screen(main.crab.eye(1))))
 			for again in 6:  # The crab looks at what is held out, so its eyes move.

@@ -22,6 +22,8 @@ func case_the_wheel_takes_clay() -> void:
 	await open_home(garden([["potters_wheel", 2, 2]], []))
 	stuff({"clay": 2, "stone": 1})
 	Pottery.fire(sim, {})
+	check(int(sim.state.bag.materials.stone) == 1 and int(sim.state.bag.materials.clay) == 2, "the first came with the wheel")
+	Pottery.fire(sim, {})
 	check(int(sim.state.bag.materials.stone) == 0 and int(sim.state.bag.materials.clay) == 2, "stones go first")
 	await tap_at(await spot(int(thing("potters_wheel").uid)))
 	await until(func() -> bool: return craft().potting != null, "with clay and no stones there is something to shape", 15.0)

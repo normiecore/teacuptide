@@ -19,6 +19,7 @@ var hour := 12.0
 var _hour_to := 12.0
 var _ahead := 0.0  ## The host's clock less this one.
 var _second := 0.0
+var _set_out := -1  ## How large the shell was when it last stood still.
 
 
 func _init(main: Node) -> void:
@@ -101,6 +102,7 @@ func set_clock(theirs: float, their_hour: float) -> void:
 func open(state: Dictionary) -> void:
 	game.rooms.out_now()
 	sim = Sim.new(game.content)
+	_set_out = -1
 	sim.state = state
 	Fruits.saw(game.sim, state.home.plants)
 	Fruits.note(game.sim, pal, state.home.plants)
@@ -290,7 +292,9 @@ func _gather_pals() -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
-	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()))
+	if _set_out < 0 or not sim.is_walking():  # As in main.gd: one that grows on the way goes on as it set out.
+		_set_out = Grown.of(sim.state.home.terraces, sim.state)
+	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()), _set_out)
 
 
 func light() -> String:
@@ -318,6 +322,7 @@ func step(dt: float) -> void:
 	crab.sit = 0.0
 	crab.lean = game.together.portrait.lean
 	crab.drowsy = false
+	game.fit_shell(sim, home, now())
 	crab.step(dt, pose[0], pose[1])
 	var look: Look = game.look
 	look.water.set_shader_parameter("feet", crab.feet())
@@ -329,6 +334,7 @@ func step(dt: float) -> void:
 	game._leave_out_hidden()
 	game._cut_shadows()
 	crab.leave_out_unseen(game.view)
+	game.look.leave_out_sky(game.view)
 	game._look_into_houses(game.shore == null)
 	game.hands._animate_dust(dt)
 	game.cooking.step(dt)
@@ -378,6 +384,8 @@ func _dress_beach() -> void:
 		return
 	beach().show_pickups([])
 	beach().show_life(sim)
+	for part: Shore in beach().grounds():
+		game.wild.outdoors.take_in(part)
 	for who: Node3D in beach().people.values():
 		who.visible = false
 	game.whereabouts.hide()
@@ -458,7 +466,7 @@ func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 func _labels() -> Dictionary:
 	var to: Vector3 = game.ashore.beach_middle()
-	if not game.hud.labels_on or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
+	if not game.calling.names_the_way_down() or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
 		return {}
 	return {"Go ashore": game.view.unproject_position(to)}
 
@@ -475,10 +483,14 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var thing: Dictionary = game.hands.thing_at(at)
 	var tile: Variant = home.tile_under(origin, ray)
-	for plant: Dictionary in [sim.plant_at(tile) if tile != null else {}, thing]:
+	for plant: Dictionary in [sim.plant_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else {}, thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return
+	var beside: Dictionary = game.stories.house_through(at, sim, home)
+	if not beside.is_empty():
+		indoors.go_to(beside)
+		return
 	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
 		return
 	var near := 30.0
@@ -498,7 +510,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < minf(24.0, game.hands.gap_to_thing) and game.person.action == "":
 		game.view.recentre()
 		return
-	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (thing.id != "rug" or game.walker.tile != tile):
+	if not thing.is_empty() and game.content.is_ground(thing.id) and thing.id != Friends.BLANKET and (Sizes.kind(thing.id) != "rug" or game.walker.tile != tile):
 		thing = {}
 	if not thing.is_empty():
 		_use(thing)

@@ -10,7 +10,7 @@ const SHOWN := {"clay": "b8643c", "smooth": "6fa0a8", "thrown": "7fa9b0", "crack
 	"cloth": "d9694a", "knit": "e9b44c", "wicker": "c99a5b", "rope": "e2cfa4", "hair": "6a4030", "straw": "f0c468", "stone": "b8b2a6", "rock": "b8744a", "shingle": "b9b0a0", "sand": "dcb978",
 	"wet_sand": "a98a5c", "soil": "54382a", "grass": "8fb161", "moss": "5f8f4a", "dry_grass": "c9b46a", "leaf": "4c9468", "petal": "e8559a", "leaf_clump": "4f8a58", "frond": "3f8450",
 	"spiral_shell": "e6b58c", "crab_shell": "e0714f", "coral": "f0a08a", "ice": "cfe6ee", "fur": "a9835f", "feather": "7f97a8", "scale": "7f9a5a", "wet_skin": "5fae4e", "wing": "e8a33c",
-	"thatch": "d8b265", "brick": "b5593c", "tiles": "c98a5e", "plaster": "e6d3b0", "boards": "a27a52", "brass": "d3a03c", "cactus": "5f9a6a", "spines": "8a6a4a", "cone_scale": "7a5a42", "turtle_plate": "6f8a4a", "beetle": "2f8a6a"}
+	"thatch": "d8b265", "brick": "b5593c", "glazed_brick": "93bba5", "tiles": "c98a5e", "plaster": "e6d3b0", "boards": "a27a52", "brass": "d3a03c", "cactus": "5f9a6a", "spines": "8a6a4a", "cone_scale": "7a5a42", "turtle_plate": "6f8a4a", "beetle": "2f8a6a"}
 
 
 func _initialize() -> void:

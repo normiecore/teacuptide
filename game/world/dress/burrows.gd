@@ -382,6 +382,7 @@ static func _hill(shore: Shore) -> void:
 	node.name = "turf"
 	Look.lighten_shadow(node)
 	shore.extras.turf = node
+	shore.looks_over(node)
 
 
 static func _on_top(grid: Array, x: float, z: float) -> float:

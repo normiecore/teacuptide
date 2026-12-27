@@ -1,0 +1,11 @@
+{"things": [
+{"id": "large_glasshouse", "name": "Large glasshouse", "pocket": "garden", "size": [4, 3], "under": [4, 5, 6, 7], "tags": ["planter"], "turn": 55, "after": [{"seen": "made:bricks"}],
+ "stages": [
+  {"name": "The beds", "about": "Eight beds with a walk between them. You can plant in them straight away.", "cost": {"bricks": 8, "stone": 7}},
+  {"name": "The frame", "about": "Ribs, and copper gutters that water the beds by themselves.", "cost": {"planks": 8, "copper": 4}, "after": [{"been": "sounding_caves"}]},
+  {"name": "The glass", "about": "Everything in the beds takes half as long.", "cost": {"glass": 8, "fibre": 6}, "after": [{"been": "washing_cove"}]},
+  {"name": "The round window", "about": "Butterflies like the light it lets in. With them about, each plant gives one more.", "cost": {"ship_window": 1, "glass": 4, "copper": 4, "fibre": 6}, "after": [{"been": "long_sand"}]}],
+ "about": "Two long beds, and a walk down the middle where it never quite rains.",
+ "idea": "You could walk into a glasshouse if it was large enough. Start with the beds. Glass can wait, and the seeds needn't.",
+ "try": {"goal": "Plant something in the large glasshouse", "say": "There's earth in those beds already. Touch one, and we'll see what you've got for it.", "stuck": "The large glasshouse is in the garden. Touch a bed, then choose a seed."}}
+], "say": {}}

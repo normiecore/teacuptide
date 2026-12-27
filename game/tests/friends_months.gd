@@ -463,7 +463,7 @@ func add_lines(to: Dictionary, lines: Array) -> void:
 		var name := "%s %s" % [{"stored": "thing", "gift": "gift", "dish": "bowl", "seed": "seed", "material": "stuff", "keepsake": "find", "potted": "plant"}[l.kind], l.id]
 		to[name] = int(to.get(name, 0)) + Presents.many(l)
 		for held: Variant in Holds.on(l.get("item", l)) if l.kind == "stored" else []:  # What lies in a cupboard goes with it.
-			if held != null:
+			if held != null and not held.has("done"):
 				var inside := "%s %s" % [{"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id]
 				to[inside] = int(to.get(inside, 0)) + Presents.many(l)
 

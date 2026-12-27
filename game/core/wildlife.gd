@@ -11,6 +11,7 @@ extends RefCounted
 const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
 const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
 const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "air": 1, "flit": 2}  ## How many sorts share one kind of ground. Seats are counted.
+const PUT_OUT := ["stool", "bath"]  ## What Outdoors.SEATS has.
 const NEW := 0.3  ## How likely it is that somebody new is about, when there is anybody who could be.
 const DRY := 5  ## After so many times with nobody new, somebody comes for certain, so that everybody is met in the end.
 const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.
@@ -145,13 +146,13 @@ static func fits(where: Dictionary, place: String, light: String, weather := "cl
 	return where.place == place and (not where.has("light") or light in where.light) and (not where.has("weather") or weather in where.weather)
 
 
-## Everything that can be there, as {id: the entry in its `where` that fits}. `seats` is {kind: how many} for this place.
+## Everything that can be there, as {id: the entry in its `where` that fits}, a seat of the player's own (PUT_OUT) before any other. `seats` is {kind: how many} for this place.
 ## `has` is asked about each thing it likes, such as "banksia" or "lamp", and one of them is enough.
 static func candidates(place: String, light: String, weather := "clear", seats := {}, has := Callable()) -> Dictionary:
 	var out := {}
 	for id: String in all():
 		for where: Dictionary in all()[id].where:
-			if out.has(id) or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
+			if out.has(id) and where.spot not in PUT_OUT or not fits(where, place, light, weather) or not (int(seats.get("flowers", 0)) > 0 if where.spot == "flit" else ROOM.has(where.spot) or int(seats.get(where.spot, 0)) > 0):
 				continue
 			if where.has("on") and not (has.is_valid() and has.call("on:" + where.on)):  # Only for a piece of ground that has been drawn.
 				continue
@@ -231,6 +232,10 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 		var guest: String = pick.call(guests, usual)
 		if guest != "":
 			add.call(guest)
+	# And whoever likes a seat or some water that the player has put out ashore.
+	var invited := can.keys().filter(func(id: String) -> bool: return id not in fresh and can[id].spot in PUT_OUT)
+	if out.size() < most and not invited.is_empty():
+		add.call(pick.call(invited, usual))
 	for id: String in fresh:
 		can.erase(id)
 	while out.size() < most:

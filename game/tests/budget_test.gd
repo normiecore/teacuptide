@@ -64,7 +64,7 @@ func _rate() -> void:
 func _run(budget: Budget, cost: Callable, pictures: int) -> Array:
 	var said := []
 	for i in pictures:
-		said.append(cost.call(Budget.STEPS[budget.at]))
+		said.append(cost.call(budget.now))
 		budget.step(1.0 / 60.0, said[-1])
 	return said
 

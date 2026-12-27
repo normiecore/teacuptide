@@ -311,7 +311,7 @@ static func _face_of(a: Animal, k: Dictionary) -> void:
 	var m := a.kit
 	m.glow = Figure.FACE
 	var at: Vector3 = k.lips
-	var r := 0.0030 if k.id in ["idol", "lined"] else 0.0044
+	var r: float = k.get("mouth", 0.0030 if k.id in ["idol", "lined"] else 0.0044)
 	a.on("body")
 	m.ball(at + _v(r * 0.45, 0), Vector3(r * 1.1, r * 0.75, r), Color(k.lip), 6, 3)
 	a.joint("jaw", at + _v(-r * 0.4, -r * 1.6), "body")

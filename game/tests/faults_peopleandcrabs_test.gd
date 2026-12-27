@@ -480,6 +480,7 @@ func case_nobody_climbs_on_nothing() -> void:
 		s.crabs.mine[0].merge({"kind": "biscuit", "age": "grown", "shell": "shell_smooth", "out": true}, true)
 		s.crabs.mine[1].merge({"kind": "button", "age": "little", "shell": "", "out": true}, true))
 	var all: Array[SmallCrabs.Pal] = main.crabs.at_home.pals
+	all.sort_custom(func(p: SmallCrabs.Pal, q: SmallCrabs.Pal) -> bool: return p.c.age != "little" and q.c.age == "little")  # Who comes first is chance.
 	for i in 2:
 		all[i].path.clear()
 		all[i].tile = Vector2i(1 + i, 3)

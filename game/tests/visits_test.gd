@@ -650,6 +650,7 @@ func test_strange_things() -> void:
 ## iCloud takes no more than 1 MB. Years of play and every tile full stay far below that.
 func test_full_home() -> void:
 	put_everything(ann)
+	ann.state.home.terraces = Content.TERRACE_RECTS.keys()
 	var plants := content.plants.keys()
 	for r: Rect2i in Content.TERRACE_RECTS.values():
 		for x in range(r.position.x, r.end.x):

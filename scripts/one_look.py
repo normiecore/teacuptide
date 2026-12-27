@@ -28,7 +28,7 @@ from test import ROOT  # noqa: E402
 VIEWS = {
     "long_sand": "beach_ashore_x4y4_t0", "far_sand": "beach_ashore_x26y5_t0", "dunes": "dunes_1_x3y-6_t0", "middle": "middle_x4y-22_t0",
     "river_mouth": "river_ashore_x4y5_t0", "green_pool": "pool_near_x3y-7_t0", "grass_shoulder": "grass_ashore_x5y7_t0",
-    "far_shoulder": "grass_ashore_x25y7_t0", "sounding_caves": "caves_ashore_x5y8_t180", "washing_cove": "cove_ashore_x4y7_t180",
+    "far_shoulder": "grass_ashore_x25y7_t0", "terraces": "grass_ashore_x24y-5_t0", "sounding_caves": "caves_ashore_x5y8_t180", "washing_cove": "cove_ashore_x4y7_t180",
 }
 INDOORS = {"burrows"}  # Rooms have a look of their own.
 LIMITS = {

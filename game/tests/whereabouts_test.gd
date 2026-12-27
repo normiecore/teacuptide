@@ -47,6 +47,41 @@ func norris() -> NeighbourSpots.One:
 	return main.whereabouts.spots.sounding_caves.ones.get("norris")
 
 
+## A stool of the player's own in the dunes, where a flower was (core/outdoors.gd).
+func case_a_seat_of_the_players_own() -> void:
+	await go_out("long_sand", "day")
+	for id: String in ["marram", "nettle"]:  # They are back, and have nothing new to say.
+		sim.state.neighbours[id] = Named.NEW.duplicate(true)
+		for chapter: Dictionary in Named.all()[id].chapters:
+			sim.state.neighbours[id].told[chapter.id] = main.clock.now() - 9e5
+	var w: Whereabouts = main.whereabouts
+	var area: Shore = null
+	for part: Shore in main.shore.parts() + main.shore.drawn():
+		area = part if part.place == "dunes" else area
+	check(area != null, "the dunes are there")
+	if area == null:
+		return
+	var told := {"nettle": {"at": Vector2i(3, 3), "yaw": 0.0, "acts": [["tumble", 5.0]]}}
+	w._offer_seat(area, told)
+	check(told.nettle.at is Vector2i, "without a seat she keeps to her own places")
+	var id: String = area.patches.keys()[0]
+	sim.state.wild.get_or_add("dunes", {})[id] = {"t": main.clock.now(), "grows_utc": null, "thing": {"id": "log_stool", "from_place": "dunes", "skin": null, "turn": 0}}
+	main.ashore._lay_out(area)
+	var came := []
+	for visit in 4:
+		sim.state.visit.number = 50 + visit
+		var now := told.duplicate(true)
+		w._offer_seat(area, now)
+		came.append(now.nettle.at is Vector3)
+	check(came == [true, false, true, false], "she sits on it every other visit: %s" % [came])
+	if came[0]:
+		sim.state.visit.number = 50
+		w._asked.clear()
+		w.spots.dunes.take_away("nettle")
+		await wait(1.0)
+		check(w.spots.dunes.ones.has("nettle") and main.wild.outdoors.is_taken(area, id), "and is there")
+
+
 func case_he_gets_about_by_day() -> void:
 	sim.state.creatures.erase("penguin")
 	await go_out("sounding_caves", "day")

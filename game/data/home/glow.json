@@ -1,0 +1,20 @@
+{"things": [
+{"id": "pot_lamp", "name": "Pot lamp", "cost": {"wax": 1, "bark": 1}, "or": {"wax": 1, "reeds": 2}, "parts": [{"of": ["clay_teapot", "clay_vase", "clay_jug", "clay_jar", "clay_pot"]}], "tags": ["lamp"], "turn": 56,
+ "after": [{"any": [{"seen": "potted"}, {"made": ["clay_pot", "clay_vase", "clay_jar", "clay_jug", "clay_teapot"], "n": 1}]}, {"been": "grass_shoulder"}, {"been": "middle"}], "pocket": "light",
+ "about": "One of your own pots, with a paper shade and a candle. Take it apart and you have the pot back.",
+ "idea": "You've a pot with nothing in it, and I've been saving wax. If we made it a paper shade, it could be a lamp."},
+{"id": "framed_painting", "name": "Shell frame", "cost": {"driftwood": 1, "shells": 2, "cloth": 1}, "parts": [{"of": ["painting"]}], "tags": ["picture"], "turn": 61,
+ "after": [{"any": [{"seen": "used:easel"}, {"made": "painting"}]}, {"been": "long_sand"}], "pocket": "show",
+ "about": "A picture you painted, on canvas, with shells all round it. It stands, or hangs on a wall.",
+ "idea": "The one you painted deserves better than string. Driftwood all round, I thought, and shells in the corners."},
+{"id": "coloured_window", "name": "Coloured window", "cost": {"glass": 6, "copper": 2, "driftwood": 1}, "tags": ["display", "wall"], "turn": 62,
+ "after": [{"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}, {"been": "washing_cove"}, {"been": "sounding_caves"}], "pocket": "indoors",
+ "about": "Sea glass and copper, put together as a picture. In the daytime its colours lie on the floor.",
+ "idea": "I looked at the crab through a bit of sea glass and it went green. Imagine a wall of it, with the sun behind."},
+{"id": "fruit_garland", "name": "Fruit garland", "short": "Garland", "cost": {"rope": 1, "shells": 2}, "or": {"fibre": 3, "shells": 2}, "tags": ["display", "wall"],
+ "after": [{"seen": "dried_fruit"}, {"been": "long_sand"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "kitchen",
+ "about": "Three dried fruits off the rack, on a rope with shells. Any three will do, and it shows which.",
+ "idea": "That fruit on the rack is too pretty to put in the tea. Three of them on a rope, and we'd have something for the wall."}
+], "say": {
+ "closer": "You painted that. It looks good with shells."
+}}

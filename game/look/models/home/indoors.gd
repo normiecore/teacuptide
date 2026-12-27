@@ -1,24 +1,38 @@
 extends RefCounted
 ## Things for the rooms in the houses. All of them can stand in the garden too. See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"bed": 1.02, "bed_roll": 0.26, "armchair": 0.98, "bookcase": 1.62, "stove": 1.94, "stove_off": 1.94, "floor_lamp": 1.62, "floor_lamp_off": 1.62,
+const HEIGHT := {"wide_bed": 1.02, "wide_bed_roll": 0.26, "low_bookcase": 1.18, "wide_bookcase": 1.62, "bed": 1.02, "bed_roll": 0.26, "armchair": 0.98, "bookcase": 1.62, "stove": 1.94, "stove_off": 1.94, "floor_lamp": 1.62, "floor_lamp_off": 1.62,
 	"dresser": 1.16, "mirror": 1.52}
 const SEATS := {
-	"bed": [[Vector3(0.80, 0.73, 0.0), PI * 0.5, "lie"]],
+	"wide_bed": [[Vector3(0.80, 0.73, 0.42), PI * 0.5, "lie"], [Vector3(0.80, 0.73, -0.42), PI * 0.5, "lie"]], "wide_bed_roll": [[Vector3(0.80, 0.36, 0.40), PI * 0.5, "lie"], [Vector3(0.80, 0.36, -0.40), PI * 0.5, "lie"]], "bed": [[Vector3(0.80, 0.73, 0.0), PI * 0.5, "lie"]],
 	"bed_roll": [[Vector3(0.80, 0.36, 0.0), PI * 0.5, "lie"]],
 	"armchair": [[Vector3(0, 0.262, 0.14), 0.0, "sit"]],
 }
 const LAMPS := {"stove": [Vector3(0, 0.55, 0.42), 0.75], "floor_lamp": [Vector3(0.10, 1.30, 0.05), 1.0]}
-const UNDER := {"bed": [1.02, 0.50, 0.80], "bed_roll": [0.98, 0.46, 0.70], "armchair": [0.50, 0.48, 0.80], "bookcase": [0.50, 0.32, 0.80], "stove": [0.46, 0.44, 0.80],
+const UNDER := {"wide_bed": [1.02, 0.96, 0.80], "wide_bed_roll": [0.98, 0.90, 0.70], "low_bookcase": [0.50, 0.32, 0.80], "wide_bookcase": [1.0, 0.32, 0.80], "bed": [1.02, 0.50, 0.80], "bed_roll": [0.98, 0.46, 0.70], "armchair": [0.50, 0.48, 0.80], "bookcase": [0.50, 0.32, 0.80], "stove": [0.46, 0.44, 0.80],
 	"floor_lamp": [0.30, 0.30, 0.75], "dresser": [0.50, 0.36, 0.80], "mirror": [0.44, 0.30, 0.75]}
-const TOUCH := {"bed": [Vector3(-0.6, 0.55, 0), Vector3(0, 0.5, 0), Vector3(0.6, 0.5, 0)], "bed_roll": [Vector3(-0.6, 0.2, 0), Vector3(0, 0.2, 0), Vector3(0.6, 0.2, 0)],
+const TOUCH := {"wide_bed": [Vector3(-0.6, 0.55, -0.4), Vector3(-0.6, 0.55, 0.4), Vector3(0, 0.5, 0), Vector3(0.6, 0.5, -0.4), Vector3(0.6, 0.5, 0.4)], "wide_bed_roll": [Vector3(-0.6, 0.2, -0.4), Vector3(-0.6, 0.2, 0.4), Vector3(0, 0.2, 0), Vector3(0.6, 0.2, -0.4), Vector3(0.6, 0.2, 0.4)], "low_bookcase": [Vector3(0, 0.35, 0), Vector3(0, 0.8, 0)], "wide_bookcase": [Vector3(-0.45, 0.45, 0), Vector3(0.45, 0.45, 0), Vector3(-0.45, 1.1, 0), Vector3(0.45, 1.1, 0), Vector3(0, 0.8, 0)], "bed": [Vector3(-0.6, 0.55, 0), Vector3(0, 0.5, 0), Vector3(0.6, 0.5, 0)], "bed_roll": [Vector3(-0.6, 0.2, 0), Vector3(0, 0.2, 0), Vector3(0.6, 0.2, 0)],
 	"bookcase": [Vector3(0, 0.4, 0), Vector3(0, 0.85, 0), Vector3(0, 1.3, 0)], "stove": [Vector3(0, 0.45, 0), Vector3(0, 0.9, 0)],
 	"floor_lamp": [Vector3(0.10, 1.35, 0), Vector3(0, 0.6, 0)], "mirror": [Vector3(0, 0.95, 0), Vector3(0, 0.4, 0)]}
-const PAINT := {"bed": HomeKit.CORAL, "bed_roll": HomeKit.SEA, "armchair": HomeKit.CORAL, "floor_lamp": HomeKit.GOLD, "floor_lamp_off": HomeKit.GOLD}
-const MATTER := {"bed": "wood", "bed_roll": "cloth", "armchair": "cloth", "bookcase": "wood", "stove": "stone", "floor_lamp": "wood", "dresser": "wood", "mirror": "wood"}
+const PAINT := {"wide_bed": HomeKit.CORAL, "wide_bed_roll": HomeKit.SEA, "bed": HomeKit.CORAL, "bed_roll": HomeKit.SEA, "armchair": HomeKit.CORAL, "floor_lamp": HomeKit.GOLD, "floor_lamp_off": HomeKit.GOLD}
+const MATTER := {"wide_bed": "wood", "wide_bed_roll": "cloth", "low_bookcase": "wood", "wide_bookcase": "wood", "bed": "wood", "bed_roll": "cloth", "armchair": "cloth", "bookcase": "wood", "stove": "stone", "floor_lamp": "wood", "dresser": "wood", "mirror": "wood"}
 const STARTS_OFF := {"stove": true}
 const KETTLE := Vector3(0.07, 1.02, 0.09)  ## The top of the one on the stove, where food goes in and steam comes out.
 const HONEY := Color("c98f55")
+
+
+static func state(thing: Dictionary, sim: Sim) -> String:
+	return Blankets.code_on(sim, int(thing.get("uid", 0))) if thing.id in Blankets.BEDS else ""
+
+
+static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
+	if thing.id in Blankets.BEDS:
+		BlanketModels.dress(node, thing, look, sim)
+
+
+## A bed whose quilt is in the wash stands there without it.
+static func drawn(thing: Dictionary, sim: Sim) -> String:
+	return Linen.drawn(sim, thing, ObjectModels.shown_as(thing.id, sim.is_on(thing)))
 
 
 ## A rounded box: how it is wide, high and deep, standing on `at`. `square` is how nearly it is a box.
@@ -37,33 +51,53 @@ static func _loaf(m: MeshKit, at: Vector3, size: Vector3, color: Variant, square
 
 ## Turned posts, a round headboard, a fat mattress and a quilt that hangs down over the sides.
 static func _bed(m: MeshKit) -> void:
+	_bed_of(m, 0.40, [0.0])
+
+
+static func _wide_bed(m: MeshKit) -> void:
+	_bed_of(m, 0.84, [-0.42, 0.42])
+
+
+static func _bed_bare(m: MeshKit) -> void:
+	_bed_of(m, 0.40, [0.0], false)
+
+
+static func _wide_bed_bare(m: MeshKit) -> void:
+	_bed_of(m, 0.84, [-0.42, 0.42], false)
+
+
+## A bed with its posts `half` to each side, and a pillow at each of `pillows`.
+static func _bed_of(m: MeshKit, half: float, pillows: Array, made := true) -> void:
 	m.part(1, "post")
 	for x: float in [-0.90, 0.90]:
-		for z: float in [-0.40, 0.40]:
+		for z: float in [-half, half]:
 			var tall := 0.92 if x < 0.0 else 0.60
 			m.tube([Vector3(x, 0, z), Vector3(x, 0.06, z), Vector3(x, 0.14, z), Vector3(x, tall - 0.10, z), Vector3(x, tall - 0.05, z)], [0.035, 0.055, 0.042, 0.042, 0.030], HONEY, 7, 5)
 			m.ball(Vector3(x, tall, z), 0.058, HONEY.lightened(0.08), 9, 6)
 	m.part(2, "lay")
-	for z: float in [-0.40, 0.40]:
+	for z: float in [-half, half]:
 		m.box(Vector3(0, 0.27, z), Vector3(1.78, 0.13, 0.05), HONEY.darkened(0.06), Vector3.ZERO, 0.004)
-	_board(m, -0.90, 0.88, 0.34, HONEY)
-	_board(m, 0.90, 0.52, 0.30, HONEY)
+	_board(m, -0.90, 0.88, 0.34, HONEY, half * 2.0 - 0.04)
+	_board(m, 0.90, 0.52, 0.30, HONEY, half * 2.0 - 0.04)
 	m.part(3, "drape")
-	_loaf(m, Vector3(-0.01, 0.27, 0), Vector3(1.76, 0.23, 0.78), HomeKit.CANVAS)
+	_loaf(m, Vector3(-0.01, 0.27, 0), Vector3(1.76, 0.23, half * 2.0 - 0.02), HomeKit.CANVAS, 5.0 if half < 0.5 else 9.0, 20 if half < 0.5 else 18)
 	m.part(4, "hang")
-	HomeKit.cushion(m, Vector3(-0.66, 0.475, 0), Vector3(0.36, 0.13, 0.62), Color("fbf3e2"), Color("dcc9a4"))
+	for z: float in pillows:
+		HomeKit.cushion(m, Vector3(-0.66, 0.475, z), Vector3(0.36, 0.13, 0.62), Color("fbf3e2"), Color("dcc9a4"))
+	if not made:
+		return
 	m.part(5, "drape")
-	_quilt(m, Vector3(0.19, 0.505, 0), 1.36, 0.43, 0.20, HomeKit.CORAL)
-	m.box(Vector3(-0.475, 0.517, 0), Vector3(0.13, 0.030, 0.80), Color("fbf3e2"), Vector3.ZERO, 0.004)  # The sheet, turned down.
+	_quilt(m, Vector3(0.19, 0.505, 0), 1.36, half + 0.03, 0.20, HomeKit.CORAL)
+	m.box(Vector3(-0.475, 0.517, 0), Vector3(0.13, 0.030, half * 2.0), Color("fbf3e2"), Vector3.ZERO, 0.004)  # The sheet, turned down.
 
 
 ## A board across the bed at `x`, its top a shallow arch.
-static func _board(m: MeshKit, x: float, high: float, low: float, color: Color) -> void:
+static func _board(m: MeshKit, x: float, high: float, low: float, color: Color, wide := 0.76) -> void:
 	for s: float in [-1.0, 1.0]:
 		m.surf(8, 1, func(u: float, v: float) -> Vector3:
-			var z := (u - 0.5) * 0.76
+			var z := (u - 0.5) * wide
 			return Vector3(x + s * 0.024, lerpf(low, high - 0.30 * pow(absf(u - 0.5) * 2.0, 2.4), v), z * s), color)
-	m.tube(range(11).map(func(i: int) -> Vector3: return Vector3(x, high - 0.30 * pow(absf(i / 10.0 - 0.5) * 2.0, 2.4), (i / 10.0 - 0.5) * 0.76)), range(11).map(func(_i: int) -> float: return 0.036), color.lightened(0.10), 6, 10)
+	m.tube(range(11).map(func(i: int) -> Vector3: return Vector3(x, high - 0.30 * pow(absf(i / 10.0 - 0.5) * 2.0, 2.4), (i / 10.0 - 0.5) * wide)), range(11).map(func(_i: int) -> float: return 0.036), color.lightened(0.10), 6, 10)
 
 
 ## A quilt lying over something, `long` by twice `half`, falling `drop` down each side to a scalloped hem. Diamonds in cream.
@@ -91,14 +125,34 @@ static func _quilt(m: MeshKit, at: Vector3, long: float, half: float, drop: floa
 		return at + Vector3(long * 0.5 - 0.004, -0.02 - 0.10 * u, (v - 0.5) * 2.0 * half * 0.95), color)
 
 
+static func _bed_roll_bare(m: MeshKit) -> void:
+	_bed_roll(m, false)
+
+
+static func _wide_bed_roll_bare(m: MeshKit) -> void:
+	_wide_bed_roll(m, false)
+
+
 ## A thin mattress rolled out on the floor, with its own small pillow and one end still curled up.
-static func _bed_roll(m: MeshKit) -> void:
+static func _bed_roll(m: MeshKit, made := true) -> void:
 	m.part(1, "drape")
 	_loaf(m, Vector3(-0.02, 0.0, 0), Vector3(1.78, 0.13, 0.74), HomeKit.CANVAS)
-	m.part(2, "drape")
-	_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.38, 0.09, HomeKit.SEA)
+	if made:
+		m.part(2, "drape")
+		_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.38, 0.09, HomeKit.SEA)
 	m.part(3, "hang")
 	HomeKit.cushion(m, Vector3(-0.66, 0.115, 0), Vector3(0.32, 0.12, 0.54), Color("fbf3e2"), Color("dcc9a4"))
+
+
+static func _wide_bed_roll(m: MeshKit, made := true) -> void:
+	m.part(1, "drape")
+	_loaf(m, Vector3(-0.02, 0.0, 0), Vector3(1.78, 0.13, 1.60), HomeKit.CANVAS, 9.0, 32)
+	if made:
+		m.part(2, "drape")
+		_quilt(m, Vector3(0.17, 0.115, 0), 1.30, 0.80, 0.09, HomeKit.SEA)
+	m.part(3, "hang")
+	for z: float in [-0.40, 0.40]:
+		HomeKit.cushion(m, Vector3(-0.66, 0.115, z), Vector3(0.32, 0.12, 0.60), Color("fbf3e2"), Color("dcc9a4"))
 
 
 ## A tub of a chair: one round back that runs forward into fat arms, and a cushion you don't get up from.
@@ -228,29 +282,43 @@ static func _tall_lamp(m: MeshKit, lit: bool) -> void:
 
 ## Three shelves under a round top, full of books that somebody has read.
 static func _bookcase(m: MeshKit) -> void:
+	_books(m, 0.41, 3)
+
+
+static func _low_bookcase(m: MeshKit) -> void:
+	_books(m, 0.41, 2)
+
+
+static func _wide_bookcase(m: MeshKit) -> void:
+	_books(m, 0.90, 3)
+
+
+## `half` is half of how wide it is inside, and `rows` how many shelves it has.
+static func _books(m: MeshKit, half: float, rows: int) -> void:
+	var up := 0.44 * (rows - 3)  # How much higher the top is than with three.
 	var wood := HONEY.darkened(0.08)
 	m.part(1, "post")
 	for s: float in [-1.0, 1.0]:
-		m.box(Vector3(s * 0.425, 0.70, 0), Vector3(0.06, 1.40, 0.36), wood, Vector3.ZERO, 0.004)
-		m.ball(Vector3(s * 0.38, 0.03, 0.12), Vector3(0.07, 0.05, 0.07), wood.darkened(0.2), 9, 5)
-	m.box(Vector3(0, 0.72, -0.165), Vector3(0.82, 1.36, 0.03), wood.darkened(0.30), Vector3.ZERO, 0.002)
+		m.box(Vector3(s * (half + 0.015), 0.70 + up * 0.5, 0), Vector3(0.06, 1.40 + up, 0.36), wood, Vector3.ZERO, 0.004)
+		m.ball(Vector3(s * (half - 0.03), 0.03, 0.12), Vector3(0.07, 0.05, 0.07), wood.darkened(0.2), 9, 5)
+	m.box(Vector3(0, 0.72 + up * 0.5, -0.165), Vector3(half * 2.0, 1.36 + up, 0.03), wood.darkened(0.30), Vector3.ZERO, 0.002)
 	m.part(2, "lay")
-	for y: float in [0.09, 0.53, 0.97]:
-		m.box(Vector3(0, y, 0.0), Vector3(0.82, 0.045, 0.34), wood.lightened(0.05), Vector3.ZERO, 0.003)
-	m.tube(range(13).map(func(i: int) -> Vector3: return Vector3((i / 12.0 - 0.5) * 0.94, 1.40 + 0.10 * (1.0 - pow(absf(i / 6.0 - 1.0), 2.2)), 0)), range(13).map(func(_i: int) -> float: return 0.05), wood.lightened(0.08), 8, 14)
-	m.box(Vector3(0, 1.385, 0), Vector3(0.90, 0.05, 0.38), wood.lightened(0.08), Vector3.ZERO, 0.003)
+	for y: float in [0.09, 0.53, 0.97].slice(0, rows):
+		m.box(Vector3(0, y, 0.0), Vector3(half * 2.0, 0.045, 0.34), wood.lightened(0.05), Vector3.ZERO, 0.003)
+	m.tube(range(13).map(func(i: int) -> Vector3: return Vector3((i / 12.0 - 0.5) * (half * 2.0 + 0.12), 1.40 + up + 0.10 * (1.0 - pow(absf(i / 6.0 - 1.0), 2.2)), 0)), range(13).map(func(_i: int) -> float: return 0.05), wood.lightened(0.08), 8, 14)
+	m.box(Vector3(0, 1.385 + up, 0), Vector3(half * 2.0 + 0.08, 0.05, 0.38), wood.lightened(0.08), Vector3.ZERO, 0.003)
 	var tones := [HomeKit.CORAL, HomeKit.SEA.darkened(0.12), HomeKit.GOLD, Color("4f7a5c"), HomeKit.PLUM, HomeKit.CREAM, Color("3f6f92")]
-	for row in 3:
+	for row in rows:
 		m.part(3 + row, "hang")
-		var x := -0.375
+		var x := 0.035 - half
 		var i := 0
-		var stop: float = [0.36, 0.13, 0.36][row]
+		var stop: float = [half - 0.05, half - 0.28, half - 0.05][row]
 		while x < stop:
 			var thick := m.rng.randf_range(0.045, 0.078)
 			var tall := m.rng.randf_range(0.25, 0.345)
 			if x + thick > stop + 0.02:
 				break
-			var lean := -0.20 if i == [5, 3, 4][row] else 0.0
+			var lean := -0.20 if i % 9 == [5, 3, 4][row] else 0.0
 			var y: float = [0.1125, 0.5525, 0.9925][row]
 			var at := Vector3(x + thick * 0.5 + (0.028 if lean != 0.0 else 0.0), y + tall * 0.5, 0.02 + m.rng.randf_range(-0.015, 0.02))
 			var tone: Color = m.vary(tones[(i * 3 + row * 2) % 7], 0.03)
@@ -259,9 +327,9 @@ static func _bookcase(m: MeshKit) -> void:
 			x += thick + (0.062 if lean != 0.0 else 0.003)
 			i += 1
 	# A shell keeps the middle row from falling over.
-	m.ball(Vector3(0.27, 0.635, 0.04), Vector3(0.105, 0.085, 0.09), Color("f0c0a4"), 14, 9)
-	m.ball(Vector3(0.355, 0.62, 0.04), Vector3(0.04, 0.05, 0.05), Color("e58f74"), 9, 7)
-	m.ball(Vector3(0.24, 0.625, 0.10), Vector3(0.055, 0.045, 0.045), Color("f9e6d0"), 9, 6)
+	m.ball(Vector3(half - 0.14, 0.635, 0.04), Vector3(0.105, 0.085, 0.09), Color("f0c0a4"), 14, 9)
+	m.ball(Vector3(half - 0.055, 0.62, 0.04), Vector3(0.04, 0.05, 0.05), Color("e58f74"), 9, 7)
+	m.ball(Vector3(half - 0.17, 0.625, 0.10), Vector3(0.055, 0.045, 0.045), Color("f9e6d0"), 9, 6)
 
 
 ## Three deep drawers with a bowed front, and a sleeve that doesn't want to be put away.

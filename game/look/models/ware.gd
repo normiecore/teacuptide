@@ -58,6 +58,13 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 		var a := float(i % sides) / sides * TAU
 		stops.append(clampf(maxf(ware.stops[0], 1.0 - poured) + ware.stops[1] * (sin(a * 2.0 + 1.0) + 0.6 * sin(a * 5.0 + 2.0) + 0.4 * sin(a * 9.0)), 0.0, 0.99))
 	var glazed: bool = ware.stops[0] > 0.0 or poured < 1.0
+	# A second glaze comes down from the rim and runs into the first, further here than there.
+	var second := about(how.over, how.get("over_glaze", "")) if how.has("over") else {}
+	var meets := []
+	for i in sides + 1:
+		var a := float(i % sides) / sides * TAU
+		meets.append(0.62 - 0.17 * pow(maxf(0.0, sin(a * 3.0 + 0.7)), 3.0) - 0.10 * pow(maxf(0.0, sin(a * 5.0 + 2.6)), 4.0) + 0.02 * sin(a * 2.0))
+	var lip: float = how.get("lip", 0.0)  # How far the rim of a jug is drawn out, in metres.
 	# How wide it is, and how it leans, at FINE places from the foot to the rim: looked up below for every corner, many
 	# times a frame while a pot is being shaped.
 	var wides := PackedFloat32Array()
@@ -78,13 +85,23 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 			return number
 		var pair: Array = painted[int(floorf(float(i % sides) / sides * times + 0.001)) % painted.size()]
 		return Stuffs.number(pair[int(t >= 0.5)])
-	for on_glaze: bool in [false, true] if glazed else [true]:
-		var rows := 13 if on_glaze else 2
+	# Each coat from its lower edge to its upper: "" is bare clay.
+	for which: String in (["", "first"] if glazed else ["first"]) + (["second"] if not second.is_empty() else []):
+		var on_glaze := which != ""
+		var top_coat := which == "second"
+		var rows := 2 if not on_glaze else 8 if not second.is_empty() else 13
+		if top_coat:
+			coat = Color(second.coat)
+			deep = Color(second.deep)
+			thin = Color(second.thin)
 		for k in rows + 1:
 			var s := float(k) / rows
 			for i in sides + 1:
 				var low: float = stops[i] if on_glaze and glazed else 0.0
-				var t := lerpf(low, 1.0 if on_glaze else stops[i], s)
+				var high: float = stops[i] if not on_glaze else meets[i] if not second.is_empty() and not top_coat else 1.0
+				if top_coat:
+					low = meets[i]
+				var t := lerpf(minf(low, high), high, s)
 				var a := angles[i]
 				var way := ways[i]
 				if not whole:
@@ -95,7 +112,10 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 				var shade := body
 				if on_glaze:
 					shade = coat.lerp(deep, 0.75 * pow(1.0 - s, 1.8))
-					if glazed:  # On the very edge of it a glaze gathers in a roll.
+					if top_coat:  # Where it has run into the first, they are neither the one nor the other.
+						shade = shade.lerp(Color(ware.coat).lerp(deep, 0.4), 0.75 * exp(-(t - low) * tall / 0.020))
+						r += 0.0022 + 0.0042 * exp(-(t - low) * tall / 0.014)
+					elif glazed:  # On the very edge of it a glaze gathers in a roll.
 						var roll := exp(-(t - low) * tall / 0.012)
 						shade = shade.lerp(deep, 0.8 * roll)
 						r += 0.0022 + 0.0030 * roll
@@ -103,11 +123,12 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 						shade = shade.lerp(thin, smoothstep(0.93, 0.995, t))
 				if t < 0.16:
 					shade.a = lerpf(0.62, 1.0, smoothstep(0.0, 0.16, t))
+				r += lip * _lip(a, t)
 				bones.points.append(Vector3(way.x * r, t * tall, way.y * r) * grows)
 				bones.normals.append(Vector3(way.x, -leans[int(fine)], way.y).normalized())
 				bones.colors.append(shade)
 				bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, t))
-				bones.stuff.append(number_at.call(i, t) if on_glaze and not plate else float(plain))
+				bones.stuff.append(float(Stuffs.number(second.get("stuff", "smooth"))) if top_coat else number_at.call(i, t) if on_glaze and not plate else float(plain))
 				bones.stuff.append(0.0)
 				bones.extras.append(Vector2(0, LIT))
 	# Over the rim and down inside: [how wide, how high, which way it faces, how much light gets there, how far up the pattern].
@@ -138,13 +159,19 @@ static func draw(rings: Array, id: String, how := {}) -> ArrayMesh:
 		for i in sides + 1:
 			var a := _angle(i, sides, clampf(row[1] / tall, 0.0, 1.0), whole)
 			var way := Vector2(cos(a), sin(a))
-			bones.points.append(Vector3(way.x * at.x, at.y, way.y * at.x) * grows)
+			var wide_here := at.x + lip * _lip(a, at.y / tall) * minf(1.0, at.x / maxf(rim, 0.01))
+			bones.points.append(Vector3(way.x * wide_here, at.y, way.y * wide_here) * grows)
 			bones.normals.append(Vector3(way.x * faces.x, faces.y, way.y * faces.x))
 			bones.colors.append(shade)
 			bones.on.append(Vector2(a / TAU * times if not whole else float(i) / sides * times, row[4] if row[4] >= 0.0 else row[1] / tall))
 			bones.stuff.append_array([number_at.call(i, row[4]) if row[4] >= 0.0 else float(plain), 0.0])
 			bones.extras.append(Vector2(0, LIT))
 	return _whole(bones, sides)
+
+
+## How much of a jug's lip there is, from 0 to 1, at an angle and a height.
+static func _lip(angle: float, t: float) -> float:
+	return exp(-pow(wrapf(angle, -PI, PI) / 0.30, 2.0)) * smoothstep(0.78, 1.0, t)
 
 
 ## Which way a corner lies. Of a broken one only half is left, with an edge that goes in and out.

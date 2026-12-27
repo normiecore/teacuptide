@@ -73,12 +73,13 @@ func the_data() -> void:
 func raising() -> void:
 	var now := 1782000000.0
 	var sim := begin(now)
-	check("it comes once there is a garden", Kin.is_due(sim))
+	check("it comes once there is a garden", Kin.is_due(sim, now + Kin.SETTLED))
+	check("but not among all the rest of the first quarter of an hour", int(sim.state.visit.number) > 1 or not Kin.is_due(sim, now + 15.0 * 60.0))
 	var early := begin(now)
 	early.state.steps_seen.erase("planted")
-	check("and not before", not Kin.is_due(early))
+	check("and not before", not Kin.is_due(early, now + Kin.SETTLED))
 	var c := Kin.arrive(sim, now)
-	check("only once", not Kin.is_due(sim))
+	check("only once", not Kin.is_due(sim, now + Kin.SETTLED))
 	check("it is to be met", Kin.wish(sim, c) == "meet" and idea_of(sim, now) == "kin_meet")
 	in_mind(sim, now)
 	check("nobody knows of a bowl yet", not str(Tasks.all(sim, words)).contains(Kin.data.tasks.bowl))
@@ -88,6 +89,12 @@ func raising() -> void:
 	sim.state.bag.materials = {"driftwood": 1}
 	check("with what is missing, the beach", idea_of(sim, now) == "kin_stuff")
 	in_mind(sim, now)
+	var asked := []
+	var places: Dictionary = sim.state.places
+	sim.state.places = {"long_sand": {"spots": [{"kind": "stone", "taken": false}]}}
+	Guide._for_the_wheel(sim, "long_sand", asked)
+	sim.state.places = places
+	check("the wood and the stones are asked for together", not asked.is_empty() and asked[0].words.what == "driftwood and stones" and asked[0].need == 6)
 	sim.state.bag.materials = {"driftwood": 9, "stone": 9, "fibre": 9}
 	check("with enough, the wheel", idea_of(sim, now) == "kin_wheel")
 	in_mind(sim, now)
@@ -188,7 +195,7 @@ func settled() -> void:
 	Kin.step(sim, now + DAY)
 	check("and keeps what the player calls it", frog.name == "Zed")
 	check("and asks for nothing", Kin.wish(sim, frog) == "" and idea_of(sim, now) == "")
-	check("somebody small may still turn up", Kin.is_due(sim))
+	check("somebody small may still turn up", Kin.is_due(sim, now + Kin.SETTLED))
 
 
 ## Somebody in the dunes is told of the little one once, and not before it has a name.

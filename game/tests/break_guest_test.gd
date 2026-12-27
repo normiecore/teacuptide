@@ -177,6 +177,7 @@ func things_to_do() -> Dictionary:
 
 
 func in_the_copy() -> void:
+	out("ann")  # At home her phone may answer meanwhile, and then this is a visit and no copy.
 	var main: Node = phones.ben.main
 	phones.ben.sim.state.bag.gifts["ginger"] = 3
 	remember()

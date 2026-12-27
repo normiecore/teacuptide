@@ -170,6 +170,25 @@ func _set_up(main: Node, shot: String) -> void:
 			main.satchel.open("making", "bench")
 			await create_timer(0.6).timeout
 			main.satchel._do_more(parts[1])
+		"tune", "hums":  # Picking out a tune, or whoever lives here humming it.
+			sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sim.tile_of(i).x > 3 or Sim.tile_of(i).y > 1)
+			sim.state.home.plants = sim.state.home.plants.filter(func(i: Dictionary) -> bool: return Sim.tile_of(i).x > 3 or Sim.tile_of(i).y > 1)
+			sim.state.bag.stored_items = [{"id": "marimba", "from_place": "long_sand", "skin": null}, {"id": "flat_stone", "from_place": "long_sand", "skin": null}]
+			var marimba := sim.place_stored("marimba", Vector2i(1, 0), 0, main.clock.now())
+			sim.place_stored("flat_stone", Vector2i(3, 0), 0, main.clock.now())
+			sim.state.creatures["water_dragon"] = {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}
+			HomeTune.keep(sim, [2, -1, 4, 5, 4, -1, 1, -1])
+			main.home.refresh()
+			main.home.show_animals()
+			await create_timer(1.0).timeout
+			if parts[1] == "tune":
+				main.tunes.open(marimba)
+			else:
+				main.sound.on = true
+				main.view.zoom = 0.6
+				main.tunes._try_it()
+				for n: Dictionary in main.tunes._notes:  # The picture is taken nearly five seconds from now.
+					n.at += float(OS.get_environment("AFTER") if OS.has_environment("AFTER") else "0.5")
 		"card": main.cards.open("grass_tree")
 		"mind": main.hopes.open_page()
 		"book": main.crabs.open_book("kinds")

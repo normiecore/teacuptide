@@ -57,6 +57,8 @@ func case_everything_has_a_name_and_a_word_about_it() -> void:
 func case_what_is_said_to_take_something_does() -> void:
 	var dish: String = Kitchen.dishes().keys()[0]
 	var ids: Array = main.content.objects.keys().filter(func(id: String) -> bool: return main.content.layer_of(id) == Content.SOLID and not Sites.is_site(id))
+	ids.erase(Carry.PILE)
+	ids.append(Carry.PILE)  # Not in the same garden as a storehouse, which takes it in.
 	var left_out := []
 	for from in range(0, ids.size(), 4):
 		var some: Array = ids.slice(from, from + 4)
@@ -71,7 +73,7 @@ func case_what_is_said_to_take_something_does() -> void:
 				it = thing(id)
 				var says: bool = main.uses.takes(it, each[0], each[1])
 				var had := has(each[0], each[1])
-				if it.id == "table" and each[0] == "gift":
+				if it.id in Shelf.TABLES and each[0] == "gift":
 					main.uses.lay(it, each[0], each[1])
 				elif not main.uses.given(it, each[0], each[1]):
 					main.furniture.given(it, each[0], each[1])
@@ -121,7 +123,7 @@ func case_everything_says_what_a_touch_does() -> void:
 	for id: String in main.words.touches:
 		check(main.content.objects.has(id), "%s, which says what a touch does, is a thing" % id)
 	var idle := ["steps", "path", "fence", "picket_fence", "hedge", "sandcastle", "driftwood_arch", "small_sandcastle", "small_driftwood_arch", "small_feast_table",
-		"half_shell", "patchwork_cushion", "burrow_box", "parcel", "doorstep_shell", "deck", "checker_tile", "brick_path"]  # They have a word to say, and no more.
+		"half_shell", "patchwork_cushion", "burrow_box", "parcel", "doorstep_shell", "deck", "checker_tile", "clay_tile", "brick_path"]  # They have a word to say, and no more.
 	for id: String in main.content.objects:
 		if main.content.layer_of(id) in [Content.SOLID, Content.GROUND] and not Sites.is_site(id) and not Workshop.is_channel(id):
 			check(main.words.touches.has(id) != (id in idle), "%s says what a touch does, or is known to do nothing" % id)
@@ -285,8 +287,8 @@ func case_what_takes_time_says_when() -> void:
 ## Nipper says what to look at ashore, and also how: "bring some sea with you" left somebody looking for a bucket.
 func case_what_he_points_out_ashore_says_how() -> void:
 	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn)")
-	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
-			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "extra", "hook", "wanted"]:
+	for id: String in ["gather", "one_seed", "one_more", "shell", "tide", "lump", "bartle", "lamp", "lamps", "boathouse", "prints", "hut", "gap", "garden", "vanes", "old_house", "ines", "stones", "below", "stone", "flag", "nell", "boat",
+			"socks", "washing", "cupboard", "jetty", "fern", "olive", "frogs", "bath", "ring", "dunes", "middle", "beds", "beds_back", "burrows", "pool", "pool_again", "earth", "ice", "listen", "wind", "plug", "climb", "back", "bare", "bare_up", "full", "full_up", "extra", "hook", "wanted"]:
 		for part: String in ["say", "stuck"]:
 			var line: String = main.words.guide[id].get(part, "")
 			check(line == "" or how.search(line) != null or id in ["gather", "one_seed", "one_more"] and part == "stuck", "%s says what to do: \"%s\"" % [id, line])
@@ -339,7 +341,7 @@ func case_no_part_of_the_words_hides_another() -> void:
 
 ## A star means "touch this, it's yours to take". Whoever gives it to something else teaches people to touch for nothing,
 ## as the bottle crab did. Anything new on this list must be there to be had, or be what the guide is asking for.
-const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
+const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/sea_lumps.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
 
 
 func case_a_star_only_shines_on_what_can_be_had() -> void:

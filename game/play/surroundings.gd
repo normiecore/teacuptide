@@ -6,8 +6,8 @@ extends Node
 const FEET := [0.85, 0.6]  ## How loud the left and the right foot are. Nobody walks like a clock.
 const LAID := {"boards": "step_wood", "grass": "step_grass", "sand": "step_sand", "water": "step_water", "stone": "step_stone", "moss": "step_grass", "soil": "step_earth"}  ## Groundwork.what_is.
 const OF := {"wood": "step_wood", "stone": "step_stone", "cloth": "step_rug", "metal": "step_stone"}  ## Hands.matter of what lies there.
-const SAND := {"long_sand": 99, "far_sand": 4, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "far_shoulder": 1, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
-const ABOVE := {"far_sand": "step_grass", "middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "far_shoulder": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
+const SAND := {"long_sand": 99, "far_sand": 4, "dunes": 99, "river_mouth": 1, "grass_shoulder": 1, "far_shoulder": 1, "terraces": 0, "sounding_caves": 1, "washing_cove": 1}  ## Up to which level a place is sand,
+const ABOVE := {"far_sand": "step_grass", "middle": "step_grass", "burrows": "step_earth", "river_mouth": "step_grass", "green_pool": "step_earth", "grass_shoulder": "step_grass", "far_shoulder": "step_grass", "terraces": "step_grass", "sounding_caves": "step_stone", "washing_cove": "step_grass"}  ## and what comes after.
 const NEAR_ICE := 0.35  ## How much of the ice is heard from the beach it lies at.
 const SWAMP := {"frogs_far": 1.0, "insects_dusk": 0.9, "insects_night": 0.9}  ## What the swamp in the dunes adds: everybody in it at once, as the light goes.
 const UNDER := 1.7  ## In a hut or a cottage the roof is the nearest thing there is to hear, but the walls turn everything down.

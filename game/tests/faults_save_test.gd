@@ -1,6 +1,12 @@
 extends "res://tests/faults.gd"
 ## Homes are never lost, and only change for another when the player asks.
 ##   scripts/test.py faults_save
+## Also run with: HALF=2
+
+
+## Every piece of a home, damaged in every way, takes as long as all the rest.
+func second_half() -> Array:
+	return ["any_piece_can_be_missing_from_the_game", "any_piece_can_be_wrong", "any_newer_piece_can_be_wrong"]
 
 
 ## The home being left used to save itself on its way out, over the one about to be opened, if anything had just changed.
@@ -156,6 +162,12 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	var home := Homes.full(sim.content)
 	var file := SaveFile.new(at)
 	file.write(home)
+	check(int(file.read().save_version) == 7, "one that lives on the ground of a grown crab needs the newest")
+	for list: Array in [home.home.items, home.home.plants]:
+		for i in range(list.size() - 1, -1, -1):
+			if Grown.is_new(House.down(Sim.tile_of(list[i]))):
+				list.remove_at(i)
+	file.write(home)
 	check(int(file.read().save_version) == 2, "a home with a floor above needs a build that knows of it")
 	check(int(HomeCopies.new().wrap(home, "iPhone").save_version) == 2, "and so does its copy in iCloud")
 	home.home.items = home.home.items.filter(func(i: Dictionary) -> bool: return not House.is_house(i))
@@ -175,8 +187,17 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 			["log_edging", [2, 2], 0, 1], ["log_edging", [102, 2], 0, 3]]:
 		check(House.stands_since({"home": {"items": [square, {"id": one[0], "tile": one[1], "turn": one[2]}]}}) == one[3], "%s at %s, turned %d, needs save_version %d" % one)
 	check(House.stands_since({"home": {}, "rooms": {"1": {"items": [{"id": "pebble_edging"}]}, "2": 5}}) == 3, "and so does edging in a hut")
-	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4]]:
+	for one: Array in [["painting", 1], ["hung_painting", 4], ["wall_lamp", 4], ["bunch_hook", 6], ["paper_lantern", 1], ["hung_paper_lantern", 6], ["hung_framed_painting", 6], ["coloured_window", 6], ["one_wall_shelf", 6], ["three_wall_shelf", 6]]:
 		check(SaveFile.version_of({"home": {"items": [{"id": one[0], "tile": [1, 1], "turn": 0}]}}) == one[1], "%s needs save_version %d" % one)
+	for one: Array in [[{}, 1], [{"look": {"tea": {"id": "tea_tray"}}}, 8]]:
+		check(SaveFile.version_of({"home": {}, "rooms": {"1": {"items": [{"id": "dining_table"}.merged(one[0])]}}}) == one[1], "%s needs save_version %d" % one)
+	check(SaveFile.version_of({"home": {"items": []}, "rooms": {"1": {"items": [{"id": "wall_lamp"}, {"id": "bunch_hook"}]}}}) == 6, "and in a room too, whatever else hangs there")
+	var walls: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return sim.content.layer_of(id) == Content.WALL and not Hanging.is_hung(id))
+	walls.sort()
+	var known: Array = ["wall_hanging", "wall_lamp", "towel_rail", "curtains"] + Hanging.LATELY.filter(func(id: String) -> bool: return not Hanging.is_hung(id))
+	known.sort()
+	check(Hanging.CAN.filter(func(id: String) -> bool: return Hanging.MARK + id not in Hanging.LATELY) == ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf"], "nor do they know of anything new that stands on the floor and hangs as well")
+	check(walls == known, "older builds would take a new thing down from a wall, so Hanging.LATELY has to know it: %s" % [walls])
 	_clean(at)
 
 
@@ -394,7 +415,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "fruits", "swaps", "wild", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -417,44 +438,108 @@ func _lived_in() -> Dictionary:
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
 	h.hoard = {"pegs": 2, "visit": 9}
-	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true}, true)
+	h.pack = {"driftwood": 2, "stone": 1}
+	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
+	h.packs = {"backpack": true}
+	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true, "whose": "crab:1", "of": 1}, true)
+	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
+		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {},
+		"giant": {"id": "mulloway", "cm": 128.0, "place": "long_sand", "light": "dusk", "t": now - 30.0}, "hauled": {"mulloway": 121.0}}
+	h.sea_finds = {"lump": {"id": "washed_tin", "n": 1, "in": "bag", "rubbed": "01".repeat(SeaFinds.ACROSS * SeaFinds.DOWN / 2), "look": {"handle": "reeds"}},
+		"made": {"diver_helmet": {"n": 1, "t": now - 900.0}}, "last_utc": now - 900.0, "special_utc": now - 900.0, "told": {"washed_trumpet": 3, "heavy": true}, "looks": {"washed_trumpet": {"split": "copper"}, "washed_bell": {"bracket": "copper", "pull": "rope"}}}
+	h.bag.stored_items.append({"id": "ship_anchor", "from_place": "long_sand", "skin": null, "look": {"ring": "rope", "stock": "planks", "polish": "wax"}})
+	h.bag.stored_items.append({"id": "diver_helmet", "from_place": "long_sand", "skin": null, "look": {"window": "glass", "handle": "reeds"}})
 	h.layouts = {"garden": [{"t": now - 90.0, "line": Layouts.line(rules)}], "1": [{"t": now - 80.0, "line": "bed_roll,%d,%d,0,8000,;" % [corner.x, corner.y]}]}
 	h.rooms["1"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8000, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "hung_painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}, "uid": 8003, "tile": [corner.x, corner.y], "turn": 3},
 		{"id": "wall_hanging", "from_place": "long_sand", "skin": "pigface", "look": {"woven": "sun"}, "uid": 8004, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "sofa", "from_place": "long_sand", "skin": "pigface", "uid": 8005, "tile": [corner.x + 1, corner.y + 2], "turn": 0},
 		{"id": "inner_wall", "from_place": "long_sand", "skin": null, "look": {"door": true}, "uid": 8006, "tile": [corner.x + 1, corner.y + 1], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8007, "style": 0, "floor": 1, "curtains": true}
+	h.bag.stored_items.append({"id": "tiled_table", "from_place": "long_sand", "skin": null, "look": {"lay": TileLay.ready(1, [])}, "parts": [{"id": "clay_tile", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("tiles"), "glaze": "white"})}]})
+	h.bag.stored_items.append({"id": "canopy_bed", "from_place": "long_sand", "skin": null, "look": {"stripes": ["pigface", "white"]}, "parts": [{"id": "patchwork", "from_place": "long_sand", "skin": null, "sewn": SewingModels.SAMPLE}]})
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})
 	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({"ware": "jun", "glaze": "white"}), "makes": "plate", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
+	var jug := {"rings": Pottery.form("jug"), "glaze": "white", "ware": Glazes.of("bark", "glass", "kiln"), "over": Glazes.of("reeds", "shells", "kiln"), "lines": ["10203040"], "wax": ["20304050"]}
+	h.pottery = {"lumps": 180, "book": {Glazes.of("bark", "glass", "kiln"): {"t": now - 50.0}}, "fires": [{"item": {"id": "clay_jug", "from_place": "long_sand", "skin": null, "look": Pottery.tidy(jug)}, "many": 1, "fire": "kiln", "walks": 2, "done_utc": now + 100.0}]}
+	h.bag.stored_items.append({"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"}), "stood_day": 3, "lodger": "moss"})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
+	var foot := Content.rect_of("room_cottage").position
+	var head := Content.rect_of(Loft.LEVEL).position
+	h.rooms["2"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8008, "tile": [foot.x + 1, foot.y + 1], "turn": 0}], "plants": [], "terraces": ["room_cottage"], "next_uid": 8009, "style": 0, "stair": [foot.x, foot.y]}
+	h.rooms["12"] = {"items": [{"id": "bed", "from_place": "long_sand", "skin": null, "uid": 8009, "tile": [head.x + 1, head.y + 1], "turn": 0}], "plants": [], "terraces": [Loft.LEVEL], "next_uid": 8010, "style": 1, "built": Loft.WALLS, "stair": [head.x, head.y]}
+	h.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null, "room": 2, "built": Loft.WALLS, "given": {"driftwood": 2}})
+	h.bag.stored_items.append({"id": "fruit_garland", "from_place": "long_sand", "skin": null, "look": {"dried": ["starfruit", "mango", "fig"]}})
+	h.bag.stored_items.append({"id": "coloured_window", "from_place": "long_sand", "skin": null, "look": {"design": "crab"}})
+	h.bag.stored_items.append({"id": "framed_painting", "from_place": "long_sand", "skin": null, "parts": [{"id": "painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}}]})
+	h.bag.stored_items.append({"id": "pot_lamp", "from_place": "long_sand", "skin": null, "parts": [{"id": "clay_jug", "from_place": "long_sand", "skin": null, "look": Pottery.tidy(jug)}]})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
-	h.bag.materials.merge({"planks": 7, "bricks": 4})
+	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
+	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})
+	h.home.plants[0].rich = 2
+	h.bag.stored_items.append({"id": "water_wheel", "from_place": "long_sand", "skin": null, "built": 4, "look": {"belt": 0}})
+	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1, "salt": 3})
+	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl"), "glaze": "white"}).merged({"brine": {"walks": 2, "done_utc": now + 100.0}})})
+	h.bag.stored_items.append({"id": "soap", "from_place": "long_sand", "skin": null, "look": {"scent": "pigface", "left": 2}})
+	h.bag.stored_items.append({"id": "tune_box", "from_place": "long_sand", "skin": null, "look": {"notes": [0, 2, 4, -1, 7, 5, 3, 1]}})
+	var cup := {"id": "clay_cup", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"})}
+	h.bag.stored_items.append({"id": "tea_box", "from_place": "long_sand", "skin": null, "look": {"blend": "ginger+taro", "open": true}, "parts": [cup.duplicate(true), cup.duplicate(true)]})
 	var shelf: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "cabinet")]
 	shelf.pots = [{"at": 7, "thing": {"id": "clay_vase", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("pot", "japan"), "glaze": "white", "ware": "tobikanna"})}}]
-	h.home.next_uid = 8008
+	var stems := [{"id": "ginger", "turn": 0.4, "lean": 0.3, "long": 0.4, "bend": 0.1}, {"id": "k_blue_feather", "turn": 2.0, "lean": 1.0, "long": 0.1, "bend": -0.5}]
+	shelf.pots[0].thing.look.stems = stems.duplicate(true)
+	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl", "japan"), "glaze": "white", "ware": "tobikanna"}).merged({"stems": stems.duplicate(true)})})
+	h.bag.stored_items.append({"id": "paper_lantern", "from_place": "long_sand", "skin": null, "parts": [{"id": "gift:pigface"}, {"id": "gift:ginger"}]})
+	h.bag.stored_items.append({"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "woven": ["ginger", "white"], "parts": [{"id": "clay_cup", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"})}, {"id": "clay_plate", "from_place": "long_sand", "skin": null}]})
+	h.flowers = {"stems": 12, "back": {"pigface": 2}}
+	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
+	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
+	h.home.next_uid = 8010
 	h.places.long_sand.picked = {"patch_wood": now + 100.0, "patch_flower": now + 100.0}
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}
 	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
 	h.fields = {"plough": true, "at": {"long_sand": {"rows": 2, "weed_utc": now + 500.0, "beds": {"0_0": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0, "rich": true}, "1_3": {"id": "taro", "t": now - 100.0}}},
-		"grass_shoulder": {"rows": 1, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}}}}}
+		"grass_shoulder": {"rows": 12, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}, "6_13": {"id": "silver_grass", "t": now - 90000.0, "from": "grass_shoulder", "gift_utc": now + 50.0}, "11_11": {"id": "taro", "t": now - 100.0}}}}}
 	h.swamp = {"look": 1, "visits": 2, "last_utc": now - 400.0, "been": false}
 	h.unfold = {"walks": 2, "last_utc": now - 400.0, "known": {"field": {"t": now - 400.0}}}
+	h.home.terraces = h.home.terraces.filter(func(id: String) -> bool: return id != "terrace_8")
+	for part: String in ["items", "plants"]:
+		h.home[part] = h.home[part].filter(func(t: Dictionary) -> bool: return not Content.TERRACE_RECTS.terrace_8.has_point(House.down(Sim.tile_of(t))))
+	h.ledge = {"id": "terrace_8", "since_utc": now - 900.0, "given": {"bricks": 5, "glass": 2}, "seen": true, "walks": 3}
 	h.fruits = {"own": ["mango", "fig"], "visit": 3, "gave": true}
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
-	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}}}
+	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
+	h.wild_fruit = {"long_sand": {"tree_14_11": {"back_utc": now + 500.0}, "tree_1_0": {"back_utc": now - 60.0}}, "dunes": {"tree_13_8": {"back_utc": now + 900.0}}}
+	h.brought = {"norris": {"id": "coast_rosemary", "place": "sounding_caves", "given_utc": now - 90000.0, "heard": true}, "monty": {"id": "blue_glory", "place": "green_pool", "given_utc": now - 50.0, "heard": false}}
+	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
+		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
+		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}},
+		"tree_1_3": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "turn": 1, "on": true, "woven": ["ginger"], "parts": [{"id": "clay_cup"}, {"id": "clay_bowl"}], "holds": {"kind": "dish", "id": "jam"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
+	h.album = {"next": 3, "cards": [{"uid": 1, "t": now - 90.0, "what": "ride", "who": ["crab:1", "crab:2"], "words": "The best seat", "place": "home", "again": "{}"},
+		{"uid": 2, "t": now - 60.0, "what": "habit", "who": ["wild:gecko"], "words": "Something in its eye", "place": "long_sand", "again": ""}]}
 	h.colours = ["pigface", "banksia"]
-	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.kitchen.merge({"jars": [{"dish": "jam_red", "left": 2, "item": {"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"})}}], "last": "ginger_tea", "salted": {"ginger_tea": 1}, "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
+	h.either = {"low_wall": true}
+	h.wanted_parts = {"pot_lamp": ["clay_vase"]}
+	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]
+	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
+	for had: Dictionary in h.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.get("who") == "animal:1"):  # Nobody has two of a kind on.
+		had.at = "basket"
+		had.erase("who")
+	h.wardrobe.items.append({"uid": 880, "id": "knit_cowl", "dye": null, "runs": [["ginger", 20], ["silk.moonflower", 16]], "at": "friend", "who": "animal:1", "given_utc": now - 5000.0, "thanked": false, "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	h.wardrobe.loved = ["biscuit"]
 	h.wardrobe.items[-1].first_dye = "sea_daisy"
+	h.wardrobe.items.append({"uid": 881, "id": "winter_coat", "dye": null, "woven": ["taro", "white"], "buttons": "clay", "lining": [["wool", 25], ["silk.ginger", 15]], "at": "line", "line_uid": 1, "peg": 3, "hung_utc": now - 50.0, "worn_utc": null})
+	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
 	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
@@ -477,13 +562,15 @@ func _lived_in() -> Dictionary:
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
 	h.patterns_new = ["log_stool"]
-	h.quiet = {"suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
+		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],
+		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0]}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
 		if item.id == "table":
 			item.holds = {"kind": "gift", "id": "pigface"}
-	for id: String in ["pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
+	for id: String in ["pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "clay_bowl"]:
 		if not h.home.items.any(func(i: Dictionary) -> bool: return i.id == id):
 			h.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
 	for item: Dictionary in h.home.items + h.bag.stored_items:
@@ -530,7 +617,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 		var had := {}
 		for i: int in home[inside[0]][inside[1]].size():
 			var item: Dictionary = home[inside[0]][inside[1]][i]
-			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard"]:
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl"]:
 				continue
 			had[item.id] = true
 			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:
@@ -584,10 +671,35 @@ func _ask_all(s: Sim, now: float) -> void:
 				Holds.is_dry(each, now)
 				Meals.tidy(each)
 				Meals.ware_of(s, each)
-		if item.id in [Meals.TABLE, Meals.CUPBOARD]:
+		if item.id in Meals.TABLES or item.id == Meals.CUPBOARD:
 			FurnitureModels.state(item, s)
 	Meals.sweep(s)
 	Plates.at_tray(s)
+	var knitted := Calm.part(s, "knitting")
+	for piece: Dictionary in Scarves.all(knitted) + [Scarves.worn(knitted)]:
+		Scarves.left(piece)
+		Scarves.wools(piece)
+		Scarves.is_worn(knitted, piece)
+		if Scarves.rows(piece) > 0:
+			ScarfSide.picture(piece.runs, Scarves.rows(piece), Scarves.rows(piece) + 3, 9, "ginger")
+	Knitted.open_patterns(knitted)
+	Knitted.to_ask(s, knitted)
+	Knitted.ahead(knitted)
+	Knitted.balls(knitted)
+	Fleece.wish(s)
+	Fleece.have(s)
+	Fleece.step(s, now)
+	Fleece.stroke(s, Kin.USUAL.merged({"uid": 9}, true), now)
+	Knitted.for_tweed(knitted)
+	Blankets.gather(s)
+	for b: Dictionary in Blankets.items(s):
+		Knitted.code(b)
+		Scarves.rows(b)
+		Wardrobe.about(b.id)
+	for item: Dictionary in Wardrobe.items(s):
+		if Knitted.is_knitted(str(item.get("id", ""))):
+			Knitted.code(item)
+			Wardrobe.colour_of(item)
 	for c: Dictionary in Kin.mine(s):
 		Young.of(s, c)
 	Calm.moved(s, "long_sand 1")

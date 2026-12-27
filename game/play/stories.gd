@@ -43,6 +43,9 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	game.close.said.connect(_night_goes_on)
+	game.close.said.connect(func(line: String) -> void:
+		if GivenBack.is_rung_in(line):
+			_ting())
 	game.sim.happened.connect(func(kind: String, id: String) -> void:
 		if kind == "peg":
 			game.hud.say(str(Named.about(id).things.peg_gone).trim_prefix(Sayings.TOLD), 5.0)
@@ -217,6 +220,8 @@ func points(shore: Shore) -> Array:
 	for what: String in Strand.WHOSE:
 		if shore.extras.has(what) and not Strand.words(game.sim, what).is_empty():
 			add.callv([what] + Strand.where(shore, what))
+	for id: String in GivenBack.about(shore, game.sim, game.walker.tile):
+		add.callv([id] + GivenBack.where(shore, id))
 	return out
 
 
@@ -263,6 +268,8 @@ func _touch(id: String, shore: Shore) -> void:
 			_look_over(id, shore)
 		"stone_1", "stone_2", "stone_3":
 			_ring_stone(id, shore)
+		"washed_bell", "washed_trumpet", "washed_board", "washed_lamp":
+			_look_at_theirs(id, shore)
 		"marks":
 			if "s_marks" not in game.sim.state.secrets:
 				say("slab", 5.0)
@@ -333,6 +340,26 @@ func _look_over(what: String, shore: Shore) -> void:
 		next[0] += 1
 		return all[next[0]] if next[0] < all.size() else ""
 	game.close.talk(shore.extras[what], Named.about(Strand.WHOSE[what]).name, [all[0]], Callable(), {"again": more, "view": false})
+
+
+## Something that somebody has back. The bell rings and swings, there is the cave in the trumpet, and the rest is looked at.
+func _look_at_theirs(id: String, shore: Shore) -> void:
+	game.person.look_at_point(shore.global_transform * GivenBack.where(shore, id)[0], 2.0)
+	match id:
+		"washed_bell":
+			_ting()
+			game.buzz(0.15)
+			GivenBack.swing(shore, game.view.still)
+		"washed_trumpet":
+			_note(Headland.STONES[Headland.HUM][0], 0.45, true)
+			game.hud.say(SeaFinds.all()[id].carry + ".", 4.0)
+		_:
+			game.sound.play("tap")
+			game.hud.say(SeaFinds.all()[id].carry + ".", 4.0)
+
+
+func _ting() -> void:
+	game.sound.effect("bell", 1.9, 0.6)
 
 
 func _ring_stone(id: String, shore: Shore) -> void:
@@ -406,6 +433,12 @@ func _roll(shore: Shore) -> void:
 	game.sound.effect("crab", 0.55, 1.0)
 	game.sound.effect("pad", 0.35, 1.0)
 	await _wait(1.0)
+	if game.shore == shore and game.mode == game.Mode.SHORE and game._touches.is_empty():  # Everybody turns to see it go.
+		var middle: Vector3 = shore.to_global((Headland.boulder_at(false) + Headland.boulder_at(true)) * 0.5)
+		var size: Vector2 = game.get_viewport().get_visible_rect().size
+		if game.view.is_position_behind(middle) or not Rect2(30, 90, size.x - 60, size.y - 330).has_point(game.view.unproject_position(middle)):
+			game.turn_towards(middle)
+		game.person.look_at_point(middle, 5.0)
 	game.shake(3.4)
 	game.sound.play("rumble")
 	await _wait(0.7)
@@ -461,7 +494,7 @@ func _at_the_line() -> void:
 func _at_the_step() -> void:
 	var open: bool = "terrace_3" in game.sim.state.home.terraces
 	var found: bool = "s_doorway" in game.sim.state.secrets
-	if not open or is_instance_valid(_doorstep) and _step_found == found:
+	if not open or is_instance_valid(_doorstep) and _step_found == found and _doorstep.position.is_equal_approx(step_at()):
 		return
 	if is_instance_valid(_doorstep):
 		_doorstep.queue_free()
@@ -482,7 +515,8 @@ func _at_the_step() -> void:
 
 func step_at() -> Vector3:
 	var r: Rect2i = Content.TERRACE_RECTS.terrace_3
-	return Home.at(Vector2i(r.position.x + 3, r.position.y), "terrace_3") + Vector3(-0.5, 0.0, -0.70)
+	var behind: bool = Grown.FIRST in game.sim.state.home.terraces or Ledge.at(game.sim.state) == Grown.FIRST  # Its bank stands where the step would be.
+	return Home.at(Vector2i(r.position.x + 3, r.position.y), "terrace_3") + Vector3(-0.5, 0.0, -0.25 if behind else -0.70)
 
 
 ## Touches at home that belong to a story. Returns whether this was one.
@@ -576,24 +610,55 @@ func _beside(house: Dictionary, step: Vector2i) -> Vector2i:
 	return best
 
 
+## Whether the player is in a drawn room that has a door into this house.
+func is_beside_door(sim: Sim, house: Dictionary) -> bool:
+	var line: Array = House.plan(sim).joins.get(int(house.uid), [])
+	return not line.is_empty() and line[2] == House.INTO[0] and House.plan(sim).rooms.any(func(r: Array) -> bool: return line[0] in r and game.walker.tile in r)
+
+
+## The house that a touch goes into by the door from a drawn room, from inside that room, or {}. A friend's home has rules of
+## its own.
+func house_through(at: Vector2, sim: Sim, home: Home) -> Dictionary:
+	for uid: int in House.plan(sim).joins:
+		var house: Dictionary = sim.by_uid(uid)
+		if house.is_empty() or not is_beside_door(sim, house):
+			continue
+		var line: Array = House.plan(sim).joins[uid]
+		var side: Vector2i = Rims.SIDES[line[1]]
+		var foot: Vector3 = home.tile_middle(line[0]) + Vector3(side.x, 0, side.y) * 0.5
+		if [0.4, 0.9, 1.4].any(func(y: float) -> bool: return game.screen_gap(home.to_global(foot + Vector3(0, y, 0)), at) < minf(28.0, game.hands.gap_to_thing)):
+			return house
+	return {}
+
+
+func tap_between(at: Vector2) -> bool:
+	var house := house_through(at, game.sim, game.home)
+	if not house.is_empty():
+		go_in(house)
+	return not house.is_empty()
+
+
 ## Through the door, into the room behind it (play/indoors.gd). Without one, a light comes on.
 func go_in(house: Dictionary) -> void:
 	var turned := Basis(Vector3.UP, -int(house.turn) * PI * 0.5)
 	var tile := doorstep(house)
-	if game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
+	var by_side := is_beside_door(game.sim, house)
+	if by_side:
+		tile = House.plan(game.sim).joins[int(house.uid)][0]
+	elif game.sim.terrace_of(tile) != game.sim.terrace_of(Sim.tile_of(house)) or not game.open_at_home(tile):
 		tile = _beside(house, tile)
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
 		if not game.home.things.has(int(house.uid)):
 			return
 		game.sound.play("knock")
 		game.home.pop(int(house.uid), 0.03, false)
-		if game.rooms.enter(house):
+		if game.rooms.enter(house, by_side):
 			return
 		game.person.rotation.y = turned.get_euler().y + PI
 		game.person.visible = false
 		inside = int(house.uid)
 		_puff = 1.0
-		_pane = game.look.put_mesh(BuildModels.light(house.id), game.home)
+		_pane = game.look.put_mesh(BuildModels.light(house), game.home)
 		_pane.transform = game.home.rest_of(house)
 		say("inside_full" if Rooms.LEVELS.has(house.id) and not Rooms.has_room(house) else "inside", 6.0)
 		await _wait(1.8)
@@ -634,7 +699,7 @@ func _indoors(dt: float) -> void:
 	if _puff <= 0.0:
 		_puff = 2.4
 		var house: Dictionary = game.sim.by_uid(inside)
-		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.CHIMNEY[house.id]), 0.5)
+		game.hands.puff(game.home.global_transform * (game.home.rest_of(house) * BuildModels.chimney(house)), 0.5)
 
 
 ## The chime's tune. Honeyeaters who live here have learnt it, nearly.

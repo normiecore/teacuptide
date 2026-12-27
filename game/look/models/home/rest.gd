@@ -1,7 +1,7 @@
 extends RefCounted
 ## Things to sit and lie on. See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"log_stool": 0.48, "floor_cushion": 0.30, "deck_chair": 1.08, "parasol": 2.20, "rocking_chair": 1.20, "rope_swing": 2.30,
+const HEIGHT := {"log_stool": 0.48, "floor_cushion": 0.30, "deck_chair": 1.08, "parasol": 2.20, "rocking_chair": 1.20, "rope_swing": 2.30, "swing_bench": 2.10,
 	"bath_tub": 0.88, "hanging_chair": 2.14, "arbour": 2.25}
 const SEATS := {
 	"log_stool": [[Vector3(0, 0.23, 0.10), 0.0, "sit"]],
@@ -10,22 +10,29 @@ const SEATS := {
 	"parasol": [[Vector3(0.38, 0.25, 0.80), 0.0, "lie"]],
 	"rocking_chair": [[Vector3(0, 0.18, 0.15), 0.0, "sit"]],
 	"rope_swing": [[Vector3(0, 0.18, 0.09), 0.0, "sit"]],
+	"swing_bench": [[Vector3(-0.27, 0.175, 0.13), 0.0, "sit"], [Vector3(0.27, 0.175, 0.13), 0.0, "sit"]],
 	"hanging_chair": [[Vector3(0, 0.145, 0.255), 0.0, "sit"]],
 }
 const UNDER := {"log_stool": [0.44, 0.44, 0.82], "floor_cushion": [0.52, 0.50, 0.75], "deck_chair": [0.48, 0.50, 0.62],
 	"parasol": [[0.0, 0.0, 1.05, 1.05, 0.34], [-0.50, -0.12, 0.30, 0.30, 0.75], [0.38, -0.02, 0.46, 0.92, 0.45]],
-	"rocking_chair": [0.50, 0.50, 0.70], "rope_swing": [[-0.84, 0.0, 0.26, 0.26, 0.8], [0.84, 0.0, 0.26, 0.26, 0.8], [0.0, 0.0, 0.62, 0.34, 0.42]],
+	"rocking_chair": [0.50, 0.50, 0.70], "rope_swing": [[-0.84, 0.0, 0.26, 0.26, 0.8], [0.84, 0.0, 0.26, 0.26, 0.8], [0.0, 0.0, 0.62, 0.34, 0.42]], "swing_bench": [[-0.90, 0.0, 0.12, 0.46, 0.7], [0.90, 0.0, 0.12, 0.46, 0.7], [0.0, 0.0, 0.82, 0.34, 0.45]],
 	"bath_tub": [1.02, 0.56, 0.85], "hanging_chair": [0.52, 0.52, 0.72]}
-const TOUCH := {"rope_swing": [Vector3(0, 0.45, 0), Vector3(-0.60, 1.2, 0), Vector3(0.60, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.84, 1.0, 0)],
+const TOUCH := {"swing_bench": [Vector3(-0.35, 0.45, 0), Vector3(0.35, 0.45, 0), Vector3(-0.80, 1.2, -0.16), Vector3(0.80, 1.2, -0.16), Vector3(-0.94, 1.0, 0), Vector3(0.94, 1.0, 0)],
+	"rope_swing": [Vector3(0, 0.45, 0), Vector3(-0.60, 1.2, 0), Vector3(0.60, 1.2, 0), Vector3(-0.86, 1.0, 0), Vector3(0.84, 1.0, 0)],
 	"parasol": [Vector3(0.38, 0.05, 0.3), Vector3(0.38, 0.05, -0.4), Vector3(-0.05, 1.95, 0), Vector3(-0.35, 0.6, -0.1)]}
 const PAINT := {"floor_cushion": HomeKit.CORAL, "deck_chair": HomeKit.CORAL, "parasol": HomeKit.CORAL, "rocking_chair": HomeKit.CORAL,
-	"rope_swing": HomeKit.CORAL, "bath_tub": HomeKit.CORAL, "hanging_chair": HomeKit.CORAL}
-const MOVES := {"rocking_chair": {"chair": Vector3(0, 1.13, 0)}, "rope_swing": {"swing": Vector3(0, 2.05, 0)},
+	"rope_swing": HomeKit.CORAL, "swing_bench": HomeKit.CORAL, "bath_tub": HomeKit.CORAL, "hanging_chair": HomeKit.CORAL}
+const MOVES := {"rocking_chair": {"chair": Vector3(0, 1.13, 0)}, "rope_swing": {"swing": Vector3(0, 2.05, 0)}, "swing_bench": {"swing": Vector3(0, 1.96, 0)},
 	"hanging_chair": {"egg": Vector3(0, 2.02, 0)}, "arbour": {"swing": Vector3(0, 2.08, 0)}}
 const MATTER := {"log_stool": "wood", "floor_cushion": "cloth", "deck_chair": "wood", "parasol": "cloth", "rocking_chair": "wood",
-	"rope_swing": "wood", "bath_tub": "wood", "hanging_chair": "cloth"}
+	"rope_swing": "wood", "swing_bench": "wood", "bath_tub": "wood", "hanging_chair": "cloth"}
 ## Where somebody sits in the bath. Not among SEATS: they are in the foam up to the neck, which is what foam is for.
 const IN_BATH := [Vector3(0.30, -0.15, 0), -PI * 0.5, "floor"]
+
+
+## A bath whose towel is wet stands there without it.
+static func drawn(thing: Dictionary, sim: Sim) -> String:
+	return Linen.drawn(sim, thing, ObjectModels.shown_as(thing.id, sim.is_on(thing)))
 
 
 ## A round sawn off a washed-up trunk, bark on the outside and rings on top.
@@ -244,8 +251,50 @@ static func _rope_swing__swing(m: MeshKit) -> void:
 		return Vector3(cos(a) * k * r * 0.68, [0.475, 0.476, 0.476, 0.468, 0.455, 0.425, 0.412, 0.405, 0.405, 0.405][roundi(v * 9)], sin(a) * k * r * 0.17), HomeKit.CORAL, true)
 
 
+## Two pairs of legs with a beam across, thick rope round every joint.
+static func _swing_bench(m: MeshKit) -> void:
+	m.part(1, "post")
+	m.stuff = "wood"
+	for x: float in [-0.94, 0.94]:
+		for z: float in [-0.44, 0.44]:
+			m.stick(Vector3(x, 0, z), Vector3(x * 0.985, 2.04, z * 0.02), 0.050, HomeKit.WOOD, 9)
+		m.stick(Vector3(x, 0.72, -0.285), Vector3(x, 0.72, 0.285), 0.030, HomeKit.DARK_WOOD, 8)
+	m.part(2, "lay")
+	m.stick(Vector3(-0.99, 1.98, 0), Vector3(0.99, 1.98, 0), 0.058, HomeKit.DARK_WOOD, 10)
+	m.part(3, "rope")
+	m.stuff = "rope"
+	for x: float in [-0.92, -0.80, 0.80, 0.92]:
+		for j in 3:
+			m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(x + (j - 1) * 0.036, 1.98 + cos(k * TAU / 8.0) * 0.074, sin(k * TAU / 8.0) * 0.074)), range(9).map(func(_k: int) -> float: return 0.019), HomeKit.ROPE, 5, 8)
+	m.stuff = ""
+
+
+static func _swing_bench__swing(m: MeshKit) -> void:
+	m.part(1, "rope")
+	m.stuff = "rope"
+	for x: float in [-0.80, 0.80]:  # Clear of the widest hat, and behind it.
+		m.stick(Vector3(x, 1.94, 0), Vector3(x, 1.30, -0.16), 0.023, HomeKit.ROPE, 6)
+		m.ball(Vector3(x, 1.29, -0.16), Vector3(0.042, 0.050, 0.042), HomeKit.ROPE.darkened(0.06), 8, 5)
+		m.stick(Vector3(x, 1.29, -0.16), Vector3(x, 0.44, 0.19), 0.019, HomeKit.ROPE, 6)
+		m.stick(Vector3(x, 1.29, -0.16), Vector3(x, 0.90, -0.205), 0.019, HomeKit.ROPE, 6)
+		m.stick(Vector3(x, 0.90, -0.205), Vector3(x, 0.44, -0.17), 0.019, HomeKit.ROPE, 6)
+	m.part(2, "lay")
+	m.stuff = "boards"
+	for i in 3:
+		m.box(Vector3(0, 0.445, -0.13 + i * 0.135), Vector3(1.68, 0.040, 0.125), m.vary(Color("d8b27a"), 0.05), Vector3.ZERO, 0.006)
+	for i in 2:
+		m.box(Vector3(0, 0.70 + i * 0.165, -0.200 - i * 0.012), Vector3(1.68, 0.140, 0.034), HomeKit.CORAL, Vector3(-0.06, 0, 0), 0.006)
+	for x: float in [-0.64, 0.64]:
+		m.box(Vector3(x, 0.40, 0), Vector3(0.06, 0.05, 0.42), HomeKit.DARK_WOOD, Vector3.ZERO, 0.005)
+	m.stuff = ""
+
+
+static func _bath_tub_bare(m: MeshKit) -> void:
+	_bath_tub(m, false)
+
+
 ## An oval tub of staves with brass round it, on four stones that hold their heat, and more foam than it needs.
-static func _bath_tub(m: MeshKit) -> void:
+static func _bath_tub(m: MeshKit, with_towel := true) -> void:
 	m.part(1, "set")
 	for x: float in [-0.52, 0.52]:
 		for z: float in [-0.24, 0.24]:
@@ -288,8 +337,9 @@ static func _bath_tub(m: MeshKit) -> void:
 		var big: float = [0.115, 0.065, 0.09, 0.05, 0.10][i % 5]
 		m.ball(Vector3(at.x, 0.555 + 0.235 * (1.0 - pow(r / 0.90, 2.4)) + big * 0.22, at.z), Vector3(big * 1.2, big, big * 1.15), foam.lerp(Color("cfe6ee"), 0.75 * float(i % 4 == 1)), 7, 5)
 	m.glow = 0.0
-	m.part(6, "drape")  # A towel over the near side.
-	_cloth_over(m, -0.46, 0.60, 0.455, 0.125)
+	if with_towel:
+		m.part(6, "drape")  # A towel over the near side.
+		_cloth_over(m, -0.46, 0.60, 0.455, 0.125)
 
 
 ## A towel hung over the edge of the bath: down the outside, over the rim and a little way in.

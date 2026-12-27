@@ -41,12 +41,12 @@ static func boards(m: MeshKit, at: Vector3, size: Vector2, count: int, thick: fl
 
 
 ## A stuffed cushion lying flat, `size` across, thick and deep, with a piped edge.
-static func cushion(m: MeshKit, at: Vector3, size: Vector3, color: Color, edge: Variant = null, turn := 0.0) -> void:
+static func cushion(m: MeshKit, at: Vector3, size: Vector3, color: Color, edge: Variant = null, turn := 0.0, nu := 20) -> void:
 	var was := m.stuff
 	m.stuff = "cloth"
 	var spin := Basis(Vector3.UP, turn)
 	var half := size * 0.5
-	m.surf(20, 10, func(u: float, v: float) -> Vector3:
+	m.surf(nu, 10, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var b := (v - 0.5) * PI
 		var c := cos(a)

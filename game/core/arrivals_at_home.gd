@@ -63,7 +63,7 @@ static func _check_wonders(sim: Sim, now: float) -> void:
 		return
 	var line := {}
 	for item: Dictionary in sim.state.home.items:
-		if item.id == "washing_line":
+		if Sizes.kind(item.id) == "washing_line":
 			line = item
 	if line.is_empty() or now - sim.state.created_utc < 2 * Sim.DAY:
 		return

@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var out := {}
-	for place: String in ["long_sand", "far_sand", "far_shoulder", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove", "green_pool", "dunes", "middle", "burrows"]:
+	for place: String in ["long_sand", "far_sand", "far_shoulder", "terraces", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove", "green_pool", "dunes", "middle", "burrows"]:
 		out[place] = Array((load("res://look/ground/%s.res" % place) as Mesh).get_meta("heights"))
 	FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.WRITE).store_string(JSON.stringify(out))
 	quit()

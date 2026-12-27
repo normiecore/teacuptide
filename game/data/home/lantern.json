@@ -1,0 +1,7 @@
+{"things": [
+{"id": "paper_lantern", "name": "Paper lantern", "pocket": "light", "cost": {"bark": 1, "copper": 1, "wax": 1}, "or": {"reeds": 2, "copper": 1, "wax": 1}, "parts": [{"of": ["flower"], "n": 2}], "tags": ["lamp"], "turn": 37, "after": [{"made": "lantern"}, {"been": "middle"}, {"been": "sounding_caves"}, {"been": "grass_shoulder"}, {"grown": "any", "n": 2}],
+ "about": "Two flowers, pressed flat and kept. At night the light comes out in their colours.",
+ "idea": "Paperbark lets the light through, if it's thin enough. Press two flowers in it and you'd have a lantern that remembers them."}
+], "say": {
+ "first": "There. That's your two flowers, all the way across the floor."
+}}

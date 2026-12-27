@@ -154,12 +154,12 @@ func go_to(one: Dictionary) -> void:
 			if game.shore:
 				await _over_to(one)
 		"up":
-			await game.ashore.go_up()
+			await game.ashore.walk_home()
 			if game.shore == null:
 				await _over_to(one)
 		"climb":  # Up first. The crab goes when it is asked again, so nobody is taken off a beach by one touch.
 			game.nipper.later(game.words.mind.at.format({"place": game.content.place_in(way.place)}))
-			game.ashore.go_up()
+			game.ashore.walk_home()
 		"far":
 			game.hopes._go(game.content.landing_of(way.place))
 
@@ -198,8 +198,8 @@ func _round(node: Node3D) -> Dictionary:
 	var ground: Node3D = game.shore if game.shore else game.home
 	var at := ground.to_local(node.global_position)
 	var middle: Vector2i = Shore.tile_under(at.x, at.z) if game.shore else game.free_tile_near(game.walker.tile)
-	var from := Vector2i(-6, -14) if game.shore == null else middle - Vector2i(3, 3)
-	var to := Vector2i(12, 8) if game.shore == null else middle + Vector2i(4, 4)
+	var from := Content.GARDEN.position if game.shore == null else middle - Vector2i(3, 3)
+	var to := Content.GARDEN.end if game.shore == null else middle + Vector2i(4, 4)
 	for reach: float in [NEAR[1], NEAR[1] + 1.4]:
 		for x in range(from.x, to.x):
 			for y in range(from.y, to.y):

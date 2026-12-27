@@ -16,7 +16,7 @@ func _initialize() -> void:
 	only = args[1].split(",") if args.size() > 1 else PackedStringArray()
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
-	root.size = Vector2i(390, 844)
+	root.size = Vector2i(int(OS.get_environment("WIDE")) if OS.has_environment("WIDE") else 390, 844)
 	Engine.time_scale = 1.0 if pictures else 5.0
 	Engine.max_fps = 0
 	main = (load("res://main.tscn") as PackedScene).instantiate()

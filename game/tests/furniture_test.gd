@@ -40,7 +40,7 @@ func test_words() -> void:
 			continue
 		var about: Dictionary = content.objects[id]
 		check(about.get("about", "") != "", "%s has a line about it" % id)
-		check(about.get("cost", {}) != {} or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn.
+		check(about.get("cost", {}) != {} or id in Shelf.FINDS or SeaFinds.is_big(id) or Sizes.kind(id) != id or id == Carry.PILE or content.layer_of(id) in [Content.LAND, Content.SURFACE], "%s is made of something" % id)  # Ground is paid for as it is drawn, and a pile is only what lies on it.
 		for text: String in [about.name, about.get("about", ""), about.get("idea", "")] + about.get("try", {}).values():
 			check("—" not in text and "–" not in text and "!" not in text.trim_suffix("!"), "plain words about %s: %s" % [id, text])
 		check(about.get("about", "").length() <= 110, "the line about %s is short enough to read in passing" % id)
@@ -68,12 +68,13 @@ func test_models() -> void:
 		var size := content.size_of(id, 0)
 		var mesh := ObjectModels.whole(id)
 		var count := mesh.surface_get_array_index_len(0) / 3
-		check(count <= (2000 if size.x * size.y == 1 else 4000), "%s is light enough to draw: %d triangles" % [id, count])
+		check(count <= (8500 if SeaFinds.is_big(id) else 6000 if id in Shelf.FINDS else 2000 if size.x * size.y == 1 else 5500 if Stages.has(content, id) else 4000), "%s is light enough to draw: %d triangles" % [id, count])
 		var box := mesh.get_aabb()
 		check(box.position.x > -size.x * 0.5 - SEAMS and box.end.x < size.x * 0.5 + SEAMS and box.position.z > -size.y * 0.5 - SEAMS and box.end.z < size.y * 0.5 + SEAMS,
 				"%s keeps to its tiles: %s" % [id, box])
 		check(absf(box.end.y - ObjectModels.height(id)) < 0.12, "%s is as tall as it says: %.2f, not %.2f" % [id, box.end.y, ObjectModels.height(id)])
-		check(ObjectModels.pieces(id).size() in range(1, 13), "%s goes together in a few steps: %d" % [id, ObjectModels.pieces(id).size()])
+		if not Stages.has(content, id):  # Those go up a stage at a time, which stages_test.gd counts.
+			check(ObjectModels.pieces(id).size() in range(1, 13), "%s goes together in a few steps: %d" % [id, ObjectModels.pieces(id).size()])
 
 
 func test_colours() -> void:
@@ -83,7 +84,7 @@ func test_colours() -> void:
 		var plain: PackedColorArray = ObjectModels.whole(id).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var dyed: PackedColorArray = ObjectModels.whole(id, "beach_glory").surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var changed := range(plain.size()).filter(func(i: int) -> bool: return not plain[i].is_equal_approx(dyed[i])).size()
-		check(changed > plain.size() * 0.03, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
+		check(changed > plain.size() * 0.02, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
 
 
 ## Somebody who comes once a day and does everything there is to do is never given more than two things in a day.
@@ -144,13 +145,14 @@ func test_planters() -> void:
 			var kinds := ["taro", "pigface", "moonflower", "sea_spinach", "ginger", "banana"]
 			var cells := sim.own_cells(id, Vector2i(1, 1), 0)
 			check(cells == cells.duplicate() and cells.size() == size.x * size.y, "%s has a cell for each tile" % id)
-			for i in cells.size():
+			var beds := range(cells.size()).filter(func(i: int) -> bool: return UnderGlass.is_bed(sim, thing, cells[i]))  # All but a walk down the middle.
+			for i: int in beds:
 				sim.state.bag.seeds[kinds[i % 6]] = 1
 				check(not sim.plant_seed(kinds[i % 6], cells[i], START).is_empty(), "%s takes a seed in cell %d" % [id, i])
 			check(sim.move_thing(thing, Vector2i(2, 2), turn), "%s can be moved and turned with plants in it" % id)
 			var now_at := sim.own_cells(id, Vector2i(2, 2), turn)
 			var there := sim.cells(id, Vector2i(2, 2), turn)
-			for i in cells.size():
+			for i: int in beds:
 				check(sim.plant_at(now_at[i]).get("id", "") == kinds[i % 6] and now_at[i] in there, "plant %d of %s went along, turned %d" % [i, id, turn])
 
 

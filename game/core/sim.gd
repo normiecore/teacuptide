@@ -21,7 +21,9 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var had := {}  ## What was owned when the satchel was last looked into ashore. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
+var side_door := {}  ## While somebody is in a house with a second door: {room, tile}. See House.side_door().
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var on_ice := false  ## Whether the player stands on the iceberg.
@@ -92,11 +94,13 @@ func _leave_belongings(now: float) -> void:
 func _furnish(now: float) -> void:
 	Wardrobe.ensure(self, now)
 	Kitchen.ensure(self)
+	Tea.ensure(self)
 	Berg.ensure(self)
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
 	Calm.ensure(self)
+	Knitted.ensure(Calm.part(self, "knitting"))
 	Favours.ensure(self)
 	Folk.ensure(self)
 	Patterns.ensure(self)
@@ -112,16 +116,30 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Ledge.ensure(self)
 	Fruits.ensure(self)
+	Fishing.ensure(self)
+	SeaFinds.ensure(self)
 	Swap.ensure(self)
 	Wild.ensure(self)
+	Cuttings.ensure(self)
+	WildFruit.ensure(self)
+	Brought.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)
 	Named.ensure(self)
 	Hoard.ensure(self)
 	Layouts.ensure(self)
+	Album.ensure(self)
 	Handy.ensure(self)
+	Either.ensure(state)
+	Weaving.ensure(state)
+	HomeTune.ensure(self)
 	Recent.ensure(self)
+	Carry.ensure(self)
+	Blankets.gather(self)  # Once the rooms are known.
+	Firing.ensure(self)
+	Arranging.ensure(self)
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -188,6 +206,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Workshop.step(self, now)
 	Kin.step(self, now)
 	Patterns.step(self, now, true)
+	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -209,7 +228,9 @@ func tick(now: float, was_away := false) -> void:
 	Kin.step(self, now)
 	Patterns.step(self, now)
 	Fruits.step(self)
+	SeaFinds.step(self, now)
 	Cups.step(self, now)
+	Fleece.step(self, now)
 	Hopes.step(self)
 	Bond.step(self, now)
 	Links.step(self, now)
@@ -217,6 +238,7 @@ func tick(now: float, was_away := false) -> void:
 	Revive.look_after(self, now)
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
+	Ledge.step(self, now, was_away)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 
@@ -241,6 +263,7 @@ func _shift_pending(by: float) -> void:
 	Wardrobe.shift(self, by)
 	Kitchen.shift(self, by)
 	Holds.shift(self, by)
+	Firing.shift(self, by)
 	Berg.shift(self, by)
 	Cups.shift(self, by)
 	Bond.shift(self, by)
@@ -250,8 +273,11 @@ func _shift_pending(by: float) -> void:
 	Fields.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Ledge.shift(self, by)
+	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)
 	Refine.shift(self, by)
+	Salt.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -463,7 +489,7 @@ func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)
 	var ground := content.is_ground(id)
 	var level := terrace_of(tile)
-	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:
+	if Content.ROOM_RECTS.has(level) and House.is_too_big(id):
 		return false
 	for cell in cells(id, tile, turn):
 		if level == "" or terrace_of(cell) != level or not takes(id, cell):
@@ -487,11 +513,16 @@ func is_bare(tile: Vector2i) -> bool:
 	return item_at(tile).is_empty() and plant_at(tile).is_empty() and not Groundwork.is_wet(self, tile)
 
 
-func can_plant(tile: Vector2i, ignore_uid := -1) -> bool:
+## Whether a plant can stand here. `id` matters for what grows in water, which goes into a pond and nowhere else.
+func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 	var item := item_at(tile)
+	if id in Cuttings.IN_WATER:
+		return Groundwork.is_wet(self, tile) and item.is_empty() and (plant_at(tile).is_empty() or int(plant_at(tile).uid) == ignore_uid)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
 		return false
-	if not item.is_empty() and not content.is_planter(item.id) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
+	if UnderGlass.hangs(content, item) and UnderGlass.too_tall(content, id if id != "" else by_uid(ignore_uid).get("id", "")):
+		return false
+	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
@@ -524,7 +555,9 @@ func can_care(plant: Dictionary) -> bool:
 ## Things of one kind that look the same are one pile in the satchel. This tells the piles apart.
 static func look_key(item: Dictionary) -> String:
 	var own: Dictionary = item.get("look", {}) if item.get("look") != null else {}
-	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "")
+	return item.id + ("" if item.get("skin") == null else ":" + str(item.skin)) + ("" if own.is_empty() else ":%x" % hash(own)) + (":room %d" % int(item.room) if Rooms.has_room(item) else "") + (":other" if item.get("other", false) else "") + (":%s" % ",".join(item.woven) if item.has("woven") else "") \
+			+ (":built %d %s" % [Stages.built(item), item.get("given", {})] if item.has("built") or item.has("given") else "") \
+			+ (":of %x" % hash(Layered.own_look(item)) if item.has("parts") else "")
 
 
 # --- Ashore ---------------------------------------------------------------------------------------------------
@@ -555,6 +588,7 @@ func full_nearby(now: float) -> String:
 func go_ashore(now: float) -> bool:
 	if is_walking():
 		return false
+	Carry.go_ashore(self)
 	ashore = true
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)
@@ -626,6 +660,7 @@ func come_out(at: String, now: float) -> bool:
 
 ## With `was_away`, days may have gone by with the phone put down on the beach.
 func come_home(now: float, was_away := false) -> void:
+	Carry.come_home(self)
 	ashore = false
 	walked_in = ""
 	_advance_crab(now, was_away)
@@ -675,12 +710,12 @@ func room_turned(thing: Dictionary, turn: int, about: Vector2, reach: float) -> 
 	return Placing.room_turned(self, thing, turn, about, reach)
 
 
-func can_make(id: String) -> bool:
-	return Placing.can_make(self, id)
+func can_make(id: String, other: Variant = null) -> bool:
+	return Placing.can_make(self, id, other)
 
 
-func make(id: String) -> bool:
-	return Placing.make(self, id)
+func make(id: String, other: Variant = null) -> bool:
+	return Placing.make(self, id, other)
 
 
 func unmake(id: String) -> void:

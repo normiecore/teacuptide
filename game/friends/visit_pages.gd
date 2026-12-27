@@ -113,7 +113,7 @@ func open_page() -> void:
 			options.push_front(["Down to the beach", together.away.go_down])
 		if together.guests.can_write():
 			options.insert(options.size() - 1, [Friends.say_in("guest_book", "door"), together.guests.ask])
-		hud.open_choice(Friends.say("visiting_copy", {"host": together.host_name()}), options)
+		hud.open_choice(Friends.say("host_differs", {"name": together.host_name()}) if together.meeting.is_apart_by_version() else Friends.say("visiting_copy", {"host": together.host_name()}), options)
 	elif together.away.on():
 		hud.open_choice(Friends.say("visiting", {"host": together.called(together.party.host)}), [["Stay a while", hud.close]] + ([[Friends.say_in("guest_book", "door"), together.guests.ask]] if together.guests.can_write() else []) + [["Walk home", together.go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
 	elif together.party:

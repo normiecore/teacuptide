@@ -29,6 +29,9 @@ func case_homes_from_every_build() -> void:
 			check(false, "a day later: " + line)
 		for i in range(before, failures.size()):
 			failures[i] = "%s: %s" % [file, failures[i]]
+		if was.get("friends", {}).has("away"):
+			await open_home()  # What this one keeps in iCloud is to be taken away by whichever home is opened next, so not by one of these.
+			Visits.of(sim).gone.clear()  # As once iCloud has answered.
 
 
 func drawn(tile: Vector2i) -> bool:

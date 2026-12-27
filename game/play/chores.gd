@@ -56,7 +56,7 @@ func build(thing: Dictionary) -> void:
 	# The first of its kind is taken slowly enough to follow. By the fourth, hands know what they are doing.
 	var job := _open("build", thing, ObjectModels.pieces(game.home.drawn(thing)), 0.8 if before <= 1 else (1.0 if before < 4 else 1.3))
 	var size: Vector2 = Vector2(game.content.size_of(thing.id, 0)) * 0.5
-	var cost: Dictionary = game.content.objects[Hanging.of(thing.id)].cost
+	var cost := Either.paid(game.content, thing)
 	var stuff := []
 	for m: String in cost:
 		for i in int(cost[m]):

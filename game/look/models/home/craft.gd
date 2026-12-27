@@ -2,22 +2,26 @@ extends RefCounted
 ## Making your own: a bench, an easel, a loom and a potter's wheel, and what comes off them. See FurnitureModels for what
 ## these constants mean.
 
-const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.58, "clay_pot": 0.26, "clay_vase": 0.50, "clay_bowl": 0.28, "clay_plate": 0.08, "clay_nest": 0.36, "painting": 0.86, "woven_rug": 0.06}
+const HEIGHT := {"workbench": 1.02, "easel": 1.52, "loom": 1.50, "potters_wheel": 0.58, "clay_pot": 0.26, "clay_vase": 0.50, "bouquet": 0.79, "clay_bowl": 0.28, "clay_plate": 0.08, "clay_nest": 0.36, "clay_cup": 0.19, "clay_jug": 0.45, "clay_jar": 0.53, "clay_teapot": 0.35, "clay_tile": 0.05, "clay_great_jar": 0.98, "clay_fountain": 0.82, "painting": 0.86, "small_woven_rug": 0.05, "large_woven_rug": 0.05, "woven_rug": 0.06}
 const SEATS := {
-	"potters_wheel": [[Vector3(-0.66, 0.155, 0), PI * 0.5, "sit"]],
+	"small_woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]], "large_woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]], "potters_wheel": [[Vector3(-0.66, 0.155, 0), PI * 0.5, "sit"]],
 	"woven_rug": [[Vector3(0, -0.23, 0), 0.0, "floor"]],  # Measured from the middle of whichever tile of it they sit on.
 }
-const UNDER := {"workbench": [[-0.74, 0, 0.22, 0.42, 0.7], [0.74, 0, 0.22, 0.42, 0.7], [0, 0, 0.8, 0.34, 0.45]], "easel": [0.42, 0.40, 0.55], "loom": [[-0.72, 0, 0.20, 0.42, 0.7], [0.72, 0, 0.20, 0.42, 0.7], [0, 0.05, 0.7, 0.26, 0.4]],
-	"potters_wheel": [[-0.66, 0, 0.30, 0.30, 0.8], [0.18, 0, 0.44, 0.42, 0.75], [0.74, 0, 0.22, 0.26, 0.7]], "clay_pot": [0.36, 0.36, 0.85], "clay_vase": [0.30, 0.30, 0.85], "clay_bowl": [0.34, 0.34, 0.85], "clay_plate": [0.35, 0.35, 0.7], "clay_nest": [0.42, 0.42, 0.85], "painting": [0.36, 0.24, 0.6], "woven_rug": []}
+const UNDER := {"small_woven_rug": [], "large_woven_rug": [], "workbench": [[-0.74, 0, 0.22, 0.42, 0.7], [0.74, 0, 0.22, 0.42, 0.7], [0, 0, 0.8, 0.34, 0.45]], "easel": [0.42, 0.40, 0.55], "loom": [[-0.72, 0, 0.20, 0.42, 0.7], [0.72, 0, 0.20, 0.42, 0.7], [0, 0.05, 0.7, 0.26, 0.4]],
+	"potters_wheel": [[-0.66, 0, 0.30, 0.30, 0.8], [0.18, 0, 0.44, 0.42, 0.75], [0.74, 0, 0.22, 0.26, 0.7]], "clay_pot": [0.36, 0.36, 0.85], "clay_vase": [0.30, 0.30, 0.85], "bouquet": [0.20, 0.20, 0.7], "clay_bowl": [0.34, 0.34, 0.85], "clay_plate": [0.35, 0.35, 0.7], "clay_nest": [0.42, 0.42, 0.85], "clay_cup": [0.18, 0.15, 0.7], "clay_jug": [0.30, 0.27, 0.8], "clay_jar": [0.33, 0.33, 0.85], "clay_teapot": [0.36, 0.28, 0.8], "clay_tile": [0.62, 0.62, 0.35], "clay_great_jar": [0.46, 0.46, 0.9], "clay_fountain": [0.72, 0.72, 0.85], "painting": [0.36, 0.24, 0.6], "woven_rug": []}
 const TOUCH := {"workbench": [Vector3(-0.5, 0.8, 0), Vector3(0.5, 0.8, 0)], "loom": [Vector3(-0.4, 0.8, 0), Vector3(0.4, 0.8, 0), Vector3(0, 0.4, 0.1)],
-	"potters_wheel": [Vector3(-0.56, 0.4, 0), Vector3(0.18, 0.6, 0), Vector3(0.74, 0.5, 0)], "clay_pot": [Vector3(0, 0.22, 0)], "clay_vase": [Vector3(0, 0.3, 0)], "clay_bowl": [Vector3(0, 0.18, 0)], "clay_plate": [Vector3(0, 0.06, 0)], "clay_nest": [Vector3(0, 0.22, 0)]}
+	"potters_wheel": [Vector3(-0.56, 0.4, 0), Vector3(0.18, 0.6, 0), Vector3(0.74, 0.5, 0)], "clay_pot": [Vector3(0, 0.22, 0)], "clay_vase": [Vector3(0, 0.3, 0)], "bouquet": [Vector3(0, 0.35, 0), Vector3(0, 0.55, 0)], "clay_bowl": [Vector3(0, 0.18, 0)], "clay_plate": [Vector3(0, 0.06, 0)], "clay_nest": [Vector3(0, 0.22, 0)],
+	"clay_cup": [Vector3(0, 0.08, 0)], "clay_jug": [Vector3(0, 0.2, 0)], "clay_jar": [Vector3(0, 0.22, 0)], "clay_teapot": [Vector3(0, 0.16, 0)], "clay_great_jar": [Vector3(0, 0.3, 0), Vector3(0, 0.75, 0)], "clay_fountain": [Vector3(0, 0.35, 0), Vector3(0.45, 0.35, 0), Vector3(-0.45, 0.35, 0), Vector3(0, 0.75, 0)]}
 const PAINT := {"workbench": HomeKit.CORAL, "easel": HomeKit.SEA, "potters_wheel": HomeKit.SEA}
 const MOVES := {"potters_wheel": {"head": Vector3(0.18, 0, 0)}, "loom": {"shuttle": Vector3(0.52, 0.42, 0.20)}}
-const MATTER := {"workbench": "wood", "easel": "wood", "loom": "wood", "potters_wheel": "stone", "clay_pot": "stone", "clay_vase": "stone", "clay_bowl": "stone", "clay_plate": "stone", "clay_nest": "stone", "painting": "wood", "woven_rug": "cloth"}
+const MATTER := {"small_woven_rug": "cloth", "large_woven_rug": "cloth", "workbench": "wood", "easel": "wood", "loom": "wood", "potters_wheel": "stone", "clay_pot": "stone", "clay_vase": "stone", "bouquet": "cloth", "clay_bowl": "stone", "clay_plate": "stone", "clay_nest": "stone", "clay_cup": "stone", "clay_jug": "stone", "clay_jar": "stone", "clay_teapot": "stone", "clay_tile": "stone", "clay_great_jar": "stone", "clay_fountain": "stone", "painting": "wood", "woven_rug": "cloth"}
+const WATER := {"clay_fountain": 0.80}  ## In its small bowl, which is where a frog would sit.
+const OFF_THE_WHEEL := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", "clay_tile", "clay_great_jar", "clay_fountain", Bouquets.ID]  ## And a bouquet, which is drawn from its look as they are.
 
 const HEAD := Vector3(0.18, 0.565, 0)  ## The middle of the wheel, where the clay sits.
 const BENCH := Vector3(-0.16, 0.805, -0.02)  ## Where on the workbench something is made.
 const SOME_VASE := {"rings": [[0.0, 0.100], [0.040, 0.142], [0.084, 0.164], [0.130, 0.158], [0.180, 0.126], [0.232, 0.096], [0.282, 0.084], [0.324, 0.100]], "glaze": "white", "bands": [[0.36, "coast_rosemary"]]}
+const RUGS := {"woven_rug": Vector2(0.90, 0.80), "small_woven_rug": Vector2(0.405, 0.405), "large_woven_rug": Vector2(1.38, 1.28)}  ## Half of how long and wide each is.
 const SOME_STRIPES := ["ginger", "white", "sea_daisy"]  ## The rug in its picture.
 
 static var sim: Sim  ## Whose paintings are hung where no home is given: in the hand and in the satchel.
@@ -29,9 +33,10 @@ static var sim: Sim  ## Whose paintings are hung where no home is given: in the 
 static func own_look(thing: Dictionary) -> String:
 	var look: Variant = thing.get("look")
 	if look is Dictionary and not look.is_empty():
+		if thing.id in OFF_THE_WHEEL:
+			return JSON.stringify(look)
 		match thing.id:
-			"clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest": return JSON.stringify(look)
-			"woven_rug": return ",".join(stripes_of(look))
+			"woven_rug", "small_woven_rug", "large_woven_rug": return ",".join(stripes_of(look))
 			"painting": return "%s %s" % [look.get("painting", ""), "hung" if look.get("hung", false) else "stood"]
 	return ""
 
@@ -59,17 +64,34 @@ static func begun(of: Sim, id: String, part: float) -> ArrayMesh:
 
 
 static func own_mesh(id: String, own: String) -> ArrayMesh:
+	if id in OFF_THE_WHEEL:
+		return PotteryModels.made(id, JSON.parse_string(own))
 	match id:
-		"clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest": return PotteryModels.made(id, JSON.parse_string(own))
-		"woven_rug":
+		"woven_rug", "small_woven_rug", "large_woven_rug":
 			var m := MeshKit.new(4)
-			_rug(m, own.split(","))
+			_rug(m, own.split(","), RUGS[id])
 			return m.mesh()
 	return _with_picture(own.get_slice(" ", 0), own.ends_with("hung"))
 
 
 static func room(thing: Dictionary) -> Vector2:
-	return Pottery.room(thing.get("look")) if thing.id == "clay_pot" else Vector2(0, 1)
+	match thing.id:
+		"clay_pot": return Pottery.room(thing.get("look"))
+		"clay_great_jar": return Pottery.room(shape_of(thing), PotteryModels.grows_of(thing.id))
+	return Vector2(0, 1)
+
+
+const GLAZED := {"clay_great_jar": "", "clay_teapot": "coast_rosemary", "clay_jar": "beach_glory", "clay_jug": "sea_daisy"}  ## The later pieces as they are in their pictures, and one with nothing of its own.
+const BANDED := {"clay_cup": [[0.5, "pigface"]], "clay_great_jar": [[0.7, "white"]]}
+
+
+static func usual(id: String) -> Dictionary:
+	return {"rings": Pottery.form(Pottery.made_as(id)), "glaze": GLAZED.get(id, "white"), "bands": BANDED.get(id, [])}
+
+
+## What is saved about how it was made, or the usual one.
+static func shape_of(thing: Dictionary) -> Dictionary:
+	return thing.look if thing.get("look") is Dictionary and thing.look.has("rings") else usual(thing.id)
 
 
 ## Only colours there are, and no more than fit.
@@ -78,11 +100,17 @@ static func stripes_of(look: Variant) -> Array:
 	return from.filter(func(s: Variant) -> bool: return s is String and (s == Pottery.WHITE or Wardrobe.dyes().has(s))).slice(0, 5) if from is Array else []
 
 
-static func state(thing: Dictionary, _sim: Sim) -> String:
+static func state(thing: Dictionary, of: Sim) -> String:
+	if thing.id == "clay_nest":
+		return Blankets.code_on(of, int(thing.get("uid", 0)))
 	return str(thing.get("look", "")) if thing.id in ["potters_wheel", "loom", "easel"] else ""
 
 
 static func dress(node: Node3D, thing: Dictionary, look: Look, of: Sim) -> void:
+	if thing.id == "clay_nest":
+		BlanketModels.dress(node, thing, look, of)
+	if thing.id == ClayThings.FOUNTAIN:
+		_let_it_run(node, thing, look)
 	var own: Variant = thing.get("look")
 	if not own is Dictionary:
 		return
@@ -345,11 +373,19 @@ static func on_loom(stripes: Array, last: float) -> ArrayMesh:
 
 
 static func _woven_rug(m: MeshKit) -> void:
-	_rug(m, SOME_STRIPES)
+	_rug(m, SOME_STRIPES, RUGS.woven_rug)
+
+
+static func _small_woven_rug(m: MeshKit) -> void:
+	_rug(m, SOME_STRIPES, RUGS.small_woven_rug)
+
+
+static func _large_woven_rug(m: MeshKit) -> void:
+	_rug(m, SOME_STRIPES, RUGS.large_woven_rug)
 
 
 ## The stripes in the order they were laid, and back again from the middle, so whatever is chosen comes out even.
-static func _rug(m: MeshKit, stripes: Array) -> void:
+static func _rug(m: MeshKit, stripes: Array, half: Vector2) -> void:
 	var bands := stripes.duplicate()
 	var again := stripes.duplicate()
 	again.reverse()
@@ -359,14 +395,13 @@ static func _rug(m: MeshKit, stripes: Array) -> void:
 		bands += again.slice(1)
 	if bands.is_empty():
 		bands = [Pottery.WHITE]
-	var half := Vector2(0.90, 0.80)
 	m.part(1, "rope")
 	m.glow = -2.6
 	var each := half.x * 2.0 / bands.size()
 	for k in bands.size():  # Each stripe is some rows of thread, and a thin pale line lies between two of them.
 		var color := Pottery.colour(bands[k])
 		var pale := color.lerp(Color("fff4dc"), 0.75) if bands[k] != Pottery.WHITE else Color("cbb98f")
-		var rows := maxi(3, roundi(each / 0.065))
+		var rows := maxi(3, roundi(each / (0.065 if half.x < 1.0 else 0.11)))  # A large one is woven from thicker threads.
 		for row in rows:
 			var x0 := -half.x + each * (k + row / float(rows))
 			var x1 := x0 + each / rows
@@ -379,10 +414,11 @@ static func _rug(m: MeshKit, stripes: Array) -> void:
 					return at.darkened(0.16 * pow(absf(u - 0.5) * 2.0, 2.0) + 0.05 * float(int(v * 16.0) % 2)), false, false)
 	m.glow = 0.0
 	m.part(2, "hang")
-	for i in 15:
+	var threads := mini(18, roundi((half.y - 0.05) * 14.0 / 0.75))
+	for i in threads + 1:
 		for s: float in [-1.0, 1.0]:
-			var z := -0.75 + i * 1.5 / 14.0
-			m.tube([Vector3(s * 0.89, 0.030, z), Vector3(s * 0.95, 0.026, z + 0.008), Vector3(s * 0.995, 0.012, z + 0.02 * sin(i * 2.0))], [0.012, 0.013, 0.017], HomeKit.CREAM, 5, 3)
+			var z := lerpf(0.05 - half.y, half.y - 0.05, i / float(threads))
+			m.tube([Vector3(s * (half.x - 0.01), 0.030, z), Vector3(s * (half.x + 0.05), 0.026, z + 0.008), Vector3(s * minf(half.x + 0.095, half.x * 1.2), 0.012, z + 0.02 * sin(i * 2.0))], [0.012, 0.013, 0.017], HomeKit.CREAM, 5, 3)
 
 
 # --- The wheel ----------------------------------------------------------------------------------------------------
@@ -439,6 +475,10 @@ static func _clay_vase(m: MeshKit) -> void:
 	_drawn(m, SOME_VASE)
 
 
+static func _bouquet(m: MeshKit) -> void:
+	_drawn(m, BouquetModels.SOME, Bouquets.ID)
+
+
 static func _clay_bowl(m: MeshKit) -> void:
 	_drawn(m, {"rings": Pottery.low(Pottery.lump()), "glaze": "white", "bands": [[0.66, "pigface"]]}, "clay_bowl")
 
@@ -451,11 +491,62 @@ static func _clay_nest(m: MeshKit) -> void:
 	_drawn(m, {"rings": Pottery.low(Pottery.lump()), "bands": [[0.66, "white"]]}, "clay_nest")
 
 
+static func _clay_cup(m: MeshKit) -> void:
+	_drawn(m, usual("clay_cup"), "clay_cup")
+
+
+static func _clay_jug(m: MeshKit) -> void:
+	_drawn(m, usual("clay_jug"), "clay_jug")
+
+
+static func _clay_jar(m: MeshKit) -> void:
+	_drawn(m, usual("clay_jar"), "clay_jar")
+
+
+static func _clay_teapot(m: MeshKit) -> void:
+	_drawn(m, usual("clay_teapot"), "clay_teapot")
+
+
+static func _clay_tile(m: MeshKit) -> void:
+	_drawn(m, usual("clay_tile"), "clay_tile")
+
+
+static func _clay_great_jar(m: MeshKit) -> void:
+	_drawn(m, usual("clay_great_jar"), "clay_great_jar")
+
+
+static func _clay_fountain(m: MeshKit) -> void:
+	_drawn(m, usual("clay_fountain"), "clay_fountain")
+
+
+static var _flows: ShaderMaterial
+
+
+## The water that falls in a fountain moves, so it is never joined with the rest. It has no shadow and is one drawing.
+static func _let_it_run(node: Node3D, thing: Dictionary, look: Look) -> void:
+	if not ClayThings.runs(thing):
+		return
+	if _flows == null:
+		_flows = ShaderMaterial.new()
+		_flows.shader = load("res://look/shaders/fountain.gdshader")
+	var holder := Node3D.new()
+	holder.name = "water"
+	holder.set_meta("stays", true)
+	node.add_child(holder)
+	look.put_mesh(PotteryModels.falling(shape_of(thing)), holder, Vector3.ZERO, false).material_override = _flows
+
+
+## How far out from the middle of a fountain its rim is, how high that is and how high the water, for whoever comes to bathe.
+static func rim_of(thing: Dictionary) -> Vector3:
+	var size := PotteryModels.size_of(thing.id, shape_of(thing))
+	return Vector3(size.x - 0.05, size.y, size.y * 0.80 + 0.01)
+
+
 ## Puts a finished pot into a drawing of the usual kind.
 static func _drawn(m: MeshKit, look: Dictionary, id := "clay_pot") -> void:
 	m.part(1, "shape")
 	m.keep_shape = true
-	var a := PotteryModels.shell_of(id, look).surface_get_arrays(0)
+	var a := (PotteryModels.shell_of(id, look) if id not in ["clay_tile", "clay_fountain", Bouquets.ID] else PotteryModels.made(id, look)).surface_get_arrays(0)
 	m.points = a[Mesh.ARRAY_VERTEX]
 	m.normals = a[Mesh.ARRAY_NORMAL]
 	m.colors = a[Mesh.ARRAY_COLOR]

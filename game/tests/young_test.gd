@@ -102,7 +102,7 @@ func hatches() -> void:
 	var c: Dictionary = Young.born(s)[0]
 	check(c.id == "tree_frog" and c.kind == other and Kin.nature_of(c) == Kin.nature_of(frog), "with the markings of one and the temper of the other")
 	check(c.age == "little" and Young.of(s, frog) == [c] and Kin.likes(c) == Kin.likes(frog) and not Kin.is_many(c), "small, with a parent")
-	check(c.name != "" and c.name != frog.name and not Kin.is_due(s), "it has a name of its own, and the little one who came alone doesn't come twice")
+	check(c.name != "" and c.name != frog.name and not Kin.is_due(s, s.state.last_seen_utc + 3600.0), "it has a name of its own, and the little one who came alone doesn't come twice")
 	check(Kin.news(s).any(func(n: Dictionary) -> bool: return n.what == "born"), "and there is news")
 	Kin.give_name(s, c, "Tad", T0 + 3 * DAY)
 	var day := 3
@@ -203,11 +203,11 @@ func jobs() -> void:
 	var s := fresh()
 	var dot: Dictionary = Kin.about(s)[0]
 	var learnt := {}
-	for i in Jobs.WATCHES:
+	for i in Jobs.WATCHES.water:
 		learnt = Jobs.watched(s, "water")
 	check(learnt.is_empty() and int(dot.seen.water) == Jobs.DAILY, "not everything is learnt in a day")
 	Kin.step(s, T0 + DAY)
-	for i in Jobs.WATCHES - Jobs.DAILY:
+	for i in Jobs.WATCHES.water - Jobs.DAILY:
 		learnt = Jobs.watched(s, "water")
 	check(learnt == dot and dot.job == "water", "but on the next")
 	s.state.home.plants.clear()

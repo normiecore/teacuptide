@@ -1,12 +1,12 @@
 extends RefCounted
 ## Planters, and what brings flowers, water, birds and bees into a garden. See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"trough": 0.55, "barrow": 0.62, "rain_barrel": 0.95, "bird_bath": 0.86, "trellis": 1.52, "scarecrow": 1.74, "beehive": 1.06,
+const HEIGHT := {"trough": 0.55, "barrow": 0.62, "rain_barrel": 0.95, "bird_bath": 0.86, "trellis": 1.52, "scarecrow": 1.74, "beehive": 1.06, "leaf_heap": 0.72,
 	"flower_stand": 0.96, "stone_planter": 0.50, "glasshouse_frame": 0.68}
 const UNDER := {"trough": [1.55, 0.58, 0.78], "barrow": [1.10, 0.50, 0.70], "rain_barrel": [0.52, 0.50, 0.82], "bird_bath": [0.40, 0.40, 0.80],
-	"trellis": [0.56, 0.30, 0.70], "scarecrow": [0.34, 0.32, 0.72], "beehive": [0.46, 0.44, 0.74], "flower_stand": [0.56, 0.52, 0.76],
+	"trellis": [0.56, 0.30, 0.70], "scarecrow": [0.34, 0.32, 0.72], "beehive": [0.46, 0.44, 0.74], "leaf_heap": [0.54, 0.52, 0.80], "flower_stand": [0.56, 0.52, 0.76],
 	"stone_planter": [1.06, 1.06, 0.78], "glasshouse_frame": [1.10, 0.56, 0.80]}
-const MATTER := {"trough": "wood", "barrow": "wood", "rain_barrel": "wood", "bird_bath": "stone", "trellis": "wood", "scarecrow": "cloth", "beehive": "wood",
+const MATTER := {"trough": "wood", "barrow": "wood", "rain_barrel": "wood", "bird_bath": "stone", "trellis": "wood", "scarecrow": "cloth", "beehive": "wood", "leaf_heap": "wood",
 	"flower_stand": "wood", "stone_planter": "stone", "glasshouse_frame": "wood"}
 const SOIL := {"trough": 0.38, "barrow": 0.46, "stone_planter": 0.36, "glasshouse_frame": 0.24}
 ## Planters are touched along their front, so that a small plant in one can still be touched itself.
@@ -621,6 +621,59 @@ static func _beehive(m: MeshKit) -> void:
 		return Vector3(cos(u * TAU) * r, 0.735 + 0.040 * sin(a), sin(u * TAU) * r), PAINT.beehive, true)
 
 
+## Four posts and rails of driftwood, open in front, with a little litter on the ground in it.
+static func _leaf_heap(m: MeshKit) -> void:
+	for i in 4:
+		m.part(1, "post")
+		var x := -1.0 if i % 2 else 1.0
+		var back := i < 2
+		m.stick(Vector3(x * 0.42, 0, -0.38 if back else 0.36), Vector3(x * 0.435, 0.70 if back else 0.56, -0.40 if back else 0.37), 0.040, m.vary(HomeKit.WOOD, 0.06), 7)
+	m.part(2, "lay")
+	for y: float in [0.13, 0.30, 0.47]:
+		m.stick(Vector3(-0.47, y, -0.39), Vector3(0.47, y + 0.03, -0.39), 0.050, m.vary(HomeKit.PALE_WOOD, 0.08), 7)
+		for x: float in [-1.0, 1.0]:
+			m.stick(Vector3(x * 0.425, y + 0.01, -0.44), Vector3(x * 0.425, y - 0.02, 0.41), 0.046, m.vary(HomeKit.PALE_WOOD, 0.08), 7)
+	m.stick(Vector3(-0.47, 0.07, 0.36), Vector3(0.47, 0.08, 0.36), 0.050, HomeKit.PALE_WOOD, 7)
+	m.part(3, "rope")
+	for x: float in [-1.0, 1.0]:
+		_hoop(m, Vector3(x * 0.432, 0.47, 0.37), 0.050, 0.014, 0.024, HomeKit.ROPE, 10)
+	m.part(4, "hang")
+	m.stuff = "soil"
+	m.ball(Vector3(0, 0.03, -0.01), Vector3(0.37, 0.05, 0.33), SOIL_COLOR, 14, 5)
+	m.stuff = ""
+	_litter(m, 9, 0.055, 0.30, 0.02)
+
+
+const LITTER := [Color("6f9a55"), Color("d99a3c"), Color("c9587c"), Color("8bbd62"), Color("f2dfb4"), Color("b5522f")]
+
+
+## Leaves and petals lying about on a mound that is `tall` in the middle.
+static func _litter(m: MeshKit, count: int, low: float, wide: float, tall: float) -> void:
+	for i in count:
+		var a := i * 2.4
+		var r := wide * sqrt((i + 0.5) / count)
+		var y := low + tall * (1.0 - pow(r / wide, 2.0) * 0.8)
+		m.blade(Vector3(cos(a) * r, y, sin(a) * r * 0.86 - 0.01), Vector3(cos(a * 1.7) * 0.10, 0.035, sin(a * 1.7) * 0.10), 0.034, (LITTER[i % LITTER.size()] as Color).darkened(0.10), m.vary(LITTER[i % LITTER.size()], 0.05), 0.4, 0.0)
+
+
+## What lies in the heap: `leaves` from 0 to 3 and `soil` from 0 to 3.
+static func heaped(leaves: int, soil: int) -> Mesh:
+	return _once("heap %d %d" % [leaves, soil], func(m: MeshKit) -> void:
+		var tall := 0.10 + 0.075 * soil
+		if soil > 0:
+			m.stuff = "soil"
+			m.ball(Vector3(0, 0.05, -0.02), Vector3(0.38, tall + 0.05, 0.335), func(u: float, v: float, _p: Vector3) -> Color: return SOIL_COLOR.darkened(0.22 + 0.10 * sin(u * 41.0) * sin(v * 23.0)), 18, 8, 0.05)
+			for i in 7:
+				m.ball(Vector3(-0.24 + 0.08 * i, 0.055, 0.29 + 0.02 * (i % 3)), 0.030 + 0.008 * (i % 2), SOIL_COLOR.darkened(0.15), 6, 4)
+			m.stuff = ""
+		if leaves > 0:
+			var up := 0.05 + (tall if soil > 0 else 0.0)
+			m.stuff = "leaf_clump"
+			m.ball(Vector3(0, up * 0.6, -0.04), Vector3(0.33, 0.06 + up * 0.4 + 0.035 * leaves, 0.29), Color("6b7a3c"), 14, 6, 0.08)
+			m.stuff = ""
+			_litter(m, 22 + 12 * leaves, up + 0.02, 0.31, 0.05 + 0.035 * leaves))
+
+
 ## A jar of honey waiting beside the door.
 static func honey_jar() -> Mesh:
 	return _once("honey", func(m: MeshKit) -> void:
@@ -704,6 +757,7 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 	match thing.id:
 		"scarecrow": return str(wears(thing, sim))
 		"glasshouse_frame": return str(lid_is_up(thing, sim))
+		Heap.ID: return "%d %d" % [Heap.holds(thing), Heap.soil(thing)]
 		"beehive": return str(honey_waits(thing, sim))
 	return ""
 
@@ -723,6 +777,9 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				look.put_mesh(dressed(worn), node)
 		"glasshouse_frame":
 			node.get_node("lid").rotation.x = LID_OPEN if lid_is_up(thing, sim) else 0.0
+		Heap.ID:
+			if Heap.holds(thing) + Heap.soil(thing) > 0:
+				look.put_mesh(heaped(ceili(Heap.holds(thing) / 2.0), ceili(Heap.soil(thing) / 2.0)), node)
 		"beehive":
 			if honey_waits(thing, sim):
 				look.put_mesh(honey_jar(), node, JAR_AT)
@@ -766,5 +823,9 @@ static func make_more() -> void:
 		bunch(id)
 		vine(id)
 	vine("")
+	for leaves in 4:
+		for soil in 4:
+			if leaves + soil > 0:
+				heaped(leaves, soil)
 	honey_jar()
 	bee()

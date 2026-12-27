@@ -2,6 +2,7 @@ extends SceneTree
 ## Looks for things going through each other: the person in every seat, beside every thing and plant, and at work, and
 ## anything that sticks out over its own tiles into the next. ALL=1 prints everything it measures.
 ## godot --headless --path game -s res://tests/fit.gd
+## Also run with: HALF=2
 
 const EPS := 0.035  ## Cloth, cushions and soles may give this much.
 
@@ -25,7 +26,7 @@ const PARTS := {
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	main = (load("res://main.tscn") as PackedScene).instantiate()
-	main.save_file = SaveFile.new("user://fit.json")
+	main.save_file = SaveFile.new("user://fit%s.json" % OS.get_environment("HALF"))
 	main.save_file.erase()
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
@@ -38,9 +39,20 @@ func _initialize() -> void:
 	if OS.has_environment("FOLK"):  # Only those.
 		quit(int(bad > 0))
 		return
+	if OS.get_environment("HALF") == "2":  # The seats take as long as all the rest, and together it is more than a slow machine is given.
+		seats()
+	else:
+		await at_home()
+		ashore()
+	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
+	quit(int(bad > 0))
+
+
+func at_home() -> void:
 	overhang()
-	seats()
 	beside()
+	small_crabs()
+	hair()
 	# A lived-in home with every terrace and all the company, then every beach.
 	person.reparent(main.home, false)
 	around(main.home, "first home", main.home.tile_middle, main.open_at_home, main.home.things.values())
@@ -69,6 +81,9 @@ func _initialize() -> void:
 		for time: float in [0.0, 1.3]:
 			main.home.animate(time, 0.0, Vector3(99, 0, 99), time > 1.0, false)
 		around(main.home, "home, " + layout, main.home.tile_middle, main.open_at_home, main.home.things.values())
+
+
+func ashore() -> void:
 	Shore.bare = true
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:
 		var shore := Shore.new()
@@ -116,10 +131,6 @@ func _initialize() -> void:
 				around(shore, part.place, shore.at, func(t: Vector2i) -> bool: return t.y < 0 and shore.can_walk(t), [])
 		person.reparent(root, false)
 		shore.free()
-	small_crabs()
-	hair()
-	print("Fit test: %s" % ("nothing goes through anything" if bad == 0 else "%d places where things go through each other" % bad))
-	quit(int(bad > 0))
 
 
 func onto_the_ice(shore: Shore, reach: Walker, where: String) -> void:

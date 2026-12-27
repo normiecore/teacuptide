@@ -53,6 +53,9 @@ def prepare():
         if not (p / "project.godot").exists() or (p / "project.godot").read_text() != PROJECT:
             (p / "project.godot").write_text(PROJECT)
         changed = copy(GAME / "tests/listen.gd", p / "tests/listen.gd")
+        if not (p / "sayings.gd").exists():  # The one thing audio/music.gd asks of the rest of the game.
+            (p / "sayings.gd").write_text("class_name Sayings\nextends RefCounted\n\n\nstatic func capital(words: String) -> String:\n\treturn words.left(1).to_upper() + words.substr(1)\n")
+            changed = True
         here = set()
         for f in (GAME / "audio").rglob("*"):
             if f.is_file() and f.suffix not in (".import", ".uid", ".tmp"):

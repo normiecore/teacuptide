@@ -11,9 +11,9 @@ func _initialize() -> void:
 	shelf.clock = GameClock.time
 	await set_up(["ann", "ben"])
 	if OS.has_environment("ALL"):
-		await play([old_code, inviting, coming_in, ann_comes_home, clocks_apart, clock_changed, hours_away, newer, damaged, slow_line, many_visits])
+		await play([old_code, inviting, coming_in, ann_comes_home, apart_by_version, clocks_apart, clock_changed, hours_away, newer, damaged, slow_line, many_visits])
 	else:  # What once went wrong. The rest has always held, and takes longer.
-		await play([old_code, inviting, coming_in, ann_comes_home, newer, damaged])
+		await play([old_code, inviting, coming_in, ann_comes_home, apart_by_version, newer, damaged])
 	finish("Break versions test")
 
 
@@ -43,6 +43,52 @@ func old_code() -> void:
 	phones.ben.sim.state.friends.erase("shown")
 	phones.ben.sim.state.friends.name = ""
 	await round_of("ben")
+
+
+## One of them has yesterday's game and the other today's. Both hear it once, and leave each other be.
+func apart_by_version() -> void:
+	var main: Node = phones.ben.main
+	await ben_home()
+	wire.differ.ben = true
+	var opened := [0, 0]
+	var said := {"ann": [], "ben": []}
+	var was := {"ann": "", "ben": ""}
+	var count := func(_dt := 0.0) -> void:
+		if (party("ann") != null) != (opened[1] == 1):
+			opened[1] = 1 - opened[1]
+			opened[0] += opened[1]
+		for who: String in phones:
+			phones[who].main.travel.untouched = 0.0  # Or the screen clears itself.
+			var words := toast(who)
+			if words != was[who] and words.contains("different versions"):
+				said[who].append(words)
+			was[who] = words
+	process_frame.connect(count)
+	near("ben").go(pal("ben"))
+	await until(func() -> bool: return said.ben.size() == 1, "Ben hears that they are apart by version", 90.0)
+	check(said.ben[0].contains("Fern"), "and whose game it is about: " + str(said.ben))
+	await until(func() -> bool: return said.ann.size() == 1, "and so does Ann", 10.0)
+	await wait(90.0)
+	check(main.mode == main.Mode.VISITING and away("ben").pal.code == code("ann"), "Ben can still look round")
+	check(opened[0] == 1 and party("ann") == null, "Ann's home has opened once: %d" % opened[0])
+	check(not wire.looking.has("ben"), "Ben's phone looks for nobody meanwhile")
+	for who: String in phones:
+		await quiet(who)
+		phones[who].main.together.open_page()
+		await wait(1.0)
+		check(read_page(who).contains("different versions"), who + "'s page of friends says why: " + read_page(who))
+		await fits(who, "the page of friends apart by version")
+		phones[who].main.hud.close()
+	for i in 3:  # A game from before this keeps on trying.
+		meeting("ben")._host_differs = 0.0
+		await wait(20.0)
+	check(opened[0] == 1 and said.ann.size() == 1, "whoever keeps trying doesn't open it again, and Ann isn't told twice: %d, %s" % [opened[0], said.ann])
+	process_frame.disconnect(count)
+	wire.differ.clear()
+	await ben_home()
+	near("ben").go(pal("ben"))
+	await meet_up("once both are up to date they meet at once")
+	check(meeting("ann")._differ.is_empty() or not meeting("ann").is_apart_by_version(), "and the page no longer says otherwise")
 
 
 ## Ben is nine hours ahead, then a day behind. What he does counts in Ann's time.

@@ -4,9 +4,10 @@ extends Node
 ## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
 ## the satchel's place. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
+const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
 const BESIDE := 108.0  ## Kept clear for the other one on both sides, so that it stays in the middle for either hand.
 const CREAM := Color("fff4dc")
 const NONE := -99
@@ -30,6 +31,10 @@ var _still_for := 0.0
 var _press_next := 0.0
 var _on_next := false
 var _calls := 0.0
+var _also := Control.new()
+var _other := {}  ## What is on the one over it: see Pastime.also().
+var _press_also := 0.0
+var _on_also := false
 var _bold: Font
 var _said_out := ""  ## While it fades.
 
@@ -58,6 +63,11 @@ func build() -> void:
 	_next.visible = false
 	_next.draw.connect(_draw_next)
 	game.hud.add_over(_next)
+	_also.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_also.modulate.a = 0.0
+	_also.visible = false
+	_also.draw.connect(_draw_also)
+	game.hud.add_over(_also)
 	for each in all:
 		await Cover.breath()
 		each.build()
@@ -92,6 +102,7 @@ func step(dt: float) -> void:
 		_button.scale = Vector2.ONE * (1.0 - 0.14 * sin(_press * PI))
 		_button.queue_redraw()
 	_step_next(dt)
+	_step_also(dt)
 
 
 ## The button or line for what comes next. One gives way to another by fading, never by changing under a finger.
@@ -128,7 +139,33 @@ func _step_next(dt: float) -> void:
 	_next.queue_redraw()
 
 
+## The one over it, for as long as there is something else to do.
+func _step_also(dt: float) -> void:
+	var want: Dictionary = {} if now == null or game.hud.is_open() else now.also()
+	var due: bool = not want.is_empty() and (_also.modulate.a <= 0.0 or _other.get("say", "") == want.say)
+	if due:
+		_other = want
+	_press_also = move_toward(_press_also, 0.0, dt * 3.5)
+	_also.modulate.a = move_toward(_also.modulate.a, float(due), dt * 5.0)
+	_also.visible = _also.modulate.a > 0.0
+	game.hud.lifted = (ALSO + 12.0) * _also.modulate.a
+	if not _also.visible:
+		return
+	var screen := _also.get_viewport_rect().size
+	var wide := _bold.get_string_size(_other.say, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 38.0
+	_also.size = Vector2(maxf(wide, 108.0), ALSO)
+	_also.pivot_offset = _also.size * 0.5
+	_also.position = Vector2((screen.x - _also.size.x) * 0.5, _middle().y - NEXT * 0.5 - 12.0 - ALSO)
+	_also.scale = Vector2.ONE * (1.0 - 0.08 * sin(_press_also * PI))
+	_also.queue_redraw()
+
+
 ## Smaller for a long one in large words, rather than under the way out.
+## Wool, or anything else that is spun, has just been collected: {material: rows}.
+func wool_came(got: Dictionary) -> void:
+	named("knitting").came(got)
+
+
 func _points() -> int:
 	var points := Paper.pt(20)
 	var room: float = _next.get_viewport_rect().size.x - BESIDE * 2.0 - (44.0 if _step.has("do") else 0.0)
@@ -172,6 +209,7 @@ func leave() -> void:
 	was.on = false
 	was.ended()
 	game.hud.hush()
+	game.hud.hushed = game.quiet.hushes()  # Or whatever is said on the way out is kept back.
 	game.set_mode(game.Mode.SHORE if game.shore else game.Mode.HOME)
 	if not game.shore:  # The garden as they had it.
 		game.view.turn = _before.get("turn", 0.0)
@@ -208,6 +246,7 @@ func takes(event: InputEvent) -> bool:
 		_finger = event.index
 		_on_button = _has_button(event.position)
 		_on_next = not _on_button and _has_next(event.position)
+		_on_also = not _on_button and not _on_next and _has_also(event.position)
 		_on_cog = game.hud.cog_has(event.position)
 	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
 		return true
@@ -231,16 +270,24 @@ func takes(event: InputEvent) -> bool:
 			_still_for = 0.0
 			_step.do.call()
 		return true
+	if _on_also:
+		_on_also = not ends
+		if ends and not event.canceled and _has_also(event.position):
+			_press_also = 1.0
+			game.sound.play("tap")
+			_other.do.call()
+		return true
 	now.touched(event)
 	return true
 
 
 ## The phone has taken the finger away. Whatever it held is put down where it was, and a button is not pressed.
 func lose_finger() -> void:
-	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next
+	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next and not _on_also
 	_finger = NONE
 	_on_button = false
 	_on_next = false
+	_on_also = false
 	_on_cog = false
 	if held:
 		var up := InputEventScreenTouch.new()
@@ -258,9 +305,16 @@ func _has_next(at: Vector2) -> bool:
 	return _next.modulate.a > 0.5 and _step.has("do") and _step.get("say", "") == _wanted and Rect2(_next.position, _next.size).grow(6).has_point(at)
 
 
+func _has_also(at: Vector2) -> bool:
+	return _also.modulate.a > 0.5 and now != null and now.also().get("say", "") == _other.get("say", "-") and Rect2(_also.position, _also.size).grow(4).has_point(at)
+
+
 func use(thing: Dictionary) -> bool:
 	if game.rooms.on():  # The tray, the basket and the bucket want the garden round them.
-		if thing.get("id") in ["mending_tray", "knitting_basket", "ferry_bucket"]:
+		if thing.get("id") == Fleece.BASKET:  # Sewing can be done anywhere, and says that knitting can't.
+			game.dressing.touch_basket(thing)
+			return true
+		if thing.get("id") in ["mending_tray", "ferry_bucket"]:
 			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name() if thing.id == "ferry_bucket" else game.words.quiet.indoors)
 			return true
 		return false
@@ -351,15 +405,30 @@ func _draw_next() -> void:
 	var wide := _bold.get_string_size(_step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 	var at := Vector2((box.size.x - wide) * 0.5, box.size.y * 0.5 + points * 0.31)
 	if _step.has("do"):
-		_next.draw_style_box(Tray._plain(Color(0.02, 0.06, 0.10, 0.28), 28), box.grow_individual(1, -1, 1, 4))
-		_next.draw_style_box(Tray._plain(Tray.CLAY, 27), box.grow_individual(0, 0, 0, 1.5))
-		_next.draw_style_box(Tray._plain(Tray.RIM, 27), box)
-		_next.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(0.30), 25), box.grow(-2.5))
-		_next.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(0.16), 24), box.grow_individual(-3.5, -3.0, -3.5, -5.5))
-		_next.draw_arc(Vector2(27, 27), 19.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.45), 2.0, true)
+		_glaze(_next, 0.16)
 	else:
 		_next.draw_string_outline(_bold, at, _step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 8, Color(Hud.NIGHT, 0.75))
 	_next.draw_string(_bold, at, _step.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
+
+
+## Smaller and darker, so that the other is the one to press.
+func _draw_also() -> void:
+	_glaze(_also, 0.42)
+	var points := Paper.pt(17)
+	var wide := _bold.get_string_size(_other.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	_also.draw_string(_bold, Vector2((_also.size.x - wide) * 0.5, _also.size.y * 0.5 + points * 0.31), _other.say, HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
+
+
+## The bar itself.
+func _glaze(on: Control, dark: float) -> void:
+	var box := Rect2(Vector2.ZERO, on.size)
+	var round_ := int(on.size.y * 0.5)
+	on.draw_style_box(Tray._plain(Color(0.02, 0.06, 0.10, 0.28), round_ + 1), box.grow_individual(1, -1, 1, 4))
+	on.draw_style_box(Tray._plain(Tray.CLAY, round_), box.grow_individual(0, 0, 0, 1.5))
+	on.draw_style_box(Tray._plain(Tray.RIM, round_), box)
+	on.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(dark + 0.14), round_ - 2), box.grow(-2.5))
+	on.draw_style_box(Tray._plain(Glyphs.GLAZE.darkened(dark), round_ - 3), box.grow_individual(-3.5, -3.0, -3.5, -5.5))
+	on.draw_arc(Vector2(round_, round_), round_ - 8.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.45), 2.0, true)
 
 
 ## A small footprint path home: a disc like the one for settings, with an arrow that turns back.

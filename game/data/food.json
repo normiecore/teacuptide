@@ -1,5 +1,5 @@
 {
- "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. islands is how many different fruits that are some island's own (core/fruits.gd) went in, whatever came with them. honey comes from a beehive, never from the pot, so nothing goes into it. form is how it is drawn, in look/models/food_models.gd. say is read out the first time. good is what a meal of it adds (core/kitchen.gd): stew, greens, drink, sweet, or luck for any of them. Plants tagged food in content.json can be cooked too.",
+ "note": "What can go in the pot, and what comes out. from is the set of things that went in, whatever the amounts. Every one thing and every two things make a dish of their own, and some threes do. Any other three make pot_luck. islands is how many different fruits that are some island's own (core/fruits.gd) went in, whatever came with them. honey comes from a beehive, never from the pot, so nothing goes into it. jam lists the fruit that make a jam that colour: three fruit at a fire, whatever they are, kept in sea glass or a jar of their own (Kitchen.make_jam). form is how it is drawn, in look/models/food_models.gd. say is read out the first time. good is what a meal of it adds (core/kitchen.gd): stew, greens, drink, sweet, or luck for any of them. Plants tagged food in content.json can be cooked too.",
  "edible": ["sea_spinach", "taro", "lilly_pilly", "coconut", "finger_lime", "coast_rosemary", "ginger", "pandanus"],
  "dishes": [
   {"id": "green_soup", "good": "stew", "name": "Green soup", "from": ["sea_spinach"], "color": "7fae55", "bits": "cfe08a", "say": "It tastes of low tide, in a good way."},
@@ -66,6 +66,10 @@
   {"id": "two_island_tart", "good": "sweet", "name": "Two-island tart", "from": [], "islands": 2, "form": "baked", "color": "f0c060", "bits": "c2486a", "say": "Half of it grew at a friend's. You can't tell which half."},
   {"id": "far_shores_punch", "good": "drink", "name": "Far shores punch", "from": [], "islands": 3, "form": "drink", "color": "f28a5a", "bits": "f7e26a", "say": "Three islands in one cup, and they all get on."},
   {"id": "honey", "good": "sweet", "name": "Honey and bread", "from": [], "form": "honey", "color": "f0a228", "bits": "f6ead0", "say": "You find some on your elbow later."},
+  {"id": "jam_red", "good": "sweet", "name": "Red jam", "from": [], "jam": ["lilly_pilly", "fig", "lychee"], "form": "jam", "color": "b52a4c", "bits": "f0cf6a", "say": "One jar for now, and one for somebody."},
+  {"id": "jam_gold", "good": "sweet", "name": "Golden jam", "from": [], "jam": ["mango", "pandanus", "papaya", "banana", "starfruit"], "form": "jam", "color": "f0a02c", "bits": "4f9a98", "say": "Hold it up to the window. It's as good as a lamp."},
+  {"id": "jam_green", "good": "sweet", "name": "Lime jam", "from": [], "jam": ["finger_lime"], "form": "jam", "color": "a9c23c", "bits": "e2603f", "say": "Sharp enough to make you sit up straight."},
+  {"id": "jam_white", "good": "sweet", "name": "Coconut jam", "from": [], "jam": ["coconut"], "form": "jam", "color": "ecd9ae", "bits": "b85a78", "say": "It goes on everything. You've tried."},
   {"id": "pot_luck", "good": "luck", "name": "Pot luck", "from": [], "color": "c9a060", "bits": "e8d7a8", "say": "It never comes out the same twice."}
  ],
  "baked_note": "These come only out of a bread oven, from the same things that make something else in a pot.",
@@ -73,6 +77,14 @@
   {"id": "taro_loaf", "good": "sweet", "name": "Taro loaf", "from": ["taro"], "oven": true, "form": "loaf", "color": "d3a05a", "bits": "f0dcae", "say": "It has a proper crust. You knock on it to be sure."},
   {"id": "berry_buns", "good": "sweet", "name": "Berry buns", "from": ["lilly_pilly", "taro"], "oven": true, "form": "cakes", "color": "e0a860", "bits": "b8405a", "say": "Four came out. Three will be left in a minute."},
   {"id": "rosemary_flatbread", "good": "sweet", "name": "Rosemary flatbread", "from": ["coast_rosemary", "taro"], "oven": true, "form": "chips", "color": "e6c486", "bits": "7f9a78", "say": "Tear it. Knives only upset it."},
+  {"id": "jam_tarts", "good": "sweet", "name": "Jam tarts", "from": ["jam"], "oven": true, "form": "cakes", "color": "e2ad62", "bits": "b8304c", "say": "Too hot to eat for a minute. Nobody waits the minute."},
+  {"id": "jam_buns", "good": "sweet", "name": "Jam buns", "from": ["jam", "taro"], "oven": true, "form": "cakes", "color": "dba05a", "bits": "d2475a", "say": "The jam is in the middle, where it can surprise you."},
+  {"id": "jam_roll", "good": "sweet", "name": "Jam roll", "from": ["banana", "jam"], "oven": true, "form": "loaf", "color": "e6bd70", "bits": "c23f55", "say": "Cut it thick. The end piece goes to the cook."},
+  {"id": "coconut_jam_slice", "good": "sweet", "name": "Jam slice", "from": ["coconut", "jam"], "oven": true, "form": "squares", "color": "f0dfb6", "bits": "c8405c", "say": "Chewy at the edges. People have opinions about the edges."},
+  {"id": "ginger_jam_cake", "good": "sweet", "name": "Ginger jam cake", "from": ["ginger", "jam"], "oven": true, "form": "cake", "color": "b9763c", "bits": "d8485a", "say": "It's better tomorrow. It has never lasted that long."},
+  {"id": "rosemary_jam_bakes", "good": "sweet", "name": "Jam bakes", "from": ["coast_rosemary", "jam"], "oven": true, "form": "chips", "color": "e4bf7c", "bits": "7f9a78", "say": "It sounds wrong and tastes like a holiday."},
+  {"id": "lime_jam_squares", "good": "sweet", "name": "Jam squares", "from": ["finger_lime", "jam"], "oven": true, "form": "squares", "color": "ecd98e", "bits": "9fb93a", "say": "The little green beads pop. That's how you know."},
+  {"id": "sunny_crumble", "good": "sweet", "name": "Sunny crumble", "from": ["jam", "pandanus"], "oven": true, "form": "crumble", "color": "e39a3e", "bits": "c74a55", "say": "Warm fruit under a rough roof."},
   {"id": "coconut_slice", "good": "sweet", "name": "Coconut slice", "from": ["coconut"], "oven": true, "form": "squares", "color": "d9a860", "bits": "f7efd8", "say": "The corner pieces are the best. They are all corner pieces."}
  ]
 }

@@ -12,7 +12,11 @@ const STEEP := 0.86
 const HIGHEST := 1.4  ## No roof is higher than this from its eaves, however wide it is.
 const COURSE := 0.24
 const WALL := {"timber": ["boards", "e9dcc0", "7f5a42", "e0663f"], "stone": ["stone", "bdb4a4", "6f5a4c", "2f7f8f"], "lime": ["plaster", "e58a68", "f2e4c6", "2f7f8f"], "reed": ["wicker", "cdbb93", "7a6a4a", "4f8f97"],
-	"shells": ["plaster", "f4d9c8", "fff4e4", "3f8790"], "clay": ["brick", "c8694a", "f2e4c6", "3f7f86"], "glass": ["ice", "8fd0c8", "f4ecd8", "e58a68"]}  ## What it is made of, its colour, that of its posts and that of its door.
+	"shells": ["plaster", "f4d9c8", "fff4e4", "3f8790"], "clay": ["brick", "c8694a", "f2e4c6", "3f7f86"], "glass": ["ice", "8fd0c8", "f4ecd8", "e58a68"],
+	"glazed_nagashi": ["glazed_brick", "efe3c6", "7a5636", "2f7f8f"], "glazed_longquan": ["glazed_brick", "93bba5", "f2e4c6", "a0705a"], "glazed_jun": ["glazed_brick", "9db9d3", "6f5a4c", "6b8fbd"],
+	"glazed_kashan": ["glazed_brick", "2fb5b3", "f2e4c6", "0d818e"], "glazed_hares_fur": ["glazed_brick", "4b3734", "d9b483", "8a5427"]}  ## What it is made of, its colour, that of its posts and that of its door.
+const FRIEZE := {"glazed_nagashi": ["poured", "f3e8cf"], "glazed_longquan": ["carved_petals", "7fae98"], "glazed_jun": ["copper_splash", "a9c4dc"], "glazed_kashan": ["water_weed", "4cc4be"], "glazed_hares_fur": ["hares_fur", "3d2d29"]}  ## The tiles under the eaves of a glazed wall: the pattern its ware has on a pot, and their colour.
+const TILE := 0.25  ## How large those are.
 const ROOF := {"shingle": ["boards", ["8fa9a6", "7b9794", "a3b9b4"]], "tile": ["tiles", ["cf5a3a", "b9482f", "dd7a4c"]], "thatch": ["thatch", ["d9b66a", "c9a357", "e2c581"]], "shell": ["tiles", ["e9b39a", "d98a78", "f3dcc4"]], "turf": ["moss", ["6f9a52", "5f8a4c", "83ab5c"]],
 	"copper": ["brass", ["6fb5a4", "5f9f92", "8cc8b4"]], "glass": ["ice", ["9ad6cf", "b9e3c6", "e9f3e4"]]}
 const PANES := ["8fd0c8", "a9dcc0", "dff0e6", "7fbcd0", "8fcbb0"]  ## Sea glass.
@@ -38,7 +42,7 @@ func refresh(sim: Sim, with: Look) -> void:
 	for tiles: Array in plan.roofs + House._joined(sim, House.floors(sim).keys()):
 		var about := []
 		for t: Vector2i in tiles:
-			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), House.is_bare(sim, t), not House.is_up(t) and plan.tiles.has(House.up(t))])
+			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), House.is_bare(sim, t), House.is_bed(sim, t), not House.is_up(t) and plan.tiles.has(House.up(t))])
 			for side in 4:
 				var line: Array = plan.sides.get(Rims.line(t, side), [])
 				if not line.is_empty() and line[0] == t:
@@ -150,7 +154,7 @@ static func on_stairs(k: float) -> Vector3:
 ## One piece of it for the tray: "wall_...", "roof_..." or "side_...".
 static func sample(what: String) -> ArrayMesh:
 	var m := MeshKit.new(3)
-	var kind := what.get_slice("_", 1)
+	var kind := what.substr(what.find("_") + 1)
 	var front := Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -0.5))
 	if what == "roof_shell":
 		_spire(m, Rect2i(0, 0, 1, 1), Vector3.ZERO)
@@ -308,6 +312,13 @@ static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: b
 			_:
 				box.call(Vector3(x, y, 0), Vector3(wide, high, 0.11), m.vary(tone, 0.015))
 		m.stuff = "wood"
+	if House.is_glazed(of) and kind != "open":
+		var way := kind == "door" or kind in House.INTO
+		_frieze(m, xf, of, tall - 0.10 - (0.05 if way else TILE * 0.5), 0.10 if way else TILE)
+		if not way:
+			m.stuff = about[0]
+			box.call(Vector3(0, 0.07, 0), Vector3(1.0, 0.14, 0.14), tone.darkened(0.28))
+			m.stuff = "wood"
 	match kind:
 		"wall":
 			block.call(0.0, tall * 0.5, 1.0, tall)
@@ -344,10 +355,44 @@ static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: b
 			for i in 4:  # Standing open.
 				box.call(Vector3(-0.37, 0.98, -0.12 - i * 0.155), Vector3(0.055, 1.9, 0.15), m.vary(Color(about[3]), 0.04), 0.003)
 			m.ball(xf * Vector3(-0.32, 0.95, -1.03), 0.035, HomeKit.BRASS, 7, 5)
+		"house", "front":  # Into a hut or a cottage, whose wall is a short step away. A front door is there already.
+			block.call(0.0, tall - 0.10, 1.0, 0.20)
+			block.call(-0.46, tall * 0.5 - 0.1, 0.08, tall - 0.20)
+			block.call(0.46, tall * 0.5 - 0.1, 0.08, tall - 0.20)
+			for q: Array in [[-0.40, 1.0, 0.07, 2.0], [0.40, 1.0, 0.07, 2.0], [0.0, 2.02, 0.88, 0.09]]:
+				box.call(Vector3(q[0], q[1], 0), Vector3(q[2], q[3], 0.19), TRIM)
+			_step_between(m, xf, tone)
+			if kind == "house":
+				for i in 5:
+					box.call(Vector3(-0.29 + i * 0.145, 0.98, -0.03), Vector3(0.138, 1.96, 0.05), m.vary(Color("3f7f92"), 0.03), 0.003)
+				for y: float in [0.42, 1.55]:
+					box.call(Vector3(0, y, 0.0), Vector3(0.70, 0.10, 0.03), Color("3f7f92").darkened(0.18))
+				m.ball(xf * Vector3(0.25, 0.95, -0.47), 0.04, HomeKit.BRASS, 8, 6)
 	for x: float in [-0.5, 0.5] if ends else [-0.5]:
 		box.call(Vector3(x, tall * 0.5, 0), Vector3(0.13, tall, 0.17), frame, 0.003)
 	box.call(Vector3(0, tall - 0.03, 0), Vector3(1.06, 0.13, 0.17), frame)
 	m.stuff = ""
+
+
+## A row of tiles along the top of a glazed wall, on both its sides. The pattern goes whole on each tile.
+static func _frieze(m: MeshKit, xf: Transform3D, of: String, y: float, high: float) -> void:
+	var first := m.points.size()
+	m.stuff = FRIEZE[of][0]
+	m.box(xf * Vector3(0, y, -0.5), Vector3(1.0, high, 0.13), Color(FRIEZE[of][1]), xf.basis.get_euler(), 0.0)
+	for k in range(first, m.points.size()):
+		var at := xf.affine_inverse() * m.points[k]
+		m.uvs[k] = Vector2(at.x / TILE, (y + high * 0.5 - at.y) / TILE)
+	m.stuff = "wood"
+
+
+## Floor, sides and lid of the short step from a room into the house it stands against.
+static func _step_between(m: MeshKit, xf: Transform3D, tone: Color) -> void:
+	var turn := xf.basis.get_euler()
+	m.stuff = "wood"
+	m.box(xf * Vector3(0, 0.0, -0.75), Vector3(0.86, 0.06, 0.42), FLOOR[1], turn, 0.0)
+	for x: float in [-0.43, 0.43]:
+		m.box(xf * Vector3(x, 0.86, -0.75), Vector3(0.07, 1.72, 0.40), tone, turn, 0.0)
+	m.box(xf * Vector3(0, 1.74, -0.75), Vector3(0.96, 0.07, 0.42), TRIM, turn, 0.0)
 
 
 ## The same wall in as few pieces as still look like it from far off.
@@ -362,8 +407,13 @@ static func _plain(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: 
 	if kind == "door":
 		box.call(Vector3(0, tall - 0.10, 0), Vector3(1.0, 0.20, 0.13), Color(about[1]))
 		box.call(Vector3(-0.37, 0.98, -0.35), Vector3(0.055, 1.9, 0.62), Color(about[3]))
+	elif kind in House.INTO:  # Against a house, where little of it is seen.
+		box.call(Vector3(0, tall - 0.10, 0), Vector3(1.0, 0.20, 0.13), Color(about[1]))
+		_step_between(m, xf, Color(about[1]))
 	elif kind in ["wall", "window"]:
 		box.call(Vector3(0, tall * 0.5, 0), Vector3(1.0, tall, 0.12), Color(about[1]))
+		if House.is_glazed(of):
+			_frieze(m, xf, of, tall - 0.10 - TILE * 0.5, TILE)
 	if kind == "window":
 		m.stuff = "wood"
 		m.glow = 0.0
@@ -404,8 +454,22 @@ static func _boards(m: MeshKit, sim: Sim, tiles: Array) -> void:
 		if House.is_bare(sim, t):
 			for i in 4:
 				m.box(Home.at(t, sim.terrace_of(t)) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
+		elif House.is_bed(sim, t):
+			_bed(m, Home.at(t, sim.terrace_of(t)), FLOOR[(t.y * 3 + t.x) % FLOOR.size()])
 	m.glow = 0.0
 	m.stuff = ""
+
+
+## Earth in a frame let into the floor, round what grows there.
+static func _bed(m: MeshKit, at: Vector3, tone: Color) -> void:
+	m.stuff = "soil"
+	m.box(at + Vector3(0, -0.012, 0), Vector3(0.80, 0.045, 0.80), Color("7a5540"), Vector3.ZERO, 0.0)
+	m.stuff = "wood"
+	for i in 4:
+		var turn := Vector3(0, i * PI * 0.5, 0)
+		var out := Basis.from_euler(turn)
+		m.box(at + out * Vector3(-0.055, -0.012, -0.445), Vector3(0.885, 0.06, 0.105), tone, turn, 0.0)
+		m.box(at + out * Vector3(0, 0.022, -0.385), Vector3(0.80, 0.035, 0.035), tone.darkened(0.3), turn, 0.0)
 
 
 ## Where a roof has no wall under its edge, posts hold it up.
