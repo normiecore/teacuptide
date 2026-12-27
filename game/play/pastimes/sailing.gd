@@ -1,0 +1,668 @@
+extends Pastime
+## Out in the boat from the garden (core/sail_boat.gd). It is let down to the sea beside the crab, and goes to wherever the
+## water is touched: round the crab with the oars, and with a sail out to where it is deep, where a line can be let down.
+## The view is from further out still, so home is behind the boat all the way. Nothing here runs out or asks for anything.
+## The boat lies still until the water is touched again, and "Row home" is there at any moment. If the crab sets off
+## meanwhile, the boat is on a rope and comes along.
+##
+## Everything is reckoned from the crab: `_a` is how far round it the boat is, from straight out to sea, and `_r` how far off.
+
+const Models := preload("res://look/models/home/boat.gd")
+const NEAR := 15.5  ## Metres from the middle of the crab,
+const ROWS := 27.0  ## as far as somebody rows,
+const DEEP := 38.0  ## where it begins to be deep,
+const SAILS := 58.0  ## and as far as anybody sails.
+const ROUND := 1.35  ## Radians to either side. Behind that is the beach.
+const ROWING := 1.5  ## Metres a second,
+const SAILING := 3.0
+const STROKE := 0.42  ## Strokes a second.
+const LOOKS := 1.2  ## How far round one can look, in radians.
+const FLIES := 1.0  ## Seconds the float is in the air,
+const LANDS := 0.9  ## and a fish on its way to their hands.
+const OUT_THERE := 2.2  ## Metres from the boat to the float.
+const HANDS_OFF := 45.0  ## After this long untouched a nudge is only seen.
+
+enum { FREE, CASTING, OUT, LANDING, HELD }
+
+var stage := FREE
+var held := {}  ## Who is in their hands: {id, cm, place, light}.
+var sea_glow := Vector3.ZERO  ## Where the water shines at night: x, z and how much. main.gd hands it to the sea.
+var _who := {}  ## Who is at the other end: {id, cm}.
+var _uid := -1
+var _thing := {}
+var _root: Node3D  ## In the world, not in the home, which rises and falls as the crab breathes.
+var _boat: Node3D
+var _sail: Node3D
+var _oars: Array[Node3D] = []
+var _rod: MeshInstance3D
+var _line: MeshInstance3D
+var _float: MeshInstance3D
+var _rings: MeshInstance3D
+var _fish: Animal
+var _bite := Bite.new(_nudged)
+var _hooked := false
+var _again := 0.0
+var _splash := 9.0
+var _bend := 0.0
+var _a := 0.0
+var _r := NEAR
+var _to := Vector2(0.0, NEAR)  ## Where it is going: round and off.
+var _speed := 0.0
+var _heading := 0.0
+var _stroke := 0.0
+var _swing := 0.45  ## How far the sail is let out.
+var _look := 0.0
+var _t := 0.0
+var _clock := 0.0
+var _idle := 0.0
+var _from := Vector3.ZERO
+var _pressed := Vector2.ZERO
+var _slid := 0.0
+var _said_along := false
+var _was_deep := false
+
+
+func words_of(key: String) -> String:
+	return game.content.said.boat[key]
+
+
+# --- Beginning and ending ---------------------------------------------------------------------------------------------
+
+
+## Called once somebody stands beside it, and it can go (play/home/boat.gd).
+func go_out(thing: Dictionary) -> void:
+	_uid = int(thing.uid)
+	start()
+
+
+func began() -> void:
+	_thing = game.sim.by_uid(_uid)
+	if _thing.is_empty() or not game.home.things.has(_uid):
+		leave.call_deferred()
+		return
+	_make()
+	game.home.show_thing(_uid, false)
+	game.walker.stop()
+	game.walker._hop.clear()
+	game.walker._seated = true  # Off the tiles until they are home again.
+	stage = FREE
+	_a = -0.35
+	_r = _nearest() + 1.0
+	_to = Vector2(0.15, minf(_nearest() + 5.0, _furthest()))
+	_speed = 0.0
+	_look = 0.0
+	_idle = 0.0
+	_said_along = false
+	_was_deep = false
+	_heading = _abeam()
+	game.view.blink()
+	_look_out()
+	sound("splash", 0.6, 0.8)
+	sound("creak", 0.5, 0.9)
+	game.buzz(0.4)
+	var built := SailBoat.built(_thing)
+	if not _told("boat"):
+		say(words_of("first"), 6.0)
+	elif built >= SailBoat.SAIL and not _told("boat_sail"):
+		say(words_of("sail"), 6.0)
+	elif built >= SailBoat.LANTERN and game.light_now() == "night" and not _told("boat_night"):
+		say(words_of("night"), 6.0)
+
+
+## Whether this was said before. It has been from now on.
+func _told(what: String) -> bool:
+	var told: Dictionary = Fishing.of(game.sim).told
+	var was := told.has(what)
+	told[what] = true
+	if not was:
+		game.sim.dirty = true
+	return was
+
+
+## At any moment: whoever is in their hands goes down the barnacle or back in the sea, and the boat onto its cradle.
+func ended() -> void:
+	if not held.is_empty() and Fishing.can_go_in(held):
+		game.pastimes.named("sea_room").let_in(held.id, held.place, held.light)
+	_drop_fish()
+	_bite.stop()
+	stage = FREE
+	look_from = {}
+	sea_glow = Vector3.ZERO
+	if is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+	_oars.clear()
+	game.view.blink()
+	game.person.action = ""
+	game.person.rotation = Vector3.ZERO
+	if not game.shore:
+		game.walker.enter(game.walker.tile, game.home.tile_middle, game.open_at_home)
+	if not Fishing.is_along(game.sim) and Fishing.is_open(game.sim):
+		game.pastimes.named("cup").on_foot()
+	if game.home.things.has(_uid):
+		game.home.show_thing(_uid, true)
+		game.hands.keep_warm(_uid)
+	_uid = -1
+
+
+func _make() -> void:
+	_root = Node3D.new()
+	_root.name = "sailing"
+	game.add_child(_root)
+	_boat = Node3D.new()
+	_root.add_child(_boat)
+	game.look.put_mesh(Models.afloat("hull", _thing), _boat)
+	if SailBoat.built(_thing) >= SailBoat.SAIL:
+		_sail = Node3D.new()
+		_sail.position = Vector3(Models.MAST.x, 0, 0)
+		_boat.add_child(_sail)
+		game.look.put_mesh(Models.afloat("sail", _thing), _sail, Vector3(-Models.MAST.x, 0, 0))
+	else:
+		_sail = null
+	for side in 2:
+		var oar := Node3D.new()
+		_boat.add_child(oar)
+		game.look.put_mesh(Models.afloat("oar", _thing), oar, Vector3.ZERO, false)
+		_oars.append(oar)
+	var strong := Fishing.has(game.sim, "strong")
+	_rod = game.look.put_mesh(FishingModels.rod(strong, strong), _root, Vector3.ZERO, false)
+	_line = game.look.put_mesh(SeaCupModels.string(), _root, Vector3.ZERO, false)
+	_float = game.look.put_mesh(FishingModels.float_(), _root, Vector3.ZERO, false)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 3.2
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://look/shaders/cup_rings.gdshader")
+	_rings = bare_mesh(plane, paint, _root)
+
+
+func _drop_fish() -> void:
+	held = {}
+	if is_instance_valid(_fish):
+		_fish.queue_free()
+	_fish = null
+
+
+# --- Where it is ------------------------------------------------------------------------------------------------------
+
+
+func _nearest() -> float:
+	return NEAR + 1.6 * float(game.crab.grown)
+
+
+func _furthest() -> float:
+	return SAILS if SailBoat.built(_thing) >= SailBoat.SAIL and not game.crab_is_moving() else maxf(ROWS, _nearest() + 6.0)
+
+
+func is_deep() -> bool:
+	return _r >= DEEP - 0.5
+
+
+## The way from the crab to the boat, as an angle in the world.
+func _way() -> float:
+	return atan2(game.crab.position.x, game.crab.position.z) + _a
+
+
+static func _towards(angle: float) -> Vector3:
+	return Vector3(sin(angle), 0, cos(angle))
+
+
+func here() -> Vector3:
+	return Vector3(game.crab.position.x, 0, game.crab.position.z) + _towards(_way()) * _r
+
+
+## Side on to whoever looks, whichever way round is nearer.
+func _abeam() -> float:
+	var way := _way() + PI * 0.5
+	return way if absf(wrapf(way - _heading, -PI, PI)) < PI * 0.5 else way + PI
+
+
+func _go(round_: float, off: float) -> void:
+	if stage != FREE:
+		return
+	_to = Vector2(clampf(round_, -ROUND, ROUND), clampf(off, _nearest(), _furthest()))
+	_look = 0.0
+	if game.view.still:  # The next view melts in, and nobody is carried there.
+		game.view.blink()
+		_a = _to.x
+		_r = _to.y
+		_heading = _abeam()
+	sound("splash", 0.25, 1.2)
+
+
+func _further() -> void:
+	_go(_a * 0.6, DEEP + 8.0)
+
+
+func _closer() -> void:
+	_go(_a * 0.6, _nearest() + 6.0)
+
+
+## Along the crab to the other side of it.
+func _round_it() -> void:
+	_go(-0.95 if _to.x > 0.0 else 0.95, minf(_r, ROWS))
+
+
+func _can_fish() -> bool:
+	return SailBoat.built(_thing) >= SailBoat.SAIL and is_deep() and Fishing.is_open(game.sim) and not game.crab_is_moving() \
+			and (game.light_now() != "night" or SailBoat.built(_thing) >= SailBoat.LANTERN)
+
+
+# --- One line after another -------------------------------------------------------------------------------------------
+
+
+func _go_to(which: int) -> void:
+	stage = which
+	_t = 0.0
+
+
+func _cast() -> void:
+	if stage != FREE or not _can_fish():
+		return
+	_who = Fishing.plan(game.sim, Fishing.DEEP, 0, game.light_now(), game.clock.now(), int(Fishing.of(game.sim).n))
+	_to = Vector2(_a, _r)
+	_look = 0.0
+	_hooked = false
+	_splash = 9.0
+	_bite.stop()
+	_go_to(CASTING)
+	_look_at_line()
+	game.sound.effect("rope", 0.9, 0.5)
+
+
+func _nudged(how_hard: float) -> void:
+	_splash = 0.0 if how_hard == 1.0 else 0.55
+	if how_hard == 1.0:
+		_hooked = true
+	if _idle > HANDS_OFF:
+		return
+	game.buzz(0.3 + 0.7 * how_hard)
+	if how_hard == 1.0:
+		_again = 0.16
+		sound("plop", 0.7, 0.7)
+		game.sound.effect("rope", 0.8, 0.5)
+	else:
+		sound("plop", 0.2, 1.4)
+
+
+func _pull() -> void:
+	_idle = 0.0
+	if stage != OUT:
+		return
+	game.sound.effect("rope", 1.12, 0.45)
+	if not _hooked or _who.is_empty():
+		_after()
+		return
+	if _bite.in_time():
+		_who = Fishing.quicker(game.sim, _who, Fishing.DEEP, 0, game.light_now(), game.clock.now(), int(Fishing.of(game.sim).n))
+		game.buzz(0.6)
+	held = {"id": _who.id, "cm": _who.cm, "place": Fishing.DEEP, "light": game.light_now()}
+	_bite.stop()
+	_splash = 0.0
+	sound("splash", clampf(0.4 + float(held.cm) * 0.003, 0.4, 0.9), 1.1 - minf(0.35, float(held.cm) * 0.002))
+	_fish = Animal.make(game.look, held.id)
+	_fish.play("run")
+	_fish.scale = Vector3.ONE * maxf(float(held.cm) * 0.01, 0.20) / FishKit.UNIT
+	_root.add_child(_fish)
+	_from = _float.position
+	_go_to(LANDING)
+	_look_at_catch()
+
+
+## The great ones are never lifted. They come up beside the boat, and are looked at there.
+func _is_great() -> bool:
+	return not Fishing.can_go_in(held)
+
+
+func _show() -> void:
+	_go_to(HELD)
+	_fish.play("held" if not _is_great() else "go")
+	var got := Fishing.caught(game.sim, held, game.clock.now())
+	var words: Dictionary = game.words.fishing
+	var met_now: bool = int(Wildlife.of(game.sim).lines.get(held.id, -1)) < 0
+	var said := Wildlife.line(game.sim, held.id)
+	if got.first:
+		game.sound.play("arrive")
+	elif got.largest and not met_now:
+		said = words.largest
+	var long := words.long.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}) as String
+	say("%s %s" % [said, words.cm.format({"cm": int(held.cm)})] if met_now else "%s %s" % [long, said], 7.0)
+
+
+func _bring() -> void:
+	if stage != HELD or not Fishing.can_go_in(held):
+		return
+	game.pastimes.named("sea_room").let_in(held.id, held.place, held.light)
+	say(game.words.fishing.sea_in, 4.0)
+	_drop_fish()
+	_after()
+
+
+func _free() -> void:
+	if stage != HELD:
+		return
+	sound("plop", 0.8, 0.8)
+	_drop_fish()
+	_splash = 0.0
+	_after()
+
+
+func _after() -> void:
+	_bite.stop()
+	_go_to(FREE)
+	_look_out()
+
+
+func next_step() -> Dictionary:
+	match stage:
+		FREE:
+			if _can_fish():
+				return {"say": words_of("cast"), "do": _cast}
+			if is_deep():
+				return {"say": words_of("in"), "do": _closer}
+			if _furthest() > DEEP and Vector2(_a * _r, _r).distance_to(Vector2(_to.x * _r, _to.y)) < 1.5:
+				return {"say": words_of("out"), "do": _further}
+			return {"say": words_of("round" if _sail else "row"), "do": _round_it}
+		OUT:
+			if _bite.in_time():
+				return step_of("pull", _pull, {"calls": true})
+			return step_of("in", _pull) if _hooked else step_of("reel", _pull)
+		HELD:
+			return {"say": words_of("keep"), "do": _bring} if Fishing.can_go_in(held) else step_of("free", _free)
+	return {}
+
+
+func also() -> Dictionary:
+	if stage == HELD and Fishing.can_go_in(held):
+		return step_of("free", _free)
+	if stage == FREE and _can_fish():
+		return {"say": words_of("in"), "do": _closer}
+	return {}
+
+
+# --- Touches ----------------------------------------------------------------------------------------------------------
+
+
+func touched(event: InputEvent) -> void:
+	_idle = 0.0
+	if event is InputEventScreenDrag:
+		_slid = maxf(_slid, event.position.distance_to(_pressed))
+		if _slid > game.TAP_SLIP and stage in [FREE, OUT]:  # A look round.
+			_look = clampf(_look - event.relative.x * 0.006, -LOOKS, LOOKS)
+	elif event.pressed:
+		_pressed = event.position
+		_slid = 0.0
+	elif not event.canceled and _slid <= game.TAP_SLIP:
+		if stage == OUT:
+			_pull()
+		elif stage == FREE:
+			_steer(event.position)
+
+
+func _steer(at: Vector2) -> void:
+	var ray: Vector3 = game.view.project_ray_normal(at)
+	var eye: Vector3 = game.view.project_ray_origin(at)
+	if ray.y > -0.01:  # The sky, or home on the skyline: in that direction, and nearer.
+		_go(_a, _nearest())
+		return
+	var to: Vector3 = eye + ray * (eye.y / -ray.y) - game.crab.position
+	var out := atan2(game.crab.position.x, game.crab.position.z)
+	_splash = 0.0
+	_ring_at = Vector3(to.x + game.crab.position.x, 0, to.z + game.crab.position.z)
+	_go(wrapf(atan2(to.x, to.z) - out, -PI, PI), Vector2(to.x, to.z).length())
+
+
+var _ring_at := Vector3.ZERO  ## Where the water was touched last.
+
+
+# --- Where the view is ------------------------------------------------------------------------------------------------
+
+
+## Counted from the way the crab faces, as every view at home is.
+func _yaw() -> float:
+	return wrapf(_way() - game.crab.yaw(), -PI, PI)
+
+
+func _look_out() -> void:
+	look_from = {"at": func() -> Vector3: return here() + Vector3(0, 1.1, 0), "yaw": _yaw(), "pitch": 0.34, "distance": 14.5, "fov": 56.0, "lift": 2.5}
+
+
+func _look_at_line() -> void:
+	look_from = {"at": func() -> Vector3: return here() + _towards(_way()) * 0.8 + Vector3(0, 1.0, 0), "yaw": _yaw(), "pitch": 0.29, "distance": 8.6, "fov": 54.0, "lift": 0.7}
+
+
+func _look_at_catch() -> void:
+	var great := _is_great()
+	look_from = {"at": func() -> Vector3: return _seat() + Vector3(0, 0.62, 0) if not great else here() + _towards(_way()) * 0.9 + Vector3(0, 0.6, 0), "yaw": _yaw() + 0.35, "pitch": 0.20 if not great else 0.34,
+		"distance": 4.3 if not great else 3.2 + float(held.cm) * 0.014, "fov": 46.0, "lift": 0.12}
+
+
+# --- Every frame ------------------------------------------------------------------------------------------------------
+
+
+func step(dt: float) -> void:
+	if not on or not is_instance_valid(_root):
+		return
+	_clock += dt
+	_t += dt
+	_idle += dt
+	_splash += dt
+	if game.together.in_company():  # A friend has come, and somebody should be at home.
+		leave.call_deferred()
+		return
+	if game.crab_is_moving():
+		_to.y = minf(_to.y, _furthest())
+		if stage in [CASTING, OUT] and not _hooked:
+			_after()
+		if not _said_along:
+			_said_along = true
+			say(words_of("along").format({"Crab": game.sentence_name()}), 6.0)
+	_move(dt)
+	_float_along(dt)
+	match stage:
+		CASTING: _fly()
+		OUT: _wait(dt)
+		LANDING: _lift(dt)
+		HELD: _hold(dt)
+	_crew(dt)
+	_draw(dt)
+	game.view.turn = wrapf(_yaw() - (look_from.yaw if stage != LANDING and stage != HELD else look_from.yaw - 0.35), -PI, PI) + _look
+	if is_deep() and not _was_deep:
+		_was_deep = true
+		if not _told("boat_deep"):
+			say(words_of("deep"), 5.0)
+
+
+func _move(dt: float) -> void:
+	var gap := Vector2((_to.x - _a) * _r, _to.y - _r)
+	var off := gap.length()
+	var top := SAILING if _sail else ROWING
+	var want := 0.0
+	var way := _abeam()
+	if off > 0.4:
+		var there := _way()
+		var course := _towards(there) * gap.y + _towards(there + PI * 0.5) * gap.x
+		way = atan2(course.x, course.z)
+		want = minf(top, 0.25 + off * 0.45) * clampf(cos(wrapf(way - _heading, -PI, PI)), 0.12, 1.0)
+	_speed = lerpf(_speed, want, 1.0 - exp(-dt * 0.9))
+	_heading = lerp_angle(_heading, way, 1.0 - exp(-dt * (0.75 if off > 0.4 else 0.5)))
+	if off > 0.05:
+		var by := gap / off * minf(off, _speed * dt)
+		_a += by.x / _r
+		_r += by.y
+
+
+func _float_along(dt: float) -> void:
+	var calm := 0.3 if game.view.still else 1.0
+	var up := 0.022 * sin(_clock * 1.15) * calm
+	_boat.position = here() + Vector3(0, up - Models.WATER, 0)
+	var heel := 0.05 * clampf(_speed / SAILING, 0.0, 1.0) if _sail else 0.0
+	_boat.rotation = Vector3((0.020 * sin(_clock * 0.8)) * calm, _heading - PI * 0.5, 0)
+	_boat.rotate_object_local(Vector3.RIGHT, (0.028 * sin(_clock * 1.05) + heel) * calm)
+	if _sail:  # Let out to the side away from whoever looks, so that nobody is behind it.
+		var side := 1.0 if _boat.basis.z.dot(_towards(_way())) >= 0.0 else -1.0
+		_swing = lerpf(_swing, -side * (0.62 if stage == FREE else 0.95), 1.0 - exp(-dt * 1.6))
+		_sail.rotation.y = _swing + 0.03 * sin(_clock * 0.9) * calm
+	if game.light_now() == "night" and SailBoat.built(_thing) >= SailBoat.LANTERN:
+		sea_glow = Vector3(_boat.position.x, _boat.position.z, 0.75)
+	else:
+		sea_glow = Vector3.ZERO
+
+
+## The lantern at the stern, for the light on the sea and on the boat: where, and how bright.
+func lights() -> Array[Vector4]:
+	if not on or not is_instance_valid(_boat) or SailBoat.built(_thing) < SailBoat.LANTERN:
+		return []
+	var at: Vector3 = _boat.global_transform * Models.LIGHT
+	return [Vector4(at.x, at.y, at.z, 1.1)]
+
+
+func _is_rowing() -> bool:
+	return _sail == null and stage == FREE
+
+
+func _seat() -> Vector3:
+	if _is_rowing() or stage == FREE:
+		return _boat.transform * (Models.BENCH if _is_rowing() else Models.STERN)
+	return _boat.transform * Models.STERN - _towards(_way()) * 0.20  # Turned to the line, their feet need room.
+
+
+## Somebody rows, or sits at the stern and steers, or turns to the line.
+func _crew(dt: float) -> void:
+	var person: PersonModel = game.person
+	if person.action not in ["sit"]:
+		person.action = "sit"
+	var turn: float = _boat.rotation.y - PI * 0.5 if _is_rowing() else _heading if stage == FREE else _way()
+	var was: float = person.global_rotation.y
+	person.global_transform = Transform3D(Basis(Vector3.UP, lerp_angle(was, turn, 1.0 - exp(-dt * 6.0))), _seat())
+	var going := clampf(_speed / 0.6, 0.0, 1.0)
+	if not game.view.still:
+		_stroke += dt * TAU * STROKE * going
+	for i in 2:
+		var side := i * 2.0 - 1.0
+		if _sail:  # They lie along the boat.
+			_oars[i].transform = Transform3D(Basis(Vector3.UP, side * 0.03), Vector3(0.38, 0.735, side * 0.20))
+			continue
+		var swing := 0.50 * cos(_stroke) * going
+		var dip := lerpf(0.10, 0.34 if sin(_stroke) > 0.0 else 0.02, going * smoothstep(0.0, 0.35, absf(sin(_stroke))))
+		var blade := Vector3(sin(swing), -dip, side * cos(swing)).normalized()
+		var lock: Vector3 = Models.LOCK * Vector3(1, 1, side)
+		_oars[i].transform = Transform3D(Basis(Quaternion(Vector3.RIGHT, -blade)), lock)
+	var hands: Array[Vector3] = []
+	if _is_rowing():
+		for oar in _oars:
+			hands.append(person.global_transform.affine_inverse() * (_boat.transform * (oar.transform * Vector3(0.36, 0, 0))))
+		if going > 0.3 and fposmod(_stroke, TAU) < dt * TAU * STROKE * going:
+			sound("splash", 0.16, 1.35)
+	elif stage in [CASTING, OUT]:
+		hands = [Vector3(-0.03, 0.62, 0.26), Vector3(0.10, 0.72, 0.36)]
+	elif stage in [LANDING, HELD] and not _is_great():
+		hands = [Vector3(-0.15, 0.66, 0.38), Vector3(0.15, 0.66, 0.38)]
+	if not hands.is_empty():
+		for each in hands:
+			person._hand[int(each.x > 0.0) if _is_rowing() else hands.find(each)] = each
+		if _is_rowing():
+			person._chest = Vector3(0.16 - 0.20 * sin(_stroke + PI * 0.5) * -going, 0, 0)
+		person._bend()
+		person.rig.show_pose()
+	if stage == FREE and not _is_rowing():
+		person.look_at_point(here() + _towards(_heading) * 6.0 + Vector3(0, 1.2, 0), 0.4)
+	elif stage in [CASTING, OUT]:
+		person.look_at_point(_float.position, 0.4)
+	elif stage in [LANDING, HELD]:
+		person.look_at_point(_fish.position, 0.4)
+
+
+func _float_at() -> Vector3:
+	return here() + _towards(_way() + 0.35) * OUT_THERE
+
+
+func _tip() -> Vector3:
+	return _rod.transform * (FishingModels.FAR_TIP if Fishing.has(game.sim, "strong") else FishingModels.TIP)
+
+
+func _fly() -> void:
+	var k := clampf((_t - 0.35) / (FLIES - 0.35), 0.0, 1.0) if not game.view.still else 1.0
+	_float.position = _tip().lerp(_float_at(), k) + Vector3(0, 0.9 * sin(k * PI) - 0.35 * (1.0 - k), 0)
+	if k >= 1.0:
+		_splash = 0.0
+		sound("plop", 0.6, 1.1)
+		_bite.begin(2.2)
+		_go_to(OUT)
+
+
+func _wait(dt: float) -> void:
+	if not _who.is_empty() and not (_hooked and _bite.stage in [Bite.LEAVING, Bite.AWAY]):
+		_bite.step(dt)
+	elif _hooked:  # On the line, and patient about it.
+		_bite._since += dt
+		_bite.near = 1.0
+		_bite.dip = lerpf(_bite.dip, 0.45 + 0.20 * sin(_clock * 2.6), 1.0 - exp(-dt * 6.0))
+		_bite.round += dt * 0.8
+	if _again > 0.0:
+		_again -= dt
+		if _again <= 0.0 and _idle < HANDS_OFF:
+			game.buzz(0.8)
+	var bob := 0.0 if game.view.still else 0.02 * sin(_clock * 1.7)
+	_float.position = _float_at() + Vector3(0, bob - 0.16 * _bite.dip, 0)
+
+
+## In both hands, side on to whoever looks, or for a great one alongside, with its back out of the water.
+func _held_at() -> Vector3:
+	if _is_great():
+		return here() + _towards(_way()) * (0.95 + float(held.cm) * 0.0012) + Vector3(0, 0.05, 0)
+	return _seat() + _towards(_way()) * 0.42 + Vector3(0, 0.74, 0)
+
+
+func _lift(dt: float) -> void:
+	var k := clampf(_t / LANDS, 0.0, 1.0) if not game.view.still else 1.0
+	_fish.position = _from.lerp(_held_at(), smoothstep(0.0, 1.0, k)) + Vector3(0, (1.2 if not _is_great() else 0.5) * sin(k * PI), 0)
+	_fish.rotation = Vector3(lerpf(-1.0, 0.0, k), _way() + PI * 0.5, 0)
+	_fish.step(dt)
+	_float.position = _fish.position
+	if k >= 1.0:
+		if _is_great():
+			_splash = 0.0
+			sound("splash", 0.8, 0.8)
+		_show()
+
+
+func _hold(dt: float) -> void:
+	_fish.position = _held_at() + (Vector3(0, 0.03 * sin(_clock * 1.3), 0) if _is_great() else Vector3.ZERO)
+	_fish.rotation = Vector3(0, _way() + PI * 0.5, 0.05 * sin(_clock * 1.4))
+	_fish.pace = 1.0
+	_fish.step(dt)
+
+
+## The rod, the line and the rings on the water.
+func _draw(dt: float) -> void:
+	var fishing := stage in [CASTING, OUT]
+	_rod.visible = fishing
+	_line.visible = fishing
+	_float.visible = fishing
+	if fishing:
+		var up := 0.55
+		if stage == CASTING:
+			up = 1.5 if _t < 0.35 else 0.35
+		else:
+			up = 0.50 - 0.25 * _bite.dip
+		_bend = lerpf(_bend, up, 1.0 - exp(-dt * 9.0))
+		var hand: Vector3 = game.person.hand(1.0)
+		_rod.transform = Transform3D(Basis(Vector3.UP, _way() + 0.35) * Basis(Vector3.RIGHT, -_bend + 0.17), hand + _towards(_way()) * 0.06)
+		var low := _float.position + Vector3(0, 0.17, 0)
+		var line := _tip() - low
+		if line.length() > 0.01:
+			_line.transform = Transform3D(Basis(Quaternion(Vector3.UP, line.normalized())) * Basis.from_scale(Vector3(0.45, line.length(), 0.45)), low)
+	var afloat := float(stage == OUT)
+	_rings.visible = stage == OUT or _splash < 1.3
+	if not _rings.visible:
+		return
+	var at := _ring_at if stage == FREE else _float_at() if stage in [CASTING, OUT, LANDING] else _held_at()
+	_rings.position = Vector3(at.x, 0.035, at.z)
+	_rings.scale = Vector3.ONE * (0.8 if stage == FREE else lerpf(0.7, 1.7, clampf(float(_who.get("cm", 40.0)) / 160.0, 0.0, 1.0)))
+	var paint: ShaderMaterial = _rings.material_override
+	paint.set_shader_parameter("now", _clock if not game.view.still else 0.0)
+	paint.set_shader_parameter("splash", _splash)
+	paint.set_shader_parameter("amount", maxf(afloat, clampf(1.3 - _splash, 0.0, 1.0)))
+	paint.set_shader_parameter("afloat", afloat)
+	var r := lerpf(1.45, 0.42, smoothstep(0.0, 1.0, _bite.near))
+	paint.set_shader_parameter("visitor", Vector4(cos(_bite.round) * r, sin(_bite.round) * r, _bite.round, smoothstep(0.05, 0.45, _bite.near) * afloat))

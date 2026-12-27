@@ -19,6 +19,7 @@ const ON := {
 	"picnic_blanket": [Vector3(0.5, 0.05, 0.5), Vector3(-0.5, 0.05, -0.5)], "long_mat": [Vector3(0.0, 0.04, 0.0), Vector3(1.0, 0.04, 0.0)],
 	"canopy_bed": [Vector3(0.45, 0.53, 0.0)], "bed": [Vector3(0.45, 0.53, 0.0)], "bed_roll": [Vector3(0.40, 0.15, 0.0)], "armchair": [Vector3(0, 0.45, 0.08)],
 	"sofa": [Vector3(0.4, 0.45, 0.08), Vector3(-0.4, 0.45, 0.08)],
+	"bath_house": [Vector3(0.0, 0.20, 0.56), Vector3(-0.66, 0.20, 0.34), Vector3(0.66, 0.20, 0.34)],  # In the water, in the evening. Nobody goes there on their own from a room.
 	"floor_cushion": [Vector3(0, 0.22, 0)], "patchwork_cushion": [Vector3(0, 0.23, 0)],
 }
 const WARM := ["stove"]  ## Only while they are lit.

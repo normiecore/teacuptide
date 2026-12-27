@@ -479,6 +479,8 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})
 	h.home.plants[0].rich = 2
 	h.bag.stored_items.append({"id": "water_wheel", "from_place": "long_sand", "skin": null, "built": 4, "look": {"belt": 0}})
+	h.bag.stored_items.append({"id": "bath_house", "from_place": "long_sand", "skin": null, "built": 4, "look": {"tiles": ["plain/white", "jun/white"], "milky": "salt", "milky_utc": now + 900.0}})
+	h.bag.stored_items.append({"id": "sail_boat", "from_place": "long_sand", "skin": null, "built": 3, "look": {"sail": ["d9694a", "f6ead0"], "woven": ["ginger"]}, "parts": [{"id": "clay_tile", "from_place": "long_sand", "skin": null}]})
 	h.bag.materials.merge({"planks": 7, "bricks": 4, "rope": 3, "ship_wheel": 1, "salt": 3})
 	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl"), "glaze": "white"}).merged({"brine": {"walks": 2, "done_utc": now + 100.0}})})
 	h.bag.stored_items.append({"id": "soap", "from_place": "long_sand", "skin": null, "look": {"scent": "pigface", "left": 2}})

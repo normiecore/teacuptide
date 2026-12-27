@@ -19,6 +19,9 @@ const TRIES_AGAIN := 60.0  ## Seconds until it looks again whether it can get to
 const TRIES_SOON := 6.0  ## and to what it has been waiting for: mostly it is only the player who stands in the way.
 const COSY_FIRST := 5.0  ## Seconds somebody has been in a room before the first animal thinks of coming in too,
 const COSY_NEXT := 22.0  ## and between one of them and the next.
+const BATH_FIRST := 6.0  ## The same for the bath house, once it is evening.
+const BATH_NEXT := 14.0
+const SINKS := 0.34  ## How much of its height an animal has under water there.
 const SIDE_BY_SIDE := 0.6  ## Nearer than this to somebody who sits, it would be on their lap.
 const WALLED := 20.0  ## How much worse a tile behind a wall is, for somebody to be put down on.
 
@@ -38,6 +41,7 @@ var _egg: Node3D
 var _rests := 0.0  ## Seconds until the next of them sets about its job.
 var _naming := false  ## A name is about to be asked for.
 var _cosy_in := COSY_FIRST  ## Seconds until the next of them comes in to where the player is.
+var _bath_in := BATH_FIRST  ## And until the next goes to sit in the warm water.
 var _loads := {}  ## What somebody has on its head, by uid.
 var _shut_off := {}  ## Things nobody could get to, by uid: when that was.
 
@@ -57,6 +61,7 @@ func begin() -> void:
 	_shut_off.clear()
 	_here = 0.0
 	_cosy_in = COSY_FIRST
+	_bath_in = BATH_FIRST
 	if is_instance_valid(out):
 		out.queue_free()
 	out = null
@@ -340,9 +345,9 @@ func _reach_of(job: Dictionary) -> float:
 
 ## The tiles under what it is going to.
 func _tiles_under(job: Dictionary) -> Array[Vector2i]:
-	if job.what not in ["fetch", "bring"] or job.uid < 0:
+	var thing: Dictionary = game.sim.by_uid(job.uid) if job.uid >= 0 else {}
+	if thing.is_empty() or job.what not in ["fetch", "bring"] and not BathHouse.is_one(thing):
 		return [_tile_of(job)]
-	var thing: Dictionary = game.sim.by_uid(job.uid)
 	return game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn))
 
 
@@ -537,6 +542,22 @@ func _come_in(one: Critters.One) -> bool:
 	return _find_cosy(one, room)
 
 
+## In the evening there is always somebody who likes warm water. As many go as fit beside whoever is in it already.
+func _go_bathing(one: Critters.One) -> bool:
+	if _bath_in > 0.0 or one.spot != "ground" or game.light_now() not in Cosy.NIGHT or game.rooms.on():
+		return false
+	var bath := BathHouse.warm(game.sim)
+	if bath.is_empty() or _shut_off.has(int(bath.uid)) or not _home.things.has(int(bath.uid)):
+		return false
+	var uid := int(bath.uid)
+	var there := out.ones.filter(func(o: Critters.One) -> bool: return int(o.seat.get("uid", -1)) == uid or _errand.get(int(o.own.uid), {}).get("uid", -1) == uid)
+	if there.size() >= int(BathHouse.GUESTS.get(BathHouse.built(bath), 0)):
+		return false
+	_bath_in = BATH_NEXT
+	_send(one, "cosy", bath)
+	return true
+
+
 ## Up to the table with the player, when something is laid at another chair. Not before they have sat down: until then it may
 ## be meant for them.
 func _sit_up(one: Critters.One) -> bool:
@@ -585,6 +606,8 @@ func _is_wanted(one: Critters.One) -> bool:
 
 ## Somebody would like to sit or lie on this. Whoever is on it already makes room.
 func make_room(uid: int) -> void:
+	if BathHouse.is_one(game.sim.by_uid(uid)):  # There is room for everybody. Whoever would be in the way moves by itself.
+		return
 	for one in out.ones if is_instance_valid(out) else []:
 		if one.seat.get("cosy", false) and int(one.seat.get("uid", -1)) == uid:
 			_get_up(one)
@@ -616,6 +639,8 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 	if game.person.action in PersonModel.SEATS and _off(on * where) < SIDE_BY_SIDE:
 		one.node.play("rest")
 		return
+	if BathHouse.is_one(thing):  # Up to the shoulders, however large it is.
+		where.y = float(FurnitureModels.fact("WATER", BathHouse.ID)) - one.size * SINKS
 	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf(), Bunches.has(game.sim, Sim.tile_of(thing), "soft"))})
 	one.spot = "nest"
 	_hop(one, one.seat.at)
@@ -638,8 +663,11 @@ func _settled_down(one: Critters.One, thing: Dictionary) -> void:
 	one.asleep = on
 	one.again = 99.0
 	one.given = true
-	out._do(one, "sleep" if on or game.light_now() in Cosy.NIGHT else "rest", long)
+	out._do(one, "sleep" if not BathHouse.is_one(thing) and (on or game.light_now() in Cosy.NIGHT) else "rest", long)
 	_idle[int(one.own.uid)] = 0.0
+	if BathHouse.is_one(thing):
+		game.furniture.sets.bath.has_guests()
+		return
 	var sort := "bed" if Sizes.kind(thing.id) in ["bed", "bed_roll", "canopy_bed"] else ("warm" if thing.id in Cosy.WARM else ("water" if thing.id in Cosy.WATER else "soft"))
 	if not game.sim.seen("told:cosy_" + sort) and game.hud.toast_text() == "" and not game.nipper.is_talking():
 		game.sim.mark_seen("told:cosy_" + sort)
@@ -719,6 +747,7 @@ func _calm() -> bool:
 func _twice_a_second() -> void:
 	_rests -= 0.5
 	_cosy_in = maxf(_cosy_in - 0.5, 0.0) if not _room_here().is_empty() else COSY_FIRST
+	_bath_in = maxf(_bath_in - 0.5, 0.0) if game.light_now() in Cosy.NIGHT else BATH_FIRST
 	_show_egg()
 	if not _calm():
 		return
@@ -770,7 +799,7 @@ func _twice_a_second() -> void:
 			_send(one, "job", Jobs.next(game.sim, c, game.clock.now(), _shut_off))
 		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and _go_carrying(one):
 			_rests = 7.0
-		elif _come_in(one):
+		elif _go_bathing(one) or _come_in(one):
 			pass
 		elif one.spot == "ground" and one.path.is_empty():
 			one.range_ = out._reach(one, out.shut)

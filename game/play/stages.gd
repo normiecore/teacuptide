@@ -38,11 +38,12 @@ func open(thing: Dictionary) -> void:
 	page.cost = stage.cost
 	page.kinds = stage.cost.keys()
 	for m: String in stage.cost:
-		page.there[m] = Stages.given(thing, m) + Carry.at_hand(game.sim, m)
+		page.there[m] = Stages.given(thing, m) + Stages.at_hand(game.sim, m)
 	page.can_give = not Stages.could_give(game.sim, thing).is_empty()
 	page.look = "%s~%d" % [thing.id, n]
 	page.picture = _picture
-	page.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
+	page.about = func(of: String) -> String: return game.words.stages.things[of] if Stages.is_part(of) else "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
+	page.list = func(wants: Dictionary) -> String: return Stages.list(game.content, wants)
 	page.done.connect(close)
 	page.put.connect(_put)
 	game.hud.hush()
@@ -73,7 +74,7 @@ func _process(_dt: float) -> void:
 ## A stage is painted when it is first looked at.
 func _picture(key: String) -> Texture2D:
 	var pictures: Dictionary = game.hud.thumbs
-	if "~" in key and not pictures.has(key):
+	if ("~" in key or Stages.is_part(key)) and not pictures.has(key):
 		var id := key.get_slice("~", 0)
 		var mesh := ObjectModels.whole(PartBuilt.shown(id, key.get_slice("~", 1).to_int()))
 		var size := Vector2(game.content.size_of(id, 0))
@@ -117,5 +118,5 @@ func _build(uid: int) -> void:
 		game.sound.shimmer(3.0)
 		game.hud.say(game.words.stages.done.format({"about": stage.about}), 6.0)
 	else:
-		game.hud.say(game.words.sites.more.format({"wants": Satchel.list(Stages.wants(sim, thing))}), 4.5)
+		game.hud.say(game.words.sites.more.format({"wants": Stages.list(game.content, Stages.wants(sim, thing))}), 4.5)
 	touched(thing)  # For whoever has more to put in, or wants to know what comes after.

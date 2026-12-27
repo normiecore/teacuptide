@@ -338,6 +338,31 @@ func seat_list() -> Array:
 	return out
 
 
+static var _dry := {}
+
+
+## A thing without its water, for whoever is meant to sit in that up to the chest.
+func dry(id: String) -> Mesh:
+	var high: Variant = FurnitureModels.fact("WATER", id)
+	if high == null or ObjectModels.seat(id)[0].y > 0.0:
+		return ObjectModels.whole(id)
+	if not _dry.has(id):
+		var a := ObjectModels.whole(id).surface_get_arrays(0)
+		var at: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var left := PackedInt32Array()
+		for i in range(0, a[Mesh.ARRAY_INDEX].size(), 3):
+			var three: Array = range(3).map(func(k: int) -> int: return a[Mesh.ARRAY_INDEX][i + k])
+			if not three.all(func(k: int) -> bool: return absf(at[k].y - float(high)) < 0.012):
+				left.append_array(three)
+		var only := []
+		only.resize(Mesh.ARRAY_MAX)
+		only[Mesh.ARRAY_VERTEX] = at
+		only[Mesh.ARRAY_INDEX] = left
+		_dry[id] = ArrayMesh.new()
+		_dry[id].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, only)
+	return _dry[id]
+
+
 func seats() -> void:
 	for place: Array in seat_list():
 		var id: String = place[0]
@@ -351,12 +376,12 @@ func seats() -> void:
 			var worn := {"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}}
 			worn[Wardrobe.about(id_worn).slot] = {"id": id_worn, "dye": ""}
 			person.dress(worn)
-			check("in the %s, in the %s" % [id, id_worn], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+			check("in the %s, in the %s" % [id, id_worn], dry(id.get_slice(":", 0)), Transform3D.IDENTITY)
 			# A brim swings as they look about: as far as a glance goes, to each side, up and down.
 			if Wardrobe.about(id_worn).slot == "head":
 				for glance: Vector2 in [Vector2(-0.7, -0.10), Vector2(0.7, -0.10), Vector2(0, -0.10), Vector2(0, 0.08), Vector2(-0.7, 0.08), Vector2(0.7, 0.08)]:
 					pose(seat[2], 1.0, glance)
-					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], ObjectModels.whole(id.get_slice(":", 0)), Transform3D.IDENTITY)
+					check("in the %s, in the %s, looking %.2v" % [id, id_worn, glance], dry(id.get_slice(":", 0)), Transform3D.IDENTITY)
 				pose(seat[2], 1.0)
 		under(id, seat)
 		person.dress({"head": {"id": "rain_hat", "dye": ""}, "body": {"id": "yellow_coat", "dye": ""}})

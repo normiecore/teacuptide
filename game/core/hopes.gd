@@ -168,7 +168,7 @@ static func now(sim: Sim) -> Dictionary:
 			var thing := Stages.standing(sim, id)
 			var stage := Stages.next(sim.content, thing)
 			var wants := Stages.wants(sim, thing)
-			out.merge({"id": "hope_stage", "at": "thing", "uid": int(thing.uid), "words": {"thing": sim.content.name_of(id).to_lower(), "stage": stage.name.to_lower(), "wants": Satchel.list(wants)},
+			out.merge({"id": "hope_stage", "at": "thing", "uid": int(thing.uid), "words": {"thing": sim.content.name_of(id).to_lower(), "stage": stage.name.to_lower(), "wants": Stages.list(sim.content, wants)},
 				"have": Stages.count(stage.cost) - Stages.count(wants), "need": Stages.count(stage.cost), "names": Names.called(sim.content, id)}, true)
 		"knit":
 			var wish := Fleece.wish(sim)

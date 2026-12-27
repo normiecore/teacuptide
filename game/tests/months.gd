@@ -1148,6 +1148,16 @@ func timed(what: String, does: Callable) -> Variant:
 	return out
 
 
+## What something was made of is still the player's: taking it apart gives it back (core/layered.gd).
+func _ledger_parts(item: Dictionary, add: Callable) -> void:
+	for part: Dictionary in Layered.parts(item):
+		if not Layered.is_loose(part):
+			add.call("thing", part.id)
+			_ledger_parts(part, add)
+		else:
+			add.call("gift" if part.id.begins_with(Layered.PICKED) else "bowl", Layered.bare(part))
+
+
 ## Everything that is the player's, wherever it is: {"sort what": how many}. What was drawn counts as what it hands back.
 func ledger() -> Dictionary:
 	var out := {}
@@ -1169,6 +1179,7 @@ func ledger() -> Dictionary:
 			add.call("thing", Land.SEED)
 		else:
 			add.call("thing", Hanging.of(item.id))  # The same on the wall and off it.
+		_ledger_parts(item, add)
 		for id: String in Shelf.shows(item):
 			add.call("find", id)
 		for held: Variant in [item.get("holds")] + Holds.on(item):

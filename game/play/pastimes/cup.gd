@@ -444,7 +444,7 @@ func step(dt: float) -> void:
 		return
 	now += dt
 	_tell_of_rod()
-	if is_away() or game.pastimes.named("open_sea").on:  # That has a rod of its own on this foot.
+	if is_away() or game.pastimes.named("open_sea").on or game.pastimes.named("sailing").on:  # That has a rod of its own on this foot.
 		_stand_alone()
 		return
 	if not on and game.shore and stage == ROD and low == goal:

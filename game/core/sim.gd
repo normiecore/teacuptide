@@ -277,6 +277,7 @@ func _shift_pending(by: float) -> void:
 	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)
 	Refine.shift(self, by)
+	BathHouse.shift(self, by)
 	Salt.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)

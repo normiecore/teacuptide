@@ -11,7 +11,7 @@ const MOST := 4
 const LEVELS := {"hut": "room_hut", "cottage": "room_cottage"}  ## Which kind of room each house has.
 const STYLES := ["boards", "shells", "cabin"]
 const TOO_BIG := ["hut", "cottage"]  ## Nobody can put a house in a house.
-const OUTDOORS := [UnderGlass.ID, UnderGlass.HANGING]  ## Nor these, though nobody lives in them.
+const OUTDOORS := [UnderGlass.ID, UnderGlass.HANGING, BathHouse.ID, SailBoat.ID]  ## Nor these, though nobody lives in them.
 
 
 static func all(sim: Sim) -> Dictionary:

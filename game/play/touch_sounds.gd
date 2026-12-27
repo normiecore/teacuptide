@@ -16,6 +16,7 @@ const TOUCHED := {
 	"clay_cup": ["cup", 1.0, 0.5], "clay_jug": ["place_clay", 1.24, 0.4], "clay_jar": ["lid", 1.1, 0.5], "clay_teapot": ["lid", 1.25, 0.45],
 	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "large_glasshouse": ["clink", 0.62, 0.5], "glass_garden": ["clink", 1.3, 0.35], "hanging_garden": ["creak", 1.1, 0.4], "glasshouse_frame": ["clink", 0.78, 0.5],
 	"pot_lamp": ["place_clay", 1.12, 0.4], "coloured_window": ["clink", 1.05, 0.5],
+	"sail_boat": ["creak", 0.8, 0.7],
 	# From the sea.
 	"washed_bottle": ["clink", 0.95, 0.5], "washed_jar": ["jar", 1.1, 0.4], "washed_tin": ["lid", 1.2, 0.5], "diver_helmet": ["lid", 0.7, 0.6], "copper_kettle": ["lid", 1.0, 0.5], "ship_lamp": ["lid", 0.9, 0.4],
 	"clockwork_crab": ["tap", 1.3, 0.5], "diver_boots": ["place", 0.8, 0.5], "sea_globe": ["clink", 1.1, 0.4], "musical_box": ["lid", 1.3, 0.4], "weather_glass": ["clink", 0.8, 0.4], "concertina": ["cloth", 0.8, 0.5], "ship_compass": ["clink", 1.2, 0.3],
@@ -38,7 +39,7 @@ const TOUCHED := {
 const SAT := {"wood": ["creak", 1.0, 0.7], "cloth": ["cloth", 0.9, 0.7]}
 const SAT_IN := {
 	"rocking_chair": ["creak", 0.85, 1.0], "little_boat": ["creak", 0.8, 0.9], "rope_swing": ["rope", 0.9, 0.7], "swing_bench": ["rope", 0.84, 0.7], "net_bed": ["rope", 0.78, 0.7], "hanging_bridge": ["rope", 0.96, 0.7], "hanging_chair": ["rope", 0.95, 0.7],
-	"hammock": ["rope", 0.85, 0.7], "deck_chair": ["cloth", 1.05, 0.7], "bed": ["cloth", 0.85, 0.8], "canopy_bed": ["cloth", 0.82, 0.8],
+	"bath_house": ["water", 0.9, 0.7], "hammock": ["rope", 0.85, 0.7], "deck_chair": ["cloth", 1.05, 0.7], "bed": ["cloth", 0.85, 0.8], "canopy_bed": ["cloth", 0.82, 0.8],
 }
 
 

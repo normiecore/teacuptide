@@ -27,6 +27,7 @@ const READY := "clay_8"  ## Seen once there is clay enough behind somebody to be
 
 static func ensure(sim: Sim) -> void:
 	if sim.state.get("pottery") is Dictionary:
+		_know_tiles(sim)
 		return
 	sim.state.pottery = {"lumps": 0, "book": {}, "fires": []}
 	add(sim, _made_before(sim))
@@ -52,7 +53,14 @@ static func add(sim: Sim, n: int) -> void:
 	sim.state.pottery.lumps = lumps(sim) + n
 	if lumps(sim) >= int(LADDER[0].opens):
 		sim.mark_seen(READY)
+	_know_tiles(sim)
 	sim.dirty = true
+
+
+## Something else may wait for the tiles (core/bath_house.gd).
+static func _know_tiles(sim: Sim) -> void:
+	if knows(sim, "tiles"):
+		sim.mark_seen(BathHouse.KNOWN)
 
 
 static func step_of(id: String) -> Dictionary:

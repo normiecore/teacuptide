@@ -15,6 +15,10 @@ extends RefCounted
 ## A stage may cost one of a kind (Materials.SPECIAL), which lies at its place while it is wanted. Let `after` say that
 ## somebody has been there: {"been": "PLACE"}.
 ##
+## A stage may also cost something the player made, by its id, such as {"clay_tile": 8}. It goes in out of the satchel, whole,
+## and stays on the thing as one of its `parts` (core/layered.gd), so that its colours can be shown. What is said of where such a thing comes from
+## is in `stages.things` in words.json. The first stage can't, because a site takes only materials.
+##
 ## A model file draws a stage with `static func _ID_up(m: MeshKit, n: int, of: int)`: only what stage `n` adds, on a thing
 ## that has `of` of them (look/models/part_built.gd). play/stages.gd is what the player sees and does.
 
@@ -96,10 +100,32 @@ static func could_give(sim: Sim, thing: Dictionary) -> Dictionary:
 	var out := {}
 	var still := wants(sim, thing)
 	for m: String in still:
-		var n := mini(int(still[m]), Carry.at_hand(sim, m))
+		var n := mini(int(still[m]), at_hand(sim, m))
 		if n > 0:
 			out[m] = n
 	return out
+
+
+## Whether a stage asks for a thing the player made, not for a material.
+static func is_part(kind: String) -> bool:
+	return kind not in Materials.ALL
+
+
+static func at_hand(sim: Sim, kind: String) -> int:
+	return Layered.could_be(sim, [kind]).size() if is_part(kind) else Carry.at_hand(sim, kind)
+
+
+## What is wanted, in words. Things go by their own names.
+static func list(content: Content, wanted: Dictionary) -> String:
+	var said := PackedStringArray()
+	for m: String in wanted:
+		said.append("%d %s" % [int(wanted[m]), content.name_of(m).to_lower()] if is_part(m) else Satchel.list({m: wanted[m]}))
+	return ", ".join(said)
+
+
+## The things that went into it whole, of one kind, in the order they went in.
+static func parts(thing: Dictionary, id: String) -> Array:
+	return thing.get("parts", []).filter(func(p: Dictionary) -> bool: return p.get("id") == id)
 
 
 ## Puts in whatever there is that it still wants. Returns what went in. With the last of it that stage is done, and `built`
@@ -114,8 +140,17 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 	if last and stops(sim, thing) != "":
 		return {}
 	for m: String in went:
-		sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(went[m])
+		if is_part(m):
+			for i in int(went[m]):
+				var part: Dictionary = Layered.could_be(sim, [m])[0]
+				var stored: Array = sim.state.bag.stored_items
+				stored.remove_at(stored.find_custom(func(item: Dictionary) -> bool: return is_same(item, part)))
+				part.erase("fresh")
+				thing.get_or_add("parts", []).append(part)
+		else:
+			sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(went[m])
 		thing.get_or_add("given", {})[m] = given(thing, m) + int(went[m])
+	SailBoat.weave(sim, thing, went)
 	if not went.is_empty():
 		sim.dirty = true
 	if last:
@@ -123,6 +158,8 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 		thing.built = built(thing) + 1
 		var done := "%s:%d" % [thing.id, thing.built]
 		Loft.raise(sim, thing)
+		BathHouse.lay(sim, thing)
+		SailBoat.hang(sim, thing)
 		sim.mark_seen("built:" + done)
 		sim.dirty = true
 		sim.happened.emit("built", done)

@@ -376,7 +376,7 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		for m: String in cost:
 			var given := mini(int(site.get("given", {}).get(m, 0)), int(cost[m]))
-			steps.append(_step(words.cards.stuff[m], given >= int(cost[m]), "hope_build", given, int(cost[m])))
+			steps.append(_step(sim.content.name_of(m) if Stages.is_part(m) else words.cards.stuff[m], given >= int(cost[m]), "hope_build", given, int(cost[m])))
 		_add(out, "site", HOME, "make", words.guide.hope_build.goal.format({"thing": sim.content.name_of(id).to_lower()}), steps, {"note": words.mind.site, "pin": "build:" + id})
 	for item: Dictionary in Rooms.items(sim):
 		if sim.content.objects.get(item.id, {}).get("big", false) and not Sites.is_site(item.id):
@@ -391,7 +391,7 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			var steps := []
 			for m: String in stage.cost:
 				var given := mini(Stages.given(item, m), int(stage.cost[m]))
-				steps.append(_step(words.cards.stuff[m], given >= int(stage.cost[m]), "hope_stage", given, int(stage.cost[m])))
+				steps.append(_step(sim.content.name_of(m) if Stages.is_part(m) else words.cards.stuff[m], given >= int(stage.cost[m]), "hope_stage", given, int(stage.cost[m])))
 			_add(out, "stage_%s_%d" % [item.id, Stages.built(item) + 1], HOME, "make", words.stages.title.format({"thing": sim.content.name_of(item.id), "stage": stage.name.to_lower()}), steps,
 				{"note": "%s %s" % [stage.about, words.stages.note], "pin": "stage:" + item.id})
 	for c: Dictionary in sim.crabs.out():
