@@ -146,27 +146,28 @@ static func _dish(m: MeshKit, part: Dictionary, at: Vector3) -> void:
 	m.xf = Transform3D.IDENTITY
 
 
-static var _cloths := {}
+static var _spread := {}
 
 
-## Its cloth on the ground, out of the hamper and over whatever the ground does there: `high` gives the height at a point,
-## counted from where the cloth's middle is. Two edges have a fringe.
-static func cloth(thing: Dictionary, high: Callable) -> ArrayMesh:
+## The open hamper and its cloth on the ground in front of it, in one mesh, so that the two cost no more than one to draw.
+## The cloth follows the ground: `high` gives its height at a point in the hamper's own space, and `front` is how far off the
+## middle of the cloth lies.
+static func spread(thing: Dictionary, dye: String, high: Callable, front: float) -> Mesh:
 	var woven := Weaving.tidy(thing.get("woven"))
+	var key := "%s %s" % [dye, range(9).map(func(i: int) -> float: return snappedf(high.call((i % 3 - 1) * WIDE.x * 0.5, front + (i / 3 - 1) * WIDE.y * 0.5), 0.01))]
+	if _spread.has(key):
+		return _spread[key]
 	var colors := tones(woven if not woven.is_empty() else PLAIN_CLOTH)
-	var key := "%s %s" % [woven, range(9).map(func(i: int) -> float: return snappedf(high.call((i % 3 - 1) * WIDE.x * 0.5, (i / 3 - 1) * WIDE.y * 0.5), 0.01))]
-	if _cloths.has(key):
-		return _cloths[key]
 	var m := MeshKit.new(12)
 	m.stuff = "cloth"
 	var many := colors.size() * (4 if colors.size() < 3 else 2)
 	for i in many:
-		m.surf(1, 5, func(u: float, v: float) -> Vector3:
+		m.surf(1, 8, func(u: float, v: float) -> Vector3:
 			var x := ((i + u) / many - 0.5) * WIDE.x
 			var z := (v - 0.5) * WIDE.y
 			var edge := smoothstep(0.40, 0.5, maxf(absf(x) / WIDE.x, absf(z) / WIDE.y))
-			return Vector3(x, high.call(x, z) + 0.020 - 0.010 * edge + 0.007 * sin(x * 7.0 + z * 4.0) * (1.0 - edge), z + 0.012 * sin(x * 9.0)), colors[i % colors.size()], false, false)
-	if _cloths.size() > 20:
-		_cloths.clear()
-	_cloths[key] = m.mesh()
-	return _cloths[key]
+			return Vector3(x, high.call(x, front + z) + 0.032 - 0.018 * edge + 0.007 * sin(x * 7.0 + z * 4.0) * (1.0 - edge), front + z + 0.012 * sin(x * 9.0)), colors[i % colors.size()], false, false)
+	if _spread.size() > 20:
+		_spread.clear()
+	_spread[key] = ClothesModels.joined([ObjectModels.get_mesh("picnic_hamper", dye), m.mesh()])
+	return _spread[key]

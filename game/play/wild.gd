@@ -24,6 +24,7 @@ var _left := 0.0
 var _out := 0.0  ## 0 is gone, 1 is there.
 var _for := []  ## The bare ground that the satchel is open for, and what is to go there: [Shore, id, what].
 var outdoors: OutdoorPlay
+var company: BeachCompany  ## Whoever has come to sit by something of the player's.
 var _undo := {}  ## The step that Undo takes back, while that is what lies there.
 var _held := {}  ## A finger on one: {finger, i, from}.
 var _look_in := 0.0
@@ -33,9 +34,11 @@ var _layer := Control.new()
 func _init(main: Node) -> void:
 	game = main
 	outdoors = OutdoorPlay.new(main)
+	company = BeachCompany.new(main)
 
 
 func _ready() -> void:
+	add_child(company)
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.draw.connect(_draw)
@@ -89,6 +92,9 @@ func _under(at: Vector2) -> Array:
 		var area: Shore = game.ashore.part()
 		for id: String in Wild.gone_at(game.sim, area.place):
 			var away: float = game.ashore._gap_to(_middle(area, id), at)
+			var cloth := outdoors.cloth_middle(area, id)
+			if cloth != Vector3.INF:  # Its cloth is as much of it as the hamper.
+				away = minf(away, game.ashore._gap_to(cloth, at))
 			if away < best[1]:
 				best = [id, away]
 	return best if best[0] != "" else ["", INF]
@@ -103,6 +109,10 @@ func tap(at: Vector2) -> bool:
 	if id == "":
 		return false
 	var area: Shore = game.ashore.part()
+	if outdoors.is_by(area, id):  # They sit there already.
+		game.sound.play("tap")
+		touched(area, id)
+		return true
 	game.sound.play("step")
 	game.walker.go([area.spot(id)] as Array[Vector2i], true, _look_at.bind(area, id))
 	return true
@@ -268,6 +278,8 @@ func _is_calm() -> bool:
 
 
 func step(dt: float) -> void:
+	outdoors.step(dt)
+	company.step(dt)
 	_look_in -= dt
 	if _look_in <= 0.0:
 		_look_in = 1.0
@@ -545,7 +557,7 @@ func _choose(area: Shore, id: String, what: String) -> void:
 	_forget()
 	_for = [area, id, what]
 	game.satchel.open("wild")
-	game.hud.say(game.words.wild["choose" if what == "plant" else "choose_" + what], 4.0)
+	game.hud.say(game.words.wild["choose" if what == "plant" else "choose_food" if what == "lay" and Outdoors.use(Outdoors.thing(game.sim, area.place, id)) == Outdoors.PICNIC else "choose_" + what], 4.0)
 
 
 func fill(_cloth: Cloth) -> void:
@@ -559,7 +571,7 @@ func fill(_cloth: Cloth) -> void:
 				game.satchel.add_pot(each[1], each[2])
 		return
 	if _for[2] == "lay":
-		for each: Array in outdoors.could_lay():
+		for each: Array in outdoors.could_lay(Outdoors.thing(game.sim, _for[0].place, _for[1])):
 			match each[0]:
 				"dish": game.satchel.add_dish(each[1])
 				"gift": game.satchel.add_gift(each[1])

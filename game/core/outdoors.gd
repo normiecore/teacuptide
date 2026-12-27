@@ -10,8 +10,9 @@ const LAMP := "lamp"
 const WATER := "water"
 const TABLE := "table"
 const POT := "pot"
+const PICNIC := "picnic"  ## Opened, it has its cloth out in front of it, with room for one dish (play/outdoors.gd).
 const THINGS := {"log_stool": SEAT, "deck_chair": SEAT, "flat_stone": SEAT, "lantern": LAMP, "stone_lantern": LAMP, "shell_lamp": LAMP, "paper_lantern": LAMP,
-	"water_bowl": WATER, "bird_bath": WATER, "table": TABLE, "pot": POT}
+	"water_bowl": WATER, "bird_bath": WATER, "table": TABLE, "pot": POT, "picnic_hamper": PICNIC}
 
 ## Where an animal can be on them: [kind, where on the thing, which way to face]. "stool" is anything to sit on, "bath" a rim.
 const SEATS := {"log_stool": ["stool", Vector3(0, 0.46, 0.02), 0.0], "deck_chair": ["stool", Vector3(0, 0.30, 0.06), 0.0], "flat_stone": ["stool", Vector3(0, 0.19, 0), 0.0],
