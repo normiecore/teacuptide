@@ -404,6 +404,9 @@ static func story_of(thing: Dictionary) -> Dictionary:
 		out.skin = thing.skin
 	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
 		out.other = true
+		var woven := Weaving.tidy(thing.get("woven"))
+		if not woven.is_empty():
+			out.woven = woven
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look
@@ -459,6 +462,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(Pottery.tidy(look))
 	if BathHouse.is_one(thing):
 		out.merge(BathHouse.tidy(look))
+	if thing.get("id") == SailBoat.ID and look.has("sail"):
+		out.sail = SailBoat.sail(thing)
 	if thing.get("id") in Shelf.FINDS or SeaFinds.is_big(str(thing.get("id"))):  # What each part of it was mended with, and who lives there.
 		for part: Dictionary in SeaFinds.parts(thing.id):
 			if part.of.has(look.get(part.part)):

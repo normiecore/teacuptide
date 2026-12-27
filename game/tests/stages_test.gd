@@ -225,6 +225,6 @@ func rules() -> void:
 	check(Stages.put_in(s, shed, T0) == {"stone": 1, "clay_tile": 2} and s.stored_count("clay_tile") == 0 and Stages.wants(s, shed) == {"clay_tile": 1}, "things the player made go in, too")
 	check(Stages.parts(shed, "clay_tile").map(func(t: Dictionary) -> String: return t.look.glaze) == ["banksia", "wattle"], "and stay what they are")
 	var hurt := {"id": "shed", "parts": [{"id": "clay_tile"}, 3, {"look": {}}]}
-	Stages.mend(hurt, PackedStringArray())
+	Layered.mend(hurt, PackedStringArray())
 	check(hurt.parts == [{"id": "clay_tile"}], "a damaged one is left out")
 	PartBuilt.many.erase("shed")

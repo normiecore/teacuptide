@@ -45,6 +45,10 @@ const SETS := {
 	"bath": preload("res://look/models/home/bath.gd"),
 	"boat": preload("res://look/models/home/boat.gd"),
 	"finds": preload("res://look/models/home/finds.gd"),
+	"inlay": preload("res://look/models/home/inlay.gd"),
+	"glow": preload("res://look/models/home/glow.gd"),
+	"hung": preload("res://look/models/home/hung.gd"),
+	"boxes": preload("res://look/models/home/boxes.gd"),
 	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }
 
@@ -140,6 +144,9 @@ static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
 ## were always shells on the shell lamp.
 const OF_SANDSTONE := ["low_wall", "steps", "stone_planter", "stone_lantern", "bread_oven"]
 const SANDSTONE := "=sandstone"
+## What is of cloth has the colours of the cloth in bands, along this way of it.
+const WOVEN := {"curtains": Vector3.UP, "sofa": Vector3.RIGHT, "bed": Vector3.RIGHT, "deck_chair": Vector3.UP, "parasol": Vector3.ZERO, "kite": Vector3.UP, "hammock": Vector3.RIGHT, "bunting": Vector3.RIGHT}
+const BANDS := "=woven:"
 
 
 ## The flower whose colour a thing has, or "~" and whatever makes this one different from every other.
@@ -149,7 +156,11 @@ static func dye_of(thing: Dictionary) -> String:
 		return "~" + file.own_look(thing)
 	if thing.get("skin") != null:
 		return str(thing.skin)
-	return SANDSTONE if thing.get("other", false) and thing.id in OF_SANDSTONE else ""
+	if not thing.get("other", false):
+		return ""
+	if WOVEN.has(thing.id) and not thing.get("woven", []).is_empty():
+		return BANDS + ",".join(thing.woven)
+	return SANDSTONE if thing.id in OF_SANDSTONE else ""
 
 
 ## How high the earth is in a planter, and how large a plant is in it.

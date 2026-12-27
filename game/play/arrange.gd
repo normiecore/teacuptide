@@ -12,9 +12,9 @@ const DAB := 24.5  ## The same two for the colours, which lie closer.
 const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke", "salt": "Salt", "soap": "Soap"}
-const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
+const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
 	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c"), "salt": Color("4f93a8"), "soap": Color("a8567a")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
@@ -228,6 +228,8 @@ func _fill() -> void:
 				want.append({"kind": "another", "faint": true})
 			if can_stow(thing) and not game.sim.is_first_visit() and not _is_new(_uid):  # Put back does that for what is new.
 				want.append({"kind": "stow"})
+				if Layered.can_part(thing):
+					want.append({"kind": "apart"})
 		elif _is_tending(_uid):
 			if rest().size() >= REST:
 				want.append({"kind": "rest"})
@@ -602,6 +604,8 @@ func _act(token: Dictionary) -> void:
 			put_back()
 		"stow":
 			put_away([thing])
+		"apart":
+			take_apart(thing)
 		"wash":
 			game.wash_day.go(thing)
 		"strip":
@@ -768,6 +772,21 @@ func put_away(things: Array) -> void:
 	if not room:  # Then it is said that what's inside stays as it was.
 		game.hud.say(game.words.hints.put_away % called, 4.0)
 	_away = {"step": step, "at": stood, "left": AWAY_FOR, "home": game.home}
+
+
+## Back to what it was made of. The parts are in the satchel, whole, and it can be made again of the same.
+func take_apart(thing: Dictionary) -> void:
+	var called: String = game.content.name_of(thing.id).to_lower()
+	game.hands.puff(game.home.rest_of(thing).origin + Vector3(0, 0.3, 0), 0.8)
+	if game.chores._errand != game.walker.errand:
+		game.walker.stop()
+	game.furniture.put_away(thing)
+	if not Layered.take_apart(game.sim, thing):
+		return
+	game.home.refresh()
+	game.hud.bump()
+	game.sound.effect("pick", 0.9, 0.7)
+	game.hud.say(game.words.hints.apart % called, 5.0)
 
 
 ## Undo lies for a while beside something that has no buttons of its own, such as clothes on somebody. `where` gives its
@@ -1410,6 +1429,7 @@ func _picture(kind: String, clear: float) -> void:
 		"cover", "uncover": _folded(clear)
 		"size": _boxes(clear)
 		"stow", "down": _into(clear)
+		"apart": _out_of_each_other(clear)
 		"put": _stool(clear)
 		"wear": _shirt(Vector2.ZERO, 1.0, clear)
 		"gather":
@@ -1613,6 +1633,12 @@ func _into(clear: float) -> void:
 	_stroke(PackedVector2Array([Vector2(0, -11), Vector2(0, -3)]), Vector2(0, -1), Vector2.DOWN, clear)
 	var line := PackedVector2Array([Vector2(-10, 1), Vector2(-8, 10), Vector2(8, 10), Vector2(10, 1)])
 	_layer.draw_polyline(line, Color(Hud.CREAM, clear), 3.0, true)
+
+
+## Three pieces that were one.
+func _out_of_each_other(clear: float) -> void:
+	for at: Vector2 in [Vector2(-11, 1), Vector2(3, 1), Vector2(-4, -11)]:
+		_layer.draw_rect(Rect2(at, Vector2(8, 8)), Color(Hud.CREAM, clear), false, 2.6, true)
 
 
 ## A small one inside a large one.

@@ -1,8 +1,8 @@
 {"things": [
-{"id": "sail_boat", "name": "Sailing boat", "short": "Boat", "pocket": "garden", "size": [3, 2], "tags": ["boat"], "turn": 78, "after": [{"seen": "planks_used"}, {"seen": "made:rope"}, {"fished": 8}],
+{"id": "sail_boat", "name": "Sailing boat", "short": "Boat", "pocket": "garden", "size": [3, 2], "tags": ["boat"], "turn": 85, "after": [{"seen": "planks_used"}, {"seen": "made:rope"}, {"fished": 8}],
  "stages": [
-  {"name": "The hull", "about": "You can row out from here, and see your home from the water.", "cost": {"planks": 8, "rope": 3}},
-  {"name": "Mast and sail", "about": "It goes out to the deep water, where other fish are.", "cost": {"planks": 3, "rope": 4, "fibre": 9}},
+  {"name": "The hull", "about": "You can row out from here, and see your home from the water.", "cost": {"planks": 8, "rope": 2}},
+  {"name": "Mast and sail", "about": "It goes out to the deep water, where other fish are.", "cost": {"planks": 3, "rope": 3, "cloth": 3}},
   {"name": "The lantern", "about": "You can go out after dark.", "cost": {"copper": 2, "rope": 1, "wax": 2, "glass": 2}, "after": [{"been": "sounding_caves"}, {"been": "washing_cove"}, {"been": "grass_shoulder"}]}],
  "about": "It stands with its nose to the sea, like somebody by the door with their coat on.",
  "idea": "We live on something enormous in the middle of the sea, and we've never once been out to look at it. That would take a boat.",

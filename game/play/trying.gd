@@ -56,7 +56,7 @@ func open(what: String) -> void:
 	game.hud.building = true
 	_node = Node3D.new()
 	game.home.add_child(_node)
-	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id, FurnitureModels.dye_of({"id": id, "other": Either.is_other(game.sim, id)})), _node)
+	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id, FurnitureModels.dye_of({"id": id, "other": Either.is_other(game.sim, id), "woven": Weaving.colours(game.sim)})), _node)
 	part.set_instance_shader_parameter("ghost", 1.0)
 	tile = _in_sight()
 	_stand(true)

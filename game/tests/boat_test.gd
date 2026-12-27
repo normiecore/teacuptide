@@ -66,8 +66,19 @@ func broken() -> void:
 	var file: Variant = FurnitureModels.script_for("sail_boat")
 	check(file.own_look(b) != "" and ObjectModels.get_mesh("sail_boat~2", FurnitureModels.dye_of(b)).get_surface_count() == 1, "its own sail is drawn in one piece with it")
 	check(FurnitureModels.dye_of({"id": "sail_boat", "built": 1, "look": b.look}) == "", "without a sail there is nothing to colour")
-	SailBoat.hoist(sim, b, ["8a5a78"])
-	check(SailBoat.sail(b) == ["8a5a78"], "a new sail can be hoisted")
+	var usual: Variant = sim.state.get("cloth")
+	b.look = null
+	sim.state.cloth = ["ginger"]
+	SailBoat.weave(sim, b, {"planks": 3})
+	check(b.look == null, "without cloth the sail stays as it is")
+	SailBoat.weave(sim, b, {"cloth": 1})
+	check(b.look.woven == ["ginger"] and SailBoat.sail(b)[0] == Pottery.colour("ginger").to_html(false) and SailBoat.sail(b).size() == 2, "cloth of one colour gives a sail of that and a paler one: %s" % [b.look])
+	sim.state.cloth = ["pigface", "ginger"]
+	SailBoat.weave(sim, b, {"cloth": 2})
+	check(b.look.woven == ["ginger", "pigface"] and SailBoat.sail(b).size() == 2, "what goes in later adds its own colours: %s" % [b.look])
+	check(Friends._tidy_look(b).get("sail") == b.look.sail, "friends see it")
+	Mend._thing({"id": "sail_boat", "look": {"sail": 4, "woven": [2]}}, PackedStringArray())
+	sim.state.cloth = usual if usual != null else []
 
 
 func token(kind: String) -> int:
@@ -273,7 +284,7 @@ func kept_through_everything() -> void:
 	await home_again()
 	main.view.still = false
 	it = thing("sail_boat")
-	SailBoat.hoist(sim, it, ["e9b44c", "8a5a78", "f6ead0"])
+	it.look = {"sail": ["e9b44c", "8a5a78", "f6ead0"]}
 	sim.put_away(it)
 	main.home.refresh()
 	check(sim.state.bag.stored_items[-1].built == 3 and SailBoat.sail(sim.state.bag.stored_items[-1]).size() == 3, "put away, it keeps its stages and its sail")

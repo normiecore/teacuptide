@@ -23,6 +23,10 @@ const SETS := {
 	"bath": preload("res://play/home/bath.gd"),
 	"boat": preload("res://play/home/boat.gd"),
 	"finds": preload("res://play/home/finds.gd"),
+	"inlay": preload("res://play/home/inlay.gd"),
+	"glow": preload("res://play/home/glow.gd"),
+	"hung": preload("res://play/home/hung.gd"),
+	"boxes": preload("res://play/home/boxes.gd"),
 }
 
 var game: Node

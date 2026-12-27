@@ -1,5 +1,5 @@
 {"things": [
-{"id": "bath_house", "name": "Bath house", "pocket": "garden", "size": [4, 3], "tags": [], "turn": 68, "after": [{"seen": "made:bricks"}, {"been": "sounding_caves"}],
+{"id": "bath_house", "name": "Bath house", "pocket": "garden", "size": [4, 3], "tags": [], "turn": 80, "after": [{"seen": "made:bricks"}, {"been": "sounding_caves"}],
  "stages": [
   {"name": "The pool", "about": "A round-cornered pool with room for four. The water is cool, and you can get in straight away.", "cost": {"bricks": 8, "stone": 5}},
   {"name": "The stove", "about": "Warm water and steam. In the evening you may not be the only one in it.", "cost": {"copper": 4, "clay": 4, "stone": 4}, "after": [{"been": "sounding_caves"}, {"been": "green_pool"}]},

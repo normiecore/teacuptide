@@ -416,7 +416,7 @@ func _add_one_made(id: String) -> void:
 		return
 	var about: Dictionary = game.content.objects[id]
 	var cost := Either.price(game.sim, id)
-	var dye := FurnitureModels.dye_of({"id": id, "other": Either.is_other(game.sim, id)})
+	var dye := FurnitureModels.dye_of({"id": id, "other": Either.is_other(game.sim, id), "woven": Weaving.colours(game.sim)})
 	_add("made", id, picture_of(id, dye), list(cost), about.get("short", about.name))
 	var thing: Dictionary = game.hud.cloth.things[-1]
 	if dye != "":

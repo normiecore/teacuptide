@@ -16,7 +16,7 @@ extends RefCounted
 ## somebody has been there: {"been": "PLACE"}.
 ##
 ## A stage may also cost something the player made, by its id, such as {"clay_tile": 8}. It goes in out of the satchel, whole,
-## and stays on the thing as one of its `parts`, so that its colours can be shown. What is said of where such a thing comes from
+## and stays on the thing as one of its `parts` (core/layered.gd), so that its colours can be shown. What is said of where such a thing comes from
 ## is in `stages.things` in words.json. The first stage can't, because a site takes only materials.
 ##
 ## A model file draws a stage with `static func _ID_up(m: MeshKit, n: int, of: int)`: only what stage `n` adds, on a thing
@@ -113,7 +113,7 @@ static func is_part(kind: String) -> bool:
 
 
 static func at_hand(sim: Sim, kind: String) -> int:
-	return sim.stored_count(kind) if is_part(kind) else Carry.at_hand(sim, kind)
+	return Layered.could_be(sim, [kind]).size() if is_part(kind) else Carry.at_hand(sim, kind)
 
 
 ## What is wanted, in words. Things go by their own names.
@@ -143,10 +143,15 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 	for m: String in went:
 		if is_part(m):
 			for i in int(went[m]):
-				thing.get_or_add("parts", []).append(sim._take_stored(m))
+				var part: Dictionary = Layered.could_be(sim, [m])[0]
+				var stored: Array = sim.state.bag.stored_items
+				stored.remove_at(stored.find_custom(func(item: Dictionary) -> bool: return is_same(item, part)))
+				part.erase("fresh")
+				thing.get_or_add("parts", []).append(part)
 		else:
 			sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - int(went[m])
 		thing.get_or_add("given", {})[m] = given(thing, m) + int(went[m])
+	SailBoat.weave(sim, thing, went)
 	if not went.is_empty():
 		sim.dirty = true
 	if last:
@@ -216,13 +221,6 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 	if item.has("built") and not (Mend.is_number(item.built) and int(item.built) >= 1):
 		said.append("%s.built" % item.id)
 		item.erase("built")
-	if item.has("parts"):
-		if not item.parts is Array:
-			said.append("%s.parts" % item.id)
-			item.erase("parts")
-		elif item.parts.any(func(p: Variant) -> bool: return not (p is Dictionary and p.get("id") is String)):
-			said.append("%s.parts" % item.id)
-			item.parts = item.parts.filter(func(p: Variant) -> bool: return p is Dictionary and p.get("id") is String)
 	if item.get("given") is Dictionary:
 		for m: Variant in item.given.keys():
 			if not (Mend.is_number(item.given[m]) and int(item.given[m]) >= 0):

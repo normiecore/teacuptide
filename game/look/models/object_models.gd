@@ -113,8 +113,39 @@ static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 		return FurnitureModels.script_for(id.get_slice("~", 0)).own_mesh(id, dye.substr(1))
 	if dye == FurnitureModels.SANDSTONE:
 		return Better.repainted(mesh, _to_sandstone)
+	var of := id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit").trim_suffix("_shut")
+	if dye.begins_with(FurnitureModels.BANDS):
+		return _woven(mesh, of, dye.trim_prefix(FurnitureModels.BANDS).split(","))
 	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
+
+
+const TIMES := 2  ## How often the colours of a cloth come round in one thing.
+
+
+## The cloth in a thing gets the colours of the cloth it was made of, in bands along it. Wood, pillows and trimmings stay.
+static func _woven(mesh: ArrayMesh, of: String, stripes: PackedStringArray) -> ArrayMesh:
+	var from: Variant = paint(of)
+	if from == null:
+		return mesh
+	var along: Vector3 = FurnitureModels.WOVEN.get(of, Vector3.RIGHT)
+	var points: PackedVector3Array = Better.parts_of(mesh)[0][Mesh.ARRAY_VERTEX]
+	var box := mesh.get_aabb()
+	var tones := Array(stripes).map(func(s: String) -> Color: return Pottery.colour(s))
+	if tones.size() == 1:  # One colour gets a pale thread beside it, or nobody would see that it is woven.
+		tones.append((tones[0] as Color).lerp(HomeKit.CREAM, 0.62) if stripes[0] != Pottery.WHITE else (tones[0] as Color).darkened(0.16))
+	var bright := maxf(from.r, maxf(from.g, from.b))
+	var hue := Vector3(from.r, from.g, from.b) / bright
+	return Better.repainted(mesh, func(colors: PackedColorArray) -> void:
+		for i in colors.size():
+			var c := colors[i]
+			var top := maxf(c.r, maxf(c.g, c.b))
+			if top <= 0.0 or (Vector3(c.r, c.g, c.b) / top).distance_to(hue) > 0.17:
+				continue
+			var at := (points[i] - box.position) / box.size.max(Vector3.ONE * 0.01)
+			var k := at.dot(along) if along != Vector3.ZERO else atan2(points[i].z, points[i].x) / TAU + 0.5
+			var tone: Color = tones[posmod(floori(k * tones.size() * TIMES * 0.999), tones.size())]
+			colors[i] = Color(tone * minf(top / bright, 1.2), c.a))
 
 
 ## Whatever is grey or nearly so turns to sandstone, as light or dark as it was. Leaves, wood and light stay.
