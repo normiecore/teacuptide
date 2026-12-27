@@ -2,7 +2,8 @@ name: TestFlight
 
 # Builds the game, signs it with Apple's cloud-managed certificate and uploads it to TestFlight.
 # Start it from Actions > TestFlight > Run workflow, on main.
-# It stops before using Mac time unless the tests passed on that exact commit. Setup is in docs/TESTFLIGHT.md.
+# It stops before using Mac time unless the tests passed on that exact commit, and while sending is on hold. The finished app
+# is opened in a simulator before it is uploaded. Setup is in docs/TESTFLIGHT.md.
 on:
   workflow_dispatch:
     inputs:
@@ -39,6 +40,7 @@ jobs:
     permissions:
       contents: read
       actions: read  # To see how the tests went.
+      issues: read  # To see whether there is a hold.
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -51,7 +53,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           COMMIT: ${{ inputs.commit }}
         run: python3 scripts/check_tested.py
-      - uses: actions/checkout@v7  # Only now, so that the check above is main's own.
+      - name: Sending is not on hold
+        if: ${{ !inputs.rehearse }}  # A rehearsal reaches nobody.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: python3 scripts/check_hold.py "$COMMIT"
+      - uses: actions/checkout@v7  # Only now, so that the checks above are main's own.
         with:
           ref: ${{ inputs.commit || github.sha }}
       - name: The release notes are about this build
@@ -65,7 +73,7 @@ jobs:
     name: Build, sign and upload
     needs: preflight
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +120,11 @@ jobs:
         run: >-
           scripts/archive-ios.sh "$BUILD_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
           CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES
+      - name: Open the finished app in a simulator
+        # The same archive that is signed and uploaded next. It works on a copy. The tests on Linux only pretend to be a phone.
+        if: matrix.cloudkit == 1
+        timeout-minutes: 18
+        run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - name: Sign and upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -126,7 +139,10 @@ jobs:
         if: failure()
         with:
           name: testflight-logs-${{ matrix.cloudkit }}
-          path: build/*.log
+          path: |
+            build/*.log
+            build/simulator/*.log
+            build/simulator/*.png
           retention-days: 7
 
   label:

@@ -64,8 +64,14 @@ and choose Run workflow, on `main`. It stops within a minute, before using a Mac
 that exact commit. If they are still running, wait for them and start it again.
 To send an earlier commit on main whose tests passed, put its whole name in the box called commit. It can't be older than
 the last build. Every merge to main is tested to the end, also when the next one follows soon.
+The finished app is then opened in a simulator on the Mac, about 8 minutes, and is uploaded only if that works.
 Apple usually takes 5 to 30 minutes to process an upload. The version and build number are shown in
 the game, so a bug report can say which build it came from. A TestFlight build lasts 90 days.
+
+**Hold.** While an issue with the label `hold` is open in this repository, nothing goes to testers: the workflow stops within a
+minute, and so does the step **send** of Friends beta. To let one version through, edit the text at the top of that issue and add a line
+`Go: ` with the whole commit, or for Friends beta the build number. Comments don't count, as anybody can write one. Closing the issue ends
+the hold. A rehearsal is let through, because it uploads nothing.
 
 **Release notes.** Testers read [store/beta/releases.md](../store/beta/releases.md) in TestFlight, under What to Test: the
 release they are getting at the top, then the last three. A change that players
@@ -123,7 +129,7 @@ Nothing is submitted to Apple for review: that is done by hand in App Store Conn
 | --- | --- | --- |
 | Check game | Every pull request, and `main` | Play test, Xcode project export, and a look for anything private, on Linux |
 | iPhone build check | When the build setup changes | Compiles the iPhone app unsigned, on a Mac |
-| TestFlight | When started by hand, on tested code on `main` | Builds, signs and uploads |
+| TestFlight | When started by hand, on tested code on `main`, unless there is a hold | Builds, opens the app in a simulator, signs and uploads |
 | Tester crashes | After every build, or when started by hand | Says how often the newest builds crashed, and where |
 | Release notes | When started by hand | Puts the notes on a build that is out already |
 | Friends beta | When started by hand | Prepares, sends and opens TestFlight for friends outside the team |
