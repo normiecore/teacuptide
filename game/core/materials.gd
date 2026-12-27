@@ -7,7 +7,6 @@ extends RefCounted
 const PLAIN := ["driftwood", "stone", "fibre"]
 const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 const MADE := ["planks", "bricks", "rope", "cloth"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd), and cloth is woven (core/weaving.gd).
-const ALL := PLAIN + FOUND + MADE + ["ship_wheel", "rope"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd).
 const DRIED := ["salt"]  ## Left behind by sea water in a bowl (core/salt.gd).
 const ALL := PLAIN + FOUND + MADE + DRIED + ["ship_wheel", "ship_window", "copper_crab"]
 

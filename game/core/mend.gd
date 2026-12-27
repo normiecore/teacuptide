@@ -94,13 +94,13 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			said.append("kitchen.good_utc")
 			state.kitchen.erase("good_utc")
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
-	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
-		said.append("cloth")
-		state.cloth = Weaving.tidy(state.cloth)
 		if state.kitchen.has("salted") and not state.kitchen.salted is Dictionary:
 			said.append("kitchen.salted")
 			state.kitchen.erase("salted")
 		_keep(state.kitchen.get("salted", {}), "kitchen.salted", said, is_number)
+	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
+		said.append("cloth")
+		state.cloth = Weaving.tidy(state.cloth)
 	if state.get("either") is Dictionary:
 		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):
