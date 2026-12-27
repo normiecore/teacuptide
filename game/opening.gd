@@ -59,6 +59,7 @@ const TOGETHER := [
 	preload("res://core/gathering.gd"),
 	preload("res://core/glazes.gd"),
 	preload("res://core/given.gd"),
+	preload("res://core/glass_garden.gd"),
 	preload("res://core/groundwork.gd"),
 	preload("res://core/groups.gd"),
 	preload("res://core/ledge.gd"),

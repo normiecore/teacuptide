@@ -331,17 +331,22 @@ static func _bag(bag: Dictionary, stages: int, said: PackedStringArray) -> void:
 		if not bag.potted is Array:
 			said.append("bag.potted")
 			bag.potted = []
-		_only(bag.potted, "bag.potted", said, func(v: Variant) -> bool:
-			return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
-		for plant: Dictionary in bag.potted:
-			for key: String in MakeSpace.WAITS:
-				if not is_number(plant.get(key)):
-					plant[key] = null
-			if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
-				said.append("bag.potted.%s" % plant.id)
-				plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
-			_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
+		potted(bag.potted, stages, said)
 	_only(bag.keepsakes, "bag.keepsakes", said, func(v: Variant) -> bool: return v is String)
+
+
+## Plants that were dug up, in the satchel or in a jar.
+static func potted(plants: Array, stages: int, said: PackedStringArray) -> void:
+	_only(plants, "bag.potted", said, func(v: Variant) -> bool:
+		return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
+	for plant: Dictionary in plants:
+		for key: String in MakeSpace.WAITS:
+			if not is_number(plant.get(key)):
+				plant[key] = null
+		if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
+			said.append("bag.potted.%s" % plant.id)
+			plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
+		_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
 
 
 static func _garden(state: Dictionary, content: Content, now: float, said: PackedStringArray) -> void:
@@ -516,6 +521,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			item.erase(part)
 	Stages.mend(item, said)
 	Layered.mend(item, said)
+	GlassGarden.mend(item, said)
 	ClayThings.mend(item, said)
 
 

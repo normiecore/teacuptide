@@ -13,7 +13,7 @@ const TOUCHED := {
 	# Clay and glass.
 	"pot": ["place_clay", 1.0, 0.45], "clay_pot": ["place_clay", 1.06, 0.45], "clay_vase": ["place_clay", 1.18, 0.45], "bouquet": ["rustle", 1.2, 0.5], "clay_nest": ["place_clay", 0.94, 0.45], "clay_great_jar": ["place_clay", 0.7, 0.55],
 	"clay_cup": ["cup", 1.0, 0.5], "clay_jug": ["place_clay", 1.24, 0.4], "clay_jar": ["lid", 1.1, 0.5], "clay_teapot": ["lid", 1.25, 0.45],
-	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "large_glasshouse": ["clink", 0.62, 0.5], "glasshouse_frame": ["clink", 0.78, 0.5],
+	"flower_stand": ["place_clay", 1.25, 0.4], "potters_wheel": ["clay", 1.0, 0.5], "glasshouse": ["clink", 0.7, 0.5], "large_glasshouse": ["clink", 0.62, 0.5], "glass_garden": ["clink", 1.3, 0.35], "hanging_garden": ["creak", 1.1, 0.4], "glasshouse_frame": ["clink", 0.78, 0.5],
 	"pot_lamp": ["place_clay", 1.12, 0.4], "coloured_window": ["clink", 1.05, 0.5],
 	# From the sea.
 	"washed_bottle": ["clink", 0.95, 0.5], "washed_jar": ["jar", 1.1, 0.4], "washed_tin": ["lid", 1.2, 0.5], "diver_helmet": ["lid", 0.7, 0.6], "copper_kettle": ["lid", 1.0, 0.5], "ship_lamp": ["lid", 0.9, 0.4],

@@ -483,7 +483,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var thing: Dictionary = game.hands.thing_at(at)
 	var tile: Variant = home.tile_under(origin, ray)
-	for plant: Dictionary in [sim.plant_at(tile) if tile != null else {}, thing]:
+	for plant: Dictionary in [sim.plant_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else {}, thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return
