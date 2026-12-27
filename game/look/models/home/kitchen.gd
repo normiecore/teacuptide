@@ -132,10 +132,12 @@ static func bunch(id: String, dried: bool) -> ArrayMesh:
 	var key := "%s %s" % [id, dried]
 	if not _bunches.has(key):
 		var m := MeshKit.new(hash(id) % 1000)
-		for i in 4:
+		for i in 4 if not Dried.is_fruit(id) else 0:
 			var a := i * TAU / 4.0 + 0.5
 			stem(m, id, Vector3(cos(a) * 0.006, 0.02, sin(a) * 0.006), Vector3(cos(a) * 0.20, -1.0, sin(a) * 0.20), 0.27 + 0.045 * (i % 3), dried, 1.0)
 			m.stick(Vector3(0, 0, 0), Vector3(cos(a) * 0.022, 0.075, sin(a) * 0.022), 0.006, Color("7f8a4e") if not dried else Color("94805a"), 4)
+		if Dried.is_fruit(id):
+			DriedModels.string(m, id, dried)
 		HomeKit.binding(m, Vector3(0, 0.005, 0), 0.019, 0.045, 2)
 		_bunches[key] = m.mesh()
 	return _bunches[key]
@@ -157,6 +159,9 @@ static func make_more() -> void:
 		bunch(id, false)
 		bunch(id, true)
 		upright(id)
+	for id: String in Dried.FRUITS:
+		bunch(id, false)
+		bunch(id, true)
 
 
 ## A picked thing standing on a table top, no larger than a bowl: its middle over the spot and its foot on the wood.

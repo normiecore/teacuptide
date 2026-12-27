@@ -5,7 +5,7 @@ extends "res://tests/pastime_kit.gd"
 
 const PLACE := "river_mouth"
 const SPOT := "tree_0_6"
-const Boxes := preload("res://look/models/home/boxes.gd")
+const Hamper := preload("res://look/models/home/hamper.gd")
 
 var who := ""  ## Somebody passing who has nothing to tell.
 
@@ -73,7 +73,7 @@ func through_the_cloth(area: Shore) -> int:
 				continue
 			for p: Vector3 in Better.parts_of(node.mesh)[0][Mesh.ARRAY_VERTEX]:
 				var at := back * p
-				n += int(absf(at.x) < Boxes.WIDE.x * 0.5 and absf(at.z) < Boxes.WIDE.y * 0.5 and at.y < 0.9 and p.y > area.floor_at(p.x, p.z) + 0.05)
+				n += int(absf(at.x) < Hamper.WIDE.x * 0.5 and absf(at.z) < Hamper.WIDE.y * 0.5 and at.y < 0.9 and p.y > area.floor_at(p.x, p.z) + 0.05)
 	return n
 
 
@@ -168,7 +168,7 @@ func at_home() -> void:
 	main.view.recentre()
 	await close_up("home_shut")
 	for open: bool in [true, false, true]:
-		main.furniture.sets.boxes.touch(hamper, Vector2.ZERO)
+		main.furniture.sets.hamper.touch(hamper, Vector2.ZERO)
 		await until(func() -> bool: return sim.is_on(hamper) == open, "a touch %s it" % ("opens" if open else "shuts"))
 		await wait(1.0)
 	main.hud.hush()
@@ -188,10 +188,10 @@ func at_home() -> void:
 			light(hour)
 			await wait(3.0)
 			await close_up("lantern_%s_%s" % [flowers[0], hour])
-		main.furniture.sets.glow.touch(lamp, Vector2.ZERO)
+		main.furniture.sets.lantern.touch(lamp, Vector2.ZERO)
 		await wait(0.5)
 		check(not sim.is_on(lamp), "a touch puts it out")
-		main.furniture.sets.glow.touch(lamp, Vector2.ZERO)
+		main.furniture.sets.lantern.touch(lamp, Vector2.ZERO)
 		await wait(0.5)
 		check(sim.is_on(lamp), "and lights it")
 		main.hud.hush()

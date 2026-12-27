@@ -54,7 +54,22 @@ func case_where_it_comes_from() -> void:
 
 func case_every_woven_thing_changes() -> void:
 	for id: String in FurnitureModels.WOVEN:
-		check(Weaving.is_of(Either.second(main.content, id)), "%s can be of cloth" % id)
+		check(Weaving.is_of(Either.second(main.content, Sizes.kind(id))), "%s can be of cloth" % id)
 		var plain: PackedColorArray = Better.parts_of(ObjectModels.whole(id))[0][Mesh.ARRAY_COLOR]
 		var woven: PackedColorArray = Better.parts_of(ObjectModels.whole(id, "=woven:taro,white"))[0][Mesh.ARRAY_COLOR]
 		check(plain != woven, "%s looks woven" % id)
+
+
+func case_cloth_can_be_of_cotton_or_wool() -> void:
+	var s := fresh()
+	with(s, {"fibre": 1})
+	s.state.bag.gifts = {"cotton": 3}
+	check(Weaving.cost_of(2, s) == {"cotton": 2} and Weaving.can_keep(s, 2), "without enough grass, cotton will do")
+	check(Weaving.keep(s, {"look": {"stripes": ["taro", "white"]}}, ["taro", "white"]) == 2, "it is kept")
+	check(int(s.state.bag.gifts.cotton) == 1 and int(s.state.bag.materials.fibre) == 1 and int(s.state.bag.materials.cloth) == 2, "for two heads and no grass")
+	check(Weaving.cost_of(2, s) == {"fibre": 4} and not Weaving.can_keep(s, 2), "and with too little of either it asks for grass")
+	s.state.bag.stored_items = [{"id": "knitting_basket", "from_place": "long_sand", "skin": null}]
+	Knitted.part(s).get_or_add("raw", {})[Tailoring.WOOL] = 45
+	check(Weaving.cost_of(2, s) == {Tailoring.WOOL: 40}, "wool does as well: %s" % [Weaving.cost_of(2, s)])
+	var had := Tailoring.wool(s)
+	check(Weaving.keep(s, {"look": {"stripes": ["taro", "white"]}}, ["taro", "white"]) == 2 and Tailoring.wool(s) == had - 40, "for forty rows: %d of %d" % [Tailoring.wool(s), had])

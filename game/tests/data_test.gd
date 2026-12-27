@@ -316,7 +316,7 @@ func test_dishes() -> void:
 		var about := Kitchen.about(id)
 		check(not names.has(about.name), "two dishes are called %s" % about.name)
 		names[about.name] = true
-		check(about.from.all(func(f: String) -> bool: return f in things), "%s is made of what can be eaten" % id)
+		check(about.from.all(func(f: String) -> bool: return f in things or f == Kitchen.ANY_JAM and about.get("oven", false)), "%s is made of what can be eaten" % id)
 		check(about.get("say", "").ends_with("."), "%s has a line for the first taste" % id)
 		check(about.get("form", "bowl") in FoodModels.FORMS + ["bowl"], "%s has a shape" % id)
 		check(about.has("color") and holds_something(FoodModels.bowl(id)), "%s can be seen" % id)

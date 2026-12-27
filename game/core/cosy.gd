@@ -17,7 +17,7 @@ const ON := {
 	"rug": [Vector3(0.5, 0.055, 0.35), Vector3(-0.5, 0.055, 0.35)], "woven_rug": [Vector3(0.5, 0.04, 0.35), Vector3(-0.5, 0.04, 0.35)],
 	"round_rug": [Vector3(0.45, 0.05, 0.45), Vector3(-0.45, 0.05, 0.45)], "patchwork": [Vector3(0.5, 0.08, 0.5), Vector3(-0.5, 0.08, -0.5)],
 	"picnic_blanket": [Vector3(0.5, 0.05, 0.5), Vector3(-0.5, 0.05, -0.5)], "long_mat": [Vector3(0.0, 0.04, 0.0), Vector3(1.0, 0.04, 0.0)],
-	"bed": [Vector3(0.45, 0.53, 0.0)], "bed_roll": [Vector3(0.40, 0.15, 0.0)], "armchair": [Vector3(0, 0.45, 0.08)],
+	"canopy_bed": [Vector3(0.45, 0.53, 0.0)], "bed": [Vector3(0.45, 0.53, 0.0)], "bed_roll": [Vector3(0.40, 0.15, 0.0)], "armchair": [Vector3(0, 0.45, 0.08)],
 	"sofa": [Vector3(0.4, 0.45, 0.08), Vector3(-0.4, 0.45, 0.08)],
 	"bath_house": [Vector3(0.0, 0.20, 0.56), Vector3(-0.66, 0.20, 0.34), Vector3(0.66, 0.20, 0.34)],  # In the water, in the evening. Nobody goes there on their own from a room.
 	"floor_cushion": [Vector3(0, 0.22, 0)], "patchwork_cushion": [Vector3(0, 0.23, 0)],
@@ -39,7 +39,7 @@ static func is_flat(id: String) -> bool:
 ## How much an animal of this kind likes a thing, 0 for not at all.
 static func liking(animal: String, thing: Dictionary, sim: Sim) -> int:
 	var likes: Array = LIKES.get(animal, USUAL)
-	var what := "rug" if is_flat(thing.id) else ("bed" if Sizes.kind(thing.id) == "bed_roll" else Sizes.kind(thing.id))
+	var what := "rug" if is_flat(thing.id) else ("bed" if Sizes.kind(thing.id) in ["bed_roll", "canopy_bed"] else Sizes.kind(thing.id))
 	if thing.id in WARM:
 		what = "warm" if sim.is_on(thing) else ""
 	elif thing.id in WATER:

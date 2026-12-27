@@ -18,8 +18,8 @@ const TILE := "clay_tile"
 const KNOWN := "clay_tiles"  ## Seen once the potter's wheel can make tiles for the floor.
 const KEEPS := 1.5  ## How much longer the warmth stays with somebody who sat under its roof.
 const CLOUDS := 20 * 3600.0  ## Seconds the water stays milky: until tomorrow.
-const SALT := "salt"
-const SOAP := "soap"
+const SALT := Salt.ID
+const SOAP := Soap.ID
 const GUESTS := {STOVE: 2, TILES: 2, ROOF: 3}  ## Animals in it at one time, by how much of it is built.
 
 
@@ -103,20 +103,9 @@ static func is_clear(thing: Dictionary, now: float) -> bool:
 
 ## What there is to put in: "salt", "soap", or "". Neither is asked for, so it is "" as well while there is none.
 static func at_hand(sim: Sim) -> String:
-	if not _bar(sim).is_empty():
+	if not Soap.to_hand(sim).is_empty():
 		return SOAP
-	return SALT if Friends.number(sim.state.bag.materials.get(SALT)) >= 1.0 else ""
-
-
-static func _own(item: Dictionary, what: String, usual: Variant) -> Variant:
-	return item.look.get(what, usual) if item.get("look") is Dictionary else usual
-
-
-static func _bar(sim: Sim) -> Dictionary:
-	for item: Variant in sim.state.bag.stored_items:
-		if item is Dictionary and item.get("id") == SOAP and Friends.number(_own(item, "left", 1)) >= 1.0:
-			return item
-	return {}
+	return SALT if int(sim.state.bag.materials.get(SALT, 0)) > 0 else ""
 
 
 ## Puts some of it in, and the water stays like that until tomorrow. Returns what went in.
@@ -126,15 +115,8 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> String:
 		return ""
 	var milky := what
 	if what == SOAP:
-		var bar := _bar(sim)
-		var scent: Variant = _own(bar, "scent", "")
-		milky = tidy_milky("%s:%s" % [SOAP, scent])
+		milky = tidy_milky("%s:%s" % [SOAP, Soap.use(sim, Soap.to_hand(sim)[0])])
 		milky = milky if milky != "" else SOAP
-		var left := int(_own(bar, "left", 1)) - 1
-		if left > 0:
-			bar.look.left = left
-		else:
-			sim.state.bag.stored_items.erase(bar)
 	else:
 		sim.state.bag.materials[SALT] = int(sim.state.bag.materials[SALT]) - 1
 	if not thing.get("look") is Dictionary:

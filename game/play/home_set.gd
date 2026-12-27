@@ -45,6 +45,11 @@ func takes(_thing: Dictionary, _how: String, _id: String) -> bool:
 	return false
 
 
+## What else can be done with it, for the round buttons beside it (play/arrange.gd): [[kind, what it does]].
+func offers(_thing: Dictionary) -> Array:
+	return []
+
+
 ## Something is about to be put in the satchel, so anything lying in it goes back first.
 func put_away(_thing: Dictionary) -> void:
 	pass

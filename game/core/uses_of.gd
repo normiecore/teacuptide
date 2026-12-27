@@ -21,6 +21,8 @@ static func of(sim: Sim, id: String) -> Array:
 		out.append("knit")
 	if id in Holds.STEMS and stands.call(Bunches.ID):
 		out.append("hang")
+	if Dried.is_fruit(id) and stands.call(Dried.RACK):
+		out.append("dry")
 	if stands.call(Heap.ID):
 		out.append("soil")
 	if id in Twist.FROM and sim.seen("made"):
@@ -46,7 +48,7 @@ static func signs(sim: Sim, id: String) -> Array:
 	var out := []
 	if has_had(sim, id):
 		for use: String in of(sim, id):
-			out.append([use, {"cook": "sign:cook", "feed": "feeder", "soil": Heap.ID, "hang": Bunches.ID, "colour": "gift:" + id, "glaze": Kin.WHEEL, "grass": "fibre", "arrange": "clay_vase", "knit": "knitting_basket", "rope": "rope"}[use]])
+			out.append([use, {"cook": "sign:cook", "feed": "feeder", "soil": Heap.ID, "hang": Bunches.ID, "dry": Dried.RACK, "colour": "gift:" + id, "glaze": Kin.WHEEL, "grass": "fibre", "arrange": "clay_vase", "knit": "knitting_basket", "rope": "rope"}[use]])
 		if Cuttings.GIVES.get(id, {}).has("fibre"):
 			out.append(["grass", "fibre"])
 	var tags: Array = sim.content.plants[id].tags

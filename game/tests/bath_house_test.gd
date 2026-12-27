@@ -247,11 +247,11 @@ func by_hand() -> void:
 	await seen_from(it, 0.45)
 	await picture("rain")
 	main.weather.rain = 0.0
-	check(main.arrange.tokens.all(func(t: Dictionary) -> bool: return t.kind not in ["salt", "soap"]), "nothing is said of salt")
+	check(main.arrange.tokens.all(func(t: Dictionary) -> bool: return t.kind not in ["bath_salt", "bath_soap"]), "nothing is said of salt")
 	sim.state.bag.materials.salt = 1
 	main.arrange._fill()
 	main.hands.keep_warm(int(it.uid))
-	await press("salt")
+	await press("bath_salt")
 	await until(func() -> bool: return BathHouse.tidy_milky(it.look.get("milky")) == "salt", "until there is some, and it goes in")
 	await wait(1.5)
 	await picture("stage_4")

@@ -1,14 +1,14 @@
 {"things": [
 {"id": "round_table", "name": "Dining table for two", "short": "Table for two", "cost": {}, "found": true, "tags": [], "pocket": "sizes", "about": "Two elbows each, if you're friends."},
 {"id": "long_dining_table", "name": "Dining table for six", "short": "Table for six", "size": [3, 1], "cost": {}, "found": true, "tags": [], "pocket": "sizes", "about": "Room for everybody, and for whoever they bring."},
-{"id": "dining_table", "name": "Dining table", "size": [2, 1], "cost": {"driftwood": 4, "fibre": 1}, "tags": [], "day": 5, "turn": 30, "after": [{"made": "table"}, {"cooked": "any", "n": 1}], "pocket": "kitchen",
+{"id": "dining_table", "name": "Dining table", "size": [2, 1], "cost": {"driftwood": 4, "fibre": 1}, "or": {"planks": 3}, "tags": [], "day": 5, "turn": 30, "after": [{"made": "table"}, {"cooked": "any", "n": 1}], "pocket": "kitchen",
  "about": "Room for four, and nobody has to hold their own bowl.",
  "idea": "You eat standing up. I don't mind, but the soup does. A table with a side for everybody would settle it.",
  "try": {"goal": "Eat at the table", "say": "A whole table, and nothing on it. Touch it and put something out to eat.", "stuck": "Touch the dining table and choose a dish, then Sit and eat. If you've none left, cook something first."}},
-{"id": "dining_chair", "name": "Dining chair", "short": "Chair", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["rest"], "after": [{"made": "dining_table"}], "pocket": "kitchen",
+{"id": "dining_chair", "name": "Dining chair", "short": "Chair", "cost": {"driftwood": 1, "fibre": 1}, "or": {"planks": 1}, "tags": ["rest"], "after": [{"made": "dining_table"}], "pocket": "kitchen",
  "about": "Stand it beside a dining table and it turns to face the food.",
  "idea": "A table on its own is only a shelf with ambitions. It wants a chair."},
-{"id": "dish_cupboard", "name": "Dish cupboard", "short": "Dishes", "cost": {"driftwood": 5, "stone": 1}, "tags": [], "day": 12, "turn": 50, "after": [{"made": "dining_table"}], "pocket": "kitchen",
+{"id": "dish_cupboard", "name": "Dish cupboard", "short": "Dishes", "cost": {"driftwood": 5, "stone": 1}, "or": {"planks": 3, "stone": 1}, "tags": [], "day": 12, "turn": 50, "after": [{"made": "dining_table"}], "pocket": "kitchen",
  "about": "Room for six of your own bowls and plates. They come to the table by themselves.",
  "idea": "Your good plates are for looking at and your soup is in any old bowl. If they lived in the same room they might meet.",
  "try": {"goal": "Put a bowl or a plate in the dish cupboard", "say": "The cupboard's got spoons and nothing else. A bowl off the wheel would do, or a plate you've mended.", "stuck": "Touch the dish cupboard and choose. Bowls come from the potter's wheel, and mended plates from the mending tray."}}

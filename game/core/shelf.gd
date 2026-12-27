@@ -9,15 +9,25 @@ extends RefCounted
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
+const CHEST := "captains_chest"  ## The one with a lid. What is in it is drawn only while that is open.
 const TABLES := ["table", "long_table"]  ## What a dish or a flower can lie on, in a first place of its own.
-const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM}
-const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM, CHEST: 8}
+const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf", CHEST]  ## Where the player chooses the place. See play/shelf_view.gd.
 
 const FLAT := ["table", "long_table", "low_table"]  ## Seen from above, with nothing over it.
-const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
+const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf", CHEST]
 const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", Bouquets.ID]  ## What stands on a shelf, and a bouquet with it. A great jar, a fountain and tiles don't.
 const FINDS := ["washed_bottle", "washed_jar", "washed_tin", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab",
 	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
+
+const LATER := ["glass_garden", "soap", "tune_box", "tea_box"]  ## Made from something else, and stood there the same way.
+
+
+static var open_chest := -1  ## The uid of the chest somebody is looking into. Never saved: play/home/inlay.gd shuts it again.
+
+
+static func is_shut(item: Dictionary) -> bool:
+	return item.get("id") == CHEST and int(item.get("uid", -1)) != open_chest
 
 
 ## How many finds a thing has places for. None, for most things.
@@ -54,12 +64,12 @@ static func pots(item: Dictionary) -> Dictionary:
 
 
 static func is_pot(each: Variant) -> bool:
-	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS
+	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS + LATER
 
 
 ## Whether this thing in the satchel can stand on a shelf. A nest with an egg in it is somebody's.
 static func is_for_show(thing: Dictionary) -> bool:
-	return thing.get("id") in CLAY + FINDS and not is_same(thing.get("egg"), true)
+	return thing.get("id") in CLAY + FINDS + LATER and not is_same(thing.get("egg"), true)
 
 
 ## The satchel's own, one of each look: [key, the pot].
@@ -170,7 +180,7 @@ static func clear(sim: Sim, item: Dictionary) -> void:
 
 ## How large a find is drawn there: never so large that it reaches into the next place or through the board above.
 static func scale_of(item: Dictionary, size: Vector3) -> float:
-	var most := [0.7, 0.34, 0.5] if item.id in TABLES else [0.85, 0.40, 0.38]
+	var most := [0.7, 0.34, 0.5] if item.id in TABLES else [0.70, 0.33, 0.34] if item.id == CHEST else [0.85, 0.40, 0.38]
 	return minf(most[0], minf(most[1] / maxf(maxf(size.x, size.z), 0.01), most[2] / maxf(size.y, 0.01)))
 
 

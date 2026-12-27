@@ -93,10 +93,15 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			return true
 		"clay_pot", "bouquet":
 			return flowers.touch(thing)
+		"clay_bowl" when game.furniture.sets.boxes.touch_brine(thing):
+			return true
 		"clay_bowl" when flowers.touch(thing):
 			return true
 		"clay_bowl":
-			go_to(thing, game.kin.at_bowl.bind(int(thing.uid)))
+			go_to(thing, func() -> void:
+				game.kin.at_bowl(int(thing.uid))
+				if Salt.can_fill(game.sim, still(thing)):  # Sea water lies beside it.
+					game.hands.keep_warm(int(thing.uid)))
 			return true
 		"clay_plate":
 			_spin(thing)
@@ -555,6 +560,8 @@ func _to_make(job := "") -> void:
 		offers[each] = Workshop.materials(game.sim, each)
 	var last: String = job if job != "" else kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
 	making = Making.new(Workshop.tidy(kept, last), offers, Pottery.colours(game.sim), game.hud._safe, _jobs())
+	making.flowers_held = Soap.scents(game.sim)
+	making.also = func() -> Array: return [game.hud.thumbs.get("gift:" + Soap.OF), int(game.sim.state.bag.gifts.get(Soap.OF, 0))]
 	making.choose(last)
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
@@ -586,6 +593,8 @@ func _on_bench(anew: bool) -> void:
 	var channel := making.job == "channel"
 	if making.job == "feeder":
 		game.look.put_mesh(FurnitureModels.SETS.workshop.own_mesh("feeder", "%s,%s,%s,0,0" % [making.look.of, making.look.paint, making.look.mark]), _piece)
+	elif making.job == Soap.ID:
+		game.look.put_mesh(FurnitureModels.SETS.boxes.bars(making.look.paint), _piece)
 	else:
 		var id := Workshop.thing_of(making.job, making.look.of)
 		game.look.put_mesh(ObjectModels.get_mesh(id + ("~straight" if channel else ""), making.look.paint), _piece)
@@ -597,6 +606,8 @@ func _on_bench(anew: bool) -> void:
 	making.help = game.content.said.workshop["of_%s_%s" % [making.look.of, making.job]]
 	if making.job == "feeder" and making.look.mark == "" and making.look.paint != "":
 		making.help = game.content.said.workshop.turn_it
+	if making.job == Soap.ID and making.look.paint != "":
+		making.help = game.content.said.workshop.soap_scent.format({"flower": game.content.name_of(making.look.paint).to_lower()})
 	game.sound.effect("place", 1.15 + randf() * 0.1, 0.5)
 	var t := _piece.create_tween()
 	t.tween_property(_piece, "scale", _piece.scale, 0.22).from(_piece.scale * 0.88).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -619,6 +630,10 @@ func _make() -> void:
 	var said: Dictionary = game.content.said.workshop
 	var of: String = making.look.of
 	var got := Workshop.make(game.sim, making.job, making.look)
+	if got.is_empty() and making.job == Soap.ID and not Soap.has_coconut(game.sim):
+		making.help = said.soap_coconut
+		game.sound.effect("tap", 0.8, 0.5)
+		return
 	if got.is_empty():
 		var n: int = Workshop.COST[making.job] - making.counts.call(of)
 		var from := Materials.home_of(of)
@@ -642,6 +657,8 @@ func _make() -> void:
 		t.tween_interval(0.15 + 0.12 * i)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
 	making.help = said["kept_" + making.job]
+	making.flowers_held = Soap.scents(game.sim)  # That flower may have been the last.
+	making.choose(making.job)
 	gesture("hammer", 0.8)
 	game.sound.effect("make", 1.0, 0.8)
 	game.hands.puff(from, 0.4)
@@ -659,7 +676,9 @@ func _unmake() -> void:
 	for flying: Variant in just.flying:
 		if is_instance_valid(flying):
 			flying.queue_free()
-	making.help = game.content.said.workshop.unmade.format({"n": Workshop.COST[just.job], "what": game.words.home.stuff_where.what[just.of]})
+	making.help = game.content.said.workshop.unmade.format({"n": Workshop.COST[just.job], "what": game.words.home.stuff_where.what[just.of]}) if just.job != Soap.ID else game.content.said.workshop.unmade_soap
+	making.flowers_held = Soap.scents(game.sim)
+	making.choose(making.job)
 	game.hud.bump()
 	game.sound.effect("pick", 0.9, 0.7)
 	game.buzz(0.2)
@@ -869,9 +888,9 @@ func fill(cloth: Cloth) -> void:
 			rug.short = Satchel.list({"fibre": short}) + " more"
 			rug.from = "fibre"
 		cloth.things.append(rug)
-		var keep_it := {"kind": "cloth", "id": Weaving.CLOTH, "picture": game.satchel.picture_of(Weaving.CLOTH), "name": "Keep as cloth", "under": Satchel.list(Weaving.cost_of(stripes.size()))}
-		var lacks := stripes.size() - int(game.sim.state.bag.materials.get("fibre", 0))
-		if lacks > 0:
+		var keep_it := {"kind": "cloth", "id": Weaving.CLOTH, "picture": game.satchel.picture_of(Weaving.CLOTH), "name": "Keep as cloth", "under": _takes(Weaving.cost_of(stripes.size(), game.sim))}
+		if not Weaving.can_keep(game.sim, stripes.size()):
+			var lacks := int(Weaving.cost_of(stripes.size()).fibre) - Carry.at_hand(game.sim, "fibre")
 			keep_it.short = Satchel.list({"fibre": lacks}) + " more"
 			keep_it.from = "fibre"
 		cloth.things.append(keep_it)
@@ -880,6 +899,12 @@ func fill(cloth: Cloth) -> void:
 		for id: String in Pottery.colours(game.sim):
 			if id != "":
 				cloth.things.append({"kind": "stripe", "id": id, "picture": _wool(id), "name": "White" if id == Pottery.WHITE else Dressing._first_up(_colour_name(id)), "under": "wool"})
+
+
+func _takes(cost: Dictionary) -> String:
+	if cost.has(Tailoring.WOOL):
+		return Sayings.rows(game.words.scarves.rows.format({"n": cost[Tailoring.WOOL]}))
+	return "%d cotton" % int(cost[Fleece.COTTON]) if cost.has(Fleece.COTTON) else Satchel.list(cost)
 
 
 func _colour_name(id: String) -> String:
@@ -960,12 +985,12 @@ func _take_rug(stripes: Array) -> void:
 
 ## The web is cut from the loom and folded: a piece of cloth for every stripe.
 func _keep_cloth(stripes: Array) -> void:
+	var known: bool = game.sim.seen("made:cloth")
 	var n := Weaving.keep(game.sim, _web, stripes)
 	if n == 0:
 		return
 	_comes_off(FurnitureModels.SETS.yard.pile(Weaving.CLOTH))
-	say("kept_cloth", 5.0 if game.sim.seen("made:cloth") else 7.0)
-	game.sim.mark_seen("made:cloth")
+	say("kept_cloth", 5.0 if known else 7.0)
 
 
 func _comes_off(mesh: Mesh) -> void:

@@ -1089,7 +1089,7 @@ func here_home() -> Home:
 
 
 func open_at_home(tile: Vector2i) -> bool:
-	return is_clear_but_for_plants(tile) and here_sim().plant_at(tile).is_empty()
+	return is_clear_but_for_plants(tile) and (here_sim().plant_at(tile).is_empty() or UnderGlass.is_overhead(here_sim(), tile))
 
 
 ## What somebody on foot can pass although it is not open: a plant (Walker.PLANT), one with a trunk (Walker.TREE) or a pot
@@ -1099,7 +1099,7 @@ func among_at_home(tile: Vector2i) -> int:
 	if not item.is_empty() and content.is_planter(item.id) and content.size_of(item.id, 0) == Vector2i.ONE:
 		return Walker.POT if _is_free_ground(tile) else 0
 	var plant := here_sim().plant_at(tile)
-	if plant.is_empty() or not is_clear_but_for_plants(tile):
+	if plant.is_empty() or not is_clear_but_for_plants(tile) or UnderGlass.hangs(content, item):
 		return 0
 	var tags: Array = content.plants.get(plant.id, {}).get("tags", [])
 	return Walker.TREE if int(plant.stage) > 0 and ("tree" in tags or plant.id == "banana") else Walker.PLANT
@@ -1519,7 +1519,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if thing.is_empty() and tile != null and _go_in(tile):
 		return
 	var ready := thing
-	if not _is_ready(ready) and tile != null:
+	if not _is_ready(ready) and tile != null and not UnderGlass.is_overhead(sim, tile):  # The ground under a pot that hangs is only ground.
 		ready = sim.plant_at(tile)
 		if _is_ready(ready) and thing != sim.item_at(tile) and is_hidden(ready):  # Not from behind a house.
 			ready = {}

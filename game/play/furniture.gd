@@ -27,7 +27,12 @@ const SETS := {
 	"glow": preload("res://play/home/glow.gd"),
 	"hung": preload("res://play/home/hung.gd"),
 	"boxes": preload("res://play/home/boxes.gd"),
+	"lantern": preload("res://play/home/lantern.gd"),
+	"hamper": preload("res://play/home/hamper.gd"),
 }
+
+## Things that are used just as those of another set are: that set has every touch on them.
+const LIKE := {"tiled_table": "dining"}
 
 var game: Node
 var sets := {}
@@ -45,7 +50,7 @@ func _init(main: Node) -> void:
 
 
 func _set_of(thing: Dictionary) -> HomeSet:
-	return sets.get(game.content.objects.get(thing.get("id", ""), {}).get("set", ""))
+	return sets.get(LIKE.get(thing.get("id", ""), game.content.objects.get(thing.get("id", ""), {}).get("set", "")))
 
 
 func touch(thing: Dictionary, at: Vector2) -> bool:
@@ -56,6 +61,12 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 func touch_ground(thing: Dictionary, tile: Vector2i, at: Vector2) -> bool:
 	var one := _set_of(thing)
 	return one != null and game.content.is_ground(thing.id) and one.touch_ground(thing, tile, at)
+
+
+## What else can be done with a thing, for the round buttons beside it: [[kind, what it does]].
+func offers(thing: Dictionary) -> Array:
+	var one: HomeSet = sets.get(game.content.objects.get(thing.get("id", ""), {}).get("set", ""))
+	return one.offers(thing) if one != null else []
 
 
 func takes(thing: Dictionary, how: String, id: String) -> bool:

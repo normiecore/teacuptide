@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Another page at the bench: give its job a name here, put it in the list in play/home/craft.gd, and open it there.
 
-const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse",
+const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse", "soap": "Soap",
 	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate", "flowers": "Flowers"}
 const EACH := 118.0  ## How wide one is, when they don't all fit.
 const HIGH := 44.0

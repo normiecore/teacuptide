@@ -2,12 +2,14 @@ class_name Kitchen
 extends RefCounted
 ## The rules for cooking and eating. Any mix makes something, eating only ever helps, and nobody is ever hungry.
 ## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc,
-## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. The last three are missing until something is eaten.
+## salted: {dish: how many of its bowls had salt in the pot},
+## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. What is after recipes_utc is missing until it happens.
 ## Jam in a jar of the player's own keeps that jar in jars: [{dish, left: jars of jam from it that are still in the satchel, item: the jar}].
 ## It comes back once they have gone.
 
 const MOST := 3  ## Things in the pot at once.
 const FED := 4.0 * 3600.0
+const SALTED := 1.5  ## With a pinch of salt in the pot a meal does good for this much longer.
 const HOT := 3600.0
 const BY_FIRE := 900.0
 const JAM := {"fruit": 3, "glass": 1, "jars": 2}  ## What goes in, any fruit will do, and how many jars come of it.
@@ -43,7 +45,7 @@ static func is_edible(content: Content, id: String) -> bool:
 
 ## What picking a plant gives, in the one word it has on the fire's tray and in the recipes.
 static func word_for(content: Content, id: String) -> String:
-	return "ginger" if id == "ginger" else content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
+	return "ginger" if id == "ginger" else "jam" if id == ANY_JAM or is_jam(id) else content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
 
 
 ## Every dish made here, the newest first. Not one that this version doesn't know.
@@ -55,20 +57,43 @@ static func known(sim: Sim) -> Array:
 
 
 ## What the player holds that could go in the pot.
-static func larder(sim: Sim) -> Array:
-	return sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
+static func larder(sim: Sim, oven := false) -> Array:
+	return (sim.state.kitchen.dishes.keys().filter(is_jam) if oven else []) + sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
+
+
+const ANY_JAM := "jam"  ## In what a bake is made from: a jar of whichever there is.
+
+
+## Jam is a dish, and an oven takes it as one of the things to bake with.
+static func is_jam(id: String) -> bool:
+	return about(id).has("jam")
+
+
+## How much there is of something that can go in: a fruit, a jar of one jam, or any jam.
+static func held(sim: Sim, id: String) -> int:
+	if id == ANY_JAM:
+		return sim.state.kitchen.dishes.keys().filter(is_jam).reduce(func(sum: int, j: String) -> int: return sum + bowls(sim, j), 0)
+	return bowls(sim, id) if is_jam(id) else int(sim.state.bag.gifts.get(id, 0))
+
+
+## The things themselves for a recipe: the jam there is most of, where it says any.
+static func things_for(sim: Sim, from: Array) -> Array:
+	return from.map(func(id: String) -> String:
+		return sim.state.kitchen.dishes.keys().filter(is_jam).reduce(func(a: String, b: String) -> String: return b if a == "" or bowls(sim, b) > bowls(sim, a) else a, "") if id == ANY_JAM else id)
 
 
 ## What an `oven` makes of some things is not what a pot does.
 static func dish_from(what: Array, oven := false) -> String:
 	var kinds := {}
 	for id: String in what:
-		kinds[id] = true
+		kinds[ANY_JAM if is_jam(id) else id] = true
 	var in_pot := kinds.keys()
 	in_pot.sort()
 	for id: String in dishes():
 		if dishes()[id].from == in_pot and dishes()[id].get("oven", false) == oven:
 			return id
+	if oven and kinds.has(ANY_JAM):
+		return "jam_tarts"
 	if oven:
 		return dish_from(what)
 	var islands := in_pot.filter(Fruits.is_one).size()
@@ -81,7 +106,9 @@ static func dish_from(what: Array, oven := false) -> String:
 ## Something they hold the makings of and have never made: one thing first, then two, then the threes that have a name.
 ## What they hold most of goes in first. An empty list when there is nothing new to try.
 static func untried(sim: Sim, oven := false) -> Array:
-	var have := larder(sim)
+	var have := larder(sim, oven)
+	if held(sim, ANY_JAM) > 0:
+		have.append(ANY_JAM)
 	var known: Dictionary = sim.state.kitchen.recipes_utc
 	var best := []
 	var score := 0
@@ -91,7 +118,7 @@ static func untried(sim: Sim, oven := false) -> Array:
 			continue
 		var plenty := 0
 		for f: String in from:
-			plenty += mini(9, int(sim.state.bag.gifts[f]))
+			plenty += mini(9, held(sim, f))
 		var worth := 100 * (4 - from.size()) + plenty / from.size()
 		if worth > score:
 			score = worth
@@ -100,21 +127,33 @@ static func untried(sim: Sim, oven := false) -> Array:
 	for n: int in [2, 3]:  # Better than any other, since some of it came from a friend.
 		if fruits.size() >= n and not known.has(dish_from(fruits.slice(0, n))):
 			return fruits.slice(0, n)
-	return best
+	return things_for(sim, best)
 
 
 ## Cooks one to three things. Returns the dish, or "" if they are not all there.
-static func cook(sim: Sim, what: Array, now: float, oven := false) -> String:
+static func cook(sim: Sim, what: Array, now: float, oven := false, pinch := false) -> String:
 	if what.is_empty() or what.size() > MOST:
 		return ""
 	for id: String in what:
-		if not is_edible(sim.content, id) or int(sim.state.bag.gifts.get(id, 0)) < what.count(id):
+		if not is_edible(sim.content, id) and not (oven and is_jam(id)) or held(sim, id) < what.count(id):
 			return ""
 	for id: String in what:
-		sim.give_away(id)
+		if is_jam(id):
+			take_bowl(sim, id)
+		else:
+			sim.give_away(id)
 	var k: Dictionary = sim.state.kitchen
 	var dish := dish_from(what, oven)
-	k.dishes[dish] = int(k.dishes.get(dish, 0)) + what.size() + Wardrobe.more_bowls(sim)
+	var gives := what.size() + Wardrobe.more_bowls(sim)
+	var salted := mini(int(k.get("salted", {}).get(dish, 0)), bowls(sim, dish))  # Some of those may have been given away since.
+	if pinch and int(sim.state.bag.materials.get(Salt.ID, 0)) > 0:
+		sim.state.bag.materials[Salt.ID] = int(sim.state.bag.materials[Salt.ID]) - 1
+		salted += gives
+	if salted > 0:
+		k.get_or_add("salted", {})[dish] = salted
+	elif k.has("salted"):
+		k.salted.erase(dish)
+	k.dishes[dish] = int(k.dishes.get(dish, 0)) + gives
 	if not k.recipes_utc.has(dish):
 		k.recipes_utc[dish] = now
 		sim._event("cooked", dish, now)
@@ -243,12 +282,17 @@ static func eaten(sim: Sim, now: float, dish := "") -> String:
 	if good == "luck":
 		good = GOODS[sim.rng.randi() % GOODS.size()]
 	var begun := good if good != "" and not does(sim, good, now) else ""
+	var lasts := FED
+	if int(k.get("salted", {}).get(dish, 0)) > 0:
+		k.salted[dish] = int(k.salted[dish]) - 1
+		lasts *= SALTED
 	k.last = dish
 	k.last_good = good
-	k.fed_until_utc = now + FED
+	var most := now + FED * SALTED  # Whatever an earlier one still had to give, a clock put back gives no more than this.
+	k.fed_until_utc = clampf(float(k.fed_until_utc) if k.fed_until_utc != null else 0.0, now + lasts, most)
 	if good != "":
-		k.get_or_add("good_utc", {})[good] = now + FED
-	var warm := now + (FED if good == "drink" else HOT)
+		k.get_or_add("good_utc", {})[good] = clampf(float(k.get("good_utc", {}).get(good, 0.0)), now + lasts, most)
+	var warm := now + (lasts if good == "drink" else HOT)
 	k.hot_until_utc = warm if k.hot_until_utc == null else maxf(warm, float(k.hot_until_utc))  # Cake after tea takes no warmth away.
 	sim.mark_seen("ate")
 	sim.dirty = true
@@ -281,6 +325,11 @@ static func care(sim: Sim, now: float) -> float:
 static func is_fed(sim: Sim, now: float) -> bool:
 	var until: Variant = sim.state.get("kitchen", {}).get("fed_until_utc")
 	return until != null and now < float(until)
+
+
+## Hours that the last meal still does good.
+static func hours(sim: Sim, now: float) -> float:
+	return (float(sim.state.kitchen.fed_until_utc) - now) / 3600.0 if is_fed(sim, now) else 0.0
 
 
 ## How much of the last meal is still to come, 1 to 0.

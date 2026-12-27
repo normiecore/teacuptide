@@ -96,6 +96,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			state.kitchen.erase("good_utc")
 		Kitchen.mend_jars(state.kitchen, said)
 		_keep(state.kitchen.get("good_utc", {}), "kitchen.good_utc", said, is_number)
+		if state.kitchen.has("salted") and not state.kitchen.salted is Dictionary:
+			said.append("kitchen.salted")
+			state.kitchen.erase("salted")
+		_keep(state.kitchen.get("salted", {}), "kitchen.salted", said, is_number)
 	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
 		said.append("cloth")
 		state.cloth = Weaving.tidy(state.cloth)
@@ -335,17 +339,22 @@ static func _bag(bag: Dictionary, stages: int, said: PackedStringArray) -> void:
 		if not bag.potted is Array:
 			said.append("bag.potted")
 			bag.potted = []
-		_only(bag.potted, "bag.potted", said, func(v: Variant) -> bool:
-			return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
-		for plant: Dictionary in bag.potted:
-			for key: String in MakeSpace.WAITS:
-				if not is_number(plant.get(key)):
-					plant[key] = null
-			if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
-				said.append("bag.potted.%s" % plant.id)
-				plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
-			_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
+		potted(bag.potted, stages, said)
 	_only(bag.keepsakes, "bag.keepsakes", said, func(v: Variant) -> bool: return v is String)
+
+
+## Plants that were dug up, in the satchel or in a jar.
+static func potted(plants: Array, stages: int, said: PackedStringArray) -> void:
+	_only(plants, "bag.potted", said, func(v: Variant) -> bool:
+		return v is Dictionary and v.get("id") is String and is_number(v.get("stage")) and v.get("cared_this_stage") is bool)
+	for plant: Dictionary in plants:
+		for key: String in MakeSpace.WAITS:
+			if not is_number(plant.get(key)):
+				plant[key] = null
+		if plant.stage_ready_utc == null and plant.gift_ready_utc == null:  # Ready as soon as it is set down.
+			said.append("bag.potted.%s" % plant.id)
+			plant["gift_ready_utc" if int(plant.stage) >= stages else "stage_ready_utc"] = 0.0
+		_fill(plant, {"from_place": "long_sand", "planted_utc": 0.0}, "bag.potted." + plant.id, said)
 
 
 static func _garden(state: Dictionary, content: Content, now: float, said: PackedStringArray) -> void:
@@ -508,6 +517,8 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 				said.append("%s.look.%s" % [item.id, part])
 				item.look.erase(part)
 	Refine.mend(item, said)
+	Salt.mend(item, said)
+	Boxes.mend(item, said)
 	Wheel.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
@@ -520,6 +531,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 			item.erase(part)
 	Stages.mend(item, said)
 	Layered.mend(item, said)
+	GlassGarden.mend(item, said)
 	ClayThings.mend(item, said)
 	BathHouse.mend(item, said)
 	SailBoat.mend(item, said)
@@ -566,6 +578,14 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 		else:
 			said.append("%s.look.tea" % item.id)
 			look.erase("tea")
+	if item.id == TileLay.ID:
+		TileLay.mend(item, said)
+	if Dried.IN.has(item.id) and look.has("dried"):
+		if look.dried is Array:
+			_only(look.dried, "%s.look.dried" % item.id, said, func(id: Variant) -> bool: return id is String)
+		else:
+			said.append("%s.look.dried" % item.id)
+			look.erase("dried")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)

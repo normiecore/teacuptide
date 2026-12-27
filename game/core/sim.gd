@@ -278,6 +278,7 @@ func _shift_pending(by: float) -> void:
 	Workshop.shift(self, by)
 	Refine.shift(self, by)
 	BathHouse.shift(self, by)
+	Salt.shift(self, by)
 	Tales.shift(self, by)
 	Tides.shift(self, by)
 	Visits.shift(self, by)
@@ -519,6 +520,8 @@ func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 	if id in Cuttings.IN_WATER:
 		return Groundwork.is_wet(self, tile) and item.is_empty() and (plant_at(tile).is_empty() or int(plant_at(tile).uid) == ignore_uid)
 	if terrace_of(tile) == "" or item.is_empty() and not (item_at(tile, true).is_empty() and Groundwork.takes_roots(self, tile)):  # A pot may stand on a rug.
+		return false
+	if UnderGlass.hangs(content, item) and UnderGlass.too_tall(content, id if id != "" else by_uid(ignore_uid).get("id", "")):
 		return false
 	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
