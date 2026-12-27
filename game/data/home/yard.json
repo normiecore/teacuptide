@@ -1,5 +1,5 @@
 {"things": [
-{"id": "storehouse", "name": "Storehouse", "pocket": "craft", "size": [2, 2], "tags": ["store"], "turn": 20, "after": [{"seen": "used:workbench"}, {"made": "any", "n": 5}],
+{"id": "storehouse", "name": "Storehouse", "pocket": "craft", "size": [2, 2], "tags": ["store"], "turn": 20, "after": [{"any": [{"seen": "used:workbench"}, {"made": "any", "n": 20}]}, {"made": "any", "n": 5}],
  "stages": [
   {"name": "The shed", "about": "Four posts, a roof, and shelves for what you bring home.", "cost": {"driftwood": 10, "stone": 6}},
   {"name": "The loft", "about": "A second floor on top of the first, with a ladder. It holds twice as much.", "cost": {"planks": 6, "driftwood": 6, "fibre": 4}, "after": [{"seen": "used:storehouse"}, {"seen": "made:planks"}]},
