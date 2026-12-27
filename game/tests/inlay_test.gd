@@ -137,6 +137,7 @@ func pattern() -> void:
 		await wait(0.4)
 		check(TileLay.of(table)[square] == TileLay.next(before, square, TileLay.tiles(table))[square], "a touch lays the next tile on square %d" % square)
 	await wait(0.6)
+	check(main.arrange.tokens.all(func(t: Dictionary) -> bool: return t.at.y > 560.0), "the buttons lie under the table")
 	await picture("pattern_touched")
 	await token("undo_lay")
 	await until(func() -> bool: return TileLay.of(table) == before and not table.look.has("lay"), "undo puts it as it was")
@@ -213,7 +214,7 @@ func chest() -> void:
 	await picture("chest_open")
 	var node: Node3D = main.home.things[int(mine.uid)]
 	var inside := node.get_child_count()
-	await tap_at(Vector2(195, 130))
+	await tap_at(Vector2(195, 60))
 	await until(func() -> bool: return not main.shelf.is_on() and Shelf.is_shut(mine), "a touch beside it shuts the lid")
 	await wait(1.0)
 	node = main.home.things[int(mine.uid)]

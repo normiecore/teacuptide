@@ -3,7 +3,7 @@
  "about": "Four of your tiles make the pattern, and it can be laid again whenever you like.",
  "idea": "Those tiles of yours get walked on all day. Four of them would make the top of a table, and then they'd get jam on them instead.",
  "try": {"goal": "Lay a pattern on the tiled table", "say": "Touch the table, then Pattern. I'll keep my feet off it.", "stuck": "The tiled table. Touch it, then Pattern, and touch a tile to change it."}},
-{"id": "captains_chest", "name": "Captain's chest", "short": "Chest", "size": [2, 1], "cost": {"planks": 6, "copper": 2, "rope": 1}, "parts": [{"of": ["washed_tin", "clockwork_crab", "sea_globe", "weather_glass", "ship_compass"], "maybe": true}], "tags": [], "turn": 63, "after": [{"seen": "made:planks"}], "pocket": "show",
+{"id": "captains_chest", "name": "Captain's chest", "short": "Chest", "size": [2, 1], "cost": {"planks": 6, "copper": 2, "rope": 1}, "parts": [{"of": ["washed_tin", "clockwork_crab", "sea_globe", "weather_glass", "ship_compass"], "maybe": true}], "tags": [], "turn": 63, "after": [{"been": "sounding_caves"}, {"seen": "made:planks"}], "pocket": "show",
  "about": "Eight good things fit inside. Something you mended can be set in its lid.",
  "idea": "Your satchel has a great deal of treasure in it for a satchel. A chest with a proper lid would do it more justice.",
  "try": {"goal": "Put something in the captain's chest", "say": "Touch the chest and it opens. I checked for captains. None.", "stuck": "Touch the captain's chest, then a pot or a find from your satchel."}},

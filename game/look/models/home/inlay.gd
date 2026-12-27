@@ -23,7 +23,7 @@ const TOP := Dining.TOP  ## Where a dish stands on the tiles.
 const INNER := Vector2(1.72, 0.80)  ## All of the tiles together.
 const RIM := 0.47  ## How high the chest is where its lid begins.
 const LID_OPEN := -1.32  ## How far the lid goes up. Any further, and what is set in it would reach over its own ground.
-const FLOOR := 0.115  ## Of the chest, inside.
+const FLOOR := 0.20  ## Of the chest, inside.
 ## Where things stand in the chest, two rows of four.
 const SHELF := {"captains_chest": [Vector3(-0.555, FLOOR, -0.165), Vector3(-0.185, FLOOR, -0.165), Vector3(0.185, FLOOR, -0.165), Vector3(0.555, FLOOR, -0.165),
 	Vector3(-0.555, FLOOR, 0.165), Vector3(-0.185, FLOOR, 0.165), Vector3(0.185, FLOOR, 0.165), Vector3(0.555, FLOOR, 0.165)]}
@@ -533,6 +533,8 @@ static func _quilt(m: MeshKit, colors: Array, rolls: int) -> void:
 	var color: Color = colors[0]
 	var hem: Color = HomeKit.CREAM if color.get_luminance() < 0.72 else HomeKit.GOLD
 	m.surf(rolls * 2, 12, func(u: float, v: float) -> Vector3:
+		if rolls < 9 and u > 0.2 and u < 0.9 and absf(v - 0.5) < 0.42:  # Well under the patchwork, or it comes through that when both are drawn with fewer corners.
+			return _on_bed(u, v, 0.20) - Vector3(0, 0.035, 0)
 		return _on_bed(u, v, 0.20) + Vector3(0, 0.012 if roundi(u * rolls * 2) % 2 else -0.004, 0), func(u: float, v: float, _p: Vector3) -> Color:
 			if v < 0.06 or v > 0.94:
 				return hem
@@ -558,4 +560,7 @@ static func _patchwork(m: MeshKit, sewn: String, up: float) -> void:
 			points[k] = on.call(x, z) + out * (points[k].y * 0.45 + 0.004)
 		a[0] = points
 		a[1] = normals
+		var plain := PackedVector2Array()  # As drawn for the blanket on the grass they shine blue in the dark.
+		plain.resize(points.size())
+		a[3] = plain
 		_put(m, a, Transform3D.IDENTITY)

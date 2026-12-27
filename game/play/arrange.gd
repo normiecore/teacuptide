@@ -363,6 +363,9 @@ func _find_room() -> bool:
 		others.append(game.view.unproject_position(game.person.global_position + Vector3(0, up, 0)))
 	if game.nipper.body.visible:
 		others.append(game.view.unproject_position(game.nipper.head()))
+	if game.furniture.sets.inlay.is_laying():  # Under the pattern, in one place all the while.
+		_side = "low 0"
+		return true
 	var best := ""
 	var least := INF
 	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 else ["below", "above"]:

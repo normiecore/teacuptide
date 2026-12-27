@@ -5,7 +5,7 @@ extends HomeSet
 
 const Models := preload("res://look/models/home/inlay.gd")
 const PITCH := 1.12  ## How steeply it looks down on the pattern.
-const HIGH := 2.75  ## Metres from the top of the screen to the bottom.
+const HIGH := 3.1  ## Metres from the top of the screen to the bottom.
 const LIFTS := 0.7  ## Seconds the lid takes.
 
 var _laying := -1  ## The table whose pattern is being laid.
@@ -127,7 +127,8 @@ func _begin(uid: int) -> void:
 	var front := atan2(along.x, along.z)
 	if absf(wrapf(front - game.view.global_rotation.y, -PI, PI)) > PI * 0.5:
 		front = wrapf(front + PI, -PI, PI)
-	game.close.look_at_thing(_anchor, Vector3(1.0, Models.TOP * 2.0, 1.0), {"front": front, "pitch": PITCH, "high": HIGH, "low": 0.45}, is_laying)
+	game.close.look_at_thing(_anchor, Vector3(1.0, Models.TOP * 2.0, 1.0), {"front": front, "pitch": PITCH, "high": HIGH, "low": 0.36}, is_laying)
+	game._called = {}  # Its name would lie over the tiles.
 	say("pattern", 5.0)
 	_ask(table)
 

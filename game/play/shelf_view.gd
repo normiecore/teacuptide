@@ -13,7 +13,7 @@ const FRAMES := {  # How far down it looks, how much of the world is seen from t
 	"keepsake_shelf": [0.26, 3.1, Vector3(1.0, 1.2, 0.4)], "cabinet": [0.24, 4.8, Vector3(1.9, 1.35, 0.4)], "table": [0.72, 2.6, Vector3(0.9, 0.6, 0.8)], "long_table": [0.72, 3.9, Vector3(1.9, 0.6, 0.8)],
 	"narrow_cabinet": [0.24, 3.8, Vector3(1.0, 1.35, 0.4)], "one_wall_shelf": [0.12, 2.6, Vector3(1.0, 2.5, 0.4)], "three_wall_shelf": [0.12, 3.6, Vector3(1.0, 2.5, 0.4)],
 	"low_shelf": [0.26, 4.4, Vector3(1.9, 0.75, 0.4)], "tall_shelf": [0.22, 4.1, Vector3(1.0, 1.66, 0.4)], "wide_shelf": [0.24, 4.8, Vector3(1.9, 1.2, 0.4)],
-	"captains_chest": [0.86, 4.0, Vector3(1.8, 0.7, 0.7)],
+	"captains_chest": [1.12, 4.3, Vector3(1.8, 0.7, 0.7)],
 	"low_table": [0.72, 2.4, Vector3(0.9, 0.4, 0.8)], "hung_keepsake_shelf": [0.12, 3.1, Vector3(1.0, 2.5, 0.4)]}
 const TO_FIND := ["k_sea_glass", "k_paper_boat", "k_spoon", "k_kite_bow", "k_button", "k_key", "k_glass_float", "k_old_mitten", "k_blue_feather", "k_ice_bell"]  ## What a free place may show the shape of. Never what lies in a hidden spot.
 const LOW := 0.36  ## How far down the screen its middle is, to leave room for the tray.

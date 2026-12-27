@@ -12,7 +12,7 @@ func _initialize() -> void:
 	var mine := ["pigface", "wattle", "blue_glory", "ginger"].map(func(d: String) -> Dictionary: return {"id": "clay_tile", "look": {"rings": Pottery.form("tiles"), "glaze": d}})
 	var all := [
 		["table", {"id": "tiled_table"}, -0.5, 0.7, 3.4], ["table_top", {"id": "tiled_table"}, PI * 0.5, 1.12, 3.4], ["table_mine", {"id": "tiled_table", "parts": mine, "look": {"lay": TileLay.ready(1, mine.map(func(m: Dictionary) -> Dictionary: return TileLay.face(m.look)))}}, 0.4, 0.8, 3.4],
-		["chest", {"id": "captains_chest"}, -0.5, 0.45, 3.4], ["chest_open", {"id": "captains_chest", "open": true}, 0.0, 0.86, 3.6], ["chest_back", {"id": "captains_chest"}, 2.6, 0.5, 3.4],
+		["chest", {"id": "captains_chest"}, -0.5, 0.45, 3.4], ["chest_open", {"id": "captains_chest", "open": true}, 0.0, 1.12, 3.6], ["chest_back", {"id": "captains_chest"}, 2.6, 0.5, 3.4],
 		["bed", {"id": "canopy_bed"}, -0.55, 0.45, 5.4], ["bed_mine", {"id": "canopy_bed", "look": {"stripes": ["blue_glory", "wattle", "white"]}, "parts": [{"id": "patchwork", "sewn": SewingModels.SAMPLE}]}, 0.6, 0.6, 5.0], ["bed_bare", {"id": "canopy_bed", "bare": true}, 0.0, 0.5, 5.0]]
 	for find: String in ["washed_tin", "clockwork_crab", "sea_globe", "weather_glass", "ship_compass"]:
 		all.append(["lid_" + find, {"id": "captains_chest", "parts": [{"id": find}]}, -0.4, 0.5, 3.0])
