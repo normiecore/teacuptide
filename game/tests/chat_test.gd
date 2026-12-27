@@ -7,7 +7,7 @@ func _initialize() -> void:
 	Chat.switched_on = true
 	wire.children = ["dee"]
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([off_at_first, turning_on, writing, phrases_too, wrong, away_a_while, a_child, not_read, at_the_front, nonsense, off_again, forgotten])
+	await play([off_at_first, turning_on, writing, emotes, name_stays_clear, phrases_too, wrong, away_a_while, a_child, not_read, at_the_front, nonsense, off_again, forgotten])
 	finish("Chat test")
 
 
@@ -19,8 +19,13 @@ func chat(who: String) -> Chat:
 func press_words(who: String) -> void:
 	await speech_button(who)
 	if field(who):
-		await press_small(who, "Phrases")
+		await to_phrases(who)
 	await press(who, "More")
+
+
+func to_phrases(who: String) -> void:
+	await press_small(who, "Emotes")
+	await press(who, "Phrases")
 
 
 func field(who: String) -> LineEdit:
@@ -110,8 +115,47 @@ func writing() -> void:
 	await fits("ann", "a long line")
 
 
+## While somebody types, what lies beside the line is what they can do.
+func emotes() -> void:
+	field("ben").text_changed.emit("half a")
+	check(button("ben", "Dance") == null, "they lie folded away")
+	await press_small("ben", "Emotes")
+	check(field("ben").has_focus() and button("ben", "Stretch") != null, "they come up, and the keyboard stays")
+	await fits("ben", "the emotes")
+	for what: String in ["Dance", "Clap"]:
+		await press("ben", what)
+		check(phones.ben.main.person.gesture == what.to_lower(), "Ben does it: %s" % phones.ben.main.person.gesture)
+		await until(func() -> bool: return company("ann").people.ben.person.gesture == what.to_lower(), "and Ann sees it")
+		if what == "Dance":
+			await picture("ben", "emotes")
+	check(field("ben").has_focus() and chat("ben").draft == "half a", "and can go on with what was begun")
+	var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
+	var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
+	check(body.y < top and body.y > 70.0, "Ben is in view all the while: %s over %s" % [body, top])
+	await press_small("ben", "Emotes")
+	check(button("ben", "Dance") == null, "one more touch folds them away")
+	chat("ben").draft = ""
+
+
+## At the top of the screen there is no room over the name.
+func name_stays_clear() -> void:
+	var c: Company = company("ben")
+	var g: Company.Guest = c.people.ann
+	var main: Node = phones.ben.main
+	main.hud.close()
+	await until(func() -> bool: return chat("ann").write("ahhhhhh") == "", "Ann writes")
+	await until(func() -> bool: return sees("ben", "ann", "ahhhhhh") and g.words.visible, "Ben sees it")
+	var safe: Vector2 = main.hud._safe
+	for down: float in [0.0, 60.0, 120.0]:  # As if the screen began lower, until the head is close under its edge.
+		main.hud._safe.x = main.view.unproject_position(g.person.global_transform * Vector3(0, 1.72, 0)).y - 100.0 + down * 0.5
+		c._place_words()
+		check(not Rect2(g.words.position, g.words.size + Vector2(0, Company.TAIL - 3.0)).intersects(Rect2(g.name.position + Vector2(0, 5), g.name.size - Vector2(0, 10))), "the bubble and its tail leave the name alone, %s: %s %s" % [down, g.words.get_rect(), g.name.get_rect()])
+	main.hud._safe = safe
+	await speech_button("ben")
+
+
 func phrases_too() -> void:
-	await press_small("ben", "Phrases")
+	await to_phrases("ben")
 	check(field("ben") == null and button("ben", "Wave") != null and button("ben", "It's lovely here") != null, "the phrases take the keyboard's place")
 	await wait(0.4)
 	await picture("ben", "phrases")
@@ -121,12 +165,13 @@ func phrases_too() -> void:
 		await until(func() -> bool: return sees(who, "ben", "It's lovely here"), "a phrase reaches everybody")
 	await speech_button("ben")
 	field("ben").text_changed.emit("half a")
-	await press_small("ben", "Phrases")
+	await to_phrases("ben")
 	await press("ben", "More")
 	await fits("ben", "all phrases")
 	await picture("ben", "all")
 	await press("ben", "Back")
 	await press_small("ben", "Keyboard")
+	await wait(0.3)
 	check(field("ben") != null and field("ben").text == "half a", "what was begun is still there")
 	chat("ben").draft = ""
 	phones.ben.main.hud.close()

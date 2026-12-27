@@ -57,6 +57,10 @@ func open_all() -> void:
 ## `with` is somebody this answers, or "".
 func _do(what: String, with := "") -> void:
 	game.hud.close()
+	perform(what, with)
+
+
+func perform(what: String, with := "") -> void:
 	game.person.play(what)
 	if together.party:
 		if with == "":
