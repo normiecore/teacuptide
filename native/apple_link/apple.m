@@ -590,9 +590,14 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		}
 		CKModifySubscriptionsOperation *work = [[CKModifySubscriptionsOperation alloc] initWithSubscriptionsToSave:fresh subscriptionIDsToDelete:over];
 		work.qualityOfService = NSQualityOfServiceUserInitiated;
+		// All of it can be said to have gone well with every single one refused, so each is asked about.
+		__block NSError *refused = nil;
+		work.perSubscriptionSaveBlock = ^(CKSubscriptionID name, CKSubscription *kept, NSError *why) {
+			if (why) refused = why;
+		};
 		work.modifySubscriptionsCompletionBlock = ^(NSArray *saved, NSArray *gone, NSError *failed) {
-			NSError *first = [failed.userInfo[CKPartialErrorsByItemIDKey] allValues].firstObject ?: failed;
-			tell(@"bells_set", @{@"ok": yes(failed == nil), @"code": @(first.code), @"why": first.localizedDescription ?: @""});
+			NSError *first = refused ?: [failed.userInfo[CKPartialErrorsByItemIDKey] allValues].firstObject ?: failed;
+			tell(@"bells_set", @{@"ok": yes(first == nil), @"code": @(first.code), @"why": first.localizedDescription ?: @""});
 		};
 		[homes addOperation:work];
 	}];
