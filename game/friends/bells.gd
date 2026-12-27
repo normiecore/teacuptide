@@ -14,7 +14,7 @@ extends Node
 const KINDS := ["visit", "gift", "page", "yes"]
 const SIGNS := {"visit": "home", "gift": "gift", "page": "text", "yes": "friends"}
 const VISIT_EVERY := 3.0 * 3600.0  ## Somebody who goes over again within this time isn't announced again.
-const MOST := 40  ## Friends whose bells are listened for, those who were in touch last. Each needs up to three.
+const MOST := Visits.PLACES  ## Friends whose bells are listened for: all of them. Each needs up to three.
 
 var game: Node
 var apple: Node
