@@ -73,6 +73,8 @@ signed = plistlib.load(open(sys.argv[1], "rb"))
 print("Signed with: " + ", ".join(sorted(signed)))
 if sys.argv[2] == "1" and "CloudKit" not in signed.get("com.apple.developer.icloud-services", []):
     sys.exit("::error::It was signed without iCloud's CloudKit")
+if sys.argv[2] == "1" and signed.get("aps-environment") != "production":
+    sys.exit("::error::It was signed without notifications (aps-environment)")
 PYTHON
 fi
 if [ "${SHELLBOUND_REHEARSE:-}" = true ]; then

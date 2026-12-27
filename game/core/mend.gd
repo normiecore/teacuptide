@@ -707,6 +707,13 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 	if pal.has("yes") and not (pal.yes is Dictionary and pal.yes.get("key") is String and pal.yes.get("text") is String):
 		said.append(where + ".yes")
 		pal.erase("yes")
+	if pal.has("bells") and not (pal.bells is Dictionary and pal.bells.values().all(func(v: Variant) -> bool: return v is String)):
+		said.append(where + ".bells")
+		pal.erase("bells")
+	for key: String in ["rung", "rung_page", "rang_utc"]:
+		if pal.has(key) and not is_number(pal[key]):
+			said.append("%s.%s" % [where, key])
+			pal.erase(key)
 	for key: String in ["tried", "seen_utc", "visited_utc"]:
 		if pal.get(key) != null and not is_number(pal[key]) or key == "tried" and pal.has(key) and pal[key] == null:
 			said.append("%s.%s" % [where, key])

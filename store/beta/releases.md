@@ -13,6 +13,7 @@ page is not about it.
 ## Next build
 
 - Painted cups turn up sooner, and say what their date is about.
+- Your phone can tell you when a friend comes over, leaves a gift or writes in your guest book. You choose which, under Friends, then More.
 
 ## 20261227.643
 

@@ -40,6 +40,11 @@ func write(id: String, text: String) -> Dictionary:
 	return await _ask("publish", {"id": id, "text": text})
 
 
+## A bell at a friend's: friends/bells.gd. `n` is different each time, or iCloud would see nothing new.
+func ring(id: String, to: String, n: int) -> Dictionary:
+	return await _ask("ring", {"id": id, "to": to, "n": n})
+
+
 func remove(id: String) -> Dictionary:
 	return await _ask("unpublish", {"id": id})
 
@@ -111,7 +116,7 @@ func _on_apple(event: Dictionary) -> void:
 	match [event.get("e"), _asking[0]]:
 		["visited", "visit"]:
 			_answer = {"found": Friends.yes(event.get("found")), "text": str(event.get("text", "")), "saved": float(event.get("saved", 0.0))}
-		["published", "publish"], ["unpublished", "unpublish"]:
+		["published", "publish"], ["published", "ring"], ["unpublished", "unpublish"]:
 			_answer = {"done": true}
 		["cloud_failed", _]:
 			if event.get("about") == _asking[0]:

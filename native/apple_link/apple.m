@@ -4,11 +4,13 @@
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
+//          ring {id, to, n} | bells_look {} | bells_ask {} | bells_set {all: [{id, to, kind, text}]}
 //          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
 //          phone {} | open_file {} | touch {hard 0 to 1}
 // happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
+//          bells_may {may, asked}, whether the player lets the game show notifications | bells_set {ok, code} | bell_touched {kind}
 //          crafted {id, ok, open, shut, text}, the answer to the three about locks
 //          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
 //          shared {done, to} | share_failed | file {text, found, chosen}
@@ -19,6 +21,7 @@
 @import GameKit;
 @import AVFAudio;
 @import UniformTypeIdentifiers;
+@import UserNotifications;
 #if SHELLBOUND_CLOUDKIT
 @import CloudKit;
 #endif
@@ -517,6 +520,88 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		else tell(@"unpublished", @{@"id": name});
 	}];
 }
+
+// --- Notifications ---------------------------------------------------------------------------------------------------
+// Somebody who does something at a friend's rings a Bell: a record with a code that only the two know. Whoever lives there
+// has asked iCloud to tell their phone of it, in words made here. Apple sends it, so nothing of ours has to run anywhere.
+// Production takes a subscription only if one like it was made in Development and deployed. See docs/TESTFLIGHT.md.
+
+- (void)ring:(NSDictionary *)with {
+	NSString *name = with[@"id"];
+	CKRecord *record = [[CKRecord alloc] initWithRecordType:@"Bell" recordID:[[CKRecordID alloc] initWithRecordName:name]];
+	record[@"to"] = with[@"to"];
+	record[@"n"] = @([with[@"n"] longLongValue]);
+	CKModifyRecordsOperation *work = [[CKModifyRecordsOperation alloc] initWithRecordsToSave:@[record] recordIDsToDelete:nil];
+	work.savePolicy = CKRecordSaveAllKeys;
+	work.qualityOfService = NSQualityOfServiceUserInitiated;
+	work.modifyRecordsCompletionBlock = ^(NSArray *saved, NSArray *gone, NSError *error) {
+		if (error) {
+			NSError *inner = error.userInfo[CKPartialErrorsByItemIDKey][record.recordID];
+			[self cloudFailed:@"ring" id:name error:inner ?: error];
+		} else tell(@"published", @{@"id": name});
+	};
+	[self.homes addOperation:work];
+}
+
+- (void)bellsLook {
+	[UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *now) {
+		BOOL may = now.authorizationStatus == UNAuthorizationStatusAuthorized || now.authorizationStatus == UNAuthorizationStatusProvisional;
+		if (may) dispatch_async(dispatch_get_main_queue(), ^{ [UIApplication.sharedApplication registerForRemoteNotifications]; });
+		tell(@"bells_may", @{@"may": yes(may), @"asked": yes(now.authorizationStatus != UNAuthorizationStatusNotDetermined)});
+	}];
+}
+
+- (void)bellsAsk {
+	UNAuthorizationOptions what = UNAuthorizationOptionAlert | UNAuthorizationOptionSound;
+	[UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:what completionHandler:^(BOOL may, NSError *error) {
+		[self bellsLook];
+	}];
+}
+
+// All that this player wants to hear of. What is there already stays, and what is no longer wanted goes.
+- (void)bellsSet:(NSDictionary *)with {
+	NSMutableDictionary<NSString *, NSDictionary *> *wanted = [NSMutableDictionary new];
+	for (NSDictionary *one in with[@"all"]) wanted[one[@"id"]] = one;
+	CKDatabase *homes = self.homes;
+	[homes fetchAllSubscriptionsWithCompletionHandler:^(NSArray<CKSubscription *> *there, NSError *error) {
+		if (error) {
+			tell(@"bells_set", @{@"ok": @NO, @"code": @(error.code)});
+			return;
+		}
+		NSMutableArray<NSString *> *over = [NSMutableArray new];
+		for (CKSubscription *one in there) {
+			if (wanted[one.subscriptionID]) [wanted removeObjectForKey:one.subscriptionID];
+			else [over addObject:one.subscriptionID];
+		}
+		if (!wanted.count && !over.count) {
+			tell(@"bells_set", @{@"ok": @YES, @"code": @0});
+			return;
+		}
+		NSMutableArray<CKSubscription *> *fresh = [NSMutableArray new];
+		for (NSDictionary *one in wanted.allValues) {
+			CKQuerySubscription *bell = [[CKQuerySubscription alloc] initWithRecordType:@"Bell" predicate:[NSPredicate predicateWithFormat:@"to == %@", one[@"to"]]
+				subscriptionID:one[@"id"] options:CKQuerySubscriptionOptionsFiresOnRecordCreation | CKQuerySubscriptionOptionsFiresOnRecordUpdate];
+			CKNotificationInfo *says = [CKNotificationInfo new];
+			says.alertBody = one[@"text"];
+			says.soundName = @"default";
+			says.category = one[@"kind"];
+			bell.notificationInfo = says;
+			[fresh addObject:bell];
+		}
+		CKModifySubscriptionsOperation *work = [[CKModifySubscriptionsOperation alloc] initWithSubscriptionsToSave:fresh subscriptionIDsToDelete:over];
+		work.qualityOfService = NSQualityOfServiceUserInitiated;
+		// All of it can be said to have gone well with every single one refused, so each is asked about.
+		__block NSError *refused = nil;
+		work.perSubscriptionSaveBlock = ^(CKSubscriptionID name, CKSubscription *kept, NSError *why) {
+			if (why) refused = why;
+		};
+		work.modifySubscriptionsCompletionBlock = ^(NSArray *saved, NSArray *gone, NSError *failed) {
+			NSError *first = refused ?: [failed.userInfo[CKPartialErrorsByItemIDKey] allValues].firstObject ?: failed;
+			tell(@"bells_set", @{@"ok": yes(first == nil), @"code": @(first.code), @"why": first.localizedDescription ?: @""});
+		};
+		[homes addOperation:work];
+	}];
+}
 #endif
 
 @end
@@ -524,7 +609,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 // --- Opened by a link ----------------------------------------------------------------------------------------------
 
 // Godot hands on what iOS tells the app to whoever has put themselves on its list, but keeps no link itself.
-@interface AppleLinkOpened : NSObject <UIApplicationDelegate, UIWindowSceneDelegate>
+@interface AppleLinkOpened : NSObject <UIApplicationDelegate, UIWindowSceneDelegate, UNUserNotificationCenterDelegate>
 @end
 
 @implementation AppleLinkOpened
@@ -541,6 +626,27 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)links {
 	[self take:links];
+}
+
+// Whoever wants to hear of a touch on a notification has to say so before the app has started, or the one that starts it is
+// lost. The button shows when a notification is held down. A notification that comes while the game is in front isn't
+// shown, because nothing here says that it should be: the player sees for themselves.
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
+	UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+	center.delegate = self;
+	NSMutableSet *kinds = [NSMutableSet new];
+	NSDictionary *buttons = @{@"visit": @"Join them", @"gift": @"See the gift", @"page": @"Read it", @"yes": @"See who"};
+	for (NSString *kind in buttons) {
+		UNNotificationAction *button = [UNNotificationAction actionWithIdentifier:@"open" title:buttons[kind] options:UNNotificationActionOptionForeground];
+		[kinds addObject:[UNNotificationCategory categoryWithIdentifier:kind actions:@[button] intentIdentifiers:@[] options:UNNotificationCategoryOptionNone]];
+	}
+	[center setNotificationCategories:kinds];
+	return YES;
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center didReceiveNotificationResponse:(UNNotificationResponse *)response withCompletionHandler:(void (^)(void))done {
+	tell(@"bell_touched", @{@"kind": response.notification.request.content.categoryIdentifier ?: @""});
+	done();
 }
 
 @end
@@ -586,6 +692,10 @@ bool link_ask(const char *what, const char *with) {
 		@"publish": ^{ [side publish:more]; },
 		@"visit": ^{ [side visit:more]; },
 		@"unpublish": ^{ [side unpublish:more]; },
+		@"ring": ^{ [side ring:more]; },
+		@"bells_look": ^{ [side bellsLook]; },
+		@"bells_ask": ^{ [side bellsAsk]; },
+		@"bells_set": ^{ [side bellsSet:more]; },
 #endif
 	};
 	void (^act)(void) = all[name];

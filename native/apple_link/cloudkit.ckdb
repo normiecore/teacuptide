@@ -1,8 +1,17 @@
-// The one kind of record in the public database of iCloud.com.normiecore.shellbound: a copy of a home for friends to visit.
+// The two kinds of record in the public database of iCloud.com.normiecore.shellbound: a copy of a
+// home for friends to visit, and a bell that somebody rings at a friend's (game/friends/bells.gd). Only the bell has an index,
+// because iCloud needs one to know whom to tell. Whoever lists bells sees codes and numbers, and nothing about anybody.
 // Entered once in the CloudKit Console and deployed to Production, which TestFlight and App Store builds use.
 DEFINE SCHEMA
     RECORD TYPE HomeCopy (
         home BYTES,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+    RECORD TYPE Bell (
+        to STRING QUERYABLE,
+        n INT64,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

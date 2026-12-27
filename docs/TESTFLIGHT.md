@@ -53,9 +53,21 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
    the developer can read it too, so it counts as Gameplay Content and a User ID, used for how the app works and not for
    tracking. The game's own privacy page changes by itself when visits are on.
 
+**Notifications about friends** (`game/friends/bells.gd`). Needed once, before a build that has them.
+
+1. In CloudKit Console, Development: record type `Bell` with `to` (String) and `n` (Int(64)), and one index, `to`,
+   Queryable. The text of it is in `native/apple_link/cloudkit.ckdb`.
+2. **One subscription has to be made in Development before Deploy Schema Changes.** Otherwise Production refuses every one
+   with "attempting to create a subscription in a production container". The console shows no change for it, so deploy all
+   the same. A small page with CloudKit JS makes it: record type `Bell`, `to` equals something, on create and update.
+3. `scripts/check_apple_setup.py` turns on Push Notifications for the app ID. The next build needs a new profile, so sign
+   that one with the workflow's own signing.
+4. A phone never hears of what it did itself, and shows nothing while the game is in front. Try it on two phones with
+   different Apple Accounts, and put the game away on the one that should hear.
+
 **When somebody writes in to have their copy deleted.** In CloudKit Console > the container > Production > Records, public
 database: open the record `home-` followed by their code without spaces, note Created By, and delete it. Then delete every
-`HomeCopy` record with the same Created By, which are the copy of their home and the notes they left for friends.
+`HomeCopy` and `Bell` record with the same Created By, which are the copy of their home and the notes they left for friends.
 
 ## Each build
 

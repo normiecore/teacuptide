@@ -79,7 +79,7 @@ class Rough extends "res://tests/together_test.gd".Pretend:
 		if what in ["new_lock", "lock", "unlock"]:
 			shelf.on_way.append([0.05, self, PretendLock.answer(what, with)])
 			return true
-		if what not in ["publish", "visit", "unpublish"]:
+		if what not in ["publish", "visit", "unpublish", "ring"]:
 			return super.ask(what, with)
 		asked.append(what)
 		var id: String = with.id
@@ -91,8 +91,8 @@ class Rough extends "res://tests/together_test.gd".Pretend:
 			e = {"e": "visited", "id": id, "found": not had.is_empty(), "text": had.get("text", ""), "saved": had.get("saved", 0.0)}
 		elif not had.is_empty() and had.by != who:
 			e = {"e": "cloud_failed", "about": what, "id": id, "code": 10}
-		elif what == "publish":
-			shelf.records[id] = {"by": who, "text": with.text, "saved": shelf.clock.call()}
+		elif what in ["publish", "ring"]:
+			shelf.records[id] = {"by": who, "text": with.get("text", ""), "saved": shelf.clock.call()}
 			e = {"e": "published", "id": id}
 		else:
 			shelf.records.erase(id)
