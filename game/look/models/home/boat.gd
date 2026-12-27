@@ -266,14 +266,17 @@ static func _crook(m: MeshKit) -> void:
 
 
 ## Paper on thin ribs, with the light in it.
-static func _lantern(m: MeshKit) -> void:
+## Its paper has the colours of the flowers in it, one panel after the other.
+static func _lantern(m: MeshKit, tones := []) -> void:
 	m.stuff = "smooth"
 	m.glow = 0.95
 	m.surf(12, 10, func(u: float, v: float) -> Vector3:
 		var a := lerpf(0.30, PI - 0.30, v)
 		var r := 0.150 * sin(a) * (1.0 if roundi(v * 10.0) % 2 == 0 else 0.955)
 		return LIGHT + Vector3(cos(u * TAU) * r, cos(a) * 0.155, sin(u * TAU) * r),
-		func(_u: float, v: float, _p: Vector3) -> Color: return Color("ffdc9a").lerp(Color("f5a55c"), smoothstep(0.35, 1.0, v)), true)
+		func(u: float, v: float, _p: Vector3) -> Color:
+			var warm := Color("ffdc9a").lerp(Color("f5a55c"), smoothstep(0.35, 1.0, v))
+			return warm if tones.is_empty() else warm.lerp(Color(tones[(floori(u * 6.0) % 6) % tones.size()]), 0.25 + 0.35 * absf(v - 0.5) * 2.0), true)
 	m.glow = 0.0
 
 
@@ -290,7 +293,8 @@ static func _cap(m: MeshKit) -> void:
 
 static func own_look(thing: Dictionary) -> String:
 	var colors := SailBoat.sail(thing)
-	return "" if colors == SailBoat.USUAL or SailBoat.built(thing) < SailBoat.SAIL else ",".join(colors) + "|" + str(thing.get("skin", "") if thing.get("skin") != null else "")
+	var light := SailBoat.light(thing) if SailBoat.built(thing) >= SailBoat.LANTERN else []
+	return "" if colors == SailBoat.USUAL and light.is_empty() or SailBoat.built(thing) < SailBoat.SAIL else "%s|%s|%s" % [",".join(colors), str(thing.skin) if thing.get("skin") != null else "", ",".join(light)]
 
 
 static func own_mesh(id: String, own: String) -> ArrayMesh:
@@ -298,7 +302,7 @@ static func own_mesh(id: String, own: String) -> ArrayMesh:
 	var m := MeshKit.new(hash(SailBoat.ID))
 	m.rng.seed = hash(SailBoat.ID) + 1
 	_cradle(m)
-	_whole_hull(m, n)
+	_whole_hull(m, n, own.get_slice("|", 2).split(",", false))
 	for side: float in [-1.0, 1.0]:
 		_oar(m, Transform3D(Basis(Vector3.UP, side * 0.03) * Basis(Vector3.BACK, 0.02), Vector3(-0.72, 0.735, side * 0.20)))
 	if n >= SailBoat.SAIL:
@@ -310,7 +314,7 @@ static func own_mesh(id: String, own: String) -> ArrayMesh:
 	return m.mesh() if skin == "" else ObjectModels._dyed(m.mesh(), SailBoat.ID, skin)
 
 
-static func _whole_hull(m: MeshKit, n: int) -> void:
+static func _whole_hull(m: MeshKit, n: int, light := []) -> void:
 	_hull(m)
 	_rails(m)
 	_inside(m)
@@ -319,18 +323,18 @@ static func _whole_hull(m: MeshKit, n: int) -> void:
 		_mast(m)
 	if n >= SailBoat.LANTERN:
 		_crook(m)
-		_lantern(m)
+		_lantern(m, light)
 		_cap(m)
 
 
 ## One piece of it on the water: "hull" with whatever stands still on it, "sail" or "oar".
 static func afloat(what: String, thing: Dictionary) -> ArrayMesh:
 	var skin := str(thing.skin) if thing.get("skin") != null else ""
-	var key := "%s:%d:%s:%s" % [what, SailBoat.built(thing), ",".join(SailBoat.sail(thing)), skin]
+	var key := "%s:%d:%s:%s:%s" % [what, SailBoat.built(thing), ",".join(SailBoat.sail(thing)), skin, ",".join(SailBoat.light(thing))]
 	if not _made.has(key):
 		var m := MeshKit.new(hash(SailBoat.ID))
 		match what:
-			"hull": _whole_hull(m, SailBoat.built(thing))
+			"hull": _whole_hull(m, SailBoat.built(thing), SailBoat.light(thing))
 			"sail":
 				_spars(m)
 				_sail(m, SailBoat.sail(thing))

@@ -3,11 +3,15 @@ extends RefCounted
 ## The rules for cooking and eating. Any mix makes something, eating only ever helps, and nobody is ever hungry.
 ## Saved in state.kitchen as {dishes: {id: bowls}, recipes_utc: {id: first made}, fed_until_utc, hot_until_utc,
 ## last: the dish eaten last, last_good: what that one added, good_utc: {what: until when}}. The last three are missing until something is eaten.
+## Jam in a jar of the player's own keeps that jar in jars: [{dish, left: jars of jam from it that are still in the satchel, item: the jar}].
+## It comes back once they have gone.
 
 const MOST := 3  ## Things in the pot at once.
 const FED := 4.0 * 3600.0
 const HOT := 3600.0
 const BY_FIRE := 900.0
+const JAM := {"fruit": 3, "glass": 1, "jars": 2}  ## What goes in, any fruit will do, and how many jars come of it.
+const JAR := "clay_jar"
 const GOODS := ["stew", "greens", "drink", "sweet"]  ## What a meal can add, by the kind of dish. What each does is asked for with `does`.
 const GREENS_CARE := 0.5  ## What watering takes off after greens.
 const FED_CARE := 1.0 / 3.0  ## What watering takes off when fed, instead of a quarter.
@@ -19,6 +23,7 @@ static var _dishes := {}
 static func ensure(sim: Sim) -> void:
 	if not sim.state.has("kitchen"):
 		sim.state.kitchen = {"dishes": {}, "recipes_utc": {}, "fed_until_utc": null, "hot_until_utc": null}
+	_jars_back(sim)
 
 
 static func dishes() -> Dictionary:
@@ -118,6 +123,92 @@ static func cook(sim: Sim, what: Array, now: float, oven := false) -> String:
 	return dish
 
 
+# --- Jam --------------------------------------------------------------------------------------------------------------
+
+
+static func is_fruit(content: Content, id: String) -> bool:
+	return is_edible(content, id) and "fruit" in content.plants.get(id, {}).get("tags", [])
+
+
+## How many fruit there are for jam, all together.
+static func fruit(sim: Sim) -> int:
+	return larder(sim).filter(func(id: String) -> bool: return is_fruit(sim.content, id)).reduce(func(sum: int, id: String) -> int: return sum + int(sim.state.bag.gifts[id]), 0)
+
+
+## What it could be kept in now: JAR for one of the player's own, which comes back, "glass", or "".
+static func kept_in(sim: Sim) -> String:
+	if not Layered.could_be(sim, [JAR]).is_empty():
+		return JAR
+	return "glass" if int(sim.state.bag.materials.get("glass", 0)) >= int(JAM.glass) else ""
+
+
+## Which jam it is goes by the colour of most of the fruit, and by the first of them if there is one of each.
+static func jam_from(what: Array) -> String:
+	var best := ""
+	var most := 0
+	for id: String in dishes():
+		var here := what.filter(func(f: String) -> bool: return f in dishes()[id].get("jam", []))
+		if here.size() > most or here.size() == most and most > 0 and what.find(here[0]) < what.find(what.filter(func(f: String) -> bool: return f in dishes()[best].jam)[0]):
+			most = here.size()
+			best = id
+	return best
+
+
+## Boils three fruit down into jam, in a jar of their own or with sea glass for the jars. Returns the dish, or "".
+static func make_jam(sim: Sim, what: Array, now: float) -> String:
+	var keeps := kept_in(sim)
+	var dish := jam_from(what)
+	if keeps == "" or dish == "" or what.size() != int(JAM.fruit) or not what.all(func(id: String) -> bool: return is_fruit(sim.content, id) and int(sim.state.bag.gifts.get(id, 0)) >= what.count(id)):
+		return ""
+	for id: String in what:
+		sim.give_away(id)
+	var k: Dictionary = sim.state.kitchen
+	var n := int(JAM.jars) + Wardrobe.more_bowls(sim)
+	if keeps == JAR:
+		var jar: Dictionary = Layered.could_be(sim, [JAR])[0]
+		var stored: Array = sim.state.bag.stored_items
+		stored.remove_at(stored.find_custom(func(i: Dictionary) -> bool: return is_same(i, jar)))
+		k.get_or_add("jars", []).append({"dish": dish, "left": bowls(sim, dish) + n, "item": jar})
+	else:
+		sim.state.bag.materials.glass = int(sim.state.bag.materials.glass) - int(JAM.glass)
+	k.dishes[dish] = bowls(sim, dish) + n
+	if not k.recipes_utc.has(dish):
+		k.recipes_utc[dish] = now
+		sim._event("cooked", dish, now)
+	sim.mark_seen("cooked")
+	sim.dirty = true
+	return dish
+
+
+## A jar whose jam has all gone is in the satchel again, as it was. Older jam of the same kind goes first.
+static func _jars_back(sim: Sim) -> void:
+	var jars: Variant = sim.state.kitchen.get("jars")
+	if not jars is Array:
+		return
+	for each: Dictionary in jars.duplicate():
+		if int(each.left) <= 0 or bowls(sim, each.dish) == 0:
+			jars.erase(each)
+			sim.state.bag.stored_items.append(each.item)
+			sim.dirty = true
+	if jars.is_empty():
+		sim.state.kitchen.erase("jars")
+
+
+static func mend_jars(k: Dictionary, said: PackedStringArray) -> void:
+	if not k.has("jars"):
+		return
+	if not k.jars is Array:
+		said.append("kitchen.jars")
+		k.erase("jars")
+		return
+	Mend._only(k.jars, "kitchen.jars", said, func(j: Variant) -> bool: return j is Dictionary and j.get("item") is Dictionary and j.item.get("id") is String)
+	for each: Dictionary in k.jars:
+		Mend._thing(each.item, said)
+		if not each.get("dish") is String or not Mend.is_number(each.get("left")):  # The jar is worth more than when it was due back.
+			said.append("kitchen.jars.left")
+			each.merge({"dish": "", "left": 0}, true)
+
+
 static func bowls(sim: Sim, dish: String) -> int:
 	return int(sim.state.kitchen.dishes.get(dish, 0))
 
@@ -131,6 +222,10 @@ static func take_bowl(sim: Sim, dish: String) -> bool:
 		sim.state.kitchen.dishes.erase(dish)
 	else:
 		sim.state.kitchen.dishes[dish] = left
+	for each: Dictionary in sim.state.kitchen.get("jars", []):
+		if each.dish == dish:
+			each.left = int(each.left) - 1
+	_jars_back(sim)
 	sim.dirty = true
 	return true
 

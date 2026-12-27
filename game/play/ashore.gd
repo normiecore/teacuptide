@@ -130,6 +130,7 @@ func _bring_life(shore: Shore) -> void:
 
 func _finish(shore: Shore) -> void:
 	shore.show_revive(game.sim, game.clock.now())
+	game.wild.show_fruit(shore)  # Trees that have only just come up bear, too.
 	game.field.lay_out(shore)
 	if land().is_far:  # What has just been put there is as far off as the rest, and throws no shadow that anyone sees.
 		shore.set_far(true)
@@ -1022,6 +1023,8 @@ func _look_at(tile: Vector2i) -> void:
 	for part: Shore in game.shore.grounds():
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
 		if not lines.is_empty():
+			if game.wild.touched_fruit(part, tile):  # What lies beside it says enough.
+				return
 			var foot: Vector3 = game.shore.global_transform * game.shore.at(tile)
 			_say_with(lines, game.wild.touched_tree(part, _tree_on(part, tile), foot, LOW.get(part.kinds[tile], 2.6)))
 			return

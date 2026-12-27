@@ -80,14 +80,14 @@ static func _rocks(shore: Shore, nature: Nature) -> void:
 static func _palms(shore: Shore, nature: Nature) -> void:
 	for t: Vector2i in [Vector2i(16, 9), Vector2i(16, 12), Vector2i(16, 13)]:  # Under the two that lean over from the rest of the beach.
 		_solid(shore, t, "palm")
+	shore.bears_on[Vector2i(16, 9)] = "tree_15_9"
 	for p: Array in [[Vector2(10.5, -1.5), Vector3(1.5, 5.0, 1.2)], [Vector2(12.5, -4.5), Vector3(0.6, 6.0, -0.5)], [Vector2(21.5, -3.5), Vector3(-1.6, 4.9, 1.0)], [Vector2(22.5, -4.5), Vector3(0.7, 5.6, -0.4)]]:
 		var foot := Vector3(p[0].x, shore.floor_at(p[0].x, p[0].y), p[0].y)
-		Near._palm(nature, foot, p[1])
+		Near._palm(nature, foot, p[1], shore)
 		_solid(shore, Shore.tile_under(foot.x, foot.z), "palm")
 	for c: Vector2 in [Vector2(9.5, -5.5), Vector2(17.5, -5.5)]:
 		var foot := Vector3(c.x, shore.floor_at(c.x, c.y), c.y)
-		BeachModels.pandanus(nature.tall, foot, 1.1)
-		nature.stands(foot)
+		Near._pandanus(shore, nature, foot, 1.1)
 		_solid(shore, Shore.tile_under(foot.x, foot.z), "pandanus")
 
 

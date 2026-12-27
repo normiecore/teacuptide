@@ -25,7 +25,6 @@ extends RefCounted
 
 ## What the rest of the game asks of anything it can make, taken from the first stage.
 static func prepare(objects: Dictionary) -> void:
-	SailBoat.prepare(objects)
 	for id: String in objects:
 		var about: Dictionary = objects[id]
 		if about.has("stages"):
@@ -160,6 +159,7 @@ static func put_in(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 		var done := "%s:%d" % [thing.id, thing.built]
 		Loft.raise(sim, thing)
 		BathHouse.lay(sim, thing)
+		SailBoat.hang(sim, thing)
 		sim.mark_seen("built:" + done)
 		sim.dirty = true
 		sim.happened.emit("built", done)

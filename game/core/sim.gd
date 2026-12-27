@@ -123,6 +123,7 @@ func _furnish(now: float) -> void:
 	Swap.ensure(self)
 	Wild.ensure(self)
 	Cuttings.ensure(self)
+	WildFruit.ensure(self)
 	Brought.ensure(self)
 	MakeSpace.ensure(self)
 	Kin.ensure(self)

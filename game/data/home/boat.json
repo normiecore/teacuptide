@@ -3,7 +3,7 @@
  "stages": [
   {"name": "The hull", "about": "You can row out from here, and see your home from the water.", "cost": {"planks": 8, "rope": 2}},
   {"name": "Mast and sail", "about": "It goes out to the deep water, where other fish are.", "cost": {"planks": 3, "rope": 3, "cloth": 3}},
-  {"name": "The lantern", "about": "You can go out after dark.", "cost": {"copper": 2, "rope": 1, "wax": 2, "glass": 2}, "after": [{"been": "sounding_caves"}, {"been": "washing_cove"}, {"been": "grass_shoulder"}]}],
+  {"name": "The lantern", "about": "You can go out after dark.", "cost": {"copper": 2, "rope": 1, "paper_lantern": 1}, "after": [{"been": "sounding_caves"}]}],
  "about": "It stands with its nose to the sea, like somebody by the door with their coat on.",
  "idea": "We live on something enormous in the middle of the sea, and we've never once been out to look at it. That would take a boat.",
  "try": {"goal": "Go out in the boat", "say": "Touch the boat and it goes down to the water. I'll mind the garden.", "stuck": "The boat is in the garden. Touch it, and you're off."}}

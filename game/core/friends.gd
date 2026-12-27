@@ -304,7 +304,7 @@ static func tidy_worn(worn: Variant, slots: Array) -> Dictionary:
 	for slot: String in slots:
 		var w: Variant = _group(worn).get(slot)
 		if w is Dictionary and w.get("id") is String and Wardrobe.garments().has(w.id) and Wardrobe.about(w.id).slot == slot:
-			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
+			out[slot] = {"id": w.id, "dye": Knitted.tidy(w.get("dye")) if Knitted.is_knitted(w.id) else Tailoring.tidy(w.id, w.dye) if w.get("dye") is String and Tailoring.is_code(w.dye) else w.dye if w.get("dye") is String and Wardrobe.dyes().has(w.dye) else ""}
 	return out
 
 
@@ -404,9 +404,9 @@ static func story_of(thing: Dictionary) -> Dictionary:
 		out.skin = thing.skin
 	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
 		out.other = true
-		var woven := Weaving.tidy(thing.get("woven"))
-		if not woven.is_empty():
-			out.woven = woven
+	var woven := Weaving.tidy(thing.get("woven"))
+	if not woven.is_empty():
+		out.woven = woven
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look
@@ -464,6 +464,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 		out.merge(BathHouse.tidy(look))
 	if thing.get("id") == SailBoat.ID and look.has("sail"):
 		out.sail = SailBoat.sail(thing)
+	if thing.get("id") == SailBoat.ID and not SailBoat.light(thing).is_empty():
+		out.light = SailBoat.light(thing)
 	if thing.get("id") in Shelf.FINDS or SeaFinds.is_big(str(thing.get("id"))):  # What each part of it was mended with, and who lives there.
 		for part: Dictionary in SeaFinds.parts(thing.id):
 			if part.of.has(look.get(part.part)):
@@ -766,6 +768,8 @@ static func _tidy_clothes(list: Variant) -> Array:
 			"line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
 		if Knitted.is_knitted(w.id):
 			one.runs = Knitted.read(Knitted.code(w)) if _are_runs(w.get("runs")) else []
+		elif Tailoring.could_be(w.id):
+			one.merge(Tailoring.tidy_item(w))
 		match w.at:
 			"line": one.merge({"line_uid": whole(w.get("line_uid")), "peg": clampi(whole(w.get("peg")), 0, Wardrobe.PEGS.values().max() - 1)}, true)
 			"scarecrow": one.line_uid = whole(w.get("line_uid"))

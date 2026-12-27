@@ -11,6 +11,8 @@ const HUM := [0, 4, 7, 4, 9, 7]
 
 var game: Node
 var pot: Array[String] = []  ## What has been put in and not yet cooked.
+var jam := false  ## Whether what goes in is for jam: three fruit, and something to keep it in.
+var _own_jar := false  ## Whether that went into a jar of the player's.
 var _fire := -1  ## The fire being cooked on.
 var _left := 0.0  ## Seconds of cooking still to go, or 0.
 var _dish := ""
@@ -67,8 +69,14 @@ func stop() -> void:
 	_left = 0.0
 	_bites = 0.0
 	_then = Callable()
-	pot.clear()
+	leave_pot()
 	game.person.hold_bowl(game.look, null)
+
+
+## Nothing is in it any more, and it is for anything again.
+func leave_pot() -> void:
+	pot.clear()
+	jam = false
 
 
 # --- The fire ---------------------------------------------------------------------------------------------------------
@@ -84,7 +92,7 @@ func touch_fire(fire: Dictionary) -> void:
 		_fire = int(fire.uid)
 		if game.sim.is_on(fire):
 			if not game.together.sharing_pot():
-				pot.clear()
+				leave_pot()
 			game.satchel.open("cooking")
 			if Kitchen.larder(game.sim).is_empty():
 				game.hud.say(game.words.home.no_food, 4.5)
@@ -115,7 +123,7 @@ func start_with(id: String) -> void:
 			_switch(there)
 		_fire = uid
 		if not game.together.sharing_pot():  # Begun meanwhile.
-			pot.clear()
+			leave_pot()
 		game.satchel.open("cooking")
 		if game.hud.cloth.open and id in Kitchen.larder(game.sim) and pot.size() < Kitchen.MOST:
 			pot.append(id)
@@ -145,12 +153,15 @@ func fill(cloth: Cloth) -> void:
 	var thumbs: Dictionary = game.hud.thumbs
 	if not pot.is_empty() and not game.together.sharing_pot():  # What a friend has put in is for everybody's bowl.
 		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("satchel"), "under": "%d in the %s" % [pot.size(), "oven" if _at_oven() else "pot"], "name": "Take it back"})
+	elif jam:
+		cloth.things.append({"kind": "empty", "id": "empty", "picture": thumbs.get("fire_ring"), "under": "", "name": game.words.jam.leave})
 	if pot.size() < Kitchen.MOST:
 		for id: String in Kitchen.larder(sim):
 			var left := int(sim.state.bag.gifts[id]) - pot.count(id)
-			if left > 0:
+			if left > 0 and (not jam or Kitchen.is_fruit(sim.content, id)):
 				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.left(1).to_upper() + game.content.plants[id].gift.substr(1)})
-	if pot.is_empty():
+	if pot.is_empty() and not jam:
+		_add_jam(cloth)
 		var fresh := Kitchen.untried(sim, _at_oven())
 		if not fresh.is_empty() and sim.seen("cooked"):
 			cloth.things.append({"kind": "new", "id": "new", "picture": thumbs.get("gift:" + fresh[0]), "under": " + ".join(fresh.map(_word)), "name": "Try new"})
@@ -158,8 +169,32 @@ func fill(cloth: Cloth) -> void:
 		cloth.things.append({"kind": "out", "id": "out", "picture": thumbs.get("fire_ring"), "under": "", "name": "Put it out"})
 
 
+## Jam lies there once somebody has cooked, has the fruit for it or has made some before, and knows of something to keep it in.
+func _add_jam(cloth: Cloth) -> void:
+	var sim: Sim = game.sim
+	if _at_oven() or game.together.sharing_pot() or not sim.seen("cooked"):
+		return
+	var made := Kitchen.known(sim).filter(func(id: String) -> bool: return Kitchen.about(id).has("jam"))
+	var keeps := Kitchen.kept_in(sim)
+	var enough := Kitchen.fruit(sim) >= int(Kitchen.JAM.fruit)
+	if made.is_empty() and not enough or keeps == "" and "glass" not in Materials.shown(sim):
+		return
+	var says: Dictionary = game.words.jam
+	var glass: String = says.glass % int(Kitchen.JAM.glass)
+	var thing := {"kind": "jam", "id": "jam", "picture": picture("jam_red" if made.is_empty() else made[0]), "name": says.name,
+		"under": (says.price as String).format({"n": int(Kitchen.JAM.fruit), "what": says.own if keeps == Kitchen.JAR else glass})}
+	if not enough:
+		thing.short = says.fruit % int(Kitchen.JAM.fruit)
+	elif keeps == "":
+		thing.short = glass
+		thing.from = "glass"
+	cloth.things.append(thing)
+
+
 ## The button over the tray, once there is something in the pot. It names a dish that has been made before.
 func offer() -> Dictionary:
+	if jam:
+		return {"says": game.words.jam.says[mini(pot.size(), 2)], "short": true}
 	if pot.is_empty():
 		return {}
 	var known := Kitchen.dish_from(pot, _at_oven())
@@ -224,6 +259,9 @@ func is_baked(dish: String) -> bool:
 ## What goes in it, and where.
 func made_from(dish: String) -> String:
 	var from: Array = Kitchen.about(dish).from
+	if Kitchen.about(dish).has("jam"):  # Of these, only what has been picked here.
+		var some: Array = Kitchen.about(dish).jam.filter(func(id: String) -> bool: return UsesOf.has_had(game.sim, id))
+		return (game.words.recipes.jam as String).format({"what": Content.listed((some if not some.is_empty() else Kitchen.about(dish).jam.slice(0, 1)).map(_word), "or")})
 	if from.is_empty():
 		return game.words.recipes.get("islands_%d" % int(Kitchen.about(dish).get("islands", 0)), game.words.recipes.any)
 	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
@@ -306,6 +344,10 @@ func act(thing: Dictionary) -> void:
 			game.satchel.fill()
 			if pot.size() >= Kitchen.MOST:
 				start(true, game.satchel.many)
+		"jam":
+			jam = true
+			game.satchel.fill()
+			game.hud.say(game.words.jam.choose, 4.0)
 		"recipe":
 			pot.assign(Kitchen.about(thing.id).from)
 			for i in pot.size():
@@ -317,6 +359,8 @@ func act(thing: Dictionary) -> void:
 				_toss(pot[i], i)
 			start()
 		"empty":
+			if pot.is_empty():
+				jam = false
 			pot.clear()
 			game.satchel.fill()
 		"out":
@@ -349,13 +393,16 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 
 ## How many times over there is enough picked for what is in the pot. With a friend at it, once.
 func most() -> int:
-	if pot.is_empty() or game.together.sharing_pot():
+	if pot.is_empty() or jam or game.together.sharing_pot():
 		return 1
 	return pot.map(func(id: String) -> int: return int(game.sim.state.bag.gifts.get(id, 0)) / pot.count(id)).min()
 
 
 ## `times` cooks the same again and again in one go.
 func start(by_hand := true, times := 1) -> void:
+	if jam and pot.size() < int(Kitchen.JAM.fruit):
+		game.hud.say(game.words.jam.choose, 4.0)
+		return
 	game.hud.cloth.open = false
 	var there: Array[String] = []  # What was put in may have been given away since.
 	for id: String in pot:
@@ -363,10 +410,11 @@ func start(by_hand := true, times := 1) -> void:
 			there.append(id)
 	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
-	_dish = Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
-	for i in times - 1:
+	_own_jar = jam and Kitchen.kept_in(game.sim) == Kitchen.JAR
+	_dish = Kitchen.make_jam(game.sim, pot, game.clock.now()) if jam else Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
+	for i in 0 if jam else times - 1:
 		Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
-	pot.clear()
+	leave_pot()
 	if _dish == "":
 		return
 	if _at_oven():  # It has done what it is for, so Nipper need not suggest it any more.
@@ -487,7 +535,9 @@ func _serve() -> void:
 		line += " " + game.words.home.eat_it
 	elif _new:
 		line += " " + Kitchen.about(_dish).get("say", "")
-	game.hud.say(line, 4.5 if _new or not game.sim.seen("ate") else 2.4)
+	if _own_jar:
+		line += " " + game.words.jam.jar_back
+	game.hud.say(line, 4.5 if _new or _own_jar or not game.sim.seen("ate") else 2.4)
 
 
 # --- Eating -----------------------------------------------------------------------------------------------------------

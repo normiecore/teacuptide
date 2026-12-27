@@ -48,7 +48,7 @@ func rules() -> void:
 	check(not Fishing.is_giant({"id": "southern_bluefin_tuna", "cm": 180.0, "place": Fishing.DEEP}), "nobody that long is carried home from a boat")
 	var stages := Stages.of(main.content, "sail_boat")
 	check(stages.size() == 3 and ("cloth" in Materials.ALL) == stages[1].cost.has("cloth"), "the sail is of cloth as soon as there is any: %s" % [stages[1].cost])
-	check(main.content.objects.has("paper_lantern") == stages[2].cost.has("paper_lantern"), "and the lantern of paper: %s" % [stages[2].cost])
+	check(stages[2].cost.has("paper_lantern"), "and the lantern of paper")
 	for level: String in Content.ROOM_RECTS:
 		s.state.home.terraces = [level]
 		check(not s.can_place("sail_boat", Content.ROOM_RECTS[level].position, 0), "it doesn't go into a %s" % level)
@@ -77,6 +77,11 @@ func broken() -> void:
 	SailBoat.weave(sim, b, {"cloth": 2})
 	check(b.look.woven == ["ginger", "pigface"] and SailBoat.sail(b).size() == 2, "what goes in later adds its own colours: %s" % [b.look])
 	check(Friends._tidy_look(b).get("sail") == b.look.sail, "friends see it")
+	b.parts = [{"id": "paper_lantern", "parts": [{"id": "gift:pigface"}, {"id": "gift:ginger"}]}]
+	SailBoat.hang(sim, b)
+	b.built = 3
+	check(SailBoat.light(b).size() == 2 and Friends._tidy_look(b).get("light") == b.look.light and file.own_look(b).count("|") == 2, "its lantern has the colours of its flowers: %s" % [b.look])
+	check(ObjectModels.get_mesh("sail_boat", FurnitureModels.dye_of(b)).get_surface_count() == 1, "and is drawn in one piece with the rest")
 	Mend._thing({"id": "sail_boat", "look": {"sail": 4, "woven": [2]}}, PackedStringArray())
 	sim.state.cloth = usual if usual != null else []
 
@@ -106,7 +111,7 @@ func built_by_hand() -> void:
 		for m: String in cost:
 			if Stages.is_part(m):
 				for i in int(cost[m]):
-					sim.state.bag.stored_items.append({"id": m, "from_place": "long_sand", "skin": null})
+					sim.state.bag.stored_items.append({"id": m, "from_place": "long_sand", "skin": null}.merged({"parts": [{"id": "gift:pigface"}, {"id": "gift:ginger"}]} if m == "paper_lantern" else {}))
 			else:
 				sim.state.bag.materials[m] = int(cost[m])
 		await until(func() -> bool: return token("build") >= 0 and main.arrange.token_at(main.arrange.tokens[token("build")].at) >= 0, "Build on lies beside it")

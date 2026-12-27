@@ -9,7 +9,7 @@ extends RefCounted
 ## When its wall goes, or gets a window or a door just there, it goes into the satchel (`astray`).
 
 const MARK := "hung_"
-const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf"]  ## What stands on a floor and can hang as well.
+const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf", "paper_lantern"]  ## What stands on a floor and can hang as well.
 const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook"]  ## What never does anything else.
 const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
 const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
@@ -35,7 +35,7 @@ static func add_to(objects: Dictionary) -> void:
 	for id: String in CAN:
 		if objects.has(id):
 			var one: Dictionary = objects[id].duplicate()
-			for part: String in ["day", "after", "idea", "try", "about", "short"]:  # It is learnt, suggested and told of once.
+			for part: String in ["day", "turn", "after", "idea", "try", "about", "short", "or", "parts"]:  # It is learnt, suggested and told of once.
 				one.erase(part)
 			objects[MARK + id] = one.merged({"id": MARK + id, "found": true, "cost": {}, "size": [1, 1], "tags": objects[id].tags + ["wall"]}, true)
 	if objects.has("mirror"):  # Its usual name is that of one on feet.

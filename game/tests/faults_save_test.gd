@@ -414,7 +414,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -480,6 +480,8 @@ func _lived_in() -> Dictionary:
 	var stems := [{"id": "ginger", "turn": 0.4, "lean": 0.3, "long": 0.4, "bend": 0.1}, {"id": "k_blue_feather", "turn": 2.0, "lean": 1.0, "long": 0.1, "bend": -0.5}]
 	shelf.pots[0].thing.look.stems = stems.duplicate(true)
 	h.bag.stored_items.append({"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("bowl", "japan"), "glaze": "white", "ware": "tobikanna"}).merged({"stems": stems.duplicate(true)})})
+	h.bag.stored_items.append({"id": "paper_lantern", "from_place": "long_sand", "skin": null, "parts": [{"id": "gift:pigface"}, {"id": "gift:ginger"}]})
+	h.bag.stored_items.append({"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "woven": ["ginger", "white"], "parts": [{"id": "clay_cup", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("cup"), "glaze": "white"})}, {"id": "clay_plate", "from_place": "long_sand", "skin": null}]})
 	h.flowers = {"stems": 12, "back": {"pigface": 2}}
 	var laid: Dictionary = h.home.items[h.home.items.find_custom(func(i: Dictionary) -> bool: return i.id in Meals.TABLES)]
 	laid.look = (laid.look if laid.get("look") is Dictionary else {}).merged({"tea": {"id": "tea_tray", "from_place": "long_sand", "skin": "pigface"}}, true)
@@ -499,16 +501,18 @@ func _lived_in() -> Dictionary:
 	h.fruits = {"own": ["mango", "fig"], "visit": 3, "gave": true}
 	h.swaps = {"waiting": [{"id": "00ab00ab00ab00ab", "gave": [{"kind": "material", "id": "glass", "many": 2}], "want": [{"kind": "seed", "id": "taro", "many": 1}], "t_utc": now - 50.0}], "done": [{"id": "10ab00ab00ab00ab", "gift": {"kind": "seed", "id": "taro"}, "t_utc": now - 60.0}]}
 	h.cuttings = {"middle": {"boronia": {"back_utc": now + 500.0}}, "river_mouth": {"beach_hibiscus": {"back_utc": now - 60.0}}}
+	h.wild_fruit = {"long_sand": {"tree_14_11": {"back_utc": now + 500.0}, "tree_1_0": {"back_utc": now - 60.0}}, "dunes": {"tree_13_8": {"back_utc": now + 900.0}}}
 	h.brought = {"norris": {"id": "coast_rosemary", "place": "sounding_caves", "given_utc": now - 90000.0, "heard": true}, "monty": {"id": "blue_glory", "place": "green_pool", "given_utc": now - 50.0, "heard": false}}
 	h.wild = {"long_sand": {"patch_flower": {"t": now - 60.0, "grows_utc": now + 500.0}}, "river_mouth": {"patch_grass": {"t": now - 60.0, "grows_utc": null}, "tree_0_6": {"t": now - 60.0, "grows_utc": null},
 		"tree_14_12": {"t": now - 60.0, "grows_utc": now + 500.0, "own": "taro"}, "patch_flower": {"t": now - 60.0, "grows_utc": null, "own": "lilly_pilly", "grown": true},
-		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}}}}
+		"tree_4_12": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "table", "from_place": "long_sand", "skin": null, "turn": 1, "holds": {"kind": "keepsake", "id": "float"}}},
+		"tree_1_3": {"t": now - 60.0, "grows_utc": null, "thing": {"id": "picnic_hamper", "from_place": "long_sand", "skin": null, "turn": 1, "on": true, "woven": ["ginger"], "parts": [{"id": "clay_cup"}, {"id": "clay_bowl"}], "holds": {"kind": "dish", "id": "jam"}}}}}
 	h.paintings = [{"id": "p1", "w": 24, "h": 18, "dabs": "AAAA"}]
 	h.paintings_made = 1
 	h.album = {"next": 3, "cards": [{"uid": 1, "t": now - 90.0, "what": "ride", "who": ["crab:1", "crab:2"], "words": "The best seat", "place": "home", "again": "{}"},
 		{"uid": 2, "t": now - 60.0, "what": "habit", "who": ["wild:gecko"], "words": "Something in its eye", "place": "long_sand", "again": ""}]}
 	h.colours = ["pigface", "banksia"]
-	h.kitchen.merge({"last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
+	h.kitchen.merge({"jars": [{"dish": "jam_red", "left": 2, "item": {"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"})}}], "last": "ginger_tea", "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
@@ -523,6 +527,8 @@ func _lived_in() -> Dictionary:
 	h.wardrobe.items.append({"uid": 880, "id": "knit_cowl", "dye": null, "runs": [["ginger", 20], ["silk.moonflower", 16]], "at": "friend", "who": "animal:1", "given_utc": now - 5000.0, "thanked": false, "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	h.wardrobe.loved = ["biscuit"]
 	h.wardrobe.items[-1].first_dye = "sea_daisy"
+	h.wardrobe.items.append({"uid": 881, "id": "winter_coat", "dye": null, "woven": ["taro", "white"], "buttons": "clay", "lining": [["wool", 25], ["silk.ginger", 15]], "at": "line", "line_uid": 1, "peg": 3, "hung_utc": now - 50.0, "worn_utc": null})
+	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
 	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}

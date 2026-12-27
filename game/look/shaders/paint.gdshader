@@ -300,7 +300,8 @@ void light() {
 		col += (al * lamp_.w + coat * 0.8 * near * shine) * vec3(1.0, 0.50, 0.18) * 1.7 * g_night;
 	}
 	float dark = smoothstep(0.1, 0.7, g_night);
-	if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
+	if (extra.y > 1.0) col = mix(col, al * vec3(3.4, 2.7, 2.1), (extra.y - 1.0) * dark);  // Lit from behind: the light has the colour of the paper it comes through.
+	else if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
 	if (extra.y < 0.0 && extra.y > -1.5) col = mix(col, vec3(0.16, 0.75, 1.0), -extra.y * dark);
 	if (world_pos.y < wet_below) col = mix(col, sea_, clamp((wet_below - world_pos.y) * 0.55, 0.0, 0.85));
 	col = tone(col);

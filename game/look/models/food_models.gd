@@ -6,7 +6,7 @@ const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_k
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
 const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
-	"crumble", "cake", "honey"]
+	"crumble", "cake", "honey", "jam"]
 const FOOD := Color(1.0, 0.0, 0.0)
 const BITS := Color(0.0, 0.0, 1.0)
 const CREAM_STRAW := Color("f2e6cc")
@@ -102,6 +102,8 @@ static func _form(m: MeshKit, id: String) -> void:
 		_cup(m, 0.17 if id == "tea" else 0.23, FOOD, Color("6fa0a8") if id == "tea" else Color("d98a5a"))
 	elif id in ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey"]:
 		_plate(m)
+	elif id == "jam":
+		pass  # It stands in its own jar.
 	else:
 		_clay(m, leaf if id == "salad" else BITS if id == "sweets" else FOOD)
 	match id:
@@ -214,6 +216,25 @@ static func _form(m: MeshKit, id: String) -> void:
 			m.xf = Transform3D.IDENTITY
 			m.tube([Vector3(0.088, 0.045, -0.055), Vector3(0.088, 0.060, -0.055), Vector3(0.088, 0.150, -0.055), Vector3(0.088, 0.170, -0.055)], [0.046, 0.058, 0.058, 0.046], FOOD, 12, 6)
 			m.ball(Vector3(0.088, 0.178, -0.055), Vector3(0.060, 0.022, 0.060), BITS, 12, 5)
+		"jam":  # A round jar with a cloth tied over it.
+			m.xf = Transform3D(Basis.IDENTITY, Vector3(0, 0.045 if _bare else 0.0, 0))
+			m.surf(18, 7, func(u: float, v: float) -> Vector3:
+				var r: float = [0.0, 0.080, 0.100, 0.108, 0.106, 0.092, 0.076, 0.076][roundi(v * 7)]
+				var y: float = [0.0, 0.0, 0.022, 0.070, 0.125, 0.160, 0.176, 0.200][roundi(v * 7)]
+				return Vector3(cos(u * TAU) * r, y, sin(u * TAU) * r), FOOD, true)
+			m.surf(28, 5, func(u: float, v: float) -> Vector3:
+				var r: float = [0.0, 0.070, 0.088, 0.084, 0.118, 0.134][roundi(v * 5)]
+				var y: float = [0.222, 0.220, 0.206, 0.182, 0.164, 0.150][roundi(v * 5)]
+				var fold := 1.0 + 0.10 * smoothstep(0.6, 1.0, v) * cos(u * TAU * 7.0)
+				return Vector3(cos(u * TAU) * r * fold, y, sin(u * TAU) * r * fold), BITS, false)
+			var string := []
+			var thick := []
+			for i in 13:
+				string.append(Vector3(cos(i * TAU / 12.0) * 0.088, 0.183, sin(i * TAU / 12.0) * 0.088))
+				thick.append(0.008)
+			m.tube(string, thick, Color("f3ead6"), 6, 14)
+			m.ball(Vector3(0, 0.090, 0.103), Vector3(0.046, 0.030, 0.012), Color("f3ead6"), 10, 6)  # What is in it, once somebody writes it down.
+			m.xf = Transform3D.IDENTITY
 		"cake":
 			for tier: Array in [[0.125, 0.045, 0.110], [0.080, 0.118, 0.172]]:
 				m.surf(20, 4, func(u: float, v: float) -> Vector3:
