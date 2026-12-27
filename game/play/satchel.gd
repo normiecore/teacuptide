@@ -14,7 +14,7 @@ const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood 
 	"Ginger taro soup": "Taro soup", "Sore throat tea": "Throat tea", "Far shores punch": "Shores punch", "Honey and bread": "Honey bread", "Rosemary flatbread": "Flatbread",
 	"Something in a shell": "In a shell", "Big smooth shell": "Smooth shell", "Big ridged shell": "Ridged shell", "String of lanterns": "Lanterns", "Little sandcastle": "Small castle", "Patchwork blanket": "Patch blanket",
 	"Patchwork cushion": "Patch cushion", "Patchwork jacket": "Patch jacket", "Round stone bed": "Stone bed", "Whale weathervane": "Whale vane", "Shell gramophone": "Gramophone", "Chest of drawers": "Drawers", "Standing mirror": "Tall mirror",
-	"Wooden channel": "Wood channel", "Blush moonflower": "Blush flower",
+	"Wooden channel": "Wood channel", "Blush moonflower": "Blush flower", "Coloured window": "Sea window", "Coconut jam slice": "Jam slice", "Rosemary jam bakes": "Jam bakes", "Lime jam squares": "Jam squares",
 	"Hibiscus flowers": "Hibiscus", "Midnight flowers": "Midnight", "Pale blue flowers": "Pale blue", "Sea-green flowers": "Sea-green", "Patterned jumper": "Patterned"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
 
 const KEPT := {"s_teapot": "Teapot", "ticket_punch": "Ticket punch", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}
