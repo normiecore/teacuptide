@@ -64,6 +64,7 @@ static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
 		if id == TuneBox.ID and HomeTune.has(sim):
 			TuneBox.learn(sim, item)
 		sim.state.bag.stored_items.append(item)
+	sim.state.get("wanted_parts", {}).erase(id)
 	sim.dirty = true
 	return true
 

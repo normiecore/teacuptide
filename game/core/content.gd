@@ -94,6 +94,7 @@ func _read_sets() -> void:
 					pocket.things.append(thing.id)
 	Sites.add_to(objects)  # Once more, for the large things among these.
 	Hanging.add_to(objects)
+	Layered.learn(objects)
 	_layers = {}
 
 

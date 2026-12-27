@@ -419,12 +419,15 @@ func _add_one_made(id: String) -> void:
 		return
 	var about: Dictionary = game.content.objects[id]
 	var cost := Either.price(game.sim, id)
-	var dye := FurnitureModels.dye_of({"id": id, "other": Either.is_other(game.sim, id), "woven": Weaving.colours(game.sim)})
-	_add("made", id, picture_of(id, dye), list(cost), about.get("short", about.name))
+	var parts := Layered.wants(game.content, id)
+	var dye := FurnitureModels.dye_of(Layered.as_made(game.sim, id))
+	_add("made", id, picture_of(id, dye), list(cost.merged(parts)), about.get("short", about.name))
 	var thing: Dictionary = game.hud.cloth.things[-1]
 	if dye != "":
 		thing.paint = id + ":" + dye
-	thing.cost = cost
+	thing.cost = cost.merged(parts)
+	if not parts.is_empty():
+		game.hud.cloth.purse_of.merge(Layered.have(game.sim, id), true)
 	var short := _short_of(id)
 	if not short.is_empty():
 		thing.short = list(short) + " more"
@@ -540,6 +543,11 @@ func _offer() -> void:
 			if not instead.is_empty():
 				var new: Array = instead.keys().filter(func(m: String) -> bool: return not thing.cost.has(m))
 				cloth.more.either = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]  # The rest of it is on the thing once it is touched.
+			var way := Layered.other_way(game.sim, thing.id)
+			if not way.is_empty():
+				cloth.more.parts = _says_way(thing.id, way)
+			if cloth.act.get("short", false) and Layered.wants(game.content, thing.id).size() > 0 and Hopes.can_keep(game.sim, thing.id):
+				cloth.more.mind = game.words.satchel.mind
 			_offer_many(0 if cloth.act.get("short", false) or Sites.is_site(thing.id) else _most(thing.id))
 			if many > 1:
 				cloth.act.says = "%s %d" % [game.words.satchel.make, many]
@@ -548,6 +556,17 @@ func _offer() -> void:
 			for name: String in choices:  # What it is made of, and each of its layers.
 				var new: Array = choices[name].keys().filter(func(m: String) -> bool: return not Either.price(game.sim, name).has(m))
 				cloth.more["either:" + name] = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]
+
+
+## What the button for the next way to put it together says: other parts of the same kind, or one that can go in or stay out.
+func _says_way(id: String, way: Array) -> String:
+	var says: Dictionary = game.words.satchel
+	var more := Layered.extras(game.content, id)
+	if more.is_empty():
+		return says.other_parts
+	if way[-1] == "":
+		return says.no_part
+	return says.add_part % Layered.named(more[-1][0], 1) if Layered.chosen(game.sim, id)[-1] == "" else says.other_parts
 
 
 ## A small button that says how many, where there is enough for more than one.
@@ -563,7 +582,7 @@ func _most(id: String) -> int:
 	var cost := Either.price(game.sim, id)
 	if cost.is_empty():
 		return 1
-	return cost.keys().map(func(m: String) -> int: return Carry.at_hand(game.sim, m) / int(cost[m])).min()
+	return mini(cost.keys().map(func(m: String) -> int: return Carry.at_hand(game.sim, m) / int(cost[m])).min(), Layered.most(game.sim, id))
 
 
 ## One of the small buttons beside the large one.
@@ -583,6 +602,17 @@ func _do_more(what: String) -> void:
 			tell_bare(game.hud.cloth.things[game.hud.cloth.chosen], many)
 		game.sound.effect("tap", 1.0 + 0.06 * many, 0.6)
 		_offer()
+	elif what == "parts":
+		var of: String = game.hud.cloth.things[game.hud.cloth.chosen].id
+		many = 1
+		Layered.choose(game.sim, of, Layered.other_way(game.sim, of))
+		game.sound.effect("tap", 1.06, 0.6)
+		fill()
+	elif what == "mind":
+		var id: String = game.hud.cloth.things[game.hud.cloth.chosen].id
+		_touching = false
+		game.hud.cloth.open = false
+		game.hopes.keep("craft:" + id)
 	elif what == "either":
 		many = 1
 		Either.swap(game.sim, game.hud.cloth.things[game.hud.cloth.chosen].id)
@@ -1082,12 +1112,15 @@ func _short_of(id: String) -> Dictionary:
 		var gap := int(cost[m]) - Carry.at_hand(game.sim, m)
 		if gap > 0:
 			out[m] = gap
-	return out
+	return out.merged(Layered.short(game.sim, id))
 
 
 static func list(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in cost:
+		if m.begins_with(Layered.MARK):
+			parts.append("%d %s" % [int(cost[m]), Layered.named(m, int(cost[m]))])
+			continue
 		var called: String = {"driftwood": "wood", "fibre": "grass", "wool": "rows of wool"}.get(m, m.replace("_", " "))
 		parts.append("%d %s" % [int(cost[m]), called.trim_suffix("s") if int(cost[m]) == 1 and called in ["shells", "reeds", "planks", "bricks"] else called])
 	return ", ".join(parts)
@@ -1345,6 +1378,13 @@ func or_else(id: String) -> String:
 	return out
 
 
+## Where some material, or a thing somebody makes themselves, comes from. "" where nothing is known of it.
+func where_from(kind: String) -> String:
+	if kind.begins_with(Layered.MARK):
+		return game.words.home.part_where.get(kind.trim_prefix(Layered.MARK), "")
+	return game.where_from(kind) if kind in game.words.home.stuff else ""
+
+
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
 	if thing.kind == "recipe":
@@ -1353,8 +1393,8 @@ func _say_short(thing: Dictionary) -> void:
 	if thing.kind in ["made", "sew"]:
 		Carry.want(game.sim, Either.price(game.sim, thing.id) if thing.kind == "made" else Tailoring.price(game.sim, thing.id), thing.id)
 	var kind: String = thing.get("from", "")
-	var known: bool = kind in game.words.home.stuff and not game.together.away.on()
-	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), game.where_from(kind) if known else game.words.home.wool if kind == Tailoring.WOOL else ""]).strip_edges() + (or_else(thing.id) if thing.kind in ["made", "sew"] else ""), 7.0 if known else 4.0)
+	var known: bool = where_from(kind) != "" and not game.together.away.on()
+	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), where_from(kind) if known else game.words.home.wool if kind == Tailoring.WOOL else ""]).strip_edges() + (or_else(thing.id) if thing.kind in ["made", "sew"] else ""), 7.0 if known else 4.0)
 
 
 func _pull_out(thing: Dictionary, index: int) -> void:

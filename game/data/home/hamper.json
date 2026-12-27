@@ -1,5 +1,5 @@
 {"things": [
-{"id": "picnic_hamper", "name": "Picnic hamper", "short": "Hamper", "pocket": "kitchen", "cost": {"reeds": 4, "cloth": 1}, "parts": [{"of": ["clay_cup", "clay_bowl", "clay_plate"], "n": 2}], "tags": [], "turn": 38, "after": [{"been": "river_mouth"}, {"seen": "made:cloth"}],
+{"id": "picnic_hamper", "name": "Picnic hamper", "short": "Hamper", "pocket": "kitchen", "cost": {"reeds": 4, "cloth": 1}, "parts": [{"of": ["clay_cup", "clay_bowl", "clay_plate"], "n": 2, "as": "own_dish"}], "tags": [], "turn": 38, "after": [{"been": "river_mouth"}, {"seen": "made:cloth"}],
  "about": "It's lined with your own cloth, and it has two of your own dishes in it. One is for whoever turns up.",
  "idea": "You've got cloth, and you've got dishes. A basket with a lid would take both of them to the beach."}
 ], "say": {

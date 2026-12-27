@@ -142,8 +142,9 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 		var n := str(int(wants[m]))
 		var tall := side * size_of(m)
 		var lacks := int(have.get(m, 0)) < int(wants[m])
-		if stuff.get(m):
-			on.draw_texture_rect(stuff[m], Rect2(x + (side - tall) * 0.5, middle.y - tall * 0.5 - 1.0, tall, tall), false, Color(1, 1, 1, faint))
+		var face := Layered.face(m) if m.begins_with(Layered.MARK) else m
+		if stuff.get(face):
+			on.draw_texture_rect(stuff[face], Rect2(x + (side - tall) * 0.5, middle.y - tall * 0.5 - 1.0, tall, tall), false, Color(1, 1, 1, faint))
 		x += side
 		var long := font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 		if lacks:
