@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home", "gift"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -247,5 +247,11 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			shape.call([Vector2(-1.0, 0.02), Vector2(0, -0.90), Vector2(1.0, 0.02)])
 			shape.call([Vector2(-0.68, -0.10), Vector2(0.68, -0.10), Vector2(0.68, 0.82), Vector2(-0.68, 0.82)])
 			shape.call([Vector2(-0.20, 0.26), Vector2(0.20, 0.26), Vector2(0.20, 0.82), Vector2(-0.20, 0.82)], behind)
+		"gift":  # A parcel with its ribbon.
+			shape.call([Vector2(-0.86, -0.36), Vector2(0.86, -0.36), Vector2(0.86, 0.80), Vector2(-0.86, 0.80)])
+			on.draw_line(p.call(0, -0.36), p.call(0, 0.80), behind, w * 0.7, true)
+			on.draw_line(p.call(-0.86, 0.10), p.call(0.86, 0.10), behind, w * 0.7, true)
+			for side: float in [-1.0, 1.0]:
+				line.call([Vector2(0, -0.40), Vector2(0.52 * side, -0.88), Vector2(0.16 * side, -0.92), Vector2(0, -0.40)], w * 0.7)
 		"left":
 			line.call([Vector2(0.28, -0.6), Vector2(-0.32, 0), Vector2(0.28, 0.6)])

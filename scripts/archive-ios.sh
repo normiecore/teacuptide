@@ -12,6 +12,7 @@ if [ "${SHELLBOUND_CLOUDKIT:-0}" = 1 ]; then
     plutil -insert 'com\.apple\.developer\.icloud-container-identifiers' -json '["iCloud.com.normiecore.shellbound"]' "$file"
     plutil -insert 'com\.apple\.developer\.icloud-services' -json '["CloudKit"]' "$file"
     plutil -insert 'com\.apple\.developer\.icloud-container-environment' -string Production "$file"
+    plutil -insert 'aps-environment' -string production "$file"  # Notifications about friends, which iCloud sends.
   done
 fi
 # The project file is still called Shellbound, and iOS would take the app's short name from it.

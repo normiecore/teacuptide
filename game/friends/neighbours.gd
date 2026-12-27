@@ -16,6 +16,7 @@ const BY_THE_GATE := Vector2i(2, 4)  ## Where a parcel goes that was sent from h
 
 var game: Node
 var letters := Letters.new()
+var bells: Bells
 var copies := {}  ## A friend's number to {name, tide, crabs, state}.
 var _next := FIRST_ROUND
 var _next_door := DOOR_EVERY
@@ -61,8 +62,11 @@ func _init(main: Node) -> void:
 func build() -> void:
 	add_child(letters)
 	letters.strayed.connect(_strayed)
+	bells = Bells.new(game, letters)
+	add_child(bells)
 	if Visits.on():
 		letters.attach(game.backup.apple)
+		bells.attach(game.backup.apple)
 
 
 func say(what: String, fill := {}, seconds := 5.0) -> void:
@@ -106,10 +110,18 @@ func step(dt: float) -> void:
 	_show_far()
 	if game.backup.link != "":
 		_look_at_link()
+	bells.step()
 
 
 func woke() -> void:
 	_next = minf(_next, 2.0)
+	if Visits.on():
+		bells.woke()
+
+
+## The door is looked at in a moment, because the player has just heard that somebody was there.
+func look_soon() -> void:
+	_next = minf(_next, 0.5)
 
 
 func put_away() -> void:
@@ -205,6 +217,9 @@ func make_round() -> void:
 		_next = minf(_next, 1.0)  # So that the note is taken away soon.
 	if not letters.silent:
 		await _send_notes()
+	if is_open() and not letters.silent:
+		await bells.ring_waiting()
+	bells.tell_apple()
 	if letters.silent:
 		_next = minf(_next, SOON)
 	_busy = false
@@ -239,6 +254,8 @@ func _send_what_i_did(dt: float) -> void:
 	_send_in = SEND_AGAIN
 	_busy = true
 	await _send_note(pal, code)
+	if is_open():
+		await bells.ring_waiting()
 	_busy = false
 	game.save()
 
@@ -753,6 +770,7 @@ func go(pal: Dictionary) -> void:
 		return
 	game.set_mode(game.Mode.VISITING)
 	say("copy_of", {"name": called(pal)}, 6.0)
+	bells.came(pal)
 
 
 ## Home again, leaving one set of tracks.
@@ -938,7 +956,8 @@ func _why_apart() -> String:
 ## What is seldom needed.
 func _open_more() -> void:
 	var hud: Hud = game.hud
-	hud.open_parts([hud._line(Friends.say("my_code", {"code": code_text()}), 17), hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(_open_more), 20),
+	hud.open_parts([hud._line(Friends.say("my_code", {"code": code_text()}), 17), hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), game.together._choose_name.bind(_open_more), 20)]
+		+ ([hud._answer("Notifications", bells.open_page, 20)] if bells.can() else []) + [
 		hud._answer("Stop visits", _ask_stop, 20), hud._answer("Back", open_page, 18)], hud.close)
 
 
@@ -973,7 +992,8 @@ func invite() -> void:
 		hud.open_choice(_why_not(), [["Try again", invite], ["Close", hud.close]])
 		return
 	open_page()
-	send(Friends.say("invitation", {"link": Visits.link_to(one.code)}))
+	bells.ask_first(send.bind(Friends.say("invitation", {"link": Visits.link_to(one.code)})))
+	bells.tell_apple()
 
 
 ## What to say when something couldn't go.
@@ -1099,6 +1119,7 @@ func _ask_stop() -> void:
 	game.hud.open_choice(Friends.say("visits_stop"), [["Stop visits", func() -> void:
 		Visits.stop(game.sim)
 		_forget_kept()
+		bells.tell_apple()
 		if game.together.meeting.is_on():
 			game.together.stop()
 		game.hud.close()
@@ -1136,13 +1157,9 @@ func _add_friend(words := "friend_code", typed := "") -> void:
 ## The game was opened by the link in an invitation. The player touched it a moment ago, so it goes before any page that is
 ## open, but not before a story or a visit.
 func _look_at_link() -> void:
-	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
+	if _is_early():
 		return
-	if not game.together.away.on() and game.is_behind():  # The home is about to catch up with the time away, which closes every page.
-		return
-	var free: bool = game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
-			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())
-	if not free:
+	if not _has_hands_free():
 		if _links_told != game.backup.links:  # Each touch on one gets an answer.
 			_links_told = game.backup.links
 			say("link_waits", {}, 6.0)
@@ -1151,6 +1168,22 @@ func _look_at_link() -> void:
 	game.backup.link = ""
 	if code != "":
 		_open_link(code)
+
+
+## Something has to be over first that takes no answer: the game opening, a story.
+func _is_early() -> bool:
+	if game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING] or game.keeper.holding or game.stories.is_showing() or game.postcards.is_open():
+		return true
+	return not game.together.away.on() and game.is_behind()  # The home is about to catch up with the time away, which closes every page.
+
+
+func _has_hands_free() -> bool:
+	return game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING, game.Mode.SHORE] and not game.rooms.on() and not game.hands.busy() and not game.travel.busy and not game.build.on \
+			and not game.together._turning and (game.together.party == null or game.together.meeting.is_on())
+
+
+func is_free() -> bool:
+	return not _is_early() and _has_hands_free()
 
 
 ## Any page on the web could open the game like this, so nobody becomes a friend before the player has said so.
@@ -1268,6 +1301,8 @@ func _use_invite(code: String) -> void:
 		hud.open_choice(Friends.say("code_newer" if newer else "invite_over"), [["Try again", again], ["Close", hud.close]])
 		return
 	game.save()
+	if was_new:
+		pal.says_yes = true
 	_gates[int(pal.uid)] = true
 	_next = minf(_next, 1.0)
 	_knocking = int(pal.uid)

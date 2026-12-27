@@ -89,9 +89,9 @@ def main():
 
 
 def turn_on_services(call, bundle):
-    """Game Center and iCloud have to be allowed for the app ID before a build that uses them can be signed."""
+    """Game Center, iCloud and notifications have to be allowed for the app ID before a build that uses them can be signed."""
     on = {item["attributes"]["capabilityType"] for item in call(f"bundleIds/{bundle}/bundleIdCapabilities")["data"]}
-    wanted = {"GAME_CENTER": [], "ICLOUD": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6", "enabled": True}]}]}
+    wanted = {"GAME_CENTER": [], "ICLOUD": [{"key": "ICLOUD_VERSION", "options": [{"key": "XCODE_6", "enabled": True}]}], "PUSH_NOTIFICATIONS": []}
     for name, settings in wanted.items():
         if name not in on:
             call("bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities",

@@ -551,7 +551,7 @@ func postcard() -> void:
 
 ## A new home on the same phone. The old one's records are taken away.
 func new_home() -> void:
-	var before := by("ben")
+	var before := by("ben").filter(func(id: String) -> bool: return not id.begins_with("bell-"))
 	check(before.size() == 3, "Ben has a gate, a home and a note in iCloud: %s" % [before])
 	var old: Dictionary = phones.ben.sim.state
 	var kept: Array = near("ben").left()

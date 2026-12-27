@@ -9,6 +9,7 @@ class Records extends Node:
 	var down := false
 	var on_way := []
 	var clock: Callable
+	var phones := []  ## Every Cloud, for the notifications that iCloud sends.
 
 	func _process(dt: float) -> void:
 		for m: Array in on_way.duplicate():
@@ -23,6 +24,12 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 	var shelf: Records
 	var account := ""  ## Whose Apple Account it is, if another phone has the same.
 	var said := ""  ## What was last put in the share sheet.
+	static var has_bells := false  ## bells_test.gd plays with notifications. The others are not asked about them.
+	var may := false  ## Whether the player lets the game show notifications, and whether the iPhone has asked.
+	var asked_may := false
+	var says_may := true  ## What they answer when it does.
+	var bells := []  ## What iCloud was asked to tell this phone of.
+	var told := []  ## [kind, text] of every notification.
 
 	func by() -> String:
 		return account if account != "" else who
@@ -33,7 +40,20 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 		if what in ["new_lock", "lock", "unlock"]:
 			shelf.on_way.append([0.05, self, PretendLock.answer(what, with)])
 			return true
-		if what not in ["publish", "visit", "unpublish"]:
+		if self not in shelf.phones:
+			shelf.phones.append(self)
+		if what in ["bells_look", "bells_ask", "bells_set"]:
+			if not has_bells:
+				return false
+			asked.append(what)
+			if what == "bells_ask":
+				asked_may = true
+				may = says_may
+			elif what == "bells_set" and not shelf.down:
+				bells = with.all.duplicate(true)
+			shelf.on_way.append([0.1, self, {"e": "bells_set", "ok": not shelf.down, "code": 3} if what == "bells_set" else {"e": "bells_may", "may": may, "asked": asked_may}])
+			return true
+		if what not in ["publish", "visit", "unpublish", "ring"]:
 			return super(what, with)
 		asked.append(what)
 		var id: String = with.id
@@ -45,6 +65,12 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 			e = {"e": "visited", "id": id, "found": not had.is_empty(), "text": had.get("text", ""), "saved": had.get("saved", 0.0)}
 		elif not had.is_empty() and had.by != by():
 			e = {"e": "cloud_failed", "about": what, "id": id, "code": 10}
+		elif what == "ring":
+			shelf.records[id] = {"by": by(), "text": "", "to": with.to, "n": with.n, "saved": shelf.clock.call()}
+			for phone: Cloud in shelf.phones.filter(func(c: Variant) -> bool: return is_instance_valid(c) and c.by() != by() and c.may):
+				for bell: Dictionary in phone.bells.filter(func(b: Dictionary) -> bool: return b.to == with.to):
+					phone.told.append([bell.kind, bell.text])
+			e = {"e": "published", "id": id}
 		elif what == "publish":
 			shelf.records[id] = {"by": by(), "text": with.text, "saved": shelf.clock.call()}
 			e = {"e": "published", "id": id}
