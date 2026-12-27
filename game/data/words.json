@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "cloth": "Cloth", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window", "copper_crab": "Copper crab"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "rope": "Rope", "cloth": "Cloth", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window", "copper_crab": "Copper crab"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -1211,8 +1211,8 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
-  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
+  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
     ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
