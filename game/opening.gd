@@ -128,6 +128,7 @@ const TOGETHER := [
 	preload("res://core/tasks.gd"),
 	preload("res://core/then.gd"),
 	preload("res://core/tides.gd"),
+	preload("res://core/tile_lay.gd"),
 	preload("res://core/ties.gd"),
 	preload("res://core/turtle_nights.gd"),
 	preload("res://core/twist.gd"),

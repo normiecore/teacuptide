@@ -536,12 +536,12 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 				_look.put_mesh(so_far, node)
 		if thing.id == Cups.DRESSER and not Cups.on_shelf(sim).is_empty():
 			_look.put_mesh(CupModels.shelf_cups(Cups.on_shelf(sim)), node)
-		var places := ObjectModels.shelf(thing.id)
+		var places := ObjectModels.shelf(thing.id) if not Shelf.is_shut(thing) else []
 		var spots := Shelf.spots(thing)
 		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
 			var find := FoodModels.keepsake(thing.shows[i])
 			_look.put_mesh(find, node).transform = Shelf.stand(thing, places[spots[i]], find.get_aabb())
-		if thing.has("pots"):
+		if thing.has("pots") and not places.is_empty():
 			var pots := Shelf.pots(thing)
 			for place: int in pots:
 				var pot := PotteryModels.of(pots[place])

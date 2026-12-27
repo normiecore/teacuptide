@@ -167,6 +167,7 @@ static func room(thing: Dictionary) -> Vector2:
 
 
 static func script_for(drawn: String) -> Variant:
+	drawn = drawn.get_slice("~", 0)  # One of the ways a thing can look is in the file of the thing.
 	return _script_of.get(drawn, _script_of.get(drawn.get_slice("__", 0), _script_of.get(drawn.get_slice("__", 0).trim_suffix("_off"))))
 
 

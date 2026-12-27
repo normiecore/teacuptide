@@ -454,6 +454,8 @@ func _lived_in() -> Dictionary:
 		{"id": "wall_hanging", "from_place": "long_sand", "skin": "pigface", "look": {"woven": "sun"}, "uid": 8004, "tile": [corner.x, corner.y], "turn": 0},
 		{"id": "sofa", "from_place": "long_sand", "skin": "pigface", "uid": 8005, "tile": [corner.x + 1, corner.y + 2], "turn": 0},
 		{"id": "inner_wall", "from_place": "long_sand", "skin": null, "look": {"door": true}, "uid": 8006, "tile": [corner.x + 1, corner.y + 1], "turn": 0}], "plants": [], "terraces": ["room_hut"], "next_uid": 8007, "style": 0, "floor": 1, "curtains": true}
+	h.bag.stored_items.append({"id": "tiled_table", "from_place": "long_sand", "skin": null, "look": {"lay": TileLay.ready(1, [])}, "parts": [{"id": "clay_tile", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("tiles"), "glaze": "white"})}]})
+	h.bag.stored_items.append({"id": "canopy_bed", "from_place": "long_sand", "skin": null, "look": {"stripes": ["pigface", "white"]}, "parts": [{"id": "patchwork", "from_place": "long_sand", "skin": null, "sewn": SewingModels.SAMPLE}]})
 	h.bag.stored_items.append({"id": "feeder", "from_place": "long_sand", "skin": null, "look": {"of": "clay", "paint": "pigface", "mark": "dots", "food": ["taro", "taro"], "left": ["ginger"], "eats_utc": now + 900.0, "n": 3}})
 	h.bag.stored_items.append({"id": "clay_nest", "from_place": "long_sand", "skin": null, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}, "egg": true})
 	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})

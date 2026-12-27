@@ -13,10 +13,10 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -190,6 +190,8 @@ func _fill() -> void:
 		if not thing.has("stage"):
 			for offer: Array in game.tea_guests.offers(thing):
 				want.append({"kind": offer[0], "do": offer[1]})
+			for offer: Array in game.furniture.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
 			if game.stages.can_build(thing):
 				want.append({"kind": "build"})
 			if Wheel.has_belt(thing):
@@ -204,7 +206,7 @@ func _fill() -> void:
 				want.append({"kind": "make"})
 			if thing.id == HomeTune.PLAYED_ON:
 				want.append({"kind": "tune"})
-			if game.uses.holds_any(thing):
+			if game.uses.holds_any(thing) and not Shelf.is_shut(thing):
 				want.append({"kind": "take"})
 			if _blankets().bed_offers(thing) != "":
 				want.append({"kind": _blankets().bed_offers(thing)})
@@ -363,6 +365,9 @@ func _find_room() -> bool:
 		others.append(game.view.unproject_position(game.person.global_position + Vector3(0, up, 0)))
 	if game.nipper.body.visible:
 		others.append(game.view.unproject_position(game.nipper.head()))
+	if game.furniture.sets.inlay.is_laying():  # Under the pattern, in one place all the while.
+		_side = "low 0"
+		return true
 	var best := ""
 	var least := INF
 	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 else ["below", "above"]:
@@ -512,6 +517,8 @@ func lose_finger() -> void:
 ## A tap somewhere in the garden. On the pale one it lays it. Anywhere else but on the thing itself, or on something that
 ## is still being put together, all of this goes.
 func tapped(at: Vector2) -> bool:
+	if game.furniture.sets.inlay.tapped(at):  # The pattern of a table is being laid.
+		return true
 	if _is_on_ghost(at):
 		_lay_next()
 		return true
@@ -1417,7 +1424,9 @@ func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> voi
 func _picture(kind: String, clear: float) -> void:
 	match kind:
 		"turn": _arrow(clear)
-		"back", "make": _back(clear)
+		"back", "make", "undo_lay": _back(clear)
+		"pattern", "other_way": _tiles(clear, kind == "other_way")
+		"keep": _tick(clear)
 		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
 		"wash", "strip": _suds(clear)
@@ -1475,6 +1484,22 @@ func _hand(clear: float) -> void:
 				var x := -11.0 + 22.0 * k / 12.0
 				points.append(Vector2(x, -6.0 + 6.5 * i - 4.0 * sin(PI * k / 12.0)) + pass_[0])
 			_layer.draw_polyline(points, pass_[1], 2.8, true)
+
+
+## Four tiles, two of them standing on their points, and the other two if they change places.
+func _tiles(clear: float, other: bool) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 4:
+			var at: Vector2 = Vector2(i % 2 - 0.5, i / 2 - 0.5) * 13.6 + pass_[0]
+			if (i in [0, 3]) == other:
+				_layer.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6.4), at + Vector2(6.4, 0), at + Vector2(0, 6.4), at + Vector2(-6.4, 0)]), pass_[1])
+			else:
+				_layer.draw_rect(Rect2(at - Vector2(5.4, 5.4), Vector2(10.8, 10.8)), pass_[1])
+
+
+func _tick(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_polyline(PackedVector2Array([Vector2(-9, 0.5) + pass_[0], Vector2(-2.5, 7) + pass_[0], Vector2(9.5, -7) + pass_[0]]), pass_[1], 4.4, true)
 
 
 ## Something to sit on, standing on the ground.

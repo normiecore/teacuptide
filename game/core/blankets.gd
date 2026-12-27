@@ -8,7 +8,7 @@ extends RefCounted
 
 const ID := "knit_blanket"
 const MOST := 20  ## They are saved, so there is an end to them.
-const BEDS := ["bed", "wide_bed", "bed_roll", "wide_bed_roll", "clay_nest"]  ## What one can lie on. How is in look/models/blanket_models.gd.
+const BEDS := ["bed", "canopy_bed", "wide_bed", "bed_roll", "wide_bed_roll", "clay_nest"]  ## What one can lie on. How is in look/models/blanket_models.gd.
 const LIKED := 2  ## How much rather an animal lies down where there is one. See Cosy.liking().
 
 

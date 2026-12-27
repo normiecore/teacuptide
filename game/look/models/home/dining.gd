@@ -22,6 +22,7 @@ const SLOTS := {
 	"round_table": [Vector3(0, TOP, 0.215), Vector3(0, TOP, -0.215)],
 	"long_dining_table": [Vector3(-0.95, TOP, 0.235), Vector3(0, TOP, 0.235), Vector3(0.95, TOP, 0.235), Vector3(-0.95, TOP, -0.235), Vector3(0, TOP, -0.235), Vector3(0.95, TOP, -0.235)],
 	"dining_table": [Vector3(-0.47, TOP, 0.235), Vector3(0.47, TOP, 0.235), Vector3(-0.47, TOP, -0.235), Vector3(0.47, TOP, -0.235)],
+	"tiled_table": [Vector3(-0.47, TOP, 0.215), Vector3(0.47, TOP, 0.215), Vector3(-0.47, TOP, -0.215), Vector3(0.47, TOP, -0.215)],  # Drawn in inlay.gd.
 	"dish_cupboard": [Vector3(-0.21, 1.31, -0.09), Vector3(0.21, 1.31, -0.09), Vector3(-0.21, 0.90, -0.05), Vector3(0.21, 0.90, -0.05), Vector3(-0.21, 0.475, 0.08), Vector3(0.21, 0.475, 0.08)],
 }
 const SILVER := Color("d3d8de")
@@ -34,7 +35,7 @@ const FULL := 0.88  ## And how large a plain bowl is there.
 
 static func state(thing: Dictionary, sim: Sim) -> String:
 	match thing.id:
-		"dining_table", "round_table", "long_dining_table":
+		"dining_table", "round_table", "long_dining_table", "tiled_table":
 			var pot := Tea.pot_on(thing)
 			var tea := "" if pot.is_empty() else Sim.look_key(pot)
 			if Holds.count(thing) == 0:
@@ -306,8 +307,8 @@ static func _dish_cupboard(m: MeshKit) -> void:
 
 ## Where the pot stands on each, which way its spout points and how large it is, and where there is room beside it for a
 ## vase no wider than VASE. Neither touches the other, nor a bowl in any of the places.
-const POT_AT := {"dining_table": [Vector3(0, TOP, 0.15), 0.0, 1.08], "round_table": [Vector3(-0.265, TOP, 0), 0.0, 0.92], "long_dining_table": [Vector3(-0.475, TOP, 0), 0.0, 1.08]}
-const VASE_AT := {"dining_table": Vector3(0, TOP, -0.18), "round_table": Vector3(0.27, TOP, 0), "long_dining_table": Vector3(0.475, TOP, 0)}
+const POT_AT := {"tiled_table": [Vector3(0, TOP, 0.15), 0.0, 1.08], "dining_table": [Vector3(0, TOP, 0.15), 0.0, 1.08], "round_table": [Vector3(-0.265, TOP, 0), 0.0, 0.92], "long_dining_table": [Vector3(-0.475, TOP, 0), 0.0, 1.08]}
+const VASE_AT := {"tiled_table": Vector3(0, TOP, -0.18), "dining_table": Vector3(0, TOP, -0.18), "round_table": Vector3(0.27, TOP, 0), "long_dining_table": Vector3(0.475, TOP, 0)}
 const VASE := 0.22  ## Metres across.
 const POT_WIDE := 0.152  ## From the middle of the pot to its side.
 const SPOUT := Vector3(0.235, 0.195, 0)  ## Its tip, from the middle of the foot.
