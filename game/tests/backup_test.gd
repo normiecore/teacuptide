@@ -245,7 +245,8 @@ func phones() -> void:
 	await _wait(2.0)
 	one.save()
 	one.backup.put_away()
-	check(cloud.is_empty() and one.backup.apple.asked.all(func(what: String) -> bool: return what == "phone"), "nothing is sent until the player turns it on")
+	var stays := ["phone", "bells_look"]  # Both only ask the iPhone about itself, and send nothing.
+	check(cloud.is_empty() and one.backup.apple.asked.all(func(what: String) -> bool: return what in stays), "nothing is sent until the player turns it on")
 	var home_id: String = one.sim.state.save_id
 	one.open_settings()
 	await _press(one, "More")
