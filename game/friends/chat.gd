@@ -15,8 +15,8 @@ const MOST_UNREAD := 60
 const LISTED := 12  ## Lines on the page of what was said.
 const REST := 0.6  ## Seconds between two lines of mine.
 const LIFTS := 3.4  ## Metres the garden is held up over the keyboard.
-const LIFTS_MORE := 4.6  ## And over the emotes too.
-const ACROSS := 4  ## Emotes in a row.
+const ACROSS := 5  ## Emotes in a row.
+const WATCHED := 2.4  ## Seconds somebody sees themselves do it at most, before the keyboard is back.
 const SMALL := 62.0  ## Points the buttons beside the line are wide.
 const HIGH := 52.0
 
@@ -27,10 +27,10 @@ var draft := ""  ## What was being written when the line was put away.
 var lines := []  ## {id, name, text}. An `id` of "me" is the player.
 var _reads := {}  ## Who has it turned on.
 var _said_ready := {}  ## Whom the player has been told about.
-var _open := ""  ## "line" or "phrases" while that lies there.
+var _open := ""  ## "line", "emotes" or "phrases" while that lies there.
 var _field: LineEdit
 var _note: Label
-var _emotes: Control  ## Things to do, over the line while it is written. Hidden until asked for.
+var _back_at := INF  ## When the keyboard comes back after an emote.
 var _next := 0.0
 var _began := 0.0
 
@@ -248,55 +248,59 @@ func open_line() -> void:
 	_field.text_submitted.connect(func(_t: String) -> void: _send())
 	var say: Button = hud._answer(words("say"), _send, 19)
 	_make_small(say)
-	_lay("line", [_small("emotes", _show_emotes), _field, say], [], [_all_emotes()])
+	_lay("line", [_small("emotes", open_emotes), _field, say], [])
 	hud._sheet.set_meta("naming", true)  # Nobody's errand shuts it.
 	hud._sheet.set_meta("lifts", LIFTS)
 	_field.grab_focus()
 	_field.caret_column = draft.length()
 
 
-## The keyboard stays up, and so do they: somebody may wave, write a little and dance.
-func _show_emotes() -> void:
-	_emotes.visible = not _emotes.visible
-	game.hud._sheet.set_meta("lifts", LIFTS_MORE if _emotes.visible else LIFTS)
-	game.hud._place_sheet.call_deferred()
+## Things to do in the place of the keyboard, as pictures. It comes back by itself once one is done, with what was begun.
+func open_emotes() -> void:
+	_put_keyboard_away()
+	_lay("emotes", [_small("keyboard", open_line), _to_line(), _small("phrases", open_phrases)], [game.hud._side_by_side(Friends.gestures().map(_emote), ACROSS)])
+	game.hud._sheet.set_meta("naming", true)
+	game.hud._sheet.set_meta("lifts", LIFTS)  # As over the keyboard, so that the garden stays still.
 
 
-func _all_emotes() -> Control:
-	var hud: Hud = game.hud
-	var each := Friends.gestures().map(func(g: Array) -> Button:
-		var b: Button = hud._answer(g[1], visit.pages.perform.bind(g[0]), 18)
-		b.add_theme_color_override("font_color", Hud.CREAM)
-		return b)
-	var more: Button = hud._answer(words("phrases"), open_phrases, 18)
-	more.size_flags_stretch_ratio = ACROSS - each.size() % ACROSS  # The rest of the last row.
-	each.append(more)
-	_emotes = VBoxContainer.new()
-	_emotes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_emotes.add_theme_constant_override("separation", 6)
-	for i in range(0, each.size(), ACROSS):
-		var row := each.slice(i, i + ACROSS)
-		for b: Button in row:
-			b.custom_minimum_size = Vector2(1, 44)  # As wide as each other, whatever the word.
-			b.add_theme_font_size_override("font_size", mini(Paper.pt(18), 21))  # Whoever does it should stay in view over them.
-		_emotes.add_child(Paper.row(row, 6))
-	_emotes.visible = false
-	return _emotes
+func _emote(g: Array) -> Button:
+	var b: Button = game.hud._answer("", func() -> void:
+		visit.pages.perform(g[0])
+		_back_at = visit._time + minf(WATCHED, PersonModel.GESTURE_FOR[g[0]]), 19)
+	b.set_meta("says", g[1])
+	b.custom_minimum_size = Vector2(44, 58)
+	b.draw.connect(func() -> void: EmoteIcons.draw(b, g[0], b.size * 0.5, 1.2, Hud.CREAM, Hud.THREAD, Tray.WELL))
+	b.ready.connect(func() -> void: Tray.dress(b))
+	return b
+
+
+func step(_dt: float) -> void:
+	if visit._time >= _back_at:
+		_back_at = INF
+		if _open == "emotes" and is_open():
+			open_line()
+
+
+## The line as it lies there without the keyboard, with what was begun.
+func _to_line() -> Button:
+	var line: Button = game.hud._answer(words("hint") if draft == "" else draft, open_line, 19)
+	line.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	line.clip_text = true
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	return line
 
 
 ## The phrases in the place of the keyboard.
 func open_phrases() -> void:
 	_put_keyboard_away()
-	var line: Button = game.hud._answer(words("hint"), open_line, 19)
-	line.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_lay("phrases", [_small("keyboard", open_line), line], visit.pages.few())
+	_lay("phrases", [_small("keyboard", open_line), _to_line()], visit.pages.few())
 
 
-func _lay(what: String, row: Array, under: Array, over := []) -> void:
+func _lay(what: String, row: Array, under: Array) -> void:
 	_note = game.hud._line("", 17)
-	var parts := [_note] + over + [Paper.row(row, 7)] + under
-	game.hud.open_parts(parts, _shut)
+	game.hud.open_parts([_note, Paper.row(row, 7)] + under, _shut)
 	_open = what
+	_back_at = INF
 	_look_again()
 
 
@@ -364,13 +368,18 @@ func _make_small(b: Button) -> void:
 	b.size_flags_horizontal = Control.SIZE_FILL
 
 
-## Somebody with their arms up, or keys, and the word under it.
+## Somebody with their arms up, a bubble with words, or keys, and the word under it.
 func _draw_small(b: Button, what: String, font: Font, points: int) -> void:
 	var c := Vector2(b.size.x * 0.5, 18.0)
 	if what == "emotes":
 		b.draw_circle(c + Vector2(0, -6.5), 4.2, Hud.CREAM, true, -1.0, true)
 		for limb: Array in [[Vector2(-10, -9), Vector2(-3.5, 0.5), Vector2(3.5, 0.5), Vector2(10, -9)], [Vector2(-5, 11), Vector2(-1.2, 4), Vector2(-1.2, 1)], [Vector2(5, 11), Vector2(1.2, 4), Vector2(1.2, 1)]]:
 			b.draw_polyline(PackedVector2Array(limb.map(func(p: Vector2) -> Vector2: return c + p)), Hud.CREAM, 3.6, true)
+	elif what == "phrases":
+		b.draw_style_box(Paper.box(Hud.CREAM, 6), Rect2(c - Vector2(14, 10), Vector2(28, 16)))
+		b.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 5), c + Vector2(1, 5), c + Vector2(-7, 11)]), Hud.CREAM)
+		for y in 2:
+			b.draw_rect(Rect2(c + Vector2(-9, -5.5 + y * 5.0), Vector2(18 - y * 6, 2.4)), Tray.WELL)
 	else:
 		b.draw_style_box(Paper.box(Hud.CREAM, 4), Rect2(c - Vector2(14, 9), Vector2(28, 18)))
 		for y in 2:

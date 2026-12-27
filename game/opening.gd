@@ -516,6 +516,7 @@ const TOGETHER := [
 	preload("res://ui/crab_button.gd"),
 	preload("res://ui/credits.gd"),
 	preload("res://ui/cup_page.gd"),
+	preload("res://ui/emote_icons.gd"),
 	preload("res://ui/glaze_page.gd"),
 	preload("res://ui/glyphs.gd"),
 	preload("res://ui/guest_page.gd"),

@@ -25,7 +25,7 @@ func press_words(who: String) -> void:
 
 func to_phrases(who: String) -> void:
 	await press_small(who, "Emotes")
-	await press(who, "Phrases")
+	await press_small(who, "Phrases")
 
 
 func field(who: String) -> LineEdit:
@@ -115,25 +115,36 @@ func writing() -> void:
 	await fits("ann", "a long line")
 
 
-## While somebody types, what lies beside the line is what they can do.
+## They take the keyboard's place as pictures, and it comes back once one is done.
 func emotes() -> void:
+	var ids := Friends.gestures().map(func(g: Array) -> String: return g[0])
+	check(ids.all(func(id: String) -> bool: return EmoteIcons.POSES.has(id)) and EmoteIcons.POSES.size() == ids.size(), "each has a picture")
 	field("ben").text_changed.emit("half a")
-	check(button("ben", "Dance") == null, "they lie folded away")
-	await press_small("ben", "Emotes")
-	check(field("ben").has_focus() and button("ben", "Stretch") != null, "they come up, and the keyboard stays")
-	await fits("ben", "the emotes")
 	for what: String in ["Dance", "Clap"]:
-		await press("ben", what)
-		check(phones.ben.main.person.gesture == what.to_lower(), "Ben does it: %s" % phones.ben.main.person.gesture)
-		await until(func() -> bool: return company("ann").people.ben.person.gesture == what.to_lower(), "and Ann sees it")
+		await press_small("ben", "Emotes")
+		check(field("ben") == null and small("ben", "Stretch") != null, "they come up, and the keyboard goes")
+		check(button("ben", "half a") != null, "what was begun is still on show")
+		check(ids.size() == buttons("ben").filter(func(b: Button) -> bool: return b.text == "" and b.get_meta("says", "") in Friends.gestures().map(func(g: Array) -> String: return g[1])).size(), "all of them, without words")
+		await fits("ben", "the emotes")
+		for b: Button in buttons("ben"):
+			check(Rect2(0, 0, 390, 844).encloses(b.get_global_rect()) and b.size.x >= 44.0 and b.size.y >= 44.0, "%s can be touched: %s" % [b.get_meta("says", b.text), b.get_global_rect()])
+		var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
+		var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
+		check(body.y < top and body.y > 70.0, "Ben is in view: %s over %s" % [body, top])
 		if what == "Dance":
 			await picture("ben", "emotes")
-	check(field("ben").has_focus() and chat("ben").draft == "half a", "and can go on with what was begun")
-	var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
-	var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
-	check(body.y < top and body.y > 70.0, "Ben is in view all the while: %s over %s" % [body, top])
+		await press_small("ben", what)
+		check(phones.ben.main.person.gesture == what.to_lower(), "Ben does it: %s" % phones.ben.main.person.gesture)
+		check(field("ben") == null, "and is seen doing it first")
+		await until(func() -> bool: return company("ann").people.ben.person.gesture == what.to_lower(), "and Ann sees it")
+		await until(func() -> bool: return field("ben") != null and field("ben").has_focus(), "then the keyboard comes back", 4.0)
+		check(field("ben").text == "half a" and field("ben").caret_column == 6, "with what was begun")
 	await press_small("ben", "Emotes")
-	check(button("ben", "Dance") == null, "one more touch folds them away")
+	await press_small("ben", "Bow")
+	phones.ben.main.hud.close()
+	await wait(3.0)
+	check(field("ben") == null, "it doesn't come back once the player has put it all away")
+	await speech_button("ben")
 	chat("ben").draft = ""
 
 
@@ -177,14 +188,20 @@ func phrases_too() -> void:
 	phones.ben.main.hud.close()
 
 
-func press_small(who: String, says: String) -> void:
-	await wait(0.4)
+func small(who: String, says: String) -> Button:
 	for b: Button in buttons(who):
 		if b.get_meta("says", "") == says:
-			await tap_at(who, b.get_global_rect().get_center())
-			await wait(0.4)
-			return
-	check(false, "%s has no small button %s" % [who, says])
+			return b
+	return null
+
+
+func press_small(who: String, says: String) -> void:
+	await wait(0.4)
+	var b := small(who, says)
+	check(b != null, "%s has no small button %s" % [who, says])
+	if b:
+		await tap_at(who, b.get_global_rect().get_center())
+		await wait(0.4)
 
 
 func wrong() -> void:
