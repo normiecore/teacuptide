@@ -179,6 +179,22 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       - run: python3 scripts/release_notes.py send "$BUILD"
 
+  newest:
+    # Only now, when testers can install it, do older versions of the game hear of it. Trouble here doesn't touch the build:
+    # run Public pages by hand afterwards.
+    name: Let the game say there is a newer version
+    needs: notes
+    if: ${{ !inputs.rehearse }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
   crashes:
     # A new build is the moment to look at how the last ones went. Trouble here never spoils the build.
     name: How earlier builds went
