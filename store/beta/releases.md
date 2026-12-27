@@ -13,6 +13,7 @@ page is not about it.
 ## Next build
 
 - Painted cups turn up sooner, and say what their date is about.
+- Inside a house, Make shows what suits a room. The rest is under Outside, at the end of the row.
 
 ## 20261227.643
 

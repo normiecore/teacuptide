@@ -35,6 +35,7 @@ const FEW := 3  ## Fewer than this aren't worth a place of their own among what 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var pocket := ""  ## Which kind of thing to make is laid out.
+var _sought := ""  ## What somebody was sent here for, by its id.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
 var _zoom := -1.0  ## What the view goes back to.
@@ -127,6 +128,7 @@ func open(what_for := "", show := "") -> void:
 		_touching = true
 		_moved = true
 	mode = what_for
+	_sought = show
 	only = ""
 	many = 1
 	into = -1
@@ -135,7 +137,7 @@ func open(what_for := "", show := "") -> void:
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
 		mode = "making"
 	if mode == "making":
-		pocket = _pocket_of(show) if show != "" else (pocket if pocket != "" else _pockets()[0].id)
+		pocket = _pocket_of(show) if show != "" else _pocket_open()
 	if mode in ["sewing", "cooking", "dress"] and _zoom < 0.0:
 		_zoom = game.view.zoom
 	var cloth: Cloth = game.hud.cloth
@@ -265,8 +267,9 @@ func _lay_out() -> void:
 	for id: String in bag.keepsakes:
 		add_keepsake(id)
 	_add_made(false)
+	var asked := _asked_for()
 	for id: String in content.objects:
-		if Sites.can_begin(game.sim, id):
+		if Sites.can_begin(game.sim, id) and (not _is_for_outside(Sites.of(id)) or id in asked):
 			_add_begun(id)
 	_mark_new(cloth)
 	var handy := _take_handy(cloth)
@@ -367,7 +370,7 @@ func _take_handy(cloth: Cloth) -> Array:
 		var kind := key.get_slice(":", 0)
 		var id := key.trim_prefix(kind + ":")
 		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id)
-		if at < 0 and kind == "made" and id in _known():
+		if at < 0 and kind == "made" and id in _known() and not _is_for_outside(id):
 			_add_one_made(id)
 			at = cloth.things.size() - 1
 		if at >= 0:
@@ -379,7 +382,10 @@ func _take_handy(cloth: Cloth) -> Array:
 ## first. Everything else is behind "Make".
 func _add_made(ready: bool) -> void:
 	var some := []
+	var asked := _asked_for()
 	for id: String in _known():
+		if _is_for_outside(id) and id not in asked:
+			continue
 		var short := _short_of(id)
 		if not ready and Sites.can_begin(game.sim, Sites.MARK + id):  # Large things can be begun with nothing.
 			continue
@@ -396,11 +402,19 @@ func _add_made(ready: bool) -> void:
 		Rooms.step_in(game.sim, room)
 		var place := {}
 		for id: String in some:
-			place[id] = (-100 if id in said else 0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
+			place[id] = (-100 if id in said or id in asked else 0 if id in fresh else (100 if id in wanted else (200 if not had.has(id) else 300))) + place.size()
 		some.sort_custom(func(a: String, b: String) -> bool: return place[a] < place[b])
 		some = some.slice(0, SUGGESTED if ready else 2)
 	for id: String in some:
 		_add_one_made(id)
+
+
+## What Nipper, In mind or a touch sent somebody here for. It lies in the satchel inside a house too, wherever it belongs.
+func _asked_for() -> Array:
+	var room := Rooms.step_out(game.sim)
+	var hoped: String = Hopes.now(game.sim).get("show", "")
+	Rooms.step_in(game.sim, room)
+	return [_sought, hoped, game.nipper.idea.get("show", "")]
 
 
 ## Everything the home knows how to make.
@@ -440,17 +454,37 @@ func _add_one_made(id: String) -> void:
 # --- Making ----------------------------------------------------------------------------------------------------------
 
 
-## The pockets with anything in them, in order.
+## The pockets with anything in them, in order. Inside a house what is for indoors comes first, the others hold only what
+## suits a room, and what belongs in the garden lies in the last.
 func _pockets() -> Array:
 	var known := _known()
-	return game.content.sets.filter(func(p: Dictionary) -> bool: return p.things.any(func(id: String) -> bool: return id in known))
+	var all: Array = game.content.sets
+	if Rooms.is_inside(game.sim):
+		all = all.map(func(p: Dictionary) -> Dictionary: return p.merged({"things": p.things.filter(func(id: String) -> bool: return not _is_for_outside(id))}, true))
+		var indoors := all.find_custom(func(p: Dictionary) -> bool: return p.id == "indoors")
+		all.push_front(all.pop_at(indoors))
+		all.append(game.content.outside)
+	return all.filter(func(p: Dictionary) -> bool: return p.things.any(func(id: String) -> bool: return id in known))
+
+
+## Whether this is out of the way in here, because it belongs in the garden.
+func _is_for_outside(id: String) -> bool:
+	return Rooms.is_inside(game.sim) and id in game.content.outside.things
 
 
 func _pocket_of(id: String) -> String:
+	if _is_for_outside(id):
+		return game.content.outside.id
 	for each: Dictionary in game.content.sets:
 		if id in each.things:
 			return each.id
 	return _pockets()[0].id
+
+
+## The pocket that was looked into last, unless it isn't there on this side of the door.
+func _pocket_open() -> String:
+	var there := _pockets()
+	return pocket if there.any(func(p: Dictionary) -> bool: return p.id == pocket) else there[0].id
 
 
 ## Everything of one kind, the new first, then what can be made, then what is short of something.
@@ -1484,7 +1518,7 @@ func _tell(thing: Dictionary) -> void:
 		"make":
 			game.sound.effect("page", 1.1, 0.6)
 			mode = "making"
-			pocket = _pockets()[0].id if pocket == "" else pocket
+			pocket = _pocket_open()
 			_lay_out_pocket()
 		"pocket":
 			game.sound.effect("page", 1.15, 0.5)

@@ -10,5 +10,16 @@
 {"id": "play", "name": "Play", "picture": "shell_chime", "things": ["shell_chime"]},
 {"id": "show", "name": "Show", "picture": "keepsake_shelf", "things": ["keepsake_shelf"]},
 {"id": "indoors", "name": "Indoors", "picture": "hut", "things": ["hut", "cottage"]}
-]
+],
+"outside_note": "What belongs in a garden. Inside a house these lie together under a kind of their own, the last, so that the others hold only what suits a room. They can still be made there.",
+"outside": {"id": "outside", "name": "Outside", "picture": "arbour", "things": [
+"tarp_shelter", "little_boat", "deck_chair", "parasol", "rope_swing", "swing_bench",
+"lantern", "fire_ring", "stone_lantern", "fire_bowl", "harbour_lamp",
+"bread_oven", "picnic_hamper",
+"washing_line", "storehouse", "saw_bench", "kiln", "rope_walk", "water_wheel",
+"small_pond", "arbour", "perch_post", "burrow_box", "bird_bath", "trough", "rain_barrel", "leaf_heap", "trellis", "beehive", "barrow", "scarecrow", "stone_planter", "glasshouse_frame", "pergola", "brick_arch", "tiled_pool", "awning", "net_bed", "hanging_bridge", "large_glasshouse", "bath_house", "sail_boat", "hanging_garden",
+"path", "steps", "flat_stone", "fence", "low_wall", "log_edging", "pebble_edging", "deck", "picket_fence", "gate", "hedge", "picnic_blanket", "sand_garden", "brick_path",
+"shell_chime", "pinwheel", "beach_ball", "bubble_bowl", "kite", "weathervane", "wind_harp", "sandpit", "crab_slide",
+"name_sign", "crab_statue", "welcome_sign", "flag", "photo_line", "bottle_tree", "rock_pool",
+"hut", "cottage"]}
 }

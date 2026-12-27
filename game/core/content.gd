@@ -53,6 +53,7 @@ var people := {}
 var choices := {}
 var terraces := {}
 var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
+var outside := {}  ## One more, for what belongs in a garden. It is there only inside a house.
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 var _planters := {}
 var _layers := {}
@@ -81,7 +82,9 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 
 
 func _read_sets() -> void:
-	sets = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/sets.json")).sets
+	var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/sets.json"))
+	sets = kinds.sets
+	outside = kinds.outside
 	for file: String in HOME_SETS:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/%s.json" % file))
 		said[file] = data.say
