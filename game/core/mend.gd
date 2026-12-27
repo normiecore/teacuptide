@@ -103,6 +103,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.has("cloth") and (not state.cloth is Array or Weaving.tidy(state.cloth) != state.cloth):
 		said.append("cloth")
 		state.cloth = Weaving.tidy(state.cloth)
+	Layered.mend_wanted(state, said)
 	if state.get("either") is Dictionary:
 		_keep(state.either, "either", said, func(v: Variant) -> bool: return v is bool)
 	if state.has("handy"):

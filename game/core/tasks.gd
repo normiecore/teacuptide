@@ -334,6 +334,22 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 # --- At home ----------------------------------------------------------------------------------------------------------
 
 
+## A thing made of other things, with each of them as a step: how many there are, and under a part what it is made at.
+static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
+	var steps := []
+	var cost := Either.price(sim, id)
+	for m: String in cost:
+		var there := mini(int(sim.state.bag.materials.get(m, 0)), int(cost[m]))
+		steps.append(_step(words.cards.stuff[m], there >= int(cost[m]), "", there, int(cost[m])))
+	var parts := Layered.wants(sim.content, id)
+	var have := Layered.have(sim, id)
+	for key: String in parts:
+		var enough: bool = have[key] >= parts[key]
+		steps.append(_step(Sayings.capital(Layered.named(key, parts[key])) if enough else words.home.part_where.get(key.trim_prefix(Layered.MARK), Sayings.capital(Layered.named(key, parts[key]))), enough, "", mini(have[key], parts[key]), parts[key]))
+	steps.append(_step(words.mind.craft_it, false, "hope_make" if sim.can_make(id) else ""))
+	_add(out, "craft", HOME, "make", words.guide.hope_craft.goal.format({"thing": sim.content.name_of(id).to_lower()}), steps, {"pin": "craft:" + id})
+
+
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
@@ -351,6 +367,8 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 		var thing := str(Wardrobe.about(wish.what).name)
 		_add(out, "knit", HOME, "make", words.guide.hope_knit.goal.format({"thing": thing.to_lower()}), [_step(words.mind.knit_rows.format(wish), wish.have >= wish.need, "", wish.have, wish.need), _step(words.mind.knit_it, false)],
 			{"note": words.mind.knit, "pin": "knit:" + wish.what})
+	if Hopes.kind_of(sim.state.hope) == "craft":
+		_craft(sim, words, out, Hopes.id_of(sim.state.hope))
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		var id := Sites.of(site.id)

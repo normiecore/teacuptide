@@ -524,6 +524,7 @@ func _lived_in() -> Dictionary:
 	h.kitchen.merge({"jars": [{"dish": "jam_red", "left": 2, "item": {"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"})}}], "last": "ginger_tea", "salted": {"ginger_tea": 1}, "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
+	h.wanted_parts = {"pot_lamp": ["clay_vase"]}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
 	h.recent = ["seed:taro", "gift:pigface"]

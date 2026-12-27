@@ -52,11 +52,9 @@ static func own_look(thing: Dictionary) -> String:
 					return JSON.stringify({"find": part.id, "made": Finds.own_look(part)})
 		"canopy_bed":
 			var out := {}
-			var look: Variant = thing.get("look")
-			if look is Dictionary and look.get("stripes") is Array:
-				var stripes: Array = look.stripes.filter(func(s: Variant) -> bool: return s is String and (s == Pottery.WHITE or Wardrobe.dyes().has(s))).slice(0, 5)
-				if not stripes.is_empty():
-					out.stripes = stripes
+			var stripes := Weaving.tidy(thing.get("woven"))  # Its curtains and its quilt are of the cloth it was made of.
+			if not stripes.is_empty():
+				out.stripes = stripes
 			for part: Variant in Layered.parts(thing):
 				if part is Dictionary and part.get("id") == Friends.BLANKET:
 					out.sewn = Friends.tidy_sewn(part.get("sewn"))
