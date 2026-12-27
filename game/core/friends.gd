@@ -412,6 +412,9 @@ static func story_of(thing: Dictionary) -> Dictionary:
 	var woven := Weaving.tidy(thing.get("woven"))
 	if not woven.is_empty():
 		out.woven = woven
+	var parts := Layered.tidy(thing)
+	if not parts.is_empty():  # What it was made of, which is most of how it looks.
+		out.parts = parts
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look

@@ -397,6 +397,7 @@
     "hope_tell": {"goal": "Tell {who}", "say": "That's done, what you were asked. Tell {who} next time you meet."},
     "hope_begin": {"goal": "Mark out the {thing}", "say": "Shall we mark out that {thing}? It's in your satchel. There's no rush to fill it.", "stuck": "The {thing} is in your satchel, at the far end. Touch it there, then carry it where you'd like it."},
     "hope_make": {"goal": "Make the {thing}", "say": "You've everything for the {thing}. It's in your satchel."},
+    "hope_craft": {"goal": "Make the {thing}", "say": "The {thing} still wants {wants}. I've put it at the top for you."},
     "hope_knit_it": {"goal": "Knit the {thing}", "say": "That's wool enough for the {thing}. The needles are in the basket."},
     "hope_knit": {"goal": "Wool for the {thing}", "say": "Still short of wool for the {thing}. Look on the bushes ashore."},
     "hope_build": {"goal": "Build the {thing}", "say": "The {thing} still wants {wants}. Touch it when you've some to put in."},
@@ -1101,7 +1102,7 @@
     "build_line": "The {thing}. It can be begun with nothing, and filled as you find things.",
     "chosen": "In mind now",
     "let_go": "Let it go for now",
-    "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
+    "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "craft": "There it is, and nearly all of it is things you made.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
   "fields": {
    "broken": "An old plough, lying where somebody stopped. It wants %s, and then it would turn a whole row for us.",
@@ -1297,7 +1298,7 @@
     "open": "In mind",
     "knit": "Wool hangs on flowers and long grass ashore. What you have is counted here, spun or not.",
     "knit_rows": "{have} of {need} rows of wool",
-    "knit_it": "Knit it, at the basket",
+    "craft_it": "Put it together, from the satchel", "knit_it": "Knit it, at the basket",
     "done": "Done",
     "nothing": "Nothing in mind just now. Best part of the day.",
     "none_done": "What you finish is kept here.",
@@ -1460,7 +1461,7 @@
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
   "satchel": {
-    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
@@ -1523,6 +1524,7 @@
     "hang": "What goes on the line?",
     "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls, or for a lamp, a chime and a mobile.", "clay": "Clay, for walls, for pots and for bricks.", "glass": "Sea glass, for walls and roofs that let the light in, and for jars and bottles.", "copper": "Old copper, for a green roof, a bell from the workbench, a weathervane or a harbour lamp.", "reeds": "Reeds, to weave a nest at the workbench, a long mat or a screen.", "wax": "Beeswax, for a lamp from the workbench, or for candles in jars.", "salt": "Sea salt, for a glaze at the wheel, or a pinch in the pot so a meal does good for longer.", "sandstone": "Sandstone, soft enough to carve at the workbench, and good for walls, steps and whatever else is of stone outdoors.", "bark": "Paperbark, to roll into a hollow at the workbench.", "planks": "Planks, for more garden and for larger things.", "bricks": "Bricks, for walls, paving, an arch or a pool.", "rope": "Rope, for whatever hangs, swings or is slung between posts.", "cloth": "Cloth you wove, for curtains, beds, clothes and whatever else is soft. It keeps your colours.", "ship_wheel": "The wheel of a ship, with every handle still on it. It would turn a rope walk by itself.", "ship_window": "A round window off a ship, for the large glasshouse.", "copper_crab": "A copper crab on a rod, blown here off somebody's roof. It still turns to look at the wind."},
     "wool": "Wool hangs on flowers and long grass ashore, and anybody with fur leaves some when you stroke them.", "stuff_at_home": "There is some at home.",
+    "part_where": {"clay_tile": "Shape a tile at the wheel and fire it in the kiln.", "clay_teapot": "Turn a vase, a jug, a jar, a pot or a teapot at the wheel, or lift one out of the garden.", "painting": "Paint something at the easel, and take it along.", "clay_pot": "Turn a pot or a bowl at the wheel, or lift one out of the garden.", "clay_cup": "Turn a cup at the wheel and fire it.", "own_dish": "Turn a cup, a bowl or a plate at the wheel and fire it.", "flower": "Pick a flower that has a colour.", "dried_fruit": "Hang fruit on the drying rack for a day."},
     "stuff_where": {
       "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "salt": "There's sea salt", "sandstone": "There's sandstone", "bark": "There's paperbark", "planks": "There are planks", "bricks": "There are bricks", "rope": "There's rope", "cloth": "There's cloth", "ship_wheel": "There's a ship's wheel", "ship_window": "There's a round window off a ship", "copper_crab": "There's a copper crab"},
       "what": {"wool": "wool", "driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "salt": "sea salt", "sandstone": "sandstone", "bark": "paperbark", "planks": "planks", "bricks": "bricks", "rope": "rope", "cloth": "cloth", "ship_wheel": "ship's wheel", "ship_window": "ship's window", "copper_crab": "copper crab"},

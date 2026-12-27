@@ -39,7 +39,7 @@ func case_every_second_price_can_be_paid() -> void:
 func case_the_first_price_still_works() -> void:
 	var s := fresh()
 	for id: String in main.content.objects:
-		if Either.second(main.content, id).is_empty():
+		if Either.second(main.content, id).keys().all(func(m: String) -> bool: return m in Materials.PLAIN or main.content.objects[id].cost.has(m)):  # Or of what everybody knows from the start, such as wood in place of planks.
 			continue
 		var cost: Dictionary = main.content.objects[id].cost
 		s.state.patterns_utc = {id: T0}

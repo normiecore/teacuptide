@@ -106,6 +106,183 @@ static func picked(sim: Sim, id: String, wanted := []) -> Array:
 	return out
 
 
+# --- As part of its price ---------------------------------------------------------------------------------------------
+
+const MARK := "of:"  ## Before the first thing that would do, or what the data calls them all with "as", in a price beside materials: {"planks": 4, "of:clay_tile": 4}.
+## What such a part is called, one and several. Whatever isn't here is called by its id.
+const CALLED := {"clay_tile": ["tile", "tiles"], "clay_teapot": ["pot", "pots"], "painting": ["painting", "paintings"], "clay_pot": ["pot or bowl", "pots or bowls"],
+	"clay_cup": ["cup", "cups"], "own_dish": ["dish", "dishes"], "flower": ["flower", "flowers"], "dried_fruit": ["dried fruit", "dried fruit"], "washed_tin": ["sea find", "sea finds"]}
+const FACE := {"flower": "gift:pigface", "dried_fruit": "gift:starfruit", "clay_teapot": "clay_vase", "own_dish": "clay_plate"}  ## The picture of a part, where it isn't its own.
+const WAYS := 24  ## At most this many ways to put one together are gone through.
+
+
+static func named(key: String, n: int) -> String:
+	var id := key.trim_prefix(MARK)
+	return CALLED[id][0 if n == 1 else 1] if CALLED.has(id) else id.trim_prefix(PICKED).trim_prefix(COOKED).replace("_", " ")
+
+
+## The key of its picture among those in the satchel.
+static func face(key: String) -> String:
+	var id := key.trim_prefix(MARK)
+	return FACE.get(id, id)
+
+
+static func _needed(content: Content, id: String) -> Array:
+	return content.objects.get(id, {}).get("parts", []).filter(func(part: Dictionary) -> bool: return not part.get("maybe", false))
+
+
+## Everything it takes besides materials, to be laid beside its price.
+static func wants(content: Content, id: String) -> Dictionary:
+	var out := {}
+	for part: Dictionary in _needed(content, id):
+		out[MARK + part.get("as", part.of[0])] = int(part.get("n", 1))
+	if Dried.need(id) > 0:
+		out[MARK + Dried.HAD] = Dried.need(id)
+	return out
+
+
+## How much of each of those there is.
+static func have(sim: Sim, id: String) -> Dictionary:
+	var out := {}
+	for part: Dictionary in _needed(sim.content, id):
+		out[MARK + part.get("as", part.of[0])] = could_be(sim, part.of).size()
+	if Dried.need(id) > 0:
+		out[MARK + Dried.HAD] = Dried.hanging(sim).size()
+	return out
+
+
+## What is still missing of them, as {"of:clay_tile": 2}.
+static func short(sim: Sim, id: String) -> Dictionary:
+	var out := {}
+	var there := have(sim, id)
+	var all := wants(sim.content, id)
+	for key: String in all:
+		if there[key] < all[key]:
+			out[key] = all[key] - there[key]
+	return out
+
+
+## For how many there are parts.
+static func most(sim: Sim, id: String) -> int:
+	var there := have(sim, id)
+	var all := wants(sim.content, id)
+	return all.keys().reduce(func(least: int, key: String) -> int: return mini(least, there[key] / all[key]), 99)
+
+
+# --- Which of them go in ----------------------------------------------------------------------------------------------
+
+
+## The keys of what would go in now, one for each slot and each extra, "" for an extra that stays out.
+static func chosen(sim: Sim, id: String) -> Array:
+	var wanted: Array = sim.state.get("wanted_parts", {}).get(id, [])
+	var out := picked(sim, id, wanted).slice(0, slots(sim.content, id).size()).map(func(item: Dictionary) -> String: return Sim.look_key(item))
+	var more := extras(sim.content, id)
+	for i in more.size():
+		var key: String = wanted[slots(sim.content, id).size() + i] if wanted.size() > slots(sim.content, id).size() + i else ""
+		out.append(key if key != "" and could_be(sim, more[i]).any(func(item: Dictionary) -> bool: return Sim.look_key(item) == key) else "")
+	return out
+
+
+## All the ways it could be put together from what there is, as lists like chosen(). Parts of one kind are taken in turn, each
+## time beginning one further on, so four tiles out of six are never a list of fifteen.
+static func ways(sim: Sim, id: String) -> Array:
+	var out := [[]]
+	for part: Dictionary in _needed(sim.content, id):
+		var there := could_be(sim, part.of).map(func(item: Dictionary) -> String: return Sim.look_key(item))
+		var n := int(part.get("n", 1))
+		if there.size() < n:
+			return []
+		var turns := []
+		var had := {}
+		for from in there.size():
+			var some := range(n).map(func(i: int) -> String: return there[(from + i) % there.size()])
+			var sorted := some.duplicate()
+			sorted.sort()
+			if not had.has(sorted):
+				had[sorted] = true
+				turns.append(some)
+		out = _each_with(out, turns)
+	for of: Array in extras(sim.content, id):
+		var turns := [[""]]
+		for item: Dictionary in could_be(sim, of):
+			if [Sim.look_key(item)] not in turns:
+				turns.append([Sim.look_key(item)])
+		out = _each_with(out, turns)
+	return out.slice(0, WAYS)
+
+
+static func _each_with(ways_so_far: Array, turns: Array) -> Array:
+	var out := []
+	for way: Array in ways_so_far:
+		for turn: Array in turns:
+			out.append(way + turn)
+	return out.slice(0, WAYS)
+
+
+## The way after the one chosen now, or [] if there is only one.
+static func other_way(sim: Sim, id: String) -> Array:
+	var all := ways(sim, id)
+	if all.size() < 2:
+		return []
+	var now := chosen(sim, id)
+	now.sort()
+	var at := all.find_custom(func(way: Array) -> bool:
+		var same := way.duplicate()
+		same.sort()
+		return same == now)
+	return all[(at + 1) % all.size()]
+
+
+static func choose(sim: Sim, id: String, way: Array) -> void:
+	sim.state.get_or_add("wanted_parts", {})[id] = way
+	sim.dirty = true
+
+
+## It as it would come out if it were made now, for its picture.
+static func as_made(sim: Sim, id: String) -> Dictionary:
+	var out := {"id": id, "other": Either.is_other(sim, id), "woven": Weaving.colours(sim)}
+	if is_one(sim.content, id):
+		out.parts = picked(sim, id, sim.state.get("wanted_parts", {}).get(id, [])).map(func(part: Dictionary) -> Dictionary: return {"id": part.id} if is_loose(part) else part)
+	if Dried.need(id) > 0 and Dried.can(sim, id):
+		out.look = {"dried": Dried.picked(sim, id).map(func(p: Array) -> String: return p[2])}
+	return out
+
+
+# --- From somebody else -----------------------------------------------------------------------------------------------
+
+static var _known := {}  ## {id: its parts in the data}, so that what comes from another phone can be checked wherever it is read.
+
+
+static func learn(objects: Dictionary) -> void:
+	for id: String in objects:
+		if not objects[id].get("parts", []).is_empty():
+			_known[id] = objects[id].parts
+
+
+## Only parts that belong in it, no more than it takes, and of each only what Friends.story_of() lets through.
+static func tidy(thing: Dictionary) -> Array:
+	var out := []
+	var from := parts(thing).filter(func(part: Variant) -> bool: return part is Dictionary and part.get("id") is String)
+	for slot: Dictionary in _known.get(thing.get("id"), []):
+		for i in int(slot.get("n", 1)):
+			var at := from.find_custom(func(part: Dictionary) -> bool: return part.id in slot.of or FLOWER in slot.of and part.id.begins_with(PICKED) and Wardrobe.dyes().has(bare(part)))
+			if at < 0:
+				break
+			var part: Dictionary = from.pop_at(at)
+			var item := {"id": part.id}
+			if not is_loose(part):
+				item.merge({"from_place": "long_sand", "skin": null})
+				item.merge(Friends.story_of(part), true)
+			out.append(item)
+	return out
+
+
+## What was chosen for things to be made of, in state.wanted_parts.
+static func mend_wanted(state: Dictionary, said: PackedStringArray) -> void:
+	if state.has("wanted_parts"):
+		Mend._keep(state.wanted_parts, "wanted_parts", said, func(v: Variant) -> bool: return v is Array and v.all(func(key: Variant) -> bool: return key is String))
+
+
 static func can(sim: Sim, id: String) -> bool:
 	return slots(sim.content, id).is_empty() or not picked(sim, id).is_empty()
 

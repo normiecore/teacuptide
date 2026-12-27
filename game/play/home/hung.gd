@@ -198,7 +198,7 @@ func _step_mist(dt: float) -> void:
 	_on.drop.position = Models.way_down(k * k * (0.55 + 0.45 * k))
 	if k >= 1.0 and not _on.dripped:
 		_on.dripped = true
-		game.sound.effect("drop" if game.sound.has("drop") else "tap", 1.6, 0.3)
+		game.sound.effect("tap", 1.6, 0.3)
 	if _on.who != null:
 		var up := smoothstep(LOOKS[0], LOOKS[0] + 0.45, t) * smoothstep(LOOKS[1], LOOKS[1] - 0.35, t)
 		_on.who.visible = up > 0.01

@@ -71,6 +71,21 @@ static func _has(sim: Sim, id: String) -> bool:
 	return sim.stored_count(id) > 0 or Rooms.items(sim).any(func(i: Dictionary) -> bool: return i.id == id)
 
 
+## Whether something made of other things can be kept in mind: until there is one.
+static func can_keep(sim: Sim, id: String) -> bool:
+	return Patterns.knows(sim, id) and not _has(sim, id) and sim.state.hope != "craft:" + id
+
+
+## What it still wants, materials and parts.
+static func craft_wants(sim: Sim, id: String) -> Dictionary:
+	var out := {}
+	var cost := Either.price(sim, id)
+	for m: String in cost:
+		if int(sim.state.bag.materials.get(m, 0)) < int(cost[m]):
+			out[m] = int(cost[m]) - int(sim.state.bag.materials.get(m, 0))
+	return out.merged(Layered.short(sim, id))
+
+
 static func _size(sim: Sim, id: String) -> int:
 	return sim.content.objects[id].cost.values().reduce(func(a: int, n: Variant) -> int: return a + int(n), 0)
 
@@ -85,7 +100,7 @@ static func pick(sim: Sim, hope: String) -> void:
 
 ## False for something from a later version of the game.
 static func _known(sim: Sim, hope: String) -> bool:
-	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "stage": sim.content.objects, "knit": Wardrobe.garments(), "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
+	return {"crab": sim.crabs.kinds, "build": sim.content.objects, "stage": sim.content.objects, "craft": sim.content.objects, "knit": Wardrobe.garments(), "animal": Guide.MET_AT}.get(kind_of(hope), {id_of(hope): true}).has(id_of(hope))
 
 
 static func _came_true(sim: Sim, hope: String) -> bool:
@@ -93,6 +108,7 @@ static func _came_true(sim: Sim, hope: String) -> bool:
 	match kind_of(hope):
 		"crab": return sim.crabs.data.book.has(id)
 		"build": return _has(sim, id) and Sites.of(Sites.standing(sim).get("id", "")) != id  # Or it is a second one, still to be built.
+		"craft": return _has(sim, id)
 		"stage": return Stages.standing(sim, id).is_empty()
 		"favour": return favour(sim, id).is_empty()
 		"knit": return Fleece.wish(sim).get("what", "") != id  # Begun, or no longer wished for.
@@ -141,6 +157,13 @@ static func now(sim: Sim) -> Dictionary:
 				var left: int = Sites.wants(sim, site).values().reduce(func(a: int, n: int) -> int: return a + n, 0)
 				out.merge({"id": "hope_build", "at": "thing", "uid": int(site.uid), "words": {"thing": sim.content.name_of(Sites.of(site.id)).to_lower(), "wants": Satchel.list(Sites.wants(sim, site))}, "have": whole - left, "need": whole,
 					"names": Names.called(sim.content, Sites.of(site.id))}, true)
+		"craft":  # A thing made of other things, and what is still missing for it.
+			var called: String = sim.content.name_of(id).to_lower()
+			if sim.can_make(id):
+				out.merge({"id": "hope_make", "words": {"thing": called}}, true)
+			else:
+				out.merge({"id": "hope_craft", "words": {"thing": called, "wants": Satchel.list(craft_wants(sim, id))}}, true)
+			out.merge({"at": "satchel", "show": id, "names": Names.called(sim.content, id)}, true)
 		"stage":  # The next stage of something that stands already.
 			var thing := Stages.standing(sim, id)
 			var stage := Stages.next(sim.content, thing)

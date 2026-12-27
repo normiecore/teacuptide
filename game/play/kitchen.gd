@@ -369,7 +369,7 @@ func act(thing: Dictionary) -> void:
 			start()
 		"pinch":
 			pinch = not pinch
-			game.sound.effect("sand" if game.sound.has("sand") else "tap", 1.5, 0.5)
+			game.sound.effect("rustle", 1.5, 0.5)
 			if pinch and not game.sim.seen("told:pinch"):
 				game.sim.mark_seen("told:pinch")
 				game.hud.say(game.words.meal.pinch, 4.0)

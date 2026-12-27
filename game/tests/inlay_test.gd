@@ -89,7 +89,7 @@ func pictures_of() -> void:
 		for part: String in FurnitureModels.moves(thing.id):
 			out += ObjectModels.get_mesh(thing.id + "__" + part, own).surface_get_array_index_len(0) / 3
 		return out
-	var all := [{"id": "tiled_table", "parts": GLAZES.map(tile)}, {"id": "canopy_bed", "look": {"stripes": ["blue_glory", "wattle", "white", "pigface", "ginger"]}, "parts": [{"id": "patchwork", "sewn": SewingModels.SAMPLE}]}, {"id": "canopy_bed", "look": {"stripes": ["wattle"]}}]
+	var all := [{"id": "tiled_table", "parts": GLAZES.map(tile)}, {"id": "canopy_bed", "woven": ["blue_glory", "wattle", "white", "pigface", "ginger"], "parts": [{"id": "patchwork", "sewn": SewingModels.SAMPLE}]}, {"id": "canopy_bed", "woven": ["wattle"]}]
 	for find: String in sim.content.objects.captains_chest.parts[0].of:
 		check(find in Shelf.FINDS, "%s is a find" % find)
 		all.append({"id": "captains_chest", "parts": [{"id": find}]})
@@ -253,7 +253,7 @@ func chest_away() -> void:
 
 func bed() -> void:
 	var one := put("canopy_bed", Vector2i(2, 2))
-	one.look = {"stripes": ["blue_glory", "white"]}
+	one.woven = ["blue_glory", "white"]
 	one.parts = [{"id": "patchwork", "from_place": "long_sand", "skin": null, "sewn": SewingModels.SAMPLE}]
 	main.home.refresh()
 	await wait(1.0)

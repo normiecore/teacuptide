@@ -39,7 +39,7 @@ func by_the_rules() -> void:
 	check(bag.gifts.values().all(func(n: Variant) -> bool: return int(n) == 0) and sim.state.wild_fruit.is_empty() and JSON.stringify(bag.seeds) == seeds, "all of that leaves nothing behind")
 	var step := WildFruit.take(sim, "long_sand", PALM, now)
 	check(WildFruit.bare(sim, "long_sand", now) == [PALM], "one tree is bare, and the others are not")
-	check(not WildFruit.is_ripe(sim, "long_sand", PALM, now + WildFruit.BACK - 60.0) and WildFruit.is_ripe(sim, "long_sand", PALM, now + WildFruit.BACK), "there is another after four hours")
+	check(not WildFruit.is_ripe(sim, "long_sand", PALM, now + WildFruit.BACK - 60.0) and WildFruit.is_ripe(sim, "long_sand", PALM, now + WildFruit.BACK), "there is another the next evening")
 	Patches.shift(sim, -1000.0)
 	check(WildFruit.is_ripe(sim, "long_sand", PALM, now + WildFruit.BACK - 1000.0), "also when the clock was moved")
 	var read: Dictionary = JSON.parse_string(SaveFile.encode(sim.state))

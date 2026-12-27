@@ -11,8 +11,8 @@
  "after": [{"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}, {"been": "washing_cove"}, {"been": "sounding_caves"}], "pocket": "indoors",
  "about": "Sea glass and copper, put together as a picture. In the daytime its colours lie on the floor.",
  "idea": "I looked at the crab through a bit of sea glass and it went green. Imagine a wall of it, with the sun behind."},
-{"id": "fruit_garland", "name": "Fruit garland", "short": "Garland", "cost": {"rope": 1, "shells": 2}, "tags": ["display", "wall"],
- "after": [{"seen": "dried_fruit"}, {"seen": "made:rope"}, {"been": "long_sand"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "kitchen",
+{"id": "fruit_garland", "name": "Fruit garland", "short": "Garland", "cost": {"rope": 1, "shells": 2}, "or": {"fibre": 3, "shells": 2}, "tags": ["display", "wall"],
+ "after": [{"seen": "dried_fruit"}, {"been": "long_sand"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "kitchen",
  "about": "Three dried fruits off the rack, on a rope with shells. Any three will do, and it shows which.",
  "idea": "That fruit on the rack is too pretty to put in the tea. Three of them on a rope, and we'd have something for the wall."}
 ], "say": {
