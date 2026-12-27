@@ -2,12 +2,12 @@ class_name Cups
 extends RefCounted
 ## Days that mattered, each painted on a cup. data/cups.json says which days can be. Nobody is told that one could come,
 ## and nothing says how many there are. A cup is painted while the player is away and stands on the tea dresser when they
-## come back, a few days apart, with the day it happened written on it.
+## come back, one a day at the most, with the day it happened written on it.
 ## Saved in state.cups_utc as {id: the day it is about}, state.cups_due_utc for days still to be painted, and
 ## state.cups_new for those nobody has picked up yet.
 
 const DAY := 86400.0
-const GAP := 3.0 * DAY  ## Between two painted cups.
+const GAP := 16.0 * 3600.0  ## Between two painted cups: one a day, also for somebody who plays a little earlier the next day.
 const AT_ONCE := 4  ## How many a home from before there were cups finds on the shelf the first time.
 const CHANGED := 9  ## Things that must stand differently now for looking back to be worth it.
 const DRESSER := "tea_dresser"
@@ -124,7 +124,7 @@ static func new_visit(sim: Sim, now: float) -> Array:
 
 
 ## A home from before there were cups. Every day it is sure of is remembered, a few come at once, as far apart in time
-## as they can be, and the rest turn up in the weeks after with their true dates.
+## as they can be, and the rest turn up in the days after with their true dates.
 static func _look_back(sim: Sim, now: float) -> Array:
 	var known := {}
 	for id: String in all():
@@ -144,6 +144,16 @@ static func _look_back(sim: Sim, now: float) -> Array:
 	sim.state.cup_painted_utc = now
 	sim.dirty = true
 	return out
+
+
+## Whether a cup is about a day further back than yesterday, by the calendar where the player is. Then its date needs a word, or
+## it looks as if the cup had been held up. One that somebody handed over is from the day they did.
+static func is_late(sim: Sim, id: String, now: float) -> bool:
+	return not all()[id].has("from") and _date_of(now) - _date_of(float(sim.state.cups_utc.get(id, now))) >= 2
+
+
+static func _date_of(at: float) -> int:
+	return floori((at + GameClock.zone()) / DAY)
 
 
 # --- Looking back -------------------------------------------------------------------------------------------------

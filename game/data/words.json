@@ -1511,13 +1511,16 @@
   },
   "cups": {
     "title": "The tea dresser",
-    "about": "Nobody knows who paints them. After a day worth remembering its cup turns up by itself, while you're away, a few days after the last one.",
+    "about": "Nobody knows who paints them. After a day worth remembering its cup turns up by itself, while you're away. Never more than one a day, so some come a few days later.",
+    "day": "It happened on {day}",
+    "late": "It came a little later. Whoever paints them does one at a time.",
     "not_here": "This dresser is only for painted cups. Try a table or a keepsake shelf.",
     "look": "See home as it was",
     "back": "Touch to come back to now.",
     "first": "Somebody's left an old dresser, with one cup on it. There's a picture on the cup. It's your satchel's problem now.",
     "first_few": "Somebody's left an old dresser, with cups on it. They're about you. It's all in your satchel.",
-    "another": "There's another cup on the dresser. It's still warm."
+    "another": "There's another cup on the dresser. It's still warm.",
+    "another_late": "There's another cup on the dresser. It's about a day you had a little while ago."
   },
   "home": {
     "nothing_on": "There's nothing left to hang.",
