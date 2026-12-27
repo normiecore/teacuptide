@@ -4,10 +4,11 @@ extends "res://tests/together_test.gd"
 ## saved is the same, and nobody else's home has changed.
 ##   godot --headless --path game --fixed-fps 160 -s res://tests/visit_rooms_test.gd
 ## Takes the same extras as together_test.gd. ONLY=soak SEED=5 STEPS=60 plays at random for longer.
-## In four parts, because one of all would take longer than a test may.
+## In five parts, because one of all would take longer than a test may.
 ## Also run with: HALF=2
 ## Also run with: HALF=3
 ## Also run with: HALF=4
+## Also run with: HALF=5
 
 const ROOM := Rect2i(28, 0, 6, 5)
 const GINGER := 12
@@ -57,9 +58,9 @@ func _initialize() -> void:
 		at_home[who] = own_home(who)
 	things = count_things()
 	await sound("to begin with")
-	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, beside, upstairs, soak]
+	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, beside, upstairs, hand_in_hand, parted, soak]
 	if not OS.has_environment("ONLY"):
-		all = {"2": [arrive_while_in, old_guest, beside, upstairs], "3": [bring_down], "4": [soak]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
+		all = {"2": [arrive_while_in, old_guest, beside, upstairs], "3": [bring_down], "4": [soak], "5": [hand_in_hand, parted]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
 	await play(all)
 	print("the home was looked over %d times" % _checked)
 	finish("Rooms on a visit test")
@@ -687,6 +688,17 @@ func beside() -> void:
 	check(ben.walker.tile in House.plan(there).rooms[0], "and is in the drawn room")
 	check(there.side_door.is_empty(), "and it is forgotten")
 	await sound("Ben is out again by the second door")
+	ann.walker.enter(line[0], ann.home.tile_middle, ann.open_at_home)
+	await take_hand("ann", "ben")
+	await until(func() -> bool: return ben.walker.tile in House.plan(there).rooms[0] and settled("ben"), "Ben is by her in the drawn room")
+	ann.stories.go_in(phones.ann.sim.by_uid(house))
+	await both_at("ann", "ben", n, "through the second door together")
+	check((ben.walker.tile - away("ben").home.side_tile()).length_squared() <= 18, "Ben has come in by it, too: %s" % ben.walker.tile)
+	ann.rooms.leave(true)
+	await both_at("ann", "ben", 0, "and back the same way")
+	check(ben.walker.tile in House.plan(there).rooms[0], "Ben is in the drawn room and not at the front door: %s" % ben.walker.tile)
+	together("ben")._let_go()
+	await sound("the second door, hand in hand")
 
 
 ## Up the stairs of a cottage that is finished during the visit, and down again.
@@ -743,6 +755,159 @@ func climb(who: String, to: int) -> void:
 			break
 	await until(func() -> bool: return place.call() == to and settled(who), "%s takes the stairs to room %d" % [who, to], 30.0)
 	await wait(0.6)
+
+
+# --- Hand in hand -------------------------------------------------------------------------------------------------
+
+
+func holding(leader: String, led: String) -> bool:
+	return company(leader).hands.get(led, "") == "me" and company(led).hands.get("me", "") == leader
+
+
+## One of them holds out a hand and the other takes it. Whoever offered leads.
+func take_hand(leader: String, led: String) -> void:
+	for go in 4:
+		await until(func() -> bool: return settled(leader) and settled(led) and sees(led, leader), "%s and %s are in one place" % [leader, led])
+		if not together(led)._offers.has(leader):
+			together(leader)._touch(led)
+		await wait(2.5)
+		if together(led)._offers.has(leader):
+			break
+	together(led)._touch(leader)
+	await until(func() -> bool: return holding(leader, led), "%s takes %s by the hand" % [leader, led])
+	await wait(1.0)
+
+
+func both_at(leader: String, led: String, place: int, why: String) -> void:
+	await until(func() -> bool: return together(leader).my_place() == place and together(led).my_place() == place and settled(leader) and settled(led), why, 30.0)
+	await until(func() -> bool: return sees(leader, led) and sees(led, leader), why + ": they see each other")
+	check(holding(leader, led), why + ": still hand in hand")
+	await wait(1.5)
+	check(together(leader).my_place() == place and together(led).my_place() == place, why + ": and there they stay")
+	var gap: Vector2i = company(led).tile_of("me") - company(leader).tile_of("me")
+	check(maxi(absi(gap.x), absi(gap.y)) <= 2, why + ": side by side, %s apart" % gap)
+	await sound(why)
+
+
+## Whoever goes through a door brings whoever holds their hand, whichever of them leads, and whoever's home it is.
+func hand_in_hand() -> void:
+	await all_out()
+	var sim: Sim = phones.ann.sim
+	if not Loft.has_loft(sim, sim.by_uid(house)):
+		sim.by_uid(house).built = Loft.ROOF
+		check(Loft.raise(sim, sim.by_uid(house)), "Ann's cottage has a room upstairs")
+		phones.ann.main.home.refresh()
+	var top := Loft.above(n)
+	await until(func() -> bool: return ["ben", "cat"].all(func(who: String) -> bool: return away(who).rooms.has(top)), "everybody's phone hears of it")
+	await take_hand("ann", "ben")
+	await go_in("ann")
+	await both_at("ann", "ben", n, "Ann takes Ben inside")
+	check(does_not_see("cat", "ben") and company("cat").hands.get("ben", "") == "ann", "Cat knows, and sees neither")
+	await picture("ann", "hand_in_hand")
+	await picture("ben", "hand_in_hand")
+	await climb("ann", top)
+	await both_at("ann", "ben", top, "and up the stairs")
+	phones.ann.main.rooms.leave()
+	await both_at("ann", "ben", 0, "and straight out from up there")
+	await go_in("ben")
+	await both_at("ann", "ben", n, "Ben, who is led, goes in and Ann comes along")
+	await climb("ben", top)
+	await both_at("ann", "ben", top, "Ben goes up and Ann comes along")
+	await climb("ben", n)
+	await both_at("ann", "ben", n, "and down")
+	await go_out("ben")
+	await both_at("ann", "ben", 0, "and out")
+	together("ben")._let_go()
+	await until(func() -> bool: return company("ann").hands.is_empty() and company("cat").hands.is_empty(), "they let go")
+	await take_hand("ben", "ann")
+	await go_in("ben")
+	await both_at("ben", "ann", n, "Ben leads Ann into her own house")
+	# Three in a line, and the last goes first.
+	phones.ann.main.rooms.leave()
+	await both_at("ben", "ann", 0, "and she brings him out")
+	await take_hand("cat", "ben")
+	await go_in("ann")
+	await both_at("ben", "ann", n, "three in a line")
+	await both_at("cat", "ben", n, "and the one in front comes, too")
+	await go_out("cat")
+	await both_at("cat", "ben", 0, "Cat leads them out")
+	await both_at("ben", "ann", 0, "all three of them")
+	# Both through a door in the same moment, each by another.
+	together("cat")._let_go("ben")
+	await go_in("ben")
+	await both_at("ben", "ann", n, "in once more")
+	away("ben").indoors.leave()
+	phones.ann.main.rooms.climb()
+	await wait(4.0)
+	await both_at("ben", "ann", 0, "when both go different ways, the one who leads decides")
+	together("ben")._let_go()
+	await wait(1.0)
+	await go_in("ann")
+	await wait(3.0)
+	check(not is_in("ben") and not is_in("cat"), "nobody comes along whose hand isn't held")
+
+
+## What parts them, and that nobody is left stuck or taken along against their will.
+func parted() -> void:
+	await all_out()
+	var ann: Node = phones.ann.main
+	var ben: Node = phones.ben.main
+	await take_hand("ann", "ben")
+	ann.stories.go_in(phones.ann.sim.by_uid(house))
+	await until(func() -> bool: return ann.mode == ann.Mode.MOVING, "Ann is on her way through the door")
+	together("ben")._let_go()
+	await until(func() -> bool: return is_in("ann") and settled("ann"), "she is inside")
+	await wait(4.0)
+	check(not is_in("ben") and company("ann").hands.is_empty() and company("ben").hands.is_empty(), "Ben let go in time and stays outside")
+	await sound("let go half way")
+	await all_out()
+	await take_hand("ann", "ben")
+	ben.hud.open_choice("A page", [["Close", ben.hud.close]])
+	await go_in("ann")
+	await wait(4.0)
+	check(not is_in("ben") and holding("ann", "ben"), "Ben reads a page to the end first")
+	ben.hud.close()
+	await both_at("ann", "ben", n, "and then he comes")
+	ben.hud.open_choice("A page", [["Close", ben.hud.close]])
+	await go_out("ann")
+	await until(func() -> bool: return company("ann").hands.is_empty() and company("ben").hands.is_empty(), "with a page open for long they let go", HandInHand.PATIENCE + 10.0)
+	check(is_in("ben") and not is_in("ann"), "each where they were")
+	check(ann.hud.toast_text().contains("couldn't come along"), "Ann reads why: %s" % ann.hud.toast_text())
+	ben.hud.close()
+	await all_out()
+	await take_hand("ann", "ben")
+	var room: Dictionary = away("ben").rooms[n]
+	away("ben").rooms.erase(n)
+	await go_in("ann")
+	await until(func() -> bool: return company("ben").hands.is_empty() and company("ann").hands.is_empty(), "a room that never came to Ben's phone parts them", 15.0)
+	check(not is_in("ben") and settled("ben") and ben.hud.toast_text().contains("couldn't stay"), "and he reads why: %s" % ben.hud.toast_text())
+	away("ben").rooms[n] = room
+	await all_out()
+	await take_hand("ann", "ben")
+	ann.stories.go_in(phones.ann.sim.by_uid(house))
+	await until(func() -> bool: return ann.mode == ann.Mode.MOVING, "Ann is on her way in again")
+	wire.drop("ben")
+	await until(func() -> bool: return is_in("ann") and settled("ann"), "she is in, and Ben's line has gone")
+	await again()
+	await until(func() -> bool: return settled("ben") and (holding("ann", "ben") and is_in("ben") or company("ann").hands.is_empty() and company("ben").hands.is_empty()), "he is back, and has either come after her or let go")
+	await wait(2.0)
+	check(holding("ann", "ben") == (company("ben").hands.get("me", "") == "ann"), "and both phones say the same")
+	await sound("the line drops half way in")
+	await all_out()
+	await take_hand("ben", "ann")
+	away("ben").indoors.go_to(away("ben").sim.by_uid(house))
+	await until(func() -> bool: return is_in("ben"), "Ben leads the way in")
+	sleep("ben", true)
+	await wait(6.0)
+	sleep("ben", false)
+	await again()
+	await wait(3.0)
+	check(settled("ann") and settled("ben"), "his phone was put away for a moment, and nobody is stuck")
+	check(not holding("ben", "ann") or together("ann").my_place() == together("ben").my_place(), "and nobody holds a hand through a wall")
+	await sound("the one who leads puts their phone away")
+	together("ann").stop()
+	await until(func() -> bool: return not away("ben").on() and not away("cat").on(), "everybody goes home", 40.0)
+	await sound("the visit ends")
 
 
 ## However a visit ends, everybody is where they belong and nothing is lost.
@@ -897,7 +1062,7 @@ func soak() -> void:
 	chance.seed = int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7
 	for i in steps:
 		var who: String = ["ann", "ben", "cat"][chance.randi() % 3]
-		var what: String = ["door", "door", "door", "move", "give", "walk", "lamp", "water", "drop", "store", "nap", "slow"][chance.randi() % 12]
+		var what: String = ["door", "door", "door", "move", "give", "walk", "lamp", "water", "drop", "store", "nap", "slow", "hand", "hand"][chance.randi() % 14]
 		if who != "ann" and not is_there(who):
 			continue
 		var before := failures.size()
@@ -973,6 +1138,14 @@ func _at_random(who: String, what: String, chance: RandomNumberGenerator) -> voi
 				at._use(here[0])
 			else:
 				at._water(here[0])
+		"hand":
+			var others: Array = company(who).people.keys().filter(func(id: String) -> bool: return not company(who).people[id].down)
+			if can and together(who).party and not others.is_empty():
+				var other: String = others[chance.randi() % others.size()]
+				together(who)._touch(other)
+				await wait(1.5)
+				if company(other).people.has(who) and together(other)._offers.has(who) and not company(other).people[who].down:
+					together(other)._touch(who)
 		"drop":
 			wire.drop(who)
 		"nap":

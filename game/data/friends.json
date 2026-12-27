@@ -363,6 +363,8 @@
   "offered": "You hold out a hand to {name}.",
   "holding": "Hand in hand with {name}. Whoever offered leads the way.",
   "let_go": "You let go.",
+  "not_along": "You couldn't stay with {name} just now, so you let go.",
+  "stayed_behind": "{name} couldn't come along just now.",
   "left_gift": "Left for {host}, wrapped up.",
   "no_room": "There's no room to leave anything here just now, so it's back in your satchel.",
   "no_room_there": "{host} has no room for another parcel just now, so it's back in your satchel.",
