@@ -71,6 +71,11 @@ func _says_what_to_do_at(at: Vector2) -> bool:
 	return not _does().is_empty() and game.hud.label_rect(_does().keys()[0]).grow(6).has_point(at)
 
 
+## Whoever has been down knows the way, and at home the words would only lie across the view. The beach is touched itself.
+func names_the_way_down() -> bool:
+	return game.hud.labels_on and not game.sim.seen("shore")
+
+
 func _label_things(dt: float) -> void:
 	var at := label_called(dt)
 	if game.hands.carrying.get("how") in ["gift", "dish"] and not game.view.is_position_behind(game.crab.face()):
@@ -78,9 +83,7 @@ func _label_things(dt: float) -> void:
 	elif game.nipper.points_at_crab() and not game.view.is_position_behind(game.crab.eyes_position()):
 		at[game.crab_name()] = game.view.unproject_position(game.crab.eyes_position() + Vector3(0, 1.4, 0))
 	if game.hud.labels_on and game.mode == game.Mode.HOME:
-		if not game.view.is_position_behind(game.crab.eyes_position()):
-			at[game.crab_name()] = game.view.unproject_position(game.crab.eyes_position() + Vector3(0, 1.4, 0))
-		if game.ashore.can_go() and not game.view.is_position_behind(game.ashore.beach_middle()):
+		if names_the_way_down() and game.ashore.can_go() and not game.view.is_position_behind(game.ashore.beach_middle()):
 			at["Go ashore"] = game.view.unproject_position(game.ashore.beach_middle())
 		at["Satchel"] = game.hud.satchel.position + Vector2(46, 4)
 		if game.build.is_shown():
