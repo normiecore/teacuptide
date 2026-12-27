@@ -91,21 +91,34 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
     echo "ok      the game understands the lock the iPhone made"
     # An invitation's link, while the game runs and when it has to start for it. iOS asks first, so the yes is given here.
     xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->teacuptide" -string "$id" || true
-    opened() {
-      LIMIT=60 simctl openurl "$phone" teacuptide://visit/TEST || true
-      for _ in $(seq 30); do
-        sleep 2
-        if [ "$(grep -ac "Opened by a link" "$log")" -ge "$1" ]; then return 0; fi
+    # A new simulator keeps the Mac so busy that the game can take minutes to start, so each way gets three tries.
+    links() { grep -ac "Opened by a link" "$log" || true; }
+    opened() {  # $1 is "running", or "starting" to close the game first.
+      local try had begun
+      for try in 1 2 3; do
+        if [ "$1" = starting ]; then
+          LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
+          sleep 2
+        fi
+        had="$(links)"
+        begun=$SECONDS
+        LIMIT=60 simctl openurl "$phone" teacuptide://visit/TEST || true
+        for _ in $(seq 30); do
+          if [ "$(links)" -gt "$had" ]; then
+            echo "$1: the link arrived after $((SECONDS - begun)) s, try $try"
+            return 0
+          fi
+          sleep 2
+        done
+        echo "$1: no link after $((SECONDS - begun)) s, try $try. The Mac's load is $(sysctl -n vm.loadavg)"
+        LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/link-$1-$try.png" 2> /dev/null || true
+        tail -4 "$log" | cut -c1-200
       done
-      LIMIT=60 simctl io "$phone" screenshot --display=1 "$work/link-$1.png" 2> /dev/null || true
       return 1
     }
-    if opened 1; then running=yes; fi
-    LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
-    sleep 2
-    seen="$(grep -ac "Opened by a link" "$log" || true)"
+    if opened running; then running=yes; fi
     starting=no
-    if opened $((seen + 1)); then starting=yes; fi
+    if opened starting; then starting=yes; fi
   fi
   LIMIT=30 simctl terminate "$phone" "$id" 2> /dev/null || true
   kill $listening $playing 2> /dev/null || true
