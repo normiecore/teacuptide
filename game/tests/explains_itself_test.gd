@@ -60,13 +60,16 @@ func case_what_is_said_to_take_something_does() -> void:
 	ids.erase(Carry.PILE)
 	ids.append(Carry.PILE)  # Not in the same garden as a storehouse, which takes it in.
 	var left_out := []
-	for from in range(0, ids.size(), 4):
-		var some: Array = ids.slice(from, from + 4)
+	var groups := range(0, ids.size(), 4).map(func(from: int) -> Array: return ids.slice(from, from + 4))
+	for some: Array in groups:
 		await quiet_home(range(some.size()).map(func(i: int) -> Array: return [some[i], i % 2 * 3, i / 2 * 3]))
 		for id: String in some:
 			var it := thing(id)
 			if it.is_empty():
-				left_out.append(id)
+				if some.size() > 1:
+					groups.append([id])  # Something wide stood in its place. It gets a garden to itself.
+				else:
+					left_out.append(id)
 				continue
 			for each: Array in SMALL + [["dish", dish]]:
 				fill_satchel(dish)

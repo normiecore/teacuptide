@@ -5,7 +5,7 @@ extends "res://tests/shot.gd"
 ## The name of a view lists what it is made of (not with "pictures", for it takes a minute or two), and "only" leaves out the views that aren't named.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
-## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come. "glass" puts the whole large glasshouse, full of plants, in place of what stood in the front.
+## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come. "glass" puts the whole large glasshouse, full of plants, in place of what stood in the front, and "bath" the whole bath house.
 
 const TURNS := 10
 const ZOOMS := [1.0, 0.6, 0.34]  ## As it opens, nearer, and as near as it goes.
@@ -29,6 +29,8 @@ func _initialize() -> void:
 		lay_all(main)
 	if "glass" in args:
 		_large_glasshouse(main)
+	if "bath" in args:
+		_bath_house(main)
 	if "drawn" in args:
 		main.sim.state.bag.materials = {"driftwood": 999, "stone": 999, "fibre": 999}
 		for level: String in main.sim.state.home.terraces:
@@ -133,6 +135,15 @@ func _large_glasshouse(main: Node) -> void:
 		main.sim.state.bag.seeds[kinds[0]] = 1
 		main.sim.plant_seed(kinds.pop_front(), tile, now)
 	main.sim.tick(main.clock.now())
+	main.home.refresh()
+
+
+func _bath_house(main: Node) -> void:
+	var now: float = main.clock.now() - 900000.0
+	main.sim.state.bag.stored_items.append({"id": BathHouse.ID, "from_place": "long_sand", "skin": null, "built": 4})
+	MakeSpace.clear(main.sim, BathHouse.ID, Vector2i(1, 1), 0, now)
+	if main.sim.place_stored(BathHouse.ID, Vector2i(1, 1), 0, now).is_empty():
+		printerr("there is no room for the bath house")
 	main.home.refresh()
 
 

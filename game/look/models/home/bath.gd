@@ -2,9 +2,9 @@ extends RefCounted
 ## The bath house: a round-cornered pool to get into, a stove that warms it, tiles in the player's own glazes and a roof with
 ## a wide opening over the water. The rules are in core/bath_house.gd. See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"bath_house": 0.47}
-const RISES := {"bath_house": [0.0, 1.10, 1.10, 2.40]}
-const SEATS := {"bath_house": [[Vector3(0.42, SIT, -0.50), 0.0, "floor"], [Vector3(-0.42, SIT, -0.50), 0.0, "floor"], [Vector3(0.96, SIT, -0.02), -PI * 0.5, "floor"], [Vector3(-0.96, SIT, 0.06), PI * 0.5, "floor"]]}
+const HEIGHT := {"bath_house": 2.87}
+const RISES := {"bath_house": [-2.40, -1.30, -1.30, 0.0]}
+const SEATS := {"bath_house": [[Vector3(0.42, SIT, -0.42), 0.0, "floor"], [Vector3(-0.42, SIT, -0.42), 0.0, "floor"], [Vector3(0.84, SIT, 0.0), -PI * 0.5, "floor"], [Vector3(-0.84, SIT, 0.06), PI * 0.5, "floor"]]}
 const STEP := {"bath_house": 1.95}  ## How far off somebody can still step into it from. It is wide, and they are glad to jump.
 const UNDER := {"bath_house": [1.96, 1.50, 0.72]}
 const TOUCH := {"bath_house": [Vector3(0, 0.36, 0), Vector3(-0.7, 0.36, 0.3), Vector3(0.7, 0.36, 0.3), Vector3(0, 0.36, 0.9), Vector3(-1.3, 0.3, 0.6), Vector3(1.3, 0.3, 0.6), Vector3(1.3, 0.3, -0.5), Vector3(-1.5, 0.5, -0.9)]}
@@ -233,7 +233,7 @@ static func _tiles(m: MeshKit) -> void:
 # --- Four: the roof ---------------------------------------------------------------------------------------------------
 
 
-const OUTER := Vector2(1.98, 1.36)
+const OUTER := Vector2(1.94, 1.32)  ## The ragged edge of the reeds reaches a little further, and still lies over its own tiles.
 
 
 static func _over(u: float, k: float, y := 0.0) -> Vector3:
