@@ -24,7 +24,7 @@ const WATER := 0.40  ## How deep it lies in the sea.
 const STRAKES := 5
 const MAST := Vector3(0.40, 0.45, 0.0)
 const HEAD := 2.42  ## Of the mast.
-const LIGHT := Vector3(-1.43, 1.56, 0.0)  ## The lantern.
+const LIGHT := Vector3(-1.345, 1.54, 0.0)  ## The lantern.
 const STERN := Vector3(-0.66, FLOOR, 0.0)  ## Where somebody sits to steer and to fish,
 const BENCH := Vector3(0.02, FLOOR, 0.0)  ## and to row.
 const LOCK := Vector3(-0.30, 0.86, 0.50)  ## Where an oar turns.
@@ -260,9 +260,9 @@ static func _ropes(m: MeshKit) -> void:
 
 static func _crook(m: MeshKit) -> void:
 	m.stuff = "brass"
-	m.tube([Vector3(-1.26, 0.62, 0), Vector3(-1.29, 1.10, 0), Vector3(-1.27, 1.62, 0), Vector3(-1.33, 1.83, 0), Vector3(-1.42, 1.84, 0), LIGHT + Vector3(0, 0.20, 0)], [0.022, 0.021, 0.018, 0.016, 0.015, 0.012], COPPER, 6, 14)
+	m.tube([Vector3(-1.26, 0.62, 0), Vector3(-1.23, 1.04, 0), Vector3(-1.13, 1.42, 0), Vector3(-1.15, 1.72, 0), Vector3(-1.24, 1.86, 0), Vector3(-1.33, 1.83, 0), LIGHT + Vector3(0, 0.17, 0)], [0.022, 0.021, 0.018, 0.017, 0.016, 0.015, 0.012], COPPER, 6, 14)
 	for y: float in [0.70, 0.88]:
-		m.tube([Vector3(-1.265, y - 0.022, 0), Vector3(-1.268, y + 0.022, 0)], [0.036, 0.036], HomeKit.BRASS, 7, 1)
+		m.tube([Vector3(-1.258, y - 0.022, 0), Vector3(-1.252, y + 0.022, 0)], [0.036, 0.036], HomeKit.BRASS, 7, 1)
 
 
 ## Paper on thin ribs, with the light in it.
