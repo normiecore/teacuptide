@@ -24,6 +24,7 @@ New
 - Plants, shells and sea glass are good for more. Quilts and towels go on the washing line, and furniture comes in more sizes.
 - Wood and stone have weight. Make a backpack, and a storehouse with room.
 - Animals who watch you work may start to help.
+- The game says when a newer version is ready to install.
 
 Changed
 - In the fields and beds, a touch plants one seed. A button beside it plants the rest.
@@ -33,6 +34,7 @@ Fixed
 - Hills and rocks no longer hide you on the beaches.
 - If a friend has a different version of the game, you are both told.
 - With names on, the view from home stays clear.
+- Invitations open at teacuptide.com.
 
 ## 20261227.243
 
