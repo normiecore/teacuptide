@@ -19,7 +19,7 @@ const STROKE := 0.42  ## Strokes a second.
 const LOOKS := 1.2  ## How far round one can look, in radians.
 const FLIES := 1.0  ## Seconds the float is in the air,
 const LANDS := 0.9  ## and a fish on its way to their hands.
-const OUT_THERE := 2.7  ## Metres from the boat to the float.
+const OUT_THERE := 2.2  ## Metres from the boat to the float.
 const HANDS_OFF := 45.0  ## After this long untouched a nudge is only seen.
 
 enum { FREE, CASTING, OUT, LANDING, HELD }
@@ -423,17 +423,17 @@ func _yaw() -> float:
 
 
 func _look_out() -> void:
-	look_from = {"at": func() -> Vector3: return here() + Vector3(0, 1.1, 0), "yaw": _yaw(), "pitch": 0.13, "distance": 9.6, "fov": 56.0, "lift": 2.9}
+	look_from = {"at": func() -> Vector3: return here() + Vector3(0, 1.1, 0), "yaw": _yaw(), "pitch": 0.34, "distance": 14.5, "fov": 56.0, "lift": 2.5}
 
 
 func _look_at_line() -> void:
-	look_from = {"at": func() -> Vector3: return here() + _towards(_way()) * 0.8 + Vector3(0, 1.0, 0), "yaw": _yaw(), "pitch": 0.27, "distance": 8.2, "fov": 54.0, "lift": 1.5}
+	look_from = {"at": func() -> Vector3: return here() + _towards(_way()) * 0.8 + Vector3(0, 1.0, 0), "yaw": _yaw(), "pitch": 0.29, "distance": 8.6, "fov": 54.0, "lift": 0.7}
 
 
 func _look_at_catch() -> void:
 	var great := _is_great()
 	look_from = {"at": func() -> Vector3: return _seat() + Vector3(0, 0.62, 0) if not great else here() + _towards(_way()) * 0.9 + Vector3(0, 0.6, 0), "yaw": _yaw() + 0.35, "pitch": 0.20 if not great else 0.34,
-		"distance": 3.6 if not great else 3.2 + float(held.cm) * 0.014, "fov": 46.0, "lift": 0.12}
+		"distance": 4.3 if not great else 3.2 + float(held.cm) * 0.014, "fov": 46.0, "lift": 0.12}
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
@@ -491,7 +491,7 @@ func _move(dt: float) -> void:
 		_r += by.y
 
 
-func _float_along(_dt: float) -> void:
+func _float_along(dt: float) -> void:
 	var calm := 0.3 if game.view.still else 1.0
 	var up := 0.022 * sin(_clock * 1.15) * calm
 	_boat.position = here() + Vector3(0, up - Models.WATER, 0)
@@ -499,9 +499,9 @@ func _float_along(_dt: float) -> void:
 	_boat.rotation = Vector3((0.020 * sin(_clock * 0.8)) * calm, _heading - PI * 0.5, 0)
 	_boat.rotate_object_local(Vector3.RIGHT, (0.028 * sin(_clock * 1.05) + heel) * calm)
 	if _sail:  # Let out to the side away from whoever looks, so that nobody is behind it.
-		var side := signf(_boat.basis.z.dot(_towards(_way())))
-		_swing = lerpf(_swing, -0.55 * side, 0.02)
-		_sail.rotation.y = -_swing + 0.03 * sin(_clock * 0.9) * calm
+		var side := 1.0 if _boat.basis.z.dot(_towards(_way())) >= 0.0 else -1.0
+		_swing = lerpf(_swing, -side * (0.62 if stage == FREE else 0.95), 1.0 - exp(-dt * 1.6))
+		_sail.rotation.y = _swing + 0.03 * sin(_clock * 0.9) * calm
 	if game.light_now() == "night" and SailBoat.built(_thing) >= SailBoat.LANTERN:
 		sea_glow = Vector3(_boat.position.x, _boat.position.z, 0.75)
 	else:
@@ -521,7 +521,9 @@ func _is_rowing() -> bool:
 
 
 func _seat() -> Vector3:
-	return _boat.transform * (Models.BENCH if _is_rowing() else Models.STERN)
+	if _is_rowing() or stage == FREE:
+		return _boat.transform * (Models.BENCH if _is_rowing() else Models.STERN)
+	return _boat.transform * Models.STERN - _towards(_way()) * 0.20  # Turned to the line, their feet need room.
 
 
 ## Somebody rows, or sits at the stern and steers, or turns to the line.

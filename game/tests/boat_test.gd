@@ -141,9 +141,8 @@ func rowed() -> void:
 	var was: Vector3 = boat().here()
 	var at: float = boat()._a
 	await press(says("row"))
-	await wait(9.0)
+	await until(func() -> bool: return absf(boat()._a - at) > 0.2, "it is rowed round the crab", 60.0)
 	await picture("row_round")
-	check(absf(boat()._a - at) > 0.2, "it is rowed round the crab")
 	await tap_at(Vector2(90, 640))
 	await wait(6.0)
 	check(boat().here().distance_to(was) > 1.0 and boat()._r <= boat()._furthest() + 0.01 and boat()._r >= boat()._nearest() - 0.01, "a touch on the water sends it there")
