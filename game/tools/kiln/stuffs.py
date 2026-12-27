@@ -10,10 +10,9 @@ Each stuff is a function in stuffs/*.py that returns a dict:
   ink, ink_color, inked   a drawing on top (N x N, 0 to 1), its colour and how strong
   whole      the picture is laid once over the whole part, such as one leaf, and does not repeat
   ground     laid by where it is, seen from above, so that neighbouring pieces join
-  picture    the name of another stuff whose picture it shares, when only the numbers differ
   along      it runs along the part (down the picture), as grain, fur and feathers do
 The order of the list is the number stored in models, so add new ones at the end of ORDER and never move one.
-The picture holds 72, and those that share one need no room in it if they come last. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
+The picture holds 72. For more, raise `tall` in main() and slices/vertical in look/tex/stuffs.png.import together (the paint
 takes 96 at most, see stuffs.gd and paint.gdshader)."""
 import importlib, inspect, json, os, sys
 import numpy as np
@@ -27,8 +26,7 @@ ORDER = ["clay", "smooth", "thrown", "crackle", "skin", "eye", "iron", "wood", "
          "spiral_shell", "crab_shell", "coral", "ice", "fur", "feather", "scale", "wet_skin", "wing",
          "thatch", "brick", "tiles", "plaster", "boards", "brass", "cactus", "spines", "cone_scale", "turtle_plate", "beetle",
          "tobikanna", "takokarakusa", "aztec_lines", "water_weed", "carved_petals", "poured", "copper_splash",
-         "cranes", "tulips", "carnations", "garden_stems", "octopus", "dolphins", "hares_fur", "feathered", "ships", "gold_mended", "glazed_brick",
-         "tweed_knit", "cable_knit", "lace_knit", "two_colour_knit", "cotton_knit", "merino_knit", "alpaca_knit", "silk_knit"]
+         "cranes", "tulips", "carnations", "garden_stems", "octopus", "dolphins", "hares_fur", "feathered", "ships", "gold_mended"]
 SIZE, WIDE = 256, 8
 
 
@@ -73,11 +71,9 @@ def main(only):
         if only and name not in only and name in before:
             rows.append(before[name]); continue
         d = made[name]()
-        layer = ORDER.index(d.get("picture", name))
-        if layer == i:
-            y, x = i // WIDE * SIZE, i % WIDE * SIZE
-            sheet[y:y + SIZE, x:x + SIZE] = picture(d)
-        rows.append({"name": name, "layer": layer, "tile": d["tile"], "relief": d.get("relief", 1.0), "pool": d.get("pool", 0.5), "coat": d.get("coat", 1.0),
+        y, x = i // WIDE * SIZE, i % WIDE * SIZE
+        sheet[y:y + SIZE, x:x + SIZE] = picture(d)
+        rows.append({"name": name, "layer": i, "tile": d["tile"], "relief": d.get("relief", 1.0), "pool": d.get("pool", 0.5), "coat": d.get("coat", 1.0),
                      "ink": d.get("ink_color", "#000000"), "inked": d.get("inked", 0.0), "whole": bool(d.get("whole")), "ground": bool(d.get("ground")), "along": bool(d.get("along"))})
     Image.fromarray(sheet).save(sheet_file, optimize=True)
     with open(list_file, "w") as f:

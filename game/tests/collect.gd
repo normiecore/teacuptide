@@ -44,8 +44,6 @@ func _initialize() -> void:
 	Iceberg.new().build(main.look)
 	main.home.open_terrace("terrace_2")
 	main.home.open_terrace("terrace_3")
-	for id: String in Grown.GROUND:
-		main.home.open_terrace(id)
 	for id: String in ["nipper"]:
 		Callable(CreatureModels, id).call(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:
@@ -81,19 +79,15 @@ func _initialize() -> void:
 func _furniture(kit: Variant) -> void:
 	var content := Content.new()
 	for id: String in content.objects:
+		var from: int = kit.seen.size()
+		ObjectModels.whole(id)
 		var size := content.size_of(id, 0)
 		var most := 1900.0 if size.x * size.y == 1 else 3800.0 if size.x * size.y < 9 else 10000.0
-		var ways := [id]
-		if most > 3800.0 and PartBuilt.has(id):  # Smaller ones are drawn stage by stage with what each stage needs.
-			ways = range(1, PartBuilt.many[id] + 1).map(func(n: int) -> String: return PartBuilt.shown(id, n))
-		for way: String in ways:
-			var from: int = kit.seen.size()
-			ObjectModels.whole(way)
-			var all := 0
-			for i in range(from, kit.seen.size()):
-				all += kit.seen[i].indices.size() / 3
-			for i in range(from, kit.seen.size()):
-				kit.seen[i].most = maxi(12, int(most * kit.seen[i].indices.size() / 3 / maxi(all, 1)))
+		var all := 0
+		for i in range(from, kit.seen.size()):
+			all += kit.seen[i].indices.size() / 3
+		for i in range(from, kit.seen.size()):
+			kit.seen[i].most = maxi(12, int(most * kit.seen[i].indices.size() / 3 / maxi(all, 1)))
 
 
 ## The other side of tools/mesh_file.py. Every packed array in a model goes along under its own name.

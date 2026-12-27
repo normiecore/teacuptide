@@ -125,38 +125,31 @@ func clear_view(middle: Vector3, way: Vector3) -> float:
 	for i in 24:
 		var yaw := i * TAU / 24.0
 		var cost := (1.6 * absf(cos(yaw - line)) if way != Vector3.ZERO else 0.0) + 0.25 * absf(wrapf(yaw - View.SHOTS.home.yaw - game.view.turn, -PI, PI))
-		cost += in_the_way(middle, yaw)
+		var towards := Vector2(sin(yaw), cos(yaw))
+		var blocks := [[game.person.position, 1.6]]
+		for item: Dictionary in game.sim.state.home.items:
+			blocks.append([game.home.things[int(item.uid)].position, ObjectModels.height(item.id) * (1.6 if item.id in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
+		for plant: Dictionary in game.sim.state.home.plants:
+			blocks.append([game.home.things[int(plant.uid)].position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
+		for b: Array in blocks:
+			var off := Vector2(b[0].x - middle.x, b[0].z - middle.z)
+			var along := off.dot(towards)
+			if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 1.0:
+				cost += maxf(0.0, b[1] - along * 0.55) * 3.0
+		if middle.y < Home.TOP.terrace_2 and towards.y < -0.3:  # The next terrace is a wall behind.
+			cost += 2.0
 		if cost < least:
 			least = cost
 			best = yaw
 	return wrapf(best - View.SHOTS.close.yaw, -PI, PI)
 
 
-## How much stands between something in the garden and an eye that looks at it from this side, by how high and how near it is.
-func in_the_way(middle: Vector3, yaw: float) -> float:
-	var towards := Vector2(sin(yaw), cos(yaw))
-	var blocks := [[game.person.position, 1.6]]
-	for item: Dictionary in game.sim.state.home.items:
-		blocks.append([game.home.things[int(item.uid)].position, ObjectModels.height_of(item) * (1.6 if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour"] else 1.0)])
-	for plant: Dictionary in game.sim.state.home.plants:
-		blocks.append([game.home.things[int(plant.uid)].position, PlantModels.height(plant.id, int(plant.stage)) if game.content.plants.has(plant.id) else 0.5])
-	var cost := 0.0
-	for b: Array in blocks:
-		var off := Vector2(b[0].x - middle.x, b[0].z - middle.z)
-		var along := off.dot(towards)
-		if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 1.0:
-			cost += maxf(0.0, b[1] - along * 0.55) * 3.0
-	if middle.y < Home.TOP.terrace_2 and towards.y < -0.3:  # The next terrace is a wall behind.
-		cost += 2.0
-	return cost
-
-
 func _tile_at(p: SmallCrabs.Pal) -> Vector2i:
 	var best := p.tile
 	var here: Vector2i = game.home.tile_at(p.node.position)
 	var least := INF
-	for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
-		for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
+	for x in range(-3, 9):
+		for y in range(-10, 6):
 			var t := Vector2i(x, y)
 			if game.sim.terrace_of(t) != "" and crabs.at_home.is_free(t, p):
 				var gap: float = game.home.tile_middle(t).distance_to(p.node.position)

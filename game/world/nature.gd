@@ -18,12 +18,6 @@ const BITS := {"shell": "shell", "seaweed": "weed", "starfish": "starfish", "cor
 const STANDING := {"rock_mid": ["rock", 0.5], "boulder": ["rock", 1.1], "lichen_stone": ["rock", 0.6], "wind_tree": ["wind_tree", 2.2], "banksia": ["banksia", 2.2],
 	"driftwood": ["driftwood", 0.2]}
 
-const FRUIT_FOOT := Vector3(0.02, 0, 0)  ## What can be picked off a tree knows a foot of its own, this far beside the tree's, so that it can be left out alone: see Shore.show_fruit().
-const NUTS := "smooth"  ## What the coconuts on a palm are made of, and nothing else on it.
-const NUTS_SIZE := 1.4  ## They hang this much fuller and lower than on a palm that is only scenery, so that they are seen under the leaves from every side.
-const NUTS_LOWER := 0.24
-
-static var _halves := {}  ## The same models in two, by name: [the tree, what it bears].
 static var _models := {}  ## Finished arrays by name, shared by every place.
 
 var rng := RandomNumberGenerator.new()
@@ -32,10 +26,8 @@ var tall: MeshKit  ## The same, for something that sinks out of the way. Call st
 var small: MeshKit  ## The same, for small things without a shadow.
 var feet := true  ## Whether things get a dark patch where they stand.
 var close := 0.0055  ## How far what is drawn for this place alone may be from its full shape, in metres.
-var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see CutUp.
 var _shore: Shore
 var _groups := [[], [], []]
-var _bears := []  ## What hangs on the trees in `tall`: [its middle, how far it reaches].
 
 
 func _init(shore: Shore, from_seed := 1) -> void:
@@ -64,84 +56,6 @@ func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STAND
 	var foot := _foot(id) * maxf(by.x, by.z)
 	if feet and how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
-
-
-## A palm like put() does, with its coconuts apart, for Shore.bears().
-func put_bearing(id: String, at: Vector3, turn: float, size: float, tint: Color) -> void:
-	put(id, at, turn, size, SINKS, tint)
-	if not _halves.has(id):
-		var smooth := float(Stuffs.number(NUTS))
-		_halves[id] = _in_two(_model(id), func(a: Array, i: int) -> bool: return is_equal_approx(a[Mesh.ARRAY_CUSTOM0][i * 2], smooth))
-		var hung: PackedVector3Array = _halves[id][1][0][Mesh.ARRAY_VERTEX]
-		var box := AABB(hung[0], Vector3.ZERO)
-		for p in hung:
-			box = box.expand(p)
-		for i in hung.size():
-			hung[i] = box.get_center() + (hung[i] - box.get_center()) * NUTS_SIZE - Vector3(0, NUTS_LOWER, 0)
-		_halves[id][1][0][Mesh.ARRAY_VERTEX] = hung
-	var whole: Array = _groups[SINKS].pop_back()
-	_groups[SINKS].append([_halves[id][0], whole[1], whole[2]])
-	_groups[SINKS].append([_halves[id][1], (whole[1] as Transform3D).translated(FRUIT_FOOT), whole[2]])
-
-
-## The middle of the coconuts of a palm that put_bearing() has just put down.
-func nuts() -> Vector3:
-	var last: Array = _groups[SINKS].back()
-	var box := AABB(last[0][0][Mesh.ARRAY_VERTEX][0], Vector3.ZERO)
-	for p: Vector3 in last[0][0][Mesh.ARRAY_VERTEX]:
-		box = box.expand(p)
-	return (last[1] as Transform3D) * box.get_center()
-
-
-## A fruit in `tall`, which is found again by where it hangs and by being redder than any leaf or bark.
-func hangs(middle: Vector3, wide: float) -> void:
-	_bears.append([middle, wide])
-
-
-## The corners of a mesh, given as Better.parts_of does, that `is_fruit` says are fruit, and the rest: [rest, fruit].
-static func _in_two(parts: Array, is_fruit: Callable) -> Array:
-	var fruit := PackedByteArray()
-	fruit.resize(parts[0][Mesh.ARRAY_VERTEX].size())
-	for i in fruit.size():
-		fruit[i] = int(is_fruit.call(parts[0], i))
-	var lists := [[parts[0][Mesh.ARRAY_INDEX]], []]
-	if parts.size() > 2:
-		lists[0].append(parts[2])
-	lists[0].append_array(parts[1].values())
-	var rest := []
-	for list: PackedInt32Array in lists[0]:
-		var tree := PackedInt32Array()
-		var hung := PackedInt32Array()
-		for t in range(0, list.size(), 3):
-			(hung if fruit[list[t]] else tree).append_array(list.slice(t, t + 3))
-		rest.append(tree)
-		lists[1].append(hung)
-	var out := []
-	for half: Array in [rest, lists[1]]:
-		var arrays: Array = parts[0].duplicate()
-		arrays[Mesh.ARRAY_INDEX] = half[0]
-		var simpler := {}
-		var from: int = half.size() - parts[1].size()
-		for k in parts[1].size():
-			simpler[parts[1].keys()[k]] = half[from + k]
-		out.append([arrays, simpler] + ([half[1]] if parts.size() > 2 else []))
-	var small := CutUp._only(out[1][0], out[1][0][Mesh.ARRAY_INDEX], out[1][1])
-	out[1] = [small[0], small[1]]
-	return out
-
-
-## Fruit that was drawn along with the trees in `tall` gets a foot of its own.
-func _hung(parts: Array) -> Array:
-	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
-	var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR]
-	var halves := _in_two(parts, func(_a: Array, i: int) -> bool:
-		return colors[i].r > colors[i].g * 1.35 and _bears.any(func(b: Array) -> bool: return at[i].distance_to(b[0]) < b[1]))
-	var feet: PackedFloat32Array = halves[1][0][Mesh.ARRAY_CUSTOM1]
-	for i in range(0, feet.size(), 2):
-		feet[i] += FRUIT_FOOT.x
-		feet[i + 1] += FRUIT_FOOT.z
-	halves[1][0][Mesh.ARRAY_CUSTOM1] = feet
-	return halves
 
 
 ## A plant from the garden growing wild: without the mound of soil it was set in. `gift` is what it bears.
@@ -186,29 +100,19 @@ func stands(at: Vector3) -> void:
 		tall.anchors[i] = Vector2(at.x, at.z)
 
 
-func shore() -> Shore:
-	return _shore
-
-
 ## The three finished nodes, or null for a group with nothing in it.
 func finish(look: Look) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for how: int in [STANDS, SINKS, SMALL]:
 		var own: MeshKit = [kit, tall, small][how]
 		if not own.points.is_empty():
-			var drawn := _fine_enough(Better.parts_of(own.mesh()), close)
-			for half: Array in _hung(drawn) if how == SINKS and not _bears.is_empty() else [drawn]:
-				_groups[how].append([half, Transform3D.IDENTITY, Color.WHITE])
+			_groups[how].append([_fine_enough(Better.parts_of(own.mesh()), close), Transform3D.IDENTITY, Color.WHITE])
 		if _groups[how].is_empty():
 			out.append(null)
 			continue
 		var node := MeshInstance3D.new()
 		node.name = "nature_%d" % how
-		var cuts: bool = apart and _groups[how].reduce(func(so_far: int, thing: Array) -> int: return so_far + CutUp.weight(thing[0]), 0) > CutUp.WORTH
-		if cuts:
-			_cut(node, _groups[how], how == SINKS)
-		if not cuts or how != SMALL:  # Small things are never seen from far off, so only their pieces are.
-			node.mesh = _join(_groups[how], how == SINKS, how != SMALL)
+		node.mesh = _join(_groups[how], how == SINKS, how != SMALL)
 		node.material_override = look.tall if how == SINKS else look.paint
 		if how == SMALL:
 			node.set_meta("no_shadow", true)
@@ -217,64 +121,13 @@ func finish(look: Look) -> Array[MeshInstance3D]:
 	return out
 
 
-## The same for one large drawing that throws its shadow by a twin.
-static func cut_up(node: MeshInstance3D) -> void:
-	if node.mesh and node.mesh.get_surface_count() > 0 and (node.mesh as ArrayMesh).surface_get_array_index_len(0) / 3 > CutUp.WORTH and node.mesh.has_meta("from"):
-		_cut(node, [[Better.parts_of(node.mesh).slice(0, 2), Transform3D.IDENTITY, Color.WHITE]], false)
-
-
-## Beside the game. The pieces are there a moment later, and until then the whole is drawn.
-static func _cut(node: MeshInstance3D, things: Array, sinks: bool) -> void:
-	var id := node.get_instance_id()
-	var task := [0]
-	task[0] = WorkerThreadPool.add_task(func() -> void:
-		var joins := CutUp.share(things).map(func(piece: Array) -> Join:
-			var j := _joined(piece, sinks)
-			j.copies()
-			return j)
-		_hang.call_deferred(id, joins, task))
-
-
-static func _hang(id: int, joins: Array, task: Array) -> void:
-	WorkerThreadPool.wait_for_task_completion(task[0])
-	var node := instance_from_id(id) as MeshInstance3D
-	if node == null:
-		return
-	for j: Join in joins:
-		var piece := MeshInstance3D.new()
-		piece.mesh = j.mesh()
-		piece.material_override = node.material_override
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.set_meta("no_shadow", true)
-		piece.set_meta("piece", true)
-		if Shore._is_wide(node.mesh):
-			piece.lod_bias = Shore.UP_CLOSE  # As the whole has it for somebody who stands on it.
-		node.add_child(piece)
-	node.set_meta("pieces", true)
-	if node.get_parent() is Shore:
-		(node.get_parent() as Shore).pieces_came(node)
-	show_pieces(node, node.layers == 2)
-
-
-## Whether something that was cut is drawn whole, as part of the distance, or in its pieces.
-static func show_pieces(node: MeshInstance3D, far: bool) -> void:
-	node.layers = 2 if far else 1 if node.mesh == null else 0
-	for piece in node.get_children():
-		if piece.has_meta("piece"):
-			piece.visible = not far
-
-
 static func _join(things: Array, sinks: bool, shaded := false) -> ArrayMesh:
-	return _joined(things, sinks, shaded).mesh()
-
-
-static func _joined(things: Array, sinks: bool, shaded := false) -> Join:
 	var j := Join.new()
 	j.sinks = sinks
 	j.shaded = shaded
 	for thing: Array in things:
 		j.add_parts(thing[0], thing[1], -1, thing[2])
-	return j
+	return j.mesh()
 
 
 static func _foot(id: String) -> float:

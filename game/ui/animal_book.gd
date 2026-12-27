@@ -4,7 +4,7 @@ extends CrabBook
 ## its own for each says when it was met, what it does when it is left in peace, where to see it and which colourings came by.
 ## Laid out like the crab book, whose pictures and buttons it uses.
 
-const TABS := [["land", "Land"], ["shore", "Shore"], ["sea", "Sea"], ["sky", "Sky"], ["small", "Small"], ["fish", "Fish"]]
+const TABS := [["land", "Land"], ["shore", "Shore"], ["sea", "Sea"], ["sky", "Sky"], ["small", "Small"]]
 const TIMES := {"dawn": "at dawn", "day": "by day", "dusk": "at dusk", "night": "at night"}
 const HOW_OFTEN := {"common": "Often about", "sometimes": "Now and then", "rare": "Rarely seen"}
 const ACTS := ["habit", "rest", "gentle", "rest"]
@@ -40,7 +40,7 @@ func _all_tabs() -> Array:
 
 func _heading(_here: String) -> void:
 	var tabs := GridContainer.new()
-	tabs.columns = 3 if Paper.text >= 1.3 else 4 if _all_tabs().size() > 6 else 6  # Seven words don't fit side by side, nor six large ones.
+	tabs.columns = _all_tabs().size() if Paper.text < 1.3 else 3  # Six large words don't fit side by side.
 	tabs.add_theme_constant_override("h_separation", 0)
 	tabs.add_theme_constant_override("v_separation", 4)
 	for t: Array in _all_tabs():
@@ -74,7 +74,7 @@ func _put_in(holder: Node3D, id: String, kind: int) -> Animal:
 	var box := a.box_now()
 	var size := box.size.length() * 0.80
 	var by := 0.98 / maxf(size, 0.01)
-	var turn := 1.0 if Fishing.is_fish(id) or box.size.z > box.size.x * 2.0 and box.size.z > box.size.y * 1.3 else 0.35
+	var turn := 1.0 if box.size.z > box.size.x * 2.0 and box.size.z > box.size.y * 1.3 else 0.35
 	if box.size.y < maxf(box.size.x, box.size.z) * 0.35 and box.size.x > box.size.z * 0.8:  # Flat ones are looked at from above.
 		a.basis = Basis(Vector3.RIGHT, 0.75) * Basis(Vector3.UP, turn)
 	else:
@@ -98,11 +98,6 @@ func _show_act(n: int) -> void:
 	_act_left = {"habit": 6.0, "gentle": 4.2, "rest": 2.6}[act]
 
 
-## Fish have long names, so there are fewer of them side by side.
-func _across() -> int:
-	return super() if tab != "fish" else 3 if Paper.text < 1.1 else 2
-
-
 # --- Everybody ----------------------------------------------------------------------------------------------------
 
 
@@ -118,10 +113,9 @@ func show_kinds() -> void:
 	grid.add_theme_constant_override("h_separation", 0)
 	grid.add_theme_constant_override("v_separation", 6)
 	_scroll().add_child(grid)
-	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.all()[id].name))
 	for i in ids.size():
 		var met := Wildlife.has_met(play.game.sim, ids[i])
-		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i]), two_lines))
+		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i])))
 	_foot("kinds:" + tab)
 
 
@@ -171,17 +165,13 @@ func show_kind(id: String, kind := -1) -> void:
 	body.add_child(_words(called if a.kinds.size() > 1 else HOW_OFTEN[a.often], 17, THREAD))
 	body.add_child(_words(a.fact, 18))
 	body.add_child(_words(a.habit, 17, Color(CREAM, 0.88)))
-	if a.has("caught"):
-		body.add_child(_words(_size_of(id), 17, Color(CREAM, 0.88)))
 	if _likes(a) != "":
 		body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
 	if w.gentle_utc.has(id):
 		body.add_child(_words(a.gentle, 17, Color(CREAM, 0.88)))
-	var where := "" if _wheres(a).is_empty() and not a.has("passes") else " " + _where(a)  # A hidden spot is not given away here.
-	body.add_child(_words("%s.%s Met on %s." % [HOW_OFTEN[a.often], where, _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
+	body.add_child(_words("%s. %s Met on %s." % [HOW_OFTEN[a.often], _where(a), _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
-	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
 	_offer_light(a, body)
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
@@ -210,26 +200,10 @@ func _kinds_row(id: String, now: int) -> Control:
 	return row
 
 
-## Where it may be seen, or caught.
-static func _wheres(a: Dictionary) -> Array:
-	return a.where + a.get("caught", {}).get("where", [])
-
-
-## Of one that is caught: how long they grow, and the largest there has been.
-func _size_of(id: String) -> String:
-	var words: Dictionary = play.game.words.fishing
-	var it := Fishing.of(play.game.sim)
-	var cm: Array = Wildlife.all()[id].caught.cm
-	var usual: String = words.never_large.format({"least": int(cm[0]), "most": int(cm[1])})
-	if not it.first.has(id) or not it.best.has(id):
-		return usual
-	return "%s %s" % [words.caught.format({"hour": words.hours.get(it.first[id].light, words.hours.day), "place": _place(it.first[id].place), "cm": int(it.best[id].cm)}), usual]
-
-
 ## When it is about, as {time of day: true}.
 static func _lights(a: Dictionary) -> Dictionary:
 	var out := {}
-	for one: Dictionary in _wheres(a) + ([a.passes] if a.has("passes") else []):
+	for one: Dictionary in a.where + ([a.passes] if a.has("passes") else []):
 		for light: String in one.get("light", TIMES.keys()):
 			out[light] = true
 	return out
@@ -267,7 +241,7 @@ func _likes(a: Dictionary) -> String:
 func _where(a: Dictionary) -> String:
 	var places := []
 	var lights := {}
-	for where: Dictionary in _wheres(a):
+	for where: Dictionary in a.where:
 		var called := "at home" if where.place == "home" else _place(where.place)
 		if called not in places:
 			places.append(called)

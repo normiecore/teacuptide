@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "salt", "sandstone", "bark", "ship_wheel", "ship_window", "copper_crab"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "salt": 0.40, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "sandstone": 0.56, "bark": 0.72}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -31,7 +31,6 @@ static func make_all() -> void:
 		for part: String in ["stem", "gift"]:
 			_part(kind, part)
 	rough()
-	tuft()
 	bare_ground()
 
 
@@ -41,7 +40,11 @@ static func _part(kind: String, part: String) -> Mesh:
 		if Favours.is_lost(kind):
 			_made[key] = LostModels.draw(kind).mesh()
 		elif kind in OURS:
-			_made[key] = Callable(PatchModels, "_%s_%s" % [kind, part]).call().mesh()
+			_made[key] = {"driftwoodstem": _driftwood_stem, "driftwoodgift": _driftwood_gift, "fibrestem": _fibre_stem, "fibregift": _fibre_gift,
+				"shellsstem": _shells_stem, "shellsgift": _shells_gift, "claystem": _clay_stem, "claygift": _clay_gift,
+				"glassstem": _glass_stem, "glassgift": _glass_gift, "copperstem": _copper_stem, "coppergift": _copper_gift,
+				"reedsstem": _reeds_stem, "reedsgift": _reeds_gift, "waxstem": _wax_stem, "waxgift": _wax_gift,
+				"sandstonestem": _sandstone_stem, "sandstonegift": _sandstone_gift, "barkstem": _bark_stem, "barkgift": _bark_gift}[key].call().mesh()
 		else:
 			_made[key] = Nature.simpler(PlantModels.gift(kind) if part == "gift" else PlantModels.body(kind, 2), FINE)
 			if part == "stem":
@@ -64,25 +67,6 @@ static func rough() -> Mesh:
 			m.tuft(Vector3(cos(a) * 0.27, 0.0, sin(a) * 0.24), 5, 0.17 + 0.035 * (i * 3 % 4), Color("71803f"), Color("c3bd72"), 0.03, 0.8)
 		_made.rough = m.mesh()
 	return _made.rough
-
-
-## A little wool that somebody left on a bush.
-static func tuft() -> Mesh:
-	if not _made.has("tuft"):
-		var m := MeshKit.new(93)
-		m.stuff = "cloth"
-		m.glow = Figure.FACE
-		for i in 7:
-			var a := i * 2.4
-			var r := 0.0 if i == 0 else 0.062 + 0.006 * i
-			var big := 0.085 if i == 0 else 0.052 - 0.002 * i
-			m.ball(Vector3(cos(a) * r, 0.014 * (i % 3), sin(a) * r), Vector3(1.0, 0.8, 1.0) * big, m.vary(Color("fff9ea"), 0.02), 6, 4, 0.03)
-		for i in 3:  # Threads that hang from it.
-			var a := i * 2.1 + 0.4
-			var out := Vector3(cos(a), 0, sin(a)) * 0.10
-			m.tube([out * 0.6, out + Vector3(0, -0.07, 0), out * 1.25 + Vector3(0, -0.15, 0)], [0.016, 0.011, 0.003], Color("f7efdc"), 4, 3)
-		_made.tuft = m.mesh()
-	return _made.tuft
 
 
 ## Ground that something was dug out of: loose earth, a little hollow, with grass already coming in at its edge.
@@ -303,30 +287,6 @@ static func _wax_gift() -> MeshKit:
 	return m
 
 
-## Never lies ashore, so nothing stands where it was.
-static func _salt_stem() -> MeshKit:
-	return MeshKit.new(96)
-
-
-## A handful of it in a teal saucer.
-static func _salt_gift() -> MeshKit:
-	var m := MeshKit.new(97)
-	HomeKit.turned(m, Vector3.ZERO, [[0.0, 0.0], [0.0, 0.115], [0.018, 0.125], [0.050, 0.225], [0.066, 0.232], [0.072, 0.220], [0.050, 0.185], [0.040, 0.0]], func(_u: float, v: float, _p: Vector3) -> Color:
-		return Pottery.CLAY if v < 0.30 else (HomeKit.CREAM if v > 0.52 and v < 0.75 else HomeKit.SEA), 28)
-	m.stuff = "sand"
-	var white := Color("fffaf0")
-	m.surf(22, 7, func(u: float, v: float) -> Vector3:
-		var out := 0.190 * (1.0 - v) * (1.0 + 0.05 * sin(u * TAU * 3.0))
-		return Vector3(cos(u * TAU) * out, 0.052 + 0.135 * pow(v, 0.8) + 0.007 * sin(u * 37.0 + v * 11.0), sin(u * TAU) * out),
-		func(u: float, v: float, _p: Vector3) -> Color: return white.darkened(0.10 * (1.0 - v) + 0.05 * float((roundi(u * 22.0) + roundi(v * 7.0)) % 2)), true)
-	for i in 14:
-		var a := i * 2.4
-		var r := 0.165 * sqrt((i + 0.5) / 14.0)
-		m.box(Vector3(cos(a) * r, 0.062 + 0.135 * pow(1.0 - r / 0.190, 0.8), sin(a) * r), Vector3.ONE * (0.026 + 0.008 * (i % 3)), [white, Color("dfeae9"), Color("ffffff")][i % 3], Vector3(0.5 * i, 0.9 * i, 0.3 * i), 0.003)
-	m.stuff = ""
-	return m
-
-
 ## Cells pressed in both faces of a round slab.
 static func _comb(m: MeshKit, at: Vector3, turn: Vector3, wide: float) -> void:
 	var b := Basis.from_euler(turn)
@@ -393,40 +353,4 @@ static func _bark_gift() -> MeshKit:
 			return each[0] + b * Vector3((u - 0.5) * long, cos(a) * out, sin(a) * out),
 			func(u: float, v: float, _p: Vector3) -> Color: return Color("f0e2cd") if roundi(v * 14.0 + u * 6.0) % 3 else Color("c99f82"))
 	m.stuff = ""
-	return m
-
-
-## Down in the long grass, where the wind has dropped it.
-static func _copper_crab_stem() -> MeshKit:
-	return _fibre_stem()
-
-
-## The vane for a cottage's roof (BuildModels.vane), with its rod stuck in the ground.
-static func _copper_crab_gift() -> MeshKit:
-	var m := MeshKit.new(94)
-	m.xf = Transform3D(Basis(Vector3.UP, 0.30) * Basis(Vector3.BACK, 0.24), Vector3(0.0, 0.14, 0.30))
-	BuildModels._draw_vane(m)
-	return m
-
-
-## Among the driftwood, against the same old root.
-static func _ship_wheel_stem() -> MeshKit:
-	return _driftwood_stem()
-
-
-## A ship's wheel, as it leans where the sea has put it down.
-static func _ship_wheel_gift() -> MeshKit:
-	var m := MeshKit.new(93)
-	FurnitureModels.SETS.yard.ship_wheel(m, Transform3D(Basis(Vector3.UP, -0.15) * Basis(Vector3.RIGHT, -0.32), Vector3(0.0, 0.50, 0.12)), 0.40)
-	return m
-
-
-static func _ship_window_stem() -> MeshKit:
-	return MeshKit.new(94)
-
-
-## A round window off a ship, leaning in the old boat with the light in it.
-static func _ship_window_gift() -> MeshKit:
-	var m := MeshKit.new(95)
-	FurnitureModels.SETS.glass.round_window(m, Transform3D(Basis(Vector3.UP, -0.95) * Basis(Vector3.RIGHT, -0.38), Vector3(0.0, 0.40, 0.08)), 0.34)
 	return m

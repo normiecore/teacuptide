@@ -16,8 +16,6 @@ const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
-const LUMP := "lump"  ## The id of the one about whatever the sea has brought (core/sea_finds.gd). There is one at a time.
-
 const Norris := preload("res://world/neighbours/norris.gd")
 
 static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
@@ -42,7 +40,6 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_beds(sim, words, out)
 	_fields(sim, words, out)
 	_fruits(sim, words, out)
-	_lump(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -123,7 +120,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		for want: Dictionary in Names.wants(sim, id):
 			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
-			if at != "":  # It lives here or is on its way, and comes whatever has been moved since.
+			if at == "settled":  # It lives here. What was there for it may have been moved since.
 				want.have = want.need
 			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
@@ -294,7 +291,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 	var steps := [_step(said.take, sock != "", "socks")]
 	if sock != "":
 		var house := Rooms.house_with(sim, "washing_line")
-		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or Sizes.stored(sim, "washing_line") == ""
+		var up: bool = sock == "pair" or not house.is_empty() or not Tales.line_of(sim).is_empty() or sim.stored_count("washing_line") == 0
 		if not up:
 			steps.append(_step(said.line, false, "sock_line"))
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
@@ -316,7 +313,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var from := Folk.called(about.who, sim)
 		var steps := []
 		if about.has("to"):
-			steps.append(_step(words.mind.washed if Favours.is_washed(id) else words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
+			steps.append(_step(words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
 			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
@@ -334,41 +331,10 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 # --- At home ----------------------------------------------------------------------------------------------------------
 
 
-## A thing made of other things, with each of them as a step: how many there are, and under a part what it is made at.
-static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
-	var steps := []
-	var cost := Either.price(sim, id)
-	for m: String in cost:
-		var there := mini(int(sim.state.bag.materials.get(m, 0)), int(cost[m]))
-		steps.append(_step(words.cards.stuff[m], there >= int(cost[m]), "", there, int(cost[m])))
-	var parts := Layered.wants(sim.content, id)
-	var have := Layered.have(sim, id)
-	for key: String in parts:
-		var enough: bool = have[key] >= parts[key]
-		steps.append(_step(Sayings.capital(Layered.named(key, parts[key])) if enough else words.home.part_where.get(key.trim_prefix(Layered.MARK), Sayings.capital(Layered.named(key, parts[key]))), enough, "", mini(have[key], parts[key]), parts[key]))
-	steps.append(_step(words.mind.craft_it, false, "hope_make" if sim.can_make(id) else ""))
-	_add(out, "craft", HOME, "make", words.guide.hope_craft.goal.format({"thing": sim.content.name_of(id).to_lower()}), steps, {"pin": "craft:" + id})
-
-
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
-		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace.format({"where": room.where})})
-	var ledge := Ledge.at(sim.state)
-	if ledge != "" and sim.state.ledge.seen:
-		var takes: Dictionary = sim.content.terraces[ledge].opens.wants
-		var laid := []
-		for m: String in takes:
-			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))
-			laid.append(_step(words.cards.stuff[m], given >= int(takes[m]), "", given, int(takes[m])))
-		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
-	var wish := Fleece.wish(sim)
-	if not wish.is_empty():
-		var thing := str(Wardrobe.about(wish.what).name)
-		_add(out, "knit", HOME, "make", words.guide.hope_knit.goal.format({"thing": thing.to_lower()}), [_step(words.mind.knit_rows.format(wish), wish.have >= wish.need, "", wish.have, wish.need), _step(words.mind.knit_it, false)],
-			{"note": words.mind.knit, "pin": "knit:" + wish.what})
-	if Hopes.kind_of(sim.state.hope) == "craft":
-		_craft(sim, words, out, Hopes.id_of(sim.state.hope))
+		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace})
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		var id := Sites.of(site.id)
@@ -383,17 +349,6 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			var line: String = words.guide.hope_build.goal.format({"thing": sim.content.name_of(item.id).to_lower()})
 			if not out.any(func(t: Dictionary) -> bool: return t.id == "built_" + item.id):
 				_add(out, "built_" + item.id, HOME, "make", line, [_step(line, true)], {"when": float(item.get("placed_utc", 0.0))})
-	var begun := {}
-	for item: Dictionary in Rooms.items(sim):
-		if Stages.has(sim.content, item.id) and Stages.is_open(sim, item) and not begun.has(item.id):
-			begun[item.id] = true
-			var stage := Stages.next(sim.content, item)
-			var steps := []
-			for m: String in stage.cost:
-				var given := mini(Stages.given(item, m), int(stage.cost[m]))
-				steps.append(_step(words.cards.stuff[m], given >= int(stage.cost[m]), "hope_stage", given, int(stage.cost[m])))
-			_add(out, "stage_%s_%d" % [item.id, Stages.built(item) + 1], HOME, "make", words.stages.title.format({"thing": sim.content.name_of(item.id), "stage": stage.name.to_lower()}), steps,
-				{"note": "%s %s" % [stage.about, words.stages.note], "pin": "stage:" + item.id})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:
 			var has: bool = (sim.state.bag.stored_items + Rooms.items(sim)).any(func(i: Dictionary) -> bool: return i.id in Crabs.SHELLS)
@@ -404,9 +359,9 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 
 ## Two things that would do each other good, once Nipper has said so, and those that already do.
 static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
-	for link: String in ["bees", "pond", "moths", "shade"]:
+	for link: String in ["bees", "pond", "moths"]:
 		var found := Links.has(sim, link)
-		if found and sim.seen("link:" + link) or not found and link in ["bees", "pond"] and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
+		if found and sim.seen("link:" + link) or not found and link != "moths" and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
 			var said: Dictionary = words.mind.links[link]
 			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
 
@@ -447,27 +402,6 @@ static func _fruits(sim: Sim, words: Dictionary, out: Array) -> void:
 			continue
 		var line: String = words.fruits.plant.format({"tree": sim.content.name_of(id).to_lower()})
 		_add(out, "fruit_" + id, HOME, "grow", line, [_step(line, Fruits.is_planted(sim, id))])
-
-
-## The lump from the sea: fetched, rubbed clean, mended. Each step shows once the one before is done. After the first few it is
-## only here, and isn't asked for.
-static func _lump(sim: Sim, words: Dictionary, out: Array) -> void:
-	var said: Dictionary = words.mind.lump
-	var it := SeaFinds.lump(sim)
-	if not it.is_empty():
-		var bag := not SeaFinds.is_ashore(sim)
-		var clean := SeaFinds.is_clean(it)
-		var bench := "" if not bag else _at_bench(sim, "lump_mend" if clean else "lump_clean")
-		var steps := [_step(said.fetch, bag, "lump")]
-		if bag:
-			steps.append(_step(said.clean, clean, bench))
-		if clean:
-			steps.append(_step(said.mend.format({"thing": str(SeaFinds.all()[it.id].name).to_lower()}), false, bench))
-		_add(out, LUMP, HOME if bag or sim.is_walking() else str(sim.state.crab.place), "find", said.title, steps, {"note": said.note})
-
-
-static func _at_bench(sim: Sim, idea: String) -> String:
-	return idea if sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == SeaFinds.BENCH) else Guide.leads_to(Rooms.house_with(sim, SeaFinds.BENCH), "lump_inside", "lump_bench")
 
 
 ## The dunes, one step at a time.

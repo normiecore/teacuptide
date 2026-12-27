@@ -3,7 +3,6 @@ extends Node
 ## The page of everything there is to do, what its answers do, and a word from Nipper when something that was kept at the
 ## top of the screen has come true. The rules are in core/tasks.gd and core/hopes.gd.
 
-const LEDGE_FROM := 16.0  ## Metres the view keeps from the middle of it.
 var game: Node
 var page: HopePage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
@@ -75,8 +74,6 @@ func way_to(task: Dictionary) -> Dictionary:
 		if not one.is_empty():
 			var way: Dictionary = game.known.seek.way_to(one)
 			return _way(way.answer, game.known.seek.go_to.bind(one), way.says if way.answer == "" else "")
-	if task.get("id", "") == "ledge":
-		return _way("", Callable(), game.words.mind.from_home) if sim.ashore else _way(game.words.mind.show, _show_ledge)
 	var idea: String = Tasks.next_step(task).get("idea", "") if not task.has("to") else ""
 	if idea == "rest":  # All of it is there, and they come by themselves.
 		return _way()
@@ -154,16 +151,6 @@ func _idea_for(task: Dictionary) -> String:
 	return game.nipper.key_of(ids)
 
 
-## The bare shell, all of it.
-func _show_ledge() -> void:
-	game.crabs.close_book()
-	if game.rooms.on():
-		await game.rooms.leave()
-	var id := Ledge.at(game.sim.state)
-	if id != "":
-		game.showing.place(game.ledge._middle.bind(id), LEDGE_FROM)
-
-
 func _show(task: Dictionary) -> void:
 	game.crabs.close_book()
 	if game.rooms.on():  # Nipper and all he can point at are in the garden.
@@ -173,25 +160,8 @@ func _show(task: Dictionary) -> void:
 	var key := _idea_for(task)
 	if key != "":
 		game.nipper.choose(key)
-		_close_to(game.nipper.idea)
 	else:
 		game.nipper.say(game.words.mind.look)
-
-
-## The view goes in to what is meant as well, if that stands in the garden. Nipper only turns to it, and the player only sets
-## off for it, so something in plain sight seemed not to be shown at all. What hangs outside the garden is turned to.
-func _close_to(idea: Dictionary) -> void:
-	if game.mode != game.Mode.HOME or game.hud.is_open() or game.close.is_on():
-		return
-	match idea.get("at", ""):
-		"thing":
-			game.showing.thing(int(idea.uid))
-		"doorstep":
-			game.showing.place(func() -> Vector3: return game.home.to_global(game.stories.step_at()))
-		"kin":  # It may walk on. When it is about something else by then, the view stays where it was.
-			var key: String = game.nipper._key(idea)
-			game.showing.place(func() -> Vector3:
-				return game.home.to_global(game.nipper._middle(game.nipper._goal_tile()) + Vector3(0, 0.3, 0)) if game.nipper._key(game.nipper.idea) == key else game.showing.last())
 
 
 ## What they came down here for, as the key of the idea that shows the way to it, or "". It is only asked once.

@@ -23,17 +23,15 @@ const AT := {
 const TIDES := {"long_sand": {"patch_boat": ["glass", "driftwood", "shells", "fibre", "copper"]}}
 
 
-## What there is at a place: {id: a material or a plant}, less what the player has cleared or dug up, and with what they have set out themselves. The first evening is measured out by hand, and has none.
+## What there is at a place: {id: a material or a plant}, less what the player has cleared or dug up. The first evening is measured out by hand, and has none.
 static func of(sim: Sim, place: String) -> Dictionary:
 	var out: Dictionary = AT.get(place, {}) if sim.seen("made") else {}
 	var gone := Wild.gone_at(sim, place)
-	var own := Wild.own_at(sim, place)
-	if gone.is_empty() and own.is_empty():
+	if gone.is_empty():
 		return out
 	out = out.duplicate()
 	for id: String in gone:
 		out.erase(id)
-	out.merge(own, true)
 	return out
 
 
@@ -47,12 +45,11 @@ static func at_tide(sim: Sim, place: String, now: float) -> Dictionary:
 			var lost := Favours.adrift(sim, now) if sim.state.places.get(place, {}).get("picked", {}).has(id) else ""  # Not before the boat has been seen for what it is.
 			if lost != "":
 				out[id] = lost
-	return out.merged(Stages.lying(sim, place), true)
+	return out
 
 
 static func is_ready(sim: Sim, place: String, id: String, now: float) -> bool:
-	var there := at_tide(sim, place, now)
-	return there.has(id) and (there[id] in Materials.SPECIAL or now >= back_at(sim, place, id))
+	return at_tide(sim, place, now).has(id) and now >= back_at(sim, place, id)
 
 
 static func back_at(sim: Sim, place: String, id: String) -> float:
@@ -81,11 +78,6 @@ static func take(sim: Sim, place: String, id: String, now: float) -> Dictionary:
 			bag.seeds[kind] = int(bag.seeds.get(kind, 0)) + 1
 			bag.seed_sources[kind] = place
 		Colours.learn(sim, kind)
-	elif kind in Materials.SPECIAL:  # What else there is at that spot stays as it was.
-		bag.materials[kind] = int(bag.materials.get(kind, 0)) + 1
-		bag.material_sources[kind] = place
-		sim.dirty = true
-		return out
 	else:
 		out.n = int(sim.content.rules.gathering.patch_gives[kind])
 		bag.materials[kind] = int(bag.materials.get(kind, 0)) + int(out.n)
@@ -112,6 +104,3 @@ static func shift(sim: Sim, by: float) -> void:
 		for id: String in place.get("picked", {}):
 			place.picked[id] += by
 	Wild.shift(sim, by)
-	Cuttings.shift(sim, by)
-	WildFruit.shift(sim, by)
-	Brought.shift(sim, by)

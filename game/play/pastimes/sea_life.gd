@@ -10,9 +10,6 @@ const MOST := {"shrimps": 2, "fish": 3, "hermit": 2, "seahorse": 2, "octopus": 1
 const CLASSES := {"shrimps": Shrimp, "fish": Fish, "hermit": Hermit, "seahorse": SeaHorse, "octopus": Octopus, "school": School, "whale": Whale, "jelly": Jelly,
 		"turtle": Turtle, "dragon": Dragon, "nautilus": Nautilus, "village": Village}
 const EACH := {"shrimps": 2}  ## Two of them came in one cup.
-const AT_ONCE := 12  ## Fish from ashore in the sea,
-const SPRING := 6  ## and in the spring.
-const HAULED := 1.3  ## Whoever was carried home in both arms is larger than anybody else.
 const FRONT := -1.45  ## As near to the water's face as anybody swims by themselves,
 const FAR := -4.4  ## and as far back.
 
@@ -23,7 +20,7 @@ static var dice := RandomNumberGenerator.new()  ## Their own, so that what they 
 
 
 static func stays(id: String) -> bool:
-	return MOST.has(id) or Fishing.is_fish(id)
+	return MOST.has(id)
 
 
 static func who(sim: Sim) -> Dictionary:
@@ -65,24 +62,15 @@ static func let_in(sim: Sim, id: String, place := "", light := "") -> bool:
 ## How many of a kind are drawn.
 static func shown(sim: Sim, id: String) -> int:
 	var one: Variant = who(sim).get(id)
-	return 0 if not one is Dictionary or not stays(id) else clampi(int(one.get("n", 1)), 1, MOST.get(id, 2))
+	return 0 if not one is Dictionary or not MOST.has(id) else clampi(int(one.get("n", 1)), 1, MOST[id])
 
 
 static func is_empty(sim: Sim) -> bool:
 	return not who(sim).keys().any(stays)
 
 
-## Those who were caught ashore and are drawn, one of each kind first and then a second while there is room: [[id, which]].
-## `fresh` says which water: those from a river or a pool live in the spring and not in the sea.
-static func caught(sim: Sim, fresh: bool) -> Array:
-	var ids := who(sim).keys().filter(func(id: String) -> bool: return Fishing.is_fish(id) and Wildlife.all()[id].caught.get("fresh", false) == fresh)
-	var out := ids.map(func(id: String) -> Array: return [id, 0])
-	out.append_array(ids.filter(func(id: String) -> bool: return shown(sim, id) > 1).map(func(id: String) -> Array: return [id, 1]))
-	return out.slice(0, SPRING if fresh else AT_ONCE)
-
-
 static func make(id: String, n: int, room: Node) -> Living:
-	var one: Living = Caught.new() if Fishing.is_fish(id) else (CLASSES[id] as GDScript).new()
+	var one: Living = (CLASSES[id] as GDScript).new()
 	one.room = room
 	one.id = id
 	one.number = n
@@ -201,45 +189,6 @@ class Fish extends Living:
 		swim(dt)
 		tail.rotation.y = sin(beat * 1.5) * 0.45
 		body.rotation.y = -sin(beat * 1.5 + 0.4) * 0.10
-		scale = Vector3.ONE * big
-
-
-## Somebody who was caught ashore and came home in the bucket.
-class Caught extends Living:
-	var body: Animal
-	var fresh := false
-
-	func build() -> void:
-		var about: Dictionary = Wildlife.all()[id].caught
-		fresh = about.get("fresh", false)
-		var long := clampf(0.26 + float(about.cm[1]) * 0.0062, 0.34, 1.05) * (1.0 - 0.16 * number) * (HAULED if number == 0 and Fishing.of(room.game.sim).hauled.has(id) else 1.0)
-		big = long / FishKit.UNIT
-		wide = maxf(long * 0.55, 0.30)
-		pace = 0.40 + 0.22 * fposmod(hash(id) * 0.013, 1.0)
-		bold = 2.6
-		if id in ["dusky_flathead", "sand_whiting", "flounder", "red_morwong", "green_moray", "frillgoby", "jumping_blenny", "purple_gudgeon", "blue_devil", "dumpling_squid"]:
-			low = 1.0
-			high = 2.4
-		body = Animal.make(room.game.look, id)
-		body.material_override = room.dry_paint() if fresh else room.paint
-		body.play("go")
-		add_child(body)
-		if fresh:
-			big *= 0.62
-			wide *= 0.7
-			beat = number * PI + float(hash(id) % 100) * 0.063
-
-	func live(dt: float) -> void:
-		if fresh:  # Round and round in the spring, each at its own depth and pace.
-			here = maxf(0.0, here - dt)
-			beat += dt * pace * (1.1 if here <= 0.0 else 0.5)
-			var r := 0.17 + 0.15 * fposmod(hash(id) * 0.037 + number * 0.5, 1.0)
-			position = SeaRoomModels.SPRING + Vector3(cos(beat) * r * 1.15, SeaRoomModels.SPRING_DEEP + 0.012 * sin(time), sin(beat) * r)
-			rotation = Vector3(0, atan2(-sin(beat), cos(beat)), 0)
-		else:
-			swim(dt)
-		body.pace = speed.length()
-		body.step(dt)
 		scale = Vector3.ONE * big
 
 

@@ -49,21 +49,16 @@ func _show_patches(growing: Dictionary) -> void:
 	shore.add_child(shore._stands_there)
 	for id: String in growing:
 		var kind: String = growing[id][0]
-		var turn := 0.25 if kind in Materials.FOUND or kind in Materials.SPECIAL else hash(shore.place + id) % 7 * 0.9  # Those have a front.
-		var own: bool = growing[id].size() > 2 and growing[id][2]
-		var stem := shore._look.put_mesh(PatchModels.stem(kind) if not own else PlantModels.body(kind, 2), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
+		var turn := 0.25 if kind in Materials.FOUND else hash(shore.place + id) % 7 * 0.9  # Those have a front.
+		var stem := shore._look.put_mesh(PatchModels.stem(kind), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
 		stem.rotation.y = turn
-		if growing[id].size() > 3:  # In a pot of the player's own.
-			stem.position.y += growing[id][3]
-		if not own and kind not in PatchModels.OURS and not Favours.is_lost(kind):
+		if kind not in PatchModels.OURS and not Favours.is_lost(kind):
 			shore._look.put_mesh(PatchModels.rough(), stem, Vector3.ZERO, false)
 		var gift := Node3D.new()
 		shore._lying.add_child(gift)
 		gift.position = stem.position if id != "patch_boat" else FarSand.LIES
 		gift.rotation.y = turn
 		shore._look.put_mesh(PatchModels.gift(kind), gift)
-		if growing[id].size() > 4 and growing[id][4]:
-			shore._look.put_mesh(PatchModels.tuft(), gift, Vector3(0, (PatchModels.high(kind) - 0.1) * 0.86, 0), false)
 		var star := Shore._star()
 		star.position.y = PatchModels.high(kind)
 		gift.add_child(star)
@@ -128,7 +123,6 @@ func show_life(sim: Sim) -> void:
 	Cove.life(shore, sim)
 	Passers.life(shore, sim)
 	Strand.life(shore, sim)
-	BroughtPlants.show(shore, sim)
 	if shore.place == "long_sand":
 		if not Residents.are_here(sim):  # They live on the crab from then on.
 			var line := Crablets.new(shore._look)
@@ -203,7 +197,6 @@ func show_life(sim: Sim) -> void:
 	if shore.place == "river_mouth" and shore.inland:
 		PoolHome.dress(shore, sim)
 		PoolStage.dress(shore, sim)
-	GivenBack.life(shore, sim)
 	shore.landing()._find_cut_off()
 
 

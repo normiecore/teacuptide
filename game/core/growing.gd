@@ -9,18 +9,17 @@ static func _stage_seconds(sim: Sim, id: String) -> float:
 
 static func _add_plant(sim: Sim, id: String, tile: Vector2i, from: String, now: float) -> Dictionary:
 	var plant := {"uid": sim._uid(), "id": id, "tile": [tile.x, tile.y], "planted_utc": now, "from_place": from,
-		"stage": 0, "stage_ready_utc": now + _stage_seconds(sim, id) * Workshop.haste(sim, tile, {}, id), "cared_this_stage": false, "gift_ready_utc": null}
+		"stage": 0, "stage_ready_utc": now + _stage_seconds(sim, id) * Workshop.haste(sim, tile), "cared_this_stage": false, "gift_ready_utc": null}
 	sim.state.home.plants.append(plant)
 	return plant
 
 
 static func plant_seed(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictionary:
-	if int(sim.state.bag.seeds.get(id, 0)) < 1 or not sim.can_plant(tile, -1, id):
+	if int(sim.state.bag.seeds.get(id, 0)) < 1 or not sim.can_plant(tile):
 		return {}
 	sim.state.bag.seeds[id] = int(sim.state.bag.seeds[id]) - 1
 	if sim.state.bag.seeds[id] == 0:
 		sim.state.bag.seeds.erase(id)
-	Arranging.make_way(sim, tile)
 	var plant := _add_plant(sim, id, tile, sim.state.bag.seed_sources.get(id, sim.state.crab.place), now)
 	if sim.is_first_visit():
 		plant.stage_ready_utc = minf(plant.stage_ready_utc, now + sim.content.rules.first_visit.sprout_seconds)
@@ -55,18 +54,14 @@ static func care(sim: Sim, plant: Dictionary, now: float) -> bool:
 	return true
 
 
-## Pick what a grown plant is offering, and one more where bees come and one under a round window. Returns {gift, seed, n, more, crossed} or nothing, and with it
+## Pick what a grown plant is offering, and one more where bees come. Returns {gift, seed, n, crossed} or nothing, and with it
 ## what `unpick` needs: `was` and `until`, when it bore and when it will again, and `bloom`, since when the new sort's was open.
 static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	if not sim.has_gift(plant, now):
 		return {}
 	var bag: Dictionary = sim.state.bag
-	var rich := Heap.richness(plant)
-	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim)) + UnderGlass.more(sim, plant) + Heap.more(plant)
+	var n := int(sim.content.rules.harvest_gives.gift) + int(Links.has_bees(sim, plant)) + int(plant in Links.by_a_lamp(sim))
 	bag.gifts[plant.id] = int(bag.gifts.get(plant.id, 0)) + n
-	var more: Dictionary = Cuttings.GIVES.get(plant.id, {})
-	for m: String in more:
-		bag.materials[m] = int(bag.materials.get(m, 0)) + int(more[m])
 	var seed_given: bool = int(bag.seeds.get(plant.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
 	if seed_given:
 		bag.seeds[plant.id] = int(bag.seeds.get(plant.id, 0)) + int(sim.content.rules.harvest_gives.seed)
@@ -75,10 +70,10 @@ static func pick(sim: Sim, plant: Dictionary, now: float) -> Dictionary:
 	var was := float(plant.gift_ready_utc)
 	var blooms: Dictionary = sim.state.crosses.duplicate()
 	var crossed := Crosses.take(sim, plant, now)
-	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant), plant)
+	plant.gift_ready_utc = now + sim.content.plants[plant.id].bear_hours * Sim.HOUR * Workshop.haste(sim, Sim.tile_of(plant))
 	sim.mark_seen("picked")
 	sim.dirty = true
-	return {"gift": plant.id, "seed": seed_given, "n": n, "more": more, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0), "rich": rich}
+	return {"gift": plant.id, "seed": seed_given, "n": n, "crossed": crossed, "was": was, "until": plant.gift_ready_utc, "bloom": blooms.get(crossed, 0.0)}
 
 
 ## What was just picked goes back on the plant, all of it or nothing. `got` is what `pick` returned. False if some of it has
@@ -92,19 +87,14 @@ static func unpick(sim: Sim, plant: Dictionary, got: Dictionary) -> bool:
 		seeds[got.gift] = 1
 	if got.crossed != "":
 		seeds[got.crossed] = int(seeds.get(got.crossed, 0)) + 1
-	if int(bag.gifts.get(got.gift, 0)) < int(got.n) or seeds.keys().any(func(id: String) -> bool: return int(bag.seeds.get(id, 0)) < seeds[id]) \
-			or got.more.keys().any(func(m: String) -> bool: return int(bag.materials.get(m, 0)) < int(got.more[m])):
+	if int(bag.gifts.get(got.gift, 0)) < int(got.n) or seeds.keys().any(func(id: String) -> bool: return int(bag.seeds.get(id, 0)) < seeds[id]):
 		return false
-	for m: String in got.more:
-		bag.materials[m] = int(bag.materials[m]) - int(got.more[m])
 	_take_from(bag.gifts, got.gift, int(got.n))
 	for id: String in seeds:
 		_take_from(bag.seeds, id, seeds[id])
 	if got.crossed != "":
 		sim.state.crosses[got.crossed] = got.bloom
 	plant.gift_ready_utc = got.was
-	if int(got.get("rich", 0)) > 0:
-		plant.rich = int(got.rich)
 	sim.dirty = true
 	return true
 
@@ -144,18 +134,9 @@ static func give_dish(sim: Sim, dish: String) -> bool:
 	return true
 
 
-## Whether this plant's soil needs nobody: a channel runs past it, or a tree stands over it.
-static func _is_damp(sim: Sim, plant: Dictionary, wet: Dictionary, trees: Array) -> bool:
-	return wet.has(Sim.tile_of(plant)) or Shade.over(sim, trees, Sim.tile_of(plant))
-
-
 static func _advance_plants(sim: Sim, now: float) -> void:
 	var wet := Workshop.watered(sim)
-	var trees := Shade.trees(sim)
-	var outdoors: int = Rooms.garden(sim).plants.size()  # These come first. A room has the same squares, and neither channels nor trees.
-	var i := -1
 	for plant: Dictionary in Rooms.plants(sim):
-		i += 1
 		if not sim.content.plants.has(plant.id):
 			continue
 		while not sim.is_grown(plant) and plant.stage_ready_utc != null and plant.stage_ready_utc <= now:
@@ -171,8 +152,8 @@ static func _advance_plants(sim: Sim, now: float) -> void:
 				sim.happened.emit("grown", str(plant.uid))
 			else:
 				plant.stage_ready_utc = at + _stage_seconds(sim, plant.id) * Workshop.haste(sim, Sim.tile_of(plant), plant)
-				if i < outdoors and _is_damp(sim, plant, wet, trees):  # Watered the moment it can be, also while nobody was here.
+				if wet.has(Sim.tile_of(plant)):  # Watered the moment it can be, also while nobody was here.
 					Workshop.soak(sim, plant, at)
 				sim.happened.emit("stage", str(plant.uid))
-		if i < outdoors and sim.can_care(plant) and _is_damp(sim, plant, wet, trees):
+		if wet.has(Sim.tile_of(plant)):
 			Workshop.soak(sim, plant, now)

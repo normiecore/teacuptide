@@ -7,7 +7,7 @@ extends Node3D
 
 signal footfall(left: bool)  ## A foot comes down while they walk.
 
-enum { HIPS, CHEST, HEAD, HAT, TOP, TAIL, EYES, SHUT, BROWS, SMILE, MOUTH, ARM_A, FORE_A, ARM_B, FORE_B, LEG_A, SHIN_A, FOOT_A, LEG_B, SHIN_B, FOOT_B, BACK }
+enum { HIPS, CHEST, HEAD, HAT, TOP, TAIL, EYES, SHUT, BROWS, SMILE, MOUTH, ARM_A, FORE_A, ARM_B, FORE_B, LEG_A, SHIN_A, FOOT_A, LEG_B, SHIN_B, FOOT_B }
 
 const HAT_ON := Vector3(0, 1.46, -0.02)
 const HAT_OFF := Vector3(0, 0.66, 0.34)  ## On the tummy, for lying down.
@@ -32,12 +32,9 @@ var action := ""
 var strike := 0.0  ## Set to 1 at the moment a hammer or a hand comes down. In "throw" it is set here when the stone leaves the hand.
 var eating := 0.0  ## Set above 0 while eating, whatever else they are doing.
 var gesture := ""  ## One of the ten in data/friends.json, on top of whatever else they are doing. See play().
-var laden := false  ## Both arms are under something long and heavy.
 var holding: Variant = null  ## The shoulder of whoever they hold hands with, in world space, or null.
 var at_rest := 0.0  ## 1 when they have sat still for a while and nobody is touching the screen.
 var cup := false  ## Holds a small cup and sips from it now and then.
-var burden := 0.0  ## How much they have to carry, up to 1. They lean into it.
-var pack := ""  ## What they carry on their back (PackModels), or "". dress() puts it on. It comes off while they sit or lie.
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
@@ -71,7 +68,6 @@ var _habit := ""  ## A small thing done for no reason, see HABITS.
 var _habit_t := 0.0
 var _habit_next := 11.0
 var _hat_shown := true
-var _packed := 1.0  ## How far the pack is on, from 0 to 1.
 # Where things are now, and where they should be. Hands are measured in the chest's own space, feet in the person's.
 var _hips := Vector3.ZERO
 var _hips_to := Vector3.ZERO
@@ -95,7 +91,6 @@ var _hat_off := 0.0
 # The face.
 var _look_at := Vector3.INF
 var _look_for := 0.0
-var gaze := Vector3.INF  ## A point in the world that they look at whatever else they were asked, while they talk to whoever holds the phone.
 var _gaze := Vector2.ZERO  ## Yaw and pitch of the head.
 var _eye := Vector2.ZERO  ## The eyes go first.
 var _glance := Vector2.ZERO
@@ -156,7 +151,6 @@ func _start(look: Look) -> void:
 		rig.joint("leg" + side[0], HIP * up * s)
 		rig.joint("shin" + side[0], KNEE * up * s)
 		rig.joint("foot" + side[0], ANKLE * up * s)
-	rig.joint("back", PackModels.AT * up, "chest")
 	for i in 2:
 		_hand[i] = _side(WRIST, i)
 		_foot[i] = _side(ANKLE, i)
@@ -218,7 +212,6 @@ func _put_on(torso: Mesh, hat: Mesh, neck: Mesh, arm: Callable, leg: Mesh, shoe:
 ## Puts on what is worn: slot to {id, dye}. With `rosy` cheeks after a meal.
 func dress(worn: Dictionary, rosy := false) -> void:
 	var body: Dictionary = worn.get("body", {"id": "", "dye": ""})
-	pack = worn.get("back", {}).get("id", "")
 	var skin := HeadModels.skin(looks)
 	var cut := ClothesModels.limbs(body.id)  # Bare arms and legs are neither wet nor marked.
 	_put_on(ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin), body),
@@ -226,7 +219,7 @@ func dress(worn: Dictionary, rosy := false) -> void:
 		ClothesModels.as_it_is(ClothesModels.neck(worn.neck.id, worn.neck.dye), worn.neck) if worn.has("neck") else null,
 		func(s: float) -> Mesh: return ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.arm(body.id, body.dye, s), skin), body if cut[0] != ClothesModels.SKIN else {}, false),
 		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}), ClothesModels.shoe(),
-		ClothesModels.as_it_is(ClothesModels.boot(worn.feet.id, worn.feet.dye), worn.feet) if worn.has("feet") else null, [[PackModels.worn(pack), "back"]] if pack != "" else [], rosy)
+		ClothesModels.as_it_is(ClothesModels.boot(worn.feet.id, worn.feet.dye), worn.feet) if worn.has("feet") else null, [], rosy)
 
 
 ## A moment of brightness, as a thing has when touched.
@@ -326,10 +319,7 @@ func step(dt: float, walking: bool) -> void:
 		_gesture(dt, walking)
 	if eating > 0.0:
 		_eat()
-	if laden and _seated == "" and _work == "" and eating <= 0.0:
-		_hands(Vector3(-0.21, 0.60, 0.31), Vector3(0.21, 0.60, 0.31))
-		_lean_to.x -= 0.07
-	elif holding != null and is_inside_tree() and eating <= 0.0 and _seated != "lie":
+	if holding != null and is_inside_tree() and eating <= 0.0 and _seated != "lie":
 		_reach()
 	if _seated == "" and _work == "" or _seated in ["sit", "floor", "recline"]:
 		_drink(dt)
@@ -338,16 +328,10 @@ func step(dt: float, walking: bool) -> void:
 		_lean_to = Vector3.ZERO
 		_chest_to *= Vector3(0.0, 1.0, 0.0)
 		_nod_to *= Vector3(0.0, 1.0, 0.0)
-	if _seated == "" and burden > 0.0:
-		_lean_to.x += 0.16 * burden
-		_nod_to.x -= 0.10 * burden
 	_ease(dt)
 	_go_along()
 	_face(dt)
 	_bend()
-	if pack != "":
-		_packed = move_toward(_packed, float(_seated == ""), dt * 5.0)
-		rig.stretch(BACK, Vector3.ONE * smoothstep(0.0, 1.0, _packed))
 	_carry()
 	rig.show_pose()
 
@@ -607,8 +591,6 @@ func _pass_time(dt: float, walking: bool) -> void:
 		_habit_next = randf_range(9.0, 20.0)
 		_habit_t = 0.0
 		_habit = "nod" if _seated != "" and at_rest > 0.7 and randf() < 0.5 else HABITS.keys()[randi() % HABITS.size() if _seated == "" else HABITS.size() - 1 - randi() % 3]
-		if _habit == "behind" and pack != "":  # There is no room for hands behind it.
-			_habit = "lean"
 	if _habit == "":
 		return
 	_habit_t += dt
@@ -820,8 +802,6 @@ func _face(dt: float) -> void:
 	_look_for = maxf(0.0, _look_for - dt)
 	# Where to: a point somebody asked for, or a glance about now and then.
 	var to := _glance
-	if gaze != Vector3.INF:
-		look_at_point(gaze, 0.3)
 	if _look_for > 0.0 and is_inside_tree():
 		var here := (rig.global_transform * rig.of(CHEST)).affine_inverse() * _look_at - Vector3(0, 1.22 * _tall, 0)
 		to = Vector2(atan2(here.x, here.z), -atan2(here.y, Vector2(here.x, here.z).length()))
@@ -909,8 +889,7 @@ func _bend() -> void:
 
 ## The tail of hair, a bun or the end of a scarf: it swings a little, and is flat under the head of somebody lying down.
 func _loose_hair(sway: Vector3, tip: float) -> void:
-	var up: float = lerpf(1.0, PackModels.HAIR_UP.get(looks.get("hair", ""), 1.0), _packed) if pack != "" else 1.0
-	rig.stretch(TAIL, Vector3(1, up, 1.0 - 0.94 * _lie))
+	rig.stretch(TAIL, Vector3(1, 1, 1.0 - 0.94 * _lie))
 	if not _hangs:
 		rig.turn(TAIL, sway)
 		return

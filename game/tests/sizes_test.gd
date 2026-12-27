@@ -8,14 +8,8 @@ func _vase() -> Dictionary:
 
 func play() -> void:
 	rules()
-	every_kind()
-	dinner()
-	pictures_up()
-	await washing()
 	await by_touch()
 	await shapes()
-	await to_rest()
-	on_a_wall()
 
 
 func wood() -> int:
@@ -24,7 +18,7 @@ func wood() -> int:
 
 func rules() -> void:
 	for id: String in content_ids():
-		check(sim.content.objects.has(id) and Shelf.places({"id": id}).size() == Shelf.room({"id": id}) * int(id in Shelf.CHOSEN) + int(id in Shelf.TABLES), "%s has all its places" % id)
+		check(sim.content.objects.has(id) and Shelf.places({"id": id}).size() == Shelf.room({"id": id}), "%s has all its places" % id)
 	var item := put("keepsake_shelf", Vector2i(2, 2))
 	var vase := _vase()
 	sim.state.bag.stored_items.append(vase)
@@ -126,164 +120,3 @@ func shapes() -> void:
 	await tap_at(Vector2(30, 160))
 	await until(func() -> bool: return not main.close.has_view(), "and back")
 	check(main.shelf._shades.is_empty(), "from further off there are none")
-
-
-func empty() -> void:
-	sim.state.home.items = []
-	sim.state.bag.stored_items = []
-	sim.state.bag.keepsakes = []
-	sim.state.bag.materials = {"driftwood": 40, "stone": 40, "fibre": 40}
-	sim.state.bag.gifts = {"pigface": 3, "taro": 3}
-	main.home.refresh()
-
-
-## Each kind of thing becomes each of its sizes and back, for what the difference costs.
-func every_kind() -> void:
-	for sizes: Array in Sizes.ALL:
-		var usual: Array = sizes.filter(func(s: Dictionary) -> bool: return s.has("usual"))
-		check(usual.size() == 1, "one of them is the usual one: %s" % [sizes])
-		var kind: String = usual[0].id
-		for size: Dictionary in sizes:
-			var about: Dictionary = sim.content.objects[size.id]
-			check(Sizes.kind(size.id) == kind and sim.content.layer_of(size.id) == sim.content.layer_of(kind), "%s is a %s, and lies where that does" % [size.id, kind])
-			check(size.id == kind or about.get("found", false) and about.cost.is_empty() and not sim.can_make(size.id), "%s is never made by itself" % size.id)
-			check(ObjectModels.get_mesh(size.id) != null and not ObjectModels.touch_points(size.id).is_empty(), "%s can be seen and touched" % size.id)
-		if sim.content.layer_of(kind) == Content.WALL:
-			continue
-		for turn in 2:
-			for size: Dictionary in sizes:
-				if size.id == kind:
-					continue
-				empty()
-				var item := put(kind, Vector2i(3, 3), turn)
-				var had := JSON.stringify(sim.state.bag.materials)
-				var was := Sizes.change(sim, item, size.id)
-				check(item.id == size.id and not was.is_empty(), "%s becomes %s, turned %d" % [kind, size.id, turn])
-				main.home.refresh()
-				check(Deeds.met(sim, [{"placed": kind}]), "and somebody who asked for a %s has it" % kind)
-				check(Sizes.undo(sim, item, was) and item.id == kind and JSON.stringify(sim.state.bag.materials) == had, "%s is a %s again, and it cost nothing: %s" % [size.id, kind, sim.state.bag.materials])
-	empty()
-
-
-## A table laid for four keeps its dishes when it seats six, and hands two back when it seats two.
-func dinner() -> void:
-	sim.state.kitchen.dishes = {"roast_taro": 4}
-	var item := put("dining_table", Vector2i(3, 3))
-	for i in 4:
-		check(Holds.put(sim, item, "dish", "roast_taro", main.clock.now(), i) == i, "dish %d is on the table" % i)
-	var large := Sizes.change(sim, item, "long_dining_table")
-	check(large.off.is_empty() and Holds.count(item) == 4 and Kitchen.bowls(sim, "roast_taro") == 0, "all four stay on the long one")
-	check(Sizes.undo(sim, item, large) and Holds.count(item) == 4, "and on the way back")
-	var small := Sizes.change(sim, item, "round_table")
-	check(small.off.size() == 2 and Holds.count(item) == 2 and Kitchen.bowls(sim, "roast_taro") == 2, "two stay on the small one, two are in the satchel")
-	check(Sizes.undo(sim, item, small) and Holds.count(item) == 4 and Kitchen.bowls(sim, "roast_taro") == 0, "and Undo lays it again")
-	empty()
-	sim.state.kitchen.dishes = {"roast_taro": 2}
-	sim.state.bag.keepsakes = ["k_key", "k_spoon"]
-	var crates := put("table", Vector2i(3, 3))
-	sim.set_on(crates, "dish", "roast_taro")
-	Shelf.put(sim, crates, "k_key", 1)
-	var longer := Sizes.change(sim, crates, "long_table")
-	check(longer.off.is_empty() and crates.holds.id == "roast_taro" and "k_key" in Shelf.shows(crates), "a crate table keeps its dish and its find: %s" % [crates])
-	check(Sizes.undo(sim, crates, longer) and crates.holds.id == "roast_taro" and Shelf.at(crates, 2).get("id") == "k_key", "both ways: %s" % [crates])
-	empty()
-
-
-## Clothes stay on the line, as wet as they were, and an older build that knows of no such line puts them in the basket.
-func washing() -> void:
-	empty()
-	for g: Dictionary in Wardrobe.items(sim):
-		if g.at == "line":
-			Wardrobe.take_off(sim, int(g.uid))
-		g.peg = null
-	var line := put("washing_line", Vector2i(2, 2))
-	var up: Array = ["striped_shirt", "wool_hat", "striped_shirt", "wool_hat"].map(func(id: String) -> int: return int(Wardrobe.find(sim, id, main.clock.now()).uid))
-	Laundry.wash(sim, [up[0]], main.clock.now())
-	var ago: float = main.clock.now() - 500.0
-	for i in 4:
-		check(not Wardrobe.put_up(sim, up[i], int(line.uid), i, ago).is_empty(), "peg %d holds something" % i)
-	var on := func(uid := int(line.uid)) -> Array: return range(6).map(func(i: int) -> int: return int(Wardrobe.on_line(sim, uid).get(i, {"uid": -1}).uid))
-	var wet: float = Wardrobe.by_uid(sim, up[0]).wet
-	var long := Sizes.change(sim, line, "long_washing_line")
-	check(long.off.is_empty() and on.call().count(-1) == 2, "all four hang on the long one: %s" % [on.call()])
-	check(Wardrobe.by_uid(sim, up[0]).wet == wet and Wardrobe.by_uid(sim, up[1]).hung_utc == ago, "as wet, and as long in the sun, as they were")
-	main.home.refresh()
-	await wait(0.5)
-	await picture("long_line")
-	check(main.dressing._bare_peg(int(line.uid), 0) >= 0 and main.wash_day.somewhere().get("uid") == line.uid, "and there is a peg free")
-	check(Sizes.undo(sim, line, long) and on.call() == up + [-1, -1], "back on their pegs: %s" % [on.call()])
-	var short := Sizes.change(sim, line, "short_washing_line")
-	check(short.off.size() == 2 and on.call().count(-1) == 4 and Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return int(g.uid) in up).size() == 2, "two hang on the short one, and two are in the basket")
-	main.home.refresh()
-	check(Sizes.undo(sim, line, short) and on.call() == up + [-1, -1], "and Undo hangs them up again: %s" % [on.call()])
-	Sizes.change(sim, line, "long_washing_line")
-	var kept: Array = on.call()
-	sim.put_away(line)
-	check(sim.stored_count("long_washing_line") == 1 and Sizes.stored(sim, "washing_line") == "long_washing_line", "put away, it is as long as it was")
-	line = sim.place_stored("long_washing_line", Vector2i(2, 2), 1, main.clock.now())
-	check(on.call(int(line.uid)) == kept, "and its washing goes up with it: %s" % [on.call(int(line.uid))])
-	line.id = "a_line_from_later"
-	Wardrobe.ensure(sim, main.clock.now())
-	check(up.all(func(uid: int) -> bool: return Wardrobe.by_uid(sim, uid).at == "basket"), "a line nobody knows leaves its washing in the basket")
-	empty()
-
-
-func pictures_up() -> void:
-	var item := put("photo_line", Vector2i(3, 3))
-	var before := int(sim.state.bag.gifts.pigface)
-	sim.give_away("pigface")
-	sim.give_away("taro")
-	item.look = {"pegs": ["flower:pigface", "", "", "", "", "flower:taro"]}
-	var long := Sizes.change(sim, item, "long_photo_line")
-	check(long.off.is_empty() and item.look.pegs.size() == 8 and item.look.pegs.count("") == 6 and sim.state.bag.gifts.pigface == before - 1, "both flowers hang on the long one: %s" % [item])
-	check(Sizes.undo(sim, item, long) and item.look.pegs == ["flower:pigface", "", "", "", "", "flower:taro"], "and where they were: %s" % [item])
-	item.look.pegs = ["flower:pigface", "", "flower:taro", "flower:taro", "", "flower:pigface"]
-	sim.state.bag.gifts = {}
-	var short := Sizes.change(sim, item, "short_photo_line")
-	check(short.off.is_empty() and item.look.pegs.size() == 4 and "" not in item.look.pegs, "four fit on the short one: %s" % [item])
-	check(sim.state.bag.gifts.values().all(func(n: int) -> bool: return n == 0), "and none is there twice")
-	check(Sizes.undo(sim, item, short) and item.look.pegs == ["flower:pigface", "", "flower:taro", "flower:taro", "", "flower:pigface"], "and where they were: %s" % [item])
-	empty()
-
-
-func on_a_wall() -> void:
-	empty()
-	sim.state.bag.materials = {"driftwood": 90, "stone": 90, "fibre": 90}
-	for x in range(1, 5):
-		for y in range(1, 5):
-			check(Groundwork.change(sim, "wall_timber+shingle", Vector2i(x, y), main.clock.now()) == "", "a room is drawn")
-	House.settle(sim)
-	for x in range(1, 5):
-		House.set_side(sim, Vector2i(x, 1), 0, "wall")
-	main.home.refresh()
-	sim.state.bag.stored_items.append({"id": "keepsake_shelf", "from_place": "long_sand", "skin": null})
-	var item := sim.place_stored("hung_keepsake_shelf", Vector2i(2, 1), 0, main.clock.now())
-	sim.state.bag.keepsakes = ["k_key", "k_button", "k_spoon", "k_shell"]
-	for i in 4:
-		Shelf.set_at(sim, item, i, "keepsake", sim.state.bag.keepsakes[0])
-	for id: String in ["three_wall_shelf", "one_wall_shelf"]:
-		var was := Sizes.change(sim, item, id)
-		main.home.refresh()
-		check(item.id == id and was.off.size() == (2 if id == "one_wall_shelf" else 0), "%s hangs there with what fits: %s" % [id, was])
-		check(Hanging.at(sim, Vector2i(2, 1), 0).get("id") == id, "on the same wall")
-		check(Sizes.undo(sim, item, was) and Shelf.shows(item) == ["k_key", "k_button", "k_spoon", "k_shell"], "and back: %s" % [item])
-	empty()
-
-
-## Every new seat and bed is one, by touch.
-func to_rest() -> void:
-	for each: Array in [["short_bench", "sit"], ["long_bench", "sit"], ["long_sofa", "sit"], ["wide_bed", "lie"], ["wide_bed_roll", "lie"], ["small_round_rug", ""], ["large_rug", ""], ["longest_mat", ""]]:
-		empty()
-		main.person.action = ""
-		main.walker.enter(Vector2i(5, 5), main.home.tile_middle, main.open_at_home)  # Out of the way: a touch on yourself only puts the view back.
-		put(each[0], Vector2i(2, 2))
-		await tap_thing(each[0], ObjectModels.touch_points(each[0])[0])
-		await until(func() -> bool: return main.person.action != "", "%s is used" % each[0], 25.0)
-		check(each[1] == "" or main.person.action == each[1], "%s: they %s" % [each[0], main.person.action])
-		await picture("rest_" + each[0])
-		if each[1] == "lie":
-			await until(func() -> bool: return main.hud.is_open(), "they may choose when to get up")
-			await press("Now")
-			await until(func() -> bool: return main.mode == main.Mode.HOME and main._page <= 0.05 and main.person.action == "", "up again")
-	main.person.action = ""
-	empty()

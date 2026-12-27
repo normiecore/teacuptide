@@ -3,7 +3,7 @@ extends RefCounted
 ## Something large, begun before there is enough to finish it. It is staked out in the garden and goes up a piece at a
 ## time as things are put into it, for as many days or months as anybody likes. Which things can be begun this way say
 ## "big" in data/content.json, and each gets a second entry called site_<id>. What has gone in is saved on the site itself
-## as `given`, and comes back whole if the site is put away. What has more than one stage goes on in core/stages.gd.
+## as `given`, and comes back whole if the site is put away.
 
 const MARK := "site_"
 
@@ -19,7 +19,6 @@ static func of(id: String) -> String:
 
 ## A second entry for everything large.
 static func add_to(objects: Dictionary) -> void:
-	Stages.prepare(objects)
 	for id: String in objects.keys():
 		if objects[id].get("big", false):
 			objects[MARK + id] = {"id": MARK + id, "name": objects[id].name, "phase": objects[id].phase, "found": true, "cost": {}, "tags": ["site"], "size": objects[id].get("size", [1, 1])}
@@ -65,7 +64,7 @@ static func put_in(sim: Sim, site: Dictionary, now: float) -> Dictionary:
 	var went := {}
 	var still := wants(sim, site)
 	for m: String in still:
-		var n := mini(int(still[m]), Carry.at_hand(sim, m))
+		var n := mini(int(still[m]), int(sim.state.bag.materials.get(m, 0)))
 		if n > 0:
 			went[m] = n
 			sim.state.bag.materials[m] = int(sim.state.bag.materials[m]) - n

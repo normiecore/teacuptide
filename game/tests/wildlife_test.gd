@@ -6,7 +6,7 @@ const DAY := 86400.0
 const START := 1_798_000_000.0
 const PLACES := ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove", "iceberg", "home"]
 const LIGHTS := ["dawn", "day", "dusk", "night"]
-const LOTS := {"bough": 3, "post": 3, "ledge": 3, "rock": 3, "log": 3, "pool": 3, "flowers": 3, "reeds": 3, "mud": 3, "perch": 3, "bowl": 1, "basin": 1, "stool": 2, "bath": 2}
+const LOTS := {"bough": 3, "post": 3, "ledge": 3, "rock": 3, "log": 3, "pool": 3, "flowers": 3, "reeds": 3, "mud": 3, "perch": 3, "bowl": 1, "basin": 1}
 var failures := 0
 var content := Content.new()
 
@@ -37,7 +37,7 @@ func test_data() -> void:
 	for id: String in Wildlife.all():
 		var a: Dictionary = Wildlife.all()[id]
 		check(ResourceLoader.exists("res://look/models/animals/%s.gd" % id), "%s has a model" % id)
-		check((a.where.size() > 0 or a.has("passes") or a.has("caught")) and a.lines.size() >= 2 and a.meet != "" and a.gentle != "" and a.fact != "", "%s has a place to be and things to be said about it" % id)
+		check((a.where.size() > 0 or a.has("passes")) and a.lines.size() >= 2 and a.meet != "" and a.gentle != "" and a.fact != "", "%s has a place to be and things to be said about it" % id)
 		check(Wildlife.OFTEN.has(a.often), "%s: how often is known" % id)
 		check(Deeds.fault(content, a.get("after", [])) == "" and Deeds.is_lasting(a.get("after", [])), "%s: what it waits for can be done, and stays done: %s" % [id, Deeds.fault(content, a.get("after", []))])
 		var kinds: Array = Animal.code(id).KINDS

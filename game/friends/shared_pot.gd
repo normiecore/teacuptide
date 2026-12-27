@@ -36,7 +36,6 @@ func _into_pot(from: String, gift: Dictionary) -> bool:
 		cooking._fire = int(fires[0].uid)
 	if not game.home.things.has(cooking._fire):  # The one it began on has been put away.
 		cooking._fire = int(fires[0].uid)
-	cooking.jam = false  # It is a dish for all of them now.
 	together._pot_shared = true
 	_put_in[from] = true
 	_put_at = game.sim.state

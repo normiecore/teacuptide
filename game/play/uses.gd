@@ -29,17 +29,15 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		game.sites.touch(thing)
 		return true
 	match Hanging.of(thing.id):
-		"washing_line", "short_washing_line", "long_washing_line":
+		"washing_line":
 			if not game.stories.hang(thing):
 				game.dressing.touch_line(thing, at)
 		"sewing_basket": game.dressing.touch_basket(thing)
-		"fire_ring":
-			if not game.furniture.sets.craft.fires.touch(thing):  # Pots that are done come out first.
-				game.cooking.touch_fire(thing)
+		"fire_ring": game.cooking.touch_fire(thing)
 		"lantern", "door_lamp": _lantern(thing)
 		"water_bowl", "small_pond": _splash(thing)
-		"table", "long_table": _table(thing, at)
-		"bench", "short_bench", "long_bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall": sit(thing)
+		"table": _table(thing, at)
+		"bench", "tarp_shelter", "flat_stone", "little_boat", "low_wall": sit(thing)
 		"arbour": game.furniture.sets.rest.ride(thing)
 		"hut", "cottage": game.stories.go_in(thing)
 		"shell_chime": game.stories.chime(thing)
@@ -48,7 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
-		"keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "one_wall_shelf", "three_wall_shelf": _shelf(thing)
+		"keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf": _shelf(thing)
 		Cups.DRESSER: game.cups.open_page()
 		Bond.SHELL: game.bond.take(thing)
 		"burrow_box": return _burrow(thing)
@@ -143,7 +141,7 @@ func _big_teapot(pot: Dictionary) -> void:
 	game.sound.effect("place_clay", 1.35, 0.6)
 	game.home.pop(int(pot.uid), 0.06, false)
 	game.buzz(0.15)
-	var taken: bool = game.crabs.at_home != null and game.crabs.at_home.is_taken(int(pot.uid))
+	var taken: bool = game.crabs.at_home.is_taken(int(pot.uid))
 	var lines: Array = game.words.hut.home_taken if taken else game.words.hut.home
 	if taken:
 		game.sound.effect("scuttle", 1.2, 0.5)
@@ -154,7 +152,7 @@ func _big_teapot(pot: Dictionary) -> void:
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.
 ## Whether a pot or a bed still has room for something to grow.
 func has_soil(pot: Dictionary) -> bool:
-	return game.content.is_planter(pot.id) and UnderGlass.beds(game.sim, pot).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
+	return game.content.is_planter(pot.id) and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
 
 
 ## Whether the satchel has a seed, or a plant that was dug up.
@@ -212,7 +210,7 @@ func sit(item: Dictionary, then := Callable(), on: Variant = null) -> void:
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
 		if tile not in _free_cells(game.here_sim().by_uid(int(item.uid)), tile):  # It has been moved, or somebody was quicker.
 			return
-		var seat: Array = ObjectModels.SEATS["rug:sit"] if Sizes.kind(item.id) == "rug" else ObjectModels.seat(item.id)
+		var seat: Array = ObjectModels.SEATS["rug:sit"] if item.id == "rug" else ObjectModels.seat(item.id)
 		# Facing out, away from the shell, unless they came in on the other side.
 		game.walker.take_seat(Transform3D(Basis(Vector3.UP, seat[1]), game.here_home().tile_middle(tile) + seat[0]), seat[2])
 		game.together.sat_on(item)
@@ -279,7 +277,7 @@ func take_off(thing: Dictionary) -> void:
 ## A finger rests right on something that lies on a table: that comes into the hand, and the table stays. A shelf or a
 ## cabinet always comes along whole, however full it is. Its finds are taken by touch, from close by.
 func pick_up(thing: Dictionary, at: Vector2) -> bool:
-	if thing.get("id") not in Shelf.TABLES:
+	if thing.get("id") != "table":
 		return false
 	var got := Shelf.take_at(game.sim, thing, game.shelf.place_at(thing, at, ShelfView.HOLD_REACH, true))
 	if got.is_empty():
@@ -293,10 +291,10 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 	if how not in ["keepsake", "dish"]:
 		return false
 	var why := ""
-	if thing.get("id") in Shelf.CHOSEN and (thing.id in Shelf.TABLES or how == "keepsake"):
+	if thing.get("id") in Shelf.CHOSEN and (thing.id == "table" or how == "keepsake"):
 		if lay(thing, how, id):
 			return true
-		why = game.words.home.table_full if thing.id in Shelf.TABLES else game.words.home.shelf_full
+		why = game.words.home.table_full if thing.id == "table" else game.words.home.shelf_full
 	elif thing.get("id") == Cups.DRESSER and how == "keepsake":
 		why = game.words.cups.not_here
 	else:
@@ -345,8 +343,6 @@ func _burrow(_box: Dictionary) -> bool:
 
 ## A dish on it can be eaten or taken off. Anything else is seen from close by, with what could go beside it.
 func _table(table: Dictionary, at: Vector2) -> void:
-	if on_clay(table, at):
-		return
 	var on: Dictionary = Shelf.at(table, 0)
 	if on.get("kind") == "dish" and game.shelf.place_at(table, at, ShelfView.FAR_REACH, true) == 0:
 		var then := func(eats: bool) -> void:
@@ -361,26 +357,12 @@ func _table(table: Dictionary, at: Vector2) -> void:
 	_look_at_table(table)
 
 
-## A cup, a jug, a jar or a teapot that stands on a table does what it is for, and what else can be done lies beside it.
-func on_clay(table: Dictionary, at: Vector2) -> bool:
-	var place: int = game.shelf.place_at(table, at, ShelfView.FAR_REACH, true)
-	var thing := ClayThings.on_table(table, place)
-	if thing.is_empty() or not game.furniture.sets.craft.clay.touch_on(table, place):
-		return false
-	var take := func() -> void:
-		game.walker.go([Sim.tile_of(table)] as Array[Vector2i], true, func() -> void:
-			if not game.sim.by_uid(int(table.uid)).is_empty() and is_same(ClayThings.on_table(table, place), thing):
-				game.shelf.take(table, place))
-	game.arrange.ask(table, [["take", take], ["add", _look_at_table.bind(table)]])
-	return true
-
-
 func _look_at_table(table: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(table)] as Array[Vector2i], true, func() -> void:
 		if game.sim.by_uid(int(table.uid)).is_empty():
 			return
 		var bag: Dictionary = game.sim.state.bag
-		if holds_any(table) or not Shelf.pots_in_satchel(game.sim).is_empty() or not bag.keepsakes.is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
+		if holds_any(table) or not bag.keepsakes.is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
 			game.shelf.open(table)
 		else:
 			game.hud.say(game.words.home.table, 3.6))
@@ -411,8 +393,8 @@ func table_at(at: Vector2, how: String) -> Dictionary:
 	var best := {}
 	var near := 44.0
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id in Shelf.TABLES and Shelf.first_free(item, how) >= 0 and _is_seen(item):
-			var gap: float = game.screen_gap(game.home.things[int(item.uid)].global_transform * ObjectModels.plate(item.id), at)
+		if item.id == "table" and Shelf.first_free(item, how) >= 0 and _is_seen(item):
+			var gap: float = game.screen_gap(game.home.things[int(item.uid)].global_transform * ObjectModels.PLATE, at)
 			if gap < near:
 				near = gap
 				best = item

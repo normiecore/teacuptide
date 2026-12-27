@@ -12,7 +12,6 @@ const NAMED_REACH := 60.0  ## How near one of the animals with a name something 
 const CLOSE_TO := 0.28  ## How near the view comes to whoever is being dressed from the cloth.
 
 var game: Node
-var _basket := -1  ## The basket the clothes lie beside, or -1.
 var cast: Array[Callable] = []  ## Whoever draws the animals with a name adds one: it takes an id and gives that Animal if it is about, or null.
 var whose := {}  ## Who the cloth was laid out for by dress_up(): {who, name, kind}.
 var _asked := {}  ## Whom it was offered to dress after a talk, so that it is offered once in a sitting.
@@ -35,7 +34,6 @@ func refresh() -> void:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
-	worn.merge(Carry.worn(game.sim))
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
@@ -82,10 +80,10 @@ func touch_line(line: Dictionary, at: Vector2) -> void:
 	var hung := Wardrobe.on_line(game.sim, int(line.uid))
 	var peg := -1
 	var near := INF
-	for i: int in Wardrobe.PEGS[line.id]:
+	for i in Wardrobe.PEGS:
 		# What hangs there is nearly always what they are after. Seen from its end the whole line is one place to touch, and
 		# somebody trying on a shirt must not lose their coat to the peg beside it.
-		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i, line.id) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
+		var gap: float = game.screen_gap(node.global_transform * (ObjectModels.peg(i) - Vector3(0, 0.32, 0)), at) - (BARE if hung.has(i) else 0.0)
 		if gap < near:
 			near = gap
 			peg = i
@@ -102,20 +100,13 @@ func ask_hung(on: Dictionary, peg: int) -> void:
 	var hung := Wardrobe.on_line(game.sim, int(on.uid))
 	var item: Dictionary = hung[peg]
 	var uid := int(item.uid)
-	var is_linen := Linen.is_linen(item)
-	var offers := [["make", _go_and.bind(on, peg, _take_down.bind([uid]))] if is_linen else ["wear", _go_and.bind(on, peg, _wear_hung.bind(uid))]]
-	var says: String = (game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}.").format({"what": Wardrobe.about(item.id).name})
-	var friend := _known(item.whose) if item.has("whose") else {}
-	if friend.get("kind", "") != "":
-		offers.push_front(["return", _go_and.bind(on, peg, _give_back.bind(uid))])
-		says += " " + (game.words.laundry.whose as String).format({"name": friend.name})
+	var offers := [["wear", _go_and.bind(on, peg, _wear_hung.bind(uid))]]
 	if not game.sim.is_first_visit():
-		if not is_linen:
-			offers.append(["down", _go_and.bind(on, peg, _take_down.bind([uid]))])
+		offers.append(["down", _go_and.bind(on, peg, _take_down.bind([uid]))])
 		if hung.size() > 1:
 			offers.append(["gather", _go_and.bind(on, peg, _take_down.bind(hung.values().map(func(i: Dictionary) -> int: return int(i.uid))))])
 	game.arrange.ask(on, offers)
-	game.hud.say(says, 4.0)
+	game.hud.say((game.words.laundry.is_damp if Laundry.is_wet(item) else "{what}.").format({"what": Wardrobe.about(item.id).name}), 4.0)
 
 
 ## Walks to it and reaches up.
@@ -144,37 +135,12 @@ func _wear_hung(uid: int) -> void:
 	_flourish()
 
 
-## On whoever it was taken off for the wash, wherever they are. Dried out of doors with a flower's scent, it pleases them a little more.
-func _give_back(uid: int) -> void:
-	var item := Wardrobe.by_uid(game.sim, uid)
-	if item.get("at") != "line" or not item.has("whose"):
-		return
-	var friend := _known(item.whose)
-	var sweet: String = item.scent if item.get("aired", false) and Wardrobe.dyes().has(item.get("scent")) else ""
-	if give(friend, item) and sweet != "":
-		var middle := _middle_of(friend.who)
-		if middle != Vector3.INF:
-			game.crabs.sparkle(middle + Vector3(0, 0.3, 0))
-		_says((game.words.laundry.smells as String).replace("{flower}", str(game.content.plants[sweet].name).to_lower()), friend, item)
-
-
-## Clothes go into the basket, and what belongs on a bed goes back there.
 func _take_down(uids: Array) -> void:
-	var linen := ""
-	var clothes := false
 	for uid: int in uids:
-		var item := Wardrobe.by_uid(game.sim, uid)
-		if item.get("at") != "line":
-			continue
-		if Linen.is_linen(item):
-			linen = item.id
-			Linen.put_back(game.sim, item)
-		else:
+		if Wardrobe.by_uid(game.sim, uid).get("at") == "line":
 			Wardrobe.take_off(game.sim, uid)
-			clothes = true
 	game.sound.effect("cloth", 1.0, 0.7)
-	if clothes or linen != "":
-		game.hud.say(game.words.laundry.down if clothes else game.words.laundry.back[linen], 3.0)
+	game.hud.say(game.words.laundry.down, 3.0)
 
 
 func go_to_peg(line: Dictionary, peg: int, then := Callable()) -> void:
@@ -183,7 +149,7 @@ func go_to_peg(line: Dictionary, peg: int, then := Callable()) -> void:
 		return
 	var cells: Array = game.sim.cells(line.id, Sim.tile_of(line), int(line.turn))
 	# The cell under that peg, whichever way round the line stands.
-	var under: Vector3 = node.position + node.basis.orthonormalized() * ObjectModels.peg(peg, line.id)
+	var under: Vector3 = node.position + node.basis.orthonormalized() * ObjectModels.peg(peg)
 	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return game.home.tile_middle(a).distance_squared_to(under) < game.home.tile_middle(b).distance_squared_to(under))
 	var to: Array[Vector2i] = [cells[0]]
@@ -196,11 +162,11 @@ func _at_peg(line_uid: int, peg: int) -> void:
 		return
 	if Wardrobe.on_line(sim, line_uid).has(peg):  # Taken since.
 		return
-	if Wardrobe.worn(sim).is_empty() and _to_put_up().is_empty():
+	if Wardrobe.worn(sim).is_empty() and Wardrobe.in_basket(sim).is_empty():
 		game.hud.say(game.words.home.nothing_on, 2.6)
 		return
 	var wet := not Laundry.to_hang(sim).is_empty()
-	if not wet and not _to_put_up().is_empty():
+	if not wet and not Wardrobe.in_basket(sim).is_empty():
 		_line = line_uid
 		_peg = peg
 		game.satchel.open("hang")
@@ -223,16 +189,11 @@ func _at_peg(line_uid: int, peg: int) -> void:
 	_flourish()
 
 
-## What is in the basket and could hang. A quilt goes up once it has been washed.
-func _to_put_up() -> Array:
-	return Wardrobe.in_basket(game.sim).filter(func(i: Dictionary) -> bool: return not Linen.waits(i))
-
-
 ## What could go on the line: first what is in the basket, then what they have on.
 func fill_line(cloth: Cloth) -> void:
 	for at: String in ["basket", "worn"]:
 		for item: Dictionary in Wardrobe.items(game.sim):
-			if item.at == at and not Linen.waits(item):
+			if item.at == at:
 				cloth.things.append(_laid_out(item))
 
 
@@ -242,7 +203,7 @@ func act_line(thing: Dictionary) -> void:
 	if not game.sim.by_uid(_line).is_empty() and not item.is_empty():
 		_hang_up(item, _line, _peg)
 	_peg = _bare_peg(_line, _peg)
-	if _peg < 0 or _to_put_up().is_empty():
+	if _peg < 0 or Wardrobe.in_basket(game.sim).is_empty():
 		game.hud.cloth.open = false
 	else:
 		game.satchel.fill()
@@ -262,9 +223,8 @@ func _hang_up(item: Dictionary, line_uid: int, peg: int) -> void:
 ## The next empty peg after this one, round to the first again, or -1.
 func _bare_peg(line_uid: int, after: int) -> int:
 	var hung := Wardrobe.on_line(game.sim, line_uid)
-	var pegs: int = Wardrobe.PEGS.get(game.sim.by_uid(line_uid).get("id"), 0)
-	for i in pegs:
-		var peg := (after + i) % pegs
+	for i in Wardrobe.PEGS:
+		var peg := (after + i) % Wardrobe.PEGS
 		if not hung.has(peg):
 			return peg
 	return -1
@@ -275,11 +235,11 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 	var best := []
 	var near := PEG_REACH
 	for line: Dictionary in game.sim.state.home.items:
-		if Sizes.kind(line.id) != "washing_line" or not game.home.things.has(int(line.uid)) or not game.home.things[int(line.uid)].visible:
+		if line.id != "washing_line" or not game.home.things.has(int(line.uid)) or not game.home.things[int(line.uid)].visible:
 			continue
 		var hung := Wardrobe.on_line(game.sim, int(line.uid))
-		for peg: int in Wardrobe.PEGS[line.id]:
-			var there: Vector3 = game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg, line.id) - Vector3(0, 0.32, 0))
+		for peg in Wardrobe.PEGS:
+			var there: Vector3 = game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0))
 			var gap: float = minf(game.screen_gap(there, at), game.screen_gap(there, finger))
 			if not hung.has(peg) and gap < near:
 				near = gap
@@ -290,32 +250,23 @@ func _peg_under(at: Vector2, finger: Vector2) -> Array:
 # --- The basket -------------------------------------------------------------------------------------------------------
 
 
-## Either basket has both sewing and knitting in it, so that one of them is enough.
 func touch_basket(basket: Dictionary) -> void:
 	game.walker.go([Sim.tile_of(basket)] as Array[Vector2i], true, func() -> void:
 		game.home.pop(int(basket.uid), 0.08, false)
-		game.crabs.come_and_look(Sim.tile_of(basket), 14.0)  # What is being made may be for them.
-		open_clothes(int(basket.uid)))
+		_come_and_look(Sim.tile_of(basket))
+		game.satchel.open("sewing"))
 
 
-## What there is to sew and to wear. From a basket (its uid) knitting lies beside it, and from a screen or a chest of drawers it doesn't.
-func open_clothes(basket := -1) -> void:
-	_basket = basket
-	game.satchel.open("sewing")
-
-
-## From the sewing to the knitting, at the same basket.
-func to_knitting() -> void:
-	if game.rooms.on():
-		game.hud.say(game.words.quiet.indoors)
+## Two of the small crabs like to see what is being made. It may be for them.
+func _come_and_look(tile: Vector2i) -> void:
+	var group: SmallCrabs = game.crabs.at_home
+	if group == null or not is_instance_valid(group) or game.rooms.on():
 		return
-	var basket: Dictionary = game.sim.by_uid(_basket)
-	if basket.is_empty():
-		return
-	game.sound.effect("page", 1.1, 0.5)
-	game.hud.cloth.open = false
-	game.hud.hush()
-	game.pastimes.named("knitting").begin_at(basket)
+	var near := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and p.rides == null and p.perch.is_empty() and not p.c.has("by"))
+	near.sort_custom(func(a: SmallCrabs.Pal, b: SmallCrabs.Pal) -> bool: return (a.tile - tile).length_squared() < (b.tile - tile).length_squared())
+	for p: SmallCrabs.Pal in near.slice(0, 2):
+		group.games.leave(p)
+		group.go(p, group.free_near(tile, p, 1), {"face": game.home.tile_middle(tile), "pose": "peer", "for": 14.0})
 
 
 ## Lays out what can be sewn, then flowers to dye with, then clothes to change into, then what needs more.
@@ -341,15 +292,11 @@ func fill(cloth: Cloth) -> void:
 	for id: String in sim.state.bag.gifts:
 		if Wardrobe.dyes().has(id) and int(sim.state.bag.gifts[id]) > 0:
 			cloth.things.append({"kind": "dye", "id": id, "picture": game.hud.thumbs.get("gift:" + id), "under": "for dyeing", "name": _first_up(game.content.plants.get(id, {}).get("gift", "flower"))})
-	for id: String in Tea.wet(sim):
-		cloth.things.append({"kind": "dye", "id": Tea.WET + id, "picture": game.hud.thumbs.get("gift:" + id), "under": "left in the pot", "name": _first_up(Tea.word(id))})
 	for at: String in ["basket", "worn", "friend"]:
 		for item: Dictionary in Wardrobe.items(sim):
-			if item.at == at and not Linen.is_linen(item):
+			if item.at == at:
 				cloth.things.append(_laid_out(item))
 	cloth.things.append_array(later)
-	if Fleece.has_basket(sim) and not sim.by_uid(_basket).is_empty():
-		cloth.pages.append({"kind": "knitting", "id": "knitting", "paint": Fleece.BASKET, "picture": game.satchel.picture_of(Fleece.BASKET), "name": "Knitting"})
 	cloth.pages.append({"kind": "looks", "id": "looks", "picture": game.hud.thumbs.get("looks"), "name": "How you look"})
 
 
@@ -364,14 +311,11 @@ func _laid_out(item: Dictionary) -> Dictionary:
 
 
 static func short_name(called: String) -> String:
-	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks",
-		"Winter coat": "Coat", "Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
+	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.
 func picture(id: String, dye: String) -> Texture2D:
-	if Knitted.is_knitted(id):  # Its rows are what matters, and there are as many looks as pieces.
-		return ScarfTray.tile_of({"id": id, "runs": Knitted.read(dye)})
 	var pictures: Dictionary = game.hud.thumbs
 	var key := Thumbs.wear_key(id, dye)
 	if not pictures.has(key) and not pictures.is_empty():
@@ -420,7 +364,6 @@ func sew(id: String) -> void:
 		return
 	game.hud.cloth.open = false
 	game.satchel.linger = 3.2
-	var before: Dictionary = Wardrobe.worn(sim).get(Wardrobe.about(id).slot, {})
 	Wardrobe.wear(sim, int(item.uid), game.clock.now())
 	var person: PersonModel = game.person
 	person.action = "tie"
@@ -448,27 +391,10 @@ func sew(id: String) -> void:
 		_flourish()
 		game.buzz(0.4)
 		game.hands.puff(person.global_position + Vector3(0, 0.6, 0), 0.7)
-		if item.has("woven"):  # Cloth takes a while to weave, so it can be had back.
-			game.arrange.offer_undo(_place_of(item), _unpick.bind(int(item.uid), int(before.get("uid", -1))))
 		if game.sim.seen("undressed"):
 			game.hud.say(Wardrobe.about(id).name + ".", 2.0)
 		else:
 			game.hud.say("%s. %s" % [Wardrobe.about(id).name, game.words.home.worn_new], 5.0))
-
-
-## What has only just been sewn is cloth again, and what they had on before is back on.
-func _unpick(uid: int, before: int) -> void:
-	if not Tailoring.unpick(game.sim, uid):
-		game.hud.say(game.words.hints.undo_not, 4.0)
-		return
-	if Wardrobe.by_uid(game.sim, before).get("at") == "basket":
-		Wardrobe.wear(game.sim, before, game.clock.now())
-	refresh()
-	game.home.refresh()
-	game.hud.bump()
-	game.sound.effect("cloth", 0.9, 0.8)
-	game.buzz(0.2)
-	game.save()
 
 
 # --- Dyeing -----------------------------------------------------------------------------------------------------------
@@ -481,10 +407,10 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 	var sim: Sim = game.sim
 	var friend := who_at(at, at)
 	if not friend.is_empty():
-		var theirs := Wardrobe.items_on(sim, friend.who).filter(func(i: Dictionary) -> bool: return not Knitted.is_knitted(i.id))
+		var theirs := Wardrobe.items_on(sim, friend.who)
 		if not theirs.is_empty():
 			theirs.sort_custom(func(a: Dictionary, _b: Dictionary) -> bool: return Wardrobe.about(a.id).slot == ("head" if at.y < friend.at.y else "neck"))
-			var to: Variant = Wardrobe.own_dye(theirs[0]) if plant == Wardrobe.OWN else Tea.plant_of(plant)
+			var to: Variant = Wardrobe.own_dye(theirs[0]) if plant == Wardrobe.OWN else plant
 			if not Wardrobe.likes_dye(to, friend.who, friend.kind):  # Said before the flower is used up.
 				_answers(friend, theirs[0], "wont")
 				return true
@@ -497,9 +423,6 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 				_answers(friend, theirs[0], "colour" if to in Wardrobe.taste(friend.who, friend.kind).get("colours", []) else "fine")
 				return true
 	var best := _clothes_at(at)
-	if not best.is_empty() and Knitted.is_knitted(best.id):
-		game.hud.say(game.words.scarves.no_dye, 5.0)
-		return true
 	if best.is_empty() or not _dye(best, plant, _place_of(best)):
 		return false
 	game.sound.play("water")
@@ -512,8 +435,6 @@ func drop_dye(plant: String, at: Vector2) -> bool:
 
 
 func _dye(item: Dictionary, plant: String, where: Callable) -> bool:
-	if Knitted.is_knitted(item.id):  # Its colours were chosen row by row.
-		return false
 	var was: Variant = item.dye
 	var uid := int(item.uid)
 	if not (Wardrobe.undye(game.sim, uid) if plant == Wardrobe.OWN else Wardrobe.dye(game.sim, uid, plant)):
@@ -540,8 +461,8 @@ func _undye(uid: int, was: Variant, now_dyed: Variant, flower: String) -> void:
 func _place_of(item: Dictionary) -> Callable:
 	if item.at == "line":
 		var line := int(item.line_uid)
-		var peg := ObjectModels.peg(int(item.peg), game.sim.by_uid(line).get("id", ""))
-		return func() -> Vector3: return game.home.things[line].global_transform * (peg - Vector3(0, 0.32, 0)) if game.home.things.has(line) else Vector3.INF
+		var peg := int(item.peg)
+		return func() -> Vector3: return game.home.things[line].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)) if game.home.things.has(line) else Vector3.INF
 	return func() -> Vector3: return game.person.global_transform * Vector3(0, 0.62, 0)
 
 
@@ -553,7 +474,7 @@ func is_for_dyeing(plant: String, at: Vector2) -> bool:
 ## Why a flower from the basket coloured nothing.
 func why_not_dyed(plant: String, at: Vector2) -> String:
 	var best := _clothes_at(at)
-	if not best.is_empty() and best.dye == (Wardrobe.own_dye(best) if plant == Wardrobe.OWN else Tea.plant_of(plant)):
+	if not best.is_empty() and best.dye == (Wardrobe.own_dye(best) if plant == Wardrobe.OWN else plant):
 		return Wardrobe.words().same_colour
 	var friend := who_at(at, at)
 	return (Wardrobe.words().nothing_to_dye as String).format({"name": friend.name}) if best.is_empty() and not friend.is_empty() else game.words.home.dye_missed
@@ -572,11 +493,11 @@ func _clothes_at(at: Vector2, reach := DYE_REACH) -> Dictionary:
 			near = gap
 			best = Wardrobe.worn(sim)[slot]
 	for line: Dictionary in sim.state.home.items:
-		if Sizes.kind(line.id) == "washing_line" and game.home.things[int(line.uid)].visible:
+		if line.id == "washing_line" and game.home.things[int(line.uid)].visible:
 			var hung := Wardrobe.on_line(sim, int(line.uid))
 			for peg: int in hung:
-				var gap: float = game.screen_gap(game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg, line.id) - Vector3(0, 0.32, 0)), at)
-				if gap < near and not Linen.is_linen(hung[peg]):
+				var gap: float = game.screen_gap(game.home.things[int(line.uid)].global_transform * (ObjectModels.peg(peg) - Vector3(0, 0.32, 0)), at)
+				if gap < near:
 					near = gap
 					best = hung[peg]
 	return best
@@ -696,14 +617,12 @@ func held_over(at: Vector2, finger: Vector2, node: Node3D) -> void:
 func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 	_over = ""
 	var item := Wardrobe.by_uid(game.sim, uid)
-	if _is_kept(item):
-		return true
 	var friend := _would_get(item, at, finger)
 	var them: Vector3 = game.person.global_transform * Vector3(0, 0.8, 0)
 	var to_them: float = minf(game.screen_gap(them, at), game.screen_gap(them, finger))
 	var peg := _peg_under(at, finger)
 	var crow := _crow_under(item, at, finger, to_them)
-	var tub: Dictionary = game.wash_day.tub_under(at, finger) if friend.is_empty() and item.at in ["basket", "worn", "friend"] else {}
+	var tub: Dictionary = game.wash_day.tub_under(at, finger) if friend.is_empty() and item.at in ["basket", "worn"] else {}
 	if not friend.is_empty():
 		give(friend, item)
 	elif not tub.is_empty() and (item.at == "worn" or to_them >= WEAR_REACH * 0.5):
@@ -746,31 +665,18 @@ func _crow_under(item: Dictionary, at: Vector2, finger: Vector2, to_them: float)
 func give(friend: Dictionary, item: Dictionary) -> bool:
 	var slot: String = Wardrobe.about(item.id).slot
 	var says := Wardrobe.words()
-	var now: float = game.clock.now()
 	var how := Wardrobe.answer(game.sim, item, friend.who, friend.kind)
-	if not Wardrobe.fits(item.id, friend.slots) and not Wardrobe.taste(friend.who, friend.kind).get("bare", false):
+	if slot not in friend.slots and not Wardrobe.taste(friend.who, friend.kind).get("bare", false):
 		game.sound.effect("tap", 0.7, 0.7)
 		var own: String = Wardrobe.taste(friend.who, friend.kind).get("own", says.no_head)
-		var sewn: Array = friend.slots.filter(func(at: String) -> bool: return at in Wardrobe.FITS_ANYONE)
-		var fits: String = says.fits[sewn[0] if sewn.size() == 1 else "both"]
-		_says(own if slot in Wardrobe.FITS_ANYONE else (says["no_body" if Knitted.is_knitted(item.id) else "too_big"] as String).replace("{fits}", fits), friend, item)
+		var fits: String = says.fits[friend.slots[0] if friend.slots.size() == 1 else "both"]
+		_says(own if slot in Wardrobe.FITS_ANYONE else (says.too_big as String).replace("{fits}", fits), friend, item)
 		return false
 	if how != "wont" and item.at == "friend" and item.get("who") == friend.who:
 		_says(says.has_it, friend, item)
 		return false
-	if how != "wont":
-		var new_to_them := Knitted.in_the_way(game.sim, friend.who, item.id, now)
-		if not new_to_them.is_empty() or _is_kept(item):
-			if not new_to_them.is_empty():
-				game.sound.effect("tap", 0.7, 0.7)
-				_says((game.words.scarves.still_new as String).replace("{day}", day_name(Knitted.ready_utc(new_to_them, now))), friend, new_to_them)
-			return false
-	var was := item.duplicate(true)
-	var had := Wardrobe.items_on(game.sim, friend.who).map(func(i: Dictionary) -> Dictionary: return i.duplicate(true))
-	if how != "wont" and not Wardrobe.lend_to(game.sim, int(item.uid), friend.who, now):
+	if how != "wont" and not Wardrobe.lend_to(game.sim, int(item.uid), friend.who):
 		return false
-	if how != "wont" and Knitted.is_knitted(item.id):
-		game.arrange.offer_undo(func() -> Vector3: return _middle_of(friend.who), _take_back.bind(int(item.uid), was, had))
 	refresh()
 	show_friends()
 	game.sound.effect("cloth", 1.2, 0.9)
@@ -779,99 +685,8 @@ func give(friend: Dictionary, item: Dictionary) -> bool:
 	return true if how != "wont" else false
 
 
-## Everything as it was before something was given: that back where it lay, and what they wore on them again.
-func _take_back(uid: int, was: Dictionary, had: Array) -> void:
-	var item := Wardrobe.by_uid(game.sim, uid)
-	if item.get("at") != "friend":
-		game.hud.say(game.words.hints.undo_not, 4.0)
-		return
-	Wardrobe.put_back(game.sim, was, game.clock.now())
-	for before: Dictionary in had:
-		if int(before.uid) != uid and Wardrobe.by_uid(game.sim, int(before.uid)).get("at") == "basket":
-			Wardrobe.put_back(game.sim, before, game.clock.now())
-	refresh()
-	show_friends()
-	game.home.refresh()
-	game.sound.effect("cloth", 0.9, 0.8)
-	game.save()
-
-
-## Something knitted stays on whoever got it for a few days. Says so, and returns whether it does.
-func _is_kept(item: Dictionary) -> bool:
-	var until := Knitted.ready_utc(item, game.clock.now())
-	if until <= 0.0:
-		return false
-	game.sound.effect("tap", 0.7, 0.7)
-	_says((game.words.scarves.wears_until as String).replace("{day}", day_name(until)), _known(item.who), item)
-	return true
-
-
-## Out of the knitting basket and onto somebody, with a look at them.
-func give_from_tray(who: String, uid: int) -> void:
-	var item := Wardrobe.by_uid(game.sim, uid)
-	if item.is_empty():
-		return
-	whose = _known(who)
-	game.satchel.mode = "dress"  # The view goes to them and comes back.
-	if game.satchel._zoom < 0.0:
-		game.satchel._zoom = game.view.zoom
-	game.satchel.linger = 5.0
-	give(whose, item)
-	game.home.refresh()
-
-
-## Everybody who lives at home or is about now and could have something on, as _known() gives them.
-func everybody() -> Array:
-	var keys := []
-	for c: Dictionary in game.crabs.rules.mine():
-		keys.append(CrabPlay.key(c))
-	for c: Dictionary in Kin.mine(game.sim):
-		if Kin.key(c) not in keys:
-			keys.append(Kin.key(c))
-	for id: String in Named.all():
-		if "named:" + id not in keys and Named.is_met(game.sim, id) and _named(id) != null:
-			keys.append("named:" + id)
-	return keys.map(_known).filter(func(k: Dictionary) -> bool: return not (k.slots as Array).is_empty())
-
-
-## A small picture of one of them. It is painted the first time.
-func face_of(them: Dictionary) -> Texture2D:
-	var key := "face:" + str(them.kind)  # By what is drawn, so that somebody who has grown gets a new one.
-	if them.who.begins_with("crab:"):
-		var c: Dictionary = game.crabs.rules.by_uid(int(them.who.get_slice(":", 1)))
-		key = "face:crab:%s/%s/%d" % [c.kind, Crabs.form_of(c), int(c.glaze)]
-	if not game.hud.thumbs.has(key):
-		_paint_face(them, key)
-	return game.hud.thumbs.get(key)
-
-
-func _paint_face(them: Dictionary, key: String) -> void:
-	var pictures: Dictionary = game.hud.thumbs
-	if them.who.begins_with("crab:"):
-		var c: Dictionary = game.crabs.rules.by_uid(int(them.who.get_slice(":", 1)))
-		var form := Crabs.form_of(c)
-		var age := form.get_slice("_", 0)
-		var mesh := SmallCrabModels.get_mesh(c.kind, age, form.get_slice("_", 1) if age == "grand" else "", int(c.glaze), "all", game.crabs._flower(), [], {})
-		await Thumbs.add(pictures, game.look, self, key, [[mesh], maxf(0.3, mesh.get_aabb().size.length() * 0.8), mesh.get_aabb().get_center()], null)
-	else:
-		await Thumbs.add_animal(pictures, game.look, self, key, (them.kind as String).trim_prefix("named:"))
-	if pictures.get(key) != null and game.hud.cloth.open and game.satchel.mode == "scarves":  # Without a screen there is none.
-		game.satchel.fill()
-
-
-## The day of the week somebody is ready, as it is said: "tomorrow", "Thursday".
-func day_name(utc: float) -> String:
-	var zone: float = GameClock.zone()
-	var days := int(floor((utc + zone) / 86400.0) - floor((game.clock.now() + zone) / 86400.0))
-	if days < 2:
-		return "later today" if days < 1 else "tomorrow"
-	return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Time.get_datetime_dict_from_unix_time(int(utc + zone)).weekday]
-
-
 ## Back into the basket.
 func hand_back(item: Dictionary) -> void:
-	if _is_kept(item):
-		return
 	var friend := _known(item.who)
 	Wardrobe.take_off(game.sim, int(item.uid))
 	show_friends()
@@ -1009,7 +824,7 @@ func offer(about: Dictionary) -> Array:
 	if a == null or Outfit.who(a) != id or id in Residents.LINE or _asked.has(id) or not Wardrobe.items_on(game.sim, who).is_empty():
 		return []
 	var likes := Wardrobe.taste(who, who)
-	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.fits(i.id, _known(who).slots)):
+	if likes.get("bare", false) or not Deeds.met(game.sim, likes.get("after", [])) or not Wardrobe.in_basket(game.sim).any(func(i: Dictionary) -> bool: return Wardrobe.about(i.id).slot in _known(who).slots):
 		return []
 	_asked[id] = true
 	return ["Dress up", dress_up.bind(who)]
@@ -1049,12 +864,9 @@ func _pal_of(who: String) -> SmallCrabs.Pal:
 ## What they have on comes first, then what is in the basket and on the lines, then what can be sewn.
 func fill_for(cloth: Cloth) -> void:
 	var sim: Sim = game.sim
-	var fits := func(id: String) -> bool: return Wardrobe.fits(id, whose.slots)
+	var fits := func(id: String) -> bool: return Wardrobe.about(id).slot in whose.slots
 	for item: Dictionary in Wardrobe.items_on(sim, whose.who):
 		cloth.things.append(_laid_out(item))
-	var tub := _tub_for_them()
-	if not tub.is_empty():
-		cloth.things.append({"kind": "wash", "id": tub.id, "picture": game.hud.thumbs.get(tub.id), "under": "what they have on", "name": "Wash"})
 	for at: String in ["basket", "line"]:
 		for item: Dictionary in Wardrobe.items(sim):
 			if item.at == at and fits.call(item.id):
@@ -1064,29 +876,8 @@ func fill_for(cloth: Cloth) -> void:
 			cloth.things.append(_to_sew(id))
 
 
-## Where what they have on could be washed now, from here. Or {}.
-func _tub_for_them() -> Dictionary:
-	if game.mode != game.Mode.HOME or game.together.away.on() or _to_wash_for_them().is_empty():
-		return {}
-	for id: String in Laundry.TUBS:
-		for item: Dictionary in game.sim.state.home.items:
-			if item.id == id and game.home.things.has(int(item.uid)):
-				return item
-	return {}
-
-
-func _to_wash_for_them() -> Array:
-	return Wardrobe.items_on(game.sim, whose.who).filter(func(i: Dictionary) -> bool: return not Laundry.is_wet(i)).map(func(i: Dictionary) -> int: return int(i.uid))
-
-
 ## A touch on that cloth puts it on them, or takes it off again.
 func act_for(thing: Dictionary) -> void:
-	if thing.kind == "wash":
-		var tub := _tub_for_them()
-		if not tub.is_empty():
-			game.hud.cloth.open = false
-			game.wash_day.go(tub, _to_wash_for_them())
-		return
 	var item := {}
 	if thing.kind == "sew":
 		item = Wardrobe.sew(game.sim, thing.id, game.clock.now())
@@ -1104,10 +895,9 @@ func act_for(thing: Dictionary) -> void:
 
 func _to_sew(id: String) -> Dictionary:
 	var about := Wardrobe.about(id)
-	var cost := Tailoring.price(game.sim, id)
-	var thing := {"kind": "sew", "id": id, "picture": picture(id, Tailoring.would_be(game.sim, id)), "under": "%d flowers" % int(cost.flower) if cost.has("flower") else Satchel.list(cost), "name": short_name(about.name)}
-	if not cost.has("flower"):
-		thing.cost = cost
+	var thing := {"kind": "sew", "id": id, "picture": picture(id, ""), "under": "%d flowers" % int(about.cost.flower) if about.cost.has("flower") else Satchel.list(about.cost), "name": short_name(about.name)}
+	if not about.cost.has("flower"):
+		thing.cost = about.cost
 	return thing
 
 

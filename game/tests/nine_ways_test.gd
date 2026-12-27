@@ -59,24 +59,12 @@ func _crab(out: bool) -> Dictionary:
 	return sim.crabs.mine().filter(func(c: Dictionary) -> bool: return c.out == out)[0]
 
 
-func _on_the_ground() -> Dictionary:
-	for p: SmallCrabs.Pal in main.crabs.at_home.pals:
-		if p.rides == null and p.perch.is_empty() and p.hop.is_empty() and not p.held and p.node.visible and not main.known.seek._round(p.node).is_empty():
-			return p.c
-	return {}
-
-
-## Not on the largest land: with one of everything thrown down there, nobody could take a step.
 func case_a_small_crab_is_found() -> void:
-	await open_home(Homes.undrawn(Homes.full(sim.content, 7, ["terrace_1", "terrace_2", "terrace_3"])))
+	await open_home(Homes.undrawn(Homes.full(sim.content)))
 	await until(func() -> bool: return not main.crabs.busy() and main.crabs.at_home != null and main.crabs.at_home.pals.size() > 2, "they are out", 60.0)
 	await wait(1.0)
 	main.hud.close()
-	sim.state.home.items = []  # Where everything is full they sit on each other's shells and on roofs, and nobody can walk up to that.
-	sim.state.home.plants = []
-	main.home.refresh()
-	await until(func() -> bool: return not _on_the_ground().is_empty(), "one of them is on the ground", 60.0)
-	var c := _on_the_ground()
+	var c := _crab(true)
 	c.name = "Pebble"
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(c.uid))

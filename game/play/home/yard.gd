@@ -28,15 +28,14 @@ func finish() -> void:
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
-		"storehouse", Carry.PILE: go_to(thing, _put_down.bind(thing))
-		"saw_bench", "kiln", "rope_walk": go_to(thing, _at_machine.bind(thing), false)
-		"water_wheel": go_to(thing, _at_wheel.bind(thing))
+		"storehouse": go_to(thing, _shelves.bind(thing))
+		"saw_bench", "kiln": go_to(thing, _at_machine.bind(thing), false)
 		"brick_arch":
 			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
 			game.buzz(0.15)
 			game.home.refresh()
 			used(thing)
-		"pergola", "awning", "net_bed", "hanging_bridge": sit(thing)
+		"pergola": sit(thing)
 		"tiled_pool":
 			if is_on(thing):
 				_splash(thing)
@@ -70,8 +69,6 @@ func _what(material: String, n: int, about := {}) -> Dictionary:
 
 func _at_machine(machine: Dictionary) -> void:
 	machine = still(machine)
-	if game.furniture.sets.craft.fires.touch(machine):  # Pots that are done come out before anybody thinks of bricks.
-		return
 	var now: float = game.clock.now()
 	if Refine.is_done(game.sim, machine, now):
 		_collect(machine)
@@ -80,28 +77,12 @@ func _at_machine(machine: Dictionary) -> void:
 	var it := _open(machine)
 	if it == null:
 		return
-	_goes_in("")
-	it.swap.connect(func() -> void: _goes_in(Refine.MACHINES[machine.id]["or"].from if it.of == "" else ""))
+	it.could = Refine.could_take(game.sim, machine.id)
+	it.times = clampi(USUAL, 1, maxi(1, it.could))
 	it.inside = Refine.load_of(machine)
-	if it.inside > 0:
-		it.of = str(machine.look.get("of", ""))
-		it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine)))
+	it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine))) if it.inside > 0 else line("how_" + about.to)
 	it.go.connect(_fill)
 	it.back.connect(_take_back)
-
-
-## The page is for filling it with this, or with the usual when `of` is "". The other way is only offered to somebody who has some.
-func _goes_in(of: String) -> void:
-	var machine := still(_of)
-	if page == null or machine.is_empty():
-		return
-	var other: String = Refine.MACHINES[machine.id].get("or", {}).get("from", "")
-	page.of = of
-	page.other = Refine.MACHINES[machine.id].from if of != "" else other if other != "" and Refine.has(game.sim, other) > 0 else ""
-	page.counts = game.sim.state.bag.materials.merged({other: Refine.has(game.sim, other)}) if other != "" else game.sim.state.bag.materials
-	page.could = Refine.could_take(game.sim, machine.id, Stages.built(machine), of)
-	page.times = clampi(USUAL, 1, maxi(1, page.could))
-	page.help = line("how_" + Refine.MACHINES[machine.id].to + ("" if of == "" else "_" + of))
 
 
 func _fill(times: int) -> void:
@@ -110,18 +91,19 @@ func _fill(times: int) -> void:
 		_close()
 		return
 	var about: Dictionary = Refine.MACHINES[machine.id]
-	if Refine.fill(game.sim, machine, times, game.clock.now(), page.of) == 0:
-		page.help = game.where_from(about.from) if page.of == "" else page.help
+	if Refine.fill(game.sim, machine, times, game.clock.now()) == 0:
+		page.help = game.where_from(about.from)
 		game.sound.effect("tap", 0.8, 0.5)
 		return
 	used(machine)
 	_close()
 	gesture("pick", 0.6)
-	goes_in(machine)
+	game.sound.effect("saw" if machine.id == "saw_bench" else "match", 1.0, 0.9)
+	game.home.pop(int(machine.uid), 0.06, false)
+	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
 	game.buzz(0.3)
 	game.home.refresh()
 	say("in_" + about.to, 5.0, _what(about.to, Refine.comes_of(machine)))
-	game.kin.saw("carry")
 	game.save()
 
 
@@ -133,9 +115,9 @@ func _take_back() -> void:
 	if Refine.is_done(game.sim, machine, game.clock.now()):  # It was done while they were deciding.
 		_collect(machine)
 		return
-	var of: String = Refine.inside(machine).from
+	var of: String = Refine.MACHINES[machine.id].from
 	_fly(machine, of, Refine.take_back(game.sim, machine))
-	say("back_" + str(Refine.MACHINES[machine.id].to) + ("" if of in Materials.ALL else "_" + of))
+	say("back_" + str(Refine.MACHINES[machine.id].to))
 	game.home.refresh()
 	game.save()
 
@@ -149,8 +131,6 @@ func _collect(machine: Dictionary) -> void:
 	else:
 		game.sim.mark_seen("made:" + made)
 		say("first_" + made, 6.0)
-	game.stages.touched(machine)  # The first of what it makes may have opened its next stage.
-	game.kin.saw("carry")
 	game.home.refresh()
 	game.save()
 
@@ -161,7 +141,7 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
-	var mesh := mesh_of(material)
+	var mesh: Mesh = Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material)
 	for i in clampi(n, 1, 5):
 		var flying := Node3D.new()
 		game.add_child(flying)
@@ -170,202 +150,6 @@ func _fly(machine: Dictionary, material: String, n: int) -> void:
 		var t := flying.create_tween()
 		t.tween_property(flying, "global_position", from + Vector3(0.16 * (i - 2), 0.25, 0), 0.25 + 0.08 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		t.tween_callback(func() -> void: game.into_satchel(flying, flying.queue_free))
-
-
-# --- The water wheel ----------------------------------------------------------------------------------------------
-
-
-## A push sends it round, and it says once what it does, or what it could do if there were anything for it to do it to.
-func _at_wheel(wheel: Dictionary) -> void:
-	wheel = still(wheel)
-	gesture("pat", 0.5)
-	game.home.lines.push()
-	game.sound.effect("splash", 0.9, 0.8)
-	game.sound.effect("creak", 0.8, 0.5)
-	game.buzz(0.3)
-	var built := Stages.built(wheel)
-	var goes := Wheel.landings(game.sim)
-	if built >= Wheel.TERRACES and Wheel.is_covered(game.sim, wheel):
-		say("wheel_roof", 6.0)
-	elif game.rooms.on():
-		say("wheel_indoors", 5.0)
-	elif built >= Wheel.TERRACES and goes.is_empty():
-		say("wheel_nowhere" if built < Wheel.POTS else "wheel_no_pots", 6.0)
-	elif Wheel.has_belt(wheel) and Wheel.is_belt_on(wheel) and Wheel.saw(game.sim).is_empty():
-		say("wheel_no_saw", 5.0)
-	else:
-		_once("wheel_%d" % mini(built, Wheel.BELT))
-	game.stages.touched(wheel)
-
-
-func _once(key: String) -> void:
-	if not game.sim.seen(key):
-		game.sim.mark_seen(key)
-		say(key, 6.0)
-
-
-## The belt goes on, or comes off so that the wood stays wood.
-func turn_belt(wheel: Dictionary) -> void:
-	Wheel.turn_belt(game.sim, wheel)
-	game.sound.effect("rope", 0.9, 0.8)
-	game.buzz(0.2)
-	game.home.refresh()
-	say("belt_on" if Wheel.is_belt_on(wheel) else "belt_off", 4.0)
-	game.save()
-
-
-## The saw on the belt sees to itself, but not while somebody stands at it.
-func _work_saw() -> void:
-	if page != null or game.mode == game.Mode.VISITING or game.rooms.on():
-		return
-	var bench := Wheel.saw(game.sim)
-	if bench.is_empty():
-		return
-	var n := Wheel.work_saw(game.sim, game.clock.now())
-	if n > 0:
-		game.sim.mark_seen("made:planks")
-		_once("belt_first")
-		if game.home.things.has(int(bench.uid)):
-			game.home.pop(int(bench.uid), 0.03, false)
-
-
-## Whether the player has this one open.
-func is_at(uid: int) -> bool:
-	return page != null and not _of.is_empty() and int(_of.uid) == uid
-
-
-## What it sounds and looks like when something goes in, whoever puts it there.
-func goes_in(machine: Dictionary) -> void:
-	var heard: String = {"saw_bench": "saw", "kiln": "match"}.get(machine.id, "rope")
-	game.sound.effect(heard, 1.0, 0.9)
-	game.home.pop(int(machine.uid), 0.06, false)
-	game.hands.puff(node_of(machine).global_position + Vector3(0, 0.1, 0), 0.5)
-
-
-## As it looks on somebody's head: wood is tied in a bundle, or it might be taken for antlers.
-static func load_of(material: String) -> Mesh:
-	return Models.pile(material) if material == "driftwood" else mesh_of(material)
-
-
-static func mesh_of(material: String) -> Mesh:
-	return Models.pile(material) if material in Materials.MADE else Scenery.pickup(material).mesh() if material in Materials.PLAIN else PatchModels.gift(material) if material in Materials.ALL else PlantModels.gift(material)
-
-
-# --- What was carried home ----------------------------------------------------------------------------------------
-
-
-const PIECES := 6  ## No more than this many are seen flying, however much it is.
-
-
-## They are home, at `tile`. What they have along stays in the satchel until they put it down, and there is somewhere to.
-func arrive(tile: Vector2i) -> void:
-	_begin_pile(tile + Vector2i(2, 0), _ways(tile))
-	if Carry.place(game.sim).is_empty() and Carry.is_heavy(game.sim):  # The garden is full. Nobody stays slow for that.
-		Carry.unload(game.sim)
-	game.fill_satchel()
-
-
-func _begin_pile(near: Vector2i, ways: Dictionary) -> void:
-	var store := Carry.where(game.sim, Carry.STORE)
-	if Carry.begin_pile(game.sim, game.clock.now(), near if store.is_empty() else Sim.tile_of(store), ways).is_empty():
-		return
-	game.home.refresh()
-	_explain("pile_beside" if not store.is_empty() else "pile_new")
-
-
-## Nipper says something about it, one time.
-func _explain(key: String) -> void:
-	if not game.sim.seen(key):
-		game.sim.mark_seen(key)
-		game.nipper.later(line(key))
-
-
-## One touch, and everything in the satchel goes to where the rest is. Then the shelves are there to look at.
-func _put_down(to: Dictionary) -> void:
-	var put := Carry.unload(game.sim)
-	if put.is_empty():
-		_shelves(to)
-		return
-	gesture("pick", 0.7)
-	var corner: Vector2 = game.hud.satchel.position + game.hud.satchel.size * 0.5
-	var from: Vector3 = game.view.project_ray_origin(corner) + game.view.project_ray_normal(corner) * game.view.focus_distance * 0.6
-	game.fill_satchel()
-	game.hud.bump()
-	_move_over(_some_of(put), from, to)
-	if to.id == Carry.STORE:
-		_begin_pile(Sim.tile_of(to), _ways(game.walker.tile))
-	_explain("into_store" if to.id == Carry.STORE else "into_pile")
-	game.save()
-	await get_tree().create_timer(1.8).timeout
-	if not still(to).is_empty() and game.mode == game.Mode.HOME and not game.rooms.on() and not game.walker.is_walking():
-		_shelves(to)
-
-
-## Where a pile would be in the way: where the player stands, beside a house, and wherever people could no longer get past.
-func _ways(tile: Vector2i) -> Dictionary:
-	var out := {tile: true}
-	for house: Dictionary in game.sim.state.home.items:
-		if Rooms.LEVELS.has(house.id):
-			for cell: Vector2i in game.sim.cells(house.id, Sim.tile_of(house), int(house.turn)):
-				for side: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-					out[cell + side] = true
-	const ROUND: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
-	for level: String in game.sim.state.home.terraces:
-		for t: Vector2i in game.sim.tiles_of(level):
-			var gaps := 0  # How often open ground begins, going once round it. More than once, and it joins two parts.
-			for i in 8:
-				gaps += int(game.open_at_home(t + ROUND[i]) and not game.open_at_home(t + ROUND[i - 1]))
-			if gaps > 1:
-				out[t] = true
-	return out
-
-
-## A few pieces that stand for all of it, some of every kind.
-func _some_of(amounts: Dictionary) -> Array:
-	var out := []
-	for i in PIECES:
-		for of: String in amounts:
-			if int(amounts[of]) > i and out.size() < PIECES:
-				out.append(of)
-	return out
-
-
-func _move_over(pieces: Array, from: Vector3, to: Dictionary) -> void:
-	var top := maxf(0.3, ObjectModels.height(to.id) * 0.45)
-	var end: Vector3 = node_of(to).to_global(Vector3(0, top, 0.1))
-	for i in pieces.size():
-		var hard: bool = pieces[i] in ["stone", "clay", "bricks", "copper", "sandstone"]
-		var flying := Node3D.new()
-		game.add_child(flying)
-		game.look.put_mesh(mesh_of(pieces[i]), flying)
-		flying.scale = Vector3.ONE * 0.45
-		flying.global_position = from
-		var t := flying.create_tween()
-		t.tween_interval(0.13 * i)
-		t.tween_method(func(k: float) -> void:
-			flying.global_position = from.lerp(end, k) + Vector3(0, 1.1 * sin(k * PI), 0)
-			flying.rotation.y = k * 3.0, 0.0, 1.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		t.parallel().tween_property(flying, "scale", Vector3.ONE * 0.95, 0.85)
-		t.tween_callback(func() -> void:
-			flying.queue_free()
-			game.sound.effect("place_clay" if hard else "place", 1.0 + 0.05 * i, 0.5)
-			game.buzz(0.1)
-			if not still(to).is_empty():
-				game.home.pop(int(to.uid), 0.04, false))
-
-
-## There is room in a storehouse for what lay on the pile, and it goes in.
-func _clear_pile() -> void:
-	var node := node_of(Carry.where(game.sim, Carry.PILE))
-	var from := node.global_position + Vector3(0, 0.3, 0) if node else Vector3.ZERO
-	if Carry.end_pile(game.sim).is_empty():
-		return
-	_close()
-	game.home.refresh()
-	var store := Carry.where(game.sim, Carry.STORE)
-	if node and node_of(store):
-		_move_over(_some_of(game.sim.state.bag.materials), from, store)
-	game.save()
 
 
 # --- The storehouse -----------------------------------------------------------------------------------------------
@@ -377,60 +161,16 @@ func _shelves(store: Dictionary) -> void:
 		return
 	it.kinds = Materials.shown(game.sim)
 	it.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
-	it.help = line("no_room" if store.id == Carry.STORE and not Carry.fits(game.sim) else "shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
+	it.help = line("shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
-	it.make_pack.connect(_make_pack)
-	it.pack = _larger()
-	if Carry.wants(game.sim):
-		var cost: Dictionary = game.sim.state.along.cost
-		it.help = line("along_what").format({"cost": Satchel.list(cost).replace(", ", " and "), "what": Guide._packed_for(game.sim)})
-		it.pack = {"id": cost.keys()[0], "name": line("along"), "line": it.help, "can": true, "now": true}
 	var id := Refine.next(game.sim)
 	if id == "":
 		return
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
-	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
-
-
-## The next larger thing to carry it all in, as the page shows it.
-func _larger() -> Dictionary:
-	var id := Carry.offer(game.sim)
-	if id == "":
-		return {}
-	var short := Carry.needs(game.sim, id)
-	var words := {"about": line("pack_about_" + id), "cost": Satchel.list(game.content.rules.gathering.packs[id].cost).replace(", ", " and "), "what": Satchel.list(short).replace(", ", " and "), "where": game.where_from(short.keys()[0]) if not short.is_empty() else ""}
-	return {"id": Thumbs.satchel_key(0, id), "name": line("pack_" + id), "line": line("pack_takes" if short.is_empty() else "pack_lacks").format(words), "can": short.is_empty()}
-
-
-## It is on their back at once, and they turn round to show it.
-func _make_pack() -> void:
-	if Carry.wants(game.sim):
-		var from := still(_of)
-		var put := Carry.pack_wanted(game.sim)
-		_close()
-		for of: String in put:
-			_fly(from, of, put[of])
-		say("along_done", 4.0)
-		game.save()
-		return
-	var id := Carry.offer(game.sim)
-	if not Carry.make(game.sim, id):
-		return
-	_close()
-	game.sound.effect("make", 1.0, 0.8)
-	game.buzz(0.3)
-	game.dressing.refresh()
-	game.fill_satchel()
-	game.hud.bump()
-	if not game.view.still:
-		game.person.play("twirl")
-	game.person.be_glad(2.0)
-	say("pack_made_" + id, 6.0)
-	game.home.refresh()
-	game.save()
+	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known or waits.is_empty() else waits[0][0])}
 
 
 # --- The page -----------------------------------------------------------------------------------------------------
@@ -454,13 +194,9 @@ func _open(thing: Dictionary) -> YardPage:
 ## Things of a set are painted when they are first wanted.
 func _picture(id: String) -> Texture2D:
 	var pictures: Dictionary = game.hud.thumbs
-	if game.content.plants.has(id):
-		return pictures.get("gift:" + id)
 	if not pictures.has(id) and game.content.objects.has(id):
 		pictures[id] = null
 		_paint(id)
-	elif not pictures.has(id) and ":" in id:
-		Thumbs.add(pictures, game.look, game, id, Thumbs.pack_job(0, id.get_slice(":", 1)), null)
 	return pictures.get(id)
 
 
@@ -472,8 +208,6 @@ func _paint(id: String) -> void:
 func _close() -> void:
 	var was := page
 	page = null
-	if is_instance_valid(was) and not still(_of).is_empty():
-		game.stages.touched(still(_of))
 	_of = {}
 	if not is_instance_valid(was):
 		return
@@ -504,9 +238,6 @@ func step(dt: float) -> void:
 		if node == null or not node.visible:
 			continue
 		var saw: Node3D = game.home.part_of(uid, "saw")
-		var wheel: Node3D = game.home.part_of(uid, "wheel")
-		if wheel:
-			wheel.rotation.x += dt * (2.6 if game.sim.is_walking() else 1.1)
 		if saw:
 			saw.rotation.x = sin(_time * SWINGS) * (0.34 if game.sim.is_walking() else 0.10)
 		elif game.sim.by_uid(uid).get("id", "") == "kiln":
@@ -516,13 +247,8 @@ func step(dt: float) -> void:
 
 ## Which of them are at work, and whether anything has changed on them, or on the shelves, that has to be drawn anew.
 func _look_round() -> void:
-	game.fill_satchel()
-	if game.mode == game.Mode.HOME and not game.rooms.on() and Carry.stands(game.sim, Carry.PILE) and Carry.fits(game.sim):
-		_clear_pile()
-	if game.mode == game.Mode.HOME:
-		_work_saw()
 	var now: float = game.clock.now()
-	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in [Carry.STORE, Carry.PILE] or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
+	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "storehouse" or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
 	_busy = here.filter(func(i: Dictionary) -> bool: return Refine.is_working(game.sim, i, now)).map(func(i: Dictionary) -> int: return int(i.uid))
 	if _busy.is_empty():
 		for puff: Variant in _smoke:

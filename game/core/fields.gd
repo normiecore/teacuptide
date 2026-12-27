@@ -7,15 +7,13 @@ extends RefCounted
 ##   The dunes       a creek can be let in to the circle there, once there is shelter. From then on it waters every bed, and
 ##                   what likes wet ground grows fast. The six oldest beds of the circle are kept by core/revive.gd,
 ##                   and go by the same rules. Once the circle thrives every bed in it gives two.
-##   Grass Shoulder  the wind carries seed from what is grown to an empty bed beside it. It is also the largest by far: when
-##                   the level ground is ploughed the plough goes on up the terraces behind, a row at a time.
+##   Grass Shoulder  the wind carries seed from what is grown to an empty bed beside it.
 ## Kept in state.fields as {"plough": mended or not, "at": {place: {"rows": ploughed, "beds": {bed: {"id", "t", "from",
 ## "cared", "gift_utc", "rich"}}, "weed_utc": when there is weed again, "wind_utc": when the wind last sowed, "creek": whether it runs}}}.
 ## A bed is "ROW_COLUMN", counted from the way in.
 
 const CLIMATE := {"long_sand": "beach", "dunes": "forest", "grass_shoulder": "headland"}
-## How many beds each row has. A row may be added at the end, but none is ever moved or made shorter: homes keep beds by these numbers.
-const ROWS := {"long_sand": [6, 6, 6, 6], "dunes": [6, 6, 6], "grass_shoulder": [8, 8, 8, 8, 8, 8, 14, 14, 14, 14, 12, 12]}
+const SHAPE := {"long_sand": Vector2i(6, 4), "dunes": Vector2i(6, 3), "grass_shoulder": Vector2i(8, 6)}  ## Beds across, and rows.
 const DUG := {"dunes": 1}  ## Rows that lie open from the start, for whoever has no plough yet.
 ## Which tile each bed is on, row after row, counted as in Shore.LAYOUTS of that place. Two rows lie side by side with a gap
 ## between them, and behind and before them is room to walk.
@@ -30,20 +28,12 @@ const TILES := {
 		[19, 6], [20, 6], [21, 6], [22, 6], [23, 6], [24, 6], [25, 6], [26, 6],
 		[19, 5], [20, 5], [21, 5], [22, 5], [23, 5], [24, 5], [25, 5], [26, 5],
 		[19, 3], [20, 3], [21, 3], [22, 3], [23, 3], [24, 3], [25, 3], [26, 3],
-		[19, 2], [20, 2], [21, 2], [22, 2], [23, 2], [24, 2], [25, 2], [26, 2],
-		# The terraces behind, two rows on each and the cart track between their halves.
-		[17, -2], [18, -2], [19, -2], [20, -2], [21, -2], [22, -2], [23, -2], [25, -2], [26, -2], [27, -2], [28, -2], [29, -2], [30, -2], [31, -2],
-		[17, -3], [18, -3], [19, -3], [20, -3], [21, -3], [22, -3], [23, -3], [25, -3], [26, -3], [27, -3], [28, -3], [29, -3], [30, -3], [31, -3],
-		[17, -7], [18, -7], [19, -7], [20, -7], [21, -7], [22, -7], [23, -7], [25, -7], [26, -7], [27, -7], [28, -7], [29, -7], [30, -7], [31, -7],
-		[17, -8], [18, -8], [19, -8], [20, -8], [21, -8], [22, -8], [23, -8], [25, -8], [26, -8], [27, -8], [28, -8], [29, -8], [30, -8], [31, -8],
-		[18, -12], [19, -12], [20, -12], [21, -12], [22, -12], [23, -12], [25, -12], [26, -12], [27, -12], [28, -12], [29, -12], [30, -12],
-		[18, -13], [19, -13], [20, -13], [21, -13], [22, -13], [23, -13], [25, -13], [26, -13], [27, -13], [28, -13], [29, -13], [30, -13]],
+		[19, 2], [20, 2], [21, 2], [22, 2], [23, 2], [24, 2], [25, 2], [26, 2]],
 }
 const FASTER := 2.0
 const PLOUGH := {"driftwood": 4, "stone": 2}  ## To mend the old one. One does for all three.
 const WATERED := 0.25  ## Of what is left of a stage, as at home.
 const WIND := 6.0 * 3600.0  ## Between two gusts that carry seed.
-const CARRIES := 2.5  ## Tiles: over a path or the cart track, but not up to the next terrace.
 const GUSTS := 3  ## No more than these are caught up on after a time away, so nobody comes back to a field they didn't plant.
 
 
@@ -57,7 +47,7 @@ static func has_plough(sim: Sim) -> bool:
 
 
 static func can_mend_plough(sim: Sim) -> bool:
-	return not has_plough(sim) and PLOUGH.keys().all(func(m: String) -> bool: return Carry.at_hand(sim, m) >= PLOUGH[m])
+	return not has_plough(sim) and PLOUGH.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= PLOUGH[m])
 
 
 static func mend_plough(sim: Sim) -> bool:
@@ -83,11 +73,11 @@ static func beds(sim: Sim, place: String) -> Dictionary:
 
 
 static func rows(sim: Sim, place: String) -> int:
-	return clampi(int(_at(sim, place).get("rows", 0)), DUG.get(place, 0), ROWS[place].size()) if ROWS.has(place) else 0
+	return clampi(int(_at(sim, place).get("rows", 0)), DUG.get(place, 0), SHAPE[place].y) if SHAPE.has(place) else 0
 
 
 static func can_plough(sim: Sim, place: String) -> bool:
-	return ROWS.has(place) and has_plough(sim) and rows(sim, place) < ROWS[place].size()
+	return SHAPE.has(place) and has_plough(sim) and rows(sim, place) < SHAPE[place].y
 
 
 static func _open(sim: Sim, place: String) -> Dictionary:
@@ -112,8 +102,7 @@ static func bed(row: int, column: int) -> String:
 
 
 static func tile_of(place: String, id: String) -> Vector2i:
-	var before: int = ROWS[place].slice(0, row_of(id)).reduce(func(n: int, wide: int) -> int: return n + wide, 0)
-	var t: Array = TILES[place][before + int(id.get_slice("_", 1))]
+	var t: Array = TILES[place][row_of(id) * SHAPE[place].x + int(id.get_slice("_", 1))]
 	return Vector2i(t[0], t[1])
 
 
@@ -130,7 +119,7 @@ static func row_of(id: String) -> int:
 static func ploughed(sim: Sim, place: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for row in rows(sim, place):
-		for column: int in ROWS[place][row]:
+		for column: int in SHAPE[place].x:
 			out.append(bed(row, column))
 	return out
 
@@ -153,7 +142,7 @@ static func pace(sim: Sim, place: String, id: String) -> float:
 
 ## In the dunes only what stands the wind takes, until there is shelter. Anywhere else everything does.
 static func suits(sim: Sim, place: String, id: String) -> bool:
-	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and (place != "dunes" or Revive.suits(sim, place, id))
+	return sim.content.plants.has(id) and (place != "dunes" or Revive.suits(sim, place, id))
 
 
 ## Seconds in each of its two stages here.
@@ -190,7 +179,7 @@ static func put_in(sim: Sim, place: String, b: String, kind: String, id: String,
 		if bag.seeds[id] == 0:
 			bag.seeds.erase(id)
 		_open(sim, place).beds[b] = {"id": id, "t": now, "from": bag.seed_sources.get(id, place)}
-		_is_sown(sim, place, b)
+		sim.dirty = true
 		return true
 	var was := MakeSpace.next_potted(sim, id)
 	if was.is_empty():
@@ -205,25 +194,18 @@ static func put_in(sim: Sim, place: String, b: String, kind: String, id: String,
 	if was.get("gift_ready_utc") != null:
 		here.gift_utc = now + float(was.gift_ready_utc) / pace(sim, place, id)
 	_open(sim, place).beds[b] = here
-	_is_sown(sim, place, b)
+	sim.dirty = true
 	return true
 
 
-## A row with something in every bed is the last step of the field's task. See core/tasks.gd.
-static func _is_sown(sim: Sim, place: String, b: String) -> void:
-	sim.dirty = true
-	if place == "long_sand" and Array(empty_beds(sim, place)).all(func(each: String) -> bool: return row_of(each) != row_of(b)):
-		sim.mark_seen("sown_row")
-
-
-## The same seed all along a row, as far as it lasts. Returns the beds it went into.
+## The same seed all along a row. Returns the beds it went into.
 static func sow_row(sim: Sim, place: String, row: int, id: String, now: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for b: String in empty_beds(sim, place):
 		if row_of(b) == row and put_in(sim, place, b, "seed", id, now):
 			out.append(b)
 	if not out.is_empty() and place == "long_sand":
-		sim.mark_seen("sown_row")  # Somebody with few seeds has done it too.
+		sim.mark_seen("sown_row")  # The last step of the field's task. See core/tasks.gd.
 	return out
 
 
@@ -396,13 +378,11 @@ static func _blow(sim: Sim, now: float) -> void:
 		var when := now - WIND * (gusts - 1 - i)
 		var empty := empty_beds(sim, "grass_shoulder")
 		for b: String in here.beds.keys():
-			if row_of(b) >= ROWS.grass_shoulder.size() or stage(sim, "grass_shoulder", b, when) != 2 or not is_at_home(sim, "grass_shoulder", here.beds[b].id):
+			if stage(sim, "grass_shoulder", b, when) != 2 or not is_at_home(sim, "grass_shoulder", here.beds[b].id):
 				continue
 			var row := row_of(b)
 			var column := int(b.get_slice("_", 1))
-			var from := tile_of("grass_shoulder", b)
-			var near := [bed(row, column + 1), bed(row + 1, column), bed(row, column - 1), bed(row - 1, column)].filter(func(to: String) -> bool:
-				return to in empty and Vector2(tile_of("grass_shoulder", to) - from).length() < CARRIES)
+			var near := [bed(row, column + 1), bed(row + 1, column), bed(row, column - 1), bed(row - 1, column)].filter(func(to: String) -> bool: return to in empty)
 			if not near.is_empty():
 				here.beds[near[0]] = {"id": here.beds[b].id, "t": when, "from": "grass_shoulder", "blown": true}
 				break
@@ -419,7 +399,7 @@ static func look_after(sim: Sim, now: float) -> void:
 		for spot: String in Revive.planted(sim, "dunes"):  # The six oldest beds stand among the others.
 			Revive.water(sim, "dunes", spot, now)
 	var up := {}
-	for place: String in ROWS:
+	for place: String in SHAPE:
 		for b: String in beds(sim, place):
 			if stage(sim, place, b, now) == 2:
 				up[beds(sim, place)[b].id] = true

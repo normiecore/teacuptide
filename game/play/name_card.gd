@@ -3,7 +3,6 @@ extends RefCounted
 ## What opens from the "?" beside an idea: what a plant, a thing or an animal is, and where to find it. What nobody has come
 ## across yet is an outline and a hint. What there is to tell comes from core/names.gd. A touch anywhere else closes it.
 
-const Garden := preload("res://look/models/home/garden.gd")
 const PICTURE := 92.0
 const SMALL := 54.0
 const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gull", "water_dragon": "water_dragon", "honeyeater": "honeyeater", "flying_fox": "flying_fox", "penguin": "little_penguin"}
@@ -40,10 +39,6 @@ func open(id: String, back := "") -> void:
 	var parts := [top]
 	for want: Dictionary in card.wants:
 		parts.append(_want(want, id))
-	if card.kind == "plant" and card.known:
-		var signs := UsesOf.signs(game.sim, id)
-		if not signs.is_empty():
-			parts.append(_good_for(signs))
 	var answers := []
 	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
@@ -59,8 +54,7 @@ func _close() -> void:
 
 func _show(uid: int) -> void:
 	game.hud.close()
-	if not game.showing.thing(uid):
-		game.nipper.point_out(uid)
+	game.nipper.point_out(uid)
 
 
 ## One thing an animal comes for, with how many are here. The whole line opens the card of it.
@@ -86,33 +80,6 @@ func _want(want: Dictionary, animal: String) -> Control:
 	whole.add_child(game.hud._answer("", open.bind(want.id, animal)))
 	whole.add_child(row)
 	return whole
-
-
-## What the plant is good for, as small pictures with a word under each, as many to a row as there is room for.
-func _good_for(signs: Array) -> Control:
-	var said: Dictionary = game.words.signs
-	var all := VBoxContainer.new()
-	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	all.add_theme_constant_override("separation", 2)
-	var title: Label = game.hud._line(said["for"], 16, Cloth.THREAD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	all.add_child(title)
-	var row := HFlowContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("h_separation", 14)
-	row.add_theme_constant_override("v_separation", 4)
-	for each: Array in signs:
-		var one := VBoxContainer.new()
-		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		one.add_theme_constant_override("separation", 0)
-		one.set_meta("use", each[0])
-		one.add_child(_picture(each[1], SMALL, true))
-		var name: Label = game.hud._line(said.get(each[0], each[0]), 15)
-		name.autowrap_mode = TextServer.AUTOWRAP_OFF
-		one.add_child(name)
-		row.add_child(one)
-	all.add_child(row)
-	return all
 
 
 # --- Pictures -------------------------------------------------------------------------------------------------------
@@ -164,9 +131,6 @@ func _paint(on: TextureRect, id: String) -> void:
 			await Thumbs.add_animal(pictures, game.look, game, key, SKIN.get(id, ""))
 		"object":
 			await Thumbs.add(pictures, game.look, game, id, Thumbs.thing_job(game.content, id), null)
-		_:
-			if id == "bee":
-				await Thumbs.add(pictures, game.look, game, id, [[Garden.bee()], 0.12, 0.0], null)
 	for i in 10:  # It may be half painted already, for a card that was closed again at once.
 		if pictures.get(key) != null or not is_instance_valid(on) or not on.is_inside_tree():
 			break

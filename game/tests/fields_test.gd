@@ -15,7 +15,7 @@ func check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	for test: String in ["plough", "climates", "row", "satchel", "weed", "creek", "tiles", "wind", "terraces", "older_home", "clock"]:
+	for test: String in ["plough", "climates", "row", "satchel", "weed", "creek", "tiles", "wind", "older_home", "clock"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -27,7 +27,7 @@ func home(ploughed := 0) -> Sim:
 	sim.start_new(START)
 	if ploughed > 0:
 		sim.state.fields.plough = true
-		for place: String in Fields.ROWS:
+		for place: String in Fields.SHAPE:
 			for i in ploughed:
 				Fields.plough(sim, place)
 	return sim
@@ -53,29 +53,26 @@ func test_plough() -> void:
 	check(Fields.mend_plough(sim) and int(sim.state.bag.materials.driftwood) == 0 and int(sim.state.bag.materials.stone) == 0, "then it is whole")
 	sim.state.bag.materials.merge({"driftwood": 9, "stone": 9}, true)
 	check(not Fields.mend_plough(sim) and int(sim.state.bag.materials.driftwood) == 9, "and is mended once")
-	for place: String in Fields.ROWS:
-		var shape: Array = Fields.ROWS[place]
-		for row in range(Fields.DUG.get(place, 0), shape.size()):
+	for place: String in Fields.SHAPE:
+		var shape: Vector2i = Fields.SHAPE[place]
+		for row in range(Fields.DUG.get(place, 0), shape.y):
 			check(Fields.plough(sim, place) == row, "%s: row %d" % [place, row])
-		check(Fields.plough(sim, place) == -1 and Fields.empty_beds(sim, place).size() == shape.reduce(func(n: int, wide: int) -> int: return n + wide, 0), "%s ends where it ends" % place)
+		check(Fields.plough(sim, place) == -1 and Fields.empty_beds(sim, place).size() == shape.x * shape.y, "%s ends where it ends" % place)
 	check(Fields.plough(sim, "river_mouth") == -1, "only where there is a field")
 
 
 ## The rule the whole thing stands on.
 func test_climates() -> void:
 	var at_home := {}
-	for place: String in Fields.ROWS:
+	for place: String in Fields.SHAPE:
 		at_home[place] = content.plants.keys().filter(func(id: String) -> bool: return content.plants[id].area == Fields.CLIMATE[place])
-		check(at_home[place].size() == (7 if place == "grass_shoulder" else 6), "six plants belong at %s, and cotton at Grass Shoulder" % place)
-	for place: String in Fields.ROWS:
+		check(at_home[place].size() == 6, "six plants belong at %s" % place)
+	for place: String in Fields.SHAPE:
 		for id: String in content.plants:
 			var sim := home(1)
 			seeds(sim, id, 1)
 			if place == "dunes":
 				sheltered(sim)
-			if id in Cuttings.IN_WATER:
-				check(not Fields.put_in(sim, place, "0_0", "seed", id, START), "%s stays out of the earth at %s" % [id, place])
-				continue
 			check(Fields.put_in(sim, place, "0_0", "seed", id, START), "%s goes in at %s" % [id, place])
 			var hours: float = content.plants[id].grow_hours * (0.5 if id in at_home[place] else 1.0)
 			check(Fields.stage(sim, place, "0_0", START + hours * H * 0.49) == 0 and Fields.stage(sim, place, "0_0", START + hours * H * 0.51) == 1, "%s is young half way at %s" % [id, place])
@@ -157,8 +154,8 @@ func test_creek() -> void:
 func test_tiles() -> void:
 	for place: String in Fields.TILES:
 		var seen := {}
-		for row: int in Fields.ROWS[place].size():
-			for column: int in Fields.ROWS[place][row]:
+		for row: int in Fields.SHAPE[place].y:
+			for column: int in Fields.SHAPE[place].x:
 				var t := Fields.tile_of(place, Fields.bed(row, column))
 				check(not seen.has(t), "%s: two beds on %s" % [place, t])
 				seen[t] = true
@@ -185,33 +182,6 @@ func test_wind() -> void:
 	for i in 20:
 		Fields.look_after(sim, START + i * 12 * H)
 	check(Fields.beds(sim, "grass_shoulder").size() == 1, "only what belongs up there is carried")
-
-
-## The field that had 48 beds has 80 more behind them, and the old ones are where they were.
-func test_terraces() -> void:
-	check(Fields.TILES.grass_shoulder.size() == 128, "128 beds")
-	for row in 6:
-		for column in 8:
-			check(Fields.tile_of("grass_shoulder", Fields.bed(row, column)) == Vector2i(19 + column, [9, 8, 6, 5, 3, 2][row]), "bed %d_%d hasn't moved" % [row, column])
-	var sim := home(6)
-	for b in Fields.ploughed(sim, "grass_shoulder"):
-		sim.state.fields.at.grass_shoulder.beds[b] = {"id": "silver_grass", "t": START - 900 * H, "from": "grass_shoulder"}
-	var before := JSON.stringify(JSON.parse_string(JSON.stringify(sim.state.fields)))  # As numbers come back from a file.
-	sim = Sim.new(content, 5)
-	sim.start_new(START)
-	sim.state.fields = JSON.parse_string(before)
-	Fields.mend(sim.state, PackedStringArray())
-	check(Fields.rows(sim, "grass_shoulder") == 6 and Fields.empty_beds(sim, "grass_shoulder").is_empty() and JSON.stringify(sim.state.fields) == before, "a full field of before is as it was, with nothing new to look after")
-	check(Fields.plough(sim, "grass_shoulder") == 6, "and the plough goes on up the hill")
-	Fields.look_after(sim, START)
-	Fields.look_after(sim, START + 40 * H)
-	check(Fields.beds(sim, "grass_shoulder").size() == 48, "the wind doesn't carry seed up a terrace")
-	seeds(sim, "silver_grass", 20)
-	check(Fields.sow_row(sim, "grass_shoulder", 6, "silver_grass", START).size() == 14, "one seed for each bed, all along the row")
-	check(Fields.pick_row(sim, "grass_shoulder", 6, START + 90 * H).size() == 14, "and it is picked as one")
-	sim.state.fields.at.grass_shoulder.beds["15_3"] = {"id": "silver_grass", "t": START, "from": "grass_shoulder"}
-	Fields.look_after(sim, START + 90 * H)
-	check(Fields.beds(sim, "grass_shoulder").has("15_3"), "a row from a newer build is carried along")
 
 
 func test_older_home() -> void:

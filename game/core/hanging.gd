@@ -9,9 +9,8 @@ extends RefCounted
 ## When its wall goes, or gets a window or a door just there, it goes into the satchel (`astray`).
 
 const MARK := "hung_"
-const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf", "framed_painting", "paper_lantern"]  ## What stands on a floor and can hang as well.
-const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland"]  ## What never does anything else.
-const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland", "hung_framed_painting", "hung_paper_lantern"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
+const CAN := ["painting", "picture_frame", "harbour_clock", "mirror", "keepsake_shelf"]  ## What stands on a floor and can hang as well.
+const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains"]  ## What never does anything else.
 const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.
@@ -35,7 +34,7 @@ static func add_to(objects: Dictionary) -> void:
 	for id: String in CAN:
 		if objects.has(id):
 			var one: Dictionary = objects[id].duplicate()
-			for part: String in ["day", "turn", "after", "idea", "try", "about", "short", "or", "parts"]:  # It is learnt, suggested and told of once.
+			for part: String in ["day", "after", "idea", "try", "about", "short"]:  # It is learnt, suggested and told of once.
 				one.erase(part)
 			objects[MARK + id] = one.merged({"id": MARK + id, "found": true, "cost": {}, "size": [1, 1], "tags": objects[id].tags + ["wall"]}, true)
 	if objects.has("mirror"):  # Its usual name is that of one on feet.
@@ -50,22 +49,14 @@ static func give_words(words: Dictionary) -> void:
 			words.touches[MARK + id] = "look closer" if id == "painting" else words.touches[id]
 
 
-## 4 for a home with something on a wall or a wall inside, which a build before that would put on the floor or in the satchel, 6 if one of
-## LATELY is among them, or else 1. Read from a file as it is, so nothing in it can be counted on.
+## 4 for a home with something on a wall or a wall inside, which a build before that would put on the floor or in the satchel, or else 1. Read
+## from a file as it is, so nothing in it can be counted on.
 static func since(state: Dictionary) -> int:
 	var rooms: Array = state.rooms.values() if state.get("rooms") is Dictionary else []
-	var out := 1
 	for home: Variant in [state.home] + rooms:
-		if not (home is Dictionary and home.get("items") is Array):
-			continue
-		for i: Variant in home.items:
-			if not (i is Dictionary and i.get("id") is String):
-				continue
-			if i.id in LATELY:
-				return 6
-			if is_hung(i.id) or i.id in ONLY or Inner.is_wall(i.id):
-				out = 4
-	return out
+		if home is Dictionary and home.get("items") is Array and home.items.any(func(i: Variant) -> bool: return i is Dictionary and i.get("id") is String and (is_hung(i.id) or i.id in ONLY or Inner.is_wall(i.id))):
+			return 4
+	return 1
 
 
 static func is_on_wall(sim: Sim, thing: Dictionary) -> bool:
@@ -89,7 +80,7 @@ static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 	var level := sim.terrace_of(tile)
 	if Content.ROOM_RECTS.has(level):
 		var r := Content.rect_of(level)
-		if r.has_point(tile + Rims.SIDES[turn]) or Loft.is_deck(sim.state.home):
+		if r.has_point(tile + Rims.SIDES[turn]):
 			return ""
 		var side: String = ["back", "right", "front", "left"][turn]
 		var across := turn % 2 == 0
@@ -98,9 +89,7 @@ static func wall_at(sim: Sim, tile: Vector2i, turn: int) -> String:
 		if turn in [2, 3]:  # Those two are drawn from the other end.
 			along = -along
 		if side == "right":
-			return "door" if Room.DOOR_ROW.has(level) and tile.y - r.position.y == Room.DOOR_ROW[level] else "wall"
-		if side == "left" and House.side_door_here(sim) == tile:
-			return "door"
+			return "door" if tile.y - r.position.y == Room.DOOR_ROW[level] else "wall"
 		var hole := RoomModels.window_of(side, long)
 		return "window" if hole != Vector2.ZERO and absf(along - RoomModels.window_at(side, long).x) < (hole.x + 0.24 + WIDE) * 0.5 else "wall"  # With its frame.
 	var line: Array = House.plan(sim).sides.get(Rims.line(tile, turn), [])

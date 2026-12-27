@@ -21,7 +21,7 @@ const HELLO := 20.0 * 3600.0  ## Whoever was away for less than this is waved to
 const ROOM := 10.0  ## Seconds nobody has said anything before a caption nobody asked for.
 const LEDGE := 0.3  ## Height differences above this are jumped.
 const STAYS := 40.0  ## Seconds an idea keeps its place when something newer comes up.
-const LEADS_TO := {"berg": "ice", "tide_home": "tide", "lump_home": "lump", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
+const LEADS_TO := {"berg": "ice", "tide_home": "tide", "pool_home": "pool", "dunes_home": "dunes", "burrows_home": "burrows", "beds_back": "beds"}  ## An idea at home, and the same one on the beach.
 const CAME_FOR := {"kin_stuff": "kin_find"}  ## The same, where the page In mind goes by the first name.
 const PASSING := ["ride", "wait", "rest", "show", "extra", "lift"]  ## Nothing is lost when these make way at once.
 const SKIPS := {"look": 14.0, "sky": 22.0, "wear": 26.0, "choose": 60.0}  ## Nice to try, but nobody has to. He moves on after this many seconds.
@@ -302,8 +302,6 @@ func _rethink() -> void:
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
-	if not game.sea_lumps.can_be_fetched():
-		_all = _all.filter(func(i: Dictionary) -> bool: return i.id not in ["lump", "lump_home"])
 	if game.travel.seated:  # Up here, where to go comes first, unless it has just brought them somewhere new.
 		var about_going := func(i: Dictionary) -> bool: return i.id in ["new_beach", "ride", "travel", "see", "see_again"] or i.id == "give" and idea.get("id", "") == "give"  # They came up to give it something.
 		_all = _all.filter(about_going) + _all.filter(func(i: Dictionary) -> bool: return not about_going.call(i))
@@ -480,7 +478,7 @@ func _goal_line(what: Dictionary, have: int) -> String:
 func points_at_crab() -> bool:
 	if not game.ideas_on or game.mode not in [game.Mode.HOME, game.Mode.SHORE] or game.hands.busy():
 		return false
-	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") in ["back", "bare_up", "full_up"] or (idea.get("id", "") in ["climb", "bare", "full"] and int(game.sim.state.visit.number) < 3)
+	return idea.get("id", "") in ["give", "travel"] or idea.get("id", "") in ["back", "bare_up"] or (idea.get("id", "") in ["climb", "bare"] and int(game.sim.state.visit.number) < 3)
 
 
 func _fill(text: String, about: Dictionary) -> String:
@@ -583,7 +581,7 @@ func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
 		return
 	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
+	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide"]:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
 	if not _is_early():
 		patience *= PATIENT
@@ -642,8 +640,6 @@ func _in_view() -> bool:
 	if game.view.global_position.distance_to(at) > game.view.global_position.distance_to(by) and game.screen_gap(by, game.view.unproject_position(at + Vector3(0, 0.2, 0))) < 40.0:
 		return false  # The player is in front of it.
 	if game.shore and game.shore.berg and Iceberg.hides(game.shore.to_local(at + Vector3(0, 0.4, 0)), game.shore.to_local(game.view.global_position)):
-		return false
-	if game.shore and not game.shore.shows_front(idea.at, game.view.global_position):
 		return false
 	if game.shore and (game.shore.hides(at + Vector3(0, 0.15, 0), game.view.global_position) or game.is_behind_us(at, game.view.global_position)):
 		return false
@@ -787,7 +783,7 @@ func lead() -> bool:
 	game.sound.play("chirp")
 	game.walker.go([_goal_tile() if not _path.is_empty() else _tile] as Array[Vector2i], true, func() -> void:
 		if game.shore and is_ashore(idea.get("at", "")):  # So that neither of us hides it.
-			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6, idea.at))
+			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6))
 	return true
 
 
@@ -804,7 +800,7 @@ func ask(line := false, chosen := false) -> void:
 	if _all.is_empty():
 		return
 	if line and game.mode == game.Mode.SHORE and idea.get("at", "") == "crab" and (_pick == 0 or chosen):  # It may be round the corner of a cave.
-		game.ashore.walk_home()
+		game.ashore.go_up()
 		return
 	if line and _go_far():
 		return
@@ -947,7 +943,7 @@ func _walk_there() -> bool:
 	var key := _key(idea)
 	var ground: Object = game.shore
 	game.walker.go([to] as Array[Vector2i], at not in WAYS_ON and not at.begins_with("spot:prints"), func() -> void:
-		if game.shore == ground and _key(idea) == key and not game.hud.is_open() and game._touches.is_empty():  # Never under their finger.
+		if game.shore == ground and _key(idea) == key and not game.hud.is_open():
 			show_it())
 	return true
 
@@ -970,8 +966,8 @@ func _walk_goal() -> Vector2i:
 func _nearest_open(to: Vector3) -> Vector2i:
 	var best: Vector2i = game.walker.tile
 	var near := INF
-	for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
-		for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
+	for x in range(-3, 10):
+		for y in range(-13, 7):
 			var t := Vector2i(x, y)
 			if game.open_at_home(t):
 				var gap := Vector2(_middle(t).x - to.x, _middle(t).z - to.z).length()
@@ -1002,9 +998,6 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
-	if game.showing.is_on():
-		game.showing.look_round()
-		return
 	if _in_view():
 		return
 	var to := Vector3.INF
@@ -1026,7 +1019,7 @@ func show_it() -> void:
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6, idea.at)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6)
 
 
 ## Turns the view to something in the garden that isn't his idea.
@@ -1063,7 +1056,7 @@ func _look_round_to(tile: Vector2i) -> bool:
 
 ## Whether an idea is about something on foot, off the crab.
 static func is_ashore(at: String) -> bool:
-	return at in ["pickup", "tile", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide", "lump"] or at.begins_with("spot:")
+	return at in ["pickup", "tile", "bartle", "nell", "ines", "olive", "secret", "path", "shell", "berg", "tide"] or at.begins_with("spot:")
 
 
 # --- For others to ask ------------------------------------------------------------------------------------------------

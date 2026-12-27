@@ -12,25 +12,13 @@ page is not about it.
 
 ## Next build
 
-New
-- There is more room on your crab, and the field at Grass Shoulder can grow.
-- Build large things a bit at a time: a rope walk, a water wheel, a large glasshouse and a second storey for your cottage.
-- Walls of glazed brick, and rooms that join a cottage by a door.
-- Go fishing: ashore, or in the open sea from your garden.
-- Things to make and do by hand: knitting for anybody, more pottery, flowers to arrange, tea for company, sea finds to clean and mend, and a tune for home.
-- An album for the silliest things animals do.
-- Grow the island's own trees from cuttings, and put things of your own ashore where you have cleared the ground.
-- Plants, shells and sea glass are good for more. Quilts and towels go on the washing line, and furniture comes in more sizes.
-- Wood and stone have weight. Make a backpack, and a storehouse with room.
-- Animals who watch you work may start to help.
-
-Changed
-- In the fields and beds, a touch plants one seed. A button beside it plants the rest.
-- Begin a storehouse, a saw or a kiln with what you have, and fill it as you find more.
+A small one, with a single mend. Everything else is as it was in the last build, and your home is untouched.
 
 Fixed
-- Hills and rocks no longer hide you on the beaches.
-- If a friend has a different version of the game, you are both told.
+- The game no longer closes when you turn on "Let friends visit".
+
+Please try
+- Turn on "Let friends visit", then visit each other from two iPhones. We haven't tried that on real phones since the mend, so tell us how it goes. You both need this version.
 
 ## 20261226.1118
 

@@ -62,11 +62,9 @@ var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
 var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
-var beside_bubble := Callable()  ## (at): whether a touch while somebody is talking was for a button beside them (play/album.gd).
 var player_head := func() -> Rect2: return Rect2()  ## Where that is on the screen, or nothing.
 var _goal_laid := []  ## What _goal_wide was worked out for.
 var _goal_wide := 0.0
-var lifted := 0.0  ## How much higher words stand while there are two buttons under them (play/pastimes.gd).
 var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
 var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
@@ -184,8 +182,6 @@ func lay_over_cloth(what: Control) -> void:
 
 func _touch_outside(sheet: int) -> void:
 	if _sheet and _sheet.get_instance_id() == sheet and _outside.is_valid():
-		if has_bubble() and beside_bubble.is_valid() and beside_bubble.call(touched_at):
-			return
 		_outside.call()
 
 
@@ -274,7 +270,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, lifted)))  # Over the button that closes it, too.
+	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, under - 56.0))  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
@@ -901,16 +897,12 @@ func _bubble_room() -> Rect2:
 
 
 ## `note` is a smaller line under the question, such as that it is asked only once.
-## With `beside`, that many go next to each other, all but the last.
-func open_choice(question: String, options: Array, outside := Callable(), note := "", beside := 1) -> void:
+func open_choice(question: String, options: Array, outside := Callable(), note := "") -> void:
 	var parts := [_line(question)] + ([_line(note, 16, THREAD)] if note != "" else [])
 	for o: Array in options:
 		var answer := _answer(o[0], o[1])
 		answer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		parts.append(answer)
-	if beside > 1:
-		var from := parts.size() - options.size()
-		parts = parts.slice(0, from) + [_side_by_side(parts.slice(from, -1), beside), parts[-1]]
 	_open(parts, outside if outside.is_valid() else _way_out(options))
 
 

@@ -11,8 +11,8 @@ const STILL := 12.0  ## Points a finger may move in that time.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
-	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "short_bench": "wood", "long_bench": "wood", "lantern": "stone", "washing_line": "wood", "short_washing_line": "wood", "long_washing_line": "wood", "water_bowl": "stone",
-	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "small_rug": "cloth", "large_rug": "cloth", "table": "wood", "long_table": "wood", "hammock": "cloth",
+	"low_wall": "stone", "steps": "stone", "little_boat": "wood", "keepsake_shelf": "wood", "low_shelf": "wood", "tall_shelf": "wood", "wide_shelf": "wood", "tea_dresser": "wood", "tarp_shelter": "wood", "bench": "wood", "lantern": "stone", "washing_line": "wood", "water_bowl": "stone",
+	"flat_stone": "stone", "path": "stone", "fence": "wood", "pot": "stone", "rug": "cloth", "table": "wood", "hammock": "cloth",
 	"sewing_basket": "cloth", "knitting_basket": "cloth", "mending_tray": "wood", "fire_ring": "stone",
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "guest_book": "wood", "patchwork": "cloth", "patchwork_cushion": "cloth",
@@ -159,10 +159,9 @@ func thing_at(at: Vector2) -> Dictionary:
 			near = one[1]
 	gap_to_thing = near if not best.is_empty() else INF
 	if best.is_empty() and tile != null and (shut.size() < 2 or shut[1] != tile):
-		if not UnderGlass.is_overhead(sim, tile):  # Beneath pots that hang there is only the ground.
-			best = sim.plant_at(tile)
-			if best.is_empty():
-				best = sim.item_at(tile)
+		best = sim.plant_at(tile)
+		if best.is_empty():
+			best = sim.item_at(tile)
 		if best.is_empty():
 			best = sim.item_at(tile, true)
 		if best.is_empty():
@@ -242,7 +241,7 @@ func step(dt: float) -> void:
 ## another that stands there already: turned the same way, and in its colour if it is made new.
 func take_out(how: String, id: String, like := {}) -> bool:
 	if how == "made":
-		if not game.sim.make(id, like.get("other", false) if like.has("id") else null):  # Another like it is of the same.
+		if not game.sim.make(id):
 			return false
 		if like.get("skin") != null:
 			for i in int(game.content.objects[id].get("gives", 1)):
@@ -254,11 +253,11 @@ func take_out(how: String, id: String, like := {}) -> bool:
 	match how:
 		"seed": mesh = PlantModels.body(id, 0, true)
 		"potted": mesh = PlantModels.body(id, int(MakeSpace.next_potted(game.sim, id).stage))
-		"gift", "dye": mesh = PlantModels.gift(Tea.plant_of(id)) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
+		"gift", "dye": mesh = PlantModels.gift(id) if id != Wardrobe.OWN else ObjectModels.whole("water_bowl", "")
 		"dish": mesh = FoodModels.bowl(id)
 		"garment": mesh = game.dressing.in_hand(int(id))
 		"keepsake": mesh = FoodModels.keepsake(id)
-		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(PartBuilt.shown(id, Stages.built(game.sim.next_stored(id))), FurnitureModels.dye_of(game.sim.next_stored(id)))
+		_: mesh = SewingModels.stored(game.sim, id) if SewingModels.has(id) else ObjectModels.whole(id, FurnitureModels.dye_of(game.sim.next_stored(id)))
 	var part: MeshInstance3D = game.look.put_mesh(mesh, node)
 	if fresh:  # Pale, like unfired clay, until it has been put together.
 		part.set_instance_shader_parameter("ghost", 1.0)
@@ -424,7 +423,7 @@ func _places_for(job: Dictionary) -> Array:
 			if crew.size() > 1:
 				if not Groups.fits(game.sim, job.way, _moves_to(job, crew, t)):
 					continue
-			elif not (game.sim.can_plant(t, job.uid, job.id) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
+			elif not (game.sim.can_plant(t, job.uid) if job.plant else game.sim.can_place(job.id, t, job.turn, job.uid)):
 				continue
 			out.append(t)
 			if not job.plant and House.is_across(game.sim, game.sim.cells(job.id, t, job.turn)):
@@ -515,10 +514,7 @@ func _carry(dt: float) -> void:
 	if best != null:
 		job.turn = best[1]
 		best = best[0]
-	var aloft: Variant = _pot_overhead(job) if job.plant else null
-	if aloft != null:
-		best = aloft
-	for t: Vector2i in job.fits if not job.has("rims") and not job.on_wall and aloft == null else []:
+	for t: Vector2i in job.fits if not job.has("rims") and not job.on_wall else []:
 		var p: Vector3 = game.home.tile_middle(t) + Vector3(half.x, 0, half.y)
 		var s: float = Vector2(p.x - hang.x, p.z - hang.z).length() + absf(p.y - hang.y) * 0.8 + game.space.cost(job, t) + (game.space.LAST if job.across.has(t) else 0.0)
 		if s < score:
@@ -532,7 +528,7 @@ func _carry(dt: float) -> void:
 	if not wall.is_empty():
 		rest = game.on_walls.rest(best, job.turn) - Vector3(Rims.SIDES[job.turn].x, 0, Rims.SIDES[job.turn].y) * OnWalls.OUT
 	elif best != null:
-		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45) if aloft == null else game.home.soil_at(best)
+		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45)
 	_swing(job, rest, dt)
 	node.position = job.at + Vector3(0, (0.04 if job.on_wall else 0.85) * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
 	var yaw := node.rotation.y if job.plant else lerp_angle(node.rotation.y, -job.turn * PI * 0.5, 1.0 - exp(-dt * 12.0))
@@ -683,19 +679,6 @@ func _carry_gift(dt: float) -> void:
 	_patch.visible = false
 
 
-## The pot that hangs where the finger is, which stands over quite other ground than it seems to.
-func _pot_overhead(job: Dictionary) -> Variant:
-	var near := 46.0
-	var out: Variant = null
-	for t: Vector2i in job.fits:
-		if UnderGlass.is_overhead(game.sim, t):
-			var gap: float = game.screen_gap(game.home.to_global(game.home.soil_at(t)), finger - Vector2(0, ABOVE))
-			if gap < near:
-				near = gap
-				out = t
-	return out
-
-
 ## Once a present has been taken, or not, the view goes back to where it was, unless the player has turned it since.
 func _look_away(dt: float) -> void:
 	if _faced_from == INF or carrying.get("how", "") in ["gift", "dish"]:
@@ -741,7 +724,7 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
-	if job.how == "stored" and job.id in Shelf.CLAY + Shelf.LATER and _on_a_shelf(job):
+	if job.how == "stored" and job.id in Shelf.CLAY and _on_a_shelf(job):
 		return
 	game.on_walls.settle(job)
 	var sim: Sim = game.sim
@@ -996,8 +979,6 @@ func _why_not(job: Dictionary) -> String:
 			return hints.indoors_house
 		if game.content.layer_of(job.id) in [Content.LAND, Content.SURFACE] or job.id == Land.SEED:
 			return hints.indoors_ground
-	if job.plant and job.id in Cuttings.IN_WATER:
-		return game.words.cuttings.water
 	if job.id == Land.SEED:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
@@ -1064,9 +1045,9 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		return false
 	for where: Vector2 in [at, finger]:
 		var under := thing_at(where)
-		if job.how == "keepsake" and under.get("id") not in Shelf.TABLES and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
+		if job.how == "keepsake" and under.get("id") != "table" and game.uses.given(under, job.how, job.id):  # Rather than a table near it.
 			return true
-		var table: Dictionary = under if under.get("id") in Shelf.TABLES and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
+		var table: Dictionary = under if under.get("id") == "table" and game.uses.takes(under, job.how, job.id) else game.uses.table_at(where, job.how)
 		if not table.is_empty():
 			return game.uses.lay(table, job.how, job.id)
 		if not under.is_empty() and not under.has("stage") and (game.uses.given(under, job.how, job.id) or game.furniture.given(under, job.how, job.id)):

@@ -13,19 +13,15 @@ const SEATS := {
 const POOL := "green_pool"
 const FAR_ROWS := 3  ## Rows of open sea past the edge of the grid that swimmers may use.
 const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9,
-	"sea_daisy": 0.27, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8, "boronia": 0.72, "white_boronia": 0.72, "beach_hibiscus": 1.72, "tea_tree": 1.60}
-const IN_FRONT := {"coast_rosemary": 0.32, "beach_hibiscus": 0.66, "tea_tree": 0.30}  ## How far forward, where the honeyeaters have the top.
+	"sea_daisy": 0.27, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8}
+const IN_FRONT := {"coast_rosemary": 0.32}  ## How far forward, where the honeyeaters have the top.
 
 ## What there is to sit on in the garden: [kind, where on the thing, which way to face]. bowl is the rim of a fish bowl, basin the
 ## water in a rock pool, up to the ankles. A shelter has a sill at its
 ## door, which only those who would live there use. A hive has a flower's worth of coming and going in front of its door.
 const ON_THINGS := {"perch_post": [["perch", Vector3(0, 1.225, 0), 0.6]], "washing_line": [["perch", Vector3(-1.38, 1.77, 0), 0.6], ["perch", Vector3(1.38, 1.77, 0), 0.6]],
-	"short_washing_line": [["perch", Vector3(-0.88, 1.77, 0), 0.6], ["perch", Vector3(0.88, 1.77, 0), 0.6]], "long_washing_line": [["perch", Vector3(-1.88, 1.77, 0), 0.6], ["perch", Vector3(1.88, 1.77, 0), 0.6]],
 	"fish_bowl": [["bowl", Vector3(-0.31, 0.755, -0.10), 1.26]], "rock_pool": [["basin", Vector3(-0.17, 0.135, -0.15), 0.5]], "beehive": [["flowers", Vector3(0.16, 0.66, 0.50), PI]],
 	"reed_nest": [["nest_door", Vector3(0, 0.655, 0.36), 0.2]], "bark_hollow": [["hollow_door", Vector3(0, 0.735, 0.38), 0.2]], "sandstone_bank": [["bank_door", Vector3(-0.17, 0.515, 0.33), 0.2]]}
-
-## The same on a grown plant. A mangrove in the pond has mud between its roots, and a root to fish from.
-const ON_PLANTS := {"mangrove": [["basin", Vector3(0.10, 0.02, 0.20), 0.5], ["bowl", Vector3(-0.21, 0.56, 0.10), 0.9]]}
 
 
 static func seat(kind: String, at: Vector3, yaw := 0.0) -> Dictionary:
@@ -42,7 +38,6 @@ static func of(beach: Shore) -> Array:
 		out.append(seat(s[0], s[1], s[2] if s.size() > 2 else 0.0))
 	if beach.place == Dunes.PLACE:
 		out.append_array(SwampView.seats(beach))
-	out.append_array(beach.own_seats)
 	return out + of(beach.aside) if beach.aside else out
 
 
@@ -113,10 +108,6 @@ static func home_seats(home: Home, sim: Sim) -> Array:
 	for plant: Dictionary in sim.state.home.plants:
 		if int(plant.stage) >= 2 and FLOWERS.has(Crosses.like(plant.id)) and home.things.has(int(plant.uid)):
 			out.append(_on_thing("flowers", plant, home, Vector3(0, FLOWERS[Crosses.like(plant.id)], IN_FRONT.get(plant.id, 0.0)), randf() * TAU))
-	for plant: Dictionary in sim.state.home.plants:
-		if sim.is_grown(plant) and home.things.has(int(plant.uid)):
-			for s: Array in ON_PLANTS.get(plant.id, []):
-				out.append(_on_thing(s[0], plant, home, s[1], s[2]))
 	for item: Dictionary in sim.state.home.items:
 		if not ON_THINGS.has(item.id) or not home.things.has(int(item.uid)):
 			continue

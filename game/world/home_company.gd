@@ -3,9 +3,9 @@ extends RefCounted
 ## The animals at home: where each perches, basks or drinks. world/home.gd shows the ground and the things.
 
 ## Where the bat hangs from other lines: close to a post, clear of the pictures and flags.
-const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "short_photo_line": Vector3(0.69, 2.08, 0.0), "long_photo_line": Vector3(1.69, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
+const LINE_ENDS := {"photo_line": Vector3(1.19, 2.08, 0.0), "bunting": Vector3(1.24, 2.07, 0.0)}
 ## Where the gull's feet go, the best first.
-const PERCHES := {"perch_post": Vector3(0, 1.225, 0), "washing_line": Vector3(-1.38, 1.77, 0), "short_washing_line": Vector3(-0.88, 1.77, 0), "long_washing_line": Vector3(-1.88, 1.77, 0), "flag": Vector3(-0.37, 2.62, 0), "scarecrow": Vector3(0.40, 1.10, 0)}
+const PERCHES := {"perch_post": Vector3(0, 1.225, 0), "washing_line": Vector3(-1.38, 1.77, 0), "flag": Vector3(-0.37, 2.62, 0), "scarecrow": Vector3(0.40, 1.10, 0)}
 
 var home: Home
 var _basking := -1  ## The flat stone the water dragon has taken.
@@ -234,10 +234,10 @@ func _commute(node: Node3D, dt: float, watcher: Vector3, night: bool) -> void:
 ## Where the flying fox holds on: the end of the bar at one end of the washing line.
 func _roost() -> Transform3D:
 	for item: Dictionary in home.sim.state.home.items:
-		if Sizes.kind(item.id) == "washing_line" and home.things.has(int(item.uid)):
+		if item.id == "washing_line" and home.things.has(int(item.uid)):
 			home._sits_on = int(item.uid)
 			var line: Node3D = home.things[int(item.uid)]
-			return line.transform * Transform3D(Basis(), Vector3(ObjectModels.LINES[item.id][0], 1.557, 0.21))
+			return line.transform * Transform3D(Basis(), Vector3(1.38, 1.557, 0.21))
 	for item: Dictionary in home.sim.state.home.items:
 		if item.id == "arbour" and home.things.has(int(item.uid)):
 			home._sits_on = int(item.uid)

@@ -7,7 +7,7 @@ extends RefCounted
 
 const KINDS := {
 	"bathroom": ["bath_tub", "washstand"],
-	"bedroom": ["bed", "bed_roll", "canopy_bed", "hammock"],
+	"bedroom": ["bed", "bed_roll", "hammock"],
 	"living_room": ["sofa", "armchair", "rocking_chair"],
 	"kitchen": ["stove", "bread_oven", "kitchen_counter", "pantry"],
 }
@@ -21,7 +21,7 @@ static func of(sim: Sim, tile: Vector2i) -> String:
 		if not item.has("tile") or not tiles.has(Sim.tile_of(item)):
 			continue
 		for kind: String in KINDS:
-			if Sizes.kind(item.id) in KINDS[kind] and kind != found:
+			if item.id in KINDS[kind] and kind != found:
 				if found != "":
 					return ""
 				found = kind
