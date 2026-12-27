@@ -55,6 +55,8 @@ func _ready() -> void:
 	if apple:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
+		if OS.is_stdout_verbose():
+			apple.ask("new_lock", {"id": "check"})
 
 
 func can() -> bool:
@@ -150,13 +152,16 @@ func _on_apple(event: Dictionary) -> void:
 			if is_instance_valid(_page) and _page == game.hud._sheet:
 				_again.call()
 		"keeping":
-			_was_kept(event.get("ok") == true)
+			_was_kept(Friends.yes(event.get("ok")))
 		"shared", "share_failed":
 			if _filing:
 				_filing = false
 				_filed(event.e == "shared" and event.get("done", false))
 		"file":
 			_from_file(event)
+		"crafted":
+			if event.get("id") == "check":
+				print("Lock from Apple: ", "yes" if Friends.yes(event.get("ok")) and event.get("shut") is String else "no")  # And for this.
 		"kept_changed":
 			if event.why == "full":
 				told_full = true
