@@ -12,6 +12,10 @@ page is not about it.
 
 ## Next build
 
+- Painted cups turn up sooner, and say what their date is about.
+
+## 20261227.643
+
 New
 - There is more room on your crab, and the field at Grass Shoulder can grow.
 - Build large things a bit at a time: a rope walk, a water wheel, a large glasshouse, a second storey for your cottage, a bath house and a sailing boat.
