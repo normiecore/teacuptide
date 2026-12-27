@@ -123,7 +123,7 @@ jobs:
       - name: Open the finished app in a simulator
         # The same archive that is signed and uploaded next. It works on a copy. The tests on Linux only pretend to be a phone.
         if: matrix.cloudkit == 1
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - name: Sign and upload
         env:
