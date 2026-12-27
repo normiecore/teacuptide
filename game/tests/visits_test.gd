@@ -288,9 +288,9 @@ func test_no_room() -> void:
 
 
 func test_too_many() -> void:
-	for i in 20:
+	for i in Visits.PLACES + 8:
 		Visits.add_pal(ann, Visits.new_code(), "n_wren", NOW)
-	check(Visits.pals(ann).size() == Visits.PLACES, "twelve and no more")
+	check(Visits.pals(ann).size() == Visits.PLACES, "fifty and no more")
 	check(Visits.called(ann, Visits.pals(ann)[1]) == "the other Wren", Visits.called(ann, Visits.pals(ann)[1]))
 
 
