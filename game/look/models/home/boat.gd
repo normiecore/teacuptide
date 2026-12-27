@@ -104,7 +104,7 @@ static func _hull(m: MeshKit) -> void:
 		func(v: float, _u: float, p: Vector3) -> Color:
 			var plank := roundi(v * rows) / 2 - STRAKES
 			var up := plank if plank >= 0 else -plank - 1
-			var c: Color = [FOOT, FOOT, SLIP, SLIP, GLAZE][up]
+			var c: Color = [FOOT, FOOT, SLIP, GLAZE, GLAZE][up]
 			return c.darkened(0.05 + 0.05 * sin(p.x * 9.0 + up * 2.1)))
 	for i in 5:  # The flat stern.
 		var a := _skin(0.0, i / 5.0)
