@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  issues: read  # To see whether there is a hold.
 
 concurrency:
   group: friends-beta
@@ -34,4 +35,9 @@ jobs:
       VALUE: ${{ inputs.value }}
     steps:
       - uses: actions/checkout@v7
+      - name: Sending is not on hold
+        if: inputs.step == 'send'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_hold.py "$VALUE"
       - run: python3 scripts/friends_beta.py "$STEP" "$VALUE"
