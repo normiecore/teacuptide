@@ -91,6 +91,7 @@ if (/^[A-Z0-9]{12}$/.test(code)) {
 
 # The script takes the invitation's code along. Without it a touch on the link still gets there, but the code is left behind.
 ON = """<link rel="canonical" href="{to}">
+<meta name="robots" content="noindex">
 <script>location.replace("{to}" + location.hash)</script></head><body>
 <p>This page has moved to <a href="{to}">teacuptide.com</a>.</p>
 <script>document.querySelector("a").href += location.hash</script></body></html>
@@ -110,9 +111,14 @@ def words(text):
     return text.replace("apple.com/legal/privacy", '<a href="https://www.apple.com/legal/privacy/">apple.com/legal/privacy</a>')
 
 
+def canonical(name, head):
+    """Says which address is the real one, for search engines. The page answers at www and with .html as well."""
+    return head.replace("<link rel", f'<link rel="canonical" href="{SITE}/{name}">\n<link rel', 1)
+
+
 def privacy():
     data, on = json.loads((GAME / "data/privacy.json").read_text()), switches()
-    out = [HEAD.format(title="Teacup Tide privacy policy"), "<h1>Teacup Tide privacy policy</h1>", f"<p>Last updated {data['updated']}</p>",
+    out = [canonical("privacy", HEAD.format(title="Teacup Tide privacy policy")), "<h1>Teacup Tide privacy policy</h1>", f"<p>Last updated {data['updated']}</p>",
            "<p>This is for the iPhone game Teacup Tide, made by the developer named on its App Store page. The same words are in the game, in Settings, under Privacy.</p>"]
     for part in data["parts"]:
         if on.get(part.get("when", ""), True):
@@ -126,7 +132,7 @@ def privacy():
 
 
 def support():
-    out = [HEAD.format(title="Help with Teacup Tide"), "<h1>Help with Teacup Tide</h1>",
+    out = [canonical("support", HEAD.format(title="Help with Teacup Tide")), "<h1>Help with Teacup Tide</h1>",
            f'<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a>. Tell us which iPhone you have and the version shown at the bottom of Settings, and we will write back.</p>']
     for asked, answer in SUPPORT:
         out += [f"<h2>{html.escape(asked, quote=False)}</h2>", f"<p>{words(answer)}</p>"]
