@@ -10,6 +10,10 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+- Painted cups turn up sooner, and say what their date is about.
+
 ## 20261227.643
 
 New
