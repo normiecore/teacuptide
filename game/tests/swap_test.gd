@@ -12,7 +12,7 @@ var now := 1766700000.0
 
 func _initialize() -> void:
 	OS.add_logger(ears)
-	for test: String in ["agree", "change_takes_it_back", "late_words", "too_much", "deal_twice", "not_what_was_said", "gone_meanwhile", "put_right_later", "the_very_one", "many_in_doubt", "nonsense", "a_full_satchel", "mended"]:
+	for test: String in ["agree", "change_takes_it_back", "late_words", "too_much", "deal_twice", "not_what_was_said", "gone_meanwhile", "put_right_later", "the_very_one", "built_on", "many_in_doubt", "nonsense", "a_full_satchel", "mended"]:
 		var before := failures.size()
 		call("test_" + test)
 		check(ears.mistakes.is_empty(), "the game stumbles: " + ", ".join(ears.mistakes))
@@ -185,6 +185,19 @@ func test_put_right_later() -> void:
 	var gone := home({})
 	gone.state.swaps = a.state.swaps.duplicate(true)
 	check(Swap.settle(gone, air({"id": off.id}.merged(Swap.gift_for(b, off.id))), {}) != null and int(gone.state.bag.materials.glass) == 1, "even if it is gone")
+
+
+## A cottage somebody has built on is seen and swapped as tall as it is.
+func test_built_on() -> void:
+	var a := home({}, {}, ["cottage"])
+	var b := home({}, {"glass": 5})
+	a.state.bag.stored_items[0].merge({"built": 4, "given": {"copper_crab": 1}})
+	var s := ready(a, b)
+	check(int(s[1].theirs[0].get("built", 1)) == 4, "the other one sees how tall it is")
+	var off: Dictionary = s[0].set_off(a, now)
+	check(s[1].close_deal(b, air(off.words), now), "it is swapped")
+	var got: Array = b.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id == "cottage")
+	check(got.size() == 1 and Stages.built(got[0]) == 4 and Stages.given(got[0], "copper_crab") == 1, "and as tall with whoever has it now: %s" % [got])
 
 
 ## While a swap is in doubt he makes another pot, and somebody gives him another arch. Those aren't what he swapped away.

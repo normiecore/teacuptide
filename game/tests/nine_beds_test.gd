@@ -96,7 +96,7 @@ func in_the_dunes() -> void:
 		s.fields = {"plough": true, "at": {HERE: {"rows": 1, "beds": {}}}}
 		s.revive = {HERE: {"step": 0, "since_utc": null, "planted": {}}}
 		s.places.dunes = {"visits": 1}
-		s.steps_seen = Homes.full(main.content).steps_seen)
+		s.steps_seen = Homes.seen_all(main.content))
 	await down()
 	await wait(2.0)
 	main.walker.enter(Vector2i(7, -4), main.shore.at, main.shore.can_walk)
@@ -121,7 +121,10 @@ func case_dig_up_lies_beside_it() -> void:
 	sim.state.bag.seeds = {"sea_daisy": 5}
 	main.beds._spot = "plot_4"
 	main.beds.act({"kind": "seed", "id": "sea_daisy"})
-	check(Revive.planted(sim, HERE).size() == 5 and Revive.planted(sim, HERE).has("plot_4"), "one seed is sown all along here too")
+	check(Revive.planted(sim, HERE).keys() == ["plot_4"] and int(sim.state.bag.seeds.sea_daisy) == 4, "one seed goes in where it was meant")
+	check(main.beds.can_sow_on(HERE, "plot_4"), "there is more of it, and room")
+	main.beds.sow_on(HERE, "plot_4")
+	check(Revive.planted(sim, HERE).size() == 5 and not sim.state.bag.seeds.has("sea_daisy"), "and the rest of them with the button")
 	sim.state.bag.seeds = {"sea_daisy": 2}
 	Fields.sow_row(sim, HERE, 0, "sea_daisy", now)
 	for each: Array in [[main.beds, "plot_4", func() -> Dictionary: return Revive.planted(sim, HERE)], [main.field, "0_0", func() -> Dictionary: return Fields.beds(sim, HERE)]]:

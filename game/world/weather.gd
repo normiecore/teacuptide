@@ -254,6 +254,7 @@ func step(dt: float) -> void:
 	mist = move_toward(mist, float(kind == "mist"), rate)
 	var still: bool = game.less_motion()
 	wind = move_toward(wind, _breeze() if (kind == "breeze" or stormy) and not still else 1.0, rate)
+	_turn_vanes(dt)
 	_shower(dt, ashore)
 	_dry(dt)
 	_tell_shaders()
@@ -387,6 +388,16 @@ func _look_at_ground() -> bool:
 	return true
 
 
+## The rain leans the way that the wind blows, and a vane points to where it comes from, never quite still.
+func _turn_vanes(dt: float) -> void:
+	for vane: Node3D in get_tree().get_nodes_in_group("wind_vanes"):
+		if vane.is_visible_in_tree():
+			var time: float = game.time()
+			var house: Node3D = vane.get_parent()
+			var from := PI - 0.4 - house.rotation.y + (0.10 + 0.22 * (wind - 1.0)) * (sin(time * 0.7) + 0.5 * sin(time * 1.9))
+			vane.rotation.y = lerp_angle(vane.rotation.y, from, 1.0 - exp(-dt * 1.5 * wind))
+
+
 ## The eaves of whatever has a roof, for the last drops of a shower.
 func _hang_drips() -> void:
 	var ends := _eaves()
@@ -411,9 +422,9 @@ func _eaves() -> Array:
 			"hut": [[Vector3(-1.28, 1.78, 1.26), Vector3(1.28, 1.78, 1.26)], [Vector3(-1.28, 1.78, -1.26), Vector3(1.28, 1.78, -1.26)]],
 			"cottage": [[Vector3(-1.78, 1.76, 1.34), Vector3(1.78, 1.76, 1.34)], [Vector3(-1.78, 1.76, -1.34), Vector3(1.78, 1.76, -1.34)]],
 		}.get(item.id, [])
-		var at := home.rest_of(item)
+		var at := home.rest_of(item).translated_local(Vector3(0, BuildModels.lift(item), 0))
 		for e: Array in edges:
-			out.append([at * (e[0] as Vector3), at * (e[1] as Vector3), at.origin.y + 0.02])
+			out.append([at * (e[0] as Vector3), at * (e[1] as Vector3), at.origin.y - BuildModels.lift(item) + 0.02])
 	return out
 
 

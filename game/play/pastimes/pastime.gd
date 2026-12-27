@@ -96,6 +96,12 @@ func next_step() -> Dictionary:
 	return {}
 
 
+## Something else that can be done now, on a quieter button over that one: {say, do}, or nothing. It never leaves, and it is
+## never the only thing there is to do.
+func also() -> Dictionary:
+	return {}
+
+
 ## What the way out is called. It never does anything else.
 func way_out() -> String:
 	return game.words.what_next.get(id, {}).get("out", game.words.what_next.out)

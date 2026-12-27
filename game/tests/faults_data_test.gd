@@ -157,7 +157,8 @@ func read_screen(where: String) -> void:
 ## everything there is to give is given.
 func case_every_thing_touched_and_given_reads_well() -> void:
 	await open_home(Homes.full(sim.content))
-	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
+	var doors: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["hut", "cottage"])  # Last, because they lead out of the garden.
+	for thing: Dictionary in sim.state.home.items.filter(func(i: Dictionary) -> bool: return i not in doors) + sim.state.home.plants + doors:
 		thing.from_place = "green_pool"
 		for i in 4:
 			main._touch_thing(thing)
@@ -213,8 +214,7 @@ func case_what_is_said_of_a_small_crab_reads_well() -> void:
 	for id: String in sim.content.plants:
 		for i in 6:
 			sim.state.bag.gifts[id] = 1
-			var at := on_screen(p.node.global_position)
-			check(main.crabs.fed(id, at, at), "it takes %s" % id)
+			check(main.crabs.feed(main.crabs.at_home, p, id), "it takes %s" % id)  # Not by touch: in a full home another may sit in front of it.
 			read_screen("feeding it %s" % id)
 	await open_home()
 
@@ -267,7 +267,7 @@ func case_any_name_at_all_is_said_as_it_was_typed() -> void:
 				var text: String = main.words.guide[id].get(how, "")
 				if "{crab}" not in text:
 					continue
-				main.nipper.say(main.nipper._fill(text, {"words": {"thing": "taro", "gift": "lime", "place": "Long Sand", "animals": "an animal", "when": "tomorrow", "moved": "an animal has", "who": "A gull", "wants": "a perch", "drop": "drops by"}, "have": 1, "need": 2}))
+				main.nipper.say(main.nipper._fill(text, {"words": {"thing": "taro", "gift": "lime", "place": "Long Sand", "animals": "an animal", "when": "tomorrow", "moved": "an animal has", "who": "A gull", "wants": "a perch", "drop": "drops by", "where": "at the back"}, "have": 1, "need": 2}))
 				var said: String = main.hud.toast_text()
 				check((name in said or shown in said) and (name.contains("{") or not said.contains("{")), "\"%s\" is said in guide.%s.%s: \"%s\"" % [name, id, how, said])
 		sim.state.bag.gifts["taro"] = 1
@@ -333,7 +333,7 @@ func case_butterflies_wait_for_a_washing_line() -> void:
 	sim.by_night = false
 	Tides.of(sim).merge({"now": "butterflies", "done": false}, true)
 	check(Tides.waiting(sim) == "butterflies", "they come where there is washing")
-	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "washing_line")
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Sizes.kind(i.id) != "washing_line")
 	check(Tides.waiting(sim) == "", "and not where there is none")
 	Tides.of(sim).now = "boot"
 	check(range(40).all(func(i: int) -> bool: return Tides.draw(sim, main.clock.now() + i * 86400.0) != "butterflies"), "nor are they next")

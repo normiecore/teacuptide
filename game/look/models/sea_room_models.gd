@@ -188,6 +188,44 @@ static func face() -> ArrayMesh:
 	return mesh
 
 
+const SPRING := Vector3(1.36, 0.0, 0.06)  ## Where the fresh water stands, on the dry side.
+const SPRING_DEEP := 0.24
+
+
+## A ring of stones on the floor with clear water in it, for whoever came from a river or a pool.
+static func spring() -> ArrayMesh:
+	return SeaCupModels._keep("sea_spring", func(m: MeshKit) -> void:
+		m.surf(20, 3, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * v * 0.52, 0.05, sin(u * TAU) * v * 0.45), Color("8fb0a2"), true, false)
+		for i in 13:
+			var a := i * TAU / 13.0
+			var s := 0.125 + 0.025 * sin(i * 2.7)
+			m.ball(Vector3(cos(a) * 0.60, s * 0.95, sin(a) * 0.52), Vector3(s * 1.25, s * 1.15, s), m.vary(Color("b9b1a4"), 0.08), 11, 8, 0.05)
+		for i in 5:
+			var a := i * TAU / 5.0 + 0.4
+			m.tuft(Vector3(cos(a) * 0.74, 0.02, sin(a) * 0.64), 5, 0.20, Color("3f7d55"), Color("b6c95e"), 0.03, 0.4))
+
+
+static func spring_water() -> ArrayMesh:
+	return SeaCupModels._keep("sea_spring_water", func(m: MeshKit) -> void:
+		m.surf(28, 5, func(u: float, v: float) -> Vector3: return Vector3(cos(u * TAU) * v * 0.55, 0.205, sin(u * TAU) * v * 0.47),
+			func(_u: float, v: float, _p: Vector3) -> Color: return Color("3fa9a4").lerp(Color("a5e0d6"), smoothstep(0.75, 1.0, v)), true, false))
+
+
+## Roots that a mangrove would send down, at the left of the water, once somebody from the river lives in it.
+static func roots() -> ArrayMesh:
+	return SeaCupModels._keep("sea_roots", func(m: MeshKit) -> void:
+		for i in 9:
+			var x := -2.55 + 0.17 * i + 0.05 * sin(i * 5.0)
+			var z := -2.6 - 0.5 * fposmod(i * 0.37, 1.0)
+			var out := 0.35 * sin(i * 2.1)
+			m.tube([Vector3(-2.7 + 0.10 * i, 4.6, z - 0.3), Vector3(x - 0.15, 3.0 + 0.2 * sin(i * 1.7), z), Vector3(x + out * 0.5, 1.5, z + 0.1), Vector3(x + out, bed_at(x + out, z) - 0.05, z + 0.2)],
+				[0.075, 0.058, 0.044, 0.036], m.vary(Color("b07f5c"), 0.08), 7, 12)
+		for i in 10:
+			var x := -2.2 + 0.24 * i
+			var z := -2.1 - 0.7 * fposmod(i * 0.61, 1.0)
+			m.tube([Vector3(x, bed_at(x, z) - 0.05, z), Vector3(x + 0.03, bed_at(x, z) + 0.22 + 0.10 * sin(i * 3.0), z)], [0.030, 0.012], Color("b98d66"), 5, 1))
+
+
 static func make_all() -> void:
 	for each: Callable in [barnacle, whorl, ground, back, garden]:
 		each.call()

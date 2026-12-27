@@ -119,6 +119,8 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "shell", "shell")
 	if sim.walked_in == "" and Tides.waiting(sim, "find") != "":
 		_add(out, "tide", "tide")
+	if sim.walked_in == "" and SeaFinds.is_ashore(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+		_add(out, "lump", "lump")
 	if place == "river_mouth":
 		if not sim.state.people.has("bartle"):
 			_add(out, "bartle", "bartle")
@@ -165,13 +167,21 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		var when := in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))
 		var next := sim.full_nearby(now) if sim.seen("nudged") else ""  # Nor wait for it, with a full beach round the corner.
 		_add(out, "bare_up" if sim.walked_in != "" else "bare", "crab", {"when": when if next == "" else "%s, and there's plenty at %s already" % [when, sim.content.place_in(next)]})
+	elif Carry.is_heavy(sim):
+		_add(out, "full_up" if sim.walked_in != "" else "full", "crab")
 	else:
 		_add(out, "back" if sim.walked_in != "" else "climb", "crab")
-	if short <= 0 and lying > 0:
+	if short <= 0 and lying > 0 and not Carry.is_heavy(sim):
 		_add(out, "extra", "pickup")
 
 
 ## Behind a beach things are counted afresh, so there it says where, or it looks as if what was found had been lost.
+## What something is to be packed for, as it is called in the middle of a sentence.
+static func _packed_for(sim: Sim) -> String:
+	var what: String = sim.state.along.what
+	return ("the " + (Wardrobe.about(what).get("name", what) if not sim.content.objects.has(what) else sim.content.name_of(what)) as String).to_lower()
+
+
 static func _add_gather(sim: Sim, out: Array, count: Dictionary) -> void:
 	if sim.walked_in == "":
 		_add(out, "gather", "pickup", {}, count)
@@ -187,7 +197,10 @@ static func _for_the_wheel(sim: Sim, place: String, out: Array) -> void:
 	for kind: String in cost:
 		var have := mini(int(sim.state.bag.materials.get(kind, 0)), int(cost[kind]))
 		if have < int(cost[kind]) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return not s.taken and s.kind == kind):
-			_add(out, "kin_find", "pickup", {"what": {"stone": "stones", "driftwood": "driftwood", "fibre": "long grass"}.get(kind, kind)}, {"kind": kind, "have": have, "need": int(cost[kind])})
+			var parts: Array = Kin.wheel_parts(sim)  # All of it at once, so nobody comes home with the wood and without the stones.
+			var short := cost.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(cost[m]))
+			var names := short.map(func(m: String) -> String: return {"stone": "stones", "fibre": "long grass"}.get(m, m))
+			_add(out, "kin_find", "pickup", {"what": Content.listed(names)}, {"kind": kind, "have": parts[0], "need": parts[1]})
 			return
 
 
@@ -474,19 +487,21 @@ static func _nice_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "sky", "sky")
 	if not sim.seen("dressed"):
 		for item: Dictionary in sim.state.home.items:
-			var hung := Wardrobe.on_line(sim, int(item.uid)) if item.id == "washing_line" else {}
+			var hung := Wardrobe.on_line(sim, int(item.uid)) if Sizes.kind(item.id) == "washing_line" else {}
 			if not hung.is_empty():
 				_add(out, "wear", "thing", {"thing": Wardrobe.about(hung.values()[0].id).name.to_lower()}, {"uid": int(item.uid)})
 				break
 
 
 static func _seed_words(sim: Sim) -> Dictionary:
-	return {"thing": sim.content.name_of(_next_seed(sim)).to_lower()}
+	var id := _next_seed(sim)
+	return {"thing": "%s %s" % [sim.content.name_of(id).to_lower(), Cuttings.seed_word(id)], "what": Cuttings.seed_word(id)}
 
 
 ## A seed to suggest: something not growing at home yet, if there is one.
 static func _next_seed(sim: Sim) -> String:
-	var seeds: Array = sim.state.bag.seeds.keys()
+	var pond: bool = sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Groundwork.WATER)
+	var seeds: Array = sim.state.bag.seeds.keys().filter(func(id: String) -> bool: return pond or id not in Cuttings.IN_WATER)
 	for id: String in seeds:
 		if not _grows_here(sim, id):
 			return id
@@ -522,8 +537,8 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 		var line := Tales.line_of(sim)
 		if not line.is_empty():
 			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
-		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and sim.stored_count("washing_line") > 0:
-			_add(out, "sock_line", "satchel", {}, {"show": "washing_line"})
+		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and Sizes.stored(sim, "washing_line") != "":
+			_add(out, "sock_line", "satchel", {}, {"show": Sizes.stored(sim, "washing_line")})
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------
@@ -532,10 +547,18 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	var place: String = sim.state.crab.place
 	var walking := sim.is_walking()
+	if Carry.wants(sim) and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+		var by := Carry.place(sim)
+		_add(out, "take_along", "thing", {"where": "storehouse" if by.id == Carry.STORE else "pile", "what": _packed_for(sim)}, {"uid": by.uid})
+	if Carry.is_heavy(sim) and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+		var to := Carry.place(sim)
+		_add(out, "put_down", "thing", {"where": "storehouse" if to.id == Carry.STORE else "pile"}, {"uid": to.uid})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if Tides.waiting(sim, "find") != "":
 			_add(out, "tide_home", "beach")
+		if SeaFinds.is_ashore(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+			_add(out, "lump_home", "beach")
 		if Berg.is_near(sim) and sim.state.berg.taken.is_empty():
 			_add(out, "berg", "beach")
 		if here.is_empty() or int(here.get("visits", 0)) == 0:
@@ -552,6 +575,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 					_add(out, "pool_home", "beach")
 		if place == "river_mouth" and sim.seen("made") and sim.content.secrets.has("s_hook") and "s_hook" not in sim.state.secrets and int(here.get("visits", 0)) > (0 if sim.seen("hook") else 1):
 			_add(out, "hook", "hook")
+	if SeaFinds.in_bag(sim) and SeaFinds.whole(sim) < SeaFinds.GUIDED:
+		_lump(sim, out)
 	if not sim.crabs.mine().is_empty() and not sim.seen("crab_book"):  # Once somebody small lives here, there is a book they are in.
 		_add(out, "book", "satchel")
 	_kin(sim, out)
@@ -576,6 +601,10 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
+		var larger := Carry.offer(sim)
+		if larger != "" and Carry.needs(sim, larger).is_empty() and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
+			var at := Carry.place(sim)
+			_add(out, "pack", "thing", {"what": larger.replace("_", " "), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
 		if fresh != "" and not wanted:
 			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):
@@ -588,6 +617,17 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_garden(sim, now, out)
 	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "" and sim.state.home.plants.size() < LEAFY:  # More of the same can wait.
 		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
+
+
+## The lump in the satchel, over to a workbench: in the garden, in a house, or still to be put out.
+static func _lump(sim: Sim, out: Array) -> void:
+	var it := SeaFinds.lump(sim)
+	for item: Dictionary in sim.state.home.items:
+		if item.id == SeaFinds.BENCH:
+			_add(out, "lump_mend" if SeaFinds.is_clean(it) else "lump_clean", "thing", {"thing": str(SeaFinds.all()[it.id].name).to_lower()}, {"uid": int(item.uid)})
+			return
+	if not _behind_a_door(sim, out, SeaFinds.BENCH, "lump_inside", {"thing": sim.content.name_of(SeaFinds.BENCH).to_lower()}):
+		_add(out, "lump_bench", "satchel", {}, {"show": SeaFinds.BENCH})
 
 
 const KIN := {"meet": "kin_meet", "bowl": "kin_bowl", "nest": "kin_nest", "water": "kin_water", "food": "kin_food", "stroke": "kin_stroke"}  ## By what it wishes for.
@@ -777,7 +817,7 @@ static func wanted_things(sim: Sim, only := "") -> Array:
 ## Which material has run out for something this animal wants, or "" if there is enough, or it wants only plants.
 static func short_for(sim: Sim, id: String) -> String:
 	for thing: String in (wanted_things(sim, id) if MET_AT.has(id) else []):
-		var cost: Dictionary = sim.content.objects[thing].cost
+		var cost := Either.price(sim, thing)
 		for kind: String in cost:
 			if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
 				return kind
@@ -822,7 +862,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "room", "build")
 	var room := more_room(sim)
 	if not room.is_empty() and sim.seen("made"):
-		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need})
+		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need, "where": room.where})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
@@ -858,7 +898,10 @@ static func more_room(sim: Sim) -> Dictionary:
 	var more := next_terrace(sim)
 	if more == "":
 		return {}
-	return {"id": "terrace", "have": sim.things_placed(), "need": int(sim.content.terraces[more].opens.things_placed)}
+	var need := int(sim.content.terraces[more].opens.things_placed)
+	if sim.things_placed() >= need or Ledge.at(sim.state) != "" or not Ledge.has_laid_all(sim, more):  # The rest comes by itself, or is there already, or there is room to be laid first.
+		return {}
+	return {"id": "terrace", "have": sim.things_placed(), "need": need, "where": sim.content.terraces[more].where}
 
 
 ## How much of what an animal wants is already here: [have, need].

@@ -122,7 +122,7 @@ static func fits(sim: Sim, way: Dictionary, moves: Array) -> bool:
 		if level == "":
 			return false
 		if m.thing.has("stage"):
-			if not _roots(sim, way, m.tile, level):
+			if not _roots(sim, way, m.thing.id, m.tile, level):
 				return false
 			continue
 		if sim.content.layer_of(m.thing.id) == Content.RIM:
@@ -151,9 +151,10 @@ static func _level(sim: Sim, way: Dictionary, tile: Vector2i) -> String:
 	return way.level[tile]
 
 
-## A plant in the ground needs earth with nothing on it.
-static func _roots(sim: Sim, way: Dictionary, tile: Vector2i, level: String) -> bool:
-	return not way.solid.has(tile) and not way.ground.has(tile) and not way.plant.has(tile) and Groundwork.takes_roots(sim, tile) \
+## A plant in the ground needs earth with nothing on it, or water if that is where it grows.
+static func _roots(sim: Sim, way: Dictionary, id: String, tile: Vector2i, level: String) -> bool:
+	return not way.solid.has(tile) and not way.ground.has(tile) and not way.plant.has(tile) \
+			and (Groundwork.is_wet(sim, tile) if id in Cuttings.IN_WATER else Groundwork.takes_roots(sim, tile)) \
 			and not House.is_up(tile) and not House.is_stair(sim, tile) and not Content.ROOM_RECTS.has(level)
 
 

@@ -152,7 +152,10 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 
 static func _plant_line(sim: Sim, words: Dictionary, id: String) -> String:
 	if int(sim.state.bag.seeds.get(id, 0)) > 0:
-		return words.cards.seed
+		return words.cuttings.held if Cuttings.is_one(id) else words.cards.seed
+	var cut := Cuttings.places_of(sim, id)
+	if not cut.is_empty():
+		return (words.cuttings.where as String).format({"places": Content.listed(cut.map(func(p: String) -> String: return sim.content.place_in(p)))})
 	var wild := Patches.places_of(sim, id)
 	if not wild.is_empty():
 		return (words.home.plant_wild as String).format({"places": Content.listed(wild.map(func(p: String) -> String: return sim.content.place_in(p)))})

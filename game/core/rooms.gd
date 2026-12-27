@@ -11,6 +11,7 @@ const MOST := 4
 const LEVELS := {"hut": "room_hut", "cottage": "room_cottage"}  ## Which kind of room each house has.
 const STYLES := ["boards", "shells", "cabin"]
 const TOO_BIG := ["hut", "cottage"]  ## Nobody can put a house in a house.
+const OUTDOORS := [UnderGlass.ID, UnderGlass.HANGING]  ## Nor these, though nobody lives in them.
 
 
 static func all(sim: Sim) -> Dictionary:
@@ -28,14 +29,22 @@ static func ensure(sim: Sim) -> void:
 			house.erase("room")
 		elif house.has("room"):
 			kinds[str(int(house.room))] = house.id
+			kinds[str(Loft.above(int(house.room)))] = "upstairs"
 	var taken := {}
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		taken[int(thing.uid)] = true
-	for n: String in sim.state.rooms.keys():
+	var numbers: Array = sim.state.rooms.keys()
+	for n: String in numbers.filter(func(n: String) -> bool: return kinds.get(n) != "upstairs") + numbers.filter(func(n: String) -> bool: return kinds.get(n) == "upstairs"):
 		if sim.state.rooms[n] is Dictionary:
-			_mend(sim, sim.state.rooms[n], LEVELS.get(kinds.get(n), "room_cottage"), taken)
+			_mend(sim, sim.state.rooms[n], Loft.LEVEL if kinds.get(n) == "upstairs" else LEVELS.get(kinds.get(n), "room_cottage"), taken)
 		else:
 			sim.state.rooms.erase(n)
+		if kinds.has(n) and kinds[n] != "upstairs":  # Before the one above it, which goes by where the stairs come up.
+			for house: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+				if house.has("room") and str(int(house.room)) == n:
+					Loft.raise(sim, house)
+	for house: Dictionary in sim.state.home.items + sim.state.bag.stored_items:
+		Loft.raise(sim, house)  # One whose room was lost has none above it either.
 	sweep(sim)
 
 
@@ -45,7 +54,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 	for part: String in ["items", "plants"]:
 		if not room.get(part) is Array:
 			room[part] = []
-	if not room.get("terraces") is Array or room.terraces.size() != 1 or room.terraces[0] not in LEVELS.values():
+	if not room.get("terraces") is Array or room.terraces.size() != 1 or room.terraces[0] not in LEVELS.values() + [Loft.LEVEL]:
 		room.terraces = [level]
 	if not Mend.is_number(room.get("style")):
 		room.style = 0
@@ -55,6 +64,10 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 		room.erase("curtains")
 	var rules := Sim.new(sim.content, 1)  # To ask what may stand where, one thing after another.
 	rules.state = {"home": {"terraces": room.terraces, "items": [], "plants": []}}
+	for key: String in ["stair", "built"]:
+		if room.has(key):
+			rules.state.home[key] = room[key]
+	House.forget()
 	var into_satchel := func(thing: Dictionary) -> void:
 		for key: String in ["uid", "tile", "turn", "on"]:
 			thing.erase(key)
@@ -72,7 +85,7 @@ static func _mend(sim: Sim, room: Dictionary, level: String, taken: Dictionary) 
 					thing.turn = 0
 			var tile: Variant = Sim.tile_of(thing) if thing.get("tile") is Array and thing.tile.size() == 2 and thing.tile.all(Mend.is_number) else null
 			var hangs: bool = things and sim.content.layer_of(thing.id) == Content.WALL
-			if tile != null and (hangs or (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile))):
+			if tile != null and (hangs or (rules.can_place(thing.id, tile, int(thing.turn)) if things else rules.can_plant(tile, -1, thing.id))):
 				if not things:
 					Mend._plant(thing, int(sim.content.rules.growth_stages), float(sim.state.last_seen_utc), PackedStringArray())
 				if not Mend.is_number(thing.get("uid")) or taken.has(int(thing.uid)):
@@ -123,6 +136,7 @@ static func number_of(sim: Sim, house: Dictionary) -> int:
 			house.room = i
 			sim.state.get_or_add("rooms", {})[str(i)] = {"items": [], "plants": [], "terraces": [LEVELS[house.id]], "next_uid": 1, "style": 0}
 			_leave_something(sim, sim.state.rooms[str(i)])
+			Loft.raise(sim, house)  # A cottage from a friend may have its floor above already.
 			sim.dirty = true
 			return i
 	return 0
@@ -143,8 +157,9 @@ static func sweep(sim: Sim) -> void:
 	for house: Dictionary in garden(sim).items + sim.state.bag.stored_items:
 		if has_room(house):
 			used[str(int(house.room))] = true
+			used[str(Loft.above(int(house.room)))] = Loft.built(house) >= Loft.FLOOR
 	for n: String in all(sim).keys():
-		if used.has(n) or is_same(all(sim)[n], sim.state.home):
+		if used.get(n, false) or is_same(all(sim)[n], sim.state.home):
 			continue
 		var room: Dictionary = all(sim)[n]
 		for item: Dictionary in room.items.duplicate():
@@ -158,7 +173,7 @@ static func sweep(sim: Sim) -> void:
 
 ## Whether anything is in a house that could be taken out of it.
 static func holds_any(sim: Sim, house: Dictionary) -> bool:
-	return has_room(house) and not _contents(sim, all(sim).get(str(int(house.room)), {})).is_empty()
+	return has_room(house) and [int(house.room), Loft.above(int(house.room))].any(func(n: int) -> bool: return not _contents(sim, all(sim).get(str(n), {})).is_empty())
 
 
 static func _contents(sim: Sim, room: Dictionary) -> Array:
@@ -170,15 +185,18 @@ static func empty(sim: Sim, house: Dictionary, now: float) -> void:
 	if house.has("uid") or not holds_any(sim, house):
 		return
 	var back := step_out(sim)
-	enter(sim, int(house.room))
-	for thing: Dictionary in _contents(sim, sim.state.home):
-		if sim.by_uid(int(thing.uid)).is_empty():  # A plant has gone with its pot.
+	for n: int in [int(house.room), Loft.above(int(house.room))]:
+		if not all(sim).has(str(n)):
 			continue
-		if Sites.is_site(thing.id):
-			sim.put_away(thing)
-		else:
-			Layouts._stow(sim, thing, now, Callable(), [])
-	leave(sim)
+		enter(sim, n)
+		for thing: Dictionary in _contents(sim, sim.state.home):
+			if sim.by_uid(int(thing.uid)).is_empty():  # A plant has gone with its pot.
+				continue
+			if Sites.is_site(thing.id):
+				sim.put_away(thing)
+			else:
+				Layouts._stow(sim, thing, now, Callable(), [])
+		leave(sim)
 	step_in(sim, back)
 	Layouts._forget()
 	sim.dirty = true
@@ -236,7 +254,11 @@ static func items(sim: Sim) -> Array:
 ## The house one of these stands in, or {}. It has a uid unless it is in the satchel itself, room and all.
 static func house_with(sim: Sim, id: String) -> Dictionary:
 	for house: Dictionary in garden(sim).items + sim.state.bag.stored_items:
-		if has_room(house) and all(sim).get(str(int(house.room)), {}).get("items", []).any(func(i: Dictionary) -> bool: return i.id == id):
+		if has_room(house) and all(sim).get(str(int(house.room)), {}).get("items", []).any(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == Sizes.kind(id)):
+			return house
+		if Loft.has_loft(sim, house) and all(sim)[str(Loft.above(int(house.room)))].items.any(func(i: Dictionary) -> bool: return i.id == id):
+			return house
+		if Loft.has_loft(sim, house) and all(sim)[str(Loft.above(int(house.room)))].items.any(func(i: Dictionary) -> bool: return i.id == id):
 			return house
 	return {}
 

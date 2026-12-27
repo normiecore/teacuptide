@@ -42,7 +42,7 @@ func crab(sim: Sim, kind := "biscuit", now := START, shared := -1) -> Dictionary
 
 
 func _initialize() -> void:
-	for test: String in ["odds", "beaches", "sure_ways", "bringing_home", "days", "growing", "line", "changing", "old_home", "clock", "helping", "saving"]:
+	for test: String in ["odds", "not_at_first", "beaches", "sure_ways", "bringing_home", "days", "growing", "line", "changing", "old_home", "clock", "helping", "saving"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -80,6 +80,17 @@ func test_odds() -> void:
 		# The guarantees lift the rarer ones a little above their plain chance.
 		check(count.common in range(5000, 6400) and count.uncommon in range(2500, 3700) and count.rare in range(700, 1500) and count.once_in_a_tide in range(180, 620), "%s: %s" % [run[0], count])
 		print("        %s: %s, longest without: %s" % [run[0], count, worst])
+
+
+## Nobody has the rarest of all on their first beach.
+func test_not_at_first() -> void:
+	for s in 300:
+		var sim := home(s + 1)
+		for i in 8:
+			sim.crabs.waiting_at("long_sand", START + i * 21.0 * H)
+			var got: Dictionary = sim.crabs.meet("long_sand", START + i * 21.0 * H)
+			sim.crabs.wave_off("long_sand", START + i * 21.0 * H)
+			check(int(sim.crabs.rules.not_before.get(sim.crabs.kinds[got.kind].rarity, 0)) < sim.crabs.data.book.size(), "%s came as number %d" % [got.kind, i + 1])
 
 
 func test_beaches() -> void:

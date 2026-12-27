@@ -25,7 +25,7 @@ func by_the_field(rows: int) -> void:
 	await home_at("long_sand", func(s: Dictionary) -> void:
 		s.fields = {"plough": true, "at": {"long_sand": {"rows": rows, "beds": {}}}}
 		s.bag.seeds = {"pigface": 4}
-		s.steps_seen = Homes.full(main.content).steps_seen)
+		s.steps_seen = Homes.seen_all(main.content))
 	await down()
 	await wait(2.0)
 	main.walker.enter(Vector2i(19, 7), main.shore.at, main.shore.can_walk)

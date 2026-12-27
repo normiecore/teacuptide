@@ -12,7 +12,7 @@ func garden(items := [], plants := [], edit := Callable()) -> void:
 	s.crab.merge({"name": "Biscuit", "place": "long_sand", "state": "resting", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
 	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
 	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.bag.stored_items = []
 	s.home.items = []
@@ -146,13 +146,18 @@ func case_whoever_the_book_sends_people_to_has_a_seat_there() -> void:
 	for beach: Shore in beaches():
 		beach.show_revive(main.sim, main.clock.now())
 		of[beach.place] = [beach, Haunts.of(beach)]
-	var no_seat: Array = Wildlife.ROOM.keys() + ["resident", "flit"]
+	var no_seat: Array = Wildlife.ROOM.keys() + ["resident", "flit"] + Wildlife.PUT_OUT
 	var asked := 0
 	for id: String in Wildlife.all():
 		for where: Dictionary in Wildlife.all()[id].where:
 			if of.has(where.place) and where.spot not in no_seat:
 				asked += 1
 				check(of[where.place][1].any(func(s: Dictionary) -> bool: return s.kind == where.spot), "there is a %s for the %s at %s" % [where.spot, id, where.place])
+		var by_itself: Array = Wildlife.all()[id].where.filter(func(w: Dictionary) -> bool: return w.spot not in Wildlife.PUT_OUT)
+		for where: Dictionary in Wildlife.all()[id].where:
+			if where.spot in Wildlife.PUT_OUT:  # The book doesn't say that something has to be put out first.
+				for light: String in where.get("light", ["dawn", "day", "dusk", "night"]):
+					check(by_itself.any(func(w: Dictionary) -> bool: return Wildlife.fits(w, where.place, light)), "%s is at %s by %s without a %s too" % [id, where.place, light, where.spot])
 	check(asked > 20, "%d places were looked at" % asked)
 	for each: Array in [["sounding_caves", "hollow"], ["green_pool", "reeds"], ["river_mouth", "reeds"]]:
 		for s: Dictionary in of[each[0]][1]:

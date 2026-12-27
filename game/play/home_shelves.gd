@@ -46,7 +46,7 @@ func place_at(thing: Dictionary, at: Vector2) -> int:
 	var near := 60.0
 	var places := slots_of(thing.id)
 	for i in places.size():
-		var gap: float = game.screen_gap(node.global_transform * (places[i] + Vector3(0, 0.12 if thing.id != "drying_rack" else -0.25, 0)), at)
+		var gap: float = game.screen_gap(node.global_transform * (places[i] + Vector3(0, 0.12 if thing.id not in ["drying_rack", Bunches.ID] else -0.25, 0)), at)
 		if gap < near:
 			near = gap
 			best = i
@@ -177,7 +177,7 @@ func take_off(thing: Dictionary, i: int) -> void:
 func _fly_off(was: Dictionary, from: Vector3) -> void:
 	var flying := Node3D.new()
 	game.add_child(flying)
-	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else PlantModels.gift(was.id), flying)
+	game.look.put_mesh(FoodModels.bowl(was.id) if was.kind == "dish" else FoodModels.keepsake(was.id) if was.kind == "keepsake" else preload("res://look/models/home/kitchen.gd").upright(was.id) if was.id in Holds.STEMS else preload("res://look/models/home/kitchen.gd").bunch(was.id, false) if Dried.is_fruit(was.id) else PlantModels.gift(was.id), flying)
 	flying.global_position = from
 	game.into_satchel(flying, flying.queue_free)
 

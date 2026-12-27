@@ -3,16 +3,31 @@ extends RefCounted
 ## A keepsake shelf holds up to six finds, two on each board, a cabinet eight, and a few other things some too. Saved on the thing itself as
 ## `shows`, and handed back when it is put away. On some of them each find has a place the player chose: `spots`, a list as
 ## long as `shows`. Without it, or when it makes no sense, they stand in order, as in homes from before there was one.
-## A shelf and a cabinet also take what somebody made on the wheel: `pots`, a list of {at: the place, thing: the pot, whole}.
-## A build from before that carries it along, and nothing is lost.
+## A shelf, a cabinet and a table also take what somebody made on the wheel: `pots`, a list of {at: the place, thing: the pot, whole}.
+## A build from before that carries it along, and nothing is lost. A table takes them beside its first place, and there `at` is
+## counted without that one, as in `spots`.
 ## A table has one place for a dish, a flower or a find (`holds`, see Sim.set_on) and these for finds beside it.
 
 const ROOM := 4
-const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "low_table": 3, "hung_keepsake_shelf": ROOM}
-const CHOSEN := ["keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "low_table", "hung_keepsake_shelf"]  ## Where the player chooses the place. See play/shelf_view.gd.
+const CHEST := "captains_chest"  ## The one with a lid. What is in it is drawn only while that is open.
+const TABLES := ["table", "long_table"]  ## What a dish or a flower can lie on, in a first place of its own.
+const ROOMS := {"keepsake_shelf": 6, "low_shelf": 8, "tall_shelf": 8, "wide_shelf": 12, "cabinet": 8, "narrow_cabinet": 4, "one_wall_shelf": 2, "three_wall_shelf": 6, "old_case": ROOM, "plate_rack": ROOM, "table": 3, "long_table": 6, "low_table": 3, "hung_keepsake_shelf": ROOM, CHEST: 8}
+const CHOSEN := ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "table", "long_table", "low_table", "hung_keepsake_shelf", CHEST]  ## Where the player chooses the place. See play/shelf_view.gd.
 
-const POTS_ON := ["keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf"]
-const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest"]
+const FLAT := ["table", "long_table", "low_table"]  ## Seen from above, with nothing over it.
+const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf", CHEST]
+const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", Bouquets.ID]  ## What stands on a shelf, and a bouquet with it. A great jar, a fountain and tiles don't.
+const FINDS := ["washed_bottle", "washed_jar", "washed_tin", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab",
+	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
+
+const LATER := ["glass_garden", "soap", "tune_box", "tea_box"]  ## Made from something else, and stood there the same way.
+
+
+static var open_chest := -1  ## The uid of the chest somebody is looking into. Never saved: play/home/inlay.gd shuts it again.
+
+
+static func is_shut(item: Dictionary) -> bool:
+	return item.get("id") == CHEST and int(item.get("uid", -1)) != open_chest
 
 
 ## How many finds a thing has places for. None, for most things.
@@ -49,12 +64,12 @@ static func pots(item: Dictionary) -> Dictionary:
 
 
 static func is_pot(each: Variant) -> bool:
-	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY
+	return each is Dictionary and (each.get("at") is int or each.get("at") is float) and each.get("thing") is Dictionary and each.thing.get("id") in CLAY + FINDS + LATER
 
 
 ## Whether this thing in the satchel can stand on a shelf. A nest with an egg in it is somebody's.
 static func is_for_show(thing: Dictionary) -> bool:
-	return thing.get("id") in CLAY and not is_same(thing.get("egg"), true)
+	return thing.get("id") in CLAY + FINDS + LATER and not is_same(thing.get("egg"), true)
 
 
 ## The satchel's own, one of each look: [key, the pot].
@@ -73,6 +88,7 @@ static func _put_pot(sim: Sim, item: Dictionary, key: String, place: int) -> boo
 		if is_for_show(stored[i]) and Sim.look_key(stored[i]) == key:
 			var thing: Dictionary = stored.pop_at(i)
 			thing.erase("fresh")
+			ClayThings.stands(sim, thing)
 			item.pots = item.get("pots", []) + [{"at": place, "thing": thing}]
 			sim.dirty = true
 			return true
@@ -87,6 +103,8 @@ static func _pots_back(sim: Sim, item: Dictionary, goes: Callable) -> int:
 	var many := 0
 	for each: Variant in item.pots:
 		if is_pot(each) and goes.call(each):
+			if each.thing.id == ClayThings.CUP and ClayThings.is_full(each.thing):  # Nobody carries tea in a satchel.
+				ClayThings.fill(sim, each.thing, false)
 			sim.state.bag.stored_items.append(each.thing)
 			many += 1
 		else:
@@ -162,19 +180,41 @@ static func clear(sim: Sim, item: Dictionary) -> void:
 
 ## How large a find is drawn there: never so large that it reaches into the next place or through the board above.
 static func scale_of(item: Dictionary, size: Vector3) -> float:
-	var most := [0.7, 0.34, 0.5] if item.id == "table" else [0.85, 0.40, 0.38]
+	var most := [0.7, 0.34, 0.5] if item.id in TABLES else [0.70, 0.33, 0.34] if item.id == CHEST else [0.85, 0.40, 0.38]
 	return minf(most[0], minf(most[1] / maxf(maxf(size.x, size.z), 0.01), most[2] / maxf(size.y, 0.01)))
 
 
-const BACKS := {"keepsake_shelf": -0.10, "low_shelf": -0.10, "tall_shelf": -0.10, "wide_shelf": -0.10, "cabinet": -0.17, "hung_keepsake_shelf": -0.385}  ## Where the back of it is, which nothing reaches into.
+const CLAY_BIG := {"clay_cup": 0.52, "clay_teapot": 0.60}  ## So large on a table, where a spout may reach out over its place. By their boxes alone a cup would be as large as the teapot beside it.
+
+
+const BACKS := {"keepsake_shelf": -0.10, "low_shelf": -0.10, "tall_shelf": -0.10, "wide_shelf": -0.10, "cabinet": -0.17, "narrow_cabinet": -0.17, "one_wall_shelf": -0.385, "three_wall_shelf": -0.385, "hung_keepsake_shelf": -0.385}  ## Where the back of it is, which nothing reaches into.
 
 
 ## How something with this box stands in a place: as large as it may be, on the board, and as far forward as it needs to be.
-static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false) -> Transform3D:
+static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false, clay := "") -> Transform3D:
 	var big := scale_of(item, box.size)
+	if CLAY_BIG.has(clay):
+		big = CLAY_BIG[clay] if item.id in TABLES + ["low_table"] else minf(big, CLAY_BIG[clay])
 	if on_board:
 		at.y -= box.position.y * big
 	at.z = maxf(at.z, BACKS.get(item.id, -INF) - box.position.z * big)
+	return Transform3D(Basis.from_scale(Vector3.ONE * big), at)
+
+
+## The same for a pot. What is arranged in it may reach out over its neighbours, or everything would be tiny, but never
+## through the board above.
+static func stand_pot(item: Dictionary, at: Vector3, box: AABB, pot: Dictionary) -> Transform3D:
+	if not Arranging.holds_any(pot):
+		return stand(item, at, box, true, pot.id)
+	var wide := Bouquets.RIM.y
+	var high := Bouquets.RIM.x
+	if not Bouquets.is_one(pot):
+		var rings: Array = Pottery.tidy(pot.look).rings
+		wide = Pottery.widest(rings) * Pottery.GROWS
+		high = Pottery.height(rings) * Pottery.GROWS
+	var flat: bool = item.id in FLAT
+	var big := minf(0.62, minf(0.19 / wide, (0.5 if flat else 0.44) / (high if flat else box.size.y)))
+	at.z = maxf(at.z, BACKS.get(item.id, -INF) + wide * big)
 	return Transform3D(Basis.from_scale(Vector3.ONE * big), at)
 
 
@@ -185,16 +225,16 @@ static func stand(item: Dictionary, at: Vector3, box: AABB, on_board := false) -
 static func places(item: Dictionary) -> Array:
 	if item.get("id") not in CHOSEN:
 		return []
-	return ([ObjectModels.PLATE] if item.id == "table" else []) + ObjectModels.shelf(item.id)
+	return ([ObjectModels.plate(item.id)] if item.id in TABLES else []) + ObjectModels.shelf(item.id)
 
 
 ## What is in a place: {kind, id}, or {}. A pot is a "stored" and comes with the `thing` itself.
 static func at(item: Dictionary, place: int) -> Dictionary:
-	if item.get("id") == "table":
+	if item.get("id") in TABLES:
 		if place == 0:
 			return item.holds if item.get("holds") != null else {}
 		place -= 1
-	elif item.has("pots") and pots(item).has(place):
+	if item.has("pots") and pots(item).has(place):
 		var pot: Dictionary = pots(item)[place]
 		return {"kind": "stored", "id": pot.id, "thing": pot}
 	var i := spots(item).find(place)
@@ -203,7 +243,7 @@ static func at(item: Dictionary, place: int) -> Dictionary:
 
 ## Whether this could go there now.
 static func takes(item: Dictionary, place: int, kind: String) -> bool:
-	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id == "table" and place == 0 and kind != "stored" or kind == "stored" and item.id in POTS_ON)
+	return place >= 0 and place < places(item).size() and at(item, place).is_empty() and (kind == "keepsake" or item.id in TABLES and place == 0 and kind != "stored" or kind == "stored" and item.id in POTS_ON and (place > 0 or item.id not in TABLES))
 
 
 ## The first place this could go, or -1.
@@ -219,8 +259,8 @@ static func set_at(sim: Sim, item: Dictionary, place: int, kind: String, id: Str
 	if not takes(item, place, kind):
 		return false
 	if kind == "stored":
-		return _put_pot(sim, item, id, place)
-	if item.id == "table":
+		return _put_pot(sim, item, id, place - int(item.id in TABLES))
+	if item.id in TABLES:
 		return sim.set_on(item, kind, id) if place == 0 else put(sim, item, id, place - 1)
 	return put(sim, item, id, place)
 
@@ -230,10 +270,10 @@ static func take_at(sim: Sim, item: Dictionary, place: int) -> Dictionary:
 	var was := at(item, place)
 	if was.is_empty():
 		return {}
-	if item.id == "table" and place == 0:
+	if item.id in TABLES and place == 0:
 		return sim.take_held(item)
 	if was.kind == "stored":
 		_pots_back(sim, item, func(each: Dictionary) -> bool: return is_same(each.thing, was.thing))
 		return was
-	take(sim, item, spots(item).find(place - int(item.id == "table")))
+	take(sim, item, spots(item).find(place - int(item.id in TABLES)))
 	return was

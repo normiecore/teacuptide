@@ -5,7 +5,7 @@ extends Node
 
 signal started(what: String, file: String, pitch: float, db: float)  ## What was asked to play, for tests and listening.
 
-const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json", "res://audio/creatures_more.json", "res://audio/voices.json"]
+const TABLES := ["res://audio/small_hands.json", "res://audio/small_touch.json", "res://audio/small_home.json", "res://audio/creatures.json", "res://audio/creatures_more.json", "res://audio/voices.json", "res://audio/hums.json"]
 const FOLDER := "res://audio/small/"
 const PLAYERS := 16
 const TIRE := 1.2  ## Decibels softer for each time the same thing comes again soon,

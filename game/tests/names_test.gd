@@ -19,7 +19,7 @@ func _home(seeds := {}, plants := []) -> void:
 	s.crab.merge({"name": "Taro", "place": "river_mouth", "next_place": "long_sand", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
 	s.merge({"created_utc": now - 20.0 * 86400.0, "last_seen_utc": now - 5.0}, true)
 	s.visit = {"started_utc": now - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.wardrobe.items = s.wardrobe.items.filter(func(g: Dictionary) -> bool: return g.at == "worn")
 	s.places = {"river_mouth": {"refills_utc": now + 7200.0, "visits": 2, "spots": []}}
 	s.bag.materials = {"driftwood": 0, "stone": 0, "fibre": 0}

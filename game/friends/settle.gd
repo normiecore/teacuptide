@@ -172,7 +172,7 @@ func _is_taken(place: Dictionary) -> bool:
 
 ## To sit on, for as long as one likes. A bed is for lying in, and the blanket has its own way (sewing.gd).
 func _is_seat(id: String) -> bool:
-	return id == "rug" or id != Friends.BLANKET and ObjectModels.is_seat(id) and ObjectModels.seat(id)[2] != "lie"
+	return Sizes.kind(id) == "rug" or id != Friends.BLANKET and ObjectModels.is_seat(id) and ObjectModels.seat(id)[2] != "lie"
 
 
 ## The best free place on a thing near somebody: {at, face, how, from, uid}, or {}.
@@ -199,7 +199,7 @@ func _places_on(item: Dictionary, facing: float) -> Array:
 	var sim: Sim = game.here_sim()
 	var cells := sim.cells(item.id, Sim.tile_of(item), int(item.turn))
 	if game.uses._by_tile(item.id):
-		var seat: Array = ObjectModels.SEATS["rug:sit"] if item.id == "rug" else ObjectModels.seat(item.id)
+		var seat: Array = ObjectModels.SEATS["rug:sit"] if Sizes.kind(item.id) == "rug" else ObjectModels.seat(item.id)
 		var out := []
 		for t: Vector2i in cells:
 			if game.open_at_home(t):

@@ -12,6 +12,7 @@ var habit := "":
 			habit = to
 			habit_t = 0.0
 var habit_t := 0.0  ## Seconds since it began.
+var at_table := false  ## With a cup, and what they carry put away. See sit_at_table().
 var calm := false  ## Sways less, for a player who asked for less movement.
 var minds := {}  ## What world/folk_habits.gd remembers about them from one frame to the next.
 ## Things they carry: {thing: joint name, at: {pose: place}, a: where that hand holds it, b: the same for the other,
@@ -34,6 +35,20 @@ var _step_to := 0.0
 var _faced := 0.0  ## Which way they faced in the last frame, to see them turn.
 var _turning := 0.0
 var _puff := 0.0
+
+
+## On a chair at a table with a cup, or up again. Whoever brings them puts them on the chair: AtTable.seat_height("nell").
+func sit_at_table(on: bool) -> void:
+	at_table = on
+	cup = on
+	_sip = -4.0  # Not before they have sat down.
+	action = "sit" if on else ""
+
+
+## A drink from the cup now, instead of when they feel like it.
+func sip() -> void:
+	if at_table and _sip < 0.0 and not calm:
+		_sip = 0.0
 
 
 ## What they are doing, as a word for where their things go.
@@ -226,6 +241,9 @@ func _carries(i: int) -> bool:
 
 
 func _place_for(keep: Dictionary) -> Variant:
+	if at_table:  # Both hands are for the cup. Only what is on the head stays.
+		var usual: Variant = keep.at.get("")
+		return usual if usual is Array and usual[0] == "head" else null
 	var word := pose_word()
 	return keep.at[word] if keep.at.has(word) else keep.at.get("", null)
 

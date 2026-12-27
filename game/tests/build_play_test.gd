@@ -9,7 +9,7 @@ func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
 			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",
-			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs"]))
+			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs", "glazed_walls_come_with_the_first_bricks"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -205,6 +205,27 @@ func case_what_is_found_elsewhere_is_named() -> void:
 	await draw([Vector2i(2, 3), Vector2i(3, 3)])
 	await lift_finger(Vector2i(3, 3))
 	check(House.map(sim).size() == 2 and House.at(sim, Vector2i(2, 3)).wall == "clay" and int(sim.state.bag.materials.clay) == 0, "and with it there is a room of brick")
+
+
+func case_glazed_walls_come_with_the_first_bricks() -> void:
+	await open_home(begun())
+	await open_tray()
+	await open_tab(1)
+	check(not main.build.choices().any(func(w: String) -> bool: return "glazed" in w), "no word of them before")
+	await tap_at(main.build._done_box().get_center())
+	sim.mark_seen("made:bricks")
+	sim.state.bag.materials.bricks = 4
+	await open_tray()
+	await open_tab(1)
+	main.build.roof = "shingle"
+	main.build._slide = main.build._widest()
+	await choose("wall_glazed_nagashi")
+	check(main.build._purse() == ["bricks", "driftwood"], "bricks are counted at the top: %s" % [main.build._purse()])
+	main.hud.hush()
+	await draw([Vector2i(2, 3), Vector2i(3, 3)])
+	await lift_finger(Vector2i(3, 3))
+	check(House.map(sim).size() == 1 and House.at(sim, Vector2i(2, 3)).wall == "glazed_nagashi" and int(sim.state.bag.materials.bricks) == 0, "four bricks a square")
+	check("Bricks" in main.hud.toast_text(), "and it says what ran out, and where more come from: %s" % main.hud.toast_text())
 
 
 func case_doors_go_where_a_wall_is_touched() -> void:

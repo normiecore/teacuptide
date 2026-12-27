@@ -271,7 +271,7 @@ func case_the_book_opens_with_hundreds_of_crabs() -> void:
 ## In a garden with something on every tile, each small crab with no room to stand looked over the whole of it in every
 ## frame. That took longer than all the rest together, and an iPhone could not keep up 60 frames a second.
 func case_a_full_garden_does_not_slow_the_game() -> void:
-	await open_home(Homes.undrawn(Homes.full(sim.content)))
+	await open_home(Homes.undrawn(Homes.full(sim.content, 7, Content.TERRACE_RECTS.keys().filter(func(id: String) -> bool: return id not in Grown.GROUND))))
 	await wait(1.0)
 	var group: SmallCrabs = main.crabs.at_home
 	var asked := [0]

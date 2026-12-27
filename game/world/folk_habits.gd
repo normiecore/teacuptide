@@ -56,6 +56,15 @@ static func live(p: PersonModel, id: String, time: float, dt: float, near: Varia
 	elif m.with > 0.0:
 		m.with = 0.0
 		m.look = 2.0
+	if folk.gaze != Vector3.INF:  # Talking up close: to whoever holds the phone, with half an eye on where they stand.
+		var to := folk.gaze - p.global_position
+		var yaw := atan2(to.x, to.z)
+		if near != null and far > 0.4:
+			yaw += clampf(wrapf(atan2(way.x, way.z) - yaw, -PI, PI), -CloseUp.ASIDE, CloseUp.ASIDE)
+		if folk.action == "" and folk.gesture != "twirl":
+			folk.rotation.y = lerp_angle(folk.rotation.y, yaw - folk.get_parent_node_3d().global_rotation.y, 1.0 - exp(-dt * 6.0))
+		folk.habit = ""
+		return
 	var with: float = m.with
 	var turned: float = m.way
 	if with > 0.0:

@@ -99,6 +99,9 @@ TILES = {p: tiles(p) for p in ORDER}
 ASIDE = {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}  # The rest of a long beach: 16 more columns after its last, beside its own rows only.
 
 
+ABOVE = {"grass_shoulder": "terraces"}  # Terraces cut into the hill behind the rest of a landing: the same columns, 16 rows further in.
+
+
 def far_side(place):
     return 24.0 if place in ASIDE else 8.0
 
@@ -109,6 +112,8 @@ def beyond(place, lx, lz):
     e = np.hypot(np.maximum(np.abs(lx) - 8.0, 0), np.maximum(np.maximum(first - lz, lz - 8.0), 0))
     if place in ASIDE:
         e = np.minimum(e, np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz) - 8.0, 0)))
+    if place in ABOVE:
+        e = np.minimum(e, np.hypot(np.maximum(np.abs(lx - 16.0) - 8.0, 0), np.maximum(np.abs(lz + 16.0) - 8.0, 0)))
     return e
 
 
@@ -118,7 +123,7 @@ def ground_heights():
     file = os.path.join(WORK, "edges.json")
     subprocess.run([GODOT, "--headless", "--path", "game", "-s", "res://tests/ground_edges.gd", "--", os.path.abspath(file)], check=True, stdout=subprocess.DEVNULL)
     all_ = {p: np.array(h).reshape(128, 128) for p, h in json.load(open(file)).items()}
-    return {p: np.concatenate([all_[q] for q in INLAND.get(p, []) + [p]]) for p in ORDER} | {q: all_[q] for q in ASIDE.values()}
+    return {p: np.concatenate([all_[q] for q in INLAND.get(p, []) + [p]]) for p in ORDER} | {q: all_[q] for q in list(ASIDE.values()) + list(ABOVE.values())}
 
 
 GROUND = ground_heights()
@@ -137,6 +142,11 @@ def edge_height(place, lx, lz):
         u, zs = GROUND[ASIDE[place]], (np.arange(128) + 0.5) / 8 - 8.0
         P = np.concatenate([P[keep], np.c_[np.full(128, 24.0), zs], np.c_[xs + 16, np.full(128, -8.0)], np.c_[xs + 16, np.full(128, 8.0)]])
         V = np.concatenate([V[keep], u[:, 127], u[0], u[-1]])
+    if place in ABOVE:  # Its own sides instead of the ones it covers.
+        keep = ~((P[:, 0] == 8.0) & (P[:, 1] < -8.0)) & ~((P[:, 1] == -8.0) & (P[:, 0] > 8.0))
+        u, zs = GROUND[ABOVE[place]], (np.arange(128) + 0.5) / 8 - 24.0
+        P = np.concatenate([P[keep], np.c_[np.full(128, 24.0), zs], np.c_[xs + 16, np.full(128, -24.0)]])
+        V = np.concatenate([V[keep], u[:, 127], u[0]])
     V = np.where(V > 0.02, V - 0.02, -1.1)
     out = np.empty(lx.size)
     for at in range(0, lx.size, 20000):
@@ -425,6 +435,14 @@ for p in ORDER:
         rim = mine & (np.minimum(np.minimum(24.0 - lx, lz + 8.0), 9.0) < 1.0)
         at_ = g[np.clip(((lz[rim] + 8) * 8).astype(int), 0, 127), np.clip(((lx[rim] - 8) * 8).astype(int), 0, 127)]
         H[rim] = np.where(at_ > 0.02, at_ - 0.05, H[rim])
+    if p in ABOVE:
+        t, g = tiles(ABOVE[p])[0], nd.minimum_filter(GROUND[ABOVE[p]], 7)
+        mine = (np.abs(lx - 16.0) <= 8.0) & (np.abs(lz + 16.0) <= 8.0) & (lx > 8.0) & (lz < -8.0)
+        low = nd.minimum_filter(t, 3)
+        H[mine] = (low - 0.8)[np.clip(np.floor(lz + 24).astype(int), 0, 15), np.clip(np.floor(lx - 8).astype(int), 0, 15)][mine]
+        rim = mine & (np.minimum(24.0 - lx, lz + 24.0) < 1.0)
+        at_ = g[np.clip(((lz[rim] + 24) * 8).astype(int), 0, 127), np.clip(((lx[rim] - 8) * 8).astype(int), 0, 127)]
+        H[rim] = at_ - 0.05
 # The land goes under the water with a clear edge, not in a wide shelf that is neither.
 H = H - 0.6 * smooth(0.16, 0.0, nd.gaussian_filter(H, 4)) * smooth(0.6, 2.5, near_landing) * (H < 0.5)
 # No scraps of land in the shallows, too thin to be anything.
@@ -862,7 +880,9 @@ def triangles(budget):
     edges = [(p, None, *TILES[p], along, ends, line, 0.0) for p in ORDER for first in [TILES[p][1]]
         for along, ends, line in [("z", (first, 8.0), -8.0), ("z", (first, -8.0 if p in ASIDE else 8.0), 8.0), ("x", (-8.0, 8.0), first), ("x", (-8.0, 8.0), 8.0)]]
     for p, q in ASIDE.items():
-        edges += [(p, q, *tiles(q), along, ends, line, 16.0) for along, ends, line in [("z", (-8.0, 8.0), 8.0), ("x", (-8.0, 8.0), -8.0), ("x", (-8.0, 8.0), 8.0)]]
+        edges += [(p, q, *tiles(q), along, ends, line, 16.0) for along, ends, line in [("z", (-8.0, 8.0), 8.0), ("x", (-8.0, 8.0), -8.0), ("x", (-8.0, 8.0), 8.0)] if not (p in ABOVE and along == "x" and line == -8.0)]
+    for p, q in ABOVE.items():
+        edges += [(p, q, tiles(q)[0], -24.0, along, ends, line, 16.0) for along, ends, line in [("z", (-24.0, -8.0), 8.0), ("x", (-8.0, 8.0), -24.0)]]
     for p, q, t, first, along, ends, line, shift in edges:
         rows = len(t)
         s = np.arange(ends[0], ends[1] + 0.01, 1.0)

@@ -18,6 +18,7 @@ var _drawing: Tween
 var _spill: MeshInstance3D
 var _light := ""
 var _grey := false
+var _deck := false  ## Upstairs before there are walls: a floor with a rail round it.
 var _finish: Array[Node] = []  ## The floor and the walls, which change with the room's look.
 
 
@@ -48,8 +49,21 @@ func dress() -> void:
 	var b := _bounds(level)
 	style = Rooms.STYLES[clampi(int(sim.state.home.get("style", 0)), 0, Rooms.STYLES.size() - 1)]
 	below = Rooms.STYLES[Rooms.floor_of(sim.state.home)]
-	_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below), self, middle))
-	_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
+	var stair: Variant = Loft.stair(sim.state.home)
+	var upstairs := level == Loft.LEVEL
+	_deck = Loft.is_deck(sim.state.home)
+	if upstairs and stair != null:
+		var head: Vector3 = tile_middle(stair) - middle
+		_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below, Vector2(head.x, head.z)), self, middle))
+		_finish.append(_look.put_mesh(RoomModels.stairhead(), self, middle + head))
+	else:
+		_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below), self, middle))
+	if not upstairs:
+		_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
+		if stair != null:
+			_finish.append(_look.put_mesh(HouseView.sample("stairs"), self, tile_middle(stair)))
+	if side_tile() != null:
+		_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(side_tile()) - Vector3(0.26, 0, 0), false))
 	_spill = _look.put_mesh(null, self, middle, false)
 	_finish.append(_spill)
 	for side: String in RoomModels.SIDES:
@@ -62,7 +76,10 @@ func dress() -> void:
 		_walls[side] = node
 		var long := _long(side)
 		# They throw no shadow, or the room would lie in the dark.
-		_look.put_mesh(RoomModels.wall(side, long, _door_at(), style), node, Vector3.ZERO, false)
+		if _deck:
+			_look.put_mesh(RoomModels.rail(long), node, Vector3.ZERO, false)
+			continue
+		_look.put_mesh(RoomModels.wall(side, long, _door_at(side), style), node, Vector3.ZERO, false)
 		if RoomModels.window_of(side, long) != Vector2.ZERO:
 			_panes[side] = _look.put_mesh(null, node, Vector3.ZERO, false)
 			_dress_window(side, long, node)
@@ -112,7 +129,7 @@ func _hang(far: float) -> void:
 
 
 func _let_light_in() -> void:
-	_spill.visible = not _grey and not is_drawn()
+	_spill.visible = not _grey and not is_drawn() and not _deck
 
 
 ## What the weather does to the windows. `rain` is 0 to 1, `cover` how much cloud there is.
@@ -134,24 +151,63 @@ func _long(side: String) -> float:
 	return size.x if side in ["back", "front"] else size.y
 
 
-## How far along its wall the door is.
-func _door_at() -> float:
-	return DOOR_ROW[level] + 0.5 - Content.rect_of(level).size.y * 0.5
-
-
-## The tile just inside the door.
-func door_tile() -> Vector2i:
+## How far along this wall a door is, or INF where there is none.
+func _door_at(side: String) -> float:
 	var r := Content.rect_of(level)
-	return Vector2i(r.end.x - 1, r.position.y + DOOR_ROW[level])
+	if side == "left" and side_tile() != null:  # Drawn from the other end.
+		return r.size.y * 0.5 - 0.5 - (side_tile().y - r.position.y)
+	return DOOR_ROW[level] + 0.5 - r.size.y * 0.5 if side == "right" and DOOR_ROW.has(level) else INF
+
+
+## The tile before the door into the room that somebody drew against this house, or null.
+func side_tile() -> Variant:
+	return House.side_door_here(sim)
+
+
+func side_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if side_tile() == null:
+		return out
+	var on_mat := tile_middle(side_tile()) + Vector3(-0.26, 0.03, 0)
+	out.append(on_mat)
+	if _walls.left.visible:
+		for y: float in [0.45, 0.9, 1.35]:
+			out.append(Vector3(_bounds(level).position.x, on_mat.y + y, on_mat.z))
+	return out
+
+
+## The tile just inside the door of one of these, and upstairs, where there is none, the one above that.
+static func door_of(of: String) -> Vector2i:
+	var r := Content.rect_of(of)
+	return Vector2i(r.end.x - 1, r.position.y + DOOR_ROW.get(of, DOOR_ROW.room_cottage))
+
+
+## The tile just inside the door, or at the head of the stairs.
+func door_tile() -> Vector2i:
+	var stair: Variant = Loft.stair(sim.state.home) if level == Loft.LEVEL else null
+	return stair if stair != null else door_of(level)
 
 
 func door_points() -> Array[Vector3]:
 	var wall := _bounds(level).end.x
+	if level == Loft.LEVEL:
+		var head := tile_middle(door_tile())
+		return [head + Vector3(0, 0.05, 0), head + Vector3(0, 0.45, 0)]
 	var on_mat := tile_middle(door_tile()) + Vector3(0.26, 0.03, 0)
 	var out: Array[Vector3] = [on_mat]
 	if _walls.right.visible:
 		for y: float in [0.45, 0.9, 1.35]:
 			out.append(Vector3(wall, on_mat.y + y, on_mat.z))
+	return out
+
+
+## Where the stairs up are touched, from their foot to their top. Empty if there are none.
+func stair_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var stair: Variant = Loft.stair(sim.state.home) if level != Loft.LEVEL else null
+	if stair != null:
+		for y: float in [0.3, 0.8, 1.3, 1.8, 2.3]:
+			out.append(tile_middle(stair) + Vector3(0, y, 0))
 	return out
 
 
@@ -182,7 +238,7 @@ func is_window_under(origin: Vector3, ray: Vector3) -> bool:
 ## Which wall, or "", and where on it.
 func _touched(origin: Vector3, ray: Vector3) -> Array:
 	for side: String in _walls:
-		if not _walls[side].visible:
+		if _deck or not _walls[side].visible:
 			continue
 		var back: Transform3D = _walls[side].global_transform.affine_inverse()
 		var from := back * origin

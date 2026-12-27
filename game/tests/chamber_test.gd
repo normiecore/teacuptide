@@ -114,7 +114,7 @@ func the_room() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "up the steps", 20.0)
 	await wait(1.0)
 	check(main.person.get_parent() == main.shore and main.shore.can_walk(main.walker.tile), "back in the caves, on the ground")
-	check(main.look._sky.visible, "with the sky where it was")
+	check(main.look._outside, "with the sky where it was")
 	await picture("back")
 
 
@@ -152,7 +152,7 @@ func called_away() -> void:
 		main._come_back(main.clock.now())
 		await wait(3.0)
 		check(not room.on and room._root == null and main.person.get_parent() == main.home, "home and dry after moment %d" % moment)
-		check(main.mode == main.Mode.HOME and main.look._sky.visible, "with everything outside as it was")
+		check(main.mode == main.Mode.HOME and main.look._outside, "with everything outside as it was")
 
 
 ## Rung again while the third picture is still being read, it is answered at once, and not a second time after that.

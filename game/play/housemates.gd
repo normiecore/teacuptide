@@ -65,7 +65,7 @@ func _who_comes() -> Array:
 	var early := func(c: Dictionary) -> int:
 		return 0 if int(c.uid) in known else (1 if c.from == "alone" else 2 + (int(c.uid) + turn) % maxi(can.size(), 1))
 	can.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [early.call(a), int(a.uid)] < [early.call(b), int(b.uid)])
-	var list := can.slice(0, Cosy.most(game.rooms.room.level))
+	var list := can.slice(0, Cosy.most(game.rooms.room.level, game.sim.state.home.items.any(func(i: Dictionary) -> bool: return Bunches.does(i) == "soft")))
 	var away: int = game.crabs._walking_with()
 	var small: Array = game.crabs.rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away)
 	if not small.is_empty():

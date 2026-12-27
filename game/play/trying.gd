@@ -56,7 +56,7 @@ func open(what: String) -> void:
 	game.hud.building = true
 	_node = Node3D.new()
 	game.home.add_child(_node)
-	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id), _node)
+	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id, FurnitureModels.dye_of(Layered.as_made(game.sim, id))), _node)
 	part.set_instance_shader_parameter("ghost", 1.0)
 	tile = _in_sight()
 	_stand(true)
@@ -205,7 +205,7 @@ func _make() -> void:
 	if not short.is_empty():
 		game.sound.effect("tap", 0.7, 0.7)
 		var kind: String = short.keys()[0]
-		game.hud.say("That still needs %s. %s" % [Satchel.list(short), game.where_from(kind) if kind in game.words.home.stuff else ""], 7.0)
+		game.hud.say("That still needs %s. %s" % [Satchel.list(short), game.satchel.where_from(kind)] + game.satchel.or_else(id), 7.0)
 		return
 	var what := id
 	var where := tile
@@ -266,7 +266,7 @@ func _draw() -> void:
 	var about: Dictionary = game.content.objects[id]
 	var line := b.position.y + Tray.LIP + Paper.pt(18)
 	_layer.draw_string(_bold, Vector2(Tray.PAD + 2.0, line), about.name, HORIZONTAL_ALIGNMENT_LEFT, b.size.x * 0.58, _fit(about.name, 18, b.size.x * 0.58), Cloth.CREAM)
-	Tray.cost(_layer, _bold, Vector2(b.size.x * 0.80, line - Paper.pt(6)), b.size.x * 0.32, about.cost, game.hud.thumbs, game.sim.state.bag.materials)
+	Tray.cost(_layer, _bold, Vector2(b.size.x * 0.80, line - Paper.pt(6)), b.size.x * 0.32, Either.price(game.sim, id).merged(Layered.wants(game.content, id)), game.hud.thumbs, game.sim.state.bag.materials.merged(Layered.have(game.sim, id)))
 	var says: Dictionary = game.words.satchel
 	var short: Dictionary = game.satchel._short_of(id)
 	_button(_turn_box(), says.turn, "turn", false, Cloth.CREAM)

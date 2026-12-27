@@ -157,7 +157,7 @@ func case_a_drawing_does_not_stay_for_another_home() -> void:
 	var s := Homes.new_home(sim.content)
 	var now := GameClock.time()
 	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 40.0 * 3600.0, "leaves_utc": now - 60.0, "walk_started_utc": now - 60.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.last_seen_utc = now - 5.0
 	await open_home(s)
 	check(sim.is_walking(), "the crab is out walking")
@@ -237,7 +237,7 @@ func case_a_call_changes_nothing_by_itself() -> void:
 	await quiet_home([["knitting_basket", 3, 3]])
 	var knits := pastime("knitting")
 	knits.kept().merge({"runs": [["ginger", 12]], "told": true, "shown": true}, true)
-	main.pastimes.use(thing("knitting_basket"))
+	knits.sit_down(thing("knitting_basket"))
 	await until(func() -> bool: return main.pastimes.now == knits, "knitting", 30.0)
 	await wait(4.0)
 	touch(on_screen(knits._work.global_transform * KnittingModels.END_AT), true)

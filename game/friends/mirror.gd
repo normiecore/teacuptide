@@ -57,6 +57,8 @@ func room_changes(rooms: Dictionary, garden: Dictionary, all := false) -> Array:
 	for house: Dictionary in garden.items:
 		if Rooms.has_room(house) and rooms.has(str(int(house.room))):
 			houses[int(house.room)] = int(house.uid)
+			if rooms.has(str(Loft.above(int(house.room)))):
+				houses[Loft.above(int(house.room))] = int(house.uid)
 	for n: int in _rooms.keys():
 		if not houses.has(n):
 			if all or not _rooms[n].is_empty():  # Said once, and again to whoever may have missed it.
@@ -66,6 +68,8 @@ func room_changes(rooms: Dictionary, garden: Dictionary, all := false) -> Array:
 	for n: int in houses:
 		var room: Dictionary = rooms[str(n)]
 		var look := {"style": int(room.get("style", 0)), "floor": Rooms.floor_of(room), "curtains": room.get("curtains", false) == true}
+		if Loft.stair(room) != null:
+			look.merge({"stair": room.stair, "built": int(room.get("built", Loft.ROOF))})
 		var head := {"n": n, "house": houses[n], "level": room.terraces[0], "look": look}
 		var had: Dictionary = _rooms.get(n, {})
 		var is_new: bool = all or not had.has("uids")

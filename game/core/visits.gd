@@ -1026,7 +1026,9 @@ static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
 		var out := a.duplicate()
 		out.erase("own")
 		return out)
-	return JSON.stringify({"v": 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": acts})
+	# A game that reads only the first kind of note would unpack a taller cottage as a plain one. This way it waits there.
+	var tall := acts.any(func(a: Dictionary) -> bool: return a.do == "gift" and Presents.is_built_on(a.gift))
+	return JSON.stringify({"v": 2 if tall else 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": acts})
 
 
 static func is_from(text: String, code: String) -> bool:
@@ -1046,7 +1048,7 @@ static func read_note(sim: Sim, slot: int, text: String, now: float) -> Dictiona
 
 static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Dictionary:
 	var json := JSON.new()
-	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != 1:
+	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) not in [1, 2]:
 		return {}
 	var d := of(sim)
 	var code: String = json.data.from if json.data.get("from") is String else ""

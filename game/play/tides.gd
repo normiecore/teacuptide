@@ -697,9 +697,9 @@ func _perches() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var home: Home = game.home
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == "washing_line" and home.things.has(int(item.uid)):
-			for i in 4:
-				out.append(home.things[int(item.uid)].transform * (ObjectModels.peg(i) + Vector3(0.07 * (i % 2), 0.05, 0)))
+		if Sizes.kind(item.id) == "washing_line" and home.things.has(int(item.uid)):
+			for i: int in Wardrobe.PEGS[item.id]:
+				out.append(home.things[int(item.uid)].transform * (ObjectModels.peg(i, item.id) + Vector3(0.07 * (i % 2), 0.05, 0)))
 	for plant: Dictionary in game.sim.state.home.plants:
 		if home.things.has(int(plant.uid)) and out.size() < 9:
 			out.append(home.things[int(plant.uid)].position + Vector3(0.05, PlantModels.height(plant.id, int(plant.stage)) + 0.03, 0.05))

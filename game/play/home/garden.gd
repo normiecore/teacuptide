@@ -7,6 +7,8 @@ const BATH := 22.0  ## Seconds the birds stay in the bath.
 const REACH := 2  ## Tiles a dip from the barrel goes, each way.
 const FLOURISH := 1.1  ## Seconds it takes to water everything, however much there is.
 
+const MORE := ["", "One", "Two", "Three", "Four", "Five", "Six"]
+
 var life: Node
 var _for := -1  ## The thing something is being chosen for on the cloth.
 var _slot := 0
@@ -42,6 +44,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"flower_stand": _touch_stand(thing, at)
 		"scarecrow": _touch_crow(thing, at)
 		"beehive": _walk_to(thing, _hive.bind(thing))
+		Heap.ID: _touch_heap(thing)
 		_: return false
 	return true
 
@@ -336,10 +339,15 @@ func _keep_flowers(stand: Dictionary, on: Array) -> void:
 
 
 func takes(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.id == Heap.ID:
+		return how == "gift" and Heap.has_room(thing)
 	return how == "gift" and Models.blooms(id) and (thing.id == "trellis" and Models.climber(thing) != id or thing.id == "flower_stand" and "" in Models.flowers_in(thing))
 
 
 func given(thing: Dictionary, how: String, id: String) -> bool:
+	if thing.id == Heap.ID and how == "gift":
+		_heap_up(thing, id)
+		return true
 	if thing.id not in ["trellis", "flower_stand"] or how != "gift":
 		return false
 	if not Models.blooms(id):
@@ -351,6 +359,104 @@ func given(thing: Dictionary, how: String, id: String) -> bool:
 		return true
 	_stand_in(thing, _jar_near(thing, [game.hands.finger - Vector2(0, Hands.ABOVE * 0.6)]), id)
 	return true
+
+
+# --- The leaf heap ------------------------------------------------------------------------------------------------------
+
+
+func _spare_pickings() -> Array:
+	return game.sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(game.sim.state.bag.gifts[id]) > 0)
+
+
+## With soil in it there is something to choose. Without, there is only one thing to do.
+func _touch_heap(heap: Dictionary) -> void:
+	var can_add: bool = Heap.has_room(heap) and not _spare_pickings().is_empty()
+	var offers := []
+	if not Heap.hungry(game.sim, heap).is_empty():
+		offers.append(["spread", _spread.bind(heap)])
+	if can_add:
+		offers.append(["add", _walk_to.bind(heap, _ask_pickings.bind(heap))])
+	if Heap.soil(heap) > 0 and not offers.is_empty():
+		game.arrange.ask(heap, offers)
+	elif can_add:
+		_walk_to(heap, _ask_pickings.bind(heap))
+	else:
+		_walk_to(heap, func() -> void: say("heap_no_plants" if Heap.soil(heap) > 0 else "heap_none"))
+
+
+func _ask_pickings(heap: Dictionary) -> void:
+	_for = int(heap.uid)
+	lay_out()
+
+
+func _heap_up(heap: Dictionary, id: String) -> void:
+	var n := Heap.put(game.sim, heap, id)
+	if n == 0:
+		game.hud.bump()
+		say("heap_none" if Heap.has_room(heap) else "heap_full")
+		return
+	used(heap)
+	gesture("pick", 0.5)
+	_sound("rustle", "place", 0.9)
+	game.buzz(0.2)
+	game.home.refresh()
+	game.home.pop(int(heap.uid), 0.08, false)
+	var left := Heap.TAKES - Heap.holds(heap)
+	if Heap.holds(heap) == 0:
+		say("heap_ready", 6.0)
+	elif left == 1:
+		say("heap_one")
+	else:
+		say("heap_some", 4.0, {"n": MORE[left]})
+	game.arrange.changed(heap, func() -> void:
+		if Heap.take_back(game.sim, heap, id, n):
+			game.hud.hush()
+			game.sound.play("pick")
+			game.home.refresh()
+		else:
+			game.hud.say(game.words.hints.undo_not, 4.0))
+
+
+## Dark soil goes in round one plant. The person walks there with it.
+func feed(plant: Dictionary) -> void:
+	game.walker.go([Sim.tile_of(plant)] as Array[Vector2i], true, func() -> void:
+		var heap := Heap.ready(game.sim, Sim.tile_of(plant))
+		if still(plant).is_empty() or heap.is_empty() or not Heap.feed(game.sim, heap, plant):
+			return
+		gesture("dig", 0.7)
+		_dug_in([plant])
+		say("fed", 5.0)
+		game.arrange.changed(plant, _take_soil_back.bind(heap, [plant])))
+
+
+## As many plants as there is soil for, the nearest first.
+func _spread(heap: Dictionary) -> void:
+	_walk_to(heap, func() -> void:
+		var fed := Heap.hungry(game.sim, heap).filter(func(p: Dictionary) -> bool: return Heap.feed(game.sim, heap, p))
+		if fed.is_empty():
+			return
+		gesture("dig", 0.9)
+		_dug_in(fed)
+		say("fed" if fed.size() == 1 else "fed_all", 5.0)
+		game.arrange.changed(heap, _take_soil_back.bind(heap, fed)))
+
+
+func _dug_in(plants: Array) -> void:
+	_sound("dig", "place")
+	game.buzz(0.25)
+	game.home.refresh()
+	for plant: Dictionary in plants:
+		game.home.pop(int(plant.uid), 0.14)
+
+
+func _take_soil_back(heap: Dictionary, plants: Array) -> void:
+	var back := plants.filter(func(p: Dictionary) -> bool: return not still(heap).is_empty() and not still(p).is_empty() and Heap.unfeed(game.sim, heap, p))
+	if back.size() < plants.size():
+		game.hud.say(game.words.hints.undo_not, 4.0)
+	else:
+		game.hud.hush()
+	game.sound.play("pick")
+	game.home.refresh()
 
 
 # --- The scarecrow -----------------------------------------------------------------------------------------------------
@@ -409,7 +515,7 @@ func _take_back(crow: Dictionary, item: Dictionary) -> void:
 
 ## Clothes nobody has on that would fit it. It has no feet.
 func _spare() -> Array:
-	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot != "feet")
+	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot not in ["feet", Linen.SLOT])
 
 
 # --- The hive ----------------------------------------------------------------------------------------------------------
@@ -448,7 +554,7 @@ func fill(cloth: Cloth) -> void:
 			cloth.things.append({"kind": "lend", "id": str(int(item.uid)), "picture": game.dressing.picture(look.id, look.dye),
 				"under": "on the line" if item.at == "line" else "in the basket", "name": Dressing.short_name(Wardrobe.about(item.id).name)})
 		return
-	for id: String in _picked():
+	for id: String in _spare_pickings() if thing.id == Heap.ID else _picked():
 		game.satchel.add_gift(id)
 
 
@@ -460,6 +566,7 @@ func act(choice: Dictionary) -> void:
 	match thing.id:
 		"trellis": _climb(thing, choice.id)
 		"flower_stand": _stand_in(thing, _slot, choice.id)
+		Heap.ID: _heap_up(thing, choice.id)
 		"scarecrow":
 			if lend(thing, int(choice.id)):
 				gesture("tie", 0.4)

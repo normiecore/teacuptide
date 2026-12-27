@@ -43,6 +43,9 @@ static func pair(look: Look) -> Node3D:
 
 ## Lets one live for a moment. `watcher` is where the player is, in the space that `a` is in.
 static func live(a: Animal, dt: float, watcher: Vector3, awake := true, shy_of := 0.0) -> void:
+	if a.posing:
+		a.step(dt)
+		return
 	var off := watcher.distance_to(a.position)
 	var at := fmod(a.clock, TURN)
 	var what := "rest"

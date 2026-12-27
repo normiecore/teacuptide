@@ -160,6 +160,9 @@ func _draw(place: String) -> String:
 	if here.is_empty():
 		return ""
 	var rarities := ORDER.filter(func(r: String) -> bool: return here.any(func(id: String) -> bool: return kinds[id].rarity == r))
+	var early := rarities.filter(func(r: String) -> bool: return data.book.size() >= int(rules.not_before.get(r, 0)))
+	if not early.is_empty():
+		rarities = early
 	var could := rarities.filter(func(r: String) -> bool: return ORDER.find(r) >= least)
 	if could.is_empty():
 		could = [rarities[-1]]

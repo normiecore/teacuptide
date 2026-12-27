@@ -23,7 +23,7 @@ func _at_the_shoulder(rested := true) -> void:
 	made.start_new(now - 3.0 * 86400.0)
 	var s := made.state
 	s.crab.name = "Biscuit"
-	s.steps_seen = Homes.full(sim.content).steps_seen
+	s.steps_seen = Homes.seen_all(sim.content)
 	s.visit = {"started_utc": now, "number": 9, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
 	s.home.items = []
 	s.home.plants = []

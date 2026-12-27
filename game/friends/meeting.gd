@@ -9,6 +9,7 @@ const HEAR_FIRST := 4.0  ## Seconds a guest waits while I look for what they lef
 const ALONE := 2.0  ## Seconds after the last guest has gone before my home is my own again.
 const OUT_FOR := 3600.0  ## Seconds before somebody I have sent home comes in by themselves again.
 const KEY_CHANGES := 120.0  ## And before somebody does who is no friend any more. By then my home has another key, and if we make up they can come at once.
+const DIFFERS_FOR := 1200.0  ## And before a friend and I try again after our games turned out to be of different versions. Neither can be together with the other until both are up to date, and then the game has been started afresh.
 const SAY_AFTER := 3.0  ## Seconds somebody waits before I hear of it, when I am busy with something.
 
 var together: Together
@@ -20,6 +21,9 @@ var _waited := 0.0
 var _said := false  ## I heard that somebody waits for me.
 var _said_up := false  ## I heard, down on a friend's beach, that they are home.
 var _sent_away := {}  ## IDs of those I have sent home, and until when. They can still go to the copy.
+var _differ := {}  ## IDs of those whose game is of another version than mine, and until when I leave them be.
+var _told_differ := {}  ## IDs of those I have said that about.
+var _host_differs := 0.0  ## The same for the friend in whose copy I am: until when.
 var game: Node:
 	get: return together.game
 
@@ -33,6 +37,8 @@ func _wanted() -> Array:
 	if not Friends.on() or not together.door.can() or not together.neighbours.is_open() or together.away.on() and _friend().is_empty():
 		return []
 	if together.away.on():
+		if game.clock.now() < _host_differs:
+			return []
 		var theirs := Visits.live(_friend().get("key", ""))
 		return [false, theirs] if theirs != "" else []
 	var key: String = Visits.of(game.sim).key
@@ -57,6 +63,7 @@ func is_calling() -> bool:
 func step(dt: float) -> void:
 	if not together.away.on():
 		pal = {}
+		_host_differs = 0.0  # Whoever goes over again wants to know how it is now.
 	else:
 		_said = false
 	if together._turning or game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING]:
@@ -80,7 +87,7 @@ func step(dt: float) -> void:
 func _let_in(dt: float) -> void:
 	var gate := together.door.gate
 	var waiting := together._knocks.filter(gate.is_waiting)
-	for id: String in waiting.filter(func(w: String) -> bool: return game.clock.now() < float(_sent_away.get(w, 0.0))):
+	for id: String in waiting.filter(func(w: String) -> bool: return _stays_out(w)):
 		gate.turn_away(id)
 		waiting.erase(id)
 	together._knocks = waiting
@@ -110,7 +117,14 @@ func _let_in(dt: float) -> void:
 		together.begin_at_home()
 		_alone = 0.0
 	for id: String in waiting:
+		_differ.erase(id)
 		gate.open(id)
+
+
+## I sent them home, or their game was of another version and still is, as far as I can tell.
+func _stays_out(id: String) -> bool:
+	var now: float = game.clock.now()
+	return now < float(_sent_away.get(id, 0.0)) or now < float(_differ.get(id, 0.0)) and together.door.gate.people[id].game != Party.VERSION
 
 
 func _is_free() -> bool:
@@ -130,6 +144,26 @@ func _end_alone(dt: float) -> void:
 func sent_home(id: String, out_for := OUT_FOR) -> void:
 	if is_on():
 		_sent_away[id] = game.clock.now() + out_for
+
+
+## Their game can't be together with mine. I hear of it once, and they stay outside, or my home would open and close for
+## them over and over.
+func guest_differs(id: String) -> void:
+	if not together.hosting() or not together.party.people.has(id):
+		return
+	if not _told_differ.has(id):
+		_told_differ[id] = true
+		together.say("guest_differs", {}, 8.0)
+	if is_on():
+		_differ[id] = game.clock.now() + DIFFERS_FOR
+		together.party.send_home(id)
+		together.door.gate.send_home(id, false)
+
+
+## Whether somebody would be here now if our games were of the same version. The Friends page says so.
+func is_apart_by_version() -> bool:
+	var now: float = game.clock.now()
+	return now < _host_differs if together.away.on() else _differ.values().any(func(until: float) -> bool: return now < until)
 
 
 # --- At a friend's ------------------------------------------------------------------------------------------------
@@ -159,6 +193,13 @@ func gone_again(name: String) -> void:
 	if _said_up and game.shore != null:
 		_said_up = false
 		together.say("host_out", {"host": name}, 6.0)
+
+
+## The friend whose copy I am in is home, and their game is of another version. I hear of it once and stay in the copy.
+func host_differs() -> void:
+	if _host_differs == 0.0:
+		together.say("host_differs", {"name": together.host_name()}, 8.0)
+	_host_differs = game.clock.now() + DIFFERS_FOR
 
 
 ## The copy becomes the home itself. Where the giant crab has gone elsewhere since, the page is turned.

@@ -25,8 +25,8 @@ LAYOUTS = {p: re.findall(r'"([0-9a-z~=]{16})"', body) for p, body in re.findall(
 SPOTS = {p: [tuple(map(int, t)) for t in re.findall(r'\[(\d+), (\d+)\]', body)] for p, body in re.findall(r'"(\w+)": \{\s*("entry".*?)\n\t\}', source, re.S)}
 STEP, PAD, SIDE_SEA = .05, 3, 4.0        # raster in metres, tiles added round the board, from where the sides are sea
 MATT, GLAZED = -1.75, 0.0
-INNER = ('green_pool', 'dunes', 'middle', 'burrows')      # reached on foot, all of them at one height rule
-ALONE = {'middle': -32, 'burrows': -16}                 # made by themselves: how far in their first row is, moved there at the end
+INNER = ('green_pool', 'dunes', 'middle', 'burrows', 'terraces')      # reached on foot, all of them at one height rule
+ALONE = {'middle': -32, 'burrows': -16, 'terraces': -16}                 # made by themselves: how far in their first row is, moved there at the end
 BESIDE = {'far_sand': 'long_sand', 'far_shoulder': 'grass_shoulder'}                      # carries on from the last column of the other, along the shore, and is moved there at the end
 
 
@@ -60,6 +60,7 @@ LOOK = {
                            rim='f2dfac', drip='85683c', earth=['a57658', '7c5644', 'b98c68'], hard=.4),
     # The same headland, further along.
     'far_shoulder': 'grass_shoulder',
+    'terraces': 'grass_shoulder',
     'sounding_caves': dict(sand='dfaa80', pale='f2c496', damp='a26e54', wet='7f4b3e', turf=['bd8262', 'a56c52', '91594a'], patch='9c624c', worn='d59c70',
                            rim='e2b08a', drip='6e3e34', earth=['a5614a', '7a4338', 'c2825c', '8a5242'], hard=.4, rock=1.),
     'washing_cove': dict(sand='f6e2c6', pale='fff8ea', damp='c8a888', wet='85705a', turf=['98b06c', '7f9f62', '698e58'], patch='66875a', worn='eadcbc',
@@ -114,6 +115,10 @@ class Board:
         self.front = 8. if places[0] in ALONE else 8.6         # the next place carries on right there
         if places == ['burrows']:                # the face of the hill, with a way in, and the first row of the land in front
             before = np.array([.1+.35*(int(c, 16)-1)+.15 for c in LAYOUTS['grass_shoulder'][0]])
+            self.big = np.where(self.Z > 7.70, np.kron(np.pad(before, PAD, mode='edge'), np.ones(k))[None, :], self.big)
+
+        if places == ['terraces']:               # The foot of the lowest wall, and the first row of the field in front.
+            before = np.array([.1+.35*(int(c, 16)-1)+.15 for c in LAYOUTS['far_shoulder'][0]])
             self.big = np.where(self.Z > 7.70, np.kron(np.pad(before, PAD, mode='edge'), np.ones(k))[None, :], self.big)
 
     def _noise(self, size):
@@ -858,7 +863,7 @@ def make(places, folder):
         # One point for all that is the same in every way.
         key = np.round(np.c_[P*2000, N*40, C*200, X*1000]).astype('i8'); _, first, at_ = np.unique(key, axis=0, return_index=True, return_inverse=True); T = at_.reshape(-1)[T]
         P, N, C, X = P[first], N[first], C[first], X[first]
-        P = P+[16 if place in BESIDE else 0, 0, ALONE.get(place, 0)]
+        P = P+[16 if place in BESIDE or place == 'terraces' else 0, 0, ALONE.get(place, 0)]
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T = T[ok]
         with open(Path(folder)/(place+'.bin'), 'wb') as f:
             f.write(struct.pack('II', len(P), len(T)*3))
@@ -873,5 +878,5 @@ def make(places, folder):
 
 if __name__ == '__main__':
     Path(sys.argv[1]).mkdir(parents=True, exist_ok=True)
-    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['far_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['far_shoulder'], ['sounding_caves'], ['washing_cove']):
+    for places in (['middle'], ['burrows'], ['dunes', 'long_sand'], ['far_sand'], ['green_pool', 'river_mouth'], ['grass_shoulder'], ['far_shoulder'], ['terraces'], ['sounding_caves'], ['washing_cove']):
         if len(sys.argv) < 3 or places[-1] in sys.argv[2:]: make(places, sys.argv[1])

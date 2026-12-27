@@ -116,7 +116,7 @@ func _onto_somebody() -> Dictionary:
 		if thing.kind != "garment" or from.x < 30.0 or from.x > cloth.size.x - 30.0:
 			continue
 		var item := Wardrobe.by_uid(game.sim, int(thing.id))
-		if item.at != "basket" or Wardrobe.about(item.id).slot not in Wardrobe.FITS_ANYONE:
+		if item.at != "basket" or Wardrobe.about(item.id).slot not in Wardrobe.FITS_ANYONE or Knitted.is_knitted(item.id):
 			continue
 		for p in group.pals:
 			if p.c.has("by") or not p.node.visible or p.dressed or game.view.is_position_behind(p.middle()):

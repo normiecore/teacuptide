@@ -297,11 +297,11 @@ func _give() -> void:
 func _tile(line: Dictionary, have: int) -> Tile:
 	var t := Tile.new()
 	var look: Dictionary = line.get("item", line)
-	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look")}) if line.kind == "stored" else ""
+	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look"), "other": look.get("other", false), "woven": look.get("woven", []), "parts": look.get("parts", [])}) if line.kind == "stored" else ""
 	t.line = line
 	t.have = have
 	t.face = func() -> Texture2D: return game.satchel.face_of(line.kind, line.id, dye)[0]
-	t.name_text = game.satchel.face_of(line.kind, line.id, dye)[1] + str({"seed": " seed" if have == 1 else " seeds", "potted": " plant" if have == 1 else " plants"}.get(line.kind, ""))
+	t.name_text = game.satchel.face_of(line.kind, line.id, dye)[1] + str({"seed": " " + Cuttings.seed_word(line.id, have), "potted": " plant" if have == 1 else " plants"}.get(line.kind, ""))
 	return t
 
 

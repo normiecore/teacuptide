@@ -132,7 +132,10 @@ func test_guide() -> void:
 					check(not wanted.is_empty(), "what is still wanted (%s) lies here" % idea.kind)
 					sim.take(sim.here(), wanted[0])
 				"wanted": check(not Patches.take(sim, sim.here(), idea.at.trim_prefix("spot:"), now).is_empty(), "what grows here (%s) can be picked" % idea.kind)
-				"climb", "back", "bare", "bare_up": sim.come_home(now)
+				"climb", "back", "bare", "bare_up", "full", "full_up": sim.come_home(now)
+				"put_down": Carry.unload(sim)
+				"take_along": Carry.pack_wanted(sim)
+				"pack": check(Carry.make(sim, Carry.offer(sim)), "the pack that is offered can be made")
 				"listen", "wind", "plug": Calm.part(sim, Guide.FINDS[sim.here()][0]).seen = ["one"]
 				"pool", "burrows": sim.walk_in(now)
 				"middle": sim.walk_in(now, "middle")

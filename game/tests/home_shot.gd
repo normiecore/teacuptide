@@ -3,7 +3,7 @@ extends SceneTree
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 780x1688x24" godot --path game --rendering-driver vulkan
 ##   --rendering-method mobile --audio-driver Dummy --resolution 390x844 -s res://tests/home_shot.gd -- OUT.png THING...
 ## THING is an id, or id:turn, or id:turn:x:y, or id:turn:x:y:dye. Without a place it goes where there is room.
-## Also: IN=hut or cottage (in its room, STYLE=0 to 2), BARE=1 (no buttons), LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
+## Also: BUILT=2 (what is built in stages has so many), IN=hut or cottage (in its room, STYLE=0 to 2), BARE=1 (no buttons), LIGHT=night, ZOOM=0.5, TILT=60, USE=id (touches it first), WAIT=2 (seconds before the picture), AT=x,y (what the
 ## view turns about, as a tile), YAW=0.6, FULL=1 (a full satchel), OPEN=making SHOW=lantern KNOW=5 (the cloth laid out, with five new things learnt), FILM=8 (that many pictures, OUT_0.png and on, a fifth of a second apart).
 
 
@@ -49,6 +49,8 @@ func _initialize() -> void:
 			printerr("no room for " + each)
 			continue
 		last = to
+		if OS.has_environment("BUILT") and Stages.has(main.content, p[0]):
+			sim.state.home.items[-1].built = int(OS.get_environment("BUILT"))
 	main.home.refresh()
 	main.home.show_animals()
 	main.hands.cancel()

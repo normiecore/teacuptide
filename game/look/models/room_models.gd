@@ -41,18 +41,28 @@ static func window_at(side: String, long: float) -> Vector3:
 
 
 ## The floor in one look, and the stone and the sill round it in that of the walls.
-static func ground(size: Vector2, style: String, below: String) -> ArrayMesh:
-	return _keep("ground %s %s %s" % [size, style, below], func(m: MeshKit) -> void:
+## `hole` is the middle of the square that is left out for stairs from below.
+static func ground(size: Vector2, style: String, below: String, hole := Vector2.INF) -> ArrayMesh:
+	return _keep("ground %s %s %s %s" % [size, style, below, hole], func(m: MeshKit) -> void:
 		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[below]
 		var foot: Color = {"boards": Color("b8b2a6"), "shells": Color("d9c3a2"), "cabin": Color("5b4238")}[style]
-		m.box(Vector3(0, -0.21, 0), Vector3(size.x + 0.34, 0.34, size.y + 0.34), foot, Vector3.ZERO, 0.01)
-		m.box(Vector3(0, -0.045, 0), Vector3(size.x + 0.24, 0.05, size.y + 0.24), wood.darkened(0.34), Vector3.ZERO, 0.004)
+		if hole == Vector2.INF:
+			m.box(Vector3(0, -0.21, 0), Vector3(size.x + 0.34, 0.34, size.y + 0.34), foot, Vector3.ZERO, 0.01)
+			m.box(Vector3(0, -0.045, 0), Vector3(size.x + 0.24, 0.05, size.y + 0.24), wood.darkened(0.34), Vector3.ZERO, 0.004)
+		else:
+			for r: Rect2 in _round_a_hole(size + Vector2(0.34, 0.34), hole):
+				m.box(Vector3(r.get_center().x, -0.21, r.get_center().y), Vector3(r.size.x, 0.34, r.size.y), foot, Vector3.ZERO, 0.0)
+				m.box(Vector3(r.get_center().x, -0.045, r.get_center().y), Vector3(r.size.x - 0.05, 0.05, r.size.y - 0.05), wood.darkened(0.34), Vector3.ZERO, 0.0)
 		m.glow = -1.75  # Scrubbed, so that the sky doesn't shine in it.
 		var count := int(size.y * 4.0)
 		for i in count:
 			var z := -size.y * 0.5 + (i + 0.5) * 0.25
 			var cut: float = size.x * [0.32, 0.66, 0.5, 0.78][i % 4]
-			for part: Array in [[0.0, cut], [cut, size.x]]:
+			var parts := [[0.0, cut], [cut, size.x]]
+			if absf(z - hole.y) < 0.5:
+				var from := hole.x - 0.5 + size.x * 0.5
+				parts = [[0.0, minf(cut, from)], [minf(cut, from), from], [from + 1.0, maxf(cut, from + 1.0)], [maxf(cut, from + 1.0), size.x]].filter(func(p: Array) -> bool: return p[1] - p[0] > 0.03)
+			for part: Array in parts:
 				m.box(Vector3(-size.x * 0.5 + (part[0] + part[1]) * 0.5, -0.02, z), Vector3(part[1] - part[0] - 0.014, 0.04, 0.236), m.vary(wood, 0.035), Vector3.ZERO, 0.002)
 		m.glow = 0.0
 		# A low sill all round, so that the room still has an edge where a wall is left out.
@@ -60,6 +70,52 @@ static func ground(size: Vector2, style: String, below: String) -> ArrayMesh:
 		for s: float in [-1.0, 1.0]:
 			m.box(Vector3(0, 0.02, s * (size.y * 0.5 + 0.075)), Vector3(size.x + 0.28, 0.13, 0.12), rail, Vector3.ZERO, 0.004)
 			m.box(Vector3(s * (size.x * 0.5 + 0.075), 0.02, 0), Vector3(0.12, 0.13, size.y + 0.06), rail, Vector3.ZERO, 0.004))
+
+
+## The floor in four pieces about one square of it.
+static func _round_a_hole(size: Vector2, hole: Vector2) -> Array[Rect2]:
+	var all := Rect2(-size * 0.5, size)
+	var h := Rect2(hole - Vector2(0.5, 0.5), Vector2.ONE)
+	var out: Array[Rect2] = []
+	for r: Rect2 in [Rect2(all.position, Vector2(size.x, h.position.y - all.position.y)), Rect2(all.position.x, h.end.y, size.x, all.end.y - h.end.y),
+			Rect2(all.position.x, h.position.y, h.position.x - all.position.x, 1.0), Rect2(h.end.x, h.position.y, all.end.x - h.end.x, 1.0)]:
+		if r.size.x > 0.01 and r.size.y > 0.01:
+			out.append(r)
+	return out
+
+
+## Where the stairs come up: the last steps of them in the dark of the room below, and a rail about the back.
+static func stairhead() -> ArrayMesh:
+	return _keep("stairhead", func(m: MeshKit) -> void:
+		var dark := Color("5b4238")
+		m.box(Vector3(0, -0.36, 0), Vector3(1.0, 0.04, 1.0), dark.darkened(0.45), Vector3.ZERO, 0.0)
+		for s: float in [-1.0, 1.0]:
+			m.box(Vector3(s * 0.485, -0.18, 0), Vector3(0.03, 0.36, 1.0), dark.darkened(0.15), Vector3.ZERO, 0.0)
+			m.box(Vector3(0, -0.18, s * 0.485), Vector3(1.0, 0.36, 0.03), dark.darkened(0.15), Vector3.ZERO, 0.0)
+		m.tube([Vector3(0, -0.34, 0), Vector3(0, 0.75, 0)], [0.05, 0.045], Color("7f5a42"), 8, 1)
+		m.ball(Vector3(0, 0.8, 0), 0.075, HomeKit.BRASS, 8, 6)
+		for i in 7:
+			var a := 0.6 + (i + 4.5) / 11.0 * TAU
+			m.box(Vector3(cos(a) * 0.24, -0.03 - (6 - i) * 0.052, sin(a) * 0.24), Vector3(0.40, 0.05, 0.23), m.vary(Color("d9b483"), 0.05), Vector3(0, -a, 0), 0.003)
+		for p: Array in [[Vector3(-0.46, 0, -0.46), Vector3(0.46, 0, -0.46)], [Vector3(-0.46, 0, -0.46), Vector3(-0.46, 0, 0.46)]]:
+			m.tube([p[0] + Vector3(0, 0.62, 0), p[1] + Vector3(0, 0.62, 0)], [0.028, 0.028], WHITE, 6, 1)
+			for k: float in [0.0, 0.5, 1.0]:
+				var at: Vector3 = p[0].lerp(p[1], k)
+				m.tube([at, at + Vector3(0, 0.62, 0)], [0.022, 0.022], WHITE, 6, 1))
+
+
+## What goes round the floor upstairs until there are walls: posts with a rope between them.
+static func rail(long: float) -> ArrayMesh:
+	return _keep("rail %s" % long, func(m: MeshKit) -> void:
+		var n := maxi(2, roundi(long / 1.2))
+		var step := long / n
+		for i in n + 1:
+			var x := -long * 0.5 + i * step
+			m.tube([Vector3(x, 0, -0.03), Vector3(x, 0.78, -0.03)], [0.050, 0.042], m.vary(Color("a98a66"), 0.04), 7, 1)
+			m.ball(Vector3(x, 0.80, -0.03), 0.055, Color("d9694a"), 8, 6)
+			if i < n:
+				for y: float in [0.40, 0.70]:
+					m.tube([Vector3(x, y, -0.03), Vector3(x + step * 0.5, y - 0.06, -0.03), Vector3(x + step, y, -0.03)], [0.017, 0.017, 0.017], Color("e2cfa4"), 5, 6))
 
 
 static func _trim(style: String) -> Color:
@@ -116,7 +172,7 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 			_frame(m, at, hole, style)
 			Curtains.rail(m, at, hole, style)
 		m.glow = 0.0
-		if side == "right":
+		if side in ["right", "left"] and is_finite(door):
 			_door(m, Vector3(door, 0, 0), style))
 
 
@@ -124,6 +180,8 @@ static func wall(side: String, long: float, door: float, style: String) -> Array
 static func sample(style: String) -> ArrayMesh:
 	if style.begins_with("floor_"):
 		return _floor_sample(style.trim_prefix("floor_"))
+	if style == "stairs":
+		return HouseView.sample("stairs")
 	return _keep("sample " + style, func(m: MeshKit) -> void:
 		var wood: Color = {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[style]
 		m.glow = -2.0

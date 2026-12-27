@@ -6,7 +6,7 @@ const Drawn := preload("res://look/models/home/parlour.gd")
 var _washes := 0
 
 
-func touch(thing: Dictionary, _at: Vector2) -> bool:
+func touch(thing: Dictionary, at: Vector2) -> bool:
 	match thing.id:
 		"washstand":
 			_facing(thing, _wash.bind(thing))
@@ -14,7 +14,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 			_facing(thing, func() -> void:
 				game.sound.effect("cloth", 1.0, 0.8)
 				game.home.pop(int(thing.uid), 0.05, false)
-				game.satchel.open("sewing"))
+				game.dressing.open_clothes())
 		"towel_rail":
 			if not Wardrobe.on_line(game.sim, int(thing.uid)).is_empty():
 				game.dressing.ask_hung(thing, 0)
@@ -26,11 +26,13 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 				game.sound.effect("cloth", 1.2, 0.7)
 				game.home.pop(int(thing.uid), 0.06, false)
 				say("dry", 3.0))
-		"sofa":
+		"sofa", "long_sofa":
 			sit(thing, tell_room)
 		"low_table":
+			if game.uses.on_clay(thing, at):
+				return true
 			go_to(thing, func() -> void:
-				if Shelf.shows(thing).is_empty() and game.sim.state.bag.keepsakes.is_empty():
+				if not game.uses.holds_any(thing) and game.sim.state.bag.keepsakes.is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
 					game.stories.say("shelf", 4.0)
 				else:
 					game.shelf.open(thing))

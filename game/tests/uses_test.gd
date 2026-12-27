@@ -115,7 +115,7 @@ func line() -> void:
 	# With something in the basket, an empty peg asks what goes on it.
 	var boots: Dictionary = Wardrobe.find(sim, "rain_boots", main.clock.now())
 	var bow: Dictionary = Wardrobe.find(sim, "bow", main.clock.now())
-	var free: int = range(Wardrobe.PEGS).filter(func(p: int) -> bool: return not Wardrobe.on_line(sim, uid).has(p))[0]
+	var free: int = range(Wardrobe.PEGS.washing_line).filter(func(p: int) -> bool: return not Wardrobe.on_line(sim, uid).has(p))[0]
 	await tap_thing("washing_line", ObjectModels.peg(free) - Vector3(0, 0.3, 0))
 	await until(func() -> bool: return main.hud.cloth.open and main.satchel.mode == "hang", "an empty peg shows what is in the basket")
 	await wait(0.8)

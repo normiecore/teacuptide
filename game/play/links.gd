@@ -225,6 +225,7 @@ func _mention() -> void:
 			["pond", _seed.visible],
 			["moths", game.light_now() == "night" and not Links.by_a_lamp(sim).is_empty()],
 			["bloom", not _odd.is_empty()],
+			["shade", Shade.helps(sim)],
 			["one_flower", Links.wants_a_neighbour(sim)],
 			["one_pond", plant.is_empty() and not Links.has(sim, "pond") and not Links.pond(sim).is_empty()]]:
 		if each[1] and not sim.seen("link:" + each[0]):

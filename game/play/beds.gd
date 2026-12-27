@@ -5,6 +5,7 @@ extends Node
 
 const PLACE := "dunes"
 const PICKS := "all"  ## What Pick does here: all six.
+const SOWS := "sow_rest"  ## And for putting the same seed in all of them.
 
 var game: Node
 var _spot := ""  ## The hollow that the satchel was opened for.
@@ -117,10 +118,11 @@ func act(thing: Dictionary) -> void:
 	var now: float = game.clock.now()
 	if not _is_here():
 		return
-	if Revive.sow_all(game.sim, PLACE, Dunes.PLOTS, _spot, thing.id, now).is_empty() if thing.kind == "seed" else not Revive.put_in(game.sim, PLACE, _spot, thing.kind, thing.id, now):
+	if not Revive.put_in(game.sim, PLACE, _spot, thing.kind, thing.id, now):
 		return
 	busy_with("sow", "scoop")
 	_after()
+	game.wild.touched_bed(self, game.ashore.part(), _spot)
 
 
 ## A moment of digging, watering or picking, and its sound.
@@ -148,6 +150,19 @@ func plant_at(_place: String, spot: String) -> Array:
 
 func is_ripe(_place: String, spot: String) -> bool:
 	return Revive.has_gift(game.sim, PLACE, spot, game.clock.now())
+
+
+## More of the same seed, and another bed for it.
+func can_sow_on(_place: String, spot: String) -> bool:
+	var id: String = Revive.planted(game.sim, PLACE).get(spot, {}).get("id", "")
+	return int(game.sim.state.bag.seeds.get(id, 0)) > 0 and Revive.suits(game.sim, PLACE, id) and Dunes.PLOTS.any(func(s: String) -> bool: return not Revive.planted(game.sim, PLACE).has(s))
+
+
+func sow_on(_place: String, spot: String) -> void:
+	if Revive.sow_all(game.sim, PLACE, Dunes.PLOTS, spot, Revive.planted(game.sim, PLACE)[spot].id, game.clock.now()).is_empty():
+		return
+	busy_with("sow", "scoop")
+	_after()
 
 
 func pick_ripe(_place: String, _spot: String) -> void:

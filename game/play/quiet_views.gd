@@ -218,13 +218,13 @@ func _over(id: int, high: float) -> Vector3:
 func _thing() -> Dictionary:
 	var game: Node = quiet.game
 	var things: Array = (game.sim.state.home.items + game.sim.state.home.plants).filter(func(t: Dictionary) -> bool:
-		return not game.content.is_ground(t.id) and (t.id in ["washing_line", "lantern", "fire_ring", "small_pond", "shell_chime", "water_bowl", "keepsake_shelf"] or t.has("stage") and game.content.plants.has(t.id) and int(t.stage) > 0))
+		return not game.content.is_ground(t.id) and (Sizes.kind(t.id) in ["washing_line", "lantern", "fire_ring", "small_pond", "shell_chime", "water_bowl", "keepsake_shelf"] or t.has("stage") and game.content.plants.has(t.id) and int(t.stage) > 0))
 	things.shuffle()
 	for thing: Dictionary in things.slice(0, 5):
 		var node: Node3D = game.home.things[int(thing.uid)]
 		if not node.is_visible_in_tree():
 			continue
-		var high := 0.9 if thing.id == "washing_line" else (PlantModels.height(thing.id, int(thing.stage)) * 0.6 if thing.has("stage") else 0.5)
+		var high := 0.9 if Sizes.kind(thing.id) == "washing_line" else (PlantModels.height(thing.id, int(thing.stage)) * 0.6 if thing.has("stage") else 0.5)
 		var uid := int(thing.uid)
 		var at := func() -> Vector3: return game.home.things[uid].global_position + Vector3(0, high, 0) if game.home.things.has(uid) else _chest()  # What grows is made anew.
 		var yaw := _clear_side(at.call(), 0.18, 6.0)
@@ -309,7 +309,7 @@ func _measure() -> void:
 		for part: Node in node.get_children():
 			if part is MeshInstance3D and part.mesh and part.get_aabb().size.y > 0.25:
 				_add(part.global_transform, part.get_aabb())
-	for level: String in ["terrace_2", "terrace_3"]:  # Garden or crust, both are solid.
+	for level: String in ["terrace_2", "terrace_3"] + game.home._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND):  # Garden or crust, both are solid.
 		var b: Rect2 = game.home._bounds(level)
 		_add(game.home.global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
 

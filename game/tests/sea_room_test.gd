@@ -109,7 +109,7 @@ func tipped() -> void:
 	await tap_at(main.pastimes._button.get_global_rect().get_center())
 	await until(func() -> bool: return not room.on and main.mode == main.Mode.HOME, "the button goes back up")
 	await wait(0.6)
-	check(main.look._sky.visible and main.person.get_parent() == main.home and main.open_at_home(main.walker.tile), "into the garden, under the sky")
+	check(main.look._outside and main.person.get_parent() == main.home and main.open_at_home(main.walker.tile), "into the garden, under the sky")
 	check(room._root == null and not room._leaving, "with nothing left behind")
 	await through_file()
 	check(int(SeaLife.who(sim).octopus.n) == 1, "it still lives there after the game was closed")
@@ -167,7 +167,7 @@ func called_away() -> void:
 			main.pastimes.leave()
 			main.set_mode(main.Mode.HOME)
 			await wait(1.6)
-			check(not room.on and room._root == null and main.person.get_parent() == main.home and main.look._sky.visible, "called away after %.2f s" % moment)
+			check(not room.on and room._root == null and main.person.get_parent() == main.home and main.look._outside, "called away after %.2f s" % moment)
 			check(main.mode == main.Mode.HOME, "and at home")
 	for moment: float in [0.2, 1.0, 1.4, 2.0, 3.0]:
 		empty_out()

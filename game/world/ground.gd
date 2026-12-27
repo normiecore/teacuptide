@@ -15,8 +15,8 @@ static func hill(place: String) -> Vector4:
 	if place == "burrows":  # Inside the hill.
 		return Vector4(-NEVER, -NEVER, NEVER, NEVER)
 	var from: Vector2i = Shore.ORIGIN.get(place, Vector2i.ZERO)
-	return Vector4(-NEVER if Shore.BESIDE.has(place) else -8.0,
-		-NEVER if Shore.INLAND.has(place) and place != "dunes" else from.y - 8.0,
+	return Vector4(-NEVER if Shore.BESIDE.has(place) else from.x - 8.0,
+		-NEVER if Shore.INLAND.has(place) and place != "dunes" or Shore.UP.has(place) else from.y - 8.0,
 		NEVER if Shore.ASIDE.has(place) else from.x + 8.0,
 		from.y + 8.0 if place == "middle" else NEVER)
 

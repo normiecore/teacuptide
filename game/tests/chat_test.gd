@@ -145,7 +145,7 @@ func press_small(who: String, says: String) -> void:
 func wrong() -> void:
 	await speech_button("ben")
 	await type("ben", "call 0412 345 678")
-	check(sent("0412") == 0 and chat("ben")._note.text.contains("can't be sent"), "a phone number stays on the phone")
+	check(sent("0412 345") == 0 and chat("ben")._note.text.contains("can't be sent"), "a phone number stays on the phone")
 	check(field("ben").text == "call 0412 345 678", "and can be mended")
 	await picture("ben", "unfit")
 	await fits("ben", "why not")

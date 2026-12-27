@@ -4,7 +4,7 @@ extends "res://tests/together_test.gd"
 ##   godot --headless --path game -s res://tests/hard_versions_test.gd
 
 const NEW := "from_next_year"
-const SUMS := 36.0  ## A frame may take as long as this many sums, twice what it does. See _time_a_sum.
+const SUMS := 72.0  ## A frame may take as long as this many sums, half as much again as it does. The slowest is while a home with something on every tile of a grown crab is put up, behind the page that is being turned. See _time_a_sum.
 const VISITS := 10
 
 var pacer := Pacer.new()

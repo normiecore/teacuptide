@@ -54,6 +54,10 @@ varying vec2 bump;  // How the brush leans the surface, the same.
 uniform float bend = 0.0;  // Whale body motion.
 instance uniform float flash = 0.0;  // Brightens a thing for a moment when it is touched.
 instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
+#ifdef MELT
+instance uniform float melt = 0.0;  // How much of it is gone already, grain by grain. See look/melt.gd.
+uniform float nearer = 0.002;  // It lies in front of what takes its place by this part of its distance: as far as the two may be apart.
+#endif
 #ifdef CLEAR
 uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
@@ -105,13 +109,16 @@ void vertex() {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 wind = vec3(sin(TIME * 1.3 + w.x * 0.9 + w.z * 1.1) + 0.5 * sin(TIME * 2.9 + w.x * 2.3 + w.z),
 				0.25 * sin(TIME * 2.1 + w.z * 2.0), cos(TIME * 1.1 + w.z * 0.8 + w.x));
-		VERTEX += UV2.x * g_wind * wind * mat3(MODEL_MATRIX);
+		// Back from the world into the thing's own space, whatever its size, or a small one alone would sway less than one that is joined.
+		mat3 turned = mat3(MODEL_MATRIX);
+		vec3 undo = 1.0 / max(vec3(dot(turned[0], turned[0]), dot(turned[1], turned[1]), dot(turned[2], turned[2])), vec3(0.0001));
+		VERTEX += UV2.x * g_wind * wind * turned * undo;
 		if (g_feet.w > 0.0) {  // Leaves lean out of the way of whoever walks among them. The foot of a plant stays where it is.
 			vec2 off = w.xz - g_feet.xz;
 			float high = w.y - g_feet.y;
 			float gap = length(off);
 			float lean = g_feet.w * max(0.52 - gap, 0.0) * smoothstep(0.0, 0.35, high) * smoothstep(1.9, 1.3, high);
-			VERTEX += vec3(off.x, -0.35 * gap, off.y) / max(gap, 0.05) * lean * mat3(MODEL_MATRIX);
+			VERTEX += vec3(off.x, -0.35 * gap, off.y) / max(gap, 0.05) * lean * turned * undo;
 		}
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -155,6 +162,9 @@ void vertex() {
 			lamp_ += near * vec4(to, 0.35 + 0.65 * abs(facing) * step(-0.12, facing));
 		}
 	}
+#ifdef MELT
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - nearer), 1.0);
+#endif
 }
 
 float whale(vec2 p) {
@@ -168,6 +178,10 @@ float whale(vec2 p) {
 }
 
 void fragment() {
+#ifdef MELT
+	// Each dot of the picture changes once and stays, so that nothing shimmers.
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) < melt) discard;
+#endif
 	base = paint_.rgb;
 #ifdef SKIN
 	base = texture(skin, UV).rgb;
@@ -286,7 +300,8 @@ void light() {
 		col += (al * lamp_.w + coat * 0.8 * near * shine) * vec3(1.0, 0.50, 0.18) * 1.7 * g_night;
 	}
 	float dark = smoothstep(0.1, 0.7, g_night);
-	if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
+	if (extra.y > 1.0) col = mix(col, al * vec3(3.4, 2.7, 2.1), (extra.y - 1.0) * dark);  // Lit from behind: the light has the colour of the paper it comes through.
+	else if (extra.y > 0.0) col = mix(col, vec3(1.6, 0.85, 0.24), extra.y * dark);
 	if (extra.y < 0.0 && extra.y > -1.5) col = mix(col, vec3(0.16, 0.75, 1.0), -extra.y * dark);
 	if (world_pos.y < wet_below) col = mix(col, sea_, clamp((wet_below - world_pos.y) * 0.55, 0.0, 0.85));
 	col = tone(col);

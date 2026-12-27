@@ -17,6 +17,7 @@ var least := 0.0  ## Detail finer than this is left out of parts that are moved 
 var _bones: RID
 var _stirred := true
 var _shade: MeshInstance3D  ## Throws its shadow, once lighten_shadow() has been called.
+var pieces: Array[MeshInstance3D] = []  ## What it is drawn as, once apart() has been called.
 
 
 func _init() -> void:
@@ -40,8 +41,9 @@ func lighten_shadow() -> void:
 
 
 func _bend_shade() -> void:
-	if _shade and _shade.is_inside_tree():
-		RenderingServer.instance_attach_skeleton(_shade.get_instance(), _bones)
+	for twin: MeshInstance3D in [_shade] + pieces:
+		if twin and twin.is_inside_tree():
+			RenderingServer.instance_attach_skeleton(twin.get_instance(), _bones)
 
 
 ## A new joint, hinged at this point of the figure at rest. Name the one it hangs from first.
@@ -60,6 +62,35 @@ func joint(called: String, hinge := Vector3.ZERO, from := "") -> int:
 ## the last takes a point at rest and gives 0 to 1. A Transform3D anywhere after the first moves a mesh that was drawn round
 ## its own middle into place. Can be called again, as when somebody changes clothes.
 func wear(parts: Array) -> void:
+	var whole := _joined(parts)
+	mesh = whole.mesh()
+	if _shade:
+		_shade.mesh = Look.shade_mesh(mesh)
+	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
+	_bend_shade()
+	if is_inside_tree():
+		RenderingServer.instance_attach_skeleton(get_instance(), _bones)
+	_stirred = true
+	show_pose()
+
+
+## Wears these lists of parts as so many drawings, which still move as one. For something so large that some of it is often
+## beside the picture: whoever calls it sets the layers of each of `pieces`. The whole stays in `mesh`, for whoever asks what
+## shape it has, and isn't drawn.
+func wear_apart(groups: Array) -> void:
+	for group: Array in groups:
+		var piece := MeshInstance3D.new()
+		piece.mesh = _joined(group).mesh()
+		piece.material_override = material_override
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.set_meta("no_shadow", true)
+		pieces.append(piece)
+		add_child(piece)
+	layers = 0
+	wear(groups.reduce(func(all: Array, group: Array) -> Array: return all + group, []))
+
+
+func _joined(parts: Array) -> Join:
 	var whole := Join.new()  # Keeps the simpler copies that are drawn from far off.
 	whole.shaded = _shade != null
 	for part: Array in parts:
@@ -81,15 +112,7 @@ func wear(parts: Array) -> void:
 			whole.bones[i * 4 + 1] = second
 			whole.weights[i * 4] = 1.0 - share
 			whole.weights[i * 4 + 1] = share
-	mesh = whole.mesh()
-	if _shade:
-		_shade.mesh = Look.shade_mesh(mesh)
-	RenderingServer.skeleton_allocate_data(_bones, _parent.size())
-	_bend_shade()
-	if is_inside_tree():
-		RenderingServer.instance_attach_skeleton(get_instance(), _bones)
-	_stirred = true
-	show_pose()
+	return whole
 
 
 # --- Moving -------------------------------------------------------------------------------------------------------

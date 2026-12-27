@@ -152,7 +152,7 @@ func _place() -> String:
 func _busy() -> bool:
 	return game.hud.is_open() or game.hud.cloth.open or game.build.on or game.hud.note.open or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
 			or game.postcards.is_open() or game.travel.busy or game.walker.is_walking() or game.stories.inside >= 0 or game.is_coming_in() \
-			or game.together.party != null or game._close_for > 0.0 or game.person.eating > 0.0
+			or game.together.party != null or game._close_for > 0.0 or game.showing.is_on() or game.person.eating > 0.0
 
 
 func _may_settle() -> bool:

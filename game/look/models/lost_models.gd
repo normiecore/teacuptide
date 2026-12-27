@@ -8,6 +8,9 @@ const BIG := 1.45
 
 static func draw(id: String) -> MeshKit:
 	var m := MeshKit.new(83)
+	if SeaFinds.is_owned(id):  # Out of a lump, and only ever in the satchel.
+		FurnitureModels.SETS.finds.draw(m, id, FurnitureModels.SETS.finds.USUAL[id])
+		return m
 	match id:
 		"lost_boat":
 			m.xf = Transform3D(Basis(Vector3.UP, 0.5) * Basis.from_scale(Vector3.ONE * 0.8), Vector3(0, 0.05, 0))

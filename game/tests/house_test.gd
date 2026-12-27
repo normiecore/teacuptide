@@ -6,7 +6,7 @@ const TIMBER := "wall_timber+shingle"
 
 
 func _initialize() -> void:
-	for test: String in ["cost", "swapped", "found", "way_in", "walls_stop", "chosen_sides", "half_out", "porch", "refused", "land_under", "kept_house", "damaged_house", "seen_by_a_friend", "at_random"]:
+	for test: String in ["cost", "swapped", "found", "glazed", "way_in", "walls_stop", "chosen_sides", "half_out", "porch", "refused", "land_under", "kept_house", "damaged_house", "seen_by_a_friend", "at_random"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -61,6 +61,36 @@ func test_found() -> void:
 	for made: String in ["wall_shells+glass", "wall_glass+copper"]:
 		sim.state.bag.materials.merge({"shells": 8, "glass": 12, "copper": 4}, true)
 		check(draw(sim, made, ROOM).tiles.size() == 4, "%s can be drawn" % made)
+
+
+## Glazed walls are paid for in bricks. They wait for the first of those, and each for its glaze to be known at the wheel.
+func test_glazed() -> void:
+	var sim := rich()
+	check(not House.walls(sim).any(House.is_glazed) and House.walls(sim).size() == House.WALLS.filter(func(w: String) -> bool: return not House.is_glazed(w)).size(), "without a kiln there are the walls there always were")
+	Tides.of(sim).seen_utc["piece_persia"] = START
+	check(not House.walls(sim).any(House.is_glazed), "a glaze alone is no brick")
+	sim.mark_seen("made:bricks")
+	check(House.walls(sim).filter(House.is_glazed) == ["glazed_nagashi", "glazed_kashan"], "the first bricks bring the cream one and what has been found: %s" % [House.walls(sim)])
+	Tides.of(sim).seen_utc["piece_china"] = START
+	check(House.walls(sim) == House.WALLS, "and China brings the rest")
+	for wall: String in House.WALLS.filter(House.is_glazed):
+		check(Wares.is_one(wall.trim_prefix(House.GLAZED)) and HouseView.WALL.has(wall) and HouseView.FRIEZE.has(wall) and BuildTray.NAMES.has("wall_" + wall), "%s is a ware, and has a look and a name" % wall)
+	sim.state.bag.materials.bricks = 11
+	var stroke := draw(sim, "wall_glazed_jun+tile", ROOM)
+	check(stroke.tiles.size() == 2 and stroke.short_of() == "bricks" and int(sim.state.bag.materials.bricks) == 3, "two squares, and then the bricks are gone")
+	check(SaveFile.version_of(sim.state) == 6, "older builds would put another wall in its place, so they leave this home alone")
+	var large: Dictionary = sim.state.duplicate(true)
+	for i in Land.PLAIN + 1:
+		large.home.items.append({"id": Land.BOARDS, "tile": [i, 20], "turn": 0, "uid": 9000 + i})
+	check(SaveFile.version_of(large) == 6, "and a large garden beside it doesn't make it older")
+	var wet: Dictionary = sim.state.duplicate(true)
+	wet.home.plants.append({"id": Cuttings.IN_WATER[0], "tile": [2, 20]})
+	check(SaveFile.version_of(wet) == 6, "nor does a mangrove")
+	var again: Dictionary = JSON.parse_string(JSON.stringify(House.at(sim, ROOM[0])))
+	check(House.mend(again) and again.wall == "glazed_jun", "it is saved as it is")
+	check(Friends.tidy_thing(again, sim.content).get("wall") == "glazed_jun", "and friends see it")
+	draw(sim, "wall_timber", ROOM)
+	check(int(sim.state.bag.materials.bricks) == 11 and SaveFile.version_of(sim.state) == 1, "drawn over, the bricks are back")
 
 
 func test_way_in() -> void:

@@ -31,7 +31,7 @@ static func landing(place: String) -> Transform3D:
 
 ## Where the crab is and which way it faces, part of the way (0 to 1) from one landing to the next.
 ## At rest it always faces the same way round the island, so the view from home is the one you know.
-static func crab_pose(from: String, to: String, t: float) -> Array:
+static func crab_pose(from: String, to: String, t: float, grown := 0) -> Array:
 	var a := angle_of(from)
 	if t <= 0.0 or to == "":
 		return [Vector3(sin(a), 0, cos(a)) * DOCK_AT, a + PI * 0.5]
@@ -45,7 +45,10 @@ static func crab_pose(from: String, to: String, t: float) -> Array:
 	var yaw := now + PI * 0.5
 	if way < 0.0:
 		yaw -= PI * (smoothstep(0.0, turning, t) - smoothstep(1.0 - turning, 1.0, t))
-	return [Vector3(sin(now), 0, cos(now)) * lerpf(DOCK_AT, WALK_AT, out), yaw]
+	var far := lerpf(DOCK_AT, WALK_AT, out)
+	if grown > 0 and way < 0.0:  # It goes out before it turns, and in again once it has.
+		far = maxf(far, DOCK_AT + Grown.FURTHER[grown] * smoothstep(0.0, turning * 0.5, t) * (1.0 - smoothstep(1.0 - turning * 0.5, 1.0, t)))
+	return [Vector3(sin(now), 0, cos(now)) * far, yaw]
 
 
 func build(look: Look) -> void:

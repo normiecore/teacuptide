@@ -2102,6 +2102,15 @@
    "lines": [
     "If you find a boot, it's mine. If you find two, one's Maud's.",
     "I never get lost. I get longer.",
+    {
+     "after": [
+      {
+       "did": "doris:dug",
+       "n": 3
+      }
+     ],
+     "say": "Take a cutting off anything up in the hollow. I've had their roots in my ceiling for years. They owe me."
+    },
     "Eat something. You look like you've been above ground all day.",
     {
      "after": [

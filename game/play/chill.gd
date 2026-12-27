@@ -79,6 +79,7 @@ func place() -> void:
 			if shore.berg:
 				shore.berg.show_finds(game.sim, is_warm())
 				shore.berg.furnish(Berg.guests(game.sim) > 0, Berg.guests(game.sim) > 1)
+				BroughtPlants.show(shore, game.sim)
 				shore.set_far(game.shore != shore)
 
 

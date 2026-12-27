@@ -34,26 +34,37 @@ static func room_turned(sim: Sim, thing: Dictionary, turn: int, about: Vector2, 
 
 ## What grew in a pot can't stay on a rug or on floorboards without the pot. It waits in the satchel.
 static func _off_the_rug(sim: Sim, plant: Dictionary) -> void:
-	if not plant.is_empty() and not sim.can_plant(Sim.tile_of(plant), int(plant.uid)):
+	if not plant.is_empty() and not sim.can_plant(Sim.tile_of(plant), int(plant.uid), plant.id):
 		MakeSpace.lift_out(sim, plant, sim.state.last_seen_utc)
 
 
-static func can_make(sim: Sim, id: String) -> bool:
+static func can_make(sim: Sim, id: String, other: Variant = null) -> bool:
 	if sim.content.objects[id].get("found", false) or not Patterns.knows(sim, id):
 		return false
-	var cost: Dictionary = sim.content.objects[id].cost
-	return cost.keys().all(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) >= int(cost[m]))
+	return Either.can(sim, id, other) and Layered.can(sim, id) and Dried.can(sim, id)
 
 
-## Turns materials into something in the bag, ready to place.
-static func make(sim: Sim, id: String) -> bool:
-	if not can_make(sim, id) and not Sites.can_begin(sim, id):
+## Turns materials into something in the bag, ready to place. `for_other` says for which of two prices, if it matters.
+static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
+	if not can_make(sim, id, for_other) and not Sites.can_begin(sim, id):
 		return false
-	for material: String in sim.content.objects[id].cost:
-		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) - int(sim.content.objects[id].cost[material])
+	var other: bool = Either.is_other(sim, id) if for_other == null else for_other and not Either.second(sim.content, id).is_empty()
+	var cost := Either.of(sim.content, id, other)
+	for material: String in cost:
+		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) - int(cost[material])
 	Patterns.shown(sim, id)
 	for i in int(sim.content.objects[id].get("gives", 1)):
-		sim.state.bag.stored_items.append({"id": id, "from_place": _source_of(sim, id), "skin": null, "fresh": true})
+		var item := {"id": id, "from_place": _source_of(sim, cost), "skin": null, "fresh": true}
+		if other:
+			item.other = true
+		if Weaving.is_of(cost):
+			item.woven = Weaving.colours(sim)
+		Layered.put_in(sim, item, sim.state.get("wanted_parts", {}).get(id, []))
+		Dried.put_in(sim, item)
+		if id == TuneBox.ID and HomeTune.has(sim):
+			TuneBox.learn(sim, item)
+		sim.state.bag.stored_items.append(item)
+	sim.state.get("wanted_parts", {}).erase(id)
 	sim.dirty = true
 	return true
 
@@ -62,17 +73,23 @@ static func make(sim: Sim, id: String) -> bool:
 static func unmake(sim: Sim, id: String) -> void:
 	id = Hanging.of(id)
 	var gives := int(sim.content.objects[id].get("gives", 1))
-	if stored_count(sim, id) < gives:
+	var last := next_stored(sim, id)
+	var other: bool = last.get("other", false)
+	var stored: Array = sim.state.bag.stored_items
+	var same := range(stored.size()).filter(func(i: int) -> bool: return stored[i].id == id and stored[i].get("other", false) == other)
+	if last.is_empty() or same.size() < gives:
 		return
-	for i in gives:
-		_take_stored(sim, id)
-	for material: String in sim.content.objects[id].cost:
-		sim.state.bag.materials[material] = int(sim.state.bag.materials[material]) + int(sim.content.objects[id].cost[material])
+	var back := Either.paid(sim.content, last)
+	for i in gives:  # Those made of the same, and never one of the other kind that lies among them.
+		var gone: Dictionary = stored.pop_at(same.pop_back())
+		Layered.give_back(sim, gone)
+		Dried.give_back(sim, gone)
+	for material: String in back:
+		sim.state.bag.materials[material] = int(sim.state.bag.materials.get(material, 0)) + int(back[material])
 	sim.dirty = true
 
 
-static func _source_of(sim: Sim, id: String) -> String:
-	var cost: Dictionary = sim.content.objects[id].cost
+static func _source_of(sim: Sim, cost: Dictionary) -> String:
 	if cost.is_empty():
 		return sim.state.crab.place
 	var main: String = cost.keys().reduce(func(a: String, b: String) -> String: return a if cost[a] >= cost[b] else b)
@@ -131,10 +148,11 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 		sim.mark_seen("unpacked")
 	item.merge({"uid": sim._uid(), "tile": [tile.x, tile.y], "turn": turn})
 	item.merge({"placed_utc": now, "placed_at": sim.state.crab.place, "memory": null})
+	ClayThings.stands(sim, item)
 	if id == "feeder" and item.get("look") is Dictionary:
 		item.look.eats_utc = null  # Nobody could come to it in the satchel.
 	sim.state.home.items.append(item)
-	if id == "washing_line":
+	if Sizes.kind(id) == "washing_line":
 		Wardrobe.line_placed(sim, int(item.uid), now)
 	if not Sites.is_site(id):
 		sim.was_made(id, now, item.memory != "here_before")
@@ -148,6 +166,8 @@ static func was_made(sim: Sim, id: String, now: float, by_hand: bool) -> void:
 	id = Hanging.of(id)
 	if not sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
 		sim._event("made", id, now)
+	if sim.content.objects.get(id, {}).get("cost", {}).has("planks"):
+		sim.mark_seen(Refine.USED)
 	if by_hand:
 		sim.mark_seen("made")
 	sim.dirty = true
@@ -156,8 +176,9 @@ static func was_made(sim: Sim, id: String, now: float, by_hand: bool) -> void:
 static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -> bool:
 	var uid := int(thing.uid)
 	if thing.has("stage"):
-		if not sim.can_plant(tile, uid):
+		if not sim.can_plant(tile, uid, thing.id):
 			return false
+		Arranging.make_way(sim, tile)
 	else:
 		if not sim.can_place(thing.id, tile, turn, uid):
 			return false
@@ -188,8 +209,11 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	take_held(sim, item)
 	Shelf.clear(sim, item)
 	Holds.clear(sim, item)
+	Tea.take_pot(sim, item)
 	Refine.clear(sim, item)
+	Salt.clear(sim, item)
 	Wardrobe.line_put_away(sim, int(item.uid))
+	Blankets.thing_put_away(sim, int(item.uid))
 	from.items.erase(item)
 	if Groundwork.is_drawn(item):
 		Groundwork.hand_back(sim.state, item)
@@ -205,6 +229,8 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
 	kept.id = Hanging.of(kept.id)
+	if kept.id == ClayThings.CUP and ClayThings.is_full(kept):
+		ClayThings.fill(sim, kept, false)
 	sim.state.bag.stored_items.append(kept)
 	sim.dirty = true
 
@@ -261,7 +287,7 @@ static func take_held(sim: Sim, table: Dictionary) -> Dictionary:
 static func things_placed(sim: Sim) -> int:
 	var count := float(Rooms.plants(sim).size())
 	for item: Dictionary in Rooms.items(sim):
-		if item.id in [Friends.PARCEL, Bond.SHELL] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
+		if item.id in [Friends.PARCEL, Bond.SHELL, Carry.PILE] or Sites.is_site(item.id) or sim.content.layer_of(item.id) in [Content.LAND, Content.RIM, Content.SURFACE, Content.HOUSE]:
 			continue
 		count += 1.0 / sim.content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
@@ -272,7 +298,7 @@ static func _check_terraces(sim: Sim, now: float) -> void:
 		return
 	for id: String in sim.content.terraces:
 		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null:
+		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
 			continue
 		if things_placed(sim) >= opens.things_placed:
 			sim.state.home.terraces.append(id)

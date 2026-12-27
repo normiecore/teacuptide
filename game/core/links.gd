@@ -6,6 +6,7 @@ extends RefCounted
 ## bees  Two different plants side by side that have grown up, both with something for a bee and one of them a flower: each
 ##       gives one more when it is picked.
 ## moths  A flower of the night close to a wax lamp that is lit: moths see to it, and it gives one more.
+## shade  A grown tree beside something that is still growing, which then needs no watering (core/shade.gd).
 ## pond  A pond with a plant beside it that likes its feet wet, or grass: a bird stops there and leaves a seed.
 ##
 ## Saved in state.links as {found: {link: when it was first there}, seed: {id, tile} or null, seed_utc: when the next one
@@ -131,7 +132,7 @@ static func _choose(sim: Sim) -> String:
 	var least := 999999
 	for id: String in sim.content.plants:
 		var plant: Dictionary = sim.content.plants[id]
-		if not areas.has(plant.area) or plant.has("first_at") and not sim.been_to(plant.first_at):
+		if not Fleece.grows(sim, id) or not areas.has(plant.area) or plant.has("first_at") and not sim.been_to(plant.first_at):
 			continue
 		var n := int(sim.state.bag.seeds.get(id, 0))
 		if n < least:
@@ -169,6 +170,8 @@ static func step(sim: Sim, now: float) -> void:
 		_find(sim, "bees", now)
 	if not l.found.has("moths") and not by_a_lamp(sim).is_empty():
 		_find(sim, "moths", now)
+	if not l.found.has("shade") and Shade.helps(sim):
+		_find(sim, "shade", now)
 	if l.seed != null and not _is_free(sim, _tile(l.seed)):  # Something was put there. It is moved over rather than lost.
 		var by := by_the_pond(sim)
 		var to: Variant = _beside(sim, by) if not by.is_empty() else null

@@ -44,7 +44,7 @@ static func potted(sim: Sim, id: String) -> int:
 
 static func set_down(sim: Sim, id: String, tile: Vector2i, now: float) -> Dictionary:
 	var plant := next_potted(sim, id)
-	if plant.is_empty() or not sim.can_plant(tile):
+	if plant.is_empty() or not sim.can_plant(tile, -1, id):
 		return {}
 	return _set_down(sim, plant, tile, now)
 
@@ -63,6 +63,7 @@ static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -
 		if plant.get(key) != null:
 			plant[key] = now + float(plant[key])
 	plant.merge({"uid": sim._uid(), "tile": [tile.x, tile.y]})
+	Arranging.make_way(sim, tile)
 	sim.state.home.plants.append(plant)
 	sim.dirty = true
 	return plant
@@ -85,7 +86,7 @@ static func would_fit(sim: Sim, id: String, tile: Vector2i, turn: int) -> bool:
 	if sim.content.layer_of(id) != Content.SOLID or _tiles(sim, id) < 2:
 		return false
 	var level := sim.terrace_of(tile)
-	if Content.ROOM_RECTS.has(level) and Sites.of(id) in Rooms.TOO_BIG:  # Nothing makes way for a house in a house.
+	if Content.ROOM_RECTS.has(level) and House.is_too_big(id):  # Nothing makes way for a house in a house.
 		return false
 	for cell: Vector2i in sim.cells(id, tile, turn):
 		if level == "" or sim.terrace_of(cell) != level or not sim.takes(id, cell):
@@ -177,7 +178,7 @@ static func _goes_back(sim: Sim, was: Dictionary, now: float) -> bool:
 		return is_same(sim.by_uid(int(thing.uid)), thing) and sim.move_thing(thing, was.tile, was.turn)
 	var bag: Array = sim.state.bag.potted if was.plant else sim.state.bag.stored_items
 	var at := bag.find_custom(func(t: Dictionary) -> bool: return is_same(t, thing))
-	if at < 0 or not (sim.can_plant(was.tile) if was.plant else sim.can_place(thing.id, was.tile, was.turn)):
+	if at < 0 or not (sim.can_plant(was.tile, -1, thing.id) if was.plant else sim.can_place(thing.id, was.tile, was.turn)):
 		return false
 	bag.append(bag.pop_at(at))  # The last of a kind comes out first.
 	if was.plant:
@@ -213,7 +214,8 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	var have := _small_things(sim)
 	var bowls := Meals.bowls_in(was.full)
 	var pots := Shelf.pots(was.full).values()
-	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
+	var tea := Tea.pot_on(was.full)
+	if was.held.is_empty() and bowls.is_empty() and pots.is_empty() and tea.is_empty() or was.held.keys().any(func(what: Array) -> bool: return have.get(what, 0) < was.held[what]) or not Meals.take_all(sim, bowls + pots):
 		return
 	for what: Array in was.held:
 		for i in was.held[what]:
@@ -224,6 +226,11 @@ static func _fill_again(sim: Sim, thing: Dictionary, was: Dictionary) -> void:
 	for part: String in ["holds", "shows", "spots", "pots", "look"]:
 		if was.full.has(part):
 			thing[part] = was.full[part]
+	if not tea.is_empty() and Tea.take_stored(sim, tea).is_empty():  # Used elsewhere since. The rest goes back without it.
+		thing.look = thing.look.duplicate()
+		thing.look.erase("tea")
+		if thing.look.is_empty():
+			thing.erase("look")
 	sim.dirty = true
 
 
@@ -245,7 +252,7 @@ static func _nearest(sim: Sim, thing: Dictionary, but_not: Array[Vector2i]) -> V
 				on = sim.cells(thing.id, to, turn)
 			if on.any(func(c: Vector2i) -> bool: return c in but_not):
 				continue
-			if sim.can_plant(to, int(thing.uid)) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
+			if sim.can_plant(to, int(thing.uid), thing.id) if plant else sim.can_place(thing.id, to, turn, int(thing.uid)):
 				gap = far
 				best = to
 	return best

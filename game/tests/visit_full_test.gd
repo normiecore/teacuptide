@@ -6,7 +6,8 @@ extends "res://tests/together_test.gd"
 ## Takes the same extras as together_test.gd.
 
 const Homes := preload("res://tests/homes.gd")
-const OWN := ["painting", "easel", "mending_tray"]  ## What a player has on the easel or the tray stays on their own phone.
+const OWN := ["painting", "easel", "mending_tray", "name_sign", "postbox"]  ## What a player has on the easel or the tray stays on their own phone, and so do their name for the crab and their post.
+const TURNS := ["pinwheel", "shell_mobile"]  ## These go round in the wind, on each phone by itself.
 
 
 func _initialize() -> void:
@@ -53,16 +54,25 @@ func over_there() -> void:
 	check(House.map(phones.ann.sim).size() > 6 and drawn.size() > 3, "there are rooms and drawn ground: %s" % [drawn.keys()])
 
 
-## Everything a thing is made of, as text.
-func looks(home: Home, uid: int) -> String:
-	var out := PackedStringArray()
+## Everything a thing is made of.
+func looks(home: Home, uid: int) -> Array:
+	var out := []
 	var node: Node3D = home.things[uid]
 	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
 		if part is MeshInstance3D and part.mesh:
-			var box: AABB = part.mesh.get_aabb()
-			out.append("%s %d %s" % [box.size.snapped(Vector3.ONE * 0.01), part.mesh.get_surface_count(), (node.global_transform.affine_inverse() * part.global_position * 50.0).round() + Vector3.ZERO if part.is_inside_tree() else Vector3.ZERO])
-	out.sort()
-	return "\n".join(out)
+			out.append([part.mesh.get_aabb().size, part.mesh.get_surface_count(), node.global_transform.affine_inverse() * part.global_position if part.is_inside_tree() else Vector3.ZERO])
+	return out
+
+
+## The same parts within a centimetre or two, in any order.
+func alike(a: Array, b: Array) -> bool:
+	var left := b.duplicate()
+	for part: Array in a:
+		var i := left.find_custom(func(o: Array) -> bool: return part[1] == o[1] and part[0].distance_to(o[0]) < 0.02 and part[2].distance_to(o[2]) < 0.02)
+		if i < 0:
+			return false
+		left.remove_at(i)
+	return left.is_empty()
 
 
 func looks_the_same() -> void:
@@ -77,8 +87,9 @@ func looks_the_same() -> void:
 		var seen := theirs.by_uid(int(thing.uid))
 		if seen.is_empty() or seen.id != thing.id:
 			other[thing.id] = "missing"
-		elif thing.id not in OWN and ann.home.things.has(int(thing.uid)) and ben.here_home().things.has(int(thing.uid)) and looks(ann.home, int(thing.uid)) != looks(ben.here_home(), int(thing.uid)):
+		elif thing.id not in OWN + TURNS and ann.home.things.has(int(thing.uid)) and ben.here_home().things.has(int(thing.uid)) and not alike(looks(ann.home, int(thing.uid)), looks(ben.here_home(), int(thing.uid))):
 			other[thing.id] = "%s, and at Ben's %s" % [looks(ann.home, int(thing.uid)), looks(ben.here_home(), int(thing.uid))]
+	check(ben.crab.grown == ann.crab.grown and ben.crab.grown > 1.0, "the shell is as large on both: %s and %s" % [ann.crab.grown, ben.crab.grown])
 	check(other.is_empty(), "looks the same on both phones: %s" % [other])
 	check(ann.home.houses._groups.size() == ben.here_home().houses._groups.size(), "and so do the rooms")
 	check(ann.home.animals.keys() == ben.here_home().animals.keys(), "and the same animals live there: %s %s" % [ann.home.animals.keys(), ben.here_home().animals.keys()])
@@ -171,3 +182,5 @@ func home_again() -> void:
 	phones.ben.main.together.go_home()
 	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.HOME, "Ben walks home")
 	check(phones.ben.sim.state.crab.name == "Secret ben", "to his own")
+	await wait(0.5)
+	check(phones.ben.main.crab.grown == 0.0, "which is as small as it was: %s" % phones.ben.main.crab.grown)

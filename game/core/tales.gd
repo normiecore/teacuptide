@@ -69,12 +69,12 @@ static func socks_at_home(sim: Sim) -> int:
 
 ## The washing line here that they hang on, or any other here once that one is gone. {} while they hang behind another door.
 static func line_of(sim: Sim) -> Dictionary:
-	var own := func(i: Dictionary) -> bool: return i.id == "washing_line" and int(i.uid) == int(of(sim).sock_line)
+	var own := func(i: Dictionary) -> bool: return Sizes.kind(i.id) == "washing_line" and int(i.uid) == int(of(sim).sock_line)
 	var other := {}
 	for item: Dictionary in sim.state.home.items:
 		if own.call(item):
 			return item
-		if item.id == "washing_line" and other.is_empty():
+		if Sizes.kind(item.id) == "washing_line" and other.is_empty():
 			other = item
 	return {} if other.is_empty() or Rooms.items(sim).any(own) else other
 

@@ -1,0 +1,25 @@
+{
+ "note": "What can go in a teapot (core/tea.gd). Only what is safe to drink in real life goes in here. word is what it is called in the name of a blend, color the colour it gives the water. named are blends with a name of their own, by what is in them in any order.",
+ "in": {
+  "coast_rosemary": {"word": "rosemary", "color": "b98a4c"},
+  "tea_tree": {"word": "tea tree", "color": "c9b45e"},
+  "ginger": {"word": "ginger", "color": "d9903a"},
+  "sea_spinach": {"word": "sea spinach", "color": "8aa84e"},
+  "finger_lime": {"word": "lime", "color": "cbd06a"},
+  "lilly_pilly": {"word": "berry", "color": "c8456b"},
+  "pandanus": {"word": "pandanus", "color": "e0913f"},
+  "coconut": {"word": "coconut", "color": "e9dcbc"},
+  "banana": {"word": "banana", "color": "e3c66a"},
+  "taro": {"word": "taro", "color": "b49ab8"},
+  "mango": {"word": "mango", "color": "eda53a"},
+  "fig": {"word": "fig", "color": "8a4a5e"},
+  "lychee": {"word": "lychee", "color": "eeb0ac"},
+  "starfruit": {"word": "starfruit", "color": "e6d45c"},
+  "papaya": {"word": "papaya", "color": "ee8450"},
+  "beach_hibiscus": {"word": "hibiscus", "color": "dc8a4a"}
+ },
+ "named": [
+  {"name": "Headland tea", "in": ["coast_rosemary", "ginger"]},
+  {"name": "Sore throat tea", "in": ["coast_rosemary", "finger_lime", "ginger"]}
+ ]
+}

@@ -3,6 +3,8 @@
 {"id": "wall_lamp", "name": "Wall lamp", "cost": {"driftwood": 1, "stone": 1}, "tags": ["lamp", "wall"], "day": 8, "after": [{"made": "lantern"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "light",
  "about": "A scallop with a flame behind it. It hangs on a wall, out of the way of elbows.",
  "idea": "The lantern lights the floor very nicely. I'd like to see the walls too. Something small, up high."},
+{"id": "one_wall_shelf", "name": "Small wall shelf", "found": true, "cost": {}, "tags": ["display", "wall"], "pocket": "sizes", "about": "One board, two places."},
+{"id": "three_wall_shelf", "name": "Tall wall shelf", "found": true, "cost": {}, "tags": ["display", "wall"], "pocket": "sizes", "about": "Three boards. Six places, off the floor."},
 {"id": "wall_hanging", "name": "Woven hanging", "short": "Hanging", "cost": {"driftwood": 1, "fibre": 2}, "tags": ["display", "wall"], "day": 11, "after": [{"made": "rug"}, {"any": [{"made": "hut"}, {"made": "cottage"}, {"seen": "house_drawn"}]}], "pocket": "show",
  "about": "A rug that got tired of being walked on, and went up in the world.",
  "idea": "Bare walls make a room sound empty. A rug would do it, if it could hang on."}

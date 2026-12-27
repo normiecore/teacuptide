@@ -38,6 +38,7 @@ var _egg: Node3D
 var _rests := 0.0  ## Seconds until the next of them sets about its job.
 var _naming := false  ## A name is about to be asked for.
 var _cosy_in := COSY_FIRST  ## Seconds until the next of them comes in to where the player is.
+var _loads := {}  ## What somebody has on its head, by uid.
 var _shut_off := {}  ## Things nobody could get to, by uid: when that was.
 
 
@@ -51,6 +52,7 @@ func begin() -> void:
 	_naming = false
 	_lines.clear()
 	_errand.clear()
+	_loads.clear()
 	_idle.clear()
 	_shut_off.clear()
 	_here = 0.0
@@ -95,6 +97,7 @@ func step(dt: float) -> void:
 		if not one.flight.is_empty():  # One long hop, with its legs as they are in a short one.
 			one.node.way = float(Animal.code(one.id).ABOUT.get("stride", 0.6)) * 0.72 * one.flight.t
 	out.step(dt, game.wildlife._now(game.person.position))
+	_mind_loads()
 	_tick -= dt
 	if _tick <= 0.0:
 		_tick = 0.5
@@ -106,6 +109,7 @@ func _settle_in() -> void:
 		out.queue_free()
 	_home = game.home
 	_errand.clear()
+	_loads.clear()
 	out = Critters.new()
 	_home.add_child(out)
 	out.build(game.look, _home.tile_middle, game.open_at_home)
@@ -129,7 +133,7 @@ func _one_of(uid: int) -> Critters.One:
 func _bring_out(arrives := false) -> void:
 	for c: Dictionary in Kin.about(game.sim):
 		var uid := int(c.uid)
-		if _one_of(uid) != null or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
+		if _one_of(uid) != null or game.tea_guests.has(str(uid)) or out._coming.any(func(o: Critters.One) -> bool: return int(o.own.uid) == uid):
 			continue
 		var one := make(out, c)
 		one.arrives = arrives
@@ -268,6 +272,8 @@ func _drop(one: Critters.One) -> void:
 
 
 func _go_on(one: Critters.One, dt: float) -> void:
+	if one.posing:
+		return
 	var c := one.own
 	_idle[int(c.uid)] = float(_idle.get(int(c.uid), 0.0)) + dt
 	if not c.met:  # It sits where it is, quite still, and watches.
@@ -306,8 +312,9 @@ func _go_on(one: Critters.One, dt: float) -> void:
 		return
 	var high := House.is_up(_tile_of(job))
 	var gap := Vector2(to.x - one.node.position.x, to.z - one.node.position.z).length()
-	if gap < 1.62 and one.tile == job.tile or job.tries > TRIES or high:
-		if gap > 2.6 or high or out.go_round and _home.is_walled(one.tile, _home.tile_at(to)):  # There is no getting there. Whoever touched it goes over instead.
+	var wide := _reach_of(job)
+	if gap < 1.62 + wide and one.tile == job.tile or job.tries > TRIES or high:
+		if gap > 2.6 + wide or high or out.go_round and _home.is_walled(one.tile, _home.tile_at(to)):  # There is no getting there. Whoever touched it goes over instead.
 			_drop(one)
 			_shut_off[job.uid] = game.time()
 			if job.what == "stroke":
@@ -321,6 +328,22 @@ func _go_on(one: Critters.One, dt: float) -> void:
 		return
 	job.tries += 1
 	_walk_up(one, job, to)
+
+
+## How much further than one tile the middle of a large thing is from whoever stands beside it.
+func _reach_of(job: Dictionary) -> float:
+	if job.what not in ["fetch", "bring"] or job.uid < 0:
+		return 0.0
+	var thing: Dictionary = game.sim.by_uid(job.uid)
+	return (Vector2(game.content.size_of(thing.id, int(thing.turn))) - Vector2.ONE).length() * 0.5
+
+
+## The tiles under what it is going to.
+func _tiles_under(job: Dictionary) -> Array[Vector2i]:
+	if job.what not in ["fetch", "bring"] or job.uid < 0:
+		return [_tile_of(job)]
+	var thing: Dictionary = game.sim.by_uid(job.uid)
+	return game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn))
 
 
 func _middle_of(job: Dictionary) -> Vector3:
@@ -339,19 +362,21 @@ func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 	one.range_ = out._reach(one, out.shut)
 	var best := Vector2i(-99, 0)
 	var least := INF
-	var middle := _tile_of(job)
-	for x in range(-1, 2):
-		for y in range(-1, 2):
-			var t := middle + Vector2i(x, y)
-			if t == middle or not _home.can_cross(middle, Vector2i(x, y)) or not game.open_at_home(t) or t == game.walker.tile or t != one.tile and not out._is_free(t, one):
-				continue
-			var p: Vector3 = _home.tile_middle(t)
-			if absf(p.y - to.y) > 0.9:
-				continue
-			var cost := p.distance_to(one.node.position) + (2.0 if job.what == "cosy" and t != _in_front(job.uid) else 0.0) + (0.0 if x == 0 or y == 0 else 0.7) + (0.0 if one.range_.has(t) else 6.0)
-			if cost < least:
-				least = cost
-				best = t
+	var under := _tiles_under(job)
+	for i in under.size() * 9:
+		var middle := under[i / 9]
+		var x := i % 3 - 1
+		var y := i / 3 % 3 - 1
+		var t := middle + Vector2i(x, y)
+		if t in under or not _home.can_cross(middle, Vector2i(x, y)) or not game.open_at_home(t) or t == game.walker.tile or t != one.tile and not out._is_free(t, one):
+			continue
+		var p: Vector3 = _home.tile_middle(t)
+		if absf(p.y - to.y) > 0.9:
+			continue
+		var cost := p.distance_to(one.node.position) + (2.0 if job.what == "cosy" and t != _in_front(job.uid) else 0.0) + (0.0 if x == 0 or y == 0 else 0.7) + (0.0 if one.range_.has(t) else 6.0)
+		if cost < least:
+			least = cost
+			best = t
 	if best.x < -90:
 		return
 	job.tile = best
@@ -400,7 +425,7 @@ func _begin(one: Critters.One, job: Dictionary) -> void:
 		"nest":
 			into_nest(out, one, game.sim.by_uid(job.uid), _home)
 			job.t = 0.8
-		"job":
+		"job", "fetch", "bring":
 			out._do(one, "habit", 2.4)
 			job.t = 1.5
 		"cosy":
@@ -473,6 +498,10 @@ func _done(one: Critters.One, job: Dictionary) -> void:
 			_stroked(one)
 		"job":
 			_worked(one, thing)
+		"fetch":
+			_picked_up(one, job)
+		"bring":
+			_set_down(one, job)
 		"welcome":
 			Kin.came_near(game.sim, c, game.clock.now())
 
@@ -503,7 +532,7 @@ func _come_in(one: Critters.One) -> bool:
 		return true
 	if _cosy_in > 0.0:
 		return false
-	if one not in inside and inside.size() >= Cosy.MOST:
+	if one not in inside and inside.size() >= Cosy.most("", Bunches.has_in(game.sim, room, "soft")):
 		return false
 	return _find_cosy(one, room)
 
@@ -526,7 +555,7 @@ func _find_cosy(one: Critters.One, room: Dictionary) -> bool:
 	var thing := Cosy.choose(game.sim, one.id, room, _taken_things(), randf())
 	if thing.is_empty():
 		return false
-	_cosy_in = COSY_NEXT
+	_cosy_in = COSY_NEXT * (0.4 if Bunches.has_in(game.sim, room, "soft") else 1.0)
 	_send(one, "cosy", thing)
 	return true
 
@@ -587,7 +616,7 @@ func _lie_down(one: Critters.One, thing: Dictionary) -> void:
 	if game.person.action in PersonModel.SEATS and _off(on * where) < SIDE_BY_SIDE:
 		one.node.play("rest")
 		return
-	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf())})
+	one.seat = Haunts._on_thing("nest", thing, _home, where, 0.5).merged({"cosy": true, "stay": Cosy.stay(game.light_now(), randf(), Bunches.has(game.sim, Sim.tile_of(thing), "soft"))})
 	one.spot = "nest"
 	_hop(one, one.seat.at)
 	one.flight.seat = one.seat
@@ -611,7 +640,7 @@ func _settled_down(one: Critters.One, thing: Dictionary) -> void:
 	one.given = true
 	out._do(one, "sleep" if on or game.light_now() in Cosy.NIGHT else "rest", long)
 	_idle[int(one.own.uid)] = 0.0
-	var sort := "bed" if thing.id in ["bed", "bed_roll"] else ("warm" if thing.id in Cosy.WARM else ("water" if thing.id in Cosy.WATER else "soft"))
+	var sort := "bed" if Sizes.kind(thing.id) in ["bed", "bed_roll", "canopy_bed"] else ("warm" if thing.id in Cosy.WARM else ("water" if thing.id in Cosy.WATER else "soft"))
 	if not game.sim.seen("told:cosy_" + sort) and game.hud.toast_text() == "" and not game.nipper.is_talking():
 		game.sim.mark_seen("told:cosy_" + sort)
 		_tell(say("cosy_" + sort, one.own), 4.5)
@@ -655,7 +684,7 @@ func _house(what: String) -> Dictionary:
 	var found := {}
 	var laid_in := int(Young.nest(game.sim).get("uid", -1)) if what == "nest" and not Young.egg(game.sim).is_empty() else -1
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and _home.things.has(int(item.uid)) \
+		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and not Arranging.holds_any(item) and not Salt.is_in(item) and _home.things.has(int(item.uid)) \
 				and not House.is_up(Sim.tile_of(item)) and int(item.uid) != laid_in and not _shut_off.has(int(item.uid)):
 			found = item
 	return found
@@ -693,7 +722,7 @@ func _twice_a_second() -> void:
 	_show_egg()
 	if not _calm():
 		return
-	if _here > CALM and Kin.is_due(game.sim) and game.nipper.leaves_room():
+	if _here > CALM and Kin.is_due(game.sim, game.clock.now()) and game.nipper.leaves_room():
 		Kin.arrive(game.sim, game.clock.now())
 		_bring_out(true)
 		game.nipper.later_here(say("nipper_came"))
@@ -739,6 +768,8 @@ func _twice_a_second() -> void:
 		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and not Jobs.next(game.sim, c, game.clock.now(), _shut_off).is_empty():
 			_rests = 7.0
 			_send(one, "job", Jobs.next(game.sim, c, game.clock.now(), _shut_off))
+		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and _go_carrying(one):
+			_rests = 7.0
 		elif _come_in(one):
 			pass
 		elif one.spot == "ground" and one.path.is_empty():
@@ -908,12 +939,21 @@ func _touch(one: Critters.One) -> void:
 			if is_instance_valid(one.node) and not c.met:
 				_meet(one))
 		return
+	if game.album.touch(one.node, _touch.bind(one)):
+		return
 	if one.spot == "nest" and one.asleep:
 		_tell(say("asleep", c))
 		_get_up(one)
 		_send(one, "stroke")
 		return
 	if _busy(one) and _errand[int(c.uid)].what in ["drink", "nest"]:
+		return
+	if _loads.has(int(c.uid)):  # Its arms are full, so it is told how well it does and walks on.
+		game.buzz(0.2)
+		game.wildlife._call(one.id, 0.6)
+		if Kin.be_kind(game.sim, c, "stroke"):
+			_please(one)
+		_tell(say("carrying", c))
 		return
 	if one.node.position.distance_to(game.person.position) < 1.7 and not _moves(one) and not _home.is_walled(game.walker.tile, one.tile):
 		_stroked(one)
@@ -941,6 +981,7 @@ func _stroked(one: Critters.One) -> void:
 	game.wildlife._call(one.id, 0.6)
 	if Kin.be_kind(game.sim, c, "stroke"):
 		_please(one)
+	game.pastimes.wool_came(Fleece.stroke(game.sim, c, game.clock.now()))
 	if not c.made.has("bowl") and c.from != "born":
 		var any := _any_water()
 		if not _house("bowl").is_empty():
@@ -968,6 +1009,8 @@ func touch_settled(creature: String) -> bool:
 	if c.is_empty():
 		return false
 	var first: bool = not c.done
+	if _home.animals.has(creature) and _home.animals[creature].get_child_count() > 0:
+		game.album.touch(_home.animals[creature].get_child(0), Callable())
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
 	if c.name == "":
@@ -1049,7 +1092,7 @@ func saw(job: String) -> void:
 	var c := Jobs.watched(game.sim, job)
 	if c.is_empty():
 		return
-	_lines.append(say("learnt_" + job, c))
+	_lines.append(say("learnt_" + job if c.job == job or job == "pick" else "learnt_%s_too" % job, c))
 	var one := _one_of(int(c.uid))
 	if one != null:
 		_please(one)
@@ -1070,6 +1113,108 @@ func _worked(one: Critters.One, plant: Dictionary) -> void:
 		_home.refresh()
 		_home.pop(int(plant.uid), 0.12)
 	one.again = 6.0
+
+
+## Sets off for something to carry, if there is anything. What it is about is on its errand as {machine, to, way, of, n}.
+func _go_carrying(one: Critters.One) -> bool:
+	var but := _shut_off.duplicate()
+	for job: Dictionary in _errand.values():
+		if job.has("machine"):
+			but[job.machine] = true
+	var what := Jobs.next_load(game.sim, one.own, game.clock.now(), but)
+	if what.is_empty() or _is_at(int(what.machine.uid)):
+		return false
+	var store := Jobs.storehouse(game.sim, _shut_off)
+	var goes_in: bool = what.way == "in"
+	_send(one, "fetch", store if goes_in else what.machine)
+	_errand[int(one.own.uid)].merge({"machine": int(what.machine.uid), "to": int(what.machine.uid) if goes_in else int(store.get("uid", -1)), "way": what.way, "of": what.of, "n": what.n})
+	return true
+
+
+func _is_at(machine: int) -> bool:
+	return game.furniture.sets.yard.is_at(machine)
+
+
+## It is where the load is. What a machine has done is the player's from now on, whatever becomes of the walk, and what is to
+## go into one stays theirs until it is there.
+func _picked_up(one: Critters.One, job: Dictionary) -> void:
+	var machine: Dictionary = game.sim.by_uid(job.machine)
+	if machine.is_empty() or _is_at(job.machine) or not Jobs.has_time(one.own):
+		return
+	if job.way == "out":
+		if Refine.collect(game.sim, machine, game.clock.now()) == 0:
+			return
+		Jobs.did(game.sim, one.own)
+		_home.refresh()
+		game.save()
+	elif Jobs.spare(game.sim, machine) == 0:
+		return
+	_load_up(one, job.of)
+	game.sound.effect("place", 1.2, 0.4)
+	_send(one, "bring", game.sim.by_uid(job.to) if job.to >= 0 else {})
+	_errand[int(one.own.uid)].merge({"machine": job.machine, "to": job.to, "way": job.way, "of": job.of, "n": job.n})
+
+
+func _set_down(one: Critters.One, job: Dictionary) -> void:
+	var load_: Node3D = _loads.get(int(one.own.uid))
+	_loads.erase(int(one.own.uid))
+	var how := "in"
+	if job.way == "in":
+		var machine: Dictionary = game.sim.by_uid(job.machine)
+		if not _is_at(job.machine) and not machine.is_empty() and Refine.fill(game.sim, machine, mini(job.n, Jobs.spare(game.sim, machine)), game.clock.now()) > 0:
+			Jobs.did(game.sim, one.own)
+			game.furniture.sets.yard.goes_in(machine)
+			_home.refresh()
+			game.save()
+		else:
+			how = ""
+	elif job.to >= 0:
+		how = "out"
+		game.sound.effect("place", 1.0, 0.6)
+		_home.pop(job.to, 0.04, false)
+	else:
+		how = "you"
+		if is_instance_valid(load_):
+			load_.reparent(game)
+			game.into_satchel(load_, load_.queue_free)
+			load_ = null
+	if is_instance_valid(load_):
+		load_.queue_free()
+	if how != "" and not game.sim.seen("told:carries_" + how):
+		game.sim.mark_seen("told:carries_" + how)
+		_tell(say("carries_" + how, one.own, {"of": game.words.home.stuff_where.what[job.of]}), 5.0)
+
+
+## On its head, where it can be seen to be careful.
+func _load_up(one: Critters.One, of: String) -> void:
+	var on := Node3D.new()
+	one.node.add_child(on)
+	game.look.put_mesh(game.furniture.sets.yard.load_of(of), on)
+	var seat: Array = _head_of(one)
+	on.scale = Vector3.ONE * clampf(float(seat[2]) * 5.4, 0.24, 0.54)
+	on.set_meta("of", of)
+	_loads[int(one.own.uid)] = on
+
+
+## The line for a hat on one of these: [joint, place, how wide the head is].
+static func _head_of(one: Critters.One) -> Array:
+	return Outfit.SEATS.get(one.id, {}).get("head", ["head", Vector3(0, one.size * 0.6, 0), 0.05])
+
+
+## It goes where the head goes and stays level, on top of a hat if there is one. Whoever was called away has put it down.
+## Nothing is lost by that.
+func _mind_loads() -> void:
+	for uid: int in _loads.keys():
+		var one := _one_of(uid)
+		if _errand.get(uid, {}).get("what", "") != "bring" or one == null or not is_instance_valid(_loads[uid]):
+			if is_instance_valid(_loads[uid]):
+				_loads[uid].queue_free()
+			_loads.erase(uid)
+			continue
+		var seat := _head_of(one)
+		var high := float(seat[2]) * (0.75 if Wardrobe.on(game.sim, Kin.key(one.own)).has("head") else 0.42)
+		if one.node.names.has(seat[0]):
+			_loads[uid].global_position = one.node.spot(one.node.names[seat[0]], seat[1] + Vector3(0, high - 0.012, -0.02))
 
 
 # --- The bowl and the nest ----------------------------------------------------------------------------------------

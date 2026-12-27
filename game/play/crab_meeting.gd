@@ -190,18 +190,22 @@ func _learn_shapes() -> void:
 ## as it is there, and after five beaches that was some 90 MB.
 func _shape_of(mesh: Mesh) -> TriangleMesh:
 	if not crabs._shapes.has(mesh):
-		var copy := ArrayMesh.new()
-		for i in mesh.get_surface_count():
-			if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
-				continue
-			var from := mesh.surface_get_arrays(i)
-			var only := []
-			only.resize(Mesh.ARRAY_MAX)
-			only[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
-			only[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
-			copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, only)
-		crabs._shapes[mesh] = copy.generate_triangle_mesh()
+		crabs._shapes[mesh] = shape_of(mesh)
 	return crabs._shapes[mesh]
+
+
+static func shape_of(mesh: Mesh) -> TriangleMesh:
+	var copy := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var from := mesh.surface_get_arrays(i)
+		var only := []
+		only.resize(Mesh.ARRAY_MAX)
+		only[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
+		only[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
+		copy.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, only)
+	return copy.generate_triangle_mesh()
 
 
 ## How much of a small crab here would be hidden from a camera close by on that side, 0 to 4.

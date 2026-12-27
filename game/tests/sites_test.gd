@@ -37,6 +37,10 @@ func _init() -> void:
 	var went := Sites.put_in(sim, site, t0 + 30)
 	check("only what it wants goes in", went == {"driftwood": 5, "stone": 1, "fibre": 6} and int(sim.state.bag.materials.fibre) == 3)
 	check("and it says what is left", Sites.wants(sim, site) == {"driftwood": 7, "stone": 5})
+	var home := Home.new()
+	home.sim = sim
+	check("and it is drawn again with what went in", home._what_is_on({"uid": 99, "id": "site_hut", "tile": [0, 0], "turn": 0, "given": {}}) != home._what_is_on({"uid": 99, "id": "site_hut", "tile": [0, 0], "turn": 0, "given": went}))
+	home.free()
 	var again := Sim.new(content, 7)
 	again.resume(SaveFile.decode(SaveFile.encode(sim.state)), t0 + 60)
 	check("a save keeps it", Sites.wants(again, Sites.standing(again)) == {"driftwood": 7, "stone": 5})
