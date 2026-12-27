@@ -1,6 +1,6 @@
 extends "res://tests/shot.gd"
 ## Pictures of things that have two prices (core/either.gd), each beside itself made the other way, and of the button that
-## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others make candles short
+## changes the price. Same command as shot.gd, with OUT_FOLDER and any of: both others cloth make candles short
 
 
 func _set_up(main: Node, shot: String) -> void:
@@ -13,11 +13,12 @@ func _set_up(main: Node, shot: String) -> void:
 	for id: String in main.content.objects:
 		if not Either.second(main.content, id).is_empty():
 			sim.state.get_or_add("patterns_utc", {})[id] = now
-	sim.state.bag.materials = {"driftwood": 60, "stone": 60, "fibre": 60, "sandstone": 60, "glass": 60, "copper": 60, "shells": 60, "reeds": 60, "wax": 60}
+	sim.state.bag.materials = {"driftwood": 60, "stone": 60, "fibre": 60, "sandstone": 60, "glass": 60, "copper": 60, "shells": 60, "reeds": 60, "wax": 60, "planks": 60, "rope": 60, "cloth": 60}
+	sim.state.cloth = ["sea_spinach", "white", "moonflower"]
 	var y := 0
-	if shot in ["both", "others"]:
+	if shot in ["both", "others", "cloth"]:
 		var x := 0
-		for id: String in (["low_wall", "steps", "stone_lantern", "stone_planter", "bread_oven"] if shot == "both" else ["shell_lamp", "candle_jars", "spark_jar", "bottle_tree", "weathervane", "harbour_lamp", "shell_chime", "shell_mobile"]):
+		for id: String in (["bed", "sofa", "deck_chair", "parasol", "kite", "hammock", "bunting"] if shot == "cloth" else ["low_wall", "steps", "stone_lantern", "stone_planter", "bread_oven"] if shot == "both" else ["shell_lamp", "candle_jars", "spark_jar", "bottle_tree", "weathervane", "harbour_lamp", "shell_chime", "shell_mobile"]):
 			for other: bool in [false, true]:
 				if other:
 					sim.state.either = {id: true}

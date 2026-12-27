@@ -404,7 +404,7 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 
 var calm := false  ## Less movement was asked for: washing hardly stirs. Refresh after changing it.
 const RAIL := Vector3(-0.02, 1.37, -0.185)  ## Where a garment hangs on a towel rail, in front of the towel.
-const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look", "other"]
+const CARRIES := ["given", "holds", "shows", "spots", "pots", "sewn", "skin", "look", "other", "woven"]
 
 
 ## Whether it is lit, what it holds and what hangs from it, as text that changes when any of them does.

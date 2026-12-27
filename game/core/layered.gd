@@ -4,6 +4,11 @@ extends RefCounted
 ## Beside its `cost` such a thing has `parts` in the data, a list of {"of": [ids, any of them], "n": how many}. One with
 ## "maybe": true comes last and is only taken when the player chose it. Each part goes in whole and is kept as it was in the thing's own `parts`, in that order, so it can be shown there, and taking the thing
 ## apart gives back exactly what went in. Nothing is made of a part that stands somewhere: only of what is in the satchel.
+## Something picked or cooked can be a part too: "gift:ID" or "dish:ID" among the ids, or "flower" for any flower with a colour.
+## In `parts` it is just {"id": "gift:pigface"}.
+
+
+const MOST := 12  ## Parts in one thing.
 
 
 static func is_one(content: Content, id: String) -> bool:
@@ -34,7 +39,48 @@ static func parts(thing: Dictionary) -> Array:
 static func could_be(sim: Sim, slot: Array) -> Array:
 	var out: Array = sim.state.bag.stored_items.filter(func(item: Dictionary) -> bool: return item.id in slot and _is_free(item))
 	out.reverse()
+	return out + _loose(sim, slot)
+
+
+const PICKED := "gift:"
+const COOKED := "dish:"
+const FLOWER := "flower"  ## Among the ids of a slot: any flower with a colour.
+
+
+## What was picked or cooked and will do, one entry for each there is, what there is most of first. The entries stay the same
+## things from one call to the next as far as picked() can tell: it asks each slot once, so they are told apart by number.
+static func _loose(sim: Sim, slot: Array) -> Array:
+	var have := {}
+	for of: String in slot:
+		if of == FLOWER:
+			for dye: String in Wardrobe.dyes():
+				have[PICKED + dye] = int(sim.state.bag.gifts.get(dye, 0))
+		elif of.begins_with(PICKED):
+			have[of] = int(sim.state.bag.gifts.get(of.trim_prefix(PICKED), 0))
+		elif of.begins_with(COOKED):
+			have[of] = Kitchen.bowls(sim, of.trim_prefix(COOKED))
+	var ids := have.keys().filter(func(id: String) -> bool: return have[id] > 0)
+	ids.sort_custom(func(a: String, b: String) -> bool: return have[a] > have[b])
+	var out := []
+	for id: String in ids:
+		for i in mini(have[id], MOST):
+			out.append({"id": id, "nr": i})
 	return out
+
+
+static func is_loose(part: Dictionary) -> bool:
+	var id := str(part.get("id", ""))
+	return id.begins_with(PICKED) or id.begins_with(COOKED)
+
+
+## What it is without the mark in front: "pigface".
+static func bare(part: Dictionary) -> String:
+	return str(part.get("id", "")).trim_prefix(PICKED).trim_prefix(COOKED)
+
+
+## Whether two parts are one and the same.
+static func _is_that(a: Dictionary, b: Dictionary) -> bool:
+	return a.id == b.id and a.nr == b.nr if a.has("nr") and b.has("nr") else is_same(a, b)
 
 
 static func _is_free(item: Dictionary) -> bool:
@@ -47,7 +93,7 @@ static func picked(sim: Sim, id: String, wanted := []) -> Array:
 	var all := slots(sim.content, id)
 	var out := []
 	for i in all.size():
-		var left := could_be(sim, all[i]).filter(func(item: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return is_same(o, item)))
+		var left := could_be(sim, all[i]).filter(func(item: Dictionary) -> bool: return not out.any(func(o: Dictionary) -> bool: return _is_that(o, item)))
 		if left.is_empty():
 			return []
 		var key: String = wanted[i] if i < wanted.size() else ""
@@ -56,7 +102,7 @@ static func picked(sim: Sim, id: String, wanted := []) -> Array:
 	var more := extras(sim.content, id)
 	for i in more.size():
 		if all.size() + i < wanted.size() and wanted[all.size() + i] != "":
-			out.append_array(could_be(sim, more[i]).filter(func(item: Dictionary) -> bool: return Sim.look_key(item) == wanted[all.size() + i] and not out.any(func(o: Dictionary) -> bool: return is_same(o, item))).slice(0, 1))
+			out.append_array(could_be(sim, more[i]).filter(func(item: Dictionary) -> bool: return Sim.look_key(item) == wanted[all.size() + i] and not out.any(func(o: Dictionary) -> bool: return _is_that(o, item))).slice(0, 1))
 	return out
 
 
@@ -71,16 +117,49 @@ static func put_in(sim: Sim, item: Dictionary, wanted := []) -> void:
 	var stored: Array = sim.state.bag.stored_items
 	item.parts = []
 	for part: Dictionary in picked(sim, item.id, wanted):
+		if is_loose(part):
+			if part.id.begins_with(PICKED):
+				sim.give_away(bare(part))
+			else:
+				Kitchen.take_bowl(sim, bare(part))
+			item.parts.append({"id": part.id})
+			continue
 		stored.remove_at(stored.find_custom(func(i: Dictionary) -> bool: return is_same(i, part)))
 		part.erase("fresh")
 		item.parts.append(part)
 	sim.dirty = true
 
 
+## Whether it can be taken apart.
+static func can_part(thing: Dictionary) -> bool:
+	return not parts(thing).is_empty() and not thing.has("stage") and not thing.has("built")
+
+
+## A thing that stands somewhere becomes what it was made of. What was in or on it goes to the satchel, as when it is put away.
+static func take_apart(sim: Sim, thing: Dictionary) -> bool:
+	if not can_part(thing):
+		return false
+	var before: int = sim.state.bag.stored_items.size()
+	sim.put_away(thing)
+	if sim.state.bag.stored_items.size() == before:
+		return false
+	var it: Dictionary = sim.state.bag.stored_items.pop_back()
+	var paid := Either.paid(sim.content, it)
+	for m: String in paid:
+		sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(paid[m])
+	give_back(sim, it)
+	return true
+
+
 ## All of it back into the satchel, as it was.
 static func give_back(sim: Sim, item: Dictionary) -> void:
 	for part: Variant in parts(item):
-		if part is Dictionary and part.get("id") is String:
+		if part is Dictionary and is_loose(part):
+			if part.id.begins_with(PICKED):
+				sim.state.bag.gifts[bare(part)] = int(sim.state.bag.gifts.get(bare(part), 0)) + 1
+			else:
+				Kitchen.give_bowl(sim, bare(part))
+		elif part is Dictionary and part.get("id") is String:
 			sim.state.bag.stored_items.append(part)
 	item.erase("parts")
 	sim.dirty = true

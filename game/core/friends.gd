@@ -404,6 +404,9 @@ static func story_of(thing: Dictionary) -> Dictionary:
 		out.skin = thing.skin
 	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
 		out.other = true
+		var woven := Weaving.tidy(thing.get("woven"))
+		if not woven.is_empty():
+			out.woven = woven
 	var look := _tidy_look(thing)
 	if not look.is_empty():
 		out.look = look

@@ -83,7 +83,7 @@ func order_rules() -> void:
 			check(main.content.said.yard.has(wait[0]), "what %s waits for is said: %s" % [id, wait[0]])
 	s._event("made", "storehouse", T0)
 	Patterns.learn(s, "storehouse", T0)
-	for made: String in Materials.MADE:
+	for made: String in Refine.MACHINES.values().map(func(m: Dictionary) -> String: return m.to):
 		var id := Refine.maker_of(made)
 		check(Refine.where_is(s, made, T0).how == "made_unknown", "nobody knows yet how to make %s" % made)
 		Patterns.learn(s, id, T0)

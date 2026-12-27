@@ -58,7 +58,7 @@
  "about": "Food tastes better off the ground. It has been looked into.",
  "idea": "You cook, I supervise, and we eat standing up. There are blankets for this.",
  "try": {"goal": "Lay a dish on the blanket", "say": "Take a dish out of the satchel and let it go over the blanket. I'll watch the ants.", "stuck": "Open the satchel, pull a dish out and let it go over the picnic blanket."}},
-{"id": "bunting", "name": "Bunting", "cost": {"driftwood": 2, "fibre": 3}, "size": [3, 1], "under": [1], "tags": ["line"], "day": 30, "after": [{"sewed": "any", "n": 1}],
+{"id": "bunting", "name": "Bunting", "cost": {"driftwood": 2, "fibre": 3}, "or": {"driftwood": 2, "cloth": 1}, "size": [3, 1], "under": [1], "tags": ["line"], "day": 30, "after": [{"sewed": "any", "n": 1}],
  "about": "Eleven flags for no particular occasion.",
  "idea": "There were scraps left from the sewing. Scraps on a string are a festival."},
 {"id": "sand_garden", "name": "Sand garden", "cost": {"stone": 3, "driftwood": 2}, "size": [2, 2], "tags": ["stone"], "day": 34, "after": [{"been": "sounding_caves"}],

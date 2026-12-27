@@ -41,5 +41,23 @@ func _initialize() -> void:
 	sim.unmake("test_bed")
 	sim.state.wanted_parts = {"test_bed": ["", Sim.look_key(vase)]}
 	check(sim.make("test_bed") and sim.next_stored("test_bed").parts.size() == 2, "it left out what was chosen as well")
+	content.objects.test_light = {"id": "test_light", "name": "Light", "phase": "first", "cost": {"wax": 1}, "tags": [], "parts": [{"of": ["clay_cup"]}, {"of": ["flower"], "n": 2}, {"of": ["dish:toasted_coconut"]}]}
+	sim.state.bag.stored_items = [cups[0].duplicate(true)]
+	sim.state.bag.gifts = {"pigface": 1}
+	sim.state.kitchen.dishes = {"toasted_coconut": 2}
+	check(not sim.can_make("test_light"), "one flower does for two")
+	sim.state.bag.gifts = {"pigface": 2, "taro": 1}
+	var had := JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true)
+	check(sim.make("test_light") and sim.next_stored("test_light").parts.map(func(p: Dictionary) -> String: return p.id) == ["clay_cup", "gift:pigface", "gift:pigface", "dish:toasted_coconut"], "flowers and food didn't go in: %s" % [sim.next_stored("test_light")])
+	check(not sim.state.bag.gifts.has("pigface") and Kitchen.bowls(sim, "toasted_coconut") == 1, "or weren't taken")
+	var spots: Array = sim.tiles_of("terrace_1").filter(func(t: Vector2i) -> bool: return sim.can_place("lantern", t, 0))
+	var light: Dictionary = sim.next_stored("test_light")
+	light.id = "lantern"
+	light.erase("fresh")
+	var stands := sim.place_stored("lantern", spots[0], 0, T0)
+	stands.id = "test_light"
+	check(Layered.take_apart(sim, stands) and sim.stored_count("test_light") == 0, "it can't be taken apart where it stands")
+	sim.state.bag.gifts = {"pigface": int(sim.state.bag.gifts.pigface), "taro": 1}
+	check(JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true) == had, "not everything came back:\n%s\n%s" % [had, JSON.stringify([sim.state.bag, sim.state.kitchen.dishes], "", true)])
 	print("layered: %s" % ("ok" if failed == 0 else "%d failed" % failed))
 	quit(mini(failed, 1))

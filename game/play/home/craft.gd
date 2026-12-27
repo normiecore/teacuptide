@@ -869,6 +869,12 @@ func fill(cloth: Cloth) -> void:
 			rug.short = Satchel.list({"fibre": short}) + " more"
 			rug.from = "fibre"
 		cloth.things.append(rug)
+		var keep_it := {"kind": "cloth", "id": Weaving.CLOTH, "picture": game.satchel.picture_of(Weaving.CLOTH), "name": "Keep as cloth", "under": Satchel.list(Weaving.cost_of(stripes.size()))}
+		var lacks := stripes.size() - int(game.sim.state.bag.materials.get("fibre", 0))
+		if lacks > 0:
+			keep_it.short = Satchel.list({"fibre": lacks}) + " more"
+			keep_it.from = "fibre"
+		cloth.things.append(keep_it)
 		cloth.things.append({"kind": "unpick", "id": stripes[-1], "picture": _wool(stripes[-1]), "name": "Unpick", "under": "the last one"})
 	if stripes.size() < 5:
 		for id: String in Pottery.colours(game.sim):
@@ -934,6 +940,9 @@ func act(choice: Dictionary) -> void:
 		"take":
 			_take_rug(stripes)
 			return
+		"cloth":
+			_keep_cloth(stripes)
+			return
 	game.satchel.fill()
 	game.hud.cloth.slide = 0.0 if stripes.size() == 1 and choice.kind == "stripe" else clampf(game.hud.cloth.slide, 0.0, game.hud.cloth.widest())
 
@@ -944,19 +953,33 @@ func _take_rug(stripes: Array) -> void:
 		return
 	bag.materials.fibre = int(bag.materials.fibre) - 2
 	bag.stored_items.append({"id": "woven_rug", "from_place": bag.material_sources.get("fibre", game.sim.state.crab.place), "skin": null, "look": {"stripes": stripes}})
+	_web.look.erase("stripes")
+	_comes_off(ObjectModels.get_mesh("woven_rug", "~" + ",".join(stripes)))
+	say("kept_rug", 3.0)
+
+
+## The web is cut from the loom and folded: a piece of cloth for every stripe.
+func _keep_cloth(stripes: Array) -> void:
+	var n := Weaving.keep(game.sim, _web, stripes)
+	if n == 0:
+		return
+	_comes_off(FurnitureModels.SETS.yard.pile(Weaving.CLOTH))
+	say("kept_cloth", 5.0 if game.sim.seen("made:cloth") else 7.0)
+	game.sim.mark_seen("made:cloth")
+
+
+func _comes_off(mesh: Mesh) -> void:
 	var flying := Node3D.new()
 	game.add_child(flying)
-	game.look.put_mesh(ObjectModels.get_mesh("woven_rug", "~" + ",".join(stripes)), flying)
+	game.look.put_mesh(mesh, flying)
 	flying.global_position = node_of(_web).to_global(Vector3(0, 0.7, 0.35))
 	flying.global_basis = node_of(_web).global_basis.orthonormalized() * Basis(Vector3.RIGHT, 1.25)
 	flying.scale = Vector3.ONE * 0.6
-	_web.look.erase("stripes")
 	game.sim.dirty = true
 	game.home.refresh()
 	game.hud.cloth.open = false
 	game.sound.effect("cloth", 0.85, 0.9)
 	game.into_satchel(flying, flying.queue_free)
-	say("kept_rug", 3.0)
 
 
 ## The shuttle goes across once for every row, and the row is there behind it.

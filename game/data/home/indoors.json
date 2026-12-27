@@ -7,7 +7,7 @@
  "about": "The stick was bent already. All it needed was a reason.",
  "idea": "That crooked bit of driftwood is no good for walls. It's leaning like it wants to hold a lamp."},
 {"id": "wide_bed", "name": "Double bed", "found": true, "cost": {}, "size": [2, 2], "tags": ["rest"], "pocket": "sizes", "about": "There is a side for you. Work out which."},
-{"id": "bed", "name": "Bed", "cost": {"driftwood": 5, "fibre": 4}, "size": [2, 1], "tags": ["rest"], "day": 10, "after": [{"made": "hammock"}],
+{"id": "bed", "name": "Bed", "cost": {"driftwood": 5, "fibre": 4}, "or": {"planks": 3, "cloth": 2}, "size": [2, 1], "tags": ["rest"], "day": 10, "after": [{"made": "hammock"}],
  "about": "It creaks once when you get in, to say it has noticed.",
  "idea": "You sleep in a net. I sleep in a teacup. One of us should have a bed, and I don't have the legs for it."},
 {"id": "armchair", "name": "Armchair", "cost": {"driftwood": 3, "fibre": 3}, "tags": ["rest"], "day": 14, "after": [{"made": "bench"}],

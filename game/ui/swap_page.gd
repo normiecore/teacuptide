@@ -362,7 +362,7 @@ func _dress(c: Card, line: Dictionary) -> void:
 
 func _face_of(line: Dictionary) -> Callable:
 	var look: Dictionary = line.get("item", line)
-	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look"), "other": look.get("other", false)}) if line.kind == "stored" else ""
+	var dye := FurnitureModels.dye_of({"id": line.id, "skin": look.get("skin"), "look": look.get("look"), "other": look.get("other", false), "woven": look.get("woven", [])}) if line.kind == "stored" else ""
 	return func() -> Texture2D: return play.game.satchel.face_of(line.kind, line.id, dye)[0]
 
 
