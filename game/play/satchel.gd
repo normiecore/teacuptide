@@ -454,17 +454,15 @@ func _add_one_made(id: String) -> void:
 # --- Making ----------------------------------------------------------------------------------------------------------
 
 
-## The pockets with anything in them, in order. Inside a house what is for indoors comes first, the others hold only what
-## suits a room, and what belongs in the garden lies in the last.
+## The kinds of thing there are to make, on this side of the door.
+func _kinds() -> Array:
+	return game.content.inside if Rooms.is_inside(game.sim) else game.content.sets
+
+
+## The pockets with anything in them, in order.
 func _pockets() -> Array:
 	var known := _known()
-	var all: Array = game.content.sets
-	if Rooms.is_inside(game.sim):
-		all = all.map(func(p: Dictionary) -> Dictionary: return p.merged({"things": p.things.filter(func(id: String) -> bool: return not _is_for_outside(id))}, true))
-		var indoors := all.find_custom(func(p: Dictionary) -> bool: return p.id == "indoors")
-		all.push_front(all.pop_at(indoors))
-		all.append(game.content.outside)
-	return all.filter(func(p: Dictionary) -> bool: return p.things.any(func(id: String) -> bool: return id in known))
+	return _kinds().filter(func(p: Dictionary) -> bool: return p.things.any(func(id: String) -> bool: return id in known))
 
 
 ## Whether this is out of the way in here, because it belongs in the garden.
@@ -473,9 +471,7 @@ func _is_for_outside(id: String) -> bool:
 
 
 func _pocket_of(id: String) -> String:
-	if _is_for_outside(id):
-		return game.content.outside.id
-	for each: Dictionary in game.content.sets:
+	for each: Dictionary in _kinds():
 		if id in each.things:
 			return each.id
 	return _pockets()[0].id

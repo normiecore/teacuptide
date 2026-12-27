@@ -58,6 +58,7 @@ func inside() -> void:
 	check(pages()[0] == "indoors" and pages()[-1] == "outside", "what is for indoors comes first and the garden last: %s" % [pages()])
 	await picture("light")
 	look_in("indoors")
+	check("rug" in lies() and "pot" in lies() and "ground" not in pages() and "garden" not in pages(), "with the rugs and pots: %s" % [pages()])
 	check("bed" in lies() and "hut" not in lies(), "no house inside a house: %s" % [lies()])
 	await picture("indoors")
 	check("fence" in look_in("outside") and "lantern" in lies() and "candle_jars" not in lies(), "the rest is in one place: %s" % [lies()])

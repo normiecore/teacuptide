@@ -11,7 +11,9 @@
 {"id": "show", "name": "Show", "picture": "keepsake_shelf", "things": ["keepsake_shelf"]},
 {"id": "indoors", "name": "Indoors", "picture": "hut", "things": ["hut", "cottage"]}
 ],
-"outside_note": "What belongs in a garden. Inside a house these lie together under a kind of their own, the last, so that the others hold only what suits a room. They can still be made there.",
+"outside_note": "What belongs in a garden. Inside a house these lie together under a kind of their own, the last, so that the others hold only what suits a room. They can still be made there. What little is left of the kinds in `inside_joins` goes in with Indoors, and `inside_pictures` stand for kinds whose own picture is of something outside.",
+"inside_joins": ["garden", "ground"],
+"inside_pictures": {"indoors": "bed", "light": "candle_jars"},
 "outside": {"id": "outside", "name": "Outside", "picture": "arbour", "things": [
 "tarp_shelter", "little_boat", "deck_chair", "parasol", "rope_swing", "swing_bench",
 "lantern", "fire_ring", "stone_lantern", "fire_bowl", "harbour_lamp",
