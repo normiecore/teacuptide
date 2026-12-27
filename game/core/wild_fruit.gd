@@ -13,7 +13,7 @@ const TREES := {
 		"tree_18_6": "coconut", "tree_20_3": "coconut", "tree_29_4": "coconut", "tree_30_3": "coconut", "tree_17_2": "pandanus", "tree_25_2": "pandanus"},
 	"dunes": {"tree_13_8": "pandanus"},
 }
-const BACK := 4.0 * 3600.0
+const BACK := 20.0 * 3600.0
 
 
 static func ensure(sim: Sim) -> void:
