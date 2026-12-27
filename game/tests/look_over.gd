@@ -151,13 +151,15 @@ var PAGES := {
 	"pals_none": func() -> void: _pals(0, "open_page"),
 	"pals": func() -> void: _pals(3, "open_page"),
 	"pals_many": func() -> void: _pals(9, "open_page"),
+	"pals_full": func() -> void: _pals(50, "open_page"),
+	"pal_remove": func() -> void: _pals(3, "_ask_remove", [0, func() -> void: pass]),
 	"pals_more": func() -> void: _pals(3, "_open_more"),
 	"pals_add": func() -> void: _pals(3, "_add_friend"),
 	"pals_wrong": func() -> void: _pals(3, "_add_friend", ["code_wrong", "ABC"]),
 	"pals_knock": func() -> void: _pals(3, "_open_knock", [Visits.code_for(_shut(20))]),
 	"pal": func() -> void: _pals(3, "_open_pal", [0]),
 	"pal_waits": func() -> void: _pals(3, "_open_pal", [2]),
-	"pal_more": func() -> void: _pals(3, "_open_pal_more", [0]),
+	"pal_more": func() -> void: _pals(3, "_open_pal_more", [0, main.together.neighbours.open_page]),
 	"pals_stop": func() -> void: _pals(3, "_ask_stop"),
 	"guests": func() -> void:
 		_guests()
@@ -327,14 +329,16 @@ func _pals(many: int, page: String, with := []) -> void:
 	if many >= 0:
 		Visits.take_lock(sim, {"open": "a", "shut": _shut(0)})
 	for i in many:
-		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "Maple", "=Bo"][i % 3], main.clock.now())
+		var pal := Visits._new_pal(sim, Visits.code_for(_shut(i + 1)), ["=Wilhelmina Rose", "n_maple", "=Bo"][i % 3] if many < 10 else "=" + ["Ada", "Bram", "Cleo", "Dov", "Esme", "Finn", "Gus", "Hana", "Ivo", "Juno", "Kit", "Lou", "Mina", "Nico", "Opal", "Pia", "Quin", "Remy", "Saul", "Tove"][i % 20] + ["", " B", " W"][i / 20], main.clock.now())
 		if i % 3 == 0:
 			pal.seen_utc = main.clock.now()
 			pal.fruit = "mango"
 		if i % 3 == 2:
 			pal.wait = true
+		if i % 3 == 1:
+			pal.seen_utc = main.clock.now() - 86400.0 * i
 	if many > 0:
-		d.knocks.append({"code": Visits.code_for(_shut(20)), "name": "=Bartholomew", "slot": 1, "since_utc": main.clock.now()})
+		d.knocks.append({"code": Visits.code_for(_shut(20 if many < 10 else 90)), "name": "=Bartholomew", "slot": 1, "since_utc": main.clock.now()})
 	main.together.neighbours.callv(page, with.map(func(w: Variant) -> Variant: return d.pals[w] if w is int else w))
 
 

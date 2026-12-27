@@ -376,7 +376,7 @@ func _step_tray(dt: float) -> void:
 
 ## A tray can be pulled down out of the way. One with a list that slides, or a question that needs an answer, stays.
 func _pulls() -> bool:
-	return _sheet != null and _outside.is_valid() and _sheet.find_children("*", "ScrollContainer", true, false).is_empty()
+	return _sheet != null and _outside.is_valid() and not _sheet.find_children("*", "ScrollContainer", true, false).any(func(s: ScrollContainer) -> bool: return s.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED)
 
 
 func _input(event: InputEvent) -> void:
@@ -723,7 +723,7 @@ func _open(parts: Array, outside := Callable(), sheet: VBoxContainer = null, spo
 		_root.move_child(_dish, -1)
 		_root.move_child(_closer, -1)
 		for b: Button in _sheet.find_children("*", "Button", true, false):
-			if b.text != "" and b.modulate.a > 0.0:
+			if b.text != "" and b.modulate.a > 0.0 and not b.has_meta("bare"):  # A row of a list has its own look.
 				Tray.dress(b)
 	_root.add_child(_sheet)
 	if not _sheet is SettingsFold and not _sheet is Bubble:

@@ -123,7 +123,7 @@ func _initialize() -> void:
 	for who: String in phones:
 		near(who).letters.patience = 3.0
 	if OS.get_environment("HALF") == "2":
-		await play([gaps_by_the_door, twelve, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
+		await play([gaps_by_the_door, fifty, strange_home, older_home, closed_while_sending, slow_to_say, one_account, older_overtakes, any_day, any_day, any_day])
 	elif OS.get_environment("HALF") == "3":
 		await play([signed_out, no_place_left, another_name, a_month_away, stopped_at_home, older_day])
 	else:
@@ -452,12 +452,12 @@ func gaps_by_the_door() -> void:
 	one_ginger("ann", "the eighth place by the door")
 
 
-## Twelve friends, all with something to say, and one of them with a different kind of game.
-func twelve() -> void:
+## Fifty friends, all with something to say, and one of them with a different kind of game.
+func fifty() -> void:
 	await begin()
 	var ann: Sim = phones.ann.sim
 	var text: String = shelf.records[Visits.copy_record(Visits.of(phones.ben.sim).key)].text  # As older games keep it, with no gate.
-	for i in range(1, 16):  # More notes than there may be friends.
+	for i in range(1, Visits.PLACES + 5):  # More notes than there may be friends.
 		var lock := PretendLock.new_lock()
 		var other := Visits.code_for(lock.shut)
 		shelf.records[Visits.home_record(other)] = {"by": "p%d" % i, "text": JSON.stringify(JSON.parse_string(text).merged({"shut": lock.shut})) if i != 5 else "{\"v\":2,\"home\":\"new\"}", "saved": phones.ann.main.clock.now()}
@@ -467,10 +467,35 @@ func twelve() -> void:
 	await round_of("ann")
 	check(Visits.pals(ann).size() == Visits.PLACES, "everybody whose note could be read is a friend, up to the most there may be: %d" % Visits.pals(ann).size())
 	check(parcels("ann") - parcels_before <= Friends.MOST_PARCELS and parcels("ann") > parcels_before, "and there are parcels")
-	check(near("ann").copies.size() == Visits.PLACES - 1, "their homes are known, but for the one from another game: %d" % near("ann").copies.size())
+	check(near("ann")._known.size() == Visits.PLACES - 1, "their homes are known, but for the one from another game: %d" % near("ann")._known.size())
+	check(near("ann").copies.size() == Neighbours.MOST_COPIES, "and no more of them are kept in mind than there is room for: %d" % near("ann").copies.size())
 	var had := parcels("ann")
+	var asked: Array = phones.ann.apple.asked
+	asked.clear()
 	await round_of("ann")
 	check(parcels("ann") == had, "none comes twice")
+	check(asked.count("visit") <= Visits.PLACES * 2 + 8, "a home that hasn't changed isn't fetched again: %d looks" % asked.count("visit"))
+	var far: Dictionary = Visits.friends(ann).filter(func(p: Dictionary) -> bool: return near("ann")._known.has(int(p.uid)) and not near("ann").copies.has(int(p.uid)))[0]
+	await calm("ann")
+	near("ann").open_page()
+	await fits("ann", "fifty friends")
+	await picture("ann", "fifty")
+	var row: Button = button("ann", near("ann").called(far)) if near("ann").called(far) != "the other Pip" else buttons("ann").filter(func(b: Button) -> bool: return b is FriendList.Row)[-1]
+	near("ann")._list.ensure_control_visible(row)
+	await wait(0.3)
+	var at: int = near("ann")._list.scroll_vertical
+	check(at > 0, "the list slides")
+	await tap_at("ann", row.get_global_rect().get_center())
+	await wait(0.4)
+	await press("ann", "Back")
+	await wait(0.3)
+	check(near("ann")._list.scroll_vertical == at, "and is where it was after a look at one of them: %d, not %d" % [near("ann")._list.scroll_vertical, at])
+	phones.ann.main.hud.close()
+	near("ann").go(far)
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.VISITING, "she can go to one whose home was not in mind", 40.0)
+	await until(func() -> bool: return not phones.ann.main.together._turning, "and is there")
+	near("ann").go_home()
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME, "and home again", 40.0)
 
 
 ## A home that somebody has meddled with. Ben can walk round it all the same.
