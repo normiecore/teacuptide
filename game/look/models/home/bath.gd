@@ -39,6 +39,7 @@ static var _own := {}
 
 
 static func _bath_house_up(m: MeshKit, n: int, of: int) -> void:
+	m.keep_shape = true  # Drawn round enough: made rounder, it would be too much for a garden with a good deal else in it.
 	match n:
 		1: _pool(m, of)
 		2: _stove(m, of)
@@ -135,14 +136,11 @@ static func _pool(m: MeshKit, of: int) -> void:
 			_slab(m, float(i) / ROUND, float(i + 1) / ROUND, -0.012, WIDE + 0.012, RIM - 0.045, RIM + 0.004 * sin(i * 4.0), m.vary(STONE.lightened(0.10), 0.04), 0.006, 0.016)
 	m.part(7, "shape")
 	m.stuff = "smooth"
-	for ring in 3:
-		m.surf(36, 1, func(u: float, v: float) -> Vector3:
-			var k: float = (ring + v) / 3.0
-			var p := _at(-u, 0.0, 0.0) * k
-			return Vector3(p.x, LEVEL + 0.004 * sin(p.x * 7.0 + p.z * 4.0), p.z),
-			func(_u: float, v: float, _p: Vector3) -> Color:
-				var k: float = (ring + v) / 3.0
-				return POOL[1].lerp(POOL[0], smoothstep(0.35, 1.0, k + 0.10 * sin(_u * TAU * 5.0) * k * (1.0 - k) * 4.0)), false, false)
+	m.surf(36, 3, func(u: float, v: float) -> Vector3:
+		var p := _at(-u, 0.0, 0.0) * v
+		return Vector3(p.x, LEVEL + 0.004 * sin(p.x * 7.0 + p.z * 4.0), p.z),
+		func(u: float, v: float, _p: Vector3) -> Color:
+			return POOL[1].lerp(POOL[0], smoothstep(0.35, 1.0, v + 0.10 * sin(u * TAU * 5.0) * v * (1.0 - v) * 4.0)), true, false)
 
 
 ## The face of a brick on the outside of the wall.
