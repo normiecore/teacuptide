@@ -1,5 +1,5 @@
 {"things": [
-{"id": "glass_garden", "name": "Glass garden", "pocket": "garden", "cost": {"glass": 4, "stone": 1, "clay": 1}, "tags": ["display"], "turn": 57, "after": [{"been": "washing_cove"}, {"any": [{"made": "clay_pot"}, {"made": "clay_bowl"}, {"seen": "made:bricks"}]}],
+{"id": "glass_garden", "name": "Glass garden", "pocket": "garden", "cost": {"glass": 4, "stone": 1, "clay": 1}, "tags": ["display"], "turn": 57, "after": [{"been": "washing_cove"}, {"been": "green_pool"}],
  "about": "It has weather of its own in there. Mostly drizzle.",
  "idea": "I live in a cup, so I'm no judge of size. But I think a whole garden would fit in a jar of sea glass.",
  "try": {"goal": "Plant something small in the glass garden", "say": "It has earth in it and nobody to use it. Touch the jar and give it a small plant, a seed, or something you've picked.", "stuck": "The glass garden wants something small, such as a daisy or a fern. Touch it to see what you've got."}},

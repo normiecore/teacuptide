@@ -164,7 +164,7 @@ static func _hanging_garden(m: MeshKit) -> void:
 static func _earth(m: MeshKit, x: float, line: PackedVector2Array) -> void:
 	m.part(6, "set")
 	m.stuff = "soil"
-	var r := line[-1].x - 0.020
+	var r := minf(line[-1].x - 0.020, Pottery.wide_at(line, line[-1].y - 0.040) - 0.030)  # A bowl is narrower down there.
 	m.surf(12, 2, func(u: float, v: float) -> Vector3: return Vector3(x + cos(u * TAU) * r * (1.0 - v), LOW + line[-1].y - 0.040 + 0.016 * v, sin(u * TAU) * r * (1.0 - v)), EARTH, true)
 	m.stuff = ""
 
@@ -364,7 +364,7 @@ static func _jar(m: MeshKit, of: Dictionary) -> void:
 	m.part(3, "set")
 	_ground(m, of.get("rich", false))
 	if of.get("plant") is String:
-		m.xf = Transform3D(Basis(), Vector3(0, GROUND + 0.012, 0))
+		m.xf = Transform3D(Basis.from_scale(Vector3(1.25, 1.05, 1.25)), Vector3(0, GROUND + 0.012, 0))
 		plant(m, of.plant)
 		m.xf = Transform3D.IDENTITY
 	m.part(4, "light")
@@ -376,7 +376,7 @@ static func _jar(m: MeshKit, of: Dictionary) -> void:
 ## The jar below the earth: bits of sea glass set side by side, no two of the same colour next to each other.
 static func _foot(m: MeshKit) -> void:
 	m.stuff = "smooth"
-	HomeKit.turned(m, Vector3.ZERO, [[0.040, 0.150], [0.052, 0.176], [0.120, 0.212], [0.196, 0.221]], LEAD, 20)
+	HomeKit.turned(m, Vector3.ZERO, [[0.040, 0.150], [0.052, 0.176], [0.120, 0.212], [0.196, 0.221]], LEAD, 18)
 	m.stuff = "eye"
 	m.glow = 0.12
 	for row in 2:
@@ -432,14 +432,14 @@ static func _dome(m: MeshKit) -> void:
 		var line := range(9).map(func(k: int) -> Vector3: return _on_glass(lerpf(0.200, 0.503, k / 8.0), a))
 		m.tube(line, line.map(func(_p: Vector3) -> float: return 0.0052 if near else 0.0068), LEAD if not near else Color("bfe2d8"), 3, 6)
 	var neck := range(17).map(func(k: int) -> Vector3: return _on_glass(0.503, PI + k * TAU / 16.0, 0.003))
-	m.tube(neck, neck.map(func(_p: Vector3) -> float: return 0.0085), LEAD, 4, 12)
+	m.tube(neck, neck.map(func(_p: Vector3) -> float: return 0.0085), LEAD, 4, 11)
 	m.glow = -3.0
 	var on := func(x: float, y: float, high: float) -> Vector3: return _on_glass(y, x, high)
 	m.glow = -3.0
 	Relief.stroke(m, range(6).map(func(k: int) -> Vector2: return Vector2(-0.98 + 0.05 * sin(k / 5.0 * PI), lerpf(0.262, 0.418, k / 5.0))), [0.004, 0.012, 0.017, 0.017, 0.012, 0.004], 0.0012, SHINE, on)
 	m.glow = 0.0
 	m.stuff = "bark"  # The cork, and a bit of rope to lift it by.
-	HomeKit.turned(m, Vector3.ZERO, [[0.478, 0.0], [0.480, 0.078], [0.508, 0.088], [0.514, 0.100], [0.546, 0.103], [0.560, 0.094], [0.563, 0.0]], Color("c29361"), 14)
+	HomeKit.turned(m, Vector3.ZERO, [[0.478, 0.0], [0.480, 0.078], [0.508, 0.088], [0.514, 0.100], [0.546, 0.103], [0.560, 0.094], [0.563, 0.0]], Color("c29361"), 13)
 	m.stuff = "rope"
 	m.tube([Vector3(-0.032, 0.556, 0), Vector3(-0.026, 0.592, 0), Vector3(0.026, 0.592, 0), Vector3(0.032, 0.556, 0)], [0.009, 0.009, 0.009, 0.009], ROPE, 4, 5)
 
@@ -504,7 +504,7 @@ static func _daisies(m: MeshKit, petal: Color, middle: Color) -> void:
 
 
 static func _pigface(m: MeshKit, petal: Color, middle: Color) -> void:
-	for i in 12:
+	for i in 11:
 		var a := i * 2.4
 		var r := 0.02 + 0.085 * sqrt(i / 13.0)
 		var at := Vector3(cos(a) * r, 0.0, sin(a) * r)
@@ -601,20 +601,20 @@ static func _climber(m: MeshKit, petal: Color, green: Color) -> void:
 
 
 static func _bells(m: MeshKit, petal: Color, green: Color) -> void:
-	for i in 6:
-		var a := 0.3 + i * TAU / 6.0
+	for i in 5:
+		var a := 0.3 + i * TAU / 5.0
 		var out := Vector3(cos(a), 0, sin(a))
 		var top := out * (0.075 - 0.030 * (i % 2)) + Vector3(0, 0.155 + 0.030 * (i % 2), 0)
 		m.stuff = "wood"
 		m.tube([Vector3.ZERO, top * Vector3(0.4, 0.55, 0.4), top], [0.005, 0.004, 0.0025], Color("7d6a4a"), 3, 2)
-		for k in 4:
-			var at := Vector3.ZERO.lerp(top, 0.35 + 0.15 * k)
+		for k in 3:
+			var at := Vector3.ZERO.lerp(top, 0.35 + 0.2 * k)
 			var way := Vector3(cos(a + k * 2.2), 0.7, sin(a + k * 2.2)).normalized()
 			_leaf(m, at, way, 0.036, 0.0055, green, green.lightened(0.20), 0.2, 1)
 		for k in 2 + i % 2:
 			var at := top * (1.0 - 0.17 * k) + Vector3(sin(a + k * 2.5), 0, cos(a + k * 2.5)) * 0.016
 			m.stuff = "petal"
-			m.tube([at, at - Vector3(0, 0.012, 0), at - Vector3(0, 0.022, 0)], [0.004, 0.0100, 0.0115], petal.lightened(0.08 * (k % 2)), 4, 1)
+			m.tube([at, at - Vector3(0, 0.012, 0), at - Vector3(0, 0.022, 0)], [0.004, 0.0100, 0.0115], petal.lightened(0.08 * (k % 2)), 3, 1)
 
 
 # --- What is only there for a moment -----------------------------------------------------------------------------------

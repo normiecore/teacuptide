@@ -15,6 +15,8 @@ func play() -> void:
 	rules()
 	walked_under()
 	saved()
+	on_a_shelf()
+	from_the_heap()
 	await jar_by_hand()
 	await hanging_by_hand()
 
@@ -79,7 +81,7 @@ func mends() -> void:
 func drawn() -> void:
 	for id: String in GlassGarden.SMALL:
 		var mesh := Models.own_mesh(JAR, Models.own_look({"id": JAR, "look": {"plant": id, "rich": true}}))
-		check(mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) / 3 <= 2300, "%s in a jar is one light mesh: %d" % [id, mesh.surface_get_array_index_len(0) / 3])
+		check(mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) / 3 <= 2000, "%s in a jar is one light mesh: %d" % [id, mesh.surface_get_array_index_len(0) / 3])
 	var parts := []
 	for i in 3:
 		parts.append({"id": ["clay_pot", "clay_bowl"][i % 2], "look": {"rings": Pottery.form(["pot", "bowl"][i % 2]), "glaze": ["pigface", "white", "beach_glory"][i], "bands": []}})
@@ -135,6 +137,36 @@ func saved() -> void:
 	again.resume(SaveFile.decode(SaveFile.encode(s.state)), T0 + 60.0)
 	check(again.plant_at(Vector2i(2, 2)).get("id") == "moonflower" and Layered.parts(again.item_at(Vector2i(2, 2))).size() == 3, "pots and plant are saved")
 	check(GlassGarden.plant(again.item_at(Vector2i(4, 4))) == "sea_daisy", "and the jar's garden")
+
+
+## With what grows in it, and back the same.
+func on_a_shelf() -> void:
+	for on: String in ["keepsake_shelf", "table"]:
+		var s := fresh()
+		var shelf := stood(s, on)
+		var jar := stood(s, JAR, Vector2i(4, 4))
+		s.state.bag.seeds = {"sea_daisy": 1}
+		GlassGarden.put(s, jar, "seed", "sea_daisy")
+		s.put_away(jar)
+		var pots := Shelf.pots_in_satchel(s)
+		check(pots.size() == 1, "a jar in the satchel may stand on a %s" % on)
+		if pots.is_empty():
+			continue
+		check(Shelf.set_at(s, shelf, Shelf.first_free(shelf, "stored"), "stored", pots[0][0]), "and does")
+		check(shelf.get("pots", []).any(func(p: Dictionary) -> bool: return GlassGarden.plant(p.thing) == "sea_daisy"), "with its plant")
+		Shelf.clear(s, shelf)
+		check(s.state.bag.stored_items.any(func(i: Dictionary) -> bool: return GlassGarden.plant(i) == "sea_daisy"), "and comes back with it")
+
+
+func from_the_heap() -> void:
+	var s := fresh()
+	var jar := stood(s, JAR, Vector2i(4, 4))
+	var heap := stood(s, Heap.ID)
+	check(GlassGarden.heap_for(s, jar).is_empty() and not GlassGarden.enrich(s, jar), "an empty heap has nothing for it")
+	Heap._fill(s, heap, Heap.TAKES)
+	var had := Heap.holds(heap) + Heap.soil(heap) * Heap.TAKES
+	check(GlassGarden.enrich(s, jar) and GlassGarden.is_rich(jar) and Heap.holds(heap) + Heap.soil(heap) * Heap.TAKES < had, "a handful of soil goes in")
+	check(not GlassGarden.enrich(s, jar), "once is enough")
 
 
 # --- By touch ---------------------------------------------------------------------------------------------------------
