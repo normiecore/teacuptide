@@ -18,6 +18,12 @@ const BITS := {"shell": "shell", "seaweed": "weed", "starfish": "starfish", "cor
 const STANDING := {"rock_mid": ["rock", 0.5], "boulder": ["rock", 1.1], "lichen_stone": ["rock", 0.6], "wind_tree": ["wind_tree", 2.2], "banksia": ["banksia", 2.2],
 	"driftwood": ["driftwood", 0.2]}
 
+const FRUIT_FOOT := Vector3(0.02, 0, 0)  ## What can be picked off a tree knows a foot of its own, this far beside the tree's, so that it can be left out alone: see Shore.show_fruit().
+const NUTS := "smooth"  ## What the coconuts on a palm are made of, and nothing else on it.
+const NUTS_SIZE := 1.4  ## They hang this much fuller and lower than on a palm that is only scenery, so that they are seen under the leaves from every side.
+const NUTS_LOWER := 0.24
+
+static var _halves := {}  ## The same models in two, by name: [the tree, what it bears].
 static var _models := {}  ## Finished arrays by name, shared by every place.
 
 var rng := RandomNumberGenerator.new()
@@ -29,6 +35,7 @@ var close := 0.0055  ## How far what is drawn for this place alone may be from i
 var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see CutUp.
 var _shore: Shore
 var _groups := [[], [], []]
+var _bears := []  ## What hangs on the trees in `tall`: [its middle, how far it reaches].
 
 
 func _init(shore: Shore, from_seed := 1) -> void:
@@ -57,6 +64,84 @@ func put(id: String, at: Vector3, turn := 0.0, size: Variant = 1.0, how := STAND
 	var foot := _foot(id) * maxf(by.x, by.z)
 	if feet and how != SMALL and foot > 0.0 and _shore.inside(at.x, at.z):
 		_shore.shade(Transform3D(Basis(Vector3.UP, turn), at), Vector2(foot, foot), 0.6)
+
+
+## A palm like put() does, with its coconuts apart, for Shore.bears().
+func put_bearing(id: String, at: Vector3, turn: float, size: float, tint: Color) -> void:
+	put(id, at, turn, size, SINKS, tint)
+	if not _halves.has(id):
+		var smooth := float(Stuffs.number(NUTS))
+		_halves[id] = _in_two(_model(id), func(a: Array, i: int) -> bool: return is_equal_approx(a[Mesh.ARRAY_CUSTOM0][i * 2], smooth))
+		var hung: PackedVector3Array = _halves[id][1][0][Mesh.ARRAY_VERTEX]
+		var box := AABB(hung[0], Vector3.ZERO)
+		for p in hung:
+			box = box.expand(p)
+		for i in hung.size():
+			hung[i] = box.get_center() + (hung[i] - box.get_center()) * NUTS_SIZE - Vector3(0, NUTS_LOWER, 0)
+		_halves[id][1][0][Mesh.ARRAY_VERTEX] = hung
+	var whole: Array = _groups[SINKS].pop_back()
+	_groups[SINKS].append([_halves[id][0], whole[1], whole[2]])
+	_groups[SINKS].append([_halves[id][1], (whole[1] as Transform3D).translated(FRUIT_FOOT), whole[2]])
+
+
+## The middle of the coconuts of a palm that put_bearing() has just put down.
+func nuts() -> Vector3:
+	var last: Array = _groups[SINKS].back()
+	var box := AABB(last[0][0][Mesh.ARRAY_VERTEX][0], Vector3.ZERO)
+	for p: Vector3 in last[0][0][Mesh.ARRAY_VERTEX]:
+		box = box.expand(p)
+	return (last[1] as Transform3D) * box.get_center()
+
+
+## A fruit in `tall`, which is found again by where it hangs and by being redder than any leaf or bark.
+func hangs(middle: Vector3, wide: float) -> void:
+	_bears.append([middle, wide])
+
+
+## The corners of a mesh, given as Better.parts_of does, that `is_fruit` says are fruit, and the rest: [rest, fruit].
+static func _in_two(parts: Array, is_fruit: Callable) -> Array:
+	var fruit := PackedByteArray()
+	fruit.resize(parts[0][Mesh.ARRAY_VERTEX].size())
+	for i in fruit.size():
+		fruit[i] = int(is_fruit.call(parts[0], i))
+	var lists := [[parts[0][Mesh.ARRAY_INDEX]], []]
+	if parts.size() > 2:
+		lists[0].append(parts[2])
+	lists[0].append_array(parts[1].values())
+	var rest := []
+	for list: PackedInt32Array in lists[0]:
+		var tree := PackedInt32Array()
+		var hung := PackedInt32Array()
+		for t in range(0, list.size(), 3):
+			(hung if fruit[list[t]] else tree).append_array(list.slice(t, t + 3))
+		rest.append(tree)
+		lists[1].append(hung)
+	var out := []
+	for half: Array in [rest, lists[1]]:
+		var arrays: Array = parts[0].duplicate()
+		arrays[Mesh.ARRAY_INDEX] = half[0]
+		var simpler := {}
+		var from: int = half.size() - parts[1].size()
+		for k in parts[1].size():
+			simpler[parts[1].keys()[k]] = half[from + k]
+		out.append([arrays, simpler] + ([half[1]] if parts.size() > 2 else []))
+	var small := CutUp._only(out[1][0], out[1][0][Mesh.ARRAY_INDEX], out[1][1])
+	out[1] = [small[0], small[1]]
+	return out
+
+
+## Fruit that was drawn along with the trees in `tall` gets a foot of its own.
+func _hung(parts: Array) -> Array:
+	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR]
+	var halves := _in_two(parts, func(_a: Array, i: int) -> bool:
+		return colors[i].r > colors[i].g * 1.35 and _bears.any(func(b: Array) -> bool: return at[i].distance_to(b[0]) < b[1]))
+	var feet: PackedFloat32Array = halves[1][0][Mesh.ARRAY_CUSTOM1]
+	for i in range(0, feet.size(), 2):
+		feet[i] += FRUIT_FOOT.x
+		feet[i + 1] += FRUIT_FOOT.z
+	halves[1][0][Mesh.ARRAY_CUSTOM1] = feet
+	return halves
 
 
 ## A plant from the garden growing wild: without the mound of soil it was set in. `gift` is what it bears.
@@ -101,13 +186,19 @@ func stands(at: Vector3) -> void:
 		tall.anchors[i] = Vector2(at.x, at.z)
 
 
+func shore() -> Shore:
+	return _shore
+
+
 ## The three finished nodes, or null for a group with nothing in it.
 func finish(look: Look) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for how: int in [STANDS, SINKS, SMALL]:
 		var own: MeshKit = [kit, tall, small][how]
 		if not own.points.is_empty():
-			_groups[how].append([_fine_enough(Better.parts_of(own.mesh()), close), Transform3D.IDENTITY, Color.WHITE])
+			var drawn := _fine_enough(Better.parts_of(own.mesh()), close)
+			for half: Array in _hung(drawn) if how == SINKS and not _bears.is_empty() else [drawn]:
+				_groups[how].append([half, Transform3D.IDENTITY, Color.WHITE])
 		if _groups[how].is_empty():
 			out.append(null)
 			continue

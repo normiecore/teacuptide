@@ -959,7 +959,8 @@ func _page(id: String, called: String) -> void:
 
 func add_dish(id: String) -> void:
 	var left := Kitchen.bowls(game.sim, id)
-	_add("dish", id, game.cooking.picture(id), "one bowl" if left == 1 else "%d bowls" % left, Kitchen.about(id).name)
+	var word := "jar" if Kitchen.about(id).has("jam") else "bowl"
+	_add("dish", id, game.cooking.picture(id), "one " + word if left == 1 else "%d %ss" % [left, word], Kitchen.about(id).name)
 
 
 func add_seed(id: String) -> void:
@@ -1245,7 +1246,7 @@ func _roll_up() -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
 	if mode == "cooking" and not game.together.sharing_pot():  # Nothing is cooked that nobody asked for.
-		game.cooking.pot.clear()
+		game.cooking.leave_pot()
 
 
 ## The finger on the cloth is gone without having let go.

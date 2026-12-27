@@ -40,6 +40,7 @@ const TOGETHER := [
 	preload("res://core/deeds.gd"),
 	preload("res://core/either.gd"),
 	preload("res://core/weaving.gd"),
+	preload("res://core/wild_fruit.gd"),
 	preload("res://core/favours.gd"),
 	preload("res://core/fields.gd"),
 	preload("res://core/firing.gd"),

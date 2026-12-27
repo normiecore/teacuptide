@@ -1182,6 +1182,21 @@
     "where": "You can take a cutting at {places}. Touch it there.",
     "water": "It only grows standing in water. Draw a pond with the trowel, and it goes in there."
   },
+  "jam": {
+    "name": "Jam",
+    "price": "{n} fruit, {what}",
+    "own": "your jar",
+    "glass": "%d sea glass",
+    "fruit": "%d fruit",
+    "choose": "Any fruit, and three of them. They can all be the same.",
+    "says": ["Choose 3 fruit", "Jam: 2 more fruit", "Jam: 1 more fruit"],
+    "leave": "Something else",
+    "jar_back": "Your jar comes back once it's empty."
+  },
+  "wild_fruit": {
+    "first": "It's too big to dig up, but one of these wouldn't be missed. A seed from the beach grows the same at home.",
+    "next": "Another one {when}"
+  },
   "fruits": {
   "first": "There's a seed caught in the rim of the shell. A {tree}, by the look of it. None of the beaches we know has one, so I'd say it's ours.",
   "same": "They grow the same fruit as we do. Then have a look in the satchel: I'd kept a {tree} seed back. Now there's something to swap.",
@@ -1207,8 +1222,8 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
-  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
+  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
     ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
@@ -1229,7 +1244,8 @@
   },
   "recipes": {
     "title": "What you have cooked, the newest first.", "pot": "{what}, in the pot", "oven": "{what}, in the bread oven", "any": "Whatever was in the pot at the time", "islands_1": "An island's own fruit and something else, in the pot", "islands_2": "The fruit of two islands, in the pot", "islands_3": "The fruit of three islands, in the pot", "mix": "Choose what goes in yourself, at the fire.",
-    "first": "First made on %s.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
+    "jam": "Three fruit, mostly {what}, and sea glass or a clay jar to keep it in",
+    "first": "First made on %s.", "jar": "There is one jar in your satchel.", "jars": "There are %d jars in your satchel.", "bowl": "There is one bowl in your satchel.", "bowls": "There are %d bowls in your satchel.",
     "cook": "Cook it", "bake": "Bake it", "home": "You can make it again at home.", "short": "To make it again, pick {what}.",
     "fire": "To make it again, build a fire ring.", "needs_oven": "To make it again, build a bread oven.", "elsewhere": "The {what} is out in the garden.", "indoors": "There's a {what} in another room.", "in_bag": "There's a {what} in your satchel. Find a place for it first.", "busy": "Something is on the fire already."},
   "glaze_book": {

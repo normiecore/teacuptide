@@ -11,7 +11,7 @@ const TABLES := ["dining_table", "round_table", "long_dining_table"]  ## Its siz
 const CUPBOARD := "dish_cupboard"
 const CHAIRS := ["dining_chair", "log_stool", "armchair"]  ## What stands high enough to eat from there.
 const WARE := ["clay_bowl", "clay_plate", "clay_cup"]  ## Off the potter's wheel. Mended plates go in too.
-const ON_PLATES := ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey"]  ## Shapes of food that lie on a plate.
+const ON_PLATES := ["parcels", "skewers", "squares", "chips", "loaf", "cake", "honey", "jam"]  ## Shapes of food that lie on a plate.
 const IN_CUPS := ["tea", "drink"]
 
 

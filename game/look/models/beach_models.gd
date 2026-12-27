@@ -45,6 +45,9 @@ static func palm(m: MeshKit, p: Vector3, lean: Vector3, s := 1.0, far := false) 
 		m.ball(top + Vector3(cos(a) * 0.17, -0.15 - 0.05 * (i % 2), sin(a) * 0.17) * s, 0.135 * s, Color("b8823f") if i % 2 else Color("8f9a45"), 7, 5)
 
 
+const PANDANUS_FRUIT := Vector3(0.40, 1.87, 0.42)  ## The middle of it, at size 1.
+
+
 ## Stands on stilts, with tufts of long sharp leaves and an orange fruit.
 static func pandanus(m: MeshKit, p: Vector3, s: float) -> void:
 	var bark := Color("a58a6c")
@@ -66,7 +69,7 @@ static func pandanus(m: MeshKit, p: Vector3, s: float) -> void:
 			m.surf(2, 4, func(u: float, v: float) -> Vector3:
 				return head + out * 0.80 * v * s + Vector3(0, (up * sin(v * 2.1) - 0.62 * v * v) * s - absf(u - 0.5) * 0.06, 0) + across * (u - 0.5) * 0.15 * s * (1.0 - v * 0.8),
 				func(_u: float, v: float, _p: Vector3) -> Color: return c.lerp(Color("d3e08e"), 0.5 * v), false, false, func(_u: float, v: float) -> float: return 0.003 + v * v * 0.05)
-	m.ball(fork + Vector3(0.30, 0.42, 0.42) * s, Vector3(0.19, 0.22, 0.19) * s, func(u: float, v: float, _p: Vector3) -> Color:
+	m.ball(p + PANDANUS_FRUIT * s, Vector3(0.19, 0.22, 0.19) * s, func(u: float, v: float, _p: Vector3) -> Color:
 		return Color("f0923a").lerp(Color("b8522b"), smoothstep(0.2, 0.9, sin(u * TAU * 5.0) * sin(v * PI * 6.0))), 10, 7, 0.02)
 
 

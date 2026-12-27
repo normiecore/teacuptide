@@ -6,6 +6,7 @@ extends Node
 ## A plant in a bed out there has its name and its buttons in the same way (`touched_bed`): play/field.gd and play/beds.gd.
 ## Anything else out there that a touch would use something up for asks with `ask`.
 ## A tree that is too big to dig up may have a cutting to spare (`touched_tree`, core/cuttings.gd).
+## Big palms and pandanus have a fruit to pick (`touched_fruit`, core/wild_fruit.gd).
 ## The rules are in core/wild.gd.
 
 const STAY := 8.0  ## Seconds the buttons lie there.
@@ -18,7 +19,7 @@ var tokens: Array[Dictionary] = []  ## {kind, says, at, press}
 var _area: Shore
 var _id := ""
 var _bed: Node  ## Whose bed `_id` is, field or beds, or nobody's for a wild plant.
-var _tree := {}  ## Or the big tree it is: {id, place, foot, high}, where `foot` is in the world.
+var _tree := {}  ## Or the big tree it is: {id, place, foot, high}, where `foot` is in the world. One with something to pick has `fruit`: its name in WildFruit.TREES.
 var _asks := {}  ## Something else that asks first: {where: its place in the world, offers: [[kind, says, what it does]]}.
 var _left := 0.0
 var _out := 0.0  ## 0 is gone, 1 is there.
@@ -56,6 +57,7 @@ func _may(area: Shore, id: String) -> bool:
 func lay_out(area: Shore) -> void:
 	var gone := Wild.gone_at(game.sim, area.place)
 	area.clear_trees((gone + Wild.own_at(game.sim, area.place).keys()).filter(func(id: String) -> bool: return Wild.is_tree(area.place, id)).map(area.spot))
+	show_fruit(area)
 	outdoors.lay_out(area)
 	for id: String in gone:
 		if not Outdoors.thing(game.sim, area.place, id).is_empty() and not Wild.is_young(game.sim, area.place, id):
@@ -204,6 +206,68 @@ func touched_tree(area: Shore, what: String, foot: Vector3, high: float) -> Stri
 	return ""
 
 
+## The player has just gone up to a tile that a big tree with something to pick stands on. Returns whether it has buttons
+## or a name beside it now.
+func touched_fruit(area: Shore, tile: Vector2i) -> bool:
+	var place: String = Shore.BESIDE.get(area.place, area.place)
+	var tree: String = area.bears_on.get(tile, "")
+	var id := WildFruit.on(game.sim, place, tree)
+	if id == "" or not game.sim.seen("made"):  # The first evening is measured out by hand.
+		return false
+	_undo = {}
+	_bed = null
+	_asks = {}
+	var land: Shore = area.landing()
+	_tree = {"id": id, "place": place, "foot": land.to_global(land.at(_tile_of(area, tree))), "high": 3.0, "spot": "", "fruit": tree}
+	_show(area, id, STAY)
+	if not game.sim.seen("wild_fruit") and game.hud.toast_text() == "":
+		game.hud.say(game.words.wild_fruit.first, 5.0)
+	return true
+
+
+## On the shared grid.
+func _tile_of(area: Shore, tree: String) -> Vector2i:
+	return Cuttings.tile_of(tree) + (Vector2i.ZERO if Shore.BESIDE.has(area.place) else area._origin)
+
+
+## Whoever draws that tree: the place, or the rest of a long beach.
+func _bearer(area: Shore, tree: String) -> Shore:
+	for each: Shore in area.landing().grounds():
+		if each.bears.has(tree) and Shore.BESIDE.get(each.place, each.place) == Shore.BESIDE.get(area.place, area.place):
+			return each
+	return area
+
+
+## Every tree of a place with its fruit on or off, as it is now.
+func show_fruit(area: Shore) -> void:
+	var bare := WildFruit.bare(game.sim, area.place, game.clock.now())
+	area.show_fruit(bare)
+	if area.aside:
+		area.aside.show_fruit(bare)
+
+
+## One comes down from up there into the satchel.
+func _pick_fruit(area: Shore, id: String) -> void:
+	var step_ := WildFruit.take(game.sim, _tree.place, _tree.fruit, game.clock.now())
+	if step_.is_empty():
+		_forget()
+		return
+	var on := _bearer(area, _tree.fruit)
+	var flying := Node3D.new()
+	game.add_child(flying)
+	game.look.put_mesh(PlantModels.gift(id), flying)
+	flying.global_position = area.landing().to_global(on.bears[_tree.fruit][1]) if on.bears.has(_tree.fruit) else _tree.foot + Vector3(0, 1.5, 0)
+	game.into_satchel(flying, flying.queue_free)
+	on.show_fruit(WildFruit.bare(game.sim, _tree.place, game.clock.now()))
+	game.beds.busy_with("pick", "pick")
+	game.buzz(0.4)
+	game.sim.mark_seen("wild_fruit")
+	game.hud.got(Sayings.capital(game.content.plants[id].gift))
+	game.save()
+	_undo = step_
+	_show(area, id, UNDO)
+
+
 func _show(area: Shore, id: String, seconds: float) -> void:
 	_area = area
 	_id = id
@@ -213,6 +277,9 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 	var kinds := []
 	if not _undo.is_empty():
 		kinds = ["undo"]
+	elif _tree.has("fruit"):
+		if WildFruit.is_ripe(game.sim, _tree.place, _tree.fruit, game.clock.now()):
+			kinds = ["pick"]
 	elif not _tree.is_empty():
 		if Cuttings.is_ready(game.sim, _tree.place, _tree.id, game.clock.now()):
 			kinds.append("cut")
@@ -307,6 +374,9 @@ func _look_after() -> void:
 	if game.shore == null or not game.ashore.is_dressed() or game.walker.is_walking():
 		if game.mode == game.Mode.HOME and not game.sim.is_walking():
 			return
+	if game.shore and game.ashore.is_dressed():
+		for area: Shore in game.shore.parts():
+			show_fruit(area)
 	for place: String in Wild.look_after(game.sim, game.clock.now()):
 		for area: Shore in game.ashore.land().parts():
 			if area.place == place:
@@ -316,7 +386,7 @@ func _look_after() -> void:
 func _what_stands() -> Rect2:
 	if not _tree.is_empty():  # As much of it as is beside the player. The rest may be off the top of the screen.
 		var low: Vector2 = game.view.unproject_position(_tree.foot)
-		return Rect2(low, Vector2.ZERO).expand(game.view.unproject_position(_tree.foot + Vector3(0, minf(_tree.high, 1.5), 0))).grow_individual(26, 0, 26, 8)
+		return Rect2(low, Vector2.ZERO).expand(game.view.unproject_position(_tree.foot + Vector3(0, minf(_tree.high, 1.5), 0))).grow_individual(26, 0, 26, 8.0 + (Paper.pt(40) if _tree.has("fruit") else 0))
 	if not _asks.is_empty():
 		return Rect2(game.view.unproject_position(_asks.where.call()), Vector2.ZERO).grow_individual(26, 20, 26, 20)
 	if _bed:
@@ -372,8 +442,11 @@ func _draw() -> void:
 	if not _tree.is_empty() and _undo.is_empty():
 		var rect := _what_stands()
 		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
-		var left: float = Cuttings.back_at(game.sim, _tree.place, _tree.id) - game.clock.now()
-		words = [[top, game.content.name_of(_tree.id), 18], [top + Vector2(0, Paper.pt(19)), game.words.cuttings.next.format({"when": Guide.in_words(left / 3600.0, game.clock.local_hour())}) if left > 0.0 else game.words.wild.wild, 15]]
+		var bears := _tree.has("fruit")
+		if bears:  # At its foot, so that what hangs in it can be seen.
+			top.y = rect.end.y - Paper.pt(24)
+		var left: float = (WildFruit.back_at(game.sim, _tree.place, _tree.fruit) if bears else Cuttings.back_at(game.sim, _tree.place, _tree.id)) - game.clock.now()
+		words = [[top, game.content.name_of(_tree.id), 18], [top + Vector2(0, Paper.pt(19)), (game.words.wild_fruit if bears else game.words.cuttings).next.format({"when": Guide.in_words(left / 3600.0, game.clock.local_hour())}) if left > 0.0 else game.words.wild.wild, 15]]
 		game.arrange.draw_for(_layer, tokens.filter(func(t: Dictionary) -> bool: return t.at != Vector2.INF), words, _out)
 		return
 	var grows: Array = _bed.plant_at(_area.place, _id) if _bed and _undo.is_empty() else []
@@ -468,6 +541,16 @@ func _act(kind: String) -> void:
 	if not _undo.is_empty():
 		var step_ := _undo
 		_undo = {}
+		if _tree.has("fruit"):
+			if WildFruit.undo(sim, step_):
+				_bearer(area, _tree.fruit).show_fruit(WildFruit.bare(sim, _tree.place, now))
+				game.beds.busy_with("sow", "pick")
+				game.save()
+				_show(area, id, STAY * 0.5)
+			else:
+				game.hud.say(game.words.wild.undo_not, 4.0)
+				_forget()
+			return
 		if not _tree.is_empty():
 			if Cuttings.undo(sim, step_):
 				game.beds.busy_with("sow", "pick")
@@ -503,6 +586,8 @@ func _act(kind: String) -> void:
 	match kind:
 		"cut":
 			_cut(area, id)
+		"pick" when _tree.has("fruit"):
+			_pick_fruit(area, id)
 		"pick":
 			_forget()
 			game.walker.go([area.spot(id)] as Array[Vector2i], true, game.ashore._take_patch.bind(area, id))
