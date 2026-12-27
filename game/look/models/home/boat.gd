@@ -3,8 +3,8 @@ extends RefCounted
 ## striped sail, and a lantern on a crook at the stern. On the water it is drawn in pieces, without the cradle (`afloat`).
 ## Its bow is towards +x. What it does is in core/sail_boat.gd. See FurnitureModels for what these constants mean.
 
-const HEIGHT := {"sail_boat": 1.20}
-const RISES := {"sail_boat": [0.0, 1.52, 1.52]}
+const HEIGHT := {"sail_boat": 2.72}
+const RISES := {"sail_boat": [-1.52, 0.0, 0.0]}  ## The hull alone is lower.
 const UNDER := {"sail_boat": [[0.0, 0.0, 1.30, 0.60, 0.80]]}
 const TOUCH := {"sail_boat": [Vector3(-1.0, 0.65, 0.3), Vector3(-0.35, 0.6, 0.5), Vector3(0.35, 0.6, 0.5), Vector3(1.05, 0.8, 0.15), Vector3(-1.0, 0.65, -0.3), Vector3(-0.35, 0.6, -0.5), Vector3(0.35, 0.6, -0.5),
 	Vector3(0, 0.25, 0.3), Vector3(0, 0.25, -0.3)]}
