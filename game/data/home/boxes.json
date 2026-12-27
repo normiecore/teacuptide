@@ -1,7 +1,7 @@
 {"things": [
 {"id": "soap", "name": "Soap", "some": "some soap", "found": true, "pocket": "kitchen", "cost": {"driftwood": 1}, "tags": [],
  "about": "A coconut and a little ash, pressed while it was soft. It's good for four washes."},
-{"id": "tune_box", "name": "Tune box", "cost": {"planks": 1, "copper": 1}, "or": {"driftwood": 2, "copper": 1}, "tags": [], "after": [{"seen": "tune"}], "turn": 68, "pocket": "play",
+{"id": "tune_box", "name": "Tune box", "cost": {"planks": 1, "copper": 1}, "or": {"driftwood": 2, "copper": 1}, "tags": [], "after": [{"seen": "tune"}, {"been": "sounding_caves"}], "turn": 68, "pocket": "play",
  "about": "It learnt your tune the day it was made, and it plays nothing else until you say so.",
  "idea": "You picked out that tune on the marimba and I can't stop. A small box could hum it for me.",
  "try": {"goal": "Wind the tune box", "say": "That box has your tune in it. I'd like to hear it in small.", "stuck": "The tune box, here. Touch it and it plays."}},

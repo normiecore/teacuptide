@@ -174,7 +174,7 @@ func fill(cloth: Cloth) -> void:
 					"name": "Plain" if it.scent == "" else game.content.name_of(it.scent)})
 		"blend":
 			for blend: String in TeaBox.blends(game.sim):
-				cloth.things.append({"kind": "blend", "id": blend, "picture": game.hud.thumbs.get("gift:" + Tea.parts(blend)[0]), "under": Content.listed(Tea.parts(blend).map(Tea.word)) if Tea.is_named(blend) else "", "name": Tea.name_of(blend)})
+				cloth.things.append({"kind": "blend", "id": blend, "picture": game.hud.thumbs.get("gift:" + Tea.parts(blend)[-1]), "under": Content.listed(Tea.parts(blend).map(Tea.word)) if Tea.is_named(blend) else "", "name": Tea.name_of(blend)})
 
 
 func act(choice: Dictionary) -> void:
@@ -340,13 +340,13 @@ func ashore(box: Dictionary) -> void:
 	shown.look.open = true
 	var parts := Layered.parts(box)
 	shown.parts = []
-	game.look.put_mesh(Models.own_mesh(TeaBox.ID, Layered.own_look(shown)), out, Vector3(-0.42, 0, -0.10)).rotation.y = -0.45
+	game.look.put_mesh(Models.own_mesh(TeaBox.ID, Layered.own_look(shown)), out, Vector3(0.62, 0, 0.52)).rotation.y = -0.95
 	var cups := []
 	for i in 2:
 		var part: Variant = parts[i] if i < parts.size() else null
 		var mesh := Models.cup_of(part, true)
 		var size := 0.17 / maxf(mesh.get_aabb().size.x, 0.01)
-		var cup: MeshInstance3D = game.look.put_mesh(mesh, out, Vector3(0.10 + 0.30 * i, -mesh.get_aabb().position.y * size, 0.14 - 0.26 * i))
+		var cup: MeshInstance3D = game.look.put_mesh(mesh, out, Vector3(-0.10 + 0.12 * i, -mesh.get_aabb().position.y * size, 0.10 - 0.30 * i))
 		cup.scale = Vector3.ONE * size
 		cups.append(cup)
 	var sits := SitAshore.of(game)

@@ -13,6 +13,7 @@ const LINING := Color("5d3350")
 const GREEN := Color("2f6f6a")
 const LID := Vector3(0, 0.335, -0.235)  ## What the lid of the tune box turns about,
 const DRUM := Vector3(0, 0.265, 0.03)  ## and the drum in it.
+const CUPS_LEAST := 0.006  ## They stand small in the box, so their finest turning is left out there, in metres.
 const TEA_LID := Vector3(0, 0.36, -0.255)
 
 static var _kept := {}
@@ -243,21 +244,21 @@ static func _tea_case(m: MeshKit) -> void:
 	for x: float in [-0.29, 0.29]:
 		m.box(Vector3(x, 0.028, 0), Vector3(0.07, 0.056, 0.46), HomeKit.DARK_WOOD, Vector3.ZERO, 0.006)
 	_sides(m, 0.055, 0.300, Vector2(0.365, 0.255), 0.034, GREEN)
-	m.box(Vector3(0, 0.085, 0), Vector3(0.67, 0.04, 0.45), GREEN.darkened(0.25))
+	m.box(Vector3(0, 0.085, 0), Vector3(0.67, 0.04, 0.45), GREEN.darkened(0.25), Vector3.ZERO, 0.0)
 	m.stuff = "smooth"
 	for y: float in [0.095, 0.322]:  # A cream line round it, above and below.
 		for s: float in [-1.0, 1.0]:
-			m.box(Vector3(0, y, s * 0.257), Vector3(0.735, 0.018, 0.012), HomeKit.CREAM, Vector3.ZERO, 0.002)
-			m.box(Vector3(s * 0.367, y, 0), Vector3(0.012, 0.018, 0.515), HomeKit.CREAM, Vector3.ZERO, 0.002)
+			m.box(Vector3(0, y, s * 0.257), Vector3(0.735, 0.018, 0.012), HomeKit.CREAM, Vector3.ZERO, 0.0)
+			m.box(Vector3(s * 0.367, y, 0), Vector3(0.012, 0.018, 0.515), HomeKit.CREAM, Vector3.ZERO, 0.0)
 	for s: float in [-1.0, 1.0]:  # Two leaves and a bud on the front.
 		m.xf = Transform3D(Basis(Vector3.BACK, -s * 0.85), Vector3(s * 0.050, 0.205, 0.258))
-		m.ball(Vector3.ZERO, Vector3(0.026, 0.066, 0.012), HomeKit.GOLD.lightened(0.10), 10, 7)
+		m.ball(Vector3.ZERO, Vector3(0.026, 0.066, 0.012), HomeKit.GOLD.lightened(0.10), 7, 4)
 	m.xf = Transform3D.IDENTITY
-	m.ball(Vector3(0, 0.262, 0.258), Vector3(0.018, 0.034, 0.012), HomeKit.CORAL, 8, 6)
+	m.ball(Vector3(0, 0.262, 0.258), Vector3(0.018, 0.034, 0.012), HomeKit.CORAL, 6, 4)
 	m.tube([Vector3(0, 0.150, 0.258), Vector3(0, 0.240, 0.260)], [0.008, 0.006], HomeKit.GOLD, 5, 2)
 	m.stuff = "rope"
 	for s: float in [-1.0, 1.0]:  # A rope at each end to carry it by.
-		m.tube([Vector3(s * 0.366, 0.27, -0.10), Vector3(s * 0.405, 0.215, -0.055), Vector3(s * 0.412, 0.195, 0.0), Vector3(s * 0.405, 0.215, 0.055), Vector3(s * 0.366, 0.27, 0.10)], [0.018, 0.017, 0.016, 0.017, 0.018], HomeKit.ROPE, 6, 10)
+		m.tube([Vector3(s * 0.366, 0.27, -0.10), Vector3(s * 0.405, 0.215, -0.055), Vector3(s * 0.412, 0.195, 0.0), Vector3(s * 0.405, 0.215, 0.055), Vector3(s * 0.366, 0.27, 0.10)], [0.018, 0.017, 0.016, 0.017, 0.018], HomeKit.ROPE, 5, 4)
 	m.stuff = ""
 
 
@@ -270,15 +271,15 @@ static func _inside(m: MeshKit, blend: String) -> void:
 	m.stuff = "leaf"
 	var leaves: Array = Tea.parts(blend) if Tea.is_blend(blend) else ["ginger", "sea_spinach"]
 	var tints: Array = leaves.map(func(id: String) -> Color: return Tea.color([{"id": id, "dry": true}]))
-	m.surf(18, 5, func(u: float, v: float) -> Vector3:
+	m.surf(14, 3, func(u: float, v: float) -> Vector3:
 		var k := pow(pow(absf(cos(u * TAU)), 5.0) + pow(absf(sin(u * TAU)), 5.0), -0.2)
 		var out := 1.0 - v
 		return Vector3(0.208 + cos(u * TAU) * k * out * 0.112, 0.265 + 0.045 * sin(v * PI * 0.5) + 0.008 * sin(u * 40.0 + v * 7.0), sin(u * TAU) * k * out * 0.205), (tints[0] as Color).darkened(0.22), true)
-	for i in 26:
+	for i in 12:
 		var a := i * 2.4
-		var r := sqrt((i + 0.5) / 26.0)
+		var r := sqrt((i + 0.5) / 12.0)
 		m.xf = Transform3D(Basis(Vector3.UP, i * 1.7) * Basis(Vector3.RIGHT, 0.35 * sin(i * 2.1)), Vector3(0.208 + cos(a) * r * 0.090, 0.318 - 0.030 * r + 0.006 * (i % 3), sin(a) * r * 0.175))
-		m.ball(Vector3.ZERO, Vector3(0.034, 0.007, 0.013), (tints[i % tints.size()] as Color).lightened(0.10 * (i % 3)), 6, 3)
+		m.ball(Vector3.ZERO, Vector3(0.048, 0.009, 0.019), (tints[i % tints.size()] as Color).lightened(0.10 * (i % 3)), 4, 3)
 	m.xf = Transform3D.IDENTITY
 	m.stuff = ""
 
@@ -286,14 +287,14 @@ static func _inside(m: MeshKit, blend: String) -> void:
 static func _tea_lid(m: MeshKit) -> void:
 	var middle := -TEA_LID.z
 	m.stuff = "wood"
-	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 28, 6, 14.0)
+	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 16, 5, 14.0)
 	m.stuff = "smooth"
-	Play._block(m, Vector3(0, 0.064, middle), Vector3(0.300, 0.010, 0.192), HomeKit.CREAM, 0.26, 24, 6, 8.0)
-	Play._block(m, Vector3(0, 0.070, middle), Vector3(0.278, 0.010, 0.170), Color("2f7f96"), 0.26, 24, 6, 8.0)
+	Play._block(m, Vector3(0, 0.064, middle), Vector3(0.300, 0.010, 0.192), HomeKit.CREAM, 0.26, 16, 5, 8.0)
+	Play._block(m, Vector3(0, 0.070, middle), Vector3(0.278, 0.010, 0.170), Color("2f7f96"), 0.26, 16, 5, 8.0)
 	for i in 5:  # A sprig along it.
 		for s: float in [-1.0, 1.0]:
 			m.xf = Transform3D(Basis(Vector3.UP, -s * 0.9), Vector3(-0.150 + 0.072 * i, 0.082, middle + s * 0.040))
-			m.ball(Vector3.ZERO, Vector3(0.046, 0.008, 0.019), HomeKit.CREAM, 7, 4)
+			m.ball(Vector3.ZERO, Vector3(0.046, 0.008, 0.019), HomeKit.CREAM, 6, 3)
 	m.xf = Transform3D.IDENTITY
 	m.tube([Vector3(-0.20, 0.082, middle), Vector3(0.19, 0.082, middle)], [0.008, 0.006], HomeKit.CREAM, 5, 1)
 	m.stuff = ""
@@ -304,9 +305,9 @@ static func _tea_lid_open(m: MeshKit) -> void:
 	m.xf = Transform3D(Basis(Vector3.RIGHT, -1.80), TEA_LID + Vector3(0, 0.0, -0.014))
 	var middle := -TEA_LID.z
 	m.stuff = "wood"
-	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 28, 6, 14.0)
+	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 16, 5, 14.0)
 	m.stuff = "cloth"
-	Play._block(m, Vector3(0, -0.004, middle), Vector3(0.320, 0.010, 0.210), Color("d9b98a"), 0.24, 24, 6, 8.0)
+	Play._block(m, Vector3(0, -0.004, middle), Vector3(0.320, 0.010, 0.210), Color("d9b98a"), 0.24, 12, 5, 8.0)
 	m.stuff = ""
 	m.xf = Transform3D.IDENTITY
 
@@ -329,12 +330,13 @@ static func _tea(parts: Array, look: Dictionary) -> ArrayMesh:
 				_tea_lid(m)
 				m.xf = Transform3D.IDENTITY)))
 	if open:
+		j.least = CUPS_LEAST
 		for i in 2:
 			var part: Variant = parts[i] if i < parts.size() else null
 			var cup := cup_of(part)
 			var box := cup.get_aabb()
 			var size := minf(0.185 / maxf(box.size.x, box.size.z), 0.165 / box.size.y)
-			j.add(cup, Transform3D(Basis(Vector3.UP, 0.6 + i * 1.1).scaled(Vector3.ONE * size), _cup_at(i) - Vector3(0, box.position.y * size, 0)))
+			j.add(Better.thinned(cup), Transform3D(Basis(Vector3.UP, 0.6 + i * 1.1).scaled(Vector3.ONE * size), _cup_at(i) - Vector3(0, box.position.y * size, 0)))
 	return j.mesh()
 
 

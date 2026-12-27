@@ -5,7 +5,8 @@ extends Pastime
 ##
 ##   SitAshore.of(game).begin(things, lines, done)
 ##
-## `things` is a Node3D with what is set out, drawn about its own middle and facing the player at +z. It is freed at the end.
+## `things` is a Node3D with what is set out, drawn about its own middle, with the player at +z. It is seen
+## from -x, so tall things belong at +x; if the view is from the other side, its children change sides. It is freed at the end.
 ## `lines` may have {step: what the big button says, do: what it does, out: what the way out is called, nobody: said when
 ## there is no company, joined: said when somebody sits down, with {name}}. `done` is called once, however it ends: the way
 ## out, the crab walking on, the game being put away. So use nothing up before then that has to come back.
@@ -26,6 +27,7 @@ var _lines := {}
 var _done := Callable()
 var _shore: Shore
 var _yaw := 0.0
+var _side := 1.0  ## Which side of the player it is seen from.
 var _who := {}  ## Whoever comes: {kind: "named" or "folk", id, node, spots, walker, from, stands, there, t}.
 var _in := 0.0
 
@@ -78,16 +80,24 @@ func began() -> void:
 	_who = {}
 	guest = ""
 	var here: Vector3 = _shore.at(game.walker.tile)
-	var side := 1.0 if cos(_yaw) > -0.5 else -1.0
-	look_from = {"at": func() -> Vector3: return game.person.global_position + Basis(Vector3.UP, _shore.rotation.y + _yaw) * Vector3(0, 0.30, 0.55), "yaw": _yaw + side * 1.25, "pitch": 0.30, "distance": 5.0, "fov": 44.0, "lift": 0.0}
+	_side = 1.0 if cos(_yaw) > -0.5 else -1.0
+	look_from = {"at": func() -> Vector3: return game.person.global_position + Basis(Vector3.UP, _shore.rotation.y + _yaw) * Vector3(0, 0.30, 0.72), "yaw": _yaw + _side * 1.25, "pitch": 0.30, "distance": 5.0, "fov": 44.0, "lift": 0.0}
 	game.uses.sit_here(_yaw)
 	_shore.add_child(_things)
 	_things.position = here + Vector3(sin(_yaw), 0, cos(_yaw)) * FRONT
 	_things.rotation.y = _yaw + PI
+	if _side < 0.0:
+		_change_sides()
 	if not game.view.still:
 		_things.scale = Vector3.ONE * 0.05
 		_things.create_tween().tween_property(_things, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.35)
 	sound("cloth", 0.7)
+
+
+func _change_sides() -> void:
+	for one: Node3D in _things.get_children():
+		one.position.x = -one.position.x
+		one.rotation.y = -one.rotation.y
 
 
 func ended() -> void:
@@ -181,13 +191,17 @@ func _busy_act(act: String) -> bool:
 	return act in ["sleep", "swim"]
 
 
-## Beside what is set out, across from the player if there is room, never on top of anybody.
+## Beside what is set out and on its far side, so that both faces are seen, never on top of anybody.
 func _seat() -> Vector2i:
 	var tile: Vector2i = game.walker.tile
 	var way := Vector2i(roundi(sin(_yaw)), roundi(cos(_yaw)))
-	var side := Vector2i(way.y, -way.x)
-	for t: Vector2i in [tile + way + side, tile + way - side, tile + way * 2, tile + side, tile - side]:
+	var away := Vector2i(way.y, -way.x) * -int(_side)
+	for t: Vector2i in [tile + way + away, tile + way * 2 + away, tile + way * 2, tile + away, tile + way - away, tile - away]:
 		if _shore.can_walk(t) and not _is_taken(t) and absf(_shore.at(t).y - _shore.at(tile).y) < 0.2:
+			if t == tile + way - away or t == tile - away:  # Only this side has room, so look from the other.
+				_side = -_side
+				look_from.yaw = _yaw + _side * 1.25
+				_change_sides()
 			return t
 	return NeighbourSpots.NOWHERE
 

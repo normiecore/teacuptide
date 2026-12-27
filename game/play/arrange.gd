@@ -1427,6 +1427,7 @@ func _picture(kind: String, clear: float) -> void:
 		"eat", "drink": _bowl(clear)
 		"tea", "blend": _teapot(clear)
 		"sea": _waves(clear)
+		"soap": _bar(clear)
 		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
@@ -1740,6 +1741,19 @@ func _waves(clear: float) -> void:
 			for i in 17:
 				wave.append(Vector2(-11.0 + 22.0 * i / 16.0, row + 2.2 * sin(i * TAU / 8.0)) + pass_[0])
 			_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## A bar of soap with two bubbles over it.
+func _bar(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var line := PackedVector2Array()
+		for i in 25:
+			var a := i * TAU / 24.0
+			line.append(Vector2(signf(cos(a)) * pow(absf(cos(a)), 0.45) * 12.0, 5.0 + signf(sin(a)) * pow(absf(sin(a)), 0.6) * 6.5) + pass_[0])
+		_layer.draw_polyline(line, pass_[1], 2.8, true)
+		_layer.draw_line(Vector2(-5, 5) + pass_[0], Vector2(5, 5) + pass_[0], pass_[1], 2.4, true)
+		_layer.draw_arc(Vector2(-4, -8) + pass_[0], 4.0, 0, TAU, 20, pass_[1], 2.2, true)
+		_layer.draw_circle(Vector2(5, -10.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
 
 
 ## Three drops of water.
