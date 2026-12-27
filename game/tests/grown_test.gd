@@ -114,8 +114,10 @@ func full() -> Sim:
 	return it
 
 
-## Every home that a build has left behind stands as it stood, with a shell as it was and no new number.
+## Every home that a build has left behind stands as it stood. One from before the crab could grow also has a shell as it was
+## and no new number.
 func old_homes_stay() -> void:
+	var old := 0
 	for file: String in DirAccess.get_files_at("res://tests/homes/"):
 		if not file.ends_with(".json"):
 			continue
@@ -123,14 +125,19 @@ func old_homes_stay() -> void:
 		if was.is_empty():
 			continue
 		var stood := standing(was.home)
-		check(not Grown.is_lived_on(was.home) and Grown.stage(was.home.terraces) == 0, "%s has nothing on new ground" % file)
+		var before := SaveFile.version_of(was) < 7
+		if before:
+			old += 1
+			check(not Grown.is_lived_on(was.home) and Grown.stage(was.home.terraces) == 0, "%s has nothing on new ground" % file)
 		var it := Sim.new(sim.content, 3)
 		it.resume(was, main.clock.now())
 		it.state.crab.walks += 1
 		Ledge.step(it, main.clock.now(), true)
 		var stands := standing(it.state.home)
 		check(stood.all(func(one: String) -> bool: return one in stands), "%s: everything stands where it stood" % file)
-		check(SaveFile.version_of(it.state) < 7, "%s: the builds before can still open it" % file)
+		if before:
+			check(SaveFile.version_of(it.state) < 7, "%s: the builds before can still open it" % file)
+	check(old >= 21, "the homes from before the crab could grow are counted as such: %d" % old)
 
 
 func standing(at: Dictionary) -> Array:

@@ -55,13 +55,13 @@ func _init() -> void:
 	sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
 	sim._event("terrace", "terrace_3", t0 + 1.8 * Sim.DAY)
 	visit(sim, 2.5)
-	check("not two days running", Cups.of(sim).size() == 1)
-	visit(sim, 4.0)
-	check("the earlier day comes first", Cups.of(sim) == ["moved_in", "whale"])
-	visit(sim, 5.0)
-	check("and the other waits a few days", Cups.of(sim).size() == 2)
-	visit(sim, 7.5)
-	check("then comes with its own date", Cups.of(sim) == ["moved_in", "whale", "garden_top"] and sim.state.cups_utc.garden_top == t0 + 1.8 * Sim.DAY)
+	check("the earlier day comes first, on the very next visit", Cups.of(sim) == ["moved_in", "whale"])
+	check("so it isn't late", not Cups.is_late(sim, "whale", t0 + 2.5 * Sim.DAY))
+	visit(sim, 2.8)
+	check("not two on one day", Cups.of(sim).size() == 2)
+	visit(sim, 3.4)
+	check("the other is there the day after, with its own date", Cups.of(sim) == ["moved_in", "whale", "garden_top"] and sim.state.cups_utc.garden_top == t0 + 1.8 * Sim.DAY)
+	check("one that had to wait longer is known to be late", Cups.is_late(sim, "garden_top", t0 + 4.8 * Sim.DAY))
 	check("a new cup is marked until it is picked up", Cups.is_new(sim, "garden_top"))
 	Cups.picked_up(sim, "garden_top")
 	check("and not after", not Cups.is_new(sim, "garden_top"))
@@ -69,7 +69,7 @@ func _init() -> void:
 	# Saving.
 	var kept: Dictionary = SaveFile.decode(SaveFile.encode(sim.state))
 	var again := Sim.new(content, 7)
-	again.resume(kept, t0 + 7.6 * Sim.DAY)
+	again.resume(kept, t0 + 3.45 * Sim.DAY)
 	check("cups and plans survive a save", Cups.of(again) == Cups.of(sim) and Then.parts(again.state.home_snapshots[0]).size() == Then.parts(sim.state.home_snapshots[0]).size())
 
 	# Looking back.
@@ -100,10 +100,12 @@ func _init() -> void:
 	check("the rest are still to come, dated too", old.state.cups_due_utc.size() >= 2 and old.state.cups_due_utc.values().all(func(t: float) -> bool: return t < now))
 	check("and its first day is known, though no plan was kept", absf(Then.plan_near(old, t0).t - t0) < 1.0)
 	visit(old, 34.0)
-	check("one more some days later", Cups.of(old).size() == Cups.AT_ONCE + 1)
+	check("one more the next time", Cups.of(old).size() == Cups.AT_ONCE + 1)
 
 	# Somebody else's own cup.
 	check("a cup that is handed over is there at once", Cups.give(old, "a_year", now) and Cups.has(old, "a_year") and not Cups.give(old, "a_year", now))
+	Cups.give(old, "baker", now)
+	check("and never late", not Cups.is_late(old, "baker", now + 9 * Sim.DAY))
 	check("a favour or pattern can ask for one", Deeds.met(old, [{"cup": "a_year"}]) and not Deeds.met(sim, [{"cup": "a_year"}]))
 	var shown := Friends.for_friends(old.state)
 	check("friends see which cups there are, and not the days", shown.cups_utc.size() == Cups.of(old).size() and shown.cups_utc.values().all(func(t: float) -> bool: return t == 0.0) and not shown.has("cups_due_utc"))
