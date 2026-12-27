@@ -552,6 +552,12 @@ static func _look(item: Dictionary, said: PackedStringArray) -> void:
 		else:
 			said.append("%s.look.tea" % item.id)
 			look.erase("tea")
+	if Dried.IN.has(item.id) and look.has("dried"):
+		if look.dried is Array:
+			_only(look.dried, "%s.look.dried" % item.id, said, func(id: Variant) -> bool: return id is String)
+		else:
+			said.append("%s.look.dried" % item.id)
+			look.erase("dried")
 	if item.id == "picnic_blanket" and look.has("dishes"):
 		if look.dishes is Array:
 			_only(look.dishes, "%s.look.dishes" % item.id, said, func(id: Variant) -> bool: return id is String)

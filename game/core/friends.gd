@@ -212,6 +212,11 @@ static func thing_for(thing: Dictionary) -> Dictionary:
 	out.erase("pal")
 	if out.get("look") is Dictionary:  # Which picture out of the album is in a frame is nobody else's business. They see the frame.
 		out.look.erase("card")
+	if out.get("parts") is Array:  # Nor what somebody painted, in a frame. They see it empty.
+		out.parts = out.parts.filter(func(part: Variant) -> bool: return part is Dictionary).map(thing_for)
+		for part: Dictionary in out.parts:
+			if part.get("look") is Dictionary:
+				part.look.erase("painting")
 	return out
 
 
@@ -451,6 +456,12 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 					out.tea = {"id": value.id, "from_place": "long_sand", "skin": value.skin if value.get("skin") is String and Wardrobe.dyes().has(value.skin) else null}
 					if value.id == ClayThings.TEAPOT and value.get("look") is Dictionary and value.look.has("rings"):
 						out.tea.look = Pottery.tidy(value.look)
+			"design":
+				if value in FurnitureModels.SETS.glow.DESIGNS:
+					out.design = value
+			"dried":
+				if Dried.IN.has(thing.get("id")):
+					out.dried = Dried.tidy(value)
 			"clay":
 				out.clay = Pottery.tidy(value)
 			"last":  # On the workbench: only what is made next time starts from it.
@@ -486,7 +497,7 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 
 
 static func _is_known(kind: String, id: String) -> bool:
-	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS
+	return Kitchen.dishes().has(id) if kind == "dish" else Wardrobe.dyes().has(id) or id in Holds.STEMS or Dried.is_fruit(id)
 
 
 static func _is_id(what: Variant) -> bool:

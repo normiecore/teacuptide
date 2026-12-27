@@ -122,7 +122,7 @@ static func stays(sim: Sim, kind: String, id: String, item := {}) -> String:
 		return "stays_egg"
 	if ClayThings.lodger(item) != "":
 		return "stays_lodger"
-	if id == "painting" and Friends._group(item.get("look")).has("painting"):  # Nothing anybody drew leaves the phone but on a postcard.
+	if Paintings.of_thing(item) != "":  # Nothing anybody drew leaves the phone but on a postcard.
 		return "stays_painting"
 	return ""
 

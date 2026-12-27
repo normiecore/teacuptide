@@ -45,7 +45,7 @@ func slots_of(id: String) -> Array:
 
 func words_for(id: String) -> Dictionary:
 	match id:
-		"drying_rack": return {"choose": "rack_choose", "none": "rack_none", "full": "rack_full", "no": "rack_no"}
+		"drying_rack": return {"choose": "rack_choose", "none": "rack_none", "full": "rack_full", "no": "rack_wont"}
 		"bunch_hook": return {"choose": "hook_choose", "none": "hook_none", "full": "hook_full", "no": "rack_no", "rest": "hook_rest"}
 		"pantry": return {"choose": "pantry_choose", "none": "pantry_none", "full": "pantry_full", "no": "pantry_no", "rest": "pantry_rest"}
 		"plate_rack": return {"choose": "plates_choose", "none": "plates_none", "full": "plates_full", "no": "plates_no", "rest": "plate"}
@@ -78,7 +78,8 @@ func was_put(thing: Dictionary, _kind: String, _id: String) -> void:
 
 func take(thing: Dictionary, i: int) -> void:
 	if thing.id == "drying_rack":
-		say("rack_dry" if Holds.is_dry(at_place(thing, i), game.clock.now()) else "rack_wet", 3.0)
+		var was := at_place(thing, i)
+		say("rack_wet" if not Holds.is_dry(was, game.clock.now()) else "rack_fruit" if Dried.is_fruit(str(was.get("id"))) else "rack_dry", 3.0)
 	super(thing, i)
 
 

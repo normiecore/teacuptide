@@ -983,7 +983,7 @@
   "mangrove": "It stands up out of the pond to keep its feet dry. Things live in between."
  },
  "touches": {
-  "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
+  "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "pot_lamp": "light it or put it out", "coloured_window": "see another picture", "framed_painting": "look closer", "fruit_garland": "make it swing", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
   "washed_bottle": "put a flower in it", "washed_jar": "light it or put it out", "washed_tin": "keep something in it", "diver_helmet": "fill it with water", "copper_kettle": "make tea", "ship_lamp": "light it or put it out", "clockwork_crab": "wind it up",
   "diver_boots": "put flowers in them", "sea_globe": "turn it over", "musical_box": "wind it up", "weather_glass": "see what's coming", "concertina": "play it", "ship_compass": "see where the crab is going", "ship_anchor": "ring it", "figurehead": "look up at her",
   "tarp_shelter": "sit under it", "bench": "sit down", "short_bench": "sit down", "long_bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "short_washing_line": "hang up clothes", "long_washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
@@ -999,7 +999,7 @@
   "picnic_blanket": "sit down", "gate": "open it", "mosaic": "turn it", "bunting": "make it flutter", "sand_garden": "rake the sand", "bed_roll": "lie down", "wide_bed_roll": "lie down",
   "bed": "lie down", "wide_bed": "lie down", "floor_lamp": "light it or put it out", "armchair": "sit down", "dresser": "change clothes", "stove": "cook", "mirror": "change clothes",
   "bookcase": "read", "low_bookcase": "read", "wide_bookcase": "read", "teacup_sign": "read it", "somebody_sign": "read it", "music_stand": "play a line", "postbox": "read your letters", "old_case": "open it",
-  "map_table": "see where the crab is", "peg_basket": "look in", "writing_box": "write something down", "flower_boots": "put flowers in them", "tea_tray": "make tea", "drying_rack": "hang flowers to dry",
+  "map_table": "see where the crab is", "peg_basket": "look in", "writing_box": "write something down", "flower_boots": "put flowers in them", "tea_tray": "make tea", "drying_rack": "hang flowers or fruit to dry",
   "plate_rack": "put plates on it", "dining_table": "sit and eat", "round_table": "sit and eat", "long_dining_table": "sit and eat", "dining_chair": "sit down", "dish_cupboard": "put your bowls, plates and cups in it", "kitchen_counter": "put dishes on it", "pantry": "put dishes in it", "bread_oven": "bake", "candle_jars": "light them or put them out", "shell_lamp": "light it or put it out",
   "spark_jar": "shake it", "stone_lantern": "light it or put it out", "fire_bowl": "light it", "harbour_lamp": "light it or put it out", "lighthouse": "light it or put it out", "wax_lamp": "light it or put it out",
   "pinwheel": "spin it", "beach_ball": "kick it", "bubble_bowl": "blow bubbles", "drum": "play it", "music_box": "wind it up", "kite": "fly it or bring it in",
@@ -1207,8 +1207,8 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
-  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
+  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "dry": "dry it on the rack", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
     ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
