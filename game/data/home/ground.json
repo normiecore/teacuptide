@@ -54,7 +54,7 @@
  "about": "A quarter of a circle in broken crockery. Four of them agree on something.",
  "idea": "The cove is full of bits of plate. Stand by a tile and touch it, and it turns.",
  "try": {"goal": "Turn a mosaic tile", "say": "Stand next to a mosaic tile and touch it. It turns. Four together make a circle, or a wave, or an argument.", "stuck": "Walk up to a mosaic tile, then touch it to turn it."}},
-{"id": "picnic_blanket", "name": "Picnic blanket", "cost": {"fibre": 3, "driftwood": 1}, "size": [2, 2], "tags": ["ground"], "day": 26, "after": [{"cooked": "any", "n": 2}],
+{"id": "picnic_blanket", "name": "Picnic blanket", "cost": {"fibre": 3, "driftwood": 1}, "or": {"cloth": 2}, "size": [2, 2], "tags": ["ground"], "day": 26, "after": [{"cooked": "any", "n": 2}],
  "about": "Food tastes better off the ground. It has been looked into.",
  "idea": "You cook, I supervise, and we eat standing up. There are blankets for this.",
  "try": {"goal": "Lay a dish on the blanket", "say": "Take a dish out of the satchel and let it go over the blanket. I'll watch the ants.", "stuck": "Open the satchel, pull a dish out and let it go over the picnic blanket."}},

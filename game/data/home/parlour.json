@@ -13,7 +13,7 @@
 {"id": "sofa", "name": "Sofa for two", "short": "Sofa", "cost": {"driftwood": 4, "fibre": 5}, "or": {"planks": 2, "cloth": 3}, "size": [2, 1], "tags": ["rest"], "day": 20, "turn": 75, "after": [{"made": "armchair"}], "pocket": "indoors",
  "about": "Room for you and one more. It dips in the middle, so you end up friends.",
  "idea": "That armchair is a very good chair for one. I've noticed there are often two of us."},
-{"id": "low_table", "name": "Low table", "cost": {"driftwood": 2}, "tags": ["display"], "after": [{"made": "sofa"}], "pocket": "indoors",
+{"id": "low_table", "name": "Low table", "cost": {"driftwood": 2}, "or": {"planks": 1}, "tags": ["display"], "after": [{"made": "sofa"}], "pocket": "indoors",
  "about": "For whatever you were looking at. It comes up to your knees and no further.",
  "idea": "You put your cup on the floor beside the sofa and then you kicked it. Something low, to put things on."},
 {"id": "curtains", "name": "Curtains", "many": true, "cost": {"fibre": 3}, "or": {"cloth": 1}, "gives": 2, "tags": ["wall"], "day": 17, "after": [{"made": "washing_line"}, {"seen": "house_drawn"}], "pocket": "indoors",

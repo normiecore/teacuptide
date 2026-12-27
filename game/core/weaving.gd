@@ -7,6 +7,7 @@ extends RefCounted
 const LOOM := "loom"
 const CLOTH := "cloth"
 const EACH := {"fibre": 2}  ## What one piece of cloth takes, as much as a stripe of a rug (play/home/craft.gd).
+const ROWS := 20  ## Rows of wool in one piece.
 const MOST := 5  ## Stripes in one web.
 
 
@@ -20,8 +21,22 @@ static func tidy(from: Variant) -> Array:
 	return from.filter(func(s: Variant) -> bool: return s is String and (s == Pottery.WHITE or Wardrobe.dyes().has(s))).slice(0, MOST) if from is Array else []
 
 
-static func cost_of(stripes: int) -> Dictionary:
-	return {"fibre": int(EACH.fibre) * stripes}
+## What so many pieces take: long grass, or without enough of it cotton heads or wool, {what: how much}. What is spun of
+## fleece is counted in rows, as when it is knitted. With too little of anything it says how much grass.
+static func cost_of(stripes: int, sim: Sim = null) -> Dictionary:
+	var grass := {"fibre": int(EACH.fibre) * stripes}
+	if sim == null or Either.can_pay(sim, grass):
+		return grass
+	if int(sim.state.bag.gifts.get(Fleece.COTTON, 0)) >= stripes:
+		return {Fleece.COTTON: stripes}
+	if Tailoring.wool(sim) >= ROWS * stripes:
+		return {Tailoring.WOOL: ROWS * stripes}
+	return grass
+
+
+static func can_keep(sim: Sim, stripes: int) -> bool:
+	var cost := cost_of(stripes, sim)
+	return not cost.has("fibre") or Either.can_pay(sim, cost)
 
 
 ## The colours a thing made of cloth would have now.
@@ -33,11 +48,16 @@ static func colours(sim: Sim) -> Array:
 ## Takes the web off the loom as cloth. Returns how many pieces.
 static func keep(sim: Sim, loom: Dictionary, stripes: Array) -> int:
 	var bag: Dictionary = sim.state.bag
-	var cost := cost_of(stripes.size())
-	if stripes.is_empty() or not Either.can_pay(sim, cost):
+	if stripes.is_empty() or not can_keep(sim, stripes.size()):
 		return 0
-	for material: String in cost:
-		bag.materials[material] = int(bag.materials[material]) - int(cost[material])
+	var cost := cost_of(stripes.size(), sim)
+	if cost.has(Fleece.COTTON):
+		for i in stripes.size():
+			sim.give_away(Fleece.COTTON)
+	elif cost.has(Tailoring.WOOL):
+		Tailoring.take_wool(sim, int(cost[Tailoring.WOOL]))
+	else:
+		bag.materials.fibre = int(bag.materials.fibre) - int(cost.fibre)
 	bag.materials[CLOTH] = int(bag.materials.get(CLOTH, 0)) + stripes.size()
 	bag.material_sources.get_or_add(CLOTH, sim.state.crab.place)
 	sim.state.cloth = stripes.duplicate()

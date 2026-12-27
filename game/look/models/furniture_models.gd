@@ -144,8 +144,14 @@ static func drawn(thing: Dictionary, sim: Sim, usual: String) -> String:
 ## were always shells on the shell lamp.
 const OF_SANDSTONE := ["low_wall", "steps", "stone_planter", "stone_lantern", "bread_oven"]
 const SANDSTONE := "=sandstone"
-## What is of cloth has the colours of the cloth in bands, along this way of it.
-const WOVEN := {"curtains": Vector3.UP, "sofa": Vector3.RIGHT, "bed": Vector3.RIGHT, "deck_chair": Vector3.UP, "parasol": Vector3.ZERO, "kite": Vector3.UP, "hammock": Vector3.RIGHT, "bunting": Vector3.RIGHT}
+## What is of planks has the warm wood of the saw instead of driftwood, and what is of bricks is the colour of the kiln.
+const OF_PLANKS := ["table", "dining_table", "dining_chair", "bench", "dresser", "bookcase", "pantry", "dish_cupboard", "kitchen_counter", "keepsake_shelf", "rocking_chair", "low_table", "flower_stand", "trough", "trellis", "arbour", "rope_swing", "barrow", "beehive", "harbour_clock", "bath_tub"]
+const PLANKS := "=planks"
+const OF_BRICKS := ["fire_ring", "stove"]
+const BRICKS := "=bricks"
+## What is of cloth has the colours of the cloth: in bands along this way of it, or in the pattern it was drawn with.
+const WOVEN := {"curtains": Vector3.UP, "kite": Vector3.UP, "bunting": Vector3.RIGHT, "sofa": null, "long_sofa": null, "bed": null, "wide_bed": null, "deck_chair": null, "parasol": null, "hammock": null, "armchair": null,
+	"floor_cushion": null, "hanging_chair": null, "picnic_blanket": null, "flag": null, "tarp_shelter": null}
 const BANDS := "=woven:"
 
 
@@ -160,7 +166,8 @@ static func dye_of(thing: Dictionary) -> String:
 		return ""
 	if WOVEN.has(thing.id) and not thing.get("woven", []).is_empty():
 		return BANDS + ",".join(thing.woven)
-	return SANDSTONE if thing.id in OF_SANDSTONE else ""
+	var kind := Sizes.kind(thing.id)
+	return SANDSTONE if thing.id in OF_SANDSTONE else PLANKS if kind in OF_PLANKS else BRICKS if kind in OF_BRICKS else ""
 
 
 ## How high the earth is in a planter, and how large a plant is in it.

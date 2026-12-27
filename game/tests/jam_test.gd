@@ -193,3 +193,15 @@ func case_rope_from_a_coconut() -> void:
 
 func page() -> Node:
 	return main.furniture.sets.yard.page
+
+
+func case_jam_goes_into_what_is_baked() -> void:
+	await quiet_home()
+	var s: Sim = sim
+	s.state.kitchen.dishes = {"jam_red": 2, "jam_gold": 1}
+	s.state.bag.gifts = {"taro": 1}
+	check(Kitchen.held(s, Kitchen.ANY_JAM) == 3 and "jam_red" in Kitchen.larder(s, true) and "jam_red" not in Kitchen.larder(s), "an oven takes jam and a pot doesn't")
+	check(Kitchen.cook(s, ["jam_red"], 5.0) == "", "it is never boiled again")
+	check(Kitchen.cook(s, Kitchen.things_for(s, Kitchen.about("jam_buns").from), 5.0, true) == "jam_buns", "jam and taro are buns")
+	check(Kitchen.bowls(s, "jam_red") == 1 and Kitchen.bowls(s, "jam_buns") >= 2 and not s.state.bag.gifts.has("taro"), "made of the jam there was most of: %s" % s.state.kitchen.dishes)
+	check(Kitchen.dish_from(["jam_red", "jam_gold"], true) == "jam_tarts", "two jams are tarts")
