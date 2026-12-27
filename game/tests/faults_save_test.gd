@@ -469,6 +469,10 @@ func _lived_in() -> Dictionary:
 	h.rooms["2"] = {"items": [{"id": "bed_roll", "from_place": "long_sand", "skin": null, "uid": 8008, "tile": [foot.x + 1, foot.y + 1], "turn": 0}], "plants": [], "terraces": ["room_cottage"], "next_uid": 8009, "style": 0, "stair": [foot.x, foot.y]}
 	h.rooms["12"] = {"items": [{"id": "bed", "from_place": "long_sand", "skin": null, "uid": 8009, "tile": [head.x + 1, head.y + 1], "turn": 0}], "plants": [], "terraces": [Loft.LEVEL], "next_uid": 8010, "style": 1, "built": Loft.WALLS, "stair": [head.x, head.y]}
 	h.bag.stored_items.append({"id": "cottage", "from_place": "long_sand", "skin": null, "room": 2, "built": Loft.WALLS, "given": {"driftwood": 2}})
+	h.bag.stored_items.append({"id": "fruit_garland", "from_place": "long_sand", "skin": null, "look": {"dried": ["starfruit", "mango", "fig"]}})
+	h.bag.stored_items.append({"id": "coloured_window", "from_place": "long_sand", "skin": null, "look": {"design": "crab"}})
+	h.bag.stored_items.append({"id": "framed_painting", "from_place": "long_sand", "skin": null, "parts": [{"id": "painting", "from_place": "long_sand", "skin": null, "look": {"painting": "p1"}}]})
+	h.bag.stored_items.append({"id": "pot_lamp", "from_place": "long_sand", "skin": null, "parts": [{"id": "clay_jug", "from_place": "long_sand", "skin": null, "look": Pottery.tidy(jug)}]})
 	h.bag.stored_items.append({"id": "saw_bench", "from_place": "long_sand", "skin": null, "look": {"n": 3, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "rope_walk", "from_place": "long_sand", "skin": null, "built": 2, "given": {"reeds": 3, "fibre": 4}, "look": {"n": 2, "walks": 2, "done_utc": now + 100.0}})
 	h.bag.stored_items.append({"id": "leaf_heap", "from_place": "long_sand", "skin": null, "look": {"holds": 4, "soil": 2}})

@@ -25,7 +25,7 @@ static func count(item: Dictionary) -> int:
 
 
 static func fits(item: Dictionary, kind: String, id: String) -> bool:
-	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ONLY_STEMS or id in STEMS) and (item.id != Meals.CUPBOARD or Meals.is_ware(kind, id))
+	return kind in KINDS.get(item.get("id", ""), []) and (item.id not in ONLY_STEMS or id in STEMS or item.id == Dried.RACK and Dried.is_fruit(id)) and (item.id != Meals.CUPBOARD or Meals.is_ware(kind, id))
 
 
 ## Out of the satchel and into place `slot`, or the first that is free. Returns where it is now, or -1. A "thing" is one of
