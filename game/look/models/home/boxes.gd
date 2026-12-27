@@ -1,7 +1,7 @@
 extends RefCounted
 ## Soap, a tune box and a tea box. See FurnitureModels for what the constants here mean, and core/layered.gd for things made of other things.
 
-const HEIGHT := {"soap": 0.26, "tune_box": 0.44, "tea_box": 0.62}
+const HEIGHT := {"soap": 0.26, "tune_box": 0.44, "tea_box": 0.87}
 const UNDER := {"soap": [0.30, 0.22, 0.75], "tune_box": [0.38, 0.28, 0.82], "tea_box": [0.40, 0.30, 0.82]}
 const MATTER := {"soap": "stone", "tune_box": "wood", "tea_box": "wood"}
 

@@ -58,6 +58,7 @@ func step(dt: float) -> void:
 
 
 func new_home() -> void:
+	SitAshore.of(game)  # There from the start, like every other thing to do.
 	_song = {}
 	_for = {}
 
