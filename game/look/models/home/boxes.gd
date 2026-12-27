@@ -1,173 +1,346 @@
 extends RefCounted
-## See FurnitureModels for what the constants here mean, and core/layered.gd for things made of other things.
-## The hamper is drawn from what went into it: the colours of its cloth (core/weaving.gd), and two pieces off the wheel.
+## Soap, a tune box and a tea box. See FurnitureModels for what the constants here mean, and core/layered.gd for things made of other things.
 
-const HEIGHT := {"picnic_hamper": 0.80, "picnic_hamper_off": 0.41}
-const UNDER := {"picnic_hamper": [0.40, 0.32, 0.85]}
-const TOUCH := {"picnic_hamper": [Vector3(0, 0.26, 0), Vector3(0, 0.56, -0.26)]}
-const MATTER := {"picnic_hamper": "cloth"}
-const STARTS_OFF := {"picnic_hamper": true}
+const HEIGHT := {"soap": 0.26, "tune_box": 0.44, "tea_box": 0.87}
+const UNDER := {"soap": [0.30, 0.22, 0.75], "tune_box": [0.38, 0.28, 0.82], "tea_box": [0.40, 0.30, 0.82]}
+const MATTER := {"soap": "stone", "tune_box": "wood", "tea_box": "wood"}
 
-const CANE := Color("c99a5b")
-const EDGE := Color("8a5c34")
-const STRAP := Color("7a4a30")
-const LONG := 0.335  ## Half its length, and
-const DEEP := 0.225  ## half its depth, at the rim.
-const RIM := 0.325
-const FLOOR := 0.10  ## How high its lining lies.
-const OPENS := deg_to_rad(108.0)
-const PLAIN_CLOTH := ["pigface", "white"]  ## In its picture.
-const WIDE := Vector2(1.42, 1.16)  ## The cloth on the ground.
+const Play := preload("res://look/models/home/play.gd")
+const PLAIN := Color("ffe9b8")  ## Soap with nothing in it but a coconut.
+const COPPER := Color("c8713f")
+const WALNUT := Color("8a5638")
+const LINING := Color("5d3350")
+const GREEN := Color("2f6f6a")
+const LID := Vector3(0, 0.335, -0.235)  ## What the lid of the tune box turns about,
+const DRUM := Vector3(0, 0.265, 0.03)  ## and the drum in it.
+const CUPS_LEAST := 0.006  ## They stand small in the box, so their finest turning is left out there, in metres.
+const TEA_LID := Vector3(0, 0.36, -0.255)
 
-
-static func own_look(thing: Dictionary) -> String:
-	var parts := Layered.parts(thing).filter(func(p: Variant) -> bool: return p is Dictionary and p.get("id") is String).slice(0, 2)
-	var woven := Weaving.tidy(thing.get("woven"))
-	if parts.is_empty() and woven.is_empty():
-		return ""
-	return JSON.stringify({"woven": woven, "parts": parts.map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "look": p.look if p.get("look") is Dictionary else {}})})
+static var _kept := {}
 
 
-static func own_mesh(id: String, own: String) -> ArrayMesh:
-	var from: Dictionary = JSON.parse_string(own)
-	var m := MeshKit.new(hash("picnic_hamper") % 1000)
-	_hamper(m, not id.ends_with("_off"), from.woven if not from.woven.is_empty() else PLAIN_CLOTH, from.parts)
+## Drawn once and kept.
+static func _once(key: String, draw: Callable) -> ArrayMesh:
+	if _kept.size() > 60:
+		_kept.clear()
+	if not _kept.has(key):
+		_kept[key] = draw.call()
+	return _kept[key]
+
+
+static func _drawn(seed_value: int, draw: Callable) -> ArrayMesh:
+	var m := MeshKit.new(seed_value)
+	draw.call(m)
 	return Better.thinned(m.mesh())
 
 
-static func _picnic_hamper(m: MeshKit) -> void: _hamper(m, true, PLAIN_CLOTH, [{"id": "clay_cup"}, {"id": "clay_plate"}])
-static func _picnic_hamper_off(m: MeshKit) -> void: _hamper(m, false, PLAIN_CLOTH, [])
+static func own_look(thing: Dictionary) -> String:
+	match thing.get("id"):
+		"soap":
+			var it := Soap.tidy(thing.get("look"))
+			return "" if it.scent == "" and it.left == Soap.WASHES else JSON.stringify(it)
+		"tea_box": return Layered.own_look(thing)
+	return ""
 
 
-## The colours of a cloth from one side to the other. One colour gets a paler thread beside it, as everything woven does.
-static func tones(woven: Array) -> Array:
-	var out := woven.map(func(s: String) -> Color: return Pottery.colour(s))
-	if out.size() == 1:
-		out.append((out[0] as Color).lerp(HomeKit.CREAM, 0.62) if woven[0] != Pottery.WHITE else (out[0] as Color).darkened(0.16))
-	return out
+static func own_mesh(id: String, own: String) -> ArrayMesh:
+	var it: Variant = JSON.parse_string(own)
+	if not it is Dictionary:
+		it = {}
+	match id:
+		"soap":
+			var bar := Soap.tidy(it)
+			return _drawn(3, func(m: MeshKit) -> void: _bar_on_dish(m, bar.scent, bar.left))
+		"tea_box": return _tea(it.get("parts", []) if it.get("parts") is Array else [], it.get("look", {}) if it.get("look") is Dictionary else {})
+	return ObjectModels.get_mesh(id)
 
 
-## A point round it: `a` in turns, and how far out it is each way. It is a box with round corners.
-static func _round(a: float, y: float, out := 1.0) -> Vector3:
-	var c := cos(a * TAU)
-	var s := sin(a * TAU)
-	return Vector3(signf(c) * pow(absf(c), 0.45) * LONG * out, y, signf(s) * pow(absf(s), 0.45) * DEEP * out)
+# --- Soap ---------------------------------------------------------------------------------------------------------
 
 
-static func _ring(m: MeshKit, y: float, out: float, thick: float, color: Color) -> void:
-	m.tube(range(17).map(func(i: int) -> Vector3: return _round(i / 16.0, y, out)), range(17).map(func(_i: int) -> float: return thick), color, 4, 16)
+static func soap_color(scent: String) -> Color:
+	return PLAIN if not Wardrobe.dyes().has(scent) else PLAIN.lerp(Color(Wardrobe.dyes()[scent]), 0.62)
 
 
-static func _hamper(m: MeshKit, open: bool, woven: Array, dishes: Array) -> void:
-	var colors := tones(woven)
-	m.part(1, "shape")
-	m.stuff = "wicker"
-	m.surf(20, 3, func(u: float, v: float) -> Vector3: return _round(u, 0.012 + (RIM - 0.012) * v, 0.88 + 0.12 * v), func(u: float, v: float, _p: Vector3) -> Color:
-		return CANE.lightened(0.05) if (roundi(u * 20.0) + roundi(v * 3.0)) % 2 else CANE.darkened(0.12), true)
-	_ring(m, 0.026, 0.90, 0.016, EDGE)
-	_ring(m, RIM, 1.0, 0.018, EDGE)
-	for s: float in [-1.0, 1.0]:
-		m.tube([Vector3(s * LONG, 0.245, -0.075), Vector3(s * (LONG + 0.055), 0.285, -0.055), Vector3(s * (LONG + 0.055), 0.285, 0.055), Vector3(s * LONG, 0.245, 0.075)], [0.014, 0.015, 0.015, 0.014], EDGE, 4, 6)
-	if open:
-		m.part(2, "drape")
-		m.stuff = "cloth"
-		m.surf(20, 1, func(u: float, v: float) -> Vector3: return _round(u, lerpf(RIM + 0.012, FLOOR, v), 0.965 - 0.09 * v), func(u: float, _v: float, _p: Vector3) -> Color:
-			return colors[roundi(u * 20.0) % 20 / 2 % colors.size()].darkened(0.10), true, false)
-		m.surf(20, 1, func(u: float, v: float) -> Vector3: return _round(u, FLOOR, 0.875 * v), (colors[0] as Color).darkened(0.16), true, false)
-		_end_of_cloth(m, colors, -0.25, 0.25, 0.165)
-		m.part(3, "set")
-		for i in mini(dishes.size(), 2):
-			_dish(m, dishes[i], Vector3(-0.150 + 0.300 * i, FLOOR, 0.0))
-	else:
-		m.part(2, "drape")
-		m.stuff = "cloth"
-		_end_of_cloth(m, colors, 0.045, 0.255, 0.150)
-	m.part(4, "lay")
-	var hinge := Vector3(0, RIM + 0.016, -DEEP)
-	m.xf = Transform3D(Basis(Vector3.RIGHT, -OPENS if open else 0.0), hinge)
-	var lid := func(u: float, r: float, y: float) -> Vector3: return _round(u, y, r) + Vector3(0, 0, DEEP)
-	m.stuff = "wicker"
-	m.surf(20, 2, func(u: float, v: float) -> Vector3: return lid.call(u, 1.03 * (1.0 - v), 0.012 + 0.045 * (1.0 - pow(1.0 - v, 2.2))), func(u: float, v: float, _p: Vector3) -> Color:
-		return CANE.lightened(0.07) if (roundi(u * 20.0) + roundi(v * 2.0)) % 2 else CANE.darkened(0.08), true)
-	if open:
-		m.stuff = "cloth"
-		m.surf(20, 1, func(u: float, v: float) -> Vector3: return lid.call(u, 0.97 * v, 0.004), func(_u: float, v: float, _p: Vector3) -> Color: return (colors[-1] as Color).lerp(colors[0], 0.25 * v), true)
-		m.stuff = "wicker"
-	m.tube(range(17).map(func(i: int) -> Vector3: return lid.call(i / 16.0, 1.03, 0.010)), range(17).map(func(_i: int) -> float: return 0.015), EDGE, 4, 16)
-	m.stuff = ""
-	# The strap that holds it shut, and its button.
-	m.tube([Vector3(-0.17, 0.052, DEEP * 1.55), Vector3(-0.17, 0.034, DEEP * 2.0 + 0.012), Vector3(-0.17, -0.030, DEEP * 2.0 + 0.026), Vector3(-0.17, -0.105, DEEP * 2.0 + 0.016)], [0.013, 0.014, 0.014, 0.011], STRAP, 4, 6)
-	m.xf = Transform3D.IDENTITY
-	m.stuff = "brass"
-	m.ball(Vector3(-0.17, 0.232, DEEP + 0.014), Vector3(0.020, 0.020, 0.012), Color("c98a4a"), 6, 4)
-	m.stuff = ""
+static func _soap(m: MeshKit) -> void:
+	_bar_on_dish(m, "", Soap.WASHES)
 
 
-## The cloth over its front edge, a stripe at a time so that they stay crisp, with a fringe of the last colour.
-static func _end_of_cloth(m: MeshKit, colors: Array, from: float, to: float, long: float) -> void:
-	var many := maxi(4, colors.size() * 2) if to - from > 0.3 else maxi(3, colors.size())
-	var way := [Vector2(RIM + 0.014, DEEP * 0.90), Vector2(RIM + 0.034, DEEP + 0.004), Vector2(RIM - 0.010, DEEP + 0.034), Vector2(RIM - long * 0.6, DEEP + 0.024), Vector2(RIM - long, DEEP + 0.030)]
-	for i in many:
-		m.surf(1, 4, func(u: float, v: float) -> Vector3:
-			var p: Vector2 = way[roundi(v * 4.0)]
-			var x := lerpf(from, to, (i + u) / many)
-			return Vector3(x, p.x - v * 0.012 * sin(x * 31.0), p.y + v * 0.008 * sin(x * 40.0 + 1.0)), colors[i % colors.size()], false, false)
-
-
-## One of the player's own, as plain as it can be and still be that one: its shape, its glaze and its bands.
-static func _dish(m: MeshKit, part: Dictionary, at: Vector3) -> void:
-	var look: Dictionary = Pottery.tidy(part.look) if part.get("look") is Dictionary and part.look.has("rings") else Pottery.tidy(preload("res://look/models/home/craft.gd").usual(part.id))
-	var is_plate: bool = part.id == "clay_plate"
-	var line := Pottery.outline(look.rings, 5)
-	var tall: float = line[-1].y
-	var grows := minf(Pottery.GROWS, (0.150 if is_plate else 0.125) / Pottery.widest(look.rings))
-	var coat := Color(Wares.all()[look.ware].coat) if look.has("ware") and look.ware != Wares.PLAIN and Wares.all().get(look.ware, {}).has("coat") else Pottery.colour(look.glaze)
-	var shape := [[0.0, 0.0]]
-	var paint := [coat]
-	for k in line.size():
-		var up := line[k].y / tall
-		shape.append([line[k].y * (Pottery.FLAT if is_plate else 1.0), line[k].x])
-		var here := coat
-		for band: Array in look.bands:
-			if absf(up - band[0]) <= 0.11:
-				here = Pottery.colour(band[1])
-		paint.append(here)
-	var inside := line[-1].x - Pottery.WALL * 1.4
-	shape.append_array([[shape[-1][0], inside], [shape[1][0] + 0.03, inside * 0.82], [shape[1][0] + 0.03, 0.0]])
-	paint.append_array([coat.lightened(0.12), coat.darkened(0.12), coat.darkened(0.06)])
+static func _bar_on_dish(m: MeshKit, scent: String, left: int) -> void:
 	m.stuff = "smooth"
-	m.xf = Transform3D(Basis.from_scale(Vector3.ONE * grows), Vector3(at.x, maxf(at.y, RIM + 0.085 - tall * grows), at.z + 0.02))  # High enough to be seen over the edge.
-	if is_plate:  # On its edge against the back, with its face to whoever looks in.
-		m.xf = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(66.0)) * Basis.from_scale(Vector3.ONE * grows), at + Vector3(0, 0.185, -0.105))
-	HomeKit.turned(m, Vector3.ZERO, shape, func(_u: float, v: float, _p: Vector3) -> Color: return paint[clampi(roundi(v * (paint.size() - 1)), 0, paint.size() - 1)], 12)
-	if part.id == "clay_cup":
-		var r := Pottery.wide_at(line, tall * 0.55)
-		m.tube([Vector3(r, tall * 0.76, 0), Vector3(r + 0.062, tall * 0.70, 0), Vector3(r + 0.056, tall * 0.42, 0), Vector3(r - 0.004, tall * 0.32, 0)], [0.013, 0.014, 0.014, 0.012], coat, 4, 5)
+	m.surf(28, 7, func(u: float, v: float) -> Vector3:  # A dish of its own, so that it dries.
+		var line := [[0.0, 0.0], [0.0, 0.70], [0.030, 0.78], [0.075, 0.99], [0.092, 1.0], [0.090, 0.93], [0.045, 0.70], [0.040, 0.0]]
+		var k := v * 7.0
+		var i := mini(int(k), 6)
+		var r := lerpf(line[i][1], line[i + 1][1], k - i)
+		return Vector3(cos(u * TAU) * r * 0.31, lerpf(line[i][0], line[i + 1][0], k - i), sin(u * TAU) * r * 0.215),
+		func(_u: float, v: float, _p: Vector3) -> Color: return Pottery.CLAY if v < 0.2 else HomeKit.CREAM if v > 0.5 and v < 0.75 else Color("2f7f8c"), true)
+	for x: float in [-0.10, 0.0, 0.10]:  # Three ribs under the bar.
+		m.tube([Vector3(x, 0.052, -0.10), Vector3(x, 0.056, 0.10)], [0.012, 0.012], Color("2f7f8c").lightened(0.08), 5, 2)
+	bar(m, Vector3(0, 0.062, 0), scent, left)
+	m.stuff = ""
+
+
+## One bar with its foot at `at`. It gets smaller as it is used, and what is stamped in it wears away with it.
+static func bar(m: MeshKit, at: Vector3, scent: String, left := Soap.WASHES, turn := 0.0) -> void:
+	var c := soap_color(scent)
+	var used := 1.0 - float(left) / Soap.WASHES
+	var half := Vector3(0.215 - 0.050 * used, 0.066 - 0.026 * used, 0.140 - 0.030 * used)
+	var spin := Basis(Vector3.UP, turn)
+	var was := m.stuff
+	m.stuff = "smooth"
+	m.surf(32, 12, func(u: float, v: float) -> Vector3:  # Square with soft corners, and a hollow pressed in the top.
+		var a := u * TAU
+		var k := pow(pow(absf(cos(a)), 3.4) + pow(absf(sin(a)), 3.4), -1.0 / 3.4)
+		var out := 0.0
+		var up := 0.0
+		if v < 0.62:
+			var b := (v / 0.62 - 0.5) * PI
+			out = 0.86 + 0.14 * pow(maxf(0.0, cos(b)), 0.6)
+			up = half.y * (1.0 + sin(b))
+		else:
+			var t := (v - 0.62) / 0.38
+			out = lerpf(0.86, 0.0, t)
+			up = half.y * 2.0 - 0.016 * smoothstep(0.10, 0.34, t) * (1.0 - 0.7 * used)
+		return at + spin * Vector3(cos(a) * k * out * half.x, up, sin(a) * k * out * half.z),
+		func(_u: float, v: float, _p: Vector3) -> Color: return c.darkened(0.13 * (1.0 - smoothstep(0.0, 0.35, v)) + 0.10 * float(v > 0.68 and v < 0.76)), true)
+	var top := at + Vector3(0, half.y * 2.0 - 0.012, 0)
+	var rise := 0.016 * (1.0 - 0.75 * used)
+	var ink := c.lightened(0.30) if c.v < 0.75 else c.darkened(0.16)
+	if scent == "":  # A shell.
+		for i in 7:
+			var a := lerpf(-1.15, 1.15, i / 6.0)
+			var tip := Vector3(sin(a) * 0.125, 0, -cos(a) * 0.125 + 0.055)
+			m.tube([top + spin * Vector3(0, 0, 0.055), top + spin * (tip * 0.55 + Vector3(0, rise * 0.8, 0.02)), top + spin * tip], [0.006, 0.013, 0.012], ink, 6, 4)
+		m.ball(top + spin * Vector3(0, 0, 0.060), Vector3(0.026, rise, 0.014), ink, 8, 4)
+	else:  # A flower.
+		for i in 6:
+			var a := i * TAU / 6.0 + 0.26
+			var way := spin * Vector3(cos(a), 0, sin(a))
+			m.xf = Transform3D(Basis(Vector3.UP, -a + turn), top + way * 0.052)
+			m.ball(Vector3.ZERO, Vector3(0.040, rise, 0.022), ink, 8, 4)
+			m.xf = Transform3D.IDENTITY
+		m.ball(top, Vector3(0.020, rise * 1.25, 0.020), HomeKit.GOLD.lerp(c, 0.35), 8, 5)
+	m.stuff = was
+
+
+## Two of them as they come out of the mould, for the bench.
+static func bars(scent: String) -> ArrayMesh:
+	return _once("bars:" + scent, func() -> ArrayMesh:
+		return _drawn(5, func(m: MeshKit) -> void:
+			bar(m, Vector3(0.0, 0.0, 0.0), scent)
+			bar(m, Vector3(0.03, 0.135, 0.0), scent, Soap.WASHES, 0.45)))
+
+
+# --- Tune box -----------------------------------------------------------------------------------------------------
+
+
+static func _tune_box(m: MeshKit) -> void:
+	_tune_case(m)
+	m.xf = Transform3D(Basis.IDENTITY, LID)
+	_lid(m)
 	m.xf = Transform3D.IDENTITY
 
 
-static var _spread := {}
+## Its four sides, standing on round feet, with copper at the corners and a key.
+static func _tune_case(m: MeshKit) -> void:
+	m.part(1, "lay")
+	for x: float in [-0.27, 0.27]:
+		for z: float in [-0.17, 0.17]:
+			m.ball(Vector3(x, 0.045, z), Vector3(0.052, 0.050, 0.052), HomeKit.DARK_WOOD, 8, 5)
+	m.stuff = "wood"
+	_sides(m, 0.075, 0.260, Vector2(0.335, 0.235), 0.034, WALNUT)
+	m.box(Vector3(0, 0.105, 0), Vector3(0.62, 0.04, 0.42), WALNUT.darkened(0.2))
+	m.stuff = "brass"
+	for x: float in [-0.326, 0.326]:
+		for z: float in [-0.226, 0.226]:
+			m.box(Vector3(x, 0.205, z), Vector3(0.040, 0.256, 0.040), COPPER, Vector3.ZERO, 0.004)
+	m.tube([Vector3(0.33, 0.20, 0.05), Vector3(0.405, 0.20, 0.05)], [0.013, 0.013], HomeKit.BRASS, 6, 1)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(0.412, 0.20 + s * 0.040, 0.05), Vector3(0.014, 0.040, 0.030), HomeKit.BRASS, 8, 5)
+	m.stuff = ""
+	m.part(2, "hang")
+	var glazes := [HomeKit.CORAL, HomeKit.GOLD, Color("4f9070"), Color("2f7f96"), HomeKit.CORAL, HomeKit.GOLD, Color("4f9070"), Color("2f7f96")]
+	m.stuff = "smooth"
+	for i in 8:  # The bars of the marimba, small, along the front.
+		var tall := 0.150 - 0.011 * i
+		m.box(Vector3(-0.217 + 0.062 * i, 0.205, 0.242), Vector3(0.044, tall, 0.018), glazes[i], Vector3.ZERO, 0.003)
+	m.stuff = ""
 
 
-## The open hamper and its cloth on the ground in front of it, in one mesh, so that the two cost no more than one to draw.
-## The cloth follows the ground: `high` gives its height at a point in the hamper's own space, and `front` is how far off the
-## middle of the cloth lies.
-static func spread(thing: Dictionary, dye: String, high: Callable, front: float) -> Mesh:
-	var woven := Weaving.tidy(thing.get("woven"))
-	var key := "%s %s" % [dye, range(9).map(func(i: int) -> float: return snappedf(high.call((i % 3 - 1) * WIDE.x * 0.5, front + (i / 3 - 1) * WIDE.y * 0.5), 0.01))]
-	if _spread.has(key):
-		return _spread[key]
-	var colors := tones(woven if not woven.is_empty() else PLAIN_CLOTH)
-	var m := MeshKit.new(12)
+static func _sides(m: MeshKit, foot: float, tall: float, half: Vector2, thick: float, color: Color) -> void:
+	var y := foot + tall * 0.5
+	for s: float in [-1.0, 1.0]:
+		m.box(Vector3(0, y, s * (half.y - thick * 0.5)), Vector3(half.x * 2.0, tall, thick), m.vary(color, 0.04), Vector3.ZERO, 0.006)
+		m.box(Vector3(s * (half.x - thick * 0.5), y, 0), Vector3(thick, tall, half.y * 2.0 - thick * 2.0), m.vary(color.darkened(0.06), 0.04), Vector3.ZERO, 0.006)
+
+
+## Drawn from its hinge, so that it can turn about it.
+static func _lid(m: MeshKit) -> void:
+	var middle := -LID.z
+	m.stuff = "wood"
+	Play._block(m, Vector3(0, 0.030, middle), Vector3(0.356, 0.030, 0.256), WALNUT.lightened(0.05), 0.16, 28, 6, 14.0)
+	m.stuff = "brass"
+	Play._block(m, Vector3(0, 0.060, middle), Vector3(0.262, 0.010, 0.168), COPPER, 0.30, 24, 6, 8.0)
+	m.stuff = "smooth"
+	Play._block(m, Vector3(0, 0.068, middle), Vector3(0.235, 0.010, 0.142), Color("fff0cc"), 0.30, 24, 6, 8.0)
+	for n: Array in [[-0.085, 0.022], [0.055, -0.012]]:  # Two notes, tied.
+		m.ball(Vector3(n[0], 0.080, middle + n[1] + 0.045), Vector3(0.036, 0.012, 0.027), LINING, 9, 5)
+		m.tube([Vector3(n[0] + 0.032, 0.082, middle + n[1] + 0.045), Vector3(n[0] + 0.032, 0.082, middle + n[1] - 0.075)], [0.0085, 0.0085], LINING, 5, 1)
+	m.tube([Vector3(-0.058, 0.083, middle - 0.050), Vector3(0.092, 0.083, middle - 0.084)], [0.015, 0.015], LINING, 5, 1)
+	m.stuff = ""
+
+
+## While it plays: the case with its works in sight, and what moves, each by itself. They are only there as long as the tune.
+static func tune_case() -> ArrayMesh:
+	return _once("tune_case", func() -> ArrayMesh:
+		return _drawn(2, func(m: MeshKit) -> void:
+			_tune_case(m)
+			m.stuff = "cloth"
+			m.box(Vector3(0, 0.150, 0), Vector3(0.60, 0.06, 0.40), LINING, Vector3.ZERO, 0.004)
+			m.stuff = "brass"
+			for x: float in [-0.255, 0.255]:
+				m.box(Vector3(x, 0.215, DRUM.z), Vector3(0.024, 0.13, 0.07), HomeKit.BRASS, Vector3.ZERO, 0.003)
+			for i in 8:  # The comb.
+				m.box(Vector3(-0.182 + 0.052 * i, 0.268, 0.150), Vector3(0.034, 0.012, 0.100 - 0.004 * i), Color("e8dcc0"), Vector3(0.10, 0, 0), 0.002)
+			m.box(Vector3(0, 0.235, 0.182), Vector3(0.44, 0.06, 0.030), HomeKit.BRASS, Vector3.ZERO, 0.003)
+			m.stuff = ""))
+
+
+static func tune_lid() -> ArrayMesh:
+	return _once("tune_lid", func() -> ArrayMesh: return _drawn(2, _lid))
+
+
+## The drum, about its own middle, with a pin for each note of the tune.
+static func tune_drum(notes: Array) -> ArrayMesh:
+	return _once("drum" + str(notes), func() -> ArrayMesh:
+		return _drawn(2, func(m: MeshKit) -> void:
+			m.stuff = "brass"
+			m.surf(20, 4, func(u: float, v: float) -> Vector3:
+				var out: float = [0.0, 0.066, 0.066, 0.066, 0.0][roundi(v * 4.0)]
+				return Vector3([-0.235, -0.235, 0.0, 0.235, 0.235][roundi(v * 4.0)], cos(u * TAU) * out, sin(u * TAU) * out), COPPER, true)
+			for i in notes.size():
+				if int(notes[i]) != HomeTune.QUIET:
+					var a := i * TAU / HomeTune.STEPS
+					m.ball(Vector3(-0.182 + 0.052 * int(notes[i]), cos(a) * 0.070, sin(a) * 0.070), 0.014, Color("ffe3a0"), 6, 4)
+			m.stuff = ""))
+
+
+# --- Tea box ------------------------------------------------------------------------------------------------------
+
+
+## In its picture it stands open, with two cups in it.
+static func _tea_box(m: MeshKit) -> void:
+	_tea_case(m)
+	_inside(m, "")
+	_tea_lid_open(m)
+	for i in 2:
+		HomeKit.cup(m, _cup_at(i), [Color("c9587c"), Color("e0a03a")][i], 1.55)
+
+
+static func _tea_case(m: MeshKit) -> void:
+	m.part(1, "lay")
+	m.stuff = "wood"
+	for x: float in [-0.29, 0.29]:
+		m.box(Vector3(x, 0.028, 0), Vector3(0.07, 0.056, 0.46), HomeKit.DARK_WOOD, Vector3.ZERO, 0.006)
+	_sides(m, 0.055, 0.300, Vector2(0.365, 0.255), 0.034, GREEN)
+	m.box(Vector3(0, 0.085, 0), Vector3(0.67, 0.04, 0.45), GREEN.darkened(0.25), Vector3.ZERO, 0.0)
+	m.stuff = "smooth"
+	for y: float in [0.095, 0.322]:  # A cream line round it, above and below.
+		for s: float in [-1.0, 1.0]:
+			m.box(Vector3(0, y, s * 0.257), Vector3(0.735, 0.018, 0.012), HomeKit.CREAM, Vector3.ZERO, 0.0)
+			m.box(Vector3(s * 0.367, y, 0), Vector3(0.012, 0.018, 0.515), HomeKit.CREAM, Vector3.ZERO, 0.0)
+	for s: float in [-1.0, 1.0]:  # Two leaves and a bud on the front.
+		m.xf = Transform3D(Basis(Vector3.BACK, -s * 0.85), Vector3(s * 0.050, 0.205, 0.258))
+		m.ball(Vector3.ZERO, Vector3(0.026, 0.066, 0.012), HomeKit.GOLD.lightened(0.10), 7, 4)
+	m.xf = Transform3D.IDENTITY
+	m.ball(Vector3(0, 0.262, 0.258), Vector3(0.018, 0.034, 0.012), HomeKit.CORAL, 6, 4)
+	m.tube([Vector3(0, 0.150, 0.258), Vector3(0, 0.240, 0.260)], [0.008, 0.006], HomeKit.GOLD, 5, 2)
+	m.stuff = "rope"
+	for s: float in [-1.0, 1.0]:  # A rope at each end to carry it by.
+		m.tube([Vector3(s * 0.366, 0.27, -0.10), Vector3(s * 0.405, 0.215, -0.055), Vector3(s * 0.412, 0.195, 0.0), Vector3(s * 0.405, 0.215, 0.055), Vector3(s * 0.366, 0.27, 0.10)], [0.018, 0.017, 0.016, 0.017, 0.018], HomeKit.ROPE, 5, 4)
+	m.stuff = ""
+
+
+## The lining, a board down the middle and the leaves on its right.
+static func _inside(m: MeshKit, blend: String) -> void:
 	m.stuff = "cloth"
-	var many := colors.size() * (4 if colors.size() < 3 else 2)
-	for i in many:
-		m.surf(1, 8, func(u: float, v: float) -> Vector3:
-			var x := ((i + u) / many - 0.5) * WIDE.x
-			var z := (v - 0.5) * WIDE.y
-			var edge := smoothstep(0.40, 0.5, maxf(absf(x) / WIDE.x, absf(z) / WIDE.y))
-			return Vector3(x, high.call(x, front + z) + 0.032 - 0.018 * edge + 0.007 * sin(x * 7.0 + z * 4.0) * (1.0 - edge), front + z + 0.012 * sin(x * 9.0)), colors[i % colors.size()], false, false)
-	if _spread.size() > 20:
-		_spread.clear()
-	_spread[key] = ClothesModels.joined([ObjectModels.get_mesh("picnic_hamper", dye), m.mesh()])
-	return _spread[key]
+	m.box(Vector3(0, 0.168, 0), Vector3(0.66, 0.03, 0.44), Color("d9b98a"), Vector3.ZERO, 0.004)
+	m.stuff = "wood"
+	m.box(Vector3(0.075, 0.215, 0), Vector3(0.026, 0.20, 0.44), GREEN.darkened(0.12), Vector3.ZERO, 0.004)
+	m.stuff = "leaf"
+	var leaves: Array = Tea.parts(blend) if Tea.is_blend(blend) else ["ginger", "sea_spinach"]
+	var tints: Array = leaves.map(func(id: String) -> Color: return Tea.color([{"id": id, "dry": true}]))
+	m.surf(14, 3, func(u: float, v: float) -> Vector3:
+		var k := pow(pow(absf(cos(u * TAU)), 5.0) + pow(absf(sin(u * TAU)), 5.0), -0.2)
+		var out := 1.0 - v
+		return Vector3(0.208 + cos(u * TAU) * k * out * 0.112, 0.265 + 0.045 * sin(v * PI * 0.5) + 0.008 * sin(u * 40.0 + v * 7.0), sin(u * TAU) * k * out * 0.205), (tints[0] as Color).darkened(0.22), true)
+	for i in 12:
+		var a := i * 2.4
+		var r := sqrt((i + 0.5) / 12.0)
+		m.xf = Transform3D(Basis(Vector3.UP, i * 1.7) * Basis(Vector3.RIGHT, 0.35 * sin(i * 2.1)), Vector3(0.208 + cos(a) * r * 0.090, 0.318 - 0.030 * r + 0.006 * (i % 3), sin(a) * r * 0.175))
+		m.ball(Vector3.ZERO, Vector3(0.048, 0.009, 0.019), (tints[i % tints.size()] as Color).lightened(0.10 * (i % 3)), 4, 3)
+	m.xf = Transform3D.IDENTITY
+	m.stuff = ""
+
+
+static func _tea_lid(m: MeshKit) -> void:
+	var middle := -TEA_LID.z
+	m.stuff = "wood"
+	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 16, 5, 14.0)
+	m.stuff = "smooth"
+	Play._block(m, Vector3(0, 0.064, middle), Vector3(0.300, 0.010, 0.192), HomeKit.CREAM, 0.26, 16, 5, 8.0)
+	Play._block(m, Vector3(0, 0.070, middle), Vector3(0.278, 0.010, 0.170), Color("2f7f96"), 0.26, 16, 5, 8.0)
+	for i in 5:  # A sprig along it.
+		for s: float in [-1.0, 1.0]:
+			m.xf = Transform3D(Basis(Vector3.UP, -s * 0.9), Vector3(-0.150 + 0.072 * i, 0.082, middle + s * 0.040))
+			m.ball(Vector3.ZERO, Vector3(0.046, 0.008, 0.019), HomeKit.CREAM, 6, 3)
+	m.xf = Transform3D.IDENTITY
+	m.tube([Vector3(-0.20, 0.082, middle), Vector3(0.19, 0.082, middle)], [0.008, 0.006], HomeKit.CREAM, 5, 1)
+	m.stuff = ""
+
+
+static func _tea_lid_open(m: MeshKit) -> void:
+	m.part(3, "hang")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -1.80), TEA_LID + Vector3(0, 0.0, -0.014))
+	var middle := -TEA_LID.z
+	m.stuff = "wood"
+	Play._block(m, Vector3(0, 0.032, middle), Vector3(0.384, 0.032, 0.274), GREEN.lightened(0.04), 0.14, 16, 5, 14.0)
+	m.stuff = "cloth"
+	Play._block(m, Vector3(0, -0.004, middle), Vector3(0.320, 0.010, 0.210), Color("d9b98a"), 0.24, 12, 5, 8.0)
+	m.stuff = ""
+	m.xf = Transform3D.IDENTITY
+
+
+static func _cup_at(i: int) -> Vector3:
+	return Vector3(-0.135, 0.184, -0.105 + 0.210 * i)
+
+
+static func _tea(parts: Array, look: Dictionary) -> ArrayMesh:
+	var open := is_same(look.get("open"), true)
+	var j := Join.new()
+	j.add(_once("tea" + (str(look.get("blend", "")) if open else ":shut"), func() -> ArrayMesh:
+		return _drawn(4, func(m: MeshKit) -> void:
+			_tea_case(m)
+			if open:
+				_inside(m, str(look.get("blend", "")))
+				_tea_lid_open(m)
+			else:
+				m.xf = Transform3D(Basis.IDENTITY, TEA_LID)
+				_tea_lid(m)
+				m.xf = Transform3D.IDENTITY)))
+	if open:
+		j.least = CUPS_LEAST
+		for i in 2:
+			var part: Variant = parts[i] if i < parts.size() else null
+			var cup := cup_of(part)
+			var box := cup.get_aabb()
+			var size := minf(0.185 / maxf(box.size.x, box.size.z), 0.165 / box.size.y)
+			j.add(Better.thinned(cup), Transform3D(Basis(Vector3.UP, 0.6 + i * 1.1).scaled(Vector3.ONE * size), _cup_at(i) - Vector3(0, box.position.y * size, 0)))
+	return j.mesh()
+
+
+## The cup that somebody made, or a usual one if that can't be read.
+static func cup_of(part: Variant, full := false) -> ArrayMesh:
+	var look: Dictionary = part.look if part is Dictionary and part.get("look") is Dictionary else Pottery.tidy({"glaze": "pigface"})
+	return PotteryModels.made(ClayThings.CUP, look.merged({"full": full}, true) if full else look)

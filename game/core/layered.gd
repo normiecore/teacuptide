@@ -168,7 +168,7 @@ static func give_back(sim: Sim, item: Dictionary) -> void:
 ## As text, for own_look() in a models file: what the parts look like, and what the player chose about the thing itself.
 static func own_look(thing: Dictionary) -> String:
 	var look: Variant = thing.get("look")
-	var of := parts(thing).map(func(p: Dictionary) -> Dictionary: return {"id": p.get("id", ""), "look": p.get("look", {}) if p.get("look") is Dictionary else {}, "skin": p.get("skin")})
+	var of := parts(thing).map(func(p: Dictionary) -> Dictionary: return {"id": p.get("id", ""), "look": p.get("look", {}) if p.get("look") is Dictionary else {}, "skin": p.get("skin")}.merged({"sewn": p.sewn} if p.get("sewn") is String else {}))  # A patchwork is told apart by what is sewn on it.
 	if of.is_empty() and not (look is Dictionary and not look.is_empty()):
 		return ""
 	return JSON.stringify({"parts": of, "look": look if look is Dictionary else {}})

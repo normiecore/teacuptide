@@ -13,10 +13,10 @@ const DABS := 52.0
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke"}
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "photo": "Picture", "stroke": "Stroke", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c")}
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "photo": Color("4f93a8"), "stroke": Color("c9587c"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
@@ -188,7 +188,9 @@ func _fill() -> void:
 			want.append({"kind": "back"})
 	else:
 		if not thing.has("stage"):
-			for offer: Array in game.tea_guests.offers(thing):
+			for offer: Array in game.tea_guests.offers(thing) + game.furniture.sets.hung.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
+			for offer: Array in game.furniture.offers(thing):
 				want.append({"kind": offer[0], "do": offer[1]})
 			if game.stages.can_build(thing):
 				want.append({"kind": "build"})
@@ -198,13 +200,15 @@ func _fill() -> void:
 				want.append({"kind": "flow"})
 			if game.wash_day.can_wash(thing):
 				want.append({"kind": "wash"})
+			for offer: Array in game.furniture.sets.boxes.offers(thing):
+				want.append({"kind": offer[0], "do": offer[1]})
 			if game.wash_day.can_strip(thing):
 				want.append({"kind": "strip"})
 			if game.wash_day.can_make(thing):
 				want.append({"kind": "make"})
 			if thing.id == HomeTune.PLAYED_ON:
 				want.append({"kind": "tune"})
-			if game.uses.holds_any(thing):
+			if game.uses.holds_any(thing) and not Shelf.is_shut(thing):
 				want.append({"kind": "take"})
 			if _blankets().bed_offers(thing) != "":
 				want.append({"kind": _blankets().bed_offers(thing)})
@@ -363,6 +367,9 @@ func _find_room() -> bool:
 		others.append(game.view.unproject_position(game.person.global_position + Vector3(0, up, 0)))
 	if game.nipper.body.visible:
 		others.append(game.view.unproject_position(game.nipper.head()))
+	if game.furniture.sets.inlay.is_laying():  # Under the pattern, in one place all the while.
+		_side = "low 0"
+		return true
 	var best := ""
 	var least := INF
 	for side: String in ["below", "right", "left", "above"] if tokens.size() <= 4 else ["below", "above"]:
@@ -512,6 +519,8 @@ func lose_finger() -> void:
 ## A tap somewhere in the garden. On the pale one it lays it. Anywhere else but on the thing itself, or on something that
 ## is still being put together, all of this goes.
 func tapped(at: Vector2) -> bool:
+	if game.furniture.sets.inlay.tapped(at):  # The pattern of a table is being laid.
+		return true
 	if _is_on_ghost(at):
 		_lay_next()
 		return true
@@ -713,7 +722,8 @@ func _move_to(at: Vector2) -> void:
 		return
 	if to == null or not game.sim.can_plant(to, _moving) or game.together.is_building_on_any([to]):
 		game.sound.effect("tap", 0.7, 0.7)
-		game.hud.say(game.words.hints.move_not, 4.0)
+		if to == null or not game.furniture.sets.hung.is_too_tall(plant.id, game.sim.item_at(to)):
+			game.hud.say(game.words.hints.move_not, 4.0)
 		return
 	var was: Vector3 = game.home.things[_moving].position
 	game.chores.finish_now(_moving)
@@ -736,8 +746,8 @@ func _bed_under(at: Vector2) -> Variant:
 	if not thing.is_empty() and not thing.has("stage") and game.content.is_planter(thing.id):
 		var free: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).filter(func(t: Vector2i) -> bool: return game.sim.can_plant(t, _moving))
 		free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return game.screen_gap(game.home.to_global(game.home.tile_middle(a)), at) < game.screen_gap(game.home.to_global(game.home.tile_middle(b)), at))
-		return null if free.is_empty() else free[0]
+			return game.screen_gap(game.home.to_global(game.home.soil_at(a)), at) < game.screen_gap(game.home.to_global(game.home.soil_at(b)), at))
+		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) else null) if free.is_empty() else free[0]
 	return Sim.tile_of(thing) if thing.has("stage") else game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 
 
@@ -1002,6 +1012,9 @@ func put_near(into := -1) -> void:
 	var open := Rect2(Vector2(36, 120), screen - Vector2(72, 300))
 	var least := INF
 	var pot: Dictionary = game.sim.by_uid(into) if job.plant else {}
+	if not pot.is_empty() and game.furniture.sets.hung.is_too_tall(job.id, pot):
+		game.hands.lay_down()
+		return
 	var soil: Array = [] if pot.is_empty() else game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn))
 	for one: Array in job.get("rims", job.fits.map(func(t: Vector2i) -> Array: return [t, job.turn])):
 		var middle: Vector3 = game.hands.rim_at(one[0], one[1]) if job.has("rims") else game.home.thing_middle(job.id, one[0], job.turn, job.plant)
@@ -1417,7 +1430,9 @@ func draw_for(layer: Control, buttons: Array, words: Array, clear: float) -> voi
 func _picture(kind: String, clear: float) -> void:
 	match kind:
 		"turn": _arrow(clear)
-		"back", "make": _back(clear)
+		"back", "make", "undo_lay": _back(clear)
+		"pattern", "other_way": _tiles(clear, kind == "other_way")
+		"keep": _tick(clear)
 		"dig", "rake", "spread": _spade(clear)
 		"take": _up(clear)
 		"wash", "strip": _suds(clear)
@@ -1435,7 +1450,7 @@ func _picture(kind: String, clear: float) -> void:
 		"rest", "flow": _drops(clear)
 		"colour": _flowers(clear)
 		"clear": _sickle(clear)
-		"grow", "cut", "plant", "sow", "feed": _sprout(clear)
+		"grow", "cut", "plant", "sow", "feed", "replant": _sprout(clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
 		"all":
 			for one: Array in [[Vector2(-8, -1), 0.66], [Vector2(8, -1), 0.66], [Vector2(0, -7), 0.72]]:
@@ -1443,7 +1458,9 @@ func _picture(kind: String, clear: float) -> void:
 		"move": _hop_over(clear)
 		"stay": _cross(clear)
 		"eat", "drink": _bowl(clear)
-		"tea": _teapot(clear)
+		"tea", "blend": _teapot(clear)
+		"sea": _waves(clear)
+		"soap": _bar(clear)
 		"add", "lay": _plus(Vector2.ZERO, clear)
 		"mend", "build": _hammer(clear)
 		"uses": _asks(clear)
@@ -1451,7 +1468,7 @@ func _picture(kind: String, clear: float) -> void:
 		"ask": _plus(Vector2.ZERO, clear)
 		"bye": _bloom(Vector2(0, -4), 1.0, clear)
 		"belt": _loop(clear)
-		"tune":
+		"tune", "this_tune":
 			Glyphs.mark(_layer, "music", Vector2(0, 1.2), 12.0, Color(0.04, 0.14, 0.18, 0.45 * clear), Color.TRANSPARENT)
 			Glyphs.mark(_layer, "music", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color.TRANSPARENT)
 		"photo": _card(clear)
@@ -1475,6 +1492,22 @@ func _hand(clear: float) -> void:
 				var x := -11.0 + 22.0 * k / 12.0
 				points.append(Vector2(x, -6.0 + 6.5 * i - 4.0 * sin(PI * k / 12.0)) + pass_[0])
 			_layer.draw_polyline(points, pass_[1], 2.8, true)
+
+
+## Four tiles, two of them standing on their points, and the other two if they change places.
+func _tiles(clear: float, other: bool) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for i in 4:
+			var at: Vector2 = Vector2(i % 2 - 0.5, i / 2 - 0.5) * 13.6 + pass_[0]
+			if (i in [0, 3]) == other:
+				_layer.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6.4), at + Vector2(6.4, 0), at + Vector2(0, 6.4), at + Vector2(-6.4, 0)]), pass_[1])
+			else:
+				_layer.draw_rect(Rect2(at - Vector2(5.4, 5.4), Vector2(10.8, 10.8)), pass_[1])
+
+
+func _tick(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_polyline(PackedVector2Array([Vector2(-9, 0.5) + pass_[0], Vector2(-2.5, 7) + pass_[0], Vector2(9.5, -7) + pass_[0]]), pass_[1], 4.4, true)
 
 
 ## Something to sit on, standing on the ground.
@@ -1753,6 +1786,29 @@ func _suds(clear: float) -> void:
 		for i in 17:
 			wave.append(Vector2(-11.0 + 22.0 * i / 16.0, 9.0 + 1.8 * sin(i * TAU / 8.0)) + pass_[0])
 		_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## Two waves, one over the other.
+func _waves(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for row: float in [-6.0, 1.0, 8.0]:
+			var wave := PackedVector2Array()
+			for i in 17:
+				wave.append(Vector2(-11.0 + 22.0 * i / 16.0, row + 2.2 * sin(i * TAU / 8.0)) + pass_[0])
+			_layer.draw_polyline(wave, pass_[1], 3.0, true)
+
+
+## A bar of soap with two bubbles over it.
+func _bar(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var line := PackedVector2Array()
+		for i in 25:
+			var a := i * TAU / 24.0
+			line.append(Vector2(signf(cos(a)) * pow(absf(cos(a)), 0.45) * 12.0, 5.0 + signf(sin(a)) * pow(absf(sin(a)), 0.6) * 6.5) + pass_[0])
+		_layer.draw_polyline(line, pass_[1], 2.8, true)
+		_layer.draw_line(Vector2(-5, 5) + pass_[0], Vector2(5, 5) + pass_[0], pass_[1], 2.4, true)
+		_layer.draw_arc(Vector2(-4, -8) + pass_[0], 4.0, 0, TAU, 20, pass_[1], 2.2, true)
+		_layer.draw_circle(Vector2(5, -10.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
 
 
 ## Three drops of water.

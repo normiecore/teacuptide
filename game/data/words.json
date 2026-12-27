@@ -14,7 +14,7 @@
   "show": "Show me",
   "back": "Back",
   "close": "Close",
-  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "rope": "Rope", "cloth": "Cloth", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window", "copper_crab": "Copper crab"},
+  "stuff": {"driftwood": "Driftwood", "stone": "Stones", "fibre": "Long grass", "shells": "Shells", "clay": "Clay", "glass": "Sea glass", "copper": "Old copper", "reeds": "Reeds", "wax": "Beeswax", "salt": "Sea salt", "sandstone": "Sandstone", "bark": "Paperbark", "planks": "Planks", "bricks": "Bricks", "rope": "Rope", "cloth": "Cloth", "ship_wheel": "Ship's wheel", "ship_window": "Ship's window", "copper_crab": "Copper crab"},
   "wants": {"water": "Some water", "damp": "A plant that likes the damp", "lamp": "A lamp", "fruit": "Something with fruit", "perch": "Somewhere to perch", "stone": "A flat stone", "nectar": "Flowers with nectar", "line": "A line to hang from", "burrow": "A burrow box", "grass": "Silver grass"},
   "animals": {
    "crablets": "Very small, very pale, and very keen on doing whatever the big one does.",
@@ -514,6 +514,7 @@
   "extra": {"goal": "Pick up anything else you like", "say": "There's still {found} over here, by me, if you like. Touch it."}
  },
  "what_next": {
+  "sit_ashore": {"drink": "Drink", "out": "Pack up"},
   "fishing": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "dip": "Dip again", "lift": "Lift it out", "scoop": "Lift!", "keep": "Keep it", "free": "Let it go", "out": "Stop fishing"},
   "open_sea": {"cast": "Cast again", "reel": "Reel in", "pull": "Pull!", "in": "Pull it in", "free": "Let it go", "out": "Stop fishing"},
   "out": "Done",
@@ -983,7 +984,9 @@
   "mangrove": "It stands up out of the pond to keep its feet dry. Things live in between."
  },
  "touches": {
-  "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it", "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
+  "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
+  "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",
+  "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "pot_lamp": "light it or put it out", "coloured_window": "see another picture", "framed_painting": "look closer", "fruit_garland": "make it swing", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
   "washed_bottle": "put a flower in it", "washed_jar": "light it or put it out", "washed_tin": "keep something in it", "diver_helmet": "fill it with water", "copper_kettle": "make tea", "ship_lamp": "light it or put it out", "clockwork_crab": "wind it up",
   "diver_boots": "put flowers in them", "sea_globe": "turn it over", "musical_box": "wind it up", "weather_glass": "see what's coming", "concertina": "play it", "ship_compass": "see where the crab is going", "ship_anchor": "ring it", "figurehead": "look up at her",
   "tarp_shelter": "sit under it", "bench": "sit down", "short_bench": "sit down", "long_bench": "sit down", "lantern": "light it or put it out", "washing_line": "hang up clothes", "short_washing_line": "hang up clothes", "long_washing_line": "hang up clothes", "water_bowl": "splash", "flat_stone": "sit down",
@@ -995,12 +998,12 @@
   "mending_tray": "mend a plate", "workbench": "make things", "storehouse": "see what everything is for", "loose_pile": "see what everything is for", "saw_bench": "saw some planks", "kiln": "bake some bricks", "pergola": "sit down", "brick_arch": "light it or put it out", "tiled_pool": "put your feet in", "easel": "paint the view", "loom": "weave a rug", "potters_wheel": "shape some clay", "clay_pot": "plant in it",
   "clay_vase": "put a flower in it", "bouquet": "do it over or take it apart", "clay_bowl": "put food in it", "clay_plate": "give it a spin", "clay_nest": "look in", "clay_cup": "take a sip", "clay_jug": "water what is beside it", "clay_jar": "look in", "clay_teapot": "pour some tea", "clay_great_jar": "plant in it", "clay_fountain": "put a hand in the water", "painting": "hang it or take it down", "woven_rug": "sit down", "rope_walk": "twist some rope", "water_wheel": "give it a push", "swing_bench": "sit down and swing", "awning": "sit in the shade", "net_bed": "lie down", "hanging_bridge": "sit in the middle", "small_woven_rug": "sit down", "large_woven_rug": "sit down", "bird_bath": "splash",
   "flower_stand": "put flowers in it", "trough": "plant in it", "rain_barrel": "water what is near", "leaf_heap": "put spare pickings in", "trellis": "choose its flower", "beehive": "look in", "barrow": "plant in it",
-  "scarecrow": "dress it", "stone_planter": "plant in it", "glasshouse_frame": "open or close the lid", "glasshouse": "plant in it", "large_glasshouse": "plant in it", "round_rug": "sit down", "small_round_rug": "sit down", "large_round_rug": "sit down", "long_mat": "sit down", "short_mat": "sit down", "longest_mat": "sit down",
+  "scarecrow": "dress it", "stone_planter": "plant in it", "glasshouse_frame": "open or close the lid", "glasshouse": "plant in it", "large_glasshouse": "plant in it", "glass_garden": "plant it or mist it", "hanging_garden": "plant in it", "round_rug": "sit down", "small_round_rug": "sit down", "large_round_rug": "sit down", "long_mat": "sit down", "short_mat": "sit down", "longest_mat": "sit down",
   "picnic_blanket": "sit down", "gate": "open it", "mosaic": "turn it", "bunting": "make it flutter", "sand_garden": "rake the sand", "bed_roll": "lie down", "wide_bed_roll": "lie down",
   "bed": "lie down", "wide_bed": "lie down", "floor_lamp": "light it or put it out", "armchair": "sit down", "dresser": "change clothes", "stove": "cook", "mirror": "change clothes",
   "bookcase": "read", "low_bookcase": "read", "wide_bookcase": "read", "teacup_sign": "read it", "somebody_sign": "read it", "music_stand": "play a line", "postbox": "read your letters", "old_case": "open it",
-  "map_table": "see where the crab is", "peg_basket": "look in", "writing_box": "write something down", "flower_boots": "put flowers in them", "tea_tray": "make tea", "drying_rack": "hang flowers to dry",
-  "plate_rack": "put plates on it", "dining_table": "sit and eat", "round_table": "sit and eat", "long_dining_table": "sit and eat", "dining_chair": "sit down", "dish_cupboard": "put your bowls, plates and cups in it", "kitchen_counter": "put dishes on it", "pantry": "put dishes in it", "bread_oven": "bake", "candle_jars": "light them or put them out", "shell_lamp": "light it or put it out",
+  "map_table": "see where the crab is", "peg_basket": "look in", "writing_box": "write something down", "flower_boots": "put flowers in them", "tea_tray": "make tea", "drying_rack": "hang flowers or fruit to dry",
+  "plate_rack": "put plates on it", "dining_table": "sit and eat", "tiled_table": "sit and eat", "captains_chest": "open it", "canopy_bed": "lie down", "round_table": "sit and eat", "long_dining_table": "sit and eat", "dining_chair": "sit down", "dish_cupboard": "put your bowls, plates and cups in it", "kitchen_counter": "put dishes on it", "pantry": "put dishes in it", "bread_oven": "bake", "candle_jars": "light them or put them out", "shell_lamp": "light it or put it out",
   "spark_jar": "shake it", "stone_lantern": "light it or put it out", "fire_bowl": "light it", "harbour_lamp": "light it or put it out", "lighthouse": "light it or put it out", "wax_lamp": "light it or put it out",
   "pinwheel": "spin it", "beach_ball": "kick it", "bubble_bowl": "blow bubbles", "drum": "play it", "music_box": "wind it up", "kite": "fly it or bring it in",
   "weathervane": "see where the crab is going", "marimba": "play it", "wind_harp": "play it", "sandpit": "dig", "telescope": "look through it", "gramophone": "play a record",
@@ -1011,6 +1014,9 @@
   "sandstone_bank": "look in", "copper_bell": "call everybody"
  },
  "objects": {
+  "soap": "It smells better than either of us.",
+  "tune_box": "Eight notes, and they're all yours.",
+  "tea_box": "Two cups. One's for company.",
   "hut": "One room, one window, one hook for a coat. Go in, the door's open.",
   "cottage": "A proper chimney and room for a second chair.",
   "perch_post": "For birds, or for leaning on.",
@@ -1225,8 +1231,8 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
-  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "grass": "make long grass of it",
+  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "dry": "dry it on the rack", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
     ["With one finger", 20], ["Touch the ground to walk there. Touch a thing to use it, or an animal to say hello.", 15], ["Drag to look around.", 15], ["Touch once, then touch the same spot again and slide down to come closer, or up to go further off.", 15],
@@ -1241,6 +1247,7 @@
     "luck": "Nobody knows what it's good for until they've eaten it.",
     "any": "What you water grows faster {until}.",
     "hours": "for a few hours",
+    "salt": "A pinch of salt", "salt_in": "In the pot", "pinch": "What's cooked with a pinch of salt does good for longer.",
     "still": "There's still {what}, too.",
     "short": {"stew": "a find ashore", "greens": "faster watering", "drink": "warmth", "sweet": "company for the crumbs"},
     "find": "{what}, thanks to a good stew"
@@ -1451,7 +1458,8 @@
     "wools": {"moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
-  "satchel": {"cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "satchel": {
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
@@ -1508,11 +1516,11 @@
   "home": {
     "nothing_on": "There's nothing left to hang.",
     "hang": "What goes on the line?",
-    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls, or for a lamp, a chime and a mobile.", "clay": "Clay, for walls, for pots and for bricks.", "glass": "Sea glass, for walls and roofs that let the light in, and for jars and bottles.", "copper": "Old copper, for a green roof, a bell from the workbench, a weathervane or a harbour lamp.", "reeds": "Reeds, to weave a nest at the workbench, a long mat or a screen.", "wax": "Beeswax, for a lamp from the workbench, or for candles in jars.", "sandstone": "Sandstone, soft enough to carve at the workbench, and good for walls, steps and whatever else is of stone outdoors.", "bark": "Paperbark, to roll into a hollow at the workbench.", "planks": "Planks, for more garden and for larger things.", "bricks": "Bricks, for walls, paving, an arch or a pool.", "rope": "Rope, for whatever hangs, swings or is slung between posts.", "cloth": "Cloth you wove, for curtains, beds, clothes and whatever else is soft. It keeps your colours.", "ship_wheel": "The wheel of a ship, with every handle still on it. It would turn a rope walk by itself.", "ship_window": "A round window off a ship, for the large glasshouse.", "copper_crab": "A copper crab on a rod, blown here off somebody's roof. It still turns to look at the wind."},
+    "stuff": {"driftwood": "Wood, for nearly everything.", "stone": "Stones, for paths and bowls and walls.", "fibre": "Long grass, for rope and rugs and sewing.", "shells": "Shells, to press into walls, or for a lamp, a chime and a mobile.", "clay": "Clay, for walls, for pots and for bricks.", "glass": "Sea glass, for walls and roofs that let the light in, and for jars and bottles.", "copper": "Old copper, for a green roof, a bell from the workbench, a weathervane or a harbour lamp.", "reeds": "Reeds, to weave a nest at the workbench, a long mat or a screen.", "wax": "Beeswax, for a lamp from the workbench, or for candles in jars.", "salt": "Sea salt, for a glaze at the wheel, or a pinch in the pot so a meal does good for longer.", "sandstone": "Sandstone, soft enough to carve at the workbench, and good for walls, steps and whatever else is of stone outdoors.", "bark": "Paperbark, to roll into a hollow at the workbench.", "planks": "Planks, for more garden and for larger things.", "bricks": "Bricks, for walls, paving, an arch or a pool.", "rope": "Rope, for whatever hangs, swings or is slung between posts.", "cloth": "Cloth you wove, for curtains, beds, clothes and whatever else is soft. It keeps your colours.", "ship_wheel": "The wheel of a ship, with every handle still on it. It would turn a rope walk by itself.", "ship_window": "A round window off a ship, for the large glasshouse.", "copper_crab": "A copper crab on a rod, blown here off somebody's roof. It still turns to look at the wind."},
     "wool": "Wool hangs on flowers and long grass ashore, and anybody with fur leaves some when you stroke them.", "stuff_at_home": "There is some at home.",
     "stuff_where": {
-      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "sandstone": "There's sandstone", "bark": "There's paperbark", "planks": "There are planks", "bricks": "There are bricks", "rope": "There's rope", "cloth": "There's cloth", "ship_wheel": "There's a ship's wheel", "ship_window": "There's a round window off a ship", "copper_crab": "There's a copper crab"},
-      "what": {"wool": "wool", "driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "sandstone": "sandstone", "bark": "paperbark", "planks": "planks", "bricks": "bricks", "rope": "rope", "cloth": "cloth", "ship_wheel": "ship's wheel", "ship_window": "ship's window", "copper_crab": "copper crab"},
+      "there_is": {"driftwood": "There's wood", "stone": "There are stones", "fibre": "There's long grass", "shells": "There are shells", "clay": "There's clay", "glass": "There's sea glass", "copper": "There's old copper", "reeds": "There are reeds", "wax": "There's beeswax", "salt": "There's sea salt", "sandstone": "There's sandstone", "bark": "There's paperbark", "planks": "There are planks", "bricks": "There are bricks", "rope": "There's rope", "cloth": "There's cloth", "ship_wheel": "There's a ship's wheel", "ship_window": "There's a round window off a ship", "copper_crab": "There's a copper crab"},
+      "what": {"wool": "wool", "driftwood": "wood", "stone": "stones", "fibre": "long grass", "shells": "shells", "clay": "clay", "glass": "sea glass", "copper": "copper", "reeds": "reeds", "wax": "beeswax", "salt": "sea salt", "sandstone": "sandstone", "bark": "paperbark", "planks": "planks", "bricks": "bricks", "rope": "rope", "cloth": "cloth", "ship_wheel": "ship's wheel", "ship_window": "ship's window", "copper_crab": "copper crab"},
       "down_here": "{there_is} lying about down here.",
       "here": "{there_is} on the beach right here. Touch the shore to go down.",
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
@@ -1522,6 +1530,10 @@
       "heading": "{there_is} at {place}, where {crab} is heading.",
       "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and pick it.",
       "far": "{there_is} at {place}.",
+      "salt_ready": "{there_is} dry in a bowl at home. Touch the bowl to take it.",
+      "salt_drying": "Some is drying in a bowl at home, while {crab} walks.",
+      "salt_fill": "Sea water leaves it behind. Touch your bowl in the garden, then Sea water.",
+      "salt_make": "Sea water leaves it behind in a bowl. Make one at the wheel and stand it in the garden.",
       "made_ready": "{there_is} ready at home. Touch the machine to take them.",
       "made_working": "More {what} are being made now, while {crab} walks.",
       "made_machine": "The machine at home makes {what}. Touch it to fill it.",

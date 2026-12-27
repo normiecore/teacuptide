@@ -640,7 +640,7 @@ func _settled_down(one: Critters.One, thing: Dictionary) -> void:
 	one.given = true
 	out._do(one, "sleep" if on or game.light_now() in Cosy.NIGHT else "rest", long)
 	_idle[int(one.own.uid)] = 0.0
-	var sort := "bed" if Sizes.kind(thing.id) in ["bed", "bed_roll"] else ("warm" if thing.id in Cosy.WARM else ("water" if thing.id in Cosy.WATER else "soft"))
+	var sort := "bed" if Sizes.kind(thing.id) in ["bed", "bed_roll", "canopy_bed"] else ("warm" if thing.id in Cosy.WARM else ("water" if thing.id in Cosy.WATER else "soft"))
 	if not game.sim.seen("told:cosy_" + sort) and game.hud.toast_text() == "" and not game.nipper.is_talking():
 		game.sim.mark_seen("told:cosy_" + sort)
 		_tell(say("cosy_" + sort, one.own), 4.5)
@@ -684,7 +684,7 @@ func _house(what: String) -> Dictionary:
 	var found := {}
 	var laid_in := int(Young.nest(game.sim).get("uid", -1)) if what == "nest" and not Young.egg(game.sim).is_empty() else -1
 	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and not Arranging.holds_any(item) and _home.things.has(int(item.uid)) \
+		if item.id == Kin.HOUSE[what] and item.get("look") is Dictionary and not Arranging.holds_any(item) and not Salt.is_in(item) and _home.things.has(int(item.uid)) \
 				and not House.is_up(Sim.tile_of(item)) and int(item.uid) != laid_in and not _shut_off.has(int(item.uid)):
 			found = item
 	return found

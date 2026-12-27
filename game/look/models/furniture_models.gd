@@ -22,6 +22,7 @@ extends RefCounted
 ##   static func own_look(thing) -> String      for something no two of which are alike, what is its own as text, or "".
 ##   static func own_mesh(id, own) -> ArrayMesh  draws it from that. It is used in the garden, the hand and the satchel.
 ##   static func room(thing) -> Vector2          for a planter: how high its earth is, and how large a plant is in it
+##   static func rooms(thing) -> Array           the same for each of its tiles, along x first, or [] where they are all alike
 
 const SETS := {
 	"rest": preload("res://look/models/home/rest.gd"),
@@ -46,6 +47,8 @@ const SETS := {
 	"glow": preload("res://look/models/home/glow.gd"),
 	"hung": preload("res://look/models/home/hung.gd"),
 	"boxes": preload("res://look/models/home/boxes.gd"),
+	"lantern": preload("res://look/models/home/lantern.gd"),
+	"hamper": preload("res://look/models/home/hamper.gd"),
 	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }
 
@@ -173,7 +176,14 @@ static func room(thing: Dictionary) -> Vector2:
 	return file.room(thing) if file != null and file.has_method("room") else Vector2(ObjectModels.soil(thing.get("id", "")), 1.0)
 
 
+## The same for each of its tiles, along x first, where they aren't all alike. Otherwise empty.
+static func rooms(thing: Dictionary) -> Array:
+	var file: Variant = _script_of.get(thing.get("id", ""))
+	return file.rooms(thing) if file != null and file.has_method("rooms") else []
+
+
 static func script_for(drawn: String) -> Variant:
+	drawn = drawn.get_slice("~", 0)  # One of the ways a thing can look is in the file of the thing.
 	return _script_of.get(drawn, _script_of.get(drawn.get_slice("__", 0), _script_of.get(drawn.get_slice("__", 0).trim_suffix("_off"))))
 
 

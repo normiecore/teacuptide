@@ -11,6 +11,7 @@ const HUM := [0, 4, 7, 4, 9, 7]
 
 var game: Node
 var pot: Array[String] = []  ## What has been put in and not yet cooked.
+var pinch := false  ## Salt goes in the next pot. It is only used up once that is cooked.
 var jam := false  ## Whether what goes in is for jam: three fruit, and something to keep it in.
 var _own_jar := false  ## Whether that went into a jar of the player's.
 var _fire := -1  ## The fire being cooked on.
@@ -77,6 +78,7 @@ func stop() -> void:
 func leave_pot() -> void:
 	pot.clear()
 	jam = false
+	pinch = false
 
 
 # --- The fire ---------------------------------------------------------------------------------------------------------
@@ -164,6 +166,9 @@ func fill(cloth: Cloth) -> void:
 				continue
 			if left > 0 and (not jam or Kitchen.is_fruit(sim.content, id)):
 				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.left(1).to_upper() + game.content.plants[id].gift.substr(1)})
+	var salt := int(sim.state.bag.materials.get(Salt.ID, 0))
+	if salt > 0 and not jam and not game.together.sharing_pot():
+		cloth.things.append({"kind": "pinch", "id": "pinch", "picture": thumbs.get(Salt.ID), "under": game.words.meal.salt_in if pinch else "%d in the satchel" % salt, "name": game.words.meal.salt})
 	if pot.is_empty() and not jam:
 		_add_jam(cloth)
 		var fresh := Kitchen.untried(sim, _at_oven())
@@ -362,10 +367,18 @@ func act(thing: Dictionary) -> void:
 			for i in pot.size():
 				_toss(pot[i], i)
 			start()
+		"pinch":
+			pinch = not pinch
+			game.sound.effect("sand" if game.sound.has("sand") else "tap", 1.5, 0.5)
+			if pinch and not game.sim.seen("told:pinch"):
+				game.sim.mark_seen("told:pinch")
+				game.hud.say(game.words.meal.pinch, 4.0)
+			game.satchel.fill()
 		"empty":
 			if pot.is_empty():
 				jam = false
 			pot.clear()
+			pinch = false
 			game.satchel.fill()
 		"out":
 			game.hud.cloth.open = false
@@ -415,10 +428,11 @@ func start(by_hand := true, times := 1) -> void:
 			there.append(id)
 	pot = there
 	var known: int = game.sim.state.kitchen.recipes_utc.size()
+	pinch = pinch and not jam and not game.together.sharing_pot()
 	_own_jar = jam and Kitchen.kept_in(game.sim) == Kitchen.JAR
-	_dish = Kitchen.make_jam(game.sim, pot, game.clock.now()) if jam else Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
+	_dish = Kitchen.make_jam(game.sim, pot, game.clock.now()) if jam else Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven(), pinch)
 	for i in 0 if jam else times - 1:
-		Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven())
+		Kitchen.cook(game.sim, pot, game.clock.now(), _at_oven(), pinch)
 	leave_pot()
 	if _dish == "":
 		return
@@ -487,7 +501,7 @@ func _what_it_does() -> String:
 	var good: Variant = game.sim.state.kitchen.get("last_good", "")
 	if not good is String or not good in Kitchen.GOODS:  # Eaten before kinds of dishes differed.
 		good = "any"
-	var until := Guide.meal_lasts(Kitchen.left(game.sim, now) * Kitchen.FED / 3600.0, GameClock.hour_of(now))
+	var until := Guide.meal_lasts(Kitchen.hours(game.sim, now), GameClock.hour_of(now))
 	var line: String = "%s. %s" % [Kitchen.about(_last()).name, says[good].format({"until": until})]
 	var still := Kitchen.GOODS.filter(func(other: String) -> bool: return other != good and Kitchen.does(game.sim, other, now))
 	return line if still.is_empty() else line + " " + says.still.format({"what": Content.listed(still.map(func(other: String) -> String: return says.short[other]))})

@@ -18,7 +18,7 @@ const SHORT_NAMES := {"Driftwood bench for one": "Small bench", "Long driftwood 
 	"Hibiscus flowers": "Hibiscus", "Midnight flowers": "Midnight", "Pale blue flowers": "Pale blue", "Sea-green flowers": "Sea-green", "Patterned jumper": "Patterned"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
 
 const KEPT := {"s_teapot": "Teapot", "ticket_punch": "Ticket punch", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat"}
-const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "bark": "Paperbark"}
+const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "salt": "Sea salt", "bark": "Paperbark"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 
@@ -682,6 +682,8 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if not game.together.away.on() and not game.together.in_company() else {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
+	if game.mode == game.Mode.SHORE and thing.kind == "stored" and SitAshore.TAKES.has(thing.id):
+		return {"says": says[SitAshore.TAKES[thing.id]]}
 	if game.mode == game.Mode.SHORE and thing.kind != "sew":  # Everything else is for the garden. Somebody met ashore can be dressed there.
 		return {}
 	if thing.get("short", "") != "":
@@ -743,6 +745,14 @@ func _do() -> void:
 		return
 	if thing.kind == "dish" and game.cooking.is_eating():
 		game.hud.say(game.furniture.sets.dining.line("busy"), 4.0)
+		return
+	if game.mode == game.Mode.SHORE and thing.kind == "stored":
+		_touching = false
+		cloth.open = false
+		for item: Dictionary in game.sim.state.bag.stored_items:
+			if Sim.look_key(item) == thing.key:
+				game.furniture.sets[game.content.objects[item.id].set].ashore(item)
+				return
 		return
 	_used(thing)
 	if thing.kind == "dish":

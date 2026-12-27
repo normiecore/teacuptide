@@ -13,7 +13,7 @@ const COMES_AFTER := 3.5  ## Seconds that the player has sat there before somebo
 
 const ROUND_IT := [Vector2.ZERO, Vector2(0.09, 0.09), Vector2(-0.09, 0.09), Vector2(0.09, -0.09), Vector2(-0.09, -0.09)]
 
-const Boxes := preload("res://look/models/home/boxes.gd")
+const Hamper := preload("res://look/models/home/hamper.gd")
 
 var game: Node
 var _by := []  ## The hamper the player sits by, as [Shore, spot].
@@ -55,7 +55,7 @@ func lay_out(area: Shore) -> void:
 		if lamp != Vector3.INF and game.sim.is_on(it):
 			var at: Vector3 = node.transform * lamp
 			area.own_lamps.append(Vector4(at.x, at.y, at.z, ObjectModels.lamp_strength(it.id)))
-	area.press_under(cloths, Boxes.WIDE * 0.5 + Vector2.ONE * 0.04)
+	area.press_under(cloths, Hamper.WIDE * 0.5 + Vector2.ONE * 0.04)
 	game.wildlife.new_seats(area)
 
 
@@ -182,7 +182,7 @@ func _spread(node: Node3D, it: Dictionary, area: Shore) -> void:
 			var at := node.transform * Vector3(x + off.x, 0, z + off.y)
 			most = maxf(most, area.floor_at(at.x, at.z))
 		return most - node.position.y
-	game.look.put_mesh(Boxes.spread(it, FurnitureModels.dye_of(it), high, FRONT), node)
+	game.look.put_mesh(Hamper.spread(it, FurnitureModels.dye_of(it), high, FRONT), node)
 	if it.get("holds") != null and it.holds.get("kind") == "dish":
 		game.look.put_mesh(FoodModels.bowl(it.holds.id), node, Vector3(0, high.call(0.0, FRONT) + 0.03, FRONT))
 

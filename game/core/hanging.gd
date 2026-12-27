@@ -9,9 +9,9 @@ extends RefCounted
 ## When its wall goes, or gets a window or a door just there, it goes into the satchel (`astray`).
 
 const MARK := "hung_"
-const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf", "paper_lantern"]  ## What stands on a floor and can hang as well.
-const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook"]  ## What never does anything else.
-const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
+const CAN := ["painting", "picture_frame", "large_picture_frame", "harbour_clock", "mirror", "keepsake_shelf", "framed_painting", "paper_lantern"]  ## What stands on a floor and can hang as well.
+const ONLY := ["wall_hanging", "wall_lamp", "towel_rail", "curtains", "one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland"]  ## What never does anything else.
+const LATELY := ["one_wall_shelf", "three_wall_shelf", "bunch_hook", "coloured_window", "fruit_garland"]  ## Those that builds reading up to save_version 4 don't know, so they would take them down. A new one goes in here too.
 const OVER := ["curtains"]  ## What hangs over a window in a drawn house, and nowhere else.
 const WIDE := 0.92  ## How much of a wall one takes.
 const EYE := 1.38  ## How high the middle of most of them is.

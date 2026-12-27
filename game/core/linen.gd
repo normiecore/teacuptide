@@ -8,7 +8,7 @@ extends RefCounted
 ## sits there next is warm for a good while, and then that is used up.
 
 const SLOT := "linen"
-const FROM := {"bed": "quilt", "wide_bed": "quilt", "bed_roll": "thin_quilt", "wide_bed_roll": "thin_quilt", "picnic_blanket": "picnic_cloth", "bath_tub": "bath_towel"}
+const FROM := {"bed": "quilt", "canopy_bed": "quilt", "wide_bed": "quilt", "bed_roll": "thin_quilt", "wide_bed_roll": "thin_quilt", "picnic_blanket": "picnic_cloth", "bath_tub": "bath_towel"}
 const PIECES := {
 	"quilt": {"id": "quilt", "name": "Quilt", "slot": SLOT, "base": "d9694a"},
 	"thin_quilt": {"id": "thin_quilt", "name": "Quilt", "slot": SLOT, "base": "6fa0a8"},
@@ -43,6 +43,8 @@ static func take(sim: Sim, thing: Dictionary, now: float) -> Dictionary:
 	item.of = int(thing.uid)
 	if Wardrobe.dyes().has(thing.get("skin")):
 		item.dye = thing.skin
+	elif thing.id == "canopy_bed" and thing.get("look") is Dictionary and thing.look.get("stripes") is Array and not thing.look.stripes.is_empty() and Wardrobe.dyes().has(thing.look.stripes[0]):
+		item.dye = thing.look.stripes[0]  # Its quilt goes with its curtains.
 	return item
 
 

@@ -46,7 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 			if not here.is_empty():
 				_tuck_in(here[0], here[1])
 			sit(thing)
-		"dining_table", "round_table", "long_dining_table": _touch_table(thing, at)
+		"dining_table", "round_table", "long_dining_table", "tiled_table": _touch_table(thing, at)
 		"dish_cupboard": touch_places(thing, at)
 		_: return false
 	return true
