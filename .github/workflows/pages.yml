@@ -1,7 +1,7 @@
 name: Public pages
 
-# Puts the privacy policy and support page online, which the App Store asks for, and the page an invitation opens: only what
-# scripts/public_pages.py makes. Needs Settings > Pages > Source set to GitHub Actions, once.
+# The privacy policy, the support page and the page an invitation opens are at teacuptide.com. This keeps their old addresses, which
+# send people on: only what scripts/public_pages.py --old makes. Needs Settings > Pages > Source set to GitHub Actions, once.
 on:
   workflow_dispatch:
   push:
@@ -31,7 +31,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/public_pages.py build/pages
+      - run: python3 scripts/public_pages.py build/site
+      - run: python3 scripts/public_pages.py --old build/pages
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/pages

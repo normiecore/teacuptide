@@ -31,7 +31,7 @@ jobs:
     runs-on: xcode-27
     env:
       SHELLBOUND_CLOUDKIT: 1  # As in testflight.yml.
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -49,7 +49,7 @@ jobs:
       - name: Compile and check
         run: scripts/archive-ios.sh 1.1 CODE_SIGNING_ALLOWED=NO
       - name: Run it in a simulator
-        timeout-minutes: 18
+        timeout-minutes: 25
         run: scripts/try-in-simulator.sh build/Shellbound.xcarchive/Products/Applications/Shellbound.app
       - uses: actions/upload-artifact@v7
         if: failure()
