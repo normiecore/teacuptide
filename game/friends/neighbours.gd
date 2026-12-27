@@ -11,6 +11,8 @@ const KEEP_AFTER := 300.0  ## Seconds before the copy of this home is made again
 const DOOR_EVERY := 60.0  ## Between looks by the door while an invitation is out. Whoever used it may be here now, and I don't know them yet.
 const SEND_AFTER := 3.0  ## Seconds after I have done something at a friend's before my note goes, so that it goes once.
 const SEND_AGAIN := 30.0  ## And before it is tried again.
+const MOST_COPIES := 12  ## Friends' homes kept in mind at once, those seen last. Any other is fetched when I go there.
+const EMPTY_FOR := 12  ## Places in a row by my door with nobody at them, the first time, before I believe there are no more.
 const FAR := 96.0  ## Metres to a friend's home.
 const BY_THE_GATE := Vector2i(2, 4)  ## Where a parcel goes that was sent from home. If something stands there it lands beside it.
 
@@ -26,6 +28,9 @@ var _kept := 0  ## What the last copy said, as a hash.
 var _kept_key := ""  ## The key that opens it.
 var _kept_gate := 0  ## What the gate last said.
 var _heard := []  ## Knocks that nobody has been told of.
+var _known := {}  ## A friend's number to when their home was kept that I last read, by iCloud's clock. The same home isn't fetched twice.
+var _list: FriendList
+var _list_at := 0  ## How far down the list somebody was when they touched a friend.
 var _gates := {}  ## The number of whoever has a gate to leave a note by.
 var _whole_door := true  ## Every place by the door is looked at once after the game opens.
 var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
@@ -101,7 +106,7 @@ func step(dt: float) -> void:
 	if _next_door <= 0.0 and not _busy and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]:
 		_next_door = DOOR_EVERY
 		if is_open() and not game.together.away.on() and Visits.is_inviting(game.sim):
-			look_at_door()
+			look_at_door(Visits.of(game.sim).door.size() > MOST_COPIES)
 	_send_what_i_did(dt)
 	_tick -= dt
 	if _tick <= 0.0:
@@ -141,6 +146,7 @@ func left() -> Array:
 
 func moved_in(before: Array) -> void:
 	copies.clear()
+	_known.clear()
 	_gates.clear()
 	_newer.clear()
 	_told_newer.clear()
@@ -225,14 +231,15 @@ func make_round() -> void:
 	_busy = false
 
 
-## Somebody who was let in is here, and what they left before should be here with them.
-func look_at_door() -> void:
+## Somebody who was let in is here, and what they left before should be here with them. With `only_new` the places of those
+## I know wait for the next round: with many friends that would be a lot to ask every minute.
+func look_at_door(only_new := false) -> void:
 	if _busy or not is_open():
 		_next = minf(_next, 1.0)
 		return
 	_busy = true
 	_at_door = true
-	await _read_door()
+	await _read_door(only_new)
 	_at_door = false
 	_busy = false
 
@@ -313,8 +320,8 @@ func _strayed(id: String) -> void:
 
 
 ## The places by the door fill up from the first, so two empty ones after the last known mean nobody else has been. That
-## isn't so for a home brought back from an older copy, so the first time every place is looked at.
-func _read_door() -> void:
+## isn't so for a home brought back from an older copy, so the first time it takes a long row of empty ones.
+func _read_door(only_new := false) -> void:
 	var sim: Sim = game.sim
 	var code: String = Visits.of(sim).code
 	var last := -1
@@ -322,6 +329,9 @@ func _read_door() -> void:
 		last = maxi(last, slot.to_int())
 	var empty := 0
 	for slot in Visits.SLOTS:
+		if only_new and not _whole_door and Visits.of(sim).door.has(str(slot)):
+			empty = 0
+			continue
 		var got := await letters.read(Visits.door_record(code, slot))
 		if got.is_empty() or Visits.of(game.sim).code != code:
 			return
@@ -335,8 +345,8 @@ func _read_door() -> void:
 		else:
 			Visits.nobody_at(game.sim, slot)
 			empty += 1
-			if slot > last and empty >= 2 and not _whole_door:
-				return
+			if slot > last and empty >= (EMPTY_FOR if _whole_door else 2) and (slot >= 23 or not _whole_door):
+				break
 	_whole_door = false
 
 
@@ -424,6 +434,7 @@ func _forget_kept() -> void:
 	_kept_invites.clear()
 	_next = minf(_next, 1.0)
 	copies.clear()
+	_known.clear()
 	_gates.clear()
 
 
@@ -529,8 +540,8 @@ func _keep_copy(text: String) -> bool:
 	return true
 
 
-## Whether there is a copy of their home to go to.
-func _look_in_on(pal: Dictionary) -> bool:
+## Whether there is a copy of their home to go to. `to_go` when I am on my way there, so that it has to be here now.
+func _look_in_on(pal: Dictionary, to_go := false) -> bool:
 	var got := await letters.read(Visits.home_record(pal.code))
 	_no_answer = got.is_empty()
 	if _no_answer or not Visits.knows(game.sim, pal):
@@ -545,6 +556,8 @@ func _look_in_on(pal: Dictionary) -> bool:
 	await _read_gate(pal, gate, got.saved)
 	if not Visits.knows(game.sim, pal):
 		return false
+	if _known.get(int(pal.uid)) == got.saved and Visits.opens(pal, gate) and (copies.has(int(pal.uid)) or not to_go and copies.size() >= MOST_COPIES):
+		return true  # Nothing there has changed. The gate is always kept after the home.
 	if gate.v == 1 and not pal.has("wait"):  # Their game is an older one, and the whole home is here.
 		return _take_copy(pal, got.text, got.saved)
 	if not Visits.opens(pal, gate):
@@ -561,6 +574,7 @@ func _look_in_on(pal: Dictionary) -> bool:
 
 func _not_open(pal: Dictionary) -> bool:
 	copies.erase(int(pal.uid))
+	_known.erase(int(pal.uid))
 	pal.seen_utc = null
 	game.sim.dirty = true
 	return false
@@ -593,10 +607,28 @@ func _take_copy(pal: Dictionary, text: String, saved: float) -> bool:
 	if copy.is_empty():
 		return false
 	copies[int(pal.uid)] = copy
+	_known[int(pal.uid)] = saved
 	pal.name = copy.name
 	pal.seen_utc = minf(saved, game.clock.now())
+	_forget_oldest(int(pal.uid))
 	game.sim.dirty = true
 	return true
+
+
+## A whole home takes room in the phone's memory, and there may be fifty.
+func _forget_oldest(but: int) -> void:
+	while copies.size() > MOST_COPIES:
+		var oldest := -1
+		var when := INF
+		for uid: int in copies:
+			var pal := Visits.by_uid(game.sim, uid)
+			var seen := float(pal.seen_utc) if pal.get("seen_utc") != null else 0.0
+			if uid != but and seen < when and not is_same(pal, game.together.away.pal) and not is_same(pal, game.together.meeting.pal):
+				oldest = uid
+				when = seen
+		if oldest < 0:
+			return
+		copies.erase(oldest)
 
 
 ## A note goes to my own place by the friend's door, or the first that nobody has. Not to a door that has gone.
@@ -741,7 +773,7 @@ func go(pal: Dictionary) -> void:
 		return
 	if not copies.has(int(pal.uid)):
 		game.hud.say(Friends.say("looking"), 20.0)
-		var found := await _look_in_on(pal)
+		var found := await _look_in_on(pal, true)
 		game.hud.hush()
 		if game.together.party != null and not game.together.meeting.is_on() or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.PROW, game.Mode.SHORE] or game.hud.is_open() or not is_open():
 			return
@@ -899,31 +931,68 @@ func open_page() -> void:
 	_page_trouble = letters.trouble
 	_page_apart = _why_apart()
 	var here := _who_is_here()
-	var rows := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Control:
-		return hud._answer(together._start_name(Friends.say("knock_row", {"name": Friends.name_of(knock.name)})), _open_knock.bind(knock.code), 20))
+	var rows := Visits.knocks(game.sim).map(func(knock: Dictionary) -> Dictionary:
+		return _row(Friends.name_of(knock.name), Friends.say("knock_row"), {}, _open_knock.bind(knock.code)))
 	for id: String in here:
-		rows.append(hud._answer(together._start_name(together.called(id)) + Friends.say("here_row"), _open_guest.bind(id), 20))
+		rows.append(_row(together.called(id), Friends.say("here_row"), here[id], _open_guest.bind(id), true))
 	var now: float = game.clock.now()
-	for pal: Dictionary in Visits.pals(game.sim):
-		if here.values().any(func(p: Dictionary) -> bool: return is_same(p, pal)):
-			continue
-		var more := "knocked_row" if pal.has("wait") else ("light_on" if Visits.is_home(pal, now) else "")
-		rows.append(hud._answer(together._start_name(called(pal)) + (Friends.say(more) if more != "" else ""), _open_pal.bind(pal), 20))
-	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "invited_some" if Visits.is_inviting(game.sim) else "no_friends"), 19)
-	var parts := [_page]
+	for pal: Dictionary in Visits.in_order(game.sim, now):
+		if not here.values().any(func(p: Dictionary) -> bool: return is_same(p, pal)):
+			rows.append(_row(called(pal), _how_is(pal, now), pal, _open_pal.bind(pal), Visits.is_home(pal, now)))
+	var parts := []
+	if not rows.is_empty():
+		var title := hud._line("Your friends", 21)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var free := Visits.PLACES - Visits.pals(game.sim).size()
+		var count := hud._line(Friends.say("room_for", {"n": free}) if free > 0 else Friends.say("room_none"), 15, Hud.THREAD)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var top := HBoxContainer.new()
+		top.add_child(title)
+		top.add_child(count)
+		parts.append(top)
+	_page = hud._line(Friends.say("my_friends" if not rows.is_empty() else "invited_some" if Visits.is_inviting(game.sim) else "no_friends"), 16 if not rows.is_empty() else 19)
+	parts.append(_page)
 	if _page_trouble != 0:
 		parts.append(hud._line(_why_not(), 16))
 	elif _page_apart != "":
 		parts.append(hud._line(Friends.say(_page_apart), 16))
-	if rows.size() > 4:
-		parts.append(hud.many(rows, 1, 210.0))
-	else:
-		parts.append_array(rows)
+	_list = FriendList.new(rows, hud._root.get_viewport_rect().size.y) if not rows.is_empty() else null
+	if _list:
+		parts.append(_list)
 	if not here.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME and together.my_place() == 0:
 		parts.append(hud._answer("Build something together", together.pages._choose_build))
 	parts.append(hud._answer("Add a friend", _add_friend))
 	parts.append(hud._side_by_side([hud._answer("More", _open_more, 18), hud._answer("Close", hud.close, 18)], 2))
 	hud.open_parts(parts, hud.close)
+
+
+func _row(name: String, says: String, pal: Dictionary, open: Callable, lit := false) -> Dictionary:
+	var dye := Visits.shared_dye(Visits.of(game.sim).code, pal.code) if pal.has("code") and not pal.has("wait") else ""
+	return {"name": game.together._start_name(name), "says": says, "lit": lit, "dye": dye, "open": func() -> void:
+		_list_at = _list.scroll_vertical if is_instance_valid(_list) else 0
+		open.call()}
+
+
+func _how_is(pal: Dictionary, now: float) -> String:
+	if pal.has("wait"):
+		return Friends.say("knocked_row")
+	if Visits.is_home(pal, now):
+		return Friends.say("light_on")
+	return Friends.say("last_home", {"when": _day(float(pal.seen_utc))}) if pal.get("seen_utc") != null else Friends.say("not_seen")
+
+
+## The list again, where it was.
+func _back_to_list() -> void:
+	open_page()
+	if not is_instance_valid(_list):
+		return
+	var list := _list
+	for i in 2:  # It has to be laid out first.
+		await get_tree().process_frame
+	if is_instance_valid(list):
+		list.scroll_vertical = _list_at
 
 
 ## Who is in my garden now: their id for this visit, and which friend that is, or {} for somebody I can't tell.
@@ -1062,28 +1131,40 @@ func _open_pal(pal: Dictionary) -> void:
 		hud.open_choice(Friends.say("knocked_wait", {"name": name}), [["Take the knock back", func() -> void:
 			Visits.let_go(game.sim, pal)
 			_next = minf(_next, 1.0)
-			open_page()], ["Back", open_page]])
+			_back_to_list()], ["Back", _back_to_list]])
 		return
 	var about := Friends.say("pal_home" if Visits.is_home(pal, game.clock.now()) else "pal_out", {"name": name})
 	var fruit := Fruits.of_friend(pal)
 	if fruit != "":
 		about += " " + Friends.say("pal_fruit", {"fruit": str(game.content.plants[fruit].gift).capitalize()})
-	hud.open_parts([hud._line(about), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
-		hud._side_by_side([hud._answer("More", _open_pal_more.bind(pal), 18), hud._answer("Back", open_page, 18)], 2)], hud.close)
+	var parts := [hud._line(game.together._start_name(name)), hud._line(about, 17), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
+		hud._answer("Remove friend", _ask_remove.bind(pal, _open_pal.bind(pal)), 20)]
+	if Friends.is_typed(pal.name):
+		parts.append(hud._answer("Report this name", _report.bind(pal), 18))
+	hud.open_parts(parts + [hud._answer("Back", _back_to_list, 18)], hud.close)
 
 
-func _open_pal_more(pal: Dictionary, back := _open_pal.bind(pal)) -> void:
-	var name := called(pal)
-	var hud: Hud = game.hud
-	hud.open_choice(game.together._start_name(name), [["Stop being friends", func() -> void:
-		hud.open_choice(Friends.say("pal_stop", {"name": name}), [["Stop being friends", func() -> void:
-			copies.erase(int(pal.uid))
-			var here := _who_is_here()
-			for id: String in here.keys().filter(func(who: String) -> bool: return is_same(here[who], pal)):
-				game.together.pages.send_home(id, Meeting.KEY_CHANGES)
-			Visits.let_go(game.sim, pal)
-			_next = minf(_next, 1.0)
-			open_page()], ["Keep them", open_page]])]] + ([["Report this name", func() -> void: game.together.report([pal.name], open_page)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])
+func _report(pal: Dictionary) -> void:
+	game.together.report([pal.name], _back_to_list)
+
+
+## What is seldom needed with a friend who is standing here.
+func _open_pal_more(pal: Dictionary, back: Callable) -> void:
+	game.hud.open_choice(game.together._start_name(called(pal)), [["Remove friend", _ask_remove.bind(pal, back)]]
+		+ ([["Report this name", _report.bind(pal)]] if Friends.is_typed(pal.name) else []) + [["Back", back]])
+
+
+func _ask_remove(pal: Dictionary, back: Callable) -> void:
+	game.hud.open_choice(Friends.say("pal_stop", {"name": called(pal)}), [["Remove friend", func() -> void:
+		copies.erase(int(pal.uid))
+		_known.erase(int(pal.uid))
+		var here := _who_is_here()
+		for id: String in here.keys().filter(func(who: String) -> bool: return is_same(here[who], pal)):
+			game.together.pages.send_home(id, Meeting.KEY_CHANGES)
+		Visits.let_go(game.sim, pal)
+		game.save()
+		_next = minf(_next, 1.0)
+		_back_to_list()], ["Keep them", back]])
 
 
 ## A friend who is standing in my garden.
@@ -1095,7 +1176,7 @@ func _open_guest(id: String) -> void:
 		return
 	var name: String = together._card(id).name
 	game.hud.open_choice(together._start_name(Friends.say("with", {"names": together.called(id) + " is"})), [["Give a gift", together.giving.page._wrap_for.bind(id)], [Friends.say_in("swap", "do"), together.swapping.ask.bind(id)], ["Send them home", together.pages._ask_to_go.bind(id)]]
-		+ ([["More", func() -> void: _open_pal_more(here[id], _open_guest.bind(id))]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", open_page]])
+		+ ([["More", func() -> void: _open_pal_more(here[id], _open_guest.bind(id))]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", _back_to_list]])
 
 
 ## A parcel for a friend's garden, wrapped here. It goes with my next note to them.

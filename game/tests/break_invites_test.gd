@@ -182,7 +182,7 @@ func full_house() -> void:
 	await strangers()
 	made_up("ann", Visits.PLACES)
 	near("ann").invite()
-	await until(func() -> bool: return says("ann", "Twelve friends") or phones.ann.apple.said != "", "an answer", 900.0)
+	await until(func() -> bool: return says("ann", "fifty friends") or phones.ann.apple.said != "", "an answer", 900.0)
 	check(phones.ann.apple.said == "", "with no room nobody is invited")
 
 

@@ -49,8 +49,8 @@ const KNOCKS_FOR := 30.0 * 86400.0  ## Then I take my knock back, so that there 
 const LATEST := int(Friends.LATEST) + 1000000  ## Notes are numbered by the time or a little more. A larger number is nobody's.
 const LETTERS := "23456789BCDFGHJKLMNPQRSTVWXYZ"  ## No vowels, so no code is a word, and nothing that looks like something else.
 const LONG := 9  ## The last letter is worked out from the others, so a slip of the thumb is noticed.
-const PLACES := 12  ## The most friends.
-const SLOTS := 24  ## Places by each door. More than friends, as whoever was let go or turned away may leave their note standing.
+const PLACES := 50  ## The most friends. How many can be in one home at once is Party.MOST, which is Apple's number.
+const SLOTS := 100  ## Places by each door. More than friends, as whoever was let go or turned away may leave their note standing. Builds before 28 December 2026 read only the first 24.
 const PAGE := "https://teacuptide.com/visit"  ## Builds before 27 December 2026 made normiecore.github.io/teacuptide/visit.html, which sends people here.
 const OPENS := "teacuptide://visit/"
 const INVITE_LONG := 12
@@ -232,6 +232,15 @@ static func pals(sim: Sim) -> Array:
 ## Those who have let me in, or I them.
 static func friends(sim: Sim) -> Array:
 	return pals(sim).filter(func(p: Dictionary) -> bool: return not p.has("wait"))
+
+
+## As they stand in the list: whoever was home not long ago, the others by name, and those who haven't answered yet.
+static func in_order(sim: Sim, now: float) -> Array:
+	var out := pals(sim).map(func(p: Dictionary) -> Array: return [2 if p.has("wait") else 0 if is_home(p, now) else 1, called(sim, p), p])
+	out.sort_custom(func(a: Array, b: Array) -> bool:
+		var by_name: int = a[1].trim_prefix("the other ").naturalnocasecmp_to(b[1].trim_prefix("the other "))
+		return a[0] < b[0] if a[0] != b[0] else by_name < 0 if by_name != 0 else int(a[2].uid) < int(b[2].uid))
+	return out.map(func(a: Array) -> Dictionary: return a[2])
 
 
 static func find_pal(sim: Sim, code: String) -> Dictionary:
