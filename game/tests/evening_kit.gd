@@ -19,7 +19,11 @@ func ashore_for(id: String, change := Callable()) -> Pastime:
 	return pastime(id)
 
 
+## Somebody who came home with a giant in both arms sees it down the barnacle first. Nobody can go ashore during that.
 func go_ashore() -> void:
+	if not Fishing.giant(sim).is_empty():
+		await until(func() -> bool: return main.pastimes.is_on(), "the giant is taken to the barnacle", 20.0)
+		main.pastimes.now.back()
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "going ashore", 60.0)
 	await wait(1.0)
