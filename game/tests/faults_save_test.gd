@@ -564,6 +564,7 @@ func _lived_in() -> Dictionary:
 	GuestBook.leave(rules, 78, "n_pip", "crab", "", now - 80000.0)
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
+	h.friends.clay = Pottery.tidy({"makes": "bowl"})
 	h.patterns_new = ["log_stool"]
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
 		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],

@@ -179,6 +179,8 @@ func two_rods() -> void:
 	check(main.pastimes.named("fishing").go_to_nearest(), "Ann can fish too, with a friend there")
 	await until(func() -> bool: return main.pastimes.is_on(), "she does", 40.0)
 	await until(func() -> bool: return rods("ben")._out.get("ann", {}).get("s", "") == "out", "and Ben sees it")
+	await wait(2.0)
+	await picture("ann", "fishing_too")
 	for bad: Dictionary in [{}, {"s": "out"}, {"s": "out", "at": [1, "x", 2]}, {"s": "held", "at": [0, 0, 0], "f": 4, "d": "x", "cm": INF, "g": []}, {"s": 3, "at": [0, 0, 0]}]:
 		rods("ben").told("ann", "rod", bad)
 		rods("ben").step(0.02)

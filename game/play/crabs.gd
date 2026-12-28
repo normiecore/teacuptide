@@ -314,7 +314,7 @@ func _dress_beach(beach: Shore) -> void:
 
 ## Makes the shells lying in one part of the beach the ones that are rocking, looked for and met.
 func _turn_to(part: Shore) -> void:
-	if part == _part:
+	if part == _part or not _others.has(part):  # A friend's crab may have come to another beach a moment ago.
 		return
 	if shell:
 		(shell.get_node("star") as Node3D).visible = false

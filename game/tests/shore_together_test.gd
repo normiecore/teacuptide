@@ -93,10 +93,11 @@ func all_three() -> void:
 	phones.cat.main.together.away.go_down()
 	await until(func() -> bool: return is_ashore("cat"), "Cat goes down", 40.0)
 	await until(func() -> bool: return ["ann", "ben", "cat"].all(func(a: String) -> bool: return ["ann", "ben", "cat"].all(func(b: String) -> bool: return a == b or side_by_side(a, b))), "three on the beach, and each sees the other two")
+	await until(func() -> bool:
+		var tiles := ["ann", "ben", "cat"].map(func(w: String) -> Vector2i: return phones[w].main.walker.tile)
+		return tiles[0] != tiles[1] and tiles[1] != tiles[2] and tiles[0] != tiles[2], "nobody stands in anybody", 6.0)
 	await wait(1.0)
 	await picture("cat", "three")
-	var tiles := ["ann", "ben", "cat"].map(func(w: String) -> Vector2i: return phones[w].main.walker.tile)
-	check(tiles[0] != tiles[1] and tiles[1] != tiles[2] and tiles[0] != tiles[2], "nobody stands in anybody: %s" % [tiles])
 
 
 ## Ann goes home, and the other two stay.

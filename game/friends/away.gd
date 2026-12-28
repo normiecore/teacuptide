@@ -359,6 +359,7 @@ func step(dt: float) -> void:
 	if game.shore:
 		game.crabs.step(dt)
 		game.shore.animate(game.time(), dt, game.person.position)
+		game.stories.see_in(dt)
 	else:
 		last_tile = game.walker.tile
 		game.crabs._play_notes(dt)
@@ -366,20 +367,21 @@ func step(dt: float) -> void:
 	var walker: Walker = game.walker
 	_look_after_beach()
 	game.pastimes.step_away(dt)
+	game.quiet.step_away(dt)
 	var down: bool = game.shore != null
 	pals.step(game.time(), dt, {"person": game.person.position if not down else Vector3(99, 0, 99), "tile": walker.tile if not down else Vector2i(-99, 0), "ahead": walker.way_ahead() if not down else {}, "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
-	look.set_lamps(home.lamps(), game.view.middle())
+	look.set_lamps(home.lamps() + game.shore_lamps(sim), game.view.middle())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
 	game.hud.way_home.says = game.words.steps.climb_up if game.shore else game.words.steps.go_home
-	game.surroundings.step(dt, game.shore.place if game.shore else "sea", light(), sim.is_walking())
+	game.surroundings.step(dt, game.ashore.part().place if game.shore else "sea", light(), sim.is_walking())
 
 
 # --- Their beach --------------------------------------------------------------------------------------------------
@@ -477,11 +479,23 @@ func _stand_on_beach(by_host := false) -> void:
 		at = game.together.company.people[party.host].goal
 	_find_crabs()
 	game.crabs._leave_beach()
-	_step_onto(beach(), at, beach().at, beach().can_walk)
+	_step_onto(beach(), _beside_the_others(at), beach().at, beach().can_walk)
 	game.shore = beach()
 	beach().set_far(false)
 	walked_in = Shore.part_at(beach().place, at.y)
 	walked_in = "" if walked_in == beach().place else walked_in
+
+
+## The nearest tile to one where nobody stands yet.
+func _beside_the_others(at: Vector2i) -> Vector2i:
+	var there: Array = game.together.company.people.values().filter(func(g: Company.Guest) -> bool: return g.place == Together.BEACH).map(func(g: Company.Guest) -> Vector2i: return g.goal)
+	for r in 4:
+		for x in range(-r, r + 1):
+			for y in range(-r, r + 1):
+				var tile := at + Vector2i(x, y)
+				if maxi(absi(x), absi(y)) == r and tile not in there and beach().can_walk(tile):
+					return tile
+	return at
 
 
 func _is_down() -> void:
