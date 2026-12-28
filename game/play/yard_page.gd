@@ -11,6 +11,7 @@ extends Control
 signal done
 signal go(times: int)
 signal back
+signal no_more  ## More was asked for than it can be filled with.
 signal swap  ## To the other thing that it takes.
 signal make(id: String)
 signal make_pack
@@ -208,7 +209,11 @@ func _do(what: String) -> void:
 		"details": details.emit(chosen)
 		"swap": swap.emit()
 		"less": times = maxi(1, times - 1)
-		"more": times = clampi(times + 1, 1, maxi(1, could))
+		"more":
+			if times < could:
+				times += 1
+			else:
+				no_more.emit()
 		"button":
 			if not is_machine():
 				if next.get("known", false):
@@ -262,7 +267,7 @@ func _draw_machine() -> void:
 	var goes_in := n * int(takes.takes)
 	var there := int(counts.get(takes.from, 0))
 	var enough := inside > 0 or there >= goes_in
-	_stuff(takes.from, middle - Vector2(apart, 0), str(goes_in) if inside > 0 else "%d of %d" % [goes_in, there], enough)
+	_stuff(takes.from, middle - Vector2(apart, 0), str(goes_in) if inside > 0 else (said.yours as String).format({"n": goes_in, "have": there}) if enough else "%d of %d" % [there, goes_in], enough)
 	_stuff(one.to, middle + Vector2(apart, 0), str(n * int(one.gives)), true)
 	var tip := middle + Vector2(13, -9)
 	draw_line(tip - Vector2(26, 0), tip, CREAM, 3.0, true)

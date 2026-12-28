@@ -9,6 +9,7 @@ func play() -> void:
 	machine_rules()
 	order_rules()
 	await by_hand()
+	await says_how_many()
 
 
 func fresh() -> Sim:
@@ -242,3 +243,33 @@ func by_hand() -> void:
 	var lit: bool = sim.is_on(arch)
 	await tap_thing("brick_arch", Vector3(-1.05, 0.5, 0))
 	check(sim.is_on(arch) != lit, "the lamp in the arch is switched")
+
+
+## With two pieces of wood only one plank can be sawn, and the page says that it is the wood, and not the saw.
+func says_how_many() -> void:
+	for made: String in ["planks", "bricks", "rope"]:
+		sim.mark_seen("made:" + made)
+	for each: Array in [["saw_bench", "driftwood", 2, "2 pieces of wood", "16", 16], ["kiln", "clay", 1, "1 lump of clay", "8", 8], ["rope_walk", "fibre", 3, "3 bundles of long grass", "6", 6]]:
+		sim.state.home.items = []
+		sim.state.home.plants = []
+		main.home.refresh()
+		var machine := put(each[0], Vector2i(1, 2))
+		sim.state.bag.materials[each[1]] = each[2]
+		var yard: Variant = main.furniture.sets.yard
+		yard._at_machine(machine)
+		check(page() != null and page().times == 1 and page().help.contains(each[3]) and page().help.contains(each[4]), "%s says what there is and what fits: %s" % [each[0], page().help])
+		page().help = ""
+		page()._do("more")
+		check(page().times == 1 and page().help.contains(each[3]), "and so it does when more is asked for: %s" % page().help)
+		if each[0] == "saw_bench":
+			await wait(1.0)
+			await picture("saw_two_pieces")
+		yard._close()
+		sim.state.bag.materials[each[1]] = 40
+		yard._at_machine(machine)
+		for i in 9:
+			page()._do("more")
+		check(page().help.contains(str(each[5]) + " "), "%s says when it is full: %s" % [each[0], page().help])
+		check(page().help.contains("next part") == (each[0] == "rope_walk"), "only what is still being built can take more later")
+		yard._close()
+	await wait(0.5)
