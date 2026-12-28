@@ -36,13 +36,14 @@ func only_real_things() -> void:
 		kept.append_array(pocket.things)
 	for id: String in main.content.outside.things:
 		check(id in kept and not main.content.objects[id].get("found", false), "%s is something that can be made" % id)
+		check(not main.content.is_planter(id) or main.content.objects[id].has("stages"), "%s doesn't hold a plant, or is too large for a room" % id)
 	await process_frame
 
 
 func out_in_the_garden() -> void:
 	sim.state.bag.materials = {"driftwood": 90, "stone": 90, "fibre": 90}
 	sim.mark_seen("made")
-	for id: String in ["floor_lamp", "candle_jars", "shell_lamp", "bed", "deck", "tea_tray"]:
+	for id: String in ["floor_lamp", "candle_jars", "shell_lamp", "bed", "deck", "tea_tray", "trough", "hanging_garden"]:
 		sim.state.patterns_utc[id] = main.clock.now()
 	main.ideas_on = false
 	check("lantern" in look_in("light") and "candle_jars" in lies(), "in the garden everything lies with its kind: %s" % [lies()])
@@ -59,6 +60,7 @@ func inside() -> void:
 	await picture("light")
 	look_in("indoors")
 	check("rug" in lies() and "pot" in lies() and "ground" not in pages() and "garden" not in pages(), "with the rugs and pots: %s" % [pages()])
+	check("trough" in lies() and "hanging_garden" in lies(), "and whatever else holds a plant: %s" % [lies()])
 	check("bed" in lies() and "hut" not in lies(), "no house inside a house: %s" % [lies()])
 	await picture("indoors")
 	check("fence" in look_in("outside") and "lantern" in lies() and "candle_jars" not in lies(), "the rest is in one place: %s" % [lies()])
