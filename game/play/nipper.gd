@@ -852,6 +852,10 @@ func ask(line := false, chosen := false) -> void:
 		elif idea.at == "line":
 			game.residents.talk_next()
 			return
+		elif idea.id == "bench" and not game.rooms.on():  # Straight to it, ready to make.
+			game.furniture.sets.craft.go_and_make(int(idea.uid), idea.job, idea.of)
+			game.sound.play("chirp")
+			return
 		elif idea.at == "build":
 			game.build.open()
 			opened = true

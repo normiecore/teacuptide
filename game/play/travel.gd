@@ -28,6 +28,7 @@ var _level := 0.0  ## Height of the seat, for the view.
 var _felt := 0.0  ## Seconds left of looking round at whoever just touched it.
 var _felt_visit := 0  ## The visit in which it last had something said about that.
 var _not_now := 0  ## The visit in which somebody would rather sit than give it something.
+var _asked := 0  ## Goes up with every trip that is asked for from a beach, so that only the last one goes on.
 var _run := 0  ## Goes up when the player leaves the seat, so that what was going on there knows to stop.
 
 
@@ -193,7 +194,9 @@ func pose(dt: float) -> void:
 		crab.look_at_point(Landmarks.point(going_to, 14.0), 0.3)
 		return
 	crab.rise = move_toward(crab.rise, float(game.sim.is_standing(game.clock.now())), dt * 1.25)
-	if seated:
+	if facing_it:  # It has asked, and waits.
+		crab.look_at_point(game.view.global_position, 0.3)
+	elif seated:
 		# It looks where you look. Leave it alone and its eyes drift back to what it wants.
 		var there := in_view(0.30)
 		var minds := untouched > 4.5
@@ -253,7 +256,7 @@ func _keep_to_coast(dt: float) -> void:
 
 
 func _name_places(dt: float) -> void:
-	var there := in_view(0.24) if seated and _sweep <= 0.0 else ""
+	var there := in_view(0.24) if seated and _sweep <= 0.0 and not facing_it else ""
 	if going() != "" and seated:
 		there = ""
 		var d: Vector3 = Landmarks.point(going(), 0.0) - game.view.global_position
@@ -292,17 +295,22 @@ func go_and_show(p: String, to := "", then := Callable()) -> void:
 			_show(p, to, then))
 
 
-## Off to any place, from wherever they are: along the coast, down to this beach, or on foot from it. Lists, pages and
-## whatever else names a place all come here. `then` is called once they stand there. Returns false, and does nothing, when
-## it can't be done from where they are: on another beach, or while the crab is walking.
+## Off to any place, from wherever they are: along the coast, down to this beach, on foot from it, or up from it and along
+## the coast to another one. Lists, pages and whatever else names a place all come here, and none of them asks first: from a
+## beach the crab does, once they sit in front of it. `then` is called once they stand there. Returns false, and does
+## nothing, when it can't be done from where they are: while the crab is walking, on a visit, or for a beach it can't be asked
+## for yet.
 func go_to_place(to: String, then := Callable()) -> bool:
 	var stop: String = game.content.landing_of(to)
-	if stop == "" or busy or going() != "":
+	if stop == "" or busy or going() != "" or game.together.away.on() or stop != place() and stop not in game.sim.can_go():
 		return false
 	if game.sim.ashore:
-		if stop != place() or game.mode != game.Mode.SHORE:
+		if game.mode != game.Mode.SHORE:
 			return false
-		game.ashore.walk_on(to, then)
+		if stop == place():
+			game.ashore.walk_on(to, then)
+		else:
+			_up_and_ask(stop, to, then)
 	elif stop == place():
 		further = to
 		_then = then
@@ -312,6 +320,51 @@ func go_to_place(to: String, then := Callable()) -> bool:
 	else:
 		go_and_show(stop, to, then)
 	return true
+
+
+## Back to the crab and into the front seat, and there it asks. Whatever they do for themselves on the way calls it off.
+func _up_and_ask(stop: String, to: String, then: Callable) -> void:
+	_asked += 1
+	var mine := _asked
+	var up := [false]
+	var climb := func() -> void:
+		await game.ashore.walk_home()
+		up[0] = true
+	climb.call()
+	while not up[0] and game.mode != game.Mode.HOME:  # Its last seconds are only the crab settling.
+		await get_tree().process_frame
+	while mine == _asked and game.mode == game.Mode.HOME and game.hud.is_open():  # Somebody had something to say first.
+		await get_tree().process_frame
+	if mine != _asked or game.shore != null or game.mode != game.Mode.HOME or game.walker.is_walking() or going() != "":
+		return
+	go(func() -> void:
+		_sweep = 0.0
+		var run := _run
+		busy = true
+		_face_it(0.6)
+		game.crab.look_at_point(game.view.global_position, 2.0)
+		await _wait(1.6)  # Until the view has melted in, and it looks at them.
+		if run != _run:
+			return
+		busy = false
+		if going() == "":
+			_ask(stop, to, then)
+		else:
+			facing_it = false)
+
+
+func _ask(stop: String, to: String, then: Callable) -> void:
+	var lines: Dictionary = game.words.steps
+	var no := func() -> void:
+		game.hud.close()
+		facing_it = false
+	game.hud.open_choice((lines.sure as String).format({"place": game.content.place_in(to)}), [
+		[lines.set_off, func() -> void:
+			game.hud.close()
+			facing_it = false
+			if seated and not busy and going() == "":
+				_show(stop, to, then)],
+		[lines.present.stay, no]], no)
 
 
 ## Walk to the front edge and sit down between its eyes.

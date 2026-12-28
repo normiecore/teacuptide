@@ -186,9 +186,15 @@ var PAGES := {
 	"code": func() -> void: main.together._ask_code("code", ""),
 	"card": func() -> void: main.cards.open("grass_tree"),
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
-	"ideas": func() -> void:
-		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
-		main._touch_note("line"),
+	"card_material": func() -> void: main.cards.open("driftwood"),
+	"card_thing": func() -> void: main.cards.open("small_pond"),
+	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
+		main.sim.state.patterns_utc.erase("kiln")
+		main.cards.open("kiln"),
+	"ideas": func() -> void:  # The tray from the arrow at the end of the line at the top.
+		main.hud.note.shown = main.nipper._row(main.nipper.idea)  # It may not have slid in yet, and then there is nothing to unroll.
+		main.hud.note.there = 1.0
+		main._touch_note(GuideNote.MORE),
 	"build_on": func() -> void:
 		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
 		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}
@@ -267,19 +273,28 @@ var PAGES := {
 		main.satchel.open("making", "cottage")
 		main.satchel._tell(main.hud.cloth.things[main.hud.cloth.chosen]),
 	"bench_made": func() -> void:
-		var sim: Sim = main.sim
-		var at: int = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
-		if at < 0:  # In place of the driftwood bench, which is as large.
-			at = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
-			sim.state.home.items[at].id = "workbench"
-			main.home.refresh()
-		sim.state.bag.materials.glass = 24
+		main.sim.state.bag.materials.glass = 24
 		var craft: Node = main.furniture.sets.craft
 		main.walker.stop()
-		craft._to_bench(int(sim.state.home.items[at].uid))
+		craft._to_bench(int(_bench().uid))
 		craft.making.choose("glasshouse")
 		craft.making.changed.emit()
 		craft.making.made.emit(),
+	"bench_flowers": func() -> void:
+		main.sim.state.unfold.known.flowers = main.clock.now()
+		main.sim.state.bag.gifts.pigface = 5
+		main.sim.state.bag.stored_items.append({"id": "clay_pot", "from_place": "long_sand", "skin": null})
+		main.walker.stop()
+		var flowers: FlowerBench = main.furniture.sets.craft.flowers
+		flowers.begin(int(_bench().uid), {}, main.furniture.sets.craft._jobs(_bench())),
+	"storehouse": func() -> void:
+		var store := Carry.where(main.sim, Carry.STORE)
+		if store.is_empty():  # In place of the workbench.
+			store = _bench()
+			store.id = Carry.STORE
+			main.home.refresh()
+		main.walker.stop()
+		main.furniture.sets.yard._shelves(store, "stone"),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -292,6 +307,17 @@ var PAGES := {
 }
 var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+## The workbench, in place of the driftwood bench if there is none, which is as large.
+func _bench() -> Dictionary:
+	var items: Array = main.sim.state.home.items
+	var at: int = items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
+	if at < 0:
+		at = items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
+		items[at].id = "workbench"
+		main.home.refresh()
+	return items[at]
 
 
 ## Sitting between its eyes and asked where to, with this many places seen behind each beach.
@@ -464,6 +490,10 @@ func _turn_to(page: String) -> void:
 	main.build.close()
 	if main.furniture.sets.craft.making != null:
 		main.furniture.sets.craft._leave_bench()
+	if main.furniture.sets.craft.flowers.page != null:
+		main.furniture.sets.craft.flowers.leave()
+	if main.furniture.sets.yard.page != null:
+		main.furniture.sets.yard._close()
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()
@@ -480,6 +510,21 @@ func _turn_to(page: String) -> void:
 
 
 # --- What can be told without looking ----------------------------------------------------------------------------------
+
+
+## Whether it lies in a row that slides sideways, where the rest is meant to be past the edge.
+func _slides_sideways(c: Control) -> bool:
+	var up := c.get_parent()
+	while up is Control:
+		if up is ScrollContainer and up.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and up.get_global_rect().end.x <= root.get_viewport().get_visible_rect().size.x + 1.0:
+			return true
+		up = up.get_parent()
+	return false
+
+
+## A count at the end of a row that begins with the name of what is counted says of what.
+func _is_named(count: Label) -> bool:
+	return count.get_parent() is HBoxContainer and count.get_parent().get_children().slice(0, count.get_index()).any(func(c: Node) -> bool: return c is Label and c.text != "")
 
 
 ## Words that don't fit, lie over each other or are too small, and buttons that are hard to reach. What is drawn by hand
@@ -504,7 +549,7 @@ func look_at(top: Node) -> PackedStringArray:
 			continue
 		var name_ := '"%s"' % text.left(40).replace("\n", " ")
 		var scrolls := seen.size.y < room.y - 1.0
-		if box.position.x < -1.0 or box.end.x > room.x + 1.0:
+		if (box.position.x < -1.0 or box.end.x > room.x + 1.0) and not _slides_sideways(c):
 			out.append("%s runs off the side" % name_)
 		if not scrolls and (box.position.y < clear.x - 1.0 and c is Button or box.position.y < clear.x - 8.0):
 			out.append("%s is under the notch (%d)" % [name_, box.position.y])
@@ -533,7 +578,7 @@ func look_at(top: Node) -> PackedStringArray:
 	for c in words:
 		if c is Label:
 			said[c.text] = int(said.get(c.text, 0)) + 1
-			if _bare.search(c.text):
+			if _bare.search(c.text) and not _is_named(c):
 				out.append("\"%s\" doesn't say of what" % c.text)
 	for text: String in said:
 		if said[text] > 2 and text.contains(" ") and not TRUE_OF_EACH.any(func(start: String) -> bool: return text.begins_with(start)):
