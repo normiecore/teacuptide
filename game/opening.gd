@@ -202,6 +202,7 @@ const TOGETHER := [
 	preload("res://look/gather.gd"),
 	preload("res://look/join.gd"),
 	preload("res://look/landmarks.gd"),
+	preload("res://look/lamp_light.gd"),
 	preload("res://look/look.gd"),
 	preload("res://look/melt.gd"),
 	preload("res://look/mesh_kit.gd"),

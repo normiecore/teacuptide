@@ -1234,7 +1234,7 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "signs": {"for": "Good for", "young": "What it is good for shows here once it has grown.", "none": "Nothing it is good for has come up yet. When something does, it shows here.", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
   "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "dry": "dry it on the rack", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],

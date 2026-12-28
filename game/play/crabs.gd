@@ -596,12 +596,21 @@ func is_touched(at: Vector2, within: float) -> bool:
 	return _pal_at(at, within) != null
 
 
+const WIDE := 0.30  ## Metres from the middle of a crab to its claws, for one of full size,
+const LEAST := 16.0  ## and how near in points a touch may always be, however far off it is.
+
+
 ## Whether a touch at home was for one of them. `thing` is what else is under the finger.
 func tap_home(at: Vector2, thing: Dictionary) -> bool:
 	if _scene:
 		_hurry = true
 		return true
 	var within := 30.0
+	if thing.is_empty():  # Ground all round it. Only a touch on the crab itself is for the crab, or nobody could walk past a few of them.
+		var near := _pal_at(at, within)
+		if near:
+			var side: Vector3 = game.view.global_basis.x * WIDE * near.size()
+			within = clampf(game.view.unproject_position(near.middle()).distance_to(game.view.unproject_position(near.middle() + side)), LEAST, within)
 	if not thing.is_empty() and game.home.things.has(int(thing.uid)):
 		within = minf(within, game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.25, 0), at))
 	var p := _pal_at(at, within)

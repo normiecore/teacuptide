@@ -12,6 +12,8 @@ var _hidden := []
 var _number := 0
 var _going := false
 var _by_side := false  ## They go through the door to the drawn room beside, and not through the front door.
+const SHORT := 15.0  ## Seconds inside that were no visit.
+var _came := 0.0  ## When they went in.
 var _turns := 0  ## Goes up each time it is said that they are outside, so that nobody goes in after all.
 var _missed := []  ## What happened outside meanwhile, to be told at the door.
 
@@ -157,6 +159,7 @@ func _put_up(uid: int, n: int) -> void:
 	game.arrange.clear()
 	game.furniture.finish()
 	_house = uid
+	_came = game.time()
 	_missed.clear()
 	_garden = game.home
 	_hidden.clear()
@@ -282,7 +285,8 @@ func out_now(by_side := false) -> void:
 	game.walker.enter(game.free_tile_near(step if joined.is_empty() else joined[0]), game.home.tile_middle, game.open_at_home)
 	if not house.is_empty():
 		game.person.rotation.y = -int(house.turn) * PI * 0.5 if joined.is_empty() else atan2(-Rims.SIDES[joined[1]].x, -Rims.SIDES[joined[1]].y)
-		game.hands.keep_warm(int(house.uid))  # A touch on it goes in, so this is where it can be turned or put away.
+		if game.time() - _came < SHORT:  # A touch on it goes in, so somebody who wanted to turn it or put it away comes straight out again, and here is how. After a while inside it would only be in the way.
+			game.hands.keep_warm(int(house.uid))
 	_tell_friends()  # Before the room goes, so that nobody goes with it.
 	was.queue_free()
 	game.housemates.follow_out()
