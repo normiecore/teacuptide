@@ -579,6 +579,11 @@ func _slides_sideways(c: Control) -> bool:
 	return false
 
 
+## A count at the end of a row that begins with the name of what is counted says of what.
+func _is_named(count: Label) -> bool:
+	return count.get_parent() is HBoxContainer and count.get_parent().get_children().slice(0, count.get_index()).any(func(c: Node) -> bool: return c is Label and c.text != "")
+
+
 ## Words that don't fit, lie over each other or are too small, and buttons that are hard to reach. What is drawn by hand
 ## has no words to ask about, so the pictures still have to be looked at.
 func look_at(top: Node) -> PackedStringArray:
@@ -630,7 +635,7 @@ func look_at(top: Node) -> PackedStringArray:
 	for c in words:
 		if c is Label:
 			said[c.text] = int(said.get(c.text, 0)) + 1
-			if _bare.search(c.text):
+			if _bare.search(c.text) and not _is_named(c):
 				out.append("\"%s\" doesn't say of what" % c.text)
 	for text: String in said:
 		if said[text] > 2 and text.contains(" ") and not TRUE_OF_EACH.any(func(start: String) -> bool: return text.begins_with(start)):
