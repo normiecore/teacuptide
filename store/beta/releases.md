@@ -20,6 +20,7 @@ page is not about it.
 - Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
 - The saw, the kiln and the rope walk say how much goes in at once.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
+- People have more to say in a day. Lie down to sleep until morning.
 
 ## 20261227.1215
 

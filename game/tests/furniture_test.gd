@@ -87,37 +87,37 @@ func test_colours() -> void:
 		check(changed > plain.size() * 0.02, "a flower changes the colour of %s (%d of %d points)" % [id, changed, plain.size()])
 
 
-## Somebody who comes once a day and does everything there is to do is never given more than two things in a day.
+## What has a "day" comes in that order, one at a time, one for every three things made, sewn, cooked or heard. Days alone bring
+## nothing, and doing everything at once brings no heap.
 func test_pace() -> void:
 	var sim := Sim.new(content, 5)
 	sim.start_new(START)
 	check(Patterns.days_played(sim) == 1, "the first day is a day")
-	var a_day := {}
-	for day in 60:
-		var now := START + day * DAY
-		if day:
-			sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), now)
-		for id: String in content.objects:  # Everything asked for by what is waiting has happened.
-			sim._event("made", id, now)
-		for place: String in content.places:
-			sim.state.places.get_or_add(place, {"visits": 1, "refills_utc": now, "spots": []}).visits = 1
-		for i in 40:
-			sim.tick(now + i)
+	var row := func() -> Array: return sim.state.patterns_utc.keys().filter(func(id: String) -> bool: return content.objects.get(id, {}).has("day"))
+	for day in range(1, 9):
+		sim.resume(SaveFile.decode(SaveFile.encode(sim.state)), START + day * DAY)
+		sim.tick(START + day * DAY + 1.0)
 		check(Patterns.days_played(sim) == day + 1, "day %d is counted" % (day + 1))
-		for id: String in sim.state.patterns_utc:
-			if content.objects.get(id, {}).has("day") and float(sim.state.patterns_utc[id]) >= now:
-				a_day.get_or_add(day + 1, []).append(id)
-	for day: int in a_day:
-		check(a_day[day].size() <= Patterns.TWO, "at most two new things on day %d: %s" % [day, a_day[day]])
-		for id: String in a_day[day]:
-			check(int(content.objects[id].day) <= day, "%s waits for day %d" % [id, int(content.objects[id].day)])
+	check(row.call().size() <= Patterns.done(sim) / Patterns.EACH, "and days by themselves bring nothing: %s" % [row.call()])
+	for id: String in content.objects:  # Everything asked for by what is waiting has happened.
+		sim._event("made", id, START + 9 * DAY)
+	for place: String in content.places:
+		sim.state.places.get_or_add(place, {"visits": 1, "refills_utc": START, "spots": []}).visits = 1
+	var now := START + 9 * DAY
+	var last: Array = row.call()
+	var most := 0
+	for i in 1200:
+		now += 60.0
+		sim.tick(now)
+		most = maxi(most, row.call().size() - last.size())
+		last = row.call()
+	check(most == 1, "never two at once: %d" % most)
+	check(last.size() > 40, "and nobody who does things waits for a date: %d of %d" % [last.size(), content.by_day().size()])
 	var left := content.by_day().filter(func(id: String) -> bool: return not sim.state.patterns_utc.has(id))
-	print("        new things by day: ", a_day)
 	print("        not reached by this test: ", left)
-	check(a_day.is_empty() or a_day.keys().max() <= 45, "everything with a day has come by the forty-fifth: %s" % [a_day.keys().max() if not a_day.is_empty() else 0])
 
 
-## A home from before any of this gets a handful, and nothing it could make is taken away.
+## A home from before any of this goes on from where it was, and nothing it could make is taken away.
 func test_older_home() -> void:
 	var sim := Sim.new(content, 5)
 	var old := SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
@@ -126,7 +126,17 @@ func test_older_home() -> void:
 	for id: String in before:
 		check(Patterns.knows(sim, id) or Patterns.waits(content.objects[id]), "%s can still be made" % id)
 	var got: Array = sim.state.patterns_utc.keys().filter(func(id: String) -> bool: return content.objects.get(id, {}).has("day"))
-	check(got.size() <= Patterns.HANDFUL, "an older home gets a handful at first: %s" % [got])
+	check(got.size() <= 1, "and new things still come one at a time: %s" % [got])
+	for id: String in content.by_day().slice(0, 40):  # Forty of them came with the days, and it had done far less than that takes now.
+		sim.state.patterns_utc[id] = 1.0
+	sim.state.patterns_days.erase("ahead")
+	var now: float = float(sim.state.last_seen_utc) + DAY
+	sim.tick(now)
+	var had: int = sim.state.patterns_utc.size()
+	for id: String in content.objects.keys().filter(func(o: String) -> bool: return not Deeds.met(sim, [{"made": o}])).slice(0, Patterns.EACH):
+		sim._event("made", id, now)
+	sim.tick(now + 3600.0)
+	check(sim.state.patterns_utc.size() > had, "a home that was given more than it had done isn't kept waiting for the next")
 
 
 ## Whatever is planted in a trough goes where the trough goes, whichever way it is turned.
