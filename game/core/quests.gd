@@ -10,10 +10,12 @@ extends RefCounted
 ##   plain  exactly what to touch
 ##   go     only where the way there gives nothing away: what the button that walks there says from the start
 ## Chores, the first minutes and how to do things have no "plain", and are said outright. Which part of a story an idea is
-## comes from data/tasks.json (Tasks.story_of). Its page is ui/quest_page.gd, and how far somebody has been helped is in Nipper.
+## comes from data/tasks.json (Tasks.story_of). It is read about in the list (ui/hope_page.gd), and how far somebody has been helped is in Nipper.
 ##
-## The other kind is somebody's need that takes some making: a favour with "need", "why" and "steps" in data/favours.json. It has
-## the same page, with every step on it, because what to do is no secret there. Whatever lists such steps gets them from steps().
+## The other kind is somebody's need that takes some making: a favour with "need", "why" and "steps" in data/favours.json. It
+## stands in the same list, with every step under it, because what to do is no secret there. The steps come from steps().
+##
+## What the player picked to make, and more room for it, are steps under one heading of their own (home).
 
 enum Help { NONE, HINT, SHOWN, TOLD }  ## Nothing yet, the hint, Nipper stands by it, and exactly how.
 
@@ -59,3 +61,65 @@ static func steps(sim: Sim, favour: String) -> Array:
 		var optional: bool = s.get("optional", false)
 		return {"words": s.words, "for": s.get("for", ""), "done": Deeds.met(sim, s.done) or over and not optional, "have": Deeds.count(sim, want) if need > 1 else 0,
 			"need": need if need > 1 else 0, "card": s.get("card", ""), "optional": optional})
+
+
+# --- What the player picked for the home ------------------------------------------------------------------------------
+
+
+const HOME := "home_quest"  ## The id of the heading they stand under.
+const MAKING := ["craft", "site", "knit", "terrace", "ledge"]
+const MAKING_OF := ["stage_", "link_", "cross_", "fruit_"]  ## What the ids of the others begin with.
+
+
+static func is_for_home(task: Dictionary) -> bool:
+	return task.place == Tasks.HOME and not task.done and (task.id in MAKING or MAKING_OF.any(func(p: String) -> bool: return task.id.begins_with(p)))
+
+
+## One task out of all of those, each of them a step with what it is still short of, or {} if there are none. `of` in a step is
+## the task it was.
+static func home(words: Dictionary, open: Array) -> Dictionary:
+	var steps := []
+	for task: Dictionary in open:
+		if is_for_home(task):
+			var card: String = task.pin.trim_prefix("craft:") if task.pin.begins_with("craft:") else ""
+			steps.append({"text": task.title, "for": short_of(task), "done": false, "idea": "", "have": 0, "need": 0, "card": card, "of": task})
+	if steps.is_empty():
+		return {}
+	return {"id": HOME, "place": Tasks.HOME, "kind": "make", "title": words.mind.home_quest, "note": "", "steps": steps, "when": 0.0, "pin": "", "done": false}
+
+
+## What a task still wants, in a few words that say of what: "Driftwood 1 of 3, stone 0 of 2".
+static func short_of(task: Dictionary) -> String:
+	var counted: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and int(s.need) > 0)
+	if counted.is_empty():
+		var next := Tasks.next_step(task)
+		return next.text if not next.is_empty() and next.text != task.title else ""
+	var out := PackedStringArray()
+	for s: Dictionary in counted.slice(0, 3):
+		out.append("%s %d of %d" % [s.text if out.is_empty() else s.text.left(1).to_lower() + s.text.substr(1), s.have, s.need])
+	return ", ".join(out)
+
+
+# --- Whose it is ------------------------------------------------------------------------------------------------------
+
+
+## Whose face stands beside a task, as in ui/faces.gd, or "" for its sign. Nobody's is shown before they have been met.
+static func face(sim: Sim, task: Dictionary) -> String:
+	var id: String = task.id
+	if Favours.all().has(id):
+		return "folk:" + str(Favours.all()[id].who)
+	if task.get("who", "") != "":
+		var one: String = task.who.get_slice(":", 1)
+		return task.who if (Folk.is_known(sim, one) if task.who.begins_with("folk:") else Named.is_met(sim, one)) else ""
+	if id.begins_with("news_") or id.begins_with("do_"):
+		return "named:" + id.get_slice("_", 1)
+	if id.begins_with("kin_") or id.begins_with("young_"):
+		var uid := id.get_slice("_", 1).to_int()
+		return "kin:%d" % uid if Kin.by_uid(sim, uid).get("met", false) or Kin.by_uid(sim, uid).get("from", "") == "born" else ""
+	if id.begins_with("animal_"):
+		var animal := id.trim_prefix("animal_")
+		return "skin:" + str(NameCard.SKIN.get(animal, animal)) if Guide.met(sim, animal) else ""
+	for kind: String in ["craft:", "build:", "stage:"]:
+		if task.pin.begins_with(kind):
+			return "thing:" + task.pin.trim_prefix(kind)
+	return ""

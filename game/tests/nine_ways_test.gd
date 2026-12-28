@@ -30,9 +30,7 @@ func case_a_favour_that_is_ready_leads_there() -> void:
 	check(_bun_way().beside.answer == main.words.hopes.let_go, "one that is at the top already can be let go of")
 	sim.state.hope = ""
 	main.hopes.open_page()
-	main.hopes.page._unrolled = "f_bun"
-	main.hopes.page._lay(false)
-	main.hopes.page._bring_up()
+	main.hopes.page.unroll("f_bun")
 	await wait(0.6)
 	check(button(main.words.mind.keep) != null, "both are on the page")
 	await press("Go to Bartle")

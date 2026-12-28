@@ -53,7 +53,7 @@ func _initialize() -> void:
 
 ## Or a page that can't be opened from here would pass by not being there.
 func _is_out() -> bool:
-	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.hud.note.open or main.postcards.is_open() \
+	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.postcards.is_open() \
 			or is_instance_valid(main.hud._reading) or main.hud.toast_text() != ""
 
 

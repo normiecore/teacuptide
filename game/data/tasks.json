@@ -1,5 +1,5 @@
 {
- "note": "What there is to do at each place, step by step, for the page In mind. Ids are permanent. 'after' is when a task or a step has been heard of and 'done' is what settles it, both in the language of core/deeds.gd, with {\"twice\": place} for a second time ashore there. A step that nobody has heard of yet is never shown or counted. 'idea' is the guide's idea (words.json, 'guide') that shows the way. Hidden spots never go in here.",
+ "note": "What there is to do at each place, step by step, for the page In mind. Ids are permanent. 'after' is when a task or a step has been heard of and 'done' is what settles it, both in the language of core/deeds.gd, with {\"twice\": place} for a second time ashore there. A step that nobody has heard of yet is never shown or counted. 'idea' is the guide's idea (words.json, 'guide') that shows the way. 'who' is whose it is, for the face beside it. Hidden spots never go in here.",
  "tasks": [
   {"id": "ring", "place": "long_sand", "kind": "find", "title": "The buried hut", "early": "The ring of shells", "after": [{"been": "long_sand"}], "steps": [
    {"text": "Look at the ring of shells", "done": {"secret": "s_teapot"}, "idea": "ring"},
@@ -8,7 +8,7 @@
    {"text": "Look at what was left in there", "after": [{"seen": "hut"}], "done": {"seen": "told:hut"}, "idea": "hut"}]},
   {"id": "fence", "place": "long_sand", "kind": "go", "title": "Behind the beach", "after": [{"been": "long_sand"}, {"seen": "made"}], "steps": [
    {"text": "Go through the gap in the old fence", "done": {"been": "dunes"}, "idea": "dunes"}]},
-  {"id": "landing", "place": "river_mouth", "kind": "meet", "title": "The old landing", "after": [{"been": "river_mouth"}], "steps": [
+  {"id": "landing", "who": "folk:bartle", "place": "river_mouth", "kind": "meet", "title": "The old landing", "after": [{"been": "river_mouth"}], "steps": [
    {"text": "Say hello to Bartle", "done": {"met": "bartle"}, "idea": "bartle"},
    {"text": "Talk to Bartle about the lamp", "after": [{"met": "bartle"}], "done": {"choice": "c_lamp"}, "idea": "lamp"},
    {"text": "Look at the lamps in the water", "after": [{"met": "bartle"}, {"seen": "made"}], "done": {"seen": "boathouse_open"}, "idea": "lamps"},
@@ -18,12 +18,12 @@
    {"text": "Find out where the river comes from", "did": "The river comes from a warm green pool", "done": {"been": "green_pool"}, "idea": "pool"}]},
   {"id": "hook", "place": "river_mouth", "kind": "find", "title": "The tall bare tree", "after": [{"seen": "made"}, {"any": [{"seen": "hook"}, {"twice": "river_mouth"}]}], "steps": [
    {"text": "Hang a lamp on it, from the edge of the garden", "done": {"secret": "s_hook"}, "idea": "hook"}]},
-  {"id": "olive", "story": "pool", "place": "green_pool", "kind": "meet", "title": "Somebody by the pool", "after": [{"been": "green_pool"}], "steps": [
+  {"id": "olive", "who": "folk:olive", "story": "pool", "place": "green_pool", "kind": "meet", "title": "Somebody by the pool", "after": [{"been": "green_pool"}], "steps": [
    {"text": "Ask why nobody swims in the pool", "did": "Nobody has needed one of Olive's towels for years", "done": {"met": "olive"}, "idea": "olive"}]},
-  {"id": "pool", "story": "pool", "place": "green_pool", "kind": "find", "title": "What is under the pool", "early": "What's wrong with the pool", "after": [{"been": "green_pool"}, {"any": [{"met": "olive"}, {"secret": "s_steps"}]}], "steps": [
+  {"id": "pool", "who": "folk:olive", "story": "pool", "place": "green_pool", "kind": "find", "title": "What is under the pool", "early": "What's wrong with the pool", "after": [{"been": "green_pool"}, {"any": [{"met": "olive"}, {"secret": "s_steps"}]}], "steps": [
    {"text": "Find out what's wrong with the pool", "did": "There's water behind the fern", "done": {"secret": "s_steps"}, "idea": "fern"},
    {"text": "Find out what's wrong with the pool", "did": "The frogs pass the water on, and the pool has gone down", "after": [{"secret": "s_steps"}], "done": {"seen": "pool_low"}, "idea": "frogs"},
-   {"text": "Find out who left the light on under the fall", "did": "There's a room under the fall", "after": [{"seen": "pool_low"}], "done": {"seen": "bath"}, "idea": "bath", "names_it": true},
+   {"text": "Go and see the light under the fall", "did": "There's a room under the fall", "after": [{"seen": "pool_low"}], "done": {"seen": "bath"}, "idea": "bath", "names_it": true},
    {"text": "See what they left behind", "after": [{"seen": "bath"}], "done": {"seen": "told:bath"}, "idea": "bath"}]},
   {"id": "rain", "place": "green_pool", "kind": "go", "title": "What the frog is waiting for", "after": [{"been": "green_pool"}, {"settled": "tree_frog"}], "steps": [
    {"text": "Walk up to the pool, now that a frog lives with you", "done": {"wonder": "rising_rain"}, "idea": "pool"}]},
@@ -37,22 +37,22 @@
    {"text": "Ring the stone that hums", "done": {"secret": "s_marks"}, "idea": "stones"},
    {"text": "See where the steps go", "after": [{"secret": "s_marks"}], "done": {"seen": "below"}, "idea": "below", "names_it": true},
    {"text": "Look at what was left down there", "after": [{"seen": "below"}], "done": {"seen": "told:below"}, "idea": "below"}]},
-  {"id": "ines", "place": "sounding_caves", "kind": "meet", "title": "Ines and the big stone", "early": "The woman writing", "after": [{"been": "sounding_caves"}], "steps": [
+  {"id": "ines", "who": "folk:ines", "place": "sounding_caves", "kind": "meet", "title": "Ines and the big stone", "early": "The woman writing", "after": [{"been": "sounding_caves"}], "steps": [
    {"text": "Say hello to the woman writing", "done": {"met": "ines"}, "idea": "ines"},
    {"text": "Ask Ines about the big stone", "after": [{"met": "ines"}], "done": {"choice": "c_stone"}, "idea": "stone", "names_it": true}]},
   {"id": "ice", "place": "sounding_caves", "kind": "go", "title": "The stop by the water", "after": [{"seen": "made"}, {"twice": "sounding_caves"}], "steps": [
    {"text": "See what the post with the flag is for", "done": {"any": [{"seen": "flag"}, {"berg": "been"}]}, "idea": "flag"},
    {"text": "Put the flag up, then come back another time and step onto the ice", "after": [{"seen": "flag"}], "done": {"berg": "been"}, "idea": "ice"}]},
-  {"id": "nell", "place": "washing_cove", "kind": "meet", "title": "Nell's boat", "early": "Somebody at the cove", "after": [{"been": "washing_cove"}], "steps": [
+  {"id": "nell", "who": "folk:nell", "place": "washing_cove", "kind": "meet", "title": "Nell's boat", "early": "Somebody at the cove", "after": [{"been": "washing_cove"}], "steps": [
    {"text": "Say hello to Nell", "done": {"met": "nell"}, "idea": "nell"},
    {"text": "Ask Nell about her boat", "after": [{"met": "nell"}], "done": {"choice": "c_boat"}, "idea": "boat", "names_it": true}]},
-  {"id": "picture", "place": "washing_cove", "kind": "find", "title": "Nell's picture", "after": [{"been": "washing_cove"}, {"seen": ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]}], "steps": [
+  {"id": "picture", "who": "folk:nell", "place": "washing_cove", "kind": "find", "title": "Nell's picture", "after": [{"been": "washing_cove"}, {"seen": ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]}], "steps": [
    {"text": "Look at the picture by the washing", "done": {"seen": "cupboard_open"}, "idea": "washing"},
    {"text": "Look under Nell's stairs", "after": [{"seen": "cupboard_open"}], "done": {"seen": "cup_found"}, "idea": "cupboard"},
    {"text": "Take it out to Nell", "after": [{"seen": "cup_found"}], "done": {"seen": "told:cup"}, "idea": "jetty"}]},
   {"id": "doorstep", "place": "home", "kind": "find", "title": "The straight edge at the back", "after": [{"terrace": "terrace_3"}], "steps": [
    {"text": "Brush off the edge at the back", "done": {"secret": "s_doorway"}, "idea": "doorstep"}]},
-  {"id": "burrows", "place": "burrows", "kind": "try", "title": "Joining up the burrows", "after": [{"chapter": "doris:wants"}], "steps": [
+  {"id": "burrows", "who": "named:doris", "place": "burrows", "kind": "try", "title": "Joining up the burrows", "after": [{"chapter": "doris:wants"}], "steps": [
    {"text": "Go in at the round door on Grass Shoulder", "done": {"been": "burrows"}, "idea": "burrows"},
    {"text": "Help dig where the earth is heaped up", "after": [{"been": "burrows"}], "done": {"did": "doris:dug", "n": 3}, "idea": "earth"}
    ]}

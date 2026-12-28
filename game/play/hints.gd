@@ -60,7 +60,7 @@ func build() -> void:
 ## still}, or nothing. A path of one point is a finger that stays where it is.
 func wanted() -> Dictionary:
 	var hud: Hud = game.hud
-	if hud.is_open() or hud.framing or hud.note.open or game.hands.busy() or game.crabs.busy() or game.rooms.on() or game.together.away.on() or game.quiet.resting():
+	if hud.is_open() or hud.framing or game.hands.busy() or game.crabs.busy() or game.rooms.on() or game.together.away.on() or game.quiet.resting():
 		return {}
 	if game.pastimes.is_on():
 		return game.pastimes.now.trail()

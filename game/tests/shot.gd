@@ -104,15 +104,14 @@ func _set_up(main: Node, shot: String) -> void:
 		main.home.show_animals()
 		main.set_mode(main.Mode.HOME)
 		main.hud.note.tucked = "tucked" in parts
-		main.hud.note.open = false
 		await create_timer(2.5).timeout
 		main.hud.hush()
 		if "more" in parts:
-			main.nipper.choose(main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.need > 0)[0].key)
+			main.nipper.choose(main.nipper._key(main.nipper._all.filter(func(i: Dictionary) -> bool: return int(i.need) > 0)[0]))
 			main.hud.hush()
 			await create_timer(1.5).timeout
 		if "open" in parts:
-			main._touch_note("line")
+			main.nipper.touched_line()
 			if "early" in parts:
 				await create_timer(0.09).timeout
 		return

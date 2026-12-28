@@ -1,5 +1,5 @@
 extends "res://tests/play_test.gd"
-## The guide at the top left by touch: tucked away, brought back, unrolled, and an idea picked from it. Also that every
+## The line for what is at hand, by touch: tucked away, brought back, and the list it opens. Also that every
 ## idea has a kind, and so a sign of its own.
 
 
@@ -17,7 +17,6 @@ func _initialize() -> void:
 	if failures.is_empty():
 		await tuck(path)
 	if failures.is_empty():
-		await unroll()
 		await everything()
 		await large()
 		await light()
@@ -53,116 +52,97 @@ func on_line() -> Vector2:
 	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
 
 
-## The small arrow at the end of the line, which brings the tray up.
-func on_more() -> Vector2:
-	return main.hud.note._more_at()
+## A touch on the picture or the line beside it opens the list.
+func open_the_list(at: Vector2) -> HopePage:
+	await tap_at(at)
+	await wait(1.0)
+	check(main.crabs.book is HopePage, "a touch on it opens the list")
+	return main.hopes.page
+
+
+func line(says: String) -> Button:
+	for b: Button in main.hopes.page.find_children("*", "Button", true, false):
+		if not b.is_queued_for_deletion() and (b.text == says or b.get_meta("says", "") == says):
+			return b
+	return null
+
+
+func touch_line(says: String) -> void:
+	var b := line(says)
+	check(b != null, "%s is on it" % says)
+	if b == null:
+		return
+	(main.hopes.page._list.get_parent() as ScrollContainer).ensure_control_visible(b)
+	await wait(0.5)
+	await tap_at(b.get_global_rect().get_center())
+	await wait(1.0)
 
 
 func tuck(path: String) -> void:
 	var note: GuideNote = main.hud.note
 	var said: String = main.hud.goal_text()
 	check(said != "" and not note.tucked, "an older home opens with the line showing")
-	await tap_at(on_more())
-	await wait(1.0)
-	await tap_at(note._tidy.get_center())
-	await wait(1.0)
-	check(note.tucked and note.line_shows() == 0.0 and note.visible, "the foot of the tray tucks the line behind its sign")
+	sim.mark_seen("made")
+	await open_the_list(on_line())
+	await touch_line(main.words.note.tidy)
+	check(note.tucked and note.line_shows() == 0.0 and note.visible, "the end of the list tucks the line behind its picture")
 	check(note.at(on_line()) == "", "and where it was, the world can be touched")
 	main.save()
 	main.queue_free()
 	await wait(1.0)
 	await open(path)
 	check(main.hud.note.tucked, "it is still tucked away the next time")
-	await tap_at(main.hud.note.middle())
-	await wait(1.0)
-	check(not main.hud.note.tucked and main.hud.note.line_shows() == 1.0, "another touch brings it back")
+	await open_the_list(main.hud.note.middle())
+	await touch_line(main.words.mind.line_back)
+	check(not main.hud.note.tucked and main.hud.note.line_shows() == 1.0, "and the same line brings it back")
 
 
-func unroll() -> void:
-	var note: GuideNote = main.hud.note
-	await tap_at(on_more())
-	await wait(1.0)
-	check(note.open and note.out == 1.0, "a touch on the arrow at its end unrolls the cloth")
-	check(note.rows.size() > 1 and note.rows.size() <= GuideNote.MOST, "with a few ideas: %d" % note.rows.size())
-	check(note.rows[0].text == main.hud._goal.text, "the first is the one that was at the top")
-	var turned: float = main.view.turn
-	var stood: Vector2i = main.walker.tile
-	await tap_at(Vector2(195, 560))
-	await wait(1.0)
-	check(not note.open and main.walker.tile == stood and main.view.turn == turned, "a touch beside it only rolls it up")
-	await tap_at(on_more())
-	await wait(1.0)
-	var one := range(1, note.rows.size()).filter(func(i: int) -> bool: return not note.rows[i].key.begins_with("choose"))[0] as int  # That one opens a page and is done with.
-	var other: Dictionary = note.rows[one]
-	await tap_at(note._boxes[one].get_center())
-	await wait(1.0)
-	check(not note.open and main.nipper._key(main.nipper.idea) == other.key, "a touch on another idea makes it the one: %s" % other.text)
-	main.hud.close()
-	await wait(1.0)  # A touch right at the end of a talk does nothing.
-	main.travel.leave()
-	await until(func() -> bool: return main.mode == main.Mode.HOME and note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0 and not main.travel.busy, "back in the garden")
-	await tap_at(on_more())
-	await wait(1.0)
-	await tap_at(note._tidy.get_center())
-	await wait(1.0)
-	check(note.tucked and not note.open, "the foot of the cloth tucks it all away")
-	await tap_at(note.middle())
-	await wait(1.0)
-
-
-## The page with all of it: one touch on from the cloth, its steps under a touch, and one kept at the top.
+## All of it: the steps of one under a touch, one kept in view, and the world behind it to close it.
 func everything() -> void:
 	var note: GuideNote = main.hud.note
-	sim.mark_seen("made")
 	sim.state.places.get_or_add("sounding_caves", {"spots": [], "visits": 0, "refills_utc": 0.0}).visits = 1
 	sim.state.creatures.erase("penguin")
-	await tap_at(on_more())
+	var turned: float = main.view.turn
+	var stood: Vector2i = main.walker.tile
+	var page: HopePage = await open_the_list(on_line())
+	check(not main.look.covered and main.hud.is_open(), "the world goes on behind it")
+	await tap_at(Vector2(195, 800))
 	await wait(1.0)
-	check(note.at(note._all.get_center()) == GuideNote.ALL, "the cloth leads to everything there is")
-	await tap_at(note._all.get_center())
-	await wait(1.0)
-	var page: HopePage = main.hopes.page
-	check(main.hud.is_covered() and is_instance_valid(page), "a touch opens the page")
-	var line := func(says: String) -> Button:
-		for b: Button in page.find_children("*", "Button", true, false):
-			if not b.is_queued_for_deletion() and (b.text == says or b.get_meta("says", "") == says):
-				return b
-		return null
-	var penguin: Button = line.call(main.words.guide.penguin.goal)
-	check(penguin != null, "the penguin is on it")
-	if penguin == null:
-		return
-	(page._list.get_parent() as ScrollContainer).ensure_control_visible(penguin)
+	check(not main.hud.is_open() and main.walker.tile == stood and main.view.turn == turned, "a touch on the world only closes it")
+	page = await open_the_list(on_line())
+	page.side = HopePage.STORY
+	page._folds.places = true
+	page._lay(false)
 	await wait(0.5)
-	await tap_at(penguin.get_global_rect().get_center())
-	await wait(1.0)
-	var keep: Button = line.call(main.words.mind.keep)
-	check(keep != null, "a touch shows its steps and what can be done")
-	if keep == null:
-		return
-	(page._list.get_parent() as ScrollContainer).ensure_control_visible(keep)
-	await wait(0.5)
-	await tap_at(keep.get_global_rect().get_center())
-	await wait(3.0)
-	check(not main.hud.is_covered() and sim.state.hope == "animal:penguin", "kept, the page closes: %s" % sim.state.hope)
+	await touch_line(main.words.guide.penguin.goal)
+	check(page._unrolled == "animal_penguin", "a touch shows its steps")
+	await touch_line(main.words.mind.keep)
+	await wait(2.0)
+	check(not main.hud.is_open() and sim.state.hope == "animal:penguin", "kept, the list closes: %s" % sim.state.hope)
 	Hopes.pick(sim, "")
 	await until(func() -> bool: return note.there >= 1.0 and main.hud._goal.modulate.a >= 1.0, "back in the garden")
 
 
+## Wherever the line is and however large its words are, it keeps clear of what stands round it.
 func large() -> void:
 	var note: GuideNote = main.hud.note
-	for size: float in Paper.SIZES:
-		sim.state.options.text = size
-		main.apply_wishes()
-		note.unroll([{"key": "a", "text": "Touch Old Bartholomew's eyes to choose where next", "kind": "go", "have": 0, "need": 0}, {"key": "b", "text": "Give the water dragon somewhere warm", "kind": "animal", "have": 2, "need": 5},
-			{"key": "c", "text": "Take your old things out of the satchel", "kind": "make", "have": 0, "need": 0}, {"key": "d", "text": "Banana plant: in about 12 hours", "kind": "wait", "have": 0, "need": 0}], true)
-		await wait(1.0)
-		check(note._box.position.y > 844.0 * 0.36 and not note._box.intersects(main.hud.cog.get_global_rect()), "the cloth fits at size %s: %s" % [size, note._box])
-		check(note._boxes.all(func(b: Rect2) -> bool: return b.size.y >= 48.0), "with room for a thumb on each")
-		note.open = false
-		await wait(1.0)
-		check(note._line_box().end.x < main.hud.cog.position.x, "the line keeps clear of the cog at size %s" % size)
-	sim.state.options.text = 1.0
+	var row := {"key": "a", "text": "a", "head": "Bartle has forgotten what hot food smells like", "names": [], "kind": "meet", "have": 0, "need": 0, "place": "River Mouth", "next": "Next: cook three different things, 1 of 3", "face": ""}
+	for low: bool in [false, true]:
+		for left: bool in [false, true]:
+			for size: float in Paper.SIZES:
+				sim.state.options.merge({"text": size, "quests_low": low, "hand": left}, true)
+				main.apply_wishes()
+				for i in 40:
+					main.hud.set_goal("a", row)
+					main.nipper._think = 1.0
+					main.travel.untouched = 0.0  # Or they sit down for a rest, and the line goes.
+					await wait(0.1)
+				var called := "%s, %s, size %s: %s" % ["low" if low else "top", "left" if left else "right", size, note.covers()]
+				check(note.goal.text == row.head and note.there >= 1.0, "it shows, %s, %.1f \"%s\" %s" % [called, note.there, note.goal.text, main.hud._sheet])
+				check(note.covers().position.x >= 0.0 and note.covers().end.x <= 390.0 and note.covers().position.y >= 0.0 and note.covers().end.y <= 844.0, "it is on the screen, %s" % called)
+				check(not note.covers().intersects(main.hud.cog.get_rect()), "clear of the cog, %s" % called)
+				check(not note.covers().intersects(Rect2(main.hud.satchel.position, main.hud.satchel.size)), "and of the satchel, %s" % called)
+	sim.state.options.merge({"text": 1.0, "quests_low": false, "hand": false}, true)
 	main.apply_wishes()
 
 
@@ -170,7 +150,7 @@ func large() -> void:
 func light() -> void:
 	sim.state.steps_seen.erase("sky")
 	main.nipper._rethink()
-	var sky: Array = main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.key.begins_with("sky"))
+	var sky: Array = main.nipper._all.filter(func(i: Dictionary) -> bool: return i.id == "sky").map(main.nipper.row_of)
 	check(sky.size() == 1 and sky[0].kind == "try", "he suggests it")
 	main.nipper.choose(sky[0].key)
 	await wait(1.0)

@@ -213,7 +213,7 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 		return
 	into[key] = meanwhile
 	await parent.get_tree().process_frame  # Asked for while a page is being drawn, it was painted before its camera had been put in place.
-	var view := _stage(look, parent, job[0], job[1], job[2])
+	var view := _stage(look, parent, job[0], job[1], job[2], job[4]) if job.size() > 4 else _stage(look, parent, job[0], job[1], job[2])
 	if job.size() > 3:
 		view.get_child(0).add_child(job[3])
 	await parent.get_tree().process_frame
@@ -393,7 +393,7 @@ static func lamp_glass(m: MeshKit) -> void:
 
 
 ## `at` is how high the thing is, or the point to look at if it isn't in the middle.
-static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Variant) -> SubViewport:
+static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Variant, from := Vector3(3.0, 3.4, 6.0)) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = Vector2i(PIXELS, PIXELS)
 	view.transparent_bg = true
@@ -414,7 +414,7 @@ static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Va
 	camera.near = 0.1
 	root.add_child(camera)
 	var middle: Vector3 = at if at is Vector3 else Vector3(0, at * 0.42, 0)
-	camera.look_at_from_position(middle + Vector3(3.0, 3.4, 6.0), middle)
+	camera.look_at_from_position(middle + from, middle)
 	var plain := Look.environment()
 	plain.background_mode = Environment.BG_CLEAR_COLOR
 	camera.environment = plain

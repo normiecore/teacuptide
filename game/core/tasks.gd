@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", "about" for whoever
 ## keeps to no one place, or "far" for somewhere nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
-## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way. In data/tasks.json "text"
+## `who` is whose it is, if it is anybody's (core/quests.gd, face).
+## Each step is {text, done, have, need, idea}, and sometimes `for`, what it is good for, `card`, the thing it is about, and `optional`. There, `idea` is the one of Nipper's that shows the way. In data/tasks.json "text"
 ## is what there is to find out, and "did" what it turned out to be, for once it is done.
 ## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
 ##
@@ -60,7 +61,7 @@ static func finished(sim: Sim, words: Dictionary) -> Array:
 ## The first step that is still to do, or {}.
 static func next_step(task: Dictionary) -> Dictionary:
 	for step: Dictionary in task.steps:
-		if not step.done:
+		if not step.done and not step.get("optional", false):
 			return step
 	return {}
 
@@ -126,7 +127,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 			var text: String = words.cards.wants[want.tag] if want.tag != "" else sim.content.name_of(want.id)
 			if at != "":  # It lives here or is on its way, and comes whatever has been moved since.
 				want.have = want.need
-			steps.append(_step(text, want.have >= want.need, id, want.have, want.need))
+			steps.append(_step(text, want.have >= want.need, id, want.have, want.need).merged({"card": want.id}))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
 			steps.append(_step(words.mind.comes, at == "settled", "rest"))
 		var place: String = Guide.MET_AT[id]
@@ -279,7 +280,7 @@ static func _places(sim: Sim, out: Array) -> void:
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
 			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
-		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, about.steps[-1].done)})
+		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, about.steps[-1].done), "who": about.get("who", "")})
 
 
 ## Where an idea stands in its story: {n, of, did}, with what has been found out so far in words. A story is every task in
@@ -319,7 +320,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
 		if sock != "held":
 			steps.append(_step(said.look, sock == "pair", Guide.leads_to(house, "sock_inside", "pair")))
-	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"})})
+	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"}), "who": "folk:nell"})
 
 
 # --- What people have asked for ---------------------------------------------------------------------------------------
@@ -339,8 +340,8 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
 		elif about.has("steps"):
 			for s: Dictionary in Quests.steps(sim, id):
-				if not s.optional:
-					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need))
+				if not s.optional or s.done or not done:
+					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional}))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
@@ -351,7 +352,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var place := Folk.look_for(sim, whom)
 		if place == "":
 			place = HOME if Folk.is_aboard(sim, whom) or Folk.caller(sim) == whom or whom == "bartle" else ABOUT
-		_add(out, id, place, "meet", Favours.line_of(id), steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else words.mind.favour.format({"who": from}), "done": done,
+		_add(out, id, place, "meet", Favours.line_of(id), steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else about.get("why", ""), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
 

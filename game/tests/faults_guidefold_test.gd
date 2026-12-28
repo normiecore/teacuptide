@@ -30,15 +30,14 @@ func guide() -> void:
 	await until(func() -> bool: return note().there >= 1.0 and main.hud._goal.modulate.a >= 1.0, "the guide shows", 60.0)
 
 
-## The arrow at the end of it.
-func on_more() -> Vector2:
-	return note()._more_at()
+func on_line() -> Vector2:
+	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
 
 
-func cloth() -> void:
+func list() -> void:
 	await guide()
-	await tap_at(on_more())
-	await until(func() -> bool: return note().open and note().out >= 1.0, "the cloth of ideas unrolls", 5.0)
+	await tap_at(on_line())
+	await until(func() -> bool: return main.crabs.book is HopePage, "the list opens", 5.0)
 	await wait(1.0)
 
 
@@ -53,7 +52,7 @@ func settings() -> void:
 	await wait(1.0)
 
 
-## Where a finger on the screen meets this thing in the garden, below the cloth of ideas.
+## Where a finger on the screen meets this thing in the garden.
 func spot(uid: int) -> Vector2:
 	var at := func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.15, 0))
 	await bring(at)
@@ -77,49 +76,37 @@ func twice(at: Vector2) -> void:
 # --- The guide --------------------------------------------------------------------------------------------------------
 
 
-## With the cloth of ideas out, a finger held on the garden beside it lifted whatever was under it.
-func case_nothing_is_lifted_beside_the_open_cloth() -> void:
+## With the list out, a finger held on the garden under it lifted whatever was there.
+func case_nothing_is_lifted_beside_the_open_list() -> void:
 	await calm([["bench", 3, 3]])
-	var at: Vector2 = await spot(int(sim.state.home.items[0].uid))
-	await cloth()
-	check(note().at(at) == "", "the bench is beside the cloth, at %s" % at)
-	touch(at, true)
+	await spot(int(sim.state.home.items[0].uid))
+	await list()
+	touch(Vector2(195, 780), true)
 	await wait(0.6)
 	check(not main.hands.busy(), "the bench stays where it is")
-	touch(at, false)
+	touch(Vector2(195, 780), false)
 	await wait(0.6)
+	check(not main.hands.busy() and not main.crabs.book is HopePage, "and the list is gone")
 
 
-## A finger drawn along the cloth of ideas turned the garden behind it.
-func case_a_finger_drawn_over_the_cloth_turns_nothing() -> void:
+## A finger drawn along the list turned the garden behind it.
+func case_a_finger_drawn_over_the_list_turns_nothing() -> void:
 	await calm()
-	await cloth()
+	await list()
 	var turn: float = main.view.turn
-	var from: Vector2 = note()._boxes[0].get_center() - Vector2(80, 0)
-	await drag(from, from + Vector2(150, 10))
+	await drag(Vector2(100, 160), Vector2(250, 170))
 	await wait(0.5)
 	check(is_equal_approx(main.view.turn, turn), "the view stays: %.2f" % main.view.turn)
-	check(note().open, "and so does the cloth")
+	check(main.crabs.book is HopePage, "and so does the list")
 
 
-## Two quick touches on the arrow of the line unrolled the cloth and took the first idea on it at once.
-func case_two_quick_touches_on_the_arrow_only_unroll_it() -> void:
+## Two quick touches on the line opened the list and took whatever lay under the finger on it.
+func case_two_quick_touches_on_the_line_only_open_it() -> void:
 	await calm()
 	await guide()
-	await twice(on_more())
-	check(note().open, "the cloth is out")
-
-
-## Two quick touches on the foot of the cloth tucked it away and then sent the player to what was behind it.
-func case_two_quick_touches_on_the_cloth_do_nothing_behind_it() -> void:
-	await calm()
-	await cloth()
-	main.hud.hush()
-	var at: Vector2 = note()._tidy.get_center()
-	var errand: int = main.walker.errand
-	await twice(at)
-	check(note().tucked, "it is tucked away")
-	check(main.mode == main.Mode.HOME and main.walker.errand == errand and main.hud.toast_text() == "", "and nothing happens behind it: %s" % main.hud.toast_text())
+	await twice(on_line())
+	check(main.crabs.book is HopePage, "the list is out")
+	check(main.hopes.page._first.is_empty() or main.hopes.page._unrolled != "", "and what is at hand is still unrolled")
 
 
 ## A call while a finger was on the sign left it pressed in.
@@ -317,13 +304,13 @@ func case_two_quick_touches_on_close_do_not_open_the_satchel() -> void:
 	check(not main.hud.is_open() and not main.hud.cloth.open, "the page is closed, and nothing else opened")
 
 
-## After hours away the cloth of ideas was still out, with those of the evening before.
-func case_the_cloth_is_rolled_up_after_hours_away() -> void:
+## After hours away the list was still out, with what was there the evening before.
+func case_the_list_is_gone_after_hours_away() -> void:
 	await calm()
-	await cloth()
+	await list()
 	await put_away(9.0)
 	await wait(2.0)
-	check(not note().open, "a new visit begins without it")
+	check(not main.crabs.book is HopePage, "a new visit begins without it")
 
 
 ## Two quick touches on the satchel opened it and ate whatever dish lay under the finger.

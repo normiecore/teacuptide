@@ -11,10 +11,10 @@
   {"id": "f_sandwich", "who": "bartle", "after": [{"choice": "c_lamp"}, {"days": 5}, {"not": [{"told": "r_bartle"}]}], "want": [{"cooked": "any", "n": 3}],
    "line": "Cook three different things, so Bartle can smell them",
    "need": "Bartle has forgotten what hot food smells like",
-   "why": "He's been on sandwiches for some time, and he doesn't mind. He'd like to remember, though.",
+   "why": "\"I've been on sandwiches for some time now.\"",
    "steps": [
     {"words": "Make a fire ring", "for": "Somewhere to cook", "done": [{"any": [{"made": "fire_ring"}, {"made": "stove"}, {"made": "bread_oven"}]}], "card": "fire_ring"},
-    {"words": "Cook three different things", "for": "Fruit, leaves or roots you've picked. Any mix makes something", "done": [{"cooked": "any", "n": 3}]},
+    {"words": "Cook three different things", "for": "Fruit, leaves or roots you've picked", "done": [{"cooked": "any", "n": 3}]},
     {"words": "Make a clay plate", "for": "To serve it on, at the potter's wheel", "done": [{"made": "clay_plate"}], "card": "potters_wheel", "optional": true}],
    "ask": ["I've been on sandwiches for some time now.", "If you're ever cooking, do it upwind. I'd like to remember what hot smells like."],
    "again": "No hurry about the cooking. I've a sandwich to be going on with.",

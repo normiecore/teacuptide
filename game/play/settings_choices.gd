@@ -11,7 +11,7 @@ func _init(of: Node) -> void:
 
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
-	var options := {"sound": game.sound.on, "labels": game.hud.labels_on, "ideas": game.ideas_on, "text": game.text_size(), "still": game.less_motion(), "zoom": game.talks_by_zoom(), "left_hand": game.hud.left_hand, "halved": game.look.is_halved(),
+	var options := {"sound": game.sound.on, "labels": game.hud.labels_on, "ideas": game.ideas_on, "text": game.text_size(), "still": game.less_motion(), "zoom": game.talks_by_zoom(), "left_hand": game.hud.left_hand, "quests_low": game.hud.note.low, "halved": game.look.is_halved(),
 		"light": game.light_now(), "light_says": game.light_says(), "light_wants": game.hud.cog_wants, "testing": testing, "privacy": not OS.has_feature("web")}
 	if game.feel.can():
 		options.touch = game.feel.on
@@ -49,7 +49,7 @@ func _on_settings(what: String) -> void:
 		game.set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "rate":
+		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "quests_low", "rate":
 			var value: Variant = false
 			match what:
 				"sound": game.sound.on = not game.sound.on
@@ -67,10 +67,11 @@ func _on_settings(what: String) -> void:
 				"still": value = not game.less_motion()
 				"zoom": value = not game.option("zoom", false)
 				"hand": value = not game.hud.left_hand
+				"quests_low": value = not game.hud.note.low
 				"rate": value = 60 if game.look.is_halved() else 30
 			game._keep_option(what, value)
 			game.apply_wishes()
-			open_settings(what in ["hand", "zoom", "rate"])
+			open_settings(what in ["hand", "quests_low", "zoom", "rate"])
 		"volume":
 			open_volume()
 		"volume_heard":

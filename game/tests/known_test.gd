@@ -429,12 +429,17 @@ func case_in_mind_when_all_is_done_for_today() -> void:
 	main.hopes.open_page()
 	await wait(1.0)
 	var page: HopePage = main.hopes.page
-	var lines := page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("says", ""))
+	page._folds.places = true
+	page._unrolled = Quests.HOME
+	var lines := []
+	for side: String in [HopePage.STORY, Tasks.HOME]:
+		page.side = side
+		page._lay(false)
+		lines.append_array(page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.get_parent().is_queued_for_deletion() and not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("says", "")))
 	check(open.all(func(t: Dictionary) -> bool: return t.title in lines), "everything in mind has a line: %s" % [lines])
+	page.unroll(mine[0].id)
 	var small := page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == main.words.mind.for_today)
 	check(small, "and it says that is all for today")
-	page._unrolled = mine[0].id
-	page._lay(false)
 	await wait(0.5)
 	await picture("mind_for_today")
 

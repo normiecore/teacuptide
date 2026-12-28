@@ -6,7 +6,6 @@ extends Node
 const LEDGE_FROM := 16.0  ## Metres the view keeps from the middle of it.
 var game: Node
 var page: HopePage
-var quest: QuestPage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
 var _kept_below := false
 
@@ -37,38 +36,37 @@ func _on_it() -> Array:
 	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
 
 
-## With `offers`, or while Nipper asks for a choice, it opens at the two to choose from, which are at its foot.
+## The list, open at what is at hand. With `offers`, or while Nipper asks for a choice, it opens at the two to choose from.
 func open_page(offers := false) -> void:
 	offers = offers or game.nipper.idea.get("id", "") == "choose"
-	game.sim.mark_seen("hopes")
-	game.arrivals.know_all(true)
-	game.hud.close()
-	game.hud.note.open = false  # Or the tray it was opened from lies over whatever is shown from it.
-	game.sound.effect("page", 1.0, 0.8)
-	page = HopePage.new(game.crabs, game.hud._safe)
-	game.crabs.book = page
-	game.hud.show_page(page)
+	open_list({} if offers else game.nipper.at_hand())
 	if offers:
 		page.go_to_offers()
 
 
-## The page of a quest. `back` leads to the page it was opened from.
-func open_quest(idea: Dictionary, back := Callable()) -> void:
-	game.sim.mark_seen("read")
+## The list, with this one first and its steps under it. `back` leads to the page it was opened from.
+func open_list(first := {}, back := Callable()) -> void:
+	game.sim.mark_seen("hopes")
+	if not first.is_empty():
+		game.sim.mark_seen("read")
+	game.arrivals.know_all(true)
 	game.hud.close()
-	game.hud.note.open = false
 	game.sound.effect("page", 1.0, 0.8)
-	quest = QuestPage.new(game.crabs, game.hud._safe, idea, back)
-	game.crabs.book = quest
-	game.hud.show_page(quest)
+	page = HopePage.new(game.crabs, game.hud._safe, first, back)
+	game.crabs.book = page
+	game.hud.show_page(page)
 
 
-## The page of what somebody needs, whether or not it is what is kept at the top.
-func open_need(favour: String, back := Callable()) -> void:
-	open_quest({"id": "hope_favour", "favour": favour, "at": "", "uid": -1, "have": 0, "need": 0, "words": {"line": Favours.line_of(favour)}, "names": {}}, back)
+## The list at one of them, by its id.
+func open_at(task: String, back := Callable()) -> void:
+	for each: Dictionary in Tasks.all(game.sim, game.words):
+		if each.id == task:
+			open_list(each, back)
+			return
+	open_page()
 
 
-## What the large button on it says and does: {answer, go}, or an empty answer while it is still to be worked out where to go.
+## What the large button under a quest says and does: {answer, go}, or an empty answer while it is still to be worked out where to go.
 func way_of(idea: Dictionary) -> Dictionary:
 	var go := func() -> void:
 		game.crabs.close_book()
@@ -78,7 +76,7 @@ func way_of(idea: Dictionary) -> Dictionary:
 		var to := _way_to_whoever(need)
 		return _way(game.words.quest.see.format({"who": Folk.called(Favours.all()[need].who, game.sim)}), func() -> void:
 			game.crabs.close_book()
-			to.go.call()) if to.answer != "" else (_way("", Callable(), to.says) if to.says != "" or not game.ideas_on or game.sim.state.hope == "favour:" + need else _way(game.words.mind.keep, keep.bind("favour:" + need)))
+			to.go.call()) if to.answer != "" else _way("", Callable(), to.says)
 	if game.words.guide[idea.id].has("go"):
 		return _way(game.words.guide[idea.id].go, go)
 	if idea.at == "beach":
@@ -86,20 +84,16 @@ func way_of(idea: Dictionary) -> Dictionary:
 	return _way(game.words.quest.there, go) if game.nipper.help_with(idea.id) == Quests.Help.TOLD else _way()
 
 
-## From its line in the page In mind, and back to that.
-func _read(task: Dictionary) -> void:
-	var idea: Dictionary = game.nipper.idea_of(_idea_for(task))
-	var back := func() -> void:
+## The same for an idea that is no puzzle: there it is walked to, and anywhere else it is shown.
+func way_at_hand(idea: Dictionary) -> Dictionary:
+	if Quests.has_page(game.sim, game.words, idea):
+		return way_of(idea)
+	var go := func() -> void:
 		game.crabs.close_book()
-		open_page()
-		page.unroll(task.id)
-	if idea.is_empty() and not Quests.has_steps(task.id):
-		return
-	game.crabs.close_book()
-	if Quests.has_steps(task.id):
-		open_need(task.id, back)
-	else:
-		open_quest(idea, back)
+		game.nipper.go_to_it(game.nipper._key(idea))
+	if idea.at == "beach":
+		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
+	return _way(game.words.quest.there if game.nipper.can_walk_to(idea.at) else game.words.mind.show, go)
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------
@@ -136,8 +130,9 @@ func way_to(task: Dictionary) -> Dictionary:
 	var place: String = task.get("to", task.place)
 	var named: String = game.content.place_in(place) if game.content.places.has(place) else ""
 	var stop := Tasks.landing(game.content, task)
-	if Quests.is_one(game.words, game.nipper.idea_of(_idea_for(task)).get("id", "")):
-		return _way(game.words.quest.more, _read.bind(task))
+	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
+	if Quests.is_one(game.words, puzzle.get("id", "")):
+		return way_of(puzzle)
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
 		return _way(game.words.mind.show, _show.bind(task))
 	if stop == "":
@@ -152,13 +147,12 @@ func way_to(task: Dictionary) -> Dictionary:
 
 
 func _to_top(task: Dictionary) -> Dictionary:
-	return _way(game.words.hopes.let_go, let_go) if game.sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
+	return (_way(game.words.hopes.let_go, let_go) if game.sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))).merged({"main": false})
 
 
-## To whoever asked, or to read about it while there is something to do for them first.
+## To whoever asked. While there is something to do for them first there is nowhere to go, and each step says how.
 func _way_for(task: Dictionary) -> Dictionary:
-	var to := _way_to_whoever(Hopes.id_of(task.pin))
-	return _way(game.words.quest.more, _read.bind(task)) if to.answer == "" and to.says == "" and Quests.has_steps(task.id) else to
+	return _way_to_whoever(Hopes.id_of(task.pin))
 
 
 ## To whoever is waiting for this, once it is done or in the satchel.
