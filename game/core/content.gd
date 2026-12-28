@@ -197,9 +197,13 @@ func landing_of(place: String) -> String:
 ## Every place behind a landing, the nearest first.
 func further(landing: String) -> Array:
 	var out := []
-	while inland_of(landing) != "":
-		landing = inland_of(landing)
-		out.append(landing)
+	var from := [landing]
+	while not from.is_empty():
+		var one: String = from.pop_front()
+		for id: String in places:
+			if places[id].get("walk_in_from", "") == one:
+				out.append(id)
+				from.append(id)
 	return out
 
 

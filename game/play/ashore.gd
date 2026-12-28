@@ -463,6 +463,28 @@ func go_down() -> void:
 	elif not game.ideas_on and Tides.waiting(game.sim, "find") != "":  # Nipper isn't there to say so.
 		game.hud.say(game.words.tides.find, 5.0)
 	game.save()
+	_go_on_in(run)
+
+
+## Who meant to go to a place from here walks on to it. A touch on the ground calls it off, as on every walk.
+func _go_on_in(run: int) -> void:
+	var meant: Array = game.travel.came_for()
+	if meant.is_empty():
+		return
+	await _wait(1.0)
+	if run == _run and game.mode == game.Mode.SHORE and not game.walker.is_walking() and not game.hud.is_open():
+		walk_on(meant[0], meant[1])
+
+
+## On foot to a place that can be reached from this beach, or back down to it, and then `then`.
+func walk_on(to: String, then := Callable()) -> void:
+	if game.sim.here() == to:
+		if then.is_valid():
+			then.call()
+		return
+	game.walker.go(game.hopes._tiles_of(to), false, func() -> void:
+		if then.is_valid():
+			then.call())
 
 
 # --- Up -----------------------------------------------------------------------------------------------------------

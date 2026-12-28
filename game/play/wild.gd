@@ -9,8 +9,9 @@ extends Node
 ## Big palms and pandanus have a fruit to pick (`touched_fruit`, core/wild_fruit.gd).
 ## The rules are in core/wild.gd.
 
-const STAY := 8.0  ## Seconds the buttons lie there.
+const STAY := 5.0  ## Seconds the buttons lie there, with the name and when it is ripe. Longer with larger words.
 const UNDO := 9.0
+const GONE := -9.0  ## They were sent away, and go at once. Otherwise they fade.
 const FAR := 7.0  ## Metres from the plant at which they go.
 const GROUND := 0.75  ## Bare ground is small, and a touch beside it is for a walk.
 
@@ -165,7 +166,7 @@ func ask(area: Shore, where: Callable, offers: Array) -> void:
 ## The next touch was for something else.
 func leave() -> void:
 	if _undo.is_empty():
-		_left = 0.0
+		_left = GONE
 
 
 func _is_shown() -> bool:
@@ -363,10 +364,10 @@ func step(dt: float) -> void:
 			_forget()  # Else they are on the way over from the next part of the land.
 		return
 	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
-		_left -= dt
+		_left -= dt / maxf(1.0, Paper.text / Paper.NORMAL)
 	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _tree.foot + Vector3(0, 0.8, 0) if not _tree.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
 	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
-	_out = move_toward(_out, float(here), dt * (5.0 if here else 4.0))
+	_out = move_toward(_out, float(here), dt * (5.0 if here else 1.6 if _left <= 0.0 and _left > GONE * 0.5 else 4.0))
 	_layer.visible = _out > 0.0
 	if _out <= 0.0 and _left <= 0.0:
 		_forget()

@@ -1,19 +1,15 @@
 {
  "words": {
-  "button": "Picture",
   "caught": "Caught",
   "not_yet": "Not yet",
   "kept": "Kept on {who}'s page.",
   "kept_both": "Kept on their pages.",
-  "ready": "{who} will stay like that until you've taken it.",
-  "ready_many": "They'll stay like that until you've taken it.",
   "off": "Take it off this page",
   "off_said": "Off the page.",
   "undo": "Put it back",
   "again": "Drawn again from what this home remembers.",
   "drawing": "One moment",
-  "card": "Send a postcard",
-  "stroke": "Stroke"
+  "card": "Send a postcard"
  },
  "moments": {
   "ride": {
