@@ -4,8 +4,6 @@
  "opens": {
   "title": "What opens it",
   "first": "First: {what}.",
-  "turn_said": "Soon. You have all it takes.",
-  "turn": "a little more time",
   "under": "not yet",
   "wait_seen_used_workbench": "something made at a workbench",
   "wait_made_any": "five different things made",
