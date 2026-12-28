@@ -91,6 +91,7 @@ func _at_machine(machine: Dictionary) -> void:
 		it.of = str(machine.look.get("of", ""))
 		it.help = line("in_still_" + about.to).format(_what(about.to, Refine.comes_of(machine)))
 	it.go.connect(_fill)
+	it.no_more.connect(_no_more)
 	it.back.connect(_take_back)
 
 
@@ -105,7 +106,32 @@ func _goes_in(of: String) -> void:
 	page.counts = game.sim.state.bag.materials.merged({other: Refine.has(game.sim, other)}) if other != "" else game.sim.state.bag.materials
 	page.could = Refine.could_take(game.sim, machine.id, Stages.built(machine), of)
 	page.times = clampi(USUAL, 1, maxi(1, page.could))
-	page.help = line("how_" + Refine.MACHINES[machine.id].to + ("" if of == "" else "_" + of))
+	var to: String = Refine.MACHINES[machine.id].to
+	var has_some := Refine.has(game.sim, Refine.way(machine.id, of).from) > 0
+	page.help = _what_fits(machine) if has_some and game.sim.seen("made:" + to) else line("how_" + to + ("" if of == "" else "_" + of))
+
+
+## How much goes in at once, and how much there is when that is less. Somebody with two pieces of wood would take it for a
+## saw that cuts one plank at a time.
+func _what_fits(machine: Dictionary) -> String:
+	var goes_in := Refine.way(machine.id, page.of)
+	var there := Refine.has(game.sim, goes_in.from)
+	var stages := Stages.built(machine)
+	var room := Refine.room(machine.id, stages)
+	var full := room * int(goes_in.takes)
+	var said: Dictionary = game.content.said.yard
+	var key := "room" if page.could < room else "full" if Refine.room(machine.id, stages + 1) == room else "full_for_now"
+	return line(key).format({"have": YardPage.amount(said, goes_in.from, there), "Machine": line("the_" + machine.id), "n": full, "full": YardPage.amount(said, goes_in.from, full)})
+
+
+## More than it can be filled with now: it is full, or there is no more to put in.
+func _no_more() -> void:
+	var machine := still(_of)
+	if page == null or machine.is_empty():
+		return
+	var from: String = Refine.way(machine.id, page.of).from
+	page.help = _what_fits(machine) if Refine.has(game.sim, from) > 0 or page.of != "" else game.where_from(from)
+	game.sound.effect("tap", 0.8, 0.5)
 
 
 func _fill(times: int) -> void:

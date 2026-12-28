@@ -43,6 +43,12 @@ func with_box() -> void:
 	check(main.home._has("burrow"), "his box stands in the garden")
 
 
+## Somebody with news waits to be asked, so he has told all of it.
+func _hear_him_out() -> void:
+	for chapter: Dictionary in Named.all().norris.chapters:
+		Named.tell(sim, "norris", main.clock.now())
+
+
 func norris() -> NeighbourSpots.One:
 	return main.whereabouts.spots.sounding_caves.ones.get("norris")
 
@@ -91,7 +97,7 @@ func case_he_gets_about_by_day() -> void:
 	check(norris() != null, "he is at the caves")
 	if norris() == null:
 		return
-	Named.tell(sim, "norris", main.clock.now())  # Somebody with news waits to be asked.
+	_hear_him_out()
 	main.walker.enter(Vector2i(8, 8), main.shore.at, main.shore.can_walk)
 	var been := {}
 	for i in 90:
@@ -185,7 +191,7 @@ func case_a_stranger_is_still_a_penguin() -> void:
 func case_he_sees_wren_home() -> void:
 	await open_home(Homes.full(main.content))
 	with_box()
-	Named.tell(sim, "norris", main.clock.now())
+	_hear_him_out()
 	Favours.tell(sim, "r_maud", main.clock.now())
 	main.light_override = "dusk"
 	sim.state.crab.place = "washing_cove"

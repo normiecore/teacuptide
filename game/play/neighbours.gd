@@ -55,7 +55,7 @@ func _is_put_off(id: String, now: float) -> bool:
 	if _home != str(game.sim.state.save_id):  # Another home was opened, where nobody has been asked.
 		_home = str(game.sim.state.save_id)
 		_another_day.clear()
-	return _another_day.has(id) and Named.nights(_another_day[id], now) < 1
+	return _another_day.has(id) and Named.nights(game.sim, _another_day[id], now) < 1
 
 
 ## Somebody was touched. Gives whether they had anything to say or do.

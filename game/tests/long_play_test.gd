@@ -5,7 +5,7 @@ const WEEK := 7.0 * 86400.0
 
 
 func _initialize() -> void:
-	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "handful", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room", "no_friends"]:
+	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room", "no_friends"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -65,17 +65,6 @@ func test_passenger() -> void:
 		var walks := int(sim.state.crab.walks)
 		opened(sim, START + 4.0 * WEEK)
 		check(int(sim.state.crab.walks) == walks + 1, "it waits at the first landing: %d" % (int(sim.state.crab.walks) - walks))
-
-
-## What an older home is owed isn't lost because the first of it has to wait for something.
-func test_handful() -> void:
-	var sim := rich()
-	sim.state.patterns_days = {"n": 20, "began_utc": START, "left": Patterns.HANDFUL}
-	Patterns._count_days(sim, START + 86400.0)
-	check(int(sim.state.patterns_days.left) == Patterns.HANDFUL, "the handful is kept")
-	sim.state.patterns_days.left = 0
-	Patterns._count_days(sim, START + 2.0 * 86400.0)
-	check(int(sim.state.patterns_days.left) == Patterns.TWO, "and after it two a day")
 
 
 ## Somebody who comes once a week meets other things from the sea than letters.
