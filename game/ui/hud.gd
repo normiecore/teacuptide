@@ -463,7 +463,7 @@ func show_labels(at: Dictionary, does := {}) -> void:
 		_root.add_child(_does)
 	_does.visible = false
 	for text: String in _labels:
-		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not note.open and not framing
+		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not note.open and not framing and not building
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
