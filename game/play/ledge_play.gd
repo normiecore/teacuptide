@@ -1,7 +1,8 @@
 class_name LedgePlay
 extends Node
-## The bare shell that the giant crab has grown. A touch says what it is and what it would take, and one button beside it
-## lays whatever the satchel has of that. The rules are in core/ledge.gd.
+## More ground at home, by touch. Old crust that is loose comes off. New shell that buds on several sides says where it is,
+## and one button beside it grows it there. Grown, it says what it would take, and the button lays whatever the satchel has
+## of that. The rules are in core/old_crust.gd and core/ledge.gd.
 
 var game: Node
 
@@ -10,29 +11,60 @@ func _init(main: Node) -> void:
 	game = main
 
 
+## The two terraces under old crust. Loose, it comes off from where somebody stands beside it.
+func touch_crust(id: String) -> void:
+	var sim: Sim = game.sim
+	game.home.rattle(id)
+	game.sound.play("knock")
+	if not OldCrust.is_loose(sim, OldCrust.next(sim)):
+		game.nipper.say(game.nipper._fill(game.words.guide.terrace.stuck, {"words": Guide.more_room(sim)}))
+		return
+	game.walker.go(_beside(OldCrust.next(sim)), false, func() -> void:
+		var loose := OldCrust.next(sim)
+		if not OldCrust.is_loose(sim, loose):
+			return
+		game.person.action = "dig"
+		game.sound.play("dig")
+		await get_tree().create_timer(0.8).timeout
+		if game.person.action == "dig":
+			game.person.action = ""
+		if game.sim == sim and OldCrust.clear(sim, loose, game.clock.now()):
+			game.save())
+
+
 func touch(id: String) -> void:
 	var sim: Sim = game.sim
 	game.sound.play("knock")
+	if Ledge.is_budding(sim.state):
+		_say("bud", id)
+		game.arrange.offer("here", middle.bind(id), _choose.bind(id))
+		return
 	if Ledge.extent(sim.state, game.clock.now()) < 1.0:
 		_say("coming", id)
 		return
-	var first: bool = not sim.state.ledge.seen
-	if first:
+	if not sim.state.ledge.seen:
 		sim.state.ledge.seen = true
 		sim.dirty = true
 	var wants := Ledge.wants(sim)
 	var short: Array = wants.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(wants[m]))
 	_say("is" if sim.state.ledge.given.is_empty() else "still", id, "" if short.is_empty() else game.where_from(short[0]))
 	if Ledge.can_give(sim):
-		game.arrange.offer("give", _middle.bind(id), _lay.bind(id))
+		game.arrange.offer("give", middle.bind(id), _lay.bind(id))
+
+
+func _choose(id: String) -> void:
+	if Ledge.choose(game.sim, id, game.clock.now()):
+		game.save()
+		game.sound.play("rumble")
+		game.buzz(0.3)
 
 
 func _say(which: String, id: String, more := "") -> void:
-	var text: String = game.words.ledge[which].format({"where": game.content.terraces[id].where, "wants": Satchel.list(Ledge.wants(game.sim)), "crab": game.crab_name()})
+	var text: String = game.words.ledge[which].format({"where": game.content.terraces[id].where, "wants": Satchel.list(Ledge.wants(game.sim)), "crab": game.crab_name(), "squares": game.sim.content.terraces[id].tiles})
 	game.hud.say((Sayings.capital(text) + " " + more).strip_edges(), 7.0)
 
 
-func _middle(id: String) -> Vector3:
+func middle(id: String) -> Vector3:
 	var r: Rect2i = Content.TERRACE_RECTS[id]
 	return game.home.to_global((Home.at(r.position, id) + Home.at(r.end - Vector2i.ONE, id)) * 0.5)
 
@@ -46,7 +78,7 @@ func _lay(id: String) -> void:
 		game.save()
 		if Ledge.at(game.sim.state) == id:  # Some of it, and it can be had back.
 			_say("more", id)
-			game.arrange.offer_undo(_middle.bind(id), func() -> void:
+			game.arrange.offer_undo(middle.bind(id), func() -> void:
 				Ledge.take_back(game.sim, went)
 				game.save()
 				game.hud.say(game.words.ledge.back, 4.0))
@@ -58,6 +90,12 @@ func _lay(id: String) -> void:
 			await get_tree().create_timer(0.32).timeout
 		if game.person.action == "hammer":
 			game.person.action = "")
+
+
+## One square of that, for whoever only wants to go and look.
+func stand(id: String) -> Vector2i:
+	var by := _beside(id)
+	return by[by.size() / 2] if not by.is_empty() else game.walker.tile
 
 
 ## The ground that is there already and nearest to it.

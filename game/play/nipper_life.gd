@@ -183,6 +183,8 @@ func _place_of(idea: Dictionary) -> Vector3:
 			return game.ashore.beach_middle() if not game.is_coming_in() else Vector3.INF
 		"doorstep":
 			return game.home.to_global(game.stories.step_at())
+		"crust":
+			return game.ledge.middle(idea.level)
 	if game.shore and nipper._goal_tile() != game.walker.tile:
 		return game.shore.global_transform * nipper._middle(nipper._goal_tile()) + Vector3(0, 0.15, 0)
 	return Vector3.INF

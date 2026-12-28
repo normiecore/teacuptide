@@ -161,7 +161,13 @@ func _show_ledge() -> void:
 		await game.rooms.leave()
 	var id := Ledge.at(game.sim.state)
 	if id != "":
-		game.showing.place(game.ledge._middle.bind(id), LEDGE_FROM)
+		_close_to_ground(id)
+
+
+## All sides that are to be had, or only this one.
+func _close_to_ground(id: String) -> void:
+	var sides: Array = Ledge.sides(game.sim) if Ledge.is_budding(game.sim.state) else [id]
+	game.showing.place(func() -> Vector3: return sides.map(game.ledge.middle).reduce(func(a: Vector3, b: Vector3) -> Vector3: return a + b) / sides.size(), LEDGE_FROM)
 
 
 func _show(task: Dictionary) -> void:
@@ -188,6 +194,8 @@ func _close_to(idea: Dictionary) -> void:
 			game.showing.thing(int(idea.uid))
 		"doorstep":
 			game.showing.place(func() -> Vector3: return game.home.to_global(game.stories.step_at()))
+		"crust":
+			_close_to_ground(idea.level)
 		"kin":  # It may walk on. When it is about something else by then, the view stays where it was.
 			var key: String = game.nipper._key(idea)
 			game.showing.place(func() -> Vector3:

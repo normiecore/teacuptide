@@ -219,25 +219,29 @@ func case_what_is_said_of_a_small_crab_reads_well() -> void:
 	await open_home()
 
 
-## With one animal already living there, Nipper went on saying that a full garden "and one animal living here" makes more
-## room. The top of the shell takes three. "0 of 0", and a giant crab without a name, are looked for on the way.
+## What makes more room, at every step of it and without a name for the giant crab: "0 of 0" and holes in the words are
+## looked for on the way.
 func case_what_more_room_takes_is_told_truly() -> void:
 	await open_home(Homes.full(sim.content))
 	var real: Dictionary = sim.state
-	for open_now: Array in [["terrace_1"], ["terrace_1", "terrace_2"]]:
+	for open_now: int in [1, 2, 3, 4]:
 		sim.state = real.duplicate(true)
-		sim.state.home.terraces = open_now
-		sim.state.home.items = sim.state.home.items.slice(0, 1)
-		sim.state.home.plants = sim.state.home.plants.slice(0, 1)
+		sim.state.home.terraces = Content.TERRACE_RECTS.keys().slice(0, open_now)
+		sim.state.ledge = Ledge.fresh(0)
 		sim.state.crab.name = ""
-		read_nipper("%d terraces, no name" % open_now.size())
+		var beaches := 0
+		for place: String in ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]:
+			beaches += 1
+			if beaches >= open_now:
+				sim.state.places.erase(place)
+		read_nipper("%d terraces, no name" % open_now)
 		var said := {}
 		for about: Dictionary in Guide.ideas(sim, main.clock.now()) + Guide.chat(sim, main.clock.now()):
-			if about.id == "terrace":
-				said[main.nipper._fill(main.words.nipper.chat.terrace if not about.has("at") else main.words.guide.terrace.say, about)] = true
-		check(said.size() == 2, "he can say it both ways")
+			if about.id in ["terrace", "more_shell"]:
+				said[main.nipper._fill(main.words.nipper.chat[about.id] if not about.has("at") else main.words.guide[about.id].say, about)] = true
+		check(said.size() == 2, "%d terraces: he can say it both ways: %s" % [open_now, said.keys()])
 		for text: String in said:
-			check("animal" not in text and " 0 " not in text and not text.contains("{"), "it takes a full garden and nobody in particular: \"%s\"" % text)
+			check(" 0 " not in text and not text.contains("{"), "it takes beaches, and says so: \"%s\"" % text)
 	sim.state = real
 
 

@@ -446,15 +446,14 @@ func _wake_up() -> void:
 	hud.show_dial(false)
 
 
-## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
-## something ready to pick, then something that has grown. Returns {terrace}, {animal}, {uid} or nothing.
-## Nipper is told about the first two, because nobody was here to see them happen.
+## What changed while the player was away, for the view to start on. One thing only: a new animal, then
+## something ready to pick, then something that has grown. Returns {animal}, {uid} or nothing.
+## Nipper is told about the first, because nobody was here to see them happen.
 func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionary:
 	var was: float = before.last_seen_utc
 	var steps := {}
 	for id: String in before.creatures:
 		steps[id] = before.creatures[id].step
-	var had: Array = before.home.terraces.duplicate()
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
@@ -464,10 +463,6 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	var now := clock.now()
 	var first := {}
 	nipper.news.clear()
-	for id: String in sim.state.home.terraces:
-		if id not in had:
-			nipper.news.append(words.nipper.news.terrace.replace("{where}", content.terraces[id].where))
-			first = {"terrace": id}
 	for id: String in sim.state.creatures:
 		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, "") and id != Residents.CRABLETS:  # Those say who they are themselves.
 			nipper.news.append(words.nipper.news.animal + words.creatures_home[id][sim.state.creatures[id].step])
@@ -493,9 +488,6 @@ func _start_close(changed: Dictionary) -> void:
 	_close_on = Vector3.INF
 	if changed.has("uid"):
 		_close_on = home.things[changed.uid].position + Vector3(0, 0.5, 0)
-	elif changed.has("terrace"):
-		var r: Rect2i = Content.TERRACE_RECTS[changed.terrace]
-		_close_on = (home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5
 	elif home.animals.has(changed.animal):
 		home.animate(_time, 0.0, Vector3(99, 0, 99), light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
@@ -1675,7 +1667,7 @@ func _go_in(tile: Vector2i) -> bool:
 	return true
 
 
-## Old crust with garden under it. It gives a little, and Nipper says what it is waiting for.
+## Old crust with garden under it, which comes off once it is loose, or new shell.
 func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	var id: String = home.crust_under(origin, ray)
 	if id == "":
@@ -1683,11 +1675,7 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	if id in Grown.GROUND:
 		ledge.touch(id)
 		return true
-	home.rattle(id)
-	sound.play("knock")
-	var wants := Guide.more_room(sim)
-	if not wants.is_empty():
-		nipper.say(nipper._fill(words.guide.terrace.stuck, {"words": wants}))
+	ledge.touch_crust(id)
 	return true
 
 
@@ -2121,7 +2109,7 @@ func _on_happened(kind: String, id: String) -> void:
 			else:
 				shake(1.5)
 				sound.play("rumble")
-				hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
+				hud.say(words.ledge.cleared.format({"where": content.terraces[id].where}), 6.0)
 		"wonder":
 			if id == "rising_rain":
 				ashore.rain()
