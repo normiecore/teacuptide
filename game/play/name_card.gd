@@ -10,6 +10,7 @@ const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gul
 
 var game: Node
 var _trail := []  ## The cards this one was opened through, the first one first.
+var _to_make := false  ## Whether the first of them is about something the player was asked to make.
 var _before := Callable()  ## What lies behind the first card, such as the satchel it was opened from. Nothing if that was the world.
 
 
@@ -18,8 +19,9 @@ func _init(main: Node) -> void:
 
 
 ## The card of something. `back` is one that this was opened from, such as an animal's, and `before` opens what lay there before
-## any card did.
-func open(id: String, back := "", before := Callable()) -> void:
+## any card did. With `to_make` it leads on to where that is made.
+func open(id: String, back := "", before := Callable(), to_make := false) -> void:
+	_to_make = to_make
 	_trail = [back] if back != "" else []
 	_before = before
 	_lay(id)
@@ -81,6 +83,8 @@ func _lay(id: String) -> void:
 	var answers := []
 	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
+	elif _to_make and _trail.is_empty() and _can_be_made(card):
+		answers.append(game.hud._answer(game.words.quest.make, _make.bind(id)))
 	answers.append(game.hud._answer(said.back, _back) if not _trail.is_empty() or _before.is_valid() else game.hud._answer(said.close, _close))
 	parts.append(game.hud._side_by_side(answers, answers.size()))
 	game.hud.open_parts(parts, _close)
@@ -89,6 +93,16 @@ func _lay(id: String) -> void:
 func _close() -> void:
 	game.sound.play("tap")
 	game.hud.close()
+
+
+## Whether it lies among what can be made here, short of something or not.
+func _can_be_made(card: Dictionary) -> bool:
+	return card.kind == "object" and game.mode == game.Mode.HOME and not game.rooms.on() and not game.together.away.on() and card.id in game.satchel._known()
+
+
+func _make(id: String) -> void:
+	game.hud.close()
+	game.satchel.open("making", id)
 
 
 func _show(uid: int) -> void:

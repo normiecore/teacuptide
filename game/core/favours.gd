@@ -56,8 +56,13 @@ static func open(sim: Sim) -> Array:
 	return open_ids(sim).map(func(id: String) -> Dictionary:
 		var a: Dictionary = all()[id]
 		var want: Dictionary = a.want[0] if a.has("want") and a.want.size() == 1 else {}
-		return {"id": id, "who": a.get("to", a.who), "place": Folk.look_for(sim, a.get("to", a.who)), "line": a.line,
+		return {"id": id, "who": a.get("to", a.who), "place": Folk.look_for(sim, a.get("to", a.who)), "line": line_of(id),
 			"have": Deeds.count(sim, want) if not want.is_empty() else 0, "need": Deeds.need(want) if not want.is_empty() else 0})
+
+
+## What it is called wherever it is listed: whose trouble it is, if that is known, or what they asked for.
+static func line_of(id: String) -> String:
+	return all()[id].get("need", all()[id].line)
 
 
 static func done(sim: Sim) -> Dictionary:

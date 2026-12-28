@@ -63,11 +63,22 @@ func open_quest(idea: Dictionary, back := Callable()) -> void:
 	game.hud.show_page(quest)
 
 
+## The page of what somebody needs, whether or not it is what is kept at the top.
+func open_need(favour: String, back := Callable()) -> void:
+	open_quest({"id": "hope_favour", "favour": favour, "at": "", "uid": -1, "have": 0, "need": 0, "words": {"line": Favours.line_of(favour)}, "names": {}}, back)
+
+
 ## What the large button on it says and does: {answer, go}, or an empty answer while it is still to be worked out where to go.
 func way_of(idea: Dictionary) -> Dictionary:
 	var go := func() -> void:
 		game.crabs.close_book()
 		game.nipper.go_to_it(game.nipper._key(idea))
+	var need := Quests.need_of(game.sim, idea)
+	if need != "":  # There is nowhere to go before it is done, and each step says how.
+		var to := _way_to_whoever(need)
+		return _way(game.words.quest.see.format({"who": Folk.called(Favours.all()[need].who, game.sim)}), func() -> void:
+			game.crabs.close_book()
+			to.go.call()) if to.answer != "" else (_way("", Callable(), to.says) if to.says != "" or not game.ideas_on or game.sim.state.hope == "favour:" + need else _way(game.words.mind.keep, keep.bind("favour:" + need)))
 	if game.words.guide[idea.id].has("go"):
 		return _way(game.words.guide[idea.id].go, go)
 	if idea.at == "beach":
@@ -78,13 +89,17 @@ func way_of(idea: Dictionary) -> Dictionary:
 ## From its line in the page In mind, and back to that.
 func _read(task: Dictionary) -> void:
 	var idea: Dictionary = game.nipper.idea_of(_idea_for(task))
-	if idea.is_empty():
-		return
-	game.crabs.close_book()
-	open_quest(idea, func() -> void:
+	var back := func() -> void:
 		game.crabs.close_book()
 		open_page()
-		page.unroll(task.id))
+		page.unroll(task.id)
+	if idea.is_empty() and not Quests.has_steps(task.id):
+		return
+	game.crabs.close_book()
+	if Quests.has_steps(task.id):
+		open_need(task.id, back)
+	else:
+		open_quest(idea, back)
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------
@@ -95,10 +110,10 @@ func _read(task: Dictionary) -> void:
 func way_to(task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
 	if task.pin != "" and not game.ideas_on:  # There is no line at the top to keep it in.
-		return _way() if not task.pin.begins_with("favour:") else _way_to_whoever(Hopes.id_of(task.pin))
+		return _way() if not task.pin.begins_with("favour:") else _way_for(task)
 	if task.pin != "":
 		var top := _to_top(task)
-		var to := _way_to_whoever(Hopes.id_of(task.pin)) if task.pin.begins_with("favour:") else _way()
+		var to := _way_for(task) if task.pin.begins_with("favour:") else _way()
 		if to.answer == "":
 			top.says = to.says
 			return top
@@ -138,6 +153,12 @@ func way_to(task: Dictionary) -> Dictionary:
 
 func _to_top(task: Dictionary) -> Dictionary:
 	return _way(game.words.hopes.let_go, let_go) if game.sim.state.hope == task.pin else _way(game.words.mind.keep if game.ideas_on else game.words.mind.keep_quietly, keep.bind(task.pin))
+
+
+## To whoever asked, or to read about it while there is something to do for them first.
+func _way_for(task: Dictionary) -> Dictionary:
+	var to := _way_to_whoever(Hopes.id_of(task.pin))
+	return _way(game.words.quest.more, _read.bind(task)) if to.answer == "" and to.says == "" and Quests.has_steps(task.id) else to
 
 
 ## To whoever is waiting for this, once it is done or in the satchel.

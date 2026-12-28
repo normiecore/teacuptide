@@ -337,6 +337,11 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		if about.has("to"):
 			steps.append(_step(words.mind.washed if Favours.is_washed(id) else words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
 			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
+		elif about.has("steps"):
+			for s: Dictionary in Quests.steps(sim, id):
+				if not s.optional:
+					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need))
+			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
 			var need := Deeds.need(want) if not want.is_empty() else 0
@@ -346,7 +351,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var place := Folk.look_for(sim, whom)
 		if place == "":
 			place = HOME if Folk.is_aboard(sim, whom) or Folk.caller(sim) == whom or whom == "bartle" else ABOUT
-		_add(out, id, place, "meet", about.line, steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else words.mind.favour.format({"who": from}), "done": done,
+		_add(out, id, place, "meet", Favours.line_of(id), steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else words.mind.favour.format({"who": from}), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
 

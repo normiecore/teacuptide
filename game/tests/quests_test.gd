@@ -140,3 +140,64 @@ func case_from_in_mind_and_back() -> void:
 	button("Back").pressed.emit()
 	await wait(0.4)
 	check(main.crabs.book is HopePage and main.hopes.page._unrolled == "pool", "and back to where they were")
+
+
+## Somebody's need that takes some making has every step on its page, what was done before is ticked, and a step leads to the thing.
+func case_a_need_with_its_steps() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.home.items = s.home.items.filter(func(i: Dictionary) -> bool: return i.id not in ["fire_ring", "stove", "bread_oven", "potters_wheel"])
+		s.people["bartle"] = {"talks": 3}
+		s.favours = {"asked": {"f_sandwich": 1.0}, "done": {}, "told": {}, "visit": 1, "owed": []}
+		s.kitchen = {"dishes": {}, "recipes_utc": {}, "fed_until_utc": null, "hot_until_utc": null}
+		s.hope = "favour:f_sandwich")
+	var about: Dictionary = Favours.all().f_sandwich
+	main.nipper._rethink()
+	take("hope_favour")
+	check(main.nipper._row(main.nipper.idea).text == about.need, "the line at the top says whose trouble it is: %s" % main.nipper._row(main.nipper.idea).text)
+	main.nipper.choose(main.nipper.key_now())
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.quest) and page_says(about.need) and page_says(about.why), "a touch on it opens its page, the need at the top")
+	for step: Dictionary in about.steps:
+		check(page_says(step.words) and page_says(step["for"]), "with %s, and what it is for" % step.words)
+	button("Make a fire ring").pressed.emit()
+	await wait(0.4)
+	check(not is_instance_valid(main.hopes.quest) or main.hopes.quest.is_queued_for_deletion(), "a step opens the thing itself")
+	var make: Button = null
+	var back: Button = null
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == main.words.quest.make:
+			make = b
+		if b.text == main.words.cards.back:
+			back = b
+	check(make != null and back != null, "which can be made from there")
+	back.pressed.emit()
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.quest) and page_says(about.need), "and Back is to the quest")
+	button("Make a fire ring").pressed.emit()
+	await wait(0.4)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == main.words.quest.make:
+			b.pressed.emit()
+			break
+	await wait(0.4)
+	check(main.satchel.mode == "making" and main.satchel._chosen == "made:fire_ring", "Make it opens the thing, ready: %s %s" % [main.satchel.mode, main.satchel._chosen])
+	main.hud.close()
+	sim.state.kitchen.recipes_utc = {"broth": 1.0}
+	sim._event("made", "fire_ring", 1.0)
+	var steps := Quests.steps(sim, "f_sandwich")
+	check(steps[0].done and not steps[1].done and steps[1].have == 1 and steps[1].need == 3, "what was done is ticked, and the rest is counted: %s" % [steps])
+	var task: Dictionary = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "f_sandwich")[0]
+	check(task.title == about.need and task.steps.size() == 3, "in mind it has the same name, and nothing that isn't asked for: %s" % [task])
+	check(main.hopes.way_to(task).answer == main.words.quest.more, "and can be read about")
+	sim.state.kitchen.recipes_utc = {"broth": 1.0, "ginger_tea": 1.0, "fruit_punch": 1.0}
+	check(Favours.is_met(sim, "f_sandwich"), "nothing waits for a step that is only if they like")
+
+
+## The need of anybody opens nothing and shuts nothing: each step names something real, and what settles it is still what was asked.
+func case_the_steps_of_a_need_are_sound() -> void:
+	for id: String in Favours.all():
+		var f: Dictionary = Favours.all()[id]
+		check(f.has("steps") == f.has("need") and f.has("steps") == f.has("why"), "%s has all three or none" % id)
+		for step: Dictionary in f.get("steps", []):
+			check(step.words != "" and not step.done.is_empty(), "%s: %s" % [id, step.words])
+			check(step.get("card", "") == "" or main.content.objects.has(step.card) or main.content.plants.has(step.card), "%s is about something: %s" % [id, step.get("card", "")])

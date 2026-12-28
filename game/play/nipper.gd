@@ -344,7 +344,7 @@ func _rethink() -> void:
 func show_line() -> void:
 	var held: bool = game.arrivals.holds(idea, _key(idea))
 	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", _row(idea))
-	game.hud.note.cue = _cue() if not game.sim.seen("read" if Quests.is_one(game.words, idea.id) else "went") else ""
+	game.hud.note.cue = _cue() if not game.sim.seen("read" if Quests.has_page(game.sim, game.words, idea) else "went") else ""
 
 
 func key_now() -> String:
@@ -424,7 +424,7 @@ func choose(key: String) -> void:
 		game.open_settings()
 		return
 	game.arrivals.know(idea)
-	if Quests.is_one(game.words, idea.id):  # What it is about comes first, and the way there is on its page.
+	if Quests.has_page(game.sim, game.words, idea) and idea.id != "hope_tell":  # What it is about comes first, and the way there is on its page.
 		game.hopes.open_quest(idea)
 		return
 	_asked = false
@@ -966,7 +966,7 @@ const PEOPLE := ["bartle", "nell", "ines", "olive"]
 func _cue() -> String:
 	var said: Dictionary = game.words.mind.touch
 	var at: String = idea.get("at", "")
-	if Quests.is_one(game.words, idea.get("id", "")):
+	if Quests.has_page(game.sim, game.words, idea) and idea.id != "hope_tell":
 		return game.words.quest.cue
 	if game.shore:
 		return said.up if at == "crab" else (said.talk if at in PEOPLE else (said.there if is_ashore(at) else ""))

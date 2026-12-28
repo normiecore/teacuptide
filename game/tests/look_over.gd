@@ -55,6 +55,12 @@ var PAGES := {
 		main.hopes.page._lay(false),
 	"quest": func() -> void: _quest(0),
 	"quest_told_one": func() -> void: _quest(Quests.Help.TOLD, main.hopes.open_page),
+	"quest_need": func() -> void:
+		main.sim.state.favours.asked["f_sandwich"] = 1.0
+		main.sim.state.favours.done.erase("f_sandwich")
+		main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "potters_wheel")
+		main.sim.state.kitchen.recipes_utc = {"broth": 1.0}
+		main.hopes.open_need("f_sandwich"),
 	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
 		Favours.of(main.sim).done.erase("f_bun")
 		Favours.of(main.sim).asked.f_bun = 1.0

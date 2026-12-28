@@ -1,5 +1,5 @@
 {
- "note": "What people ask for. Ids are permanent, because saves refer to them. 'after' is when it may be asked and 'want' is what settles it, both in the language of core/deeds.gd. One with 'to' is carried to somebody and is settled when they are given it. 'line' is what the page and the top of the screen say. 'already' is said instead when it was done before anybody asked. 'gives' is handed over on the spot; a 'pattern' waits for this favour in the data of the thing itself. Those under 'found' were lost, and nobody asks for them: the tide leaves them in the old boat on Long Sand, one at a time, once their owner has been met, and 'find' is said when one is picked up. They come in this order, the lantern first because its owner moves on after three weeks or so. The others never run out, and none is the only way to a plant, an animal or a kind of crab.",
+ "note": "What people ask for. Ids are permanent, because saves refer to them. 'after' is when it may be asked and 'want' is what settles it, both in the language of core/deeds.gd. One with 'to' is carried to somebody and is settled when they are given it. 'line' is what the page and the top of the screen say. 'already' is said instead when it was done before anybody asked. 'need' is said in its place where there are 'steps': whose trouble it is, with 'why' under it on its page. A step is {words, for: what it is good for, done: a list of wants, card: the thing it is about, optional}, and one that was done before anybody asked is ticked. They only ever help: nothing waits for a step. 'gives' is handed over on the spot; a 'pattern' waits for this favour in the data of the thing itself. Those under 'found' were lost, and nobody asks for them: the tide leaves them in the old boat on Long Sand, one at a time, once their owner has been met, and 'find' is said when one is picked up. They come in this order, the lantern first because its owner moves on after three weeks or so. The others never run out, and none is the only way to a plant, an animal or a kind of crab.",
  "favours": [
   {"id": "f_line", "who": "nell", "after": [{"choice": "c_boat"}, {"days": 2}], "want": [{"sewed": "any", "n": 2}],
    "line": "Sew two different things to wear, so Nell stops worrying",
@@ -10,6 +10,12 @@
    "gives": {"thing": "peg_basket"}},
   {"id": "f_sandwich", "who": "bartle", "after": [{"choice": "c_lamp"}, {"days": 5}, {"not": [{"told": "r_bartle"}]}], "want": [{"cooked": "any", "n": 3}],
    "line": "Cook three different things, so Bartle can smell them",
+   "need": "Bartle has forgotten what hot food smells like",
+   "why": "He's been on sandwiches for some time, and he doesn't mind. He'd like to remember, though.",
+   "steps": [
+    {"words": "Make a fire ring", "for": "Somewhere to cook", "done": [{"any": [{"made": "fire_ring"}, {"made": "stove"}, {"made": "bread_oven"}]}], "card": "fire_ring"},
+    {"words": "Cook three different things", "for": "Fruit, leaves or roots you've picked. Any mix makes something", "done": [{"cooked": "any", "n": 3}]},
+    {"words": "Make a clay plate", "for": "To serve it on, at the potter's wheel", "done": [{"made": "clay_plate"}], "card": "potters_wheel", "optional": true}],
    "ask": ["I've been on sandwiches for some time now.", "If you're ever cooking, do it upwind. I'd like to remember what hot smells like."],
    "again": "No hurry about the cooking. I've a sandwich to be going on with.",
    "thanks": ["I smelled all three. I had a sandwich next to each.", "Have this lantern. I packed it in case the other one got lonely."],

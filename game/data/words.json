@@ -1313,7 +1313,7 @@
     "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
     "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
     "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
-  "quest": {"part": "Part {n} of {of}", "so_far": "So far", "hint": "Give me a hint", "how": "Show me how", "there": "Take me there", "more": "Read about it", "cue": "Touch to read about it", "stuck": "A hint", "plain": "How to do it"},
+  "quest": {"part": "Part {n} of {of}", "so_far": "So far", "hint": "Give me a hint", "how": "Show me how", "there": "Take me there", "more": "Read about it", "cue": "Touch to read about it", "stuck": "A hint", "plain": "How to do it", "steps": "What it takes", "if_you_like": "If you like", "make": "Make it", "see": "Go and see {who}"},
   "mind": {
     "about": "None of this runs out. Touch one to see more.",
     "open": "In mind",
