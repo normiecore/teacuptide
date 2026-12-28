@@ -205,7 +205,8 @@ func stop_work() -> void:
 ## The same view of a thing and not of somebody, for as long as `stays` says so. `node` stands where the thing does and
 ## `size` is how large that is. `how` has front, the way it is seen from (or INF, for from where the player is), pitch, high and low, and perhaps
 ## keeps, uids that are part of what is looked at, without, uids that aren't to be seen, floor, how high the ground is there, first,
-## when it is the player who looks, so that they aren't in the picture, and plain, for nothing that looks on from behind.
+## when it is the player who looks, so that they aren't in the picture, plain, for nothing that looks on from behind, and all,
+## points in the world that the giant crab shouldn't hide.
 ## Whatever stands between is left out of it (play/clear_way.gd), and the view never goes into anything that can't be.
 func look_at_thing(whom: Node3D, size: Vector3, how: Dictionary, stays: Callable) -> void:
 	_let_go()
@@ -333,7 +334,7 @@ func _choose(high: float, distance: float, pitch: float) -> void:
 		if front == INF:
 			var off: Vector3 = game.person.global_position - node.global_position
 			front = atan2(off.x, off.z) if Vector2(off.x, off.z).length() > 0.3 else _yaw
-		var way := _clear.nearest(node.global_position + _middle, front, pitch, distance, _how.get("plain", false))
+		var way := _clear.nearest(node.global_position + _middle, front, pitch, distance, _how.get("plain", false), _how.get("all", []))
 		_yaw = way[0]
 		_tilt = way[1]
 		return

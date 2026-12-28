@@ -97,6 +97,27 @@ static func _plain(color: Color, radius: int) -> StyleBoxFlat:
 
 
 ## A thin line between two parts of a tray.
+## How high the bar is that says how full something is, with its words.
+static func gauge_high() -> float:
+	return 10.0 + 16.0 * Paper.text
+
+
+## How full something is, `part` from 0 to 1 and over. Too full, there is a notch where it was meant to end, so that it shows
+## without its colour too.
+static func gauge(on: CanvasItem, font: Font, at: Vector2, wide: float, part: float, says: String) -> void:
+	var over := part > 1.0
+	var ink := LACKS if over else RIM
+	on.draw_style_box(_plain(WELL, 4), Rect2(at, Vector2(wide, 6.0)))
+	if part > 0.0:
+		on.draw_style_box(_plain(LACKS if over else Color("e7c98c"), 4), Rect2(at, Vector2(maxf(8.0, wide * minf(1.0, part)), 6.0)))
+	if over:
+		on.draw_rect(Rect2(at.x + wide / part, at.y - 2.0, 2.5, 10.0), RIM)
+	var points := Paper.pt(14)
+	while points > Paper.LEAST and font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > wide:
+		points -= 1
+	on.draw_string(font, at + Vector2(0, 7.0 + font.get_ascent(points)), says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, ink)
+
+
 static func line(on: CanvasItem, y: float, wide: float) -> void:
 	on.draw_rect(Rect2(PAD, y, wide - PAD * 2.0, 1.0), Color(RIM, 0.20))
 

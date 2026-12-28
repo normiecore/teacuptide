@@ -15,6 +15,10 @@ page is not about it.
 - Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings. At the Green Pool there is something to work out, with a hint if you want one.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - Speech bubbles hold still.
+- The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.
+- Touch the storehouse to see it up close, then anything on its shelves to see what it's for.
+- The workbench is sorted into kinds. Arranging flowers has a button of its own, and stems can be cut short and bent from the start.
+- Broken plates are mended at the workbench. The mending tray holds the mended ones.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
 - Touch Details in the satchel to see what a thing takes, what it's good for and where to find it.
 - Tools you can't make yet show under Make, with what comes first.

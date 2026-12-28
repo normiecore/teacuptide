@@ -304,19 +304,28 @@ var PAGES := {
 		main.satchel.open("making", "cottage")
 		main.satchel._tell(main.hud.cloth.things[main.hud.cloth.chosen]),
 	"bench_made": func() -> void:
-		var sim: Sim = main.sim
-		var at: int = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
-		if at < 0:  # In place of the driftwood bench, which is as large.
-			at = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
-			sim.state.home.items[at].id = "workbench"
-			main.home.refresh()
-		sim.state.bag.materials.glass = 24
+		main.sim.state.bag.materials.glass = 24
 		var craft: Node = main.furniture.sets.craft
 		main.walker.stop()
-		craft._to_bench(int(sim.state.home.items[at].uid))
+		craft._to_bench(int(_bench().uid))
 		craft.making.choose("glasshouse")
 		craft.making.changed.emit()
 		craft.making.made.emit(),
+	"bench_flowers": func() -> void:
+		main.sim.state.unfold.known.flowers = main.clock.now()
+		main.sim.state.bag.gifts.pigface = 5
+		main.sim.state.bag.stored_items.append({"id": "clay_pot", "from_place": "long_sand", "skin": null})
+		main.walker.stop()
+		var flowers: FlowerBench = main.furniture.sets.craft.flowers
+		flowers.begin(int(_bench().uid), {}, main.furniture.sets.craft._jobs(_bench())),
+	"storehouse": func() -> void:
+		var store := Carry.where(main.sim, Carry.STORE)
+		if store.is_empty():  # In place of the workbench.
+			store = _bench()
+			store.id = Carry.STORE
+			main.home.refresh()
+		main.walker.stop()
+		main.furniture.sets.yard._shelves(store, "stone"),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -329,6 +338,17 @@ var PAGES := {
 }
 var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+## The workbench, in place of the driftwood bench if there is none, which is as large.
+func _bench() -> Dictionary:
+	var items: Array = main.sim.state.home.items
+	var at: int = items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
+	if at < 0:
+		at = items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
+		items[at].id = "workbench"
+		main.home.refresh()
+	return items[at]
 
 
 ## Sitting between its eyes and asked where to, with this many places seen behind each beach.
@@ -552,6 +572,10 @@ func _turn_to(page: String) -> void:
 	main.build.close()
 	if main.furniture.sets.craft.making != null:
 		main.furniture.sets.craft._leave_bench()
+	if main.furniture.sets.craft.flowers.page != null:
+		main.furniture.sets.craft.flowers.leave()
+	if main.furniture.sets.yard.page != null:
+		main.furniture.sets.yard._close()
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()

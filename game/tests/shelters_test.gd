@@ -91,12 +91,7 @@ func by_hand() -> void:
 	await wait(1.5)
 	check(making().jobs.filter(func(job: String) -> bool: return job != making().row.shadow).size() == 6, "there is more to make: %s" % [making().jobs])
 	for job: String in ["shelter", "lamp", "bell", "glasshouse"]:
-		var i := making().jobs.find(job)
-		for n in 4:
-			if making().job_box(i).end.x < making().size.x:
-				break
-			await drag(making().jobs_box().get_center() + Vector2(90, 0), making().jobs_box().get_center() - Vector2(90, 0))
-		await tap_at(making().job_box(i).get_center())
+		await tap_job(job)
 		check(making().job == job, "%s is chosen" % job)
 		for of in making().materials.size():
 			await tap_at(making().of_middle(of))
