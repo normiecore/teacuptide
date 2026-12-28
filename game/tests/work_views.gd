@@ -5,8 +5,8 @@ extends "res://tests/home_base.gd"
 ##     --audio-driver Dummy --resolution 390x844 --fixed-fps 30 -s res://tests/work_views.gd -- OUT SCENE[,SCENE] [WHAT,WHAT]
 ## SCENE is open, walled (a house close to one side of it and high plants on the others) or room (indoors).
 
-const WHAT := ["make", "find", "flowers", "plate", "wheel", "loom", "tray", "knit", "wash", "shelf", "cabinet", "table", "tiles", "chest"]
-const STANDS := {"make": "workbench", "find": "workbench", "flowers": "workbench", "plate": "workbench", "wheel": "potters_wheel", "loom": "loom", "tray": "mending_tray", "knit": "knitting_basket", "wash": "bath_tub",
+const WHAT := ["make", "find", "flowers", "plate", "wheel", "loom", "knit", "wash", "shelf", "cabinet", "table", "tiles", "chest"]
+const STANDS := {"make": "workbench", "find": "workbench", "flowers": "workbench", "plate": "workbench", "wheel": "potters_wheel", "loom": "loom", "knit": "knitting_basket", "wash": "bath_tub",
 	"shelf": "keepsake_shelf", "cabinet": "cabinet", "table": "table", "tiles": "tiled_table", "chest": "captains_chest"}
 
 var scene := ""
@@ -20,7 +20,7 @@ func play() -> void:
 	for s: String in args[1].split(","):
 		scene = s
 		for what: String in wanted:
-			for side: int in ([0] if what in ["tray", "knit"] else [0, 1]):
+			for side: int in ([0] if what in ["knit"] else [0, 1]):
 				lay_out(what)
 				await one(what, side)
 
@@ -99,8 +99,6 @@ func begin(what: String, it: Dictionary) -> void:
 			craft._to_job("plate")
 		"make", "find", "wheel", "loom":
 			craft.touch(it, Vector2.ZERO)
-		"tray":
-			main.pastimes.named("mending").use(it)
 		"knit":
 			main.pastimes.named("knitting").sit_down(it)
 		"wash":

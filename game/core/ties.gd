@@ -10,7 +10,7 @@ extends RefCounted
 ## one of the people in data/folk.json.
 ##
 ## What waits for one says so in the language of core/deeds.gd: {"view": "bo:easy"} and {"tie": "bo_pim:speaking"} hold
-## from that stage on. {"heard": "bo:wave"} holds from the day after a chapter, or a moment of the people's, was told,
+## from that stage on. {"heard": "bo:wave"} holds once a chapter, or a moment of the people's, was told,
 ## because news takes a night to get round.
 
 

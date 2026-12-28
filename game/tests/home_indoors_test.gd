@@ -96,8 +96,11 @@ func furnish_it() -> void:
 func lie_down() -> void:
 	await tap_thing("bed_roll", Vector3(0, 0.15, 0))
 	await until(func() -> bool: return main.person.action == "lie" and main.hud.is_open(), "lying on the bed-roll")
-	await press("Night")
-	await until(func() -> bool: return main.light_now() == "night" and main.mode == main.Mode.HOME and main._page <= 0.05, "getting up at night")
+	main.light_override = "dusk"
+	await wait(0.2)
+	main.sleeping.ask()
+	await press("Once it's dark")
+	await until(func() -> bool: return main.light_now() == "night" and not main.sleeping.is_on() and main.mode == main.Mode.HOME and main._page <= 0.05, "getting up at night")
 	check(main.rooms.on() and main.home.lamps().size() == 1, "still in the room, with a little warmth in it")
 	await picture("night")
 	main.light_override = "day"
