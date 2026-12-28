@@ -158,30 +158,19 @@ func _reach() -> void:
 
 
 func can_be_mended() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() and not game.rooms.on() and not _place().is_empty()
+	return game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() and not game.rooms.on() and game.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == BENCH)
 
 
-## The tray in the garden, or else a workbench.
-func _place() -> Dictionary:
-	var bench := {}
-	for item: Dictionary in game.sim.state.home.items:
-		if item.id == Plates.TRAY:
-			return item
-		if item.id == BENCH:
-			bench = item
-	return bench
-
-
-## Over there with it, as a touch on it does.
 func to_mend() -> void:
 	game.hud.cloth.open = false
 	if game.travel.seated:
 		game.travel.leave()
-	var place := _place()
-	if place.get("id") == Plates.TRAY:
-		game.pastimes.use(place)
-	elif not place.is_empty():
-		game.uses.touch(place, game.hands.finger)
+	game.pastimes.named("mending").to_the_bench()
+
+
+## What to say to somebody with a broken plate and no bench at home.
+func no_bench() -> String:
+	return game.words.plates["bench_in_bag" if game.sim.stored_count(BENCH) > 0 else "bench" if Patterns.knows(game.sim, BENCH) else "bench_later"]
 
 
 ## What somebody hears who has nothing left to mend: where there may be more, never where exactly.

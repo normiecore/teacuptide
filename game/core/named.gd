@@ -1,16 +1,15 @@
 class_name Named
 extends RefCounted
-## The animals with a name: who they are, how far each one's story has come, and who may turn up next. A story goes on when
-## something has been done and a night or more has gone by. It waits as long as anybody likes, nothing in it runs out, and
-## nothing here ever goes down. Who they are and every word of theirs is in data/neighbours.json. What they think of each
+## The animals with a name: who they are, how far each one's story has come, and who may turn up next. A story goes on as soon
+## as what it waits for has been done. It waits as long as anybody likes, nothing in it runs out, and nothing here ever goes down. Who they are and every word of theirs is in data/neighbours.json. What they think of each
 ## other and of the player is in core/ties.gd. (friends/neighbours.gd is something else: friends who are away.)
 ## Saved in state.neighbours as {id: {told: {chapter: utc}, days, last_day, choice: {question: answer}, at, said: {line: times},
 ## did: {thing: [utc]}}}.
 ## `days` is how many different days were shared, and `at` where they live now if the story has moved them. Whoever has no
 ## chapter told hasn't been met. Ids are permanent, because saves refer to them. Chapters can be put in anywhere later on.
 ##
-## A chapter is {id, after: wants in the language of core/deeds.gd, nights: since their last chapter, with: [others who have
-## to be known, because they are in it], says: [line], choice: {id, ask, options: [{id, label, says, at}]}, at}.
+## A chapter is {id, after: wants in the language of core/deeds.gd, nights: since their last chapter, only where its own words
+## need the time (a leg that heals, eggs that hatch), with: [others who have to be known, because they are in it], says: [line], choice: {id, ask, options: [{id, label, says, at}]}, at}.
 ## A line can also be {after, say}: it is said only if that holds. "bo: " in front means Bo says it, "~ " that it happens.
 ## `at` is where they live from then on, or {who: place} if others move too.
 ## `aside` is a chapter that nothing after it waits for: it is told whenever it fits, or never.
@@ -26,7 +25,7 @@ extends RefCounted
 
 const OPEN := 3  ## With so many who have something new to tell, nobody else turns up.
 const KNOWN := 2  ## Chapters after which somebody has said what they want, and there is room for another face.
-const MISSED := 4  ## Nights without a word, after which they have two things to tell in one visit.
+const LIGHTER := 3  ## Other things to hear between two sad ones, or else a night.
 const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}, "did": {}}
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
@@ -115,17 +114,18 @@ static func place_of(sim: Sim, id: String) -> String:
 	return moved if moved != "" else about(id).get("at", "")
 
 
-## How many nights have gone by between two times, by the player's own calendar. None if the clock was turned back.
-static func nights(from: float, to: float) -> int:
-	return maxi(0, _day(to) - _day(from))
+## How many nights have gone by between two times, by the player's own calendar and slept through in the game (core/sleep.gd).
+## None if the clock was turned back.
+static func nights(sim: Sim, from: float, to: float) -> int:
+	return maxi(0, _day(to) - _day(from)) + Sleep.between(sim, from, to)
 
 
 ## The same between a chapter and the last one. For what is told in the evening a night lasts until noon, so that nobody speaks
 ## of last night while it is still going on.
-static func _nights_to(chapter: Dictionary, from: float, to: float) -> int:
+static func _nights_to(sim: Sim, chapter: Dictionary, from: float, to: float) -> int:
 	if {"evening": true} in chapter.get("after", []):
-		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from))
-	return nights(from, to)
+		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from)) + Sleep.between(sim, from, to)
+	return nights(sim, from, to)
 
 
 static func _day(at: float) -> int:
@@ -145,27 +145,37 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 
 
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
-	if is_met(sim, id) and _nights_to(chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 1)) and (chapter.has("nights") or chapter.has("tender") or not _has_missed(sim, id, now)):
+	if is_met(sim, id) and _nights_to(sim, chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 0)):
 		return false
 	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now):
 		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
 
 
-## Whether they have told one thing today, after some days without the player. Then they go on, or somebody who plays once a
-## week would need years for it all. Not with something sad, nor with a chapter that says itself how long it waits.
-static func _has_missed(sim: Sim, id: String, now: float) -> bool:
-	var before: Array = of(sim)[id].told.values().filter(func(at: float) -> bool: return nights(at, now) > 0)
-	return before.size() == step(sim, id) - 1 and not before.is_empty() and nights(before.max(), now) >= MISSED
-
-
-## Whether something sad has been told since yesterday, by anybody. One is enough for a day.
+## Whether something sad has been told just now, by anybody. A few other things come between two of them, or a night.
 static func was_tender(sim: Sim, now: float) -> bool:
+	var sad := Folk.last_tender(sim)
 	for id: String in of(sim):
 		for c: Dictionary in chapters(id):
-			if c.has("tender") and is_told(sim, id, c.id) and nights(of(sim)[id].told[c.id], now) < 1:
-				return true
-	return Folk.was_tender(sim, now)
+			if c.has("tender") and is_told(sim, id, c.id):
+				sad = maxf(sad, float(of(sim)[id].told[c.id]))
+	return sad > 0.0 and nights(sim, sad, now) < 1 and heard_since(sim, sad) < LIGHTER
+
+
+## How many parts of anybody's story, animals and people, have been told after that time.
+static func heard_since(sim: Sim, at: float) -> int:
+	var out := 0
+	for id: String in of(sim):
+		out += of(sim)[id].told.values().filter(func(t: Variant) -> bool: return float(t) > at).size()
+	for id: String in Favours.of(sim).told:
+		out += int(":" not in id and float(sim.state.favours.told[id]) > at)  # An answer is no part of its own.
+	return out
+
+
+## How much has been heard in all, everybody met included. What once waited for so many days or visits goes by this too, so
+## that a long day brings as much as a week of short ones.
+static func heard_all(sim: Sim) -> int:
+	return heard_since(sim, -1.0) + sim.state.people.size()
 
 
 ## The lines of a chapter that hold for this home, in order.
@@ -307,14 +317,13 @@ static func in_turn() -> Array:
 
 
 ## Whoever may be found for the first time now, or "", in one place or anywhere. Each place has its own, so that somebody
-## the player hasn't gone to see keeps nobody else away, and once one has been met the rest wait: the last must have said
-## what they want, and a night has gone by since they were met.
+## the player hasn't gone to see keeps nobody else away, and once one has been met the rest wait until they have said what they want.
 static func arriving(sim: Sim, now: float, place := "") -> String:
 	var met := in_turn().filter(func(id: String) -> bool: return is_met(sim, id))
 	if met.filter(func(id: String) -> bool: return not ready(sim, id, now).is_empty()).size() >= OPEN:
 		return ""
 	for id: String in met:
-		if step(sim, id) < mini(KNOWN, chapters(id).size()) or nights(of(sim)[id].told.values().min(), now) < 1:
+		if step(sim, id) < mini(KNOWN, chapters(id).size()):
 			return ""
 	for id: String in in_turn():
 		if not is_met(sim, id) and (place == "" or place_of(sim, id) == place) and not ready(sim, id, now).is_empty():

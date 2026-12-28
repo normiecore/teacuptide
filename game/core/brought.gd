@@ -103,7 +103,7 @@ static func _is_beside(sim: Sim, who: String, here: String) -> bool:
 
 ## What they have to say the first time a night or more has gone by since, or [].
 static func news(sim: Sim, who: String, here: String, now: float) -> Array:
-	if not _is_beside(sim, who, here) or of(sim)[who].get("heard", false) or Named.nights(of(sim)[who].given_utc, now) < 1:
+	if not _is_beside(sim, who, here) or of(sim)[who].get("heard", false) or Named.nights(sim, of(sim)[who].given_utc, now) < 1:
 		return []
 	return all()[who].later
 

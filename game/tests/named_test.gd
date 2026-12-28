@@ -17,7 +17,7 @@ func check(name: String, ok: bool) -> void:
 func _initialize() -> void:
 	written()
 	rules()
-	after_days_away()
+	one_after_another()
 	island()
 	in_mind()
 	passing_lines()
@@ -55,20 +55,19 @@ func rules() -> void:
 	sim.start_new(T0)
 	check("nobody is known in a new home", not Named.is_met(sim, "a") and Named.arriving(sim, T0) == "a")
 	check("a story can't start itself further on", Named.tell(sim, "a", T0) and Named.step(sim, "a") == 1)
-	check("nobody else turns up the same day", Named.arriving(sim, T0) == "")
-	check("the next chapter needs a night", Named.ready(sim, "a", T0 + 60).is_empty() and not Named.tell(sim, "a", T0 + 60))
-	check("nor does anybody turn up before the first has said what they want", Named.arriving(sim, T0 + 5 * DAY) == "")
-	check("a clock turned back changes nothing", Named.ready(sim, "a", T0 - 9 * DAY).is_empty() and Named.step(sim, "a") == 1)
+	check("nobody else turns up before the first has said what they want", Named.arriving(sim, T0) == "" and Named.arriving(sim, T0 + 5 * DAY) == "")
+	check("the next chapter needs no night", Named.ready(sim, "a", T0 + 60).get("id", "") == "wants")
+	check("and a clock turned back changes nothing", Named.ready(sim, "a", T0 - 9 * DAY).get("id", "") == "wants" and Named.step(sim, "a") == 1)
 	var now := T0 + 40 * DAY
 	check("it waits however long somebody is away", Named.ready(sim, "a", now).id == "wants")
 	check("a line that doesn't fit this home isn't said", ",".join(Named.lines(sim, Named.ready(sim, "a", now))) == "I want a thing.")
 	Named.tell(sim, "a", now)
-	check("then there is room for the next, and a night since they met is enough", Named.arriving(sim, now) == "b")
+	check("then there is room for the next at once", Named.arriving(sim, now) == "b")
 	Named._data.neighbours.b.at = "river_mouth"
 	check("somebody waiting in one place keeps nobody away in another", Named.arriving(sim, now, "river_mouth") == "b" and Named.arriving(sim, now, "long_sand") == "c")
 	check("time alone isn't enough", Named.ready(sim, "a", now + 9 * DAY).is_empty())
 	sim.state.places.river_mouth = {"visits": 1, "last_utc": now}
-	check("with the thing done, it still takes its nights", sim.been_to("river_mouth") and Named.ready(sim, "a", now + DAY).is_empty() and Named.ready(sim, "a", now + 2 * DAY).id == "asks")
+	check("with the thing done, one that says how many nights it takes still takes them", sim.been_to("river_mouth") and Named.ready(sim, "a", now + DAY).is_empty() and Named.ready(sim, "a", now + 2 * DAY).id == "asks")
 	now += 2 * DAY
 	check("a choice waits for an answer", not Named.tell(sim, "a", now) and not Named.tell(sim, "a", now, "nowhere") and Named.step(sim, "a") == 2)
 	check("an answer is kept, and they move", Named.tell(sim, "a", now, "there") and Named.chosen(sim, "a", "home") == "there" and Named.place_of(sim, "a") == "home")
@@ -80,8 +79,7 @@ func rules() -> void:
 	check("a day counts once, and not with a stranger", int(sim.state.neighbours.a.days) == days and not sim.state.neighbours.has("b"))
 	for id: String in ["b", "c"]:
 		Named.tell(sim, id, now)
-		Named.tell(sim, id, now + DAY)
-		now += DAY
+		Named.tell(sim, id, now)
 	check("three with something to tell are enough", Named.arriving(sim, now + 9 * DAY) == "")
 	Named.tell(sim, "a", now + DAY)
 	check("once one has been heard there is room again", Named.is_over(sim, "a") and Named.ready(sim, "a", now + 9 * DAY).is_empty() and Named.arriving(sim, now + 9 * DAY) == "d")
@@ -98,11 +96,13 @@ func rules() -> void:
 	Named._data = real
 
 
-## Somebody who hasn't been for some days hears two things from the same teller, and never three.
-func after_days_away() -> void:
+## Whoever has time hears one after another. What says how long it takes does, and something sad waits until there has been enough
+## else to hear, or a night.
+func one_after_another() -> void:
 	var real := Named._data
 	Named._data = {"neighbours": {"hen": {"name": "Hen", "at": "green_pool", "chapters": [{"id": "one", "says": ["1"]}, {"id": "two", "says": ["2"]}, {"id": "three", "says": ["3"]},
-		{"id": "four", "says": ["4"]}, {"id": "five", "nights": 1, "says": ["5"]}, {"id": "six", "says": ["6"]}, {"id": "seven", "tender": "Now?", "says": ["7"]}]}}, "ties": {}}
+		{"id": "four", "nights": 1, "says": ["4"]}, {"id": "five", "tender": "Now?", "says": ["5"]}, {"id": "six", "tender": "Now?", "says": ["6"]}, {"id": "seven", "tender": "Now?", "says": ["7"]}]},
+		"cow": {"name": "Cow", "at": "green_pool", "chapters": range(12).map(func(i: int) -> Dictionary: return {"id": str(i), "says": ["Moo."]})}}, "ties": {}}
 	var sim := Sim.new(content, 7)
 	sim.start_new(T0)
 	var told := func(now: float) -> int:
@@ -110,11 +110,13 @@ func after_days_away() -> void:
 		while Named.tell(sim, "hen", now):
 			n += 1
 		return n
-	check("one thing on the day they are met", told.call(T0) == 1)
-	check("two after a week away, and not three", told.call(T0 + 7 * DAY) == 2 and Named.is_told(sim, "hen", "three"))
-	check("one the next day", told.call(T0 + 8 * DAY) == 1)
-	check("what says how long it waits does wait", told.call(T0 + 15 * DAY) == 2 and not Named.is_told(sim, "hen", "seven"))
-	check("and something sad is never the second", told.call(T0 + 22 * DAY) == 1 and Named.is_told(sim, "hen", "seven"))
+	check("three on the day they are met, and then one that takes a night", told.call(T0) == 3)
+	check("the next day that one, and the first sad one, and not the second", told.call(T0 + DAY) == 2 and Named.is_told(sim, "hen", "five"))
+	for i in Named.LIGHTER:
+		check("not after %d other things" % i, told.call(T0 + DAY + 60.0 * (i + 1)) == 0)
+		Named.tell(sim, "cow", T0 + DAY + 60.0 * (i + 1))
+	check("and after %d of them, yes" % Named.LIGHTER, told.call(T0 + DAY + 3600.0) == 1 and Named.is_told(sim, "hen", "six"))
+	check("or after a night", told.call(T0 + 2 * DAY) == 1)
 	Named._data = real
 
 
@@ -144,16 +146,13 @@ func island() -> void:
 	check("a first impression is there from the start", Ties.view(sim, "goose").id == "doubtful" and Ties.view(sim, "hen").is_empty() and Ties.tie(sim, "goose_duck").id == "not_speaking")
 	sim.state.places.green_pool = {"visits": 1, "last_utc": T0}
 	Named.tell(sim, "hen", at.call(T0))
-	check("word hasn't got round the same day", Ties.view(sim, "goose").id == "doubtful" and Named.manner(sim, "goose", T0) == "not_yet")
-	var now: float = at.call(T0 + DAY)
-	check("the next day somebody thinks again, and will talk", Ties.view(sim, "goose").id == "unsure" and Named.manner(sim, "goose", now) == "news" and Deeds.met(sim, [{"view": "goose:doubtful"}, {"view": "goose:unsure"}]) and not Deeds.met(sim, [{"view": "goose:easy"}]))
-	check("something on the side holds nobody up", Named.ready(sim, "hen", now).is_empty() and Named.ready(sim, "hen", T0 + 3 * DAY).id == "better")
+	var now: float = at.call(T0 + 60.0)
+	check("word gets round at once, and somebody thinks again and will talk", Ties.view(sim, "goose").id == "unsure" and Named.manner(sim, "goose", now) == "news" and Deeds.met(sim, [{"view": "goose:doubtful"}, {"view": "goose:unsure"}]) and not Deeds.met(sim, [{"view": "goose:easy"}]))
+	check("something on the side holds nobody up", Named.ready(sim, "hen", now).is_empty() and Named.ready(sim, "hen", T0 + 4 * DAY).id == "better")
 	check("on a day with no news there is still a word", Named.manner(sim, "hen", now) == "talks" and Named.small_talk(sim, "hen") == "Any day.")
 	Named.heard(sim, "hen", "Any day.")
 	Named.tell(sim, "duck", now)
-	check("one of them hears about another a day later", Named.small_talk(sim, "hen") == "Any day.")
-	now = at.call(now + DAY)
-	check("and then says so", Named.small_talk(sim, "hen") == "I heard you met the duck.")
+	check("one of them hears about another, and says so", Named.small_talk(sim, "hen") == "I heard you met the duck.")
 	Named.tell(sim, "goose", now)
 	now = at.call(now + 5 * DAY)
 	check("what two of them do waits until they get on", Named.ready(sim, "duck", now).is_empty())
@@ -429,15 +428,20 @@ func whole_story() -> void:
 		var night := 0
 		var sad := {}
 		var again := false
+		var told := 0
 		var came := {}
 		while night < 500 and not Named.all().keys().all(func(id: String) -> bool: return Named.is_over(sim, id)):
 			night += way[0]
 			var now := T0 + night * DAY
 			sim.state.last_seen_utc = now
 			var heard := 0
+			var minutes := 0
 			for id: String in Named.all().keys() + Named.all().keys():  # Whoever has more to tell is asked again.
 				if heard >= int(way[1]):
 					break
+				minutes += 1
+				now = T0 + night * DAY + 60.0 * minutes
+				sim.state.last_seen_utc = now
 				_by_hand(sim, id, now)
 				if Named.manner(sim, id, now) != "news":
 					continue
@@ -445,13 +449,14 @@ func whole_story() -> void:
 				if not Named.is_met(sim, id):
 					came[id] = night
 				if c.has("tender"):
-					again = again or sad.has(night) and not c.get("scene", false)
-					sad[night] = true
+					again = again or sad.get(night, -99) > told - Named.LIGHTER and not c.get("scene", false)
+					sad[night] = told + 1
+				told += 1
 				heard += int(Named.tell(sim, id, now, c.choice.options[way[2]].id if c.has("choice") else ""))
 		var left := Named.all().keys().filter(func(id: String) -> bool: return not Named.is_over(sim, id)).map(func(id: String) -> String: return "%s after %d" % [id, Named.step(sim, id)])
 		print("  every %d nights, %d at a time, answer %d: %d nights, came %s" % [way[0], way[1], way[2], night, came])
 		check("the whole story can be told to the end %s" % [left], left.is_empty())
-		check("no second sad thing in one day, unless it is there to be seen", not again)
+		check("no second sad thing until there has been something else, unless it is there to be seen", not again)
 		check("somebody new comes one at a time", Named.in_turn().filter(func(id: String) -> bool: return came.has(id)).size() == Named.in_turn().size())
 		check("everybody has come as far as they can with everybody", Ties.all().keys().all(func(id: String) -> bool: return Ties.tie(sim, id) == Ties.all()[id].stages[-1]))
 		check("Keith hasn't changed his mind", Named.manner(sim, "keith", T0 + 500 * DAY) in ["not_yet", ""])

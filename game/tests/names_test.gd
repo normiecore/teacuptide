@@ -207,7 +207,7 @@ func case_the_cloth_at_every_size() -> void:
 		for id: String in ["water_dragon", "honeyeater", "penguin"]:
 			var about := {"id": id, "at": "player", "uid": -1, "have": 1, "need": 3, "words": {}, "names": {}}
 			rows.append(main.nipper._row(about))
-		rows.append(main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.key.begins_with("plant"))[0])
+		rows.append(main.nipper._row({"id": "plant", "at": "satchel", "uid": -1, "have": 0, "need": 0, "show": "beach_glory", "words": Guide._seed_words(sim, "beach_glory"), "names": Names.called(sim.content, "beach_glory")}))
 		await until(func() -> bool: return note().there >= 1.0, "the guide shows", 60.0)
 		note().unroll(rows)
 		await wait(1.0)

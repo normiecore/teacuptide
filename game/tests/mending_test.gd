@@ -14,6 +14,7 @@ func play() -> void:
 	if pictures == "":
 		await old_home()
 		await brought()
+		await leads_to_the_bench()
 		await rules()
 		return
 	tray = put("mending_tray", SPOT) if sim.can_place("mending_tray", SPOT, 0) else put("mending_tray", main.quiet.beside_player("mending_tray"))
@@ -71,6 +72,50 @@ func brought() -> void:
 	await wait(1.0)
 	check(m._rack.all(func(p: Variant) -> bool: return p == null) and m._still.visible, "the first broken plate lies ready on it")
 	check(not m.idea().is_empty(), "Nipper mentions it when asked")
+
+
+## A touch on the tray, with no bench, one in the satchel and one at home. Then what stands on it can be had.
+func leads_to_the_bench() -> void:
+	sim.state.patterns_utc.workbench = 1.0
+	var had: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "workbench")
+	for bench: Dictionary in had:
+		sim.put_away(bench)
+	sim.state.bag.stored_items = sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id != "workbench")
+	main.home.refresh()
+	await wait(0.5)
+	main.pastimes.use(tray)
+	await wait(0.5)
+	check(main.hud.cloth.open and main.satchel.mode == "making" and main.satchel._chosen.contains("workbench"), "without a bench, the satchel opens where one is made: %s" % main.satchel._chosen)
+	check(not m.on, "and nobody mends at the tray")
+	main.hud.cloth.open = false
+	await wait(0.5)
+	sim.state.bag.stored_items.append({"id": "workbench", "from_place": "long_sand", "skin": null})
+	check(main.plate_finds.no_bench() == main.words.plates.bench_in_bag, "with one in the satchel it says so")
+	for y in range(8, -1, -1):
+		for x in 8:
+			if sim.stored_count("workbench") > 0 and sim.can_place("workbench", Vector2i(x, y), 0):
+				sim.place_stored("workbench", Vector2i(x, y), 0, main.clock.now())
+	main.home.refresh()
+	await wait(0.5)
+	check(sim.stored_count("workbench") == 0, "a bench stands")
+	var kept: Dictionary = m.kept().duplicate(true)
+	begun(["heron", "wave"], "whale_moon")
+	main.pastimes.begin()
+	await wait(0.5)
+	main.pastimes.use(tray)
+	await wait(0.2)
+	check(main.arrange.is_asking(int(tray.uid)) and main.arrange._ask.offers.map(func(o: Array) -> String: return o[0]) == ["mend", "take"] and not m.on, "with plates on it, a touch only shows what can be done")
+	main.arrange._ask.offers[1][1].call()
+	await until(func() -> bool: return Plates.at_tray(sim).is_empty(), "the mended ones are taken along")
+	check(sim.state.bag.keepsakes.count("plate:heron:0") == 1 and sim.state.bag.keepsakes.count("plate:wave:1") == 1, "each once: %s" % [sim.state.bag.keepsakes])
+	for shelf: String in Shelf.ROOMS:
+		check(Shelf.fits({"id": shelf}, "plate:heron:0"), "a plate can stand in or on a %s" % shelf)
+	for id: String in ["plate:heron:0", "plate:wave:1"]:
+		sim.state.bag.keepsakes.erase(id)
+	m.kept().clear()
+	m.kept().merge(kept)
+	main.pastimes.begin()
+	await wait(0.5)
 
 
 func rules() -> void:
@@ -231,8 +276,8 @@ func near(what: String, from: Dictionary) -> void:
 func sit() -> void:
 	main.view.recentre()
 	await wait(1.5)
-	await tap_at(on_screen(main.home.things[int(tray.uid)].global_position + Vector3(0, 0.3, 0)))
-	await until(func() -> bool: return m.on, "a touch sits you down to mend")
+	m.to_the_bench()
+	await until(func() -> bool: return m.on, "at the bench it can be mended")
 	await wait(4.0)
 
 
@@ -244,7 +289,7 @@ func screen_of(i: int, home := false) -> Vector2:
 
 
 func place_on_screen(off := Vector3.ZERO) -> Vector2:
-	return on_screen(main.home.things[int(tray.uid)].global_transform * (MendingModels.PLACE + off))
+	return on_screen(m._tray().global_transform * (MendingModels.PLACE + off))
 
 
 func mend() -> void:
