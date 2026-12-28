@@ -12,9 +12,6 @@ const SETTLED := 24.0 * 3600.0  ## A home played for longer than this is the pla
 const QUIET := 20.0 * 3600.0  ## After "Decide later".
 const SPARES := 10  ## Homes that were swapped out, kept on this phone. The last of each home stays, however many there are.
 const PAGE := 4
-const PICTURES := "home_pictures_"  ## Begins as the copies of homes do, so that one question to iCloud brings both. A home it is not.
-const PICTURES_ROOM := 45000  ## Letters for one phone's pictures, as lines to draw them again from,
-const PICTURES_PHONES := 3  ## and of how many phones they stay.
 const FILE := "user://Teacup Tide home.json"  ## Handed to the share sheet, whose "Save to Files" keeps this name.
 
 var game: Node
@@ -39,7 +36,6 @@ var _before := {}  ## The notes as they were, while there is a home here that ca
 var _page: Node  ## Settings > Homes, or its Backups, while it is on the screen.
 var _again: Callable  ## Lays that page once more.
 var _next := EVERY
-var _pictures := {}  ## Key to when, for the copies of pictures that iCloud has.
 var _filing := false  ## The share sheet that is open is for a home, not a postcard.
 
 
@@ -119,7 +115,6 @@ func gave_up() -> void:
 func put_away() -> void:
 	if _changed:
 		_keep()
-	_keep_pictures()
 
 
 ## Called once the old home is gone and before the new one is saved.
@@ -149,7 +144,6 @@ func _on_apple(event: Dictionary) -> void:
 		"all_kept":
 			_looked = true
 			copies.found(event.all)
-			_found_pictures(event.all)
 			if copies.is_behind(last_kept):
 				copies.fell_behind()
 				_write_notes()
@@ -158,10 +152,7 @@ func _on_apple(event: Dictionary) -> void:
 			if is_instance_valid(_page) and _page == game.hud._sheet:
 				_again.call()
 		"keeping":
-			if str(event.get("key", "")).begins_with(PICTURES):
-				game.pictures.changed = game.pictures.changed or not Friends.yes(event.get("ok"))
-			else:
-				_was_kept(Friends.yes(event.get("ok")))
+			_was_kept(Friends.yes(event.get("ok")))
 		"shared", "share_failed":
 			if _filing:
 				_filing = false
@@ -218,46 +209,6 @@ func _keep() -> void:
 	_write_notes()
 
 
-## The pictures of this phone, each as a line from which it can be drawn again (play/drawn_again.gd). They are no part of a home:
-## one copy for each phone, written over whenever there is a new picture.
-func _keep_pictures() -> void:
-	if not on or not can() or not _looked or not game.pictures.changed or game.mode == game.Mode.LOADING:
-		return
-	if not _notes.has("pictures"):
-		_notes.pictures = HomeCopies.new_name()
-		_write_notes()
-	var key: String = PICTURES + str(_notes.pictures)
-	var text: String = game.pictures.as_lines(PICTURES_ROOM)
-	if text == "":
-		game.pictures.changed = false
-		if _pictures.erase(key):
-			apple.ask("forget", {"key": key})
-		return
-	var at := int(GameClock.time())
-	if not apple.ask("keep", {"key": key, "text": "%d|%s" % [at, text]}):
-		return
-	game.pictures.changed = false
-	_pictures[key] = at
-	var old := _pictures.keys()
-	old.sort_custom(func(a: String, b: String) -> bool: return _pictures[a] > _pictures[b])
-	for k: String in old.slice(PICTURES_PHONES):
-		if k != key:
-			apple.ask("forget", {"key": k})
-			_pictures.erase(k)
-
-
-## Those this phone never had come in as lines, and are drawn when somebody looks at them.
-func _found_pictures(texts: Dictionary) -> void:
-	_pictures.clear()
-	for key: String in texts:
-		if key.begins_with(PICTURES):
-			_pictures[key] = str(texts[key]).get_slice("|", 0).to_int()
-			if on:
-				game.pictures.bring_lines(str(texts[key]).get_slice("|", 1))
-	if on and not _pictures.has(PICTURES + str(_notes.get("pictures", ""))) and not game.pictures.all().is_empty():
-		game.pictures.changed = true  # Copies have just been turned on, or what was kept is gone.
-
-
 ## The phone's answer to a copy. One that it refused is tried again with the next change, and until then Settings says so.
 func _was_kept(well: bool) -> void:
 	var before := refused
@@ -280,7 +231,6 @@ func _process(dt: float) -> void:
 		_next = EVERY
 		if _changed:
 			_keep()
-		_keep_pictures()
 	if not _ask.is_empty() and not _asked and (copies.fresh or _open_for < ASK_WITHIN) and _is_calm():
 		_asked = true
 		_ask_about(_ask)
@@ -511,7 +461,7 @@ func open_backups(look := true) -> void:
 	else:
 		note = words.no_cloud
 	var under := []
-	if can() and not on and not (copies.all.is_empty() and _pictures.is_empty()):
+	if can() and not on and not copies.all.is_empty():
 		under.append([[words.delete, _ask_delete]])
 	under.append([[words.back, open_page.bind(false)]])
 	game.hud.open_rows(words.backups, note, rows, under)
@@ -619,9 +569,6 @@ func _ask_delete() -> void:
 		for key: String in copies.all:
 			apple.ask("forget", {"key": key})
 		copies.all.clear()
-		for key: String in _pictures:
-			apple.ask("forget", {"key": key})
-		_pictures.clear()
 		last_kept = 0
 		_write_notes()
 		open_backups()], [words.back, open_backups]])
@@ -748,7 +695,6 @@ func _read_notes() -> void:
 	var phone := OS.get_unique_id()
 	if _notes.get("phone", phone) != phone:
 		copies.moved_phone()
-		_notes.erase("pictures")
 	_notes.phone = phone
 
 

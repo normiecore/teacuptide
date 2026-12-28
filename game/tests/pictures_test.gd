@@ -6,7 +6,7 @@ extends "res://tests/silly_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "busy", "drawn_again", "nonsense", "copied"]))
+		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "busy", "drawn_again", "nonsense"]))
 
 
 func image(shade := 0.5) -> Image:
@@ -330,61 +330,3 @@ class Cloud extends Node:
 		elif what == "forget":
 			has.erase(with.key)
 		return true
-
-
-## From one phone to another, by way of iCloud.
-func case_copied() -> void:
-	await empty()
-	await yard("", [["bench", 4, 1]])
-	main.postcards.open()
-	await wait(0.6)
-	for i in 3:
-		await press("Take the picture")
-		await wait(0.6)
-	await press("Close")
-	main.pictures.keep(image(), {"t": 5.0, "under": "no line"})
-	var backup: Backup = main.backup
-	var was := backup.apple
-	var cloud := Cloud.new()
-	backup.apple = cloud
-	backup._looked = true
-	backup.on = false
-	backup._keep_pictures()
-	check(cloud.has.is_empty(), "nothing leaves the phone while copies are off")
-	backup.on = true
-	backup._keep_pictures()
-	check(cloud.has.size() == 1 and cloud.has.keys()[0].begins_with(Backup.PICTURES) and HomeCopies.read(cloud.has.values()[0]).is_empty(), "with them on there is one copy, and nobody takes it for a home")
-	backup._keep_pictures()
-	var there: Array = main.pictures.all().filter(func(p: Dictionary) -> bool: return p.again != "")
-	await empty()
-	backup.on = true  # Opening a home reads the notes again.
-	backup._looked = true
-	backup._notes.pictures = "another"
-	backup._on_apple({"e": "all_kept", "all": cloud.has.duplicate()})
-	check(again().map(func(p: Dictionary) -> String: return p.id) == there.map(func(p: Dictionary) -> String: return p.id) and there.size() == 3, "another phone has them all, as lines: %d" % again().size())
-	main.pictures.remove(main.pictures.all()[0])
-	backup._on_apple({"e": "all_kept", "all": cloud.has.duplicate()})
-	main.pictures.begin()
-	backup._on_apple({"e": "all_kept", "all": cloud.has.duplicate()})
-	check(again().size() == 2, "one that is deleted there doesn't come back: %d" % again().size())
-	backup._keep_pictures()
-	check(cloud.has.size() == 2, "each phone has a copy of its own")
-	for text: String in ["", "x", "5|", "5|9:zzz=", "5|99999999999:AAAA", cloud.has.values()[0].left(300)]:
-		backup._on_apple({"e": "all_kept", "all": {Backup.PICTURES + "bad": text}})
-	check(again().size() == 2, "a damaged copy does no harm")
-	backup._on_apple({"e": "all_kept", "all": cloud.has.duplicate()})
-	for p: Dictionary in main.pictures.all().duplicate():
-		main.pictures.remove(p)
-	backup._keep_pictures()
-	check(not cloud.has.has(Backup.PICTURES + "another"), "with no picture left there is no copy left")
-	for i in 260:  # Each as long as one with a lot in it.
-		var p: Dictionary = there[i % 3].duplicate(true)
-		main.pictures.keep(image().get_region(Rect2i(0, 0, 8, 10)), {"t": 1000.0 + i, "under": str(i), "again": (p.again as String).replace("\"hour\":", "\"n%d\":%d,\"hour\":" % [i, i * 7919])})
-	var text: String = main.pictures.as_lines(Backup.PICTURES_ROOM)
-	check(Pictures._unpacked(text).pictures.size() == Pictures.MOST_LINES and Pictures._unpacked(text).pictures[0].under == "259", "the newest 200 fit: %d letters" % text.length())
-	check(Pictures._unpacked(main.pictures.as_lines(3000)).pictures.size() < 200 and main.pictures.as_lines(3000).length() <= 3000, "with less room, fewer of them")
-	backup.apple = was
-	backup.on = false
-	backup._notes.erase("pictures")
-	cloud.free()
-	await empty()
