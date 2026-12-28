@@ -12,6 +12,8 @@ page is not about it.
 
 ## Next build
 
+## 20261227.1215
+
 - Your friends are a proper list now, with room for fifty. Touch one to visit, send a gift or remove them.
 - Painted cups turn up sooner, and say what their date is about.
 - Your phone can tell you when a friend comes over, leaves a gift or writes in your guest book. You choose which, under Friends, then More.
