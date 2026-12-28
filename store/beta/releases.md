@@ -13,6 +13,7 @@ page is not about it.
 ## Next build
 
 - Some groundwork you won't notice.
+- Test this phone sends your report to us in one touch.
 
 ## 20261227.1215
 
