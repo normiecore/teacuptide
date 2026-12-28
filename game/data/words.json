@@ -392,7 +392,7 @@
     "berg": {"goal": "Visit the iceberg", "say": "I'd like to stand on an iceberg. Wouldn't you? Touch the shore."},
     "flag": {"goal": "See what the post by the water is for", "say": "There's a post by the water with a flag on it. I wonder who stops. Touch the flag.", "stuck": "The post is over here. Touch the flag."},
     "ice": {"goal": "Step onto the ice", "say": "You can walk right onto it. Things freeze into the ice, you know. Touch the ice.", "stuck": "There's something in the ice, over here. Touch it."},
-    "ice_in": {"goal": "Something is frozen in the ice", "say": "There's a shape in the ice. I knocked. Nobody answered.", "stuck": "There's something in the ice, over here. Touch it."},
+    "ice_in": {"goal": "Something is frozen in the ice", "say": "There's a shape in the ice. I knocked, and nobody answered. Touch it.", "stuck": "There's something in the ice, over here. Touch it."},
     "choose": {"goal": "Choose something to look forward to", "say": "Is there anything you'd like to do up here? I've written a few things down. They're in your satchel, under In mind.", "stuck": "Open the satchel and touch In mind, along the top. Pick one, or don't."},
     "hope_favour": {"goal": "{line}", "say": "{line}"},
     "hope_tell": {"goal": "Tell {who}", "say": "That's done, what you were asked. Tell {who} next time you meet."},
