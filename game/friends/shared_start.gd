@@ -16,6 +16,8 @@ extends VisitPart
 ##   and may have
 ##     tiles    func() -> Array[Vector2i]: where to stand. Otherwise as near as there is room
 ##     touched  func(at: Vector2) -> bool: whether a touch on the screen was on it
+##     talk     true for somebody to talk to, or anything else that a touch already does something with. The touch then goes
+##              on doing that, and this begins only with the button
 ##     open     func() -> bool: whether it can be done just now
 ##     seats    [{id, says: "the front seat", at: func() -> Vector3}]
 ##     left     func(id): somebody has got out or gone for good. The others go on
@@ -27,17 +29,21 @@ extends VisitPart
 ##              "few" (too few are left), "moved" (the place has gone from under us) or "gone" (the visit is over)
 ##     keeps    how many must be left for it to go on. 1 unless it says otherwise
 ##   })
+## While a friend is in the same home, the button also comes up by itself for whoever stops beside the thing. That is how
+## people find out that it can be done together, so nothing else has to say so.
+##
 ## `who` holds the same people in the same order everywhere, with "me" for whoever holds the phone. who[0] leads: that phone
 ## alone calls keep() and finish(). With seats, state.seats says who has which.
 ##
 ## The host's phone decides who is in and when it begins. Between phones, with each person called "you" to themselves, "host"
 ## or by their id: st_in {i, s} and st_out from whoever wants in or out, st_go {i} from whoever says to start with fewer;
-## from the host st_who {l: [[who, i, s]]}, st_begin {i, n, who, seats, seed, state, again}, st_left {n, who} and
+## from the host st_who {l: [[who, i, s]], r: [what is going on]}, st_begin {i, n, who, seats, seed, state, again}, st_left {n, who} and
 ## st_over {n, why, at}; from the lead st_keep {n, state} and st_done {n, at}; from anybody in it st_tell {n, w, with} and,
 ## unsure, st_s {n, c, v}.
 
 const REACH := 34.0  ## Points from the finger.
 const NEAR := 3.3  ## Metres from the thing at which there is somewhere to stand.
+const BESIDE := 2.2  ## And at which the button comes up by itself.
 const STEPS := 2  ## Tiles somebody may move and still be there. Further than this they have walked off.
 const SETTLE := 0.7  ## Seconds between the last one getting in and the start, so that they see that they are.
 const A_SECOND := 10.0  ## Streamed messages.
@@ -45,11 +51,14 @@ const MOST_VALUES := 24
 const LONGEST := 4000  ## Letters of state.
 const GARDEN := "home"
 const TICK := 11.0
+const LOOKS := 0.3  ## Seconds between looks round for something to begin.
 
 var _offers := {}  ## Id to what was offered.
 var _in := {}  ## Everybody who has said they're in, as the host has it: {who: {id, seat}}.
 var _runs := {}  ## Host: what is going on: {id: {n, who, seats, seed, state}}.
 var _run := {}  ## What I am in: {id, n, who, seats, out}.
+var _busy := []  ## What is going on, as the host has it.
+var _look := 0.0
 var _by := ""  ## What I have walked up to.
 var _tile := Vector2i(-99, 0)  ## Where I stood then.
 var _to := ""  ## What I am on the way to, perhaps by way of another place.
@@ -89,9 +98,23 @@ func offer(entry: Dictionary) -> void:
 
 
 func withdraw(id: String) -> void:
-	if _run.get("id", "") == id:
+	if visit.hosting():
+		_end_run(id, "few")
+	elif _run.get("id", "") == id:
 		leave()
+	if _by == id:
+		_by = ""
+	if _to == id:
+		_to = ""
+	if _in.get("me", {}).get("id", "") == id:
+		_ask_out()
+	var waited := _those_in(id)
+	for w: String in waited:
+		_in.erase(w)
+	_go.erase(id)
 	_offers.erase(id)
+	if visit.hosting() and not waited.is_empty():
+		_tell_who()
 
 
 ## Whether the player is in something with others now.
@@ -232,6 +255,7 @@ func ended() -> void:
 func _forget() -> void:
 	_in.clear()
 	_runs.clear()
+	_busy.clear()
 	_go.clear()
 	_said.clear()
 	_quiet.clear()
@@ -387,6 +411,7 @@ func _end_run(id: String, why: String, at: Variant = null) -> void:
 		return
 	var run: Dictionary = _runs[id]
 	_runs.erase(id)
+	_tell_who()
 	for w: String in run.who:
 		if w != "me":
 			visit.party.tell("st_over", {"n": run.n, "why": why, "at": [at.x, at.y] if at is Vector2i else null}, w)
@@ -480,7 +505,7 @@ func _tell_who(to := visit.others()) -> void:
 	if not visit.party:
 		return
 	for id: String in to:
-		visit.party.tell("st_who", {"l": _in.keys().map(func(w: String) -> Array: return [_as_said_to(id, w), _in[w].id, _in[w].seat])}, id)
+		visit.party.tell("st_who", {"l": _in.keys().map(func(w: String) -> Array: return [_as_said_to(id, w), _in[w].id, _in[w].seat]), "r": _runs.keys()}, id)
 	_look_who_waits()
 
 
@@ -549,6 +574,7 @@ func _said_by_host(what: String, with: Dictionary) -> void:
 		"st_who":
 			var was := _in.has("me")
 			_in.clear()
+			_busy = Friends._list(with.get("r")).slice(0, Party.MOST).filter(func(i: Variant) -> bool: return i is String and _offers.has(i))
 			for row: Variant in Friends._list(with.get("l")).slice(0, Party.MOST):
 				if row is Array and row.size() == 3 and _who_is(row[0]) != "" and row[1] is String and _offers.has(row[1]) and row[2] is String:
 					_in[_who_is(row[0])] = {"id": row[1], "seat": row[2]}
@@ -652,11 +678,34 @@ func step(dt: float) -> void:
 		_walk_to(_to)
 	elif _to != "" and not _is_here(_offers[_to]) and visit.pair.joining == "":
 		_to = ""  # They have come away from there.
-	if _by != "" and (not _is_by(_offers[_by]) or not _offers.has(_by) or not _is_open(_offers[_by])):
+	if _by != "" and (not _is_by(_offers[_by]) or not _is_open(_offers[_by])):
 		_by = ""
 	if _in.has("me") and _by != _in.me.id:
 		_ask_out()
+	_look_round(dt)
 	_show(dt)
+
+
+## Whoever stops beside something that can be done together sees the button without having to touch it.
+func _look_round(dt: float) -> void:
+	_look -= dt
+	if _look > 0.0:
+		return
+	_look = LOOKS
+	if _by != "" or _to != "" or is_on() or _in.has("me") or visit.others().is_empty() or not visit.is_together() or game.pastimes.is_on() or game.walker.is_walking() or game.walker.is_seated() or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.VISITING]:
+		return
+	for entry: Dictionary in _offers.values():
+		if _is_here(entry) and _is_open(entry) and _is_beside(entry):
+			_by = entry.id
+			_tile = game.walker.tile
+			return
+
+
+func _is_beside(entry: Dictionary) -> bool:
+	if entry.has("tiles"):
+		return entry.tiles.call().has(game.walker.tile)
+	var point := _point(entry)
+	return point.is_finite() and is_instance_valid(visit.ground()) and visit.ground().to_local(point).distance_to(visit.company.middle(game.walker.tile)) < BESIDE
 
 
 func _watch_lines() -> void:
@@ -695,7 +744,11 @@ func _plan() -> void:
 		return
 	var entry: Dictionary = _offers[_by]
 	if not _in.has("me"):
-		if _runs_here(_by) or _those_in(_by).size() >= int(entry.most):
+		if _runs.has(_by) or _by in _busy:
+			_step = {"say": Friends.say_in("start", "begun")}
+			return
+		if _those_in(_by).size() >= int(entry.most):
+			_step = {"say": Friends.say_in("start", "full")}
 			return
 		_step = {"say": entry.says, "do": _ask_in.bind(_by, _nearest_seat(entry))}
 		return
@@ -707,10 +760,6 @@ func _plan() -> void:
 		var missing := visit.others().filter(func(w: String) -> bool: return w not in there).map(visit.called)
 		if not missing.is_empty() and there.size() < int(entry.most):
 			_step = {"say": Friends.say_in("start", "waiting", {"names": Friends.listed(missing) if there.size() + missing.size() <= int(entry.least) or missing.size() == 1 else Friends.say_in("start", "somebody")})}
-
-
-func _runs_here(id: String) -> bool:
-	return visit.hosting() and _runs.has(id)
 
 
 func _nearest_seat(entry: Dictionary) -> String:
@@ -813,7 +862,7 @@ func tap(at: Vector2) -> bool:
 	var best := ""
 	var near := REACH
 	for entry: Dictionary in _offers.values():
-		if not _is_here(entry) or not _is_open(entry):
+		if not _is_here(entry) or not _is_open(entry) or entry.get("talk", false):
 			continue
 		var point := _point(entry)
 		if not point.is_finite() or game.view.is_position_behind(point):

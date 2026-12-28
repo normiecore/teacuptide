@@ -9,7 +9,7 @@ var events := {}  ## Who to what their phone was told: [[what, ...]]
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([start_visit, one_waits, backs_out, all_in, talking, one_leaves, finishing, fewer, seats, line_lost, ashore, nonsense, host_goes])
+	await play([start_visit, by_itself, one_waits, backs_out, all_in, talking, one_leaves, finishing, fewer, talks_first, taken_back, seats, line_lost, ashore, nonsense, host_goes])
 	finish("Start together test")
 
 
@@ -66,6 +66,69 @@ func press_it(who: String, bar := "_button") -> void:
 	check(st(who).tap(b.position + b.size * 0.5), who + " presses " + str(b.get_meta("step", {}).get("say", "nothing")))
 
 
+func far_off(who: String, from: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for x in 12:
+		for y in 9:
+			if maxi(absi(x - from.x), absi(y - from.y)) > 3 and company(who).can_stand(Vector2i(x, y)):
+				out.append(Vector2i(x, y))
+	return out
+
+
+func touch_again(who: String) -> void:
+	st(who)._walk_to("stone")
+	await wait(0.5)
+
+
+## Nobody has said a word about the stone. Whoever stops beside it sees that it can be done together, and whoever doesn't stop
+## there sees nothing.
+func by_itself() -> void:
+	var main: Node = phones.cat.main
+	main.hud.close()
+	main.hud.hush()
+	var beside: Array[Vector2i] = st("cat")._tiles(st("cat")._offers.stone)
+	var far := far_off("cat", Vector2i(2, 5))
+	main.walker.go(far, false)
+	await until(func() -> bool: return main.walker.tile in far and not main.walker.is_walking(), "Cat stands far off")
+	await wait(1.0)
+	check(st("cat")._step.is_empty(), "and no button is there")
+	main.walker.go(beside, false)
+	await until(func() -> bool: return st("cat")._step.get("say", "") == "Join in", "beside the stone it comes by itself")
+	main.walker.go(far, false)
+	await until(func() -> bool: return st("cat")._step.is_empty(), "and goes again when she walks on")
+
+
+## Somebody to talk to can be talked to all the same.
+func talks_first() -> void:
+	forget()
+	var stone: Dictionary = st("ben")._offers.stone
+	var at: Vector2 = phones.ben.main.view.unproject_position(stone.at.call())
+	st("ben")._by = ""
+	check(st("ben").tap(at), "a touch on the stone walks to it")
+	stone.talk = true
+	check(not st("ben").tap(at), "a touch on somebody to talk to is left for the talk")
+	stone.erase("talk")
+
+
+## What was offered isn't there any more, while somebody waits by it and while it goes on.
+func taken_back() -> void:
+	forget()
+	await get_in("ben")
+	await until(func() -> bool: return st("ann")._in.has("ben") and st("cat")._in.has("ben"), "Ben waits")
+	st("ben").withdraw("stone")
+	await until(func() -> bool: return st("ann")._in.is_empty() and st("cat")._in.is_empty(), "his phone takes it back, and nobody waits")
+	check(st("ben")._step.is_empty(), "with nothing on his screen")
+	st("ben").offer(entry("ben", "stone"))
+	await get_in("cat")
+	await get_in("ben")
+	await until(func() -> bool: return st("cat")._step.get("say", "") == "Start now", "Cat can say go")
+	press_it("cat")
+	await until(func() -> bool: return st("ben").is_on() and st("cat").is_on(), "it goes on")
+	st("ann").withdraw("stone")
+	await until(func() -> bool: return has("ben", "ended") and has("cat", "ended"), "the host's phone takes it back, and it is over")
+	st("ann").offer(entry("ann", "stone"))
+
+
 func get_in(who: String, id := "stone") -> void:
 	await touch_it(who, id)
 	press_it(who)
@@ -82,7 +145,7 @@ func one_waits() -> void:
 	check(phones.ann.main.hud.toast_text().contains("the old stone"), "Ann reads where he waits: " + phones.ann.main.hud.toast_text())
 	await until(func() -> bool: return phones.cat.main.together.answers.words().begins_with("Go to"), "Cat is offered to go there: " + phones.cat.main.together.answers.words())
 	check(st("ben")._step.get("say", "").begins_with("Waiting for") and not st("ben")._step.has("do"), "Ben sees whom he waits for: %s" % [st("ben")._step.get("say")])
-	check(st("ben")._way_out.get("say") == "Not now", "and how to get out")
+	check(st("ben")._way_out.get("say") == "Stop waiting", "and how to get out")
 	await wait(0.5)
 	await picture("ben", "start_waiting")
 	await picture("ann", "start_sees")
@@ -95,12 +158,7 @@ func backs_out() -> void:
 	await until(func() -> bool: return phones.cat.main.together.answers.words() == "", "and nobody is asked to go there any more")
 	await get_in("ben")
 	var main: Node = phones.ben.main
-	var far: Array[Vector2i] = []
-	for x in 12:
-		for y in 9:
-			if maxi(absi(x - main.walker.tile.x), absi(y - main.walker.tile.y)) > 3 and phones.ben.main.together.company.can_stand(Vector2i(x, y)):
-				far.append(Vector2i(x, y))
-	main.walker.go(far, false)
+	main.walker.go(far_off("ben", main.walker.tile), false)
 	await until(func() -> bool: return not st("ann")._in.has("ben"), "walking off is backing out too")
 
 
@@ -143,7 +201,9 @@ func one_leaves() -> void:
 	check(last("cat", "ended")[1] == "left" and st("ann").is_on() and st("ben").is_on(), "they go on without her")
 	check(st("ann").who() == ["ben", "me"], "%s" % [st("ann").who()])
 	await wait(0.5)
-	check(not st("cat")._step.has("do"), "she isn't asked in while it goes on")
+	await touch_again("cat")
+	await until(func() -> bool: return st("cat")._step.get("say", "") == Friends.say_in("start", "begun"), "beside it she reads that they have started")
+	check(not st("cat")._step.has("do"), "and isn't asked in while it goes on")
 
 
 func finishing() -> void:

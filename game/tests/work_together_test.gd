@@ -9,7 +9,7 @@ var bench := {}
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([start, a_bench, a_wheel, half_done, taken_off, host_at_wheel, called_away, a_cup, down_there, a_rod, a_catch, two_rods, up_again, home_again])
+	await play([start, a_bench, a_wheel, half_done, taken_off, host_at_wheel, called_away, a_cup, down_there, side_by_side, behind_a_door, a_rod, a_catch, two_rods, up_again, home_again])
 	finish("Work together test")
 
 
@@ -146,6 +146,46 @@ func down_there() -> void:
 	away("ben").go_down()
 	await until(func() -> bool: return phones.ben.main.shore != null and phones.ben.main.mode == phones.ben.main.Mode.VISITING, "and Ben", 40.0)
 	await wait(2.0)
+
+
+## Up the palm, both of them.
+func side_by_side() -> void:
+	var palm := {}
+	for who: String in ["ann", "ben"]:
+		var main: Node = phones[who].main
+		palm[who] = main.pastimes.named("lookout")
+		quiet_down(who)
+		main.walker.enter(palm[who].STAND, main.shore.at, main.shore.can_walk)
+		var trunk: Vector3 = main.shore.global_transform * (palm[who].FOOT + palm[who].trunk(0.4))
+		palm[who].tap_ashore(main.view.unproject_position(trunk), Vector3.ZERO, Vector3.DOWN)
+		if not palm[who].on:
+			await wait(1.0)
+		if not palm[who].on:
+			main.walker.enter(palm[who].STAND, main.shore.at, main.shore.can_walk)
+			palm[who].start()
+		await until(func() -> bool: return palm[who].stage == palm[who].THERE, who + " is up there")
+		await wait(1.0)
+	check(palm.ann._second != palm.ben._second, "each has a place of their own")
+	check(phones.ann.main.person.position.distance_to(phones.ben.main.person.position) > 0.35, "side by side")
+	await until(func() -> bool: return company("ann").people.ben.person.position.distance_to(phones.ben.main.person.position) < 0.15, "Ann sees Ben beside her: %s" % [company("ann").people.ben.person.position - phones.ben.main.person.position])
+	await until(func() -> bool: return company("ben").people.ann.person.position.distance_to(phones.ann.main.person.position) < 0.15, "and Ben sees Ann")
+	await wait(1.5)
+	await picture("ann", "side_by_side")
+	await picture("ben", "side_by_side_too")
+	phones.ben.main.pastimes.leave()
+	phones.ann.main.pastimes.leave()
+	await wait(2.0)
+	check(phones.ben.main.mode == phones.ben.main.Mode.VISITING and phones.ann.main.mode == phones.ann.main.Mode.SHORE, "both are down again")
+	check(phones.ben.main.walker.tile != phones.ann.main.walker.tile, "each on a tile of their own")
+
+
+## Ann goes through a door on the beach where nobody can come along yet, and hasn't just vanished.
+func behind_a_door() -> void:
+	quiet_down("ben")
+	phones.ben.main.together._down("ann", true, Together.BEACH, {"room": true})
+	check(phones.ben.main.hud.toast_text().contains("inside"), "Ben reads where she went: " + phones.ben.main.hud.toast_text())
+	phones.ben.main.together._down("ann", false, Together.BEACH, {})
+	quiet_down("ben")
 
 
 func a_rod() -> void:

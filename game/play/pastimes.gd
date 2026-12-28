@@ -5,7 +5,7 @@ extends Node
 ## the satchel's place. They never change places, and each says what it does.
 
 const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const AT_A_FRIENDS := ["fishing"]  ## What a guest can do on somebody else's beach, with something of their own.
+const AT_A_FRIENDS := ["fishing", "lookout"]  ## What a guest can do on somebody else's beach, with something of their own or with nothing.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -358,7 +358,9 @@ func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 
 ## A guest's touch on somebody else's beach.
 func tap_away(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	return AT_A_FRIENDS.any(func(id: String) -> bool: return named(id).tap_ashore(at, origin, ray))
+	var near := AT_A_FRIENDS.map(named)
+	near.sort_custom(func(a: Pastime, b: Pastime) -> bool: return a.gap_ashore(at) < b.gap_ashore(at))
+	return near.any(func(p: Pastime) -> bool: return p.tap_ashore(at, origin, ray))
 
 
 func gap_ashore(at: Vector2) -> float:

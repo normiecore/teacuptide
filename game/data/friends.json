@@ -328,8 +328,9 @@
   "back_up": "{name} is back up in the garden.",
   "came_down": "{name} has come down to the beach.",
   "crab_leaves": "{host}'s crab is setting off, so you're back up in the garden.",
-  "crab_walks": "There's no beach to go down to until the crab stops walking.",
+  "crab_walks": "You can go down once the crab stops walking.",
   "went_in": "{name} has gone inside.",
+  "two_up": "There's only room for two up there.",
   "came_in": "{name} has come in.",
   "came_out": "{name} has come out.",
   "over_left": "{host} has said goodnight. Time to walk home.",
@@ -457,7 +458,7 @@
   "invite_over": "This invitation doesn't work any more. They last a week or two. Ask your friend to send a new one.",
   "pal_came": "{name} had your invitation, so you can visit each other now. There's half a shell in the satchel, and it glows when {name} is home. You each have a scarf in the same colour, too.",
   "stopped_elsewhere": "Visits have stopped, because you stopped them on your other phone or iPad.",
-  "friend_waits": "A friend is at your home. You'll see each other once you're back in the garden.",
+  "friend_waits": "A friend is at your home. You'll see each other once you've finished here.",
   "friend_went": "Your friend has gone again. You'll see each other another time.",
   "host_home": "{name} is home, and here with you.",
   "host_out": "{host} has gone out. Stay as long as you like.",
@@ -553,9 +554,11 @@
   "ready_home": "{name} is waiting in the garden, by {thing}.",
   "join": "Go to {name}",
   "go": "Start now",
-  "not_now": "Not now",
+  "not_now": "Stop waiting",
   "waiting": "Waiting for {names}",
-  "somebody": "one more"
+  "somebody": "one more",
+  "begun": "They've started. You can join in next time.",
+  "full": "It's full this time."
  },
  "showing": {
   "ask": "Touch the thing you mean.",

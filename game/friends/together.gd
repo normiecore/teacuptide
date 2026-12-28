@@ -241,6 +241,8 @@ func went_place() -> void:
 ## Whoever I have only come along with is told so.
 func _tell_place(id := "") -> void:
 	var at := {"on": _between, "in": my_place(), "t": [game.walker.tile.x, game.walker.tile.y]}
+	if _between and game.pastimes.now is RoomPastime:
+		at.room = true
 	if id == "" and pair.going_after in others():
 		for each: String in others():
 			party.tell("down", at.merged({"after": "you"}) if each == pair.going_after else at, each)
@@ -917,6 +919,8 @@ func _down(id: String, between: bool, place: int, with: Dictionary) -> void:
 	if place != was:
 		pair.heard(id, Friends._is(with.get("after"), "you"))
 	var guest: Company.Guest = company.people[id]
+	if between and place == BEACH and my_place() == BEACH and Friends.yes(with.get("room")):  # They would seem to have vanished.
+		say("went_in", {"name": called(id)}, 4.0)
 	if between or place == guest.last:  # Where they went is said once they are there.
 		return
 	was = guest.last

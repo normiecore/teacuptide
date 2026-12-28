@@ -28,6 +28,7 @@ func count(what: String) -> void:
 	var main: Node = phones.ann.main
 	var worst := [0, 0]
 	var alone := [0, 0]
+	var heavy := 0
 	for i in WAYS:
 		main.view.turn = i * TAU / WAYS
 		await wait(1.2)
@@ -42,12 +43,18 @@ func count(what: String) -> void:
 			p.scale = Vector3.ONE * 0.95
 			p.process_mode = Node.PROCESS_MODE_INHERIT
 			p.position.y += 50.0
+		if with[1] > worst[1]:
+			heavy = i
 		for k in 2:
 			worst[k] = maxi(worst[k], with[k])
 			alone[k] = maxi(alone[k], without[k])
 			most[k] = maxi(most[k], with[k])
+	main.view.turn = heavy * TAU / WAYS  # As on a phone, where look/budget.gd sees every picture.
+	show_screen(phones.ann, true)
+	await wait(5.0)
+	var kept := await _drawn()
 	main.view.turn = 0.0
-	print("COST %-26s %4d draws %7d triangles   without friends %4d %7d" % [what, worst[0], worst[1], alone[0], alone[1]])
+	print("COST %-26s %4d draws %7d triangles   without friends %4d %7d   once the budget has seen it %4d %7d" % [what, worst[0], worst[1], alone[0], alone[1], kept[0], kept[1]])
 	await wait(1.0)
 	await picture("ann", what)
 

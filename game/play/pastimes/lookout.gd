@@ -1,12 +1,13 @@
 extends Pastime
 ## The palm at the right end of Long Sand leans out over the sea, and somebody has cut steps in it. Nobody says a word about
 ## them, here or anywhere else: they are for whoever wonders whether it would hold. From up there it is all sea and crab,
-## and there is only one good way down.
+## and there is only one good way down. Two friends fit up there, side by side.
 
 const PLACE := "long_sand"
 const FOOT := Vector3(7.55, 0.25, 4.35)  ## As world/dress/long_sand.gd puts it down.
 const CROWN := Vector3(1.95, 5.1, 1.5)
 const TRUNK := [Vector3(0, -0.05, 0), Vector3(0.13, 0.26, 0.02), Vector3(0.80, 1.15, 0.08), Vector3(1.35, 2.15, 0.12), Vector3(1.58, 3.0, 0.12)]  ## The middle of "palm_lean", as tools/kiln/sculpts/trees.py makes it.
+const APART := Vector3(0.20, 0.0, -0.44)  ## From one who sits there to the other.
 const STAND := Vector2i(14, 12)
 const BACK_AT := Vector2i(13, 13)
 const LANDS := Vector3(11.6, -0.15, 8.6)
@@ -22,6 +23,7 @@ var _t := 0.0
 var _pressed := Vector2.ZERO
 var _slid := 0.0
 var _step := 0
+var _second := false  ## Somebody else has the first place.
 
 
 func build() -> void:
@@ -58,7 +60,18 @@ static func trunk(k: float) -> Vector3:
 
 
 func _seat() -> Vector3:
-	return FOOT + trunk(0.90) + Vector3(-0.10, 0.12, -0.05)
+	return FOOT + trunk(0.90) + Vector3(-0.10, 0.12, -0.05) + (APART if _second else Vector3.ZERO)
+
+
+## Which of the two places friends have.
+func _others_up() -> Array:
+	var out := []
+	for g: Company.Guest in game.together.company.people.values():
+		if not g.down and g.stance.get("a", "") in ["sit", "haul"] and g.stance.at is Vector3:
+			var up: Vector3 = g.stance.at - FOOT - trunk(0.90)
+			if g.stance.a == "haul" and g.goal == STAND or up.length() < 0.8:
+				out.append(up.distance_to(APART) < up.length())
+	return out
 
 
 func begin() -> void:
@@ -82,7 +95,11 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return false
 	game.sound.play("step")
 	game.walker.go([STAND] as Array[Vector2i], false, func() -> void:
-		if may_begin(beach) and game.walker.tile == STAND:
+		if not may_begin(beach) or game.walker.tile != STAND:
+			return
+		if _others_up().size() > 1:
+			game.hud.say(Friends.say("two_up"), 3.0)
+		else:
 			start())
 	return true
 
@@ -91,6 +108,7 @@ func began() -> void:
 	stage = CLIMBING
 	_t = 0.0
 	_step = 0
+	_second = false in _others_up()
 	look_from = {"at": func() -> Vector3: return beach.global_transform * (FOOT + Vector3(0.6, 2.6, 0.6)), "yaw": 4.2, "pitch": 0.10, "distance": 7.0, "fov": 52.0, "lift": 0.0}
 	beach.show_trees(true)
 
@@ -103,7 +121,8 @@ func ended() -> void:
 	game.person.rotation = Vector3(0, PI, 0)
 	game.person.visible = true
 	if game.shore:
-		game.walker.enter(BACK_AT if wet else STAND, game.shore.at, game.shore.can_walk)
+		var foot := BACK_AT if wet else STAND
+		game.walker.enter(foot if game.together.others().is_empty() else game.together.company.free_near(foot), game.shore.at, game.shore.can_walk)
 
 
 ## The button takes them down the way they came up, with no jumping.
