@@ -51,6 +51,8 @@ func open_list(first := {}, back := Callable()) -> void:
 		game.sim.mark_seen("read")
 	game.arrivals.know_all(true)
 	game.hud.close()
+	if is_instance_valid(game.crabs.book):  # Opened from another page, that one would stay under it for good.
+		game.crabs.book.queue_free()
 	game.sound.effect("page", 1.0, 0.8)
 	page = HopePage.new(game.crabs, game.hud._safe, first, back)
 	game.crabs.book = page
