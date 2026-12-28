@@ -777,6 +777,8 @@ func _nearest_seat(entry: Dictionary) -> String:
 func _show(dt: float) -> void:
 	_plan()
 	var middle: Vector2 = game.pastimes._middle() - Vector2(0, game.hud.satchel.size.y * 0.5 + Pastimes.NEXT * 0.5 + 6.0)  # The satchel stays where it is.
+	if _button.visible or not _step.is_empty() or not _way_out.is_empty():  # And so does the quest, for whoever has it low.
+		middle.y = game.hud.note.clear_of(middle.y - Pastimes.NEXT * 0.5, Pastimes.NEXT) + Pastimes.NEXT * 0.5
 	for pair: Array in [[_button, _step], [_other, _way_out]]:
 		var bar: Control = pair[0]
 		var what: Dictionary = pair[1]
