@@ -324,7 +324,7 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 			var what := id.get_slice(":", 1) if ":" in id else id
 			return told.has(what)
 		"slept_on":
-			return s.get("favours", {}).get("told", {}).has(id) and Named.nights(float(s.favours.told[id]), float(s.last_seen_utc)) >= 1
+			return s.get("favours", {}).get("told", {}).has(id) and Named.nights(sim, float(s.favours.told[id]), float(s.last_seen_utc)) >= 1
 		"grown", "wonder", "cooked", "tide":
 			var also: Dictionary = {"wonder": s.wonders, "cooked": s.get("kitchen", {}).get("recipes_utc", {}), "tide": Tides.of(sim).seen_utc}.get(kind, {})
 			return also.has(id) or s.events.any(func(e: Dictionary) -> bool: return e.id == id and (e.type == EVENTS[kind] or kind == "grown" and e.type == "grown_out")) \
@@ -395,7 +395,7 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 				out.merge(s.get("favours", {}).get("told", {}))
 		"slept_on":
 			var told: Dictionary = s.get("favours", {}).get("told", {})
-			out = told.keys().filter(func(id: String) -> bool: return Named.nights(float(told[id]), float(s.last_seen_utc)) >= 1).reduce(func(some: Dictionary, id: String) -> Dictionary: return some.merged({id: float(told[id])}), {})
+			out = told.keys().filter(func(id: String) -> bool: return Named.nights(sim, float(told[id]), float(s.last_seen_utc)) >= 1).reduce(func(some: Dictionary, id: String) -> Dictionary: return some.merged({id: float(told[id])}), {})
 		"milestone":
 			out.merge(s.get("milestones_utc", {}))
 		"cup":

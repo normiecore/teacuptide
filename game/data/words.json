@@ -222,6 +222,12 @@
   "chat": {"penguin": "That penguin at the caves could do with a front door. We've {have} of the {need} things it wants.", "gull": "I keep an eye out for that gull. It keeps an eye out for fruit. We've {have} of the {need} things it wants.", "honeyeater": "I miss those noisy birds, a bit. We've {have} of the {need} things they come for.", "tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "We've {have} of the {need} things that make a full garden. With those, {crab} makes more room {where}.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
    "gift": "You've still got the {gift} in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I do like the {thing}. We were at {place} the day you put that there."}
  },
+ "sleeping": {
+  "ask": "When would you like to get up?",
+  "morning": "In the morning", "nights": "After {n} nights", "evening": "This evening", "dark": "Once it's dark", "lie": "Just lie here", "now": "Now",
+  "tells_evening": "{who} has something to tell you this evening.", "tells_morning": "{who} has something to tell you in the morning.", "tells_nights": "{who} has something to tell you after {n} nights.",
+  "garden": "I checked the garden while you slept. Not an inch. It only grows by the real clock."
+ },
  "quiet": {
   "first": "Nothing needs us. Stay as long as you like. One touch and I'm back.",
   "indoors": "It wants daylight, and somewhere to sit. Better outside.", "bucket_indoors": "%s can't reach it in here. Put it out in the garden, and let it down from there."
