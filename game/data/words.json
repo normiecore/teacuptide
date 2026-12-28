@@ -1074,7 +1074,7 @@
   "patchwork_cushion": "The same patches as the blanket, only smaller and rounder.",
   "parcel": "Somebody wrapped this for you.",
   "knitting_basket": "Two needles, some wool and no hurry at all.",
-  "mending_tray": "Broken plates and a pot of gold. The plates are in no hurry.",
+  "mending_tray": "A pot of gold, for broken plates found around the island. A mended one can stand on a shelf or lie on a table.",
   "shell_smooth": "Stand it in the garden, and a crab may grow into it.",
   "shell_ridged": "Stand it in the garden, and a crab may grow into it.",
   "table": "It was a crate. Now it is a table.",
@@ -1663,6 +1663,15 @@
   "file_opens": "This file is whole. It holds %s's home, last played %s, with %d things in it. %s stays in the list if you go there.",
   "too_new": "That home was played in a newer version of the game. Update the game to open it.",
   "unnamed": "An unnamed crab"
+ },
+ "plates": {
+  "name": "Broken plate",
+  "found": "Blue and white, in pieces. All of it's here, I think. It can be mended at home, with a little gold.",
+  "about": "All of it's there. It can be mended at home, with a little gold.",
+  "bench": "It can be mended at a workbench, or on a mending tray.",
+  "mend": "Mend it",
+  "none": "Nothing broken just now. I've seen bits of blue and white at {place}. If they come home with us, we'll mend them.",
+  "all": "That was the last one. Every plate there is, mended."
  },
  "sea_lumps": {
   "name": "Lump from the sea",

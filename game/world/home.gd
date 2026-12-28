@@ -555,7 +555,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		var spots := Shelf.spots(thing)
 		for i in mini(Shelf.shows(thing).size(), places.size()):  # Some things put up their own.
 			var find := FoodModels.keepsake(thing.shows[i])
-			_look.put_mesh(find, node).transform = Shelf.stand(thing, places[spots[i]], find.get_aabb())
+			_look.put_mesh(find, node).transform = Shelf.stand_plate(thing, places[spots[i]], find.get_aabb()) if Plates.is_one(thing.shows[i]) else Shelf.stand(thing, places[spots[i]], find.get_aabb())
 		if thing.has("pots") and not places.is_empty():
 			var pots := Shelf.pots(thing)
 			for place: int in pots:

@@ -184,6 +184,19 @@ static func scale_of(item: Dictionary, size: Vector3) -> float:
 	return minf(most[0], minf(most[1] / maxf(maxf(size.x, size.z), 0.01), most[2] / maxf(size.y, 0.01)))
 
 
+const LEANS := 0.20
+
+
+## A mended plate stands on its edge, a little back, so that its picture is seen. On a table it lies flat.
+static func stand_plate(item: Dictionary, at: Vector3, box: AABB) -> Transform3D:
+	if item.id in FLAT + [CHEST]:
+		return stand(item, at, box, true)
+	var wide := maxf(box.size.x, box.size.z)
+	var big := scale_of(item, Vector3(wide, wide, box.size.y))
+	var turn := Basis(Vector3.RIGHT, PI * 0.5 - LEANS)
+	return Transform3D(turn.scaled(Vector3.ONE * big), at + Vector3(0, wide * 0.5 * cos(LEANS) * big, 0))
+
+
 const CLAY_BIG := {"clay_cup": 0.52, "clay_teapot": 0.60}  ## So large on a table, where a spout may reach out over its place. By their boxes alone a cup would be as large as the teapot beside it.
 
 

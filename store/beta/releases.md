@@ -12,7 +12,8 @@ page is not about it.
 
 ## Next build
 
-- Some groundwork you won't notice.
+- Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
+- Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
 - Test this phone sends your report to us in one touch.
 
 ## 20261227.1215
