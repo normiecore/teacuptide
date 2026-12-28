@@ -8,7 +8,7 @@ extends Node
 ## Its steps, one after another:
 ##   {"who": id, "says": words}             over their head, for as long as it takes to read
 ##   {"who": id, "goes": [[x, y], ...]}     tiles for people, and points in tiles for animals, with `pace` for how fast
-##   {"who": id, "looks": id or "you"}      turns to them, `for` so many seconds. The scene goes on meanwhile
+##   {"who": id, "looks": id, "you" or [x, y]}  turns there, `for` so many seconds. The scene goes on meanwhile
 ##   {"who": id, "does": what}              for people a gesture or an action of theirs, for animals what they can play, `for` seconds
 ##   {"wait": seconds}
 ## "meanwhile": true goes on to the next step at once.
@@ -119,9 +119,10 @@ func node_of(who: String) -> Node3D:
 # --- Going through it -------------------------------------------------------------------------------------------------
 
 
-func begin(s: Dictionary) -> void:
+## `at` is the step it starts from, for somebody who comes in on one that is already on.
+func begin(s: Dictionary, at := 0) -> void:
 	now = s
-	_step = -1
+	_step = at - 1
 	_left = 0.0
 	_off = 0.0
 	_waits_for.clear()
@@ -190,6 +191,13 @@ func _head(who: String) -> Vector2:
 		return Vector2.INF
 	var on: Vector2 = game.view.unproject_position(at)
 	return on if game.get_viewport().get_visible_rect().grow(-12.0).has_point(on) else Vector2.INF
+
+
+func _looked_at(what: Variant) -> Variant:
+	if what is Array:
+		return game.ashore.part().to_global(_point(what))
+	var node: Node3D = game.person if what == "you" else node_of(what)
+	return node.global_position if node else null
 
 
 func _look_away(who: String) -> void:
@@ -271,11 +279,11 @@ func _move(dt: float) -> void:
 	for who: String in _looks.keys():
 		_looks[who][1] -= dt
 		var node := node_of(who)
-		var to := game.person as Node3D if _looks[who][0] == "you" else node_of(_looks[who][0])
-		if node and to and _looks[who][1] > 0.0 and not _goes(who):
-			var way := to.global_position - node.global_position
+		var to: Variant = _looked_at(_looks[who][0])
+		if node and to != null and _looks[who][1] > 0.0 and not _goes(who):
+			var way: Vector3 = to - node.global_position
 			if node is PersonModel:
-				(node as PersonModel).look_at_point(to.global_position + Vector3(0, 1.1 if to is PersonModel else 0.3, 0), 0.3)
+				(node as PersonModel).look_at_point(to + Vector3(0, 1.1 if _looks[who][0] is String and (_looks[who][0] == "you" or Folk.people().has(_looks[who][0])) else 0.3, 0), 0.3)
 				node.global_rotation.y = lerp_angle(node.global_rotation.y, atan2(way.x, way.z), 1.0 - exp(-dt * TURN))
 			elif node.get_parent() is NeighbourSpots:
 				(node.get_parent() as NeighbourSpots).hold(who, atan2(way.x, way.z) - (node.get_parent() as Node3D).global_rotation.y)

@@ -3,14 +3,14 @@
  "extras": {
   "river_mouth": [
    {"id": "queue_1", "model": "little_penguin", "kind": 0, "has": "pebble", "about": ["~ It's next, after Bartle. It has brought a pebble.", "~ It looks at you, then at where the queue ends."], "places": [
-    {"after": [{"told": "r_bartle"}], "at": [3.0, 12.0], "yaw": 0.5, "about": ["~ It's at the front now. It's standing very straight.", "~ It looks at the water, then at its pebble, then at the water."]},
-    {"after": [{"favour": "f_sandwich"}], "at": [2.55, 12.45], "yaw": 0.1},
+    {"after": [{"told": "r_bartle"}], "at": [3.0, 12.0], "yaw": 0.5, "about": ["~ It's at the front now. It's standing very straight."]},
+    {"after": [{"favour": "f_sandwich"}], "at": [2.55, 12.45], "yaw": 0.1, "about": ["~ It has brought you a pebble. It hasn't let go of it."]},
     {"at": [4.05, 11.25], "yaw": -0.9}]},
-   {"id": "queue_2", "model": "little_penguin", "kind": 1, "has": "stick", "about": ["~ It's keeping its place. The stick is keeping it too.", "~ It moves up half a step. Nobody has gone anywhere."], "places": [
-    {"after": [{"told": "r_bartle"}], "at": [3.95, 11.65], "yaw": -1.1},
+   {"id": "queue_2", "model": "little_penguin", "kind": 1, "has": "stick", "about": ["~ It's keeping its place with a stick.", "~ It moves up half a step. Nobody has gone anywhere."], "places": [
+    {"after": [{"told": "r_bartle"}], "at": [3.95, 11.65], "yaw": -1.1, "about": ["~ It's second now. It's still holding its place with a stick."]},
     {"after": [{"favour": "f_sandwich"}], "at": [2.0, 12.0], "yaw": 0.2},
     {"at": [4.2, 10.6], "yaw": 0.1}]},
-   {"id": "queue_3", "model": "little_penguin", "kind": 2, "has": "tin", "about": ["~ The small one has brought a tin. There's nothing in it yet."], "places": [
+   {"id": "queue_3", "model": "little_penguin", "kind": 2, "has": "tin", "about": ["~ There's nothing in the tin yet."], "places": [
     {"after": [{"told": "r_bartle"}], "at": [4.2, 11.0], "yaw": -0.3},
     {"after": [{"favour": "f_sandwich"}], "at": [1.45, 11.55], "yaw": 0.3},
     {"after": [{"seen": "scene:rm_sandwich"}], "at": [4.25, 10.0], "yaw": 0.0}]}
@@ -37,7 +37,7 @@
    {"who": "queue_1", "goes": [[4.05, 11.25]], "pace": 2.0, "meanwhile": true},
    {"who": "queue_2", "goes": [[4.55, 11.2], [3.75, 12.1]], "pace": 2.2},
    {"who": "bartle", "looks": "queue_2", "for": 5.0},
-   {"who": "bartle", "says": "And one for you. That's the crusts gone as well."},
+   {"who": "bartle", "says": "And the crusts for you."},
    {"who": "bartle", "does": "give", "for": 1.3},
    {"who": "queue_2", "does": "eat", "for": 1.4},
    {"who": "queue_2", "goes": [[4.55, 11.2], [4.2, 10.6]], "pace": 2.2},
@@ -47,7 +47,7 @@
    {"who": "queue_1", "looks": "you", "for": 4.0},
    {"who": "queue_3", "looks": "you", "for": 4.0},
    {"wait": 0.8},
-   {"who": "bartle", "says": "They've turned round. They're queueing for you now."},
+   {"who": "bartle", "says": "They're queueing for you now."},
    {"who": "queue_3", "goes": [[1.85, 12.6]], "pace": 2.2},
    {"wait": 0.4},
    {"who": "bartle", "says": "I did tell them you're not a restaurant. That one's brought a tin."}

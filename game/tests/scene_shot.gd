@@ -48,7 +48,7 @@ func _initialize() -> void:
 			print("seen after ", n / 15.0)
 			break
 	await wait(3.0)
-	print(root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), " ", main.view.get_viewport().get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+	print(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " triangles")
 	print(n, " pictures, on: ", main.scenes.now.get("id", "-"))
 	quit()
 

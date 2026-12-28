@@ -18,7 +18,7 @@ func written() -> void:
 	for s: Dictionary in Scenes.all():
 		check(not ids.has(s.id), "%s is there once" % s.id)
 		ids[s.id] = true
-		check(s.place == "home" or Passers.SPOT.has(s.place), "%s is somewhere" % s.id)
+		check(s.place == "home" or main.content.places.has(s.place), "%s is somewhere" % s.id)
 		check(Deeds.met(sim, s.get("after", [])) in [true, false], "%s can be waited for" % s.id)
 		var extras: Array = Scenes.data.extras.get(s.place, []).map(func(e: Dictionary) -> String: return e.id)
 		for step: Dictionary in s.steps:
