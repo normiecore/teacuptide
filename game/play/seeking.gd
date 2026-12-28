@@ -161,7 +161,7 @@ func go_to(one: Dictionary) -> void:
 			game.nipper.later(game.words.mind.at.format({"place": game.content.place_in(way.place)}))
 			game.ashore.walk_home()
 		"far":
-			game.hopes._go(game.content.landing_of(way.place))
+			game.hopes._go(way.place)
 
 
 ## On foot, once they are to be seen, and then they are spoken to. Anything the player does meanwhile comes first.

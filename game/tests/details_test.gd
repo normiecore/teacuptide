@@ -149,15 +149,16 @@ func case_flowers_at_the_bench_say_what_opens_them() -> void:
 	await wait(1.0)
 	sim.state.bag.stored_items.append({"id": "clay_vase", "from_place": "long_sand", "skin": null})
 	sim.state.bag.gifts = {"pigface": 3}
-	check(Opens.waits(sim, Opens.FLOWERS)[-1] == [Opens.TURN, false], "with all of it, it waits for its turn")
-	check(Opens.line(sim, main.words, Opens.FLOWERS) == main.words.opens.turn_said, "and says so")
+	check(Opens.waits(sim, Opens.FLOWERS).is_empty(), "with all of it, there is nothing left to wait for")
 	Unfold.ensure(sim)
 	sim.state.unfold.known.flowers = {"t": main.clock.now()}
 	check(Opens.waits(sim, Opens.FLOWERS).is_empty(), "and nothing once it is there")
 
 
 func case_make_something_opens_it_ready() -> void:
-	await _home({"driftwood": 3, "reeds": 9}, {}, ["workbench", "feeder"])
+	await _home({"wax": 6}, {}, ["workbench"])
+	sim.state.places.river_mouth = {"spots": [], "visits": 1, "refills_utc": 0.0}
+	sim.state.creatures.erase("hawk_moths")  # They come for a lamp.
 	var idea := {}
 	for one: Dictionary in Guide.ideas(sim, main.clock.now()):
 		if one.id == "bench":

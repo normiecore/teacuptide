@@ -80,6 +80,12 @@
   "nipper_came": "There's somebody small by the edge of the garden. I don't think it came with anyone."
  },
  "tasks": {
+  "bowl_need": "{name} is standing in the water bowl",
+  "bowl_why": "It drinks from the big bowl, with both feet in.",
+  "bowl_need_dry": "{name} has nothing low enough to drink from",
+  "nest_need": "{name} slept on a stone last night",
+  "young_need": "{name} is looking for a quiet corner",
+  "warm_need": "Something in the nest likes a warm hand",
   "title": "Somebody small",
   "raise": "Look after {name}",
   "meet": "See who is at the edge of the garden",

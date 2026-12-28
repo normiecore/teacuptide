@@ -171,7 +171,7 @@ func speak(seconds: float) -> void:
 
 ## Where in the world an idea is, if that is somewhere to look.
 func _place_of(idea: Dictionary) -> Vector3:
-	if game.travel.seated and idea.get("at", "") not in ["face", "crab"]:
+	if nipper.keeps_it_to_himself() or game.travel.seated and idea.get("at", "") not in ["face", "crab"]:
 		return Vector3.INF
 	match idea.get("at", ""):
 		"thing":

@@ -84,6 +84,9 @@ func line_at_the_top() -> void:
 		await wait(1.5)
 		await tap_at(main.hud._goal.position + Vector2(24, 14))
 		await wait(1.0)
+		if main.crabs.book is HopePage:  # Not in the first minutes. The list opens at it, and leads on from there.
+			main.hopes.page._way(main.hopes.page._first).go.call()
+			await wait(1.0)
 		var cloth: Cloth = main.hud.cloth
 		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == found[0].show)
 		check(cloth.open and at >= 0, "the satchel opens for %s" % what)

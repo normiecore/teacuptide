@@ -156,6 +156,7 @@ func case_always_something_to_do() -> void:
 	s.secrets.append("s_old_shell")
 	sim.mark_seen("shell_open")
 	sim.mark_seen("old_house")
+	sim.mark_seen("told:shell")
 	s.quiet = {"string": {"seen": ["kite"]}}
 	var ids: Array = Guide.ideas(sim, now).map(func(i: Dictionary) -> String: return i.id)
 	check("see_again" in ids, "somewhere with a story left can be asked for: %s" % [ids])

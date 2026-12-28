@@ -190,7 +190,7 @@ func hello(how: String) -> void:
 	check(said.size() == 2 and said[0].begins_with("Tuck ") and said[1].begins_with("Pim "), "Pim speaks for Tuck: %s" % [said])
 	for left in 2:  # The line at the top does it as well.
 		main.nipper._rethink()
-		var row: Array = main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.key.begins_with("line_rest"))
+		var row: Array = main.nipper._all.map(main.nipper.row_of).filter(func(r: Dictionary) -> bool: return r.key.begins_with("line_rest"))
 		check(row.size() == 1 and row[0].have == 2 + left, "it is on the cloth, with how many have said hello")
 		if row.is_empty():
 			return
@@ -199,7 +199,7 @@ func hello(how: String) -> void:
 		check(not (await read()).is_empty(), "a touch on it is a hello")
 	check(Residents.unmet(sim).is_empty(), "all four are met")
 	main.nipper._rethink()
-	check(main.nipper.rows().all(func(r: Dictionary) -> bool: return not r.key.begins_with("line_")), "and Nipper has other things on his mind")
+	check(main.nipper._all.map(main.nipper.row_of).all(func(r: Dictionary) -> bool: return not r.key.begins_with("line_")), "and Nipper has other things on his mind")
 
 
 func afterwards() -> void:
