@@ -353,10 +353,23 @@ func add_ware(cloth: Cloth, choices: Array) -> void:
 			var dye := FurnitureModels.dye_of(each[3])
 			cloth.things.append({"kind": "thing", "id": each[1], "key": each[2], "picture": game.satchel.picture_of(each[1], dye), "paint": each[1] if dye == "" else each[1] + ":" + dye, "under": line("wheel"), "name": game.content.name_of(each[1])})
 		else:
-			game.satchel.add_keepsake(each[1])
+			add_find(cloth, each[1])
 			cloth.things[-1].kind = each[0]
-			if each[0] == "mended":
-				cloth.things[-1].under = line("tray")
+
+
+## A find to choose. A mended plate may still be at the mending tray, and it says so.
+func add_find(cloth: Cloth, id: String) -> void:
+	game.satchel.add_keepsake(id)
+	if id in Plates.at_tray(game.sim):
+		cloth.things[-1].under = line("tray")
+
+
+## Into the satchel, if it is a plate that is still at the mending tray. From there it goes anywhere a find can.
+func off_the_tray(id: String) -> bool:
+	if not Plates.take(game.sim, id):
+		return false
+	game.pastimes.named("mending").gone(id)
+	return true
 
 
 func act(choice: Dictionary) -> void:
@@ -386,11 +399,8 @@ func act(choice: Dictionary) -> void:
 ## Into the cupboard or the rack, straight off the mending tray if it is still there.
 func put_ware(thing: Dictionary, choice: Dictionary) -> bool:
 	if choice.kind == "mended":
-		if not Plates.take(game.sim, choice.id):
+		if not off_the_tray(choice.id):
 			return false
-		for each: Node in game.pastimes.get_children():
-			if each.has_method("gone"):
-				each.gone(choice.id)
 		if not game.sim.seen("plate_out"):
 			game.sim.mark_seen("plate_out")
 			say("plate", 5.0)
