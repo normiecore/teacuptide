@@ -162,7 +162,11 @@ func case_older_builds_leave_alone_what_they_would_spoil() -> void:
 	var home := Homes.full(sim.content)
 	var file := SaveFile.new(at)
 	file.write(home)
-	check(int(file.read().save_version) == 7, "one that lives on the ground of a grown crab needs the newest")
+	check(int(file.read().save_version) == 9, "two plants on a square of a garden bed need the newest")
+	var no_bed := home.duplicate(true)
+	for plant: Dictionary in no_bed.home.plants:
+		plant.erase("spot")
+	check(SaveFile.version_of(no_bed) == 7, "living on the ground of a grown crab needs a new one")
 	for list: Array in [home.home.items, home.home.plants]:
 		for i in range(list.size() - 1, -1, -1):
 			if Grown.is_new(House.down(Sim.tile_of(list[i]))):
