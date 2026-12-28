@@ -132,8 +132,9 @@ static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 ## in. Any other was young if this is the first plan with it, and grown if not.
 static func _stage(sim: Sim, plan: Dictionary, part: Array) -> int:
 	var whole := int(sim.content.rules.growth_stages)
-	var here := sim.plant_at(Vector2i(int(part[1]), int(part[2])))
-	if here.get("id") == part[0] and here.has("planted_utc") and here.planted_utc <= plan.t:
+	for here: Dictionary in sim.plants_at(Vector2i(int(part[1]), int(part[2]))):
+		if here.get("id") != part[0] or not here.has("planted_utc") or here.planted_utc > plan.t:
+			continue
 		return clampi(int((plan.t - here.planted_utc) / sim._stage_seconds(part[0])), 0, int(here.stage))
 	for other: Dictionary in sim.state.home_snapshots:
 		if other.t < plan.t and parts(other).any(func(p: Array) -> bool: return p[0] == part[0] and int(p[1]) == int(part[1]) and int(p[2]) == int(part[2])):
