@@ -3,7 +3,7 @@ extends SceneTree
 ## until it is done. Then it is among what is done. Nothing nobody has heard of is ever on it.
 
 const Homes := preload("res://tests/homes.gd")
-const PASSING := ["ashore", "dunes_home", "burrows_home", "beds_back", "middle", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "see_again", "story_here", "gather", "gather_in", "kin_find", "wanted", "extra", "more", "beach",
+const PASSING := ["ashore", "dunes_home", "burrows_home", "beds_back", "middle", "travel", "show", "ride", "climb", "back", "bare", "bare_up", "pool_again", "new_beach", "pool_home", "berg", "ice", "ice_in", "see_again", "story_here", "gather", "gather_in", "kin_find", "wanted", "extra", "more", "beach",
 	"tide", "tide_home", "lump_home", "one_seed", "one_more", "friends", "postcard", "make", "make_new", "make_for", "pattern", "basket", "sew", "unpack", "build", "room", "dresser", "hope_begin", "hope_make", "full", "full_up", "put_down", "take_along",
 	"plant", "pick", "water", "water_some", "cook", "cook_new", "bench", "cross", "young_nest", "young_wheel", "young_put", "young_warm", "young_back", "house_back", "eat", "give", "shell", "book", "look", "sky", "wear", "lift", "dig", "cup", "rest", "choose", "wait",
 	"listen", "wind", "plug", "pack"]  ## Said while they can be done, or things that are only nice to try. They are not kept.

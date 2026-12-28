@@ -65,7 +65,10 @@ static func each() -> float:
 
 ## What something is called where there is only room for a word or two.
 static func short(name_: String) -> String:
-	return Satchel.SHORT_NAMES.get(name_, Sayings.capital(name_.trim_prefix("The ")))
+	var out: String = Satchel.SHORT_NAMES.get(name_, Sayings.capital(name_.trim_prefix("The ")))
+	while " " in out and Paper.font("Alegreya", 700).get_string_size(out, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.LEAST).x > each():  # Such as a scarf of two kinds of cotton. Never half a letter.
+		out = out.trim_suffix("\u2026").rstrip(" &,").get_slice(" ", 0) if out.count(" ") == 1 else out.trim_suffix("\u2026").left(out.trim_suffix("\u2026").rfind(" ")).rstrip(" &,") + "\u2026"
+	return out
 
 
 ## Height of a cloth without its row of pages.
@@ -493,10 +496,10 @@ func _draw_things() -> void:
 		_lap.draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6 - _lap.position.y), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)
 
 
-## The largest size, up to the one asked for, at which these words fit in one thing's room.
+## The largest size, up to the one asked for, at which these words fit in one thing's room, clear of its rim.
 func _fit(font: Font, words: String, wanted: float, room := minf(each(), cell().x)) -> int:
 	var points := Paper.pt(wanted)
-	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 2.0:
+	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 9.0:
 		points -= 1
 	return points
 

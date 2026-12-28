@@ -43,7 +43,7 @@ void vertex() {
 	lamp_way = vec3(0.0, 1.0, 0.0);
 	if (g_night > 0.0) {
 		vec3 way = vec3(0.0, 0.001, 0.0);
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 8; i++) {
 			if (lamps[i].w <= 0.0) break;
 			vec3 to = lamps[i].xyz - world_pos;
 			float d2 = dot(to, to);

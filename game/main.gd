@@ -662,7 +662,7 @@ func _process(dt: float) -> void:
 		look.see_far()
 	look.set_veil(maxf(view.veil, quiet.veil), view.held)
 	_cut_shadows()
-	look.set_lamps(_lamps())
+	look.set_lamps(_lamps(), view.middle())
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
@@ -1041,9 +1041,6 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(shore.lamps())
 	out.append_array(pastimes.named("sailing").lights())
 	pastimes.named("hearth").flicker(out)
-	var from := view.position
-	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
 	var glow := Vector3.ZERO
 	if sim.state.choices.get("c_lamp") == "dark":
 		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)

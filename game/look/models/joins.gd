@@ -23,7 +23,7 @@ const WHITE := Color("f4ede0")
 const LEAF := Color("5c8a49")
 
 var _wet := {}  ## The channels that have water in them, by tile.
-var _springs := {}  ## Where water comes from. A channel runs up to it.
+var _springs := {}  ## Where water comes from, by tile: [terrace, what it is]. A channel runs up to it.
 var _at := {}  ## Tile to [id, uid, turn, terrace], for everything that joins.
 
 
@@ -37,8 +37,10 @@ func read(sim: Sim, out: Dictionary) -> void:
 			var tile := Sim.tile_of(item)
 			_at[_spot(item)] = [_kind(item.id), int(item.uid), int(item.turn), sim.terrace_of(tile)]
 		elif item.id in Workshop.SOURCES or item.id == Groundwork.WATER:
+			if out.has(int(item.uid)):
+				continue
 			for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
-				_springs[cell] = sim.terrace_of(cell)
+				_springs[cell] = [sim.terrace_of(cell), item.id]
 
 
 static func joins(id: String) -> bool:
@@ -63,10 +65,29 @@ func _sides(item: Dictionary) -> Array[int]:
 		return out
 	for i in 4:
 		var next: Array = _at.get(spot + ALONG[i], [])
-		if _at[spot][0] == "channel" and _springs.get(Sim.tile_of(item) + ALONG[i]) == _at[spot][3]:
+		if _at[spot][0] == "channel" and _springs.get(Sim.tile_of(item) + ALONG[i], [""])[0] == _at[spot][3]:
 			out.append(i)
 		elif not next.is_empty() and next[3] == _at[spot][3] and (next[0] == _at[spot][0] or next[0] == "gate" and _gate_turn(spot + ALONG[i]) % 2 == (i + 1) % 2):
 			out.append(i)
+	return out
+
+
+## Whether it is a channel that lies where a pond is now. The water is over it, so none of it is drawn.
+func is_sunk(item: Dictionary) -> bool:
+	return Workshop.is_channel(item.id) and _springs.has(Sim.tile_of(item))
+
+
+const MOUTHS := {"small_pond": 0.30, Groundwork.WATER: 0.16, "rain_barrel": 0.18}  ## How far a channel goes on over the edge of these, in metres.
+
+
+## Where a channel opens into water: {side, as a number into ALONG: how far}.
+func mouths(item: Dictionary) -> Dictionary:
+	var out := {}
+	if Workshop.is_channel(item.id) and not is_sunk(item):
+		for i in _sides(item):
+			var spring: Array = _springs.get(Sim.tile_of(item) + ALONG[i], ["", ""])
+			if MOUTHS.has(spring[1]):
+				out[i] = MOUTHS[spring[1]]
 	return out
 
 
@@ -147,6 +168,9 @@ static func make_all() -> void:
 				ObjectModels.get_mesh(kind + "~" + shape + "~wet")
 			if shape != "alone":
 				ObjectModels.get_mesh(kind + "~" + shape)
+		if Workshop.is_channel(kind):
+			ObjectModels.get_mesh(kind + "~mouth")
+			ObjectModels.get_mesh(kind + "~mouth~wet")
 
 
 static func _ways(shape: String) -> Array:

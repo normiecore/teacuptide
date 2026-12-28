@@ -129,19 +129,20 @@ static func cards() -> ArrayMesh:
 		m.box(Vector3(0.006, 0.043, 0.004), Vector3(0.075, 0.006, 0.11), Color("b23a32"), Vector3(0, 0.3, 0), 0.0))
 
 
-## White blades along the edge of a terrace, given as a middle and half sizes.
-static func frost(middle: Vector3, half: Vector2) -> ArrayMesh:
-	return _keep("frost %s" % middle, func(m: MeshKit) -> void:
-		for i in 150:
-			var a := i / 150.0 * TAU
-			var x := cos(a)
-			var z := sin(a)
-			var k := pow(pow(absf(x), 7.0) + pow(absf(z), 7.0), -1.0 / 7.0)
-			var p := middle + Vector3(x * half.x * k, 0, z * half.y * k) * 1.0
-			var out := Vector3(x, 0, z).normalized()
-			m.ball(p + out * 0.03 + Vector3(0, -0.02, 0), Vector3(0.16, 0.035, 0.13), SNOW, 6, 4)
-			for j in 2:
-				m.blade(p + Vector3(m.rng.randf_range(-0.12, 0.12), -0.02, m.rng.randf_range(-0.12, 0.12)), out * 0.14 + Vector3(0, m.rng.randf_range(0.08, 0.20), 0), 0.035, ICE, SNOW, 0.1, 0.01))
+## Frost on the edge of a lawn: the grass is white at its tips, here thickly and there hardly at all.
+## `edge` gives a point of the outline, by its angle and how far out, and `bare` says where there is none.
+static func frost(m: MeshKit, edge: Callable, top: float, bare: Callable) -> void:
+	var many := 90
+	for i in many:
+		var a := i / float(many) * TAU
+		var thick := 0.5 + 0.5 * sin(a * 5.0 + 1.3) * sin(a * 3.0 + top)
+		for j in roundi(thick * 5.0):
+			var on: Vector2 = edge.call(a + m.rng.randf_range(-0.03, 0.03), m.rng.randf_range(0.90, 1.0))
+			if bare.call(on):
+				continue
+			var out: Vector2 = (edge.call(a, 1.0) - edge.call(a, 0.5)).normalized()
+			m.blade(Vector3(on.x, top - 0.04, on.y), Vector3(out.x * 0.10 + m.rng.randf_range(-0.06, 0.06), m.rng.randf_range(0.10, 0.20), out.y * 0.10 + m.rng.randf_range(-0.06, 0.06)),
+					0.045, HomeKit.DEEP, HomeKit.DEEP.lerp(SNOW, m.rng.randf_range(0.6, 0.9)), 0.15, 0.02)
 
 
 ## The request stop: a post in a ring of stones, with a round sign that has a piece of ice on it. It stands on the ground.

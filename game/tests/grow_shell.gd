@@ -10,7 +10,7 @@ const ROUND := 3.5  ## Metres from there over which it hardly rises, or a rim wo
 const GENTLY := 0.08
 const RISES := 0.9  ## and how steeply it may after that.
 const GIVES := 4.0  ## Metres of shell below that which are pressed together to make room, so that nothing folds over.
-const FORM := 8  ## One more whenever something else here changes.
+const FORM := 9  ## One more whenever something else here changes.
 
 
 func _initialize() -> void:

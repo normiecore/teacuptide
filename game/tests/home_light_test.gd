@@ -17,6 +17,29 @@ func play() -> void:
 	await sparks()
 	await sitting_by()
 	await beam()
+	await many_lamps()
+
+
+## More lamps than can throw light at once: which ones do goes by what is looked at, not by the side it is seen from.
+func many_lamps() -> void:
+	await clear()
+	for y: int in [0, 1, 2, 3]:
+		for x: int in [0, 2, 4]:
+			put("shell_lamp", Vector2i(x, y))
+	main.light_override = "night"
+	main.view.recentre()
+	await wait(2.0)
+	var dark := func() -> Array:  # Lamps with no light at them.
+		return sim.state.home.items.filter(func(item: Dictionary) -> bool:
+			var at: Vector3 = main.home.things[int(item.uid)].global_position
+			return not Array(main.look._lamps_sent).any(func(l: Vector4) -> bool: return Vector2(l.x - at.x, l.z - at.z).length() < LampLight.SHARE * 0.5 + 0.1 and l.w > 0.3)).map(func(item: Dictionary) -> Array: return item.tile)
+	check(main.look._lamps_sent.size() <= LampLight.MOST and dark.call().is_empty(), "each has a light, of its own or shared: %s" % [dark.call()])
+	var turned: float = main.view.turn
+	for i in 3:
+		main.view.turn = turned + PI * 0.5 * (i + 1)
+		await wait(1.5)
+		check(dark.call().is_empty(), "and has it from every side: %s" % [dark.call()])
+	main.view.turn = turned
 
 
 func clear() -> void:

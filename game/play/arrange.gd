@@ -13,7 +13,8 @@ const DABS := 52.0
 const STAYS := 2.2  ## Seconds the tokens lie there without being touched, and
 const STAYS_EACH := 0.35  ## so much more for each of them, because it has to be read. Longer with larger words.
 const LAID := 14.0  ## Seconds the pale one waits.
-const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
+const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else,
+const ROLL := 10.0  ## and how far past its rim it may come all the same.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
@@ -504,6 +505,8 @@ func takes(event: InputEvent) -> bool:
 			_ask = {}
 			game.hands.pull_up(game.sim.by_uid(_uid))
 			return true
+		if _held.i < tokens.size() and event.position.distance_to(token.at) <= radius() + ROLL:  # A thumb rolls as it lifts. It is still on it.
+			return true
 		_hand_on()
 		return false
 	var i: int = _held.i
@@ -682,9 +685,9 @@ func can_feed(plant: Dictionary) -> bool:
 	return Heap.can_feed(game.sim, plant) and not Heap.ready(game.sim, Sim.tile_of(plant)).is_empty()
 
 
-## Whether its card has anything to tell yet.
+## Whether it has a card. All that grows here has one, and one with no use on it yet says so.
 func has_uses(plant: Dictionary) -> bool:
-	return game.content.plants.has(plant.id) and not UsesOf.signs(game.sim, plant.id).is_empty()
+	return game.content.plants.has(plant.id)
 
 
 func _pick(plant: Dictionary) -> void:
