@@ -82,7 +82,7 @@ func act(thing: Dictionary) -> void:
 
 ## `short` was touched: they don't eat that, which they would show by handing it back.
 func refuse(thing: Dictionary) -> void:
-	game.hud.say((game.words.giving.not_that as String).format({"name": thing.name, "gift": _gift()}), 5.0)
+	game.hud.say((game.words.giving.not_that as String).format({"name": thing.name}), 5.0)
 
 
 func _hand_over(who: String, id: String) -> void:
