@@ -1,0 +1,142 @@
+extends "res://tests/faults.gd"
+## A quest is there to be worked out: its line and what Nipper does give nothing away, and help comes when it is asked for or
+## after some minutes of getting nowhere.
+##   scripts/test.py quests
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
+## Up at the pool, with Olive met and nothing else done there.
+func at_the_pool(edit := Callable()) -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.visit.number = 5
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return what not in ["pool_low", "bath", "told:bath", "read"])
+		s.steps_seen.append("got")
+		s.secrets = s.secrets.filter(func(id: String) -> bool: return id != "s_steps")
+		s.people["olive"] = {"talks": 2}
+		s.people["bartle"] = {"talks": 3}
+		s.places["green_pool"] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		if edit.is_valid():
+			edit.call(s))
+	await down()
+	await wait(0.5)
+	main.arrivals.know_all()
+	await until(func() -> bool: return not main.walker.is_walking() and not main.hud.is_open(), "down")
+	main.walker.go(main.hopes._tiles_of("green_pool"), false)
+	await until(func() -> bool: return sim.walked_in == "green_pool" and not main.walker.is_walking(), "up at the pool", 90.0)
+	main.arrivals.know_all()
+	main.nipper._rethink()
+
+
+func take(id: String) -> void:
+	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == id)
+	check(at >= 0, "%s is an idea: %s" % [id, main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	if at >= 0:
+		main.nipper._take_up(at)
+		main.nipper._rethink()
+
+
+func button(says: String) -> Button:
+	for b: Button in main.hopes.quest.find_children("*", "Button", true, false) if is_instance_valid(main.hopes.quest) else []:
+		if b.get_meta("says", b.text) == says and not b.is_queued_for_deletion() and not b.get_parent().is_queued_for_deletion():
+			return b
+	return null
+
+
+func page_says(text: String) -> bool:
+	return main.hopes.quest.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return not l.is_queued_for_deletion() and l.is_visible_in_tree() and l.text == text)
+
+
+## No line of a quest says what to touch, and each has all of its parts.
+func case_the_lines_give_nothing_away() -> void:
+	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn|tap)\\b")
+	var some := 0
+	for id: String in main.words.guide:
+		var q := Quests.about(main.words, id)
+		if q.is_empty():
+			continue
+		some += 1
+		for part: String in ["goal", "why", "say", "stuck"]:
+			check(q.get(part, "") != "" and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
+		check(how.search(q.plain) != null, "%s says how in the end: %s" % [id, q.plain])
+	check(some >= 7, "there are quests")
+
+
+func case_a_touch_on_the_line_opens_the_page() -> void:
+	await at_the_pool()
+	take("fern")
+	var goal: Vector2i = main.ashore.part().spot("secret")
+	check(main.nipper.keeps_it_to_himself() and main.nipper._goal_tile() != goal, "he doesn't stand by the answer")
+	main.nipper.choose(main.nipper.key_now())
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.quest) and not main.walker.is_walking(), "the page opens, and nobody walks off")
+	await picture("quest")
+	check(page_says(main.words.quest.part.format({"n": 3, "of": 6})), "it says which part this is")
+	check(page_says("Nobody has needed one of Olive's towels for years"), "and what has been found out")
+	check(not page_says(main.words.guide.fern.stuck) and not page_says(main.words.guide.fern.plain) and button(main.words.quest.there) == null, "and not how")
+	button(main.words.quest.hint).pressed.emit()
+	await wait(0.2)
+	check(page_says(main.words.guide.fern.stuck) and not page_says(main.words.guide.fern.plain), "first a hint")
+	await picture("hint")
+	button(main.words.quest.how).pressed.emit()
+	await wait(0.2)
+	check(page_says(main.words.guide.fern.plain) and button(main.words.quest.how) == null, "then how")
+	await picture("how")
+	button(main.words.quest.there).pressed.emit()
+	await wait(0.4)
+	check(main.crabs.book == null and main.walker.is_walking(), "and off they go")
+	await until(func() -> bool: return not main.walker.is_walking(), "there", 30.0)
+	check(main.nipper._goal_tile() == goal, "now he points it out")
+
+
+## Somebody who gets nowhere has a hint after some minutes, and later he goes and stands by it.
+func case_help_comes_after_some_minutes() -> void:
+	await at_the_pool()
+	take("fern")
+	main.nipper._told = 1
+	var goal: Vector2i = main.ashore.part().spot("secret")
+	for i in 100:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+	check(main.nipper.help_with("fern") == Quests.Help.NONE, "nothing for the first minutes")
+	for i in 110:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+		if main.nipper.help_with("fern") > 0:
+			break
+	check(main.nipper.help_with("fern") == Quests.Help.HINT and main.hud.toast_text() == main.words.guide.fern.stuck, "then the hint: %s" % main.hud.toast_text())
+	for i in 330:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+		if main.nipper.help_with("fern") > 1:
+			break
+	check(main.nipper.help_with("fern") == Quests.Help.SHOWN and main.nipper._goal_tile() == goal, "then he goes there")
+
+
+func case_what_comes_after_olive() -> void:
+	await at_the_pool(func(s: Dictionary) -> void: s.people.erase("olive"))
+	var ids: Array = main.nipper._all.map(func(i: Dictionary) -> String: return i.id)
+	check("olive" in ids and "fern" not in ids, "nobody hears that something is wrong before she has said so: %s" % [ids])
+	check(Tasks.story_of(sim, "olive").n == 2 and Tasks.story_of(sim, "pool_again").n == 2, "part two")
+	check(Tasks.open(sim, main.words).all(func(t: Dictionary) -> bool: return t.id != "pool"), "nor is it in mind")
+	sim.state.people["olive"] = {"talks": 1}
+	sim.state.secrets.append("s_steps")
+	check(Tasks.story_of(sim, "frogs").n == 4 and Tasks.story_of(sim, "frogs").did.size() == 3, "part four, with three found out: %s" % [Tasks.story_of(sim, "frogs")])
+
+
+## From In mind the page opens with a way back to it.
+func case_from_in_mind_and_back() -> void:
+	await at_the_pool()
+	main.hopes.open_page()
+	var task: Dictionary = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "pool")[0]
+	var way: Dictionary = main.hopes.way_to(task)
+	check(way.answer == main.words.quest.more, "it is there to read: %s" % way.answer)
+	way.go.call()
+	await wait(0.4)
+	check(main.crabs.book is QuestPage, "the page is open")
+	button("Back").pressed.emit()
+	await wait(0.4)
+	check(main.crabs.book is HopePage and main.hopes.page._unrolled == "pool", "and back to where they were")

@@ -53,6 +53,8 @@ var PAGES := {
 		main.hopes.open_page()
 		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
 		main.hopes.page._lay(false),
+	"quest": func() -> void: _quest(0),
+	"quest_told_one": func() -> void: _quest(Quests.Help.TOLD, main.hopes.open_page),
 	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
 		Favours.of(main.sim).done.erase("f_bun")
 		Favours.of(main.sim).asked.f_bun = 1.0
@@ -415,6 +417,14 @@ func _initialize() -> void:
 				print("FOUND %s %s: %s" % [_to, shot, wrong] if _to else "FOUND %s: %s" % [shot, wrong])
 		print("TAKEN %s" % shot)
 	quit()
+
+
+## A quest in the middle of a story, with so much help given.
+func _quest(help: int, back := Callable()) -> void:
+	main.nipper.help("frogs", help)
+	for story: String in ["pool_low", "bath", "told:bath"]:
+		main.sim.state.steps_seen.erase(story)
+	main.hopes.open_quest({"id": "frogs", "at": "spot:frog_1", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}, back)
 
 
 func _loaded() -> void:

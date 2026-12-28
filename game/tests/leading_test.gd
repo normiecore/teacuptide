@@ -255,6 +255,10 @@ func case_up_the_river() -> void:
 	only("pool")
 	await line_is("pool")
 	await tap_at(on_line())
+	await wait(0.4)
+	check(main.crabs.book is QuestPage and not main.walker.is_walking(), "a quest is read first")
+	main.nipper.help("pool", Quests.Help.TOLD)
+	main.hopes.way_of(main.nipper.idea).go.call()
 	await until(func() -> bool: return sim.walked_in == "green_pool", "the player is up at the pool", 60.0)
 
 

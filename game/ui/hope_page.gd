@@ -74,6 +74,13 @@ func _lay(done: bool) -> void:
 		_scroll_to.call_deferred(from)
 
 
+## Opens the steps of one, as after coming back to it.
+func unroll(id: String) -> void:
+	_unrolled = id
+	_lay(false)
+	_bring_up.call_deferred()
+
+
 func _is_kept(task: Dictionary) -> bool:
 	return task.pin != "" and play.game.sim.state.hope == task.pin
 

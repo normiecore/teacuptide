@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", "about" for whoever
 ## keeps to no one place, or "far" for somewhere nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
-## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way.
+## Each step is {text, done, have, need, idea}, where `idea` is the one of Nipper's that shows the way. In data/tasks.json "text"
+## is what there is to find out, and "did" what it turned out to be, for once it is done.
 ## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
 ##
 ## Something new to do: give it steps in data/tasks.json if it belongs to a place, or add a function to `all`.
@@ -273,12 +274,30 @@ static func _places(sim: Sim, out: Array) -> void:
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.text, done, s.idea))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
 			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
 		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, about.steps[-1].done)})
+
+
+## Where an idea stands in its story: {n, of, did}, with what has been found out so far in words. A story is every task in
+## data/tasks.json with the same "story", in that order, or one task by itself. {} for an idea that is in none.
+static func story_of(sim: Sim, idea: String) -> Dictionary:
+	idea = Quests.SAME.get(idea, idea)
+	for about: Dictionary in _data:
+		if not about.steps.any(func(s: Dictionary) -> bool: return s.idea == idea):
+			continue
+		var steps := []
+		for each: Dictionary in _data:
+			if each.id == about.id or about.has("story") and each.get("story", "") == about.story:
+				steps.append_array(each.steps)
+		var at := steps.find_custom(func(s: Dictionary) -> bool: return s.idea == idea and not _met(sim, [s.done]))
+		if at < 0:
+			return {}
+		return {"n": at + 1, "of": steps.size(), "did": steps.filter(func(s: Dictionary) -> bool: return _met(sim, [s.done])).map(func(s: Dictionary) -> String: return s.get("did", s.text))}
+	return {}
 
 
 static func _when(sim: Sim, want: Dictionary) -> float:

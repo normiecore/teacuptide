@@ -6,6 +6,7 @@ extends Node
 const LEDGE_FROM := 16.0  ## Metres the view keeps from the middle of it.
 var game: Node
 var page: HopePage
+var quest: QuestPage
 var _meant := {}  ## What they chose to go to a beach for, until they are on one.
 var _kept_below := false
 
@@ -51,6 +52,41 @@ func open_page(offers := false) -> void:
 		page.go_to_offers()
 
 
+## The page of a quest. `back` leads to the page it was opened from.
+func open_quest(idea: Dictionary, back := Callable()) -> void:
+	game.sim.mark_seen("read")
+	game.hud.close()
+	game.hud.note.open = false
+	game.sound.effect("page", 1.0, 0.8)
+	quest = QuestPage.new(game.crabs, game.hud._safe, idea, back)
+	game.crabs.book = quest
+	game.hud.show_page(quest)
+
+
+## What the large button on it says and does: {answer, go}, or an empty answer while it is still to be worked out where to go.
+func way_of(idea: Dictionary) -> Dictionary:
+	var go := func() -> void:
+		game.crabs.close_book()
+		game.nipper.go_to_it(game.nipper._key(idea))
+	if game.words.guide[idea.id].has("go"):
+		return _way(game.words.guide[idea.id].go, go)
+	if idea.at == "beach":
+		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
+	return _way(game.words.quest.there, go) if game.nipper.help_with(idea.id) == Quests.Help.TOLD else _way()
+
+
+## From its line in the page In mind, and back to that.
+func _read(task: Dictionary) -> void:
+	var idea: Dictionary = game.nipper.idea_of(_idea_for(task))
+	if idea.is_empty():
+		return
+	game.crabs.close_book()
+	open_quest(idea, func() -> void:
+		game.crabs.close_book()
+		open_page()
+		page.unroll(task.id))
+
+
 # --- What can be done about one from the page -------------------------------------------------------------------------
 
 
@@ -85,6 +121,8 @@ func way_to(task: Dictionary) -> Dictionary:
 	var place: String = task.get("to", task.place)
 	var named: String = game.content.place_in(place) if game.content.places.has(place) else ""
 	var stop := Tasks.landing(game.content, task)
+	if Quests.is_one(game.words, game.nipper.idea_of(_idea_for(task)).get("id", "")):
+		return _way(game.words.quest.more, _read.bind(task))
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
 		return _way(game.words.mind.show, _show.bind(task))
 	if stop == "":
@@ -171,7 +209,9 @@ func _show(task: Dictionary) -> void:
 		if game.rooms.on() or game.mode != game.Mode.HOME:
 			return
 	var key := _idea_for(task)
-	if key != "":
+	if Quests.is_one(game.words, game.nipper.idea_of(key).get("id", "")):  # They have only just got here. It goes to the top, and is theirs to work out.
+		game.nipper.put_first(game.nipper.idea_of(key))
+	elif key != "":
 		game.nipper.choose(key)
 		_close_to(game.nipper.idea)
 	else:

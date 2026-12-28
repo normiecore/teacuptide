@@ -32,6 +32,7 @@ const PATIENT := 2.0  ## That much longer once the first visits are over.
 const STILL := 4.0  ## Seconds without a touch before he may turn the view.
 const LOOK_IN_SOON := 16.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
+const PUZZLED := [150.0, 300.0]  ## The same for a quest, which is there to be worked out: first the hint, and then he goes and stands by it.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
 const SILENT := ["wait", "rest", "ride", "extra"]  ## Ideas with nothing to explain. He says them only when he is asked.
 
@@ -84,6 +85,7 @@ var _wonders := false  ## He has just said that he doesn't know what to call the
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
+var _helped := {}  ## How far they have been helped with each quest (Quests.Help), since the game was opened.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _last := ""  ## What he said last, so as not to say it twice running.
 var legs := NipperWalk.new(self)  ## Where he stands and how he gets there.
@@ -120,6 +122,7 @@ func begin() -> void:
 	_only_at.clear()
 	_small_news.clear()
 	_said_once.clear()
+	_helped.clear()
 	_own.clear()
 	_own_ends = -INF
 	_pick = 0
@@ -341,7 +344,7 @@ func _rethink() -> void:
 func show_line() -> void:
 	var held: bool = game.arrivals.holds(idea, _key(idea))
 	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", _row(idea))
-	game.hud.note.cue = _cue() if not game.sim.seen("went") else ""
+	game.hud.note.cue = _cue() if not game.sim.seen("read" if Quests.is_one(game.words, idea.id) else "went") else ""
 
 
 func key_now() -> String:
@@ -373,6 +376,8 @@ func _row(of: Dictionary) -> Dictionary:
 ## animal was met. "" for any other.
 func _from(of: Dictionary) -> String:
 	var said: Dictionary = game.words.mind
+	if Quests.is_one(game.words, of.id):
+		return game.words.guide[of.id].get("from", "")
 	if of.id in ["hope_favour", "hope_tell"]:
 		var f := Hopes.favour(game.sim, Hopes.id_of(game.sim.state.hope))
 		if not f.is_empty() and f.place != "":
@@ -388,6 +393,13 @@ func key_of(ids: Array) -> String:
 		if of.id in ids:
 			return _key(of)
 	return ""
+
+
+func idea_of(key: String) -> Dictionary:
+	for of: Dictionary in _all:
+		if _key(of) == key:
+			return of
+	return {}
 
 
 ## What he is showing now, and then whatever else there is to do. Only the first few of these are ever shown.
@@ -411,9 +423,58 @@ func choose(key: String) -> void:
 	if idea.id == "sky":  # That is where the four of them are.
 		game.open_settings()
 		return
-	_asked = false
 	game.arrivals.know(idea)
+	if Quests.is_one(game.words, idea.id):  # What it is about comes first, and the way there is on its page.
+		game.hopes.open_quest(idea)
+		return
+	_asked = false
 	ask(true, true)
+
+
+# --- Quests -----------------------------------------------------------------------------------------------------------
+
+
+func help_with(id: String) -> int:
+	return _helped.get(Quests.same(id), Quests.Help.NONE)
+
+
+func help(id: String, how: int) -> void:
+	_helped[Quests.same(id)] = maxi(how, help_with(id))
+
+
+## Whether where he stands or looks would give away what they are still working out.
+func keeps_it_to_himself() -> bool:
+	var said := Quests.about(game.words, idea.get("id", ""))
+	return not said.is_empty() and not said.has("go") and idea.at != "beach" and help_with(idea.id) < Quests.Help.SHOWN
+
+
+## From its page: off to where it is, if it is still there to do.
+func go_to_it(key: String) -> void:
+	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
+	if at < 0:
+		return
+	_take_up(at)
+	_asked = false
+	ask(true, true)
+
+
+## Somebody has got no further with it for some minutes.
+func _look_in_on_quest() -> void:
+	if _looked_in >= PUZZLED.size() or _still < PUZZLED[_looked_in] or _calm < 0.9 or not _queue.is_empty() or _told == 0:
+		return
+	if help_with(idea.id) == Quests.Help.NONE:
+		if _has_said_enough():
+			return
+		help(idea.id, Quests.Help.HINT)
+		_hop_up()
+		_say_unasked(game.words.guide[idea.id].stuck)
+	elif help_with(idea.id) == Quests.Help.HINT:
+		help(idea.id, Quests.Help.SHOWN)
+		_move_in = 0.0
+		_calling = 6.0
+		life.show_place()
+	_still = 0.0
+	_looked_in += 1
 
 
 func _take_up(at: int) -> void:
@@ -581,6 +642,9 @@ func _notice_progress() -> void:
 ## he has said how, he only goes there and waves.
 func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
+		return
+	if Quests.is_one(game.words, idea.id):
+		_look_in_on_quest()
 		return
 	var patience: float = LOOK_IN[_looked_in]
 	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
@@ -781,7 +845,7 @@ func _first_ride(dt: float) -> void:
 
 ## Touched while he waits by something a few steps off. That means "I'm coming", not "something else".
 func lead() -> bool:
-	if game.shore == null or not game.ideas_on or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
+	if game.shore == null or not game.ideas_on or keeps_it_to_himself() or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
 		return false
 	_hop_up()
 	game.sound.play("chirp")
@@ -875,6 +939,11 @@ func ask(line := false, chosen := false) -> void:
 	var lines: Dictionary = game.words.guide[idea.id]
 	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
 	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
+	if Quests.is_one(game.words, idea.id):
+		if help_with(idea.id) == Quests.Help.TOLD:
+			words = lines.plain
+		elif words == lines.stuck:
+			help(idea.id, Quests.Help.HINT)
 	if not line:
 		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
@@ -897,6 +966,8 @@ const PEOPLE := ["bartle", "nell", "ines", "olive"]
 func _cue() -> String:
 	var said: Dictionary = game.words.mind.touch
 	var at: String = idea.get("at", "")
+	if Quests.is_one(game.words, idea.get("id", "")):
+		return game.words.quest.cue
 	if game.shore:
 		return said.up if at == "crab" else (said.talk if at in PEOPLE else (said.there if is_ashore(at) else ""))
 	if game.mode != game.Mode.HOME:
@@ -1006,6 +1077,8 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
+	if keeps_it_to_himself():
+		return
 	if game.showing.is_on():
 		game.showing.look_round()
 		return

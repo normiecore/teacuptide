@@ -14,17 +14,17 @@
    {"text": "Look at the lamps in the water", "after": [{"met": "bartle"}, {"seen": "made"}], "done": {"seen": "boathouse_open"}, "idea": "lamps"},
    {"text": "Look inside the boathouse", "after": [{"seen": "boathouse_open"}], "done": {"seen": "boathouse"}, "idea": "boathouse"},
    {"text": "Look at what was left in there", "after": [{"seen": "boathouse"}], "done": {"seen": "told:boathouse"}, "idea": "boathouse"}]},
-  {"id": "river", "place": "river_mouth", "kind": "go", "title": "Follow the river up", "after": [{"been": "river_mouth"}], "steps": [
-   {"text": "Follow the flat stones beside the river", "done": {"been": "green_pool"}, "idea": "pool"}]},
+  {"id": "river", "story": "pool", "place": "river_mouth", "kind": "go", "title": "Find out where the river comes from", "after": [{"been": "river_mouth"}], "steps": [
+   {"text": "Find out where the river comes from", "did": "The river comes from a warm green pool", "done": {"been": "green_pool"}, "idea": "pool"}]},
   {"id": "hook", "place": "river_mouth", "kind": "find", "title": "The tall bare tree", "after": [{"seen": "made"}, {"any": [{"seen": "hook"}, {"twice": "river_mouth"}]}], "steps": [
    {"text": "Hang a lamp on it, from the edge of the garden", "done": {"secret": "s_hook"}, "idea": "hook"}]},
-  {"id": "pool", "place": "green_pool", "kind": "find", "title": "What is under the pool", "early": "The fern that moves", "after": [{"been": "green_pool"}], "steps": [
-   {"text": "Look behind the fern that moves", "done": {"secret": "s_steps"}, "idea": "fern"},
-   {"text": "Turn the stone frogs", "after": [{"secret": "s_steps"}], "done": {"seen": "pool_low"}, "idea": "frogs", "names_it": true},
-   {"text": "See what's behind the arch", "after": [{"seen": "pool_low"}], "done": {"seen": "bath"}, "idea": "bath"},
-   {"text": "Look at what was left in there", "after": [{"seen": "bath"}], "done": {"seen": "told:bath"}, "idea": "bath"}]},
-  {"id": "olive", "place": "green_pool", "kind": "meet", "title": "Somebody by the pool", "after": [{"been": "green_pool"}], "steps": [
-   {"text": "Say hello to the woman with the towels", "done": {"met": "olive"}, "idea": "olive"}]},
+  {"id": "olive", "story": "pool", "place": "green_pool", "kind": "meet", "title": "Somebody by the pool", "after": [{"been": "green_pool"}], "steps": [
+   {"text": "Ask why nobody swims in the pool", "did": "Nobody has needed one of Olive's towels for years", "done": {"met": "olive"}, "idea": "olive"}]},
+  {"id": "pool", "story": "pool", "place": "green_pool", "kind": "find", "title": "What is under the pool", "early": "What's wrong with the pool", "after": [{"been": "green_pool"}, {"any": [{"met": "olive"}, {"secret": "s_steps"}]}], "steps": [
+   {"text": "Find out what's wrong with the pool", "did": "There's water behind the fern", "done": {"secret": "s_steps"}, "idea": "fern"},
+   {"text": "Find out what's wrong with the pool", "did": "The frogs pass the water on, and the pool has gone down", "after": [{"secret": "s_steps"}], "done": {"seen": "pool_low"}, "idea": "frogs"},
+   {"text": "Find out who left the light on under the fall", "did": "There's a room under the fall", "after": [{"seen": "pool_low"}], "done": {"seen": "bath"}, "idea": "bath", "names_it": true},
+   {"text": "See what they left behind", "after": [{"seen": "bath"}], "done": {"seen": "told:bath"}, "idea": "bath"}]},
   {"id": "rain", "place": "green_pool", "kind": "go", "title": "What the frog is waiting for", "after": [{"been": "green_pool"}, {"settled": "tree_frog"}], "steps": [
    {"text": "Walk up to the pool, now that a frog lives with you", "done": {"wonder": "rising_rain"}, "idea": "pool"}]},
   {"id": "shell", "place": "grass_shoulder", "kind": "go", "title": "The old shell", "early": "The gap in the grass", "after": [{"been": "grass_shoulder"}], "steps": [

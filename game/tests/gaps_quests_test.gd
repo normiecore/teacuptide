@@ -105,6 +105,7 @@ func _at_river(ashore := true, edit := Callable()) -> void:
 			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0}
 		s.secrets = s.secrets.filter(func(id: String) -> bool: return id not in ["s_steps", "s_hook"])
 		s.people["bartle"] = {"talks": 2}
+		s.people["olive"] = {"talks": 2}
 		if edit.is_valid():
 			edit.call(s))
 	if ashore:

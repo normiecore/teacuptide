@@ -329,12 +329,12 @@ static func _find(sim: Sim, place: String, out: Array) -> void:
 		_add(out, find[1], "tile", {}, {"tile": find[2]})
 
 
-## The Green Pool: the fern, whoever has hung towels up, the four frogs, and what is there once the water is down.
+## The Green Pool: whoever has hung towels up, the fern, the four frogs, and what is there once the water is down.
 static func _pool(sim: Sim, out: Array) -> void:
-	if "s_steps" not in sim.state.secrets:
-		_add(out, "fern", "secret")
-	if not sim.state.people.has("olive"):
+	if not sim.state.people.has("olive"):  # She says what is the matter with it, so she comes first.
 		_add(out, "olive", "olive")
+	elif "s_steps" not in sim.state.secrets:
+		_add(out, "fern", "secret")
 	if not sim.seen("pool_low"):
 		if "s_steps" in sim.state.secrets:
 			var aims: Array = sim.state.get("quiet", {}).get("frogs", {}).get("aims", [])
