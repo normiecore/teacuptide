@@ -109,7 +109,7 @@ func resting() -> void:
 func wants() -> void:
 	var real := Named._data
 	Named._data = {"ties": {}, "neighbours": {"norris": {"name": "Somebody", "at": "sounding_caves", "chapters": [
-		{"id": "met", "says": ["Hello."]}, {"id": "ice", "after": [{"berg": "on"}, {"been": "sounding_caves"}], "says": ["Here."]}, {"id": "low", "says": ["Well."]}]}}}
+		{"id": "met", "says": ["Hello."]}, {"id": "ice", "nights": 1, "after": [{"berg": "on"}, {"been": "sounding_caves"}], "says": ["Here."]}, {"id": "low", "says": ["Well."]}]}}}
 	var sim := home()
 	sim.state.neighbours = {}
 	Named.ensure(sim)

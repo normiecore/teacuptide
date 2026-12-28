@@ -54,6 +54,7 @@ var _font := Paper.font("Alegreya", 700)
 func _init(main: Node, jobs: BenchJobs, on: CleaningStage, safe: Vector2) -> void:
 	_game = main
 	row = jobs
+	row.open("find")
 	stage = on
 	_safe = safe
 	_said = main.content.said.workshop
@@ -115,7 +116,7 @@ func part_box(i: int) -> Rect2:
 
 
 func jobs_box() -> Rect2:
-	return Rect2(10, parts_box().position.y - 52.0, size.x - 20.0, 44.0)
+	return Rect2(10, parts_box().position.y - 8.0 - row.high(), size.x - 20.0, row.high())
 
 
 func tray_top() -> float:
@@ -384,7 +385,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 		return
 	if _from.y > tray_top():
 		if _on == "jobs" and absf(at.x - _from.x) >= absf(at.y - _from.y):
-			row.slide(by.x, jobs_box())
+			row.slide(by.x, jobs_box(), _from)
 		elif at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x):
 			_down = false
 			_press = 0.0
@@ -462,7 +463,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	row.draw(self, jobs_box(), "find")
+	row.draw(self, jobs_box(), "find", tray_top())
 	match now:
 		Now.MEND, Now.SETTLE: _draw_choices()
 		Now.WHOLE when _still_to_look():

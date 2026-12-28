@@ -53,7 +53,7 @@ func puller() -> Vector2:
 
 ## How many whole rows are in sight, as a number that is whole when none is cut.
 func in_sight() -> float:
-	return (cloth().height() - cloth()._head() - 8.0) / cloth().cell().y
+	return (cloth().height() - cloth().load_high() - cloth()._head() - 8.0) / cloth().cell().y
 
 
 func whole(what: String) -> void:
@@ -144,7 +144,7 @@ func case_today_held_still_before_letting_go() -> void:
 	await satchel()
 	var from := top()
 	var pull := cloth().pull
-	var far := pull.tall(2) + cloth().cell().y * 0.45 - cloth().height()  # A little nearer to two rows than to three.
+	var far := pull.tall(2) + cloth().cell().y * 0.45 - cloth().height() + cloth().load_high()  # A little nearer to two rows than to three.
 	touch(from, true)
 	for i in 8:
 		OS.delay_msec(20)  # How fast a finger goes is measured by the real clock.

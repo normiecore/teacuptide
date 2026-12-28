@@ -338,7 +338,7 @@ static func later(sim: Sim, who: String) -> String:
 
 
 static func _had_a_night(sim: Sim, id: String) -> bool:
-	return was_given(sim, id) and Named.nights(float(Favours.done(sim)[id]), float(sim.state.last_seen_utc)) >= 1
+	return was_given(sim, id) and Named.nights(sim, float(Favours.done(sim)[id]), float(sim.state.last_seen_utc)) >= 1
 
 
 static func is_new_line(sim: Sim, who: String, line: String) -> bool:

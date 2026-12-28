@@ -70,6 +70,7 @@ var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
 var _on_brew := -1  ## Or on something in the teapot.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
+var _let_go_of := []  ## What has gone back to clay or to a neighbour since the satchel was opened, for Undo. See core/letting_go.gd.
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
 
 
@@ -136,6 +137,7 @@ func open(what_for := "", show := "") -> void:
 	many = 1
 	into = -1
 	_row = {}
+	_let_go_of = []
 	_chosen = ""
 	_chosen_at = INF
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -200,6 +202,7 @@ func _lay_out() -> void:
 	cloth.chips.all = []
 	cloth.help = ""
 	cloth.brew.on = false
+	cloth.full = _how_full() if mode == "" else {}
 	cloth.stuff = pictures
 	cloth.purse_of = Carry.all_at_hand(game.sim)  # On a beach only what was brought.
 	if mode in ["sewing", "dress"] and Tailoring.is_known(game.sim, Tailoring.WOOL):  # For a lining, counted in rows.
@@ -300,6 +303,24 @@ func _lay_out() -> void:
 	if game.sim.seen("made"):
 		_page("postcard", "Camera")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+
+
+## How much of what things are built of still fits, for the bar under the things. Said in wood, because that is what they know
+## best and the kinds don't weigh the same. At home nearly all of it is in the storehouse, and then it says that.
+func _how_full() -> Dictionary:
+	if game.together.away.on() or not game.sim.seen("made"):
+		return {}
+	var says: Dictionary = game.words.satchel.room
+	var part := Carry.part(game.sim)
+	var at_home := Carry.place(game.sim)
+	var where: String = says.store if at_home.get("id", "") == Carry.STORE else says.pile
+	var ashore: bool = game.sim.ashore
+	var left := (Carry.pack_room(game.sim) - Carry.weight(Carry.pack(game.sim))) / int(Carry.WEIGHT.get("driftwood", 2))
+	if part > 1.0:
+		return {"part": part, "says": says.over_nowhere if at_home.is_empty() else (says.over_ashore if ashore else says.over).format({"where": where})}
+	if part == 0.0 and not at_home.is_empty() and not ashore:
+		return {"part": part, "says": says.empty.format({"where": where, "n": left})}
+	return {"part": part, "says": says.full if left < 1 else says.one if left == 1 else says.left.format({"n": left})}
 
 
 ## Once there is more than a row of things, the kinds they are of lie along the top in place of the counts of wood and
@@ -509,6 +530,27 @@ func _fill_pocket(cloth: Cloth) -> void:
 	for id: String in things:
 		_add_one_made(id)
 		Patterns.shown(game.sim, id)
+	for each: Dictionary in _kinds():
+		if each.id == pocket:
+			_add_shadows(cloth, each.things)
+
+
+## The next few tools that nobody here knows how to make yet lie last, as shadows of themselves. What opens them is said when
+## one is touched, and is on its card (core/opens.gd).
+func _add_shadows(cloth: Cloth, things: Array) -> void:
+	for id: String in Opens.ahead(game.sim):
+		if id in things:
+			var about: Dictionary = game.content.objects[id]
+			_add(CraftSteps.KIND, id, _shadow_of(id), game.words.opens.under, about.get("short", about.name))
+
+
+## The shadow of a thing's own picture, made once that is painted.
+func _shadow_of(id: String) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	var from: Texture2D = picture_of(id)
+	if not pictures.has("shadow:" + id) and from != null:
+		pictures["shadow:" + id] = GarmentShape.soften(from.get_image())
+	return pictures.get("shadow:" + id)
 
 
 ## A daisy for whatever has come into the satchel since it was last looked into. Not the first time in a visit, when all of
@@ -561,14 +603,23 @@ func _offer() -> void:
 		cloth.act = game.furniture.sets.kitchen.offer()
 		cloth.more = game.furniture.sets.kitchen.offer_more()
 		return
+	if mode == "" and not _let_go_of.is_empty():
+		cloth.more.undo = game.words.satchel.undo
 	if _chosen == "" or not (mode in ["", "making"] or _chosen.begins_with("sew")):
 		return
 	cloth.chosen = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _chosen)
 	if cloth.chosen >= 0:
 		var thing: Dictionary = cloth.things[cloth.chosen]
 		cloth.act = _what_to_do(thing)
+		if _has_details(thing):
+			cloth.more.details = game.words.satchel.details
 		if not _full_house(thing).is_empty():
 			cloth.more.see = game.words.satchel.inside
+		if mode == "" and not game.together.away.on() and game.sim.seen("made"):
+			var way := LettingGo.way(game.sim, thing)
+			if way != "":
+				var who := LettingGo.somebody(game.sim) if way == "neighbour" else ""
+				cloth.more.let_go = game.words.satchel["to_" + way] if who == "" else game.words.satchel.to_known.format({"who": Folk.called(who, game.sim)})
 		if game.mode == game.Mode.HOME and not game.together.away.on():
 			if thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
 				cloth.more.cook = game.words.satchel.cook
@@ -596,6 +647,28 @@ func _offer() -> void:
 			for name: String in choices:  # What it is made of, and each of its layers.
 				var new: Array = choices[name].keys().filter(func(m: String) -> bool: return not Either.price(game.sim, name).has(m))
 				cloth.more["either:" + name] = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]
+
+
+## Whether there is a card to open about it: what it is, what it's for and where it comes from.
+func _has_details(thing: Dictionary) -> bool:
+	return thing.kind in ["made", "stored", "seed", "potted", "gift", "material", CraftSteps.KIND] and Names.kind_of(game.content, _detailed(thing.id)) != ""
+
+
+static func _detailed(id: String) -> String:
+	return Sites.of(id) if Sites.is_site(id) else id
+
+
+## Its card, over the world. Back lays the satchel out again as it was, with the same thing chosen.
+func _open_details(thing: Dictionary) -> void:
+	var was := [mode, thing.id, _key(thing), pocket, only]
+	_touching = false
+	game.hud.cloth.open = false
+	game.cards.open(_detailed(thing.id), "", func() -> void:
+		open(was[0], was[1] if was[0] == "making" else was[2])
+		if was[0] == "making" and pocket != was[3] or was[4] != "":
+			pocket = was[3]
+			only = was[4]
+			turn_to(was[2]))
 
 
 ## What the button for the next way to put it together says: other parts of the same kind, or one that can go in or stay out.
@@ -630,6 +703,12 @@ func _do_more(what: String) -> void:
 	if mode == "scarves":
 		_touching = false
 		_scarves().press(game.hud.cloth.things[game.hud.cloth.chosen], what)
+	elif what == "undo":
+		_have_back()
+	elif what == "let_go":
+		_give_up(game.hud.cloth.things[game.hud.cloth.chosen])
+	elif what == "details":
+		_open_details(game.hud.cloth.things[game.hud.cloth.chosen])
 	elif what == "keep":
 		game.furniture.sets.kitchen.press_keep()
 	elif what == "cold":
@@ -681,6 +760,35 @@ func _do_more(what: String) -> void:
 		if game.travel.seated:
 			game.travel.leave()
 		game.trying.open(id)
+
+
+## One of it is clay again, or a neighbour's. The satchel stays open, with Undo beside the rest.
+func _give_up(thing: Dictionary) -> void:
+	var done := LettingGo.go(game.sim, thing)
+	if done.is_empty():
+		return
+	_let_go_of.append(done)
+	var says: Dictionary = game.words.satchel
+	var name_: String = game.content.name_of(thing.id).to_lower() if thing.kind != "seed" else says.seed_of % game.content.name_of(thing.id).to_lower()
+	game.sound.effect("clay" if done.who == "" and not done.got.is_empty() else "cloth", 1.0, 0.7)
+	game.buzz(0.2)
+	var place := Carry.place(game.sim)
+	var kept := {"what": list(done.got).replace(", ", " and "), "where": says.room.store if place.get("id", "") == Carry.STORE else says.room.pile}
+	game.hud.say((says.is_clay if place.is_empty() or game.sim.ashore else says.is_clay_home).format(kept) if not done.got.is_empty() \
+			else says.is_theirs.format({"what": name_, "who": Folk.called(done.who, game.sim) if done.who != "" else says.a_neighbour}), 5.0)
+	fill()
+	game.save()
+
+
+func _have_back() -> void:
+	if _let_go_of.is_empty():
+		return
+	var back := LettingGo.undo(game.sim, _let_go_of.pop_back())
+	game.sound.effect("pick" if back else "tap", 0.9, 0.7)
+	if back:
+		game.hud.hush()
+	fill()
+	game.save()
 
 
 ## The satchel closes, and somebody goes and does something with what was chosen in it.
@@ -740,6 +848,8 @@ func _empty(house: Dictionary) -> void:
 
 func _what_to_do(thing: Dictionary) -> Dictionary:
 	var says: Dictionary = game.words.satchel
+	if thing.kind == CraftSteps.KIND:
+		return {}
 	if thing.kind == "dish":
 		return {"says": says.eat}
 	if thing.kind == "material":
@@ -1580,7 +1690,7 @@ func _pull_out(thing: Dictionary, index: int, held := false) -> void:
 	if mode not in ["", "making"] and thing.kind != "dye" and not (thing.kind == "garment" and mode == "sewing"):
 		_choose(thing, index)
 		return
-	if thing.kind in ["carry", "lump", "broken", "material", "rod", "wool"]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
+	if thing.kind in ["carry", "lump", "broken", "material", "rod", "wool", CraftSteps.KIND]:  # Somebody's parcel goes by itself when they are met, and wood is only used to make something.
 		_tell(thing)
 		return
 	if game.together.away.on():
@@ -1608,7 +1718,8 @@ func _pull_out(thing: Dictionary, index: int, held := false) -> void:
 
 ## What wood or stone is for, and where there is more.
 func _tell_stuff(kind: String) -> void:
-	game.hud.say("%s %s" % [game.words.home.stuff[kind], "" if game.together.away.on() else game.where_from(kind)], 7.0)
+	var short: bool = game.together.away.on() or game.hud.cloth.over() > 0.0  # With two rows of buttons there is no room for it, and Details says where.
+	game.hud.say(("%s %s" % [game.words.home.stuff[kind], "" if short else game.where_from(kind)]).strip_edges(), 7.0)
 
 
 ## Before another hut or cottage is begun that could only be looked into, it says so. It can be built all the same.
@@ -1641,6 +1752,9 @@ func _tell(thing: Dictionary) -> void:
 		return
 	if thing.kind == "material":
 		_tell_stuff(thing.id)
+		return
+	if thing.kind == CraftSteps.KIND:
+		game.hud.say("%s. %s" % [game.content.name_of(thing.id), Opens.line(game.sim, game.words, thing.id)], 7.0)
 		return
 	if game.together.away.on() and thing.kind in ["gift", "seed", "potted", "stored"]:
 		game.hud.say(Friends.say("satchel"), 4.0)
@@ -1696,7 +1810,7 @@ func _tell(thing: Dictionary) -> void:
 		"lump":
 			var found: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
 			game.hud.say("%s %s" % [SeaFinds.all()[thing.id].clean, game.words.sea_lumps.mend] if found else game.words.sea_lumps.about, 6.0)
-		"broken": game.hud.say(game.words.plates.about if game.plate_finds.can_be_mended() or game.mode == game.Mode.SHORE else game.words.plates.bench, 6.0)
+		"broken": game.hud.say(game.words.plates.about if game.plate_finds.can_be_mended() or game.mode == game.Mode.SHORE else game.plate_finds.no_bench(), 6.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
 			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)
