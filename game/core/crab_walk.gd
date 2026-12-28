@@ -177,6 +177,7 @@ static func _arrive(sim: Sim, at: float) -> void:
 	sim._standing_told = false
 	Folk.landed(sim)
 	Favours.landed(sim)
+	Tales.landed(sim)
 	_choose_heading(sim, at)
 	if on == crab.place:
 		crab.erase("bound_for")
