@@ -480,7 +480,7 @@ func _jobs() -> BenchJobs:
 		first.append("flowers")
 	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() and not game.together.in_company() else []
 	var soon: bool = not game.together.away.on() and not Opens.waits(game.sim, Opens.FLOWERS).is_empty()
-	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + last + (["flowers"] if soon else []), first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + (["flowers"] if soon else []) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 	row.shadow = "flowers" if soon else ""
 	return row
 

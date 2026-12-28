@@ -191,7 +191,8 @@ var PAGES := {
 		main.cards.open("kiln"),
 	"ideas": func() -> void:
 		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
-		main._touch_note("line"),
+		main.nipper._small_news.clear()
+		main.nipper.ask(),  # As a touch on him. One on the line goes there.
 	"build_on": func() -> void:
 		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
 		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}
@@ -472,6 +473,16 @@ func _turn_to(page: String) -> void:
 # --- What can be told without looking ----------------------------------------------------------------------------------
 
 
+## Whether it lies in a row that slides sideways, where the rest is meant to be past the edge.
+func _slides_sideways(c: Control) -> bool:
+	var up := c.get_parent()
+	while up is Control:
+		if up is ScrollContainer and up.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and up.get_global_rect().end.x <= root.get_viewport().get_visible_rect().size.x + 1.0:
+			return true
+		up = up.get_parent()
+	return false
+
+
 ## Words that don't fit, lie over each other or are too small, and buttons that are hard to reach. What is drawn by hand
 ## has no words to ask about, so the pictures still have to be looked at.
 func look_at(top: Node) -> PackedStringArray:
@@ -494,7 +505,7 @@ func look_at(top: Node) -> PackedStringArray:
 			continue
 		var name_ := '"%s"' % text.left(40).replace("\n", " ")
 		var scrolls := seen.size.y < room.y - 1.0
-		if box.position.x < -1.0 or box.end.x > room.x + 1.0:
+		if (box.position.x < -1.0 or box.end.x > room.x + 1.0) and not _slides_sideways(c):
 			out.append("%s runs off the side" % name_)
 		if not scrolls and (box.position.y < clear.x - 1.0 and c is Button or box.position.y < clear.x - 8.0):
 			out.append("%s is under the notch (%d)" % [name_, box.position.y])
