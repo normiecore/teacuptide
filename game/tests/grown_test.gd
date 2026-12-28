@@ -268,6 +268,7 @@ func by_hand() -> void:
 	main.nipper._rethink()
 	var task: Dictionary = Tasks.all(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "crust")[0]
 	check(not task.note.contains("{") and main.hopes.way_to(task).answer == main.words.mind.show, "with a way to see it: %s" % task.note)
+	check(Quests.home(main.words, Tasks.open(sim, main.words)).get("steps", []).any(func(s: Dictionary) -> bool: return s.of.id == "crust"), "in the list it stands with the rest that is for the home")
 	main.ledge.touch_crust("terrace_3")
 	await until(func() -> bool: return "terrace_3" in sim.state.home.terraces, "somebody walks there and takes it off", 30.0)
 	await until(func() -> bool: return main.hud.toast_text() == main.words.ledge.cleared.format({"where": sim.content.terraces.terrace_3.where}), "and it says so")

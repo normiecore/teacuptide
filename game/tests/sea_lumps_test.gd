@@ -234,7 +234,6 @@ func _in_both_arms() -> void:
 	await wait(1.0)
 	check(lumps().lies_at_home() and lumps()._lying_on != was, "it makes room for what is built there")
 	var craft: Node = main.furniture.sets.craft
-	main.hud.note.open = false
 	main.hud.hush()
 	await tap_at(on_screen(lumps()._lying.global_position + Vector3(0, SeaLumps.HIGH_BIG, 0)))
 	await until(func() -> bool: return craft.cleaning != null, "a touch on it goes to the bench", 20.0)
