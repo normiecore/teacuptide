@@ -1,5 +1,6 @@
 extends SceneTree
-## Bubbles are no larger than their words need, and words about something keep off the player's head.
+## Bubbles are no larger than their words need, words about something keep off the player's head, and a bubble holds still over
+## a head that nods.
 
 var failures := PackedStringArray()
 
@@ -40,7 +41,39 @@ func _initialize() -> void:
 				for grown: float in [0.0, 2.0, 5.5]:
 					check(not Geometry2D.triangulate_polygon(Bubble.tail(100.0, 50.0, Vector2(100.0 + aside, 50.0 + high), lean, grown)).is_empty(), "a tail %s long, %d aside, can be drawn" % [high, aside])
 	Paper.text = Paper.NORMAL
+	for still: bool in [false, true]:
+		await over_a_head(room, still)
 	for f in failures:
 		printerr("FAILED: " + f)
 	print("Bubble size test %s" % ("passed" if failures.is_empty() else "failed"))
 	quit(1 if failures.size() else 0)
+
+
+## A head never keeps quite still while somebody talks. The bubble and its tail do, until the head goes somewhere.
+func over_a_head(room: Rect2, still: bool) -> void:
+	var head := [Vector2(195, 420)]
+	var bubble := Bubble.new("Somebody")
+	bubble.still = still
+	bubble.at = func() -> Vector2: return head[0]
+	root.add_child(bubble)
+	bubble.put("I knew a rock once that was better company than some.")
+	for i in 30:
+		await process_frame
+		bubble.lay(room, 0.05)
+	var was := bubble.position
+	var tip := bubble._head
+	for i in 120:
+		head[0] = Vector2(195 + 2.0 * sin(i * 0.7), 420 + 12.0 * sin(i * 0.31))
+		bubble.lay(room, 1.0 / 60.0)
+		check(bubble.position == was and bubble._head == tip, "it holds still over a head that nods (still %s, %d)" % [still, i])
+	for i in 60:
+		head[0] += Vector2(2, 0)
+		bubble.lay(room, 1.0 / 60.0)
+	check(bubble._head.distance_to(head[0]) < Bubble.NOD and bubble.position.x > was.x, "it goes with a head that moves off (still %s): %s" % [still, bubble._head - head[0]])
+	bubble.queue_free()
+	for wide: float in [120.0, 300.0]:
+		var before := Bubble.lean_at(0.0, wide)
+		for x in range(1, int(wide) + 1):
+			var now := Bubble.lean_at(x, wide)
+			check(absf(now - before) < 0.2, "the tail never jumps to the other side (%d of %d)" % [x, wide])
+			before = now
