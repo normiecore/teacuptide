@@ -182,7 +182,6 @@ func _learn() -> void:
 	page.most = Arranging.most(game.sim)
 	page.total = Arranging.count(game.sim)
 	page.steps = Arranging.ahead(game.sim)
-	page.tools = ["tall", "short", "bend"] if Arranging.knows(game.sim, Arranging.CUT) else []
 
 
 ## Lays out the pots in the satchel. One that was being arranged is done with.
@@ -276,6 +275,9 @@ func _went_in(at: Vector3) -> void:
 	if page.help == "" and not game.sim.seen("flowers_turned"):
 		page.help = set_of.line("fl_turn")
 		game.sim.mark_seen("flowers_turned")
+	elif page.help == "" and page.stems.size() > 1 and not game.sim.seen("flowers_cut"):
+		page.help = set_of.line("fl_cut")
+		game.sim.mark_seen("flowers_cut")
 	var part := _stems
 	if is_instance_valid(part) and not game.view.still:  # The others nod.
 		var t := part.create_tween()

@@ -130,9 +130,9 @@ func tray_top() -> float:
 	return row_box().position.y - Tray.LIP - 6.0
 
 
-## Beside the button that closes it, once something is chosen. Its card says what it goes into.
+## Beside the button that closes it, once a material is chosen. Its card says what it goes into. Stages have no such words.
 func details_box() -> Rect2:
-	if chosen == "" or is_machine():
+	if chosen == "" or not said.has("details"):
 		return Rect2()
 	var high := Tray.CLOSER * 2.0
 	var wide := _font.get_string_size(said.details, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 36.0

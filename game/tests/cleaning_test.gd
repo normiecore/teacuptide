@@ -359,7 +359,7 @@ func plates() -> void:
 		check(m._tray() == garden and m._is_laid_out(garden) and not is_instance_valid(m._on_bench) and main.mode == main.Mode.HOME, "left, it lies on the tray in the garden")
 		check(absf(main.view.zoom - view.zoom) < 0.05 and not main.hud.framing, "seen as before: %.2f, %.2f" % [main.view.zoom, view.zoom])
 		m.use(thing("mending_tray"))
-		await until(func() -> bool: return m.on, "and can be mended there")
+		await until(func() -> bool: return m.on and not m._bench.is_empty(), "and a touch on that leads back to the bench")
 		await wait(2.0)
 		check(m._order.size() == 5 - time * 2, "just as it was left at the bench")
 		await place_one()

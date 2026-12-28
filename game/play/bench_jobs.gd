@@ -8,9 +8,9 @@ extends RefCounted
 ## Another page at the bench: give its job a name and a kind here, put it in the list in play/home/craft.gd, and open it there.
 
 const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse", "soap": "Soap",
-	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate", "flowers": "Flowers"}
+	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate", "flowers": "Arrange flowers"}
 const KINDS := {"garden": ["feeder", "channel", "shelter", "glasshouse"], "house": ["lamp", "bell", "soap"], "flowers": ["flowers"], "mending": ["find", "plate"]}
-const CALLED := {"garden": "Garden", "house": "House", "flowers": "Flowers", "mending": "Mending"}
+const CALLED := {"garden": "Garden", "house": "House", "flowers": "Arrange flowers", "mending": "Mending"}
 const LEAST := 92.0  ## How wide a job is when there are many, at the usual size of words.
 const MOST := 170.0
 const HIGH := 44.0
@@ -35,7 +35,7 @@ func _init(of: Array, is_clean := false) -> void:
 
 func _name_kinds() -> void:
 	_chips.all = KINDS.keys().filter(func(k: String) -> bool: return not _in(k).is_empty()).map(func(k: String) -> Dictionary:
-		return {"id": k, "name": CALLED[k], "dim": _in(k) == [shadow]})
+		return {"id": k, "name": CALLED[k], "dim": _in(k) == [shadow], "doing": k == "flowers"})
 	if kind == "" and not _chips.all.is_empty():
 		kind = _chips.all[0].id
 

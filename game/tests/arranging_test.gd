@@ -94,12 +94,12 @@ func ladder() -> void:
 	Arranging.set_stems(sim, pot, [one.call("sea_daisy"), one.call("pigface"), one.call("ginger")])
 	Arranging.finish(sim, pot, [one.call("pigface"), one.call("pigface"), one.call("ginger")])
 	check(Arranging.count(sim) == 4 and sim.state.flowers.back == {"pigface": 1}, "one new one among them does: %s" % sim.state.flowers)
-	sim.state.flowers.stems = 8
+	sim.state.flowers.stems = 5
 	var before := Arranging.stems(pot).duplicate(true)
 	Arranging.set_stems(sim, pot, before + [one.call("banksia")])
-	check(Arranging.finish(sim, pot, before).map(func(s: Dictionary) -> String: return s.id) == ["green"], "the ninth opens ferns and grass")
+	check(Arranging.finish(sim, pot, before).map(func(s: Dictionary) -> String: return s.id) == ["green"], "the sixth opens ferns and grass")
 	check(Arranging.most(sim) == 5 and "nest_fern" in Arranging.offered(sim), "and five stems")
-	check(Arranging.ahead(sim).map(func(s: Dictionary) -> String: return s.id) == ["cut", "paper"], "then come these: %s" % [Arranging.ahead(sim)])
+	check(Arranging.ahead(sim).map(func(s: Dictionary) -> String: return s.id) == ["paper", "nine"], "then come these: %s" % [Arranging.ahead(sim)])
 	sim.state.flowers.stems = 130
 	sim.state.bag.keepsakes = ["k_blue_feather"]
 	Arranging.set_stems(sim, pot, [one.call("k_blue_feather"), one.call("shells")] if Arranging.have(sim, "shells") else [one.call("k_blue_feather")])
@@ -322,10 +322,10 @@ func at_home() -> void:
 
 ## No pot, but paper and a bow, both paid for and both given back.
 func bouquet() -> void:
-	fresh(49)
+	fresh(14)
 	put("workbench", Vector2i(2, 2))
-	check(not Arranging.knows(sim, Arranging.PAPER) and Arranging.knows(sim, Arranging.CUT), "a bouquet comes after fifty stems")
-	sim.state.flowers.stems = 50
+	check(not Arranging.knows(sim, Arranging.PAPER), "a bouquet comes after fifteen stems")
+	sim.state.flowers.stems = 15
 	sim.state.bag.materials = {"bark": 1, "reeds": 1, "fibre": 3}
 	var one := Bouquets.begin(sim)
 	Arranging.set_stems(sim, one, [Arranging.stem("sea_daisy", 0.4, 0.3, 0.3, 0.1), Arranging.stem("pigface", 2.4, 0.3, 0.3, 0.1)])

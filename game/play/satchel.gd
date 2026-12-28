@@ -615,7 +615,8 @@ func _offer() -> void:
 		if mode == "" and not game.together.away.on() and game.sim.seen("made"):
 			var way := LettingGo.way(game.sim, thing)
 			if way != "":
-				cloth.more.let_go = game.words.satchel["to_" + way]
+				var who := LettingGo.somebody(game.sim) if way == "neighbour" else ""
+				cloth.more.let_go = game.words.satchel["to_" + way] if who == "" else game.words.satchel.to_known.format({"who": Folk.called(who, game.sim)})
 		if game.mode == game.Mode.HOME and not game.together.away.on():
 			if thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
 				cloth.more.cook = game.words.satchel.cook
@@ -768,7 +769,9 @@ func _give_up(thing: Dictionary) -> void:
 	var name_: String = game.content.name_of(thing.id).to_lower() if thing.kind != "seed" else says.seed_of % game.content.name_of(thing.id).to_lower()
 	game.sound.effect("clay" if done.who == "" and not done.got.is_empty() else "cloth", 1.0, 0.7)
 	game.buzz(0.2)
-	game.hud.say(says.is_clay.format({"what": list(done.got).replace(", ", " and ")}) if not done.got.is_empty() \
+	var place := Carry.place(game.sim)
+	var kept := {"what": list(done.got).replace(", ", " and "), "where": says.room.store if place.get("id", "") == Carry.STORE else says.room.pile}
+	game.hud.say((says.is_clay if place.is_empty() or game.sim.ashore else says.is_clay_home).format(kept) if not done.got.is_empty() \
 			else says.is_theirs.format({"what": name_, "who": Folk.called(done.who, game.sim) if done.who != "" else says.a_neighbour}), 5.0)
 	fill()
 	game.save()
@@ -1798,7 +1801,7 @@ func _tell(thing: Dictionary) -> void:
 		"lump":
 			var found: bool = SeaFinds.is_clean(SeaFinds.lump(game.sim))
 			game.hud.say("%s %s" % [SeaFinds.all()[thing.id].clean, game.words.sea_lumps.mend] if found else game.words.sea_lumps.about, 6.0)
-		"broken": game.hud.say(game.words.plates.about if game.plate_finds.can_be_mended() or game.mode == game.Mode.SHORE else game.words.plates.bench, 6.0)
+		"broken": game.hud.say(game.words.plates.about if game.plate_finds.can_be_mended() or game.mode == game.Mode.SHORE else game.plate_finds.no_bench(), 6.0)
 		"dish":
 			var away: bool = game.mode == game.Mode.SHORE or game.together.away.on()
 			game.hud.say(game.cooking.would_do(thing.id) + ("" if away or game.rooms.on() else " " + (game.words.home.dish as String) % game.crab_name()), 6.0)

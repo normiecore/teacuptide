@@ -456,7 +456,8 @@ func _see_shelves(store: Dictionary) -> void:
 	node.get_parent().add_child(_anchor)
 	_anchor.global_transform = node.global_transform.orthonormalized()
 	var front := _anchor.global_basis.z
-	game.close.look_at_thing(_anchor, Vector3(1.9, frame[2], 1.0), {"front": atan2(front.x, front.z) if shed else INF, "pitch": frame[1], "high": frame[0], "low": LOW, "keeps": [int(store.uid)], "first": true}, func() -> bool: return page != null and is_at(int(store.uid)))
+	game.close.look_at_thing(_anchor, Vector3(1.9, frame[2], 1.0), {"front": atan2(front.x, front.z) if shed else INF, "pitch": frame[1], "high": frame[0], "low": LOW, "keeps": [int(store.uid)], "first": true,
+		"all": Models.spots(store, game.sim).map(func(spot: Array) -> Vector3: return node.to_global(spot[1]))}, func() -> bool: return page != null and is_at(int(store.uid)))
 
 
 ## The pile nearest a finger, among those that can be seen there.
@@ -480,7 +481,7 @@ func _larger() -> Dictionary:
 	if id == "":
 		return {}
 	var short := Carry.needs(game.sim, id)
-	var words := {"about": line("pack_about_" + id), "cost": Satchel.list(game.content.rules.gathering.packs[id].cost).replace(", ", " and "), "what": Satchel.list(short).replace(", ", " and "), "where": game.where_from(short.keys()[0]) if not short.is_empty() else ""}
+	var words := {"about": line("pack_about_" + id).format({"n": Carry.holds(game.sim, id) / int(Carry.WEIGHT.get("driftwood", 2))}), "cost": Satchel.list(game.content.rules.gathering.packs[id].cost).replace(", ", " and "), "what": Satchel.list(short).replace(", ", " and "), "where": game.where_from(short.keys()[0]) if not short.is_empty() else ""}
 	return {"id": Thumbs.satchel_key(0, id), "name": line("pack_" + id), "line": line("pack_takes" if short.is_empty() else "pack_lacks").format(words), "can": short.is_empty()}
 
 

@@ -36,7 +36,7 @@ var ids := []  ## What lies in the tray.
 var most := 3
 var total := 0
 var steps := []  ## What comes later, from Arranging.ahead.
-var tools := []  ## "tall", "short" and "bend", or none while there is nothing to choose.
+var tools := ["tall", "short", "bend"]
 var tool := "tall"
 var swaps := true  ## Another pot can be taken.
 var extras := []  ## "paper" and "bow" for a bouquet, which has no other pot.
@@ -154,7 +154,7 @@ func tool_box(i: int) -> Rect2:
 
 ## Room for one of them. A narrow phone has less.
 func _each() -> float:
-	return minf(58.0, (strip_box().size.x - 50.0 - 56.0) / 4.0) if not tools.is_empty() else 58.0
+	return minf(58.0, (strip_box().size.x - 50.0 - 56.0) / 4.0)
 
 
 ## What comes later. The nearest says how many more.
@@ -163,7 +163,7 @@ func step_box(i: int) -> Rect2:
 
 
 func _steps_shown() -> int:
-	return mini(steps.size(), 1 if not tools.is_empty() else 2)
+	return mini(steps.size(), 1)
 
 
 func tray_top() -> float:
@@ -308,9 +308,7 @@ func says_full() -> String:
 
 ## All that is ahead of them with the numbers, and how far they are.
 func says_about() -> String:
-	var line: String = said.fl_about_all if most >= 9 else said.fl_about_nine if most >= 5 else said.fl_about_five
-	if not Arranging.at_least(total, Arranging.PAPER):
-		line += " " + said.fl_about_paper
+	var line: String = said.fl_about_all if most >= 9 else said.fl_about_five if most < 5 else said.fl_about_nine if Arranging.at_least(total, Arranging.PAPER) else said.fl_about_paper
 	if total > 0:
 		line += " " + said.fl_so_far
 	return line.format({"n": total, "holds": most, "five": Arranging.opens(Arranging.GREEN), "nine": Arranging.opens(Arranging.NINE), "paper": Arranging.opens(Arranging.PAPER)})
@@ -539,8 +537,8 @@ func _draw_strip() -> void:
 	if choosing:
 		_words(said.get("fl_which", ""), Rect2(box.position, Vector2(ask_box().position.x - box.position.x - 6.0, 44)), 19, HORIZONTAL_ALIGNMENT_LEFT)
 	else:
-		var wide := (tool_box(0) if not tools.is_empty() else step_box(0) if _steps_shown() > 0 else ask_box()).position.x - box.position.x - 4.0
-		_words(("%d of %d" if not tools.is_empty() else "%d of %d stems") % [stems.size(), maxi(most, stems.size())], Rect2(box.position, Vector2(wide, 44)), 19, HORIZONTAL_ALIGNMENT_LEFT)
+		var wide := tool_box(0).position.x - box.position.x - 4.0
+		_words("%d of %d" % [stems.size(), maxi(most, stems.size())], Rect2(box.position, Vector2(wide, 44)), 19, HORIZONTAL_ALIGNMENT_LEFT)
 		for i in tools.size():
 			Tray.well(self, tool_box(i), tools[i] == tool)
 			_words(NAMES[tools[i]], tool_box(i), 16)
@@ -590,10 +588,6 @@ static func draw_step(on: CanvasItem, id: String, at: Vector2, color: Color) -> 
 				for s: float in [-1.0, 1.0]:
 					var from := at + Vector2(0.4 * i, 9.0 - i * 6.0)
 					on.draw_line(from, from + Vector2(s * (12.0 - i * 2.2), -6.0), color, 3.4 - i * 0.4, true)
-		Arranging.CUT:  # A pair of scissors.
-			for s: float in [-1.0, 1.0]:
-				on.draw_line(at + Vector2(s * 6.0, 5.0), at + Vector2(-s * 6.0, -13.0), color, 3.0, true)
-				on.draw_arc(at + Vector2(s * 7.0, 9.0), 4.4, 0.0, TAU, 20, color, 2.4, true)
 		Arranging.PAPER:  # A bow.
 			for s: float in [-1.0, 1.0]:
 				on.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -2), at + Vector2(s * 15.0, -11), at + Vector2(s * 15.0, 5)]), color)
