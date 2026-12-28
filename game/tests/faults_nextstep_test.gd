@@ -62,9 +62,8 @@ func case_the_satchel_can_be_used_by_touch_alone() -> void:
 	check(says() == "Plant", "a seed can be planted: " + says())
 	await tap_act()
 	await until(func() -> bool: return sim.state.home.plants.size() == 1, "it is in the ground", 5.0)
-	check(not cloth().open and not main.hands.busy(), "and the hand is free")
+	await until(func() -> bool: return cloth().open and cloth().out > 0.95 and not main.hands.busy(), "the hand is free, and the tray is there for the next one", 5.0)
 	await wait(2.0)
-	await satchel()
 	await choose("stored", "lantern")
 	check(says() == "Put it out", "a thing can be put out: " + says())
 	await wait(1.0)
@@ -325,7 +324,10 @@ func case_pulled_up_it_lies_in_rows() -> void:
 	check(says() == "Plant" and cloth().chosen == 7, "touching one chooses it: " + says())
 	await tap_act()
 	await until(func() -> bool: return sim.state.home.plants.size() == 1, "it is in the ground", 5.0)
-	check(not cloth().open and sim.state.home.plants[0].id == id, "the tray is out of the way")
+	await wait(0.5)
+	check(cloth().open and not cloth().spread and sim.state.home.plants[0].id == id, "the tray is low, with the garden in view, for the next one")
+	main.hud.cloth.open = false
+	await wait(1.0)
 	await satchel()
 	check(cloth().spread, "it opens as high as it was left")
 
@@ -418,7 +420,7 @@ func case_a_thing_can_be_pulled_out_of_the_rows() -> void:
 	var at := cloth().middle_of(cloth().things.find_custom(func(t: Dictionary) -> bool: return t.id == "lantern"))
 	touch(at, true)
 	await wait(0.6)
-	check(cloth().lifted and cloth().open, "it has come loose")
+	check(main.hands.busy(), "it has come loose, into the hand")
 	for i in 6:
 		slide_to(at - Vector2(0, 12.0 * (i + 1)), at - Vector2(0, 12.0 * i))
 		await process_frame
