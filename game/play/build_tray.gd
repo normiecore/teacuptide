@@ -10,6 +10,7 @@ const CHIP := 64.0  ## From one kind of ground to the next.
 const PICTURE := 46.0
 const CLOSER := 0.72  ## How far the view comes in, so that a square is wide enough for a finger.
 const LIFT := 2.9  ## How far the garden is raised above the tray.
+const FAINT := 0.12  ## How much of the tray shows while something is in the hand.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
 const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
@@ -95,6 +96,7 @@ func step(dt: float) -> void:
 		_out = float(on)
 	game.hud.under = _high() * _out
 	_layer.visible = _out > 0.0
+	_layer.modulate.a = move_toward(_layer.modulate.a, FAINT if game.hands.busy() else 1.0, dt * 5.0)  # Out of the way of what is being put somewhere.
 	if _layer.visible:
 		_layer.queue_redraw()
 	for tile: Vector2i in _ghosts:

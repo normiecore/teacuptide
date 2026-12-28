@@ -4,6 +4,7 @@ extends SceneTree
 ## godot --headless --path game -s res://tests/data_test.gd
 
 const Sentences := preload("res://tests/sentences.gd")
+const TALKING := ["brought", "company", "cups", "favours", "folk", "kin", "neighbours", "replies", "tea_guests", "visiting"]  ## Files where somebody says it aloud.
 const MATERIALS := ["driftwood", "stone", "fibre"]
 
 var failures := 0
@@ -20,7 +21,7 @@ func check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	content.give_words(words)
 	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "quick_answers", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
-			"ideas", "cards", "nothing_left_over", "every_line_reads_well"]:
+			"ideas", "cards", "nothing_left_over", "every_line_reads_well", "no_line_is_worn"]:
 		var before := failures
 		var began := Time.get_ticks_msec()
 		call("test_" + test)
@@ -410,8 +411,38 @@ func test_nothing_left_over() -> void:
 ## Every line in the words as it is written, with something put in the gaps.
 func test_every_line_reads_well() -> void:
 	_walk(words, "words")
-	for file: String in ["food", "crabs", "tides", "clothes", "friends"]:
+	for file: String in TALKING + ["food", "crabs", "tides", "clothes", "friends"]:
 		_walk(read(file), file)
+
+
+## No line says what could be said of anything: see WORN in tests/sentences.gd. Those in tests/worn_lines.json were here before
+## the rule and wait for better words. Nothing is added to that list: a new line gets words of its own.
+func test_no_line_is_worn() -> void:
+	var known: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/worn_lines.json"))
+	var left := {}
+	for folder: String in ["res://data", "res://data/home"]:
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".json") and file not in ["not_names.json", "privacy.json"]:
+				_worn(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(file))), file.get_basename(), file.get_basename() in TALKING, known, left)
+	for line: String in known:
+		if not left.has(line):
+			print("        no longer in the game, so it can leave tests/worn_lines.json: \"%s\"" % line.left(60))
+	check(Sentences.worn("The river is in no hurry.") != "" and Sentences.worn("No hurry, love.", true) == "", "worn phrases are told from what somebody says")
+
+
+func _worn(what: Variant, where: String, talks: bool, known: Array, left: Dictionary) -> void:
+	if what is Dictionary:
+		for key: String in what:
+			if key != "note" and not key.ends_with("_note"):
+				_worn(what[key], where + "." + key, talks, known, left)
+	elif what is Array:
+		for i in what.size():
+			_worn(what[i], "%s[%d]" % [where, i], talks, known, left)
+	elif what is String:
+		var why := Sentences.worn(what, talks)
+		if why != "":
+			left[what] = true
+			check(what in known, "%s in %s: \"%s\"" % [why, where, what])
 
 
 ## Every file of words, also those with rules of their own above, and the name on the iPhone's home screen.

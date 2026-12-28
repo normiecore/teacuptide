@@ -164,7 +164,7 @@ func tokens() -> void:
 	await until(func() -> bool: return not token("turn").is_empty(), "set down again, they are back")
 	check(not main.hud._does.visible, "but what a touch does is known by now")
 	for i in 3:
-		await wait(5.0)
+		await wait(1.5)
 		check(main.arrange._out > 0.9, "they stay while they are used")
 		await tap_token("turn")
 	await wait(9.5)

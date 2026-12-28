@@ -1,31 +1,26 @@
 extends "res://tests/silly_test.gd"
-## Funny moments, caught with a card and kept on the page of whoever is in them (core/album.gd, play/album.gd): by touch from
-## the button to the page, taken off and put back, what a touch asks first, and drawing one again from its recipe.
+## Funny moments, caught with a card and kept on the page of whoever is in them (core/album.gd, play/album.gd): from
+## the card to the page, taken off and put back, no button that comes by itself, and drawing one again from its recipe.
 ##   godot --headless --path game --fixed-fps 160 -s res://tests/album_test.gd
 
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["rules", "damage", "caught_by_button", "framed_without_it", "asleep_asks_first", "two_in_a_room", "a_beach", "drawn_again", "size"]))
+		OS.set_environment("ONLY", ",".join(["rules", "damage", "caught_in_a_card", "framed_without_it", "no_button_by_itself", "two_in_a_room", "a_beach", "drawn_again", "size"]))
 
 
 func cards() -> Array:
 	return Album.cards(sim)
 
 
-func token(kind: String) -> Dictionary:
-	for t: Dictionary in main.arrange.tokens:
-		if t.kind == kind and t.at != Vector2.INF and main.arrange._out >= 1.0:
-			return t
-	return {}
-
-
-func touch_token(kind: String) -> void:
-	await until(func() -> bool: return not token(kind).is_empty(), "the button is there: " + kind, 6.0)
-	await wait(0.5)
-	if not token(kind).is_empty():
-		await tap_at(token(kind).at)
-		await wait(0.4)
+## The card is held up, and the player turns and pinches the view until somebody is in it.
+func hold_up(node: Node3D) -> void:
+	main.postcards.open()
+	var view: View = main.view
+	var zoom: float = view.limits()[0] if not main.rooms.on() and main.shore == null else maxf(view.limits()[0], 5.0 / float(View.SHOTS[view.shot].distance))
+	var round_it: Vector3 = main.rooms.circled(zoom) if main.rooms.on() else main.shore.transform * (main.person.position + Vector3(0, 0.9, 0)) if main.shore else main.home.to_global(main.person.position + Vector3(0, 0.9, 0))
+	var to: Vector3 = main.album._middle(main.album._by_node(node)) - Vector3(0, 0.2 + float(View.SHOTS[view.shot].lift) * minf(zoom, 1.0), 0)
+	view.glide({"turn": view.turn, "tilt": view.tilt, "zoom": zoom, "slide": (to - round_it).limit_length(view.limits()[4])}, 0.7)
 
 
 func take_it() -> void:
@@ -81,16 +76,14 @@ func case_damage() -> void:
 	AlbumView._world(main, Album.read(Album.written(odd_one)), false).free()
 
 
-func case_caught_by_button() -> void:
+func case_caught_in_a_card() -> void:
 	await yard("beach_ball")
 	if not await begin("ball", 90.0):
 		return
 	var p: SmallCrabs.Pal = main.silly.now.pal
 	var was := kept()
-	await tap_at(on_screen(p.middle()))
-	check(cards().is_empty() and not main.postcards.is_open(), "a touch alone takes no picture")
-	await touch_token("photo")
-	check(main.postcards.is_open() and main.postcards.framing, "the button opens the card")
+	hold_up(p.node)
+	check(main.postcards.is_open() and main.postcards.framing, "the card is up")
 	await wait(3.0)
 	var on: Vector2 = main.album._in_card(main.album._by_node(p.node), main.postcards.lens_of(main.postcards.page.window()))
 	check(on.distance_to(Vector2(0.5, 0.5)) < 0.2, "in the middle of the card (%s)" % on)
@@ -157,15 +150,14 @@ func case_framed_without_it() -> void:
 	await until(func() -> bool: return p.rides == null, "then it gets down", 20.0)
 
 
-func case_asleep_asks_first() -> void:
+## Players never wanted a picture when the button for one came up, so a touch is a touch again.
+func case_no_button_by_itself() -> void:
 	await yard("rug")
 	var one: Critters.One = main.kin.out.ones[0]
 	main.kin._send(one, "cosy", thing("rug"))
 	await until(func() -> bool: return one.spot == "nest" and one.asleep and one.flight.is_empty(), "somebody is asleep on the rug", 60.0)
-	await tap_at(on_screen(one.middle()))
-	await wait(0.5)
-	check(one.asleep and one.spot == "nest", "a touch doesn't wake it")
-	await touch_token("photo")
+	hold_up(one.node)
+	await wait(4.0)
 	await take_it()
 	check(one.asleep and cards().size() == 1 and (cards()[0].what == "rug" or main.album.everybody().any(func(s: Dictionary) -> bool: return s.has("pal") and s.what != "")), "it is caught asleep (%s)" % [cards()])
 	await press("Close")
@@ -174,8 +166,9 @@ func case_asleep_asks_first() -> void:
 		main.kin._send(one, "cosy", thing("rug"))
 		await until(func() -> bool: return one.spot == "nest" and one.asleep and one.flight.is_empty(), "and again", 60.0)
 	main.kin._touch(one)  # Somebody small may have come to stand in front of it.
-	await touch_token("stroke")
-	await until(func() -> bool: return one.spot != "nest", "a stroke wakes it", 10.0)
+	await wait(0.6)
+	check(main.arrange.tokens.is_empty() or main.arrange._out == 0.0, "nothing is laid out beside it")
+	await until(func() -> bool: return one.spot != "nest", "a touch wakes it", 10.0)
 
 
 func case_two_in_a_room() -> void:
@@ -185,7 +178,7 @@ func case_two_in_a_room() -> void:
 	await wait(1.0)
 	var one: Critters.One = main.silly.now.one
 	var other: Critters.One = main.silly.now.other
-	main.album.open(one.node)
+	hold_up(one.node)
 	await wait(12.0)
 	check(one.scene == "share" and other.scene == "share", "both lie there for as long as it takes")
 	await take_it()
@@ -210,7 +203,7 @@ func case_drawn_again() -> void:
 	await yard("beach_ball", [["bench", 4, 1], ["pot", 0, 1]])
 	if not await begin("ball", 90.0):
 		return
-	main.album.open(main.silly.now.pal.node)
+	hold_up(main.silly.now.pal.node)
 	await wait(2.5)
 	await take_it()
 	check(cards().size() == 1, "one is kept")

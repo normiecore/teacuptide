@@ -12,9 +12,12 @@ page is not about it.
 
 ## Next build
 
+- Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
+- Speech bubbles hold still.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
-- Test this phone sends your report to us in one touch.
+- Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
+- Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 
 ## 20261227.1215
 

@@ -220,6 +220,7 @@ func jar_by_hand() -> void:
 			await picture("jar_somebody")
 		await until(func() -> bool: return hung._on.is_empty(), "and goes again")
 		check(GlassGarden.plant(thing(JAR)) == "moonflower", "a touch leaves the plant where it is")
+	await tap_thing(JAR, on)  # What can be done lies there for a few seconds from the touch.
 	await tap_token("replant")
 	await tap_on_cloth("back")
 	await until(func() -> bool: return GlassGarden.plant(thing(JAR)) == "" and int(sim.state.bag.seeds.moonflower) == 2, "it can be taken out again")
@@ -235,7 +236,7 @@ func hanging_by_hand() -> void:
 	await plant_it()
 	await wait(1.0)
 	check(int(sim.state.bag.seeds.banana) == 1 and sim.state.home.plants.is_empty() and not main.hands.busy(), "a tree isn't planted, and isn't lost")
-	await tap_thing(HANGS, Models.TOUCH[HANGS][1])
+	check(main.hud.cloth.open, "and something else can be chosen for it")
 	await tap_on_cloth("seed", "beach_glory")
 	await plant_it()
 	await until(func() -> bool: return sim.state.home.plants.size() == 1, "something small is")

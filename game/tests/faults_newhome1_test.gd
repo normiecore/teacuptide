@@ -90,7 +90,7 @@ func case_the_view_goes_all_the_way_back_from_the_loom() -> void:
 	await wait(1.0)
 	await tap_at(Vector2(195, 250))
 	await wait(0.2)
-	check(not cloth.open and main.view.zoom < 0.9, "the view is still on its way")
+	check(not cloth.open and (main.view.is_leaving() or main.view.held > 0.0), "the view is still on its way")
 	await tap_at(await spot("loom"))
 	await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the wool is laid out again")
 	await wait(1.0)
@@ -179,16 +179,18 @@ func case_two_quick_touches_on_the_wheel_leave_nobody_sitting() -> void:
 
 ## A plant that grew while somebody was at the wheel came back into the picture, right in front of the clay.
 func case_what_waits_out_of_the_picture_stays_out() -> void:
-	await calm([["potters_wheel", 2, 2]], [["taro", 2, 4, 1], ["taro", 3, 4, 1], ["taro", 1, 4, 1], ["taro", 4, 4, 1]])
+	await calm([["potters_wheel", 2, 2]], [["banksia", 0, 1, 1], ["banksia", 0, 2, 1], ["taro", 1, 2, 1], ["tree_fern", 0, 3, 1], ["taro", 1, 3, 1]])  # On the side they sit at.
 	await sit_at_wheel()
-	check(not craft()._hidden.is_empty(), "something stands in the way")
-	for uid: int in craft()._hidden:
+	await wait(1.5)
+	var hidden: Array = main.close._way._things.duplicate()
+	check(not hidden.is_empty(), "something stands in the way")
+	for uid: int in hidden:
 		sim.by_uid(uid).stage_ready_utc = main.clock.now()
 	await wait(2.5)
-	for uid: int in craft()._hidden:
+	for uid: int in hidden:
 		check(int(sim.by_uid(uid).stage) == 2 and not main.home.things[uid].visible, "it has grown, out of sight")
 	await tap_at(Vector2(60, 60))
-	await wait(1.0)
+	await wait(1.5)
 	check(main.home.things.values().all(func(n: Node3D) -> bool: return n.visible), "and is back afterwards")
 
 

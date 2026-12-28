@@ -804,6 +804,14 @@ func open_shelf(kind: String) -> void:
 	check(main.satchel.only == shelf, "only that kind is laid out")
 
 
+## After planting it is still there for the next seed. The round button over its corner puts it away.
+func put_tray_away() -> void:
+	var cloth: Cloth = main.hud.cloth
+	if cloth.open and main.satchel.mode == "":
+		await tap_at(cloth.position + Tray.closer_at(cloth.size.x, 0.0))
+		await until(func() -> bool: return not cloth.open and cloth.out < 0.05, "the tray is put away")
+
+
 ## Opens the satchel, slides along the cloth to a thing, and either pulls it up or, for settings, taps it.
 func pick_from_cloth(kind: String, id: String) -> bool:
 	var cloth: Cloth = main.hud.cloth
@@ -812,6 +820,7 @@ func pick_from_cloth(kind: String, id: String) -> bool:
 		await tap_at(main.hud.cog.get_global_rect().get_center())
 		await until(func() -> bool: return main.hud.is_open(), "Settings open")
 		return true
+	await put_tray_away()
 	await until(func() -> bool: return main.hud.satchel_shown() and main.mode in [main.Mode.HOME, main.Mode.PROW, main.Mode.SHORE], "the satchel is there")
 	await wait(0.6)
 	if not cloth.open:
@@ -897,6 +906,7 @@ func plant_all() -> void:
 ## Sits by its eye, shows it a place, gives it something, scratches it and stands up again.
 func visit_crab(suggest: bool) -> void:
 	await recentre()
+	await put_tray_away()
 	var eye := Vector2.ZERO
 	var near := 30.0  # The middle of it: they look about, and an edge has moved on before the finger lands.
 	for i in 14:

@@ -177,6 +177,15 @@ func covers(eye: Vector3, place: Vector3) -> bool:
 	var from := inv * eye
 	var way := inv * place - from
 	var far := way.length() - 0.3
+	return is_under_ground(eye, place) or houses.hit(from, way.normalized())[0] < far
+
+
+## The same for the ground of the terraces alone.
+func is_under_ground(eye: Vector3, place: Vector3) -> bool:
+	var inv := global_transform.affine_inverse()
+	var from := inv * eye
+	var way := inv * place - from
+	var far := way.length() - 0.3
 	for id: String in sim.state.home.terraces:
 		if not TOP.has(id) or absf(way.y) < 0.001:
 			continue
@@ -184,7 +193,7 @@ func covers(eye: Vector3, place: Vector3) -> bool:
 		var p := from + way * t
 		if t > 0.0 and t * way.length() < far and sim.terrace_of(Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))) == id:
 			return true
-	return houses.hit(from, way.normalized())[0] < far
+	return false
 
 
 ## Whether a step from this tile goes through no wall.

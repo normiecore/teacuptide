@@ -86,21 +86,24 @@ func case_crabs_and_things() -> void:
 		nobody_is_in_one(what)
 		check(p.nudge == Vector3.ZERO and p.prop == null or p.pose == "try", "%s: it holds nothing any more" % what)
 		await until(func() -> bool: return p.perch.is_empty(), "%s: it gets down again" % what, 40.0)
-		# A touch ends it at once, and it can go back to it for a picture.
+		check(kept() == was, "%s: nothing is changed or used up" % what)
+		# A touch ends it at once. Before that, a card that is up holds it there.
 		if await begin(what):
 			p = main.silly.now.pal
+			p.posing = true
+			for i in 8:
+				await wait(5.0)
+				main.travel.touched()  # Or the player goes and sits down on it.
+			check(p.scene == what, "%s: it holds on while a card is up" % what)
+			p.posing = false
 			main.crabs.pet(p)
 			await wait(0.1)
 			check(p.scene == "", "%s: a touch ends it" % what)
-			p.stay = false
-			p.then = []
-			if p.hop.is_empty() and (not main.silly._before.has("spot") or not p.perch.is_empty()):
-				check(main.silly.again(CrabPlay.key(p.c)) and p.scene == what, "%s: and it goes back to it when asked" % what)
-				p.posing = true
-				await wait(40.0)
-				check(p.scene == what, "%s: it holds on while a card is up" % what)
-				p.posing = false
-		check(kept() == was, "%s: nothing is changed or used up" % what)
+			for i in 6:  # It says something to that, and touches lead on to the end of it.
+				await wait(0.6)
+				if main.hud.is_open():
+					main.hud._outside.call()
+			await wait(2.0)
 		# The thing goes, and so does this.
 		if main.silly.now.is_empty():
 			await begin(what)

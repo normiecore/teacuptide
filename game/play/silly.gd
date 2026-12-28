@@ -13,7 +13,6 @@ const LASTS := [20.0, 32.0]
 const GETS_THERE := 24.0  ## Seconds somebody has to get to where it is to be.
 const AROUND := 9.0  ## Metres from the player, or nobody would see it.
 const KEEPS_OFF := 1.05  ## Nearer than this the player wants the thing for something.
-const BACK_TO_IT := 40.0  ## Seconds in which again() still works.
 const SIDE: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]
 
 ## What a small crab does with a thing: the things it can be, whether it is up on it or beside it, and what it does there, one
@@ -35,9 +34,7 @@ const SOFT_HATS := ["woolly_hat", "night_cap", "straw_hat"]  ## Deep enough. The
 var game: Node
 var now := {}  ## The one going on: {what, part, left, group, pal, one, other, thing, at}. `part` 0 is on the way there.
 var _next := 0.0
-var _before := {}  ## The last one, and when it ended, for again().
 var _lately := []  ## What there has been, the longest ago first.
-var _clock := 0.0
 var _r := RandomNumberGenerator.new()  ## Its own, so that nothing else goes differently for it.
 
 
@@ -48,7 +45,6 @@ func _init(main: Node) -> void:
 
 func begin() -> void:
 	stop()
-	_before = {}
 	_next = _r.randf_range(FIRST[0], FIRST[1])
 
 
@@ -97,7 +93,6 @@ func _free_animals(kin: KinPlay) -> Array:
 
 
 func step(dt: float) -> void:
-	_clock += dt
 	_tag()
 	if not now.is_empty():
 		_go_on(dt)
@@ -157,8 +152,6 @@ func stop() -> void:
 		return
 	var was := now
 	now = {}
-	if was.part == 1:
-		_before = was.merged({"ended": _clock})
 	if was.has("pal") and is_instance_valid(was.pal.node):
 		_let_crab_be(was)
 	for who: String in ["one", "other"]:
@@ -182,37 +175,6 @@ func _let_crab_be(was: Dictionary) -> void:
 		p.prop = null
 	if p.pose == was.get("pose", "") and p.then.is_empty():  # Unless somebody has just touched it, and it has an answer to give.
 		p.wait = 0.5
-
-
-## Back to what one of them was in the middle of just now, for a picture of it. `who` is a key as in Kin.key and CrabPlay.key.
-func again(who: String) -> bool:
-	if not now.is_empty() and who in _keys(now):
-		if now.part == 1:
-			_take_up()
-		return now.part == 1
-	if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > BACK_TO_IT or not _is_there(_before) or _before.what in ["share", "pillow"]:
-		return false
-	var it := _before
-	_before = {}
-	stop()
-	now = it
-	now.erase("ended")
-	_arrived()
-	_take_up()
-	return true
-
-
-## A touch gave it something else to do, and it leaves that again.
-func _take_up() -> void:
-	if now.has("pal") and now.pal.pose != now.get("pose", ""):
-		now.pal.then.clear()
-		now.turn = 0
-		_next_pose(now.pal, now.group)
-
-
-## What somebody was in the middle of until a second ago, or "".
-func just_now(who: String) -> String:
-	return "" if _before.is_empty() or who not in _keys(_before) or _clock - _before.ended > 1.0 else _before.what
 
 
 func _keys(it: Dictionary) -> Array:

@@ -78,8 +78,16 @@ func case_a_thirsty_plant_is_watered_first() -> void:
 	await open_home(s)
 	await touch_plant("taro")
 	await until(func() -> bool: return thing("taro").cared_this_stage, "a touch waters it", 12.0)
-	check(token("dig").is_empty(), "and nothing else is offered")
-	await wait(1.5)
+	await wait_for_token("dig")
+	check(sim.state.home.plants.size() == 1, "and then it can be dug up, with nothing else to water")
+	var more := home_with([["taro", 2, 2, 1], ["taro", 4, 2, 1]])
+	for p: Dictionary in more.home.plants:
+		p.cared_this_stage = false
+	await open_home(more)
+	await touch_plant("taro")
+	await until(func() -> bool: return thing("taro").cared_this_stage, "a touch waters one of two", 12.0)
+	await wait(0.6)
+	check(token("dig").is_empty(), "and nothing lies in the way of watering the next")
 	await touch_plant("taro")
 	await wait_for_token("dig")
 

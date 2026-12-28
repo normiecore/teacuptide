@@ -159,3 +159,92 @@ func case_always_something_to_do() -> void:
 	s.quiet = {"string": {"seen": ["kite"]}}
 	var ids: Array = Guide.ideas(sim, now).map(func(i: Dictionary) -> String: return i.id)
 	check("see_again" in ids, "somewhere with a story left can be asked for: %s" % [ids])
+
+
+## Sitting between its eyes with Long Sand already seen, and what lies behind it as well unless `dunes` is false.
+func _knowing(dunes := true) -> void:
+	await _at_the_shoulder()
+	sim.state.places.long_sand = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
+	if dunes:
+		sim.state.places.dunes = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
+
+
+func _list() -> void:
+	main.travel.choose()
+	await wait(0.6)
+	check(main.hud.is_open(), "it lists where to")
+
+
+func case_places_behind_a_beach() -> void:
+	var dunes: String = main.content.name_of("dunes")
+	await _knowing(false)
+	await _list()
+	check(button(dunes) == null and button(main.content.name_of("long_sand")) != null, "the list says nothing of a place nobody has come upon")
+	main.hud.close()
+	sim.state.places.dunes = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
+	await _list()
+	var at: Button = button(dunes)
+	var beach: Button = button(main.content.name_of("long_sand"))
+	check(at != null and beach != null and at.global_position.y > beach.global_position.y and at.global_position.x > beach.global_position.x + 20.0, "the Dunes lie under the beach they are reached from")
+	check(at != null and at.size.y >= 44.0, "large enough for a finger")
+	await picture("asking_behind")
+	await press(dunes)
+	await until(func() -> bool: return sim.is_walking(), "it sets off", 20.0)
+	check(sim.bound_for() == "long_sand" and main.travel.further == "dunes", "to the beach, and the Dunes are remembered")
+	await until(func() -> bool: return not main.travel.busy, "it is on its way", 10.0)
+	main.travel._show("sounding_caves")
+	check(main.travel.further == "", "a place chosen afterwards replaces them")
+
+
+## The crab is at that beach already: they climb down, and walk on by themselves.
+func case_walking_on_to_the_dunes() -> void:
+	await _knowing()
+	main.travel.leave()
+	await wait(2.0)
+	sim.state.crab.place = "long_sand"
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	main.ashore._begin_dressing()
+	await wait(1.0)
+	main.travel.go()
+	await until(func() -> bool: return main.travel.seated, "sitting between its eyes", 30.0)
+	await wait(1.0)
+	await _list()
+	check(button(main.words.steps.right_here.format({"place": main.content.name_of("long_sand")})) != null, "the beach they are at is in the list when something lies behind it")
+	await press(main.content.name_of("dunes"))
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "they climb down", 60.0)
+	await until(func() -> bool: return sim.here() == "dunes", "and walk on to the Dunes", 60.0)
+	check(main.travel.further == "", "it is asked once")
+
+
+## Leaving a beach unseen is asked about first, and the answer keeps what was chosen.
+func case_set_off_anyway_to_the_dunes() -> void:
+	await _knowing()
+	sim.state.places.erase("grass_shoulder")
+	await _list()
+	await press(main.content.name_of("dunes"))
+	await until(func() -> bool: return button(main.words.steps.set_off) != null, "it asks whether to look first", 20.0)
+	await press(main.words.steps.set_off)
+	await until(func() -> bool: return sim.is_walking(), "it sets off anyway", 20.0)
+	check(main.travel.further == "dunes", "and the Dunes are still remembered")
+
+
+## What a page that names a place uses. It says whether it can be done, and calls back once they are there.
+func case_a_page_sends_them_to_a_place() -> void:
+	await _knowing()
+	main.travel.leave()
+	await wait(2.0)
+	sim.state.crab.place = "long_sand"
+	var pose: Array = main.crab_pose()
+	main.crab.jump_to(pose[0], pose[1])
+	main.ashore._begin_dressing()
+	await wait(1.0)
+	var there := [0]
+	var came := func() -> void: there[0] += 1
+	check(main.travel.go_to_place("dunes", came), "from the garden it can be done")
+	await until(func() -> bool: return there[0] == 1, "and it says so once they stand there", 90.0)
+	check(sim.here() == "dunes", "at the Dunes")
+	check(not main.travel.go_to_place("river_mouth", came), "another beach can't be reached on foot")
+	check(main.travel.go_to_place("long_sand", came), "the beach in front can")
+	await until(func() -> bool: return there[0] == 2, "and back down they go", 60.0)
+	check(sim.here() == "long_sand", "on the beach")
