@@ -61,6 +61,7 @@ uniform float nearer = 0.002;  // It lies in front of what takes its place by th
 #ifdef CLEAR
 uniform vec3 eye;
 uniform vec4 person;  // Where the player is, and 1 when they are ashore.
+uniform vec3 meant = vec3(0.0);  // The foot of the tree the player has touched, in the world (x and z), and 1 while it stands whatever is behind it.
 instance uniform float stay = 0.0;  // From 1 up the player's place doesn't matter: 1 is there and 2 is gone, as a cave roof is.
 #endif
 #ifdef GROUND
@@ -96,6 +97,7 @@ void vertex() {
 	float along = dot(foot.xz - eye.xz, ray.xz) / max(dot(ray.xz, ray.xz), 0.01);
 	vec3 over = eye + ray * along;
 	float hides = person.w * smoothstep(3.6, 2.4, distance(foot.xz, over.xz)) * smoothstep(0.98, 0.90, along) * smoothstep(12.0, 9.0, over.y) * step(-0.3, along);
+	hides *= 1.0 - meant.z * step(distance(foot.xz, meant.xy), 0.8);
 	if (stay > 0.5) {
 		hides = stay - 1.0;
 	}
@@ -151,7 +153,7 @@ void vertex() {
 	if (leafy && dot(world_pos.xz, world_pos.xz) < 148.0 * 148.0) paint_.rgb = one_green(paint_.rgb);
 	lamp_ = vec4(0.0);
 	if (g_night > 0.0) {
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 8; i++) {
 			if (lamps[i].w <= 0.0) break;
 			vec3 to = lamps[i].xyz - world_pos;
 			float d2 = dot(to, to);

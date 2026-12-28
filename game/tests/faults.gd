@@ -33,6 +33,8 @@ class Ear extends Logger:
 func _initialize() -> void:
 	OS.add_logger(ear)
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""  # With a folder after --, and a screen, picture() saves there.
 	await process_frame
 	root.size = Vector2i(390, 844)
 	Engine.time_scale = 6.0
@@ -42,7 +44,7 @@ func _initialize() -> void:
 	main.save_file.erase()
 	root.add_child(main)
 	sim = main.sim
-	await until(func() -> bool: return main.mode == main.Mode.WAKING, "the game opens")
+	await until(func() -> bool: return main.mode == main.Mode.WAKING and main.together.neighbours != null, "the game opens", 300.0)  # On a screen it takes many more frames.
 	var only := OS.get_environment("ONLY").split(",", false)
 	var bad := 0
 	var ran := 0

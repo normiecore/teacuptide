@@ -357,7 +357,7 @@ func step(dt: float) -> void:
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
-	look.set_lamps(home.lamps())
+	look.set_lamps(home.lamps(), game.view.middle())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	locals.step(dt)

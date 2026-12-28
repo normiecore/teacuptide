@@ -365,7 +365,7 @@ func step(dt: float) -> void:
 	# The light falls on the far walls, but its shine is turned aside, or it would lie across every rug.
 	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))
 	game.look.set_veil(view.veil, view.held)
-	game.look.set_lamps(room.lamps())
+	game.look.set_lamps(room.lamps(), view.middle())
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)

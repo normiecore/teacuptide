@@ -63,10 +63,7 @@ func case_who_it_is_for() -> void:
 	sim.state.bag.gifts = {"lilly_pilly": 3}
 	await ask("lilly_pilly")
 	check(who().size() == 4 and who()[0] == "Pocket" and "Biscuit" in who(), "whoever is hungry first, then the rest: %s" % [who()])
-	if OS.get_cmdline_user_args().size() > 0:
-		await wait(3.0)
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/giving.png")
+	await picture("giving")
 	await pick_who("Pocket")
 	await until(func() -> bool: return left("lilly_pilly") == 2, "Pocket is given it", 20.0)
 	check(pocket().done, "and that was a kindness")

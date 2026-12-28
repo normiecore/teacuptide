@@ -323,7 +323,7 @@ func step(dt: float) -> void:
 	game.look.light_scene(away.hour, view, view.focus_distance, room.rotation.y - 1.15)
 	RenderingServer.global_shader_parameter_set("g_sun", Look._direction(room.rotation.y + 0.15 + PI, 0.8))  # As in play/indoors.gd.
 	game.look.set_veil(view.veil, view.held)
-	game.look.set_lamps(room.lamps())
+	game.look.set_lamps(room.lamps(), game.view.middle())
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)

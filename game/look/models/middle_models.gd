@@ -99,8 +99,8 @@ static func burrow(m: MeshKit, p: Vector3, out: Vector3, r: float, floor_y: floa
 	var was := m.xf
 	m.xf = _facing(p, out)
 	m.glow = MATT
-	# Turf rolling over a lip of packed earth, and the dark going in.
-	_rings(m, [[r * 2.35, r * 2.25, -1.35, TURF.darkened(0.12), "grass"], [r * 2.20, r * 2.15, -0.75, TURF, "grass"], [r * 1.92, r * 1.98, -0.24, TURF.lerp(SUNNY, 0.35), "grass"],
+	# Turf rolling over a lip of packed earth, and the dark going in. It is closed behind, for whoever stands up on the bank.
+	_rings(m, [[0.0, 0.0, -1.80, TURF.darkened(0.12), "grass"], [r * 1.45, r * 1.40, -1.72, TURF.darkened(0.12), "grass"], [r * 2.35, r * 2.25, -1.35, TURF.darkened(0.12), "grass"], [r * 2.20, r * 2.15, -0.75, TURF, "grass"], [r * 1.92, r * 1.98, -0.24, TURF.lerp(SUNNY, 0.35), "grass"],
 		[r * 1.62, r * 1.72, 0.08, TURF.lerp(SUNNY, 0.75), "grass"], [r * 1.44, r * 1.47, 0.12, TURF.darkened(0.25), "grass"], [r * 1.41, r * 1.42, 0.04, EARTH.darkened(0.22), "soil"], [r * 1.28, r * 1.28, 0.11, EARTH, "soil"],
 		[r * 1.10, r * 1.10, 0.10, EARTH.lightened(0.12), "soil"], [r * 1.0, r * 1.0, 0.02, EARTH.darkened(0.10), "soil"], [r * 0.97, r * 0.97, -0.10, DARK.lightened(0.10), "soil"], [r * 0.95, r * 0.95, -0.40, DARK, "soil"], [0.0, 0.0, -0.42, DARK, "soil"]], 30, 0.035)
 	# The door, a little way in: boards in a round frame, a small round window and a knob.
@@ -180,7 +180,8 @@ static func shut_hole(m: MeshKit, p: Vector3, out: Vector3, r: float, stone: boo
 	m.xf = _facing(p, out)
 	m.glow = MATT
 	var plug := EARTH.lerp(TURF, 0.45)
-	_rings(m, [[r * 1.9, r * 1.8, -0.70, TURF.darkened(0.10), "grass"], [r * 1.65, r * 1.60, -0.10, TURF.lerp(SUNNY, 0.35), "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
+	_rings(m, [[0.0, 0.0, -1.05, TURF.darkened(0.10), "grass"], [r * 1.25, r * 1.20, -0.98, TURF.darkened(0.10), "grass"], [r * 1.9, r * 1.8, -0.70, TURF.darkened(0.10), "grass"],  # Closed behind, for whoever stands up on the bank.
+		 [r * 1.65, r * 1.60, -0.10, TURF.lerp(SUNNY, 0.35), "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
 		[r * 0.92, r * 0.92, -0.07, plug.darkened(0.12), "soil"], [r * 0.5, r * 0.5, 0.0, plug, "soil"], [0.0, 0.0, 0.03, plug.lightened(0.05), "soil"]], 18, 0.06)
 	m.glow = 0.0
 	m.xf = was
