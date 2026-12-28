@@ -65,6 +65,7 @@ var gauge := Gauge.new(self)
 var newer := Newer.new(self)
 var tides := Tideline.new(self)
 var sea_lumps := SeaLumps.new(self)
+var plate_finds := PlateFinds.new(self)
 var quiet := Quiet.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
@@ -175,7 +176,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -299,6 +300,7 @@ func _start(begin_again := false) -> void:
 	stories.begin()
 	tides.begin()
 	sea_lumps.begin()
+	plate_finds.begin()
 	pastimes.begin()
 	weather.begin()
 	islanders.begin()
@@ -624,6 +626,7 @@ func _process(dt: float) -> void:
 	stories.step(dt)
 	tides.step(dt)
 	sea_lumps.step(dt)
+	plate_finds.step(dt)
 	pastimes.step(dt)
 	quiet.step(dt)
 	islanders.step(dt)
@@ -829,6 +832,7 @@ func _come_back(now: float) -> void:
 	stories.begin()
 	tides.begin()
 	sea_lumps.begin()
+	plate_finds.begin()
 	pastimes.begin()
 	islanders.begin()
 	whereabouts.begin()
