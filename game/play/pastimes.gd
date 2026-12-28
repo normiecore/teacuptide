@@ -17,6 +17,8 @@ var all: Array[Pastime] = []
 var now: Pastime
 var _button := Control.new()
 var _shown := {}  ## The view being shown, to notice when it changes.
+var _way: ClearWay  ## What stands between that and what is done, left out of the picture.
+var _to_clear := false
 var _asked := -1
 var _before := {}
 var _press := 0.0
@@ -41,6 +43,7 @@ var _said_out := ""  ## While it fades.
 
 func _init(main: Node) -> void:
 	game = main
+	_way = ClearWay.new(main)
 	for each: String in ALL:
 		var path := "res://play/pastimes/%s.gd" % each
 		if ResourceLoader.exists(path):
@@ -92,6 +95,8 @@ func is_on() -> bool:
 func step(dt: float) -> void:
 	for each in all:
 		each.step(dt)
+	if _way.is_on() and not _shown.has("keeps") and not game.view.is_leaving():
+		_way.bring_back()
 	_press = move_toward(_press, 0.0, dt * 3.5)
 	# It stays faintly there, so nobody has to look for the way out.
 	var want := 0.0 if now == null or game.hud.is_open() else (1.0 if game.travel.untouched < 8.0 else 0.6)
@@ -215,10 +220,15 @@ func leave() -> void:
 		game.view.tilt = _before.get("tilt", 0.0)
 		game.view.zoom = _before.get("zoom", 1.0)
 	game.view.pace = 1.3
+	if _shown.has("keeps"):  # What was left out comes back behind the old picture.
+		game.view.blink(CloseUp.HOLD, CloseUp.MELT)
+	_shown = {}
+	_to_clear = false
 	game.sim.dirty = true
 
 
-## The view for whatever is being done.
+## The view for whatever is being done. One with `keeps`, the uids of what belongs to it, melts in, goes round the giant crab, and has whatever
+## else stands before it left out, as CloseUp does.
 func aim(dt: float) -> void:
 	var from := now.look_from
 	if from.is_empty():
@@ -228,8 +238,15 @@ func aim(dt: float) -> void:
 		if from.get("cut", false) and not _shown.is_empty():
 			game.view.blink()
 		_shown = from.duplicate()
+		_to_clear = from.has("keeps")
+		if _to_clear:
+			game.view.blink(CloseUp.HOLD, CloseUp.MELT)
 		game.view.frame(from)
 	game.view.follow(dt, game.shore.rotation.y if game.shore else game.crab.yaw(), at)
+	if _to_clear and not game.view.is_leaving():
+		_to_clear = false
+		_way.bring_back()
+		_way.hide(game.view.global_position, at, 2.0 * float(from.distance) * tan(deg_to_rad(from.fov) * 0.5), from.lift, game.person.global_position.y, from.keeps, game.close.who_is_about([game.person]))
 
 
 # --- Touches ----------------------------------------------------------------------------------------------------------

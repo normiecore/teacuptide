@@ -5,6 +5,8 @@ extends "res://tests/panels_shot.gd"
 ## NOTCH=62,34 is what to keep clear at the top and bottom, TEXT=1.45 is for larger words, LIGHT=night is the light on pages.
 
 const SMALLEST := 11  ## Letters, in points.
+static var _bare := RegEx.create_from_string("^\\s*\\d+ (of|/) \\d+\\s*$")  ## A count that doesn't say of what.
+const TRUE_OF_EACH := ["Home ", "Done on "]  ## A line like these may stand on many rows: it is a fact about each. Any other said three times goes over them, once.
 const FINGER := 40.0  ## A button less high than this is reported.
 const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
@@ -211,10 +213,10 @@ var PAGES := {
 	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
 		main.sim.state.patterns_utc.erase("kiln")
 		main.cards.open("kiln"),
-	"ideas": func() -> void:
-		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
-		main.nipper._small_news.clear()
-		main.nipper.ask(),  # As a touch on him. One on the line goes there.
+	"ideas": func() -> void:  # The tray from the arrow at the end of the line at the top.
+		main.hud.note.shown = main.nipper._row(main.nipper.idea)  # It may not have slid in yet, and then there is nothing to unroll.
+		main.hud.note.there = 1.0
+		main._touch_note(GuideNote.MORE),
 	"build_on": func() -> void:
 		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
 		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}
@@ -591,6 +593,15 @@ func look_at(top: Node) -> PackedStringArray:
 			out.append("%s is wider than its field" % name_)
 		if not c is LineEdit:
 			words.append(c)
+	var said := {}
+	for c in words:
+		if c is Label:
+			said[c.text] = int(said.get(c.text, 0)) + 1
+			if _bare.search(c.text):
+				out.append("\"%s\" doesn't say of what" % c.text)
+	for text: String in said:
+		if said[text] > 2 and text.contains(" ") and not TRUE_OF_EACH.any(func(start: String) -> bool: return text.begins_with(start)):
+			out.append('"%s" is on the page %d times' % [text.left(40), said[text]])
 	for i in words.size():
 		for j in range(i + 1, words.size()):
 			var a := words[i]
