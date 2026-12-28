@@ -195,6 +195,7 @@ func case_large_words_fit() -> void:
 	await open_tray()
 	check(main.build._remove_box().position.x > 40.0, "both buttons are on the screen")
 	check(not main.build._remove_box().intersects(main.build._done_box()), "beside each other")
+	await picture("large_words")
 	Paper.text = was
 	await tap_at(main.build._done_box().get_center())
 
