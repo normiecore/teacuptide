@@ -40,22 +40,21 @@ func note() -> GuideNote:
 	return main.hud.note
 
 
-func _cloth(key: String) -> int:
+## Opens the list at this idea.
+func _list_at(key: String) -> void:
 	main.hud.hush()
 	main.nipper._rethink()
-	await until(func() -> bool: return note().there >= 1.0 and main.hud._goal.modulate.a >= 1.0, "the guide shows", 60.0)
-	var rows: Array = main.nipper.rows()
-	var at := rows.find_custom(func(r: Dictionary) -> bool: return r.key.begins_with(key))
-	check(at >= 0, "%s is an idea: %s" % [key, rows.map(func(r: Dictionary) -> String: return r.key)])
-	if at > 0:
-		rows.push_front(rows.pop_at(at))
-	note().unroll(rows)
+	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == key)
+	check(at >= 0, "%s is an idea: %s" % [key, main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	if at < 0:
+		return
+	main.nipper.touched(main.nipper._key(main.nipper._all[at]))
 	await wait(1.0)
-	return 0
 
 
-func _ask(i: int) -> void:
-	await tap_at(note()._ask_box(i).get_center())
+## What it says about the thing that is named.
+func _ask(id: String) -> void:
+	await press(main.words.mind.what.format({"thing": sim.content.name_of(id)}))
 	await wait(1.0)
 
 
@@ -75,37 +74,24 @@ func case_where_a_name_is_in_a_line() -> void:
 
 func case_an_idea_with_a_name_can_be_asked_about() -> void:
 	await _home({"moonflower": 1})
-	await _cloth("plant")
-	await picture("names_cloth")
-	check(note().rows[0].names.size() == 1 and note()._ask_box(0).size.x >= 48.0 and note()._ask_box(0).size.y >= 48.0, "it has a ? with room for a thumb")
+	await _list_at("plant")
+	await picture("names_list")
 	var before: String = main.nipper._key(main.nipper.idea)
-	await _ask(0)
-	check(main.hud.is_open() and not note().open, "the ? opens a card and rolls the cloth up")
+	await _ask("moonflower")
+	check(main.hud.is_open() and not main.crabs.book is HopePage, "a touch opens a card")
 	check("Moonflower" in _said() and main.words.plants.moonflower in _said(), "with its name and a line about it: " + _said())
 	check(main.words.cards.seed in _said(), "and where it is")
 	check(main.nipper._key(main.nipper.idea) == before, "and the idea stays as it was")
 	await picture("names_seed")
-	var stood: Vector2i = main.walker.tile
-	await tap_at(Vector2(195, 200))
-	await wait(1.0)
-	check(not main.hud.is_open() and main.walker.tile == stood, "a touch beside it only closes it")
-	await _cloth("plant")
-	await tap_at(note()._boxes[0].position + Vector2(100, 30))
-	await wait(1.0)
-	check(not main.hud._sheet, "anywhere else on the idea does what it always did")
-
-
-func case_an_idea_without_a_name_has_none() -> void:
-	await _home()
-	await _cloth("rest" if main.nipper.rows().is_empty() else main.nipper.rows()[0].key)
-	for i in note().rows.size():
-		check(note()._ask_box(i).has_area() == not note().rows[i].names.is_empty(), "%s" % note().rows[i].text)
+	await press(main.words.cards.back)
+	check(main.crabs.book is HopePage, "Back is the list")
+	main.crabs.close_book()
 
 
 func case_an_animal_says_what_it_comes_for() -> void:
 	await _home({}, ["taro"])
-	await _cloth("tree_frog")
-	await _ask(0)
+	main.cards.open("tree_frog")
+	await wait(1.0)
 	var said := _said()
 	check("Green tree frog" in said and main.words.cards.visit in said, "who it is, and that there is no rush: " + said)
 	check("0 of 1" in said and "1 of 2" in said, "how many are here: " + said)
@@ -124,8 +110,8 @@ func case_an_animal_says_what_it_comes_for() -> void:
 	check(not main.hud.is_open(), "it can be shown")
 	var at := on_screen(main.home.things[int(sim.state.home.plants[0].uid)].global_position)
 	check(in_view(at) or main.view.turn != turn, "and there it is, at %s" % at)
-	await _cloth("tree_frog")
-	await _ask(0)
+	main.cards.open("tree_frog")
+	await wait(1.0)
 	main.cards.open("taro", "tree_frog")
 	await wait(0.5)
 	await press(main.words.cards.back)
@@ -138,8 +124,8 @@ func case_what_is_not_found_yet_is_only_hinted_at() -> void:
 	await _home()
 	sim.state.places.river_mouth.visits = 0  # On the way there. It grows on the bank, for whoever has been.
 	check(not Names.known(sim, "moonflower"), "nobody has seen one")
-	await _cloth("hawk_moths")
-	await _ask(0)
+	main.cards.open("hawk_moths")
+	await wait(1.0)
 	check("oonflower" not in _said() and "Not found yet" in _said(), "the moths' card doesn't say its name: " + _said())
 	await picture("names_moths")
 	main.cards.open("moonflower", "hawk_moths")
@@ -195,36 +181,9 @@ func case_every_card_fits() -> void:
 	main.apply_wishes()
 
 
-## The longest ideas with names in them, at every size of letter: two lines at most, and the ? beside what it is about.
-func case_the_cloth_at_every_size() -> void:
-	await _home({"beach_glory": 1}, ["taro"])
-	if not sim.state.has("options"):
-		sim.state.options = {}
-	for size: float in Paper.SIZES:
-		sim.state.options.text = size
-		main.apply_wishes()
-		var rows := []
-		for id: String in ["water_dragon", "honeyeater", "penguin"]:
-			var about := {"id": id, "at": "player", "uid": -1, "have": 1, "need": 3, "words": {}, "names": {}}
-			rows.append(main.nipper._row(about))
-		rows.append(main.nipper._row({"id": "plant", "at": "satchel", "uid": -1, "have": 0, "need": 0, "show": "beach_glory", "words": Guide._seed_words(sim, "beach_glory"), "names": Names.called(sim.content, "beach_glory")}))
-		await until(func() -> bool: return note().there >= 1.0, "the guide shows", 60.0)
-		note().unroll(rows)
-		await wait(1.0)
-		for i in rows.size():
-			check(note()._ask_box(i).has_area() and note()._texts[i].get_line_count() <= 2, "\"%s\" takes %d lines at size %s" % [rows[i].text, note()._texts[i].get_line_count(), size])
-			check(note().at(note()._ask_box(i).get_center()) == GuideNote.ASK + rows[i].key and note().name_in(GuideNote.ASK + rows[i].key) != "", "and its ? is there")
-		check(note()._box.position.y > 380.0 and not main.hud.satchel_shown(), "and more than the upper third of the world still shows: %s" % note()._box)
-		await picture("names_size_%d" % roundi(size * 100))
-		note().open = false
-		await wait(1.0)
-	sim.state.options.text = 1.0
-	main.apply_wishes()
-
-
 func case_the_line_and_the_captions_stand_out() -> void:
 	await _home({"moonflower": 1})
-	main.nipper.choose(main.nipper.rows().filter(func(r: Dictionary) -> bool: return r.key.begins_with("plant"))[0].key)
+	main.nipper.choose(main.nipper.key_of(["plant"]))
 	main.hud.close()
 	await wait(3.0)
 	main.nipper.say("That moonflower is by the taro.")

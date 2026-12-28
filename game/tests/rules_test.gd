@@ -160,6 +160,8 @@ func test_guide() -> void:
 				"bath": sim.mark_seen("bath")
 				"lamps": sim.mark_seen("boathouse_open")
 				"boathouse": sim.mark_seen("boathouse")
+				"boathouse_in", "hut_in", "bath_in", "below_in": sim.mark_seen("told:" + idea.id.trim_suffix("_in"))
+				"old_house_in": sim.mark_seen("told:shell")
 				"vanes": sim.mark_seen("shell_open")
 				"old_house": sim.mark_seen("old_house")
 				"prints": sim.mark_seen("hut_open")
