@@ -246,6 +246,13 @@ func case_a_quest_between_places_says_where_next() -> void:
 	check(way.answer != "" and way.go.is_valid() or way.says != "", "and it can be gone to, or says why not: %s" % way)
 	await picture("between")
 	main.crabs.close_book()
+	await down()
+	await until(func() -> bool: return not main.walker.is_walking() and not main.hud.is_open(), "down")
+	way = main.hopes._way_there("river_mouth", task)
+	check("river_mouth" in sim.can_go() and way.answer != "" and way.go.is_valid(), "from another beach too: %s" % way)
+	check(not main.hopes._way_there("iceberg", task).go.is_valid(), "but not where the crab can't go")
+	way.go.call()
+	await until(func() -> bool: return main.travel.seated and main.hud.is_open(), "and up on the crab it asks once more", 90.0)
 
 
 ## The list opened from another page takes that one's place. It used to stay under it for good.

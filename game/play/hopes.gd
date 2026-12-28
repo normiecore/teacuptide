@@ -143,7 +143,7 @@ func _way_there(place: String, task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
 	var named: String = game.content.place_in(place)
 	var stop: String = game.content.landing_of(place)
-	if sim.ashore and stop == sim.state.crab.place and not _tiles_of(place).is_empty():
+	if sim.ashore and not game.together.away.on() and (not _tiles_of(place).is_empty() if stop == sim.state.crab.place else stop in sim.can_go()):
 		return _way(game.words.mind.go.format({"place": named}), _go.bind(place, task))
 	if sim.ashore:
 		return _way("", Callable(), game.words.mind.at.format({"place": named}))
