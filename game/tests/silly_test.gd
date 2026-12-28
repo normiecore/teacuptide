@@ -123,6 +123,9 @@ func case_a_hat() -> void:
 	await yard("")
 	hat_for(CrabPlay.key(sim.crabs.data.mine[0]), "woolly_hat")
 	await wait(1.0)
+	stand(pals()[0].tile)
+	check(not main.silly.start("hat"), "not at the player's feet, where it would have to make way at once")
+	stand(Vector2i(4, 5))
 	if await begin("hat"):
 		var p: SmallCrabs.Pal = main.silly.now.pal
 		check(p.looks.contains("down"), "the hat is down over its eyes")
