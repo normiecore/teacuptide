@@ -4,6 +4,7 @@ extends Node
 ## few seconds, as at home (play/arrange.gd): pick from it, dig it up, or clear it, with Undo afterwards. Where it stood is bare ground
 ## that a touch offers to let grow again. Nothing says any of this before somebody has touched one.
 ## A plant in a bed out there has its name and its buttons in the same way (`touched_bed`): play/field.gd and play/beds.gd.
+## Anything else out there that a touch would use something up for asks with `ask`.
 ## A tree that is too big to dig up may have a cutting to spare (`touched_tree`, core/cuttings.gd).
 ## Big palms and pandanus have a fruit to pick (`touched_fruit`, core/wild_fruit.gd).
 ## The rules are in core/wild.gd.
@@ -20,6 +21,7 @@ var _area: Shore
 var _id := ""
 var _bed: Node  ## Whose bed `_id` is, field or beds, or nobody's for a wild plant.
 var _tree := {}  ## Or the big tree it is: {id, place, foot, high}, where `foot` is in the world. One with something to pick has `fruit`: its name in WildFruit.TREES.
+var _asks := {}  ## Something else that asks first: {where: its place in the world, offers: [[kind, says, what it does]]}.
 var _left := 0.0
 var _out := 0.0  ## 0 is gone, 1 is there.
 var _for := []  ## The bare ground that the satchel is open for, and what is to go there: [Shore, id, what].
@@ -146,8 +148,19 @@ func ask_patch(area: Shore, id: String) -> bool:
 	_undo = {}
 	_bed = null
 	_tree = {}
+	_asks = {}
 	_show(area, id, STAY)
 	return true
+
+
+## The same for whatever else a touch would use something up for. `where` gives its place in the world, `offers` are
+## [kind, words, what it does].
+func ask(area: Shore, where: Callable, offers: Array) -> void:
+	_undo = {}
+	_bed = null
+	_tree = {}
+	_asks = {"where": where, "offers": offers}
+	_show(area, "", STAY)
 
 
 ## The next touch was for something else.
@@ -157,7 +170,7 @@ func leave() -> void:
 
 
 func _is_shown() -> bool:
-	return _id != ""
+	return _id != "" or not _asks.is_empty()
 
 
 func _is_ripe(area: Shore, id: String) -> bool:
@@ -171,12 +184,14 @@ func touched(area: Shore, id: String) -> void:
 	_undo = {}
 	_bed = null
 	_tree = {}
+	_asks = {}
 	_show(area, id, STAY)
 
 
 ## The player has just watered or picked a plant in a bed, or touched one that has something to pick or wants nothing.
 func touched_bed(whose: Node, area: Shore, id: String) -> void:
 	_undo = {}
+	_asks = {}
 	_bed = whose
 	_tree = {}
 	_show(area, id, STAY)
@@ -193,6 +208,7 @@ func touched_tree(area: Shore, what: String, foot: Vector3, high: float) -> Stri
 		return game.words.cuttings.before
 	_undo = {}
 	_bed = null
+	_asks = {}
 	var in_land: Vector3 = area.landing().to_local(foot)
 	_tree = {"id": id, "place": place, "foot": foot, "high": high, "spot": Cuttings.tree_on(area.place, Shore.tile_under(in_land.x, in_land.z) - area._origin)}
 	_show(area, id, STAY)
@@ -211,6 +227,7 @@ func touched_fruit(area: Shore, tile: Vector2i) -> bool:
 		return false
 	_undo = {}
 	_bed = null
+	_asks = {}
 	var land: Shore = area.landing()
 	_tree = {"id": id, "place": place, "foot": land.to_global(land.at(_tile_of(area, tree))), "high": 3.0, "spot": "", "fruit": tree}
 	_show(area, id, STAY)
@@ -279,6 +296,9 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 			kinds.append("cut")
 		if _tree.spot != "":
 			kinds.append("clear")
+	elif not _asks.is_empty():
+		for offer: Array in _asks.offers:
+			tokens.append({"kind": offer[0], "says": offer[1], "do": offer[2], "at": Vector2.INF, "press": 0.0})
 	elif _bed:
 		kinds = ["all", "dig"] if _bed.is_ripe(area.place, id) else ["sow", "dig"] if _bed.can_sow_on(area.place, id) else ["dig"]
 	elif not Outdoors.thing(game.sim, area.place, id).is_empty() and not Wild.is_own(game.sim, area.place, id):
@@ -321,7 +341,7 @@ func _is_here(area: Shore) -> bool:
 
 
 func _is_calm() -> bool:
-	return game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not game.hands.busy() \
+	return game.mode == game.Mode.SHORE and (not game.hud.is_open() or not _asks.is_empty() and game.hud.has_bubble()) and not game.hud.cloth.open and not game.hud.framing and not game.hands.busy() \
 			and not game.crabs.busy() and not game.close.has_view()
 
 
@@ -340,7 +360,7 @@ func step(dt: float) -> void:
 		return
 	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
 		_left -= dt / maxf(1.0, Paper.text / Paper.NORMAL)
-	var middle: Vector3 = _tree.foot + Vector3(0, 0.8, 0) if not _tree.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
+	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _tree.foot + Vector3(0, 0.8, 0) if not _tree.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
 	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 1.6 if _left <= 0.0 and _left > GONE * 0.5 else 4.0))
 	_layer.visible = _out > 0.0
@@ -355,6 +375,7 @@ func _forget() -> void:
 	_tree = {}
 	_area = null
 	_undo = {}
+	_asks = {}
 	_held = {}
 	_out = 0.0
 	tokens.clear()
@@ -379,6 +400,8 @@ func _what_stands() -> Rect2:
 	if not _tree.is_empty():  # As much of it as is beside the player. The rest may be off the top of the screen.
 		var low: Vector2 = game.view.unproject_position(_tree.foot)
 		return Rect2(low, Vector2.ZERO).expand(game.view.unproject_position(_tree.foot + Vector3(0, minf(_tree.high, 1.5), 0))).grow_individual(26, 0, 26, 8.0 + (Paper.pt(40) if _tree.has("fruit") else 0))
+	if not _asks.is_empty():
+		return Rect2(game.view.unproject_position(_asks.where.call()), Vector2.ZERO).grow_individual(26, 20, 26, 20)
 	if _bed:
 		var grows: Array = _bed.plant_at(_area.place, _id)
 		var mid: Vector3 = _bed.middle(_area.place, _id)
@@ -450,13 +473,13 @@ func _draw() -> void:
 		for word: Array in words:  # Whole on the screen, also at the edge and with large words.
 			var half: float = game.arrange._bold.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(word[2])).x * 0.5 + 8.0
 			word[0].x = clampf(word[0].x, half, maxf(half, _layer.get_viewport_rect().size.x - half))
-	elif not _bed and _tree.is_empty() and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
+	elif not _bed and _tree.is_empty() and _asks.is_empty() and _undo.is_empty() and (_area.patches.has(_id) or Wild.is_young(game.sim, _area.place, _id)):  # Whose it is: nobody's.
 		var kind := Wild.kind_of(game.sim, _area.place, _id)
 		var rect := _what_stands()
 		var top := Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(40), game.arrange._room().position.y - 20.0))
 		words = [[top, game.words.wild.grass if kind == Wild.GRASS else game.content.name_of(kind), 18],
 			[top + Vector2(0, Paper.pt(19)), _how_it_is(), 15]]
-	elif not _bed and _tree.is_empty() and _undo.is_empty() and not Outdoors.thing(game.sim, _area.place, _id).is_empty():
+	elif not _bed and _tree.is_empty() and _asks.is_empty() and _undo.is_empty() and not Outdoors.thing(game.sim, _area.place, _id).is_empty():
 		var rect := _what_stands()
 		words = [[Vector2(rect.get_center().x, maxf(rect.position.y - Paper.pt(24), game.arrange._room().position.y)), game.content.name_of(Outdoors.thing(game.sim, _area.place, _id).id), 18]]
 	game.arrange.draw_for(_layer, tokens.filter(func(t: Dictionary) -> bool: return t.at != Vector2.INF), words, _out)
@@ -501,7 +524,12 @@ func takes(event: InputEvent) -> bool:
 		return true
 	var i: int = _held.i
 	_held = {}
-	if i < tokens.size():
+	if i < tokens.size() and tokens[i].has("do"):
+		var what: Callable = tokens[i]["do"]
+		game.hud.hush()
+		_forget()
+		what.call()
+	elif i < tokens.size():
 		_act(tokens[i].kind)
 	return true
 

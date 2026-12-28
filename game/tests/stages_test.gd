@@ -117,9 +117,13 @@ func by_hand() -> void:
 	thing("rope_walk").look.done_utc = main.clock.now() - 1.0
 	await wait(1.5)
 	await picture("coils")
-	await tap_thing("rope_walk", Vector3(0, 0.8, 0))
-	await until(func() -> bool: return int(sim.state.bag.materials.get("rope", 0)) == 2, "the rope is taken")
+	await until(func() -> bool: return int(sim.state.bag.materials.get("rope", 0)) == 2, "the rope comes over by itself")
 	sim.state.bag.materials.merge({"fibre": 7, "planks": 1}, true)
+	await tap_thing("rope_walk", Vector3(0, 0.8, 0))
+	await until(func() -> bool: return yard.call() != null, "a touch opens it again")
+	await wait(0.6)
+	await tap_at(Vector2(195, 160))  # Out in the world, which closes it.
+	await until(func() -> bool: return yard.call() == null, "and it closes")
 	await build_on("rope_walk")
 	await wait(1.2)
 	await picture("tray")

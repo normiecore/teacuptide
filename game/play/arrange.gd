@@ -117,7 +117,8 @@ func step(dt: float) -> void:
 
 ## They were in the way when they lay there for as long as anybody could want them. They go by themselves after a few seconds.
 func _stays() -> float:
-	return maxf(3.0, STAYS + STAYS_EACH * tokens.size()) * maxf(1.0, Paper.text / Paper.NORMAL)
+	var least := 5.0 if tokens.any(func(t: Dictionary) -> bool: return t.kind == "back") else 3.0  # Undo and Put back go for good.
+	return maxf(least, STAYS + STAYS_EACH * tokens.size()) * maxf(1.0, Paper.text / Paper.NORMAL)
 
 
 ## Something else goes on, so they are gone at once. Otherwise they fade.

@@ -278,8 +278,10 @@ func large() -> void:
 	await picture("large_near")
 	main.view.zoom = 1.0
 	main.view.slide = Vector3.ZERO
+	main.arrange.resize(sim.state.home.items[1], "picture_frame")
+	check(sim.state.home.items[1].id == "picture_frame", "it can be small again")
 	await undo()
-	check(sim.state.home.items[1].id == "picture_frame", "and small again with Undo")
+	check(sim.state.home.items[1].id == "large_picture_frame", "and Undo takes that back")
 	await clear()
 
 

@@ -1157,7 +1157,9 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 			picture = pictures.get("gift:" + id)
 			called = Sayings.capital(game.content.plants.get(id, {}).get("gift", "something"))
 		"seed": picture = pictures.get("seed:" + id)
-		"potted": picture = _dug_up(id, game.sim.is_grown(MakeSpace.next_potted(game.sim, id)))
+		"potted":
+			var plant := MakeSpace.next_potted(game.sim, id)  # None, when it comes from a friend or has just been given.
+			picture = _dug_up(id, not plant.is_empty() and game.sim.is_grown(plant))
 		"dish":
 			picture = game.cooking.picture(id)
 			called = Kitchen.about(id).name
