@@ -213,10 +213,10 @@ var PAGES := {
 	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
 		main.sim.state.patterns_utc.erase("kiln")
 		main.cards.open("kiln"),
-	"ideas": func() -> void:  # The tray from the arrow at the end of the line at the top.
-		main.hud.note.shown = main.nipper._row(main.nipper.idea)  # It may not have slid in yet, and then there is nothing to unroll.
-		main.hud.note.there = 1.0
-		main._touch_note(GuideNote.MORE),
+	"ideas": func() -> void:
+		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
+		main.nipper._small_news.clear()
+		main.nipper.ask(),  # As a touch on him. One on the line goes there.
 	"build_on": func() -> void:
 		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
 		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}

@@ -394,7 +394,9 @@ func _row(of: Dictionary) -> Dictionary:
 			var step := Tasks.next_step(task) if Favours.all().has(task.id) else {}
 			var need: int = step.get("need", 0) if not step.is_empty() else int(of.need)
 			var have: int = step.get("have", 0) if not step.is_empty() else int(of.have)
-			out.next = game.words.mind.next.format({"step": next.left(1).to_lower() + next.substr(1)}) + (", %d of %d" % [have, need] if need > 0 else "")
+			out.next = game.words.mind.next.format({"step": next.left(1).to_lower() + next.substr(1)})
+			out.have = have
+			out.need = need
 	out.names = Names.spans(out.head, _names_in(of))
 	return out
 

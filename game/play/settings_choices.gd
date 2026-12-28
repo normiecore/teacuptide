@@ -49,7 +49,7 @@ func _on_settings(what: String) -> void:
 		game.set_light(what.get_slice(":", 1))
 		return
 	match what:
-		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "quests_low", "rate":
+		"sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "quests_low", "tucked", "rate":
 			var value: Variant = false
 			match what:
 				"sound": game.sound.on = not game.sound.on
@@ -68,10 +68,11 @@ func _on_settings(what: String) -> void:
 				"zoom": value = not game.option("zoom", false)
 				"hand": value = not game.hud.left_hand
 				"quests_low": value = not game.hud.note.low
+				"tucked": value = not game.hud.note.tucked
 				"rate": value = 60 if game.look.is_halved() else 30
 			game._keep_option(what, value)
 			game.apply_wishes()
-			open_settings(what in ["hand", "quests_low", "zoom", "rate"])
+			open_settings(what in ["hand", "quests_low", "tucked", "zoom", "rate"])
 		"volume":
 			open_volume()
 		"volume_heard":

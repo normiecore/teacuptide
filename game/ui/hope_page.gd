@@ -44,7 +44,7 @@ func _init(from: CrabPlay, safe: Vector2, first := {}, back := Callable()) -> vo
 	if not first.is_empty():
 		_unrolled = Quests.HOME if Quests.is_for_home(first) else str(first.id)
 		side = Tasks.HOME if first.place == Tasks.HOME else STORY
-	elif from.game.mode == from.game.Mode.HOME and from.game.sim.is_walking():
+	elif from.game.mode == from.game.Mode.HOME:
 		side = Tasks.HOME
 	super(from, "kinds", safe)
 	modulate.a = 0.0
@@ -224,13 +224,6 @@ func _lay(done: bool) -> void:
 	if not finished.is_empty() and _fold(_said().finished.format({"n": finished.size()}), "done"):
 		for task: Dictionary in finished:
 			_add(task)
-	if play.game.ideas_on:
-		var note: GuideNote = play.game.hud.note
-		_line()
-		var tuck := _bare(_said().line_back if note.tucked else play.game.words.note.tidy, func() -> void:
-			play.game.tuck_line(not note.tucked)
-			play.close_book())
-		_list.add_child(tuck)
 	_foot("", _back_to, _back_says)  # It finds its own place again.
 	if from > 0:
 		_scroll_to.call_deferred(from)
@@ -407,19 +400,6 @@ func _arrow(way: String) -> Control:
 	return arrow
 
 
-## A quiet line that does something.
-func _bare(text: String, action: Callable) -> Control:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size.y = 44
-	var l := _words(text, 17, Cloth.SOFT, false)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	return _whole_row(row, text, action)
-
-
 func _add(task: Dictionary) -> void:
 	_list.add_child(_task(task))
 	if _unrolled == task.id:
@@ -470,9 +450,14 @@ func _task(task: Dictionary) -> Control:
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	both.add_theme_constant_override("separation", -2)
-	both.add_child(_words(title, 21 if open else 20, CREAM, false))
+	var called := _words(title, 21 if open else 20, Color(CREAM, 0.72) if task.done else CREAM, false)
+	if task.done:
+		_cross_out(called)
+	both.add_child(called)
 	if small != "":
 		both.add_child(_words(small, 16, Cloth.SOFT, false))
+	if not open and not task.done and puzzle == "" and int(next.get("need", 0)) > 1 and int(next.have) > 0:
+		both.add_child(_bar(int(next.have), int(next.need)))
 	for l: Control in both.get_children():
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(both)
@@ -616,6 +601,17 @@ func _ask(id: String) -> void:
 	_bring_up.call_deferred()
 
 
+## A line through every line of it, for what is done.
+func _cross_out(l: Label) -> void:
+	l.draw.connect(func() -> void:
+		var points := l.get_theme_font_size("font_size")
+		var lines := NameMarks.paragraph(l.text, [], l.get_theme_font("font"), l.get_theme_font("font"), points, l.size.x)
+		var y := 0.0
+		for i in lines.get_line_count():
+			l.draw_rect(Rect2(0, y + lines.get_line_ascent(i) - points * 0.24, lines.get_line_width(i), 1.6), Color(CREAM, 0.72))
+			y += lines.get_line_size(i).y + l.get_theme_constant("line_spacing"))
+
+
 ## A ring that is empty until it is done, and what stands beside it.
 func _marked(done: bool, words: Control, more: Control = null) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -664,6 +660,8 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 	name.add_theme_font_override("font", Paper.font("Alegreya", 700))
 	name.add_theme_font_size_override("font_size", Paper.pt(19))
 	name.add_theme_color_override("font_color", Color(CREAM, 0.72) if step.done else CREAM)
+	if step.done:
+		_cross_out(name)
 	if action.is_valid():
 		name.dotted = true
 		name.names = [{"id": card, "from": 0, "to": step.text.length()}]

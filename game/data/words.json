@@ -1,5 +1,5 @@
 {
-  "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way", "tidy": "Show only the picture"},
+  "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
  "opens": {
   "title": "What opens it",
@@ -1338,7 +1338,6 @@
     "places": "Other places",
     "finished": "Finished ({n})",
     "what": "About {thing}",
-    "line_back": "Show the words again",
     "show": "Show me",
     "go": "Go to {place}",
     "keep": "Keep this in view",

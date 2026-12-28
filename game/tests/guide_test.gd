@@ -83,9 +83,10 @@ func tuck(path: String) -> void:
 	var said: String = main.hud.goal_text()
 	check(said != "" and not note.tucked, "an older home opens with the line showing")
 	sim.mark_seen("made")
-	await open_the_list(on_line())
-	await touch_line(main.words.note.tidy)
-	check(note.tucked and note.line_shows() == 0.0 and note.visible, "the end of the list tucks the line behind its picture")
+	main.choices._on_settings("tucked")
+	main.hud.close()
+	await wait(1.0)
+	check(note.tucked and note.line_shows() == 0.0 and note.visible, "Settings tucks the line behind its picture")
 	check(note.at(on_line()) == "", "and where it was, the world can be touched")
 	main.save()
 	main.queue_free()
@@ -93,8 +94,11 @@ func tuck(path: String) -> void:
 	await open(path)
 	check(main.hud.note.tucked, "it is still tucked away the next time")
 	await open_the_list(main.hud.note.middle())
-	await touch_line(main.words.mind.line_back)
-	check(not main.hud.note.tucked and main.hud.note.line_shows() == 1.0, "and the same line brings it back")
+	main.crabs.close_book()
+	main.choices._on_settings("tucked")
+	main.hud.close()
+	await wait(1.0)
+	check(not main.hud.note.tucked and main.hud.note.line_shows() == 1.0, "and the same choice brings it back")
 
 
 ## All of it: the steps of one under a touch, one kept in view, and the world behind it to close it.
@@ -126,7 +130,7 @@ func everything() -> void:
 ## Wherever the line is and however large its words are, it keeps clear of what stands round it.
 func large() -> void:
 	var note: GuideNote = main.hud.note
-	var row := {"key": "a", "text": "a", "head": "Bartle has forgotten what hot food smells like", "names": [], "kind": "meet", "have": 0, "need": 0, "place": "River Mouth", "next": "Next: cook three different things, 1 of 3", "face": ""}
+	var row := {"key": "a", "text": "a", "head": "Bartle has forgotten what hot food smells like", "names": [], "kind": "meet", "have": 1, "need": 3, "place": "River Mouth", "next": "Next: cook three different things", "face": ""}
 	for low: bool in [false, true]:
 		for left: bool in [false, true]:
 			for size: float in Paper.SIZES:

@@ -282,7 +282,6 @@ func _start(begin_again := false) -> void:
 		sound.set_loudness(part, float(option("loud_" + part.to_lower(), 1.0)))
 	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
-	hud.note.tucked = option("tucked", false)
 	apply_wishes()
 	ashore.reset()
 	chill.place()
@@ -358,6 +357,7 @@ func apply_wishes() -> void:
 	FolkHabits.still = view.still
 	hud.left_hand = option("hand", false)
 	hud.note.low = option("quests_low", false)
+	hud.note.tucked = option("tucked", false)
 	look.want(int(option("rate", 0)))
 	hud._layout()
 	if Paper.text != text_size():
@@ -1458,12 +1458,6 @@ func _one_touch() -> void:
 
 
 ## The line for what is at hand goes behind its picture, or comes out again.
-func tuck_line(away: bool) -> void:
-	hud.note.tucked = away
-	_keep_option("tucked", away)
-	sound.effect("page", 1.2 if away else 1.0, 0.5)
-
-
 func _keep_option(what: String, value: Variant) -> void:
 	if not sim.state.has("options"):
 		sim.state.options = {}

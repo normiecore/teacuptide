@@ -8,7 +8,7 @@ extends Control
 
 const R := 23.0
 const LEFT := 12.0
-const PIPS := 8  ## Up to this many are shown as dots, and beyond that in figures.
+const BAR := 92.0  ## How long the bar is that shows how far along something is.
 const BASKET := 104.0  ## What the satchel takes up at the foot of the screen.
 
 const PLACE := 13
@@ -89,9 +89,16 @@ func _high() -> float:
 
 
 func _under_high() -> float:
-	if _says_under() != "":
-		return _under.get_size().y + 1.0
-	return 14.0 if int(shown.get("need", 0)) > 0 else 0.0
+	return (_under.get_size().y + 1.0 if _says_under() != "" else 0.0) + (_bar_high() if _is_begun() else 0.0)
+
+
+## Something counted that has been begun. Before that there is nothing to show, and the words say how many it takes.
+func _is_begun() -> bool:
+	return int(shown.get("need", 0)) > 1 and int(shown.get("have", 0)) > 0
+
+
+func _bar_high() -> float:
+	return Paper.pt(PLACE) + 4.0
 
 
 func _says_under() -> String:
@@ -192,8 +199,9 @@ func _draw() -> void:
 	if _says_under() != "":
 		_under.draw_outline(get_canvas_item(), Vector2(x, y), 5, Color(edge, 0.6 * clear))
 		_under.draw(get_canvas_item(), Vector2(x, y), Color(ink, clear))
-	else:
-		_draw_pips(Vector2(x, y + 3.0), clear)
+		y += _under.get_size().y + 1.0
+	if _is_begun():
+		_draw_bar(Vector2(x, y + _bar_high() * 0.5 + 1.0), clear)
 
 
 func _write(says: String, at_: Vector2, points: int, clear: float) -> void:
@@ -208,14 +216,10 @@ func _mark(what: String, p: Vector2, r: float, clear: float) -> void:
 	Glyphs.mark(self, what, p, r, Color(ink, clear), edge)
 
 
-func _draw_pips(p: Vector2, clear: float) -> void:
-	var need := int(shown.get("need", 0))
-	if need <= 0:
-		return
-	if need > PIPS:
-		_write("%d of %d" % [shown.have, need], p + Vector2(0, 10), Paper.pt(PLACE), clear)
-		return
-	for i in need:
-		var c := p + Vector2(5.0 + i * 14.0, 5.0)
-		Glyphs.put(self, "dot", c, 0.28, Color(edge, 0.55 * clear))
-		Glyphs.put(self, "dot" if i < int(shown.have) else "ring", c, 0.20, Color(ink, clear))
+func _draw_bar(p: Vector2, clear: float) -> void:
+	var have := int(shown.have)
+	var need := int(shown.need)
+	draw_style_box(Paper.box(Color(edge, 0.55 * clear), 5), Rect2(p + Vector2(-1.5, -5.0), Vector2(BAR + 3.0, 10.0)))
+	draw_style_box(Paper.box(Color(ink, 0.30 * clear), 4), Rect2(p + Vector2(0, -3.5), Vector2(BAR, 7.0)))
+	draw_style_box(Paper.box(Color(Cloth.THREAD, clear), 4), Rect2(p + Vector2(0, -3.5), Vector2(maxf(7.0, BAR * minf(1.0, float(have) / need)), 7.0)))
+	_write("%d of %d" % [have, need], p + Vector2(BAR + 8.0, Paper.pt(PLACE) * 0.34), Paper.pt(PLACE), clear)
