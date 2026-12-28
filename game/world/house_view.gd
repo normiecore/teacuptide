@@ -137,6 +137,28 @@ func hit(origin: Vector3, ray: Vector3) -> Array:
 	return best
 
 
+## The floors of houses that `meets` says are in the way of a closer view of something at `at`, in the home's own space. Not the
+## house that is in: its near walls are gone already.
+func in_the_way(at: Vector3, meets: Callable) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	var gone := {}
+	for g: Dictionary in _groups.values():
+		var here := false
+		var met := false
+		for t: Vector2i in g.tiles:
+			var middle := Home.at(t, "")
+			here = here or absf(at.x - middle.x) <= 0.5 and absf(at.z - middle.z) <= 0.5
+			met = met or meets.call(AABB(Vector3(middle.x - 0.5, g.top, middle.z - 0.5), Vector3(1, ClearWay.HIGH, 1)).grow(ClearWay.EAVES))
+		if met and not here and g.shown == WHOLE:
+			out.append(g.node)
+			for t: Vector2i in g.tiles:
+				gone[House.down(t)] = true
+	for g: Dictionary in _groups.values():  # No storey is left in the air.
+		if g.up and g.node not in out and g.tiles.any(func(t: Vector2i) -> bool: return gone.has(House.down(t))):
+			out.append(g.node)
+	return out
+
+
 ## The tiles of the floor this one is on, if that is closed.
 func shut_round(tile: Vector2i) -> Array:
 	for g: Dictionary in _groups.values():

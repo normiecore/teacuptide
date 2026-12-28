@@ -65,7 +65,7 @@ func open(on: Dictionary) -> void:
 	_anchor.global_transform = node.global_transform.orthonormalized()
 	var frame: Array = FRAMES[on.id]
 	var front := _anchor.global_basis.z
-	game.close.look_at_thing(_anchor, frame[2], {"front": atan2(front.x, front.z) if on.id not in Shelf.TABLES else INF, "pitch": frame[0], "high": frame[1], "low": LOW}, _stays)
+	game.close.look_at_thing(_anchor, frame[2], {"front": atan2(front.x, front.z) if on.id not in Shelf.TABLES else INF, "pitch": frame[0], "high": frame[1], "low": LOW, "keeps": [_uid], "first": true}, _stays)
 	_say_what()
 
 

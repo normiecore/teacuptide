@@ -102,6 +102,14 @@ static func put(on: CanvasItem, what: String, at: Vector2, scale := 1.0, color :
 		on.draw_texture_rect_region(sheet, Rect2(at - Vector2.ONE * CELL * 0.5 * scale, Vector2.ONE * CELL * scale), _place[what], color)
 
 
+## A round spot with a soft edge. Many of these cost one drawing together, where draw_circle takes one or two for each.
+static func dot(on: CanvasItem, at: Vector2, r: float, color: Color) -> void:
+	if sheet:
+		put(on, "dot", at, r / 20.0, color)
+	else:
+		on.draw_circle(at, r, color, true, -1.0, true)
+
+
 ## A glazed button with what stands for a kind of idea on it. "mind" is for all of them together.
 static func button(on: CanvasItem, what: String, at: Vector2, r: float, faint := 1.0) -> void:
 	put(on, "button:" + what, at, r / 20.0, Color(1, 1, 1, faint))

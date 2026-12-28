@@ -12,7 +12,8 @@ page is not about it.
 
 ## Next build
 
-- Some groundwork you won't notice.
+- Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
+- Speech bubbles hold still.
 
 ## 20261227.1215
 

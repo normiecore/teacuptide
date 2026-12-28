@@ -3,13 +3,12 @@ extends HomeSet
 ## potter's wheel the player shapes a pot of their own. The rules for pots are in core/pottery.gd, the page in play/potting.gd.
 
 const Models := preload("res://look/models/home/craft.gd")
-const NEAR := 2.15  ## Metres from the camera to the clay.
 const SPIN := 5.5  ## Radians a second.
 const PAINTING := 2.0  ## Seconds.
 const WEAVING := 0.75
 const FIND := Vector3(-0.13, 0, 0.02)  ## From where things are made, to where something from the sea lies: clear of the boat.
 const PLATES := Vector3(-0.15, 0, 0.02)  ## The same for the tray with a broken plate.
-const FIND_FAR := 2.3
+const SEEN := {"make": [2.4, 0.34], "find": [1.9, 0.30], "clay": [1.8, 0.30], "loom": [4.6, 0.30]}  ## How much of the world each is seen with, from top to bottom, and how far down it looks.
 const FIND_AIM := 0.10
 
 var potting: Potting
@@ -33,11 +32,8 @@ var _extra: MeshInstance3D  ## Handles, lids and lines on the clay.
 var _heard := 0.0
 var _seated := false
 var _redraw := false
-var _was := {}  ## How the view was before it came in close.
-var _back := {}  ## What it last went back to. It may still be on its way.
-var _aim := Vector3.ZERO  ## What the view is in close to, a point of the thing.
+var _tilted := 0.0  ## How far down the clay is looked at.
 var _slowing := {}  ## Wheels nobody is at any more, uid to how fast they still go.
-var _hidden := []  ## What would stand between the camera and the clay.
 var _web := {}  ## The loom being worked at.
 var _rows := 0.0  ## How much of the newest stripe there is.
 var _weaving := false
@@ -160,38 +156,11 @@ func _hum(name: String) -> void:
 # --- The view -----------------------------------------------------------------------------------------------------
 
 
-## Brings the view in to a point of a thing, seen from `side` of straight ahead of it. _go_back() undoes it.
-func _come_close(thing: Dictionary, at: Vector3, far: float, side: float, pitch: float) -> void:
-	var view: View = game.view
-	if _was.is_empty():
-		_was = {"zoom": view.zoom, "tilt": view.tilt, "turn": view.turn, "slide": Vector3.ZERO}
-		if _back.has("turn") and view._easing and view._easing.is_valid():
-			_was = _back
-	var node := node_of(thing)
-	var ahead := node.global_basis.z
-	var shot: Dictionary = View.SHOTS[game.rooms.shot()]
-	var to: float = atan2(ahead.x, ahead.z) + side - game.crab.yaw() - shot.yaw
-	view.ease_to({"zoom": far / shot.distance, "tilt": pitch - shot.pitch, "turn": view.turn + wrapf(to - view.turn, -PI, PI)}, 0.7)
-	_aim = node.to_local(at)
-
-
-## The view circles the player, who may still be on the way to the seat, so the point aimed at is worked out every frame.
-func _keep_aim(thing: Dictionary, dt: float) -> void:
-	var to: Vector3 = node_of(thing).to_global(_aim) - game.person.global_position - Vector3(0, 0.75 if game.rooms.on() else 0.4, 0)
-	game.view.slide = game.view.slide.lerp(to, 1.0 - exp(-dt * 7.0))
-
-
-func _go_back() -> void:
-	if _was.is_empty():
-		return
-	if game.mode == game.Mode.HOME:  # Even if it looks at a whale just now, or it would be this close again afterwards.
-		if game.view.shot == "close":  # What has changed is shown from where it can be seen.
-			_was.erase("turn")
-		else:
-			_was.turn = game.view.turn + wrapf(_was.turn - game.view.turn, -PI, PI)
-		game.view.ease_to(_was, 0.7)
-		_back = _was
-	_was = {}
+## Brings the view in to some work, `at` in the world, as whoever does it sees it. See CloseUp.work_at.
+func _look_at_work(thing: Dictionary, at: Vector3, seen: Array, stays: Callable, more := {}) -> void:
+	var how := {"high": seen[0], "pitch": seen[1], "keeps": [int(thing.uid)]}
+	how.merge(more, true)
+	game.close.work_at(node_of(thing), at, game.person.global_position, how, stays)
 
 
 # --- The wheel ----------------------------------------------------------------------------------------------------
@@ -243,8 +212,8 @@ func _begin(uid: int) -> void:
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	game.hud.show_page(potting)
+	_tilted = INF
 	_see_clay()
-	_clear_the_way(wheel, Models.HEAD, 0.42)
 
 
 ## The fires as kinds of their own at the wheel, once there is any mixing. Without one at home the fire ring is still shown,
@@ -268,7 +237,12 @@ func _round_the_clay(phi: float) -> float:
 
 ## A plate is seen from higher up, or the pattern on it wouldn't show.
 func _see_clay() -> void:
-	_come_close(_pot, node_of(_pot).to_global(Models.HEAD + Vector3(0, 0.02, 0)), NEAR, 0.42, potting.tilt())
+	if _tilted == potting.tilt():
+		return
+	_tilted = potting.tilt()
+	var node := node_of(_pot)
+	var seat := -node.global_basis.x  # They may still be on the way to it.
+	_look_at_work(_pot, node.to_global(Models.HEAD + Vector3(0, 0.02, 0)), [SEEN.clay[0], _tilted], func() -> bool: return potting != null, {"front": atan2(seat.x, seat.z)})
 
 
 ## The small pictures of what can go on the clay, one at a time while they shape it.
@@ -288,22 +262,6 @@ func _paint_wares() -> void:
 		if not is_instance_valid(page):
 			return
 		await Thumbs.add_ware(game.hud.thumbs, game.look, game, id)
-
-
-## Whatever stands where the camera is going, and what is right in front of it, waits out of the picture.
-func _clear_the_way(wheel: Dictionary, at: Vector3, side: float) -> void:
-	var node := node_of(wheel)
-	var from := node.position + node.basis.orthonormalized() * at
-	var way := (node.basis.orthonormalized() * Vector3(sin(side), 0, cos(side))).normalized()
-	for uid: int in game.home.things:
-		if uid == int(wheel.uid) or not game.home.things[uid].visible or game.content.is_ground(game.sim.by_uid(uid).get("id", "")):
-			continue
-		var to: Vector3 = game.home.things[uid].position - from
-		to.y = 0.0
-		var along := to.dot(way)
-		if along > 0.45 and along < NEAR + 1.2 and (to - way * along).length() < 1.25:
-			_hidden.append(uid)
-			game.home.show_thing(uid, false)
 
 
 func _says_what() -> void:
@@ -330,13 +288,12 @@ func _turn_wheel(dt: float) -> void:
 	var node := node_of(_pot)
 	var on := is_on(_pot)
 	_seated = _seated or on
-	if node == null or not is_instance_valid(potting) or _seated and not on or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:  # Called away.
+	if node == null or not is_instance_valid(potting) or _seated and not on or not game.close.is_at_work() or game.mode != game.Mode.HOME:  # Called away.
 		_leave()
 		return
 	var head: Node3D = part_of(_pot, "head")
 	if head == null:
 		return
-	_keep_aim(_pot, dt)
 	if potting.tool == "":
 		_hum("wheel")
 	_whirl = lerpf(_whirl, SPIN if potting.tool == "" else 0.0, 1.0 - exp(-dt * (3.0 if potting.tool == "" else 9.0)))  # It stands still to be drawn on.
@@ -428,41 +385,29 @@ func _leave() -> void:
 			game.sim.mark_seen("potted")
 	_slowing[int(wheel.uid)] = _whirl
 	_whirl = 0.0
-	_show_the_way()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
 	if not _seated or game.person.action == "sit":  # Or they would still sit down.
 		game.walker.stop()
-	_go_back()
-
-
-func _show_the_way() -> void:
-	for uid: int in _hidden:
-		if game.home.things.has(uid):
-			game.home.show_thing(uid, true)
-	_hidden.clear()
+	game.close.stop_work()
 
 
 # --- The bench ----------------------------------------------------------------------------------------------------
 
 
-## The bench is seen from the side the player is not on, so that they look up from their work.
 func _to_bench(uid: int) -> void:
 	var bench: Dictionary = game.sim.by_uid(uid)
 	if bench.is_empty() or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
 		return
 	_bench = bench
-	_side = 0.30 if node_of(bench).to_local(game.person.global_position).z < 0.35 else PI - 0.30
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
 	if SeaFinds.in_bag(game.sim):
-		_side = _beside_the_face()
 		_to_find()
 	else:
 		_to_make()
-	_clear_the_way(bench, Models.BENCH, _side)
 
 
 ## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
@@ -474,39 +419,12 @@ func _jobs() -> BenchJobs:
 	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 
 
-## A little to one side or the other, wherever neither of the big crab's eyes is right behind what lies there. Where there is
-## a choice, they are to the right of it.
-func _beside_the_face() -> float:
-	var node := node_of(_bench)
-	var at := node.to_global(Models.BENCH + FIND)
-	var best := _side
-	var most := -INF
-	for lean: float in [0.30, 0.0, -0.30, 0.48, -0.48]:
-		var side := lean if absf(_side) < PI * 0.5 else PI - lean
-		var out := (node.global_basis * Vector3(sin(side), 0, cos(side))).normalized()
-		var near := INF
-		for i in 2:
-			var to: Vector3 = game.crab.eye(i) - (at + out * FIND_FAR)
-			var off := atan2(to.dot(out.rotated(Vector3.UP, PI * 0.5)), to.dot(-out))  # From the middle of the picture, more to the right.
-			near = minf(near, absf(off) + (0.08 if off > 0.0 else 0.0))
-		near = minf(near, 0.45)
-		if near > most + 0.03:
-			most = near
-			best = side
-	return best
-
-
 ## A plate is mended with the tray stood on the bench: the same page and the same plate as at the tray in the garden.
 func _to_plate() -> void:
 	var bench := _bench
 	var from_front := absf(_side) < PI * 0.5
-	var was := _was
 	used(bench)
 	_leave_bench()
-	if game.view._easing:
-		game.view._easing.kill()
-	for what: String in was:  # The view that is come back to afterwards is the garden's, and not the one from close by.
-		game.view.set(what, was[what])
 	game.pastimes.named("mending").start_at(int(bench.uid), Models.BENCH + PLATES, 0.0 if from_front else PI)
 
 
@@ -531,8 +449,15 @@ func _to_job(job: String) -> void:
 	(making if making else cleaning).set("_shown", 1.0)  # The tray doesn't come up a second time.
 
 
+func _see_bench(at: Vector3, seen: Array) -> void:
+	var node := node_of(_bench)
+	_look_at_work(_bench, node.to_global(Models.BENCH + at), seen, func() -> bool: return making != null or cleaning != null)
+	_side = game.close.side_of(node)
+
+
 ## Whatever came out of the sea lies on the bench, to be cleaned and mended.
 func _to_find() -> void:
+	_see_bench(FIND + Vector3(0, FIND_AIM, 0), SEEN.find)
 	var stage := CleaningStage.new(game, SeaFinds.lump(game.sim), _side)
 	stage.position = Models.BENCH + FIND
 	node_of(_bench).add_child(stage)
@@ -547,13 +472,12 @@ func _to_find() -> void:
 		if game.hands.take_out("stored", thing.id):
 			game.arrange.put_near(-1))
 	game.hud.show_page(cleaning)
-	_come_close(_bench, stage.global_position + Vector3(0, FIND_AIM, 0), FIND_FAR, _side, 0.30)
 
 
 func _to_make(job := "") -> void:
 	var bench := _bench
 	var node := node_of(bench)
-	var side := _side
+	_see_bench(Vector3(0, 0.16, 0), SEEN.make)
 	var kept: Variant = own(bench, "last")
 	var offers := {}
 	for each: String in Workshop.jobs(game.sim):
@@ -578,12 +502,11 @@ func _to_make(job := "") -> void:
 	_piece = Node3D.new()
 	node.add_child(_piece)
 	_piece.position = Models.BENCH
-	_turned = side + 0.35  # Its front to the player, whichever side that is.
+	_turned = _side + 0.35  # Its front to the player, whichever side that is.
 	_piece.rotation.y = _turned
 	_on_bench(false)
 	making.help = game.content.said.workshop["job_" + making.job]
 	game.hud.show_page(making)
-	_come_close(bench, node.to_global(Models.BENCH + Vector3(0, 0.16, 0)), 2.9, side, 0.34)
 
 
 ## What it looks like so far. `anew` when the player has just changed something.
@@ -615,10 +538,9 @@ func _on_bench(anew: bool) -> void:
 
 func _at_bench(dt: float) -> void:
 	var node := node_of(_bench)
-	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME:
+	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or not game.close.is_at_work() or game.mode != game.Mode.HOME:
 		_leave_bench()
 		return
-	_keep_aim(_bench, dt)
 	if making:
 		_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
 	var to: Vector3 = node.global_position - game.person.global_position
@@ -709,10 +631,9 @@ func _put_page_away() -> void:
 func _leave_bench() -> void:
 	_put_page_away()
 	_bench = {}
-	_show_the_way()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
-	_go_back()
+	game.close.stop_work()
 
 
 ## Off the wheel and into the satchel.
@@ -846,14 +767,15 @@ func put_away(thing: Dictionary) -> void:
 # --- The loom -----------------------------------------------------------------------------------------------------
 
 
-## To one end of it if there is room, so as not to stand in front of the cloth.
+## Up to the front of it, where the cloth is made, or to wherever there is room.
 func _to_loom(loom: Dictionary) -> void:
-	var own_cells: Array = game.sim.own_cells(loom.id, Sim.tile_of(loom), int(loom.turn))
-	var along: Vector2i = own_cells[1] - own_cells[0]
-	var ends: Array[Vector2i] = []
-	for tile: Vector2i in [own_cells[0] - along, own_cells[1] + along]:
-		if game.open_at_home(tile) and game.home.can_cross(tile, along if tile == own_cells[0] - along else -along) and game.sim.terrace_of(tile) == game.sim.terrace_of(own_cells[0]):
-			ends.append(tile)
+	var ahead := node_of(loom).basis.z
+	var way := Vector2i(roundi(ahead.x), roundi(ahead.z))
+	var before: Array[Vector2i] = []
+	for cell: Vector2i in game.sim.own_cells(loom.id, Sim.tile_of(loom), int(loom.turn)):
+		var tile := cell + way
+		if game.open_at_home(tile) and game.home.can_cross(tile, -way) and game.sim.terrace_of(tile) == game.sim.terrace_of(cell):
+			before.append(tile)
 	var at_loom := func() -> void:
 		var node := node_of(loom)
 		if still(loom).is_empty() or node == null:
@@ -863,14 +785,15 @@ func _to_loom(loom: Dictionary) -> void:
 		_filling = -1
 		_web = loom
 		_rows = 1.0
-		_come_close(loom, node.to_global(Vector3(0, 0.62, 0)), 5.6, 0.22, 0.30)
 		lay_out()
+		var front := node.global_basis.z
+		_look_at_work(loom, node.to_global(Vector3(0, 0.62, 0)), SEEN.loom, func() -> bool: return not _web.is_empty(), {"front": atan2(front.x, front.z), "low": 0.36})
 		if Models.stripes_of(loom.get("look")).is_empty() and not game.sim.seen("wove"):
 			say("weave")
-	if ends.is_empty() or game.walker.tile not in ends and game.walker.find_path(game.walker.tile, {ends[0]: true, ends[-1]: true}).is_empty():
+	if before.is_empty() or game.walker.tile not in before and game.walker.find_path(game.walker.tile, {before[0]: true, before[-1]: true}).is_empty():
 		go_to(loom, at_loom, false)
 	else:
-		game.walker.go(ends, false, at_loom)
+		game.walker.go(before, false, at_loom)
 
 
 func fill(cloth: Cloth) -> void:
@@ -1013,7 +936,6 @@ func _weave(dt: float) -> void:
 	if node == null or not game.hud.cloth.open or game.satchel.mode != "home:" + set_name:
 		_step_back()
 		return
-	_keep_aim(_web, dt)
 	if not _weaving:
 		return
 	_hum("weave")
@@ -1046,7 +968,7 @@ func _step_back() -> void:
 	_web = {}
 	if game.person.action == "stir":
 		game.person.action = ""
-	_go_back()
+	game.close.stop_work()
 
 
 # --- The easel ----------------------------------------------------------------------------------------------------
