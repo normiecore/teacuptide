@@ -94,20 +94,29 @@ func _name_of(who: String) -> String:
 	return Sayings.capital(game.crabs.rules.name_of(pal.c) if pal != null else Kin.called(_animal(who)))
 
 
+## In the middle of a sentence: "the biscuit crab" until it has a name.
+func _called(who: String) -> String:
+	var pal := _crab(who)
+	if pal == null:
+		return Kin.called(_animal(who))
+	return pal.c.name if pal.c.name != "" else "the " + (game.crabs.rules.name_of(pal.c) as String).to_lower()
+
+
 func open_for(who: String) -> void:
 	if not could_feed(who):
 		_gone(who)
 		return
 	if not has_for(who):
-		game.hud.say((game.words.giving.none as String).format({"name": _name_of(who)}), 5.0)
+		game.hud.say((game.words.giving.none as String).format({"name": _called(who)}), 5.0)
 		return
 	whom = who
 	game.satchel.open(FOOD)
-	game.hud.say((game.words.giving.what as String).format({"name": _name_of(who)}), 5.0)
+	game.hud.say((game.words.giving.what as String).format({"name": _called(who)}), 5.0)
 	game.holding.keep_in_sight(func() -> Vector3: return _middle_of(who) if game.satchel.mode == FOOD else Vector3.INF)
 
 
-func fill_food(_cloth: Cloth) -> void:
+func fill_food(cloth: Cloth) -> void:
+	cloth.piles = []  # It takes no wood.
 	for id: String in _food_for(whom):
 		game.satchel.add_gift(id)
 

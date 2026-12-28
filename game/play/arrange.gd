@@ -15,7 +15,7 @@ const STAYS_EACH := 0.35  ## so much more for each of them, because it has to be
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else,
 const ROLL := 10.0  ## and how far past its rim it may come all the same.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Make the bed", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
 	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
@@ -25,7 +25,7 @@ const AWAY := -7  ## Instead of a uid: the place where something stood until it 
 const AWAY_FOR := 9.0  ## Seconds that stays if it is something new to do,
 const UNDO_FOR := 5.0  ## and if it is Undo, as beside everything else. Longer with larger words.
 const BESIDE := -8  ## Instead of a uid: somebody or somewhere that has buttons beside it for a while. See lay_beside.
-const ASKED_FOR := 8.0  ## Seconds those stay that a finger was held down for.
+const ASKED_FOR := 5.0  ## Seconds those stay that a finger was held down for.
 const TALKED := 1.5  ## And those beside somebody, once they have finished talking.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
@@ -1229,6 +1229,8 @@ func put_near(into := -1) -> void:
 			job.turn = one[1]
 	var found: bool = job.tile != null
 	game.hands.let_go()
+	if found and at_aim != null:
+		game.hud.say(game.words.hints.hold_beside, 4.0)
 	if found and ready() and not job.get("fresh", false) and not game.sim.seen("placed_2"):
 		game.sim.mark_seen("placed_2" if game.sim.seen("placed_1") else "placed_1")
 		game.hud.say(game.words.hints.hold_to_move, 4.5)

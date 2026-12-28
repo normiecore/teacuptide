@@ -1398,6 +1398,9 @@ func _touch(event: InputEvent) -> void:
 		cloth.glide = 0.0
 		_flick = 0.0
 		_pull = cloth.at_point(event.position)
+		var next := _next_seed() if event.position.y < cloth.position.y else {}
+		if not next.is_empty():
+			game.holding.press_next(event.position, next.kind, next.id)
 		_on_act = cloth.act_has(event.position)
 		cloth.act_held = _on_act
 		_on_more = cloth.more_at(event.position) if not _on_act else ""
@@ -1422,6 +1425,7 @@ func _touch(event: InputEvent) -> void:
 		_slid_at = game.time()
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
+			game.holding.unpress()
 			cloth.page_held = -1
 			cloth.chips.held = -1
 			cloth.brew.held = -1
@@ -1596,7 +1600,25 @@ func _hold_nothing() -> void:
 	cloth.touched = false
 
 
+## The seed or dug up plant that is chosen, or {}.
+func _next_seed() -> Dictionary:
+	if mode != "":
+		return {}
+	for t: Dictionary in game.hud.cloth.things:
+		if _key(t) == _chosen and t.kind in ["seed", "potted"]:
+			return t
+	return {}
+
+
+## A hold has done what this finger was for. Letting go does nothing more.
+func spend_finger() -> void:
+	_moved = true
+	_spent = true
+	_pull = -1
+
+
 func _let_go() -> void:
+	game.holding.unpress()
 	_on_act = false
 	_on_more = ""
 	_on_brew = -1

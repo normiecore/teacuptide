@@ -46,13 +46,21 @@ func press(at: Vector2) -> bool:
 	return true
 
 
+## The same while the seeds are out for the next one: held, a bare square gets that one, with the tray still open.
+func press_next(at: Vector2, kind: String, id: String) -> void:
+	_press = {}
+	var tile: Variant = bare_at(at, true)
+	if tile != null and game.sim.can_plant(tile, -1, id):
+		_press = {"tile": tile, "for": 0.0, "next": {"kind": kind, "id": id}}
+
+
 func unpress() -> void:
 	_press = {}
 
 
 ## The bare square that is touched, or null.
-func bare_at(at: Vector2) -> Variant:
-	if game.mode != game.Mode.HOME or not game.arrange.ready() or game.travel.seated or game.crabs.busy() or not lies_open():
+func bare_at(at: Vector2, over_tray := false) -> Variant:
+	if game.mode != game.Mode.HOME or not game.arrange.ready() or game.travel.seated or game.crabs.busy() or not over_tray and not lies_open():
 		return null
 	var thing: Dictionary = game.hands.thing_at(at)
 	if game.hands.is_on_it() or not thing.is_empty() and game.hands.gap_to_thing < CLEAR:
@@ -82,8 +90,13 @@ func is_bare(tile: Vector2i) -> bool:
 
 ## Whether a finger is on somebody and not on the ground they stand on.
 func _somebody_at(at: Vector2) -> bool:
-	if not game.rooms.on() and game.crabs.is_touched(at, CLEAR):
-		return true
+	if not game.rooms.on():
+		if game.crabs.is_on_one(at) or game.residents.is_touched(at, CLEAR):
+			return true
+		if game.home.animals.values().any(func(one: Node3D) -> bool: return one.visible and game.screen_gap(game.home.animal_middle(game.home.animals.find_key(one)), at) < CLEAR):
+			return true
+		if game.home.bartle and game.screen_gap(game.home.bartle.global_position + Vector3(0, 0.7, 0), at) < 24.0:
+			return true
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.9, 0), at) < 24.0:
 		return true
 	if game.nipper.body.is_visible_in_tree() and game.screen_gap(game.nipper.head(), at) < CLEAR:
@@ -121,16 +134,35 @@ func lose_finger() -> void:
 
 func step(dt: float) -> void:
 	if not _press.is_empty():
-		if game.fingers_down() != 1 or not lies_open():
+		if _press.has("next"):
+			_step_next(dt)
+		elif game.fingers_down() != 1 or not lies_open():
 			_press = {}
 		else:
-			_press.for += minf(dt, 0.05)  # One slow frame is no hold.
+			_press.for += minf(dt, 0.1)  # One slow frame is no hold.
 			if _press.for >= LONG:
 				open(_press.tile, game._touches.keys()[0])
 	if aim != null and not game.hud.cloth.open and not game.hands.busy():
 		aim = null
 	_step_light(dt)
 	_step_sight(dt)
+
+
+func _step_next(dt: float) -> void:
+	if not game.hud.cloth.open or game.hands.busy():
+		_press = {}
+		return
+	_press.for += minf(dt, 0.1)
+	if _press.for < LONG:
+		return
+	var press := _press
+	_press = {}
+	game.satchel.spend_finger()
+	game.buzz(0.4)
+	if game.sim.can_plant(press.tile, -1, press.next.id):
+		_from_above(press.tile)
+		if game.hands.take_out(press.next.kind, press.next.id):
+			_let_go_on([press.tile, 0])
 
 
 ## The buttons for one square.
@@ -287,8 +319,6 @@ func _open_tray(mode: String, tile: Vector2i) -> void:
 	if not game.hud.cloth.open:
 		aim = null
 	else:
-		if mode in [PLACE, GROUND]:
-			game.hud.say(game.words.hints["hold_" + mode], 4.0)
 		keep_in_sight(func() -> Vector3: return game.home.to_global(game.home.tile_middle(tile)) if aim == tile else Vector3.INF)
 
 
@@ -296,6 +326,7 @@ func fill(mode: String, cloth: Cloth) -> void:
 	if aim == null:
 		return
 	if mode == PLACE:
+		cloth.piles = []  # It takes no wood.
 		var piles := _to_place(aim)
 		for key: String in piles:
 			_add_stored(cloth, key, piles[key])

@@ -984,12 +984,12 @@ func step(dt: float) -> void:
 # --- Dressing one of them from its page, or from a talk ---------------------------------------------------------------
 
 
-## Lays out everything that would fit somebody, by their key.
 ## Whether to offer that beside an animal that was touched: once anybody has made clothes here, and for whoever can wear some.
 func could_dress(who: String) -> bool:
 	return not game.rooms.on() and _middle_of(who) != Vector3.INF and (game.sim.seen("sewed") or not Wardrobe.items(game.sim).is_empty()) and not _known(who).slots.is_empty()
 
 
+## Lays out everything that would fit somebody, by their key.
 func dress_up(who: String) -> void:
 	whose = _known(who)
 	game.hud.close()

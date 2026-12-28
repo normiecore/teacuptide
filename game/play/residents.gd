@@ -115,6 +115,12 @@ func tap_home(at: Vector2) -> bool:
 	return _tap(at, minf(minf(NEAR, on_you), game.hands.gap_to_thing - 12.0))
 
 
+## Whether a finger is on one of them.
+func is_touched(at: Vector2, within: float) -> bool:
+	var here := line()
+	return here != null and here.is_visible_in_tree() and _touched(here, at, within) != ""
+
+
 func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	var here := line()
 	if here == null or not here.is_visible_in_tree():

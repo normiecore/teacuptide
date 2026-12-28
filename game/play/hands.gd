@@ -1074,10 +1074,12 @@ func _use_small(job: Dictionary, at: Vector2) -> bool:
 		return true
 	if job.how == "dye":
 		return game.dressing.drop_dye(job.id, at) or game.arrange.dye_at(job.id, [at, finger])
-	if job.how == "gift" and game.crabs.fed(job.id, at, finger):
-		return true
-	if job.how == "gift" and game.kin.fed(job.id, at, finger):
-		return true
+	if job.how == "gift":  # Whoever is nearer gets it, small crab or not.
+		var first: Array = [game.crabs, game.kin]
+		if game.kin.gap_to(at, finger) < game.crabs.gap_to(at, finger):
+			first.reverse()
+		if first.any(func(whose: Node) -> bool: return whose.fed(job.id, at, finger)):
+			return true
 	if game.mode != game.Mode.HOME:
 		return false
 	for where: Vector2 in [at, finger]:

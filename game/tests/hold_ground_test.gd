@@ -6,7 +6,7 @@ extends "res://tests/undo_play_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["the_four_buttons", "plant_on_the_spot", "place_on_the_spot", "make_on_the_spot", "ground_on_the_spot", "sliding_onto_a_button",
-				"a_tap_and_a_drag_are_as_before", "not_on_things", "feed_and_dress_a_crab", "feed_an_animal", "fade_into_each_other", "undo_only_while_it_can"]))
+				"a_tap_and_a_drag_are_as_before", "not_on_things", "feed_and_dress_a_crab", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
 
 
 func kinds() -> Array:
@@ -78,6 +78,9 @@ func case_plant_on_the_spot() -> void:
 	check(main.arrange._out == 0.0, "nothing lies beside what was only just planted")
 	await wait(1.0)
 	await picture("hold_planted")
+	await hold(ground(Vector2i(4, 2)))
+	await wait(1.0)
+	check(sim.plant_at(Vector2i(4, 2)).get("id", "") == "ginger" and main.hud.cloth.open, "while they are out, holding another square plants the next one there")
 	sim.state.bag.seeds = {"kelp_not": 0, "beach_glory": 1}
 	main.hud.cloth.open = false
 	await wait(1.0)
@@ -220,6 +223,24 @@ func case_feed_an_animal() -> void:
 	await tap_at(token("food").at)
 	await tap_at(await on_tray(eats))
 	await until(func() -> bool: return int(sim.state.bag.gifts.get(eats, 0)) == 0, "it is given what was chosen", 14.0)
+
+
+## Food let go over Pocket, with a small crab right beside him.
+func case_the_nearer_one_gets_it() -> void:
+	await full()
+	await company()
+	var one: Critters.One = main.kin.out.ones[0]
+	var p: SmallCrabs.Pal = main.crabs.at_home.pals.filter(func(q: SmallCrabs.Pal) -> bool: return not q.c.has("by") and int(q.c.uid) >= 0)[0]
+	var eats: String = Kin.likes(one.own)[0]
+	var there := on_screen(one.middle())
+	p.node.global_position += main.view.global_basis.x * main.view.global_basis.x.dot(one.middle() - p.middle()) + (one.middle() - p.middle()) * 0.7
+	var gap := on_screen(p.middle()).distance_to(there)
+	check(main.crabs.gap_to(there, there) < INF or gap >= 46.0, "the crab is near enough to be asked: %s" % gap)
+	check(main.kin.gap_to(there, there) < main.crabs.gap_to(there, there), "Pocket is nearer")
+	sim.state.bag.gifts = {eats: 1}
+	var fed := one.own.duplicate(true)
+	main.hands._use_small({"how": "gift", "id": eats}, there)
+	check(one.own != fed, "and it is Pocket's")
 
 
 func case_feed_and_dress_a_crab() -> void:

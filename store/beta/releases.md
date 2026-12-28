@@ -28,6 +28,8 @@ page is not about it.
 - The saw, the kiln and the rope walk say how much goes in at once.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 - People have more to say in a day. Lie down to sleep until morning.
+- At home, hold a finger on bare ground to plant, place or make something right there. A crab you touch can be fed and dressed from where it stands.
+- Undo is one button with one name, and buttons come and go more gently.
 
 ## 20261227.1215
 

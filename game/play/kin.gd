@@ -1072,6 +1072,16 @@ func who_at(points: Array) -> Dictionary:
 	return {}
 
 
+## How far the one that something was let go over is from it, or INF.
+func gap_to(at: Vector2, finger: Vector2) -> float:
+	var c := {} if _is_elsewhere() else who_at([at, finger])
+	if c.is_empty():
+		return INF
+	var one := _one_of(int(c.uid))
+	var middle: Vector3 = one.middle() if one != null else _home.animal_middle(c.creature)
+	return minf(game.screen_gap(middle, at), game.screen_gap(middle, finger))
+
+
 ## Something picked was let go over one of them. Returns whether it was meant for it.
 func fed(plant: String, at: Vector2, finger: Vector2) -> bool:
 	if _is_elsewhere():
