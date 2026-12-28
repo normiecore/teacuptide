@@ -10,6 +10,7 @@ extends RefCounted
 
 const MOST_OPEN := 3
 const BETWEEN := 40.0 * 3600.0  ## From one lost thing to the next, in seconds.
+const MEANWHILE := 6  ## Or this many things heard since the last was found.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/favours.json"))
 static var _all := {}
@@ -71,7 +72,7 @@ static func is_open(sim: Sim, id: String) -> bool:
 # --- Asking and finishing -----------------------------------------------------------------------------------------------
 
 
-## What this person would ask for now, or "". One new thing a visit, whoever asks, so it never comes to a list of jobs.
+## What this person would ask for now, or "". One new thing on each beach, whoever asks, so it never comes to a list of jobs.
 static func next_from(sim: Sim, who: String) -> String:
 	var open_now := open_ids(sim).filter(func(id: String) -> bool: return not is_lost(id))  # What was found takes nobody's turn.
 	if int(of(sim).visit) == int(sim.state.visit.number) or open_now.size() >= MOST_OPEN or open_now.any(func(id: String) -> bool: return all()[id].who == who):
@@ -88,6 +89,11 @@ static func ask(sim: Sim, id: String, now: float) -> void:
 	sim.dirty = true
 
 
+## The giant crab has come to another beach, where somebody may ask for something.
+static func landed(sim: Sim) -> void:
+	of(sim).visit = 0
+
+
 ## Something somebody lost, which the sea brings back: into the old boat, or in a lump (core/sea_finds.gd).
 static func is_lost(id: String) -> bool:
 	return all().get(id, {}).has("find") or is_washed(id)
@@ -101,7 +107,7 @@ static func is_washed(id: String) -> bool:
 ## there until it is taken. What was taken goes back to them whenever the player likes.
 static func adrift(sim: Sim, now: float) -> String:
 	for f: Dictionary in _data.found:
-		if is_open(sim, f.id) or absf(now - float(of(sim).asked.get(f.id, -INF))) < BETWEEN:
+		if is_open(sim, f.id) or absf(now - float(of(sim).asked.get(f.id, -INF))) < BETWEEN and Named.heard_since(sim, float(of(sim).asked[f.id])) < MEANWHILE:
 			return ""
 	for f: Dictionary in _data.found:
 		if not of(sim).asked.has(f.id) and Folk.is_known(sim, f.to) and Deeds.met(sim, f.after):

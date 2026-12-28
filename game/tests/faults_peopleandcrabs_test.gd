@@ -185,6 +185,10 @@ func case_nell_is_not_at_tea_and_at_home() -> void:
 ## A touch on a house talked to whoever was having tea behind it.
 func case_a_touch_on_a_house_is_not_for_the_guest_behind_it() -> void:
 	await roomy()
+	for id: String in ["pim", "bo", "dilly", "tuck"]:  # One of them with news may stand before the hut, and is touched first.
+		sim.state.neighbours[id] = Named.NEW.duplicate(true)
+		for chapter: Dictionary in Named.all()[id].chapters:
+			sim.state.neighbours[id].told[chapter.id] = main.clock.now() - 9e5
 	place("table", Vector2i(4, 0))
 	Folk.of(sim).caller = {"who": "baker", "visit": Folk.of(sim).visit}
 	await until(func() -> bool: return is_instance_valid(main.islanders._caller), "Hetty has tea")

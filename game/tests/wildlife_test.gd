@@ -295,7 +295,7 @@ func test_one_at_a_time() -> void:
 
 func test_after_news() -> void:
 	var stories := small_ones()
-	stories["new"] = {"name": "New", "turn": 1, "at": "long_sand", "chapters": [{"id": "met"}, {"id": "more"}]}
+	stories["new"] = {"name": "New", "turn": 1, "at": "long_sand", "chapters": [{"id": "met"}, {"id": "more", "nights": 1}]}
 	with_stories(stories, func() -> void:
 		var sim := opening()
 		sim.state.wildlife.dry = Wildlife.DRY

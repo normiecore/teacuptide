@@ -118,6 +118,7 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Sleep.ensure(self)
 	Ledge.ensure(self)
 	Fruits.ensure(self)
 	Fishing.ensure(self)
@@ -206,7 +207,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
-	Patterns.step(self, now, true)
+	Patterns.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
@@ -273,6 +274,7 @@ func _shift_pending(by: float) -> void:
 	Fields.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Sleep.shift(self, by)
 	Ledge.shift(self, by)
 	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)

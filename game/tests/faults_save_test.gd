@@ -415,7 +415,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "sleep", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -506,6 +506,7 @@ func _lived_in() -> Dictionary:
 		"grass_shoulder": {"rows": 12, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}, "6_13": {"id": "silver_grass", "t": now - 90000.0, "from": "grass_shoulder", "gift_utc": now + 50.0}, "11_11": {"id": "taro", "t": now - 100.0}}}}}
 	h.swamp = {"look": 1, "visits": 2, "last_utc": now - 400.0, "been": false}
 	h.unfold = {"walks": 2, "last_utc": now - 400.0, "known": {"field": {"t": now - 400.0}}}
+	h.sleep = {"n": 3, "nights_utc": [now - 90000.0, now - 900.0, now - 900.0]}
 	h.home.terraces = h.home.terraces.filter(func(id: String) -> bool: return id != "terrace_8")
 	for part: String in ["items", "plants"]:
 		h.home[part] = h.home[part].filter(func(t: Dictionary) -> bool: return not Content.TERRACE_RECTS.terrace_8.has_point(House.down(Sim.tile_of(t))))
