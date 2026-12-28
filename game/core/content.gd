@@ -53,6 +53,8 @@ var people := {}
 var choices := {}
 var terraces := {}
 var sets := []  ## The pockets things to make are kept in: {id, name, picture, things}.
+var outside := {}  ## One more, for what belongs in a garden. It is there only inside a house.
+var inside := []  ## The pockets as they are inside a house: Indoors first, then what suits a room, and `outside` last.
 var said := {}  ## Lines that belong to a set of things: {set: {key: line}}.
 var _planters := {}
 var _layers := {}
@@ -81,7 +83,9 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 
 
 func _read_sets() -> void:
-	sets = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/sets.json")).sets
+	var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/sets.json"))
+	sets = kinds.sets
+	outside = kinds.outside
 	for file: String in HOME_SETS:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/home/%s.json" % file))
 		said[file] = data.say
@@ -92,10 +96,29 @@ func _read_sets() -> void:
 			for pocket: Dictionary in sets:
 				if pocket.id == thing.get("pocket", file):
 					pocket.things.append(thing.id)
+	_sort_for_inside(kinds)
 	Sites.add_to(objects)  # Once more, for the large things among these.
 	Hanging.add_to(objects)
 	Layered.learn(objects)
 	_layers = {}
+
+
+func _sort_for_inside(kinds: Dictionary) -> void:
+	var first := {}
+	var joining := []
+	for pocket: Dictionary in sets:
+		var here := pocket.duplicate()
+		here.things = pocket.things.filter(func(id: String) -> bool: return id not in outside.things)
+		here.picture = kinds.inside_pictures.get(pocket.id, pocket.picture)
+		if pocket.id == "indoors":
+			first = here
+		elif pocket.id in kinds.inside_joins:
+			joining.append_array(here.things)
+		else:
+			inside.append(here)
+	first.things.append_array(joining)
+	inside.push_front(first)
+	inside.append(outside)
 
 
 ## The words that came with the sets, put where the rest of the game looks for them.

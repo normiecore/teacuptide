@@ -5,8 +5,11 @@ extends Pastime
 ## It is mended at the tray in the garden, or with a small one stood on the workbench (play/home/craft.gd). Both show the same
 ## plate, and it lies wherever the player is mending it.
 ##
-## Kept: {plates: [ids of the mended ones, oldest first], open, at: [[x, z] or null for a piece in its place], order, told}.
-## How many are mended says which plate comes next and how it broke, so the same painting never breaks the same way twice.
+## Which plates there are to mend is in core/plates.gd: they are found out on the island. With none left the place on the tray
+## is empty. The mended ones stand in the rack behind, and a touch on one there takes it along, to stand wherever they like.
+##
+## Kept: {plates: [ids of the mended ones, oldest first], open, at: [[x, z] or null for a piece in its place], order, told},
+## and what core/plates.gd keeps beside it. How many are mended says how the next one broke.
 
 const TRAY := "mending_tray"
 const ABOVE := 54.0  ## Points above the finger, so that a thumb doesn't hide the piece.
@@ -20,7 +23,7 @@ const CLOSE := 0.436
 const AT_BENCH := 0.70  ## How large the tray is on the workbench, where the boat leaves so much room.
 const RUN := 0.17  ## Metres of gold in a second.
 
-enum Now { MENDING, WHOLE, COMING, COVERED, OPENING }
+enum Now { MENDING, WHOLE, COMING, COVERED, OPENING, EMPTY }
 
 var now := Now.MENDING
 var _base: Node3D  ## Everything here that is not part of the table itself. A child of the tray in the garden.
@@ -35,6 +38,8 @@ var _gold: MeshInstance3D
 var _runs := []  ## Gold on its way: {node, t, long, seams}.
 var _cloth: MeshInstance3D
 var _rack: Array[MeshInstance3D] = [null, null, null, null]
+var _stand := PackedInt32Array([-1, -1, -1, -1])  ## Which plate each of those is.
+var _to := 0  ## Where in the rack the one just mended goes.
 var _going: MeshInstance3D  ## The oldest in the rack, making room.
 var _break := {}
 var _number := -1  ## Which plate `_break` and the pieces belong to.
@@ -67,11 +72,12 @@ func begin() -> void:
 ## Whatever was kept, made whole again if any of it is missing or odd.
 func _check() -> void:
 	var k := kept()
-	if not k.get("plates") is Array:
-		k.plates = []
+	Plates.taken(game.sim)  # What it keeps there is made whole, too.
 	k.plates = k.plates.filter(func(p: Variant) -> bool: return p is String and p in PlateModels.IDS)
 	if not k.get("open") is bool:
-		k.open = k.plates.is_empty()  # The very first one lies ready.
+		k.open = false
+	if k.on == "":
+		k.open = false
 	var n := _count(k.plates.size())
 	var fits: bool = k.get("at") is Array and k.at.size() == n and k.get("order") is Array
 	if fits:
@@ -89,7 +95,7 @@ static func _count(number: int) -> int:
 
 
 func _id() -> String:
-	return PlateModels.IDS[kept().plates.size() % PlateModels.IDS.size()]
+	return kept().on
 
 
 func _thing() -> Dictionary:
@@ -146,7 +152,7 @@ func brings() -> String:
 
 func idea() -> Dictionary:
 	var node := _tray()
-	if node == null:
+	if node == null or not Plates.any_to_mend(game.sim):
 		return {}
 	return {"say": "Somebody's broken plates, and a pot of gold. They've waited years. They can wait for tea.", "at": node.global_position}
 
@@ -155,6 +161,9 @@ func idea() -> Dictionary:
 func use(thing: Dictionary) -> bool:
 	if thing.get("id") != TRAY:
 		return false
+	if not Plates.any_to_mend(game.sim) and Plates.at_tray(game.sim).is_empty():  # Nothing to sit down to.
+		say(game.plate_finds.none_left(), 6.0, "Nipper")
+		return true
 	game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, func() -> void:
 		var node := _tray()
 		if node == null or game.mode != game.Mode.HOME or game.hud.is_open():
@@ -175,7 +184,7 @@ func step(dt: float) -> void:
 		return
 	if game.shore != null:
 		return
-	if not _is_laid_out(node):
+	if not _is_laid_out(node) or not on and kept().on == "" and Plates.any_to_mend(game.sim):  # One was brought home.
 		_lay_out(node)
 		if on:
 			_held = -1
@@ -218,30 +227,55 @@ func _lay_out(node: Node3D) -> void:
 	_still.position = MendingModels.PLACE
 	for part: GeometryInstance3D in [_still, _gold, wood, _under_them]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var plates: Array = kept().plates
 	_rack = [null, null, null, null]
+	_stand.fill(-1)
 	_going = null
-	for i in range(maxi(0, plates.size() - 4), plates.size()):
-		if not Plates.is_taken(game.sim, i):
-			_rack[i % 4] = _stood_up(i)
+	_fill_rack()
 	_rest()
 
 
-## A mended plate has gone to be eaten off, or to stand somewhere better.
+## The newest that are still at the tray, as many as there is room for. The others lie behind them until there is. One from
+## above comes down where there is room below, because that is where somebody at the tray sees and reaches them.
+func _fill_rack() -> void:
+	for low in 2:
+		if _stand[low] < 0 and _stand[low + 2] >= 0:
+			_put_in_rack(low, _stand[low + 2])
+			_rack[low + 2].queue_free()
+			_rack[low + 2] = null
+			_stand[low + 2] = -1
+	for id: String in Plates.at_tray(game.sim):
+		var i := int(id.get_slice(":", 2))
+		if -1 not in _stand:
+			break
+		if i not in _stand:
+			_put_in_rack(i % 4 if _stand[i % 4] < 0 else _stand.find(-1), i)
+
+
+func _put_in_rack(place: int, i: int) -> void:
+	if is_instance_valid(_rack[place]):
+		_rack[place].queue_free()
+	_rack[place] = _stood_up(i, place)
+	_stand[place] = i
+
+
+## A mended plate has gone to be eaten off, or to stand somewhere better. One from behind the others comes forward.
 func gone(id: String) -> void:
-	var i := int(id.get_slice(":", 2))
-	if is_instance_valid(_base) and i >= kept().plates.size() - 4 and is_instance_valid(_rack[i % 4]) and _rack[i % 4] != _going:
-		_rack[i % 4].queue_free()
-		_rack[i % 4] = null
+	var place := _stand.find(int(id.get_slice(":", 2)))
+	if not is_instance_valid(_base) or place < 0 or _rack[place] == _going:
+		return
+	_rack[place].queue_free()
+	_rack[place] = null
+	_stand[place] = -1
+	_fill_rack()
 
 
 ## One mended plate for the rack.
-func _stood_up(i: int) -> MeshInstance3D:
+func _stood_up(i: int, place: int) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = PlateModels.whole(i, _count(i))
 	node.material_override = PlateModels.paint(kept().plates[i])
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.transform = MendingModels.slot(i)
+	node.transform = MendingModels.slot(place)
 	_base.add_child(node)
 	return node
 
@@ -402,9 +436,10 @@ func _draw_gold() -> void:
 
 ## Back to being a thing in the garden: what lies on it is joined into one.
 func _rest() -> void:
+	Plates.lay_next(game.sim)
 	var k := kept()
-	now = Now.MENDING if k.open else Now.COVERED
-	_cloth.visible = not k.open
+	now = _now_kept()
+	_cloth.visible = now == Now.COVERED
 	_cloth.transform = Transform3D(Basis(), MendingModels.PLACE)
 	_plate.visible = false
 	_still.visible = k.open
@@ -421,6 +456,10 @@ func _rest() -> void:
 			PlateModels.add_gold(sheet, seam.points, 0.0, 1.0, s, 2)
 	_still.mesh = sheet.mesh()
 	_still.material_override = PlateModels.paint(_id())
+
+
+func _now_kept() -> Now:
+	return Now.EMPTY if kept().on == "" else Now.MENDING if kept().open else Now.COVERED
 
 
 # --- Mending ----------------------------------------------------------------------------------------------------------
@@ -440,9 +479,11 @@ func began() -> void:
 		var tray := _tray()
 		return tray.global_transform * Vector3(0, MendingModels.HIGH, 0.078) if tray else game.person.global_position,
 		"yaw": _yaw(), "pitch": 1.4, "distance": 1.8 * (1.0 if _bench.is_empty() else AT_BENCH), "fov": 41.0, "lift": 0.0}
-	if not kept().get("told", false):
+	if now == Now.MENDING and not kept().get("told", false):
 		kept().told = true
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
+	elif now == Now.EMPTY:
+		say(game.plate_finds.none_left(), 6.0, "Nipper")
 
 
 ## Which way the table faces, as the crab sees it.
@@ -452,12 +493,14 @@ func _yaw() -> float:
 
 ## Single pieces in place of the joined ones.
 func _set_to_work() -> void:
-	_make_ready()
-	now = Now.MENDING if kept().open else Now.COVERED
+	Plates.lay_next(game.sim)
+	now = _now_kept()
+	if now != Now.EMPTY:
+		_make_ready()
 	_still.visible = false
-	_plate.visible = kept().open
-	_under_them.visible = kept().open
-	_cloth.visible = not kept().open
+	_plate.visible = now == Now.MENDING
+	_under_them.visible = now == Now.MENDING
+	_cloth.visible = now == Now.COVERED
 
 
 func ended() -> void:
@@ -478,10 +521,7 @@ func _put_down() -> void:
 	if now == Now.MENDING:  # Finished to the last piece, but gone before the gold had run.
 		_finish_if_whole()
 	if now == Now.WHOLE:
-		var last: int = kept().plates.size() - 1
-		if _rack[last % 4]:
-			_rack[last % 4].queue_free()
-		_rack[last % 4] = _stood_up(last)
+		_put_in_rack(_to, kept().plates.size() - 1)
 	if is_instance_valid(_going):
 		_going.queue_free()
 	_going = null
@@ -611,7 +651,10 @@ func _finish_if_whole() -> void:
 	if _home.is_empty() or _home.has(false) or now != Now.MENDING:
 		return
 	var k := kept()
+	var last: int = k.plates.size()
+	_to = last % 4 if _stand[last % 4] < 0 else _stand.find(-1) if -1 in _stand else _oldest()
 	k.plates.append(_id())
+	k.on = ""
 	k.open = false
 	k.at = []
 	k.order = []
@@ -622,11 +665,17 @@ func _finish_if_whole() -> void:
 		_notes.append([0.5 + i * 0.34, 12 + [0, 4, 7, 12][i], 0.26])
 
 
+func _oldest() -> int:
+	var sorted := _stand.duplicate()
+	sorted.sort()
+	return _stand.find(sorted[0])
+
+
 ## Up into the light, once round, and into the rack.
 func _show_whole() -> void:
 	var place := Transform3D(Basis(), MendingModels.PLACE)
 	var last: int = kept().plates.size() - 1
-	var slot := MendingModels.slot(last)
+	var slot := MendingModels.slot(_to)
 	const UP := 0.4
 	const ROUND := 4.0
 	const AWAY := 2.0
@@ -645,8 +694,8 @@ func _show_whole() -> void:
 			each.set_instance_shader_parameter("shine", up * (1.0 - away))
 	if away <= 0.0:
 		return
-	if _rack[last % 4] and _going == null:
-		_going = _rack[last % 4]
+	if _rack[_to] and _going == null:
+		_going = _rack[_to]
 	if _going:  # The oldest goes down behind the others.
 		_going.position = slot.origin + Vector3(0, -0.45 * smoothstep(0.25, 0.8, away), -0.12 * smoothstep(0.0, 0.3, away))
 	var between := held.interpolate_with(slot, away)
@@ -657,18 +706,21 @@ func _show_whole() -> void:
 
 
 func _into_rack(last: int) -> void:
-	if _rack[last % 4]:
-		_rack[last % 4].queue_free()
 	_going = null
-	_rack[last % 4] = _stood_up(last)
+	_put_in_rack(_to, last)
 	_plate.visible = false
 	sound("clink" if game.sound.has("clink") else "tap", 0.35, 0.9)
 	now = Now.COMING
 	_t = 0.0
 
 
-## The next one, under its cloth. It waits there until it is touched.
+## The next one, under its cloth. It waits there until it is touched. With none left it says where there may be more.
 func _bring_next() -> void:
+	Plates.lay_next(game.sim)
+	if kept().on == "":
+		now = Now.EMPTY
+		say(game.plate_finds.none_left(), 6.0, "Nipper")
+		return
 	if _number != kept().plates.size():
 		_make_ready()
 		_plate.visible = false
@@ -766,6 +818,8 @@ func touched(event: InputEvent) -> void:
 			_open()
 		elif now == Now.MENDING:
 			_take(event.position)
+		elif now in [Now.COVERED, Now.EMPTY]:
+			_take_whole(event.position)
 	elif _held >= 0:
 		_finger = event.position
 
@@ -787,6 +841,7 @@ func _take(at: Vector2) -> void:
 			near = gap
 			best = i
 	if best < 0:
+		_take_whole(at)
 		return
 	_held = best
 	_lift = 0.0
@@ -796,6 +851,35 @@ func _take(at: Vector2) -> void:
 	_stack()
 	_pieces[best].set_instance_shader_parameter("shine", 1.0)
 	sound("pick", 0.22, 1.5)
+
+
+## A mended one out of the rack and into the satchel, to stand on a shelf or lie on a table like any other find.
+func _take_whole(at: Vector2) -> void:
+	var best := -1
+	var near := INF
+	for place in 4:
+		if _stand[place] >= 0 and is_instance_valid(_rack[place]):
+			var middle: Vector3 = _rack[place].global_position
+			var gap: float = game.screen_gap(middle, at)
+			if gap < near and gap < game.screen_gap(middle + _rack[place].global_basis.x * PlateModels.R, game.view.unproject_position(middle)):
+				near = gap
+				best = place
+	if best < 0:
+		return
+	var id := "plate:%s:%d" % [kept().plates[_stand[best]], _stand[best]]
+	var from := _rack[best].global_transform
+	if not Plates.take(game.sim, id):
+		return
+	gone(id)
+	var node := Node3D.new()
+	game.add_child(node)
+	game.look.put_mesh(FoodModels.plate(id), node)
+	node.global_transform = from
+	game.into_satchel(node, node.queue_free)
+	sound("pick", 0.5, 1.2)
+	if not game.sim.seen("plate_out"):
+		game.sim.mark_seen("plate_out")
+		say(game.furniture.sets.dining.line("plate"), 6.0, "Nipper")
 
 
 func _let_go() -> void:

@@ -8,6 +8,7 @@ const R := 0.18
 const THICK := 0.017
 const LIP := 0.055  ## How much of the radius the rounded edge takes.
 const STEP := 0.0065  ## How finely edges are drawn.
+const HEAP := 5  ## How the ones that lie on the island look broken. On the tray they are laid out as they come.
 const PAINTED := Color(0, 0, 0)
 const BROKEN := Color(0.5, 0, 0)
 const GOLD := Color(1, 0, 0)
@@ -15,6 +16,7 @@ const GOLD := Color(1, 0, 0)
 static var _paint := {}
 static var _lamps := PackedVector4Array()
 static var _broken := {}
+static var _heaps := {}
 
 
 static func _shader() -> Shader:
@@ -423,3 +425,31 @@ static func whole(number: int, count: int) -> ArrayMesh:
 	for seam: Dictionary in broken(number, count).seams:
 		add_gold(to, seam.points, 0.0, 1.0, seam.points.size(), 3, 1.05)
 	return to.mesh()
+
+
+## A broken one as it is found: its largest piece stands out of the ground and the others lie about it, half sunk in. What is
+## painted on them can just be made out.
+static func heap(id: String) -> ArrayMesh:
+	if not _heaps.has(id):
+		var is_broken := broken(HEAP, 6)
+		var by_size := range(is_broken.shapes.size())
+		by_size.sort_custom(func(a: int, b: int) -> bool: return is_broken.sizes[a] > is_broken.sizes[b])
+		var all := SurfaceTool.new()
+		for k: int in by_size.size():
+			var one := Sheet.new()
+			add_piece(one, is_broken.shapes[by_size[k]], is_broken.middles[by_size[k]])
+			var turn := Basis(Vector3.UP, k * 2.4) * Basis(Vector3.RIGHT, 1.05 if k == 0 else 0.62 if k == 1 else 0.16 + 0.05 * k)
+			var out := Vector2.from_angle(0.7 + k * 1.25) * (0.0 if k == 0 else 0.15 + 0.022 * k)
+			all.append_from(one.mesh(), 0, Transform3D(turn.scaled(Vector3.ONE * 1.15), Vector3(out.x, 0.075 if k == 0 else 0.045 if k == 1 else 0.018, out.y)))
+		_heaps[id] = all.commit()
+		_heaps[id].set_meta("paint", paint(id))
+	return _heaps[id]
+
+
+## The same plate held up towards whoever looks, for its picture in the satchel.
+static func shown(plate: ArrayMesh) -> ArrayMesh:
+	var up := SurfaceTool.new()
+	up.append_from(plate, 0, Transform3D(Basis(Vector3.RIGHT, 1.05), Vector3(0, R, 0)))
+	var out := up.commit()
+	out.set_meta("paint", plate.get_meta("paint"))
+	return out
