@@ -18,6 +18,7 @@ page is not about it.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
 - Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
 - Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
+- The saw, the kiln and the rope walk say how much goes in at once.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 
 ## 20261227.1215

@@ -83,11 +83,16 @@ static func is_working(sim: Sim, machine: Dictionary, now: float) -> bool:
 	return load_of(machine) > 0 and not is_done(sim, machine, now)
 
 
-## The most times over it could be filled with what there is. `stages` is how many of its stages are done, if it has any.
-static func could_take(sim: Sim, id: String, stages := 99, of := "") -> int:
+## The most times over it can be filled at once. `stages` is how many of its stages are done, if it has any.
+static func room(id: String, stages := 99) -> int:
 	var about: Dictionary = MACHINES[id]
+	return mini(int(about.most), int(about.get("each", about.most)) * stages)
+
+
+## The most times over it could be filled with what there is.
+static func could_take(sim: Sim, id: String, stages := 99, of := "") -> int:
 	var goes_in := way(id, of)
-	return mini(mini(int(about.most), int(about.get("each", about.most)) * stages), has(sim, goes_in.from) / int(goes_in.takes))
+	return mini(room(id, stages), has(sim, goes_in.from) / int(goes_in.takes))
 
 
 ## Fills it so many times over. Returns how many times it was, which is none while something is in it or without enough.
