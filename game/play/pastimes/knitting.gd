@@ -256,7 +256,7 @@ func gap_to_worn(at: Vector2) -> float:
 		if game.view.is_position_behind(world):
 			continue
 		var gap: float = game.screen_gap(world, at)
-		if gap < least and game.ashore.crab_along(eye, eye.direction_to(world)) > eye.distance_to(world) - 0.7 and not (game.shore == null and game.home.covers(eye, world)):
+		if gap < least and game.ashore.crab_along(eye, eye.direction_to(world)) > eye.distance_to(world) - 0.7 and not game.home.covers(eye, world):
 			least = gap
 	return least
 
@@ -276,17 +276,9 @@ func _thick_on_screen() -> float:
 	return maxf(16.0, game.screen_gap(middle_ + game.view.global_basis.y * CrabScarf.WIDE * 0.5, game.view.unproject_position(middle_)))
 
 
+## Only at home. Ashore a touch on the crab is about going home, whatever it wears (play/ashore.gd).
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	return tap_worn(at)
-
-
-func gap_ashore(at: Vector2) -> float:
-	var gap := gap_to_worn(at)
-	return gap if gap < INF and gap <= _thick_on_screen() else INF
-
-
-func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
-	return gap_ashore(at) < INF and tap_worn(at)
 
 
 ## Which side of the basket to sit on: free, with the home behind and nothing tall before.

@@ -37,6 +37,7 @@ var _looked := 0
 var _looked_in := 0  ## How often a hand has been in a rock pool.
 var _pools_of := {}  ## The middles of the rock pools of each place.
 var _patted_at := Vector2.ZERO
+const HILL := 0.3  ## Metres of ground over a line of sight that hide what lies on it.
 const PAST := 60.0  ## Points between a touch and where they can walk to, from which it was meant to go on.
 const RIVER_ENDS := 6.0  ## How far down the beach at River Mouth the water is still the river.
 var _told := {}  ## How often a kind of small thing has been spoken of on this visit.
@@ -653,13 +654,27 @@ static func along(parts: Array[MeshInstance3D], origin: Vector3, ray: Vector3) -
 
 
 ## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
-## the crab or on the home it carries is close enough.
+## the crab or on the home it carries is close enough. Nobody can touch it through a hill or a roof.
 func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
-	if crab_along(origin, ray) < sand:
-		return true
+	if game.sim.walked_in == Burrows.PLACE:
+		return false
+	var there := crab_along(origin, ray)
+	if there < sand:
+		return not _behind_a_hill(origin, ray, there)
 	var middle: Vector3 = game.crab.position + Vector3(0, 6.0, 0)
 	var along := (middle - origin).dot(ray)
-	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0
+	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0 and not _behind_a_hill(origin, ray, along)
+
+
+## Whether the island comes between, well before this far along a ray. Close to the end doesn't count: the crab stands in it.
+func _behind_a_hill(origin: Vector3, ray: Vector3, far: float) -> bool:
+	var along := 1.0
+	while along < far - 3.0:
+		var p := origin + ray * along
+		if game.island.height(p.x, p.z) > maxf(p.y, 0.0) + HILL:
+			return true
+		along += 0.5 + along * 0.015
+	return false
 
 
 ## Whether a tap from the garden falls on the beach or the sand behind it.

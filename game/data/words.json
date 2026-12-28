@@ -112,7 +112,7 @@
   "house_site": "Something upstairs is still being built. Put that away first, then the house.",
   "whole_house": "Touch a house to take all of it down.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
-  "present": "%s would like that. Or pull it up, for somebody else.",
+  "present": "%s would like that.",
   "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
   "indoors_pot": "Indoors, plants grow in pots. Put an empty one down first.",
   "indoors_house": "A house won't go inside a house. Take it out to the garden.",
@@ -423,7 +423,7 @@
   "kin_put": {"goal": "Put the {thing} in the garden", "say": "The {thing} is in your satchel. Put it down anywhere, and {name} will find it.", "stuck": "The {thing} you made is still in your satchel."},
   "kin_down": {"goal": "Bring the {thing} down to the garden", "say": "The {thing} is upstairs, and {name} doesn't climb stairs. Bring it down, and {name} will find it.", "stuck": "The {thing} you made is still upstairs."},
   "kin_water": {"goal": "Fresh water for {name}", "say": "{name} has been looking into its bowl. Touch the bowl to fill it.", "stuck": "Touch the bowl you made. That's all it takes."},
-  "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Hold out something you've picked, from your satchel.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
+  "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Touch something you've picked in your satchel, then Give.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
   "young_nest": {"goal": "Shape one more nest on the wheel", "say": "{name} has been trying out corners all morning. I think one more nest would be used.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
   "young_wheel": {"goal": "Put the potter's wheel back", "say": "{name} has been trying out corners all morning. A new nest would need the wheel, and that's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
   "young_back": {"goal": "Put the nest back in the garden", "say": "What {name} left is still waiting for its nest. That's in your satchel.", "stuck": "The nest is in your satchel. Put it anywhere flat."},
@@ -1462,6 +1462,14 @@
   },
   "satchel": {
     "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "giving": {
+    "give": "Give it",
+    "who": "Who should have the {gift}?",
+    "no": "not for them",
+    "not_that": "{name} doesn't eat {gift}. Try something else from your satchel.",
+    "gone": "{name} isn't about just now.",
+    "somebody": "That one"
+  },
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
