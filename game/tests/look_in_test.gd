@@ -164,7 +164,25 @@ func case_in_mind_goes_in_close_too() -> void:
 	main.hopes._show({"steps": [{"text": "", "done": false, "idea": "kin_stroke"}]})
 	await wait(2.6)
 	check(main.showing.is_on() and main.view.zoom < 0.5, "the view is close to whoever has come: %s, %.2f" % [main.nipper.idea.get("id"), main.view.zoom])
-	check(in_view(main.view.unproject_position(main.showing.last())), "and there they are")
+	var one: Critters.One = main.kin.out.ones[0]
+	check(in_view(on_screen(one.node.global_position)), "and there they are")
 	await picture("in_mind")
+	# The view goes along with an animal that walks on. It used to go from tile to tile, a whole step at a time.
+	var most := 0.0
+	var walked := 0.0
+	var was: Vector3 = one.node.global_position
+	var pointed: Vector3 = main.showing.last()
+	for i in 30:
+		if one.path.is_empty():
+			main.kin.out._go(one, one.tile + (Vector2i(-2, 0) if one.tile.x >= 4 else Vector2i(2, 0)))
+		await wait(0.1)
+		if not main.showing.is_on():
+			break
+		walked += was.distance_to(one.node.global_position)
+		was = one.node.global_position
+		most = maxf(most, pointed.distance_to(main.showing.last()))
+		pointed = main.showing.last()
+		check(in_view(on_screen(was)), "and there they stay: %s" % on_screen(was))
+	check(walked > 1.0 and most < 0.6, "it walked %.1f m, and the view moved %.1f m at once at most" % [walked, most])
 	await until(func() -> bool: return not main.showing.is_on(), "for a while", 12.0)
 	await wait(2.5)
