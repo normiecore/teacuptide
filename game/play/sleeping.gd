@@ -31,7 +31,11 @@ func is_on() -> bool:
 
 ## The question for whoever lies in a hammock or a bed.
 func ask() -> void:
-	game.hud.open_choice(game.words.sleeping.ask, ways() + [[game.words.sleeping.lie, game.lie_back], [game.words.sleeping.now, game.get_up]], Callable(), _news())
+	var said: Dictionary = game.words.sleeping
+	var out := ways()
+	if out.size() < 3:  # With more the tray would hide the home. A touch beside it leaves them lying there too.
+		out.append([said.lie, game.lie_back])
+	game.hud.open_choice(said.ask, out + [[said.now, game.get_up]], Callable(), _news())
 
 
 ## What there is to choose from: {morning}, {several nights, if that is what the next part of the story takes}, {evening}. `then` is
@@ -42,21 +46,28 @@ func ways(then := Callable()) -> Array:
 	var words: Dictionary = game.words.sleeping
 	var out := [[words.morning, until.bind("dawn", 1, then)]]
 	var next := Sleep.soonest(game.sim, game.clock.now())
+	var light: String = game.light_now()
+	if light == "dusk" or light != "night" and _in_the_dark(next):
+		out.append([words.dark, until.bind("night", 0, then)])
+	elif light != "night":
+		out.append([words.evening, until.bind("dusk", 0, then)])
 	if int(next.get("nights", 0)) > 1:
 		out.append([words.nights.format({"n": NUMBERS[next.nights]}), until.bind("dawn", int(next.nights), then)])
-	match game.light_now():
-		"dawn", "day": out.append([words.evening, until.bind("dusk", 0, then)])
-		"dusk": out.append([words.dark, until.bind("night", 0, then)])
 	return out
 
 
-## Who will have something to tell, and when, or that the garden keeps its own time, until somebody has slept once.
+## Whether somebody's next part is only waiting for tonight.
+func _in_the_dark(next: Dictionary) -> bool:
+	return int(next.get("nights", -1)) == 0
+
+
+## Who will have something to tell, and when.
 func _news() -> String:
 	var words: Dictionary = game.words.sleeping
 	var next := Sleep.soonest(game.sim, game.clock.now())
 	if next.is_empty() or game.together.away.on() or game.together.in_company():
 		return ""
-	var key := "tells_evening" if int(next.nights) == 0 else "tells_morning" if int(next.nights) == 1 else "tells_nights"
+	var key := "tells_dark" if _in_the_dark(next) else "tells_morning" if int(next.nights) == 1 else "tells_nights"
 	return words[key].format({"who": Named.about(next.who).name, "n": NUMBERS[next.nights]})
 
 
@@ -138,7 +149,7 @@ func _end() -> void:
 	game.travel.touched()
 	if _nights > 0:
 		game.furniture.sets.parlour.slept()
-		if not game.sim.seen("slept"):
+		if not game.sim.seen("slept") and game.sim.state.home.plants.any(func(p: Dictionary) -> bool: return not game.sim.is_grown(p)):
 			game.sim.mark_seen("slept")
 			game.nipper.later(game.words.sleeping.garden)
 	if _after.is_valid():

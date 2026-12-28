@@ -14,6 +14,8 @@ func play() -> void:
 		await nights()
 	if wants("evening"):
 		await evening()
+	if wants("dark"):
+		await dark()
 	if wants("company"):
 		await company()
 
@@ -49,7 +51,7 @@ func morning() -> void:
 	hammock()
 	await lies()
 	await picture("asks")
-	check(button("After one nights") == null, "one night isn't offered twice")
+	check(button("After one nights") == null and button("Just lie here") != null, "one night isn't offered twice")
 	var garden := JSON.stringify(sim.state.home.items)
 	film("morning")
 	await press("In the morning")
@@ -87,6 +89,7 @@ func nights() -> void:
 	var next := Sleep.soonest(sim, main.clock.now())
 	check(next.get("who") == "walter" and int(next.nights) == 3, "his next part is three nights away: %s" % next)
 	await picture("asks_nights")
+	check(button("Just lie here") == null, "the tray stays low")
 	var n := int(sim.state.sleep.n)
 	await press("After three nights")
 	check(main.sleeping.is_on(), "three nights begin")
@@ -111,6 +114,19 @@ func evening() -> void:
 	light("day")
 	await wait(0.3)
 	check(sim.by_dusk, "a look at another light on the dial doesn't change that")
+
+
+## Somebody whose part is told in the dark: that is what is offered, and it is dark for the story then.
+func dark() -> void:
+	light("day")
+	main._rested = ""
+	await wait(0.3)
+	var next := {"nights": 0, "evening": true}
+	check(main.sleeping._in_the_dark(next) and not main.sleeping._in_the_dark({}), "only waiting for tonight")
+	main.sleeping.until("night", 0)
+	await until(func() -> bool: return not main.sleeping.is_on(), "after dark", 20.0)
+	await wait(0.3)
+	check(sim.by_night and not sim.by_dusk, "it is night, for the story too")
 
 
 func company() -> void:

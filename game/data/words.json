@@ -225,7 +225,7 @@
  "sleeping": {
   "ask": "When would you like to get up?",
   "morning": "In the morning", "nights": "After {n} nights", "evening": "This evening", "dark": "Once it's dark", "lie": "Just lie here", "now": "Now",
-  "tells_evening": "{who} will have something to tell you this evening.", "tells_morning": "{who} will have something to tell you in the morning.", "tells_nights": "{who} will have something to tell you after {n} nights.",
+  "tells_dark": "{who} will have something to tell you once it's dark.", "tells_morning": "{who} will have something to tell you in the morning.", "tells_nights": "{who} will have something to tell you after {n} nights.",
   "garden": "I checked the garden while you slept. Not an inch. Plants don't fall for that."
  },
  "quiet": {
