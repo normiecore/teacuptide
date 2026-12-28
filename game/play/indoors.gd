@@ -348,6 +348,7 @@ func step(dt: float) -> void:
 	game.hands.step(dt)
 	game.chores.step(dt)
 	game.arrange.step(dt)
+	game.holding.step(dt)
 	game.on_walls.step(dt)
 	game.build.step(dt)
 	game.cooking.step(dt)

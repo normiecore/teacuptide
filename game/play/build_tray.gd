@@ -638,24 +638,29 @@ func _finish() -> void:
 		game.home.refresh()
 		if House.is_ours(what):
 			game.home.houses.pop(done)
-		var where := Vector3.ZERO
-		for tile in done:
-			where += game.home.tile_middle(tile) / done.size()
-			for thing: Dictionary in [Groundwork.at(game.sim, tile), game.sim.item_at(tile, true), Land.at(game.sim, tile)]:
-				if not thing.is_empty():
-					game.home.pop(int(thing.uid), 0.10)
-		game.hands.puff(game.home.to_global(where), 0.8)
-		match MATTER.get(what, "earth"):
-			"wood": game.sound.effect("place", 1.0, 0.9)
-			"stone": game.sound.effect("place_stone", 1.0, 0.9)
-			_: game.sound.effect("plant" if not is_removing() else "scoop", 1.0, 0.9)
-		game.buzz(0.5)
-		game.hands._make_room()  # Nobody stays, or walks on to, where there is nothing to stand on.
+		show_drawn(done, what)
 	elif why != "":
 		game.sound.effect("tap", 0.7, 0.7)
 	if why != "":
 		game.hud.say(why, 4.0)
 	_mark_out()
+
+
+## What was drawn is seen, heard and felt, wherever it was chosen.
+func show_drawn(done: Array, of: String) -> void:
+	var where := Vector3.ZERO
+	for tile: Vector2i in done:
+		where += game.home.tile_middle(tile) / done.size()
+		for thing: Dictionary in [Groundwork.at(game.sim, tile), game.sim.item_at(tile, true), Land.at(game.sim, tile)]:
+			if not thing.is_empty():
+				game.home.pop(int(thing.uid), 0.10)
+	game.hands.puff(game.home.to_global(where), 0.8)
+	match MATTER.get(of, "earth"):
+		"wood": game.sound.effect("place", 1.0, 0.9)
+		"stone": game.sound.effect("place_stone", 1.0, 0.9)
+		_: game.sound.effect("plant" if not of.begins_with(Groundwork.REMOVE) else "scoop", 1.0, 0.9)
+	game.buzz(0.5)
+	game.hands._make_room()  # Nobody stays, or walks on to, where there is nothing to stand on.
 
 
 ## What grew where there is a room now goes out into the garden, with the same Undo as the room. Returns what to say of it.
@@ -696,6 +701,8 @@ func go_back() -> void:
 	game.sound.effect("pick", 0.9, 0.7)
 	game.buzz(0.3)
 	game.hands._make_room()
+	if not on:  # A square that was changed by holding it.
+		return
 	if not is_removing():
 		_settle()
 	_mark_out()

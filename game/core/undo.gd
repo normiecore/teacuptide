@@ -73,6 +73,11 @@ func add(sim: Sim, step: Dictionary) -> void:
 		_steps.pop_front()
 
 
+## The one that would be taken back next, or {}.
+func last(sim: Sim) -> Dictionary:
+	return _steps[-1] if can(sim) else {}
+
+
 ## Whether this very step is the one that would be taken back next.
 func is_last(sim: Sim, step: Dictionary) -> bool:
 	return can(sim) and is_same(_steps[-1], step)

@@ -44,6 +44,7 @@ var noticing := Noticing.new(self)
 var hints := Hints.new(self)
 var chores := Chores.new(self)
 var arrange := Arrange.new(self)
+var holding := HoldGround.new(self)
 var on_walls := OnWalls.new(self)
 var dressing := Dressing.new(self)
 var wash_day := WashDay.new(self)
@@ -176,7 +177,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -617,6 +618,7 @@ func _process(dt: float) -> void:
 	hands.step(dt)
 	chores.step(dt)
 	arrange.step(dt)
+	holding.step(dt)
 	on_walls.step(dt)
 	build.step(dt)
 	trying.step(dt)
@@ -1167,8 +1169,11 @@ func forget_tap() -> void:
 	_slid = 999.0
 
 
-## Pages and sheets keep their touches to themselves, but nobody who has just touched one is about to nod off.
+## Pages and sheets keep their touches to themselves, but nobody who has just touched one is about to nod off. The buttons
+## beside somebody who is talking lie outside the bubble, and a touch on one of them doesn't go on with the talk.
 func _input(event: InputEvent) -> void:
+	if hud.has_bubble() and arrange.takes_while_talking(event):
+		get_viewport().set_input_as_handled()
 	if hud.is_open() and (event is InputEventScreenTouch or event is InputEventScreenDrag):
 		travel.touched()
 
@@ -1204,7 +1209,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pastimes.takes(event) or satchel.takes(event):
 			_touches.clear()
 			return
-		if build.takes(event) or trying.takes(event) or arrange.takes(event) or wild.takes(event):
+		if build.takes(event) or trying.takes(event) or holding.takes(event) or arrange.takes(event) or wild.takes(event):
 			return
 		if showing.is_on():
 			showing.touched()
@@ -1227,6 +1232,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
+				elif mode == Mode.HOME and holding.press(event.position):  # Bare ground, and nobody on it.
+					pass
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
@@ -2262,6 +2269,7 @@ func _lose_fingers() -> void:
 	crabs.unpress()
 	hands.lay_down()
 	arrange.lose_finger()
+	holding.lose_finger()
 	wild.lose_finger()
 	build.lose_finger()
 	trying.lose_finger()

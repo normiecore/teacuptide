@@ -1021,6 +1021,8 @@ func _stroked(one: Critters.One) -> void:
 			_send(one, "sip", any)
 	else:
 		_tell(say("stroke", c), 4.0)
+	if c.met:
+		game.arrange.beside_somebody(one.node, "kin:%d" % int(c.uid), "animal:%d" % int(c.uid))
 
 
 ## Something it had asked for.
@@ -1038,6 +1040,7 @@ func touch_settled(creature: String) -> bool:
 	var first: bool = not c.done
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
+	game.arrange.beside_somebody(_home.animals[creature], "kin:%d" % int(c.uid), "animal:%d" % int(c.uid))
 	if c.name == "":
 		return false
 	if not first:

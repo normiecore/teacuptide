@@ -915,6 +915,11 @@ func has_bubble() -> bool:
 	return _sheet is Bubble
 
 
+## What it takes up on the screen, tail and all.
+func bubble_rect() -> Rect2:
+	return Rect2(_sheet.position - Bubble.PAD * _sheet.scale, (_sheet.size + Bubble.PAD * 2.0) * _sheet.scale + Vector2(0, Bubble.TAIL)) if _sheet is Bubble else Rect2()
+
+
 ## For whoever has read it and is still waiting.
 func remind_later(bubble: Bubble) -> void:
 	if bubble.has_meta("fade"):

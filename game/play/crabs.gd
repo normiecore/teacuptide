@@ -648,6 +648,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 	p.stay = game.close.is_on()
 	group.face_us(p)
 	_answer(group, p, first)
+	game.arrange.beside_somebody(p.node, key(c), key(c))
 	game.buzz(0.2)
 	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(c.kind) * 0.618, 1.0), 0.8)
 	match c.kind:

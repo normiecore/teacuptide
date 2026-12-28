@@ -176,31 +176,56 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	return ""
 
 
+## What it takes to make this square something else: {cost, all of it; short, what there isn't enough of; own, what the surface
+## itself takes; planks, what it stands on if that is new; owed, what comes back for what lies there now, which pays for some of it}.
+static func bill(sim: Sim, what: String, tile: Vector2i) -> Dictionary:
+	var out := {"cost": {}, "short": {}, "own": {}, "planks": {}, "owed": {}}
+	if what in PIECES:
+		if sim.stored_count(what) < 1:
+			out.cost = Either.price(sim, what)
+			for key: String in out.cost:
+				if _have(sim, key) < int(out.cost[key]):
+					out.short[key] = int(out.cost[key]) - _have(sim, key)
+		return out
+	var bed := Land.at(sim, tile)
+	var inside := bed.is_empty() and sim.terrace_of(tile) != ""
+	var under := _under(bed)
+	out.own = COST[what].duplicate()
+	if bed.is_empty() and not inside and needs_planks(sim) and not (what == "boards" and sim.stored_count(Land.BOARDS) > 0):
+		out.planks = PLANKS
+	if inside and what == "grass" or what == "boards" and not (under.is_empty() and out.planks.is_empty()):  # What lies under everything that was drawn.
+		out.own = {}
+	elif what == "boards" and not inside and sim.stored_count(Land.BOARDS) > 0:
+		out.own = {THING + Land.BOARDS: 1}
+	elif what == "grass" and sim.stored_count(Land.SEED) > 0:
+		out.own = {THING + Land.SEED: 1}
+	out.owed = _back_of(at(sim, tile))
+	if not bed.is_empty():
+		var back := _back_of(bed)
+		for key: String in back:
+			if not under.has(key):  # Boards out of the satchel, and planks, stay down as what the rest lies on.
+				out.owed[key] = int(out.owed.get(key, 0)) + int(back[key])
+	for wants: Dictionary in [out.own, out.planks]:  # Nothing is made of planks and lies on them as well.
+		for key: String in wants:
+			if not key.begins_with(THING):
+				out.cost[key] = int(wants[key])
+			var gap := int(wants[key]) - _have(sim, key) - int(out.owed.get(key, 0))
+			if gap > 0:
+				out.short[key] = gap
+	return out
+
+
 static func _surface(sim: Sim, what: String, tile: Vector2i, now: float) -> String:
+	var all := bill(sim, what, tile)
+	if not all.short.is_empty():
+		return "short"
 	var bed := Land.at(sim, tile)
 	var inside := bed.is_empty() and sim.terrace_of(tile) != ""
 	var old := at(sim, tile)
-	var cost: Dictionary = COST[what].duplicate()
+	var cost: Dictionary = all.own
 	var under := _under(bed)
-	var new_under := {}
-	if bed.is_empty() and not inside and needs_planks(sim) and not (what == "boards" and sim.stored_count(Land.BOARDS) > 0):
-		new_under = PLANKS
-	if inside and what == "grass" or what == "boards" and not (under.is_empty() and new_under.is_empty()):  # What lies under everything that was drawn.
-		cost = {}
-	elif what == "boards" and not inside and sim.stored_count(Land.BOARDS) > 0:
-		cost = {THING + Land.BOARDS: 1}
-	elif what == "grass" and sim.stored_count(Land.SEED) > 0:
-		cost = {THING + Land.SEED: 1}
-	# What lies there now is handed back first, and pays for some of it.
-	var owed := _back_of(old)
-	if not bed.is_empty():
-		for key: String in _back_of(bed):
-			if not under.has(key):  # Boards out of the satchel, and planks, stay down as what the rest lies on.
-				owed[key] = int(owed.get(key, 0)) + int(_back_of(bed)[key])
-	for wants: Dictionary in [cost, new_under]:  # Nothing is made of planks and lies on them as well.
-		for key: String in wants:
-			if _have(sim, key) + int(owed.get(key, 0)) < int(wants[key]):
-				return "short"
+	var new_under: Dictionary = all.planks
+	var owed: Dictionary = all.owed
 	for key: String in new_under:
 		_give(sim, key, -int(new_under[key]))
 		sim.mark_seen(Refine.USED)

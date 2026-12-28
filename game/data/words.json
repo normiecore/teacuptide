@@ -156,9 +156,12 @@
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back.",
   "bed_here": "That would grow down here. Touch an empty bed and it can go in.",
+  "hold_place": "What goes here?",
+  "hold_ground": "What should the ground be here?",
   "plant_later": "That keeps as long as you like. It can go in the garden, once we're back up."
  },
  "nipper": {
+  "hold_ground": "If you hold a finger on bare ground, you can plant something right there. Or make something. I only found out by leaning on it.",
   "home_kept": "Everything up here keeps itself, by the way. Close the game whenever you like, and it'll be just as you left it.",
   "home_copies": "If you ever get another phone, this home can come along. Touch the cog, then Save to iCloud.",
   "s_old_shell": "I don't think it was a wreck. I think somebody just moved out.",
@@ -1156,7 +1159,7 @@
     "sow_rest": "Plant the rest",
     "clear": "Clear",
     "grow": "Let it grow",
-    "back": "Put back",
+    "back": "Undo",
     "plant": "Plant here",
     "choose": "Something of yours could grow here.",
     "put": "Put here",
@@ -1470,6 +1473,8 @@
     "no": "doesn't eat this",
     "not_that": "{name} doesn't eat this. Leaves and fruit, mostly.",
     "gone": "{name} has walked off.",
+    "what": "What should {name} have?",
+    "none": "Nothing in your satchel is anything {name} eats. Pick some leaves or fruit first.",
     "somebody": "That one"
   },
   "space": {

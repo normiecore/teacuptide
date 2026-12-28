@@ -6,10 +6,12 @@ extends RefCounted
 ## by trying. The words are in data/words.json, under "giving".
 
 const MODE := "who"
+const FOOD := "food"  ## The other way round: somebody was touched, and this is what there is for them.
 const CRAB := "crab"
 
 var game: Node
 var plant := ""  ## What is being given.
+var whom := ""  ## Or who it is for.
 
 
 func _init(main: Node) -> void:
@@ -61,6 +63,69 @@ func fill(cloth: Cloth) -> void:
 			thing.short = game.words.giving.no
 			thing.under = thing.short
 		cloth.things.append(thing)
+
+
+# --- Somebody first, and then what ------------------------------------------------------------------------------------
+
+
+## Whether food can be held out to them at all: to small crabs of the player's own, and to animals that have been met.
+func could_feed(who: String) -> bool:
+	return _crab(who) != null or not _eats(who).is_empty()
+
+
+func _eats(who: String) -> Array:
+	var c := _animal(who)
+	return Kin.likes(c) if not c.is_empty() else []
+
+
+## What there is in the satchel that they eat. It says nothing of what anybody loves best.
+func _food_for(who: String) -> Array:
+	var gifts: Dictionary = game.sim.state.bag.gifts
+	var eats: Variant = null if _crab(who) != null else _eats(who)
+	return gifts.keys().filter(func(id: String) -> bool: return int(gifts[id]) > 0 and (eats == null or id in eats))
+
+
+func has_for(who: String) -> bool:
+	return not _food_for(who).is_empty()
+
+
+func _name_of(who: String) -> String:
+	var pal := _crab(who)
+	return Sayings.capital(game.crabs.rules.name_of(pal.c) if pal != null else Kin.called(_animal(who)))
+
+
+func open_for(who: String) -> void:
+	if not could_feed(who):
+		_gone(who)
+		return
+	if not has_for(who):
+		game.hud.say((game.words.giving.none as String).format({"name": _name_of(who)}), 5.0)
+		return
+	whom = who
+	game.satchel.open(FOOD)
+	game.hud.say((game.words.giving.what as String).format({"name": _name_of(who)}), 5.0)
+	game.holding.keep_in_sight(func() -> Vector3: return _middle_of(who) if game.satchel.mode == FOOD else Vector3.INF)
+
+
+func fill_food(_cloth: Cloth) -> void:
+	for id: String in _food_for(whom):
+		game.satchel.add_gift(id)
+
+
+func act_food(thing: Dictionary) -> void:
+	plant = thing.id
+	act({"id": whom})
+
+
+func _middle_of(who: String) -> Vector3:
+	var pal := _crab(who)
+	if pal != null:
+		return pal.middle()
+	var c := _animal(who)
+	if c.is_empty():
+		return Vector3.INF
+	var one := _kin()._one_of(int(c.uid))
+	return one.middle() if one != null else game.home.to_global(game.home.animal_middle(c.creature))
 
 
 ## Somebody was chosen.

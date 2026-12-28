@@ -190,4 +190,4 @@ func case_putting_back_and_undoing_have_their_own_words() -> void:
 	main.arrange._uid = uid
 	check(main.arrange._says({"kind": "back"}) == "Undo", "what was moved is undone")
 	main.arrange._new = {"uid": uid, "how": "stored", "fresh": false, "skin": null}
-	check(main.arrange._says({"kind": "back"}) == "Put back", "what is new goes back in the satchel")
+	check(main.arrange._says({"kind": "back"}) == "Undo", "what is new says the same")

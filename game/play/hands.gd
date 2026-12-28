@@ -195,6 +195,7 @@ func press(at: Vector2) -> void:
 
 
 func unpress() -> void:
+	game.holding.unpress()
 	if _press >= 0:
 		_squash(_press, 0.0, 0.18)
 	_press = -1
@@ -749,7 +750,7 @@ func let_go() -> void:
 	if job.stow or job.tile == null:
 		_put_back(job)
 		return
-	if job.how == "stored" and job.id in Shelf.CLAY + Shelf.LATER and _on_a_shelf(job):
+	if job.how == "stored" and not job.get("set_down", false) and job.id in Shelf.CLAY + Shelf.LATER and _on_a_shelf(job):
 		return
 	game.on_walls.settle(job)
 	var sim: Sim = game.sim
@@ -784,6 +785,7 @@ func let_go() -> void:
 		game.arrange.set_down(thing, job.how, fresh)
 	elif job.how in ["seed", "potted"]:  # Nothing lies beside what was only just planted. A touch on it brings Move and Dig up.
 		_warm_for = 0.0
+		game.arrange.something_new()
 		game.satchel.planted(job.how, thing)
 	if House.is_up(job.tile):
 		game.kin.set_down_upstairs(thing)
@@ -952,7 +954,7 @@ func dig_up(plant: Dictionary) -> void:
 			puff(game.home.to_global(stood), 0.5)
 			game.sound.effect("pick", 0.9, 0.7)
 		else:
-			game.hud.say(game.words.hints.undo_not, 4.0))
+			game.hud.say(game.words.hints.undo_not, 4.0), func() -> bool: return MakeSpace.could_put_back(game.sim, kept, tile))
 	var called: String = game.content.name_of(plant.id)
 	if game.sim.seen("dug"):
 		game.hud.got(called)
