@@ -52,7 +52,7 @@ func page_says(text: String) -> bool:
 
 ## No line of a quest says what to touch, and each has all of its parts.
 func case_the_lines_give_nothing_away() -> void:
-	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|turn|tap)\\b")
+	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|(?<!their )turn|tap)\\b")
 	var some := 0
 	for id: String in main.words.guide:
 		var q := Quests.about(main.words, id)
@@ -60,8 +60,8 @@ func case_the_lines_give_nothing_away() -> void:
 			continue
 		some += 1
 		for part: String in ["goal", "why", "say", "stuck"]:
-			check(q.get(part, "") != "" and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
-		check(how.search(q.plain) != null, "%s says how in the end: %s" % [id, q.plain])
+			check((q.get(part, "") != "" or part == "why" and id.ends_with("_in")) and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
+		check(q.plain != "" and (how.search(q.plain) != null or id.begins_with("hope_")), "%s says how in the end: %s" % [id, q.plain])
 	check(some >= 7, "there are quests")
 
 
@@ -194,7 +194,11 @@ func case_a_need_with_its_steps() -> void:
 func case_the_steps_of_a_need_are_sound() -> void:
 	for id: String in Favours.all():
 		var f: Dictionary = Favours.all()[id]
-		check(f.has("steps") == f.has("need") and f.has("steps") == f.has("why"), "%s has all three or none" % id)
+		var lost := Favours.is_lost(id)
+		if Favours.is_washed(id):  # Whoever it belongs to has told the player themselves.
+			continue
+		check(f.has("need") != lost and f.has("why") != lost, "%s says whose trouble it is, or that nobody knows yet" % id)
+		check(f.has("steps") or f.has("to") or lost, "%s says what it takes" % id)
 		for step: Dictionary in f.get("steps", []):
 			check(step.words != "" and not step.done.is_empty(), "%s: %s" % [id, step.words])
 			check(step.get("card", "") == "" or main.content.objects.has(step.card) or main.content.plants.has(step.card), "%s is about something: %s" % [id, step.get("card", "")])

@@ -7,7 +7,8 @@ extends RefCounted
 ## Each is {id, place, kind, title, note, steps, done, when, pin}. `place` is where it belongs: a place, "home", "about" for whoever
 ## keeps to no one place, or "far" for somewhere nobody has been. `kind` is one of core/idea_kinds.gd. `pin` is what core/hopes.gd can keep at the top of the screen, or "".
 ## `who` is whose it is, if it is anybody's (core/quests.gd, face).
-## Each step is {text, done, have, need, idea}, and sometimes `for`, what it is good for, `card`, the thing it is about, and `optional`. There, `idea` is the one of Nipper's that shows the way. In data/tasks.json "text"
+## Each step is {text, done, have, need, idea}, and sometimes `for`, what it is good for, `card`, the thing it is about, `optional`,
+## and `at`, where it is done if that isn't where the task belongs (leads_to). There, `idea` is the one of Nipper's that shows the way. In data/tasks.json "text"
 ## is what there is to find out, and "did" what it turned out to be, for once it is done.
 ## Only what a player has heard of is here. What comes after is not hinted at, and nothing is counted but what is being gathered.
 ##
@@ -22,7 +23,8 @@ const LUMP := "lump"  ## The id of the one about whatever the sea has brought (c
 
 const Norris := preload("res://world/neighbours/norris.gd")
 
-static var _data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json")).tasks
+static var _file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tasks.json"))
+static var _data: Array = _file.tasks
 
 
 ## All of them, for `words` as in words.json.
@@ -64,6 +66,13 @@ static func next_step(task: Dictionary) -> Dictionary:
 		if not step.done and not step.get("optional", false):
 			return step
 	return {}
+
+
+## Where the next step is done, and whose it is: {place, home, who}. `place` is "" for something at home, or if nobody knows
+## where, and `who` is as in Quests.face. For the line at the top, the list, and whoever draws a map.
+static func leads_to(sim: Sim, task: Dictionary) -> Dictionary:
+	var at: String = next_step(task).get("at", task.get("to", task.place))
+	return {"place": at if sim.content.places.has(at) else "", "home": at == HOME, "who": Quests.face(sim, task)}
 
 
 ## Those that have not been on the page yet.
@@ -131,7 +140,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
 			steps.append(_step(words.mind.comes, at == "settled", "rest"))
 		var place: String = Guide.MET_AT[id]
-		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": words.mind.animal if sim.been_to(place) else "%s %s" % [words.mind.heard_of.get(id, ""), words.mind.animal],
+		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": "%s %s" % [words.guide[id].get("why", "") if sim.been_to(place) else words.mind.heard_of.get(id, ""), words.mind.animal],
 			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
 
 
@@ -169,8 +178,22 @@ static func _kin(sim: Sim, out: Array) -> void:
 			if said.has(wish) and wish in ["water", "food", "stroke"]:
 				steps.append(_step(said[wish], false, "kin_" + wish))
 		var grown: Array = c.moments.filter(func(m: Dictionary) -> bool: return m.what == "grown")
-		_add(out, "kin_%d" % int(c.uid), HOME, "animal", said.raise.format({"name": called}) if c.met else said.title, steps,
-			{"note": said.note if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
+		_add(out, "kin_%d" % int(c.uid), HOME, "animal", _kin_need(sim, c, wish).format({"name": called}) if c.met else said.title, steps,
+			{"note": (said.bowl_why if wish == "bowl" and _has_water(sim) else "" if wish in ["bowl", "nest"] else said.note) if c.met else "", "done": c.age == "grown", "when": float(grown[-1].t) if not grown.is_empty() else 0.0})
+
+
+## What somebody small could do with just now, and once it has both, only that it is being looked after.
+static func _kin_need(sim: Sim, c: Dictionary, wish: String) -> String:
+	var said: Dictionary = Kin.data.tasks
+	if c.from == "born" or c.age == "grown":
+		return said.raise
+	if wish == "bowl":
+		return said.bowl_need if _has_water(sim) else said.bowl_need_dry
+	return said.nest_need if wish == "nest" else said.raise
+
+
+static func _has_water(sim: Sim) -> bool:
+	return sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "water_bowl")
 
 
 ## The idea for something to shape on the wheel, wherever that is.
@@ -195,7 +218,7 @@ static func _young(sim: Sim, out: Array) -> void:
 	if not e.is_empty():
 		steps.append(_step((said[Kin.line(said, "egg", by)] as String).format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
 		steps.append(_step(said.warm, false, "young_warm", int(e.days) + int(e.done), Young.HATCHES))
-	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.family.format({"name": Kin.called(by)}), steps, {"note": said.family_note})
+	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.young_need.format({"name": Kin.called(by)}) if e.is_empty() else said.warm_need, steps, {"note": said.family_note})
 
 
 # --- Animals with a name ----------------------------------------------------------------------------------------------
@@ -223,7 +246,8 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 			if want.has("did"):
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
 				if have < Deeds.need(want):
-					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", said.with.format(called), [_step(waits.do, false, "", have, Deeds.need(want))])
+					var need := _need_of("do_%s_%s" % [id, waits.id], said.with.format(called))
+					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", need[0], [_step(waits.do, false, "", have, Deeds.need(want))], {"note": need[1]})
 		place = where_now(sim, id)
 		var next := Named.ready(sim, id, now)
 		var by_day := not next.is_empty()
@@ -231,9 +255,14 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 			next = Named.after_dark(sim, id, now)
 		if not next.is_empty():
 			var there: Variant = next.get("at")  # They have gone ahead to where they will tell it.
-			_add(out, "news_" + id, there if there is String else place, "meet", said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
+			_add(out, "news_" + id, there if there is String else place, "meet", _file.news.get("%s:%s" % [id, next.id], said.news.format(called)) if by_day else said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 	for id: String in Named.to_find(sim):  # Somebody one of the others has spoken of. No name yet, because nobody has said it.
-		_add(out, "find_" + id, Named.place_of(sim, id), "meet", Named.about(id).find.do, [_step(Named.about(id).find.do, false)])
+		_add(out, "find_" + id, Named.place_of(sim, id), "meet", _need_of("find_" + id, Named.about(id).find.do)[0], [_step(Named.about(id).find.do, false)])
+
+
+## Whose trouble a task for somebody with a name is, and why, from "needs" in data/tasks.json: [line, why].
+static func _need_of(id: String, otherwise: String) -> Array:
+	return _file.needs.get(id, [otherwise, ""])
 
 
 ## What can only be told out on the iceberg, which comes and goes: with the way to have it come in, unless it is there.
@@ -246,9 +275,9 @@ static func _on_ice(sim: Sim, words: Dictionary, out: Array) -> void:
 	for id: String in Named.all():
 		var called := {"who": Named.about(id).name}
 		if Named.is_met(sim, id) and Berg.has_word(sim, id, now):
-			_add(out, "do_%s_ice" % id, place, "meet", said.with.format(called), steps + [_step(Named.to_do(sim, id).get("do", said.see.format(called)), false)])
+			_add(out, "do_%s_ice" % id, place, "meet", _need_of("do_%s_ice" % id, said.with.format(called))[0], steps + [_step(Named.to_do(sim, id).get("do", said.see.format(called)), false)])
 		elif Named.place_of(sim, id) == Berg.ICE and Named.is_known(sim, id) and not Named.ready(sim, id, now).is_empty():
-			_add(out, "news_" + id, place, "meet", said.news.format(called), steps + [_step(said.see.format(called), false)])
+			_add(out, "news_" + id, place, "meet", _file.news.get("%s:%s" % [id, Named.ready(sim, id, now).id], said.news.format(called)), steps + [_step(said.see.format(called), false)])
 
 
 # --- What goes on at each place ---------------------------------------------------------------------------------------
@@ -275,7 +304,7 @@ static func _places(sim: Sim, out: Array) -> void:
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": s.at} if s.has("at") else {}))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
@@ -337,11 +366,11 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var steps := []
 		if about.has("to"):
 			steps.append(_step(words.mind.washed if Favours.is_washed(id) else words.mind.found if Favours.is_lost(id) else words.mind.took.format({"who": from}), true))
-			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_favour"))
+			steps.append(_step(words.mind.give.format({"who": Folk.called(about.to, sim)}), done, "hope_lost" if Quests.is_lost(id) and not done else "hope_favour"))
 		elif about.has("steps"):
 			for s: Dictionary in Quests.steps(sim, id):
 				if not s.optional or s.done or not done:
-					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional}))
+					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional, "at": s.at}))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
@@ -352,7 +381,12 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		var place := Folk.look_for(sim, whom)
 		if place == "":
 			place = HOME if Folk.is_aboard(sim, whom) or Folk.caller(sim) == whom or whom == "bartle" else ABOUT
-		_add(out, id, place, "meet", Favours.line_of(id), steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else about.get("why", ""), "done": done,
+		steps[-1]["for"] = words.mind.home if place == HOME else words.mind.somewhere if place == ABOUT else words.mind.stands.format({"place": sim.content.place_in(place)})
+		var title := Favours.line_of(id)
+		if Quests.is_lost(id) and not done:  # Whose it is, is for the player to work out, so nor is it said where they are.
+			place = ABOUT
+			title = words.guide.hope_lost.goal.format(Quests.lost(sim, id).words)
+		_add(out, id, place, "meet", title, steps, {"note": words.mind.lost.format({"who": from}) if Favours.is_lost(id) else about.get("why", ""), "done": done,
 			"when": float(f.done.get(id, 0.0)), "pin": "" if done else "favour:" + id})
 
 
@@ -403,6 +437,11 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			var given := mini(int(site.get("given", {}).get(m, 0)), int(cost[m]))
 			steps.append(_step(sim.content.name_of(m) if Stages.is_part(m) else words.cards.stuff[m], given >= int(cost[m]), "hope_build", given, int(cost[m])))
 		_add(out, "site", HOME, "make", words.guide.hope_build.goal.format({"thing": sim.content.name_of(id).to_lower()}), steps, {"note": words.mind.site, "pin": "build:" + id})
+		var need := Quests.made_for(sim, id)
+		if need.has("line"):
+			out[-1].merge({"need": true, "title": need.line, "who": need.who}, true)
+		if not need.is_empty():
+			out[-1].note = "%s %s" % [need.why, words.mind.site]
 	for item: Dictionary in Rooms.items(sim):
 		if sim.content.objects.get(item.id, {}).get("big", false) and not Sites.is_site(item.id):
 			var line: String = words.guide.hope_build.goal.format({"thing": sim.content.name_of(item.id).to_lower()})
@@ -427,13 +466,12 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 			break
 
 
-## Two things that would do each other good, once Nipper has said so, and those that already do.
+## Two things that do each other good, once the player has seen it. What isn't there is on the card of the plant and isn't asked for.
 static func _links(sim: Sim, words: Dictionary, out: Array) -> void:
 	for link: String in ["bees", "pond", "moths", "shade"]:
-		var found := Links.has(sim, link)
-		if found and sim.seen("link:" + link) or not found and link in ["bees", "pond"] and sim.seen("link:one_" + ("flower" if link == "bees" else "pond")):
+		if Links.has(sim, link) and sim.seen("link:" + link):
 			var said: Dictionary = words.mind.links[link]
-			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, found)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after if found else ""})
+			_add(out, "link_" + link, HOME, "grow", said.title, [_step(said.step, true)], {"when": float(Links.of(sim).found.get(link, 0.0)), "note": said.after})
 
 
 ## Once one new colour has been made: the next that could be, from two that have both flowered here.
@@ -456,7 +494,7 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 	var said: Dictionary = words.mind.fields
 	if Unfold.knows(sim, "field") or Fields.has_plough(sim):
 		var sown := sim.seen("sown_row")
-		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")])
+		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")], {"note": said.why})
 	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
 		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim) or sim.seen("creek_in"), "creek")])
 
@@ -484,7 +522,7 @@ static func _lump(sim: Sim, words: Dictionary, out: Array) -> void:
 			steps.append(_step(said.clean, clean, bench))
 		if clean:
 			steps.append(_step(said.mend.format({"thing": str(SeaFinds.all()[it.id].name).to_lower()}), false, bench))
-		_add(out, LUMP, HOME if bag or sim.is_walking() else str(sim.state.crab.place), "find", said.title, steps, {"note": said.note})
+		_add(out, LUMP, HOME if bag or sim.is_walking() else str(sim.state.crab.place), "find", said.title if not bag else Sayings.capital(said.broken.format({"thing": str(SeaFinds.all()[it.id].name).to_lower()})) if clean else said.under, steps, {"note": said.whole if clean else ""})
 
 
 static func _at_bench(sim: Sim, idea: String) -> String:
@@ -503,7 +541,7 @@ static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
 		steps.append(_step(said.steps[i], true))
 	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
 		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
-	_add(out, "dunes", place, "grow", said.title, steps, {"when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
+	_add(out, "dunes", place, "grow", said.title, steps, {"note": said.why, "when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

@@ -34,7 +34,7 @@ const LOOK_IN_SOON := 16.0  ## The first time, when it is a matter of finding so
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const PUZZLED := [150.0, 300.0]  ## The same for a quest, which is there to be worked out: first the hint, and then he goes and stands by it.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
-const SILENT := ["wait", "rest", "ride", "extra"]  ## Ideas with nothing to explain. He says them only when he is asked.
+const SILENT := ["wait", "rest", "ride", "extra", "hut_in", "boathouse_in", "bath_in", "below_in", "old_house_in"]  ## Ideas with nothing to explain. He says them only when he is asked.
 
 var game: Node
 var body: NipperModel
@@ -377,13 +377,26 @@ func _row(of: Dictionary) -> Dictionary:
 	var text := _fill(game.words.guide[of.id].goal, of)
 	var out := {"key": _key(of), "text": text, "head": text, "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need), "from": _from(of), "place": "", "next": "", "face": ""}
 	var task := task_of(of)
+	var whose := _made_for(of)
+	if task.is_empty() and not whose.is_empty():  # Before it has been marked out.
+		out.merge({"head": whose.line, "face": whose.who, "next": _next(text), "place": game.words.mind.home}, true)
+	elif task.is_empty() and of.id in ["see_again", "story_here"]:
+		var left := _left_at(of.get("to", game.sim.state.crab.place))
+		if left != "":
+			out.merge({"head": left, "next": _next(text)}, true)
 	if not task.is_empty():
-		out.face = Quests.face(game.sim, task)
-		out.place = game.words.mind.home if task.place == Tasks.HOME else (game.content.name_of(task.place) if game.content.places.has(task.place) else "")
+		var to := Tasks.leads_to(game.sim, task)
+		out.face = to.who
+		out.place = game.words.mind.home if to.home else game.content.name_of(to.place) if to.place != "" else ""
 		var next := ""
-		if Favours.all().has(task.id):
+		if Quests.is_one(game.words, of.id):  # Its own line says it all.
+			pass
+		elif Favours.all().has(task.id):
 			out.head = task.title
-			next = Tasks.next_step(task).get("text", "") if Quests.has_steps(task.id) else ""
+			next = Tasks.next_step(task).get("text", "")
+		elif task.get("need", false) or task.id in [Tasks.LUMP, "sock", "big_shell"]:
+			out.head = task.title
+			next = text
 		elif Quests.is_for_home(task):
 			out.head = game.words.mind.home_quest
 			next = text
@@ -394,11 +407,31 @@ func _row(of: Dictionary) -> Dictionary:
 			var step := Tasks.next_step(task) if Favours.all().has(task.id) else {}
 			var need: int = step.get("need", 0) if not step.is_empty() else int(of.need)
 			var have: int = step.get("have", 0) if not step.is_empty() else int(of.have)
-			out.next = game.words.mind.next.format({"step": next.left(1).to_lower() + next.substr(1)})
+			out.next = _next(next)
 			out.have = have
 			out.need = need
 	out.names = Names.spans(out.head, _names_in(of))
 	return out
+
+
+func _next(step: String) -> String:
+	return game.words.mind.next.format({"step": step.left(1).to_lower() + step.substr(1)})
+
+
+## Who would be glad of the large thing the player picked, as in Quests.made_for, or {}.
+func _made_for(of: Dictionary) -> Dictionary:
+	var hope: String = game.sim.state.hope
+	var it := Quests.made_for(game.sim, Hopes.id_of(hope)) if of.id in ["hope_begin", "hope_make", "hope_build"] and Hopes.kind_of(hope) == "build" else {}
+	return it if it.has("line") else {}
+
+
+## What was left open at a landing or behind it, in words, for a line that would otherwise only name the place.
+func _left_at(landing: String) -> String:
+	for task: Dictionary in Tasks.open(game.sim, game.words):
+		var idea: String = Tasks.next_step(task).get("idea", "")
+		if game.content.places.has(task.place) and game.content.landing_of(task.place) == landing and Quests.is_one(game.words, idea):
+			return _fill(game.words.guide[idea].goal, {"id": idea})
+	return ""
 
 
 ## The task in the list (core/tasks.gd) that an idea is a step of, or {}. Working all of them out takes a moment, so it is
@@ -439,7 +472,8 @@ func at_hand() -> Dictionary:
 	if not task.is_empty():
 		return task.merged({"idea": idea}, true)
 	var place: String = Tasks.HOME if not game.sim.ashore else game.sim.here()
-	return {"id": HopePage.NOW, "place": place, "kind": IdeaKinds.of(idea), "title": _fill(game.words.guide[idea.id].goal, idea), "note": "", "steps": [], "when": 0.0, "pin": "", "done": false, "idea": idea}
+	var row := _row(idea)
+	return {"id": HopePage.NOW, "place": place, "kind": IdeaKinds.of(idea), "title": row.head, "note": _made_for(idea).get("why", ""), "who": row.face, "steps": [], "when": 0.0, "pin": "", "done": false, "idea": idea}
 
 
 ## Where an idea that somebody brought up belongs, for the small words over it: who asked and where they are, or where an
@@ -718,7 +752,8 @@ func _notice_progress() -> void:
 func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
 		return
-	if Quests.is_one(game.words, idea.id):
+	var puzzle := Quests.about(game.words, idea.id)
+	if not puzzle.is_empty() and not (puzzle.has("go") and _is_early()):  # Early on, somebody who only has to go up to a thing isn't left to wonder.
 		_look_in_on_quest()
 		return
 	var patience: float = LOOK_IN[_looked_in]
@@ -749,6 +784,8 @@ func _look_in() -> void:
 		_said_once[helped] = true
 		var lines: Dictionary = game.words.guide[idea.id]
 		var fresh := before != "" and not _was_told(_name_of(idea))
+		if not puzzle.is_empty():
+			lines = {"say": lines.say, "stuck": lines.plain}
 		knows(helped)
 		knows(_name_of(idea))
 		_say_unasked((before + _fill(_from_here(lines.say if fresh else lines.get("stuck", lines.say)), idea) + _where_from()).strip_edges())

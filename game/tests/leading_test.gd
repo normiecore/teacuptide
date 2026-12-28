@@ -31,8 +31,9 @@ func on_line() -> Vector2:
 	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
 
 
-## A touch on the line, and then on the button that leads there from the list.
+## A touch on the line, and then on the button that leads there from the list. A puzzle only leads there once it has been told.
 func set_off(at := on_line()) -> void:
+	main.nipper.help(main.nipper.idea.id, Quests.Help.TOLD)
 	await tap_at(at)
 	await until(func() -> bool: return main.crabs.book is HopePage, "a touch on the line opens the list", 5.0)
 	await wait(0.6)
@@ -156,6 +157,7 @@ func case_the_line_leads_there() -> void:
 	only("prints")
 	await line_is("prints")
 	check(main.hud.note.cue != "", "it says what a touch does")
+	main.nipper.help("prints", Quests.Help.TOLD)
 	var to: Vector2i = main.nipper._goal_tile()
 	check(off(to) > 2, "it is some way off")
 	await tap_at(on_line())
@@ -177,7 +179,7 @@ func case_the_line_leads_there() -> void:
 	await wait(1.0)
 	await set_off()
 	await wait(0.4)
-	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
+	check(main.hud.toast_text().contains(main.words.guide.prints.plain.left(20)), "there already, he says how: %s" % main.hud.toast_text())
 
 
 ## Somebody stood next to the small shell and right in front of it. Touching the line said to look, and moved nobody.
@@ -372,6 +374,7 @@ func case_what_was_chosen_on_the_page_is_what_they_came_for() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "down they go", 40.0)
 	check(main.crabs.book == null, "the list has gone")
 	await line_is("prints")
+	main.nipper.help("prints", Quests.Help.TOLD)
 	main.hopes.open_page()
 	main.hopes.page.unroll("ring")
 	await press(main.words.quest.there)

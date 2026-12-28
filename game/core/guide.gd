@@ -230,6 +230,8 @@ static func _ferry(sim: Sim, out: Array) -> void:
 		_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
 	elif not sim.seen("boathouse"):
 		_add(out, "boathouse", "spot:ferry_door")
+	elif not sim.seen("told:boathouse"):
+		_add(out, "boathouse_in", "spot:ferry_door")
 
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
@@ -244,6 +246,8 @@ static func _prints(sim: Sim, out: Array) -> void:
 			_add(out, "prints", "spot:prints_%d" % clampi(int(sim.state.get("quiet", {}).get("prints", {}).get("at", 0)), 0, 3))
 	elif not sim.seen("hut"):
 		_add(out, "hut", "spot:hut")
+	elif not sim.seen("told:hut"):
+		_add(out, "hut_in", "spot:hut")
 
 
 ## Which of the three at River Mouth to look at next.
@@ -344,6 +348,8 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
+	elif not sim.seen("told:bath"):
+		_add(out, "bath_in", "spot:steps")
 
 
 ## What is going on at the headland and in the cove.
@@ -365,6 +371,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "stones", "spot:stone_2")
 			elif not sim.seen("below"):
 				_add(out, "below", "spot:marks")
+			elif not sim.seen("told:below"):
+				_add(out, "below_in", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
 			if sim.seen("made") and not sim.seen("flag") and int(sim.state.places[place].visits) > 1 and not Berg.is_at(sim, place):
@@ -398,6 +406,8 @@ static func _vanes(sim: Sim, out: Array) -> void:
 		_add(out, "vanes", "spot:vane_%d" % (i + 1))
 	elif not sim.seen("old_house"):
 		_add(out, "old_house", "spot:front_door")
+	elif not sim.seen("told:shell"):
+		_add(out, "old_house_in", "spot:front_door")
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
@@ -659,8 +669,6 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if larger != "" and Carry.needs(sim, larger).is_empty() and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
 			var at := Carry.place(sim)
 			_add(out, "pack", "thing", {"what": larger.replace("_", " "), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
-		if fresh != "" and not wanted:
-			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
@@ -785,7 +793,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "eat", "satchel")
 	var fresh := Patterns.fresh(sim).filter(func(id: String) -> bool: return sim.content.objects.has(id))
 	if not fresh.is_empty() and sim.seen("made"):
-		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
+		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "some": sim.content.some_of(fresh[0]), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
 	# One thing they have made and never tried.
 	for id: String in placed:
 		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id) and not (id == "feeder" and Rooms.is_inside(sim)):
@@ -796,15 +804,16 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 const DISHES := 8  ## By then they know that anything may go in the pot, and it is only said now and then.
 
 
-## Something for the garden that the bench could make right now and that they have never had.
+## Something the bench could make right now that somebody is waiting for. What nobody has asked for only has its daisy in the tray.
 static func _at_the_bench(sim: Sim, placed: Dictionary, out: Array) -> void:
 	if not placed.has("workbench"):
 		return
 	for job: String in Workshop.jobs(sim):
 		for of: String in Workshop.materials(sim, job):
 			var id := Workshop.thing_of(job, of)
-			if Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
-				_add(out, "bench", "thing", {"thing": sim.content.some_of(id)}, {"uid": placed.workbench, "job": job, "of": of, "names": Names.called(sim.content, id)})
+			var who := _would_do_for(sim, id)
+			if who != "" and Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
+				_add(out, "bench", "thing", {"thing": sim.content.some_of(id), "who": sim.content.name_of(who).to_lower()}, {"uid": placed.workbench, "job": job, "of": of, "names": Names.called(sim.content, id)})
 				return
 
 
@@ -872,6 +881,17 @@ static func short_for(sim: Sim, id: String) -> String:
 		for kind: String in cost:
 			if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
 				return kind
+	return ""
+
+
+## The first animal they have met that still lacks something of the kind this is, such as any lamp, or "".
+static func _would_do_for(sim: Sim, thing: String) -> String:
+	for id: String in MET_AT:
+		if not sim.content.creatures.has(id) or not met(sim, id) or sim.creature_step(id) != "" or sim.needs_met(id):
+			continue
+		for want: Dictionary in sim.content.creatures[id].needs:
+			if want.has("tag") and want.tag in sim.content.objects.get(thing, {}).get("tags", []) and Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return want.tag in sim.content.objects.get(i.id, {}).get("tags", [])).size() < int(want.count):
+				return id
 	return ""
 
 

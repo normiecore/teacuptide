@@ -4,7 +4,7 @@ extends RefCounted
 ## "guide" in data/words.json with "plain" in it:
 ##   goal   the line at the top, whose trouble it is
 ##   from   who said so, or where
-##   why    why anybody would go
+##   why    why anybody would go, or "" where the line says it all
 ##   say    what Nipper says about it first
 ##   stuck  a hint, for whoever asks or has been stuck for some minutes
 ##   plain  exactly what to touch
@@ -13,13 +13,14 @@ extends RefCounted
 ## comes from data/tasks.json (Tasks.story_of). It is read about in the list (ui/hope_page.gd), and how far somebody has been helped is in Nipper.
 ##
 ## The other kind is somebody's need that takes some making: a favour with "need", "why" and "steps" in data/favours.json. It
-## stands in the same list, with every step under it, because what to do is no secret there. The steps come from steps().
+## stands in the same list, with every step under it, because what to do is no secret there. The steps come from steps(). One
+## that only has to be carried to somebody has no steps of its own.
 ##
 ## What the player picked to make, and more room for it, are steps under one heading of their own (home).
 
 enum Help { NONE, HINT, SHOWN, TOLD }  ## Nothing yet, the hint, Nipper stands by it, and exactly how.
 
-const SAME := {"pool_home": "pool", "pool_again": "olive"}  ## The same thing to find out, from somewhere else.
+const SAME := {"pool_home": "pool", "pool_again": "olive", "dunes_home": "dunes", "beds_back": "beds", "burrows_home": "burrows", "lump_home": "lump", "berg": "ice", "line_late": "line_new"}  ## The same thing to find out, from somewhere else.
 
 
 static func about(words: Dictionary, id: String) -> Dictionary:
@@ -39,11 +40,33 @@ static func same(id: String) -> String:
 ## The favour with steps that an idea is about, or "".
 static func need_of(sim: Sim, idea: Dictionary) -> String:
 	var id: String = idea.favour if idea.has("favour") else Hopes.id_of(sim.state.hope) if idea.get("id", "") in ["hope_favour", "hope_tell"] else ""
-	return id if has_steps(id) else ""
+	return id if Favours.all().has(id) else ""
 
 
-static func has_steps(favour: String) -> bool:
-	return Favours.all().get(favour, {}).has("steps")
+## Something the sea brought into the old boat, with nobody's name on it. Whose it is, is a puzzle of its own.
+static func is_lost(favour: String) -> bool:
+	return Favours.is_lost(favour) and not Favours.is_washed(favour)
+
+
+## That puzzle as an idea of Nipper's, whether or not it is kept at the top.
+static func lost(sim: Sim, favour: String) -> Dictionary:
+	var f: Dictionary = Favours.all()[favour]
+	return {"id": "hope_lost", "at": "player", "uid": -1, "have": 0, "need": 0, "names": {},
+		"words": {"thing": f.carry.left(1).to_lower() + f.carry.substr(1), "find": f.find, "who": Folk.called(f.to, sim)}}
+
+
+## Who would be glad of something large the player could build, and why: {line, why, who} from "made_for" in data/tasks.json.
+## Without anybody who needs it just now it has at most a "why", and is for the home.
+static func made_for(sim: Sim, thing: String) -> Dictionary:
+	var it: Dictionary = Tasks._file.made_for.get(thing, {})
+	if it.has("line") and not (Deeds.met(sim, it.after) and _is_known(sim, it.who)):
+		return {}
+	return it
+
+
+static func _is_known(sim: Sim, who: String) -> bool:
+	var one := who.get_slice(":", 1)
+	return Folk.is_known(sim, one) if who.begins_with("folk:") else Named.is_met(sim, one)
 
 
 ## Whether there is a page to read about this idea.
@@ -51,15 +74,18 @@ static func has_page(sim: Sim, words: Dictionary, idea: Dictionary) -> bool:
 	return is_one(words, idea.get("id", "")) or need_of(sim, idea) != ""
 
 
-## What a favour takes, in order: {words, for, done, have, need, card, optional}. `need` is 0 where there is nothing to count, and
-## `card` is the id of the thing it is about, or "". Read from what the home has done, so nothing about them is saved.
+## What a favour takes, in order: {words, for, done, have, need, card, optional, at}. `need` is 0 where there is nothing to count,
+## `card` is the id of the thing it is about, or "", and `at` where it is done: a place, or at home. Read from what the home has done, so nothing about them is saved.
 static func steps(sim: Sim, favour: String) -> Array:
 	var over := Favours.done(sim).has(favour)
 	return Favours.all().get(favour, {}).get("steps", []).map(func(s: Dictionary) -> Dictionary:
 		var want: Dictionary = s.done[0] if s.done.size() == 1 else {}
 		var need := Deeds.need(want) if not want.is_empty() else 0
 		var optional: bool = s.get("optional", false)
-		return {"words": s.words, "for": s.get("for", ""), "done": Deeds.met(sim, s.done) or over and not optional, "have": Deeds.count(sim, want) if need > 1 else 0,
+		var left: Array = want.been.filter(func(p: String) -> bool: return not sim.been_to(p)) if want.get("been") is Array else []
+		var at: String = left[0] if not left.is_empty() else s.get("at", Tasks.ABOUT if want.has("letters") else Tasks.HOME)
+		var good: String = s.get("for", "") if left.is_empty() else "Not yet: %s" % ", ".join(left.map(func(p: String) -> String: return sim.content.name_of(p)))
+		return {"words": s.words, "for": good, "at": at, "done": Deeds.met(sim, s.done) or over and not optional, "have": Deeds.count(sim, want) if need > 1 else 0,
 			"need": need if need > 1 else 0, "card": s.get("card", ""), "optional": optional})
 
 
@@ -72,7 +98,7 @@ const MAKING_OF := ["stage_", "link_", "cross_", "fruit_"]  ## What the ids of t
 
 
 static func is_for_home(task: Dictionary) -> bool:
-	return task.place == Tasks.HOME and not task.done and (task.id in MAKING or MAKING_OF.any(func(p: String) -> bool: return task.id.begins_with(p)))
+	return task.place == Tasks.HOME and not task.done and not task.get("need", false) and (task.id in MAKING or MAKING_OF.any(func(p: String) -> bool: return task.id.begins_with(p)))
 
 
 ## One task out of all of those, each of them a step with what it is still short of, or {} if there are none. `of` in a step is
@@ -90,14 +116,21 @@ static func home(words: Dictionary, open: Array) -> Dictionary:
 
 ## What a task still wants, in a few words that say of what: "Driftwood 1 of 3, stone 0 of 2".
 static func short_of(task: Dictionary) -> String:
+	var good: String = made_for_words(task)
 	var counted: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and int(s.need) > 0)
 	if counted.is_empty():
 		var next := Tasks.next_step(task)
-		return next.text if not next.is_empty() and next.text != task.title else ""
+		return good if good != "" else next.text if not next.is_empty() and next.text != task.title else ""
 	var out := PackedStringArray()
 	for s: Dictionary in counted.slice(0, 3):
 		out.append("%s %d of %d" % [s.text if out.is_empty() else s.text.left(1).to_lower() + s.text.substr(1), s.have, s.need])
-	return ", ".join(out)
+	return ("%s %s" % [good, ", ".join(out)]).strip_edges()
+
+
+## What something large that is for nobody but the home is good for, or "".
+static func made_for_words(task: Dictionary) -> String:
+	var it: Dictionary = Tasks._file.made_for.get(task.pin.trim_prefix("build:"), {}) if task.id == "site" else {}
+	return "" if it.has("line") else it.get("why", "")
 
 
 # --- Whose it is ------------------------------------------------------------------------------------------------------
@@ -109,10 +142,9 @@ static func face(sim: Sim, task: Dictionary) -> String:
 	if id == HOME and task.steps.size() == 1 and task.steps[0].card != "":
 		return "thing:" + task.steps[0].card
 	if Favours.all().has(id):
-		return "folk:" + str(Favours.all()[id].who)
+		return "" if is_lost(id) and not task.done else "folk:" + str(Favours.all()[id].who)
 	if task.get("who", "") != "":
-		var one: String = task.who.get_slice(":", 1)
-		return task.who if (Folk.is_known(sim, one) if task.who.begins_with("folk:") else Named.is_met(sim, one)) else ""
+		return task.who if _is_known(sim, task.who) else ""
 	if id.begins_with("news_") or id.begins_with("do_"):
 		return "named:" + id.get_slice("_", 1)
 	if id.begins_with("kin_") or id.begins_with("young_"):

@@ -237,10 +237,10 @@ func _lay_story(all: Array) -> void:
 	if not first.is_empty():
 		_add(first)
 	var rest := tasks.filter(func(t: Dictionary) -> bool: return t.id != first.get("id", ""))
-	var near := rest.filter(func(t: Dictionary) -> bool: return t.place == here)
+	var near := rest.filter(func(t: Dictionary) -> bool: return here in [t.place, Tasks.leads_to(play.game.sim, t).place])  # Also what somebody elsewhere needs from here.
 	for task: Dictionary in near:
 		_add(task)
-	var far := rest.filter(func(t: Dictionary) -> bool: return t.place != here)
+	var far := rest.filter(func(t: Dictionary) -> bool: return t not in near)
 	if first.is_empty() and near.is_empty():
 		if far.is_empty():
 			_list.add_child(_words(_said().nothing, 18, Color(CREAM, 0.85), false))
@@ -429,7 +429,7 @@ func _task(task: Dictionary) -> Control:
 	elif open:
 		pass  # It stands under it.
 	elif not next.is_empty() and next.text != title:
-		small = next.text
+		small = _elsewhere(task, next.text)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
@@ -469,6 +469,14 @@ func _task(task: Dictionary) -> Control:
 			_bring_up.call_deferred())
 
 
+## The next step, with the place in front where that is another than the one it stands under: "At home: make a fire ring".
+func _elsewhere(task: Dictionary, step: String) -> String:
+	var to := Tasks.leads_to(play.game.sim, task)
+	if task.place == Tasks.HOME or to.home == (task.place == Tasks.HOME) and to.place in ["", task.place]:
+		return step
+	return "%s: %s" % [_said().home if to.home else play.game.content.name_of(to.place), step.left(1).to_lower() + step.substr(1)]
+
+
 ## A line that can be touched all over, however tall its words make it.
 func _whole_row(row: Control, says: String, action: Callable) -> Control:
 	var whole := MarginContainer.new()
@@ -485,6 +493,8 @@ func _whole_row(row: Control, says: String, action: Callable) -> Control:
 func _idea_of(task: Dictionary, id: String) -> Dictionary:
 	if task.has("idea"):
 		return task.idea
+	if id == "hope_lost":
+		return Quests.lost(play.game.sim, task.id)
 	var now: Dictionary = play.game.nipper.idea_of(play.game.hopes._idea_for(task))
 	return now if now.get("id", "") == id else {"id": id, "at": "", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
 
@@ -571,7 +581,8 @@ func _add_puzzle(column: Control, id: String, idea: Dictionary) -> void:
 	var game: Node = play.game
 	var lines := Quests.about(game.words, id)
 	var help: int = game.nipper.help_with(id)
-	column.add_child(_why(game.nipper._fill(lines.why, idea)))
+	if lines.why != "":
+		column.add_child(_why(game.nipper._fill(lines.why, idea)))
 	for line: String in Tasks.story_of(game.sim, id).get("did", []):
 		column.add_child(_marked(true, _words(line, 17, Color(CREAM, 0.80), false)))
 	if help >= Quests.Help.HINT:
@@ -774,7 +785,9 @@ func _offer(hope: String) -> Control:
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	both.add_theme_constant_override("separation", 0)
-	for l: Label in [_words(line, 18, CREAM, false), _words(said.let_go if chosen else _said().keep if game.ideas_on else _said().keep_quietly, 17, THREAD, false)] + ([_words(said.chosen, 16, Cloth.SOFT, false)] if chosen else []):
+	var need := {} if crab else Quests.made_for(game.sim, id)
+	var small: Array = [_words(line, 16, Cloth.SOFT, false)] if need.has("line") else [_words(need.why, 16, Cloth.SOFT, false)] if need.has("why") else []
+	for l: Label in [_words(need.get("line", line), 18, CREAM, false)] + small + [_words(said.let_go if chosen else _said().keep if game.ideas_on else _said().keep_quietly, 17, THREAD, false)] + ([_words(said.chosen, 16, Cloth.SOFT, false)] if chosen else []):
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		both.add_child(l)
 	row.add_child(both)

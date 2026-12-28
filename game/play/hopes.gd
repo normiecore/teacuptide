@@ -71,17 +71,16 @@ func way_of(idea: Dictionary) -> Dictionary:
 	var go := func() -> void:
 		game.crabs.close_book()
 		game.nipper.go_to_it(game.nipper._key(idea))
+	if idea.id == "hope_lost":  # Whose it is comes last, and then the way to them.
+		return _way_to_whoever(Hopes.id_of(game.sim.state.hope)) if game.nipper.help_with(idea.id) == Quests.Help.TOLD else _way()
 	var need := Quests.need_of(game.sim, idea)
-	if need != "":  # There is nowhere to go before it is done, and each step says how.
-		var to := _way_to_whoever(need)
-		return _way(game.words.quest.see.format({"who": Folk.called(Favours.all()[need].who, game.sim)}), func() -> void:
-			game.crabs.close_book()
-			to.go.call()) if to.answer != "" else _way("", Callable(), to.says)
+	if need != "":  # To where the next step is done, or to whoever asked. Each step at home says how.
+		return _way_for_favour(need)
 	if game.words.guide[idea.id].has("go"):
 		return _way(game.words.guide[idea.id].go, go)
 	if idea.at == "beach":
 		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
-	return _way(game.words.quest.there, go) if game.nipper.help_with(idea.id) == Quests.Help.TOLD else _way()
+	return _way(game.words.quest.there, go) if game.nipper.help_with(idea.id) == Quests.Help.TOLD and idea.at != "player" else _way()
 
 
 ## The same for an idea that is no puzzle: there it is walked to, and anywhere else it is shown.
@@ -127,16 +126,21 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way()
 	if idea == "hook" and sim.ashore and sim.state.crab.place == task.place:
 		return _way("", Callable(), game.words.mind.from_home)
-	var place: String = task.get("to", task.place)
-	var named: String = game.content.place_in(place) if game.content.places.has(place) else ""
+	var place: String = Tasks.leads_to(sim, task).place
 	var stop := Tasks.landing(game.content, task)
 	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
 	if Quests.is_one(game.words, puzzle.get("id", "")):
 		return way_of(puzzle)
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
 		return _way(game.words.mind.show, _show.bind(task))
-	if stop == "":
-		return _way()
+	return _way_there(place, task) if stop != "" else _way()
+
+
+## To a place, from wherever they are now.
+func _way_there(place: String, task: Dictionary) -> Dictionary:
+	var sim: Sim = game.sim
+	var named: String = game.content.place_in(place)
+	var stop: String = game.content.landing_of(place)
 	if sim.ashore and stop == sim.state.crab.place and not _tiles_of(place).is_empty():
 		return _way(game.words.mind.go.format({"place": named}), _go.bind(place, task))
 	if sim.ashore:
@@ -152,7 +156,26 @@ func _to_top(task: Dictionary) -> Dictionary:
 
 ## To whoever asked. While there is something to do for them first there is nowhere to go, and each step says how.
 func _way_for(task: Dictionary) -> Dictionary:
-	return _way_to_whoever(Hopes.id_of(task.pin))
+	var id := Hopes.id_of(task.pin)
+	if Quests.is_lost(id) and game.nipper.help_with("hope_lost") < Quests.Help.TOLD:
+		return _way()
+	return _way_for_favour(id)
+
+
+func _way_for_favour(id: String) -> Dictionary:
+	var to := _way_to_whoever(id)
+	if to.answer != "":
+		return _way(game.words.quest.see.format({"who": Folk.called(Favours.all()[id].get("to", Favours.all()[id].who), game.sim)}), func() -> void:
+			game.crabs.close_book()
+			to.go.call())
+	if Favours.is_met(game.sim, id) or Favours.all()[id].has("to"):
+		return to
+	for task: Dictionary in Tasks.open(game.sim, game.words):
+		if task.id == id:
+			var place: String = Tasks.leads_to(game.sim, task).place
+			if place != "" and not (game.sim.ashore and game.sim.here() == place):
+				return _way_there(place, task)
+	return _way()
 
 
 ## To whoever is waiting for this, once it is done or in the satchel.
