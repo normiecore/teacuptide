@@ -6,7 +6,7 @@ extends "res://tests/silly_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further"]))
+		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "drawn_again", "nonsense", "copied"]))
 
 
 func image(shade := 0.5) -> Image:
@@ -207,3 +207,96 @@ func case_further() -> void:
 	await press("Close")
 	await wait(1.0)
 	check(main.view.zoom <= was[1] + 0.01 and main.view.tilt + main.view.want().pitch >= was[2] - 0.01, "and comes back (%s, %s)" % [main.view.zoom, main.view.tilt])
+
+
+## Only the lines are left of what was taken, as on a new phone.
+func only_lines() -> void:
+	for f: String in files():
+		if f.ends_with(".jpg"):
+			DirAccess.remove_absolute(main.pictures.folder() + "/" + f)
+
+
+func case_drawn_again() -> void:
+	await empty()
+	await yard("", [["bench", 4, 1], ["washing_line", 1, 1], ["lantern", 2, 4]])
+	Wardrobe._add(sim, "scarf", main.clock.now()).merge({"at": "line", "line_uid": int(sim.item_at(Vector2i(1, 1)).uid), "peg": 1, "hung_utc": main.clock.now()}, true)
+	main.home.refresh()
+	main.postcards.open()
+	await wait(0.6)
+	await press("Take the picture")
+	await wait(1.0)
+	await press("Close")
+	var p: Dictionary = main.pictures.all()[0]
+	var it := DrawnAgain.read(p.again)
+	check(not it.is_empty() and it.has("me") and it.has("crab"), "a picture has its line (%d letters)" % p.again.length())
+	var then := DrawnAgain.home_of(main, it)
+	var where := func(of: Sim) -> Array:
+		var out: Array = (of.state.home.items + of.state.home.plants).map(func(t: Dictionary) -> String: return "%s %d %d %d" % [t.id, t.tile[0], t.tile[1], int(t.get("turn", 0))])
+		out.sort()
+		return out
+	var all: Array = where.call(sim)
+	check(where.call(then).size() > 2 and where.call(then).all(func(t: String) -> bool: return t in all), "what stood there stands there again: %s" % [where.call(then)])
+	check(Wardrobe.items(then).size() == Wardrobe.items(sim).filter(func(g: Dictionary) -> bool: return g.at == "line").size() and not Wardrobe.items(then).is_empty(), "and the washing hangs")
+	only_lines()
+	var before := JSON.stringify(sim.state.home)
+	var children: int = main.get_child_count()
+	check(again().size() == 1 and main.pictures.small(p) == null, "as a line only it is still among them")
+	main.pictures.open_page()
+	await wait(3.0)
+	check(main.pictures.is_here(p) and main.pictures.small(p) != null, "looked at, it is drawn again")
+	main.crabs.book.show_one(main.pictures.all()[0])
+	await wait(0.3)
+	var says: Array = main.crabs.book.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(main.words.pictures.drawn in says and again()[0].drawn == true, "and says so: %s" % [says])
+	main.crabs.close_book()
+	await wait(0.5)
+	check(JSON.stringify(sim.state.home) == before and main.get_child_count() == children and main.person.visible and main.crab.visible, "nothing here has changed")
+	only_lines()
+	main.pictures.open_page()
+	main.crabs.close_book()
+	await wait(1.0)
+	check(not main.pictures.is_here(p), "nothing is drawn once the page is closed")
+	main.pictures.open_page()
+	main.pictures.remove(main.pictures.all()[0])
+	await wait(1.0)
+	check(files().filter(func(f: String) -> bool: return f.ends_with(".jpg")).is_empty(), "nor one that was deleted while it waited: %s" % [files()])
+	main.crabs.close_book()
+
+
+## A line may be damaged, or be from another build. It is drawn as far as it can be, or not at all, and does no harm.
+func case_nonsense() -> void:
+	await empty()
+	await yard("", [["bench", 4, 1]])
+	main.postcards.open()
+	await wait(0.6)
+	var line := DrawnAgain.line(main, main.postcards.lens_of(main.postcards.camera.window()))
+	await press("Close")
+	var whole: Dictionary = JSON.parse_string(line)
+	for text: String in ["", "[]", "{}", line.left(200), "x".repeat(9000)]:
+		check(DrawnAgain.read(text).is_empty() and await DrawnAgain.draw(main, text) == null, "no use: " + text.left(20))
+	var odd := [null, 7, "x", [], [1, "x"], {}, {"id": 4}, [[null, 1, 2, 3, 4], ["nothing_we_know", 1, 1, 0, 9], ["bench", 1e9, -4, 77, 9, {"holds": 3, "look": 5, "tile": "x"}], ["bench", 1, 1, 0, 9, {"turn": "x", "id": 5}]]]
+	for key: String in whole:
+		for what: Variant in odd:
+			var it := whole.duplicate(true)
+			it[key] = what
+			await DrawnAgain.draw(main, JSON.stringify(it))
+	for each: String in ["act", "looks", "on", "at", "rosy"]:
+		for what: Variant in odd + [{"head": {"id": "nothing", "dye": ""}}, {"body": {"id": "yellow_coat", "dye": 4}}, {"head": 3}]:
+			var it := whole.duplicate(true)
+			it.me[each] = what
+			it.friends = [it.me.duplicate(true), 3]
+			await DrawnAgain.draw(main, JSON.stringify(it))
+	await wait(0.3)
+	check(main.person.visible and main.crab.visible, "the world is as it was")
+
+
+class Cloud extends Node:
+	signal happened(event: Dictionary)
+	var has := {}
+
+	func ask(what: String, with := {}) -> bool:
+		if what == "keep":
+			has[with.key] = with.text
+		elif what == "forget":
+			has.erase(with.key)
+		return true

@@ -344,6 +344,8 @@
   "none_friends": "None yet. Take one while a friend is here, or at a friend's home. Everybody who steps into it keeps a copy.",
   "day_with": "{day}, with {who}",
   "send": "Send or save", "card": "Make a card", "delete": "Delete",
+  "drawn": "This phone drew it again, so small things may look different.",
+  "not_yet": "This phone can draw it again when you're not at a friend's.",
   "deleted": "The picture is deleted.", "still_on_page": "The one on the animal's page is still there.",
   "undo": "Put it back"
  },

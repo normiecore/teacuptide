@@ -446,7 +446,7 @@ func _draw_mine(id: String, lens: Dictionary) -> void:
 	if lens.is_empty() or _drawing or not _can_join():
 		return
 	_drawing = true
-	var about := {"t": game.clock.now(), "place": _place(), "under": under(Postcards._date(game.clock.now()), lens), "lines": _lines("us", {}), "with": friends_in(lens), "home": whose_home()}
+	var about := {"t": game.clock.now(), "place": _place(), "under": under(Postcards._date(game.clock.now()), lens), "lines": _lines("us", {}), "with": friends_in(lens), "home": whose_home(), "again": DrawnAgain.line(game, lens)}
 	var image: Image = await game.postcards.photograph(lens)
 	_drawing = false
 	var mine: Dictionary = game.pictures.keep(image, about)

@@ -356,7 +356,7 @@ func _take() -> void:
 	game.together.portrait.taken(lens)
 	var moment: Dictionary = game.album.seen(lens)
 	var about := {"t": game.clock.now(), "place": game.ashore.part().place if game.shore else "home", "under": under(lens), "lines": lines(), "with": game.together.portrait.friends_in(lens),
-		"home": game.together.portrait.whose_home()}
+		"home": game.together.portrait.whose_home(), "again": DrawnAgain.line(game, lens)}
 	var picture: Image = await photograph(lens)
 	var card := {}
 	if not moment.is_empty() and picture:

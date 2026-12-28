@@ -5,9 +5,11 @@ extends Node
 ## play/postcards.gd takes them. Later things made from pictures, such as cards of the player's own, start from all().
 ##
 ## Each is three files beside the home: ID.jpg as it was taken, ID_small.jpg for the page, and ID.json with what is known of it:
-##   {t, place, under, lines, with, home, moment}
+##   {t, place, under, lines, with, home, moment, again, drawn}
 ## `place` is where in the game, `under` the line for beneath it, `lines` what a card made from it can say, `with` the names of
 ## friends in it, `home` whose home it was if it was a friend's, and `moment` the card in the album it is also on, if it is.
+## `again` is a line from which it can be drawn once more (play/drawn_again.gd). One that came to this phone as only that line
+## has no pictures of its own until somebody looks at it. Then it is drawn, and `drawn` says that this was how.
 ## A place that has come back has ID_before.jpg too: the same view as it was found.
 ##
 ## The folder is in the game's own documents, which the phone's own backup takes along. They are too large for iCloud copies of a home.
@@ -17,11 +19,16 @@ const SMALL := Vector2i(237, 285)
 const ENDS := [".jpg", "_small.jpg", "_before.jpg", ".json"]
 const LINES := 6
 const LONGEST := 200  ## Letters in any one line of it.
+const MOST_LINES := 200  ## So many of the newest are in a copy, as lines.
+const LARGEST := 4000000  ## Letters in those, unpacked. Only a guard against nonsense.
 
 var game: Node
 var _all := []  ## The newest first. Read from the phone once.
 var _read := false
 var _run := 0
+var changed := false  ## Since the lines were last copied. See backup/backup.gd.
+var _queue: Array = []  ## To be drawn again: [picture, whom to tell].
+var _drawing := false
 var _gone := {}  ## The last one deleted, until something else happens. See undo().
 
 
@@ -51,6 +58,10 @@ func all() -> Array:
 			for file in DirAccess.get_files_at(folder()):
 				if file.ends_with(".jpg") and "_" not in file:
 					_all.append(_about(file.get_basename()))
+				elif file.ends_with(".json") and file.get_basename().is_valid_int() and not FileAccess.file_exists(_file(file.get_basename(), ".jpg")):
+					var p := _about(file.get_basename())
+					if p.again != "":
+						_all.append(p)
 		_all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t > b.t if a.t != b.t else a.id > b.id)
 	return _all
 
@@ -68,7 +79,7 @@ func keep(image: Image, about: Dictionary, before: Image = null) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(folder())
 	var t := float(about.get("t", game.clock.now()))
 	var id := str(int(t * 1000.0))
-	while FileAccess.file_exists(_file(id, ".jpg")):
+	while FileAccess.file_exists(_file(id, ".jpg")) or FileAccess.file_exists(_file(id, ".json")):
 		id = str(int(id) + 1)
 	var p := _tidy(about, id, t)
 	var whole: Image = image.duplicate()
@@ -83,6 +94,7 @@ func keep(image: Image, about: Dictionary, before: Image = null) -> Dictionary:
 		_write(was, _file(id, "_before.jpg"))
 	_all.append(p)
 	_all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t > b.t if a.t != b.t else a.id > b.id)
+	changed = true
 	return p
 
 
@@ -125,6 +137,7 @@ func remove(p: Dictionary) -> void:
 			DirAccess.rename_absolute(_file(p.id, end), _file(p.id, end) + ".gone")
 	_all.erase(p)
 	_gone = p
+	changed = true
 
 
 func undo() -> void:
@@ -135,9 +148,12 @@ func undo() -> void:
 			DirAccess.rename_absolute(_file(_gone.id, end) + ".gone", _file(_gone.id, end))
 	_gone = {}
 	_read = false
+	changed = true
 
 
 func forget_gone() -> void:
+	if not _gone.is_empty() and _gone.again != "":  # Its line may still be in a copy, and it is not to come back from there.
+		_note(_brought().merged({"line_" + _gone.id: true}))
 	_gone = {}
 	if DirAccess.dir_exists_absolute(folder()):
 		for file in DirAccess.get_files_at(folder()):
@@ -199,6 +215,102 @@ func _note(done: Dictionary) -> void:
 		file.store_string(JSON.stringify(done))
 
 
+# --- Drawn again --------------------------------------------------------------------------------------------------------
+
+
+## Whether it is on this phone as a picture, and not only as a line.
+func is_here(p: Dictionary) -> bool:
+	return FileAccess.file_exists(_file(p.id, ".jpg"))
+
+
+## Has one drawn from its line, and says whether it is there now. One at a time, and only while the page of pictures covers
+## the screen and no finger is on it. Those that are still waiting when it closes are asked for again the next time.
+func want(p: Dictionary, then: Callable) -> void:
+	_queue.append([p, then])
+	if _drawing:
+		return
+	_drawing = true
+	while not _queue.is_empty():
+		for i in 4:
+			await get_tree().process_frame
+		if not (is_instance_valid(game.crabs.book) and game.crabs.book is PicturesPage):
+			break
+		if game.fingers_down() > 0:
+			continue
+		var next: Array = _queue.pop_front()
+		var one: Dictionary = next[0]
+		if not is_here(one) and one in _all:
+			_keep_drawn(one, await DrawnAgain.draw(game, one.again))
+		if (next[1] as Callable).is_valid():
+			next[1].call(is_here(one))
+	_queue.clear()
+	_drawing = false
+
+
+func _keep_drawn(p: Dictionary, image: Image) -> void:
+	if image == null or p not in _all:
+		return
+	image.convert(Image.FORMAT_RGB8)
+	if not _write(image, _file(p.id, ".jpg")):
+		return
+	_write(_smaller(image), _file(p.id, "_small.jpg"))
+	p.drawn = true
+	_write_words(p)
+
+
+## What a new phone needs to draw the newest of them again, as text for a copy, or "" if there is nothing. The oldest go until
+## it is no longer than `most` letters.
+func as_lines(most: int) -> String:
+	var some := all().filter(func(p: Dictionary) -> bool: return p.again != "").slice(0, MOST_LINES)
+	while not some.is_empty():
+		var bytes := JSON.stringify({"pictures": some.map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "t": p.t, "place": p.place, "under": p.under, "lines": p.lines, "with": p.with, "home": p.home, "moment": p.moment, "again": p.again})}).to_utf8_buffer()
+		var out := "%d:%s" % [bytes.size(), Marshalls.raw_to_base64(bytes.compress(FileAccess.COMPRESSION_GZIP))]
+		if out.length() <= most:
+			return out
+		some = some.slice(0, int(some.size() * 0.85))
+	return ""
+
+
+static func _unpacked(text: String) -> Dictionary:
+	var size := text.get_slice(":", 0).to_int()
+	if size <= 0 or size > LARGEST:
+		return {}
+	var bytes := Marshalls.base64_to_raw(text.get_slice(":", 1)) if text.get_slice(":", 1).length() % 4 == 0 else PackedByteArray()
+	if bytes.size() < 20 or bytes.decode_u32(bytes.size() - 4) != size:  # A packed text ends with how long it was, so half of one is found out here.
+		return {}
+	var json := _read_line(bytes.decompress(size, FileAccess.COMPRESSION_GZIP).get_string_from_utf8())
+	return json if Friends.is_shallow(json) else {}
+
+
+## Those of a copy that this phone doesn't have and never had.
+func bring_lines(text: String) -> void:
+	var had := {}
+	for p: Dictionary in all():
+		had[p.id] = true
+	if not _gone.is_empty():
+		had[_gone.id] = true
+	var done := _brought()
+	var fresh := false
+	for from: Variant in Friends._list(_unpacked(text).get("pictures")).slice(0, MOST_LINES):
+		if not from is Dictionary or not from.get("id") is String or not (from.id as String).is_valid_int() or (from.id as String).length() > 20 or not Mend.is_number(from.get("t")):
+			continue
+		if had.has(from.id) or done.has("line_" + from.id) or DrawnAgain.read(str(from.get("again", ""))).is_empty():
+			continue
+		var p := _tidy(from, from.id, float(from.t))
+		p.erase("drawn")
+		DirAccess.make_dir_recursive_absolute(folder())
+		if not _write_words(p):
+			break
+		had[p.id] = true
+		if p.moment != "":  # The album has it too, and would bring it in a second time.
+			done[p.moment] = true
+		fresh = true
+	if fresh:
+		_note(_brought().merged(done))
+		_read = false
+		changed = true
+
+
 # --- On the phone -------------------------------------------------------------------------------------------------
 
 
@@ -257,6 +369,7 @@ static func _tidy(from: Dictionary, id: String, t: float) -> Dictionary:
 	var out := from.duplicate(true)  # What a newer build wrote stays in it.
 	out.id = id
 	out.t = t
+	out.again = from.again if from.get("again") is String and from.again.length() <= DrawnAgain.LONGEST else ""
 	for key: String in ["place", "under", "home", "moment"]:
 		out[key] = (from[key] as String).left(LONGEST) if from.get(key) is String else ""
 	for key: String in ["lines", "with"]:

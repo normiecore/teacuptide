@@ -100,7 +100,12 @@ func _small(p: Dictionary) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.set_meta("picture", p.id)
 	var on := TextureRect.new()
-	on.texture = _kept().small(p)
+	if _kept().is_here(p):
+		on.texture = _kept().small(p)
+	else:
+		_kept().want(p, func(there: bool) -> void:
+			if there and is_instance_valid(on):
+				on.texture = _kept().small(p))
 	on.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	on.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	on.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -121,6 +126,15 @@ func show_one(p: Dictionary) -> void:
 	large.mouse_filter = Control.MOUSE_FILTER_STOP
 	large.gui_input.connect(_swipe.bind(p))
 	body.add_child(large)
+	var here := _kept().is_here(p)
+	if not here:
+		_kept().want(p, func(there: bool) -> void:
+			if not is_instance_valid(large):
+				return
+			if there:
+				show_one(p)
+			else:
+				large.add_sibling(_words(_said().not_yet, 17)))
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_arrow("left", p, -1))
@@ -130,14 +144,18 @@ func show_one(p: Dictionary) -> void:
 	row.add_child(under)
 	row.add_child(_arrow("right", p, 1))
 	body.add_child(row)
+	if Friends.yes(p.get("drawn")):
+		body.add_child(_words(_said().drawn, 15))
 	var send := _answer(_said().send, func() -> void: play.game.postcards.send_plain(p, _tell))
 	Tray.dress(send, true)
-	_column.add_child(send)
+	if here:
+		_column.add_child(send)
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 8)
-	both.add_child(_answer(_said().card, func() -> void:
-		visible = false
-		play.game.postcards.show_card(p, func() -> void: visible = true)))
+	if here:
+		both.add_child(_answer(_said().card, func() -> void:
+			visible = false
+			play.game.postcards.show_card(p, func() -> void: visible = true)))
 	both.add_child(_answer(_said().delete, _delete.bind(p)))
 	_column.add_child(both)
 	_foot("picture:" + p.id, show_kinds)
