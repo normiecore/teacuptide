@@ -50,7 +50,7 @@ void vertex() {
 	stone = richer(lin(COLOR.rgb));
 	lamp_ = 0.0;
 	if (g_night > 0.0) {
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 8; i++) {
 			if (lamps[i].w <= 0.0) break;
 			vec3 to = lamps[i].xyz - world_pos;
 			float d2 = dot(to, to);

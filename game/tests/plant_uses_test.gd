@@ -152,7 +152,12 @@ func case_a_card_fills_up_as_they_go() -> void:
 	sim.state.colours = []
 	sim.state.steps_seen = sim.state.steps_seen.filter(func(t: String) -> bool: return t not in ["fire_lit", "cooked", "tokens"])
 	Links.of(sim).found = {}
-	check(UsesOf.signs(sim, "taro").is_empty() and not main.arrange.has_uses(thing("taro")), "nothing they haven't found out is told")
+	check(UsesOf.signs(sim, "taro").is_empty() and main.arrange.has_uses(thing("taro")), "nothing they haven't found out is told, and there is a card all the same")
+	main.cards.open("taro")
+	await wait(0.6)
+	check(main.hud._sheet.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text in [main.words.signs.young, main.words.signs.none]), "which says when there will be more")
+	main.hud.close()
+	await wait(0.6)
 	Colours.learn(sim, "taro")
 	sim.mark_seen("cooked")
 	sim.mark_seen("tokens")

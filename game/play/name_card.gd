@@ -44,6 +44,10 @@ func open(id: String, back := "") -> void:
 		var signs := UsesOf.signs(game.sim, id)
 		if not signs.is_empty():
 			parts.append(_good_for(signs))
+		else:
+			var line: Label = game.hud._line(game.words.signs.none if UsesOf.has_had(game.sim, id) else game.words.signs.young, 16, Cloth.THREAD)
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			parts.append(line)
 	var answers := []
 	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))

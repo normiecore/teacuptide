@@ -381,6 +381,15 @@ static func _channel_copper(m: MeshKit) -> void: channel(m, "copper", "alone", f
 static func channel(m: MeshKit, of: String, shape: String, wet: bool) -> void:
 	m.stuff = _stuff(of)
 	m.part(1, "set")
+	if shape == "mouth":  # From the north side on, a metre long, to be made as short as it takes.
+		_run(m, of, wet, func(t: float) -> Array: return [Vector3(0, 0, -t), Joins.N], 1)
+		var last := SIDE.size() - 1
+		m.surf(last * 2, 1, func(u: float, v: float) -> Vector3:
+			var k := roundi(u * last * 2) - last
+			var p: Array = SIDE[last - absi(k)]
+			return Vector3(p[0] * signf(k), p[1] * (1.0 - v), -1.0), RIM[of], false, true)
+		m.stuff = ""
+		return
 	var ways: Array = [Joins.E, Joins.W] if shape == "alone" else Joins._ways(shape)
 	var long := 0.40 if shape == "alone" else 0.5
 	if shape in ["alone", "straight"]:

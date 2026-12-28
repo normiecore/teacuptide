@@ -325,6 +325,11 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 		tokens.append({"kind": "back" if kind == "undo" else kind, "says": game.words.cuttings.cut if kind == "cut" else game.words.wild[_bed.PICKS if kind == "all" else _bed.SOWS if kind == "sow" else kind], "at": Vector2.INF, "press": 0.0})
 
 
+## Whether what they are at is a big tree, for as long as its buttons or its name lie there.
+func is_at_tree() -> bool:
+	return not _tree.is_empty()
+
+
 ## Whether it is a big tree that has just been gone up to.
 func has_tree() -> bool:
 	return not _tree.is_empty() and _left > STAY - 0.5

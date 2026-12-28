@@ -317,6 +317,13 @@ func keep_clear(eye: Vector3, person: Vector3, on: bool) -> void:
 		each.set_shader_parameter("person", Vector4(person.x, person.y, person.z, float(on)))
 
 
+## The tree standing here stays up although the player is behind it, `much` from 0 to 1: they have touched it and are going
+## there, or its buttons lie beside it.
+func keep_standing(foot: Vector3, much: float) -> void:
+	for each: ShaderMaterial in [tall, melting_tall]:
+		each.set_shader_parameter("meant", Vector3(foot.x, foot.z, much))
+
+
 ## What to draw the shadow of a mesh with: a rough copy where one is known, or else the mesh itself.
 static func shade_mesh(mesh: Mesh) -> Mesh:
 	if mesh and mesh.has_meta("rough"):
@@ -439,11 +446,11 @@ func open_sky(amount: float) -> void:
 	_sky.open_up(amount)
 
 
-## Up to eight lamps, nearest first: positions in the world with brightness in w.
-func set_lamps(lamps: Array[Vector4]) -> void:
-	var list := PackedVector4Array(lamps.slice(0, 6))
-	if night < 0.01 and _dusk < 0.01:
-		list.clear()  # By day they add nothing, so the shaders can skip them.
+## Every lamp there is, as positions in the world with brightness in w, and what is being looked at. See lamp_light.gd.
+func set_lamps(lamps: Array[Vector4], about: Vector3) -> void:
+	var list := PackedVector4Array()
+	if night >= 0.01 or _dusk >= 0.01:  # By day they add nothing, so the shaders can skip them.
+		list = PackedVector4Array(LampLight.chosen(lamps, about))
 	list.resize(8)
 	if list == _lamps_sent:
 		return
