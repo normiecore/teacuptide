@@ -258,10 +258,10 @@ func case_going_to_somebody() -> void:
 	check(how.call("bartle") == "here", "from the beach too: " + how.call("bartle"))
 	check(how.call("nell") == "climb", "and Nell is a climb away: " + how.call("nell"))
 	main.known.seek.go_to(one.call("nell"))
-	await until(func() -> bool: return main.shore == null and main.mode == main.Mode.HOME, "up again", 60.0)
-	check(not sim.is_walking(), "but the crab isn't sent off by that")
-	main.known.seek.go_to(one.call("nell"))
-	await until(func() -> bool: return sim.is_walking(), "it goes when it is asked from home", 60.0)
+	await until(func() -> bool: return button(main.words.steps.set_off) != null, "up again, and the crab asks", 90.0)
+	check(not sim.is_walking(), "it isn't sent off by one touch")
+	await press(main.words.steps.set_off)
+	await until(func() -> bool: return sim.is_walking(), "it goes when they say so", 60.0)
 	check(how.call("nell") == "", "and on the way it says so: " + main.known.seek.way_to(one.call("nell")).says)
 
 
