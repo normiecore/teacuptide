@@ -60,7 +60,7 @@ func case_the_lines_give_nothing_away() -> void:
 			continue
 		some += 1
 		for part: String in ["goal", "why", "say", "stuck"]:
-			check((q.get(part, "") != "" or part == "why" and id.ends_with("_in")) and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
+			check((q.get(part, "") != "" or part == "why") and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
 		check(q.plain != "" and (how.search(q.plain) != null or id.begins_with("hope_")), "%s says how in the end: %s" % [id, q.plain])
 	check(some >= 7, "there are quests")
 

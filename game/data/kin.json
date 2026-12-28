@@ -81,7 +81,7 @@
  },
  "tasks": {
   "bowl_need": "{name} is standing in the water bowl",
-  "bowl_why": "It drinks from the big one, with both feet in.",
+  "bowl_why": "It drinks from the big bowl, with both feet in.",
   "bowl_need_dry": "{name} has nothing low enough to drink from",
   "nest_need": "{name} slept on a stone last night",
   "young_need": "{name} is looking for a quiet corner",
