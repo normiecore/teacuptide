@@ -256,13 +256,13 @@ func _draw() -> void:
 		if at.x < -DROP or at.x > size.x + DROP:
 			continue
 		var c: Color = FurnitureModels.SETS.workshop.colour(look.of, colours[i]) if job != Soap.ID else FurnitureModels.SETS.boxes.soap_color(colours[i])
-		draw_circle(at + Vector2(0, 2), 21.0, Color(0, 0, 0, 0.30), true, -1.0, true)
+		Glyphs.dot(self, at + Vector2(0, 2), 21.0, Color(0, 0, 0, 0.30))
 		if colours[i] == look.paint:
-			draw_circle(at, 25.0, CREAM, true, -1.0, true)
-			draw_circle(at, 22.0, NIGHT, true, -1.0, true)
-		draw_circle(at, 19.0, c.darkened(0.22), true, -1.0, true)
-		draw_circle(at - Vector2(0, 1.2), 17.5, c, true, -1.0, true)
-		draw_circle(at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55), true, -1.0, true)
+			Glyphs.dot(self, at, 25.0, CREAM)
+			Glyphs.dot(self, at, 22.0, NIGHT)
+		Glyphs.dot(self, at, 19.0, c.darkened(0.22))
+		Glyphs.dot(self, at - Vector2(0, 1.2), 17.5, c)
+		Glyphs.dot(self, at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55))
 	var short := maxi(0, Workshop.COST[job] - int(counts.call(look.of))) + (maxi(0, 1 - int(also.call()[1])) if job == Soap.ID else 0)
 	var enough := short == 0
 	Tray.well(self, make_box(), enough, _press > 0.0)
