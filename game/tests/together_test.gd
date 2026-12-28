@@ -638,7 +638,8 @@ func beach() -> void:
 	var ann: Node = phones.ann.main
 	ann.ashore.go_down()
 	await until(func() -> bool: return company("ben").people.ann.down, "the others see that she has gone")
-	check(phones.ben.main.hud.toast_text().contains("beach"), "and where: " + phones.ben.main.hud.toast_text())
+	await until(func() -> bool: return company("ben").people.ann.place == Together.BEACH, "and gets down there", 40.0)
+	check(phones.ben.main.hud.toast_text().contains("beach"), "they read where she is: " + phones.ben.main.hud.toast_text())
 	await until(func() -> bool: return ann.mode == ann.Mode.SHORE, "Ann goes down to the beach", 40.0)
 	await wait(1.0)
 	ann.ashore.go_up()

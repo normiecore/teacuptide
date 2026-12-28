@@ -1404,7 +1404,7 @@ func _tap(at: Vector2) -> void:
 		_one_touch()
 		sound.play("tap")
 		return
-	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
+	if mode in [Mode.HOME, Mode.SHORE, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)

@@ -13,6 +13,7 @@ const FOR_DANCE := 20.0  ## Seconds after somebody's dance in which a joiner get
 const BEAT := TAU / 5.6  ## Seconds of one sway in PersonModel's dance.
 const SAME := ["clap", "cheer", "laugh", "bow", "dance"]  ## Gestures answered with themselves, in their own words.
 const WORKS := ["hammer", "pat", "tie", "dig"]
+const COME_FOR := 20.0  ## Seconds in which somebody can still be followed with one touch.
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 17.0  ## Cloth to each side of the words.
 
@@ -66,11 +67,19 @@ func words() -> String:
 	return _pill.get("words", "")
 
 
-## Whether it can still be about them. Nobody down on a beach can be answered, nor can anybody from there.
+## Whether it can still be about them.
 func _is_about(id: String, through_walls := false) -> bool:
-	if game.shore != null or id in ["", "me"]:
-		return game.shore == null
-	return visit.company.people.has(id) and not (visit.company.people[id].beach if through_walls else visit.company.people[id].down)
+	if id in ["", "me"]:
+		return true
+	return visit.company.people.has(id) and not (visit.company.people[id].between if through_walls else visit.company.people[id].down)
+
+
+## They have gone down to the beach or back up, and one touch goes after them.
+func come_along(id: String, place: int) -> void:
+	if visit.pair.joining != "":
+		return
+	offer(id, _say("down_too" if place == Together.BEACH else "up_too", id), func() -> void: visit.pair.joining = id, COME_FOR, true,
+		func() -> bool: return visit.place_of(id) == place and visit.my_place() != place and visit.pair.joining == "", true)
 
 
 func _greet(id: String, key: String, what := "wave") -> void:
@@ -229,20 +238,20 @@ func _sit_with(id: String) -> void:
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			var tile := company.tile_of(id) + Vector2i(x, y)
-			if (x or y) and game.open_at_home(tile) and not taken.has(tile):
+			if (x or y) and company.is_open(tile) and not taken.has(tile):
 				near.append(tile)
 	if near.is_empty():
 		near = [company.free_near(company.tile_of(id))]
 	var turn := company.body(id).rotation.y
 	game.walker.go(near, false, func() -> void:
 		var seat: Array = ObjectModels.SEATS["rug:sit"]
-		var at: Vector3 = game.here_home().tile_middle(game.walker.tile) + seat[0]
+		var at: Vector3 = company.middle(game.walker.tile) + seat[0]
 		game.walker.take_seat(Transform3D(Basis(Vector3.UP, turn), at), seat[2]))
 
 
 ## A fire I can do something at. A guest needs it lit, and the host there to mind the pot.
 func _fire() -> Dictionary:
-	if not visit.hosting() and (not visit.party or not _is_about(visit.party.host)):
+	if game.shore or not visit.hosting() and (not visit.party or not _is_about(visit.party.host)):
 		return {}
 	for item: Dictionary in game.here_sim().state.home.items:
 		if item.id == "fire_ring" and (visit.hosting() or game.here_sim().is_on(item)):
@@ -268,7 +277,7 @@ func _look_round() -> void:
 	if site != _site and visit.my_place() == 0:  # In a room it can wait until they come out.
 		_site = site
 		_invite("", "build_with", visit._lend_a_hand, func() -> bool: return not visit.site.is_empty() and visit.my_place() == 0 and game.person.action not in WORKS)
-	for item in _unfinished():
+	for item in _unfinished() if visit.my_place() == 0 else []:
 		if not _blankets.has(int(item.uid)):
 			_blankets[int(item.uid)] = true
 			_invite("", "sew", visit.sewing.join, func() -> bool: return not _unfinished().is_empty() and game.person.action not in Company.SITS)
@@ -355,7 +364,7 @@ func step(dt: float) -> void:
 		_turn(dt)
 	if not _late.is_empty():
 		_catch_up()
-	if not _soon.is_empty() and not game.hud.is_open() and game.shore == null:
+	if not _soon.is_empty() and not game.hud.is_open():
 		_gesture_now()
 	_look_in -= dt
 	if _look_in <= 0.0:

@@ -15,6 +15,7 @@ var pals_told := []  ## The host's small crabs, as last heard.
 var pal := {}  ## The friend, when they are out and this is the kept copy of their home. See neighbours.gd.
 var tide := []  ## The kinds of crab their beach sees more of.
 var last_tile := Vector2i(2, 4)  ## Where the player last stood in the garden.
+var walked_in := ""  ## Which place further in from their beach the player is in, or "".
 var hour := 12.0
 var _hour_to := 12.0
 var _ahead := 0.0  ## The host's clock less this one.
@@ -137,8 +138,8 @@ func open(state: Dictionary) -> void:
 	if not pal.is_empty():
 		sim.shells_glow = true  # We are both here, in a way.
 		home.refresh()
-		last_tile = game.walker.tile
-		_dress_beach()
+	last_tile = game.walker.tile
+	_dress_beach()
 
 
 ## In a frame of their own. Making them takes as long as all the rest, and nobody can see yet.
@@ -156,9 +157,9 @@ func close() -> void:
 	indoors.out_now()
 	rooms.clear()
 	_leave_beach()
-	if not pal.is_empty():
-		beach().show_pickups([])
-		game.ashore._dressed = ""
+	beach().show_pickups([])
+	game.ashore._dressed = ""
+	_dressed = ""
 	locals.ended()
 	sim = null
 	pal = {}
@@ -182,15 +183,18 @@ func close() -> void:
 func join(state: Dictionary) -> void:
 	indoors.out_now()
 	rooms.clear()
-	beach().show_pickups([])
-	_leave_beach()
-	game.ashore._dressed = ""
+	var was_on: Shore = game.shore
 	pal = {}
 	locals.forget()
 	renew(state)
+	_dressed = ""
+	if game.shore and (not has_beach() or beach() != was_on):  # Their crab is elsewhere by now.
+		_leave_beach()
+		_step_onto(home, game.free_tile_near(last_tile), home.tile_middle, game.open_at_home)
+	_dress_beach()
 	var pose := crab_pose()
 	game.crab.jump_to(pose[0], pose[1])
-	if not game.can_stand_at_home(game.walker.tile):
+	if game.shore == null and not game.can_stand_at_home(game.walker.tile):
 		game.walker.enter(game.free_tile_near(game.walker.tile), home.tile_middle, game.open_at_home)
 
 
@@ -210,8 +214,15 @@ func keep(whose: Dictionary, copy: Dictionary) -> void:
 	show_pals()
 	locals.forget()
 	home.refresh()
-	last_tile = game.walker.tile
+	if game.shore == null:
+		last_tile = game.walker.tile
+	_dressed = ""
+	if game.shore and not has_beach():
+		_leave_beach()
+		_step_onto(home, game.free_tile_near(last_tile), home.tile_middle, game.open_at_home)
 	_dress_beach()
+	if game.shore:
+		_find_crabs()
 
 
 ## Something at the friend's home is different now.
@@ -351,6 +362,7 @@ func step(dt: float) -> void:
 		game.crabs._play_notes(dt)
 		game.crabs._animate_stars(dt)
 	var walker: Walker = game.walker
+	_look_after_beach()
 	var down: bool = game.shore != null
 	pals.step(game.time(), dt, {"person": game.person.position if not down else Vector3(99, 0, 99), "tile": walker.tile if not down else Vector2i(-99, 0), "ahead": walker.way_ahead() if not down else {}, "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
@@ -375,47 +387,113 @@ func beach() -> Shore:
 
 
 func has_beach() -> bool:
-	return not pal.is_empty() and not sim.is_walking()
+	return on() and not sim.is_walking()
 
 
-## Nothing lies about here to be taken, and the people are elsewhere. Whoever waits in a shell is there for anyone.
+## Nothing lies about here to be taken. In a kept copy the people are elsewhere, and otherwise the friend's phone says where
+## they are (shore_folk.gd). Whoever waits in a shell is there for anyone.
 func _dress_beach() -> void:
 	if not has_beach():
 		return
+	_dressed = _is_how()
 	beach().show_pickups([])
 	beach().show_life(sim)
 	for part: Shore in beach().grounds():
 		game.wild.outdoors.take_in(part)
 	for who: Node3D in beach().people.values():
 		who.visible = false
+	beach().set_far(game.shore == null)
 	game.whereabouts.hide()
 	if is_instance_valid(game.tides._find):  # What the tide brought is on the player's own beach.
 		game.tides._find.visible = false
 
 
+## What a beach looks like comes of this. When it changes, it is laid out again.
+func _is_how() -> String:
+	return "%s %s" % [sim.state.crab.place, [sim.state.choices, sim.state.secrets, sim.state.places].hash()]
+
+
+## The giant crab may set out, or come to another beach, while somebody is down here. Nobody is left behind.
+func _look_after_beach() -> void:
+	if game.shore and game.mode == game.Mode.VISITING:
+		if not has_beach():
+			game.together.say("crab_leaves", {"host": game.together.host_name()}, 5.0)
+			go_up()
+			return
+		if beach() != game.shore:
+			_come_along()
+			return
+		game.ashore._keep_place()
+	game.ashore._roof_over()
+	if has_beach() and _dressed != _is_how() and game.mode == game.Mode.VISITING:
+		_dress_beach()
+
+
+## Through a hill with the host, to where the crab is now.
+func _come_along() -> void:
+	game.hud.close()
+	game.crabs.cancel()
+	game.set_mode(game.Mode.MOVING)
+	await game._turn_page(func() -> void:
+		if on():
+			_leave_beach()
+			_stand_on_beach(true))
+	if on():
+		_is_down()
+
+
 func go_down() -> void:
 	if not has_beach() or game.shore:
 		return
+	if indoors.on():
+		indoors.leave()
+		return
 	game.hud.close()
 	game.hud.hush()
+	last_tile = game.walker.tile
 	game.set_mode(game.Mode.MOVING)
-	await game._turn_page(func() -> void:
-		if not on():
-			return
-		game.sim.crabs.abroad = {"key": Visits.BEACH + str(int(pal.uid)), "place": beach().place, "tide": tide}
-		game.crabs._leave_beach()
-		_step_onto(beach(), beach().spot("entry"), beach().at, beach().can_walk)
-		game.shore = beach()
-		beach().set_far(false))
-	game.set_mode(game.Mode.VISITING)
-	game.view.shot = game.ashore.shot()
-	game.view.cut()
-	if not _said_beach:
+	await game._turn_page(_stand_on_beach)
+	if not on():
+		return
+	_is_down()
+	if not _said_beach and game.shore:
 		_said_beach = true
 		game.hud.say(Friends.say("their_beach", {"host": game.together.host_name()}), 5.0)
 
 
+## Where the claw comes down, or with `by_host` beside the host, if they are ashore.
+func _stand_on_beach(by_host := false) -> void:
+	if not has_beach():
+		return
+	_dress_beach()
+	var at := beach().spot("entry")
+	var party: Party = game.together.party
+	if by_host and party and game.together.place_of(party.host) == Together.BEACH and beach().can_walk(game.together.company.people[party.host].goal):
+		at = game.together.company.people[party.host].goal
+	_find_crabs()
+	game.crabs._leave_beach()
+	_step_onto(beach(), at, beach().at, beach().can_walk)
+	game.shore = beach()
+	beach().set_far(false)
+	walked_in = Shore.part_at(beach().place, at.y)
+	walked_in = "" if walked_in == beach().place else walked_in
+
+
+func _is_down() -> void:
+	game.set_mode(game.Mode.VISITING)
+	game.view.shot = game.ashore.shot() if game.shore else "home"
+	game.view.cut()
+
+
+## Whoever waits in a shell here is kept under the friend's number, never among the player's own. With somebody who isn't a
+## friend yet there is no number, and nobody waits.
+func _find_crabs() -> void:
+	var whose: Dictionary = pal if not pal.is_empty() else game.together.meeting.pal
+	game.sim.crabs.abroad = {"key": Visits.BEACH + str(int(whose.get("uid", 0))), "place": beach().place, "tide": tide if not whose.is_empty() else []}
+
+
 var _said_beach := false
+var _dressed := ""
 
 
 func go_up() -> void:
@@ -431,6 +509,8 @@ func go_up() -> void:
 		if on():
 			_leave_beach()
 			_step_onto(home, game.free_tile_near(last_tile), home.tile_middle, game.open_at_home))
+	if not on():
+		return
 	game.set_mode(game.Mode.VISITING)
 	game.view.cut()
 
@@ -444,29 +524,35 @@ func _step_onto(ground: Node3D, tile: Vector2i, middle: Callable, open_tile: Cal
 
 func _leave_beach() -> void:
 	game.sim.crabs.abroad = {}
-	if game.shore == null or pal.is_empty():
+	if game.shore == null:
 		return
 	game.crabs._leave_beach()
 	game.shore.set_far(true)
+	walked_in = ""
+	game.ashore._roof_over()
 	game.shore = null
 
 
 func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	if game.crabs.tap_ashore(at) or game.wildlife.tap_ashore(at):
+	if game.together.shore_folk.touch(at) or game.crabs.tap_ashore(at) or game.wildlife.tap_ashore(at):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
-	if game.ashore.on_crab(origin, ray, hit[1]):
+	if game.screen_gap(game.person.global_position + Vector3(0, 0.8, 0), at) < 26.0:
+		game.view.recentre()
+	elif game.ashore.on_crab(origin, ray, hit[1]):
 		go_up()
-	elif hit[0] != null and hit[0].y >= 0:
-		game.sound.play("step")
-		game.walker.go([hit[0]] as Array[Vector2i], not game.shore.can_walk(hit[0]))
-	else:
+	elif hit[0] == null and game.ashore.land_under(origin, ray) == null:
 		game.ashore.look_for_crab()
+	elif hit[0] == null or game.shore.is_cut_off(hit[0]):
+		game.ashore._walk_towards(at)
+	else:
+		game.sound.play("step")
+		game.walker.go([hit[0]] as Array[Vector2i], not game.shore.can_walk(hit[0]), game.ashore._sit_on_log.bind(hit[0]))
 
 
 func _labels() -> Dictionary:
 	var to: Vector3 = game.ashore.beach_middle()
-	if not game.calling.names_the_way_down() or pal.is_empty() or game.shore or not has_beach() or game.view.is_position_behind(to):
+	if not game.calling.names_the_way_down() or game.shore or not has_beach() or game.view.is_position_behind(to):
 		return {}
 	return {"Go ashore": game.view.unproject_position(to)}
 
@@ -522,8 +608,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif has_beach() and _is_way_down(at, origin, ray):
 		game.sound.play("tap")
 		go_down()
-	elif self.pal.is_empty() and _is_way_down(at, origin, ray):
-		game.together.say("beach_together", {"name": game.together.host_name()}, 5.0)
+	elif _is_way_down(at, origin, ray):
+		game.together.say("crab_walks", {}, 4.0)
 
 
 func _is_way_down(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

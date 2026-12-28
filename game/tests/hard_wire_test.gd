@@ -234,8 +234,7 @@ func busy() -> void:
 	check(company("cat").hands.is_empty(), "and nobody holds on")
 	rough_line(1.0, 0.0, 1.0, 0.6)
 	take_hand("ben", "ann")  # And now just as she leaves for the beach.
-	t("ann")._was_down = true
-	t("ann").party.tell("down", {"on": true})
+	t("ann").party.tell("down", {"on": true, "in": 0})
 	company("ann").let_go("me")
 	await settle("after a hand taken too late")
 	check(company("ann").hands.is_empty(), "a hand taken too late is let go")
