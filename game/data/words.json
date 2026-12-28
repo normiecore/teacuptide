@@ -225,8 +225,8 @@
  "sleeping": {
   "ask": "When would you like to get up?",
   "morning": "In the morning", "nights": "After {n} nights", "evening": "This evening", "dark": "Once it's dark", "lie": "Just lie here", "now": "Now",
-  "tells_evening": "{who} has something to tell you this evening.", "tells_morning": "{who} has something to tell you in the morning.", "tells_nights": "{who} has something to tell you after {n} nights.",
-  "garden": "I checked the garden while you slept. Not an inch. It only grows by the real clock."
+  "tells_evening": "{who} will have something to tell you this evening.", "tells_morning": "{who} will have something to tell you in the morning.", "tells_nights": "{who} will have something to tell you after {n} nights.",
+  "garden": "I checked the garden while you slept. Not an inch. Plants don't fall for that."
  },
  "quiet": {
   "first": "Nothing needs us. Stay as long as you like. One touch and I'm back.",
@@ -1348,7 +1348,7 @@
     "terrace": "Once it's full, there will be more room {where}.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
-    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
+    "named": {"news": "{who} will have something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
       "flag": "Put the flag up on the post by the water, then come back another time"},
     "lump": {
      "title": "A lump from the sea",
