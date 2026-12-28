@@ -1,6 +1,6 @@
 extends "res://tests/pastime_kit.gd"
 ## Fruit off the big trees ashore: by the rules, as it is drawn, and by touch. With a folder it keeps pictures:
-##   godot --path game --fixed-fps 30 -s res://tests/wild_fruit_test.gd -- FOLDER [rules|drawn|touch]
+##   godot --path game --fixed-fps 30 -s res://tests/wild_fruit_test.gd -- FOLDER [rules|drawn|touch|behind]
 
 const PALM := "tree_2_10"
 
@@ -17,6 +17,8 @@ func play() -> void:
 		await as_drawn()
 	if wants("touch"):
 		await by_touch()
+	if wants("behind"):
+		await from_behind()
 
 
 func by_the_rules() -> void:
@@ -124,6 +126,7 @@ func press(kind: String) -> void:
 
 func go_up_to(tile: Vector2i) -> void:
 	main.hud.hush()
+	main.ashore._mean(tile)
 	main.walker.go([tile] as Array[Vector2i], true, main.ashore._look_at.bind(tile))
 	await until(func() -> bool: return not main.walker.is_walking(), "getting to the tree")
 	await wait(0.6)
@@ -146,6 +149,7 @@ func by_touch() -> void:
 		await go_up_to(tile)
 		main.view.tilt = -0.15
 		await until(func() -> bool: return main.wild._out >= 1.0, "%s asks" % each[1], 5.0)
+		check(is_equal_approx(main.ashore._stands, 1.0), "it stays up while they are at it, whichever side they stand on")
 		check(main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["pick"] and int(gifts.get(each[2], 0)) == had, "a touch only asks")
 		await picture("%s_%s_1_asks" % [each[0], each[1]])
 		await press("pick")
@@ -165,3 +169,34 @@ func by_touch() -> void:
 		sim.state.wild_fruit[each[0]][each[1]].back_utc = main.clock.now() + 0.5
 		await until(func() -> bool: return hanging(on, each[1]) > 20, "and it grows back in front of them", 8.0)
 		main.wild._forget()
+
+
+## From behind the palm it is still there, with its fruit, and sinks once they are done with it.
+func from_behind() -> void:
+	main.wild._forget()
+	sim.state.wild_fruit = {}
+	main.wild.show_fruit(main.shore)
+	var tile: Vector2i = main.wild._tile_of(owner_of("long_sand", PALM), PALM)
+	var eye: Vector3 = main.view.global_position
+	var foot: Vector3 = main.shore.global_transform * main.shore.at(tile)
+	var far := Vector2i.ZERO
+	var best := 0.0
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var t := tile + Vector2i(x, y)
+			var at: Vector3 = main.shore.global_transform * main.shore.at(t)
+			if main.shore.can_walk(t) and maxi(absi(x), absi(y)) == 1 and (at - foot).normalized().dot((foot - eye).normalized()) > best:
+				best = (at - foot).normalized().dot((foot - eye).normalized())
+				far = t
+	check(best > 0.5, "there is room behind it")
+	main.walker.enter(far, main.shore.at, main.shore.can_walk)
+	await wait(1.5)
+	await picture("behind_1_passing")
+	check(main.ashore._stands == 0.0, "a tree nobody touched makes way")
+	await go_up_to(tile)
+	await until(func() -> bool: return main.wild._out >= 1.0, "it asks from behind too", 5.0)
+	await picture("behind_2_touched")
+	check(main.ashore._stands == 1.0 and Vector2(main.ashore._meant.x - foot.x, main.ashore._meant.z - foot.z).length() < 0.8, "and stays up")
+	main.wild.leave()
+	await wait(1.5)
+	check(main.ashore._stands == 0.0, "until they are done with it")

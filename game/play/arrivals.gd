@@ -10,7 +10,7 @@ extends Node
 ## from before this already had doesn't arrive again.
 
 const GOT := "got:"
-const NO_NEWS := ["terrace", "more_shell", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
+const NO_NEWS := ["terrace", "more_shell", "shell_walk", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
 const ASKED := ["do_", "find_"]  ## How the ids of tasks begin that come out of a talk with somebody who has a name.
 const CALM := 0.35  ## Seconds of quiet before one comes.
 const PATIENCE := 12.0  ## Seconds it lets Nipper finish what else he has to say.

@@ -56,7 +56,7 @@ const WAVED := 12  ## Visits. Whoever has let them wave for so long has seen the
 const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.
 const TOP := 4  ## As many as the note at the top left ever shows.
 const TENDING := ["pick", "water", "water_some"]
-const NOT_NOW := ["wait", "rest", "terrace", "more_shell", "lift", "ride"]  ## Nothing anybody could go and do.
+const NOT_NOW := ["wait", "rest", "terrace", "more_shell", "shell_walk", "lift", "ride"]  ## Nothing anybody could go and do.
 
 
 ## It is hung out while they are on their first beach, so that somebody who came to fish can on the first evening. "The next
@@ -162,7 +162,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if place == "burrows" and Named.is_told(sim, "doris", "wants") and Named.did(sim, "doris", "dug") < Burrows.DIGS.size():
 		_add(out, "earth", "spot:" + Burrows.DIGS[Named.did(sim, "doris", "dug")])
 	if Berg.is_at(sim, place) and not Berg.lying(sim, false).is_empty():
-		_add(out, "ice", "berg")
+		_add(out, "ice_in" if sim.out_on_ice else "ice", "berg")
 	if lying == 0 and got > 0:  # Nobody should go on looking for what isn't there.
 		var when := in_words((float(sim.state.places[place].refills_utc) - now) / 3600.0, GameClock.hour_of(now))
 		var next := sim.full_nearby(now) if sim.seen("nudged") else ""  # Nor wait for it, with a full beach round the corner.
@@ -758,17 +758,18 @@ static func _at_the_bench(sim: Sim, placed: Dictionary, out: Array) -> void:
 				return
 
 
-## Two flowers they have both grown, which would make a third if they stood together.
+## Two flowers they have both grown, which would make a third if they stood together. One pair at a time: once two stand side
+## by side nothing is asked until their flower has been grown.
 static func _side_by_side(sim: Sim, out: Array) -> void:
-	for id: String in Crosses.ALL:
-		var two: Array = Crosses.ALL[id].of
-		if sim.state.crosses.has(id) or Deeds.holds(sim, {"grown": id}) or not two.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})):
-			continue
-		for plant: Dictionary in sim.state.home.plants:
-			if plant.id in two:
-				_add(out, "cross", "thing", {"one": sim.content.name_of(two[0]).to_lower(), "other": sim.content.name_of(two[1]).to_lower()}, {"uid": int(plant.uid),
-					"names": Names.called(sim.content, two[0]).merged(Names.called(sim.content, two[1]))})
-				return
+	if Crosses.under_way(sim):
+		return
+	var id := Crosses.next(sim)
+	var two: Array = Crosses.ALL[id].of if id != "" else []
+	for plant: Dictionary in sim.state.home.plants:
+		if plant.id in two:
+			_add(out, "cross", "thing", {"one": sim.content.name_of(two[0]).to_lower(), "other": sim.content.name_of(two[1]).to_lower()}, {"uid": int(plant.uid),
+				"names": Names.called(sim.content, two[0]).merged(Names.called(sim.content, two[1]))})
+			return
 
 
 ## Something they could make now and never have. What an animal is waiting for comes first.
@@ -899,7 +900,9 @@ static func more_room(sim: Sim) -> Dictionary:
 	if Ledge.at(sim.state) != "" or Ledge.is_budding(sim.state) or Ledge.about(sim).is_empty():
 		return {}
 	var parts := OldCrust.beaches(sim, Ledge.about(sim).after)
-	return {"id": "more_shell", "have": parts[0], "need": parts[1] if parts[0] < parts[1] else 0, "where": ""}
+	if parts[0] >= parts[1]:
+		return {"id": "shell_walk", "have": 0, "need": 0, "where": ""}
+	return {"id": "more_shell", "have": parts[0], "need": parts[1], "where": ""}
 
 
 ## How much of what an animal wants is already here: [have, need].

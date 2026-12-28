@@ -270,7 +270,7 @@ func by_hand() -> void:
 	check(not task.note.contains("{") and main.hopes.way_to(task).answer == main.words.mind.show, "with a way to see it: %s" % task.note)
 	main.ledge.touch_crust("terrace_3")
 	await until(func() -> bool: return "terrace_3" in sim.state.home.terraces, "somebody walks there and takes it off", 30.0)
-	await until(func() -> bool: return main.hud.toast_text().contains("crust is off"), "and it says so")
+	await until(func() -> bool: return main.hud.toast_text() == main.words.ledge.cleared.format({"where": sim.content.terraces.terrace_3.where}), "and it says so")
 	sim.state.ledge = Ledge.fresh(0)
 	sim.state.ledge.buds = true
 	await wait(1.0)

@@ -645,7 +645,7 @@ func _process(dt: float) -> void:
 	_view.follow(dt, _crab.yaw(), middle.lerp(_me.global_position, 0.5) + Vector3(0, 0.4, 0))
 	var clock := Time.get_time_dict_from_system()
 	_look.light_scene(clock.hour + clock.minute / 60.0, _view, _view.focus_distance, _crab.yaw() - 0.95)
-	_look.set_lamps(home.lamps())
+	_look.set_lamps(home.lamps(), Vector3.ZERO)
 	home.animate(_time, dt, _me.position, _look.night, false)
 	_show_names()
 

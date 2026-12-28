@@ -27,6 +27,7 @@ TURNS = 5
 # The garden terraces, from Home: x and z of their edges, and how high the shell comes under each. Soil hangs from its lawn
 # (6.47, 7.17 and 7.87) down 1.73, so this ends inside it.
 BEDS = [((-2.2, 1.8, -1.13, 2.87), 6.10), ((-2.2, 2.47, -3.8, -1.13), 6.32), ((-3.53, .47, -7.8, -3.8), 7.0)]
+LAID = [((-4.2, -2.2, -1.13, .87), 6.0)]  # Where squares can be laid beside the first terrace, on the left (Content.LAND_RECTS). Elsewhere it is low enough.
 
 
 def _soft(x, k):
@@ -45,9 +46,9 @@ def _swell(p, up):
 
 
 def _under(p):
-    """Kept from coming through the terraces."""
+    """Kept from coming through the terraces, and what is laid beside them."""
     y = p[:, 1].copy()
-    for (x0, x1, z0, z1), top in BEDS:
+    for (x0, x1, z0, z1), top in BEDS + LAID:
         dx = np.maximum(np.abs(p[:, 0] - (x0 + x1) / 2) - (x1 - x0) / 2 - .35, 0); dz = np.maximum(np.abs(p[:, 2] - (z0 + z1) / 2) - (z1 - z0) / 2 - .35, 0)
         y = y - _soft(y - (top + 3 * np.hypot(dx, dz)), .06)
     return np.c_[p[:, 0], y, p[:, 2]]

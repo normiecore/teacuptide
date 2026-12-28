@@ -353,7 +353,7 @@ static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
-		_add(out, "terrace", HOME, "go", words.guide.terrace.goal, [_step(words.mind.beaches, false, room.id, int(room.have), int(room.need)) if int(room.need) > 0 else _step(words.mind.crab_walks, false)],
+		_add(out, "terrace", HOME, "go", words.guide[room.id].goal, [_step(words.mind.beaches, false, room.id, int(room.have), int(room.need)) if int(room.need) > 0 else _step(words.mind.crab_walks, false)],
 			{"note": words.mind[room.id].format({"where": room.where})})
 	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
 		_add(out, "crust", HOME, "try", words.guide.crust.goal, [_step(words.mind.crust, false, "crust")], {"note": words.mind.under.format({"where": sim.content.terraces[OldCrust.next(sim)].where})})
@@ -425,13 +425,9 @@ static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
 		if id in made:
 			var line: String = words.mind.crosses.made % sim.content.name_of(id).to_lower()
 			_add(out, "cross_" + id, HOME, "grow", line, [_step(line, true)], {"when": Deeds.when(sim, [{"grown": id}])})
-	var could := Crosses.ALL.keys().filter(func(id: String) -> bool:
-		return id not in made and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})))
-	if could.is_empty():
+	var next := Crosses.next(sim)
+	if next == "":
 		return
-	# The one that has been read about stays, whatever else has grown since.
-	var heard := could.filter(func(id: String) -> bool: return sim.seen(HEARD + "cross_" + id))
-	var next: String = could[0] if heard.is_empty() else heard[0]
 	_add(out, "cross_" + next, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[next], false)])
 
 

@@ -1,0 +1,203 @@
+class_name GiveTo
+extends RefCounted
+## Give, for something picked: who it is for. The giant crab, the small crabs and whichever animals here eat that are laid out on
+## the tray, and whoever is chosen is walked up to and given it. With nobody else about the giant crab gets it at once. Pulling
+## it out of the satchel onto somebody still works (play/hands.gd). Nothing here says what anybody loves best: that is found out
+## by trying. The words are in data/words.json, under "giving".
+
+const MODE := "who"
+const CRAB := "crab"
+
+var game: Node
+var plant := ""  ## What is being given.
+
+
+func _init(main: Node) -> void:
+	game = main
+
+
+## Everybody here who could be given this, whoever has asked for something to eat first: [{who, name, no}]. `no` is for somebody
+## who has asked for food and doesn't eat this.
+func everybody(id: String) -> Array:
+	var hungry := []
+	var out := []
+	if not game.rooms.on():
+		out.append({"who": CRAB, "name": game.crab_name()})
+	for pal: SmallCrabs.Pal in _crabs():
+		out.append({"who": CrabPlay.key(pal.c), "name": Sayings.capital(game.crabs.rules.name_of(pal.c))})
+	for c: Dictionary in _animals():
+		var asks := Kin.wish(game.sim, c) == "food"
+		if id in Kin.likes(c):
+			(hungry if asks else out).append({"who": "kin:%d" % int(c.uid), "name": Sayings.capital(Kin.called(c))})
+		elif asks:
+			out.append({"who": "kin:%d" % int(c.uid), "name": Sayings.capital(Kin.called(c)), "no": true})
+	return hungry + out
+
+
+## Whether to ask at all: not for the first present, which Nipper has just asked for, nor from the seat by the crab's eyes.
+func asks(id: String) -> bool:
+	if game.travel.seated or game.mode != game.Mode.HOME or game.nipper.idea.get("id", "") == "give" and game.ideas_on:
+		return false
+	return everybody(id).any(func(e: Dictionary) -> bool: return e.who != CRAB)
+
+
+## What the button says. "" where there is nobody to give it to.
+func says(id: String) -> String:
+	if asks(id):
+		return game.words.giving.give
+	return "" if game.rooms.on() else game.words.satchel.give % game.crab_name()
+
+
+func open(id: String) -> void:
+	plant = id
+	game.satchel.open(MODE)
+	game.hud.say((game.words.giving.who as String).format({"gift": _gift()}), 5.0)
+
+
+func fill(cloth: Cloth) -> void:
+	for each: Dictionary in everybody(plant):
+		var thing := {"kind": "who", "id": each.who, "picture": _picture(each.who), "name": each.name, "under": ""}
+		if each.get("no", false):
+			thing.short = game.words.giving.no
+			thing.under = thing.short
+		cloth.things.append(thing)
+
+
+## Somebody was chosen.
+func act(thing: Dictionary) -> void:
+	game.hud.cloth.open = false
+	game.hud.hush()
+	if int(game.sim.state.bag.gifts.get(plant, 0)) < 1:
+		return
+	if thing.id == CRAB:
+		game.hands.hold_out(plant)
+		return
+	var where: Variant = _tile_of(thing.id)
+	if where == null:
+		_gone(thing.id)
+		return
+	game.sound.effect("step", 1.0, 0.6)
+	game.walker.go([where] as Array[Vector2i], true, _hand_over.bind(thing.id, plant))
+
+
+## `short` was touched: they don't eat that, which they would show by handing it back.
+func refuse(thing: Dictionary) -> void:
+	game.hud.say((game.words.giving.not_that as String).format({"name": thing.name}), 5.0)
+
+
+func _hand_over(who: String, id: String) -> void:
+	if game.mode != game.Mode.HOME or int(game.sim.state.bag.gifts.get(id, 0)) < 1:
+		return
+	var pal := _crab(who)
+	var c := _animal(who)
+	if pal == null and c.is_empty():
+		_gone(who)
+		return
+	_reach_out()
+	if pal != null:
+		game.crabs.feed(_group(), pal, id)
+		game.save()
+	else:
+		_kin()._eat(c, id, _kin()._one_of(int(c.uid)))
+
+
+## The arm goes out to whoever it is.
+func _reach_out() -> void:
+	var person: PersonModel = game.person
+	if person.action != "":
+		return
+	person.action = "pat"
+	person.strike = 1.0
+	var errand: int = game.walker.errand
+	person.get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		if is_instance_valid(person) and person.action == "pat" and errand == game.walker.errand:
+			person.action = "")
+
+
+func _gone(who: String) -> void:
+	var c := Kin.by_uid(game.sim, int(who.get_slice(":", 1))) if who.begins_with("kin:") else {}
+	game.hud.say((game.words.giving.gone as String).format({"name": Sayings.capital(Kin.called(c)) if not c.is_empty() else game.words.giving.somebody}), 4.0)
+
+
+func _gift() -> String:
+	return game.content.plants.get(plant, {}).get("gift", "flower")
+
+
+# --- Who is here ----------------------------------------------------------------------------------------------------
+
+
+func _kin() -> KinPlay:
+	return game.housemates if game.rooms.on() else game.kin
+
+
+func _group() -> SmallCrabs:
+	return game.housemates.crabs if game.rooms.on() else game.crabs.at_home
+
+
+## The small crabs that are out here, but not a friend's.
+func _crabs() -> Array:
+	var group := _group()
+	if group == null or not is_instance_valid(group):
+		return []
+	return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return not p.held and not p.c.has("by"))
+
+
+func _crab(who: String) -> SmallCrabs.Pal:
+	for p: SmallCrabs.Pal in _crabs():
+		if CrabPlay.key(p.c) == who:
+			return p
+	return null
+
+
+## The animals that can be seen here and have been met.
+func _animals() -> Array:
+	var from := _kin()
+	if not is_instance_valid(from.out):
+		return []
+	var out := from.out.ones.filter(func(one: Critters.One) -> bool: return one.own.met).map(func(one: Critters.One) -> Dictionary: return one.own)
+	if not game.rooms.on():
+		for id: String in game.home.animals:
+			var c := Kin.settled(game.sim, id)
+			if not c.is_empty() and game.home.animals[id].visible and c not in out:
+				out.append(c)
+	return out
+
+
+func _animal(who: String) -> Dictionary:
+	for c: Dictionary in _animals():
+		if "kin:%d" % int(c.uid) == who:
+			return c
+	return {}
+
+
+## Where to walk to, or null if they have gone.
+func _tile_of(who: String) -> Variant:
+	var pal := _crab(who)
+	if pal != null:
+		return pal.tile
+	var c := _animal(who)
+	if c.is_empty():
+		return null
+	var one := _kin()._one_of(int(c.uid))
+	return one.tile if one != null else game.home.tile_at(game.home.animal_middle(c.creature))
+
+
+func _picture(who: String) -> Texture2D:
+	if who == CRAB:
+		var key := "face:giant"
+		if not game.hud.thumbs.has(key) and DisplayServer.get_name() != "headless":
+			_paint_crab(key)
+		return game.hud.thumbs.get(key)
+	if who.begins_with("kin:"):
+		var c := Kin.by_uid(game.sim, int(who.get_slice(":", 1)))
+		return game.dressing.face_of({"who": who, "kind": c.id})
+	return game.dressing.face_of({"who": who, "kind": ""})
+
+
+func _paint_crab(key: String) -> void:
+	var mesh := Sculpt.mesh("crab_shell")
+	if mesh == null:
+		return
+	await Thumbs.add(game.hud.thumbs, game.look, game.dressing, key, [[mesh], mesh.get_aabb().size.length() * 0.8, mesh.get_aabb().get_center()], null)
+	if game.hud.cloth.open and game.satchel.mode == MODE:
+		game.satchel.fill()

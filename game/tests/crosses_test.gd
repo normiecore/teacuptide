@@ -11,6 +11,7 @@ func play() -> void:
 	left_alone()
 	second()
 	in_mind()
+	said()
 	await seen()
 
 
@@ -117,6 +118,31 @@ func in_mind() -> void:
 	s.mark_seen(Tasks.HEARD + "cross_" + last)
 	all = mine.call()
 	check(all.size() == 2 and all[1].id == "cross_" + last, "the one that has been read about stays")
+
+
+## The line at the top names two flowers, means the same two as the page In mind, and is quiet once they stand together.
+func said() -> void:
+	var s := fresh()
+	var line := func() -> Dictionary:
+		var out := []
+		Guide._side_by_side(s, out)
+		return {} if out.is_empty() else out[0]
+	for id: String in ["pigface", "sea_daisy", "beach_glory", "coast_rosemary"]:
+		s._event("grown", id, T0)
+	var pig := grown(s, "pigface", Vector2i(-3, 0))
+	var goal: String = (main.words.guide.cross.goal as String).format(line.call().get("words", {}))
+	check("pigface" in goal and "daisy" in goal and "{" not in goal, "it says which two: " + goal)
+	s.mark_seen(Tasks.HEARD + "cross_blue_glory")
+	grown(s, "beach_glory", Vector2i(0, 3))
+	check(line.call().words.one == "morning glory", "the same two as the page In mind: %s" % [line.call().words])
+	var young := grown(s, "sea_daisy", Vector2i(-2, 0))
+	young.stage = 0
+	check(line.call().is_empty(), "once two stand together it asks for no more, however small one is")
+	young.stage = pig.stage
+	Crosses.step(s, T0)
+	check(s.state.crosses.has("coral_daisy") and line.call().is_empty() and Crosses.next(s) == "coral_daisy", "nor while their flower is on its way")
+	s._event("grown", "coral_daisy", T0)
+	check(line.call().get("words", {}).get("one", "") == "morning glory", "then it may name the next two")
 
 
 func seen() -> void:

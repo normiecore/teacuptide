@@ -237,7 +237,7 @@ func case_what_more_room_takes_is_told_truly() -> void:
 		read_nipper("%d terraces, no name" % open_now)
 		var said := {}
 		for about: Dictionary in Guide.ideas(sim, main.clock.now()) + Guide.chat(sim, main.clock.now()):
-			if about.id in ["terrace", "more_shell"]:
+			if about.id in ["terrace", "more_shell", "shell_walk"]:
 				said[main.nipper._fill(main.words.nipper.chat[about.id] if not about.has("at") else main.words.guide[about.id].say, about)] = true
 		check(said.size() == 2, "%d terraces: he can say it both ways: %s" % [open_now, said.keys()])
 		for text: String in said:
