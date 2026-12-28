@@ -2,7 +2,7 @@ class_name Refine
 extends RefCounted
 ## The storehouse, and the machines that turn what is found into something better: a saw makes planks of wood, and a kiln
 ## bricks of clay. The giant crab's walking works them. What is put in is done when the crab next gets where it is going,
-## or after as long as a walk takes if it stays where it is, and then it waits at the machine until somebody takes it.
+## or after as long as a walk takes if it stays where it is, and then it goes to the storehouse or the pile, as soon as somebody is at home (play/home/yard.gd).
 ## Nothing runs out, breaks or is ever lost: what is still in there can be had back, and so it is when the machine is put away.
 ##
 ## A machine keeps {n, walks, done_utc} in its look: how many times over it was filled, how many walks the crab had made by

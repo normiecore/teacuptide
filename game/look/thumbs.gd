@@ -19,7 +19,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 			jobs[id] = thing_job(content, id)
 			await Cover.breath()
 	for id: String in content.plants:
-		jobs["seed:" + id] = [[PlantModels.body(id, 0)], 0.8, 0.3]
+		jobs["seed:" + id] = seed_job(id)
 		jobs["gift:" + id] = _gift_job(id)
 		await Cover.breath()
 	for kind: String in Materials.PLAIN:
@@ -68,6 +68,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 	var views := {}
 	for key: String in jobs:
 		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
+		if jobs[key].size() > 3:
+			views[key].get_child(0).add_child(jobs[key][3].call(look))
 		await Cover.breath(views.size() % 6 == 0)  # So that one frame never has them all to paint.
 	await parent.get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -129,6 +131,48 @@ static func _kept(build: String) -> Dictionary:
 			return {}  # Cut short, perhaps. They are painted again.
 		out[key] = ImageTexture.create_from_image(Image.create_from_data(PIXELS, PIXELS, false, kept[1], kept[2][key]))
 	return out
+
+
+## A seed is a paper packet with the grown plant on the front, one shape for them all, so that nobody takes it for a plant.
+## A cutting off a tree is no seed, and is the twig it is.
+static func seed_job(id: String) -> Array:
+	if Cuttings.is_one(id):
+		return [[PlantModels.body(id, 0)], 0.8, 0.3]
+	return [[], 0.98, Vector3(0, 0.44, 0), _packet.bind(id)]
+
+
+static func _packet(look: Look, id: String) -> Node3D:
+	var out := Node3D.new()
+	look.put_mesh(_packet_mesh(), out)
+	var on := Node3D.new()  # Pressed flat, as if it were printed there.
+	out.add_child(on)
+	var whole := AABB()
+	for mesh: Mesh in [PlantModels.body(id, 2), PlantModels.gift(id)]:
+		look.put_mesh(mesh, on)
+		whole = mesh.get_aabb() if whole.size == Vector3.ZERO else whole.merge(mesh.get_aabb())
+	var k := minf(0.58 / maxf(whole.size.x, 0.01), 0.54 / maxf(whole.size.y, 0.01))
+	on.scale = Vector3(k, k, k * 0.10)
+	on.position = Vector3(-whole.get_center().x * k, 0.355 - whole.get_center().y * k, 0.052 - whole.position.z * k * 0.10)
+	out.rotation = Vector3(-0.42, 0.30, 0)  # Nearly towards whoever looks, and leaning back into the light.
+	return out
+
+
+## Cream paper, folded over at the top, with a band of glaze along the fold and the foot.
+static func _packet_mesh() -> ArrayMesh:
+	var m := MeshKit.new(5)
+	m.stuff = "smooth"
+	m.box(Vector3(0, 0.40, 0), Vector3(0.62, 0.80, 0.07), Color("fff6e0"))
+	m.box(Vector3(0, 0.80, 0.010), Vector3(0.64, 0.17, 0.10), Color("d9694a"))
+	m.box(Vector3(0, 0.715, 0.046), Vector3(0.62, 0.02, 0.035), Color("f0d9a6"))
+	m.box(Vector3(0, 0.04, 0.004), Vector3(0.63, 0.07, 0.078), Color("2f6f78"))
+	return m.mesh()
+
+
+## A plant out of the ground, half grown, as it lies in the satchel. Grown it is add_plant().
+static func young_job(id: String) -> Array:
+	var body := PlantModels.body(id, 1)
+	var high := body.get_aabb().end.y
+	return [[body], maxf(0.7, maxf(high, body.get_aabb().size.x) * 1.15), high]
 
 
 ## What a plant bears, as large as it can be. On a tall one it hangs in one corner, and a coconut was a dot.

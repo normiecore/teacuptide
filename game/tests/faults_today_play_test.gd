@@ -27,7 +27,7 @@ func case_whale_while_trying_a_thing_out() -> void:
 ## out with the finger, and was planted somewhere nobody was looking.
 func case_whale_with_a_finger_on_the_satchel() -> void:
 	await a_garden()
-	main.satchel.open()
+	main.satchel.open("sewing")  # What can be carried would be in the hand by then.
 	await wait(1.0)
 	var cloth: Cloth = main.hud.cloth
 	var at := cloth.middle_of(1)

@@ -968,8 +968,6 @@ func _touch(one: Critters.One) -> void:
 			if is_instance_valid(one.node) and not c.met:
 				_meet(one))
 		return
-	if game.album.touch(one.node, _touch.bind(one)):
-		return
 	if one.spot == "nest" and one.asleep:
 		_tell(say("asleep", c))
 		_get_up(one)
@@ -1038,8 +1036,6 @@ func touch_settled(creature: String) -> bool:
 	if c.is_empty():
 		return false
 	var first: bool = not c.done
-	if _home.animals.has(creature) and _home.animals[creature].get_child_count() > 0:
-		game.album.touch(_home.animals[creature].get_child(0), Callable())
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
 	if c.name == "":
@@ -1158,6 +1154,17 @@ func _go_carrying(one: Critters.One) -> bool:
 	_send(one, "fetch", store if goes_in else what.machine)
 	_errand[int(one.own.uid)].merge({"machine": int(what.machine.uid), "to": int(what.machine.uid) if goes_in else int(store.get("uid", -1)), "way": what.way, "of": what.of, "n": what.n})
 	return true
+
+
+## Whether somebody is on the way to what this machine has done, or soon will be.
+func fetches(machine: int) -> bool:
+	if not is_instance_valid(out) or not out.visible or game.rooms.on() or _shut_off.has(machine):
+		return false
+	return out.ones.any(func(one: Critters.One) -> bool:
+		if _errand.get(int(one.own.uid), {}).get("machine", -1) == machine:
+			return true
+		var what := Jobs.next_load(game.sim, one.own, game.clock.now())
+		return not what.is_empty() and what.way == "out" and int(what.machine.uid) == machine)
 
 
 func _is_at(machine: int) -> bool:

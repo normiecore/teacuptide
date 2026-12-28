@@ -188,7 +188,12 @@ func by_hand() -> void:
 	check(int(sim.state.bag.materials.driftwood) == wood - 10 and page() == null, "ten pieces of wood go in")
 	await wait(1.6)
 	await picture("sawing")
-	check(absf(main.home.part_of(int(thing("saw_bench").uid), "saw").rotation.x) > 0.0, "it swings")
+	check(not sim.is_walking(), "the giant crab stands still")
+	var far := 0.0
+	for i in 40:
+		await wait(0.05)
+		far = maxf(far, absf(main.home.part_of(int(thing("saw_bench").uid), "saw").rotation.x))
+	check(far > 0.25, "the saw goes the whole way all the same: %.2f" % far)
 	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
 	await until(func() -> bool: return page() != null, "it can be looked at while it works")
 	await wait(1.0)
@@ -206,11 +211,15 @@ func by_hand() -> void:
 	sim.state.crab.walks = int(sim.state.crab.walks) + 1
 	await wait(1.5)
 	await picture("ready")
-	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
-	await until(func() -> bool: return int(sim.state.bag.materials.get("planks", 0)) == 5, "a touch takes what is done")
-	await tap_thing("kiln", Vector3(0, 0.9, 0))
-	await until(func() -> bool: return int(sim.state.bag.materials.get("bricks", 0)) == 8, "and the bricks")
+	await until(func() -> bool: return int(sim.state.bag.materials.get("planks", 0)) == 5 and int(sim.state.bag.materials.get("bricks", 0)) == 8, "planks and bricks go to the storehouse by themselves", 8.0)
+	await wait(0.5)
+	await picture("brought_over")
+	check(int(Carry.pack(sim).get("planks", 0)) == 0, "and weigh nothing in the satchel")
 	check(sim.seen("made:planks") and sim.seen("made:bricks"), "which is remembered")
+	Refine.fill(sim, thing("saw_bench"), 1, main.clock.now() - 99999.0)
+	main.furniture.sets.yard._look_again = 0.6
+	await tap_thing("saw_bench", Vector3(0, 0.9, 0))
+	await until(func() -> bool: return int(sim.state.bag.materials.get("planks", 0)) == 6, "a touch still takes what is done", 8.0)
 	await wait(1.0)
 	sim.state.home.items = []
 	put("pergola", Vector2i(1, 2))
