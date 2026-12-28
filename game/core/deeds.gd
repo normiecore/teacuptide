@@ -12,10 +12,12 @@ extends RefCounted
 ##
 ## Once true, always true: been, grown, made, terrace, settled, cooked, sewed, found, secret, wonder, choice (with "is"),
 ## tide, letters, met, talks, crab, crab_age, favour, told, milestone, cup, walks, visits, days, presents, scratches, seen.
-## "bond" is how many different days have been spent with the giant crab, and once true is always true.
+## "bond" is how many different days have been spent with the giant crab, and once true is always true. "days", "visits" and
+## "bond" also come with what has been heard, two parts of anybody's story for each, so that nobody has to wait for a date.
 ## {"neighbour": "bo", "n": 2} is how many chapters of somebody's story have been told, and {"chose": "bo:question", "is": "answer"}
 ## what the player answered in it. {"did": "bo:wave", "n": 3} is something done by hand for them, so many times. {"chapter": "bo:wave"} is one chapter that has been told, and {"heard": "bo:wave"} is the same
-## a night later, when word has got round. That one also takes a moment of the people's: {"heard": "m_case"}. {"view": "bo:easy"}
+## for whoever has had it from somebody else. That one also takes a moment of the people's: {"heard": "m_case"}, and
+## {"slept_on": "m_case"} is one of those with a night gone by since, for whoever speaks of the morning after. {"view": "bo:easy"}
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
@@ -32,7 +34,7 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "revived", "part"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part"]
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg"]
 ## Kinds that can stop being so.
@@ -209,6 +211,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"neighbour": return Named.all().keys()
 		"chapter": return _chapters()
 		"heard": return _chapters() + Folk.moments().keys() + Folk.rides().keys()
+		"slept_on": return Folk.moments().keys()
 		"berg": return ["near", "on", "been"]
 		"chose": return _questions()
 	return []
@@ -237,11 +240,11 @@ static func _number(sim: Sim, kind: String) -> int:
 	match kind:
 		"letters": return int(Tides.of(sim).letters)
 		"walks": return int(sim.state.crab.get("walks", 0))
-		"visits": return int(sim.state.visit.number)
-		"days": return floori((float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / DAY)
+		"visits": return maxi(int(sim.state.visit.number), Named.heard_all(sim) / 2)
+		"days": return maxi(floori((float(sim.state.last_seen_utc) - float(sim.state.created_utc)) / DAY), Named.heard_all(sim) / 2)
 		"presents": return int(sim.state.crab.get("gifts", 0))
 		"scratches": return int(sim.state.crab.get("scratches", 0))
-		"bond": return Bond.days(sim)
+		"bond": return maxi(Bond.days(sim), mini(Bond._sum(sim), Named.heard_all(sim) / 2))
 		"garden": return Rooms.garden(sim).plants.filter(sim.is_grown).size()
 		"things": return sim.things_placed()
 		"crabs": return sim.crabs.data.mine.size()
@@ -319,7 +322,9 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 			var by := id.get_slice(":", 0)
 			var told: Dictionary = Named.of(sim).get(by, Named.NEW).told if ":" in id else s.get("favours", {}).get("told", {})
 			var what := id.get_slice(":", 1) if ":" in id else id
-			return told.has(what) and Named.nights(float(told[what]), float(s.last_seen_utc)) >= 1
+			return told.has(what)
+		"slept_on":
+			return s.get("favours", {}).get("told", {}).has(id) and Named.nights(float(s.favours.told[id]), float(s.last_seen_utc)) >= 1
 		"grown", "wonder", "cooked", "tide":
 			var also: Dictionary = {"wonder": s.wonders, "cooked": s.get("kitchen", {}).get("recipes_utc", {}), "tide": Tides.of(sim).seen_utc}.get(kind, {})
 			return also.has(id) or s.events.any(func(e: Dictionary) -> bool: return e.id == id and (e.type == EVENTS[kind] or kind == "grown" and e.type == "grown_out")) \
@@ -388,9 +393,9 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 					out["%s:%s" % [id, chapter]] = float(Named.of(sim)[id].told[chapter])
 			if kind == "heard":
 				out.merge(s.get("favours", {}).get("told", {}))
-				for id: String in out.keys():
-					if Named.nights(float(out[id]), float(s.last_seen_utc)) < 1:
-						out.erase(id)
+		"slept_on":
+			var told: Dictionary = s.get("favours", {}).get("told", {})
+			out = told.keys().filter(func(id: String) -> bool: return Named.nights(float(told[id]), float(s.last_seen_utc)) >= 1).reduce(func(some: Dictionary, id: String) -> Dictionary: return some.merged({id: float(told[id])}), {})
 		"milestone":
 			out.merge(s.get("milestones_utc", {}))
 		"cup":

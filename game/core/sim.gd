@@ -206,7 +206,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
-	Patterns.step(self, now, true)
+	Patterns.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
