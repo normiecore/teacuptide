@@ -19,6 +19,7 @@ page is not about it.
 - Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
 - Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
+- On one beach and wanted on another? The crab comes for you, asks once, and goes.
 
 ## 20261227.1215
 
