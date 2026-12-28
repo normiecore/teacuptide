@@ -7,22 +7,14 @@ extends Node
 
 const SIZE := Vector2i(632, 760)  ## Of a picture on this phone. About 60 KB each.
 const GOOD := 0.85
-const ENDS := ["nest", "bed", "rug", "chair", "table", "share", "pillow"]  ## A touch would end these, so it asks first.
 const EDGE := 0.04  ## So much of the card on each side doesn't count as being in it,
 const SMALLEST := 0.045  ## nor does somebody who takes up less of its height than this.
-const CARD_IS_HIGHER := 0.2  ## So many metres below their middle the view circles, because the card is above the middle of the screen.
-const NEAR_IN_A_ROOM := 5.0  ## The same in a room or on a beach, as far as the view may go there.
-const CLOSE := 2.6  ## Metres from which the view looks at somebody small.
 const MOST_IN_IT := 6  ## Others in the picture who are written down in the recipe.
 const NEAR := 28  ## Things round them that are.
 const AGAIN := 7.0  ## Seconds until a habit that goes on is begun again.
 const MOST_FILES := 400
 
 var game: Node
-var _view_was := {}  ## How the player had the view in a room.
-var _about: Node3D  ## Whoever was touched for the card that is open. Null when it was opened in another way.
-var _remembered := {}  ## What somebody was in the middle of when they were touched.
-var _sure: Node3D  ## A touch has been thought over, and goes to this one.
 var _held: Array = []  ## Who goes on with what they are doing, for the card.
 var _again := 0.0
 var _look_in := 0.0
@@ -34,32 +26,8 @@ func _init(main: Node) -> void:
 	game = main
 
 
-func _ready() -> void:
-	game.hud.beside_bubble = _takes
-
-
-## A touch while somebody is talking. True if it was for a button beside them.
-func _takes(at: Vector2) -> bool:
-	var from: Node = game.wild if game.shore else game.arrange
-	if game.shore == null and not game.arrange._is_offer() or game.shore and game.wild._asks.is_empty():
-		return false
-	var i: int = from.token_at(at)
-	if i < 0:
-		return false
-	var what: Callable = from.tokens[i]["do"]
-	if game.shore:
-		game.wild._forget()
-	else:
-		game.arrange.offer_over()
-	game.close.finish()
-	game.hud.close()
-	what.call()
-	return true
-
-
 ## Another home, or the start of a visit.
 func begin() -> void:
-	_remembered = {}
 	_let_go()
 	_sweep.call_deferred()
 
@@ -161,123 +129,12 @@ func _by_node(node: Node3D) -> Dictionary:
 	return {}
 
 
-# --- A touch on somebody ------------------------------------------------------------------------------------------
-
-
-## Called before anything comes of a touch. If they are in the middle of something funny a button for a picture lies beside
-## them. Where the touch would put an end to it, nothing happens until the player has chosen, and this is true. `go` is what
-## the touch would have done.
-func touch(node: Node3D, go: Callable) -> bool:
-	if _sure == node:
-		_sure = null
-		return false
-	if game.postcards.is_open() or not game.arrange.ready() or not _is_mine():
-		return false
-	var sub := _by_node(node)
-	if sub.is_empty():
-		return false
-	if sub.what == "":  # The finger alone has stopped it, a moment ago.
-		sub.what = game.silly.just_now(sub.key)
-	if sub.what == "":
-		return false
-	_remembered = sub
-	_remembered.pose = sub.pal.pose if sub.has("pal") else ""
-	var where := func() -> Vector3: return _middle(sub)
-	var picture := ["photo", Album.data.words.button, open.bind(node)]
-	if sub.what in ENDS:
-		_lay_out(where, [["stroke", Album.data.words.stroke, func() -> void:
-			if is_instance_valid(node):
-				_sure = node
-				go.call()
-				_sure = null], picture])
-		return true
-	_lay_out.call_deferred(where, [picture])  # After whatever the touch itself lays out or clears.
-	return false
-
-
-func _lay_out(where: Callable, offers: Array) -> void:
-	if game.shore:
-		game.wild.ask(game.ashore.part(), where, offers)
-	else:
-		game.arrange.offer_some(where, offers)
-
-
-## The card, with them in it. The view goes to them in the garden. Elsewhere it is close enough, or the player moves it.
-func open(node: Node3D) -> void:
-	if not is_instance_valid(node):
-		return
-	game.close.finish()
-	_go_on_with(node)
-	if game.shore == null and not game.rooms.on():
-		var last := [node.global_position]
-		game.showing.place(func() -> Variant:
-			if is_instance_valid(node):
-				last[0] = node.global_position + Vector3(0, float(_by_node(node).get("high", 0.3)) * 0.5 - CARD_IS_HIGHER, 0)
-			return last[0], CLOSE)
-	game.postcards.open()
-	if not game.postcards.is_open():
-		return
-	_about = node
-	if game.rooms.on() or game.shore:
-		_go_near(node)
-	_hold()
-	var sub := _by_node(node)
-	if not sub.is_empty() and sub.what != "":
-		var words: Dictionary = Album.data.words
-		game.postcards.page.tell(words.ready_many if sub.who.size() > 1 else Sayings.capital(words.ready.format({"who": sub.called})))
-
-
-## A room and a beach are seen from further off, so there the view goes up to them, and back when the card is put away.
-func _go_near(node: Node3D) -> void:
-	var view: View = game.view
-	if not view.can_move() or not View.SHOTS.has(view.shot):
-		return
-	_view_was = view.kept()
-	var zoom := maxf(view.limits()[0], NEAR_IN_A_ROOM / float(View.SHOTS[view.shot].distance))
-	var round_it: Vector3 = game.rooms.circled(zoom) if game.rooms.on() else game.shore.transform * (game.person.position + Vector3(0, 0.9, 0))
-	var to := _middle(_by_node(node)) - Vector3(0, CARD_IS_HIGHER + float(View.SHOTS[view.shot].lift) * minf(zoom, 1.0), 0)
-	view.glide({"turn": view.turn, "tilt": view.tilt, "zoom": zoom, "slide": (to - round_it).limit_length(view.limits()[4])}, LookIn.GLIDES)
-
-
-## The touch itself may have put them off, so they take it up again.
-func _go_on_with(node: Node3D) -> void:
-	var was := _remembered
-	_remembered = {}
-	if was.is_empty() or was.node != node:
-		return
-	var sub := _by_node(node)
-	if sub.is_empty() or sub.what == was.what and (not was.has("pal") or was.pal.pose == was.pose):
-		return
-	if was.has("pal"):
-		var p: SmallCrabs.Pal = was.pal
-		p.stay = false
-		if game.silly.again(was.key) or was.what != "habit":
-			return
-		p.path.clear()
-		p.next = {}
-		p.joy = 0.0
-		was.group._take_pose(p, was.pose, 30.0, SmallCrabs.HABITS[p.c.kind].get("prop", ""))
-		p.then.clear()
-	elif was.has("one") and was.what == "habit":
-		var one: Critters.One = was.one
-		if was.kin and was.kin._busy(one):
-			was.kin._drop(one)
-		one.path.clear()
-		one.held = false
-		one.gentle_left = 0.0
-		was["in"]._do(one, "habit", 30.0)
-	elif was.has("animal"):
-		was.animal.glad = 0.0
-		was.animal.play("habit", true)
-
-
 # --- While a card is held up --------------------------------------------------------------------------------------
 
 
 func step(dt: float) -> void:
 	if not game.postcards.is_open():
-		_about = null
-		if not _held.is_empty() or not _view_was.is_empty():
+		if not _held.is_empty():
 			_let_go()
 		return
 	if not game.postcards.framing:
@@ -309,9 +166,6 @@ func _hold() -> void:
 
 
 func _let_go() -> void:
-	if not _view_was.is_empty() and (game.rooms.on() or game.shore):
-		game.view.glide(_view_was, LookIn.GLIDES)
-	_view_was = {}
 	for sub: Dictionary in _held:
 		if is_instance_valid(sub.node):
 			_set_posing(sub, false)
@@ -333,7 +187,7 @@ func holds_view() -> bool:
 
 
 ## The moment a card shows, with its recipe, or {}. Asked just before the picture is drawn. One there is no picture of yet
-## goes before others, then whoever was touched for it, and then whoever is nearest to the middle.
+## goes before others, and then whoever is nearest to the middle.
 func seen(lens: Dictionary) -> Dictionary:
 	var best := {}
 	var least := INF
@@ -347,7 +201,7 @@ func seen(lens: Dictionary) -> Dictionary:
 			continue
 		if sub.what == "":
 			continue
-		var off := at.distance_to(Vector2(0.5, 0.5)) + (0.0 if not Album.has(game.sim, sub.key, sub.what) else 1.0) - (0.7 if is_instance_valid(_about) and sub.node == _about else 0.0)
+		var off := at.distance_to(Vector2(0.5, 0.5)) + (0.0 if not Album.has(game.sim, sub.key, sub.what) else 1.0)
 		if off < least:
 			least = off
 			best = sub
