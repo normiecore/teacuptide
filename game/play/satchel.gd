@@ -506,6 +506,14 @@ func _pocket_of(id: String) -> String:
 	return _pockets()[0].id
 
 
+## What the tab with this in it is called, for whoever has to find it.
+func tab_of(id: String) -> String:
+	for each: Dictionary in game.content.sets:
+		if id in each.things:
+			return each.name
+	return ""
+
+
 ## The pocket that was looked into last, unless it isn't there on this side of the door.
 func _pocket_open() -> String:
 	var there := _pockets()
