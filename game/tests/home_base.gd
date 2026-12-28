@@ -63,6 +63,21 @@ func put(id: String, tile: Vector2i, turn := 0) -> Dictionary:
 	return item
 
 
+## Goes to another job on whichever page of the workbench is open: its kind first, if another is open, then the job itself.
+func tap_job(job: String) -> void:
+	var craft: Node = main.furniture.sets.craft
+	var on: Control = craft.making if craft.making else craft.cleaning if craft.cleaning else craft.flowers.page
+	var row: BenchJobs = on.row
+	if job not in row.shown():
+		var kind: String = BenchJobs.KINDS.keys().filter(func(k: String) -> bool: return job in BenchJobs.KINDS[k])[0]
+		await tap_at(row.kind_box(kind, on.jobs_box()).get_center())
+		on = craft.making if craft.making else craft.cleaning if craft.cleaning else craft.flowers.page
+		if on == null or craft.making and craft.making.job == job or craft.cleaning and job == "find" or job == "flowers":
+			return
+	on.row.bring(job, on.jobs_box())
+	await tap_at(on.row.box(on.row.ids.find(job), on.jobs_box()).get_center())
+
+
 func plant(id: String, tile: Vector2i, grown := true) -> Dictionary:
 	sim.state.bag.seeds[id] = 1
 	var out := sim.plant_seed(id, tile, main.clock.now() - (400000.0 if grown else 0.0))

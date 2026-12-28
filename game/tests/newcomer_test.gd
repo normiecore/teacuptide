@@ -13,7 +13,7 @@ func _initialize() -> void:
 	Engine.time_scale = 6.0
 	var home: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/home_20261222.json"))
 	home.steps_seen.append_array(["nipper", "sky", "dressed", "met_crab", "lifted"])
-	home.bag.seeds = {"pigface": 1, "sea_spinach": 1}
+	home.bag.seeds = {"pigface": 1, "taro": 1}
 	home.bag.materials = {"driftwood": 0, "stone": 9, "fibre": 0}
 	home.crab.merge({"place": "grass_shoulder", "next_place": "sounding_caves", "leaves_utc": "2036-12-24T06:40:43Z"}, true)
 	home.creatures.crablets.step = "settled"

@@ -229,7 +229,7 @@ func _layout() -> void:
 		_safe = notch
 	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
 	cloth.screen = size.y
-	cloth.foot = _safe.y
+	cloth.edge = _safe.y
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
 	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)

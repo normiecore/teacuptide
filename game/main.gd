@@ -517,7 +517,8 @@ func where_from(kind: String) -> String:
 		return words.home.stuff_at_home
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
-	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
+	var next: String = " " + said.made_next if where.how == "made_unknown" and furniture.sets.yard.page == null else ""  # Not while they are looking at it.
+	return next.insert(0, said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
 
 
 ## The same, for the start of a sentence.
