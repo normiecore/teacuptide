@@ -1,11 +1,11 @@
 extends "res://tests/build_play_test.gd"
-## Taking things back and doing a lot with few touches, by touch: Undo over the Build tray, putting back what was just made,
-## sown or coloured, a row of seeds, and one touch for all the plants that want something.
+## Taking things back and doing a lot with few touches, by touch: Undo over the Build tray, putting back what was just made
+## or coloured, a row of seeds, and one touch for all the plants that want something.
 
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1:  # The file this goes on from has asked for its own.
-		OS.set_environment("ONLY", ",".join(["a_stroke_is_taken_back", "undo_fits_with_large_words", "what_was_just_made_is_put_back", "a_seed_is_put_back", "a_colour_is_put_back", "seeds_go_in_a_row", "one_touch_tends_the_rest", "a_touch_elsewhere_ends_the_rest", "two_plants_are_touched_by_hand"]))
+		OS.set_environment("ONLY", ",".join(["a_stroke_is_taken_back", "undo_fits_with_large_words", "what_was_just_made_is_put_back", "nothing_lies_beside_a_new_seed", "a_colour_is_put_back", "seeds_go_in_a_row", "held_in_the_tray", "buttons_go_by_themselves", "one_touch_tends_the_rest", "a_touch_elsewhere_ends_the_rest", "two_plants_are_touched_by_hand"]))
 
 
 ## With a folder after -- and a display, what can be seen is saved there.
@@ -70,16 +70,25 @@ func case_what_was_just_made_is_put_back() -> void:
 	check(sim.state.home.items.is_empty() and sim.stored_count("bench") == 0 and int(sim.state.bag.materials.driftwood) == 40, "put back, it is wood again")
 
 
-func case_a_seed_is_put_back() -> void:
+## The buttons of a plant come with a touch on it, and never because it was planted.
+func case_nothing_lies_beside_a_new_seed() -> void:
 	await open_home(garden([], []))
 	sim.state.bag.seeds = {"taro": 1}
 	await pick_from_cloth("seed", "taro")
 	await carry_to(Vector2i(2, 2))
 	await let_go()
-	await until(func() -> bool: return not main.chores.busy(), "it is sown", 30.0)
-	await tap_at(await wait_for_token("back"))
+	var seen := [false]
+	await until(func() -> bool:
+		seen[0] = seen[0] or main.arrange._out > 0.0
+		return not main.chores.busy(), "it is sown", 30.0)
+	for i in 20:
+		await wait(0.1)
+		seen[0] = seen[0] or main.arrange._out > 0.0
+	check(not seen[0] and not main.hud.cloth.open, "no button came up, and with no more seeds the tray stays away")
+	await tap_at(await spot(int(sim.state.home.plants[0].uid)))
+	await tap_at(await wait_for_token("dig"))
 	await wait(0.4)
-	check(sim.state.home.plants.is_empty() and int(sim.state.bag.seeds.get("taro", 0)) == 1, "put back, it is a seed again")
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "a touch on it has Dig up")
 
 
 func case_a_colour_is_put_back() -> void:
@@ -96,25 +105,70 @@ func case_a_colour_is_put_back() -> void:
 	check(thing("rug").get("skin") == null, "and as it was")
 
 
+## The tray is there again after each, with the same seed chosen, and its button goes on in the same row.
 func case_seeds_go_in_a_row() -> void:
 	await open_home(garden([], []))
-	sim.state.bag.seeds = {"taro": 4}
+	sim.state.bag.seeds = {"taro": 4, "pigface": 1}
 	await pick_from_cloth("seed", "taro")
 	await carry_to(Vector2i(1, 3))
+	check(not main.hud.cloth.open, "the tray is out of the way while a seed is in the hand")
 	await let_go()
+	var cloth: Cloth = main.hud.cloth
 	for i in 3:
-		await until(func() -> bool: return main.arrange._shows_next() and main.arrange.lay.age > 0.4, "a pale one waits for seed %d" % (i + 2), 6.0)
-		if main.arrange.lay.is_empty():
-			return
+		await until(func() -> bool: return cloth.open and cloth.out > 0.95, "the tray is there for seed %d" % (i + 2), 6.0)
+		check(cloth.act.get("says") == main.words.satchel.plant and cloth.things[cloth.chosen].id == "taro", "with the same seed chosen")
 		if i == 1:
 			await picture("seeds")
-		await tap_at(ground(main.arrange.lay.tile))
+		await tap_at(cloth.position + cloth.act_box().get_center())
 		await wait(0.4)
-		check(sim.state.home.plants.size() == i + 2, "a touch sows it")
+		check(sim.state.home.plants.size() == i + 2 and cloth.open, "one touch plants it, and the tray stays")
 	var tiles: Array = sim.state.home.plants.map(Sim.tile_of)
 	check(tiles[2] - tiles[1] == tiles[1] - tiles[0] and tiles[3] - tiles[2] == tiles[1] - tiles[0], "in one line: %s" % [tiles])
-	await wait(1.0)
-	check(main.arrange.lay.is_empty() and sim.state.bag.seeds.is_empty(), "until there are no more")
+	check(cloth.things[cloth.chosen].id == "pigface", "then the next kind of seed")
+	await tap_at(cloth.position + cloth.act_box().get_center())
+	await wait(0.6)
+	check(sim.state.home.plants.size() == 5 and not cloth.open, "and after the last the tray goes")
+
+
+## Something held in the tray is in the hand, and let go where it was it is back in the tray.
+func case_held_in_the_tray() -> void:
+	await open_home(garden([], []))
+	sim.state.bag.stored_items = [{"id": "bench", "skin": null}]
+	main.satchel.open()
+	await wait(0.8)
+	var cloth: Cloth = main.hud.cloth
+	var at := cloth.middle_of(cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "bench"))
+	touch(at, true)
+	await wait(0.7)
+	check(main.hands.busy() and not cloth.open, "a finger that rests on it has it, and the tray is away")
+	await wait(0.6)
+	touch(at, false)
+	await wait(0.6)
+	check(not main.hands.busy() and cloth.open and sim.state.home.items.is_empty() and sim.stored_count("bench") == 1, "let go there, all is as it was")
+	at = cloth.middle_of(cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "bench"))
+	touch(at, true)
+	await wait(0.7)
+	main.hands.finger = at
+	await carry_to(Vector2i(3, 3))
+	await let_go()
+	check(sim.state.home.items.size() == 1 and not cloth.open, "carried to a place it stands there")
+
+
+## Buttons nobody touches go after a few seconds, and stay longer with larger words.
+func case_buttons_go_by_themselves() -> void:
+	await open_home(garden([["bench", 2, 2]], []))
+	var stays := []
+	var was := Paper.text
+	for size: float in [Paper.NORMAL, Paper.SIZES[-1]]:
+		Paper.text = size
+		main.hands.keep_warm(int(thing("bench").uid))
+		await wait_for_token("turn")
+		var from := Engine.get_process_frames()
+		await until(func() -> bool: return main.arrange._out == 0.0, "they go", 12.0)
+		stays.append((Engine.get_process_frames() - from) / 160.0 * Engine.time_scale)
+		await wait(0.5)
+	Paper.text = was
+	check(stays[0] > 2.0 and stays[0] < 5.0 and stays[1] > stays[0] + 1.0, "after a few seconds, later with large words: %s" % [stays])
 
 
 func thirsty(places: Array) -> Dictionary:

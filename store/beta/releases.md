@@ -16,6 +16,9 @@ page is not about it.
 - Speech bubbles hold still.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
+- Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
+- Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
+- People have more to say in a day. Nobody keeps you waiting until tomorrow without a reason.
 
 ## 20261227.1215
 
