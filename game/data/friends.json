@@ -580,8 +580,8 @@
   "yours": "Your {crab}. It likes it here."
  },
  "sewing": {
-  "out": "A blanket to sew together. Sit down on it whenever you like.",
-  "out_already": "There's a blanket waiting to be finished. Sit down on it whenever you like.",
+  "out": "A blanket to sew together. Sit down on it to begin.",
+  "out_already": "There's a blanket waiting to be finished. Sit down on it to go on.",
   "begun": "Nobody has sewn anything on this yet. There's room for everybody.",
   "sewing_one": "{names} is sewing this. There's room for more.",
   "sewing": "{names} are sewing this. There's room for more.",
