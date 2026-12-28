@@ -12,6 +12,8 @@ page is not about it.
 
 ## Next build
 
+- Some groundwork you won't notice.
+
 ## 20261227.1215
 
 - Your friends are a proper list now, with room for fifty. Touch one to visit, send a gift or remove them.
