@@ -226,7 +226,7 @@ func _show_sprouts() -> void:
 	var id := OldCrust.next(home.sim)
 	if not home._crusts.has(id):
 		return
-	var got := OldCrust.parts(home.sim, id)
+	var got := OldCrust.parts(home.sim, id) if home.sim.state.has("events") else [0, 1]  # A friend's home doesn't say where they have been.
 	var count := roundi(6.0 + 22.0 * got[0] / maxf(1.0, got[1]))
 	if home._sprouts.get("id") == id and home._sprouts.count == count:
 		return
