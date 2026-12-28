@@ -13,6 +13,8 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
+	if OS.has_environment("SCALE"):  # 2 is twice as sharp.
+		root.size = Vector2i(390, 844) * int(OS.get_environment("SCALE"))
 	for asked: String in args.slice(1):
 		var parts := asked.split(":")
 		await _set_up(main, parts[0])
