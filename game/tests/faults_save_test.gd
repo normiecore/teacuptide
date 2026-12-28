@@ -415,7 +415,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)

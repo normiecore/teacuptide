@@ -840,6 +840,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	var sim := Sim.new(content, 1)
 	sim.start_new(0.0)
 	var out := sim.state
+	out.erase(PlayerId.PART)  # An empty home gets one by itself, and nobody lives in this one.
 	var seen := {}
 	out.home.items = _tidy_things(home.items, content, false, MOST_THINGS, seen)
 	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)

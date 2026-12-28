@@ -257,8 +257,11 @@ func _start(begin_again := false) -> void:
 	keeper.opened(saved)
 	backup.opened(saved)
 	if saved.is_empty():
-		var chosen: Dictionary = sim.state.get("options", {}) if begin_again else {}
+		var before := sim.state
+		var chosen: Dictionary = before.get("options", {}) if begin_again else {}
 		sim.start_new(now)
+		if begin_again:
+			PlayerId.same_player(before, sim.state)
 		if not chosen.is_empty():  # Whoever turned the sound off or the words up still wants that.
 			sim.state.options = chosen
 	elif "water" not in saved.steps_seen:
