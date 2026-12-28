@@ -9,7 +9,7 @@ func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
 			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",
-			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs", "glazed_walls_come_with_the_first_bricks"]))
+			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs", "glazed_walls_come_with_the_first_bricks", "what_is_found_elsewhere_is_named", "more_room_is_under_ground"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -163,7 +163,7 @@ func case_more_room_is_under_ground() -> void:
 	await wait(1.5)
 	await picture("more_room_shown")
 	for id: String in sim.content.places:
-		sim.state.places[id] = {"first_seen_utc": 0.0, "visits": 1}
+		sim.state.places[id] = {"refills_utc": main.clock.now(), "spots": [], "visits": 1, "picked": {}}
 	check(OldCrust.is_loose(sim, "terrace_2"), "loose by now")
 	await open_tray()
 	await chip("room")
@@ -185,7 +185,7 @@ func case_more_room_is_under_ground() -> void:
 	check(not main.build.on and main.hud.cloth.open, "beds are made in the satchel")
 	await wait(0.8)
 	await picture("beds_from_build")
-	main.hud.cloth.close()
+	main.hud.close()
 
 
 func case_large_words_fit() -> void:
@@ -242,6 +242,7 @@ func case_a_room_is_drawn_and_walked_into() -> void:
 func case_what_is_found_elsewhere_is_named() -> void:
 	await open_home(begun())
 	await open_tray()
+	main.build.roof = "shingle"  # Whatever was drawn before this.
 	await open_tab(1)
 	check(main.build._widest() > 0.0, "there are more walls than fit")
 	main.build._slide = main.build._widest()
