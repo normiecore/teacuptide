@@ -508,6 +508,7 @@ func open_map() -> void:
 	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
 	var said: String = lines.walk if game.crab_is_moving() else lines.at
 	var title: Label = game.hud._line(said.format({"crab": game.sentence_name(), "place": game.content.name_of(game.sim.here() if game.sim.ashore else place())}), 21)
+	title.add_theme_font_size_override("font_size", mini(Paper.pt(21), 24))  # On one line, or the map is a line shorter.
 	var words := title.get_theme_font("font").get_multiline_string_size(title.text, HORIZONTAL_ALIGNMENT_CENTER, minf(screen.x - 52.0, 440.0), title.get_theme_font_size("font_size")).y
 	var map := MapView.new(game, minf(screen.x - 52.0, 440.0), screen.y * MapView.MOST - words - game.hud._safe.y - 14.0 - 7.0 - Tray.LIP - 8.0)
 	map.chosen.connect(_from_map)
