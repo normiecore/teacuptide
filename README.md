@@ -134,6 +134,8 @@ first two change, and players see none of them.
 - `look.rest(step)` draws the world only 30 or 20 times a second, for moments when little moves.
 - `tests/long_test.gd` goes round every place again and again and fails when anything piles up. In Godot 4.8 a file that is
   read with `load()` on another thread leaves an object behind each time, so load on the main thread and keep hold of it.
+- Every player has a hidden ID, `core/player_id.gd`. It is worked out from a key that is kept in the home, is shown nowhere and
+  is sent to nobody. `player_id_test.gd` checks that, and that it stays the same.
 - A home is never saved over by something worse. `core/save_file.gd` checks each save before it takes the last one's place,
   keeps the last seven days and the home from before each new build in `<save>_kept/`, and puts aside what it can't read.
   `core/mend.gd` repairs a home with a missing or wrong piece before it opens. `play/keeper.gd` tells the player when the
