@@ -1349,7 +1349,7 @@
     "terrace": "Once it's full, there will be more room {where}.",
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
-    "named": {"news": "{who} will have something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
+    "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
       "flag": "Put the flag up on the post by the water, then come back another time"},
     "lump": {
      "title": "A lump from the sea",

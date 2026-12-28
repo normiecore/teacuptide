@@ -568,6 +568,8 @@ func button_spot(kind: String) -> Vector2:
 func touch_button(kind: String) -> void:
 	await until(func() -> bool: return button_spot(kind) != Vector2.INF, "%s lies beside it" % kind, 12.0)
 	await wait(0.4)
+	# They may fade for a blink while the view follows the walk over, and are touched once they are back.
+	await until(func() -> bool: return button_spot(kind) != Vector2.INF, "%s stays beside it" % kind, 3.0)
 	if button_spot(kind) != Vector2.INF:
 		await tap_at(button_spot(kind))
 

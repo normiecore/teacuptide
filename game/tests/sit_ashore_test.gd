@@ -19,6 +19,8 @@ func _with_bartle(has_news: bool) -> void:
 		Favours.of(sim).visit = int(sim.state.visit.number)
 		for id: String in Folk.moments().keys().filter(func(one: String) -> bool: return one != Folk.about("bartle").home):
 			Favours.of(sim).told[id] = main.clock.now()
+		for id: String in Folk.rides():  # Nor does he ask to come along: that was asked today too.
+			Folk.of(sim).today[id] = 1
 	await down()
 	var there: PersonModel = main.shore.people.get("bartle")
 	check(there != null, "Bartle is on his beach")
