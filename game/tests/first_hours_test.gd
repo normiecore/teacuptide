@@ -226,7 +226,7 @@ func case_what_is_kept_shows_at_once() -> void:
 	await wait(0.5)
 	main.hopes.keep("crab:garden")
 	await wait(1.0)
-	check(main.nipper.idea.id == "hope_garden" and main.hud.goal_text().begins_with("Grow ten plants"), "it is at the top: %s" % main.hud.goal_text())
+	check(main.nipper.idea.id == "hope_garden" and main.hud.goal_text().begins_with("A shy crab"), "it is at the top: %s" % main.hud.goal_text())
 	await wait(Nipper.STAYS + 5.0)
 	check(main.nipper.idea.id == "hope_garden", "and stays: %s" % main.nipper.idea.id)
 	main.hopes.let_go()

@@ -301,6 +301,9 @@ func test_after_news() -> void:
 		sim.state.wildlife.dry = Wildlife.DRY
 		var anybody_new := func() -> bool: return Wildlife.about(sim, "long_sand", "day", "clear", LOTS).any(func(e: Dictionary) -> bool: return not Wildlife.has_met(sim, e.id))
 		check(Wildlife.has_news(sim, "long_sand") and not anybody_new.call(), "while somebody with a name can be met, nobody else new comes")
+		sim.state.wildlife.dry = Wildlife.PATIENT
+		check(Wildlife.has_news(sim, "long_sand") and anybody_new.call(), "but not for ever, if nobody goes to hear it")
+		sim.state.wildlife.dry = Wildlife.DRY
 		Wildlife.meet(sim, "gull", 0, START)
 		check(Wildlife.about(sim, "long_sand", "day", "clear", LOTS).map(func(e: Dictionary) -> String: return e.id) == ["gull"], "but one already known does")
 		Named.tell(sim, "new", START)

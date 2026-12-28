@@ -1,8 +1,7 @@
 extends "res://tests/grown_cost.gd"
 ## Pictures of a ledge growing out of the shell and of garden being laid on it, for a clip. Needs a display.
 ##   godot --path game --fixed-fps 60 --resolution 780x1688 -s res://tests/ledge_shot.gd -- OUT [terrace_5] [FRAMES]
-## Growing takes over a minute in the game. Here the first two thirds of the pictures go through that quickly, and the
-## rest are the laying as it is.
+## The first two thirds of the pictures go through the growing, and the rest are the laying as it is.
 
 const TIMES := 0.62  ## The part of the pictures in which it grows.
 
@@ -35,7 +34,7 @@ func _initialize() -> void:
 				await process_frame
 		else:
 			if Ledge.at(sim.state) == id:
-				sim.state.bag.materials.merge(sim.content.terraces[id].opens.wants, true)
+				sim.state.bag.materials.merge(Ledge.price(sim), true)
 				Ledge.give(sim, main.clock.now())
 			for k in 5:
 				await process_frame

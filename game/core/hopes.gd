@@ -56,13 +56,16 @@ static func _crab(sim: Sim) -> String:
 	return ""
 
 
-## Whatever has been begun, or the smallest large thing there isn't one of.
+## Whatever has been begun, or the smallest large thing there isn't one of, of those somebody needs if there are any.
 static func _build(sim: Sim) -> String:
 	var site := Sites.standing(sim)
 	if not site.is_empty():
 		return Sites.of(site.id)
 	var large: Array = sim.content.objects.keys().filter(func(id: String) -> bool:
 		return sim.content.objects[id].get("big", false) and Patterns.knows(sim, id) and not _has(sim, id))
+	var asked := large.filter(func(id: String) -> bool: return Quests.made_for(sim, id).has("line"))
+	if not asked.is_empty():  # Somebody would be glad of it, so that comes before anything smaller.
+		large = asked
 	large.sort_custom(func(a: String, b: String) -> bool: return _size(sim, a) < _size(sim, b))
 	return "" if large.is_empty() else large[0]
 
@@ -180,6 +183,8 @@ static func now(sim: Sim) -> Dictionary:
 					out.merge({"at": "thing", "uid": int(basket.uid)}, true)
 		"favour":
 			var f := favour(sim, id)
+			if Quests.is_lost(id):
+				return Quests.lost(sim, id)
 			if Favours.is_met(sim, id):  # Done, and whoever asked hasn't heard.
 				out.merge({"id": "hope_tell", "words": {"who": Folk.called(f.who, sim)}}, true)
 				return out

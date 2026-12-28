@@ -32,8 +32,9 @@ const PATIENT := 2.0  ## That much longer once the first visits are over.
 const STILL := 4.0  ## Seconds without a touch before he may turn the view.
 const LOOK_IN_SOON := 16.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
+const PUZZLED := [150.0, 300.0]  ## The same for a quest, which is there to be worked out: first the hint, and then he goes and stands by it.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
-const SILENT := ["wait", "rest", "ride", "extra"]  ## Ideas with nothing to explain. He says them only when he is asked.
+const SILENT := ["wait", "rest", "ride", "extra", "hut_in", "boathouse_in", "bath_in", "below_in", "old_house_in"]  ## Ideas with nothing to explain. He says them only when he is asked.
 
 var game: Node
 var body: NipperModel
@@ -84,6 +85,10 @@ var _wonders := false  ## He has just said that he doesn't know what to call the
 var _hush := 0.0  ## Seconds since anyone said anything.
 var _chatted := {}
 var _visit := 0  ## The visit he has said hello for.
+var _task_for := ""  ## The key of the idea that _task is about.
+var _task_at := 0.0
+var _task := {}
+var _helped := {}  ## How far they have been helped with each quest (Quests.Help), since the game was opened.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _last := ""  ## What he said last, so as not to say it twice running.
 var legs := NipperWalk.new(self)  ## Where he stands and how he gets there.
@@ -120,6 +125,7 @@ func begin() -> void:
 	_only_at.clear()
 	_small_news.clear()
 	_said_once.clear()
+	_helped.clear()
 	_own.clear()
 	_own_ends = -INF
 	_pick = 0
@@ -255,7 +261,7 @@ func step(dt: float) -> void:
 		_rethink()
 	_since += dt
 	_since_bit += dt
-	var doing: bool = game.hud.cloth.open or game.hud.note.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
 	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open() or game.arrivals.is_showing()
@@ -340,8 +346,10 @@ func _rethink() -> void:
 ## The line at the top, unless what it would say has still to arrive (play/arrivals.gd).
 func show_line() -> void:
 	var held: bool = game.arrivals.holds(idea, _key(idea))
-	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", _row(idea))
-	game.hud.note.cue = _cue() if not game.sim.seen("went") else ""
+	var row := _row(idea)
+	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", row)
+	Faces.paint(game, row.face, game.hud.note)
+	game.hud.note.cue = _cue() if not game.sim.seen("read" if game.hopes.is_ready() else "went") else ""
 
 
 func key_now() -> String:
@@ -363,16 +371,117 @@ func points_out() -> void:
 	body.wave(1.2)
 
 
-## An idea as the note at the top left shows it.
+## An idea as the line shows it (ui/guide_note.gd). `text` is what to do. Where that is a step of what somebody needs, `head`
+## is what they need and `next` is the step.
 func _row(of: Dictionary) -> Dictionary:
 	var text := _fill(game.words.guide[of.id].goal, of)
-	return {"key": _key(of), "text": text, "names": Names.spans(text, _names_in(of)), "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need), "from": _from(of)}
+	var out := {"key": _key(of), "text": text, "head": text, "kind": IdeaKinds.of(of), "have": int(of.have), "need": int(of.need), "from": _from(of), "place": "", "next": "", "face": ""}
+	var task := task_of(of)
+	var whose := _made_for(of)
+	if task.is_empty() and not whose.is_empty():  # Before it has been marked out.
+		out.merge({"head": whose.line, "face": whose.who, "next": _next(text), "place": game.words.mind.home}, true)
+	elif task.is_empty() and of.id in ["see_again", "story_here"]:
+		var left := _left_at(of.get("to", game.sim.state.crab.place))
+		if left != "":
+			out.merge({"head": left, "next": _next(text)}, true)
+	if not task.is_empty():
+		var to := Tasks.leads_to(game.sim, task)
+		out.face = to.who
+		out.place = game.words.mind.home if to.home else game.content.name_of(to.place) if to.place != "" else ""
+		var next := ""
+		if Quests.is_one(game.words, of.id):  # Its own line says it all.
+			pass
+		elif Favours.all().has(task.id):
+			out.head = task.title
+			next = Tasks.next_step(task).get("text", "")
+		elif task.get("need", false) or task.id in [Tasks.LUMP, "sock", "big_shell"]:
+			out.head = task.title
+			next = text
+		elif Quests.is_for_home(task):
+			out.head = game.words.mind.home_quest
+			next = text
+		elif task.id.begins_with("kin_") or task.id.begins_with("young_"):
+			out.head = task.title
+			next = text
+		if next != "" and next != out.head:
+			var step := Tasks.next_step(task) if Favours.all().has(task.id) else {}
+			var need: int = step.get("need", 0) if not step.is_empty() else int(of.need)
+			var have: int = step.get("have", 0) if not step.is_empty() else int(of.have)
+			out.next = _next(next)
+			out.have = have
+			out.need = need
+	out.names = Names.spans(out.head, _names_in(of))
+	return out
+
+
+func _next(step: String) -> String:
+	return game.words.mind.next.format({"step": step.left(1).to_lower() + step.substr(1)})
+
+
+## Who would be glad of the large thing the player picked, as in Quests.made_for, or {}.
+func _made_for(of: Dictionary) -> Dictionary:
+	var hope: String = game.sim.state.hope
+	var it := Quests.made_for(game.sim, Hopes.id_of(hope)) if of.id in ["hope_begin", "hope_make", "hope_build"] and Hopes.kind_of(hope) == "build" else {}
+	return it if it.has("line") else {}
+
+
+## What was left open at a landing or behind it, in words, for a line that would otherwise only name the place.
+func _left_at(landing: String) -> String:
+	for task: Dictionary in Tasks.open(game.sim, game.words):
+		var idea: String = Tasks.next_step(task).get("idea", "")
+		if game.content.places.has(task.place) and game.content.landing_of(task.place) == landing and Quests.is_one(game.words, idea):
+			return _fill(game.words.guide[idea].goal, {"id": idea})
+	return ""
+
+
+## The task in the list (core/tasks.gd) that an idea is a step of, or {}. Working all of them out takes a moment, so it is
+## kept until there is another idea, and for a second at most.
+func task_of(of: Dictionary) -> Dictionary:
+	var key := _key(of)
+	if _task_for != key or _time - _task_at > 1.0:
+		_task_for = key
+		_task_at = _time
+		_task = _find_task(of)
+	return _task
+
+
+func _find_task(of: Dictionary) -> Dictionary:
+	if of.is_empty() or not game.sim.seen("made") or game.together.away.on() or game.is_coming_in():
+		return {}
+	var id: String = LEADS_TO.get(of.id, of.id)
+	var open := Tasks.open(game.sim, game.words)
+	if id.begins_with("hope_"):  # What is kept at the top.
+		for task: Dictionary in open:
+			if task.pin != "" and task.pin == game.sim.state.hope:
+				return task
+		return {}
+	var out := {}
+	for task: Dictionary in open:
+		if task.id in ["kin_%d" % int(of.get("uid", -1)), id]:
+			return task
+		if out.is_empty() and task.steps.any(func(s: Dictionary) -> bool: return not s.done and s.idea == id):
+			out = task
+	return out
+
+
+## What the line shows, as the first in the list: the task it is a step of, or a task made of nothing but itself.
+func at_hand() -> Dictionary:
+	if idea.is_empty() or idea.id in NOT_IN_LIST:
+		return {}
+	var task := task_of(idea)
+	if not task.is_empty():
+		return task.merged({"idea": idea}, true)
+	var place: String = Tasks.HOME if not game.sim.ashore else game.sim.here()
+	var row := _row(idea)
+	return {"id": HopePage.NOW, "place": place, "kind": IdeaKinds.of(idea), "title": row.head, "note": _made_for(idea).get("why", ""), "who": row.face, "steps": [], "when": 0.0, "pin": "", "done": false, "idea": idea}
 
 
 ## Where an idea that somebody brought up belongs, for the small words over it: who asked and where they are, or where an
 ## animal was met. "" for any other.
 func _from(of: Dictionary) -> String:
 	var said: Dictionary = game.words.mind
+	if Quests.is_one(game.words, of.id):
+		return game.words.guide[of.id].get("from", "")
 	if of.id in ["hope_favour", "hope_tell"]:
 		var f := Hopes.favour(game.sim, Hopes.id_of(game.sim.state.hope))
 		if not f.is_empty() and f.place != "":
@@ -390,18 +499,33 @@ func key_of(ids: Array) -> String:
 	return ""
 
 
-## What he is showing now, and then whatever else there is to do. Only the first few of these are ever shown.
-func rows() -> Array:
-	var out := [_row(idea)]
-	for other: Dictionary in _all:
-		var row := _row(other)
-		if row.text != "" and out.all(func(r: Dictionary) -> bool: return r.text != row.text):
-			out.append(row)
-	return out
+func idea_of(key: String) -> Dictionary:
+	for of: Dictionary in _all:
+		if _key(of) == key:
+			return of
+	return {}
 
 
-## Touched at the top, or picked from the tray. He shows that one, as if he had been asked about it, and the player sets off
-## there. By now it may have been done.
+## The line has been touched. The list opens at it. In the first minutes there is no list, and they are simply taken there.
+func touched_line() -> void:
+	touched(game.hud.note.shown.get("key", ""))
+
+
+func touched(key: String) -> void:
+	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
+	if key != _key(idea):
+		if at < 0:
+			return
+		_take_up(at)
+	if idea.id == "sky" or not game.hopes.is_ready():
+		choose(key)
+		return
+	game.arrivals.know(idea)
+	game.hopes.open_page()
+
+
+## Picked from the list, or touched before there is one. He shows that one, as if he had been asked about it, and the player
+## sets off there. By now it may have been done.
 func choose(key: String) -> void:
 	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
 	if key != _key(idea):
@@ -411,9 +535,55 @@ func choose(key: String) -> void:
 	if idea.id == "sky":  # That is where the four of them are.
 		game.open_settings()
 		return
-	_asked = false
 	game.arrivals.know(idea)
+	_asked = false
 	ask(true, true)
+
+
+# --- Quests -----------------------------------------------------------------------------------------------------------
+
+
+func help_with(id: String) -> int:
+	return _helped.get(Quests.same(id), Quests.Help.NONE)
+
+
+func help(id: String, how: int) -> void:
+	_helped[Quests.same(id)] = maxi(how, help_with(id))
+
+
+## Whether where he stands or looks would give away what they are still working out.
+func keeps_it_to_himself() -> bool:
+	var said := Quests.about(game.words, idea.get("id", ""))
+	return not said.is_empty() and not said.has("go") and idea.at != "beach" and help_with(idea.id) < Quests.Help.SHOWN
+
+
+## From its page: off to where it is, if it is still there to do.
+func go_to_it(key: String) -> void:
+	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
+	if at < 0:
+		return
+	_take_up(at)
+	_asked = false
+	ask(true, true)
+
+
+## Somebody has got no further with it for some minutes.
+func _look_in_on_quest() -> void:
+	if _looked_in >= PUZZLED.size() or _still < PUZZLED[_looked_in] or _calm < 0.9 or not _queue.is_empty() or _told == 0:
+		return
+	if help_with(idea.id) == Quests.Help.NONE:
+		if _has_said_enough():
+			return
+		help(idea.id, Quests.Help.HINT)
+		_hop_up()
+		_say_unasked(game.words.guide[idea.id].stuck)
+	elif help_with(idea.id) == Quests.Help.HINT:
+		help(idea.id, Quests.Help.SHOWN)
+		_move_in = 0.0
+		_calling = 6.0
+		life.show_place()
+	_still = 0.0
+	_looked_in += 1
 
 
 func _take_up(at: int) -> void:
@@ -582,6 +752,10 @@ func _notice_progress() -> void:
 func _look_in() -> void:
 	if not game.ideas_on or idea.is_empty() or _looked_in >= LOOK_IN.size() or idea.id in SILENT or idea.id == "show":
 		return
+	var puzzle := Quests.about(game.words, idea.id)
+	if not puzzle.is_empty() and not (puzzle.has("go") and _is_early()):  # Early on, somebody who only has to go up to a thing isn't left to wonder.
+		_look_in_on_quest()
+		return
 	var patience: float = LOOK_IN[_looked_in]
 	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
@@ -610,6 +784,8 @@ func _look_in() -> void:
 		_said_once[helped] = true
 		var lines: Dictionary = game.words.guide[idea.id]
 		var fresh := before != "" and not _was_told(_name_of(idea))
+		if not puzzle.is_empty():
+			lines = {"say": lines.say, "stuck": lines.plain}
 		knows(helped)
 		knows(_name_of(idea))
 		_say_unasked((before + _fill(_from_here(lines.say if fresh else lines.get("stuck", lines.say)), idea) + _where_from()).strip_edges())
@@ -632,9 +808,9 @@ static func _from_seat(what: Dictionary) -> bool:
 func _in_view() -> bool:
 	if idea.get("at", "") in ["thing", "line"]:
 		return game.shore != null or game.travel.seated or not _is_hidden(_goal_tile(), game.home.to_local(game.view.global_position))
-	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep"]:
+	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep", "crust"]:
 		return true
-	if idea.at in ["beach", "crab", "hook", "cup", "doorstep"]:
+	if idea.at in ["beach", "crab", "hook", "cup", "doorstep", "crust"]:
 		return false
 	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
@@ -781,7 +957,7 @@ func _first_ride(dt: float) -> void:
 
 ## Touched while he waits by something a few steps off. That means "I'm coming", not "something else".
 func lead() -> bool:
-	if game.shore == null or not game.ideas_on or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
+	if game.shore == null or not game.ideas_on or keeps_it_to_himself() or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
 		return false
 	_hop_up()
 	game.sound.play("chirp")
@@ -875,6 +1051,11 @@ func ask(line := false, chosen := false) -> void:
 	var lines: Dictionary = game.words.guide[idea.id]
 	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
 	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
+	if Quests.is_one(game.words, idea.id):
+		if help_with(idea.id) == Quests.Help.TOLD:
+			words = lines.plain
+		elif words == lines.stuck:
+			help(idea.id, Quests.Help.HINT)
 	if not line:
 		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
@@ -888,15 +1069,23 @@ func ask(line := false, chosen := false) -> void:
 # --- Going there ------------------------------------------------------------------------------------------------------
 
 
-const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep"]  ## What can be walked up to in the garden.
+const NOT_IN_LIST := ["choose", "sky"]
+const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep", "crust"]  ## What can be walked up to in the garden.
 const WAYS_ON := ["path", "spot:way_in", "spot:way_on", "spot:burrow_door"]  ## Ways to a place further in. Going there is going through.
 const PEOPLE := ["bartle", "nell", "ines", "olive"]
+
+
+## Whether a touch on "Take me there" would set them off on foot, for an idea that is there.
+func can_walk_to(at: String) -> bool:
+	return game.mode == (game.Mode.SHORE if game.shore else game.Mode.HOME) and (is_ashore(at) if game.shore else at in AT_HOME)
 
 
 ## What a touch on the line does, for the small words under it.
 func _cue() -> String:
 	var said: Dictionary = game.words.mind.touch
 	var at: String = idea.get("at", "")
+	if idea.get("id", "") != "sky" and game.hopes.is_ready():
+		return game.words.quest.cue
 	if game.shore:
 		return said.up if at == "crab" else (said.talk if at in PEOPLE else (said.there if is_ashore(at) else ""))
 	if game.mode != game.Mode.HOME:
@@ -963,6 +1152,8 @@ func _walk_goal() -> Vector2i:
 			return _nearest_open(game.home.to_local(cup)) if cup != Vector3.INF else game.walker.tile
 		"hook", "doorstep":
 			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
+		"crust":
+			return _goal_tile()
 		"path", "spot:way_in", "spot:way_on", "spot:burrow_door":  # On past the end of this place, to where the next one begins.
 			return game.ashore.through_from(_goal_tile())
 	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
@@ -1006,6 +1197,8 @@ func _where_from() -> String:
 
 ## Turns the view so that what he is talking about can be seen, unless it already can.
 func show_it() -> void:
+	if keeps_it_to_himself():
+		return
 	if game.showing.is_on():
 		game.showing.look_round()
 		return
@@ -1024,13 +1217,15 @@ func show_it() -> void:
 			to = game.pastimes.named("cup").idea().get("at", Vector3.INF)
 		"doorstep":
 			to = game.home.to_global(game.stories.step_at())
+		"crust":
+			to = game.ledge.middle(idea.level)
 		"thing", "line":  # Round to the nearest side it can be seen from.
 			if _look_round_to(_goal_tile()):
 				return
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6, idea.at)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep", "crust"] else 0.6, idea.at)
 
 
 ## Turns the view to something in the garden that isn't his idea.
