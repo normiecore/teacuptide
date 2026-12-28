@@ -76,7 +76,7 @@ func build() -> void:
 	_grass = _quiet(game.look.put(g, before))
 	var b := MeshKit.new(188)
 	VaneModels.way_in(b)
-	_behind = _quiet(game.look.put(b, before))
+	_behind = _quiet(game.look.put(b, before, Vector3(0, 0, 0.11)))  # In front of the side of the shell, which would show in the doorway.
 	var d := MeshKit.new(189)
 	VaneModels.door(d)
 	_door = _quiet(game.look.put(d, before, Vector3(-VaneModels.DOOR_R.x, 0, 0.02)))

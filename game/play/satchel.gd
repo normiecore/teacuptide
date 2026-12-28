@@ -32,7 +32,7 @@ const CROWDED := 6  ## With more than this in the satchel, and more than one kin
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", "who" for who something is given to (play/give_to.gd), or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var _row := {}  ## What was planted last, and which way the row goes: {id, tile, way}. It ends when the tray is laid out for something else.
 var pocket := ""  ## Which kind of thing to make is laid out.
@@ -64,6 +64,7 @@ var _counted := {}  ## How much there was of everything when it was last counted
 var _counted_in := {}
 var _on_chip := -1  ## The kind of thing under the finger.
 var _on_puller := false  ## The finger is on the button that pulls the tray up.
+var giving: GiveTo  ## Who something picked is for.
 var many := 1  ## How many of it are made or cooked at once.
 var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
@@ -74,6 +75,7 @@ var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, k
 
 func _init(main: Node) -> void:
 	game = main
+	giving = GiveTo.new(main)
 
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
@@ -218,6 +220,7 @@ func _lay_out() -> void:
 			"wild": game.wild.fill(cloth)
 			Bringing.MODE: game.neighbours.bringing.fill(cloth)
 			"field": game.field.fill(cloth)
+			GiveTo.MODE: giving.fill(cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
 		_count_what_it_takes(cloth)
@@ -814,7 +817,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 		"made": return {"says": says.begin if Sites.is_site(thing.id) else says.make}
 		"seed", "potted": return {"says": says.plant}
 		"stored", "keepsake": return {"says": says.place}
-		"gift": return {} if game.rooms.on() else {"says": says.give % game.crab_name()}
+		"gift": return {} if giving.says(thing.id) == "" else {"says": giving.says(thing.id)}
 	return {}
 
 
@@ -897,7 +900,9 @@ func _do() -> void:
 		if game.hands.take_out(thing.kind, thing.id):
 			game.arrange.put_near(into)
 		return
-	if thing.kind == "gift":
+	if thing.kind == "gift" and giving.asks(thing.id):
+		giving.open(thing.id)
+	elif thing.kind == "gift":
 		cloth.open = false
 		game.hands.hold_out(thing.id)
 	else:
@@ -1570,6 +1575,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"wild": game.wild.act(thing)
 		Bringing.MODE: game.neighbours.bringing.act(thing)
 		"field": game.field.act(thing)
+		GiveTo.MODE: giving.act(thing)
 		_: game.furniture.act(mode, thing)
 
 
@@ -1599,6 +1605,9 @@ func where_from(kind: String) -> String:
 
 ## What it still needs, and where that comes from.
 func _say_short(thing: Dictionary) -> void:
+	if mode == GiveTo.MODE:
+		giving.refuse(thing)
+		return
 	if thing.kind == "recipe":
 		game.hud.say(game.words.recipes.short.format({"what": thing.short}), 5.0)
 		return

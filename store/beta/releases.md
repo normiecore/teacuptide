@@ -12,6 +12,7 @@ page is not about it.
 
 ## Next build
 
+- Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings. At the Green Pool there is something to work out, with a hint if you want one.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - Speech bubbles hold still.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
@@ -19,6 +20,7 @@ page is not about it.
 - Tools you can't make yet show under Make, with what comes first.
 - Touch "Make" something at the top and the bench opens with it ready. Nipper only asks you to plant what somebody is waiting for.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
+- Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
 - Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 

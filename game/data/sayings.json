@@ -7,7 +7,7 @@
   "Long Sand. Last time's footprints have been tidied away."
  ],
  "arrive river_mouth": [
-  "River Mouth. The river gets here and doesn't seem to mind stopping.",
+  "River Mouth. The river stops here, and the sea takes over.",
   "River Mouth. Half of it is salt and the fish have to choose.",
   "River Mouth. There's a leaf going out to sea. Good luck to it.",
   "River Mouth. It smells of mud and green things.",
@@ -31,7 +31,7 @@
   "The Sounding Caves. They hum a bit louder when they see who it is.",
   "The Sounding Caves. Your crab hums back. It thinks you can't hear.",
   "The Sounding Caves. The sea goes in as water and comes out as a noise.",
-  "The Sounding Caves. There's an echo, and it's in no hurry.",
+  "The Sounding Caves. There's an echo.",
   "The Sounding Caves. Cool and blue, and somebody's left a drip running."
  ],
  "back neither": [
@@ -141,7 +141,7 @@
  "touch crablets": [
   "They all go flat. Then one waves, and spoils it.",
   "They line up to be counted, and then won't keep still.",
-  "One of them pinches your finger, very politely."
+  "One of them pinches your finger. You can hardly feel it."
  ],
  "touch tree_frog": [
   "It's cool and a bit damp, and doesn't mind you.",

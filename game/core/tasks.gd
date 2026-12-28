@@ -445,13 +445,9 @@ static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
 		if id in made:
 			var line: String = words.mind.crosses.made % sim.content.name_of(id).to_lower()
 			_add(out, "cross_" + id, HOME, "grow", line, [_step(line, true)], {"when": Deeds.when(sim, [{"grown": id}])})
-	var could := Crosses.ALL.keys().filter(func(id: String) -> bool:
-		return id not in made and Crosses.ALL[id].of.all(func(p: String) -> bool: return Deeds.holds(sim, {"grown": p})))
-	if could.is_empty():
+	var next := Crosses.next(sim)
+	if next == "":
 		return
-	# The one that has been read about stays, whatever else has grown since.
-	var heard := could.filter(func(id: String) -> bool: return sim.seen(HEARD + "cross_" + id))
-	var next: String = could[0] if heard.is_empty() else heard[0]
 	_add(out, "cross_" + next, HOME, "grow", words.mind.crosses.title, [_step(words.cards.hints[next], false)])
 
 

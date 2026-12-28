@@ -66,15 +66,23 @@ static func drawn(thing: Dictionary, sim: Sim) -> String:
 ## What the bowls on a blanket are, and which way a gate stands open.
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	if thing.id in [Land.BOARDS, Land.LAWN]:
-		var low := Vector3(0, SOD if thing.id == Land.LAWN else 0.0, 0)
-		if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):  # Seen while the grass goes down, and never again.
-			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, low).set_meta("bed", true)
-		for side: int in Land.edges(sim, Sim.tile_of(thing)):
-			for part: String in ["boards~edge", "lawn~edge"] if thing.id == Land.LAWN else ["boards~edge"]:
-				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, low if part == "boards~edge" else Vector3.ZERO, part == "boards~edge")  # The grass along the side is too thin to throw a shadow.
+		var lawn: bool = thing.id == Land.LAWN
+		var bed := Vector3(0, SOD if lawn else 0.0, 0)
+		var thin := lawn and Land.is_thin(thing, sim.state.last_seen_utc)
+		if thin:  # Seen while the grass goes down, and never again.
+			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, bed).set_meta("bed", true)
+		var open := Land.edges(sim, Sim.tile_of(thing))
+		for side: int in open:
+			var parts := {}
+			if thin or not lawn:
+				parts["boards~edge"] = bed
+			if lawn:
+				parts[hem(posmod(side - 1, 4) in open, (side + 1) % 4 in open)] = Vector3.ZERO
+			for part: String in parts:
+				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, parts[part])
 				edge.rotation.y = -side * PI * 0.5
 				if part == "boards~edge":
-					edge.set_meta("bed", thing.id == Land.LAWN)
+					edge.set_meta("bed", lawn)
 	elif thing.id == Groundwork.WATER:
 		var tile := Sim.tile_of(thing)
 		for side: int in banks(thing, sim):
@@ -97,7 +105,7 @@ static func swing(gate: Node3D, k: float) -> void:
 
 static func make_more() -> void:
 	Joins.make_all()
-	for part: String in ["boards~edge", "lawn~edge", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
+	for part: String in ["boards~edge", "lawn~edge", "lawn~edge_left", "lawn~edge_right", "lawn~edge_both", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
 		ObjectModels.get_mesh(part)
 	for how: String in PATTERNS.slice(1):
 		ObjectModels.get_mesh("sand_garden~" + how)
@@ -240,6 +248,7 @@ static func _checker_tile(m: MeshKit) -> void:
 # --- More garden --------------------------------------------------------------------------------------------------------
 
 const SOD := -0.065  ## How far the boards lie below the top of the grass on them.
+const HEM := [[0.0, 0.003], [0.075, -0.012], [0.13, -0.065], [0.145, -0.17], [0.125, -0.40], [0.09, -0.62], [0.03, -1.1], [-0.42, -2.55]]  ## How ground ends: how far out it has come, and how deep.
 const FLAG_TONES := [Color("c9c1af"), Color("bdb5a3"), Color("d3cbb9"), Color("b6b0a2"), Color("c4b8a0")]
 const FLAGS: Array[Rect2] = [Rect2(0.0, 0.0, 0.58, 0.36), Rect2(0.58, 0.0, 0.42, 0.66), Rect2(0.0, 0.36, 0.30, 0.64), Rect2(0.30, 0.36, 0.28, 0.30), Rect2(0.30, 0.66, 0.70, 0.34)]
 const PLANKS := [Color("b9925f"), Color("c49d6c"), Color("ad8757"), Color("bf9664"), Color("b48d5e")]
@@ -280,14 +289,13 @@ static func _lawn_flat(m: MeshKit) -> void:
 
 
 static func _sods(m: MeshKit, tufts: int) -> void:
-	var grass := Color("8fb161").lerp(Color("6b9450"), 0.5)
 	for i in 4:
 		m.part(1 + i, "lay")
 		var at := Vector3(-0.25 + 0.5 * (i % 2), 0, -0.25 + 0.5 * (i / 2))
 		m.glow = -1.75
 		m.stuff = "grass"
 		m.ground = 0.003
-		m.surf(2, 2, func(u: float, v: float) -> Vector3: return at + Vector3((u - 0.5) * 0.5, 0.003, (v - 0.5) * 0.5), grass if tufts != 3 else grass.lerp(Color("9a6f50"), 0.22), false, false)
+		m.surf(2, 2, func(u: float, v: float) -> Vector3: return at + Vector3((u - 0.5) * 0.5, 0.003, (v - 0.5) * 0.5), HomeKit.TURF, false, false)
 		m.stuff = ""
 		m.ground = NAN
 		m.glow = 0.0
@@ -299,12 +307,65 @@ static func _sods(m: MeshKit, tufts: int) -> void:
 		m.daisy(Vector3(0.44, 0.09, 0.40), 0.045, Color("fbf6e6"), Color("f6d36b"), 6)
 
 
-## The cut side of the sod, with grass hanging over it.
+## The side of a square with nothing beyond it, by whether it ends in a corner at either hand.
+static func hem(left: bool, right: bool) -> String:
+	return "lawn~edge" + ("_both" if left and right else "_left" if left else "_right" if right else "")
+
+
 static func _lawn_edge(m: MeshKit) -> void:
-	m.box(Vector3(0, -0.032, -0.485), Vector3(1.0, 0.064, 0.03), Color("8a6248"), Vector3.ZERO, 0.0)
-	for i in 14:
-		m.blade(Vector3(-0.5 + (i + 0.5) / 14.0, -0.01, -0.47) + Vector3(m.rng.randf_range(-0.03, 0.03), 0, 0),
-				Vector3(m.rng.randf_range(-0.05, 0.05), m.rng.randf_range(-0.16, 0.14), -0.17), 0.055, Color("6b9450"), m.vary(Color("b3ca74")), 0.2, 0.03)
+	_hem(m, false, false)
+
+
+static func _lawn_edge_left(m: MeshKit) -> void:
+	_hem(m, true, false)
+
+
+static func _lawn_edge_right(m: MeshKit) -> void:
+	_hem(m, false, true)
+
+
+static func _lawn_edge_both(m: MeshKit) -> void:
+	_hem(m, true, true)
+
+
+## Grass that rolls over the side and hangs, with earth under it, as a terrace ends. It goes round a corner by half: the
+## side beyond it comes to meet it.
+static func _hem(m: MeshKit, left: bool, right: bool) -> void:
+	var round := 3
+	var along := 4
+	var ends := [round if left else 0, round if right else 0]
+	var all: int = along + ends[0] + ends[1]
+	var at := func(u: float, out: float, high: float) -> Vector3:
+		var i := u * all
+		var turn := 0.0
+		var x := clampf((i - ends[0]) / along, 0.0, 1.0) - 0.5
+		if i < ends[0]:
+			turn = -(1.0 - i / ends[0]) * PI * 0.25
+		elif i > ends[0] + along:
+			turn = (i - ends[0] - along) / ends[1] * PI * 0.25
+		var way := Vector3(sin(turn), 0, -cos(turn))
+		var most := maxf(out, 0.0)
+		var from := Vector3(x, high, -0.5)
+		if out < 0.0:  # Further down it draws in, on both sides of a corner.
+			from += Vector3(-out if left and x < -0.49 else out if right and x > 0.49 else 0.0, 0, -out)
+		return from + way * most
+	m.glow = -1.75
+	m.stuff = "grass"
+	m.stuff_at = func(_u: float, v: float, _p: Vector3) -> String: return "soil" if v > 0.6 else "grass"
+	var deep: int = HEM.size() - 1
+	m.surf(all, deep, func(u: float, v: float) -> Vector3:
+		var row: Array = HEM[roundi(v * deep)]
+		return at.call(u, row[0] + (0.012 * sin(u * TAU) if v > 0.2 and not left and not right else 0.0), row[1]),
+		func(_u: float, v: float, p: Vector3) -> Color:
+			return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, smoothstep(-0.6, -2.0, p.y)).lightened(0.06 * sin(p.y * 14.0)) if v > 0.6 else HomeKit.TURF.lerp(HomeKit.DEEP, v), false, true)
+	m.glow = 0.0
+	m.stuff = ""
+	m.stuff_at = Callable()
+	for i in 9 + 3 * int(left) + 3 * int(right):
+		var u := (i + m.rng.randf_range(0.2, 0.8)) / (9 + 3 * int(left) + 3 * int(right))
+		var from: Vector3 = at.call(u, 0.08, -0.02)
+		var way: Vector3 = (at.call(u, 0.2, -0.02) - from).normalized()
+		m.blade(from, way * m.rng.randf_range(0.10, 0.2) + Vector3(m.rng.randf_range(-0.05, 0.05), m.rng.randf_range(-0.22, 0.12), 0), 0.055, HomeKit.DEEP, m.vary(Color("b3ca74")), 0.2, 0.03)
 
 
 # Surfaces (core/groundwork.gd) are thin, so that rugs and paths lie over them, and run on into the next of their kind.
