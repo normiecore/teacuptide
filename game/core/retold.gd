@@ -59,9 +59,9 @@ static func _chapters(sim: Sim, id: String) -> Array:
 
 ## As Residents.first_words was when the first of the four said hello: on the day the home began, days after they came, or neither.
 static func _first_words(sim: Sim, at: float) -> String:
-	if Named.nights(float(sim.state.creatures.get(Residents.CRABLETS, {}).get("since_utc", at)), at) > 0:
+	if Named.nights(sim, float(sim.state.creatures.get(Residents.CRABLETS, {}).get("since_utc", at)), at) > 0:
 		return "late"
-	return "new" if Named.nights(float(sim.state.created_utc), at) == 0 else "here"
+	return "new" if Named.nights(sim, float(sim.state.created_utc), at) == 0 else "here"
 
 
 # --- The people -------------------------------------------------------------------------------------------------------

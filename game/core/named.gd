@@ -114,17 +114,18 @@ static func place_of(sim: Sim, id: String) -> String:
 	return moved if moved != "" else about(id).get("at", "")
 
 
-## How many nights have gone by between two times, by the player's own calendar. None if the clock was turned back.
-static func nights(from: float, to: float) -> int:
-	return maxi(0, _day(to) - _day(from))
+## How many nights have gone by between two times, by the player's own calendar and slept through in the game (core/sleep.gd).
+## None if the clock was turned back.
+static func nights(sim: Sim, from: float, to: float) -> int:
+	return maxi(0, _day(to) - _day(from)) + Sleep.between(sim, from, to)
 
 
 ## The same between a chapter and the last one. For what is told in the evening a night lasts until noon, so that nobody speaks
 ## of last night while it is still going on.
-static func _nights_to(chapter: Dictionary, from: float, to: float) -> int:
+static func _nights_to(sim: Sim, chapter: Dictionary, from: float, to: float) -> int:
 	if {"evening": true} in chapter.get("after", []):
-		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from))
-	return nights(from, to)
+		return maxi(0, TurtleNights.night_of(to) - TurtleNights.night_of(from)) + Sleep.between(sim, from, to)
+	return nights(sim, from, to)
 
 
 static func _day(at: float) -> int:
@@ -144,7 +145,7 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 
 
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
-	if is_met(sim, id) and _nights_to(chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 0)):
+	if is_met(sim, id) and _nights_to(sim, chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 0)):
 		return false
 	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now):
 		return false
@@ -158,7 +159,7 @@ static func was_tender(sim: Sim, now: float) -> bool:
 		for c: Dictionary in chapters(id):
 			if c.has("tender") and is_told(sim, id, c.id):
 				sad = maxf(sad, float(of(sim)[id].told[c.id]))
-	return sad > 0.0 and nights(sad, now) < 1 and heard_since(sim, sad) < LIGHTER
+	return sad > 0.0 and nights(sim, sad, now) < 1 and heard_since(sim, sad) < LIGHTER
 
 
 ## How many parts of anybody's story, animals and people, have been told after that time.
