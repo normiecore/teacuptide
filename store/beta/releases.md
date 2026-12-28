@@ -14,6 +14,7 @@ page is not about it.
 
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
+- Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
 
 ## 20261227.1215
 
