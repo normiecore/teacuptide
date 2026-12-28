@@ -20,6 +20,7 @@ func _initialize() -> void:
 		await process_frame
 	(load("res://tests/shot.gd") as GDScript).furnish(main)
 	main.light_override = "day"
+	main.hud._fps.modulate.a = 0.0  # A film is for showing.
 	var s: Dictionary = Scenes.all().filter(func(each: Dictionary) -> bool: return each.id == args[1])[0]
 	for each: Dictionary in Scenes.all():
 		if each.id != args[1] and each.place == s.place:
@@ -45,7 +46,7 @@ func _initialize() -> void:
 	for i in ceili(float(args[2]) * 2.0):
 		await wait(0.5)
 		if main.sim.seen("scene:" + args[1]):
-			print("seen after ", n / 15.0)
+			print("seen after ", n)
 			break
 	await wait(3.0)
 	print(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " triangles")
@@ -71,7 +72,7 @@ static func ready_for(sim: Sim, s: Dictionary) -> void:
 
 
 func wait(seconds: float) -> void:
-	for i in ceili(seconds * 15.0):
+	for i in ceili(seconds * float(OS.get_environment("FPS") if OS.has_environment("FPS") else "15")):
 		if eye:
 			var h: Transform3D = main.shore.global_transform
 			eye.look_at_from_position(h * Vector3(-10.5, 3.6, 6.5), h * Vector3(-4.0, 0.6, 3.8))

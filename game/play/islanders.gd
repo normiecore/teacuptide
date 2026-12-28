@@ -490,6 +490,8 @@ func about() -> Array:
 			here[who] = ["beach", game.ashore.go_and_talk.bind(who)]
 	else:
 		for who: String in seated:
+			if _climbs.has(who) or _off.has(who):  # Nobody is called over from a ladder.
+				continue
 			here[who] = ["aboard", talk.bind(who, "aboard")]
 		if _caller_who != "":
 			here[_caller_who] = ["home", talk.bind(_caller_who, "home")]

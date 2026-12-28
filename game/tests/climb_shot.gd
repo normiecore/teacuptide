@@ -20,6 +20,7 @@ func _initialize() -> void:
 		await process_frame
 	(load("res://tests/shot.gd") as GDScript).furnish(main)
 	main.light_override = "day"
+	main.hud._fps.modulate.a = 0.0  # A film is for showing.
 	main.sim.state.visit.number = 7
 	main.cover.visible = false
 	main.crabs.close_book()
@@ -67,7 +68,7 @@ func _initialize() -> void:
 
 
 func wait(seconds: float) -> void:
-	for i in ceili(seconds * 15.0):
+	for i in ceili(seconds * float(OS.get_environment("FPS") if OS.has_environment("FPS") else "15")):
 		if eye:
 			var h: Transform3D = main.home.global_transform
 			eye.look_at_from_position(h * Vector3(9.5, 9, 13), h * Vector3(2.7, 7.6, 5.0))
