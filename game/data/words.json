@@ -358,7 +358,7 @@
   "present": {"ask": "{crab} has seen the {gift} in your satchel.", "give": "Give the {gift}", "sit": "Sit by its eyes", "stay": "Not now"},
   "skip_walk": "Skip the walk",
   "turn_back": "Turn back",
-  "set_off": "Set off",
+  "sure": "Off to {place}?", "set_off": "Set off",
   "look_first": "Have a look first"
  },
  "postcards": {
