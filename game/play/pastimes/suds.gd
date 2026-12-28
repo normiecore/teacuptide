@@ -58,7 +58,9 @@ func began() -> void:
 	popped = 0
 	_stray_in = SNAP_EVERY
 	_crabs = game.crabs.come_and_look(Sim.tile_of(_tub), 90.0)
-	look_from = {"at": _between, "yaw": _side(), "pitch": 0.62, "distance": 4.4 + 5.2 * WATER[_tub.id][1], "fov": 40.0, "lift": 0.0}
+	var far: float = 4.4 + 5.2 * WATER[_tub.id][1]
+	var way: Array = game.close.clearest(_between(), _side() + game.crab.yaw(), 0.62, far)
+	look_from = {"at": _between, "yaw": wrapf(way[0] - game.crab.yaw(), -PI, PI), "pitch": way[1], "distance": far, "fov": 40.0, "lift": 0.0, "keeps": [int(_tub.uid)]}
 	sound("water", 0.6, 1.0)
 	game.sound.effect("cloth", 1.0, 0.7)
 

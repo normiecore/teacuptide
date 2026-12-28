@@ -43,7 +43,6 @@ var _drop := 0.0  ## A finished row slipping down off the needles, from -1 to 0.
 var _time := 0.0
 var _mixed := {}  ## Rows begun in another wool: row to [that wool, stitches of it]. Only for the lap.
 var _side := Vector3(0, 0, 1)
-var _hidden: Array[int] = []
 var _table: Array = []  ## The way in even steps: [point, along, out] at every centimetre.
 var _new_rows := 0  ## Since the crab last had it tried on.
 var _wear_due := false
@@ -332,8 +331,9 @@ func began() -> void:
 	home.rising[_uid] = true
 	home.show_thing(_uid, false)
 	_set_out(node.position, node.rotation.y, turned)
-	_clear_view(seat, turned)
-	look_from = {"at": _eye_on, "yaw": turned + 0.16, "pitch": 0.33, "distance": 3.2, "fov": 40.0, "lift": 0.0}
+	# From before them, because it is their hands that knit.
+	var way: Array = game.close.clearest(_eye_on(), turned + 0.16 + game.crab.yaw(), 0.33, 3.2)
+	look_from = {"at": _eye_on, "yaw": wrapf(way[0] - game.crab.yaw(), -PI, PI), "pitch": way[1], "distance": 3.2, "fov": 40.0, "lift": 0.0, "keeps": [_uid]}
 	if not kept().get("told", false):
 		kept().told = true
 		say("Hold anywhere and they knit. Let go and they rest. Any wool you fancy.", 7.0, "Nipper")
@@ -404,30 +404,6 @@ func _size_of(key: String) -> float:
 	return clampf(0.55 + 0.45 * pow(Knitted.ball(kept(), key) / 60.0, 0.5), 0.55, 1.05)
 
 
-## Whatever tall stands between is taken out of the picture for a while.
-func _clear_view(seat: Vector3, turned: float) -> void:
-	_hidden.clear()
-	var out := Vector3(sin(turned + 0.16), 0, cos(turned + 0.16))
-	for uid: int in game.home.things:
-		var node: Node3D = game.home.things[uid]
-		if uid == _uid or not node.visible:
-			continue
-		var to: Vector3 = node.position - seat
-		var along := to.dot(out)
-		if along < 0.9 or along > 3.6 or absf(to.y) > 1.5:
-			continue
-		var high := 0.0
-		var wide := 0.3
-		for part: Node in node.get_children():
-			if part is MeshInstance3D:
-				var box: AABB = (part as MeshInstance3D).transform * (part as MeshInstance3D).get_aabb()
-				high = maxf(high, box.end.y)
-				wide = maxf(wide, minf(box.size.x, box.size.z) * 0.5)
-		if (to - out * along).length() < wide + 0.55 and high > 0.30:
-			game.home.show_thing(uid, false)
-			_hidden.append(uid)
-
-
 func ended() -> void:
 	_side_view.visible = false
 	if _phase in ["wear", "try"]:
@@ -436,10 +412,6 @@ func ended() -> void:
 	_down = false
 	_own = false
 	var home: Home = game.home
-	for uid: int in _hidden:
-		if home.things.has(uid):
-			home.show_thing(uid, true)
-	_hidden.clear()
 	home.rising.erase(_uid)
 	home.hold(_uid, false)
 	if home.things.has(_uid):

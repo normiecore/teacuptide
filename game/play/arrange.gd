@@ -1487,7 +1487,7 @@ func _picture(kind: String, clear: float) -> void:
 func _card(clear: float) -> void:
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
 		_layer.draw_rect(Rect2(Vector2(-9.5, -12) + pass_[0], Vector2(19, 23)), pass_[1], false, 2.6, true)
-		_layer.draw_circle(Vector2(3.5, -5.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+		Glyphs.dot(_layer, Vector2(3.5, -5.5) + pass_[0], 2.6, pass_[1])
 		_layer.draw_colored_polygon(PackedVector2Array([Vector2(-8, 4), Vector2(-3, -3), Vector2(2, 2), Vector2(4, 0), Vector2(8, 4)].map(func(v: Vector2) -> Vector2: return v + pass_[0])), pass_[1])
 
 
@@ -1552,8 +1552,8 @@ func _bloom(at: Vector2, big: float, clear: float) -> void:
 		_layer.draw_line(middle + Vector2(1.0, 11.0) * big, middle + Vector2(7.0, 7.0) * big, pass_[1], 3.0 * big, true)
 		for i in 5:
 			var a := i * TAU / 5.0 - PI * 0.5
-			_layer.draw_circle(middle + Vector2(cos(a), sin(a)) * 5.6 * big, 4.0 * big, pass_[1], true, -1.0, true)
-	_layer.draw_circle(at, 3.0 * big, Color(Color("e0a03a"), clear), true, -1.0, true)
+			Glyphs.dot(_layer, middle + Vector2(cos(a), sin(a)) * 5.6 * big, 4.0 * big, pass_[1])
+	Glyphs.dot(_layer, at, 3.0 * big, Color(Color("e0a03a"), clear))
 
 
 ## Three flowers in a pot.
@@ -1571,7 +1571,7 @@ func _hop_over(clear: float) -> void:
 		var a := lerpf(PI, TAU, i / 14.0)
 		line.append(Vector2(cos(a) * 9.5, 4.0 + sin(a) * 12.0))
 	_stroke(line, line[-1], Vector2.DOWN, clear)
-	_layer.draw_circle(Vector2(-9.5, 7.0), 3.6, Color(Hud.CREAM, clear), true, -1.0, true)
+	Glyphs.dot(_layer, Vector2(-9.5, 7.0), 3.6, Color(Hud.CREAM, clear))
 
 
 func _cross(clear: float) -> void:
@@ -1596,8 +1596,8 @@ func _bowl(clear: float) -> void:
 ## A round pot with a spout on one side and a handle on the other.
 func _teapot(clear: float) -> void:
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
-		_layer.draw_circle(Vector2(-0.5, 3) + pass_[0], 8.0, pass_[1], true, -1.0, true)
-		_layer.draw_circle(Vector2(-0.5, -7) + pass_[0], 1.9, pass_[1], true, -1.0, true)
+		Glyphs.dot(_layer, Vector2(-0.5, 3) + pass_[0], 8.0, pass_[1])
+		Glyphs.dot(_layer, Vector2(-0.5, -7) + pass_[0], 1.9, pass_[1])
 		_layer.draw_polyline(PackedVector2Array([Vector2(5, 5) + pass_[0], Vector2(9.5, 1) + pass_[0], Vector2(12.5, -4) + pass_[0]]), pass_[1], 3.4, true)
 		_layer.draw_arc(Vector2(-8, 2) + pass_[0], 5.0, PI * 0.5, PI * 1.5, 12, pass_[1], 2.4, true)
 
@@ -1610,7 +1610,7 @@ func _hammer(clear: float) -> void:
 
 ## A thumb-pressed disc of glazed clay, 25 points from middle to rim, not quite round.
 func _disc(glaze: Color, clear: float, rim := 0.0) -> void:
-	_layer.draw_circle(Vector2(0, 3.5), 26.0, Color(0.02, 0.06, 0.10, 0.30 * clear), true, -1.0, true)
+	Glyphs.dot(_layer, Vector2(0, 3.5), 26.0, Color(0.02, 0.06, 0.10, 0.30 * clear))
 	_blob(Vector2(0, 1.5), 25.0 + rim, Color(Color("b98a5c"), clear))
 	_blob(Vector2.ZERO, 24.5 + rim, Color(Color("fff4dc") if rim == 0.0 else Color("1f4a55"), clear))
 	_blob(Vector2(0, 0.5), 21.5, Color(glaze.darkened(0.22), clear))
@@ -1635,7 +1635,7 @@ func _stroke(points: PackedVector2Array, head: Vector2, way: Vector2, clear: flo
 		for p in points:
 			line.append(p + moved_by)
 		_layer.draw_polyline(line, pass_[1], 4.2, true)
-		_layer.draw_circle(line[0], 2.1, pass_[1], true, -1.0, true)
+		Glyphs.dot(_layer, line[0], 2.1, pass_[1])
 		var side := way.orthogonal() * 6.8
 		_layer.draw_colored_polygon(PackedVector2Array([head + moved_by + way * 7.5, head + moved_by + side, head + moved_by - side]), pass_[1])
 
@@ -1711,8 +1711,8 @@ func _doorway(clear: float, open: bool) -> void:
 
 ## A small spade, its blade in a heap of earth.
 func _spade(clear: float) -> void:
-	_layer.draw_circle(Vector2(-6, 10), 5.2, Color(Color("5b3d2a"), clear), true, -1.0, true)
-	_layer.draw_circle(Vector2(1, 11), 4.2, Color(Color("6d4a33"), clear), true, -1.0, true)
+	Glyphs.dot(_layer, Vector2(-6, 10), 5.2, Color(Color("5b3d2a"), clear))
+	Glyphs.dot(_layer, Vector2(1, 11), 4.2, Color(Color("6d4a33"), clear))
 	var way := Vector2(1, -1).normalized()
 	var side := way.orthogonal()
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
@@ -1739,8 +1739,8 @@ func _sickle(clear: float) -> void:
 
 ## Two leaves on a stalk, out of the earth.
 func _sprout(clear: float) -> void:
-	_layer.draw_circle(Vector2(-3, 11), 4.4, Color(Color("5b3d2a"), clear), true, -1.0, true)
-	_layer.draw_circle(Vector2(3, 11), 4.4, Color(Color("6d4a33"), clear), true, -1.0, true)
+	Glyphs.dot(_layer, Vector2(-3, 11), 4.4, Color(Color("5b3d2a"), clear))
+	Glyphs.dot(_layer, Vector2(3, 11), 4.4, Color(Color("6d4a33"), clear))
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
 		_layer.draw_line(Vector2(0, 9) + pass_[0], Vector2(0, -2) + pass_[0], pass_[1], 3.0, true)
 		for way: float in [-1.0, 1.0]:
@@ -1769,8 +1769,8 @@ func _loop(clear: float) -> void:
 		_layer.draw_arc(Vector2(7, 0) + by, 4.4, -PI * 0.5, PI * 0.5, 14, pass_[1], 2.6, true)
 		_layer.draw_line(Vector2(-5, -7) + by, Vector2(7, -4.4) + by, pass_[1], 2.6, true)
 		_layer.draw_line(Vector2(-5, 7) + by, Vector2(7, 4.4) + by, pass_[1], 2.6, true)
-		_layer.draw_circle(Vector2(-5, 0) + by, 2.6, pass_[1], true, -1.0, true)
-		_layer.draw_circle(Vector2(7, 0) + by, 1.8, pass_[1], true, -1.0, true)
+		Glyphs.dot(_layer, Vector2(-5, 0) + by, 2.6, pass_[1])
+		Glyphs.dot(_layer, Vector2(7, 0) + by, 1.8, pass_[1])
 
 
 ## A folded blanket with two stripes.
@@ -1779,7 +1779,7 @@ func _folded(clear: float) -> void:
 		for row in 3:
 			var y := 7.0 - row * 6.4
 			_layer.draw_line(Vector2(-9.5, y) + pass_[0], Vector2(9.5, y) + pass_[0], pass_[1], 5.2, true)
-			_layer.draw_circle(Vector2(-9.5 if row % 2 else 9.5, y) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+			Glyphs.dot(_layer, Vector2(-9.5 if row % 2 else 9.5, y) + pass_[0], 2.6, pass_[1])
 	for row in 3:
 		for x: float in [-3.5, 3.5]:
 			_layer.draw_line(Vector2(x, 5.0 - row * 6.4), Vector2(x, 9.0 - row * 6.4), Color(Color("d9694a"), clear), 2.6, true)
@@ -1816,7 +1816,7 @@ func _bar(clear: float) -> void:
 		_layer.draw_polyline(line, pass_[1], 2.8, true)
 		_layer.draw_line(Vector2(-5, 5) + pass_[0], Vector2(5, 5) + pass_[0], pass_[1], 2.4, true)
 		_layer.draw_arc(Vector2(-4, -8) + pass_[0], 4.0, 0, TAU, 20, pass_[1], 2.2, true)
-		_layer.draw_circle(Vector2(5, -10.5) + pass_[0], 2.6, pass_[1], true, -1.0, true)
+		Glyphs.dot(_layer, Vector2(5, -10.5) + pass_[0], 2.6, pass_[1])
 
 
 ## Three drops of water.
@@ -1825,7 +1825,7 @@ func _drops(clear: float) -> void:
 		for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
 			var at: Vector2 = drop[0] + pass_[0]
 			var r: float = drop[1]
-			_layer.draw_circle(at, r, pass_[1], true, -1.0, true)
+			Glyphs.dot(_layer, at, r, pass_[1])
 			_layer.draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 0.86, -r * 0.5), at + Vector2(0, -r * 2.0), at + Vector2(r * 0.86, -r * 0.5)]), pass_[1])
 
 
@@ -1835,9 +1835,9 @@ func _flowers(clear: float) -> void:
 	for i in 6:
 		var a := i * TAU / 6.0 - PI * 0.5
 		var at := Vector2(cos(a), sin(a)) * 9.2
-		_layer.draw_circle(at + Vector2(0, 0.8), 5.8, Color(0.25, 0.16, 0.08, 0.35 * clear), true, -1.0, true)
-		_layer.draw_circle(at, 5.4, Color(Color(Wardrobe.dyes()[known[i % known.size()]]), clear), true, -1.0, true)
-	_layer.draw_circle(Vector2.ZERO, 4.4, Color(Color("f6d36b"), clear), true, -1.0, true)
+		Glyphs.dot(_layer, at + Vector2(0, 0.8), 5.8, Color(0.25, 0.16, 0.08, 0.35 * clear))
+		Glyphs.dot(_layer, at, 5.4, Color(Color(Wardrobe.dyes()[known[i % known.size()]]), clear))
+	Glyphs.dot(_layer, Vector2.ZERO, 4.4, Color(Color("f6d36b"), clear))
 
 
 ## The thing itself, with a small plus.
@@ -1851,8 +1851,8 @@ func _more(thing: Dictionary, clear: float, faint: bool) -> void:
 
 
 func _plus(at: Vector2, clear: float) -> void:
-	_layer.draw_circle(at, 8.6, Color(Hud.CREAM, clear), true, -1.0, true)
-	_layer.draw_circle(at, 7.0, Color(Color("d9694a"), clear), true, -1.0, true)
+	Glyphs.dot(_layer, at, 8.6, Color(Hud.CREAM, clear))
+	Glyphs.dot(_layer, at, 7.0, Color(Color("d9694a"), clear))
 	for way: Vector2 in [Vector2(4, 0), Vector2(0, 4)]:
 		_layer.draw_line(at - way, at + way, Color(Hud.CREAM, clear), 2.4, true)
 
@@ -1863,11 +1863,11 @@ func _dab(id: String, color: Color, clear: float) -> void:
 	if id == "":
 		_blob(Vector2(0, 1), 13.0, Color(edge, clear))
 		_blob(Vector2(0, 0), 12.2, Color(color, clear))
-		_layer.draw_circle(Vector2(-4, -5), 2.8, Color(1, 1, 1, 0.6 * clear), true, -1.0, true)
+		Glyphs.dot(_layer, Vector2(-4, -5), 2.8, Color(1, 1, 1, 0.6 * clear))
 		return
 	for shade: Array in [[edge, 7.0], [color, 6.1]]:
 		for i in 5:
 			var a := i * TAU / 5.0 - PI * 0.5
-			_layer.draw_circle(Vector2(cos(a), sin(a)) * 8.6, shade[1], Color(shade[0], clear), true, -1.0, true)
-	_layer.draw_circle(Vector2.ZERO, 5.0, Color(color, clear), true, -1.0, true)
-	_layer.draw_circle(Vector2.ZERO, 3.8, Color(Color("8a5a2c") if color.get_luminance() > 0.45 else Color("f6d36b"), clear), true, -1.0, true)
+			Glyphs.dot(_layer, Vector2(cos(a), sin(a)) * 8.6, shade[1], Color(shade[0], clear))
+	Glyphs.dot(_layer, Vector2.ZERO, 5.0, Color(color, clear))
+	Glyphs.dot(_layer, Vector2.ZERO, 3.8, Color(Color("8a5a2c") if color.get_luminance() > 0.45 else Color("f6d36b"), clear))

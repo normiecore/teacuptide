@@ -7,6 +7,7 @@ extends RefCounted
 
 const SIDES := 24  ## How many it looks from.
 const HIGHER := [0.0, 0.2, 0.42]  ## Radians it may look down more steeply, to see over something.
+const ASIDE := [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]  ## Radians that work may be seen from beside where the player is.
 const ROUND := 9.0  ## Metres from somebody that things matter.
 const LEARNS := 6.0  ## And from the player.
 const BODY := [[0.0, 0.42, 1.0], [-0.16, 0.34, 0.5], [0.16, 0.34, 0.5], [0.0, 0.1, 0.8], [-0.32, 0.2, 0.7], [0.32, 0.2, 0.7], [0.0, -0.3, 0.4]]  ## Where on them it looks, across and up, and what that is worth: their face the most, and their feet the least.
@@ -86,18 +87,61 @@ func best(who: Dictionary, out: Array) -> Array:
 	return found
 
 
-func _shapes_near(at: Vector3, out: Array) -> Array:
+## For something that is worked at or looked into, seen from `front` or as near to it as can be: [yaw, pitch]. Nearly all that
+## stands about can be left out of the picture, but not the giant crab, and not the ground of a higher terrace. With `plain`
+## neither of its eyes looks on from right behind the work, if that takes only a small step aside.
+func nearest(at: Vector3, front: float, pitch: float, distance: float, plain := false) -> Array:
+	_keep_to(_place())
+	var ways := []
+	for off: float in ASIDE:
+		for more: float in HIGHER:
+			ways.append([0.5 * absf(off) + 1.4 * more, front + off, pitch + more])
+	ways.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var crab := _crab()
+	var least := INF
+	var found := [front, pitch]
+	for way: Array in ways:
+		if way[0] >= least:
+			break
+		var out := Vector3(sin(way[1]) * cos(way[2]), sin(way[2]), cos(way[1]) * cos(way[2]))
+		var eye := at + out * distance
+		var cost: float = way[0]
+		if game.shore == null and not game.rooms.on():
+			var ground: float = game._floor_under(eye) + LOW
+			cost += maxf(0.0, ground - eye.y)
+			eye.y = maxf(eye.y, ground)
+			if _is_shut(eye, at, crab) or _is_shut(eye, at + Vector3(out.z, 0, -out.x) * 0.3, crab) or _is_shut(eye, at - Vector3(out.z, 0, -out.x) * 0.3, crab):
+				cost += 4.0
+			if game.home.is_under_ground(eye, at):
+				cost += 4.0
+			if plain:
+				for i in 2:
+					var to: Vector3 = game.crab.eye(i) - eye
+					cost += 0.4 * maxf(0.0, 1.0 - absf(wrapf(atan2(-to.x, -to.z) - way[1], -PI, PI)) / 0.3)
+		if cost < least:
+			least = cost
+			found = [way[1], way[2]]
+	return found
+
+
+## The giant crab, which can't be left out of any picture.
+func _crab() -> Array:
 	var near := []
-	for m in _standing(at, ROUND, out):
-		var shape := _shape_of(m.mesh)
-		if shape:
-			near.append([shape, m.global_transform.affine_inverse()])
 	for part: Array in game.crab.limbs() + [game.crab.head()]:
 		near.append([part[1], (part[0] as Transform3D).affine_inverse()])
 	var wide: float = EYE * CrabModel.SIZE
 	for i in 2:  # They look about, so not by their exact shape.
 		near.append([AABB(-Vector3.ONE * wide, Vector3.ONE * wide * 2.0), Transform3D(Basis(), -game.crab.eye(i))])
 	return near
+
+
+func _shapes_near(at: Vector3, out: Array) -> Array:
+	var near := []
+	for m in _standing(at, ROUND, out):
+		var shape := _shape_of(m.mesh)
+		if shape:
+			near.append([shape, m.global_transform.affine_inverse()])
+	return near + _crab()
 
 
 ## How badly what stands about would spoil the view from there.

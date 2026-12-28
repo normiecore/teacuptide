@@ -95,7 +95,7 @@ func case_a_rug_without_grass() -> void:
 func case_the_bench_tells_the_truth() -> void:
 	await open_home(garden([["workbench", 2, 2]], []))
 	stuff({"driftwood": 9, "copper": 4, "wax": 1})
-	sim.state.places.get_or_add("sounding_caves", {}).visits = 1
+	sim.state.places.get_or_add("sounding_caves", {"spots": []}).visits = 1
 	await tap_at(await spot(int(thing("workbench").uid)))
 	await until(func() -> bool: return craft().making != null, "the bench is worked at", 15.0)
 	var page: Making = craft().making
