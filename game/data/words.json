@@ -1,13 +1,33 @@
 {
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way", "tidy": "Tuck this away"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
+ "opens": {
+  "title": "What opens it",
+  "first": "First: {what}.",
+  "turn_said": "Soon. You have all it takes.",
+  "turn": "a little more time",
+  "under": "not yet",
+  "wait_seen_used_workbench": "something made at a workbench",
+  "wait_made_any": "five different things made",
+  "wait_made_storehouse": "a storehouse",
+  "wait_seen_used_storehouse": "a look along the storehouse shelves",
+  "wait_seen_made_planks": "planks from the saw",
+  "wait_seen_planks_used": "something built with planks",
+  "wait_been_green_pool": "a visit to the Green Pool, where the clay is",
+  "wait_seen_made_rope": "rope from the rope walk",
+  "wait_seen_made_bricks": "bricks from the kiln",
+  "flowers_pot": "a pot, vase or bowl of clay",
+  "flowers_picked": "three flowers picked"
+ },
  "cards": {
+  "makes": "Goes into",
+  "takes": "What it takes",
+  "more_parts": "And {what}.",
   "not_found": "Not found yet.",
   "home": "Yours is in the garden.",
   "seed": "There's a seed of it in your satchel.",
   "stored": "There's one in your satchel.",
   "make": "You've enough to make one. Look in your satchel.",
-  "cost": "To make one: {cost}.",
   "visit": "They'll visit if you have these. There's no rush.",
   "wanted": "The {who} would come for it: {have} of {need} so far.",
   "wanted_stuff": "You could make something for the {who} with it.",
@@ -1462,7 +1482,7 @@
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
   "satchel": {
-    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."

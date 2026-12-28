@@ -14,6 +14,7 @@ const HIGH := 44.0
 static var _bold: Font
 var ids := []
 var clean := false  ## What came out of the sea has been rubbed clean, so it is to be mended now.
+var shadow := ""  ## One that can't be done yet. It lies there as a shadow, and a touch says what opens it.
 var _along := 0.0  ## How far they have been pulled along.
 
 
@@ -49,8 +50,8 @@ func draw(on: Control, row: Rect2, chosen: String) -> void:
 	for i in ids.size():
 		var there := box(i, row)
 		if there.end.x > 0.0 and there.position.x < on.size.x:
-			Tray.well(on, there, ids[i] == chosen)
-			word(on, NAMES["find_clean" if clean and ids[i] == "find" else ids[i]], there, 18, Tray.RIM)
+			Tray.well(on, there, ids[i] == chosen, false, 0.45 if ids[i] == shadow else 1.0)
+			word(on, NAMES["find_clean" if clean and ids[i] == "find" else ids[i]], there, 18, Color(Tray.RIM, 0.62) if ids[i] == shadow else Tray.RIM)
 
 
 ## Words in the middle of a box, a little smaller where they would run over its sides.

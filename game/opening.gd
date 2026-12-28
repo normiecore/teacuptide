@@ -95,6 +95,7 @@ const TOGETHER := [
 	preload("res://core/mend.gd"),
 	preload("res://core/named.gd"),
 	preload("res://core/names.gd"),
+	preload("res://core/opens.gd"),
 	preload("res://core/outdoors.gd"),
 	preload("res://core/paintings.gd"),
 	preload("res://core/patches.gd"),

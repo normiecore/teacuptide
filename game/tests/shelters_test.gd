@@ -89,7 +89,7 @@ func by_hand() -> void:
 	await tap_thing("workbench", Vector3(-0.5, 0.8, 0))
 	await until(func() -> bool: return making() != null, "a touch on the bench begins")
 	await wait(1.5)
-	check(making().jobs.size() == 6, "there is more to make")
+	check(making().jobs.filter(func(job: String) -> bool: return job != making().row.shadow).size() == 6, "there is more to make: %s" % [making().jobs])
 	for job: String in ["shelter", "lamp", "bell", "glasshouse"]:
 		var i := making().jobs.find(job)
 		for n in 4:
