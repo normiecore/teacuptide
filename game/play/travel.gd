@@ -358,7 +358,8 @@ func _ask(stop: String, to: String, then: Callable) -> void:
 	var no := func() -> void:
 		game.hud.close()
 		facing_it = false
-	game.hud.open_choice((lines.sure as String).format({"place": game.content.place_in(to)}), [
+	var down: Array = game.together.ashore_with_me()
+	game.hud.open_choice((lines.sure if down.is_empty() else lines.sure_ashore as String).format({"place": game.content.place_in(to), "names": Friends.listed(down)}), [
 		[lines.set_off, func() -> void:
 			game.hud.close()
 			facing_it = false

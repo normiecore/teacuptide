@@ -124,6 +124,9 @@ func host_away() -> void:
 ## She asks the crab to go: it goes, and takes them along.
 func crab_leaves() -> void:
 	var sim: Sim = phones.ann.sim
+	phones.ann.main.travel._ask("dunes", "dunes", Callable())
+	check(phones.ann.main.hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "will be brought up" in l.text), "asked whether to set off, Ann reads who comes along")
+	phones.ann.main.hud.close()
 	sim.state.crab.nudged_this_stop = true
 	sim.state.crab.leaves_utc = phones.ann.main.clock.now() - 1.0
 	await until(func() -> bool: return sim.is_walking(), "the crab sets out", 60.0)
