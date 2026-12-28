@@ -11,6 +11,7 @@ const FINGER := 40.0  ## A button less high than this is reported.
 const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
 var main: Node
+const NO_PAGE := ["faces", "line", "line_low", "line_part", "line_part_low"]  ## Only what stands on the screen by itself.
 var PAGES := {
 	"satchel": func() -> void: main.satchel.open(),
 	"satchel_end": func() -> void:
@@ -481,7 +482,7 @@ func _need(low: bool) -> void:
 	main.sim.state.favours.asked["f_sandwich"] = 1.0
 	main.sim.state.favours.done.erase("f_sandwich")
 	main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "potters_wheel")
-	main.sim.state.kitchen.recipes_utc = {"broth": 1.0}
+	main.sim.state.kitchen.recipes_utc = {"ginger_tea": 1.0}
 	main.sim.state.hope = "favour:f_sandwich"
 	main.nipper._rethink()
 	main.nipper.put_first(Hopes.now(main.sim))
@@ -493,7 +494,7 @@ func _need(low: bool) -> void:
 func _part(low: bool) -> void:
 	_need(low)
 	main.sim.state.events = main.sim.state.events.filter(func(e: Dictionary) -> bool: return e.type != "cooked")
-	main.sim.state.kitchen.recipes_utc = {"broth": 1.0, "jam": 1.0}
+	main.sim.state.kitchen.recipes_utc = {"ginger_tea": 1.0, "fruit_punch": 1.0}
 	main.nipper._task_for = ""
 	main.nipper._rethink()
 	main.nipper.put_first(Hopes.now(main.sim))
