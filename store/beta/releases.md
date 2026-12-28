@@ -15,6 +15,9 @@ page is not about it.
 - Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings.
 - All over the island and at home, quests say what the trouble is and leave the rest to you. Touch for a hint, and again if you'd rather be told.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
+- More ground opens by going to new beaches, and you pick which side grows. Build shows what comes next, under Ground.
+- Garden beds in five shapes, with two plants to a square.
+- With their nook in the garden, the small crabs stay round it, and out from under your feet.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.
 - Touch the storehouse to see it up close, then anything on its shelves to see what it's for.
