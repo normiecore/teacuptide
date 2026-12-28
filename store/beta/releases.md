@@ -14,6 +14,8 @@ page is not about it.
 
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - Speech bubbles hold still.
+- Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
+- Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
 
 ## 20261227.1215
 

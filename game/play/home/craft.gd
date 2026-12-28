@@ -415,7 +415,7 @@ func _jobs() -> BenchJobs:
 	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
 	if first and flowers.offers(_bench):  # Otherwise there is a button for them beside the bench.
 		first.append("flowers")
-	var last := ["plate"] if Plates.met(game.sim) and not game.rooms.on() and not game.together.in_company() else []
+	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() and not game.together.in_company() else []
 	return BenchJobs.new(first + Workshop.jobs(game.sim) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 
 

@@ -97,7 +97,7 @@ func _choices(thing: Dictionary) -> Array:
 	var out := []
 	var sim: Sim = game.sim
 	if Shelf.room(thing) > 0:
-		return sim.state.bag.keepsakes.filter(func(id: String) -> bool: return Shelf.fits(thing, id)).map(func(id: String) -> Array: return ["keepsake", id])
+		return (sim.state.bag.keepsakes + Plates.at_tray(sim)).filter(func(id: String) -> bool: return Shelf.fits(thing, id)).map(func(id: String) -> Array: return ["keepsake", id])
 	for id: String in sim.state.kitchen.dishes:
 		out.append(["dish", id])
 	for id: String in sim.state.bag.gifts:
@@ -106,7 +106,7 @@ func _choices(thing: Dictionary) -> Array:
 	return out.filter(func(each: Array) -> bool: return Holds.fits(thing, each[0], each[1]))
 
 
-func fill(_cloth: Cloth) -> void:
+func fill(cloth: Cloth) -> void:
 	var thing: Dictionary = game.sim.by_uid(_for)
 	if thing.is_empty():
 		return
@@ -114,7 +114,7 @@ func fill(_cloth: Cloth) -> void:
 		match each[0]:
 			"dish": game.satchel.add_dish(each[1])
 			"gift": game.satchel.add_gift(each[1])
-			"keepsake": game.satchel.add_keepsake(each[1])
+			"keepsake": game.furniture.sets.dining.add_find(cloth, each[1])
 
 
 ## Another can go up as long as there is room and something to put there, so the cloth stays until it is done.
@@ -128,6 +128,8 @@ func act(choice: Dictionary) -> void:
 
 func put(thing: Dictionary, kind: String, id: String) -> bool:
 	if Shelf.room(thing) > 0:
+		if kind == "keepsake":
+			game.furniture.sets.dining.off_the_tray(id)
 		if kind != "keepsake" or not Shelf.put(game.sim, thing, id):
 			return false
 	elif Holds.put(game.sim, thing, kind, id, game.clock.now()) < 0:

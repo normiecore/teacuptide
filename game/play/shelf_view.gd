@@ -93,7 +93,7 @@ func _free() -> Array:
 func _choices() -> Array:
 	var on := thing()
 	var sim: Sim = game.sim
-	var out: Array = sim.state.bag.keepsakes.map(func(id: String) -> Array: return ["keepsake", id])
+	var out: Array = (sim.state.bag.keepsakes + Plates.at_tray(sim)).map(func(id: String) -> Array: return ["keepsake", id])
 	if on.get("id") in Shelf.POTS_ON:
 		out.append_array(Shelf.pots_in_satchel(sim).map(func(pot: Array) -> Array: return ["stored", pot[0], pot[1]]))
 	if Shelf.takes(on, 0, "dish"):
@@ -109,7 +109,7 @@ func fill(cloth: Cloth) -> void:
 	for each: Array in _choices():
 		match each[0]:
 			"dish": game.satchel.add_dish(each[1])
-			"keepsake": game.satchel.add_keepsake(each[1])
+			"keepsake": game.furniture.sets.dining.add_find(cloth, each[1])
 			"gift": game.satchel.add_gift(each[1])
 			"stored": game.satchel.add_pot(each[1], each[2])
 	cloth.piles = []
@@ -119,6 +119,8 @@ func fill(cloth: Cloth) -> void:
 func act(choice: Dictionary) -> void:
 	var on := thing()
 	var place := _next(choice.kind)
+	if place >= 0:
+		game.furniture.sets.dining.off_the_tray(choice.id)
 	if place < 0 or not Shelf.set_at(game.sim, on, place, choice.kind, choice.get("key", choice.id)):
 		game.sound.effect("tap", 0.7, 0.7)
 		game.hud.say(game.words.home.shelf_full, 4.0)
@@ -269,7 +271,7 @@ func _draw() -> void:
 	var on := thing()
 	if on.is_empty() or not game.home.things.has(_uid):
 		return
-	var kind := "keepsake" if on.id not in Shelf.TABLES or not game.sim.state.bag.keepsakes.is_empty() else "stored" if not Shelf.pots_in_satchel(game.sim).is_empty() and Shelf.first_free(on, "stored") >= 0 else "dish"
+	var kind := "keepsake" if on.id not in Shelf.TABLES or not game.sim.state.bag.keepsakes.is_empty() or not Plates.at_tray(game.sim).is_empty() else "stored" if not Shelf.pots_in_satchel(game.sim).is_empty() and Shelf.first_free(on, "stored") >= 0 else "dish"
 	var next := _next(kind)
 	for place: int in _free():
 		var at := _spot(on, place) + Vector3(0, 0.10, 0)
