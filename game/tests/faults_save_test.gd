@@ -462,7 +462,7 @@ func _lived_in() -> Dictionary:
 	h.bag.stored_items.append({"id": "clay_plate", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("plate", "japan"), "glaze": "white", "ware": "tobikanna"})})
 	h.bag.stored_items.append({"id": "potters_wheel", "from_place": "long_sand", "skin": null, "look": {"clay": Pottery.tidy({"ware": "jun", "glaze": "white"}), "makes": "plate", "shapes": {"pot": Pottery.form("pot")}, "open": 1.0}})
 	var jug := {"rings": Pottery.form("jug"), "glaze": "white", "ware": Glazes.of("bark", "glass", "kiln"), "over": Glazes.of("reeds", "shells", "kiln"), "lines": ["10203040"], "wax": ["20304050"]}
-	h.pottery = {"lumps": 180, "book": {Glazes.of("bark", "glass", "kiln"): {"t": now - 50.0}}, "fires": [{"item": {"id": "clay_jug", "from_place": "long_sand", "skin": null, "look": Pottery.tidy(jug)}, "many": 1, "fire": "kiln", "walks": 2, "done_utc": now + 100.0}]}
+	h.pottery = {"lumps": 180, "again": 3, "book": {Glazes.of("bark", "glass", "kiln"): {"t": now - 50.0}}, "fires": [{"item": {"id": "clay_jug", "from_place": "long_sand", "skin": null, "look": Pottery.tidy(jug)}, "many": 1, "fire": "kiln", "walks": 2, "done_utc": now + 100.0}]}
 	h.bag.stored_items.append({"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"}), "stood_day": 3, "lodger": "moss"})
 	h.bag.stored_items.append({"id": "hut", "from_place": "long_sand", "skin": null, "room": 1})
 	var foot := Content.rect_of("room_cottage").position

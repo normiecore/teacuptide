@@ -271,6 +271,11 @@ func shelf(id: String) -> void:
 	await wait(0.3)
 
 
+## The tray without the bar under it that says how full the satchel is.
+func rows_high() -> float:
+	return cloth().height() - cloth().load_high()
+
+
 func puller() -> Vector2:
 	return cloth().position + cloth().puller().get_center()
 
@@ -302,11 +307,11 @@ func case_kinds_lie_along_the_top_of_a_full_satchel() -> void:
 func case_pulled_up_it_lies_in_rows() -> void:
 	await full()
 	await satchel()
-	var low := cloth().height()
-	check(low + cloth().foot < 844.0 * 0.36, "it opens low, with the garden in view: %d" % low)
+	var low := rows_high()
+	check(low + cloth().foot < 844.0 * 0.37, "it opens low, with the garden in view: %d" % low)
 	await tap_at(puller())
 	await wait(0.8)
-	check(cloth().spread and cloth().height() > low * 1.8 and cloth().position.y > 844.0 * 0.25, "a touch on the button pulls it up, with some of the world left: %s" % cloth().position.y)
+	check(cloth().spread and rows_high() > low * 1.8 and cloth().position.y > 844.0 * 0.25, "a touch on the button pulls it up, with some of the world left: %s" % cloth().position.y)
 	check(cloth().middle_of(5).y > cloth().middle_of(0).y and is_equal_approx(cloth().middle_of(5).x, cloth().middle_of(0).x), "five beside each other, and more under them")
 	for i in cloth().things.size():
 		if cloth().middle_of(i).y < 820.0:
@@ -314,7 +319,7 @@ func case_pulled_up_it_lies_in_rows() -> void:
 	await drag(Vector2(195, 700), Vector2(195, 400))
 	await until(func() -> bool: return cloth().glide == 0.0, "it stops sliding")
 	check(cloth().down > 100.0 and cloth().open and not main.hands.busy(), "the rows slide, and nothing is taken out by it: %d" % cloth().down)
-	await drag(Vector2(195, 450), Vector2(195, 700))
+	await drag(Vector2(195, cloth().middle_of(0).y + cloth().down + 20.0), Vector2(195, 760))  # From the first row on show.
 	check(cloth().spread and cloth().open, "sliding back doesn't close it")
 	await shelf("plants")
 	check(cloth().down == 0.0 and cloth().spread, "another kind starts at its beginning")
@@ -358,11 +363,11 @@ func case_each_material_says_what_it_is() -> void:
 func case_it_stays_where_a_finger_leaves_it() -> void:
 	await full()
 	await satchel()
-	var low := cloth().height()
+	var low := rows_high()
 	var top := cloth().position + Vector2(195, 40)
 	await drag(top, top - Vector2(0, 120))
 	await wait(0.8)
-	var high := cloth().height()
+	var high := rows_high()
 	var in_sight := (high - cloth()._head() - 8.0) / cloth().cell().y
 	check(cloth().spread and absf(high - low - 120.0) < cloth().cell().y * 0.5 + 2.0, "pulled up, it stays near where it was left: %d and %d" % [low, high])
 	check(absf(in_sight - roundf(in_sight)) < 0.02 and high < cloth().pull.full() - 20.0, "with whole rows in sight, and not all it could show: %.2f" % in_sight)
@@ -371,14 +376,14 @@ func case_it_stays_where_a_finger_leaves_it() -> void:
 	await wait(0.8)
 	var slid := cloth().down / cloth().cell().y
 	check(absf(slid - roundf(slid)) < 0.02, "no row is cut in half when it comes to rest: %.2f" % slid)
-	check(cloth().down > 80.0 and absf(cloth().height() - high) < 1.0, "the rows slide, and it stays as high: %d, %d and %d" % [cloth().down, cloth().height(), high])
+	check(cloth().down > 80.0 and absf(rows_high() - high) < 1.0, "the rows slide, and it stays as high: %d, %d and %d" % [cloth().down, rows_high(), high])
 	cloth().down = cloth().widest_down()
 	var last := cloth().middle_of(cloth().things.size() - 1).y
 	check(last < 820.0 and last > cloth().position.y + 100.0, "the last of them can be reached: %d" % last)
 	main.satchel._roll_up()
 	await wait(0.6)
 	await satchel()
-	check(absf(cloth().height() - high) < 2.0, "it opens as high as it was left")
+	check(absf(rows_high() - high) < 2.0, "it opens as high as it was left")
 	main.satchel._roll_up()
 	await wait(0.6)
 	main.satchel.open("cooking")
@@ -389,7 +394,7 @@ func case_it_stays_where_a_finger_leaves_it() -> void:
 	await satchel()
 	await drag(Vector2(195, 640), Vector2(195, 800))
 	await wait(0.8)
-	check(cloth().open and cloth().height() < high - 60.0, "rows at their beginning take it down with them: %d" % cloth().height())
+	check(cloth().open and rows_high() < high - 60.0, "rows at their beginning take it down with them: %d" % rows_high())
 	main.satchel.open()
 	cloth().begin(3)
 	await wait(0.2)

@@ -22,6 +22,7 @@ func play() -> void:
 		await home_again()
 	for id: String in ["knitting", "mending"]:
 		if wants(id):
+			var bench := put("workbench", main.quiet.beside_player("workbench")) if id == "mending" else {}  # A touch on the tray leads there.
 			var item := put(id + ("_tray" if id == "mending" else "_basket"), main.quiet.beside_player(id + ("_tray" if id == "mending" else "_basket")))
 			await wait(1.5)
 			main.view.recentre()
@@ -34,6 +35,7 @@ func play() -> void:
 			await shown(id, func() -> bool: return true)
 			await home_again()
 			sim.state.home.items.erase(item)  # So that the next one has somewhere to stand.
+			sim.state.home.items.erase(bench)
 			main.home.refresh()
 	if wants("clouds"):
 		light("day")

@@ -116,12 +116,12 @@ func case_a_scarf_is_not_tried_on_in_another_home() -> void:
 
 ## A finger that was holding a thing while somebody sat down to mend lifted it out of a picture it was no longer in.
 func case_a_thing_held_while_something_begins_stays_put() -> void:
-	await quiet_home([["mending_tray", 3, 3], ["bench", 1, 3]])
+	await quiet_home([["mending_tray", 3, 3], ["workbench", 1, 3]])
 	main.pastimes.use(thing("mending_tray"))
-	await until(func() -> bool: return main.person.position.distance_to(main.home.things[int(thing("mending_tray").uid)].position) < 2.0, "nearly there", 30.0)
-	var at := on_screen(main.home.things[int(thing("mending_tray").uid)].global_position + Vector3(0, 0.2, 0))
+	await until(func() -> bool: return main.person.position.distance_to(main.home.things[int(thing("workbench").uid)].position) < 2.0, "nearly there", 30.0)
+	var at := on_screen(main.home.things[int(thing("workbench").uid)].global_position + Vector3(0, 0.5, 0))
 	touch(at, true)
-	check(main.hands._press >= 0 and not main.pastimes.is_on(), "a finger is on the tray before anything begins")
+	check(main.hands._press >= 0 and not main.pastimes.is_on(), "a finger is on the bench before anything begins")
 	await wait(1.0)
 	check(main.pastimes.is_on(), "then it begins")
 	check(not (main.hands.busy() and main.pastimes.is_on()), "nothing is in the hand")
@@ -169,7 +169,7 @@ func case_a_drawing_does_not_stay_for_another_home() -> void:
 func case_left_in_the_middle() -> void:
 	for how in ["day", "home", "again"]:
 		for which: String in ["cup", "mending", "stars", "knitting", "sand", "stones"]:
-			await quiet_home([["mending_tray", 3, 3], ["knitting_basket", 1, 3]])
+			await quiet_home([["mending_tray", 3, 3], ["knitting_basket", 1, 3], ["workbench", 2, 5]])
 			var it := pastime(which)
 			match which:
 				"cup": it.start()

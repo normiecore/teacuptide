@@ -7,6 +7,7 @@ extends RefCounted
 
 const SIDES := 24  ## How many it looks from.
 const HIGHER := [0.0, 0.2, 0.42]  ## Radians it may look down more steeply, to see over something.
+const HIGHEST := [0.6, 0.8]  ## And for something large that the giant crab lies in front of.
 const ASIDE := [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1]  ## Radians that work may be seen from beside where the player is.
 const ROUND := 9.0  ## Metres from somebody that things matter.
 const LEARNS := 6.0  ## And from the player.
@@ -89,12 +90,13 @@ func best(who: Dictionary, out: Array) -> Array:
 
 ## For something that is worked at or looked into, seen from `front` or as near to it as can be: [yaw, pitch]. Nearly all that
 ## stands about can be left out of the picture, but not the giant crab, and not the ground of a higher terrace. With `plain`
-## neither of its eyes looks on from right behind the work, if that takes only a small step aside.
-func nearest(at: Vector3, front: float, pitch: float, distance: float, plain := false) -> Array:
+## neither of its eyes looks on from right behind the work, if that takes only a small step aside. `all` are points that should
+## be seen as well as the middle, for something large.
+func nearest(at: Vector3, front: float, pitch: float, distance: float, plain := false, all := []) -> Array:
 	_keep_to(_place())
 	var ways := []
 	for off: float in ASIDE:
-		for more: float in HIGHER:
+		for more: float in HIGHER if all.is_empty() else HIGHER + HIGHEST:
 			ways.append([0.5 * absf(off) + 1.4 * more, front + off, pitch + more])
 	ways.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var crab := _crab()
@@ -112,6 +114,9 @@ func nearest(at: Vector3, front: float, pitch: float, distance: float, plain := 
 			eye.y = maxf(eye.y, ground)
 			if _is_shut(eye, at, crab) or _is_shut(eye, at + Vector3(out.z, 0, -out.x) * 0.3, crab) or _is_shut(eye, at - Vector3(out.z, 0, -out.x) * 0.3, crab):
 				cost += 4.0
+			for each: Vector3 in all:
+				if _is_shut(eye, each, crab):
+					cost += 1.5
 			if game.home.is_under_ground(eye, at):
 				cost += 4.0
 			if plain:
