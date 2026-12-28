@@ -123,11 +123,11 @@ func _begin(uid: int) -> void:
 	_anchor = Node3D.new()
 	node.get_parent().add_child(_anchor)
 	_anchor.global_transform = node.global_transform.orthonormalized()
-	var along := _anchor.global_basis.x  # From its short end, whichever is nearer to how they look now: it fills a phone held upright.
+	var along := _anchor.global_basis.x  # From its short end, whichever is nearer to where they stand: it fills a phone held upright.
 	var front := atan2(along.x, along.z)
-	if absf(wrapf(front - game.view.global_rotation.y, -PI, PI)) > PI * 0.5:
+	if along.dot(game.person.global_position - _anchor.global_position) < 0.0:
 		front = wrapf(front + PI, -PI, PI)
-	game.close.look_at_thing(_anchor, Vector3(1.0, Models.TOP * 2.0, 1.0), {"front": front, "pitch": PITCH, "high": HIGH, "low": 0.36}, is_laying)
+	game.close.look_at_thing(_anchor, Vector3(1.0, Models.TOP * 2.0, 1.0), {"front": front, "pitch": PITCH, "high": HIGH, "low": 0.36, "keeps": [uid], "first": true}, is_laying)
 	game._called = {}  # Its name would lie over the tiles.
 	say("pattern", 5.0)
 	_ask(table)

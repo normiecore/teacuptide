@@ -12,6 +12,8 @@ const PAD := Vector2(15, 9)
 const WIDE := 345.0  ## Smaller words make it narrower, and larger ones wider.
 const TAIL := 24.0
 const GAP := 10.0  ## Between the tip of the tail and the head.
+const NOD := 18.0  ## Points a head can move without the bubble coming along. Heads nod by 1 to 17 while somebody talks.
+const LEAN := 5.0  ## Most that the tail begins to one side, towards the middle of the bubble.
 
 var at := Callable()  ## Where the head is on the screen, or Vector2.INF when it can't be seen.
 var waits := Callable()  ## True while the view it belongs in isn't there yet. It isn't to be seen before that, and never slides.
@@ -23,6 +25,7 @@ var said := NamedLabel.new()
 var _who := Label.new()
 var _more := Label.new()
 var _head := Vector2.INF
+var _follows := false  ## The head has gone further than a nod, and the bubble is on its way to it.
 var _lift := 0.0
 var _wide := 0.0  ## Of the words, and what that was worked out for.
 var _wide_for := []
@@ -87,7 +90,7 @@ func lay(room: Rect2, dt: float) -> void:
 	if head == Vector2.INF or is_early():
 		_head = Vector2.INF
 	else:
-		_head = head if _head == Vector2.INF or still else _head.lerp(head, 1.0 - exp(-dt * 16.0))
+		_come_along(head, dt)
 	var tip := _head if _head != Vector2.INF else Vector2(room.get_center().x, room.position.y + room.size.y * 0.5)
 	var whole := (size + PAD * 2.0) * fits
 	var left := clampf(tip.x - whole.x * 0.5, room.position.x, maxf(room.position.x, room.end.x - whole.x))
@@ -104,6 +107,22 @@ func lay(room: Rect2, dt: float) -> void:
 	var from := Vector2(clampf(tip.x, left + 30.0, left + whole.x - 30.0), top + whole.y)  # Where the tail begins.
 	position = from + (Vector2(left, top) + PAD * fits - from) * ease_
 	queue_redraw()
+
+
+## It holds still over a head that nods, and goes with one that moves off.
+func _come_along(head: Vector2, dt: float) -> void:
+	if _head == Vector2.INF:
+		_head = head
+		_follows = false
+	elif _follows or head.distance_to(_head) > NOD:
+		_head = head if still else _head.lerp(head, 1.0 - exp(-dt * 16.0))
+		_follows = head.distance_to(_head) > 1.0
+
+
+## How far to one side the tail begins. Nothing in the middle and more by and by: over somebody's head it is always nearly in
+## the middle, and it must not go from one side to the other there.
+static func lean_at(x: float, wide: float) -> float:
+	return clampf((wide * 0.5 - x) * 0.1, -LEAN, LEAN)
 
 
 ## No wider than the words need.
@@ -145,7 +164,7 @@ func _paper(box: Rect2, color: Color, off: Vector2) -> void:
 	var x := clampf(tip.x, 14.0, maxf(14.0, size.x - 14.0))
 	tip = Vector2(x, 0) + Vector2(clampf(tip.x - x, -26.0, 26.0), minf(tip.y, size.y + PAD.y + TAIL + off.y) + grown)
 	var y := box.end.y - 1.5
-	draw_colored_polygon(tail(x, y, tip, signf(size.x * 0.5 - x) * 5.0, grown), color)
+	draw_colored_polygon(tail(x, y, tip, lean_at(x, size.x), grown), color)
 
 
 ## From under the bubble at `x` down to `tip` and up again. A short one bends less, or its two sides would cross and none of
