@@ -127,7 +127,8 @@ func case_what_is_short_says_where() -> void:
 
 func case_saved_is_not_sent() -> void:
 	await set_up()
-	main.postcards.open()
+	main.postcards.show_card(main.pictures.keep(Image.create_empty(8, 10, false, Image.FORMAT_RGB8), {}), Callable())
+	await main.postcards._send()
 	main.postcards._on_apple({"e": "shared", "done": true, "to": "com.apple.UIKit.activity.SaveToCameraRoll"})
 	check(main.postcards.page._hint.text == main.words.postcards.in_photos, "in the photos")
 	main.postcards._on_apple({"e": "shared", "done": true, "to": "com.apple.UIKit.activity.Message"})

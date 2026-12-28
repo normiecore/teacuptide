@@ -1,0 +1,198 @@
+class_name PicturesPage
+extends CrabBook
+## Every picture on this phone, the newest first, and on a side of their own those with friends in them, by the day they were
+## together. One of them large can be sent as it is, put on a card or deleted. play/pictures.gd keeps them. Laid out like the
+## crab book, whose buttons and ways out it uses.
+
+const ACROSS := 3
+const GAP := 6.0
+const AT_ONCE := 24
+const FAR_ENOUGH := 48.0  ## Points a finger goes across a large picture before the next one comes.
+
+static var side := "all"  ## "all" or "friends".
+
+var from_camera := Callable()  ## Back to the camera, if that is where this was opened.
+var _list: VBoxContainer
+var _left := []  ## Those that aren't on the page yet.
+var _day := ""
+var _grid: GridContainer
+var _slid := 0.0
+
+
+func _init(from: CrabPlay, safe: Vector2, to_camera := Callable(), first := {}) -> void:
+	from_camera = to_camera
+	super(from, "kinds", safe)
+	if not first.is_empty():
+		show_one(first)
+
+
+func _said() -> Dictionary:
+	return play.game.words.pictures
+
+
+func _kept() -> Pictures:
+	return play.game.pictures
+
+
+func _heading(here: String) -> void:
+	var tabs := HBoxContainer.new()
+	for t: String in ["all", "friends"]:
+		var b := _answer(_said().tab_all if t == "all" else _said().tab_friends, func() -> void:
+			side = t
+			show_kinds(), 21 if Paper.text < 1.3 else 18)
+		if t == here:
+			Tray.dress(b, true)
+		tabs.add_child(b)
+	_column.add_child(tabs)
+
+
+func show_kinds() -> void:
+	_clear()
+	if not Friends.on() and not Visits.on():
+		side = "all"
+	else:
+		_heading(side)
+	_list = _scroll()
+	_left = (_kept().all() if side == "all" else _kept().with_friends()).duplicate()
+	_day = ""
+	if _left.is_empty():
+		_list.add_child(_words(_said().none if side == "all" else _said().none_friends, 19))
+	_more()
+	var bar := _slides.get_v_scroll_bar()
+	bar.value_changed.connect(func(at: float) -> void:
+		if at + bar.page > bar.max_value - 800.0:
+			_more())
+	_foot("pictures:" + side, from_camera)
+
+
+## The next of them, each day under its date. On the friends' side the date says who was there.
+func _more() -> void:
+	var many := mini(AT_ONCE, _left.size())
+	for i in many:
+		var p: Dictionary = _left.pop_front()
+		var day := _date(p.t)
+		if day != _day:
+			_day = day
+			_list.add_child(_words(day if side == "all" else _with(p, day), 17, THREAD, false))
+			_grid = GridContainer.new()
+			_grid.columns = ACROSS
+			_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+			_grid.add_theme_constant_override("h_separation", int(GAP))
+			_grid.add_theme_constant_override("v_separation", int(GAP))
+			_list.add_child(_grid)
+		_grid.add_child(_small(p))
+
+
+## The day, with everybody who is in a picture of it.
+func _with(of: Dictionary, day: String) -> String:
+	var names := {}
+	for p: Dictionary in _kept().with_friends():
+		if _date(p.t) == _date(of.t):
+			for name: String in p.with + ([p.home] if p.home != "" else []):
+				names[name] = true
+	return _said().day_with.format({"day": day, "who": Friends.listed(names.keys())}) if not names.is_empty() else day
+
+
+func _small(p: Dictionary) -> Button:
+	var wide := floorf((354.0 - GAP * (ACROSS - 1)) / ACROSS)
+	var b := _answer("", show_one.bind(p))
+	b.custom_minimum_size = Vector2(wide, roundf(wide * Pictures.SMALL.y / Pictures.SMALL.x))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.set_meta("picture", p.id)
+	var on := TextureRect.new()
+	on.texture = _kept().small(p)
+	on.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	on.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	on.set_anchors_preset(Control.PRESET_FULL_RECT)
+	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(on)
+	return b
+
+
+## One of them, as large as it goes. A finger across it, or an arrow, brings the next.
+func show_one(p: Dictionary) -> void:
+	_clear()
+	var body := _body()
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var large := _picture(_kept().large(p), 425)
+	large.custom_minimum_size.x = 354.0
+	large.set_meta("side", 425.0)
+	large.mouse_filter = Control.MOUSE_FILTER_STOP
+	large.gui_input.connect(_swipe.bind(p))
+	body.add_child(large)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(_arrow("left", p, -1))
+	var under := _words(p.under, 17)
+	under.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	under.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(under)
+	row.add_child(_arrow("right", p, 1))
+	body.add_child(row)
+	var send := _answer(_said().send, func() -> void: play.game.postcards.send_plain(p, _tell))
+	Tray.dress(send, true)
+	_column.add_child(send)
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 8)
+	both.add_child(_answer(_said().card, func() -> void:
+		visible = false
+		play.game.postcards.show_card(p, func() -> void: visible = true)))
+	both.add_child(_answer(_said().delete, _delete.bind(p)))
+	_column.add_child(both)
+	_foot("picture:" + p.id, show_kinds)
+
+
+func _those() -> Array:
+	return _kept().all() if side == "all" else _kept().with_friends()
+
+
+## Nothing where there is no more that way, but its room stays, so that the words don't move.
+func _arrow(what: String, p: Dictionary, by: int) -> Control:
+	var next := _beside(p, by)
+	var b := _answer("", func() -> void:
+		if not next.is_empty():
+			show_one(next))
+	b.name = what
+	b.custom_minimum_size = Vector2(48, 48)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.disabled = next.is_empty()
+	b.draw.connect(func() -> void:
+		if not next.is_empty():
+			Glyphs.mark(b, what, b.size * 0.5, 9.0, THREAD, PAGE))
+	return b
+
+
+func _beside(p: Dictionary, by: int) -> Dictionary:
+	var all := _those()
+	var i := all.find(p) + by
+	return all[i] if all.has(p) and i >= 0 and i < all.size() else {}
+
+
+func _swipe(event: InputEvent, p: Dictionary) -> void:
+	if event is InputEventScreenTouch:
+		if not event.pressed and absf(_slid) > FAR_ENOUGH:
+			var next := _beside(p, -1 if _slid > 0.0 else 1)
+			if not next.is_empty():
+				play.game.sound.effect("page", 1.1, 0.6)
+				show_one.call_deferred(next)
+		_slid = 0.0
+	elif event is InputEventScreenDrag:
+		_slid += event.relative.x
+
+
+func _delete(p: Dictionary) -> void:
+	_kept().remove(p)
+	play.game.sound.effect("page", 0.9, 0.7)
+	_clear()
+	_body().add_child(_words(_said().deleted, 26))
+	if p.moment != "" and Album.cards(play.game.sim).any(func(c: Dictionary) -> bool: return Pictures.key_of(play.game.sim, c) == p.moment):
+		_slides.get_child(0).add_child(_words(_said().still_on_page, 18))
+	_column.add_child(_answer(_said().undo, func() -> void:
+		_kept().undo()
+		for back: Dictionary in _kept().all():
+			if back.id == p.id:
+				show_one(back)
+				return
+		show_kinds()))
+	_foot("deleted", show_kinds)

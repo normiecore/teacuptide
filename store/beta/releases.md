@@ -12,6 +12,7 @@ page is not about it.
 
 ## Next build
 
+- There is a camera in the satchel now, and every picture you take is kept. Pictures with friends have a page of their own.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - Speech bubbles hold still.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
