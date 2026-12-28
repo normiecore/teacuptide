@@ -56,6 +56,8 @@ var _things_out: Array[int] = []  ## The same for furniture and plants.
 var _how := {}  ## How a thing is looked at, if it is one. See look_at_thing.
 var _stays := Callable()
 var _clear: ClearSide
+var _way: ClearWay
+var _desk: Node3D  ## Stands where somebody works. See work_at.
 var _tilt := 0.0  ## How steeply it looks down on them.
 var _shy := false  ## They won't talk, and look away.
 var _melted := false  ## It melted there, so it melts back.
@@ -65,6 +67,7 @@ var _looked := false  ## Whether that has been seen to since the view came in.
 func _init(main: Node) -> void:
 	game = main
 	_clear = ClearSide.new(main)
+	_way = ClearWay.new(main)
 
 
 func is_on() -> bool:
@@ -169,8 +172,41 @@ func _offer(called: String, about: Dictionary) -> void:
 		game.hud.open_choice(called, options + [["Goodbye", game.hud.close]], game.hud.close)
 
 
+## Work seen by whoever does it: from where they stand or sit, and they aren't in the picture. `at` is the middle of it, in the
+## world, and `thing` the node it is done at. `how` as for look_at_thing. Without `front` it is seen from `from`, where they are.
+## It can be called again for the next piece of work at the same place. Everything that is done by hand up close uses this.
+func work_at(thing: Node3D, at: Vector3, from: Vector3, how: Dictionary, stays: Callable) -> void:
+	if is_instance_valid(_desk):
+		_desk.queue_free()
+	_desk = Node3D.new()
+	thing.get_parent().add_child(_desk)
+	_desk.global_position = at
+	var full := {"front": atan2(from.x - at.x, from.z - at.z), "low": 0.5, "first": true, "plain": true, "floor": thing.global_position.y}
+	full.merge(how, true)
+	look_at_thing(_desk, Vector3.ZERO, full, stays)
+
+
+## Whether that is still what the view is of. It isn't once somebody has been called away.
+func is_at_work() -> bool:
+	return has_view() and is_instance_valid(_desk) and node == _desk
+
+
+## Which way it is seen from: how far round, in the space of `inside`.
+func side_of(inside: Node3D) -> float:
+	return wrapf(_yaw - inside.global_rotation.y, -PI, PI)
+
+
+## The work is done. The view goes back at once, and what was left out comes back behind the old picture.
+func stop_work() -> void:
+	if _on and is_instance_valid(_desk) and node == _desk:
+		_end()
+
+
 ## The same view of a thing and not of somebody, for as long as `stays` says so. `node` stands where the thing does and
-## `size` is how large that is. `how` has front, the way it faces or INF for any, pitch, high and low.
+## `size` is how large that is. `how` has front, the way it is seen from (or INF, for from where the player is), pitch, high and low, and perhaps
+## keeps, uids that are part of what is looked at, without, uids that aren't to be seen, floor, how high the ground is there, first,
+## when it is the player who looks, so that they aren't in the picture, and plain, for nothing that looks on from behind.
+## Whatever stands between is left out of it (play/clear_way.gd), and the view never goes into anything that can't be.
 func look_at_thing(whom: Node3D, size: Vector3, how: Dictionary, stays: Callable) -> void:
 	_let_go()
 	node = whom
@@ -292,8 +328,14 @@ func _change_view() -> void:
 func _choose(high: float, distance: float, pitch: float) -> void:
 	_yaw = game.view.global_rotation.y
 	_tilt = pitch
-	if not _how.is_empty():  # A shelf is only of use from in front. What stands there is left out of the picture.
-		_yaw = _how.front if _how.front < INF else _yaw
+	if not _how.is_empty():
+		var front: float = _how.front
+		if front == INF:
+			var off: Vector3 = game.person.global_position - node.global_position
+			front = atan2(off.x, off.z) if Vector2(off.x, off.z).length() > 0.3 else _yaw
+		var way := _clear.nearest(node.global_position + _middle, front, pitch, distance, _how.get("plain", false))
+		_yaw = way[0]
+		_tilt = way[1]
 		return
 	var at := node.global_position + _middle
 	var to: Vector3 = game.person.global_position - at
@@ -334,10 +376,11 @@ func is_in_front(at: Vector3, wide := 0.4, high := 0.5) -> bool:
 	return absf(off.cross(to.normalized())) < _wide * 0.5 * (1.0 - part) + wide * 0.5 and at.y + high > lerpf(foot.y + _tall * 0.3, eye.y, part)
 
 
-## Done behind the old picture, so that nobody is seen to vanish.
-func _leave_out() -> void:
-	_looked = true
-	var about: Array[Node3D] = [game.person]
+## Everybody who might stand in front of a view, without whoever is in `but`.
+func who_is_about(but := []) -> Array[Node3D]:
+	var about: Array[Node3D] = []
+	if game.person not in but:
+		about.append(game.person)
 	if game.shore:
 		about.append_array(game.shore.people.values())
 	for group: Variant in game.wildlife.ashore.values() + [game.wildlife.at_home, game.wildlife.on_ice, game.kin.out]:
@@ -348,7 +391,30 @@ func _leave_out() -> void:
 		if is_instance_valid(group) and group.is_visible_in_tree():
 			for pal: SmallCrabs.Pal in group.pals:
 				about.append(pal.node)
-	if game.shore == null and not game.rooms.on() or not _how.is_empty():
+	return about
+
+
+## The best way to see something that is worked at, as [yaw, pitch]: from `front` or as near to it as can be. See ClearSide.nearest.
+func clearest(at: Vector3, front: float, pitch: float, distance: float) -> Array:
+	return _clear.nearest(at, front, pitch, distance)
+
+
+## Done behind the old picture, so that nobody is seen to vanish.
+func _leave_out() -> void:
+	_looked = true
+	var about := who_is_about()
+	if not _how.is_empty():
+		if _how.get("first", false):
+			game.person.visible = false
+			_left_out.append(game.person)
+		var at := node.global_position + _middle
+		_way.hide(_eye(), at, 2.0 * float(_framed.distance) * tan(deg_to_rad(FOV) * 0.5), _framed.lift, _how.get("floor", node.global_position.y), _how.get("keeps", []), about)
+		for uid: int in _how.get("without", []):
+			if game.home.things.has(uid) and game.home.things[uid].visible:
+				game.home.show_thing(uid, false)
+				_things_out.append(uid)
+		return
+	if game.shore == null and not game.rooms.on():
 		_leave_things_out()
 	for each in about:
 		if not is_instance_valid(each) or not each.visible or _all.any(func(who: Node3D) -> bool: return who == each or each.is_ancestor_of(who)):
@@ -358,13 +424,13 @@ func _leave_out() -> void:
 			_left_out.append(each)
 
 
-## Furniture and plants in front of a shelf, or of somebody in a garden so full that no side is clear. They go by number, because a thing is made afresh whenever it changes.
+## Furniture and plants in front of somebody in a garden so full that no side is clear. They go by number, because a thing is made afresh whenever it changes.
 func _leave_things_out() -> void:
 	var who := {"at": node.global_position + _middle, "tall": _tall, "wide": _wide}
 	for uid: int in game.home.things:
 		var thing: Node3D = game.home.things[uid]
 		var off := thing.global_position.distance_to(node.global_position)
-		if thing.visible and (off > 0.1 and _hides(thing) if not _how.is_empty() else off < _framed.distance + 3.0 and _clear.covers(thing, who, _eye())):  # They may stand right under an arch.
+		if thing.visible and off < _framed.distance + 3.0 and _clear.covers(thing, who, _eye()):  # They may stand right under an arch.
 			game.home.show_thing(uid, false)
 			_things_out.append(uid)
 
@@ -383,6 +449,7 @@ func _bring_back() -> void:
 		if game.home.things.has(uid):
 			game.home.show_thing(uid, true)
 	_things_out.clear()
+	_way.bring_back()
 
 
 ## Whether somebody standing there would be in front of the view: 0 for not at all, up to 1.
@@ -441,7 +508,7 @@ func aims(dt: float) -> bool:
 func step(_dt: float) -> void:
 	if not _on and game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.rooms.on():
 		_clear.learn()
-	if not has_view() and not (_left_out.is_empty() and _things_out.is_empty()) and not game.view.is_leaving():
+	if not has_view() and (_way.is_on() or not (_left_out.is_empty() and _things_out.is_empty())) and not game.view.is_leaving():
 		_bring_back()
 	if not _on:
 		return

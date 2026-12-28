@@ -5,8 +5,7 @@ extends Node
 ## touch, so there is no halfway: stepping back leaves it as it is.
 
 const Models := preload("res://look/models/home/craft.gd")
-const FAR := 2.45  ## Metres from the camera, and how far from above it looks.
-const PITCH := 0.48
+const SEEN := [2.0, 0.48]  ## As in play/home/craft.gd.
 const SMALL := 0.62  ## How large a pot stands on the bench and on a table.
 const LOOKS := 1.0  ## Seconds between two looks at whether there is all it takes.
 const FULL_TURN := 0.012
@@ -123,7 +122,9 @@ func begin(uid: int, pot := {}) -> void:
 		return
 	_bench = at
 	var node := set_of.node_of(at)
-	var side := 0.30 if node.to_local(game.person.global_position).z < 0.35 else PI - 0.30
+	page = ArrangingPage.new(game.hud._safe)
+	set_of._look_at_work(at, node.to_global(Models.BENCH + Vector3(0, -0.02, 0)), SEEN, func() -> bool: return page != null, {"without": [int(pot.uid)]} if not pot.is_empty() else {})
+	var side: float = game.close.side_of(node)
 	_on = Node3D.new()
 	node.add_child(_on)
 	_on.position = Models.BENCH
@@ -133,7 +134,6 @@ func begin(uid: int, pot := {}) -> void:
 	_pot = _part()
 	_stems = _part()
 	_held = _part()
-	page = ArrangingPage.new(game.hud._safe)
 	page.said = game.content.said.craft
 	page.counts = func(id: String) -> int: return Arranging.have(game.sim, id)
 	page.picture = func(id: String) -> Texture2D: return game.hud.thumbs.get("gift:" + id if game.content.plants.has(id) else id)
@@ -157,15 +157,10 @@ func begin(uid: int, pot := {}) -> void:
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	game.hud.show_page(page)
-	game.person.visible = false
-	set_of._come_close(at, node.to_global(Models.BENCH + Vector3(0, -0.02, 0)), FAR, side, PITCH)
-	set_of._clear_the_way(at, Models.BENCH, side)
 	if pot.is_empty():
 		_choose()
 	else:
 		page.swaps = false
-		game.home.show_thing(int(pot.uid), false)
-		set_of._hidden.append(int(pot.uid))
 		_take(pot)
 
 
@@ -231,10 +226,9 @@ func _take(item: Dictionary) -> void:
 
 func _arrange(dt: float) -> void:
 	var node := set_of.node_of(_bench) if not _bench.is_empty() else null
-	if node == null or not is_instance_valid(page) or not is_instance_valid(_on) or game.view.shot != game.rooms.shot() or game.mode != game.Mode.HOME or not _is_there():
+	if node == null or not is_instance_valid(page) or not is_instance_valid(_on) or not game.close.is_at_work() or game.mode != game.Mode.HOME or not _is_there():
 		leave()
 		return
-	set_of._keep_aim(_bench, dt)
 	_on.rotation.y = lerp_angle(_on.rotation.y, _turned, 1.0 - exp(-dt * 14.0))
 	if _fresh:
 		_fresh = false
@@ -347,14 +341,12 @@ func leave() -> void:
 	if is_instance_valid(_on):
 		_on.queue_free()
 	_on = null
-	game.person.visible = true
 	if is_instance_valid(was):
 		was.closing = true
 		was.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		game.hud.show_page(null)
 		was.create_tween().tween_callback(was.queue_free).set_delay(0.3)
-	set_of._show_the_way()
 	game.home.refresh()
 	game.hud.framing = false
 	game.hud.show_dial(game.mode != game.Mode.VISITING)
-	set_of._go_back()
+	game.close.stop_work()
