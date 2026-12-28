@@ -1,5 +1,5 @@
 extends "res://tests/album_test.gd"
-## Pictures of the album, for looking at: the button, the card, the page, and a picture beside the one drawn from its recipe.
+## Pictures of the album, for looking at: the card, the page, and a picture beside the one drawn from its recipe.
 ## Not a test. Run it as tests/housemates_shot.gd says. ONLY=garden, room or beach for one of them.
 
 
@@ -43,11 +43,7 @@ func case_garden() -> void:
 		return
 	await wait(1.0)
 	var p: SmallCrabs.Pal = main.silly.now.pal
-	await tap_at(on_screen(p.middle()))
-	await until(func() -> bool: return not token("photo").is_empty(), "the button", 6.0)
-	await wait(0.5)
-	await shoot("garden_button")
-	await touch_token("photo")
+	hold_up(p.node)
 	await wait(12.0)
 	await shoot("garden_card")
 	await take_it()
@@ -73,7 +69,7 @@ func case_room() -> void:
 	if not await begin("share", 90.0):
 		return
 	await wait(3.0)
-	main.album.open(main.silly.now.one.node)
+	hold_up(main.silly.now.one.node)
 	await wait(12.0)
 	await shoot("room_card")
 	await take_it()
@@ -101,7 +97,7 @@ func case_beach() -> void:
 	print("beach: ", best.id)
 	best.node.get_parent()._do(best, "habit", 60.0)
 	await wait(0.5)
-	main.album.open(best.node)
+	hold_up(best.node)
 	await wait(4.0)
 	for i in 40:
 		if main.album.everybody().any(func(s: Dictionary) -> bool: return s.node == best.node and s.what != ""):

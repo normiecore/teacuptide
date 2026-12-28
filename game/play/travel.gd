@@ -13,6 +13,8 @@ const RISE := 7.0  ## Seconds a landmark takes to come up out of the sea, or to 
 var game: Node
 var seated := false
 var busy := false  ## The crab is answering.
+var further := ""  ## The place they said they are going to, until they are down on its beach: often one behind it.
+var _then := Callable()  ## Called once they stand there.
 var untouched := 0.0  ## Seconds since the last touch.
 var pointing := ""
 var facing_it := false
@@ -280,14 +282,36 @@ func place_at(at: Vector2) -> String:
 
 
 ## Sit down and show it a place in one go.
-func go_and_show(p: String) -> void:
+func go_and_show(p: String, to := "", then := Callable()) -> void:
 	go(func() -> void:
 		_sweep = 0.0
 		game.view.turn = bearing(p)
 		var run := _run
 		await _wait(1.1)
 		if run == _run and seated and not busy and going() == "":
-			_show(p))
+			_show(p, to, then))
+
+
+## Off to any place, from wherever they are: along the coast, down to this beach, or on foot from it. Lists, pages and
+## whatever else names a place all come here. `then` is called once they stand there. Returns false, and does nothing, when
+## it can't be done from where they are: on another beach, or while the crab is walking.
+func go_to_place(to: String, then := Callable()) -> bool:
+	var stop: String = game.content.landing_of(to)
+	if stop == "" or busy or going() != "":
+		return false
+	if game.sim.ashore:
+		if stop != place() or game.mode != game.Mode.SHORE:
+			return false
+		game.ashore.walk_on(to, then)
+	elif stop == place():
+		further = to
+		_then = then
+		game.ashore.go_down()
+	elif seated:
+		_show(stop, to, then)
+	else:
+		go_and_show(stop, to, then)
+	return true
 
 
 ## Walk to the front edge and sit down between its eyes.
@@ -417,19 +441,42 @@ func _here() -> void:
 			_show(place())]], hud.close)
 
 
-## Every place it can be asked for, in words, for whoever doesn't find them by looking along the coast.
+## Every place it can be asked for, in words, for whoever doesn't find them by looking along the coast. Places further in
+## that they have been to lie under the beach they are reached from, the one it is stopped at too.
 func choose() -> void:
 	if busy or not seated or going() != "":
 		return
 	game.sound.play("tap")
 	game.hud.hush()
-	var options := []
-	for p: String in game.sim.can_go():
-		options.append([game.content.name_of(p), func() -> void:
-			game.hud.close()
-			if seated and not busy and going() == "":
-				_show(p)])
-	game.hud.open_choice((game.words.steps.where_to as String).format({"crab": game.crab_name()}), options, game.hud.close)
+	var parts := []
+	var here := [place()] if not _known_behind(place()).is_empty() and game.ashore.can_go() else []
+	for p: String in here + game.sim.can_go():
+		var called: String = game.content.name_of(p)
+		parts.append(game.hud._answer(called if p != place() else (game.words.steps.right_here as String).format({"place": called}), _choose.bind(p)))
+		var behind := _known_behind(p)
+		if not behind.is_empty():
+			parts.append(game.hud.further_in(behind.map(func(b: String) -> Array: return [game.content.name_of(b), _choose.bind(b)])))
+	game.hud.open_list(game.hud._line((game.words.steps.where_to as String).format({"crab": game.crab_name()})), parts, game.hud.close)
+
+
+## Only what they have found by themselves: what is still behind a beach is for them to come upon.
+func _known_behind(landing: String) -> Array:
+	return game.content.further(landing).filter(func(p: String) -> bool: return game.sim.been_to(p))
+
+
+func _choose(to: String) -> void:
+	game.hud.close()
+	if seated:
+		go_to_place(to)
+
+
+## Once they are down on a beach: where they meant to go from there and what comes then, or nothing. Asked once.
+func came_for() -> Array:
+	var to := further
+	var then := _then
+	further = ""
+	_then = Callable()
+	return [to, then] if to != "" and game.content.landing_of(to) == place() else []
 
 
 # --- Showing it a place -------------------------------------------------------------------------------------------
@@ -440,9 +487,12 @@ func _wait(seconds: float) -> void:
 
 
 ## You point. It looks at the place, looks at you, and goes.
-func _show(p: String) -> void:
+## `to` is where they are going from that beach, and `then` what comes once they stand there (go_to_place).
+func _show(p: String, to := "", then := Callable()) -> void:
 	var crab: CrabModel = game.crab
 	busy = true
+	further = to
+	_then = then
 	var run := _run
 	game.hud.hush()
 	_sweep = 0.0

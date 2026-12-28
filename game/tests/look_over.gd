@@ -239,6 +239,8 @@ var PAGES := {
 		var bubble: Bubble = main.hud.open_bubble("Nipper", func() -> Vector2: return main.view.unproject_position(main.nipper.body.position + Vector3(0, 0.9, 0)))
 		bubble.put("We've stopped at a beach. Touch the sand and I will help you down.")
 		bubble.remind(),
+	"where_to": func() -> void: _where_to(1),
+	"where_to_all": func() -> void: _where_to(99),
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
 	"wrap": func() -> void:
 		_fill(99)
@@ -318,6 +320,16 @@ var PAGES := {
 }
 var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+## Sitting between its eyes and asked where to, with this many places seen behind each beach.
+func _where_to(most: int) -> void:
+	for p: String in main.sim.content.places:
+		var landing: String = main.sim.content.landing_of(p)
+		if p == landing or main.sim.content.further(landing).find(p) < most:
+			main.sim.state.places.get_or_add(p, {"spots": [], "refills_utc": 0.0}).visits = 1
+	main.travel._sit()
+	main.travel.choose()
 
 
 func _shut(n: int) -> String:
@@ -522,6 +534,7 @@ func _turn_to(page: String) -> void:
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()
+	main.travel.leave()
 	_as_on_a_phone()
 	for i in 20:
 		await process_frame

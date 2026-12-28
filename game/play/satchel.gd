@@ -34,6 +34,7 @@ const FEW := 3  ## Fewer than this aren't worth a place of their own among what 
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
+var _row := {}  ## What was planted last, and which way the row goes: {id, tile, way}. It ends when the tray is laid out for something else.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var _sought := ""  ## What somebody was sent here for, by its id.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
@@ -132,6 +133,7 @@ func open(what_for := "", show := "") -> void:
 	only = ""
 	many = 1
 	into = -1
+	_row = {}
 	_chosen = ""
 	_chosen_at = INF
 	if mode == "" and Patterns.waits(game.content.objects.get(show, {})):  # Something learnt later lies with its own kind.
@@ -874,7 +876,7 @@ func _do() -> void:
 				game.furniture.sets[game.content.objects[item.id].set].ashore(item)
 				return
 		return
-	_used(thing)
+	used(thing)
 	if thing.kind == "dish":
 		_touching = false
 		game.cooking.eat(thing.id)
@@ -891,6 +893,10 @@ func _do() -> void:
 	if thing.has("key"):
 		game.sim.pick_stored(thing.key)
 	_touching = false
+	if thing.kind in ["seed", "potted"]:  # The tray stays for the next (planted).
+		if game.hands.take_out(thing.kind, thing.id):
+			game.arrange.put_near(into)
+		return
 	if thing.kind == "gift":
 		cloth.open = false
 		game.hands.hold_out(thing.id)
@@ -904,6 +910,53 @@ func _do() -> void:
 			game.arrange.put_near(into)
 		if others > 0:
 			game.hud.say(game.words.satchel.others % others, 5.0)
+
+
+## Something out of the satchel is in the ground. The tray is there for the next one, low, with the same seed chosen or the
+## one after it, until there are no more or the pot it was opened for is full. Not on the first visit, when a home has one.
+func planted(kind: String, plant: Dictionary) -> void:
+	var cloth: Cloth = game.hud.cloth
+	var tile := Sim.tile_of(plant)
+	var began: bool = _row.get("id", "") == plant.id and _row.tile + _row.way == tile
+	_row = {"id": plant.id, "tile": tile, "way": game.arrange.row_on(plant, _row.way if began else Vector2i.ZERO)}
+	var pot: Dictionary = game.sim.by_uid(into)
+	var full: bool = not pot.is_empty() and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).all(func(t: Vector2i) -> bool: return not game.sim.plant_at(t).is_empty())
+	if full or not game.uses.has_to_plant() or game.sim.is_first_visit() or mode != "":
+		cloth.open = false
+		return
+	var row := _row
+	var of := only
+	var pots := into
+	var before := maxi(0, cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == plant.id))
+	var was_open := cloth.open
+	var slid := cloth.slide
+	if not was_open:
+		open("", "%s:%s" % [kind, plant.id])
+		if not cloth.open:
+			return
+	only = of
+	into = pots
+	_row = row
+	_lay_out()
+	var things: Array = cloth.things
+	var at := things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == plant.id)
+	if at < 0:  # That was the last of them. The next that could be planted, on from where it lay.
+		for i in things.size():
+			var j := (before + i) % things.size()
+			if things[j].kind in ["seed", "potted"]:
+				at = j
+				break
+	_chosen = _key(things[at]) if at >= 0 else ""
+	_chosen_at = game.time()  # Touching it again plants another, like the button.
+	_offer()
+	cloth.begin(0)
+	if at >= 0:
+		cloth.slide = clampf(slid if was_open and at * Cloth.each() >= slid and (at + 1) * Cloth.each() <= slid + cloth.size.x - 20.0 else (at - 1) * Cloth.each(), 0.0, cloth.widest())
+
+
+## Where the next of these goes, on in the row that was begun, or nowhere in particular.
+func next_bed(id: String) -> Variant:
+	return _row.tile + _row.way if _row.get("id", "") == id and _row.way != Vector2i.ZERO else null
 
 
 ## How many plumes and fronds would make up the long grass that this is short of, if that is all it is short of. Otherwise 0.
@@ -942,7 +995,7 @@ func _do_with_rod() -> void:
 		game.hud.say(game.words.fishing.no_water, 4.0)
 
 
-func _used(thing: Dictionary) -> void:
+func used(thing: Dictionary) -> void:
 	Handy.used(game.sim, thing.kind, thing.id)
 	if thing.kind != "made":
 		Recent.note(game.sim, thing.kind, thing.id)
@@ -1101,7 +1154,26 @@ func add_seed(id: String) -> void:
 func add_potted(id: String) -> void:
 	var many := MakeSpace.potted(game.sim, id)
 	var grown: bool = game.sim.is_grown(MakeSpace.next_potted(game.sim, id))
-	_add("potted", id, game.hud.thumbs.get(("gift:" if grown else "seed:") + id), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, game.content.name_of(id))
+	_add("potted", id, _dug_up(id, grown), ("grown" if grown else "growing") if many == 1 else "%d plants" % many, game.content.name_of(id))
+
+
+## A plant with its earth as it stood there, half grown or grown, so that it can't be taken for a seed or for what it bears.
+func _dug_up(id: String, grown: bool) -> Texture2D:
+	var pictures: Dictionary = game.hud.thumbs
+	var key := ("plant:" if grown else "young:") + id
+	if not pictures.has(key) and not pictures.is_empty():
+		_paint_plant(id, grown, key)
+	return pictures.get(key)
+
+
+func _paint_plant(id: String, grown: bool, key: String) -> void:
+	if grown:
+		await Thumbs.add_plant(game.hud.thumbs, game.look, self, id)
+	else:
+		await Thumbs.add(game.hud.thumbs, game.look, self, key, Thumbs.young_job(id), null)
+	for each: Dictionary in game.hud.cloth.things:
+		if each.kind == "potted" and each.id == id:
+			each.picture = game.hud.thumbs.get(key)
 
 
 func add_gift(id: String) -> void:
@@ -1133,7 +1205,10 @@ func face_of(kind: String, id: String, dye := "") -> Array:
 		"gift":
 			picture = pictures.get("gift:" + id)
 			called = Sayings.capital(game.content.plants.get(id, {}).get("gift", "something"))
-		"seed", "potted": picture = pictures.get("seed:" + id)
+		"seed": picture = pictures.get("seed:" + id)
+		"potted":
+			var plant := MakeSpace.next_potted(game.sim, id)  # None, when it comes from a friend or has just been given.
+			picture = _dug_up(id, not plant.is_empty() and game.sim.is_grown(plant))
 		"dish":
 			picture = game.cooking.picture(id)
 			called = Kitchen.about(id).name
@@ -1383,12 +1458,43 @@ func _keep_height() -> void:
 		game._keep_option("bag", cloth.pull.rows())
 
 
-## In the rows a finger slides them. One that rests on a thing gets it loose, and can then pull it out.
+## A finger that rests on a thing gets it loose. What goes to a place at home is in the hand at once, and the tray is out of
+## the way until it is let go. Let go where it was held, it is back in the tray, which is there again (Hands.let_go).
+## Anything else can be pulled out of the rows then, which a finger slides otherwise.
 func _loosen() -> void:
 	var cloth: Cloth = game.hud.cloth
-	if _touching and cloth.open and cloth.spread and _pull >= 0 and not _moved and not cloth.lifted and game.time() - _since > LIFT:
+	if not _touching or not cloth.open or _pull < 0 or _moved or cloth.lifted or game.time() - _since <= LIFT:
+		return
+	var thing: Dictionary = cloth.things[_pull] if _pull < cloth.things.size() else {}
+	if _can_carry(thing):
+		var back := {"mode": mode, "only": only, "into": into, "show": _key(thing), "thing": thing}
+		var index := _pull
+		_hold_nothing()
+		_let_go()
+		_touching = true
+		_pull_out(thing, index, true)
+		if game.hands.busy():
+			game.hands.carrying.tray = back
+	elif cloth.spread:
 		cloth.lifted = true
 		game.buzz(0.2)
+
+
+func _can_carry(thing: Dictionary) -> bool:
+	return mode in ["", "making"] and thing.get("kind", "") in ["seed", "potted", "stored", "made", "gift", "dish", "keepsake"] and thing.get("short", "") == "" \
+			and game.mode == game.Mode.HOME and not game.together.away.on()
+
+
+## It was held for a moment and let go where it lay, so the tray is as it was.
+func come_back(was: Dictionary) -> void:
+	open(was.mode, was.show)
+	if not game.hud.cloth.open:
+		return
+	if was.only != "":
+		only = was.only
+		_lay_out()
+		_offer()
+	into = was.into
 
 
 func _roll_up() -> void:
@@ -1503,7 +1609,8 @@ func _say_short(thing: Dictionary) -> void:
 	game.hud.say(("That still needs %s. %s" % [thing.short.trim_suffix(" more"), where_from(kind) if known else game.words.home.wool if kind == Tailoring.WOOL else ""]).strip_edges() + (or_else(thing.id) if thing.kind in ["made", "sew"] else ""), 7.0 if known else 4.0)
 
 
-func _pull_out(thing: Dictionary, index: int) -> void:
+## `held` is for what may still be let go where it lay, and then hasn't been used.
+func _pull_out(thing: Dictionary, index: int, held := false) -> void:
 	if mode == "scarves":  # Nothing there is carried off. It says why itself, if something can't be done.
 		_choose(thing, index)
 		return
@@ -1531,8 +1638,10 @@ func _pull_out(thing: Dictionary, index: int) -> void:
 	if thing.has("key"):
 		game.sim.pick_stored(thing.key)
 	if game.hands.take_out(thing.kind, thing.id):
-		_used(thing)
+		if not held:
+			used(thing)
 		_touching = false
+		game.hud.cloth.touched = false  # The finger is on what it carries now.
 		game.hud.cloth.open = false
 		tell_bare(thing, 0)  # It is in the satchel now, and goes back to what it was made of if it isn't put down.
 

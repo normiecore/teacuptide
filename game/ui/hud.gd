@@ -65,7 +65,6 @@ var _pull_from := Vector2.INF  ## Where a finger went down on that tray.
 var _pull_finger := -1
 var _catch := Control.new()  ## Takes touches while a sheet of words is open.
 var _outside := Callable()
-var beside_bubble := Callable()  ## (at): whether a touch while somebody is talking was for a button beside them (play/album.gd).
 var player_head := func() -> Rect2: return Rect2()  ## Where that is on the screen, or nothing.
 var _goal_laid := []  ## What _goal_wide was worked out for.
 var _goal_wide := 0.0
@@ -189,8 +188,6 @@ func lay_over_cloth(what: Control) -> void:
 
 func _touch_outside(sheet: int) -> void:
 	if _sheet and _sheet.get_instance_id() == sheet and _outside.is_valid():
-		if has_bubble() and beside_bubble.is_valid() and beside_bubble.call(touched_at):
-			return
 		_outside.call()
 
 
@@ -836,9 +833,42 @@ func _side_by_side(parts: Array, columns: int) -> GridContainer:
 	return g
 
 
+## Answers that belong to the one above them, such as the places behind a beach: set in, smaller, two beside each other.
+func further_in(options: Array) -> Control:
+	var in_ := MarginContainer.new()
+	in_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	in_.add_theme_constant_override("margin_left", 34)
+	var row := _side_by_side(options.map(func(o: Array) -> Button:
+		var b := _answer(o[0], o[1], 18)
+		b.custom_minimum_size.y = 44
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return b), mini(options.size(), 2))
+	row.draw.connect(func() -> void:  # It hangs on the one above.
+		var y := row.size.y * 0.5
+		row.draw_polyline([Vector2(-17, -7), Vector2(-17, y), Vector2(-6, y)], Color(THREAD, 0.55), 2.0, true))
+	in_.add_child(row)
+	return in_
+
+
 ## A sheet made by somebody else out of the pieces above.
 func open_parts(parts: Array, outside := Callable()) -> void:
 	_open(parts, outside)
+
+
+## A question over answers of which there may be any number. Once they would take up most of the screen, they slide under it.
+func open_list(title: Control, rows: Array, outside := Callable()) -> void:
+	_open([title] + rows, outside)
+	var sheet := _sheet
+	await get_tree().process_frame  # Only then is it known which words take two lines.
+	var most := _root.get_viewport_rect().size.y * Cloth.HIGHEST - _safe.y - 14.0
+	if not is_instance_valid(sheet) or sheet != _sheet or sheet.size.y <= most:
+		return
+	for row: Control in rows:
+		sheet.remove_child(row)
+	sheet.add_child(many(rows, 1, most - title.size.y - 7.0))
+	for b: Button in sheet.find_children("*", "Button", true, false):
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+	_place_sheet()
 
 
 ## Many answers in little room: they slide under the finger.
