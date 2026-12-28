@@ -2,19 +2,26 @@ extends RefCounted
 ## Planters, and what brings flowers, water, birds and bees into a garden. See FurnitureModels for what these constants mean.
 
 const HEIGHT := {"trough": 0.55, "barrow": 0.62, "rain_barrel": 0.95, "bird_bath": 0.86, "trellis": 1.52, "scarecrow": 1.74, "beehive": 1.06, "leaf_heap": 0.72,
-	"flower_stand": 0.96, "stone_planter": 0.50, "glasshouse_frame": 0.68}
+	"flower_stand": 0.96, "stone_planter": 0.50, "glasshouse_frame": 0.68,
+	"small_garden_bed": 0.30, "garden_bed": 0.30, "long_garden_bed": 0.30, "corner_garden_bed": 0.30, "large_garden_bed": 0.30}
 const UNDER := {"trough": [1.55, 0.58, 0.78], "barrow": [1.10, 0.50, 0.70], "rain_barrel": [0.52, 0.50, 0.82], "bird_bath": [0.40, 0.40, 0.80],
 	"trellis": [0.56, 0.30, 0.70], "scarecrow": [0.34, 0.32, 0.72], "beehive": [0.46, 0.44, 0.74], "leaf_heap": [0.54, 0.52, 0.80], "flower_stand": [0.56, 0.52, 0.76],
-	"stone_planter": [1.06, 1.06, 0.78], "glasshouse_frame": [1.10, 0.56, 0.80]}
+	"stone_planter": [1.06, 1.06, 0.78], "glasshouse_frame": [1.10, 0.56, 0.80],
+	"small_garden_bed": [1.05, 0.55, 0.72], "garden_bed": [1.05, 1.05, 0.72], "long_garden_bed": [2.05, 0.55, 0.72], "corner_garden_bed": [1.05, 1.05, 0.40], "large_garden_bed": [2.05, 1.05, 0.72]}
 const MATTER := {"trough": "wood", "barrow": "wood", "rain_barrel": "wood", "bird_bath": "stone", "trellis": "wood", "scarecrow": "cloth", "beehive": "wood", "leaf_heap": "wood",
-	"flower_stand": "wood", "stone_planter": "stone", "glasshouse_frame": "wood"}
-const SOIL := {"trough": 0.38, "barrow": 0.46, "stone_planter": 0.36, "glasshouse_frame": 0.24}
+	"flower_stand": "wood", "stone_planter": "stone", "glasshouse_frame": "wood", "small_garden_bed": "wood", "garden_bed": "wood", "long_garden_bed": "wood", "corner_garden_bed": "wood", "large_garden_bed": "wood"}
+const SOIL := {"trough": 0.38, "barrow": 0.46, "stone_planter": 0.36, "glasshouse_frame": 0.24, "small_garden_bed": 0.21, "garden_bed": 0.21, "long_garden_bed": 0.21, "corner_garden_bed": 0.21, "large_garden_bed": 0.21}
 ## Planters are touched along their front, so that a small plant in one can still be touched itself.
 const TOUCH := {
 	"trough": [Vector3(-1.0, 0.18, 0.46), Vector3(0, 0.18, 0.46), Vector3(1.0, 0.18, 0.46), Vector3(-1.0, 0.18, -0.46), Vector3(0, 0.18, -0.46), Vector3(1.0, 0.18, -0.46)],
 	"barrow": [Vector3(-0.5, 0.26, 0.42), Vector3(0.5, 0.26, 0.42), Vector3(-0.5, 0.26, -0.42), Vector3(0.5, 0.26, -0.42)],
 	"stone_planter": [Vector3(0, 0.2, 0.93), Vector3(0, 0.2, -0.93), Vector3(0.93, 0.2, 0), Vector3(-0.93, 0.2, 0), Vector3(0.66, 0.2, 0.66), Vector3(-0.66, 0.2, 0.66)],
 	"glasshouse_frame": [Vector3(-0.5, 0.18, 0.44), Vector3(0.5, 0.18, 0.44), Vector3(0, 0.5, 0), Vector3(-0.5, 0.35, -0.44), Vector3(0.5, 0.35, -0.44)],
+	"small_garden_bed": [Vector3(-0.5, 0.16, 0.44), Vector3(0.5, 0.16, 0.44), Vector3(-0.5, 0.16, -0.44), Vector3(0.5, 0.16, -0.44)],
+	"garden_bed": [Vector3(-0.5, 0.16, 0.94), Vector3(0.5, 0.16, 0.94), Vector3(-0.5, 0.16, -0.94), Vector3(0.5, 0.16, -0.94), Vector3(0.94, 0.16, -0.5), Vector3(-0.94, 0.16, -0.5), Vector3(-0.94, 0.16, 0.5), Vector3(0.94, 0.16, 0.5)],
+	"long_garden_bed": [Vector3(-1.5, 0.16, 0.44), Vector3(-0.5, 0.16, 0.44), Vector3(0.5, 0.16, 0.44), Vector3(1.5, 0.16, 0.44), Vector3(-1.5, 0.16, -0.44), Vector3(-0.5, 0.16, -0.44), Vector3(0.5, 0.16, -0.44), Vector3(1.5, 0.16, -0.44)],
+	"corner_garden_bed": [Vector3(-0.5, 0.16, 0.94), Vector3(0.5, 0.16, 0.05), Vector3(-0.5, 0.16, -0.94), Vector3(0.5, 0.16, -0.94), Vector3(0.94, 0.16, -0.5), Vector3(-0.94, 0.16, -0.5), Vector3(-0.94, 0.16, 0.5)],
+	"large_garden_bed": [Vector3(-1.5, 0.16, 0.94), Vector3(-0.5, 0.16, 0.94), Vector3(0.5, 0.16, 0.94), Vector3(1.5, 0.16, 0.94), Vector3(-1.5, 0.16, -0.94), Vector3(-0.5, 0.16, -0.94), Vector3(0.5, 0.16, -0.94), Vector3(1.5, 0.16, -0.94), Vector3(1.94, 0.16, -0.5), Vector3(-1.94, 0.16, -0.5), Vector3(-1.94, 0.16, 0.5), Vector3(1.94, 0.16, 0.5)],
 	"scarecrow": [Vector3(0, 1.40, 0), Vector3(0, 0.85, 0)],
 	"trellis": [Vector3(0, 0.45, 0), Vector3(0, 1.05, 0)],
 	"flower_stand": [Vector3(0, 0.35, 0.25), Vector3(0, 0.75, -0.05), Vector3(0, 1.05, -0.25)],
@@ -141,6 +148,65 @@ static func _trough(m: MeshKit) -> void:
 		m.blade(Vector3(1.12, 0.58, 0.42), Vector3(cos(a) * 0.09, 0.09, sin(a) * 0.04), 0.045, MOSS, Color("b5d47a"), 0.2, 0.01)
 	for p: Vector3 in [Vector3(-0.62, 0.13, 0.42), Vector3(-0.44, 0.10, 0.385), Vector3(-0.54, 0.22, 0.455)]:
 		m.ball(p, Vector3(0.085, 0.045, 0.035), m.vary(MOSS, 0.04), 8, 5)
+
+
+const IN_BED := 0.74  ## How large a plant is drawn in a garden bed, where two stand on a tile.
+
+
+static func room(thing: Dictionary) -> Vector2:
+	return Vector2(SOIL.get(thing.id, 0.36), IN_BED if thing.id.ends_with("garden_bed") else 1.0)
+
+
+static func _small_garden_bed(m: MeshKit) -> void:
+	_bed(m, [Rect2(-1, -0.5, 2, 1)])
+
+
+static func _garden_bed(m: MeshKit) -> void:
+	_bed(m, [Rect2(-1, -1, 2, 2)])
+
+
+static func _long_garden_bed(m: MeshKit) -> void:
+	_bed(m, [Rect2(-2, -0.5, 4, 1)])
+
+
+static func _corner_garden_bed(m: MeshKit) -> void:
+	_bed(m, [Rect2(-1, -1, 2, 1), Rect2(-1, 0, 1, 1)])
+
+
+static func _large_garden_bed(m: MeshKit) -> void:
+	_bed(m, [Rect2(-2, -1, 4, 2)])
+
+
+## Boards on edge between short round posts, with raked earth in between. The second of two pieces lies in front of the
+## first, along its left end.
+static func _bed(m: MeshKit, over: Array) -> void:
+	const IN := 0.055  ## How far inside its tiles the boards stand.
+	var back: Rect2 = over[0].grow(-IN)
+	var points := [back.position, Vector2(back.end.x, back.position.y), back.end, Vector2(back.position.x, back.end.y)]
+	if over.size() > 1:
+		var front: Rect2 = over[1].grow(-IN)
+		points = [back.position, Vector2(back.end.x, back.position.y), back.end, Vector2(front.end.x, back.end.y), front.end, Vector2(front.position.x, front.end.y)]
+	for i in over.size():
+		m.part(1 + i, "dig")
+		var r: Rect2 = over[i].grow(-IN)
+		if i > 0:
+			r = Rect2(r.position.x, back.end.y, r.size.x, r.end.y - back.end.y)
+		var rows := roundi(r.size.y * 4.0) * 2
+		m.surf(maxi(4, roundi(r.size.x * 4.0)), rows, func(u: float, v: float) -> Vector3:
+			var p := r.position + Vector2(u, v) * r.size
+			return Vector3(p.x, 0.205 + 0.014 * cos((p.y + 0.25) * TAU * 2.0) + 0.006 * sin(p.x * 9.0 + p.y * 5.0), p.y),
+			func(_u: float, v: float, _p: Vector3) -> Color: return SOIL_COLOR.lightened(0.05) if roundi(v * rows) % 2 == 0 else SOIL_COLOR.darkened(0.08), false, false)
+	var wood := [Color("c39a68"), Color("b98d5b"), Color("caa473")]
+	for i in points.size():
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[(i + 1) % points.size()]
+		var out := (b - a).normalized().rotated(-PI * 0.5)
+		m.part(3 + i, "lay")
+		HomeKit.plank(m, Vector3(a.x, 0.135, a.y), Vector3(b.x, 0.135, b.y), 0.25, 0.05, m.vary(wood[i % 3], 0.03), Vector3(out.x, 0, out.y))
+	for i in points.size():
+		var at: Vector2 = points[i]
+		m.part(9 + i / 2, "post")
+		HomeKit.turned(m, Vector3(at.x, 0, at.y), [[0.0, 0.062], [0.25, 0.060], [0.275, 0.070], [0.295, 0.060], [0.305, 0.0]], HomeKit.DARK_WOOD.lightened(0.12), 10)
 
 
 ## An old wheelbarrow with one more job in it.

@@ -876,7 +876,7 @@ func planted(kind: String, plant: Dictionary) -> void:
 	var began: bool = _row.get("id", "") == plant.id and _row.tile + _row.way == tile
 	_row = {"id": plant.id, "tile": tile, "way": game.arrange.row_on(plant, _row.way if began else Vector2i.ZERO)}
 	var pot: Dictionary = game.sim.by_uid(into)
-	var full: bool = not pot.is_empty() and game.sim.cells(pot.id, Sim.tile_of(pot), int(pot.turn)).all(func(t: Vector2i) -> bool: return not game.sim.plant_at(t).is_empty())
+	var full: bool = not pot.is_empty() and not GardenBed.has_room(game.sim, pot)
 	if full or not game.uses.has_to_plant() or game.sim.is_first_visit() or mode != "":
 		cloth.open = false
 		return
@@ -912,6 +912,12 @@ func planted(kind: String, plant: Dictionary) -> void:
 
 ## Where the next of these goes, on in the row that was begun, or nowhere in particular.
 func next_bed(id: String) -> Variant:
+	var bed: Dictionary = game.sim.item_at(_row.tile) if _row.get("id", "") == id else {}
+	if GardenBed.is_one(game.content, bed.get("id", "")):  # It fills from there on.
+		for tile: Vector2i in [_row.tile] + UnderGlass.beds(game.sim, bed):
+			if game.sim.can_plant(tile, -1, id):
+				return tile
+		return null
 	return _row.tile + _row.way if _row.get("id", "") == id and _row.way != Vector2i.ZERO else null
 
 

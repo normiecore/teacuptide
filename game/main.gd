@@ -1527,12 +1527,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var ready := thing
 	if not _is_ready(ready) and tile != null and not UnderGlass.is_overhead(sim, tile):  # The ground under a pot that hangs is only ground.
-		ready = sim.plant_at(tile)
+		var grows: Array = sim.plants_at(tile)
+		ready = {} if grows.is_empty() or grows.any(func(p: Dictionary) -> bool: return p == thing) else grows[maxi(0, grows.find_custom(_is_ready))]
 		if _is_ready(ready) and thing != sim.item_at(tile) and is_hidden(ready):  # Not from behind a house.
 			ready = {}
 	if not _is_ready(ready) and thing.get("id") == "pot":
 		ready = sim.plant_at(Sim.tile_of(thing))  # What grows in a pot is meant by a touch on the pot.
-	if not _is_ready(ready) or tile != null and ready == thing and sim.plant_at(tile) != ready and crabs.is_touched(at, hands.gap_to_thing):
+	if not _is_ready(ready) or tile != null and ready == thing and ready not in sim.plants_at(tile) and crabs.is_touched(at, hands.gap_to_thing):
 		ready = {}
 	# A touch on something being put together or planted lends a hand.
 	if not thing.is_empty() and (ready.is_empty() or ready == thing) and chores.help(int(thing.uid)):

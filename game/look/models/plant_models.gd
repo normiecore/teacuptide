@@ -15,6 +15,17 @@ static func body(id: String, stage: int, dry := false) -> ArrayMesh:
 	return _mesh(id, stage, false, dry)
 
 
+## The same for one of two on a square of a garden bed, where the earth it stands in must end at the boards.
+static func in_a_bed(id: String, stage: int, dry := false) -> ArrayMesh:
+	var key := "%s %d %s bed" % [id, stage, dry]
+	if not _made.has(key):
+		_made[key] = Better.moved(body(id, stage, dry), func(points: PackedVector3Array, colors: PackedColorArray) -> void:
+			for i in points.size():
+				if points[i].y < 0.07 and _is_soil(colors[i], DRY if dry else WET):
+					points[i] *= Vector3(0.5, 1.0, 0.5))
+	return _made[key]
+
+
 static func gift(id: String) -> ArrayMesh:
 	return _mesh(id, 2, true)
 
@@ -107,9 +118,9 @@ static func without_soil(parts: Array) -> Array:
 	return [arrays, simpler]
 
 
-static func _is_soil(c: Color) -> bool:
-	var k := c.v / WET.v
-	return absf(c.g - WET.g * k) < 0.012 and absf(c.b - WET.b * k) < 0.012 and absf(c.r - WET.r * k) < 0.012
+static func _is_soil(c: Color, like := WET) -> bool:
+	var k := c.v / like.v
+	return absf(c.g - like.g * k) < 0.012 and absf(c.b - like.b * k) < 0.012 and absf(c.r - like.r * k) < 0.012
 
 
 ## Sculpted beds are WET, lighter or darker, and nothing else in a plant is that brown.
