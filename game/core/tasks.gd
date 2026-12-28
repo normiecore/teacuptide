@@ -412,10 +412,15 @@ static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
 	if sim.seen("made") and not room.is_empty():
-		_add(out, "terrace", HOME, "make", words.guide.terrace.goal, [_step(words.mind.room, false, "terrace", int(room.have), int(room.need))], {"note": words.mind.terrace.format({"where": room.where})})
+		_add(out, "terrace", HOME, "go", words.guide[room.id].goal, [_step(words.mind.beaches, false, room.id, int(room.have), int(room.need)) if int(room.need) > 0 else _step(words.mind.crab_walks, false)],
+			{"note": words.mind[room.id].format({"where": room.where})})
+	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
+		_add(out, "crust", HOME, "try", words.guide.crust.goal, [_step(words.mind.crust, false, "crust")], {"note": words.mind.under.format({"where": sim.content.terraces[OldCrust.next(sim)].where})})
+	elif Ledge.is_budding(sim.state):
+		_add(out, "new_shell", HOME, "try", words.guide.new_shell.goal, [_step(words.mind.side, false, "new_shell")], {"note": words.mind.buds})
 	var ledge := Ledge.at(sim.state)
 	if ledge != "" and sim.state.ledge.seen:
-		var takes: Dictionary = sim.content.terraces[ledge].opens.wants
+		var takes := Ledge.price(sim)
 		var laid := []
 		for m: String in takes:
 			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))

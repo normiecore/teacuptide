@@ -350,6 +350,8 @@ func marked_in(one: Somebody) -> Dictionary:
 			out.get_or_add(mark, []).append(where)
 	for item: Dictionary in Rooms.items(s):
 		add.call(item, "stands with " + one.id)
+		for part: Dictionary in Layered.parts(item):
+			add.call(part, "built into something of " + one.id)
 		for held: Variant in Holds.on(item):
 			if held is Dictionary and held.get("item") is Dictionary:
 				add.call(held.item, "in a cupboard of " + one.id)
@@ -359,6 +361,8 @@ func marked_in(one: Somebody) -> Dictionary:
 					add.call(line, "in a parcel of " + one.id)
 	for item: Dictionary in s.state.bag.stored_items:
 		add.call(item, "in the satchel of " + one.id)
+		for part: Dictionary in Layered.parts(item):
+			add.call(part, "built into something in the satchel of " + one.id)
 	for piece: Dictionary in s.state.friends.get("on_way", []):
 		add.call(piece.get("item", {}), "on its way from " + one.id)
 	for pal: Dictionary in Visits.pals(s):

@@ -147,6 +147,7 @@ func said() -> void:
 
 func seen() -> void:
 	var sim: Sim = main.sim
+	sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]  # Room for two side by side.
 	var free: Array = []
 	for x in range(-4, 6):
 		for y in range(-4, 6):

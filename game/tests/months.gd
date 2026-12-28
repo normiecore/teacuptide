@@ -290,6 +290,10 @@ func day_of(light: String, n: int) -> void:
 		down(light, busy)
 	if likes("people") and n % 6 == 5:
 		a_friend(n)
+	if OldCrust.clear(sim, OldCrust.next(sim), t):
+		print("CRUST visit %d: %d terraces" % [n, sim.state.home.terraces.size()])
+	if Ledge.is_budding(sim.state):  # Whichever side they fancy.
+		Ledge.choose(sim, pick(Ledge.sides(sim)), t - Ledge.GROWS)
 	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.
 		sim.state.ledge.seen = true
 		var went := Ledge.give(sim, t)

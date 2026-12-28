@@ -531,7 +531,7 @@ func case_words_wait_for_a_talk() -> void:
 	check(main.hud._said.modulate.a == 0.0, "not under the talk")
 	main.hud.close()
 	await wait(1.0)
-	check("crust" in main.hud.toast_text() and main.hud._said.modulate.a == 1.0, "afterwards: %s" % main.hud.toast_text())
+	check("More garden" in main.hud.toast_text() and main.hud._said.modulate.a == 1.0, "afterwards: %s" % main.hud.toast_text())
 	await wait(9.0)
 	check("crust" not in main.hud.toast_text(), "and not for ever")
 

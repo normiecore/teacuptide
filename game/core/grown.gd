@@ -1,22 +1,21 @@
 class_name Grown
 extends RefCounted
-## How far the giant crab has grown. As it came from its egg it carries three terraces. When a garden is well past full its
-## shell grows, behind and beside, and there is ground on that: first the back step, then the left shoulder, and with the
-## second swelling the right shoulder and a ledge along each side. Its face, its claws, the ladder, the rod and the barnacle
+## How far the giant crab has grown. As it came from its egg it carries three terraces. As it gets about its shell grows,
+## behind or beside, and there is ground on that: with the first swelling the back step, with the second a shoulder and a
+## ledge along each side. The player picks which comes when. Its face, its claws, the ladder, the rod and the barnacle
 ## stay where they are, and so does every tile there was.
 ##
-## What each terrace takes is in data/content.json. Those from here come one at a time, each as a ledge of bare shell first
-## (core/ledge.gd). Nothing is saved for the shell: it goes by which terraces are open and which is a ledge.
+## These come one at a time, each as a ledge of bare shell first (core/ledge.gd). Nothing is saved for the shell: it goes by which terraces are open and which is a ledge.
 
 const FIRST := "terrace_4"  ## With it comes the first swelling,
-const SECOND := "terrace_5"  ## and with this the second.
+const SECOND := ["terrace_5", "terrace_6", "terrace_7", "terrace_8"]  ## and with any of these the second.
 const GROUND := ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"]
 const FURTHER := [0.0, 7.0, 9.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
 
 
 ## 0 as it always was, 1 and 2.
 static func stage(terraces: Array) -> int:
-	return 2 if SECOND in terraces else 1 if FIRST in terraces else 0
+	return 2 if SECOND.any(func(id: String) -> bool: return id in terraces) else 1 if FIRST in terraces else 0
 
 
 ## The same with the ledge that is there or on its way.
@@ -24,10 +23,11 @@ static func of(terraces: Array, state: Dictionary) -> int:
 	return stage(terraces + [Ledge.at(state)])
 
 
-## How far the shell has come now: 1.4 is almost half way from the first swelling to the second.
+## How far the shell has come now: 1.4 is almost half way from the first swelling to the second. A side that needs the
+## second goes through the first on its way.
 static func amount(terraces: Array, state: Dictionary, now: float) -> float:
 	var out := stage(terraces)
-	return out + Ledge.extent(state, now) if of(terraces, state) > out else float(out)
+	return lerpf(out, of(terraces, state), Ledge.extent(state, now))
 
 
 ## Whether anything stands, lies or grows on ground that older builds don't know. See SaveFile.version_of().
