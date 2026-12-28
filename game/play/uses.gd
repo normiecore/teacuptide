@@ -250,7 +250,7 @@ func _splash(bowl: Dictionary) -> void:
 
 func _shelf(shelf: Dictionary) -> void:
 	game.furniture.sets.show.go_to(shelf, func() -> void:
-		if not holds_any(shelf) and game.sim.state.bag.keepsakes.is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
+		if not holds_any(shelf) and game.sim.state.bag.keepsakes.is_empty() and Plates.at_tray(game.sim).is_empty() and Shelf.pots_in_satchel(game.sim).is_empty():
 			game.stories.say("shelf", 4.0)
 		else:
 			game.shelf.open(shelf))
@@ -380,7 +380,7 @@ func _look_at_table(table: Dictionary) -> void:
 		if game.sim.by_uid(int(table.uid)).is_empty():
 			return
 		var bag: Dictionary = game.sim.state.bag
-		if holds_any(table) or not Shelf.pots_in_satchel(game.sim).is_empty() or not bag.keepsakes.is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
+		if holds_any(table) or not Shelf.pots_in_satchel(game.sim).is_empty() or not bag.keepsakes.is_empty() or not Plates.at_tray(game.sim).is_empty() or not game.sim.state.kitchen.dishes.is_empty() or bag.gifts.values().any(func(n: Variant) -> bool: return int(n) > 0):
 			game.shelf.open(table)
 		else:
 			game.hud.say(game.words.home.table, 3.6))
