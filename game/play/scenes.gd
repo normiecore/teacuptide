@@ -13,6 +13,8 @@ extends Node
 ##   {"wait": seconds}
 ## "meanwhile": true goes on to the next step at once.
 
+signal stepped(id: String, step: int)  ## A scene has come to a step, the first one too. -1 is over, or given up.
+
 const NEAR := 11.0  ## Metres from the first of `with` at which it begins.
 const FAR := 17.0
 const GONE := 4.0  ## Seconds out there before it is given up.
@@ -24,6 +26,7 @@ const TURN := 7.0
 var game: Node
 var now := {}  ## The scene that is on, or {}.
 var _step := -1
+var _keeps := true
 var _left := 0.0  ## Seconds that the step still takes.
 var _waits_for := {}  ## Who has to arrive before the next step.
 var _saying := ""
@@ -119,8 +122,10 @@ func node_of(who: String) -> Node3D:
 # --- Going through it -------------------------------------------------------------------------------------------------
 
 
-## `at` is the step it starts from, for somebody who comes in on one that is already on.
-func begin(s: Dictionary, at := 0) -> void:
+## `at` is the step it starts from, for somebody who comes in on one that is already on. With
+## `keeps` off it is only shown: nothing is noted in the home, whoever's scene it is.
+func begin(s: Dictionary, at := 0, keeps := true) -> void:
+	_keeps = keeps
 	now = s
 	_step = at - 1
 	_left = 0.0
@@ -132,6 +137,7 @@ func begin(s: Dictionary, at := 0) -> void:
 func stop() -> void:
 	if now.is_empty():
 		return
+	stepped.emit(now.id, -1)
 	now = {}
 	_quiet = 0.0
 	if _saying != "" and game.hud.toast_text() == _saying:
@@ -151,10 +157,12 @@ func _next() -> void:
 	_waits_for.clear()
 	_step += 1
 	if _step >= now.steps.size():
-		Scenes.saw(game.sim, now.id)
-		game.save()
+		if _keeps:
+			Scenes.saw(game.sim, now.id)
+			game.save()
 		stop()
 		return
+	stepped.emit(now.id, _step)
 	var s: Dictionary = now.steps[_step]
 	_left = float(s.get("wait", 0.0))
 	var who: String = s.get("who", "")
