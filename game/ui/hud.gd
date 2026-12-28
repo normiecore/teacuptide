@@ -1018,7 +1018,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
 				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17),
 				_answer("Quests: " + ("bottom" if options.get("quests_low", false) else "top"), act.bind("quests_low"), 17),
-				_answer("Quest words: " + ("off" if note.tucked else "on"), act.bind("tucked"), 17)]
+				_answer("Quest line: " + ("picture only" if note.tucked else "in full"), act.bind("tucked"), 17)]
 		links.append(_answer("How to move", act.bind("moving"), 17))
 		links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):

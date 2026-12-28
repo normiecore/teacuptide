@@ -15,7 +15,7 @@
    "steps": [
     {"words": "Make a fire ring", "for": "Somewhere to cook", "done": [{"any": [{"made": "fire_ring"}, {"made": "stove"}, {"made": "bread_oven"}]}], "card": "fire_ring"},
     {"words": "Cook three different things", "for": "Fruit, leaves or roots you've picked", "done": [{"cooked": "any", "n": 3}]},
-    {"words": "Make a clay plate", "for": "To serve it on, at the potter's wheel", "done": [{"made": "clay_plate"}], "card": "potters_wheel", "optional": true}],
+    {"words": "Make a clay plate", "for": "At the potter's wheel, to serve it on", "done": [{"made": "clay_plate"}], "card": "potters_wheel", "optional": true}],
    "ask": ["I've been on sandwiches for some time now.", "If you're ever cooking, do it upwind. I'd like to remember what hot smells like."],
    "again": "No hurry about the cooking. I've a sandwich to be going on with.",
    "thanks": ["I smelled all three. I had a sandwich next to each.", "Have this lantern. I packed it in case the other one got lonely."],

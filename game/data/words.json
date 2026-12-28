@@ -503,13 +503,13 @@
   "field": {"goal": "Turn a row with the old plough", "say": "There's an old plough past the leaning palms, lying where somebody stopped. We could grow whole rows of things out there.", "stuck": "The plough's here, at the far end of the beach. Touch it."},
   "creek": {"goal": "Let the creek into the dunes", "say": "It's sheltered enough down here now. There's a little gate up at the back, with a creek behind it going nowhere in particular.", "stuck": "The little gate is here, at the top of the steps. Touch it."},
   "beds_back": {"goal": "Plant something in the dunes", "say": "We've something that would grow in the dunes. Touch the sand past the gap in the old fence.", "stuck": "The gap in the fence is here, at the back of the beach. Touch the sand past it. There are beds dug there to plant in."},
-  "pool": {"goal": "Find out where the river comes from", "from": "River Mouth", "why": "Nobody at River Mouth can say, and there are flat stones going up beside it.", "say": "See the flat stones by the river? I've never followed them. All this water must come from somewhere.", "stuck": "The flat stones start beside the river.", "plain": "Touch the ground further up the river."},
-  "pool_home": {"goal": "Find out where the river comes from", "from": "River Mouth", "why": "Nobody at River Mouth can say, and there are flat stones going up beside it.", "say": "There are stones leading up beside this river. I've never seen where it starts.", "stuck": "The flat stones start beside the river.", "plain": "Touch the shore, then the ground further up the river."},
-  "fern": {"goal": "Find out what's wrong with the pool", "from": "Olive, at the Green Pool", "why": "Olive keeps the towels ready. In all her years here not one has got wet.", "say": "A pool this warm, and not one wet towel. There's something the matter with it.", "stuck": "There's no wind in here, and one fern keeps moving.", "plain": "Touch the fern that moves."},
-  "olive": {"goal": "Ask why nobody swims in the pool", "from": "The Green Pool", "why": "The pool is warm, the towels are clean, and it's empty.", "say": "Somebody's hung towels up, and there's nobody in the water. That's odd, isn't it?", "stuck": "The woman counting the towels would know.", "plain": "Touch her to say hello."},
-  "pool_again": {"goal": "Ask why nobody swims in the pool", "from": "The Green Pool", "why": "The pool is warm, the towels are clean, and it's empty.", "say": "There's somebody up at the pool, with towels. That's new.", "stuck": "The woman counting the towels would know. She's up at the pool.", "plain": "Touch the ground further up the river, then the woman with the towels.", "go": "Go up to the pool"},
+  "pool": {"goal": "Find out where the river comes from", "from": "River Mouth", "why": "Nobody at River Mouth can say, and there are flat stones going up beside it.", "say": "See the flat stones by the river? I've never followed them.", "stuck": "Follow the flat stones up beside the river.", "plain": "Touch the ground further up the river."},
+  "pool_home": {"goal": "Find out where the river comes from", "from": "River Mouth", "why": "Nobody at River Mouth can say, and there are flat stones going up beside it.", "say": "There are stones leading up beside this river. I've never seen where it starts.", "stuck": "Follow the flat stones up beside the river.", "plain": "Touch the shore, then the ground further up the river."},
+  "fern": {"goal": "Find out what's wrong with the pool", "from": "Olive, at the Green Pool", "why": "Olive keeps the towels ready. In all her years here not one has got wet.", "say": "A pool this warm, and not one wet towel.", "stuck": "There's no wind in here, and one fern keeps moving.", "plain": "Touch the fern that moves."},
+  "olive": {"goal": "Ask why nobody swims in the pool", "from": "The Green Pool", "why": "The pool is warm and the towels are clean.", "say": "Somebody's hung towels up, and there's nobody in the water.", "stuck": "The woman counting the towels would know.", "plain": "Touch the woman with the towels."},
+  "pool_again": {"goal": "Ask why nobody swims in the pool", "from": "The Green Pool", "why": "The pool is warm and the towels are clean.", "say": "There's somebody up at the pool, with towels.", "stuck": "The woman counting the towels would know. She's up at the pool.", "plain": "Touch the ground further up the river, then the woman with the towels.", "go": "Go up to the pool"},
   "frogs": {"goal": "Find out what's wrong with the pool", "from": "Olive, at the Green Pool", "why": "The water behind the fern runs to a stone frog, and the frog spits it on the ground.", "say": "There's water coming out behind the fern, and that stone frog's spitting it at nobody.", "stuck": "Each stone frog can look at the next one. Follow the water.", "plain": "Touch the wet frog until it looks at the next one along. Do the same with each."},
-  "bath": {"goal": "Go and see the light under the fall", "from": "The Green Pool", "why": "The water has gone down, and there's an arch at the bottom with a light in it.", "say": "The water's gone right down. Is that a light at the bottom?", "stuck": "The stones go all the way across now.", "plain": "Touch the arch beside the waterfall."},
+  "bath": {"goal": "Go and see the light under the fall", "from": "The Green Pool", "why": "The water has gone down, and there's an arch at the bottom with a light in it.", "say": "The water's gone right down. Is that a light at the bottom?", "stuck": "The stones go across to the arch now.", "plain": "Touch the arch beside the waterfall."},
   "lamps": {"goal": "Look at the lamps in the water", "say": "Look at those lamps, on the old landing. Now look at them in the water. They don't match. Touch a lamp and it turns.", "stuck": "This lamp shows one thing and the water under it shows another. Touch the lamp and it turns."},
   "vanes": {"goal": "Turn the weathervanes", "say": "Three weathervanes, and no two of them agree. Touch one and slide it round, till its nose is in the wind. The ribbon blows out behind.", "stuck": "This one's looking the wrong way. Give it a push round, until its nose is in the wind and the ribbon's behind it."},
   "old_house": {"goal": "Look inside the old shell", "say": "That's a front door, that is. It seems rude not to go in. Touch it.", "stuck": "The door's here, half way into the hill. Touch it and we'll go in."},
@@ -1314,7 +1314,7 @@
     "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
     "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
     "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
-  "quest": {"part": "Part {n} of {of}", "hint": "Give me a hint", "how": "Show me how", "there": "Take me there", "cue": "Touch to read about it", "stuck": "A hint", "plain": "How to do it", "if_you_like": "If you like", "make": "Make it", "see": "Go and see {who}"},
+  "quest": {"part": "Part {n} of {of}", "hint": "Give me a hint", "how": "Show me how", "there": "Take me there", "cue": "Touch to read about it", "stuck": "A hint", "if_you_like": "If you like", "make": "Make it", "see": "Go and see {who}"},
   "mind": {
     "open": "In mind",
     "knit": "Wool hangs on flowers and long grass ashore. What you have is counted here, spun or not.",
@@ -1368,7 +1368,7 @@
     "site": "Touch the place you marked out to put in what you have.",
     "see": "Have a look at {place}",
     "named": {"news": "{who} has something to tell you", "see": "Go and see {who}", "dark": "{who} is only about after dark.", "later": "Another day, you said. It'll keep.", "with": "{who} could use a hand",
-      "flag": "Put the flag up on the post by the water, then come back another time"},
+      "flag": "Put the flag up on the post by the water, go somewhere else, then come back"},
     "lump": {
      "title": "A lump from the sea",
      "fetch": "Fetch the lump at the water's edge",
@@ -1400,7 +1400,7 @@
       "shade": {"title": "Shade in the garden", "step": "A tall tree with something still growing beside it", "after": "The ground under a tall tree stays damp, so nothing beside it needs watering."}
     },
     "crosses": {"title": "Another new colour", "made": "Grow a %s"},
-    "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at the line again another day"},
+    "sock": {"title": "The odd sock", "take": "Look at the odd socks on the line", "line": "Put the washing line back in the garden", "hang": "Hang it on your own line", "look": "Look at your washing line again later"},
     "shell": {"title": "A bigger shell for {thing}", "find": "Find a big shell. They wash up on beaches now and then", "put": "Put it on the ground in the garden"}
   },
   "scarves": {
@@ -1451,10 +1451,10 @@
     "taught": "And {name} has drawn out how to make a {what}, to go with it. '{says}'",
     "knows": "{name} knows",
     "teach": {
-      "knit_collar": {"ask": "Nettle knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it a few days, she'll show you.", "says": "It's got seven bobbles. One's not funny. Seven's funny."},
-      "knit_flat_cap": {"ask": "Norris knows how this one goes. Knit him a hat or a jumper, nothing bright, and once he's worn it a few days, he'll show you.", "says": "It's for the early one. It keeps the weather off. It doesn't keep anything else off."},
-      "knit_pockets": {"ask": "Doris knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it a few days, she'll show you.", "says": "There's a pocket each end. One for the scone, and one for the other scone."},
-      "knit_robe": {"ask": "Walter knows how this one goes. Knit him a hat or a jumper, and once he's worn it a few days, he'll show you.", "says": "It's for getting out of the bath in. I've hardly had the wear out of it."}
+      "knit_collar": {"ask": "Nettle knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it for a while, she'll show you.", "says": "It's got seven bobbles. One's not funny. Seven's funny."},
+      "knit_flat_cap": {"ask": "Norris knows how this one goes. Knit him a hat or a jumper, nothing bright, and once he's worn it for a while, he'll show you.", "says": "It's for the early one. It keeps the weather off. It doesn't keep anything else off."},
+      "knit_pockets": {"ask": "Doris knows how this one goes. Knit her something for her neck or a jumper, and once she's worn it for a while, she'll show you.", "says": "There's a pocket each end. One for the scone, and one for the other scone."},
+      "knit_robe": {"ask": "Walter knows how this one goes. Knit him a hat or a jumper, and once he's worn it for a while, he'll show you.", "says": "It's for getting out of the bath in. I've hardly had the wear out of it."}
     },
     "from_three": "of 3 balls",
     "three_first": "Three colours first",

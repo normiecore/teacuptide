@@ -138,12 +138,12 @@ func way_to(task: Dictionary) -> Dictionary:
 	if stop == "":
 		return _way()
 	if sim.ashore and stop == sim.state.crab.place and not _tiles_of(place).is_empty():
-		return _way(game.words.mind.go.format({"place": named}), _walk_over.bind(place, task))
+		return _way(game.words.mind.go.format({"place": named}), _go.bind(place, task))
 	if sim.ashore:
 		return _way("", Callable(), game.words.mind.at.format({"place": named}))
 	if game.crab_is_moving():
 		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
-	return _way(game.words.mind.go.format({"place": named}), _go.bind(stop, task))
+	return _way(game.words.mind.go.format({"place": named}), _go.bind(place, task))
 
 
 func _to_top(task: Dictionary) -> Dictionary:
@@ -256,15 +256,17 @@ func came_for() -> String:
 	return key
 
 
-func _go(stop: String, task := {}) -> void:
+## All the way to a place, also one behind a beach. On the beach itself came_for() says what it was about.
+func _go(place: String, task := {}) -> void:
 	_meant = task
 	game.crabs.close_book()
-	if stop == game.sim.state.crab.place:
-		game.ashore.go_down()
-	elif not game.travel.seated:
-		game.travel.go_and_show(stop)
-	elif not game.travel.busy:
-		game.travel._show(stop)
+	game.travel.go_to_place(place, _arrived.bind(place, task) if place != game.content.landing_of(place) else Callable())
+
+
+func _arrived(place: String, task: Dictionary) -> void:
+	await get_tree().create_timer(0.6).timeout  # Until Nipper has seen where they are.
+	if not task.is_empty() and game.sim.ashore and game.sim.here() == place and not game.hud.is_open() and not game.walker.is_walking() and _idea_for(task) != "":
+		_show(task)
 
 
 ## Where to stand in a place that can be reached on foot from this beach, a step or more in from its edge.
@@ -277,13 +279,3 @@ func _tiles_of(place: String) -> Array[Vector2i]:
 			if game.shore and game.shore.can_walk(tile):
 				out.append(tile)
 	return out
-
-
-## Up behind the beach, or back down to it, and then to what they came for.
-func _walk_over(place: String, task: Dictionary) -> void:
-	game.crabs.close_book()
-	game.sound.play("step")
-	game.walker.go(_tiles_of(place), false, func() -> void:
-		await get_tree().create_timer(0.6).timeout  # Until Nipper has seen where they are.
-		if game.sim.ashore and game.sim.here() == place and not game.hud.is_open() and not game.walker.is_walking() and _idea_for(task) != "":
-			_show(task))

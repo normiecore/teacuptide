@@ -42,7 +42,7 @@
    {"text": "Ask Ines about the big stone", "after": [{"met": "ines"}], "done": {"choice": "c_stone"}, "idea": "stone", "names_it": true}]},
   {"id": "ice", "place": "sounding_caves", "kind": "go", "title": "The stop by the water", "after": [{"seen": "made"}, {"twice": "sounding_caves"}], "steps": [
    {"text": "See what the post with the flag is for", "done": {"any": [{"seen": "flag"}, {"berg": "been"}]}, "idea": "flag"},
-   {"text": "Put the flag up, then come back another time and step onto the ice", "after": [{"seen": "flag"}], "done": {"berg": "been"}, "idea": "ice"}]},
+   {"text": "Put the flag up, go somewhere else, then come back and step onto the ice", "after": [{"seen": "flag"}], "done": {"berg": "been"}, "idea": "ice"}]},
   {"id": "nell", "who": "folk:nell", "place": "washing_cove", "kind": "meet", "title": "Nell's boat", "early": "Somebody at the cove", "after": [{"been": "washing_cove"}], "steps": [
    {"text": "Say hello to Nell", "done": {"met": "nell"}, "idea": "nell"},
    {"text": "Ask Nell about her boat", "after": [{"met": "nell"}], "done": {"choice": "c_boat"}, "idea": "boat", "names_it": true}]},

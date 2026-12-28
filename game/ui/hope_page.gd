@@ -577,7 +577,7 @@ func _add_puzzle(column: Control, id: String, idea: Dictionary) -> void:
 	if help >= Quests.Help.HINT:
 		_add_help(column, game.words.quest.stuck, lines.stuck, idea)
 	if help == Quests.Help.TOLD:
-		_add_help(column, game.words.quest.plain, lines.plain, idea)
+		_add_help(column, "", lines.plain, idea)
 
 
 ## Set apart from the rest in a well of its own, so that what has just been asked for is seen at once.
@@ -588,7 +588,8 @@ func _add_help(column: Control, title: String, line: String, idea: Dictionary) -
 	var both := VBoxContainer.new()
 	both.mouse_filter = Control.MOUSE_FILTER_PASS
 	both.add_theme_constant_override("separation", 0)
-	both.add_child(_words(title, 16, THREAD, false))
+	if title != "":
+		both.add_child(_words(title, 16, THREAD, false))
 	both.add_child(_words(play.game.nipper._fill(line, idea), 19, CREAM, false))
 	box.add_child(both)
 	column.add_child(box)
@@ -782,11 +783,11 @@ func _offer(hope: String) -> Control:
 
 func _paint_offer(on: TextureRect, key: String, id: String, crab: bool) -> void:
 	var game: Node = play.game
-	var job := Thumbs.thing_job(game.content, id) if not crab else [[SmallCrabModels.get_mesh(id, "little", "", 0, "shell", play._flower(), [], {})], 0.85, Vector3(0, 0.30, 0)]
+	var job := Thumbs.thing_job(game.content, id) if not crab else [[SmallCrabModels.get_mesh(id, "little", "", 0, "all", play._flower(), [], {})], 1.0, Vector3(0, 0.30, 0)]
 	await Thumbs.add(game.hud.thumbs, game.look, game, key, job, null)
 	for i in 30:  # The page may have been laid again since, and it is being painted for the one before.
 		if game.hud.thumbs.get(key) != null or not is_instance_valid(on):
 			break
-		await get_tree().process_frame
+		await game.get_tree().process_frame
 	if is_instance_valid(on):
 		on.texture = game.hud.thumbs.get(key)

@@ -76,6 +76,14 @@ var PAGES := {
 			await Faces.paint(main, who, on),
 	"line": func() -> void: _need(false),
 	"line_low": func() -> void: _need(true),
+	"line_part": func() -> void: _part(false),
+	"line_part_low": func() -> void: _part(true),
+	"part_need": func() -> void:
+		_part(false)
+		main.hopes.open_at("f_sandwich"),
+	"part_need_low": func() -> void:
+		_part(true)
+		main.hopes.open_at("f_sandwich"),
 	"quest_need": func() -> void:
 		_need(false)
 		main.hopes.open_at("f_sandwich"),
@@ -475,6 +483,18 @@ func _need(low: bool) -> void:
 	main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "potters_wheel")
 	main.sim.state.kitchen.recipes_utc = {"broth": 1.0}
 	main.sim.state.hope = "favour:f_sandwich"
+	main.nipper._rethink()
+	main.nipper.put_first(Hopes.now(main.sim))
+	main.arrivals.know_all()
+	main.nipper._rethink()
+
+
+## The same with two of the three dishes made, so there is a bar.
+func _part(low: bool) -> void:
+	_need(low)
+	main.sim.state.events = main.sim.state.events.filter(func(e: Dictionary) -> bool: return e.type != "cooked")
+	main.sim.state.kitchen.recipes_utc = {"broth": 1.0, "jam": 1.0}
+	main.nipper._task_for = ""
 	main.nipper._rethink()
 	main.nipper.put_first(Hopes.now(main.sim))
 	main.arrivals.know_all()

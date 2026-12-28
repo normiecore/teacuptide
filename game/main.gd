@@ -1457,7 +1457,6 @@ func _one_touch() -> void:
 	_words_until = maxf(_words_until, _time - 0.3)
 
 
-## The line for what is at hand goes behind its picture, or comes out again.
 func _keep_option(what: String, value: Variant) -> void:
 	if not sim.state.has("options"):
 		sim.state.options = {}

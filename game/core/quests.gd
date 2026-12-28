@@ -106,6 +106,8 @@ static func short_of(task: Dictionary) -> String:
 ## Whose face stands beside a task, as in ui/faces.gd, or "" for its sign. Nobody's is shown before they have been met.
 static func face(sim: Sim, task: Dictionary) -> String:
 	var id: String = task.id
+	if id == HOME and task.steps.size() == 1 and task.steps[0].card != "":
+		return "thing:" + task.steps[0].card
 	if Favours.all().has(id):
 		return "folk:" + str(Favours.all()[id].who)
 	if task.get("who", "") != "":
