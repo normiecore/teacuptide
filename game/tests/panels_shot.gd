@@ -85,7 +85,7 @@ func _set_up(main: Node, shot: String) -> void:
 			main.crabs._show_home()
 			await create_timer(2.0).timeout
 			main.dressing.dress_up(CrabPlay.key(main.crabs.at_home.pals[0].c))
-		"guide": main._touch_note("line")
+		"guide": main.nipper.touched_line()
 		"settings", "saved":  # As on an iPhone, where homes can go to iCloud and the phone can shake.
 			main.backup.apple = Node.new()
 			main.feel.here = true

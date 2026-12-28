@@ -62,7 +62,7 @@ static func known(sim: Sim, id: String) -> bool:
 	if not Patches.places_of(sim, id).is_empty():
 		return true
 	return sim.state.places.keys().any(func(place: String) -> bool:
-		return sim.been_to(place) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
+		return sim.been_to(place) and sim.state.places[place].get("spots", []).any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
 
 
 ## The first of these in the garden, or {}.

@@ -25,17 +25,15 @@ func case_a_favour_that_is_ready_leads_there() -> void:
 	Favours.ask(sim, "f_bun", main.clock.now())
 	main.arrivals.know_all()
 	var way := _bun_way()
-	check(way.answer == "Go to Bartle" and way.beside.answer == main.words.mind.keep, "to him first, and the line beside it: %s" % way)
+	check(way.answer == "Go and see Bartle" and way.beside.answer == main.words.mind.keep, "to him first, and the line beside it: %s" % way)
 	sim.state.hope = "favour:f_bun"
 	check(_bun_way().beside.answer == main.words.hopes.let_go, "one that is at the top already can be let go of")
 	sim.state.hope = ""
 	main.hopes.open_page()
-	main.hopes.page._unrolled = "f_bun"
-	main.hopes.page._lay(false)
-	main.hopes.page._bring_up()
+	main.hopes.page.unroll("f_bun")
 	await wait(0.6)
 	check(button(main.words.mind.keep) != null, "both are on the page")
-	await press("Go to Bartle")
+	await press("Go and see Bartle")
 	await until(func() -> bool: return main.close.is_on() and main.close.talks_to == "Bartle", "a touch goes down to him and into the talk", 60.0)
 	main.close.finish()
 	main.hud.close()

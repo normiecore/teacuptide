@@ -177,7 +177,7 @@ func the_way_through() -> void:
 
 func home_from_deep_inside() -> void:
 	main.ideas_on = true
-	await until(func() -> bool: return main.nipper.body.is_visible_in_tree() and main.nipper.rows().any(func(r: Dictionary) -> bool: return r.text.begins_with("Walk back down")), "Nipper has come in too, and the note at the top can lead home")
+	await until(func() -> bool: return main.nipper.body.is_visible_in_tree() and main.nipper._all.map(main.nipper.row_of).any(func(r: Dictionary) -> bool: return r.text.begins_with("Walk back down")), "Nipper has come in too, and the note at the top can lead home")
 	var deep: Vector2i = main.walker.tile
 	sim.state.bag.materials.stone = int(sim.state.bag.materials.get("stone", 0)) + 60  # Far too much to carry.
 	await wait(0.2)

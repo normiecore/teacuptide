@@ -31,6 +31,15 @@ func on_line() -> Vector2:
 	return main.hud._goal.position + Vector2(24, main.hud._goal.get_line_height() * 0.5)
 
 
+## A touch on the line, and then on the button that leads there from the list. A puzzle only leads there once it has been told.
+func set_off(at := on_line()) -> void:
+	main.nipper.help(main.nipper.idea.id, Quests.Help.TOLD)
+	await tap_at(at)
+	await until(func() -> bool: return main.crabs.book is HopePage, "a touch on the line opens the list", 5.0)
+	await wait(0.6)
+	main.hopes.page._way(main.hopes.page._first).go.call()
+
+
 ## Only this, whatever else could be done.
 func only(id: String) -> void:
 	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == id)
@@ -148,11 +157,15 @@ func case_the_line_leads_there() -> void:
 	only("prints")
 	await line_is("prints")
 	check(main.hud.note.cue != "", "it says what a touch does")
+	main.nipper.help("prints", Quests.Help.TOLD)
 	var to: Vector2i = main.nipper._goal_tile()
 	check(off(to) > 2, "it is some way off")
 	await tap_at(on_line())
 	await wait(0.4)
-	check(main.walker.is_walking() and not main.hud.note.open, "a touch on the line sets off")
+	check(main.crabs.book is HopePage and not main.walker.is_walking(), "a touch on the line opens the list")
+	await press(main.words.quest.there)
+	await wait(0.4)
+	check(main.walker.is_walking() and main.crabs.book == null, "and from there they set off")
 	await picture("walking")
 	await until(func() -> bool: return not main.walker.is_walking(), "and gets there")
 	var prints: Pastime = main.pastimes.named("prints")
@@ -164,9 +177,9 @@ func case_the_line_leads_there() -> void:
 	await line_is("prints")
 	check(main.hud.note.cue == "", "it need not say so again")
 	await wait(1.0)
-	await tap_at(on_line())
+	await set_off()
 	await wait(0.4)
-	check(main.hud.toast_text().contains(main.words.guide.prints.stuck.left(20)), "there already, he says how: %s" % main.hud.toast_text())
+	check(main.hud.toast_text().contains(main.words.guide.prints.plain.left(20)), "there already, he says how: %s" % main.hud.toast_text())
 
 
 ## Somebody stood next to the small shell and right in front of it. Touching the line said to look, and moved nobody.
@@ -220,7 +233,7 @@ func case_the_sign_does_what_its_words_do() -> void:
 	main.nipper._rethink()
 	only("prints")
 	await line_is("prints")
-	await tap_at(main.hud.note.middle())
+	await set_off(main.hud.note.middle())
 	await wait(0.4)
 	check(main.walker.is_walking() and not main.hud.note.tucked, "a touch on the round sign sets off too")
 
@@ -233,7 +246,7 @@ func case_a_touch_on_the_way_calls_it_off() -> void:
 	main.nipper._rethink()
 	only("prints")
 	await line_is("prints")
-	await tap_at(on_line())
+	await set_off()
 	await wait(0.3)
 	var errand: int = main.walker.errand
 	main.walker.go([Vector2i(12, 9)] as Array[Vector2i], false)
@@ -255,6 +268,10 @@ func case_up_the_river() -> void:
 	only("pool")
 	await line_is("pool")
 	await tap_at(on_line())
+	await wait(0.4)
+	check(main.crabs.book is HopePage and not main.walker.is_walking(), "a quest is read first")
+	main.nipper.help("pool", Quests.Help.TOLD)
+	main.hopes.way_of(main.nipper.idea).go.call()
 	await until(func() -> bool: return sim.walked_in == "green_pool", "the player is up at the pool", 60.0)
 
 
@@ -278,7 +295,7 @@ func case_through_to_the_next_place() -> void:
 		only(way[0])
 		await line_is(way[0])
 		await until(func() -> bool: return main.hud.note.shown.get("key", "") == main.nipper.key_now(), "the words are up")
-		await tap_at(on_line())
+		await set_off()
 		await until(func() -> bool: return sim.walked_in == way[3], "a touch on the line goes through to " + way[3], 60.0)
 
 
@@ -349,22 +366,19 @@ func case_what_was_chosen_on_the_page_is_what_they_came_for() -> void:
 	await with_prints(Callable(), false)
 	main.arrivals.know_all()
 	main.nipper._rethink()
-	main.hud.note.unroll(main.nipper.rows(), true)
+	main.hopes.open_page()
 	await wait(0.6)
-	await tap_at(main.hud.note._all.get_center())
-	await wait(0.6)
-	check(is_instance_valid(main.hopes.page) and main.hopes.page.visible, "See everything opens the page")
-	main.hopes.page._unrolled = "ring"
-	main.hopes.page.show_kinds()
+	check(is_instance_valid(main.hopes.page) and main.hopes.page.visible, "the list is open")
+	main.hopes.page.unroll("ring")
 	await press("Go to Long Sand")
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "down they go", 40.0)
-	check(not main.hud.note.open, "the tray has gone")
+	check(main.crabs.book == null, "the list has gone")
 	await line_is("prints")
+	main.nipper.help("prints", Quests.Help.TOLD)
 	main.hopes.open_page()
-	main.hopes.page._unrolled = "ring"
-	main.hopes.page.show_kinds()
-	await press("Show me")
-	check(main.hud.toast_text() != "" and not main.hud.is_open() and not main.hud.note.open, "and what is shown can be seen")
+	main.hopes.page.unroll("ring")
+	await press(main.words.quest.there)
+	check(not main.hud.is_open(), "and what is shown can be seen")
 	check(main.nipper.idea.id == "prints", "it is about the footprints: %s" % main.nipper.idea.id)
 	await picture("shown")
 
@@ -399,7 +413,7 @@ func case_down_to_the_beach() -> void:
 	only(id)
 	await line_is(id)
 	await wait(1.0)
-	await tap_at(on_line())
+	await set_off()
 	await until(func() -> bool: return main.shore != null, "down they go", 40.0)
 
 
