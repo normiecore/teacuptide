@@ -23,12 +23,12 @@ const HOLD := INTO + [Bouquets.ID]  ## Whatever has stems of its own.
 const LIMIT := 15  ## Never more than this in one, whatever a home or a friend's phone says.
 
 const GREEN := "green"
-const CUT := "cut"
 const PAPER := "paper"  ## Bouquets, see core/bouquets.gd.
 const NINE := "nine"
 const SHORE := "shore"
 ## What opens after how many stems, the nearest first. What comes after these isn't built yet, so nobody is told of it.
-const LADDER := [{"id": GREEN, "opens": 9}, {"id": CUT, "opens": 24}, {"id": PAPER, "opens": 50}, {"id": NINE, "opens": 85}, {"id": SHORE, "opens": 130}]
+## Cutting stems and bending them is there from the first: it is what makes one arrangement unlike another.
+const LADDER := [{"id": GREEN, "opens": 6}, {"id": PAPER, "opens": 15}, {"id": NINE, "opens": 30}, {"id": SHORE, "opens": 45}]
 
 const FLOWERS := ["pigface", "sea_daisy", "paper_daisy", "beach_glory", "moonflower", "ginger", "banksia", "coast_rosemary", "lilly_pilly", "grass_tree", "beach_hibiscus", "tea_tree", "boronia", "white_boronia",
 	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory"]
@@ -59,6 +59,23 @@ static func count(sim: Sim) -> int:
 ## Whether this can be done here. Whatever isn't in LADDER always could be.
 static func knows(sim: Sim, id: String) -> bool:
 	return LADDER.all(func(s: Dictionary) -> bool: return s.id != id or count(sim) >= int(s.opens))
+
+
+## After how many stems this opens, and whether so many are enough for it.
+static func opens(id: String) -> int:
+	return int(LADDER.filter(func(s: Dictionary) -> bool: return s.id == id)[0].opens)
+
+
+static func at_least(stems_: int, id: String) -> bool:
+	return stems_ >= opens(id)
+
+
+## The next time that one holds more: {holds, left}, or nothing once it holds all it ever will.
+static func until_more(stems_: int) -> Dictionary:
+	for step: Array in [[GREEN, 5], [NINE, 9]]:
+		if not at_least(stems_, step[0]):
+			return {"holds": step[1], "left": opens(step[0]) - stems_}
+	return {}
 
 
 ## The next few things to come, the nearest first.

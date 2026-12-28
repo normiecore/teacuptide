@@ -2,11 +2,11 @@ extends Pastime
 ## Mending plates. The pieces of one broken plate lie round its place on a low table, already the right way round. Slide
 ## one near where it belongs and it settles in, and gold runs along the join. Whatever is left lying stays there for good.
 ##
-## It is mended at the tray in the garden, or with a small one stood on the workbench (play/home/craft.gd). Both show the same
-## plate, and it lies wherever the player is mending it.
+## It is mended with a small tray stood on the workbench (play/home/craft.gd). The mending tray in the garden shows the same
+## plate as it was left, and a touch there leads to the bench.
 ##
 ## Which plates there are to mend is in core/plates.gd: they are found out on the island. With none left the place on the tray
-## is empty. The mended ones stand in the rack behind, and a touch on one there takes it along, to stand wherever they like.
+## is empty. The mended ones stand in the rack behind, and can be taken along, to stand wherever they like.
 ##
 ## Kept: {plates: [ids of the mended ones, oldest first], open, at: [[x, z] or null for a piece in its place], order, told},
 ## and what core/plates.gd keeps beside it. How many are mended says how the next one broke.
@@ -157,23 +157,60 @@ func idea() -> Dictionary:
 	return {"say": "Somebody's broken plates, and a pot of gold. They've waited years. They can wait for tea.", "at": node.global_position}
 
 
-## Goes over to it, sits down in front of it, and begins.
+## Plates are mended at a workbench, and the tray is where the mended ones stand. A touch leads to the bench. With some on it, it
+## asks first, so that they can be had too.
 func use(thing: Dictionary) -> bool:
 	if thing.get("id") != TRAY:
 		return false
-	if not Plates.any_to_mend(game.sim) and Plates.at_tray(game.sim).is_empty():  # Nothing to sit down to.
+	var can := [["mend", to_the_bench]] if Plates.any_to_mend(game.sim) else []
+	if can.is_empty():
 		say(game.plate_finds.none_left(), 6.0, "Nipper")
-		return true
-	game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, func() -> void:
-		var node := _tray()
-		if node == null or game.mode != game.Mode.HOME or game.hud.is_open():
-			return
-		var way: Vector3 = node.position - game.person.position
-		way.y = 0.0
-		var seat: Vector3 = game.person.position + way.normalized() * 0.10 + ObjectModels.SEATS["rug:sit"][0]
-		game.walker.take_seat(Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)), seat), "floor")
-		start())
+	if not Plates.at_tray(game.sim).is_empty():
+		can.append(["take", func() -> void: game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, _take_all)])
+		game.arrange.ask(thing, can)
+	elif not can.is_empty():
+		to_the_bench()
 	return true
+
+
+## With no bench at home it says so, and opens the satchel where one is, or where one is made.
+func to_the_bench() -> void:
+	if game.together.in_company():
+		game.together.say("company_waits", {}, 5.0)
+		return
+	var bench: Dictionary = game.furniture.sets.craft.flowers.bench()
+	if not bench.is_empty():
+		game.furniture.sets.craft.go_and_make(int(bench.uid), "plate", "")
+		return
+	var has: bool = game.sim.stored_count(Arranging.BENCH) > 0
+	if has or Patterns.knows(game.sim, Arranging.BENCH):
+		game.satchel.open("" if has else "making", Arranging.BENCH)
+	say(game.plate_finds.no_bench(), 7.0, "Nipper")
+
+
+## Every mended one into the satchel, to stand on a shelf or a table.
+func _take_all() -> void:
+	var node := _tray()
+	if node == null:
+		return
+	for id: String in Plates.at_tray(game.sim):
+		_take_along(id, node.global_transform * MendingModels.slot(maxi(0, _stand.find(int(id.get_slice(":", 2))))))
+	game.save()
+
+
+func _take_along(id: String, from: Transform3D) -> void:
+	if not Plates.take(game.sim, id):
+		return
+	gone(id)
+	var node := Node3D.new()
+	game.add_child(node)
+	game.look.put_mesh(FoodModels.plate(id), node)
+	node.global_transform = from
+	game.into_satchel(node, node.queue_free)
+	sound("pick", 0.5, 1.2)
+	if not game.sim.seen("plate_out"):
+		game.sim.mark_seen("plate_out")
+		say(game.furniture.sets.dining.line("plate"), 6.0, "Nipper")
 
 
 func step(dt: float) -> void:
@@ -866,20 +903,7 @@ func _take_whole(at: Vector2) -> void:
 				best = place
 	if best < 0:
 		return
-	var id := "plate:%s:%d" % [kept().plates[_stand[best]], _stand[best]]
-	var from := _rack[best].global_transform
-	if not Plates.take(game.sim, id):
-		return
-	gone(id)
-	var node := Node3D.new()
-	game.add_child(node)
-	game.look.put_mesh(FoodModels.plate(id), node)
-	node.global_transform = from
-	game.into_satchel(node, node.queue_free)
-	sound("pick", 0.5, 1.2)
-	if not game.sim.seen("plate_out"):
-		game.sim.mark_seen("plate_out")
-		say(game.furniture.sets.dining.line("plate"), 6.0, "Nipper")
+	_take_along("plate:%s:%d" % [kept().plates[_stand[best]], _stand[best]], _rack[best].global_transform)
 
 
 func _let_go() -> void:

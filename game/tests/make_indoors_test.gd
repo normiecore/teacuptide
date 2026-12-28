@@ -16,7 +16,7 @@ func pages() -> Array:
 
 
 func lies() -> Array:
-	return main.hud.cloth.things.map(func(t: Dictionary) -> String: return t.id)
+	return main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind != CraftSteps.KIND).map(func(t: Dictionary) -> String: return t.id)
 
 
 func shut() -> void:
