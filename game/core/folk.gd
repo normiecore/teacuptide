@@ -65,6 +65,13 @@ static func of(sim: Sim) -> Dictionary:
 	return f
 
 
+## The giant crab has come to another beach. Whoever is there has something to say, as at the start of a visit, so that a long
+## day is no poorer than several short ones.
+static func landed(sim: Sim) -> void:
+	of(sim).about = {}
+	of(sim).today = {}
+
+
 ## Once at the start of a visit. Everybody may have moved on, and has something to say again.
 static func new_visit(sim: Sim, now: float) -> void:
 	var f := of(sim)
@@ -298,10 +305,13 @@ static func put_off(sim: Sim, moment: String) -> void:
 	_say(sim, moment)
 
 
-## Whether one of the people has told something sad since yesterday. See Named.was_tender, which asks this too.
-static func was_tender(sim: Sim, now: float) -> bool:
-	return moments().values().any(func(m: Dictionary) -> bool:
-		return m.has("tender") and Favours.is_told(sim, m.id) and Named.nights(Favours.of(sim).told[m.id], now) < 1)
+## When one of the people last told something sad, or 0. Named.was_tender asks.
+static func last_tender(sim: Sim) -> float:
+	var out := 0.0
+	for id: String in moments():
+		if moments()[id].has("tender") and Favours.is_told(sim, id):
+			out = maxf(out, float(Favours.of(sim).told[id]))
+	return out
 
 
 ## It has been said to the end. Settles whatever comes of it, and returns what was handed over, as Favours.hand_over does.

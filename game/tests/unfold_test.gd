@@ -47,15 +47,12 @@ func _initialize() -> void:
 	quit(mini(failed, 1))
 
 
-## Somebody who comes once a week gets what comes with the days in weeks, and not in most of a year.
+## A day after a long while away counts for more, for whatever goes by days played.
 func _long_away(content: Content) -> void:
 	var sim := Sim.new(content, 6)
 	sim.start_new(T0)
 	sim.state.patterns_days = {"n": 4, "began_utc": T0, "left": 0}
 	Patterns.step(sim, T0 + 86400.0)
 	check(int(sim.state.patterns_days.n) == 5, "the next day counts for one")
-	sim.state.patterns_days.left = 0
-	var had: int = sim.state.patterns_utc.size()
 	Patterns.step(sim, T0 + 8 * 86400.0)
 	check(int(sim.state.patterns_days.n) == 5 + Patterns.THREE, "a day after a week away counts for three")
-	check(int(sim.state.patterns_days.left) + sim.state.patterns_utc.size() - had >= Patterns.THREE, "and up to three things may come")

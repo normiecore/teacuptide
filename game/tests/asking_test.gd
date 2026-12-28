@@ -156,6 +156,7 @@ func case_always_something_to_do() -> void:
 	s.secrets.append("s_old_shell")
 	sim.mark_seen("shell_open")
 	sim.mark_seen("old_house")
+	sim.mark_seen("told:shell")
 	s.quiet = {"string": {"seen": ["kite"]}}
 	var ids: Array = Guide.ideas(sim, now).map(func(i: Dictionary) -> String: return i.id)
 	check("see_again" in ids, "somewhere with a story left can be asked for: %s" % [ids])
@@ -244,7 +245,43 @@ func case_a_page_sends_them_to_a_place() -> void:
 	check(main.travel.go_to_place("dunes", came), "from the garden it can be done")
 	await until(func() -> bool: return there[0] == 1, "and it says so once they stand there", 90.0)
 	check(sim.here() == "dunes", "at the Dunes")
-	check(not main.travel.go_to_place("river_mouth", came), "another beach can't be reached on foot")
 	check(main.travel.go_to_place("long_sand", came), "the beach in front can")
 	await until(func() -> bool: return there[0] == 2, "and back down they go", 60.0)
 	check(sim.here() == "long_sand", "on the beach")
+
+
+## From a beach to what lies behind another: up again, one question, and then all the way there.
+func case_from_one_beach_to_another() -> void:
+	await _down_at_the_shoulder()
+	var there := [0]
+	check(not main.travel.go_to_place("washing_cove"), "not to a beach the crab can't be asked for yet")
+	check(main.mode == main.Mode.SHORE, "and nobody has moved")
+	check(main.travel.go_to_place("dunes", func() -> void: there[0] += 1), "it can be done from a beach")
+	await until(func() -> bool: return button(main.words.steps.set_off) != null, "the crab asks", 90.0)
+	check(main.travel.seated and not sim.is_walking(), "with them in front of it, and it hasn't gone")
+	await wait(2.0)
+	await picture("asking_sure")
+	await press(main.words.steps.set_off)
+	await until(func() -> bool: return sim.is_walking(), "it sets off without another question", 20.0)
+	check(sim.bound_for() == "long_sand" and main.travel.further == "dunes", "to the beach in front of the Dunes")
+
+
+func case_changed_their_mind() -> void:
+	await _down_at_the_shoulder()
+	main.travel.go_to_place("river_mouth")
+	await until(func() -> bool: return button(main.words.steps.set_off) != null, "the crab asks", 90.0)
+	await press(main.words.steps.present.stay)
+	await wait(6.0)
+	check(not sim.is_walking() and main.travel.seated and not main.hud.is_open() and not main.travel.busy, "it stays, and they still sit there")
+	check(main.travel.further == "" and not main.travel.facing_it, "and nothing is left of it")
+	main.travel.go_to_place("river_mouth")
+	await until(func() -> bool: return sim.is_walking(), "from the seat it goes without asking", 20.0)
+
+
+func _down_at_the_shoulder() -> void:
+	await _knowing()
+	main.travel.leave()
+	await wait(2.0)
+	main.ashore.go_down()
+	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down on the beach", 60.0)
+	await wait(1.0)

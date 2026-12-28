@@ -9,14 +9,40 @@ const SMALL := 54.0
 const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gull", "water_dragon": "water_dragon", "honeyeater": "honeyeater", "flying_fox": "flying_fox", "penguin": "little_penguin"}
 
 var game: Node
+var _trail := []  ## The cards this one was opened through, the first one first.
+var _to_make := false  ## Whether the first of them is about something the player was asked to make.
+var _before := Callable()  ## What lies behind the first card, such as the satchel it was opened from. Nothing if that was the world.
 
 
 func _init(main: Node) -> void:
 	game = main
 
 
-## `back` is the animal whose card this one was opened from.
-func open(id: String, back := "") -> void:
+## The card of something. `back` is one that this was opened from, such as an animal's, and `before` opens what lay there before
+## any card did. With `to_make` it leads on to where that is made.
+func open(id: String, back := "", before := Callable(), to_make := false) -> void:
+	_to_make = to_make
+	_trail = [back] if back != "" else []
+	_before = before
+	_lay(id)
+
+
+## From one card to another, and Back is to this one.
+func _on_to(id: String, from: String) -> void:
+	_trail.append(from)
+	_lay(id)
+
+
+func _back() -> void:
+	if not _trail.is_empty():
+		_lay(_trail.pop_back())
+		return
+	game.sound.play("tap")
+	game.hud.close()
+	_before.call()
+
+
+func _lay(id: String) -> void:
 	var said: Dictionary = game.words.cards
 	var card := Names.card(game.sim, game.words, id, game.where_from)
 	if card.is_empty():
@@ -40,6 +66,16 @@ func open(id: String, back := "") -> void:
 	var parts := [top]
 	for want: Dictionary in card.wants:
 		parts.append(_want(want, id))
+	if not card.takes.is_empty():
+		parts.append(_title(said.takes))
+		for part: Dictionary in card.takes:
+			parts.append(_want(part, id))
+	if not card.opens.is_empty():
+		parts.append(_title(game.words.opens.title))
+		for each: Array in card.opens:
+			parts.append(_step(each))
+	if not card.makes.is_empty():
+		parts.append(_goes_into(card.makes, id))
 	if card.kind == "plant" and card.known:
 		var signs := UsesOf.signs(game.sim, id)
 		if not signs.is_empty():
@@ -51,7 +87,9 @@ func open(id: String, back := "") -> void:
 	var answers := []
 	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
-	answers.append(game.hud._answer(said.back, open.bind(back)) if back != "" else game.hud._answer(said.close, _close))
+	elif _to_make and _trail.is_empty() and _can_be_made(card):
+		answers.append(game.hud._answer(game.words.quest.make, _make.bind(id)))
+	answers.append(game.hud._answer(said.back, _back) if not _trail.is_empty() or _before.is_valid() else game.hud._answer(said.close, _close))
 	parts.append(game.hud._side_by_side(answers, answers.size()))
 	game.hud.open_parts(parts, _close)
 
@@ -59,6 +97,16 @@ func open(id: String, back := "") -> void:
 func _close() -> void:
 	game.sound.play("tap")
 	game.hud.close()
+
+
+## Whether it lies among what can be made here, short of something or not.
+func _can_be_made(card: Dictionary) -> bool:
+	return card.kind == "object" and game.mode == game.Mode.HOME and not game.rooms.on() and not game.together.away.on() and card.id in game.satchel._known()
+
+
+func _make(id: String) -> void:
+	game.hud.close()
+	game.satchel.open("making", id)
 
 
 func _show(uid: int) -> void:
@@ -75,7 +123,7 @@ func _want(want: Dictionary, animal: String) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_picture(want.id, SMALL, known))
-	var name: Label = game.hud._line(said.wants[want.tag] if want.tag != "" else (game.content.name_of(want.id) if known else said.not_found.trim_suffix(".")), 19)
+	var name: Label = game.hud._line(said.wants[want.tag] if want.tag != "" else (said.stuff.get(want.id, game.content.name_of(want.id)) if known else said.not_found.trim_suffix(".")), 19)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name)
@@ -87,9 +135,73 @@ func _want(want: Dictionary, animal: String) -> Control:
 	var whole := MarginContainer.new()
 	whole.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	whole.set_meta("want", want.id)
-	whole.add_child(game.hud._answer("", open.bind(want.id, animal)))
+	whole.add_child(game.hud._answer("", _on_to.bind(want.id, animal)))
 	whole.add_child(row)
 	return whole
+
+
+func _title(text: String) -> Label:
+	var title: Label = game.hud._line(text, 16, Cloth.THREAD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return title
+
+
+## One thing that a part of the game waits for, with a tick once it has come.
+func _step(each: Array) -> Control:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	row.set_meta("step", each[0])
+	var mark := Control.new()
+	mark.custom_minimum_size = Vector2(22, 22)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.draw.connect(func() -> void:
+		var c := mark.size * 0.5
+		if each[1]:
+			mark.draw_circle(c, 10.0, Cloth.THREAD, true, -1.0, true)
+			mark.draw_polyline(PackedVector2Array([c + Vector2(-4.5, 0.5), c + Vector2(-1.2, 4.0), c + Vector2(5.0, -4.0)]), Tray.WELL, 2.4, true)
+		else:
+			mark.draw_arc(c, 9.0, 0.0, TAU, 24, Color(Cloth.CREAM, 0.6), 1.8, true))
+	row.add_child(mark)
+	var words: Label = game.hud._line(Sayings.capital(game.words.opens[each[0]]), 18, Color(Cloth.CREAM, 0.72) if each[1] else Cloth.CREAM)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.add_child(words)
+	return row
+
+
+## What a material goes into, as small pictures with a name under each. A touch on one opens its own card.
+func _goes_into(ids: Array, material: String) -> Control:
+	var all := VBoxContainer.new()
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	all.add_theme_constant_override("separation", 2)
+	all.add_child(_title(game.words.cards.makes))
+	var row := HBoxContainer.new()  # In one row that slides, or the card would cover the world at large words.
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_theme_constant_override("separation", 6)
+	for id: String in ids:
+		var one := VBoxContainer.new()
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		one.add_theme_constant_override("separation", 0)
+		one.custom_minimum_size.x = SMALL + 44.0
+		one.add_child(_picture(id, SMALL, true))
+		var called: String = game.content.objects[id].get("short", game.content.name_of(id))
+		one.add_child(game.hud._line(Satchel.SHORT_NAMES.get(called, called), 14))
+		var whole := MarginContainer.new()
+		whole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		whole.set_meta("into", id)
+		var touch: Button = game.hud._answer("", _on_to.bind(id, material))
+		touch.mouse_filter = Control.MOUSE_FILTER_PASS
+		whole.add_child(touch)
+		whole.add_child(one)
+		row.add_child(whole)
+	var slides := ScrollContainer.new()
+	slides.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	slides.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	slides.scroll_deadzone = 12
+	slides.add_child(row)
+	all.add_child(slides)
+	return all
 
 
 ## What the plant is good for, as small pictures with a word under each, as many to a row as there is room for.

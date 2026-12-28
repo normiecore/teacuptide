@@ -114,8 +114,8 @@ func step(dt: float) -> void:
 				_sit_down()
 		elif waited > (SETTLE if game.sim.seen("nudged") else STAND) and _hold <= 0.0:  # Whoever has never chosen a place may still be looking for how.
 			_settle()
-	words_gone = move_toward(words_gone, float(_on), dt / (1.5 if _on else 0.4))
-	_goal_gone = move_toward(_goal_gone, float(_on or pastime), dt / 0.6)
+	words_gone = move_toward(words_gone, float(_on or game.sleeping.is_on()), dt / (1.5 if _on else 0.6 if game.sleeping.is_on() else 0.4))
+	_goal_gone = move_toward(_goal_gone, float(_on or pastime or game.sleeping.is_on()), dt / 0.6)
 	game.hud.set_rest(words_gone, _goal_gone)
 	game.hud.goal_gone = _goal_gone  # Nothing else to do is mentioned over a small quiet thing either.
 	game.hud.hushed = hushes()
@@ -150,7 +150,7 @@ func _place() -> String:
 
 
 func _busy() -> bool:
-	return game.hud.is_open() or game.hud.cloth.open or game.build.on or game.hud.note.open or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
+	return game.hud.is_open() or game.hud.cloth.open or game.build.on or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
 			or game.postcards.is_open() or game.travel.busy or game.walker.is_walking() or game.stories.inside >= 0 or game.is_coming_in() \
 			or game.together.party != null or game._close_for > 0.0 or game.showing.is_on() or game.person.eating > 0.0
 

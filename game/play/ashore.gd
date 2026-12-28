@@ -1413,6 +1413,8 @@ func _take_patch(area: Shore, id: String) -> void:
 	if game.shore == null or not area.patches.has(id):
 		return
 	var got := Patches.take(game.sim, area.place, id, game.clock.now())
+	if Favours.is_lost(got.get("kind", "")):  # Another one to work out.
+		game.nipper._helped.erase("hope_lost")
 	if got.is_empty():
 		return
 	var tuft := Fleece.take_tuft(game.sim, area.place, id)

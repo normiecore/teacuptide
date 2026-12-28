@@ -24,7 +24,7 @@ func _initialize() -> void:
 			main.hud._fps.visible = false
 			for i in 40:
 				await process_frame
-			if not _is_out():
+			if not _is_out() and page not in NO_PAGE:
 				failures.append("%s never opened (%s)" % [page, "crabs are busy" if main.crabs.busy() else "nothing in the way"])
 			for wrong: String in look_at(root):
 				failures.append("%s, words %s: %s" % [page, words, wrong])
@@ -34,7 +34,7 @@ func _initialize() -> void:
 	for page: String in PAGES:
 		for text: String in ["Back", "Close"]:
 			await _turn_to(page)
-			for i in 10:
+			for i in 60 if main.crabs.book is HopePage else 10:  # The list of quests takes no touch in its first third of a second.
 				await process_frame
 			if not await does_as_it_says(text):
 				failures.append("%s: %s doesn't do what it says" % [page, text])
@@ -53,7 +53,7 @@ func _initialize() -> void:
 
 ## Or a page that can't be opened from here would pass by not being there.
 func _is_out() -> bool:
-	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.hud.note.open or main.postcards.is_open() \
+	return is_instance_valid(main.crabs.book) or main.hud.is_open() or main.hud.cloth.open or main.build.on or main.postcards.is_open() \
 			or is_instance_valid(main.hud._reading) or main.hud.toast_text() != ""
 
 

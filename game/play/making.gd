@@ -12,7 +12,6 @@ signal made
 signal unmade
 signal turned(by: float)
 signal other(job: String)  ## A job that has a page of its own.
-signal flowers  ## They'd rather arrange some.
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
@@ -42,7 +41,6 @@ var can_undo := false:  ## What was made last can still be put back.
 	set(yes):
 		can_undo = yes
 		_had_undo = _had_undo or yes
-var with_flowers := false  ## There is a pot to arrange flowers in, so that lies beside the bench as well.
 var _had_undo := false  ## The second of two quick touches there does nothing, and doesn't leave the bench.
 var buttons := Callable()  ## Draws the small round button for that, as at home.
 var _on := ""
@@ -109,14 +107,8 @@ func back_middle() -> Vector2:
 	return Vector2(clampf(at.x + side, 48.0, size.x - 48.0), clampf(at.y - 20.0, _safe.x + 60.0, maxf(_safe.x + 60.0, tray_top() - 190.0)))
 
 
-## On the other side of it, for the flowers.
-func flowers_middle() -> Vector2:
-	var at := back_middle()
-	return Vector2(size.x - at.x, at.y)
-
-
 func jobs_box() -> Rect2:
-	return Rect2(10, of_box().position.y - 52.0, size.x - 20.0, 44.0)
+	return Rect2(10, of_box().position.y - 8.0 - row.high(), size.x - 20.0, row.high())
 
 
 func job_box(i: int) -> Rect2:
@@ -149,7 +141,7 @@ func _gui_input(event: InputEvent) -> void:
 		elif _on == "colours":
 			_slide = clampf(_slide - event.relative.x, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x))
 		elif _on == "jobs":
-			row.slide(event.relative.x, jobs_box())
+			row.slide(event.relative.x, jobs_box(), _from)
 		elif _on in ["thing", "away"]:
 			turned.emit(event.relative.x)
 
@@ -162,8 +154,6 @@ func _begin(at: Vector2) -> void:
 		_on = "away"
 	elif _had_undo and at.distance_to(back_middle()) < Arrange.SIZE + 6.0:
 		_on = "back"
-	elif with_flowers and at.distance_to(flowers_middle()) < Arrange.SIZE + 8.0:
-		_on = "flowers"
 	elif colours_box().has_point(at):
 		_on = "colours"
 	elif of_box().has_point(at):
@@ -206,12 +196,12 @@ func _end(at: Vector2) -> void:
 		"back":
 			if can_undo:
 				unmade.emit()
-		"flowers": flowers.emit()
 		"away": done.emit()
 
 
 func choose(what: String) -> void:
 	job = what
+	row.open(job)
 	if look.of not in materials:
 		look.of = materials[0]
 	colours = _all_colours if job == "feeder" else _all_colours.filter(func(c: String) -> bool: return c != Pottery.WHITE)  # The rest are dyed with flowers, and no flower is white.
@@ -235,7 +225,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	row.draw(self, jobs_box(), job)
+	row.draw(self, jobs_box(), job, tray_top())
 	var cells: Array = materials.map(func(m: String) -> Array: return [picture.call(m), counts.call(m), look.of == m])
 	if job == Soap.ID:
 		cells.append(also.call() + [true])
@@ -270,8 +260,6 @@ func _draw() -> void:
 	Glyphs.closer(self, closer(), "down")
 	if can_undo and not closing:  # Nobody is at the bench to say where it stands any more.
 		buttons.call(self, [{"kind": "back", "says": Arrange.SAYS.back, "at": back_middle(), "press": float(_down and _on == "back")}])
-	if with_flowers and not closing:
-		buttons.call(self, [{"kind": "flowers", "says": Arrange.SAYS.flowers, "at": flowers_middle(), "press": float(_down and _on == "flowers")}])
 	if help != "":
 		var points := Paper.pt(20)
 		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, points).y

@@ -62,7 +62,7 @@ static func known(sim: Sim, id: String) -> bool:
 	if not Patches.places_of(sim, id).is_empty():
 		return true
 	return sim.state.places.keys().any(func(place: String) -> bool:
-		return sim.been_to(place) and sim.state.places[place].spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
+		return sim.been_to(place) and sim.state.places[place].get("spots", []).any(func(s: Dictionary) -> bool: return s.kind == "seed:" + id))
 
 
 ## The first of these in the garden, or {}.
@@ -113,12 +113,17 @@ static func wanted_by(sim: Sim, id: String) -> Dictionary:
 	return {}
 
 
-## All a card says: {id, kind, known, name, about, lines, uid, wants}. `uid` is one in the garden that can be shown, or -1.
+const MAKES := 6  ## As many as a card shows of what a material goes into.
+
+
+## All a card says: {id, kind, known, name, about, lines, uid, wants, takes, makes, opens}. `uid` is one in the garden that can
+## be shown, or -1. `takes` is what goes into a thing, as `wants` is for an animal, `makes` what a material goes into, and
+## `opens` what a thing that can't be made yet waits for (core/opens.gd).
 ## `where_from` tells where a material is to be had (main.gd).
 static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) -> Dictionary:
 	var said: Dictionary = words.cards
 	var kind := kind_of(sim.content, id)
-	var out := {"id": id, "kind": kind, "known": known(sim, id), "name": "?", "about": "", "lines": [], "uid": -1, "wants": []}
+	var out := {"id": id, "kind": kind, "known": known(sim, id), "name": "?", "about": "", "lines": [], "uid": -1, "wants": [], "takes": [], "makes": [], "opens": []}
 	if kind == "":
 		return {}
 	if not out.known:
@@ -134,7 +139,10 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 	elif kind == "stuff":
 		out.name = said.stuff[id]
 		out.about = words.home.stuff[id]
-		out.lines.append(where_from.call(id))
+		var from: String = where_from.call(id)
+		if from != "":
+			out.lines.append(from)
+		out.makes = goes_into(sim, id)
 	else:
 		out.name = sim.content.name_of(id)
 		out.about = words[kind + "s"][id]
@@ -144,6 +152,16 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 		var line: String = said.home if out.uid >= 0 else (_plant_line(sim, words, id) if kind == "plant" else _object_line(sim, words, id, where_from))
 		if line != "":
 			out.lines.append(line)
+		if kind == "plant":  # Where there is more of it, whatever they have of it already.
+			var where := _where_it_grows(sim, words, id)
+			if where != "" and where != line:
+				out.lines.append(where)
+		elif Patterns.knows(sim, id):
+			out.takes = _takes(sim, id)
+			if not Layered.wants(sim.content, id).is_empty():
+				out.lines.append((said.more_parts as String).format({"what": Satchel.list(Layered.wants(sim.content, id))}))
+		else:
+			out.opens = Opens.waits(sim, id)
 	var who := wanted_by(sim, id)
 	if not who.is_empty():
 		out.lines.append((said.wanted if who.need > 0 else said.wanted_stuff).format({"who": sim.content.name_of(who.who).to_lower(), "have": who.have, "need": who.need}))
@@ -153,6 +171,11 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 static func _plant_line(sim: Sim, words: Dictionary, id: String) -> String:
 	if int(sim.state.bag.seeds.get(id, 0)) > 0:
 		return words.cuttings.held if Cuttings.is_one(id) else words.cards.seed
+	return _where_it_grows(sim, words, id)
+
+
+## Where it can be found, read from where things lie and grow (core/patches.gd, core/cuttings.gd and the places in content.json).
+static func _where_it_grows(sim: Sim, words: Dictionary, id: String) -> String:
 	var cut := Cuttings.places_of(sim, id)
 	if not cut.is_empty():
 		return (words.cuttings.where as String).format({"places": Content.listed(cut.map(func(p: String) -> String: return sim.content.place_in(p)))})
@@ -170,11 +193,29 @@ static func _object_line(sim: Sim, words: Dictionary, id: String, where_from: Ca
 		return words.cards.stored
 	if sim.can_make(id):
 		return words.cards.make
-	var cost: Dictionary = sim.content.objects[id].cost
-	if cost.is_empty() or not Patterns.knows(sim, id):
+	if not Patterns.knows(sim, id):
 		return ""
-	var line: String = (words.cards.cost as String).format({"cost": Satchel.list(cost)})
+	var cost := Either.price(sim, id)
 	for kind: String in cost:
-		if int(sim.state.bag.materials.get(kind, 0)) < int(cost[kind]):
-			return line + " " + where_from.call(kind)
-	return line
+		if Carry.at_hand(sim, kind) < int(cost[kind]):  # What each of them is stands under it, in rows of their own.
+			return where_from.call(kind)
+	return ""
+
+
+## What goes into a thing, with how much of it there is: [{id, tag, have, need}].
+static func _takes(sim: Sim, id: String) -> Array:
+	if sim.content.objects[id].get("found", false):
+		return []
+	var cost := Either.price(sim, id)
+	return cost.keys().filter(func(m: String) -> bool: return m in Materials.ALL).map(func(m: String) -> Dictionary:
+		return {"id": m, "tag": "", "have": mini(Carry.at_hand(sim, m), int(cost[m])), "need": int(cost[m])})
+
+
+## What they know how to make that this goes into, whatever isn't at home yet first.
+static func goes_into(sim: Sim, material: String) -> Array:
+	var objects: Dictionary = sim.content.objects
+	var all := objects.keys().filter(func(id: String) -> bool: return not objects[id].get("found", false) and objects[id].get("cost", {}).has(material) and Patterns.knows(sim, id))
+	var had := {}
+	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
+		had[thing.id] = true
+	return (all.filter(func(id: String) -> bool: return not had.has(id)) + all.filter(func(id: String) -> bool: return had.has(id))).slice(0, MAKES)

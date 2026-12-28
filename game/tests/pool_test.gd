@@ -194,6 +194,7 @@ func the_towels() -> void:
 		await wait(1.0)
 	check(sim.state.people.has("olive"), "they have met")
 	main.nipper.idea = Guide.ideas(sim, main.clock.now()).filter(func(i: Dictionary) -> bool: return i.id == "frogs")[0]
+	main.nipper.help("frogs", Quests.Help.SHOWN)
 	var goal: Vector2i = main.nipper._goal_tile()
 	check(goal == main.ashore.part().spot("frog_1"), "Nipper points at the frog with the water: %s" % goal)
 	sim.state.quiet.frogs = {"aims": [2.0, 2.0, 0.0, 0.0]}
