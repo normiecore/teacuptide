@@ -842,6 +842,7 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0, over_animals := f
 			break
 		main.view.turn += 0.45
 		await wait(0.5)
+	await until(func() -> bool: return Rect2(0, 0, 390, 844).has_point(at.call()), who + " can touch it", 20.0)  # Somebody small may be all over it.
 	await tap_at(who, at.call())
 
 

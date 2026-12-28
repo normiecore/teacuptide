@@ -35,6 +35,7 @@ func _init(main: Node) -> void:
 
 func begin() -> void:
 	_said_here.clear()
+	_new.clear()
 	_along = null
 	for line: String in Folk.take_news(game.sim):
 		game.nipper.later(fill(line))
@@ -295,7 +296,7 @@ func _lift(dt: float) -> void:
 	if game.mode == game.Mode.MOVING and game.ashore.riding:
 		for who: String in _new:
 			var p: PersonModel = game.ashore.land().people.get(who)
-			if _lifted.has(who) or p == null or _lifted.size() >= CLAW.size() or p.global_position.distance_to(game.person.global_position) > 9.0:
+			if not Folk.is_aboard(game.sim, who) or _lifted.has(who) or p == null or _lifted.size() >= CLAW.size() or p.global_position.distance_to(game.person.global_position) > 9.0:
 				continue
 			_along = null
 			p.reparent(game)

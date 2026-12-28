@@ -110,7 +110,7 @@ func _may() -> bool:
 
 ## Whether the button is there to be touched. It makes way for a quick answer to a friend, which is gone again soon.
 func is_shown() -> bool:
-	return not on and not game.together.answers.is_up() and game.hud.satchel_shown() and _may() and not game.hands.busy() and (Groundwork.is_known(game.sim) or game.rooms.on() and game.sim.seen("made"))
+	return not on and not game.sleeping.is_on() and not game.together.answers.is_up() and game.hud.satchel_shown() and _may() and not game.hands.busy() and (Groundwork.is_known(game.sim) or game.rooms.on() and game.sim.seen("made"))
 
 
 func middle() -> Vector2:

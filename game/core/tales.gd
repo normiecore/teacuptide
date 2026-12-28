@@ -26,6 +26,12 @@ static func new_visit(sim: Sim, now: float) -> void:
 	_gull(sim, now)
 
 
+## The giant crab has come to another beach. Whoever hung the sock before setting off finds its fellow beside it.
+static func landed(sim: Sim) -> void:
+	if of(sim).sock == "hung":
+		of(sim).sock_visit = mini(int(of(sim).sock_visit), int(sim.state.visit.number) - 1)
+
+
 ## Call about once a second while the game is open.
 static func step(sim: Sim, now: float) -> void:
 	if sim.ashore or now - float(sim.state.visit.started_utc) < 25.0:

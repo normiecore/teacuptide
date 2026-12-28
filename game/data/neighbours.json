@@ -53,7 +53,6 @@
        "chapter": "dilly:petal"
       }
      ],
-     "nights": 2,
      "says": [
       "I'm in front. But I'm not in charge of anything. It's only where I stand.",
       "I'd like to be in charge of something. Properly. I've got the neckerchief."
@@ -86,7 +85,6 @@
        "chapter": "dilly:late"
       }
      ],
-     "nights": 2,
      "says": [
       "I shouted at Dilly for being last. Somebody's got to be last. She's good at it.",
       "I said sorry. She said, 'What for?' She'd only just got there.",
@@ -103,7 +101,6 @@
        "chapter": "pim:charge"
       }
      ],
-     "nights": 1,
      "says": [
       "You'll have seen there's a place in our line. There's always been one. You keep it, and you don't stand in it.",
       "Our grandmothers' grandmothers started it. One of theirs got carried off up the beach by a small girl.",
@@ -118,7 +115,6 @@
        "chapter": "pim:gap"
       }
      ],
-     "nights": 1,
      "says": [
       "~ They're all looking up at the big one, and they're standing very close together. There's no gap.",
       "tuck: We measured. It always was a bit big, for one of us.",
@@ -223,7 +219,6 @@
        "bond": 3
       }
      ],
-     "nights": 2,
      "says": [
       "~ The big one lifts a claw off the ground. About an inch. Bo falls over.",
       "It waved! Did everybody see? That was a wave!",
@@ -320,7 +315,6 @@
        "bond": 5
       }
      ],
-     "nights": 2,
      "says": [
       "~ There's a petal on the big one's claw. It's a bit squashed. It's come a long way.",
       "It was a good time.",
@@ -416,7 +410,6 @@
        ]
       }
      ],
-     "nights": 2,
      "says": [
       "~ He's up on something, with both eyes as far out as they go.",
       "That's the sea. It goes all the way along.",
@@ -536,7 +529,6 @@
        "chapter": "monty:nearly"
       }
      ],
-     "nights": 2,
      "scene": true,
      "tender": "olive: Have you got a minute, love? It's Button. He's all right. He's not quite all right.",
      "says": [
@@ -554,7 +546,6 @@
        "n": 1
       }
      ],
-     "nights": 0,
      "says": [
       "It only hurts when I laugh, and Olive's not being funny.",
       "olive: It wants something straight. That teaspoon wasn't here last night. I count things.",
@@ -682,7 +673,6 @@
        "chapter": "monty:crooked"
       }
      ],
-     "nights": 2,
      "tender": "Can I ask you something? It's a big one.",
      "choice": {
       "id": "monty",
@@ -1033,12 +1023,12 @@
     },
     {
      "id": "gone",
+     "nights": 8,
      "after": [
       {
        "chapter": "pearl:len"
       }
      ],
-     "nights": 8,
      "says": [
       "They've gone off. Only round the headland. You'd think it was the moon.",
       "I'm fine.",
@@ -1246,7 +1236,6 @@
        "n": 1
       }
      ],
-     "nights": 0,
      "says": [
       "'Good evening.' That's it? He's had all week.",
       "Tell him he hums along, and he's flat on Thursdays.",
@@ -1261,7 +1250,6 @@
        "heard": "walter:reply"
       }
      ],
-     "nights": 2,
      "says": [
       "I went down. He'd put a bow tie on. He was still in the bath.",
       "We talked till the water went cold. It doesn't go cold. That's how long.",
@@ -1310,7 +1298,6 @@
        "chapter": "walter:after"
       }
      ],
-     "nights": 2,
      "says": [
       "He folds the flannel now. I never asked him to. I had to sit down.",
       "I still sing nights. June gets the first one. We're both used to it."
@@ -1318,12 +1305,12 @@
     },
     {
      "id": "len",
+     "nights": 2,
      "after": [
       {
        "chapter": "walter:len"
       }
      ],
-     "nights": 2,
      "says": [
       "Two of mine shout and one of mine doesn't. I'd stopped hearing him not shouting.",
       "So now it's Len first. Len's turn, Len's soup, Len's song. He says could it please be somebody else's turn."
@@ -1441,6 +1428,7 @@
     },
     {
      "id": "stage_down",
+     "nights": 1,
      "after": [
       {
        "heard": "button:splint"
@@ -1462,7 +1450,6 @@
        "n": 3
       }
      ],
-     "nights": 0,
      "says": [
       "Who did this? It leans. That's a towel rail. That's an oar.",
       "olive: You've moaned about our noise for years. We thought you'd like some.",
@@ -1495,7 +1482,6 @@
        "chapter": "button:leaf"
       }
      ],
-     "nights": 2,
      "choice": {
       "id": "show",
       "ask": "What's on?",
@@ -1591,7 +1577,6 @@
        "heard": "sid:stops"
       }
      ],
-     "nights": 2,
      "says": [
       "He's brought my lids back. Ten. He'd polished them. I've not asked about the eleventh.",
       "I know he's sorry. I'm glad for him. I'm not there, and I might not get there.",
@@ -1734,7 +1719,6 @@
     },
     {
      "id": "rude",
-     "nights": 1,
      "says": [
       "Still here? They like you, do they? They like anybody. They liked me for a week.",
       "Ask them what happened to my wing. Go on. Ask two of them.",
@@ -1783,6 +1767,7 @@
     },
     {
      "id": "cold",
+     "nights": 4,
      "after": [
       {
        "chapter": "monty:after"
@@ -1827,8 +1812,8 @@
     },
     {
      "id": "back",
+     "nights": 1,
      "at": "river_mouth",
-     "nights": 3,
      "says": [
       "That's nearly the last of it. A thimble. She'd stopped looking for it. She cried on my foot.",
       "I'm not nice now. Don't put that about.",
@@ -2006,7 +1991,6 @@
        "n": 3
       }
      ],
-     "nights": 0,
      "says": [
       "Eight, all joined up. You can hear Maud's pots from in here. They go 'tick'.",
       "The next bit's the ninth. We'd be through by supper.",
@@ -2059,7 +2043,6 @@
        "chapter": "doris:hers"
       }
      ],
-     "nights": 2,
      "tender": "I've done a thing, a long time back. It's about Agnes, and some eggs. Can I say it to you first?",
      "choice": {
       "id": "agnes",
@@ -2235,7 +2218,6 @@
     },
     {
      "id": "presents",
-     "nights": 2,
      "says": [
       "There's a pile now. There's a cake. Hetty's put INGRID on it, in icing.",
       "Somebody ought to take it all over to her, they say. That's you, isn't it? Somebody?",
@@ -2250,7 +2232,6 @@
        "berg": "on"
       }
      ],
-     "nights": 0,
      "says": [
       "ingrid: Hello! Is that a cake? It's got my name on! Whose is it?",
       "~ Norris is standing behind the cake.",
@@ -2297,7 +2278,6 @@
     },
     {
      "id": "told",
-     "nights": 2,
      "says": [
       {
        "after": [
@@ -2347,7 +2327,6 @@
        "heard": "ingrid:chair"
       }
      ],
-     "nights": 2,
      "says": [
       "It's to be Thursdays. She's very loud. We've played cards. She cheats, and she tells you.",
       "It isn't that. Before you ask. It's not going to be that.",
@@ -2615,7 +2594,6 @@
        "heard": "sid:stops"
       }
      ],
-     "nights": 2,
      "says": [
       "They're in. Don't ask how many. You'd only count, and then you'd count again.",
       "It takes as long as it takes.",
@@ -2624,12 +2602,12 @@
     },
     {
      "id": "night",
+     "nights": 6,
      "after": [
       {
        "evening": true
       }
      ],
-     "nights": 6,
      "with": [
       "sid",
       "doris"
@@ -2645,12 +2623,12 @@
     },
     {
      "id": "after",
+     "nights": 1,
      "after": [
       {
        "evening": true
       }
      ],
-     "nights": 1,
      "says": [
       "They got to the water. Every one. After that it's the sea, and the sea doesn't promise anybody anything.",
       "Some will come back. Thirty years, about. I've put you down to be here.",
@@ -2771,7 +2749,6 @@
        "heard": "marram:ears"
       }
      ],
-     "nights": 2,
      "tender": "I'd like to tell you something about your Pocket. It's sad, and then it isn't. Is now all right?",
      "says": [
       "The sand came down in the night and we ran. I counted at the top, and I was one short.",
@@ -2787,7 +2764,6 @@
        "heard": "nettle:hand"
       }
      ],
-     "nights": 2,
      "scene": true,
      "tender": "It's about where your little one sleeps. Nobody's taking anything. Is now all right?",
      "says": [
@@ -2822,7 +2798,6 @@
        "chapter": "marram:room"
       }
      ],
-     "nights": 3,
      "says": [
       "I let Burr go over the hill by himself this morning. I've only looked eleven times.",
       "~ She looks.",
@@ -2928,7 +2903,6 @@
        "chapter": "marram:met"
       }
      ],
-     "nights": 0,
      "says": [
       "Has she counted you yet? She will. Try being two people, it really upsets her.",
       "I'm Nettle. I'm the funny one. Burr thinks he is. He licked a cactus.",
@@ -2956,7 +2930,6 @@
        "heard": "marram:short"
       }
      ],
-     "nights": 2,
      "scene": true,
      "tender": "Can I say something that isn't a joke? It's about the night we lost Pocket. You can say no.",
      "says": [

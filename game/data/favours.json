@@ -8,7 +8,7 @@
    "thanks": ["Look at you. I'd hang that out where everybody could see it.", "Have these pegs. They're spare. Everything here is spare."],
    "already": ["You've been sewing. I can always tell. It's the thread on your sleeve.", "Have these pegs. They're spare. Everything here is spare."],
    "gives": {"thing": "peg_basket"}},
-  {"id": "f_sandwich", "who": "bartle", "after": [{"choice": "c_lamp"}, {"any": [{"seen": "scene:rm_sandwich"}, {"days": 5}]}, {"not": [{"told": "r_bartle"}]}], "want": [{"cooked": "any", "n": 3}],
+  {"id": "f_sandwich", "who": "bartle", "after": [{"choice": "c_lamp"}, {"any": [{"seen": "scene:rm_sandwich"}, {"cooked": "any"}]}, {"not": [{"told": "r_bartle"}]}], "want": [{"cooked": "any", "n": 3}],
    "line": "Cook three different things, so Bartle can smell them",
    "ask": ["I've been on sandwiches for some time now.", "If you're ever cooking, do it upwind. I'd like to remember what hot smells like."],
    "again": "No hurry about the cooking. I've a sandwich to be going on with.",

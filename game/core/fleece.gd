@@ -98,7 +98,10 @@ static func step(sim: Sim, now: float) -> void:
 	for item: Dictionary in Wardrobe.items(sim):
 		if item.get("given_utc") != null and float(item.given_utc) > now + 60.0:  # The phone's clock has gone back since.
 			item.given_utc = now
-		if item.at != "friend" or not Knitted.is_knitted(item.id) or item.get("given_utc") == null or item.get("thanked", false) or Knitted.ready_utc(item, now) > 0.0:
+		if item.at != "friend" or not Knitted.is_knitted(item.id) or item.get("given_utc") == null or item.get("thanked", false):
+			continue
+		# After its days, or once as many parts of anybody's story have been heard since.
+		if Knitted.ready_utc(item, now) > 0.0 and Named.heard_since(sim, float(item.given_utc)) < Knitted.DAYS:
 			continue
 		item.thanked = true
 		var of := thanks_from(sim, str(item.who))

@@ -1,5 +1,5 @@
 {
- "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
+ "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'passing' is news that nobody tells once it is settled. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
  "people": {
   "bartle": {
    "name": "Bartle", "at": "river_mouth", "home": "r_bartle",
@@ -210,9 +210,9 @@
   {"id": "m_dot_off", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_doors"}, {"told": "r_maud"}],
    "say": ["Hetty's got my bag, and she's hung it up behind her door, and she's standing in front of the door.", "So I've a day off. I've had it since breakfast. What do people put in them?"],
    "asks": {"question": "What should Dot do with it?", "options": [{"id": "wall", "label": "Sit on the wall", "reply": [": She sits on Maud's wall, bolt upright, as if it might need signing for.", "Is this it? Am I doing it? How do you know when you've finished?"]}, {"id": "feet", "label": "Put her feet in the sea", "reply": [": She takes off her shoes, and looks at her feet as if somebody had handed them in.", "All those gates, and all those steps, and I've never once taken them anywhere nice."]}]}},
-  {"id": "m_dot_same", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_off"}],
+  {"id": "m_dot_same", "who": "postie", "where": "cove", "after": [{"slept_on": "m_dot_off"}],
    "say": [{"after": [{"told": "m_dot_off:feet"}], "say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Put my feet in the sea.' She posts it quickly, before she can add 'Busy'."]}, {"say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "It was all still in there. I think I'd hoped somebody would come in the night and finish it.", "Everything went out a day late. Nobody minded. I'd thought I'd be pleased.", ": Today's card says 'Sat on a wall.' She posts it quickly, before she can add 'Busy'."]}]},
-  {"id": "m_dot_reply", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_same"}],
+  {"id": "m_dot_reply", "who": "postie", "where": "cove", "after": [{"slept_on": "m_dot_same"}],
    "say": [{"after": [{"told": "m_dot_off:feet"}], "say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'Which foot first?'", ": She sits down on the step to think about it. It's the middle of the round."]}, {"say": [": There's a letter for Dot. She has taken it back outside, shut her door, and knocked.", "They always put 'Glad you're busy.' I've a drawer of those, and a box, and a biscuit tin.", "This one came the very next day. It says, 'What sort of wall?'", ": She sits down on the step to think about it. It's the middle of the round."]}]},
   {"id": "m_dot_last", "who": "postie", "where": "cove", "after": [{"heard": "m_dot_reply"}],
    "say": [": It's the end of the round. There's one letter left in the bag, and Dot is doing up the strap.", "There's always one. I used to go back out with it. I thought if I did the last one, there wouldn't be one.", "That's tomorrow's, and there'll be one after that, and one after that, and I'm going in for my tea."]},
@@ -269,7 +269,13 @@
   {"id": "m_chairs_two", "who": "holiday", "after": [{"heard": "m_chairs_turned"}],
    "say": [": There are two chairs. There's a tape measure over the arm of the new one.", "He was doing it all standing up. I got tired watching him.", "He says 'headland', and I say 'lovely'. We've got through a good deal of coast."]},
   {"id": "m_chairs_ink", "who": "mapmaker", "after": [{"heard": "m_chairs_two"}, {"heard": "m_fitch_top"}],
-   "say": [": Only one thing on the new map is in ink. It's very small. It's two chairs.", "Everything else is measured from there. So it had to be in ink."]}
+   "say": [": Only one thing on the new map is in ink. It's very small. It's two chairs.", "Everything else is measured from there. So it had to be in ink."]},
+  {"id": "m_nell_cheese", "passing": true, "who": "nell", "where": ["cove", "aboard", "beach"], "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"told": "m_olive_cheese"}]}, {"not": [{"told": "m_ines_cheese"}]}],
+   "say": ["Bartle's giving his sandwiches to penguins. He'll be down to the greaseproof."]},
+  {"id": "m_olive_cheese", "passing": true, "who": "olive", "where": ["beach", "aboard"], "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_ines_cheese"}]}],
+   "say": ["I asked him with the cases had he eaten, love. He said the penguins had."]},
+  {"id": "m_ines_cheese", "passing": true, "who": "ines", "where": ["beach", "aboard"], "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_olive_cheese"}]}],
+   "say": ["The cave said 'cheese' this morning. I think it got that from the river."]}
  ],
  "rides": [
   {"id": "r_hetty", "who": "baker", "to": "washing_cove", "after": [{"met": "nell"}],
@@ -401,7 +407,6 @@
    {"where": "cove", "after": [{"told": "m_wet_3"}], "say": "You're better at it than I was. You stop."}
   ],
   "nell": [
-   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "Bartle's giving his sandwiches to penguins. He'll be down to the greaseproof."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:wants"}, {"not": [{"heard": "norris:told"}]}], "say": "I've done them a blanket, Norris and his Ingrid. It's double. I've guessed at her feet."},
    {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "Oh, don't mind Sid. He's just grumpy. A cat, wasn't it? Somebody said a cat."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:told"}], "say": "I'd known since the second row. You don't get a stitch that tight from a man who's expected home."},
@@ -448,7 +453,6 @@
    {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}], "say": "Tam was all elbows at twelve. I'd say good morning to Fitch, and Tam would tell him what I'd meant."}
   ],
   "olive": [
-   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "I asked him with the cases had he eaten, love. He said the penguins had."},
    {"after": [{"seen": "told:bath"}], "say": "Take a cutting off that tall fern, love, if you've somewhere damp for it. I shan't count it."},
    {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
    {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
@@ -482,7 +486,6 @@
    {"after": [{"heard": "m_tam_well"}], "say": "Tam came and sat by the pool all afternoon. I didn't give one bit of advice. I was worn out."}
   ],
   "ines": [
-   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "The cave said 'cheese' this morning. I think it got that from the river."},
    {"after": [{"heard": "norris:wants"}, {"not": [{"heard": "norris:told"}]}], "say": "'Ingrid says', 'Ingrid thinks'. I've got it all down. I haven't got Ingrid down."},
    {"after": [{"heard": "walter:voice"}], "say": "'Two, please.' It was in volume three. I'd put a question mark. I've rubbed it out."},
    {"after": [{"heard": "norris:told"}], "say": "I clapped. I don't think it was unkind. It was very well paced."},

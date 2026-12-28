@@ -66,7 +66,7 @@
 "glass_same_cloudy": "Cloud, says the hand, and then more of the same.",
 "glass_same_mist": "Mist, says the hand. It can't see further than that.",
 "glass_same_breeze": "A breeze, says the hand, and it's staying.",
-"glass_same_shower": "A shower, says the hand. You may have noticed.",
+"glass_same_shower": "A shower, says the hand.",
 "compass": "The needle's settled on {place}. {crab} means to go there next.",
 "compass_going": "The needle's settled on {place}. That's where you're going now."
 }

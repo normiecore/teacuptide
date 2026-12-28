@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "set_off", "at_the_river", "given_up", "asks", "goes_by_themselves"]
+	return ["written", "set_off", "at_the_river", "given_up", "word_of_somebody", "asks", "goes_by_themselves"]
 
 
 ## Only as they were before any of it.
@@ -74,6 +74,16 @@ func given_up() -> void:
 	await land_at("river_mouth")
 	await until(func() -> bool: return sim.seen("scene:rm_queue"), "and it plays from its beginning", 60.0)
 	await home_again()
+
+
+## Somebody busy at home hears of Bartle under Nipper's three dots, once.
+func word_of_somebody() -> void:
+	sim.talk("bartle")
+	sim.state.choices.c_lamp = "boat"
+	check(Scenes.news(sim).get("id") == "n_cheese", "there is word of him")
+	main.scenes._at_home = ScenePlay.HOMELY
+	await until(func() -> bool: return main.nipper.has_news(), "Nipper has heard something", 20.0)
+	check(Scenes.news(sim).is_empty(), "once")
 
 
 ## The quest begins with the touch that comes after, and not with the scene.

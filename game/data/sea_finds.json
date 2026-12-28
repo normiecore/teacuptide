@@ -35,7 +35,7 @@
  "crusted": "It's about as big as a crab. It's about the shape of a crab. I'm saying nothing.", "clean": "A crab made of tin! It has a hole in its back where a key goes, and seven legs.",
  "parts": [{"part": "key", "name": "Key", "of": {"copper": 1, "shells": 1, "driftwood": 1}}, {"part": "leg", "name": "Leg", "of": {"copper": 1, "reeds": 1, "driftwood": 1}}]},
 {"id": "tin_box", "kind": "special", "name": "Tin box", "opens": "k_key", "after": [{"told": "r_hetty"}, {"found": "k_key"}],
- "crusted": "No bigger than a loaf, and about as easy to see into.", "clean": "A tin box, no bigger than a loaf. It's locked, and it rattles politely.",
+ "crusted": "No bigger than a loaf, and about as easy to see into.", "clean": "A tin box, no bigger than a loaf. It's locked, and something in it rattles.",
  "locked": "It's locked. It wants a very small key.", "key_after": "A small key from the gull. It opens one thing, and you've met it.", "gives": {"keepsake": "ticket_punch"},
  "open": ["~ The gull's small key goes in, and turns, as if it had been in only yesterday.", "nipper: A ticket punch! That's the ferry's, that is. All this time I've been doing it with my claw."],
  "parts": []},

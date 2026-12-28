@@ -8,7 +8,7 @@
   "stored": "There's one in your satchel.",
   "make": "You've enough to make one. Look in your satchel.",
   "cost": "To make one: {cost}.",
-  "visit": "They'll visit if you have these. There's no rush.",
+  "visit": "They'll visit if you have these.",
   "wanted": "The {who} would come for it: {have} of {need} so far.",
   "wanted_stuff": "You could make something for the {who} with it.",
   "show": "Show me",
@@ -45,7 +45,7 @@
    "cotton": "Something low with white heads. Knit a little more, and a seedling turns up.",
    "finger_lime": "Something on the headland with peculiar fruit.",
    "banksia": "Something on the headland that birds quarrel over.",
-   "grass_tree": "Something on the headland that is in no hurry at all.",
+   "grass_tree": "Something on the headland that takes three weeks to grow.",
    "coral_daisy": "Something pink and something yellow, side by side at home, might make it.",
    "blue_glory": "Something purple that wanders, beside something that smells of dinner.",
    "blush_moonflower": "Something that opens after dark, beside something pink that opens for the sun.",
@@ -112,7 +112,7 @@
   "house_site": "Something upstairs is still being built. Put that away first, then the house.",
   "whole_house": "Touch a house to take all of it down.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
-  "present": "%s would like that. Or pull it up, for somebody else.",
+  "present": "%s would like that.",
   "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
   "indoors_pot": "Indoors, plants grow in pots. Put an empty one down first.",
   "indoors_house": "A house won't go inside a house. Take it out to the garden.",
@@ -221,6 +221,12 @@
   "kinds": {"driftwood": "some driftwood", "stone": "some stones", "fibre": "a tuft of long grass", "seed": "a little seedling"},
   "chat": {"penguin": "That penguin at the caves could do with a front door. We've {have} of the {need} things it wants.", "gull": "I keep an eye out for that gull. It keeps an eye out for fruit. We've {have} of the {need} things it wants.", "honeyeater": "I miss those noisy birds, a bit. We've {have} of the {need} things they come for.", "tree_frog": "I keep thinking about that frog. We've {have} of the {need} things it wants.", "water_dragon": "That lizard at the pool only wants somewhere warm to lie. We've {have} of the {need} things it needs.", "flying_fox": "Something at the pool was hanging upside down like a sock. We've {have} of the {need} things it would come for.", "pool": "That river comes from somewhere, you know. We never did look.", "rain": "Our frog keeps looking upriver. As if it's expecting something.", "hawk_moths": "Hawk moths, one evening. We've {have} of the {need} things they come for.", "terrace": "We've {have} of the {need} things that make a full garden. With those, {crab} makes more room {where}.", "outgrown": "{thing} keeps trying things on. It needs a bigger shell. They wash up on beaches now and then.",
    "gift": "You've still got the {gift} in your satchel. {crab} would like that.", "next": "The {thing} will have changed {when}. I'll be watching it.", "unseen": "We've still never been to {place}. I do wonder about it.", "made_at": "I do like the {thing}. We were at {place} the day you put that there."}
+ },
+ "sleeping": {
+  "ask": "When would you like to get up?",
+  "morning": "In the morning", "nights": "After {n} nights", "evening": "This evening", "dark": "Once it's dark", "lie": "Just lie here", "now": "Now",
+  "tells_dark": "{who} will have something to tell you once it's dark.", "tells_morning": "{who} will have something to tell you in the morning.", "tells_nights": "{who} will have something to tell you after {n} nights.",
+  "garden": "I checked the garden while you slept. Not an inch. Plants don't fall for that."
  },
  "quiet": {
   "first": "Nothing needs us. Stay as long as you like. One touch and I'm back.",
@@ -361,7 +367,7 @@
   "tide_home": {"goal": "See what the tide has left", "say": "There's something on the sand down there, and it isn't driftwood. Touch the beach.", "stuck": "The tide left us something. Touch the beach and we'll go and look."},
   "cook_new": {"goal": "Cook something new", "say": "I don't think we've ever put {thing} in that pot. Touch the fire.", "stuck": "The fire's here. Light it, touch it again, and pick the one that says Try new."},
   "bench": {"goal": "Make {thing}", "say": "I counted what's in the bag. There's enough for {thing}. The bench is free, too.", "stuck": "It's made here, at the bench. Touch it and look along the row at the top."},
-  "cross": {"goal": "Grow two flowers side by side", "say": "What do you think would happen if the {one} and the {other} stood right beside each other?", "stuck": "This is one of the two. Plant the other one next to it, close enough to touch."},
+  "cross": {"goal": "Grow {one} beside {other}", "say": "What do you think would happen if the {one} and the {other} stood right beside each other?", "stuck": "This is one of the two. Plant the other one next to it, close enough to touch."},
   "pattern": {"goal": "Look at something new to make", "say": "{idea} It's in the satchel, with a daisy on it.", "stuck": "It's here in the satchel. Look for the daisy."},
   "gap": {"goal": "Follow the gap in the grass", "say": "Something wide came through this grass once. About as wide as {crab}. Touch the far end of the gap and we'll follow it.", "stuck": "The gap in the grass goes up this way. Touch the far end of it."},
   "garden": {"goal": "Decide about the old garden", "say": "That garden's been on its own a long time. We could tidy it, or not. Touch the old shell and decide.", "stuck": "The old shell is up here. Touch it if you've made up your mind about the garden."},
@@ -393,10 +399,11 @@
     "berg": {"goal": "Visit the iceberg", "say": "I'd like to stand on an iceberg. Wouldn't you? Touch the shore."},
     "flag": {"goal": "See what the post by the water is for", "say": "There's a post by the water with a flag on it. I wonder who stops. Touch the flag.", "stuck": "The post is over here. Touch the flag."},
     "ice": {"goal": "Step onto the ice", "say": "You can walk right onto it. Things freeze into the ice, you know. Touch the ice.", "stuck": "There's something in the ice, over here. Touch it."},
+    "ice_in": {"goal": "Something is frozen in the ice", "say": "There's a shape in the ice. I knocked, and nobody answered. Touch it.", "stuck": "There's something in the ice, over here. Touch it."},
     "choose": {"goal": "Choose something to look forward to", "say": "Is there anything you'd like to do up here? I've written a few things down. They're in your satchel, under In mind.", "stuck": "Open the satchel and touch In mind, along the top. Pick one, or don't."},
     "hope_favour": {"goal": "{line}", "say": "{line}"},
     "hope_tell": {"goal": "Tell {who}", "say": "That's done, what you were asked. Tell {who} next time you meet."},
-    "hope_begin": {"goal": "Mark out the {thing}", "say": "Shall we mark out that {thing}? It's in your satchel. There's no rush to fill it.", "stuck": "The {thing} is in your satchel, at the far end. Touch it there, then carry it where you'd like it."},
+    "hope_begin": {"goal": "Mark out the {thing}", "say": "Shall we mark out that {thing}? It's in your satchel. We can fill it bit by bit.", "stuck": "The {thing} is in your satchel, at the far end. Touch it there, then carry it where you'd like it."},
     "hope_make": {"goal": "Make the {thing}", "say": "You've everything for the {thing}. It's in your satchel."},
     "hope_craft": {"goal": "Make the {thing}", "say": "The {thing} still wants {wants}. I've put it at the top for you."},
     "hope_knit_it": {"goal": "Knit the {thing}", "say": "That's wool enough for the {thing}. The needles are in the basket."},
@@ -424,7 +431,7 @@
   "kin_put": {"goal": "Put the {thing} in the garden", "say": "The {thing} is in your satchel. Put it down anywhere, and {name} will find it.", "stuck": "The {thing} you made is still in your satchel."},
   "kin_down": {"goal": "Bring the {thing} down to the garden", "say": "The {thing} is upstairs, and {name} doesn't climb stairs. Bring it down, and {name} will find it.", "stuck": "The {thing} you made is still upstairs."},
   "kin_water": {"goal": "Fresh water for {name}", "say": "{name} has been looking into its bowl. Touch the bowl to fill it.", "stuck": "Touch the bowl you made. That's all it takes."},
-  "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. Hold out something you've picked, from your satchel.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
+  "kin_food": {"goal": "Something to eat for {name}", "say": "{name} would like something to eat. In your satchel, touch what you've picked, then Give.", "stuck": "Leaves and fruit, mostly. {name} will hand back what it doesn't like."},
   "young_nest": {"goal": "Shape one more nest on the wheel", "say": "{name} has been trying out corners all morning. I think one more nest would be used.", "stuck": "Touch the potter's wheel, here, and choose a nest."},
   "young_wheel": {"goal": "Put the potter's wheel back", "say": "{name} has been trying out corners all morning. A new nest would need the wheel, and that's in your satchel.", "stuck": "The wheel is in your satchel. Put it anywhere flat."},
   "young_back": {"goal": "Put the nest back in the garden", "say": "What {name} left is still waiting for its nest. That's in your satchel.", "stuck": "The nest is in your satchel. Put it anywhere flat."},
@@ -561,7 +568,7 @@
   "burrows": "Under the hill. It smells of roots, and somebody has swept.",
     "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
-  "river_mouth": "River Mouth. The water is cool and in no hurry.",
+  "river_mouth": "River Mouth. The water is cool, and it moves slowly here.",
   "washing_cove": "Washing Cove. The washing is out, and none of it matches.",
   "grass_shoulder": "Grass Shoulder. The wind lives here. You are visiting.",
   "sounding_caves": "The Sounding Caves. They are already humming."
@@ -682,7 +689,7 @@
  "chamber": {
   "first": "It's quiet down here. The water hasn't moved for years. Try touching it.",
   "again": "The bell is where it was.",
-  "after": "The worms look round. They seem to know you.",
+  "after": "The worms look round. They know you.",
   "pictures": [
    "The worms get up and move about. A small person in a scarf, and a crab who lives in a bell.",
    "Later. The bell is off, and the crab is a good deal bigger than the stairs.",
@@ -717,10 +724,10 @@
   "behind_again": "Still nobody about."
  },
  "lamps": {
-  "turn": "It turns. There's a different picture cut in every side. The one in the water hasn't changed its mind.",
+  "turn": "It turns. There's a different picture cut in every side. The one in the water stays the same.",
   "right": "It lights. The water had it right all along.",
   "shut": "Shut, and no keyhole. The lamps along here are out. In the water they're lit.",
-  "open": "Three up here, and the same three down there. The door has thought it over."
+  "open": "Three up here, and the same three down there. The door has come open."
  },
  "laundry": {
   "first": {"earth": "You've got the garden on you. It'll come out in the {tub}, if you like. There's a button beside it when you touch it.", "sand": "You've brought some beach home on you. It'll come out in the {tub}, if you like. There's a button beside it when you touch it."},
@@ -785,7 +792,7 @@
    "The last to knock was the crab. It had only gone out for some air, and it didn't fit back in."
   ],
   "done": "So this was the last house it had that anybody could knock at. After this there was only one thing big enough, and that was the island.",
-  "wave": ["She waves as if she's been expecting you.", "They'd all like to come in. There's no hurry about it.", "It blinks, one eye and then the other. It would come in if it could."],
+  "wave": ["She waves as if she's been expecting you.", "They'd all like to come in.", "It blinks, one eye and then the other. It would come in if it could."],
   "lamp": "An old lamp, on a nail by the door. It isn't lit.",
   "lamp_lit": "It has come on by itself. It seems to do that when somebody's in.",
   "pots": "A row of pots, one bigger than the next. Somebody has kept moving something into the next size up.",
@@ -840,7 +847,7 @@
    "It's taken. There may be a queue."
   ]
  },
- "washing": {"first": "It's the same washing, in an old picture. Somebody had it in a different order.", "again": "The picture hasn't changed its mind. The washing could.", "right": "That one has caught the wind. It must be where it goes.", "sees": "%s has seen the washing. It used to mean somebody was in.", "open": "The far end of the line has let go. There's a door open under Nell's stairs.", "after": "It hangs the way it used to. You could see it from a long way out.", "tied": "Tied shut, with the far end of the washing line. It would have to come loose from there.", "shut": "The cupboard under Nell's stairs. The washing line's tied to it, and it's in no hurry."},
+ "washing": {"first": "It's the same washing, in an old picture. Somebody had it in a different order.", "again": "The picture is as it was. The washing isn't in that order yet.", "right": "That one has caught the wind. It must be where it goes.", "sees": "%s has seen the washing. It used to mean somebody was in.", "open": "The far end of the line has let go. There's a door open under Nell's stairs.", "after": "It hangs the way it used to. You could see it from a long way out.", "tied": "Tied shut, with the far end of the washing line. It would have to come loose from there.", "shut": "The cupboard under Nell's stairs. The washing line's tied to it."},
  "cupboard": {"first": "It smells of soap. There's one round box in here, and it's bigger than any hat.", "again": "The boxes are as you left them.", "after": "Only the boxes now, and the smell of soap.", "lift": "The lid is loose. A finger would lift it.", "pictures": ["The ferry, with a garden on. A small person in a scarf has come to see it off.", "The old shell, with a door in it. She's shorter on this one.", "A bell with eyes. Shorter again. She's waving at it.", "The bath. She'd have needed that ladder.", "The bucket. They're getting smaller, the pair of them.", "A teapot, out for a walk. The scarf is nearly bigger than she is."], "cup": "Tissue paper, and a teacup. There aren't any more boxes.", "scratch": "There's a crab scratched in the bottom, from the inside. It's about as big as a button.", "ask": "It has a chip in it. Somebody might like to have this back.", "take": "Take it out to Nell", "leave": "Leave it a minute", "sock": "One sock. It has been in here longer than the boxes.", "home": ["%s looks round at once. It knows that cup.", "%s puts a claw up, to check you've still got it.", "%s leans in, and thinks better of it. Not with the garden on."]},
  "jetty": {"gives": ["Oh, you've found it. I told my mother I'd dropped it.", ": She turns it round until she comes to the chip.", "I was six. It was in the pool just there, no bigger than a button, and it waved at me.", "So I waved back. Well, you do."], "comes": "%s comes down to look. It takes its time, as you would with a step you couldn't see.", "fits": "It tries the cup. The very end of one claw still fits.", "hello": ["Hello, you.", "Look at the size of you."], "waved": ["There was a gentleman up there for years who thought it was him I was waving at. I never had the heart to say.", ": She thinks about it.", "After a while it was, mind. Him as well.", "You take this home. It'll want it somewhere it can see it."], "waved_home": ["Him with the hats thinks it was him I was waving at, all those years. I've never had the heart to say.", ": She thinks about it.", "After a while it was, mind. Him as well.", "You take this home. It'll want it somewhere it can see it."], "got": "Chipped teacup", "waves": "%s waves. So that's who it was for."},
  "boathouse": {
@@ -899,7 +906,7 @@
   "shell_wild": "You can't tell where the shell stops now. The birds don't care.",
   "nest_eggs": "Two eggs in the bottom of the boat, and a penguin who has seen you looking.",
   "nest_leave": "Two chicks in the bottom of the boat, both captain.",
-  "nest_move": "The nest is under the jetty now. Out of the wind and full of opinions.",
+  "nest_move": "The nest is under the jetty now, out of the wind.",
   "sock_taken": "You take one of the odd socks. It's still warm from the sun. It could hang on your own line.",
   "socks": "All odd. Somebody has pegged them out with great care.",
   "sock_hung": "The odd sock is on your line. It looks as if it's waiting for something.",
@@ -1032,31 +1039,31 @@
   "little_boat": "Too small to sail and just right to sit against.",
   "low_shelf": "Eight places, all within reach of somebody small.",
   "tall_shelf": "Eight places. The top one is for whatever mustn't be licked.",
-  "wide_shelf": "Twelve places, and it still won't be enough.",
-  "keepsake_shelf": "Room for six things you can't explain.",
+  "wide_shelf": "Twelve places for finds and pots.",
+  "keepsake_shelf": "Six places for finds and pots.",
   "site_hut": "Stakes and string, so far.",
   "site_cottage": "Stakes and string, so far. It'll be a big one.",
   "doorstep_shell": "The big crab left this for you.",
   "tea_dresser": "Every cup on it is about a day you were here for.",
   "tarp_shelter": "Somewhere to be when it rains, if it ever does.",
   "bench": "A good log with a view.",
-  "short_bench": "A good log with a view, and nobody to share it with. Bliss.",
-  "long_bench": "A very good log.",
+  "short_bench": "A short log to sit on. Room for one.",
+  "long_bench": "A long log to sit on, with room for company.",
   "lantern": "Comes on by itself in the evening, unless you turn it off.",
-  "washing_line": "Something about this makes it a home.",
+  "washing_line": "Hang clothes on it, and they dry in the sun.",
   "short_washing_line": "Enough for a shirt and its owner's other shirt.",
-  "long_washing_line": "Room for a whole week, if you have had one of those.",
+  "long_washing_line": "Six pegs.",
   "water_bowl": "For anyone who is thirsty or small.",
   "flat_stone": "Warm by the afternoon.",
   "path": "Three to a set.",
-  "fence": "Keeps nothing in and nothing out. Three to a set.",
+  "fence": "Three to a set.",
   "pot": "You can plant in it and move it about.",
   "rug": "Things can stand on it.",
   "small_rug": "Something small can stand on it.",
   "large_rug": "Nearly everything can stand on it.",
   "crab_nook": "Somewhere for small crabs to rest.",
-  "sandcastle": "It hasn't fallen down yet. Nobody mentions it.",
-  "driftwood_arch": "Walk under it. It doesn't lead anywhere, which is the point.",
+  "sandcastle": "It hasn't fallen down yet.",
+  "driftwood_arch": "Walk under it.",
   "lantern_string": "Six lanterns. Touch them for on or off.",
   "feast_table": "Sit anywhere. The soup is mostly painted on.",
   "small_sandcastle": "A little one, for the shelf in your head.",
@@ -1074,12 +1081,12 @@
   "guest_book": "A page for everybody who comes by.",
   "patchwork_cushion": "The same patches as the blanket, only smaller and rounder.",
   "parcel": "Somebody wrapped this for you.",
-  "knitting_basket": "Two needles, some wool and no hurry at all.",
+  "knitting_basket": "Spin wool here, and knit with it.",
   "mending_tray": "A pot of gold, for broken plates found around the island. A mended one can stand on a shelf or lie on a table.",
   "shell_smooth": "Stand it in the garden, and a crab may grow into it.",
   "shell_ridged": "Stand it in the garden, and a crab may grow into it.",
-  "table": "It was a crate. Now it is a table.",
-  "long_table": "Two crates, and nobody has to pass the salt.",
+  "table": "It was a crate. Lay dishes, flowers and finds on it.",
+  "long_table": "Two crates. Lay dishes, flowers and finds on it.",
   "hammock": "Lie down, and get up at whatever time of day you like.", "sewing_basket": "Needles, thread and somebody's half-finished scarf.", "fire_ring": "For warmth, for light and for supper."
  },
   "ice": {
@@ -1234,7 +1241,7 @@
     "bloom": "One flower on there isn't like the others. I think it takes after both of them.",
     "crossed": ", and the seed of a %s"
   },
-  "signs": {"for": "Good for", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
+  "signs": {"for": "Good for", "young": "You haven't grown one yet.", "none": "No use found for it yet.", "cook": "Cooking", "feed": "The feeder", "knit": "Knitting", "rope": "Rope", "soil": "Dark soil", "hang": "Bunches", "dry": "Drying", "colour": "Colour", "glaze": "Glazes", "arrange": "A vase", "grass": "Long grass", "shade": "Shade", "bees": "Bees", "moths": "Moths"},
   "uses": {"cook": "cook with it", "feed": "put it in the feeder", "knit": "spin it at a knitting basket", "rope": "twist it into rope", "soil": "put it on the leaf heap", "hang": "hang it in a bunch", "dry": "dry it on the rack", "grass": "make long grass of it",
     "colour": "give its colour to things", "glaze": "glaze pots with it", "arrange": "put it in a vase", "all": "You can {what}. {crab} would like it too."},
   "moving": [["How to move and look", 26],
@@ -1291,7 +1298,7 @@
       "own_home": "{who} is back at your own home.",
       "own_home_many": "{who} are back at your own home."
     },
-    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind, whenever you like: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
+    "at": "We're at {place}.", "moving": "We're on our way along the coast.", "middle": "This one's still in mind: {what}.", "news": "{what}, at {place}.", "news_home": "{what}, here at home.", "news_ice": "{what}, out on the ice at {place}.",
     "kinds": {"crablets": "little crab", "possum": "possum", "crab": "crab", "bowerbird": "bowerbird", "gull": "gull", "wombat": "wombat", "penguin": "penguin", "rockhopper": "penguin", "turtle": "turtle", "quokka": "quokka"},
     "names": "If anybody's name has gone, they're all in Who's who, with the books in the satchel."},
   "mind": {
@@ -1301,7 +1308,7 @@
     "knit_rows": "{have} of {need} rows of wool",
     "craft_it": "Put it together, from the satchel", "knit_it": "Knit it, at the basket",
     "done": "Done",
-    "nothing": "Nothing in mind just now. Best part of the day.",
+    "nothing": "Nothing in mind just now.",
     "none_done": "What you finish is kept here.",
     "kept": "At the top of the screen",
     "kept_quietly": "What you're keeping in mind",
@@ -1463,6 +1470,14 @@
   },
   "satchel": {
     "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "see": "See it", "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
+  "giving": {
+    "give": "Give it",
+    "who": "Who should have the {gift}?",
+    "no": "doesn't eat this",
+    "not_that": "{name} doesn't eat this. Leaves and fruit, mostly.",
+    "gone": "{name} has walked off.",
+    "somebody": "That one"
+  },
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
@@ -1476,7 +1491,7 @@
     "back": "It's all in your satchel again.",
     "give": "Lay it",
     "goal": "Lay garden on the new shell",
-    "note": "{crab} grew it, {where}. There's no hurry. What has been laid stays."
+    "note": "{crab} grew it, {where}. What has been laid stays."
   },
   "sites": {
     "begin": "It wants {wants} in all. Mark out where it will stand, and put things in as you find them.",
@@ -1518,7 +1533,7 @@
     "not_here": "This dresser is only for painted cups. Try a table or a keepsake shelf.",
     "look": "See home as it was",
     "back": "Touch to come back to now.",
-    "first": "Somebody's left an old dresser, with one cup on it. There's a picture on the cup. It's your satchel's problem now.",
+    "first": "Somebody's left an old dresser, with one cup on it. There's a picture on the cup. It's in your satchel.",
     "first_few": "Somebody's left an old dresser, with cups on it. They're about you. It's all in your satchel.",
     "another": "There's another cup on the dresser. It's still warm.",
     "another_late": "There's another cup on the dresser. It's about a day you had a little while ago."
@@ -1741,12 +1756,12 @@
   "paper_boats": {"first": ["Paper boats with candles in them, a whole line, coming from somewhere along the coast."], "again": ["More paper boats. One of them has a tiny paper crab at the front.", "The boats again. You count them, and then you just watch."], "nipper": "Somebody's put little lights out on the water."},
   "falling_stars": {"first": ["Stars are coming down over the sea, a few at a time, without a sound."], "again": ["Falling stars again. You've still got wishes left over from last time.", "A long one, right across."], "nipper": "Look up. Not at me. Further up."},
   "rainbow": {"first": ["A rainbow, with both its feet in the sea."], "again": ["The rainbow's back, a bit further along.", "You can see all of it from here, which doesn't happen on land."], "nipper": "That wasn't there a minute ago. The stripy thing."},
-  "butterflies": {"first": ["Butterflies have come aboard and settled on the washing. They seem to like it damp."], "again": ["The butterflies are back on the washing.", "They've picked the best peg again."], "nipper": "Don't shake the washing. There's somebody on it.", "touch": "They go up, once round, and settle again."},
-  "pelican": {"first": ["A pelican has landed in the garden. It looks at you along the whole length of its face."], "again": ["The pelican is back, and has brought nothing, again.", "The pelican looks round to see what you've changed."], "nipper": "We've a visitor. A large one.", "touch": ["It opens its beak to say something, and thinks better of it.", "You could post a letter in there.", "It lets you stand next to it, which is an honour."], "gone": "The pelican has somewhere to be."},
+  "butterflies": {"first": ["Butterflies have come aboard and settled on the washing. They like it damp."], "again": ["The butterflies are back on the washing.", "They've picked the best peg again."], "nipper": "Don't shake the washing. There's somebody on it.", "touch": "They go up, once round, and settle again."},
+  "pelican": {"first": ["A pelican has landed in the garden. It looks at you along the whole length of its face."], "again": ["The pelican is back, and has brought nothing, again.", "The pelican looks round to see what you've changed."], "nipper": "We've a visitor. A large one.", "touch": ["It opens its beak to say something, and thinks better of it.", "You could post a letter in there.", "It lets you stand next to it."], "gone": "The pelican has somewhere to be."},
   "find": "There's something on the sand that the last tide left.",
   "book": ["What the tide has brought so far. All of it comes round again.", "Nothing yet. The tide brings something most days, and it keeps what you miss for another time."],
   "letters_title": "Letters from P.", "write_back": "Write back",
-  "nipper": "The tide brings something most days. If we miss one it comes round again, so there's no hurry. I've started a page for it in your satchel."
+  "nipper": "The tide brings something most days. If we miss one it comes round again. I've started a page for it in your satchel."
  },
  "keepsakes": {
   "s_old_shell": "A flowerpot from the old shell. The crab scratched on it has a house on its back.",

@@ -49,6 +49,14 @@ static func next(sim: Sim, place: String, is_there: Callable) -> Dictionary:
 	return {}
 
 
+## Word of somebody ashore for a player who has been busy at home, or {}. It is told once, and never says they were missed.
+static func news(sim: Sim) -> Dictionary:
+	for n: Dictionary in data.news:
+		if not is_seen(sim, n.id) and Deeds.met(sim, n.after):
+			return n
+	return {}
+
+
 ## Those who are only there to be looked at, such as a queue of penguins: [{id, model, kind, at, yaw, has, about}]. Each
 ## stands in the first of its `places` whose `after` holds, and isn't there if none does.
 static func extras(sim: Sim, place: String) -> Array:

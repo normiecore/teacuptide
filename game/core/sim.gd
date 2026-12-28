@@ -27,6 +27,7 @@ var side_door := {}  ## While somebody is in a house with a second door: {room, 
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var on_ice := false  ## Whether the player stands on the iceberg.
+var out_on_ice := false  ## Whether they are on it at all, walking too.
 var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
@@ -117,6 +118,7 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Sleep.ensure(self)
 	Ledge.ensure(self)
 	Fruits.ensure(self)
 	Fishing.ensure(self)
@@ -206,7 +208,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
-	Patterns.step(self, now, true)
+	Patterns.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
@@ -274,6 +276,7 @@ func _shift_pending(by: float) -> void:
 	Fields.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Sleep.shift(self, by)
 	Ledge.shift(self, by)
 	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)

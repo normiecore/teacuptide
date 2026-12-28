@@ -17,6 +17,7 @@ signal stepped(id: String, step: int)  ## A scene has come to a step, the first 
 
 const NEAR := 11.0  ## Metres from the first of `with` at which it begins.
 const FAR := 17.0
+const HOMELY := 480.0  ## Seconds at home, without going ashore, until Nipper has heard something. It waits under his three dots.
 const GONE := 4.0  ## Seconds out there before it is given up.
 const FIRST := 1.2  ## Seconds of quiet before anything begins, so that the player has had a look round.
 const GAP := 0.35  ## Between one line and the next.
@@ -33,6 +34,7 @@ var _saying := ""
 var _quiet := 0.0
 var _off := 0.0
 var _look_in := 0.0
+var _at_home := 0.0
 var _walkers := {}  ## People who go somewhere in it: {who: [Walker, from, was moved]}.
 var _busy := {}  ## Who is doing something: {who: seconds left}.
 var _looks := {}  ## {who: [at whom, seconds left]}.
@@ -57,6 +59,13 @@ func place() -> String:
 
 
 func step(dt: float) -> void:
+	_at_home = 0.0 if game.shore else _at_home + dt if game.mode == game.Mode.HOME else _at_home
+	if _at_home > HOMELY and _is_free():
+		_at_home = 0.0
+		var n := Scenes.news(game.sim)
+		if not n.is_empty():
+			Scenes.saw(game.sim, n.id)
+			game.nipper.sometime(n.say)
 	_look_in -= dt
 	if _look_in <= 0.0:
 		_look_in = 0.5

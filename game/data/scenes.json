@@ -16,6 +16,10 @@
     {"after": [{"seen": "scene:rm_sandwich"}], "at": [4.25, 10.0], "yaw": 0.0}]}
   ]
  },
+ "news": [
+  {"id": "n_cheese", "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"seen": "scene:rm_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_olive_cheese"}]}, {"not": [{"told": "m_ines_cheese"}]}],
+   "say": "A gull stopped by with cheese on its beak. Bartle's, it says. He's giving his sandwiches away."}
+ ],
  "scenes": [
   {"id": "rm_queue", "place": "river_mouth", "on": "ashore", "after": [{"not": [{"told": "r_bartle"}]}, {"not": [{"favour": "f_sandwich"}]}], "with": ["bartle", "queue_1", "queue_2"], "steps": [
    {"who": "queue_2", "goes": [[3.75, 11.9], [3.55, 12.7]], "pace": 2.4},

@@ -67,6 +67,7 @@ var tides := Tideline.new(self)
 var sea_lumps := SeaLumps.new(self)
 var plate_finds := PlateFinds.new(self)
 var quiet := Quiet.new(self)
+var sleeping := Sleeping.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
@@ -109,6 +110,7 @@ var light_override := ""  ## Set by the hammock, the sky dial or the animal book
 var ideas_on := true  ## Nipper's ideas and the line at the top.
 var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch on the dial.
 var _sweep := 1.0
+var _rested := ""  ## The time of day somebody has slept or rested until, or "".
 var _time := 0.0
 var _tick_in := 0.0
 var _reading_for := 0.0
@@ -177,7 +179,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -596,6 +598,7 @@ func _process(dt: float) -> void:
 	weather.step(dt)
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
+	sleeping.step(dt)
 	if together.away.on():
 		sea_lumps.set_aside()
 		together.away.step(dt)
@@ -664,7 +667,7 @@ func _process(dt: float) -> void:
 		look.see_far()
 	look.set_veil(maxf(view.veil, quiet.veil), view.held)
 	_cut_shadows()
-	look.set_lamps(_lamps())
+	look.set_lamps(_lamps(), view.middle())
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
@@ -707,6 +710,8 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
+	if sleeping.is_on():
+		return sleeping.hour()
 	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
 	if _sweep >= 1.0:
 		return to
@@ -743,6 +748,9 @@ func _set_dark() -> void:
 	# A long summer evening is still an evening after eight, so nobody who comes then has to wait for winter to hear a story.
 	sim.by_night = light == "night" or GameClock.light_at(clock.local_hour()) == "night"
 	sim.by_dusk = light == "dusk"
+	if _rested != "":
+		sim.by_night = _rested == "night"
+		sim.by_dusk = _rested == "dusk"
 
 
 func light_now() -> String:
@@ -813,6 +821,7 @@ func _come_back(now: float) -> void:
 		return
 	rooms.out_now()
 	light_override = ""
+	_rested = ""
 	hands.cancel()
 	build.close()
 	trying.close()
@@ -949,7 +958,7 @@ func _aim_view(dt: float) -> void:
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, 1.0 - exp(-dt * 6.0))
-	if quiet.aims(dt) or close.aims(dt):
+	if sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -1043,9 +1052,6 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(shore.lamps())
 	out.append_array(pastimes.named("sailing").lights())
 	pastimes.named("hearth").flicker(out)
-	var from := view.position
-	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
 	var glow := Vector3.ZERO
 	if sim.state.choices.get("c_lamp") == "dark":
 		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)
@@ -1189,7 +1195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_lose_fingers()
 		return
 	hints.saw(event)
-	if quiet.takes(event):
+	if sleeping.takes(event) or quiet.takes(event):
 		_touches.clear()
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -1988,11 +1994,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
 		wash_day.enjoy(item)
-		var options := [["Just lie here", lie_back]]
-		for l: String in ["dawn", "day", "dusk", "night"]:
-			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
-		options.append(["Now", _get_up.bind(light_override)])  # As light or dark as it is, whatever the clock says.
-		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
+		sleeping.ask()
 		quiet.lies_down())
 
 
@@ -2001,6 +2003,19 @@ func lie_back() -> void:
 	hud.close()
 	if not rooms.on():
 		pastimes.named("stars").start()
+
+
+## As light or dark as it is, whatever the clock says.
+func get_up() -> void:
+	_get_up(light_override)
+
+
+## The time of day the player has slept or rested until. For the story it is that, whatever the clock says, until the game is closed.
+func rest_until(light: String) -> void:
+	_rested = light
+	light_override = "" if light == GameClock.light_at(clock.light_hour()) else light
+	_set_dark()
+	home.show_animals()
 
 
 func _get_up(to_light: String) -> void:
@@ -2210,6 +2225,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	_end_whale()
 	clock.skipped = skipped
 	light_override = ""
+	_rested = ""
 	mode = Mode.LOADING
 	cover.put_back()
 	_approach = 0.0

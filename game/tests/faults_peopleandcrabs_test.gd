@@ -106,8 +106,7 @@ func case_whoever_comes_along_is_in_one_place() -> void:
 			twice[0] += root.get_process_delta_time()
 		return main.mode == main.Mode.HOME, "going up")
 	check(twice[0] < 0.1, "Hetty was in two places for %.1f s" % twice[0])
-	await wait(1.0)
-	check(main.islanders.seated.has("baker"), "she sits on the crab")
+	await until(func() -> bool: return main.islanders.seated.has("baker") and main.islanders.seated.baker.action == "sit", "Hetty has climbed up from the claw and sits on the crab", 25.0)
 
 
 ## Going through a door on the way, the player comes up from another beach than the one they were asked on. They sat on the
@@ -185,6 +184,10 @@ func case_nell_is_not_at_tea_and_at_home() -> void:
 ## A touch on a house talked to whoever was having tea behind it.
 func case_a_touch_on_a_house_is_not_for_the_guest_behind_it() -> void:
 	await roomy()
+	for id: String in ["pim", "bo", "dilly", "tuck"]:  # One of them with news may stand before the hut, and is touched first.
+		sim.state.neighbours[id] = Named.NEW.duplicate(true)
+		for chapter: Dictionary in Named.all()[id].chapters:
+			sim.state.neighbours[id].told[chapter.id] = main.clock.now() - 9e5
 	place("table", Vector2i(4, 0))
 	Folk.of(sim).caller = {"who": "baker", "visit": Folk.of(sim).visit}
 	await until(func() -> bool: return is_instance_valid(main.islanders._caller), "Hetty has tea")
@@ -465,8 +468,7 @@ func case_whoever_gets_off_is_in_one_place() -> void:
 			twice[0] += root.get_process_delta_time()
 		return main.mode == main.Mode.SHORE, "going ashore")
 	check(twice[0] < 0.1, "Hetty was in two places for %.1f s" % twice[0])
-	await wait(4.0)
-	check(main.shore.people.has("baker") and main.shore.people.baker.visible, "and she is there in the end")
+	await until(func() -> bool: return main.shore.people.has("baker") and main.shore.people.baker.visible, "and she is down the ladder and there in the end", 25.0)
 	check(not main.shore.is_far, "with the beach drawn as for somebody who stands on it")
 
 

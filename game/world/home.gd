@@ -287,8 +287,6 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 	var c := b.get_center()
 	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 100)
-	var grass := Color("8fb161")
-	var deep := Color("6b9450")
 	var edge := _edge.bind(id)
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
 	m.stuff = "grass"
@@ -305,8 +303,8 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 		func(_u: float, v: float, p: Vector3) -> Color:
 			if v > 0.68:
 				var t := smoothstep(0.68, 1.0, v)
-				return Color("9a6f50").lerp(Color("6a4a3c"), t).lightened(0.06 * sin(p.y * 14.0))
-			return m.vary(grass.lerp(deep, 0.5 + 0.5 * sin(p.x * 2.1 + sin(p.z * 1.4) * 2.0)), 0.015), true)
+				return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, t).lightened(0.06 * sin(p.y * 14.0))
+			return m.vary(HomeKit.grass_at(p), 0.015), true)
 	m.glow = 0.0
 	m.stuff = ""
 	m.stuff_at = Callable()
@@ -422,6 +420,8 @@ func _what_is_on(item: Dictionary) -> String:
 	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
 		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
 	var out := drawn(item) + ("+" if sim.is_on(item) else "-") + FurnitureModels.state(item, sim)
+	if Workshop.is_channel(item.id):
+		return out + ("sunk" if _joins.is_sunk(item) else str(_joins.mouths(item)))
 	for part: String in CARRIES:  # Most things have none of these, and this is asked of everything in the garden.
 		if item.get(part) != null:
 			out += part + str(item[part])
@@ -526,12 +526,18 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
-	elif House.is_house(thing):
-		pass  # Drawn whole by HouseView.
+	elif House.is_house(thing) or _joins.is_sunk(thing):
+		pass  # Drawn whole by HouseView, or under water.
 	elif SewingModels.has(thing.id):
 		_look.put_mesh(SewingModels.get_mesh(thing.id, Friends.tidy_sewn(thing.get("sewn"))), node)
 	else:
 		_look.put_mesh(ObjectModels.get_mesh(drawn(thing), FurnitureModels.dye_of(thing)) if sim.content.objects.has(thing.id) else ObjectModels.get_mesh("unknown"), node, Vector3.ZERO, not Groundwork.is_surface(thing.id))  # What lies flat throws no shadow.
+		var mouths := _joins.mouths(thing)
+		for side: int in mouths:
+			var shape := _joins.shape_of(thing)
+			var turned := Basis(Vector3.UP, (int(shape[1]) - side) * PI * 0.5)
+			var mouth := _look.put_mesh(ObjectModels.get_mesh(thing.id + "~mouth" + ("~wet" if str(shape[0]).ends_with("~wet") else ""), FurnitureModels.dye_of(thing)), node, turned * Joins.N * 0.5)
+			mouth.basis = turned * Basis.from_scale(Vector3(1, 1, mouths[side]))
 		if FurnitureModels.has(thing.id):
 			FurnitureModels.furnish(node, thing, _look, sim)
 		if Sizes.kind(thing.id) == "washing_line":
