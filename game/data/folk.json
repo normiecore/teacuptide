@@ -401,6 +401,7 @@
    {"where": "cove", "after": [{"told": "m_wet_3"}], "say": "You're better at it than I was. You stop."}
   ],
   "nell": [
+   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "Bartle's giving his sandwiches to penguins, love. He'll be down to the greaseproof."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:wants"}, {"not": [{"heard": "norris:told"}]}], "say": "I've done them a blanket, Norris and his Ingrid. It's double. I've guessed at her feet."},
    {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "Oh, don't mind Sid. He's just grumpy. A cat, wasn't it? Somebody said a cat."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:told"}], "say": "I'd known since the second row. You don't get a stitch that tight from a man who's expected home."},
@@ -447,6 +448,7 @@
    {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}], "say": "Tam was all elbows at twelve. I'd say good morning to Fitch, and Tam would tell him what I'd meant."}
   ],
   "olive": [
+   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "Him with the cases was up here filling his cup, love. I said had he eaten. He said the penguins had."},
    {"after": [{"seen": "told:bath"}], "say": "Take a cutting off that tall fern, love, if you've somewhere damp for it. I shan't count it."},
    {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
    {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
@@ -480,6 +482,7 @@
    {"after": [{"heard": "m_tam_well"}], "say": "Tam came and sat by the pool all afternoon. I didn't give one bit of advice. I was worn out."}
   ],
   "ines": [
+   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "The cave said 'cheese' this morning. I think it got that from the river."},
    {"after": [{"heard": "norris:wants"}, {"not": [{"heard": "norris:told"}]}], "say": "'Ingrid says', 'Ingrid thinks'. I've got it all down. I haven't got Ingrid down."},
    {"after": [{"heard": "walter:voice"}], "say": "'Two, please.' It was in volume three. I'd put a question mark. I've rubbed it out."},
    {"after": [{"heard": "norris:told"}], "say": "I clapped. I don't think it was unkind. It was very well paced."},
@@ -577,6 +580,7 @@
    {"where": "aboard", "say": "I'll only do the short ones while you've got people asleep."}
   ],
   "mapmaker": [
+   {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "That chap at the river gave me half a sandwich. I've put it on the map."},
    {"after": [{"not": [{"told": "m_fitch_glasses"}]}, {"heard": "sid:rude"}], "say": "Sid? Is that the one past the point? I've got him down as a rock."},
    {"after": [{"not": [{"told": "m_fitch_yes"}]}, {"heard": "monty:after"}], "say": "I was at the harbour do. Lovely. I don't know why everybody was crying. It leaned a bit."},
    {"after": [{"heard": "doris:hers"}], "say": "Something's gone right through my hill. I've drawn a dotted line and written 'why?'"},

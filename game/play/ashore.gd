@@ -832,6 +832,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	if not is_asked_for(at):  # A small crab may sit in the very tuft of grass.
 		add.call(game.crabs.gap_ashore(at), INF, game.crabs.tap_ashore.bind(at))
 	add.call(game.whereabouts.gap(at), reach * 1.2, game.whereabouts.tap.bind(at, reach * 1.2))
+	add.call(game.scenes.gap(at), reach * 1.2, game.scenes.tap.bind(at))
 	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
 	add.call(game.stories.gap_ashore(at), INF, game.stories.tap_ashore.bind(at))

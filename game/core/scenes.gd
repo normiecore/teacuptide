@@ -1,0 +1,61 @@
+class_name Scenes
+extends RefCounted
+## Small things that happen between people and animals while the player is there and free to walk about: which there are, what
+## sets each off, and whether it has been seen. All of them are in data/scenes.json. play/scenes.gd acts them out.
+##
+##   {"id": "rm_queue", "place": "river_mouth", "on": "ashore", "after": [...], "with": ["bartle", "queue_2"], "steps": [...]}
+##
+## `on` is what sets it off:
+##   "ashore"                     stepping onto that beach, or into a place further in, or home if `place` is "home"
+##   "built", "terrace", "part"…  any kind that Sim.happened tells of, with `what` for which one: a building that is finished, an
+##                                area that opens. It then waits until the player is at `place`, also over days and restarts.
+## `after` is in the language of core/deeds.gd, and `with` is who has to be there. Nobody is sent for: a scene waits until its
+## people happen to be together.
+##
+## A scene adds nothing to the list of quests. It ends beside somebody who needs something, and the quest begins when the
+## player touches them (Favours.ask), or whatever else calls that.
+##
+## Nothing new is saved for it. A scene that has been seen is "scene:ID" among the steps, so other words can wait for it with
+## {"seen": "scene:ID"}, and one that was set off and not yet seen is "due:ID".
+
+static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenes.json"))
+
+
+static func all() -> Array:
+	return data.scenes
+
+
+static func is_seen(sim: Sim, id: String) -> bool:
+	return sim.seen("scene:" + id)
+
+
+static func saw(sim: Sim, id: String) -> void:
+	sim.mark_seen("scene:" + id)
+
+
+## Called with everything Sim.happened tells of.
+static func happened(sim: Sim, kind: String, id: String) -> void:
+	for s: Dictionary in all():
+		if s.on == kind and s.get("what", id) == id and not is_seen(sim, s.id):
+			sim.mark_seen("due:" + s.id)
+
+
+## The first scene that could play in a place, or {}. `is_there` says whether somebody is.
+static func next(sim: Sim, place: String, is_there: Callable) -> Dictionary:
+	for s: Dictionary in all():
+		if s.place == place and not is_seen(sim, s.id) and (s.on == "ashore" or sim.seen("due:" + s.id)) \
+				and Deeds.met(sim, s.get("after", [])) and s.with.all(is_there):
+			return s
+	return {}
+
+
+## Those who are only there to be looked at, such as a queue of penguins: [{id, model, kind, at, yaw, has, about}]. Each
+## stands in the first of its `places` whose `after` holds, and isn't there if none does.
+static func extras(sim: Sim, place: String) -> Array:
+	var out := []
+	for e: Dictionary in data.extras.get(place, []):
+		for spot: Dictionary in e.places:
+			if Deeds.met(sim, spot.get("after", [])):
+				out.append(e.merged(spot, true))
+				break
+	return out
