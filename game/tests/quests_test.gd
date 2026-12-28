@@ -223,3 +223,37 @@ func case_at_the_foot_of_the_screen() -> void:
 	check(main.hopes.page.side == Tasks.HOME and main.hopes.page._unrolled == Quests.HOME, "at home, where what they picked is: %s %s" % [main.hopes.page.side, main.hopes.page._unrolled])
 	check(main.hopes.page.is_world(Vector2(100, 30)) and not main.hopes.page.is_world(Vector2(100, tall - 60.0)), "and the world is over it")
 	check(main.option("quests_low", false), "it is kept")
+
+
+## A quest from one place that is done at another says so on the line, on its step and on the button, from wherever they are.
+func case_a_quest_between_places_says_where_next() -> void:
+	await home_at("washing_cove", func(s: Dictionary) -> void:
+		for place: String in ["river_mouth", "washing_cove", "grass_shoulder", "long_sand"]:
+			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		for who: String in ["bartle", "baker", "mapmaker"]:
+			s.people[who] = {"talks": 3})
+	sim.state.favours.done.erase("f_bun")
+	Favours.ask(sim, "f_bun", main.clock.now())
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	var task: Dictionary = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "f_bun")[0]
+	var to := Tasks.leads_to(sim, task)
+	check(to.place == "river_mouth" and not to.home and to.who != "", "it leads to River Mouth, for somebody: %s" % to)
+	main.hopes.open_at("f_bun")
+	await wait(0.6)
+	check(page_says(Favours.all().f_bun.need), "whose trouble it is stands at the top")
+	var way: Dictionary = main.hopes.page._way(task)
+	check(way.answer != "" and way.go.is_valid() or way.says != "", "and it can be gone to, or says why not: %s" % way)
+	await picture("between")
+	main.crabs.close_book()
+
+
+## The list opened from another page takes that one's place. It used to stay under it for good.
+func case_a_page_is_never_left_under_another() -> void:
+	await home_at("long_sand", func(_s: Dictionary) -> void: pass)
+	main.hopes.open_page()
+	var first: Control = main.crabs.book
+	main.hopes.open_page()
+	await wait(0.2)
+	check(not is_instance_valid(first) and is_instance_valid(main.crabs.book), "only one is left")
+	main.crabs.close_book()

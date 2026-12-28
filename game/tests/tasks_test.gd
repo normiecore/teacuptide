@@ -34,6 +34,7 @@ func _init() -> void:
 	later()
 	stories()
 	favours()
+	whose_trouble()
 	a_shell_indoors()
 	everything_said()
 	print("Tasks test %s" % ("passed" if fails == 0 else "failed"))
@@ -174,6 +175,23 @@ func favours() -> void:
 	check("and at home while they are there", fitch.call() == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
+
+
+## The lines that say whose trouble something is belong to somebody, and a tool is made for whoever is waiting for it.
+func whose_trouble() -> void:
+	var sim := begin(1782000000.0)
+	for key: String in Tasks._file.news:
+		var who := key.get_slice(":", 0)
+		check("%s is a part of a story" % key, Named.chapters(who).any(func(c: Dictionary) -> bool: return c.id == key.get_slice(":", 1)))
+	for who: String in Named.all():
+		for c: Dictionary in Named.chapters(who):
+			check("%s:%s has a line of its own" % [who, c.id], c.get("aside", false) or c.id in ["met", "hello"] or Tasks._file.needs.has("do_%s_%s" % [who, c.id]) or Tasks._file.news.has("%s:%s" % [who, c.id]))
+	for id: String in Tasks._file.made_for:
+		check("%s can be built" % id, content.objects.has(id) and Tasks._file.made_for[id].why != "")
+	check("nobody waits for a saw before they are known", Quests.made_for(sim, "saw_bench").is_empty())
+	Named.of(sim)["monty"] = Named.NEW.duplicate(true).merged({"told": {"crooked": 1.0}}, true)
+	var after: bool = Quests.made_for(sim, "saw_bench").get("who", "") == "named:monty"
+	check("and then somebody does", after)
 
 
 ## A small crab that has outgrown its shell, and a bigger one that was put down in a hut.
