@@ -808,9 +808,9 @@ static func _from_seat(what: Dictionary) -> bool:
 func _in_view() -> bool:
 	if idea.get("at", "") in ["thing", "line"]:
 		return game.shore != null or game.travel.seated or not _is_hidden(_goal_tile(), game.home.to_local(game.view.global_position))
-	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep"]:
+	if not is_ashore(idea.get("at", "")) and idea.get("at", "") not in ["beach", "crab", "hook", "cup", "doorstep", "crust"]:
 		return true
-	if idea.at in ["beach", "crab", "hook", "cup", "doorstep"]:
+	if idea.at in ["beach", "crab", "hook", "cup", "doorstep", "crust"]:
 		return false
 	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
 	var size: Vector2 = game.get_viewport().get_visible_rect().size
@@ -1070,7 +1070,7 @@ func ask(line := false, chosen := false) -> void:
 
 
 const NOT_IN_LIST := ["choose", "sky"]
-const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep"]  ## What can be walked up to in the garden.
+const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep", "crust"]  ## What can be walked up to in the garden.
 const WAYS_ON := ["path", "spot:way_in", "spot:way_on", "spot:burrow_door"]  ## Ways to a place further in. Going there is going through.
 const PEOPLE := ["bartle", "nell", "ines", "olive"]
 
@@ -1152,6 +1152,8 @@ func _walk_goal() -> Vector2i:
 			return _nearest_open(game.home.to_local(cup)) if cup != Vector3.INF else game.walker.tile
 		"hook", "doorstep":
 			return game.ashore.hook_tile() if idea.at == "hook" else _nearest_open(game.home.tile_middle(_goal_tile()))
+		"crust":
+			return _goal_tile()
 		"path", "spot:way_in", "spot:way_on", "spot:burrow_door":  # On past the end of this place, to where the next one begins.
 			return game.ashore.through_from(_goal_tile())
 	if idea.at.begins_with("spot:prints"):  # Beside them, or whoever came to see them would stand on them.
@@ -1215,13 +1217,15 @@ func show_it() -> void:
 			to = game.pastimes.named("cup").idea().get("at", Vector3.INF)
 		"doorstep":
 			to = game.home.to_global(game.stories.step_at())
+		"crust":
+			to = game.ledge.middle(idea.level)
 		"thing", "line":  # Round to the nearest side it can be seen from.
 			if _look_round_to(_goal_tile()):
 				return
 		_:
 			to = body.get_parent().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
-		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep"] else 0.6, idea.at)
+		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep", "crust"] else 0.6, idea.at)
 
 
 ## Turns the view to something in the garden that isn't his idea.

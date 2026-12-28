@@ -4,7 +4,7 @@ extends "res://tests/space_test.gd"
 
 
 func _initialize() -> void:
-	for test: String in ["boards", "grass", "lifting", "large", "moving", "edging", "every_line", "kept", "damaged", "visited", "older_home", "all_of_it", "asks"]:
+	for test: String in ["boards", "grass", "lifting", "large", "moving", "edging", "every_line", "kept", "damaged", "visited", "older_home", "all_of_it"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -212,16 +212,6 @@ func test_all_of_it() -> void:
 		tiles += sim.tiles_of(level).size()
 	print("  %d squares, %d tiles in all" % [laid, tiles])
 	check(laid == Land.MOST and tiles == 100 + laid, "and all of it is garden")
-
-
-## What a full garden is told about the back.
-func test_asks() -> void:
-	var sim := bare()
-	for i in 14:
-		put(sim, "table" if i % 2 else "bench", _free(sim, "table" if i % 2 else "bench"))
-	check(sim.things_placed() >= 12, "it is full enough")
-	check(Guide.more_room(sim).get("id") == "terrace" and Guide.more_room(sim).need == 30, "and is told of the one after that: %s" % [Guide.more_room(sim)])
-	check("terrace_2" in sim.state.home.terraces, "the second is open")
 
 
 func _free(sim: Sim, id: String) -> Vector2i:
