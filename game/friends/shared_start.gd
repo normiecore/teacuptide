@@ -156,6 +156,12 @@ func leave() -> void:
 		_stop("left")
 
 
+## What places are measured from: the home or the beach everybody is on. The two stand elsewhere in the world on another
+## phone, so whatever is told about a place is told in here.
+func ground() -> Node3D:
+	return visit.ground()
+
+
 # --- Where things are -----------------------------------------------------------------------------------------------
 
 
@@ -467,7 +473,7 @@ func _who_is(said: Variant) -> String:
 	if not said is String or not visit.party:
 		return ""
 	var id: String = "me" if said == "you" else visit.party.host if said == "host" else said
-	return id if id == "me" or id in visit.others() else ""
+	return id if id == "me" or id in visit.others() or id in who() else ""  # Whoever has gone for good may be told of last.
 
 
 func _tell_who(to := visit.others()) -> void:
