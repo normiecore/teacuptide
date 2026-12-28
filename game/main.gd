@@ -601,6 +601,7 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		sea_lumps.set_aside()
 		together.away.step(dt)
+		together.lent.work(dt)
 		return
 	if rooms.on():
 		sea_lumps.set_aside()

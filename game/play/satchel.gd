@@ -861,7 +861,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	if thing.kind == "wool":  # Spun and knitted at the basket. Out here it is only counted.
 		return {}
 	if thing.kind == "rod":
-		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if not game.together.away.on() and not game.together.in_company() else {}
+		return {"says": game.words.fishing.here if game.shore else game.words.fishing.back} if game.shore or not game.together.away.on() else {}
 	if game.together.away.on():
 		return {"says": says.leave} if Friends.can_be_given(game.content, {"kind": thing.kind, "id": thing.id}) else {}
 	if game.mode == game.Mode.SHORE and thing.kind == "stored" and SitAshore.TAKES.has(thing.id):

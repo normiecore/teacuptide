@@ -83,15 +83,20 @@ func say(key: String, seconds := 4.0, about := {}) -> void:
 
 ## The thing as it stands now, or {} if it has been taken away since.
 func still(thing: Dictionary) -> Dictionary:
-	return game.sim.by_uid(int(thing.uid))
+	return game.together.lent.thing if int(thing.uid) == Lent.NUMBER else game.sim.by_uid(int(thing.uid))
 
 
 func node_of(thing: Dictionary) -> Node3D:
-	return game.home.things.get(int(thing.uid))
+	return game.together.lent.node() if int(thing.uid) == Lent.NUMBER else game.home.things.get(int(thing.uid))
 
 
 func part_of(thing: Dictionary, name: String) -> Node3D:
-	return game.home.part_of(int(thing.uid), name)
+	return game.together.lent.part(name) if int(thing.uid) == Lent.NUMBER else game.home.part_of(int(thing.uid), name)
+
+
+## Whether somebody can go on working where they are: at home, or at something a friend has lent them (friends/lent.gd).
+func may_go_on() -> bool:
+	return game.mode == game.Mode.HOME or game.mode == game.Mode.VISITING and game.together.lent.on()
 
 
 ## Walks up to a thing, faces it, and then does something, unless it has gone by then. With `marks` false it has not been

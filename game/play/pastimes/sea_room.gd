@@ -146,7 +146,7 @@ func let_in(kind: String, place := "", light := "") -> void:
 
 
 func enter() -> void:
-	if on or _leaving or not is_here() or game.together.party != null or game.mode not in [game.Mode.HOME, game.Mode.PASTIME]:
+	if on or _leaving or not is_here() or game.mode not in [game.Mode.HOME, game.Mode.PASTIME]:
 		return
 	if game.mode == game.Mode.PASTIME:
 		game.pastimes.leave()
@@ -158,7 +158,7 @@ func enter() -> void:
 	game.sound.effect("water", 0.8, 0.7)
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(func() -> void:
-		if run == _run and game.mode == game.Mode.MOVING and game.shore == null and game.together.party == null:
+		if run == _run and game.mode == game.Mode.MOVING and game.shore == null:
 			start())
 	if run != _run:
 		return

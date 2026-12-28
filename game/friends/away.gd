@@ -154,6 +154,8 @@ func _show_animals_soon() -> void:
 func close() -> void:
 	if not on():
 		return
+	game.pastimes.leave()
+	game.together.lent.put_down()
 	indoors.out_now()
 	rooms.clear()
 	_leave_beach()
@@ -363,6 +365,7 @@ func step(dt: float) -> void:
 		game.crabs._animate_stars(dt)
 	var walker: Walker = game.walker
 	_look_after_beach()
+	game.pastimes.step_away(dt)
 	var down: bool = game.shore != null
 	pals.step(game.time(), dt, {"person": game.person.position if not down else Vector3(99, 0, 99), "tile": walker.tile if not down else Vector2i(-99, 0), "ahead": walker.way_ahead() if not down else {}, "walking": walker.is_walking(),
 		"action": game.person.action, "seated": game.person.action in Company.SITS, "light": light(), "crab_moving": sim.is_walking(),
@@ -415,6 +418,8 @@ func _is_how() -> String:
 
 ## The giant crab may set out, or come to another beach, while somebody is down here. Nobody is left behind.
 func _look_after_beach() -> void:
+	if game.pastimes.is_on() and (not has_beach() or beach() != game.shore):  # Fishing there.
+		game.pastimes.leave()
 	if game.shore and game.mode == game.Mode.VISITING:
 		if not has_beach():
 			game.together.say("crab_leaves", {"host": game.together.host_name()}, 5.0)
@@ -503,6 +508,7 @@ func go_up() -> void:
 	game.hud.close()
 	if game.shore == null:
 		return
+	game.pastimes.leave()
 	game.crabs.cancel()
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(func() -> void:
@@ -535,6 +541,8 @@ func _leave_beach() -> void:
 
 func _tap_beach(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.together.shore_folk.touch(at) or game.crabs.tap_ashore(at) or game.wildlife.tap_ashore(at):
+		return
+	if game.pastimes.tap_away(at, origin, ray):
 		return
 	var hit: Array = game.ashore._tile_under(origin, ray)
 	if game.screen_gap(game.person.global_position + Vector3(0, 0.8, 0), at) < 26.0:

@@ -5,6 +5,7 @@ extends Node
 ## the satchel's place. They never change places, and each says what it does.
 
 const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const AT_A_FRIENDS := ["fishing"]  ## What a guest can do on somebody else's beach, with something of their own.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -95,6 +96,17 @@ func is_on() -> bool:
 func step(dt: float) -> void:
 	for each in all:
 		each.step(dt)
+	_step_view(dt)
+
+
+## The same at a friend's, for the few that can be done there.
+func step_away(dt: float) -> void:
+	for id: String in AT_A_FRIENDS:
+		named(id).step(dt)
+	_step_view(dt)
+
+
+func _step_view(dt: float) -> void:
 	if _way.is_on() and not _shown.has("keeps") and not game.view.is_leaving():
 		_way.bring_back()
 	_press = move_toward(_press, 0.0, dt * 3.5)
@@ -215,7 +227,9 @@ func leave() -> void:
 	was.ended()
 	game.hud.hush()
 	game.hud.hushed = game.quiet.hushes()  # Or whatever is said on the way out is kept back.
-	game.set_mode(game.Mode.SHORE if game.shore else game.Mode.HOME)
+	game.set_mode(game.Mode.VISITING if game.together.away.on() else game.Mode.SHORE if game.shore else game.Mode.HOME)
+	if game.shore:
+		game.view.shot = game.ashore.shot()
 	if not game.shore:  # The garden as they had it.
 		game.view.turn = _before.get("turn", 0.0)
 		game.view.tilt = _before.get("tilt", 0.0)
@@ -339,12 +353,12 @@ func use(thing: Dictionary) -> bool:
 
 
 func tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.in_company():  # With friends about, a touch on the ground is for walking there with them.
-		if not game.together.hosting() or minf(named("cup").gap_to(at), named("sea_room").gap_to(at)) > 1.0:
-			return false
-		game.together.say("company_waits", {}, 5.0)
-		return true
 	return _begun(all.any(func(p: Pastime) -> bool: return p.tap_home(at, origin, ray)))
+
+
+## A guest's touch on somebody else's beach.
+func tap_away(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
+	return AT_A_FRIENDS.any(func(id: String) -> bool: return named(id).tap_ashore(at, origin, ray))
 
 
 func gap_ashore(at: Vector2) -> float:
@@ -353,11 +367,6 @@ func gap_ashore(at: Vector2) -> float:
 
 ## The nearest to the finger goes first. Two of them can stand close together.
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
-	if game.together.in_company():  # A friend may have come by themselves, so whoever touches something here hears why it waits.
-		if gap_ashore(at) > game.REACH:
-			return false
-		game.together.say("company_waits", {}, 5.0)
-		return true
 	var order := range(all.size()).map(func(i: int) -> Array: return [all[i].gap_ashore(at), i])
 	order.sort()
 	if not game.is_sure() and order[0][0] <= game.REACH:

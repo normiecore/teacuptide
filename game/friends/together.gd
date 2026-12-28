@@ -43,8 +43,10 @@ var swapping: Swapping  ## Exchanging things in person.
 var chat: Chat  ## Writing to each other.
 var tea: TeaTogether  ## Tea at the host's table.
 var shore_folk: ShoreFolk  ## Who is ashore at the host's, for guests down there.
+var lent: Lent  ## The host's wheel and workbench in a guest's hands.
+var rods: Rods  ## Who else is fishing.
 var start: SharedStart  ## Beginning something together, wherever it is.
-var parts: Array[VisitPart] = []  ## The twelve above. A touch goes to the first that wants it.
+var parts: Array[VisitPart] = []  ## The fourteen above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -119,7 +121,9 @@ func build() -> void:
 	tea = TeaTogether.new(self)
 	shore_folk = ShoreFolk.new(self)
 	start = SharedStart.new(self)
-	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk]
+	lent = Lent.new(self)
+	rods = Rods.new(self)
+	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk, lent, rods]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -704,6 +708,8 @@ func _walk_home() -> void:
 	guests.over_there()
 	var here: int = game.homes
 	game.hud.close()
+	if away.on():
+		game.pastimes.leave()
 	game.set_mode(game.Mode.MOVING)
 	await game._turn_page(func() -> void:
 		if here != game.homes:  # Another home was opened on this phone, and it has begun by itself.
@@ -774,6 +780,7 @@ func step(dt: float) -> void:
 ## Where I walk, how I sit and what I do with my hands.
 func _tell_of_me() -> void:
 	var between: bool = hosting() and game.mode == game.Mode.MOVING and game._page_to == 0.0 and not game.rooms.is_turning()  # Not when getting up at another hour.
+	between = between or game.pastimes.now is RoomPastime  # In there nobody else can come along yet.
 	if between != _between:
 		_between = between
 		_tell_place()

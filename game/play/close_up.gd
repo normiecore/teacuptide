@@ -285,7 +285,7 @@ func _head_on_screen() -> Vector2:
 
 ## Only from the garden or a beach as the player walks about in it. Whatever has a view of its own keeps it.
 func _may_move() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.SHORE] and (not game.rooms.on() or not _how.is_empty()) and not game.travel.seated and not game.together.away.on() \
+	return (game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.together.away.on() or game.mode == game.Mode.VISITING and game.together.lent.on()) and (not game.rooms.on() or not _how.is_empty()) and not game.travel.seated \
 			and not game.quiet.resting() and not game.crabs.busy() and (has_view() or game.view.can_move()) and node.global_position.distance_to(game.person.global_position) < FAR
 
 
@@ -382,6 +382,9 @@ func who_is_about(but := []) -> Array[Node3D]:
 	var about: Array[Node3D] = []
 	if game.person not in but:
 		about.append(game.person)
+	for g: Company.Guest in game.together.company.people.values():
+		if not g.down:
+			about.append(g.person)
 	if game.shore:
 		about.append_array(game.shore.people.values())
 	for group: Variant in game.wildlife.ashore.values() + [game.wildlife.at_home, game.wildlife.on_ice, game.kin.out]:
