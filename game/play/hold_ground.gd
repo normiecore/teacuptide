@@ -11,6 +11,7 @@ extends Node
 const LONG := 0.5  ## Seconds. Longer than a tap may last (main.TAP_TIME), so that a slow tap still walks.
 const SHOWS := 0.14  ## And when the light begins, so that no tap flickers.
 const CLEAR := 16.0  ## Points round the finger in which nothing may stand. Further off is ground, as for a tap (CrabPlay.LEAST).
+const NEAR := 26.0  ## A thing lifts from this far off its middle (Hands.thing_at), unless the finger is nearer the middle of a bare square.
 const PLACE := "place"
 const GROUND := "ground"
 const LIGHT := Color("fff0c4")
@@ -63,12 +64,15 @@ func bare_at(at: Vector2, over_tray := false) -> Variant:
 	if game.mode != game.Mode.HOME or not game.arrange.ready() or game.travel.seated or game.crabs.busy() or not over_tray and not lies_open():
 		return null
 	var thing: Dictionary = game.hands.thing_at(at)
-	if game.hands.is_on_it() or not thing.is_empty() and game.hands.gap_to_thing < CLEAR:
+	var gap: float = INF if thing.is_empty() else game.hands.gap_to_thing
+	if game.hands.is_on_it() or gap < CLEAR:
 		return null
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
 	var tile: Variant = game.home.tile_under(origin, ray)
 	if tile == null or not is_bare(tile) or game.arrange.is_waiting() or _somebody_at(at):
+		return null
+	if gap < NEAR and gap < game.screen_gap(game.home.to_global(game.home.tile_middle(tile)), at):  # Just over a thing, and the square behind it is hardly meant.
 		return null
 	var inv: Transform3D = game.home.global_transform.affine_inverse()
 	return null if game.home.houses.hit(inv * origin, (inv.basis * ray).normalized()).size() > 1 else tile
