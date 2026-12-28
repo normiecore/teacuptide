@@ -13,6 +13,8 @@ page is not about it.
 ## Next build
 
 - Some groundwork you won't notice.
+- Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
+- Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 
 ## 20261227.1215
 
