@@ -318,6 +318,11 @@ func moved() -> bool:
 	return can_move() and (absf(wrapf(turn, -PI, PI)) > 0.5 or absf(tilt) > 0.35 or absf(zoom - 1.0) > 0.35 or slide.length() > 2.0)
 
 
+## The point on the ground that it circles. It stays the same as the view turns.
+func middle() -> Vector3:
+	return _focus + _slide + _lean
+
+
 ## Every frame --------------------------------------------------------------------------------------------------------
 
 
@@ -345,7 +350,7 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	_lean = _lean.lerp(lean, quick if begun else 1.0 - exp(-dt * 2.0))
-	var middle := _focus + _slide + _lean
+	var middle := middle()
 	var inside := shot == "behind"  # With rock all round, which this view looks through.
 	var climb := 0.0 if inside else _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
 	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))

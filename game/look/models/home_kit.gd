@@ -20,6 +20,17 @@ const GOLD := Color("e9b44c")
 const SEA := Color("6fa0a8")
 const LEAF := Color("7f9a5a")
 const PLUM := Color("8a5a78")
+## The ground of the garden. Whatever lies in it, runs into it or ends it takes these, so that it is all one ground:
+## grass_at() where it lies still, TURF for what can be moved about.
+const GRASS := Color("8fb161")
+const DEEP := Color("6b9450")
+const TURF := Color("7da358")  ## Halfway.
+const EARTH := Color("9a6f50")  ## Under the grass,
+const SUBSOIL := Color("6a4a3c")  ## and further down.
+
+
+static func grass_at(p: Vector3) -> Color:
+	return GRASS.lerp(DEEP, 0.5 + 0.5 * sin(p.x * 2.1 + sin(p.z * 1.4) * 2.0))
 
 
 ## A plank from one point to another, `wide` across and `thick` through. `up` is the way its face looks.

@@ -294,8 +294,12 @@ func show_frost(on: bool) -> void:
 		_frost.queue_free()
 		_frost = null
 		return
-	var b := Home._bounds("terrace_1")
-	_frost = home._look.put_mesh(IceModels.frost(Vector3(b.get_center().x, Home.TOP.terrace_1 - 0.02, b.get_center().y), b.size * 0.5 + Vector2.ONE * (Home.MARGIN - 0.08)), home, Vector3.ZERO, false)
+	var m := MeshKit.new(31)
+	for id: String in home._grounds:
+		var c := Home._bounds(id).get_center()
+		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, Home.TOP[id],
+				func(on: Vector2) -> bool: return not Land.at(home.sim, Vector2i(floori(on.x + 3.3), floori(on.y + 6.0 - Home.FRONT))).is_empty())
+	_frost = home._look.put(m, home, Vector3.ZERO, false)
 
 
 func _build_ladder() -> void:

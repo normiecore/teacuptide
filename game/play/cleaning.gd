@@ -520,7 +520,7 @@ func _draw_button() -> void:
 	BenchJobs.word(self, b.says, mend_box(), 21, LACKS if b.has("lacks") else CREAM if b.lit else Color(CREAM, 0.7))
 
 
-## How many are whole, and the next special one as a shadow of itself.
+## How many have been mended, and the next special one as a shadow of itself, which hasn't washed up yet.
 func _draw_count() -> void:
 	var y := low_box().position.y
 	BenchJobs.word(self, _said.whole % SeaFinds.whole(_game.sim), Rect2(14, y + 6, 88, 44), 17, Color(CREAM, 0.85))
@@ -531,6 +531,7 @@ func _draw_count() -> void:
 	var picture: Texture2D = _game.hud.thumbs.get("find:" + next_picture)
 	if picture:
 		draw_texture_rect(picture, Rect2(at - Vector2(20, 21), Vector2.ONE * 40.0), false, Color(0.02, 0.09, 0.12))
+	BenchJobs.word(self, _said.next, Rect2(at.x + 28.0, y + 6, 96, 44), 17, Color(CREAM, 0.85))
 
 
 ## What the barnacles and the weed left behind, on its way to the satchel.
