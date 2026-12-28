@@ -34,7 +34,7 @@ func _initialize() -> void:
 	for page: String in PAGES:
 		for text: String in ["Back", "Close"]:
 			await _turn_to(page)
-			for i in 10:
+			for i in 60 if main.crabs.book is HopePage else 10:  # The list of quests takes no touch in its first third of a second.
 				await process_frame
 			if not await does_as_it_says(text):
 				failures.append("%s: %s doesn't do what it says" % [page, text])
