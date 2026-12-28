@@ -39,9 +39,10 @@ func case_telling_somebody_leads_to_them() -> void:
 ## Somebody who gets about can't be gone to. The line used to say the same words again.
 func case_somebody_who_gets_about() -> void:
 	await _with_favour("washing_cove", "lost_hat", {"holiday": {"talks": 2}, "boat_child": {"talks": 1}})
-	main.nipper.choose(main.nipper.key_of(["hope_favour"]))
-	await wait(0.3)
-	check(main.shore == null and main.hud.toast_text().contains("Long Sand"), "it says where to look: %s" % main.hud.toast_text())
+	var lost: Dictionary = main.nipper._all.filter(func(i: Dictionary) -> bool: return i.id == "hope_lost")[0]
+	check(main.hopes.way_of(lost).says == "", "whose it is isn't said")
+	main.nipper.help("hope_lost", Quests.Help.TOLD)
+	check(main.hopes.way_of(lost).says.contains("Long Sand"), "until it has been told, and then it says where to look: %s" % main.hopes.way_of(lost))
 
 
 ## "Tell Mr Dace, on holiday next time you meet."
@@ -105,6 +106,7 @@ func _at_river(ashore := true, edit := Callable()) -> void:
 			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0}
 		s.secrets = s.secrets.filter(func(id: String) -> bool: return id not in ["s_steps", "s_hook"])
 		s.people["bartle"] = {"talks": 2}
+		s.people["olive"] = {"talks": 2}
 		if edit.is_valid():
 			edit.call(s))
 	if ashore:
@@ -145,7 +147,9 @@ func case_the_lamp_is_hung_from_home() -> void:
 	check(not hook.is_empty() and main.hopes.way_to(hook).says == main.words.mind.from_home, "it says from where: %s" % main.hopes.way_to(hook))
 	await main.ashore.go_up()
 	await wait(1.0)
-	check(main.hopes.way_to(_task("hook")).answer == main.words.mind.show, "and up there it can be shown: %s" % main.hopes.way_to(hook))
+	check(main.hopes.way_to(_task("hook")).answer == "", "up there it is theirs to work out")
+	main.nipper.help("hook", Quests.Help.TOLD)
+	check(main.hopes.way_to(_task("hook")).answer == main.words.quest.there, "and up there it can be shown: %s" % main.hopes.way_to(hook))
 
 
 ## Somebody in the garden with something to tell had no way to them on the page.
@@ -194,7 +198,7 @@ func case_without_a_line_nothing_is_kept_there() -> void:
 	Favours.ask(sim, "f_bun", main.clock.now())
 	main.ideas_on = false
 	var way: Dictionary = main.hopes.way_to(_task("f_bun"))
-	check(way.answer == main.words.known.to.format({"who": "Bartle"}), "it leads to Bartle instead: %s" % way)
+	check(way.answer == main.words.quest.see.format({"who": "Bartle"}), "it leads to Bartle instead: %s" % way)
 	check(main.hopes.way_to(_task("animal_tree_frog")).answer == "" or _task("animal_tree_frog").pin == "", "and an animal is only read about")
 	main.ideas_on = true
 	check(main.hopes.way_to(_task("f_bun")).beside.answer == main.words.mind.keep, "with ideas on it can be kept as well")

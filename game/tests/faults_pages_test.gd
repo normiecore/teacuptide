@@ -159,11 +159,11 @@ func case_nothing_lies_over_the_open_list() -> void:
 	await wait(1.0)
 	main.hud.say("Something worth hearing.", 3.0, "Nipper")
 	await wait(0.6)
-	main.hud.note.unroll(main.nipper.rows())
+	main.hopes.open_page()
 	await until(func() -> bool: return main.hud._said.modulate.a <= 0.0, "his words step aside for the list", 2.0)
 	check(not main.crab_button._clear(), "and so does the button of the walk")
 	await wait(3.0)
-	main.hud.note.open = false
+	main.crabs.close_book()
 	await until(func() -> bool: return main.hud._said.modulate.a > 0.9, "the words come back to be read", 2.0)
 
 

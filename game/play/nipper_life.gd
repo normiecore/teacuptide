@@ -171,7 +171,7 @@ func speak(seconds: float) -> void:
 
 ## Where in the world an idea is, if that is somewhere to look.
 func _place_of(idea: Dictionary) -> Vector3:
-	if game.travel.seated and idea.get("at", "") not in ["face", "crab"]:
+	if nipper.keeps_it_to_himself() or game.travel.seated and idea.get("at", "") not in ["face", "crab"]:
 		return Vector3.INF
 	match idea.get("at", ""):
 		"thing":
@@ -183,6 +183,8 @@ func _place_of(idea: Dictionary) -> Vector3:
 			return game.ashore.beach_middle() if not game.is_coming_in() else Vector3.INF
 		"doorstep":
 			return game.home.to_global(game.stories.step_at())
+		"crust":
+			return game.ledge.middle(idea.level)
 	if game.shore and nipper._goal_tile() != game.walker.tile:
 		return game.shore.global_transform * nipper._middle(nipper._goal_tile()) + Vector3(0, 0.15, 0)
 	return Vector3.INF

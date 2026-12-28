@@ -285,9 +285,6 @@ func _start(begin_again := false) -> void:
 		sound.set_loudness(part, float(option("loud_" + part.to_lower(), 1.0)))
 	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
-	hud.note.tucked = option("tucked", false)
-	hud.note.open = false
-	hud.note.words = words.note.merged({GuideNote.ALL: words.mind.all})
 	apply_wishes()
 	ashore.reset()
 	chill.place()
@@ -362,6 +359,8 @@ func apply_wishes() -> void:
 	hud.still = less_motion()
 	FolkHabits.still = view.still
 	hud.left_hand = option("hand", false)
+	hud.note.low = option("quests_low", false)
+	hud.note.tucked = option("tucked", false)
 	look.want(int(option("rate", 0)))
 	hud._layout()
 	if Paper.text != text_size():
@@ -449,15 +448,14 @@ func _wake_up() -> void:
 	hud.show_dial(false)
 
 
-## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
-## something ready to pick, then something that has grown. Returns {terrace}, {animal}, {uid} or nothing.
-## Nipper is told about the first two, because nobody was here to see them happen.
+## What changed while the player was away, for the view to start on. One thing only: a new animal, then
+## something ready to pick, then something that has grown. Returns {animal}, {uid} or nothing.
+## Nipper is told about the first, because nobody was here to see them happen.
 func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionary:
 	var was: float = before.last_seen_utc
 	var steps := {}
 	for id: String in before.creatures:
 		steps[id] = before.creatures[id].step
-	var had: Array = before.home.terraces.duplicate()
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
@@ -467,10 +465,6 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	var now := clock.now()
 	var first := {}
 	nipper.news.clear()
-	for id: String in sim.state.home.terraces:
-		if id not in had:
-			nipper.news.append(words.nipper.news.terrace.replace("{where}", content.terraces[id].where))
-			first = {"terrace": id}
 	for id: String in sim.state.creatures:
 		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, "") and id != Residents.CRABLETS:  # Those say who they are themselves.
 			nipper.news.append(words.nipper.news.animal + words.creatures_home[id][sim.state.creatures[id].step])
@@ -496,9 +490,6 @@ func _start_close(changed: Dictionary) -> void:
 	_close_on = Vector3.INF
 	if changed.has("uid"):
 		_close_on = home.things[changed.uid].position + Vector3(0, 0.5, 0)
-	elif changed.has("terrace"):
-		var r: Rect2i = Content.TERRACE_RECTS[changed.terrace]
-		_close_on = (home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5
 	elif home.animals.has(changed.animal):
 		home.animate(_time, 0.0, Vector3(99, 0, 99), light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
@@ -834,7 +825,6 @@ func _come_back(now: float) -> void:
 	postcards.close()
 	together.neighbours.keep_link()
 	hud.close()
-	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
@@ -1240,7 +1230,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
-						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
+						or together.sewing.dyes_have(event.position) or postcards.framing or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and holding.press(event.position):  # Bare ground, and nobody on it.
 					pass
@@ -1280,10 +1270,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if hud.note.open and hud.note.held != "":  # The tray of ideas lies over the garden, and can be pulled down.
-				if event.position.y - _touch_from.y > Tray.PULLED and event.position.y - _touch_from.y > absf(event.position.x - _touch_from.x) * 1.2:
-					hud.note.open = false
-			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
+			if not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				if _zooms:
 					_slide_zoom(event.relative.y)
 				else:
@@ -1403,7 +1390,8 @@ func _tap(at: Vector2) -> void:
 		arrivals.tap()
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
-		_touch_note(hud.note.at(at))
+		_one_touch()
+		nipper.touched_line()
 		return
 	if crab_button.has(at):
 		crab_button.tap()
@@ -1414,12 +1402,7 @@ func _tap(at: Vector2) -> void:
 	if turn_button.has(at):
 		turn_button.tap()
 		return
-	if not hud.note.open and beckon.tap(at):
-		return
-	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
-		hud.note.open = false
-		_one_touch()
-		sound.play("tap")
+	if beckon.tap(at):
 		return
 	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
@@ -1475,39 +1458,9 @@ func just_closed() -> bool:
 	return _time - _words_until < 0.3
 
 
-## The cloth of ideas comes or goes with this touch. A quick second one must not go to what is there now.
+## Something comes or goes with this touch. A quick second one must not go to what is there now.
 func _one_touch() -> void:
 	_words_until = maxf(_words_until, _time - 0.3)
-
-
-## A touch on the sign, on the line beside it or on the cloth of ideas under it.
-func _touch_note(what: String) -> void:
-	var note := hud.note
-	if what != "cloth":
-		_one_touch()
-	match what:
-		"cloth":
-			return
-		"button" when not note.tucked:  # The sign and its words are one thing.
-			nipper.choose(note.shown.key)
-		"button", GuideNote.TIDY:
-			note.tucked = not note.tucked
-			note.open = false
-			_keep_option("tucked", note.tucked)
-			sound.effect("page", 1.2 if note.tucked else 1.0, 0.5)
-		"line":  # Off to where it is.
-			nipper.choose(note.shown.key)
-		GuideNote.MORE:
-			note.unroll(nipper.rows(), hopes.is_ready())
-			sound.effect("page", 1.1, 0.6)
-		GuideNote.ALL:
-			hopes.open_page()
-		_:
-			note.open = false
-			if what.begins_with(GuideNote.ASK):
-				cards.open(note.name_in(what))
-			else:
-				nipper.choose(what)
 
 
 func _keep_option(what: String, value: Variant) -> void:
@@ -1689,7 +1642,7 @@ func _go_in(tile: Vector2i) -> bool:
 	return true
 
 
-## Old crust with garden under it. It gives a little, and Nipper says what it is waiting for.
+## Old crust with garden under it, which comes off once it is loose, or new shell.
 func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	var id: String = home.crust_under(origin, ray)
 	if id == "":
@@ -1697,11 +1650,7 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	if id in Grown.GROUND:
 		ledge.touch(id)
 		return true
-	home.rattle(id)
-	sound.play("knock")
-	var wants := Guide.more_room(sim)
-	if not wants.is_empty():
-		nipper.say(nipper._fill(words.guide.terrace.stuck, {"words": wants}))
+	ledge.touch_crust(id)
 	return true
 
 
@@ -2144,7 +2093,7 @@ func _on_happened(kind: String, id: String) -> void:
 			else:
 				shake(1.5)
 				sound.play("rumble")
-				hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
+				hud.say(words.ledge.cleared.format({"where": content.terraces[id].where}), 6.0)
 		"wonder":
 			if id == "rising_rain":
 				ashore.rain()

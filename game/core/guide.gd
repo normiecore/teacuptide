@@ -56,7 +56,7 @@ const WAVED := 12  ## Visits. Whoever has let them wave for so long has seen the
 const GIVE_FOR := 3  ## Visits. Whoever hasn't given a present by then knows they can, and other things come first.
 const TOP := 4  ## As many as the note at the top left ever shows.
 const TENDING := ["pick", "water", "water_some"]
-const NOT_NOW := ["wait", "rest", "terrace", "lift", "ride"]  ## Nothing anybody could go and do.
+const NOT_NOW := ["wait", "rest", "terrace", "more_shell", "shell_walk", "lift", "ride"]  ## Nothing anybody could go and do.
 
 
 ## It is hung out while they are on their first beach, so that somebody who came to fish can on the first evening. "The next
@@ -230,6 +230,8 @@ static func _ferry(sim: Sim, out: Array) -> void:
 		_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
 	elif not sim.seen("boathouse"):
 		_add(out, "boathouse", "spot:ferry_door")
+	elif not sim.seen("told:boathouse"):
+		_add(out, "boathouse_in", "spot:ferry_door")
 
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
@@ -244,6 +246,8 @@ static func _prints(sim: Sim, out: Array) -> void:
 			_add(out, "prints", "spot:prints_%d" % clampi(int(sim.state.get("quiet", {}).get("prints", {}).get("at", 0)), 0, 3))
 	elif not sim.seen("hut"):
 		_add(out, "hut", "spot:hut")
+	elif not sim.seen("told:hut"):
+		_add(out, "hut_in", "spot:hut")
 
 
 ## Which of the three at River Mouth to look at next.
@@ -329,12 +333,12 @@ static func _find(sim: Sim, place: String, out: Array) -> void:
 		_add(out, find[1], "tile", {}, {"tile": find[2]})
 
 
-## The Green Pool: the fern, whoever has hung towels up, the four frogs, and what is there once the water is down.
+## The Green Pool: whoever has hung towels up, the fern, the four frogs, and what is there once the water is down.
 static func _pool(sim: Sim, out: Array) -> void:
-	if "s_steps" not in sim.state.secrets:
-		_add(out, "fern", "secret")
-	if not sim.state.people.has("olive"):
+	if not sim.state.people.has("olive"):  # She says what is the matter with it, so she comes first.
 		_add(out, "olive", "olive")
+	elif "s_steps" not in sim.state.secrets:
+		_add(out, "fern", "secret")
 	if not sim.seen("pool_low"):
 		if "s_steps" in sim.state.secrets:
 			var aims: Array = sim.state.get("quiet", {}).get("frogs", {}).get("aims", [])
@@ -344,6 +348,8 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
+	elif not sim.seen("told:bath"):
+		_add(out, "bath_in", "spot:steps")
 
 
 ## What is going on at the headland and in the cove.
@@ -365,6 +371,8 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "stones", "spot:stone_2")
 			elif not sim.seen("below"):
 				_add(out, "below", "spot:marks")
+			elif not sim.seen("told:below"):
+				_add(out, "below_in", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
 			if sim.seen("made") and not sim.seen("flag") and int(sim.state.places[place].visits) > 1 and not Berg.is_at(sim, place):
@@ -398,6 +406,8 @@ static func _vanes(sim: Sim, out: Array) -> void:
 		_add(out, "vanes", "spot:vane_%d" % (i + 1))
 	elif not sim.seen("old_house"):
 		_add(out, "old_house", "spot:front_door")
+	elif not sim.seen("told:shell"):
+		_add(out, "old_house_in", "spot:front_door")
 
 
 ## How many things to pick up before going home is a good idea. Never all of them: hunting for the last one is a chore.
@@ -659,8 +669,6 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		if larger != "" and Carry.needs(sim, larger).is_empty() and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
 			var at := Carry.place(sim)
 			_add(out, "pack", "thing", {"what": sim.content.said.yard["pack_" + larger].to_lower(), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
-		if fresh != "" and not wanted:
-			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):
 		var here: Dictionary = sim.state.places.get(place, {})
 		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
@@ -785,7 +793,7 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 		_add(out, "eat", "satchel")
 	var fresh := Patterns.fresh(sim).filter(func(id: String) -> bool: return sim.content.objects.has(id))
 	if not fresh.is_empty() and sim.seen("made"):
-		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
+		_add(out, "pattern", "satchel", {"thing": sim.content.name_of(fresh[0]).to_lower(), "some": sim.content.some_of(fresh[0]), "idea": sim.content.objects[fresh[0]].get("idea", "")}, {"show": fresh[0]})
 	# One thing they have made and never tried.
 	for id: String in placed:
 		if sim.content.objects.get(id, {}).has("try") and not sim.seen("used:" + id) and not (id == "feeder" and Rooms.is_inside(sim)):
@@ -796,15 +804,16 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 const DISHES := 8  ## By then they know that anything may go in the pot, and it is only said now and then.
 
 
-## Something for the garden that the bench could make right now and that they have never had.
+## Something the bench could make right now that somebody is waiting for. What nobody has asked for only has its daisy in the tray.
 static func _at_the_bench(sim: Sim, placed: Dictionary, out: Array) -> void:
 	if not placed.has("workbench"):
 		return
 	for job: String in Workshop.jobs(sim):
 		for of: String in Workshop.materials(sim, job):
 			var id := Workshop.thing_of(job, of)
-			if Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
-				_add(out, "bench", "thing", {"thing": sim.content.some_of(id)}, {"uid": placed.workbench, "job": job, "of": of, "names": Names.called(sim.content, id)})
+			var who := _would_do_for(sim, id)
+			if who != "" and Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
+				_add(out, "bench", "thing", {"thing": sim.content.some_of(id), "who": sim.content.name_of(who).to_lower()}, {"uid": placed.workbench, "job": job, "of": of, "names": Names.called(sim.content, id)})
 				return
 
 
@@ -875,6 +884,17 @@ static func short_for(sim: Sim, id: String) -> String:
 	return ""
 
 
+## The first animal they have met that still lacks something of the kind this is, such as any lamp, or "".
+static func _would_do_for(sim: Sim, thing: String) -> String:
+	for id: String in MET_AT:
+		if not sim.content.creatures.has(id) or not met(sim, id) or sim.creature_step(id) != "" or sim.needs_met(id):
+			continue
+		for want: Dictionary in sim.content.creatures[id].needs:
+			if want.has("tag") and want.tag in sim.content.objects.get(thing, {}).get("tags", []) and Rooms.garden(sim).items.filter(func(i: Dictionary) -> bool: return want.tag in sim.content.objects.get(i.id, {}).get("tags", [])).size() < int(want.count):
+				return id
+	return ""
+
+
 ## The first animal that is waiting for this thing.
 static func _who_wants(sim: Sim, thing: String) -> String:
 	for id: String in MET_AT:
@@ -897,6 +917,10 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 				break
 	if sim.stored_count(Cups.DRESSER) > 0 and not sim.seen("dresser"):
 		_add(out, "dresser", "satchel", {}, {"show": Cups.DRESSER})
+	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
+		_add(out, "crust", "crust", {"where": sim.content.terraces[OldCrust.next(sim)].where}, {"level": OldCrust.next(sim)})
+	elif Ledge.is_budding(sim.state):
+		_add(out, "new_shell", "crust", {}, {"level": Ledge.sides(sim)[0]})
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
 	if not sim.seen("friends_page") and (Friends.on() or Visits.on() and Visits.pals(sim).is_empty()) and sim.things_placed() >= 10 and int(sim.state.friends.visits) + int(sim.state.friends.hosted) == 0:
@@ -912,8 +936,8 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	elif Groundwork.is_known(sim) and not sim.seen("house_drawn") and sim.things_placed() >= 9:
 		_add(out, "room", "build")
 	var room := more_room(sim)
-	if not room.is_empty() and sim.seen("made"):
-		_add(out, "terrace", "player", room, {"have": room.have, "need": room.need, "where": room.where})
+	if room.get("need", 0) > 0 and sim.seen("made"):
+		_add(out, room.id, "player", room, {"have": room.have, "need": room.need, "where": room.where})
 	var next := next_event(sim, now)
 	if not next.is_empty():
 		_add(out, "wait", "player", next, {"names": Names.called(sim.content, next.id)})
@@ -934,24 +958,20 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 	return {}
 
 
-## The one that has still to open, or "".
-static func next_terrace(sim: Sim) -> String:
-	for id: String in sim.content.terraces:
-		if id not in Rooms.garden(sim).terraces:
-			return id
-	return ""
-
-
-## What the next terrace still takes: {id, have, need}, or nothing once they are all there. It opens when the garden is full
-## enough, whoever lives there.
+## What more room at home still takes: {id, have, need, where}, or nothing while it is there to be had, or there is no more.
+## `have` and `need` are beaches. New shell may be on any side, so that says no `where`. Once enough beaches have been seen
+## it only wants the crab to walk again, and `need` is 0.
 static func more_room(sim: Sim) -> Dictionary:
-	var more := next_terrace(sim)
-	if more == "":
+	var crust := OldCrust.next(sim)
+	if crust != "":
+		var got := OldCrust.parts(sim, crust)
+		return {} if got[0] >= got[1] else {"id": "terrace", "have": got[0], "need": got[1], "where": sim.content.terraces[crust].where}
+	if Ledge.at(sim.state) != "" or Ledge.is_budding(sim.state) or Ledge.about(sim).is_empty():
 		return {}
-	var need := int(sim.content.terraces[more].opens.things_placed)
-	if sim.things_placed() >= need or Ledge.at(sim.state) != "" or not Ledge.has_laid_all(sim, more):  # The rest comes by itself, or is there already, or there is room to be laid first.
-		return {}
-	return {"id": "terrace", "have": sim.things_placed(), "need": need, "where": sim.content.terraces[more].where}
+	var parts := OldCrust.beaches(sim, Ledge.about(sim).after)
+	if parts[0] >= parts[1]:
+		return {"id": "shell_walk", "have": 0, "need": 0, "where": ""}
+	return {"id": "more_shell", "have": parts[0], "need": parts[1], "where": ""}
 
 
 ## How much of what an animal wants is already here: [have, need].
@@ -1055,7 +1075,7 @@ static func chat(sim: Sim, now: float) -> Array:
 			if got[0] > 0 and got[0] < got[1]:  # Or it is all here and still growing.
 				out.append({"id": id, "words": {"have": got[0], "need": got[1]}})
 	var room := more_room(sim)
-	if not room.is_empty():
+	if room.get("need", 0) > 0:
 		out.append({"id": room.id, "words": room})
 	for c: Dictionary in sim.crabs.out():
 		if sim.crabs.wants_shell(c) and int(c.for_uid) < 0:

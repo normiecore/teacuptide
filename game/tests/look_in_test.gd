@@ -154,12 +154,14 @@ func case_what_comes_between_gives_the_view_back() -> void:
 ## The same from In mind, for something that stands in the garden.
 func case_in_mind_goes_in_close_too() -> void:
 	await quiet_home([["potters_wheel", 3, 5]])
-	Kin.arrive(sim, main.clock.now())
+	var little := Kin.arrive(sim, main.clock.now())
+	Kin.meet(sim, little, main.clock.now())
+	little.merge({"name": "Tilly", "made": ["bowl", "nest"], "want": "stroke", "pleased": false}, true)
 	await wait(1.0)
 	main.nipper._rethink()
 	main.hopes.open_page()
 	await wait(0.5)
-	main.hopes._show({"steps": [{"text": "", "done": false, "idea": "kin_meet"}]})
+	main.hopes._show({"steps": [{"text": "", "done": false, "idea": "kin_stroke"}]})
 	await wait(2.6)
 	check(main.showing.is_on() and main.view.zoom < 0.5, "the view is close to whoever has come: %s, %.2f" % [main.nipper.idea.get("id"), main.view.zoom])
 	check(in_view(main.view.unproject_position(main.showing.last())), "and there they are")
