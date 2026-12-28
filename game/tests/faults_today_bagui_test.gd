@@ -117,14 +117,17 @@ func case_today_a_second_finger_while_it_is_pulled() -> void:
 ## A thing has come loose under one finger, and another slides the rows.
 func case_today_a_second_finger_while_a_thing_is_loose() -> void:
 	await full()
+	for kind: String in Array(Materials.PLAIN) + Array(Materials.FOUND) + Array(Materials.DRIED) + Array(Materials.MADE):
+		sim.state.bag.materials[kind] = 5
 	await satchel()
-	await tap_at(puller())
-	await wait(0.8)
-	var at := cloth().middle_of(7)
+	main.satchel.show_shelf("material")
+	cloth().begin(2)  # What goes to a place at home is in the hand at once: undo_play_test, held in the tray.
+	await wait(0.5)
+	var at := cloth().middle_of(0)
 	touch(at, true)
 	await wait(0.6)
 	check(cloth().lifted, "it is loose")
-	var other := cloth().middle_of(11)
+	var other := cloth().middle_of(1)
 	touch(other, true, 1)
 	for i in 6:
 		slide_to(other - Vector2(0, 12.0 * (i + 1)), other - Vector2(0, 12.0 * i), 1)
@@ -272,7 +275,7 @@ func case_today_fingers_that_do_anything() -> void:
 			await wait(0.1)
 			if cloth().open and not main.hands.busy():
 				await whole("round %d at %.2f, %s" % [round_, size, main.satchel.mode])
-				check(not cloth().lifted and not cloth().touched and cloth().held < 0 and not main.satchel._touching, "nothing is held any more")
+				check(not cloth().lifted and not cloth().touched and cloth().held < 0 and not main.satchel._touching, "nothing is held any more: %s" % [[round_, main.satchel.mode, cloth().lifted, cloth().touched, cloth().held, main.satchel._touching, two]])
 				var last := cloth().down / cloth().cell().y
 				check(not cloth().spread or cloth().down >= cloth().widest_down() - 1.0 or absf(last - roundf(last)) < 0.03 or cloth().glide != 0.0, "the rows rest whole: %.2f" % last)
 		touch(at_nothing(), false, 0)

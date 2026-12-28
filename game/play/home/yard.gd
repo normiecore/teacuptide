@@ -5,11 +5,14 @@ extends HomeSet
 const Models := preload("res://look/models/home/yard.gd")
 const USUAL := 4  ## How many times over a machine is filled, unless more or less is chosen.
 const SWINGS := 2.6  ## How fast the saw goes, in turns of a clock's weight.
+const SEEN := 2.0  ## Seconds what is done lies at the machine for all to see, before it goes to the rest by itself.
+const FETCHED := 40.0  ## The same, while there is an animal about that likes to carry it.
 
 var page: YardPage
 var _of := {}  ## What the page is about.
 var _busy := []  ## Machines at work in the garden or room that is shown, as numbers.
 var _was := ""  ## How they all stood when last looked at.
+var _done := {}  ## Machines with something done in them, as numbers, and for how many seconds.
 var _look_again := 0.0
 var _time := 0.0
 var _smoke: Array[MeshInstance3D] = []
@@ -19,6 +22,7 @@ func new_home() -> void:
 	_close()
 	_busy = []
 	_was = ""
+	_done.clear()
 	_smoke.clear()
 
 
@@ -134,30 +138,57 @@ func _take_back() -> void:
 		_collect(machine)
 		return
 	var of: String = Refine.inside(machine).from
+	gesture("pick", 0.7)
 	_fly(machine, of, Refine.take_back(game.sim, machine))
 	say("back_" + str(Refine.MACHINES[machine.id].to) + ("" if of in Materials.ALL else "_" + of))
 	game.home.refresh()
 	game.save()
 
 
-func _collect(machine: Dictionary) -> void:
+## By a touch, or by itself: then it goes over to the storehouse or the pile, and only the first ever is spoken of.
+func _collect(machine: Dictionary, by_itself := false) -> void:
 	var made: String = Refine.MACHINES[machine.id].to
 	var n := Refine.collect(game.sim, machine, game.clock.now())
-	_fly(machine, made, n)
+	var to := Carry.place(game.sim)
+	if not by_itself:
+		gesture("pick", 0.7)
+	if to.is_empty() or node_of(to) == null:
+		_fly(machine, made, n)
+	else:
+		game.sound.effect("place_clay" if made == "bricks" else "place", 1.1, 0.5)
+		_move_over(_some_of({made: n}), node_of(machine).global_position + Vector3(0, 0.75, 0), to)
 	if game.sim.seen("made:" + made):
-		say("got_" + made, 4.0, _what(made, n))
+		if not by_itself:
+			say("got_" + made, 4.0, _what(made, n))
 	else:
 		game.sim.mark_seen("made:" + made)
 		say("first_" + made, 6.0)
-	game.stages.touched(machine)  # The first of what it makes may have opened its next stage.
+	if not by_itself:
+		game.stages.touched(machine)  # The first of what it makes may have opened its next stage.
 	game.kin.saw("carry")
 	game.home.refresh()
 	game.save()
 
 
+## What is done anywhere at home goes to the rest. Nobody has to come for it, and an animal that carries may be quicker.
+func _bring_over(here: Array, now: float) -> void:
+	for machine: Dictionary in Rooms.items(game.sim):
+		var uid := int(machine.uid)
+		if not Refine.is_done(game.sim, machine, now) or is_at(uid):
+			_done.erase(uid)
+			continue
+		_done[uid] = float(_done.get(uid, 0.0)) + 1.0
+		if game.sim.by_uid(uid).is_empty() or here.all(func(i: Dictionary) -> bool: return int(i.uid) != uid):  # Behind a door.
+			if game.sim.seen("made:" + str(Refine.MACHINES[machine.id].to)):  # The first is worth seeing.
+				Refine.collect(game.sim, machine, now)
+				game.save()
+		elif node_of(machine) != null and _done[uid] >= (FETCHED if game.kin.fetches(uid) else SEEN) and not game.hands.busy():
+			_done.erase(uid)
+			_collect(machine, true)
+
+
 ## Some of it goes into the satchel, one piece after another. Never more than five, however much it is.
 func _fly(machine: Dictionary, material: String, n: int) -> void:
-	gesture("pick", 0.7)
 	var wooden := material in ["planks", "driftwood"]
 	game.sound.effect("place" if wooden else "place_clay", 1.1, 0.7)
 	var from := node_of(machine).global_position + Vector3(0, 0.75, 0)
@@ -180,6 +211,7 @@ func _at_wheel(wheel: Dictionary) -> void:
 	wheel = still(wheel)
 	gesture("pat", 0.5)
 	game.home.lines.push()
+	game.hands.keep_warm(int(wheel.uid))  # They had to walk here first, and its belt lies beside it from now.
 	game.sound.effect("splash", 0.9, 0.8)
 	game.sound.effect("creak", 0.8, 0.5)
 	game.buzz(0.3)
@@ -411,6 +443,7 @@ func _make_pack() -> void:
 		var from := still(_of)
 		var put := Carry.pack_wanted(game.sim)
 		_close()
+		gesture("pick", 0.7)
 		for of: String in put:
 			_fly(from, of, put[of])
 		say("along_done", 4.0)
@@ -497,7 +530,7 @@ func step(dt: float) -> void:
 		_look_round()
 	if _busy.is_empty():
 		return
-	_time += dt * (1.0 if game.sim.is_walking() else 0.55)
+	_time += dt
 	var smokes: Node3D = null
 	for uid: int in _busy:
 		var node: Node3D = game.home.things.get(uid)
@@ -506,9 +539,9 @@ func step(dt: float) -> void:
 		var saw: Node3D = game.home.part_of(uid, "saw")
 		var wheel: Node3D = game.home.part_of(uid, "wheel")
 		if wheel:
-			wheel.rotation.x += dt * (2.6 if game.sim.is_walking() else 1.1)
+			wheel.rotation.x += dt * 2.6
 		if saw:
-			saw.rotation.x = sin(_time * SWINGS) * (0.34 if game.sim.is_walking() else 0.10)
+			saw.rotation.x = sin(_time * SWINGS) * 0.34
 		elif game.sim.by_uid(uid).get("id", "") == "kiln":
 			smokes = node
 	_step_smoke(smokes)
@@ -523,6 +556,8 @@ func _look_round() -> void:
 		_work_saw()
 	var now: float = game.clock.now()
 	var here: Array = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id in [Carry.STORE, Carry.PILE] or Refine.is_machine(i.id)) if game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.LOOKING] else []
+	if game.mode == game.Mode.HOME:
+		_bring_over(here, now)
 	_busy = here.filter(func(i: Dictionary) -> bool: return Refine.is_working(game.sim, i, now)).map(func(i: Dictionary) -> int: return int(i.uid))
 	if _busy.is_empty():
 		for puff: Variant in _smoke:

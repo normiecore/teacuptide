@@ -4,10 +4,11 @@ extends Node
 
 const HOLD := 0.26  ## Seconds a finger rests on a thing before it comes loose.
 const ABOVE := 74.0  ## How far above the finger a carried thing hangs, so the thumb never hides it.
-const WARM := 8.0  ## Seconds after a drop in which its tokens stay (play/arrange.gd).
+const WARM := 8.0  ## Seconds a touch or a drop is remembered. Its tokens go sooner, unless they ask something (play/arrange.gd, _stays).
 const NUDGE := 2.6  ## Tiles. How far something long may move over to have room side on.
 const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
 const STILL := 12.0  ## Points a finger may move in that time.
+const STAYED := 24.0  ## Points within which something held in the tray is let go where it lay.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
@@ -735,6 +736,13 @@ func let_go() -> void:
 	if job.how == "crab":
 		game.crabs.let_go(job)
 		return
+	if job.has("tray") and finger.distance_to(job.from) < STAYED:
+		carrying = job
+		lay_down()
+		game.satchel.come_back(job.tray)
+		return
+	if job.has("tray"):
+		game.satchel.used(job.tray.thing)
 	if job.how in SMALL:
 		_let_go_gift(job)
 		return
@@ -772,8 +780,11 @@ func let_go() -> void:
 	else:
 		_drop(thing, from, job.riders, fresh, job.how == "seed")
 	_make_room()
-	if job.how in ["made", "stored", "seed"]:
+	if job.how in ["made", "stored"]:
 		game.arrange.set_down(thing, job.how, fresh)
+	elif job.how in ["seed", "potted"]:  # Nothing lies beside what was only just planted. A touch on it brings Move and Dig up.
+		_warm_for = 0.0
+		game.satchel.planted(job.how, thing)
 	if House.is_up(job.tile):
 		game.kin.set_down_upstairs(thing)
 
@@ -897,6 +908,11 @@ func _hand_over(uid: int, build_it: bool) -> void:
 		game.chores.build(thing)
 	else:
 		game.chores.sow(thing)
+
+
+## No longer than this from now, unless it is touched again.
+func cool(seconds: float) -> void:
+	_warm_for = minf(_warm_for, seconds)
 
 
 ## Its tokens lie beside it for a while from now.
