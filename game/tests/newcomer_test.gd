@@ -17,11 +17,6 @@ func _initialize() -> void:
 	home.bag.materials = {"driftwood": 0, "stone": 9, "fibre": 0}
 	home.crab.merge({"place": "grass_shoulder", "next_place": "sounding_caves", "leaves_utc": "2036-12-24T06:40:43Z"}, true)
 	home.creatures.crablets.step = "settled"
-	# Enough things for more garden, which the rules have not looked at yet.
-	for i in 12:
-		var thing: Dictionary = home.home.items[0].duplicate(true)
-		thing.merge({"uid": 900 + i, "id": "lantern", "tile": [i % 6, 1 + i / 6]}, true)
-		home.home.items.append(thing)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(home))
 	file.close()
@@ -43,10 +38,12 @@ func _initialize() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-## More garden that opened while nobody was here is the first thing said.
+## They have been to beaches before old crust came loose by that. It waits for a touch, and nothing opens by itself.
 func more_garden() -> void:
-	check("terrace_2" in sim.state.home.terraces, "there is more garden: %s" % [sim.state.home.terraces])
-	await until(func() -> bool: return main.hud.toast_text().contains("more garden"), "Nipper says there is more garden", 12.0)
+	check(sim.state.home.terraces == ["terrace_1"] and OldCrust.is_loose(sim, "terrace_2"), "more garden waits to be cleared: %s" % [sim.state.home.terraces])
+	await until(func() -> bool: return not main.nipper.idea.is_empty(), "there is something at the top", 12.0)
+	main.ledge.touch_crust("terrace_2")
+	await until(func() -> bool: return "terrace_2" in sim.state.home.terraces, "a touch takes the crust off", 30.0)
 	await wait(12.0)
 
 
@@ -84,6 +81,9 @@ func line_at_the_top() -> void:
 		await wait(1.5)
 		await tap_at(main.hud._goal.position + Vector2(24, 14))
 		await wait(1.0)
+		if main.crabs.book is HopePage:  # Not in the first minutes. The list opens at it, and leads on from there.
+			main.hopes.page._way(main.hopes.page._first).go.call()
+			await wait(1.0)
 		var cloth: Cloth = main.hud.cloth
 		var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == found[0].show)
 		check(cloth.open and at >= 0, "the satchel opens for %s" % what)

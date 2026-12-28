@@ -60,8 +60,8 @@ func kept_in_mind() -> void:
 	check(task.size() == 1 and task[0].steps.size() == 4 and task[0].steps.filter(func(s: Dictionary) -> bool: return s.done).size() == 2, "In mind has its parts as steps: %s" % [task])
 	main.hopes.open_page()
 	await wait(0.8)
-	main.crabs.book._unrolled = "craft"
-	main.crabs.book.show_kinds()
+	main.crabs.book.unroll("craft")
+	check(main.crabs.book._unrolled == Quests.HOME, "it is a step of doing up the place")
 	await wait(0.4)
 	await picture("mind")
 	main.crabs.close_book()

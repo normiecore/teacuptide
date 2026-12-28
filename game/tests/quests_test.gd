@@ -1,0 +1,266 @@
+extends "res://tests/faults.gd"
+## A quest is there to be worked out: its line and what Nipper does give nothing away, and help comes when it is asked for or
+## after some minutes of getting nowhere.
+##   scripts/test.py quests
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
+## Up at the pool, with Olive met and nothing else done there.
+func at_the_pool(edit := Callable()) -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.visit.number = 5
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return what not in ["pool_low", "bath", "told:bath", "read"])
+		s.steps_seen.append("got")
+		s.secrets = s.secrets.filter(func(id: String) -> bool: return id != "s_steps")
+		s.people["olive"] = {"talks": 2}
+		s.people["bartle"] = {"talks": 3}
+		s.places["green_pool"] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		if edit.is_valid():
+			edit.call(s))
+	await down()
+	await wait(0.5)
+	main.arrivals.know_all()
+	await until(func() -> bool: return not main.walker.is_walking() and not main.hud.is_open(), "down")
+	main.walker.go(main.hopes._tiles_of("green_pool"), false)
+	await until(func() -> bool: return sim.walked_in == "green_pool" and not main.walker.is_walking(), "up at the pool", 90.0)
+	main.arrivals.know_all()
+	main.nipper._rethink()
+
+
+func take(id: String) -> void:
+	var at: int = main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.id == id)
+	check(at >= 0, "%s is an idea: %s" % [id, main.nipper._all.map(func(i: Dictionary) -> String: return i.id)])
+	if at >= 0:
+		main.nipper._take_up(at)
+		main.nipper._rethink()
+
+
+func button(says: String) -> Button:
+	for b: Button in main.hopes.page.find_children("*", "Button", true, false) if is_instance_valid(main.hopes.page) else []:
+		if b.get_meta("says", b.text) == says and not b.is_queued_for_deletion() and not b.get_parent().is_queued_for_deletion():
+			return b
+	return null
+
+
+func page_says(text: String) -> bool:
+	return main.hopes.page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return not l.is_queued_for_deletion() and l.is_visible_in_tree() and l.text == text)
+
+
+## No line of a quest says what to touch, and each has all of its parts.
+func case_the_lines_give_nothing_away() -> void:
+	var how := RegEx.create_from_string("(?i)\\b(touch|slide|pull|push|(?<!their )turn|tap)\\b")
+	var some := 0
+	for id: String in main.words.guide:
+		var q := Quests.about(main.words, id)
+		if q.is_empty():
+			continue
+		some += 1
+		for part: String in ["goal", "why", "say", "stuck"]:
+			check((q.get(part, "") != "" or part == "why") and how.search(q[part]) == null, "%s, %s: %s" % [id, part, q.get(part, "")])
+		check(q.plain != "" and (how.search(q.plain) != null or id.begins_with("hope_")), "%s says how in the end: %s" % [id, q.plain])
+	check(some >= 7, "there are quests")
+
+
+func case_a_touch_on_the_line_opens_the_page() -> void:
+	await at_the_pool()
+	take("fern")
+	var goal: Vector2i = main.ashore.part().spot("secret")
+	check(main.nipper.keeps_it_to_himself() and main.nipper._goal_tile() != goal, "he doesn't stand by the answer")
+	main.nipper.touched(main.nipper.key_now())
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.page) and not main.walker.is_walking(), "the page opens, and nobody walks off")
+	await picture("quest")
+	check(page_says(main.words.quest.part.format({"n": 3, "of": 6})), "it says which part this is")
+	check(page_says("Nobody has needed one of Olive's towels for years"), "and what has been found out")
+	check(not page_says(main.words.guide.fern.stuck) and not page_says(main.words.guide.fern.plain) and button(main.words.quest.there) == null, "and not how")
+	button(main.words.quest.hint).pressed.emit()
+	await wait(0.2)
+	check(page_says(main.words.guide.fern.stuck) and not page_says(main.words.guide.fern.plain), "first a hint")
+	await picture("hint")
+	button(main.words.quest.how).pressed.emit()
+	await wait(0.2)
+	check(page_says(main.words.guide.fern.plain) and button(main.words.quest.how) == null, "then how")
+	await picture("how")
+	button(main.words.quest.there).pressed.emit()
+	await wait(0.4)
+	check(main.crabs.book == null and main.walker.is_walking(), "and off they go")
+	await until(func() -> bool: return not main.walker.is_walking(), "there", 30.0)
+	check(main.nipper._goal_tile() == goal, "now he points it out")
+
+
+## Somebody who gets nowhere has a hint after some minutes, and later he goes and stands by it.
+func case_help_comes_after_some_minutes() -> void:
+	await at_the_pool()
+	take("fern")
+	main.nipper._told = 1
+	var goal: Vector2i = main.ashore.part().spot("secret")
+	for i in 100:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+	check(main.nipper.help_with("fern") == Quests.Help.NONE, "nothing for the first minutes")
+	for i in 110:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+		if main.nipper.help_with("fern") > 0:
+			break
+	check(main.nipper.help_with("fern") == Quests.Help.HINT and main.hud.toast_text() == main.words.guide.fern.stuck, "then the hint: %s" % main.hud.toast_text())
+	for i in 330:
+		await wait(1.0)
+		main.travel.untouched = 5.0
+		if main.nipper.help_with("fern") > 1:
+			break
+	check(main.nipper.help_with("fern") == Quests.Help.SHOWN and main.nipper._goal_tile() == goal, "then he goes there")
+
+
+func case_what_comes_after_olive() -> void:
+	await at_the_pool(func(s: Dictionary) -> void: s.people.erase("olive"))
+	var ids: Array = main.nipper._all.map(func(i: Dictionary) -> String: return i.id)
+	check("olive" in ids and "fern" not in ids, "nobody hears that something is wrong before she has said so: %s" % [ids])
+	check(Tasks.story_of(sim, "olive").n == 2 and Tasks.story_of(sim, "pool_again").n == 2, "part two")
+	check(Tasks.open(sim, main.words).all(func(t: Dictionary) -> bool: return t.id != "pool"), "nor is it in mind")
+	sim.state.people["olive"] = {"talks": 1}
+	sim.state.secrets.append("s_steps")
+	check(Tasks.story_of(sim, "frogs").n == 4 and Tasks.story_of(sim, "frogs").did.size() == 3, "part four, with three found out: %s" % [Tasks.story_of(sim, "frogs")])
+
+
+## One that is not at hand unrolls where it stands, among the others of its place.
+func case_from_the_list() -> void:
+	await at_the_pool()
+	main.hopes.open_list()
+	await wait(0.4)
+	if main.hopes.page._unrolled != "pool":  # It may be what is at hand, and then it is unrolled already.
+		button(str(Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "pool")[0].title)).pressed.emit()
+		await wait(0.4)
+	check(main.crabs.book is HopePage and main.hopes.page._unrolled == "pool", "its steps are under it")
+	check(page_says(main.words.guide.fern.why) and button(main.words.quest.hint) != null, "and why, with a hint for whoever wants one")
+
+
+## Somebody's need that takes some making has every step on its page, what was done before is ticked, and a step leads to the thing.
+func case_a_need_with_its_steps() -> void:
+	await home_at("river_mouth", func(s: Dictionary) -> void:
+		s.home.items = s.home.items.filter(func(i: Dictionary) -> bool: return i.id not in ["fire_ring", "stove", "bread_oven", "potters_wheel"])
+		s.people["bartle"] = {"talks": 3}
+		s.favours = {"asked": {"f_sandwich": 1.0}, "done": {}, "told": {}, "visit": 1, "owed": []}
+		s.kitchen = {"dishes": {}, "recipes_utc": {}, "fed_until_utc": null, "hot_until_utc": null}
+		s.hope = "favour:f_sandwich")
+	var about: Dictionary = Favours.all().f_sandwich
+	main.nipper._rethink()
+	take("hope_favour")
+	check(main.nipper._row(main.nipper.idea).head == about.need and main.nipper._row(main.nipper.idea).face == "folk:bartle", "the line at the top says whose trouble it is: %s" % main.nipper._row(main.nipper.idea))
+	check(main.nipper._row(main.nipper.idea).next == "Next: make a fire ring", "and what comes next: %s" % main.nipper._row(main.nipper.idea).next)
+	main.nipper.touched(main.nipper.key_now())
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.page) and page_says(about.need) and page_says(about.why), "a touch on it opens the list, the need at the top")
+	for step: Dictionary in about.steps:
+		check(page_says(step.words) and (page_says(step["for"]) or page_says("%s. %s" % [main.words.quest.if_you_like, step["for"]])), "with %s, and what it is for" % step.words)
+	button("Make a fire ring").pressed.emit()
+	await wait(0.4)
+	check(not is_instance_valid(main.hopes.page) or main.hopes.page.is_queued_for_deletion(), "a step opens the thing itself")
+	var make: Button = null
+	var back: Button = null
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == main.words.quest.make:
+			make = b
+		if b.text == main.words.cards.back:
+			back = b
+	check(make != null and back != null, "which can be made from there")
+	back.pressed.emit()
+	await wait(0.4)
+	check(is_instance_valid(main.hopes.page) and page_says(about.need), "and Back is to the quest")
+	button("Make a fire ring").pressed.emit()
+	await wait(0.4)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == main.words.quest.make:
+			b.pressed.emit()
+			break
+	await wait(0.4)
+	check(main.satchel.mode == "making" and main.satchel._chosen == "made:fire_ring", "Make it opens the thing, ready: %s %s" % [main.satchel.mode, main.satchel._chosen])
+	main.hud.close()
+	sim.state.kitchen.recipes_utc = {"broth": 1.0}
+	sim._event("made", "fire_ring", 1.0)
+	var steps := Quests.steps(sim, "f_sandwich")
+	check(steps[0].done and not steps[1].done and steps[1].have == 1 and steps[1].need == 3, "what was done is ticked, and the rest is counted: %s" % [steps])
+	var task: Dictionary = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "f_sandwich")[0]
+	check(task.title == about.need and task.steps.filter(func(t: Dictionary) -> bool: return not t.get("optional", false)).size() == 3, "in mind it has the same name, and nothing that isn't asked for: %s" % [task])
+	sim.state.kitchen.recipes_utc = {"broth": 1.0, "ginger_tea": 1.0, "fruit_punch": 1.0}
+	check(Favours.is_met(sim, "f_sandwich"), "nothing waits for a step that is only if they like")
+
+
+## The need of anybody opens nothing and shuts nothing: each step names something real, and what settles it is still what was asked.
+func case_the_steps_of_a_need_are_sound() -> void:
+	for id: String in Favours.all():
+		var f: Dictionary = Favours.all()[id]
+		var lost := Favours.is_lost(id)
+		if Favours.is_washed(id):  # Whoever it belongs to has told the player themselves.
+			continue
+		check(f.has("need") != lost and f.has("why") != lost, "%s says whose trouble it is, or that nobody knows yet" % id)
+		check(f.has("steps") or f.has("to") or lost, "%s says what it takes" % id)
+		for step: Dictionary in f.get("steps", []):
+			check(step.words != "" and not step.done.is_empty(), "%s: %s" % [id, step.words])
+			check(step.get("card", "") == "" or main.content.objects.has(step.card) or main.content.plants.has(step.card), "%s is about something: %s" % [id, step.get("card", "")])
+
+
+## Wherever the player has it, the line keeps clear of the satchel, and the list opens from the same side.
+func case_at_the_foot_of_the_screen() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void: s.hope = "craft:hammock")
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	take("hope_craft" if not sim.can_make("hammock") else "hope_make")
+	main._on_settings("quests_low")
+	main.hud.close()
+	await wait(2.0)
+	var note: GuideNote = main.hud.note
+	var tall: float = root.get_viewport().get_visible_rect().size.y
+	check(note.low and note.there > 0.9 and note.covers().position.y > tall * 0.6, "it is at the foot of the screen: %s" % note.covers())
+	check(not note.covers().intersects(Rect2(main.hud.satchel.position, main.hud.satchel.size)), "beside the satchel")
+	main._tap(note.covers().get_center())
+	await wait(0.5)
+	check(main.crabs.book is HopePage, "a touch on it opens the list")
+	check(main.hopes.page.side == Tasks.HOME and main.hopes.page._unrolled == Quests.HOME, "at home, where what they picked is: %s %s" % [main.hopes.page.side, main.hopes.page._unrolled])
+	check(main.hopes.page.is_world(Vector2(100, 30)) and not main.hopes.page.is_world(Vector2(100, tall - 60.0)), "and the world is over it")
+	check(main.option("quests_low", false), "it is kept")
+
+
+## A quest from one place that is done at another says so on the line, on its step and on the button, from wherever they are.
+func case_a_quest_between_places_says_where_next() -> void:
+	await home_at("washing_cove", func(s: Dictionary) -> void:
+		for place: String in ["river_mouth", "washing_cove", "grass_shoulder", "long_sand"]:
+			s.places[place] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		for who: String in ["bartle", "baker", "mapmaker"]:
+			s.people[who] = {"talks": 3})
+	sim.state.favours.done.erase("f_bun")
+	Favours.ask(sim, "f_bun", main.clock.now())
+	main.arrivals.know_all()
+	main.nipper._rethink()
+	var task: Dictionary = Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == "f_bun")[0]
+	var to := Tasks.leads_to(sim, task)
+	check(to.place == "river_mouth" and not to.home and to.who != "", "it leads to River Mouth, for somebody: %s" % to)
+	main.hopes.open_at("f_bun")
+	await wait(0.6)
+	check(page_says(Favours.all().f_bun.need), "whose trouble it is stands at the top")
+	var way: Dictionary = main.hopes.page._way(task)
+	check(way.answer != "" and way.go.is_valid() or way.says != "", "and it can be gone to, or says why not: %s" % way)
+	await picture("between")
+	main.crabs.close_book()
+	await down()
+	await until(func() -> bool: return not main.walker.is_walking() and not main.hud.is_open(), "down")
+	way = main.hopes._way_there("river_mouth", task)
+	check("river_mouth" in sim.can_go() and way.answer != "" and way.go.is_valid(), "from another beach too: %s" % way)
+	check(not main.hopes._way_there("iceberg", task).go.is_valid(), "but not where the crab can't go")
+	way.go.call()
+	await until(func() -> bool: return main.travel.seated and main.hud.is_open(), "and up on the crab it asks once more", 90.0)
+
+
+## The list opened from another page takes that one's place. It used to stay under it for good.
+func case_a_page_is_never_left_under_another() -> void:
+	await home_at("long_sand", func(_s: Dictionary) -> void: pass)
+	main.hopes.open_page()
+	var first: Control = main.crabs.book
+	main.hopes.open_page()
+	await wait(0.2)
+	check(not is_instance_valid(first) and is_instance_valid(main.crabs.book), "only one is left")
+	main.crabs.close_book()

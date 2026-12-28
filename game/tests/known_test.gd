@@ -304,8 +304,8 @@ func case_after_some_days() -> void:
 	await open_home(_half_way(5.0 * 86400.0))
 	var where: String = main.known.reminder()
 	check(sim.content.place_in(sim.state.crab.place) in where or sim.is_walking(), "he says where they are: " + where)
-	check(Favours.all().f_line.line in where, "and what somebody was hoping for")
-	await until(func() -> bool: return Favours.all().f_line.line in main.hud.toast_text(), "it is said aloud", 60.0)
+	check(Favours.all().f_line.need in where, "and what somebody was hoping for")
+	await until(func() -> bool: return Favours.all().f_line.need in main.hud.toast_text(), "it is said aloud", 60.0)
 	await picture("known_hello")
 	check("days" not in where and "away" not in where and "long" not in where.to_lower().replace("long sand", "").replace("along", ""), "and never how long it was")
 
@@ -320,9 +320,9 @@ func case_somebody_has_news() -> void:
 	s.places.green_pool = {"refills_utc": 0.0, "visits": 1, "spots": []}
 	await open_home(s)
 	var where: String = main.known.reminder()
-	check("Button the possum has something to tell you, at the Green Pool." in where, "the one heard from last: " + where)
+	check("Button the possum has started a list, at the Green Pool." in where, "the one heard from last: " + where)
 	Named.tell(sim, "button", main.clock.now())
-	check("Norris the penguin has something to tell you, at the Sounding Caves." in main.known.reminder(), "then the other: " + main.known.reminder())
+	check("People keep asking Norris the penguin for the date, at the Sounding Caves." in main.known.reminder(), "then the other: " + main.known.reminder())
 
 
 ## Norris goes home to his box in the evening, if there is one in the garden, and he can always be found where he is said to be.
@@ -429,12 +429,17 @@ func case_in_mind_when_all_is_done_for_today() -> void:
 	main.hopes.open_page()
 	await wait(1.0)
 	var page: HopePage = main.hopes.page
-	var lines := page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("says", ""))
+	page._folds.places = true
+	page._unrolled = Quests.HOME
+	var lines := []
+	for side: String in [HopePage.STORY, Tasks.HOME]:
+		page.side = side
+		page._lay(false)
+		lines.append_array(page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.get_parent().is_queued_for_deletion() and not b.is_queued_for_deletion()).map(func(b: Button) -> String: return b.get_meta("says", "")))
 	check(open.all(func(t: Dictionary) -> bool: return t.title in lines), "everything in mind has a line: %s" % [lines])
+	page.unroll(mine[0].id)
 	var small := page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == main.words.mind.for_today)
 	check(small, "and it says that is all for today")
-	page._unrolled = mine[0].id
-	page._lay(false)
 	await wait(0.5)
 	await picture("mind_for_today")
 

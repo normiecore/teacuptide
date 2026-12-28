@@ -430,7 +430,7 @@ func tap(at: Vector2) -> bool:
 
 
 func _middle() -> float:
-	return _cloth.get_viewport_rect().size.y - game.hud._safe.y - 84.0 + Together.BUTTON * 0.5 + (4.0 if _lines.size() > 1 else 0.0)  # Clear of the message above.
+	return game.hud.note.clear_of(_cloth.get_viewport_rect().size.y - game.hud._safe.y - 84.0, Together.BUTTON) + Together.BUTTON * 0.5 + (4.0 if _lines.size() > 1 else 0.0)  # Clear of the message above.
 
 
 ## Finds the size of the letters and of the cloth. The words go on one line, or on two of much the same length, and are

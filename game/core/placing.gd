@@ -157,7 +157,6 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 	if not Sites.is_site(id):
 		sim.was_made(id, now, item.memory != "here_before")
 	sim.dirty = true
-	_check_terraces(sim, now)
 	return item
 
 
@@ -291,16 +290,3 @@ static func things_placed(sim: Sim) -> int:
 			continue
 		count += 1.0 / sim.content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
-
-
-static func _check_terraces(sim: Sim, now: float) -> void:
-	if Rooms.is_inside(sim):
-		return
-	for id: String in sim.content.terraces:
-		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
-			continue
-		if things_placed(sim) >= opens.things_placed:
-			sim.state.home.terraces.append(id)
-			sim._event("terrace", id, now)
-			sim.happened.emit("terrace", id)

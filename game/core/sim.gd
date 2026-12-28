@@ -195,7 +195,6 @@ func resume(saved: Dictionary, now: float) -> void:
 	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
 	_check_creatures(now)
-	_check_terraces(now)
 	if int(state.visit.number) != number:
 		_snapshot(now)  # Once everything has grown and whoever was to leave has left, or it would show the home of a month ago.
 		Tales.new_visit(self, now)
@@ -224,7 +223,6 @@ func tick(now: float, was_away := false) -> void:
 	_advance_crab(now, was_away)
 	_advance_plants(now)
 	_check_creatures(now)
-	_check_terraces(now)
 	_check_wonders(now)
 	Tales.step(self, now)
 	Berg.step(self, now, false)
@@ -782,10 +780,6 @@ func take_held(table: Dictionary) -> Dictionary:
 
 func things_placed() -> int:
 	return Placing.things_placed(self)
-
-
-func _check_terraces(now: float) -> void:
-	Placing._check_terraces(self, now)
 
 
 # --- In core/growing.gd ---------------------------------------------------------------------------------------

@@ -25,7 +25,6 @@ static func plant_seed(sim: Sim, id: String, tile: Vector2i, now: float) -> Dict
 	if sim.is_first_visit():
 		plant.stage_ready_utc = minf(plant.stage_ready_utc, now + sim.content.rules.first_visit.sprout_seconds)
 	sim.mark_seen("planted")
-	sim._check_terraces(now)
 	return plant
 
 

@@ -34,6 +34,7 @@ func _init() -> void:
 	later()
 	stories()
 	favours()
+	whose_trouble()
 	a_shell_indoors()
 	everything_said()
 	print("Tasks test %s" % ("passed" if fails == 0 else "failed"))
@@ -57,12 +58,12 @@ func the_data() -> void:
 		check("%s is at a place" % t.id, t.place == Tasks.HOME or content.places.has(t.place))
 		check("%s has a sign" % t.id, t.kind in SignModels.KINDS)
 		for s: Dictionary in t.steps:
-			check("%s: '%s' has an idea that shows the way" % [t.id, s.text], words.guide.has(s.idea))
+			check("%s: '%s' has an idea that shows the way" % [t.id, s.text], s.idea == "" or words.guide.has(s.idea))
 	for id: String in words.guide:
 		if id in PASSING or id.begins_with("use_") or id.begins_with("hope_") or content.creatures.has(id):
 			continue
 		var kept: bool = Tasks._data.any(func(t: Dictionary) -> bool: return t.steps.any(func(s: Dictionary) -> bool: return s.idea == id))
-		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "sock_line", "sock_inside", "pair", "terrace", "big_shell", "beds", "field", "creek", "lump", "lump_clean", "lump_mend", "lump_inside", "lump_bench"])
+		check("'%s' has a place on the page, or is only for the moment (tests/tasks_test.gd)" % id, kept or id.begins_with("kin_") or id in ["line_new", "line_late", "line_rest", "see", "socks", "sock", "sock_line", "sock_inside", "pair", "terrace", "crust", "more_shell", "shell_walk", "new_shell", "big_shell", "beds", "field", "creek", "lump", "lump_clean", "lump_mend", "lump_inside", "lump_bench"])
 
 
 func animals() -> void:
@@ -104,7 +105,11 @@ func later() -> void:
 	sim.state.home.items.append({"id": "workbench", "uid": 9001, "tile": [0, 0], "turn": 0, "from_place": "long_sand"})
 	sim.state.bag.materials = {"wax": 6}
 	var has := func(id: String) -> bool: return Guide.ideas(sim, t0).any(func(i: Dictionary) -> bool: return i.id == id)
-	check("the bench comes up when there is enough for something new", has.call("bench"))
+	check("nobody needs a lamp, so the bench isn't mentioned", not has.call("bench"))
+	been(sim, "river_mouth")
+	sim.state.creatures.erase("hawk_moths")
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return "lamp" not in content.objects.get(i.id, {}).get("tags", []))
+	check("the bench comes up when it has what somebody is waiting for", has.call("bench"))
 	sim.state.bag.materials = {"wax": 5}
 	check("and not before", not has.call("bench"))
 	sim.state.bag.materials = {"wax": 6}
@@ -149,7 +154,7 @@ func favours() -> void:
 	Favours.ask(sim, "f_line", t0)
 	Favours.ask(sim, "f_bun", t0)
 	var open := by_id(Tasks.open(sim, words))
-	check("a favour has the doing and the telling", open.f_line.steps.size() == 2 and open.f_line.steps[0].need == 2)
+	check("a favour has the doing and the telling", open.f_line.steps.size() == 3 and open.f_line.steps[1].need == 2 and Tasks.leads_to(sim, open.f_line).home)
 	check("a parcel has been taken and is still to give", open.f_bun.steps[0].done and not open.f_bun.steps[1].done and open.f_bun.place == "river_mouth")
 	sim.state.choices.c_lamp = "dark"
 	sim.state.visit.number = 5
@@ -165,10 +170,28 @@ func favours() -> void:
 	Favours.ask(sim, "f_river", t0)
 	var fitch := func() -> String: return by_id(Tasks.open(sim, words)).f_river.place
 	check("whoever walks about is looked for along the coast", fitch.call() == Tasks.ABOUT)
+	check("while what is to be done is somewhere else, and that is where it leads", Tasks.leads_to(sim, by_id(Tasks.open(sim, words)).f_river).place == "river_mouth")
 	Folk.of(sim).caller = {"who": "mapmaker", "visit": int(Folk.of(sim).visit)}
 	check("and at home while they are there", fitch.call() == Tasks.HOME)
 	Favours.finish(sim, "f_line", t0 + 5)
 	check("finished, it is among what is done", by_id(Tasks.finished(sim, words)).f_line.when == t0 + 5)
+
+
+## The lines that say whose trouble something is belong to somebody, and a tool is made for whoever is waiting for it.
+func whose_trouble() -> void:
+	var sim := begin(1782000000.0)
+	for key: String in Tasks._file.news:
+		var who := key.get_slice(":", 0)
+		check("%s is a part of a story" % key, Named.chapters(who).any(func(c: Dictionary) -> bool: return c.id == key.get_slice(":", 1)))
+	for who: String in Named.all():
+		for c: Dictionary in Named.chapters(who):
+			check("%s:%s has a line of its own" % [who, c.id], c.get("aside", false) or c.id in ["met", "hello"] or Tasks._file.needs.has("do_%s_%s" % [who, c.id]) or Tasks._file.news.has("%s:%s" % [who, c.id]))
+	for id: String in Tasks._file.made_for:
+		check("%s can be built" % id, content.objects.has(id) and Tasks._file.made_for[id].why != "")
+	check("nobody waits for a saw before they are known", Quests.made_for(sim, "saw_bench").is_empty())
+	Named.of(sim)["monty"] = Named.NEW.duplicate(true).merged({"told": {"crooked": 1.0}}, true)
+	var after: bool = Quests.made_for(sim, "saw_bench").get("who", "") == "named:monty"
+	check("and then somebody does", after)
 
 
 ## A small crab that has outgrown its shell, and a bigger one that was put down in a hut.

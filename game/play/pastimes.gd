@@ -207,7 +207,6 @@ func start(which: Pastime) -> void:
 	game.hands.unpress()  # A finger that is still down holds nothing in the garden any more.
 	game.crabs.unpress()
 	game.hud.close()
-	game.hud.note.open = false
 	game.hud.hush()
 	_before = {"turn": game.view.turn, "tilt": game.view.tilt, "zoom": game.view.zoom, "shot": game.view.shot}
 	now = which

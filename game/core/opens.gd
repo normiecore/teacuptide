@@ -5,7 +5,6 @@ extends RefCounted
 ## A part is shown before it can be had only if it is here, so one that should come as a surprise is left out of it.
 
 const FLOWERS := Arranging.PART
-const TURN := "turn"  ## All of it has come, and it waits for its own turn (core/unfold.gd).
 const TOOLS := [Arranging.BENCH] + Refine.NEXT  ## What the shadows under Make are of, in the order they come.
 const NEXT := 3  ## As many of the tools still to come as are ever shown.
 
@@ -22,9 +21,7 @@ static func waits(sim: Sim, id: String) -> Array:
 		out = [["flowers_pot", met or (here + sim.state.bag.stored_items).any(Arranging.is_pot)], ["flowers_picked", met or picked >= 3]]
 	elif id in TOOLS and not Patterns.knows(sim, id):
 		out = Refine.waits_for(sim, id)
-	if not out.is_empty() and out.all(func(w: Array) -> bool: return w[1]):
-		out.append([TURN, false])
-	return out
+	return [] if out.all(func(w: Array) -> bool: return w[1]) else out  # Then it is there in a moment (core/unfold.gd).
 
 
 ## The next few tools for the garden that nobody here knows how to make yet, the nearest first.
@@ -36,6 +33,4 @@ static func ahead(sim: Sim) -> Array:
 static func line(sim: Sim, words: Dictionary, id: String) -> String:
 	var said: Dictionary = words.opens
 	var left := waits(sim, id).filter(func(w: Array) -> bool: return not w[1]).map(func(w: Array) -> String: return said[w[0]])
-	if left.is_empty():
-		return ""
-	return said.turn_said if left.size() == 1 and left[0] == said[TURN] else (said.first as String).format({"what": Content.listed(left)})
+	return "" if left.is_empty() else (said.first as String).format({"what": Content.listed(left)})
