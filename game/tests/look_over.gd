@@ -184,6 +184,11 @@ var PAGES := {
 	"code": func() -> void: main.together._ask_code("code", ""),
 	"card": func() -> void: main.cards.open("grass_tree"),
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
+	"card_material": func() -> void: main.cards.open("driftwood"),
+	"card_thing": func() -> void: main.cards.open("small_pond"),
+	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
+		main.sim.state.patterns_utc.erase("kiln")
+		main.cards.open("kiln"),
 	"ideas": func() -> void:
 		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
 		main._touch_note("line"),

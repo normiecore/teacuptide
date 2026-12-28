@@ -493,8 +493,7 @@ static func _nice_to_try(sim: Sim, out: Array) -> void:
 				break
 
 
-static func _seed_words(sim: Sim) -> Dictionary:
-	var id := _next_seed(sim)
+static func _seed_words(sim: Sim, id := _next_seed(sim)) -> Dictionary:
 	return {"thing": "%s %s" % [sim.content.name_of(id).to_lower(), Cuttings.seed_word(id)], "what": Cuttings.seed_word(id)}
 
 
@@ -506,6 +505,59 @@ static func _next_seed(sim: Sim) -> String:
 		if not _grows_here(sim, id):
 			return id
 	return "" if seeds.is_empty() else seeds[0]
+
+
+## A seed in the satchel that something waits for: an animal they have met, a favour they were asked, or a part of the game or a
+## pattern that needs only this grown. "" if there is none. Any other seed stays quietly in the satchel, because the garden is
+## theirs to fill. What is planted already counts, or the same would be asked for again while it grows.
+static func seed_for_something(sim: Sim) -> String:
+	var pond: bool = sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Groundwork.WATER)
+	var seeds: Array = sim.state.bag.seeds.keys().filter(func(id: String) -> bool:
+		return int(sim.state.bag.seeds[id]) > 0 and sim.content.plants.has(id) and (pond or id not in Cuttings.IN_WATER))
+	if seeds.is_empty():
+		return ""
+	for animal: String in MET_AT:
+		if not sim.content.creatures.has(animal) or not met(sim, animal) or not _is_known(sim, animal) or sim.creature_step(animal) != "" or sim.needs_met(animal):
+			continue
+		for want: Dictionary in sim.content.creatures[animal].needs:
+			if how_many(sim, want) < int(want.count):
+				for id: String in seeds:
+					if Names.fits(sim.content, id, want):
+						return id
+	for wants: Array in _waiting_for_a_plant(sim):
+		var left := wants.filter(func(w: Dictionary) -> bool: return not Deeds.holds(sim, w))
+		if left.size() != 1 or not left[0].has("grown"):  # Something else has to happen as well, so this can wait.
+			continue
+		for id: String in seeds:
+			if _brings_nearer(sim, id, left[0]):
+				return id
+	return ""
+
+
+## What a favour they were asked, a part of the game and every pattern still to come wait for.
+static func _waiting_for_a_plant(sim: Sim) -> Array:
+	var out: Array = Favours.open_ids(sim).map(func(id: String) -> Array: return Favours.all()[id].get("want", []))
+	for part: String in Unfold.PARTS:
+		if not Unfold.knows(sim, part):
+			out.append(Unfold.PARTS[part].after)
+	var all := Patterns.all(sim)
+	for id: String in all:
+		if not Patterns.knows(sim, id):
+			out.append(all[id])
+	return out.filter(func(wants: Array) -> bool: return wants.any(func(w: Dictionary) -> bool: return w.has("grown")))
+
+
+## Whether this plant, once grown, is one more of what is asked for, and enough aren't growing yet.
+static func _brings_nearer(sim: Sim, id: String, want: Dictionary) -> bool:
+	var which: Variant = want.grown
+	var suits := func(p: String) -> bool: return which is String and which in ["any", p] or which is Array and p in which or which is int or which is float
+	if not suits.call(id) or _grows_here(sim, id) or Deeds.holds(sim, {"grown": id}):
+		return false
+	var coming := {}
+	for plant: Dictionary in sim.state.home.plants:
+		if suits.call(plant.id) and not sim.is_grown(plant) and not Deeds.holds(sim, {"grown": plant.id}):
+			coming[plant.id] = true
+	return Deeds.count(sim, want) + coming.size() < Deeds.need(want)
 
 
 static func _grows_here(sim: Sim, id: String) -> bool:
@@ -581,9 +633,9 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "book", "satchel")
 	_kin(sim, out)
 	_family(sim, out)
-	var fresh_seed: bool = sim.seen("planted") and sim.state.home.plants.size() < FULL_OF_GREEN and _next_seed(sim) != "" and not _grows_here(sim, _next_seed(sim))
-	if fresh_seed:
-		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
+	var seed := seed_for_something(sim) if sim.seen("planted") else ""
+	if seed != "":
+		_add(out, "plant", "satchel", _seed_words(sim, seed), {"show": seed, "names": Names.called(sim.content, seed)})
 	var fresh := next_to_make(sim) if sim.seen("made") else ""
 	var wanted := fresh in wanted_things(sim)
 	if wanted:
@@ -598,6 +650,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])}, {"to": fresh_place[0]})
 		elif not half_seen.is_empty() and sim.seen("made") and not unfinished(sim, place):
 			_add(out, "see_again", "face", {"place": sim.content.place_in(half_seen[0])}, {"to": half_seen[0]})
+	if not walking and sim.seen("shore") and sim.seen("made") and unfinished(sim, place):  # What somebody here has begun comes before more to make or gather.
+		_add(out, "story_here", "beach", {"place": sim.content.place_in(place)})
 	if sim.seen("made"):
 		_nice_to_try(sim, out)
 		_things_to_try(sim, out)
@@ -611,12 +665,8 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var here: Dictionary = sim.state.places.get(place, {})
 		if int(here.get("visits", 0)) > 0 and (here.spots.size() - left_lying(sim, place) < enough(sim, place) or now >= float(here.refills_utc)):
 			_add(out, "beach", "beach", {"place": sim.content.place_in(place)})
-		if sim.seen("made") and unfinished(sim, place):
-			_add(out, "story_here", "beach", {"place": sim.content.place_in(place)})
 	if sim.seen("picked"):
 		_garden(sim, now, out)
-	if sim.seen("planted") and not fresh_seed and _next_seed(sim) != "" and sim.state.home.plants.size() < LEAFY:  # More of the same can wait.
-		_add(out, "plant", "satchel", _seed_words(sim), {"show": _next_seed(sim), "names": Names.called(sim.content, _next_seed(sim))})
 
 
 ## The lump in the satchel, over to a workbench: in the garden, in a house, or still to be put out.
@@ -754,7 +804,7 @@ static func _at_the_bench(sim: Sim, placed: Dictionary, out: Array) -> void:
 		for of: String in Workshop.materials(sim, job):
 			var id := Workshop.thing_of(job, of)
 			if Workshop.has_enough(sim, job, of) and not placed.has(id) and sim.stored_count(id) == 0:
-				_add(out, "bench", "thing", {"thing": sim.content.some_of(id)}, {"uid": placed.workbench, "names": Names.called(sim.content, id)})
+				_add(out, "bench", "thing", {"thing": sim.content.some_of(id)}, {"uid": placed.workbench, "job": job, "of": of, "names": Names.called(sim.content, id)})
 				return
 
 
@@ -869,7 +919,6 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 	_add(out, "rest", "player")
 
 
-const FULL_OF_GREEN := 24  ## Plants. With so many, one more kind in the satchel is no longer news.
 const LEAFY := 10  ## Plants, and
 const TIGHT := 6  ## free tiles, from which plants are taking up the garden.
 

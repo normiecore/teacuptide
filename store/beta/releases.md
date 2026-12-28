@@ -13,6 +13,9 @@ page is not about it.
 ## Next build
 
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
+- Touch Details in the satchel to see what a thing takes, what it's good for and where to find it.
+- Tools you can't make yet show under Make, with what comes first.
+- Touch "Make" something at the top and the bench opens with it ready. Nipper only asks you to plant what somebody is waiting for.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
 
 ## 20261227.1215
