@@ -402,8 +402,10 @@ func phones() -> void:
 			DirAccess.remove_absolute(shelf + "/" + name)
 
 	# Starting again is not a lost home.
+	var player := PlayerId.of(one.sim)
 	one.start_again()
 	await _until(func() -> bool: return one.mode == one.Mode.WAKING and not one.cover.visible, "start again begins a new home")
+	check(PlayerId.of(one.sim) == player, "of the same player")
 	await _wait(3.0)
 	check(not one.hud.is_open(), "and does not offer the old one")
 	check(one.sim.state.save_id != id and one.backup.homes().any(func(h: Dictionary) -> bool: return h.home == id), "which is still in Settings")
