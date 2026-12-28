@@ -79,7 +79,7 @@ func rubbed_and_mended() -> void:
 	sim.state.unfold.known.flowers = {"t": main.clock.now()}
 	await open_bench()
 	check(page() != null and page().row.ids[0] == "find", "with a lump in the satchel the bench opens on it")
-	await tap_at(page().row.box(1, page().jobs_box()).get_center())
+	await tap_job("flowers")
 	await until(func() -> bool: return craft().flowers.page != null and page() == null, "the flowers are the job beside it")
 	await wait(1.5)
 	await picture("flowers_beside")
@@ -145,11 +145,11 @@ func half_way() -> void:
 	await rub(2)
 	var was: String = SeaFinds.lump(sim).rubbed
 	await picture("half")
-	await tap_at(page().row.box(1, page().jobs_box()).get_center())
+	await tap_job("feeder")
 	check(page() == null and craft().making != null and craft().making.job == "feeder", "another job is a touch away")
 	await wait(1.0)
 	await picture("feeder")
-	await tap_at(craft().making.job_box(0).get_center())
+	await tap_job("find")
 	check(craft().making == null and page() != null and SeaFinds.lump(sim).rubbed == was, "and so is the way back")
 	await wait(1.0)
 	await away()
@@ -342,10 +342,8 @@ func plates() -> void:
 	var view: Dictionary = main.view.kept()
 	for time in 2:
 		await open_bench()
-		var row: BenchJobs = craft().making.row
-		check(row.ids[-1] == "plate", "a broken plate is a job at the bench")
-		row.bring("plate", craft().making.jobs_box())
-		await tap_at(craft().making.job_box(row.ids.size() - 1).get_center())
+		check(craft().making.row.ids[-1] == "plate", "a broken plate is a job at the bench")
+		await tap_job("plate")
 		await until(func() -> bool: return m.on, "a touch on it begins")
 		await wait(2.0)
 		check(craft().making == null and m._tray() != garden and m._tray().get_parent() == main.home.things[int(thing("workbench").uid)], "with the tray on the bench")

@@ -4,10 +4,15 @@ extends HomeSet
 
 const Models := preload("res://look/models/home/yard.gd")
 const USUAL := 4  ## How many times over a machine is filled, unless more or less is chosen.
+const SEEN_FROM := [[5.2, 0.16, 2.1], [6.6, 0.14, 3.0], [8.6, 0.12, 4.4]]  ## The storehouse with each floor: how much of the world is seen from top to bottom, how far down it looks, and how tall it is.
+const PILE_FROM := [3.6, 0.5, 0.5]  ## The same for the pile.
+const LOW := 0.33  ## How far down the screen its middle is, to leave room for the tray.
+const NEAR_PILE := 44.0  ## Points from a pile that a touch is still for it.
 const SWINGS := 2.6  ## How fast the saw goes, in turns of a clock's weight.
 const SEEN := 2.0  ## Seconds what is done lies at the machine for all to see, before it goes to the rest by itself.
 const FETCHED := 40.0  ## The same, while there is an animal about that likes to carry it.
 
+var _anchor: Node3D  ## Stands where the storehouse does while it is looked at, because that is made afresh whenever something comes or goes.
 var page: YardPage
 var _of := {}  ## What the page is about.
 var _busy := []  ## Machines at work in the garden or room that is shown, as numbers.
@@ -403,17 +408,30 @@ func _clear_pile() -> void:
 # --- The storehouse -----------------------------------------------------------------------------------------------
 
 
-func _shelves(store: Dictionary) -> void:
+## Seen from in front, close enough to see what lies there. `of` is what is chosen from the start.
+func _shelves(store: Dictionary, of := "") -> void:
 	var it := _open(store)
 	if it == null:
 		return
+	_see_shelves(store)
 	it.kinds = Materials.shown(game.sim)
 	it.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
-	it.help = line("no_room" if store.id == Carry.STORE and not Carry.fits(game.sim) else "shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
+	it.help = line("shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
 	it.make_pack.connect(_make_pack)
+	it.pile_at = _pile_at
+	it.details.connect(func(material: String) -> void:
+		_close()
+		game.cards.open(material, "", _shelves.bind(store, material)))
+	if store.id == Carry.STORE:
+		var on := Carry.weight(game.sim.state.bag.materials) - Carry.weight(Carry.pack(game.sim))
+		var room := Carry.store_room(game.sim)
+		it.full = {"part": minf(1.0, on / float(room)), "says": line("shelf_room").format({"n": (room - on) / int(Carry.WEIGHT.get("driftwood", 2))}) if on < room else line("shelf_full")}
+	if of != "":
+		it.chosen = of
+		it.help = it.about.call(of)
 	it.pack = _larger()
 	if Carry.wants(game.sim):
 		var cost: Dictionary = game.sim.state.along.cost
@@ -425,6 +443,35 @@ func _shelves(store: Dictionary) -> void:
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
 	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
+
+
+func _see_shelves(store: Dictionary) -> void:
+	var node := node_of(store)
+	var built := clampi(Stages.built(store), 1, SEEN_FROM.size())
+	var shed: bool = store.id == Carry.STORE
+	var frame: Array = SEEN_FROM[built - 1] if shed else PILE_FROM
+	if is_instance_valid(_anchor):
+		_anchor.queue_free()
+	_anchor = Node3D.new()
+	node.get_parent().add_child(_anchor)
+	_anchor.global_transform = node.global_transform.orthonormalized()
+	var front := _anchor.global_basis.z
+	game.close.look_at_thing(_anchor, Vector3(1.9, frame[2], 1.0), {"front": atan2(front.x, front.z) if shed else INF, "pitch": frame[1], "high": frame[0], "low": LOW, "keeps": [int(store.uid)], "first": true}, func() -> bool: return page != null and is_at(int(store.uid)))
+
+
+## The pile nearest a finger, among those that can be seen there.
+func _pile_at(at: Vector2) -> String:
+	var node := node_of(_of)
+	if node == null or game.view.is_leaving():
+		return ""
+	var best := ""
+	var near := NEAR_PILE
+	for spot: Array in Models.spots(_of, game.sim):
+		var gap: float = game.screen_gap(node.to_global(spot[1]), at)
+		if gap < near:
+			near = gap
+			best = spot[0]
+	return best
 
 
 ## The next larger thing to carry it all in, as the page shows it.

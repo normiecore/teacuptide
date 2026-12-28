@@ -405,8 +405,10 @@ func _to_bench(uid: int, job := "", of := "") -> void:
 	game.hud.framing = true
 	game.hud.show_dial(false)
 	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
-	if SeaFinds.in_bag(game.sim) and job == "":
+	if SeaFinds.in_bag(game.sim) and job in ["", "find"]:
 		_to_find()
+	elif job == "plate":
+		_to_plate()
 	else:
 		_to_make(job, of)
 
@@ -419,13 +421,11 @@ func go_and_make(uid: int, job: String, of: String) -> void:
 
 
 ## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
-func _jobs() -> BenchJobs:
+func _jobs(bench := _bench) -> BenchJobs:
 	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
-	if first and flowers.offers(_bench):  # Otherwise there is a button for them beside the bench.
-		first.append("flowers")
 	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() and not game.together.in_company() else []
 	var soon: bool = not game.together.away.on() and not Opens.waits(game.sim, Opens.FLOWERS).is_empty()
-	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + (["flowers"] if soon else []) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
+	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + (["flowers"] if soon or flowers.offers(bench) else []) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 	row.shadow = "flowers" if soon else ""
 	return row
 
@@ -441,8 +441,17 @@ func _to_plate() -> void:
 
 func _to_flowers() -> void:
 	var uid := int(_bench.uid)
+	var jobs := _jobs()
 	_leave_bench()
-	flowers.begin(uid)
+	flowers.begin(uid, {}, jobs)
+	flowers.page.set("_shown", 1.0)
+
+
+## From the flowers to another job.
+func go_on(uid: int, job: String) -> void:
+	_to_bench(uid, job)
+	if making or cleaning:
+		(making if making else cleaning).set("_shown", 1.0)
 
 
 ## From one job to another without stepping back from the bench.
@@ -509,8 +518,6 @@ func _to_make(job := "", of := "") -> void:
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
-	making.with_flowers = flowers.offers(bench) and "flowers" not in making.jobs
-	making.flowers.connect(_to_flowers)
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)

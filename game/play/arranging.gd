@@ -16,6 +16,7 @@ signal moved  ## What is in the finger isn't where it was.
 signal placed(at: Vector3)  ## A stem has gone in.
 signal extra(what: String)  ## Paper or a bow, for a bouquet.
 signal lifted(id: String)  ## And one has come out.
+signal other(job: String)  ## Another job at the same bench.
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
@@ -39,6 +40,7 @@ var tools := []  ## "tall", "short" and "bend", or none while there is nothing t
 var tool := "tall"
 var swaps := true  ## Another pot can be taken.
 var extras := []  ## "paper" and "bow" for a bouquet, which has no other pot.
+var row: BenchJobs  ## The kinds of jobs at the bench, or nothing for a pot that was brought from the garden.
 var said := {}
 var help := ""
 var counts := Callable()  ## What is picked to how many there are.
@@ -136,6 +138,12 @@ func strip_box() -> Rect2:
 	return Rect2(12, row_box().position.y - 52.0, size.x - 24.0, 44.0)
 
 
+## Over all of that, the kinds.
+func jobs_box() -> Rect2:
+	var high := row.high() if row else 0.0
+	return Rect2(10, strip_box().position.y - high, size.x - 20.0, high)
+
+
 func ask_box() -> Rect2:
 	return Rect2(strip_box().end.x - 44.0, strip_box().position.y, 44, 44)
 
@@ -159,7 +167,7 @@ func _steps_shown() -> int:
 
 
 func tray_top() -> float:
-	return strip_box().position.y - Tray.LIP - 4.0
+	return jobs_box().position.y - Tray.LIP - 4.0
 
 
 func closer() -> Vector2:
@@ -211,6 +219,8 @@ func _begin(at: Vector2) -> void:
 	elif at.y < tray_top():
 		_taken = stem_at(at) if not choosing else -1
 		_on = "stem" if _taken >= 0 else "world"
+	elif row and jobs_box().has_point(at):
+		_on = "jobs"
 	elif row_box().has_point(at):
 		_on = "row"
 		for i in many():
@@ -254,7 +264,9 @@ func _move(at: Vector2, by: Vector2) -> void:
 			_carry()
 		"world":
 			turned.emit(by.x)
-		"strip", "tray", "keep", "other", "paper", "bow":
+		"jobs" when absf(at.x - _from.x) >= absf(at.y - _from.y):
+			row.slide(by.x, jobs_box(), _from)
+		"strip", "tray", "keep", "other", "paper", "bow", "jobs":
 			if at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x) * 1.2:
 				_pull_down()
 
@@ -280,12 +292,28 @@ func _take_up(id: String) -> void:
 
 func _has_room(id: String) -> bool:
 	if stems.size() >= most:
-		help = (said.get("fl_full", "") as String).format({"n": most})
+		help = "%s %s" % [says_full(), said.get("fl_have_back", "")]
 		return false
 	if counts.call(id) < 1:
 		help = said.get("fl_no_more", "")
 		return false
 	return true
+
+
+## How many it holds, and when that will be more.
+func says_full() -> String:
+	var left := Arranging.until_more(total)
+	return (said.fl_full if left.is_empty() else said.fl_full_next).format({"n": most, "more": left.get("holds", 0), "left": left.get("left", 0)})
+
+
+## All that is ahead of them with the numbers, and how far they are.
+func says_about() -> String:
+	var line: String = said.fl_about_all if most >= 9 else said.fl_about_nine if most >= 5 else said.fl_about_five
+	if not Arranging.at_least(total, Arranging.PAPER):
+		line += " " + said.fl_about_paper
+	if total > 0:
+		line += " " + said.fl_so_far
+	return line.format({"n": total, "holds": most, "five": Arranging.opens(Arranging.GREEN), "nine": Arranging.opens(Arranging.NINE), "paper": Arranging.opens(Arranging.PAPER)})
 
 
 ## Whether what is in the finger would go back to the satchel if it were let go now.
@@ -385,6 +413,10 @@ func _end(at: Vector2) -> void:
 			if _on == "close" or not _is_on_pot(at):
 				done.emit()
 		"undo": undo()
+		"jobs":
+			var to := row.at(at, jobs_box())
+			if to != "":
+				other.emit(to)
 		"stem": lift(_taken)
 		"keep": kept.emit()
 		"other": another.emit()
@@ -409,7 +441,7 @@ func _is_on_pot(at: Vector2) -> bool:
 
 func _touch_strip(at: Vector2) -> void:
 	if ask_box().grow(3).has_point(at):
-		help = (said.get("fl_about", "") as String).format({"n": total})
+		help = says_about()
 		return
 	if choosing:
 		return
@@ -475,6 +507,8 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
 	Glyphs.closer(self, closer(), "down", _press == "close")
+	if row:
+		row.draw(self, jobs_box(), "flowers", tray_top())
 	_draw_strip()
 	if not choosing:
 		for i in extras.size():

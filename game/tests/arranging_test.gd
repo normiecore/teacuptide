@@ -203,7 +203,7 @@ func by_hand() -> void:
 	await until(func() -> bool: return main.furniture.sets.craft.making != null, "the bench is worked at")
 	await wait(1.5)
 	await picture("way_in")
-	await tap_at(main.furniture.sets.craft.making.flowers_middle())
+	await tap_job("flowers")
 	await until(func() -> bool: return page() != null, "the flowers are beside it")
 	await wait(1.5)
 	check(page().pots.is_empty() and page().help != "", "without a pot it says where one comes from")

@@ -658,7 +658,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 		var larger := Carry.offer(sim)
 		if larger != "" and Carry.needs(sim, larger).is_empty() and not Rooms.is_inside(sim) and not Carry.place(sim).is_empty():
 			var at := Carry.place(sim)
-			_add(out, "pack", "thing", {"what": larger.replace("_", " "), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
+			_add(out, "pack", "thing", {"what": sim.content.said.yard["pack_" + larger].to_lower(), "where": "storehouse" if at.id == Carry.STORE else "pile"}, {"uid": at.uid})
 		if fresh != "" and not wanted:
 			_add(out, "make_new", "satchel", {"thing": sim.content.some_of(fresh)}, {"show": fresh, "names": Names.called(sim.content, fresh)})
 	if not walking and sim.seen("shore"):

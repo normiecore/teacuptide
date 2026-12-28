@@ -484,6 +484,14 @@ func began() -> void:
 		say("Slide one about. It knows its own place when it gets there.", 5.0, "Nipper")
 	elif now == Now.EMPTY:
 		say(game.plate_finds.none_left(), 6.0, "Nipper")
+	elif now == Now.MENDING and not game.sim.seen("said:same_plate") and _other_place():
+		game.sim.mark_seen("said:same_plate")
+		say(game.words.plates.same_here if _bench.is_empty() else game.words.plates.same_bench, 5.0, "Nipper")
+
+
+## Whether they have the other of the two places where plates are mended.
+func _other_place() -> bool:
+	return game.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Arranging.BENCH) if _bench.is_empty() else not _thing().is_empty()
 
 
 ## Which way the table faces, as the crab sees it.

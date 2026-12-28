@@ -7,7 +7,7 @@ const HIGH := 34.0  ## Of one as it is seen. The whole height of the row can be 
 const GAP := 6.0
 const PAD := 11.0
 
-var all := []  ## [{id, name}]
+var all := []  ## [{id, name}], and dim for one that can't be had yet.
 var on := ""  ## The id of the one that is chosen.
 var box := Rect2()  ## Where the row lies.
 var slide := 0.0
@@ -75,8 +75,9 @@ func draw(what: CanvasItem, top := 0.0) -> void:
 		var one := box_of(i)
 		if one.end.x < box.position.x or one.position.x > box.end.x:
 			continue
-		Tray.well(what, one, all[i].id == on, held == i)
-		what.draw_string(_font, Vector2(one.position.x, one.get_center().y + points() * 0.33), all[i].name, HORIZONTAL_ALIGNMENT_CENTER, one.size.x, points(), Tray.RIM)
+		var dim: bool = all[i].get("dim", false)
+		Tray.well(what, one, all[i].id == on, held == i, 0.45 if dim else 1.0)
+		what.draw_string(_font, Vector2(one.position.x, one.get_center().y + points() * 0.33), all[i].name, HORIZONTAL_ALIGNMENT_CENTER, one.size.x, points(), Color(Tray.RIM, 0.62) if dim else Tray.RIM)
 	var a := Tray.at(box.position.y, top)
 	var b := Tray.at(box.end.y, top)
 	for side: Array in [[slide > 1.0, box.position.x, 24.0], [slide < widest() - 1.0, box.end.x, -24.0]]:

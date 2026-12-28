@@ -109,14 +109,14 @@ func arrange(uid: int) -> void:
 
 
 func open(thing: Dictionary) -> void:
-	set_of.go_to(thing, begin.bind(int(thing.uid), {}), false)
+	set_of.go_to(thing, func() -> void: begin(int(thing.uid), {}, set_of._jobs(thing)), false)
 
 
 # --- At the bench -------------------------------------------------------------------------------------------------
 
 
 ## `pot` is one that stands at home, or {} to choose one from the satchel.
-func begin(uid: int, pot := {}) -> void:
+func begin(uid: int, pot := {}, jobs: BenchJobs = null) -> void:
 	var at: Dictionary = game.sim.by_uid(uid)
 	if at.is_empty() or page != null or game.hud.is_open() or game.hud.cloth.open:  # What was opened on the way comes first.
 		return
@@ -135,6 +135,12 @@ func begin(uid: int, pot := {}) -> void:
 	_stems = _part()
 	_held = _part()
 	page.said = game.content.said.craft
+	page.row = jobs
+	if jobs:
+		jobs.open("flowers")
+	page.other.connect(func(job: String) -> void:
+		leave()
+		set_of.go_on(uid, job))
 	page.counts = func(id: String) -> int: return Arranging.have(game.sim, id)
 	page.picture = func(id: String) -> Texture2D: return game.hud.thumbs.get("gift:" + id if game.content.plants.has(id) else id)
 	page.project = func(p: Vector3) -> Vector2: return game.view.unproject_position(_on.to_global(p))
@@ -188,10 +194,10 @@ func _choose() -> void:
 	page.pots = Arranging.pots(game.sim).map(func(item: Dictionary) -> Dictionary:
 		var dye := FurnitureModels.dye_of(item)
 		return {"item": item, "name": (game.content.name_of(item.id) as String).trim_prefix("Clay ").capitalize(), "picture": func() -> Texture2D: return game.satchel.picture_of(item.id, dye)})
-	page.help = set_of.line("fl_no_pot") if page.pots.is_empty() else ""
+	page.help = set_of.line("fl_no_pot") if page.pots.is_empty() else page.says_about() if page.most < 9 else ""
 	page.extras = []
 	if Arranging.knows(game.sim, Arranging.PAPER):  # It needs no pot at all.
-		page.help = ""
+		page.help = page.says_about() if page.most < 9 else ""
 		page.pots.push_front({"item": {}, "name": "Bouquet", "picture": func() -> Texture2D: return game.satchel.picture_of(Bouquets.ID, "")})
 	_fresh = true
 	if page.pots.size() == 1 and not page.has_meta("chose"):  # Nothing to choose from.

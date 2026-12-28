@@ -86,6 +86,7 @@ const TOGETHER := [
 	preload("res://core/land.gd"),
 	preload("res://core/laundry.gd"),
 	preload("res://core/layouts.gd"),
+	preload("res://core/letting_go.gd"),
 	preload("res://core/links.gd"),
 	preload("res://core/locals.gd"),
 	preload("res://core/loft.gd"),
