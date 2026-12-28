@@ -115,7 +115,7 @@ func _turned() -> void:
 	if game.mode == game.Mode.MOVING and away.on() and not game.together._turning:
 		game.set_mode(game.Mode.VISITING)
 		if on():
-			game.view.shot = room.level
+			game.view.shot = game.inside.shot(room.level)
 
 
 ## Whether the house is still in the garden.
@@ -165,7 +165,8 @@ func _stand_in(n: int, by_stairs: bool) -> void:
 	game.person.rotation.y = 0.0 if climbed else PI * 0.5 if side != null else -PI * 0.5
 	game.hud.show_labels({})
 	game.view.recentre()
-	game.view.shot = room.level
+	game.inside.begin()
+	game.view.shot = game.inside.shot(room.level)
 	game.view.cut()
 	game.view.environment.background_color = RoomModels.BEHIND[away.light()]
 	_tell_place()
@@ -185,6 +186,7 @@ func climb() -> void:
 		return
 	game.hud.close()
 	game.hud.hush()
+	game.inside.went("stairs")
 	game.sound.play("step")
 	game.set_mode(game.Mode.MOVING)
 	_turns += 1
@@ -192,6 +194,7 @@ func climb() -> void:
 	await game._turn_page(func() -> void:
 		if turn == _turns and away.on() and on() and not game.together._turning and _has_floor(to) and _stands(_house):
 			var was := room
+			game.inside.forget()
 			_step_out()
 			_stand_in(to, true)
 			was.queue_free())
@@ -229,6 +232,7 @@ func out_now(by_side := false) -> void:
 	_turns += 1
 	if not on():
 		return
+	game.inside.forget()
 	_step_out()
 	away.sim.side_door = {}
 	away.home = away.garden
@@ -256,6 +260,7 @@ func out_now(by_side := false) -> void:
 	_tell_place()  # Before the room goes, so that nobody goes with it.
 	room.queue_free()
 	room = null
+	game.inside.begin()
 	game.view.recentre()
 	if game.mode == game.Mode.VISITING:
 		game.view.shot = "home"
@@ -303,15 +308,17 @@ func step(dt: float) -> void:
 	game.close.step(dt)
 	var view: View = game.view
 	if view.shot == "home":  # A page has closed.
-		view.shot = room.level
+		view.shot = game.inside.shot(room.level)
 	view.v_offset = lerpf(view.v_offset, 0.0, 1.0 - exp(-dt * 6.0))
 	view.keep_out = Vector4.ZERO
 	view.ground = Callable()
 	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
 	var there: Vector3 = room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, view.zoom))
+	game.inside.step(dt)
 	if not game.close.aims(dt):
-		view.follow(dt, room.rotation.y, there + Vector3(0, 0.75, 0))
+		view.follow(dt, room.rotation.y, game.inside.circled(there + Vector3(0, 0.75, 0)))
+	game.inside.settle(dt)
 	room.show_inner(game.walker.tile, room.to_local(view.global_position), false)
 	room.look_from(view.global_position)
 	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light].darkened(0.22 * clampf(game.weather.cover, 0.0, 1.0)), 1.0 - exp(-dt * 2.0))
@@ -327,8 +334,9 @@ func step(dt: float) -> void:
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
-	game.hud.show_labels({})
+	game.inside.name_ways({})
 	game.hud.way_home.says = Friends.say_in("rooms", "way_out")
+	game.hud.way_home.mark = "out"
 
 
 # --- Touch ------------------------------------------------------------------------------------------------------------
@@ -353,6 +361,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				_to_stairs()
 				return
 			var to: Array[Vector2i] = [room.door_tile()]
+			game.inside.went("way_out")
 			game.walker.go(to, not game.open_at_home(to[0]), leave)
 			return
 	for point in room.stair_points():

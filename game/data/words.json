@@ -987,6 +987,14 @@
   "white_boronia": "It looks as if it has been snowed on, very carefully.",
   "mangrove": "It stands up out of the pond to keep its feet dry. Things live in between."
  },
+ "inside": {
+  "stairs": "Stairs",
+  "door": "Door",
+  "up": "go up",
+  "down": "go down",
+  "out": "go outside",
+  "way_out": "Go outside"
+ },
  "touches": {
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
   "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",

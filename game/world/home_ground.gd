@@ -30,6 +30,10 @@ func _show_terrace(id: String) -> void:
 ## The long grass along the outline, but for where more ground has been laid against it.
 func _show_fringe(id: String) -> void:
 	var laid := Land.map(home.sim).keys().filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id)
+	for t: Vector2i in home.room_tiles():  # Nor where a house stands against it, or it would come through the wall.
+		for beside: Vector2i in [t, t - Vector2i(0, 1)]:
+			if home.sim.terrace_of(beside) == id and beside not in laid:
+				laid.append(beside)
 	laid.sort()
 	var now := str(laid)
 	if _fringes.has(id):

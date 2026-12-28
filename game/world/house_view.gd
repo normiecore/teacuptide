@@ -31,6 +31,7 @@ static var _kept := {}  ## Tiles with a floor above, while the roofs beside them
 static var _with_ends := false  ## While a plain roof is made that is to be seen, and not only to throw a shadow.
 var how := WHOLE  ## For all of them at once. A house with somebody in it is open anyway.
 var high := false  ## Whether it is the floor above that is looked into, wherever there is one.
+var under := false  ## Whether whoever is in one sees what is over their head (look/models/overhead.gd). For a view from close by (play/inside_view.gd).
 var _groups := {}  ## Every floor of every house, by what it is made of as text: {node, tiles, up, top, middle, shade, posts, full, low, roof, shown, was}. `roof` is what is there only while it is closed.
 
 
@@ -82,13 +83,113 @@ func step(on: Vector2i, eye: Vector3) -> Array:
 		for part: String in ["roof", "shade"]:
 			g[part].visible = shown == WHOLE
 		g.posts.visible = shown not in [WHOLE, HIDDEN]
+		var close := under and shown == INSIDE
+		_cover(g, close, eye, Home.at(on, ""))
 		for side in 4:
 			var out := Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)
 			var away: float = out.dot((eye - g.middle).normalized())
 			var cut: bool = shown in [INSIDE, PLAN] and away > (-0.08 if g.low[side].visible else 0.0)
-			g.full[side].visible = not cut and shown not in [WHOLE, HIDDEN]
-			g.low[side].visible = cut
+			if close:  # So near, the eye may be in the room itself. Only what is between it and them goes.
+				var they := out.dot(Home.at(on, "")) - 0.5
+				var it := out.dot(eye) + (-0.12 if g.full[side].visible else 0.12)
+				cut = g.lines[side].any(func(at: float) -> bool: return at > they and at < it) or _crosses(g.walls[side], out, eye, Home.at(on, ""), 0.55 if g.full[side].visible else 0.75)
+			if close:
+				Melt.turn(g.full[side], not cut, look)
+			else:
+				g.full[side].visible = not cut and shown not in [WHOLE, HIDDEN]
+			g.low[side].visible = cut and not close
 	return changed
+
+
+## Whether one of these walls, each a square long, stands between the eye and them where a house has a corner that goes in.
+static func _crosses(walls: Array, out: Vector3, eye: Vector3, they: Vector3, half: float) -> bool:
+	for middle: Vector3 in walls:
+		var from := out.dot(eye - middle)
+		var to := out.dot(they - middle)
+		if from * to < 0.0:
+			var at := eye.lerp(they, from / (from - to)) - middle
+			if absf(out.x * at.z - out.z * at.x) < half:
+				return true
+	return false
+
+
+## Draws what is over this floor the first time somebody looks at it from below, and leaves out the parts the eye is behind.
+func _cover(g: Dictionary, on: bool, eye: Vector3, who: Vector3) -> void:
+	if on and g.cover == null:
+		g.cover = []
+		for part: Dictionary in Overhead.make(g.cells, g.covers, STOREY, 5) + Overhead.around(g.cells, STOREY, FLOOR, 5):
+			part.node = look.put_mesh(part.mesh, g.node, Vector3.ZERO, false)
+			part.node.visible = false
+			g.cover.append(part)
+	for part: Dictionary in g.cover if g.cover != null else []:
+		if on:
+			Overhead.near_to(part, eye)
+			Melt.turn(part.node, Overhead.shows(part, eye, who), look)
+		else:
+			part.node.visible = false
+
+
+## The squares of a floor and the roofs over them, for look/models/overhead.gd.
+func _look_up(sim: Sim, g: Dictionary, plan: Dictionary) -> void:
+	var covered := []
+	var made := {}
+	g.cells = []
+	g.covers = []
+	for t: Vector2i in g.tiles:
+		var about: Dictionary = plan.tiles[t]
+		var kind: String = "" if g.flat.has(t) else "floor" if g.over.has(t) else about.roof
+		var of: Array = WALL[about.wall if about.wall != "" else "timber"]
+		g.cells.append({"at": Home.at(t, sim.terrace_of(t)), "tile": House.down(t), "kind": kind, "wall": [of[0], of[1]], "glass": about.wall == "glass", "stairs": g.over.has(t) and plan.stairs.has(t)})
+		if kind not in ["", "floor"]:
+			covered.append(House.down(t))
+			made[House.down(t)] = about
+	for each: Array in _spans(covered, made):
+		var r: Rect2i = each[0]
+		var c := Overhead.Lid.new()
+		c.at = Vector2(r.position.x + r.size.x * 0.5 - 3.3, r.position.y + r.size.y * 0.5 - 6.0 + Home.FRONT)
+		c.size = Vector2(r.size)
+		c.along = each[1]
+		c.more = each[2]
+		c.round_ = each[3]
+		c.half = (r.size.y if c.along else r.size.x) * 0.5 + EAVES
+		c.high = minf(c.half * STEEP, HIGHEST) if not c.round_ else (minf(r.size.x, r.size.y) * 0.5 + 0.30 if r.size.x == r.size.y else 1.05) * 2.3
+		g.covers.append(c)
+
+
+## The sides of the house this tile is in that the eye is past: [[a way out, how far along it the last wall is]].
+func past(on: Vector2i, eye: Vector3) -> Array:
+	var out := []
+	for g: Dictionary in _groups.values():
+		if on in g.tiles:
+			for side in 4:
+				var way := Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)
+				var last := -INF
+				for t: Vector2i in g.house:
+					last = maxf(last, way.dot(Home.at(t, "")) + 0.5)
+				if way.dot(eye) > last + 0.12:
+					out.append([way, last])
+	return out
+
+
+## Whether two tiles are on one floor of the same house.
+func is_together(a: Vector2i, b: Vector2i) -> bool:
+	return _groups.values().any(func(g: Dictionary) -> bool: return a in g.tiles and b in g.tiles)
+
+
+## Whether there is a floor above some of this one, so that what is overhead hangs low.
+func is_low(on: Vector2i) -> bool:
+	for g: Dictionary in _groups.values():
+		if on in g.tiles:
+			return not g.over.is_empty()
+	return false
+
+
+## Whether there is only sky over this tile: a balcony.
+func is_open(on: Vector2i) -> bool:
+	for g: Dictionary in _groups.values():
+		if on in g.tiles:
+			return g.flat.has(on)
+	return false
 
 
 func _shown(g: Dictionary, on: Vector2i) -> int:
@@ -199,7 +300,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	add_child(node)
 	var top: float = Home.TOP[sim.terrace_of(tiles[0])]
 	var above: bool = House.is_up(tiles[0])
-	var g := {"node": node, "tiles": tiles, "up": above, "top": top, "full": [], "low": [], "shown": WHOLE, "was": null, "over": {}, "flat": {}, "house": {}}
+	var g := {"node": node, "tiles": tiles, "up": above, "top": top, "full": [], "low": [], "shown": WHOLE, "was": null, "over": {}, "flat": {}, "house": {}, "cover": null, "lines": [[], [], [], []], "walls": [[], [], [], []]}
 	for t: Vector2i in House.under_with(sim, House.down(tiles[0])):
 		g.house[t] = true
 	for t: Vector2i in tiles:
@@ -211,6 +312,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	for t: Vector2i in tiles:
 		middle += Home.at(t, sim.terrace_of(t)) / tiles.size()
 	g.middle = middle
+	_look_up(sim, g, plan)
 	var kits: Array[MeshKit] = []
 	var shade := MeshKit.new(1)
 	var far := MeshKit.new(1)
@@ -224,6 +326,8 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 			var next: Array = plan.sides.get(Rims.line(t + Rims.SIDES[(side + 1) % 4], side), [])
 			var xf := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Home.at(t, sim.terrace_of(t)))
 			var ends: bool = next.is_empty() or next[1] != side
+			g.lines[side].append((xf * Vector3(0, 0, -0.5)).dot(Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)))
+			g.walls[side].append(xf * Vector3(0, 0, -0.5))
 			_wall(full, xf, plan.tiles[t].wall, line[2], ends, hash(t))
 			_low(low, xf, plan.tiles[t].wall, line[2], ends)
 			_plain(far, xf, plan.tiles[t].wall, line[2], ends)
@@ -357,6 +461,8 @@ static func _wall(m: MeshKit, xf: Transform3D, of: String, kind: String, ends: b
 			m.stuff = "smooth"
 			m.glow = 0.55
 			box.call(Vector3(0, 1.31, 0), Vector3(0.68, 0.94, 0.03), Color("ffd98a"))
+			m.glow = -2.3  # Lamplight shows from outside, and from inside the sky.
+			box.call(Vector3(0, 1.31, 0.02), Vector3(0.68, 0.94, 0.012), Color("a9d6ea"))
 			m.glow = 0.0
 			m.stuff = "wood"
 			for q: Array in [[0.0, 1.31, 0.05, 0.94], [0.0, 1.36, 0.68, 0.05], [-0.35, 1.31, 0.07, 1.02], [0.35, 1.31, 0.07, 1.02], [0.0, 1.80, 0.80, 0.08]]:
@@ -474,6 +580,8 @@ static func _boards(m: MeshKit, sim: Sim, tiles: Array) -> void:
 	m.glow = -1.75  # Scrubbed, so that the sky doesn't shine in it.
 	for t: Vector2i in tiles:
 		if House.is_bare(sim, t):
+			var at := Home.at(t, sim.terrace_of(t)) + Vector3(0, 0.012, 0)  # Between the boards it is dark, and not green.
+			m.quad(at + Vector3(-0.5, 0, -0.5), at + Vector3(0.5, 0, -0.5), at + Vector3(0.5, 0, 0.5), at + Vector3(-0.5, 0, 0.5), FLOOR[0].darkened(0.6), at + Vector3.UP)
 			for i in 4:
 				m.box(Home.at(t, sim.terrace_of(t)) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
 		elif House.is_bed(sim, t):
@@ -577,16 +685,25 @@ static func _stairs(m: MeshKit, foot: Vector3) -> void:
 
 ## The largest rectangle gets a gable, then the largest of what is left, whose ridge runs into the first.
 func _roofs(m: MeshKit, tiles: Array, made: Dictionary, base: float, rough := false) -> void:
+	for each: Array in _spans(tiles, made):
+		var r: Rect2i = each[0]
+		if each[3]:
+			_spire(m, r, Vector3(r.position.x + r.size.x * 0.5 - 3.3, base, r.position.y + r.size.y * 0.5 - 6.0 + Home.FRONT), rough)
+		else:
+			_gable(m, r, each[1], each[2], made, base, null, rough)
+
+
+## Which roofs there are over these tiles: [rectangle, whether the ridge runs along x, how much further it goes at either end,
+## whether it is a turret].
+static func _spans(tiles: Array, made: Dictionary) -> Array:
+	var out := []
 	var left := {}
 	var shells := {}
 	for t: Vector2i in tiles:
 		(shells if made[t].roof == "shell" else left)[t] = true
 	while not shells.is_empty():  # A turret each, or together if they are more than two wide.
 		var r := _largest(shells)
-		if maxi(r.size.x, r.size.y) <= 2:
-			_spire(m, r, Vector3(r.position.x + r.size.x * 0.5 - 3.3, base, r.position.y + r.size.y * 0.5 - 6.0 + Home.FRONT), rough)
-		else:
-			_gable(m, r, r.size.x >= r.size.y, [0.0, 0.0], made, base, null, rough)
+		out.append([r, r.size.x >= r.size.y, [0.0, 0.0], maxi(r.size.x, r.size.y) <= 2])
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				shells.erase(Vector2i(x, y))
@@ -604,11 +721,12 @@ func _roofs(m: MeshKit, tiles: Array, made: Dictionary, base: float, rough := fa
 					if wide <= deep:  # To where the two slopes meet. A wider one goes over the other and has an end of its own.
 						more[0 if side in [3, 0] else 1] = wide * 0.5
 					break
-		_gable(m, r, lengthways, more, made, base, null, rough)
+		out.append([r, lengthways, more, false])
 		for x in range(r.position.x, r.end.x):
 			for y in range(r.position.y, r.end.y):
 				left.erase(Vector2i(x, y))
 				done[Vector2i(x, y)] = true
+	return out
 
 
 static func _largest(tiles: Dictionary) -> Rect2i:

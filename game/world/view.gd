@@ -9,6 +9,9 @@ const SHOTS := {
 	"room_hut": {"yaw": -0.66, "pitch": 0.60, "distance": 19.6, "fov": 38.0, "lift": 0.0},
 	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
 	"room_loft": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
+	"in_high": {"yaw": -0.50, "pitch": 0.35, "distance": 5.0, "fov": 60.0, "lift": 0.90},
+	"in_low": {"yaw": -0.50, "pitch": 0.22, "distance": 4.4, "fov": 62.0, "lift": 0.45},
+	"in_open": {"yaw": -0.50, "pitch": 0.30, "distance": 5.6, "fov": 60.0, "lift": 1.15},
 	"wake": {"yaw": -0.95, "pitch": 0.62, "distance": 14.0, "fov": 42.0, "lift": -1.6},
 	"crab": {"yaw": -0.42, "pitch": 0.20, "distance": 27.0, "fov": 40.0, "lift": -2.0},
 	"look": {"yaw": -0.95, "pitch": 0.16, "distance": 60.0, "fov": 44.0, "lift": 5.0},
@@ -38,6 +41,9 @@ const LIMITS := {
 	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
 	"room_cottage": [0.30, 1.25, 0.20, 1.35, 4.0],
 	"room_loft": [0.30, 1.25, 0.20, 1.35, 4.0],
+	"in_high": [0.5, 1.3, 0.05, 1.3, 3.0],  # Somebody's own house from within (play/inside_view.gd).
+	"in_low": [0.5, 1.3, 0.05, 1.3, 3.0],
+	"in_open": [0.5, 1.3, 0.05, 1.3, 3.0],
 	"lift": [0.7, 1.6, 0.05, 1.0, 0.0],
 	"wake": [0.5, 1.6, 0.16, 1.35, 5.0],
 	"prow": [0.8, 1.3, 0.05, 0.6, 0.0],
@@ -69,6 +75,7 @@ var _climbed := []  ## What _climb was last asked and what it said.
 var shot := "home"
 var grown := 0  ## How far the giant crab has grown.
 var turn := 0.0  ## Radians round from the starting angle.
+var rests := 0.0  ## The turn it goes back to when it is put right. Indoors that is behind the player's back.
 var tilt := 0.0
 var zoom := 1.0
 var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
@@ -300,16 +307,15 @@ func recentre() -> void:
 	for t: Tween in [_swinging, _easing]:
 		if t:
 			t.kill()
-	turn = wrapf(turn, -PI, PI)
-	_hand.turn = wrapf(_hand.turn, turn - PI, turn + PI)
-	turn = 0.0
+	_hand.turn = wrapf(_hand.turn, rests - PI, rests + PI)
+	turn = rests
 	tilt = 0.0
 	zoom = 1.0
 	slide = Vector3.ZERO
 
 
 func moved() -> bool:
-	return can_move() and (absf(wrapf(turn, -PI, PI)) > 0.5 or absf(tilt) > 0.35 or absf(zoom - 1.0) > 0.35 or slide.length() > 2.0)
+	return can_move() and (absf(wrapf(turn - rests, -PI, PI)) > 0.5 or absf(tilt) > 0.35 or absf(zoom - 1.0) > 0.35 or slide.length() > 2.0)
 
 
 ## The point on the ground that it circles. It stays the same as the view turns.

@@ -129,7 +129,7 @@ func thing_at(at: Vector2) -> Dictionary:
 		if layer in [Content.GROUND, Content.LAND, Content.SURFACE, Content.HOUSE]:
 			continue
 		var node: Node3D = home.things[int(thing.uid)]
-		if not node.visible:
+		if not node.visible or not game.inside.reaches(Sim.tile_of(thing)):
 			continue
 		var points: Array[Vector3] = ObjectModels.touch_points(thing.id)
 		if thing.has("stage"):
@@ -300,6 +300,8 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	job.at = node.position
 	job.from = finger
 	job.off = node.position - _point_over_ground(finger - Vector2(0, ABOVE))
+	job.seen = game.view.shot
+	job.settles = 0.0
 	job.last = node.position
 	job.swing = Vector3.ZERO
 	job.up = 0.0
@@ -498,6 +500,13 @@ func _carry(dt: float) -> void:
 			_lift_run(job)
 	var hang := _point_over_ground(finger - Vector2(0, ABOVE))
 	job.moved = maxf(job.moved, finger.distance_to(job.from))
+	if job.seen != game.view.shot:  # Inside a house the whole room comes into view now. Under a finger that is still, the thing stays where it stood.
+		job.seen = game.view.shot
+		job.settles = 0.8
+	if job.settles > 0.0:
+		job.settles -= dt
+		if job.moved < STILL:
+			job.off = job.at - hang
 	if job.how == "move":  # It starts where it stood, and comes to the finger as the finger moves.
 		hang += job.off * (1.0 - smoothstep(10.0, 90.0, job.moved))
 	var half := Vector2(_size_of(job) - Vector2i.ONE) * 0.5

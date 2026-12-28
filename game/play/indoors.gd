@@ -27,7 +27,7 @@ func on() -> bool:
 
 
 func shot() -> String:
-	return room.level if on() else "home"
+	return game.inside.shot(room.level if on() else "home")
 
 
 # --- In and out -----------------------------------------------------------------------------------------------------------
@@ -121,6 +121,7 @@ func is_upstairs() -> bool:
 func climb() -> void:
 	if not on() or game.mode == game.Mode.MOVING:
 		return
+	game.inside.went("stairs")
 	var here := number()
 	var to := Loft.below(here) if Loft.is_above(here) else Loft.above(here)
 	if not Rooms.all(game.sim).has(str(to)):
@@ -201,6 +202,7 @@ func _stand_in(uid: int, n: int, by_stairs: bool) -> void:
 	game._called = {}
 	game.hud.show_labels({})
 	game.view.recentre()
+	game.inside.begin()
 	game.view.cut()
 	game.view.environment.background_color = RoomModels.BEHIND[game.light_now()]
 	_tell_friends()
@@ -215,6 +217,7 @@ func _tell_friends() -> void:
 
 ## Whatever was going on in here is over.
 func _let_go() -> void:
+	game.inside.forget()
 	moving_stairs = false
 	game.tea_guests.part()  # First, so that whoever lives here goes out with the others.
 	game.housemates.go_out()
@@ -290,6 +293,7 @@ func out_now(by_side := false) -> void:
 	_tell_friends()  # Before the room goes, so that nobody goes with it.
 	was.queue_free()
 	game.housemates.follow_out()
+	game.inside.begin()
 	game.view.recentre()
 	game.view.cut()
 	for each: Array in _missed:
@@ -340,8 +344,10 @@ func step(dt: float) -> void:
 	view.ground = Callable()  # A room has a floor of its own, at 0.
 	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
+	game.inside.step(dt)
 	if not game.close.aims(dt):
-		view.follow(dt, room.rotation.y, circled(view.zoom))
+		view.follow(dt, room.rotation.y, game.inside.circled(circled(view.zoom)))
+	game.inside.settle(dt)
 	_look_at_walls()
 	room.look_from(view.global_position)
 	view.environment.background_color = view.environment.background_color.lerp(RoomModels.BEHIND[light].darkened(0.22 * clampf(game.weather.cover, 0.0, 1.0)), 1.0 - exp(-dt * 2.0))
@@ -373,7 +379,9 @@ func step(dt: float) -> void:
 	game.hud.dark = game.look.night
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
-	game.hud.show_labels(game.label_called(dt), game._does())
+	game.inside.name_ways(game.label_called(dt))
+	game.hud.way_home.says = game.inside.way_out()
+	game.hud.way_home.mark = "out"
 
 
 # --- Touch ----------------------------------------------------------------------------------------------------------------
@@ -515,4 +523,5 @@ func _to_door() -> void:
 		_to_stairs()
 		return
 	var to: Array[Vector2i] = [room.door_tile()]
+	game.inside.went("way_out")
 	game.walker.go(to, not game.open_at_home(to[0]), leave)

@@ -13,6 +13,7 @@ page is not about it.
 ## Next build
 
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
+- Inside your house you are really inside now: close behind you, under the roof you built. Touch the stairs to go up. Pinch, or move some furniture, to see the whole room.
 - Speech bubbles hold still.
 - Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.

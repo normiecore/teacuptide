@@ -19,6 +19,9 @@ var _spill: MeshInstance3D
 var _light := ""
 var _grey := false
 var _deck := false  ## Upstairs before there are walls: a floor with a rail round it.
+var under := false  ## Whether what is over the room is drawn, as whoever is in it sees it from close by (play/inside_view.gd).
+var _cover: Variant = null  ## The parts of that (look/models/overhead.gd), once they have been asked for.
+var _sill: MeshInstance3D  ## From close by the floor goes on instead.
 var _finish: Array[Node] = []  ## The floor and the walls, which change with the room's look.
 
 
@@ -45,6 +48,7 @@ func dress() -> void:
 	_panes.clear()
 	_halves.clear()
 	_wet.clear()
+	_cover = null
 	_light = ""
 	var b := _bounds(level)
 	style = Rooms.STYLES[clampi(int(sim.state.home.get("style", 0)), 0, Rooms.STYLES.size() - 1)]
@@ -58,6 +62,8 @@ func dress() -> void:
 		_finish.append(_look.put_mesh(RoomModels.stairhead(), self, middle + head))
 	else:
 		_finish.append(_look.put_mesh(RoomModels.ground(b.size, style, below), self, middle))
+	_sill = _look.put_mesh(RoomModels.sill(b.size, style), self, middle)
+	_finish.append(_sill)
 	if not upstairs:
 		_finish.append(_look.put_mesh(RoomModels.mat(), self, tile_middle(door_tile()) + Vector3(0.26, 0, 0), false))
 		if stair != null:
@@ -264,8 +270,63 @@ func raise_walls() -> void:
 func look_from(eye: Vector3) -> void:
 	for side: String in _walls:
 		var node: Node3D = _walls[side]
-		node.visible = (node.transform.affine_inverse() * to_local(eye)).z > 0.0
+		var shows: bool = (node.transform.affine_inverse() * to_local(eye)).z > (0.0 if not under else -0.1 if node.visible else 0.1)
+		if under:
+			Melt.turn(node, shows, _look)
+		else:
+			node.visible = shows
+	_sill.visible = not under
 	show_hung()
+	if under and _cover == null:
+		_look_up()
+	for part: Dictionary in _cover if _cover != null else []:
+		if under:
+			Overhead.near_to(part, to_local(eye), middle)
+			Melt.turn(part.node, Overhead.shows(part, to_local(eye) - middle, Vector3.ZERO), _look)
+		else:
+			part.node.visible = false
+
+
+# --- Overhead -----------------------------------------------------------------------------------------------------------
+
+
+## What is over this room: "hut" for its shingles, "tile", "floor" once there is one above, "canvas" until that one has a
+## roof, and "" for the sky.
+func roofed_with() -> String:
+	if _deck:
+		return ""
+	match level:
+		"room_hut": return "hut"
+		Loft.LEVEL: return "canvas" if int(sim.state.home.get("built", Loft.ROOF)) < Loft.ROOF else "tile"
+	return "floor" if Loft.stair(sim.state.home) != null else "tile"
+
+
+## The roof of a hut or a cottage is as steep from below as it is from outside (look/models/build_models.gd), and its ridge runs
+## the long way too.
+func _look_up() -> void:
+	_cover = []
+	var kind := roofed_with()
+	if kind == "":
+		return
+	var r := Content.rect_of(level)
+	var stair: Variant = Loft.stair(sim.state.home) if kind == "floor" else null
+	var cells := []
+	for x in r.size.x:
+		for y in r.size.y:
+			cells.append({"at": Vector3(x + 0.5 - r.size.x * 0.5, 0, y + 0.5 - r.size.y * 0.5), "tile": Vector2i(x, y), "kind": kind,
+				"wall": RoomModels.GABLE[style], "bands": RoomModels.bands(style), "stairs": stair != null and stair - r.position == Vector2i(x, y)})
+	var covers := []
+	if kind != "floor":
+		var c := Overhead.Lid.new()
+		c.size = Vector2(r.size)
+		c.half = r.size.y * 0.5 + 0.12
+		c.high = c.half * {"hut": 0.74, "tile": 0.88, "canvas": 0.62}[kind]
+		c.sags = 0.16 if kind == "canvas" else 0.0
+		covers.append(c)
+	for part: Dictionary in Overhead.make(cells, covers, RoomModels.TALL + (0.07 if kind != "floor" else 0.10), 5) + Overhead.around(cells, RoomModels.TALL + 0.07, [0.0, 0.03, 0.01, 0.045].map(RoomModels.wood_of(below).darkened), 5):
+		part.node = _look.put_mesh(part.mesh, self, middle, false)
+		_finish.append(part.node)
+		_cover.append(part)
 
 
 func wall_shows(tile: Vector2i, side: int) -> bool:
