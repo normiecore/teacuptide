@@ -98,7 +98,8 @@ func step(dt: float) -> void:
 			shore.berg.animate(game.time(), dt, game.person.position if game.shore == shore else Vector3(99, 0, 99), _sat > 2.0)
 	_step_breath(dt, near or cold)
 	_step_night(dt, near)
-	game.sim.on_ice = on_ice() and not game.walker.is_walking()
+	game.sim.out_on_ice = on_ice()
+	game.sim.on_ice = game.sim.out_on_ice and not game.walker.is_walking()
 	if game.sim.on_ice and (not game.sim.seen("ice") or game.sim.state.berg.get("waits", false)):
 		Berg.stood(game.sim, game.clock.now())
 	if game.sim.state.berg.get("waits", false) and not near and not game.sim.state.berg.get("said_in", true) and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 1.5:

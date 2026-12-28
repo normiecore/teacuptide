@@ -855,7 +855,7 @@ func _paint_face(them: Dictionary, key: String) -> void:
 		await Thumbs.add(pictures, game.look, self, key, [[mesh], maxf(0.3, mesh.get_aabb().size.length() * 0.8), mesh.get_aabb().get_center()], null)
 	else:
 		await Thumbs.add_animal(pictures, game.look, self, key, (them.kind as String).trim_prefix("named:"))
-	if pictures.get(key) != null and game.hud.cloth.open and game.satchel.mode == "scarves":  # Without a screen there is none.
+	if pictures.get(key) != null and game.hud.cloth.open and game.satchel.mode in ["scarves", GiveTo.MODE]:  # Without a screen there is none.
 		game.satchel.fill()
 
 
