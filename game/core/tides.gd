@@ -99,9 +99,19 @@ static func draw(sim: Sim, now: float) -> String:
 
 ## The letters are one long story, so the next comes every few days until they are all read.
 static func _next_letter(sim: Sim, now: float) -> bool:
+	return _has_letters(sim) and now - float(of(sim).last_utc.bottle) > (24.0 * _data.days_between_letters - 6.0) * HOUR
+
+
+static func _has_letters(sim: Sim) -> bool:
+	return of(sim).last_utc.has("bottle") and int(of(sim).letters) < int(_data.letters) and not sim.is_walking()
+
+
+## The giant crab has come to another beach while the player was here, and once they have met what the day brought, the next
+## letter can be lying on it. So whoever plays on needn't wait for it. Nothing that is still to be met makes way for one.
+static func landed(sim: Sim, now: float) -> void:
 	var t := of(sim)
-	return t.last_utc.has("bottle") and int(t.letters) < int(_data.letters) and not sim.is_walking() \
-			and now - float(t.last_utc.bottle) > (24.0 * _data.days_between_letters - 6.0) * HOUR
+	if t.done and _has_letters(sim):
+		t.merge({"now": "bottle", "drawn_utc": now, "done": false}, true)
 
 
 static func _place(sim: Sim, id: String, last: String) -> float:

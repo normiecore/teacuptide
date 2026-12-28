@@ -196,9 +196,9 @@ func case_nothing_begins_on_top_of_settings() -> void:
 	await on_the_way()
 	await settings()
 	await wait(8.0)
-	check(main.hud._sheet is SettingsFold and button("First light") == null, "Settings are still there")
+	check(main.hud._sheet is SettingsFold and button("In the morning") == null, "Settings are still there")
 	await tap_at(on_cog())
-	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
+	await until(func() -> bool: return button("In the morning") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 
@@ -211,7 +211,7 @@ func case_nothing_begins_on_top_of_a_name() -> void:
 	await wait(8.0)
 	check(button("Keep " + sim.state.crab.name) != null, "the names are still there")
 	await press("Keep " + sim.state.crab.name)
-	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
+	await until(func() -> bool: return button("In the morning") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 
@@ -226,7 +226,7 @@ func case_nothing_begins_on_top_of_the_credits() -> void:
 	await press("Back")
 	check(not main.look.covered and main.hud._sheet is SettingsFold, "Back leads to Settings")
 	await tap_at(on_cog())
-	await until(func() -> bool: return button("First light") != null, "then comes the hammock", 10.0)
+	await until(func() -> bool: return button("In the morning") != null, "then comes the hammock", 10.0)
 	await press("Now")
 
 

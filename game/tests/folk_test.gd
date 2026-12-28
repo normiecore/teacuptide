@@ -435,7 +435,7 @@ func test_asks_first() -> void:
 	again(sim)
 	check(Folk.next(sim, "olive").id == "m_olive_eleventh", "and then she asks again")
 	Folk.heard(sim, "olive", Folk.next(sim, "olive"), sim.state.last_seen_utc)
-	check(Named.was_tender(sim, sim.state.last_seen_utc) and not Named.was_tender(sim, float(sim.state.last_seen_utc) + 2 * DAY), "nobody else tells something sad that day")
+	check(Named.was_tender(sim, sim.state.last_seen_utc) and not Named.was_tender(sim, float(sim.state.last_seen_utc) + 2 * DAY), "nobody else tells something sad straight after")
 
 
 func test_story() -> void:
