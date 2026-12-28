@@ -80,7 +80,7 @@
   {"id": "jam_tarts", "good": "sweet", "name": "Jam tarts", "from": ["jam"], "oven": true, "form": "cakes", "color": "e2ad62", "bits": "b8304c", "say": "Too hot to eat for a minute. Nobody waits the minute."},
   {"id": "jam_buns", "good": "sweet", "name": "Jam buns", "from": ["jam", "taro"], "oven": true, "form": "cakes", "color": "dba05a", "bits": "d2475a", "say": "The jam is in the middle, where it can surprise you."},
   {"id": "jam_roll", "good": "sweet", "name": "Jam roll", "from": ["banana", "jam"], "oven": true, "form": "loaf", "color": "e6bd70", "bits": "c23f55", "say": "Cut it thick. The end piece goes to the cook."},
-  {"id": "coconut_jam_slice", "good": "sweet", "name": "Jam slice", "from": ["coconut", "jam"], "oven": true, "form": "squares", "color": "f0dfb6", "bits": "c8405c", "say": "Chewy at the edges. People have opinions about the edges."},
+  {"id": "coconut_jam_slice", "good": "sweet", "name": "Jam slice", "from": ["coconut", "jam"], "oven": true, "form": "squares", "color": "f0dfb6", "bits": "c8405c", "say": "Chewy at the edges."},
   {"id": "ginger_jam_cake", "good": "sweet", "name": "Ginger jam cake", "from": ["ginger", "jam"], "oven": true, "form": "cake", "color": "b9763c", "bits": "d8485a", "say": "It's better tomorrow. It has never lasted that long."},
   {"id": "rosemary_jam_bakes", "good": "sweet", "name": "Jam bakes", "from": ["coast_rosemary", "jam"], "oven": true, "form": "chips", "color": "e4bf7c", "bits": "7f9a78", "say": "It sounds wrong and tastes like a holiday."},
   {"id": "lime_jam_squares", "good": "sweet", "name": "Jam squares", "from": ["finger_lime", "jam"], "oven": true, "form": "squares", "color": "ecd98e", "bits": "9fb93a", "say": "The little green beads pop. That's how you know."},
