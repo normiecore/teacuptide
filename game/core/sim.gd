@@ -99,6 +99,7 @@ func _furnish(now: float) -> void:
 	Tales.ensure(self)
 	Tides.ensure(self)
 	Friends.ensure(self)
+	PlayerId.ensure(self)
 	Calm.ensure(self)
 	Knitted.ensure(Calm.part(self, "knitting"))
 	Favours.ensure(self)

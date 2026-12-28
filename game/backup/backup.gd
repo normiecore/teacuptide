@@ -301,6 +301,7 @@ func take(copy: Dictionary) -> void:
 	if game.sim.seen("water"):
 		_keep()
 	_keep_wishes(state)
+	PlayerId.lend(game.sim.state, state)
 	var reported := Friends.reported(game.sim)
 	var was := copies.to_notes().duplicate(true)
 	var before := _before
