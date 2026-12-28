@@ -12,6 +12,11 @@ page is not about it.
 
 ## Next build
 
+- Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
+- Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
+
+## 20261227.1215
+
 - Your friends are a proper list now, with room for fifty. Touch one to visit, send a gift or remove them.
 - Painted cups turn up sooner, and say what their date is about.
 - Your phone can tell you when a friend comes over, leaves a gift or writes in your guest book. You choose which, under Friends, then More.
