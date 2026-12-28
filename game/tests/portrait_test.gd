@@ -6,7 +6,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([alone, framing, taking, sending, by_host, nonsense, line_slips, walking_off, last_minute, ending])
+	await play([alone, framing, taking, sending, by_host, nonsense, line_slips, walking_off, caught, last_minute, ending])
 	finish("Portrait test")
 
 
@@ -85,7 +85,7 @@ func framing() -> void:
 	await open_postcard("ben")
 	await wait(0.5)
 	check(not phones.ben.main.hud._dial_on, "there is no dial at a friend's")
-	check(cards("ben").camera.hint().contains("Everybody"), "it says that anybody can step in")
+	check(cards("ben").camera.hint().contains("Everybody"), "it says that everybody gets a copy")
 	await until(func() -> bool: return ["ann", "cat", "dee"].all(func(who: String) -> bool: return asked(who) == "Get in the picture"), "everybody else is asked in")
 	check(phones.ann.main.hud.toast_text().contains("keep a picture"), "Ann hears once that friends can keep one: " + phones.ann.main.hud.toast_text())
 	await picture("ann", "asked")
@@ -139,12 +139,15 @@ func taking() -> void:
 	await until(func() -> bool: return under("ben").contains("Teal"), "the names of whoever is in it are under it")
 	await picture("ben", "framing")
 	await fits("ben", "framing in company")
+	var dee: PersonModel = company("ben").body("dee")
+	var seen: bool = Rect2(0, 0, 1, 1).has_point(Portrait._across(cards("ben").lens_of(cards("ben").camera.window()), dee.global_transform * Portrait.HEAD))
 	await press("ben", "Take the picture")
 	await until(func() -> bool: return kept("ben").size() == 1, "it is taken, and kept")
 	check(cards("ben").framing, "and the camera is still up for another")
 	for who: String in ["ann", "cat"]:
 		await until(func() -> bool: return asked(who) == "See the picture", who + " can see it")
-	check(part("dee")._mine.is_empty() and kept("dee").is_empty() and asked("dee") != "See the picture", "Dee, who did not step in, has none")
+	await wait(1.0)
+	check(kept("dee").size() == int(seen), "Dee, who did not step in, has one only if she is in it all the same (%s)" % seen)
 	var names: String = kept("ben")[0].under
 	for name: String in ["Fern", "Pip", "Teal"]:
 		check(names.contains(name), "%s is named under it: %s" % [name, names])
@@ -307,6 +310,26 @@ func walking_off() -> void:
 	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME and not cards("cat").is_open() and not phones.cat.main.hud.framing, "Cat is at home without the card", Party.HOLD + 10.0)
 	await until(func() -> bool: return part("ann")._framers.is_empty() and part("dee")._framers.is_empty(), "and nobody waits for her")
 	wire.cut.clear()
+
+
+## Whoever is in a picture has a copy of it, also when they were busy with something else and never stepped in.
+func caught() -> void:
+	await wait(4.0)
+	var dee: Node = phones.dee.main
+	var had := kept("dee").size()
+	var before: Vector3 = dee.person.position
+	var facing: float = dee.person.rotation.y
+	var at := Portrait._short(before + Vector3(0, 1.4, 4.0))
+	dee.together._told("ben", "snap", {"in": "home", "at": at, "q": [0, 1, 0, 0], "high": 0.8, "off": [0, 0]})
+	await wait(1.0)
+	check(kept("dee").size() == had, "one that looks the other way isn't hers")
+	dee.together._told("ben", "snap", {"in": "long_sand", "at": at, "q": [0, 0, 0, 1], "high": 0.8, "off": [0, 0]})
+	await wait(1.0)
+	check(kept("dee").size() == had, "nor one from another place")
+	dee.together._told("ben", "snap", {"in": "home", "at": at, "q": [0, 0, 0, 1], "high": 0.8, "off": [0, 0]})
+	await until(func() -> bool: return kept("dee").size() == had + 1, "one that she is in is")
+	check(part("dee")._in == "" and dee.person.position.distance_to(before) < 0.05 and is_equal_approx(dee.person.rotation.y, facing) and dee.person.gesture != "wave", "and she went on with what she was doing")
+	part("dee")._forget()
 
 
 ## A picture taken while people say goodnight.

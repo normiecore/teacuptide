@@ -162,7 +162,7 @@ func _draw() -> void:
 			draw_rect(now.grow(2.0), Cloth.CREAM)
 			draw_texture_rect(_new, now, false)
 	if _flash > 0.0:
-		draw_rect(at, Color(1.0, 0.98, 0.94, 0.45 * _flash * _flash))  # A shutter, and never a whole white screen.
+		draw_rect(at, Color(1.0, 0.98, 0.94, 0.18 * _flash * _flash))  # A soft one: a bright blink is hard on some eyes.
 
 
 ## The newest, with the edge of another behind it, or an empty frame.

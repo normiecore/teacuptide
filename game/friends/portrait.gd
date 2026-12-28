@@ -1,7 +1,8 @@
 class_name Portrait
 extends VisitPart
 ## A picture of everybody. Whoever takes out the camera in company asks the others in. Those who step in turn to the camera
-## and wave, and when it is taken each of their phones draws the same view for itself, so no picture is ever sent.
+## and wave. When it is taken, the phone of everybody who is in it draws the same view for itself, whether they stepped in or
+## were caught at something else, so no picture is ever sent.
 ## What the phones tell each other:
 ##   picture  {on, eye}          I am framing one, seen from here in the garden. Or no longer.
 ##   pose     {on, eye}          I am in one, looking there. Or no longer.
@@ -120,6 +121,10 @@ static func _across(lens: Dictionary, world: Vector3) -> Vector2:
 	var high: float = lens.high
 	var wide := high * Postcard.WINDOW.size.x / Postcard.WINDOW.size.y
 	return (Vector2(p.x, p.y) / -p.z - lens.off) / Vector2(wide, high) + Vector2(0.5, 0.5)
+
+
+func _am_in(lens: Dictionary) -> bool:
+	return Rect2(0, 0, 1, 1).has_point(_across(lens, game.person.global_transform * HEAD))
 
 
 ## Mine has just been taken.
@@ -283,8 +288,9 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 			elif visit.party.may(id, "pose", 6.0, 1.0) and _point(with.get("eye")) != null:
 				_eyes[id] = _point(with.eye)
 		"snap":
-			if id == _in and _is_here(id) and visit.party.may(id, "snap", 2.0, 0.1):
-				_draw_mine(id, _lens(with))
+			var lens := _lens(with)
+			if not lens.is_empty() and _is_here(id) and (id == _in or _am_in(lens)) and visit.party.may(id, "snap", 2.0, 0.1):
+				_draw_mine(id, lens)
 		"leans":
 			if id == visit.party.host:
 				lean = clampf(Friends.number(with.get("by")), -0.5, 0.5)
@@ -443,7 +449,7 @@ func _hidden(from: Vector3, eye: Vector3, tile: Vector2i) -> int:
 
 
 func _draw_mine(id: String, lens: Dictionary) -> void:
-	if lens.is_empty() or _drawing or not _can_join():
+	if _drawing or not in_company() or visit._turning:
 		return
 	_drawing = true
 	var about := {"t": game.clock.now(), "place": _place(), "under": under(Postcards._date(game.clock.now()), lens), "lines": _lines("us", {}), "with": friends_in(lens), "home": whose_home(), "again": DrawnAgain.line(game, lens)}

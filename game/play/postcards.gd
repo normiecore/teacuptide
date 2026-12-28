@@ -355,8 +355,8 @@ func _take() -> void:
 	var lens := lens_of(camera.window())
 	game.together.portrait.taken(lens)
 	var moment: Dictionary = game.album.seen(lens)
-	var about := {"t": game.clock.now(), "place": game.ashore.part().place if game.shore else "home", "under": under(lens), "lines": lines(), "with": game.together.portrait.friends_in(lens),
-		"home": game.together.portrait.whose_home(), "again": DrawnAgain.line(game, lens)}
+	var about := _about(lens)
+	about.again = DrawnAgain.line(game, lens)
 	var picture: Image = await photograph(lens)
 	var card := {}
 	if not moment.is_empty() and picture:
@@ -381,6 +381,45 @@ func _take() -> void:
 	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
 	await _then(lens, kept)
+
+
+func _about(lens: Dictionary) -> Dictionary:
+	var portrait: Portrait = game.together.portrait
+	return {"t": game.clock.now(), "place": game.ashore.part().place if game.shore else "home", "under": under(lens), "lines": lines(), "with": portrait.friends_in(lens), "home": portrait.whose_home()}
+
+
+## One of what is on the screen while something is being done (play/pastimes.gd), without stopping it. It has no line to be
+## drawn again from: that knows places and who is there, and not what is in their hands.
+func snap() -> Texture2D:
+	if _busy or is_open():
+		return null
+	_busy = true
+	var screen: Vector2 = game.get_viewport().get_visible_rect().size
+	var shape := Postcard.WINDOW.size
+	var seen := shape * minf(screen.x / shape.x, screen.y / shape.y)
+	var at := (screen - seen) * 0.5
+	if not game.view.is_position_behind(game.person.global_position):  # The player too, if they are on the screen at all.
+		var foot: Vector2 = game.view.unproject_position(game.person.global_position)
+		var head: Vector2 = game.view.unproject_position(game.person.global_transform * Vector3(0, 1.6, 0))
+		if head.y > 0.0 and head.y < screen.y and head.x > 0.0 and head.x < screen.x:
+			at.y = minf(maxf(at.y, minf(foot.y + 12.0, screen.y) - seen.y), head.y - 12.0)
+			at = at.clamp(Vector2.ZERO, screen - seen)
+	var lens := lens_of(Rect2(at, seen))
+	game.together.portrait.taken(lens)
+	var about := _about(lens)
+	var picture: Image = await photograph(lens)
+	_busy = false
+	kept = game.pictures.keep(picture, about)
+	if kept.is_empty():
+		game.hud.say(game.words.pictures.no_room, 4.0, "", true)
+		return null
+	game.sound.effect("photo", 1.0, 0.8)
+	game.buzz(0.3)
+	if "kept" not in _kept().told:
+		_kept().told.append("kept")
+		game.sim.dirty = true
+		game.hud.say(game.words.pictures.kept, 4.0, "", true)
+	return ImageTexture.create_from_image(picture)
 
 
 ## A place that has come back is drawn once more as it was found, for a card with then and now on it. The old view is held

@@ -6,7 +6,7 @@ extends "res://tests/silly_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "drawn_again", "nonsense", "copied"]))
+		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "busy", "drawn_again", "nonsense", "copied"]))
 
 
 func image(shade := 0.5) -> Image:
@@ -207,6 +207,36 @@ func case_further() -> void:
 	await press("Close")
 	await wait(1.0)
 	check(main.view.zoom <= was[1] + 0.01 and main.view.tilt + main.view.want().pitch >= was[2] - 0.01, "and comes back (%s, %s)" % [main.view.zoom, main.view.tilt])
+
+
+## While something is being done the camera lies across from the way out, and what is being done goes on.
+func case_busy() -> void:
+	await empty()
+	var stars: Pastime = main.pastimes.named("stars")
+	var had: bool = sim.seen("postcard")
+	stars.start()
+	await wait(1.5)
+	check(main.pastimes._camera.visible == had, "somebody who has never had it out doesn't see it")
+	sim.mark_seen("postcard")
+	await wait(1.5)
+	var button: Control = main.pastimes._camera
+	var out: Control = main.pastimes._button
+	var wide: float = button.get_viewport_rect().size.x
+	check(button.visible and button.size.x >= 44.0 and absf(button.position.x + button.size.x * 0.5 - (wide - out.position.x - out.size.x * 0.5)) < 1.0, "the camera lies across from the way out")
+	var at: Vector2 = button.position + button.size * 0.5
+	for down: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+		event.pressed = down
+		check(main.pastimes.takes(event), "it takes the touch")
+	await wait(0.5)
+	check(main.pictures.all().size() == 1 and again()[0].again == "", "a picture is kept")
+	check(main.pastimes.now == stars and main.mode == main.Mode.PASTIME and main.pastimes._new != null, "and the stars go on")
+	await wait(2.5)
+	check(main.pastimes._new == null, "it goes from the screen by itself")
+	stars.leave()
+	await wait(1.0)
+	check(not button.visible, "and the camera with the rest")
 
 
 ## Only the lines are left of what was taken, as on a new phone.

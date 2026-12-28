@@ -12,7 +12,8 @@ page is not about it.
 
 ## Next build
 
-- There is a camera in the satchel now, and every picture you take is kept. Pictures with friends have a page of their own.
+- There is a camera in the satchel now, and every picture you take is kept. Once you've had it out, it is there while you fish, bathe or watch the clouds, too.
+- Every friend in a picture gets a copy, on a page of its own.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.

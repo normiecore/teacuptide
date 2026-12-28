@@ -561,7 +561,7 @@
   "page": "A picture of us",
   "in": "Get in the picture",
   "see": "See the picture",
-  "frame": "Drag and pinch to frame it. Everybody here can step into the picture.",
+  "frame": "Drag and pinch to frame it. Everybody in the picture gets a copy.",
   "taking": "{name} is taking a picture of everybody.",
   "ready": "Taken. Your copy is in Pictures.",
   "gone": "{name} has put the picture away again.",
