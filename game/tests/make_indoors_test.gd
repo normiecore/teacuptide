@@ -30,13 +30,25 @@ func look_in(pocket: String) -> Array:
 	return lies()
 
 
+## Whether there is a place for one on the floor of the room somebody is in.
+func somewhere_for(id: String) -> bool:
+	var floor_of := Content.rect_of(sim.state.home.terraces[0])
+	for x in range(floor_of.position.x, floor_of.end.x):
+		for y in range(floor_of.position.y, floor_of.end.y):
+			if sim.can_place(id, Vector2i(x, y), 0) or sim.can_place(id, Vector2i(x, y), 1):
+				return true
+	return false
+
+
 func only_real_things() -> void:
 	var kept := []
 	for pocket: Dictionary in main.content.sets:
 		kept.append_array(pocket.things)
 	for id: String in main.content.outside.things:
 		check(id in kept and not main.content.objects[id].get("found", false), "%s is something that can be made" % id)
-		check(not main.content.is_planter(id) or main.content.objects[id].has("stages"), "%s doesn't hold a plant, or is too large for a room" % id)
+		check(not main.content.is_planter(id) or House.is_too_big(id), "%s doesn't hold a plant, or no house takes it" % id)
+	for id: String in kept:
+		check(not House.is_too_big(id) or id in main.content.outside.things, "%s, which no house takes, lies under Outside" % id)
 	await process_frame
 
 
@@ -60,10 +72,13 @@ func inside() -> void:
 	await picture("light")
 	look_in("indoors")
 	check("rug" in lies() and "pot" in lies() and "ground" not in pages() and "garden" not in pages(), "with the rugs and pots: %s" % [pages()])
-	check("trough" in lies() and "hanging_garden" in lies(), "and whatever else holds a plant: %s" % [lies()])
+	for id: String in main.content.objects:
+		if main.content.is_planter(id) and not House.is_too_big(id) and not main.content.objects[id].get("found", false):
+			check(somewhere_for(id), "there is room for %s in here" % id)
+	check("trough" in lies() and "hanging_garden" not in lies(), "and whatever else holds a plant and may stand in a house: %s" % [lies()])
 	check("bed" in lies() and "hut" not in lies(), "no house inside a house: %s" % [lies()])
 	await picture("indoors")
-	check("fence" in look_in("outside") and "lantern" in lies() and "candle_jars" not in lies(), "the rest is in one place: %s" % [lies()])
+	check("fence" in look_in("outside") and "hanging_garden" in lies() and "lantern" in lies() and "candle_jars" not in lies(), "the rest is in one place: %s" % [lies()])
 	await picture("outside")
 	var all := []
 	for pocket: String in pages():

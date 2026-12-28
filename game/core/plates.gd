@@ -25,7 +25,7 @@ const ASHORE := {
 	"lighthouse": ["long_sand", 12, 3, 1, 0],
 	"wave": ["long_sand", 24, 2, 1, 0],
 	"tortoise_town": ["long_sand", 12, -14, 1, 0],
-	"octopus_tea": ["sounding_caves", 13, 6, 1, 0],
+	"octopus_tea": ["sounding_caves", 7, 8, 1, 0],
 	"heron": ["river_mouth", 12, -2, 1, 0],
 	"lemon_branch": ["long_sand", 11, -18, 1, 0],
 	"fox_boat": ["river_mouth", 13, 3, 1, 0],
