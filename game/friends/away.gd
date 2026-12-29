@@ -383,6 +383,7 @@ func step(dt: float) -> void:
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
 	game.hud.way_home.says = game.words.steps.climb_up if game.shore else game.words.steps.go_home
+	game.hud.way_home.mark = "home"
 	game.surroundings.step(dt, game.ashore.part().place if game.shore else "sea", light(), sim.is_walking())
 
 
@@ -592,7 +593,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		indoors.tap(at, origin, ray)
 		return
 	var thing: Dictionary = game.hands.thing_at(at)
+	if game.inside.tap_door(at, game.hands.gap_to_thing if not thing.is_empty() else INF):
+		return
 	var tile: Variant = home.tile_under(origin, ray)
+	if game.inside.walls_in() and (tile == null or not game.inside.reaches(tile)):  # Nothing out there is touched through a wall.
+		tile = null
 	for plant: Dictionary in (sim.plants_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else []) + [thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
@@ -631,6 +636,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
+	elif game.inside.walls_in():
+		game.sound.play("tap")
 	elif has_beach() and _is_way_down(at, origin, ray):
 		game.sound.play("tap")
 		go_down()

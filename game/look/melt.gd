@@ -5,6 +5,7 @@ extends Node3D
 ## the same whether something gets simpler or finer. Only what changes is drawn twice, and only for a moment.
 ##   Melt.of(parent, mesh, look, tall)  # In the space of `parent`.
 ##   Melt.many(parent, mesh, places, look, tall)
+##   Melt.turn(node, on, look)          # Shows or hides all of something, wherever it stands.
 
 const SECONDS := 0.3
 const MOST := 20000  ## Triangles that may be melting at one time. What comes on top of that changes at once,
@@ -18,6 +19,9 @@ static var off := false  ## For counting and comparing.
 var _is: GeometryInstance3D
 var _triangles := 0
 var _gone := 0.0
+var _seconds := SECONDS
+var _comes := false  ## It is the thing itself, on its way in.
+var _paint: Material
 
 
 ## Whether there is room for so many triangles more.
@@ -56,6 +60,67 @@ static func _start(parent: Node3D, one: GeometryInstance3D, triangles: int, look
 	drawn += triangles
 
 
+## Hides something grain by grain, or lets it come back the same way. `visible` says at once how it will be.
+static func turn(node: Node3D, on: bool, look: Look, seconds := SECONDS) -> void:
+	if node.visible == on:
+		return
+	var parts: Array[MeshInstance3D] = []
+	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if part is MeshInstance3D and part.mesh and (part.material_override == look.paint or part.has_meta("comes")):
+			parts.append(part)
+	if on:
+		node.visible = true
+	for part in parts:
+		var many := _triangles_in(part.mesh)
+		if part.has_meta("comes"):  # It was still coming.
+			part.get_meta("comes")._let_be()
+		if not part.is_visible_in_tree() or not has_room(many):
+			continue
+		if on:
+			var melt := Melt.new()
+			melt._is = part
+			melt._triangles = many
+			melt._comes = true
+			melt._paint = look.paint
+			melt._seconds = seconds
+			part.material_override = look.melting
+			part.set_instance_shader_parameter("melt", 1.0)
+			part.set_meta("comes", melt)
+			part.add_child(melt)
+			going += 1
+			drawn += many
+		else:
+			var one := MeshInstance3D.new()
+			one.mesh = part.mesh
+			var beside: Node3D = node.get_parent()
+			_start(beside, one, many, look, false)
+			var melt: Melt = beside.get_child(-1)
+			melt.transform = beside.global_transform.affine_inverse() * part.global_transform
+			melt._seconds = seconds
+	if not on:
+		node.visible = false
+
+
+static func _triangles_in(mesh: Mesh) -> int:
+	var out := 0
+	for i in mesh.get_surface_count():
+		if mesh is ArrayMesh:
+			out += (mesh.surface_get_array_index_len(i) if mesh.surface_get_array_index_len(i) > 0 else mesh.surface_get_array_len(i)) / 3
+	return out
+
+
+## It is all there, and the same as ever.
+func _let_be() -> void:
+	if _comes and is_instance_valid(_is) and _is.has_meta("comes") and _is.get_meta("comes") == self:
+		_is.material_override = _paint
+		_is.set_instance_shader_parameter("melt", null)
+		_is.remove_meta("comes")
+	_comes = false
+	if get_parent():
+		get_parent().remove_child(self)
+	queue_free()
+
+
 ## Those of one parent are gone at once: what they show has moved, or another camera is about to look.
 static func stop(parent: Node3D) -> void:
 	for each in parent.get_children():
@@ -65,12 +130,15 @@ static func stop(parent: Node3D) -> void:
 
 
 func _process(dt: float) -> void:
-	_gone += dt / SECONDS
+	_gone += dt / _seconds
 	if _gone >= 1.0:
+		if _comes:
+			_let_be()
+			return
 		get_parent().remove_child(self)
 		queue_free()
 		return
-	_is.set_instance_shader_parameter("melt", _gone)
+	_is.set_instance_shader_parameter("melt", 1.0 - _gone if _comes else _gone)
 
 
 func _exit_tree() -> void:

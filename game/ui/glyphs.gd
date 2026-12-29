@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home", "gift", "map"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home", "gift", "out", "map"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -255,6 +255,12 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			shape.call([Vector2(-1.0, 0.02), Vector2(0, -0.90), Vector2(1.0, 0.02)])
 			shape.call([Vector2(-0.68, -0.10), Vector2(0.68, -0.10), Vector2(0.68, 0.82), Vector2(-0.68, 0.82)])
 			shape.call([Vector2(-0.20, 0.26), Vector2(0.20, 0.26), Vector2(0.20, 0.82), Vector2(-0.20, 0.82)], behind)
+		"out":  # A doorway, and the way through it.
+			shape.call([Vector2(-0.92, -0.90), Vector2(0.24, -0.90), Vector2(0.24, 0.86), Vector2(-0.92, 0.86)])
+			shape.call([Vector2(-0.62, -0.60), Vector2(-0.06, -0.60), Vector2(-0.06, 0.86), Vector2(-0.62, 0.86)], behind)
+			on.draw_line(p.call(-0.34, 0.14), p.call(0.98, 0.14), behind, w * 2.6, true)
+			line.call([Vector2(-0.34, 0.14), Vector2(0.92, 0.14)])
+			line.call([Vector2(0.52, -0.26), Vector2(0.94, 0.14), Vector2(0.52, 0.54)])
 		"map":  # A sheet folded in three, with a way across it.
 			shape.call([Vector2(-1.0, -0.62), Vector2(-0.36, -0.82), Vector2(-0.36, 0.60), Vector2(-1.0, 0.80)])
 			shape.call([Vector2(-0.28, -0.82), Vector2(0.30, -0.62), Vector2(0.30, 0.80), Vector2(-0.28, 0.60)])
