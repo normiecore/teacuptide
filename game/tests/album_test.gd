@@ -212,7 +212,7 @@ func case_drawn_again() -> void:
 	var view := AlbumView._world(main, it, false)
 	var stand: Home = view.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Home)[0]
 	check(stand.sim.state.home.items.any(func(t: Dictionary) -> bool: return t.id == "beach_ball"), "the garden is as it was")
-	check(stand.sim != sim and sim.state.home.items.size() == 3, "and today's is untouched")
+	check(stand.sim != sim and sim.state.home.items.size() == 3, "and today's is untouched: %s" % [sim.state.home.items.map(func(t: Dictionary) -> String: return t.id)])
 	view.free()
 	await press("Close")
 

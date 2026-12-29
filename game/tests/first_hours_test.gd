@@ -280,3 +280,42 @@ func case_what_is_asked_for_wins_the_touch() -> void:
 	main.nipper.stand_back(main.nipper._middle(tile), main.shore.to_local(main.view.global_position), true)
 	await wait(0.3)
 	check(not main.nipper._hides_it(), "he no longer hides it")
+
+
+func _wool_is_due(s: Dictionary) -> void:
+	Pastimes.unasked = true
+	s.visit.number = 2
+	s.unfold = {"walks": 0, "last_utc": null, "known": {"knitting": {"t": GameClock.time()}}}
+
+
+func _wool_at_home() -> bool:
+	return sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == Fleece.BASKET)
+
+
+## Whoever never sat still long enough never got the basket of wool.
+func case_the_wool_comes_to_somebody_who_never_rests() -> void:
+	await home_at("long_sand", _wool_is_due)
+	await until(_wool_at_home, "it is set down beside them", 40.0)
+	check(Calm.of(sim).brought.count(Fleece.BASKET) == 1 and Fleece.BASKET not in main.pastimes.bring(), "once and never again")
+	await until(func() -> bool: return "basket of wool" in main.hud.toast_text(), "and Nipper says what it is", 30.0)
+	await picture("wool")
+	Pastimes.unasked = false
+
+
+## With no free ground it said nothing and brought nothing.
+func case_a_full_garden_keeps_no_wool_away() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		_wool_is_due(s)
+		s.unfold.known = {})
+	for x in range(-2, 10):
+		for y in range(-2, 10):
+			if sim.can_place("flat_stone", Vector2i(x, y), 0):
+				sim.state.bag.stored_items.append({"id": "flat_stone", "from_place": "long_sand", "skin": null})
+				sim.place_stored("flat_stone", Vector2i(x, y), 0, main.clock.now())
+	main.home.refresh()
+	Unfold.met_alone(sim, "knitting", main.clock.now())
+	await until(func() -> bool: return sim.stored_count(Fleece.BASKET) == 1, "it goes into the satchel", 40.0)
+	check(not _wool_at_home() and "wool" in ids(), "and Nipper has it in mind: %s" % [ids()])
+	await wait(3.0)
+	check(sim.stored_count(Fleece.BASKET) == 1, "one is enough")
+	Pastimes.unasked = false
