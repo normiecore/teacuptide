@@ -143,7 +143,7 @@ func a_code() -> void:
 	await fits("ben", "typing a code")
 	type("ben", "K7Q F2M")
 	await press("ben", "Go")
-	check(read_page("ben").contains("isn't quite a code"), "a slip is pointed out")
+	check(read_page("ben").contains("no whole code"), "a slip is pointed out")
 	await fits("ben", "a slip")
 	type("ben", code("ben"))
 	await press("ben", "Go")
