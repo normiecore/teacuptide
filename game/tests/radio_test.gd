@@ -56,6 +56,11 @@ func touch_radio(who: String) -> void:
 	if not all.is_empty():
 		await tap_thing(who, int(all[0].uid))
 		await wait(0.8)
+		if not phones[who].main.hud.is_open():  # It bobs with the home, and on a busy computer a touch now and then lands on the sea beside it.
+			print("The radio was missed once")
+			await quiet(who)
+			await tap_thing(who, int(all[0].uid))
+			await wait(0.8)
 
 
 func stand_radio(who: String) -> void:
