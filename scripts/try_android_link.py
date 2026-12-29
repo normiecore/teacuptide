@@ -25,8 +25,9 @@ def check(good, what, more=""):
         failed.append(what)
         print("         on the screen:", [n[0] for n in things()], flush=True)
         print("         in front:", re.findall(r"(?:mResumedActivity|topResumedActivity)\S*.*", adb("shell", "dumpsys", "activity", "activities", check=False))[:1])
+        print("         has happened:", adb("logcat", "-d", "-v", "time", "-s", "LINK:I", check=False).splitlines()[-6:])
         for line in adb("logcat", "-d", "-t", "600", "*:W", check=False).splitlines():
-            if re.search(r"AndroidRuntime|teacuptide|BackupManager|LocalTransport|SecurityException", line):
+            if re.search(r"AndroidRuntime|DocumentsU|DownloadStorage|Documents:|teacuptide|BackupManager|LocalTransport|SecurityException", line):
                 print("         ", line[:220])
 
 
@@ -42,14 +43,14 @@ def things():
     return out
 
 
-def said(e, within=15):
-    """The newest thing of this kind that has happened since the log was wiped, or {}."""
+def said(e, within=15, of=None):
+    """The newest thing of this kind that has happened since the log was wiped, or {}. `of` is the id it must have."""
     until = time.time() + within
     while True:
         for line in reversed(adb("logcat", "-d", "-v", "raw", "-s", "LINK:I").splitlines()):
             if line.startswith("{"):
                 event = json.loads(line)
-                if event["e"] == e:
+                if event["e"] == e and of in (None, event.get("id")):
                     return event
         if time.time() > until:
             return {}
@@ -59,7 +60,7 @@ def said(e, within=15):
 def ask(what, with_=None, e="asked", within=15):
     adb("logcat", "-c", check=False)
     adb("shell", "am", "start", "-n", f"{APP}/.Trial", "--es", "what", what, "--es", "with", base64.b64encode(json.dumps(with_ or {}).encode()).decode())
-    return said(e, within) if e else {}
+    return said(e, within, (with_ or {}).get("id")) if e else {}
 
 
 def touch(word, within=20, further=False):
@@ -68,11 +69,12 @@ def touch(word, within=20, further=False):
     while time.time() < until:
         now = next(((x, y) for text, x, y in things() if text.lower() == word.lower()), None)
         if now and now == before:
-            adb("shell", "input", "tap", str(now[0]), str(now[1]))
+            adb("shell", "input", "swipe", *map(str, now + now), "90")  # As long as a finger rests. A tap of no length can be missed.
             return True
         before = now
         if further and not now:
-            adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+            w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+            adb("shell", "input", "swipe", str(w // 2), str(h * 4 // 5), str(w // 2), str(h // 4), "400")
         time.sleep(1)
     return False
 
@@ -82,6 +84,13 @@ def to_downloads():
     touch("Show roots", within=5)
     time.sleep(2)
     return touch("Downloads", within=5)
+
+
+def again(word, e):
+    """A slow phone may not have been ready for the first touch."""
+    for _ in range(3):
+        if said(e, 8) or not touch(word, within=4):
+            return
 
 
 def back():
@@ -94,6 +103,8 @@ def main():
     adb("uninstall", APP, check=False)
     adb("install", "-g", sys.argv[1])
     adb("shell", "input", "keyevent", "82")
+    for board in adb("shell", "ime", "list", "-s").split():
+        adb("shell", "ime", "disable", board)  # A keyboard would cover what has to be touched.
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.Trial")
 
     pair = ask("new_lock", {"id": "a"}, "crafted")
@@ -102,6 +113,8 @@ def main():
     opened = ask("unlock", {"id": "c", "open": pair["open"], "text": locked.get("text")}, "crafted")
     check(opened.get("text") == "Zoë / 雨" and opened.get("id") == "c", "locked and opened", opened)
     check(ask("unlock", {"id": "d", "open": pair["shut"], "text": locked.get("text")}, "crafted").get("ok") is False, "and not with the wrong half")
+    many = ask("many", {}, "many", 60)
+    check(many.get("wrong") == 0 and many.get("tried") == 2000, "2000 more, one after another, inside an app", many)
     for what in ["start", "code", "publish", "bells_look", "invite", "nonsense"]:
         check(ask(what).get("can") is False, f"{what} isn't something this phone does by itself")
 
@@ -129,6 +142,7 @@ def main():
     check(touch("Caught it", within=40, further=True), "the share sheet shows apps")
     if api < 29:
         touch("Just once", within=3)
+    again("Caught it", "caught")
     check(said("caught").get("size", 0) > 10 and said("caught").get("type") == "image/png", "the other app gets the picture", said("caught", 0))
     check(said("shared").get("done") is True and said("shared")["to"] == APP, "and the game hears where it went", said("shared", 0))
     ask("share", {"text": "Come and see my home"}, "")
@@ -138,9 +152,11 @@ def main():
 
     ask("share", {"image": "HERE/Teacup Tide home.json"}, "")
     check(touch("Save", within=6) or to_downloads() and touch("Save"), "a home asks where to be saved")
+    again("Save", "shared")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
     found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
+    again("Teacup Tide home.json", "file")
     check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()
