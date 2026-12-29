@@ -50,7 +50,9 @@ func press(at: Vector2) -> bool:
 ## The same while the seeds are out for the next one: held, a bare square gets that one, with the tray still open.
 func press_next(at: Vector2, kind: String, id: String) -> void:
 	_press = {}
-	var tile: Variant = bare_at(at, true)
+	var tile: Variant = _bed_at(at)
+	if tile == null:
+		tile = bare_at(at, true)
 	if tile != null and game.sim.can_plant(tile, -1, id):
 		_press = {"tile": tile, "for": 0.0, "next": {"kind": kind, "id": id}}
 
@@ -76,6 +78,12 @@ func bare_at(at: Vector2, over_tray := false) -> Variant:
 		return null
 	var inv: Transform3D = game.home.global_transform.affine_inverse()
 	return null if game.home.houses.hit(inv * origin, (inv.basis * ray).normalized()).size() > 1 else tile
+
+
+## The square of a garden bed that is touched, or null. Two plants have room on it, so one may grow there already.
+func _bed_at(at: Vector2) -> Variant:
+	var tile: Variant = game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at)) if game.mode == game.Mode.HOME else null
+	return tile if tile != null and GardenBed.is_one(game.content, game.sim.item_at(tile).get("id", "")) else null
 
 
 ## Whether nothing else is going on that a hold would get in the way of.
@@ -442,7 +450,8 @@ func _step_light(dt: float) -> void:
 	if _glow.get_parent() != game.home:
 		_glow.reparent(game.home, false)
 	_glow.visible = true
-	_glow.position = game.home.tile_middle(_lit) + Vector3(0, 0.045, 0)
+	var in_bed := GardenBed.is_one(game.content, game.sim.item_at(_lit).get("id", ""))
+	_glow.position = (game.home.thing_middle("taro", _lit, 0, true) if in_bed else game.home.tile_middle(_lit)) + Vector3(0, 0.045, 0)
 	_fill.scale = Vector3.ONE * (0.25 + 0.75 * _full if not game.view.still else 1.0)
 	(_rim.material_override as StandardMaterial3D).albedo_color.a = 0.95 * _light
 	(_fill.material_override as StandardMaterial3D).albedo_color.a = (0.42 if _press.is_empty() else 0.62 * (_full if game.view.still else 1.0)) * _light

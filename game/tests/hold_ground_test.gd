@@ -6,7 +6,7 @@ extends "res://tests/undo_play_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["the_four_buttons", "plant_on_the_spot", "place_on_the_spot", "make_on_the_spot", "ground_on_the_spot", "sliding_onto_a_button",
-				"a_tap_and_a_drag_are_as_before", "not_on_things", "feed_and_dress_a_crab", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
+				"a_tap_and_a_drag_are_as_before", "not_on_things", "feed_and_dress_a_crab", "seeds_in_a_garden_bed", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
 
 
 func kinds() -> Array:
@@ -94,9 +94,25 @@ func case_plant_on_the_spot() -> void:
 	check(sim.plant_at(Vector2i(2, 4)).get("id", "") == "beach_glory", "and the one chosen goes there")
 
 
+func case_seeds_in_a_garden_bed() -> void:
+	await full([["garden_bed", 3, 2]], [["ginger", 1, 1, 1]])
+	await hold(ground(Vector2i(1, 4)))
+	await tap_at(await wait_for_token("plant"))
+	await wait(1.0)
+	var bed := thing("garden_bed")
+	var tile: Vector2i = UnderGlass.beds(sim, bed)[0]
+	sim.state.bag.seeds = {"ginger": 3}
+	for n in 2:
+		await hold(on_screen(main.home.to_global(main.home.thing_middle("ginger", tile, 0, true))), 0.8)
+		if n == 0:
+			await picture("hold_bed")
+		await wait(1.0)
+	check(sim.plants_at(tile).size() == 2, "both places of one square are filled: %s" % [sim.plants_at(tile)])
+
+
 func case_place_on_the_spot() -> void:
 	await full([["table", 0, 0]])
-	await hold(ground(Vector2i(4, 4)))
+	await hold(ground(Vector2i(3, 2)))
 	await tap_at(await wait_for_token("put"))
 	var at := await on_tray("bench")
 	await picture("hold_place")
@@ -104,7 +120,7 @@ func case_place_on_the_spot() -> void:
 	await tap_at(at)
 	await wait(1.0)
 	var bench := thing("bench")
-	check(Vector2i(4, 4) in sim.cells("bench", Sim.tile_of(bench), int(bench.turn)), "it stands there")
+	check(Vector2i(3, 2) in sim.cells("bench", Sim.tile_of(bench), int(bench.turn)), "it stands there")
 	check(not main.hud.cloth.open, "and the tray is gone")
 	await tap_at(await wait_for_token("back"))
 	await wait(1.0)
