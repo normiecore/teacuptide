@@ -26,7 +26,7 @@ extends RefCounted
 ##           `key` is the key to their home, `has` which of mine they have, and `wait` is there until they let me in.
 ##           `shut` is their half of a lock, and `yes` my key locked with it: {key, text}. `inv` is what shows them that
 ##           I had an invitation. What I have rung for there is in friends/bells.gd, and what goes with the radio in
-##           core/radio_lines.gd.
+##           core/radio_lines.gd. Cards for them are in core/given_cards.gd.
 ##   knocks  people who would like to be let in: {code, name, slot, shut}
 ##   door    what has been read at each place by my own door: {"0": {code, n, g}}, where `g` is the last present that was taken in
 ##   let_go  codes of people who are friends no longer
@@ -95,7 +95,7 @@ static func shift(sim: Sim, by: float) -> void:
 		for key: String in ["since_utc", "seen_utc", "visited_utc", "rang_utc", "aired_utc"]:
 			if pal.get(key) != null:
 				pal[key] = float(pal[key]) + by
-		for line: Dictionary in pal.get("lines", []):
+		for line: Dictionary in pal.get("lines", []) + pal.get("cards", []):
 			line.at_utc = float(line.at_utc) + by
 	for p: Dictionary in of(sim).prints:
 		p.t = float(p.t) + by
@@ -389,7 +389,7 @@ static func let_go(sim: Sim, pal: Dictionary) -> void:
 	d.pals.erase(pal)
 	if int(pal.slot) >= 0:
 		forget(sim, [door_record(pal.code, int(pal.slot))])
-	forget(sim, pal.get("bells", {}).values())
+	forget(sim, pal.get("bells", {}).values() + GivenCards.waiting(pal).map(func(c: Dictionary) -> String: return c.r))
 	if not pal.has("wait"):
 		if pal.code not in d.let_go:
 			d.let_go.append(pal.code)
@@ -426,6 +426,7 @@ static func records(sim: Sim) -> Array:
 		if int(pal.slot) >= 0:
 			out.append(door_record(pal.code, int(pal.slot)))
 		out.append_array(pal.get("bells", {}).values())
+		out.append_array(GivenCards.waiting(pal).map(func(c: Dictionary) -> String: return c.r))
 	return out
 
 
@@ -456,7 +457,7 @@ static func stop(sim: Sim) -> void:
 	for pal: Dictionary in d.pals:
 		pal.slot = -1
 		pal.sent = pal.n
-		for key: String in ["bells", "lines", "air", "air_out", "heard"]:
+		for key: String in ["bells", "lines", "air", "air_out", "heard", "cards", "carded"]:
 			pal.erase(key)
 	sim.dirty = true
 
@@ -685,6 +686,8 @@ static func gate_of(sim: Sim) -> String:
 		var writer := find_pal(sim, d.door[slot].code)
 		if writer.has("heard"):  # How far I have read what they left with the radio.
 			read[slot].l = int(writer.heard)
+		if writer.has("carded"):  # And which of their cards I have.
+			read[slot].c = int(writer.carded)
 	var yes := {}
 	for pal: Dictionary in friends(sim):
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
@@ -782,6 +785,8 @@ static func _read_places(data: Dictionary) -> Dictionary:
 				read[str(slot)].g = _whole(place.g)
 			if place.has("l"):
 				read[str(slot)].l = _whole(place.l)
+			if place.has("c"):
+				read[str(slot)].c = _whole(place.c)
 	return read
 
 
@@ -1043,7 +1048,7 @@ static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
 		return out)
 	# A game that reads only the first kind of note would unpack a taller cottage as a plain one. This way it waits there.
 	var tall := acts.any(func(a: Dictionary) -> bool: return a.do == "gift" and Presents.is_built_on(a.gift))
-	return JSON.stringify({"v": 2 if tall else 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": acts}.merged(RadioLines.for_note(pal)))
+	return JSON.stringify({"v": 2 if tall else 1, "from": of(sim).code, "name": Friends.shown(sim), "crab": crab.get("kind", ""), "has": _seal(pal.key) if pal.get("key", "") != "" else "", "shut": of(sim).lock.get("shut", ""), "inv": pal.get("inv", ""), "acts": acts}.merged(RadioLines.for_note(pal)).merged(GivenCards.for_note(pal)))
 
 
 static func is_from(text: String, code: String) -> bool:

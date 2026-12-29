@@ -611,7 +611,7 @@ func _with_friends(now: float) -> Dictionary:
 		"turn": 3, "own": {"key": "k", "text": "t"}, "kept": true,
 		"pals": [{"uid": 1, "code": others[0], "name": "n_fern", "since_utc": now - 9000.0, "slot": 2, "n": 5, "sent": 5, "tried": 5, "seen_utc": now - 90.0, "visited_utc": now - 80.0,
 				"key": "k", "has": "h", "shut": shut, "inv": "i", "yes": {"key": "a", "text": "b"}, "bells": {"gift": "bell-1"}, "rung": 4, "rung_page": 2, "rang_utc": now - 70.0,
-				"air": {"x": "a", "w": "0123456789abcdef0123456789abcdef"}, "air_out": {"key": "a", "text": "b"}, "mute": false, "lines": [{"n": 6, "at_utc": now - 60.0, "x": "locked"}], "heard": 3, "aired_utc": now - 60.0, "rung_line": 6,
+				"air": {"x": "a", "w": "0123456789abcdef0123456789abcdef"}, "air_out": {"key": "a", "text": "b"}, "mute": false, "lines": [{"n": 6, "at_utc": now - 60.0, "x": "locked"}], "heard": 3, "cards": [{"n": 6, "at_utc": now - 60.0, "r": "card-x", "x": "locked"}], "carded": 2, "aired_utc": now - 60.0, "rung_line": 6,
 				"acts": [{"n": 4, "do": "gift", "gift": {"kind": "bundle", "id": "bundle", "holds": [{"kind": "seed", "id": "taro", "many": 3}, {"kind": "stored", "id": "bench"}]}, "tile": [2, 3],
 					"own": [{"kind": "seed", "id": "taro", "many": 3}, {"kind": "stored", "id": "bench", "item": {"id": "bench", "from_place": "long_sand", "skin": null, "memory": "first_whale"}}]}, {"n": 5, "do": "water", "uid": 7, "stage": 1}]},
 			{"uid": 2, "code": others[1], "name": "n_wren", "since_utc": now - 900.0, "slot": -1, "n": 1, "sent": 0, "tried": 0, "acts": [], "seen_utc": null, "visited_utc": null, "wait": true}],

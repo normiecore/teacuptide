@@ -351,6 +351,7 @@ func _read_door(only_new := false) -> void:
 			else:
 				_tell(news)
 			await game.together.radio.found(got.text)
+			await game.together.radio.cards.found(got.text)
 			if Visits.of(game.sim).code != code:
 				return
 		else:
@@ -607,6 +608,7 @@ func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
 		game.save()
 	Visits.take_read(game.sim, pal, gate)
 	RadioLines.take_read(game.sim, pal, gate)
+	GivenCards.take_read(game.sim, pal, gate)
 	# Their home is newer and they still haven't read my note. It may never have arrived, whatever I was told.
 	if int(pal.sent) == int(pal.n) and not Visits.was_read(game.sim, pal, gate) and _sent_after.get(int(pal.uid)) != saved:
 		_sent_after[int(pal.uid)] = saved

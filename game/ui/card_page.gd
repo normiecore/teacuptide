@@ -42,7 +42,7 @@ var _lines := []
 var _all := {}  ## The stickers there are, by kind.
 var _kind := "all"
 var _steps := []
-var _view := SubViewport.new()
+var _view := new_view()
 var _shown := TextureRect.new()
 var _desk := Control.new()
 var _tray := Control.new()
@@ -83,12 +83,6 @@ func _init(hud: Hud, words: Dictionary, about: Dictionary) -> void:
 		_steps.append(about.blank)
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	_view.size = Vector2i(Postcard.CARD * SHARP)
-	_view.size_2d_override = Vector2i(Postcard.CARD)
-	_view.size_2d_override_stretch = true
-	_view.disable_3d = true
-	_view.msaa_2d = Viewport.MSAA_4X
-	_view.gui_disable_input = true
 	_view.add_child(card)
 	add_child(_view)
 	_shown.texture = _view.get_texture()
@@ -115,6 +109,18 @@ func _init(hud: Hud, words: Dictionary, about: Dictionary) -> void:
 	_stickers.painted.connect(_on_painted)
 	show_tab("paper")
 	refresh()
+
+
+## Where a card is painted, as sharp as it is kept.
+static func new_view() -> SubViewport:
+	var view := SubViewport.new()
+	view.size = Vector2i(Postcard.CARD * SHARP)
+	view.size_2d_override = Vector2i(Postcard.CARD)
+	view.size_2d_override_stretch = true
+	view.disable_3d = true
+	view.msaa_2d = Viewport.MSAA_4X
+	view.gui_disable_input = true
+	return view
 
 
 func _exit_tree() -> void:
