@@ -638,7 +638,10 @@ func tend_all() -> void:
 			await wait(5.0)
 			await tap_at(await sight_of(plant))
 			await wait(1.0)
-		if asks.call():
+		if gift and not done.call():  # The touch only walked over and said its name. Held and let go, it brings the buttons.
+			await until(func() -> bool: return not main.walker.is_walking(), "they stand beside the %s" % plant.id)
+			main.hud.hush()
+			await hold_at(await sight_of(plant))
 			await touch_button("pick")
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
@@ -1085,6 +1088,16 @@ func tap_at(at: Vector2) -> void:
 	await process_frame
 	touch(at, false)
 	_last_tap = "last tap at %s took %d ms and said \"%s\"" % [at.round(), Time.get_ticks_msec() - from, main.hud.toast_text()]
+	await process_frame
+
+
+## A finger rests on something, trembles a little, and lets go where it was. Its buttons come up.
+func hold_at(at: Vector2) -> void:
+	touch(at, true)
+	await wait(Hands.HOLD + 0.2)
+	slide_to(at + Vector2(7, 5), at)
+	await wait(0.1)
+	touch(at + Vector2(7, 5), false)
 	await process_frame
 
 

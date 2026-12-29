@@ -85,6 +85,8 @@ func planters() -> void:
 		await wait(0.6)
 		check(thing(id).tile != was, "%s is moved" % id)
 		check_plants(id, kinds, "after moving")
+		await hold_at(at.call())
+		touch(main.hands.finger, false)
 		for n in 4:
 			var turned := int(thing(id).turn)
 			await turn_by_token()

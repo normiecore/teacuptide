@@ -118,6 +118,12 @@ func go_to(id: String) -> void:
 	main.residents._show(line)
 	await wait(2.0)
 	await tap_at(main.view.unproject_position(line.one(id).global_transform * Vector3(0, 0.2, 0)))
+	await spoken_to()
+
+
+## They are walked up to before a word is said.
+func spoken_to() -> void:
+	await until(func() -> bool: return main.close.is_on(), "the player walks over and the talk begins", 30.0)
 	await wait(0.6)
 
 
@@ -140,6 +146,8 @@ func nobody_in_the_way() -> void:
 		check(not main.close.is_on() and not Named.is_met(sim, "pim"), "a touch on the %s is for the %s" % [plant.id, plant.id])
 		await read()
 		if sim.has_gift(plant, main.clock.now()):
+			main.hud.hush()
+			await hold_at(middle.call())
 			await touch_button("pick")
 		await until(func() -> bool: return not main._is_ready(plant), "it is seen to")
 		await wait(1.0)
@@ -172,7 +180,7 @@ func the_paper_is_touched() -> void:
 	touch(at.call(), true)
 	await process_frame
 	touch(at.call(), false)
-	await wait(0.6)
+	await spoken_to()
 	check(main.close.is_on() and hash(sim.state.home.items) == before, "a touch on the bubble in front of the %s is for Pim" % behind.get("id", ""))
 	main.hud.close()  # She says it again to whoever comes back.
 	await wait(1.0)
@@ -195,7 +203,7 @@ func hello(how: String) -> void:
 		if row.is_empty():
 			return
 		main.nipper.choose(row[0].key)
-		await wait(0.6)
+		await spoken_to()
 		check(not (await read()).is_empty(), "a touch on it is a hello")
 	check(Residents.unmet(sim).is_empty(), "all four are met")
 	main.nipper._rethink()

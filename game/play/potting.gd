@@ -4,12 +4,17 @@ extends Control
 ## lies over the whole screen while somebody sits at the wheel. What it looks like in the garden is look/models/pottery.gd,
 ## and the rules are in core/pottery.gd.
 ##
-## Over the patterns stand the kinds of pottery this home knows (core/wares.gd), plain glazes first. A touch on a kind puts
+## It has two trays, laid out like those at the workbench (play/bench_tray.gd). On the first lies a picture of each shape, and
+## a touch on one opens the second, for that piece alone. Back there leads to the shapes again. Clay that somebody has begun
+## is gone on with, so the second tray opens at once.
+##
+## On the second, the kinds of pottery this home knows (core/wares.gd) are tabs, plain glazes first. A touch on a kind puts
 ## it on the clay, and shows its other patterns underneath. Clay that nobody has shaped yet takes that kind's own shape.
 ##
 ## With practice more comes to it (core/firing.gd): the fires stand among the kinds, and under one lie the things to burn and
 ## the things from the shore that a glaze is mixed of. Then there are round buttons for a second glaze, for drawing in the
-## clay and for wax, with what the piece costs beside them. What comes later stands behind the shapes as a shadow of itself.
+## clay and for wax, with what the piece costs beside them. What comes next lies where it will be, dark and with a padlock,
+## and a touch on it says what opens it.
 
 signal changed  ## The clay is not as it was saved.
 signal done
@@ -21,16 +26,18 @@ signal spun(by: float)  ## While somebody draws, a slide beside the clay turns i
 const CREAM := Color("fff4dc")
 const DYE := Color("1f4a55")
 const NIGHT := Color("0d2230")
-const NAMES := {"pot": "A pot", "bowl": "A bowl", "plate": "A plate", "nest": "A nest", "vase": "A vase", "cup": "A cup", "jug": "A jug", "jar": "A jar", "teapot": "A teapot", "tiles": "Tiles",
-	"great_jar": "A great jar", "fountain": "A fountain"}
+const NAMES := {"pot": "Pot", "bowl": "Bowl", "plate": "Plate", "nest": "Nest", "vase": "Vase", "cup": "Cup", "jug": "Jug", "jar": "Jar", "teapot": "Teapot", "tiles": "Tiles",
+	"great_jar": "Great jar", "fountain": "Fountain"}
 const FIRE := "fire:"  ## Before the name of a fire, a kind of its own among the kinds.
 const MIXED := 43.0  ## Room for one thing to mix a glaze of. They slide along when they don't all fit.
-const MAKE := 88.0  ## Room for one shape, once there are more than fit side by side.
-const SHADOW := 50.0
+const ACROSS := 5  ## Shapes in a row, or one more once there are too many for one row.
+const NEXT := 2  ## Shapes that can be seen before they can be made.
+const READ := 7.0
+const TAB := 44.0  ## How high a tab is.
+const GAP := 6.0
 const NEXT_POINT := 0.016  ## How far a finger goes before a line gets another point, in metres.
 const SLIP := 12.0  ## Points a finger may slide and still be a touch.
 const DROP := 54.0  ## Room for one colour.
-const PICK := 51.0  ## Room for one kind. So wide that where there are more, half of one shows.
 const LEAST := 11  ## No smaller words than this, in points.
 
 var rings := []
@@ -42,7 +49,11 @@ var ware := ""  ## The kind of glaze or pattern it has. See core/wares.gd.
 var kinds := []  ## The kinds there are to choose from: plain, and those of core/wares.gd this home knows.
 var shown := ""  ## The kind whose patterns are laid out. "" is plain.
 var shaped := false  ## A finger has shaped the clay since they sat down.
-var help := ""
+var help := "":  ## Over the tray. What it says about a pattern goes again by itself.
+	set(says):
+		help = says
+		_reading = 0.0
+var _reading := 0.0  ## Seconds that are left to read it, or 0 for as long as it holds.
 var makes := "pot"  ## What the clay is for, one of Pottery.MAKES.
 var shapes := {}  ## The clay as it was left for each of the others, so that a look at a bowl costs nobody their pot.
 var could := []  ## What it could be for. With fewer than two there is nothing to choose, and nothing is shown.
@@ -59,6 +70,7 @@ var second := false  ## What is touched now goes on as the second glaze.
 var tool := ""  ## Firing.DRAW or Firing.WAX while a finger draws, or "".
 var ways := []  ## Which of the buttons there are.
 var steps := []  ## What comes later, from Firing.ahead.
+var picking := false  ## The first tray is up, with the shapes.
 var lumps := 0
 var ash := ""  ## What is being mixed.
 var shore := ""
@@ -67,20 +79,17 @@ var has := {}  ## What there is of every material.
 var price := Callable()  ## A piece and what it is for to what it takes.
 var knows := Callable()  ## Whether a mixed glaze has come out of a fire here.
 var around := Callable()  ## An angle from the side that faces the camera to how far round the clay that is.
-var _shelf := 0.0  ## How far the shapes are slid along.
-var _row := Control.new()
 var _turning := 1.0  ## How far the clay has come on its way to another shape.
 var _was_rings := []
 var _to_rings := []
 var _down := false
-var _on := ""  ## What the finger came down on: clay, colours, away, keep, pick.
+var _on := ""  ## What the finger came down on: clay, colours, away, keep, pick, back, makes.
 var _from := Vector2.ZERO
 var _slid := 0.0
 var _grip := 0.0  ## The ring under the finger.
 var _side := 0.0  ## Which side of the pot it is on.
 var _slide := 0.0  ## How far the patterns are slid along.
 var _along := 0.0  ## And how far the kinds are.
-var _tabs := Control.new()  ## The kinds, which are cut off where the button begins.
 var _last := {}  ## What was on the clay of each kind, to put it on again.
 var _low := 1.0  ## How much lower the clay stands than its rings say. Only a plate does.
 var _was_low := 1.0
@@ -104,14 +113,6 @@ func _init(clay: Dictionary, with: Array, safe: Vector2, known := [], first := "
 	shown = Wares.kind_of(ware)
 	if ware == "" and glaze == "":  # Bare clay is asking for something.
 		shown = first
-	_tabs.clip_contents = true
-	_tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tabs.draw.connect(_draw_kinds)
-	add_child(_tabs)
-	_row.clip_contents = true
-	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.draw.connect(_draw_makes)
-	add_child(_row)
 	over = clay.get("over", "")
 	over_glaze = clay.get("over_glaze", "")
 	lines = clay.get("lines", []).duplicate()
@@ -132,7 +133,6 @@ func _lay_out_mix(id: String) -> void:
 func _ready() -> void:
 	_low = lowness()
 	_show_chosen()
-	_show_make.call_deferred()
 
 
 func clay() -> Dictionary:
@@ -187,6 +187,11 @@ func is_chosen(what: String) -> bool:
 	return ware == what if shown != "" else ware in ["", Wares.PLAIN] and glaze == what
 
 
+## Nobody has done anything to it yet.
+func is_bare() -> bool:
+	return ware == "" and glaze == "" and Pottery.is_unworked(clay().rings, makes) and lines.is_empty() and wax.is_empty()
+
+
 func is_mixing() -> bool:
 	return shown.begins_with(FIRE)
 
@@ -194,25 +199,62 @@ func is_mixing() -> bool:
 # --- Where things are ---------------------------------------------------------------------------------------------
 
 
+func buttons_box() -> Rect2:
+	return BenchTray.buttons(size, _safe.y)
+
+
 func colours_box() -> Rect2:
-	return Rect2(0, size.y - _safe.y - 66.0, size.x, 66.0)
+	return Rect2(0, buttons_box().position.y - 62.0, size.x, 58.0)
 
 
+## The tabs, and behind them mixing while that is still to come.
 func picks_box() -> Rect2:
-	return Rect2(10, colours_box().position.y - 66.0, minf(keep_box().position.x - 18.0, PICK * kinds.size()), 62.0)
+	return Rect2(0, colours_box().position.y - TAB - 4.0, size.x, TAB)
+
+
+func _tab_name(i: int) -> String:
+	return kinds[i].name if i < kinds.size() else said.get("short_mix", "")
+
+
+func _tabs() -> int:
+	return kinds.size() + int(not mix_step().is_empty())
+
+
+func _tab_wide(i: int) -> float:
+	return maxf(TAB, _font.get_string_size(_tab_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17)).x + 24.0 + (18.0 if i >= kinds.size() else 0.0))
+
+
+func pick_box(i: int) -> Rect2:
+	var x := BenchTray.PAD - _along
+	for k in i:
+		x += _tab_wide(k) + GAP
+	return Rect2(x, picks_box().position.y, _tab_wide(i), TAB)
 
 
 func pick_middle(i: int) -> Vector2:
-	return picks_box().position + Vector2(PICK * (i + 0.5) - _along, 24.0)
+	return pick_box(i).get_center()
+
+
+func back_box() -> Rect2:
+	return BenchTray.back_box(buttons_box()) if could.size() > 1 else Rect2(buttons_box().position, Vector2.ZERO)
 
 
 func keep_box() -> Rect2:
-	var wide := maxf(130.0, _font.get_string_size(keep_words(), HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(22)).x + 44.0)
-	return Rect2(size.x - wide - 14.0, colours_box().position.y - 62.0, wide, 54.0)
+	return BenchTray.go_box(buttons_box()) if could.size() > 1 else buttons_box()
 
 
 func keep_words() -> String:
-	return "Fire it" if needs_fire() else "Keep it"
+	return ("Fire the %s" if needs_fire() else "Keep the %s") % name_of(makes).to_lower()
+
+
+## What it still takes, such as "1 more copper", or "".
+func lacking() -> String:
+	var cost: Dictionary = price.call(clay(), makes) if price.is_valid() else {}
+	for m: String in cost:
+		var short := int(cost[m]) - int(has.get(m, 0))
+		if short > 0:
+			return BenchTray.more(short, said.get("of_" + m, m))
+	return ""
 
 
 ## What it takes, and the buttons for a second glaze and for drawing. It is there as soon as there is any use for it.
@@ -221,47 +263,42 @@ func strip_box() -> Rect2:
 	return Rect2(10, picks_box().position.y - (64.0 if there else 0.0), size.x - 20.0, 60.0 if there else 0.0)
 
 
+## The ways to decorate, and behind them the next one that is still to come, once it is near.
+func shown_ways() -> Array:
+	return ways + steps.slice(0, 3).filter(func(s: Dictionary) -> bool: return s.id in [Firing.TWO, Firing.DRAW, Firing.WAX]).map(func(s: Dictionary) -> String: return s.id).slice(0, 1)
+
+
 func way_middle(i: int) -> Vector2:
-	return Vector2(strip_box().end.x - 30.0 - 58.0 * (ways.size() - 1 - i), strip_box().position.y + 21.0)
+	return Vector2(strip_box().end.x - 30.0 - 58.0 * (shown_ways().size() - 1 - i), strip_box().position.y + 21.0)
 
 
 func undo_box() -> Rect2:
 	return Rect2(strip_box().position + Vector2(0, 3), Vector2(minf(96.0, way_middle(0).x - 42.0), 44))
 
 
-## What it is for, as a row of words over the pots.
-func makes_box() -> Rect2:
-	if could.size() < 2:
-		return Rect2(strip_box().position, Vector2.ZERO)
-	return Rect2(10, strip_box().position.y - 52.0, size.x - 20.0 - (50.0 if asks() else 0.0) if _is_long() else minf(size.x - 20.0, 106.0 * could.size()), 44.0)
+## Mixing glazes, while more clay is all that it waits for.
+func mix_step() -> Dictionary:
+	for s: Dictionary in steps:
+		if s.id == Firing.MIX and int(s.opens) > lumps:
+			return s
+	return {}
 
 
-## More than lie side by side.
-func _is_long() -> bool:
-	return could.size() > 4 or not steps.is_empty()
+## The shapes on the first tray: all there are, and the next few.
+func shapes_shown() -> Array:
+	return could + steps.map(func(s: Dictionary) -> String: return s.id).filter(func(id: String) -> bool: return Pottery.MAKES.has(id) and id not in could).slice(0, NEXT)
 
 
-func asks() -> bool:
-	return not steps.is_empty() or strip_box().size.y > 0.0
-
-
-func ask_box() -> Rect2:
-	return Rect2(size.x - 54.0, makes_box().position.y, 44, 44)
+func _across() -> int:
+	return ACROSS + int(shapes_shown().size() > ACROSS)
 
 
 func make_box(i: int) -> Rect2:
-	var all := makes_box()
-	var wide := MAKE if _is_long() else all.size.x / could.size()
-	return Rect2(all.position + Vector2(wide * i - _shelf, 0), Vector2(wide, all.size.y)).grow_individual(-3, 0, -3, 0)
-
-
-## Where what comes later stands, behind the shapes.
-func step_box(i: int) -> Rect2:
-	return Rect2(makes_box().position + Vector2(MAKE * could.size() - _shelf + (MAKE + SHADOW * (i - 1) if i > 0 else 0.0), 0), Vector2(MAKE if i == 0 else SHADOW, 44)).grow_individual(-3, 0, -3, 0)
-
-
-func _farthest_make() -> float:
-	return maxf(0.0, MAKE * (could.size() + mini(1, steps.size())) + SHADOW * maxi(0, steps.size() - 1) - makes_box().size.x) if _is_long() else 0.0
+	var across := _across()
+	var wide := (size.x - BenchTray.PAD * 2.0 - GAP * (across - 1)) / across
+	var rows := ceili(shapes_shown().size() / float(across))
+	var bottom := size.y - _safe.y - 6.0
+	return Rect2(BenchTray.PAD + (wide + GAP) * (i % across), bottom - (BenchTray.tile_high() + GAP) * (rows - i / across) + GAP, wide, BenchTray.tile_high())
 
 
 ## A pot too narrow at the top to plant in will be a vase, and says so while that can still be changed.
@@ -270,7 +307,7 @@ func name_of(what: String) -> String:
 
 
 func tray_top() -> float:
-	return makes_box().position.y - Tray.LIP - 6.0
+	return make_box(0).position.y - BenchTray.LIP if picking else strip_box().position.y - BenchTray.LIP
 
 
 ## The button that puts the clay down as it is, over the corner as on every tray.
@@ -279,10 +316,11 @@ func closer() -> Vector2:
 
 
 ## Turns the clay into something else, which can be seen at once: it is drawn into that shape. What was made of it before
-## comes back when that is chosen again. A lump nobody has touched yet takes the shape of whatever is chosen, "A pot" too.
+## comes back when that is chosen again. A lump nobody has touched yet takes the shape of whatever is chosen, a pot too.
 func make(what: String) -> void:
 	if what not in could:
 		return
+	picking = false
 	var now: Array = clay().rings
 	if what == makes and not Pottery.alike(now, Pottery.lump()):
 		return
@@ -291,16 +329,16 @@ func make(what: String) -> void:
 	makes = what
 	_turn_to(shapes.get(what, Pottery.form(what, Wares.kind_of(ware))))
 	shapes.erase(what)
-	_show_make()
 	turned_into.emit()
 	changed.emit()
 
 
-## Brings the shape it has into sight in the row, with half of the next one.
-func _show_make() -> void:
-	if _is_long() and makes_box().size.x > 0.0:
-		var at := MAKE * could.find(makes)
-		_shelf = clampf(clampf(_shelf, at + MAKE * 1.5 - makes_box().size.x, maxf(0.0, at - MAKE * 0.5)), 0.0, _farthest_make())
+## The shapes again. The clay stays as it is.
+func pick() -> void:
+	picking = could.size() > 1
+	second = false
+	tool = ""
+	help = ""
 
 
 func _turn_to(what: Array) -> void:
@@ -324,15 +362,21 @@ func _widest() -> float:
 
 
 func _farthest() -> float:
-	return maxf(0.0, kinds.size() * PICK - picks_box().size.x)
+	return maxf(0.0, pick_box(_tabs() - 1).end.x + _along + BenchTray.PAD - size.x)
 
 
 ## Brings what the clay has on it into sight, in both rows.
 func _show_chosen() -> void:
 	var on: int = choices().find((over_glaze if second else glaze) if shown == "" else over if second else ware)
 	_slide = clampf((on + 0.5) * DROP + 12.0 - size.x * 0.5, 0.0, _widest()) if on >= 0 else 0.0
-	var at := _kind_at(shown)
-	_along = clampf(_along, (at + 1.0) * PICK - picks_box().size.x, at * PICK)
+	bring(_kind_at(shown))
+
+
+## Slides the tabs along until this one is well in sight.
+func bring(i: int) -> void:
+	var tab := pick_box(i)
+	_along += maxf(0.0, tab.end.x + 34.0 - size.x)
+	_along -= maxf(0.0, 34.0 - pick_box(i).position.x)
 	_along = clampf(_along, 0.0, _farthest())
 
 
@@ -369,21 +413,9 @@ func _begin(at: Vector2) -> void:
 	_side = 0.0
 	if at.distance_to(closer()) < Tray.CLOSER + 6.0:
 		_on = "close"
-	elif colours_box().has_point(at):
-		_on = "colours"
-	elif picks_box().has_point(at):
-		_on = "pick"
-	elif strip_box().has_point(at):
-		_on = "strip"
-	elif asks() and could.size() > 1 and ask_box().grow(3).has_point(at):
-		_on = "ask"
-	elif makes_box().has_point(at):
-		_on = "makes"
-	elif keep_box().grow(6).has_point(at):
-		_on = "keep"
-		_press = 1.0
 	elif at.y > tray_top():
-		_on = "tray"
+		_on = _on_tray(at)
+		_press = float(_on in ["back", "keep"])
 	else:
 		var foot: Vector2 = place.call(0.0)
 		var now := drawn()
@@ -402,6 +434,20 @@ func _begin(at: Vector2) -> void:
 				_pen(true)
 
 
+func _on_tray(at: Vector2) -> String:
+	if picking:
+		return "makes"
+	if colours_box().has_point(at):
+		return "colours"
+	if picks_box().has_point(at):
+		return "pick"
+	if strip_box().has_point(at):
+		return "strip"
+	if back_box().grow(3).has_point(at):
+		return "back"
+	return "keep" if keep_box().grow(3).has_point(at) else "tray"
+
+
 func _move(at: Vector2, by: Vector2) -> void:
 	_slid = maxf(_slid, at.distance_to(_from))
 	if _slid < SLIP * 0.5:
@@ -412,7 +458,6 @@ func _move(at: Vector2, by: Vector2) -> void:
 		done.emit()
 		return
 	match _on:
-		"makes": _shelf = clampf(_shelf - by.x, 0.0, _farthest_make())
 		"line": _draw_to(at, by)
 		"turn": spun.emit(by.x)
 		"colours": _slide = clampf(_slide - by.x, 0.0, _widest())
@@ -423,6 +468,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 
 
 func _shape(by: Vector2) -> void:
+	picking = false  # Whoever begins with their hands has chosen.
 	_arrive()
 	if makes == "tiles":
 		return
@@ -557,11 +603,12 @@ func _end(at: Vector2) -> void:
 		"strip":
 			if tool != "" and undo_box().has_point(at):
 				_undo()
-			for i in ways.size():
+			for i in shown_ways().size():
 				if absf(way_middle(i).x - at.x) < 28.0:
-					use(ways[i])
-		"ask":
-			help = said.get("about_clay", "").format({"n": lumps})
+					if i < ways.size():
+						use(ways[i])
+					else:
+						_say_when(shown_ways()[i])
 		"colours" when is_mixing():
 			for i in choices().size():
 				if absf(colour_middle(i).x - at.x) < MIXED * 0.5 + 2.0:
@@ -571,17 +618,36 @@ func _end(at: Vector2) -> void:
 			var all := choices()
 			if i >= 0 and i < all.size():
 				put_on(all[i] if shown != "" else Wares.PLAIN, all[i] if shown == "" else "")
-		"pick": choose(kinds[clampi(floori((at.x - picks_box().position.x + _along) / PICK), 0, kinds.size() - 1)].id)
-		"makes":
-			for i in could.size():
-				if make_box(i).grow(3).has_point(at):
-					make(could[i])
+		"pick":
+			for i in _tabs():
+				if pick_box(i).grow(GAP * 0.5).has_point(at):
+					if i < kinds.size():
+						choose(kinds[i].id)
+						bring(i)
+					else:
+						_say_when(Firing.MIX)
 					return
-			for i in steps.size():
-				if step_box(i).grow(3).has_point(at):
-					help = said.get("step_" + steps[i].id, "").format({"n": maxi(1, int(steps[i].opens) - lumps)})
+		"makes":
+			var all := shapes_shown()
+			for i in all.size():
+				if make_box(i).grow(GAP * 0.5).has_point(at):
+					if all[i] in could:
+						help = ""
+						make(all[i])
+					else:
+						_say_when(all[i])
+					return
+		"back": pick()
 		"keep": kept.emit()
 		"away", "close": done.emit()
+
+
+## What it is that comes later, and how much clay it still takes.
+func _say_when(id: String) -> void:
+	for s: Dictionary in steps:
+		if s.id == id:
+			var n := maxi(1, int(s.opens) - lumps)
+			help = ("%s %s" % [said.get("step_" + id, ""), said.get("opens_one" if n == 1 else "opens", "").format({"n": n})]).strip_edges()
 
 
 ## Lays out what one kind of pottery has, and puts on the clay what it had of that kind before, or the first of it.
@@ -619,7 +685,7 @@ func mix(what: String) -> void:
 			return
 		over = ""
 	_put(id, Glazes.all()[id].glaze)
-	help = "%s." % Glazes.all()[id].name if knows.is_valid() and knows.call(id) else said.get("mix_new", "")
+	help = "%s." % Glazes.all()[id].name if knows.is_valid() and knows.call(id) else said.get("mix_new" if lacking() == "" else "mix_new_short", "")
 	changed.emit()
 
 
@@ -655,6 +721,7 @@ func put_on(what: String, colour := "") -> void:
 		ware = what
 		glaze = Wares.all()[what].glaze
 		help = "%s. %s" % [Wares.all()[what].name, Wares.all()[what].about]
+		_reading = READ
 	bands = []
 	_last[shown] = [what, colour]
 	if was != [ware, glaze, 0]:
@@ -670,6 +737,10 @@ func put_on(what: String, colour := "") -> void:
 func _process(dt: float) -> void:
 	_shown = move_toward(_shown, float(not closing), dt * 4.0)
 	modulate.a = _shown
+	if _reading > 0.0:
+		_reading -= dt
+		if _reading <= 0.0:
+			help = ""
 	if _turning < 1.0:
 		_turning = minf(1.0, _turning + dt / 0.55)
 		var part := smoothstep(0.0, 1.0, _turning)
@@ -679,13 +750,6 @@ func _process(dt: float) -> void:
 	if poured < 1.0:
 		poured = minf(1.0, poured + dt / 0.40)
 		changed.emit()
-	_tabs.position = picks_box().position
-	_tabs.size = picks_box().size
-	_tabs.queue_redraw()
-	_shelf = clampf(_shelf, 0.0, _farthest_make())
-	_row.position = makes_box().position
-	_row.size = makes_box().size
-	_row.queue_redraw()
 	queue_redraw()
 
 
@@ -695,11 +759,13 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
 	Glyphs.closer(self, closer(), "down")
-	if asks() and could.size() > 1:
-		Tray.well(self, ask_box())
-		draw_string(_font, Vector2(ask_box().position.x, ask_box().get_center().y + 8.0), "?", HORIZONTAL_ALIGNMENT_CENTER, 44, 24, CREAM)
+	BenchTray.say(self, help, tray_top())
+	if picking:
+		_draw_makes()
+		return
 	if strip_box().size.y > 0.0:
 		_draw_strip()
+	_draw_kinds()
 	var all := choices()
 	for i in all.size():
 		var at := colour_middle(i)
@@ -715,17 +781,12 @@ func _draw() -> void:
 			_draw_colour(at, all[i])
 		else:
 			_draw_ware(self, at, all[i], 46.0)
-	var keep := keep_box()
-	Tray.well(self, keep, true, _press > 0.0)
-	var letters := Paper.pt(22)
-	draw_string(_font, Vector2(keep.position.x, keep.get_center().y + letters * 0.32), keep_words(), HORIZONTAL_ALIGNMENT_CENTER, keep.size.x, letters, CREAM)
-	if help != "":
-		var points := Paper.pt(20)
-		var wide := size.x - 50.0 - Tray.CLOSER * 2.0
-		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y
-		var from := Vector2(30.0 + Tray.CLOSER * 2.0 if Tray.left else 20.0, tray_top() - 14.0 - high + _font.get_ascent(points))
-		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, 6, Color(NIGHT, 0.7))
-		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, CREAM)
+	var row := colours_box()
+	Tray.fade(self, tray_top(), row.position.y, row.end.y, size.x, _slide > 2.0, _slide < _widest() - 2.0)
+	if back_box().size.x > 0.0:
+		BenchTray.back(self, buttons_box(), _press > 0.0 and _on == "back")
+	var says := lacking()
+	BenchTray.go(self, keep_box(), keep_words() if says == "" else says, says == "", _press > 0.0 and _on == "keep", true)
 
 
 func _draw_strip() -> void:
@@ -735,16 +796,20 @@ func _draw_strip() -> void:
 		Tray.well(self, undo)
 		draw_string(_font, Vector2(undo.position.x, undo.get_center().y + 6.0), "Undo", HORIZONTAL_ALIGNMENT_CENTER, undo.size.x, mini(Paper.pt(18), 24), Color(CREAM, 1.0 if not _mine().is_empty() else 0.5))
 	else:
-		var wide := box.size.x - 58.0 * ways.size() - 6.0
+		var wide := box.size.x - 58.0 * shown_ways().size() - 6.0
 		Tray.cost(self, _font, Vector2(box.position.x + wide * 0.5, box.position.y + 27.0), wide, price.call(clay(), makes), flowers, has)
-	for i in ways.size():
+	var there := shown_ways()
+	for i in there.size():
 		var at := way_middle(i)
-		var on: bool = tool == ways[i] or second and ways[i] == Firing.TWO
-		draw_circle(at, 21.0, CREAM if on else Color(DYE, 0.75), true, -1.0, true)
+		var shut := i >= ways.size()
+		var on: bool = not shut and (tool == there[i] or second and there[i] == Firing.TWO)
+		draw_circle(at, 21.0, CREAM if on else Color(DYE, 0.75 if not shut else 0.4), true, -1.0, true)
 		if on:
 			draw_circle(at, 18.8, DYE, true, -1.0, true)
-		draw_way(self, ways[i], at, CREAM)
-		draw_string(_font, Vector2(at.x - 29.0, box.position.y + 56.0), {Firing.TWO: "2 glazes", Firing.DRAW: "Draw", Firing.WAX: "Wax"}[ways[i]], HORIZONTAL_ALIGNMENT_CENTER, 58, clampi(Paper.pt(13), LEAST, 15), CREAM)
+		draw_way(self, there[i], at, CREAM if not shut else Color(CREAM, 0.35))
+		if shut:
+			BenchTray.lock(self, at + Vector2(14.0, -14.0))
+		draw_string(_font, Vector2(at.x - 29.0, box.position.y + 56.0), {Firing.TWO: "2 glazes", Firing.DRAW: "Draw", Firing.WAX: "Wax"}[there[i]], HORIZONTAL_ALIGNMENT_CENTER, 58, clampi(Paper.pt(13), LEAST, 15), CREAM if not shut else BenchTray.SHUT)
 
 
 ## A small sign for a way of decorating, which a pot can't show in its outline.
@@ -758,33 +823,16 @@ static func draw_way(on: CanvasItem, way: String, at: Vector2, color: Color) -> 
 			for k in 13:
 				path.append(at + Vector2(-11.0 + k * 22.0 / 12.0, 5.0 * sin(k * TAU / 8.0)))
 			on.draw_polyline(path, color, 2.0 if way == Firing.DRAW else 5.5, true)
-		_:  # Mixing: two things falling into a bowl.
-			on.draw_circle(at + Vector2(-5.0, -8.0), 3.4, color, true, -1.0, true)
-			on.draw_circle(at + Vector2(5.0, -7.0), 3.4, color, true, -1.0, true)
-			on.draw_arc(at + Vector2(0, -1.0), 10.0, 0.0, PI, 16, color, 3.0, true)
 
 
 func _draw_makes() -> void:
-	var off := -_row.position
-	for i in could.size() if could.size() > 1 else 0:
-		var box := Rect2(make_box(i).position + off, make_box(i).size)
-		var called := name_of(could[i])
-		Tray.well(_row, box, could[i] == makes)
-		var points := Paper.pt(19)
-		while points > LEAST and _font.get_string_size(called, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 14.0:
-			points -= 1
-		_row.draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), called, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, CREAM)
-	for i in steps.size():
-		var box := Rect2(step_box(i).position + off, step_box(i).size)
-		var at := box.position + Vector2(24.0, 22.0)
-		var dark := Color(NIGHT, 0.85)
-		if Pottery.MAKES.has(steps[i].id):
-			_row.draw_colored_polygon(_slice(Pottery.form(steps[i].id), at, 30.0), dark)
-		else:
-			draw_way(_row, steps[i].id, at, dark)
-		if i == 0:
-			var points := clampi(Paper.pt(13), LEAST, 16)
-			_row.draw_multiline_string(_font, Vector2(at.x + 18.0, box.position.y + 19.0), "%d\nmore" % maxi(1, int(steps[i].opens) - lumps), HORIZONTAL_ALIGNMENT_LEFT, 44, points, 2, Color(CREAM, 0.9))
+	var all := shapes_shown()
+	var bare := is_bare()
+	for i in all.size():
+		var box := make_box(i)
+		var shut: bool = all[i] not in could
+		var pressed := _down and _on == "makes" and _slid < SLIP and box.has_point(_from)
+		BenchTray.tile(self, box, flowers.get("shape:" + all[i]), name_of(all[i]), pressed, shut, not bare and all[i] == makes)
 
 
 func _draw_stuff(at: Vector2, id: String) -> void:
@@ -815,24 +863,17 @@ func _draw_ware(on: Control, at: Vector2, id: String, wide: float) -> void:
 
 
 func _draw_kinds() -> void:
-	for i in kinds.size():
-		var at := pick_middle(i) - picks_box().position
-		if at.x < -PICK or at.x > _tabs.size.x + PICK:
+	for i in _tabs():
+		var box := pick_box(i)
+		if box.end.x < 8.0 or box.position.x > size.x - 8.0:  # Not a sliver of one along the rim.
 			continue
-		var on: bool = kinds[i].id == shown
-		_tabs.draw_circle(at, 22.0, CREAM if on else Color(DYE, 0.75), true, -1.0, true)
-		if on:
-			_tabs.draw_circle(at, 20.0, DYE, true, -1.0, true)
-		if kinds[i].id.begins_with(FIRE):
-			var fire: Texture2D = flowers.get(Firing.FIRES[kinds[i].id.trim_prefix(FIRE)])
-			if fire:
-				_tabs.draw_texture_rect(fire, Rect2(at - Vector2.ONE * 19.0, Vector2.ONE * 38.0), false)
-		else:
-			_draw_ware(_tabs, at, Wares.PLAIN if kinds[i].id == "" else kinds[i].wares[0].id, 40.0)
-		var points := maxi(LEAST, Paper.pt(13))
-		while points > LEAST and _font.get_string_size(kinds[i].name, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > PICK - 4.0:
-			points -= 1
-		_tabs.draw_string(_font, Vector2(at.x - PICK * 0.5, 59.0), kinds[i].name, HORIZONTAL_ALIGNMENT_CENTER, PICK, points, CREAM if on else Color(CREAM, 0.85))
+		var shut := i >= kinds.size()
+		Tray.well(self, box, not shut and kinds[i].id == shown, false, 0.45 if shut else 1.0)
+		if shut:
+			BenchTray.lock(self, Vector2(box.end.x - 17.0, box.get_center().y))
+			box.size.x -= 18.0
+		BenchTray.word(self, _tab_name(i), box, 17, CREAM if not shut else BenchTray.SHUT)
+	Tray.fade(self, tray_top(), picks_box().position.y, picks_box().end.y, size.x, _along > 2.0, _along < _farthest() - 2.0)
 
 
 ## The outline of a pot, `high` points tall and with its middle at a point.

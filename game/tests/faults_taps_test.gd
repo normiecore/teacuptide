@@ -195,8 +195,8 @@ func case_a_touch_on_a_ripe_plant_picks_that_one() -> void:
 			if main.hands.thing_at(at) != plant or main.hands.hides(main.home.things[int(other.uid)].global_position + Vector3(0, PlantModels.height(other.id, int(other.stage)) * 0.5, 0)):
 				continue
 			main.chores.jobs.clear()
-			await tap_at(at)
-			check(main.arrange.is_asking(int(plant.uid)), "the %s that was touched is asked about, and not the %s behind it" % [plant.id, other.id])
+			await hold_at(at)
+			check(main.arrange.is_asking(int(plant.uid)), "the %s that was held is asked about, and not the %s behind it" % [plant.id, other.id])
 			await touch_button("pick")
 			var asked: Array = main.chores.jobs.map(func(job: Dictionary) -> int: return job.uid)
 			check(asked == [int(plant.uid)] or not sim.has_gift(plant, main.clock.now()) and sim.has_gift(other, main.clock.now()), "and that one is picked: %s" % [asked])

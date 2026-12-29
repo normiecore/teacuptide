@@ -80,6 +80,12 @@ static func well(on: CanvasItem, box: Rect2, chosen := false, down := false, cle
 	on.draw_style_box(s, box)
 
 
+## The one button on a tray that does what the tray is for: cream, on a clay foot. No tray has two.
+static func main(on: CanvasItem, box: Rect2, down := false) -> void:
+	on.draw_style_box(_plain(CLAY, 13), Rect2(box.position + Vector2(0, 3), box.size))
+	on.draw_style_box(_plain(RIM.darkened(0.07) if down else RIM, 13), Rect2(box.position + Vector2(0, 1.5 if down else 0.0), box.size))
+
+
 static func _well(chosen: bool, down: bool) -> StyleBoxFlat:
 	var key := "well%d%d" % [int(chosen), int(down)]
 	if not _boxes.has(key):

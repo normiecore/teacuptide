@@ -43,6 +43,7 @@ func long_sand() -> void:
 	sim.state.pack = {"driftwood": 1, "stone": 2}
 	sim.had = sim.state.bag.materials.duplicate()
 	Unfold.met_alone(sim, "field", main.clock.now())
+	Tasks.found(sim, "field")
 	await wait(1.0)
 	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "field"), "Nipper has an idea about the plough")
 	check(field().plough.visible, "the old plough lies there")

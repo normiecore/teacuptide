@@ -14,6 +14,11 @@ func touch_plant(id: String) -> void:
 	await tap_at(await spot(int(thing(id).uid)))
 
 
+func hold_plant(id: String) -> void:
+	main.arrange.clear()
+	await hold_at(await spot(int(thing(id).uid)))
+
+
 func name_over(text: String) -> bool:
 	return main.hud.label_rect(text).has_area()
 
@@ -22,9 +27,9 @@ func case_a_touched_plant_says_what_it_is() -> void:
 	await open_home(home_with([["taro", 2, 2, 0], ["banana", 5, 2, 0]]))
 	thing("banana").cared_this_stage = false
 	check(not name_over("Taro") and not name_over("Banana"), "nothing is named until it is touched")
-	await touch_plant("taro")
+	await hold_plant("taro")
 	await wait_for_token("dig")
-	check(name_over("Taro"), "a touched seedling has its name over it")
+	check(name_over("Taro"), "a held seedling has its name over it")
 	var spade: Vector2 = token("dig").at
 	var r: float = main.arrange.radius()
 	check(not main.hud.label_rect("Taro").intersects(Rect2(spade - Vector2(r, r), Vector2(r, r) * 2.0)), "and the spade isn't over the name")
@@ -41,7 +46,7 @@ func case_a_touched_plant_says_what_it_is() -> void:
 func case_a_touched_plant_goes_into_the_satchel_and_comes_out_the_same() -> void:
 	await open_home(home_with([["taro", 2, 2, 1]], [["boards", 6, 2]]))
 	var left: float = thing("taro").stage_ready_utc - main.clock.now()
-	await touch_plant("taro")
+	await hold_plant("taro")
 	var at := await wait_for_token("dig")
 	check(main.arrange._named(), "the first time it says what it does")
 	await tap_at(at)
@@ -59,7 +64,7 @@ func case_a_touched_plant_goes_into_the_satchel_and_comes_out_the_same() -> void
 
 func case_the_spade_pulled_away_carries_the_plant() -> void:
 	await open_home(home_with([["taro", 2, 2, 1]]))
-	await touch_plant("taro")
+	await hold_plant("taro")
 	var at := await wait_for_token("dig")
 	touch(at, true)
 	await process_frame
@@ -78,6 +83,7 @@ func case_a_thirsty_plant_is_watered_first() -> void:
 	await open_home(s)
 	await touch_plant("taro")
 	await until(func() -> bool: return thing("taro").cared_this_stage, "a touch waters it", 12.0)
+	await hold_plant("taro")
 	await wait_for_token("dig")
 	check(sim.state.home.plants.size() == 1, "and then it can be dug up, with nothing else to water")
 	var more := home_with([["taro", 2, 2, 1], ["taro", 4, 2, 1]])
@@ -88,7 +94,7 @@ func case_a_thirsty_plant_is_watered_first() -> void:
 	await until(func() -> bool: return thing("taro").cared_this_stage, "a touch waters one of two", 12.0)
 	await wait(0.6)
 	check(token("dig").is_empty(), "and nothing lies in the way of watering the next")
-	await touch_plant("taro")
+	await hold_plant("taro")
 	await wait_for_token("dig")
 
 
@@ -98,7 +104,7 @@ func case_a_plant_that_bears_fruit_can_go_and_come_back() -> void:
 	s.home.plants[0].stage_ready_utc = null
 	s.home.plants[0].gift_ready_utc = GameClock.time() + 5000.0
 	await open_home(s)
-	await touch_plant("taro")
+	await hold_plant("taro")
 	await tap_at(await wait_for_token("dig"))
 	await wait(1.0)
 	await pick_from_cloth("potted", "taro")

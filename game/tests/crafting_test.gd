@@ -29,6 +29,13 @@ func laid(id: String) -> Dictionary:
 
 
 func more(what: String) -> void:
+	if main.satchel.tucked.has(what):  # On the card behind Details.
+		var says: String = main.satchel.tucked[what]
+		await more("details")
+		await wait(0.8)
+		await tap_at(main.hud._sheet.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == says)[0].get_global_rect().get_center())
+		await wait(0.3)
+		return
 	var box: Rect2 = main.hud.cloth.more_box(what)
 	await tap_at(main.hud.cloth.position + box.get_center())
 	await wait(0.3)
@@ -51,7 +58,7 @@ func shown_words() -> String:
 
 
 func kept_in_mind() -> void:
-	check(main.hud.cloth.more.has("mind"), "it can be kept in mind")
+	check(main.hud.cloth.more.has("mind") or main.satchel.tucked.has("mind"), "it can be kept in mind")
 	await more("mind")
 	await wait(1.2)
 	check(sim.state.hope == "craft:" + LAMP and Hopes.now(sim).id == "hope_craft", "it is at the top: %s" % [Hopes.now(sim)])
@@ -73,7 +80,7 @@ func another_pot() -> void:
 	check(Hopes.now(sim).id == "hope_make", "with a pot it can be made: %s" % [Hopes.now(sim)])
 	main.satchel.open("making", LAMP)
 	await wait(1.0)
-	check(main.hud.cloth.act.says == main.words.satchel.make and main.hud.cloth.more.has("parts"), "there are two to choose from: %s %s" % [main.hud.cloth.act, main.hud.cloth.more])
+	check(main.hud.cloth.act.says == main.words.satchel.make and (main.hud.cloth.more.has("parts") or main.satchel.tucked.has("parts")), "there are two to choose from: %s %s" % [main.hud.cloth.act, main.hud.cloth.more])
 	var before: String = laid(LAMP).get("paint", "")
 	await picture("one")
 	await more("parts")

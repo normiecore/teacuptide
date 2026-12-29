@@ -436,7 +436,7 @@ func gap_home(at: Vector2) -> float:
 	return away if away < game.REACH else INF
 
 
-## A touch on it is a touch on the workbench.
+## A touch on it leads to the workbench, and it lies there ready.
 func tap_home(at: Vector2) -> bool:
 	var away := gap_home(at)
 	if away == INF or away > game.hands.gap_to_thing:
@@ -461,7 +461,10 @@ func to_bench() -> void:
 			return
 		bench = _bench()
 	if not bench.is_empty():
+		var craft: HomeSet = game.furniture.sets.craft
+		craft.wanted = "find"
 		game.uses.touch(bench, game.hands.finger)
+		craft.wanted = ""
 		return
 	var house := Rooms.house_with(game.sim, SeaFinds.BENCH)
 	if house.has("uid"):

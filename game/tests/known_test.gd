@@ -288,6 +288,45 @@ func case_going_to_somebody_at_home() -> void:
 	check(main.home.crablets().talking == "", "a touch elsewhere calls it off")
 
 
+## Nobody is brought up close from the far end of the garden: whichever way somebody is touched, the player walks over first.
+func case_nobody_is_talked_to_from_afar() -> void:
+	var s := _half_way(3600.0)
+	s.creatures.crablets = {"step": "settled", "since_utc": s.last_seen_utc - 9.0 * 86400.0, "home_uid": null}
+	s.neighbours = {}
+	await open_home(s)
+	await wait(2.0)
+	main.hud.close()
+	var line: Crablets = main.home.crablets()
+	var seek: Seeking = main.known.seek
+	var pim := func() -> Node3D: return line.one("pim")
+	var ways := {
+		"the quest's button": func() -> void: main.nipper.go_to_it(main.nipper._key(main.nipper._all[main.nipper._all.find_custom(func(i: Dictionary) -> bool: return i.at == "line")])),
+		"the dots over her": func() -> void: main.residents.about()[0].touch.call(),
+		"a touch on her": func() -> void: main.residents._walk_to("pim", main.residents.talk.bind("pim")),
+	}
+	for way: String in ways:
+		await until(func() -> bool: return not line.is_marching(), "they stand still", 60.0)
+		var far := Vector2i.ZERO
+		var most := 0.0
+		for x in range(Content.GARDEN.position.x, Content.GARDEN.end.x):
+			for y in range(Content.GARDEN.position.y, Content.GARDEN.end.y):
+				if main.open_at_home(Vector2i(x, y)) and main.home.tile_middle(Vector2i(x, y)).distance_to(main.home.to_local(pim.call().global_position)) > most:
+					far = Vector2i(x, y)
+					most = main.home.tile_middle(far).distance_to(main.home.to_local(pim.call().global_position))
+		main.walker.enter(far, main.home.tile_middle, main.open_at_home)
+		main.nipper._rethink()
+		await wait(0.2)
+		check(not seek._is_near(pim.call()), "%s: she is a way off, %.1f m" % [way, most])
+		ways[way].call()
+		await wait(0.2)
+		check(not main.close.is_on() and main.walker.is_walking(), "%s: they set off first" % way)
+		await until(func() -> bool: return main.close.is_on(), "%s: and then they talk" % way, 40.0)
+		check(seek._is_near(pim.call()), "%s: beside her" % way)
+		main.close.finish()
+		main.hud.close()
+		await wait(0.5)
+
+
 ## Agnes only comes up the sand in the evening.
 func case_somebody_who_is_not_about() -> void:
 	var s := _half_way(3600.0)

@@ -21,6 +21,9 @@ const KEPT := {"s_teapot": "Teapot", "ticket_punch": "Ticket punch", "s_steps": 
 const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "salt": "Sea salt", "bark": "Paperbark"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
+const SELDOM := ["cook", "table", "twist", "either"]  ## Buttons that lie on the card behind Details, for whatever has one.
+const AT_A_PINCH := ["let_go", "mind", "see", "parts"]  ## These go there too where they would begin a second row.
+const LINES := 2  ## At most this many lines about a thing lie over the tray. The rest is on its card.
 
 var game: Node
 const Finds := preload("res://look/models/home/finds.gd")
@@ -65,6 +68,7 @@ var _counted_in := {}
 var _on_chip := -1  ## The kind of thing under the finger.
 var _on_puller := false  ## The finger is on the button that pulls the tray up.
 var giving: GiveTo  ## Who something picked is for.
+var tucked := {}  ## What lies on the card behind Details, and what each says.
 var many := 1  ## How many of it are made or cooked at once.
 var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
@@ -598,6 +602,7 @@ func _offer() -> void:
 	cloth.act = {}
 	cloth.more = {}
 	cloth.chosen = -1
+	tucked = {}
 	if mode == "cooking":
 		cloth.act = game.cooking.offer()
 		_offer_many(game.cooking.most())
@@ -659,6 +664,27 @@ func _offer() -> void:
 				var new: Array = choices[name].keys().filter(func(m: String) -> bool: return not Either.price(game.sim, name).has(m))
 				cloth.more["either:" + name] = game.words.satchel.either % game.words.home.stuff_where.what[new[0]]
 
+	_tuck_away(cloth)
+
+
+## What is seldom wanted lies on the card behind Details, so that one row of buttons is enough and the world stays in view.
+func _tuck_away(cloth: Cloth) -> void:
+	tucked = {}
+	if not cloth.more.has("details"):
+		return
+	var last: Array = cloth.more.keys().filter(func(what: String) -> bool: return what in SELDOM or what.begins_with("either:"))
+	for what: String in last:
+		_tuck(cloth, what)
+	if cloth.rows() > 1:  # Larger words, or a long name on one of them.
+		for what: String in AT_A_PINCH:
+			if cloth.rows() > 1 and cloth.more.has(what):
+				_tuck(cloth, what)
+
+
+func _tuck(cloth: Cloth, what: String) -> void:
+	tucked[what] = game.words.satchel.instead % cloth.more[what] if what.begins_with("either") else cloth.more[what]
+	cloth.more.erase(what)
+
 
 ## Whether there is a card to open about it: what it is, what it's for and where it comes from.
 func _has_details(thing: Dictionary) -> bool:
@@ -674,12 +700,33 @@ func _open_details(thing: Dictionary) -> void:
 	var was := [mode, thing.id, _key(thing), pocket, only]
 	_touching = false
 	game.hud.cloth.open = false
-	game.cards.open(_detailed(thing.id), "", func() -> void:
+	var before := func() -> void:
 		open(was[0], was[1] if was[0] == "making" else was[2])
 		if was[0] == "making" and pocket != was[3] or was[4] != "":
 			pocket = was[3]
 			only = was[4]
-			turn_to(was[2]))
+			turn_to(was[2])
+	var ways := []
+	for what: String in tucked:
+		ways.append([tucked[what], _do_tucked.bind(what, was[2], before)])
+	game.cards.open(_detailed(thing.id), "", before, false, ways)
+
+
+## One of those that lie on the card. It is done from the satchel, where the thing is chosen as it was.
+func _do_tucked(what: String, key: String, before: Callable) -> void:
+	game.sound.play("tap")
+	game.hud.close()
+	before.call()
+	var cloth: Cloth = game.hud.cloth
+	if cloth.chosen < 0 or _key(cloth.things[cloth.chosen]) != key:
+		var at: int = cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == key)
+		if at < 0:
+			return
+		_chosen = key
+		_chosen_at = game.time()
+		_offer()
+	if tucked.has(what):
+		_do_more(what)
 
 
 ## What the button for the next way to put it together says: other parts of the same kind, or one that can go in or stay out.
@@ -1178,6 +1225,8 @@ func shelf() -> Array:
 		out.append(["book", "Crabs"])
 	if not Wildlife.met(game.sim).is_empty():
 		out.append(["animals", "Animals"])
+	if game.sim.seen("made"):  # What each plant is good for, also one that hasn't been picked.
+		out.append(["plants", "Plants"])
 	if not Tides.met(game.sim).is_empty():
 		out.append(["tides", "The tide"])
 	if not Kitchen.known(game.sim).is_empty():
@@ -1200,18 +1249,18 @@ func open_shelf(id := "") -> void:
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
 		"recipes": game.cooking.open_page()
-		"glazes": _open_glazes()
+		"glazes": _open_page(GlazePage.new(game.crabs, game.hud._safe), id)
+		"plants": _open_page(PlantBook.new(game.crabs, game.hud._safe), id)
 		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
 
 
-func _open_glazes() -> void:
+func _open_page(page: CrabBook, id: String) -> void:
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
-	var page := GlazePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
-	page.stand_among(shelf(), "glazes")
+	page.stand_among(shelf(), id)
 
 
 func _back_page() -> void:
@@ -1659,6 +1708,8 @@ func _choose(thing: Dictionary, index: int) -> void:
 			many = 1
 			_offer()
 			_tell(thing)
+			if game.hud.cloth.more.has("details"):  # The rest of it is on the card.
+				game.hud.shorten(LINES, where_from(thing.get("from", "")) if thing.get("short", "") != "" else "")
 		return
 	if thing.get("short", "") != "":
 		_refuse(thing, index)
@@ -1759,8 +1810,11 @@ func _pull_out(thing: Dictionary, index: int, held := false) -> void:
 
 ## What wood or stone is for, and where there is more.
 func _tell_stuff(kind: String) -> void:
-	var short: bool = game.together.away.on() or game.hud.cloth.over() > 0.0  # With two rows of buttons there is no room for it, and Details says where.
-	game.hud.say(("%s %s" % [game.words.home.stuff[kind], "" if short else game.where_from(kind)]).strip_edges(), 7.0)
+	var says: String = game.words.home.stuff[kind]
+	var where: String = "" if game.together.away.on() else game.where_from(kind)
+	if where != "" and game.hud.fits(says + " " + where, LINES):  # Half of where it lies would send somebody the wrong way. The card has all of it.
+		says += " " + where
+	game.hud.say(says, 7.0)
 
 
 ## Before another hut or cottage is begun that could only be looked into, it says so. It can be built all the same.

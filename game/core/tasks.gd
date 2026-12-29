@@ -19,6 +19,8 @@ const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
 const HEARD := "mind:"  ## In front of a task's id, in the steps that have been seen: it has been on the page.
 
+const FOUND := "found:"  ## The same for one that the player came upon alone, before anybody could tell them of it.
+
 const LUMP := "lump"  ## The id of the one about whatever the sea has brought (core/sea_finds.gd). There is one at a time.
 
 const Norris := preload("res://world/neighbours/norris.gd")
@@ -88,6 +90,22 @@ static func has_been_read(sim: Sim) -> bool:
 static func shown(sim: Sim, tasks: Array) -> void:
 	for task: Dictionary in tasks:
 		sim.mark_seen(HEARD + task.id)
+
+
+## A quest that somebody begins, with "starts" in data/folk.json, is on the list once they have said so, or once the player has
+## come upon the thing alone. A home that had it before it was anybody's keeps it.
+static func has_begun(sim: Sim, id: String) -> bool:
+	return Folk.gave(sim, id) != "" or [FOUND, HEARD, "got:"].any(func(how: String) -> bool: return sim.seen(how + id))
+
+
+static func found(sim: Sim, id: String) -> void:
+	sim.mark_seen(FOUND + id)
+
+
+## `who` it is from and what they said of it, for a quest that somebody begins. `why` is for whoever came upon it alone.
+static func _given(sim: Sim, id: String, said: Dictionary) -> Dictionary:
+	var who := Folk.gave(sim, id)
+	return {"note": said.why if who == "" else said.told, "who": "" if who == "" else "folk:" + who}
 
 
 static func _add(out: Array, id: String, place: String, kind: String, title: String, steps: Array, more := {}) -> void:
@@ -499,17 +517,17 @@ static func _crosses(sim: Sim, words: Dictionary, out: Array) -> void:
 ## The first field, until a whole row of it is planted, and the creek in the circle.
 static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 	var said: Dictionary = words.mind.fields
-	if Unfold.knows(sim, "field") or Fields.has_plough(sim):
+	if Unfold.knows(sim, "field") and has_begun(sim, "field") or Fields.has_plough(sim):
 		var sown := sim.seen("sown_row")
-		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")], {"note": said.why})
-	if Unfold.knows(sim, "rack") or Rack.is_up(sim):
+		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")], _given(sim, "field", said))
+	if Unfold.knows(sim, "rack") and has_begun(sim, "rack") or Rack.is_up(sim):
 		var it: Dictionary = words.mind.rack
 		var steps := [_step(it.up, Rack.is_up(sim), "rack")]
 		if not Rack.minder(sim).is_empty() or not Rack.offers(sim).is_empty():
 			steps.append(_step(it.crab, not Rack.minder(sim).is_empty()))
 		if Rack.is_wide(sim) or Rack.may_widen(sim):
 			steps.append(_step(it.wide, Rack.is_wide(sim)))
-		_add(out, "rack", Rack.PLACE, "make", it.title, steps, {"note": it.why})
+		_add(out, "rack", Rack.PLACE, "make", it.title, steps, _given(sim, "rack", it))
 	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
 		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim) or sim.seen("creek_in"), "creek")])
 

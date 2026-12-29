@@ -87,9 +87,9 @@ func by_hand() -> void:
 	sim.state.bag.materials.merge({"clay": 9, "copper": 20, "glass": 30, "wax": 9, "reeds": 9, "bark": 9, "sandstone": 9}, true)
 	put("workbench", Vector2i(2, 2))
 	await tap_thing("workbench", Vector3(-0.5, 0.8, 0))
-	await until(func() -> bool: return making() != null, "a touch on the bench begins")
+	await until(func() -> bool: return main.furniture.sets.craft.picking != null, "a touch on the bench begins")
 	await wait(1.5)
-	check(making().jobs.filter(func(job: String) -> bool: return job != making().row.shadow).size() == 6, "there is more to make: %s" % [making().jobs])
+	check(main.furniture.sets.craft.picking.ids.filter(func(job: String) -> bool: return job != main.furniture.sets.craft.picking.shadow).size() == 6, "there is more to make: %s" % [main.furniture.sets.craft.picking.ids])
 	for job: String in ["shelter", "lamp", "bell", "glasshouse"]:
 		await tap_job(job)
 		check(making().job == job, "%s is chosen" % job)

@@ -199,7 +199,7 @@ func _on_screen(who: Variant) -> Vector2:
 ## {over, who}: the small words over it, and somebody who can be seen, or null for Nipper.
 func _from_whom(idea: Dictionary) -> Dictionary:
 	var said: Dictionary = game.words.mind.got
-	var by: String = said.by.get(idea.id, "")
+	var by: String = said.by.get(idea.id, Folk.gave(game.sim, idea.id))
 	if by != "":
 		return {"over": said.told.format({"who": Named.about(by).name if by in Named.all() else Folk.name_of(by, game.sim).get_slice(",", 0)}), "who": game.shore.people.get(by) if game.shore else null}
 	if Guide.MET_AT.has(idea.id) and game.sim.been_to(Guide.MET_AT[idea.id]):
@@ -212,7 +212,7 @@ func _listen() -> void:
 	if game.close.is_on():
 		_talked = true
 		_speaker = game.close.node
-		_called = game.close.talks_to
+		_called = game.close.talks_to.get_slice(",", 0)
 	elif _talked and not game.hud.is_open():  # A question may still be open after the last words.
 		_talked = false
 		var over: String = game.words.mind.got.asked.format({"who": _called}) if _called != "" else game.words.mind.got.new
@@ -222,10 +222,14 @@ func _listen() -> void:
 			if _asked.size() >= MOST:
 				game.sim.mark_seen(_name_of(task))
 				continue
-			var text: String = Tasks.next_step(task).text
-			_asked.append({"got": _name_of(task), "over": over, "who": _speaker if is_instance_valid(_speaker) else null,
+			var step := Tasks.next_step(task)
+			var text: String = step.text
+			var begins := Folk.gave(game.sim, task.id) != ""  # They only mentioned it, and it needn't come again at the top of the screen.
+			if begins:
+				game.sim.mark_seen("%s:%s" % [_name_of(task), step.idea])
+			_asked.append({"got": _name_of(task), "over": game.words.mind.got.told.format({"who": _called}) if begins and _called != "" else over, "who": _speaker if is_instance_valid(_speaker) else null,
 				"row": {"text": text, "names": [], "kind": task.kind}})
 
 
 func _is_asked(task: Dictionary) -> bool:
-	return task.pin.begins_with("favour:") and not Favours.is_lost(task.id) or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))
+	return Folk.gave(game.sim, task.id) != "" or task.pin.begins_with("favour:") and not Favours.is_lost(task.id) or ASKED.any(func(p: String) -> bool: return task.id.begins_with(p))

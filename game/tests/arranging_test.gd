@@ -200,7 +200,7 @@ func by_hand() -> void:
 	fresh()
 	put("workbench", Vector2i(2, 2))
 	await tap_thing("workbench", Vector3(-0.5, 0.8, 0))
-	await until(func() -> bool: return main.furniture.sets.craft.making != null, "the bench is worked at")
+	await until(func() -> bool: return main.furniture.sets.craft.picking != null, "the bench is worked at")
 	await wait(1.5)
 	await picture("way_in")
 	await tap_job("flowers")
@@ -416,7 +416,7 @@ func fits() -> void:
 			it.size = screen
 			it.tools = ["tall", "short", "bend"]
 			var where := "%s at %.2f" % [screen, text]
-			var boxes := [it.ask_box(), it.keep_box(), it.other_box(), it.row_box(), it.step_box(0)] + range(3).map(func(i: int) -> Rect2: return it.tool_box(i))
+			var boxes := [it.ask_box(), it.keep_box(), it.back_box(), it.row_box(), it.step_box(0)] + range(3).map(func(i: int) -> Rect2: return it.tool_box(i))
 			for box: Rect2 in boxes:
 				check(Rect2(Vector2.ZERO, screen).grow(0.5).encloses(box) and minf(box.size.x, box.size.y) >= 44.0, "%s: %s is on the screen and large enough" % [where, box])
 			for i in boxes.size():

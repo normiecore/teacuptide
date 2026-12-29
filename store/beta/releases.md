@@ -12,8 +12,23 @@ page is not about it.
 
 ## Next build
 
+Please try
+- Tapping things at home works differently now. Tap to walk over or go in, hold and let go for the buttons, or hold and drag to move something. Is it easier to get around like this, or did you prefer the buttons coming up on the first tap? Tell us about any time it did something you didn't expect.
+
 Fixed
 - In a full home, plants, soil and ponds no longer flicker while you turn or zoom the view.
+
+Changed
+- Let a plant go on another one and they change places. It works for things of the same size too, and Undo puts both back.
+- Touch somebody's name in your quests and you walk over to them before you talk.
+- Quests say who they came from, and most tell you more from the start.
+- Everything in your storehouse can be seen and touched. With a full satchel, one touch puts it all away.
+- You walk to a seat now, even in a crowded garden.
+- Small visitors in the garden no longer get in the way of your finger.
+- The workbench is laid out anew. Pick a thing first, then what to make it from.
+- The potter's wheel shows its shapes as pictures first. What you can't make yet has a padlock.
+- From the seat between your crab's eyes you see more of the coast.
+- The satchel has one row of buttons. Cooking and setting out something you picked are now behind Details.
 
 ## 20261229.1629
 

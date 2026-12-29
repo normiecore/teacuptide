@@ -132,9 +132,9 @@ func _tap(at: Vector2, reach: float, hailed := false) -> bool:
 	if who == "":
 		return false
 	if who == "gap":
-		_say("pim", [Residents.words().gap], Callable())
+		_walk_to("dilly", _say.bind("pim", [Residents.words().gap], Callable()))
 	else:
-		talk(who)
+		_walk_to(who, talk.bind(who))
 	return true
 
 
@@ -157,8 +157,12 @@ func _touched(here: Crablets, at: Vector2, reach: float) -> String:
 
 ## Whoever has waited longest. The line at the top does this.
 func talk_next() -> void:
-	if not _waiting().is_empty():
-		talk(_waiting()[0])
+	if not _waiting().is_empty() and line() != null:
+		_walk_to(_waiting()[0], talk.bind(_waiting()[0]))
+
+
+func _walk_to(who: String, then: Callable) -> void:
+	game.known.seek.up_to(line().one(who), then)
 
 
 func talk(who: String) -> void:
@@ -215,7 +219,7 @@ func about() -> Array:
 	if line() == null or game.shore:
 		return []
 	return Residents.LINE.map(func(id: String) -> Dictionary:
-		return {"node": line().one(id), "new": id in _waiting() or Named.is_met(game.sim, id) and not Named.ready(game.sim, id, game.clock.now()).is_empty(), "touch": talk.bind(id)})
+		return {"node": line().one(id), "new": id in _waiting() or Named.is_met(game.sim, id) and not Named.ready(game.sim, id, game.clock.now()).is_empty(), "touch": _walk_to.bind(id, talk.bind(id))})
 
 
 ## On the beach nobody has a name yet.

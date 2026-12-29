@@ -588,7 +588,7 @@ func look_over(closely: bool) -> void:
 	if hud._sheet and panel() == "" and buttons(hud._sheet).is_empty():
 		fault("an empty sheet is open")
 	var craft: Node = main.furniture.sets.craft  # The wheel and the bench clear the screen the same way.
-	if hud.framing != (main.postcards.framing or craft.potting != null or craft.making != null or craft.flowers.page != null or main.furniture.sets.yard.page != null):
+	if hud.framing != (main.postcards.framing or craft.potting != null or craft.making != null or craft.picking != null or craft.cleaning != null or craft.flowers.page != null or main.furniture.sets.yard.page != null):
 		fault("words wait for a postcard that is not there")
 	var eye: Vector3 = main.view.global_position
 	var ground: float = main.island.height(eye.x, eye.z)

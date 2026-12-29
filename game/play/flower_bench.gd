@@ -109,14 +109,14 @@ func arrange(uid: int) -> void:
 
 
 func open(thing: Dictionary) -> void:
-	set_of.go_to(thing, func() -> void: begin(int(thing.uid), {}, set_of._jobs(thing)), false)
+	set_of.go_to(thing, func() -> void: begin(int(thing.uid), {}, true), false)
 
 
 # --- At the bench -------------------------------------------------------------------------------------------------
 
 
 ## `pot` is one that stands at home, or {} to choose one from the satchel.
-func begin(uid: int, pot := {}, jobs: BenchJobs = null) -> void:
+func begin(uid: int, pot := {}, returns := false) -> void:
 	var at: Dictionary = game.sim.by_uid(uid)
 	if at.is_empty() or page != null or game.hud.is_open() or game.hud.cloth.open:  # What was opened on the way comes first.
 		return
@@ -135,12 +135,7 @@ func begin(uid: int, pot := {}, jobs: BenchJobs = null) -> void:
 	_stems = _part()
 	_held = _part()
 	page.said = game.content.said.craft
-	page.row = jobs
-	if jobs:
-		jobs.open("flowers")
-	page.other.connect(func(job: String) -> void:
-		leave()
-		set_of.go_on(uid, job))
+	page.returns = returns
 	page.counts = func(id: String) -> int: return Arranging.have(game.sim, id)
 	page.picture = func(id: String) -> Texture2D: return game.hud.thumbs.get("gift:" + id if game.content.plants.has(id) else id)
 	page.project = func(p: Vector3) -> Vector2: return game.view.unproject_position(_on.to_global(p))
@@ -151,7 +146,7 @@ func begin(uid: int, pot := {}, jobs: BenchJobs = null) -> void:
 	page.put = func(stems: Array) -> bool: return Arranging.set_stems(game.sim, _item, stems)
 	page.kept.connect(_keep)
 	page.done.connect(leave)
-	page.another.connect(_choose)
+	page.back.connect(_back)
 	page.chosen.connect(func(i: int) -> void: _take(page.pots[i].item))
 	page.turned.connect(func(by: float) -> void: _turned += by * FULL_TURN)
 	page.extra.connect(_dress)
@@ -166,7 +161,6 @@ func begin(uid: int, pot := {}, jobs: BenchJobs = null) -> void:
 	if pot.is_empty():
 		_choose()
 	else:
-		page.swaps = false
 		_take(pot)
 
 
@@ -202,6 +196,16 @@ func _choose() -> void:
 	if page.pots.size() == 1 and not page.has_meta("chose"):  # Nothing to choose from.
 		_take(page.pots[0].item)
 	page.set_meta("chose", true)
+
+
+## From the pot to the others, or from those to everything that can be done here.
+func _back() -> void:
+	if not page.choosing and page.pots.size() > 1:
+		_choose()
+		return
+	var uid := int(_bench.uid)
+	leave()
+	set_of.back_to(uid)
 
 
 ## This one is on the bench now.

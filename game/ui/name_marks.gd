@@ -19,7 +19,7 @@ static func paragraph(text: String, names: Array, font: Font, heavy: Font, size:
 	return out
 
 
-## Dots under the names of a paragraph, which says `said`, drawn at `at`.
+## Dots under the names of a paragraph, which says `said`, drawn at `at`. They lie below the tails of g and p, not through them.
 static func underline_in(on: CanvasItem, text: TextParagraph, said: String, names: Array, at: Vector2, color: Color, edge := Color.TRANSPARENT) -> void:
 	var server := TextServerManager.get_primary_interface()
 	var y := at.y
@@ -33,11 +33,11 @@ static func underline_in(on: CanvasItem, text: TextParagraph, said: String, name
 				to -= 1
 			if from < to:
 				for part: Vector2 in server.shaped_text_get_selection(line, from, to):
-					_dots(on, at.x + part.x, at.x + part.y, y + text.get_line_ascent(i) + 4.0, color, edge)
+					_dots(on, at.x + part.x, at.x + part.y, y + text.get_line_ascent(i) + maxf(4.0, text.get_line_descent(i)), color, edge)
 		y += text.get_line_size(i).y + text.line_spacing
 
 
 static func _dots(on: CanvasItem, from: float, to: float, y: float, color: Color, edge: Color) -> void:
 	if edge.a > 0.0:
-		on.draw_line(Vector2(from - 1.0, y), Vector2(to + 1.0, y), edge, 4.0)
-	on.draw_dashed_line(Vector2(from, y), Vector2(to, y), color, 2.0, 2.2)
+		on.draw_line(Vector2(from - 1.0, y), Vector2(to + 1.0, y), edge, 3.5)
+	on.draw_dashed_line(Vector2(from, y), Vector2(to, y), color, 1.5, 2.2)

@@ -22,6 +22,21 @@ func introduce(thing: Dictionary) -> void:
 		game._called = {"uid": int(thing.uid), "left": Hands.WARM, "does": game.words.hints.touch_to % game.words.touches[thing.id]}
 
 
+## Its name, and under it that it can be held, until somebody has held something and seen the buttons that brings.
+func says_hold(thing: Dictionary) -> void:
+	_call(thing)
+	if game._called.get("uid") != int(thing.uid) or game.sim.seen(Arrange.HELD):
+		return
+	var said: Dictionary = game.words.hints
+	if not thing.has("stage"):
+		if game.arrange.ready():
+			game._called.merge({"left": Hands.WARM, "does": said.hold_thing}, true)
+		return
+	var offers: Array = game.arrange.for_plant(thing).map(func(o: Array) -> String: return o[0])
+	if not offers.is_empty():
+		game._called.does = said.hold_both if "pick" in offers and "dig" in offers else said.hold_pick if "pick" in offers else said.hold_dig
+
+
 ## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
 func thing_to_walk_on(thing: Dictionary) -> bool:
 	return game.content.is_ground(thing.id) or game.content.layer_of(thing.id) == Content.RIM and not Inner.is_wall(thing.id)

@@ -75,7 +75,7 @@ func by_touch() -> void:
 	ripe("pigface", Vector2i(4, 2))
 	main.home.refresh()
 	await wait(0.3)
-	main.arrange.ask_plant(sim.plant_at(Vector2i(4, 2)))
+	main.arrange.held(sim.plant_at(Vector2i(4, 2)))
 	await wait(0.6)
 	var kinds: Array = main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)
 	check("feed" in kinds, "a plant offers to be fed: %s" % [kinds])

@@ -23,7 +23,7 @@
  "bath_night": "The birds are asleep. The water is all yours.",
  "heap_some": "{n} more make a barrow of dark soil.",
  "heap_one": "One more makes a barrow of dark soil.",
- "heap_ready": "That's a barrow of dark soil. Touch a plant and choose Feed, or touch the heap to spread it.",
+ "heap_ready": "That's a barrow of dark soil. Hold a plant, let go, then Feed. Or touch the heap to spread it.",
  "heap_full": "The heap can't hold any more. Its soil is ready for the plants.",
  "heap_none": "Whatever you've picked can go on the heap. There's nothing picked just now.",
  "heap_no_plants": "The soil keeps. Every plant here has some already.",

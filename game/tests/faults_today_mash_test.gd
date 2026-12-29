@@ -35,6 +35,13 @@ func choose(kind: String, id: String) -> void:
 
 
 func press(what: String) -> void:
+	if main.satchel.tucked.has(what):  # On the card behind Details.
+		var says: String = main.satchel.tucked[what]
+		await press("details")
+		await wait(0.8)
+		await tap_at(main.hud._sheet.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == says)[0].get_global_rect().get_center())
+		await wait(0.2)
+		return
 	check(cloth()._buttons().has(what), "there is a button for %s" % what)
 	if cloth()._buttons().has(what):
 		await tap_at(cloth().position + cloth()._buttons()[what].get_center())

@@ -92,7 +92,68 @@ func case_a_touch_on_the_line_opens_the_page() -> void:
 	check(main.nipper._goal_tile() == goal, "now he points it out")
 
 
+## Most hints stand in the list from the start. Only one that would be the answer waits until it is asked for, and what a crab
+## is waiting for is no secret at all.
+func case_what_the_list_says_from_the_start() -> void:
+	await at_the_pool()
+	for id: String in ["jetty", "hope_stargazer"]:
+		main.nipper._helped.clear()
+		var idea := {"id": id, "at": "player", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
+		var open: bool = id == "hope_stargazer"
+		main.hopes.open_list({"id": HopePage.NOW, "idea": idea, "title": main.words.guide[id].goal, "place": "green_pool", "who": "", "kind": "make", "note": "", "steps": [], "when": 0.0, "pin": "", "done": false})
+		await wait(0.4)
+		check(page_says(main.words.guide[id].plain if open else main.words.guide[id].stuck), "%s: it is there at once" % id)
+		check(button(main.words.quest.hint) == null and (button(main.words.quest.how) == null) == open, "%s: no hint to ask for" % id)
+		await picture("start_" + id)
+		main.crabs.close_book()
+		await wait(0.4)
+
+
 ## Somebody who gets nowhere has a hint after some minutes, and later he goes and stands by it.
+## The old rack and the plough at Long Sand were on the list one day, from nobody.
+func case_somebody_begins_a_quest() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 5
+		s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return not what.get_slice(":", 1) in ["rack", "field"] and what not in ["rack_up", "ploughed", "sown_row"])
+		s.steps_seen.append("got")
+		s.unfold = {"walks": 0, "last_utc": null, "known": {"rack": {"t": 1.0}, "field": {"t": 1.0}}}
+		s.erase("rack")
+		s.erase("fields")
+		s.people["holiday"] = {"talks": 2, "gifts": 0}
+		s.places["river_mouth"] = {"spots": [], "visits": 1, "refills_utc": 0.0}
+		s.erase("folk")
+		s.get("favours", {}).get("told", {}).erase("m_rack")
+		s.get("favours", {}).get("told", {}).erase("m_plough"))
+	var of := func(id: String) -> Dictionary:
+		var them := Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == id)
+		return {} if them.is_empty() else them[0]
+	var idea := func(id: String) -> bool: return Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == id)
+	check(of.call("rack").is_empty() and of.call("field").is_empty() and not idea.call("rack"), "neither is there before anybody has spoken of it")
+	var here := Folk.guests_at(sim, "long_sand")
+	check(Folk.has_news(sim, "holiday", "long_sand") and Folk._worth(sim, "holiday", "long_sand") == 2 and ("holiday" in here or not Scenes.brings(sim, "long_sand", ["holiday"]).has("holiday") and here.size() > 0), "Mr Dace has something to say, and comes before others who only have news: %s" % [here])
+	for id: String in ["field", "rack"]:
+		var says := Folk.next(sim, "holiday")
+		check(says.kind == "moment" and Folk.moments()[says.id].get("starts", "") == id, "he speaks of the %s: %s" % [id, says])
+		Folk.heard(sim, "holiday", says, main.clock.now())
+		var task: Dictionary = of.call(id)
+		check(task.get("who", "") == "folk:holiday" and Quests.face(sim, task) == "folk:holiday" and "Mr Dace" in task.note and Quests.from_whom(sim, task) == "Mr Dace", "and it is his from then on: %s" % [task])
+	check(int(Folk.of(sim).today.get("moment holiday", 0)) == 0, "his own story doesn't wait for it")
+	main.hopes.open_list(of.call("rack"))
+	await wait(1.0)
+	main.hopes.page.unroll("rack")
+	await wait(1.5)
+	check(page_says("From Mr Dace"), "the page says whose it is")
+	await picture("rack_from")
+	main.hud.close()
+	await wait(0.5)
+	Folk.of(sim)
+	sim.state.favours.told.erase("m_rack")
+	sim.state.steps_seen = sim.state.steps_seen.filter(func(what: String) -> bool: return not what.ends_with(":rack"))
+	check(of.call("rack").is_empty(), "not said, not there")
+	Tasks.found(sim, "rack")
+	check(of.call("rack").get("who", "x") == "" and idea.call("rack") == Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "rack"), "whoever touches the old posts first has it from nobody")
+
+
 func case_help_comes_after_some_minutes() -> void:
 	await at_the_pool()
 	take("fern")

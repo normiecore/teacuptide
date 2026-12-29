@@ -95,7 +95,7 @@ func _which() -> String:
 
 ## Whether something is being arranged, so that the whole room has to be seen.
 func _arranges() -> bool:
-	if game.build.on or game.hands.busy() or game.rooms.moving_stairs or game.arrange._moving >= 0 or game.on_walls.wants_low():
+	if game.build.on or game.hands.busy() or game.rooms.moving_stairs or game.on_walls.wants_low():
 		return true
 	return _arranging > 0.0 and game.arrange._out > 0.1 and not game.arrange.tokens.is_empty()  # Its buttons don't slide away from under a thumb.
 

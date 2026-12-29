@@ -40,7 +40,7 @@ func about() -> Array:
 	for id: String in Named.all():
 		var there := node_of(id)
 		if there:
-			out.append({"node": there, "new": manner(id) == "news", "touch": talk.bind(id, there)})
+			out.append({"node": there, "new": manner(id) == "news", "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
 	return out
 
 
