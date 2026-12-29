@@ -1,5 +1,5 @@
 {
- "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'passing' is news that nobody tells once it is settled. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
+ "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'passing' is news that nobody tells once it is settled. 'at' is the one beach where it can be told. 'starts' is the quest it begins (core/tasks.gd), which isn't on the list before, and it never takes the place of somebody's story. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
  "people": {
   "keyholder": {"name": "Edie", "at": "hill_town", "after": [{"seen": "hill_post"}], "first": ["Nine houses, nine keys, nobody in. Have a look if you like, and then you can go down."], "enough": ["That's all I've got.", "Right. I've a door to see to.", "It's the same way down as up."]},
   "roofer": {"name": "Gus the roofer", "at": "hill_town", "after": [{"heard": "m_edie_roof"}], "first": ["Forty slates. On my back. Up that.", ": Gus looks at the roof, and then at the slates.", "You show me where it's coming in, then. Nobody will show me where it's coming in."], "enough": ["I'm going up again.", "Mind the slates.", "It's sound. That's what's wrong with it."]},
@@ -90,6 +90,14 @@
   }
  },
  "moments": [
+  {"id": "m_plough", "starts": "field", "passing": true, "who": "holiday", "after": [{"part": "field"}, {"not": [{"seen": "ploughed"}]}, {"not": [{"seen": "sown_row"}]}], "at": "long_sand", "say": [
+   "I tried the plough first, for sitting on. It's over past the palms, if anybody wants it.",
+   "You'd get whole rows out of it, they tell me. I stuck with the chair."
+  ]},
+  {"id": "m_rack", "starts": "rack", "passing": true, "who": "holiday", "after": [{"part": "rack"}, {"not": [{"seen": "rack_up"}]}], "at": "long_sand", "say": [
+   "There were posts along here that caught wood off the tide. I watched them go over. It took all week.",
+   "If somebody put them up again, the wood would come in by itself. I could watch that."
+  ]},
   {"id": "m_page_four", "who": "holiday", "after": [{"told": "r_dace"}, {"told": "r_maud"}, {"heard": "norris:told"}], "say": [
    "I heard about that Norris. It must have been a weight, and everybody being so nice about it.",
    ": He folds the newspaper up small, and then smaller.",

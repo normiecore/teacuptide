@@ -460,6 +460,7 @@ func _task(task: Dictionary) -> Control:
 		pass  # It stands under it.
 	elif not next.is_empty() and next.text != title:
 		small = _elsewhere(task, next.text)
+	var from := Quests.from_whom(game.sim, task) if open and not task.done else ""
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
@@ -484,6 +485,8 @@ func _task(task: Dictionary) -> Control:
 	if task.done:
 		_cross_out(called)
 	both.add_child(called)
+	if from != "" and not from in title:
+		both.add_child(_words(game.words.quest.from.format({"who": from}), 16, Cloth.SOFT, false))
 	if small != "":
 		both.add_child(_words(small, 16, Cloth.SOFT, false))
 	if not open and not task.done and puzzle == "" and int(next.get("need", 0)) > 1 and int(next.have) > 0:
@@ -558,8 +561,8 @@ func _steps(task: Dictionary) -> Control:
 	var way := _way(task)
 	if way.says != "":
 		column.add_child(_words(way.says, 16, Cloth.SOFT, false))
-	if puzzle != "" and game.nipper.help_with(puzzle) < Quests.Help.TOLD:
-		column.add_child(_go(game.words.quest.hint if game.nipper.help_with(puzzle) == Quests.Help.NONE else game.words.quest.how, _ask.bind(puzzle), false))
+	if puzzle != "" and _help(puzzle) < Quests.Help.TOLD:
+		column.add_child(_go(game.words.quest.hint if _help(puzzle) == Quests.Help.NONE else game.words.quest.how, _ask.bind(puzzle), false))
 	if way.answer != "":
 		column.add_child(_go(way.answer, way.go, way.get("main", true)))
 	var about := _what_is(task)
@@ -610,15 +613,26 @@ func _why(text: String) -> Label:
 func _add_puzzle(column: Control, id: String, idea: Dictionary) -> void:
 	var game: Node = play.game
 	var lines := Quests.about(game.words, id)
-	var help: int = game.nipper.help_with(id)
+	var help := _help(id)
+	var given := Quests.from_the_start(game.words, id)
 	if lines.why != "":
 		column.add_child(_why(game.nipper._fill(lines.why, idea)))
 	for line: String in Tasks.story_of(game.sim, id).get("did", []):
 		column.add_child(_marked(true, _words(line, 17, Color(CREAM, 0.80), false)))
-	if help >= Quests.Help.HINT:
+	if given == Quests.Help.TOLD:
+		column.add_child(_marked(false, _words(game.nipper._fill(lines.plain, idea), 19, CREAM, false)))
+		return
+	if given == Quests.Help.HINT:
+		column.add_child(_words(game.nipper._fill(lines.stuck, idea), 18, Color(CREAM, 0.92), false))
+	elif help >= Quests.Help.HINT:
 		_add_help(column, game.words.quest.stuck, lines.stuck, idea)
 	if help == Quests.Help.TOLD:
 		_add_help(column, "", lines.plain, idea)
+
+
+## How far somebody has been helped with it, counting what the list says to everybody.
+func _help(id: String) -> int:
+	return maxi(play.game.nipper.help_with(id), Quests.from_the_start(play.game.words, id))
 
 
 ## Set apart from the rest in a well of its own, so that what has just been asked for is seen at once.
@@ -638,7 +652,7 @@ func _add_help(column: Control, title: String, line: String, idea: Dictionary) -
 
 func _ask(id: String) -> void:
 	var nipper: Nipper = play.game.nipper
-	nipper.help(id, Quests.Help.HINT if nipper.help_with(id) == Quests.Help.NONE else Quests.Help.TOLD)
+	nipper.help(id, Quests.Help.HINT if _help(id) == Quests.Help.NONE else Quests.Help.TOLD)
 	_lay(false)
 	_bring_up.call_deferred()
 

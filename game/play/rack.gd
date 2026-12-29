@@ -95,6 +95,7 @@ func tap(at: Vector2) -> bool:
 func _use_rack() -> void:
 	var sim: Sim = game.sim
 	Unfold.met_alone(sim, "rack", game.clock.now())
+	Tasks.found(sim, "rack")
 	game.nipper.knows("rack")
 	if Rack.is_up(sim):
 		_take()

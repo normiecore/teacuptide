@@ -567,6 +567,12 @@ func go_to_it(key: String) -> void:
 	ask(true, true)
 
 
+## The hint for what is at hand, or what it takes where that is no secret.
+func _hint() -> String:
+	var lines: Dictionary = game.words.guide[idea.id]
+	return lines.plain if lines.get("open", false) else lines.stuck
+
+
 ## Somebody has got no further with it for some minutes.
 func _look_in_on_quest() -> void:
 	if _looked_in >= PUZZLED.size() or _still < PUZZLED[_looked_in] or _calm < 0.9 or not _queue.is_empty() or _told == 0:
@@ -576,7 +582,7 @@ func _look_in_on_quest() -> void:
 			return
 		help(idea.id, Quests.Help.HINT)
 		_hop_up()
-		_say_unasked(game.words.guide[idea.id].stuck)
+		_say_unasked(_hint())
 	elif help_with(idea.id) == Quests.Help.HINT:
 		help(idea.id, Quests.Help.SHOWN)
 		_move_in = 0.0
@@ -1050,11 +1056,11 @@ func ask(line := false, chosen := false) -> void:
 		return
 	var lines: Dictionary = game.words.guide[idea.id]
 	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
-	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
+	var words: String = _hint() if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
 	if Quests.is_one(game.words, idea.id):
 		if help_with(idea.id) == Quests.Help.TOLD:
 			words = lines.plain
-		elif words == lines.stuck:
+		elif words == _hint():
 			help(idea.id, Quests.Help.HINT)
 	if not line:
 		words = _from_here(words)

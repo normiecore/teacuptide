@@ -114,6 +114,7 @@ func tap(at: Vector2) -> bool:
 func _use_plough(place: String, _which: String) -> void:
 	var sim: Sim = game.sim
 	Unfold.met_alone(sim, "field", game.clock.now())
+	Tasks.found(sim, "field")
 	game.nipper.knows("field")
 	if Fields.has_plough(sim):
 		_plough(place)

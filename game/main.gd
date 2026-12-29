@@ -1628,7 +1628,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
-		islanders.talk("bartle", "home")
+		known.seek.up_to(home.bartle, islanders.talk.bind("bartle", "home"))
 		return
 	if thing.get("id") == Friends.BLANKET:
 		_call(thing)
