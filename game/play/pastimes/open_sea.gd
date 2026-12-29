@@ -45,7 +45,7 @@ var _slid := 0.0
 
 ## Whether it can be begun now.
 func is_open() -> bool:
-	return Fishing.has(game.sim, "strong") and Guide.cup_is_out(game.sim) and game.shore == null and game.mode in [game.Mode.HOME, game.Mode.PASTIME] and game.crab_is_moving() and not game.together.in_company()
+	return Fishing.has(game.sim, "strong") and Guide.cup_is_out(game.sim) and game.shore == null and game.mode in [game.Mode.HOME, game.Mode.PASTIME] and game.crab_is_moving()
 
 
 func _make() -> void:

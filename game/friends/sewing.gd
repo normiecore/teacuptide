@@ -117,7 +117,7 @@ func sits_on(id: String) -> Dictionary:
 			at = game.walker.tile
 	elif visit.company.people.has(id):
 		var g: Company.Guest = visit.company.people[id]
-		if not g.beach and (g.seated or g.down) and g.stance.get("a", "") in SITS:
+		if g.place != Together.BEACH and not g.between and (g.seated or g.down) and g.stance.get("a", "") in SITS:
 			at = g.goal if g.down else g.walker.tile
 	if at.x > -99:
 		for item: Dictionary in _unfinished():

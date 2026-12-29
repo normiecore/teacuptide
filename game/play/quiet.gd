@@ -138,6 +138,12 @@ func step(dt: float) -> void:
 		_keep_awake(away)
 
 
+## At a friend's nobody drifts off, but the few quiet things that can be done there keep the way out of them as clear.
+func step_away(dt: float) -> void:
+	_goal_gone = move_toward(_goal_gone, float(game.pastimes.is_on()), dt / 0.6)
+	game.hud.set_rest(0.0, _goal_gone)
+
+
 ## Where the player is, as far as resting goes: seat, front, crab, shore, stand, or "" where nobody rests.
 func _place() -> String:
 	var seated: bool = game.walker.is_seated()
