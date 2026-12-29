@@ -134,7 +134,7 @@ static func _quince(g: MeshKit, f: MeshKit, k: float) -> void:
 	var clumps := []
 	for i in 5:
 		var a := i * TAU / 5.0 + 0.3
-		var at := Vector3(cos(a) * 0.36, 1.18 + 0.11 * (i % 2), sin(a) * 0.34) if i < 4 else Vector3(0.02, 1.48, 0.0)
+		var at := Vector3(cos(a) * 0.36, 1.18 + 0.11 * (i % 2), sin(a) * 0.27) if i < 4 else Vector3(0.02, 1.48, 0.0)
 		g.tube([fork * k, fork.lerp(at, 0.55) * k + Vector3(0, 0.03, 0) * k, at * k], [0.05 * k, 0.034 * k, 0.018 * k], bark, 5, 3)
 		clumps.append(at)
 	g.sway = 0.02
@@ -150,7 +150,7 @@ static func _quince(g: MeshKit, f: MeshKit, k: float) -> void:
 	f.sway = 0.02
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.6
-		var at := Vector3(cos(a) * 0.45, 1.03 + 0.10 * (i % 3), sin(a) * 0.43)
+		var at := Vector3(cos(a) * 0.45, 1.03 + 0.10 * (i % 3), sin(a) * 0.38)
 		var c := Color("f0cc4a").lerp(Color("cfc558"), 0.5 * float(i % 2))
 		f.ball(at, Vector3(0.076, 0.080, 0.074), c, 9, 7, 0.07)
 		f.ball(at + Vector3(0.006, 0.076, 0), Vector3(0.026, 0.026, 0.026), c.darkened(0.12), 6, 4)

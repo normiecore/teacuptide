@@ -407,7 +407,7 @@ func case_a_floor_above_is_drawn_and_lived_on() -> void:
 	await tap_at(above(HALL[0], 1.4))
 	await until(func() -> bool: return House.is_up(main.walker.tile) and not main.walker.is_walking(), "a touch on the room upstairs goes there", 14.0)
 	await wait(0.4)
-	check(absf(main.person.position.y - Home.TOP.above_terrace_1) < 0.05, "and stands on its floor: %.2f" % main.person.position.y)
+	check(absf(main.person.position.y - main.home.height_of("above_terrace_1")) < 0.05, "and stands on its floor: %.2f" % main.person.position.y)
 	groups = main.home.houses._groups.values()
 	check(groups.all(func(g: Dictionary) -> bool: return g.roof.visible != g.up), "upstairs is open, downstairs is shut")
 	var spot: Vector2i = House.up([HALL[1], HALL[2], HALL[3]].filter(func(t: Vector2i) -> bool: return not House.is_stair(sim, t) and House.up(t) != main.walker.tile)[0])
@@ -416,7 +416,7 @@ func case_a_floor_above_is_drawn_and_lived_on() -> void:
 	lantern.tile = [spot.x, spot.y]
 	main.home.refresh()
 	await wait(0.3)
-	check(main.home.things[int(lantern.uid)].visible and absf(main.home.things[int(lantern.uid)].position.y - Home.TOP.above_terrace_1) < 0.01, "it stands upstairs")
+	check(main.home.things[int(lantern.uid)].visible and absf(main.home.things[int(lantern.uid)].position.y - main.home.height_of("above_terrace_1")) < 0.01, "it stands upstairs")
 	var from: Vector2 = main.view.unproject_position(main.home.things[int(lantern.uid)].global_position + Vector3(0, 0.3, 0))
 	touch(from, true)
 	await wait(1.0)
@@ -450,7 +450,7 @@ func case_nobody_hangs_in_the_air() -> void:
 		await tap_at(above(t))
 	await wait(2.5)
 	check(House.floors(sim).is_empty(), "the floor is gone: %s" % [House.floors(sim).keys()])
-	check(sim.terrace_of(main.walker.tile) != "" and absf(main.person.position.y - Home.TOP.terrace_1) < 0.05, "and they stand on the ground: %s %.2f" % [main.walker.tile, main.person.position.y])
+	check(sim.terrace_of(main.walker.tile) != "" and absf(main.person.position.y - main.home.height_of("terrace_1")) < 0.05, "and they stand on the ground: %s %.2f" % [main.walker.tile, main.person.position.y])
 
 
 ## A minute with somebody going up and down: everybody else stays downstairs, and nobody goes from floor to floor but by the stairs.

@@ -66,7 +66,7 @@ func _say(which: String, id: String, more := "") -> void:
 
 func middle(id: String) -> Vector3:
 	var r: Rect2i = Content.TERRACE_RECTS[id]
-	return game.home.to_global((Home.at(r.position, id) + Home.at(r.end - Vector2i.ONE, id)) * 0.5)
+	return game.home.to_global((Home.at(r.position, game.home.height_of(id)) + Home.at(r.end - Vector2i.ONE, game.home.height_of(id))) * 0.5)
 
 
 ## Somebody walks to the edge of it, and it is laid from there.

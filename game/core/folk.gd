@@ -142,6 +142,8 @@ static func is_home(sim: Sim, who: String) -> bool:
 static func usual_place(sim: Sim, who: String) -> String:
 	if who == "nell":
 		return Cove.nell_place(sim)
+	if who == "bartle" and FerryHouse.meets(sim):
+		return "river_mouth"
 	if is_aboard(sim, who) or caller(sim) == who:
 		return ""
 	if is_up(sim, who):
@@ -222,8 +224,11 @@ static func is_far(sim: Sim, who: String) -> bool:
 	return sim.state.crab.place == FarSand.BESIDE and who in of(sim).about.get(FarSand.PLACE, []) and who in of(sim).about.get(FarSand.BESIDE, [])
 
 
-## Only somebody who is known and has nothing new to say, so that nobody has to be looked for out there.
+## Only somebody who is known and has nothing new to say, so that nobody has to be looked for out there. Mr Dace is always on
+## his deck, once he has one.
 static func _goes_far(sim: Sim, who: String) -> bool:
+	if who == "holiday" and Deck.is_up(sim):
+		return true
 	if not is_known(sim, who) or has_news(sim, who, FarSand.BESIDE):
 		return false
 	match who:
@@ -378,6 +383,9 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 			_say(sim, what.id)
 			if what.kind == "line" and what.has("say"):
 				SeaFinds.heard(sim, who, what.say[0])
+				for line: Variant in _data.lines.get(who, []):
+					if line is Dictionary and _name(who, line) == what.id:
+						Inklings.heard(sim, line)
 	return {}
 
 

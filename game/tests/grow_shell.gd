@@ -40,7 +40,7 @@ static func _ground(stage: int) -> Array:
 	var out := []
 	for id: String in open:
 		for r: Rect2i in [Content.TERRACE_RECTS[id]] + Content.LAND_RECTS.get(id, []):
-			out.append([Rect2(r.position.x - 3.3, r.position.y - 6.0 + Home.FRONT, r.size.x, r.size.y).grow(BESIDE), Home.TOP[id] - UNDER])
+			out.append([Rect2(r.position.x - 3.3, r.position.y - 6.0 + Home.FRONT, r.size.x, r.size.y).grow(BESIDE), Shell.FIRST[id] - UNDER])
 	return out
 
 

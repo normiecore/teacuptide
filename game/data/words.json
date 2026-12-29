@@ -168,12 +168,15 @@
   "house_above": "There is a floor on top of that. Take it down first.",
   "house_under": "A floor above needs a room under it.",
   "house_full": "Something stands on it. Move that first.",
-  "build_how": {"Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
+  "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a band, wide or thin, then touch a colour for it.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw on the ground for a roof on posts. Over a room, it changes the roof."},
   "house_only": "That's the only way in, so it stays open. Make a door somewhere else first.",
   "house_across": "Something stands across there, so it stays open. Move that first.",
   "house_door_moved": "There's always a way in, so the door is on another side now. You can move it.",
   "house_side": "Touch the wall you want to change.",
+  "shell_fixed": "The ladder comes up here, so this part stays where it is.",
+  "shell_top": "That's as high as this part goes.",
+  "shell_bottom": "That's as low as this part goes.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back.",
   "bed_here": "That would grow down here. Touch an empty bed and it can go in.",
@@ -318,6 +321,7 @@
    "glass_float": ["A glass float, tied on tight. It keeps the rope out of the water."],
    "old_boat": ["An old boat, on its side. It's been here long enough for the sand to move in.", "There's a pale patch on the back, where a name was."],
    "post": ["Five posts in a row. They used to hold something up."],
+   "rack": ["Driftwood catches on this when the tide's in."],
    "signpost": ["A signpost with four arms, and nothing written on any of them.", "Everybody here knows the way. It doesn't seem to have come up."],
    "great_fig": ["A fig, very old. It has let down roots like curtains.", "There's room for a whole family between these roots."],
    "stone_seat": ["Flat stones in a ring, all worn in the middle by people sitting."],
@@ -548,6 +552,7 @@
   "dunes_home": {"goal": "The old fence has fallen down in one place", "from": "Long Sand", "why": "", "say": "There's a gap in the old fence at the back of this beach. I've never been through it.", "stuck": "The gap is at the back of the beach.", "plain": "Touch the shore, then the sand past the gap.", "go": "Go and look"},
   "beds": {"goal": "Stop the wind taking the dunes", "say": "The sand moves a little every night. Roots would hold it, and somebody dug beds here once. Touch one.", "stuck": "This bed, here, with the trowel in it. Touch it, then touch a seed."},
   "middle": {"goal": "Follow the path out of the dunes", "from": "The Dunes", "why": "It's worn smooth, so it gets used.", "say": "The sand goes on up between the hills, at the back here.", "stuck": "The path is the smooth part.", "plain": "Touch the ground further up, between the hills.", "go": "Follow the path"},
+  "rack": {"goal": "We could always use more wood", "from": "Long Sand", "why": "", "say": "See those old posts, all leaning one way? That was a wood rack. The tide did the carrying.", "stuck": "The old rack's at the edge of the water. Touch the posts."},
   "field": {"goal": "Find a use for the old plough", "say": "There's an old plough past the leaning palms, lying where somebody stopped. We could grow whole rows of things out there.", "stuck": "The plough's here, at the far end of the beach. Touch it."},
   "creek": {"goal": "Find the dunes some water", "from": "The Dunes", "why": "What you planted has held, and it only gets rain.", "say": "It's sheltered down here now. It could do with a drink.", "stuck": "There's water at the back, and a gate in front of it.", "plain": "Touch the little gate at the top of the steps."},
   "beds_back": {"goal": "Stop the wind taking the dunes", "say": "We've something that would hold on in the dunes. Touch the sand past the gap in the old fence.", "stuck": "The gap in the fence is here, at the back of the beach. Touch the sand past it. There are beds dug there to plant in."},
@@ -960,7 +965,21 @@
   "take": "Take it home",
   "leave": "Leave it here for now",
   "got": "Ferry bucket",
-  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well."
+  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well.",
+  "waits": {
+   "first": ["You'd never know from the sand.", ": He looks for somewhere to sit. There's rope on the crate.", "It would do very nicely for waiting in. It's only short of a seat."],
+   "back": ["I've had another look round. It's still standing room only."],
+   "stands": ["I'll stand. The cases are outside, or I'd offer you one."],
+   "sits": [": He leaves room at the other end.", "You can see right up from here. What's at the top?"],
+   "content": ["I might stop a while. I've got a sandwich in the hat."],
+   "looks": "%s looks in. Bartle moves up.",
+   "after": "There are crumbs on the bench.",
+   "make": "Make a bench: {cost}",
+   "put": "Put your bench in here",
+   "move": "Move the bench",
+   "short": "You haven't enough wood with you. There's some on the beach.",
+   "short_or": "A bench takes {cost}, or {or}. There's wood on the beach."
+  }
  },
  "bath": {
   "first": "A bath house. Somebody has left the big one warm. There's a tap over the small one.",
@@ -1093,6 +1112,7 @@
   "way_out": "Go outside"
  },
  "touches": {
+  "hoop_chair": "sit down", "painted_drawers": "change clothes", "frilled_lamp": "light it or put it out", "oval_mirror": "change clothes", "button_couch": "sit down", "shell_wardrobe": "change clothes", "letter_desk": "read what's in it",
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
   "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "pot_lamp": "light it or put it out", "coloured_window": "see another picture", "framed_painting": "look closer", "fruit_garland": "make it swing", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
@@ -1210,6 +1230,41 @@
     "chosen": "In mind now",
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "craft": "There it is, and nearly all of it is things you made.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
+  },
+"shop": {
+ "sign": "Doris's shop is through the round door. She swaps old furniture for shells, reeds and the like.",
+ "wants": "That's {n} {stuff}. You'd have {left} left with you.",
+ "choose": "What will you give Doris for the {thing}?",
+ "swap": "Swap",
+ "done": "The {thing} is in your satchel.",
+ "pressed": "The {thing} is in your satchel. Doris presses the {stuff} into her wall.",
+ "pressed_stone": "Doris presses the {stuff} into her wall.",
+ "too_few": "Doris would swap the {thing} for {n} shells or {n} reeds. You haven't that many to spare.",
+ "too_few_stone": "Doris would swap two stones for {n} shells or {n} reeds. You haven't that many to spare.",
+ "at_home": "Doris would swap the {thing} for {n} {stuff}. You've enough, but not all of it is with you.",
+ "at_home_stone": "Doris would swap two stones for {n} {stuff}. You've enough, but not all of it is with you.",
+ "choose_stone": "What will you give Doris for two stones?",
+ "wet": "Doris's wall has to dry before she presses any more in. She'll swap again the next time you come ashore.",
+ "drawn": "Doris has drawn out how to make the {thing}. It's under Make.",
+ "drawn_more": "Doris has drawn out how to make the {thing}. They're under Make."
+},
+  "rack": {
+    "old": "Driftwood catches on these old posts when the tide's in.",
+    "broken": "This old rack caught driftwood on the tide. Mending it wants %s.",
+    "can_put_up": "This old rack caught driftwood on the tide. There's enough here to mend it.",
+    "put_up": "Put it up",
+    "up": "Two pieces of driftwood. More comes with every tide, and when {crab} has been for a walk.",
+    "empty": "It's empty. The next tide brings more.",
+    "widen": "Make it wider",
+    "widen_wants": "It would catch more if it were wider. That wants %s.",
+    "wide": "The rack holds eight pieces of driftwood now, and fills faster.",
+    "offers": "{name} is at the wood rack, holding up a stick. Touch {name} to let it mind the rack.",
+    "minds": "{name} minds the rack now. It'll catch more.",
+    "minds_2": "{name} knows where the wood comes in now. The rack fills faster.",
+    "minds_3": "{name} will bring the wood home now, when the rack's full and we're short.",
+    "deck_wants": "Mr Dace's deck still wants %s.",
+    "deck_give": "Put in %s",
+    "deck_up": "That's above the highest tide."
   },
   "fields": {
    "broken": "An old plough, lying where somebody stopped. It wants %s, and then it would turn a whole row for us.",
@@ -1471,6 +1526,7 @@
      "clean": "Rub it clean at the workbench",
      "mend": "Mend the {thing}"
     },
+    "rack": {"title": "We could always use more wood", "why": "There's an old rack on Long Sand that used to catch it.", "up": "Put the wood rack up again", "crab": "Let one of the crabs mind it", "wide": "Make the rack wider"},
     "fields": {
      "title": "Find a use for the old plough",
       "why": "The crab's back is getting full. There's room out here for whole rows.",

@@ -15,6 +15,13 @@ const HOME := {"baker": [Vector2i(3, 7), 0.4], "choir_low": [Vector2i(4, 9), 0.5
 const HOUSES := [[Vector2i(2, 5), 0.35], [Vector2i(13, 6), -0.45], [Vector2i(14, 2), -0.3], [Vector2i(1, 1), 0.3]]  ## As Shore puts them down. The panes are where CoveModels.hut has them.
 
 
+## Mr Dace sits on his deck, once he has one. He turns round to face the sea at one point in his story.
+static func far(who: String, sim: Sim) -> Array:
+	if who == "holiday" and Deck.is_up(sim):
+		return [Deck.TILE, -0.25 if Favours.is_told(sim, "m_real_holiday") else -1.75]
+	return FAR[who]
+
+
 static func life(s: Shore, sim: Sim) -> void:
 	for who: String in s.stands.keys():  # Whoever was here before this was called again.
 		if Folk.is_aboard(sim, who):
@@ -24,7 +31,7 @@ static func life(s: Shore, sim: Sim) -> void:
 		s.people.erase(who)
 		s.stands.erase(who)
 	for who: String in Folk.guests_at(sim, s.place):
-		var at: Array = HOME[who] if s.place == "washing_cove" else FAR[who] if Folk.is_far(sim, who) else SPOT.get(s.place, [])
+		var at: Array = HOME[who] if s.place == "washing_cove" else far(who, sim) if Folk.is_far(sim, who) else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
 		if s.stands.values().has(at[0]):
@@ -35,6 +42,8 @@ static func life(s: Shore, sim: Sim) -> void:
 		s.people[who] = p
 		p.position = s.at(at[0])
 		p.rotation.y = at[1]
+		if at[0] == Deck.TILE:
+			RackView.sit(p, s.at(at[0]))
 	if s.place == "washing_cove":
 		_windows(s, sim)
 		if sim.content.places.has(Folk.TOWN):

@@ -1,0 +1,126 @@
+class_name Shell
+extends RefCounted
+## Which shell the giant crab carries, how high each piece of ground on it lies, and what colours its bands are. It was
+## found with the first. Later it moves into a larger one, once and for good, where every thing keeps its square. There the
+## player raises and lowers the ground, piece by piece.
+##
+## Everything that asks how high something at home is asks here, by the home it is in: two can be drawn at once.
+## Kept in state.shell as {"nth": 1 or 2, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
+## the ones it came with, "steps": {terrace: how many steps up or down}}.
+
+const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
+const SECOND := {"terrace_1": 9.7, "terrace_2": 10.9, "terrace_3": 12.6, "terrace_4": 16.6, "terrace_5": 13.4, "terrace_6": 13.9, "terrace_7": 10.5, "terrace_8": 10.3, "terrace_9": 17.4, "terrace_10": 15.2}
+const ELSEWHERE := 9.7  ## A floor inside a house.
+const STOREY := 2.3  ## From a floor to the one above.
+const STEP := 0.6  ## Metres that a piece of ground goes up or down at a time,
+const MOST := 2  ## and how many times each way. shell_two.py in tools/kiln/sculpts knows how far that is.
+const FIXED := "terrace_1"  ## The ladder, the eyes and the claw all need it where it is.
+## Where steps are cut from one piece of ground to the next, as [a square on one, the square beside it on the other]. They
+## show where there is something to climb.
+const WAYS := [[Vector2i(5, 0), Vector2i(5, -1)], [Vector2i(3, -4), Vector2i(3, -5)], [Vector2i(-2, -8), Vector2i(-3, -8)],
+	[Vector2i(-5, -10), Vector2i(-5, -11)], [Vector2i(-4, -13), Vector2i(-3, -13)], [Vector2i(8, -12), Vector2i(9, -12)], [Vector2i(0, -10), Vector2i(0, -11)],
+	[Vector2i(8, -10), Vector2i(8, -11)], [Vector2i(10, -10), Vector2i(10, -11)], [Vector2i(10, -4), Vector2i(10, -5)], [Vector2i(-5, -4), Vector2i(-5, -5)]]
+const PAINTS := {"russet": "b4513f", "sea": "4f8d8c", "deep": "245f86", "coral": "dc8274", "sun": "dfa445", "plum": "6d4c79"}
+const CAME_WITH := {1: ["russet", "sea"], 2: ["sea", "deep"]}
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.get("shell") is Dictionary:
+		sim.state.shell = fresh()
+
+
+static func fresh() -> Dictionary:
+	return {"nth": 1, "moved_utc": null, "paint": [], "steps": {}}
+
+
+static func nth(state: Dictionary) -> int:
+	var it: Variant = state.get("shell")
+	return 2 if it is Dictionary and it.get("nth", 1) == 2 else 1
+
+
+## Whether it has moved into the larger one.
+static func is_second(state: Dictionary) -> bool:
+	return nth(state) == 2
+
+
+## How high a level lies, in metres above the sea: a terrace, the floor above one, or a room.
+static func top(state: Dictionary, level: String) -> float:
+	if level.begins_with("above_"):
+		return top(state, level.trim_prefix("above_")) + STOREY
+	if not is_second(state):
+		return FIRST.get(level, ELSEWHERE)
+	return SECOND.get(level, ELSEWHERE) + STEP * steps(state, level)
+
+
+## How many steps up, or down below 0, a piece of ground has gone.
+static func steps(state: Dictionary, level: String) -> int:
+	return int(state.shell.steps.get(level, 0)) if is_second(state) and state.shell.get("steps") is Dictionary else 0
+
+
+## Whether it can go this much further up (1) or down (-1).
+static func can_step(state: Dictionary, level: String, by: int) -> bool:
+	return is_second(state) and level != FIXED and level in state.home.terraces and SECOND.has(level) and absi(steps(state, level) + by) <= MOST
+
+
+static func step(sim: Sim, level: String, by: int) -> bool:
+	if not can_step(sim.state, level, by):
+		return false
+	var now := steps(sim.state, level) + by
+	if now == 0:
+		sim.state.shell.steps.erase(level)
+	else:
+		sim.state.shell.steps[level] = now
+	sim.dirty = true
+	return true
+
+
+## The two colours of its bands, by name.
+static func paint(state: Dictionary) -> Array:
+	var it: Variant = state.get("shell")
+	return it.paint if it is Dictionary and it.get("paint") is Array and it.paint.size() == 2 else CAME_WITH[nth(state)]
+
+
+static func set_paint(sim: Sim, band: int, colour: String) -> bool:
+	if not PAINTS.has(colour) or band not in [0, 1] or paint(sim.state)[band] == colour:
+		return false
+	var now := paint(sim.state).duplicate()
+	now[band] = colour
+	sim.state.shell.paint = [] if now == CAME_WITH[nth(sim.state)] else now
+	sim.dirty = true
+	return true
+
+
+## Every piece of ground there is on this shell once all of it is open.
+static func ground(state: Dictionary) -> Array:
+	return (SECOND if is_second(state) else FIRST).keys()
+
+
+## Whether two squares beside each other have steps between them.
+static func has_way(a: Vector2i, b: Vector2i) -> bool:
+	return [a, b] in WAYS or [b, a] in WAYS
+
+
+## What a picture or a plan of a home needs of it, or {} where it is as everybody's was at first.
+static func for_picture(state: Dictionary) -> Dictionary:
+	var out := tidy(state.get("shell"))
+	out.erase("moved_utc")
+	return out if out.nth == 2 or not out.paint.is_empty() else {}
+
+
+## What is wrong with it put right, and what isn't known left out. Used for saved homes, and for what comes from friends.
+static func tidy(it: Variant) -> Dictionary:
+	var out := fresh()
+	if not it is Dictionary:
+		return out
+	if (it.get("nth") is int or it.get("nth") is float) and int(it.nth) == 2:
+		out.nth = 2
+	if it.get("moved_utc") is int or it.get("moved_utc") is float:
+		out.moved_utc = maxf(0.0, float(it.moved_utc))
+	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):
+		out.paint = it.paint.duplicate()
+	if out.nth == 2 and it.get("steps") is Dictionary:
+		for level: Variant in it.steps:
+			var by: Variant = it.steps[level]
+			if level is String and level != FIXED and SECOND.has(level) and (by is int or by is float) and int(by) != 0 and is_finite(by):
+				out.steps[level] = clampi(int(by), -MOST, MOST)
+	return out

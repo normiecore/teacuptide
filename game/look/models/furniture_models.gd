@@ -52,6 +52,7 @@ const SETS := {
 	"boxes": preload("res://look/models/home/boxes.gd"),
 	"lantern": preload("res://look/models/home/lantern.gd"),
 	"hamper": preload("res://look/models/home/hamper.gd"),
+	"dug": preload("res://look/models/home/dug.gd"),
 	"finds_kept": preload("res://look/models/home/finds_kept.gd"),
 }
 

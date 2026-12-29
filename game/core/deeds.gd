@@ -26,6 +26,7 @@ extends RefCounted
 ## and {"berg": "on"} while the player stands on it.
 ## {"fished": 8} is so many fish held up, whoever they were and wherever they went next, and stays true.
 ## {"hung": 1} is so many pieces of washing out on the lines in the garden now.
+## {"inkling": "tide"} is a line whose turn has come, and stops being so once it is said (core/inklings.gd).
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at, hung.
 
 const DAY := 86400.0
@@ -36,9 +37,9 @@ const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
 	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part"]
 ## Kinds that are asked for one at a time, by name.
-const BY_NAME := ["chose", "view", "tie", "berg"]
+const BY_NAME := ["chose", "view", "tie", "berg", "inkling"]
 ## Kinds that can stop being so.
-const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung"]
+const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung", "inkling"]
 
 
 ## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
@@ -81,6 +82,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return int(answer != "" and answer == want.get("is", answer))
 	if kind in ["view", "tie"]:
 		return int(Ties.has_come(sim, kind, which))
+	if kind == "inkling":
+		return int(Inklings.may(sim, which, int(want.get("others", 0))))
 	if kind == "berg":
 		return int({"near": Berg.is_near(sim), "on": sim.on_ice, "been": Berg.has_been(sim)}.get(which, false))
 	if kind == "choice" and want.has("is"):
