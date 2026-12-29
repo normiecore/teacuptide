@@ -105,7 +105,7 @@ func case_what_was_just_put_down_is_used_by_a_touch() -> void:
 	await picture("just_built")
 	var turn := int(thing("workbench").turn)
 	await tap_at(on_it("workbench"))
-	await until(func() -> bool: return main.furniture.sets.craft.making != null, "one touch opens it")
+	await until(func() -> bool: return main.furniture.sets.craft.picking != null, "one touch opens it")
 	check(int(thing("workbench").turn) == turn, "and it stands as it stood")
 
 
@@ -118,7 +118,7 @@ func case_the_words_can_be_touched_themselves() -> void:
 		await until(func() -> bool: return main.hud._does != null and main.hud._does.visible, "it says what a touch does")
 		var words: Rect2 = main.hud._does.get_global_rect() if low else main.hud._labels[sim.content.name_of("workbench")].get_global_rect()
 		await tap_at(words.get_center())
-		await until(func() -> bool: return main.furniture.sets.craft.making != null, "a touch on the %s opens it" % ("words" if low else "name"))
+		await until(func() -> bool: return main.furniture.sets.craft.picking != null, "a touch on the %s opens it" % ("words" if low else "name"))
 
 
 ## Whatever a touch uses says so when it is put down, and whatever it doesn't has its tokens laid out by a touch.

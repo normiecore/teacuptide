@@ -4,37 +4,35 @@ extends Control
 ## each missing part is made of, and it is mended. It lies over the whole screen while somebody stands there, like Making.
 ## The thing itself and all that falls off it are in play/cleaning_stage.gd, the rules in core/sea_finds.gd.
 ##
-## On the tray, from the bottom up: while it is dirty, how many finds are whole and which comes next; once it is clean, the
-## materials for one part beside the button, and the parts over those. Then the jobs, as on every page at the bench.
+## On the tray, while it is dirty: Back, how many finds are whole and which comes next. Once it is clean it is laid out as
+## play/bench_tray.gd says, for one missing part at a time. The large button goes on to the next part, and Back to the last.
 
 signal done
-signal other(job: String)  ## Another job at the same bench.
+signal back  ## To everything that can be done here.
 signal set_out  ## The mended find is wanted out of the satchel at once.
 
 enum Now { RUB, REVEAL, MEND, SETTLE, WHOLE }
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
-const LACKS := Tray.LACKS
 const SLIP := 12.0
 const NEAR := 34.0  ## Points round the thing where a touch doesn't step back from the bench.
 const TURN := 0.010  ## Of a turn for each point a finger goes.
-const PICK := 64.0
+const ROW := 46.0  ## Height of the row that polishes it too.
 const TOLD := "rubbed"  ## Somebody who has seen this has cleaned a find before.
 const IDLE := 3.0  ## Seconds before the light shows how, the first time.
 const POLISH := "polish"
 
 var now := Now.RUB
-var row: BenchJobs
 var help := ""
 var who := ""  ## Who says it, if anybody does.
 var stage: CleaningStage
 var closing := false
-var part := ""  ## The part that is being chosen for, or POLISH.
+var part := ""  ## The part that is being chosen for.
 var made := {}  ## What it was mended into.
 var looked_in := false  ## What was locked in something has been taken out.
 var next_picture := ""  ## The key of the picture of the next special find.
-var _tabs := []
+var _parts := []  ## All that are missing.
 var _game: Node
 var _said: Dictionary
 var _gained := {}
@@ -51,10 +49,8 @@ var _safe := Vector2.ZERO
 var _font := Paper.font("Alegreya", 700)
 
 
-func _init(main: Node, jobs: BenchJobs, on: CleaningStage, safe: Vector2) -> void:
+func _init(main: Node, on: CleaningStage, safe: Vector2) -> void:
 	_game = main
-	row = jobs
-	row.open("find")
 	stage = on
 	_safe = safe
 	_said = main.content.said.workshop
@@ -67,16 +63,13 @@ func _init(main: Node, jobs: BenchJobs, on: CleaningStage, safe: Vector2) -> voi
 
 
 func _ready() -> void:
-	row.bring("find", jobs_box())
 	next_picture = SeaFinds.next_special(_game.sim)
 	if next_picture != "":
 		_paint_next(next_picture)
 
 
 func _paint_next(id: String) -> void:
-	var mesh: ArrayMesh = CleaningStage._mesh(id, FurnitureModels.SETS.finds.USUAL.get(id, {})).mesh()
-	var box := mesh.get_aabb()
-	await Thumbs.add(_game.hud.thumbs, _game.look, _game, "find:" + id, [[mesh], maxf(box.size.x, box.size.y) * 1.25, box.size.y], null)
+	await CleaningStage.paint(_game, id)
 
 
 # --- Where things are ---------------------------------------------------------------------------------------------
@@ -99,28 +92,38 @@ func _has_count() -> bool:
 	return SeaFinds.whole(_game.sim) > 0 and now != Now.MEND and now != Now.SETTLE and not _still_to_look()
 
 
-## The lowest row: the materials and the button, or the count.
+func _is_choosing() -> bool:
+	return now in [Now.MEND, Now.SETTLE] and not _is_locked()
+
+
+## The lowest row. Back is always at its left.
 func low_box() -> Rect2:
-	var high := 62.0 if _is_locked() and now >= Now.MEND else 78.0 if now in [Now.MEND, Now.SETTLE] else 62.0 if _has_count() or now == Now.WHOLE else 0.0
-	return Rect2(0, size.y - _safe.y - high, size.x, high)
+	return BenchTray.buttons(size, _safe.y)
 
 
-func parts_box() -> Rect2:
-	var high := 50.0 if now in [Now.MEND, Now.SETTLE] and not _is_locked() else 0.0
-	return Rect2(10, low_box().position.y - high, size.x - 20.0, high)
+func back_box() -> Rect2:
+	return BenchTray.back_box(low_box())
 
 
-func part_box(i: int) -> Rect2:
-	var each := minf(170.0, parts_box().size.x / _tabs.size())
-	return Rect2(parts_box().position + Vector2(each * i, 0), Vector2(each, 44.0)).grow_individual(-3, 0, -3, 0)
+func _polishes() -> bool:
+	return _is_choosing() and SeaFinds.can_polish(_game.sim) and part == _parts[-1]
 
 
-func jobs_box() -> Rect2:
-	return Rect2(10, parts_box().position.y - 8.0 - row.high(), size.x - 20.0, row.high())
+func polish_box() -> Rect2:
+	var high := ROW if _polishes() else 0.0
+	return Rect2(BenchTray.PAD, low_box().position.y - BenchTray.GAP - high, size.x - BenchTray.PAD * 2.0, high)
+
+
+func of_box() -> Rect2:
+	return Rect2(BenchTray.PAD, polish_box().position.y - (6.0 if _polishes() else 0.0) - BenchTray.cells_high(), size.x - BenchTray.PAD * 2.0, BenchTray.cells_high())
+
+
+func heading_box() -> Rect2:
+	return Rect2(BenchTray.PAD + 2.0, of_box().position.y - BenchTray.heading_high(), size.x - BenchTray.PAD * 2.0 - 4.0, BenchTray.heading_high())
 
 
 func tray_top() -> float:
-	return jobs_box().position.y - Tray.LIP - 6.0
+	return heading_box().position.y - BenchTray.LIP if _is_choosing() else low_box().position.y - Tray.LIP - 6.0
 
 
 func closer() -> Vector2:
@@ -128,32 +131,24 @@ func closer() -> Vector2:
 
 
 func _choices() -> Array:
-	if part == POLISH:
-		return SeaFinds.POLISH.keys()
 	return SeaFinds.choices(_game.sim, _about(part)) if part != "" else []
 
 
-func pick_wide() -> float:
-	return minf(PICK, (size.x - 8.0 - 118.0 - 24.0) / 4.0)
-
-
 func of_middle(i: int) -> Vector2:
-	return low_box().position + Vector2(8.0 + pick_wide() * (i + 0.5), 32.0)
+	return BenchTray.cell(i, _choices().size(), of_box()).get_center()
 
 
 func mend_box() -> Rect2:
-	if _is_locked():
-		return Rect2(size.x * 0.5 - 135.0, low_box().position.y + 4.0, 270.0, 50.0)
-	var wide := 118.0 if size.x < 385.0 else 126.0
-	return Rect2(size.x - wide - 14.0, low_box().position.y + 6.0, wide, 54.0)
+	return BenchTray.go_box(low_box())
 
 
 func set_out_box() -> Rect2:
-	return Rect2(size.x - 144.0, low_box().position.y + 4.0, 130.0, 50.0)
+	var all := mend_box()
+	return Rect2(all.end.x - 136.0, all.position.y, 136.0, all.size.y)
 
 
 func ask_middle() -> Vector2:
-	return Vector2(size.x - 38.0, low_box().position.y + 28.0)
+	return Vector2(size.x - 38.0, low_box().get_center().y)
 
 
 # --- Choosing -----------------------------------------------------------------------------------------------------
@@ -168,18 +163,11 @@ func _about(which: String) -> Dictionary:
 
 func _to_mending() -> void:
 	now = Now.MEND
-	row.clean = true
-	_tabs = SeaFinds.parts(stage.it.id).map(func(p: Dictionary) -> String: return p.part)
-	if SeaFinds.can_polish(_game.sim):
-		_tabs.append(POLISH)
-	if _tabs.is_empty():
-		help = SeaFinds.all()[stage.it.id].clean
-		who = "Nipper"
-		return
-	var open := _tabs.filter(func(p: String) -> bool: return p != POLISH and not stage.it.look.has(p))
+	_parts = SeaFinds.parts(stage.it.id).map(func(p: Dictionary) -> String: return p.part)
 	help = SeaFinds.all()[stage.it.id].clean
 	who = "Nipper"
-	_show(open[0] if open.size() else _tabs[0])
+	if not _parts.is_empty():
+		_show(_open_part() if _open_part() != "" else _parts[-1])
 
 
 func _show(which: String) -> void:
@@ -189,18 +177,24 @@ func _show(which: String) -> void:
 
 
 func _part_name(which: String) -> String:
-	return _said.polish if which == POLISH else _about(which).name
+	return _about(which).name
+
+
+## The one after this, or "" on the last.
+func _next_part() -> String:
+	var i := _parts.find(part) + 1
+	return _parts[i] if i > 0 and i < _parts.size() else ""
 
 
 ## How many of a material are left for this part, when the others have had theirs.
-func _left_for(material: String) -> int:
+func _left_for(material: String, what := part) -> int:
 	var others: Dictionary = stage.it.look.duplicate()
-	others.erase(part)
+	others.erase(what)
 	return maxi(0, int(_game.sim.state.bag.materials.get(material, 0)) - int(SeaFinds.cost(stage.it.id, others).get(material, 0)))
 
 
 func _needs(material: String) -> int:
-	return int(SeaFinds.POLISH[material]) if part == POLISH else int(_about(part).of[material])
+	return int(_about(part).of[material])
 
 
 func _has_chosen(material: String) -> bool:
@@ -209,25 +203,33 @@ func _has_chosen(material: String) -> bool:
 
 ## The part nothing has been chosen for yet, or "".
 func _open_part() -> String:
-	for p: String in _tabs:
-		if p != POLISH and not stage.it.look.has(p):
+	for p: String in _parts:
+		if not stage.it.look.has(p):
 			return p
 	return ""
 
 
 func choose(material: String) -> void:
-	if part == POLISH:
-		SeaFinds.polish(_game.sim, not stage.it.look.has(POLISH))
-	else:
-		SeaFinds.choose(_game.sim, part, material)
+	SeaFinds.choose(_game.sim, part, material)
 	stage.show_part(part, true)
 	_game.sound.effect("place", 1.15 + randf() * 0.1, 0.5)
 	who = ""
-	help = _game.words.cards.stuff[material]
-	if part == POLISH and not stage.it.look.has(POLISH):
-		help = ""
-	elif _left_for(material) < _needs(material):
+	help = ""
+	if _left_for(material) < _needs(material):
 		help = _where_from(material, _needs(material) - _left_for(material))
+
+
+## Beeswax on the whole of it as well, or not after all.
+func polish() -> void:
+	SeaFinds.polish(_game.sim, not stage.it.look.has(POLISH))
+	stage.show_part(POLISH, true)
+	_game.sound.effect("place", 1.15 + randf() * 0.1, 0.5)
+	who = ""
+	help = ""
+	var wax: String = SeaFinds.POLISH.keys()[0]
+	var short: int = SeaFinds.POLISH[wax] - _left_for(wax, POLISH)
+	if stage.it.look.has(POLISH) and short > 0:
+		help = _where_from(wax, short)
 
 
 func _where_from(material: String, n: int) -> String:
@@ -240,15 +242,30 @@ func _where_from(material: String, n: int) -> String:
 func _button() -> Dictionary:
 	if _is_locked():
 		return {"says": _said.look_in if _still_to_look() else _said.open if SeaFinds.can_mend(_game.sim) or now == Now.SETTLE else _said.wants_key, "lit": now != Now.MEND or SeaFinds.can_mend(_game.sim)}
-	var open := _open_part()
-	if open != "" and open != part:
-		return {"says": _part_name(open), "lit": true, "to": open}
-	if open != "":
-		return {"says": _said.mend, "lit": false}
+	if not stage.it.look.has(part):
+		return {"says": _said.mend if _next_part() == "" else _said.next_part, "lit": false}
+	if _next_part() != "":
+		return {"says": _said.next_part, "lit": true, "to": _next_part()}
 	var lacks := SeaFinds.lacks(_game.sim, stage.it.id, stage.it.look)
 	if not lacks.is_empty():
-		return {"says": _said.more % lacks.values()[0], "lit": false, "lacks": lacks.keys()[0], "n": lacks.values()[0]}
+		var of: String = lacks.keys()[0]
+		return {"says": BenchTray.more(lacks[of], _game.words.cards.stuff[of]), "lit": false, "lacks": of, "n": lacks[of]}
+	if _open_part() != "":  # An older build could choose for the last part first.
+		return {"says": _part_name(_open_part()), "lit": true, "to": _open_part()}
 	return {"says": _said.mend, "lit": true}
+
+
+## To the part before this one, or to everything that can be done here.
+func go_back() -> void:
+	if now in [Now.REVEAL, Now.SETTLE]:
+		return
+	var i := _parts.find(part)
+	if now == Now.MEND and i > 0:
+		_show(_parts[i - 1])
+		help = ""
+		who = ""
+	else:
+		back.emit()
 
 
 func press() -> void:
@@ -259,6 +276,7 @@ func press() -> void:
 	if b.has("to"):
 		_show(b.to)
 		help = ""
+		who = ""
 		return
 	who = ""
 	if b.has("lacks"):
@@ -347,7 +365,7 @@ func _begin(at: Vector2) -> void:
 	_was = at
 	_slid = 0.0
 	_on = _what_is_at(at)
-	if _on in ["mend", "set_out", "ask"]:
+	if _on in ["back", "mend", "set_out", "ask"]:
 		_press = 1.0
 
 
@@ -360,15 +378,15 @@ func _what_is_at(at: Vector2) -> String:
 		if now == Now.RUB and stage.on_screen().grow(12.0).has_point(at):  # A stroke may begin a little beside it.
 			return "rub"
 		return "beside" if stage.on_screen().grow(NEAR).has_point(at) else "away"
-	if jobs_box().has_point(at):
-		return "jobs"
+	if back_box().grow(3).has_point(at):
+		return "back"
 	if now == Now.MEND:
-		if parts_box().has_point(at) and not _is_locked():
-			return "parts"
-		if mend_box().grow(6).has_point(at):
+		if mend_box().grow(3).has_point(at):
 			return "mend"
-		if low_box().has_point(at) and not _is_locked():
+		if _is_choosing() and of_box().has_point(at):
 			return "of"
+		if _polishes() and polish_box().has_point(at):
+			return "polish"
 	if _still_to_look() and mend_box().grow(6).has_point(at):
 		return "mend"
 	if _can_set_out():
@@ -384,9 +402,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 	if _slid < SLIP * 0.5:
 		return
 	if _from.y > tray_top():
-		if _on == "jobs" and absf(at.x - _from.x) >= absf(at.y - _from.y):
-			row.slide(by.x, jobs_box(), _from)
-		elif at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x):
+		if at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x):
 			_down = false
 			_press = 0.0
 			done.emit()
@@ -407,20 +423,14 @@ func _end(at: Vector2) -> void:
 		"rub":
 			if now == Now.RUB:
 				_rub(at, at, CleaningStage.DAB)
-		"jobs":
-			var to := row.at(at, jobs_box())
-			if to not in ["", "find"] and now not in [Now.REVEAL, Now.SETTLE]:
-				other.emit(to)
-		"parts":
-			for i in _tabs.size():
-				if part_box(i).has_point(at) and part != _tabs[i]:
-					_show(_tabs[i])
-					help = ""
+		"back": go_back()
+		"polish": polish()
 		"of":
 			var all := _choices()
-			var i := floori((at.x - 8.0) / pick_wide())
-			if i >= 0 and i < all.size():
-				choose(all[i])
+			for i in all.size():
+				if BenchTray.cell(i, all.size(), of_box()).grow(4).has_point(at):
+					choose(all[i])
+					break
 		"mend": press()
 		"set_out": set_out.emit()
 		"ask":
@@ -463,7 +473,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	row.draw(self, jobs_box(), "find", tray_top())
+	BenchTray.back(self, low_box(), _press > 0.0 and _on == "back")
 	match now:
 		Now.MEND, Now.SETTLE: _draw_choices()
 		Now.WHOLE when _still_to_look():
@@ -471,68 +481,74 @@ func _draw() -> void:
 		Now.WHOLE:
 			_draw_count()
 			if _can_set_out():
-				Tray.well(self, set_out_box(), true, _press > 0.0)
-				BenchJobs.word(self, _game.words.satchel.place, set_out_box(), 20, CREAM)
+				BenchTray.go(self, set_out_box(), _game.words.satchel.place, true, _press > 0.0 and _on == "set_out")
 		_:
 			if _has_count():
 				_draw_count()
 				var at := ask_middle()
 				draw_circle(at, 21.0, Tray.RIM, true, -1.0, true)
 				draw_circle(at, 19.0, Tray.LIT if _press == 0.0 else Tray.WELL, true, -1.0, true)
-				BenchJobs.word(self, "?", Rect2(at - Vector2(22, 22), Vector2(44, 44)), 22, CREAM)
+				BenchTray.word(self, "?", Rect2(at - Vector2(22, 22), Vector2(44, 44)), 22, CREAM)
 	Glyphs.closer(self, closer(), "down")
 	_draw_gained()
-	_draw_help()
+	BenchTray.say(self, help, tray_top(), who)
 	if now == Now.RUB and _idle > IDLE and not _game.sim.seen(TOLD):
 		_draw_how()
 
 
 func _draw_choices() -> void:
-	for i in _tabs.size():
-		var box := part_box(i)
-		Tray.well(self, box, _tabs[i] == part)
-		var made_of: Variant = stage.it.look.get(_tabs[i])
-		var picture: Texture2D = _game.hud.thumbs.get(made_of) if made_of != null else null
-		if picture:  # What it will be made of, so that one still to be chosen looks different.
-			draw_texture_rect(picture, Rect2(box.position + Vector2(5, 9), Vector2.ONE * 26.0), false)
-			box = box.grow_individual(-28, 0, 0, 0)
-		BenchJobs.word(self, _part_name(_tabs[i]), box, 18, Tray.RIM)
-	var all := [] if _is_locked() else _choices()
-	var wide := pick_wide()
-	for i in all.size():
-		var at := of_middle(i)
-		Tray.well(self, Rect2(at - Vector2(wide * 0.5 - 2.0, 31), Vector2(wide - 4.0, 70)), _has_chosen(all[i]))
-		var picture: Texture2D = _game.hud.thumbs.get(all[i])
-		if picture:
-			draw_texture_rect(picture, Rect2(at - Vector2(21, 27), Vector2.ONE * 42.0), false)
-		var needs := _needs(all[i])
-		var there := mini(_left_for(all[i]), needs)
-		var under := Rect2(at + Vector2(-wide * 0.5, 15), Vector2(wide, 20))
-		BenchJobs.word(self, "%d of %d" % [there, needs], under, 14, CREAM if there >= needs else LACKS)
-		if there < needs:
-			draw_line(Vector2(at.x - 17.0, under.end.y - 1.0), Vector2(at.x + 17.0, under.end.y - 1.0), LACKS, 1.6)
+	if not _is_locked():
+		BenchTray.heading(self, _said.make_part % _part_name(part).to_lower(), heading_box(), _said.part_of % [_parts.find(part) + 1, _parts.size()] if _parts.size() > 1 else "")
+		BenchTray.cells(self, of_box(), _choices().map(func(m: String) -> Dictionary: return {"picture": _game.hud.thumbs.get(m), "name": _game.words.cards.stuff[m], "there": _left_for(m), "needs": _needs(m), "on": _has_chosen(m)}))
+		if _polishes():
+			_draw_polish()
 	if now == Now.MEND or _is_locked():
 		_draw_button()
 
 
+func _draw_polish() -> void:
+	var box := polish_box()
+	var yes: bool = stage.it.look.has(POLISH)
+	Tray.well(self, box, yes, _down and _on == "polish")
+	var wax: String = SeaFinds.POLISH.keys()[0]
+	var picture: Texture2D = _game.hud.thumbs.get(wax)
+	if picture:
+		draw_texture_rect(picture, Rect2(box.position + Vector2(8, 6), Vector2.ONE * 34.0), false)
+	var at := Vector2(box.end.x - 24.0, box.get_center().y)
+	draw_circle(at, 12.0, Tray.RIM, true, -1.0, true)
+	draw_circle(at, 10.0, Tray.WELL, true, -1.0, true)
+	if yes:
+		draw_polyline(PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-1.5, 4), at + Vector2(5.5, -4.5)]), Tray.RIM, 2.6, true)
+	var middle := box.position.x + 48.0 + (box.size.x - 90.0) * 0.5
+	BenchTray.word(self, _said.polish, Rect2(box.position.x + 48.0, box.position.y, middle - box.position.x - 48.0, box.size.y), 17, Tray.RIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var needs: int = SeaFinds.POLISH[wax]
+	var there := mini(_left_for(wax, POLISH), needs)
+	var under := Rect2(middle, box.position.y, box.end.x - 42.0 - middle, box.size.y)
+	var says := "%d of %d %s" % [there, needs, _game.words.home.stuff_where.what[wax]]
+	if there < needs:
+		BenchTray.lack(self, says, under, 15)
+	else:
+		BenchTray.word(self, says, under, 15, Tray.RIM)
+
+
 func _draw_button() -> void:
 	var b := _button()
-	Tray.well(self, mend_box(), b.lit, _press > 0.0)
-	BenchJobs.word(self, b.says, mend_box(), 21, LACKS if b.has("lacks") else CREAM if b.lit else Color(CREAM, 0.7))
+	BenchTray.go(self, mend_box(), b.says, b.lit, _press > 0.0 and _on == "mend", b.has("lacks"))
 
 
 ## How many have been mended, and the next special one as a shadow of itself, which hasn't washed up yet.
 func _draw_count() -> void:
 	var y := low_box().position.y
-	BenchJobs.word(self, _said.whole % SeaFinds.whole(_game.sim), Rect2(14, y + 6, 88, 44), 17, Color(CREAM, 0.85))
-	if next_picture == "":
+	var x := back_box().end.x + 6.0
+	BenchTray.word(self, _said.whole % SeaFinds.whole(_game.sim), Rect2(x, y, 74, BenchTray.HIGH), 17, BenchTray.FAINT)
+	if next_picture == "" or _can_set_out():  # Then its button needs the room.
 		return
-	var at := Vector2(130, y + 28)
-	draw_circle(at, 25.0, Color("7fa9a4"), true, -1.0, true)
+	var at := Vector2(x + 104.0, y + BenchTray.HIGH * 0.5)
+	draw_circle(at, 23.0, Color("7fa9a4"), true, -1.0, true)
 	var picture: Texture2D = _game.hud.thumbs.get("find:" + next_picture)
 	if picture:
-		draw_texture_rect(picture, Rect2(at - Vector2(20, 21), Vector2.ONE * 40.0), false, Color(0.02, 0.09, 0.12))
-	BenchJobs.word(self, _said.next, Rect2(at.x + 28.0, y + 6, 96, 44), 17, Color(CREAM, 0.85))
+		draw_texture_rect(picture, Rect2(at - Vector2(19, 20), Vector2.ONE * 38.0), false, Color(0.02, 0.09, 0.12))
+	BenchTray.word(self, _said.next, Rect2(at.x + 27.0, y, size.x - 64.0 - at.x - 27.0, BenchTray.HIGH), 17, BenchTray.FAINT)
 
 
 ## What the barnacles and the weed left behind, on its way to the satchel.
@@ -550,22 +566,6 @@ func _draw_gained() -> void:
 		draw_string_outline(_font, from, "+%d" % int(_gained[m]), HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(NIGHT, 0.7 * clear))
 		draw_string(_font, from, "+%d" % int(_gained[m]), HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(CREAM, clear))
 		at.x += 92.0
-
-
-func _draw_help() -> void:
-	if help == "":
-		return
-	var points := Paper.pt(20)
-	var wide := size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0
-	var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y
-	var from := Vector2(20.0 if not Tray.left else 30.0 + Tray.CLOSER * 2.0, tray_top() - 14.0 - high + _font.get_ascent(points))
-	draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, 6, Color(NIGHT, 0.7))
-	draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, CREAM)
-	if who != "":
-		var small := Paper.pt(15)
-		var over := from - Vector2(0, _font.get_ascent(points) + small * 0.35)
-		draw_string_outline(_font, over, who, HORIZONTAL_ALIGNMENT_CENTER, wide, small, 6, Color(NIGHT, 0.7))
-		draw_string(_font, over, who, HORIZONTAL_ALIGNMENT_CENTER, wide, small, Color("f3d078"))
 
 
 ## A light that slides over it as a finger would, for somebody who hasn't touched it yet.

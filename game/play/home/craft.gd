@@ -15,9 +15,11 @@ var potting: Potting
 var fires: Fires  ## What has gone from the wheel into the fire ring or the kiln.
 var flowers: FlowerBench  ## Arranging, at the workbench.
 var clay: ClayTouches  ## Cups, jugs, jars, teapots and fountains, once they stand somewhere.
+var picking: BenchJobs  ## Everything that can be done at the bench, to choose from.
 var making: Making
 var cleaning: Cleaning  ## The same bench, with something from the sea on it.
 var _side := 0.0  ## Which side of the bench it is seen from.
+var wanted := ""  ## What the next touch on a bench is for, when it was a touch on something else, such as a find lying beside it.
 var _bench := {}  ## The workbench stood at.
 var _just := {}  ## What was made there last, for Put back: {items, job, of, flying}.
 var _piece: Node3D  ## What is being made, on the bench.
@@ -61,7 +63,7 @@ func new_home() -> void:
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match Hanging.of(thing.id):
 		"workbench":
-			go_to(thing, _to_bench.bind(int(thing.uid)), false)
+			go_to(thing, _to_bench.bind(int(thing.uid), wanted), false)
 			return true
 		"easel":
 			if _easel_t > 0.0:
@@ -412,25 +414,24 @@ func _leave() -> void:
 # --- The bench ----------------------------------------------------------------------------------------------------
 
 
-## `job` is what they came to make, and `of` what it is made of. Then that lies ready, whatever was made here last.
+## Everything the bench can do lies there to choose from. `job` is what they came to make, and `of` what it is made of: then
+## that lies ready at once. So does something from the sea that is still to be rubbed clean.
 func _to_bench(uid: int, job := "", of := "") -> void:
 	var bench := still({"uid": uid})
-	if bench.is_empty() or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
+	if bench.is_empty() or picking != null or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
 		return
 	_bench = bench
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)
-	if uid == Lent.NUMBER:  # Only what can be made here and goes into the satchel. The rest belongs to their own bench.
-		_to_make(job, of)
-		return
-	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
-	if SeaFinds.in_bag(game.sim) and job in ["", "find"]:
-		_to_find()
-	elif job == "plate":
-		_to_plate()
+	if uid != Lent.NUMBER:
+		SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
+	if job == "" and "find" in _jobs() and not SeaFinds.is_clean(SeaFinds.lump(game.sim)):
+		job = "find"
+	if job == "find" and "find" not in _jobs() or job == "":
+		_to_pick()
 	else:
-		_to_make(job, of)
+		_open_job(job, of)
 
 
 ## Over to a bench to make one thing, for the line at the top. The page opens with it ready to make.
@@ -440,16 +441,23 @@ func go_and_make(uid: int, job: String, of: String) -> void:
 		go_to(bench, _to_bench.bind(uid, job, of), false)
 
 
-## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
-func _jobs(bench := _bench) -> BenchJobs:
+## What can be done here. The jobs that aren't of the workshop have a page of their own, and each is opened in _open_job(). At
+## somebody else's bench there is only what goes into the satchel. The rest belongs to their own.
+func _jobs(bench := _bench) -> Array:
 	if int(bench.get("uid", 0)) == Lent.NUMBER:
-		return BenchJobs.new(Workshop.jobs(game.sim), false)
-	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
-	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() else []
-	var soon: bool = not game.together.away.on() and not Opens.waits(game.sim, Opens.FLOWERS).is_empty()
-	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + (["flowers"] if soon or flowers.offers(bench) else []) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
-	row.shadow = "flowers" if soon else ""
-	return row
+		return Workshop.jobs(game.sim)
+	var out := Workshop.jobs(game.sim)
+	if _flowers_soon() or flowers.offers(bench):
+		out.append("flowers")
+	if SeaFinds.in_bag(game.sim):
+		out.append("find")
+	if Plates.any_to_mend(game.sim) and not game.rooms.on():
+		out.append("plate")
+	return out
+
+
+func _flowers_soon() -> bool:
+	return not game.together.away.on() and not Opens.waits(game.sim, Opens.FLOWERS).is_empty()
 
 
 ## A plate is mended with the tray stood on the bench: the same page and the same plate as at the tray in the garden.
@@ -463,42 +471,81 @@ func _to_plate() -> void:
 
 func _to_flowers() -> void:
 	var uid := int(_bench.uid)
-	var jobs := _jobs()
 	_leave_bench()
-	flowers.begin(uid, {}, jobs)
-	flowers.page.set("_shown", 1.0)
+	flowers.begin(uid, {}, true)
+	if flowers.page:
+		flowers.page.set("_shown", 1.0)
 
 
-## From the flowers to another job.
-func go_on(uid: int, job: String) -> void:
-	_to_bench(uid, job)
+## From the flowers back to everything that can be done here.
+func back_to(uid: int) -> void:
+	var bench := still({"uid": uid})
+	if bench.is_empty() or game.hud.is_open():
+		return
+	_bench = bench
+	game.hud.framing = true
+	game.hud.show_dial(false)
+	_to_pick()
+	picking.set("_shown", 1.0)
+
+
+func _open_job(job: String, of := "") -> void:
+	match job:
+		"flowers": _to_flowers()
+		"plate": _to_plate()
+		"find": _to_find()
+		_: _to_make(job, of)
+
+
+## From one tray to another without stepping back from the bench. The tray doesn't come up a second time.
+func _to_job(job: String) -> void:
+	if picking and job == picking.shadow and job != "":
+		picking.help = "%s. %s" % [BenchJobs.LONG.get(job, BenchJobs.NAMES[job]), Opens.line(game.sim, game.words, job)]
+		game.sound.effect("tap", 0.8, 0.5)
+		return
+	if job not in ["flowers", "plate"]:  # Those put the page away themselves.
+		_put_page_away()
+	_open_job(job)
 	if making or cleaning:
 		(making if making else cleaning).set("_shown", 1.0)
 
 
-## From one job to another without stepping back from the bench.
-func _to_job(job: String) -> void:
-	var page: Control = making if making else cleaning
-	if job == page.row.shadow and job != "":
-		page.help = "%s. %s" % [BenchJobs.NAMES[job], Opens.line(game.sim, game.words, job)]
-		game.sound.effect("tap", 0.8, 0.5)
-		return
-	if job == "flowers":
-		_to_flowers()
-		return
-	if job == "plate":
-		_to_plate()
-		return
+## Back, from one thing to all of them.
+func _to_all() -> void:
 	_put_page_away()
+	_to_pick()
+	picking.set("_shown", 1.0)
+
+
+func _to_pick() -> void:
+	_see_bench(Vector3(0, 0.16, 0), SEEN.make)
+	_piece = Node3D.new()  # Nothing lies on the bench until something is chosen.
+	node_of(_bench).add_child(_piece)
+	picking = BenchJobs.new(_jobs(), game.hud._safe, "flowers" if int(_bench.uid) != Lent.NUMBER and _flowers_soon() else "")
+	var lump := SeaFinds.lump(game.sim)
+	if not lump.is_empty() and SeaFinds.is_clean(lump):
+		picking.names.find = game.content.name_of(lump.id)
+		CleaningStage.paint(game, lump.id, false)
+	picking.picture = _picture_of_job
+	picking.done.connect(_leave_bench)
+	picking.picked.connect(_to_job)
+	game.hud.show_page(picking)
+
+
+func _picture_of_job(job: String) -> Texture2D:
 	match job:
-		"find": _to_find()
-		_: _to_make(job)
-	(making if making else cleaning).set("_shown", 1.0)  # The tray doesn't come up a second time.
+		"find":
+			var lump := SeaFinds.lump(game.sim)
+			return game.hud.thumbs.get("bare:" + str(lump.get("id")) if SeaFinds.is_clean(lump) else "lump")
+		"flowers": return game.satchel.picture_of(Bouquets.ID)
+		"plate": return game.satchel.picture_of("clay_plate")
+	var kinds := Workshop.materials(game.sim, job)
+	return null if kinds.is_empty() else game.satchel.picture_of(Workshop.thing_of(job, kinds[0]))
 
 
 func _see_bench(at: Vector3, seen: Array) -> void:
 	var node := node_of(_bench)
-	_look_at_work(_bench, node.to_global(Models.BENCH + at), seen, func() -> bool: return making != null or cleaning != null)
+	_look_at_work(_bench, node.to_global(Models.BENCH + at), seen, func() -> bool: return picking != null or making != null or cleaning != null)
 	_side = game.close.side_of(node)
 
 
@@ -509,9 +556,9 @@ func _to_find() -> void:
 	stage.position = Models.BENCH + FIND
 	node_of(_bench).add_child(stage)
 	_piece = stage
-	cleaning = Cleaning.new(game, _jobs(), stage, game.hud._safe)
+	cleaning = Cleaning.new(game, stage, game.hud._safe)
 	cleaning.done.connect(_leave_bench)
-	cleaning.other.connect(_to_job)
+	cleaning.back.connect(_to_all)
 	cleaning.set_out.connect(func() -> void:
 		var thing: Dictionary = cleaning.made
 		_leave_bench()
@@ -521,7 +568,7 @@ func _to_find() -> void:
 	game.hud.show_page(cleaning)
 
 
-func _to_make(job := "", of := "") -> void:
+func _to_make(job: String, of := "") -> void:
 	var bench := _bench
 	var node := node_of(bench)
 	_see_bench(Vector3(0, 0.16, 0), SEEN.make)
@@ -529,21 +576,28 @@ func _to_make(job := "", of := "") -> void:
 	var offers := {}
 	for each: String in Workshop.jobs(game.sim):
 		offers[each] = Workshop.materials(game.sim, each)
-	var last: String = job if job != "" else kept.job if kept is Dictionary and offers.has(kept.get("job")) else Workshop.JOBS[0]
-	var look := Workshop.tidy(kept, last)
-	if of in offers[last]:
+	if not offers.has(job):  # What it takes hasn't been found yet.
+		_to_pick()
+		return
+	var look := Workshop.tidy(kept, job)
+	if of in offers[job]:
 		look.of = of
-	making = Making.new(look, offers, Pottery.colours(game.sim), game.hud._safe, _jobs())
+	elif not Workshop.has_enough(game.sim, job, look.of) or look.of not in offers[job]:  # What there is enough of, if there is.
+		var enough: Array = offers[job].filter(func(m: String) -> bool: return Workshop.has_enough(game.sim, job, m))
+		if not enough.is_empty():
+			look.of = enough[0]
+	making = Making.new(look, offers, Pottery.colours(game.sim), game.hud._safe)
+	making.stuff = game.words.cards.stuff
 	making.flowers_held = Soap.scents(game.sim)
 	making.also = func() -> Array: return [game.hud.thumbs.get("gift:" + Soap.OF), int(game.sim.state.bag.gifts.get(Soap.OF, 0))]
-	making.choose(last)
+	making.choose(job)
 	making.counts = func(of: String) -> int: return int(game.sim.state.bag.materials.get(of, 0))
 	making.picture = func(of: String) -> Texture2D: return game.hud.thumbs.get(of)
 	making.place = func() -> Vector2: return game.view.unproject_position(node_of(_bench).to_global(Models.BENCH + Vector3(0, 0.30, 0)))
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
-	making.other.connect(_to_job)
+	making.back.connect(_to_all)
 	making.unmade.connect(_unmake)
 	making.buttons = func(on: Control, buttons: Array) -> void: game.arrange.draw_for(on, buttons, [], 1.0)
 	making.turned.connect(func(by: float) -> void: _turned += by * 0.012)
@@ -586,7 +640,7 @@ func _on_bench(anew: bool) -> void:
 
 func _at_bench(dt: float) -> void:
 	var node := node_of(_bench)
-	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or not game.close.is_at_work() or not may_go_on():
+	if node == null or not is_instance_valid(making if making else cleaning if cleaning else picking) or not is_instance_valid(_piece) or game.walker.is_walking() or not game.close.is_at_work() or not may_go_on():
 		_leave_bench()
 		return
 	if making:
@@ -657,12 +711,13 @@ func _unmake() -> void:
 
 ## The page fades, and what lay on the bench goes with it.
 func _put_page_away() -> void:
-	var page: Control = making if making else cleaning
+	var page: Control = making if making else cleaning if cleaning else picking
 	if is_instance_valid(making) and not still(_bench).is_empty():
 		keep(_bench, "last", making.look.merged({"job": making.job}))
 	if is_instance_valid(cleaning) and not cleaning.made.is_empty():
 		used(_bench)
 	_just = {}
+	picking = null
 	making = null
 	cleaning = null
 	if is_instance_valid(_piece):

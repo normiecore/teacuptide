@@ -42,11 +42,12 @@ func a_bench() -> void:
 	var before: Dictionary = phones.ben.sim.state.bag.materials.duplicate()
 	var hers := JSON.stringify(phones.ann.sim.by_uid(int(bench.uid)))
 	away("ben")._use(away("ben").sim.by_uid(int(bench.uid)))
-	await until(func() -> bool: return craft("ben").making != null and phones.ben.main.close.is_at_work(), "Ben stands at Ann's bench")
+	await until(func() -> bool: return craft("ben").picking != null and phones.ben.main.close.is_at_work(), "Ben stands at Ann's bench")
 	await wait(1.5)
 	await picture("ben", "bench")
-	var page: Making = craft("ben").making
-	check(page.row.ids == Workshop.jobs(phones.ben.sim), "with what he knows how to make: %s" % [page.row.ids])
+	var page: BenchJobs = craft("ben").picking
+	check(page.ids == Workshop.jobs(phones.ben.sim), "with what he knows how to make: %s" % [page.ids])
+	craft("ben")._to_job("feeder")
 	var had: int = phones.ben.sim.state.bag.stored_items.size()
 	craft("ben")._make()
 	check(phones.ben.sim.state.bag.stored_items.size() > had, "he makes one, and has it")

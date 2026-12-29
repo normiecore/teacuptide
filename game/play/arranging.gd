@@ -9,14 +9,13 @@ extends Control
 
 signal kept
 signal done
-signal another  ## They'd like to see the pots again.
+signal back  ## To the other pots, or to everything that can be done at the bench.
 signal chosen(i: int)  ## One of `pots`.
 signal turned(by: float)  ## Points on the screen.
 signal moved  ## What is in the finger isn't where it was.
 signal placed(at: Vector3)  ## A stem has gone in.
 signal extra(what: String)  ## Paper or a bow, for a bouquet.
 signal lifted(id: String)  ## And one has come out.
-signal other(job: String)  ## Another job at the same bench.
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
@@ -38,9 +37,8 @@ var total := 0
 var steps := []  ## What comes later, from Arranging.ahead.
 var tools := ["tall", "short", "bend"]
 var tool := "tall"
-var swaps := true  ## Another pot can be taken.
-var extras := []  ## "paper" and "bow" for a bouquet, which has no other pot.
-var row: BenchJobs  ## The kinds of jobs at the bench, or nothing for a pot that was brought from the garden.
+var extras := []  ## "paper" and "bow" for a bouquet.
+var returns := false  ## There is something to go back to. A pot that was brought from the garden came by itself.
 var said := {}
 var help := ""
 var counts := Callable()  ## What is picked to how many there are.
@@ -111,19 +109,21 @@ func buttons_box() -> Rect2:
 
 func keep_box() -> Rect2:
 	var all := buttons_box()
-	var wide := clampf(_font.get_string_size("Keep it", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(22)).x + 44.0, 138.0, all.size.x * 0.48)
+	if extras.is_empty():
+		return BenchTray.go_box(all) if returns else all
+	var wide := minf(all.size.x * 0.33, 150.0)
 	return Rect2(all.end.x - wide, all.position.y, wide, all.size.y)
 
 
-func other_box() -> Rect2:
-	return Rect2(buttons_box().position, Vector2(keep_box().position.x - 24.0, 50.0))
+func back_box() -> Rect2:
+	return BenchTray.back_box(buttons_box())
 
 
-## Paper on the left and the bow beside it, where a pot has "Another pot".
+## Paper and the bow, between Back and "Keep it".
 func extra_box(i: int) -> Rect2:
-	var all := other_box()
-	var wide := (all.size.x - 8.0) * 0.5
-	return Rect2(all.position + Vector2((wide + 8.0) * i, 0), Vector2(wide, all.size.y))
+	var from := back_box().end.x + 8.0 if returns else buttons_box().position.x
+	var wide := (keep_box().position.x - 16.0 - from) * 0.5
+	return Rect2(from + (wide + 8.0) * i, buttons_box().position.y, wide, buttons_box().size.y)
 
 
 func row_box() -> Rect2:
@@ -136,12 +136,6 @@ func slot(i: int) -> Rect2:
 
 func strip_box() -> Rect2:
 	return Rect2(12, row_box().position.y - 52.0, size.x - 24.0, 44.0)
-
-
-## Over all of that, the kinds.
-func jobs_box() -> Rect2:
-	var high := row.high() if row else 0.0
-	return Rect2(10, strip_box().position.y - high, size.x - 20.0, high)
 
 
 func ask_box() -> Rect2:
@@ -167,7 +161,7 @@ func _steps_shown() -> int:
 
 
 func tray_top() -> float:
-	return jobs_box().position.y - Tray.LIP - 4.0
+	return strip_box().position.y - Tray.LIP - 4.0
 
 
 func closer() -> Vector2:
@@ -219,8 +213,6 @@ func _begin(at: Vector2) -> void:
 	elif at.y < tray_top():
 		_taken = stem_at(at) if not choosing else -1
 		_on = "stem" if _taken >= 0 else "world"
-	elif row and jobs_box().has_point(at):
-		_on = "jobs"
 	elif row_box().has_point(at):
 		_on = "row"
 		for i in many():
@@ -230,10 +222,10 @@ func _begin(at: Vector2) -> void:
 		_on = "strip"
 	elif not choosing and keep_box().grow(4).has_point(at):
 		_on = "keep"
-	elif not choosing and not extras.is_empty() and other_box().has_point(at):
+	elif returns and back_box().grow(4).has_point(at):
+		_on = "back"
+	elif not choosing and not extras.is_empty() and buttons_box().has_point(at):
 		_on = extras[int(extra_box(1).grow(4).has_point(at))]
-	elif not choosing and swaps and other_box().grow(4).has_point(at):
-		_on = "other"
 	else:
 		_on = "tray"
 	_press = _on
@@ -264,9 +256,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 			_carry()
 		"world":
 			turned.emit(by.x)
-		"jobs" when absf(at.x - _from.x) >= absf(at.y - _from.y):
-			row.slide(by.x, jobs_box(), _from)
-		"strip", "tray", "keep", "other", "paper", "bow", "jobs":
+		"strip", "tray", "keep", "back", "paper", "bow":
 			if at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x) * 1.2:
 				_pull_down()
 
@@ -411,13 +401,9 @@ func _end(at: Vector2) -> void:
 			if _on == "close" or not _is_on_pot(at):
 				done.emit()
 		"undo": undo()
-		"jobs":
-			var to := row.at(at, jobs_box())
-			if to != "":
-				other.emit(to)
 		"stem": lift(_taken)
 		"keep": kept.emit()
-		"other": another.emit()
+		"back": back.emit()
 		"paper", "bow": extra.emit(_on)
 		"row" when _of != "":
 			if choosing:
@@ -505,18 +491,14 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
 	Glyphs.closer(self, closer(), "down", _press == "close")
-	if row:
-		row.draw(self, jobs_box(), "flowers", tray_top())
 	_draw_strip()
 	if not choosing:
 		for i in extras.size():
 			Tray.well(self, extra_box(i), false, _press == extras[i])
 			_words({"paper": "Paper", "bow": "Bow"}[extras[i]], extra_box(i), 20)
-		if swaps and extras.is_empty():
-			Tray.well(self, other_box(), false, _press == "other")
-			_words("Another pot", other_box(), 19)
-		Tray.well(self, keep_box(), true, _press == "keep")
-		_words("Keep it", keep_box(), 22)
+		BenchTray.go(self, keep_box(), "Keep it", true, _press == "keep")
+	if returns:
+		BenchTray.back(self, buttons_box(), _press == "back")
 	if can_undo() and not closing:
 		buttons.call(self, [{"kind": "back", "says": "Undo", "at": undo_middle(), "press": float(_press == "undo")}])
 	if help != "":

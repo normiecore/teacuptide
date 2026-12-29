@@ -156,7 +156,8 @@ func case_nothing_is_done_by_walking_up_to_it() -> void:
 		main.hud.cloth.open = false
 		if each[0] == "workbench":
 			var bench: Object = main.furniture.sets.craft
-			check(bench.making != null, "the bench is open")
+			check(bench.picking != null, "the bench is open")
+			bench._to_job("feeder")
 			sim.state.bag.materials.driftwood = 9
 			bench._make()
 		elif each[0] == "loom":

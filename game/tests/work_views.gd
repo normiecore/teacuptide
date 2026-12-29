@@ -95,9 +95,14 @@ func begin(what: String, it: Dictionary) -> void:
 			craft.flowers.open(it)
 		"plate":
 			craft.touch(it, Vector2.ZERO)
-			await until(func() -> bool: return craft.making != null, "the bench opens")
+			await until(func() -> bool: return craft.picking != null, "the bench opens")
 			craft._to_job("plate")
-		"make", "find", "wheel", "loom":
+		"make", "find":
+			craft.touch(it, Vector2.ZERO)
+			await until(func() -> bool: return craft.picking != null or craft.cleaning != null, "the bench opens")
+			if craft.picking:
+				craft._to_job("feeder" if what == "make" else "find")
+		"wheel", "loom":
 			craft.touch(it, Vector2.ZERO)
 		"knit":
 			main.pastimes.named("knitting").sit_down(it)
@@ -117,7 +122,7 @@ func end() -> void:
 		main.pastimes.leave()
 	if craft.potting:
 		craft._leave()
-	if craft.making or craft.cleaning:
+	if craft.picking or craft.making or craft.cleaning:
 		craft._leave_bench()
 	if craft.flowers.page:
 		craft.flowers.leave()
