@@ -6,9 +6,15 @@ extends Pastime
 ## While it floats somebody comes and nudges it, and then pulls. Being quick then makes the unusual ones likelier, and
 ## that is all it does: there is always somebody in it, and every one of them can come to those who take their time.
 ## Only this is kept: who was seen lately, where the cup is and what is in it.
+##
+## Friends sit in a row beside it, and any of them can let it down, draw it up or tip it. The phone of whoever lives there
+## settles what happens. Said between phones: all {s, d, i, r}, from the host, how it stands: stage, down or not, who is in it,
+## and whether the rod is away. b {b, n}, from the host, what somebody at the other end does. do {do, q}, from a guest, what they
+## want done with it. f [x, z], from anybody, a finger in the water.
 
 const FOOT := Vector3(-3.55, 9.66, 2.2)  ## Of the rod, in the home. Where the legs leave the most room, see _aside().
 const SEAT := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-3.50, 9.40, 3.72))  ## On the edge of the grass, legs over the sea.
+const SEATS := [0.0, 0.80, -0.80]  ## Along the edge from there, for friends.
 const ASIDE := 1.20  ## The rod is swung round to the front while nobody is at it, where it can be seen from the garden.
 const HANGS := 9.62  ## Height of the cup's foot when it is drawn up.
 const AFLOAT := -0.13  ## The same in the water, in the world.
@@ -71,6 +77,10 @@ var _still_for := -1.0
 var _bite := Bite.new(_nudged)
 var _quick := false  ## It was drawn up just as somebody pulled.
 var _again := 0.0
+var _theirs := {}  ## At a friend's, how it stands there. It is never kept here.
+var _bit := Bite.AWAY
+var _gone := false  ## Whether the others know the rod to be away.
+var _told_f := 0.0
 var _went := false  ## Whoever was in it has gone down the barnacle already, while it is being tipped.
 
 
@@ -82,12 +92,28 @@ func build() -> void:
 	water.set_shader_parameter("brush", game.look.brush)
 
 
+func kept() -> Dictionary:
+	return _theirs if _is_guest() else super()
+
+
+func _is_guest() -> bool:
+	return game.together.away.on()
+
+
+## Friends who are at it now.
+func _friends() -> Array:
+	return game.together.alongside.at("cup")
+
+
 func begin() -> void:
+	if is_instance_valid(_root) and _root.get_parent() != game.here_home():
+		_root.queue_free()
+		_root = null
 	if not is_instance_valid(_root):
 		_make()
 	_root.visible = _is_here()
 	var had: Dictionary = kept()
-	if had.get("seen") is Array and had.seen.size() > 1 and not game.sim.seen("cup_twice"):  # A home from before the rod came off.
+	if had.get("seen") is Array and had.seen.size() > 1 and not _is_guest() and not game.sim.seen("cup_twice"):  # A home from before the rod came off.
 		game.sim.mark_seen("cup_twice")
 	stage = ROD
 	_bite.stop()  # Nothing of a pull at the home that was open before.
@@ -113,12 +139,14 @@ func begin() -> void:
 
 
 func _is_here() -> bool:
-	return Guide.cup_is_out(game.sim)
+	return _theirs.has("at") and game.together.is_together() if _is_guest() else Guide.cup_is_out(game.sim)
 
 
 func _make() -> void:
 	_root = Node3D.new()
-	game.home.add_child(_root)
+	game.here_home().add_child(_root)
+	if _is_guest():  # Their barnacle, which is sea_room.gd's at home.
+		game.look.put_mesh(SeaRoomModels.barnacle(), _root, game.pastimes.named("sea_room").FOOT).scale = Vector3.ONE * game.pastimes.named("sea_room").BIG
 	_rod = Node3D.new()
 	_rod.position = FOOT
 	_root.add_child(_rod)
@@ -186,14 +214,19 @@ func octopus_skin() -> ShaderMaterial:
 
 ## They come while the player sits there with the cup in the water, for as long as it is.
 func _wait_for_them(dt: float) -> void:
-	if not on or stage != ROD or low < 1.0 or goal < 1.0:
+	if not on and _friends().is_empty() or stage != ROD or low < 1.0 or goal < 1.0:
 		if _bite.stage != Bite.AWAY or _bite.dip > 0.0:
 			_bite.dip = maxf(0.0, _bite.dip - dt * 4.0)
 			_bite.near = maxf(0.0, _bite.near - dt * 1.5)
 			if _bite.dip + _bite.near == 0.0:
 				_bite.begin()
 		return
+	_bite.follows = _is_guest()
 	_bite.step(dt)
+	if _bite.stage != _bit:
+		_bit = _bite.stage
+		if not _is_guest():
+			share({"b": _bit})
 	if _again > 0.0:  # A pull is felt twice, like a tug.
 		_again -= dt
 		if _again <= 0.0 and _idle < HANDS_OFF:
@@ -204,7 +237,9 @@ func _nudged(how_hard: float) -> void:
 	_splash = 0.0 if how_hard == 1.0 else 0.55
 	if not game.view.still:
 		_swinging += Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05)) * (1.0 + how_hard)
-	if _idle > HANDS_OFF:
+	if how_hard < 1.0 and not _is_guest():
+		share({"b": Bite.NUDGING, "n": snappedf(how_hard, 0.01)}, false)
+	if _idle > HANDS_OFF or not on:
 		return
 	game.buzz(0.3 + 0.7 * how_hard)
 	if how_hard == 1.0:
@@ -213,8 +248,8 @@ func _nudged(how_hard: float) -> void:
 		game.sound.effect("rope", 0.85, 0.5)
 	else:
 		wet(0.22, 1.5)
-		if not kept().has("nudged"):
-			kept().nudged = true
+		if not super.kept().has("nudged"):
+			super.kept().nudged = true
 			say(NUDGED, 5.0)
 
 
@@ -227,6 +262,8 @@ func _place_name() -> String:
 
 ## The sea has filled it. Who got in is only settled now.
 func _fill() -> void:
+	if _is_guest():  # Their phone says who it is.
+		return
 	var seen: Array = kept().get_or_add("seen", [])
 	inside = CupScenes.choose(_place_name(), game.light_now(), seen, _quick)
 	seen.append(inside)
@@ -271,6 +308,8 @@ func _note_down() -> void:
 	had.at = "stone" if stage in [OPEN, SETTING] else ("water" if goal > 0.5 else "rod")
 	had.scene = inside
 	game.sim.dirty = true
+	if not _is_guest():
+		share(for_newcomer())
 
 
 # --- For whoever lives in it ------------------------------------------------------------------------------------------
@@ -307,10 +346,10 @@ func eye() -> Vector3:
 
 func tap_home(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var near := gap_to(at)
-	if near > 1.0 or game.pastimes.named("sea_room").gap_to(at) < near:  # The barnacle is close by on the screen.
+	if near > 1.0 or not _is_guest() and game.pastimes.named("sea_room").gap_to(at) < near:  # The barnacle is close by on the screen.
 		return false
 	if game.is_sure():
-		start()
+		go_to()
 	return true
 
 
@@ -351,7 +390,7 @@ func began() -> void:
 		bring_back()
 	_idle = 0.0
 	_held = false
-	_look = game.home.to_local(game.view._focus)
+	_look = game.here_home().to_local(game.view._focus)
 	game.sound.effect("tap", 0.8, 0.5)
 	_sit()
 	if stage == OPEN:
@@ -359,8 +398,8 @@ func began() -> void:
 		_look_in()
 	else:
 		_look_out()
-	if not kept().has("told"):
-		kept().told = true
+	if not super.kept().has("told"):
+		super.kept().told = true
 		say(FIRST, 5.0)
 
 
@@ -372,19 +411,27 @@ func _sit() -> void:
 		if game.open_at_home(Vector2i(0, y)):
 			tile = Vector2i(0, y)
 			break
-	if here == tile and game.walker.is_seated() and game.person.position.distance_to(SEAT.origin) < 0.1:
+	var seat := _free_seat()
+	if here == tile and game.walker.is_seated() and game.person.position.distance_to(seat.origin) < 0.1:
 		return
 	game.walker.go([tile] as Array[Vector2i], false, func() -> void:
 		if on or game.pastimes.named("open_sea").on:
-			game.walker.take_seat(SEAT, "sit"))
+			game.walker.take_seat(_free_seat(), "sit"))
 
 
 func ended() -> void:
 	dim = 0.0
 	_quick = false
-	_bite.begin()
 	_held = false
 	_let_go_of_water()
+	if _is_guest() or not _friends().is_empty():  # Somebody else is still at it, or it is theirs. It goes on without the player.
+		if is_instance_valid(_in):
+			_show_scene(false)
+			_note_down()
+		if game.walker.is_walking() or game.walker.is_seated():
+			game.walker.stop()
+		return
+	_bite.begin()
 	if stage == TIPPING:
 		_empty()
 	elif stage == SETTING:
@@ -405,7 +452,7 @@ func _look_out() -> void:
 	if _deep:
 		look_from = {"at": _look_point, "yaw": -2.30, "pitch": 0.36, "distance": 4.9, "fov": 50.0, "lift": 0.0}
 	else:
-		var round_boards := Land.map(game.sim).keys().any(func(t: Vector2i) -> bool: return t.x < 0 and t.y in [0, 1, 2, 3])
+		var round_boards := Land.map(game.here_sim()).keys().any(func(t: Vector2i) -> bool: return t.x < 0 and t.y in [0, 1, 2, 3])
 		look_from = {"at": _look_point, "yaw": -1.15 if round_boards else -2.72, "pitch": 0.30 if round_boards else 0.16, "distance": 10.2, "fov": 50.0, "lift": 0.0}
 
 
@@ -427,7 +474,7 @@ func _look_wants() -> Vector3:
 
 ## It moves with the home, so nothing in the cup trembles when the crab walks.
 func _look_point() -> Vector3:
-	var at: Vector3 = game.home.to_global(_look)
+	var at: Vector3 = game.here_home().to_global(_look)
 	game.view._focus = at
 	return at
 
@@ -436,15 +483,24 @@ func _look_point() -> Vector3:
 
 
 func step(dt: float) -> void:
-	if not is_instance_valid(_root):
-		return
+	if not is_instance_valid(_root) or _root.get_parent() != game.here_home():
+		begin()
 	if not _root.visible:
 		if _is_here():
 			_root.visible = true
 		return
 	now += dt
 	_tell_of_rod()
-	if is_away() or game.pastimes.named("open_sea").on or game.pastimes.named("sailing").on:  # That has a rod of its own on this foot.
+	var gone := _is_gone()
+	if gone != _gone:
+		_gone = gone
+		if not _is_guest():
+			share(for_newcomer())
+		elif not gone:
+			on_foot()
+		elif on:
+			leave()
+	if gone:
 		_stand_alone()
 		return
 	if not on and game.shore and stage == ROD and low == goal:
@@ -482,7 +538,7 @@ func _move(dt: float) -> void:
 		return
 	_wait_for_them(dt)
 	if low == goal and _speed == 0.0:
-		if low == 0.0 and inside != "" and on and not _held:
+		if low == 0.0 and inside != "" and (on or not _friends().is_empty()) and not _held and not _is_guest():
 			_set_out()
 		return
 	if game.view.still and not _held:  # There behind a blink, and never seen to fly.
@@ -526,7 +582,7 @@ func _set_out() -> void:
 	stage = SETTING
 	_t = 0.0
 	_from = _cup.transform
-	_show_scene(true)
+	_show_scene(on)
 	_look_in()
 	_note_down()
 
@@ -551,8 +607,8 @@ func _set_down(dt: float) -> void:
 		_note_down()
 
 
-func tip() -> void:
-	if stage != OPEN:
+func tip(told := false) -> void:
+	if stage != OPEN and not told or _asks("tip", told):
 		return
 	_let_go_of_water()
 	stage = TIPPING
@@ -567,7 +623,7 @@ func tip() -> void:
 
 ## Whoever was in it has a home below, and what was only sea has not.
 func _goes_in() -> void:
-	if _went or not SeaLife.stays(inside):
+	if _went or _is_guest() or not SeaLife.stays(inside):
 		return
 	_went = true
 	game.pastimes.named("sea_room").let_in(inside)
@@ -677,7 +733,7 @@ func _tip_of_rod() -> Vector3:
 ## On its string, wherever that is just now.
 func _hangs_at() -> Transform3D:
 	var tip_at := _tip_of_rod()
-	var out: Transform3D = game.home.global_transform
+	var out: Transform3D = game.here_home().global_transform
 	var under := out * Vector3(tip_at.x, 0.0, tip_at.z)
 	var bob := 0.028 * sin(now * 1.45) + 0.014 * sin(now * 2.3 + 1.0)
 	under.y = AFLOAT + bob - (PULLED * _bite.dip if not game.view.still else 0.0)
@@ -715,7 +771,7 @@ func _place(dt: float) -> void:
 	_splash += dt
 	_rings.visible = wet_now > 0.0 or _splash < 1.3
 	if _rings.visible:
-		var out: Transform3D = game.home.global_transform
+		var out: Transform3D = game.here_home().global_transform
 		var at := out * _cup.position
 		_rings.transform = out.affine_inverse() * Transform3D(Basis(), Vector3(at.x, 0.035, at.z))
 		var paint: ShaderMaterial = _rings.material_override
@@ -732,9 +788,9 @@ func _sway(dt: float, still: bool) -> void:
 	if dt <= 0.0 or still:
 		_swing = Vector3.ZERO
 		return
-	var at: Vector3 = game.home.to_global(_tip_of_rod())
+	var at: Vector3 = game.here_home().to_global(_tip_of_rod())
 	if _tip_was != Vector3.INF:
-		var went: Vector3 = game.home.global_transform.basis.inverse() * (at - _tip_was) / dt
+		var went: Vector3 = game.here_home().global_transform.basis.inverse() * (at - _tip_was) / dt
 		went.y = 0.0
 		_swinging -= went.limit_length(2.0) * dt * 0.06
 	_tip_was = at
@@ -748,7 +804,7 @@ func _sway(dt: float, still: bool) -> void:
 func _aside(dt: float) -> void:
 	var want := 0.0
 	if low > 0.3 and dt > 0.0:
-		var into: Transform3D = game.home.global_transform.affine_inverse()
+		var into: Transform3D = game.here_home().global_transform.affine_inverse()
 		var top := _tip_of_rod()
 		var long: float = maxf(top.y - _cup.position.y, 0.5)
 		var most := 0.0
@@ -840,7 +896,7 @@ func trail() -> Dictionary:
 
 ## Whether the rod has gone along in the bag. The cup waits on its stone.
 func is_away() -> bool:
-	return Fishing.is_along(game.sim)
+	return Friends.yes(_theirs.get("gone")) if _is_guest() else Fishing.is_along(game.sim)
 
 
 func _stand_alone() -> void:
@@ -867,7 +923,7 @@ func on_foot() -> void:
 
 ## Said by Nipper when it is the turn of it, once, and only at home, where the rod is.
 func _tell_of_rod() -> void:
-	if not Fishing.is_open(game.sim) or game.mode != game.Mode.HOME or Fishing.of(game.sim).told.has("open"):
+	if _is_guest() or not Fishing.is_open(game.sim) or game.mode != game.Mode.HOME or Fishing.of(game.sim).told.has("open"):
 		return
 	Fishing.of(game.sim).told.open = true
 	game.sim.dirty = true
@@ -875,6 +931,8 @@ func _tell_of_rod() -> void:
 
 
 func also() -> Dictionary:
+	if _is_guest() or not _friends().is_empty():  # The rod stays for whoever sits there.
+		return {}
 	if game.pastimes.named("open_sea").is_open() and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held:
 		return {"say": game.words.fishing.sea, "do": game.pastimes.named("open_sea").start}
 	return {"say": game.words.fishing.along, "do": _take_along} if Fishing.is_open(game.sim) and stage == ROD and low == 0.0 and goal == 0.0 and inside == "" and not _held else {}
@@ -944,7 +1002,7 @@ func touched(event: InputEvent) -> void:
 			elif _slid > 80.0:
 				_ignore = true
 				tip()
-		elif stage == ROD and _slid > game.TAP_SLIP:
+		elif stage == ROD and _slid > game.TAP_SLIP and not _is_guest():
 			_held = true
 			goal = clampf(_low_was + (event.position.y - _pressed_at.y) / PULL, 0.0, 1.0)
 	elif event is InputEventScreenTouch:
@@ -955,7 +1013,9 @@ func touched(event: InputEvent) -> void:
 			elif tapped and not _ignore:
 				tip()
 		elif stage == ROD and not _ignore:
-			if tapped and inside == "" and game.pastimes.named("sea_room").gap_to(event.position) < 1.0:
+			if not tapped and not event.canceled and _is_guest():
+				_send(event.position.y > _pressed_at.y)
+			elif tapped and inside == "" and not _is_guest() and game.pastimes.named("sea_room").gap_to(event.position) < 1.0:
 				game.pastimes.named("sea_room").enter()
 			elif tapped:
 				_send(goal < 0.5)
@@ -966,6 +1026,8 @@ func touched(event: InputEvent) -> void:
 
 
 func _send(down: bool) -> void:
+	if _asks("down" if down else "up"):
+		return
 	var to := float(down)
 	if inside != "" and stage == ROD:  # It is full already and on its way up.
 		to = 0.0
@@ -1009,3 +1071,121 @@ func _drag_water(at: Vector2) -> void:
 	if _marks.is_empty() or Vector2(_marks[0].x, _marks[0].y).distance_to(Vector2(p.x, p.z) * SeaCupModels.SMALL) > 0.045:
 		ring(p, 0.45)
 	scene.finger = p
+	if now - _told_f > 0.12:
+		_told_f = now
+		share({"f": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)]}, false)
+
+
+# --- With friends -----------------------------------------------------------------------------------------------------
+
+
+## The rod has gone along in the bag, or stands here for something else. (That has a rod of its own on this foot.)
+func _is_gone() -> bool:
+	return is_away() or not _is_guest() and (game.pastimes.named("open_sea").on or game.pastimes.named("sailing").on)
+
+
+func visit_began() -> void:
+	_theirs = {}
+	_gone = false
+
+
+func for_newcomer() -> Dictionary:
+	return {"all": {"s": stage, "d": goal > 0.5, "i": inside, "r": _is_gone()}} if is_instance_valid(_root) and _is_here() else {}
+
+
+## The nearest place in the row where nobody sits.
+func _free_seat() -> Transform3D:
+	for along: float in SEATS:
+		var seat := SEAT.translated(Vector3(0, 0, along))
+		if not game.together.company.sits_at(seat.origin):
+			return seat
+	return SEAT
+
+
+func may_join() -> bool:
+	return _is_here() and not _is_gone() and game.together.my_place() == 0 and SEATS.any(func(along: float) -> bool: return not game.together.company.sits_at(SEAT.origin + Vector3(0, 0, along)))
+
+
+func go_to() -> void:
+	if _is_guest() and is_away():
+		game.hud.say(Friends.say_in("alongside", "cup_rod", {"host": game.together.host_name()}), 4.0)
+	elif not _friends().is_empty() and not may_join():
+		game.hud.say(Friends.say_in("alongside", "cup_full"), 3.0)
+	else:
+		start()
+
+
+## A guest's hand on it. Whoever lives there does it, and then it happens on every phone.
+func _asks(what: String, told := false) -> bool:
+	if told or not _is_guest():
+		return false
+	if _quick and what == "up":
+		game.buzz(0.6)
+	share({"do": what, "q": _quick})
+	_quick = false
+	return true
+
+
+func heard(id: String, with: Dictionary) -> void:
+	var from_host: bool = _is_guest() and game.together.party != null and id == game.together.party.host
+	if with.get("all") is Dictionary:
+		if from_host:
+			_stands(with.all)
+	elif with.has("b"):
+		var what := Friends.whole(with.b, -1)
+		if from_host and what >= 0 and what <= Bite.LEAVING and is_instance_valid(_root) and stage == ROD and low > 0.9:
+			_bite.told(what, clampf(Friends.number(with.get("n")), 0.0, 0.9))
+	elif with.has("do"):
+		if _is_guest() or id not in _friends() or _held:
+			return
+		match with.do:
+			"tip":
+				tip()
+			"down", "up":
+				if stage == ROD and (with.do == "up" or inside == ""):
+					_quick = with.do == "up" and low == 1.0 and Friends.yes(with.get("q"))
+					_send(with.do == "down")
+	elif with.has("f") and Friends.is_point(with.f, 2) and on and stage == OPEN:
+		var p := Vector3(with.f[0], 0, with.f[1]).limit_length(SeaCupModels.WIDE * 0.92)
+		ring(p, 0.45)
+		stir(p)
+
+
+## How it stands at theirs. What moves there moves here.
+func _stands(how: Dictionary) -> void:
+	var is_new := not _theirs.has("at")
+	var to := clampi(Friends.whole(how.get("s")), ROD, TIPPING)
+	var who: String = how.i if how.get("i") is String and CupScenes.ALL.has(how.i) else ""
+	var down := Friends.yes(how.get("d"))
+	_theirs = {"at": "stone" if to in [SETTING, OPEN] and who != "" else "water" if down else "rod", "scene": who, "gone": Friends.yes(how.get("r"))}
+	if is_new or not is_instance_valid(_root) or _root.get_parent() != game.here_home():
+		begin()
+		return
+	if who == "" and to in [SETTING, OPEN]:
+		return
+	match to:
+		ROD:
+			if stage in [SETTING, OPEN]:
+				_empty()
+			if stage == TIPPING:  # It is done in a moment here, too.
+				return
+			if float(down) != goal:
+				game.sound.effect("rope", 1.0 if down else 1.12, 0.45)
+			goal = float(down)
+			if who != inside:
+				inside = who
+				_show_scene(false)
+		SETTING, OPEN:
+			if stage == TIPPING:
+				_empty()
+			if stage == ROD:
+				inside = who
+				low = 0.0
+				goal = 0.0
+				_speed = 0.0
+				_was_in = false
+				_filled = false
+				_set_out()
+		TIPPING:
+			if stage in [SETTING, OPEN]:
+				tip(true)

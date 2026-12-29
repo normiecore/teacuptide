@@ -2,13 +2,16 @@ extends Pastime
 ## Skimming stones. A heap of flat ones lies at the water on three beaches. A flick sends the one in the hand skipping
 ## away over the sea, a slow one or a touch just lets it fall in. There is no best and no last one: the sea has room.
 ## Now and then somebody out there takes an interest. Nobody ever says why.
+## Friends throw beside each other. What one phone says to the others is one throw: skim {k, a, p, f, s} the stone, which
+## way, how hard, how flat and a number that all its hops come from, or {k, at} for one that is let fall in; `w` is who
+## takes an interest in it, and `m` where a fish jumps when two stones run side by side.
 
 ## Which way is out, and where things stand, by beach. Tiles are [across, towards the sea]. `out` is the angle of the
 ## view from straight out to sea, `side` which side of the picture the person stands on (-1 is left), `lane` how far a
 ## throw may stray to the left and right before it would meet the crab or a boat, `near` how close in the crab waits.
 const PLACES := {
-	"long_sand": {"heap": [12, 14], "stand": [11, 15], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [12.0, 23.6]},
-	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
+	"long_sand": {"heap": [12, 14], "stand": [11, 15], "beside": [[13, 13], [14, 12], [9, 15]], "out": 0.82, "side": -1.0, "lane": [0.34, 0.12], "near": 0.0, "claw": [12.0, 23.6]},
+	"river_mouth": {"heap": [0, 13], "stand": [1, 14], "beside": [[3, 14], [4, 14], [2, 12]], "out": -0.36, "side": -1.0, "lane": [0.06, 0.32], "near": 0.0},
 }
 const NEAR := 0.45  ## Where the crab waits for somebody ashore, see Ashore.go_down.
 const FIRST := "These are for skimming, not for keeping. Flat ones like to be sent out low. Round ones would rather just go plop."
@@ -20,6 +23,8 @@ const FALL := 11.0  ## How heavy a skipping stone is, in metres a second, each s
 const RINGS := 44
 const DROPS := 60
 const HAPPENINGS := ["fish", "crab", "back", "gull"]
+const TOGETHER := 1.3  ## Seconds between two throws that still run out side by side.
+const LEAP := 1.5
 
 var _water: Node3D  ## Everything out on the water, in the space of the beach it is on.
 var _place := ""
@@ -35,6 +40,8 @@ var _kind := 0
 var _next: Array[int] = []
 var _clock := 0.0
 var _busy := false  ## Whether anything of this is still to be seen.
+var _spot := Vector2i.ZERO  ## Where the player stands to throw.
+var _friends := {}  ## Who throws beside them: id to {doing, t, asked, kind, hand, turn, pose}.
 
 # The thumb.
 var _down := false
@@ -63,6 +70,8 @@ var _since := 3
 var _fish: MeshInstance3D
 var _fish_t := -1.0
 var _fish_size := 1.0
+var _leap_t := -1.0
+var _leap_at := Vector3.ZERO
 var _claw_t := -1.0
 var _claw_hit := false
 var _gull: Node3D
@@ -116,23 +125,37 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var shore: Shore = game.shore
 	if gap_ashore(at) > game.REACH * 1.3:
 		return false
+	go_to()
+	return true
+
+
+## The heap, or a place beside whoever is there already.
+func go_to() -> void:
+	var shore: Shore = game.shore
 	game.sound.play("step")
-	game.walker.go([_tile(shore.place, "stand")] as Array[Vector2i], false, func() -> void:
+	_spot = _free_spot(shore.place)
+	game.walker.go([_spot] as Array[Vector2i], false, func() -> void:
 		if may_begin(shore):
 			start())
-	return true
+
+
+func _free_spot(place: String) -> Vector2i:
+	var company: Company = game.together.company
+	var taken := company.tiles()
+	for t: Array in [PLACES[place].stand] + PLACES[place].beside:
+		if not taken.has(Vector2i(t[0], t[1])):
+			return Vector2i(t[0], t[1])
+	return company.free_near(_tile(place, "stand"))
 
 
 # --- Beginning and ending ---------------------------------------------------------------------------------------------
 
 
 func began() -> void:
-	_make()
 	var shore: Shore = game.shore
-	_place = shore.place
-	_clear()
-	_water.transform = shore.transform
-	_busy = true
+	if game.walker.tile != _spot:
+		_spot = _tile(shore.place, "stand")
+	_open(shore)
 	_down = false
 	_asked = {}
 	_doing = "ready"
@@ -169,6 +192,16 @@ func ended() -> void:
 		_claw_rests()
 
 
+## The water off this beach, with what is still under way on it if it is the same.
+func _open(shore: Shore) -> void:
+	_make()
+	if _place != shore.place or not _busy or _friends.is_empty():
+		_clear()
+	_place = shore.place
+	_water.transform = shore.transform
+	_busy = true
+
+
 ## What the view circles: a little out from the person and to the free side, drifting after a stone and back.
 func _middle() -> Vector3:
 	var shore: Shore = game.shore
@@ -177,8 +210,23 @@ func _middle() -> Vector3:
 	var here: Dictionary = PLACES[_place]
 	var ahead := _way(here.out)
 	var right := Vector3(-ahead.z, 0, ahead.x)
-	var stand := shore.at(_tile(_place, "stand"))
-	return shore.transform * (stand + ahead * (2.6 + _drift) - right * 0.62 * float(here.side) + Vector3(0, 1.0, 0))
+	var stand := _stand()
+	var off := -right * 0.62 * float(here.side)
+	var nearest := _nearest()
+	if nearest != Vector3.INF:  # Between the two of them, so that each sees the other throw.
+		off = right * clampf((nearest - stand).dot(right), -3.6, 3.6) * 0.5
+	return shore.transform * (stand + ahead * (2.6 + _drift) + off + Vector3(0, 1.0, 0))
+
+
+## The friend who stands closest to the player and throws too.
+func _nearest() -> Vector3:
+	var best := Vector3.INF
+	for one: Dictionary in _friends.values():
+		if one.here:
+			var at: Vector3 = (game.shore as Shore).at(one.tile)
+			if best == Vector3.INF or at.distance_to(_stand()) < best.distance_to(_stand()):
+				best = at
+	return best
 
 
 static func _way(yaw: float) -> Vector3:
@@ -263,6 +311,7 @@ func _clear() -> void:
 	_later.clear()
 	_fish.visible = false
 	_fish_t = -1.0
+	_leap_t = -1.0
 	_gull.visible = false
 	_gull_t = -1.0
 	if _claw_t >= 0.0:
@@ -341,7 +390,7 @@ func _in_lane(right: float) -> float:
 
 
 func _stand() -> Vector3:
-	return (game.ashore.shores[_place] as Shore).at(_tile(_place, "stand"))
+	return (game.ashore.shores[_place] as Shore).at(_spot)
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
@@ -352,6 +401,7 @@ func step(dt: float) -> void:
 	if not _busy and (_water == null or not _water.visible):
 		return
 	if game.shore == null or game.shore.place != _place:
+		_forget_friends()
 		_clear()
 		_busy = false
 		_water.visible = false
@@ -362,6 +412,9 @@ func step(dt: float) -> void:
 	_water.visible = true
 	if on:
 		_person(dt)
+		var far := 8.8 if _nearest() != Vector3.INF else 7.4
+		if look_from.get("distance", far) != far:
+			look_from = look_from.merged({"distance": far}, true)
 	for each: Array in _later.duplicate():
 		each[0] -= dt
 		if each[0] <= 0.0:
@@ -378,7 +431,7 @@ func step(dt: float) -> void:
 			leading = maxf(leading, (each.node.position - _stand()).length())
 	var to := minf(leading * 0.05, 1.0) if not game.view.still else 0.0
 	_drift = lerpf(_drift, to, 1.0 - exp(-dt * (1.6 if to > _drift else 0.7)))
-	if not on and _ring.is_empty() and _drop.is_empty() and _fish_t < 0.0 and _gull_t < 0.0 and _later.is_empty() \
+	if not on and _friends.is_empty() and _ring.is_empty() and _drop.is_empty() and _fish_t < 0.0 and _leap_t < 0.0 and _gull_t < 0.0 and _later.is_empty() \
 			and _flying.all(func(s: Dictionary) -> bool: return s.phase == "rest"):
 		_busy = false
 		_water.visible = not _flying.is_empty()
@@ -386,6 +439,8 @@ func step(dt: float) -> void:
 
 ## While stones are being thrown it turns to look along the coast, out of the way of them. Then it comes back.
 func _bring_crab(dt: float) -> void:
+	if game.together.away.on():  # A friend's rests where it always does.
+		return
 	if on:
 		game.ashore.near = move_toward(game.ashore.near, PLACES[_place].near, dt * 0.16)
 	elif _crab_back:
@@ -475,7 +530,7 @@ func _person(dt: float) -> void:
 	person.rotation.y = _turn
 	if _watch_for > 0.0 and _watch != Vector3.INF:
 		person.look_at_point(_water.transform * _watch, 0.3)
-	_hold(person, to, 1.0 - exp(-dt * quick))
+	_hold(person, to, 1.0 - exp(-dt * quick), _pose, _turn)
 	if _hand.visible:
 		_carry_stone(person, still)
 
@@ -489,27 +544,27 @@ func _asked_yaw() -> float:
 
 ## Puts the body into the pose, over whatever the figure would do by itself. If its joints are ever called something
 ## else, the whole figure dips and turns instead.
-func _hold(person: PersonModel, to: String, k: float) -> void:
+func _hold(person: PersonModel, to: String, k: float, pose: Dictionary, turn: float) -> void:
 	var want: Array = POSES[to]
-	if _pose.is_empty():
-		_pose = {"at": POSES.ready.duplicate()}
+	if pose.is_empty():
+		pose.at = POSES.ready.duplicate()
 	for i in want.size():
-		_pose.at[i] = (_pose.at[i] as Vector3).lerp(want[i], k)
+		pose.at[i] = (pose.at[i] as Vector3).lerp(want[i], k)
 	if person.get("_hand") == null or not person.has_method("_bend"):
-		person.rotation.y = _turn + _pose.at[1].y
-		person.rotation.x = _pose.at[1].x
+		person.rotation.y = turn + pose.at[1].y
+		person.rotation.x = pose.at[1].x
 		return
 	var s: float = -PLACES[_place].side  # 1 is the hand the poses were drawn for.
 	var flip := func(v: Vector3) -> Vector3: return Vector3(v.x * s, v.y, v.z)
 	var twist := func(v: Vector3) -> Vector3: return Vector3(v.x, v.y * s, v.z * s)
 	var main := 0 if s > 0.0 else 1
-	person._hips = flip.call(_pose.at[0])
-	person._chest = twist.call(_pose.at[1])
-	person._nod = Vector3(-_pose.at[1].x * 0.6, -_pose.at[1].y * s * 0.75, -_pose.at[1].z * s * 0.6)
-	person._hand[main] = flip.call(_pose.at[2])
-	person._hand[1 - main] = flip.call(_pose.at[3])
-	person._foot[main] = flip.call(_pose.at[4])
-	person._foot[1 - main] = flip.call(_pose.at[5])
+	person._hips = flip.call(pose.at[0])
+	person._chest = twist.call(pose.at[1])
+	person._nod = Vector3(-pose.at[1].x * 0.6, -pose.at[1].y * s * 0.75, -pose.at[1].z * s * 0.6)
+	person._hand[main] = flip.call(pose.at[2])
+	person._hand[1 - main] = flip.call(pose.at[3])
+	person._foot[main] = flip.call(pose.at[4])
+	person._foot[1 - main] = flip.call(pose.at[5])
 	person._bend()
 	person.rig.show_pose()
 
@@ -564,24 +619,29 @@ func _new_stone() -> void:
 
 func _let_go(how: Dictionary) -> void:
 	_hand.visible = false
+	how = how.duplicate()
+	how.merge({"aim": _aim, "seed": randi() % 1000000, "what": _choose(how)})
+	var beside := _beside_mine() if not how.lob and how.what == "" and not _is_happening() else {}
+	var stone := _throw(_palm(game.person), _kind, how, "me")
+	if not beside.is_empty():
+		how.leap = _between(stone, beside)
+		_leaps(how.leap)
+	share(_as_told(how))
+
+
+func _throw(from: Vector3, kind: int, how: Dictionary, by: String) -> Dictionary:
 	_flying = _flying.filter(func(s: Dictionary) -> bool: return is_instance_valid(s.node))
-	var from := _palm(game.person)
-	var what := _choose(how)
 	sound("cloth", 0.25, 1.7)
+	var stone := _stone_at(from, kind)
+	stone.merge({"mine": by == "me", "by": by, "what": how.what, "since": _clock, "turn": how.aim, "lob": how.lob}, true)
 	if how.lob:
-		var stone := _stone_at(from, _kind)
 		stone.hops = [_hop(from, how.at, 1.5, 0.95 + from.distance_to(how.at) * 0.018)]
-		stone.mine = true
-		stone.lob = true
-		stone.what = what
-		return
-	var stone := _stone_at(from, _kind)
-	stone.mine = true
-	stone.what = what
-	stone.hops = _skim(from, _aim, how.power, how.flat, what == "beyond")
+		return stone
+	stone.hops = _skim(from, how.aim, how.power, how.flat, how.what == "beyond", how.seed)
 	stone.skips = stone.hops.size() - 1
-	if what == "gull":
+	if how.what == "gull":
 		_send_gull(stone)
+	return stone
 
 
 func _stone_at(from: Vector3, kind: int) -> Dictionary:
@@ -597,8 +657,10 @@ static func _hop(from: Vector3, to: Vector3, high: float, seconds: float) -> Dic
 
 ## The whole way of a skimming stone: down from the hand, then lower and shorter each time as it loses its speed. It
 ## bends a little to one side at the end, as they do.
-func _skim(from: Vector3, yaw: float, power: float, flat: float, beyond: bool) -> Array:
-	var count := clampi(roundi(lerpf(1.6, 10.8, power * flat) + randf_range(-0.9, 1.5)), 2, 12)
+func _skim(from: Vector3, yaw: float, power: float, flat: float, beyond: bool, number := 0) -> Array:
+	var chance := RandomNumberGenerator.new()  # The same hops on every phone.
+	chance.seed = number
+	var count := clampi(roundi(lerpf(1.6, 10.8, power * flat) + chance.randf_range(-0.9, 1.5)), 2, 12)
 	var hops := []
 	var speed := lerpf(10.5, 18.0, power)
 	var first := lerpf(0.50, 0.62, power)
@@ -607,9 +669,9 @@ func _skim(from: Vector3, yaw: float, power: float, flat: float, beyond: bool) -
 	hops.append(_hop(from, next, lerpf(0.34, 0.06, flat), first))
 	at = next
 	var seconds := lerpf(0.42, 0.52, power) * lerpf(1.1, 0.94, flat)
-	var curl := randf_range(0.006, 0.016) * (1.0 if randf() < 0.5 else -1.0)
+	var curl := chance.randf_range(0.006, 0.016) * (1.0 if chance.randf() < 0.5 else -1.0)
 	for i in count - 1:
-		var uneven := randf_range(0.90, 1.10)
+		var uneven := chance.randf_range(0.90, 1.10)
 		var t := maxf(seconds * uneven, 0.10)
 		yaw = _kept_in(yaw + curl * i)
 		next = at + _way(yaw) * speed * t
@@ -624,7 +686,7 @@ func _skim(from: Vector3, yaw: float, power: float, flat: float, beyond: bool) -
 		var lane: Array = PLACES[_place].lane
 		var clear: float = PLACES[_place].out + (0.09 if lane[0] > lane[1] else -0.09)
 		for i in 17:
-			var t := randf_range(0.36, 0.46)
+			var t := chance.randf_range(0.36, 0.46)
 			yaw = lerpf(yaw, clear, 0.25)
 			next = at + _way(yaw) * speed * t
 			hops.append(_hop(at, next, FALL * t * t / 8.0, t))
@@ -685,12 +747,12 @@ func _fly(stone: Dictionary, dt: float) -> void:
 	var tilt := Basis(Vector3.RIGHT, -0.16) * Basis(Vector3.BACK, stone.tilt)
 	if stone.lob:
 		tilt = Basis(Vector3.RIGHT, stone.spin)
-		node.basis = Basis(Vector3.UP, _turn) * tilt
+		node.basis = Basis(Vector3.UP, stone.get("turn", _turn)) * tilt
 	else:
-		node.basis = Basis(Vector3.UP, _turn) * tilt * Basis(Vector3.UP, stone.spin)
+		node.basis = Basis(Vector3.UP, stone.get("turn", _turn)) * tilt * Basis(Vector3.UP, stone.spin)
 	node.scale = Vector3.ONE * _larger(node.position) * 1.15
 	node.visible = not still
-	if stone.mine:
+	if stone.get("mine", false):
 		_look(node.position, 1.6)
 
 
@@ -743,6 +805,8 @@ func _touch(stone: Dictionary, at: Vector3, i: int) -> void:
 		soft = pow(0.86, i)
 	if stone.what == "beyond" and i > 9:
 		soft *= 0.5
+	if stone.get("by", "me") != "me":  # A third over the player's own, so that two together are in tune.
+		i += 2
 	var pitch := pow(2.0, (12.0 + NOTES[mini(i, NOTES.size() - 1)]) / 12.0)
 	if game.sound.has("skip"):
 		sound("skip", 0.65 * soft, 0.95 + 0.05 * i)
@@ -776,7 +840,7 @@ func _plop(stone: Dictionary, at: Vector3, size: float) -> void:
 		"crab":
 			_later.append([1.1, _send_claw])
 		"back":
-			_later.append([2.0, _send_back.bind(at)])
+			_later.append([2.0, _send_back.bind(at, stone.get("by", "me"))])
 
 
 func _gone(stone: Dictionary) -> void:
@@ -850,7 +914,7 @@ func _choose(how: Dictionary) -> String:
 		open.erase("gull")
 	elif how.power > 0.8 and how.flat > 0.85:
 		open.append("beyond")
-	if PLACES[_place].get("claw") == null:
+	if PLACES[_place].get("claw") == null or game.together.away.on():
 		open.erase("crab")
 	if game.look.night > 0.5:
 		open.erase("gull")
@@ -862,13 +926,15 @@ func _choose(how: Dictionary) -> String:
 
 
 func _is_happening() -> bool:
-	return _fish_t >= 0.0 or _claw_t >= 0.0 or _gull_t >= 0.0 or not _later.is_empty() \
+	return _fish_t >= 0.0 or _leap_t >= 0.0 or _claw_t >= 0.0 or _gull_t >= 0.0 or not _later.is_empty() \
 			or _flying.any(func(s: Dictionary) -> bool: return s.what != "" and s.phase != "rest")
 
 
 func _interest(dt: float) -> void:
 	if _fish_t >= 0.0:
 		_fish_looks(dt)
+	if _leap_t >= 0.0:
+		_fish_leaps(dt)
 	if _claw_t >= 0.0:
 		_claw_taps(dt)
 	if _gull_t >= 0.0:
@@ -942,11 +1008,13 @@ func _claw_rests() -> void:
 
 
 ## A stone comes skimming in from out there, runs up the sand and lies down at your feet.
-func _send_back(at: Vector3) -> void:
+func _send_back(at: Vector3, by := "me") -> void:
+	if by != "me" and not _friends.has(by):
+		return
 	for each: Dictionary in _flying.duplicate():
 		if each.phase == "rest":
 			_gone(each)
-	var stand := _stand()
+	var stand := _stand() if by == "me" else (game.shore as Shore).at(_friends[by].tile)
 	var here: Dictionary = PLACES[_place]
 	var ahead := _way(here.out)
 	var right := Vector3(-ahead.z, 0, ahead.x)
@@ -956,6 +1024,7 @@ func _send_back(at: Vector3) -> void:
 	var stone := _stone_at(far, (_kind + 2 + randi() % 2) % 5)
 	stone.back = true
 	stone.mine = false
+	stone.by = by
 	stone.end = to
 	stone.edge = edge
 	var spots := [0.0, 0.21, 0.40, 0.565, 0.70, 0.81, 0.90, 1.0]
@@ -964,7 +1033,7 @@ func _send_back(at: Vector3) -> void:
 		var b := far.lerp(edge * Vector3(1, 0, 1), spots[i + 1])
 		var t := a.distance_to(b) / lerpf(16.0, 10.0, spots[i])
 		stone.hops.append(_hop(a, b, FALL * t * t / 8.0, t))
-	game.person.be_amazed(2.5)
+	_body(by).be_amazed(2.5)
 
 
 ## Up the sand on its edge, a wobble, and down flat.
@@ -985,7 +1054,7 @@ func _roll(stone: Dictionary) -> void:
 	if stone.t >= 1.05:
 		stone.phase = "rest"
 		sound("tap", 0.4, 1.3)
-		game.person.be_glad(2.0)
+		_body(stone.by).be_glad(2.0)
 
 
 ## It takes the stone for something better, and follows it low over the water as long as there is hope.
@@ -1040,3 +1109,150 @@ func _far_splash(at: Vector3) -> void:
 			_add_drop(at, Vector3(randf_range(-0.6, 0.6), 9.0 - i * 1.4, 0), (0.10 + 0.03 * i) * big)
 		sound("water", 0.10, 1.4)
 		sound("note", 0.16, 4.0)])
+
+
+# --- Friends beside each other ----------------------------------------------------------------------------------------
+
+
+func _body(by: String) -> PersonModel:
+	return game.together.company.body(by) if by == "me" or game.together.company.people.has(by) else game.person
+
+
+func _as_told(how: Dictionary) -> Dictionary:
+	var out := {"k": _kind, "h": how.what}
+	if how.lob:
+		out.at = [snappedf(how.at.x, 0.01), snappedf(how.at.z, 0.01)]
+	else:
+		out.merge({"a": snappedf(how.aim, 0.001), "p": snappedf(how.power, 0.001), "f": snappedf(how.flat, 0.001), "s": how.seed})
+	if how.has("leap"):
+		out.m = [snappedf(how.leap.x, 0.01), snappedf(how.leap.z, 0.01)]
+	return out
+
+
+func heard(id: String, with: Dictionary) -> void:
+	if not _friends.has(id):
+		return
+	var how := {"kind": clampi(Friends.whole(with.get("k")), 0, StonesModels.KINDS - 1), "what": with.h if with.get("h") is String and with.h in HAPPENINGS + ["beyond"] else ""}
+	if with.has("at"):
+		if not Friends.is_point(with.at, 2):
+			return
+		var far := Vector3(with.at[0], 0, with.at[1]) - _stand()
+		how.merge({"lob": true, "at": _stand() + far.limit_length(18.0) * Vector3(1, 0, 1) - Vector3(0, _stand().y, 0)})
+		how.aim = atan2(far.x, far.z)
+	else:
+		how.merge({"lob": false, "aim": _kept_in(clampf(Friends.number(with.get("a")), -TAU, TAU)), "power": clampf(Friends.number(with.get("p")), 0.0, 1.0), "flat": clampf(Friends.number(with.get("f"), 1.0), 0.5, 1.0), "seed": Friends.whole(with.get("s"))})
+	if Friends.is_point(with.get("m"), 2):
+		how.leap = Vector3(clampf(with.m[0], -90.0, 90.0), 0, clampf(with.m[1], -90.0, 90.0))
+	_friends[id].asked = how
+
+
+func joined(id: String) -> void:
+	if game.shore == null or not PLACES.has(game.shore.place) or _friends.has(id):
+		return
+	_open(game.shore)
+	if not on:
+		_spot = _tile(_place, "stand")
+	_friends[id] = {"doing": "ready", "t": 0.0, "asked": {}, "turn": PLACES[_place].out, "pose": {}, "here": false, "tile": Vector2i.ZERO, "hand": game.look.put_mesh(_meshes[0], _water, Vector3.ZERO, false)}
+
+
+func left_by(id: String) -> void:
+	if _friends.has(id):
+		if is_instance_valid(_friends[id].hand):
+			_friends[id].hand.queue_free()
+		_friends.erase(id)
+
+
+func _forget_friends() -> void:
+	for id: String in _friends.keys():
+		left_by(id)
+
+
+## How a friend stands and throws, over what their figure would do by itself. Told after it has moved this frame.
+func beside(id: String, guest: Company.Guest, dt: float) -> void:
+	if not _friends.has(id) or game.shore == null or game.shore.place != _place:
+		return
+	var one: Dictionary = _friends[id]
+	var seen: bool = guest.person.visible and not guest.down and not guest.walker.is_walking()
+	one.hand.visible = seen and one.doing != "thrown"
+	one.here = seen
+	if not seen:
+		return
+	one.tile = guest.walker.tile
+	one.t += dt
+	var to := "ready"
+	var quick := 8.0
+	match one.doing:
+		"ready":
+			if not one.asked.is_empty():
+				one.doing = "wind"
+				one.t = 0.0
+		"wind":
+			to = "low" if one.asked.lob else "wind"
+			quick = 13.0
+			if one.t > 0.20:
+				one.hand.visible = false
+				one.lob = one.asked.lob
+				_throw(_palm(guest.person), one.asked.kind, one.asked, id)
+				if one.asked.has("leap") and not _is_happening():
+					_leaps(one.asked.leap)
+				one.aim = one.asked.aim
+				one.asked = {}
+				one.doing = "thrown"
+				one.t = 0.0
+		"thrown":
+			to = "lob" if one.lob else ("let" if one.t < 0.11 else "past")
+			quick = 24.0 if one.t < 0.2 else 9.0
+			if one.t > 0.75:
+				one.doing = "ready"
+				one.hand.mesh = _meshes[randi() % 5]
+	if game.view.still:
+		to = "ready"
+	one.turn = lerp_angle(one.turn, one.aim if one.doing == "thrown" else PLACES[_place].out, 1.0 - exp(-dt * 7.0))
+	guest.person.rotation.y = one.turn
+	_hold(guest.person, to, 1.0 - exp(-dt * quick), one.pose, one.turn)
+	one.hand.position = _palm(guest.person)
+	one.hand.basis = Basis(Vector3.UP, one.turn + 0.4) * Basis(Vector3.RIGHT, -0.75)
+
+
+## A friend's stone that went out just before the player's own.
+func _beside_mine() -> Dictionary:
+	for s in _flying:
+		if s.get("by", "me") != "me" and not s.lob and s.phase == "fly" and s.what == "" and _clock - float(s.get("since", -9.0)) < TOGETHER:
+			return s
+	return {}
+
+
+## Between the two of them, a little further out than either has come down yet.
+func _between(a: Dictionary, b: Dictionary) -> Vector3:
+	var i := mini(mini(a.hops.size(), b.hops.size()) - 1, 3)
+	return ((a.hops[i].to + b.hops[i].to) * 0.5) * Vector3(1, 0, 1)
+
+
+## Two stones side by side, and a fish goes over between them.
+func _leaps(at: Vector3) -> void:
+	_leap_t = 0.0
+	_leap_at = at
+	_fish_size = 1.5 * _larger(at)
+
+
+func _fish_leaps(dt: float) -> void:
+	var was := _leap_t
+	_leap_t += dt
+	var t := _leap_t - 0.8  # The stones get there first.
+	if t < 0.0:
+		return
+	var way := _way(PLACES[_place].out + 1.2)
+	var k := clampf(t / LEAP, 0.0, 1.0)
+	_fish.visible = k < 1.0
+	_fish.position = _leap_at + way * lerpf(-1.1, 1.1, k) * _fish_size + Vector3(0, (4.0 * k * (1.0 - k) * 1.5 - 0.35) * _fish_size, 0)
+	_fish.basis = Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, lerpf(-0.9, 0.9, k)) * Basis.from_scale(Vector3.ONE * _fish_size)
+	_look(_fish.position, 1.2)
+	for edge: float in [0.08, 0.92]:
+		if was - 0.8 < edge * LEAP and t >= edge * LEAP:
+			var there := _leap_at + way * lerpf(-1.1, 1.1, edge) * _fish_size
+			_add_ring(there, 1.7 * _fish_size, 3.0, _fish_size)
+			for i in 5:
+				_add_drop(there, Vector3(randf_range(-0.8, 0.8), randf_range(1.6, 3.0), randf_range(-0.8, 0.8)), 0.07 * _fish_size)
+			sound("plop" if game.sound.has("plop") else "water", 0.5, 1.2)
+	if k >= 1.0:
+		_leap_t = -1.0

@@ -11,6 +11,7 @@ const PULLS := 1.5  ## How long a pull lasts,
 const LATE := 0.25  ## and how much later a thumb still counts, since nobody taps what they haven't felt yet.
 const LEAVES := 1.6
 
+var follows := false  ## Somebody else's phone says when: told().
 var stage := AWAY
 var near := 0.0  ## 0 nowhere to be seen, 1 right at the line.
 var dip := 0.0  ## How far the line is drawn down, 0 to 1.
@@ -57,7 +58,7 @@ func step(dt: float) -> void:
 	_knock = move_toward(_knock, 0.0, dt / 0.45)
 	round += dt * lerpf(0.9, 1.7, near) * (0.25 if stage == PULLING else 1.0)
 	var to := 0.0
-	match stage:
+	match stage if not follows else -1:
 		AWAY:
 			if _t >= _wait:
 				_go(COMING)
@@ -89,6 +90,8 @@ func step(dt: float) -> void:
 				_missed += 1
 				_wait = randf_range(3.0, 6.0) * minf(_missed, 4.0)  # Whoever lets it be is left in peace more and more.
 				_go(AWAY)
+	if follows:
+		to = [0.0, 0.75, 0.85, 1.0, 0.0][stage]
 	near = move_toward(near, to, dt / (0.35 if stage == PULLING else 1.6))
 	var want := 0.30 * sin(_knock * PI)
 	if stage == PULLING:
@@ -99,3 +102,15 @@ func step(dt: float) -> void:
 func _go(where: int) -> void:
 	stage = where
 	_t = 0.0
+
+
+## What it does on the phone that settles it. With `hard`, a nudge.
+func told(what: int, hard: float) -> void:
+	if what != stage:
+		_go(what)
+		if what == PULLING:
+			_since = 0.0
+			_felt.call(1.0)
+	if what == NUDGING and hard > 0.0:
+		_knock = 1.0
+		_felt.call(hard)

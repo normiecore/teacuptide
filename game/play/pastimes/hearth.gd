@@ -2,6 +2,8 @@ extends Pastime
 ## Sitting by a lit fire. A touch on it tosses in a twig: it flies from the hand, small embers climb, and the flames stand
 ## taller for half a minute. By itself a log settles now and then and sends up a puff, and driftwood that has been at sea
 ## burns blue and green for a while. It is only here while somebody rests beside a fire that is lit.
+## With friends over nobody rests, so then it is here while anybody sits by one, and a button puts a twig on (Alongside).
+## Two twigs at once from two people burn blue and green. Said between phones: twig {u, t, s}, the fire, how it turns, salt.
 
 const NEAR := 3.7  ## Metres from the fire to whoever sits by it.
 const TALL_FOR := 30.0
@@ -9,6 +11,7 @@ const SALT_FOR := 38.0
 const EMBERS := 24
 const TWIGS := 4  ## Lying in the fire at once. The first is a log that is always there.
 const FLIGHT := 0.75
+const AT_ONCE := 1.6  ## Seconds between two twigs from two people that count as one.
 
 var _spot: Node3D  ## Where the fire is, or null while nobody sits by one.
 var _uid := -1
@@ -29,6 +32,7 @@ var _settled := -1.0
 var _sea_wood := 60.0
 var _crack := 1.0
 var _time := 0.0
+var _last := {}  ## The twig thrown last: {by, at}.
 
 
 func begin() -> void:
@@ -37,14 +41,36 @@ func begin() -> void:
 
 ## The lit fire that whoever is resting sits beside, or nothing.
 func fire() -> Dictionary:
+	if _in_company():
+		var mine := _by(game.person) if _sits() else {}
+		if not mine.is_empty():
+			return mine
+		for guest: Company.Guest in game.together.company.people.values():
+			var theirs := _by(guest.person) if guest.seated and guest.place == 0 and not guest.down else {}
+			if not theirs.is_empty():
+				return theirs
+		return {}
 	if not game.quiet.resting() or game.mode != game.Mode.HOME:
 		return {}
+	return _by(game.person)
+
+
+func _in_company() -> bool:
+	return game.together.is_together() and not game.together.others().is_empty() and game.together.my_place() == 0
+
+
+func _sits() -> bool:
+	return game.walker.is_seated() and game.mode in [game.Mode.HOME, game.Mode.VISITING]
+
+
+func _by(person: PersonModel) -> Dictionary:
+	var home: Home = game.here_home()
 	var best := {}
 	var near := NEAR
-	for item: Dictionary in game.sim.state.home.items:
-		if item.id != "fire_ring" or not game.sim.is_on(item) or not game.home.things.has(int(item.uid)) or game.home.rising.has(int(item.uid)):
+	for item: Dictionary in game.here_sim().state.home.items:
+		if item.id != "fire_ring" or not game.here_sim().is_on(item) or not home.things.has(int(item.uid)) or home.rising.has(int(item.uid)):
 			continue
-		var away: float = game.home.things[int(item.uid)].position.distance_to(game.person.position)
+		var away: float = home.things[int(item.uid)].position.distance_to(person.position)
 		if away < near:
 			near = away
 			best = item
@@ -73,8 +99,8 @@ func step(dt: float) -> void:
 	if _here <= 0.0 and _uid < 0 and _spark.is_empty():
 		_put_out()
 		return
-	if _uid >= 0 and game.home.things.has(_uid):
-		_spot.position = game.home.things[_uid].position
+	if _uid >= 0 and game.here_home().things.has(_uid):
+		_spot.position = game.here_home().things[_uid].position
 	_burn(dt)
 	_lay(dt)
 	_rise(dt)
@@ -82,8 +108,8 @@ func step(dt: float) -> void:
 
 func _kindle() -> void:
 	_spot = Node3D.new()
-	game.home.add_child(_spot)
-	_spot.position = game.home.things[_uid].position
+	game.here_home().add_child(_spot)
+	_spot.position = game.here_home().things[_uid].position
 	_paint = ShaderMaterial.new()
 	_paint.shader = load("res://look/shaders/flame.gdshader")
 	_flames = MeshInstance3D.new()
@@ -91,7 +117,7 @@ func _kindle() -> void:
 	_flames.material_override = _paint
 	_flames.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_spot.add_child(_flames)
-	_wood = _many(PassingModels.find("stick"), TWIGS, game.look.paint)
+	_wood = _many(PassingModels.find("stick"), TWIGS + 2, game.look.paint)
 	var bright := ShaderMaterial.new()
 	bright.shader = load("res://look/shaders/passing.gdshader")
 	_sparks = _many(PassingModels.bare("ember"), EMBERS, bright)
@@ -222,6 +248,10 @@ func _lands(one: Dictionary) -> void:
 	_puff(13)
 	if one.salt:
 		_salt_for = SALT_FOR
+	if one.get("both", false):
+		_puff(EMBERS)
+		for i in 3:
+			note([12, 16, 19][i], 0.22)
 	game.sound.effect("knock", 1.9, 0.16)
 	for i in 3:
 		_crackle(0.2 - 0.04 * i)
@@ -278,21 +308,53 @@ func flicker(lamps: Array[Vector4]) -> void:
 
 
 func tap_resting(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
-	if _uid < 0 or not is_instance_valid(_spot):
+	if _uid < 0 or not is_instance_valid(_spot) or _in_company():
 		return false
 	var gap := minf(game.screen_gap(_spot.global_transform * Vector3(0, 0.25, 0), at), game.screen_gap(_spot.global_transform * Vector3(0, 0.75, 0), at))
 	if gap > 46.0:
 		return false
-	if _twig.size() < TWIGS and _twig[-1].t > 0.35:
+	if _has_room():
 		toss()
 	return true
 
 
+func _has_room() -> bool:
+	return _uid >= 0 and is_instance_valid(_spot) and _twig.size() < TWIGS and _twig[-1].t > 0.35
+
+
+## Whether the player sits by a lit fire with friends about, and it can take another.
+func may_toss() -> bool:
+	return _in_company() and _sits() and _has_room() and int(_by(game.person).get("uid", -1)) == _uid
+
+
 func toss() -> void:
-	var hand: Vector3 = game.person.hand(1.0) if game.person.has_method("hand") else game.person.global_position + Vector3(0, 0.9, 0)
-	_twig.append({"t": 0.0, "from": _spot.to_local(hand), "turn": randf() * TAU, "salt": _has_sea_wood() and randf() < 0.3})
-	game.person.look_at_point(_spot.global_position, 3.0)
+	var one := {"turn": randf() * TAU, "salt": _has_sea_wood() and randf() < 0.3}
+	share({"u": _uid, "t": snappedf(one.turn, 0.01), "s": one.salt})
+	_fly_in(game.person, one, "me")
+
+
+func _fly_in(person: PersonModel, one: Dictionary, by: String) -> void:
+	var both: bool = _last.get("by", by) != by and _time - float(_last.at) < AT_ONCE
+	_last = {"by": by, "at": _time}
+	if both:
+		one.salt = true
+		one.both = true
+	one.merge({"t": 0.0, "from": _spot.to_local(person.hand(1.0) if person.has_method("hand") else person.global_position + Vector3(0, 0.9, 0))})
+	_twig.append(one)
+	person.look_at_point(_spot.global_position, 3.0)
 	game.sound.effect("cloth", 1.7, 0.2)
+
+
+func visit_began() -> void:
+	_put_out()
+
+
+func heard(id: String, with: Dictionary) -> void:
+	if not game.together.company.people.has(id) or game.together.company.people[id].down or not is_instance_valid(_spot) or _uid != Friends.whole(with.get("u")) or _twig.size() >= TWIGS + 1:
+		return
+	var person: PersonModel = game.together.company.people[id].person
+	if person.position.distance_to(_spot.position) < NEAR + 0.5:
+		_fly_in(person, {"turn": Friends.number(with.get("t")), "salt": Friends.yes(with.get("s"))}, id)
 
 
 func cost() -> Vector2i:

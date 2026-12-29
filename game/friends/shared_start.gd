@@ -776,24 +776,45 @@ func _nearest_seat(entry: Dictionary) -> String:
 
 func _show(dt: float) -> void:
 	_plan()
-	var middle: Vector2 = game.pastimes._middle() - Vector2(0, game.hud.satchel.size.y * 0.5 + Pastimes.NEXT * 0.5 + 6.0)  # The satchel stays where it is.
-	if _button.visible or not _step.is_empty() or not _way_out.is_empty():  # And so does the quest, for whoever has it low.
-		middle.y = game.hud.note.clear_of(middle.y - Pastimes.NEXT * 0.5, Pastimes.NEXT) + Pastimes.NEXT * 0.5
+	var middle := _middle() if _button.visible or not _step.is_empty() or not _way_out.is_empty() else Vector2.ZERO
 	for pair: Array in [[_button, _step], [_other, _way_out]]:
 		var bar: Control = pair[0]
 		var what: Dictionary = pair[1]
 		var quiet: bool = bar == _other
 		if not what.is_empty():
 			bar.set_meta("step", what)
-			var wide: float = game.pastimes._bold.get_string_size(what.say, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters(bar, what.say)).x + 44.0
-			bar.size = Vector2(maxf(wide, 128.0), 44.0 if quiet else Pastimes.NEXT)
+			bar.size = Vector2(_wide(bar, what.say), 44.0 if quiet else Pastimes.NEXT)
 			bar.position = Vector2(middle.x - bar.size.x * 0.5, middle.y - Pastimes.NEXT * 0.5 - (bar.size.y + 10.0 if quiet else 0.0))
+			bar.position.x = _on_screen(bar)
 			bar.queue_redraw()
 		bar.modulate.a = move_toward(bar.modulate.a if bar.visible else 0.0, float(not what.is_empty()), dt * 5.0)
 		bar.visible = bar.modulate.a > 0.0
 	_marks.visible = not _in.is_empty() and not is_on() and not game.hud.is_open()
 	if _marks.visible:
 		_marks.queue_redraw()
+
+
+func _wide(bar: Control, words: String) -> float:
+	return maxf(game.pastimes._bold.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters(bar, words)).x + 44.0, 128.0)
+
+
+func _middle() -> Vector2:
+	var middle: Vector2 = game.pastimes._middle() - Vector2(0, game.hud.satchel.size.y * 0.5 + Pastimes.NEXT * 0.5 + 6.0)  # The satchel stays where it is.
+	middle.y = game.hud.note.clear_of(middle.y - Pastimes.NEXT * 0.5, Pastimes.NEXT) + Pastimes.NEXT * 0.5  # And so does the quest, for whoever has it low.
+	return middle
+
+
+## The satchel is in the corner, and long words are not to go off the side.
+func _on_screen(bar: Control) -> float:
+	return minf(bar.position.x, bar.get_viewport_rect().size.x - bar.size.x - 12.0)
+
+
+## A button of somebody else's in the same place, for when neither of the two is there (alongside.gd).
+func lay(bar: Control, words: String) -> void:
+	bar.size = Vector2(_wide(bar, words), Pastimes.NEXT)
+	bar.position = _middle() - bar.size * 0.5
+	bar.position.x = _on_screen(bar)
+	bar.queue_redraw()
 
 
 ## How large the words on one of the two are. Long ones are made smaller, so that they stay on the screen.
