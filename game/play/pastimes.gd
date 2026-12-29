@@ -465,16 +465,38 @@ func bring() -> String:
 		if what == "" or what in given or not sim.content.objects.has(what):
 			continue
 		var tile: Vector2i = game.quiet.beside_player(what)
-		if tile.x < -90:
-			return ""
-		given.append(what)
-		sim.state.bag.stored_items.append({"id": what, "from_place": sim.state.crab.place, "skin": null, "memory": "brought"})
-		var item := sim.place_stored(what, tile, 0, game.clock.now())
-		item.memory = "brought"
-		game.home.refresh()
-		game.home.pop(int(item.uid), 0.12)
-		return each.idea().get("say", "")
+		return "" if tile.x < -90 else _set_down(each, what, tile)
 	return ""
+
+
+## The same for somebody who is up and about, once its turn has come. Without a free place beside them it goes into the
+## satchel, so that a full garden never keeps it from anybody.
+func bring_now(each: Pastime) -> void:
+	var what := each.brings()
+	if what == "" or what in Calm.of(game.sim).brought:
+		return
+	var tile: Vector2i = game.quiet.beside_player(what)
+	if tile.x > -90:
+		game.nipper.later(_set_down(each, what, tile))
+		return
+	Calm.of(game.sim).brought.append(what)
+	_put_in_satchel(what)
+	game.sim.dirty = true
+
+
+func _set_down(each: Pastime, what: String, tile: Vector2i) -> String:
+	var sim: Sim = game.sim
+	Calm.of(sim).brought.append(what)
+	_put_in_satchel(what)
+	var item := sim.place_stored(what, tile, 0, game.clock.now())
+	item.memory = "brought"
+	game.home.refresh()
+	game.home.pop(int(item.uid), 0.12)
+	return each.idea().get("say", "")
+
+
+func _put_in_satchel(what: String) -> void:
+	game.sim.state.bag.stored_items.append({"id": what, "from_place": game.sim.state.crab.place, "skin": null, "memory": "brought"})
 
 
 # --- The button -------------------------------------------------------------------------------------------------------

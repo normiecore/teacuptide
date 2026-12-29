@@ -7,6 +7,7 @@ extends Pastime
 ## Kept: what core/scarves.gd says, and {wool: the ball in use, shown: whether the crab has had its first look at itself}.
 
 const BASKET := Fleece.BASKET
+const PART := "knitting"  ## Its turn in core/unfold.gd.
 const LONG_HOLD := 4.0  ## Held this long, the needles go on when the thumb is lifted.
 const TWICE := 0.38  ## Two touches within this do the same.
 const QUICK := 0.28  ## A touch shorter than this is not meant for knitting.
@@ -62,6 +63,7 @@ var _needles: Array[MeshInstance3D] = []
 var _thread: MeshInstance3D
 var _laid := false  ## The knitting lies as it should, and need not be put in place again.
 var _x := 0.0  ## Where along the row the needles meet.
+var _look_in := 0.0
 
 
 func _init(main: Node) -> void:
@@ -189,7 +191,16 @@ func is_scarf() -> bool:
 
 
 func brings() -> String:
-	return BASKET if int(game.sim.state.visit.number) >= 3 else ""
+	return BASKET if int(game.sim.state.visit.number) >= 3 or Unfold.knows(game.sim, PART) else ""
+
+
+## Whoever plays on and never rests would never get it, so it has a turn of its own as well.
+func _bring_it() -> void:
+	if not Unfold.knows(game.sim, PART) or BASKET in Calm.of(game.sim).brought or Fleece.has_basket(game.sim):
+		return
+	if game.mode == game.Mode.HOME and game.pastimes.now == null and not Rooms.is_inside(game.sim) and not game.walker.is_walking() and not game.hud.is_open() \
+			and not game.hud.cloth.open and not game.hands.busy() and not game.close.is_on() and not game.quiet.resting() and not game.nipper.has_something_to_say():
+		game.pastimes.bring_now(self)
 
 
 func idea() -> Dictionary:
@@ -738,6 +749,10 @@ func step(dt: float) -> void:
 	if _wear_due and not on:
 		_try_wearing()
 	if not on:
+		_look_in -= dt
+		if _look_in <= 0.0:
+			_look_in = 1.0
+			_bring_it()
 		return
 	_time += dt
 	if _phase in ["wear", "try"]:

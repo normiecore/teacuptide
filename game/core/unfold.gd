@@ -11,6 +11,7 @@ extends RefCounted
 
 const PARTS := {
 	"field": {"after": [{"been": "long_sand"}, {"grown": "any", "n": 2}], "turn": 10},
+	"knitting": {"after": [{"made": "any", "n": 3}, {"walks": 2}], "turn": 14},  # The basket of wool, for whoever never sits still long enough to have it set down beside them (play/pastimes/knitting.gd).
 	"fishing": {"after": [{"seen": "cup_twice"}], "turn": 22},
 	"sea_finds": {"after": [{"seen": "used:workbench"}], "turn": 23},
 	"own_fruit": {"after": [{"grown": "any", "n": 3}, {"cooked": "any"}], "turn": 35},
