@@ -442,7 +442,7 @@ func step(dt: float) -> void:
 		_climb(dt, to)
 		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
-	if absf(to.y - _from.y) > STEEP:
+	if absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]):  # Out of a room that has gone they only jump.
 		_t = minf(1.0, _t + dt / (0.5 + absf(to.y - _from.y) / UPHILL))
 		_turn_to(to if to.y > _from.y else to + (_from - to) * Vector3(4, 0, 4), 1.0 - exp(-dt * 14.0))  # Down they go backwards, as on a ladder.
 		person.position = ShellLook.climb(_from, to, _t)
