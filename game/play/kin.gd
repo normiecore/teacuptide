@@ -1373,10 +1373,21 @@ static func _eggs(id: String) -> ArrayMesh:
 
 ## Where the one who wants something is, for Nipper to show.
 func tile() -> Vector2i:
+	var one := _who_wants()
+	return one.tile if one else game.walker.tile
+
+
+## Where it is this moment, for the view to go along with. Its tile is a whole step ahead of it or behind.
+func stands() -> Vector3:
+	var one := _who_wants()
+	return one.node.global_position if one and one in out.ones else game.home.to_global(game.home.tile_middle(tile()))
+
+
+func _who_wants() -> Critters.One:
 	for one in out.ones + out._coming if is_instance_valid(out) else []:
 		if Kin.wish(game.sim, one.own) != "":
-			return one.tile
-	return game.walker.tile
+			return one
+	return null
 
 
 ## Nodes the player's own person may look at.

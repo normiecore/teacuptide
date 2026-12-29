@@ -3,7 +3,7 @@ extends Control
 ## A strip of cloth at the bottom of the screen for what the giant crab can be asked for. While it walks, "Skip the walk",
 ## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, sooner on the way back to a place, not with friends about, whose
 ## walk it is too, and not on the first ride until the large thing has gone over. While you sit between its eyes,
-## "Where to?", which lists every place in words. A second one over it says "Turn back", for whoever set off by mistake.
+## "Where to?", which opens the map, or a list of places before there is one. A second one over it says "Turn back", for whoever set off by mistake.
 
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
