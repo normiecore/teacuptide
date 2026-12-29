@@ -1,0 +1,30 @@
+{
+ "note": "When the larger shell turns up (core/moving.gd). heard is how many parts of anybody's story have been heard, and after is in the language of core/deeds.gd. While open is false it never does. early is for homes from before there was a second shell: they get it on their next visit once they have some new ground.",
+ "open": false,
+ "heard": 90,
+ "after": [
+  {
+   "choice": "any",
+   "n": 3
+  },
+  {
+   "terrace": "any",
+   "n": 3
+  }
+ ],
+ "early": {
+  "begun_before": "2026-12-30T00:00:00",
+  "after": [
+   {
+    "terrace": [
+     "terrace_4",
+     "terrace_5",
+     "terrace_6",
+     "terrace_7",
+     "terrace_8"
+    ],
+    "n": 1
+   }
+  ]
+ }
+}
