@@ -294,7 +294,7 @@ func _wool_at_home() -> bool:
 ## Whoever never sat still long enough never got the basket of wool.
 func case_the_wool_comes_to_somebody_who_never_rests() -> void:
 	await home_at("long_sand", _wool_is_due)
-	await until(_wool_at_home, "it is set down beside them", 20.0)
+	await until(_wool_at_home, "it is set down beside them", 40.0)
 	check(Calm.of(sim).brought.count(Fleece.BASKET) == 1 and Fleece.BASKET not in main.pastimes.bring(), "once and never again")
 	await until(func() -> bool: return "basket of wool" in main.hud.toast_text(), "and Nipper says what it is", 30.0)
 	await picture("wool")
@@ -312,7 +312,7 @@ func case_a_full_garden_keeps_no_wool_away() -> void:
 				sim.place_stored("flat_stone", Vector2i(x, y), 0, main.clock.now())
 	main.home.refresh()
 	Unfold.met_alone(sim, "knitting", main.clock.now())
-	await until(func() -> bool: return sim.stored_count(Fleece.BASKET) == 1, "it goes into the satchel", 20.0)
+	await until(func() -> bool: return sim.stored_count(Fleece.BASKET) == 1, "it goes into the satchel", 40.0)
 	check(not _wool_at_home() and "wool" in ids(), "and Nipper has it in mind: %s" % [ids()])
 	await wait(3.0)
 	check(sim.stored_count(Fleece.BASKET) == 1, "one is enough")

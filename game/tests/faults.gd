@@ -306,6 +306,7 @@ func quiet_home(items := [], plants := [], place := "") -> void:
 	s.bag.stored_items = []
 	s.home.items = []
 	s.home.plants = []
+	s.quiet = {"brought": [Fleece.BASKET]}  # Its turn would come while a case is running. first_hours_test sees to that.
 	for i: Array in items:
 		s.home.items.append({"id": i[0], "from_place": "long_sand", "skin": null, "uid": int(s.home.next_uid), "tile": [i[1], i[2]], "turn": 0, "placed_utc": now, "placed_at": "long_sand", "memory": null})
 		s.home.next_uid = int(s.home.next_uid) + 1

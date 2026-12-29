@@ -63,7 +63,7 @@ var _needles: Array[MeshInstance3D] = []
 var _thread: MeshInstance3D
 var _laid := false  ## The knitting lies as it should, and need not be put in place again.
 var _x := 0.0  ## Where along the row the needles meet.
-var _look_in := 0.0
+var _look_in := 20.0  ## Not the moment somebody opens their home.
 
 
 func _init(main: Node) -> void:
