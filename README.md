@@ -17,7 +17,7 @@ first two change, and players see none of them.
 - `play_test.gd` plays seven evenings by touch. `stories_test.gd` goes through every find, choice and person at the
   headland, the caves and the cove. `crabs_test.gd` checks the odds of meeting small crabs, and `crab_play_test.gd` plays
   with them in an older home. `together_test.gd` plays a visit between three pretend phones on a slow line (friends are
-  switched on for players in `project.godot`, `shellbound/friends`. Visits to friends who are out, `shellbound/visits`, are off). `fit.gd` finds anything that goes through something
+  switched on for players in `project.godot`, `shellbound/friends`). `fit.gd` finds anything that goes through something
   else: run it after changing a model, a pose or a beach. `tests/shot.gd` takes pictures of any place at any time of day,
   and `tests/film.gd` films one moment as a strip of frames.
 - `explain_test.gd` checks what the world shows before anybody says it: where the person looks, how the big crab asks to be

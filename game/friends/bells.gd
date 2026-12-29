@@ -264,4 +264,4 @@ func step() -> void:
 	game.together.neighbours.look_soon()
 	if game.mode == game.Mode.SHORE:
 		game.hud.close()
-		game.shore.walk_home()
+		game.ashore.walk_home()

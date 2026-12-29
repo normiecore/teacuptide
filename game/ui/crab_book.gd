@@ -780,6 +780,9 @@ func show_crab(uid: int) -> void:
 	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
 	if play.rules.wants_shell(c):
 		body.add_child(_words(play.say(("wants" if c.out else "wants_out") if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+	var does := _jobs_of(c)
+	if not does.is_empty() and not CrabHelp.rests(c):
+		body.add_child(_words(". ".join(does) + ".", 17, Color(CREAM, 0.85)))
 	_add_clothes(body, CrabPlay.key(c), c.kind)
 	_add_caught(body, CrabPlay.key(c), c.kind, "crab", show_crab.bind(uid))
 	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
@@ -794,6 +797,10 @@ func show_crab(uid: int) -> void:
 		play.game.sim.dirty = true
 		show_crab(uid)))
 	under.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
+	if not does.is_empty():
+		under.add_child(_answer(play.say("help_again" if CrabHelp.rests(c) else "rest_from_jobs"), func() -> void:
+			CrabHelp.let_rest(play.game.sim, c, not CrabHelp.rests(c))
+			show_crab(uid)))
 	if c.out:
 		var with: bool = int(play.rules.companion().get("uid", -1)) == uid
 		under.add_child(_answer("Stay at home when I go ashore" if with else "Come with me when I go ashore", func() -> void:
@@ -803,6 +810,12 @@ func show_crab(uid: int) -> void:
 	under.add_child(_answer("Send a postcard", func() -> void:
 		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
 	_foot("crab:%d" % uid, show_mine)
+
+
+## What it has learnt to do about the place, if anything yet.
+func _jobs_of(c: Dictionary) -> Array:
+	return CrabHelp.JOBS.filter(func(job: String) -> bool: return CrabHelp.times(c, job) > 0).map(func(job: String) -> String:
+		return play.game.words.small_crabs["can_" + job][CrabHelp.level(c, job)])
 
 
 func _name_it(uid: int) -> void:

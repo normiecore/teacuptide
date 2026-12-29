@@ -515,7 +515,7 @@ func _glaze(on: Control, dark: float) -> void:
 	on.draw_arc(Vector2(round_, round_), round_ - 8.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.45), 2.0, true)
 
 
-## A small footprint path home: a disc like the one for settings, with an arrow that turns back.
+## The small camera in the corner across from the way out.
 func _draw_camera() -> void:
 	var c := Vector2.ONE * CAMERA * 0.5
 	Glyphs.disc(_camera, c, CAMERA * 0.5)
@@ -535,6 +535,7 @@ func _draw_camera() -> void:
 		_camera.draw_texture_rect(_new, on, false, Color(1, 1, 1, k))
 
 
+## A small footprint path home: a disc like the one for settings, with an arrow that turns back.
 func _draw_button() -> void:
 	var c := Vector2.ONE * LEAVE * 0.5
 	var r := LEAVE * 0.5

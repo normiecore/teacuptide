@@ -32,6 +32,7 @@
  "case_no": "It's for keepsakes. That would only spill.",
  "boots_choose": "One flower to a boot.",
  "boots_none": "Three boots with nothing in them. A picked flower would fit.",
+ "boots_rest": "There's room in the boots, but no more flowers in your satchel.",
  "boots_full": "Every boot has its flower.",
  "boots_no": "It needs a stem to stand up in a boot.",
  "map_at": "{crab} is at {place}, and means to go to {next} after that.",

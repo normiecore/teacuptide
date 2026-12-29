@@ -75,6 +75,8 @@
  "kinds": [
   {
    "id": "biscuit",
+   "helps": ["water", "bring"],
+   "learns": "bold",
    "name": "Biscuit crab",
    "rarity": "common",
    "where": [
@@ -86,6 +88,8 @@
   },
   {
    "id": "pebble",
+   "helps": ["water"],
+   "learns": "shy",
    "name": "Pebble crab",
    "rarity": "common",
    "where": [
@@ -97,6 +101,7 @@
   },
   {
    "id": "dapple",
+   "helps": ["water", "bring"],
    "name": "Dapple crab",
    "rarity": "common",
    "where": [
@@ -109,6 +114,7 @@
   },
   {
    "id": "button",
+   "helps": ["bring"],
    "name": "Button crab",
    "rarity": "common",
    "where": [
@@ -119,6 +125,7 @@
   },
   {
    "id": "reed",
+   "helps": ["bring"],
    "name": "Reed crab",
    "rarity": "common",
    "where": [
@@ -129,6 +136,8 @@
   },
   {
    "id": "mudpie",
+   "helps": ["water", "bring"],
+   "learns": "bold",
    "name": "Mudpie crab",
    "rarity": "common",
    "where": [
@@ -140,6 +149,7 @@
   },
   {
    "id": "moss",
+   "helps": ["water"],
    "name": "Moss crab",
    "rarity": "common",
    "where": [
@@ -150,6 +160,8 @@
   },
   {
    "id": "straw",
+   "helps": ["water"],
+   "learns": "company",
    "name": "Straw crab",
    "rarity": "common",
    "where": [
@@ -160,6 +172,7 @@
   },
   {
    "id": "barnacle",
+   "helps": ["bring"],
    "name": "Barnacle crab",
    "rarity": "common",
    "where": [
@@ -171,6 +184,8 @@
   },
   {
    "id": "teacup",
+   "helps": ["water", "bring"],
+   "learns": "company",
    "name": "Teacup crab",
    "rarity": "uncommon",
    "where": [
@@ -182,6 +197,8 @@
   },
   {
    "id": "berry",
+   "helps": ["water"],
+   "learns": "shy",
    "name": "Berry crab",
    "rarity": "uncommon",
    "where": [
@@ -193,6 +210,7 @@
   },
   {
    "id": "bottle",
+   "helps": ["bring"],
    "name": "Bottle crab",
    "rarity": "uncommon",
    "where": [
@@ -204,6 +222,7 @@
   },
   {
    "id": "thimble",
+   "helps": ["bring"],
    "name": "Thimble crab",
    "rarity": "uncommon",
    "where": [
@@ -214,6 +233,8 @@
   },
   {
    "id": "fernlet",
+   "helps": ["water"],
+   "learns": "shy",
    "name": "Fern crab",
    "rarity": "uncommon",
    "where": [
@@ -224,6 +245,8 @@
   },
   {
    "id": "thistle",
+   "helps": ["water", "bring"],
+   "learns": "company",
    "name": "Thistle crab",
    "rarity": "uncommon",
    "where": [
@@ -234,6 +257,8 @@
   },
   {
    "id": "bell",
+   "helps": ["water"],
+   "learns": "bold",
    "name": "Bell crab",
    "rarity": "uncommon",
    "where": [
@@ -244,6 +269,8 @@
   },
   {
    "id": "garden",
+   "helps": ["water"],
+   "learns": "company",
    "name": "Garden crab",
    "rarity": "rare",
    "where": [
@@ -256,6 +283,7 @@
   },
   {
    "id": "ember",
+   "helps": ["bring"],
    "name": "Ember crab",
    "rarity": "rare",
    "where": [
@@ -268,6 +296,8 @@
   },
   {
    "id": "frost",
+   "helps": ["water"],
+   "learns": "shy",
    "name": "Frost crab",
    "rarity": "rare",
    "where": [
@@ -282,6 +312,8 @@
   },
   {
    "id": "musicbox",
+   "helps": ["bring"],
+   "learns": "company",
    "name": "Music-box crab",
    "rarity": "rare",
    "where": [
@@ -293,6 +325,8 @@
   },
   {
    "id": "moonmilk",
+   "helps": ["water", "bring"],
+   "learns": "shy",
    "name": "Moonmilk crab",
    "rarity": "rare",
    "where": [
@@ -305,6 +339,7 @@
   },
   {
    "id": "stargazer",
+   "helps": ["bring"],
    "name": "Stargazer crab",
    "rarity": "once_in_a_tide",
    "where": [
@@ -317,6 +352,8 @@
   },
   {
    "id": "lantern_keeper",
+   "helps": ["water", "bring"],
+   "learns": "bold",
    "name": "Lamp-keeper crab",
    "rarity": "once_in_a_tide",
    "where": [
@@ -329,6 +366,8 @@
   },
   {
    "id": "little_giant",
+   "helps": ["water", "bring"],
+   "learns": "bold",
    "name": "Little Giant",
    "rarity": "once_in_a_tide",
    "where": [

@@ -22,6 +22,7 @@ page is not about it.
 - Inside your house you are really inside now: close behind you, under the roof you built. Touch the stairs to go up. Pinch, or move some furniture, to see the whole room.
 - More ground opens by going to new beaches, and you pick which side grows. Build has it under Ground.
 - Garden beds in five shapes, with two plants to a square.
+- Small crabs that know you help with watering and fetching, and get better with practice.
 - With their nook in the garden, the small crabs stay round it, and out from under your feet.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.

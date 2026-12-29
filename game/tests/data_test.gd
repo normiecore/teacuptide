@@ -20,7 +20,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	content.give_words(words)
-	for test: String in ["better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "quick_answers", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
+	for test: String in ["nobody_reads_the_old_name", "better_meshes", "places", "room_to_stand", "plants", "objects", "can_be_made", "fits_its_tiles", "quick_answers", "animals", "people_and_choices", "secrets_and_wonders", "small_crabs", "dishes", "garments", "tides",
 			"ideas", "cards", "nothing_left_over", "every_line_reads_well", "no_line_is_worn"]:
 		var before := failures
 		var began := Time.get_ticks_msec()

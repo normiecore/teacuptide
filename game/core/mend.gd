@@ -40,6 +40,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_only(state.crabs.mine, "crabs.mine", said, func(c: Variant) -> bool: return c is Dictionary and c.get("kind") is String and is_number(c.get("uid")))
 		for c: Dictionary in state.crabs.mine:
 			_fill(c, SMALL_CRAB, "crabs.mine.%s" % c.kind, said)
+			CrabHelp.mend(c, said)
+		CrabHelp.mend_times(state.crabs, said)
 		_keep(state.crabs.waiting, "crabs.waiting", said, func(w: Variant) -> bool: return w is Dictionary and w.get("kind") is String and is_number(w.get("from_utc")))
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
