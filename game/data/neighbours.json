@@ -1965,7 +1965,14 @@
      "id": "met",
      "after": [
       {
-       "heard": "sid:met"
+       "any": [
+        {
+         "heard": "sid:met"
+        },
+        {
+         "seen": "scene:ls_chair"
+        }
+       ]
       }
      ],
      "says": [
@@ -1976,6 +1983,11 @@
     },
     {
      "id": "wants",
+     "after": [
+      {
+       "heard": "sid:met"
+      }
+     ],
      "says": [
       "I could get you right through that hill, if I had the ninth. Come out the other side with your hat on.",
       "It's somewhere between here and there. I've lost it. It happens, with nine.",

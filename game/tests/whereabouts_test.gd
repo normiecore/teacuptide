@@ -17,6 +17,8 @@ func go_out(place: String, light: String) -> void:
 	await open_home(Homes.full(main.content))
 	main.light_override = light
 	main.nipper._queue.clear()
+	for scene: Dictionary in Scenes.all():  # One of them would take up the start of his round.
+		Scenes.saw(sim, scene.id)
 	sim.state.crab.place = place
 	sim.state.crab.next_place = sim.content.neighbours(place)[0]
 	var pose: Array = main.crab_pose()

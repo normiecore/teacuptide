@@ -165,6 +165,7 @@ static func was_made(sim: Sim, id: String, now: float, by_hand: bool) -> void:
 	id = Hanging.of(id)
 	if not sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "made" and e.id == id):
 		sim._event("made", id, now)
+		sim.happened.emit("made", id)
 	if sim.content.objects.get(id, {}).get("cost", {}).has("planks"):
 		sim.mark_seen(Refine.USED)
 	if by_hand:
