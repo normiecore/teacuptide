@@ -180,7 +180,7 @@ static func _large_garden_bed(m: MeshKit) -> void:
 ## Boards on edge between short round posts, with raked earth in between. The second of two pieces lies in front of the
 ## first, along its left end.
 static func _bed(m: MeshKit, over: Array) -> void:
-	const IN := 0.055  ## How far inside its tiles the boards stand.
+	const IN := 0.07  ## How far inside its tiles the boards stand.
 	var back: Rect2 = over[0].grow(-IN)
 	var points := [back.position, Vector2(back.end.x, back.position.y), back.end, Vector2(back.position.x, back.end.y)]
 	if over.size() > 1:
