@@ -17,19 +17,19 @@ func play() -> void:
 	sim.state.kin.mine = [little]
 	put("potters_wheel", Vector2i(2, 2))
 	await sit(3)
-	await picture("few_shapes")
+	await large("few_shapes")
 	await tap_at(page().make_box(4).get_center())
 	await wait(0.4)
-	await picture("few_locked")
+	await large("few_locked")
 	await tap_at(page().make_box(3).get_center())
 	await wait(1.5)
 	page().choose("japan")
 	await wait(2.5)
-	await picture("few_nest")
+	await large("few_nest")
 	page().choose("")
 	await tap_at(page().pick_middle(page().kinds.size()))
 	await wait(1.0)
-	await picture("few_mixing")
+	await large("few_mixing")
 	await tap_at(page().keep_box().get_center())
 	await wait(4.0)
 	for kind: Dictionary in Wares.kinds():
@@ -40,17 +40,17 @@ func play() -> void:
 	Unfold.met_alone(sim, Firing.PART, main.clock.now())
 	put("fire_ring", Vector2i(5, 2))
 	await sit(120)
-	await picture("many_shapes")
+	await large("many_shapes")
 	await tap_at(page().make_box(1).get_center())
 	await wait(1.5)
 	page().choose("china")
 	await wait(2.5)
-	await picture("many_bowl")
+	await large("many_bowl")
 	page().choose(Potting.FIRE + "ring")
 	for m: String in ["bark", "copper"]:
 		page().mix(m)
 	await wait(2.0)
-	await picture("many_mixed")
+	await large("many_mixed")
 
 
 func sit(lumps: int) -> void:
@@ -58,3 +58,12 @@ func sit(lumps: int) -> void:
 	await tap_thing("potters_wheel", Vector3(-0.66, 0.4, 0))
 	await until(func() -> bool: return page() != null and main.person.action == "sit", "sitting at the wheel")
 	await wait(4.0)
+
+
+## Drawn twice as fine, as on a phone.
+func large(called: String) -> void:
+	root.size = Vector2i(780, 1688)
+	await wait(0.5)
+	await picture(called)
+	root.size = Vector2i(390, 844)
+	await wait(0.5)
