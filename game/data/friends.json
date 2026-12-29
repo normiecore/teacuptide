@@ -436,6 +436,7 @@
   "not_thirsty": "{plant}. It has all the water it wants for now.",
   "no_friends": "Your friends will be here. Add one, and you can visit each other whenever you like.",
   "my_code": "Your friend code: {code}. Whoever types it can knock.",
+  "server_ask": "Friends with Android phones can play with you now. For that, the copy of your home, your notes to friends and what you do on a visit go through a server of ours. We could read them there, and use them only for visits. It's all under Privacy in Settings.\n\nUntil you say yes, nothing goes to the server, and you can't meet friends while you're both playing.\n\nIf you're a child, ask a grown-up first.",
   "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept in Apple's iCloud, and the only thing in it you've typed is what you're called. You can stop whenever you like. If you're a child, ask a grown-up first.",
   "bells_ask": "Would you like your phone to tell you when a friend says yes, comes over, leaves a gift, writes in your guest book, or calls you or leaves you a line on the radio?\n\nYou can change it under Friends, then More.",
   "bells_visit": "A friend comes over",
@@ -803,7 +804,6 @@
    "no_meeting": "Our server isn't answering, so friends who are playing now can't meet you yet. It will go on trying.",
    "unheard": "Your home is open, but our server isn't answering, so nobody can find it yet. It will go on trying.",
    "no_cloud": "Our server or iCloud isn't answering. Everything else works as usual.",
-   "server_ask": "Friends with Android phones can play with you now. For that, the copy of your home, your notes to friends and what you do on a visit go through a server of ours. We could read them there, and use them only for visits. It's all under Privacy in Settings.\n\nUntil you say yes, nothing goes to the server, and you can't meet friends while you're both playing.\n\nIf you're a child, ask a grown-up first.",
    "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept on our server and in Apple's iCloud, and the only thing in it you've typed is what you're called. We could open it there, and use it only for visits. You can stop whenever you like. If you're a child, ask a grown-up first."
   },
   "radio": {
