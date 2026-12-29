@@ -634,10 +634,20 @@
  },
  "ways": {
   "hill": "A red door, and it's shut. It's somebody's back door. The way in is on Grass Shoulder, and once they know you they may open this one too.",
-  "rope": "A rope goes up through the trees and over the hill. Whatever runs on it is somewhere else.",
-  "rope_away": "The basket is at the other end, by the Green Pool. Somebody there would have to pull.",
-  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post and waits for you."],
+  "rope": "A rope goes up through the trees and over the hill. There's nothing hanging on it.",
+  "rope_away": "The basket is at the other end. Get in at the Green Pool.",
+  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post. There's room to sit."],
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
+ },
+ "kayak": {
+  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "over": "Over to the Middle",
+  "off": "Push off", "off_all": "Push off together", "load": "Take the clay and stones", "steer": "Hold left or right to steer",
+  "again": "Go up again", "down": "Go back down", "stop": "Get out", "out": "Climb out",
+  "first": "Two kayaks. The river runs all the way down to the Green Pool.",
+  "low": "The Green Pool is nearly empty. It has to be full before you can go over the waterfall.",
+  "through": "Water in both ears.",
+  "loaded": "Two lumps of clay and three round stones, down by your feet.",
+  "got_driftwood": "Two bits of driftwood, fished out in passing.", "got_reeds": "Two reeds, off the water.", "got_fibre": "Two bits of long grass, off the water."
  },
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",

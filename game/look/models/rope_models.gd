@@ -16,7 +16,8 @@ static func along(p: Vector3, way: Vector3, far: float) -> Vector3:
 	return p + way * far + Vector3(0, HIGH + 0.62 * far * k + 1.4 * k * k, 0)
 
 
-static func post(m: MeshKit, p: Vector3, way: Vector3) -> void:
+## With `line`, the rope goes up out of the picture. The one at the pool has a rope of its own (world/rope_line.gd).
+static func post(m: MeshKit, p: Vector3, way: Vector3, line := true) -> void:
 	var side := way.cross(Vector3.UP)
 	m.stuff = "wood"
 	m.tube([p - Vector3(0, 0.30, 0), p + side * 0.03 + Vector3(0, 0.9, 0), p + Vector3(0, HIGH + 0.20, 0)], [0.095, 0.080, 0.070], WOOD, 8, 9)
@@ -26,10 +27,11 @@ static func post(m: MeshKit, p: Vector3, way: Vector3) -> void:
 	var hub := p + way * 0.13 + Vector3(0, HIGH, 0)
 	m.tube([hub - side * 0.05, hub - side * 0.02, hub + side * 0.02, hub + side * 0.05], [0.135, 0.105, 0.105, 0.135], Color("c9803a"), 14, 3)
 	m.stuff = ""
-	var line := []
+	var up := []
 	for i in 7:
-		line.append(along(p + way * 0.13, way, LONG * i / 6.0) + Vector3(0, 0.11, 0))
-	m.tube(line, [0.020, 0.020, 0.020, 0.020, 0.018, 0.016, 0.014], ROPE, 5, 12)
+		up.append(along(p + way * 0.13, way, LONG * i / 6.0) + Vector3(0, 0.11, 0))
+	if line:
+		m.tube(up, [0.020, 0.020, 0.020, 0.020, 0.018, 0.016, 0.014], ROPE, 5, 12)
 	for i in 3:  # Every blue thing he could spare.
 		var at := p + Vector3(0, HIGH - 0.30 - 0.23 * i, 0)
 		var a := i * 2.1
@@ -60,3 +62,8 @@ static func basket() -> ArrayMesh:
 		m.stick(floor_ + Vector3(cos(a) * 0.41, 0.45, sin(a) * 0.41), floor_ + Vector3(cos(b) * 0.41, 0.45, sin(b) * 0.41), 0.026, BLUES[i % 3] if i % 4 == 0 else Color("b98a4b"), 5)
 	m.ball(floor_ + Vector3(0, 0.07, 0), Vector3(0.27, 0.07, 0.27), Color("7fb6cf"), 12, 6)  # A cushion.
 	return m.mesh()
+
+
+## For tests/collect.gd.
+static func make_all() -> void:
+	basket()

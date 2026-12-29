@@ -4,8 +4,8 @@ extends Node
 ## words while one is being done, and has its buttons: what comes next, in the middle under a thumb, the way out in the
 ## satchel's place, and the camera across from it. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const AT_A_FRIENDS := ["fishing", "lookout", "stones", "sand", "stars", "cup", "hearth"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const AT_A_FRIENDS := ["fishing", "lookout", "stones", "sand", "stars", "cup", "hearth", "kayak"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -283,6 +283,8 @@ func leave() -> void:
 ## The view for whatever is being done. One with `keeps`, the uids of what belongs to it, melts in, goes round the giant crab, and has whatever
 ## else stands before it left out, as CloseUp does.
 func aim(dt: float) -> void:
+	if now.aims(dt):
+		return
 	var from := now.look_from
 	if from.is_empty():
 		return
