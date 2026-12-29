@@ -234,8 +234,8 @@ func polish() -> void:
 
 func _where_from(material: String, n: int) -> String:
 	var from := Materials.home_of(material)
-	var what: String = _game.words.home.stuff_where.what[material]
-	return _said.where.format({"n": n, "what": what, "where": _game.where_from(material)}) if from == "" or _game.sim.been_to(from) else _said.needs.format({"n": n, "what": _game.words.cards.stuff[material]})
+	var where: String = _game.where_from(material) if from == "" or _game.sim.been_to(from) else ""
+	return where if where != "" else _said.needs.format({"n": n, "what": _game.words.cards.stuff[material]})
 
 
 ## The one button: it goes to the next part, says what is missing, or mends.
@@ -498,7 +498,7 @@ func _draw() -> void:
 
 func _draw_choices() -> void:
 	if not _is_locked():
-		BenchTray.heading(self, _said.make_part % _part_name(part).to_lower(), heading_box(), _said.part_of % [_parts.find(part) + 1, _parts.size()] if _parts.size() > 1 else "")
+		BenchTray.heading(self, _about(part).get("says", _said.make_part % _part_name(part).to_lower()), heading_box(), _said.part_of % [_parts.find(part) + 1, _parts.size()] if _parts.size() > 1 else "")
 		BenchTray.cells(self, of_box(), _choices().map(func(m: String) -> Dictionary: return {"picture": _game.hud.thumbs.get(m), "name": _game.words.cards.stuff[m], "there": _left_for(m), "needs": _needs(m), "on": _has_chosen(m)}))
 		if _polishes():
 			_draw_polish()

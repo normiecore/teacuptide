@@ -106,7 +106,7 @@ func case_the_bench_tells_the_truth() -> void:
 	page.choose("bell")
 	check(Pottery.WHITE not in page.colours and page.look.paint == "", "a bell can't, and isn't said to be")
 	page.made.emit()
-	check(page.help.begins_with("6 more copper") and main.where_from("copper") in page.help, "what is short, and where there is some or when: " + page.help)
+	check(page.lacking() == "6 more old copper" and page.help == main.where_from("copper"), "what is short, and where there is some or when: " + page.help)
 	page.done.emit()
 	await wait(1.0)
 

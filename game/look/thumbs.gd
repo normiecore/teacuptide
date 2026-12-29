@@ -26,6 +26,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in ["fibre", "reeds"]:  # They are tall, and the tips would be cut off.
+		var tall: float = jobs[kind][0][0].get_aabb().end.y
+		jobs[kind] = [jobs[kind][0], maxf(jobs[kind][1], tall * 1.2), tall * 1.15]
 	for kind: String in Materials.DRIED:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.62, 0.16]
 	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.

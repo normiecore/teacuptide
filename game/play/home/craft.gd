@@ -662,8 +662,8 @@ func _make() -> void:
 	if got.is_empty():
 		var n: int = Workshop.COST[making.job] - making.counts.call(of)
 		var from := Materials.home_of(of)
-		var what: String = game.words.home.stuff_where.what[of]
-		making.help = said.where.format({"n": n, "what": what, "where": game.where_from(of)}) if from == "" or game.sim.been_to(from) else said.short.format({"n": n, "what": what})
+		var where: String = game.where_from(of) if from == "" or game.sim.been_to(from) else ""
+		making.help = where if where != "" else said.short.format({"n": n, "what": game.words.cards.stuff[of].to_lower()})  # The button says how much.
 		game.sound.effect("tap", 0.8, 0.5)
 		return
 	used(_bench)
