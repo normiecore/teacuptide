@@ -2,6 +2,7 @@ extends "res://tests/home_base.gd"
 ## What the sea brings in a lump: the rules (core/sea_finds.gd).
 ## godot --headless --path game --fixed-fps 160 -s res://tests/sea_finds_test.gd
 
+const Finds := preload("res://look/models/home/finds.gd")
 const T0 := 1782000000.0
 
 
@@ -65,6 +66,10 @@ func rubbing_and_mending() -> void:
 	var thing := SeaFinds.mend_it(s, T0)
 	check(thing.id == "washed_bottle" and thing.look == {"stopper": "fibre"} and int(s.state.bag.materials.fibre) == 0, "mending takes the material and gives the find")
 	check(thing in s.state.bag.stored_items and SeaFinds.whole(s) == 1 and SeaFinds.lump(s).is_empty(), "into the satchel, and it is counted")
+	for id: String in Shelf.FINDS + ["ship_anchor", "figurehead"]:  # Polished ones of the second half were drawn without most of themselves.
+		var plain := Finds.own_mesh(id, Finds.own_look({"id": id, "look": {}}))
+		var bright := Finds.own_mesh(id, Finds.own_look({"id": id, "look": {"polish": "wax"}}))
+		check(bright.get_aabb().size.distance_to(plain.get_aabb().size) < 0.05 and bright.get_faces().size() > 3000, "%s has all of its parts when it is polished: %s and %s" % [id, bright.get_aabb().size, plain.get_aabb().size])
 	for id: String in SeaFinds.all():
 		check(main.content.objects.has(id) != (SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens")), "%s can stand at home, belongs to somebody, or is opened" % id)
 		for p: Dictionary in SeaFinds.parts(id):
@@ -94,7 +99,7 @@ func in_order() -> void:
 				if not SeaFinds.carried(s).is_empty():
 					SeaFinds.give_back(s, SeaFinds.carried(s).to, now)
 		check(came.slice(0, 2) == ["washed_bottle", "diver_helmet"], "a small one first, then something to show")
-		check(SeaFinds.all().keys().all(func(id: String) -> bool: return SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens") or came.count(id) == 1 or SeaFinds.all()[id].kind == "everyday" and came.count(id) > 0), "every special one comes once: %s" % [came])
+		check(SeaFinds.all().keys().all(func(id: String) -> bool: return SeaFinds.is_owned(id) or SeaFinds.all()[id].has("opens") or id == SeaFinds.RADIO and id not in came or came.count(id) == 1 or SeaFinds.all()[id].kind == "everyday" and came.count(id) > 0), "every special one comes once: %s" % [came])
 		print("  all of them in %.1f days, %d lumps" % [(now - T0) / 86400.0, came.size()])
 
 

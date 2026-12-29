@@ -641,9 +641,10 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 				said.append("friends.on_way.id")
 				sent.merge({"kind": "stored", "id": sent.item.id}, true)
 	_only(friends.get("on_way", []), "friends.on_way", said, _is_one)
-	if friends.has("writes") and not friends.writes is bool:  # Off, until they turn it on again.
-		said.append("friends.writes")
-		friends.erase("writes")
+	for key: String in ["writes", "airs"]:
+		if friends.has(key) and not friends[key] is bool:  # Off, until they turn it on again.
+			said.append("friends." + key)
+			friends.erase(key)
 	if friends.has("unread") and not friends.unread is Array:
 		said.append("friends.unread")
 		friends.erase("unread")
@@ -733,7 +734,19 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 	if pal.has("bells") and not (pal.bells is Dictionary and pal.bells.values().all(func(v: Variant) -> bool: return v is String)):
 		said.append(where + ".bells")
 		pal.erase("bells")
-	for key: String in ["rung", "rung_page", "rang_utc"]:
+	for key: String in ["air", "air_out"]:
+		var inside := ["x", "w"] if key == "air" else ["key", "text"]
+		if pal.has(key) and not (pal[key] is Dictionary and inside.all(func(k: String) -> bool: return pal[key].get(k) is String)):
+			said.append("%s.%s" % [where, key])
+			pal.erase(key)
+	if pal.has("mute") and not pal.mute is bool:  # They stay unread. The player can change that.
+		said.append(where + ".mute")
+		pal.mute = true
+	if pal.has("lines") and not pal.lines is Array:
+		said.append(where + ".lines")
+		pal.erase("lines")
+	_only(pal.get("lines", []), where + ".lines", said, func(v: Variant) -> bool: return v is Dictionary and v.get("x") is String and is_number(v.get("n")) and is_number(v.get("at_utc")))
+	for key: String in ["rung", "rung_page", "rung_line", "rang_utc", "aired_utc", "heard"]:
 		if pal.has(key) and not is_number(pal[key]):
 			said.append("%s.%s" % [where, key])
 			pal.erase(key)

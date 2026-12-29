@@ -23,7 +23,7 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
-const VERSION := 8  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab. 8: the beach, and starting things together.
+const VERSION := 9  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab. 8: the beach, and starting things together. 9: calls with the radio.
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
 const LONG := 8000  ## Letters in what anybody else has to say. A greeting tells every stripe of what they have knitted.
@@ -62,6 +62,7 @@ signal arrived_after_all(to: String, gift: Dictionary, with: Dictionary)  ## Giv
 signal met_again(id: String)  ## They had lost me from sight while I still saw them. They know nothing of me now.
 signal over(why: String)
 
+var radio := false  ## A call between homes. Nobody goes anywhere, so no home and no key is sent.
 var hosting := false
 var host := ""  ## The host's ID, or "" on the host's own phone or before anyone has said.
 var key := ""  ## Opens the copy of the host's home kept online.
@@ -143,7 +144,7 @@ func _get_to_know(id: String, name: String, early: bool) -> void:
 
 
 func _say_hello(id: String, new: bool) -> void:
-	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "me": me, "s": my_trip, "key": key if hosting else "", "new": new})
+	_tell(id, {"k": "hello", "v": VERSION, "host": hosting, "look": my_look, "me": me, "s": my_trip, "key": key if hosting and not radio else "", "new": new})
 
 
 ## Everything there is to know, for somebody whose line has let something fall.
@@ -568,6 +569,8 @@ func _greeted() -> int:
 
 
 func _send_home(to: String) -> void:
+	if radio:
+		return
 	home_goes.emit()
 	var data := pack(for_friends(home))
 	var of := ceili(data.length() / float(PIECE))

@@ -251,6 +251,13 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			on.draw_arc(p.call(0, -0.40), r * 0.44, -PI * 1.02, PI * 0.42, 18, ink, w, true)
 			line.call([Vector2(0.10, 0.02), Vector2(0, 0.36)])
 			dot.call(0, 0.84, 0.17)
+		"radio":  # A small one with a round mesh, a light and its aerial out.
+			line.call([Vector2(0.52, -0.40), Vector2(0.82, -1.02)], w * 0.7)
+			shape.call([Vector2(-1.0, -0.40), Vector2(1.0, -0.40), Vector2(1.0, 0.82), Vector2(-1.0, 0.82)])
+			dot.call(-0.36, 0.21, 0.40, behind)
+			dot.call(-0.36, 0.21, 0.14)
+			dot.call(0.54, -0.02, 0.17, behind)
+			on.draw_line(p.call(0.28, 0.48), p.call(0.80, 0.48), behind, w * 0.6, true)
 		"home":  # A small house, with its door.
 			shape.call([Vector2(-1.0, 0.02), Vector2(0, -0.90), Vector2(1.0, 0.02)])
 			shape.call([Vector2(-0.68, -0.10), Vector2(0.68, -0.10), Vector2(0.68, 0.82), Vector2(-0.68, 0.82)])
