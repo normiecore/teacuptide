@@ -781,6 +781,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
+	elif shore.place == Moving.PLACE and game.sim.walked_in in ["", "far_sand"] and game.new_shell.tap(origin, ray, hit[1]):
+		return
 	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
 		game.sound.play("step")
 		game.walker.go([through_from(shore.spot("burrow_door"))] as Array[Vector2i], false)
@@ -873,6 +875,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	add.call(game.whereabouts.gap_young(at), INF, game.whereabouts.tap_young.bind(at))
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
 	add.call(game.stories.gap_ashore(at), INF, game.stories.tap_ashore.bind(at))
+	add.call(game.new_shell.gap(at), reach, game.new_shell.tap_queue)
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
 	add.call(game.field.gap(at), INF, game.field.tap.bind(at))
 	add.call(game.wild.gap(at), INF, game.wild.tap.bind(at))

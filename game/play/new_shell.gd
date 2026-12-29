@@ -4,10 +4,15 @@ extends Node
 ## seeing the home on it, and saying when to move. After that, the old shell on the sand. The rules are in core/moving.gd, and
 ## what is carried over is in play/moving_day.gd.
 
-const EMPTY := Vector3(36, -2.6, 156)  ## In the world. The beach is round z = 136 and the crab rests at (0, 0, 163).
+const EMPTY := Vector3(36, -3.4, 156)  ## In the world. The beach is round z = 136 and the crab rests at (0, 0, 163).
 const EMPTY_YAW := -0.9
-const LEFT := Vector3(16.5, -0.7, 150)
-const LEFT_YAW := 0.55
+const LEFT := Vector3(31.5, -2.3, 151.5)  ## Where the empty one lay, nearer in and with its mouth to the beach.
+const LEFT_YAW := -2.3
+## Small crabs who would like a larger shell too, the biggest first: [kind, age while they wait, age once each has moved up one].
+const QUEUE := [["dapple", "grand", "grand"], ["mudpie", "grown", "grand"], ["teacup", "grown", "grown"], ["berry", "little", "grown"]]
+const QUEUE_FROM := Vector2(12.6, 4.1)  ## On the sand, as the beach counts, and the way the line goes.
+const QUEUE_ON := Vector2(-1.0, 0.06)
+const QUEUE_FAR := 45.0
 const FAR := 130.0  ## Metres from the eye. Beyond that a hill or the haze has it anyway.
 
 var game: Node
@@ -16,12 +21,19 @@ var left: LoneShell
 var sim: Sim = null  ## A copy of the rules, with the home on the new shell, while it is being looked at.
 var home: Home = null
 var moves := false  ## The page is turning for the move itself.
+var _whose: Sim = null  ## Whose island it is.
+var _queue: Array[SmallCrabFigure] = []
 var _look_in := 0.0
 var _turning := false
 
 
 func _init(main: Node) -> void:
 	game = main
+
+
+## Whether the empty one lies there to be seen.
+func is_out() -> bool:
+	return empty != null and empty.visible
 
 
 func on() -> bool:
@@ -34,6 +46,10 @@ func anew() -> void:
 	for one: LoneShell in [empty, left]:
 		if one:
 			one.queue_free()
+	for f in _queue:
+		if is_instance_valid(f):
+			f.queue_free()
+	_queue.clear()
 	empty = null
 	left = null
 	_look_in = 0.0
@@ -46,21 +62,71 @@ func step(dt: float) -> void:
 		if game.mode != game.Mode.LOOKING and not _turning:
 			_back()
 		return
+	_live(dt)
 	_look_in -= dt
 	if _look_in > 0.0:
 		return
 	_look_in = 0.5
 	if game.sim.state.crab.place != Moving.PLACE or game.sim.is_walking():  # It is there when they come, and never appears.
-		Moving.look_out(game.sim)
-	var near: bool = game.together.away.on() == false and game.view.global_position.distance_to(EMPTY) < FAR
-	if near and empty == null and Moving.is_there(game.sim):
+		if Moving.look_out(game.sim):
+			game.nipper.later(game.nipper._fill(game.words.new_shell.news, {}))
+	var whose: Sim = game.here_sim()
+	if whose != _whose:  # Another island, with another shell on its beach or none.
+		anew()
+		_whose = whose
+	var near: bool = game.view.global_position.distance_to(EMPTY) < FAR
+	if near and empty == null and whose == game.sim and Moving.is_there(whose):
 		empty = _put({"nth": 2}, Shell.SECOND.keys(), EMPTY, EMPTY_YAW)
-	if near and left == null and Shell.is_second(game.sim.state) and game.sim.seen(Moving.MOVED):
-		var was := Shell.old(game.sim.state)
+	if near and left == null and Shell.is_second(whose.state):
+		var was := Shell.old(whose.state)
 		left = _put({"paint": was.paint}, was.terraces, LEFT, LEFT_YAW)
 	for one: LoneShell in [empty, left]:
 		if one:
 			one.visible = near
+
+
+## They stand on the sand and look at it.
+func _line_up() -> void:
+	var beach: Shore = game.ashore.shores.long_sand
+	for i in QUEUE.size():
+		var who: Array = QUEUE[i]
+		var f := SmallCrabFigure.new()
+		beach.add_child(f)
+		f.dress(game.look, who[0], who[1] if empty else who[2], "smooth", i, Color.WHITE)
+		var at := QUEUE_FROM + QUEUE_ON * i * 0.8
+		f.set_meta("at", Vector3(at.x, beach.floor_at(at.x, at.y), at.y))
+		_queue.append(f)
+
+
+func _live(dt: float) -> void:
+	var there := is_out() or left != null and left.visible
+	if there and _queue.is_empty():
+		_line_up()
+	for i in _queue.size():
+		var f := _queue[i]
+		var at: Vector3 = f.get_meta("at")
+		f.visible = there and game.view.global_position.distance_to(f.global_position if f.position != Vector3.ZERO else f.get_parent().to_global(at)) < QUEUE_FAR
+		if f.visible:
+			f.position = at
+			f.rotation.y = 0.9
+			f.step(dt, game.time() + i * 1.7, at, 0.9)
+
+
+## How far a touch is from the nearest of them.
+func gap(at: Vector2) -> float:
+	var out := INF
+	for f in _queue:
+		if f.visible:
+			out = minf(out, game.screen_gap(f.global_position + Vector3(0, 0.2, 0), at))
+	return out
+
+
+func tap_queue() -> bool:
+	game.sound.play("tap")
+	for f in _queue:
+		f.play("wave" if randf() < 0.4 else "look_out")
+	game.hud.say(game.words.new_shell.queue if empty else game.words.new_shell.queue_after, 5.0)
+	return true
 
 
 func _put(shell: Dictionary, terraces: Array, at: Vector3, yaw: float) -> LoneShell:
