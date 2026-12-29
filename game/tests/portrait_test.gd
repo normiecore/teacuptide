@@ -385,7 +385,7 @@ func on_the_beach() -> void:
 
 ## Ann says goodnight while Ben is framing.
 func ending() -> void:
-	if party("ben") == null:
+	if phones.ben.main.together.party == null:
 		await gather(["ben"])
 	await open_postcard("ben")
 	await wait(1.0)
