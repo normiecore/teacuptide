@@ -1,7 +1,7 @@
 {
  "note": "Small scenes, and who stands about in them. What the parts mean is in core/scenes.gd, and the steps in play/scenes.gd. Read docs/WORDS.md in the private notes before adding a line: at most 110 letters, and only what that person would say.",
  "extras": {
-  "hill_town": [{"id": "donkey", "model": "donkey", "kind": 0, "about": ["~ He's having a carrot. It's a good carrot, and he doesn't look up.", "~ There's a smooth patch on the doorpost, just where he leans.", "~ That carrot's gone. Now he looks at your pockets."], "places": [{"after": [{"seen": "hill_post"}], "at": "step", "yaw": 0.0}]}],
+  "hill_town": [{"id": "donkey", "model": "donkey", "kind": 0, "about": ["~ He's having a carrot. He doesn't look up.", "~ There's a smooth patch on the doorpost, just where he leans.", "~ That carrot's gone. Now he looks at your pockets."], "places": [{"after": [{"seen": "hill_post"}], "at": "step", "yaw": 0.0}]}],
   "river_mouth": [
    {"id": "queue_1", "model": "little_penguin", "kind": 0, "has": "pebble", "about": ["~ It's next, after Bartle. It has brought a pebble.", "~ It looks at you, then at where the queue ends."], "places": [
     {"after": [{"told": "r_bartle"}], "at": [3.0, 12.0], "yaw": 0.5, "about": ["~ It's at the front now. It's standing very straight."]},

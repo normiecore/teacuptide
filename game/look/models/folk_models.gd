@@ -764,14 +764,14 @@ static func _roofer(p: PersonModel, look: Look) -> void:
 			"eat": ["ground", _at(-0.60, 0.03, 0.12)]}}]})
 
 
-## Round-faced and quick in a plum dress with a cream collar, black hair cut straight, and her music under her arm.
+## Round-faced and quick, no longer young, in a plum dress with a cream collar, grey hair cut straight, and her music under her arm.
 static func _pianist(p: PersonModel, look: Look) -> void:
 	var skin := Color("d9a273")
 	var dress := Color("8c3f5c")
 	var cream := Color("f7ecd4")
-	var hair := Color("2c2530")
+	var hair := Color("6a6270")
 	var outline := [[0.985, 0.142], [0.92, 0.200], [0.78, 0.232], [0.66, 0.226], [0.50, 0.290], [0.372, 0.352], [0.356, 0.32]]
-	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 0.97, "broad": 0.95, "outline": outline,
+	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.06, "broad": 0.95, "outline": outline,
 		"torso": _keep("pianist", func(m: MeshKit) -> void:
 			FolkClothes.body(m, outline, func(u: float, v: float, _p: Vector3) -> Color: return cream if v > 0.93 else dress.lightened(0.10) if roundi(u * 18.0) % 3 == 0 and v > 0.5 else dress, 0.86, 18, 10)
 			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.670]), 0.017, dress.darkened(0.25), 0.004, 4, 13)
@@ -779,7 +779,7 @@ static func _pianist(p: PersonModel, look: Look) -> void:
 				FolkClothes.panel(m, outline, 0.86, 0.985, 0.865, Vector2(0.30, 0.20), cream, 0.022, PI * 0.5 + s * 0.40, 6, 4)
 			for i in 3:
 				FolkClothes.button(m, outline, 0.86, PI * 0.5, 0.835 - i * 0.062, 0.017, cream)),
-		"face": _head("pianist", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.026, 0.020, 0.020), 1.03, false, false, 1.15)),
+		"face": _head("pianist", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.026, 0.020, 0.020), 1.03, true, false, 1.0)),
 		"hair": _head("pianist", "hair", func(m: MeshKit) -> void: FolkHeads.bob(m, hair)),
 		"brows": _head("pianist", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, hair, 0.011, 0.078, 0.012)),
 		"arm": func(s: float) -> Mesh: return _keep("pianist arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, dress, skin, true, cream, 0.94)),
