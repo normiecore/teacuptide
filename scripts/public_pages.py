@@ -121,7 +121,8 @@ def privacy():
     out = [canonical("privacy", HEAD.format(title="Teacup Tide privacy policy")), "<h1>Teacup Tide privacy policy</h1>", f"<p>Last updated {data['updated']}</p>",
            "<p>This is for the iPhone game Teacup Tide, made by the developer named on its App Store page. The same words are in the game, in Settings, under Privacy.</p>"]
     for part in data["parts"]:
-        if on.get(part.get("when", ""), True) and part.get("server", on["server"]) == on["server"]:
+        # The page is for both phones, but nobody has the game on Android before our server is on.
+        if (on["server"] or part.get("phone") != "Android") and on.get(part.get("when", ""), True) and part.get("server", on["server"]) == on["server"]:
             if "title" in part:
                 out.append(f"<h2>{html.escape(part['title'])}</h2>")
             out.append(f"<p>{words(part['text'])}</p>")

@@ -2033,5 +2033,26 @@
   "help_again": "Ask it to help again",
   "kept": "{name} found {thing}, and has put it on its shell.",
   "kept_things": {"button": "a button", "fern": "a fern leaf", "bead": "a bead", "star": "a tiny star", "petal": "a petal", "pearl": "a pearl"}
+ },
+ "android": {
+  "nipper": {
+   "home_copies": "If you ever get another phone, this home can come along. Touch the cog, then Save to Google backup."
+  },
+  "backup": {
+   "to_cloud": "Save to Google backup",
+   "no_cloud": "There is no Google backup here. Your homes are kept on this phone.",
+   "welcome_back": "Welcome back. %s's home came with your Google backup, as you left it %s, with %d things in it. Would you like it?",
+   "which": "Another home came with your Google backup: %s's, played %s %s, with %d things in it. The one here was last played %s. Which would you like?",
+   "off": "Copies of your home can go into your phone's own Google backup. On a new phone, turn this on again to get your home back. Your newest pictures can be drawn again there too.",
+   "keeps": "Google saves these about once a day, on Wi-Fi. Check that backup is on in the phone's own settings.",
+   "to_files": "Save a copy as a file",
+   "from_files": "Open a copy from a file",
+   "full": "There is no room for more copies in the backup. Your home is still safe on this phone.",
+   "refused": "This phone could not keep the last copy for its backup. Your home is still safe on this phone.",
+   "short": {"kept": "on, copy made %s", "full": "on, but there is no room"},
+   "delete": "Delete the copies",
+   "delete_sure": "Delete every copy of your homes and pictures made for the backup? Homes from another phone that you haven't opened here go too. The home you're in stays. Google's copies go the next time your phone backs up.",
+   "filed": "Saved. Check that the file opens before you rely on it."
+  }
  }
 }
