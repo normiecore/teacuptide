@@ -100,9 +100,12 @@ func step(dt: float) -> void:
 		return
 	_time += dt
 	_next -= dt
-	if _next <= 0.0 and not _busy and (game.together.party == null or game.together.meeting.is_on()) and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]:
+	var may: bool = not _busy and (game.together.party == null or game.together.meeting.is_on()) and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]
+	if may and _next <= 0.0:
 		_next = EVERY
 		make_round()
+	elif may:
+		bells.try_again(dt)
 	_next_door -= dt
 	if _next_door <= 0.0 and not _busy and game.mode not in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING, game.Mode.MOVING]:
 		_next_door = DOOR_EVERY
@@ -201,6 +204,9 @@ func _every_second() -> void:
 		_show_prints(now)
 	if not _told_of_server and _is_to_be_told() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
 		_tell_of_server(func() -> void: pass)
+	elif not _told_of_server and bells.is_to_be_asked() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
+		_told_of_server = true  # One question like this is enough for once.
+		bells.ask_move(game.hud.close)
 	if (letters.trouble != _page_trouble or _why_apart() != _page_apart) and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
 		open_page()
 
@@ -237,7 +243,7 @@ func make_round() -> void:
 		await _send_notes()
 	if is_open() and not letters.silent:
 		await bells.ring_waiting()
-	bells.tell_apple()
+	bells.tell()
 	if letters.silent:
 		_next = minf(_next, SOON)
 	_busy = false
@@ -572,6 +578,8 @@ func _look_in_on(pal: Dictionary, to_go := false) -> bool:
 	_no_answer = got.is_empty()
 	if _no_answer or not Visits.knows(game.sim, pal):
 		return copies.has(int(pal.uid))
+	if got.has("ours"):
+		pal.at_ours = got.ours
 	_newer.erase(int(pal.uid))
 	if got.found and Visits.is_newer(got.text, 2):
 		_newer[int(pal.uid)] = true
@@ -1096,7 +1104,7 @@ func invite() -> void:
 		return
 	open_page()
 	bells.ask_first(send.bind(Friends.say("invitation", {"link": Visits.link_to(one.code)})))
-	bells.tell_apple()
+	bells.tell()
 
 
 ## What to say when something couldn't go.
@@ -1262,7 +1270,7 @@ func _ask_stop() -> void:
 	game.hud.open_choice(Friends.say("visits_stop"), [["Stop visits", func() -> void:
 		Visits.stop(game.sim)
 		_forget_kept()
-		bells.tell_apple()
+		bells.tell()
 		if game.together.meeting.is_on():
 			game.together.stop()
 		game.together.radio.moved_in()

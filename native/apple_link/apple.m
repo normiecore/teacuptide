@@ -4,7 +4,7 @@
 //
 // asks:    start | invite {max} | code {group, max, host} | stop_looking | send {text, to, sure} | leave | share {text, image}
 //          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | publish {id, text} | visit {id} | unpublish {id}
-//          ring {id, to, n} | bells_look {} | bells_ask {} | bells_set {all: [{id, to, kind, text}]}
+//          ring {id, to, n} | bells_look {} | bells_ask {} | bells_try {} as if Apple had given a code | bells_set {all: [{id, to, kind, text}]}
 //          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
 //          phone {} | open_file {} | touch {hard 0 to 1}
 //          stay {on}: friends are together by way of our own server, so the game wants half a minute when somebody looks at another app
@@ -12,6 +12,7 @@
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
 //          bells_may {may, asked}, whether the player lets the game show notifications | bells_set {ok, code} | bell_touched {kind}
+//          bells_code {phone, code} once Apple has given this phone a code to send notifications to, or {phone, code "", why}
 //          crafted {id, ok, open, shut, text}, the answer to the three about locks
 //          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
 //          shared {done, to} | share_failed | file {text, found, chosen}
@@ -28,6 +29,7 @@
 #endif
 #include "link.h"
 #include "lock.h"
+#include <objc/runtime.h>
 #include <sys/utsname.h>
 #include <mach/mach.h>
 #include <os/proc.h>
@@ -553,6 +555,13 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	}];
 }
 
+- (void)bellsTry {
+	id<UIApplicationDelegate> app = UIApplication.sharedApplication.delegate;
+	if ([app respondsToSelector:@selector(application:didRegisterForRemoteNotificationsWithDeviceToken:)])
+		[app application:UIApplication.sharedApplication didRegisterForRemoteNotificationsWithDeviceToken:[@"try" dataUsingEncoding:NSUTF8StringEncoding]];
+	else tell(@"bells_code", @{@"phone": @"apple", @"code": @"", @"why": @"the app doesn't take it"});
+}
+
 - (void)bellsAsk {
 	UNAuthorizationOptions what = UNAuthorizationOptionAlert | UNAuthorizationOptionSound;
 	[UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:what completionHandler:^(BOOL may, NSError *error) {
@@ -637,7 +646,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 	UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
 	center.delegate = self;
 	NSMutableSet *kinds = [NSMutableSet new];
-	NSDictionary *buttons = @{@"visit": @"Join them", @"gift": @"See the gift", @"page": @"Read it", @"yes": @"See who"};
+	NSDictionary *buttons = @{@"visit": @"Join them", @"gift": @"See the gift", @"page": @"Read it", @"yes": @"See who", @"radio": @"Open the radio"};
 	for (NSString *kind in buttons) {
 		UNNotificationAction *button = [UNNotificationAction actionWithIdentifier:@"open" title:buttons[kind] options:UNNotificationActionOptionForeground];
 		[kinds addObject:[UNNotificationCategory categoryWithIdentifier:kind actions:@[button] intentIdentifiers:@[] options:UNNotificationCategoryOptionNone]];
@@ -653,6 +662,19 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 
 @end
 
+// What iOS says after registerForRemoteNotifications. It tells only the app's own delegate, and Godot's doesn't hand it on
+// (4.8, godot_app_delegate_apple_embedded.mm), so these two are put into Godot's own class.
+static void has_code(id self, SEL what, UIApplication *application, NSData *token) {
+	NSMutableString *code = [NSMutableString new];
+	const unsigned char *bytes = token.bytes;
+	for (NSUInteger i = 0; i < token.length; i++) [code appendFormat:@"%02x", bytes[i]];
+	tell(@"bells_code", @{@"phone": @"apple", @"code": code});
+}
+
+static void has_no_code(id self, SEL what, UIApplication *application, NSError *error) {
+	tell(@"bells_code", @{@"phone": @"apple", @"code": @"", @"why": error.localizedDescription ?: @""});
+}
+
 // Before the app starts, because the link that starts it is told only once. Godot's list is made in its +load, and all of
 // those come before this.
 __attribute__((constructor)) static void listen_for_links(void) {
@@ -660,6 +682,10 @@ __attribute__((constructor)) static void listen_for_links(void) {
 	Class godot = NSClassFromString(@"GDTAppDelegate");
 	SEL add = NSSelectorFromString(@"addService:");
 	if ([godot respondsToSelector:add]) ((void (*)(id, SEL, id))[godot methodForSelector:add])(godot, add, [AppleLinkOpened new]);
+	if (godot) {
+		class_addMethod(godot, @selector(application:didRegisterForRemoteNotificationsWithDeviceToken:), (IMP)has_code, "v@:@@");
+		class_addMethod(godot, @selector(application:didFailToRegisterForRemoteNotificationsWithError:), (IMP)has_no_code, "v@:@@");
+	}
 }
 
 bool link_ask(const char *what, const char *with) {
@@ -698,6 +724,7 @@ bool link_ask(const char *what, const char *with) {
 		@"ring": ^{ [side ring:more]; },
 		@"bells_look": ^{ [side bellsLook]; },
 		@"bells_ask": ^{ [side bellsAsk]; },
+		@"bells_try": ^{ [side bellsTry]; },
 		@"bells_set": ^{ [side bellsSet:more]; },
 #endif
 	};

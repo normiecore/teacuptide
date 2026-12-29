@@ -120,9 +120,33 @@ func switches() -> void:
 	shelf.down = true
 	bells("ann")._switch("gift")
 	await until(func() -> bool: return bells("ann").trouble, "without iCloud it is known")
-	check("isn't answering" in read_page("ann"), "and said: " + read_page("ann"))
+	check("isn't answering" in read_page("ann") and "as they did before" in read_page("ann"), "and said: " + read_page("ann"))
+	await picture("ann", "bells_later")
+	await fits("ann", "notifications without iCloud")
+	near("ann")._next = 900.0  # No round comes to help.
+	shelf.why = Letters.SIGNED_OUT
+	await until(func() -> bool: return "isn't signed in" in read_page("ann"), "the open page asks again by itself, and says so if the phone is signed out", 30.0)
+	await picture("ann", "bells_signed_out")
+	await fits("ann", "notifications while signed out")
+	shelf.down = false
+	shelf.why = 3
+	await until(func() -> bool: return not bells("ann").trouble and "iCloud" not in read_page("ann"), "once iCloud answers, the words go by themselves", 60.0)
+	check(near("ann")._next > 600.0, "without a round")
+	shelf.down = true
+	bells("ann")._switch("gift")
+	await until(func() -> bool: return bells("ann").trouble, "a change that didn't go")
 	shelf.down = false
 	bells("ann")._switch("gift")
+	await until(func() -> bool: return not bells("ann").trouble, "taken back, it doesn't stay in trouble", 20.0)
+	phones.ann.main.hud.close()
+	shelf.down = true
+	bells("ann")._switch("gift")
+	await until(func() -> bool: return bells("ann").trouble, "and again")
+	phones.ann.main.hud.close()
+	bells("ann")._again = 90.0
+	shelf.down = false
+	bells("ann").open_page()
+	await until(func() -> bool: return not bells("ann").trouble, "whoever opens the page needn't wait", 5.0)
 	bells("ann")._switch("visit")
 	await until(func() -> bool: return phones.ann.apple.bells.size() == 4 and not bells("ann").trouble, "both are on again", 20.0)
 	await quiet("ann")

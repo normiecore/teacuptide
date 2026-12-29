@@ -7,6 +7,7 @@ const PretendLock := preload("res://tests/pretend_lock.gd")
 class Records extends Node:
 	var records := {}  ## Name to {by, text, saved}
 	var down := false
+	var why := 3  ## CloudKit's number for what is wrong while it is down.
 	var on_way := []
 	var clock: Callable
 	var phones := []  ## Every Cloud, for the notifications that iCloud sends.
@@ -51,7 +52,7 @@ class Cloud extends "res://tests/together_test.gd".Pretend:
 				may = says_may
 			elif what == "bells_set" and not shelf.down:
 				bells = with.all.duplicate(true)
-			shelf.on_way.append([0.1, self, {"e": "bells_set", "ok": not shelf.down, "code": 3} if what == "bells_set" else {"e": "bells_may", "may": may, "asked": asked_may}])
+			shelf.on_way.append([0.1, self, {"e": "bells_set", "ok": not shelf.down, "code": shelf.why} if what == "bells_set" else {"e": "bells_may", "may": may, "asked": asked_may}])
 			return true
 		if what not in ["publish", "visit", "unpublish", "ring"]:
 			return super(what, with)

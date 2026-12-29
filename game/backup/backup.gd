@@ -62,6 +62,7 @@ func _ready() -> void:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
 		if OS.is_stdout_verbose():
+			apple.ask("bells_try")
 			apple.ask("new_lock", {"id": "check"})
 
 
@@ -170,6 +171,9 @@ func _on_apple(event: Dictionary) -> void:
 				_filed(event.e == "shared" and event.get("done", false))
 		"file":
 			_from_file(event)
+		"bells_code":
+			if OS.is_stdout_verbose():
+				print("Code from Apple: ", "yes" if event.get("code") == "try".to_utf8_buffer().hex_encode() else "no")  # And for this.
 		"crafted":
 			if event.get("id") == "check":
 				print("Lock from Apple: ", "yes" if Friends.yes(event.get("ok")) and event.get("shut") is String else "no")  # And for this.

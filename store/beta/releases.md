@@ -10,6 +10,11 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Changed
+- Notifications about friends are moving from Apple's iCloud to our own server. If you have them on, the game asks you about it first.
+
 ## 20261229.1629
 
 New
