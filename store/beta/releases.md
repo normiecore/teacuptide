@@ -23,6 +23,7 @@ Changed
 - Everything in your storehouse can be seen and touched. With a full satchel, one touch puts it all away.
 - You walk to a seat now, even in a crowded garden.
 - Small visitors in the garden no longer get in the way of your finger.
+- The workbench is laid out anew. Pick a thing first, then what to make it from.
 - The satchel has one row of buttons. Cooking and setting out something you picked are now behind Details.
 
 ## 20261229.1629

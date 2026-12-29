@@ -346,17 +346,19 @@ var PAGES := {
 		main.sim.state.bag.materials.glass = 24
 		var craft: Node = main.furniture.sets.craft
 		main.walker.stop()
-		craft._to_bench(int(_bench().uid))
-		craft.making.choose("glasshouse")
-		craft.making.changed.emit()
+		craft._to_bench(int(_bench().uid), "glasshouse")
 		craft.making.made.emit(),
+	"bench_all": func() -> void:
+		main.sim.state.bag.gifts.pigface = 5
+		main.walker.stop()
+		main.furniture.sets.craft._to_bench(int(_bench().uid)),
 	"bench_flowers": func() -> void:
 		main.sim.state.unfold.known.flowers = main.clock.now()
 		main.sim.state.bag.gifts.pigface = 5
 		main.sim.state.bag.stored_items.append({"id": "clay_pot", "from_place": "long_sand", "skin": null})
 		main.walker.stop()
 		var flowers: FlowerBench = main.furniture.sets.craft.flowers
-		flowers.begin(int(_bench().uid), {}, main.furniture.sets.craft._jobs(_bench())),
+		flowers.begin(int(_bench().uid), {}, true),
 	"storehouse": func() -> void: _shelves(Carry.STORE, 1),
 	"storehouse_2": func() -> void: _shelves(Carry.STORE, 2),
 	"storehouse_3": func() -> void: _shelves(Carry.STORE, 3),
@@ -683,7 +685,7 @@ func _turn_to(page: String) -> void:
 	main.tunes.close()
 	main.hands.cancel()
 	main.build.close()
-	if main.furniture.sets.craft.making != null:
+	if main.furniture.sets.craft.making != null or main.furniture.sets.craft.cleaning != null or main.furniture.sets.craft.picking != null:
 		main.furniture.sets.craft._leave_bench()
 	if main.furniture.sets.craft.flowers.page != null:
 		main.furniture.sets.craft.flowers.leave()

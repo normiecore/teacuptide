@@ -1,35 +1,32 @@
 class_name Making
 extends Control
-## The workbench seen close: what to make, what of, and in which colour. The thing itself stands on the bench, and a
-## touch on it tries another pattern. It lies over the whole screen while somebody stands there. The rules are in
-## core/workshop.gd.
-##
-## On the tray, from the bottom up: the colours, then what it is made of beside the button that makes it, then what it does.
+## One thing being made at the workbench: what of, and in which colour. The thing itself stands on the bench, and a touch on
+## it tries another pattern. It lies over the whole screen while somebody stands there. What to make is chosen before that, on
+## play/bench_jobs.gd, and Back leads there. The rules are in core/workshop.gd, and how the tray is laid out in
+## play/bench_tray.gd.
 
 signal changed
 signal done
 signal made
 signal unmade
 signal turned(by: float)
-signal other(job: String)  ## A job that has a page of its own.
+signal back  ## To everything that can be done here.
 
 const CREAM := Potting.CREAM
 const NIGHT := Potting.NIGHT
-const LACKS := Tray.LACKS
 const SLIP := 12.0
 const DROP := 54.0
-const PICK := 64.0
+const DOTS := 52.0  ## The row of colours.
+const CALLED := {"feeder": "a feeder", "channel": "a channel", "shelter": "a shelter", "lamp": "a lamp", "bell": "a bell", "glasshouse": "a glasshouse", "soap": "soap"}
 
 var job := "feeder"
 var look := {}  ## {of, paint, mark}
-var row: BenchJobs
-var jobs: Array:
-	get: return row.ids
 var offers := {}  ## {job: the materials for it that have been found}
 var materials: Array:
 	get: return offers[job]
 var counts := Callable()  ## A material to how many there are.
 var picture := Callable()  ## A material to its picture.
+var stuff := {}  ## And to its name.
 var colours := []
 var _all_colours := []
 var also := Callable()  ## For the soap: [the picture of a coconut, how many there are].
@@ -51,13 +48,11 @@ var _slide := 0.0
 var _shown := 0.0
 var _press := 0.0
 var _safe := Vector2.ZERO
-var _font := Paper.font("Alegreya", 700)
 
 
-func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2, others := BenchJobs.new(of.keys())) -> void:
+func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2) -> void:
 	look = with
 	offers = of
-	row = others
 	_all_colours = paints
 	colours = paints
 	_safe = safe
@@ -70,30 +65,47 @@ func _init(with: Dictionary, of: Dictionary, paints: Array, safe: Vector2, other
 # --- Where things are ---------------------------------------------------------------------------------------------
 
 
-func colours_box() -> Rect2:
-	return Rect2(0, size.y - _safe.y - 66.0, size.x, 66.0)
+func buttons_box() -> Rect2:
+	return BenchTray.buttons(size, _safe.y)
 
 
-func colour_middle(i: int) -> Vector2:
-	return Vector2(12.0 + DROP * (i + 0.5) - _slide, colours_box().position.y + 31.0)
-
-
-func of_box() -> Rect2:
-	return Rect2(8, colours_box().position.y - 78.0, PICK * (materials.size() + int(job == Soap.ID)), 74.0)
-
-
-func of_middle(i: int) -> Vector2:
-	return of_box().position + Vector2(PICK * (i + 0.5), 30.0)
+func back_box() -> Rect2:
+	return BenchTray.back_box(buttons_box())
 
 
 func make_box() -> Rect2:
-	var wide := maxf(130.0, _font.get_string_size("Make it", HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(22)).x + 44.0)
-	wide = minf(wide, maxf(118.0, size.x - of_box().end.x - 24.0))
-	return Rect2(size.x - wide - 14.0, of_box().position.y + 6.0, wide, 54.0)
+	return BenchTray.go_box(buttons_box())
+
+
+## With one there is nothing to choose.
+func colours_box() -> Rect2:
+	var high := DOTS if colours.size() > 1 else 0.0
+	return Rect2(0, buttons_box().position.y - BenchTray.GAP - high, size.x, high)
+
+
+func colour_middle(i: int) -> Vector2:
+	return Vector2(BenchTray.PAD + DROP * (i + 0.5) - _slide, colours_box().get_center().y)
+
+
+func of_box() -> Rect2:
+	return Rect2(BenchTray.PAD, colours_box().position.y - 6.0 - BenchTray.cells_high(), size.x - BenchTray.PAD * 2.0, BenchTray.cells_high())
+
+
+func of_middle(i: int) -> Vector2:
+	return BenchTray.cell(i, _cells(), of_box()).get_center()
+
+
+## Soap takes a coconut besides.
+func _cells() -> int:
+	return materials.size() + int(job == Soap.ID)
+
+
+func heading_box() -> Rect2:
+	return Rect2(BenchTray.PAD + 2.0, of_box().position.y - BenchTray.heading_high(), size.x - BenchTray.PAD * 2.0 - 4.0, BenchTray.heading_high())
 
 
 func tray_top() -> float:
-	return jobs_box().position.y - Tray.LIP - 6.0
+	return heading_box().position.y - BenchTray.LIP
 
 
 func closer() -> Vector2:
@@ -105,14 +117,6 @@ func back_middle() -> Vector2:
 	var side := 112.0 if not Tray.left else -112.0
 	var at: Vector2 = place.call()
 	return Vector2(clampf(at.x + side, 48.0, size.x - 48.0), clampf(at.y - 20.0, _safe.x + 60.0, maxf(_safe.x + 60.0, tray_top() - 190.0)))
-
-
-func jobs_box() -> Rect2:
-	return Rect2(10, of_box().position.y - 8.0 - row.high(), size.x - 20.0, row.high())
-
-
-func job_box(i: int) -> Rect2:
-	return row.box(i, jobs_box())
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------
@@ -140,8 +144,6 @@ func _gui_input(event: InputEvent) -> void:
 			done.emit()
 		elif _on == "colours":
 			_slide = clampf(_slide - event.relative.x, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x))
-		elif _on == "jobs":
-			row.slide(event.relative.x, jobs_box(), _from)
 		elif _on in ["thing", "away"]:
 			turned.emit(event.relative.x)
 
@@ -153,14 +155,15 @@ func _begin(at: Vector2) -> void:
 	if at.distance_to(closer()) < Tray.CLOSER + 6.0:
 		_on = "away"
 	elif _had_undo and at.distance_to(back_middle()) < Arrange.SIZE + 6.0:
-		_on = "back"
+		_on = "undo"
 	elif colours_box().has_point(at):
 		_on = "colours"
 	elif of_box().has_point(at):
 		_on = "of"
-	elif jobs_box().has_point(at):
-		_on = "jobs"
-	elif make_box().grow(6).has_point(at):
+	elif back_box().grow(3).has_point(at):
+		_on = "back"
+		_press = 1.0
+	elif make_box().grow(3).has_point(at):
 		_on = "make"
 		_press = 1.0
 	else:
@@ -174,26 +177,23 @@ func _end(at: Vector2) -> void:
 		return
 	match _on:
 		"colours":
-			var i := floori((at.x + _slide - 12.0) / DROP)
+			var i := floori((at.x + _slide - BenchTray.PAD) / DROP)
 			if i >= 0 and i < colours.size():
 				look.paint = colours[i]
 				changed.emit()
 		"of":
-			look.of = materials[clampi(floori((at.x - of_box().position.x) / PICK), 0, materials.size() - 1)]
-			changed.emit()
-		"jobs":
-			var to := row.at(at, jobs_box())
-			if offers.has(to):
-				choose(to)
-				changed.emit()
-			elif to != "":
-				other.emit(to)
+			for i in materials.size():
+				if BenchTray.cell(i, _cells(), of_box()).grow(4).has_point(at):
+					look.of = materials[i]
+					changed.emit()
+					break
 		"thing":
 			if job == "feeder":  # A channel is too narrow for one.
 				look.mark = Workshop.MARKS[(Workshop.MARKS.find(look.mark) + 1) % Workshop.MARKS.size()]
 				changed.emit()
 		"make": made.emit()
-		"back":
+		"back": back.emit()
+		"undo":
 			if can_undo:
 				unmade.emit()
 		"away": done.emit()
@@ -201,7 +201,6 @@ func _end(at: Vector2) -> void:
 
 func choose(what: String) -> void:
 	job = what
-	row.open(job)
 	if look.of not in materials:
 		look.of = materials[0]
 	colours = _all_colours if job == "feeder" else _all_colours.filter(func(c: String) -> bool: return c != Pottery.WHITE)  # The rest are dyed with flowers, and no flower is white.
@@ -210,8 +209,6 @@ func choose(what: String) -> void:
 	if look.paint not in colours:
 		look.paint = ""
 	_slide = clampf(_slide, 0.0, maxf(0.0, colours.size() * DROP + 24.0 - size.x)) if size.x > 0.0 else _slide
-	if size.x > 0.0:
-		row.bring(job, jobs_box())
 
 
 func _process(dt: float) -> void:
@@ -225,23 +222,13 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	row.draw(self, jobs_box(), job, tray_top())
-	var cells: Array = materials.map(func(m: String) -> Array: return [picture.call(m), counts.call(m), look.of == m])
+	BenchTray.heading(self, "Make %s from" % CALLED[job], heading_box())
+	var cost: int = Workshop.COST[job]
+	var cells := materials.map(func(m: String) -> Dictionary: return {"picture": picture.call(m), "name": stuff.get(m, ""), "there": counts.call(m), "needs": cost, "on": look.of == m})
 	if job == Soap.ID:
-		cells.append(also.call() + [true])
-	for i in cells.size():
-		var at := of_middle(i)
-		Tray.well(self, Rect2(at - Vector2(PICK * 0.5 - 2.0, 33), Vector2(PICK - 4.0, 72)), cells[i][2])
-		var shown: Texture2D = cells[i][0]
-		if shown:
-			draw_texture_rect(shown, Rect2(at - Vector2(21, 27), Vector2.ONE * 42.0), false)
-		var there: int = cells[i][1]
-		var words := "%d of %d" % [mini(there, Workshop.COST[job]), Workshop.COST[job]]
-		var under := Rect2(at + Vector2(-PICK * 0.5, 15), Vector2(PICK, 20))
-		_middle(words, under, 14, CREAM if there >= Workshop.COST[job] else LACKS)
-		if there < Workshop.COST[job]:
-			draw_line(Vector2(at.x - 17.0, under.end.y - 1.0), Vector2(at.x + 17.0, under.end.y - 1.0), LACKS, 1.6)
-	for i in colours.size():
+		cells.append({"picture": also.call()[0], "name": "Coconut", "there": also.call()[1], "needs": 1, "on": true})
+	BenchTray.cells(self, of_box(), cells, "and" if job == Soap.ID else "or")
+	for i in colours.size() if colours.size() > 1 else 0:
 		var at := colour_middle(i)
 		if at.x < -DROP or at.x > size.x + DROP:
 			continue
@@ -253,23 +240,18 @@ func _draw() -> void:
 		Glyphs.dot(self, at, 19.0, c.darkened(0.22))
 		Glyphs.dot(self, at - Vector2(0, 1.2), 17.5, c)
 		Glyphs.dot(self, at + Vector2(-5.5, -7.0), 3.6, Color(1, 1, 1, 0.55))
-	var short := maxi(0, Workshop.COST[job] - int(counts.call(look.of))) + (maxi(0, 1 - int(also.call()[1])) if job == Soap.ID else 0)
-	var enough := short == 0
-	Tray.well(self, make_box(), enough, _press > 0.0)
-	_middle("Make it" if enough else "Needs %d more" % short, make_box(), 21, CREAM if enough else LACKS)
+	var says := lacking()
+	BenchTray.back(self, buttons_box(), _press > 0.0 and _on == "back")
+	BenchTray.go(self, make_box(), "Make it" if says == "" else says, says == "", _press > 0.0 and _on == "make", true)
 	Glyphs.closer(self, closer(), "down")
 	if can_undo and not closing:  # Nobody is at the bench to say where it stands any more.
-		buttons.call(self, [{"kind": "back", "says": Arrange.SAYS.back, "at": back_middle(), "press": float(_down and _on == "back")}])
-	if help != "":
-		var points := Paper.pt(20)
-		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, points).y
-		var from := Vector2(20.0 if not Tray.left else 30.0 + Tray.CLOSER * 2.0, tray_top() - 14.0 - high + _font.get_ascent(points))
-		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, points, -1, 6, Color(NIGHT, 0.7))
-		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, points, -1, CREAM)
+		buttons.call(self, [{"kind": "back", "says": Arrange.SAYS.back, "at": back_middle(), "press": float(_down and _on == "undo")}])
+	BenchTray.say(self, help, tray_top())
 
 
-func _middle(text: String, box: Rect2, large: int, color: Color) -> void:
-	var points := Paper.pt(large)
-	while points > 10 and _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 6.0:
-		points -= 1
-	draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, points, color)
+## What is still to be found for it, such as "1 more driftwood", or "".
+func lacking() -> String:
+	var short: int = Workshop.COST[job] - int(counts.call(look.of))
+	if short > 0:
+		return BenchTray.more(short, stuff.get(look.of, ""))
+	return "1 more coconut" if job == Soap.ID and int(also.call()[1]) < 1 else ""

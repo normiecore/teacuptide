@@ -42,11 +42,12 @@ func a_bench() -> void:
 	var before: Dictionary = phones.ben.sim.state.bag.materials.duplicate()
 	var hers := JSON.stringify(phones.ann.sim.by_uid(int(bench.uid)))
 	away("ben")._use(away("ben").sim.by_uid(int(bench.uid)))
-	await until(func() -> bool: return craft("ben").making != null and phones.ben.main.close.is_at_work(), "Ben stands at Ann's bench")
+	await until(func() -> bool: return craft("ben").picking != null and phones.ben.main.close.is_at_work(), "Ben stands at Ann's bench")
 	await wait(1.5)
 	await picture("ben", "bench")
-	var page: Making = craft("ben").making
-	check(page.row.ids == Workshop.jobs(phones.ben.sim), "with what he knows how to make: %s" % [page.row.ids])
+	var page: BenchJobs = craft("ben").picking
+	check(page.ids == Workshop.jobs(phones.ben.sim), "with what he knows how to make: %s" % [page.ids])
+	craft("ben")._to_job("feeder")
 	var had: int = phones.ben.sim.state.bag.stored_items.size()
 	craft("ben")._make()
 	check(phones.ben.sim.state.bag.stored_items.size() > had, "he makes one, and has it")
@@ -119,11 +120,11 @@ func quiet_down(who: String) -> void:
 ## Ann puts the bench away with Ben at it.
 func called_away() -> void:
 	away("ben")._use(away("ben").sim.by_uid(int(bench.uid)))
-	await until(func() -> bool: return craft("ben").making != null, "Ben is at the bench again")
+	await until(func() -> bool: return craft("ben").picking != null, "Ben is at the bench again")
 	phones.ann.sim.state.home.items.erase(phones.ann.sim.by_uid(int(bench.uid)))
 	phones.ann.sim.dirty = true
 	phones.ann.main.home.refresh()
-	await until(func() -> bool: return craft("ben").making == null and not lent("ben").on(), "it goes, and he isn't left at it")
+	await until(func() -> bool: return craft("ben").picking == null and not lent("ben").on(), "it goes, and he isn't left at it")
 	await until(func() -> bool: return phones.ben.main.person.visible and phones.ben.main.mode == phones.ben.main.Mode.VISITING, "he stands in the garden")
 
 

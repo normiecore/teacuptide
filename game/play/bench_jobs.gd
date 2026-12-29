@@ -1,139 +1,205 @@
 class_name BenchJobs
-extends RefCounted
-## What can be done at the workbench: the kinds along the top, and under them the jobs of the kind that is open. Every page that
-## opens at the bench has the same rows, so that somebody can go from any job to any other. Three of the jobs have a page of
-## their own: "find" (play/cleaning.gd), "flowers" (play/flower_bench.gd) and "plate" (play/pastimes/mending.gd). The rest are
-## core/workshop.gd, on play/making.gd.
+extends Control
+## The workbench as somebody comes to it: the bench with nothing on it, and on the tray a picture of each thing that can be
+## done here, under the kind it is of. A touch on one opens the tray for that one thing, and Back there leads here again.
+## Most of them open play/making.gd (core/workshop.gd has the rules). Three have a page of their own: "find"
+## (play/cleaning.gd), "flowers" (play/flower_bench.gd) and "plate" (play/pastimes/mending.gd).
 ##
-## Another page at the bench: give its job a name and a kind here, put it in the list in play/home/craft.gd, and open it there.
+## Another thing to do at the bench: give it a name and a kind here, put it in the list in play/home/craft.gd, give it a
+## picture there, and open it there.
 
-const NAMES := {"feeder": "A feeder", "channel": "A channel", "shelter": "A shelter", "lamp": "A lamp", "bell": "A bell", "glasshouse": "A glasshouse", "soap": "Soap",
-	"find": "Clean a find", "find_clean": "Mend a find", "plate": "Mend a plate", "flowers": "Arrange flowers"}
-const KINDS := {"garden": ["feeder", "channel", "shelter", "glasshouse"], "house": ["lamp", "bell", "soap"], "flowers": ["flowers"], "mending": ["find", "plate"]}
-const CALLED := {"garden": "Garden", "house": "House", "flowers": "Arrange flowers", "mending": "Mending"}
-const LEAST := 92.0  ## How wide a job is when there are many, at the usual size of words.
-const MOST := 170.0
-const HIGH := 44.0
+signal done
+signal picked(job: String)
 
-static var _bold: Font
+const NAMES := {"feeder": "Feeder", "channel": "Channel", "shelter": "Shelter", "lamp": "Lamp", "bell": "Bell", "glasshouse": "Glasshouse", "soap": "Soap",
+	"find": "Lump", "plate": "Plate", "flowers": "Arrange"}
+const LONG := {"flowers": "Arrange flowers"}  ## Where it stands in a sentence, without its kind over it.
+const KINDS := {"garden": ["feeder", "channel", "shelter", "glasshouse"], "flowers": ["flowers"], "house": ["lamp", "bell", "soap"], "mending": ["find", "plate"]}
+const CALLED := {"garden": "Garden", "house": "House", "flowers": "Flowers", "mending": "Mending"}
+const ACROSS := 5  ## So many in a row. A kind is never cut in two, and no kind has more than that.
+const GAP := 6.0
+const APART := 14.0  ## Between two kinds.
+const SLIP := 12.0
+const PICTURE := 46.0
+
 var ids := []
-var clean := false  ## What came out of the sea has been rubbed clean, so it is to be mended now.
-var shadow := "":  ## One that can't be done yet. It lies there as a shadow, and a touch says what opens it.
-	set(id):
-		shadow = id
-		_name_kinds()
-var kind := ""  ## The one that is open.
-var _chips := Chips.new()
-var _along := 0.0  ## How far the jobs have been pulled along.
+var shadow := ""  ## One that can't be done yet. It lies there as a shadow, and a touch says what opens it.
+var names := {}  ## What to call one of them just now, such as the find by its own name.
+var picture := Callable()  ## A job to its picture.
+var help := ""
+var closing := false
+var rows := []  ## The kinds that lie in each row.
+var _along := 0.0  ## How far they have been pulled along, where words are too large for all to fit.
+var _on := ""
+var _down := false
+var _from := Vector2.ZERO
+var _slid := 0.0
+var _shown := 0.0
+var _safe := Vector2.ZERO
 
 
-func _init(of: Array, is_clean := false) -> void:
+func _init(of: Array, safe: Vector2, still_shut := "") -> void:
 	ids = of
-	clean = is_clean
-	_name_kinds()
+	shadow = still_shut
+	_safe = safe
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	for kind: String in KINDS:
+		if _in(kind).is_empty():
+			continue
+		if rows.is_empty() or _count(rows[-1]) + _in(kind).size() > ACROSS:
+			rows.append([])
+		rows[-1].append(kind)
 
 
-func _name_kinds() -> void:
-	_chips.all = KINDS.keys().filter(func(k: String) -> bool: return not _in(k).is_empty()).map(func(k: String) -> Dictionary:
-		return {"id": k, "name": CALLED[k], "dim": _in(k) == [shadow], "doing": k == "flowers"})
-	if kind == "" and not _chips.all.is_empty():
-		kind = _chips.all[0].id
+func _in(kind: String) -> Array:
+	return KINDS[kind].filter(func(job: String) -> bool: return job in ids)
 
 
-func _in(of: String) -> Array:
-	return KINDS[of].filter(func(job: String) -> bool: return job in ids)
+func _count(row: Array) -> int:
+	return row.reduce(func(n: int, kind: String) -> int: return n + _in(kind).size(), 0)
 
 
-## The jobs that are on show now.
-func shown() -> Array:
-	return _in(kind) if kind != "" else []
+func name_of(job: String) -> String:
+	return names.get(job, NAMES[job])
 
 
-## Height of the rows together. With one kind there is nothing to choose, and flowers are a kind with one job.
-func high() -> float:
-	return (Chips.high() if _chips.all.size() > 1 else 0.0) + (HIGH if kind != "flowers" else 0.0)
+# --- Where things are ---------------------------------------------------------------------------------------------
 
 
-func _kinds_box(row: Rect2) -> Rect2:
-	return Rect2(row.position, Vector2(row.size.x, Chips.high() if _chips.all.size() > 1 else 0.0))
+func _wide() -> float:
+	return (size.x - BenchTray.PAD * 2.0 - GAP * (ACROSS - 2) - APART) / ACROSS * maxf(1.0, Paper.text)
 
 
-func _each(row: Rect2) -> float:
-	return clampf(row.size.x / maxi(1, shown().size()), LEAST * maxf(1.0, Paper.text), MOST)
+func _heading() -> float:
+	return Paper.pt(15) + 7.0
 
 
-## Where the `i`th of all the jobs lies, or nothing while another kind is open.
-func box(i: int, row: Rect2) -> Rect2:
-	var n := shown().find(ids[i]) if i >= 0 and i < ids.size() else -1
-	if n < 0 or kind == "flowers":
-		return Rect2()
-	return Rect2(Vector2(row.position.x + _each(row) * n - _along, row.end.y - HIGH), Vector2(_each(row), HIGH)).grow_individual(-3, 0, -3, 0)
+func _high() -> float:
+	return PICTURE + Paper.pt(15) + 10.0
 
 
-## Where a kind lies.
-func kind_box(of: String, row: Rect2) -> Rect2:
-	_chips.box = _kinds_box(row)
-	return _chips.box_of(_chips.all.find_custom(func(k: Dictionary) -> bool: return k.id == of))
+## Where one of them lies, or nothing if it isn't here.
+func box(job: String) -> Rect2:
+	for r in rows.size():
+		var x := BenchTray.PAD - _along
+		for kind: String in rows[r]:
+			for each: String in _in(kind):
+				if each == job:
+					return Rect2(x, _bottom() - (_high() + _heading()) * (rows.size() - r) + _heading() - GAP * (rows.size() - 1 - r), _wide(), _high())
+				x += _wide() + GAP
+			x += APART - GAP
+	return Rect2()
 
 
-## The job a finger is on, or "". A kind stands for the first of its jobs.
-func at(point: Vector2, row: Rect2) -> String:
-	_chips.box = _kinds_box(row)
-	var on := _chips.at(point)
-	if on >= 0:
-		return _in(_chips.all[on].id)[0] if _chips.all[on].id != kind else ""
-	for i in ids.size():
-		if box(i, row).has_point(point):
-			return ids[i]
+func _bottom() -> float:
+	return size.y - _safe.y - 6.0
+
+
+func _farthest() -> float:
+	var end := 0.0
+	for job: String in ids:
+		end = maxf(end, box(job).end.x + _along)
+	return maxf(0.0, end + BenchTray.PAD - size.x)
+
+
+func tray_top() -> float:
+	return _bottom() - (_high() + _heading()) * rows.size() - GAP * (rows.size() - 1) - BenchTray.LIP
+
+
+func closer() -> Vector2:
+	return Tray.closer_at(size.x, tray_top())
+
+
+## Slides along until this one can be seen.
+func bring(job: String) -> void:
+	var there := box(job)
+	if there.end.x > size.x - 4.0:
+		_along += there.end.x - size.x + BenchTray.PAD
+	elif there.position.x < 4.0:
+		_along += there.position.x - BenchTray.PAD
+	_along = clampf(_along, 0.0, _farthest())
+
+
+# --- Touch --------------------------------------------------------------------------------------------------------
+
+
+## Only the mouse that Godot makes out of the first finger: a touch arrives both ways.
+func _gui_input(event: InputEvent) -> void:
+	if closing:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_down = true
+			_from = event.position
+			_slid = 0.0
+			_on = _what_is_at(event.position)
+		elif event.canceled:
+			_down = false
+		elif _down:
+			_end()
+	elif event is InputEventMouseMotion and _down:
+		_slid = maxf(_slid, event.position.distance_to(_from))
+		if _slid < SLIP * 0.5 or _from.y <= tray_top():
+			return
+		var by: Vector2 = event.position - _from
+		if by.y > Tray.PULLED and by.y > absf(by.x):
+			_down = false
+			done.emit()
+		else:
+			_along = clampf(_along - event.relative.x, 0.0, _farthest())
+
+
+func _what_is_at(at: Vector2) -> String:
+	if at.y < tray_top():
+		return "away"
+	for job: String in ids:
+		if box(job).grow(GAP * 0.5).has_point(at):
+			return job
 	return ""
 
 
-## Pulls along whichever of the rows the finger came down on.
-func slide(by: float, row: Rect2, from: Vector2) -> void:
-	if _kinds_box(row).has_point(from):
-		_chips.by(-by)
-	else:
-		_along = clampf(_along - by, 0.0, maxf(0.0, shown().size() * _each(row) - row.size.x))
+func _end() -> void:
+	_down = false
+	if _slid >= SLIP:
+		return
+	if _on == "away":
+		done.emit()
+	elif _on != "":
+		picked.emit(_on)
 
 
-## Opens the kind that this job is of.
-func open(job: String) -> void:
-	for k: String in KINDS:
-		if job in KINDS[k] and k != kind:
-			kind = k
-			_along = 0.0
+func _process(dt: float) -> void:
+	_shown = move_toward(_shown, float(not closing), dt * 4.0)
+	modulate.a = _shown
+	queue_redraw()
 
 
-## And slides along until it can be seen, with the one after it, so that it is seen that there are more.
-func bring(job: String, row: Rect2) -> void:
-	open(job)
-	_chips.box = _kinds_box(row)
-	_chips.on = kind
-	_chips.show()
-	var i := shown().find(job)
-	var all := shown().size() * _each(row)
-	_along = clampf(_along, minf((i + 1.6) * _each(row), all) - row.size.x, maxf(0.0, (i - 0.6) * _each(row))) if all > row.size.x else 0.0
+# --- Drawing ------------------------------------------------------------------------------------------------------
 
 
-## `top` is where the rim of the tray is.
-func draw(on: Control, row: Rect2, chosen: String, top: float) -> void:
-	if _chips.all.size() > 1:
-		_chips.box = _kinds_box(row)
-		_chips.on = kind
-		_chips.draw(on, top)
-	for i in ids.size():
-		var there := box(i, row)
-		if there.size.x > 0.0 and there.end.x > 0.0 and there.position.x < on.size.x:
-			Tray.well(on, there, ids[i] == chosen, false, 0.45 if ids[i] == shadow else 1.0)
-			word(on, NAMES["find_clean" if clean and ids[i] == "find" else ids[i]], there, 18, Color(Tray.RIM, 0.62) if ids[i] == shadow else Tray.RIM)
+func _draw() -> void:
+	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
+	for row: Array in rows:
+		for kind: String in row:
+			var first := box(_in(kind)[0])
+			var last := box(_in(kind)[-1])
+			BenchTray.word(self, CALLED[kind], Rect2(first.position.x + 3.0, first.position.y - _heading(), last.end.x - first.position.x, _heading()), 15, BenchTray.FAINT, HORIZONTAL_ALIGNMENT_LEFT)
+			for job: String in _in(kind):
+				_draw_one(job)
+	if _farthest() > 0.0:
+		Tray.fade(self, tray_top(), tray_top() + Tray.CORNER, _bottom(), size.x, _along > 2.0, _along < _farthest() - 2.0)
+	Glyphs.closer(self, closer(), "down", _down and _on == "away")
+	BenchTray.say(self, help, tray_top())
 
 
-## Words in the middle of a box, a little smaller where they would run over its sides.
-static func word(on: CanvasItem, text: String, box_: Rect2, large: float, color: Color) -> void:
-	if _bold == null:
-		_bold = Paper.font("Alegreya", 700)
-	var font := _bold
-	var points := Paper.pt(large)
-	while points > 11 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box_.size.x - 6.0:
-		points -= 1
-	on.draw_string(font, Vector2(box_.position.x, box_.get_center().y + points * 0.32), text, HORIZONTAL_ALIGNMENT_CENTER, box_.size.x, points, color)
+func _draw_one(job: String) -> void:
+	var there := box(job)
+	if there.end.x < 0.0 or there.position.x > size.x:
+		return
+	var shut := job == shadow
+	Tray.well(self, there, false, _down and _on == job and _slid < SLIP, 0.45 if shut else 1.0)
+	var shown: Texture2D = picture.call(job)
+	if shown:
+		draw_texture_rect(shown, Rect2(there.get_center().x - PICTURE * 0.5, there.position.y + 3.0, PICTURE, PICTURE), false, Color(0.02, 0.09, 0.12, 0.75) if shut else Color.WHITE)
+	BenchTray.word(self, name_of(job), Rect2(there.position.x, there.position.y + PICTURE + 3.0, there.size.x, there.size.y - PICTURE - 5.0), 15, Color(Tray.RIM, 0.62) if shut else Tray.RIM)

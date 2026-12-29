@@ -97,7 +97,8 @@ func case_the_bench_tells_the_truth() -> void:
 	stuff({"driftwood": 9, "copper": 4, "wax": 1})
 	sim.state.places.get_or_add("sounding_caves", {"spots": []}).visits = 1
 	await tap_at(await spot(int(thing("workbench").uid)))
-	await until(func() -> bool: return craft().making != null, "the bench is worked at", 15.0)
+	await until(func() -> bool: return craft().picking != null, "the bench is worked at", 15.0)
+	craft()._to_job("feeder")
 	var page: Making = craft().making
 	page.choose("feeder")
 	check(Pottery.WHITE in page.colours, "a feeder can be white")
@@ -105,7 +106,7 @@ func case_the_bench_tells_the_truth() -> void:
 	page.choose("bell")
 	check(Pottery.WHITE not in page.colours and page.look.paint == "", "a bell can't, and isn't said to be")
 	page.made.emit()
-	check(page.help.begins_with("6 more copper") and main.where_from("copper") in page.help, "what is short, and where there is some or when: " + page.help)
+	check(page.lacking() == "6 more old copper" and page.help == main.where_from("copper"), "what is short, and where there is some or when: " + page.help)
 	page.done.emit()
 	await wait(1.0)
 

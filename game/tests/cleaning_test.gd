@@ -51,13 +51,21 @@ func lump(id: String, whole := 0) -> void:
 
 func open_bench() -> void:
 	await tap_thing("workbench", Vector3(-0.5, 0.8, 0))
-	await until(func() -> bool: return page() != null or craft().making != null, "a touch on the bench begins")
+	await until(func() -> bool: return page() != null or craft().picking != null, "a touch on the bench begins")
 	await wait(1.5)
+
+
+## One that is clean already is chosen from everything the bench can do.
+func open_find() -> void:
+	await open_bench()
+	check(craft().picking != null, "with a clean one in the satchel the bench opens on all it can do")
+	await tap_job("find")
+	await wait(1.0)
 
 
 func away() -> void:
 	await tap_at(Vector2(195, 80))
-	await until(func() -> bool: return page() == null and craft().making == null and not main.hud.framing, "a touch beside it steps back")
+	await until(func() -> bool: return page() == null and craft().making == null and craft().picking == null and not main.hud.framing, "a touch beside it steps back")
 	await wait(1.5)
 
 
@@ -78,7 +86,7 @@ func rubbed_and_mended() -> void:
 	var known: bool = sim.state.unfold.known.has("flowers")
 	sim.state.unfold.known.flowers = {"t": main.clock.now()}
 	await open_bench()
-	check(page() != null and page().row.ids[0] == "find", "with a lump in the satchel the bench opens on it")
+	check(page() != null, "with a lump in the satchel the bench opens on it")
 	await tap_job("flowers")
 	await until(func() -> bool: return craft().flowers.page != null and page() == null, "the flowers are the job beside it")
 	await wait(1.5)
@@ -108,7 +116,7 @@ func rubbed_and_mended() -> void:
 	await picture("falls_off")
 	check(SeaFinds.is_clean(SeaFinds.lump(sim)) and int(sim.state.bag.materials.shells) == 2 and int(sim.state.bag.materials.fibre) == 3, "clean, with shells and long grass left behind")
 	await until(func() -> bool: return page().now == Cleaning.Now.MEND, "then it is seen", 4.0)
-	check(page().help == SeaFinds.all().washed_bottle.clean and page().row.clean, "Nipper says what it is")
+	check(page().help == SeaFinds.all().washed_bottle.clean, "Nipper says what it is")
 	await wait(0.8)
 	await picture("clean")
 	check(page()._choices() == ["wax", "fibre"], "what has been found is offered: %s" % [page()._choices()])
@@ -181,8 +189,8 @@ func too_little() -> void:
 	lump("diver_helmet", 4)
 	SeaFinds.lump(sim).rubbed = "1".repeat(SeaFinds.ACROSS * SeaFinds.DOWN)
 	sim.state.bag.materials = {"driftwood": 1, "stone": 0, "fibre": 9, "wax": 2, "shells": 1, "glass": 0, "copper": 1, "reeds": 3, "rope": 1}
-	await open_bench()
-	check(page()._tabs == ["window", "handle", "polish"], "two parts, and a polish: %s" % [page()._tabs])
+	await open_find()
+	check(page()._parts == ["window", "handle"] and not page()._polishes(), "two parts, one at a time: %s" % [page()._parts])
 	var glass := page()._choices().find("glass")
 	if glass >= 0:
 		await tap_at(page().of_middle(glass))
@@ -201,14 +209,16 @@ func too_little() -> void:
 	check(page()._button().has("lacks"), "then it says what is missing: %s" % [page()._button()])
 	await tap_at(page().mend_box().get_center())
 	check(not SeaFinds.lump(sim).is_empty() and page().now == Cleaning.Now.MEND, "and nothing is used up")
-	await tap_at(page().part_box(0).get_center())
+	await tap_at(page().back_box().get_center())
+	check(page().part == "window", "Back goes to the part before")
 	await tap_at(page().of_middle(page()._choices().find("wax")))
-	await tap_at(page().part_box(2).get_center())
-	await tap_at(page().of_middle(0))
+	await tap_at(page().mend_box().get_center())
+	check(page().part == "handle" and page()._polishes(), "and the last can be polished as well")
+	await tap_at(page().polish_box().get_center())
 	check(SeaFinds.lump(sim).look.has("polish") and page()._button().get("n") == 1, "wax for the window leaves none to polish with: %s" % [page()._button()])
 	await wait(0.5)
 	await picture("polish")
-	await tap_at(page().of_middle(0))
+	await tap_at(page().polish_box().get_center())
 	check(not SeaFinds.lump(sim).look.has("polish"), "a second touch takes that back")
 	await tap_at(page().mend_box().get_center())
 	check(sim.stored_count("diver_helmet") == 1, "then it is mended")
@@ -222,7 +232,7 @@ func somebodys() -> void:
 	SeaFinds.lump(sim).rubbed = "1".repeat(SeaFinds.ACROSS * SeaFinds.DOWN)
 	SeaFinds.lump(sim).look = {"bracket": "driftwood", "pull": "fibre"}
 	sim.state.bag.materials.driftwood = 5
-	await open_bench()
+	await open_find()
 	await tap_at(page().mend_box().get_center())
 	await until(func() -> bool: return page().now == Cleaning.Now.WHOLE, "the bell is mended", 4.0)
 	check(SeaFinds.carried(sim).get("id") == "washed_bell" and page().help == main.content.said.workshop.somebodys, "it has somebody to go back to")
@@ -231,7 +241,7 @@ func somebodys() -> void:
 	await picture("somebodys")
 	await away()
 	await open_bench()
-	check(craft().making != null and "find" not in craft().making.jobs, "with nothing from the sea it is the bench it was")
+	check(craft().picking != null and "find" not in craft().picking.ids, "with nothing from the sea it is the bench it was")
 	await away()
 
 
@@ -276,8 +286,13 @@ func small_phone() -> void:
 			fits("%s, words %s" % [id, each[1]])
 			await picture("small_%s_%d" % [id, int(each[1] * 100)])
 			SeaFinds.lump(sim).rubbed = "1".repeat(SeaFinds.ACROSS * SeaFinds.DOWN)
+			craft()._to_all()
+			await wait(0.5)
+			await picture("small_all_%d" % int(each[1] * 100))
 			craft()._to_job("find")
 			await wait(1.5)
+			if page()._parts.size() > 1:
+				page()._show(page()._parts[-1])
 			fits("%s clean, words %s" % [id, each[1]])
 			await picture("small_%s_clean_%d" % [id, int(each[1] * 100)])
 			craft()._leave_bench()
@@ -296,11 +311,11 @@ func fits(where: String) -> void:
 	check(box.position.y > 40.0 and box.end.y < p.tray_top() + 4.0 and box.position.x > 0.0 and box.end.x < p.size.x, "%s: the find can be seen: %s" % [where, box])
 	if p.now != Cleaning.Now.MEND:
 		return
-	for i in p._tabs.size():
-		check(all.encloses(p.part_box(i)) and p.part_box(i).size.y >= 44.0, "%s: part %d is on the tray" % [where, i])
-	check(all.encloses(p.mend_box()), "%s: so is the button" % where)
+	for box_: Rect2 in [p.back_box(), p.mend_box()] + ([p.polish_box()] if p._polishes() else []):
+		check(all.encloses(box_) and box_.size.y >= 44.0 and box_.size.x >= 44.0, "%s: all there is to touch is on the tray" % where)
 	for i in p._choices().size():
-		check(p.of_middle(i).x + p.pick_wide() * 0.5 <= p.mend_box().position.x + 2.0 and p.pick_wide() >= 44.0, "%s: material %d is clear of it" % [where, i])
+		var one := BenchTray.cell(i, p._choices().size(), p.of_box())
+		check(all.encloses(one) and one.size.x >= 44.0 and one.end.y <= p.mend_box().position.y, "%s: material %d is clear of it" % [where, i])
 
 
 func mending() -> Pastime:
@@ -333,7 +348,7 @@ func plates() -> void:
 	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "workbench")
 	main.home.refresh()
 	await open_bench()
-	check("plate" not in craft().making.jobs, "nobody who hasn't met the plates is asked to mend one")
+	check("plate" not in craft().picking.ids, "nobody who hasn't met the plates is asked to mend one")
 	await away()
 	put("mending_tray", Vector2i(4, 5) if sim.can_place("mending_tray", Vector2i(4, 5), 0) else main.quiet.beside_player("mending_tray"))
 	m.begin()
@@ -342,7 +357,7 @@ func plates() -> void:
 	var view: Dictionary = main.view.kept()
 	for time in 2:
 		await open_bench()
-		check(craft().making.row.ids[-1] == "plate", "a broken plate is a job at the bench")
+		check(craft().picking.ids[-1] == "plate", "a broken plate is a job at the bench")
 		await tap_job("plate")
 		await until(func() -> bool: return m.on, "a touch on it begins")
 		await wait(2.0)

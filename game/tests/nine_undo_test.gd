@@ -49,7 +49,7 @@ func at_bench(of: Dictionary, job: String) -> Making:
 	sim.state.bag.materials = {"driftwood": 0, "stone": 0, "fibre": 0}.merged(of, true)
 	for m: String in of:
 		sim.state.bag.material_sources.get_or_add(m, "long_sand")
-	craft()._to_bench(int(thing("workbench").uid))
+	craft()._to_bench(int(thing("workbench").uid), job)
 	await wait(1.5)
 	craft().making.choose(job)
 	craft().making.changed.emit()
