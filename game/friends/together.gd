@@ -9,6 +9,7 @@ extends Node
 ##   away.gd           the friend's home, while the player is a guest
 ##   neighbours.gd     friends who are away, and letters.gd, which carries what they leave
 ##   meeting.gd        friends who find each other by themselves when both are playing, once visits are on
+##   radio.gd          writing to each other from home to home, and what is left for later
 ##   mirror.gd         keeping the guests' copies the same as the home
 ##   visit_part.gd     one thing to do together, each in its own file: see `parts`
 ##
@@ -41,6 +42,7 @@ var touches: Touches
 var guests: GuestPages
 var swapping: Swapping  ## Exchanging things in person.
 var chat: Chat  ## Writing to each other.
+var radio := Radio.new(self)  ## The same from one home to another.
 var tea: TeaTogether  ## Tea at the host's table.
 var shore_folk: ShoreFolk  ## Who is ashore at the host's, for guests down there.
 var lent: Lent  ## The host's wheel and workbench in a guest's hands.
@@ -129,6 +131,8 @@ func build() -> void:
 	for part in parts:
 		add_child(part)
 		part.build()
+	add_child(radio)
+	radio.build()
 	_button.size = Vector2.ONE * BUTTON
 	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_button.modulate.a = 0.0
@@ -137,19 +141,23 @@ func build() -> void:
 	door.ready_to_host.connect(_open_home)
 	door.came.connect(_came)
 	door.went.connect(func(id: String, for_good: bool) -> void:
-		if party and for_good:
+		if radio.takes_news():
+			radio.went(id, for_good)
+		elif party and for_good:
 			party.lost(id, "left" if id == party.host else "dropped")
 		elif party:
 			party.slip(id))
 	door.heard.connect(func(from: String, text: String) -> void:
-		if party and door.gate.knows(from):
+		if radio.takes_news():
+			radio.heard(from, text)
+		elif party and door.gate.knows(from):
 			party.hear(from, text)
 		if _parting:
 			_parting.hear(from, text))
 	door.asked_over.connect(_asked_over)
 	door.trouble.connect(_trouble)
 	door.knocked.connect(func(id: String, _name: String) -> void: _knocks.append(id))
-	door.gate.is_full = func() -> bool: return others().size() >= Party.MOST - 1
+	door.gate.is_full = func() -> bool: return radio.is_full() if radio.is_on_call() else others().size() >= Party.MOST - 1
 	if Friends.on():
 		door.attach(game.backup.apple)
 
@@ -364,6 +372,7 @@ func _home_came(state: Dictionary) -> void:
 
 
 func _open_home() -> void:
+	radio.cut()
 	game.rooms.out_now()
 	stop()
 	guests.set_out()  # Before the home goes out to anybody.
@@ -408,6 +417,7 @@ func _is_up(line: Control) -> bool:
 
 
 func _asked_over() -> void:
+	radio.cut()
 	if hosting():
 		goodnight()
 	stop()
@@ -416,6 +426,9 @@ func _asked_over() -> void:
 
 
 func _came(id: String, name: String) -> void:
+	if radio.takes_news():
+		radio.came(id, name)
+		return
 	if party == null and meeting.is_calling() and not _turning:  # They are at home, and so am I in a way.
 		_new_party()
 	if party:  # Without one, we have stopped looking and Apple hasn't heard yet.
@@ -423,6 +436,7 @@ func _came(id: String, name: String) -> void:
 
 
 func visit(code: String) -> void:
+	radio.cut()
 	stop()
 	_new_party()
 	door.visit(code)
@@ -605,6 +619,7 @@ func slept() -> void:
 	_slept_at = game.clock.now()
 	if party:
 		party.go_away()
+	radio.slept()
 	guests.slept()
 
 
@@ -613,6 +628,7 @@ func woke() -> void:
 	door.woke()
 	if party:
 		party.woke(game.clock.now() - _slept_at if _slept_at > 0.0 else 0.0)
+	radio.woke(game.clock.now() - _slept_at if _slept_at > 0.0 else 0.0)
 	_slept_at = 0.0
 	_stepped_at = game.clock.now()  # That is dealt with, and `in_front` comes next.
 
@@ -626,6 +642,7 @@ func in_front() -> void:
 		door.woke()
 		if party:
 			party.woke(still)
+		radio.woke(still)
 
 
 ## Out of the player's own home and into a friend's, once whatever they were doing is put down.
@@ -735,8 +752,9 @@ func _walk_home() -> void:
 func step(dt: float) -> void:
 	_time += dt
 	_stepped_at = game.clock.now()
-	door.step(dt, meeting.is_calling() or party != null and not party.hosting and not party.is_over() and (party.host == "" or party.has_slipped(party.host)))
+	door.step(dt, meeting.is_calling() or radio.is_lost() or party != null and not party.hosting and not party.is_over() and (party.host == "" or party.has_slipped(party.host)))
 	meeting.step(dt)
+	radio.step(dt)
 	pot.step()
 	_show_button(dt)
 	neighbours.step(dt)
@@ -1311,11 +1329,13 @@ func say_taken() -> void:
 
 
 func button_has(at: Vector2) -> bool:
-	return _button.modulate.a > 0.4 and Rect2(_button.position, _button.size).grow(10).has_point(at)
+	return radio.pages.button_has(at) or _button.modulate.a > 0.4 and Rect2(_button.position, _button.size).grow(10).has_point(at)
 
 
 ## Whether a touch was for somebody, for the building site or for the speech button.
 func tap(at: Vector2) -> bool:
+	if radio.pages.tap(at):
+		return true
 	if not is_together():
 		return false
 	if button_has(at):
