@@ -459,7 +459,7 @@ func _shelves(store: Dictionary, of := "") -> void:
 	if store.id == Carry.STORE:
 		var on := Carry.weight(game.sim.state.bag.materials) - Carry.weight(Carry.pack(game.sim))
 		var room := Carry.store_room(game.sim)
-		it.full = {"part": minf(1.0, on / float(room)), "says": line("shelf_room").format({"n": (room - on) / int(Carry.WEIGHT.get("driftwood", 2))}) if on < room else line("shelf_full")}
+		it.full = {"part": minf(1.0, on / float(room)), "says": line("shelf_room").format({"n": (room - on) / int(Carry.WEIGHT.get("driftwood", 2))}) if on < room else line("shelf_full" if on > room else "shelf_just_full")}
 	if of != "":
 		it.chosen = of
 		it.help = it.about.call(of)

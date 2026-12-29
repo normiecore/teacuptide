@@ -51,6 +51,7 @@
 ], "say": {
 "shelves": "Touch anything to see what it's for.",
 "shelf_room": "Room for {n} more wood on the shelves",
+"shelf_just_full": "The shelves are full.",
 "shelf_full": "The shelves are full. The rest lies beside them.",
 "into_pile": "There. That's a light satchel again. Whatever you build here, it comes off the pile by itself.",
 "into_store": "There. That's a light satchel again. Whatever you build here, it comes off the shelves by itself.",
