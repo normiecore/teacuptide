@@ -4,6 +4,9 @@ extends "res://tests/play_test.gd"
 ##   godot --headless --path game -s res://tests/ease_test.gd
 
 
+const Page := preload("res://tests/pretend_page.gd")
+
+
 class Pretend extends Node:
 	signal happened(event: Dictionary)
 	var says := {"e": "phone", "heat": 0, "saving": false, "battery": 0.8, "charging": false, "model": "iPhone16,1", "system": "20.1", "used": 812.0, "room": 1240.0,
@@ -76,6 +79,10 @@ func fits(what: String) -> void:
 	for c: Control in main.hud.find_children("*", "Control", true, false):
 		if (c is Button or c is Label) and c.is_visible_in_tree() and c.text != "" and not c.is_queued_for_deletion() and not in_scroll(c):
 			check(screen.encloses(c.get_global_rect()), "%s: \"%s\" fits the screen at size %s (%s)" % [what, c.text.left(30), Paper.text, c.get_global_rect()])
+
+
+func reads(what: String) -> bool:
+	return main.hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return what in l.text and l.is_visible_in_tree())
 
 
 func in_scroll(c: Node) -> bool:
@@ -201,8 +208,16 @@ func words() -> void:
 	await fits("the longest letter")
 	main.hud.close()
 	main.postcards.open()
+	await fits("the camera")
+	main.postcards.close()
+	main.postcards.show_card(main.pictures.keep(Image.create_empty(8, 10, false, Image.FORMAT_RGB8), {"with": ["Marigold", "Teal"], "under": "Marigold, Teal, Hazel and Fern\n28 December 2026"}), Callable())
 	await fits("a postcard")
 	main.postcards.close()
+	main.pictures.open_page()
+	await fits("all the pictures")
+	main.crabs.book.show_one(main.pictures.all()[0])
+	await fits("one of them")
+	main.crabs.close_book()
 	await wait(0.5)
 
 
@@ -477,9 +492,17 @@ func numbers() -> void:
 	check("Memory: 812 MB now, 905 MB at most (Long Sand), with 1147 MB to spare" in report, "and the memory: %s" % report)
 	check(not "Closed by itself" in report, "a game that was put away has not closed by itself")
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
+	var page := Page.new("{}")
+	root.add_child(page)
+	ReportPost.to = page.at("report")
 	await press("Send it")
-	check(phone.shared.size() == 1 and phone.shared[0].text.begins_with("How Teacup Tide runs"), "they go to the share sheet")
-	main.hud.close()
+	await until(func() -> bool: return reads("Sent. Thank you!"), "one touch sends them and says thank you", 60.0)
+	await fits("the thank you")
+	check(phone.shared.is_empty(), "without a share sheet")
+	check(page.body() is Dictionary and page.body().keys() == ["report"] and page.body().report.begins_with("How Teacup Tide runs"), "what they read is all that goes: %s" % [page.sent])
+	ReportPost.to = ReportPost.SITE
+	page.queue_free()
+	await press("Close")
 	check(main.gauge.data.asked, "and it isn't asked again")
 
 

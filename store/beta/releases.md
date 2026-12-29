@@ -12,6 +12,8 @@ page is not about it.
 
 ## Next build
 
+- There is a camera in the satchel now, and every picture you take is kept. Once you've had it out, it is there while you fish, bathe or watch the clouds, too.
+- Every friend in a picture gets a copy, on a page of its own.
 - There's a map of the island now, once you've found three places. To open it, touch the place name at the top of the quest list. Touch a place on it to go there.
 - Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings.
 - All over the island and at home, quests say what the trouble is and leave the rest to you. Touch for a hint, and again if you'd rather be told.
@@ -29,12 +31,15 @@ page is not about it.
 - Tools you can't make yet show under Make, with what comes first.
 - Touch "Make" something at the top and the bench opens with it ready. Nipper only asks you to plant what somebody is waiting for.
 - Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
+- Test this phone sends your report to us in one touch.
 - Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
 - Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
 - The saw, the kiln and the rope walk say how much goes in at once.
 - Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
 - On one beach, you can now ask to go to another. You walk back to the crab, and it sets off once you say yes.
 - People have more to say in a day. Lie down to sleep until morning.
+- At home, hold a finger on bare ground to plant, place or make something right there. A crab you touch can be fed and dressed from where it stands.
+- Undo is one button with one name, and buttons come and go more gently.
 
 ## 20261227.1215
 

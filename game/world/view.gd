@@ -71,6 +71,7 @@ var grown := 0  ## How far the giant crab has grown.
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
 var zoom := 1.0
+const RAISES := 0.2  ## Seconds or so for most of the way.
 var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
 var lean := Vector3.ZERO  ## The same, asked for by whatever is being done there. It is let go of as gently.
 var focus_distance := 21.0
@@ -88,7 +89,9 @@ var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
-var nearer := 1.0  ## See come_near().
+var nearer := 1.0  ## See let_go_further().
+var further := 1.0
+var lowest := 1.0
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -96,6 +99,7 @@ var _yaw := 0.0
 var _now := {}
 var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
 var _slide := Vector3.ZERO
+var _raising := 0.0  ## How fast it is moving up or down. See raise.
 var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
@@ -120,15 +124,19 @@ func want() -> Dictionary:
 
 func limits() -> Array:
 	var out: Array = LIMITS.home_grown if shot == "home" and grown > 0 else reach if shot == "framed" else LIMITS.get(shot, [])
-	return out if nearer == 1.0 or out.is_empty() else [out[0] * nearer] + out.slice(1)
+	return out if out.is_empty() or nearer == 1.0 and further == 1.0 and lowest >= 1.0 else [out[0] * nearer, out[1] * further, minf(out[2], lowest)] + out.slice(3)
 
 
-## How much nearer than usual two fingers can bring it: 1 is as usual. Set by play/postcards.gd while a card is held up, and
-## afterwards the view goes back to as near as it may be.
-func come_near(times: float) -> void:
-	nearer = times
-	if times == 1.0 and can_move():
-		zoom = maxf(zoom, limits()[0])
+## How much nearer and further than usual two fingers can bring it, 1 being as usual, and how low it may look. Set by
+## play/postcards.gd while the camera is up, and afterwards the view goes back to where it may be.
+func let_go_further(near := 1.0, far := 1.0, low := 1.0) -> void:
+	nearer = near
+	further = far
+	lowest = low
+	if can_move():
+		var limit := limits()
+		zoom = clampf(zoom, limit[0], limit[1])
+		tilt = maxf(tilt, limit[2] - want().pitch)
 
 
 ## One finger: the near side of the scene follows it.
@@ -158,6 +166,17 @@ func drag(by: Vector2) -> void:
 	var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
 	slide += (-right * by.x + ahead * by.y / maxf(sin(-global_rotation.x), 0.4)) * metres
 	slide = slide.limit_length(limits()[4])
+
+
+## Moves the picture up out of the way of a tray, or down again (less than 0 is up). It sets off as gently as it stops.
+func raise(to: float, dt: float) -> void:
+	var stiff := 2.0 / RAISES
+	var k := stiff * dt
+	var eases := 1.0 / (1.0 + k + 0.48 * k * k + 0.235 * k * k * k)
+	var off := v_offset - to
+	var push := (_raising + stiff * off) * dt
+	_raising = (_raising - stiff * push) * eases
+	v_offset = to + (off + push) * eases
 
 
 ## Changes what the angle is measured from without moving the camera.

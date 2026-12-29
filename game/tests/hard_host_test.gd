@@ -488,7 +488,7 @@ func cut_short() -> void:
 		check(not again.state.home.items.is_empty() and again.state.crab.name == "Secret " + who, who + "'s home opens again")
 
 
-## Ann is on the seat between the crab's eyes and sends it off, looks in her satchel and frames a postcard, all with people
+## Ann is on the seat between the crab's eyes and sends it off, looks in her satchel and takes out the camera, all with people
 ## in her garden. Nobody is moved, and she isn't told that they left.
 func host_elsewhere() -> void:
 	await open_home("ann")
@@ -500,7 +500,7 @@ func host_elsewhere() -> void:
 	await wait(1.0)
 	ann.sim.set_off(ann.clock.now())
 	ann.postcards.open()
-	check(ann.postcards.is_open(), "and frames a postcard")
+	check(ann.postcards.is_open(), "and takes out the camera")
 	await wait(1.0)
 	await can_walk("ben")
 	ann.postcards.close()

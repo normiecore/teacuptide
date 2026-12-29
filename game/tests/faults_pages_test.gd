@@ -184,11 +184,11 @@ func case_sewing_asks_first() -> void:
 	await until(func() -> bool: return int(sim.state.bag.materials.fibre) == 0, "the button sews it", 4.0)
 
 
-## Put back meant the satchel to some and the old spot to others.
-func case_putting_back_and_undoing_have_their_own_words() -> void:
+## Put back meant the satchel to some and the old spot to others, and beside Put away it was a riddle. Now it is Undo everywhere.
+func case_putting_back_and_undoing_have_one_word() -> void:
 	await open_home(begun())
 	var uid: int = sim.state.home.items[0].uid
 	main.arrange._uid = uid
 	check(main.arrange._says({"kind": "back"}) == "Undo", "what was moved is undone")
 	main.arrange._new = {"uid": uid, "how": "stored", "fresh": false, "skin": null}
-	check(main.arrange._says({"kind": "back"}) == "Put back", "what is new goes back in the satchel")
+	check(main.arrange._says({"kind": "back"}) == "Undo", "what is new says the same")
