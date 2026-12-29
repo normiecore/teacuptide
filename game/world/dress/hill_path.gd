@@ -1,8 +1,8 @@
 extends RefCounted
 ## The way up behind Washing Cove: a hollow full of long grass and poppies, with two old field walls across it. Each has
-## one gap, at the other side from the one before, so the way winds.
+## a gap at either side, so the way winds and nobody has far to go round. In the upper wall both have a gate.
 
-const WALLS := [[11, 11, 12, 2], [5, 3, 4, 0]]  ## The row of each, the columns of its gap, and how many columns at its left end have fallen down.
+const WALLS := [[11, [[0, 1], [11, 12]]], [5, [[3, 4], [12, 13]]]]  ## The row of each, and the columns of its gaps.
 const IN := -23.5  ## Row 0 of this place is this far in, in the landing's space.
 const TREE := Vector2(-5.5, -11.5)
 const STONES := [[-1.6, -20.6, 0, 0.9], [5.7, -9.6, 1, 0.8], [2.6, -14.9, 2, 0.6], [-6.4, -16.6, 0, 1.2], [6.6, -22.4, 1, 1.1]]
@@ -65,9 +65,16 @@ static func _solid(shore: Shore, tile: Vector2i, what: String) -> void:
 ## Loose stones, two courses and a cap, with a taller one at each side of the gap.
 static func _wall(shore: Shore, n: Nature, about: Array) -> void:
 	var z: float = IN + about[0]
-	var open_from: float = about[1] - 8.0
-	var open_to: float = about[2] - 7.0
-	for side: Array in [[-8.0 + about[3], open_from], [open_to, 8.0]]:
+	var from := -8.0
+	var pieces := []
+	var ends := []
+	for gap: Array in about[1]:
+		if gap[0] > 0:
+			pieces.append([from, gap[0] - 8.0])
+			ends += [gap[0] - 8.12, gap[1] - 6.88]
+		from = gap[1] - 7.0
+	pieces.append([from, 8.0])
+	for side: Array in pieces:
 		var x: float = side[0] + 0.15
 		while x < side[1] - 0.1:
 			var wide := n.rng.randf_range(0.24, 0.40)
@@ -79,13 +86,11 @@ static func _wall(shore: Shore, n: Nature, about: Array) -> void:
 				if course < 2 or sin(x * 0.9 + z) > -0.75:  # Some of the top has come down.
 					stone(n.kit, p, Vector3(wide * 0.62, 0.135, 0.21 - 0.03 * course), n.rng)
 			x += wide
-		if absf(side[1] - side[0]) < 0.5:
-			continue
-	for x: float in [open_from - 0.12, open_to + 0.12]:
+	for x: float in ends:
 		var p := Vector3(x, shore.floor_at(x, z), z)
 		stone(n.kit, p + Vector3(0, 0.40, 0), Vector3(0.19, 0.52, 0.20), n.rng)
 	for column in Shore.SIZE:
-		if column >= about[3] and (column < about[1] or column > about[2]):
+		if not about[1].any(func(gap: Array) -> bool: return column >= gap[0] and column <= gap[1]):
 			_solid(shore, Vector2i(column, about[0]) + shore._origin, "field_wall")
 
 

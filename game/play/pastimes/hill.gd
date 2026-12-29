@@ -58,7 +58,8 @@ func _here() -> Array:
 			out.append(["door_%d" % i, part.to_global(Hill.door(part, i)), Hill.STEPS[i] + part._origin])
 		return out.filter(func(d: Array) -> bool: return not game.view.is_position_behind(d[1]))
 	if not Hill.is_open(game.sim):
-		out.append(["gate", part.to_global(part.at(Hill.GATE[0] + part._origin) + HIGH + Vector3(0.5, 0, 0)), Hill.FROM + part._origin])
+		for one: Array in [["gate", Hill.GATE[0]], ["side_gate", Hill.SIDE_GATE[0]]]:
+			out.append([one[0], part.to_global(part.at(one[1] + part._origin) + HIGH + Vector3(0.5, 0, 0)), Hill.FROM[one[0]] + part._origin])
 	out.append(["boxes", part.to_global(part.at(Hill.BOXES + part._origin) + HIGH + Vector3(0, 0.3, 0)), Hill.BEFORE_BOXES + part._origin])
 	return out.filter(func(d: Array) -> bool: return not game.view.is_position_behind(d[1]))
 
@@ -108,9 +109,9 @@ func _arrive(what: String) -> void:
 	if Hill.is_open(game.sim):
 		game.hud.say(words.boxes_empty, 5.0)
 	elif not Hill.may_take(game.sim):
-		game.hud.say(words.gate if what == "gate" else words.boxes, 5.0)
-	elif what == "gate":
-		game.hud.say(words.gate_soon, 5.0)
+		game.hud.say(words[what], 5.0)
+	elif what != "boxes":
+		game.hud.say(words[what + "_soon"], 5.0)
 	else:
 		_take()
 

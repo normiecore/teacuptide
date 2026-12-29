@@ -70,11 +70,13 @@ func up_to_the_gate() -> void:
 	await wait(0.5)
 	check(out_of_reach("hill_path").is_empty(), "all of the first field can be walked to, but for %s" % [out_of_reach("hill_path")])
 	check(main.walker.find_path(main.walker.tile, {part("hill_terraces").spot("entry"): true}).is_empty(), "nobody gets past the gate")
-	main.walker.go([Hill.FROM + path._origin] as Array[Vector2i], false)
+	main.walker.go([Hill.FROM.gate + path._origin] as Array[Vector2i], false)
 	await until(func() -> bool: return not main.walker.is_walking() and sim.here() == "hill_path", "walking up to the gate", 20.0)
 	check(main.view.shot == "hill_path", "the view looks up the hill")
 	hill._arrive("gate")
 	check(main.hud.toast_text() == main.words.hill.gate, "the gate says what it is for")
+	hill._arrive("side_gate")
+	check(main.hud.toast_text() == main.words.hill.side_gate, "and so does the one at the other end of the wall")
 	hill._arrive("boxes")
 	check(not Hill.is_open(sim) and path.extras.post.visible, "the letters stay where they are while nobody knows whose they are")
 	Hill.asked = true
@@ -83,6 +85,7 @@ func up_to_the_gate() -> void:
 	hill._arrive("boxes")
 	await wait(2.5)
 	check(Hill.is_open(sim) and not path.extras.post.visible and absf(path.extras.gate.rotation.y - Hill.OPEN) < 0.05, "taking them opens the gate")
+	check(main.shore.can_walk(Hill.SIDE_GATE[0] + path._origin) and absf(path.extras.side_gate.rotation.y - Hill.SIDE_OPEN) < 0.05, "and the other one")
 
 
 func to_the_top() -> void:

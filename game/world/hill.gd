@@ -5,14 +5,16 @@ extends RefCounted
 
 const PATH := "hill_path"
 const TOWN := "hill_town"
-const GATE := [Vector2i(3, 5), Vector2i(4, 5)]  ## The gap in the upper field wall.
+const GATE := [Vector2i(3, 5), Vector2i(4, 5)]  ## The gap in the upper field wall,
+const SIDE_GATE := [Vector2i(12, 5), Vector2i(13, 5)]  ## and the one at its other end, so that nobody has to go all the way round.
 const BOXES := Vector2i(6, 6)
-const FROM := Vector2i(4, 6)  ## Where somebody stands who tries the gate,
+const FROM := {"gate": Vector2i(4, 6), "side_gate": Vector2i(12, 6)}  ## Where somebody stands who tries a gate,
 const BEFORE_BOXES := Vector2i(6, 7)  ## and who looks into the boxes.
 const OPENS := [{"heard": "m_dot_doors"}]  ## Until then there is nobody to say who the letters are for.
 const TAKEN := "hill_post"  ## Seen once the letters have been taken, and then the gate stays open.
 const LEAF := 1.92  ## Metres from the hinge to the latch.
 const OPEN := 1.75  ## How far round it goes, up the hill and out of the way.
+const SIDE_OPEN := 1.57  ## Straight back, since people walk on both sides of that one.
 const SWING := 1.4
 const WINDOW := Vector3(-0.58, 1.10, 1.19)  ## On the front of a hut (CoveModels.hut).
 const WARM := Color("ffd98a")
@@ -101,7 +103,15 @@ static func _houses() -> Array:
 
 
 static func hang_gate(s: Shore) -> void:
-	var left := s.at(GATE[0] + s._origin) - Vector3(0.5, 0, 0)
+	s.extras.gate = _leaf(s, GATE[0], true)
+	s.extras.side_gate = _leaf(s, SIDE_GATE[0], false)
+	_boxes(s)
+	open_gate(s, false)
+
+
+## One gate, shut, on its hinge.
+static func _leaf(s: Shore, at: Vector2i, for_the_post: bool) -> Node3D:
+	var left := s.at(at + s._origin) - Vector3(0.5, 0, 0)
 	var hinge := Node3D.new()
 	hinge.position = left + Vector3(0.04, 0.02, 0)
 	s.add_child(hinge)
@@ -112,7 +122,12 @@ static func hang_gate(s: Shore) -> void:
 	m.stick(Vector3(0.06, 0.16, 0.03), Vector3(LEAF - 0.08, 0.86, 0.03), 0.026, WOOD.lightened(0.08), 6)
 	for x: float in [0.02, LEAF]:
 		m.stick(Vector3(x, 0.05, 0), Vector3(x, 1.02 if x > 1.0 else 1.10, 0), 0.042, WOOD.darkened(0.12), 7)
+	m.stuff = ""
+	if not for_the_post:
+		s._look.put(m, hinge)
+		return hinge
 	# A board with a letter painted on it: this gate is for the post.
+	m.stuff = "wood"
 	m.box(Vector3(LEAF * 0.5, 0.66, 0.065), Vector3(0.70, 0.46, 0.04), Color("f4ead2"), Vector3(0, 0, 0.035))
 	m.box(Vector3(LEAF * 0.5, 0.66, 0.088), Vector3(0.42, 0.26, 0.012), Color("33687c"), Vector3(0, 0, 0.035))
 	m.stuff = ""
@@ -120,9 +135,7 @@ static func hang_gate(s: Shore) -> void:
 	for side: float in [-1.0, 1.0]:
 		m.stick(middle + Vector3(side * 0.20, 0.13, 0), middle, 0.012, Color("f4ead2"), 4)
 	s._look.put(m, hinge)
-	s.extras.gate = hinge
-	_boxes(s)
-	open_gate(s, false)
+	return hinge
 
 
 ## Three rows of three on two posts, each in the colours of the house it is for.
@@ -152,18 +165,20 @@ static func _boxes(s: Shore) -> void:
 static func open_gate(s: Shore, open: bool, seen := false) -> void:
 	if not s.extras.has("gate"):
 		return
-	for t: Vector2i in GATE:
+	for t: Vector2i in GATE + SIDE_GATE:
 		if open:
 			s._blocked.erase(t + s._origin)
 		else:
 			s._blocked[t + s._origin] = true
 	(s.extras.post as Node3D).visible = not open
-	var hinge: Node3D = s.extras.gate
-	if not seen:
-		hinge.rotation.y = OPEN if open else 0.0
-		return
-	var t := s.create_tween()
-	t.tween_property(hinge, "rotation:y", OPEN if open else 0.0, SWING).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for one: Array in [[s.extras.gate, OPEN], [s.extras.side_gate, SIDE_OPEN]]:
+		var hinge: Node3D = one[0]
+		var to: float = one[1] if open else 0.0
+		if not seen:
+			hinge.rotation.y = to
+			continue
+		var t := s.create_tween()
+		t.tween_property(hinge, "rotation:y", to, SWING).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## A lit pane for each house, there and not shown.
