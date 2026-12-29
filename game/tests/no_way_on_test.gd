@@ -3,7 +3,7 @@ extends "res://tests/faults.gd"
 ## that seemed to lead nowhere, and a walk that couldn't be called off.
 ##   scripts/test.py no_way_on
 
-const EDGES := [["washing_cove", Vector2i(7, 3)], ["sounding_caves", Vector2i(7, 9)], ["grass_shoulder", Vector2i(8, 1)]]
+const EDGES := [["hill_path", Vector2i(7, -8)], ["sounding_caves", Vector2i(7, 9)], ["grass_shoulder", Vector2i(8, 1)]]
 
 
 ## A point on the screen, well away from anything that answers for itself, that `ok` says yes to.
@@ -35,7 +35,7 @@ func stand(tile: Vector2i, to_the_hills := true) -> void:
 func case_the_edge_says_why() -> void:
 	var lines: Dictionary = main.words.steps.no_further
 	for edge: Array in EDGES + [["middle", Vector2i(8, -30)]]:
-		await quiet_home([], [], "long_sand" if edge[0] == "middle" else edge[0])
+		await quiet_home([], [], {"middle": "long_sand", "hill_path": "washing_cove"}.get(edge[0], edge[0]))
 		main.ideas_on = false
 		await down()
 		await stand(edge[1])

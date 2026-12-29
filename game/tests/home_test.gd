@@ -181,7 +181,7 @@ func test_every_pot() -> void:
 func test_every_plant() -> void:
 	var sim := opening()
 	var food: Array = content.plants.keys().filter(func(id: String) -> bool: return Kitchen.is_edible(content, id))
-	check(food.size() == 9 + Fruits.ALL.size(), "nine plants go in the pot, and every island's own fruit: %s" % [food])
+	check(food.size() == 10 + Fruits.ALL.size(), "ten plants go in the pot, and every island's own fruit: %s" % [food])
 	var named := {}
 	for a: String in food:
 		for b: String in food:
@@ -189,7 +189,7 @@ func test_every_plant() -> void:
 			var dish := Kitchen.cook(sim, [a, b] if a != b else [a], START)
 			check(dish not in ["", "pot_luck"], "%s and %s make something of their own" % [a, b])
 			named[dish] = true
-	check(named.size() == 45 + Fruits.ALL.size() + 2, "45 different dishes from one or two plants, one from each fruit and two from fruit with something, got %d" % named.size())
+	check(named.size() == 55 + Fruits.ALL.size() + 2, "55 different dishes from one or two plants, one from each fruit and two from fruit with something, got %d" % named.size())
 	var names := {}
 	for id: String in Kitchen.dishes():
 		var d := Kitchen.about(id)
@@ -206,8 +206,9 @@ func test_something_new() -> void:
 	check(Kitchen.untried(sim).is_empty(), "nothing to cook, nothing to suggest")
 	sim.state.bag.gifts = {"taro": 1, "pigface": 4}
 	check(Kitchen.untried(sim) == ["taro"], "only what goes in a pot")
+	var named: int = Kitchen.dishes().values().filter(func(d: Dictionary) -> bool: return not d.from.is_empty() and not d.get("oven", false)).size()
 	var made := {}
-	for i in 60:
+	for i in named:
 		sim.state.bag.gifts = {}
 		for id: String in content.plants:
 			sim.state.bag.gifts[id] = 5
@@ -217,7 +218,7 @@ func test_something_new() -> void:
 		var dish := Kitchen.cook(sim, mix, START + i)
 		check(dish != "" and not made.has(dish), "%s is new" % dish)
 		made[dish] = true
-	check(made.size() == Kitchen.dishes().values().filter(func(d: Dictionary) -> bool: return not d.from.is_empty() and not d.get("oven", false)).size(), "every named dish comes up once, got %d" % made.size())
+	check(made.size() == named, "every named dish comes up once, got %d" % made.size())
 
 
 func test_apron() -> void:

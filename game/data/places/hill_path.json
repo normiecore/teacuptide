@@ -1,0 +1,139 @@
+{
+ "behind": "washing_cove",
+ "origin": [0, -16],
+ "base": 0,
+ "layout": [
+  "fedccccccccccdef",
+  "gfedcccccccccdee",
+  "gfedccbbcbbbcbce",
+  "gfedbbccbbcbbbcc",
+  "ffdbbbbbbbbbbbbc",
+  "fecaaaabaabbaabc",
+  "edcaaaaaaaaaaabc",
+  "dbaaa99a999a9abc",
+  "baa9999999999bbc",
+  "b988988998899abd",
+  "9888888888889bbc",
+  "9877877787789abc",
+  "8777777777778abb",
+  "876677667666889b",
+  "8766656655656788",
+  "7776655544556777"
+ ],
+ "place": {
+  "name": "The Hill Path",
+  "area": "headland",
+  "seed_areas": [
+   "headland",
+   "beach"
+  ],
+  "phase": "first",
+  "spots": {
+   "driftwood": 1,
+   "stone": 1,
+   "fibre": 2,
+   "seed": 1
+  },
+  "later": [
+   "stone"
+  ]
+ },
+ "spots": {
+  "entry": [7, 15],
+  "pickups": [
+   [4, 13],
+   [8, 9],
+   [5, 8],
+   [13, 8],
+   [11, 13],
+   [8, 13]
+  ],
+  "patch_grass": [3, 9],
+  "patch_flower": [12, 8],
+  "patch_found": [11, 7]
+ },
+ "patches": {
+  "patch_grass": "fibre",
+  "patch_flower": "paper_daisy",
+  "patch_found": "sandstone"
+ },
+ "ways": [
+  [7, 15],
+  [12, 11],
+  [3, 5],
+  [7, 0]
+ ],
+ "view": {
+  "yaw": -0.12,
+  "pitch": 0.28,
+  "distance": 17.5,
+  "fov": 48.0,
+  "lift": 2.6
+ },
+ "drift": "seeds",
+ "step": "step_grass",
+ "far": "the path up the hill",
+ "gauge": "Hill Path",
+ "beds": {
+  "leaves": 0.5,
+  "birds_far": 0.6,
+  "insects_dusk": 0.7,
+  "insects_night": 0.7,
+  "bees": 0.4,
+  "sea_far": 0.25
+ },
+ "swells": {
+  "gust": 0.6
+ },
+ "limits": [0.36, 1.5, 0.16, 1.35, 12.0],
+ "music": "grass_shoulder",
+ "look": {
+  "sand": "b3bb78",
+  "pale": "c1c588",
+  "damp": "8a8f68",
+  "wet": "6a7048",
+  "turf": [
+   "9cb068",
+   "a9ae60",
+   "b4ab5c"
+  ],
+  "patch": "c2b566",
+  "worn": "d9bd8c",
+  "rim": "cfcf8c",
+  "drip": "5f7a42",
+  "earth": [
+   "a57c5a",
+   "80604a",
+   "b89470"
+  ],
+  "hard": 0.4,
+  "lies": 1.2,
+  "each": 1.6
+ },
+ "solid": [
+  [2, 11],
+  [3, 11],
+  [4, 11],
+  [5, 11],
+  [6, 11],
+  [7, 11],
+  [8, 11],
+  [9, 11],
+  [10, 11],
+  [13, 11],
+  [14, 11],
+  [15, 11],
+  [0, 5],
+  [1, 5],
+  [2, 5],
+  [5, 5],
+  [6, 5],
+  [7, 5],
+  [8, 5],
+  [9, 5],
+  [10, 5],
+  [11, 5],
+  [14, 5],
+  [15, 5]
+ ]
+}

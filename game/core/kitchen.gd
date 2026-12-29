@@ -31,7 +31,8 @@ static func ensure(sim: Sim) -> void:
 static func dishes() -> Dictionary:
 	if _dishes.is_empty():
 		for d: Dictionary in _data.dishes + _data.baked:
-			_dishes[d.id] = d
+			if Content.is_open(d.get("with", "")):  # What only grows somewhere nobody can go yet is no dish either.
+				_dishes[d.id] = d
 	return _dishes
 
 

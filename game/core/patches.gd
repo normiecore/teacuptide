@@ -7,7 +7,7 @@ extends RefCounted
 ## Saved in state.places[PLACE].picked as {id: when it is back}. Whatever isn't in there is ready, so older homes have
 ## them all.
 
-const AT := {
+static var AT := Places.with("patches", {
 	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface", "patch_found": "shells"},
 	"river_mouth": {"patch_grass": "fibre", "patch_flower": "moonflower", "patch_found": "reeds"},
 	"dunes": {"patch_grass": "fibre", "patch_flower": "beach_glory", "patch_found": "sandstone"},
@@ -16,7 +16,7 @@ const AT := {
 	"grass_shoulder": {"patch_grass": "fibre", "patch_flower": "coast_rosemary", "patch_found": "wax"},
 	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy", "patch_found": "copper"},
 	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy", "patch_found": "glass"},
-}
+})
 
 ## The old boat at the far end of Long Sand: each tide leaves something else in it, so there is always something
 ## there. All of it has a place of its own too, so it is a find and never the only way to anything.
