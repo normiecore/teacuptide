@@ -442,7 +442,7 @@ func _show_rain(dt: float, still: bool) -> void:
 			_ground_for = ""
 		return
 	var known := _look_at_ground()
-	var under: bool = game.shore != null and (game.shore.place == "sounding_caves" and game.walker.tile.y < 8 or game.sim.walked_in == Burrows.PLACE \
+	var under: bool = game.shore != null and (game.shore.place == "sounding_caves" and game.walker.tile.y < 8 or game.ashore.walked_in() == Burrows.PLACE \
 			or game.shore.inland != null and game.shore.inland.is_raining())  # Drops falling up and down at once would be a muddle.
 	_open = move_toward(_open, 0.0 if under else 1.0, dt / 1.5)
 	var storm: float = game.look.gloom

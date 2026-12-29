@@ -20,6 +20,8 @@ global uniform float g_wind;  // How strong the breeze is: 1 is an ordinary day.
 global uniform vec4 g_feet;  // Where the player's feet are, and 1 while there is anybody.
 global uniform float g_wet;  // 1 in the rain: what faces up is darker and shinier.
 global uniform float g_green;  // Wild grass: 1 is fresh after the winter's rain, -1 dry at the end of summer.
+global uniform vec4 g_cut_a;  // Seen from inside a house, what stands outside it on the eye's side sinks away: which way that is (x and z)
+global uniform vec4 g_cut_b;  // and how far along, for up to two sides. What has a sway of -1 stays.
 global uniform vec4 g_tone;  // Shadow depth, colour strength in light, dark edges, colour strength in shade.
 uniform float wet_below = 0.0;  // Where the water stands. Lower than the sea beside a pool that has been let down.
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
@@ -124,6 +126,11 @@ void vertex() {
 		}
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float bank = (made == 21 || made == 20) && UV2.y < -1.5 && UV2.y > -2.0 ? 0.16 : 0.0;  // Lawn and soil: a higher step of the garden comes right up to the wall.
+	if ((dot(world_pos.xz, g_cut_a.xy) > g_cut_a.z - bank || dot(world_pos.xz, g_cut_b.xy) > g_cut_b.z - bank) && UV2.x > -0.5) {  // It sinks away.
+		VERTEX -= vec3(MODEL_MATRIX[0].y, MODEL_MATRIX[1].y, MODEL_MATRIX[2].y) / max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001) * 40.0;
+		world_pos.y -= 40.0;
+	}
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 #ifdef GROUND
 	here = VERTEX.xz;

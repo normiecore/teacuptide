@@ -90,5 +90,6 @@ func _label_things(dt: float) -> void:
 			at["Build"] = game.build.middle() - Vector2(0, 34)
 	elif game.hud.labels_on and game.mode == game.Mode.SHORE:
 		at["Satchel"] = game.hud.satchel.position + Vector2(46, 4)
-	game.hud.show_labels(at, _does())
-	game.hud.way_home.says = game.words.steps.go_home if game.mode == game.Mode.SHORE else ""
+	game.inside.name_ways(at)
+	game.hud.way_home.says = game.words.steps.go_home if game.mode == game.Mode.SHORE else game.inside.way_out()
+	game.hud.way_home.mark = "home" if game.mode == game.Mode.SHORE else "out"

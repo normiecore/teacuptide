@@ -106,8 +106,7 @@ func case_whoever_comes_along_is_in_one_place() -> void:
 			twice[0] += root.get_process_delta_time()
 		return main.mode == main.Mode.HOME, "going up")
 	check(twice[0] < 0.1, "Hetty was in two places for %.1f s" % twice[0])
-	await wait(1.0)
-	check(main.islanders.seated.has("baker"), "she sits on the crab")
+	await until(func() -> bool: return main.islanders.seated.has("baker") and main.islanders.seated.baker.action == "sit", "Hetty has climbed up from the claw and sits on the crab", 25.0)
 
 
 ## Going through a door on the way, the player comes up from another beach than the one they were asked on. They sat on the
@@ -469,8 +468,7 @@ func case_whoever_gets_off_is_in_one_place() -> void:
 			twice[0] += root.get_process_delta_time()
 		return main.mode == main.Mode.SHORE, "going ashore")
 	check(twice[0] < 0.1, "Hetty was in two places for %.1f s" % twice[0])
-	await wait(4.0)
-	check(main.shore.people.has("baker") and main.shore.people.baker.visible, "and she is there in the end")
+	await until(func() -> bool: return main.shore.people.has("baker") and main.shore.people.baker.visible, "and she is down the ladder and there in the end", 25.0)
 	check(not main.shore.is_far, "with the beach drawn as for somebody who stands on it")
 
 

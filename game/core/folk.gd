@@ -85,6 +85,7 @@ static func new_visit(sim: Sim, now: float) -> void:
 			seat.landed = f.visit
 		elif not rides()[seat.id].get("waits", false):  # They had a whole visit to be seen off in, so they have seen themselves off.
 			f.news.append(rides()[seat.id].left)
+			f.today["off " + seat.who] = 1  # And are still to be seen going down the ladder, play/islanders.gd.
 			get_off(sim, seat, now)
 	for id: String in rides():  # Those who come by themselves.
 		if rides()[id].get("comes", false) and _may_ride(sim, id):

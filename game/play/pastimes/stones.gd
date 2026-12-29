@@ -1,5 +1,5 @@
 extends Pastime
-## Skimming stones. A heap of flat ones lies at the water on three beaches. A flick sends the one in the hand skipping
+## Skimming stones. A heap of flat ones lies at the water on two beaches. A flick sends the one in the hand skipping
 ## away over the sea, a slow one or a touch just lets it fall in. There is no best and no last one: the sea has room.
 ## Now and then somebody out there takes an interest. Nobody ever says why.
 ## Friends throw beside each other. What one phone says to the others is one throw: skim {k, a, p, f, s} the stone, which
