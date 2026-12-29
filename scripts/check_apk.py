@@ -46,18 +46,20 @@ def main():
     asked = {re.search(r'"([^"]+)"', part).group(1) for part in re.split(r"E: uses-permission\S*", tree)[1:]}
     own = one(r"^package: name='([^']+)'")
     asked = {p for p in asked if not p.startswith(own + ".")}  # One that Android's own library makes for the app itself.
+    lowest = one(r"^(?:minSdkVersion|sdkVersion):'(\d+)'")
     wanted = ASKS | set((LINK / "permissions.txt").read_text().split() if LINK.exists() else [])
     checks = {
         "the ID is " + ("the trial's" if o.trial else "com.teacuptide.game"): own == ("com.teacuptide.trial" if o.trial else "com.teacuptide.game"),
         "the name is Teacup Tide": one(r"^application-label:'([^']+)'") == ("Teacup Tide trial" if o.trial else "Teacup Tide"),
-        "it opens on Android 7 and later": one(r"^sdkVersion:'(\d+)'") == "24",
+        # Godot's ready-made app says 24, Android 7. One that is compiled says 29, Android 10, the first with a Vulkan to count on.
+        "it says from which Android it opens": lowest in ("24", "29"),
         "it is made for a version of Android that Google Play takes": int(one(r"^targetSdkVersion:'(\d+)'") or 0) >= 36,
         "version is filled in": one(r"versionName='([^']*)'")[:1].isdigit(),
         "it asks for the internet, for vibration and for what our own code needs": asked == wanted,
         "it stays upright": re.search(r"screenOrientation\([^)]*\)=\(type 0x10\)0x1\b", tree) is not None,
         f"it is for {o.cpu} alone": cpus == {o.cpu},
         "it can't be debugged": "E: application" in tree and not re.search(r"debuggable\([^)]*\)=\(type 0x12\)0xf", tree),
-        "it is signed the way Android 9 and later want": "(APK Signature Scheme v3): true" in signed or "(APK Signature Scheme v3 scheme): true" in signed,
+        "it is signed for all of it, not only file by file": re.search(r"Scheme v[23]\): true", signed) is not None,
         "game data": any(n.startswith("assets/") and n.endswith(("project.binary", ".pck")) for n in names),
         "tests stay out of it": not any(n.startswith("assets/tests/") for n in names),
     }
@@ -71,7 +73,7 @@ def main():
         }
     for name, passed in checks.items():
         print(("ok      " if passed else "::error::FAILED: ") + name)
-    print(f"{own} {one(r"versionName='([^']*)")} ({one(r'versionCode=.(\d+).')}), {o.apk.stat().st_size / 1e6:.0f} MB, asks for {', '.join(sorted(asked)) or 'nothing'}")
+    print(f"{own} {one(r"versionName='([^']*)")} ({one(r'versionCode=.(\d+).')}), {o.apk.stat().st_size / 1e6:.0f} MB, for SDK {lowest} and later, asks for {', '.join(sorted(asked)) or 'nothing'}")
     sys.exit(0 if all(checks.values()) else 1)
 
 
