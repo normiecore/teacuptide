@@ -587,6 +587,9 @@ func _live(sim: Sim, day: int, now: float) -> void:
 	if day >= 27 and sim.been_to("river_mouth"):
 		for what: String in ["pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse", "hut_open", "hut", "told:hut"]:
 			sim.mark_seen(what)
+	if FerryHouse.is_open(sim) and sim.state.crab.place == "river_mouth":
+		sim.state.bag.stored_items.append({"id": "bench", "from_place": "river_mouth", "skin": null})
+		FerryHouse.put(sim, 0, now)
 	if day >= 30 and sim.been_to("grass_shoulder"):
 		for what: String in ["shell_open", "old_house", "told:shell"]:
 			sim.mark_seen(what)

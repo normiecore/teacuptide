@@ -212,6 +212,9 @@ func lit() -> void:
 		sim.mark_seen(step)
 	sim.state.choices.c_lamp = "lit"
 	sim.talk("bartle")
+	for step: String in [FerryHouse.SHOWN, FerryHouse.DONE]:
+		sim.state.steps_seen.erase(step)
+	sim.state.favours.done.erase(FerryHouse.ASKS)
 	Favours.ask(sim, FerryHouse.ASKS, now)
 	river.show_life(sim)
 	check(river.spot("bartle") == FerryHouse.DOOR, "whoever comes ashore later finds him at the door")
