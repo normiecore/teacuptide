@@ -5,6 +5,10 @@ extends Pastime
 ##
 ## Kept: {stop, at, lines, things, left}. `left` is there while shells the sea gave for a drawing lie on the sand. `lines` is everything pressed into the sand in order, each a list of whole numbers that
 ## begins with what it is: 0 a line (see SandRelief), 1 the print of a thing, 2 small footprints, 3 a ring of shells.
+##
+## Friends draw in the same sand, each with a stick, and the home it belongs to keeps it. Said between phones: draw {p, new}
+## as somebody draws, points as x, y and width; {l} a line that is finished or a print, as it is kept; lay {t, at} a thing put
+## down; {v} a wave; and {all, things} from the host. Nobody whose Apple Account may not send messages sees or sends any of it.
 
 enum { LINE, PRINT, FEET, RING }
 
@@ -13,9 +17,9 @@ const PER := SandRelief.W / SandModels.SIZE.x  ## Points of the picture in a met
 ## Where the corner of the drawing is on each beach, the tile somebody sits on beside it, the tiles nobody walks on, and
 ## how high the sand is from the land to the sea, as [metres from the corner, height].
 const PLACES := {
-	"long_sand": {"corner": Vector2(-4.47, 3.86), "seat": Vector2i(4, 10), "sits": Vector2(0.80, -1.30), "keep_off": [[3, 12], [4, 12], [5, 12], [3, 13], [4, 13], [5, 13]],
+	"long_sand": {"corner": Vector2(-4.47, 3.86), "seat": Vector2i(4, 10), "sits": Vector2(0.80, -1.30), "beside": [Vector2(1.75, -1.30), Vector2(-0.15, -1.30)], "keep_off": [[3, 12], [4, 12], [5, 12], [3, 13], [4, 13], [5, 13]],
 		"slope": [[2.0, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
-	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(9, 9), "sits": Vector2(0.50, -1.30), "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
+	"washing_cove": {"corner": Vector2(1.15, 2.92), "seat": Vector2i(9, 9), "sits": Vector2(0.50, -1.30), "beside": [Vector2(1.45, -1.30), Vector2(-0.45, -1.30)], "keep_off": [[9, 11], [10, 11], [9, 12], [10, 12]],
 		"slope": [[2.0, 0.112], [2.8, 0.045], [3.0, 0.014], [3.5, 0.010], [3.62, -0.08]]},
 }
 const SAND := {"long_sand": Color("f8d29a"), "washing_cove": Color("f6e2c6")}  ## The colour of the sand around it, from tools/make_ground.py.
@@ -29,6 +33,7 @@ const RUN := 1.25  ## Seconds a wave takes to come up,
 const BACK := 1.45  ## when it begins to go back,
 const OVER := 3.3  ## and when it has gone.
 const MOST := 12000  ## Letters the lines may take up in a save.
+const LONGEST := 1201  ## Numbers in one line: 400 points.
 const ENOUGH := 2  ## Lines in a drawing before the sea gives anything for it.
 const AWAY := 3600.0  ## How long somebody small needs to find a drawing.
 ## Where the things lie before anyone has moved them: across, towards the sea, and turn.
@@ -76,6 +81,12 @@ var _lean := Vector2.ZERO
 var _wave := -1.0  ## Seconds into a wave.
 var _wiped := false
 var _reached := SEA - WET
+var _theirs := {}  ## At a friend's, what is in their sand. It is never kept here.
+var _before := false  ## Something was in it when the player came.
+var _sits := Vector2.ZERO
+var _others := {}  ## Friends who draw: id to {line, pressed, pen, held, rest, tip, stick}.
+var _sent := 0  ## How much of the line has been told.
+var _send_wait := 0.0
 var _lift: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 
 
@@ -157,8 +168,12 @@ func begin() -> void:
 	_look_after()
 
 
+func kept() -> Dictionary:
+	return _theirs if game.together.away.on() else super()
+
+
 func _stop() -> String:
-	return Calm.stay(game.sim)
+	return Calm.stay(game.here_sim())
 
 
 ## Everything that is drawn and where, as one number.
@@ -168,8 +183,10 @@ func _all_of_it() -> int:
 
 ## Where the crab is resting, and whether the drawing belongs to this stay.
 func _look_after() -> void:
-	var sim: Sim = game.sim
-	var place: String = sim.state.crab.place if not sim.is_walking() and not game.is_coming_in() and _sheets.has(sim.state.crab.place) else ""
+	var sim: Sim = game.here_sim()
+	var place: String = sim.state.crab.place if not sim.is_walking() and (game.together.away.on() or not game.is_coming_in()) and _sheets.has(sim.state.crab.place) else ""
+	if game.together.away.on() and not game.together.is_together():  # Nobody is there to draw with, or to keep it.
+		place = ""
 	if place == "" and _place == "" and not kept().has("stop"):
 		return
 	var mine := kept()
@@ -244,7 +261,9 @@ func _on_sand(p: Vector2, up: float) -> Vector3:
 
 
 ## Keeps a line. When there are too many, the oldest are kept more roughly, and in the end let go.
-func _keep_line(line: Array) -> void:
+func _keep_line(line: Array, by := "me") -> void:
+	if by == "me" and _may_share():
+		share({"l": line})
 	var mine := kept()
 	mine.lines.append(line)
 	mine.at = game.clock.now()
@@ -278,6 +297,7 @@ func _press_kept(msec := 5.0) -> void:
 
 
 func _press_in(line: Array) -> void:
+	relief.turn_to("kept")
 	match int(line[0]):
 		LINE:
 			var p := SandRelief.points_of(line)
@@ -327,13 +347,14 @@ func step(dt: float) -> void:
 		_cast(on)
 	if not _todo.is_empty():
 		_press_kept()
-	elif _hour_check and game.shore and not on:
+	elif _hour_check and game.shore and not on and not game.together.away.on():
 		_hour_check = false
 		_somebody_was_here()
 	_for += dt
 	if _left.visible:
 		_glint()
 	_draw_on(dt)
+	_tell_line(dt)
 	_move_things(dt)
 	_move_stick(dt)
 	_move_sea(dt)
@@ -369,13 +390,37 @@ func tap_ashore(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 	var p := _ground(origin, ray)
 	if not Rect2(Vector2.ZERO, SIZE).grow_individual(0.12, 0.25, 0.12, 0.1).has_point(p):
 		return false
+	go_to()
+	return true
+
+
+func may_join() -> bool:
+	return _place != "" and game.shore == game.ashore.shores[_place] and _free_seat() != Vector2.INF
+
+
+## Where nobody sits yet, beside the sand.
+func _free_seat() -> Vector2:
+	for at: Vector2 in [PLACES[_place].sits] + PLACES[_place].beside:
+		if not game.together.company.sits_at(_seat(at).origin):
+			return at
+	return Vector2.INF
+
+
+func _seat(at: Vector2) -> Transform3D:
+	var corner: Vector2 = PLACES[_place].corner + at
+	return Transform3D(Basis.IDENTITY, Vector3(corner.x, game.shore.floor_at(corner.x, corner.y), corner.y) + ObjectModels.SEATS["rug:sit"][0])
+
+
+func go_to() -> void:
+	if not may_join():
+		game.hud.say(Friends.say_in("alongside", "sand_full"), 3.0)
+		return
 	game.sound.play("step")
 	var shore: Shore = game.shore
 	var seat: Vector2i = PLACES[_place].seat
 	game.walker.go([seat] as Array[Vector2i], not shore.can_walk(seat), func() -> void:
-		if may_begin(shore):
+		if may_begin(shore) and may_join():
 			start())
-	return true
 
 
 ## He likes to look on from beside the drawing, but not from on top of the shells.
@@ -403,9 +448,8 @@ func began() -> void:
 	_hold = ""
 	_press_kept(1000.0)
 	_cast(true)
-	var corner: Vector2 = PLACES[_place].corner + PLACES[_place].sits
-	var y: float = game.shore.floor_at(corner.x, corner.y)
-	game.walker.take_seat(Transform3D(Basis.IDENTITY, Vector3(corner.x, y, corner.y) + ObjectModels.SEATS["rug:sit"][0]), "floor")
+	_sits = _free_seat()
+	game.walker.take_seat(_seat(_sits if _sits != Vector2.INF else PLACES[_place].sits), "floor")
 	look_from = {"at": _middle, "yaw": PI, "pitch": 1.27, "distance": 7.5, "fov": 40.0, "lift": 0.0}
 	if not game.sim.seen("sand"):
 		game.sim.mark_seen("sand")
@@ -461,7 +505,7 @@ func next_step() -> Dictionary:
 		return {}
 	if kept().get("lines", []).is_empty():
 		return step_of("draw", Callable(), {"id": "sand"})
-	return step_of("wash", let_wave)
+	return step_of("wash", let_wave) if _may_wash() else {}
 
 
 func touched(event: InputEvent) -> void:
@@ -477,13 +521,13 @@ func touched(event: InputEvent) -> void:
 			match _hold:
 				"sea":
 					if not event.canceled:
-						let_wave()
+						_ask_wave()
 				"draw": _ending = true
 				"thing": _put_down()
 			_hold = ""
 	elif _hold == "sea" and event.position.distance_to(_from) > 24.0:  # Pulling the wave up does as well as touching it.
 		_hold = "none"
-		let_wave()
+		_ask_wave()
 	elif _hold == "out" and _inside(_finger):
 		_put_pen()
 
@@ -532,6 +576,8 @@ func _put_pen() -> void:
 	_width = 5.8
 	_line = PackedVector3Array([Vector3(_pen.x, _pen.y, _width)])
 	_pressed = 0
+	_sent = 0
+	relief.turn_to("me")
 	relief.begin()
 
 
@@ -559,6 +605,7 @@ func _draw_on(dt: float) -> void:
 	if gone > 4.5:
 		for i in range(1, pieces + 1):
 			_line.append(last.lerp(Vector3(_pen.x, _pen.y, _width), float(i) / pieces))
+	relief.turn_to("me")
 	while _pressed < _line.size() - 2:
 		relief.curve(_line, _pressed)
 		_pressed += 1
@@ -571,6 +618,7 @@ func _draw_on(dt: float) -> void:
 func _finish_line() -> void:
 	if _line.is_empty():
 		return
+	relief.turn_to("me")
 	var last := _line[-1]
 	if Vector2(last.x, last.y).distance_to(_pen) > 1.5 and _line.size() > 1:
 		_line.append(Vector3(_pen.x, _pen.y, _width))
@@ -580,7 +628,10 @@ func _finish_line() -> void:
 	while _pressed < _line.size() - 1:
 		relief.curve(_line, _pressed)
 		_pressed += 1
-	_keep_line(SandRelief.line_of(SandRelief.thinned(_line, 0.6)))
+	var line := SandRelief.line_of(SandRelief.thinned(_line, 0.6))
+	if line.size() > LONGEST:
+		line = SandRelief.line_of(SandRelief.thinned(_line, 2.5)).slice(0, LONGEST)
+	_keep_line(line)
 	_line = PackedVector3Array()
 	_ending = false
 
@@ -604,6 +655,8 @@ func _put_down() -> void:
 	kept().at = game.clock.now()
 	game.sim.dirty = true
 	_pressed_in = _all_of_it()
+	if _may_share():
+		share({"t": _thing, "at": kept().things[str(_thing)]})
 	_thing = -1
 	sound("place", 0.35, 1.25)
 
@@ -655,10 +708,25 @@ func _move_stick(dt: float) -> void:
 # --- The sea ----------------------------------------------------------------------------------------------------------
 
 
+## At a friend's the sea waits for them, unless all of it was drawn since the player came.
+func _may_wash() -> bool:
+	return not game.together.away.on() or not _before or game.together.party != null and game.together.party.host in game.together.alongside.at("sand")
+
+
+func _ask_wave() -> void:
+	if _may_wash():
+		let_wave()
+	else:
+		say(Friends.say_in("alongside", "sand_theirs", {"host": game.together.host_name()}), 4.0)
+
+
 ## One wave comes up over all of it, and goes back.
-func let_wave() -> void:
+func let_wave(by := "me") -> void:
 	if _wave >= 0.0:
 		return
+	if by == "me":
+		share({"v": true})
+	_before = false
 	_finish_line()
 	_wave = 0.0
 	_wiped = false
@@ -698,7 +766,9 @@ func _smooth() -> void:
 	_todo.clear()
 	relief.clear()
 	_ring.visible = false
-	if kept().lines.size() >= ENOUGH and Links.leaves_shells(game.sim, game.clock.now()):
+	for one: Dictionary in _others.values():
+		one.line = PackedVector3Array()
+	if not game.together.away.on() and kept().lines.size() >= ENOUGH and Links.leaves_shells(game.sim, game.clock.now()):
 		kept().left = true
 		_show_left()
 		if not game.sim.seen("sand_shells"):
@@ -788,3 +858,165 @@ func _show_ring(line: Array) -> void:
 		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI * 0.5 - a + 0.3 * sin(i * 4.1)).scaled(Vector3.ONE * (0.86 + 0.14 * sin(i * 1.9))), _on_sand(p, -0.004)))
 	_ring.position.y = 0.0
 	_ring.visible = true
+
+
+# --- With friends -----------------------------------------------------------------------------------------------------
+
+
+## A drawing can say something, so it goes by the same rule of Apple's as writing does.
+func _may_share() -> bool:
+	return game.together.chat.is_allowed()
+
+
+func visit_began() -> void:
+	if game.together.away.on():
+		_theirs = {"stop": _stop(), "at": game.clock.now(), "lines": [], "things": {}}
+		_before = false
+		begin()
+
+
+func for_newcomer() -> Dictionary:
+	return {"all": kept().get("lines", []), "things": kept().get("things", {})} if _place != "" and _may_share() else {}
+
+
+## What the player draws, as they draw it.
+func _tell_line(dt: float) -> void:
+	_send_wait -= dt
+	if _send_wait > 0.0 or _sent >= _line.size() or not _may_share():
+		return
+	_send_wait = 0.15
+	var p := []
+	for i in range(_sent, mini(_line.size(), _sent + 60)):
+		p.append_array([roundi(_line[i].x * 2.0), roundi(_line[i].y * 2.0), roundi(_line[i].z * 4.0)])
+	share({"p": p, "new": _sent == 0})
+	_sent = mini(_line.size(), _sent + 60)
+
+
+func left_by(id: String) -> void:
+	if _others.has(id):
+		if is_instance_valid(_others[id].stick):
+			_others[id].stick.queue_free()
+		_others.erase(id)
+		relief.done(id)
+
+
+func joined(id: String) -> void:
+	if not _others.has(id):
+		_others[id] = {"line": PackedVector3Array(), "pressed": 0, "pen": Vector2.ZERO, "held": 0.0, "rest": 9.0, "tip": Vector3.ZERO, "stick": game.look.put_mesh(SandModels.stick(), _set)}
+		_others[id].stick.visible = false
+
+
+## A line or a print as it could have been drawn here, or nothing.
+static func fit(line: Variant, all := false) -> Array:
+	if not line is Array or line.size() < 4 or line.size() > LONGEST or not line.all(Friends.is_number):
+		return []
+	var out: Array = line.map(func(n: Variant) -> int: return clampi(Friends.whole(n), -4000, 4000))
+	match int(out[0]):
+		LINE:
+			if out.size() % 3 != 1:
+				return []
+			var points := SandRelief.points_of(out)
+			for i in points.size():
+				points[i] = Vector3(clampf(points[i].x, EDGE, SandRelief.W - EDGE), clampf(points[i].y, EDGE, SandRelief.H - EDGE), clampf(points[i].z, 1.0, 8.0))
+			return SandRelief.line_of(points)
+		PRINT:
+			return out if out.size() == 5 and out[1] >= 0 and out[1] < PRINTS.size() and Rect2(0, 0, SandRelief.W * 2, SandRelief.H * 2).has_point(Vector2(out[2], out[3])) else []
+		FEET:
+			return out if all and out.size() == 6 and out[3] >= 20 and out[4] >= 20 else []
+		RING:
+			return [RING, out[1], out[2], clampi(out[3], 10, 200), clampi(out[4], 1, 12)] if all and out.size() == 5 else []
+	return []
+
+
+func heard(id: String, with: Dictionary) -> void:
+	if not _may_share():
+		return
+	var away: bool = game.together.away.on()
+	var is_host: bool = away and game.together.party != null and id == game.together.party.host
+	if with.get("all") is Array:
+		if is_host:
+			_theirs = {"stop": _stop(), "at": game.clock.now(), "lines": with.all.slice(0, 2000).map(fit.bind(true)).filter(func(l: Array) -> bool: return not l.is_empty()), "things": {}}
+			for i in _things.size():
+				if with.get("things") is Dictionary and Friends.is_point(with.things.get(str(i)), 3):
+					_theirs.things[str(i)] = _fit_thing(with.things[str(i)])
+			_before = not _theirs.lines.is_empty()
+			begin()
+		return
+	if _place == "" or game.together.place_of(id) != Together.BEACH and not is_host:
+		return
+	if with.get("v") is bool:
+		if away or not game.together.away.on() and (on or not kept().get("lines", []).is_empty()):
+			let_wave(id)
+	elif with.has("l"):
+		var line := fit(with.l, is_host)
+		if line.is_empty() or _wave >= 0.0:
+			return
+		var had: bool = _others.has(id) and not _others[id].line.is_empty()
+		if line[0] == LINE and had:
+			_go_on(id, true)
+		else:
+			_press_in(line)
+		_keep_line(line, id)
+	elif with.get("p") is Array and _others.has(id):
+		var one: Dictionary = _others[id]
+		if with.p.size() % 3 != 0 or with.p.size() > 180 or not with.p.all(Friends.is_number) or _wave >= 0.0:
+			return
+		if Friends.yes(with.get("new")):
+			_go_on(id, true)
+			relief.turn_to(id)
+			relief.begin()
+		elif one.line.is_empty():
+			return
+		for i in range(0, with.p.size(), 3):
+			if one.line.size() < 2000:
+				one.line.append(Vector3(clampf(Friends.number(with.p[i]) * 0.5, EDGE, SandRelief.W - EDGE), clampf(Friends.number(with.p[i + 1]) * 0.5, EDGE, SandRelief.H - EDGE), clampf(Friends.number(with.p[i + 2]) * 0.25, 1.0, 8.0)))
+		_go_on(id, false)
+	elif with.has("t") and Friends.is_point(with.get("at"), 3):
+		var i := Friends.whole(with.t, -1)
+		if i >= 0 and i < _things.size() and not (_hold == "thing" and _thing == i):
+			kept().get_or_add("things", {})[str(i)] = _fit_thing(with.at)
+			game.sim.dirty = true
+			_pressed_in = _all_of_it()
+			_lift[i] = 0.8
+
+
+static func _fit_thing(at: Array) -> Array:
+	return [clampi(Friends.whole(at[0]), -40, int(SIZE.x * PER * 2.0) + 40), clampi(Friends.whole(at[1]), -150, int(SEA * PER * 2.0)), clampi(Friends.whole(at[2]), -700, 700)]
+
+
+## Presses in what is new of a friend's line, and with `ends` all of it.
+func _go_on(id: String, ends: bool) -> void:
+	var one: Dictionary = _others[id]
+	var line: PackedVector3Array = one.line
+	if line.is_empty():
+		return
+	relief.turn_to(id)
+	if ends and line.size() == 1:
+		relief.press(line[0], line[0])
+		relief.crumbs(line[0], line[0], 0.9)
+	while one.pressed < line.size() - (1 if ends else 2):
+		relief.curve(line, one.pressed)
+		one.pressed += 1
+	one.pen = Vector2(line[-1].x, line[-1].y)
+	one.rest = 0.0
+	if ends:
+		one.line = PackedVector3Array()
+		one.pressed = 0
+
+
+## Their stick, where their line has got to. It lies down with the player's own when they stop for a while.
+func beside(id: String, _guest: Company.Guest, dt: float) -> void:
+	if not _others.has(id) or _place == "":
+		return
+	var one: Dictionary = _others[id]
+	one.rest += dt
+	one.held = move_toward(one.held, float(one.rest < 1.8 and _wave < 0.0), dt * 3.0)
+	one.stick.visible = one.held > 0.0
+	if not one.stick.visible:
+		return
+	var to := _on_sand(one.pen / PER, -0.018 if not one.line.is_empty() else 0.06)
+	one.tip = to if one.tip == Vector3.ZERO or one.held < 0.1 else one.tip.lerp(to, 1.0 - exp(-dt * 12.0))
+	var dir := Vector3(0.42, 1.0, -0.46).normalized()
+	var side := dir.cross(Vector3(0, 0, 1)).normalized()
+	one.stick.basis = Basis(side, dir, side.cross(dir)).scaled(Vector3.ONE * maxf(0.02, smoothstep(0.0, 1.0, one.held)))
+	one.stick.position = one.tip

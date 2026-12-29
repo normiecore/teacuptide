@@ -374,7 +374,9 @@ func step(dt: float) -> void:
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
-	look.set_lamps(home.lamps() + game.shore_lamps(sim), game.view.middle())
+	var lamps: Array[Vector4] = home.lamps() + game.shore_lamps(sim)
+	game.pastimes.named("hearth").flicker(lamps)
+	look.set_lamps(lamps, game.view.middle())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	locals.step(dt)
@@ -420,7 +422,7 @@ func _is_how() -> String:
 
 ## The giant crab may set out, or come to another beach, while somebody is down here. Nobody is left behind.
 func _look_after_beach() -> void:
-	if game.pastimes.is_on() and (not has_beach() or beach() != game.shore):  # Fishing there.
+	if game.pastimes.is_on() and game.pastimes.now.id not in ["stars", "cup"] and (not has_beach() or beach() != game.shore):  # Fishing there.
 		game.pastimes.leave()
 	if game.shore and game.mode == game.Mode.VISITING:
 		if not has_beach():
@@ -598,6 +600,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var beside: Dictionary = game.stories.house_through(at, sim, home)
 	if not beside.is_empty():
 		indoors.go_to(beside)
+		return
+	if thing.is_empty() and game.together.is_together() and game.pastimes.tap_there(at, origin, ray):
 		return
 	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
 		return
