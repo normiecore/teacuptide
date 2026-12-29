@@ -487,6 +487,7 @@
    {"after": [{"heard": "m_tam_well"}], "say": "Tam came and sat by the pool all afternoon. I didn't give one bit of advice. I was worn out."}
   ],
   "ines": [
+   {"after": [{"inkling": "whose"}], "say": "There's one line nobody here will own to. 'Is this anybody's?' I've asked everybody."},
    {"after": [{"heard": "norris:wants"}, {"not": [{"heard": "norris:told"}]}], "say": "'Ingrid says', 'Ingrid thinks'. I've got it all down. I haven't got Ingrid down."},
    {"after": [{"heard": "walter:voice"}], "say": "'Two, please.' It was in volume three. I'd put a question mark. I've rubbed it out."},
    {"after": [{"heard": "norris:told"}], "say": "I clapped. I don't think it was unkind. It was very well paced."},
@@ -547,6 +548,7 @@
    {"where": ["beach", "cove"], "after": [{"met": "tam"}, {"not": [{"told": "m_tam_tries"}]}], "say": "Fitch's Tam's back. I said, 'You haven't changed a bit, love.' I don't think it was the right thing."}
   ],
   "choir_low": [
+   {"after": [{"inkling": "page"}], "where": ["beach", "cove"], "say": "I dropped a page of the low part down a gap in the rocks. It came back dry. And folded."},
    {"where": "cove", "after": [{"heard": "monty:opening"}, {"chose": "monty:show", "is": "music"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}, {"not": [{"heard": "sid:stops"}]}], "say": "That gull isn't grumpy. He's in the wrong key. It wears you out."},
    {"where": "home", "say": "I like it up here. My low notes go right down into the shell and come back later."},
@@ -613,6 +615,7 @@
    {"after": [{"heard": "m_chairs_ink"}], "say": "He kissed me, up by the good hill. I've marked it on the map. I didn't have to write 'why?'"}
   ],
   "postie": [
+   {"after": [{"inkling": "damp"}], "where": ["beach", "cove"], "say": "I can't tell who this one's from. It says, 'Sorry about the damp.' I've had to peg it to my strap."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}, {"not": [{"heard": "sid:brother"}]}], "say": "I've had a letter for Sid nine years. 'Sid, wherever'. He won't say who he is, so I can't hand it over."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
    {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "No letters. I just came. It feels very odd without the bag."},
