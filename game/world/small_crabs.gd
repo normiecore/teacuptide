@@ -904,6 +904,7 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 	p.then.clear()
 	p.next = next
 	if to == p.tile:
+		p.path.clear()  # It may have been on its way past here.
 		_say_where(p, to, next)
 		_arrive(p)
 		return true

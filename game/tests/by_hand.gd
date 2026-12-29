@@ -16,7 +16,7 @@ extends SceneTree
 ## READ=1 time also passes for reading what is new on the screen, as it would for a person.
 ## FOLDER/story keeps everything said, heard, met and done with the time it happened.
 
-const MODES := ["loading", "waking", "naming", "home", "seat", "whole crab", "ashore", "moving", "visiting"]
+const MODES := ["loading", "waking", "naming", "home", "seat", "whole crab", "ashore", "moving", "visiting", "busy with something small"]
 
 
 ## Only moves on while the game is being played.
