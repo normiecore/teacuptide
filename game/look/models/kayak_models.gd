@@ -55,3 +55,10 @@ static func paddle(which: int) -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		m.ball(Vector3(side * 1.06, 0, 0), Vector3(0.24, 0.10, 0.020), COLORS[posmod(which + 2, COLORS.size())], 10, 6)
 	return m.mesh()
+
+
+## For tests/collect.gd.
+static func make_all() -> void:
+	for which in COLORS.size():
+		kayak(which)
+		paddle(which)

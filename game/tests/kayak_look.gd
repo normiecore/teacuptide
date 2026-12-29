@@ -42,11 +42,16 @@ func play() -> void:
 	await wait(1.6)
 	await shot("3_landing")
 	k._push_off()
+	if OS.has_environment("FROM"):  # Only the end of it: FROM=70 begins 70 m down.
+		await wait(0.5)
+		k.boat.put(float(OS.get_environment("FROM")), River.clear(float(OS.get_environment("FROM"))))
 	await wait(1.2)
 	Engine.time_scale = 3.0
 	var t := 0.0
+	var stops := [4.0, 14.0, 26.0, 47.0, 57.0, 61.0, 82.0, 92.0, 104.0, 106.0, 120.0, 131.0, 135.5]
 	var next := 0
-	var stops := [4.0, 14.0, 26.0, 47.0, 61.0, 82.0, 92.0, 104.0, 120.0, 131.0, 135.5]
+	while stops[next] < k.boat.s:
+		next += 1
 	while k.stage == k.RUN:
 		await process_frame
 		t += root.get_process_delta_time()

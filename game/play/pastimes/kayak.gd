@@ -16,7 +16,7 @@ const FIRST := 0.62  ## Metres up the rope from the post to the first basket,
 const NEXT := 1.7  ## and from one to the next.
 const LIFTS := 15.0  ## Seconds up to the landing,
 const LOWERS := 2.6  ## and down from the last wheel to the ground.
-const LANES := [-1.75, -0.55, 0.65, 1.85]  ## Where the kayaks lie on the still pool, to the side.
+const LANES := [1.85, 0.65, -0.55, -1.75]  ## Where the kayaks lie on the still pool, to the side.
 const WAITS_AT := 3.1  ## And how far down it.
 const LIP := 0.5  ## Metres before the end of the river at which it falls.
 const WATCHES := 5.0  ## The same for when the view goes ahead to the pool.
@@ -33,6 +33,7 @@ enum { AWAY, BASKET, UP, LANDING, RUN, FALL, POOL }
 
 var stage := AWAY
 var boat: KayakBoat
+var _spare: KayakBoat  ## The other one, for whoever may come.
 var _root: Node3D  ## In the river's space.
 var _water: MeshInstance3D
 var _sides: Node3D
@@ -257,6 +258,9 @@ func _bring_river() -> void:
 	_sides.transform = Transform3D.IDENTITY
 	_root.add_child(_sides)
 	game.island.stream.visible = false
+	_spare = KayakBoat.new(game.look, _root, 1)
+	_spare.put(WAITS_AT - 2.9, LANES[1])  # Behind, out of the way of the first one.
+	_spare.empty()
 	_bring_company()
 	_lay_out_things()
 
@@ -294,6 +298,7 @@ func _free_all() -> void:
 	_heap = null
 	_heavy = null
 	boat = null
+	_spare = null
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
@@ -654,14 +659,17 @@ func aims(dt: float) -> bool:
 			else:
 				var behind := 6.4 if calm else 5.0
 				var over := 3.6 if calm else 2.35
-				for r: Array in River.STONES:  # Up over a great stone, or it would fill the picture.
-					over += 1.1 * float(r[3]) * exp(-pow((boat.s - behind - r[0]) / 2.0, 2.0))
-				eye = _along(boat.s - behind, lerpf(River.clear(boat.s - behind), boat.u, 0.15)) + Vector3(0, over, 0)
+				var beside := 0.0
+				for r: Array in River.STONES:  # Up over a great stone and past it, or it would fill the picture.
+					var by := float(r[3]) * exp(-pow((boat.s - behind + 1.2 - r[0]) / 2.6, 2.0))
+					over += 1.3 * by
+					beside -= 0.9 * by * signf(r[1])
+				eye = _along(boat.s - behind, lerpf(River.clear(boat.s - behind), boat.u, 0.15) + beside) + Vector3(0, over, 0)
 				to = (boat.node.position + Vector3(0, 0.6, 0)).lerp(_along(boat.s + 5.0, boat.u * 0.6) + Vector3(0, 0.7, 0), 0.42)
 		FALL, POOL:
 			quick = 3.0
 			eye = _pool_eye()
-			to = boat.node.position.lerp(River.LANDS, 0.45 if stage == FALL else 0.3) + Vector3(0, 0.6, 0)
+			to = boat.node.position.lerp(River.LANDS, 0.45 if stage == FALL else 0.3 * (1.0 - clampf(_t / DRIFTS, 0.0, 1.0))) + Vector3(0, 0.6, 0)
 	if _cut and not game.view.is_leaving():
 		_eye = eye
 		_aim = to
@@ -679,7 +687,7 @@ func aims(dt: float) -> bool:
 
 
 func _pool_eye() -> Vector3:
-	return Vector3(2.6, 3.0, -11.4)
+	return Vector3(2.6, 1.9, -11.4)  # Under the bough, which would lie across whoever comes over the edge.
 
 
 ## Turned by whoever looks round.
@@ -736,6 +744,8 @@ func _show_crab_below() -> void:
 
 
 func _company(dt: float) -> void:
+	if _spare:
+		_spare.node.visible = _which != 1 and not _friends.values().any(func(f: Dictionary) -> bool: return f.g >= LANDING and f.i == 1)
 	for a in _perched:
 		a.near = a.global_transform.affine_inverse() * game.person.global_position
 		a.step(dt)

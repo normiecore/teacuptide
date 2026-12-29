@@ -62,3 +62,8 @@ static func basket() -> ArrayMesh:
 		m.stick(floor_ + Vector3(cos(a) * 0.41, 0.45, sin(a) * 0.41), floor_ + Vector3(cos(b) * 0.41, 0.45, sin(b) * 0.41), 0.026, BLUES[i % 3] if i % 4 == 0 else Color("b98a4b"), 5)
 	m.ball(floor_ + Vector3(0, 0.07, 0), Vector3(0.27, 0.07, 0.27), Color("7fb6cf"), 12, 6)  # A cushion.
 	return m.mesh()
+
+
+## For tests/collect.gd.
+static func make_all() -> void:
+	basket()
