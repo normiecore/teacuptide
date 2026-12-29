@@ -108,7 +108,8 @@ func step(dt: float) -> void:
 ## Whether nothing else has the player's attention. They may walk about.
 func _is_free() -> bool:
 	return game.mode in [game.Mode.SHORE, game.Mode.HOME] and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not game.close.is_on() \
-			and not game.hands.busy() and not game.together.away.on() and not game.crabs.busy() and not game.crab_is_moving()
+			and not game.hands.busy() and not game.together.away.on() and not game.crabs.busy() and not game.crab_is_moving() \
+			and not game.moving_day.on  # They are carrying things then.
 
 
 ## Nobody talks over words that are still being read. Walking and looking can go on under them.

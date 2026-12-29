@@ -10,7 +10,7 @@ func play() -> void:
 	light("day")
 	sim.mark_seen("made")
 	await stand_on("long_sand")
-	for step: String in ["puts_it_up", "takes", "minds", "widens", "deck", "he_sits"]:
+	for step: String in ["puts_it_up", "takes", "minds", "widens", "deck", "he_sits", "home_again"]:
 		var before := failures.size()
 		await call(step)
 		print(("ok      " if failures.size() == before else "FAILED  ") + step)
@@ -165,3 +165,14 @@ func he_sits() -> void:
 	await until(func() -> bool: return main.close.is_on() or main.hud.is_open(), "and a touch talks to him", 20.0)
 	await picture("deck_talk")
 	check(he.action == "sit", "sitting down")
+
+
+## The beach and the crab at the rack are still in sight from there.
+func home_again() -> void:
+	main.close.finish()
+	main.hud.close()
+	await until(func() -> bool: return not main.close.is_on(), "the talk is over", 10.0)
+	main.ashore.go_up()
+	await until(func() -> bool: return main.mode == main.Mode.HOME and main.shore == null, "home again", 60.0)
+	await wait(3.0)
+	check(main.crabs.at_home.pals.size() + main.rack.away().size() == sim.crabs.out().size(), "every crab is in one place")
