@@ -28,6 +28,7 @@ class Phone extends Node:
 		link = OurLink.new(at)
 		link.who = who
 		link.threads = false
+		link.apart = 0.0
 		add_child(link)
 		add_child(letters)
 		link.happened.connect(func(e: Dictionary) -> void: news.append(e))
@@ -57,7 +58,7 @@ func _initialize() -> void:
 		var key: String = KEYS[who].repeat(64)
 		phones[who] = Phone.new(server.address(), func() -> Dictionary: return {"key": key, "name": who.capitalize()})
 		root.add_child(phones[who])
-	for step: Callable in [switched_off, switched_on, names, find_each_other, talk, much_to_say, breaks, on_two_phones, no_answer, strangers, notes, notes_fail]:
+	for step: Callable in [switched_off, switched_on, names, find_each_other, talk, much_to_say, breaks, on_two_phones, too_many_calls, no_answer, strangers, notes, notes_fail, one_at_a_time]:
 		var before := failures
 		await step.call()
 		print(("ok      " if failures == before else "FAILED  ") + step.get_method())
@@ -228,13 +229,36 @@ func on_two_phones() -> void:
 	clear()
 
 
+## Cloudflare turns everything away for ten seconds when a house has called too often. A friend's home isn't gone then.
+func too_many_calls() -> void:
+	phones.ann.door.open_home()
+	await wait(func() -> bool: return server.people() == [id("ann")], "Ann is at home")
+	server.refuse = 429
+	var lines := asked("/v1/live").size()
+	phones.ben.door.visit(phones.ann.door.code)
+	for i in 2:
+		await wait(func() -> bool: return asked("/v1/live").size() == lines + i + 1 and phones.ben.link._line == null, "Ben's line is refused")
+		await frames(100)
+		check(asked("/v1/live").size() == lines + i + 1, "and he waits before he calls again")
+		if i == 0:
+			OurLink.ahead += OurLink.ASK_LATER
+	check(phones.ben.trouble.is_empty() and phones.ben.told("looking_failed").is_empty(), "nobody says that the home can't be found")
+	server.refuse = 0
+	OurLink.ahead += OurLink.ASK_LATER
+	await wait(func() -> bool: return phones.ben.came == [id("ann")], "and then he is let in")
+	phones.ben.door.leave()
+	phones.ann.door.leave()
+	await wait(func() -> bool: return server.people().is_empty(), "both have gone")
+	clear()
+
+
 func no_answer() -> void:
 	server.refuse = 503
 	phones.ben.door.visit("ABCDEFGH")
-	await wait(func() -> bool: return phones.ben.trouble == ["not_found"], "a server that is closed is told of")
+	await wait_long(func() -> bool: return phones.ben.trouble == ["not_found"], "a server that is closed is told of")
 	check(phones.ben.told("looking_failed")[0].domain == "ours", "as ours")
 	phones.ann.door.open_home()
-	await wait(func() -> bool: return phones.ann.trouble == ["unheard"], "and a host hears that nobody can find the home")
+	await wait_long(func() -> bool: return phones.ann.trouble == ["unheard"], "and a host hears that nobody can find the home")
 	server.refuse = 0
 	await wait(func() -> bool: return server.people() == [id("ann")], "whose door looks again by itself", 60 * 160)
 	phones.ann.door.leave()
@@ -331,6 +355,29 @@ func notes_fail() -> void:
 	server.mute = false
 
 
+## A round of somebody with fifty friends is more than a hundred questions.
+func one_at_a_time() -> void:
+	var link: OurLink = phones.ann.link
+	link.apart = OurLink.APART
+	phones.ann.news.clear()
+	server.asked.clear()
+	var names_ := range(12).map(func(i: int) -> String: return "home-%d" % i)
+	for each: String in names_:
+		link.ask("visit", {"id": each})
+	link.who = func() -> Dictionary: return {"key": "d".repeat(64), "name": "Ann"}
+	await frames(20)
+	check(server.asked.size() < 3, "they don't all go at once: %d" % server.asked.size())
+	var before := OurLink._now()
+	for i in 200:
+		if phones.ann.told("visited").size() == 12:
+			break
+		OurLink.ahead += 0.05
+		await frames(10)
+	check(phones.ann.told("visited").map(func(e: Dictionary) -> String: return e.id) == names_, "all are answered, in order")
+	check(OurLink._now() - before > 9 * OurLink.APART, "at no more than six a second: %.1f s" % (OurLink._now() - before))
+	check(server.asked.all(func(a: Dictionary) -> bool: return a.headers.authorization == "Key " + KEYS.ann.repeat(64)), "for the home that asked, though another is open now")
+
+
 # --- Helpers ------------------------------------------------------------------------------------------------------
 
 
@@ -360,6 +407,18 @@ func wait(until: Callable, what: String, most := 4000) -> void:
 			return
 		OS.delay_usec(200)
 		await process_frame
+	check(false, what)
+
+
+## For what takes several tries, with some seconds between them.
+func wait_long(until: Callable, what: String) -> void:
+	for i in 400:
+		if until.call():
+			return
+		OurLink.ahead += 0.5
+		for j in 80:
+			await process_frame
+		OS.delay_usec(500)
 	check(false, what)
 
 
