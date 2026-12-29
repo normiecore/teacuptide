@@ -35,6 +35,11 @@ jobs:
       matrix:
         include:
           - {system: 7, api: 24, image: "system-images;android-24;default;x86_64"}
+          - {system: 8, api: 26, image: "system-images;android-26;google_apis;x86_64"}
+          - {system: 9, api: 28, image: "system-images;android-28;google_apis;x86_64"}
+          - {system: 11, api: 30, image: "system-images;android-30;google_apis;x86_64"}
+          - {system: 12, api: 31, image: "system-images;android-31;google_apis;x86_64"}
+          - {system: 13, api: 33, image: "system-images;android-33;google_apis;x86_64"}
           - {system: 15, api: 35, image: "system-images;android-35;google_apis;x86_64"}
     steps:
       - uses: actions/checkout@v7
@@ -77,10 +82,3 @@ jobs:
       - name: Try the rest in it
         if: (success() || failure()) && steps.phone.outcome == 'success'
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 scripts/try_android_link.py native/android_link/test/app/build/outputs/apk/debug/*.apk
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: android-${{ matrix.system }}
-          path: |
-            build/link-trial
-            emulator.log

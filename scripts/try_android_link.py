@@ -6,14 +6,12 @@ The app is native/android_link/test/app: it asks what it is told to and writes t
 """
 import base64
 import json
-import pathlib
 import re
 import subprocess
 import sys
 import time
 
 APP = "com.teacuptide.trial"
-SHOTS = pathlib.Path("build/link-trial")
 failed = []
 
 
@@ -25,9 +23,23 @@ def check(good, what, more=""):
     print("ok     " if good else "FAILED ", what, more if not good else "", flush=True)
     if not good:
         failed.append(what)
-        SHOTS.mkdir(parents=True, exist_ok=True)
-        (SHOTS / f"{len(failed)}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
-        (SHOTS / f"{len(failed)}.txt").write_text(what + "\n" + adb("logcat", "-d", "-t", "400", check=False), encoding="utf-8")
+        print("         on the screen:", [n[0] for n in things()], flush=True)
+        print("         in front:", re.findall(r"(?:mResumedActivity|topResumedActivity)\S*.*", adb("shell", "dumpsys", "activity", "activities", check=False))[:1])
+        for line in adb("logcat", "-d", "-t", "600", "*:W", check=False).splitlines():
+            if re.search(r"AndroidRuntime|teacuptide|BackupManager|LocalTransport|SecurityException", line):
+                print("         ", line[:220])
+
+
+def things():
+    """What stands on the screen: words, and where."""
+    adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml", check=False)
+    out = []
+    for node in re.findall(r"<node [^>]*>", adb("shell", "cat", "/data/local/tmp/ui.xml", check=False)):
+        words = re.search(r' text="([^"]*)"', node).group(1) or re.search(r' content-desc="([^"]*)"', node).group(1)
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        if words and 'enabled="true"' in node:
+            out.append((words, (a + c) // 2, (b + d) // 2))
+    return out
 
 
 def said(e, within=15):
@@ -54,12 +66,9 @@ def touch(*words, within=20):
     """Touches the first thing on the screen with one of these words on it."""
     until = time.time() + within
     while time.time() < until:
-        adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml", check=False)
-        for node in re.findall(r"<node [^>]*>", adb("shell", "cat", "/data/local/tmp/ui.xml", check=False)):
-            text = re.search(r' text="([^"]*)"', node).group(1)
-            if text.lower() in [w.lower() for w in words] and 'enabled="true"' in node:
-                a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
-                adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2))
+        for text, x, y in things():
+            if text.lower() in [w.lower() for w in words]:
+                adb("shell", "input", "tap", str(x), str(y))
                 return True
         time.sleep(1)
     return False
