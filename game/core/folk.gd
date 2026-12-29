@@ -189,8 +189,11 @@ static func is_far(sim: Sim, who: String) -> bool:
 	return sim.state.crab.place == FarSand.BESIDE and who in of(sim).about.get(FarSand.PLACE, []) and who in of(sim).about.get(FarSand.BESIDE, [])
 
 
-## Only somebody who is known and has nothing new to say, so that nobody has to be looked for out there.
+## Only somebody who is known and has nothing new to say, so that nobody has to be looked for out there. Mr Dace is always on
+## his deck, once he has one.
 static func _goes_far(sim: Sim, who: String) -> bool:
+	if who == "holiday" and Deck.is_up(sim):
+		return true
 	if not is_known(sim, who) or has_news(sim, who, FarSand.BESIDE):
 		return false
 	match who:

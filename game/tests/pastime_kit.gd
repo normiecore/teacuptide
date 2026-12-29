@@ -146,6 +146,12 @@ func _keep_frame() -> void:
 func picture(what: String) -> void:
 	if pictures == "":
 		return
+	var usual := root.size
+	if OS.has_environment("SHARP"):  # Twice as fine, for a picture somebody will look at.
+		root.size = usual * 2
+		for i in 3:
+			await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [pictures, what])
 	print("%s: %d draws, %dk triangles" % [what, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
+	root.size = usual

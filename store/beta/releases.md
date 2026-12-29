@@ -23,6 +23,7 @@ page is not about it.
 - More ground opens by going to new beaches, and you pick which side grows. Build has it under Ground.
 - Garden beds in five shapes, with two plants to a square.
 - Small crabs that know you help with watering and fetching, and get better with practice.
+- The old posts on Long Sand can be a wood rack again. Mr Dace wants somewhere dry for his chair.
 - With their nook in the garden, the small crabs stay round it, and out from under your feet.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.

@@ -576,8 +576,13 @@ func _live(sim: Sim, day: int, now: float) -> void:
 		sim._event("grown", content.plants.keys()[day / 5 - 1], now)
 	if day in [9, 18, 27, 40]:
 		sim.state.creatures[["crablets", "gull", "tree_frog", "honeyeater"][[9, 18, 27, 40].find(day)]] = {"step": "settled", "since_utc": now, "home_uid": null}
+	if day == 3:
+		sim._event("made", "workbench", now)
 	if day == 10:
 		sim._event("made", "hammock", now)
+	if day % 7 == 0 and Favours.is_open(sim, Deck.FAVOUR):
+		sim.state.deck = {"up": true}
+		sim.mark_seen("deck_up")
 	if day % 4 == 1:
 		Tides.of(sim).letters = mini(18, int(Tides.of(sim).letters) + 1)
 	if day == 25 and sim.been_to("river_mouth"):

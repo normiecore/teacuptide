@@ -4,7 +4,7 @@ extends RefCounted
 
 const Near := preload("res://world/dress/long_sand.gd")
 const FREE := [Rect2i(18, 6, 8, 2)]  ## In front of the boat.
-const SEATS := {"far_sand": [["pool", Vector3(20.2, 0.24, 5.3), 0.0], ["pool", Vector3(11.6, 0.22, 5.2), 0.0], ["post", Vector3(20.6, 1.15, 2.9), 0.4], ["post", Vector3(21.5, 0.95, 4.2), 0.2]]}
+const SEATS := {"far_sand": [["pool", Vector3(14.2, 0.24, 5.3), 0.0], ["pool", Vector3(11.6, 0.22, 5.2), 0.0], ["post", Vector3(20.6, 1.15, 2.9), 0.4], ["post", Vector3(21.5, 0.95, 4.2), 0.2]]}
 
 
 static func dress(shore: Shore, nature: Nature) -> void:
@@ -58,15 +58,15 @@ static func _boat(shore: Shore, nature: Nature) -> void:
 static func _rocks(shore: Shore, nature: Nature) -> void:
 	var m := nature.tall
 	var s := nature.small
-	BeachModels.rock_pool(m, Vector3(20.2, 0, 5.3), Vector2(1.0, 0.8), 0.34, 0.5)
+	BeachModels.rock_pool(m, Vector3(14.2, 0, 5.3), Vector2(1.0, 0.8), 0.34, 0.5)
 	BeachModels.rock_pool(m, Vector3(11.6, 0, 5.2), Vector2(0.9, 0.7), 0.30, -0.6)
 	nature.stands(Near.NEVER)
-	for t: Vector2i in [Vector2i(27, 12), Vector2i(28, 12), Vector2i(27, 13), Vector2i(28, 13), Vector2i(19, 12), Vector2i(19, 13)]:
+	for t: Vector2i in [Vector2i(21, 12), Vector2i(22, 12), Vector2i(21, 13), Vector2i(22, 13), Vector2i(19, 12), Vector2i(19, 13)]:
 		_solid(shore, t, "rock")
-	BeachModels.starfish(s, Vector3(19.5, 0.34, 4.9), 0.22, Color("e8603c"), 0.4, Vector3(-0.35, 1, -0.3))
+	BeachModels.starfish(s, Vector3(13.5, 0.34, 4.9), 0.22, Color("e8603c"), 0.4, Vector3(-0.35, 1, -0.3))
 	BeachModels.starfish(s, Vector3(12.2, 0.30, 4.85), 0.19, Color("d9486a"), 0.9)
-	BeachModels.urchin(s, Vector3(20.75, 0.22, 5.55), 0.14, Color("5a3f78"))
-	for a: Array in [[20.0, 0.20, 4.85, "f58f8f"], [11.3, 0.17, 4.9, "8fd0a0"], [20.5, 0.20, 5.0, "f0b7d0"]]:
+	BeachModels.urchin(s, Vector3(14.75, 0.22, 5.55), 0.14, Color("5a3f78"))
+	for a: Array in [[14.0, 0.20, 4.85, "f58f8f"], [11.3, 0.17, 4.9, "8fd0a0"], [14.5, 0.20, 5.0, "f0b7d0"]]:
 		BeachModels.anemone(s, Vector3(a[0], a[1], a[2]), 0.12, Color(a[3]))
 	# Round the last of the sand, where it ends in the sea.
 	for r: Array in [["boulder_a", 20.6, 7.5, 0.85], ["boulder_c", 16.0, 7.7, 0.70], ["rock_mid_a", 19.2, 8.6, 0.8], ["rock_mid_b", 17.1, 8.8, 0.75], ["rock_small_a", 21.6, 6.9, 1.2], ["rock_mid_c", 14.7, 7.2, 0.6]]:

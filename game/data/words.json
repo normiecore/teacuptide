@@ -310,6 +310,7 @@
    "glass_float": ["A glass float, tied on tight. It keeps the rope out of the water."],
    "old_boat": ["An old boat, on its side. It's been here long enough for the sand to move in.", "There's a pale patch on the back, where a name was."],
    "post": ["Five posts in a row. They used to hold something up."],
+   "rack": ["Driftwood catches on this when the tide's in."],
    "signpost": ["A signpost with four arms, and nothing written on any of them.", "Everybody here knows the way. It doesn't seem to have come up."],
    "great_fig": ["A fig, very old. It has let down roots like curtains.", "There's room for a whole family between these roots."],
    "stone_seat": ["Flat stones in a ring, all worn in the middle by people sitting."],
@@ -524,6 +525,7 @@
   "dunes_home": {"goal": "The old fence has fallen down in one place", "from": "Long Sand", "why": "", "say": "There's a gap in the old fence at the back of this beach. I've never been through it.", "stuck": "The gap is at the back of the beach.", "plain": "Touch the shore, then the sand past the gap.", "go": "Go and look"},
   "beds": {"goal": "Stop the wind taking the dunes", "say": "The sand moves a little every night. Roots would hold it, and somebody dug beds here once. Touch one.", "stuck": "This bed, here, with the trowel in it. Touch it, then touch a seed."},
   "middle": {"goal": "Follow the path out of the dunes", "from": "The Dunes", "why": "It's worn smooth, so it gets used.", "say": "The sand goes on up between the hills, at the back here.", "stuck": "The path is the smooth part.", "plain": "Touch the ground further up, between the hills.", "go": "Follow the path"},
+  "rack": {"goal": "We could always use more wood", "from": "Long Sand", "why": "", "say": "See those old posts, all leaning one way? That was a wood rack. The tide did the carrying.", "stuck": "The old rack's at the edge of the water. Touch the posts."},
   "field": {"goal": "Find a use for the old plough", "say": "There's an old plough past the leaning palms, lying where somebody stopped. We could grow whole rows of things out there.", "stuck": "The plough's here, at the far end of the beach. Touch it."},
   "creek": {"goal": "Find the dunes some water", "from": "The Dunes", "why": "What you planted has held, and it only gets rain.", "say": "It's sheltered down here now. It could do with a drink.", "stuck": "There's water at the back, and a gate in front of it.", "plain": "Touch the little gate at the top of the steps."},
   "beds_back": {"goal": "Stop the wind taking the dunes", "say": "We've something that would hold on in the dunes. Touch the sand past the gap in the old fence.", "stuck": "The gap in the fence is here, at the back of the beach. Touch the sand past it. There are beds dug there to plant in."},
@@ -1165,6 +1167,24 @@
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "craft": "There it is, and nearly all of it is things you made.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
+  "rack": {
+    "old": "Driftwood catches on these old posts when the tide's in.",
+    "broken": "This old rack caught driftwood on the tide. Mending it wants %s.",
+    "can_put_up": "This old rack caught driftwood on the tide. There's enough here to mend it.",
+    "put_up": "Put it up",
+    "up": "Two pieces of driftwood. More comes with every tide, and when {crab} has been for a walk.",
+    "empty": "It's empty. The next tide brings more.",
+    "widen": "Make it wider",
+    "widen_wants": "It would catch more if it were wider. That wants %s.",
+    "wide": "The rack holds eight pieces of driftwood now, and fills faster.",
+    "offers": "{name} is at the wood rack, holding up a stick. Touch {name} to let it mind the rack.",
+    "minds": "{name} minds the rack now. It'll catch more.",
+    "minds_2": "{name} knows where the wood comes in now. The rack fills faster.",
+    "minds_3": "{name} will bring the wood home now, when the rack's full and we're short.",
+    "deck_wants": "Mr Dace's deck still wants %s.",
+    "deck_give": "Put in %s",
+    "deck_up": "That's above the highest tide."
+  },
   "fields": {
    "broken": "An old plough, lying where somebody stopped. It wants %s, and then it would turn a whole row for us.",
    "wants": {"driftwood": ["piece of wood", "pieces of wood"], "stone": ["stone", "stones"]},
@@ -1424,6 +1444,7 @@
      "clean": "Rub it clean at the workbench",
      "mend": "Mend the {thing}"
     },
+    "rack": {"title": "We could always use more wood", "why": "There's an old rack on Long Sand that used to catch it.", "up": "Put the wood rack up again", "crab": "Let one of the crabs mind it", "wide": "Make the rack wider"},
     "fields": {
      "title": "Find a use for the old plough",
       "why": "The crab's back is getting full. There's room out here for whole rows.",

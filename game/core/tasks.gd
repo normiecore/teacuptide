@@ -502,6 +502,14 @@ static func _fields(sim: Sim, words: Dictionary, out: Array) -> void:
 	if Unfold.knows(sim, "field") or Fields.has_plough(sim):
 		var sown := sim.seen("sown_row")
 		_add(out, "field", "long_sand", "grow", said.title, [_step(said.mend, Fields.has_plough(sim), "field"), _step(said.plough, Fields.rows(sim, "long_sand") > 0, "field"), _step(said.sow, sown, "field")], {"note": said.why})
+	if Unfold.knows(sim, "rack") or Rack.is_up(sim):
+		var it: Dictionary = words.mind.rack
+		var steps := [_step(it.up, Rack.is_up(sim), "rack")]
+		if not Rack.minder(sim).is_empty() or not Rack.offers(sim).is_empty():
+			steps.append(_step(it.crab, not Rack.minder(sim).is_empty()))
+		if Rack.is_wide(sim) or Rack.may_widen(sim):
+			steps.append(_step(it.wide, Rack.is_wide(sim)))
+		_add(out, "rack", Rack.PLACE, "make", it.title, steps, {"note": it.why})
 	if Unfold.knows(sim, "creek") or Fields.has_creek(sim):
 		_add(out, "creek", "dunes", "try", said.creek, [_step(said.gate, Fields.has_creek(sim) or sim.seen("creek_in"), "creek")])
 
