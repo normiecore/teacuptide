@@ -26,6 +26,9 @@ const TAKEN_OVER := 4001  ## The server's word for: your home is in this room on
 const LEAVE_IT := 60.0  ## Seconds before we try to get the place back, or the two phones would push each other out all day.
 const SAY_GOODBYE := 3.0  ## Seconds a line that is being closed gets to deliver its last words.
 const NOTE_WAITS := 60.0  ## Longer than friends/letters.gd waits, so that what still arrives is told as having strayed.
+const TOO_MANY := 429  ## The server's word for: that was a lot in one minute.
+const ASK_LATER := 5.0  ## Seconds before the same is asked again then,
+const ASK_UNTIL := 18.0  ## as long as whoever asked is sure to be waiting still.
 const MOST_IN_NOTE := 900000  ## Bytes.
 const MOST_TO_SAY := 100000  ## Bytes in one message.
 const PER_SECOND := 35.0  ## Messages. The server hangs up on more than 40, or 120 at once.
@@ -47,7 +50,8 @@ var who: Callable  ## func() -> {key, name}, or {} while no home is open. Asked 
 var threads := true  ## Off in a test that plays both ends.
 var per_second := PER_SECOND  ## A test that hurries has more.
 var _news: Array[Dictionary] = []  ## Told in _process, never while somebody is still asking.
-var _asks := {}  ## HTTPRequest to {what, id, until}
+var _asks := {}  ## HTTPRequest to {what, id, until, how, path, body, since}
+var _later := []  ## [when, what, id, how, path, body, since] of what the server had no time for.
 var _room := ""  ## The one we want to be in.
 var _key := ""  ## Whose line it is.
 var _line: WebSocketPeer
@@ -154,7 +158,7 @@ func _put_note(id: String, text: String) -> void:
 		_ask("publish", id, HTTPClient.METHOD_PUT, "/v1/notes/", text)
 
 
-func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "") -> void:
+func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "", since := _now()) -> void:
 	var me := _me()
 	if me.is_empty() or not is_inside_tree():
 		_note_failed(what, id, NO_ANSWER, "No home is open.")
@@ -169,7 +173,7 @@ func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body :
 	web.max_redirects = 0  # The key goes along with every request, and nowhere else.
 	web.body_size_limit = MOST_IN_NOTE + 1000
 	add_child(web)
-	_asks[web] = {"what": what, "id": id, "until": _now() + NOTE_WAITS}
+	_asks[web] = {"what": what, "id": id, "until": _now() + NOTE_WAITS, "how": how, "path": path, "body": body, "since": since}
 	web.request_completed.connect(_answered.bind(web))
 	if web.request(address + path + note_name(id), headers, how, body) != OK:
 		_answered(HTTPRequest.RESULT_REQUEST_FAILED, 0, [], [], web)
@@ -183,6 +187,9 @@ func _answered(result: int, code: int, headers: PackedStringArray, body: PackedB
 	web.queue_free()
 	if result != HTTPRequest.RESULT_SUCCESS:
 		code = 0
+	if code == TOO_MANY and _now() - of.since < ASK_UNTIL - ASK_LATER:
+		_later.append([_now() + ASK_LATER, of.what, of.id, of.how, of.path, of.body, of.since])
+		return
 	match [of.what, code]:
 		["visit", 200]: _tell("visited", {"id": of.id, "found": true, "text": body.get_string_from_utf8(), "saved": _saved(headers)})
 		["visit", 404]: _tell("visited", {"id": of.id, "found": false, "text": "", "saved": 0.0})
@@ -209,6 +216,10 @@ func _step_notes() -> void:
 		if _asks.has(web) and _now() > _asks[web].until:
 			web.cancel_request()
 			_answered(HTTPRequest.RESULT_TIMEOUT, 0, [], [], web)
+	for each: Array in _later.duplicate():
+		if _now() >= each[0]:
+			_later.erase(each)
+			_ask.callv(each.slice(1))
 
 
 # --- The room -----------------------------------------------------------------------------------------------------

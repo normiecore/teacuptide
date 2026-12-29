@@ -292,10 +292,26 @@ func notes() -> void:
 
 func notes_fail() -> void:
 	var ann: Letters = phones.ann.letters
-	for code: int in [401, 413, 429, 500, 503]:
+	for code: int in [401, 413, 500, 503]:
 		server.refuse = code
 		check(await ann.read("home-ABC") == {} and not ann.silent, "%d is no answer" % code)
 		check(await ann.write("home-ABC", "x") == {} and ann.trouble == 1, "%d wrote nothing" % code)
+	server.refuse = 429
+	var out := {}
+	var read := func() -> void: out.merge(await ann.read("copy-L"))
+	read.call()
+	await frames(100)
+	check(out.is_empty() and ann._asking.size() == 2, "somebody who asked too much hears nothing yet")
+	server.refuse = 0
+	OurLink.ahead += OurLink.ASK_LATER
+	await wait(func() -> bool: return out.get("found") == true, "and is answered a moment later")
+	server.refuse = 429
+	phones.ann.news.clear()
+	phones.ann.link.ask("visit", {"id": "copy-L"})
+	for i in 5:
+		await frames(100)
+		OurLink.ahead += OurLink.ASK_LATER
+	await wait(func() -> bool: return phones.ann.told("cloud_failed").size() == 1, "but not for ever")
 	server.refuse = 302
 	check(await ann.read("home-ABC") == {}, "nobody sends the key on to somewhere else")
 	server.refuse = 0
