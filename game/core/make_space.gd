@@ -20,7 +20,7 @@ static func ensure(sim: Sim) -> void:
 static func lift_out(sim: Sim, plant: Dictionary, now: float) -> void:
 	sim.state.home.plants.erase(plant)
 	var kept := plant.duplicate()
-	for key: String in ["uid", "tile"]:
+	for key: String in ["uid", "tile", "spot"]:
 		kept.erase(key)
 	for key: String in WAITS:
 		if kept.get(key) != null:
@@ -65,6 +65,7 @@ static func _set_down(sim: Sim, plant: Dictionary, tile: Vector2i, now: float) -
 	plant.merge({"uid": sim._uid(), "tile": [tile.x, tile.y]})
 	Arranging.make_way(sim, tile)
 	sim.state.home.plants.append(plant)
+	GardenBed.settle(sim)
 	sim.dirty = true
 	return plant
 
@@ -139,8 +140,7 @@ static func clear(sim: Sim, id: String, tile: Vector2i, turn: int, now: float, e
 			continue
 		if sim.content.is_planter(thing.id):  # A pot goes away without its plant.
 			for cell: Vector2i in sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)):
-				var held := sim.plant_at(cell)
-				if not held.is_empty():
+				for held: Dictionary in sim.plants_at(cell):
 					out.stowed.append(held.id)
 					lift_out(sim, held, now)
 					out.was.append({"thing": sim.state.bag.potted[-1], "tile": cell, "turn": 0, "plant": true, "stowed": true})

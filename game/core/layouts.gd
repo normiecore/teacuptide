@@ -329,8 +329,7 @@ static func _stow(sim: Sim, thing: Dictionary, now: float, emptied: Callable, go
 		return
 	if sim.content.is_planter(thing.id):
 		for cell in Groups.cells(sim, thing):
-			var held := sim.plant_at(cell)
-			if not held.is_empty():
+			for held: Dictionary in sim.plants_at(cell):
 				_stow(sim, held, now, emptied, gone)
 	var full := thing.duplicate(true)
 	var before := MakeSpace._small_things(sim)
@@ -385,6 +384,7 @@ static func undo(sim: Sim, step: Dictionary, now: float, emptied := Callable()) 
 	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(sim, a.thing, a.full.get("id", "")) < _rank(sim, b.thing, b.full.get("id", "")))
 	for g: Dictionary in gone:
 		_take_out(sim, g, now)
+	GardenBed.settle(sim)
 	_forget()
 	sim.dirty = true
 	return true

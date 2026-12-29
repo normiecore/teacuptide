@@ -10,6 +10,8 @@ extends RefCounted
 const Lines := preload("res://look/models/home/show.gd")  ## What hangs on a line for pictures, and where.
 
 const ALL := [
+	[{"id": "small_garden_bed", "says": "Small", "worth": {"driftwood": 2}}, {"id": "garden_bed", "says": "Square", "worth": {"driftwood": 4}, "usual": true},
+		{"id": "long_garden_bed", "says": "Long", "worth": {"driftwood": 4}}, {"id": "corner_garden_bed", "says": "Corner", "worth": {"driftwood": 4}}, {"id": "large_garden_bed", "says": "Large", "worth": {"driftwood": 7}}],
 	[{"id": "keepsake_shelf", "says": "Small", "worth": {"driftwood": 4}, "usual": true}, {"id": "low_shelf", "says": "Low", "worth": {"driftwood": 6}},
 		{"id": "tall_shelf", "says": "Tall", "worth": {"driftwood": 6}}, {"id": "wide_shelf", "says": "Wide", "worth": {"driftwood": 8}}],
 	[{"id": "table", "says": "Small", "worth": {"driftwood": 2}, "usual": true}, {"id": "long_table", "says": "Long", "worth": {"driftwood": 4}}],
@@ -106,9 +108,16 @@ static func place(sim: Sim, item: Dictionary, id: String) -> Variant:
 	var tiles: Array[Vector2i] = [tile]
 	for step: Vector2i in [Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN]:
 		tiles.append(tile + step)
+	if GardenBed.is_one(sim.content, id):  # From one shape to another it may go anywhere over where it is.
+		var most := sim.content.size_of(id, turn)
+		for x in range(1 - most.x, now[-1].x - tile.x + 1):
+			for y in range(1 - most.y, now[-1].y - tile.y + 1):
+				tiles.append(tile + Vector2i(x, y))
 	for to in tiles:
 		var then := sim.cells(id, to, turn)
 		var stays := now.all(func(c: Vector2i) -> bool: return c in then) or then.all(func(c: Vector2i) -> bool: return c in now)
+		if GardenBed.is_one(sim.content, id):
+			stays = then.any(func(c: Vector2i) -> bool: return c in now)
 		if stays and sim.can_place(id, to, turn, int(item.uid)):
 			return to
 	return null
@@ -121,8 +130,13 @@ static func change(sim: Sim, item: Dictionary, id: String) -> Dictionary:
 	if id == item.id or about(id).is_empty() or kind(id) != kind(item.id) or to == null or not short(sim, item.id, id).is_empty():
 		return {}
 	var was := {"id": item.id, "tile": Sim.tile_of(item), "turn": int(item.turn), "to": id, "stood": _off(sim, item)}
+	var grows := GardenBed.plants_on(sim, item) if GardenBed.is_one(sim.content, id) else []
+	was.grew = {}
+	for plant: Dictionary in grows:
+		was.grew[int(plant.uid)] = [Sim.tile_of(plant), int(plant.spot)]
 	_become(sim, item, id, to)
 	was.off = _up(sim, item, was.stood)
+	was.dug = GardenBed.fit_in(sim, item, grows)
 	return was
 
 
@@ -131,8 +145,16 @@ static func undo(sim: Sim, item: Dictionary, was: Dictionary) -> bool:
 	if item.is_empty() or item.id != was.to or int(item.turn) != was.turn or not short(sim, item.id, was.id).is_empty() or not sim.can_place(was.id, was.tile, was.turn, int(item.uid)):
 		return false
 	var now := _off(sim, item)
+	var grows := GardenBed.plants_on(sim, item) if GardenBed.is_one(sim.content, was.id) else []
 	_become(sim, item, was.id, was.tile)
 	_up(sim, item, now, was.stood)
+	GardenBed.fit_in(sim, item, grows, was.get("grew", {}))
+	for dug: Array in was.get("dug", []):
+		if MakeSpace.put_back(sim, dug[0], dug[1], sim.state.last_seen_utc):
+			var spot: int = dug[2]
+			var plant: Dictionary = dug[0]
+			if sim.plants_at(dug[1]).all(func(p: Dictionary) -> bool: return p == plant or int(p.spot) != spot):
+				plant.spot = spot
 	return true
 
 

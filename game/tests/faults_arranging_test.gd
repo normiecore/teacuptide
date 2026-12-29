@@ -413,9 +413,10 @@ func crossed(of: Sim) -> String:
 	for plant: Dictionary in of.state.home.plants:
 		var at := Sim.tile_of(plant)
 		var pot: String = on.get([at, Content.SOLID], "")
-		if of.terrace_of(at) == "" or on.has([at, "plant"]) or (not of.content.is_planter(pot) if pot != "" else on.has([at, Content.GROUND])):
+		var place := [at, "plant", int(plant.get("spot", 0))]  # Two to a square in a garden bed.
+		if of.terrace_of(at) == "" or on.has(place) or plant.has("spot") != GardenBed.is_one(of.content, pot) or (not of.content.is_planter(pot) if pot != "" else on.has([at, Content.GROUND])):
 			return "the %s at %s" % [plant.id, at]
-		on[[at, "plant"]] = true
+		on[place] = true
 	return ""
 
 

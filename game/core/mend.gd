@@ -428,6 +428,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 		sim.state.home.plants.append(plant)
 	for item: Dictionary in Hanging.hang_all(sim, hung):  # Last, since a plant before a door sends it to another wall.
 		into_satchel.call(item)
+	GardenBed.settle(sim)
 	g.items = sim.state.home.items  # What stands there. erase() would take any that is just like the one meant.
 	g.plants = sim.state.home.plants
 	for thing: Dictionary in g.items + g.plants:  # Counted again, because a number given just now is not in `most`.

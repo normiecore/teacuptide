@@ -1019,7 +1019,7 @@ func cross() -> void:
 				plant(sim, id, t, r)
 			continue
 		var of: Array = Crosses.ALL[id].of
-		if beds.any(func(p: Dictionary) -> bool: return p.id == of[0] and beds.any(func(o: Dictionary) -> bool: return o.id == of[1] and Crosses._with(p, {Sim.tile_of(o): o}) == [id])):
+		if beds.any(func(p: Dictionary) -> bool: return p.id == of[0] and beds.any(func(o: Dictionary) -> bool: return o.id == of[1] and Crosses._with(p, {Sim.tile_of(o): [o]}) == [id])):
 			continue  # They stand together, and it takes a while.
 		for p: Dictionary in beds:
 			var other: String = of[1 - of.find(p.id)] if p.id in of else ""

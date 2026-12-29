@@ -117,13 +117,14 @@ func case_build_says_what_to_do() -> void:
 	await open_home(begun())
 	await open_tray()
 	var how: Dictionary = main.words.hints.build_how
-	check(main.hud.toast_text() == how.Ground, "it says how ground is drawn: " + main.hud.toast_text())
+	var boards: String = how.Boards.format({"squares": main.build.squares_left()})  # They are chosen first.
+	check(main.hud.toast_text() == boards, "it says how ground is drawn: " + main.hud.toast_text())
 	check(not main.tides._is_quiet(), "no sight takes the view meanwhile")
 	main.hud.hush()
 	await wait(0.6)
 	await tap_at(Vector2(200, 130))
 	await wait(0.2)
-	check(main.hud.toast_text() == how.Ground, "a touch beside the garden says it again: " + main.hud.toast_text())
+	check(main.hud.toast_text() == boards, "a touch beside the garden says it again: " + main.hud.toast_text())
 	main.build.show_tab(3)
 	await wait(0.2)
 	check(main.hud.toast_text() == main.words.hints.house_no_wall, "with no house, doors need walls first")

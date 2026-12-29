@@ -474,6 +474,11 @@ func plant_at(tile: Vector2i) -> Dictionary:
 	return {}
 
 
+## All that grows on a tile: two in a garden bed (core/garden_bed.gd), one anywhere else.
+func plants_at(tile: Vector2i) -> Array:
+	return state.home.plants.filter(func(plant: Dictionary) -> bool: return int(plant.tile[0]) == tile.x and int(plant.tile[1]) == tile.y)
+
+
 func by_uid(uid: int) -> Dictionary:
 	for thing: Dictionary in state.home.items + state.home.plants:
 		if int(thing.uid) == uid:
@@ -527,6 +532,9 @@ func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 		return false
 	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
+	if GardenBed.is_one(content, item.get("id", "")):
+		return not GardenBed.refuses(content, item, id if id != "" else by_uid(ignore_uid).get("id", "")) \
+				and plants_at(tile).filter(func(p: Dictionary) -> bool: return int(p.uid) != ignore_uid).size() < GardenBed.EACH
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 

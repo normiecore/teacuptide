@@ -93,7 +93,7 @@ static func steps(sim: Sim, favour: String) -> Array:
 
 
 const HOME := "home_quest"  ## The id of the heading they stand under.
-const MAKING := ["craft", "site", "knit", "terrace", "crust", "new_shell", "ledge"]
+const MAKING := ["craft", "site", "knit", "terrace", "crust", "new_shell", "ledge", "crab_corner"]
 const MAKING_OF := ["stage_", "link_", "cross_", "fruit_"]  ## What the ids of the others begin with.
 
 

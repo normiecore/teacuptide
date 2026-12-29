@@ -183,13 +183,14 @@ static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -
 			return false
 		if sim.content.is_planter(thing.id):
 			var was := sim.own_cells(thing.id, Sim.tile_of(thing), int(thing.turn))
-			var held := was.map(sim.plant_at)
+			var held := was.map(sim.plants_at)
 			var to := sim.own_cells(thing.id, tile, turn)
 			for i in was.size():
-				if not held[i].is_empty():
-					held[i].tile = [to[i].x, to[i].y]
+				for plant: Dictionary in held[i]:
+					plant.tile = [to[i].x, to[i].y]
 		thing.turn = turn
 	thing.tile = [tile.x, tile.y]
+	GardenBed.settle(sim)
 	Land.forget()
 	sim.dirty = true
 	return true
@@ -223,7 +224,9 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 		return
 	if sim.content.is_planter(item.id):
 		for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
-			_off_the_rug(sim, sim.plant_at(cell))
+			for plant: Dictionary in sim.plants_at(cell):
+				_off_the_rug(sim, plant)
+	GardenBed.settle(sim)
 	var kept := item.duplicate()
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
