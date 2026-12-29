@@ -13,12 +13,14 @@ const LIFT := 2.9  ## How far the garden is raised above the tray.
 const FAINT := 0.12  ## How much of the tray shows while something is in the hand.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
-const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
+const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "room": "New ground", "garden_bed": "Garden bed", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
 	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glazed_nagashi": "Cream", "wall_glazed_longquan": "Longquan", "wall_glazed_jun": "Jun", "wall_glazed_kashan": "Turquoise", "wall_glazed_hares_fur": "Hare's fur", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "brick_path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
 	"wall_timber": "wood", "wall_stone": "stone", "wall_lime": "stone", "wall_reed": "wood", "wall_shells": "stone", "wall_clay": "stone", "wall_glazed_nagashi": "stone", "wall_glazed_longquan": "stone", "wall_glazed_jun": "stone", "wall_glazed_kashan": "stone", "wall_glazed_hares_fur": "stone", "wall_glass": "stone", "roof_copper": "stone", "roof_glass": "stone", "roof_shingle": "wood", "roof_tile": "stone", "roof_thatch": "wood", "roof_shell": "stone", "wall_open": "wood", "remove_house": "wood", "whole_house": "wood"}
 const TABS := ["Ground", "Walls", "Roof", "Doors", "Things"]
+const ROOM := "room"  ## Not drawn with: it goes to the next piece of ground that home can have.
+const BED := "garden_bed"  ## Nor is this. It opens where beds are made, and the button Size beside one has the other shapes.
 const THINGS := 4  ## The tab for what stands about, and the only one in a room.
 const FLOORS := ["Go downstairs", "Go upstairs"]  ## What the button says while the other floor is drawn on.
 const TAB := 36.0  ## How high a tab is.
@@ -175,7 +177,33 @@ func choices() -> Array:
 		2: return House.ROOFS.map(func(id: String) -> String: return "roof_" + id)
 		THINGS: return things.choices()
 		3: return House.SIDES.map(func(id: String) -> String: return "side_" + id) + (["stairs"] if not House.plan(game.sim).stairs.is_empty() else [])
-	return Groundwork.choices(game.sim)
+	var grounds := Groundwork.choices(game.sim)
+	var also := [ROOM] if has_more_room() else []
+	if Patterns.knows(game.sim, BED):
+		also.append(BED)
+	return grounds.slice(0, 1) + also + grounds.slice(1)  # Beside the boards, which make home larger too.
+
+
+## Whether home can still have ground beyond the boards.
+func has_more_room() -> bool:
+	return Ledge.at(game.sim.state) != "" or OldCrust.next(game.sim) != "" or not Ledge.about(game.sim).is_empty() and not Ledge.sides(game.sim).is_empty()
+
+
+## Shows where that is and says what it waits for. What can be done there now has its button beside it, or goes by a touch.
+func show_room() -> void:
+	close()
+	var sim: Sim = game.sim
+	var ledge := Ledge.at(sim.state)
+	var level: String = ledge if ledge != "" else OldCrust.next(sim)
+	if level == "":
+		level = Ledge.sides(sim)[0]
+	game.hopes.close_to_ground(level)
+	if ledge != "":
+		game.ledge.touch(ledge)
+		return
+	var waits := Guide.more_room(sim)
+	var id: String = waits.get("id", "new_shell" if Ledge.is_budding(sim.state) else "crust")
+	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": waits if not waits.is_empty() else {"where": game.content.terraces[level].where}}))
 
 
 ## What takes away again what this tab puts there, or "".
@@ -715,6 +743,12 @@ func no_more_ground() -> String:
 	return said.room if squares == 0 else said.up if squares < Grown.houses(game.sim.state.home.terraces) else said.full
 
 
+## How many squares of boards can still be laid, in words.
+func squares_left() -> String:
+	var n: int = Land.MOST - Land.map(game.sim).size()
+	return "%d more square%s" % [n, "" if n == 1 else "s"]
+
+
 ## Why some of it was not drawn, if the player would wonder.
 func _why() -> String:
 	var hints: Dictionary = game.words.hints
@@ -747,6 +781,8 @@ func _how() -> String:
 		return game.words.hints.house_no_wall
 	if tab == 2 and House.map(game.sim).is_empty():
 		return how.no_room
+	if what == "boards" and Land.can_grow(game.sim):
+		return how.Boards.format({"squares": squares_left()})
 	return how.stairs if what == "stairs" else how[TABS[tab]]
 
 
@@ -758,7 +794,7 @@ func _say_how() -> void:
 func _tell_how() -> void:
 	if tab == THINGS and is_removing():  # The tray says that itself.
 		game.hud.hush()
-	elif is_removing() or not game.sim.seen(_step()):
+	elif is_removing() or what == "boards" or not game.sim.seen(_step()):
 		_say_how()
 	else:
 		game.hud.hush()
@@ -789,6 +825,13 @@ func _choose(spot: String) -> void:
 		return
 	if tab == THINGS and spot != remover():
 		things.act(spot)
+		return
+	if spot == ROOM:
+		show_room()
+		return
+	if spot == BED:
+		close()
+		game.satchel.open("", BED)
 		return
 	if spot == remover() and is_removing():
 		what = _had[tab]
@@ -980,7 +1023,9 @@ func _draw_tray() -> void:
 			continue
 		if id == House.WHOLE:
 			_draw_house(box)
-		var picture: Texture2D = _picture(id) if id != House.WHOLE else null
+		elif id == ROOM:
+			_draw_room(box)
+		var picture: Texture2D = _picture(id) if id not in [House.WHOLE, ROOM] else null
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
@@ -1038,7 +1083,20 @@ func _draw_house(box: Rect2) -> void:
 	_layer.draw_polyline(PackedVector2Array([c + Vector2(-5, 3), c + Vector2(0, 9), c + Vector2(5, 3)]), Cloth.CREAM, 3.0, true)
 
 
+## A piece of ground, and a dotted one beside it.
+func _draw_room(box: Rect2) -> void:
+	var c := Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5)
+	_layer.draw_rect(Rect2(c + Vector2(-20, -9), Vector2(19, 19)), Color("7fa65a"))
+	_layer.draw_rect(Rect2(c + Vector2(-20, -9), Vector2(19, 19)), Cloth.CREAM, false, 2.6)
+	for side: Array in [[Vector2(3, -9), Vector2(21, -9)], [Vector2(3, 10), Vector2(21, 10)], [Vector2(21, -9), Vector2(21, 10)]]:
+		_layer.draw_dashed_line(c + side[0], c + side[1], Cloth.CREAM, 2.6, 4.0)
+	_layer.draw_line(c + Vector2(6, 0.5), c + Vector2(17, 0.5), Cloth.CREAM, 2.6, true)
+	_layer.draw_line(c + Vector2(11.5, -5), c + Vector2(11.5, 6), Cloth.CREAM, 2.6, true)
+
+
 func _picture(id: String) -> Texture2D:
+	if id == BED:
+		return game.satchel.picture_of(BED)
 	if tab == 0:
 		return game.satchel.picture_of(Groundwork.picture_of(id))
 	var key := "house:" + id
@@ -1052,7 +1110,9 @@ func _picture(id: String) -> Texture2D:
 
 ## What one of these costs, or nothing for what is free, ready or made several at a time.
 func _wants(id: String) -> Dictionary:
-	if id.begins_with("side_") or id in ["stairs", House.WHOLE] or id in Groundwork.PIECES:
+	if id == BED:
+		return Either.price(game.sim, BED)
+	if id.begins_with("side_") or id in ["stairs", House.WHOLE, ROOM] or id in Groundwork.PIECES:
 		return {}
 	if id.begins_with("roof_") or id == House.BALCONY:
 		return House.cost_of(id)
@@ -1065,6 +1125,10 @@ func _wants(id: String) -> Dictionary:
 
 
 func _price(id: String) -> String:
+	if id == ROOM:
+		var waits := Guide.more_room(game.sim)
+		var left := int(waits.get("need", 0)) - int(waits.get("have", 0))
+		return "%d new beach%s" % [left, "" if left == 1 else "es"] if left > 0 else ""
 	if id in Groundwork.PIECES:
 		var stored: int = game.sim.stored_count(id)
 		var about: Dictionary = game.content.objects[id]

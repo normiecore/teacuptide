@@ -237,3 +237,57 @@ func solid(of: MeshInstance3D, points: PackedVector3Array) -> PackedVector3Array
 	for i: int in of.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]:
 		out.append(of.global_transform * points[i])
 	return out
+
+
+## They were all over the garden and under every finger, and nobody knew what the nook was for.
+func case_they_keep_to_their_corner() -> void:
+	await calm([["button", "little", 30], ["reed", "grown", 30], ["mudpie", "little", 3], ["garden", "little", 0]], [["crab_nook", 1, 1], ["crab_slide", 1, 3], ["sandpit", 3, 0], ["pot", 5, 5]])
+	var group: SmallCrabs = main.crabs.at_home
+	main.silly._next = INF  # Now and then one is asked into a flower pot for a moment, wherever that is.
+	still(pal(0), Vector2i(5, 4))
+	for p in group.pals:
+		p.wait = 0.1
+	await wait(12.0)
+	var slid := {}
+	var dug := {}
+	var strayed := 0
+	for i in 120:
+		await wait(0.5)
+		for p in group.pals:
+			if p.perch.get("uid", -1) == int(thing("crab_slide").uid):
+				slid[p.c.uid] = true
+			if p.perch.get("uid", -1) == int(thing("sandpit").uid):
+				dug[p.c.uid] = true
+			if p.path.is_empty() and not group.in_corner(p.tile, SmallCrabs.TOYS + 1):  # Up to the far side of a sandpit.
+				strayed += 1
+		if i == 60 or i == 100:
+			await picture("corner")
+	check(strayed == 0, "they stay round the nook: %d times out of it" % strayed)
+	check(slid.size() > 0, "and use the slide")
+	check(dug.size() > 0, "and the sandpit")
+	main.crabs.call_all()
+	await wait(6.0)
+	check(group.pals.any(func(p: SmallCrabs.Pal) -> bool: return Vector2(p.tile - main.walker.tile).length() < 2.5), "they still come when they are called")
+	await tap_away_thing("crab_nook")
+	for p in group.pals:
+		p.wait = 0.1
+	await wait(1.0)
+	check(group._corner == SmallCrabs.NOWHERE, "without the nook the garden is theirs")
+
+
+func tap_away_thing(id: String) -> void:
+	sim.put_away(thing(id))
+	main.home.refresh()
+	await wait(0.2)
+
+
+func case_the_nook_is_not_forgotten_in_the_satchel() -> void:
+	await calm([["button", "little", 30]], [], func(s: Dictionary) -> void: s.bag.stored_items = [{"id": "crab_nook", "from_place": "", "skin": null}])
+	check(not Guide.wants_corner(sim), "one crab is in nobody's way")
+	await calm([["button", "little", 30], ["reed", "little", 30]], [], func(s: Dictionary) -> void: s.bag.stored_items = [{"id": "crab_nook", "from_place": "", "skin": null}])
+	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "crab_corner"), "with two, Nipper has an idea")
+	var tasks := Tasks.open(sim, main.words)
+	check(Quests.home(main.words, tasks).get("steps", []).any(func(s: Dictionary) -> bool: return s.of.id == "crab_corner"), "and it stands in the list for the home")
+	sim.place_stored("crab_nook", main.free_tile_near(Vector2i(3, 4)), 0, main.clock.now())
+	main.home.refresh()
+	check(not Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "crab_corner"), "once it is out, that is that")

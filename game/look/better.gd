@@ -48,6 +48,8 @@ static func parts_of(mesh: Mesh) -> Array:
 		if mesh.has_meta("extras"):
 			kept[0][Mesh.ARRAY_TEX_UV2] = mesh.get_meta("extras")
 		return kept
+	if mesh.has_meta("parts"):
+		return mesh.get_meta("parts").duplicate(true)
 	var parts := [mesh.surface_get_arrays(0), mesh.get_meta("simpler", {})]
 	if mesh.has_meta("outline"):
 		parts.append(mesh.get_meta("outline"))
@@ -83,6 +85,18 @@ static func swaying(mesh: Mesh, sways: Callable) -> ArrayMesh:
 		out.set_meta("extras", extras)
 		if mesh.has_meta("colors"):
 			out.set_meta("colors", mesh.get_meta("colors"))
+	return out
+
+
+## The same mesh with some of its points elsewhere: `move` gets the points and the colours, and changes the points. It keeps
+## its simpler copies, but it is another shape now, so nothing reads it from the file of the old one.
+static func moved(mesh: Mesh, move: Callable) -> ArrayMesh:
+	var parts := parts_of(mesh)
+	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
+	move.call(at, parts[0][Mesh.ARRAY_COLOR])
+	parts[0][Mesh.ARRAY_VERTEX] = at
+	var out := build(parts[0], parts[1])
+	out.set_meta("parts", parts)  # So that nobody has to ask the graphics chip for them.
 	return out
 
 

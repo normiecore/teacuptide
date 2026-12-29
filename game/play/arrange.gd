@@ -861,7 +861,7 @@ func _bed_under(at: Vector2) -> Variant:
 		var free: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).filter(func(t: Vector2i) -> bool: return game.sim.can_plant(t, _moving))
 		free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 			return game.screen_gap(game.home.to_global(game.home.soil_at(a)), at) < game.screen_gap(game.home.to_global(game.home.soil_at(b)), at))
-		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) else null) if free.is_empty() else free[0]
+		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) or GardenBed.refuses(game.content, thing, str(game.sim.by_uid(_moving).get("id", ""))) else null) if free.is_empty() else free[0]
 	return Sim.tile_of(thing) if thing.has("stage") else game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 
 
@@ -1906,6 +1906,12 @@ func _boxes(clear: float) -> void:
 func _shape(id: String, own: bool, clear: float) -> void:
 	if own:
 		_layer.draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 40, Color(Hud.CREAM, clear), 3.0, true)
+	if GardenBed.is_one(game.content, id):  # From above, a square for each tile.
+		var item := {"id": id, "tile": [0, 0], "turn": 0}
+		var all: Vector2i = game.content.size_of(id, 0)
+		for tile: Vector2i in UnderGlass.beds(game.sim, item):
+			_layer.draw_rect(Rect2((Vector2(tile) - Vector2(all) * 0.5) * 7.0 + Vector2.ONE * 0.6, Vector2.ONE * 5.8), Color(Hud.CREAM, clear))
+		return
 	var shape := func(each: Dictionary) -> Vector2:
 		return Vector2(each.shape[0], each.shape[1]) if each.has("shape") else Vector2(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id))
 	var size: Vector2 = shape.call(Sizes.about(id))
