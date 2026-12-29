@@ -538,6 +538,7 @@ func _lived_in() -> Dictionary:
 	h.recent = ["seed:taro", "gift:pigface"]
 	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
+	h.postcards = {"border": "plain", "paper": "kraft", "told": ["kept"]}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	for had: Dictionary in h.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.get("who") == "animal:1"):  # Nobody has two of a kind on.
 		had.at = "basket"
@@ -591,6 +592,7 @@ func _lived_in() -> Dictionary:
 			"dish_cupboard": item.look = {"on": [{"kind": "keepsake", "id": "plate:wave:4", "t": now}, {"kind": "thing", "id": "clay_bowl", "t": now, "item": {"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({})}}]}
 			"picnic_blanket": item.look = {"dishes": ["honey"]}
 			"lantern": item.on = false
+			"stool": item.look = {"photo": "1766000000123"}
 	return h
 
 

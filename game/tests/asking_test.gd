@@ -235,6 +235,42 @@ func case_places_behind_a_beach() -> void:
 	check(main.travel.further == "", "a place chosen afterwards replaces them")
 
 
+## More places behind one beach than there is room for names: some are a dot, until that is touched.
+func case_more_names_than_room() -> void:
+	await _knowing()
+	await _list()
+	var map := _map()
+	var before := "washing_cove"
+	for i in 12:
+		var id := "further_%d" % i
+		main.content.places[id] = {"id": id, "name": "A Place Further In", "walk_in_from": before, "neighbours": []}
+		before = id
+		var n: Dictionary = map._about(id, "A Place Further In", map.on(Island.landing("washing_cove") * Vector3(0, 0, -8.0 - 6.0 * i)), "")
+		map._names.append(n)
+	var began := Time.get_ticks_msec()
+	map._arrange()
+	print("Laid %d names in %d ms" % [map._names.size(), Time.get_ticks_msec() - began])
+	_clear_of_each_other(map)
+	var dots: Array = map._names.filter(func(n: Dictionary) -> bool: return n.folded)
+	check(not dots.is_empty() and dots.all(func(n: Dictionary) -> bool: return n.inner and n.who == "" and not n.here), "only places further in with nobody to see are dots: %d" % dots.size())
+	map.queue_redraw()
+	await picture("asking_dots")
+	var one: Dictionary = dots[0]
+	await tap_at(map.get_global_transform() * (one.box as Rect2).get_center())
+	await wait(0.3)
+	check(main.hud.is_open() and not one.folded, "a touch on a dot writes its name and goes nowhere")
+	_clear_of_each_other(map)
+	await picture("asking_dot_touched")
+	for i in 12:
+		main.content.places.erase("further_%d" % i)
+	main.hud.close()
+
+
+func _clear_of_each_other(map: MapView) -> void:
+	for n: Dictionary in map._names:
+		check(map._names.all(func(o: Dictionary) -> bool: return not MapView._over_each_other(n, o)), "nothing lies over %s" % n.place)
+
+
 ## The crab is at that beach already: they climb down, and walk on by themselves.
 func case_walking_on_to_the_dunes() -> void:
 	await _knowing()
