@@ -391,6 +391,9 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 
 ## Where somebody is and what they are called, or {} if they are nowhere to be seen.
 func _cast(who: String) -> Dictionary:
+	var inside: Node3D = game.pastimes.now.somebody(who) if game.pastimes.now else null
+	if inside:
+		return {"node": inside, "name": Folk.name_of(who, game.sim)}
 	var visits: Variant = game.home.bartle if who == "bartle" and game.shore == null else null
 	var there: Variant = game.nipper.body if who == "nipper" else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
 	if not is_instance_valid(there) or not there.is_visible_in_tree():

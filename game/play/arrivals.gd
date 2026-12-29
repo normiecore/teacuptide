@@ -93,7 +93,7 @@ func holds(idea: Dictionary, key: String) -> bool:
 	if _got == "" or game.sim.seen(_got):
 		return false
 	if _next.is_empty() and _now.get("got", "") != _got:
-		_next = {"got": _got, "key": key, "row": game.nipper.row_of(idea)}
+		_next = {"got": _got, "key": key, "idea": idea, "row": game.nipper.row_of(idea)}
 		_next.merge(_from_whom(idea))
 	return true
 
@@ -129,11 +129,18 @@ func step(dt: float) -> void:
 	if game.hud.toast_text() != "" or game.nipper.calm_for() < CALM or game.nipper.has_something_to_say() and _waited < PATIENCE:
 		return
 	if not _asked.is_empty():
-		_show(_asked.pop_front())
+		var one: Dictionary = _asked.pop_front()
+		for task: Dictionary in Tasks.open(game.sim, game.words):  # It may have been done in the meantime, in a room for one, or have come a step further.
+			if _name_of(task) == one.got:
+				one.row.text = Tasks.next_step(task).get("text", one.row.text)
+				_show(one)
+				return
+		game.sim.mark_seen(one.got)
 	elif _next.key == game.nipper.key_now():
 		var next := _next
 		_next = {}
-		_show(next)
+		if _news(next.idea) == next.got:  # Done in the meantime, in a room for one, it isn't news any more.
+			_show(next)
 
 
 func _show(what: Dictionary) -> void:

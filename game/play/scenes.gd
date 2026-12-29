@@ -87,7 +87,7 @@ func step(dt: float) -> void:
 	if now.is_empty():
 		_quiet = _quiet + dt if _is_free() and not game.close.is_on() else 0.0
 		if _quiet > FIRST and _look_in == 0.5:
-			var s := Scenes.next(game.sim, place(), func(who: String) -> bool: return node_of(who) != null)
+			var s := Scenes.next(game.sim, place(), func(who: String) -> bool: return node_of(who) != null and not (who == "bartle" and FerryHouse.meets(game.sim)))  # He has gone to stand somewhere else.
 			if not s.is_empty() and _gap(s) < NEAR:
 				begin(s)
 		return
