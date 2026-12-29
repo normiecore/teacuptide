@@ -682,7 +682,7 @@ func _tuck_away(cloth: Cloth) -> void:
 
 
 func _tuck(cloth: Cloth, what: String) -> void:
-	tucked[what] = cloth.more[what]
+	tucked[what] = game.words.satchel.instead % cloth.more[what] if what.begins_with("either") else cloth.more[what]
 	cloth.more.erase(what)
 
 
