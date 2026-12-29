@@ -292,7 +292,7 @@ func case_cup() -> void:
 	light("day")
 	var cup: Pastime = main.pastimes.named("cup")
 	cup.kept().at = "stone"
-	cup.kept().scene = "octopus"
+	cup.kept().scene = "hermit"  # An everyday one: the rare ones are for finding.
 	cup.kept().told = true
 	cup.begin()
 	cup.start()

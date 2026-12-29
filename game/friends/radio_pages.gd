@@ -412,7 +412,7 @@ func open_ring(id: String) -> void:
 		hud.open_note(words("ring_new", {"name": name}) + words("about").trim_prefix(words("about").get_slice("\n", 0)), [[words("answer_new"), func() -> void:
 			radio.together.chat.with_rules(func() -> void:
 				radio.turn_on()
-				yes.call(), no)
+				yes.call(), no[1])
 			if is_instance_valid(hud._sheet) and radio.ringing.has(id):  # The rules go too, once it stops ringing.
 				_sheet = hud._sheet
 				_shows = "ring"], no])
