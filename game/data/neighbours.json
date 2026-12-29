@@ -2088,6 +2088,14 @@
     {
      "after": [
       {
+       "chapter": "doris:digs"
+      }
+     ],
+     "say": "I keep hitting furniture. Take a chair, will you? I'd sooner have your shells. The walls are coming down."
+    },
+    {
+     "after": [
+      {
        "did": "doris:dug",
        "n": 3
       }
