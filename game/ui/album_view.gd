@@ -108,7 +108,10 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 	camera.make_current()
 	if stand is Room:
 		(stand as Room).light_up(GameClock.light_at(clampf(it.hour, 0.0, 23.99)))
+		(stand as Room).under = it.has("over")
+		Melt.off = true  # At once: only one frame of it is drawn.
 		(stand as Room).look_from(camera.global_position)
+		Melt.off = false
 		(stand as Room).animate(0.0, 0.01, Vector3(99, 0, 99), it.hour < 5.5 or it.hour > 19.0, false)
 	if it.has("things"):
 		DrawnAgain.put_everybody(game, stand, it)

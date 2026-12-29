@@ -5,15 +5,22 @@ extends Node
 
 ## On the front edge of the shell with their legs hanging, or on the ground beside the player.
 const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3), Vector3(0.7, 9.35, Home.FRONT + 0.3)]  ## Bartle takes the first when he visits.
-const NEAR_LADDER := Vector2i(3, 5)
+const NEAR_LADDER := Vector2i(5, 5)
+const CLAW := [Vector3(0.62, 0, -0.35), Vector3(-0.62, 0, -0.4)]  ## Beside the player on the claw.
 const NEWS := ["first", "parcel", "thanks", "off", "moment", "choice", "ride", "ask"]  ## What Folk.next gives that hasn't been heard yet and matters. The rest is company.
 const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
 
 var game: Node
-var seated := {}  ## Who is sitting up here: {who: PersonModel}.
+var seated := {}  ## Who is sitting up here, or on their way up to it: {who: PersonModel}.
+var _seat_of := {}  ## Which of SEATS each has.
+var _new := {}  ## Whoever got on down on the beach, and is still to be seen coming up: {who: true}.
+var _lifted := {}  ## Whoever stands on the claw beside the player: {who: [PersonModel, from, t]}.
 var _home: Home
 var _off := {}  ## Whoever is on their way down: {who: Walker}.
 var _leaving := {}  ## The same, until they are out of sight: {who: PersonModel}.
+var _going := {}  ## Whoever got off by themselves and is about to get up and go, while the player can see it: {who: seconds}.
+var _climbs := {}  ## Whoever is on the ladder: {who: [Climbing, what follows]}.
+var _sits := {}  ## Whoever has just come up and is sitting down: {who: Walker}.
 var _along: Walker  ## Whoever is walking over to the crab, on a beach.
 var _said_here := {}  ## Rides whose stop has been pointed out this visit.
 var _look_in := 0.0
@@ -28,11 +35,18 @@ func _init(main: Node) -> void:
 
 func begin() -> void:
 	_said_here.clear()
+	_new.clear()
 	_along = null
 	for line: String in Folk.take_news(game.sim):
 		game.nipper.later(fill(line))
-	refresh()
 	var today: Dictionary = Folk.of(game.sim).today
+	_going.clear()
+	for id: String in today.keys():
+		if id.begins_with("off "):
+			today.erase(id)
+			if not game.sim.is_walking():
+				_going[id.trim_prefix("off ")] = 3.0 + 9.0 * _going.size()  # One after another.
+	refresh()
 	if Folk.caller(game.sim) != "" and _caller != null and not today.has("caller"):  # Once a visit, however often the game is put down.
 		today.caller = 1
 		game.nipper.sometime(Sayings.turn(game.sim, "caller").format({"who": Folk.name_of(Folk.caller(game.sim), game.sim).get_slice(",", 0).get_slice(" the ", 0)}))
@@ -46,13 +60,38 @@ func step(dt: float) -> void:
 		_point_out()
 	var near: Variant = game.person.global_position if game.shore == null and game.person.is_visible_in_tree() else null
 	for who: String in seated:
+		if _climbs.has(who) or _off.has(who):
+			continue
+		if _sits.has(who):
+			_sits[who].step(dt)
+			if not _sits[who]._hop.is_empty():
+				continue
+			_sits.erase(who)
 		FolkHabits.live(seated[who], who, game.time(), dt, near)
 		seated[who].step(dt, false)
+	for who: String in _climbs.keys():
+		var climb: Array = _climbs[who]
+		if (climb[0] as Climbing).step(dt):
+			_climbs.erase(who)
+			if is_instance_valid(climb[0].person):
+				climb[1].call()
+	_lift(dt)
+	for who: String in _going.keys():
+		if game.shore != null or game.sim.is_walking() or not seated.has(who):
+			_going.erase(who)
+		elif game.mode == game.Mode.HOME:
+			_going[who] -= dt
+			if _going[who] <= 0.0:
+				_going.erase(who)
+				_see_off(who)
 	if is_instance_valid(_caller):
 		FolkHabits.live(_caller, _caller_who, game.time(), dt, near)
 		_caller.step(dt, false)
 	for who: String in _off.keys():
 		_off[who].step(dt)
+	for who: String in _going:
+		if game.ashore.land().people.has(who):
+			game.ashore.land().people[who].visible = false
 	for who: String in _leaving.keys():  # Nobody is met on the beach before they are down.
 		var gone: bool = not is_instance_valid(_leaving[who])
 		if game.ashore.land().people.has(who):
@@ -77,20 +116,28 @@ func refresh() -> void:
 		_home = game.home
 		_caller = null
 		seated.clear()
+		_seat_of.clear()
+		_climbs.clear()
+		_sits.clear()
 		_off.clear()
 		_leaving.clear()
 	_seat_caller()
 	for who: String in seated:  # Bartle has come for the day, and that is his place.
-		if is_instance_valid(_home.bartle) and seated[who].position.is_equal_approx(SEATS[0]):
-			seated[who].position = SEATS[_free_seats()[0]]
-	var there: Array = Folk.seats(game.sim).map(func(seat: Dictionary) -> String: return seat.who)
+		if is_instance_valid(_home.bartle) and _seat_of[who] == 0 and seated[who].action == "sit":
+			_seat_of[who] = _free_seats()[0]
+			seated[who].position = SEATS[_seat_of[who]]
+	var there: Array = Folk.seats(game.sim).map(func(seat: Dictionary) -> String: return seat.who) + _going.keys()
 	for who: String in seated.keys():
 		if who not in there:
-			if is_instance_valid(seated[who]) and not _off.has(who):
+			if is_instance_valid(seated[who]) and not _leaving.has(who):
 				seated[who].queue_free()
+				_off.erase(who)
+				_climbs.erase(who)
+			_sits.erase(who)
 			seated.erase(who)
+			_seat_of.erase(who)
 	for who: String in there:
-		if seated.has(who) or game.shore != null:
+		if seated.has(who) or _leaving.has(who) or game.shore != null or _lifted.has(who) or _new.has(who) and game.mode == game.Mode.MOVING:
 			continue
 		var free := _free_seats()
 		if free.is_empty():
@@ -98,9 +145,14 @@ func refresh() -> void:
 		var p := FolkModels.today(FolkModels.make(game.look, who), who, game.sim)
 		_home.add_child(p)
 		p.position = SEATS[free[0]]
-		p.action = "sit"
 		seated[who] = p
-		for beach: Shore in game.ashore.shores.values():  # Nobody is up here and still down there, or on a beach they left by a door.
+		_seat_of[who] = free[0]
+		if _new.has(who) and game.mode == game.Mode.HOME:
+			_come_up(who, SEATS[free[0]])
+		else:
+			p.action = "sit"
+		_new.erase(who)
+		for beach: Shore in game.ashore.shores.values() if not _going.has(who) else []:  # Nobody is up here and still down there, or on a beach they left by a door.
 			if beach.people.has(who):
 				beach.people[who].queue_free()
 				beach.people.erase(who)
@@ -109,7 +161,7 @@ func refresh() -> void:
 
 func _free_seats() -> Array:
 	return range(SEATS.size()).filter(func(i: int) -> bool:
-		return not (i == 0 and is_instance_valid(_home.bartle)) and not seated.values().any(func(p: PersonModel) -> bool: return p.position.is_equal_approx(SEATS[i])))
+		return not (i == 0 and is_instance_valid(_home.bartle)) and i not in _seat_of.values())
 
 
 ## On the ground beside a table, facing it. If something is put down where they sit, they move along.
@@ -214,6 +266,8 @@ func tap_home(at: Vector2) -> bool:
 func _see_off(who: String) -> void:
 	var p: PersonModel = seated[who]
 	seated.erase(who)
+	_seat_of.erase(who)
+	_sits.erase(who)
 	p.action = ""
 	var w := Walker.new(p)
 	_off[who] = w
@@ -230,14 +284,55 @@ func _see_off(who: String) -> void:
 			return
 		w.stop()
 		_off.erase(who)
-		p.rotation.y = PI
-		var t := p.create_tween()
-		t.tween_property(p, "position", Home.LADDER + Vector3(0, -0.2, 0.75), 0.5)
-		t.tween_property(p, "position", Home.LADDER + Vector3(0, -5.0, 0.85), 2.4)
-		t.tween_callback(func() -> void:
+		_climbs[who] = [Climbing.down(p), func() -> void:
 			p.queue_free()
 			if game.shore == null and game.mode != game.Mode.MOVING and not game.sim.is_walking():  # Going ashore has laid the beach out already.
-				game.ashore.dress()))
+				game.ashore.dress()])
+
+
+## Whoever has just got on steps onto the claw after the player and goes up with it. It puts them down on its own leg, by
+## the ladder, once the player is off: only one of them is carried all the way to the garden.
+func _lift(dt: float) -> void:
+	if game.mode == game.Mode.MOVING and game.ashore.riding:
+		for who: String in _new:
+			var p: PersonModel = game.ashore.land().people.get(who)
+			if not Folk.is_aboard(game.sim, who) or _lifted.has(who) or p == null or _lifted.size() >= CLAW.size() or p.global_position.distance_to(game.person.global_position) > 9.0:
+				continue
+			_along = null
+			p.reparent(game)
+			p.action = ""
+			game.ashore.land().people.erase(who)
+			game.ashore.land().stands.erase(who)
+			_lifted[who] = [p, p.global_position, 0.0]
+	for i in _lifted.size():
+		var who: String = _lifted.keys()[i]
+		var on: Array = _lifted[who]
+		var p: PersonModel = on[0]
+		on[2] = minf(1.0, float(on[2]) + dt / 0.4)
+		var to: Vector3 = game.crab.on_claw(game.ashore.STAND + CLAW[i])
+		p.global_position = (on[1] as Vector3).lerp(to, smoothstep(0.0, 1.0, on[2])) + Vector3(0, sin(float(on[2]) * PI) * 0.45, 0)
+		p.global_rotation = Vector3(0, game.crab.yaw(), 0)
+		p.step(dt, false)
+	if not _lifted.is_empty() and (game.crab.offer < 0.2 and game.mode != game.Mode.MOVING or game.shore != null):
+		for on: Array in _lifted.values():
+			on[0].queue_free()
+		_lifted.clear()
+
+
+## Up the ladder, over to a seat, and down on it. Everybody who gets on comes up like this, whatever beach or door they came
+## from. For whoever is given a seat while the player is at home, or comes home with them.
+func _come_up(who: String, seat: Vector3) -> void:
+	var p: PersonModel = seated[who]
+	_climbs[who] = [Climbing.up(p), func() -> void:
+		var w := Walker.new(p)
+		_off[who] = w
+		var by := _clear_tile_near(Vector2i(5, 5))
+		w.enter(by, game.home.tile_middle, func(t: Vector2i) -> bool: return game.open_at_home(t) and t != game.walker.tile)
+		p.position = Climbing.EDGE
+		w.go([_clear_tile_near(Vector2i(clampi(roundi(seat.x + 2.8), 0, 5), 5))] as Array[Vector2i], false, func() -> void:
+			w.take_seat(Transform3D(Basis(), seat), "sit")
+			_off.erase(who)
+			_sits[who] = w)]
 
 
 ## A free tile that the player isn't on or about to cross.
@@ -369,6 +464,7 @@ func _answer(who: String, moment: String, option: Dictionary) -> void:
 ## They walk over to the crab and wait there, and come up when the player does.
 func _come_aboard(who: String, ride: String) -> void:
 	Folk.board(game.sim, ride)
+	_new[who] = true
 	game.save()
 	_play(who, Folk.rides()[ride].yes, func() -> void:
 		game.hud.close()
@@ -395,6 +491,8 @@ func about() -> Array:
 			here[who] = ["beach", game.ashore.go_and_talk.bind(who)]
 	else:
 		for who: String in seated:
+			if _climbs.has(who) or _off.has(who):  # Nobody is called over from a ladder.
+				continue
 			here[who] = ["aboard", talk.bind(who, "aboard")]
 		if _caller_who != "":
 			here[_caller_who] = ["home", talk.bind(_caller_who, "home")]

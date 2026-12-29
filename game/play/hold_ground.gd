@@ -72,7 +72,7 @@ func bare_at(at: Vector2, over_tray := false) -> Variant:
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
 	var tile: Variant = game.home.tile_under(origin, ray)
-	if tile == null or not is_bare(tile) or game.arrange.is_waiting() or _somebody_at(at):
+	if tile == null or not game.inside.reaches(tile) or not is_bare(tile) or game.arrange.is_waiting() or _somebody_at(at):
 		return null
 	if gap < NEAR and gap < game.screen_gap(game.home.to_global(game.home.tile_middle(tile)), at):  # Just over a thing, and the square behind it is hardly meant.
 		return null

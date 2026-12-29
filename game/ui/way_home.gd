@@ -1,6 +1,7 @@
 class_name WayHome
 extends Control
 ## The button that leads back up from a beach, for everybody: a small house on a round of glaze with a word under it.
+## In a house it leads outside, and shows a doorway.
 ## It lies under the cog and never moves. It used to be a name pinned to the giant crab, which slid down the side of
 ## the screen as the view turned and took touches meant for the sand.
 
@@ -12,6 +13,11 @@ var says := "":
 	set(to):
 		if says != to:
 			says = to
+			queue_redraw()
+var mark := "home":  ## Or "out", a doorway, for whoever is indoors.
+	set(to):
+		if mark != to:
+			mark = to
 			queue_redraw()
 var _font := Paper.font("Nunito", 750)
 var _drawn := 0
@@ -54,7 +60,7 @@ func _word_from() -> Vector2:
 
 func _draw() -> void:
 	Glyphs.put(self, "round", Vector2.ONE * R)
-	Glyphs.mark(self, "home", Vector2.ONE * R, 11.0, Cloth.CREAM, Glyphs.GLAZE)
+	Glyphs.mark(self, mark, Vector2.ONE * R, 11.0, Cloth.CREAM, Glyphs.GLAZE)
 	var at := _word_from() + Vector2(0, _font.get_ascent(Paper.pt(WORD)))
 	draw_string_outline(_font, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(WORD), 5, Color(Hud.NIGHT, 0.75))
 	draw_string(_font, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(WORD), Cloth.CREAM)

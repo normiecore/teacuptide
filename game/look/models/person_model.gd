@@ -509,6 +509,20 @@ func _do(_dt: float) -> void:
 			_chest_to = Vector3(0.02, 0.16 * q, 0)
 			_foot_to[0].z = 0.10
 			_foot_to[1].z = -0.10
+		"climb":  # On the ladder at home. Each hand and foot stays on its rung while the body goes by, and then takes the next but one.
+			for i in 2:
+				var at := fposmod(position.y / (2.0 * Climbing.RUNG) + 0.5 * i, 1.0)
+				var gone := at if at < 0.6 else 0.6 * (1.0 - smoothstep(0.6, 1.0, at))
+				var step_ := fposmod(at + 0.5, 1.0)  # The foot on the other side.
+				var fell := step_ if step_ < 0.6 else 0.6 * (1.0 - smoothstep(0.6, 1.0, step_))
+				var off := sin(clampf((at - 0.6) / 0.4, 0.0, 1.0) * PI)
+				var lift := sin(clampf((step_ - 0.6) / 0.4, 0.0, 1.0) * PI)
+				_hand_to[i] = _side(Vector3(0.17, 1.07 - gone * 2.0 * Climbing.RUNG, 0.34 - 0.07 * off), i)
+				_pole_to[i] = _side(Vector3(0.9, -0.4, -0.3), i)
+				_foot_to[i] = _side(Vector3(0.11, 0.62 - fell * 2.0 * Climbing.RUNG, 0.24 - 0.08 * lift), i)
+				_toe_to[i] = -0.15
+			_hips_to = Vector3(0.03 * sin(position.y / Climbing.RUNG * PI), 0.0, -0.05)
+			_nod_to.x = -0.12
 		"hold": _hands(Vector3(-0.13, 0.68, 0.33), Vector3(0.13, 0.68, 0.33))
 		"throw":
 			var back := smoothstep(0.0, 0.30, _doing_for) * (1.0 - smoothstep(0.34, 0.48, _doing_for))

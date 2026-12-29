@@ -329,6 +329,7 @@
   "came_down": "{name} has come down to the beach.",
   "crab_leaves": "{host}'s crab is setting off, so you're back up in the garden.",
   "crab_walks": "You can go down once the crab stops walking.",
+  "crab_theirs": "Only {host} can send the giant crab to another beach.",
   "went_in": "{name} has gone inside.",
   "two_up": "There's only room for two up there.",
   "came_in": "{name} has come in.",

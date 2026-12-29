@@ -491,6 +491,8 @@ func test_story() -> void:
 				print("  home %d day %d: %s" % [home, day, ", ".join(by_day[day])])
 	var all: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys().filter(func(id: String) -> bool: return not Favours.is_lost(id))  # Those lie in the old boat.
 	for id: String in all:
+		if Folk.moments().get(id, {}).get("passing", false):  # Whoever settles it soon never hears of it.
+			continue
 		var days: Array = spread.map(func(t: Dictionary) -> int: return t.get(id, 999))
 		days.sort()
 		if OS.has_environment("DAYS"):
