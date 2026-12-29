@@ -202,7 +202,7 @@ static func _advance_crab(sim: Sim, now: float, was_away: bool) -> void:
 			if not was_away:
 				Tides.landed(sim, due)
 				sim.happened.emit("arrived", crab.place)
-		if sim.ashore:
+		if sim.ashore or sim.others_ashore and not crab.nudged_this_stop:  # Asked to go, it takes up whoever is down there: friends/away.gd.
 			# It never leaves without you, and gives you time to get settled once you are back.
 			if crab.leaves_utc < now + Sim.STAND_UP + 30.0:
 				crab.leaves_utc = now + Sim.STAND_UP + 30.0

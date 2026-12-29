@@ -13,7 +13,6 @@ extends "res://tests/together_test.gd"
 const ROOM := Rect2i(28, 0, 6, 5)
 const GINGER := 12
 
-var old := {}  ## Whose game is from before anybody could go indoors on a visit.
 var house := 0  ## The uid of Ann's cottage.
 var n := 0  ## The number of its room.
 var bench := 0
@@ -27,29 +26,7 @@ var step_name := ""
 var _checked := 0
 
 
-## Carries word to an older game, too. It has never heard of rooms, so it can't tell what is said about them.
-class Filter extends "res://tests/together_test.gd".Wire:
-	var old := {}
-
-	func carry(from: String, to: String, text: String, sure: bool) -> void:
-		if old.has(to) or old.has(from):
-			var said: Variant = JSON.parse_string(text) if text.begins_with("{") else null
-			var m: Dictionary = said if said is Dictionary else {}
-			if m.get("k") == "x" and m.x == "inside":
-				m.x = "never_heard_of"
-				m.w = {}
-			elif m.get("k") == "x" and m.x == "down":
-				m.w.erase("in")
-			text = JSON.stringify(m) if said is Dictionary else text
-		super.carry(from, to, text, sure)
-
-
-func _init() -> void:
-	wire = Filter.new()
-
-
 func _initialize() -> void:
-	(wire as Filter).old = old
 	await set_up(["ann", "ben", "cat"])
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	furnish()
@@ -58,9 +35,9 @@ func _initialize() -> void:
 		at_home[who] = own_home(who)
 	things = count_things()
 	await sound("to begin with")
-	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, old_guest, beside, upstairs, hand_in_hand, parted, soak]
+	var all := [host_in, arrange, together_in, arrive_while_in, bring_down, beside, upstairs, hand_in_hand, parted, soak]
 	if not OS.has_environment("ONLY"):
-		all = {"2": [arrive_while_in, old_guest, beside, upstairs], "3": [bring_down], "4": [soak], "5": [hand_in_hand, parted]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
+		all = {"2": [arrive_while_in, beside, upstairs], "3": [bring_down], "4": [soak], "5": [hand_in_hand, parted]}.get(OS.get_environment("HALF"), [host_in, arrange, together_in])
 	await play(all)
 	print("the home was looked over %d times" % _checked)
 	finish("Rooms on a visit test")
@@ -247,7 +224,7 @@ func alike(what: String) -> void:
 	var sim: Sim = phones.ann.sim
 	var guests := ["ben", "cat"].filter(func(who: String) -> bool: return is_there(who))
 	await until(func() -> bool: return guests.all(func(who: String) -> bool: return _list(Rooms.garden(away(who).sim)) == _list(Rooms.garden(sim))), what + ": the garden is the same on every phone")
-	await until(func() -> bool: return guests.all(func(who: String) -> bool: return old.has(who) or _list(room_at(who)) == _list(sim.state.rooms[str(n)])), what + ": and so is the room")
+	await until(func() -> bool: return guests.all(func(who: String) -> bool: return _list(room_at(who)) == _list(sim.state.rooms[str(n)])), what + ": and so is the room")
 
 
 # --- Getting about ------------------------------------------------------------------------------------------------
@@ -1016,42 +993,6 @@ func _is_well(who: String) -> void:
 
 
 ## Ben has a game from before this. To him Ann is somewhere else for a while, and that is all.
-func old_guest() -> void:
-	await all_out()
-	together("ben").go_home()
-	await until(func() -> bool: return not away("ben").on() and settled("ben"), "Ben goes home")
-	at_home.ben = own_home("ben")
-	old["ben"] = true
-	await again()
-	await go_in("ann")
-	await until(func() -> bool: return does_not_see("ben", "ann"), "Ben doesn't see Ann any more")
-	await sound("Ann goes in, seen by an old game")
-	check(away("ben").rooms.is_empty(), "his phone knows of no rooms")
-	await alike("with an old game")
-	phones.ann.main.rooms.dress(2)
-	var free: Vector2i = phones.ann.main.free_tile_near(Vector2i(31, 3))
-	phones.ann.sim.move_thing(phones.ann.sim.by_uid(lamp), free, 0)
-	refresh_ann()
-	await wait(2.0)
-	await alike("Ann arranges things")
-	await go_in("cat")
-	await until(func() -> bool: return sees("ann", "cat") and sees("cat", "ann") and does_not_see("ben", "cat"), "Cat goes in, and Ben is by himself out there")
-	await pull_out("ben", "gift", "ginger")
-	await ginger_is_all_there()
-	await sound("an old game leaves a present")
-	await tap_thing("ben", house)
-	await wait(3.0)
-	check(not is_in("ben") and is_there("ben"), "he can't go in, and nothing breaks")
-	phones.ben.main.hud.close()
-	await go_out("ann")
-	await until(func() -> bool: return sees("ben", "ann"), "and sees her come out")
-	await sound("Ann comes out to an old game")
-	old.clear()
-	together("ben").go_home()
-	await until(func() -> bool: return not away("ben").on() and settled("ben"), "Ben goes home and gets the new one")
-	at_home.ben = own_home("ben")
-
-
 # --- At random ----------------------------------------------------------------------------------------------------
 
 

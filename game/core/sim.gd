@@ -21,6 +21,7 @@ var crabs: Crabs  ## The small ones. Their rules are in core/crabs.gd.
 var state := {}
 var rng := RandomNumberGenerator.new()
 var ashore := false
+var others_ashore := false  ## A friend is down on the beach while their host is somewhere else. Never saved.
 var had := {}  ## What was owned when the satchel was last looked into ashore. It isn't saved. See core/carry.gd.
 var walked_in := ""  ## The place further in from the landing, while the player is there.
 var side_door := {}  ## While somebody is in a house with a second door: {room, tile}. See House.side_door().

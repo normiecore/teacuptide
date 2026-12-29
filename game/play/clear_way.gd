@@ -35,7 +35,7 @@ func hide(eye: Vector3, at: Vector3, high: float, lift: float, floor_: float, ke
 			_others.append(each)
 	if game.shore:
 		return
-	var home: Home = game.home
+	var home: Home = game.here_home()
 	var far := eye.distance_to(at) + 3.0
 	for uid: int in home.things:
 		var thing: Node3D = home.things[uid]
@@ -53,8 +53,8 @@ func hide(eye: Vector3, at: Vector3, high: float, lift: float, floor_: float, ke
 
 func bring_back() -> void:
 	for uid in _things:
-		if game.home.things.has(uid):
-			game.home.show_thing(uid, true)
+		if game.here_home().things.has(uid):
+			game.here_home().show_thing(uid, true)
 	_things.clear()
 	for each: Array in [_others, _houses]:
 		for node: Variant in each:

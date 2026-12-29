@@ -879,14 +879,6 @@ static func as_seen(state: Dictionary, sim: Sim) -> Dictionary:
 	var squares: Array = out.home.items
 	out.home.items = _where_there_is_room(squares, sim.content, out.home.terraces, squares)
 	out.home.plants = _where_there_is_room(out.home.plants, sim.content, out.home.terraces, squares)
-	# How their beaches have turned out.
-	for id: String in sim.content.choices:
-		var made: Variant = Friends._group(state.get("choices")).get(id)
-		if made in [sim.content.choices[id].a.id, sim.content.choices[id].b.id]:
-			out.choices[id] = made
-	out.secrets = sim.content.secrets.keys().filter(func(id: String) -> bool: return id in Friends._list(state.get("secrets")))
-	var cove := Friends._group(Friends._group(state.get("places")).get("washing_cove"))
-	out.places = {"washing_cove": {"refills_utc": 0.0, "spots": [], "visits": clampi(Friends.whole(cove.get("visits")), 0, 6)}}
 	return out
 
 
