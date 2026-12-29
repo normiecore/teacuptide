@@ -64,6 +64,15 @@ static func _job(game: Node, who: String) -> Array:
 			holder.add_child(p)
 			p.step(0.1, false)
 			return [[], 1.0 * p._head * p.scale.y, Vector3(0, 0.97 * p._tall + 0.27 * p._head, 0) * p.scale.y, holder, FROM]
+		"friend":  # Somebody at the same home, by Apple's ID, which may have a colon in it.
+			var card: Dictionary = game.together._card(who.trim_prefix("friend:"))
+			var p := PersonModel.new()
+			p.looks = HeadModels.tidy(card.get("looks"))
+			p.build(game.look)
+			p.dress(card.worn, card.rosy)
+			holder.add_child(p)
+			p.step(0.1, false)
+			return [[], 1.0 * p._head * p.scale.y, Vector3(0, 0.97 * p._tall + 0.27 * p._head, 0) * p.scale.y, holder, FROM]
 		"kin":
 			for c: Dictionary in Kin.mine(game.sim):
 				if str(int(c.uid)) == id:
