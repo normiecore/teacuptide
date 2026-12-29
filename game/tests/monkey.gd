@@ -71,7 +71,7 @@ func one(number: int, kind: String, count: int) -> void:
 	if not state.is_empty():
 		if OS.has_environment("PLACE"):  # Where the crab rests, to see more of one beach.
 			state.crab.place = OS.get_environment("PLACE")
-			state.crab.next_place = sim.content.neighbours(state.crab.place)[0]
+			state.crab.merge({"next_place": sim.content.neighbours(state.crab.place)[0], "state": "resting", "leaves_utc": GameClock.time() + 2.0 * Sim.DAY}, true)
 		if state.crab.place == "sounding_caves" and "s_marks" not in state.secrets:
 			state.secrets.append("s_marks")
 		main.save_file.write(state)
@@ -577,7 +577,7 @@ func look_over(closely: bool) -> void:
 		fault("the player is %s but the game is at %s" % ["ashore" if main.shore else "at home", where()])
 	if main.travel.seated != (main.mode == main.Mode.PROW) and main.mode != main.Mode.MOVING:
 		fault("seated is %s but the game is at %s" % [main.travel.seated, where()])
-	if not person.is_visible_in_tree() and main.stories.inside < 0:
+	if not person.is_visible_in_tree() and main.stories.inside < 0 and person not in main.close._left_out:  # Work up close is seen with their own eyes.
 		fault("the person can't be seen (%s)" % where())
 	if hud.is_open() and hud.cloth.open:
 		fault("a page and the satchel are open at once: %s" % panel())
@@ -588,7 +588,7 @@ func look_over(closely: bool) -> void:
 	if hud._sheet and panel() == "" and buttons(hud._sheet).is_empty():
 		fault("an empty sheet is open")
 	var craft: Node = main.furniture.sets.craft  # The wheel and the bench clear the screen the same way.
-	if hud.framing != (main.postcards.framing or craft.potting != null or craft.making != null):
+	if hud.framing != (main.postcards.framing or craft.potting != null or craft.making != null or craft.flowers.page != null or main.furniture.sets.yard.page != null):
 		fault("words wait for a postcard that is not there")
 	var eye: Vector3 = main.view.global_position
 	var ground: float = main.island.height(eye.x, eye.z)
@@ -661,7 +661,7 @@ func gone(before: Array, now: Array) -> Array:
 
 func is_back() -> bool:
 	return main.mode == main.Mode.HOME and main.shore == null and not main.hud.is_open() and not main.hud.cloth.open and not main.hands.busy() and not main.postcards.is_open() \
-			and not main.travel.seated and main.person.visible and main._page < 0.05 and main.view.shot in ["home", "close"] and answers_shown().is_empty()
+			and not main.travel.seated and main.person.visible and main._page < 0.05 and main.view.shot in ["home", "close"] + InsideView.SHOTS and answers_shown().is_empty()
 
 
 ## By visible buttons and ordinary touches alone, as anybody who has had enough would.

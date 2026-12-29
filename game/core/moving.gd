@@ -15,6 +15,7 @@ const PLACE := "long_sand"
 const FOUND := "shell_found"
 const LOOKED := "shell_looked"
 const MOVED := "shell_moved"
+const IN_TIME := "shell_in_time"  ## A home begun with a build that already had the second shell. It comes to it by its story, whatever the date.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moving.json"))
 
@@ -23,7 +24,7 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 static func is_time(sim: Sim) -> bool:
 	if not data.open or Shell.is_second(sim.state):
 		return false
-	if float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
+	if not sim.seen(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 
@@ -67,7 +68,7 @@ static func _across(sim: Sim, now: float) -> void:
 		for m: String in sim.state.ledge.given:
 			sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(sim.state.ledge.given[m])
 	sim.state.ledge = Ledge.fresh(int(sim.state.crab.walks))
-	sim.state.shell = Shell.fresh().merged({"nth": 2, "moved_utc": now, "old": {"paint": Shell.paint(sim.state).duplicate(), "terraces": home.terraces.duplicate()}}, true)
+	sim.state.shell = Shell.fresh().merged({"nth": 2, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": home.terraces})}, true)
 	for id: String in Shell.SECOND:
 		if id not in home.terraces:
 			home.terraces.append(id)

@@ -77,6 +77,7 @@ func start_new(now: float) -> void:
 	_leave_belongings(now)
 	Then.keep(self, now)
 	_furnish(now)
+	mark_seen(Moving.IN_TIME)
 	_choose_heading(now)
 	dirty = true
 
@@ -211,8 +212,8 @@ func resume(saved: Dictionary, now: float) -> void:
 	Rack.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
+	Ledge.step(self, now, away_for >= VISIT_GAP)  # Before the rest: there is always something else to learn, and then it would never have its turn.
 	Patterns.step(self, now)
-	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -231,6 +232,7 @@ func tick(now: float, was_away := false) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Kin.step(self, now)
+	Ledge.step(self, now, was_away)  # As in resume.
 	Patterns.step(self, now)
 	Fruits.step(self)
 	SeaFinds.step(self, now)
@@ -244,7 +246,6 @@ func tick(now: float, was_away := false) -> void:
 	Fields.look_after(self, now)
 	Rack.look_after(self, now)
 	Workshop.step(self, now)
-	Ledge.step(self, now, was_away)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 

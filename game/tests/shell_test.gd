@@ -113,11 +113,13 @@ func it_moves() -> void:
 	var it := Sim.new(sim.content, 3)
 	it.start_new(now)
 	check(not Moving.is_time(it) and not Moving.look_out(it) and not Moving.move(it, now), "a new home hears nothing of it")
-	it.state.home.terraces.append("terrace_4")
+	it.state.home.terraces.append_array(["terrace_6", "terrace_4"])  # In the order that this player opened them.
 	it.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
 	check(not Moving.is_time(it), "nor does one that has only grown")
 	it.state.created_utc = Time.get_unix_time_from_datetime_string("2026-12-20T00:00:00")
-	check(Moving.look_out(it) and not Moving.look_out(it) and Moving.is_there(it), "it turns up once")
+	check(not Moving.is_time(it), "nor one that was begun when there was a second shell already, whatever the date")
+	it.state.steps_seen.erase(Moving.IN_TIME)
+	check(Moving.look_out(it) and not Moving.look_out(it) and Moving.is_there(it), "it turns up once, for a home from before")
 	Shell.set_paint(it, 0, "plum")
 	it.state.ledge.merge({"id": "terrace_5", "since_utc": now, "given": {"wood": 3}}, true)
 	it.state.bag.materials.wood = 2
@@ -131,6 +133,8 @@ func it_moves() -> void:
 	check(Shell.paint(it.state) == Shell.CAME_WITH[2] and Shell.old(it.state).paint[0] == "plum" and Shell.old(it.state).terraces.has("terrace_4") and not Shell.old(it.state).terraces.has("terrace_5"), "the old shell is as it was left")
 	var back: Dictionary = JSON.parse_string(SaveFile.encode(it.state))
 	Mend.home(back, sim.content, now)
+	var put_right := Array(Mend.home(SaveFile.decode(SaveFile.encode(it.state)), sim.content, now)).filter(func(line: String) -> bool: return line.begins_with("shell"))
+	check(put_right.is_empty(), "nothing of it needs mending, not %s" % [put_right])
 	check(Shell.old(back) == Shell.old(it.state) and is_equal_approx(float(SaveFile.decode(SaveFile.encode(it.state)).shell.moved_utc), now), "and stays so")
 	for wrong: Variant in [null, 3, {}, {"paint": ["mud", 1], "terraces": 4}, {"paint": [1], "terraces": ["terrace_4", "terrace_9", 7]}]:
 		back.shell.old = wrong
