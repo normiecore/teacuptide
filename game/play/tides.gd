@@ -410,6 +410,7 @@ func _is_quiet() -> bool:
 func _wait_for_calm(dt: float) -> void:
 	if _t >= 0.0 or not _is_quiet():
 		return
+	Tides.send_for(game.sim, game.clock.now())
 	var id := Tides.waiting(game.sim)
 	if id == "" or Tides.kind_of(id) == "find":
 		return

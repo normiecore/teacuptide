@@ -361,6 +361,7 @@ func at_home() -> void:
 		sim.make(Sites.MARK + Hopes.id_of(sim.state.hope))
 	if not Sites.standing(sim).is_empty():
 		Sites.put_in(sim, Sites.standing(sim), t)
+	Tides.send_for(sim, t)
 	if Tides.kind_of(Tides.waiting(sim)) in ["sea", "home"]:
 		tide()
 	if Tales.of(sim).sock == "held" and here_count(sim, "washing_line") == 0:

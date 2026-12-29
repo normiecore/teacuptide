@@ -1071,4 +1071,8 @@ func picture(who: String, what: String) -> void:
 func show_screen(p: Phone, on: bool) -> void:
 	var how := SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	p.view.render_target_update_mode = how
+	if OS.has_environment("SCALE"):  # Pictures for somebody else to look at.
+		p.view.size_2d_override = SIZE
+		p.view.size_2d_override_stretch = true
+		p.view.size = SIZE * (int(OS.get_environment("SCALE")) if on else 1)
 	p.main.look.stage.render_target_update_mode = how

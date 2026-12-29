@@ -51,6 +51,11 @@ func walk(tile: Vector2i) -> void:
 	check(main.walker.tile == tile, "they walk to %s and are at %s" % [tile, main.walker.tile])
 
 
+## What a picture taken here is drawn again from.
+func redrawn() -> Dictionary:
+	return DrawnAgain.read(DrawnAgain.line(main, main.postcards.lens_of(Rect2(20, 150, 350, 460))))
+
+
 func hut() -> void:
 	put("hut", Vector2i(1, 1))
 	await into("hut")
@@ -58,6 +63,8 @@ func hut() -> void:
 	check(off_behind() < InsideView.ASIDE + 0.1, "from behind them: %.2f" % off_behind())
 	check(main.rooms.room.roofed_with() == "hut" and overhead().size() > 0, "with the hut's own roof over them")
 	check(main.hud.way_home.says == "Go outside", "and a way out in the corner")
+	var line := redrawn()
+	check(line.get("over", []).size() == 1, "a picture drawn again has the roof over it: %s" % [line.get("over")])
 	await picture("hut")
 	var corner := Content.rect_of("room_hut").position
 	for tile: Vector2i in [corner + Vector2i(1, 2), corner + Vector2i(1, 0), corner + Vector2i(3, 1)]:
@@ -175,6 +182,8 @@ func drawn() -> void:
 		await walk(Vector2i(2, 1))
 		await until(func() -> bool: return view.shot == "in_high" and here(), "in the room it is the closer one")
 		check(overhead().size() > 0, "under its %s" % roof)
+		var line := redrawn()
+		check(line.get("on", []).size() == 2 and line.things.filter(func(t: Array) -> bool: return t[0] == House.ID).size() == room.get_area(), "a picture drawn again has all of the house: %s" % [line.get("on")])
 		await picture("drawn_" + roof)
 		check(main.hands.thing_at(Vector2(195, 300)).is_empty() or main.inside.reaches(Sim.tile_of(main.hands.thing_at(Vector2(195, 300)))), "nothing behind a wall is touched")
 		main._tap(main.hud.way_home.position + Vector2(20, 20))

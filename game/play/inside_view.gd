@@ -39,7 +39,6 @@ var _before := {}  ## How the player had the view in the garden.
 var _rate := 0.0
 var _arranging := 0.0
 var _arranged := false
-var _forced := false
 var _walked := 0.0
 var _inside := 0.0  ## Seconds they have been in a house.
 var _look := 0.0
@@ -265,17 +264,6 @@ func circled(usual: Vector3) -> Vector3:
 # --- What is drawn --------------------------------------------------------------------------------------------------------
 
 
-## For a picture taken from an eye of its own: whether it has what is overhead in it, as the closer view does.
-func cover(on: bool) -> void:
-	_forced = on
-	var home: Home = game.here_home()
-	if room():
-		room().under = on or _on
-		room().look_from(game.view.global_position)
-	else:
-		home.houses.under = on or _on
-
-
 ## The tile the houses are looked into at. Another floor only shows once the old picture is held.
 func looks_in(on: Vector2i) -> Vector2i:
 	return _tile if is_on() and game.view.is_leaving() and _tile.x > -99 else on
@@ -296,11 +284,16 @@ func settle(dt: float) -> void:
 ## What stands outside the house on the eye's side of it isn't drawn: the eye is out there, and may even be in a bank that the
 ## house stands against.
 func _cut() -> void:
+	var inside: bool = _on and game.view.shot in SHOTS and room() == null
+	cut_for(game.here_home() if inside else null, _tile, game.view.global_position)
+
+
+## The same for any garden, somebody on this tile of it and any eye. Without a garden nothing is left out.
+func cut_for(home: Home, tile: Vector2i, eye: Vector3) -> void:
 	var cuts := [NO_CUT, NO_CUT]
-	if _on and game.view.shot in SHOTS and room() == null:
-		var home: Home = game.here_home()
+	if home:
 		var n := 0
-		for side: Array in home.houses.past(_tile, home.to_local(game.view.global_position)):
+		for side: Array in home.houses.past(tile, home.to_local(eye)):
 			if n < 2:
 				var way: Vector3 = home.global_basis * side[0]
 				cuts[n] = Vector4(way.x, way.z, way.dot(home.to_global(side[0] * (side[1] + 0.12))), 0)
@@ -316,14 +309,14 @@ func _settle() -> void:
 	_tile = game.walker.tile
 	var in_room := room()
 	if in_room:
-		in_room.under = _on or _forced
+		in_room.under = _on
 		var open := _on and _shot == "in_open"
 		if open != _sky:
 			_sky = open
 			game.look.show_outside(open)
 	else:
 		_sky = false
-		game.here_home().houses.under = _on or _forced
+		game.here_home().houses.under = _on
 
 
 # --- What is in the way ---------------------------------------------------------------------------------------------------

@@ -14,11 +14,12 @@ const SPIT := 5.5  ## Metres of sand to every side.
 const FAR_OUT := Vector3(300, 0, 0)  ## Nearer to the middle of the world the paint takes everything for the island.
 
 
-static func draw(game: Node, card: Dictionary) -> Image:
-	var it := Album.read(card.again)
+static func draw(game: Node, card: Dictionary, size := AlbumPlay.SIZE) -> Image:
+	var it := DrawnAgain.read(card.again) if "\"things\":" in card.again else Album.read(card.again)
 	if it.is_empty() or DisplayServer.get_name() == "headless":
 		return null
 	var view := _world(game, it, card.place != "home")
+	view.size = size
 	await game.get_tree().process_frame
 	await game.get_tree().process_frame
 	if not is_instance_valid(view):
@@ -106,8 +107,15 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 	camera.set_frustum(clampf(e[7], 0.02, 4.0) * 0.1, Vector2(e[8], e[9]) * 0.1, 0.1, 400.0)
 	camera.make_current()
 	if stand is Room:
+		(stand as Room).light_up(GameClock.light_at(clampf(it.hour, 0.0, 23.99)))
+		(stand as Room).under = it.has("over")
+		Melt.off = true  # At once: only one frame of it is drawn.
 		(stand as Room).look_from(camera.global_position)
+		Melt.off = false
 		(stand as Room).animate(0.0, 0.01, Vector3(99, 0, 99), it.hour < 5.5 or it.hour > 19.0, false)
+	if it.has("things"):
+		DrawnAgain.put_everybody(game, stand, it)
+		return view
 	for one: Dictionary in it.cast:
 		_put(game, stand, one)
 	if it.has("me"):
@@ -116,6 +124,8 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 
 
 static func _home_of(game: Node, it: Dictionary) -> Sim:
+	if it.has("things"):
+		return DrawnAgain.home_of(game, it)
 	var content: Content = game.content
 	var land: Array = Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Home.TOP.has(l))
 	if it.has("room"):
@@ -188,7 +198,10 @@ static func _worn(one: Dictionary) -> Dictionary:
 	var out := {}
 	var on: Variant = one.get("on", {})
 	for slot: String in on if on is Dictionary else {}:
-		if on[slot] is Dictionary and Wardrobe.garments().has(on[slot].get("id", "")):
+		if not on[slot] is Dictionary or not on[slot].get("dye", "") is String:
+			continue
+		var id: Variant = on[slot].get("id")
+		if slot == "back" and id is String or slot in Wardrobe.SLOTS and (Wardrobe.garments().has(id) or Knitted.things().has(id)):
 			out[slot] = on[slot]
 	return out
 
@@ -196,9 +209,10 @@ static func _worn(one: Dictionary) -> Dictionary:
 static func _put_me(game: Node, stand: Node3D, me: Dictionary) -> void:
 	var person := PersonModel.new()
 	stand.add_child(person)
-	person.looks = HeadModels.tidy(game.sim.state.get("looks"))
+	person.looks = HeadModels.tidy(me.get("looks", game.sim.state.get("looks")))
 	person.build(game.look)
-	person.dress(_worn(me), true)
+	person.dress(_worn(me), Friends.yes(me.get("rosy", true)))
+	person.scale = Vector3.ONE * 0.95
 	person.position = Vector3(me.at[0], me.at[1], me.at[2])
 	person.rotation.y = me.at[3]
 	person.action = me.act if me.act in PersonModel.SEATS + ["wave", ""] else ""
@@ -222,7 +236,7 @@ static func _on_a_sky(front: Image, camera: Camera3D, hour: float, it: Dictionar
 		var k := y / float(size.y)
 		var colour: Color = c[0].lerp(c[1], clampf(1.0 - (line - k) * 1.6, 0.0, 1.0)) if k < line else c[4].lerp(c[5], clampf((k - line) * 1.2, 0.0, 1.0))
 		if it.has("room"):
-			colour = RoomModels.BEHIND["night" if hour < 5.0 or hour > 20.0 else "day"]
+			colour = RoomModels.BEHIND[GameClock.light_at(hour)]
 		out.set_pixel(0, y, colour)
 	out.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
 	front.convert(Image.FORMAT_RGBA8)

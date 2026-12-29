@@ -171,6 +171,16 @@ func past(on: Vector2i, eye: Vector3) -> Array:
 	return out
 
 
+## Every square of the house this tile is in, on both floors.
+func house_of(on: Vector2i) -> Array:
+	var out := []
+	for g: Dictionary in _groups.values():
+		if on in g.tiles:
+			for t: Vector2i in g.house:
+				out.append_array([House.down(t), House.up(House.down(t))])
+	return out
+
+
 ## Whether two tiles are on one floor of the same house.
 func is_together(a: Vector2i, b: Vector2i) -> bool:
 	return _groups.values().any(func(g: Dictionary) -> bool: return a in g.tiles and b in g.tiles)

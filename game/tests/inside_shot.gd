@@ -57,6 +57,20 @@ func _initialize() -> void:
 			main.inside.wide = true
 			for i in 90:
 				await process_frame
+		if "camera" in parts:  # The camera out of the satchel, held up indoors, the picture it takes, and that picture drawn again.
+			main.postcards.open()
+			for i in 60:
+				await process_frame
+			RenderingServer.render_loop_enabled = true
+			for i in 4:
+				await process_frame
+			var lens: Dictionary = main.postcards.lens_of(main.postcards.camera.window())
+			(await main.postcards.photograph(lens) as Image).save_png("%s/%s_taken.png" % [args[0], name])
+			var again: Image = await DrawnAgain.draw(main, DrawnAgain.line(main, lens))
+			if again:
+				again.save_png("%s/%s_again.png" % [args[0], name])
+			for i in 4:
+				await process_frame
 		main.hud._fps.visible = false
 		RenderingServer.render_loop_enabled = true
 		for i in 6:
