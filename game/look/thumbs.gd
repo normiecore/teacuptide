@@ -98,7 +98,7 @@ static func prepare(look: Look, parent: Node) -> void:
 		return
 	var views := [_stage(look, parent, [_mallet_mesh()], 0.92, 0.70), _stage(look, parent, [], 1.0, 0.5)]
 	views[1].get_child(0).add_child(CreatureModels.nipper(look))
-	var card := SubViewport.new()  # The borders of the postcards.
+	var card := SubViewport.new()  # The papers of the cards.
 	card.size = Vector2i(PIXELS, PIXELS)
 	card.disable_3d = true
 	card.msaa_2d = Viewport.MSAA_4X

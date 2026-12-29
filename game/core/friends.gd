@@ -230,8 +230,9 @@ static func thing_for(thing: Dictionary) -> Dictionary:
 	var out := thing.duplicate(true)
 	out.erase("gift")
 	out.erase("pal")
-	if out.get("look") is Dictionary:  # Which picture out of the album is in a frame is nobody else's business. They see the frame.
+	if out.get("look") is Dictionary:  # Which of the player's pictures is in a frame is nobody else's business. They see the frame.
 		out.look.erase("card")
+		out.look.erase("photo")
 	if out.get("parts") is Array:  # Nor what somebody painted, in a frame. They see it empty.
 		out.parts = out.parts.filter(func(part: Variant) -> bool: return part is Dictionary).map(thing_for)
 		for part: Dictionary in out.parts:

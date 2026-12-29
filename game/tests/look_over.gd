@@ -155,6 +155,10 @@ var PAGES := {
 		_glazes(2)
 		main.crabs.book.show_one("mix_driftwood_sandstone_kiln"),
 	"postcard": func() -> void: main.postcards.open(),
+	"card_paper": func() -> void: _card("paper"),
+	"card_words": func() -> void: _card("words"),
+	"card_stickers": func() -> void: _card("stickers"),
+	"card_draw": func() -> void: _card("draw"),
 	"settings": func() -> void: main.open_settings(),
 	"volume": func() -> void: main.open_volume(),
 	"more": func() -> void: main.open_settings(true),
@@ -381,6 +385,25 @@ func _shut(n: int) -> String:
 
 func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
+
+
+## A card being made, with words and a sticker on it, and one of its tabs open.
+func _card(tab: String) -> void:
+	var picture := Image.create_empty(1106, 1330, false, Image.FORMAT_RGB8)
+	picture.fill(Color("2f8790"))
+	var p: Dictionary = main.pictures.keep(picture, {"under": "Long Sand, 29 December 2026"})
+	main.pictures.open_page()
+	var book: PicturesPage = main.crabs.book
+	book.show_one(p)
+	book.visible = false
+	main.postcards.show_card(p, func() -> void:  # As from the page of the picture.
+		book.visible = true
+		book.show_one(p))
+	var page: CardPage = main.postcards.page
+	page.show_tab("words")
+	page._write("The new kitchen is open!")
+	page.stick("shape:heart")
+	page.show_tab(tab)
 
 
 ## The glaze book with every so many'th in it.
