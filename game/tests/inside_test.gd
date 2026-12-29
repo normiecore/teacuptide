@@ -228,6 +228,7 @@ func drawn() -> void:
 	await wait(1.0)
 	stool = thing("log_stool")
 	check(Vector2i(int(stool.tile[0]), int(stool.tile[1])) == stood, "let go, it stands where it stood: %s and not %s" % [stood, stool.tile])
+	await tap_at(view.unproject_position(main.home.to_global(main.home.tile_middle(Vector2i(2, 1)))))  # Its buttons stay until something else is touched.
 	await until(func() -> bool: return view.shot == "in_high" and here(), "and then it is close once more")
 	# With something before every way out the button leads out all the same.
 	main.inside._put_out()  # A door that is built up comes out on another side, so this is hard to bring about.

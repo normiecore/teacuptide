@@ -9,6 +9,8 @@ const NUDGE := 2.6  ## Tiles. How far something long may move over to have room 
 const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
 const STILL := 12.0  ## Points a finger may move in that time.
 const STAYED := 24.0  ## Points within which something held is let go where it was, in the tray or in the garden. A finger trembles a little.
+const SWAPS := 0.2  ## Seconds something is held over another before that one hops to where it would go. Passing over it does nothing.
+const ASTRAY := 1.6  ## Metres. With nothing free this near, what was carried goes back to where it stood.
 const LITTLE := 0.3  ## How high a thing comes off the ground under a finger that is still, in metres. Carried, it hangs higher.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
@@ -435,7 +437,74 @@ func _places_for(job: Dictionary) -> Array:
 				job.across[t] = true
 			if not job.get("on", []).is_empty() and Groups.fits(game.sim, job.way_all, _moves_to(job, crew + job.on, t)):
 				job.whole[t] = true
+	job.swaps = _swaps_for(job, crew, out)
+	out.append_array(job.swaps.keys())
 	return out
+
+
+## The tiles where something stands that would change places with what is in the hand, and what that is: {tile: uid}.
+func _swaps_for(job: Dictionary, crew: Array, free: Array) -> Dictionary:
+	var out := {}
+	if job.how != "move" or crew.size() > 1:
+		return out
+	var way: Dictionary = {} if job.plant else job.way
+	for other: Dictionary in game.sim.state.home.plants if job.plant else game.sim.state.home.items:
+		var t := Sim.tile_of(other)
+		if t in free or out.has(t) or House.is_up(t) != is_high() and (House.is_up(t) or not House.at(game.sim, t).is_empty()):
+			continue
+		if not Groups.swapped(game.sim, job.thing, job.turn, other, way).is_empty() and not game.together.is_building_on_any(_would_cover(job, crew, t)):
+			out[t] = int(other.uid)
+	return out
+
+
+## Whatever would change places with what is in the hand hops over to where that stood, and back again if it is carried on.
+func _show_swap(job: Dictionary, dt: float) -> void:
+	var over: int = job.get("swaps", {}).get(job.tile, -1) if job.tile != null and not job.stow else -1
+	job.over_for = job.get("over_for", 0.0) + dt if over == job.get("over", -1) else 0.0
+	job.over = over
+	if not job.get("aside", {}).is_empty() and job.aside.of != over:
+		_nobody_aside(job)
+	elif over >= 0 and job.get("aside", {}).is_empty() and job.over_for > SWAPS:
+		_step_aside(job, game.sim.by_uid(over))
+		game.sound.effect("tap", 1.2, 0.5)
+		game.buzz(0.15)
+	if job.get("aside", {}).is_empty():
+		return
+	job.aside.k = minf(1.0, job.aside.k + dt / 0.28)
+	var k := smoothstep(0.0, 1.0, job.aside.k)
+	for one: Array in job.aside.nodes:  # Every frame, because the home puts everything back in its place now and then.
+		if game.home.things.has(one[0]):
+			game.home.things[one[0]].position = one[1].lerp(one[2], k) + Vector3(0, sin(k * PI) * 0.5, 0)
+
+
+func _step_aside(job: Dictionary, other: Dictionary) -> void:
+	if other.is_empty():
+		return
+	var there := other.duplicate()
+	there.tile = job.thing.tile
+	var by: Vector3 = game.home.rest_of(there).origin - game.home.rest_of(other).origin
+	job.aside = {"of": int(other.uid), "k": 0.0, "nodes": []}
+	for one: Dictionary in _with_plants(other):
+		game.home.hold(int(one.uid), true)
+		job.aside.nodes.append([int(one.uid), game.home.things[int(one.uid)].position, game.home.rest_of(one).origin + by])
+
+
+## A pot takes along what grows in it.
+func _with_plants(thing: Dictionary) -> Array:
+	var out := [thing]
+	if not thing.has("stage") and game.content.is_planter(thing.id):
+		for cell: Vector2i in Groups.cells(game.sim, thing):
+			out.append_array(game.sim.plants_at(cell))
+	return out
+
+
+func _glide(uid: int, to: Vector3) -> void:
+	var node: Node3D = game.home.things.get(uid)
+	if node == null:
+		return
+	var from := node.position
+	var t: Tween = game.home.move(uid)
+	t.tween_method(func(k: float) -> void: node.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.5, 0), 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE)
 
 
 ## Every line edging could lie on, as [tile, which side of it].
@@ -535,9 +604,12 @@ func _carry(dt: float) -> void:
 		if s < score:
 			score = s
 			best = t
+	if job.how == "move" and score > ASTRAY and best != null and not job.has("rims") and not job.on_wall and crew_of(job) < 2 and Sim.tile_of(job.thing) in job.fits:
+		best = Sim.tile_of(job.thing)
 	job.tile = best
 	job.stow = job.can_stow and game.hud.satchel_has(finger)
 	game.space.over(job)
+	_show_swap(job, dt)
 	job.up = lerpf(job.up, 1.0, 1.0 - exp(-dt * 10.0))
 	var rest := hang
 	if not wall.is_empty():
@@ -567,6 +639,10 @@ func _carry(dt: float) -> void:
 		if job.has("rims"):
 			_patch.global_position = game.home.to_global(rim_at(best, job.turn) + Vector3(0, 0.02, 0))
 			_patch.scale = Vector3(1.0, 1, 0.3) if int(job.turn) % 2 == 0 else Vector3(0.3, 1, 1.0)
+
+
+func crew_of(job: Dictionary) -> int:
+	return job.get("crew", []).size()
 
 
 func _shows_run(job: Dictionary) -> bool:
@@ -746,6 +822,8 @@ func let_go() -> void:
 	if job.how == "crab":
 		game.crabs.let_go(job)
 		return
+	if job.stow or job.tile == null or job.get("aside", {}).get("of", -2) != job.get("swaps", {}).get(job.tile, -1):
+		_nobody_aside(job)
 	if job.has("tray") and finger.distance_to(job.from) < STAYED:
 		carrying = job
 		lay_down()
@@ -786,6 +864,11 @@ func let_go() -> void:
 		node.queue_free()
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
+	for one: Array in job.get("swapped", []):  # On from where it had got to when this was let go.
+		var there: Vector3 = game.home.things[one[0]].position
+		game.home.things[one[0]].position = one[1]
+		if there.distance_to(one[1]) > 0.01:
+			_glide(one[0], there)
 	game.space.shuffle(shuffled)
 	game.space.keep(shuffled, thing)
 	if job.id == Land.SEED:
@@ -836,6 +919,9 @@ func _spread(square: Dictionary, fresh: bool) -> void:
 ## With everything that goes along. Where it all was is kept for a while, so that it can be put back.
 func _move(job: Dictionary) -> bool:
 	var sim: Sim = game.sim
+	var other: Dictionary = sim.by_uid(int(job.get("swaps", {}).get(job.tile, -1)))
+	if not other.is_empty():
+		return _swap(job, other)
 	var things: Array = job.crew + (job.on if job.whole.has(job.tile) else []) if job.has("crew") else [job.thing]
 	var before := things.map(func(t: Dictionary) -> Dictionary: return {"uid": int(t.uid), "tile": Sim.tile_of(t), "turn": int(t.get("turn", 0)), "id": t.id})
 	if things.size() == 1:
@@ -854,6 +940,26 @@ func _move(job: Dictionary) -> bool:
 	game.arrange.moved(before)
 	if job.plant:
 		sim.mark_seen("dug")
+	return true
+
+
+## Each goes where the other was, with all that is on it, and Undo puts both back.
+func _swap(job: Dictionary, other: Dictionary) -> bool:
+	var moves := Groups.swapped(game.sim, job.thing, job.turn, other, Groups.in_the_way(game.sim, [job.thing]))
+	if moves.is_empty():
+		return false
+	var before := moves.map(func(m: Dictionary) -> Dictionary:
+		return {"uid": int(m.thing.uid), "tile": Sim.tile_of(m.thing), "turn": int(m.thing.get("turn", 0)), "id": m.thing.id, "swap": true})
+	for one: Dictionary in _with_plants(other):
+		game.chores.finish_now(int(one.uid))
+	job.swapped = _with_plants(other).map(func(one: Dictionary) -> Array: return [int(one.uid), game.home.things[int(one.uid)].position])
+	for one: Array in job.get("aside", {}).get("nodes", []):
+		game.home.hold(one[0], false)
+	job.aside = {}
+	Groups.move(game.sim, moves)
+	game.arrange.moved(before)
+	if job.plant:
+		game.sim.mark_seen("dug")
 	return true
 
 
@@ -995,6 +1101,7 @@ func dig_up(plant: Dictionary) -> void:
 ## Into the satchel, or back to where it was if it does not belong there.
 func _put_back(job: Dictionary) -> void:
 	_release(job)
+	_nobody_aside(job)
 	var node: Node3D = job.node
 	for rider: Dictionary in job.riders:
 		rider.node.transform = game.home.rest_of(game.sim.by_uid(rider.uid))
@@ -1027,6 +1134,16 @@ func _put_back(job: Dictionary) -> void:
 		game.sound.effect("pick", 1.0, 0.9)
 	if (job.fits.is_empty() or job.on_wall and job.tile == null) and not job.stow:
 		game.hud.say(_why_not(job), 5.0)
+
+
+## Whatever had hopped over goes back to where it stands.
+func _nobody_aside(job: Dictionary) -> void:
+	for one: Array in job.get("aside", {}).get("nodes", []):
+		game.home.hold(one[0], false)
+		var thing: Dictionary = game.sim.by_uid(one[0])
+		if not thing.is_empty():
+			_glide(one[0], game.home.rest_of(thing).origin)
+	job.aside = {}
 
 
 ## Why nothing in the hand fits anywhere, and what would help.

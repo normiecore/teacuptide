@@ -23,7 +23,7 @@ func case_two_quick_touches_on_put_back() -> void:
 	var s := ripe([Vector2i(3, 2)])
 	await open_home(s)
 	var plant: Dictionary = sim.state.home.plants[0]
-	await tap_at(await spot(int(plant.uid)))
+	await hold_at(await spot(int(plant.uid)))
 	await touch_button("pick")
 	await until(func() -> bool: return not sim.has_gift(plant, main.clock.now()), "Pick picks it", 15.0)
 	var at := await wait_for_token("back")

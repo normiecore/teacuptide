@@ -146,6 +146,8 @@ func nobody_in_the_way() -> void:
 		check(not main.close.is_on() and not Named.is_met(sim, "pim"), "a touch on the %s is for the %s" % [plant.id, plant.id])
 		await read()
 		if sim.has_gift(plant, main.clock.now()):
+			main.hud.hush()
+			await hold_at(middle.call())
 			await touch_button("pick")
 		await until(func() -> bool: return not main._is_ready(plant), "it is seen to")
 		await wait(1.0)

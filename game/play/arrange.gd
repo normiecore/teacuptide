@@ -774,6 +774,7 @@ func held(thing: Dictionary) -> bool:
 		_sizes = false
 		_look_in = 0.0
 		game.hands.keep_warm(int(thing.uid))
+	_dropped = {}
 	_open = {"uid": int(thing.uid), "warmed": game.hands.warmed}
 	game.sim.mark_seen(HELD)
 	return true
@@ -1274,7 +1275,11 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if _goes_alone(things):
+		if _undo[0].has("swap") and things[0].has("stage"):
+			done = Groups.plants_fit(sim, moves)
+			if done:
+				Groups.move(sim, moves)
+		elif _goes_alone(things):
 			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
@@ -1310,6 +1315,8 @@ func _can_go_back() -> bool:
 	var things := moves.map(func(m: Dictionary) -> Dictionary: return m.thing)
 	if things.is_empty() or things.any(func(t: Dictionary) -> bool: return t.is_empty()):
 		return false
+	if _undo[0].has("swap") and things[0].has("stage"):
+		return Groups.plants_fit(game.sim, moves)
 	if not _goes_alone(things):
 		return Groups.fits(game.sim, Groups.in_the_way(game.sim, things), moves)
 	return game.sim.can_plant(moves[0].tile, int(things[0].uid), things[0].id) if things[0].has("stage") else game.sim.can_place(things[0].id, moves[0].tile, moves[0].turn, int(things[0].uid))
