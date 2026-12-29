@@ -23,6 +23,8 @@ const TARRED := Color("7a6552")
 
 ## The way out to it, as the beach counts: from the last of the sand, between the old posts, to the mouth.
 const WAY := [Vector3(21.35, 0.30, 2.95), Vector3(22.75, 0.44, 5.25), Vector3(25.35, 0.50, 8.75), Vector3(27.95, 0.52, 12.25)]
+const LIES := Vector3(31.5, 0, 151.5)  ## The old shell, in the world, and the way it is turned: with its mouth to the beach.
+const YAW := -2.3
 const FROM := Vector2i(29, 11)  ## The square on the sand where that begins.
 
 
@@ -231,6 +233,27 @@ static func outside(m: MeshKit) -> void:
 
 
 # --- And from the beach ---------------------------------------------------------------------------------------------------
+
+
+## All of it, for tests/collect.gd. In other paints than the first the door is as it is drawn here.
+static func make_all() -> void:
+	outdoors(Color(Shell.PAINTS[Shell.CAME_WITH[1][0]]), false).mesh()
+	outdoors(Color(Shell.PAINTS[Shell.CAME_WITH[1][0]]), true).mesh()
+
+
+## The way out to it and what is in its mouth, in the space of the shell but without its tilt, and with the sea at 0.
+static func outdoors(paint: Color, lived_in: bool) -> MeshKit:
+	var m := MeshKit.new(241)
+	front(m, paint, lived_in)
+	m.xf = lies().affine_inverse() * Island.landing("long_sand")
+	way(m)
+	m.xf = Transform3D.IDENTITY
+	return m
+
+
+## Where the old shell is, in the world.
+static func lies() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, YAW), LIES)
 
 
 ## The way out to it. In the space of the beach.

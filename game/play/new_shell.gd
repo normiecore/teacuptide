@@ -6,8 +6,7 @@ extends Node
 
 const EMPTY := Vector3(36, -3.4, 156)  ## In the world. The beach is round z = 136 and the crab rests at (0, 0, 163).
 const EMPTY_YAW := -0.9
-const LEFT := Vector3(31.5, -2.3, 151.5)  ## Where the empty one lay, nearer in and with its mouth to the beach.
-const LEFT_YAW := -2.3
+const LEFT := LodgingModels.LIES + Vector3(0, -2.3, 0)  ## Where the empty one lay, nearer in and with its mouth to the beach.
 ## Small crabs who would like a larger shell too, the biggest first: [kind, age while they wait, age once each has moved up one].
 const QUEUE := [["dapple", "grand", "grand"], ["mudpie", "grown", "grand"], ["teacup", "grown", "grown"], ["berry", "little", "grown"]]
 const QUEUE_FROM := Vector2(12.6, 4.1)  ## On the sand, as the beach counts, and the way the line goes.
@@ -87,7 +86,7 @@ func step(dt: float) -> void:
 	if near and left == null and Shell.is_second(whose.state):
 		var was := Shell.old(whose.state)
 		_lived_in = Lodgers.all(whose)
-		left = _put({"paint": was.paint}, was.terraces, LEFT, LEFT_YAW, THEIRS if not _lived_in.is_empty() else [])
+		left = _put({"paint": was.paint}, was.terraces, LEFT, LodgingModels.YAW, THEIRS if not _lived_in.is_empty() else [])
 		_build_front(was.paint)
 	if whose == game.sim and game.mode == game.Mode.HOME:
 		_somebody_comes()
@@ -110,13 +109,8 @@ func _somebody_comes() -> void:
 func _build_front(paint: Array) -> void:
 	_front = Node3D.new()
 	game.look.stage.add_child(_front)
-	var m := MeshKit.new(241)
-	LodgingModels.front(m, Color(Shell.PAINTS[paint[0]]), not _lived_in.is_empty())
-	m.xf = Transform3D(Basis(Vector3.UP, LEFT_YAW), Vector3(LEFT.x, 0, LEFT.z)).affine_inverse() * Island.landing(Moving.PLACE)
-	LodgingModels.way(m)
-	m.xf = Transform3D.IDENTITY
-	game.look.put(m, _front, Vector3.ZERO, true)
-	_front.transform = Transform3D(Basis(Vector3.UP, LEFT_YAW), Vector3(LEFT.x, 0, LEFT.z))
+	game.look.put(LodgingModels.outdoors(Color(Shell.PAINTS[paint[0]]), not _lived_in.is_empty()), _front, Vector3.ZERO, true)
+	_front.transform = LodgingModels.lies()
 
 
 ## The light in its window, once somebody lives there.
