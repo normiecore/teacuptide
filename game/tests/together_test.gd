@@ -5,6 +5,7 @@ extends SceneTree
 ## Add `-- FOLDER` (and a real display) for pictures. ONLY=meet,hands does just those parts. TEXT=1.45 plays it with the largest words.
 
 const SIZE := Vector2i(390, 844)
+static var aloud := false  ## Says at once what went wrong, and what comes next, for an app that may end before the test does.
 
 var failures := PackedStringArray()
 var pictures := ""
@@ -197,6 +198,8 @@ func play(steps: Array) -> void:
 		if OS.has_environment("ONLY") and step.get_method() not in OS.get_environment("ONLY").split(","):
 			continue
 		var before := failures.size()
+		if aloud:
+			print("now: ", step.get_method())
 		await step.call()
 		print(("ok      " if failures.size() == before else "FAILED  ") + step.get_method())
 		if failures.size() > 8:
@@ -1025,6 +1028,8 @@ func put(id: String) -> Dictionary:
 func check(good: bool, what: String) -> void:
 	if not good:
 		failures.append(what)
+		if aloud:
+			print("not so: ", what)
 
 
 func wait(seconds: float) -> void:
@@ -1039,7 +1044,7 @@ func until(done: Callable, what: String, limit := 20.0) -> void:
 		await process_frame
 		left -= root.get_process_delta_time()
 	var where := phones.values().map(func(p: Phone) -> String: return "%s: mode %d at %s doing \"%s\", \"%s\"" % [p.who, p.main.mode, p.main.walker.tile, p.main.person.action, p.main.hud.toast_text()])
-	failures.append("%s (gave up after %d seconds. %s)" % [what, limit, "; ".join(where)])
+	check(false, "%s (gave up after %d seconds. %s)" % [what, limit, "; ".join(where)])
 
 
 ## Everything on the open sheet is on the screen.
