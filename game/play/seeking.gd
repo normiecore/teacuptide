@@ -157,10 +157,7 @@ func go_to(one: Dictionary) -> void:
 			await game.ashore.walk_home()
 			if game.shore == null:
 				await _over_to(one)
-		"climb":  # Up first. The crab goes when it is asked again, so nobody is taken off a beach by one touch.
-			game.nipper.later(game.words.mind.at.format({"place": game.content.place_in(way.place)}))
-			game.ashore.walk_home()
-		"far":
+		"climb", "far":  # From a beach the crab asks once they are up, so nobody is taken off it by one touch.
 			game.hopes._go(way.place)
 
 

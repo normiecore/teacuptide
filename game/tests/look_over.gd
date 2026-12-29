@@ -248,8 +248,20 @@ var PAGES := {
 		var bubble: Bubble = main.hud.open_bubble("Nipper", func() -> Vector2: return main.view.unproject_position(main.nipper.body.position + Vector3(0, 0.9, 0)))
 		bubble.put("We've stopped at a beach. Touch the sand and I will help you down.")
 		bubble.remind(),
-	"where_to": func() -> void: _where_to(1),
-	"where_to_all": func() -> void: _where_to(99),
+	"where_to": func() -> void: _where_to(["long_sand"]),
+	"map": func() -> void: _where_to(["long_sand", "dunes", "river_mouth"]),
+	"mind_map": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.hopes.open_page(),
+	"mind_map_story": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.hopes.open_page()
+		main.hopes.page.side = HopePage.STORY
+		main.hopes.page._lay(false),
+	"map_from_home": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.travel.open_map(),
+	"map_all": func() -> void: _where_to(main.sim.content.places.keys()),
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
 	"wrap": func() -> void:
 		_fill(99)
@@ -352,11 +364,13 @@ func _bench() -> Dictionary:
 
 
 ## Sitting between its eyes and asked where to, with this many places seen behind each beach.
-func _where_to(most: int) -> void:
+func _found(them: Array) -> void:
 	for p: String in main.sim.content.places:
-		var landing: String = main.sim.content.landing_of(p)
-		if p == landing or main.sim.content.further(landing).find(p) < most:
-			main.sim.state.places.get_or_add(p, {"spots": [], "refills_utc": 0.0}).visits = 1
+		main.sim.state.places.get_or_add(p, {"spots": [], "refills_utc": 0.0}).visits = int(p in them)
+
+
+func _where_to(them: Array) -> void:
+	_found(them)
 	main.travel._sit()
 	main.travel.choose()
 

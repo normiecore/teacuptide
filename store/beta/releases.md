@@ -12,6 +12,7 @@ page is not about it.
 
 ## Next build
 
+- There's a map of the island now, once you've found three places. To open it, touch the place name at the top of the quest list. Touch a place on it to go there.
 - Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings.
 - All over the island and at home, quests say what the trouble is and leave the rest to you. Touch for a hint, and again if you'd rather be told.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
