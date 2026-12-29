@@ -5,7 +5,9 @@ extends "res://tests/look_over.gd"
 ## Also run with: HALF=2
 
 const MOST_PAGES := 8  ## Nothing lies deeper than this.
-const ANSWERED := ["told", "pal_remove"]  ## Opened here with nothing that ends them, unlike anywhere in the game.
+## The first two are opened here with nothing that ends them, unlike anywhere in the game. Somebody who rings is never sent away
+## by a stray swipe: that is asked, and the ringing ends by itself.
+const ANSWERED := ["told", "pal_remove", "radio_ring", "radio_ring_new"]
 
 var failures := PackedStringArray()
 var _left := 0
