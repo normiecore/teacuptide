@@ -26,7 +26,7 @@ home_backup=false
 friends=true
 visits=true
 chat=true
-friends_server=""
+friends_server="https://friends.teacuptide.com"
 
 [display]
 

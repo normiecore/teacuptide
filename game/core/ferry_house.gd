@@ -30,7 +30,7 @@ static func meets(sim: Sim) -> bool:
 
 static func bench(sim: Sim) -> Dictionary:
 	var item: Variant = Calm.part(sim, "boathouse").get("bench")
-	if item is Dictionary and item.get("id") == BENCH:
+	if item is Dictionary and item.get("id") is String and item.id == BENCH:
 		return item
 	return {"id": BENCH} if DONE in sim.state.get("steps_seen", []) else {}  # A damaged record: he still has somewhere to sit.
 

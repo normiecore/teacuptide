@@ -24,7 +24,7 @@ class Side extends Object:
 		if what in ["new_lock", "lock", "unlock"]:
 			_said.append(JSON.stringify(PretendLock.answer(what, with)))
 			return true
-		return cloud != null and what in ["publish", "visit", "unpublish", "ring", "stay", "leave", "start"] and (what in ["stay", "leave"] or cloud.ask(what, with))
+		return cloud != null and what in ["publish", "visit", "unpublish", "ring", "stay", "leave", "start", "share"] and (what in ["stay", "leave"] or cloud.ask(what, with))
 
 	func hear(e: Dictionary) -> void:
 		_said.append(JSON.stringify(e))
@@ -71,7 +71,7 @@ func _initialize() -> void:
 	halves()
 	await set_up(["ann", "ben", "cat"])
 	Friends.switched_on = false
-	await play([open_up, not_before_yes, knock, come_in, gifts, back, bells, half_a_minute, one_place_down, stop])
+	await play([open_up, not_before_told, knock, come_in, gifts, back, bells, half_a_minute, one_place_down, stop])
 	ProjectSettings.set_setting(SETTING, "")
 	finish("Our mixed test")
 
@@ -154,12 +154,12 @@ func open_up() -> void:
 	check("iCloud" in Friends.say("visits_ask") and "our server" in Friends.say("visits_ask"), "the question names both places")
 
 
-## Ann as somebody who had visits before there was a server. She is asked, and until she says yes nothing of hers goes there.
-func not_before_yes() -> void:
+## Ann as somebody who had visits before there was a server. She is told of it, and until then nothing of hers goes there.
+func not_before_told() -> void:
 	var key: String = phones.ann.sim.state.player_id.key
 	var hers := func() -> int: return server.asked.filter(func(a: Dictionary) -> bool: return a.headers.get("authorization", "") == "Key " + key).size()
 	phones.ann.sim.state.friends.erase("served")
-	near("ann")._asked_server = true  # So that the round comes first.
+	phones.ann.main.travel.untouched = -1000.0  # So that the round comes first.
 	var before: int = hers.call()
 	await round_of("ann")
 	near("ann").letters.write("home-try", "x")
@@ -168,17 +168,11 @@ func not_before_yes() -> void:
 	near("ann").letters.remove("home-try")
 	await wait(3.0)
 	check(not shelf.records.has("home-try") and hers.call() == before, "and can be taken back")
-	await quiet_hands("ann")
-	near("ann")._asked_server = false
-	await until(func() -> bool:
-		phones.ann.main.travel.untouched = 5.0
-		return button("ann", "Yes, use the server") != null, "she is asked", 30.0)
-	await fits("ann", "asking about our server")
-	await press("ann", "Not now")
 	await friends_page("ann")
-	check(button("ann", "Yes, use the server") != null and hers.call() == before, "and again on the page of friends")
-	await press("ann", "Yes, use the server")
-	check(phones.ann.sim.state.friends.served, "she has said yes")
+	check(button("ann", "Okay") != null and button("ann", "Stop visits") != null and hers.call() == before, "the page of friends tells her")
+	await fits("ann", "the page about our server")
+	await press("ann", "Okay")
+	check(phones.ann.sim.state.friends.served and button("ann", "Add a friend") != null, "and then opens")
 	await press("ann", "Close")
 	await round_of("ann")
 	check(hers.call() > before, "and now it goes to both")

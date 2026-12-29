@@ -66,12 +66,11 @@ func _initialize() -> void:
 	quit(mini(failures, 1))
 
 
-## As it is for players now.
+## As it is on a computer, and was for players before there was a server.
 func switched_off() -> void:
-	check(ProjectSettings.get_setting(SETTING, "") == "" or Party.VERSION > 9, "phones that meet by our server have a Party.VERSION of their own, or they are looked for in two places")
-	check(ProjectSettings.get_setting(SETTING) == "", "the game as it is shipped has no server")
+	check(ProjectSettings.get_setting(SETTING) == "https://friends.teacuptide.com" and not OurLink.is_on(), "the game as it is shipped has our server, and a computer stays away from it")
 	var side := Apple.new()
-	check(side.ours == null and side.get_child_count() == 0, "with no address there is nothing of ours")
+	check(side.ours == null and side.get_child_count() == 0, "without a phone there is nothing of ours")
 	check(not side.works() and not side.ask("start") and not side.ask("code", {"room": "x"}) and not side.ask("publish", {"id": "x", "text": "x"}), "and a computer has no friends, as before")
 	var heard := []
 	side.happened.connect(func(e: Dictionary) -> void: heard.append(e))
@@ -103,7 +102,7 @@ func switched_on() -> void:
 	var heard := []
 	side.happened.connect(func(e: Dictionary) -> void: heard.append(e))
 	Visits.switched_on = true
-	check(not Friends.is_served(home.game.sim) and side.ours.who.call().is_empty(), "nobody is known to our server before they have said yes")
+	check(not Friends.is_served(home.game.sim) and side.ours.who.call().is_empty(), "nobody is known to our server before they have been told of it")
 	home.game.sim.state.friends.served = true
 	check(side.works() and side.ask("start"), "with an address there are friends without Apple")
 	await wait(func() -> bool: return not heard.is_empty(), "an answer to start")

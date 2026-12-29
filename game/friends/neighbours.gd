@@ -32,7 +32,7 @@ var _known := {}  ## A friend's number to when their home was kept that I last r
 var _list: FriendList
 var _list_at := 0  ## How far down the list somebody was when they touched a friend.
 var _gates := {}  ## The number of whoever has a gate to leave a note by.
-var _asked_server := false  ## Once each time the game is opened, and again on the page of friends.
+var _told_of_server := false  ## Once each time the game is opened, and again on the page of friends.
 var _whole_door := true  ## Every place by the door is looked at once after the game opens.
 var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
 var _no_answer := false  ## iCloud didn't answer when a friend's home was last looked for.
@@ -165,7 +165,7 @@ func moved_in(before: Array) -> void:
 	_next = FIRST_ROUND
 	_shown_prints = ""
 	_whole_door = true
-	_asked_server = false
+	_told_of_server = false
 	_sent_after.clear()
 	game.together.radio.moved_in()
 	if not Visits.on():
@@ -199,8 +199,8 @@ func _every_second() -> void:
 		game.home.refresh()
 	if not game.rooms.on():
 		_show_prints(now)
-	if not _asked_server and _wants_a_yes() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
-		_ask_server(func() -> void: pass)
+	if not _told_of_server and _is_to_be_told() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
+		_tell_of_server(func() -> void: pass)
 	if (letters.trouble != _page_trouble or _why_apart() != _page_apart) and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
 		open_page()
 
@@ -955,8 +955,8 @@ func open_page() -> void:
 	if not is_open():
 		_ask_first(open_page)
 		return
-	if _wants_a_yes():
-		_ask_server(open_page)
+	if _is_to_be_told():
+		_tell_of_server(open_page)
 		return
 	_page_trouble = letters.trouble
 	_page_apart = _why_apart()
@@ -1102,22 +1102,29 @@ func _why_not() -> String:
 	return Friends.say("signed_out" if letters.trouble == Letters.SIGNED_OUT else "no_cloud")
 
 
-## Somebody whose friends could visit before there was a server of ours. Until they say yes their notes go where they always
-## have, and nothing goes to our server.
-func _wants_a_yes() -> bool:
+## Somebody whose friends could visit before there was a server of ours. They are told of it, and nothing of
+## theirs goes there until they say okay.
+func _is_to_be_told() -> bool:
 	return OurLink.is_on() and is_open() and not Friends.is_served(game.sim)
 
 
-func _ask_server(then: Callable) -> void:
-	_asked_server = true
-	game.hud.open_note(Friends.say("server_ask"), [["Yes, use the server", func() -> void:
-		game.sim.state.friends.served = true
-		_forget_kept()  # Everything goes to both from here on.
-		for pal: Dictionary in Visits.pals(game.sim):
-			pal.sent = -1
-		game.save()
+func _tell_of_server(then: Callable) -> void:
+	_told_of_server = true
+	game.hud.open_note(Friends.say("server_new"), [["Okay", func() -> void:
+		_swap_over()
 		game.hud.close()
-		then.call()], ["Not now", game.hud.close], ["Stop visits", _ask_stop]])
+		then.call()], ["Stop visits", _ask_stop]])
+
+
+## From here on everything goes to our server.
+func _swap_over() -> void:
+	game.sim.state.friends.served = true
+	if game.together.party == null:  # A search that began without us begins again.
+		game.together.door.stop_quietly()
+	_forget_kept()
+	for pal: Dictionary in Visits.pals(game.sim):
+		pal.sent = -1
+	game.save()
 
 
 ## Nothing leaves the phone before this has been answered.

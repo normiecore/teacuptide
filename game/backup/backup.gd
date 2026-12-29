@@ -55,7 +55,8 @@ func _ready() -> void:
 		else:
 			side.free()
 	if OS.get_name() == "iOS":
-		print("Link to Apple: ", "yes" if apple else "no")  # scripts/try-in-simulator.sh waits for this.
+		print("Our server for friends: ", "yes" if OurLink.is_on() and apple and apple.ours else "no")  # And scripts/try-in-simulator.sh looks for this,
+		print("Link to Apple: ", "yes" if apple else "no")  # and waits for this.
 	if apple:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
