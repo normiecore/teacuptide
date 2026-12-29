@@ -69,7 +69,7 @@ func start_new(now: float) -> void:
 			"stored_items": [], "material_sources": {}, "seed_sources": {},
 		},
 		"creatures": {}, "places": {}, "people": {}, "choices": {}, "secrets": [], "wonders": {}, "events": [],
-		"home_snapshots": [],
+		"home_snapshots": [], Moving.IN_TIME: true,
 	}
 	# The one plant that is already here. It flowers within two minutes of its first drink.
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
@@ -211,8 +211,8 @@ func resume(saved: Dictionary, now: float) -> void:
 	Rack.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
+	Ledge.step(self, now, away_for >= VISIT_GAP)  # Before the rest: there is always something else to learn, and then it would never have its turn.
 	Patterns.step(self, now)
-	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
 
@@ -231,6 +231,7 @@ func tick(now: float, was_away := false) -> void:
 	Berg.step(self, now, false)
 	crabs.tick(now)
 	Kin.step(self, now)
+	Ledge.step(self, now, was_away)  # As in resume.
 	Patterns.step(self, now)
 	Fruits.step(self)
 	SeaFinds.step(self, now)
@@ -244,7 +245,6 @@ func tick(now: float, was_away := false) -> void:
 	Fields.look_after(self, now)
 	Rack.look_after(self, now)
 	Workshop.step(self, now)
-	Ledge.step(self, now, was_away)
 	Rooms.step_in(self, room)
 	state.last_seen_utc = now
 

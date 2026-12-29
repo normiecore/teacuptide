@@ -83,6 +83,7 @@
   {"id": "papaya", "name": "Papaya tree", "area": "home", "phase": "first", "grow_hours": 72, "bear_hours": 48, "gift": "papayas", "tags": ["tree", "fruit", "tall", "food"]},
   {"id": "beach_hibiscus", "name": "Beach hibiscus", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "hibiscus flowers", "tags": ["tree", "flower", "tall"]},
   {"id": "tree_fern", "name": "Tree fern", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "curled fronds", "tags": ["tree", "leaf", "damp", "tall"]},
+  {"id": "quince", "name": "Quince tree", "area": "home", "phase": "later", "with": "hill_terraces", "grow_hours": 72, "bear_hours": 48, "gift": "quinces", "tags": ["tree", "fruit", "tall", "food"]},
   {"id": "tea_tree", "name": "Coast tea tree", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 24, "gift": "tea tree sprigs", "tags": ["tree", "flower", "tall"]},
   {"id": "boronia", "name": "Pink boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "pink bells", "tags": ["flower", "nectar", "low"]},
   {"id": "white_boronia", "name": "White boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "white bells", "tags": ["flower", "nectar", "low"]},
@@ -196,7 +197,10 @@
   {"id": "holiday", "name": "Mr Dace, on holiday", "phase": "first", "about": "Not going anywhere, and happy to do it somewhere else."},
   {"id": "boat_child", "name": "Wren", "place": "washing_cove", "phase": "first", "about": "Maud's grandchild. Sends out the paper boats."},
   {"id": "p", "name": "P.", "phase": "first", "about": "Writes the letters, and lives on another crab."},
-  {"id": "tam", "name": "Tam", "phase": "first", "about": "Fitch's, back for a bit. Would like it known that it's only a bit."}
+  {"id": "tam", "name": "Tam", "phase": "first", "about": "Fitch's, back for a bit. Would like it known that it's only a bit."},
+  {"id": "keyholder", "name": "Edie", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Keeps the keys to nine houses in Upper Washing."},
+  {"id": "roofer", "name": "Gus the roofer", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Came home with forty slates."},
+  {"id": "pianist", "name": "Wenna, who practises", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Came home to see about the piano."}
  ],
  "choices": [
   {"id": "c_lamp", "place": "river_mouth", "phase": "first", "asks": "Bartle wants the old river lamp lit so the ferry can find him.", "a": {"id": "lit", "label": "Light it", "result": "The landing is warm and gold at night and Bartle stays beside it, sure it will work."}, "b": {"id": "dark", "label": "Leave it dark", "result": "The water glows blue at night. Bartle gives up on the lamp and sometimes sits on your shell instead."}},

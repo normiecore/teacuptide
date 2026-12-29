@@ -1,0 +1,111 @@
+{
+ "behind": "hill_path",
+ "origin": [0, -32],
+ "base": 10,
+ "layout": [
+  "jjjjjjjjjjjjjjjj",
+  "kjjjjjjjjjjjjjjk",
+  "kjjjjjjjjjjjjjjk",
+  "jjjjjjjjjjjjjjjj",
+  "gffjihgffffffffg",
+  "gffffffffffffffg",
+  "ffffffffffffffff",
+  "cbbbbbbbbcdefbbc",
+  "cbbbbbbbbbbbbbbc",
+  "bbbbbbbbbbbbbbbb",
+  "877ba98777777778",
+  "8777777777777778",
+  "7777777777777777",
+  "4333333334567334",
+  "4333333333333334",
+  "3333333333333333"
+ ],
+ "place": {
+  "name": "The Old Orchard",
+  "area": "forest",
+  "phase": "first",
+  "spots": {
+   "driftwood": 1,
+   "stone": 2,
+   "fibre": 1,
+   "seed": 1
+  },
+  "later": [
+   "driftwood"
+  ]
+ },
+ "spots": {
+  "entry": [7, 15],
+  "pickups": [
+   [4, 14],
+   [9, 11],
+   [4, 8],
+   [11, 5],
+   [13, 2],
+   [7, 8]
+  ],
+  "patch_grass": [13, 11],
+  "patch_flower": [2, 5],
+  "patch_found": [13, 8]
+ },
+ "patches": {
+  "patch_grass": "fibre",
+  "patch_flower": "coast_rosemary",
+  "patch_found": "bark"
+ },
+ "ways": [
+  [7, 15],
+  [12, 12],
+  [3, 9],
+  [12, 6],
+  [3, 3],
+  [7, 0]
+ ],
+ "view": {
+  "yaw": -0.12,
+  "pitch": 0.32,
+  "distance": 18.0,
+  "fov": 48.0,
+  "lift": 2.4
+ },
+ "drift": "petals",
+ "step": "step_grass",
+ "far": "the old orchard",
+ "gauge": "Old Orchard",
+ "beds": {
+  "leaves": 0.8,
+  "birds_far": 0.8,
+  "insects_dusk": 0.7,
+  "insects_night": 0.7,
+  "bees": 0.5
+ },
+ "swells": {
+  "gust": 0.4,
+  "bough": 0.6
+ },
+ "limits": [0.36, 1.5, 0.16, 1.35, 12.0],
+ "music": "grass_shoulder",
+ "look": {
+  "sand": "b3bb78",
+  "pale": "c1c588",
+  "damp": "8a8f68",
+  "wet": "6a7048",
+  "turf": [
+   "86a458",
+   "7d9c54",
+   "769550"
+  ],
+  "patch": "9db35e",
+  "worn": "cdb083",
+  "rim": "b9c878",
+  "drip": "4c6b3c",
+  "earth": [
+   "b7a78c",
+   "8d8272",
+   "c9bba0"
+  ],
+  "hard": 0.4,
+  "lies": 4.6,
+  "each": 2.8
+ }
+}

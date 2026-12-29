@@ -121,7 +121,7 @@ static func tidy(it: Variant) -> Dictionary:
 	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):
 		out.paint = it.paint.duplicate()
 	if out.nth == 2:
-		out.old = _tidy_old(it.get("old"))
+		out.old = tidy_old(it.get("old"))
 	if out.nth == 2 and it.get("steps") is Dictionary:
 		for level: Variant in it.steps:
 			var by: Variant = it.steps[level]
@@ -130,7 +130,8 @@ static func tidy(it: Variant) -> Dictionary:
 	return out
 
 
-static func _tidy_old(it: Variant) -> Dictionary:
+## Its ground in the order it stands here, whichever was opened first, so that Mend finds nothing to put right.
+static func tidy_old(it: Variant) -> Dictionary:
 	var paint_: Variant = it.get("paint") if it is Dictionary else null
 	var land: Variant = it.get("terraces") if it is Dictionary else null
 	var lives: Variant = it.get("in") if it is Dictionary else null
@@ -141,4 +142,4 @@ static func _tidy_old(it: Variant) -> Dictionary:
 
 ## What the first shell looked like when it was left on the beach.
 static func old(state: Dictionary) -> Dictionary:
-	return _tidy_old(state.shell.get("old") if state.get("shell") is Dictionary else null)
+	return tidy_old(state.shell.get("old") if state.get("shell") is Dictionary else null)

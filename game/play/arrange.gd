@@ -416,7 +416,7 @@ func _room() -> Rect2:
 	var bottom := size.y - hud._safe.y - 104.0
 	if hud.toast_text() != "":
 		bottom -= hud._said.get_line_count() * hud._said.get_line_height() + (Paper.pt(25) if hud._who.text != "" else 0)
-	return Rect2(8, top, size.x - 16, bottom - top)
+	return Rect2(8, top, size.x - 16, maxf(0.0, bottom - top))  # A list or long words may leave nothing.
 
 
 func _thing_rect() -> Rect2:

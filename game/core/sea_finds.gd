@@ -115,10 +115,11 @@ static func next(sim: Sim, now: float) -> String:
 	if special != "" and whole(sim) > 0 and (it.special_utc == null or now - float(it.special_utc) >= SPECIAL):
 		return special
 	var usual := all().keys().filter(func(id: String) -> bool: return all()[id].kind == "everyday")
+	var first := usual.duplicate()  # An array can't be asked for its order while it is being sorted.
 	usual.sort_custom(func(a: String, b: String) -> bool:
 		var made_a := int(it.made.get(a, {}).get("n", 0))
 		var made_b := int(it.made.get(b, {}).get("n", 0))
-		return made_a < made_b or made_a == made_b and usual.find(a) < usual.find(b))
+		return made_a < made_b or made_a == made_b and first.find(a) < first.find(b))
 	return usual[0]
 
 
