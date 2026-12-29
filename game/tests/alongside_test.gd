@@ -133,8 +133,9 @@ func stars() -> void:
 	await until(func() -> bool: return hers._holds.get("ben", {}).get("star", -1) == 7 and his._holds.get("ann", {}).get("star", -1) == 9, "each sees the other's thread")
 	await wait(0.4)
 	await picture("ann", "stars_two")
-	hers._holds.ben.to = hers._ray(hers._thumb)
-	await until(func() -> bool: return hers.lines.any(func(p: Array) -> bool: return 7 in p and 9 in p) and his.lines.any(func(p: Array) -> bool: return 7 in p and 9 in p), "where they meet, the two stars are joined")
+	await until(func() -> bool:
+		hers._holds.ben.to = hers._ray(hers._thumb)  # Again each time: what Ben's phone says of his thumb takes its place.
+		return hers.lines.any(func(p: Array) -> bool: return 7 in p and 9 in p) and his.lines.any(func(p: Array) -> bool: return 7 in p and 9 in p), "where they meet, the two stars are joined")
 	check(hers.lines.size() == 3 and his.lines.size() == 3, "once: %d %d" % [hers.lines.size(), his.lines.size()])
 	for one: Pastime in [his, hers]:
 		one._down = false
