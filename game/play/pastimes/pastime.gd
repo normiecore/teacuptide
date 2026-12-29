@@ -122,6 +122,11 @@ func across(points: Array) -> PackedVector2Array:
 	return PackedVector2Array(points.map(func(p: Array) -> Vector2: return size * Vector2(p[0], p[1])))
 
 
+## Somebody who came along into it and can be talked to there, or null.
+func somebody(_who: String) -> Node3D:
+	return null
+
+
 # --- While it is being done -----------------------------------------------------------------------------------------
 
 

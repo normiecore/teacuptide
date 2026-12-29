@@ -785,6 +785,8 @@ func crab_in(place: String, light: String) -> void:
 
 ## One thing of a place's story in a visit, or two for somebody in a hurry.
 func stories(place: String, busy: float) -> void:
+	if place == "river_mouth" and FerryHouse.is_open(sim):  # A bench made there, once there is wood for it.
+		FerryHouse.put(sim, 1, t)
 	for go in 2 if busy > 1.5 else 1:
 		for idea: Dictionary in Guide.ideas(sim, t):
 			if SECRET.has(idea.id):

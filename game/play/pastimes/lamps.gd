@@ -27,6 +27,8 @@ var _run := 0
 var _busy := false
 var _idle := 0.0
 var _said := {}
+var _window: Array[Node3D] = []  ## Dark, and lit.
+var _leads: Walker  ## Bartle, on his way to the door or back to his cases.
 
 
 func build() -> void:
@@ -66,6 +68,11 @@ func build() -> void:
 	var d := MeshKit.new(172)
 	BoathouseModels.door(d)
 	_door = _quiet(game.look.put(d, river, BoathouseModels.DOOR + Vector3(BoathouseModels.DOOR_SIZE.x * 0.5, 0, 0)))
+	for lit: bool in [false, true]:
+		var w := MeshKit.new(180)
+		BoathouseModels.window(w, lit)
+		_window.append(_quiet(game.look.put(w, river, BoathouseModels.WINDOW)))
+	_show_window()
 
 
 static func _quiet(node: MeshInstance3D) -> MeshInstance3D:
@@ -89,6 +96,13 @@ func begin() -> void:
 		_steady[i] = _lit[i]
 	_swung = float(is_open())
 	_show()
+	_show_window()
+
+
+## Somebody waits in there from now on, and the lantern stays lit.
+func _show_window() -> void:
+	for i in 2:
+		_window[i].visible = FerryHouse.is_lit(game.sim) == (i == 1)
 
 
 func is_open() -> bool:
@@ -116,6 +130,7 @@ func step(dt: float) -> void:
 	_water.visible = here
 	if not here:
 		return
+	_lead(dt)
 	var sent := PackedVector4Array()
 	for i in 3:
 		var to := float(_aims[i])
@@ -155,7 +170,43 @@ func lights() -> Array[Vector4]:
 			if _lit[i] > 0.0:
 				var at: Vector3 = river.global_transform * _shades[i].position
 				out.append(Vector4(at.x, at.y, at.z, 0.9 * _lit[i]))
+		if FerryHouse.is_lit(game.sim):
+			var pane: Vector3 = river.global_transform * (BoathouseModels.WINDOW + Vector3(0, 0, -0.35))
+			out.append(Vector4(pane.x, pane.y, pane.z, 1.0))
 	return out
+
+
+## Bartle goes over to the door once he has asked to see inside, and back to his cases when he has.
+func _lead(dt: float) -> void:
+	var him: PersonModel = river.people.get("bartle")
+	if _leads and (him == null or not is_instance_valid(_leads.person) or _leads.person != him):
+		_leads = null
+		river.led.erase("bartle")
+	if him == null or game.mode != game.Mode.SHORE:
+		return
+	var home := Vector2i(Shore.SPOTS.river_mouth.bartle[0], Shore.SPOTS.river_mouth.bartle[1])
+	var to := FerryHouse.DOOR if FerryHouse.meets(game.sim) else home
+	if _leads:
+		_leads.step(dt)
+		if not _leads.is_walking():
+			_leads = null
+			river.led.erase("bartle")
+			if to == home:
+				river.moved.erase("bartle")
+		return
+	var from := river.spot("bartle")
+	if from == to or river.led.has("bartle") or game.close.is_on() or game.hud.is_open() or game.scenes.has(him) or Folk.is_aboard(game.sim, "bartle"):
+		return
+	if to == home and Folk.usual_place(game.sim, "bartle") != "river_mouth":  # He only came over for this.
+		return
+	var turned := him.rotation.y
+	_leads = Walker.new(him)
+	_leads.enter(from, river.at, func(t: Vector2i) -> bool: return (river.can_walk(t) or t == from or t == to) and t != game.walker.tile)
+	him.rotation.y = turned
+	_leads.pace = 0.6
+	river.led.bartle = true
+	_leads.go([to] as Array[Vector2i], false)
+	river.moved.bartle = to
 
 
 func _settles(i: int) -> void:
@@ -311,5 +362,6 @@ func _opens() -> void:
 
 ## Stands them on the boards before the door, for the way back out of it.
 func out_of_the_door() -> void:
+	_show_window()
 	game.walker.enter(BY_DOOR, river.at, river.can_walk)
 	game.person.rotation.y = PI
