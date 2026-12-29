@@ -23,7 +23,7 @@
  "place": {
   "name": "The Old Orchard",
   "area": "forest",
-  "phase": "later",
+  "phase": "first",
   "spots": {
    "driftwood": 1,
    "stone": 2,

@@ -27,7 +27,7 @@
    "headland",
    "beach"
   ],
-  "phase": "later",
+  "phase": "first",
   "spots": {
    "driftwood": 1,
    "stone": 1,
@@ -111,8 +111,6 @@
   "each": 1.6
  },
  "solid": [
-  [0, 11],
-  [1, 11],
   [2, 11],
   [3, 11],
   [4, 11],

@@ -23,7 +23,7 @@
  "place": {
   "name": "Upper Washing",
   "area": "beach",
-  "phase": "later",
+  "phase": "first",
   "spots": {
    "driftwood": 1,
    "stone": 2,

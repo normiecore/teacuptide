@@ -150,7 +150,7 @@ static func _quince(g: MeshKit, f: MeshKit, k: float) -> void:
 	f.sway = 0.02
 	for i in 7:
 		var a := i * TAU / 7.0 + 0.6
-		var at := Vector3(cos(a) * 0.45, 1.03 + 0.10 * (i % 3), sin(a) * 0.38)
+		var at := Vector3(cos(a) * 0.45, 1.03 + 0.10 * (i % 3), sin(a) * 0.32)
 		var c := Color("f0cc4a").lerp(Color("cfc558"), 0.5 * float(i % 2))
 		f.ball(at, Vector3(0.076, 0.080, 0.074), c, 9, 7, 0.07)
 		f.ball(at + Vector3(0.006, 0.076, 0), Vector3(0.026, 0.026, 0.026), c.darkened(0.12), 6, 4)

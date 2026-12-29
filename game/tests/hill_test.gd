@@ -32,7 +32,7 @@ func as_players_have_it() -> void:
 	var usual := Content.new()
 	Content.early = was
 	for place: String in Places.ALL:
-		check(usual.landing_of(place) == "" or not usual.places.has(place), "%s isn't open to players yet" % place)
+		check(usual.is_open(place), "%s is open to players" % place)
 
 
 func what_is_written() -> void:
