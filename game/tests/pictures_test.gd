@@ -6,7 +6,7 @@ extends "res://tests/silly_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "busy", "drawn_again", "nonsense", "copied"]))
+		OS.set_environment("ONLY", ",".join(["kept", "deleted", "damaged", "no_room", "from_the_album", "many", "with_friends", "further", "busy", "drawn_again", "nonsense", "copied", "cards", "designs", "full_card"]))
 
 
 func image(shade := 0.5) -> Image:
@@ -68,6 +68,100 @@ func case_deleted() -> void:
 	main.pictures.remove(main.pictures.all()[0])
 	main.pictures.begin()
 	check(files().is_empty(), "and nothing of any lies about once the game has opened again: %s" % [files()])
+
+
+func small_card(p: Dictionary, was := {}, words := "Tea at four") -> Dictionary:
+	var design := CardDesign.fresh("kraft", "Long Sand")
+	design.items.append(CardDesign.words(words, "pencil", CardDesign.INKS[2], CardDesign.FIRST))
+	return main.pictures.keep_card(image(0.8), design, {"under": p.get("under", "x")}, was, p)
+
+
+## A card is kept beside its picture, can be changed, and stays when the picture goes.
+func case_cards() -> void:
+	await empty()
+	var p: Dictionary = main.pictures.keep(image(), {"t": 1000.0, "under": "Long Sand"}, image(0.1))
+	var card := small_card(p)
+	check(again().size() == 2 and main.pictures.cards().size() == 1, "a card is one more picture")
+	card = main.pictures.cards()[0]
+	p = main.pictures.all().filter(func(q: Dictionary) -> bool: return not Pictures.is_card(q))[0]
+	check(CardDesign.tidy(card.card).items[1].text == "Tea at four" and CardDesign.tidy(card.card).paper == "kraft", "and what is on it is known after the game was closed: %s" % [card])
+	check(main.pictures.from(card).get_size() == Vector2(1106, 1330) and main.pictures.before(card) != null, "with what it was made of")
+	main.pictures.remove(p)
+	main.pictures.forget_gone()
+	check(main.pictures.from(card) != null, "also once that picture is deleted")
+	small_card({}, card, "Tea at five")
+	check(again().size() == 1 and main.pictures.cards()[0].card.items[1].text == "Tea at five", "changed, it is still one card")
+	card = main.pictures.cards()[0]
+	main.pictures.remove(card)
+	main.pictures.undo()
+	check(main.pictures.from(main.pictures.cards()[0]) != null and main.pictures.cards()[0].card.items.size() == 2, "deleted and put back, it is whole")
+	# Begun and put away: it is there again, and nothing is in Pictures.
+	await empty()
+	p = main.pictures.keep(image(), {"t": 1000.0, "under": "Long Sand"})
+	main.postcards.show_card(p, Callable())
+	main.postcards.page._write("Half done")
+	main.postcards._do("close")
+	again()
+	check(main.pictures.all().size() == 1, "one that wasn't kept isn't in Pictures")
+	main.postcards.show_card(main.pictures.all()[0], Callable())
+	check(main.postcards.page.design.items.any(func(i: Dictionary) -> bool: return i.get("text") == "Half done"), "and is there again the next time: %s" % [main.postcards.page.design])
+	check(main.postcards.page.can_undo(), "from where Undo still takes it off")
+	await main.postcards._do("keep")
+	check(main.pictures.cards().size() == 1 and not main.pictures.all().any(func(q: Dictionary) -> bool: return q.has("draft")), "once kept, the next one begins empty")
+	main.postcards._do("close")
+	for text: String in ["3", "[]", "{}", "{\"items\":4}", "{\"items\":[null,3,{}]}"]:  # One that can't be read is still a picture.
+		card = main.pictures.cards()[0] if not main.pictures.cards().is_empty() else {}
+		if card.is_empty():
+			break
+		card.card = JSON.parse_string(text)
+		main.pictures.open_page()
+		main.crabs.book.show_one(card)
+		main.postcards.change_card(card, Callable())
+		if main.postcards.is_open():
+			main.postcards._do("close")
+		else:
+			main.crabs.close_book()
+		check(FileAccess.file_exists(main.pictures.path_of(card)), "its picture is still there with: " + text)
+
+
+## What is read from the phone is mended or left out, and what a newer build wrote stays.
+func case_designs() -> void:
+	for bad: Variant in [null, 3, "x", [], {}, {"items": 4}]:
+		check(CardDesign.tidy(bad).is_empty(), "no card: %s" % [bad])
+	var place := [180.0, 240.0]
+	var out := CardDesign.tidy({"v": 9, "paper": "gold", "then": "x", "glitter": 1, "items": [null, 3, {}, {"k": 4},
+		{"k": "words"}, {"k": "words", "text": "Hi", "at": place}, {"k": "words", "text": "Hi", "at": ["x", 2]}, {"k": "words", "text": "a".repeat(900), "at": [9999, -50], "size": 90, "turn": "x", "ink": "no", "hand": "claw"},
+		{"k": "sticker", "at": place}, {"k": "sticker", "id": "nobody:knows", "at": place, "size": -4}, {"k": "shape", "id": "anvil", "at": place}, {"k": "shape", "id": "star", "at": place, "turn": 90},
+		{"k": "line"}, {"k": "line", "points": [1]}, {"k": "line", "points": [1, "x"]}, {"k": "line", "points": [1, 2, 3], "wide": 900}, {"k": "foil", "of": "later"}]})
+	check(out.v == 9 and out.glitter == 1 and out.paper == "plain" and out.then == false, "the card itself: %s" % [out])
+	check(out.items.map(func(i: Dictionary) -> String: return i.k) == ["words", "words", "sticker", "shape", "line", "foil"], "what can be shown stays, and what isn't known: %s" % [out.items])
+	var long: Dictionary = out.items[1]
+	check(long.text.length() == CardDesign.LETTERS and Rect2(Vector2.ZERO, CardDesign.SIZE).has_point(CardDesign.at_of(long)) and long.size == CardDesign.LARGEST and long.hand == "marker", "words that are too much: %s" % [long])
+	var once := JSON.stringify(CardDesign.tidy(JSON.parse_string(JSON.stringify(out))))
+	check(once == JSON.stringify(CardDesign.tidy(JSON.parse_string(once))) and once.contains("\"glitter\""), "written and read, it stays the same: " + once)
+	var card := Postcard.new()
+	card.design = out
+	main.hud._root.add_child(card)
+	await wait(0.2)
+	card.queue_free()
+	var wild := PackedVector2Array()
+	for i in 5000:
+		wild.append(Vector2(180 + 170 * sin(i * 0.37), 240 + 230 * cos(i * 0.91)))
+	check(CardDesign.simplify(wild).size() <= CardDesign.POINTS * 2, "a scribble is never longer than it may be")
+
+
+## With as much on it as fits, the next thing is refused with a word, and nothing is lost.
+func case_full_card() -> void:
+	await empty()
+	main.postcards.show_card(main.pictures.keep(image(), {"under": "Long Sand"}), Callable())
+	var page: CardPage = main.postcards.page
+	for i in CardDesign.MOST + 5:
+		page.stick("shape:star")
+	check(page.design.items.size() == CardDesign.MOST and page.hint() == main.words.own_cards.full, "%d things: %s" % [page.design.items.size(), page.hint()])
+	page.take_off()
+	page.stick("shape:moon")
+	check(page.design.items.size() == CardDesign.MOST and page.design.items[-1].id == "moon", "one off, and there is room")
+	main.postcards._do("close")
 
 
 func case_damaged() -> void:

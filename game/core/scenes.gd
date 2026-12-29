@@ -67,3 +67,24 @@ static func extras(sim: Sim, place: String) -> Array:
 				out.append(e.merged(spot, true))
 				break
 	return out
+
+
+static func by_id(id: String) -> Dictionary:
+	for s: Dictionary in all():
+		if s.id == id:
+			return s
+	return {}
+
+
+## One of those who only stand about, or {}.
+static func extra(place: String, id: String) -> Dictionary:
+	for e: Dictionary in data.extras.get(place, []):
+		if e.id == id:
+			return e
+	return {}
+
+
+## Whether a friend who sees it at somebody else's may hear what is said: not when it speaks of what hasn't come up at their own
+## home. What it asks not to have happened yet doesn't matter, since that only says it is an early one.
+static func tells_nothing(sim: Sim, s: Dictionary) -> bool:
+	return Deeds.met(sim, s.get("after", []).filter(func(want: Dictionary) -> bool: return not want.has("not")))
