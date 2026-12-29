@@ -16,5 +16,23 @@ func _initialize() -> void:
 	FileAccess.open(DONE, FileAccess.WRITE).store_string(str(begun + 1))
 	OS.set_environment("OUR_SERVER", str(ProjectSettings.get_setting("shellbound/friends_server")))
 	print("On this phone: %s, %s, locks %s" % [PLAYS[begun], OS.get_environment("OUR_SERVER"), Engine.has_singleton("AndroidLink")])
+	root.add_child(Pulse.new())
 	set_script.call_deferred(load("res://tests/%s.gd" % PLAYS[begun]))
 	call_deferred("_initialize")
+
+
+## Says now and then how fast it goes, to tell a slow computer from a game that waits.
+class Pulse extends Node:
+	var _frames := 0
+	var _since := Time.get_ticks_msec()
+
+	func _init() -> void:
+		process_mode = PROCESS_MODE_ALWAYS
+
+	func _process(_dt: float) -> void:
+		_frames += 1
+		var took := Time.get_ticks_msec() - _since
+		if took > 30000:
+			print("On this phone: %.1f frames a second" % (_frames * 1000.0 / took))
+			_frames = 0
+			_since += took

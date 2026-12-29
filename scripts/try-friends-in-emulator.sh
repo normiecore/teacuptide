@@ -23,7 +23,7 @@ for what in "Our visit test" "Our radio test"; do
   cp "$work/log.txt" "$work/${what// /-}.txt"
   grep -E "godot +\(" "$work/log.txt" | grep -E "On this phone|ok  |FAILED|ERROR|forgets|test (passed|failed)" | sed -E 's/^.*godot +\( *[0-9]+\): //' | head -80 || true
   if ! grep -q "$what passed" "$work/log.txt"; then
-    grep -E "godot|AndroidRuntime|DEBUG" "$work/log.txt" | tail -60 || true
+    grep -E "godot|AndroidRuntime|DEBUG" "$work/log.txt" | tail -60 | cut -c1-300 || true
     echo "::error::$what did not pass in the app"
     exit 1
   fi

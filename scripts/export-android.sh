@@ -103,7 +103,16 @@ if re.fullmatch(r"\d{8}\.\d{1,4}", build):  # The day and the time. Android want
 if plays:
     swaps["exclude_filter"] = '""'
     game = open("game/project.godot").read()
-    open("game/project.godot", "w").write(game.replace("[application]\n", '[application]\n\nrun/main_loop_type="OnPhone"\n', 1).replace('"res://main.tscn"', '"res://tests/nothing.tscn"'))
+    for old, new in {
+        "[application]\n": '[application]\n\nrun/main_loop_type="OnPhone"\n',
+        '"res://main.tscn"': '"res://tests/nothing.tscn"',
+        # Nothing is drawn, and Vulkan would still get ready for it, for minutes on a pretend phone.
+        "[rendering]\n": '[rendering]\n\nrenderer/rendering_method.mobile="gl_compatibility"\n',
+    }.items():
+        if game.count(old) != 1:
+            sys.exit(f"game/project.godot: expected {old!r} once")
+        game = game.replace(old, new)
+    open("game/project.godot", "w").write(game)
 for name, value in swaps.items():
     options, n = re.subn(rf"^{re.escape(name)}=.*$", f"{name}={value}", options, flags=re.M)
     if n != 1:

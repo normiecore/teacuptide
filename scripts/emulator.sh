@@ -13,7 +13,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 "$tools/sdkmanager" "emulator" "platform-tools" "$image" > "$work/sdk.log" 2>&1 || { tail -20 "$work/sdk.log"; exit 1; }
 echo no | "$tools/avdmanager" create avd --force --name teacup --package "$image" --device pixel_6 > "$work/avd.log" 2>&1 || { cat "$work/avd.log"; exit 1; }
 # Fewer dots than a real phone, because the processor draws each of them.
-printf 'hw.ramSize=4096\nhw.keyboard=no\nhw.lcd.width=360\nhw.lcd.height=800\nhw.lcd.density=160\n' >> "$ANDROID_AVD_HOME/teacup.avd/config.ini"
+printf 'hw.ramSize=6144\nhw.cpu.ncore=4\nhw.keyboard=no\nhw.lcd.width=360\nhw.lcd.height=800\nhw.lcd.density=160\n' >> "$ANDROID_AVD_HOME/teacup.avd/config.ini"
 
 emulator -avd teacup -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on > "$work/emulator.log" 2>&1 &
 phone=$!
