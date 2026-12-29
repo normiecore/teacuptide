@@ -84,15 +84,15 @@ func step(on: Vector2i, eye: Vector3) -> Array:
 			g[part].visible = shown == WHOLE
 		g.posts.visible = shown not in [WHOLE, HIDDEN]
 		var close := under and shown == INSIDE
-		_cover(g, close, eye, Home.at(on, ""))
+		_cover(g, close, eye, Home.at(on, Shell.ELSEWHERE))
 		for side in 4:
 			var out := Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)
 			var away: float = out.dot((eye - g.middle).normalized())
 			var cut: bool = shown in [INSIDE, PLAN] and away > (-0.08 if g.low[side].visible else 0.0)
 			if close:  # So near, the eye may be in the room itself. Only what is between it and them goes.
-				var they := out.dot(Home.at(on, "")) - 0.5
+				var they := out.dot(Home.at(on, Shell.ELSEWHERE)) - 0.5
 				var it := out.dot(eye) + (-0.12 if g.full[side].visible else 0.12)
-				cut = g.lines[side].any(func(at: float) -> bool: return at > they and at < it) or _crosses(g.walls[side], out, eye, Home.at(on, ""), 0.55 if g.full[side].visible else 0.75)
+				cut = g.lines[side].any(func(at: float) -> bool: return at > they and at < it) or _crosses(g.walls[side], out, eye, Home.at(on, Shell.ELSEWHERE), 0.55 if g.full[side].visible else 0.75)
 			if close:
 				Melt.turn(g.full[side], not cut, look)
 			else:
@@ -139,7 +139,7 @@ func _look_up(sim: Sim, g: Dictionary, plan: Dictionary) -> void:
 		var about: Dictionary = plan.tiles[t]
 		var kind: String = "" if g.flat.has(t) else "floor" if g.over.has(t) else about.roof
 		var of: Array = WALL[about.wall if about.wall != "" else "timber"]
-		g.cells.append({"at": Home.at(t, sim.terrace_of(t)), "tile": House.down(t), "kind": kind, "wall": [of[0], of[1]], "glass": about.wall == "glass", "stairs": g.over.has(t) and plan.stairs.has(t)})
+		g.cells.append({"at": _on(sim, t), "tile": House.down(t), "kind": kind, "wall": [of[0], of[1]], "glass": about.wall == "glass", "stairs": g.over.has(t) and plan.stairs.has(t)})
 		if kind not in ["", "floor"]:
 			covered.append(House.down(t))
 			made[House.down(t)] = about
@@ -165,7 +165,7 @@ func past(on: Vector2i, eye: Vector3) -> Array:
 				var way := Vector3(Rims.SIDES[side].x, 0, Rims.SIDES[side].y)
 				var last := -INF
 				for t: Vector2i in g.house:
-					last = maxf(last, way.dot(Home.at(t, "")) + 0.5)
+					last = maxf(last, way.dot(Home.at(t)) + 0.5)
 				if way.dot(eye) > last + 0.12:
 					out.append([way, last])
 	return out
@@ -594,7 +594,7 @@ static func _boards(m: MeshKit, sim: Sim, tiles: Array) -> void:
 	m.glow = -1.75  # Scrubbed, so that the sky doesn't shine in it.
 	for t: Vector2i in tiles:
 		if House.is_bare(sim, t):
-			var at := Home.at(t, sim.terrace_of(t)) + Vector3(0, 0.012, 0)  # Between the boards it is dark, and not green.
+			var at := _on(sim, t) + Vector3(0, 0.012, 0)  # Between the boards it is dark, and not green.
 			m.quad(at + Vector3(-0.5, 0, -0.5), at + Vector3(0.5, 0, -0.5), at + Vector3(0.5, 0, 0.5), at + Vector3(-0.5, 0, 0.5), FLOOR[0].darkened(0.6), at + Vector3.UP)
 			for i in 4:
 				m.box(_on(sim, t) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
