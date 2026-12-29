@@ -9,6 +9,7 @@ const SPEAKS := 5.0  ## Seconds a few words stay over a head.
 const MOST_WIDE := 236.0  ## Points a line of them is, before it goes on underneath.
 const TAIL := 11.0
 const HAND := 1.9  ## Metres within which hands can meet.
+const EASY := 0.5  ## How finely friends are drawn. Up close nobody can tell, and four people come with each of their beaches.
 
 
 ## Somebody else.
@@ -25,17 +26,20 @@ class Guest:
 	var eats := ""
 	var goal := Vector2i.ZERO  ## Where they say they are.
 	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
-	var place := 0  ## The garden, or the number of the room they are in.
-	var beach := false  ## Off at the beach.
+	var place := 0  ## The garden, the number of the room they are in, or Together.BEACH.
+	var between := false  ## On the way up or down, and nowhere until they get there.
+	var last := 0  ## The last place they had got to, as the player has heard it.
 	var mine := 0  ## The place the player is in.
 	var down: bool:  ## Somewhere else than the player, who can't see them.
-		get: return beach or place != mine
+		get: return between or place != mine
+	var above: bool:  ## Up in the garden, with the player on the beach below. They go about there, small and far off.
+		get: return not between and place == 0 and mine == Together.BEACH
 
 
 var game: Node
 var people := {}  ## ID to Guest.
 var hands := {}  ## Who is led to who leads. "me" is the player.
-var _home: Home
+var _ground: Node3D  ## Where the player is: a Home, which is a garden or a room, or a Shore.
 var _layer := Control.new()
 var _mine := Label.new()
 var _mine_until := 0.0
@@ -110,41 +114,78 @@ static func reads_for(words: String) -> float:
 # --- Coming and going ---------------------------------------------------------------------------------------------
 
 
-## The home everybody is at, which is its garden or the room the player is in. Whoever was at another one is gone.
-func settle(home: Home) -> void:
+## The ground the player is on: the garden, a room or a beach. Whoever was at another home is gone.
+func settle(ground: Node3D) -> void:
 	clear()
-	_home = home
+	_ground = ground
+
+
+# --- The ground ---------------------------------------------------------------------------------------------------
+
+
+## Where somebody is seen: where the player is, or in the garden above.
+func _ground_of(g: Guest) -> Node3D:
+	return game.here_home() if g.above else _ground
+
+
+## As Walker.enter takes them: it looks at whose they are to know what kind of ground it is on.
+func _tiles(ground := _ground) -> Array[Callable]:
+	return [ground.at, ground.can_walk] if ground is Shore else [ground.tile_middle, game.open_at_home]
+
+
+func middle(tile: Vector2i) -> Vector3:
+	return _tiles()[0].call(tile)
+
+
+func is_open(tile: Vector2i) -> bool:
+	return _tiles()[1].call(tile)
+
+
+func can_stand(tile: Vector2i, ground := _ground) -> bool:
+	return ground.can_walk(tile) if ground is Shore else game.can_stand_at_home(tile)
+
+
+## Whether the player could see somebody there: not from under a roof or a hill, nor through one.
+func _shows(tile: Vector2i, ground: Node3D) -> bool:
+	if ground is Shore:
+		return (_part_of(tile) == Burrows.PLACE) == (_part_of(game.walker.tile) == Burrows.PLACE)
+	return not House.is_up(tile) or ground.houses.shows(tile)
+
+
+func _part_of(tile: Vector2i) -> String:
+	return Shore.part_under(_ground.place, tile)
 
 
 func clear() -> void:
 	for id: String in people.keys():
 		remove(id)
+	_share()
 	hands.clear()
 	game.person.holding = null
 	_mine_until = 0.0
 
 
-## The player has gone through a door. Everybody comes along to the other side, but only those who are there are seen. Called
+## The player has gone through a door, or up or down the crab. Everybody comes along to the other side, but only those who are there are seen. Called
 ## while the place they come from still stands, or they would go with it.
-func move_to(home: Home) -> void:
-	_home = home
+func move_to(ground: Node3D) -> void:
+	if ground != _ground and is_instance_valid(_ground) and _ground is Shore:
+		_ground.share(false)
+	_ground = ground
 	for g: Guest in people.values():
 		g.mine = game.together.my_place()
-		if g.person.get_parent() != home:
-			g.person.reparent(home, false)
 		_appear(g)
 	for id: String in people:
-		if people[id].beach:
+		if people[id].between:
 			let_go(id)
 
 
 ## Somebody has gone from one place to another.
-func goes_to(id: String, place: int, beach: bool, tile: Vector2i) -> void:
+func goes_to(id: String, place: int, between: bool, tile: Vector2i) -> void:
 	if not people.has(id):
 		return
 	var g: Guest = people[id]
 	g.place = place
-	g.beach = beach
+	g.between = between
 	g.goal = tile
 	g.stance = {}
 	_appear(g)
@@ -154,19 +195,32 @@ func goes_to(id: String, place: int, beach: bool, tile: Vector2i) -> void:
 func _appear(g: Guest) -> void:
 	g.seated = false
 	g.wants = null
-	g.person.visible = not g.down
-	g.walker.enter(g.goal if g.down or game.open_at_home(g.goal) else free_near(g.goal if game.here_sim().terrace_of(g.goal) != "" else Vector2i(5, 4) if g.mine == 0 else game.walker.tile, g.id), _home.tile_middle, game.open_at_home)
+	var ground := _ground_of(g)
+	if g.person.get_parent() != ground:
+		g.person.reparent(ground, false)
+	g.person.visible = not g.down or g.above
+	g.walker.enter(g.goal if g.down or is_open(g.goal) else free_near(_way_in(g), g.id), _tiles(ground)[0], _tiles(ground)[1])
+
+
+## Where to look for room for somebody who can't stand where they say they are.
+func _way_in(g: Guest) -> Vector2i:
+	if _ground is Shore:
+		return g.goal if Shore.tile_height(_ground.place, g.goal) > 0.0 else _ground.spot("entry")
+	if game.here_sim().terrace_of(g.goal) != "":
+		return g.goal
+	return Vector2i(5, 4) if g.mine == 0 else game.walker.tile
 
 
 func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
-	if people.has(id) or not is_instance_valid(_home):
+	if people.has(id) or not is_instance_valid(_ground):
 		return
 	var g := Guest.new()
 	g.id = id
 	g.person = PersonModel.new()
 	g.person.build(game.look)
 	g.person.scale = Vector3.ONE * 0.95
-	_home.add_child(g.person)
+	g.person.rig.lod_bias = EASY
+	_ground.add_child(g.person)
 	g.walker = Walker.new(g.person)
 	g.goal = tile
 	g.mine = game.together.my_place()
@@ -224,11 +278,11 @@ func free_near(tile: Vector2i, but := "me") -> Vector2i:
 		for x in range(-r, r + 1):
 			for y in range(-r, r + 1):
 				var t := tile + Vector2i(x, y)
-				if maxi(absi(x), absi(y)) == r and game.open_at_home(t) and not taken.has(t):
+				if maxi(absi(x), absi(y)) == r and is_open(t) and not taken.has(t):
 					ring.append(t)
 		if not ring.is_empty():
 			return ring.pick_random()
-	return free_near(House.down(tile), but) if House.is_up(tile) else tile  # The floor has gone.
+	return free_near(House.down(tile), but) if _ground is Home and House.is_up(tile) else tile  # The floor has gone.
 
 
 func walk(id: String, tile: Vector2i) -> void:
@@ -237,11 +291,19 @@ func walk(id: String, tile: Vector2i) -> void:
 	var g: Guest = people[id]
 	g.goal = tile
 	g.stance = {}
-	if g.place != g.mine:  # Seen once one of us goes to the other.
+	if g.place != g.mine and not g.above:  # Seen once one of us goes to the other.
 		g.wants = null
 		g.walker.tile = tile
 		return
-	g.wants = null if game.can_stand_at_home(tile) else tile
+	if _ground is Shore and not g.above:  # The ground is the same for everybody, but for a way that has opened on one phone only.
+		g.wants = null
+		g.seated = false
+		if can_stand(tile):
+			g.walker.go([tile] as Array[Vector2i], false)
+		else:
+			g.walker.enter(tile, _tiles()[0], _tiles()[1])
+		return
+	g.wants = null if can_stand(tile, _ground_of(g)) else tile
 	if g.wants != null:
 		return
 	g.seated = false
@@ -250,7 +312,7 @@ func walk(id: String, tile: Vector2i) -> void:
 
 ## What stood in their way has gone from this phone, too.
 func _catch_up(g: Guest) -> void:
-	if g.wants == null or not game.can_stand_at_home(g.wants):
+	if g.wants == null or not can_stand(g.wants, _ground_of(g)):
 		return
 	if g.seated:
 		g.walker.tile = g.wants
@@ -269,12 +331,17 @@ func stand(id: String, with: Dictionary) -> void:
 	var at: Variant = with.get("at")
 	var where := Vector3.ZERO
 	if at is Array and at.size() == 3 and at.all(func(n: Variant) -> bool: return (n is float or n is int) and is_finite(n)):
-		where = Vector3(clampf(at[0], -12, 40), clampf(at[1], 0, 20), clampf(at[2], -20, 14))
+		where = Vector3(at[0], at[1], at[2]).clamp(Vector3(-12, 0, -20), Vector3(40, 20, 14)) if people[id].place != Together.BEACH else Vector3(at[0], at[1], at[2]).clamp(Vector3(-12, -2, -60), Vector3(28, 20, 14))
 	elif does in SITS:
 		does = ""
 	var turn: Variant = with.get("r")
 	people[id].stance = {"a": does, "at": where, "r": fposmod(turn, TAU) if (turn is float or turn is int) and is_finite(turn) else 0.0,
 		"eat": with.eat if with.get("eat") is String and Kitchen.dishes().has(with.eat) else ""}
+
+
+## Whether somebody else sits here, or as good as.
+func sits_at(at: Vector3) -> bool:
+	return people.values().any(func(g: Guest) -> bool: return not g.down and g.stance.get("a", "") in SITS and (g.stance.at as Vector3).distance_to(at) < 0.6)
 
 
 func gesture(id: String, what: String) -> void:
@@ -367,22 +434,28 @@ func step(dt: float) -> void:
 	for g: Guest in people.values():
 		if not is_instance_valid(g.person):
 			continue
-		if g.place != g.mine:
+		if g.place != g.mine and not g.above:
 			g.person.visible = false
 			continue
 		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
-		g.person.visible = not g.down and (not House.is_up(g.walker.tile) or _home.houses.shows(g.walker.tile))
+		g.person.visible = (not g.down or g.above) and _shows(g.walker.tile, _ground_of(g))
+	_share()
 	_join_hands()
 	_place_words()
+
+
+func _share() -> void:
+	if is_instance_valid(_ground) and _ground is Shore:
+		_ground.share(people.values().any(func(g: Guest) -> bool: return not g.down))
 
 
 func _hold(g: Guest) -> void:
 	if g.walker.is_walking() or not g.walker._hop.is_empty():
 		return
 	var does: String = g.stance.get("a", "")
-	if does not in SITS and g.walker.tile != g.goal and game.can_stand_at_home(g.goal):
+	if does not in SITS and g.walker.tile != g.goal and can_stand(g.goal, _ground_of(g)):
 		g.seated = false
 		g.walker.go([g.goal] as Array[Vector2i], false)
 		return
@@ -390,7 +463,7 @@ func _hold(g: Guest) -> void:
 		g.walker.tile = g.goal  # Where they get off again, also if this phone never saw them walk there.
 		if not g.seated:
 			g.seated = true
-			g.person.low_roof = game.shore == null and game.here_home().roof_over(g.stance.at, game.here_sim())
+			g.person.low_roof = _ground_of(g) is Home and game.here_home().roof_over(g.stance.at, game.here_sim())
 			g.walker.take_seat(Transform3D(Basis(Vector3.UP, g.stance.r), g.stance.at), does)
 	elif g.seated:
 		g.seated = false
@@ -415,11 +488,12 @@ func _place_words() -> void:
 	var nearest := people.values()
 	nearest.sort_custom(func(a: Guest, b: Guest) -> bool: return _far(a) < _far(b))
 	for g: Guest in nearest:
-		var here := not hidden and not g.down
+		var here := not hidden and not g.down and (_ground is Home or g.person.visible)
 		g.name.text = game.together._start_name(game.together.called(g.id))
 		if game.together.party and game.together.party.is_away(g.id):
 			g.name.text += Friends.say("away_row")
 		_put(g.name, g.person, 1.72, here, 0.0)
+		g.name.self_modulate.a = float(not game.pastimes.is_on() or _is_in_view(g.person))  # With a line out, no names along the edge.
 	# Over all the names, so that nobody's name stands on what somebody else says. The newest lies lowest, by the heads.
 	var said := [[_mine_said, func() -> void: _put(_mine, game.person, 1.75, not hidden and _time < _mine_until, TAIL)]]
 	for g: Guest in nearest:
@@ -427,6 +501,11 @@ func _place_words() -> void:
 	said.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for one: Array in said:
 		one[1].call()
+
+
+func _is_in_view(who: PersonModel) -> bool:
+	var at: Vector3 = who.global_position + Vector3(0, 0.9, 0)
+	return not game.view.is_position_behind(at) and game.hud._root.get_viewport_rect().has_point(game.view.unproject_position(at))
 
 
 ## What was said last always shows.

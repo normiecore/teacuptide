@@ -35,9 +35,9 @@ var _mine_until := 0.0
 # --- What the camera asks -----------------------------------------------------------------------------------------
 
 
-## Whether a picture taken here would have friends in it. Nobody has company at the beach yet.
+## Whether a picture taken here would have friends in it.
 func in_company() -> bool:
-	return visit.party != null and (visit.hosting() or visit.away.on()) and game.shore == null and visit.others().any(_is_here)
+	return visit.party != null and (visit.hosting() or visit.away.on()) and visit.others().any(_is_here)
 
 
 ## Whether somebody is where I am. Those in another room, or left behind in the garden, are in no picture of mine.

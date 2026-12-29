@@ -175,9 +175,6 @@ func use(thing: Dictionary) -> bool:
 
 ## With no bench at home it says so, and opens the satchel where one is, or where one is made.
 func to_the_bench() -> void:
-	if game.together.in_company():
-		game.together.say("company_waits", {}, 5.0)
-		return
 	var bench: Dictionary = game.furniture.sets.craft.flowers.bench()
 	if not bench.is_empty():
 		game.furniture.sets.craft.go_and_make(int(bench.uid), "plate", "")

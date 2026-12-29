@@ -110,16 +110,12 @@ func open_page() -> void:
 		together._home_page = parts[0]
 		hud.open_parts(parts, hud.close)
 	elif not together.away.pal.is_empty():
-		var options := [["Stay a while", hud.close], ["Walk home", together.go_home]]
-		if game.shore:
-			options.push_front(["Back up to the garden", together.away.go_up])
-		elif together.away.has_beach():
-			options.push_front(["Down to the beach", together.away.go_down])
+		var options := _ways() + [["Stay a while", hud.close], ["Walk home", together.go_home]]
 		if together.guests.can_write():
 			options.insert(options.size() - 1, [Friends.say_in("guest_book", "door"), together.guests.ask])
 		hud.open_choice(Friends.say("host_differs", {"name": together.host_name()}) if together.meeting.is_apart_by_version() else Friends.say("visiting_copy", {"host": together.host_name()}), options)
 	elif together.away.on():
-		hud.open_choice(Friends.say("visiting", {"host": together.called(together.party.host)}), [["Stay a while", hud.close]] + ([[Friends.say_in("guest_book", "door"), together.guests.ask]] if together.guests.can_write() else []) + [["Walk home", together.go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
+		hud.open_choice(Friends.say("visiting", {"host": together.called(together.party.host)}), _ways() + [["Stay a while", hud.close]] + ([[Friends.say_in("guest_book", "door"), together.guests.ask]] if together.guests.can_write() else []) + [["Walk home", together.go_home]] + ([["Report a name", report.bind(typed_names(), open_page)]] if not typed_names().is_empty() else []))
 	elif together.party:
 		_wait_page()
 	elif Visits.on():  # One page for friends who are in and friends who are out.
@@ -127,6 +123,13 @@ func open_page() -> void:
 	else:
 		hud.open_parts([hud._line(Friends.say("open"), 19), hud._answer("Open my home", _host_now), hud._answer("Visit a friend", func() -> void: _ask_code("code", Gate.written(together._last_code) if together._last_code != "" else "")),
 			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Close", hud.close, 18)], hud.close)
+
+
+## Up or down the friend's crab.
+func _ways() -> Array:
+	if game.shore:
+		return [["Back up to the garden", together.away.go_up]]
+	return [["Down to the beach", together.away.go_down]] if together.away.has_beach() and not together.away.indoors.on() else []
 
 
 func _host_now() -> void:

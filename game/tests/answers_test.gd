@@ -330,13 +330,13 @@ func leaving() -> void:
 	await until(func() -> bool: return answers("cat").words() == "", "when Dee goes, so do the words")
 	check(answers("dee").words() == "" and not answers("dee")._cloth.visible, "and hers")
 	# The host is down at the beach.
-	phones.cat.main.together.company.people.ann.beach = true
+	phones.cat.main.together.company.people.ann.place = Together.BEACH
 	await says("ben", "Hello!")
 	await offered("cat", "Wave back")
 	answers("cat")._pill = {}
 	answers("cat").offer("ann", "Wave to Fern", func() -> void: pass)
 	check(answers("cat").words() == "", "nobody at the beach can be answered")
-	phones.cat.main.together.company.people.ann.down = false
+	phones.cat.main.together.company.people.ann.place = 0
 	await says("ben", "Hello!")
 	await offered("ann", "Wave back")
 	phones.ann.main.together.goodnight()

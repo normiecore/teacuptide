@@ -87,7 +87,18 @@ func begin() -> void:
 
 
 func _is_along() -> bool:
-	return Fishing.is_along(game.sim) and game.shore != null and not game.together.in_company()
+	return Fishing.is_along(game.sim) and game.shore != null
+
+
+## The part of the island they are in, on the player's own beach or a friend's.
+func _here() -> String:
+	var further: String = game.ashore.walked_in()
+	return further if further != "" else game.shore.place
+
+
+## Whether the beach is laid out. A friend's always is.
+func _is_out() -> bool:
+	return game.together.away.on() or game.ashore.is_dressed()
 
 
 static func _tile(of: Dictionary) -> Vector2i:
@@ -205,7 +216,7 @@ func _netting() -> bool:
 func _watch_water(dt: float) -> void:
 	for i in WATCHERS.size():
 		var w: Dictionary = WATCHERS[i]
-		var here: bool = game.shore != null and game.shore.place == w.place and game.ashore.is_dressed() and game.light_now() == w.get("light", game.light_now())
+		var here: bool = game.shore != null and game.shore.place == w.place and _is_out() and game.light_now() == w.get("light", game.light_now())
 		var is_out: bool = is_instance_valid(_watchers.get(i))
 		if here and not is_out:
 			var one := Animal.make(game.look, w.who)
@@ -253,7 +264,7 @@ func has_pool(pool: Vector3) -> bool:
 	if not _is_along():
 		return false
 	var there := func(s: Dictionary) -> bool: return Vector2(s.at[0] - pool.x, s.at[1] - pool.z).length() < FOUND
-	return _marks.any(func(m: Dictionary) -> bool: return m.spot.has("up") and there.call(m.spot)) or SPOTS.get(game.sim.here(), []).any(func(s: Dictionary) -> bool: return s.has("up") and s.has("secret") and there.call(s))
+	return _marks.any(func(m: Dictionary) -> bool: return m.spot.has("up") and there.call(m.spot)) or SPOTS.get(_here(), []).any(func(s: Dictionary) -> bool: return s.has("up") and s.has("secret") and there.call(s))
 
 
 func tap_ashore(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
@@ -298,7 +309,7 @@ func water_under(origin: Vector3, ray: Vector3) -> Vector3:
 
 ## How high the water stands here, in a pool that lies above the sea. 0 for the sea itself.
 func _raised(p: Vector3) -> float:
-	for s: Dictionary in SPOTS.get(game.sim.here(), []):
+	for s: Dictionary in SPOTS.get(_here(), []):
 		if s.has("up") and Vector2(s.at[0] - p.x, s.at[1] - p.z).length() < FOUND:
 			return s.up
 	return 0.0
@@ -316,7 +327,7 @@ func _any_water(origin: Vector3, ray: Vector3) -> Dictionary:
 		return {}
 	for i: int in SPOTS[place].size():
 		var s: Dictionary = SPOTS[place][i]
-		if s.has("secret") and Vector2(s.at[0] - p.x, s.at[1] - p.z).length() < FOUND:
+		if s.has("secret") and Vector2(s.at[0] - p.x, s.at[1] - p.z).length() < FOUND and not game.together.away.on():  # Found on their own island, or not at all.
 			return _spot(place, i)
 	var here: Vector2i = game.walker.tile
 	var stand := Vector2i(-99, -99)
@@ -693,7 +704,7 @@ func step(dt: float) -> void:
 	_clock += dt
 	_bring_crab(dt)
 	_watch_water(dt)
-	var out: bool = _is_along() and game.ashore.is_dressed()
+	var out: bool = _is_along() and _is_out()
 	if not out:
 		if _root:
 			_root.visible = false
@@ -795,17 +806,31 @@ func _draw_line() -> void:
 		_net.transform = _rod.transform
 		return
 	var hand := into * person.hand(1.0)
-	_rod.transform = Transform3D(Basis(Vector3.UP, _dir) * Basis(Vector3.RIGHT, -_up + 0.17), hand + _way(_dir) * 0.10 + Vector3(0, 0.02, 0))
+	_rod.transform = rod_from(hand, _dir, _up)
 	_line.visible = not _netting()
 	_float.visible = not _netting()
 	if _netting():
 		_hold_net(hand)
 		return
-	var top := _tip()
-	var low := _float.position + Vector3(0, 0.17, 0)
-	var line := top - low
-	if line.length() > 0.01:
-		_line.transform = Transform3D(Basis(Quaternion(Vector3.UP, line.normalized())) * Basis.from_scale(Vector3(0.45, line.length(), 0.45)), low)
+	stretch(_line, _tip(), _float.position + Vector3(0, 0.17, 0))
+
+
+## The rod in somebody's right hand, which way they face and how high it points. A friend's is held the same way: see
+## friends/rods.gd.
+static func rod_from(hand: Vector3, dir: float, up: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, dir) * Basis(Vector3.RIGHT, -up + 0.17), hand + _way(dir) * 0.10 + Vector3(0, 0.02, 0))
+
+
+static func stretch(line: Node3D, top: Vector3, low: Vector3) -> void:
+	var way := top - low
+	if way.length() > 0.01:
+		line.transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())) * Basis.from_scale(Vector3(0.45, way.length(), 0.45)), low)
+
+
+static func net_from(hand: Vector3, to: Vector3) -> Transform3D:
+	var way := (to - hand).normalized()
+	var long := clampf(hand.distance_to(to) / FishingModels.NET, 0.7, 1.5)
+	return Transform3D(Basis.looking_at(-way, Vector3.UP) * Basis.from_scale(Vector3(1, 1, long)), to - way * FishingModels.NET * long)
 
 
 ## With its mouth in the pool, and up again when somebody is wanted out of it.
@@ -815,9 +840,7 @@ func _hold_net(hand: Vector3) -> void:
 		to += Vector3(0, 0.55, 0) * (1.0 - smoothstep(0.3, FLIES, _t) if stage == CASTING else 1.0)
 	elif not game.view.still:
 		to += Vector3(0.05 * sin(_clock * 0.9), 0, 0.04 * sin(_clock * 0.7))
-	var way := (to - hand).normalized()
-	var long := clampf(hand.distance_to(to) / FishingModels.NET, 0.7, 1.5)
-	_net.transform = Transform3D(Basis.looking_at(-way, Vector3.UP) * Basis.from_scale(Vector3(1, 1, long)), to - way * FishingModels.NET * long)
+	_net.transform = net_from(hand, to)
 
 
 ## Hips, chest, right hand, left hand, right foot, left foot. See stones.gd, which has them the same way.
@@ -841,17 +864,22 @@ func _person(dt: float) -> void:
 	person.rotation.y = lerp_angle(person.rotation.y, _dir, 1.0 - exp(-dt * 9.0))
 	var look: Vector3 = _root.transform * (_float.position if stage != HELD else _held_at())
 	person.look_at_point(look, 0.4)
-	if _pose.is_empty():
-		_pose = POSES.stand.duplicate()
+	pose(person, _pose, to, dt)
+
+
+## Brings somebody from how they stand, which is kept in `now`, towards one of POSES.
+static func pose(person: PersonModel, now: Array, to: String, dt: float) -> void:
+	if now.is_empty():
+		now.append_array(POSES.stand)
 	for i in 6:
-		_pose[i] = (_pose[i] as Vector3).lerp(POSES[to][i], 1.0 - exp(-dt * 10.0))
-	person._hips = _pose[0]
-	person._chest = _pose[1]
-	person._nod = -(_pose[1] as Vector3) * 0.6
-	person._hand[1] = _pose[2]
-	person._hand[0] = _pose[3]
-	person._foot[1] = _pose[4]
-	person._foot[0] = _pose[5]
+		now[i] = (now[i] as Vector3).lerp(POSES[to][i], 1.0 - exp(-dt * 10.0))
+	person._hips = now[0]
+	person._chest = now[1]
+	person._nod = -(now[1] as Vector3) * 0.6
+	person._hand[1] = now[2]
+	person._hand[0] = now[3]
+	person._foot[1] = now[4]
+	person._foot[0] = now[5]
 	person._bend()
 	person.rig.show_pose()
 
@@ -921,6 +949,9 @@ func _jump(dt: float) -> void:
 
 ## The crab looks along the coast meanwhile, out of the way, and then comes back.
 func _bring_crab(dt: float) -> void:
+	if game.together.away.on():  # A friend's crab doesn't move for a guest.
+		_crab_back = false
+		return
 	if on:
 		var rate := 0.16 if game.ashore.near <= CRAB_NEAR else 0.5  # Somebody who has only just come down finds it right over them.
 		game.ashore.near = move_toward(game.ashore.near, 0.0, dt * rate)

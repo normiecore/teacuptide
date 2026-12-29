@@ -174,7 +174,10 @@ func case_in_mind_goes_in_close_too() -> void:
 	var pointed: Vector3 = main.showing.last()
 	for i in 30:
 		if one.path.is_empty():
-			main.kin.out._go(one, one.tile + (Vector2i(-2, 0) if one.tile.x >= 4 else Vector2i(2, 0)))
+			# It stands in a new place each time, so one way can be shut by the wheel or by somebody. Then it takes another.
+			for to: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(0, -2), Vector2i(0, 2)]:
+				if main.kin.out._go(one, one.tile + to):
+					break
 		await wait(0.1)
 		if not main.showing.is_on():
 			break
