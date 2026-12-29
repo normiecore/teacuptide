@@ -151,7 +151,7 @@ func _each() -> float:
 	return minf(58.0, (strip_box().size.x - 50.0 - 56.0) / 4.0)
 
 
-## What comes later. The nearest says how many more.
+## What comes next, with a padlock. A touch says how many more.
 func step_box(i: int) -> Rect2:
 	return Rect2(ask_box().position.x - 6.0 - _each() * (_steps_shown() - i), strip_box().position.y, _each() - 3.0, 44.0)
 
@@ -525,11 +525,10 @@ func _draw_strip() -> void:
 			Tray.well(self, tool_box(i), tools[i] == tool)
 			_words(NAMES[tools[i]], tool_box(i), 16)
 		for i in _steps_shown():
-			var at := Vector2(step_box(i).get_center().x, box.position.y + 16.0)
-			draw_step(self, steps[i].id, at, Color(NIGHT, 0.85))
-			if i == 0:
-				var points := clampi(Paper.pt(13), LEAST, 14)
-				draw_string(_font, Vector2(at.x - 27.0, box.end.y - 1.0), "%d more" % maxi(1, int(steps[i].opens) - total), HORIZONTAL_ALIGNMENT_CENTER, 54, points, Color(CREAM, 0.9))
+			var shut := step_box(i)
+			Tray.well(self, shut, false, false, 0.45)
+			draw_step(self, steps[i].id, shut.get_center() + Vector2(-4.0, 0.0), Color(CREAM, 0.40))
+			BenchTray.lock(self, Vector2(shut.end.x - 11.0, shut.position.y + 13.0))
 	Tray.well(self, ask_box())
 	draw_string(_font, Vector2(ask_box().position.x, ask_box().get_center().y + 8.0), "?", HORIZONTAL_ALIGNMENT_CENTER, 44, 24, CREAM)
 
@@ -561,7 +560,7 @@ func _words(text: String, box: Rect2, large: int, how := HORIZONTAL_ALIGNMENT_CE
 	draw_string(_font, Vector2(box.position.x, box.get_center().y + points * 0.32), text, how, box.size.x, points, CREAM)
 
 
-## The shape of something that comes later.
+## A sign for something that comes later.
 static func draw_step(on: CanvasItem, id: String, at: Vector2, color: Color) -> void:
 	match id:
 		Arranging.GREEN:  # A fern.

@@ -44,9 +44,9 @@ func case_a_vase_is_called_one() -> void:
 	var page: Potting = craft().potting
 	page.make("pot")
 	await wait(1.5)
-	check(page.name_of("pot") == "A pot" and Pottery.becomes(page.clay()) == "clay_pot", "wide enough for a plant, it is a pot")
+	check(page.name_of("pot") == "Pot" and Pottery.becomes(page.clay()) == "clay_pot", "wide enough for a plant, it is a pot")
 	page.rings = Pottery.settle(craft().Models.SOME_VASE.rings)
-	check(page.name_of("pot") == "A vase" and Pottery.becomes(page.clay()) == "clay_vase", "with a narrow neck it is a vase, and called one before it is kept")
+	check(page.name_of("pot") == "Vase" and Pottery.becomes(page.clay()) == "clay_vase", "with a narrow neck it is a vase, and called one before it is kept")
 	page.done.emit()
 	await wait(1.0)
 

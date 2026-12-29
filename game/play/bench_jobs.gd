@@ -20,7 +20,6 @@ const ACROSS := 5  ## So many in a row. A kind is never cut in two, and no kind 
 const GAP := 6.0
 const APART := 14.0  ## Between two kinds.
 const SLIP := 12.0
-const PICTURE := 46.0
 
 var ids := []
 var shadow := ""  ## One that can't be done yet. It lies there as a shadow, and a touch says what opens it.
@@ -76,7 +75,7 @@ func _heading() -> float:
 
 
 func _high() -> float:
-	return PICTURE + Paper.pt(15) + 10.0
+	return BenchTray.tile_high()
 
 
 ## Where one of them lies, or nothing if it isn't here.
@@ -198,8 +197,4 @@ func _draw_one(job: String) -> void:
 	if there.end.x < 0.0 or there.position.x > size.x:
 		return
 	var shut := job == shadow
-	Tray.well(self, there, false, _down and _on == job and _slid < SLIP, 0.45 if shut else 1.0)
-	var shown: Texture2D = picture.call(job)
-	if shown:
-		draw_texture_rect(shown, Rect2(there.get_center().x - PICTURE * 0.5, there.position.y + 3.0, PICTURE, PICTURE), false, Color(0.02, 0.09, 0.12, 0.75) if shut else Color.WHITE)
-	BenchTray.word(self, name_of(job), Rect2(there.position.x, there.position.y + PICTURE + 3.0, there.size.x, there.size.y - PICTURE - 5.0), 15, Color(Tray.RIM, 0.62) if shut else Tray.RIM)
+	BenchTray.tile(self, there, picture.call(job), name_of(job), _down and _on == job and _slid < SLIP, shut)
