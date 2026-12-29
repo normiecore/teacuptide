@@ -18,6 +18,7 @@ func says(who: String, text: String) -> void:
 
 func one_inside() -> void:
 	for who: String in ["ann", "ben"]:
+		phones[who].main.together.chat.agree()
 		phones[who].main.together.chat.turn(true)
 	await go_in("ann")
 	await until(func() -> bool: return phones.ben.main.together.chat.readers() == ["ann"], "Ann still reads him from her cottage")

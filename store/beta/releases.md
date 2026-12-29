@@ -21,8 +21,10 @@ New
 - Small crabs who know you help with watering and fetching.
 - There's a shop to find, and something new at the Green Pool.
 - Once you've added a friend, look out for a radio. It lets you write to each other from your own homes.
+- Visits with friends have moved from Apple's Game Center to a new server of ours, so that friends with Android phones can join in later. Your friends stay as they are. To be together while you're both playing, you both need this version, and to touch Okay on the page about it.
 
 Changed
+- Before you write to friends, there's a short page of rules to agree to.
 - At home, hold a finger on bare ground to plant, place or make something right there.
 - Most of the story goes on as soon as you've done what's needed. Lie down to sleep until morning.
 - Many small faults are put right, a lot of them from your notes.

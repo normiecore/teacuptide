@@ -645,6 +645,9 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 		if friends.has(key) and not friends[key] is bool:  # Off, until they turn it on again.
 			said.append("friends." + key)
 			friends.erase(key)
+	if friends.has("agreed") and not (friends.agreed is int or friends.agreed is float):
+		said.append("friends.agreed")
+		friends.erase("agreed")
 	if friends.has("unread") and not friends.unread is Array:
 		said.append("friends.unread")
 		friends.erase("unread")

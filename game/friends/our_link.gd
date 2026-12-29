@@ -2,7 +2,7 @@ class_name OurLink
 extends Node
 ## Our own server in the same words as Apple's (native/apple_link/apple.m), so that an iPhone and an Android phone can meet
 ## and leave things for each other. friends/apple.gd asks this one when `shellbound/friends_server` in project.godot holds an
-## address. With "" there, as it is for players now, nothing in this file is ever made.
+## address. With "" there, or on a computer, nothing in this file is ever made.
 ##
 ## asks:    start | code {room} | stop_looking | send {to, sure, text} | leave | publish {id, text} | visit {id} | unpublish {id}
 ##          ring {id, to, n}
@@ -44,10 +44,11 @@ const NOT_YOURS := 10  ## As CloudKit counts, because friends/letters.gd does.
 const NOT_THERE := 11
 const NO_ANSWER := 1
 
+static var on_phone := false  ## Said by friends/apple.gd. A computer, and every test on one, stays away from the real server.
 static var ahead := 0.0  ## Seconds a test has let pass at once.
 
 var address := ""
-var who: Callable  ## func() -> {key, name}, or {} while no home is open. Asked each time, because another home may have been opened.
+var who: Callable  ## func() -> {key, name}, or {} while no home is open, or nobody there has been told of our server. Asked each time, because another home may have been opened.
 var threads := true  ## Off in a test that plays both ends.
 var per_second := PER_SECOND  ## A test that hurries has more.
 var apart := APART  ## And less.
@@ -79,8 +80,8 @@ static func is_address(text: String) -> bool:
 
 
 static func is_on() -> bool:
-	var at: String = str(ProjectSettings.get_setting_with_override("shellbound/friends_server"))
-	return is_address(at)
+	var at: String = ProjectSettings.get_setting("shellbound/friends_server", "")
+	return is_address(at) and (on_phone or not at.begins_with("https://"))
 
 
 static func note_name(id: String) -> String:

@@ -26,9 +26,7 @@ home_backup=false
 friends=true
 visits=true
 chat=true
-; Our own server for friends: off for players. On in the trial app for one phone (scripts/export-android.sh), until it has worked between an iPhone and an Android phone.
-friends_server=""
-friends_server.trial="https://friends.teacuptide.com"
+friends_server="https://friends.teacuptide.com"
 ; Never draws less sharply or 30 times a second by itself, to see what a phone can do. scripts/export-android.sh trial
 full_picture=false
 full_picture.trial=true

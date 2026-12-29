@@ -5,7 +5,7 @@ extends Node
 ##
 ## An Android phone answers in the same words, as far as it can (`AndroidLink`). Where `shellbound/friends_server` in
 ## project.godot holds the address of our own server, that carries what goes between friends, in the same words again
-## (our_link.gd), and Game Center and iCloud do the rest. It is "" for players, and then nothing here is different.
+## (our_link.gd), and Game Center and iCloud do the rest. With "" there, nothing here is different.
 ##
 ## An iPhone that uses our server keeps its notes in iCloud as well, so that friends with an older build still find them and
 ## are found. What was left in either place is read, and a note counts as kept only when it lies in both.
@@ -33,8 +33,10 @@ func _init() -> void:
 		_is_apple = true
 	elif Engine.has_singleton("AndroidLink"):
 		_link = Engine.get_singleton("AndroidLink")
-	var address: String = str(ProjectSettings.get_setting_with_override("shellbound/friends_server"))  # In steps on purpose, as below.
-	if OurLink.is_address(address):
+	if _link:
+		OurLink.on_phone = true
+	var address: String = ProjectSettings.get_setting("shellbound/friends_server", "")  # In steps on purpose, as below.
+	if OurLink.is_on():
 		ours = OurLink.new(address)
 		ours.who = func() -> Dictionary: return _who() if _is_served() else {}
 		ours.happened.connect(_hear_ours)
@@ -72,7 +74,7 @@ func ask(what: String, with := {}) -> bool:
 	if ours and what == "invite":
 		return false
 	if ours and _is_apple:
-		if (IN_BOTH.has(what) or what == "ring") and not _is_served():  # As before there was a server, until they have said yes.
+		if (IN_BOTH.has(what) or what == "ring") and not _is_served():  # As before there was a server, until they have been told of it.
 			return _link.call("ask", what, JSON.stringify(with))
 		if IN_BOTH.has(what):
 			return _ask_both(what, with)

@@ -89,6 +89,10 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
       exit 1
     fi
     echo "ok      the game understands the lock the iPhone made"
+    if grep -q '^friends_server="http' game/project.godot && ! grep -aq "Our server for friends: yes" "$log"; then
+      echo "::error::The finished app does not use our server for friends"
+      exit 1
+    fi
     # An invitation's link, while the game runs and when it has to start for it. iOS asks first, so the yes is given here.
     xcrun simctl spawn "$phone" defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->teacuptide" -string "$id" || true
     # Now and then the simulator itself stops answering here: no program in it writes to the log any more and it refuses the

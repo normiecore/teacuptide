@@ -14,7 +14,7 @@ func _initialize() -> void:
 	if begun >= PLAYS.size():
 		begun = 0
 	FileAccess.open(DONE, FileAccess.WRITE).store_string(str(begun + 1))
-	OS.set_environment("OUR_SERVER", str(ProjectSettings.get_setting_with_override("shellbound/friends_server")))
+	OS.set_environment("OUR_SERVER", str(ProjectSettings.get_setting("shellbound/friends_server")))
 	print("On this phone: %s, %s, locks %s" % [PLAYS[begun], OS.get_environment("OUR_SERVER"), Engine.has_singleton("AndroidLink")])
 	set_script.call_deferred(load("res://tests/%s.gd" % PLAYS[begun]))
 	call_deferred("_initialize")

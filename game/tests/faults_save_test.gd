@@ -569,7 +569,7 @@ func _lived_in() -> Dictionary:
 	h.folk.aboard = [{"id": ride, "who": Folk.rides()[ride].who, "walks": 1, "visit": 80}]
 	h.neighbours = {"norris": {"told": {"met": now - 9000.0, "wants": now - 100.0}, "days": 3, "last_day": "2026-12-20", "choice": {"later": "a"}, "at": "", "said": {"a": 2}, "did": {"later": [now - 50.0]}}}
 	h.friends.seen = ["norris", "little_one"]
-	h.friends.merge({"writes": true, "airs": true, "served": true, "unread": ["0123456789abcdef"]}, true)
+	h.friends.merge({"writes": true, "agreed": 1, "airs": true, "served": true, "unread": ["0123456789abcdef"]}, true)
 	var page := GuestBook.begin(rules, "n_fern", "moss", now - 90000.0)
 	GuestBook.did(rules, page, "water")
 	GuestBook.write(rules, page, {"n": 77, "s": "shell", "l": GuestBook.lines()[0][0]})

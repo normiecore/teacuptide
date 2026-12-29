@@ -2,7 +2,6 @@
 # Makes the Android app, build/android/teacup-tide.apk. Runs on Linux or macOS, on GitHub's machines and in cloud sessions.
 #   scripts/export-android.sh [build number shown in the game]
 # TRIAL=1        the app for trying the game on one phone: it never lowers the picture by itself (shellbound/full_picture),
-#                it finds friends by way of our own server (shellbound/friends_server),
 #                and has an ID of its own, so that it can lie beside the one from Google Play, whose key is another.
 # PLAYS=1        with TRIAL=1: in place of the game, plays a visit and the radio by itself (game/tests/on_phone.gd).
 # ANDROID_CPU=x86_64   for an emulator on a computer. Phones need arm64-v8a, which is the usual.

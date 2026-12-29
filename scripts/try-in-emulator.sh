@@ -49,6 +49,8 @@ sleep 10
 seen touched
 in_front || fail "The game is not in front"
 echo "ok      it is still there a minute later"
+grep -q "Our server for friends: yes" "$work/log.txt" || fail "The game doesn't reach for friends by way of our server"
+echo "ok      friends are found by way of our server"
 
 adb shell input keyevent KEYCODE_BACK
 sleep 8
