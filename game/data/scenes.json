@@ -168,7 +168,7 @@
    {"puts": "du_leaves"},
    {"wait": 2.0}
   ]},
-  {"id": "ls_chair", "place": "long_sand", "on": "ashore", "after": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}], "with": ["holiday", "doris"], "steps": [
+  {"id": "ls_chair", "place": "long_sand", "on": "ashore", "after": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}, {"not": [{"seen": "deck_up"}]}], "with": ["holiday", "doris"], "steps": [
    {"who": "holiday", "does": "sit", "for": 60.0, "meanwhile": true},
    {"who": "doris", "goes": [[9, 9]], "pace": 1.8},
    {"who": "doris", "looks": [9, 10], "for": 1.0},
@@ -182,7 +182,7 @@
    {"wait": 1.0},
    {"who": "holiday", "says": "I'll give it a minute."}
   ]},
-  {"id": "ls_bun", "place": "long_sand", "on": "ashore", "after": [{"met": "baker"}, {"met": "holiday"}, {"met": "bartle"}, {"not": [{"favour": "f_bun"}]}], "with": ["baker", "holiday"], "steps": [
+  {"id": "ls_bun", "place": "long_sand", "on": "ashore", "after": [{"met": "baker"}, {"met": "holiday"}, {"met": "bartle"}, {"not": [{"favour": "f_bun"}]}, {"not": [{"seen": "deck_up"}]}], "with": ["baker", "holiday"], "steps": [
    {"who": "baker", "looks": "holiday", "for": 6.0},
    {"who": "baker", "says": "I made six. That's five gone, and this one."},
    {"who": "holiday", "looks": "baker", "for": 8.0},

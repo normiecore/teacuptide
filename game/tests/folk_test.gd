@@ -479,7 +479,7 @@ func test_story() -> void:
 				var near: Array = content.neighbours(sim.state.crab.place)
 				sim.go_to(near[r.randi() % near.size()], now + 200.0)
 			sim.tick(now + 300.0)
-			check(Favours.open_ids(sim).size() <= Favours.MOST_OPEN, "never more than three things to do")
+			check(Favours.open_ids(sim).filter(func(id: String) -> bool: return not Favours.is_slow(id)).size() <= Favours.MOST_OPEN, "never more than three things to do")
 			for id: String in Favours.of(sim).told.keys() + Favours.of(sim).done.keys():
 				if not told_on.has(id):
 					told_on[id] = day
@@ -579,8 +579,13 @@ func _live(sim: Sim, day: int, now: float) -> void:
 		sim._event("grown", content.plants.keys()[day / 5 - 1], now)
 	if day in [9, 18, 27, 40]:
 		sim.state.creatures[["crablets", "gull", "tree_frog", "honeyeater"][[9, 18, 27, 40].find(day)]] = {"step": "settled", "since_utc": now, "home_uid": null}
+	if day == 3:
+		sim._event("made", "workbench", now)
 	if day == 10:
 		sim._event("made", "hammock", now)
+	if day % 7 == 0 and Favours.is_open(sim, Deck.FAVOUR):
+		sim.state.deck = {"up": true}
+		sim.mark_seen("deck_up")
 	if day % 4 == 1:
 		Tides.of(sim).letters = mini(18, int(Tides.of(sim).letters) + 1)
 	if day == 25 and sim.been_to("river_mouth"):

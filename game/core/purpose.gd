@@ -8,7 +8,7 @@ extends RefCounted
 const KINDS := {
 	"bathroom": ["bath_tub", "washstand"],
 	"bedroom": ["bed", "bed_roll", "canopy_bed", "hammock"],
-	"living_room": ["sofa", "armchair", "rocking_chair"],
+	"living_room": ["sofa", "armchair", "rocking_chair", "button_couch"],
 	"kitchen": ["stove", "bread_oven", "kitchen_counter", "pantry"],
 }
 const LONGER := 4.0  ## How many times as long the warmth lasts.

@@ -90,5 +90,5 @@ func by_touch(ids: Array) -> void:
 	main.view.recentre()
 	await wait(1.6)
 	main.hud.hush()
-	await tap_at(on_screen(main.shore.global_transform * Vector3(20.2, 0.24, 5.3)))
+	await tap_at(on_screen(main.shore.global_transform * Vector3(14.2, 0.24, 5.3)))
 	await until(func() -> bool: return main.person.action == "pick", "a touch on a far pool puts a hand in it", 10.0)
