@@ -54,7 +54,7 @@
    "enough": ["I mustn't chat. It all comes out through the top.", "Go on. I've scales to do.", "That's my last note for now."]
   },
   "mapmaker": {
-   "name": "Fitch the mapmaker", "roams": ["long_sand", "grass_shoulder", "river_mouth"], "after": [{"any": [{"visits": 9}, {"days": 28}]}],
+   "name": "Fitch the mapmaker", "roams": ["long_sand", "grass_shoulder", "river_mouth"], "after": [{"any": [{"at": "grass_shoulder"}, {"visits": 9}, {"days": 28}]}],
    "first": ["Hold still. No, not you. The headland.", "I'd just finished the coast, and some of it got up."],
    "enough": ["Now shoo. You're standing on the scale.", "I'll put you down as 'person, moving'.", "Back to it. The tide keeps rubbing things out."]
   },
@@ -69,7 +69,7 @@
    "enough": ["I'll stop. I could go on, and I have.", "Off you go. Things to look at.", "It wants turning round now. The pot, I mean."]
   },
   "holiday": {
-   "name": "Mr Dace, on holiday", "roams": ["long_sand", "grass_shoulder"], "after": [{"any": [{"visits": 7}, {"days": 21}]}],
+   "name": "Mr Dace, on holiday", "roams": ["long_sand", "grass_shoulder"], "after": [{"any": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}, {"visits": 7}, {"days": 21}]}],
    "first": ["Is this spot taken? It's all right, I've brought a chair.", "I'm on my holidays. I forget since when."],
    "enough": ["I'll get back to it. It's not going to do itself. That's the beauty of it.", "Lovely. Now I'm going to look at that bit there.", "Don't let me keep you. I'm not keeping anybody."]
   },

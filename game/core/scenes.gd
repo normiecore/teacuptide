@@ -7,13 +7,16 @@ extends RefCounted
 ##
 ## `on` is what sets it off:
 ##   "ashore"                     stepping onto that beach, or into a place further in, or home if `place` is "home"
-##   "built", "terrace", "part"…  any kind that Sim.happened tells of, with `what` for which one: a building that is finished, an
+##   "made", "terrace", "part"…   any kind that Sim.happened tells of, with `what` for which one: a building that is finished, an
 ##                                area that opens. It then waits until the player is at `place`, also over days and restarts.
 ## `after` is in the language of core/deeds.gd, and `with` is who has to be there. Nobody is sent for: a scene waits until its
 ## people happen to be together.
 ##
 ## A scene adds nothing to the list of quests. It ends beside somebody who needs something, and the quest begins when the
 ## player touches them (Favours.ask), or whatever else calls that.
+##
+## `things` is what it leaves lying about: {"id", "what", "at", "yaw", "about", "after"}, there for as long as `after` holds. play/scenes.gd
+## draws them, and a step can put one out sooner. A scene's `finds` are those that lie there from the landing on, in place of what lay there.
 ##
 ## Nothing new is saved for it. A scene that has been seen is "scene:ID" among the steps, so other words can wait for it with
 ## {"seen": "scene:ID"}, and one that was set off and not yet seen is "due:ID".
@@ -49,12 +52,36 @@ static func next(sim: Sim, place: String, is_there: Callable) -> Dictionary:
 	return {}
 
 
+## The people who are only passing and could be together in a scene the player hasn't seen, out of those who can be here today.
+static func brings(sim: Sim, place: String, can: Array) -> Array:
+	for s: Dictionary in all():
+		if s.place != place or is_seen(sim, s.id) or not Deeds.met(sim, s.get("after", [])):
+			continue
+		var who: Array = s.with.filter(func(id: String) -> bool: return Folk.people().has(id) and Folk.usual_place(sim, id) != place)
+		if not who.is_empty() and who.all(func(id: String) -> bool: return id in can):
+			return who
+	return []
+
+
 ## Word of somebody ashore for a player who has been busy at home, or {}. It is told once, and never says they were missed.
 static func news(sim: Sim) -> Dictionary:
 	for n: Dictionary in data.news:
 		if not is_seen(sim, n.id) and Deeds.met(sim, n.after):
 			return n
 	return {}
+
+
+## What lies about there, left by scenes.
+static func things(sim: Sim, place: String) -> Array:
+	return data.things.get(place, []).filter(func(t: Dictionary) -> bool: return Deeds.met(sim, t.after))
+
+
+## What the player finds changed on coming back, before the scene about it has begun: its `finds`.
+static func finds(sim: Sim, place: String) -> Array:
+	for s: Dictionary in all():
+		if s.has("finds") and s.place == place and not is_seen(sim, s.id) and Deeds.met(sim, s.get("after", [])):
+			return s.finds
+	return []
 
 
 ## Those who are only there to be looked at, such as a queue of penguins: [{id, model, kind, at, yaw, has, about}]. Each

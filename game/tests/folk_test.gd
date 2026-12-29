@@ -472,6 +472,9 @@ func test_story() -> void:
 			if not sim.is_walking() and r.randf() < 0.9 and sim.go_ashore(now):
 				var place: String = sim.state.crab.place
 				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place) + (["olive"] if place == "river_mouth" and sim.been_to("green_pool") else [])
+				var scene := Scenes.next(sim, place, func(_who: String) -> bool: return true)  # Which has brought its people, and plays once.
+				if not scene.is_empty():
+					Scenes.saw(sim, scene.id)
 				for who: String in there:
 					if who == "olive" or r.randf() < 0.8:
 						var with: Array = Folk._others_in(Folk._moment_for(sim, who, Folk._around("beach", place)))
