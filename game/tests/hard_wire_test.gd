@@ -234,11 +234,14 @@ func busy() -> void:
 	check(company("cat").hands.is_empty(), "and nobody holds on")
 	rough_line(1.0, 0.0, 1.0, 0.6)
 	take_hand("ben", "ann")  # And now just as she leaves for the beach.
-	t("ann")._was_down = true
-	t("ann").party.tell("down", {"on": true})
+	t("ann").party.tell("down", {"on": true, "in": 0})
 	company("ann").let_go("me")
-	await settle("after a hand taken too late")
-	check(company("ann").hands.is_empty(), "a hand taken too late is let go")
+	await settle("after a hand taken on the way down")
+	check(company("ann").partner("me") == "ben" and company("ben").partner("me") == "ann", "a hand taken while she is on her way still holds, and he can come along")
+	t("ann").party.tell("down", {"on": false, "in": 0})
+	t("ben")._let_go()
+	await settle("after she turned back, and he let go")
+	check(company("ann").hands.is_empty(), "and then nobody holds on")
 	phones.dan.main.walker.stop()
 	t("ann")._set_site({})
 	t("ann").party.tell("site", {})

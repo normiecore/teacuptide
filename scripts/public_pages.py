@@ -101,8 +101,8 @@ ON = """<link rel="canonical" href="{to}">
 def switches():
     text = (GAME / "project.godot").read_text()
     on = {k: f"\n{k}=true" in text for k in ("friends", "visits", "chat")}
-    # Settings > Homes is on every iPhone, whether or not copies are on from the start. The testers' pages are not in the store.
-    return {**on, "no_visits": not on["visits"], "visits_no_chat": on["visits"] and not on["chat"], "visits_chat": on["visits"] and on["chat"], "homes": True, "testing": False}
+    # Settings > Homes is on every iPhone, whether or not copies are on from the start. The testers' pages are not in the store, but testers read this policy too.
+    return {**on, "no_visits": not on["visits"], "visits_no_chat": on["visits"] and not on["chat"], "visits_chat": on["visits"] and on["chat"], "homes": True, "testing": True}
 
 
 def words(text):

@@ -596,6 +596,7 @@ func _process(dt: float) -> void:
 	if together.away.on():
 		sea_lumps.set_aside()
 		together.away.step(dt)
+		together.lent.work(dt)
 		return
 	if rooms.on():
 		sea_lumps.set_aside()
@@ -1026,6 +1027,26 @@ func _lamps() -> Array[Vector4]:
 	if pastimes.now and pastimes.now.hour() >= 0.0:
 		return pastimes.now.lamps()
 	var out := home.lamps()
+	out.append_array(shore_lamps(sim))
+	out.append_array(pastimes.named("sailing").lights())
+	pastimes.named("hearth").flicker(out)
+	var glow := Vector3.ZERO
+	if sim.state.choices.get("c_lamp") == "dark":
+		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)
+		glow = Vector3(river.x, river.z, 1.0)
+	if stories.sea_glow != Vector3.ZERO:
+		glow = stories.sea_glow
+	elif tides.sea_glow != Vector3.ZERO:
+		glow = tides.sea_glow
+	if pastimes.named("sailing").sea_glow != Vector3.ZERO:
+		glow = pastimes.named("sailing").sea_glow
+	look.water.set_shader_parameter("glow_at", glow)
+	return out
+
+
+## What burns on the beach, in this home or in the friend's they are at.
+func shore_lamps(sim: Sim) -> Array[Vector4]:
+	var out: Array[Vector4] = []
 	if shore and shore.place == "river_mouth" and sim.state.choices.get("c_lamp") == "lit":
 		var p := shore.transform * shore.lamp_position()
 		out.append(Vector4(p.x, p.y, p.z, 1.6))
@@ -1044,19 +1065,6 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":
 		out.append_array(shore.lamps())
-	out.append_array(pastimes.named("sailing").lights())
-	pastimes.named("hearth").flicker(out)
-	var glow := Vector3.ZERO
-	if sim.state.choices.get("c_lamp") == "dark":
-		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)
-		glow = Vector3(river.x, river.z, 1.0)
-	if stories.sea_glow != Vector3.ZERO:
-		glow = stories.sea_glow
-	elif tides.sea_glow != Vector3.ZERO:
-		glow = tides.sea_glow
-	if pastimes.named("sailing").sea_glow != Vector3.ZERO:
-		glow = pastimes.named("sailing").sea_glow
-	look.water.set_shader_parameter("glow_at", glow)
 	return out
 
 
@@ -1408,7 +1416,7 @@ func _tap(at: Vector2) -> void:
 		return
 	if beckon.tap(at):
 		return
-	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
+	if mode in [Mode.HOME, Mode.SHORE, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)

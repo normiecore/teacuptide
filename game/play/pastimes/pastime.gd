@@ -136,7 +136,7 @@ func leave() -> void:
 ## Whether it can begin now that they have walked up to it on this beach. Words may have opened on the way, or a small crab
 ## come out, and those come first.
 func may_begin(shore: Shore) -> bool:
-	return shore != null and game.shore == shore and game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.crabs.busy()
+	return shore != null and game.shore == shore and (game.mode == game.Mode.SHORE or game.mode == game.Mode.VISITING and id in Pastimes.AT_A_FRIENDS) and not game.hud.is_open() and not game.crabs.busy()
 
 
 ## Walk up to it on this beach, and begin.
