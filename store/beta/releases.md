@@ -23,6 +23,7 @@ page is not about it.
 - More ground opens by going to new beaches, and you pick which side grows. Build has it under Ground.
 - Garden beds in five shapes, with two plants to a square.
 - You can paint the crab's shell once your garden has three pieces of ground. It's in Build, under Ground.
+- Once you know the island well, keep an eye on the water off Long Sand.
 - Small crabs that know you help with watering and fetching, and get better with practice.
 - The old posts on Long Sand can be a wood rack again. Mr Dace wants somewhere dry for his chair.
 - Doris has opened a shop. Bring her shells, reeds, or anything else you have too much of.
