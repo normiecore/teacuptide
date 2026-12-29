@@ -13,10 +13,10 @@ func play() -> void:
 	sim.mark_seen(Moving.FOUND)
 	await wait(1.0)
 	check(main.new_shell.empty != null and main.new_shell.empty.visible, "the empty shell lies off the beach")
-	for at: Array in [["table", Vector2i(2, 2)], ["pot", Vector2i(4, 1)], ["shell_lamp", Vector2i(5, 3)], ["stool", Vector2i(1, 1)], ["pot", Vector2i(3, -2)]]:
+	for at: Array in [["table", Vector2i(2, 2)], ["pot", Vector2i(4, 1)], ["shell_lamp", Vector2i(5, 3)], ["stool", Vector2i(1, 1)], ["pot", Vector2i(5, 1)]]:
 		put(at[0], at[1])
 	plant("sunflower", Vector2i(4, 3))
-	plant("agapanthus", Vector2i(2, -3))
+	plant("sea_daisy", Vector2i(1, 4))
 	sim.state.people.nell = {"talks": 1}
 	main.home.refresh()
 	await looked_at()
@@ -92,14 +92,14 @@ func moved_in() -> void:
 func cut_short() -> void:
 	sim.state.shell = Shell.fresh()
 	sim.state.home.terraces = Shell.FIRST.keys()
-	main._build_home()
+	main.home.refresh()
 	main.moving_day.begin()
-	await wait(3.0)
+	await by_then(func() -> bool: return main.moving_day.on and main.mode == main.Mode.HOME, 20.0)
 	check(main.moving_day.on, "another time")
 	var hidden: Array = main.moving_day._left.keys()
 	main.build.open()
 	await wait(0.6)
-	check(not main.moving_day.on and hidden.all(func(uid: int) -> bool: return main.home.things[uid].visible), "building puts all of it there")
+	check(not main.moving_day.on and hidden.all(func(uid: int) -> bool: return main.home.things[uid].visible), "building puts all of it there: %s, %s" % [main.moving_day.on, hidden.filter(func(uid: int) -> bool: return not main.home.things[uid].visible).map(func(uid: int) -> String: return sim.by_uid(uid).id)])
 	main.build.close()
 
 

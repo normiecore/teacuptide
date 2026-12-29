@@ -69,7 +69,6 @@ func _move() -> void:
 	game.save_file.keep_before_moving()
 	if not Moving.move(game.sim, game.clock.now()):
 		return
-	game._build_home()
 	game.new_shell.anew()
 	game.home.refresh()
 	game.save()
