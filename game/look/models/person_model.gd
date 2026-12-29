@@ -40,6 +40,7 @@ var burden := 0.0  ## How much they have to carry, up to 1. They lean into it.
 var pack := ""  ## What they carry on their back (PackModels), or "". dress() puts it on. It comes off while they sit or lie.
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
+var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", in the person's own space: left, then right.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
 var talking := 0.0  ## Seconds left of saying something.
 var looks := {}  ## Skin, hair and face, see HeadModels.
@@ -542,6 +543,10 @@ func _do(_dt: float) -> void:
 			var k := smoothstep(0.0, 0.5, _doing_for)
 			_hands(Vector3(-0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k), Vector3(0.12, 0.72 + 0.06 * k, 0.33 + 0.09 * k))
 			_chest_to.x = 0.10 * k
+		"paddle":
+			if grip.size() == 2:
+				_hands(grip[0], grip[1])
+				_pole_to = [Vector3(-1, -0.35, -0.3), Vector3(1, -0.35, -0.3)]
 		"take":
 			var k := smoothstep(0.0, 0.5, _doing_for) * (1.0 - smoothstep(0.9, 1.5, _doing_for))
 			_hands(Vector3(-0.12, 0.70 + 0.08 * k, 0.33 + 0.09 * k), Vector3(0.12, 0.70 + 0.08 * k, 0.33 + 0.09 * k))

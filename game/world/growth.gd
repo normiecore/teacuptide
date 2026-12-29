@@ -294,53 +294,6 @@ static func islet_tops(look: Look) -> MeshInstance3D:
 	return _node(m, look)
 
 
-## The stream from high in the valley, over a fall of its own, down to the pool. The same water as in the pool.
-static func stream(look: Look) -> MeshInstance3D:
-	var way := [[-23.6, 0.1], [-27.0, 0.4], [-34.0, 2.6], [-42.0, 1.2], [-50.0, -0.6], [-54.0, -0.4], [-62.0, -3.5], [-74.0, -1.0], [-88.0, 4.0]]
-	var points := PackedVector3Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
-	var z := -23.6
-	var landing := Island.landing("river_mouth")
-	var last := 0.0
-	while z > -86.0:
-		var k := 0
-		while k < way.size() - 2 and z < way[k + 1][0]:
-			k += 1
-		var x := lerpf(way[k][1], way[k + 1][1], (way[k][0] - z) / (way[k][0] - way[k + 1][0]))
-		var here := landing * Vector3(x, 0, z)
-		var y := Island.ground(here.x, here.z)
-		var falls := clampf((y - last) * 1.2 - 0.25, 0.0, 1.0) if last > 0.0 else 0.4
-		last = y
-		for i in 5:
-			var u := i / 2.0 - 1.0
-			var p := Vector3(x + u * (1.15 + 0.25 * sin(z * 0.9) + 0.5 * falls), 0, z)
-			p.y = y + 0.18 + 0.15 * falls
-			points.append(p)
-			colors.append(Color(absf(u), falls, 0.2 + 0.35 * falls))
-		if points.size() > 5:
-			var b := points.size() - 10
-			for i in 4:
-				indices.append_array([b + i, b + i + 1, b + i + 5, b + i + 1, b + i + 6, b + i + 5])
-		z -= 0.5 if z < -48.0 and z > -55.0 else 1.0
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var node := MeshInstance3D.new()
-	node.name = "stream"
-	node.transform = landing
-	node.mesh = mesh
-	node.material_override = ShaderMaterial.new()
-	node.material_override.shader = load("res://look/shaders/pool.gdshader")
-	node.material_override.set_shader_parameter("waves", look.waves)
-	look.set_far(node)
-	return node
-
-
 static func _node(m: MeshKit, look: Look) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = m.mesh()
