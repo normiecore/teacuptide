@@ -164,4 +164,4 @@ def _named(k):
 
 
 for _k in BEDS: globals()["shell_two_%d" % _k] = _named(_k)
-FAR = {"shell_two_%s" % k: (.5, .05, 260) for k in ["body", *BEDS]}  # It is the whole picture, and seen whole only from afar.
+FAR = {"shell_two_%s" % k: (.5, .14, 260) for k in ["body", *BEDS]}  # It is the whole picture, and seen whole only from afar.

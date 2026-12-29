@@ -76,5 +76,5 @@ static func draw_steps(m: MeshKit, low: Vector3, high: Vector3) -> void:
 		var from := lerpf(0.10, 0.44, float(i) / count)
 		var deep := 0.56 - from
 		var at := low + way * (from + deep * 0.5)
-		m.box(Vector3(at.x, y - rise / (count + 1.0) * 0.5, at.z), Vector3(0.78, rise / (count + 1.0) + 0.02, deep), m.vary(STONE.lerp(TREAD, 0.5 * (i % 2)), 0.02), Vector3(0, atan2(way.x, way.z), 0), 0.012)
+		m.box(Vector3(at.x, y - rise / (count + 1.0) * 0.5, at.z), Vector3(0.78, rise / (count + 1.0) + 0.02, deep), m.vary(STONE.lerp(TREAD, 0.5 * (i % 2)), 0.02), Vector3(0, atan2(way.x, way.z), 0), 0.0)
 	m.stuff = ""

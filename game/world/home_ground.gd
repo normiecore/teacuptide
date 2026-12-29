@@ -121,6 +121,8 @@ func _lay(id: String) -> void:
 		var parts: Array[MeshInstance3D] = [home._grounds[id], _fringes[id][0], home._tufts[id][0]]
 		if _pieces.has(id):
 			parts.append(_pieces[id])
+		if _ways.has(id):
+			parts.append(_ways[id])
 		home._batch.lay(id, parts)
 
 
@@ -433,8 +435,9 @@ func reshape() -> void:
 			_pieces[id].position.y = home.height_of(id)
 			_pieces[id].mesh = ShellLook.painted(piece_of(id), Shell.paint(home.sim.state))
 			Look.shade_of(_pieces[id]).mesh = Look.shade_mesh(_pieces[id].mesh)
-		_lay(id)
 	show_ways()
+	for id: String in home._grounds:
+		_lay(id)
 	if _frost != null:
 		show_frost(false)
 		show_frost(true)
@@ -442,6 +445,8 @@ func reshape() -> void:
 
 ## Steps wherever there is something to climb.
 func show_ways() -> void:
+	for id: String in home._grounds:  # What was drawn as one is drawn piece by piece again before one of them goes.
+		_lay(id)
 	for id: String in _ways:
 		_ways[id].queue_free()
 	_ways.clear()

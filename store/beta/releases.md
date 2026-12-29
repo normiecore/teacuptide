@@ -20,6 +20,7 @@ page is not about it.
 - Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
 - More ground opens by going to new beaches, and you pick which side grows. Build has it under Ground.
 - Garden beds in five shapes, with two plants to a square.
+- You can paint the crab's shell once your garden has three pieces of ground. It's in Build, under Ground.
 - With their nook in the garden, the small crabs stay round it, and out from under your feet.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.
