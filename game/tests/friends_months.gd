@@ -470,6 +470,10 @@ func add_lines(to: Dictionary, lines: Array) -> void:
 			if held != null and not held.has("done"):
 				var inside := "%s %s" % [{"keepsake": "find", "dish": "bowl", "gift": "gift", "thing": "thing"}[held.kind], held.id]
 				to[inside] = int(to.get(inside, 0)) + Presents.many(l)
+		if l.kind == "stored":  # And what it was made of.
+			_ledger_parts(l.get("item", l), func(kind: String, id: Variant, n := 1) -> void:
+				var part := "%s %s" % [kind, id]
+				to[part] = int(to.get(part, 0)) + n * Presents.many(l))
 
 
 func both(a: Somebody, b: Somebody) -> Dictionary:
