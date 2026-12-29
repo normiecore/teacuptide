@@ -137,6 +137,9 @@ func keep(name: String) -> void:
 	Engine.time_scale = 0.05
 	for i in 5:
 		main.crab._blink = 2.0  # Eyes open.
+		if not OS.has_environment("SMALL"):  # A slow computer draws the world coarser, as a slow phone would.
+			main.look.stage.size = LARGE
+			main.look.stage.msaa_3d = Viewport.MSAA_4X
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var picture := root.get_texture().get_image()
@@ -191,6 +194,9 @@ func case_supper() -> void:
 	light("dusk")
 	var fire: Dictionary = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "fire_ring")[0]
 	fire.on = true
+	sim.state.home.plants = sim.state.home.plants.filter(func(p: Dictionary) -> bool: return p.tile not in [[5, 3], [5, 4], [5, 5], [0, 3]])
+	for p: Array in [["taro", 5, 3], ["sea_spinach", 5, 4], ["taro", 5, 5], ["banana", 0, 3]]:
+		grow(p[0], p[1], p[2])
 	main.home.refresh()
 	sim.state.bag.gifts = {"taro": 3, "sea_spinach": 2, "lilly_pilly": 4}
 	sim.state.kitchen.recipes_utc = {"shore_stew": 1.0}
@@ -208,7 +214,7 @@ func case_tea() -> void:
 	await quiet_home([])
 	company()
 	main.ideas_on = false
-	light("day")
+	light("dawn")  # By day the shine beside the wombat's eye looks like a tear.
 	for id: String in Named.all():
 		for c: Dictionary in Named.chapters(id):
 			Named._kept(sim, id).told[c.id] = main.clock.now() - 90000.0
@@ -241,7 +247,7 @@ func case_knits() -> void:
 	await quiet_home([])
 	light("day")
 	sim.state.kin = {"mine": [], "next_uid": 1, "news": [], "came": true}
-	for id: String in ["quokka", "wombat", "little_penguin", "gull"]:
+	for id: String in ["quokka", "wombat", "little_penguin", "tree_frog"]:
 		Kin._new(sim, id, "born", main.clock.now(), {"creature": id, "age": "grown", "name": "Pocket", "met": true, "day": Crabs.day_of(main.clock.now()), "made": {"bowl": {}, "nest": {}}})
 	sim.crabs.data.mine = []
 	main.crabs._show_home()
@@ -251,7 +257,7 @@ func case_knits() -> void:
 	main.home.show_animals()
 	main.kin.begin()
 	await wait(2.0)
-	var worn := [["knit_hat", "knit_jumper"], ["knit_ears", "knit_cowl"], ["knit_bobble", "scarf"], ["knit_flat_cap", "knit_collar"]]
+	var worn := [["knit_hat", "knit_jumper"], ["knit_ears", "scarf"], ["knit_bobble", "knit_cowl"], ["knit_flat_cap", "knit_collar"]]
 	var dyes := ["pigface", "ginger", "moonflower", "beach_glory"]
 	for i in Kin.about(sim).size():
 		for g: String in worn[i]:
@@ -293,6 +299,7 @@ func case_cup() -> void:
 	await until(func() -> bool: return cup.scene != null and cup.scene.time > 5.0, "somebody is in the cup", 60.0)
 	main.hud.hush()
 	await wait(1.0)
+	main.person.visible = false  # From above there would be a coat and shoes, and no head.
 	await keep("cup")
 
 
@@ -341,6 +348,50 @@ func case_book() -> void:
 	main.crabs.open_book("kinds")
 	await wait(3.0)
 	await keep("book")
+
+
+## The town at the top of the hill, on the way in.
+func case_town() -> void:
+	await _to_beach("washing_cove")
+	sim.mark_seen(Hill.TAKEN)
+	sim.state.places.washing_cove.visits = maxi(1, int(sim.state.places.washing_cove.visits))
+	for one: Shore in main.shore.parts():
+		if one.place == "hill_town":
+			main.walker.enter(one._origin + Vector2i(9, 11), main.shore.at, main.shore.can_walk)
+	await until(func() -> bool: return sim.here() == "hill_town", "in the town")
+	await wait(6.0)
+	main.person.rotation.y = 0.5
+	await own("town", 25, 75)
+
+
+## By the stove in the evening.
+func case_indoors() -> void:
+	await begin()
+	await quiet_home([["cottage", 1, 1]])
+	company()
+	light("dusk")
+	await go_in("cottage")
+	main.rooms.dress(1)
+	var r := Content.rect_of(main.rooms.room.level).position
+	furnish([["stove", r.x + 1, r.y], ["round_rug", r.x + 2, r.y + 2], ["armchair", r.x + 3, r.y], ["floor_cushion", r.x + 1, r.y + 2], ["canopy_bed", r.x + 4, r.y], ["floor_lamp", r.x, r.y + 1], ["bookcase", r.x + 2, r.y]])
+	sim.switch(thing("stove"))
+	main.home.refresh()
+	await until(func() -> bool:
+		main.housemates._next = 0.0
+		return mates().size() >= 1, "company indoors", 25.0)
+	InsideView.off = false  # Most tests look at a room from further off. Players see it like this.
+	for spot: String in OS.get_environment("SPOTS").split(",") if OS.has_environment("SPOTS") else PackedStringArray(["2x3x155"]):
+		var at := spot.split("x")
+		main.walker.enter(r + Vector2i(int(at[0]), int(at[1])), main.home.tile_middle, main.open_at_home)
+		main.person.rotation.y = deg_to_rad(float(at[2]))
+		main.inside.begin()
+		main.view.cut()
+		no_news()
+		main.hud.hush()
+		for i in 240:
+			main.person.rotation.y = deg_to_rad(float(at[2]))
+			await process_frame
+		await keep("indoors" if not OS.has_environment("SPOTS") else "indoors_" + spot)
 
 
 func case_pool() -> void:

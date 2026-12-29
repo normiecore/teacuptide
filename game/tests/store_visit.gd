@@ -66,7 +66,11 @@ func friends() -> void:
 		ann.crab.look_at_point(ann.view.global_position, 60.0)
 		ann.hud.close()
 		ann.hud.hush()
-		for i in 20:
+		var bodies: Array = ann.together.company.people.keys().map(func(id: String) -> Node3D: return ann.together.company.body(id))
+		for i in bodies.size():
+			bodies[i].play(["cheer", "clap", "wave"][i % 3])
+		ann.person.play("cheer")
+		for i in 7:  # The clock runs four times as fast here, and a wave takes two seconds.
 			_face(ann)
 			await process_frame
 		await keep("friends" if tries.size() == 1 else "friends_" + v)
@@ -95,6 +99,9 @@ func keep(what: String) -> void:
 		p.view.size = Vector2i(1320, 2868)
 	for i in 5:
 		p.main.crab._blink = 2.0
+		if large:
+			p.main.look.stage.size = Vector2i(1320, 2868)
+			p.main.look.stage.msaa_3d = Viewport.MSAA_4X
 		await RenderingServer.frame_post_draw
 	var picture_ := p.view.get_texture().get_image()
 	picture_.convert(Image.FORMAT_RGB8)

@@ -13,14 +13,14 @@ CREAM, SEA = "#fdf6e6", "#143040"
 SET = [
     ("crab", "Your home is on\na giant hermit crab", "#e4573a", CREAM),
     ("river", "Take a kayak\nover the waterfall", "#1f5a4c", CREAM),
-    ("friends", "Have three friends\nround at once", "#f2c46b", SEA),
-    ("village", "Draw a room, then\nbuild on top of it", SEA, CREAM),
-    ("supper", "Grow your supper,\nthen cook it", "#e4573a", CREAM),
-    ("cup", "Lower a cup and see\nwho climbs in", "#cfe3ec", SEA),
+    ("cup", "Lower a cup into the\nsea. Who climbs in?", "#cfe3ec", SEA),
+    ("friends", "Bring three\nfriends home", "#f2c46b", SEA),
     ("tea", "Have a wombat\nover for tea", "#1f5a4c", CREAM),
+    ("village", "Draw a room, then\nput another on top", SEA, CREAM),
+    ("indoors", "Furnish it\nand move in", "#cfe3ec", SEA),
+    ("supper", "Grow your supper,\nthen cook it", "#e4573a", CREAM),
     ("knits", "Knit something\nfor everybody", "#f2c46b", SEA),
-    ("pool", "Walk up to\nthe Green Pool", SEA, CREAM),
-    ("book", "Meet 24 kinds\nof small crab", "#e4573a", CREAM),
+    ("town", "Find the town at\nthe top of the hill", SEA, CREAM),
 ]
 
 taken, out = Path(sys.argv[1]), Path(sys.argv[2])
@@ -29,6 +29,9 @@ for size in (SIZE, MEDIUM):
 font = ImageFont.truetype(str(Path(__file__).parent.parent / "game/fonts/Alegreya.ttf"), 134)
 font.set_variation_by_axes([700])
 for n, (name, words, paper, ink) in enumerate(SET, 1):
+    if not (taken / f"{name}.png").exists():  # Only some were taken this time.
+        print("No picture yet:", name)
+        continue
     card = Image.new("RGB", SIZE, paper)
     ImageDraw.Draw(card).multiline_text((SIZE[0] / 2, 262), words, font=font, fill=ink, anchor="mm", align="center", spacing=22)
     wide = 1080

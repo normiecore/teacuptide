@@ -86,8 +86,9 @@ first two change, and players see none of them.
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file. They are
   at teacuptide.com, and are put there before a change to them is merged. `.github/workflows/pages.yml` keeps the old addresses, which only send people on.
-- App Store pictures: `tests/store_pictures.gd` takes them from the real game at Apple's size (the command is at the top
-  of the file), then `store/captions.py` puts the captions on. The list of pictures and words is in `captions.py`.
+- App Store pictures: `store/pictures.sh OUT_FOLDER` takes them from the real game with `tests/store_pictures.gd` and
+  `tests/store_visit.gd`, then `store/captions.py` puts the words on, in both of Apple's sizes. The list of pictures and
+  words is in `captions.py`. Look at each before it is used.
 - Whether a page fits every iPhone: `look_over_test` opens each one on both shapes at the usual and the largest words, and names
   what is cut off, covered, too small or out of reach. A new page needs a line in `PAGES` in `tests/look_over.gd`.
   `scripts/look_over.py build/pages --only satchel mind --phones se` takes the pictures too, and `--places` adds the places.
