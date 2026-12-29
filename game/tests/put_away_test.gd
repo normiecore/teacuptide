@@ -8,7 +8,7 @@ const Goes := preload("res://tests/faults_rooms_test.gd")
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_button_puts_it_away_and_undo_brings_it_back", "a_cottage_goes_with_all_that_is_in_it", "a_house_in_the_satchel_can_be_emptied", "a_plant_and_a_full_shelf_come_back_as_they_were",
-			"coming_out_the_house_can_be_put_away", "build_puts_a_cottage_away", "a_whole_drawn_house_comes_down_at_once", "undo_after_the_satchel_was_used", "every_thing_there_is_can_go", "full_homes_lose_nothing", "large_words_leave_room"]))
+			"coming_out_the_house_can_be_put_away", "build_puts_a_cottage_away", "a_whole_drawn_house_comes_down_at_once", "a_layout_kept_with_a_house_in_it", "a_layout_kept_with_an_upper_floor", "a_cottage_with_edging_in_it", "a_drawn_house_with_everything_new", "undo_after_the_satchel_was_used", "every_thing_there_is_can_go", "full_homes_lose_nothing", "every_size_of_words_leaves_room"]))
 
 
 func picture(called: String) -> void:
@@ -19,7 +19,17 @@ func picture(called: String) -> void:
 
 
 func same(a: Variant, b: Variant) -> bool:
-	return JSON.stringify(a, "", true) == JSON.stringify(b, "", true)
+	return JSON.stringify(whole(a), "", true) == JSON.stringify(whole(b), "", true)
+
+
+## Times are saved in whole seconds.
+func whole(what: Variant) -> Variant:
+	if what is Dictionary:
+		var out := {}
+		for key: Variant in what:
+			out[key] = floorf(what[key]) if str(key).ends_with("_utc") and what[key] is float else whole(what[key])
+		return out
+	return what.map(whole) if what is Array else what
 
 
 func by_uid_order(list: Array) -> Array:
@@ -311,6 +321,7 @@ func case_a_cottage_with_edging_in_it() -> void:
 	var it := sim.place_stored("cottage", Sim.tile_of(cottage), int(cottage.turn), main.clock.now())
 	main.home.refresh()
 	check(int(it.get("room", 0)) == 1 and same(sim.state.rooms["1"], room), "it is put out with its own room")
+	all.tea_dresser = 1  # The dresser for the cups comes by itself when a home is opened again.
 	check(Goes.gone(all, Goes.owned(sim.state)).is_empty(), "and nothing is lost: %s" % [Goes.gone(all, Goes.owned(sim.state))])
 	main.arrange.put_away([find("cottage")])
 	await wait(0.4)

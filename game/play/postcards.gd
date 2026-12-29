@@ -2,8 +2,9 @@ class_name Postcards
 extends Node
 ## The camera, and cards made from its pictures. The camera (ui/camera_page.gd) shows the garden, a beach or the whole crab
 ## through a plain frame, and every picture is kept on the phone (play/pictures.gd). A card (ui/postcard.gd, on the screen of
-## ui/postcard_page.gd) is made from one of those, or shows one small crab. Both go through the phone's own share sheet, and
-## nothing leaves the phone unless the player picks where to send it. Friends in the picture: friends/portrait.gd.
+## ui/card_page.gd) is made from one of those, or of one small crab, and is kept among the pictures too. Both go through the
+## phone's own share sheet, and nothing leaves the phone unless the player picks where to send it. A card that was begun and
+## not kept is there again the next time. Friends in the picture: friends/portrait.gd.
 
 const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 1680.
 const CLOSER := 20  ## So many moments in the album for a closer look.
@@ -11,29 +12,30 @@ const NEAR := 0.5  ## How much nearer that is.
 const FAR := 1.25  ## How much further back than usual the camera can go, out of doors,
 const FARTHEST := 2.3  ## or as far as it takes for the tallest thing at home to fit, up to this.
 const LOW := 0.04  ## The lowest it can look from there, nearly level.
-static var FILE := "user://%s postcard.jpg" % GameName.text()
 
 var game: Node
-var page: PostcardPage
+var page: CardPage
+var stickers: Stickers
 var camera: CameraPage
 var framing := false  ## The world is being looked at through the camera.
 var sent := ""  ## Where the last one was written.
 var kept := {}  ## The picture taken last (play/pictures.gd).
 var stays := false  ## The card in hand is kept while the page turns from a friend's home to the player's own.
-var _lines := []
-var _line := 0
 var _wave := 0.0
 var _greeting := 0.0
 var _busy := false
 var _held_up := false  ## Whether the view has been told that the camera is up.
-var _before: Texture2D  ## The place in this picture as it was before anything grew there.
 var _back := Callable()
-var _say := Callable()  ## Who is told how sending a plain picture went.
-var _crab_view: SubViewport
-
+var _say := Callable()  ## Who is told how sending a picture went.
+var _of := {}  ## What the card in hand is made of: {from, picture, before, about, blank, key, crab, view}. `from` is a kept
+## picture, `picture` what is on the card, and `key` what an unfinished one of a crab is remembered by.
+var _card := {}  ## The card in hand as it is kept in Pictures, once it is.
+static var _begun := {}  ## Unfinished cards of crabs, which have no picture on this phone, until the game is closed.
 
 func _init(main: Node) -> void:
 	game = main
+	stickers = Stickers.new(main)
+	add_child(stickers)
 
 
 func _ready() -> void:
@@ -72,37 +74,38 @@ func open() -> void:
 	game.sound.effect("page", 1.0, 0.8)
 
 
-## A picture from this phone on a card, with an edge and words. The page it was opened from waits underneath, and `back` shows
-## it again.
+## A picture from this phone, to make a card of. The page it was opened from waits underneath, and `back` shows it again.
 func show_card(p: Dictionary, back: Callable) -> void:
 	if is_open():
 		return
-	_lines = (p.lines if not p.lines.is_empty() else _filled(game.words.postcards.world, {"crab": game.crab_name()})).duplicate()
-	page = _make(false)
-	_back = back
-	page.card.picture = game.pictures.large(p)
-	page.card.under = p.under
-	_before = game.pictures.before(p)
-	page.card.before = _before
-	page.answers_touch(_before != null)
-	var fresh := _fresh_border()
-	page.tell(game.words.postcards.fresh[fresh] if fresh != "" else game.words.postcards.then_now if _before else game.words.postcards.taken)
-	game.hud.add_over(page)
-	game.sound.effect("page", 1.0, 0.8)
+	var lines: Array = p.lines if not p.lines.is_empty() else _filled(game.words.postcards.world, {"crab": game.crab_name()})
+	_of = {"from": p, "picture": game.pictures.large(p), "before": game.pictures.before(p), "about": _of_picture(p)}
+	var begun := CardDesign.tidy(p.get("draft"))
+	_open(CardDesign.fresh(_last_paper(), p.under), begun, lines, back)
 
 
-## A picture out of the album, to send. The book it was opened from waits underneath, and `back` shows it again.
+## A card that was kept, to change it. It stays one card.
+func change_card(p: Dictionary, back: Callable) -> void:
+	var was := CardDesign.tidy(p.get("card"))
+	if is_open() or was.is_empty():
+		return
+	var lines: Array = p.lines if not p.lines.is_empty() else _filled(game.words.postcards.world, {"crab": game.crab_name()})
+	_of = {"from": p, "picture": game.pictures.from(p), "before": game.pictures.before(p), "about": _of_picture(p), "crab": game.pictures.is_cut_out(p)}
+	_open(was, CardDesign.tidy(p.get("draft")), lines, back)
+	_card = p
+
+
+## A picture out of the album. The book it was opened from waits underneath, and `back` shows it again.
 func show_caught(card: Dictionary, picture: Texture2D, below: String, back: Callable) -> void:
 	if is_open():
 		return
-	_lines = [card.words] + _filled(game.words.postcards.world, {"crab": game.crab_name()})
-	page = _make(false)
-	_back = back
-	page.card.picture = picture
-	page.card.under = below
-	page.tell(game.words.postcards.taken)
-	game.hud.add_over(page)
-	game.sound.effect("page", 1.0, 0.8)
+	var key := Pictures.key_of(game.sim, card)
+	for p: Dictionary in game.pictures.all():
+		if p.moment == key and not p.has("card") and game.pictures.is_here(p):
+			show_card(p, back)
+			return
+	_of = {"picture": picture, "key": key, "about": {"place": card.place, "under": below, "lines": [card.words]}}
+	_open(CardDesign.fresh(_last_paper(), below), CardDesign.tidy(_begun.get(key)), [card.words] + _filled(game.words.postcards.world, {"crab": game.crab_name()}), back)
 
 
 ## One small crab. `view` is a see-through picture of it that is always being drawn, and `turn` spins it.
@@ -110,33 +113,58 @@ func open_crab(view: SubViewport, turn: Callable, called: String, about: String,
 	if is_open():
 		return
 	var words: Dictionary = game.words.postcards
-	_lines = _filled(lines if not lines.is_empty() else (words.crab_named if called != "" else words.crab), {"name": called})
-	page = _make(true)
-	_crab_view = view
-	_back = back
-	page.card.backdrop = true
-	page.card.picture = view.get_texture()
-	page.card.under = about
+	var said := _filled(lines if not lines.is_empty() else (words.crab_named if called != "" else words.crab), {"name": called})
+	var key := "crab:" + called + about
+	_of = {"picture": view.get_texture(), "key": key, "crab": true, "view": view, "about": {"place": "home", "under": about, "lines": said}}
+	_open(CardDesign.fresh(_last_paper(), about), CardDesign.tidy(_begun.get(key)), said, back)
 	page.turned.connect(turn)
-	page.tell(words.turn)
-	game.hud.add_over(page)
+	page.tell(game.words.own_cards.hints.turn)
 	game.sim.mark_seen("postcard")
+
+
+func _open(blank: Dictionary, begun: Dictionary, lines: Array, back: Callable) -> void:
+	_card = {}
+	_back = back
+	var about := {"design": begun if not begun.is_empty() else blank, "picture": _of.picture, "before": _of.get("before"), "backdrop": _of.get("crab", false), "turns": _of.has("view"),
+		"papers": borders(game.sim), "lines": lines, "stickers": stickers, "sound": game.sound.effect,
+		"framed": game.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id.ends_with("picture_frame"))}
+	if not begun.is_empty() and begun != blank:
+		about.blank = blank
+	page = CardPage.new(game.hud, game.words.own_cards, about)
+	page.changed.connect(_remember)
+	page.wants.connect(_do)
+	var fresh := _fresh_border()
+	if fresh != "":
+		page.tell(game.words.postcards.fresh[fresh])
+	game.hud.add_over(page)
 	game.sound.effect("page", 1.0, 0.8)
 
 
-func _make(turns: bool) -> PostcardPage:
-	var last: Dictionary = game.sim.state.get("postcards", {})
-	var ids := borders(game.sim)
-	var made := PostcardPage.new(game.hud, ids, turns)
-	made.card.border = last.get("border", "plain") if last.get("border", "") in ids else ids[0]
-	_line = 0
-	made.card.words = _lines[0]
-	made.card.friend_code = game.together.neighbours.code_text()
-	made.words_touched.connect(_next_words)
-	made.picture_touched.connect(_turn_back)
-	made.border_chosen.connect(_choose_border)
-	made.wants.connect(_do)
-	return made
+## What a card says of itself in Pictures, from the picture it is made of.
+static func _of_picture(p: Dictionary) -> Dictionary:
+	return {"place": p.place, "under": p.under, "lines": p.lines, "with": p.with, "home": p.home}
+
+
+func _last_paper() -> String:
+	var last: Variant = _kept().get("paper")
+	return last if last is String and last in borders(game.sim) else "instant"
+
+
+## Kept at every step, so that a card that was put away half done is as it was. Nothing of it is in Pictures yet.
+func _remember() -> void:
+	if page == null:
+		return
+	if _kept().get("paper") != page.design.paper:
+		_kept().paper = page.design.paper
+		game.sim.dirty = true
+	if not _card.is_empty():
+		game.pictures.set_draft(_card, page.design)
+	elif _of.has("from"):
+		game.pictures.set_draft(_of.from, page.design if page.can_undo() else {})
+	elif page.can_undo():
+		_begun[_of.key] = page.design.duplicate(true)
+	else:
+		_begun.erase(_of.key)
 
 
 func close() -> void:
@@ -156,18 +184,19 @@ func close() -> void:
 		return
 	page.queue_free()
 	page = null
-	_before = null
 	_busy = false
-	_crab_view = null
+	_of = {}
+	_card = {}
+	stickers.rest()
 	var back := _back
 	_back = Callable()
 	if back.is_valid():
 		back.call()
 
 
-## The borders this player has. Two come from places they have been.
+## The papers this player has. Two come from places they have been.
 static func borders(sim: Sim) -> Array:
-	var out := ["plain", "waves", "rope", "shells", "stars"]
+	var out := ["instant", "full", "kraft", "plain", "waves", "rope", "shells", "stars"]
 	if sim.been_to("green_pool"):
 		out.append("ferns")
 	if sim.state.get("berg", {}).get("since_utc") != null or sim.state.events.any(func(e: Dictionary) -> bool: return e.type == "berg"):
@@ -175,10 +204,10 @@ static func borders(sim: Sim) -> Array:
 	return out
 
 
-## One of the found borders, the first time it is there to use.
+## One of the found papers, the first time it is there to use.
 func _fresh_border() -> String:
 	var kept := _kept()
-	for id: String in borders(game.sim).slice(5):
+	for id: String in borders(game.sim).filter(func(b: String) -> bool: return b in ["ferns", "ice"]):
 		if id not in kept.told:
 			kept.told.append(id)
 			game.sim.dirty = true
@@ -191,19 +220,6 @@ func _kept() -> Dictionary:
 	if not state.has("postcards"):
 		state.postcards = {"border": "plain", "told": []}
 	return state.postcards
-
-
-func _choose_border(id: String) -> void:
-	page.card.border = id
-	_kept().border = id
-	game.sim.dirty = true
-	game.sound.effect("tap", 1.0, 0.5)
-
-
-func _next_words() -> void:
-	_line = (_line + 1) % _lines.size()
-	page.card.words = _lines[_line]
-	game.sound.effect("tap", 1.1, 0.5)
 
 
 static func _filled(lines: Array, words: Dictionary) -> Array:
@@ -343,9 +359,19 @@ func _do(what: String) -> void:
 				game.pictures.open_page(func() -> void:
 					game.crabs.close_book()
 					open())
-		"send":
+		"close":
 			if not _busy:
-				await _send()
+				game.sound.effect("tap", 1.0, 0.5)
+				stays = false
+				_back = Callable()
+				close()
+				game.crabs.close_book()
+		"keep":
+			if not _busy:
+				await _keep()
+		"send":
+			if not _busy and not _card.is_empty():
+				send_plain(_card, page.tell)
 
 
 ## Takes it and keeps it. The camera stays up for another.
@@ -458,14 +484,6 @@ func lines() -> Array:
 	return out if not out.is_empty() else _filled(words.world if game.shore == null else words.shore, {"crab": game.crab_name()})
 
 
-## A touch on the picture: with how it was, or only as it is.
-func _turn_back() -> void:
-	if _before == null or _busy:
-		return
-	page.card.before = null if page.card.before else _before
-	game.sound.effect("page", 1.1, 0.6)
-
-
 ## What is seen through the frame of the camera: where from, how high the view is a metre away, and how far its middle
 ## is from straight ahead. The same on a screen of any shape.
 func lens_of(window: Rect2) -> Dictionary:
@@ -504,46 +522,36 @@ func photograph(lens: Dictionary) -> Image:
 	return picture
 
 
-## The whole card as a picture.
-func compose() -> Image:
-	if DisplayServer.get_name() == "headless":
-		return null
-	var stand := SubViewport.new()
-	stand.size = Vector2i(Postcard.CARD * SHARP)
-	stand.size_2d_override = Vector2i(Postcard.CARD)
-	stand.size_2d_override_stretch = true
-	stand.disable_3d = true
-	stand.msaa_2d = Viewport.MSAA_4X
-	stand.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(stand)
-	var copy := Postcard.new()
-	for what: String in ["border", "words", "under", "friend_code", "picture", "before", "backdrop"]:
-		copy.set(what, page.card.get(what))
-	stand.add_child(copy)
-	await RenderingServer.frame_post_draw
-	var out := stand.get_texture().get_image()
-	stand.queue_free()
-	if out:
-		out.convert(Image.FORMAT_RGB8)
-	return out
-
-
-func _send() -> void:
+## The card goes in Pictures, or takes the place of the one it was.
+func _keep() -> void:
 	_busy = true
 	var here := page
-	var card: Image = await compose()
-	if page != here:
+	var of := _of
+	page.choose(-1)
+	var design: Dictionary = page.design.duplicate(true)
+	var image: Image = await page.compose()
+	var from: Image = null
+	if of.has("view") and DisplayServer.get_name() != "headless":
+		from = (of.view as SubViewport).get_texture().get_image() if is_instance_valid(of.view) else null
+	elif not of.has("from") and of.picture:
+		from = of.picture.get_image()
+	if page != here:  # Put away while it was being painted. What was made is still there the next time.
 		return
 	_busy = false
-	game.sound.effect("page", 1.1, 0.8)
-	if card and card.save_jpg(FILE, 0.92) != OK:
-		page.tell(game.words.postcards.trouble)
+	var p: Dictionary = game.pictures.keep_card(image, design, of.about, _card, of.get("from", {}), from, of.get("crab", false)) if image else {}
+	if p.is_empty():
+		page.tell(game.words.pictures.no_room)
 		return
-	_say = page.tell
-	_hand_over(ProjectSettings.globalize_path(FILE))
+	if of.has("from") and of.from != p:
+		game.pictures.set_draft(of.from, {})
+	elif of.has("key"):
+		_begun.erase(of.key)
+	_card = p
+	game.sound.effect("photo", 1.1, 0.6)
+	page.show_kept()
 
 
-## A picture as it was taken, with nothing round it. `say` is told how it went.
+## A picture or a card, as it is kept. `say` is told how it went.
 func send_plain(p: Dictionary, say: Callable) -> void:
 	game.sound.effect("page", 1.1, 0.8)
 	_say = say

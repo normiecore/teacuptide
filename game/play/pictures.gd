@@ -2,7 +2,7 @@ class_name Pictures
 extends Node
 ## Every picture the player has taken, on this phone, until the player deletes it. The game itself never deletes one.
 ## They belong to the phone and not to one home, so that a new home doesn't lose them. ui/pictures_page.gd shows them and
-## play/postcards.gd takes them. Later things made from pictures, such as cards of the player's own, start from all().
+## play/postcards.gd takes them.
 ##
 ## Each is three files beside the home: ID.jpg as it was taken, ID_small.jpg for the page, and ID.json with what is known of it:
 ##   {t, place, under, lines, with, home, moment, again, drawn}
@@ -12,11 +12,16 @@ extends Node
 ## has no pictures of its own until somebody looks at it. Then it is drawn, and `drawn` says that this was how.
 ## A place that has come back has ID_before.jpg too: the same view as it was found.
 ##
+## A card the player made is one of them as well. ID.jpg is the card, `card` how it was made (core/card_design.gd), `changed`
+## when it was last changed, and ID_from.jpg the picture it was made of, its own copy, or ID_from.png for a crab that was cut
+## out. A card is on this phone only: it has no `again`, so no copy takes it along. `draft` is a card that was begun from a
+## picture, or changes to one, and not kept yet.
+##
 ## The folder is in the game's own documents, which the phone's own backup takes along. They are too large for iCloud copies of a home.
 
 const GOOD := 0.92
 const SMALL := Vector2i(237, 285)
-const ENDS := [".jpg", "_small.jpg", "_before.jpg", ".json"]
+const ENDS := [".jpg", "_small.jpg", "_before.jpg", "_from.jpg", "_from.png", ".json"]
 const LINES := 6
 const LONGEST := 200  ## Letters in any one line of it.
 const MOST_LINES := 200  ## So many of the newest are in a copy, as lines.
@@ -71,6 +76,21 @@ func with_friends() -> Array:
 	return all().filter(func(p: Dictionary) -> bool: return not p.with.is_empty() or p.home != "")
 
 
+static func is_card(p: Dictionary) -> bool:
+	return p.get("card") is Dictionary
+
+
+func cards() -> Array:
+	return all().filter(is_card)
+
+
+func by_id(id: String) -> Dictionary:
+	for p: Dictionary in all():
+		if p.id == id:
+			return p
+	return {}
+
+
 ## Keeps one. `about` has what is known of it. Gives {} when the phone has no room for it, and then nothing of it is left.
 func keep(image: Image, about: Dictionary, before: Image = null) -> Dictionary:
 	if image == null:
@@ -103,6 +123,64 @@ func keep_before(p: Dictionary, before: Image) -> void:
 	if before and FileAccess.file_exists(_file(p.id, ".jpg")):
 		before.convert(Image.FORMAT_RGB8)
 		_write(before, _file(p.id, "_before.jpg"))
+
+
+## Keeps a card, or puts it in the place of `was`, the same card as it was before. It is made of `source`, a kept picture, or
+## of `image_from`, one that isn't kept. Gives {} when there is no room, and then the old one is still as it was.
+func keep_card(image: Image, design: Dictionary, about: Dictionary, was := {}, source := {}, image_from: Image = null, cut_out := false) -> Dictionary:
+	var p := was
+	if was.is_empty():
+		p = keep(image, about.merged({"card": design, "changed": game.clock.now()}))
+		if p.is_empty():
+			return {}
+		var well := true
+		if not source.is_empty():
+			for end: String in ["_from.jpg", "_from.png", "_before.jpg"]:
+				var there := _file(source.id, ".jpg" if end == "_from.jpg" and not is_card(source) else end)
+				if FileAccess.file_exists(there):
+					well = _put(FileAccess.get_file_as_bytes(there), _file(p.id, end)) and well
+		elif image_from:
+			var from: Image = image_from.duplicate()
+			if not cut_out:
+				from.convert(Image.FORMAT_RGB8)
+			well = _put(from.save_png_to_buffer(), _file(p.id, "_from.png")) if cut_out else _write(from, _file(p.id, "_from.jpg"))
+		if not well:
+			_all.erase(p)
+			_erase(p.id)
+			return {}
+		return p
+	var whole: Image = image.duplicate()
+	whole.convert(Image.FORMAT_RGB8)
+	if not _write(whole, _file(p.id, ".jpg")):
+		return {}
+	_write(_smaller(whole), _file(p.id, "_small.jpg"))
+	p.card = design
+	p.changed = game.clock.now()
+	p.erase("draft")
+	_write_words(p)
+	changed = true
+	PhotoModels.forget(p.id)
+	return p
+
+
+## A card that was begun from this picture, or {} for none.
+func set_draft(p: Dictionary, design: Dictionary) -> void:
+	if design.is_empty() and not p.has("draft") or p not in _all:
+		return
+	if design.is_empty():
+		p.erase("draft")
+	else:
+		p.draft = design.duplicate(true)
+	_write_words(p)
+
+
+## What a card was made of.
+func from(p: Dictionary) -> Texture2D:
+	return _load(_file(p.id, "_from.png" if is_cut_out(p) else "_from.jpg"))
+
+
+func is_cut_out(p: Dictionary) -> bool:
+	return FileAccess.file_exists(_file(p.id, "_from.png"))
 
 
 func large(p: Dictionary) -> Texture2D:
@@ -138,6 +216,7 @@ func remove(p: Dictionary) -> void:
 	_all.erase(p)
 	_gone = p
 	changed = true
+	PhotoModels.forget(p.id)
 
 
 func undo() -> void:
@@ -146,6 +225,7 @@ func undo() -> void:
 	for end: String in ENDS:
 		if FileAccess.file_exists(_file(_gone.id, end) + ".gone"):
 			DirAccess.rename_absolute(_file(_gone.id, end) + ".gone", _file(_gone.id, end))
+	PhotoModels.forget(_gone.id)
 	_gone = {}
 	_read = false
 	changed = true
@@ -381,7 +461,10 @@ static func _tidy(from: Dictionary, id: String, t: float) -> Dictionary:
 
 static func _smaller(image: Image) -> Image:
 	var out: Image = image.duplicate()
-	out.resize(SMALL.x, SMALL.y, Image.INTERPOLATE_LANCZOS)
+	var by := Vector2(SMALL) / Vector2(image.get_size())
+	if absf(by.x / by.y - 1.0) > 0.03:  # A card has a shape of its own.
+		by = Vector2.ONE * minf(by.x, by.y)
+	out.resize(maxi(1, roundi(image.get_width() * by.x)), maxi(1, roundi(image.get_height() * by.y)), Image.INTERPOLATE_LANCZOS)
 	return out
 
 

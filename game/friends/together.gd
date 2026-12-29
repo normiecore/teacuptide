@@ -1078,7 +1078,7 @@ func _from_host(what: String, with: Dictionary) -> void:
 			var p: SmallCrabs.Pal = away.pals.find_pal(Friends.whole(with.get("u")))
 			if p and with.get("n") is Dictionary:
 				var next := {"pose": str(with.n.get("pose", "")), "for": clampf(Friends.number(with.n.get("for"), 4.0), 0.0, 60.0), "prop": str(with.n.get("prop", ""))}
-				if next.prop not in ["", "beads", "star", "mound", "stone", "drop"] + SmallCrabs.TRY_ON:
+				if next.prop not in ["", "beads", "star", "mound", "stone", "drop"] + SmallCrabs.TRY_ON + SmallCrabs.CARRIED.keys():
 					next.prop = ""
 				if with.n.get("face") is Array and with.n.face.size() == 3 and with.n.face.all(Friends.is_number):
 					next.face = Vector3(with.n.face[0], with.n.face[1], with.n.face[2]).clampf(-99.0, 99.0)

@@ -115,7 +115,7 @@ func case_caught_in_a_card() -> void:
 	check(cards().size() == 1, "and put back")
 	await press("Send a postcard") if not button("Send a postcard").disabled else main.postcards.show_caught(cards()[0], PlaceholderTexture2D.new(), "x", Callable())
 	await wait(0.5)
-	check(main.postcards.is_open() and button("Send or save") != null, "and sent")
+	check(main.postcards.is_open() and button("Keep") != null, "and put on a card")
 	await press("Back")
 	check(not main.postcards.is_open(), "and back to the book")
 	main.crabs.close_book()

@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	seed(7)
 	if Array(args).slice(1).any(func(shot: String) -> bool: return shot.get_slice("_", 0) == "burrows"):
-		Content.early = ["burrows"]  # Built, and not open to players yet.
+		Content.early = ["burrows"]  # Whatever the story still has to open.
 		Ways.early = Ways.ALL.keys()
 	if Array(args).slice(1).any(func(shot: String) -> bool: return shot.get_slice("_", 0) == "hill"):
 		Content.early = Places.ALL

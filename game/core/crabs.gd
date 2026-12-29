@@ -8,7 +8,7 @@ const SHELLS := ["shell_smooth", "shell_ridged"]  ## Bigger shells, as things th
 const NOOK := "crab_nook"
 const HOUR := 3600.0
 const EMPTY := {"mine": [], "next_uid": 1, "waiting": {}, "book": {}, "meetings": 0, "since": {}, "walking_uid": 0, "saw": {},
-	"nook_given": false, "shells_found": 0, "helped_visit": -1}
+	"nook_given": false, "shells_found": 0, "helped_visit": -1}  ## The last is only for builds before core/crab_help.gd, which adds two of its own.
 const CLOSE := [2, 4, 8]  ## Shared days before it comes near, follows, and sits against you.
 
 const KEEP_AFTER := [2, 5, 9, 14]  ## Shared days after which it has found another small thing for its shell.
@@ -24,7 +24,6 @@ var more_names: Array  ## For when those are all given out.
 var kinds := {}  ## By id, in the order of the book.
 var abroad := {}  ## On a friend's beach: {key, place, tide}. `key` is what whoever waits there is kept under. See core/visits.gd.
 var found := {}  ## What one of them has just put on its shell: {uid, what}. Until it has been mentioned.
-var helped := {}  ## What one of them did while the player was out: {uid, what, thing}. Until it has been mentioned.
 
 
 func _init(of: Sim) -> void:
@@ -398,30 +397,6 @@ func tick(now: float) -> void:
 		_share(c, now)
 		_find_keepsake(c)
 	_see_to_shells(now)
-	var visit := int(sim.state.visit.number)
-	if int(data.helped_visit) != visit:
-		var before := int(data.helped_visit)
-		data.helped_visit = visit
-		sim.dirty = true
-		if before >= 0:
-			_help(now)
-
-
-## Now and then one of them has done something small while the player was out. Never anything anyone was counting on.
-func _help(now: float) -> void:
-	helped = {}
-	var able := out().filter(func(c: Dictionary) -> bool: return closeness(c) >= 2)
-	if able.is_empty() or sim.rng.randf() > 0.4:
-		return
-	var who: Dictionary = able[sim.rng.randi() % able.size()]
-	for plant: Dictionary in sim.state.home.plants:
-		if sim.can_care(plant):
-			sim.care(plant, now)
-			helped = {"uid": int(who.uid), "what": "watered", "thing": plant.id}
-			return
-	sim.state.bag.materials.stone = int(sim.state.bag.materials.get("stone", 0)) + 1
-	sim.state.bag.material_sources.stone = sim.state.crab.place
-	helped = {"uid": int(who.uid), "what": "stone", "thing": "stone"}
 
 
 ## The phone's clock went backwards. Days already shared stay shared.
@@ -429,6 +404,7 @@ func shift(by: float) -> void:
 	var today := day_of(sim.state.last_seen_utc + by)
 	for w: Dictionary in data.waiting.values():
 		w.from_utc += by
+	CrabHelp.shift(data, by)
 	for c: Dictionary in data.mine:
 		if c.ready_utc != null:
 			c.ready_utc += by
