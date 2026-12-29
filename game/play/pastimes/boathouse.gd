@@ -676,7 +676,7 @@ func _give_bench() -> void:
 	if _busy or not FerryHouse.is_open(game.sim):
 		return
 	if not FerryHouse.put(game.sim, 1 if _bucket else 0, game.clock.now()):
-		game.sound.play("no")
+		game.buzz(0.1)
 		var cost := Either.of(game.content, FerryHouse.BENCH, false)
 		Carry.want(game.sim, cost, FerryHouse.BENCH)  # At home it can be packed with one touch, if there is enough.
 		say((words.waits.short_or if Either.is_known(game.sim, FerryHouse.BENCH) else words.waits.short).format({"cost": Satchel.list(cost), "or": Satchel.list(Either.second(game.content, FerryHouse.BENCH))}), 6.0)
