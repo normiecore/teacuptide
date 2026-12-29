@@ -1,0 +1,353 @@
+extends SceneTree
+## Friends by way of our own server and not Apple's: friends/our_link.gd against a pretend one (tests/our_server.gd), over a
+## real line on this computer. Two phones find each other and are let in, lines break, and notes are left and found.
+## our_visit_test.gd plays a whole visit this way.
+##   scripts/test.py our_link
+
+const SETTING := "shellbound/friends_server"
+const KEYS := {"ann": "a", "ben": "b", "cat": "c"}
+
+var failures := 0
+var server := OurServer.new()
+var phones := {}
+
+
+## As much of a phone as a visit needs.
+class Phone extends Node:
+	var link: OurLink
+	var door := Door.new()
+	var letters := Letters.new()
+	var lost := true
+	var news := []
+	var came := []
+	var went := []
+	var heard := []
+	var trouble := []
+
+	func _init(at: String, who: Callable) -> void:
+		link = OurLink.new(at)
+		link.who = who
+		link.threads = false
+		add_child(link)
+		add_child(letters)
+		link.happened.connect(func(e: Dictionary) -> void: news.append(e))
+		door.attach(link)
+		letters.attach(link)
+		door.came.connect(func(id: String, _name: String) -> void:
+			came.append(id)
+			lost = false)
+		door.went.connect(func(id: String, _for_good: bool) -> void:
+			went.append(id)
+			lost = true)
+		door.heard.connect(func(_from: String, text: String) -> void: heard.append(text))
+		door.trouble.connect(func(what: String) -> void: trouble.append(what))
+		door.knocked.connect(func(id: String, _name: String) -> void: door.gate.open(id))
+
+	func _process(dt: float) -> void:
+		door.step(dt, lost and not door.gate.hosting)
+
+	func told(what: String) -> Array:
+		return news.filter(func(e: Dictionary) -> bool: return e.e == what)
+
+
+func _initialize() -> void:
+	root.add_child(server)
+	await process_frame
+	for who: String in KEYS:
+		var key: String = KEYS[who].repeat(64)
+		phones[who] = Phone.new(server.address(), func() -> Dictionary: return {"key": key, "name": who.capitalize()})
+		root.add_child(phones[who])
+	for step: Callable in [switched_off, switched_on, names, find_each_other, talk, much_to_say, breaks, on_two_phones, no_answer, strangers, notes, notes_fail]:
+		var before := failures
+		await step.call()
+		print(("ok      " if failures == before else "FAILED  ") + step.get_method())
+	print("Our link test: ", "passed" if failures == 0 else "%d failed" % failures)
+	quit(mini(failures, 1))
+
+
+## As it is for players now.
+func switched_off() -> void:
+	check(ProjectSettings.get_setting(SETTING) == "", "the game as it is shipped has no server")
+	var side := Apple.new()
+	check(side.ours == null and side.get_child_count() == 0, "with no address there is nothing of ours")
+	check(not side.works() and not side.ask("start") and not side.ask("code", {"room": "x"}) and not side.ask("publish", {"id": "x", "text": "x"}), "and a computer has no friends, as before")
+	var heard := []
+	side.happened.connect(func(e: Dictionary) -> void: heard.append(e))
+	side.hear('{"e":"signed_in","id":"G:1","name":"Real","allowed":1,"personal":0}')
+	for what: String in Apple.FROM_GAME_CENTER:
+		side.hear('{"e":"%s","id":"G:2"}' % what)
+	check(heard.size() == 1 + Apple.FROM_GAME_CENTER.size() and heard[0].id == "G:1" and heard[0].name == "Real", "all that Apple says arrives as it was said")
+	side.free()
+	for wrong: String in ["http://example.com", "example.com", "ftp://x", "http://127.0.0.1.example.com"]:
+		check(not OurLink.is_address(wrong), "a key never goes to " + wrong)
+
+
+## Home is where backup.gd keeps its link, with a game that has a home.
+class Place extends Node:
+	class Game extends RefCounted:
+		var sim := Sim.new(Content.new(), 7)
+	var game := Game.new()
+
+
+func switched_on() -> void:
+	ProjectSettings.set_setting(SETTING, server.address() + "/")
+	var home := Place.new()
+	var side := Apple.new()
+	home.add_child(side)
+	root.add_child(home)
+	home.game.sim.start_new(1700000000.0)
+	Friends.ensure(home.game.sim)
+	home.game.sim.state.friends.name = Friends.offered()[0][0]
+	var heard := []
+	side.happened.connect(func(e: Dictionary) -> void: heard.append(e))
+	check(side.works() and side.ask("start"), "with an address there are friends without Apple")
+	await wait(func() -> bool: return not heard.is_empty(), "an answer to start")
+	var key: String = home.game.sim.state.player_id.key
+	check(heard[0].id == OurLink.seen(key) and heard[0].allowed and heard[0].personal, "somebody is who the server says: %s" % heard[0])
+	check(heard[0].name == Friends.offered()[0][0], "by the name that anybody may see")
+	check(not side.ask("invite", {"max": 4}), "Apple's own page has no counterpart")
+	check(not side.ask("share", {"text": "x"}), "what only a phone can do, a computer still can't")
+	heard.clear()
+	side.hear('{"e":"signed_in","id":"G:1","name":"Real","allowed":1,"personal":0}')
+	check(heard[0].id == OurLink.seen(key) and "Real" not in str(heard[0]) and is_same(heard[0].personal, false), "Game Center says only whether they may: %s" % heard[0])
+	heard.clear()
+	for what: String in Apple.FROM_GAME_CENTER:
+		side.hear('{"e":"%s","id":"G:2"}' % what)
+	check(heard.is_empty(), "a visit by way of Game Center is none")
+	side.hear('{"e":"kept","key":"x"}')
+	check(heard.size() == 1, "all else from the phone arrives")
+	home.free()
+	ProjectSettings.set_setting(SETTING, "")
+
+
+## The server works these out for itself, so they can never change.
+func names() -> void:
+	var key := "0123456789abcdef".repeat(4)
+	check(PlayerId.id_for(key) == ("player id " + key).sha256_text().left(32), "an ID is what it was")
+	check(OurLink.seen(key) == ("friend " + ("player id " + key).sha256_text().left(32)).sha256_text().left(24), "and so is what others see")
+	check(OurLink.note_name("home-ABC") == "note home-ABC".sha256_text().left(40) and OurLink.room_name("ABC") == "room ABC".sha256_text().left(40), "and so are the names of notes and rooms")
+
+
+func find_each_other() -> void:
+	var ann: Phone = phones.ann
+	ann.door.open_home()
+	await wait(func() -> bool: return server.people().size() == 1, "Ann waits in her room")
+	OurLink.ahead += 5.0
+	await frames(160 * 60)
+	check(asked("/v1/live").size() == 1, "whoever waits alone for a minute keeps one line: %d" % asked("/v1/live").size())
+	check(ann.told("match").is_empty() and ann.trouble.is_empty(), "and isn't told that somebody is there")
+	phones.ben.door.visit(ann.door.code)
+	await wait(func() -> bool: return ann.came == [id("ben")] and phones.ben.came == [id("ann")], "Ben is let in")
+	check(ann.told("joined")[0].name == "Ben" and phones.ben.told("match").size() == 1, "they come as they do by way of Apple")
+	phones.cat.door.visit(ann.door.code)
+	await wait(func() -> bool: return id("cat") in ann.came and id("cat") in phones.ben.came and phones.cat.came.size() == 2, "and so is Cat, and the guests know each other")
+	for one in server.asked:
+		check(ann.door.code not in one.path and ann.door.code not in str(one.headers) and "Key " not in one.path, "the server hears no code: " + one.path)
+
+
+func talk() -> void:
+	phones.ann.door.send("", true, "to all \"quoted\" ünï")
+	phones.ann.door.send(id("cat"), false, "to Cat")
+	phones.ben.door.send(id("ann"), true, "to Ann")
+	await wait(func() -> bool: return phones.cat.heard.size() == 2 and phones.ben.heard.size() == 1 and phones.ann.heard.size() == 1, "all of it arrives")
+	check(phones.cat.heard == ["to all \"quoted\" ünï", "to Cat"] and phones.ben.heard == ["to all \"quoted\" ünï"] and phones.ann.heard == ["to Ann"], "whole, and only where it should")
+	phones.ann.link.ask("send", {"to": "", "sure": true, "text": "x".repeat(100001)})
+	await frames(5)
+	check(phones.ann.told("failed").size() == 1, "what is too long isn't sent")
+	var long := "{\"a\":\"ü\"}".repeat(10000)
+	phones.ann.door.send(id("ben"), true, long)
+	await wait(func() -> bool: return phones.ben.heard.size() == 2, "a long one arrives")
+	check(phones.ben.heard[1] == long, "whole")
+	clear()
+
+
+## A home goes out in hundreds of pieces. The server hangs up on somebody who says too much at once.
+func much_to_say() -> void:
+	server.said.clear()
+	for i in 400:
+		phones.ann.door.send(id("ben"), true, "piece %d" % i)
+		phones.ann.door.send(id("ben"), false, "here")
+	var at_once: int = phones.ann.link._waiting.size()
+	check(at_once >= 299 and at_once < 400, "no more at once than the server allows: %d wait" % at_once)
+	await frames(20)
+	check(server.said.size() <= 120, "%d were said at once" % server.said.size())
+	for i in 12:
+		OurLink.ahead += 1.0
+		await frames(3)
+	await wait(func() -> bool: return phones.ann.link._waiting.is_empty() and phones.ben.heard.has("piece 399"), "all pieces arrive")
+	var pieces: Array = phones.ben.heard.filter(func(t: String) -> bool: return t.begins_with("piece"))
+	check(pieces.size() == 400 and pieces[0] == "piece 0" and range(400).all(func(i: int) -> bool: return pieces[i] == "piece %d" % i), "each once and in order")
+	check(phones.ben.heard.count("here") < 100, "where somebody stands isn't said later on: %d" % phones.ben.heard.count("here"))
+	clear()
+
+
+func breaks() -> void:
+	var lines := asked("/v1/live").size()
+	OurLink.ahead += OurLink.STEADY
+	server.cut(id("ben"))
+	await wait(func() -> bool: return id("ben") in phones.ann.went and phones.ben.went.size() == 2, "both sides hear that the line has gone")
+	OurLink.ahead += OurLink.AGAIN
+	await wait(func() -> bool: return id("ben") in phones.ann.came and phones.ben.came.has(id("ann")), "and it is back by itself")
+	check(phones.ben.trouble.is_empty() and phones.ben.told("looking_failed").is_empty(), "with no word of trouble")
+	check(asked("/v1/live").size() == lines + 1, "after one call: %d" % (asked("/v1/live").size() - lines))
+	clear()
+	OurLink.ahead += OurLink.PING + 1.0
+	await frames(10)
+	check(phones.ann.went.is_empty() and server.people().size() == 3, "a quiet line stays open")
+	server.deaf = true
+	OurLink.ahead += OurLink.PING + 1.0
+	await frames(10)
+	OurLink.ahead += OurLink.PONG + 1.0
+	await wait(func() -> bool: return phones.ann.told("left").size() == 2, "a line that says nothing back is a broken one")
+	server.deaf = false
+	OurLink.ahead += OurLink.AGAIN
+	await wait(func() -> bool: return phones.ann.came.size() >= 2 and not phones.ben.lost and not phones.cat.lost, "and all three are together again", 60 * 160)
+	phones.cat.door.leave()
+	await wait(func() -> bool: return id("cat") not in server.people(), "whoever goes is gone")
+	clear()
+
+
+## The same home on an iPad. The two must not push each other out for ever.
+func on_two_phones() -> void:
+	OurLink.ahead += OurLink.STEADY
+	var pad := Phone.new(server.address(), phones.ben.link.who)
+	root.add_child(pad)
+	pad.door.visit(phones.ann.door.code)
+	await wait(func() -> bool: return pad.came.has(id("ann")), "Ben goes on with the iPad")
+	var lines := asked("/v1/live").size()
+	await frames(160 * 30)
+	check(asked("/v1/live").size() == lines and server.people().count(id("ben")) == 1, "and the iPhone leaves it the place")
+	pad.door.leave()
+	await wait(func() -> bool: return id("ben") not in server.people(), "the iPad is put away")
+	pad.free()
+	OurLink.ahead += OurLink.LEAVE_IT
+	await wait(func() -> bool: return phones.ben.came.has(id("ann")), "then the iPhone takes it again", 60 * 160)
+	phones.ben.door.leave()
+	phones.ann.door.leave()
+	await wait(func() -> bool: return server.people().is_empty(), "all have gone")
+	clear()
+
+
+func no_answer() -> void:
+	server.refuse = 503
+	phones.ben.door.visit("ABCDEFGH")
+	await wait(func() -> bool: return phones.ben.trouble == ["not_found"], "a server that is closed is told of")
+	check(phones.ben.told("looking_failed")[0].domain == "ours", "as ours")
+	phones.ann.door.open_home()
+	await wait(func() -> bool: return phones.ann.trouble == ["unheard"], "and a host hears that nobody can find the home")
+	server.refuse = 0
+	await wait(func() -> bool: return server.people() == [id("ann")], "whose door looks again by itself", 60 * 160)
+	phones.ann.door.leave()
+	phones.ben.door.leave()
+	await frames(400)
+	clear()
+	server.mute = true
+	phones.ben.door.visit("ABCDEFGH")
+	await frames(20)
+	check(phones.ben.trouble.is_empty(), "a slow server gets its time")
+	OurLink.ahead += OurLink.OPENS + 1.0
+	await wait(func() -> bool: return phones.ben.trouble == ["not_found"], "and not more than that")
+	server.mute = false
+	phones.ben.door.leave()
+	await frames(400)
+	clear()
+
+
+## Nothing a server says can close the game, and somebody who left hears no more.
+func strangers() -> void:
+	var link: OurLink = phones.cat.link
+	for text: String in ["", "[]", "1", "nonsense", '{"e":1}', '{"e":"joined"}', '{"e":"joined","id":5}', '{"e":"joined","id":"x"}', '{"e":"heard","from":null,"text":1}',
+			'{"e":"heard","from":"%s","text":"from somebody who never came"}' % id("ann"), '{"e":"left","id":"%s"}' % id("ann")]:
+		link._hear(text)
+	await frames(3)
+	check(phones.cat.news.is_empty(), "nonsense is nothing: %s" % [phones.cat.news])
+	link.who = func() -> Dictionary: return {}
+	link.ask("start")
+	link.ask("code", {"room": "x"})
+	link.ask("visit", {"id": "x"})
+	await frames(3)
+	check(phones.cat.news.map(func(e: Dictionary) -> String: return e.e) == ["sign_in_failed", "looking_failed", "cloud_failed"], "with no home open every answer is no: %s" % [phones.cat.news])
+	link.who = func() -> Dictionary: return {"key": "c".repeat(64), "name": "Cat"}
+	clear()
+
+
+func notes() -> void:
+	var ann: Letters = phones.ann.letters
+	var ben: Letters = phones.ben.letters
+	check(await ann.write("home-ABC", "{\"ü\":1}") == {"done": true}, "a copy of a home is left")
+	check(await ben.read("home-ABC") == {"found": true, "text": "{\"ü\":1}", "saved": 1700000000.0}, "and found")
+	check(await ben.read("home-XYZ") == {"found": false, "text": "", "saved": 0.0}, "what isn't there isn't there")
+	check(await ben.write("home-ABC", "mine") == {"taken": true}, "nobody writes over somebody else's")
+	check((await ben.remove("home-ABC")).get("done") != true, "or takes it away")
+	check(await ann.remove("home-ABC") == {"done": true} and await ann.remove("home-ABC") == {"done": true}, "whoever left it can, twice")
+	check(server.notes.is_empty(), "then it is gone")
+	check(await ann.write("invite-Q", "x") == {"done": true} and server.notes.values()[0].kind == "invite", "an invitation is marked as one")
+	check(await ann.ring("bell-1", "to-ben", 7) == {"done": true} and server.bells.values()[0] == {"to": "to-ben", "n": 7.0}, "a bell rings")
+	var long := "é".repeat(450000)
+	check(await ann.write("copy-L", long) == {"done": true} and (await ben.read("copy-L")).get("text") == long, "the longest there is arrives whole")
+	check(await ann.write("copy-L", long + "é") == {} and ann.trouble == 1, "a longer one is refused here")
+	for one in server.asked:
+		check("home-ABC" not in one.path and "copy-L" not in one.path, "the server hears no name: " + one.path)
+
+
+func notes_fail() -> void:
+	var ann: Letters = phones.ann.letters
+	for code: int in [401, 413, 429, 500, 503]:
+		server.refuse = code
+		check(await ann.read("home-ABC") == {} and not ann.silent, "%d is no answer" % code)
+		check(await ann.write("home-ABC", "x") == {} and ann.trouble == 1, "%d wrote nothing" % code)
+	server.refuse = 302
+	check(await ann.read("home-ABC") == {}, "nobody sends the key on to somewhere else")
+	server.refuse = 0
+	server.mute = true
+	ann.patience = 0.5
+	var strayed := []
+	ann.strayed.connect(func(id_: String) -> void: strayed.append(id_))
+	check(await ann.write("home-LATE", "x") == {} and ann.silent, "no answer at all is silence")
+	server.mute = false
+	await wait(func() -> bool: return strayed == ["home-LATE"], "what arrives after that has strayed")
+	server.mute = true
+	phones.ann.news.clear()
+	phones.ann.link.ask("visit", {"id": "home-ABC"})
+	await frames(5)
+	OurLink.ahead += OurLink.NOTE_WAITS + 1.0
+	await wait(func() -> bool: return phones.ann.told("cloud_failed").size() == 1, "and nothing is waited for for ever")
+	server.mute = false
+
+
+# --- Helpers ------------------------------------------------------------------------------------------------------
+
+
+func id(who: String) -> String:
+	return OurLink.seen(KEYS[who].repeat(64))
+
+
+func asked(path: String) -> Array:
+	return server.asked.filter(func(a: Dictionary) -> bool: return a.path.begins_with(path))
+
+
+func clear() -> void:
+	for p: Phone in phones.values():
+		for list: Array in [p.news, p.came, p.went, p.heard, p.trouble]:
+			list.clear()
+
+
+func frames(many: int) -> void:
+	for i in many:
+		await process_frame
+
+
+## The line is a real one, so a frame may be over before anything has crossed it. Each waits a moment.
+func wait(until: Callable, what: String, most := 4000) -> void:
+	for i in most:
+		if until.call():
+			return
+		OS.delay_usec(200)
+		await process_frame
+	check(false, what)
+
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAILED: ", what)

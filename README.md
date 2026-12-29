@@ -55,6 +55,10 @@ first two change, and players see none of them.
 - To play as someone new would, `tests/by_hand.gd` plays one touch at a time from the command line and takes pictures
   (`NEW=1` for a new home; the commands are at the top of the file). `newcomer_test.gd` holds what a week of that found:
   one touch turns one page, what happened while the player was away is told, the line at the top does what it says.
+- Friends reach each other through Apple (`friends/apple.gd`), or through a server of our own where
+  `shellbound/friends_server` holds its address, as an Android phone needs. It is empty, so nothing of it runs.
+  `friends/our_link.gd` answers in Apple's words, so whoever asks needn't know which it is. `our_link_test.gd` tries the
+  link against a pretend server on real lines, and `our_visit_test.gd` plays a visit of three phones that way.
 - Visits to a friend at any time, in or out, are switched on (`shellbound/visits`). The rules and what is kept are at the top of
   `core/visits.gd`; `friends/neighbours.gd` shows them and `friends/letters.gd` carries them. `visits_test.gd` checks the
   rules and `visits_play_test.gd` plays two phones with a pretend iCloud. `VISITS=1` runs `month_test.gd` and

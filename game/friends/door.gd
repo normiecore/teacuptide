@@ -162,7 +162,7 @@ func _look() -> void:
 	_searching = true
 	_search_in = -1.0
 	_looked = 0.0
-	apple.ask("code", {"group": Gate.group_of(code), "max": Party.MOST})
+	apple.ask("code", {"group": Gate.group_of(code), "room": code, "max": Party.MOST})
 
 
 ## Apple does one thing at a time: the search rests while its page is up.

@@ -26,6 +26,7 @@ home_backup=false
 friends=true
 visits=true
 chat=true
+friends_server=""
 
 [display]
 
