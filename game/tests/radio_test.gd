@@ -54,12 +54,13 @@ func touch_radio(who: String) -> void:
 	var all: Array = phones[who].sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == SeaFinds.RADIO)
 	check(not all.is_empty(), who + " has a radio standing at home")
 	if not all.is_empty():
-		for i in 3 if aloud else 1:  # At the speed of a real evening somebody may walk by just then, and gets the touch.
+		await tap_thing(who, int(all[0].uid))
+		await wait(0.8)
+		if not phones[who].main.hud.is_open():  # It bobs with the home, and on a busy computer a touch now and then lands on the sea beside it.
+			print("The radio was missed once")
+			await quiet(who)
 			await tap_thing(who, int(all[0].uid))
 			await wait(0.8)
-			if phones[who].main.hud.is_open():
-				break
-			await quiet(who)
 
 
 func stand_radio(who: String) -> void:
