@@ -1,6 +1,9 @@
 {
  "note": "Everybody on the island and every word of theirs. Ids are permanent, because saves refer to them. A plain line belongs to whoever is talking. One that begins with somebody's id and a colon is theirs, and one that begins with a colon alone is what happens. {crab} is the crab's name. 'after' is what a thing waits for, in the language of core/deeds.gd. 'where' is beach (the default), cove (at Washing Cove, once they live there), far (at the far end of Long Sand), aboard (sitting on the crab) or home (dropped in). Of several versions the first that fits is said. 'tender' is what they say before something sad, so that the player can choose another day. 'passing' is news that nobody tells once it is settled. 'enough_aboard' is for when they have said all they have to say and are sitting on the crab.",
  "people": {
+  "keyholder": {"name": "Edie", "at": "hill_town", "after": [{"seen": "hill_post"}], "first": ["Nobody's in.", "Nine houses, nine keys, nobody in. Have a look if you like, and then you can go down."], "enough": ["That's all I've got.", "Right. I've a door to see to.", "It's the same way down as up."]},
+  "roofer": {"name": "Gus the roofer", "at": "hill_town", "after": [{"heard": "m_edie_roof"}], "first": ["Forty slates. On my back. Up that.", ": Gus looks at the roof, and then at the slates.", "You show me where it's coming in, then. Nobody will show me where it's coming in."], "enough": ["I'm going up again.", "Mind the slates.", "It's sound. That's what's wrong with it."]},
+  "pianist": {"name": "Wenna, who practises", "at": "hill_town", "after": [{"heard": "m_gus_slates"}], "first": ["Shh. I'm listening for damp.", ": Wenna has the window open. She leans in and plays one note, and waits until it's gone.", "It's in tune. I've been away two years, and it's in tune."], "enough": ["I've got as far as bar nine. Bar nine's not going well.", "That's my hour. I do an hour, then I do it again.", "Leave the window open, would you? It likes to be heard."]},
   "bartle": {
    "name": "Bartle", "at": "river_mouth", "home": "r_bartle",
    "called": {"name": "Kenneth", "after": [{"told": "m_name:quiet"}, {"told": "r_bartle"}]},
@@ -61,7 +64,7 @@
    "enough": ["Must dash. Well, must walk.", "Forty-one. No. I've lost count again.", "That's all for today. Nothing with a window in it, so that's nice."]
   },
   "gardener": {
-   "name": "Maud the gardener", "roams": ["grass_shoulder", "river_mouth", "long_sand"], "home": "r_maud", "window": 2, "after": [{"told": "r_hetty"}, {"days": 12}],
+   "goes_up": "m_maud_quince", "name": "Maud the gardener", "roams": ["grass_shoulder", "river_mouth", "long_sand"], "home": "r_maud", "window": 2, "after": [{"told": "r_hetty"}, {"days": 12}],
    "first": ["Mind the pot. It's having a nap.", "I came out for one cutting. Then I saw another one."],
    "enough": ["I'll stop. I could go on, and I have.", "Off you go. Things to look at.", "It wants turning round now. The pot, I mean."]
   },
@@ -275,7 +278,13 @@
   {"id": "m_olive_cheese", "passing": true, "who": "olive", "where": ["beach", "aboard"], "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_ines_cheese"}]}],
    "say": ["I asked him with the cases had he eaten, love. He said the penguins had."]},
   {"id": "m_ines_cheese", "passing": true, "who": "ines", "where": ["beach", "aboard"], "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_olive_cheese"}]}],
-   "say": ["The cave said 'cheese' this morning. I think it got that from the river."]}
+   "say": ["The cave said 'cheese' this morning. I think it got that from the river."]},
+  {"id": "m_edie_roof", "who": "keyholder", "after": [{"favour": "f_nine_doors"}], "say": ["You read them, going round. I would.", "There's nothing wrong with the roofs. There's nothing wrong with any of it.", "I wrote to one of them about a leak. It went so quiet after that, I wrote the other eight."], "asks": {"question": "What do you do about the letters?", "options": [{"id": "write", "label": "Write and say it's dry", "reply": ["I can't stop you. You've got the post now.", "Put that the stairs are fine as well. I was hard on those stairs."]}, {"id": "help", "label": "Help her write it", "reply": [": It takes four goes. The first three all have a bucket in them.", ": The last one says, 'Come and see for yourself.'", "That'll do. Don't put 'love'."]}, {"id": "keep", "label": "Keep it to yourself", "reply": ["Good.", ": Edie looks along the row of doors.", "Gus'll come anyway. You can't tell a roofer about a roof."]}]}},
+  {"id": "m_gus_pillow", "who": "roofer", "after": [{"talks": "roofer", "n": 2}], "say": ["Here. You. There's a dent in my pillow.", "I live on my own, and I've not been in that bed since spring.", ": Edie is looking at the sea."]},
+  {"id": "m_gus_slates", "who": "roofer", "after": [{"heard": "m_gus_pillow"}], "say": ["I've been over every inch of it. It's the best roof on this hill. I should know, I did it.", "She had me carry forty slates up here for nothing. I'm not laughing.", ": He has stacked them by his own step, very neatly. He isn't taking them back down."]},
+  {"id": "m_edie_tenth", "who": "pianist", "after": [{"talks": "pianist", "n": 2}], "say": ["I sent you a card, Edie. I didn't know which house to put.", "keyholder: I've the keys to all of them.", "That's not what I asked.", ": Edie looks along the row. It takes her a while to get to the end of it.", "There's an upstairs at mine with nobody in it. The stairs creak. You'll know that.", "keyholder: Third and fifth."]},
+  {"id": "m_edie_key", "who": "keyholder", "after": [{"heard": "m_edie_tenth"}], "say": ["I've eight on the ring now. You needn't count.", "He still does all nine, of a morning. I've told him. He likes to be sure."]},
+  {"id": "m_maud_quince", "who": "gardener", "where": "town", "soon": true, "after": [{"told": "r_maud"}, {"seen": "hill_post"}], "say": ["I came up for one cutting. That was this morning.", "Look at it, though. Somebody planted that and then went off to be somewhere else.", ": Maud has cut two. She gives you the other one."], "gives": {"seed": "quince"}}
  ],
  "rides": [
   {"id": "r_hetty", "who": "baker", "to": "washing_cove", "after": [{"met": "nell"}],
@@ -355,6 +364,9 @@
    "left": "Olive got off at the last beach. She's left her list for Monty up here. It's four pages."}
  ],
  "lines": {
+  "keyholder": ["He's not my donkey. I just do his breakfast.", "If you're going to ask when they're back, I don't know. I'm only keys.", "I air them. A house sulks if you leave it.", "You can hear a door shut up here. Down there it's all sea.", "People do come up. They look at the view, and then they've seen it.", {"after": [{"favour": "f_nine_doors"}], "say": "One of them sent love to the donkey. I've passed it on."}, {"after": [{"met": "roofer"}], "say": "Gus has been on that roof since he came. He's having a lovely time."}, {"after": [{"met": "pianist"}], "say": "She starts at six. I'm up anyway."}, {"after": [{"heard": "m_edie_tenth"}], "say": "I don't know what to do with a drawer. I've put the keys in it."}],
+  "roofer": ["I did every roof up here. That one, that one, that one. Not the wall. The wall's a disgrace.", "You'll have come up by the path. It wants doing.", "There's a stone in that basin I'd have cut differently.", "I came up with forty and I've still got forty. I count them of an evening.", {"after": [{"met": "pianist"}], "say": "She's at it again. Same nine bars. I find I'm hammering to it."}, {"after": [{"heard": "m_edie_tenth"}], "say": "Edie says good morning now. I don't know where to look."}],
+  "pianist": ["People think you play it until it's right. You play it until it's yours.", "The donkey stops for the slow bit. He's got no time for the fast bit.", "I taught the whole of this lane their scales. They all moved away, now I say it out loud.", {"after": [{"met": "roofer"}], "say": "Gus says he can't stand it. He's moved his chair nearer the wall."}, {"after": [{"heard": "m_edie_tenth"}], "say": "Edie played it, you know. All that time. You can feel where."}],
   "bartle": [
    {"where": ["beach", "cove", "aboard"], "after": [{"seen": "told:boathouse"}], "say": "That big old tree won't mind if you take a cutting. Nor the one with its feet wet. I've asked."},
    {"where": ["beach", "cove", "aboard"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "That gull? He's only grumpy. Storm got his wing, I believe. I was indoors."},
@@ -641,6 +653,7 @@
    {"where": "cove", "after": [{"heard": "m_dot_last"}, {"heard": "m_tam_quarter"}], "say": "I used to bring Fitch a card that said 'Going well.' I know one of those by the weight."}
   ],
   "gardener": [
+   {"where": "town", "say": "You want to talk to that one on the end. It's been waiting to be asked."},
    {"where": ["beach", "cove"], "after": [{"seen": "told:shell"}], "say": "The tea tree on the shoulder will take from a cutting. I came out for one, you know. I've been looking at it."},
    {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},
    {"where": ["beach", "cove"], "after": [{"heard": "doris:digs"}], "say": "I put my ear to the bed and it said, 'Pass the jam.'"},

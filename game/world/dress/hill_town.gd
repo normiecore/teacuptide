@@ -10,7 +10,7 @@ const IN := -55.5
 const HOUSES := [
 	[2, 13, 0.42, "f2e6cf", "b9603f", "33687c"], [13, 13, -0.42, "9cc3c0", "a2452f", "cf962f"],
 	[2, 7, 0.10, "e8b98f", "55707c", "a83f30"], [5, 7, -0.06, "f0d27a", "a5512f", "33687c"], [12, 7, -0.10, "d98f7c", "7d5a50", "f2e6cf"],
-	[2, 3, 0.24, "b9cfa0", "a2452f", "a83f30"], [6, 2, 0.05, "e9d9c0", "4d7f86", "cf962f"], [11, 2, -0.05, "8fb0b4", "b9603f", "a83f30"], [14, 4, -0.36, "f2e6cf", "9a7a3c", "33687c"]]
+	[2, 3, 0.24, "b9cfa0", "a2452f", "a83f30"], [6, 2, 0.05, "e9d9c0", "4d7f86", "cf962f"], [11, 2, -0.05, "8fb0b4", "b9603f", "a83f30"], [14, 3, -0.36, "f2e6cf", "9a7a3c", "33687c"]]
 const BASIN := Vector2i(7, 13)
 
 
@@ -44,6 +44,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	shore.add_child(node)
 	_basin(shore, n)
 	Hill.hang_lamps(shore, HOUSES)
+	Hill.hang_doors(shore, HOUSES)
 	await Cover.breath()
 	if Shore.bare:
 		return

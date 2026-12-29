@@ -87,6 +87,9 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 	for entry: Dictionary in data.plants:  # One that grows wild in a place comes with it, so that no book hints at it before.
 		if places.has(entry.get("with", "")):
 			plants[entry.id] = entry
+	for entry: Dictionary in data.people:
+		if places.has(entry.get("with", "")):
+			people[entry.id] = entry
 	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":

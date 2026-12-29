@@ -252,6 +252,10 @@ func _set_up(main: Node, shot: String) -> void:
 		await process_frame
 	if "letters" in parts:  # The gate on the hill stands open.
 		main.sim.mark_seen(Hill.TAKEN)
+		if "full" in parts:  # Everybody who has come home, and somebody up from below: "hill_full_ashore_x8y-19_day".
+			for told: String in ["f_nine_doors", "m_edie_roof", "m_gus_slates", "r_maud"]:
+				Favours.tell(main.sim, told, 1.0)
+			Folk.landed(main.sim)
 	if "ashore" in parts:
 		main.ashore.go_down()
 		await _until(func() -> bool: return main.mode == main.Mode.SHORE)

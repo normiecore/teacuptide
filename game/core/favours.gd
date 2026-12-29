@@ -79,18 +79,26 @@ static func is_open(sim: Sim, id: String) -> bool:
 
 ## What this person would ask for now, or "". One new thing on each beach, whoever asks, so it never comes to a list of jobs.
 static func next_from(sim: Sim, who: String) -> String:
-	var open_now := open_ids(sim).filter(func(id: String) -> bool: return not is_lost(id))  # What was found takes nobody's turn.
-	if int(of(sim).visit) == int(sim.state.visit.number) or open_now.size() >= MOST_OPEN or open_now.any(func(id: String) -> bool: return all()[id].who == who):
+	var open_now := open_ids(sim).filter(takes_a_turn)
+	var is_full := int(of(sim).visit) == int(sim.state.visit.number) or open_now.size() >= MOST_OPEN
+	if open_ids(sim).any(func(id: String) -> bool: return not is_lost(id) and all()[id].who == who):
 		return ""
 	for id: String in all():
-		if all()[id].who == who and not is_lost(id) and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
+		if all()[id].who == who and not is_lost(id) and not (is_full and takes_a_turn(id)) and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
 			return id
 	return ""
 
 
+## What was found takes nobody's turn, nor does what a whole place starts with ("apart"): nobody walks all the way up to it and
+## is told nothing because of a favour down on the beach.
+static func takes_a_turn(id: String) -> bool:
+	return not is_lost(id) and not all()[id].get("apart", false)
+
+
 static func ask(sim: Sim, id: String, now: float) -> void:
 	of(sim).asked[id] = now
-	of(sim).visit = int(sim.state.visit.number)
+	if takes_a_turn(id):
+		of(sim).visit = int(sim.state.visit.number)
 	sim.dirty = true
 
 

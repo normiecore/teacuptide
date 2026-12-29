@@ -18,6 +18,17 @@ const WINDOW := Vector3(-0.58, 1.10, 1.19)  ## On the front of a hut (CoveModels
 const WARM := Color("ffd98a")
 const WOOD := Color("a08a6c")
 
+const DOOR := Vector3(0.45, 0.62, 1.17)
+const POSTED := "hill_door_%d"  ## Seen once there is a letter through that door.
+## Where somebody stands who comes to a door, and who stands beside it, on the grid of the town. In the order of HOUSES.
+const STEPS := [Vector2i(3, 15), Vector2i(13, 15), Vector2i(3, 9), Vector2i(5, 9), Vector2i(12, 9), Vector2i(3, 5), Vector2i(7, 4), Vector2i(11, 4), Vector2i(14, 5)]
+const BESIDE := [Vector2i(4, 15), Vector2i(14, 15), Vector2i(4, 9), Vector2i(6, 9), Vector2i(13, 10), Vector2i(4, 4), Vector2i(8, 5), Vector2i(12, 4), Vector2i(15, 5)]
+const HOME := {"roofer": [0, Vector2i(2, 15)], "pianist": [2, Vector2i(2, 9)]}  ## Whose house is whose, of those who have come back, and where they stand.
+const KEEPS := "keyholder"
+const STAYS := "m_edie_tenth"  ## From then on she has a house to go home to.
+const HERS := 2
+const VISITOR := [Vector2i(9, 13 + 16), 0.4]  ## Whoever comes up from below for a tree, in the orchard, on the grid of the town.
+
 static var asked := false  ## For tests: as if the story had come that far.
 
 
@@ -29,9 +40,64 @@ static func may_take(sim: Sim) -> bool:
 	return asked or Deeds.met(sim, OPENS)
 
 
-## Which of the nine has a lamp in its window on a day: a different one each time.
+## Which of the nine have a lamp in the window: those somebody has come home to, and one more, another each night.
 static func lit(sim: Sim, now: float) -> Array:
-	return [] if not is_open(sim) else [posmod(int(floorf(now / 86400.0)) * 4, 9)]
+	if not is_open(sim):
+		return []
+	var out := back(sim)
+	var one := slept(sim, now)
+	return out if one in out else out + [one]
+
+
+## The houses that have their people in them again.
+static func back(sim: Sim) -> Array:
+	return Folk.guests_at(sim, TOWN).filter(func(who: String) -> bool: return HOME.has(who)).map(func(who: String) -> int: return HOME[who][0])
+
+
+## A number for each night that goes on until the afternoon after it, where the player lives.
+static func _night(now: float) -> int:
+	return floori((now + GameClock.zone() - 14.0 * 3600.0) / 86400.0)
+
+
+## Which house whoever keeps the keys slept in.
+static func slept(sim: Sim, now: float) -> int:
+	if Favours.is_told(sim, STAYS):
+		return HERS
+	var one := donkey_at(now)
+	while one in back(sim):
+		one = (one + 1) % 9
+	return one
+
+
+## At which door the donkey has his breakfast. He goes round all nine, whoever is in.
+static func donkey_at(now: float) -> int:
+	return posmod(_night(now) * 4, 9)
+
+
+static func is_posted(sim: Sim, house: int) -> bool:
+	return sim.seen(POSTED % house)
+
+
+## Where somebody stands in the town today, as [tile on the grid of the landing, turn].
+static func stand(sim: Sim, who: String, now: float) -> Array:
+	var from: Vector2i = Shore.ORIGIN[TOWN]
+	if HOME.has(who):
+		return [HOME[who][1] + from, _houses()[HOME[who][0]][2] + 0.15]
+	if who == KEEPS:
+		var one := slept(sim, now)
+		return [BESIDE[one] + from, _houses()[one][2] - 0.35]
+	return [VISITOR[0] + from, VISITOR[1]]
+
+
+## Where the donkey stands, for core/scenes.gd: in tiles, side on to the step so that his nose is over it.
+static func donkey(sim: Sim) -> Dictionary:
+	var h: Array = _houses()[donkey_at(float(sim.state.last_seen_utc))]
+	var p := Basis(Vector3.UP, h[2]) * Vector3(-0.62, 0, 1.78)
+	return {"at": [h[0] + p.x, h[1] + p.z], "yaw": h[2] + PI * 0.5}
+
+
+static func _houses() -> Array:
+	return preload("res://world/dress/hill_town.gd").HOUSES
 
 
 static func hang_gate(s: Shore) -> void:
@@ -70,7 +136,7 @@ static func _boxes(s: Shore) -> void:
 	m.box(p + Vector3(0, 1.58, 0.03), Vector3(1.14, 0.05, 0.42), WOOD.lightened(0.05), Vector3(0.14, 0, 0))
 	for i in 9:
 		var at := p + Vector3((i % 3 - 1) * 0.31, 1.32 - 0.31 * (i / 3), 0.04)
-		var house: Array = preload("res://world/dress/hill_town.gd").HOUSES[i]
+		var house: Array = _houses()[i]
 		m.box(at, Vector3(0.28, 0.26, 0.26), Color(house[5]))
 		m.box(at + Vector3(0, 0.05, 0.132), Vector3(0.20, 0.045, 0.012), Color("2f2a2c"), Vector3.ZERO, 0.0)
 		for k in 1 + (i * 5) % 3:
@@ -114,6 +180,40 @@ static func hang_lamps(s: Shore, houses: Array) -> void:
 		node.visible = false
 		out.append(node)
 	s.extras.lamps = out
+
+
+## An open door for each house, there and not shown: the light inside, and the door itself folded back.
+static func hang_doors(s: Shore, houses: Array) -> void:
+	var out := []
+	for h: Array in houses:
+		var m := MeshKit.new(75)
+		m.glow = 0.55
+		m.box(DOOR + Vector3(0, 0, 0.040), Vector3(0.50, 1.06, 0.02), WARM.lerp(Color("7a4a30"), 0.55), Vector3.ZERO, 0.0)
+		m.glow = 0.0
+		m.stuff = "wood"
+		var trim := Color(h[5])
+		m.xf = Transform3D(Basis(Vector3.UP, -1.95), DOOR + Vector3(0.27, 0, 0.05))
+		m.box(Vector3(-0.26, 0, 0), Vector3(0.50, 1.06, 0.05), trim.lightened(0.10))
+		m.ball(Vector3(-0.46, -0.02, -0.04), 0.030, Color("cf962f"), 5, 3)
+		m.xf = Transform3D.IDENTITY
+		m.stuff = ""
+		var node: MeshInstance3D = s._look.put(m, s)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.transform = Transform3D(Basis(Vector3.UP, h[2]), s.at(Vector2i(h[0], h[1]) + s._origin))
+		node.visible = false
+		out.append(node)
+	s.extras.doors = out
+
+
+static func open_doors(s: Shore, which: Array) -> void:
+	for i in (s.extras.get("doors", []) as Array).size():
+		(s.extras.doors[i] as Node3D).visible = i in which
+
+
+## A door's middle, in the space of its place.
+static func door(s: Shore, house: int) -> Vector3:
+	var h: Array = _houses()[house]
+	return s.at(Vector2i(h[0], h[1]) + s._origin) + Basis(Vector3.UP, h[2]) * DOOR
 
 
 static func light(s: Shore, which: Array) -> void:

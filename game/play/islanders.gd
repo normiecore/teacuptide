@@ -535,7 +535,7 @@ func _what_it_is(kind: String, id: String) -> String:
 		"thing": return words.thing.format({"thing": game.content.name_of(id)})
 		"garment": return words.garment.format({"thing": Wardrobe.garments()[id].name})
 		"dish": return words.dish.format({"thing": Kitchen.about(id).name})
-		"seed": return words.seed.format({"thing": game.content.name_of(id).to_lower()})
+		"seed": return (words.cutting if Cuttings.is_one(id) else words.seed).format({"thing": game.content.name_of(id).to_lower()})
 		"keepsake": return game.words.keepsakes.get(id, "")
 		"cup": return words.cup
 	return ""

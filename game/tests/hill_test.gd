@@ -19,6 +19,9 @@ func play() -> void:
 		await up_to_the_gate()
 	if wants("top"):
 		await to_the_top()
+	if wants("folk"):
+		who_comes_home()
+		await the_post()
 
 
 func as_players_have_it() -> void:
@@ -81,7 +84,8 @@ func up_to_the_gate() -> void:
 
 
 func to_the_top() -> void:
-	sim.mark_seen(Hill.TAKEN)
+	if not sim.seen(Hill.TAKEN):
+		pastime("hill")._take()
 	await wait(1.0)
 	for place: String in ["hill_terraces", "hill_town"]:
 		var to := part(place).spot("entry") - Vector2i(0, 4 if place == "hill_town" else 1)
@@ -96,6 +100,18 @@ func to_the_top() -> void:
 	for day in 9:
 		each[Hill.lit(sim, day * 86400.0 + 5.0)[0]] = true
 	check(each.size() == 9, "and in nine days it is every house's turn")
+	await breakfast(town)
+
+
+## The first thing seen up there is somebody with a donkey.
+func breakfast(town: Shore) -> void:
+	check(Folk.guests_at(sim, "hill_town") == ["keyholder"], "somebody is there on the very walk the post was taken")
+	check(main.shore.people.has("keyholder"), "and can be seen")
+	main.walker.go([Hill.BESIDE[Hill.slept(sim, main.clock.now())] + Vector2i(0, 1) + town._origin] as Array[Vector2i], true)
+	await until(func() -> bool: return not main.scenes.now.is_empty(), "the scene at breakfast begins", 60.0)
+	check(main.scenes.now.get("id", "") == "ht_breakfast", "and is that one")
+	await until(func() -> bool: return main.scenes.now.is_empty(), "and ends", 40.0)
+	check(Scenes.is_seen(sim, "ht_breakfast"), "to the end")
 
 
 ## The orchard's fruit is there to pick, one tree after another, and a piece of the tree grows at home.
@@ -119,3 +135,91 @@ func the_quinces() -> void:
 	check(sim.state.bag.seeds.get("quince") == 1, "a cutting can be had")
 	main.wild._act("undo")
 	check(not sim.state.bag.seeds.has("quince"), "and put back")
+
+
+func told(who: String) -> Dictionary:
+	var what := Folk.next(sim, who)
+	Folk.heard(sim, who, what, main.clock.now())
+	if what.has("asks"):
+		Folk.answer(sim, what.id, what.asks.options[0], main.clock.now())
+	return what
+
+
+## The crab goes off and comes back.
+func again() -> void:
+	Folk.landed(sim)
+	Favours.landed(sim)
+
+
+## One keeper of nine keys at first, and then the others, one after another, each with a lit window and an open door.
+func who_comes_home() -> void:
+	var now: float = main.clock.now()
+	sim.state.places.washing_cove.visits = maxi(1, int(sim.state.places.washing_cove.visits))
+	again()
+	check(Folk.guests_at(sim, "hill_town") == ["keyholder"], "at first there is one: %s" % [Folk.guests_at(sim, "hill_town")])
+	check(Folk.usual_place(sim, "keyholder") == "hill_town" and Hill.lit(sim, now).size() == 1, "and one window")
+	var nights := {}
+	for day in 9:
+		nights[Hill.slept(sim, now + day * 86400.0)] = true
+		check(Hill.slept(sim, now + day * 86400.0) == Hill.donkey_at(now + day * 86400.0), "the donkey is at the door where the lamp was")
+	check(nights.size() == 9, "in nine nights it is every house's turn")
+	check(told("keyholder").kind == "first" and told("keyholder").id == "f_nine_doors", "the post is what is asked about")
+	for i in 9:
+		check(not Favours.is_met(sim, "f_nine_doors"), "nine doors, and no fewer")
+		sim.mark_seen(Hill.POSTED % i)
+	check(told("keyholder").kind == "thanks" and int(sim.state.bag.get("meals", {}).get("jam_quince", 0)) + int(Kitchen.dishes().has("jam_quince")) > 0, "there is something for it")
+	check(told("keyholder").id == "m_edie_roof", "then it comes out")
+	check(Folk.guests_at(sim, "hill_town") == ["keyholder"], "nobody walks in while the player looks on")
+	again()
+	check(Folk.guests_at(sim, "hill_town").has("roofer") and Hill.back(sim) == [0] and 0 in Hill.lit(sim, now) and Hill.lit(sim, now).size() == 2, "one has come home")
+	for day in 9:
+		check(Hill.slept(sim, now + day * 86400.0) != 0, "nobody else sleeps in that house now")
+	var heard := []
+	for visit in 6:
+		for turn in 3:
+			heard.append(told("roofer").id)
+		again()
+	check("m_gus_pillow" in heard and "m_gus_slates" in heard, "both of what the first has to say: %s" % [heard])
+	check(Folk.guests_at(sim, "hill_town").has("pianist") and Hill.back(sim).size() == 2, "and then the next")
+	heard = []
+	for visit in 6:
+		for turn in 3:
+			heard.append(told("pianist").id)
+		again()
+	check("m_edie_tenth" in heard and Hill.slept(sim, now) == Hill.HERS and Hill.lit(sim, now) == Hill.back(sim), "after that nobody goes from house to house")
+	# Whoever comes up from below isn't in two places.
+	Favours.tell(sim, "r_maud", now)
+	again()
+	check("gardener" in Folk.guests_at(sim, "hill_town") and "gardener" not in Folk.guests_at(sim, "washing_cove") and Folk.usual_place(sim, "gardener") == "hill_town", "somebody from below is up there")
+	var seeds := int(sim.state.bag.seeds.get("quince", 0))
+	for turn in 4:
+		told("gardener")
+	check(Favours.is_told(sim, "m_maud_quince") and int(sim.state.bag.seeds.get("quince", 0)) == seeds + 1, "with a cutting to give")
+	again()
+	check("gardener" in Folk.guests_at(sim, "washing_cove") and "gardener" not in Folk.guests_at(sim, "hill_town"), "and down again the next time")
+
+
+## Everybody can be got to, whichever house they are at, and a letter goes through a door that is touched.
+func the_post() -> void:
+	var town := part("hill_town")
+	for i in 9:
+		sim.state.steps_seen.erase(Hill.POSTED % i)
+		for tile: Vector2i in [Hill.STEPS[i], Hill.BESIDE[i]]:
+			var there := tile + town._origin
+			check(there in main.shore.stands.values() or main.shore.can_walk(there) and (there == main.walker.tile or not main.walker.find_path(main.walker.tile, {there: true}).is_empty()), "door %d: %s can be walked to" % [i, tile])
+			check(absf(main.shore.at(there).y - Hill.door(town, i).y) < 1.6, "door %d is on a level with %s" % [i, tile])
+	for who: String in Hill.HOME:
+		check(main.shore.can_walk(Hill.HOME[who][1] + town._origin), "%s has somewhere to stand" % who)
+	var hill := pastime("hill")
+	main.hud.hush()
+	hill._arrive("door_3")
+	check(sim.seen(Hill.POSTED % 3) and main.hud.toast_text() == main.words.hill.cards[3].say, "a letter goes through, and there is a line of it to read")
+	hill._arrive("door_2")
+	hill._arrive("door_2")
+	check(main.hud.toast_text() == main.words.hill.door_home["2"], "after that a door says who is in")
+	main.shore.show_life(sim)
+	await wait(0.6)
+	for who: String in ["keyholder", "roofer", "pianist"]:
+		check(main.shore.people.has(who) and main.shore.people[who].visible, "%s is there" % who)
+	check(town.extras.doors.filter(func(d: Node3D) -> bool: return d.visible).size() == 2, "two doors stand open")
+	check(main.scenes.node_of("donkey") != null, "and the donkey is about")

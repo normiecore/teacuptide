@@ -195,7 +195,10 @@
   {"id": "holiday", "name": "Mr Dace, on holiday", "phase": "first", "about": "Not going anywhere, and happy to do it somewhere else."},
   {"id": "boat_child", "name": "Wren", "place": "washing_cove", "phase": "first", "about": "Maud's grandchild. Sends out the paper boats."},
   {"id": "p", "name": "P.", "phase": "first", "about": "Writes the letters, and lives on another crab."},
-  {"id": "tam", "name": "Tam", "phase": "first", "about": "Fitch's, back for a bit. Would like it known that it's only a bit."}
+  {"id": "tam", "name": "Tam", "phase": "first", "about": "Fitch's, back for a bit. Would like it known that it's only a bit."},
+  {"id": "keyholder", "name": "Edie", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Keeps the keys to nine houses in Upper Washing."},
+  {"id": "roofer", "name": "Gus the roofer", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Came home with forty slates."},
+  {"id": "pianist", "name": "Wenna, who practises", "place": "hill_town", "with": "hill_town", "phase": "later", "about": "Came home to see about the piano."}
  ],
  "choices": [
   {"id": "c_lamp", "place": "river_mouth", "phase": "first", "asks": "Bartle wants the old river lamp lit so the ferry can find him.", "a": {"id": "lit", "label": "Light it", "result": "The landing is warm and gold at night and Bartle stays beside it, sure it will work."}, "b": {"id": "dark", "label": "Leave it dark", "result": "The water glows blue at night. Bartle gives up on the lamp and sometimes sits on your shell instead."}},

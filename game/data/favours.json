@@ -115,7 +115,8 @@
    "again": "They'll go past. They go round first.",
    "thanks": ["All eleven? Did they look like a street?", "You can have this one. It's Unsinkable Three. Don't put it in water."],
    "already": ["You saw them already? All eleven?", "You can have this one. It's Unsinkable Three. Don't put it in water."],
-   "gives": {"keepsake": "k_paper_boat"}}
+   "gives": {"keepsake": "k_paper_boat"}},
+  {"id": "f_nine_doors", "apart": true, "who": "keyholder", "after": [{"seen": "hill_post"}], "want": [{"seen": ["hill_door_0", "hill_door_1", "hill_door_2", "hill_door_3", "hill_door_4", "hill_door_5", "hill_door_6", "hill_door_7", "hill_door_8"]}], "line": "Put a letter through each of the nine doors in Upper Washing", "need": "There's post for nine houses, and nobody in", "why": "Edie only does the keys.", "steps": [{"words": "Put the post through all nine doors", "for": "Each letter has its own door", "done": [{"seen": ["hill_door_0", "hill_door_1", "hill_door_2", "hill_door_3", "hill_door_4", "hill_door_5", "hill_door_6", "hill_door_7", "hill_door_8"]}], "at": "hill_town"}], "ask": ["Is that the post? All of it?", "Don't give it to me. I only do keys. It goes through the doors, if it must."], "again": "Through the doors. There's nine. They're the ones that are shut.", "thanks": ["All nine. Well, they'll keep.", ": One's left over. It says 'Edie', and there's no house on it.", ": Edie puts it in her pocket without opening it.", "Have some quince jam. It was in a cupboard. They won't miss it."], "already": ["I heard nine letterboxes go. I hoped it was the wind.", ": One's left over. It says 'Edie', and there's no house on it.", ": Edie puts it in her pocket without opening it.", "Have some quince jam. It was in a cupboard. They won't miss it."], "gives": {"dish": "jam_quince"}}
  ],
  "found": [
   {"id": "lost_lantern", "to": "bartle", "after": [{"favour": "f_sandwich"}, {"not": [{"told": "r_bartle"}]}], "line": "Take Bartle's other lantern back",
