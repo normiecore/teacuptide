@@ -30,6 +30,7 @@ var _moves := {}  ## What is being eased somewhere now, by name. A new move stop
 var _down := 0.0  ## How far the claw has come down, 0 to 1.
 var _to_dress: Array[Callable] = []  ## What is still to be done to lay out the beach, one piece of work each frame.
 var _dressed := ""
+var _shaded := ""  ## Where the player was when the places of a tall hill were last told to throw shadows, or not.
 var _left := 0  ## Things still lying about.
 var _heavy := false  ## Whether the satchel was too heavy when last something went in.
 var _patted := -99.0  ## When the giant crab was last touched from down here.
@@ -138,6 +139,23 @@ func is_dressed() -> bool:
 	return _to_dress.is_empty() and _dressed == game.sim.state.crab.place
 
 
+## The hill behind Washing Cove is so tall that what stands far up it would be drawn once more, for shadows nobody sees, while
+## the player looks out to sea below it. So only the place they are in and those next to it throw any. It changes as
+## they pass from one to the next, when the view turns as well.
+func _shade_the_hill() -> void:
+	var here := _here()
+	if land().place != "washing_cove" or game.shore == null or not is_dressed():
+		_shaded = ""
+	elif _shaded != here:
+		_shaded = here
+		var all: Array[Shore] = land().parts()
+		var at := all.find(part())
+		for i in range(1, all.size()):
+			for node: Node in all[i].get_children():
+				if not node is Shore:
+					game.look.set_casting(node, absi(i - at) <= 1)
+
+
 func _bring_life(shore: Shore) -> void:
 	shore.show_life(game.sim)
 
@@ -209,6 +227,7 @@ func step(dt: float) -> void:
 			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
+	_shade_the_hill()
 	if game.mode == game.Mode.SHORE:
 		_keep_place()
 	_roof_over()

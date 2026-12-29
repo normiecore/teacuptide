@@ -87,6 +87,7 @@ func further(pool: Shore) -> void:
 	await wait(1.6)
 	await picture("%s_patch_found" % pool.place)
 	main.hud.hush()
+	sim.state.bag.materials.erase(kind)  # The last place may have had the same.
 	await tap_at(on_screen(pool.patch_middle("patch_found")))
 	await until(func() -> bool: return int(sim.state.bag.materials.get(kind, 0)) > 0, "a touch on it at %s gives %s" % [pool.place, kind], 8.0)
 	check(sim.state.bag.material_sources.get(kind, "") == pool.place, "and it is known where it is from")

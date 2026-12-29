@@ -85,13 +85,14 @@ static func finds(sim: Sim, place: String) -> Array:
 
 
 ## Those who are only there to be looked at, such as a queue of penguins: [{id, model, kind, at, yaw, has, about}]. Each
-## stands in the first of its `places` whose `after` holds, and isn't there if none does.
+## stands in the first of its `places` whose `after` holds, and isn't there if none does. `at` is "step" for one who goes from
+## door to door in the town on the hill.
 static func extras(sim: Sim, place: String) -> Array:
 	var out := []
 	for e: Dictionary in data.extras.get(place, []):
 		for spot: Dictionary in e.places:
 			if Deeds.met(sim, spot.get("after", [])):
-				out.append(e.merged(spot, true))
+				out.append(e.merged(spot, true).merged(Hill.donkey(sim) if spot.at is String else {}, true))
 				break
 	return out
 

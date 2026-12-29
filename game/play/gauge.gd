@@ -11,8 +11,8 @@ const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for 
 const CLOSED_KEPT := 5  ## How many times of closing by itself are remembered.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
 const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
-const PLACES := {"home": "At home", "seat": "Between the eyes", "crab": "The whole crab", "book": "Crab book", "long_sand": "Long Sand", "river_mouth": "River Mouth",
-	"green_pool": "Green Pool", "dunes": "Dunes", "middle": "The Middle", "burrows": "The Burrows", "washing_cove": "Washing Cove", "iceberg": "Near an iceberg", "grass_shoulder": "Grass Shoulder", "sounding_caves": "Sounding Caves"}
+static var PLACES := Places.with("gauge", {"home": "At home", "seat": "Between the eyes", "crab": "The whole crab", "book": "Crab book", "long_sand": "Long Sand", "river_mouth": "River Mouth",
+	"green_pool": "Green Pool", "dunes": "Dunes", "middle": "The Middle", "burrows": "The Burrows", "washing_cove": "Washing Cove", "iceberg": "Near an iceberg", "grass_shoulder": "Grass Shoulder", "sounding_caves": "Sounding Caves"})
 
 var game: Node
 var phone := {}  ## What the phone last said about itself: heat, saving, battery, charging, model, system, other_sound, less_motion, text, used, room.

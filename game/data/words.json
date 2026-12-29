@@ -77,6 +77,7 @@
    "lychee": "Something red in bunches that no beach here has. Somebody's home might.",
    "starfruit": "Something yellow with five corners that no beach here has. Somebody's home might.",
    "papaya": "Something orange on a tall stem that no beach here has. Somebody's home might.",
+   "quince": "Something yellow and bumpy, off a tree somebody planted and left. It isn't near the sea.",
    "beach_hibiscus": "The big old tree by the slow water. It's too big to dig up.",
    "tree_fern": "The tall one with the rolled up leaves, where it's cool and wet. It's too big to dig up.",
    "tea_tree": "The one on the headland that the wind has combed. It's holding on too tight to dig up.",
@@ -224,6 +225,9 @@
   "pool": "All my years on this crab, and nobody ever said there was a pool.",
   "dunes": "Out of the wind at last. I can hear myself think.",
   "middle": "The signpost has four arms and nothing on any of them. I like it here.",
+  "hill_path": "I've looked at this hill from the sea all my life. It's steeper from here.",
+  "hill_terraces": "Somebody carried every one of those stones up here.",
+  "hill_town": "Nine front doors, and I can't reach one of the handles.",
   "burrows": "Mind your head. Mine's fine.",
   "s_steps": "Those are worn in the middle. Somebody used them a lot.",
   "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
@@ -301,6 +305,10 @@
    "rope_post": ["An old post. The rope goes to the next one, and that's all it does."],
    "wind_tree": ["A tea tree. The wind has combed it all one way."],
    "stone_wall": ["A low wall of loose stones. Whoever put them here wanted the wind kept off something."],
+   "field_wall": ["An old field wall, with no cement in it. The way through is at the other end."],
+   "old_quince": ["A quince tree, very old. Raw ones are as hard as doorknobs. They want cooking."],
+   "town_house": ["Nobody answers. The window boxes have been watered."],
+   "town_basin": ["Water runs into it from a pipe, and out again down the hill."],
    "driftwood": ["A big old branch, sunk deep in the sand. It's staying."],
    "mooring": ["A post for tying boats to. Only the rope is left."],
    "fish_trap": ["An old fish trap. The fish worked out the way home years ago."],
@@ -352,6 +360,9 @@
    "sounding_caves": "The ledges are too high to climb. {crab} goes round by the sea.",
    "washing_cove": "The headland is steeper than it looks. {crab} goes round by the sea.",
    "middle": "It's too steep to climb out here. There are three ways on: the dunes, the red door and the rope.",
+   "hill_path": "The old wall goes right across the hill. The way on is by the gate.",
+   "hill_terraces": "That step is too high to climb. The way up winds between the trees.",
+   "hill_town": "Nobody has built any higher than this. It's all grass and wall from here.",
    "any": "This is as far as you can walk that way."
   },
   "river": ["Clear and cool. Something moved down there, and it was longer than a frog.", "Somebody lives in there. You'd want a rod, and there's one at home with a cup on it."],
@@ -539,6 +550,7 @@
   "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "The frog by the river has nowhere to live", "say": "That small green frog's still calling. Frogs want water and big wet leaves.", "stuck": "It wants a water bowl and two taro plants. {have} of {need} so far.", "why": "It calls every evening from the river."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "The hawk moths go past without stopping", "say": "Hawk moths come by after dark. They'd stop for a lantern and some moonflowers.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers.", "why": "They come by River Mouth after dark."},
   "dunes": {"goal": "The old fence has fallen down in one place", "from": "Long Sand", "why": "", "say": "There's a gap in that old fence. I've never been through it.", "stuck": "The gap is at the back of the beach.", "plain": "Touch the sand past the gap.", "go": "Go through the gap"},
+  "hill": {"goal": "Nobody takes the post up the hill", "from": "Washing Cove", "why": "It's on Dot's round, and she gets as far as looking at it.", "say": "There's a path up behind the houses. Dot looks at it a lot.", "stuck": "The path goes up behind Nell's washing, away from the sea.", "plain": "Touch the grass behind the houses and keep walking.", "go": "Go up the path"},
   "burrows": {"goal": "There's a light on behind the round door", "from": "Grass Shoulder", "why": "It isn't locked.", "say": "There's a round door in the hill, up past the old shell. It's not locked. I looked.", "stuck": "It's at the top of the slope, past the old shell.", "plain": "Touch the ground in front of the door.", "go": "Go to the round door"},
   "earth": {"goal": "Doris is one burrow short", "from": "The burrows", "why": "She'd like somebody to dig beside.", "say": "There's earth heaped up against the wall here. Mind your boots.", "stuck": "The heaps are fresh.", "plain": "Touch a heap of earth.", "go": "Go to the heap"},
   "burrows_home": {"goal": "There's a light on behind the round door", "from": "Grass Shoulder", "why": "It isn't locked.", "say": "There's a round door in the hill here, right up at the top.", "stuck": "It's at the top of the slope, past the old shell.", "plain": "Touch the shore, then the ground in front of the door.", "go": "Go to the round door"},
@@ -623,6 +635,16 @@
   "drift": {"out": "Pull in"},
   "perch": {"out": "Hop back"}
  },
+ "hill": {
+  "gate": "A gate, tied shut with string. The picture on the board is a letter, so it's for the post.",
+  "gate_soon": "It's the gate for the post. The cards are in the boxes beside it.",
+  "side_gate": "Another gate, tied shut with string.",
+  "side_gate_soon": "This one's tied too. There are letter boxes by the other gate.",
+  "boxes": "Nine letter boxes, all full. Every card is to Edie, with a different house on each.",
+  "cards": [{"from": "A card from Gus", "say": "Which corner is it? Don't let anybody up there till I've seen it."}, {"from": "A card from Marta and Jo", "say": "Is there a bucket under it? Use the big one. Love to you, and to the donkey."}, {"from": "A card from Wenna", "say": "Has the rain got to the piano? Be honest."}, {"from": "A card from the Pellows", "say": "We'd have come for the quinces. But if the stairs are as bad as you say, we'll leave it a year."}, {"from": "A card from Ruth", "say": "I never knew the chimney did that. I've told the children not to get their hopes up."}, {"from": "A card from Anton", "say": "If it's only the bedroom, shut the door on it. I was never in there much."}, {"from": "A card from Miss Albery", "say": "You said don't come, so I haven't. My coat's still by the door here, in case."}, {"from": "A card from Little Jory", "say": "Is it dry by the stove? That's the bit I think about."}, {"from": "A card from Ida and Fran", "say": "You always tell us how the roof is, Edie. You never say how you are."}], "door_shut": "Shut. The step's been swept.", "door_warm": "Shut, but it's warm, and it smells of toast.", "door_home": {"0": "Open. There's a ladder in the hall.", "2": "Open. The lid's up on the piano."},
+  "boxes_empty": "Nine letter boxes, all empty.",
+  "taken": "You take the cards for all nine houses. The string on both gates comes undone."
+ },
  "ways": {
   "hill": "A red door, and it's shut. It's somebody's back door. The way in is on Grass Shoulder, and once they know you they may open this one too.",
   "rope": "A rope goes up through the trees and over the hill. There's nothing hanging on it.",
@@ -643,6 +665,9 @@
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
   "middle": "A hollow in the hills. Everybody's path seems to come here.",
+  "hill_path": "The hill path. There are more poppies than grass.",
+  "hill_terraces": "An old orchard. The quinces are ripe.",
+  "hill_town": "Upper Washing. It's so quiet you can hear your own feet.",
   "burrows": "Under the hill. It smells of roots, and somebody has swept.",
     "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
@@ -1034,7 +1059,7 @@
   "thing": "{thing}. It's in your satchel, to put out at home.",
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",
-  "seed": "A {thing} seed, wrapped in newspaper.",
+  "cutting": "A cutting of {thing}, in wet newspaper.", "seed": "A {thing} seed, wrapped in newspaper.",
   "cup": "One of the old cups. It'll be on the dresser when you're home.",
   "carry": "It's for {who}. It'll keep for as long as it takes."
  },
@@ -1078,6 +1103,7 @@
   "lychee": "Rough on the outside. It's all kindness further in.",
   "starfruit": "Cut one across and there's your star.",
   "papaya": "It holds its fruit close and its leaves up out of the way.",
+  "quince": "Too hard to eat off the tree. It goes pink in the pot.",
   "beach_hibiscus": "There's a good strong rope in that bark. It comes away with the flowers.",
   "tree_fern": "It keeps the air damp. Forest plants right beside it take half the time.",
   "tea_tree": "It leans, though there's no wind here. The sprigs are good in a teapot.",
@@ -1350,6 +1376,7 @@
   },
   "wild_fruit": {
     "first": "It's too big to dig up, but one of these wouldn't be missed. A seed from the beach grows the same at home.",
+    "cut": "A cutting would grow the same at home.",
     "next": "Another one {when}"
   },
   "fruits": {
@@ -1751,6 +1778,9 @@
       "pool": "None left on this beach. {there_is} up the river, at {place}.",
       "dunes": "None left on this beach. {there_is} behind it, in the dunes.",
       "middle": "None left on this beach. {there_is} past the dunes, in {place}.",
+      "hill_path": "None left on this beach. {there_is} behind it, on {place}.",
+      "hill_terraces": "None left on this beach. {there_is} further up the hill, in {place}.",
+      "hill_town": "None left on this beach. {there_is} at the top of the hill, in {place}.",
       "burrows": "None left on this beach. {there_is} under the hill, in {place}.",
       "heading": "{there_is} at {place}, where {crab} is heading.",
       "near": "None on this beach just now. {there_is} at {place}. Touch {crab}'s eyes and pick it.",

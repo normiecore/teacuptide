@@ -1,6 +1,7 @@
 extends "res://tests/shot.gd"
 ## A picture of each place and what it costs to draw, the same every time as long as the code is. scripts/places.py runs
-## this in the iPhone's renderer and compares two sets.
+## this in the iPhone's renderer and compares two sets. In a name, "sixty" gives the home after sixty days, "grown" the
+## larger shell with all its ground, and "settled" waits until look/budget.gd has done its part, as it has in play.
 
 
 func _initialize() -> void:
@@ -9,6 +10,8 @@ func _initialize() -> void:
 	if Array(args).slice(1).any(func(shot: String) -> bool: return shot.get_slice("_", 0) == "burrows"):
 		Content.early = ["burrows"]  # Whatever the story still has to open.
 		Ways.early = Ways.ALL.keys()
+	if Array(args).slice(1).any(func(shot: String) -> bool: return shot.get_slice("_", 0) == "hill"):
+		Content.early = Places.ALL
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://places.json")
 	main.save_file.erase()
@@ -18,7 +21,7 @@ func _initialize() -> void:
 	for shot: String in args.slice(1):
 		seed(7)
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED  # Drawing is slow without a graphics chip.
-		if shot.begins_with("full_") and main.homes < 2:  # A home after sixty days, with nearly everything in it.
+		if ("sixty" in shot or shot.begins_with("full_")) and main.homes < 2:  # A home after sixty days, with nearly everything in it.
 			main.save_file.write(SaveFile.decode(FileAccess.get_file_as_string("res://tests/home_full.json")))
 			main.swap_home(0.0)
 			while main.mode == main.Mode.LOADING:
@@ -30,7 +33,7 @@ func _initialize() -> void:
 		for i in 130 if shot.begins_with("full_") else 66:  # Nearly five seconds. Things standing still get joined into one, and the view comes to rest.
 			await process_frame
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		for i in 4:
+		for i in 260 if "settled" in shot else 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])

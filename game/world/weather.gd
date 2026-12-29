@@ -43,7 +43,7 @@ const DRIFTS := {
 	"wattle": {"count": 40, "box": Vector3(22, 4.4, 22), "from": Vector3(-10, 10.0, -14), "way": Vector3(0.5, -0.12, 0.28), "wobble": 0.5, "tumble": 0.8, "groups": 5},
 	"leaves": {"count": 54, "box": Vector3(30, 4.2, 26), "from": Vector3(-15, 0.4, -13), "way": Vector3(3.1, -0.10, 0.9), "wobble": 0.55, "tumble": 2.1, "groups": 7},
 }
-const DRIFT_AT := {"long_sand": "foam", "river_mouth": "clocks", "green_pool": "petals", "dunes": "seeds", "grass_shoulder": "seeds", "sounding_caves": "dust", "washing_cove": "bubbles", "home": "blossom"}
+static var DRIFT_AT := Places.with("drift", {"long_sand": "foam", "river_mouth": "clocks", "green_pool": "petals", "dunes": "seeds", "grass_shoulder": "seeds", "sounding_caves": "dust", "washing_cove": "bubbles", "home": "blossom"})
 
 static var want_storm := false  ## The shower that must come is a storm.
 static var want := ""  ## A kind that must come, for tests and pictures.

@@ -7,7 +7,8 @@ extends Node3D
 const UP_CLOSE := 12.0  ## How much finer than elsewhere the ground is drawn while somebody stands on it.
 const SHARED := 6.0  ## The same with friends there, who are drawn as well. Any less, and gaps show along the edges.
 const SIZE := 16
-const LAYOUTS := {
+## The places written here come first, and those that have a file of their own (world/places.gd) are added to each table.
+static var LAYOUTS := Places.with("layout", {
 	"long_sand": [
 		"5554433333445555",
 		"5544433223344555",
@@ -231,23 +232,24 @@ const LAYOUTS := {
 		"cc66555555cccccc",
 		"cc77cccccccccccc",
 	],
-}
+})
 ## Places further in, walked to from a landing. They share its grid: their tiles are the rows above its first one.
 ## One may lie behind another. Doors that lead somewhere that is not the next place along are in core/ways.gd.
-const INLAND := {"river_mouth": "green_pool", "long_sand": "dunes", "dunes": "middle", "grass_shoulder": "burrows"}
-const OUTER := {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"}
+static var INLAND := Places.inland({"river_mouth": "green_pool", "long_sand": "dunes", "dunes": "middle", "grass_shoulder": "burrows"})
+static var OUTER := Places.with("behind", {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"})
 ## The rest of a beach that is longer than one grid. It isn't a place of its own: what lies there, who is there and what is
 ## kept all belong to the beach, whose tiles go on past its last column.
 const ASIDE := {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}
 const BESIDE := {"far_sand": "long_sand", "far_shoulder": "grass_shoulder"}
 const UP := {"far_shoulder": "terraces"}  ## Ground further up the hill behind that. It belongs to the same landing, and nobody has gone anywhere by standing on it.
-const ORIGIN := {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE), "terraces": Vector2i(SIZE, -SIZE)}
+static var ORIGIN := Places.with("origin", {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE), "terraces": Vector2i(SIZE, -SIZE)})
+static var BASE := Places.with("base", {})  ## How many steps higher than its layout says a place lies, for one far up a hill.
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
-const SPOTS := {
+static var SPOTS := Places.with("spots", {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
@@ -289,12 +291,12 @@ const SPOTS := {
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
+		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5], "way_on": [7, 1],
 	},
-}
+})
 ## Tiles where something small can't be seen by somebody coming from the landing: ferns, washing or the hut's hatch stand
 ## in front. Nothing is left there for them to find.
-const OUT_OF_SIGHT := {"long_sand": [[7, 7], [8, 7]], "river_mouth": [[1, 5]], "grass_shoulder": [[3, 9]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]}
+static var OUT_OF_SIGHT := Places.with("out_of_sight", {"long_sand": [[7, 7], [8, 7]], "river_mouth": [[1, 5]], "grass_shoulder": [[3, 9]], "sounding_caves": [[10, 8]], "washing_cove": [[6, 11], [7, 11]]})
 const SECRETS := {"long_sand": "s_teapot", "green_pool": "s_steps", "grass_shoulder": "s_old_shell"}  ## What a touch at the spot called "secret" finds.
 ## What has a front, and which way that looks. From behind or beside it nobody could tell what they had been brought to.
 const FACES := {"grass_shoulder": {"front_door": Vector3(-0.55, 0, 0.835), "secret": Vector3(0, 0, 1)}}
@@ -328,7 +330,7 @@ var _stands_there: Node3D  ## What is left of those when there is nothing to tak
 var berg: Iceberg  ## Run aground at the left end, while it is here.
 var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
-const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
+static var STANDING := Places.with("standing", {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]})
 var _blocked := {}
 var laid := {}  ## Tiles where a scene has left something lying (play/scenes.gd).
 var _cleared := []  ## Tiles of trees that are gone. See clear_trees().
@@ -349,6 +351,7 @@ var _small: MeshInstance3D  ## Shells, grass and flowers. Not drawn from the cra
 var _ring: Node3D
 var _contact := Contact.new()
 const SMALL := 0.7  ## Metres across: a shell, a stone, a stick.
+const FLOWERS_TO := 36.0  ## Metres from the eye.
 const SMALL_FROM := 50.0  ## From the crab's back such a thing isn't drawn from so far off. Each would be one more to draw.
 var _is_shared := false
 var is_far := false  ## Seen from the home on the crab. See set_far().
@@ -384,7 +387,7 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	var c: String = LAYOUTS[at_place][tile.y][tile.x]
 	if c == "~":
 		return -1.0
-	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1) + (0.15 if tile.y < 12 or OUTER.has(at_place) or at_place in UP.values() else 0.0)
+	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1 + BASE.get(at_place, 0)) + (0.15 if tile.y < 12 or OUTER.has(at_place) or at_place in UP.values() else 0.0)
 
 
 ## The landing in front of a place, or the place itself.
@@ -428,7 +431,7 @@ static func how_deep(any_place: String) -> int:
 
 
 static func level_of(c: String) -> int:
-	return c.hex_to_int() if c.is_valid_hex_number() else 0
+	return c.hex_to_int() if c.is_valid_hex_number() else 0 if c < "g" or c > "z" else c.unicode_at(0) - 87
 
 
 ## Whether friends of the player stand here too. See SHARED.
@@ -604,7 +607,10 @@ func build(look: Look, id: String, open := 99) -> void:
 	if UP.has(id):
 		add_child(Ground.draw(UP[id], look))
 	_tall = MeshKit.new(hash(id) % 1000 + 1)
-	call("_dress_" + id, m)
+	if has_method("_dress_" + id):  # The places from before each had a file of its own.
+		call("_dress_" + id, m)
+	else:
+		_keep_off(Places.of(id).get("solid", []))
 	await Cover.breath()
 	await _dress_more(id)
 	await Cover.breath()
@@ -792,6 +798,9 @@ func _clear_all() -> void:
 func pieces_came(node: MeshInstance3D) -> void:
 	if node == _small and not landing()._spread.is_empty():
 		landing()._press_small()
+	if node == _small and place in Places.ALL:  # From the beach all of a hill is in view, and its flowers are a dot each.
+		for piece: Node in node.get_children():
+			(piece as GeometryInstance3D).visibility_range_end = FLOWERS_TO
 	if not _cleared.is_empty() or not _bare.is_empty():
 		for piece: Node in node.get_children():
 			if piece.has_meta("piece"):
@@ -1254,7 +1263,7 @@ func show_details(on: bool) -> void:
 ## Lights of the place's own: fireflies over the bank, or lanterns and lit windows in the cove.
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
-	if place in [Dunes.PLACE, "middle", "burrows"]:
+	if place in [Dunes.PLACE, "middle", "burrows"] or place in Places.ALL:
 		for l: Vector4 in extras.get("lights", []):
 			var there := global_transform * Vector3(l.x, l.y, l.z)
 			out.append(Vector4(there.x, there.y, there.z, l.w))
