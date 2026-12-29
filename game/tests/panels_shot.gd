@@ -160,7 +160,9 @@ func _set_up(main: Node, shot: String) -> void:
 			main.hud.close()
 			main.postcards.open()
 			await create_timer(1.0).timeout
-			main.postcards._do("take")
+			await main.postcards._do("take")
+			main.postcards.close()
+			main.postcards.show_card(main.postcards.kept, Callable())
 			await create_timer(2.0).timeout
 		"many", "see":  # Several at once, and a thing looked at before it is made.
 			if "large" in parts:

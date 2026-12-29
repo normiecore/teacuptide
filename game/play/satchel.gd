@@ -274,7 +274,7 @@ func _lay_out() -> void:
 		if game.together.is_together():
 			_page("swap", "Swap")
 		_page("friends", "Friends")
-		_page("postcard", "Postcard")
+		_page("postcard", "Camera")
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 		return
 	_add_made(true)
@@ -304,7 +304,7 @@ func _lay_out() -> void:
 	if not shelf().is_empty():
 		_page("book", "Books")
 	if game.sim.seen("made"):
-		_page("postcard", "Postcard")
+		_page("postcard", "Camera")
 	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
 
 

@@ -398,8 +398,9 @@ func framing() -> void:
 	await until(func() -> bool: return not away("ben").pal.is_empty() and party("ben") == null, "Ann goes", 90.0)
 	await wait(1.0)
 	check(ben.postcards.framing, "and he still does")
-	check("Pip" not in ben.postcards.page.card.under if ben.postcards.framing else true, "with nobody's name under it who isn't there: " + (str(ben.postcards.page.card.under) if ben.postcards.framing else ""))
-	check(ben.postcards.framing and "Fern" in ben.postcards.page.card.under, "but whose home it is")
+	var says: String = ben.postcards.under(ben.postcards.lens_of(ben.postcards.camera.window())) if ben.postcards.framing else ""
+	check("Pip" not in says, "with nobody's name under it who isn't there: " + says)
+	check("Fern" in says, "but whose home it is")
 	ben.postcards.close()
 	check(not ben.postcards.is_open(), "and he can put it away")
 	out("ann", false)
