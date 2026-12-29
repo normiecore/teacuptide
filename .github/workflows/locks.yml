@@ -1,10 +1,11 @@
 name: Locks
 
 # Whether an iPhone opens what an Android phone locks, and the other way round. A Mac has Apple's own code for it. Then the
-# same on two real Android systems, the oldest and a new one, because Android's AES isn't the one a computer has.
+# same on two real Android systems, the oldest and a new one, because Android's AES isn't the one a computer has. There the
+# rest of native/android_link is tried too: sharing, files, links and the backup.
 on:
   pull_request:
-    paths: ["native/**/*ock*", "scripts/check_locks.py", ".github/workflows/locks.yml"]
+    paths: ["native/android_link/**", "native/apple_link/lock*", "scripts/check_locks.py", "scripts/try_android_link.py", ".github/workflows/locks.yml"]
   workflow_dispatch:
 
 permissions:
@@ -42,18 +43,37 @@ jobs:
           mkdir -p build/locks/dex
           javac --release 11 -d build/locks native/android_link/src/com/teacuptide/link/Lock.java native/android_link/test/LockTest.java
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/d8" --min-api 24 --output build/locks/dex $(find build/locks -name '*.class')
+          cd native/android_link/test/app && gradle --no-daemon -q lintDebug assembleDebug
       - name: Start a phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "${{ matrix.image }}" > /dev/null
+          echo "Downloaded"
           echo no | "$tools/avdmanager" create avd --name phone --package "${{ matrix.image }}"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$ANDROID_HOME/emulator/emulator" -accel-check || true
+          for i in $(seq 60); do
+            now="$(timeout 10 "$adb" shell getprop sys.boot_completed 2>&1 | tr -d '\r')" || true
+            [ "$now" = 1 ] && echo "Up after $((i * 5)) seconds or so" && exit 0
+            sleep 5
+          done
+          "$adb" devices; tail -50 emulator.log; exit 1
       - name: Try the locks in it
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           "$adb" push build/locks/dex/classes.dex native/android_link/test/made_by_apple.txt /data/local/tmp/
           "$adb" shell CLASSPATH=/data/local/tmp/classes.dex app_process / LockTest /data/local/tmp/made_by_apple.txt | tee said.txt
           grep -q "^All good" said.txt
+      - name: Try the rest in it
+        if: success() || failure()
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 scripts/try_android_link.py native/android_link/test/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-${{ matrix.system }}
+          path: |
+            build/link-trial
+            emulator.log

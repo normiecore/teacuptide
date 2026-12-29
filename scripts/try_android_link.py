@@ -1,0 +1,158 @@
+"""Tries native/android_link in a running Android (an emulator, or a phone with USB debugging). Run by the Locks workflow.
+
+    python3 scripts/try_android_link.py APP.apk
+
+The app is native/android_link/test/app: it asks what it is told to and writes to the log what comes of it.
+"""
+import base64
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+APP = "com.teacuptide.trial"
+SHOTS = pathlib.Path("build/link-trial")
+failed = []
+
+
+def adb(*words, check=True):
+    return subprocess.run(["adb", *words], check=check, capture_output=True, text=True, errors="replace").stdout
+
+
+def check(good, what, more=""):
+    print("ok     " if good else "FAILED ", what, more if not good else "", flush=True)
+    if not good:
+        failed.append(what)
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        (SHOTS / f"{len(failed)}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+        (SHOTS / f"{len(failed)}.txt").write_text(what + "\n" + adb("logcat", "-d", "-t", "400", check=False), encoding="utf-8")
+
+
+def said(e, within=15):
+    """The newest thing of this kind that has happened since the log was wiped, or {}."""
+    until = time.time() + within
+    while True:
+        for line in reversed(adb("logcat", "-d", "-v", "raw", "-s", "LINK:I").splitlines()):
+            if line.startswith("{"):
+                event = json.loads(line)
+                if event["e"] == e:
+                    return event
+        if time.time() > until:
+            return {}
+        time.sleep(0.4)
+
+
+def ask(what, with_=None, e="asked", within=15):
+    adb("logcat", "-c", check=False)
+    adb("shell", "am", "start", "-n", f"{APP}/.Trial", "--es", "what", what, "--es", "with", base64.b64encode(json.dumps(with_ or {}).encode()).decode())
+    return said(e, within) if e else {}
+
+
+def touch(*words, within=20):
+    """Touches the first thing on the screen with one of these words on it."""
+    until = time.time() + within
+    while time.time() < until:
+        adb("shell", "uiautomator", "dump", "/data/local/tmp/ui.xml", check=False)
+        for node in re.findall(r"<node [^>]*>", adb("shell", "cat", "/data/local/tmp/ui.xml", check=False)):
+            text = re.search(r' text="([^"]*)"', node).group(1)
+            if text.lower() in [w.lower() for w in words] and 'enabled="true"' in node:
+                a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+                adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2))
+                return True
+        time.sleep(1)
+    return False
+
+
+def back():
+    time.sleep(3)
+    adb("shell", "input", "keyevent", "4")
+
+
+def main():
+    api = int(adb("shell", "getprop", "ro.build.version.sdk"))
+    adb("uninstall", APP, check=False)
+    adb("install", "-g", sys.argv[1])
+    adb("shell", "input", "keyevent", "82")
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.Trial")
+
+    pair = ask("new_lock", {"id": "a"}, "crafted")
+    check(pair.get("ok") is True and len(pair.get("shut", "")) == 88 and pair["id"] == "a", "a new lock", pair)
+    locked = ask("lock", {"id": "b", "shut": pair["shut"], "text": "Zoë / 雨"}, "crafted")
+    opened = ask("unlock", {"id": "c", "open": pair["open"], "text": locked.get("text")}, "crafted")
+    check(opened.get("text") == "Zoë / 雨" and opened.get("id") == "c", "locked and opened", opened)
+    check(ask("unlock", {"id": "d", "open": pair["shut"], "text": locked.get("text")}, "crafted").get("ok") is False, "and not with the wrong half")
+    for what in ["start", "code", "publish", "bells_look", "invite", "nonsense"]:
+        check(ask(what).get("can") is False, f"{what} isn't something this phone does by itself")
+
+    phone = ask("phone", {}, "phone")
+    print("        ", phone)
+    check(phone.get("heat") in (0, 1, 2, 3) and phone.get("used", 0) > 5 and phone.get("room", 0) > 5 and phone.get("text") == 1
+          and phone.get("less_motion") is False and phone.get("saving") is False and 0 <= phone.get("battery", -1) <= 1, "the phone says how it is", phone)
+    adb("shell", "settings", "put", "system", "font_scale", "1.3")
+    adb("shell", "settings", "put", "global", "animator_duration_scale", "0")
+    time.sleep(3)
+    phone = ask("phone", {}, "phone")
+    check(phone.get("text") == 1.45 and phone.get("less_motion") is True, "larger words and less movement are passed on", phone)
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
+    time.sleep(3)
+    check(ask("touch", {"hard": 0.5}).get("can") is True and "FATAL" not in adb("logcat", "-d", "-t", "200"), "a touch in the hand")
+
+    check(ask("keep", {"key": "home_a", "text": "{\"x\": \"é\"}"}, "keeping") == {"e": "keeping", "key": "home_a", "ok": True}, "a home is kept")
+    ask("keep", {"key": "other", "text": "no"}, "keeping")
+    check(ask("all_kept", {"starts": "home_"}, "all_kept").get("all") == {"home_a": "{\"x\": \"é\"}"}, "and found with the others that begin so")
+    ask("forget", {"key": "other"})
+    check(ask("kept", {"key": "other"}, "kept").get("found") is False, "what was let go is gone")
+
+    ask("share", {"image": "HERE/card.png", "text": ""}, "")
+    check(touch("Caught it"), "the share sheet shows apps")
+    if api < 29:
+        touch("Just once", within=3)
+    check(said("caught").get("size", 0) > 10 and said("caught").get("type") == "image/png", "the other app gets the picture", said("caught", 0))
+    check(said("shared").get("done") is True and said("shared")["to"] == APP, "and the game hears where it went", said("shared", 0))
+    ask("share", {"text": "Come and see my home"}, "")
+    back()
+    check(said("shared").get("done") is False, "closing the sheet isn't sharing", said("shared", 0))
+    check(ask("share", {"image": "HERE/nothing.png"}, "share_failed") != {}, "a picture that isn't there")
+
+    ask("share", {"image": "HERE/Teacup Tide home.json"}, "")
+    check(touch("Save"), "a home asks where to be saved")
+    check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
+    ask("open_file", {}, "")
+    found = touch("Teacup Tide home.json")
+    check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
+    ask("open_file", {}, "")
+    back()
+    check(said("file").get("chosen") is False, "no file was picked", said("file", 0))
+
+    for how in ["running", "closed"]:
+        if how == "closed":
+            adb("shell", "am", "force-stop", APP)
+        adb("logcat", "-c", check=False)
+        adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", "teacuptide://visit/K7QF")
+        check(said("opened").get("url") == "teacuptide://visit/K7QF", f"opened by a link while {how}")
+
+    # Android's own backup, kept on the phone itself instead of at Google.
+    adb("shell", "bmgr", "enable", "true")
+    names = [n for n in re.findall(r"\S*LocalTransport\S*", adb("shell", "bmgr", "list", "transports"))]
+    check(bool(names), "this system can try a backup")
+    if names:
+        was = re.search(r"\* (\S+)", adb("shell", "bmgr", "list", "transports"))
+        adb("shell", "bmgr", "transport", names[0])
+        adb("shell", "settings", "put", "secure", "backup_local_transport_parameters", "is_encrypted=true")
+        print("        ", adb("shell", "bmgr", "backupnow", APP).replace("\n", " | "))
+        adb("uninstall", APP)
+        adb("install", "-g", sys.argv[1])
+        time.sleep(3)
+        check(ask("all_kept", {"starts": ""}, "all_kept").get("all") == {"home_a": "{\"x\": \"é\"}"}, "the kept home comes back with the app", said("all_kept", 0))
+        if was:
+            adb("shell", "bmgr", "transport", was.group(1))
+
+    print("All good" if not failed else f"{len(failed)} FAILED")
+    raise SystemExit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
