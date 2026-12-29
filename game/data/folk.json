@@ -601,6 +601,11 @@
    {"where": "aboard", "say": "I'll only do the short ones while you've got people asleep."}
   ],
   "mapmaker": [
+   {"where": "shell", "say": "Twice I drew it as a headland, and twice it got up. It's stopped now, so I've moved in."},
+   {"where": "shell", "say": "It's round, all the way up. I've been looking for a corner to put north in."},
+   {"where": "shell", "say": "You get the whole beach through that hole. I've only had to draw it the once."},
+   {"where": "shell", "after": [{"met": "tam"}], "say": "I stop here when there's a long bit of coast to do. Other nights Tam fetches me up the hill."},
+   {"where": "shell", "after": [{"heard": "m_chairs_two"}], "say": "Mr Dace says he can't hear the pencil. He goes quiet when I stop, though."},
    {"after": [{"seen": "scene:rm_sandwich"}, {"not": [{"favour": "f_sandwich"}]}], "say": "There's a queue at the river now. I've had to ink it in behind Bartle."},
    {"after": [{"not": [{"told": "m_fitch_glasses"}]}, {"heard": "sid:rude"}], "say": "Sid? Is that the one past the point? I've got him down as a rock."},
    {"after": [{"not": [{"told": "m_fitch_yes"}]}, {"heard": "monty:after"}], "say": "I was at the harbour do. Lovely. I don't know why everybody was crying. It leaned a bit."},
@@ -688,6 +693,11 @@
    {"where": ["beach", "cove"], "after": [{"heard": "m_tam_thing"}], "say": "Everybody says Tam wants repotting. I'd leave well alone. Some of them sulk a good while first."}
   ],
   "holiday": [
+   {"where": "shell", "say": "I asked Fitch if this one was taken. He said he'd measure it."},
+   {"where": "shell", "say": "There's a draught, but it's a sea one. People pay for that."},
+   {"where": "shell", "say": "I'm told it was a crab had it before. It's left it very tidy."},
+   {"where": "shell", "after": [{"not": [{"told": "m_real_holiday"}]}], "say": "I haven't moved in. I've just stopped taking the hammock down."},
+   {"where": "shell", "after": [{"heard": "m_chairs_two"}], "say": "Fitch draws by the lantern, and I read by it. I haven't turned a page since Tuesday."},
    {"after": [{"heard": "sid:rude"}, {"not": [{"heard": "sid:stops"}]}], "say": "Is somebody grumpy? I hadn't noticed. I've got my chair the other way round."},
    {"after": [{"heard": "norris:presents"}, {"not": [{"heard": "norris:told"}]}], "say": "I've put in for the wedding present. I gave them the back page."},
    "It's last year's paper. I enjoy it more now it's all blown over.",

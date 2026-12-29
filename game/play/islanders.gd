@@ -411,8 +411,8 @@ func who_says(who: String) -> Dictionary:
 
 ## They look between the player and the view, so that their face can be seen.
 func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Callable) -> void:
-	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who})
-	if whom is PersonModel and whom.action == "" and game.shore:
+	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who, "view": not game.pastimes.is_on()})
+	if whom is PersonModel and whom.action == "" and game.shore and not game.pastimes.is_on():
 		whom.rotation.y = game.close.faces(whom.get_parent())
 
 
