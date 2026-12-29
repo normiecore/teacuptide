@@ -360,6 +360,9 @@
    "sounding_caves": "The ledges are too high to climb. {crab} goes round by the sea.",
    "washing_cove": "The headland is steeper than it looks. {crab} goes round by the sea.",
    "middle": "It's too steep to climb out here. There are three ways on: the dunes, the red door and the rope.",
+   "hill_path": "The old wall goes right across the hill. The way on is by the gate.",
+   "hill_terraces": "That step is too high to climb. The way up winds between the trees.",
+   "hill_town": "Nobody has built any higher than this. It's all grass and wall from here.",
    "any": "This is as far as you can walk that way."
   },
   "river": ["Clear and cool. Something moved down there, and it was longer than a frog.", "Somebody lives in there. You'd want a rod, and there's one at home with a cup on it."],
@@ -546,6 +549,7 @@
   "tree_frog": {"names": {"frog": "tree_frog", "water bowl": "water_bowl", "taro plants": "taro"}, "goal": "The frog by the river has nowhere to live", "say": "That small green frog's still calling. Frogs want water and big wet leaves.", "stuck": "It wants a water bowl and two taro plants. {have} of {need} so far.", "why": "It calls every evening from the river."},
   "hawk_moths": {"names": {"hawk moths": "hawk_moths", "lantern": "lantern", "moonflowers": "moonflower"}, "goal": "The hawk moths go past without stopping", "say": "Hawk moths come by after dark. They'd stop for a lantern and some moonflowers.", "stuck": "We were after hawk moths. {have} of {need} so far. They want a lantern and two moonflowers.", "why": "They come by River Mouth after dark."},
   "dunes": {"goal": "The old fence has fallen down in one place", "from": "Long Sand", "why": "", "say": "There's a gap in that old fence. I've never been through it.", "stuck": "The gap is at the back of the beach.", "plain": "Touch the sand past the gap.", "go": "Go through the gap"},
+  "hill": {"goal": "Nobody takes the post up the hill", "from": "Washing Cove", "why": "It's on Dot's round, and she gets as far as looking at it.", "say": "There's a path up behind the houses. Dot looks at it a lot.", "stuck": "The path goes up behind Nell's washing, away from the sea.", "plain": "Touch the grass behind the houses and keep walking.", "go": "Go up the path"},
   "burrows": {"goal": "There's a light on behind the round door", "from": "Grass Shoulder", "why": "It isn't locked.", "say": "There's a round door in the hill, up past the old shell. It's not locked. I looked.", "stuck": "It's at the top of the slope, past the old shell.", "plain": "Touch the ground in front of the door.", "go": "Go to the round door"},
   "earth": {"goal": "Doris is one burrow short", "from": "The burrows", "why": "She'd like somebody to dig beside.", "say": "There's earth heaped up against the wall here. Mind your boots.", "stuck": "The heaps are fresh.", "plain": "Touch a heap of earth.", "go": "Go to the heap"},
   "burrows_home": {"goal": "There's a light on behind the round door", "from": "Grass Shoulder", "why": "It isn't locked.", "say": "There's a round door in the hill here, right up at the top.", "stuck": "It's at the top of the slope, past the old shell.", "plain": "Touch the shore, then the ground in front of the door.", "go": "Go to the round door"},

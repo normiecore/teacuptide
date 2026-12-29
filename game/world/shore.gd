@@ -291,7 +291,7 @@ static var SPOTS := Places.with("spots", {
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
-		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5],
+		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5], "way_on": [7, 1],
 	},
 })
 ## Tiles where something small can't be seen by somebody coming from the landing: ferns, washing or the hut's hatch stand

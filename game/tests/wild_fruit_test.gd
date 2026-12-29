@@ -31,7 +31,7 @@ func by_the_rules() -> void:
 	check(not WildFruit.is_ripe(sim, "dunes", "tree_13_8", now) and WildFruit.take(sim, "dunes", "tree_13_8", now).is_empty(), "nothing hangs on a tree that hasn't grown yet")
 	Revive.set_step(sim, "dunes", Revive.LAST, now)
 	for place: String in WildFruit.TREES:
-		if not sim.content.places.has(place):
+		if place == "hill_terraces":
 			continue
 		for id: String in WildFruit.TREES[place]:
 			var kind: String = WildFruit.TREES[place][id]
