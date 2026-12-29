@@ -34,7 +34,7 @@ func attach(to: Node) -> void:
 		first_place = apple.first_place() if two_rows else 0
 
 
-## {found, text, saved}
+## {found, text, saved}, and `ours` where friends/apple.gd knows it.
 func read(id: String) -> Dictionary:
 	return await _ask("visit", {"id": id})
 
@@ -120,6 +120,8 @@ func _on_apple(event: Dictionary) -> void:
 	match [event.get("e"), _asking[0]]:
 		["visited", "visit"]:
 			_answer = {"found": Friends.yes(event.get("found")), "text": str(event.get("text", "")), "saved": float(event.get("saved", 0.0))}
+			if event.has("ours"):
+				_answer.ours = event.ours
 		["published", "publish"], ["published", "ring"], ["unpublished", "unpublish"]:
 			_answer = {"done": true}
 		["cloud_failed", _]:

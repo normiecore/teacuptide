@@ -8,7 +8,8 @@ extends Node
 ## (our_link.gd), and Game Center and iCloud do the rest. With "" there, nothing here is different.
 ##
 ## An iPhone that uses our server keeps its notes in iCloud as well, so that friends with an older build still find them and
-## are found. What was left in either place is read, and a note counts as kept only when it lies in both.
+## are found. What was left in either place is read, and a note counts as kept only when it lies in both. A `visited` that both
+## places answered says with `ours` whether whoever keeps that note keeps it at our server, and so rings there as well.
 
 signal happened(event: Dictionary)
 
@@ -19,12 +20,15 @@ const YES_OR_NO := ["ok", "found", "done", "chosen", "allowed", "personal", "sav
 const FROM_GAME_CENTER := ["accepted", "closed", "match", "joined", "left", "heard", "looking_failed", "failed"]
 
 ## Notes that an iPhone keeps in both places, and what a "yes" to each is called.
-const IN_BOTH := {"publish": "published", "visit": "visited", "unpublish": "unpublished"}
+const IN_BOTH := {"publish": "published", "visit": "visited", "unpublish": "unpublished", "ring": "published"}
+
+const SAME_TIME := 3600.0  ## Seconds by which the two may differ and still come from one save.
 
 var ours: OurLink  ## Null while the switch is off.
 var _link: Object
 var _is_apple := false
 var _both := {}  ## "publish home-CODE" to {ours, apple}: what each of the two has said so far.
+var _rung := {}  ## Bell to {n, ours, apple}: where a bell has rung while the other place still has to take it, so that it rings nowhere twice.
 
 
 func _init() -> void:
@@ -74,13 +78,10 @@ func ask(what: String, with := {}) -> bool:
 	if ours and what == "invite":
 		return false
 	if ours and _is_apple:
-		if (IN_BOTH.has(what) or what == "ring") and not _is_served():  # As before there was a server, until they have been told of it.
+		if IN_BOTH.has(what) and not _is_served():  # As before there was a server, until they have been told of it.
 			return _link.call("ask", what, JSON.stringify(with))
 		if IN_BOTH.has(what):
 			return _ask_both(what, with)
-		if what == "ring":  # Apple tells the friend's iPhone. Ours only keeps it, for phones that Apple can't tell.
-			ours.ask(what, with)
-			return _link.call("ask", what, JSON.stringify(with))
 		if what == "leave":
 			_stay(false)
 	if ours and what in OurLink.DOES and not (_is_apple and what == "start"):
@@ -97,18 +98,30 @@ func first_place() -> int:
 func _ask_both(what: String, with: Dictionary) -> bool:
 	var key := what + " " + str(with.get("id", ""))
 	_both.erase(key)
-	if _link.call("ask", what, JSON.stringify(with)):
+	var has: Dictionary = _rung.get(with.id, {}) if what == "ring" and _rung.get(with.id, {}).get("n") == with.get("n") else {}
+	if has.has("ours"):
+		_both[key] = {"ours": has.ours}
+		return _link.call("ask", what, JSON.stringify(with))
+	if has.has("apple"):
+		_both[key] = {"apple": has.apple}
+	elif _link.call("ask", what, JSON.stringify(with)):
 		_both[key] = {}
+	if what == "ring":
+		_rung[with.id] = {"n": with.get("n")}.merged(has)
 	return ours.ask(what, with)
 
 
 ## Whether this is half of an answer. Once both halves are there, one answer goes on.
 func _is_half(event: Dictionary, from: String) -> bool:
 	var what: Variant = event.get("about") if event.get("e") == "cloud_failed" else IN_BOTH.find_key(event.get("e"))
+	if what == "publish" and str(event.get("id", "")).begins_with("bell-"):
+		what = "ring"
 	var key := "%s %s" % [what, event.get("id", "")]
 	if not _both.has(key):
 		return false
 	_both[key][from] = event
+	if what == "ring" and event.e == IN_BOTH.ring and _rung.has(event.id):
+		_rung[event.id][from] = event
 	if _both[key].size() == 2:
 		var said: Dictionary = _both[key]
 		_both.erase(key)
@@ -125,9 +138,15 @@ static func together(what: String, apple: Dictionary, server: Dictionary) -> Dic
 		"visit":  # The newer of two. "Nothing there" counts only when both say so.
 			var there := good.filter(func(e: Dictionary) -> bool: return Friends.yes(e.get("found")))
 			if there.size() == 2:
-				return there[1] if float(there[1].get("saved", 0.0)) > float(there[0].get("saved", 0.0)) else there[0]
+				# Somebody whose notes stopped coming to our server has gone back to an older build, and rings only in iCloud.
+				var is_ours := float(there[0].get("saved", 0.0)) > float(there[1].get("saved", 0.0)) - SAME_TIME
+				return (there[1] if float(there[1].get("saved", 0.0)) > float(there[0].get("saved", 0.0)) else there[0]).merged({"ours": is_ours})
+			if there.size() == 1 and bad.is_empty():
+				return there[0].merged({"ours": there[0] == server})
+			if there == [server] and code_is.call([Letters.SIGNED_OUT]).call(bad[0]):  # Nothing in iCloud can reach this phone.
+				return server.merged({"ours": true})
 			return there[0] if not there.is_empty() else (bad[0] if not bad.is_empty() else good[0])
-		"publish":  # A name that is somebody else's in one place is no use in the other.
+		"publish", "ring":  # A name that is somebody else's in one place is no use in the other.
 			var taken := bad.filter(code_is.call([Letters.NOT_YOURS]))
 			return taken[0] if not taken.is_empty() else (bad[0] if not bad.is_empty() else good[0])
 	# Whatever isn't there, or isn't ours, needs no taking away.
@@ -137,8 +156,6 @@ static func together(what: String, apple: Dictionary, server: Dictionary) -> Dic
 
 func _hear_ours(event: Dictionary) -> void:
 	if _is_apple:
-		if event.get("about") == "ring" or event.get("e") == "published" and str(event.get("id", "")).begins_with("bell-"):
-			return
 		if _is_half(event, "ours"):
 			return
 		if event.get("e") == "match":

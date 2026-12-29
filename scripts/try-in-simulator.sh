@@ -89,6 +89,12 @@ for way in "--headless" "--rendering-method gl_compatibility --rendering-driver 
       exit 1
     fi
     echo "ok      the game understands the lock the iPhone made"
+    # Apple tells a phone's code only to the app's own delegate, which is Godot's. Without it our server can't reach a phone.
+    if ! grep -aq "Code from Apple: yes" "$log"; then
+      echo "::error::The game doesn't hear the code that Apple gives a phone for notifications"
+      exit 1
+    fi
+    echo "ok      the game hears the code Apple gives for notifications"
     if grep -q '^friends_server="http' game/project.godot && ! grep -aq "Our server for friends: yes" "$log"; then
       echo "::error::The finished app does not use our server for friends"
       exit 1

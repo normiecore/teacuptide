@@ -7,6 +7,7 @@ extends "res://tests/together_test.gd"
 const PretendCloud := preload("res://tests/pretend_cloud.gd")
 const PretendLock := preload("res://tests/pretend_lock.gd")
 const SETTING := "shellbound/friends_server"
+const CODE := "a1b2c3d4"  ## What Apple calls Ann's phone.
 
 var shelf := PretendCloud.Records.new()
 var server := OurServer.new()
@@ -24,6 +25,10 @@ class Side extends Object:
 		if what in ["new_lock", "lock", "unlock"]:
 			_said.append(JSON.stringify(PretendLock.answer(what, with)))
 			return true
+		if what in ["bells_look", "bells_ask", "bells_set"]:
+			if cloud and what != "bells_set":
+				_said.append(JSON.stringify({"e": "bells_code", "phone": "apple", "code": CODE}))
+			return cloud != null and cloud.ask(what, with)
 		return cloud != null and what in ["publish", "visit", "unpublish", "ring", "stay", "leave", "start", "share"] and (what in ["stay", "leave"] or cloud.ask(what, with))
 
 	func hear(e: Dictionary) -> void:
@@ -64,6 +69,7 @@ class Real extends Pretend:
 
 func _initialize() -> void:
 	Visits.switched_on = true
+	PretendCloud.Cloud.has_bells = true
 	root.add_child(server)
 	root.add_child(shelf)
 	shelf.clock = func() -> float: return phones.ann.main.clock.now()
@@ -71,7 +77,7 @@ func _initialize() -> void:
 	halves()
 	await set_up(["ann", "ben", "cat"])
 	Friends.switched_on = false
-	await play([open_up, not_before_told, knock, come_in, gifts, back, bells, half_a_minute, one_place_down, stop])
+	await play([open_up, not_before_told, knock, come_in, gifts, back, bells, moved, told_once, half_a_minute, one_place_down, stop])
 	ProjectSettings.set_setting(SETTING, "")
 	finish("Our mixed test")
 
@@ -109,6 +115,14 @@ func note(id: String) -> Dictionary:
 	return server.notes.get(OurLink.note_name(id), {})
 
 
+func read_page(who: String) -> String:
+	var out := []
+	for l: Label in phones[who].main.hud.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and not l.is_queued_for_deletion():
+			out.append(l.text)
+	return "\n".join(out)
+
+
 func round_of(who: String) -> void:
 	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
 	near(who)._kept_at = -INF
@@ -132,6 +146,9 @@ func halves() -> void:
 	check(Apple.together("publish", yes.call("publish"), yes.call("publish")).e == "published", "kept in both is kept")
 	check(Apple.together("publish", no.call("publish", 9), yes.call("publish")).code == 9 and Apple.together("publish", yes.call("publish"), no.call("publish", 1)).code == 1, "kept in one isn't yet")
 	check(Apple.together("publish", no.call("publish", 3), no.call("publish", 10)).code == 10, "a name that is taken in one place is taken")
+	check(Apple.together("visit", there.call("a", 9000.0), there.call("a", 9002.0)).ours and Apple.together("visit", there.call("", 0.0), there.call("a", 5.0)).ours, "whoever keeps their notes at our server rings there")
+	check(not Apple.together("visit", there.call("a", 9000.0), there.call("a", 5.0)).ours and not Apple.together("visit", there.call("a", 5.0), there.call("", 0.0)).ours, "somebody with an older build, or back on one, doesn't")
+	check(not Apple.together("visit", no.call("visit", 3), there.call("a", 5.0)).has("ours") and Apple.together("visit", no.call("visit", 9), there.call("a", 5.0)).ours, "with iCloud silent nobody can say, and signed out of it only our server is left")
 	check(Apple.together("unpublish", yes.call("unpublish"), no.call("unpublish", 11)).e == "unpublished" and Apple.together("unpublish", no.call("unpublish", 10), yes.call("unpublish")).e == "unpublished", "what was in one place only is gone")
 	check(Apple.together("unpublish", yes.call("unpublish"), no.call("unpublish", 1)).code == 1, "and it isn't gone while a place is silent")
 	check(Apple.together("unpublish", no.call("unpublish", 11), no.call("unpublish", 11)).code == 11, "nothing to take away")
@@ -249,7 +266,7 @@ func back() -> void:
 	check(phones.cat.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "Cat finds a present from Ann")
 
 
-## Apple tells iPhones, so its answer is the one that counts, and there is only one.
+## A bell has rung once it has in both places. Rung again with the same number, it goes only where it hasn't been.
 func bells() -> void:
 	var ann: Real = phones.ann.apple
 	var heard := []
@@ -257,16 +274,107 @@ func bells() -> void:
 		if e.e == "published" and e.id == "bell-x" or e.get("about") == "ring":
 			heard.append(e.e)
 	ann.happened.connect(listen)
+	var rings := func() -> Array: return [ann.side.asked.count("ring"), server.asked.filter(func(a: Dictionary) -> bool: return a.path == "/v1/bells/" + OurLink.note_name("bell-x")).size()]
+	var before: Array = rings.call()
 	server.refuse = 503
 	ann.ask("ring", {"id": "bell-x", "to": "somebody", "n": 1})
 	await wait(3.0)
-	check(heard == ["published"], "a bell rings once, also with our server away: %s" % [heard])
+	check(heard == ["cloud_failed"], "with our server away it hasn't rung: %s" % [heard])
 	server.refuse = 0
+	ann.ask("ring", {"id": "bell-x", "to": "somebody", "n": 1})
+	await wait(3.0)
+	check(heard == ["cloud_failed", "published"] and rings.call() == [before[0] + 1, before[1] + 2], "then only our server is asked again: %s %s" % [heard, rings.call()])
+	shelf.down = true
 	ann.ask("ring", {"id": "bell-x", "to": "somebody", "n": 2})
 	await wait(3.0)
-	check(heard == ["published", "published"] and server.asked.any(func(a: Dictionary) -> bool: return a.path == "/v1/bells/" + OurLink.note_name("bell-x") and '"n":2' in a.body), "and our server keeps it too: %s" % [heard])
+	shelf.down = false
+	ann.ask("ring", {"id": "bell-x", "to": "somebody", "n": 2})
+	await wait(3.0)
+	check(heard.slice(2) == ["cloud_failed", "published"] and rings.call() == [before[0] + 3, before[1] + 3], "and only iCloud when it was that: %s %s" % [heard, rings.call()])
 	ann.happened.disconnect(listen)
 	await until(func() -> bool: return not server.bells.has(OurLink.note_name("bell-x")) and not shelf.records.has("bell-x"), "one that nobody asked for is taken back in both places", 60.0)
+
+
+func at_icloud() -> Array:
+	return phones.ann.apple.cloud.bells.map(func(b: Dictionary) -> String: return b.text.get_slice(" ", 0))
+
+
+func at_ours() -> Array:
+	return server.phones.get(CODE, {"all": []}).all.map(func(b: Dictionary) -> String: return b.text.get_slice(" ", 0))
+
+
+## Ann had notifications before our server sent any. She is asked, and until then nothing about them goes there.
+func moved() -> void:
+	var hers := near("ann").bells
+	await quiet_hands("ann")
+	phones.ann.main.travel.untouched = -1000.0
+	phones.ann.apple.cloud.may = true
+	phones.ann.apple.cloud.asked_may = true
+	for kind: String in Bells.KINDS:
+		hers._choose(kind, true)
+	hers.woke()
+	await round_of("ann")
+	await until(func() -> bool: return at_icloud().size() == 6, "iCloud tells of both friends: %s" % [at_icloud()], 30.0)
+	check(server.phones.is_empty() and not server.asked.any(func(a: Dictionary) -> bool: return a.path == "/v1/phone"), "and our server knows nothing of it")
+	phones.ann.main.travel.untouched = 10.0
+	near("ann")._told_of_server = true
+	await wait(3.0)
+	check(button("ann", "Okay") == null, "she isn't asked right after another question")
+	near("ann")._told_of_server = false
+	await until(func() -> bool: return button("ann", "Okay") != null, "then she is asked, once", 20.0)
+	await picture("ann", "bells_move")
+	await fits("ann", "asking about the move of notifications")
+	await press("ann", "Not now")
+	await wait(3.0)
+	check(at_icloud().size() == 6 and server.phones.is_empty(), "after Not now all stays as it was")
+	hers.open_page()
+	await picture("ann", "bells_page_server")
+	await fits("ann", "notifications with a way to our server")
+	await press("ann", "Use our server")
+	server.refuse = 503
+	await press("ann", "Okay")
+	await until(func() -> bool: return hers.trouble, "our server is away", 20.0)
+	check("Our server isn't answering" in read_page("ann") and at_icloud().size() == 6, "which the page says, and iCloud goes on: " + read_page("ann"))
+	await fits("ann", "notifications without our server")
+	server.refuse = 0
+	await until(func() -> bool: return not hers.trouble and at_ours() == ["Wren", "Wren", "Wren"], "then it tells of Cat", 40.0)
+	await until(func() -> bool: return at_icloud() == ["Pip", "Pip", "Pip"], "and iCloud only of Ben, whose build knows nothing else: %s" % [at_icloud()], 20.0)
+	check(button("ann", "Use our server") == null and "answering" not in read_page("ann"), "and the page is as ever")
+	await quiet_hands("ann")
+
+
+func told_once() -> void:
+	var hers := near("ann").bells
+	var cloud: PretendCloud.Cloud = phones.ann.apple.cloud
+	var all := func() -> Array: return [cloud.told.size(), server.told.size()]
+	cloud.told.clear()
+	server.told.clear()
+	phones.ann.sim.state.friends.away.pals.map(func(p: Dictionary) -> void: p.erase("rang_utc"))
+	for who: String in ["ben", "cat"]:
+		pal(who, "ann").erase("rang_utc")
+		await near(who).bells.came(pal(who, "ann"))
+	await wait(2.0)
+	check(cloud.told == [["visit", "Pip has come over to your home."]], "Ben's visit comes by iCloud: %s" % [cloud.told])
+	check(server.told == [[CODE, "visit", "Wren has come over to your home."]], "Cat's by our server: %s" % [server.told])
+
+	# Ben gets the build that keeps notes at both and rings at both.
+	pal("ann", "ben").at_ours = true
+	hers.tell()
+	await until(func() -> bool: return at_icloud().is_empty() and at_ours().size() == 6, "with Ben on a newer build iCloud has nothing left to tell", 20.0)
+	var to := Bells.code_of(Visits.of(phones.ann.sim).key, "gift", code("ben"))
+	for n: int in [5, 5, 6]:
+		phones.ben.apple.ask("ring", {"id": "bell-b", "to": to, "n": n})
+		server._ring("b", {"to": to, "n": n}, "ben")
+	await wait(2.0)
+	check(all.call() == [1, 3], "and what rings in both places is told of once: %s" % [all.call()])
+	shelf.down = true
+	hers._switch("gift")
+	await until(func() -> bool: return hers._owes, "iCloud is away", 20.0)
+	check(not hers.trouble and at_ours().size() == 4, "which is no trouble when it has nobody to tell of")
+	shelf.down = false
+	hers._switch("gift")
+	await until(func() -> bool: return at_ours().size() == 6 and not hers._owes, "all are on again", 20.0)
+	await quiet_hands("ann")
 
 
 ## While friends are together by our line, iOS is asked for half a minute when somebody looks at another app.
@@ -301,3 +409,4 @@ func stop() -> void:
 	check(not shelf.records.values().any(func(r: Dictionary) -> bool: return r.by == "ann"), "nothing of Ann's is left in iCloud")
 	var left: Array = server.notes.values().filter(func(n: Dictionary) -> bool: return n.owner == mine)
 	check(left.is_empty(), "nor on our server: %s" % [left])
+	await until(func() -> bool: return server.phones.is_empty(), "which has forgotten her phone too", 40.0)

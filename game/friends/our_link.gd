@@ -5,8 +5,8 @@ extends Node
 ## address. With "" there, or on a computer, nothing in this file is ever made.
 ##
 ## asks:    start | code {room} | stop_looking | send {to, sure, text} | leave | publish {id, text} | visit {id} | unpublish {id}
-##          ring {id, to, n}
-## happens: as at the top of apple.m
+##          ring {id, to, n} | bells_here {phone, code, all: [{to, kind, text}]}, what this phone wants to be told of while the game is closed
+## happens: as at the top of apple.m | bells_here {ok}
 ##
 ## There are two ways to the server. What waits for somebody is a note, asked for one at a time over https. People who play
 ## at once share a room, which is one line kept open. The names of notes and rooms are worked out from codes, so the server
@@ -16,7 +16,7 @@ extends Node
 
 signal happened(event: Dictionary)
 
-const DOES := ["start", "code", "stop_looking", "send", "leave", "publish", "visit", "unpublish", "ring"]
+const DOES := ["start", "code", "stop_looking", "send", "leave", "publish", "visit", "unpublish", "ring", "bells_here"]
 const OPENS := 15.0  ## Seconds a line may take to open.
 const PING := 25.0  ## Seconds between two signs that this phone is still there. The server answers without waking the room.
 const PONG := 10.0  ## Seconds without an answer, or anything else, before the line counts as broken.
@@ -116,6 +116,7 @@ func ask(what: String, with := {}) -> bool:
 		"visit": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_GET, "/v1/notes/")
 		"unpublish": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_DELETE, "/v1/notes/")
 		"ring": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_PUT, "/v1/bells/", JSON.stringify({"to": str(with.get("to", "")), "n": int(with.get("n", 0))}))
+		"bells_here": _ask(what, "", HTTPClient.METHOD_PUT, "/v1/phone", JSON.stringify(with))
 		_: return false
 	return true
 
@@ -188,7 +189,7 @@ func _ask_next() -> void:
 func _go(of: Dictionary) -> void:
 	var headers := PackedStringArray(["Authorization: Key " + of.key])
 	if of.how == HTTPClient.METHOD_PUT:
-		headers.append("Content-Type: " + ("application/json" if of.what == "ring" else "text/plain; charset=utf-8"))
+		headers.append("Content-Type: " + ("application/json" if of.what in ["ring", "bells_here"] else "text/plain; charset=utf-8"))
 	if of.what == "publish" and of.id.begins_with("invite-"):
 		headers.append("Kind: invite")
 	var web := HTTPRequest.new()
@@ -199,7 +200,7 @@ func _go(of: Dictionary) -> void:
 	of.until = _now() + NOTE_WAITS
 	_asks[web] = of
 	web.request_completed.connect(_answered.bind(web))
-	if web.request(address + of.path + note_name(of.id), headers, of.how, of.body) != OK:
+	if web.request(address + of.path + ("" if of.what == "bells_here" else note_name(of.id)), headers, of.how, of.body) != OK:
 		_answered(HTTPRequest.RESULT_REQUEST_FAILED, 0, [], [], web)
 
 
@@ -219,6 +220,7 @@ func _answered(result: int, code: int, headers: PackedStringArray, body: PackedB
 		["visit", 200]: _tell("visited", {"id": of.id, "found": true, "text": body.get_string_from_utf8(), "saved": _saved(headers)})
 		["visit", 404]: _tell("visited", {"id": of.id, "found": false, "text": "", "saved": 0.0})
 		["publish", 204], ["ring", 204]: _tell("published", {"id": of.id})
+		["bells_here", 204]: _tell("bells_here", {"ok": true})
 		["unpublish", 204]: _tell("unpublished", {"id": of.id})
 		["unpublish", 404]: _note_failed(of.what, of.id, NOT_THERE, "")
 		["publish", 403], ["ring", 403], ["unpublish", 403]: _note_failed(of.what, of.id, NOT_YOURS, "")
@@ -226,6 +228,9 @@ func _answered(result: int, code: int, headers: PackedStringArray, body: PackedB
 
 
 func _note_failed(what: String, id: String, code: int, why: String) -> void:
+	if what == "bells_here":
+		_tell(what, {"ok": false, "why": why})
+		return
 	_tell("cloud_failed", {"about": what, "id": id, "code": code, "domain": "ours", "why": why})
 
 

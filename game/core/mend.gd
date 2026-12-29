@@ -641,7 +641,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 				said.append("friends.on_way.id")
 				sent.merge({"kind": "stored", "id": sent.item.id}, true)
 	_only(friends.get("on_way", []), "friends.on_way", said, _is_one)
-	for key: String in ["writes", "airs", "served"]:
+	for key: String in ["writes", "airs", "served", "pushes"]:
 		if friends.has(key) and not friends[key] is bool:  # Off, until they turn it on again.
 			said.append("friends." + key)
 			friends.erase(key)
@@ -749,6 +749,9 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 		said.append(where + ".lines")
 		pal.erase("lines")
 	_only(pal.get("lines", []), where + ".lines", said, func(v: Variant) -> bool: return v is Dictionary and v.get("x") is String and is_number(v.get("n")) and is_number(v.get("at_utc")))
+	if pal.has("at_ours") and not pal.at_ours is bool:  # The next look at their notes tells.
+		said.append(where + ".at_ours")
+		pal.erase("at_ours")
 	for key: String in ["rung", "rung_page", "rung_line", "rang_utc", "aired_utc", "heard"]:
 		if pal.has(key) and not is_number(pal[key]):
 			said.append("%s.%s" % [where, key])

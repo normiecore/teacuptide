@@ -6,6 +6,8 @@ extends Node
 var port := 0
 var notes := {}  ## Name to {owner, text, saved, kind}.
 var bells := {}
+var phones := {}  ## Code to {owner, all}: who is told of which bells.
+var told := []  ## [code, kind, text] of every notification.
 var asked: Array[Dictionary] = []  ## Every request: {how, path, headers, body}.
 var said: Array[String] = []  ## What went through the rooms.
 var clock := func() -> float: return 1.7e9
@@ -115,10 +117,27 @@ func _read_request(line: Line) -> void:
 	elif ask.path.begins_with("/v1/live?room="):
 		_open_room(line, ask, key)
 	elif ask.path.begins_with("/v1/bells/"):
-		bells[ask.path.get_file()] = JSON.parse_string(body)
+		_ring(ask.path.get_file(), JSON.parse_string(body), PlayerId.id_for(key))
+		_answer(line, 204)
+	elif ask.path == "/v1/phone":
+		var with: Dictionary = JSON.parse_string(body)
+		if with.all.is_empty():
+			phones.erase(with.code)
+		else:
+			phones[with.code] = {"owner": PlayerId.id_for(key), "all": with.all}
 		_answer(line, 204)
 	else:
 		_note(line, ask, PlayerId.id_for(key))
+
+
+## A bell that comes again with the same number has rung already.
+func _ring(name_: String, bell: Dictionary, owner_: String) -> void:
+	var is_new: bool = bells.get(name_, {}).get("n") != bell.n
+	bells[name_] = bell
+	for code: String in phones:
+		for one: Dictionary in phones[code].all:
+			if is_new and phones[code].owner != owner_ and one.to == bell.to:
+				told.append([code, one.kind, one.text])
 
 
 func _note(line: Line, ask: Dictionary, owner_: String) -> void:
