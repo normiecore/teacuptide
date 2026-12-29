@@ -160,7 +160,9 @@ func go_up_to(kind: String, area: Shore) -> void:
 					main.hud.hush()
 					await wait(1.2)
 					main.hud.hush()  # Nothing else may be being said: its word waits for nobody.
-					main.walker.go([tile] as Array[Vector2i], true, main.ashore._look_at.bind(tile))
+					main.walker.go([tile] as Array[Vector2i], true, func() -> void:
+						main.hud.hush()  # Nor may anybody begin while they walk.
+						main.ashore._look_at(tile))
 					await until(func() -> bool: return not main.walker.is_walking(), "getting to the %s" % kind)
 					return
 	check(false, "there is a %s to go up to" % kind)
