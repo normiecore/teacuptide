@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Three pieces stand there at a time, and each stays until somebody takes it. New ones come, and swaps with them, each time
 ## the player goes ashore, never by the clock, so that nobody who plays for an evening has to wait. Whoever has had a piece
-## gets its pattern the next time they come in, and can make more.
+## gets its pattern the next time they come in, and can make more, if they have been where its shells, wax or glass lie ("after").
 ##
 ## Kept in state.shop as {"stand": [id or "" for each place], "left": swaps, "back": whether they have been away since,
 ## "had": {id: how many}, "walls": [[material, how many show], ...] in the order they came}. play/shop.gd is what a touch does, and world/shop_view.gd draws it.
@@ -82,7 +82,7 @@ static func come_in(sim: Sim, now: float) -> Array:
 		if it.stand[i] == "":
 			it.stand[i] = _next(sim)
 	sim.dirty = true
-	return it.had.keys().filter(func(id: String) -> bool: return id != STONE and sim.content.objects.has(id) and Patterns.learn(sim, id, now))
+	return it.had.keys().filter(func(id: String) -> bool: return id != STONE and sim.content.objects.has(id) and Deeds.met(sim, sim.content.objects[id].get("after", [])) and Patterns.learn(sim, id, now))
 
 
 ## One they haven't had, in order, or else the one they have had least often. Never two alike beside each other.

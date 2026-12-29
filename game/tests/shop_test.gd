@@ -90,6 +90,10 @@ func test_patterns() -> void:
 	check(visit(sim) == ["hoop_chair"] and Patterns.knows(sim, "hoop_chair") and visit(sim).is_empty(), "she has drawn it by the next time, once")
 	along(sim, {"driftwood": 9, "fibre": 9})
 	check(sim.make("hoop_chair"), "and it can be made")
+	sim.state.shop.had.oval_mirror = 1
+	check("oval_mirror" not in visit(sim), "nobody learns a mirror who hasn't been where the glass lies")
+	sim.state.places.get_or_add("washing_cove", {}).visits = 1
+	check("oval_mirror" in visit(sim), "and then they do")
 
 
 func test_stone() -> void:
