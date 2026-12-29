@@ -50,6 +50,8 @@ const OLDER := {"little": 0, "grown": 1, "grand": 2}
 const HIGH_SEATS := ["fence", "table", "pot", "flat_stone", "path"]  ## Where one goes when there is no ground left to stand on.
 const CORNER := 2  ## With a crab nook in the garden, how many tiles off they stay by themselves.
 const TOYS := 3  ## And how far off a thing may stand that they go to from there.
+const CARRIED := {"can": 1.0, "driftwood": 1.0, "driftwoods": 1.0, "stone": 1.0, "stones": 1.0, "shells": 0.55, "clay": 0.5, "glass": 0.6, "copper": 0.5, "reeds": 0.42,
+	"wax": 0.5, "sandstone": 0.5, "bark": 0.5}  ## What one can have in its claws while it walks, and how large it is drawn. See play/crab_helping.gd.
 const IN_THE_SAND: Array[Vector3] = [Vector3(-0.42, 0, -0.44), Vector3(0.42, 0, -0.44), Vector3(-0.30, 0, 0.42)]  ## Clear of the bucket, the spade and what has been built.
 const UP_THERE := [["proud", 3.5], ["sway", 4.0], ["peer", 3.0], ["point", 3.0], ["dance", 3.5]]  ## What it does on somebody's shell.
 
@@ -896,7 +898,7 @@ func go(p: Pal, to: Vector2i, next := {}) -> bool:
 		p.next = next
 		get_down(p)
 		return true
-	_hold(p, "")
+	_hold(p, next.get("prop", "") if CARRIED.has(next.get("prop", "")) else "")
 	p.pose = ""
 	p.then.clear()
 	p.next = next
@@ -1206,6 +1208,24 @@ static func _prop(what: String) -> ArrayMesh:
 					var lie := Transform3D(Basis(Vector3.UP, i * 0.9) * Basis(Vector3.RIGHT, 0.22 + 0.05 * (i % 3)), Vector3(cos(i * 2.4) * 0.022, 0.028 + 0.010 * (i % 4), sin(i * 2.4) * 0.022))
 					m.tube(range(15).map(func(k: int) -> Vector3: return lie * Vector3(cos(k * TAU / 14.0) * wide, sin(k * TAU / 14.0 * 3.0) * 0.012, sin(k * TAU / 14.0) * wide)), range(15).map(func(_k: int) -> float: return 0.013), wool.darkened(0.06 * (i % 3)), 5, 14)
 				m.tube([Vector3(0.10, 0.03, 0.10), Vector3(0.17, 0.05, 0.15), Vector3(0.20, 0.11, 0.13), Vector3(0.16, 0.14, 0.10)], [0.013, 0.013, 0.012, 0.010], wool, 5, 8)
+			"can":
+				m.tube([Vector3(0, -0.10, 0), Vector3(0, 0.06, 0), Vector3(0, 0.08, 0)], [0.105, 0.09, 0.07], Color("6fa0a8"), 12, 3)
+				m.tube([Vector3(0, -0.05, 0.08), Vector3(0, 0.03, 0.19), Vector3(0, 0.07, 0.24)], [0.026, 0.022, 0.034], Color("6fa0a8"), 7, 3)
+				m.tube([Vector3(0, 0.07, -0.07), Vector3(0, 0.14, -0.02), Vector3(0, 0.13, 0.05), Vector3(0, 0.07, 0.07)], [0.013, 0.013, 0.013, 0.013], Color("fbf5e8"), 5, 6)
+			"stream":  # What comes out of it, from its mouth down.
+				for i in 9:
+					var t := 0.06 + i * 0.03
+					m.ball(Vector3(sin(i * 2.1) * 0.035, -t * t * 3.2, t * 0.55), Vector3(0.013, 0.02, 0.013), Color("a9dcec"), 6, 4)
+			"driftwood", "driftwoods":
+				m.stuff = "wood"
+				for i in 1 + int(what == "driftwoods"):
+					m.stick(Vector3(-0.42 + 0.06 * i, 0.12 * i, 0.03 * i), Vector3(0.42 + 0.04 * i, 0.12 * i + 0.02, 0.02), 0.062, m.vary(Color("c9b79c"), 0.08), 9)
+			"stones":
+				m.ball(Vector3(-0.07, 0, 0), Vector3(0.10, 0.075, 0.09), Color("9aa0a6"), 9, 6, 0.10)
+				m.ball(Vector3(0.08, 0.05, 0.01), Vector3(0.09, 0.07, 0.08), Color("bdbab0"), 9, 6, 0.10)
+			"shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark":
+				_props[what] = PatchModels.gift(what)
+				return _props[what]
 			"bite": m.ball(Vector3.ZERO, Vector3(0.05, 0.045, 0.05), Color("c8324f"), 8, 5)
 			"hat":
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.24, 0.03, 0.24), Color("f2b632"), 12, 4)

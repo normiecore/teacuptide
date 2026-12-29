@@ -43,6 +43,7 @@ var _stars: Array[MeshInstance3D] = []
 var _star_t := 9.0
 var _star_at := Vector3.ZERO
 var moving := CrabMoving.new(self)  ## When they change shells in a line.
+var helping := CrabHelping.new(self)  ## When they water, and bring things home.
 var meeting := CrabMeeting.new(self)  ## When one comes out of a shell on a beach.
 
 
@@ -106,6 +107,7 @@ func step(dt: float) -> void:
 			away = here.merged({"person": Vector3(99, 0, 99), "tile": Vector2i(-99, 0), "ahead": {}, "walking": false, "action": "", "seated": false,
 				"taken": {}, "stood": {}, "named": {}, "nipper": {}, "roam": false}, true)
 		at_home.step(game.time(), dt, away)
+		helping.step(dt)
 	if ashore:
 		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}, "nipper": {}, "stood": {}, "named": {}}, true))
 	_rock(dt)
@@ -215,17 +217,7 @@ func _every_second() -> void:
 		_moved_at = game.sim.state
 		move_house(ready)
 		return
-	if not rules.helped.is_empty() and _calm > 5.0 and game.nipper.has_been_quiet():
-		var who := rules.by_uid(rules.helped.uid)
-		if not who.is_empty():
-			game.nipper.sometime(say(rules.helped.what, {"name": rules.name_of(who), "thing": game.content.name_of(rules.helped.thing).to_lower()}))
-			var p := at_home.find_pal(int(who.uid))
-			if p and not p.held:
-				at_home.games.leave(p)
-				at_home.come(p, {"pose": "offer", "for": 7.0, "prop": "stone" if rules.helped.what == "stone" else "drop"})
-				at_home.look_at_person(p, 9.0)
-		rules.helped = {}
-	elif not rules.found.is_empty() and _calm > 3.0 and game.nipper.has_been_quiet():
+	if not rules.found.is_empty() and _calm > 3.0 and game.nipper.has_been_quiet():
 		var who := rules.by_uid(rules.found.uid)
 		var p := at_home.find_pal(int(rules.found.uid))
 		if p == null:
@@ -628,6 +620,8 @@ func pet(p: SmallCrabs.Pal) -> void:
 	if c.has("by"):  # A friend's.
 		game.together.pet_visitor(p)
 		return
+	if helping.touch(p):
+		return
 	var group: SmallCrabs = game.housemates.crabs if game.rooms.on() else (ashore if game.shore else at_home)
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
@@ -801,6 +795,7 @@ func _lift(p: SmallCrabs.Pal) -> void:
 	unpress()
 	game.forget_tap()
 	at_home.games.leave(p)
+	helping.leave(p)
 	at_home.put_down(p)
 	p.held = true
 	p.path.clear()

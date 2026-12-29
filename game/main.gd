@@ -1498,6 +1498,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		ready = sim.plant_at(Sim.tile_of(thing))  # What grows in a pot is meant by a touch on the pot.
 	if not _is_ready(ready) or tile != null and ready == thing and ready not in sim.plants_at(tile) and crabs.is_touched(at, hands.gap_to_thing):
 		ready = {}
+	if crabs.helping.tap(at, hands.gap_to_thing):  # One that stands there with a watering can is what the touch is for, whatever grows beside it.
+		return
 	# A touch on something being put together or planted lends a hand.
 	if not thing.is_empty() and (ready.is_empty() or ready == thing) and chores.help(int(thing.uid)):
 		if thing.has("stage") and sim.can_care(thing):  # Whoever touches a seedling wants it watered, too.
@@ -1790,6 +1792,7 @@ func _water(plant: Dictionary) -> void:
 		if Kitchen.is_fed(sim, clock.now()):
 			hud.meal.pop()
 		kin.saw("water")
+		crabs.helping.saw(Sim.tile_of(plant))
 
 
 func _pick(plant: Dictionary) -> void:
