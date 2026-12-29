@@ -235,7 +235,7 @@ func _keep_to_budget(dt: float) -> void:
 	if off != stage.mesh_lod_threshold:
 		stage.mesh_lod_threshold = off
 		for each: ShaderMaterial in [melting, melting_tall]:
-			each.set_shader_parameter("nearer", 0.0012 * off)  # A dot is about a thousandth of its distance wide.
+			each.set_shader_parameter("nearer", Melt.nearer(off))
 
 
 ## A page that fills the screen is open, so the world behind it isn't drawn at all, awake or at rest.

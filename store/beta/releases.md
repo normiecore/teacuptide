@@ -12,6 +12,9 @@ page is not about it.
 
 ## Next build
 
+Fixed
+- In a full home, plants, soil and ponds no longer flicker while you turn or zoom the view.
+
 Changed
 - Notifications about friends are moving from Apple's iCloud to our own server. If you have them on, the game asks you about it first.
 
