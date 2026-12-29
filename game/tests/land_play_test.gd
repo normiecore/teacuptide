@@ -64,6 +64,7 @@ func case_a_square_is_taken_up() -> void:
 
 func case_the_crust_says_what_it_waits_for() -> void:
 	var s := garden([], plants_but([Vector2i(3, 3)]).slice(0, 10))
+	s.places = {}
 	s.creatures = {}
 	await open_home(s)
 	check(main.home._sprouts.get("count", 0) >= 6, "grass comes through it")

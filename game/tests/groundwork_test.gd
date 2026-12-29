@@ -273,19 +273,10 @@ func test_lose_nothing() -> void:
 	check(sim.stored_count("boards") == 2 and sim.stored_count("grass_seed") == 2, "and every board and roll of turf")
 
 
-## A full garden opens the next, whoever lives there.
+## However full the garden is, more of it opens by going to beaches (core/old_crust.gd).
 func test_terraces() -> void:
 	var sim := bare()
-	sim.state.creatures = {}
-	var i := 0
-	for tile in sim.tiles_of("terrace_1").slice(0, 12):
-		check(("terrace_2" in sim.state.home.terraces) == false, "not at %d" % i)
+	for tile in sim.tiles_of("terrace_1").slice(0, 20):
 		put(sim, "lantern", tile)
-		i += 1
-	check("terrace_2" in sim.state.home.terraces and "terrace_3" not in sim.state.home.terraces, "at twelve things there is a second")
-	var older := bare()
-	older.state.creatures = {}
-	for tile in older.tiles_of("terrace_1").slice(0, 14):
-		older.state.home.items.append({"id": "lantern", "uid": older._uid(), "tile": [tile.x, tile.y], "turn": 0, "from_place": "long_sand", "skin": null})
-	older.resume(older.state, START + 60.0)
-	check("terrace_2" in older.state.home.terraces, "and a home that was waiting for an animal has one when it is next opened")
+	sim.tick(START + 1.0)
+	check(sim.state.home.terraces == ["terrace_1"], "twenty things open nothing")

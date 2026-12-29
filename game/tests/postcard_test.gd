@@ -1,6 +1,6 @@
 extends "res://tests/play_test.gd"
-## Opens a home from the first TestFlight builds and makes postcards using only taps and drags: from the garden, from a
-## beach and of a small crab. Checks that framing never uses, picks or moves anything, and that putting the phone away
+## Opens a home from the first TestFlight builds and uses the camera with only taps and drags: in the garden and on a
+## beach, and makes postcards of a picture and of a small crab. Checks that framing never uses, picks or moves anything, and that putting the phone away
 ## in the middle does no harm.
 ##   godot --headless --path game -s res://tests/postcard_test.gd
 
@@ -43,7 +43,7 @@ func _initialize() -> void:
 func open() -> void:
 	await pick_from_cloth("postcard", "postcard")
 	await wait(0.6)
-	check(cards.is_open() and cards.framing and not main.hud.cloth.open, "a touch on the postcard opens it")
+	check(cards.is_open() and cards.framing and not main.hud.cloth.open, "a touch on the camera opens it")
 
 
 ## What the rules know, apart from the clock and the postcard itself.
@@ -78,24 +78,45 @@ func garden() -> void:
 	await tap_at(main.hud.dial.get_global_rect().get_center())
 	await wait(3.0)
 	check(main.light_now() != light, "the light can be changed while framing")
+	await press("Take the picture")
+	await wait(1.0)
+	check(main.pictures.all().size() == 1 and cards.framing, "the picture is taken and kept, and the camera stays up")
+	check(cards.camera.hint() == main.words.pictures.kept, "where it went is said the first time: " + cards.camera.hint())
+	await press("Take the picture")
+	await wait(1.0)
+	check(main.pictures.all().size() == 2, "and so is another")
+	await press("Pictures")
+	await wait(0.5)
+	var book: PicturesPage = main.crabs.book
+	check(not cards.is_open() and book != null, "the corner opens all of them")
+	var first: Dictionary = main.pictures.all()[0]
+	book.show_one(first)
+	await wait(0.4)
+	await press("Send or save")
+	check(cards.sent == main.pictures.path_of(first), "one can be sent as it is (%s)" % cards.sent)
+	await press("Make a card")
+	await wait(0.4)
+	check(cards.is_open() and not cards.framing and cards.page.card.picture != null and not book.visible, "or put on a card")
 	await tap_at(middle_of(cards.page._swatches.waves[0]))
 	check(cards.page.card.border == "waves", "a touch on an edge picks it")
 	var words: String = cards.page.card.words
 	await tap_at(middle_of(cards.page._words))
 	check(cards.page.card.words != words and cards.page.card.words != "", "a touch on the words changes them")
-	await press("Take the picture")
-	await wait(1.0)
-	check(cards.page.taken and cards.page.card.picture != null, "the picture is taken")
-	turned = main.view.turn
-	await drag(WHERE, WHERE + Vector2(120, 0))
-	check(main.view.turn == turned, "the picture does not change after it is taken")
-	await press("Take another")
-	check(cards.framing and cards.page.card.picture == null, "another can be taken")
-	await press("Take the picture")
-	await wait(0.6)
 	await tap_at(middle_of(cards.page._swatches.rope[0]))
 	await press("Send or save")
-	check(cards.sent.is_absolute_path(), "sending hands over a file (%s)" % cards.sent)
+	check(cards.sent.is_absolute_path() and cards.sent != main.pictures.path_of(first), "sending hands over a file (%s)" % cards.sent)
+	await press("Back")
+	await wait(0.3)
+	check(not cards.is_open() and book.visible, "Back goes to the picture")
+	await press("Delete")
+	check(main.pictures.all().size() == 1, "it can be deleted")
+	await press("Put it back")
+	check(main.pictures.all().size() == 2, "and put back")
+	await press("Delete")
+	await press("Back")
+	await press("Back")
+	await wait(0.5)
+	check(cards.framing, "and Back from all of them is the camera")
 	await press("Close")
 	await wait(1.0)
 	check(not cards.is_open() and not main.hud.is_open() and main.hud.satchel_shown(), "the garden is back")
@@ -109,7 +130,7 @@ func middle_of(c: Control) -> Vector2:
 	return c.get_global_transform() * (c.size * 0.5)
 
 
-## The phone is put away for some hours with a card open.
+## The phone is put away for some hours with the camera up.
 func interrupted() -> void:
 	await open()
 	main.skip(5.0)
@@ -133,7 +154,8 @@ func beach() -> void:
 			await tap_at(Vector2(x, y))
 	await wait(4.0)
 	check(main.mode == main.Mode.SHORE and str(sim.state.places) == spots, "nothing on the beach is picked up")
-	check(cards.page.card.under.begins_with(sim.content.name_of(main.shore.place)), "the card says where it is: %s" % cards.page.card.under)
+	var says := cards.under(cards.lens_of(cards.camera.window()))
+	check(says.begins_with(sim.content.name_of(main.shore.place)), "the picture says where it is: %s" % says)
 	await press("Close")
 	check(not cards.is_open(), "Close puts it away")
 	await go_home()

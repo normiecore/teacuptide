@@ -38,7 +38,7 @@
 {"id": "gramophone", "name": "Shell gramophone", "cost": {"driftwood": 3, "stone": 2}, "tags": [], "after": [{"wonder": "cave_song"}],
  "about": "The horn used to be a shell. If you listen closely, there's still a little sea in it.",
  "idea": "The caves heard your chime and sang it back to us. I think a big enough shell could do the same at home."},
-{"id": "crab_slide", "name": "Crab slide", "cost": {"driftwood": 5, "stone": 1}, "tags": [], "size": [2, 1], "after": [{"bond": 10}],
+{"id": "crab_slide", "name": "Crab slide", "cost": {"driftwood": 5, "stone": 1}, "tags": [], "size": [2, 1], "after": [{"any": [{"bond": 10}, {"crabs": 2}]}],
  "about": "Up the ladder, down the slide. Sideways is allowed.",
  "idea": "The little ones keep sliding down the crab's shell. I think they'd like a proper one."}
 ],

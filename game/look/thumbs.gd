@@ -43,7 +43,7 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		await Cover.breath()
 	jobs.looks = [[_mirror_mesh()], 0.92, 0.78]
 	jobs.make = [[_mallet_mesh()], 0.92, 0.70]
-	jobs.postcard = [[_postcard_mesh()], 0.92, 0.78]
+	jobs.postcard = [[_camera_mesh()], 0.92, 0.62]
 	jobs.friends = [[_friends_mesh()], 0.92, 0.72]
 	jobs.swap = [[_swap_mesh()], 0.92, 0.72]
 	jobs.hopes = SignModels.job("mind")
@@ -257,7 +257,7 @@ static func add(into: Dictionary, look: Look, parent: Node, key: String, job: Ar
 		return
 	into[key] = meanwhile
 	await parent.get_tree().process_frame  # Asked for while a page is being drawn, it was painted before its camera had been put in place.
-	var view := _stage(look, parent, job[0], job[1], job[2])
+	var view := _stage(look, parent, job[0], job[1], job[2], job[4]) if job.size() > 4 else _stage(look, parent, job[0], job[1], job[2])
 	if job.size() > 3:
 		view.get_child(0).add_child(job[3])
 	await parent.get_tree().process_frame
@@ -390,17 +390,18 @@ static func _swap_mesh() -> ArrayMesh:
 	return m.mesh()
 
 
-## A postcard propped up: sea, sand and a red shell, with a stamp of thread round the edge.
-static func _postcard_mesh() -> ArrayMesh:
+## A small camera of driftwood and glazed clay, with a cream rim round its glass.
+static func _camera_mesh() -> ArrayMesh:
 	var m := MeshKit.new(3)
-	m.box(Vector3(0, 0.33, 0), Vector3(0.60, 0.70, 0.03), Color("e7c98c"))
-	m.box(Vector3(0, 0.33, 0.04), Vector3(0.54, 0.64, 0.03), Color("fdf6e6"))
-	m.box(Vector3(0, 0.51, 0.08), Vector3(0.44, 0.20, 0.03), Color("a9c4cf"))
-	m.box(Vector3(0, 0.36, 0.08), Vector3(0.44, 0.10, 0.03), Color("4a70ae"))
-	m.box(Vector3(0, 0.26, 0.08), Vector3(0.44, 0.10, 0.03), Color("efdcb2"))
-	m.ball(Vector3(0.0, 0.36, 0.12), Vector3(0.14, 0.11, 0.03), Color("d9694a"), 14, 7)
-	m.ball(Vector3(0.03, 0.44, 0.13), Vector3(0.07, 0.07, 0.03), Color("f0a078"), 10, 6)
-	m.box(Vector3(-0.07, 0.11, 0.075), Vector3(0.28, 0.03, 0.02), Color("33549a"))
+	m.box(Vector3(0, 0.30, 0), Vector3(0.74, 0.46, 0.26), Color("2f7f86"), Vector3.ZERO, 0.02)
+	m.box(Vector3(0, 0.10, 0), Vector3(0.78, 0.09, 0.30), Color("b98a56"))
+	m.box(Vector3(0, 0.51, 0), Vector3(0.78, 0.08, 0.30), Color("b98a56"))
+	m.box(Vector3(-0.02, 0.60, 0), Vector3(0.24, 0.13, 0.22), Color("2f7f86"), Vector3.ZERO, 0.02)
+	m.ball(Vector3(-0.27, 0.57, 0.02), Vector3(0.07, 0.05, 0.07), Color("d9694a"), 12, 6)
+	m.ball(Vector3(-0.02, 0.30, 0.13), Vector3(0.215, 0.215, 0.09), Color("fdf6e6"), 22, 10)
+	m.ball(Vector3(-0.02, 0.30, 0.18), Vector3(0.165, 0.165, 0.08), Color("1c3b48"), 22, 10)
+	m.ball(Vector3(-0.08, 0.36, 0.25), Vector3(0.045, 0.045, 0.02), Color("dff0f2"), 10, 6)
+	m.ball(Vector3(0.28, 0.41, 0.13), Vector3(0.05, 0.05, 0.03), Color("f0d9a6"), 10, 6)
 	return m.mesh()
 
 
@@ -437,7 +438,7 @@ static func lamp_glass(m: MeshKit) -> void:
 
 
 ## `at` is how high the thing is, or the point to look at if it isn't in the middle.
-static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Variant) -> SubViewport:
+static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Variant, from := Vector3(3.0, 3.4, 6.0)) -> SubViewport:
 	var view := SubViewport.new()
 	view.size = Vector2i(PIXELS, PIXELS)
 	view.transparent_bg = true
@@ -458,7 +459,7 @@ static func _stage(look: Look, parent: Node, meshes: Array, width: float, at: Va
 	camera.near = 0.1
 	root.add_child(camera)
 	var middle: Vector3 = at if at is Vector3 else Vector3(0, at * 0.42, 0)
-	camera.look_at_from_position(middle + Vector3(3.0, 3.4, 6.0), middle)
+	camera.look_at_from_position(middle + from, middle)
 	var plain := Look.environment()
 	plain.background_mode = Environment.BG_CLEAR_COLOR
 	camera.environment = plain

@@ -14,6 +14,7 @@ const ROOM := {"ground": 2, "sand": 2, "edge": 2, "shallows": 1, "afloat": 1, "a
 const PUT_OUT := ["stool", "bath"]  ## What Outdoors.SEATS has.
 const NEW := 0.3  ## How likely it is that somebody new is about, when there is anybody who could be.
 const DRY := 5  ## After so many times with nobody new, somebody comes for certain, so that everybody is met in the end.
+const PATIENT := DRY + 1  ## And after so many even while somebody with a name has news there, as whoever seldom stops to talk meets animals too.
 const MOON := 24.0 * 3600.0 + 50.0 * 60.0  ## The tides come 50 minutes later each day, two of each.
 
 static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wildlife.json"))
@@ -214,7 +215,8 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 	var fresh := can.keys().filter(func(id: String) -> bool: return not has_met(sim, id))
 	var comes := r.randf() < NEW and int(w.dry) > 0 or int(w.dry) >= DRY  # Never twice running, so not on both parts of one beach.
 	var somebody := false
-	if most > 0 and comes and not has_news(sim, place):
+	var waits := int(w.dry) < PATIENT and has_news(sim, place)  # One new thing at a time.
+	if most > 0 and comes and not waits:
 		var ready := fresh.filter(func(id: String) -> bool: return not is_held_back(sim, id))
 		var newcomer: String = pick.call(ready.filter(func(id: String) -> bool: return all()[id].often != "rare"), usual)
 		if newcomer == "":
@@ -224,7 +226,7 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 			somebody = true
 	# A shelter is an invitation, so whoever it is for needn't wait until anything else has happened.
 	for id: String in fresh:
-		if somebody or has_news(sim, place) or can.has(id) and not can[id].spot.ends_with("_door"):
+		if somebody or waits or can.has(id) and not can[id].spot.ends_with("_door"):
 			can.erase(id)
 	# Then whoever a full feeder or a shelter is for, who may have been here often.
 	var guests := can.keys().filter(func(id: String) -> bool: return can[id].spot.ends_with("_door") or can[id].get("likes", []).any(func(l: String) -> bool: return l.begins_with("feeder:")))

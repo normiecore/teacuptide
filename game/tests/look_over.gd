@@ -11,6 +11,7 @@ const FINGER := 40.0  ## A button less high than this is reported.
 const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
 var main: Node
+const NO_PAGE := ["faces", "line", "line_low", "line_part", "line_part_low"]  ## Only what stands on the screen by itself.
 var PAGES := {
 	"satchel": func() -> void: main.satchel.open(),
 	"satchel_end": func() -> void:
@@ -53,15 +54,45 @@ var PAGES := {
 		main.hopes.page._lay(true),
 	"mind_open": func() -> void:
 		main.hopes.open_page()
-		main.hopes.page._unrolled = Tasks.open(main.sim, main.words)[0].id
-		main.hopes.page._lay(false),
+		main.hopes.page.unroll(Tasks.open(main.sim, main.words)[0].id),
+	"quest": func() -> void: _quest(0),
+	"quest_told_one": func() -> void: _quest(Quests.Help.TOLD, main.hopes.open_page),
+	"mind_home": func() -> void: _home_list(false),
+	"mind_home_low": func() -> void: _home_list(true),
+	"quest_low": func() -> void:
+		main.hud.note.low = true
+		_quest(1),
+	"quest_need_low": func() -> void:
+		_need(true)
+		main.hopes.open_at("f_sandwich"),
+	"faces": func() -> void:
+		var on := Control.new()
+		on.position = Vector2(30, 90)
+		main.hud._root.add_child(on)
+		var all := Array(FolkModels.ALL).map(func(id: String) -> String: return "folk:" + id) + Named.all().keys().map(func(id: String) -> String: return "named:" + id) + Residents.LINE.map(func(id: String) -> String: return "named:" + id) + NameCard.SKIN.values().map(func(id: String) -> String: return "skin:" + id) + Kin.mine(main.sim).map(func(c: Dictionary) -> String: return "kin:%d" % int(c.uid))
+		on.draw.connect(func() -> void:
+			for i in all.size():
+				Faces.draw(on, main.hud.thumbs, all[i], "meet", Vector2(i % 6 * 58, i / 6 * 58), 26.0))
+		for who: String in all:
+			await Faces.paint(main, who, on),
+	"line": func() -> void: _need(false),
+	"line_low": func() -> void: _need(true),
+	"line_part": func() -> void: _part(false),
+	"line_part_low": func() -> void: _part(true),
+	"part_need": func() -> void:
+		_part(false)
+		main.hopes.open_at("f_sandwich"),
+	"part_need_low": func() -> void:
+		_part(true)
+		main.hopes.open_at("f_sandwich"),
+	"quest_need": func() -> void:
+		_need(false)
+		main.hopes.open_at("f_sandwich"),
 	"mind_ready": func() -> void:  # Something to take to somebody: two answers, side by side.
 		Favours.of(main.sim).done.erase("f_bun")
 		Favours.of(main.sim).asked.f_bun = 1.0
 		main.hopes.open_page()
-		main.hopes.page._unrolled = "f_bun"
-		main.hopes.page._lay(false)
-		main.hopes.page._bring_up(),
+		main.hopes.page.unroll("f_bun"),
 	"known": func() -> void: main.known.open_page(),
 	"known_one": func() -> void:
 		main.known.open_page()
@@ -186,9 +217,15 @@ var PAGES := {
 	"code": func() -> void: main.together._ask_code("code", ""),
 	"card": func() -> void: main.cards.open("grass_tree"),
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
+	"card_material": func() -> void: main.cards.open("driftwood"),
+	"card_thing": func() -> void: main.cards.open("small_pond"),
+	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
+		main.sim.state.patterns_utc.erase("kiln")
+		main.cards.open("kiln"),
 	"ideas": func() -> void:
 		main.sim.state.get("sayings", {}).erase("told " + main.nipper._name_of(main.nipper.idea))  # He explains it only once.
-		main._touch_note("line"),
+		main.nipper._small_news.clear()
+		main.nipper.ask(),  # As a touch on him. One on the line goes there.
 	"build_on": func() -> void:
 		main.sim.state.places.get_or_add("sounding_caves", {"spots": [], "refills_utc": 0.0}).visits = 1
 		var walk := {"id": "rope_walk", "uid": 90210, "from_place": "long_sand", "skin": null, "tile": [2, 2], "turn": 0, "built": 3, "given": {"driftwood": 2}}
@@ -211,8 +248,20 @@ var PAGES := {
 		var bubble: Bubble = main.hud.open_bubble("Nipper", func() -> Vector2: return main.view.unproject_position(main.nipper.body.position + Vector3(0, 0.9, 0)))
 		bubble.put("We've stopped at a beach. Touch the sand and I will help you down.")
 		bubble.remind(),
-	"where_to": func() -> void: _where_to(1),
-	"where_to_all": func() -> void: _where_to(99),
+	"where_to": func() -> void: _where_to(["long_sand"]),
+	"map": func() -> void: _where_to(["long_sand", "dunes", "river_mouth"]),
+	"mind_map": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.hopes.open_page(),
+	"mind_map_story": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.hopes.open_page()
+		main.hopes.page.side = HopePage.STORY
+		main.hopes.page._lay(false),
+	"map_from_home": func() -> void:
+		_found(["long_sand", "dunes", "river_mouth"])
+		main.travel.open_map(),
+	"map_all": func() -> void: _where_to(main.sim.content.places.keys()),
 	"question": func() -> void: main.hud.open_choice("Would you send us how smoothly Teacup Tide runs on your phone? It's only numbers, and you see them first.", [["Show me", main.hud.close], ["No thanks", main.hud.close]]),
 	"wrap": func() -> void:
 		_fill(99)
@@ -267,19 +316,28 @@ var PAGES := {
 		main.satchel.open("making", "cottage")
 		main.satchel._tell(main.hud.cloth.things[main.hud.cloth.chosen]),
 	"bench_made": func() -> void:
-		var sim: Sim = main.sim
-		var at: int = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
-		if at < 0:  # In place of the driftwood bench, which is as large.
-			at = sim.state.home.items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
-			sim.state.home.items[at].id = "workbench"
-			main.home.refresh()
-		sim.state.bag.materials.glass = 24
+		main.sim.state.bag.materials.glass = 24
 		var craft: Node = main.furniture.sets.craft
 		main.walker.stop()
-		craft._to_bench(int(sim.state.home.items[at].uid))
+		craft._to_bench(int(_bench().uid))
 		craft.making.choose("glasshouse")
 		craft.making.changed.emit()
 		craft.making.made.emit(),
+	"bench_flowers": func() -> void:
+		main.sim.state.unfold.known.flowers = main.clock.now()
+		main.sim.state.bag.gifts.pigface = 5
+		main.sim.state.bag.stored_items.append({"id": "clay_pot", "from_place": "long_sand", "skin": null})
+		main.walker.stop()
+		var flowers: FlowerBench = main.furniture.sets.craft.flowers
+		flowers.begin(int(_bench().uid), {}, main.furniture.sets.craft._jobs(_bench())),
+	"storehouse": func() -> void:
+		var store := Carry.where(main.sim, Carry.STORE)
+		if store.is_empty():  # In place of the workbench.
+			store = _bench()
+			store.id = Carry.STORE
+			main.home.refresh()
+		main.walker.stop()
+		main.furniture.sets.yard._shelves(store, "stone"),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -294,12 +352,25 @@ var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
 
 
+## The workbench, in place of the driftwood bench if there is none, which is as large.
+func _bench() -> Dictionary:
+	var items: Array = main.sim.state.home.items
+	var at: int = items.find_custom(func(i: Dictionary) -> bool: return i.id == "workbench")
+	if at < 0:
+		at = items.find_custom(func(i: Dictionary) -> bool: return i.id == "bench")
+		items[at].id = "workbench"
+		main.home.refresh()
+	return items[at]
+
+
 ## Sitting between its eyes and asked where to, with this many places seen behind each beach.
-func _where_to(most: int) -> void:
+func _found(them: Array) -> void:
 	for p: String in main.sim.content.places:
-		var landing: String = main.sim.content.landing_of(p)
-		if p == landing or main.sim.content.further(landing).find(p) < most:
-			main.sim.state.places.get_or_add(p, {"spots": [], "refills_utc": 0.0}).visits = 1
+		main.sim.state.places.get_or_add(p, {"spots": [], "refills_utc": 0.0}).visits = int(p in them)
+
+
+func _where_to(them: Array) -> void:
+	_found(them)
 	main.travel._sit()
 	main.travel.choose()
 
@@ -425,6 +496,57 @@ func _initialize() -> void:
 	quit()
 
 
+## A quest in the middle of a story, with so much help given.
+func _quest(help: int, back := Callable()) -> void:
+	main.nipper.help("frogs", help)
+	for story: String in ["pool_low", "bath", "told:bath"]:
+		main.sim.state.steps_seen.erase(story)
+	main.sim.state.places.get_or_add("green_pool", {"spots": [], "refills_utc": 0.0}).visits = 2
+	main.sim.state.people["olive"] = {"talks": 2}
+	if "s_steps" not in main.sim.state.secrets:
+		main.sim.state.secrets.append("s_steps")
+	for task: Dictionary in Tasks.all(main.sim, main.words):
+		if task.id == "pool":
+			main.hopes.open_list(task.merged({"idea": {"id": "frogs", "at": "spot:frog_1", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}}), back)
+
+
+## Bartle's need, a little of it done, at the top of the list and on the line.
+func _need(low: bool) -> void:
+	main.hud.note.low = low
+	main.sim.state.favours.asked["f_sandwich"] = 1.0
+	main.sim.state.favours.done.erase("f_sandwich")
+	main.sim.state.home.items = main.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "potters_wheel")
+	main.sim.state.kitchen.recipes_utc = {"ginger_tea": 1.0}
+	main.sim.state.hope = "favour:f_sandwich"
+	main.nipper._rethink()
+	main.nipper.put_first(Hopes.now(main.sim))
+	main.arrivals.know_all()
+	main.nipper._rethink()
+
+
+## The same with two of the three dishes made, so there is a bar.
+func _part(low: bool) -> void:
+	_need(low)
+	main.sim.state.events = main.sim.state.events.filter(func(e: Dictionary) -> bool: return e.type != "cooked")
+	main.sim.state.kitchen.recipes_utc = {"ginger_tea": 1.0, "fruit_punch": 1.0}
+	main.nipper._task_for = ""
+	main.nipper._rethink()
+	main.nipper.put_first(Hopes.now(main.sim))
+	main.arrivals.know_all()
+	main.nipper._rethink()
+
+
+## The side of the list that is about home, with a hammock picked and begun.
+func _home_list(low: bool) -> void:
+	main.hud.note.low = low
+	main.sim.state.hope = "craft:hammock"
+	main.nipper._rethink()
+	main.hopes.open_page()
+	main.hopes.page.side = Tasks.HOME
+	main.hopes.page._unrolled = Quests.HOME
+	main.hopes.page._lay(false)
+
+
 func _loaded() -> void:
 	while main.mode == main.Mode.LOADING:
 		await process_frame
@@ -464,6 +586,10 @@ func _turn_to(page: String) -> void:
 	main.build.close()
 	if main.furniture.sets.craft.making != null:
 		main.furniture.sets.craft._leave_bench()
+	if main.furniture.sets.craft.flowers.page != null:
+		main.furniture.sets.craft.flowers.leave()
+	if main.furniture.sets.yard.page != null:
+		main.furniture.sets.yard._close()
 	main.crabs.close_book()
 	main.hud.cloth.open = false
 	main.hud.close()
@@ -480,6 +606,21 @@ func _turn_to(page: String) -> void:
 
 
 # --- What can be told without looking ----------------------------------------------------------------------------------
+
+
+## Whether it lies in a row that slides sideways, where the rest is meant to be past the edge.
+func _slides_sideways(c: Control) -> bool:
+	var up := c.get_parent()
+	while up is Control:
+		if up is ScrollContainer and up.horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and up.get_global_rect().end.x <= root.get_viewport().get_visible_rect().size.x + 1.0:
+			return true
+		up = up.get_parent()
+	return false
+
+
+## A count at the end of a row that begins with the name of what is counted says of what.
+func _is_named(count: Label) -> bool:
+	return count.get_parent() is HBoxContainer and count.get_parent().get_children().slice(0, count.get_index()).any(func(c: Node) -> bool: return c is Label and c.text != "")
 
 
 ## Words that don't fit, lie over each other or are too small, and buttons that are hard to reach. What is drawn by hand
@@ -504,7 +645,7 @@ func look_at(top: Node) -> PackedStringArray:
 			continue
 		var name_ := '"%s"' % text.left(40).replace("\n", " ")
 		var scrolls := seen.size.y < room.y - 1.0
-		if box.position.x < -1.0 or box.end.x > room.x + 1.0:
+		if (box.position.x < -1.0 or box.end.x > room.x + 1.0) and not _slides_sideways(c):
 			out.append("%s runs off the side" % name_)
 		if not scrolls and (box.position.y < clear.x - 1.0 and c is Button or box.position.y < clear.x - 8.0):
 			out.append("%s is under the notch (%d)" % [name_, box.position.y])
@@ -533,7 +674,7 @@ func look_at(top: Node) -> PackedStringArray:
 	for c in words:
 		if c is Label:
 			said[c.text] = int(said.get(c.text, 0)) + 1
-			if _bare.search(c.text):
+			if _bare.search(c.text) and not _is_named(c):
 				out.append("\"%s\" doesn't say of what" % c.text)
 	for text: String in said:
 		if said[text] > 2 and text.contains(" ") and not TRUE_OF_EACH.any(func(start: String) -> bool: return text.begins_with(start)):
@@ -566,7 +707,7 @@ func ways_out(page: String) -> PackedStringArray:
 		back = _named(top, "Keep it")
 	if close == null:
 		out.append("has no Close")
-	elif close.get_global_rect().position.x < room.x * 0.5 - 1.0 or absf(close.get_global_rect().end.y - (room.y - main.hud._safe.y - 6.0)) > 2.0:
+	elif close.get_global_rect().position.x < room.x * 0.5 - 1.0 or absf(close.get_global_rect().end.y - (room.y - main.hud._safe.y - 6.0)) > 2.0 and not (top is HopePage and not main.hud.note.low):  # The list of quests ends where its shade does.
 		out.append("has Close somewhere else than the other pages: %s" % close.get_global_rect())
 	if back == null and (page.get_slice("_", page.count("_")) in DEEPER or top is Credits):
 		out.append("has no Back")

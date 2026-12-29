@@ -419,3 +419,83 @@ func through(way: String, to: String) -> void:
 	main.ashore.go_through(way)
 	await until(func() -> bool: return sim.here() == to and main.mode == main.Mode.SHORE, "by the %s to %s" % [way, to])
 	await wait(0.2)
+
+
+## Ashore, the scarf round the crab's eyes took the touch, and the tray for taking it off came up instead of the way home.
+## It did so through hills, too, and in the rooms under them, where nobody could see the crab.
+func case_ashore_a_touch_on_the_crab_is_about_going_home() -> void:
+	for place: String in ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]:
+		await home_at(place)
+		main.view.cut()
+		var knit: Pastime = main.pastimes.named("knitting")
+		knit.kept().merge({"runs": [["ginger", 140.0]], "on": true, "done": true, "shown": true}, true)
+		knit._put_on()
+		await down()
+		await wait(4.0)
+		check(knit._scarf.is_worn(), "the crab wears a scarf at %s" % place)
+		main.turn_towards(main.crab.eyes_position())
+		await wait(3.0)
+		if not main.view.is_position_in_frustum(main.crab.eyes_position()):
+			main.ashore.look_for_crab()
+			await wait(4.0)
+		var worn: Vector3 = knit._scarf.to_global(knit._scarf.now(knit._scarf.way.size() / 2))
+		var best := Vector2.INF
+		for i in range(0, knit._scarf.way.size(), 3):
+			var p := on_screen(knit._scarf.to_global(knit._scarf.now(i)))
+			if knit._scarf.way[i].y >= 0.75 and in_view(p) and main.ashore.on_crab(main.view.project_ray_origin(p), main.view.project_ray_normal(p), INF):
+				best = p
+				break
+		check(best != Vector2.INF, "the scarf can be seen from %s (%s)" % [place, on_screen(worn)])
+		if best == Vector2.INF:
+			continue
+		await tap_at(best)
+		await wait(0.6)
+		check(not main.hud.is_open(), "a touch on the scarf brings up no tray at %s" % place)
+		check(main.hud.toast_text() == (main.words.steps.climb_again as String).format({"crab": main.crab_name()}), "and says what a second does at %s: \"%s\"" % [place, main.hud.toast_text()])
+		await tap_at(best)
+		await until(func() -> bool: return main.mode == main.Mode.HOME, "the second goes home from %s" % place, 60.0)
+
+
+## Where hills or a roof hide the crab, a touch in its direction is a touch on what is there.
+func case_a_crab_nobody_can_see_takes_no_touch() -> void:
+	for one: Array in [["long_sand", "dunes"], ["long_sand", "middle"], ["grass_shoulder", "burrows"], ["river_mouth", "green_pool"]]:
+		await home_at(one[0])
+		var knit: Pastime = main.pastimes.named("knitting")
+		knit.kept().merge({"runs": [["ginger", 140.0]], "on": true, "done": true, "shown": true}, true)
+		knit._put_on()
+		await down()
+		var from: Vector2i = Shore.ORIGIN[one[1]]
+		var stood := Vector2i.ZERO
+		for y in range(from.y + 3, from.y + 14):
+			for x in range(3, 13):
+				if stood == Vector2i.ZERO and main.shore.can_walk(Vector2i(x, y)) and Vector2i(x, y) != Vector2i.ZERO:
+					stood = Vector2i(x, y)
+		await on_tile(stood)
+		main.turn_towards(main.crab.eyes_position())
+		await wait(3.0)
+		var hidden := 0
+		var taken := []
+		var spots := []
+		for y in range(60, 780, 24):
+			for x in range(12, 390, 24):
+				spots.append(Vector2(x, y))
+		var eyes := on_screen(main.crab.eyes_position())
+		for y in range(-60, 61, 8):
+			for x in range(-60, 61, 8):
+				spots.append(eyes + Vector2(x, y))
+		for p: Vector2 in spots:
+			var o: Vector3 = main.view.project_ray_origin(p)
+			var r: Vector3 = main.view.project_ray_normal(p)
+			var far: float = main.ashore.crab_along(o, r)
+			if far == INF:
+				continue
+			var shut: bool = one[1] == "burrows"
+			for k in range(2, 60):
+				var q := o + r * far * k / 60.0
+				shut = shut or q.distance_to(o) < far - 5.0 and q.y > 0.0 and main.island.height(q.x, q.z) > q.y + 0.6
+			if shut:
+				hidden += 1
+				if main.ashore.on_crab(o, r, INF) or knit.gap_ashore(p) < INF:
+					taken.append(p)
+		print("%s: from %s the crab is hidden at %d of the touches" % [one[1], stood, hidden])
+		check(taken.is_empty(), "in the %s a crab that can't be seen takes touches at %s" % [one[1], taken.slice(0, 5)])

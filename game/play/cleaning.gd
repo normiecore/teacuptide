@@ -54,6 +54,7 @@ var _font := Paper.font("Alegreya", 700)
 func _init(main: Node, jobs: BenchJobs, on: CleaningStage, safe: Vector2) -> void:
 	_game = main
 	row = jobs
+	row.open("find")
 	stage = on
 	_safe = safe
 	_said = main.content.said.workshop
@@ -115,7 +116,7 @@ func part_box(i: int) -> Rect2:
 
 
 func jobs_box() -> Rect2:
-	return Rect2(10, parts_box().position.y - 52.0, size.x - 20.0, 44.0)
+	return Rect2(10, parts_box().position.y - 8.0 - row.high(), size.x - 20.0, row.high())
 
 
 func tray_top() -> float:
@@ -384,7 +385,7 @@ func _move(at: Vector2, by: Vector2) -> void:
 		return
 	if _from.y > tray_top():
 		if _on == "jobs" and absf(at.x - _from.x) >= absf(at.y - _from.y):
-			row.slide(by.x, jobs_box())
+			row.slide(by.x, jobs_box(), _from)
 		elif at.y - _from.y > Tray.PULLED and at.y - _from.y > absf(at.x - _from.x):
 			_down = false
 			_press = 0.0
@@ -462,7 +463,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
-	row.draw(self, jobs_box(), "find")
+	row.draw(self, jobs_box(), "find", tray_top())
 	match now:
 		Now.MEND, Now.SETTLE: _draw_choices()
 		Now.WHOLE when _still_to_look():
@@ -520,7 +521,7 @@ func _draw_button() -> void:
 	BenchJobs.word(self, b.says, mend_box(), 21, LACKS if b.has("lacks") else CREAM if b.lit else Color(CREAM, 0.7))
 
 
-## How many are whole, and the next special one as a shadow of itself.
+## How many have been mended, and the next special one as a shadow of itself, which hasn't washed up yet.
 func _draw_count() -> void:
 	var y := low_box().position.y
 	BenchJobs.word(self, _said.whole % SeaFinds.whole(_game.sim), Rect2(14, y + 6, 88, 44), 17, Color(CREAM, 0.85))
@@ -531,6 +532,7 @@ func _draw_count() -> void:
 	var picture: Texture2D = _game.hud.thumbs.get("find:" + next_picture)
 	if picture:
 		draw_texture_rect(picture, Rect2(at - Vector2(20, 21), Vector2.ONE * 40.0), false, Color(0.02, 0.09, 0.12))
+	BenchJobs.word(self, _said.next, Rect2(at.x + 28.0, y + 6, 96, 44), 17, Color(CREAM, 0.85))
 
 
 ## What the barnacles and the weed left behind, on its way to the satchel.

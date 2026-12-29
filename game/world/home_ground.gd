@@ -4,11 +4,13 @@ extends RefCounted
 
 const RISES := 0.5  ## Metres that new ground comes up.
 const LOW := 2.6  ## Metres further down that a ledge begins, inside the shell.
+const BUD := 0.45  ## How much of one shows while it only buds.
 
 var home: Home
 var _fringes := {}  ## By terrace: the long grass along its edge, and what has been laid against that, as text.
 var _frost: MeshInstance3D
 var _ledge := {}  ## Bare shell that will be ground: {id, node, extent, laid, planks}.
+var _buds := {}  ## New shell on every side there could be ground: terrace to node.
 var _comes := {}  ## Ground that is only just coming out from under one.
 static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
@@ -100,9 +102,10 @@ func _lay(id: String) -> void:
 # --- Bare shell that has grown for more ground (core/ledge.gd) ----------------------------------------------------------
 
 
-## Asked on every frame. It comes up out of the side of the shell, and what has been laid on it
-## lies there, the front first.
+## Asked on every frame. While it only buds, a little of it shows on every side there could be. What is chosen comes up out
+## of the side of the shell, the others go back in, and what has been laid on it lies there, the front first.
 func show_ledge(now: float) -> void:
+	_show_buds()
 	var id := Ledge.at(home.sim.state)
 	if id != _ledge.get("id", ""):
 		if not _ledge.is_empty() and home._crusts.get(_ledge.id) == _ledge.node:  # Not one that has just been laid: that sinks away.
@@ -117,19 +120,37 @@ func show_ledge(now: float) -> void:
 	var extent := snappedf(Ledge.extent(home.sim.state, now), 0.0005)
 	if extent != _ledge.extent:
 		_ledge.extent = extent
-		var b := Home._bounds(id)
-		var node: MeshInstance3D = _ledge.node
-		var wide := Vector3(lerpf(0.5, 1.0, extent), 1.0, lerpf(0.5, 1.0, extent))
-		var root := _root_of(b)
-		node.scale = wide
-		node.position = Vector3(root.x, 0, root.y) - Vector3(root.x, 0, root.y) * wide + Vector3(0, -LOW * (1.0 - extent), 0)
-		node.visible = extent > 0.0
-	var laid := ceili(Ledge.share(home.sim.state, home.sim.content) * Content.TERRACE_RECTS[id].size.y * 2)
+		_put_out(_ledge.node, id, lerpf(BUD, 1.0, extent))
+	var laid := ceili(Ledge.share(home.sim) * Content.TERRACE_RECTS[id].size.y * 2)
 	if laid != _ledge.laid:
 		_ledge.laid = laid
 		if is_instance_valid(_ledge.get("planks")):
 			_ledge.planks.queue_free()
 		_ledge.planks = _lay_planks(id, laid) if laid > 0 else null
+
+
+func _show_buds() -> void:
+	var sides: Array[String] = []
+	if Ledge.is_budding(home.sim.state):
+		sides = Ledge.sides(home.sim)
+	if sides.size() == _buds.size() and sides.all(func(id: String) -> bool: return _buds.has(id)):
+		return
+	for id: String in _buds:
+		home._crusts.erase(id)
+		_buds[id].queue_free()
+	_buds.clear()
+	for id in sides:
+		_buds[id] = _build_ledge(id)
+		_put_out(_buds[id], id, BUD)
+		home._crusts[id] = _buds[id]
+
+
+## So much of it, from 0 to 1, has come out of the shell.
+func _put_out(node: MeshInstance3D, id: String, extent: float) -> void:
+	var wide := Vector3(lerpf(0.5, 1.0, extent), 1.0, lerpf(0.5, 1.0, extent))
+	var root := _root_of(Home._bounds(id))
+	node.scale = wide
+	node.position = Vector3(root.x, 0, root.y) - Vector3(root.x, 0, root.y) * wide + Vector3(0, -LOW * (1.0 - extent), 0)
 
 
 ## Where it is joined to the crab: the point of it that is nearest to the first garden.
@@ -199,14 +220,14 @@ func _show_crust(id: String) -> void:
 	Look.lighten_shadow(home._crusts[id])
 
 
-## Grass comes up through the crust that is next to go: the fuller the garden, the more of it. So anyone can see that there
-## is garden under there, and that it wants out.
+## Grass comes up through the crust that is next to go: the looser, the more of it. So anyone can see that there is garden
+## under there, and that it wants out.
 func _show_sprouts() -> void:
-	var id := Guide.next_terrace(home.sim)
-	if not home._crusts.has(id) or id in Grown.GROUND:
+	var id := OldCrust.next(home.sim)
+	if not home._crusts.has(id):
 		return
-	var need := float(home.sim.content.terraces[id].opens.things_placed)
-	var count := roundi(6.0 + 22.0 * clampf(home.sim.things_placed() / need, 0.0, 1.0))
+	var got := OldCrust.parts(home.sim, id) if home.sim.state.has("events") else [0, 1]  # A friend's home doesn't say where they have been.
+	var count := roundi(6.0 + 22.0 * got[0] / maxf(1.0, got[1]))
 	if home._sprouts.get("id") == id and home._sprouts.count == count:
 		return
 	if is_instance_valid(home._sprouts.get("node")):
@@ -294,8 +315,12 @@ func show_frost(on: bool) -> void:
 		_frost.queue_free()
 		_frost = null
 		return
-	var b := Home._bounds("terrace_1")
-	_frost = home._look.put_mesh(IceModels.frost(Vector3(b.get_center().x, Home.TOP.terrace_1 - 0.02, b.get_center().y), b.size * 0.5 + Vector2.ONE * (Home.MARGIN - 0.08)), home, Vector3.ZERO, false)
+	var m := MeshKit.new(31)
+	for id: String in home._grounds:
+		var c := Home._bounds(id).get_center()
+		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, Home.TOP[id],
+				func(on: Vector2) -> bool: return not Land.at(home.sim, Vector2i(floori(on.x + 3.3), floori(on.y + 6.0 - Home.FRONT))).is_empty())
+	_frost = home._look.put(m, home, Vector3.ZERO, false)
 
 
 func _build_ladder() -> void:

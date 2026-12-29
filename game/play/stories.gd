@@ -663,21 +663,12 @@ func go_in(house: Dictionary) -> void:
 		say("inside_full" if Rooms.LEVELS.has(house.id) and not Rooms.has_room(house) else "inside", 6.0)
 		await _wait(1.8)
 		if inside == int(house.uid) and not game.hud.is_open() and not game.hud.cloth.open and not game.hands.busy():
-			var options := [["Come out", _out]]
-			for l: String in ["dawn", "day", "dusk", "night"]:
-				options.append([{"dawn": "Stay until first light", "day": "Stay until daytime", "dusk": "Stay until evening", "night": "Stay until night"}[l], _until.bind(l)])
-			game.hud.open_choice(game.words.tales.quiet, options))
+			game.hud.open_choice(game.words.tales.quiet, game.sleeping.ways(come_out) + [["Come out", _out]]))
 
 
 func _out() -> void:
 	game.hud.close()
 	come_out()
-
-
-func _until(l: String) -> void:
-	game.hud.close()
-	come_out()
-	game._get_up(l)
 
 
 func come_out() -> void:

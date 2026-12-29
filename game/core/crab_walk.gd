@@ -175,6 +175,9 @@ static func _arrive(sim: Sim, at: float) -> void:
 	var on: String = bound_for(sim) if crab.get("bound_for") != null else crab.place
 	crab.walks = int(crab.walks) + 1
 	sim._standing_told = false
+	Folk.landed(sim)
+	Favours.landed(sim)
+	Tales.landed(sim)
 	_choose_heading(sim, at)
 	if on == crab.place:
 		crab.erase("bound_for")
@@ -197,6 +200,7 @@ static func _advance_crab(sim: Sim, now: float, was_away: bool) -> void:
 			_arrive(sim, due)
 			moves += 1
 			if not was_away:
+				Tides.landed(sim, due)
 				sim.happened.emit("arrived", crab.place)
 		if sim.ashore:
 			# It never leaves without you, and gives you time to get settled once you are back.

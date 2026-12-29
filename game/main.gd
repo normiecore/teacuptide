@@ -60,6 +60,7 @@ var backup := Backup.new(self)
 var keeper := Keeper.new(self)
 var postcards := Postcards.new(self)
 var album := AlbumPlay.new(self)
+var pictures := Pictures.new(self)
 var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
 var newer := Newer.new(self)
@@ -67,6 +68,7 @@ var tides := Tideline.new(self)
 var sea_lumps := SeaLumps.new(self)
 var plate_finds := PlateFinds.new(self)
 var quiet := Quiet.new(self)
+var sleeping := Sleeping.new(self)
 var pastimes := Pastimes.new(self)
 var islanders := Islanders.new(self)
 var wildlife := AnimalPlay.new(self)
@@ -108,6 +110,7 @@ var light_override := ""  ## Set by the hammock, the sky dial or the animal book
 var ideas_on := true  ## Nipper's ideas and the line at the top.
 var _sweep_from := 0.0  ## The hour the light is moving on from, after a touch on the dial.
 var _sweep := 1.0
+var _rested := ""  ## The time of day somebody has slept or rested until, or "".
 var _time := 0.0
 var _tick_in := 0.0
 var _reading_for := 0.0
@@ -176,7 +179,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, whereabouts, neighbours, album, pictures, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -282,9 +285,6 @@ func _start(begin_again := false) -> void:
 		sound.set_loudness(part, float(option("loud_" + part.to_lower(), 1.0)))
 	feel.on = option("touch", true)
 	ideas_on = option("ideas", true)
-	hud.note.tucked = option("tucked", false)
-	hud.note.open = false
-	hud.note.words = words.note.merged({GuideNote.ALL: words.mind.all})
 	apply_wishes()
 	ashore.reset()
 	chill.place()
@@ -313,6 +313,7 @@ func _start(begin_again := false) -> void:
 	housemates.begin()
 	silly.begin()
 	album.begin()
+	pictures.begin()
 	cups.begin()
 	bond.begin()
 	if sim.seen("water") and not sim.seen("nipper"):
@@ -359,6 +360,8 @@ func apply_wishes() -> void:
 	hud.still = less_motion()
 	FolkHabits.still = view.still
 	hud.left_hand = option("hand", false)
+	hud.note.low = option("quests_low", false)
+	hud.note.tucked = option("tucked", false)
 	look.want(int(option("rate", 0)))
 	hud._layout()
 	if Paper.text != text_size():
@@ -446,15 +449,14 @@ func _wake_up() -> void:
 	hud.show_dial(false)
 
 
-## What changed while the player was away, for the view to start on. One thing only: more garden, then a new animal, then
-## something ready to pick, then something that has grown. Returns {terrace}, {animal}, {uid} or nothing.
-## Nipper is told about the first two, because nobody was here to see them happen.
+## What changed while the player was away, for the view to start on. One thing only: a new animal, then
+## something ready to pick, then something that has grown. Returns {animal}, {uid} or nothing.
+## Nipper is told about the first, because nobody was here to see them happen.
 func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionary:
 	var was: float = before.last_seen_utc
 	var steps := {}
 	for id: String in before.creatures:
 		steps[id] = before.creatures[id].step
-	var had: Array = before.home.terraces.duplicate()
 	var stages := {}
 	for plant: Dictionary in before.home.plants:
 		stages[int(plant.uid)] = [int(plant.stage), plant.gift_ready_utc]
@@ -464,10 +466,6 @@ func _changed_since(before: Dictionary, bring_up_to_date: Callable) -> Dictionar
 	var now := clock.now()
 	var first := {}
 	nipper.news.clear()
-	for id: String in sim.state.home.terraces:
-		if id not in had:
-			nipper.news.append(words.nipper.news.terrace.replace("{where}", content.terraces[id].where))
-			first = {"terrace": id}
 	for id: String in sim.state.creatures:
 		if content.creatures.has(id) and sim.state.creatures[id].step != steps.get(id, "") and id != Residents.CRABLETS:  # Those say who they are themselves.
 			nipper.news.append(words.nipper.news.animal + words.creatures_home[id][sim.state.creatures[id].step])
@@ -493,9 +491,6 @@ func _start_close(changed: Dictionary) -> void:
 	_close_on = Vector3.INF
 	if changed.has("uid"):
 		_close_on = home.things[changed.uid].position + Vector3(0, 0.5, 0)
-	elif changed.has("terrace"):
-		var r: Rect2i = Content.TERRACE_RECTS[changed.terrace]
-		_close_on = (home.tile_middle(r.position) + home.tile_middle(r.end - Vector2i.ONE)) * 0.5
 	elif home.animals.has(changed.animal):
 		home.animate(_time, 0.0, Vector3(99, 0, 99), light_now() in ["dusk", "night"], false)
 		_close_on = home.to_local(home.animal_middle(changed.animal))
@@ -523,7 +518,9 @@ func where_from(kind: String) -> String:
 		return words.home.stuff_at_home
 	var where := sim.where_is(kind, clock.now())
 	var said: Dictionary = words.home.stuff_where
-	return (said[where.how] as String).format({"there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
+	var next: String = " " + said.made_next if where.how == "made_unknown" and furniture.sets.yard.page == null else ""  # Not while they are looking at it.
+	var maker := Refine.FIRST if where.how == "made_storehouse" else Refine.maker_of(kind)
+	return next.insert(0, said[where.how] as String).format({"maker": "The " + content.name_of(maker).to_lower() if maker != "" else "", "tab": satchel.tab_of(maker), "there_is": said.there_is[kind], "what": said.what[kind], "crab": crab_name(), "place": content.place_in(where.place), "when": where.when})
 
 
 ## The same, for the start of a sentence.
@@ -594,6 +591,7 @@ func _process(dt: float) -> void:
 	weather.step(dt)
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
+	sleeping.step(dt)
 	if together.away.on():
 		sea_lumps.set_aside()
 		together.away.step(dt)
@@ -661,7 +659,7 @@ func _process(dt: float) -> void:
 		look.see_far()
 	look.set_veil(maxf(view.veil, quiet.veil), view.held)
 	_cut_shadows()
-	look.set_lamps(_lamps())
+	look.set_lamps(_lamps(), view.middle())
 	hud.dark = look.night
 	if Engine.get_process_frames() % 10 == 0:
 		hud.no_sky = _land_behind(hud.hint_at()) or (mode == Mode.SHORE and sim.walked_in == "green_pool")  # The pool has rock all round.
@@ -704,6 +702,8 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
+	if sleeping.is_on():
+		return sleeping.hour()
 	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
 	if _sweep >= 1.0:
 		return to
@@ -740,6 +740,9 @@ func _set_dark() -> void:
 	# A long summer evening is still an evening after eight, so nobody who comes then has to wait for winter to hear a story.
 	sim.by_night = light == "night" or GameClock.light_at(clock.local_hour()) == "night"
 	sim.by_dusk = light == "dusk"
+	if _rested != "":
+		sim.by_night = _rested == "night"
+		sim.by_dusk = _rested == "dusk"
 
 
 func light_now() -> String:
@@ -810,6 +813,7 @@ func _come_back(now: float) -> void:
 		return
 	rooms.out_now()
 	light_override = ""
+	_rested = ""
 	hands.cancel()
 	build.close()
 	trying.close()
@@ -822,7 +826,6 @@ func _come_back(now: float) -> void:
 	postcards.close()
 	together.neighbours.keep_link()
 	hud.close()
-	hud.note.open = false
 	look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS  # It rests under the credits and the privacy page.
 	hud.hush()
 	walker.enter(free_tile_near(walker.tile), home.tile_middle, open_at_home)  # Up from any seat, and nowhere to go.
@@ -847,6 +850,7 @@ func _come_back(now: float) -> void:
 	housemates.begin()
 	silly.begin()
 	album.begin()
+	pictures.begin()
 	var pose := crab_pose()
 	crab.jump_to(pose[0], pose[1])
 	set_mode(Mode.HOME)
@@ -946,7 +950,7 @@ func _aim_view(dt: float) -> void:
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.v_offset = lerpf(view.v_offset, -maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, 1.0 - exp(-dt * 6.0))
-	if quiet.aims(dt) or close.aims(dt):
+	if sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -1040,9 +1044,6 @@ func _lamps() -> Array[Vector4]:
 		out.append_array(shore.lamps())
 	out.append_array(pastimes.named("sailing").lights())
 	pastimes.named("hearth").flicker(out)
-	var from := view.position
-	out.sort_custom(func(a: Vector4, b: Vector4) -> bool:
-		return from.distance_squared_to(Vector3(a.x, a.y, a.z)) < from.distance_squared_to(Vector3(b.x, b.y, b.z)))
 	var glow := Vector3.ZERO
 	if sim.state.choices.get("c_lamp") == "dark":
 		var river := Island.landing("river_mouth") * Vector3(1.0, 0, 6.0)
@@ -1186,7 +1187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_lose_fingers()
 		return
 	hints.saw(event)
-	if quiet.takes(event):
+	if sleeping.takes(event) or quiet.takes(event):
 		_touches.clear()
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
@@ -1228,7 +1229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
 				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
-						or together.sewing.dyes_have(event.position) or postcards.framing or hud.note.open or build.on:
+						or together.sewing.dyes_have(event.position) or postcards.framing or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
@@ -1266,10 +1267,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
-			if hud.note.open and hud.note.held != "":  # The tray of ideas lies over the garden, and can be pulled down.
-				if event.position.y - _touch_from.y > Tray.PULLED and event.position.y - _touch_from.y > absf(event.position.x - _touch_from.x) * 1.2:
-					hud.note.open = false
-			elif not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
+			if not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				if _zooms:
 					_slide_zoom(event.relative.y)
 				else:
@@ -1389,7 +1387,8 @@ func _tap(at: Vector2) -> void:
 		arrivals.tap()
 		return
 	if mode != Mode.WAKING and hud.goal_has(at):
-		_touch_note(hud.note.at(at))
+		_one_touch()
+		nipper.touched_line()
 		return
 	if crab_button.has(at):
 		crab_button.tap()
@@ -1400,12 +1399,7 @@ func _tap(at: Vector2) -> void:
 	if turn_button.has(at):
 		turn_button.tap()
 		return
-	if not hud.note.open and beckon.tap(at):
-		return
-	if hud.note.open:  # A touch anywhere else rolls it up, and does nothing more.
-		hud.note.open = false
-		_one_touch()
-		sound.play("tap")
+	if beckon.tap(at):
 		return
 	if mode in [Mode.HOME, Mode.VISITING] and (together.sewing.pick_dye(at) or together.tap(at)):
 		return
@@ -1461,39 +1455,9 @@ func just_closed() -> bool:
 	return _time - _words_until < 0.3
 
 
-## The cloth of ideas comes or goes with this touch. A quick second one must not go to what is there now.
+## Something comes or goes with this touch. A quick second one must not go to what is there now.
 func _one_touch() -> void:
 	_words_until = maxf(_words_until, _time - 0.3)
-
-
-## A touch on the sign, on the line beside it or on the cloth of ideas under it.
-func _touch_note(what: String) -> void:
-	var note := hud.note
-	if what != "cloth":
-		_one_touch()
-	match what:
-		"cloth":
-			return
-		"button" when not note.tucked:  # The sign and its words are one thing.
-			nipper.choose(note.shown.key)
-		"button", GuideNote.TIDY:
-			note.tucked = not note.tucked
-			note.open = false
-			_keep_option("tucked", note.tucked)
-			sound.effect("page", 1.2 if note.tucked else 1.0, 0.5)
-		"line":  # Off to where it is.
-			nipper.choose(note.shown.key)
-		GuideNote.MORE:
-			note.unroll(nipper.rows(), hopes.is_ready())
-			sound.effect("page", 1.1, 0.6)
-		GuideNote.ALL:
-			hopes.open_page()
-		_:
-			note.open = false
-			if what.begins_with(GuideNote.ASK):
-				cards.open(note.name_in(what))
-			else:
-				nipper.choose(what)
 
 
 func _keep_option(what: String, value: Variant) -> void:
@@ -1529,12 +1493,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var ready := thing
 	if not _is_ready(ready) and tile != null and not UnderGlass.is_overhead(sim, tile):  # The ground under a pot that hangs is only ground.
-		ready = sim.plant_at(tile)
+		var grows: Array = sim.plants_at(tile)
+		ready = {} if grows.is_empty() or grows.any(func(p: Dictionary) -> bool: return p == thing) else grows[maxi(0, grows.find_custom(_is_ready))]
 		if _is_ready(ready) and thing != sim.item_at(tile) and is_hidden(ready):  # Not from behind a house.
 			ready = {}
 	if not _is_ready(ready) and thing.get("id") == "pot":
 		ready = sim.plant_at(Sim.tile_of(thing))  # What grows in a pot is meant by a touch on the pot.
-	if not _is_ready(ready) or tile != null and ready == thing and sim.plant_at(tile) != ready and crabs.is_touched(at, hands.gap_to_thing):
+	if not _is_ready(ready) or tile != null and ready == thing and ready not in sim.plants_at(tile) and crabs.is_touched(at, hands.gap_to_thing):
 		ready = {}
 	# A touch on something being put together or planted lends a hand.
 	if not thing.is_empty() and (ready.is_empty() or ready == thing) and chores.help(int(thing.uid)):
@@ -1675,7 +1640,7 @@ func _go_in(tile: Vector2i) -> bool:
 	return true
 
 
-## Old crust with garden under it. It gives a little, and Nipper says what it is waiting for.
+## Old crust with garden under it, which comes off once it is loose, or new shell.
 func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	var id: String = home.crust_under(origin, ray)
 	if id == "":
@@ -1683,11 +1648,7 @@ func _touch_crust(origin: Vector3, ray: Vector3) -> bool:
 	if id in Grown.GROUND:
 		ledge.touch(id)
 		return true
-	home.rattle(id)
-	sound.play("knock")
-	var wants := Guide.more_room(sim)
-	if not wants.is_empty():
-		nipper.say(nipper._fill(words.guide.terrace.stuck, {"words": wants}))
+	ledge.touch_crust(id)
 	return true
 
 
@@ -1985,11 +1946,7 @@ func _use(item: Dictionary, then := Callable()) -> void:
 func _lie_down(item: Dictionary) -> void:
 	_use(item, func() -> void:
 		wash_day.enjoy(item)
-		var options := [["Just lie here", lie_back]]
-		for l: String in ["dawn", "day", "dusk", "night"]:
-			options.append([{"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night"}[l], _get_up.bind(l)])
-		options.append(["Now", _get_up.bind(light_override)])  # As light or dark as it is, whatever the clock says.
-		hud.open_choice("When would you like to get up? Some animals are only about at one time of day.", options)
+		sleeping.ask()
 		quiet.lies_down())
 
 
@@ -1998,6 +1955,19 @@ func lie_back() -> void:
 	hud.close()
 	if not rooms.on():
 		pastimes.named("stars").start()
+
+
+## As light or dark as it is, whatever the clock says.
+func get_up() -> void:
+	_get_up(light_override)
+
+
+## The time of day the player has slept or rested until. For the story it is that, whatever the clock says, until the game is closed.
+func rest_until(light: String) -> void:
+	_rested = light
+	light_override = "" if light == GameClock.light_at(clock.light_hour()) else light
+	_set_dark()
+	home.show_animals()
 
 
 func _get_up(to_light: String) -> void:
@@ -2121,7 +2091,7 @@ func _on_happened(kind: String, id: String) -> void:
 			else:
 				shake(1.5)
 				sound.play("rumble")
-				hud.say("%s rubs its shell on a rock. Old crust falls away, and there is more room." % sentence_name(), 6.0)
+				hud.say(words.ledge.cleared.format({"where": content.terraces[id].where}), 6.0)
 		"wonder":
 			if id == "rising_rain":
 				ashore.rain()
@@ -2207,6 +2177,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	_end_whale()
 	clock.skipped = skipped
 	light_override = ""
+	_rested = ""
 	mode = Mode.LOADING
 	cover.put_back()
 	_approach = 0.0

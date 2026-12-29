@@ -10,7 +10,10 @@ const THREAD := Color("e7c98c")
 const AMBER := Color("a4511b")  ## Thread, for words on a pale sky.
 const SATCHEL := 92.0
 
-var thumbs := {}  ## Picture of each thing, by ID.
+var thumbs := {}:  ## Picture of each thing, by ID. All of them come at once, while the game opens.
+	set(all):
+		thumbs = all
+		note.thumbs = all
 var satchel := TextureRect.new()
 var cloth := Cloth.new()
 var dark := 0.0  ## Names on the sky are ink by day and cream by night.
@@ -31,7 +34,7 @@ var _unread := false  ## Said while something was open over it. Its time begins 
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
-var note := GuideNote.new()  ## The sign beside the goal, and the cloth of other ideas under it.
+var note := GuideNote.new()  ## What stands round the goal: a face, the place, and what comes next.
 const COG := 44.0
 var cog := Control.new()  ## Settings, top right.
 const COG_FAINT := 0.45  ## How much of it is left during a small quiet thing. It can still be touched.
@@ -122,12 +125,14 @@ func _ready() -> void:
 	_root.add_child(_who)
 	_words(_goal, 19)
 	_goal.add_theme_constant_override("outline_size", 6)
+	_goal.add_theme_constant_override("line_spacing", -4)
 	_goal.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal.modulate.a = 0.0
 	_root.add_child(_goal)
 	_goal.dotted = true
 	note.goal = _goal
+	note.thumbs = thumbs
 	_root.add_child(note)
 	_words(_got, 18)
 	_got.add_theme_constant_override("outline_size", 6)
@@ -229,7 +234,7 @@ func _layout() -> void:
 		_safe = notch
 	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
 	cloth.screen = size.y
-	cloth.foot = _safe.y
+	cloth.edge = _safe.y
 	cloth.size = Vector2(size.x, cloth.height() + _safe.y)
 	_fps.position = Vector2(size.x - 62 if left_hand else 12.0, size.y - _safe.y - 22)
 	dial.position = Vector2(size.x - SkyDial.SIZE - 14, _safe.x + 6)
@@ -238,6 +243,7 @@ func _layout() -> void:
 	note.top = _safe.x
 	note.foot = _safe.y
 	note.tall = size.y
+	note.left_hand = left_hand
 	_place_sheet()
 
 
@@ -266,12 +272,12 @@ func _process(dt: float) -> void:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
 	_unread = _unread and _hides_words()
-	if not framing and not _unread and not note.open:  # Words wait while the list of ideas lies over them.
+	if not framing and not _unread and not _list_is_open():  # Words wait while the list of quests lies over them.
 		_said_left -= dt
-	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not note.open), dt * 3.0)
+	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not _list_is_open()), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf(44.0 * meal.modulate.a, maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, lifted)))  # Over the button that closes it, too.
+	var spare := maxf(maxf(44.0 * meal.modulate.a, maxf(maxf(0.0, note.over_basket()), (_got.size.y + 4.0) * _got.modulate.a if note.low else 0.0)), maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, lifted)))  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a
@@ -290,8 +296,8 @@ func _process(dt: float) -> void:
 	_step_tray(dt)
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
-	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
-	way_home.step(dt, not is_open() and not cloth.open and not note.open and not building and not framing)
+	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold or _list_is_open() and note.low) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
+	way_home.step(dt, not is_open() and not cloth.open and not building and not framing)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -300,8 +306,9 @@ func _process(dt: float) -> void:
 			cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
 	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
-	var showing: bool = _goal_want != "" and _goal_on == _goal_want and _sheet == null and not cloth.open and not building and not framing
-	if _goal_glow <= 0.0 or _sheet or cloth.open or building or framing:
+	var room_for_it: bool = not is_open() and not cloth.open and not building and not framing and (not note.low or under <= 0.0)
+	var showing: bool = _goal_want != "" and _goal_on == _goal_want and room_for_it
+	if _goal_glow <= 0.0 or not room_for_it:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
 	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
 	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
@@ -313,24 +320,33 @@ func _process(dt: float) -> void:
 	_got.size = Vector2(size.x - 124 - beside, Paper.pt(26))
 	_got.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if left_hand else HORIZONTAL_ALIGNMENT_RIGHT
 	_got.position = Vector2(112 + beside if left_hand else 12.0, size.y - _safe.y - 44 - _got.size.y * 0.5)
+	if note.low:  # The line has the room beside the satchel.
+		_got.position = Vector2(12.0 + (0.0 if not left_hand else 50.0 * meal.modulate.a), satchel.position.y - _got.size.y - 2.0)
+		_got.size.x = size.x - 24.0 - 50.0 * meal.modulate.a
+	var head: String = _goal_about.get("head", _goal_about.get("text", _goal_want))
+	if _goal_glow <= 0.0 and _goal_want != "" and _goal.text == head:  # Only what comes next is new, so the rest keeps still.
+		_goal_on = _goal_want
+		if note.shown != _goal_about:
+			note.shown = _goal_about
 	if _goal.modulate.a <= 0.0 and _goal_on != _goal_want:
 		_goal_on = _goal_want
-		_goal.text = _goal_about.get("text", _goal_want)
+		_goal.text = head
 		_goal.names = _goal_about.get("names", [])
 		note.shown = _goal_about if _goal_want != "" else {}
 		_goal_shift = 1.0
 	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
+	note.beside = beside if note.low else 0.0
 	var laid := [_goal.text, note.room(size.x), _goal.get_theme_font_size("font_size")]
 	if laid != _goal_laid:
 		_goal_laid = laid
 		_goal_wide = Paper.evenly(_goal.get_theme_font("font"), laid[0], laid[2], laid[1])
 	_goal.size = Vector2(_goal_wide, 0)
-	_goal.position = Vector2(note.words_from() - 16.0 * _goal_shift, maxf(_safe.x + 2.0, note.middle().y - _goal.get_line_count() * _goal.get_line_height() * 0.5))
-	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and _sheet == null and not cloth.open and not building and not framing), dt * 4.0)
+	_goal.position = note.goal_at() - Vector2(16.0 * _goal_shift, 0)
+	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and room_for_it), dt * 4.0)
 	note.step(dt, size.x, still)
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
-	_fps.modulate.a = 0.8 * (1.0 - maxf(cloth.out, float(building or note.open or _dish.visible)))  # Or it would lie over the names of things.
-	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and not note.open and _sheet == null and not framing), dt * 6.0)
+	_fps.modulate.a = 0.8 * (1.0 - maxf(cloth.out, float(building or note.low or _list_is_open() or _dish.visible)))  # Or it would lie over the names of things.
+	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and not is_open() and not framing), dt * 6.0)
 	meal.still = still
 	meal.step(dt, satchel.modulate.a * satchel.self_modulate.a, Rect2(satchel.position, satchel.size))
 	var s := 1.0 + 0.22 * sin(_bump * PI) + (0.12 if eager else 0.0)
@@ -364,8 +380,6 @@ func _step_tray(dt: float) -> void:
 		rim = _dish.position.y
 	elif cloth.open and cloth.out > 0.3:
 		rim = cloth.position.y
-	elif note.open and note.out > 0.3:
-		rim = note.rim()
 	_closer.visible = rim < size.y
 	if _closer.visible:
 		_closer.position = Tray.closer_at(size.x, rim)
@@ -398,7 +412,7 @@ func _input(event: InputEvent) -> void:
 
 ## How far the garden is held up over a tray that isn't the satchel's, in metres, like Hands.lift_view.
 func lift_view() -> float:
-	return 2.2 if note.open or _sheet is SettingsFold else lift_for_words()
+	return 2.2 if _sheet is SettingsFold else lift_for_words()
 
 
 ## And while somebody writes to a friend, who should stay in view over the keyboard. Also at a friend's.
@@ -460,7 +474,7 @@ func show_labels(at: Dictionary, does := {}) -> void:
 		_root.add_child(_does)
 	_does.visible = false
 	for text: String in _labels:
-		_labels[text].visible = at.has(text) and _sheet == null and not cloth.open and not note.open and not framing
+		_labels[text].visible = at.has(text) and not is_open() and not cloth.open and not framing and not building
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
@@ -475,8 +489,8 @@ func show_labels(at: Dictionary, does := {}) -> void:
 		l.text = "‹ " + text if at[text].x < 0.0 else (text + " ›" if at[text].x > limit.x else text)  # Which way to turn to see it.
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
-		if note.there > 0.1 and note.covers().intersects(l.get_rect()):  # Not across the line at the top.
-			l.position.y = note.covers().end.y + 4.0
+		if note.there > 0.1 and note.covers().intersects(l.get_rect()):  # Not across the line for what is at hand.
+			l.position.y = note.covers().position.y - l.size.y - 4.0 if note.low else note.covers().end.y + 4.0
 		var corner := Rect2(cog.position, cog.size).grow(6)
 		if cog.modulate.a > 0.1 and corner.intersects(l.get_rect()):  # Nor over Settings, which is touched too.
 			l.position.x = corner.position.x - l.size.x
@@ -633,7 +647,7 @@ func show_satchel(on: bool) -> void:
 
 
 func satchel_shown() -> bool:
-	return _satchel_on and not cloth.open and not building and not note.open and _sheet == null
+	return _satchel_on and not cloth.open and not building and _sheet == null
 
 
 func satchel_has(at: Vector2) -> bool:
@@ -653,7 +667,7 @@ func is_open() -> bool:
 
 ## A page hides the whole world. A postcard is a page the world is seen through.
 func is_covered() -> bool:
-	return (_page_is_open() or is_instance_valid(_reading)) and not framing
+	return (_page_is_open() and not _list_is_open() or is_instance_valid(_reading)) and not framing
 
 
 ## Whether something is open that holds the eye, with the world behind it: the satchel, Settings or a page. Not words that
@@ -665,6 +679,11 @@ func is_reading() -> bool:
 ## Whether something is open that nobody's errand may shut or lie on top of: a page, Settings, or a name being given.
 func comes_first() -> bool:
 	return is_covered() or _sheet is SettingsFold or _sheet != null and _sheet.has_meta("naming")
+
+
+## The list of quests lies over the world, and the world goes on behind it.
+func _list_is_open() -> bool:
+	return _page_is_open() and _page is HopePage
 
 
 func _page_is_open() -> bool:
@@ -997,7 +1016,9 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0  # Something on it was changed. It is out already.
 	if more:
 		var links := [_answer("Rename the crab", act.bind("name"), 17), _answer("What you're called", act.bind("you"), 17), _answer("How you look", act.bind("looks"), 17),
-				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17)]
+				_answer("Satchel: " + ("left" if options.get("left_hand", false) else "right"), act.bind("hand"), 17),
+				_answer("Quests: " + ("bottom" if options.get("quests_low", false) else "top"), act.bind("quests_low"), 17),
+				_answer("Quest line: " + ("picture only" if note.tucked else "in full"), act.bind("tucked"), 17)]
 		links.append(_answer("How to move", act.bind("moving"), 17))
 		links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):

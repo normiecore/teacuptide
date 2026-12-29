@@ -54,6 +54,10 @@ const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third
 const UPSTAIRS := ["driftwood", "stone", "fibre"]  ## What there is most of goes on up, once there is a floor for it.
 const STEPS_UP := [[40, 70, 110], [140, 190, 260]]  ## The same for the loft and for the floor over it.
 const FLOORS := [2.045, 3.065]  ## How high up those are.
+const ON_SHELVES := {"driftwood": [Vector3(-0.72, 0.28, 0.30), Vector3(-0.38, 0.28, 0.30)], "stone": [Vector3(0.40, 0.28, 0.20), Vector3(0.70, 0.28, 0.20)], "fibre": [Vector3(-0.72, 1.36, -0.2), Vector3(-0.35, 1.36, -0.2)],
+	"planks": [Vector3(-0.72, 0.86, -0.2), Vector3(-0.32, 0.86, -0.2)], "bricks": [Vector3(0.32, 0.90, -0.2), Vector3(0.70, 0.90, -0.2)], "clay": [Vector3(0.32, 1.37, -0.3), Vector3(0.72, 1.37, -0.3)], "rope": [Vector3(0.05, 0.25, 0.60)]}  ## Where each pile lies, for a finger.
+const UP_THERE := {"driftwood": [Vector3(-0.72, 0.18, 0.40), Vector3(-0.35, 0.18, 0.40)], "stone": [Vector3(0.52, 0.18, 0.25)], "fibre": [Vector3(-0.62, 0.62, -0.2), Vector3(-0.2, 0.62, -0.2)]}  ## The same over each floor.
+const ON_PILE := {"driftwood": [Vector3(-0.3, 0.25, -0.15), Vector3(0.25, 0.25, -0.15)], "stone": [Vector3(0.24, 0.20, 0.30)], "fibre": [Vector3(-0.25, 0.20, 0.30)], "clay": [Vector3(-0.02, 0.15, 0.40)]}
 const MOUTH := Vector3(0, 0.42, 0.435)  ## Of the kiln.
 const TOP := Vector3(0, 1.94, 0)  ## Where its smoke comes out.
 
@@ -74,6 +78,20 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 		var n := Refine.load_of(thing)
 		return "" if n == 0 else "%d%s" % [ceili(n / 2.0), "done" if Refine.is_done(sim, thing, float(sim.state.get("last_seen_utc", 0.0))) else "on"]
 	return ""
+
+
+## Where a finger finds each pile that is there now, [[material, where]], in the thing's own space.
+static func spots(thing: Dictionary, sim: Sim) -> Array:
+	var now := state(thing, sim)
+	var out := []
+	for i in now.length():
+		if now[i] != "0":
+			var up := i - PILES.size()
+			var of: String = PILES[i] if up < 0 else UPSTAIRS[up % UPSTAIRS.size()]
+			var at: Array = (ON_SHELVES if thing.id == "storehouse" else ON_PILE).get(of, []) if up < 0 else UP_THERE[of].map(func(p: Vector3) -> Vector3: return p + Vector3(0, FLOORS[up / UPSTAIRS.size()], 0))
+			for p: Vector3 in at:
+				out.append([of, p])
+	return out
 
 
 static func height_of(count: int, steps := STEPS) -> int:

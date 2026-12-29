@@ -25,12 +25,13 @@ func _initialize() -> void:
 		else:
 			main.satchel.fill()
 			cards.open()
-		cards.page.card.border = border
 		for i in 25:
 			await process_frame
-		await save(root.get_texture().get_image(), "%s/%s_framing.png" % [args[0], state])
 		if not state.begins_with("crab"):
 			await cards._take()
+			cards.close()
+			cards.show_card(cards.kept, Callable())
+		cards.page.card.border = border
 		if border == "waves":
 			cards.page.card.friend_code = "Friend code K7F2"
 		for i in 20:

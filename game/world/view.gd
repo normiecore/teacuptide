@@ -88,7 +88,9 @@ var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
-var nearer := 1.0  ## See come_near().
+var nearer := 1.0  ## See let_go_further().
+var further := 1.0
+var lowest := 1.0
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -120,15 +122,19 @@ func want() -> Dictionary:
 
 func limits() -> Array:
 	var out: Array = LIMITS.home_grown if shot == "home" and grown > 0 else reach if shot == "framed" else LIMITS.get(shot, [])
-	return out if nearer == 1.0 or out.is_empty() else [out[0] * nearer] + out.slice(1)
+	return out if out.is_empty() or nearer == 1.0 and further == 1.0 and lowest >= 1.0 else [out[0] * nearer, out[1] * further, minf(out[2], lowest)] + out.slice(3)
 
 
-## How much nearer than usual two fingers can bring it: 1 is as usual. Set by play/postcards.gd while a card is held up, and
-## afterwards the view goes back to as near as it may be.
-func come_near(times: float) -> void:
-	nearer = times
-	if times == 1.0 and can_move():
-		zoom = maxf(zoom, limits()[0])
+## How much nearer and further than usual two fingers can bring it, 1 being as usual, and how low it may look. Set by
+## play/postcards.gd while the camera is up, and afterwards the view goes back to where it may be.
+func let_go_further(near := 1.0, far := 1.0, low := 1.0) -> void:
+	nearer = near
+	further = far
+	lowest = low
+	if can_move():
+		var limit := limits()
+		zoom = clampf(zoom, limit[0], limit[1])
+		tilt = maxf(tilt, limit[2] - want().pitch)
 
 
 ## One finger: the near side of the scene follows it.
@@ -312,6 +318,11 @@ func moved() -> bool:
 	return can_move() and (absf(wrapf(turn, -PI, PI)) > 0.5 or absf(tilt) > 0.35 or absf(zoom - 1.0) > 0.35 or slide.length() > 2.0)
 
 
+## The point on the ground that it circles. It stays the same as the view turns.
+func middle() -> Vector3:
+	return _focus + _slide + _lean
+
+
 ## Every frame --------------------------------------------------------------------------------------------------------
 
 
@@ -339,7 +350,7 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	_lean = _lean.lerp(lean, quick if begun else 1.0 - exp(-dt * 2.0))
-	var middle := _focus + _slide + _lean
+	var middle := middle()
 	var inside := shot == "behind"  # With rock all round, which this view looks through.
 	var climb := 0.0 if inside else _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
 	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))

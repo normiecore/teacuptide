@@ -22,7 +22,7 @@ func check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	if OS.has_environment("VISITS"):  # As it is once friends can visit: half a shell washes up, too.
 		Visits.switched_on = true
-	for test: String in ["words", "one_a_day", "nothing_missed", "letters", "gives", "older_home", "clock_backwards", "month"]:
+	for test: String in ["words", "one_a_day", "nothing_missed", "asked_for", "letters", "gives", "older_home", "clock_backwards", "month"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -102,6 +102,30 @@ func test_nothing_missed() -> void:
 		reopen(lazy, now, day % 2 == 0)
 		meet(lazy, now)
 	check(Tides.met(lazy).size() == there.size(), "all of it still comes round for somebody who was away (%d)" % Tides.met(lazy).size())
+
+
+## Somebody has asked about the paper boats. They go past the next time it is dark, on the same day too.
+func test_asked_for() -> void:
+	var sim := opening(3)
+	reopen(sim, START + DAY)
+	Tides.of(sim).merge({"now": "bottle", "drawn_utc": START + DAY, "done": false}, true)
+	Favours.ask(sim, "f_boats", START + DAY)
+	Tides.send_for(sim, START + DAY + H)
+	check(Tides.waiting(sim) == "bottle", "what lies on the beach stays")
+	meet(sim, START + DAY + H)
+	Tides.send_for(sim, START + DAY + H)
+	check(Tides.waiting(sim) == "", "no candles by day")
+	sim.by_night = true
+	Tides.send_for(sim, START + DAY + 2 * H)
+	check(Tides.waiting(sim) == "paper_boats", "but as soon as it is dark")
+	meet(sim, START + DAY + 2 * H)
+	check(Favours.ready_from(sim, "boat_child") == "f_boats", "and that is what was asked for")
+	Tides.send_for(sim, START + DAY + 2 * H)
+	check(Tides.waiting(sim) == "", "once")
+	var other := opening(3)
+	other.by_night = true
+	Tides.send_for(other, START + H)
+	check(Tides.waiting(other) == "", "nobody asked, and nothing comes")
 
 
 func test_letters() -> void:

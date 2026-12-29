@@ -157,7 +157,6 @@ static func place_stored(sim: Sim, id: String, tile: Vector2i, turn: int, now: f
 	if not Sites.is_site(id):
 		sim.was_made(id, now, item.memory != "here_before")
 	sim.dirty = true
-	_check_terraces(sim, now)
 	return item
 
 
@@ -184,13 +183,14 @@ static func move_thing(sim: Sim, thing: Dictionary, tile: Vector2i, turn: int) -
 			return false
 		if sim.content.is_planter(thing.id):
 			var was := sim.own_cells(thing.id, Sim.tile_of(thing), int(thing.turn))
-			var held := was.map(sim.plant_at)
+			var held := was.map(sim.plants_at)
 			var to := sim.own_cells(thing.id, tile, turn)
 			for i in was.size():
-				if not held[i].is_empty():
-					held[i].tile = [to[i].x, to[i].y]
+				for plant: Dictionary in held[i]:
+					plant.tile = [to[i].x, to[i].y]
 		thing.turn = turn
 	thing.tile = [tile.x, tile.y]
+	GardenBed.settle(sim)
 	Land.forget()
 	sim.dirty = true
 	return true
@@ -224,7 +224,9 @@ static func put_away(sim: Sim, item: Dictionary, from: Dictionary) -> void:
 		return
 	if sim.content.is_planter(item.id):
 		for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
-			_off_the_rug(sim, sim.plant_at(cell))
+			for plant: Dictionary in sim.plants_at(cell):
+				_off_the_rug(sim, plant)
+	GardenBed.settle(sim)
 	var kept := item.duplicate()
 	for key: String in ["uid", "tile", "turn", "on"]:
 		kept.erase(key)
@@ -291,16 +293,3 @@ static func things_placed(sim: Sim) -> int:
 			continue
 		count += 1.0 / sim.content.objects.get(item.id, {}).get("gives", 1)
 	return int(count + 0.01)
-
-
-static func _check_terraces(sim: Sim, now: float) -> void:
-	if Rooms.is_inside(sim):
-		return
-	for id: String in sim.content.terraces:
-		var opens: Variant = sim.content.terraces[id].opens
-		if id in sim.state.home.terraces or opens == null or opens.has("wants"):  # Those grow as a ledge first (core/ledge.gd).
-			continue
-		if things_placed(sim) >= opens.things_placed:
-			sim.state.home.terraces.append(id)
-			sim._event("terrace", id, now)
-			sim.happened.emit("terrace", id)

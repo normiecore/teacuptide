@@ -17,6 +17,8 @@ const FAR := {"green_pool": "the Green Pool", "dunes": "the dunes", "middle": "t
 var play: CrabPlay
 var _look: Look
 var _safe := Vector2.ZERO
+var _edge := MarginContainer.new()  ## Round all of it.
+var _whole := VBoxContainer.new()
 var _column := VBoxContainer.new()
 var _shelf := GridContainer.new()  ## The other books, along the top of each.
 var _ways := HBoxContainer.new()  ## The ways out, under everything else. See _foot.
@@ -37,32 +39,35 @@ func _init(from: CrabPlay, page: String, safe: Vector2) -> void:
 	_safe = safe
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var back := ColorRect.new()
-	back.color = PAGE
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(back)
-	var edge := MarginContainer.new()
-	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_behind())
+	_edge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side: Array in [["left", 18], ["right", 18], ["top", int(safe.x) + 14], ["bottom", int(safe.y) + 6]]:
-		edge.add_theme_constant_override("margin_" + side[0], side[1])
-	add_child(edge)
+		_edge.add_theme_constant_override("margin_" + side[0], side[1])
+	add_child(_edge)
 	_column.add_theme_constant_override("separation", 6)
 	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shelf.visible = false
 	_shelf.add_theme_constant_override("h_separation", 6)
 	_shelf.add_theme_constant_override("v_separation", 6)
-	var whole := VBoxContainer.new()
-	whole.add_theme_constant_override("separation", 8)
-	whole.add_child(_shelf)
-	whole.add_child(_column)
+	_whole.add_theme_constant_override("separation", 8)
+	_whole.add_child(_shelf)
+	_whole.add_child(_column)
 	_ways.add_theme_constant_override("separation", 8)
-	whole.add_child(_ways)
-	edge.add_child(whole)
+	_whole.add_child(_ways)
+	_edge.add_child(_whole)
 	if page == "mine":
 		show_mine()
 	else:
 		show_kinds()
+
+
+## What the page is written on.
+func _behind() -> Control:
+	var back := ColorRect.new()
+	back.color = PAGE
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return back
 
 
 ## Puts the other books along the top, with this one marked. `all` is Satchel.shelf(). One book alone needs none of that.
@@ -502,7 +507,7 @@ func show_kind(id: String) -> void:
 ## One line about where to look, or the way to be sure of a rare one.
 func hint(kind: Dictionary) -> String:
 	if kind.has("sure_way"):
-		var way := play.say("hint_sure", {"way": kind.sure_way})
+		var way := play.say("hint_sure", {"way": kind.sure_way.left(1).to_lower() + kind.sure_way.substr(1)})
 		var known: Array = kind.where.filter(func(p: String) -> bool: return play.game.content.places.has(p))
 		if kind.where.size() < 2 or known.is_empty():  # With one place, the way to be sure already names it.
 			return way

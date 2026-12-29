@@ -290,6 +290,10 @@ func day_of(light: String, n: int) -> void:
 		down(light, busy)
 	if likes("people") and n % 6 == 5:
 		a_friend(n)
+	if OldCrust.clear(sim, OldCrust.next(sim), t):
+		print("CRUST visit %d: %d terraces" % [n, sim.state.home.terraces.size()])
+	if Ledge.is_budding(sim.state):  # Whichever side they fancy.
+		Ledge.choose(sim, pick(Ledge.sides(sim)), t - Ledge.GROWS)
 	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.
 		sim.state.ledge.seen = true
 		var went := Ledge.give(sim, t)
@@ -357,6 +361,7 @@ func at_home() -> void:
 		sim.make(Sites.MARK + Hopes.id_of(sim.state.hope))
 	if not Sites.standing(sim).is_empty():
 		Sites.put_in(sim, Sites.standing(sim), t)
+	Tides.send_for(sim, t)
 	if Tides.kind_of(Tides.waiting(sim)) in ["sea", "home"]:
 		tide()
 	if Tales.of(sim).sock == "held" and here_count(sim, "washing_line") == 0:
@@ -1015,7 +1020,7 @@ func cross() -> void:
 				plant(sim, id, t, r)
 			continue
 		var of: Array = Crosses.ALL[id].of
-		if beds.any(func(p: Dictionary) -> bool: return p.id == of[0] and beds.any(func(o: Dictionary) -> bool: return o.id == of[1] and Crosses._with(p, {Sim.tile_of(o): o}) == [id])):
+		if beds.any(func(p: Dictionary) -> bool: return p.id == of[0] and beds.any(func(o: Dictionary) -> bool: return o.id == of[1] and Crosses._with(p, {Sim.tile_of(o): [o]}) == [id])):
 			continue  # They stand together, and it takes a while.
 		for p: Dictionary in beds:
 			var other: String = of[1 - of.find(p.id)] if p.id in of else ""

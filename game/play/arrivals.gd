@@ -10,7 +10,7 @@ extends Node
 ## from before this already had doesn't arrive again.
 
 const GOT := "got:"
-const NO_NEWS := ["terrace", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
+const NO_NEWS := ["terrace", "more_shell", "shell_walk", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
 const ASKED := ["do_", "find_"]  ## How the ids of tasks begin that come out of a talk with somebody who has a name.
 const CALM := 0.35  ## Seconds of quiet before one comes.
 const PATIENCE := 12.0  ## Seconds it lets Nipper finish what else he has to say.
@@ -116,7 +116,7 @@ func step(dt: float) -> void:
 	if game.mode == game.Mode.HOME and not game.sim.seen("got"):  # A new home, once somebody is up and about in it. Until then it holds nothing.
 		game.sim.mark_seen("got")
 	_listen()
-	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.note.open \
+	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open \
 			and not game.hud.framing and not game.build.on and not game.rooms.on()
 	if sign.is_on():
 		if not quiet:
@@ -144,7 +144,7 @@ func _show(what: Dictionary) -> void:
 		from = _on_screen(game.nipper.body)
 		game.nipper.points_out()
 	var to: Vector2 = game.hud.note.middle() if what.has("key") else game.hud.satchel.position + game.hud.satchel.size * 0.5
-	sign.bring(what.row, what.over, from, to, game.hud.note.middle().y + 62.0)
+	sign.bring(what.row, what.over, from, to, game.hud._safe.x + 91.0)
 	game.sound.effect("note", 1.0, 0.45)
 	create_tween().tween_callback(func() -> void: game.sound.effect("note", 1.335, 0.45)).set_delay(0.16)
 	game.buzz(0.2)
@@ -171,7 +171,7 @@ func tap() -> void:
 	sign.hurry()
 	sign.step(0.0)
 	if what.has("key"):
-		game.nipper.choose(what.key)
+		game.nipper.touched(what.key)
 	elif game.hopes.is_ready():
 		game.hopes.open_page()
 

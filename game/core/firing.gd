@@ -4,6 +4,7 @@ extends RefCounted
 ##   lumps  how many lumps of clay have gone into finished pieces. It never goes down, and it is what opens the next thing.
 ##   book   every mixed glaze that has come out of a fire here, {id: {"t": when}}. See core/glazes.gd.
 ##   fires  the pieces in a fire now: [{item, many, fire, walks, done_utc}].
+##   again  lumps that have been a pot before and were made clay again. The next so many don't count.
 ##
 ## A piece with a mixed glaze goes into a fire. It is done when the crab next gets where it is going, or after as long as a
 ## walk takes if it stays where it is, as in core/refine.gd. Then it waits for somebody to open the fire. Nothing cracks,
@@ -48,6 +49,11 @@ static func lumps(sim: Sim) -> int:
 
 
 static func add(sim: Sim, n: int) -> void:
+	var before := mini(n, int(sim.state.pottery.get("again", 0)))  # It has been a pot already (core/letting_go.gd).
+	if before > 0:
+		sim.state.pottery.again = int(sim.state.pottery.again) - before
+		sim.dirty = true
+		n -= before
 	if n <= 0:
 		return
 	sim.state.pottery.lumps = lumps(sim) + n
@@ -203,6 +209,9 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not Mend.is_number(it.get("lumps")) or int(it.lumps) < 0:
 		said.append("pottery.lumps")
 		it.lumps = 0
+	if it.has("again") and (not Mend.is_number(it.again) or int(it.again) < 0):
+		said.append("pottery.again")
+		it.erase("again")
 	if not it.get("book") is Dictionary:
 		said.append("pottery.book")
 		it.book = {}

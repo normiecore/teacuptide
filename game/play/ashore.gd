@@ -37,6 +37,11 @@ var _looked := 0
 var _looked_in := 0  ## How often a hand has been in a rock pool.
 var _pools_of := {}  ## The middles of the rock pools of each place.
 var _patted_at := Vector2.ZERO
+var _meant := Vector3.ZERO  ## The foot of the tree or rock that was touched last, in the world,
+var _means := false  ## whether they are still on their way there or busy with it,
+var _stands := 0.0  ## and how far it stands up for that. See _step_meant().
+var _stood := 0.0
+const HILL := 0.3  ## Metres of ground over a line of sight that hide what lies on it.
 const PAST := 60.0  ## Points between a touch and where they can walk to, from which it was meant to go on.
 const RIVER_ENDS := 6.0  ## How far down the beach at River Mouth the water is still the river.
 var _told := {}  ## How often a kind of small thing has been spoken of on this visit.
@@ -165,6 +170,7 @@ func _grow_back() -> void:
 
 
 func step(dt: float) -> void:
+	_step_meant(dt)
 	var at: Vector3 = game.crab.position
 	for id: String in shores:
 		shores[id].visible = Island.landing(id).origin.distance_to(at) < SEEN_FROM
@@ -675,13 +681,27 @@ static func along(parts: Array[MeshInstance3D], origin: Vector3, ray: Vector3) -
 
 
 ## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
-## the crab or on the home it carries is close enough.
+## the crab or on the home it carries is close enough. Nobody can touch it through a hill or a roof.
 func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
-	if crab_along(origin, ray) < sand:
-		return true
+	if game.sim.walked_in == Burrows.PLACE:
+		return false
+	var there := crab_along(origin, ray)
+	if there < sand:
+		return not _behind_a_hill(origin, ray, there)
 	var middle: Vector3 = game.crab.position + Vector3(0, 6.0, 0)
 	var along := (middle - origin).dot(ray)
-	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0
+	return sand == INF and along > 0.0 and (origin + ray * along).distance_to(middle) < 8.0 and not _behind_a_hill(origin, ray, along)
+
+
+## Whether the island comes between, well before this far along a ray. Close to the end doesn't count: the crab stands in it.
+func _behind_a_hill(origin: Vector3, ray: Vector3, far: float) -> bool:
+	var along := 1.0
+	while along < far - 3.0:
+		var p := origin + ray * along
+		if game.island.height(p.x, p.z) > maxf(p.y, 0.0) + HILL:
+			return true
+		along += 0.5 + along * 0.015
+	return false
 
 
 ## Whether a tap from the garden falls on the beach or the sand behind it.
@@ -730,6 +750,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.crabs.hurry():
 		return
 	game.wild.leave()
+	_means = false
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim
 	for one: Array in _under_finger(at, origin, ray):
@@ -763,6 +784,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif _standing_at(at) != null and not shore.is_cut_off(_standing_at(at)):
 		var standing: Vector2i = _standing_at(at)
 		game.sound.play("step")
+		_mean(standing)
 		game.walker.go([standing] as Array[Vector2i], true, _look_at.bind(standing))
 	elif hit[0] != null and shore.is_cut_off(hit[0]):
 		_walk_towards(at)
@@ -775,6 +797,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		game.walker.go([through_from(hit[0])] as Array[Vector2i], false)
 	elif hit[0] != null:
 		game.sound.play("step")
+		if not shore.can_walk(hit[0]):
+			_mean(hit[0])
 		game.walker.go([hit[0]] as Array[Vector2i], not shore.can_walk(hit[0]), _look_at.bind(hit[0]))
 	elif land_under(origin, ray) != null:
 		_walk_towards(at)
@@ -1010,6 +1034,25 @@ func _standing_at(at: Vector2) -> Variant:
 				best = gap
 				found = tile
 	return found
+
+
+func _mean(tile: Vector2i) -> void:
+	_meant = game.shore.global_transform * game.shore.at(tile)
+	_means = true
+	for part: Shore in game.shore.grounds():  # One that bears is as wide as several tiles, and has one foot.
+		if part.bears.has(part.bears_on.get(tile, "")):
+			var foot: Vector2 = part.bears[part.bears_on[tile]][0]
+			_meant = part.landing().to_global(Vector3(foot.x, 0, foot.y))
+
+
+## A tree the player touched stays up while they walk to it and while its buttons lie there. Every other one between them and
+## the camera sinks out of the way (Look.keep_clear), which this one did too, fruit and all, for whoever went round behind it.
+func _step_meant(dt: float) -> void:
+	_means = _means and game.shore != null and (game.walker.is_walking() or game.wild.is_at_tree())
+	_stands = move_toward(_stands, float(_means), dt * 3.0)
+	if _stands != _stood:
+		_stood = _stands
+		game.look.keep_standing(_meant, _stands)
 
 
 func go_and_talk(who: String) -> void:
@@ -1370,6 +1413,8 @@ func _take_patch(area: Shore, id: String) -> void:
 	if game.shore == null or not area.patches.has(id):
 		return
 	var got := Patches.take(game.sim, area.place, id, game.clock.now())
+	if Favours.is_lost(got.get("kind", "")):  # Another one to work out.
+		game.nipper._helped.erase("hope_lost")
 	if got.is_empty():
 		return
 	var tuft := Fleece.take_tuft(game.sim, area.place, id)

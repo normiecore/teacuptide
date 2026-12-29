@@ -27,6 +27,7 @@ var side_door := {}  ## While somebody is in a house with a second door: {room, 
 var outdoors := {}  ## The garden, while the player is in a room and that stands in state.home. See core/rooms.gd.
 var shells_glow := false  ## Halves of a shell are lit while a friend is home. See core/visits.gd.
 var on_ice := false  ## Whether the player stands on the iceberg.
+var out_on_ice := false  ## Whether they are on it at all, walking too.
 var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
@@ -117,6 +118,7 @@ func _furnish(now: float) -> void:
 	Fields.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
+	Sleep.ensure(self)
 	Ledge.ensure(self)
 	Fruits.ensure(self)
 	Fishing.ensure(self)
@@ -192,7 +194,6 @@ func resume(saved: Dictionary, now: float) -> void:
 	Berg.step(self, now, int(state.visit.number) != number)
 	_advance_plants(now)
 	_check_creatures(now)
-	_check_terraces(now)
 	if int(state.visit.number) != number:
 		_snapshot(now)  # Once everything has grown and whoever was to leave has left, or it would show the home of a month ago.
 		Tales.new_visit(self, now)
@@ -206,7 +207,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Fields.look_after(self, now)
 	Workshop.step(self, now)
 	Kin.step(self, now)
-	Patterns.step(self, now, true)
+	Patterns.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)
 	state.last_seen_utc = now
 	dirty = true
@@ -221,7 +222,6 @@ func tick(now: float, was_away := false) -> void:
 	_advance_crab(now, was_away)
 	_advance_plants(now)
 	_check_creatures(now)
-	_check_terraces(now)
 	_check_wonders(now)
 	Tales.step(self, now)
 	Berg.step(self, now, false)
@@ -274,6 +274,7 @@ func _shift_pending(by: float) -> void:
 	Fields.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Sleep.shift(self, by)
 	Ledge.shift(self, by)
 	SeaFinds.shift(self, by)
 	Workshop.shift(self, by)
@@ -473,6 +474,11 @@ func plant_at(tile: Vector2i) -> Dictionary:
 	return {}
 
 
+## All that grows on a tile: two in a garden bed (core/garden_bed.gd), one anywhere else.
+func plants_at(tile: Vector2i) -> Array:
+	return state.home.plants.filter(func(plant: Dictionary) -> bool: return int(plant.tile[0]) == tile.x and int(plant.tile[1]) == tile.y)
+
+
 func by_uid(uid: int) -> Dictionary:
 	for thing: Dictionary in state.home.items + state.home.plants:
 		if int(thing.uid) == uid:
@@ -526,6 +532,9 @@ func can_plant(tile: Vector2i, ignore_uid := -1, id := "") -> bool:
 		return false
 	if not item.is_empty() and not UnderGlass.is_bed(self, item, tile) or item.is_empty() and (House.is_up(tile) or House.is_stair(self, tile) or Content.ROOM_RECTS.has(terrace_of(tile))):
 		return false
+	if GardenBed.is_one(content, item.get("id", "")):
+		return not GardenBed.refuses(content, item, id if id != "" else by_uid(ignore_uid).get("id", "")) \
+				and plants_at(tile).filter(func(p: Dictionary) -> bool: return int(p.uid) != ignore_uid).size() < GardenBed.EACH
 	var plant := plant_at(tile)
 	return plant.is_empty() or int(plant.uid) == ignore_uid
 
@@ -778,10 +787,6 @@ func take_held(table: Dictionary) -> Dictionary:
 
 func things_placed() -> int:
 	return Placing.things_placed(self)
-
-
-func _check_terraces(now: float) -> void:
-	Placing._check_terraces(self, now)
 
 
 # --- In core/growing.gd ---------------------------------------------------------------------------------------

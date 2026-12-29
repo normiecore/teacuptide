@@ -13,11 +13,12 @@ const DABS := 52.0
 const STAYS := 2.2  ## Seconds the tokens lie there without being touched, and
 const STAYS_EACH := 0.35  ## so much more for each of them, because it has to be read. Longer with larger words.
 const LAID := 14.0  ## Seconds the pale one waits.
-const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else.
-const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
-	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "return": "Give back", "uses": "Uses", "flowers": "Flowers", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
+const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else,
+const ROLL := 10.0  ## and how far past its rim it may come all the same.
+const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Put back", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
+	"pick": "Pick", "all": "Pick all", "move": "Move", "stay": "Leave it", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "uses": "Uses", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
-	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
+	"pick": Color("c9587c"), "all": Color("a8567a"), "move": Color("3f8790"), "stay": Color("7d6a9c"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "here": Color("4f9070"), "return": Color("4f9070"), "sow": Color("4f9070"), "uses": Color("7d6a9c"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
 	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays.
@@ -504,6 +505,8 @@ func takes(event: InputEvent) -> bool:
 			_ask = {}
 			game.hands.pull_up(game.sim.by_uid(_uid))
 			return true
+		if _held.i < tokens.size() and event.position.distance_to(token.at) <= radius() + ROLL:  # A thumb rolls as it lifts. It is still on it.
+			return true
 		_hand_on()
 		return false
 	var i: int = _held.i
@@ -682,9 +685,9 @@ func can_feed(plant: Dictionary) -> bool:
 	return Heap.can_feed(game.sim, plant) and not Heap.ready(game.sim, Sim.tile_of(plant)).is_empty()
 
 
-## Whether its card has anything to tell yet.
+## Whether it has a card. All that grows here has one, and one with no use on it yet says so.
 func has_uses(plant: Dictionary) -> bool:
-	return game.content.plants.has(plant.id) and not UsesOf.signs(game.sim, plant.id).is_empty()
+	return game.content.plants.has(plant.id)
 
 
 func _pick(plant: Dictionary) -> void:
@@ -754,7 +757,7 @@ func _bed_under(at: Vector2) -> Variant:
 		var free: Array = game.sim.cells(thing.id, Sim.tile_of(thing), int(thing.turn)).filter(func(t: Vector2i) -> bool: return game.sim.can_plant(t, _moving))
 		free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 			return game.screen_gap(game.home.to_global(game.home.soil_at(a)), at) < game.screen_gap(game.home.to_global(game.home.soil_at(b)), at))
-		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) else null) if free.is_empty() else free[0]
+		return (Sim.tile_of(thing) if UnderGlass.hangs(game.content, thing) or GardenBed.refuses(game.content, thing, str(game.sim.by_uid(_moving).get("id", ""))) else null) if free.is_empty() else free[0]
 	return Sim.tile_of(thing) if thing.has("stage") else game.home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 
 
@@ -1644,6 +1647,12 @@ func _boxes(clear: float) -> void:
 func _shape(id: String, own: bool, clear: float) -> void:
 	if own:
 		_layer.draw_arc(Vector2.ZERO, 21.0, 0.0, TAU, 40, Color(Hud.CREAM, clear), 3.0, true)
+	if GardenBed.is_one(game.content, id):  # From above, a square for each tile.
+		var item := {"id": id, "tile": [0, 0], "turn": 0}
+		var all: Vector2i = game.content.size_of(id, 0)
+		for tile: Vector2i in UnderGlass.beds(game.sim, item):
+			_layer.draw_rect(Rect2((Vector2(tile) - Vector2(all) * 0.5) * 7.0 + Vector2.ONE * 0.6, Vector2.ONE * 5.8), Color(Hud.CREAM, clear))
+		return
 	var shape := func(each: Dictionary) -> Vector2:
 		return Vector2(each.shape[0], each.shape[1]) if each.has("shape") else Vector2(game.content.size_of(each.id, 0).x, ObjectModels.height(each.id))
 	var size: Vector2 = shape.call(Sizes.about(id))

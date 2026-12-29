@@ -114,7 +114,7 @@ func _process(dt: float) -> void:
 ## At home with nothing open, said or under way, and never in the first scenes.
 func _is_calm() -> bool:
 	return game.mode == game.Mode.HOME and not game.cover.visible and game.sim.seen("nipper") and game.here_sim() == game.sim and game._close_for <= 0.0 \
-			and not game.hud.is_open() and not game.hud.is_covered() and not game.hud.cloth.open and not game.hud.building and not game.hud.note.open and game.hud.toast_text() == "" \
+			and not game.hud.is_open() and not game.hud.is_covered() and not game.hud.cloth.open and not game.hud.building and game.hud.toast_text() == "" \
 			and not game.hands.busy() and not game.chores.busy() and not game.crabs.busy() and not game.postcards.is_open() and not game.travel.busy and game.travel.untouched > 1.5
 
 

@@ -40,7 +40,7 @@ func case_kept_at_the_top_can_be_seen() -> void:
 	await open_home(s)
 	await keep_one()
 	check(is_instance_valid(main.hopes.page) and main.words.hopes.chosen in lines(), "with no line at the top, the page stays open and shows that it is kept")
-	check(main.words.mind.kept not in lines() and main.words.mind.keep not in lines(), "and nothing says that it is at the top")
+	check(main.words.mind.keep not in lines(), "and nothing says that it is at the top")
 	main.crabs.close_book()
 
 

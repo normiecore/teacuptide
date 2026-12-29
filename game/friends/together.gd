@@ -495,7 +495,6 @@ func _stay() -> void:
 	_stays = false
 	company.clear()
 	meeting.stay()
-	portrait.write_under()
 	say("host_out", {"host": name}, 6.0)
 
 
@@ -1297,6 +1296,8 @@ func _show_button(dt: float) -> void:
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size
 	_button.position = Vector2(size.x - 18.0 - BUTTON if game.hud.left_hand else 18.0, size.y - game.hud._safe.y - 84)
+	if _button.visible:
+		_button.position.y = game.hud.note.clear_of(_button.position.y, BUTTON)
 
 
 ## A speech bubble on the same round of cloth as the cog.

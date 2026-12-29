@@ -3,7 +3,7 @@ extends Control
 ## A strip of cloth at the bottom of the screen for what the giant crab can be asked for. While it walks, "Skip the walk",
 ## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, sooner on the way back to a place, not with friends about, whose
 ## walk it is too, and not on the first ride until the large thing has gone over. While you sit between its eyes,
-## "Where to?", which lists every place in words. A second one over it says "Turn back", for whoever set off by mistake.
+## "Where to?", which opens the map, or a list of places before there is one. A second one over it says "Turn back", for whoever set off by mistake.
 
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
@@ -50,7 +50,7 @@ func _offers() -> String:
 
 func _clear() -> bool:
 	return not game.together.away.on() and not game.rooms.on() and not game.quiet.hushes() and not game.postcards.is_open() \
-			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.note.open and not game.build.on and not game.hands.busy()
+			and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on and not game.hands.busy()
 
 
 func _may() -> bool:
@@ -67,6 +67,7 @@ func _lay() -> void:
 		size = Vector2(_font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, _letters).x + SIDE * 2.0, maxf(HIGH, _letters * 1.1 + 18.0)).round()
 		queue_redraw()
 	position = Vector2(get_viewport_rect().size.x - 18.0 - size.x if game.hud.left_hand else 18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5 - (size.y + 12.0 if _turns else 0.0)).round()
+	position.y = game.hud.note.clear_of(position.y + (size.y + 12.0 if _turns else 0.0), size.y) - (size.y + 12.0 if _turns else 0.0)
 
 
 func _draw() -> void:

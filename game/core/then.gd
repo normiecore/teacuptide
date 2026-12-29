@@ -56,13 +56,18 @@ static func difference(sim: Sim, plan: Dictionary) -> int:
 	for part: Array in parts(plan):
 		if part[0].begins_with(House.ID + ":") or part[0] == House.ID:
 			continue
-		then["%s,%d,%d" % [part[0], part[1], part[2]]] = true
+		var key := "%s,%d,%d" % [part[0], part[1], part[2]]
+		then[key] = int(then.get(key, 0)) + 1  # Two alike may share a tile of a garden bed.
 	var changed := 0
 	for thing: Dictionary in Rooms.garden(sim).items + Rooms.garden(sim).plants:
 		if House.is_house(thing):  # Its walls are no thing that has moved.
 			continue
-		changed += int(not then.erase("%s,%d,%d" % [thing.id, thing.tile[0], thing.tile[1]]))
-	return changed + then.size()
+		var key := "%s,%d,%d" % [thing.id, thing.tile[0], thing.tile[1]]
+		if int(then.get(key, 0)) > 0:
+			then[key] -= 1
+		else:
+			changed += 1
+	return changed + then.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0)
 
 
 ## Homes begun before plans were kept from the first minute get one for the day they moved in, which was the same for all.
@@ -102,9 +107,10 @@ static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 			var stage := int(part[4]) if part.size() > 4 else _stage(sim, plan, part)
 			var plant := out._add_plant(part[0], Vector2i(tile[0], tile[1]), "long_sand", plan.t)
 			plant.merge({"stage": stage, "stage_ready_utc": null, "cared_this_stage": true}, true)
-			var here := sim.plant_at(Vector2i(tile[0], tile[1]))
-			if here.get("id") == part[0]:  # The same one, so it faces the same way.
-				plant.uid = here.uid
+			for here: Dictionary in sim.plants_at(Vector2i(tile[0], tile[1])):
+				if here.id == part[0] and out.by_uid(int(here.uid)).is_empty():  # The same one, so it faces the same way.
+					plant.uid = here.uid
+					break
 		elif part[0].begins_with(House.ID + ":"):
 			var made: PackedStringArray = part[0].split(":")
 			var square := {"uid": out._uid(), "id": House.ID, "tile": tile, "turn": 0, "placed_utc": plan.t, "from_place": "long_sand", "placed_at": "long_sand", "skin": null, "memory": null, "wall": made[1], "roof": made[2] if made.size() > 2 else ""}
@@ -126,8 +132,9 @@ static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 ## in. Any other was young if this is the first plan with it, and grown if not.
 static func _stage(sim: Sim, plan: Dictionary, part: Array) -> int:
 	var whole := int(sim.content.rules.growth_stages)
-	var here := sim.plant_at(Vector2i(int(part[1]), int(part[2])))
-	if here.get("id") == part[0] and here.has("planted_utc") and here.planted_utc <= plan.t:
+	for here: Dictionary in sim.plants_at(Vector2i(int(part[1]), int(part[2]))):
+		if here.get("id") != part[0] or not here.has("planted_utc") or here.planted_utc > plan.t:
+			continue
 		return clampi(int((plan.t - here.planted_utc) / sim._stage_seconds(part[0])), 0, int(here.stage))
 	for other: Dictionary in sim.state.home_snapshots:
 		if other.t < plan.t and parts(other).any(func(p: Array) -> bool: return p[0] == part[0] and int(p[1]) == int(part[1]) and int(p[2]) == int(part[2])):

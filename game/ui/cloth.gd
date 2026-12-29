@@ -46,7 +46,10 @@ var help := ""  ## What the question mark at the top says, on a tray that has on
 var help_held := false
 var lifted := false  ## The thing that is held has come loose, and goes along with the finger.
 var screen := 844.0
-var foot := 10.0  ## What is kept clear under it for the home bar.
+var foot: float:  ## What is kept clear under the things: how full the satchel is, and the home bar.
+	get: return edge + load_high()
+var edge := 10.0  ## For the home bar alone.
+var full := {}  ## How full the satchel is: part, from 0 to 1 and over, and says. Empty on a tray that is laid out for a job.
 var _lap := Control.new()  ## What the things are drawn on, so that rows end under the counts.
 var _names := Control.new()  ## And the kinds of things.
 var _bold: Font
@@ -62,7 +65,10 @@ static func each() -> float:
 
 ## What something is called where there is only room for a word or two.
 static func short(name_: String) -> String:
-	return Satchel.SHORT_NAMES.get(name_, Sayings.capital(name_.trim_prefix("The ")))
+	var out: String = Satchel.SHORT_NAMES.get(name_, Sayings.capital(name_.trim_prefix("The ")))
+	while " " in out and Paper.font("Alegreya", 700).get_string_size(out, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.LEAST).x > each():  # Such as a scarf of two kinds of cotton. Never half a letter.
+		out = out.trim_suffix("\u2026").rstrip(" &,").get_slice(" ", 0) if out.count(" ") == 1 else out.trim_suffix("\u2026").left(out.trim_suffix("\u2026").rfind(" ")).rstrip(" &,") + "\u2026"
+	return out
 
 
 ## Height of a cloth without its row of pages.
@@ -83,17 +89,22 @@ func purse() -> float:
 
 
 func height() -> float:
-	return _sized().high
+	return _sized().high + load_high()
+
+
+## Height of the bar that says how much still fits, with its words.
+func load_high() -> float:
+	return Tray.gauge_high() if not full.is_empty() else 0.0
 
 
 ## Height with one row of things.
 func low() -> float:
-	return tall() + row()
+	return tall() + row() + load_high()
 
 
 ## It holds more things or larger words than a moment ago, so this is asked each time.
 func _sized() -> Pull:
-	pull.fit(_head(), cell().y, ceili(maxi(most, things.size()) / float(columns())), low(), screen * HIGHEST - foot)
+	pull.fit(_head(), cell().y, ceili(maxi(most, things.size()) / float(columns())), tall() + row(), screen * HIGHEST - foot)
 	return pull
 
 
@@ -445,6 +456,8 @@ func _draw() -> void:
 			px += pile_room()
 	if spread and down > 1.0:
 		Tray.line(self, _head() - 1.0, w)
+	if not full.is_empty():
+		Tray.gauge(self, _bold, Vector2(Tray.PAD, size.y - foot + 2.0), size.x - Tray.PAD * 2.0, full.part, full.says)
 	if spread and widest_down() > 1.0:  # No row is cut in half, so this is what tells that there are more.
 		var room := size.y - _head() - foot - 12.0
 		var long := room * room / (room + widest_down())
@@ -478,15 +491,15 @@ func _draw_things() -> void:
 		for one: Array in (by_size if layer == _draw_name else seen):
 			layer.call(one[0], one[1], one[2], high, one[3])
 	if not spread:
-		Tray.fade(_lap, 0.0, row() + purse() + 2.0, size.y, w, slide > 1.0, slide < widest() - 1.0)
+		Tray.fade(_lap, 0.0, row() + purse() + 2.0, size.y - (foot if not full.is_empty() else 0.0), w, slide > 1.0, slide < widest() - 1.0)
 	if things.is_empty() and note != "":
 		_lap.draw_string(_bold, Vector2(12.0, row() + purse() + PICTURE * 0.6 - _lap.position.y), note, HORIZONTAL_ALIGNMENT_CENTER, w - 24.0, _fit(_bold, note, 18, w - 24.0), CREAM)
 
 
-## The largest size, up to the one asked for, at which these words fit in one thing's room.
+## The largest size, up to the one asked for, at which these words fit in one thing's room, clear of its rim.
 func _fit(font: Font, words: String, wanted: float, room := minf(each(), cell().x)) -> int:
 	var points := Paper.pt(wanted)
-	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 2.0:
+	while points > 11 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > room - 9.0:
 		points -= 1
 	return points
 

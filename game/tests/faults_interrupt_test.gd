@@ -14,7 +14,7 @@ func garden_with(id: String, tile: Vector2i) -> Dictionary:
 	return state
 
 
-## The sign at the top left: it tucks the line beside it away, or brings it back.
+## The round picture at the top left, which opens the list.
 func tap_sign(finger := 0) -> void:
 	var at: Vector2 = main.hud.note.middle()
 	touch(at, true, finger)
@@ -40,7 +40,8 @@ func case_put_away_with_fingers_down() -> void:
 	await put_away()
 	main.hud.note.tucked = true
 	await tap_sign()
-	check(not main.hud.note.tucked, "a touch on the sign still brings the line back")
+	check(main.crabs.book is HopePage, "a touch on the picture still opens the list")
+	main.crabs.close_book()
 	await wait(1.0)
 	touch(on_screen(main.home.things[90].global_position + Vector3(0, 0.25, 0)), true)
 	await until(func() -> bool: return main.hands.busy(), "holding the bench lifts it")
@@ -51,7 +52,7 @@ func case_put_away_with_fingers_down() -> void:
 	check(not main.hands.busy() and Sim.tile_of(sim.by_uid(90)) == Vector2i(2, 4), "the bench is back where it stood")
 	main.hud.note.tucked = true
 	await tap_sign(1)
-	check(not main.hud.note.tucked, "any finger will do")
+	check(main.crabs.book is HopePage, "any finger will do")
 
 
 ## The crab used to go on wading in after everybody was home again, and stood on the beach with its claw out from then on.
@@ -130,7 +131,7 @@ func case_words_under_a_page_wait() -> void:
 	await open_home()
 	main.hopes.open_page()
 	await wait(0.5)
-	check(main.hud.is_covered(), "the page In mind is open")
+	check(main.crabs.book is HopePage, "the list is open")
 	main.hud.say("Old crust falls away.", 4.0)
 	await wait(8.0)
 	main.crabs.close_book()

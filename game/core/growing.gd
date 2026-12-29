@@ -11,6 +11,7 @@ static func _add_plant(sim: Sim, id: String, tile: Vector2i, from: String, now: 
 	var plant := {"uid": sim._uid(), "id": id, "tile": [tile.x, tile.y], "planted_utc": now, "from_place": from,
 		"stage": 0, "stage_ready_utc": now + _stage_seconds(sim, id) * Workshop.haste(sim, tile, {}, id), "cared_this_stage": false, "gift_ready_utc": null}
 	sim.state.home.plants.append(plant)
+	GardenBed.settle(sim)
 	return plant
 
 
@@ -25,7 +26,6 @@ static func plant_seed(sim: Sim, id: String, tile: Vector2i, now: float) -> Dict
 	if sim.is_first_visit():
 		plant.stage_ready_utc = minf(plant.stage_ready_utc, now + sim.content.rules.first_visit.sprout_seconds)
 	sim.mark_seen("planted")
-	sim._check_terraces(now)
 	return plant
 
 
