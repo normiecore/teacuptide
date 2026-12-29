@@ -362,6 +362,9 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 	sim.crabs.take_shell(at)
 	if Shore.SECRETS.has(at) and r.randf() < 0.45:
 		sim.find_secret(Shore.SECRETS[at], now)
+	var scene := Scenes.next(sim, at, func(_who: String) -> bool: return true)  # Which has brought its people, and plays once.
+	if not scene.is_empty():
+		Scenes.saw(sim, scene.id)
 	for who: String in Folk.guests_at(sim, at) + ["bartle", "ines", "nell", "olive"].filter(func(w: String) -> bool: return Folk.usual_place(sim, w) in [at, Shore.INLAND.get(at, "") if sim.been_to("green_pool") else at]):
 		if r.randf() < 0.6:
 			chat(sim, who, "beach", now)

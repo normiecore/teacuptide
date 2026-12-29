@@ -84,6 +84,9 @@ func lay(room: Rect2, dt: float) -> void:
 		_wide_for = now
 		_wide = _width(font, points, widest)
 	custom_minimum_size.x = _wide
+	if said.size.x != _wide:  # Or the first line of all is as tall as if it had one letter to a row, for a frame.
+		said.size.x = _wide
+		said.update_minimum_size()
 	reset_size()
 	var fits := minf(1.0, (room.size.y - PAD.y * 2.0) / size.y)
 	var head: Vector2 = at.call() if at.is_valid() else Vector2.INF

@@ -309,7 +309,8 @@ func step(dt: float) -> void:
 	var view: View = game.view
 	if view.shot == "home":  # A page has closed.
 		view.shot = game.inside.shot(room.level)
-	view.v_offset = lerpf(view.v_offset, 0.0, 1.0 - exp(-dt * 6.0))
+	# Less than in the garden while somebody writes: the room is nearer, and nearer still from behind them.
+	view.v_offset = lerpf(view.v_offset, -game.hud.lift_for_words() * (0.12 if game.inside.is_on() else 0.45), 1.0 - exp(-dt * 6.0))
 	view.keep_out = Vector4.ZERO
 	view.ground = Callable()
 	view.sight = Callable()

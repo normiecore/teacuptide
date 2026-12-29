@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Where a visitor stands on each beach, and which way they face.
 const SPOT := {"long_sand": [Vector2i(8, 11), 0.5], "river_mouth": [Vector2i(1, 10), 0.3], "grass_shoulder": [Vector2i(7, 10), -0.2], "sounding_caves": [Vector2i(9, 11), 0.4]}
+## And a second one, when two have come who have something to say to each other (Scenes.brings).
+const BESIDE := {"long_sand": [Vector2i(11, 11), -0.9], "river_mouth": [Vector2i(3, 10), -0.6], "grass_shoulder": [Vector2i(5, 10), 0.7], "sounding_caves": [Vector2i(6, 11), 0.9]}
 ## And at the far end of Long Sand.
 const FAR := {"choir_low": [FarSand.HUMS, 0.3], "holiday": [FarSand.CHAIR, -0.5]}
 ## In Washing Cove everybody has a place of their own, and nobody's is on the sand for drawing (play/pastimes/sand.gd).
@@ -25,6 +27,8 @@ static func life(s: Shore, sim: Sim) -> void:
 		var at: Array = HOME[who] if s.place == "washing_cove" else FAR[who] if Folk.is_far(sim, who) else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
+		if s.stands.values().has(at[0]):
+			at = BESIDE.get(s.place, at)
 		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)
 		s.add_child(p)
 		s.stands[who] = at[0]

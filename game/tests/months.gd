@@ -679,6 +679,9 @@ func on_beach(place: String, light: String, busy: float) -> void:
 	if likes("crabs"):
 		crab_in(place, light)
 	if likes("people"):
+		var scene := Scenes.next(sim, place, func(_who: String) -> bool: return true)  # Which has brought its people, and plays once.
+		if not scene.is_empty():
+			Scenes.saw(sim, scene.id)
 		for who: String in Folk.guests_at(sim, place) + ["bartle", "ines", "nell", "olive"].filter(func(w: String) -> bool: return Folk.usual_place(sim, w) == place):
 			if r.randf() < 0.45 + 0.3 * busy:
 				talk_to(who, "beach")

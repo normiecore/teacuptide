@@ -171,10 +171,12 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		can.sort_custom(func(a: String, b: String) -> bool:
 			var worth := [_worth(sim, a, place), _worth(sim, b, place)]
 			return worth[0] > worth[1] if worth[0] != worth[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
-		if not cove and not can.is_empty() and not has_news(sim, can[0], place) and hash([sim.state.save_id, place, f.visit]) % NOBODY == 0:
+		if not cove and not can.is_empty() and not has_news(sim, can[0], place) and Scenes.brings(sim, place, can).is_empty() and hash([sim.state.save_id, place, f.visit]) % NOBODY == 0:
 			can = []
 		var sure: int = can.filter(func(who: String) -> bool: return _worth(sim, who, place) > 1).size()  # As well as the usual two, so that nobody's news waits for it.
-		var here := can.slice(0, 2 + sure if cove else 1)
+		var here := Scenes.brings(sim, place, can)
+		if here.is_empty() or cove:
+			here += can.filter(func(who: String) -> bool: return who not in here).slice(0, 2 + sure if cove else 1)
 		for who: String in here.duplicate():  # And whoever is in what they are about to tell.
 			for other: String in _others_in(_moment_for(sim, who, _around("beach", place))):
 				if other in can and other not in here:
