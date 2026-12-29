@@ -119,6 +119,7 @@
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "move_to": "Touch where it should grow.",
   "move_not": "It can't grow there. Touch some free ground, or an empty pot.",
+  "hold_beside": "It doesn't fit there, so it's next to it.",
   "hold_to_move": "Somewhere else? Hold it, then carry it there.",
   "touch_to": "Touch to %s",
   "no_room_turned": "There is no room for it side on here.",
@@ -178,6 +179,7 @@
   "plant_later": "That keeps as long as you like. It can go in the garden, once we're back up."
  },
  "nipper": {
+  "hold_ground": "Hold a finger on bare ground and you can plant right there. I found out by leaning on it.",
   "home_kept": "Everything up here keeps itself, by the way. Close the game whenever you like, and it'll be just as you left it.",
   "home_copies": "If you ever get another phone, this home can come along. Touch the cog, then Save to iCloud.",
   "s_old_shell": "I don't think it was a wreck. I think somebody just moved out.",
@@ -1205,7 +1207,7 @@
     "sow_rest": "Plant the rest",
     "clear": "Clear",
     "grow": "Let it grow",
-    "back": "Put back",
+    "back": "Undo",
     "plant": "Plant here",
     "choose": "Something of yours could grow here.",
     "put": "Put here",
@@ -1535,6 +1537,8 @@
     "no": "doesn't eat this",
     "not_that": "{name} doesn't eat this. Leaves and fruit, mostly.",
     "gone": "{name} has walked off.",
+    "what": "Feed {name}",
+    "none": "You have nothing {name} eats. Pick some leaves or fruit.",
     "somebody": "That one"
   },
   "space": {
