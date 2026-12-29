@@ -7,10 +7,10 @@ const Dress := preload("res://world/dress/burrows.gd")
 const SIGN := Vector3(4.55, 0, 1.15)  ## In that landing's space.
 const SIGN_TILE := Vector2i(12, 9)
 const FLOOR := 1.65
-const PLACES := [[Vector3(1.75, FLOOR, -12.15), -0.45], [Vector3(2.4, FLOOR, -13.55), -0.95], [Vector3(1.95, FLOOR, -15.0), -0.2]]  ## [foot, yaw] of each piece.
+const PLACES := [[Vector3(1.75, FLOOR, -12.15), -0.45], [Vector3(2.4, FLOOR, -13.55), -0.95], [Vector3(1.95, FLOOR, -15.12), -0.2]]  ## [foot, yaw] of each piece.
 const STONES := Vector3(0.95, FLOOR, -15.25)
 const PATTERNS := Vector3(1.9, FLOOR, -11.3)
-const TILES := [[Vector2i(9, 11)], [Vector2i(10, 10)], [Vector2i(9, 9)]]  ## What each covers, in the burrows' own rows.
+const TILES := [[Vector2i(9, 11)], [Vector2i(10, 10)], [Vector2i(9, 8)]]  ## What each covers, in the burrows' own rows. The way to the inner door goes between the last two.
 const GAP := 0.24  ## Metres between two of them.
 
 var pieces: Array = [null, null, null]  ## MeshInstance3D or null.
@@ -20,6 +20,7 @@ var _pressed: MeshInstance3D
 var _shore: Shore
 var _shown := ["", "", ""]
 var _walls := ""
+var _open := {}  ## Those tiles that somebody could stand on before anything of hers stood there.
 
 static var _spots := []
 
@@ -32,6 +33,8 @@ static func on(shore: Shore) -> ShopView:
 	var v := ShopView.new()
 	v.name = "shop"
 	v._shore = shore
+	for t: Vector2i in TILES.reduce(func(all: Array, some: Array) -> Array: return all + some, []):
+		v._open[t + shore._origin] = not shore._blocked.has(t + shore._origin)
 	shore.extras.rooms.add_child(v)
 	shore.extras.shop = v
 	return v
@@ -59,6 +62,8 @@ func show_all(sim: Sim) -> void:
 				pieces[i] = _shore._look.put_mesh(FurnitureModels.whole(stand[i]), self, PLACES[i][0])
 				pieces[i].rotation.y = PLACES[i][1]
 		for t: Vector2i in TILES[i]:
+			if not _open[t + _shore._origin]:
+				continue
 			if stand[i] != "":
 				_shore.block(t + _shore._origin)
 			else:

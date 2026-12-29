@@ -137,7 +137,7 @@ func walls() -> void:
 	await wait(1.5)
 	main.hud.hush()
 	await picture("later")
-	check(main.shore.can_walk(Vector2i(10, 9 - 16)) and not main.shore._cut_off.has(Vector2i(10, 9 - 16)), "nothing stands in the way of the inner door")
+	check(main.shore.can_walk(Vector2i(10, 9 - 16)) and not main.shore._cut_off.has(Vector2i(10, 9 - 16)), "nothing stands in the way of the inner door: %s %s" % [main.shore.can_walk(Vector2i(10, 9 - 16)), main.shore._cut_off.has(Vector2i(10, 9 - 16))])
 
 
 func home() -> void:

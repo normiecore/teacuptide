@@ -24,7 +24,7 @@ const RARE := 0.6
 const LEAVES := {"fibre": 20}  ## What the player keeps at least, of all they own.
 const LEAVES_ELSE := 4
 const OFFERED := 4  ## So many kinds at most.
-const EACH := 2  ## So many of a material to one that shows in a wall,
+const EACH := 1.5  ## So many of a material to one that shows in a wall,
 const MOST := 110  ## and never more than these.
 
 

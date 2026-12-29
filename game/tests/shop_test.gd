@@ -122,7 +122,7 @@ func test_walls() -> void:
 			along(sim, {m: 90})
 			Shop.swap(sim, Shop.STONE, m)
 		if i == 0:
-			check(Shop.of(sim).walls == [["shells", 3], ["reeds", 3]], "what she was given is in the walls: %s" % [Shop.of(sim).walls])
+			check(Shop.of(sim).walls == [["shells", 4], ["reeds", 4]], "what she was given is in the walls: %s" % [Shop.of(sim).walls])
 	check(Shop.of(sim).walls.reduce(func(sum: int, run: Array) -> int: return sum + int(run[1]), 0) == Shop.MOST, "and there is an end to it")
 
 

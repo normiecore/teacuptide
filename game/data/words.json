@@ -1170,8 +1170,8 @@
   },
 "shop": {
  "sign": "Doris's shop is down the steps. She swaps furniture for what you've too much of.",
- "wants": "Doris wants {n} {stuff} for the {thing}. You'd keep {left}.",
- "for_stone": "Doris wants {n} {stuff} for {stone}. You'd keep {left}.",
+ "wants": "That's {n} {stuff}. You'd keep {left}.",
+ "for_stone": "That's {n} {stuff}. You'd keep {left}.",
  "choose": "What will you give Doris for the {thing}?",
  "choose_stone": "What will you give Doris for {stone}?",
  "swap": "Swap",
