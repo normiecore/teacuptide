@@ -206,7 +206,7 @@ func answer(id: String) -> void:
 		calling = {}
 		_is_home = false
 		_begin(true)
-	give()
+	give(called(ringing[id]))
 	with[id] = ringing[id]
 	ringing.erase(id)
 	together.door.gate.open(id)
@@ -436,7 +436,7 @@ func found(text: String) -> void:
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n < b.n)
 	waiting[uid] = all.slice(-MOST_HEARD)
 	if is_new and is_allowed():
-		give()
+		give(called(pal))
 		if not pages.is_with(pal):
 			game.nipper.later(words("left_you", {"name": called(pal)}))
 	pages.look_again()
@@ -508,11 +508,11 @@ func lock_words() -> void:
 
 
 ## A friend has used theirs, so the player has one too, as good as new.
-func give() -> void:
+func give(name: String) -> void:
 	if not has_one():
 		SeaFinds.bring_whole(game.sim, SeaFinds.RADIO, game.clock.now())
 		game.save()
-		game.nipper.later(words("given"))
+		game.nipper.later(words("given", {"name": name}))
 
 
 func moved_in() -> void:

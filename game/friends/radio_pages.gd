@@ -126,7 +126,7 @@ func _how_is(pal: Dictionary) -> String:
 		return words("row_left")
 	if is_same(pal.get("mute"), true):
 		return words("row_mute")
-	return words("row_open" if RadioLines.can_write(pal) else "row_call")
+	return radio.together.neighbours._how_is(pal, game.clock.now())
 
 
 func _turn_off() -> void:
@@ -409,7 +409,7 @@ func open_ring(id: String) -> void:
 	if radio.is_turned_on():
 		hud.open_choice(words("ring_too" if radio.is_on_call() else "ring", {"name": name}), [[words("answer"), yes], no])
 	else:
-		hud.open_note(words("ring_new", {"name": name}) + "\n\n" + words("about"), [[words("turn_on"), func() -> void:
+		hud.open_note(words("ring_new", {"name": name}) + words("about").trim_prefix(words("about").get_slice("\n", 0)), [[words("answer_new"), func() -> void:
 			radio.turn_on()
 			yes.call()], no])
 	_sheet = hud._sheet
