@@ -47,7 +47,7 @@ func hold(stuff: Dictionary) -> void:
 
 
 func puts_it_up() -> void:
-	main.walker.enter(Vector2i(8, 12), main.shore.at, main.shore.can_walk)
+	main.walker.enter(Vector2i(14, 11), main.shore.at, main.shore.can_walk)
 	hold({"driftwood": 1, "fibre": 4})
 	await wait(1.0)
 	check(view() != null and view().rack != null and view().wood == null, "the old rack lies there, empty")
@@ -67,7 +67,7 @@ func puts_it_up() -> void:
 	check(int(sim.state.bag.materials.driftwood) == 1 and int(sim.state.bag.materials.fibre) == 1, "for what it costs")
 	check(view().wood != null, "and the first wood floats in")
 	await wait(2.5)
-	await look_from(Vector2i(7, 11))
+	await look_from(Vector2i(17, 11))
 	await picture("rack_up")
 
 
@@ -97,7 +97,7 @@ func minds() -> void:
 		return
 	check(Rack.minder(sim).is_empty(), "and waits to be asked")
 	check(main.crabs.at_home.find_pal(int(c.uid)) == null, "and isn't at home at the same time")
-	await look_from(Vector2i(6, 11))
+	await look_from(Vector2i(17, 11))
 	await wait(1.0)
 	await picture("rack_offers")
 	await touch_at(func() -> Vector3: return main.rack.crab.pals[0].middle())
@@ -120,7 +120,7 @@ func widens() -> void:
 	sim.state.rack.t -= DAY * 3.0
 	await until(func() -> bool: return Rack.wood(sim) == 8, "and holds eight", 12.0)
 	await until(func() -> bool: return view()._shown.get("wood", "") == "8", "which can be seen", 12.0)
-	await look_from(Vector2i(7, 11))
+	await look_from(Vector2i(17, 11))
 	await picture("rack_wide")
 
 
