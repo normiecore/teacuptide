@@ -623,6 +623,7 @@ const TOGETHER := [
 	preload("res://ui/card_page.gd"),
 	preload("res://ui/privacy.gd"),
 	preload("res://ui/pull.gd"),
+	preload("res://ui/plant_book.gd"),
 	preload("res://ui/pulled_rows.gd"),
 	preload("res://ui/recipe_page.gd"),
 	preload("res://ui/settings_fold.gd"),

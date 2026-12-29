@@ -18,7 +18,7 @@ const LIGHT := Color("fff0c4")
 
 var game: Node
 var aim: Variant = null  ## The square that a tray is about. What is made, planted or put out goes there (Arrange.put_near).
-var _press := {}  ## {tile, for}: a finger rests there.
+var _press := {}  ## {tile, for}: a finger rests there. {says, for}: on somebody who looks in at home.
 var _finger := -1  ## The one that brought the buttons up and hasn't let go.
 var _lit: Variant = null  ## The square that has light on it,
 var _light := 0.0  ## how much of it there is,
@@ -40,6 +40,11 @@ func _init(main: Node) -> void:
 ## A finger has landed. True if it is on bare ground, and then nothing near it is lifted.
 func press(at: Vector2) -> bool:
 	_press = {}
+	if lies_open() and game.arrange.ready() and not game.rooms.on():
+		var says: Callable = game.wildlife.held_at(at)
+		if says.is_valid():
+			_press = {"says": says, "for": 0.0}
+			return true
 	var tile: Variant = bare_at(at)
 	if tile == null or offers(tile).is_empty():
 		return false
@@ -152,7 +157,13 @@ func step(dt: float) -> void:
 			_press = {}
 		else:
 			_press.for += minf(dt, 0.1)  # One slow frame is no hold.
-			if _press.for >= LONG:
+			if _press.for >= LONG and _press.has("says"):
+				var says: Callable = _press.says
+				_press = {}
+				game.forget_tap()
+				game.buzz(0.4)
+				says.call()
+			elif _press.for >= LONG:
 				open(_press.tile, game._touches.keys()[0])
 	if aim != null and not game.hud.cloth.open and not game.hands.busy():
 		aim = null
@@ -429,7 +440,7 @@ func _rect_of(tile: Vector2i) -> Rect2:
 
 ## The square under a finger, the one the buttons are beside and the one a tray is about are lit. The light comes and goes softly.
 func _step_light(dt: float) -> void:
-	var want: Variant = _press.tile if not _press.is_empty() and _press.for > SHOWS else game.arrange.beside_tile() if _press.is_empty() else null
+	var want: Variant = _press.get("tile") if not _press.is_empty() and _press.for > SHOWS else game.arrange.beside_tile() if _press.is_empty() else null
 	if want == null and _press.is_empty():
 		want = aim
 	if want != null and want != _lit:

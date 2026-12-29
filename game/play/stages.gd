@@ -18,7 +18,7 @@ func can_build(thing: Dictionary) -> bool:
 	return not thing.is_empty() and Stages.has(game.content, thing.id) and Stages.is_open(game.sim, thing)
 
 
-## A touch did what the thing is for. What comes next on it can still be had beside it.
+## Something is done with it here for now. What comes next on it lies beside it. Later it is there when it is held.
 func touched(thing: Dictionary) -> void:
 	if can_build(thing):
 		game.hands.keep_warm(int(thing.uid))

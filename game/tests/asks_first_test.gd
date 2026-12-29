@@ -1,11 +1,11 @@
 extends "res://tests/undo_play_test.gd"
-## A touch never picks, moves or uses something up by itself: it lays out what can be done, the likeliest first, and
-## nothing has happened until one is chosen. By touch in the real game. See play/arrange.gd, `ask`.
+## A touch never picks, moves or uses something up by itself. On a plant it only walks there, and holding it lays out what can
+## be done, the likeliest first. Nothing has happened until one is chosen. By touch in the real game. See play/arrange.gd, `held`.
 
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["a_ripe_plant_asks", "all_of_them_with_one_button", "a_plant_moves_with_two_touches", "a_plant_can_be_left_after_all",
+		OS.set_environment("ONLY", ",".join(["a_ripe_plant_asks", "all_of_them_with_one_button", "a_plant_is_carried", "a_house_lets_in_or_opens_its_buttons", "a_pot_is_held_for_its_plant",
 				"dug_up_and_undone", "a_young_player_only_picks", "a_dish_on_the_table_asks", "flowers_that_stand_somewhere_ask"]))
 
 
@@ -26,18 +26,31 @@ func leaves() -> int:
 
 func case_a_ripe_plant_asks() -> void:
 	await open_home(ripe([Vector2i(2, 2)]))
+	sim.state.steps_seen.erase(Arrange.HELD)
 	var plant: Dictionary = sim.state.home.plants[0]
 	var had := leaves()
 	await tap_at(await spot(int(plant.uid)))
+	await wait(0.3)
+	check(main._does().values() == [main.words.hints.hold_both], "its name says that it can be held: %s" % [main._does()])
+	await until(func() -> bool: return not main.walker.is_walking(), "they walk over", 12.0)
+	var gap: Vector2i = (main.walker.tile - Vector2i(2, 2)).abs()
+	check(maxi(gap.x, gap.y) == 1, "and stand beside it: %s" % main.walker.tile)
+	check(main.arrange.tokens.is_empty() and leaves() == had, "with no buttons, and nothing picked")
+	await hold_at(await spot(int(plant.uid)))
 	var at := await wait_for_token("pick")
-	check(kinds() == ["pick", "move", "dig", "uses"], "picking first, then moving, digging up and what it is good for: %s" % [kinds()])
-	await wait(2.0)
+	check(kinds() == ["pick", "dig"], "held, picking is first and then digging up: %s" % [kinds()])
+	check(Sim.tile_of(plant) == Vector2i(2, 2) and not main.hands.busy(), "and it stands where it stood")
+	await wait(20.0)
 	await picture("asks_home")
-	check(leaves() == had and sim.has_gift(plant, main.clock.now()), "nothing is picked by the touch")
+	check(kinds() == ["pick", "dig"] and main.arrange._out == 1.0, "they stay for as long as it takes")
+	check(leaves() == had and sim.has_gift(plant, main.clock.now()), "nothing is picked by holding")
 	await tap_at(ground(Vector2i(5, 4)))
 	await wait(1.0)
 	check(main.arrange._out == 0.0 and leaves() == had, "a touch elsewhere leaves it as it is")
 	await tap_at(await spot(int(plant.uid)))
+	await wait(0.3)
+	check(main._does().is_empty(), "and by now they know how")
+	await hold_at(await spot(int(plant.uid)))
 	at = await wait_for_token("pick")
 	await tap_at(at)
 	await until(func() -> bool: return leaves() > had, "Pick picks it", 12.0)
@@ -48,52 +61,56 @@ func case_a_ripe_plant_asks() -> void:
 
 func case_all_of_them_with_one_button() -> void:
 	await open_home(ripe([Vector2i(1, 2), Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 4)]))
-	await tap_at(await spot(int(sim.state.home.plants[1].uid)))
+	await hold_at(await spot(int(sim.state.home.plants[1].uid)))
 	var at := await wait_for_token("all")
-	check(kinds() == ["pick", "all", "move", "dig", "uses"], "all of them is second: %s" % [kinds()])
+	check(kinds() == ["pick", "all", "dig"], "all of them is second: %s" % [kinds()])
 	await picture("asks_all")
 	await tap_at(at)
 	await until(func() -> bool: return not sim.state.home.plants.any(func(p: Dictionary) -> bool: return sim.has_gift(p, main.clock.now())), "two touches pick the whole garden", 60.0)
 
 
-func case_a_plant_moves_with_two_touches() -> void:
+func case_a_plant_is_carried() -> void:
 	await open_home(ripe([Vector2i(2, 2)]))
 	var plant: Dictionary = sim.state.home.plants[0]
-	await tap_at(await spot(int(plant.uid)))
-	await tap_at(await wait_for_token("move"))
-	await wait_for_token("stay")
-	await picture("asks_move")
-	check(main.hud.toast_text() == main.words.hints.move_to, "it says what comes next")
-	await tap_at(ground(Vector2i(5, 4)))
+	var at := await spot(int(plant.uid))
+	touch(at, true)
+	await until(main.hands.busy, "holding lifts it", 3.0)
+	await carry(at, at + Vector2(90, 60))
+	touch(at + Vector2(90, 60), false)
 	await wait(1.0)
-	check(Sim.tile_of(plant) == Vector2i(5, 4) and sim.has_gift(plant, main.clock.now()), "it stands where the second touch was, as it was")
-	check(token("dig").size() > 0, "and can still be changed")
+	check(Sim.tile_of(plant) != Vector2i(2, 2) and sim.has_gift(plant, main.clock.now()), "carried off, it stands somewhere else, as it was")
+	check(kinds() == ["back"], "with nothing beside it but Undo: %s" % [kinds()])
 	await tap_at(await wait_for_token("back"))
 	await wait(0.6)
-	check(Sim.tile_of(plant) == Vector2i(2, 2), "Undo has it back")
+	check(Sim.tile_of(plant) == Vector2i(2, 2), "which has it back")
 
 
-func case_a_plant_can_be_left_after_all() -> void:
-	await open_home(ripe([Vector2i(2, 2)], [["bench", 3, 4]]))
-	var plant: Dictionary = sim.state.home.plants[0]
-	await tap_at(await spot(int(plant.uid)))
-	await tap_at(await wait_for_token("move"))
-	await wait_for_token("stay")
-	await tap_at(on_screen(main.home.things[int(thing("bench").uid)].global_position + Vector3(0, 0.3, 0)))
-	await wait(0.4)
-	check(Sim.tile_of(plant) == Vector2i(2, 2) and main.hud.toast_text() == main.words.hints.move_not and main.person.action == "", "not where something stands, and it says so")
-	await tap_at(await wait_for_token("stay"))
-	await wait(1.0)
-	check(main.arrange._out == 0.0 and Sim.tile_of(plant) == Vector2i(2, 2), "Leave it ends it")
-	await tap_at(ground(Vector2i(5, 2)))
-	await wait(1.0)
-	check(Sim.tile_of(plant) == Vector2i(2, 2), "and the next touch is only a walk")
+func case_a_house_lets_in_or_opens_its_buttons() -> void:
+	await open_home(garden([["hut", 2, 2]], []))
+	var uid := int(thing("hut").uid)
+	await hold_at(await spot(uid))
+	await wait_for_token("turn")
+	check("stow" in kinds() and not main.rooms.on(), "held, its buttons come and nobody goes in: %s" % [kinds()])
+	await wait(20.0)
+	check("stow" in kinds() and main.arrange._out == 1.0, "and they stay")
+	await picture("asks_house")
+	await tap_at(await spot(uid))
+	await until(func() -> bool: return main.rooms.on() or main.stories.inside >= 0, "a touch goes in", 20.0)
+	check(main.arrange.tokens.is_empty(), "with no buttons on the way")
+
+
+func case_a_pot_is_held_for_its_plant() -> void:
+	var s := ripe([Vector2i(2, 2)], [["pot", 2, 2]])
+	await open_home(s)
+	await hold_at(on_screen(main.home.things[int(thing("pot").uid)].global_position + Vector3(0, 0.08, 0)))
+	await wait_for_token("pick")
+	check(kinds()[0] == "pick", "what grows in a pot can be picked with a finger on the pot: %s" % [kinds()])
 
 
 func case_dug_up_and_undone() -> void:
 	await open_home(ripe([Vector2i(2, 2)]))
 	var plant: Dictionary = sim.state.home.plants[0]
-	await tap_at(await spot(int(plant.uid)))
+	await hold_at(await spot(int(plant.uid)))
 	await tap_at(await wait_for_token("dig"))
 	await wait(0.4)
 	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "it is in the satchel")
@@ -108,7 +125,7 @@ func case_a_young_player_only_picks() -> void:
 	s.steps_seen.erase("made")
 	await open_home(s)
 	var had := leaves()
-	await tap_at(await spot(int(sim.state.home.plants[0].uid)))
+	await hold_at(await spot(int(sim.state.home.plants[0].uid)))
 	var at := await wait_for_token("pick")
 	check(kinds() == ["pick"], "on the first visit there is only that: %s" % [kinds()])
 	await tap_at(at)
