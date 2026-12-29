@@ -387,7 +387,9 @@ static func answer(sim: Sim, moment: String, option: Dictionary, now: float) -> 
 
 
 ## `where` is one place or a list of them.
-static func _is_here(what: Dictionary, around: Array) -> bool:
+static func _is_here(sim: Sim, what: Dictionary, around: Array) -> bool:
+	if what.has("with") and not sim.content.places.has(what.with):  # About a place that players can't go to yet.
+		return false
 	var where: Variant = what.get("where", "beach")
 	return around.any(func(a: String) -> bool: return a in where if where is Array else a == where)
 
@@ -408,7 +410,7 @@ static func _at_once(sim: Sim) -> int:
 static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	for id: String in moments():
 		var m: Dictionary = moments()[id]
-		if m.who == who and _is_here(m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
+		if m.who == who and _is_here(sim, m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
 				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))) \
 				and _others_in(m).all(func(other: String) -> bool: return _is_in_town(sim, other) if about(who).get("at", "") == TOWN else _is_in_cove(sim, other)):
 			return m
@@ -456,7 +458,7 @@ static func _line_for(sim: Sim, who: String, around: Array) -> Dictionary:
 		if not line is Dictionary:
 			line = {"say": line}
 		var id := _name(who, line)
-		if not _is_here(line, around) or _said_today(sim, id) or not Deeds.met(sim, line.get("after", [])):
+		if not _is_here(sim, line, around) or _said_today(sim, id) or not Deeds.met(sim, line.get("after", [])):
 			continue
 		var worth := 2.0 * int(said.get(id, 0)) + float(not Deeds.fits_now(line.get("after", [])))
 		if str(line.get("where", "")) == "far":  # They can only be said on some days.
@@ -483,7 +485,7 @@ static func _level(sim: Sim, who: String, around: Array, but: Dictionary) -> int
 	for line: Variant in _lines(sim, who) + TeaParty.hints(sim, who):
 		if not line is Dictionary:
 			line = {"say": line}
-		if str(line.say) == str(but.say) or not _is_here(line, around) or not Deeds.met(sim, line.get("after", [])):
+		if str(line.say) == str(but.say) or not _is_here(sim, line, around) or not Deeds.met(sim, line.get("after", [])):
 			continue
 		var times := int(said.get(_name(who, line), 0))
 		least = times if least < 0 else mini(least, times)

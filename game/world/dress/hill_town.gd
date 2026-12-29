@@ -43,6 +43,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shore.add_child(node)
 	_basin(shore, n)
+	shore.block(Vector2i(15, 5) + shore._origin)  # Under the eaves of the last house.
 	Hill.hang_lamps(shore, HOUSES)
 	Hill.hang_doors(shore, HOUSES)
 	await Cover.breath()

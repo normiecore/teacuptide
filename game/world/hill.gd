@@ -22,7 +22,7 @@ const DOOR := Vector3(0.45, 0.62, 1.17)
 const POSTED := "hill_door_%d"  ## Seen once there is a letter through that door.
 ## Where somebody stands who comes to a door, and who stands beside it, on the grid of the town. In the order of HOUSES.
 const STEPS := [Vector2i(3, 15), Vector2i(13, 15), Vector2i(3, 9), Vector2i(5, 9), Vector2i(12, 9), Vector2i(3, 5), Vector2i(7, 4), Vector2i(11, 4), Vector2i(14, 5)]
-const BESIDE := [Vector2i(4, 15), Vector2i(14, 15), Vector2i(4, 9), Vector2i(6, 9), Vector2i(13, 10), Vector2i(4, 4), Vector2i(8, 5), Vector2i(12, 4), Vector2i(15, 5)]
+const BESIDE := [Vector2i(4, 15), Vector2i(14, 15), Vector2i(4, 9), Vector2i(6, 9), Vector2i(13, 10), Vector2i(4, 4), Vector2i(8, 5), Vector2i(12, 4), Vector2i(13, 5)]
 const HOME := {"roofer": [0, Vector2i(2, 15)], "pianist": [2, Vector2i(2, 9)]}  ## Whose house is whose, of those who have come back, and where they stand.
 const KEEPS := "keyholder"
 const STAYS := "m_edie_tenth"  ## From then on she has a house to go home to.

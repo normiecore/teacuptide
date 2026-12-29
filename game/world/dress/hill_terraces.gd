@@ -17,7 +17,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 		var tile := Vector2i(t[0], t[1]) + shore._origin
 		var p := shore.at(tile)
 		_quince(n, p, t[2], i)
-		shore.bearing(p, p + Vector3(0, 1.9 * t[2], 0), [])
+		shore.bearing(p, p + Vector3(0, 2.15 * t[2], 0), [])
 		shore.block(tile)
 		shore.kinds[tile] = "old_quince"
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2(0.9, 0.8), 0.6)
@@ -51,9 +51,9 @@ static func _quince(n: Nature, p: Vector3, s: float, which: int) -> void:
 	var rng := n.rng
 	var bark := Color("7a6452")
 	var lean := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.10, 0.10))
-	var fork := p + (Vector3(0, 1.35, 0) + lean) * s
+	var fork := p + (Vector3(0, 1.62, 0) + lean) * s
 	m.stuff = "wood"
-	m.tube([p - Vector3(0, 0.1, 0), p + (Vector3(0, 0.7, 0) + lean * 0.3) * s, fork], [0.17 * s, 0.12 * s, 0.11 * s], bark, 7, 5)
+	m.tube([p - Vector3(0, 0.1, 0), p + (Vector3(0, 0.85, 0) + lean * 0.3) * s, fork], [0.17 * s, 0.12 * s, 0.11 * s], bark, 7, 5)
 	var tips := []
 	for i in 4:
 		var a := i * TAU / 4.0 + which * 0.9

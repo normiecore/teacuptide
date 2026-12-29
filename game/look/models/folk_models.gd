@@ -700,14 +700,14 @@ static func _keyholder(p: PersonModel, look: Look) -> void:
 	var gown := Color("f3e6e4")
 	var hair := Color("d5d0c8")
 	var brass := Color("e2bc62")
-	var outline := [[0.985, 0.142], [0.92, 0.202], [0.78, 0.236], [0.62, 0.240], [0.46, 0.268], [0.330, 0.300], [0.316, 0.27]]
+	var outline := [[0.985, 0.142], [0.92, 0.202], [0.78, 0.236], [0.62, 0.240], [0.50, 0.262], [0.436, 0.286], [0.422, 0.26]]
 	_fit(p, look, {"looks": {"eyes": "grey"}, "tall": 1.12, "broad": 0.94, "outline": outline,
 		"torso": _keep("keyholder", func(m: MeshKit) -> void:
 			m.surf(18, 3, func(u: float, v: float) -> Vector3:  # The nightgown, in small folds.
-				var r := lerpf(0.262, 0.318, v) + 0.012 * sin(u * TAU * 9.0) * v
-				return Vector3(cos(u * TAU) * r, lerpf(0.400, 0.232, v), sin(u * TAU) * r * 0.86), func(_u: float, v: float, _p: Vector3) -> Color: return gown.darkened(0.10) if v > 0.9 else gown, true)
+				var r := lerpf(0.262, 0.290, v) + 0.010 * sin(u * TAU * 9.0) * v
+				return Vector3(cos(u * TAU) * r, lerpf(0.470, 0.408, v), sin(u * TAU) * r * 0.86), func(_u: float, v: float, _p: Vector3) -> Color: return gown.darkened(0.10) if v > 0.9 else gown, true)
 			FolkClothes.body(m, outline, coat)
-			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5, 0.95], [PI * 0.5, 0.64], [PI * 0.5, 0.330]], 0.009, coat.darkened(0.30), 0.004)
+			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5, 0.95], [PI * 0.5, 0.64], [PI * 0.5, 0.436]], 0.009, coat.darkened(0.30), 0.004)
 			for i in 5:
 				FolkClothes.button(m, outline, 0.86, PI * 0.5 - 0.12, 0.895 - i * 0.105, 0.021, Color("3d434f"))
 			for s: float in [-1.0, 1.0]:
@@ -760,7 +760,7 @@ static func _roofer(p: PersonModel, look: Look) -> void:
 		"over": _keep("roofer boot", func(m: MeshKit) -> void: FolkClothes.boot(m, Color("5a3d2e"), Color("7d5a42"), Color("33261f"), -0.210)),
 		"things": {"slate": _keep("roofer slate", FolkThings.slate)},
 		"keeps": [{"thing": "slate", "a": Vector3(-0.150, 0.0, 0.020), "at": {
-			"": _at(-0.420, 0.520, 0.050, Vector3(0.0, 0.0, -PI * 0.5)), "sit": _at(-0.02, 0.78, 0.400, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.78, 0.400, Vector3(0.5, 0, 0)),
+			"": _at(-0.420, 0.520, 0.050, Vector3(0.0, 0.0, -PI * 0.5)), "sit": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)),
 			"eat": ["ground", _at(-0.60, 0.03, 0.12)]}}]})
 
 
@@ -787,5 +787,5 @@ static func _pianist(p: PersonModel, look: Look) -> void:
 		"shoe": _keep("pianist shoe", func(m: MeshKit) -> void: FolkClothes.shoe(m, Color("3a2c33"))),
 		"things": {"music": _keep("pianist music", FolkThings.music)},
 		"keeps": [{"thing": "music", "a": Vector3(-0.150, 0.0, 0.020), "at": {
-			"": _at(-0.375, 0.540, 0.060, Vector3(0.0, 0.0, -PI * 0.5)), "note": _at(-0.015, 0.880, 0.385, Vector3(0.62, 0, 0)),
+			"": _at(-0.375, 0.540, 0.060, Vector3(0.0, 0.0, -PI * 0.5)), "note": _at(-0.015, 0.850, 0.405, Vector3(0.62, 0, 0)),
 			"sit": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "eat": ["ground", _at(-0.55, 0.03, 0.15)]}}]})

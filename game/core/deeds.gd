@@ -194,7 +194,7 @@ static func _known(content: Content, kind: String) -> Array:
 	match kind:
 		"revived": return content.places.keys().map(func(p: String) -> Array: return range(1, Revive.LAST + 1).map(func(n: int) -> String: return "%s:%d" % [p, n])).reduce(func(a: Array, b: Array) -> Array: return a + b, [])
 		"been", "at": return content.places.keys()
-		"grown": return content.plants.keys()
+		"grown": return content.plants.keys() + content.coming
 		"made", "placed": return content.objects.keys()
 		"built": return content.objects.keys().filter(func(id: String) -> bool: return Stages.has(content, id))
 		"part": return Unfold.PARTS.keys()
