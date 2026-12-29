@@ -3,7 +3,7 @@
 # in it goes wrong, if the phone's own Back doesn't put it away, or if the home isn't there the next time. It says nothing
 # about speed or heat: everything is drawn by the computer's processor here.
 #   scripts/try-in-emulator.sh build/android/teacup-tide.apk [Android, as a number: 36]
-# The app has to be made with ANDROID_CPU=x86_64. Needs ANDROID_HOME and a computer that can run Android (/dev/kvm).
+# The app has to be made with ANDROID_CPU=x86_64. Needs Python with Pillow, ANDROID_HOME and a computer that can run Android (/dev/kvm).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 apk="$1"
@@ -20,7 +20,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 "$tools/sdkmanager" "emulator" "platform-tools" "$image" > "$work/sdk.log" 2>&1 || { tail -20 "$work/sdk.log"; exit 1; }
 echo no | "$tools/avdmanager" create avd --force --name teacup --package "$image" --device pixel_6 > "$work/avd.log" 2>&1 || { cat "$work/avd.log"; exit 1; }
 # Fewer dots than a real phone, because the processor draws each of them.
-printf 'hw.ramSize=4096\nhw.keyboard=no\nhw.lcd.width=720\nhw.lcd.height=1600\nhw.lcd.density=320\n' >> "$ANDROID_AVD_HOME/teacup.avd/config.ini"
+printf 'hw.ramSize=4096\nhw.keyboard=no\nhw.lcd.width=360\nhw.lcd.height=800\nhw.lcd.density=160\n' >> "$ANDROID_AVD_HOME/teacup.avd/config.ini"
 
 emulator -avd teacup -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on > "$work/emulator.log" 2>&1 &
 phone=$!
@@ -54,6 +54,14 @@ id="$(adb shell pm list packages com.teacuptide | tr -d '\r' | sed -n 's/^packag
 
 seen() { timeout 60 adb exec-out screencap -p > "$work/$1.png" || true; }
 running() { adb shell pidof "$id" | tr -d '\r' || true; }
+drawn() {  # Something is on the screen: not one colour all over.
+  for _ in $(seq 12); do
+    seen "$1"
+    if python3 -c 'import sys; from PIL import Image; sys.exit(max(b - a for a, b in Image.open(sys.argv[1]).convert("RGB").getextrema()) < 40)' "$work/$1.png"; then return 0; fi
+    sleep 8
+  done
+  return 1
+}
 in_front() { adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep -q "$id"; }
 fail() {
   seen failed
@@ -75,9 +83,9 @@ adb logcat -v time > "$work/log.txt" 2>&1 &
 begun=$SECONDS
 opened 1 || fail "The game did not open"
 echo "ok      the game opened after $((SECONDS - begun)) s here"
-sleep 45
+sleep 90  # The picture from the start goes slowly here.
 [ -n "$(running)" ] || fail "The game ended by itself"
-seen open
+drawn open || fail "Nothing is drawn"
 adb shell input tap 360 900
 sleep 10
 seen touched
@@ -92,14 +100,14 @@ echo "ok      Back puts it away and it goes on"
 adb shell monkey -p "$id" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 10
 in_front || fail "The game did not come back"
-seen back
-echo "ok      it comes back"
+drawn back || fail "Nothing is drawn after it came back"
+echo "ok      it comes back, and draws"
 
 adb shell am force-stop "$id"
 sleep 3
 opened 2 || fail "The game did not open a second time"
 sleep 20
-seen again
+drawn again || fail "Nothing is drawn the second time"
 echo "ok      it opens a second time"
 grep -m3 -iE "godot.*(vulkan|opengl)" "$work/log.txt" | cut -c1-200 || echo "It didn't say what it draws with"
 if grep -E "SCRIPT ERROR|Fatal signal|FATAL EXCEPTION" "$work/log.txt" | grep -v "com.android\|com.google" ; then fail "Something in the game went wrong"; fi
