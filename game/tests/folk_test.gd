@@ -476,7 +476,7 @@ func test_story() -> void:
 				var near: Array = content.neighbours(sim.state.crab.place)
 				sim.go_to(near[r.randi() % near.size()], now + 200.0)
 			sim.tick(now + 300.0)
-			check(Favours.open_ids(sim).size() <= Favours.MOST_OPEN, "never more than three things to do")
+			check(Favours.open_ids(sim).filter(func(id: String) -> bool: return not Favours.is_slow(id)).size() <= Favours.MOST_OPEN, "never more than three things to do")
 			for id: String in Favours.of(sim).told.keys() + Favours.of(sim).done.keys():
 				if not told_on.has(id):
 					told_on[id] = day

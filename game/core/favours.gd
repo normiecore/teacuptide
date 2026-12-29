@@ -2,8 +2,8 @@ class_name Favours
 extends RefCounted
 ## What people ask for. Somebody says what they would like in their own words, doing it at any time counts, even before it
 ## was asked, and the next time they are spoken to they notice and hand something over. None can run out, fail or be
-## missed, one person asks one thing at a time, and never more than three are open. It is also remembered here which
-## moments of the story have been told.
+## missed, one person asks one thing at a time, and never more than three are open. What was found and what is slow to build
+## don't count. It is also remembered here which moments of the story have been told.
 ## Each of them, with its words, is in data/favours.json. What it waits for is in the language of core/deeds.gd.
 ## Saved in state.favours as {asked: {id: utc}, done: {id: utc}, told: {id: utc}, visit, owed: [thing]}. `visit` is when the last
 ## was asked, and `owed` is what was handed over before this version of the game knew it.
@@ -74,12 +74,17 @@ static func is_open(sim: Sim, id: String) -> bool:
 	return of(sim).asked.has(id) and not of(sim).done.has(id)
 
 
+## Something large that is built over many visits. Nobody else, nor whoever asked for it, waits for it with what they want.
+static func is_slow(id: String) -> bool:
+	return all()[id].get("slow", false)
+
+
 # --- Asking and finishing -----------------------------------------------------------------------------------------------
 
 
 ## What this person would ask for now, or "". One new thing on each beach, whoever asks, so it never comes to a list of jobs.
 static func next_from(sim: Sim, who: String) -> String:
-	var open_now := open_ids(sim).filter(func(id: String) -> bool: return not is_lost(id))  # What was found takes nobody's turn.
+	var open_now := open_ids(sim).filter(func(id: String) -> bool: return not is_lost(id) and not is_slow(id))  # They take nobody's turn.
 	if int(of(sim).visit) == int(sim.state.visit.number) or open_now.size() >= MOST_OPEN or open_now.any(func(id: String) -> bool: return all()[id].who == who):
 		return ""
 	for id: String in all():

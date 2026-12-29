@@ -34,7 +34,7 @@
    "thanks": ["A pool! I'd put 'more ferns'.", "Here, have my flask. I drew the river on it, and now it's the wrong river."],
    "already": ["You've been up there? A pool? I'd put 'more ferns'.", "Here, have my flask. I drew the river on it, and now it's the wrong river."],
    "gives": {"dish": "headland_tea"}},
-  {"id": "f_deck", "who": "holiday", "after": [{"made": "workbench"}], "want": [{"seen": "deck_up"}],
+  {"id": "f_deck", "who": "holiday", "slow": true, "after": [{"made": "workbench"}], "want": [{"seen": "deck_up"}],
    "line": "Lay a deck on the flat for Mr Dace's chair", "need": "Mr Dace can't find anywhere dry for his chair", "why": "He likes the far end of Long Sand, and the tide covers it.", "steps": [
     {"words": "Mend the old wood rack", "for": "The deck takes 14 driftwood", "done": [{"any": [{"seen": "rack_up"}, {"seen": "deck_up"}]}]},
     {"words": "Lay the deck between his pegs", "for": "Past the old boat", "done": [{"seen": "deck_up"}]}],
