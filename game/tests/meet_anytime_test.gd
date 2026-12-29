@@ -137,7 +137,10 @@ func side_by_side() -> void:
 	var sand: Vector3 = main.ashore.land().transform * Vector3(0, 0, -5) * Vector3(1, 0, 1) + Vector3(0, 60, 0)
 	check(main.ashore.beach_under(sand, Vector3.DOWN), "there is a beach")
 	away("ben").tap(Vector2(-900, -900), sand, Vector3.DOWN)
-	check(toast("ben").contains("stays up in the garden"), "a touch on it says why nobody goes down: " + toast("ben"))
+	await until(func() -> bool: return main.shore != null and not main.crabs.busy(), "a touch on it takes him down, with her at home")
+	away("ben").go_up()
+	await until(func() -> bool: return main.shore == null and not main.crabs.busy(), "and he comes up again")
+	await quiet("ben")
 	await friends_page("ann")
 	await picture("ann", "page_with_guest")
 	await fits("ann", "the page with a guest")
@@ -180,18 +183,19 @@ func she_goes() -> void:
 	await until(func() -> bool: return main.shore != null and main.mode == main.Mode.VISITING, "he goes down to it")
 
 
-## He is on the beach when she is back, so he hears of it and comes up when he likes.
+## He is on the beach when she is back. It becomes her real one under his feet, and he comes up when he likes.
 func and_back() -> void:
 	var main: Node = phones.ben.main
 	await quiet("ben")
 	out("ann", false)
-	await until(func() -> bool: return toast("ben").contains("Fern is home"), "Ben hears that she is home", 90.0)
-	check(main.shore != null, "and is left where he is")
+	await until(func() -> bool: return "ben" in names_of("ann") and away("ben").pal.is_empty(), "Ben is with her again", 90.0)
+	check(main.shore != null and main.person.visible, "and is left where he is")
+	await until(func() -> bool: return company("ann").people.ben.place == Together.BEACH, "her phone knows where")
 	await picture("ben", "home_up")
 	await quiet("ben")
 	away("ben").go_up()
-	await until(func() -> bool: return "ben" in names_of("ann") and "ann" in names_of("ben"), "up in the garden they see each other", 60.0)
-	check(main.shore == null and away("ben").pal.is_empty(), "with no beach in the way")
+	await until(func() -> bool: return "ann" in names_of("ben") and company("ann").people.ben.place != Together.BEACH, "up in the garden they see each other", 60.0)
+	check(main.shore == null, "with no beach in the way")
 	check(GuestBook.pages(phones.ann.sim).size() == 1, "still one page: %s" % [GuestBook.pages(phones.ann.sim).size()])
 	await wait(2.0)
 

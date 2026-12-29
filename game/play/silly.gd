@@ -529,7 +529,7 @@ const CURLED := 0.42  ## How far apart two lie, for each metre of both their siz
 ## Only small crabs. An animal's face is too long for it, and comes through.
 func _start_hat() -> bool:
 	var group := _crabs()
-	var who := _free_crabs(group).filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and _has_hat(CrabPlay.key(p.c))) if group else []
+	var who := _free_crabs(group).filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and _has_hat(CrabPlay.key(p.c)) and _off(p.node.position) > KEEPS_OFF) if group else []
 	if who.is_empty():
 		return false
 	var p: SmallCrabs.Pal = who[_r.randi() % who.size()]

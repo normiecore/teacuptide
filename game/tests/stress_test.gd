@@ -3,6 +3,8 @@ extends SceneTree
 ## find how much, give way when the phone warms up, keep what it found if the app closes, and never touch the home.
 ##   godot --headless --fixed-fps 160 --path game -s res://tests/stress_test.gd
 
+const Page := preload("res://tests/pretend_page.gd")
+
 var failures := PackedStringArray()
 var page: Node
 var phone: Pretend
@@ -160,12 +162,24 @@ func finds() -> void:
 	check(int(last[1]) <= 30 * 16 and int(last[1]) >= 26 * 16, "warm, it gives way to %d squares" % last[1])
 	check(page.found.data.ended == "done", "it says it ran to the end")
 	check(kept() == before, "nothing else on the phone has changed")
+	var site := Page.new("")
+	root.add_child(site)
+	ReportPost.to = "http://127.0.0.1:9/report"
 	await press("Send it")
-	check(phone.shared.size() == 1, "it is sent through the share sheet")
-	if not phone.shared.is_empty():
+	await until(func() -> bool: return button("Try again") != null, "with no signal it says so")
+	ReportPost.to = site.at("report")
+	site.answer = "{}"
+	await press("Try again")
+	await until(func() -> bool: return button("See the result") != null, "it is sent in one touch, with a thank you")
+	check(site.body() is Dictionary and phone.shared.is_empty(), "to our page, without a share sheet")
+	var went: String = site.body().report if site.body() is Dictionary else ""
+	ReportPost.to = ReportPost.SITE
+	site.queue_free()
+	await press("See the result")
+	if went != "":
 		for part: String in ["iPhone16,1", "A whole garden: ", "After 3 minutes: ", "a little warm", "It ran to the end", "Battery: 90%"]:
-			check(part in phone.shared[0], "it says \"%s\": %s" % [part, phone.shared[0]])
-	print(phone.shared[0] if not phone.shared.is_empty() else "")
+			check(part in went, "it says \"%s\": %s" % [part, went])
+	print(went)
 
 
 func stops() -> void:

@@ -158,7 +158,7 @@ func _hum(name: String) -> void:
 
 ## Brings the view in to some work, `at` in the world, as whoever does it sees it. See CloseUp.work_at.
 func _look_at_work(thing: Dictionary, at: Vector3, seen: Array, stays: Callable, more := {}) -> void:
-	var how := {"high": seen[0], "pitch": seen[1], "keeps": [int(thing.uid)]}
+	var how := {"high": seen[0], "pitch": seen[1], "keeps": [game.together.lent.number_of(thing)]}
 	how.merge(more, true)
 	game.close.work_at(node_of(thing), at, game.person.global_position, how, stays)
 
@@ -167,7 +167,8 @@ func _look_at_work(thing: Dictionary, at: Vector3, seen: Array, stays: Callable,
 
 
 func _begin(uid: int) -> void:
-	var wheel: Dictionary = game.sim.by_uid(uid)
+	var wheel := still({"uid": uid})
+	var lent := uid == Lent.NUMBER
 	if wheel.is_empty() or potting != null or game.hud.is_open() or game.hud.cloth.open:  # What was opened on the way comes first.
 		return
 	_open = 1.0 if own(wheel, "clay") != null else 0.0
@@ -179,7 +180,7 @@ func _begin(uid: int) -> void:
 	_seated = false
 	_slowing.erase(uid)
 	game.sound.effect("clay", 0.9, 0.7)
-	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, _fires_there() + Wares.known(game.sim), Wares.newest(game.sim))
+	potting = Potting.new(Pottery.tidy(own(wheel, "clay")), Pottery.colours(game.sim), game.hud._safe, ([] if lent else _fires_there()) + Wares.known(game.sim), Wares.newest(game.sim))
 	potting.flowers = game.hud.thumbs
 	potting.said = game.content.said.craft
 	potting.has = game.sim.state.bag.materials
@@ -188,7 +189,7 @@ func _begin(uid: int) -> void:
 	potting.knows = func(id: String) -> bool: return Glazes.knows(game.sim, id)
 	potting.around = _round_the_clay
 	potting.ways = [Firing.TWO, Firing.DRAW, Firing.WAX].filter(func(way: String) -> bool: return Firing.knows(game.sim, way))
-	potting.steps = Firing.ahead(game.sim) if potting.lumps > 0 else []
+	potting.steps = Firing.ahead(game.sim) if potting.lumps > 0 and not lent else []
 	potting.spun.connect(func(by: float) -> void: _spun += by * 0.012)
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
@@ -202,7 +203,7 @@ func _begin(uid: int) -> void:
 		potting.makes = was
 	potting.shapes = Pottery.shapes(own(wheel, "shapes"))
 	var wanted := Kin.wants_made(game.sim)
-	if wanted != "":
+	if wanted != "" and not lent:
 		potting.make(wanted)
 		_says_what()
 	elif not game.sim.seen("potted"):
@@ -288,7 +289,7 @@ func _turn_wheel(dt: float) -> void:
 	var node := node_of(_pot)
 	var on := is_on(_pot)
 	_seated = _seated or on
-	if node == null or not is_instance_valid(potting) or _seated and not on or not game.close.is_at_work() or game.mode != game.Mode.HOME:  # Called away.
+	if node == null or not is_instance_valid(potting) or _seated and not on or not game.close.is_at_work() or not may_go_on():  # Called away.
 		_leave()
 		return
 	var head: Node3D = part_of(_pot, "head")
@@ -305,7 +306,7 @@ func _turn_wheel(dt: float) -> void:
 		_open = minf(1.0, _open + dt / 0.5)
 		_redraw = true
 	if not is_instance_valid(_pot_part):
-		_pot_part = head.get_node_or_null("clay")
+		_pot_part = game.together.lent.my_clay(head) if int(_pot.uid) == Lent.NUMBER else head.get_node_or_null("clay")
 		if _pot_part:
 			_pot_part.material_override = game.look.joined  # Finer marks than other things have, for being so close.
 			_redraw = true
@@ -315,22 +316,38 @@ func _turn_wheel(dt: float) -> void:
 		_redraw = false
 		var looks := potting.looks()
 		var tiles := potting.makes == "tiles"
-		_pot_part.mesh = ClayParts.tile(looks) if tiles else PotteryModels.clay(looks, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured, "plate": potting.makes == "plate", "flat": 1.0,
-			"glow": PotteryModels.WET, "lip": ClayParts.LIP if potting.makes == "jug" else 0.0})
+		_pot_part.mesh = _wet(looks, potting.makes, {"open": _open, "sides": 40, "before": potting.before, "poured": potting.poured})
 		if not is_instance_valid(_extra):
 			_extra = MeshInstance3D.new()
 			_pot_part.add_child(_extra)
 			_extra.material_override = game.look.joined
-		var more: Mesh = null if tiles or _open < 1.0 else ClayParts.on(potting.makes, looks, 1.0)
-		if potting.makes == "fountain" and _open >= 1.0:
-			var rest := ClayParts.fountain(looks, 1.0)
-			more = rest if more == null else ClothesModels.joined([more, rest])
-		_extra.mesh = more
+		_extra.mesh = null if tiles or _open < 1.0 else _joins_on(looks, potting.makes)
 	_wobble = maxf(0.0, _wobble - dt * 2.4)
 	var sway := 0.0045 * _wobble
 	_pot_part.position = Models.HEAD * Vector3(0, 1, 0) + Vector3(sway * sin(game.time() * 21.0), 0, sway * cos(game.time() * 17.0))
 	_pot_part.scale = Vector3(1.0 + sway, 1.0 - sway * 2.0, 1.0 + sway) * (0.46 if potting.makes == "tiles" else 1.0)
 	_hands(node)
+
+
+## The clay on the wheel.
+static func _wet(looks: Dictionary, makes: String, more: Dictionary) -> Mesh:
+	return ClayParts.tile(looks) if makes == "tiles" else PotteryModels.clay(looks, {"plate": makes == "plate", "flat": 1.0, "glow": PotteryModels.WET, "lip": ClayParts.LIP if makes == "jug" else 0.0}.merged(more, true))
+
+
+## And its handles, lid and whatever else there is, or null.
+static func _joins_on(looks: Dictionary, makes: String) -> Mesh:
+	var more: Mesh = ClayParts.on(makes, looks, 1.0)
+	if makes == "fountain":
+		var rest := ClayParts.fountain(looks, 1.0)
+		more = rest if more == null else ClothesModels.joined([more, rest])
+	return more
+
+
+## All of it in one, for somebody who looks on.
+static func clay_mesh(looks: Dictionary, makes: String) -> Mesh:
+	var clay := _wet(looks, makes, {"open": 1.0, "sides": 20})
+	var more: Mesh = null if makes == "tiles" else _joins_on(looks, makes)
+	return clay if more == null else ClothesModels.joined([clay, more])
 
 
 ## Both hands go to the sides of the clay, where the finger is or about the middle. PersonModel has no pose for this yet: when
@@ -397,13 +414,16 @@ func _leave() -> void:
 
 ## `job` is what they came to make, and `of` what it is made of. Then that lies ready, whatever was made here last.
 func _to_bench(uid: int, job := "", of := "") -> void:
-	var bench: Dictionary = game.sim.by_uid(uid)
+	var bench := still({"uid": uid})
 	if bench.is_empty() or making != null or cleaning != null or game.hud.is_open() or game.hud.cloth.open:
 		return
 	_bench = bench
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)
+	if uid == Lent.NUMBER:  # Only what can be made here and goes into the satchel. The rest belongs to their own bench.
+		_to_make(job, of)
+		return
 	SeaFinds.put_down(game.sim)  # Whoever comes to the bench with it in their arms has brought it.
 	if SeaFinds.in_bag(game.sim) and job in ["", "find"]:
 		_to_find()
@@ -422,8 +442,10 @@ func go_and_make(uid: int, job: String, of: String) -> void:
 
 ## The jobs that have a page of their own, round those of the workshop. Each is opened in _to_job().
 func _jobs(bench := _bench) -> BenchJobs:
+	if int(bench.get("uid", 0)) == Lent.NUMBER:
+		return BenchJobs.new(Workshop.jobs(game.sim), false)
 	var first := ["find"] if SeaFinds.in_bag(game.sim) else []
-	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() and not game.together.in_company() else []
+	var last := ["plate"] if Plates.any_to_mend(game.sim) and not game.rooms.on() else []
 	var soon: bool = not game.together.away.on() and not Opens.waits(game.sim, Opens.FLOWERS).is_empty()
 	var row := BenchJobs.new(first + Workshop.jobs(game.sim) + (["flowers"] if soon or flowers.offers(bench) else []) + last, first.size() > 0 and SeaFinds.is_clean(SeaFinds.lump(game.sim)))
 	row.shadow = "flowers" if soon else ""
@@ -564,7 +586,7 @@ func _on_bench(anew: bool) -> void:
 
 func _at_bench(dt: float) -> void:
 	var node := node_of(_bench)
-	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or not game.close.is_at_work() or game.mode != game.Mode.HOME:
+	if node == null or not is_instance_valid(making if making else cleaning) or not is_instance_valid(_piece) or game.walker.is_walking() or not game.close.is_at_work() or not may_go_on():
 		_leave_bench()
 		return
 	if making:

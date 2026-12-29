@@ -6,7 +6,7 @@ extends "res://tests/together_test.gd"
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat", "dee"])
-	await play([alone, framing, taking, sending, by_host, nonsense, line_slips, walking_off, caught, last_minute, ending])
+	await play([alone, framing, taking, sending, by_host, nonsense, line_slips, walking_off, caught, last_minute, on_the_beach, ending])
 	finish("Portrait test")
 
 
@@ -351,9 +351,42 @@ func last_minute() -> void:
 	check(phones.dee.main.hud.toast_text().contains("goodnight"), "then she reads what happened: " + phones.dee.main.hud.toast_text())
 
 
+## The same with sand under their feet.
+func on_the_beach() -> void:
+	await gather(["ben"])
+	phones.ann.main.ashore.go_down()
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.SHORE, "Ann goes down", 40.0)
+	check(not part("ann").in_company(), "by herself so far")
+	away("ben").go_down()
+	await until(func() -> bool: return phones.ben.main.shore != null and phones.ben.main.mode == phones.ben.main.Mode.VISITING, "and Ben", 40.0)
+	await wait(4.0)
+	var had := kept("ann").size()
+	for who: String in ["ann", "ben"]:
+		phones[who].main.hud.close()
+		phones[who].main.hud.hush()
+	cards("ben").open()
+	await until(func() -> bool: return cards("ben").framing and part("ann")._framers.has("ben"), "Ann hears that he takes a picture down here")
+	part("ann").join("ben")
+	await until(func() -> bool: return part("ben")._eyes.has("ann"), "she steps in")
+	await until(func() -> bool: return not phones.ann.main.walker.is_walking() and part("ann")._in == "ben", "and stands there")
+	await wait(1.5)
+	await frame("ben", ["ann"])
+	await picture("ben", "beach")
+	await press("ben", "Take the picture")
+	await until(func() -> bool: return kept("ann").size() == had + 1, "her phone keeps a copy")
+	check(kept("ann")[0].under == kept("ben")[0].under and kept("ben")[0].under.contains("Fern"), "with both names: " + kept("ben")[0].under)
+	cards("ben").close()
+	await until(func() -> bool: return part("ann")._in == "", "he puts it away")
+	part("ann")._forget()
+	phones.ann.main.ashore.go_up()
+	away("ben").go_up()
+	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME and phones.ben.main.shore == null and phones.ben.main.mode == phones.ben.main.Mode.VISITING, "both are up again", 40.0)
+
+
 ## Ann says goodnight while Ben is framing.
 func ending() -> void:
-	await gather(["ben"])
+	if phones.ben.main.together.party == null:
+		await gather(["ben"])
 	await open_postcard("ben")
 	await wait(1.0)
 	phones.ann.main.together.goodnight()
