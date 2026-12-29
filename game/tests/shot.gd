@@ -216,6 +216,11 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
+	if "grown" in parts and not Shell.is_second(main.sim.state):
+		main.sim.state.shell.nth = 2
+		main.sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"] + Grown.GROUND + Grown.LATER
+		main._build_home()
+		main.home.refresh()
 	main.hud.labels_on = "names" in parts  # "beach_names_ashore_day".
 	if "land" in parts and Land.map(main.sim).is_empty():
 		lay_all(main)
