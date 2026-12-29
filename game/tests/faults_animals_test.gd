@@ -499,3 +499,24 @@ func case_nobody_is_put_down_inside_an_animal_with_a_name() -> void:
 	one.node.position = beach.at(her)
 	await wait(3.0)
 	check(one.tile != her, "whoever is there when she comes makes room")
+
+
+## Whoever only looks in never stops a touch that was meant for the garden. Held, they have their words.
+func case_a_visitor_talks_only_when_held() -> void:
+	await garden([])
+	var c := await bring_in([["gecko", "ground", 1]], "night")
+	var one: Critters.One = c.ones[0]
+	var on_it := func() -> Vector2: return main.view.unproject_position(one.middle())
+	await until(func() -> bool: return in_view(on_it.call()) and one.path.is_empty() and main.arrange.ready(), "it sits still", 20.0)
+	main.hands.thing_at(on_it.call())
+	check(main.wildlife.at_home.nearest(main.screen_gap.bind(on_it.call()), 24.0) == one, "a finger is on it")
+	await tap_at(on_it.call())
+	await wait(0.5)
+	check(not main.hud.has_bubble() and main.hud.toast_text() == "", "a touch brings no words: %s" % main.hud.toast_text())
+	main.walker.stop()
+	var at: Vector2 = on_it.call()
+	touch(at, true)
+	await wait(HoldGround.LONG + 0.3)
+	touch(at, false)
+	await until(func() -> bool: return main.hud.has_bubble(), "held, it has", 5.0)
+	check(main.arrange.tokens.is_empty(), "and the ground under it isn't asked about")

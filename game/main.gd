@@ -1543,7 +1543,10 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if arrange.tapped(at):
 		return
 	if not said.is_empty():
-		_touch_thing(said)
+		if said.has("stage"):
+			_tend(said)
+		else:
+			_touch_thing(said)
 		return
 	var thing := hands.thing_at(at)
 	if stories.tap_between(at) or stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
@@ -1620,12 +1623,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
-		if id != Residents.CRABLETS and home.animals[id].visible and screen_gap(home.animal_middle(id), at) < minf(REACH * 0.75, hands.gap_to_thing - 12.0) and not hands.hides(home.animal_middle(id)):
+		if wildlife.is_on(id, at):
 			if whereabouts.regular(id, home.animals[id]):
 				return
-			if kin.touch_settled(id):
-				return
-			wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
+			if Kin.settled(sim, id).is_empty():  # Only looking in. A hold is for that (play/hold_ground.gd).
+				continue
+			if not kin.touch_settled(id):
+				wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			return
 	if home.bartle and screen_gap(home.bartle.global_position + Vector3(0, 0.7, 0), at) < REACH:
 		known.seek.up_to(home.bartle, islanders.talk.bind("bartle", "home"))
@@ -1821,16 +1825,20 @@ func turn_towards(world: Vector3, aside := 0.0, at := "") -> void:
 	view.swing(to, 0.9)
 
 
+## A touch on a plant waters it if it is dry, and otherwise walks over to it. Picking and digging up are chosen from what
+## holding it lays out (play/arrange.gd, `held`), never what a stray touch does.
 func _tend(plant: Dictionary) -> void:
 	_call(plant)
 	var now := clock.now()
 	if not content.plants.has(plant.id) or not (sim.has_gift(plant, now) or sim.can_care(plant)):
 		_touch_thing(plant)
+		calling.says_hold(plant)
 		_walk_up_to(plant)
 		return
 	home.pop(int(plant.uid), 0.06, false)
-	if sim.has_gift(plant, now):  # Picking is chosen, never what a stray touch does.
-		arrange.ask_plant(plant)
+	if sim.has_gift(plant, now):
+		sound.play("tap")
+		calling.says_hold(plant)
 		_walk_up_to(plant)
 		return
 	chores.tend(plant, "water")
@@ -1840,7 +1848,7 @@ func _tend(plant: Dictionary) -> void:
 ## A plant that needs nothing is gone to all the same, or a garden full of them would be a place nobody can go.
 func _walk_up_to(plant: Dictionary) -> void:
 	var gap := (Sim.tile_of(plant) - walker.tile).abs()
-	if not is_sure() or person.action != "" or walker.is_walking() or chores.busy() or maxi(gap.x, gap.y) <= 1 or mode != Mode.HOME:
+	if not is_sure() or person.action not in [""] + PersonModel.SITS or chores.busy() or maxi(gap.x, gap.y) <= 1 or mode != Mode.HOME:
 		return
 	sound.play("step")
 	walker.go([Sim.tile_of(plant)] as Array[Vector2i], true)
@@ -1941,9 +1949,8 @@ func _touch_thing(thing: Dictionary) -> void:
 	home.pop(uid, 0.10, false)
 	hands.touched(thing.id)
 	if not thing.has("stage") and uses.touch(thing, hands.finger):
-		stages.touched(thing)
 		return
-	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, dig it up.
+	hands.keep_warm(uid)  # It has nothing to do for them, so what can be done with it is laid out: turn it, put it away.
 	var lines := []
 	var day := Time.get_date_dict_from_unix_time(int(thing.get("placed_utc", thing.get("planted_utc", 0)) + GameClock.zone()))
 	var date := "%d %s" % [day.day, ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][day.month]]

@@ -1178,6 +1178,8 @@ func shelf() -> Array:
 		out.append(["book", "Crabs"])
 	if not Wildlife.met(game.sim).is_empty():
 		out.append(["animals", "Animals"])
+	if game.sim.seen("made"):  # What each plant is good for, also one that hasn't been picked.
+		out.append(["plants", "Plants"])
 	if not Tides.met(game.sim).is_empty():
 		out.append(["tides", "The tide"])
 	if not Kitchen.known(game.sim).is_empty():
@@ -1200,18 +1202,18 @@ func open_shelf(id := "") -> void:
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()
 		"recipes": game.cooking.open_page()
-		"glazes": _open_glazes()
+		"glazes": _open_page(GlazePage.new(game.crabs, game.hud._safe), id)
+		"plants": _open_page(PlantBook.new(game.crabs, game.hud._safe), id)
 		"guests": game.together.guests.open_page()
 		_: game.crabs.open_book()
 
 
-func _open_glazes() -> void:
+func _open_page(page: CrabBook, id: String) -> void:
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
-	var page := GlazePage.new(game.crabs, game.hud._safe)
 	game.crabs.book = page
 	game.hud.show_page(page)
-	page.stand_among(shelf(), "glazes")
+	page.stand_among(shelf(), id)
 
 
 func _back_page() -> void:

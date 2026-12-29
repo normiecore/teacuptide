@@ -153,7 +153,7 @@ func case_a_card_fills_up_as_they_go() -> void:
 	sim.state.colours = []
 	sim.state.steps_seen = sim.state.steps_seen.filter(func(t: String) -> bool: return t not in ["fire_lit", "cooked", "tokens"])
 	Links.of(sim).found = {}
-	check(UsesOf.signs(sim, "taro").is_empty() and main.arrange.has_uses(thing("taro")), "nothing they haven't found out is told, and there is a card all the same")
+	check(UsesOf.signs(sim, "taro").is_empty(), "nothing they haven't found out is told")
 	main.cards.open("taro")
 	await wait(0.6)
 	check(main.hud._sheet.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text in [main.words.signs.young, main.words.signs.none]), "which says when there will be more")
@@ -165,16 +165,19 @@ func case_a_card_fills_up_as_they_go() -> void:
 	check(UsesOf.signs(sim, "taro").map(func(s: Array) -> String: return s[0]) == ["cook", "colour"], "then what they know")
 	Links.of(sim).found.shade = T0
 	check(["shade", "seed:taro"] in UsesOf.signs(sim, "lilly_pilly"), "a tree's shade, once it has been seen")
-	main.arrange.clear()
-	main.hands.keep_warm(int(thing("taro").uid))  # As a touch on it does.
-	var button := func() -> Array: return main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "uses" and t.at != Vector2.INF and t.age > 0.5)
-	await until(func() -> bool: return not button.call().is_empty(), "there is a button for it", 8.0)
-	await tap_at(button.call()[0].at)
+	main.satchel.open_shelf("plants")
 	await wait(0.6)
-	check(main.hud.is_open(), "its button opens the card")
+	var cells: Array = main.crabs.book.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return b.has_meta("plant"))
+	check(cells.map(func(b: Node) -> String: return b.get_meta("plant")).slice(0, 2).has("taro"), "what grows here is in the book of plants, picked or not")
+	cells.filter(func(b: Node) -> bool: return b.get_meta("plant") == "taro")[0].pressed.emit()
+	await wait(0.6)
+	check(main.hud.is_open() and main.crabs.book == null, "a touch there opens its card")
 	var shown: Array = main.hud._sheet.find_children("*", "VBoxContainer", true, false).filter(func(c: Node) -> bool: return c.has_meta("use")).map(func(c: Node) -> String: return c.get_meta("use"))
 	check(shown == ["cook", "colour"], "with a picture for each: %s" % [shown])
-	main.hud.close()
+	main.cards._back()
+	await wait(0.4)
+	check(main.crabs.book is PlantBook, "and Back is the book")
+	main.crabs.close_book()
 
 
 func case_every_plant_picked_has_something_to_tell() -> void:

@@ -8,7 +8,8 @@ const WARM := 8.0  ## Seconds a touch or a drop is remembered. Its tokens go soo
 const NUDGE := 2.6  ## Tiles. How far something long may move over to have room side on.
 const RUN := 1.0  ## Seconds more, without moving, after which a piece of fence brings the whole run.
 const STILL := 12.0  ## Points a finger may move in that time.
-const STAYED := 24.0  ## Points within which something held in the tray is let go where it lay.
+const STAYED := 24.0  ## Points within which something held is let go where it was, in the tray or in the garden. A finger trembles a little.
+const LITTLE := 0.3  ## How high a thing comes off the ground under a finger that is still, in metres. Carried, it hangs higher.
 const EDGE := 44.0  ## Points from a side of the screen within which the view slides that way while something is carried.
 const SLIDE := 430.0  ## How fast it slides at the very edge, in points a second.
 const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small_pond": "stone", "burrow_box": "wood", "shell_chime": "wood", "arbour": "wood",
@@ -226,7 +227,7 @@ func step(dt: float) -> void:
 			elif not thing.is_empty():
 				game.forget_tap()
 				game.chores.finish_now(int(thing.uid))
-				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid)}, game.home.things[int(thing.uid)])
+				lift({"id": thing.id, "how": "move", "thing": thing, "plant": thing.has("stage"), "turn": int(thing.get("turn", 0)), "uid": int(thing.uid), "by_hold": true}, game.home.things[int(thing.uid)])
 	if busy():
 		_carry(dt)
 		if carrying.has("by_itself"):
@@ -544,7 +545,7 @@ func _carry(dt: float) -> void:
 	elif best != null:
 		rest = game.home.thing_middle(job.id, best, job.turn, job.plant).lerp(hang, 0.45) if aloft == null else game.home.soil_at(best)
 	_swing(job, rest, dt)
-	node.position = job.at + Vector3(0, (0.04 if job.on_wall else 0.85) * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
+	node.position = job.at + Vector3(0, (0.04 if job.on_wall else lerpf(LITTLE, 0.85, smoothstep(STAYED, STAYED * 2.0, job.moved)) if job.has("by_hold") else 0.85) * job.up + 0.03 * sin(Time.get_ticks_msec() * 0.003), 0)
 	var yaw := node.rotation.y if job.plant else lerp_angle(node.rotation.y, -job.turn * PI * 0.5, 1.0 - exp(-dt * 12.0))
 	node.rotation = Vector3(job.swing.x, yaw, job.swing.z)
 	if job.up > 0.9:
@@ -750,6 +751,9 @@ func let_go() -> void:
 		lay_down()
 		game.satchel.come_back(job.tray)
 		return
+	if job.has("by_hold") and job.moved <= STAYED and int(job.turn) == int(job.thing.get("turn", 0)):
+		_settle(job)
+		return
 	if job.has("tray"):
 		game.satchel.used(job.tray.thing)
 	if job.how in SMALL:
@@ -795,8 +799,25 @@ func let_go() -> void:
 		_warm_for = 0.0
 		game.arrange.something_new()
 		game.satchel.planted(job.how, thing)
+	elif job.has("by_hold"):
+		game.arrange.dropped(thing)
 	if House.is_up(job.tile):
 		game.kin.set_down_upstairs(thing)
+
+
+## It was held and never carried anywhere: back on its own spot, and what can be done with it comes up beside it.
+func _settle(job: Dictionary) -> void:
+	_release(job)
+	for rider: Dictionary in job.riders:
+		rider.from = rider.node.position
+	var from: Transform3D = job.node.transform
+	game.home.refresh()
+	_drop(job.thing, from, job.riders)
+	if game.arrange.held(job.thing):
+		if job.plant:
+			game._call(job.thing)
+	elif job.plant and game.mode == game.Mode.HOME:  # Nothing to choose from, so it was a slow touch.
+		game._tend(job.thing)
 
 
 ## Grass over boards. They stay where they are, and so does whatever stands on them.

@@ -224,7 +224,7 @@ func case_a_token_under_a_finger_when_the_phone_is_put_away() -> void:
 	await put_away()
 	check(main.arrange._held.is_empty(), "it is not any more")
 	await wait(10.0)
-	check(main.arrange._out == 0.0, "the tokens go as they always do")
+	check(main.arrange._out > 0.9, "opened by a hold, the tokens are still there")
 	await lift(thing("table"))
 	await let_go()
 	var turn := int(thing("table").turn)

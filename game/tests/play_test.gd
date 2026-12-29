@@ -1088,6 +1088,16 @@ func tap_at(at: Vector2) -> void:
 	await process_frame
 
 
+## A finger rests on something, trembles a little, and lets go where it was. Its buttons come up.
+func hold_at(at: Vector2) -> void:
+	touch(at, true)
+	await wait(Hands.HOLD + 0.2)
+	slide_to(at + Vector2(7, 5), at)
+	await wait(0.1)
+	touch(at + Vector2(7, 5), false)
+	await process_frame
+
+
 func slide_to(at: Vector2, from: Vector2, finger := 0) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = finger + 5  # Safari does not number touches from 0.
