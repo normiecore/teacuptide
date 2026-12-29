@@ -139,6 +139,11 @@ func a_cup() -> void:
 
 
 func down_there() -> void:
+	var crab: Dictionary = phones.ann.sim.state.crab
+	crab.place = "long_sand"
+	crab.next_place = ""
+	phones.ann.sim.dirty = true
+	await wait(6.0)
 	for who: String in ["ann", "ben"]:
 		Fishing.take_along(phones[who].sim)
 	phones.ann.main.ashore.go_down()
@@ -157,12 +162,10 @@ func side_by_side() -> void:
 		quiet_down(who)
 		main.walker.enter(palm[who].STAND, main.shore.at, main.shore.can_walk)
 		var trunk: Vector3 = main.shore.global_transform * (palm[who].FOOT + palm[who].trunk(0.4))
-		palm[who].tap_ashore(main.view.unproject_position(trunk), Vector3.ZERO, Vector3.DOWN)
-		if not palm[who].on:
-			await wait(1.0)
-		if not palm[who].on:
-			main.walker.enter(palm[who].STAND, main.shore.at, main.shore.can_walk)
-			palm[who].start()
+		check(main.shore == palm[who].beach and palm[who].may_begin(main.shore), who + " can go up")
+		main.view.turn = 0.25
+		await wait(1.5)
+		check(palm[who].tap_ashore(main.view.unproject_position(trunk), Vector3.ZERO, Vector3.DOWN), who + " touches the trunk")
 		await until(func() -> bool: return palm[who].stage == palm[who].THERE, who + " is up there")
 		await wait(1.0)
 	check(palm.ann._second != palm.ben._second, "each has a place of their own")

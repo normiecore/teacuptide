@@ -7,7 +7,7 @@ const PLACE := "long_sand"
 const FOOT := Vector3(7.55, 0.25, 4.35)  ## As world/dress/long_sand.gd puts it down.
 const CROWN := Vector3(1.95, 5.1, 1.5)
 const TRUNK := [Vector3(0, -0.05, 0), Vector3(0.13, 0.26, 0.02), Vector3(0.80, 1.15, 0.08), Vector3(1.35, 2.15, 0.12), Vector3(1.58, 3.0, 0.12)]  ## The middle of "palm_lean", as tools/kiln/sculpts/trees.py makes it.
-const APART := Vector3(0.20, 0.0, -0.44)  ## From one who sits there to the other.
+const APART := Vector3(0.62, -0.03, 0.21)  ## From one who sits there to the other, as wide as they look from behind.
 const STAND := Vector2i(14, 12)
 const BACK_AT := Vector2i(13, 13)
 const LANDS := Vector3(11.6, -0.15, 8.6)
@@ -153,7 +153,7 @@ func step(dt: float) -> void:
 				_t = 0.0
 				person.action = "sit"
 				sound("creak", 0.4, 0.8)
-				look_from = {"at": func() -> Vector3: return beach.global_transform * (_seat() + Vector3(0.6, 0.9, 1.6)), "yaw": 2.80, "pitch": 0.20, "distance": 8.0, "fov": 62.0, "lift": 0.0}
+				look_from = {"at": func() -> Vector3: return beach.global_transform * (_seat() - (APART * 0.7 if _second else Vector3.ZERO) + Vector3(0.6, 0.9, 1.6)), "yaw": 2.80, "pitch": 0.20, "distance": 8.0, "fov": 62.0, "lift": 0.0}
 		THERE:
 			person.position = _seat() + Vector3(0, 0.03 * sin(_t * 1.1), 0)
 			person.rotation.y = 0.35
