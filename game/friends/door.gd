@@ -30,6 +30,7 @@ signal heard(from: String, text: String)
 signal asked_over  ## An invite was accepted, in the game or from outside it.
 signal trouble(what: String)
 signal knocked(id: String, name: String)  ## Somebody is waiting to be let in.
+signal unanswered(why: String)  ## A call from my radio isn't taken.
 
 var apple: Node
 var gate := Gate.new()
@@ -106,6 +107,12 @@ func quietly(host: bool, secret: String) -> void:
 		_start("host" if host else "visit")
 
 
+## The same for a call to one friend, which shows them that it is one.
+func call_quietly(secret: String, my_code: String) -> void:
+	quietly(false, secret)
+	gate.radio = my_code
+
+
 static func who_for(host: bool, secret: String) -> String:
 	return ("host " if host else "guest ") + secret
 
@@ -119,6 +126,11 @@ func stop_quietly() -> void:
 	_stop_searching()
 	apple.ask("leave")
 	gate.left()
+
+
+## Whether Apple has said who plays here, and so whether they may write.
+func may_know() -> bool:
+	return _signed_in
 
 
 ## Whether the last words of a visit are still on their way.
@@ -265,6 +277,8 @@ func _cut() -> void:
 func _refused(why: String) -> void:
 	if why == "not_found" and code != "":
 		_look_later()
+	elif gate.radio != "":
+		unanswered.emit(why)
 	elif quiet_for != "":
 		_look_later()
 		_look_in = REST

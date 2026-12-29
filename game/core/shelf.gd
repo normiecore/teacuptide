@@ -18,7 +18,7 @@ const FLAT := ["table", "long_table", "low_table"]  ## Seen from above, with not
 const POTS_ON := FLAT + ["narrow_cabinet", "one_wall_shelf", "three_wall_shelf", "keepsake_shelf", "low_shelf", "tall_shelf", "wide_shelf", "cabinet", "hung_keepsake_shelf", CHEST]
 const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", "clay_cup", "clay_jug", "clay_jar", "clay_teapot", Bouquets.ID]  ## What stands on a shelf, and a bouquet with it. A great jar, a fountain and tiles don't.
 const FINDS := ["washed_bottle", "washed_jar", "washed_tin", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab",
-	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
+	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "washed_radio"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
 
 const LATER := ["glass_garden", "soap", "tune_box", "tea_box"]  ## Made from something else, and stood there the same way.
 

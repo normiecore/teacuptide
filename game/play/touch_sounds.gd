@@ -19,7 +19,7 @@ const TOUCHED := {
 	"sail_boat": ["creak", 0.8, 0.7],
 	# From the sea.
 	"washed_bottle": ["clink", 0.95, 0.5], "washed_jar": ["jar", 1.1, 0.4], "washed_tin": ["lid", 1.2, 0.5], "diver_helmet": ["lid", 0.7, 0.6], "copper_kettle": ["lid", 1.0, 0.5], "ship_lamp": ["lid", 0.9, 0.4],
-	"clockwork_crab": ["tap", 1.3, 0.5], "diver_boots": ["place", 0.8, 0.5], "sea_globe": ["clink", 1.1, 0.4], "musical_box": ["lid", 1.3, 0.4], "weather_glass": ["clink", 0.8, 0.4], "concertina": ["cloth", 0.8, 0.5], "ship_compass": ["clink", 1.2, 0.3],
+	"clockwork_crab": ["tap", 1.3, 0.5], "diver_boots": ["place", 0.8, 0.5], "sea_globe": ["clink", 1.1, 0.4], "musical_box": ["lid", 1.3, 0.4], "weather_glass": ["clink", 0.8, 0.4], "concertina": ["cloth", 0.8, 0.5], "ship_compass": ["clink", 1.2, 0.3], "washed_radio": ["tap", 1.1, 0.4],
 	# Baskets and what is woven.
 	"sewing_basket": ["basket", 1.0, 0.6], "knitting_basket": ["basket", 0.94, 0.6], "peg_basket": ["basket", 1.1, 0.6], "reed_nest": ["basket", 0.85, 0.6],
 	"loom": ["weave", 1.0, 0.8], "fruit_garland": ["rustle", 1.15, 0.8],

@@ -390,7 +390,7 @@ func step(dt: float) -> void:
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	game._called = {}
-	if game.together.hosting() and (game.together.sewing.pick_dye(at) or game.together.tap(at)):
+	if game.together.radio.pages.tap(at) or game.together.hosting() and (game.together.sewing.pick_dye(at) or game.together.tap(at)):
 		return
 	if game.arrange.tapped(at) or game.stories.tap_sock(at):
 		return

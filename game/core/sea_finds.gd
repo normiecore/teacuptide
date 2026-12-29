@@ -19,6 +19,7 @@ extends RefCounted
 ## One that belongs to somebody is carried to them like anything else that was lost: from the moment it is whole it is one of
 ## core/favours.gd, which knows whether it is on its way or has been given back.
 
+const RADIO := "washed_radio"  ## For writing to friends: friends/radio.gd. It is next as soon as somebody has a friend.
 const PART := "sea_finds"  ## Its turn in core/unfold.gd.
 const BENCH := "workbench"  ## Where they are cleaned and mended.
 const GUIDED := 2  ## So many are led to step by step. After that somebody knows, and they only lie there.
@@ -98,7 +99,7 @@ static func in_arms(sim: Sim) -> bool:
 ## The sea brings the next one when it is time.
 static func step(sim: Sim, now: float) -> void:
 	var it := of(sim)
-	if it.lump != null or not is_open(sim) or it.last_utc != null and now - float(it.last_utc) < (SOON if whole(sim) < FIRST else LATER):
+	if it.lump != null or not is_open(sim) or it.last_utc != null and now - float(it.last_utc) < (SOON if whole(sim) < FIRST or wants_radio(sim) else LATER):
 		return
 	var id := next(sim, now)
 	it.lump = {"id": id, "n": int(it.made.get(id, {}).get("n", 0)), "in": "sea", "rubbed": "0".repeat(ACROSS * DOWN), "look": {}}
@@ -107,6 +108,8 @@ static func step(sim: Sim, now: float) -> void:
 
 ## Which comes next. Everyday ones take turns.
 static func next(sim: Sim, now: float) -> String:
+	if wants_radio(sim):
+		return RADIO
 	var it := of(sim)
 	var special := next_special(sim)
 	if special != "" and whole(sim) > 0 and (it.special_utc == null or now - float(it.special_utc) >= SPECIAL):
@@ -119,10 +122,14 @@ static func next(sim: Sim, now: float) -> String:
 	return usual[0]
 
 
+static func wants_radio(sim: Sim) -> bool:
+	return whole(sim) > 0 and Visits.on() and all().has(RADIO) and not of(sim).made.has(RADIO) and lump(sim).get("id") != RADIO and not Visits.friends(sim).is_empty()
+
+
 ## The special find that comes after those there have been, or "" when all have.
 static func next_special(sim: Sim) -> String:
 	for id: String in all():
-		if all()[id].kind != "everyday" and (not is_big(id) or whole(sim) >= BIG_AT) and not of(sim).made.has(id) and lump(sim).get("id") != id and not (is_owned(id) and not carried(sim).is_empty()) and _has_key(sim, id) and Deeds.met(sim, all()[id].get("after", [])):
+		if all()[id].kind != "everyday" and id != RADIO and (not is_big(id) or whole(sim) >= BIG_AT) and not of(sim).made.has(id) and lump(sim).get("id") != id and not (is_owned(id) and not carried(sim).is_empty()) and _has_key(sim, id) and Deeds.met(sim, all()[id].get("after", [])):
 			return id
 	return ""
 
@@ -293,6 +300,18 @@ static func mend_it(sim: Sim, now: float) -> Dictionary:
 	state.lump = null
 	sim.dirty = true
 	return thing
+
+
+## One that nobody has to clean or mend, into the satchel. What each part is of is the plainest there is.
+static func bring_whole(sim: Sim, id: String, now: float) -> void:
+	var look := {}
+	for p: Dictionary in parts(id):
+		look[p.part] = p.of.keys()[-1]
+	sim.state.bag.stored_items.append({"id": id, "from_place": sim.state.crab.place, "skin": null, "look": look})
+	of(sim).made[id] = {"n": 1, "t": now}
+	if lump(sim).get("id") == id:
+		of(sim).lump = null
+	sim.dirty = true
 
 
 # --- Somebody's -------------------------------------------------------------------------------------------------------

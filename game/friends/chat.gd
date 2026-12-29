@@ -75,7 +75,7 @@ static func _mark(id: String) -> String:
 
 
 func is_unread(id: String) -> bool:
-	return _unread.has(_mark(id)) or _mark(id) in Friends._list(game.sim.state.friends.get("unread"))
+	return is_same(visit.radio.pal_of(id).get("mute"), true) or _unread.has(_mark(id)) or _mark(id) in Friends._list(game.sim.state.friends.get("unread"))
 
 
 func set_unread(id: String, yes: bool) -> void:
@@ -85,6 +85,9 @@ func set_unread(id: String, yes: bool) -> void:
 		list = (list + [_mark(id)]).slice(-MOST_UNREAD)
 		_unread[_mark(id)] = true
 	game.sim.state.friends.unread = list
+	var pal := visit.radio.pal_of(id)
+	if not pal.is_empty():  # Nor on the radio.
+		visit.radio.set_mute(pal, yes)
 	game.sim.dirty = true
 	game.save()
 	_tell(id)
@@ -96,6 +99,8 @@ func turn(yes: bool) -> void:
 	game.save()
 	if not yes:
 		draft = ""
+		visit.radio.hang_up()
+	visit.neighbours.soon(Radio.SOON)
 	for id: String in visit.others():
 		_tell(id)
 
@@ -232,16 +237,7 @@ func open() -> void:
 ## lie one touch further.
 func open_line() -> void:
 	var hud: Hud = game.hud
-	_field = LineEdit.new()
-	_field.placeholder_text = words("hint")
-	_field.max_length = FitName.LINE
-	_field.keep_editing_on_text_submit = true
-	_field.custom_minimum_size.y = HIGH
-	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_field.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	_field.add_theme_font_size_override("font_size", mini(Paper.pt(20), 26))
-	_field.add_theme_color_override("font_placeholder_color", Color(Paper.INK, 0.62))
-	_field.text = draft
+	_field = new_field(words("hint"), draft)
 	_field.text_changed.connect(func(t: String) -> void:
 		draft = t
 		_look_again())
@@ -253,6 +249,21 @@ func open_line() -> void:
 	hud._sheet.set_meta("lifts", LIFTS)
 	_field.grab_focus()
 	_field.caret_column = draft.length()
+
+
+## One to write a line in.
+static func new_field(hint: String, begun: String) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = hint
+	field.max_length = FitName.LINE
+	field.keep_editing_on_text_submit = true
+	field.custom_minimum_size.y = HIGH
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
+	field.add_theme_font_size_override("font_size", mini(Paper.pt(20), 26))
+	field.add_theme_color_override("font_placeholder_color", Color(Paper.INK, 0.62))
+	field.text = begun
+	return field
 
 
 ## Things to do in the place of the keyboard, as pictures. It comes back by itself once one is done, with what was begun.
@@ -449,6 +460,10 @@ func open_said() -> void:
 	hud.open_parts([hud._line(words("said_about"), 17, Hud.THREAD), hud.many(rows, 1, 300.0), hud._answer("Close", hud.close, 18)], hud.close)
 
 
+static func mail_about(name: String, text: String) -> void:
+	OS.shell_open("mailto:%s?subject=%s&body=%s" % [Friends._data.report_to, "Something written in the game".uri_encode(), ("%s wrote: %s" % [name, text]).uri_encode()])
+
+
 ## The player writes to us from their own mail, and doesn't read them again unless they choose to.
 func _about_line(l: Dictionary) -> void:
 	var stop := func() -> void:
@@ -456,7 +471,7 @@ func _about_line(l: Dictionary) -> void:
 			set_unread(l.id, true)
 			game.hud.say(words("stopped", {"name": l.name}), 5.0)
 	game.hud.open_choice(words("report", {"name": l.name}), [["Write the email", func() -> void:
-		OS.shell_open("mailto:%s?subject=%s&body=%s" % [Friends._data.report_to, "Something written in the game".uri_encode(), ("%s wrote: %s" % [l.name, l.text]).uri_encode()])
+		mail_about(l.name, l.text)
 		game.hud.close()
 		stop.call()], [words("stop", {"name": l.name}), func() -> void:
 		game.hud.close()
