@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import com.teacuptide.link.AndroidLink;
+import com.teacuptide.link.Lock;
 import java.io.File;
 import java.io.FileOutputStream;
 import org.godotengine.godot.Godot;
@@ -57,9 +58,28 @@ public class Trial extends Activity {
 		super.onNewIntent(intent);
 		String what = intent.getStringExtra("what");
 		if (what == null) return;
+		if (what.equals("many")) {
+			new Thread(this::many).start();
+			return;
+		}
 		String with = intent.getStringExtra("with");
 		with = with == null ? "{}" : new String(android.util.Base64.decode(with, android.util.Base64.DEFAULT));
 		Log.i("LINK", "{\"e\":\"asked\",\"what\":\"" + what + "\",\"can\":" + link.ask(what, with.replace("HERE", getFilesDir().getPath())) + "}");
+	}
+
+	/** A lock that fails once in some hundreds wouldn't show in a few tries. */
+	private void many() {
+		int wrong = 0, tried = 0;
+		for (; tried < 2000; tried++) {
+			String[] pair = Lock.newLock();
+			String text = "K7QF2MWT" + tried;
+			String locked = pair == null ? null : Lock.lock(pair[1], text);
+			if (locked == null || !text.equals(Lock.unlock(pair[0], locked))) {
+				wrong++;
+				Log.i("LINK", "{\"e\":\"wrong\",\"open\":\"" + (pair == null ? "" : pair[0]) + "\",\"locked\":\"" + locked + "\"}");
+			}
+		}
+		Log.i("LINK", "{\"e\":\"many\",\"tried\":" + tried + ",\"wrong\":" + wrong + "}");
 	}
 
 	@Override

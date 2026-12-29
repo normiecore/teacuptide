@@ -43,14 +43,14 @@ def things():
     return out
 
 
-def said(e, within=15):
-    """The newest thing of this kind that has happened since the log was wiped, or {}."""
+def said(e, within=15, of=None):
+    """The newest thing of this kind that has happened since the log was wiped, or {}. `of` is the id it must have."""
     until = time.time() + within
     while True:
         for line in reversed(adb("logcat", "-d", "-v", "raw", "-s", "LINK:I").splitlines()):
             if line.startswith("{"):
                 event = json.loads(line)
-                if event["e"] == e:
+                if event["e"] == e and of in (None, event.get("id")):
                     return event
         if time.time() > until:
             return {}
@@ -60,7 +60,7 @@ def said(e, within=15):
 def ask(what, with_=None, e="asked", within=15):
     adb("logcat", "-c", check=False)
     adb("shell", "am", "start", "-n", f"{APP}/.Trial", "--es", "what", what, "--es", "with", base64.b64encode(json.dumps(with_ or {}).encode()).decode())
-    return said(e, within) if e else {}
+    return said(e, within, (with_ or {}).get("id")) if e else {}
 
 
 def touch(word, within=20, further=False):
@@ -69,7 +69,7 @@ def touch(word, within=20, further=False):
     while time.time() < until:
         now = next(((x, y) for text, x, y in things() if text.lower() == word.lower()), None)
         if now and now == before:
-            adb("shell", "input", "tap", str(now[0]), str(now[1]))
+            adb("shell", "input", "swipe", *map(str, now + now), "90")  # As long as a finger rests. A tap of no length can be missed.
             return True
         before = now
         if further and not now:
@@ -113,6 +113,8 @@ def main():
     opened = ask("unlock", {"id": "c", "open": pair["open"], "text": locked.get("text")}, "crafted")
     check(opened.get("text") == "Zoë / 雨" and opened.get("id") == "c", "locked and opened", opened)
     check(ask("unlock", {"id": "d", "open": pair["shut"], "text": locked.get("text")}, "crafted").get("ok") is False, "and not with the wrong half")
+    many = ask("many", {}, "many", 60)
+    check(many.get("wrong") == 0 and many.get("tried") == 2000, "2000 more, one after another, inside an app", many)
     for what in ["start", "code", "publish", "bells_look", "invite", "nonsense"]:
         check(ask(what).get("can") is False, f"{what} isn't something this phone does by itself")
 
@@ -140,6 +142,7 @@ def main():
     check(touch("Caught it", within=40, further=True), "the share sheet shows apps")
     if api < 29:
         touch("Just once", within=3)
+    again("Caught it", "caught")
     check(said("caught").get("size", 0) > 10 and said("caught").get("type") == "image/png", "the other app gets the picture", said("caught", 0))
     check(said("shared").get("done") is True and said("shared")["to"] == APP, "and the game hears where it went", said("shared", 0))
     ask("share", {"text": "Come and see my home"}, "")

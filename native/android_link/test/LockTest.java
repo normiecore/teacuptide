@@ -40,11 +40,11 @@ public class LockTest {
 		check(Lock.lock("BA" + new String(zeros, 0, 85) + "=", key) == null, "a point that isn't on the curve is refused");
 
 		wrong = 0;
-		for (int i = 0; i < 600; i++) {  // One number in 256 begins with a zero, which Java leaves out.
+		for (int i = 0; i < 3000; i++) {  // One number in 256 begins with a zero, which Java leaves out.
 			String[] pair = Lock.newLock();
 			if (!key.equals(Lock.unlock(pair[0], Lock.lock(pair[1], key)))) wrong++;
 		}
-		check(wrong == 0, "600 pairs all work");
+		check(wrong == 0, "3000 pairs all work");
 
 		StringBuilder longer = new StringBuilder();
 		wrong = 0;
