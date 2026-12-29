@@ -32,7 +32,7 @@ const CROWDED := 6  ## With more than this in the satchel, and more than one kin
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", "who" for who something is given to (play/give_to.gd), or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", "who" for who something is given to and "food" for what somebody is given (play/give_to.gd), "place" and "ground" for a square that was held (play/hold_ground.gd), or "home:" and a set of furniture.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var _row := {}  ## What was planted last, and which way the row goes: {id, tile, way}. It ends when the tray is laid out for something else.
 var pocket := ""  ## Which kind of thing to make is laid out.
@@ -131,6 +131,7 @@ func open(what_for := "", show := "") -> void:
 		lose_finger()
 		_touching = true
 		_moved = true
+	game.holding.forget()
 	mode = what_for
 	_sought = show
 	only = ""
@@ -224,6 +225,8 @@ func _lay_out() -> void:
 			Bringing.MODE: game.neighbours.bringing.fill(cloth)
 			"field": game.field.fill(cloth)
 			GiveTo.MODE: giving.fill(cloth)
+			GiveTo.FOOD: giving.fill_food(cloth)
+			HoldGround.PLACE, HoldGround.GROUND: game.holding.fill(mode, cloth)
 			"making": _fill_pocket(cloth)
 			_: game.furniture.fill(mode, cloth)
 		_count_what_it_takes(cloth)
@@ -1409,6 +1412,9 @@ func _touch(event: InputEvent) -> void:
 		cloth.glide = 0.0
 		_flick = 0.0
 		_pull = cloth.at_point(event.position)
+		var next := _next_seed() if event.position.y < cloth.position.y else {}
+		if not next.is_empty():
+			game.holding.press_next(event.position, next.kind, next.id)
 		_on_act = cloth.act_has(event.position)
 		cloth.act_held = _on_act
 		_on_more = cloth.more_at(event.position) if not _on_act else ""
@@ -1433,6 +1439,7 @@ func _touch(event: InputEvent) -> void:
 		_slid_at = game.time()
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
+			game.holding.unpress()
 			cloth.page_held = -1
 			cloth.chips.held = -1
 			cloth.brew.held = -1
@@ -1607,7 +1614,25 @@ func _hold_nothing() -> void:
 	cloth.touched = false
 
 
+## The seed or dug up plant that is chosen, or {}.
+func _next_seed() -> Dictionary:
+	if mode != "":
+		return {}
+	for t: Dictionary in game.hud.cloth.things:
+		if _key(t) == _chosen and t.kind in ["seed", "potted"]:
+			return t
+	return {}
+
+
+## A hold has done what this finger was for. Letting go does nothing more.
+func spend_finger() -> void:
+	_moved = true
+	_spent = true
+	_pull = -1
+
+
 func _let_go() -> void:
+	game.holding.unpress()
 	_on_act = false
 	_on_more = ""
 	_on_brew = -1
@@ -1651,6 +1676,8 @@ func _choose(thing: Dictionary, index: int) -> void:
 		Bringing.MODE: game.neighbours.bringing.act(thing)
 		"field": game.field.act(thing)
 		GiveTo.MODE: giving.act(thing)
+		GiveTo.FOOD: giving.act_food(thing)
+		HoldGround.PLACE, HoldGround.GROUND: game.holding.act(mode, thing)
 		_: game.furniture.act(mode, thing)
 
 

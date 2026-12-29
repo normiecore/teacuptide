@@ -3,6 +3,7 @@ extends "res://tests/faults.gd"
 ## with no signal, a slow one or a spoilt answer just goes on playing.
 ##   scripts/test.py faults_newer
 
+const Page := preload("res://tests/pretend_page.gd")
 const TEAM := '{"team": "20261230.915", "friends": ["20261224.1915", "20261228.30"], "store": "1.1.0"}'
 
 var opened: Array[String] = []
@@ -11,31 +12,6 @@ var opened: Array[String] = []
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
-
-
-## `page` answers what is asked of it with `answer`, or never when that is empty.
-class Page extends Node:
-	var server := TCPServer.new()
-	var answer := ""
-	var asked := 0
-	var _callers: Array[StreamPeerTCP] = []
-
-	func _init(says: String) -> void:
-		answer = says
-		server.listen(0, "127.0.0.1")
-
-	func at() -> String:
-		return "http://127.0.0.1:%d/newest.json" % server.get_local_port()
-
-	func _process(_dt: float) -> void:
-		if server.is_connection_available():
-			_callers.append(server.take_connection())
-			asked += 1
-		for caller in _callers:
-			caller.poll()
-			if answer != "" and caller.get_status() == StreamPeerTCP.STATUS_CONNECTED and caller.get_available_bytes() > 0:
-				caller.get_data(caller.get_available_bytes())
-				caller.put_data(("HTTP/1.1 200 OK\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s" % [answer.to_utf8_buffer().size(), answer]).to_utf8_buffer())
 
 
 func _fresh(build := "20261227.243", testing := true) -> void:

@@ -1021,6 +1021,8 @@ func _stroked(one: Critters.One) -> void:
 			_send(one, "sip", any)
 	else:
 		_tell(say("stroke", c), 4.0)
+	if c.met:
+		game.arrange.beside_somebody(one.node, "kin:%d" % int(c.uid), "animal:%d" % int(c.uid))
 
 
 ## Something it had asked for.
@@ -1038,6 +1040,7 @@ func touch_settled(creature: String) -> bool:
 	var first: bool = not c.done
 	Kin.be_kind(game.sim, c, "stroke")
 	_glad(creature)
+	game.arrange.beside_somebody(_home.animals[creature], "kin:%d" % int(c.uid), "animal:%d" % int(c.uid))
 	if c.name == "":
 		return false
 	if not first:
@@ -1067,6 +1070,16 @@ func who_at(points: Array) -> Dictionary:
 			if not c.is_empty() and _home.animals[id].visible and game.screen_gap(_home.animal_middle(id), where) < 42.0:
 				return c
 	return {}
+
+
+## How far the one that something was let go over is from it, or INF.
+func gap_to(at: Vector2, finger: Vector2) -> float:
+	var c := {} if _is_elsewhere() else who_at([at, finger])
+	if c.is_empty():
+		return INF
+	var one := _one_of(int(c.uid))
+	var middle: Vector3 = one.middle() if one != null else _home.animal_middle(c.creature)
+	return minf(game.screen_gap(middle, at), game.screen_gap(middle, finger))
 
 
 ## Something picked was let go over one of them. Returns whether it was meant for it.
