@@ -25,7 +25,7 @@ func build() -> void:
 
 
 ## Whoever sits in here, for play/islanders.gd, or null.
-func person(who: String) -> PersonModel:
+func somebody(who: String) -> Node3D:
 	return _people.get(who) if on and is_instance_valid(_people.get(who)) else null
 
 
@@ -217,9 +217,9 @@ func _go_and_talk(who: String) -> void:
 	game.sound.play("step")
 	var run := _run
 	game.walker.go([LodgingModels.BESIDE[who]] as Array[Vector2i], false, func() -> void:
-		if run != _run or not on or person(who) == null:
+		if run != _run or not on or somebody(who) == null:
 			return
-		var p := person(who)
+		var p := somebody(who)
 		var way: Vector3 = p.position - game.person.position
 		game.person.rotation.y = atan2(way.x, way.z)
 		_with = who

@@ -365,12 +365,31 @@
   "map": {"at": "You are here: {place}", "walk": "{crab} is walking", "new": "Go to a new beach", "later": "{crab} is still walking. You can go once it stops.", "open": "Map"}, "set_off": "Set off",
   "look_first": "Have a look first"
  },
+ "own_cards": {
+  "tabs": {"paper": "Paper", "words": "Words", "stickers": "Stickers", "draw": "Draw"},
+  "papers": {"instant": "White", "full": "No edge", "kraft": "Brown", "plain": "Cream", "waves": "Waves", "rope": "Rope", "shells": "Shells", "stars": "Stars", "ferns": "Ferns", "ice": "Ice"},
+  "kinds": {"all": "All", "shapes": "Shapes", "made": "Made", "grown": "Grown", "found": "Found", "met": "Met"},
+  "hints": {"paper": "", "words": "Touch words on the card to change them.", "stickers": "Touch one to put it on the card.", "held": "Drag to move it. The arrow turns and sizes it.", "draw": "", "turn": "Drag across the crab to turn it."},
+  "write": "Write something",
+  "then_now": "Then and now",
+  "rub": "Rub out",
+  "undo": "Undo",
+  "keep": "Keep",
+  "send": "Send or save",
+  "back": "Back",
+  "close": "Close",
+  "kept": "It's in Pictures, under Cards.",
+  "kept_frame": "It's in Pictures, under Cards. It can go in a picture frame at home, too.",
+  "full": "The card is full. Take something off first.",
+  "full_lines": "The card is full of lines. Rub one out first."
+ },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
   "frame": "Drag to turn, pinch to come closer or go further back.",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
   "no_room": "This phone has no room left for the picture.",
-  "tab_all": "All", "tab_friends": "With friends",
+  "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",
+  "change": "Change it",
   "none": "No pictures yet.",
   "none_friends": "None yet. Take one while a friend is here, or at a friend's home. Everybody in the picture gets a copy.",
   "day_with": "{day}, with {who}",
@@ -385,10 +404,7 @@
   "shore": ["Wish you were here", "Out for a walk", "{crab} is waiting for me", "Look what the tide left", "All quiet here"],
   "crab": ["Look who I found", "Hello from a small crab", "Not for eating", "It came out to say hello"],
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
-  "taken": "Pick an edge. Touch the words to change them. Send or save it to keep the card.",
-  "then_now": "As we found it, and as it is. Touch the picture for only today.",
-  "turn": "Drag to turn it. Touch the words to change them.",
-  "fresh": {"ferns": "A new edge: ferns, from the Green Pool.", "ice": "A new edge: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
+  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
   "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
@@ -606,10 +622,20 @@
  },
  "ways": {
   "hill": "A red door, and it's shut. It's somebody's back door. The way in is on Grass Shoulder, and once they know you they may open this one too.",
-  "rope": "A rope goes up through the trees and over the hill. Whatever runs on it is somewhere else.",
-  "rope_away": "The basket is at the other end, by the Green Pool. Somebody there would have to pull.",
-  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post and waits for you."],
+  "rope": "A rope goes up through the trees and over the hill. There's nothing hanging on it.",
+  "rope_away": "The basket is at the other end. Get in at the Green Pool.",
+  "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post. There's room to sit."],
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
+ },
+ "kayak": {
+  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "over": "Over to the Middle",
+  "off": "Push off", "off_all": "Push off together", "load": "Take the clay and stones", "steer": "Hold left or right to steer",
+  "again": "Go up again", "down": "Go back down", "stop": "Get out", "out": "Climb out",
+  "first": "Two kayaks. The river runs all the way down to the Green Pool.",
+  "low": "The Green Pool is nearly empty. It has to be full before you can go over the waterfall.",
+  "through": "Water in both ears.",
+  "loaded": "Two lumps of clay and three round stones, down by your feet.",
+  "got_driftwood": "Two bits of driftwood, fished out in passing.", "got_reeds": "Two reeds, off the water.", "got_fibre": "Two bits of long grass, off the water."
  },
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
@@ -919,7 +945,21 @@
   "take": "Take it home",
   "leave": "Leave it here for now",
   "got": "Ferry bucket",
-  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well."
+  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well.",
+  "waits": {
+   "first": ["You'd never know from the sand.", ": He looks for somewhere to sit. There's rope on the crate.", "It would do very nicely for waiting in. It's only short of a seat."],
+   "back": ["I've had another look round. It's still standing room only."],
+   "stands": ["I'll stand. The cases are outside, or I'd offer you one."],
+   "sits": [": He leaves room at the other end.", "You can see right up from here. What's at the top?"],
+   "content": ["I might stop a while. I've got a sandwich in the hat."],
+   "looks": "%s looks in. Bartle moves up.",
+   "after": "There are crumbs on the bench.",
+   "make": "Make a bench: {cost}",
+   "put": "Put your bench in here",
+   "move": "Move the bench",
+   "short": "You haven't enough wood with you. There's some on the beach.",
+   "short_or": "A bench takes {cost}, or {or}. There's wood on the beach."
+  }
  },
  "bath": {
   "first": "A bath house. Somebody has left the big one warm. There's a tap over the small one.",

@@ -122,6 +122,11 @@ func across(points: Array) -> PackedVector2Array:
 	return PackedVector2Array(points.map(func(p: Array) -> Vector2: return size * Vector2(p[0], p[1])))
 
 
+## Somebody who came along into it and can be talked to there, or null.
+func somebody(_who: String) -> Node3D:
+	return null
+
+
 # --- While it is being done -----------------------------------------------------------------------------------------
 
 
@@ -150,6 +155,16 @@ func walk_and_start(tile: Vector2i, shore: Shore) -> void:
 ## The button in the corner. Somewhere that needs a page turned on the way out does that here.
 func back() -> void:
 	leave()
+
+
+## Whether it holds the view itself this frame, with game.view.put(), instead of by `look_from`.
+func aims(_dt: float) -> bool:
+	return false
+
+
+## Whether it is somewhere up on the island, from where all of it can be seen.
+func sees_far() -> bool:
+	return false
 
 
 ## The hour to light it by. Only somewhere that never sees the sky has one of its own.

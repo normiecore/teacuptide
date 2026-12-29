@@ -83,9 +83,9 @@ static func _pieces() -> Array:
 		[GameName.text() + " runs on Godot Engine, which is free and made by people all over the world. godotengine.org", 15],
 		[func() -> Array: return _paragraphs(Engine.get_license_text().replace("(see AUTHORS.md).\n", "(see AUTHORS.md).\n\n")), 13],
 		["Lettering", 22],
-		["The words are set in Alegreya and Nunito, both free to use.", 15],
+		["The words are set in Alegreya and Nunito. Cards also use Caveat, Patrick Hand and Gochi Hand. All are free to use.", 15],
 	]
-	for font: String in ["Alegreya", "Nunito"]:
+	for font: String in ["Alegreya", "Nunito", "Caveat", "PatrickHand", "GochiHand"]:
 		all.append([_file.bind("res://fonts/%s-OFL.txt" % font), 13])
 	all.append(["Sound", 22])
 	all.append(["The music, the animals and many of the other sounds were made for this game. The rest began as sounds that people have given away freely.", 15])

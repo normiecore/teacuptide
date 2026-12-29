@@ -271,6 +271,9 @@ static func heard(sim: Sim, id: String, words: String) -> void:
 		var said: Dictionary = of(sim)[id].said
 		var others := []
 		SeaFinds.heard(sim, id, words)
+		for l: Variant in about(id).get("lines", []):
+			if l is Dictionary and l.say == words:
+				Inklings.heard(sim, l)
 		for l: Variant in _lines(sim, id):
 			var other: String = l if l is String else l.say
 			if other != words and (l is String or Deeds.met(sim, l.get("after", []))):
@@ -323,12 +326,23 @@ static func arriving(sim: Sim, now: float, place := "") -> String:
 	if met.filter(func(id: String) -> bool: return not ready(sim, id, now).is_empty()).size() >= OPEN:
 		return ""
 	for id: String in met:
-		if step(sim, id) < mini(KNOWN, chapters(id).size()):
+		if step(sim, id) < mini(KNOWN, chapters(id).size()) and not _waits_for_stranger(sim, id):
 			return ""
 	for id: String in in_turn():
 		if not is_met(sim, id) and (place == "" or place_of(sim, id) == place) and not ready(sim, id, now).is_empty():
 			return id
 	return ""
+
+
+## Whether what somebody has to say next waits for one who hasn't been met. They can't both wait for each other: a scene may
+## bring somebody in before their turn.
+static func _waits_for_stranger(sim: Sim, id: String) -> bool:
+	for c: Dictionary in chapters(id):
+		if not is_told(sim, id, c.id):
+			return c.get("after", []).any(func(w: Dictionary) -> bool:
+				var who := str(w.get("heard", w.get("chapter", ""))).get_slice(":", 0)
+				return all().has(who) and not is_met(sim, who))
+	return false
 
 
 ## What somebody the player knows would have to tell once it is dark, or {}.

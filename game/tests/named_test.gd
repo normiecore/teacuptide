@@ -94,6 +94,13 @@ func rules() -> void:
 	again.state.erase("neighbours")
 	check("a home from before any of them has met nobody", Named.arriving(again, now) == "a")
 	Named._data = real
+	var early := Sim.new(content, 7)
+	early.start_new(T0)
+	for place: String in ["green_pool", "river_mouth", "long_sand"]:
+		early.state.places.get_or_add(place, {}).visits = 1
+	Scenes.saw(early, "ls_chair")
+	Named.tell(early, "doris", T0)
+	check("one who was brought in early keeps nobody out", Named.is_met(early, "doris") and Named.arriving(early, T0) != "")
 
 
 ## Whoever has time hears one after another. What says how long it takes does, and something sad waits until there has been enough

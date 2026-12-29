@@ -15,6 +15,8 @@ func play() -> void:
 		rules()
 	if wants("frame"):
 		await frame()
+	if wants("own"):
+		await own_ones()
 	if wants("missing"):
 		await missing()
 	if wants("away"):
@@ -110,6 +112,10 @@ func rules() -> void:
 		var said := PackedStringArray()
 		Mend._thing(item, said)
 		check(item.look.has("card") == each[1] and item.look.shows == "p1" and said.is_empty() == each[1], "card %s: %s %s" % [each[0], item, said])
+	for each: Array in [[4, false], [["1"], false], ["../x", false], ["", false], ["1".repeat(40), false], ["1766000000123", true]]:
+		var item := {"id": "picture_frame", "look": {"shows": "p1", "photo": each[0]}}
+		Mend._thing(item, PackedStringArray())
+		check(item.look.has("photo") == each[1] and item.look.shows == "p1", "photo %s: %s" % [each[0], item])
 	# What hangs in a frame is never let go to make room.
 	album(0)
 	var first := Album.add(sim, "ride", ["crab:1"], "Up", "long_sand", "", 1.0)
@@ -187,6 +193,45 @@ func frame() -> void:
 	await until(func() -> bool: return look(item).get("shows") == "p2" and not look(item).has("card"), "the view goes in")
 	await undo()
 	check(look(item).get("card") == 6 and look(item).shows == "p1" and Paintings.ids(sim) == ["p1"], "and Undo has both back: %s %s" % [look(item), Paintings.ids(sim)])
+	await clear()
+
+
+## A card of the player's own hangs in a frame, changes with it, and comes off by itself when it is deleted.
+func own_ones() -> void:
+	album(0)
+	var design := CardDesign.fresh("kraft", "Long Sand")
+	var card: Dictionary = main.pictures.keep_card(_shot(2), design, {"under": "Long Sand"}, {}, {}, _shot(1))
+	check(not card.is_empty() and main.pictures.cards() == [card], "a card is kept")
+	var item := put("picture_frame", Vector2i(2, 2))
+	item.look = {"shows": "p1"}
+	main.home.refresh()
+	await wait(0.5)
+	await tap_thing("picture_frame", AT)
+	await until(func() -> bool: return main.hud.cloth.out > 0.95, "with one card a frame asks what to show")
+	await wait(0.6)
+	await picture("own_tray")
+	await tap_on_cloth("photo", card.id)
+	await until(func() -> bool: return look(item).get("photo") == card.id, "it goes in")
+	await wait(0.5)
+	check(has_photo(item) and look(item).shows == "p1", "and hangs there, with the painting kept underneath")
+	await picture("own_hung")
+	check(not Friends.thing_for(item).look.has("photo") and item.look.photo == card.id, "friends who visit don't get it")
+	var gift := Presents.tidy(sim.content, {"kind": "stored", "id": "picture_frame", "look": {"photo": card.id}})
+	check(not JSON.stringify(gift).contains("photo"), "nor whoever is given the frame: %s" % [gift])
+	var was := PhotoModels.state(item, sim)
+	main.pictures.keep_card(_shot(4), design, {}, card)
+	check(PhotoModels.state(item, sim) != was, "changed, it is drawn again")
+	main.pictures.remove(card)
+	main.home.refresh()
+	check(not has_photo(item), "deleted, the frame has its painting again")
+	main.pictures.undo()
+	main.home.refresh()
+	check(has_photo(item), "and put back, it hangs there again")
+	await undo()
+	check(not look(item).has("photo") and look(item).shows == "p1", "Undo beside the frame takes it out: %s" % [look(item)])
+	for p: Dictionary in main.pictures.all().duplicate():
+		main.pictures.remove(p)
+	main.pictures.forget_gone()
 	await clear()
 
 

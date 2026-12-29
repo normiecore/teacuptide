@@ -5,6 +5,7 @@ It reads the landings' tiles from world/shore.gd, so run it again whenever those
 """
 import os, re, subprocess, sys
 import numpy as np
+import river
 from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import Delaunay, cKDTree
@@ -574,6 +575,51 @@ for i in np.random.default_rng(12).permutation(np.flatnonzero((face_ > 0.6) & (h
         break
 things = np.array(things, "f4")
 
+# --- The kayak's river ------------------------------------------------------------------------------------------------
+# After everything has been planted, so that nothing on the rest of the island moves: the old bed is filled, the new one is
+# dug, its banks are laid down to the water, and whatever stood in the way is taken out. The course itself is in river.py.
+river.keep("game/data/river.json")
+LINE = river.course()
+rx, rz = frame("river_mouth", X, Z)
+spot = (rz < -23.9) & (rz > -112) & (rx > -26) & (rx < 34)
+flow_gap, flow_y = np.full((N, N), 99.0), np.zeros((N, N))  # From the water's edge, below nought in it, and how high the water is there.
+bank_y = np.zeros((N, N))
+bx, bz = rx[spot], rz[spot]
+d2 = (bx[:, None] - LINE[:, 0]) ** 2 + (bz[:, None] - LINE[:, 1]) ** 2
+first_ = d2.argmin(1)
+flow_gap[spot] = (np.sqrt(d2) - LINE[:, 3]).min(1)
+near_w, wide_w = 1 / (d2 + 0.2) ** 4, 1 / (d2 + 6.0) ** 3
+flow_y[spot] = (near_w * LINE[:, 2]).sum(1) / near_w.sum(1)
+bank_y[spot] = (wide_w * LINE[:, 2]).sum(1) / wide_w.sum(1)
+rough = fbm(X, Z, 5, 311, 3)
+land_y = np.hypot(rx - river.LANDING[0], rz - river.LANDING[1])
+side_y = mix(bank_y + 0.55 + 0.25 * rough + 0.16 * np.clip(flow_gap, 0, 6), H, smooth(2.5, 10.0, flow_gap + 1.5 * rough))
+new = mix(flow_y - 0.20 - 0.65 * smooth(0.0, -1.1, flow_gap), np.maximum(side_y, flow_y + 0.30), smooth(0.05, 0.85, flow_gap))
+# The landing: level ground beside the still pool, for the rope, the boathouse and two kayaks.
+new = mix(new, LINE[0, 2] + 0.42, smooth(4.6, 2.9, land_y) * smooth(0.0, 0.7, flow_gap))
+k = smooth(12.0, 8.0, flow_gap) * smooth(0.0, 1.0, near_landing) * spot
+H_before = H
+H = mix(H, new, k)
+gz, gx = np.gradient(nd.gaussian_filter(H, 3), STEP)
+SLOPE = mix(SLOPE, np.hypot(gx, gz), np.clip(k * 3, 0, 1))
+OPEN = mix(OPEN, 1.0, k * 0.6)
+WOOD = WOOD * smooth(0.5, 3.0, flow_gap)
+rope_x = np.interp(-rz, [12.0, 52.5, 97.0], [-6.9, -6.5, -6.2])  # Nothing tall under the rope the basket goes up by (look/models/rope_models.gd).
+rope_gap = np.where((rz < -24) & (rz > -100), np.abs(rx - rope_x), 99.0)
+stay = []
+for t in things:
+    g_ = at_grid(np.minimum(flow_gap, land_y - 4.4), np.array([t[1]]), np.array([t[3]]))[0]
+    if g_ < (2.6 if KINDS[int(t[0])] in TALL else 0.4 + 1.6 * t[5]):
+        continue
+    if g_ < 16 and KINDS[int(t[0])] == "boulder" and at_grid(SLOPE, np.array([t[1]]), np.array([t[3]]))[0] > 0.9:
+        continue  # A great stone halfway up a cliff.
+    if KINDS[int(t[0])] in TALL and at_grid(rope_gap, np.array([t[1]]), np.array([t[3]]))[0] < 3.6:
+        continue
+    t[2] += (at_grid(H, np.array([t[1]]), np.array([t[3]])) - at_grid(H_before, np.array([t[1]]), np.array([t[3]])))[0]
+    stay.append(t)
+print("%5d things stood in the river" % (len(things) - len(stay)))
+things = np.array(stay, "f4")
+
 # --- Rock standing in the sea --------------------------------------------------------------------------------------------
 
 
@@ -779,12 +825,12 @@ def paint_from_above():
     col = lay(hexes("efdcb0")[0] * mix(1.0, sum(SAND[p] * weights[p][..., None] for p in ORDER) / 220, 0.6) * (0.98 + 0.03 * np.clip(stroke, -2, 2))[..., None], smooth(wide + 0.08, wide - 0.08, path_gap) * (h > 0.25))
     # The stream, white where it runs fast.
     rx2, rz2 = frame("river_mouth", x, z)
-    b2 = np.abs(rx2 - stream_x(rz2)) + 0.25 * fbm(x, z, 2.5, 261, 2)
-    in_bed = (rz2 < -23.4) & (rz2 > -98)
-    fast = smooth(0.15, 0.6, np.abs(np.gradient(stream_y(rz2), axis=0)) + np.abs(np.gradient(stream_y(rz2), axis=1)))
-    col = np.where((in_bed & (b2 < 1.9))[..., None], col * 0.62, col)
+    b2, wet_y = at(np.minimum(flow_gap, 9)) + 0.25 * fbm(x, z, 2.5, 261, 2), at(flow_y)
+    in_bed = (rz2 < -23.4) & (rz2 > -108)
+    fast = smooth(0.012, 0.05, np.hypot(*np.gradient(wet_y)) * smooth(1.0, 0.0, b2))
+    col = np.where((in_bed & (b2 < 0.35))[..., None], col * 0.62, col)
     water = mix(hexes("3f7f86")[0], hexes("e9f3ee")[0], np.clip(smooth(0.35, 0.9, 0.35 * stroke + 1.5 * fast), 0, 1)[..., None])
-    col = np.where((in_bed & (b2 < 1.25))[..., None], water, col)
+    col = np.where((in_bed & (b2 < -0.45))[..., None], water, col)
     # Next to a landing the ground has the colours of its tiles.
     for p in ORDER:
         level = np.clip((h - 0.15) / 0.35, 0, 1.7 if p == "long_sand" else 9)[..., None]
@@ -908,6 +954,7 @@ def triangles(budget):
     fine = 0.055 + 0.40 * smooth(6, 70, near_landing[j, i]) + 0.25 * smooth(40, 90, near_landing[j, i])
     fine = np.where(np.abs(V) < 0.5, np.minimum(fine, 0.16), fine)
     fine = np.where(V < -0.8, 0.6, fine)
+    fine = np.where(flow_gap[j, i] < 1.6, np.minimum(fine, 0.13), fine)  # Or the ground would come up through the river.
     # A thin even net first, so that nothing big is missed.
     sel = np.random.default_rng(1).random(len(P)) < 0.004
     pts, vals = np.concatenate([pts, P[sel]]), np.concatenate([vals, V[sel]])
@@ -933,7 +980,7 @@ def triangles(budget):
     return pts, vals, Delaunay(pts).simplices
 
 
-pts, vals, tris = triangles(19000)
+pts, vals, tris = triangles(22000)
 mid = pts[tris].mean(1)
 high = vals[tris].max(1)
 inside_ = at_grid(under.astype("f4"), pts[:, 0], pts[:, 1], 0) > 0.5

@@ -740,6 +740,7 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "tide"}, {"heard": "pim:met"}], "say": "I asked Pim where the tide goes when it goes out. She said, 'Out.' Out where?"},
     "What's the furthest you've been? What was after that?",
     "A frog told me a secret. It was mostly 'frog'.",
     "I can see your whole crab from the fig. It's got a face like Olive's.",
@@ -1547,7 +1548,7 @@
      "says": [
       "I had rope left over from the curtain. Doris had a post. There wasn't a meeting. It just went up.",
       "It goes right over to the Middle. You sit in the basket and you think about how you look.",
-      "It's stuck at the far end, of course. Three good pulls. Don't wave till you're moving."
+      "It sticks, of course. Three good pulls. Don't wave till you're moving."
      ]
     },
     {
@@ -1965,7 +1966,14 @@
      "id": "met",
      "after": [
       {
-       "heard": "sid:met"
+       "any": [
+        {
+         "heard": "sid:met"
+        },
+        {
+         "seen": "scene:ls_chair"
+        }
+       ]
       }
      ],
      "says": [
@@ -1976,6 +1984,11 @@
     },
     {
      "id": "wants",
+     "after": [
+      {
+       "heard": "sid:met"
+      }
+     ],
      "says": [
       "I could get you right through that hill, if I had the ninth. Come out the other side with your hat on.",
       "It's somewhere between here and there. I've lost it. It happens, with nine.",
@@ -2083,6 +2096,7 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "wet", "others": 4}], "say": "I dug a bit deep on Tuesday and hit something that wasn't rock. It was wet on the inside."},
     "If you find a boot, it's mine. If you find two, one's Maud's.",
     "I never get lost. I get longer.",
     {
@@ -2335,6 +2349,7 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "leaves"}], "say": "The tide commutes as well. Twice a day. I've never once seen where it gets off."},
     "You've come at a bad time. It's all bad, till about four.",
     "I had a fish this morning. It was the wrong fish. I ate it, but I said so.",
     "They've moved the tide again. Nobody consulted me.",

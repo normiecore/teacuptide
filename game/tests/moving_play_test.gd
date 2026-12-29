@@ -100,8 +100,8 @@ func gone_in() -> void:
 	var mid: Vector3 = main.new_shell.left.global_transform * LoneShell.MIDDLE
 	check(main.new_shell.tap(mid + Vector3(0, 30, -40), Vector3(0, -30, 40).normalized()), "a touch on the old one is felt")
 	var room: Pastime = main.pastimes.named("lodging")
-	await by_then(func() -> bool: return room.on and room.person("mapmaker") != null, 60.0)
-	check(room.on and room.person("mapmaker") != null, "they walk out to it and go in, and somebody is in")
+	await by_then(func() -> bool: return room.on and room.somebody("mapmaker") != null, 60.0)
+	check(room.on and room.somebody("mapmaker") != null, "they walk out to it and go in, and somebody is in")
 	await wait(3.0)
 	room._go_and_talk("mapmaker")
 	await by_then(main.hud.is_open, 15.0)

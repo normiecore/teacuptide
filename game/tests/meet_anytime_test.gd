@@ -83,7 +83,7 @@ func coming_in() -> void:
 	await let_visit("ben", "Pip")
 	await press("ben", "Close")
 	await use("ben", "K7QF 2MWT XHBB")
-	check(read_page("ben").contains("isn't quite a code"), "a slip is pointed out")
+	check(read_page("ben").contains("no whole code"), "a slip is pointed out")
 	await press("ben", "Back")
 	await press("ben", "Close")
 	await use("ben", shared())

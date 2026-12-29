@@ -120,7 +120,7 @@ func test_data() -> void:
 	for f: Dictionary in Favours.all().values():
 		told[f.id] = true
 		check([f.who, f.get("to", f.who)].all(func(who: String) -> bool: return folk.people.has(who) or f.has("washed") and Named.all().has(who)), "%s is asked by somebody" % f.id)
-		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and f.gives.size() == 1, "%s asks for one thing and gives one thing" % f.id)
+		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and (f.get("gives", {}).size() == 1 or f.id == FerryHouse.ASKS), "%s asks for one thing and gives one thing" % f.id)  # Or what was made stays where it was made.
 		check(f.has("to") or f.has("already"), "%s has words for being done already" % f.id)
 	for wants: Array in wants_in([folk, Favours._data], []):
 		check(Deeds.fault(content, wants) == "", "%s: %s" % [wants, Deeds.fault(content, wants)])
@@ -133,7 +133,7 @@ func test_data() -> void:
 		check(not a.has("home") or Passers.HOME.has(who), "%s has somewhere to stand" % who)
 	for line: String in lines_in([folk, Favours._data], []):
 		check(line.length() <= 112 and not "—" in line and line.strip_edges() == line, "fits: %s" % line)
-	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.gives):
+	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.get("gives", {})):
 		for kind: String in given:
 			var there: Dictionary = {"garment": Wardrobe.garments(), "dish": Kitchen.dishes(), "seed": content.plants, "cup": Cups.all()}.get(kind, {given[kind]: true})
 			check(there.has(given[kind]), "%s %s is a real thing" % [kind, given[kind]])
@@ -466,6 +466,9 @@ func test_story() -> void:
 			if not sim.is_walking() and r.randf() < 0.9 and sim.go_ashore(now):
 				var place: String = sim.state.crab.place
 				var there: Array = Folk.guests_at(sim, place) + ["bartle", "nell", "ines"].filter(func(who: String) -> bool: return Folk.usual_place(sim, who) == place) + (["olive"] if place == "river_mouth" and sim.been_to("green_pool") else [])
+				var scene := Scenes.next(sim, place, func(_who: String) -> bool: return true)  # Which has brought its people, and plays once.
+				if not scene.is_empty():
+					Scenes.saw(sim, scene.id)
 				for who: String in there:
 					if who == "olive" or r.randf() < 0.8:
 						var with: Array = Folk._others_in(Folk._moment_for(sim, who, Folk._around("beach", place)))
@@ -587,6 +590,9 @@ func _live(sim: Sim, day: int, now: float) -> void:
 	if day >= 27 and sim.been_to("river_mouth"):
 		for what: String in ["pool_low", "bath", "told:bath", "boathouse_open", "boathouse", "told:boathouse", "hut_open", "hut", "told:hut"]:
 			sim.mark_seen(what)
+	if FerryHouse.is_open(sim) and sim.state.crab.place == "river_mouth":
+		sim.state.bag.stored_items.append({"id": "bench", "from_place": "river_mouth", "skin": null})
+		FerryHouse.put(sim, 0, now)
 	if day >= 30 and sim.been_to("grass_shoulder"):
 		for what: String in ["shell_open", "old_house", "told:shell"]:
 			sim.mark_seen(what)

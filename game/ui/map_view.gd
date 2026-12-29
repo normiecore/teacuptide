@@ -10,6 +10,7 @@ extends Control
 ## beside the crab for whoever is up at home. That follows them while the map is open. A guest has the map of what they have found themselves, with the friend's crab on it (IslandMap.found_on_visit).
 ##
 ## Names find their own room: `_arrange` lays each as near to its place as it can, off the others and off whoever stands there.
+## Where they can't all lie clear of each other, places further in with nobody to see are only a dot (`_fold`) until it is touched.
 
 signal chosen(place: String)
 
@@ -36,6 +37,8 @@ const ME := 36.0
 const UP := "up"
 const ROW := 190.0  ## Points that friends may take up beside each other, before the next goes underneath.
 const FRIEND_LIT := 10.0  ## Around a friend who is where the player hasn't been.
+const LINES := 64  ## Of light, at most, as in the shader.
+const DOT := 18.0  ## How large a place is that has no room for its name.
 const LOOKS := 0.4  ## Seconds between looks at where the friends are.
 
 var game: Node
@@ -51,6 +54,7 @@ var _me := Vector2.ZERO  ## Where the player stands ashore, or nothing while the
 var _found := []
 var _friends := {}  ## Where friends are: {place: [ID, ...]}, with UP for those at home on the crab.
 var _look := LOOKS
+var _asked := ""  ## The dot touched last, whose name is written.
 
 
 func _init(main: Node, wide: float, high: float) -> void:
@@ -131,7 +135,7 @@ func _about(p: String, says: String, from: Vector2, who: String) -> Dictionary:
 	var long := _font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 	var tall := maxf(25.0 if inner else 32.0, points * 1.1 + (6.0 if inner else 12.0))
 	var face := tall * 0.5 + 1.0 if who != "" else 0.0  # Half as wide as the picture.
-	var out := {"place": p, "says": says, "inner": inner, "new": false, "here": p == _here, "who": who, "from": from, "points": points, "face": face, "tall": tall, "top": tall,
+	var out := {"place": p, "says": says, "inner": inner, "new": false, "folded": false, "here": p == _here, "who": who, "from": from, "points": points, "face": face, "tall": tall, "top": tall,
 		"wide": long + (16.0 if inner else 22.0) + (face * 2.0 - 4.0 if face > 0.0 else 0.0)}
 	_with_friends(out)
 	return out
@@ -139,7 +143,7 @@ func _about(p: String, says: String, from: Vector2, who: String) -> Dictionary:
 
 ## Friends who are where the player hasn't been, or up at home, without the name of a place over them.
 func _among(p: String) -> Dictionary:
-	var out := {"place": p, "says": "", "inner": true, "new": false, "here": false, "who": "", "points": _small(), "face": 0.0, "tall": 0.0, "top": 0.0, "wide": 0.0,
+	var out := {"place": p, "says": "", "inner": true, "new": false, "folded": false, "here": false, "who": "", "points": _small(), "face": 0.0, "tall": 0.0, "top": 0.0, "wide": 0.0,
 		"from": _crab - Vector2(0, CRAB * 0.1) if p == UP else on(IslandMap.spot(p))}
 	_with_friends(out)
 	return out
@@ -167,6 +171,20 @@ func _with_friends(n: Dictionary) -> void:
 ## don't know yet where the last will be, so all are looked at again a few times.
 func _arrange() -> void:
 	var stands := _stands()
+	for n: Dictionary in _names:
+		_unfold(n)
+	_lay_from_each(stands)
+	while true:
+		var tight := _names.filter(func(n: Dictionary) -> bool: return _can_fold(n) and _names.any(func(o: Dictionary) -> bool: return _over_each_other(n, o)))
+		if tight.is_empty():
+			tight = _names.filter(_can_fold) if _names.any(func(n: Dictionary) -> bool: return _names.any(func(o: Dictionary) -> bool: return _over_each_other(n, o))) else []
+		if tight.is_empty():
+			return
+		_fold(tight.back())  # Of those in the way, the furthest in: places come in that order.
+		_lay_all(_names, stands)
+
+
+func _lay_from_each(stands: Array) -> void:
 	var best_of := INF
 	var kept := []
 	for order in mini(4, _names.size()):  # Whoever is laid first takes the best room, so it is tried from several of them.
@@ -182,6 +200,39 @@ func _arrange() -> void:
 		_names[i].box = kept[i]
 
 
+static func _over_each_other(a: Dictionary, b: Dictionary) -> bool:
+	return not is_same(a, b) and not a.folded and not b.folded and a.box.grow(-1.0).intersects(b.box.grow(-1.0))
+
+
+## A place further in with nobody there and nothing new gives way first, unless it is the one that was asked for.
+func _can_fold(n: Dictionary) -> bool:
+	return n.inner and not n.folded and not n.here and n.who == "" and n.friends.is_empty() and n.says != "" and n.place != _asked
+
+
+func _fold(n: Dictionary) -> void:
+	n.folded = true
+	n.box = Rect2(n.from - Vector2.ONE * DOT * 0.5, Vector2.ONE * DOT)
+
+
+func _unfold(n: Dictionary) -> void:
+	if n.folded:
+		n.folded = false
+		_with_friends(n)
+
+
+## A dot was touched: its name is written, and any that it can't lie clear of gives way to it. The rest stay where they are.
+func _write(n: Dictionary) -> void:
+	_asked = n.place
+	_unfold(n)
+	_lay_all([n], _stands())
+	for o: Dictionary in _names:
+		if _over_each_other(n, o) and _can_fold(o):
+			_fold(o)
+	if _names.any(func(o: Dictionary) -> bool: return _over_each_other(n, o)):
+		_arrange()
+	queue_redraw()
+
+
 ## What no name should lie on.
 func _stands() -> Array:
 	var out := [Rect2(_crab - Vector2(CRAB * 0.42, CRAB * 0.5), Vector2(CRAB * 0.84, CRAB * 0.8))]
@@ -192,9 +243,11 @@ func _stands() -> Array:
 
 func _lay_all(names: Array, stands: Array) -> void:
 	for n: Dictionary in names:
-		n.laid = false
+		n.laid = n.folded
 	for again in 3:
 		for n: Dictionary in names:
+			if n.folded:
+				continue
 			var best := INF
 			var at: Vector2 = n.box.position
 			for ring in 9:
@@ -293,7 +346,7 @@ func _light() -> void:
 	var paint: ShaderMaterial = _island.material
 	paint.set_shader_parameter("many", lines.size())
 	paint.set_shader_parameter("points", _island.size)
-	while lines.size() < 32:
+	while lines.size() < LINES:
 		lines.append(Vector4.ZERO)
 		reach.append(0.0)
 	paint.set_shader_parameter("lit", lines)
@@ -383,6 +436,7 @@ func _follow() -> void:
 		if n.says == "" and not now.has(n.place):
 			_names.erase(n)
 			continue
+		n.folded = false
 		_with_friends(n)
 		changed.append(n)
 	for p: String in now:
@@ -451,7 +505,7 @@ func _way(n: Dictionary) -> void:
 ## A name that had to go some way off has a line to what it is the name of.
 func _lead(n: Dictionary) -> void:
 	var near := _edge(n.box, n.from)
-	if n.new or near.distance_to(n.from) <= 9.0:
+	if n.new or n.folded or near.distance_to(n.from) <= 9.0:
 		return
 	draw_line(near, n.from, Color(0.08, 0.14, 0.16, 0.45), 3.4, true)
 	draw_line(near, n.from, Cloth.CREAM, 1.6, true)
@@ -461,6 +515,11 @@ func _lead(n: Dictionary) -> void:
 func _name(n: Dictionary) -> void:
 	var box: Rect2 = n.box
 	var pressed: bool = _down == n.place
+	if n.folded:
+		draw_circle(n.from + Vector2(0, 1.2), 7.6, Color(0.08, 0.14, 0.16, 0.5), true, -1, true)
+		draw_circle(n.from, 7.0, Cloth.CREAM, true, -1, true)
+		draw_circle(n.from, 5.0, Color("3f97a0") if pressed else Color("1d4d59"), true, -1, true)
+		return
 	var round := int(minf(box.size.y * 0.5, 16.0))
 	if pressed:
 		box.position.y += 1.5
@@ -516,4 +575,9 @@ func _gui_input(event: InputEvent) -> void:
 	_down = there if event.pressed else ""
 	queue_redraw()
 	if not event.pressed and there != "" and there == was:
-		chosen.emit(there)
+		var dots := _names.filter(func(n: Dictionary) -> bool: return n.place == there and n.folded)
+		if dots.is_empty():
+			chosen.emit(there)
+		else:
+			game.sound.play("tap")
+			_write(dots[0])

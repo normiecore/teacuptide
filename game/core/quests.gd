@@ -60,7 +60,7 @@ static func lost(sim: Sim, favour: String) -> Dictionary:
 static func made_for(sim: Sim, thing: String) -> Dictionary:
 	var it: Dictionary = Tasks._file.made_for.get(thing, {})
 	if it.has("line") and not (Deeds.met(sim, it.after) and _is_known(sim, it.who)):
-		return {}
+		return {"why": it.home} if it.has("home") else {}
 	return it
 
 

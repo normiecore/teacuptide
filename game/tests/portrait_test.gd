@@ -65,7 +65,7 @@ func write_card(who: String, name: String) -> void:
 	if cards(who).page == null:
 		DirAccess.copy_absolute(phones[who].main.pictures.path_of(kept(who)[0]), "%s/picture_%s.jpg" % [pictures, name])
 		return
-	var card: Image = await cards(who).compose()
+	var card: Image = await cards(who).page.compose()
 	card.save_png("%s/card_%s.png" % [pictures, name])
 
 
@@ -181,7 +181,7 @@ func taking() -> void:
 
 
 func sending() -> void:
-	phones.ann.main.sim.state.postcards = {"border": "waves", "told": []}
+	phones.ann.main.sim.state.postcards = {"paper": "waves", "told": []}
 	await press_words("ann")  # By the satchel she may be asked into the next one by now.
 	await press("ann", "See the picture")
 	await wait(1.0)
@@ -193,13 +193,16 @@ func sending() -> void:
 	phones.ann.apple.asked.clear()
 	await press("ann", "Make a card")
 	await wait(0.6)
-	check(cards("ann").is_open() and cards("ann").page.card.border == "waves" and cards("ann").page.card.friend_code == "", "Ann's card has her own edge, and no code she hasn't got")
-	check(cards("ann").page.card.under.contains("Pip"), "and the names: " + cards("ann").page.card.under)
+	check(cards("ann").is_open() and cards("ann").page.design.paper == "waves", "Ann's card is on the paper she used last")
+	check(cards("ann").page.design.items[0].text.contains("Pip"), "and has the names: " + cards("ann").page.design.items[0].text)
 	await picture("ann", "own_card")
 	await fits("ann", "her own card")
 	await write_card("ann", "ann")
+	await press("ann", "Keep")
+	await wait(0.4)
 	await press("ann", "Send or save")
 	check("share" in phones.ann.apple.asked, "she can send that, too")
+	await press("ann", "Back")
 	await press("ann", "Back")
 	await press("ann", "Close")
 	check(phones.ann.main.hud._dial_on and not cards("ann").is_open(), "and has her garden and her dial back")
@@ -208,9 +211,9 @@ func sending() -> void:
 	await press("cat", "See the picture")
 	await press("cat", "Make a card")
 	await wait(0.4)
-	await tap_at("cat", cards("cat").page._swatches.shells[0].get_global_rect().get_center())
+	await tap_at("cat", cards("cat").page.find_child("waves", true, false).get_global_rect().get_center())
 	await wait(0.6)
-	check(cards("cat").page.card.border == "shells", "Cat picks another edge")
+	check(cards("cat").page.design.paper == "waves", "Cat picks another paper")
 	await write_card("cat", "cat")
 	await press("cat", "Back")
 	await press("cat", "Close")

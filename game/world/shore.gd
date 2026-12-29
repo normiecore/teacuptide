@@ -330,6 +330,7 @@ var _look: Look
 ## Where something large of play/pastimes/ stands. Taken from the start, so that nothing is put down there first.
 const STANDING := {"long_sand": [Vector2i(7, 14), Vector2i(7, 3), Vector2i(8, 3), Vector2i(9, 3), Vector2i(7, 4), Vector2i(8, 4), Vector2i(9, 4)], "grass_shoulder": [Vector2i(4, 10), Vector2i(4, 8), Vector2i(11, 10), Vector2i(13, 9)], "sounding_caves": [Vector2i(2, 13)]}
 var _blocked := {}
+var laid := {}  ## Tiles where a scene has left something lying (play/scenes.gd).
 var _cleared := []  ## Tiles of trees that are gone. See clear_trees().
 var bears := {}  ## Big trees with something to pick, by their names in core/wild_fruit.gd: [the foot its fruit knows, the middle of that].
 var bears_on := {}  ## Every tile where a touch means such a tree, and its name.
@@ -485,7 +486,7 @@ func can_walk(tile: Vector2i) -> bool:
 	for who: String in people:
 		if tile == spot(who):
 			return false
-	if patch_tiles.has(tile):
+	if patch_tiles.has(tile) or laid.has(tile):
 		return false
 	if aside and tile.x >= SIZE:
 		return aside.can_walk(tile)
@@ -1331,7 +1332,7 @@ static func _star() -> MeshInstance3D:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not FerryHouse.meets(sim) and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:

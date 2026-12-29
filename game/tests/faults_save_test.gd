@@ -540,6 +540,7 @@ func _lived_in() -> Dictionary:
 	h.recent = ["seed:taro", "gift:pigface"]
 	h.tune = {"notes": [2, -1, 4, 5, 4, -1, 1, -1]}
 	h.sayings = {"a": 1}
+	h.postcards = {"border": "plain", "paper": "kraft", "told": ["kept"]}
 	h.berg = {"place": "sounding_caves", "since_utc": now - 50.0, "until_utc": now + 5000.0, "next_utc": null, "taken": [0], "told": false, "asked": true, "waits": true, "said_in": false, "finds": ["fibre", "driftwood", "driftwood"]}
 	for had: Dictionary in h.wardrobe.items.filter(func(i: Dictionary) -> bool: return i.get("who") == "animal:1"):  # Nobody has two of a kind on.
 		had.at = "basket"
@@ -577,7 +578,7 @@ func _lived_in() -> Dictionary:
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
 		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],
 		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "lodging": {"stay": "long_sand 3"}, "mending": {"plates": ["wave", "heron"], "taken": [0], "found": ["wave", "heron", "crab_tree", "fox_boat"], "on": "crab_tree", "on_n": 2, "stop": "long_sand 3", "told": true,
-			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "boathouse": {"told": 3.0, "bench": {"id": "bench", "from_place": "river_mouth", "skin": null}, "bench_at": 2}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
@@ -593,6 +594,7 @@ func _lived_in() -> Dictionary:
 			"dish_cupboard": item.look = {"on": [{"kind": "keepsake", "id": "plate:wave:4", "t": now}, {"kind": "thing", "id": "clay_bowl", "t": now, "item": {"id": "clay_bowl", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({})}}]}
 			"picnic_blanket": item.look = {"dishes": ["honey"]}
 			"lantern": item.on = false
+			"stool": item.look = {"photo": "1766000000123"}
 	return h
 
 
@@ -691,6 +693,8 @@ func _ask_all(s: Sim, now: float) -> void:
 	Plates.here(s)
 	Plates.waiting(s)
 	Plates.lay_next(s)
+	FerryHouse.is_lit(s)
+	FerryHouse.after(FerryHouse.place(s), true)
 	var knitted := Calm.part(s, "knitting")
 	for piece: Dictionary in Scarves.all(knitted) + [Scarves.worn(knitted)]:
 		Scarves.left(piece)

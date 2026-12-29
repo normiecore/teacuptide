@@ -679,6 +679,9 @@ func on_beach(place: String, light: String, busy: float) -> void:
 	if likes("crabs"):
 		crab_in(place, light)
 	if likes("people"):
+		var scene := Scenes.next(sim, place, func(_who: String) -> bool: return true)  # Which has brought its people, and plays once.
+		if not scene.is_empty():
+			Scenes.saw(sim, scene.id)
 		for who: String in Folk.guests_at(sim, place) + ["bartle", "ines", "nell", "olive"].filter(func(w: String) -> bool: return Folk.usual_place(sim, w) == place):
 			if r.randf() < 0.45 + 0.3 * busy:
 				talk_to(who, "beach")
@@ -782,6 +785,8 @@ func crab_in(place: String, light: String) -> void:
 
 ## One thing of a place's story in a visit, or two for somebody in a hurry.
 func stories(place: String, busy: float) -> void:
+	if place == "river_mouth" and FerryHouse.is_open(sim):  # A bench made there, once there is wood for it.
+		FerryHouse.put(sim, 1, t)
 	for go in 2 if busy > 1.5 else 1:
 		for idea: Dictionary in Guide.ideas(sim, t):
 			if SECRET.has(idea.id):
