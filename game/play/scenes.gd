@@ -212,7 +212,7 @@ func _head(who: String) -> Vector2:
 
 func _looked_at(what: Variant) -> Variant:
 	if what is Array:
-		return game.ashore.part().to_global(_point(what))
+		return game.ashore.part().to_global(_point(what)) if game.shore else null  # The player may have just left.
 	var node: Node3D = game.person if what == "you" else node_of(what)
 	return node.global_position if node else null
 
