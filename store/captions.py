@@ -11,13 +11,13 @@ MEDIUM = (1206, 2622)  # The size Apple asks for. The same picture, a little sma
 CREAM, SEA = "#fdf6e6", "#143040"
 # Which picture, what it says, the paper and the ink. The first three show in search results.
 SET = [
-    ("crab", "You wake up\non the back of a crab.", "#e4573a", CREAM),
-    ("cup", "You let down a cup.\nSomebody gets in.", "#cfe3ec", SEA),
-    ("tea", "A wombat comes for tea.\nShe drinks the lot.", "#1f5a4c", CREAM),
-    ("knits", "You knit one hat.\nThen the penguin sees it.", "#f2c46b", SEA),
-    ("village", "On Monday\nit was one room.", "#cfe3ec", SEA),
-    ("friends", "Your friends say they’re\nonly popping in.", "#e4573a", CREAM),
-    ("indoors", "Yesterday, this room\nwas on another beach.", SEA, CREAM),
+    ("crab", "You wake up on the back\nof a giant hermit crab.", "#e4573a", CREAM),
+    ("cup", "You let a teacup down into\nthe sea to see who climbs in.", "#cfe3ec", SEA),
+    ("tea", "The wombat has come\nround for tea again.", "#1f5a4c", CREAM),
+    ("knits", "The penguin needed a hat,\nso you knitted one.", "#f2c46b", SEA),
+    ("village", "It started as one hut\nand you kept adding rooms.", "#cfe3ec", SEA),
+    ("friends", "Up to three friends\ncan come round at once.", "#e4573a", CREAM),
+    ("indoors", "Your house was on a\ndifferent beach yesterday.", SEA, CREAM),
 ]
 
 taken, out = Path(sys.argv[1]), Path(sys.argv[2])
