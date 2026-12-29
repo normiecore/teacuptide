@@ -570,6 +570,23 @@ func say(text: String, seconds := 0.0, who := "", aloud := false, names := [], h
 		_aside.put(text, names)
 
 
+## Leaves out the last sentences of what is being said until it fits on this many lines. The first one always stays, and so
+## does all of `keep`, which only makes sense whole.
+func shorten(lines: int, keep := "") -> void:
+	while not fits(_said.text, lines):
+		var ends := maxi(_said.text.rfind(". "), maxi(_said.text.rfind("? "), _said.text.rfind("! ")))
+		if ends < 0 or keep != "" and _said.text.left(ends + 1).find(keep) < 0:
+			return
+		_said.text = _said.text.left(ends + 1)
+
+
+## Whether words said at the foot of the screen would take no more lines than this.
+func fits(text: String, lines: int) -> bool:
+	var font := _said.get_theme_font("font")
+	var high := _said.get_theme_font_size("font_size")
+	return roundi(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, _root.get_viewport_rect().size.x - 52, high).y / font.get_height(high)) <= lines
+
+
 func hush() -> void:
 	_said_left = 0.0
 

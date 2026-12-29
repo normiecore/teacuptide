@@ -368,7 +368,9 @@ func case_each_material_says_what_it_is() -> void:
 		if Materials.SPECIAL.has(m):  # There is only ever one, so nothing sends anybody out for more once it is found.
 			check(said.begins_with(main.words.home.stuff[m]) and where == "", "%s says what it is for, and no more: %s" % [m, said])
 			continue
-		check(said.begins_with(main.words.home.stuff[m]) and where.length() > 12 and where in said, "%s says what it is for and where it is found: %s" % [m, said])
+		check(said.begins_with(main.words.home.stuff[m]) and where.length() > 12 and main.hud.fits(said, 2), "%s says what it is for, in two lines: %s" % [m, said])
+		if where not in said:  # All of it or nothing, and then it is on the card.
+			check(said == main.words.home.stuff[m] and cloth().more.has("details") and where in Names.card(sim, main.words, m, main.where_from).lines, "%s says where it is found on its card: %s" % [m, said])
 
 
 ## It stays at whatever height it is pulled to, and the rows slide in what there is.
@@ -453,13 +455,16 @@ func case_a_thing_offers_what_can_be_done_with_it() -> void:
 	sim.state.kitchen.dishes = {"berry_jam": 1}
 	await satchel()
 	await choose("gift", "taro")
-	check(says().begins_with("Give") and cloth().more.has("cook") and cloth().more.has("table"), "given, cooked or set on the table: %s %s" % [says(), cloth().more])
+	check(says().begins_with("Give") and cloth().more.size() == 1 and cloth().more.has("details") and cloth().rows() == 1, "it can be given, in one row of buttons: %s %s" % [says(), cloth().more])
+	check(main.satchel.tucked.has("cook") and main.satchel.tucked.has("table"), "cooking it and setting it on the table lie behind Details: %s" % main.satchel.tucked)
 	var boxes: Array = cloth()._buttons().values()
 	for i in boxes.size():
 		check(Rect2(0, -300, 390, 300).encloses(boxes[i]) and boxes[i].size.y >= 44.0, "a button is on the screen: %s" % boxes[i])
 		for j in i:
 			check(not boxes[i].intersects(boxes[j]), "no button lies over another")
-	await tap_at(cloth().position + cloth().more_box("cook").get_center())
+	await tap_at(cloth().position + cloth().more_box("details").get_center())
+	await wait(0.8)
+	await press(main.words.satchel.cook)
 	await until(func() -> bool: return cloth().open and main.satchel.mode == "cooking", "they go to the fire", 20.0)
 	check(main.cooking.pot == ["taro"], "and it is in the pot: %s" % [main.cooking.pot])
 	main.satchel._roll_up()

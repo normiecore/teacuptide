@@ -11,6 +11,7 @@ const SKIN := {"tree_frog": "tree_frog", "hawk_moths": "hawk_moth", "gull": "gul
 var game: Node
 var _trail := []  ## The cards this one was opened through, the first one first.
 var _to_make := false  ## Whether the first of them is about something the player was asked to make.
+var _ways := []  ## [[what it says, what it does]]: what else can be done with the thing of the first card.
 var _before := Callable()  ## What lies behind the first card, such as the satchel it was opened from. Nothing if that was the world.
 
 
@@ -19,8 +20,9 @@ func _init(main: Node) -> void:
 
 
 ## The card of something. `back` is one that this was opened from, such as an animal's, and `before` opens what lay there before
-## any card did. With `to_make` it leads on to where that is made.
-func open(id: String, back := "", before := Callable(), to_make := false) -> void:
+## any card did. With `to_make` it leads on to where that is made. `ways` are buttons for what else can be done with it.
+func open(id: String, back := "", before := Callable(), to_make := false, ways := []) -> void:
+	_ways = ways
 	_to_make = to_make
 	_trail = [back] if back != "" else []
 	_before = before
@@ -84,6 +86,8 @@ func _lay(id: String) -> void:
 			var line: Label = game.hud._line(game.words.signs.none if UsesOf.has_had(game.sim, id) else game.words.signs.young, 16, Cloth.THREAD)
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			parts.append(line)
+	if not _ways.is_empty() and _trail.is_empty():
+		parts.append(game.hud._side_by_side(_ways.map(func(way: Array) -> Button: return game.hud._answer(way[0], way[1])), mini(_ways.size(), 2)))
 	var answers := []
 	if card.uid >= 0 and game.mode == game.Mode.HOME and not game.rooms.on():
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
