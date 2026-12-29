@@ -147,7 +147,7 @@ static func _on_the_water(shore: Shore, n: Nature, fine: Nature) -> void:
 	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var afloat := MeshKit.new(21)
 	afloat.keep_shape = true
-	for p: Array in [[-2.5, 2.5, 0.46], [-1.5, 1.6, 0.34], [-0.55, 1.0, 0.30], [1.5, 2.55, 0.40], [1.55, 0.95, 0.62], [-0.1, -1.5, 0.78], [-0.95, 0.15, 0.32], [0.55, 2.1, 0.24], [1.05, -2.3, 0.44], [3.95, -1.9, 0.62], [-4.1, -3.3, 0.55], [-1.2, -2.6, 0.36]]:
+	for p: Array in [[4.3, 0.1, 0.46], [-4.4, -1.5, 0.34], [3.2, 1.2, 0.30], [1.7, 2.55, 0.40], [2.05, 0.75, 0.62], [2.5, -1.2, 0.78], [-3.1, -0.9, 0.32], [2.4, 1.75, 0.24], [1.75, -2.6, 0.44], [3.95, -2.1, 0.62], [-4.1, -3.3, 0.55], [-2.2, -2.7, 0.36]]:  # Clear of where the kayaks come down.
 		var at := Vector3(p[0], Shore.POOL_AT + 0.02, p[1] + IN)
 		Kit.pad(afloat, at, p[2])
 		if p[2] in [0.40, 0.30, 0.44, 0.36]:

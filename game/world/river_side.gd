@@ -10,6 +10,26 @@ const PLANK := Color("b98a5c")
 const PART := 24.0  ## Metres of river in one mesh, so that what is behind or far ahead isn't drawn.
 
 
+## Where lanterns stand: how far down the river, and on which side.
+const LIT := [[8.0, 1.0], [20.5, -1.0], [34.0, 1.0], [47.0, 1.0], [60.0, -1.0], [74.0, 1.0], [97.5, -1.0], [111.0, 1.0], [124.0, -1.0]]
+static var _lit: Array[Vector3] = []
+
+
+## The light in each of them.
+static func lanterns() -> Array[Vector3]:
+	if _lit.is_empty():
+		for l: Array in LIT:
+			var foot := _foot(l)
+			_lit.append(foot + Vector3(0, 1.75, 0) - River.across(l[0]) * float(l[1]) * 0.42)
+	return _lit
+
+
+static func _foot(l: Array) -> Vector3:
+	var p := River.at(l[0]) + River.across(l[0]) * float(l[1]) * (River.wide(l[0]) + 0.55)
+	p.y = _ground(p)
+	return p
+
+
 ## All of it, in River Mouth's space. Each child has its `reach` as meta: from and to, in metres down the river.
 static func build(look: Look) -> Node3D:
 	var root := Node3D.new()
@@ -21,6 +41,9 @@ static func build(look: Look) -> Node3D:
 		var m := MeshKit.new(70 + int(from))
 		_stones(m, from, to)
 		_banks(m, from, to)
+		for i in LIT.size():
+			if LIT[i][0] >= from and LIT[i][0] < to:
+				_lantern(m, _foot(LIT[i]), lanterns()[i])
 		_node(m, look, root, Vector2(from, to))
 		from = to
 	var m := MeshKit.new(51)
@@ -45,6 +68,19 @@ static func _stones(m: MeshKit, from: float, to: float) -> void:
 		var on := River.at(r[0]) + River.across(r[0]) * float(r[1])
 		m.ball(on + Vector3(0, -0.12, 0), Vector3(r[2], r[3] * 0.85, r[2]), func(_u: float, v: float, _p: Vector3) -> Color:
 			return GREY.lerp(MOSS, smoothstep(0.34, 0.12, v)).lerp(WET, smoothstep(0.40, 0.50, v)), 13, 9, 0.16)
+	m.stuff = ""
+
+
+## A bent stick with a paper lantern on it. It is lit after dark.
+static func _lantern(m: MeshKit, foot: Vector3, light: Vector3) -> void:
+	m.stuff = "wood"
+	m.tube([foot - Vector3(0, 0.4, 0), foot + Vector3(0, 1.3, 0), foot.lerp(light, 0.4) + Vector3(0, 1.28, 0), light + Vector3(0, 0.26, 0)], [0.05, 0.042, 0.035, 0.022], Color("7a5a40"), 6, 9)
+	m.stuff = "smooth"
+	for side: float in [-1.0, 1.0]:
+		m.tube([light + Vector3(0, side * 0.17, 0), light + Vector3(0, side * 0.20, 0)], [0.10, 0.09], Color("8f3f34"), 9, 1)
+	m.glow = 1.0
+	m.ball(light, Vector3(0.17, 0.18, 0.17), Color("f3d79a"), 11, 8)
+	m.glow = 0.0
 	m.stuff = ""
 
 

@@ -16,7 +16,7 @@ func shot(what: String) -> void:
 
 
 func play() -> void:
-	light("day")
+	light(OS.get_environment("LIGHT") if OS.has_environment("LIGHT") else "day")
 	main.weather.want = "clear"
 	for id: String in ["wombat", "platypus", "water_dragon", "kookaburra"]:
 		Wildlife.meet(sim, id, 0, main.clock.now())
@@ -35,8 +35,8 @@ func play() -> void:
 	await wait(1.5)
 	await shot("1_basket")
 	k._go_up()
-	for i in 4:
-		await wait(4.0 if i else 2.5)
+	for i in 3:
+		await wait(5.0 if i else 2.5)
 		await shot("2_up%d" % i)
 	await until(func() -> bool: return k.stage == k.LANDING, "up there", 30.0)
 	await wait(1.6)
@@ -59,7 +59,11 @@ func play() -> void:
 	await shot("5_fall")
 	await until(func() -> bool: return k.stage == k.POOL, "in the pool", 10.0)
 	await shot("6_splash")
-	await wait(6.8)
+	await wait(1.2)
+	await shot("6_after")
+	Engine.time_scale = 3.0
+	await wait(6.0)
+	Engine.time_scale = 1.0
 	await shot("7_bank")
 	k.leave()
 	await wait(1.5)

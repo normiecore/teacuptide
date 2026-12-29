@@ -382,6 +382,9 @@ func put(dt: float, eye: Vector3, to: Vector3, wide: float) -> bool:
 		return true
 	_fresh = true  # Whatever comes next starts from its own place.
 	fov = wide
+	_focus = to
+	_slide = Vector3.ZERO
+	_lean = Vector3.ZERO
 	focus_distance = eye.distance_to(to)
 	position = eye
 	look_at(to)

@@ -58,6 +58,8 @@ var _cut := true
 var _watching := false
 var _tell_in := 0.0
 var _again_in := 0.4
+var _drops := []  ## Of water: [node, how fast it goes].
+static var _drop: Mesh
 var _friends := {}  ## Who is at it: id to {g, i, basket, boat, far, t, all}.
 var _things: Array[Node3D] = []  ## What drifts, in the order of FLOATS.
 var _heap: Node3D
@@ -414,7 +416,7 @@ func _push_off(tell_all := false) -> void:
 	_watching = false
 	boat.calm = game.view.still
 	boat.put(WAITS_AT, LANES[_which])
-	_guide_at = WAITS_AT + 3.6
+	_guide_at = WAITS_AT + 4.4
 	_blink()
 	sound("splash", 0.4, 1.1)
 	game.buzz(0.4)
@@ -425,6 +427,7 @@ func _again() -> void:
 	if stage == POOL:
 		_sit_in_basket()
 		boat.node.visible = false
+		_go_up()
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
@@ -433,6 +436,7 @@ func _again() -> void:
 func step(dt: float) -> void:
 	_clock += dt
 	_hang(dt)
+	_drops_fall(dt)
 	if not on:
 		if is_instance_valid(_root) and _friends.is_empty():
 			_free_all()
@@ -538,15 +542,48 @@ func _fall(dt: float) -> void:
 		sound("splash", 1.0, 0.75)
 		sound("bubbles", 0.5, 0.9)
 		game.buzz(0.8)
-		var at: Vector3 = _root.global_transform * River.LANDS
-		for i in 9:
-			game.hands.puff(at + Vector3(cos(i * 0.7) * 0.7, 0.3 + 0.12 * (i % 3), sin(i * 0.7) * 0.7), 1.3)
+		_splash(River.LANDS)
 		kept().runs = int(kept().get("runs", 0)) + 1
 		game.sim.dirty = true
 		if kept().runs == 1:
 			say(words_of("through"), 5.0)
 		_tell()
 	boat.seat(game.person)
+
+
+## Water thrown up all round, which falls back.
+func _splash(at: Vector3) -> void:
+	if not is_instance_valid(_root):
+		return
+	if _drop == null:
+		var m := MeshKit.new(3)
+		m.ball(Vector3.ZERO, Vector3(0.055, 0.075, 0.055), Color("eef7f4"), 7, 5)
+		_drop = m.mesh()
+	for i in 12 if game.view.still else 34:
+		var a := randf() * TAU
+		var node: MeshInstance3D = game.look.put_mesh(_drop, _root, at + Vector3(cos(a) * 0.5, 0.05, sin(a) * 0.9), false)
+		node.scale = Vector3.ONE * randf_range(0.6, 1.5)
+		_drops.append([node, Vector3(cos(a) * randf_range(0.5, 1.9), randf_range(2.0, 4.6), sin(a) * randf_range(0.5, 1.9))])
+
+
+func _drops_fall(dt: float) -> void:
+	for d: Array in _drops:
+		if is_instance_valid(d[0]):
+			d[1].y -= 9.0 * dt
+			d[0].position += d[1] * dt
+			if d[0].position.y < River.LANDS.y - 0.1:
+				d[0].queue_free()
+	_drops = _drops.filter(func(d: Array) -> bool: return is_instance_valid(d[0]) and not d[0].is_queued_for_deletion())
+
+
+## The lanterns along the banks, for whoever is up there.
+func lights() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if sees_far() and is_instance_valid(_water):
+		for p: Vector3 in RiverSide.lanterns():
+			var at: Vector3 = _root.global_transform * p
+			out.append(Vector4(at.x, at.y, at.z, 1.3))
+	return out
 
 
 ## After rain the river is higher and quicker.
@@ -599,10 +636,11 @@ func aims(dt: float) -> bool:
 			eye = b + _round(Vector3(-2.1, 1.5, -5.0))
 			to = b + Vector3(-0.35, -1.0, 0.0)
 			wide = 62.0
+			quick = 14.0
 		LANDING:
 			var c := River.landing
-			eye = c + Vector3(2.7, 2.7, -4.2)
-			to = eye + _round(Vector3(0.1, -1.9, 8.0))
+			eye = c + Vector3(1.7, 2.6, -4.3)
+			to = eye + _round(Vector3(-0.45, -1.9, 8.0))
 			wide = 64.0
 		RUN:
 			quick = 2.6 if calm else 6.0
@@ -616,8 +654,10 @@ func aims(dt: float) -> bool:
 			else:
 				var behind := 6.4 if calm else 5.0
 				var over := 3.6 if calm else 2.35
-				eye = _along(boat.s - behind, lerpf(River.clear(boat.s - behind), boat.u, 0.4)) + Vector3(0, over, 0)  # Clear of the stones, as they are.
-				to = (boat.node.position + Vector3(0, 0.6, 0)).lerp(_along(boat.s + 5.0, boat.u * 0.6) + Vector3(0, 0.7, 0), 0.55)
+				for r: Array in River.STONES:  # Up over a great stone, or it would fill the picture.
+					over += 1.1 * float(r[3]) * exp(-pow((boat.s - behind - r[0]) / 2.0, 2.0))
+				eye = _along(boat.s - behind, lerpf(River.clear(boat.s - behind), boat.u, 0.15)) + Vector3(0, over, 0)
+				to = (boat.node.position + Vector3(0, 0.6, 0)).lerp(_along(boat.s + 5.0, boat.u * 0.6) + Vector3(0, 0.7, 0), 0.42)
 		FALL, POOL:
 			quick = 3.0
 			eye = _pool_eye()
@@ -663,7 +703,7 @@ func _bring_company() -> void:
 		_root.add_child(_guide)
 		_guide.scale = Vector3.ONE * 1.5  # So that it can be seen from behind the kayak.
 		_guide.play("swim")
-		_guide_at = WAITS_AT + 3.6
+		_guide_at = WAITS_AT + 4.4
 	for at: Array in [["water_dragon", 6], ["water_dragon", 13], ["little_pied", 10], ["kookaburra", 2]]:  # On stones they pass.
 		if not Animal.exists(at[0]) or not Wildlife.has_met(sim, at[0]):
 			continue
@@ -712,7 +752,7 @@ func _guide_on(dt: float) -> void:
 	if _guide == null:
 		return
 	var was := _guide_at
-	var to := boat.s + 3.9
+	var to := boat.s + 4.7
 	_guide_at = maxf(_guide_at, lerpf(_guide_at, to, 1.0 - exp(-dt * 1.6)))
 	var u := River.clear(_guide_at) * 0.9
 	var under := smoothstep(0.22, 0.42, River.fast(_guide_at))
@@ -945,6 +985,7 @@ func beside(who: String, guest: Company.Guest, dt: float) -> void:
 				f.boat.fall()
 			if f.boat.drop(dt):
 				f.t = 0.0
+				_splash(River.LANDS)
 				sound("splash", 0.6, 0.8)
 			if f.boat.landed:
 				f.boat.drift(dt, clampf(f.t / DRIFTS, 0.0, 1.0), PULLED_UP + Vector3(1.1, 0, 0.35) * f.i)
