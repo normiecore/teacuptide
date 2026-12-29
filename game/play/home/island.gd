@@ -189,7 +189,9 @@ func _touch_map(thing: Dictionary, at: Vector2) -> void:
 			var t := node.create_tween()
 			t.tween_property(node, "scale", Vector3.ONE * 1.45, 0.14)
 			t.tween_property(node, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-		if game.crab_is_moving():
+		if game.travel.can_map():  # A map of the island is the map of the island, on a table too.
+			game.travel.open_map()
+		elif game.crab_is_moving():
 			say("map_going" if about.next != "" else "map_stays", 4.0, about)
 		elif told and place != "" and place != game.travel.place():
 			if place in game.sim.can_go():
