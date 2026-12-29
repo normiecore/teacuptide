@@ -133,7 +133,7 @@ static func _quince(g: MeshKit, f: MeshKit, k: float) -> void:
 	g.tube([Vector3.ZERO, Vector3(0.05, 0.36, 0) * k, fork * k], [0.11 * k, 0.082 * k, 0.07 * k], bark, 7, 5)
 	var clumps := []
 	for i in 5:
-		var a := i * TAU / 5.0 + 0.3
+		var a := i * TAU / 5.0 - 0.31  # None straight in front, where whoever waters it has their hat.
 		var at := Vector3(cos(a) * 0.36, 1.18 + 0.11 * (i % 2), sin(a) * 0.27) if i < 4 else Vector3(0.02, 1.48, 0.0)
 		g.tube([fork * k, fork.lerp(at, 0.55) * k + Vector3(0, 0.03, 0) * k, at * k], [0.05 * k, 0.034 * k, 0.018 * k], bark, 5, 3)
 		clumps.append(at)
