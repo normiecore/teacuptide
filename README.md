@@ -58,7 +58,7 @@ first two change, and players see none of them.
 - Friends reach each other through Apple (`friends/apple.gd`), or through a server of our own where
   `shellbound/friends_server` holds its address, as an Android phone needs. It is empty, so nothing of it runs.
   `friends/our_link.gd` answers in Apple's words, so whoever asks needn't know which it is. `our_link_test.gd` tries the
-  link against a pretend server on real lines, and `our_visit_test.gd` plays a visit of three phones that way.
+  link against a pretend server on real lines, and `our_visit_test.gd` and `our_radio_test.gd` play a visit and a call that way.
 - Visits to a friend at any time, in or out, are switched on (`shellbound/visits`). The rules and what is kept are at the top of
   `core/visits.gd`; `friends/neighbours.gd` shows them and `friends/letters.gd` carries them. `visits_test.gd` checks the
   rules and `visits_play_test.gd` plays two phones with a pretend iCloud. `VISITS=1` runs `month_test.gd` and

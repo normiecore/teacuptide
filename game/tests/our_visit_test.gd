@@ -6,66 +6,19 @@ extends "res://tests/together_test.gd"
 ##   OUR_SERVER=http://127.0.0.1:8788 godot --headless --path game -s res://tests/our_visit_test.gd
 
 const SETTING := "shellbound/friends_server"
-const NOBODY := "http://127.0.0.1:9"  ## Where no server answers.
-
 var server: OurServer
 var address := OS.get_environment("OUR_SERVER")
 
 
-## What together_test asks of its pretend Game Center, done to real lines.
-class Lines extends Wire:
-	var hurries := true
-
-	func link(who: String) -> OurLink:
-		return links[who].side.ours
-
-	func are_together(one: String, other: String) -> bool:
-		return link(one)._there.has(links[other].id()) and link(other)._there.has(links[one].id())
-
-	func drop(who: String) -> void:
-		if link(who)._line:
-			link(who)._line.close(-1)
-
-	## A second of the game is a second for the lines, too.
-	func _process(dt: float) -> void:
-		if hurries:
-			OurLink.ahead += dt
-
-
-## A phone with the game's own link. The server's IDs are long numbers, and together_test knows people by their names, so
-## they are swapped here, and nothing else is.
 class Ours extends Pretend:
-	var side: Apple
-	var game: Node:
-		get: return get_parent().game
-	var address := ""
+	var ours := OurPhone.new(self)
 
 	func _init() -> void:
-		side = Apple.new()
-		address = side.ours.address
-		add_child(side)
-		side.happened.connect(_named)
-
-	func _named(e: Dictionary) -> void:
-		for other: String in wire.links:
-			for key: String in ["id", "from"]:
-				if e.get(key) == wire.links[other].id():
-					e[key] = other
-		happened.emit(e)
-
-	func key() -> String:
-		PlayerId.ensure(game.sim)
-		return game.sim.state.player_id.key
-
-	func id() -> String:
-		return OurLink.seen(key())
+		add_child(ours)
 
 	func ask(what: String, with := {}) -> bool:
 		asked.append(what)
-		if what == "send" and with.to != "":
-			with = with.merged({"to": wire.links[with.to].id()}, true)
-		side.ours.address = NOBODY if wire.cut.has(who) else address
-		return side.ask(what, with) or what == "share"
+		return ours.ask(what, with) or what == "share"
 
 
 func _initialize() -> void:
@@ -74,7 +27,7 @@ func _initialize() -> void:
 		root.add_child(server)
 		address = server.address()
 	ProjectSettings.set_setting(SETTING, address)
-	wire = Lines.new()
+	wire = OurPhone.Lines.new()
 	wire.hurries = server != null
 	await set_up(["ann", "ben", "cat"])
 	if server == null:
@@ -95,7 +48,7 @@ func nothing_private() -> void:
 	var all := "\n".join(server.said)
 	for one in server.asked:
 		all += "\n" + one.path
-	for secret: String in ["Secret", "Private", "id-ann", "id-ben"] + phones.values().map(func(p: Phone) -> String: return p.apple.key()):
+	for secret: String in ["Secret", "Private", "id-ann", "id-ben"] + phones.values().map(func(p: Phone) -> String: return p.apple.ours.key()):
 		check(secret not in all, "nobody hears " + secret.left(8))
 	check(phones.ann.main.together.door.code not in server.asked.map(func(a: Dictionary) -> String: return str(a)).reduce(func(a: String, b: String) -> String: return a + b), "and the code is in no request")
 
@@ -110,7 +63,6 @@ func line_goes() -> void:
 
 func line_stays_gone() -> void:
 	wire.cut["cat"] = true
-	phones.cat.apple.side.ours.address = NOBODY
 	wire.drop("cat")
 	await until(func() -> bool: return phones.cat.main.mode == phones.cat.main.Mode.HOME, "Cat is back at her own home", Party.HOLD + 10.0)
 	wire.cut.clear()
