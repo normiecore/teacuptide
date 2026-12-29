@@ -417,6 +417,7 @@ func _build_home() -> void:
 	home.add_child(person)
 	dressing.refresh()
 	Walker.among = among_at_home
+	Walker.over = over_at_home
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
@@ -1153,6 +1154,18 @@ func among_at_home(tile: Vector2i) -> int:
 		return 0
 	var tags: Array = content.plants.get(plant.id, {}).get("tags", [])
 	return Walker.TREE if int(plant.stage) > 0 and ("tree" in tags or plant.id == "banana") else Walker.PLANT
+
+
+## What stepping over whatever is on a tile counts as (Walker.over). Low things come first, and a house or a tall machine only
+## where there is nothing else.
+func over_at_home(tile: Vector2i) -> int:
+	var at := here_sim()
+	if at.terrace_of(tile) == "" or House.is_stair(at, tile):
+		return 0
+	var item := at.item_at(tile)
+	if item.is_empty():
+		return 30
+	return Walker.SQUEEZE if content.size_of(item.id, 0) == Vector2i.ONE else 10 + roundi(10.0 * clampf(ObjectModels.height(item.id), 0.0, 3.0))
 
 
 func is_clear_but_for_plants(tile: Vector2i) -> bool:
@@ -2002,6 +2015,15 @@ func _use(item: Dictionary, then := Callable()) -> void:
 			var t: Vector2i = cell + front * side
 			if t not in cells and open_at_home(t) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, front * side):
 				from.append(t)
+	if from.is_empty() or not walker.has_way(from):  # From another side, if there is a way to that on the same level.
+		from.clear()
+		for cell in cells:
+			for side: Vector2i in Rims.SIDES:
+				var t: Vector2i = cell + side
+				if t not in cells and (open_at_home(t) or among_at_home(t) > 0) and at.terrace_of(t) == at.terrace_of(cell) and here_home().can_cross(cell, side):
+					from.append(t)
+		if not walker.has_way(from):
+			from.clear()
 	var stood := [Sim.tile_of(item), int(item.turn)]
 	(housemates if rooms.on() else kin).make_room(int(item.uid))
 	var on := func() -> void:

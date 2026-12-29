@@ -1,12 +1,13 @@
 class_name YardPage
 extends Control
-## What a machine is given, or everything there is in the storehouse. It lies over the whole screen while somebody stands
-## there, with its tray at the bottom. The rules are in core/refine.gd, and play/home/yard.gd opens it.
-## A larger pack is offered at the bottom, beside that one. The first touch says what it is and takes, and the second makes it.
+## What a machine is given, or the shelves of the storehouse from close by. It lies over the whole screen while somebody
+## stands there. The rules are in core/refine.gd, and play/home/yard.gd opens it.
 ##
-## On a machine's tray: what goes in, what comes of it, and less and more on either side. Then the button that starts it. While
-## it is working the same button has everything back. On the storehouse's: what there is of everything, then the machine that
-## comes after those already there.
+## A machine has a tray: what goes in, what comes of it, and less and more on either side. Then the button that starts it.
+## While it is working the same button has everything back.
+## The shelves have none. Whatever lies there is touched where it lies, and what is said of it stands low on the screen, out
+## of the way. Under that is how much more goes in, then a larger pack and the machine that comes after those already there.
+## The first touch on one of those says what it is and takes, and the second makes it.
 
 signal done
 signal go(times: int)
@@ -15,11 +16,9 @@ signal no_more  ## More was asked for than it can be filled with.
 signal swap  ## To the other thing that it takes.
 signal make(id: String)
 signal make_pack
-signal details(of: String)  ## The card of the material that is chosen.
 
 const CREAM := Tray.RIM
 const LACKS := Tray.LACKS
-const ACROSS := 6  ## Kinds of material in a row.
 const SLIP := 12.0
 const SWAP := 44.0  ## How high the button is that changes what goes in.
 
@@ -39,7 +38,9 @@ var inside := 0  ## Times over it is filled already.
 var kinds := []
 var about := Callable()  ## A material to what is said of it.
 var chosen := ""
-var pile_at := Callable()  ## Which material lies under a point on the screen, or "". The shelves themselves are seen over the tray.
+var pile_at := Callable()  ## Which material lies under a point on the screen, or "". 
+var is_on := Callable()  ## Whether a point on the screen is on the shelves. A touch beside a pile isn't meant to close them.
+var place_of := Callable()  ## A material to where it lies on the screen, or INF.
 var full := {}  ## How full it is, for Tray.gauge: part and says. Nothing for the pile, which holds any amount.
 var next := {}  ## {id, name, line, known} of what comes after, or nothing.
 var pack := {}  ## {id, name, line, can} of something larger to carry things in (core/carry.gd), or nothing. With `now` the first touch does it.
@@ -78,6 +79,11 @@ func _grown() -> float:
 	return maxf(1.0, Paper.text)
 
 
+## Whether this is the shelves themselves, with no tray over them.
+func is_open_shelf() -> bool:
+	return pile_at.is_valid()
+
+
 ## The button of a machine, or what comes after in the storehouse. With a pack to be made as well, each has half.
 func button_box() -> Rect2:
 	var low := low_box()
@@ -89,11 +95,13 @@ func pack_box() -> Rect2:
 	return Rect2() if pack.is_empty() else low if next.is_empty() else Rect2(low.position, Vector2(low.size.x * 0.5 - 3.0, low.size.y))
 
 
-## The lowest thing on the tray.
+## The lowest thing on the tray, or beside the button that closes the shelves.
 func low_box() -> Rect2:
-	var high := 54.0 * _grown() if is_machine() else 66.0 * _grown()
-	if not is_machine() and next.is_empty() and pack.is_empty():
-		high = -8.0
+	if is_open_shelf():
+		var tall := maxf(Tray.CLOSER * 2.0, 50.0 * _grown())
+		var wide := size.x - Tray.PAD * 2.0 - Tray.CLOSER * 2.0 - 8.0
+		return Rect2(size.x - Tray.PAD - wide if Tray.left else Tray.PAD, size.y - _safe.y - 10.0 - tall, wide, tall if not next.is_empty() or not pack.is_empty() else 0.0)
+	var high := 54.0 * _grown()
 	return Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
 
 
@@ -106,8 +114,8 @@ func swap_box() -> Rect2:
 
 
 func row_box() -> Rect2:
-	var high := 86.0 * _grown() if is_machine() else _cell() * ceili(kinds.size() / float(ACROSS))
-	return Rect2(Tray.PAD, low_box().position.y - (10.0 if full.is_empty() else 12.0 + Tray.gauge_high()) - high - (SWAP + 8.0 if swap_box().size.y > 0.0 else 0.0), size.x - Tray.PAD * 2.0, high)
+	var high := 86.0 * _grown()
+	return Rect2(Tray.PAD, low_box().position.y - 10.0 - high - (SWAP + 8.0 if swap_box().size.y > 0.0 else 0.0), size.x - Tray.PAD * 2.0, high)
 
 
 func _cell() -> float:
@@ -122,25 +130,18 @@ func more_box() -> Rect2:
 	return Rect2(Vector2(row_box().end.x - 56.0, less_box().position.y), Vector2(56, 60))
 
 
-func cell_box(i: int) -> Rect2:
-	var wide := row_box().size.x / ACROSS
-	return Rect2(row_box().position + Vector2(wide * (i % ACROSS), _cell() * (i / ACROSS)), Vector2(wide, _cell())).grow(-2.5)
+## Where one of `kinds` lies on a tray that has them (play/stage_page.gd).
+func cell_box(_i: int) -> Rect2:
+	return Rect2()
 
 
 func tray_top() -> float:
 	return row_box().position.y - Tray.LIP - 6.0
 
 
-## Beside the button that closes it, once a material is chosen. Its card says what it goes into. Stages have no such words.
-func details_box() -> Rect2:
-	if chosen == "" or not said.has("details"):
-		return Rect2()
-	var high := Tray.CLOSER * 2.0
-	var wide := _font.get_string_size(said.details, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(18)).x + 36.0
-	return Rect2((size.x - wide) * 0.5, tray_top() - 10.0 - high, wide, high)
-
-
 func closer() -> Vector2:
+	if is_open_shelf():
+		return Vector2(Tray.closer_at(size.x, 0.0).x, size.y - _safe.y - 10.0 - maxf(Tray.CLOSER * 2.0, 50.0 * _grown()) * 0.5)
 	return Tray.closer_at(size.x, tray_top())
 
 
@@ -166,7 +167,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _down:
 		_slid = maxf(_slid, event.position.distance_to(_from))
 		var way: Vector2 = event.position - _from
-		if _from.y > tray_top() and way.y > Tray.PULLED and way.y > absf(way.x):
+		if not is_open_shelf() and _from.y > tray_top() and way.y > Tray.PULLED and way.y > absf(way.x):
 			_down = false
 			done.emit()
 
@@ -174,11 +175,8 @@ func _gui_input(event: InputEvent) -> void:
 func _at(at: Vector2) -> String:
 	if at.distance_to(closer()) < Tray.CLOSER + 6.0:
 		return "away"
-	if details_box().size.y > 0.0 and details_box().grow(4.0).has_point(at):
-		return "details"
-	if at.y < tray_top():
-		var under: String = pile_at.call(at) if pile_at.is_valid() else ""
-		return "kind:" + under if under != "" else "away"
+	if not is_open_shelf() and at.y < tray_top():
+		return "away"
 	if pack_box().size.y > 0.0 and pack_box().has_point(at):
 		return "pack"
 	if button_box().size.y > 0.0 and button_box().grow(4).has_point(at):
@@ -189,6 +187,9 @@ func _at(at: Vector2) -> String:
 		if swap_box().size.y > 0.0 and swap_box().has_point(at):
 			return "swap"
 		return "less" if less_box().grow(8).has_point(at) else "more" if more_box().grow(8).has_point(at) else ""
+	if is_open_shelf():
+		var under: String = pile_at.call(at)
+		return "kind:" + under if under != "" else "" if is_on.call(at) or at.y > low_box().position.y - 60.0 else "away"
 	for i in kinds.size():
 		if cell_box(i).grow(2.5).has_point(at):
 			return "kind:" + kinds[i]
@@ -206,7 +207,6 @@ func _do(what: String) -> void:
 				chosen = ""
 				help = pack.line
 		"away": done.emit()
-		"details": details.emit(chosen)
 		"swap": swap.emit()
 		"less": times = maxi(1, times - 1)
 		"more":
@@ -241,20 +241,54 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	if is_open_shelf():
+		_draw_open_shelf()
+		return
 	Tray.lay(self, Rect2(0, tray_top(), size.x, size.y - tray_top()))
 	if is_machine():
 		_draw_machine()
 	else:
 		_draw_shelves()
 	Glyphs.closer(self, closer(), "down", _down and _on == "away" and _from.y > tray_top() - 60.0)
-	if help != "":
-		var points := Paper.pt(20)
-		var wide := size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0
-		var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y
-		var foot := details_box().position.y if details_box().size.y > 0.0 else tray_top()
-		var from := Vector2(20.0 if not Tray.left else 30.0 + Tray.CLOSER * 2.0, foot - 14.0 - high + _font.get_ascent(points))
-		draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, 7, Color(Potting.NIGHT, 0.8))
-		draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, CREAM)
+	_say(tray_top() - 14.0, size.x - 40.0 - Tray.CLOSER * 2.0 - 10.0, 20.0 if not Tray.left else 30.0 + Tray.CLOSER * 2.0)
+
+
+## The words that go with it, their last line ending at `foot`.
+func _say(foot: float, wide: float, left: float) -> void:
+	if help == "":
+		return
+	var points := Paper.pt(20)
+	var high := _font.get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y
+	var from := Vector2(left, foot - high + _font.get_ascent(points))
+	draw_multiline_string_outline(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, 7, Color(Potting.NIGHT, 0.8))
+	draw_multiline_string(_font, from, help, HORIZONTAL_ALIGNMENT_CENTER, wide, points, -1, CREAM)
+
+
+## Where the words end, over the gauge and the buttons.
+func words_foot() -> float:
+	return low_box().position.y - 10.0 - (Tray.gauge_high() + 10.0 if not full.is_empty() else 0.0)
+
+
+func _draw_open_shelf() -> void:
+	Glyphs.closer(self, closer(), "down", _down and _on == "away" and _from.distance_to(closer()) < Tray.CLOSER + 6.0)
+	if not pack.is_empty():
+		var makes: bool = _asked and pack.can
+		_offer(pack_box(), pack.id, said.pack_make if makes else pack.name, true, pack.can and (_asked or pack.get("now", false)), "pack")
+	if not next.is_empty():
+		_offer(button_box(), next.id, said.next.format({"name": next.name}), next.known, next.known, "button")
+	if not full.is_empty():
+		var box := Rect2(Tray.PAD - 4.0, low_box().position.y - 14.0 - Tray.gauge_high(), size.x - Tray.PAD * 2.0 + 8.0, Tray.gauge_high() + 8.0)
+		Tray.well(self, box, false, true)
+		Tray.gauge(self, _font, box.position + Vector2(8.0, 5.0), box.size.x - 16.0, full.part, full.says)
+	_say(words_foot(), size.x - 40.0, 20.0)
+	var at: Vector2 = place_of.call(chosen) if chosen != "" else Vector2.INF
+	if at != Vector2.INF:
+		var many := str(int(counts.get(chosen, 0)))
+		var points := Paper.pt(18)
+		var wide := maxf(30.0 * _grown(), _font.get_string_size(many, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + 18.0)
+		var tag := Rect2(at - Vector2(wide * 0.5, 34.0 + 15.0 * _grown()), Vector2(wide, 30.0 * _grown()))
+		Tray.well(self, tag, true)
+		_middle(many, tag, 18, CREAM)
 
 
 func _draw_machine() -> void:
@@ -305,50 +339,25 @@ func _sign(box: Rect2, plus: bool, can: bool, what: String) -> void:
 		draw_line(at - Vector2(0, 9), at + Vector2(0, 9), ink, 3.0, true)
 
 
+## What a page laid out like this one has on its tray (play/stage_page.gd).
 func _draw_shelves() -> void:
-	for i in kinds.size():
-		var box := cell_box(i)
-		var of: String = kinds[i]
-		Tray.well(self, box, of == chosen, _down and _on == "kind:" + of)
-		var shown: Texture2D = picture.call(of)
-		var side := minf(box.size.x, box.size.y) - 12.0
-		if shown:
-			var tall := side * Tray.size_of(of)
-			draw_texture_rect(shown, Rect2(Vector2(box.get_center().x, box.position.y + side * 0.5 - 1.0) - Vector2.ONE * tall * 0.5, Vector2.ONE * tall), false)
-		_middle(str(int(counts.get(of, 0))), Rect2(box.position.x, box.end.y - 13.0 - 7.0 * _grown(), box.size.x, 17.0), 15, CREAM)
-	if details_box().size.y > 0.0:
-		Tray.well(self, details_box(), false, _down and _on == "details")
-		_middle(said.details, details_box(), 18, CREAM)
-	if not full.is_empty():
-		Tray.gauge(self, _font, Vector2(row_box().position.x, row_box().end.y + 6.0), row_box().size.x, full.part, full.says)
-	if not pack.is_empty():
-		_offer(pack_box(), pack.id, "" if _asked and pack.can else pack.line, said.pack_make if _asked and pack.can else pack.name, true, pack.can and (_asked or pack.get("now", false)), "pack")
-	if not next.is_empty():
-		_offer(button_box(), next.id, next.line, said.next.format({"name": next.name}), next.known, next.known, "button")
+	pass
 
 
-## A picture and what it is called. Where it has the whole width there is room for a line about it.
-func _offer(box: Rect2, of: String, line: String, title: String, known: bool, lit: bool, what: String) -> void:
+## A picture and what it is called. The line about it is said over the buttons once it is touched, where there is room.
+func _offer(box: Rect2, of: String, title: String, known: bool, lit: bool, what: String) -> void:
 	Tray.well(self, box, lit, _down and _on == what)
-	var side := box.size.y - 10.0
+	var side := minf(box.size.y - 8.0, 46.0)
 	var shown: Texture2D = picture.call(of)
 	if shown:  # Only a sketch of it, until it can be made.
-		draw_texture_rect(shown, Rect2(box.position + Vector2(6, 5), Vector2.ONE * side), false, Color.WHITE if known else Color(0.30, 0.52, 0.58, 0.75))
-	var left := box.position.x + side + (14.0 if box.size.x > size.x * 0.6 else 9.0)
-	var wide := box.end.x - 8.0 - left
-	var large := Paper.pt(17)
-	if box.size.x < size.x * 0.6 or line == "":
-		while large > Paper.LEAST and _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y > box.size.y - 8.0:
-			large -= 1
-		var high := _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y
-		draw_multiline_string(_font, Vector2(left, box.get_center().y - high * 0.5 + _font.get_ascent(large)), title, HORIZONTAL_ALIGNMENT_LEFT, wide, large, -1, CREAM)
-		return
-	draw_string(_font, Vector2(left, box.position.y + 8.0 + _font.get_ascent(large)), title, HORIZONTAL_ALIGNMENT_LEFT, wide, large, CREAM)
-	var small := Paper.pt(14)
-	var from := box.position.y + 9.0 + _font.get_height(large)
-	while small > Paper.LEAST and _font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, wide, small).y > box.end.y - 4.0 - from:
-		small -= 1
-	draw_multiline_string(_font, Vector2(left, from + _font.get_ascent(small)), line, HORIZONTAL_ALIGNMENT_LEFT, wide, small, -1, Color(CREAM, 0.88))
+		draw_texture_rect(shown, Rect2(Vector2(box.position.x + 5.0, box.get_center().y - side * 0.5), Vector2.ONE * side), false, Color.WHITE if known else Color(0.30, 0.52, 0.58, 0.75))
+	var left := box.position.x + side + 9.0
+	var wide := box.end.x - 7.0 - left
+	var large := Paper.pt(16)
+	while large > Paper.LEAST and _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y > box.size.y - 6.0:
+		large -= 1
+	var high := _font.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, wide, large).y
+	draw_multiline_string(_font, Vector2(left, box.get_center().y - high * 0.5 + _font.get_ascent(large)), title, HORIZONTAL_ALIGNMENT_LEFT, wide, large, -1, CREAM)
 
 
 func _middle(text: String, box: Rect2, large: int, color: Color) -> void:

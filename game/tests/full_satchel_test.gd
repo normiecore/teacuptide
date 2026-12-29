@@ -346,10 +346,14 @@ func fly(called: String) -> void:
 
 func page_of(id: String) -> void:
 	main.hud.hush()
+	if not Carry.pack(sim).is_empty():
+		await tap_thing(id, Vector3(0, 0.25, 0))
+		await until(func() -> bool: return Carry.pack(sim).is_empty(), "one touch on the %s empties the satchel" % id, 10.0)
+		await fly("into_" + id)
+		await wait(2.5)
+		check(main.furniture.sets.yard.page == null and not main.hud.framing, "and the view stays where it is")
 	await tap_thing(id, Vector3(0, 0.25, 0))
-	await until(func() -> bool: return Carry.pack(sim).is_empty(), "one touch on the %s empties the satchel" % id, 10.0)
-	await fly("into_" + id)
-	await until(func() -> bool: return main.furniture.sets.yard.page != null, "and then shows what there is", 6.0)
+	await until(func() -> bool: return main.furniture.sets.yard.page != null, "with nothing to put down, a touch goes up close", 8.0)
 	await wait(1.0)
 	await picture("page_" + id)
 	main.furniture.sets.yard._close()

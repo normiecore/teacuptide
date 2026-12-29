@@ -49,6 +49,7 @@ const MAST := Vector3(-0.84, 2.08, -0.84)  ## Where the buckets start from, for 
 const LONG := Vector3(0.84, 2.08, -0.84)  ## and for pots.
 const TURNS := Vector3(0.80, 1.52, 0.60)  ## Where the belt leaves for the saw.
 const FULL := 4  ## How many heights each pile on the shelves has.
+const STORES := ["storehouse", "loose_pile"]
 const PILES := ["driftwood", "stone", "fibre", "planks", "bricks", "clay", "rope"]  ## What is seen on them, in the order state() has it.
 const STEPS := [1, 12, 40, 100]  ## So much of it makes the first, second, third and fourth height.
 const UPSTAIRS := ["driftwood", "stone", "fibre"]  ## What there is most of goes on up, once there is a floor for it.
@@ -58,6 +59,18 @@ const ON_SHELVES := {"driftwood": [Vector3(-0.72, 0.28, 0.30), Vector3(-0.38, 0.
 	"planks": [Vector3(-0.72, 0.86, -0.2), Vector3(-0.32, 0.86, -0.2)], "bricks": [Vector3(0.32, 0.90, -0.2), Vector3(0.70, 0.90, -0.2)], "clay": [Vector3(0.32, 1.37, -0.3), Vector3(0.72, 1.37, -0.3)], "rope": [Vector3(0.05, 0.25, 0.60)]}  ## Where each pile lies, for a finger.
 const UP_THERE := {"driftwood": [Vector3(-0.72, 0.18, 0.40), Vector3(-0.35, 0.18, 0.40)], "stone": [Vector3(0.52, 0.18, 0.25)], "fibre": [Vector3(-0.62, 0.62, -0.2), Vector3(-0.2, 0.62, -0.2)]}  ## The same over each floor.
 const ON_PILE := {"driftwood": [Vector3(-0.3, 0.25, -0.15), Vector3(0.25, 0.25, -0.15)], "stone": [Vector3(0.24, 0.20, 0.30)], "fibre": [Vector3(-0.25, 0.20, 0.30)], "clay": [Vector3(-0.02, 0.15, 0.40)]}
+## The rest of what can be brought home, each with a place of its own, so that whatever is in there can be seen and touched.
+## In baskets under the beam in front,
+const HANGS := ["shells", "glass", "copper", "reeds", "wax", "bark", "salt"]
+const BASKET := Vector3(-0.78, 1.62, 0.72)  ## where the first of those has its bottom,
+const APART := 0.26  ## and how far it is to the next.
+## and on the floor along the front.
+const STANDS := {"cloth": Vector3(-0.66, 0.11, 0.66), "copper_crab": Vector3(-0.36, 0.11, 0.67), "ship_window": Vector3(-0.16, 0.11, 0.67), "sandstone": Vector3(0.36, 0.11, 0.66), "ship_wheel": Vector3(0.70, 0.11, 0.66)}
+const LYING := 0.27  ## How wide each of these is drawn,
+const HANGING := 0.225  ## and what is in a basket.
+## On the ground round the pile, from the front on. There the places are taken in turn.
+const ROUND := [Vector2(-0.42, 0.56), Vector2(-0.21, 0.58), Vector2(0.0, 0.59), Vector2(0.21, 0.58), Vector2(0.42, 0.56), Vector2(-0.57, 0.34), Vector2(0.57, 0.34),
+	Vector2(-0.58, 0.12), Vector2(0.58, 0.12), Vector2(-0.58, -0.10), Vector2(0.58, -0.10), Vector2(-0.57, -0.32), Vector2(0.57, -0.32), Vector2(-0.54, -0.52), Vector2(0.54, -0.52)]
 const MOUTH := Vector3(0, 0.42, 0.435)  ## Of the kiln.
 const TOP := Vector3(0, 1.94, 0)  ## Where its smoke comes out.
 
@@ -68,21 +81,26 @@ static var _shelves := {}
 
 
 static func state(thing: Dictionary, sim: Sim) -> String:
-	if thing.id in ["storehouse", "loose_pile"]:
-		var own: Dictionary = sim.state.get("bag", {}).get("materials", {})
-		var out := "".join(PILES.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0))))))
-		for floor_ in mini(Stages.built(thing) - 1, FLOORS.size()) if thing.id == "storehouse" else 0:
-			out += "".join(UPSTAIRS.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0)), STEPS_UP[floor_]))))
-		return out
+	if thing.id in STORES:
+		return _heights(thing, sim) + "+".join([""] + others(thing, sim).map(func(each: Array) -> String: return each[0]))
 	if Refine.is_machine(thing.id):
 		var n := Refine.load_of(thing)
 		return "" if n == 0 else "%d%s" % [ceili(n / 2.0), "done" if Refine.is_done(sim, thing, float(sim.state.get("last_seen_utc", 0.0))) else "on"]
 	return ""
 
 
+## How high each of the PILES is, and then those on every floor further up.
+static func _heights(thing: Dictionary, sim: Sim) -> String:
+	var own: Dictionary = sim.state.get("bag", {}).get("materials", {})
+	var out := "".join(PILES.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0))))))
+	for floor_ in mini(Stages.built(thing) - 1, FLOORS.size()) if thing.id == "storehouse" else 0:
+		out += "".join(UPSTAIRS.map(func(m: String) -> String: return str(height_of(int(own.get(m, 0)), STEPS_UP[floor_]))))
+	return out
+
+
 ## Where a finger finds each pile that is there now, [[material, where]], in the thing's own space.
 static func spots(thing: Dictionary, sim: Sim) -> Array:
-	var now := state(thing, sim)
+	var now := _heights(thing, sim)
 	var out := []
 	for i in now.length():
 		if now[i] != "0":
@@ -91,7 +109,50 @@ static func spots(thing: Dictionary, sim: Sim) -> Array:
 			var at: Array = (ON_SHELVES if thing.id == "storehouse" else ON_PILE).get(of, []) if up < 0 else UP_THERE[of].map(func(p: Vector3) -> Vector3: return p + Vector3(0, FLOORS[up / UPSTAIRS.size()], 0))
 			for p: Vector3 in at:
 				out.append([of, p])
+	for each: Array in others(thing, sim):
+		out.append([each[0], each[1] + Vector3(0, each[2] * 0.35, 0)])
 	return out
+
+
+## Where each of the others that there is some of lies: [[which, the middle of its foot, how wide]].
+static func others(thing: Dictionary, sim: Sim) -> Array:
+	var own: Dictionary = sim.state.get("bag", {}).get("materials", {})
+	var some := func(of: String) -> bool: return int(own.get(of, 0)) > 0
+	if thing.id == "loose_pile":
+		var lie: Array = Materials.ALL.filter(func(of: String) -> bool: return not ON_PILE.has(of) and some.call(of))
+		return range(mini(lie.size(), ROUND.size())).map(func(i: int) -> Array: return [lie[i], Vector3(ROUND[i].x, 0.0, ROUND[i].y), 0.20])
+	if thing.id != "storehouse":
+		return []
+	var out := HANGS.filter(some).map(func(of: String) -> Array: return [of, BASKET + Vector3(APART * HANGS.find(of), 0.03, 0), HANGING])
+	return out + STANDS.keys().filter(some).map(func(of: String) -> Array: return [of, STANDS[of], LYING])
+
+
+## They are drawn as one, and only as fine as something so small is ever seen.
+static func _others(thing: Dictionary, lie: Array) -> Mesh:
+	var j := Join.new()
+	j.least = 0.006
+	var m := MeshKit.new(11)
+	for each: Array in lie:
+		var mesh: Mesh = pile(each[0]) if each[0] in Materials.MADE else PatchModels.gift(each[0])
+		var box := mesh.get_aabb()
+		var size: float = each[2] / maxf(box.size.x, maxf(box.size.z, box.size.y * 0.85))
+		var middle := box.get_center()
+		j.add(mesh, Transform3D(Basis.from_scale(Vector3.ONE * size), each[1] - Vector3(middle.x, box.position.y, middle.z) * size))
+		if thing.id == "storehouse" and each[0] in HANGS:
+			_basket(m, each[1] - Vector3(0, 0.03, 0))
+	if not m.points.is_empty():
+		j.add(m.mesh())
+	return j.mesh()
+
+
+static func _basket(m: MeshKit, at: Vector3) -> void:
+	m.stuff = "straw"
+	HomeKit.turned(m, at, [[0.0, 0.0], [0.0, 0.075], [0.035, 0.108], [0.072, 0.118], [0.082, 0.112], [0.072, 0.104], [0.028, 0.092], [0.024, 0.0]], m.vary(STRAW, 0.05), 12)
+	m.stuff = "rope"
+	for i in 3:
+		var out := Vector3(sin(i * TAU / 3.0), 0, cos(i * TAU / 3.0)) * 0.112
+		m.stick(at + out + Vector3(0, 0.074, 0), Vector3(at.x, 1.90, at.z + 0.05), 0.006, HomeKit.ROPE, 4)
+	m.stuff = ""
 
 
 static func height_of(count: int, steps := STEPS) -> int:
@@ -99,7 +160,13 @@ static func height_of(count: int, steps := STEPS) -> int:
 
 
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
-	var now := state(thing, sim)
+	var lie := others(thing, sim)
+	if not lie.is_empty():
+		var which := "%s %s" % [thing.id, lie.map(func(each: Array) -> String: return each[0])]
+		if not _shelves.has(which):
+			_shelves[which] = _others(thing, lie)
+		look.put_mesh(_shelves[which], node, Vector3.ZERO, false).material_override = look.joined
+	var now := _heights(thing, sim) if thing.id in STORES else state(thing, sim)
 	if now == "" or now == "0".repeat(now.length()):
 		return
 	var key: String = thing.id + now

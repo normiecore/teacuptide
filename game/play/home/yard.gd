@@ -4,9 +4,9 @@ extends HomeSet
 
 const Models := preload("res://look/models/home/yard.gd")
 const USUAL := 4  ## How many times over a machine is filled, unless more or less is chosen.
-const SEEN_FROM := [[5.2, 0.16, 2.1], [6.6, 0.14, 3.0], [8.6, 0.12, 4.4]]  ## The storehouse with each floor: how much of the world is seen from top to bottom, how far down it looks, and how tall it is.
-const PILE_FROM := [3.6, 0.5, 0.5]  ## The same for the pile.
-const LOW := 0.33  ## How far down the screen its middle is, to leave room for the tray.
+const SEEN_FROM := [[5.2, 0.16, 2.1], [5.4, 0.14, 3.0], [6.9, 0.12, 4.4]]  ## The storehouse with each floor: how much of the world is seen from top to bottom, how far down it looks, and how tall it is.
+const PILE_FROM := [3.0, 0.5, 0.5]  ## The same for the pile.
+const LOW := 0.42  ## How far down the screen its middle is, to leave room for the words.
 const NEAR_PILE := 44.0  ## Points from a pile that a touch is still for it.
 const SWINGS := 2.6  ## How fast the saw goes, in turns of a clock's weight.
 const SEEN := 2.0  ## Seconds what is done lies at the machine for all to see, before it goes to the rest by itself.
@@ -37,7 +37,7 @@ func finish() -> void:
 
 func touch(thing: Dictionary, _at: Vector2) -> bool:
 	match thing.id:
-		"storehouse", Carry.PILE: go_to(thing, _put_down.bind(thing))
+		"storehouse", Carry.PILE: go_to(thing, _put_down.bind(thing), false)
 		"saw_bench", "kiln", "rope_walk": go_to(thing, _at_machine.bind(thing), false)
 		"water_wheel": go_to(thing, _at_wheel.bind(thing))
 		"brick_arch":
@@ -53,6 +53,13 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 				sit(thing, _splash.bind(thing))
 		_: return false
 	return true
+
+
+## With a full satchel a touch empties it, so whoever wants to look along the shelves first holds them.
+func offers(thing: Dictionary) -> Array:
+	if thing.id not in [Carry.STORE, Carry.PILE]:
+		return []
+	return [["look" if thing.id == Carry.STORE else "closer", func() -> void: go_to(thing, _shelves.bind(thing), false)]]
 
 
 func _splash(pool: Dictionary) -> void:
@@ -343,7 +350,8 @@ func _explain(key: String) -> void:
 		game.nipper.later(line(key))
 
 
-## One touch, and everything in the satchel goes to where the rest is. Then the shelves are there to look at.
+## One touch, and everything in the satchel goes to where the rest is, and nothing else happens. With
+## nothing in the satchel for it, the same touch goes up close to what is there.
 func _put_down(to: Dictionary) -> void:
 	var put := Carry.unload(game.sim)
 	if put.is_empty():
@@ -359,9 +367,6 @@ func _put_down(to: Dictionary) -> void:
 		_begin_pile(Sim.tile_of(to), _ways(game.walker.tile))
 	_explain("into_store" if to.id == Carry.STORE else "into_pile")
 	game.save()
-	await get_tree().create_timer(1.8).timeout
-	if not still(to).is_empty() and game.mode == game.Mode.HOME and not game.rooms.on() and not game.walker.is_walking():
-		_shelves(to)
 
 
 ## Where a pile would be in the way: where the player stands, beside a house, and wherever people could no longer get past.
@@ -439,18 +444,18 @@ func _shelves(store: Dictionary, of := "") -> void:
 	var it := _open(store)
 	if it == null:
 		return
+	used(store)
 	_see_shelves(store)
-	it.kinds = Materials.shown(game.sim)
+	it.kinds = Materials.shown(game.sim).filter(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0)
 	it.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
-	it.help = line("shelves" if it.kinds.any(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0) else "none_yet")
+	it.help = line("none_yet" if it.kinds.is_empty() else "shelves")
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
 	it.make_pack.connect(_make_pack)
 	it.pile_at = _pile_at
-	it.details.connect(func(material: String) -> void:
-		_close()
-		game.cards.open(material, "", _shelves.bind(store, material)))
+	it.is_on = _is_on
+	it.place_of = _place_of
 	if store.id == Carry.STORE:
 		var on := Carry.weight(game.sim.state.bag.materials) - Carry.weight(Carry.pack(game.sim))
 		var room := Carry.store_room(game.sim)
@@ -499,6 +504,28 @@ func _pile_at(at: Vector2) -> String:
 			near = gap
 			best = spot[0]
 	return best
+
+
+## Whether a finger is on the shelves or the pile at all.
+func _is_on(at: Vector2) -> bool:
+	var node := node_of(_of) if not _of.is_empty() else null
+	if node == null:
+		return false
+	var high: float = SEEN_FROM[clampi(Stages.built(_of), 1, SEEN_FROM.size()) - 1][2] if _of.id == Carry.STORE else 0.7
+	var box := Rect2(game.view.unproject_position(node.to_global(Vector3(0, high * 0.5, 0))), Vector2.ZERO)
+	for x: float in [-1.0, 1.0]:
+		for y: float in [0.0, high]:
+			box = box.expand(game.view.unproject_position(node.to_global(Vector3(x, y, 0.8))))
+	return box.has_point(at)
+
+
+## Where on the screen the first pile of something is, or INF.
+func _place_of(of: String) -> Vector2:
+	var node := node_of(_of) if not _of.is_empty() else null  # It is on its way out.
+	for spot: Array in Models.spots(_of, game.sim) if node else []:
+		if spot[0] == of:
+			return game.view.unproject_position(node.to_global(spot[1]))
+	return Vector2.INF
 
 
 ## The next larger thing to carry it all in, as the page shows it.
