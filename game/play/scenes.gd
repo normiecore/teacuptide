@@ -239,7 +239,10 @@ func _name(who: String) -> String:
 
 ## Where the words over somebody go, or Vector2.INF while their head can't be seen.
 func _head(who: String) -> Vector2:
-	var node := node_of(who)
+	return over(node_of(who))
+
+
+func over(node: Node3D) -> Vector2:
 	if node == null:
 		return Vector2.INF
 	var at: Vector3 = node.face() + Vector3(0, 0.42, 0) if node is PersonModel else node.global_position + Vector3(0, 0.55, 0)
@@ -415,6 +418,15 @@ func _move(dt: float) -> void:
 			_walkers.erase(who)
 
 
+## For friends who are down there: who only stands about in `place`, and where they belong.
+func bystanders(part: Shore) -> NeighbourSpots:
+	return _spots if is_instance_valid(_spots) and _spots.get_parent() == part else null
+
+
+func standing() -> Array:
+	return _put_for
+
+
 # --- Those who only stand about -----------------------------------------------------------------------------------------
 
 
@@ -469,13 +481,13 @@ func _put_out() -> void:
 			one.mine = true
 			one.acts = e.get("acts", [])
 			a.set_meta("no_shadow", true)
-	_lay_down(want, here)
+	if is_instance_valid(_has):
+		_has.queue_free()
+	_has = lay_down(game.look, want, here, _spots)
 
 
 ## What each has brought lies beside its place. All of it is one drawing.
-func _lay_down(want: Array, here: Shore) -> void:
-	if is_instance_valid(_has):
-		_has.queue_free()
+static func lay_down(look: Look, want: Array, here: Shore, on: Node3D) -> MeshInstance3D:
 	var m := MeshKit.new(61)
 	for e: Dictionary in want:
 		var turn := float(e.get("yaw", 0.0))
@@ -487,7 +499,7 @@ func _lay_down(want: Array, here: Shore) -> void:
 			"tin":
 				m.tube([p, p + Vector3(0, 0.11, 0)], [0.055, 0.055], Color("c4553c"), 9, 1)
 				m.tube([p + Vector3(0, 0.11, 0), p + Vector3(0, 0.118, 0)], [0.059, 0.059], Color("d9d2c0"), 9, 1)
-	_has = game.look.put(m, _spots)
+	return look.put(m, on)
 
 
 ## Everything the scenes of this place have left lying about, in one drawing. Nobody walks through any of it.
