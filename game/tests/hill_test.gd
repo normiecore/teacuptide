@@ -22,6 +22,8 @@ func play() -> void:
 	if wants("folk"):
 		who_comes_home()
 		await the_post()
+	if wants("older"):
+		for_a_build_without_it()
 
 
 func as_players_have_it() -> void:
@@ -223,3 +225,37 @@ func the_post() -> void:
 		check(main.shore.people.has(who) and main.shore.people[who].visible, "%s is there" % who)
 	check(town.extras.doors.filter(func(d: Node3D) -> bool: return d.visible).size() == 2, "two doors stand open")
 	check(main.scenes.node_of("donkey") != null, "and the donkey is about")
+
+
+## Somebody who has been up there opens their home with a build that doesn't know the hill, and nothing of it is lost.
+func for_a_build_without_it() -> void:
+	sim.mark_seen(Hill.TAKEN)
+	sim.state.bag.seeds.quince = 2
+	sim.state.bag.gifts.quince = 3
+	sim.state.kitchen.recipes_utc.baked_quince = 5.0
+	sim.state.bag.meals = {"baked_quince": 1}
+	sim.state.wild.hill_town = {"patch_grass": {"t": 5.0, "grows_utc": null}}
+	sim.state.places.hill_town = sim.state.places.washing_cove.duplicate(true)
+	Folk.of(sim).about.hill_town = ["keyholder", "gardener"]
+	Favours.of(sim).asked.f_nine_doors = 5.0
+	Favours.tell(sim, "m_edie_roof", 5.0)
+	sim.state.people.keyholder = {"talks": 3}
+	var before := SaveFile.encode(sim.state)
+	var was := Content.early
+	Content.early = []
+	var older := Sim.new(Content.new(), 1)
+	Content.early = was
+	older.resume(SaveFile.decode(before), float(sim.state.last_seen_utc) + 5.0)
+	for i in 5:
+		older.tick(float(sim.state.last_seen_utc) + 10.0 + i)
+	var after: Dictionary = SaveFile.decode(SaveFile.encode(older.state))
+	var whole: Dictionary = SaveFile.decode(before)
+	for part_of: Array in [["bag", "seeds", "quince"], ["bag", "gifts", "quince"], ["bag", "meals", "baked_quince"], ["kitchen", "recipes_utc", "baked_quince"], ["wild", "hill_town"],
+			["places", "hill_town"], ["favours", "asked", "f_nine_doors"], ["favours", "told", "m_edie_roof"], ["people", "keyholder"]]:
+		var a: Variant = whole
+		var b: Variant = after
+		for key: String in part_of:
+			a = a[key]
+			b = b.get(key) if b is Dictionary else null
+		check(JSON.stringify(a) == JSON.stringify(b), "%s is as it was: %s, %s" % [part_of, a, b])
+	check(older.seen(Hill.TAKEN), "and the gate is still open")
