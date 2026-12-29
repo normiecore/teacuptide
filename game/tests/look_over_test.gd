@@ -2,7 +2,10 @@ extends "res://tests/look_over.gd"
 ## Every page fits: no words cut off or over each other, and nothing to touch under the notch or the home bar, on both
 ## shapes of iPhone, with small, normal and largest words. The ways out are where they are on every other page, Back goes to
 ## the page before and Close to the world. See tests/look_over.gd, and scripts/look_over.py for the pictures.
+## In two halves, how pages look and then their ways out, because the whole came near the time a test may take.
+## Also run with: HALF=2
 ## Also run with: PHONE=se
+## Also run with: PHONE=se HALF=2
 
 var failures := PackedStringArray()
 
@@ -15,9 +18,10 @@ func _initialize() -> void:
 	root.add_child(main)
 	await _loaded()
 	var small := OS.get_environment("PHONE") == "se"
+	var second := OS.get_environment("HALF") == "2"
 	root.size = Vector2i(474 if small else 390, 844)
 	OS.set_environment("NOTCH", "25,0" if small else "62,34")
-	for words: String in ["0.74", "0.85", "1.45"]:
+	for words: String in ["0.74", "0.85", "1.45"] if not second else []:
 		OS.set_environment("TEXT", words)
 		for page: String in PAGES:
 			await _turn_to(page)
@@ -31,15 +35,16 @@ func _initialize() -> void:
 			for wrong: String in ways_out(page):
 				failures.append("%s, words %s: %s" % [page, words, wrong])
 	OS.set_environment("TEXT", "0.85")
-	for page: String in PAGES:
+	for page: String in PAGES if second else []:
 		for text: String in ["Back", "Close"]:
 			await _turn_to(page)
 			for i in 60 if main.crabs.book is HopePage else 10:  # The list of quests takes no touch in its first third of a second.
 				await process_frame
 			if not await does_as_it_says(text):
 				failures.append("%s: %s doesn't do what it says" % [page, text])
-	_names_fit()
-	if not small:
+	if second:
+		_names_fit()
+	if second and not small:
 		await _keeps_clear()
 	for dye: String in Wardrobe.dyes():  # A colour without its flower could only be told by the colour.
 		if not main.content.plants.has(dye):

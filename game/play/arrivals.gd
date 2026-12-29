@@ -180,7 +180,7 @@ func tap() -> void:
 
 
 func _on_screen(who: Variant) -> Vector2:
-	if not who is Node3D or not is_instance_valid(who) or not who.is_visible_in_tree():
+	if not is_instance_valid(who) or not who is Node3D or not who.is_visible_in_tree():
 		return Vector2.INF
 	var at: Vector3 = who.global_position + Vector3(0, 0.6, 0)
 	if game.view.is_position_behind(at):

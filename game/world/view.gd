@@ -382,6 +382,21 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
 
 
+## Put exactly here by something that moves along with it, such as a kayak on a river. True while the old picture is still held.
+func put(dt: float, eye: Vector3, to: Vector3, wide: float) -> bool:
+	if _melts(dt, _yaw):
+		return true
+	_fresh = true  # Whatever comes next starts from its own place.
+	fov = wide
+	_focus = to
+	_slide = Vector3.ZERO
+	_lean = Vector3.ZERO
+	focus_distance = eye.distance_to(to)
+	position = eye
+	look_at(to)
+	return false
+
+
 ## With less movement, or when it would be a wide sweep, the old picture is held while the new scene is made ready, and then
 ## melts into it. True while it is held.
 func _melts(dt: float, base_yaw: float) -> bool:

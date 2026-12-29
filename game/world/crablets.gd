@@ -185,20 +185,31 @@ func _march() -> void:
 	if not _wide or not hails.is_empty() or talking != "":
 		return
 	var level := home.sim.terrace_of(middle)
-	var from := middle + Vector2i(int(_way), 0)
 	var near: Array = home.sim.tiles_of(level).filter(func(t: Vector2i) -> bool: return t != middle and Vector2(t - middle).length() < 4.5 and _has_row(t, level) and not _in_the_way(t))
 	if near.is_empty():
 		return
-	var to: Vector2i = near.pick_random()
-	var route := _route(from, to)
+	_march_to(near.pick_random())
+
+
+## All four in a line to a row near this tile, on the ground they are on. False if they stay where they are.
+func come_to(about: Vector2i) -> bool:
+	if home == null or is_marching() or not _wide:
+		return false
+	var to := _find(about, home.sim.terrace_of(middle), middle)
+	return to.get("wide", false) and _march_to(to.at)
+
+
+func _march_to(to: Vector2i) -> bool:
+	var route := _route(middle + Vector2i(int(_way), 0), to)
 	if route.size() < 3:
-		return
+		return false
 	var behind := PackedVector3Array()
 	for i in range(WHO.size() - 1, -1, -1):
 		behind.append(position + one(WHO[i]).position * Vector3(1, 0, 1))
 	middle = to
 	_begin(behind, route)
 	_far = _behind(WHO.size() - 1)
+	return true
 
 
 ## `behind` is the line as it stands, last first, so that each goes where the one in front has been.
