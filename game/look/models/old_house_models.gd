@@ -27,8 +27,9 @@ static func can_walk(t: Vector2i) -> bool:
 
 
 ## The walls and the floor for their own shader. UV counts stripes and ribs, and alpha is 1 on the floor. The wall has a
-## round hole in it, a little smaller than the frame that goes over its edge.
-static func room() -> ArrayMesh:
+## round hole in it, a little smaller than the frame that goes over its edge. The room in the giant crab's old shell is made
+## here too, larger (look/models/lodging_models.gd): `half` is half its width, `deep` how far back the wall is.
+static func room(half := 2.75, deep := 2.12, high := HIGH, hole := DOOR, r_hole := R) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -42,7 +43,7 @@ static func room() -> ArrayMesh:
 		var out := pow(cos(k), 0.55)
 		var c := cos(a)
 		var s := sin(a)
-		return Vector3(signf(c) * pow(absf(c), 0.62) * 2.75 * out + 0.75 * v * v, HIGH * sin(k), -signf(s) * pow(absf(s), 0.55) * 2.12 * out - 0.35 * v * v)
+		return Vector3(signf(c) * pow(absf(c), 0.62) * half * out + 0.75 * v * v, high * sin(k), -signf(s) * pow(absf(s), 0.55) * deep * out - 0.35 * v * v)
 	for j in up + 1:
 		for i in across + 1:
 			var u := float(i) / across
@@ -63,7 +64,7 @@ static func room() -> ArrayMesh:
 		for i in across:
 			var a := j * (across + 1) + i
 			var middle := (points[a] + points[a + across + 2]) * 0.5
-			if middle.z < -1.2 and Vector2(middle.x - DOOR.x, middle.y - DOOR.y).length() < R + 0.045:
+			if middle.z < hole.z * 0.57 and Vector2(middle.x - hole.x, middle.y - hole.y).length() < r_hole + 0.045:
 				continue
 			indices.append_array([a, a + 1, a + across + 1, a + 1, a + across + 2, a + across + 1])
 	var k0 := points.size()
@@ -71,7 +72,7 @@ static func room() -> ArrayMesh:
 		for i in 49:
 			var a := i * TAU / 48.0
 			var r := j / 8.0
-			points.append(Vector3(cos(a) * r * 3.3, 0.0, sin(a) * r * (3.0 if sin(a) > 0.0 else 2.3)))
+			points.append(Vector3(cos(a) * r * half * 1.2, 0.0, sin(a) * r * (half * 1.09 if sin(a) > 0.0 else deep * 1.085)))
 			normals.append(Vector3.UP)
 			var c := Color("cdb496").lerp(Color("b4957a"), 0.5 + 0.5 * sin(r * 9.0 + a))
 			colors.append(Color(c.r, c.g, c.b, 1.0))

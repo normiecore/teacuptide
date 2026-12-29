@@ -593,6 +593,7 @@
   "bath": {"tap": "Touch the tap", "wipe": "Wipe the steam", "out": "Go out"},
   "boathouse": {"light": "Touch the lantern", "haul": "Slide the lantern up", "out": "Go out"},
   "house": {"open": "Open the door", "out": "Go out"},
+  "lodging": {"out": "Go out"},
   "hut": {"turn": "Slide to turn it", "out": "Go out"},
   "cupboard": {"lift": "Lift the lid", "out": "Go out"},
   "chamber": {"bell": "Touch the bell", "out": "Go out"},
@@ -1555,6 +1556,31 @@
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
+  },
+  "lodging": {
+   "news": {
+    "mapmaker": "There's a light in the old shell. I've counted us, and it's nobody from ours.",
+    "holiday": "Mr Dace has gone into the old shell with his chair. I heard him ask if it was taken."
+   },
+   "first": {
+    "empty": "Nobody in. It goes a lot further back than it ever did from my side.",
+    "one": "Fitch has put a table in. It's level, too, and nothing in here ever was.",
+    "both": "Two hammocks up, and they've each picked the side with the draught."
+   },
+   "again": {
+    "empty": "Still nobody in. You can hear the sea going about underneath.",
+    "one": "You can hear the sea going about underneath.",
+    "both": "You can hear the sea going about underneath."
+   },
+   "after": {
+    "empty": "Still nobody in.",
+    "one": "The lantern's lit, whatever the hour is.",
+    "both": "The lantern's lit, whatever the hour is."
+   },
+   "hollow": "That's where {crab} sat. It's been polished, from going round to get comfortable.",
+   "roots": "Those are ours. Whatever we planted up there came looking for a way down.",
+   "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
+   "kettle": "Still warm. There are two mugs, and one's been put down on page four."
   },
   "new_shell": {
     "news": "{crab} keeps looking towards Long Sand. I can't see what at from my cup.",

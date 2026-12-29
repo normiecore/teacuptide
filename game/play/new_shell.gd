@@ -13,6 +13,8 @@ const QUEUE := [["dapple", "grand", "grand"], ["mudpie", "grown", "grand"], ["te
 const QUEUE_FROM := Vector2(12.6, 4.1)  ## On the sand, as the beach counts, and the way the line goes.
 const QUEUE_ON := Vector2(-1.0, 0.06)
 const QUEUE_FAR := 45.0
+## What whoever lives in the old one has put on top: [what, square, turn].
+const THEIRS := [["hut", Vector2i(0, 0), 0], ["washing_line", Vector2i(3, 4), 0], ["lantern", Vector2i(5, 1), 0], ["pot", Vector2i(4, 0), 0]]
 const FAR := 130.0  ## Metres from the eye. Beyond that a hill or the haze has it anyway.
 
 var game: Node
@@ -23,6 +25,8 @@ var home: Home = null
 var moves := false  ## The page is turning for the move itself.
 var _whose: Sim = null  ## Whose island it is.
 var _queue: Array[SmallCrabFigure] = []
+var _front: Node3D  ## The floor in the mouth of the old one and the way out to it, with whatever whoever lives there has built.
+var _lived_in := []
 var _look_in := 0.0
 var _turning := false
 
@@ -50,6 +54,9 @@ func anew() -> void:
 		if is_instance_valid(f):
 			f.queue_free()
 	_queue.clear()
+	if is_instance_valid(_front):
+		_front.queue_free()
+	_front = null
 	empty = null
 	left = null
 	_look_in = 0.0
@@ -79,10 +86,63 @@ func step(dt: float) -> void:
 		empty = _put({"nth": 2}, Shell.SECOND.keys(), EMPTY, EMPTY_YAW)
 	if near and left == null and Shell.is_second(whose.state):
 		var was := Shell.old(whose.state)
-		left = _put({"paint": was.paint}, was.terraces, LEFT, LEFT_YAW)
+		_lived_in = Lodgers.all(whose)
+		left = _put({"paint": was.paint}, was.terraces, LEFT, LEFT_YAW, THEIRS if not _lived_in.is_empty() else [])
+		_build_front(was.paint)
+	if whose == game.sim and game.mode == game.Mode.HOME:
+		_somebody_comes()
 	for one: LoneShell in [empty, left]:
 		if one:
 			one.visible = near
+	if _front:
+		_front.visible = near
+
+
+## The page isn't turned for it: it is there the next time that anybody looks.
+func _somebody_comes() -> void:
+	var who := Lodgers.look_out(game.sim)
+	if who == "":
+		return
+	game.nipper.later(game.nipper._fill(game.words.lodging.news[who], {}))
+	anew()
+
+
+func _build_front(paint: Array) -> void:
+	_front = Node3D.new()
+	game.look.stage.add_child(_front)
+	var m := MeshKit.new(241)
+	LodgingModels.front(m, Color(Shell.PAINTS[paint[0]]), not _lived_in.is_empty())
+	m.xf = Transform3D(Basis(Vector3.UP, LEFT_YAW), Vector3(LEFT.x, 0, LEFT.z)).affine_inverse() * Island.landing(Moving.PLACE)
+	LodgingModels.way(m)
+	m.xf = Transform3D.IDENTITY
+	game.look.put(m, _front, Vector3.ZERO, true)
+	_front.transform = Transform3D(Basis(Vector3.UP, LEFT_YAW), Vector3(LEFT.x, 0, LEFT.z))
+
+
+## The light in its window, once somebody lives there.
+func lamps() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if _front and _front.visible and not _lived_in.is_empty():
+		var at := _front.transform * Vector3(0.9, 1.6, 1.9)
+		out.append(Vector4(at.x, at.y, at.z, 1.0))
+	return out
+
+
+# --- Going in ---------------------------------------------------------------------------------------------------------
+
+
+## They walk out along the planks while the page turns.
+func _go_in(shore: Shore) -> void:
+	if game.together.party:
+		game.stories.say("company", 4.0)
+		return
+	game.pastimes.named("lodging").enter(shore)
+
+
+func out_of_the_mouth() -> void:
+	var beach: Shore = game.ashore.part()
+	game.walker.enter(LodgingModels.FROM, beach.at, beach.can_walk)
+	game.person.rotation.y = -0.6
 
 
 ## They stand on the sand and look at it.
@@ -129,12 +189,12 @@ func tap_queue() -> bool:
 	return true
 
 
-func _put(shell: Dictionary, terraces: Array, at: Vector3, yaw: float) -> LoneShell:
+func _put(shell: Dictionary, terraces: Array, at: Vector3, yaw: float, things := []) -> LoneShell:
 	var one := LoneShell.new()
 	game.look.stage.add_child(one)
 	one.position = at
 	one.rotation = Vector3(0.05, yaw, -0.04)
-	one.build(game.look, game.content, shell, terraces, game.clock.now())
+	one.build(game.look, game.content, shell, terraces, game.clock.now(), things)
 	return one
 
 
@@ -143,11 +203,22 @@ func _put(shell: Dictionary, terraces: Array, at: Vector3, yaw: float) -> LoneSh
 
 ## Whether a touch is on the empty shell, with nothing nearer than `gap` metres in front of it.
 func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
+	if left and left.visible and left.along(origin, ray) < gap:
+		var shore: Shore = game.shore
+		game.sound.play("step")
+		game.walker.go([LodgingModels.FROM] as Array[Vector2i], false, func() -> void:
+			if game.shore == shore and game.walker.tile == LodgingModels.FROM and whose_is_ours():
+				_go_in(shore))
+		return true
 	if empty == null or not empty.visible or empty.along(origin, ray) >= gap:
 		return false
 	game.sound.play("knock")
 	ask()
 	return true
+
+
+func whose_is_ours() -> bool:
+	return _whose == game.sim
 
 
 func ask() -> void:

@@ -1082,6 +1082,7 @@ func shore_lamps(sim: Sim) -> Array[Vector4]:
 		out.append_array(pastimes.named("lamps").lights())
 	if shore and shore.place == "washing_cove":
 		out.append_array(shore.lamps())
+	out.append_array(new_shell.lamps())
 	return out
 
 

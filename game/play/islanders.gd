@@ -391,6 +391,9 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 
 ## Where somebody is and what they are called, or {} if they are nowhere to be seen.
 func _cast(who: String) -> Dictionary:
+	var lodger: PersonModel = game.pastimes.named("lodging").person(who)
+	if lodger:
+		return {"node": lodger, "name": Folk.name_of(who, game.sim)}
 	var visits: Variant = game.home.bartle if who == "bartle" and game.shore == null else null
 	var there: Variant = game.nipper.body if who == "nipper" else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
 	if not is_instance_valid(there) or not there.is_visible_in_tree():
@@ -408,8 +411,8 @@ func who_says(who: String) -> Dictionary:
 
 ## They look between the player and the view, so that their face can be seen.
 func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Callable) -> void:
-	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who})
-	if whom is PersonModel and whom.action == "" and game.shore:
+	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who, "view": not game.pastimes.is_on()})
+	if whom is PersonModel and whom.action == "" and game.shore and not game.pastimes.is_on():
 		whom.rotation.y = game.close.faces(whom.get_parent())
 
 

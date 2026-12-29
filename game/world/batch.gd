@@ -25,6 +25,7 @@ var _groups := {}  ## By patch, and the ground by its name: {piece, shade, wait,
 var _wide := {}  ## Shadows of several patches as one, by the patches: {node, of, job}. What each is of goes on having its own, for when only some fall in the picture.
 var _at_rest := false  ## Nothing is left to join.
 var _in := {}  ## The patch each thing is in, by uid.
+var shades := true  ## Whether anything here throws a shadow. Not on a shell that is only seen from the beach.
 var held := {}  ## Things in the hand. They are never joined.
 var _look: Look
 var _last: StillPatch.Sight
@@ -203,7 +204,7 @@ func _drop(g: Dictionary) -> void:
 func _finish(g: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(g.job.task)
 	g.patch = g.job.made[1]
-	g.shade.mesh = g.patch.shade
+	g.shade.mesh = g.patch.shade if shades else null
 	_show(g)
 	g.piece.visible = true
 	for thing: Node3D in g.parts:
@@ -221,6 +222,8 @@ static func _wide_of(at: Variant) -> String:
 
 ## Joins the shadows of patches that are all still, one set at a time. Returns whether there was anything left to do.
 func _widen() -> bool:
+	if not shades:
+		return false
 	for key: String in _wide:
 		var w: Dictionary = _wide[key]
 		if not w.job.is_empty():
