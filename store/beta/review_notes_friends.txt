@@ -4,7 +4,7 @@ Use two devices with different Apple Accounts, signed in to iCloud and Game Cent
 1. On the first: satchel, Friends, Let friends visit, Add a friend, Send an invitation.
 2. On the second: open the link, touch Open Teacup Tide and say yes. Or choose Add a friend and paste the message. It can now visit, whether or not the first is playing. When both are, they see each other.
 New in this build: phones of friends who are both playing meet through our own server, no longer through Game Center. Game Center only says whether a player may play with others and write.
-The page that tells earlier testers of the server, and the privacy policy, name Android and Google. We are making a version for Android phones so that friends on either kind can visit each other, and the policy has to say who handles their data. That version is not out yet, and nothing in this build advertises or links to it.
+The page that tells earlier testers of the server, and the privacy policy, name Android and Google. We are making a version for Android phones so that friends on either kind can visit each other, and the policy has to say who handles their data. That version is not out yet, and nothing in this build links to it.
 There is no list of strangers. Nobody can be found without their invitation or code, and a code only lets somebody ask.
 
 WRITING BETWEEN FRIENDS
