@@ -309,6 +309,9 @@ func one_name_each() -> void:
 		"animals": Kin.data.settled.values().reduce(func(a: Array, b: Dictionary) -> Array: return a + b.get("called", []), []) + Kin.data.names, "players": Friends.offered().map(func(n: Array) -> String: return n[1])}
 	for whom: String in offered:
 		check("no name of somebody's for %s: %s" % [whom, offered[whom].filter(func(n: String) -> bool: return n in taken)], offered[whom].all(func(n: String) -> bool: return n not in taken))
+	# "Touch Biscuit to climb back up" beside a new Biscuit crab sent people to the wrong one.
+	var kinds: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/crabs.json")).kinds.map(func(k: Dictionary) -> String: return k.name.get_slice(" ", 0))
+	check("the giant crab isn't offered the name of a kind of small crab", words.crab_names.all(func(n: String) -> bool: return n not in kinds))
 	for n in 80:
 		sim.crabs.data.mine.append({"kind": "moss", "name": Given.pick(sim, [sim.crabs.called.moss, sim.crabs.more_names], n)})
 	var given: Array = sim.crabs.data.mine.map(func(c: Dictionary) -> String: return c.name)

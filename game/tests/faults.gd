@@ -32,6 +32,7 @@ class Ear extends Logger:
 
 func _initialize() -> void:
 	InsideView.off = true  # inside_test.gd plays the closer view.
+	Pastimes.unasked = false  # The basket of wool would land in the middle of a case. first_hours_test.gd has it come.
 	OS.add_logger(ear)
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	var args := OS.get_cmdline_user_args()
