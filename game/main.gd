@@ -1348,7 +1348,7 @@ func _drag(by: Vector2) -> void:
 func _slide_zoom(by: float) -> void:
 	if not view.can_move():
 		return
-	travel.dragged()
+	travel.dragged(false)
 	_turned_at = _time
 	var was := mode
 	_zoom(exp(-by * 0.008))
@@ -1374,6 +1374,7 @@ func _two_fingers() -> void:
 		_pinched += spread
 		if absf(_twisted) > 0.13:
 			view.twist(angle)
+			travel.dragged()
 		view.drag(now[0] - _pair[0])
 		if absf(_pinched) > 0.05 and not _stepped:
 			_zoom(exp(spread))
