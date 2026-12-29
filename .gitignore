@@ -6,4 +6,5 @@ build/
 *.mobileprovision
 __pycache__/
 game/apple_link/
+game/android/
 .shots/

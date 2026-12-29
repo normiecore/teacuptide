@@ -688,11 +688,13 @@ func _from_file(event: Dictionary) -> void:
 
 
 static func _this_phone() -> String:
+	if OS.has_feature("android"):
+		return "Android phone"
 	return "iPad" if OS.get_model_name().begins_with("iPad") else "iPhone"
 
 
 static func _phrase(on_what: String) -> String:
-	return "on an " + (on_what if on_what in ["iPad", "iPhone"] else "iPhone")
+	return "on an " + (on_what if on_what in ["iPad", "iPhone", "Android phone"] else "iPhone")
 
 
 func _name_of(copy: Dictionary) -> String:

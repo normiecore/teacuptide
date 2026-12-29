@@ -190,7 +190,7 @@ func _notification(what: int) -> void:
 
 ## Once for each test version, at a quiet moment at home.
 func _perhaps_ask(dt: float) -> void:
-	if data.asked or data.played < ASK_AFTER or _apple == null or not ProjectSettings.get_setting("shellbound/test_version", false):
+	if data.asked or data.played < ASK_AFTER or _apple == null or OS.has_feature("android") or not ProjectSettings.get_setting("shellbound/test_version", false):
 		return
 	var calm: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and not game.hud.cloth.open and game.hud.toast_text() == "" \
 			and not game.hands.busy() and not game.chores.busy() and not game.crabs.busy() and not game.postcards.is_open() and game.travel.untouched > 4.0 and game.travel.untouched < 40.0
@@ -208,7 +208,7 @@ func _perhaps_ask(dt: float) -> void:
 
 func open_page(back: Callable) -> void:
 	var answers := []
-	if _apple:
+	if _apple and not OS.has_feature("android"):  # The privacy words for reports speak of iPhones only.
 		answers.append(["Send it", send])
 	else:
 		answers.append(["Copy it", func() -> void:
@@ -245,7 +245,14 @@ func _on_sent(arrived: bool) -> void:
 func report() -> String:
 	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
-		lines.append("%s, iOS %s%s" % [phone.get("model", "iPhone"), phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
+		lines.append("%s, %s %s%s" % [phone.get("model", "iPhone"), "Android" if OS.has_feature("android") else "iOS", phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
+	elif OS.has_feature("android"):
+		lines.append("%s, Android %s" % [OS.get_model_name(), OS.get_version()])
+	if OS.has_feature("android"):  # Phones differ far more than iPhones do, and one that can't use Vulkan draws another way.
+		var screen := DisplayServer.window_get_size()
+		lines.append("%s with %s, %d by %d dots, %d times a second" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), screen.x, screen.y, roundi(DisplayServer.screen_get_refresh_rate())])
+	if game.look.full:
+		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
 	lines.append("")
 	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))

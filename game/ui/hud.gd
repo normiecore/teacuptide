@@ -73,6 +73,7 @@ var _aside: Bubble  ## The same words as _said, over the head of whoever was tou
 var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
 var _reading: Credits  ## The credits or the privacy page, while one is over Settings.
+var _clear := Rect2i()  ## What the phone last said is clear of its camera and corners, in its own dots.
 var _safe := Vector2.ZERO  ## Top and bottom space kept clear of the notch and home bar.
 var left_hand := false:  ## The satchel and what goes with it are at the left thumb.
 	set(yes):
@@ -223,13 +224,20 @@ func resize_words() -> void:
 	_layout()
 
 
+## How much to keep clear at the top and bottom, in points, from what the phone says in its own dots. `high` is the height of
+## the screen in points. Android says nothing at all until its window is up, which isn't the same as a screen of no height.
+static func edges(clear: Rect2i, screen: Vector2, high: float) -> Vector2:
+	if clear.size.y <= 0 or screen.y <= 0.0:
+		return Vector2(8, 10)
+	return Vector2(maxf(8, clear.position.y / screen.y * high), maxf(10, (screen.y - clear.end.y) / screen.y * high))
+
+
 func _layout() -> void:
 	var size := _root.get_viewport_rect().size
 	_safe = Vector2(8, 10)
-	if OS.has_feature("ios"):
-		var screen := Vector2(DisplayServer.window_get_size())
-		var safe := DisplayServer.get_display_safe_area()
-		_safe = Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
+	if OS.has_feature("mobile"):
+		_clear = DisplayServer.get_display_safe_area()
+		_safe = edges(_clear, Vector2(DisplayServer.window_get_size()), size.y)
 	if notch != Vector2.ZERO:
 		_safe = notch
 	satchel.position = Vector2(12.0 if left_hand else size.x - 104, size.y - _safe.y - 100)
@@ -249,7 +257,7 @@ func _layout() -> void:
 
 ## In the same measure as everything drawn here.
 func _keyboard_now() -> float:
-	if not OS.has_feature("ios"):
+	if not OS.has_feature("mobile"):
 		return 0.0
 	return DisplayServer.virtual_keyboard_get_height() / float(DisplayServer.window_get_size().y) * _root.get_viewport_rect().size.y
 
@@ -268,6 +276,8 @@ func _process(dt: float) -> void:
 		_fresh -= dt
 		if _fresh <= 0.0 and _sheet:
 			_root.move_child(_catch, _sheet.get_index())
+	if OS.has_feature("android") and Engine.get_process_frames() % 30 == 0 and DisplayServer.get_display_safe_area() != _clear:
+		_layout()  # It can change without the size of the screen, and nothing tells of it.
 	if _fps.visible and Engine.get_process_frames() % 30 == 0:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 	var size := _root.get_viewport_rect().size
