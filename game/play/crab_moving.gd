@@ -147,7 +147,7 @@ func in_the_way(middle: Vector3, yaw: float) -> float:
 		var along := off.dot(towards)
 		if along > 0.3 and along < 7.0 and absf(off.cross(towards)) < 1.0:
 			cost += maxf(0.0, b[1] - along * 0.55) * 3.0
-	if middle.y < Home.TOP.terrace_2 and towards.y < -0.3:  # The next terrace is a wall behind.
+	if middle.y < game.home.height_of("terrace_2") and towards.y < -0.3:  # The next terrace is a wall behind.
 		cost += 2.0
 	return cost
 

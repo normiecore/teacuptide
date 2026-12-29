@@ -226,7 +226,7 @@ func case_what_more_room_takes_is_told_truly() -> void:
 	var real: Dictionary = sim.state
 	for open_now: int in [1, 2, 3, 4]:
 		sim.state = real.duplicate(true)
-		sim.state.home.terraces = Content.TERRACE_RECTS.keys().slice(0, open_now)
+		sim.state.home.terraces = Shell.FIRST.keys().slice(0, open_now)
 		sim.state.ledge = Ledge.fresh(0)
 		sim.state.crab.name = ""
 		var beaches := 0

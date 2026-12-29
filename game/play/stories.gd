@@ -522,7 +522,7 @@ func _at_the_step() -> void:
 func step_at() -> Vector3:
 	var r: Rect2i = Content.TERRACE_RECTS.terrace_3
 	var behind: bool = Grown.FIRST in game.sim.state.home.terraces or Ledge.at(game.sim.state) == Grown.FIRST  # Its bank stands where the step would be.
-	return Home.at(Vector2i(r.position.x + 3, r.position.y), "terrace_3") + Vector3(-0.5, 0.0, -0.25 if behind else -0.70)
+	return Home.at(Vector2i(r.position.x + 3, r.position.y), game.home.height_of("terrace_3")) + Vector3(-0.5, 0.0, -0.25 if behind else -0.70)
 
 
 ## Touches at home that belong to a story. Returns whether this was one.
