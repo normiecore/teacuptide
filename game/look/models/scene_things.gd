@@ -21,6 +21,9 @@ static func draw(m: MeshKit, what: String, at: Transform3D) -> void:
 		"bowl": _bowl(m, false)
 		"sticks": _sticks(m)
 		"sack": _sack(m)
+		"leaves": _leaves(m)
+		"slate": _slate(m, true)
+		"slate_after": _slate(m, false)
 	m.xf = Transform3D.IDENTITY
 
 
@@ -96,3 +99,34 @@ static func _sack(m: MeshKit) -> void:
 	m.tube([Vector3(0.02, 0.38, 0), Vector3(0.04, 0.44, 0), Vector3(0.05, 0.52, 0.01)], [0.12, 0.05, 0.11], Color("cdb788"), 9, 3)
 	m.tube([Vector3(0.036, 0.425, 0), Vector3(0.044, 0.455, 0)], [0.062, 0.062], Color("c23a34"), 9, 1)
 	m.ball(Vector3(0.24, 0.02, 0.10), Vector3(0.24, 0.035, 0.17), Color("f6f0e2"), 13, 4, 0.10)
+
+
+## Three banksia leaves side by side, and only the last one whole.
+static func _leaves(m: MeshKit) -> void:
+	for i in 3:
+		var whole := i == 2
+		var from := Vector3(i * 0.27 - 0.27, 0.02, 0.14)
+		m.blade(from, from + Vector3(0.03 * (i - 1), 0.025, -0.38 if whole else -0.17 - 0.04 * i), 0.13 if whole else 0.10, Color("3f7d4e"), Color("8fb95a"), 0.15)
+		m.stick(from + Vector3(0, 0, 0.07), from, 0.010, TIMBER, 5)
+
+
+## A roof slate stood on its edge, with a line of chalk and an arrow on it. `unsure` has smaller letters under them, and
+## without them there is the smear where they were.
+static func _slate(m: MeshKit, unsure: bool) -> void:
+	var lean := Vector3(-0.26, 0, 0)
+	var face := Transform3D(Basis.from_euler(lean), Vector3(0, 0.24, 0))
+	m.box(face.origin, Vector3(0.52, 0.46, 0.030), Color("4a5560"), lean, 0.012)
+	var chalk := Color("f1ead8")
+	var write := func(x: float, y: float, wide: float, high: float, colour: Color) -> void:
+		m.box(face * Vector3(x, y, 0.018), Vector3(wide, high, 0.004), colour, lean, 0.0)
+	for i in 7:
+		write.call(-0.17 + i * 0.054, 0.12, 0.030, 0.052 if i % 3 else 0.066, chalk)
+	write.call(-0.02, 0.0, 0.30, 0.020, chalk)
+	for i in 3:
+		write.call(0.10 + i * 0.022, 0.024 - i * 0.012, 0.022, 0.016, chalk)
+		write.call(0.10 + i * 0.022, -0.024 + i * 0.012, 0.022, 0.016, chalk)
+	if unsure:
+		for i in 9:
+			write.call(-0.14 + i * 0.034, -0.13, 0.018, 0.026, chalk.darkened(0.06))
+	else:
+		write.call(0.0, -0.13, 0.32, 0.055, Color("66717a"))

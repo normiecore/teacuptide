@@ -116,6 +116,8 @@ static func ready_for(sim: Sim, s: Dictionary) -> void:
 	for d: Dictionary in s.get("after", []):
 		if d.has("choice"):
 			sim.state.choices[d.choice] = "x"
+		elif d.has("been") and d.been is String:
+			sim.state.places.get_or_add(d.been, {}).visits = 1
 		elif d.has("met"):
 			sim.talk(d.met)
 		elif d.has("favour"):
