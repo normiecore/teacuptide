@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs the Godot version this game is built with, plus its iOS export template, and prints the
 # path of the Godot program. Works on Linux and on Apple Silicon Macs. Downloads are checked against
-# scripts/godot.sha512. To change the Godot version, edit it here and update those checksums.
+# scripts/godot.sha512. With "android" it installs the Android template instead of the one for iOS. To change the Godot version, edit it here and update those checksums.
 set -euo pipefail
 version=4.8
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -31,11 +31,13 @@ if [ ! -x "$program" ]; then
   fetch "$editor"
   unzip -qo "$work/$editor" -d "$dir"
 fi
-if [ ! -f "$dir/ios.zip" ]; then
-  # The full template download is 1.3 GB; only the iOS part is kept.
+parts=(ios.zip)
+if [ "${1:-}" = android ]; then parts=(android_release.apk android_debug.apk android_source.zip); fi
+if [ ! -f "$dir/${parts[0]}" ]; then
+  # The full template download is 1.3 GB; only the parts for one kind of phone are kept.
   fetch "Godot_v$version-stable_export_templates.tpz"
-  unzip -qo -j "$work/Godot_v$version-stable_export_templates.tpz" templates/ios.zip templates/version.txt -d "$dir"
+  unzip -qo -j "$work/Godot_v$version-stable_export_templates.tpz" "${parts[@]/#/templates/}" templates/version.txt -d "$dir"
 fi
-cp "$dir/ios.zip" "$dir/version.txt" "$templates/"
+for part in "${parts[@]}" version.txt; do cp "$dir/$part" "$templates/"; done
 [ -x "$program" ] || { echo "Godot is not at $program" >&2; exit 1; }
 echo "$program"

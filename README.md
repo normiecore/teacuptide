@@ -164,6 +164,10 @@ first two change, and players see none of them.
   shape. Godot has one setting for both (`handheld/orientation`, any way up), so `scripts/archive-ios.sh` keeps the iPhone
   upright and `scripts/check_bundle.py` checks it. To see a wide window, give `tests/shot.gd` `--resolution 1180x820`.
 - `scripts/export-web.sh` builds the phone browser version.
+- `scripts/export-android.sh` makes the Android app. Its top says how to make the trial for one phone, the kind Google Play
+  wants, and one for an emulator. `scripts/check_apk.py` looks at the finished file, and `scripts/try-in-emulator.sh` opens
+  the game in a pretend phone; GitHub does both when the build changes. The phone's own Back is `play/going_back.gd`, and
+  `going_back_test.gd` opens every page in `look_over.gd` and goes back out of it.
 - `scripts/` and `.github/workflows/` build it and send it to TestFlight. See
   [docs/TESTFLIGHT.md](docs/TESTFLIGHT.md).
 

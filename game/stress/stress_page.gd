@@ -236,7 +236,12 @@ func _on_apple(event: Dictionary) -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:  # Android's own Back.
+		if part != "":
+			stop()
+		else:
+			leave()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		_away = true
 		found.put_away()
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
@@ -273,7 +278,7 @@ func open_result() -> void:
 
 
 func _can_share() -> bool:
-	return not apple.has_method("works") or apple.works()
+	return (not apple.has_method("works") or apple.works()) and not OS.has_feature("android")  # As in play/gauge.gd.
 
 
 func send() -> void:
@@ -353,12 +358,9 @@ func _place() -> void:
 
 
 func _safe() -> Vector2:
-	if not OS.has_feature("ios"):
+	if not OS.has_feature("mobile"):
 		return Vector2(8, 10)
-	var screen := Vector2(DisplayServer.window_get_size())
-	var size := get_viewport().get_visible_rect().size
-	var safe := DisplayServer.get_display_safe_area()
-	return Vector2(maxf(8, safe.position.y / screen.y * size.y), maxf(10, (screen.y - safe.end.y) / screen.y * size.y))
+	return Hud.edges(DisplayServer.get_display_safe_area(), Vector2(DisplayServer.window_get_size()), get_viewport().get_visible_rect().size.y)
 
 
 func _line(text: String, size := 17) -> Label:

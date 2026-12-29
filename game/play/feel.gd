@@ -16,7 +16,7 @@ signal felt(how_hard: float)  ## For tests.
 
 var game: Node
 var on := true
-var here := OS.has_feature("ios")  ## Browsers and computers have nothing to feel. A test may say otherwise.
+var here := OS.has_feature("mobile")  ## Browsers and computers have nothing to feel. A test may say otherwise.
 var _last := -99.0
 var _hard := 0.0
 var _tired := 0.0
@@ -45,5 +45,5 @@ func tap(how_hard: float) -> void:
 	felt.emit(hard)
 	if game.backup.apple and game.backup.apple.ask("touch", {"hard": hard}):
 		return
-	if OS.has_feature("ios"):
+	if OS.has_feature("mobile"):
 		Input.vibrate_handheld(int(lerpf(12.0, 38.0, hard)), clampf(0.25 + 0.6 * hard, 0.0, 1.0))

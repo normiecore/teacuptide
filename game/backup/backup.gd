@@ -54,9 +54,10 @@ func _ready() -> void:
 			apple = side
 		else:
 			side.free()
+	if OS.has_feature("mobile"):
+		print("Our server for friends: ", "yes" if OurLink.is_on() and apple and apple.ours else "no")  # And scripts/try-in-simulator.sh and try-in-emulator.sh look for this,
 	if OS.get_name() == "iOS":
-		print("Our server for friends: ", "yes" if OurLink.is_on() and apple and apple.ours else "no")  # And scripts/try-in-simulator.sh looks for this,
-		print("Link to Apple: ", "yes" if apple else "no")  # and waits for this.
+		print("Link to Apple: ", "yes" if apple else "no")  # and the first of them waits for this.
 	if apple:
 		add_child(apple)
 		apple.happened.connect(_on_apple)
@@ -689,11 +690,13 @@ func _from_file(event: Dictionary) -> void:
 
 
 static func _this_phone() -> String:
+	if OS.has_feature("android"):
+		return "Android phone"
 	return "iPad" if OS.get_model_name().begins_with("iPad") else "iPhone"
 
 
 static func _phrase(on_what: String) -> String:
-	return "on an " + (on_what if on_what in ["iPad", "iPhone"] else "iPhone")
+	return "on an " + (on_what if on_what in ["iPad", "iPhone", "Android phone"] else "iPhone")
 
 
 func _name_of(copy: Dictionary) -> String:

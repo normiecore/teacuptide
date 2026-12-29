@@ -27,6 +27,7 @@ const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
 const SHADOW_OFF := 0.045  ## How far the shape of such a shadow may be from the thing, in metres.
 const SHADOW_DETAIL := 0.06  ## How finely a shadow from lighten_shadow() is drawn. 1 is as finely as the thing.
 const SHARPNESS := [2.0, 1.75, 1.5]
+static var MOST := 60 if OS.has_feature("android") else 0  ## Frames a second at most. An iPhone's screen is held to 60 in project.godot, and an Android one may do 120.
 
 var paint := ShaderMaterial.new()
 var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
@@ -50,6 +51,8 @@ var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
 var wanted := 0  ## Frames a second the player asked for: 30 or 60, or 0 to leave it to the game.
 var _tired := false  ## It couldn't hold 60 even with the least to draw, so it does a steady 30, which looks smoother than a rate that jumps.
+## Never draws less by itself, however slow or hot the phone is: only for trying what a phone can do (shellbound/full_picture).
+var full: bool = ProjectSettings.get_setting_with_override("shellbound/full_picture")
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
 var sun_yaw := 0.0  ## Which way the sun or moon stands.
@@ -162,7 +165,7 @@ func sharpness() -> float:
 
 ## A hot phone gets a little less to draw, before it slows everything down by itself. The hottest gets half the frames.
 func set_heat(to: int) -> void:
-	if to == heat:
+	if to == heat or full:
 		return
 	heat = to
 	_slow = 0.0
@@ -188,7 +191,7 @@ func is_halved() -> bool:
 
 
 func _pace() -> void:
-	Engine.max_fps = 30 if heat >= 3 or is_halved() else 0
+	Engine.max_fps = 30 if heat >= 3 or is_halved() else MOST
 
 
 ## What was measured before says nothing about the phone after this.
@@ -209,7 +212,7 @@ func _process(dt: float) -> void:
 	if not covered:
 		_keep_to_budget(dt)
 	_settle -= dt
-	if _settle > 0.0 or dt > 0.5 or heat >= 3:
+	if full or _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
 	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving or is_halved() else 50.0) else -dt))
 	if _slow <= 6.0:
