@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## `on` is what sets it off:
 ##   "ashore"                     stepping onto that beach, or into a place further in, or home if `place` is "home"
-##   "built", "terrace", "part"…  any kind that Sim.happened tells of, with `what` for which one: a building that is finished, an
+##   "made", "terrace", "part"…   any kind that Sim.happened tells of, with `what` for which one: a building that is finished, an
 ##                                area that opens. It then waits until the player is at `place`, also over days and restarts.
 ## `after` is in the language of core/deeds.gd, and `with` is who has to be there. Nobody is sent for: a scene waits until its
 ## people happen to be together.

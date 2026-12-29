@@ -34,7 +34,7 @@
    "thanks": ["A pool! I'd put 'more ferns'.", "Here, have my flask. I drew the river on it, and now it's the wrong river."],
    "already": ["You've been up there? A pool? I'd put 'more ferns'.", "Here, have my flask. I drew the river on it, and now it's the wrong river."],
    "gives": {"dish": "headland_tea"}},
-  {"id": "f_sit", "who": "holiday", "after": [{"days": 13}], "want": [{"made": "hammock"}],
+  {"id": "f_sit", "who": "holiday", "after": [{"any": [{"seen": "scene:ls_chair"}, {"days": 13}]}], "want": [{"made": "hammock"}],
    "line": "Make a hammock, on Mr Dace's advice", "need": "Mr Dace says you look like you've been standing up", "why": "He has noticed there's nowhere to lie down at yours.", "steps": [{"words": "Make a hammock", "for": "", "done": [{"made": "hammock"}], "card": "hammock"}],
    "ask": ["You look like you've been standing up.", "Have you not got a hammock? You want a hammock."],
    "again": "Still upright, I see.",

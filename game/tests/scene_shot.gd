@@ -99,6 +99,20 @@ func _each_step(id: String) -> void:
 ## Makes what a scene waits for true, and puts its people there.
 static func ready_for(sim: Sim, s: Dictionary) -> void:
 	var t: float = sim.state.last_seen_utc
+	if s.on != "ashore":
+		sim.mark_seen("due:" + s.id)
+	if s.on == "made":
+		sim.state.home.items.clear()  # Room for it.
+		sim.state.home.plants.clear()
+		sim.state.bag.stored_items.append({"id": s.what, "from_place": "long_sand", "skin": null})
+		for at: Vector2i in _garden():
+			if not sim.place_stored(s.what, at, 0, t).is_empty():
+				break
+		for at: Vector2i in _garden():  # What the small crabs live by.
+			if sim.item_at(at).is_empty() and sim.plant_at(at).is_empty() and sim.terrace_of(at) != "":
+				sim._add_plant("pigface", at, "long_sand", t)
+				break
+		sim.state.creatures.crablets = {"step": "settled", "since_utc": t, "home_uid": null}
 	for d: Dictionary in s.get("after", []):
 		if d.has("choice"):
 			sim.state.choices[d.choice] = "x"
@@ -114,18 +128,6 @@ static func ready_for(sim: Sim, s: Dictionary) -> void:
 				Named._kept(sim, who).told[c.id] = t
 				if c.id == d.chapter.get_slice(":", 1):
 					break
-		elif d.has("built"):
-			sim.state.home.items.clear()  # Room for it.
-			sim.state.home.plants.clear()
-			sim.state.bag.stored_items.append({"id": d.built, "from_place": "long_sand", "skin": null})
-			for at: Vector2i in _garden():
-				if not sim.place_stored(d.built, at, 0, t).is_empty():
-					break
-			for at: Vector2i in _garden():  # What the small crabs live by.
-				if sim.item_at(at).is_empty() and sim.plant_at(at).is_empty() and sim.terrace_of(at) != "":
-					sim._add_plant("pigface", at, "long_sand", t)
-					break
-			sim.state.creatures.crablets = {"step": "settled", "since_utc": t, "home_uid": null}
 		elif d.has("seen"):
 			sim.mark_seen(d.seen)
 		elif d.has("visits"):

@@ -86,6 +86,8 @@ static func _sticks(m: MeshKit) -> void:
 		var p := Vector3((i % 3) * 0.62 - 0.62, 0.022, (i / 3) * 0.46 - 0.46)
 		var way := Vector3(0.21, 0, 0.018 * ((i * 5) % 7 - 3))
 		m.stick(p - way, p + way + Vector3(0, 0.008, 0), 0.034, Color("e6c896").darkened(0.05 * (i % 3)), 6)
+	m.blade(Vector3(0.52, 0.07, 0.42), Vector3(0.74, 0.10, 0.50), 0.11, Color("4f8a4a"), Color("9cc466"), 0.2)  # Reserved.
+
 
 
 ## A sack of flour that has stood in the wet, with what came out of it set hard.

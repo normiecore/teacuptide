@@ -16,28 +16,28 @@
     {"after": [{"seen": "scene:rm_sandwich"}], "at": [4.25, 10.0], "yaw": 0.0}]}
   ],
   "grass_shoulder": [
-   {"id": "boulder", "model": "echidna", "kind": 0, "about": ["~ It's an echidna. It's having a look for ants.", "~ It keeps very still. You can see why somebody might measure it."], "places": [
+   {"id": "boulder", "model": "echidna", "kind": 0, "about": ["~ It's an echidna. It's having a look for ants.", "~ It has an ant on its nose."], "places": [
     {"after": [{"seen": "scene:gs_boulder"}], "at": [3.7, 12.7], "yaw": 2.2, "acts": [["habit", 9.0], ["", 6.0]]},
     {"at": [6.4, 11.2], "yaw": 2.6, "acts": [["", 30.0]]}]}
   ],
   "sounding_caves": [
-   {"id": "wall", "model": "", "name": "The caves", "kind": 0, "about": ["~ It's thinking about it."], "places": [{"at": [9.0, 7.0], "yaw": 0.0}]}
+   {"id": "wall", "model": "", "name": "The caves", "kind": 0, "places": [{"at": [9.0, 7.0], "yaw": 0.0}]}
   ]
  },
  "things": {
   "grass_shoulder": [
-   {"id": "gs_pegs", "what": "pegs", "at": [7.4, 12.3], "yaw": 0.5, "after": [{"seen": "scene:gs_boulder"}], "about": ["~ Three pegs in a very straight line, pointing at where the boulder was.", "~ The fourth peg is newer. It points at the echidna."]},
+   {"id": "gs_pegs", "what": "pegs", "at": [7.4, 12.3], "yaw": 0.5, "after": [{"seen": "scene:gs_boulder"}], "about": ["~ Fitch's pegs. Each has a number on it, and under that a number crossed out."]},
    {"id": "gs_pot", "what": "pot", "at": [6.4, 10.6], "yaw": 0.0, "after": [{"told": "r_maud"}, {"chapter": "doris:wants"}, {"not": [{"seen": "scene:gs_pot"}]}], "about": ["~ One of Maud's. It's doing well up here."]},
-   {"id": "gs_pot_low", "what": "pot_low", "at": [6.4, 10.6], "yaw": 0.0, "after": [{"seen": "scene:gs_pot"}], "about": ["~ Maud's pot, up to its middle in the hill.", "~ You put an ear to the ground. Somebody down there is humming."]}
+   {"id": "gs_pot_low", "what": "pot_low", "at": [6.4, 10.6], "yaw": 0.0, "after": [{"seen": "scene:gs_pot"}], "about": ["~ Maud's pot, up to its middle in the hill.", "~ You put an ear to the ground. Somebody down there says, 'Whoops.'"]}
   ],
   "long_sand": [
-   {"id": "ls_hole", "what": "hole", "at": [9.0, 10.0], "yaw": 0.3, "after": [{"seen": "scene:ls_chair"}], "about": ["~ It's a good hole. It goes a long way down, and then left."]}
+   {"id": "ls_hole", "what": "hole", "at": [9.0, 10.0], "yaw": 0.3, "after": [{"seen": "scene:ls_chair"}], "about": ["~ It goes a long way down, and then left."]}
   ],
   "sounding_caves": [
-   {"id": "cv_pages", "what": "pages", "at": [13.0, 10.0], "yaw": -0.3, "after": [{"seen": "scene:cv_hello"}], "about": ["~ They're drying. One says 'Hello?' and, under it, 'Hello?'", "~ She's running out of margin."]}
+   {"id": "cv_pages", "what": "pages", "at": [13.0, 10.0], "yaw": -0.3, "after": [{"seen": "scene:cv_hello"}], "about": ["~ Pages of Ines's, drying. One says 'Hello?' and, under it, 'Hello?'"]}
   ],
   "washing_cove": [
-   {"id": "wc_soup_1", "what": "soup", "at": [9.4, 9.35], "yaw": 0.3, "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_hetty"}]}], "about": ["~ Leek and potato, with a spoon in it."]},
+   {"id": "wc_soup_1", "what": "soup", "at": [9.4, 9.35], "yaw": 0.3, "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_hetty"}]}], "about": ["~ Leek and potato."]},
    {"id": "wc_soup_2", "what": "soup", "at": [9.0, 9.2], "yaw": -0.6, "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_low"}]}], "about": ["~ This one's nearly all potato."]},
    {"id": "wc_soup_3", "what": "soup", "at": [8.6, 9.35], "yaw": 1.1, "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_high"}]}], "about": ["~ This one's nearly all leek."]},
    {"id": "wc_soup_4", "what": "soup", "at": [8.2, 9.25], "yaw": 0.1, "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_maud"}]}], "about": ["~ There's a sprig of something in it, standing up."]},
@@ -50,12 +50,16 @@
    {"id": "wc_sack", "what": "sack", "at": [9.2, 8.3], "yaw": 0.5, "after": [{"seen": "scene:wc_flour"}, {"not": [{"made": "storehouse"}]}], "about": ["~ A sack of flour, gone hard. It would make a good step."]}
   ],
   "green_pool": [
-   {"id": "gp_sticks", "what": "sticks", "at": [5.8, -1.1], "yaw": 0.7, "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}], "about": ["~ Nine sticks in three rows. They're standing in for seats."]}
+   {"id": "gp_sticks", "what": "sticks", "at": [5.8, -1.1], "yaw": 0.7, "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}], "about": ["~ One of them has a leaf on it."]}
   ]
  },
  "news": [
   {"id": "n_cheese", "after": [{"met": "bartle"}, {"choice": "c_lamp"}, {"not": [{"favour": "f_sandwich"}]}, {"not": [{"seen": "scene:rm_sandwich"}]}, {"not": [{"told": "m_nell_cheese"}]}, {"not": [{"told": "m_olive_cheese"}]}, {"not": [{"told": "m_ines_cheese"}]}],
-   "say": "A gull stopped by with cheese on its beak. Bartle's, it says. He's giving his sandwiches away."}
+   "say": "A gull stopped by with cheese on its beak. Bartle's, it says. He's giving his sandwiches away."},
+  {"id": "n_soup", "after": [{"seen": "scene:wc_soup"}, {"not": [{"seen": "scene:wc_bowls"}]}, {"not": [{"told": "r_hetty"}]}],
+   "say": "The soup's gone at Washing Cove, a gull says. It says it wasn't the gull."},
+  {"id": "n_river", "after": [{"seen": "scene:gs_boulder"}, {"met": "mapmaker"}, {"not": [{"favour": "f_river"}]}, {"not": [{"been": "green_pool"}]}],
+   "say": "Fitch is going round asking where the river comes from. Nobody's looked."}
  ],
  "scenes": [
   {"id": "rm_queue", "place": "river_mouth", "on": "ashore", "after": [{"not": [{"told": "r_bartle"}]}, {"not": [{"favour": "f_sandwich"}]}], "with": ["bartle", "queue_1", "queue_2"], "steps": [
@@ -106,7 +110,7 @@
   {"id": "gs_boulder", "place": "grass_shoulder", "on": "ashore", "with": ["mapmaker", "boulder"], "steps": [
    {"who": "mapmaker", "goes": [[7, 11]]},
    {"who": "mapmaker", "looks": "boulder", "for": 4.0},
-   {"who": "mapmaker", "says": "One boulder. Round. That won't have moved since the island did."},
+   {"who": "mapmaker", "says": "One boulder. Round. That'll stay where it's put."},
    {"puts": "gs_pegs"},
    {"who": "mapmaker", "looks": [9, 14], "for": 6.0},
    {"wait": 1.0},
@@ -125,10 +129,10 @@
    {"puts": "gs_pot_low"},
    {"who": "gardener", "looks": [6.4, 10.6], "for": 8.0},
    {"wait": 1.4},
-   {"who": "mapmaker", "says": "Nine inches."},
+   {"who": "mapmaker", "says": "Eight inches."},
    {"who": "gardener", "says": "It's always been a heavy sleeper."}
   ]},
-  {"id": "ls_chair", "place": "long_sand", "on": "ashore", "after": [{"visits": 2}], "with": ["holiday", "doris"], "steps": [
+  {"id": "ls_chair", "place": "long_sand", "on": "ashore", "after": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}], "with": ["holiday", "doris"], "steps": [
    {"who": "holiday", "does": "sit", "for": 60.0, "meanwhile": true},
    {"who": "doris", "goes": [[9, 9]], "pace": 1.8},
    {"who": "doris", "looks": [9, 10], "for": 1.0},
@@ -148,7 +152,7 @@
    {"who": "holiday", "looks": "baker", "for": 8.0},
    {"who": "holiday", "says": "Who's it for?"},
    {"wait": 0.8},
-   {"who": "baker", "says": "I've never worked that out. I just always make it."}
+   {"who": "baker", "says": "It's spare. There's always one spare."}
   ]},
   {"id": "cv_hello", "place": "sounding_caves", "on": "ashore", "with": ["ines", "norris", "wall"], "steps": [
    {"who": "norris", "goes": [[11, 10]], "pace": 2.0},
@@ -161,22 +165,22 @@
    {"who": "wall", "says": "Hello?"},
    {"who": "ines", "does": "draw", "for": 2.0},
    {"puts": "cv_pages"},
-   {"who": "ines", "says": "That was yours. It's only just got round to it."}
+   {"who": "ines", "says": "That was yours, I think. It's hard to tell, from outside."}
   ]},
   {"id": "cv_twice", "place": "sounding_caves", "on": "ashore", "after": [{"seen": "scene:cv_hello"}, {"met": "ines"}, {"chapter": "norris:met"}, {"not": [{"chapter": "norris:ice"}]}], "with": ["ines", "norris", "wall"], "steps": [
    {"who": "ines", "goes": [[11, 9]]},
    {"who": "norris", "goes": [[11, 10]], "pace": 2.0},
    {"who": "wall", "says": "She's on the iceberg."},
    {"who": "ines", "looks": "wall", "for": 3.0},
-   {"who": "ines", "says": "That's nine times since breakfast."},
+   {"who": "ines", "says": "That's eleven times since breakfast."},
    {"who": "norris", "looks": "ines", "for": 4.0},
    {"who": "norris", "says": "I've mentioned it once."},
    {"who": "wall", "says": "You won't know her."},
    {"who": "norris", "looks": "you", "for": 3.0},
    {"who": "norris", "says": "It's a terrible echo, this."},
-   {"who": "ines", "says": "I'm on the inside of the back cover because of you."}
+   {"who": "ines", "says": "You've filled my notebook. I'm writing on the inside of the cover."}
   ]},
-  {"id": "wc_soup", "place": "washing_cove", "on": "ashore", "after": [{"not": [{"told": "r_hetty"}]}], "with": ["nell"], "steps": [
+  {"id": "wc_soup", "place": "washing_cove", "on": "ashore", "after": [{"not": [{"told": "r_hetty"}]}, {"not": [{"told": "r_low"}]}, {"not": [{"told": "r_high"}]}, {"not": [{"told": "r_maud"}]}, {"not": [{"told": "r_dot"}]}], "with": ["nell"], "steps": [
    {"who": "nell", "looks": [8.6, 9.3], "for": 4.0},
    {"puts": "wc_soup_1"},
    {"wait": 0.6},
@@ -198,7 +202,7 @@
    {"who": "nell", "looks": "you", "for": 4.0},
    {"who": "nell", "says": "They'll be in the bath."}
   ]},
-  {"id": "wc_bowls", "place": "washing_cove", "on": "ashore", "after": [{"seen": "scene:wc_soup"}, {"met": "nell"}, {"not": [{"told": "r_hetty"}]}], "with": ["nell"], "finds": ["wc_bowl_1", "wc_bowl_2", "wc_bowl_3", "wc_bowl_4", "wc_bowl_5"], "steps": [
+  {"id": "wc_bowls", "place": "washing_cove", "on": "ashore", "after": [{"seen": "scene:wc_soup"}, {"met": "nell"}, {"not": [{"told": "r_hetty"}]}, {"not": [{"told": "r_low"}]}, {"not": [{"told": "r_high"}]}, {"not": [{"told": "r_maud"}]}, {"not": [{"told": "r_dot"}]}], "with": ["nell"], "finds": ["wc_bowl_1", "wc_bowl_2", "wc_bowl_3", "wc_bowl_4", "wc_bowl_5"], "steps": [
    {"who": "nell", "looks": [8.6, 9.3], "for": 7.0},
    {"wait": 1.2},
    {"who": "nell", "says": "They've finished it."},
@@ -221,8 +225,8 @@
    {"who": "monty", "says": "Those are sticks."},
    {"who": "button", "says": "Which stick's my seat?"},
    {"wait": 0.8},
-   {"who": "monty", "says": "They stand for seats. A seat wants a plank. Nobody can sit on a stick."},
-   {"who": "button", "says": "I can."}
+   {"who": "monty", "says": "They're understudies. The seats will be planks. Nobody sits on an understudy."},
+   {"who": "button", "says": "I could."}
   ]},
   {"id": "bu_first", "place": "burrows", "on": "ashore", "after": [{"chapter": "doris:wants"}], "with": ["doris"], "steps": [
    {"who": "doris", "goes": [[7.5, -4.5], [7, -3], [5, -2.4], [3.3, -1.8]], "pace": 1.9},
@@ -232,9 +236,9 @@
    {"who": "doris", "says": "This is the front room."},
    {"who": "doris", "goes": [[5, -2.4], [7, -3], [7.5, -4.6]], "pace": 1.6},
    {"who": "doris", "looks": "you", "for": 6.0},
-   {"who": "doris", "says": "And this is the front room. I always start from the front."}
+   {"who": "doris", "says": "And this is the front room. It depends which way you've come."}
   ]},
-  {"id": "hm_house", "place": "home", "on": "ashore", "after": [{"built": "cottage"}], "with": ["pim", "bo", "dilly"], "steps": [
+  {"id": "hm_house", "place": "home", "on": "made", "what": "cottage", "with": ["pim", "bo", "dilly"], "steps": [
    {"who": "pim", "gathers": "cottage"},
    {"wait": 0.8},
    {"who": "pim", "says": "It's a shell. It's got corners."},
