@@ -3,7 +3,7 @@ package com.teacuptide.link;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
@@ -18,6 +18,7 @@ import java.security.spec.ECPoint;
 import java.security.spec.ECPrivateKeySpec;
 import java.security.spec.ECPublicKeySpec;
 import java.util.Arrays;
+import java.util.Base64;
 import javax.crypto.Cipher;
 import javax.crypto.KeyAgreement;
 import javax.crypto.spec.GCMParameterSpec;
@@ -30,7 +31,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Nothing here is Android's own, so the same file is tried on a Mac against Apple's code (scripts/check-locks.sh).
  *
  * Android does the curve, SHA-256 and AES. Apple's way starts AES from 16 bytes (the IV) where nearly everybody uses 12, and
- * some GCMs take only 12. Those in Android 7 to 16 take both, which the Locks workflow looks at in each.
+ * some GCMs take only 12. Those in Android 10 to 16 take both, which the Locks workflow looks at in each.
  *
  * Every answer is null if it can't be done.
  */
@@ -39,7 +40,6 @@ public final class Lock {
 	private static final int NUMBER = 32;
 	private static final int TAG = 16;  // Shows whether anything was changed on the way.
 	private static final int HALF = 16;  // Of what both sides come to: a key for AES-128, and what it starts from.
-	private static final Charset UTF_8 = Charset.forName("UTF-8");
 
 	private Lock() {}
 
@@ -50,7 +50,7 @@ public final class Lock {
 			byte[] shut = point((ECPublicKey) pair.getPublic());
 			byte[] open = Arrays.copyOf(shut, POINT + NUMBER);
 			putNumber(((ECPrivateKey) pair.getPrivate()).getS(), open, POINT);
-			return new String[] {toBase64(open), toBase64(shut)};
+			return new String[] {Base64.getEncoder().encodeToString(open), Base64.getEncoder().encodeToString(shut)};
 		} catch (GeneralSecurityException | RuntimeException e) {
 			return null;
 		}
@@ -65,10 +65,10 @@ public final class Lock {
 			ECPrivateKey mine = (ECPrivateKey) passing.getPrivate();
 			byte[] seen = point((ECPublicKey) passing.getPublic());
 			byte[] both = agree(mine, publicKey(to, mine.getParams()), seen);
-			byte[] said = text.getBytes(UTF_8);
+			byte[] said = text.getBytes(StandardCharsets.UTF_8);
 			byte[] out = Arrays.copyOf(seen, POINT + said.length + TAG);
 			aes(both, Cipher.ENCRYPT_MODE).doFinal(said, 0, said.length, out, POINT);
-			return toBase64(out);
+			return Base64.getEncoder().encodeToString(out);
 		} catch (GeneralSecurityException | RuntimeException e) {
 			return null;
 		}
@@ -85,7 +85,7 @@ public final class Lock {
 			ECPrivateKey mine = (ECPrivateKey) KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(number, curve));
 			byte[] seen = Arrays.copyOf(all, POINT);
 			byte[] said = aes(agree(mine, publicKey(seen, curve), seen), Cipher.DECRYPT_MODE).doFinal(all, POINT, all.length - POINT);
-			return UTF_8.newDecoder().decode(ByteBuffer.wrap(said)).toString();  // Stops at anything that isn't text.
+			return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(said)).toString();  // Stops at anything that isn't text.
 		} catch (GeneralSecurityException | CharacterCodingException | RuntimeException e) {
 			return null;
 		}
@@ -146,35 +146,12 @@ public final class Lock {
 		return hash.digest();
 	}
 
-	// --- Base64. Java's own is missing before Android 8, and Android's own is missing on a computer --------------------
-
-	private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-	static String toBase64(byte[] in) {
-		StringBuilder out = new StringBuilder((in.length + 2) / 3 * 4);
-		for (int i = 0; i < in.length; i += 3) {
-			int left = in.length - i;
-			int three = (in[i] & 255) << 16 | (left > 1 ? (in[i + 1] & 255) << 8 : 0) | (left > 2 ? in[i + 2] & 255 : 0);
-			out.append(LETTERS.charAt(three >> 18)).append(LETTERS.charAt(three >> 12 & 63));
-			out.append(left > 1 ? LETTERS.charAt(three >> 6 & 63) : '=').append(left > 2 ? LETTERS.charAt(three & 63) : '=');
+	/** Null for anything but base64. */
+	private static byte[] fromBase64(String in) {
+		try {
+			return in == null ? null : Base64.getDecoder().decode(in);
+		} catch (IllegalArgumentException e) {
+			return null;
 		}
-		return out.toString();
-	}
-
-	/** Null for anything but whole base64, as Apple's is. */
-	static byte[] fromBase64(String in) {
-		if (in == null || in.isEmpty() || in.length() % 4 != 0) return null;
-		int pad = in.endsWith("==") ? 2 : in.endsWith("=") ? 1 : 0;
-		byte[] out = new byte[in.length() / 4 * 3 - pad];
-		int bits = 0;
-		for (int i = 0, at = 0; i < in.length(); i++) {
-			int value = i >= in.length() - pad ? 0 : LETTERS.indexOf(in.charAt(i));
-			if (value < 0) return null;
-			bits = bits << 6 | value;
-			if (i % 4 != 3) continue;
-			for (int shift = 16; shift >= 0 && at < out.length; shift -= 8) out[at++] = (byte) (bits >> shift);
-			bits = 0;
-		}
-		return out;
 	}
 }
