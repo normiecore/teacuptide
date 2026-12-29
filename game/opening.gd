@@ -41,6 +41,7 @@ const TOGETHER := [
 	preload("res://core/cuttings.gd"),
 	preload("res://core/deeds.gd"),
 	preload("res://core/dried.gd"),
+	preload("res://core/inklings.gd"),
 	preload("res://core/island_map.gd"),
 	preload("res://core/player_id.gd"),
 	preload("res://core/quests.gd"),

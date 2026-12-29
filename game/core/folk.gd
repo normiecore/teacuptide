@@ -347,6 +347,9 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 			_say(sim, what.id)
 			if what.kind == "line" and what.has("say"):
 				SeaFinds.heard(sim, who, what.say[0])
+				for line: Variant in _data.lines.get(who, []):
+					if line is Dictionary and _name(who, line) == what.id:
+						Inklings.heard(sim, line)
 	return {}
 
 
