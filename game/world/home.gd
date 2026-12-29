@@ -925,3 +925,7 @@ func _build_ladder() -> void:
 
 func stake_out(tiles: Array) -> void:
 	ground.stake_out(tiles)
+
+
+func rope_off(levels: Array) -> void:
+	ground.rope_off(levels)

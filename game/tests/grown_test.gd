@@ -190,7 +190,7 @@ func standing(at: Dictionary) -> Array:
 
 func what_needs_this_build() -> void:
 	var it := fresh()
-	it.state.home.terraces = Content.TERRACE_RECTS.keys()
+	it.state.home.terraces = Shell.FIRST.keys()
 	var before := SaveFile.version_of(it.state)
 	check(before < 6, "ground that is only there needs nothing of an older build")
 	for id: String in Grown.GROUND:
@@ -209,7 +209,7 @@ func what_needs_this_build() -> void:
 
 func more_house() -> void:
 	check(Grown.houses(["terrace_1", "terrace_2", "terrace_3"]) == House.MOST, "as much house as before on a crab as before")
-	check(Grown.houses(Content.TERRACE_RECTS.keys()) > House.MOST, "and more on more ground")
+	check(Grown.houses(Shell.FIRST.keys()) > House.MOST, "and more on more ground")
 
 
 ## At every landing, and all along the way between them, both ways round.
@@ -245,7 +245,7 @@ func keeps_its_way() -> void:
 	var was: Dictionary = c.duplicate(true)
 	check(not sim.is_walking() and main._wide_shell() == 0, "it stands, small as it is")
 	c.merge({"state": "walking", "next_place": Island.ORDER[posmod(Island.ORDER.find(c.place) - 1, Island.ORDER.size())], "walk_started_utc": main.clock.now()}, true)
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	check(main._wide_shell() == 0, "on the way it goes on as it set out")
 	c.clear()
 	c.merge(was)
@@ -335,7 +335,7 @@ func by_touch() -> void:
 
 ## Up, down and along to every new terrace, from the front of the garden, and something can stand there.
 func reached() -> void:
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	sim.state.home.items = []
 	sim.state.home.plants = []
 	main._build_home()

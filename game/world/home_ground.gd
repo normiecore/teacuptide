@@ -25,7 +25,7 @@ func _init(of: Home) -> void:
 
 ## How high a terrace is drawn, before it is put where it lies. The larger shell raises and lowers them.
 func _drawn_at(id: String) -> float:
-	return (Shell.SECOND if Shell.is_second(home.sim.state) else Shell.FIRST)[id]
+	return (Shell.SECOND if Shell.is_second(home.sim.state) else Shell.FIRST).get(id, Shell.ELSEWHERE)
 
 
 func _lies(id: String) -> Vector3:
@@ -374,6 +374,28 @@ func stake_out(tiles: Array) -> void:
 			var q: Vector3 = middle + corners[(i + 1) % 4]
 			m.stick(p - Vector3(0, 0.10, 0), p + Vector3(0, 0.16, 0), 0.028, Color("d8cbb0"), 6)
 			m.tube([p + Vector3(0, 0.12, 0), (p + q) * 0.5 + Vector3(0, 0.09, 0), q + Vector3(0, 0.12, 0)], [0.014, 0.014, 0.014], Color("f4ede0"), 4, 4)
+	home._stakes = home._look.put(m, home, Vector3.ZERO, false)
+
+
+## One string round each of these pieces of ground.
+func rope_off(levels: Array) -> void:
+	stake_out([])
+	if levels.is_empty():
+		return
+	var m := MeshKit.new(6)
+	for level: String in levels:
+		var b := Home._bounds(level).grow(-0.12)
+		var high := home.height_of(level)
+		var corners := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
+		for i in 4:
+			var p := Vector3(corners[i].x, high, corners[i].y)
+			var q := Vector3(corners[(i + 1) % 4].x, high, corners[(i + 1) % 4].y)
+			var n := ceili(p.distance_to(q) / 2.2)
+			for k in n:
+				var a := p.lerp(q, float(k) / n)
+				var c := p.lerp(q, float(k + 1) / n)
+				m.stick(a - Vector3(0, 0.10, 0), a + Vector3(0, 0.32, 0), 0.04, Color("d8cbb0"), 6)
+				m.tube([a + Vector3(0, 0.28, 0), (a + c) * 0.5 + Vector3(0, 0.18, 0), c + Vector3(0, 0.28, 0)], [0.022, 0.022, 0.022], Color("f4ede0"), 4, 5)
 	home._stakes = home._look.put(m, home, Vector3.ZERO, false)
 
 

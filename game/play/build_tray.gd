@@ -9,11 +9,12 @@ const R := 27.0  ## Half as wide as the button, in points.
 const CHIP := 64.0  ## From one kind of ground to the next.
 const PICTURE := 46.0
 const CLOSER := 0.72  ## How far the view comes in, so that a square is wide enough for a finger.
+const FURTHER := 1.6  ## And how far out it goes for a whole piece of ground.
 const LIFT := 2.9  ## How far the garden is raised above the tray.
 const FAINT := 0.12  ## How much of the tray shows while something is in the hand.
 const SLIP := 9.0  ## Points a finger slides on the tray before it pulls the row along.
 const STEP := 9.0  ## Points between the places looked at along a drag.
-const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "room": "New ground", "garden_bed": "Garden bed", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
+const NAMES := {"boards": "Boards", "grass": "Grass", "sand": "Sand", "stone": "Stone", "moss": "Moss", "soil": "Soil", "water": "Pond", "room": "New ground", "garden_bed": "Garden bed", "raise_ground": "Raise", "lower_ground": "Lower", "paint_shell": "Paint", "path": "Path", "brick_path": "Paving", "deck": "Decking", "checker_tile": "Checked", "mosaic": "Mosaic",
 	"wall_timber": "Timber", "wall_stone": "Stone", "wall_lime": "Plaster", "wall_reed": "Reed", "wall_shells": "Shells", "wall_clay": "Brick", "wall_glazed_nagashi": "Cream", "wall_glazed_longquan": "Longquan", "wall_glazed_jun": "Jun", "wall_glazed_kashan": "Turquoise", "wall_glazed_hares_fur": "Hare's fur", "wall_glass": "Glass", "roof_shingle": "Shingles", "roof_tile": "Tiles", "roof_thatch": "Thatch", "roof_turf": "Turf", "roof_shell": "Shell", "roof_copper": "Copper", "roof_glass": "Glass", "wall_open": "Balcony", "stairs": "Stairs", "whole_house": "All of it",
 	"side_door": "Door", "side_window": "Window", "side_wall": "Wall", "side_open": "Open"}
 const MATTER := {"boards": "wood", "stone": "stone", "water": "stone", "path": "stone", "brick_path": "stone", "deck": "wood", "checker_tile": "stone", "mosaic": "stone",
@@ -49,7 +50,9 @@ var _out := 0.0  ## How far out the tray is, from 0 to 1.
 var _here := 0.0  ## And how clearly the button shows.
 var _bump := 0.0
 var _was_zoom := -1.0
+var _aimed := -1.0  ## Where the tray has sent it.
 var things: ThingsTab
+var shell: ShellTools
 var _zooming: Tween  ## Brings the view closer, or back.
 var undo := BuildUndo.new()  ## What was drawn, to go back over.
 var _ghosts := {}  ## Tile to a pale square of what is being drawn there.
@@ -62,6 +65,7 @@ var _plain: Font
 func _init(main: Node) -> void:
 	game = main
 	things = ThingsTab.new(main, self)
+	shell = ShellTools.new(main, self)
 
 
 func _ready() -> void:
@@ -141,13 +145,31 @@ func open() -> void:
 	high = House.is_up(game.walker.tile) and has_floors()
 	if not _stop_zoom():  # Still on its way back from last time, and then that is where it belongs.
 		_was_zoom = game.view.zoom
+	_aimed = -1.0
 	if game.view.zoom > CLOSER and not game.rooms.on():  # All of a room is in view as it is.
-		_zooming = game.create_tween()
-		_zooming.tween_property(game.view, "zoom", CLOSER, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+		_zoom_to(CLOSER)
 	game.sound.effect("page", 1.1, 0.7)
 	_settle()
 	_mark_out()
 	_tell_how()
+
+
+func _zoom_to(zoom: float) -> void:
+	_stop_zoom()
+	_aimed = zoom
+	_zooming = game.create_tween()
+	_zooming.tween_property(game.view, "zoom", zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+
+
+## Whole pieces of ground are raised and lowered from further off. The view comes back when something else is chosen, unless the
+## player has moved it meanwhile.
+func _stand_back() -> void:
+	var far := minf(FURTHER, game.view.limits()[1])
+	if what in ShellTools.BY:
+		if game.view.zoom < far:
+			_zoom_to(far)
+	elif not shell.painting and _aimed == far and (_stop_zoom() or is_equal_approx(game.view.zoom, far)):
+		_zoom_to(CLOSER)
 
 
 ## Which tabs there are. Nothing is drawn inside a hut or a cottage.
@@ -157,7 +179,9 @@ func tabs() -> Array:
 
 ## Something of this tab is chosen, except where touching a choice does it at once.
 func _settle() -> void:
-	if tab == THINGS:
+	if shell.painting:
+		what = ShellTools.PAINT
+	elif tab == THINGS:
 		what = ""
 		things.look()
 	elif what not in choices():
@@ -166,6 +190,8 @@ func _settle() -> void:
 
 ## What there is to choose from on this tab.
 func choices() -> Array:
+	if shell.painting:
+		return ShellTools.colours()
 	match tab:
 		1:
 			var walls := House.walls(game.sim).map(func(id: String) -> String: return "wall_" + id)
@@ -181,7 +207,7 @@ func choices() -> Array:
 	var also := [ROOM] if has_more_room() else []
 	if Patterns.knows(game.sim, BED):
 		also.append(BED)
-	return grounds.slice(0, 1) + also + grounds.slice(1)  # Beside the boards, which make home larger too.
+	return grounds.slice(0, 1) + also + shell.choices() + grounds.slice(1)  # Beside the boards, which make home larger too.
 
 
 ## Whether home can still have ground beyond the boards.
@@ -218,6 +244,8 @@ func is_removing() -> bool:
 
 
 func show_tab(i: int) -> void:
+	if shell.painting:
+		_end_paint()
 	if not is_removing():
 		_had[tab] = what
 	tab = i
@@ -265,9 +293,12 @@ func close() -> void:
 	_pressed = ""
 	game.hud.building = false
 	game.home.stake_out([])
-	if (_stop_zoom() or is_equal_approx(game.view.zoom, CLOSER)) and _was_zoom > game.view.zoom:  # Unless the player has chosen another meanwhile.
-		_zooming = game.create_tween()
-		_zooming.tween_property(game.view, "zoom", _was_zoom, 0.01 if game.view.still else 0.45).set_trans(Tween.TRANS_SINE)
+	if shell.painting:
+		_end_paint(_was_zoom)
+		game.sound.effect("page", 0.9, 0.6)
+		return
+	if _aimed > 0.0 and (_stop_zoom() or is_equal_approx(game.view.zoom, _aimed)):  # Unless the player has chosen another meanwhile.
+		_zoom_to(_was_zoom)
 	game.sound.effect("page", 0.9, 0.6)
 
 
@@ -281,6 +312,7 @@ func _stop_zoom() -> bool:
 
 ## String round every square where the garden can go on from its edge.
 func _mark_out() -> void:
+	_stand_back()
 	var free := []
 	if what in Groundwork.SURFACES:
 		for level: String in game.sim.state.home.terraces:
@@ -290,6 +322,8 @@ func _mark_out() -> void:
 			if not House.is_up(t) and not House.map(game.sim).has(House.up(t)):
 				free.append(House.up(t))
 	game.home.stake_out(free)
+	if what in ShellTools.BY:
+		game.home.rope_off(shell.that_can(what))
 
 
 # --- Touch ----------------------------------------------------------------------------------------------------------
@@ -347,6 +381,12 @@ func takes(event: InputEvent) -> bool:
 			_take_house()
 		else:
 			_say_how()
+	elif _pressed == "height":
+		_pressed = ""
+		var tile: Variant = tile_at(_from)
+		if _at.distance_to(_from) <= SLIP * 2.0 and tile != null:
+			shell.step(what, tile)
+			_mark_out()
 	elif _pressed == "things":
 		_pressed = ""
 		if not _slid:
@@ -387,7 +427,7 @@ func _touch(event: InputEventScreenTouch) -> bool:
 		_slid = true  # Not a pull at the tray.
 		_pressed = "house"
 		return true
-	if game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
+	if shell.painting or game.fingers_down() > 0 or tile_at(event.position) == null:  # The view is turned from anywhere but the garden.
 		_off = event.index if game.fingers_down() == 0 else -1
 		_from = event.position
 		return false
@@ -404,6 +444,11 @@ func _touch(event: InputEventScreenTouch) -> bool:
 		_pressed = "sides"
 		_line = Vector3i.MAX
 		_set_side()
+		return true
+	if what in ShellTools.BY:
+		_pressed = "height"
+		_from = event.position
+		_slid = true  # Not a pull at the tray.
 		return true
 	stroke = Groundwork.Stroke.new(game.sim, _brush(), game.clock.now())
 	_go_on()
@@ -707,6 +752,14 @@ func go_back() -> void:
 			game.sound.effect("tap", 0.7, 0.7)
 			game.hud.say(game.words.hints.undo_not, 4.0)
 		return
+	if undo.is_of_shell(game.sim):
+		if shell.go_back():
+			game.sound.effect("pick", 0.9, 0.7)
+			_mark_out()
+		else:
+			game.sound.effect("tap", 0.7, 0.7)
+			game.hud.say(game.words.hints.undo_not, 4.0)
+		return
 	var both := undo.is_joined(game.sim)
 	var tiles := undo.back(game.sim)
 	if tiles.is_empty():
@@ -768,6 +821,8 @@ func _how() -> String:
 		return game.words.things.which if is_removing() else how.Things
 	if what == House.WHOLE:
 		return game.words.hints.whole_house
+	if what in [ShellTools.RAISE, ShellTools.LOWER, ShellTools.PAINT]:
+		return how[what]
 	if is_removing():
 		return how.remove if tab == 0 else how.remove_house
 	if tab == 3 and House.plan(game.sim).sides.is_empty():  # A roof on posts has none either.
@@ -787,7 +842,7 @@ func _say_how() -> void:
 func _tell_how() -> void:
 	if tab == THINGS and is_removing():  # The tray says that itself.
 		game.hud.hush()
-	elif is_removing() or what == "boards" or not game.sim.seen(_step()):
+	elif is_removing() or what in ["boards", ShellTools.RAISE, ShellTools.LOWER] or not game.sim.seen(_step()):
 		_say_how()
 	else:
 		game.hud.hush()
@@ -822,6 +877,29 @@ func _choose(spot: String) -> void:
 	if spot == ROOM:
 		show_room()
 		return
+	if spot == ShellTools.PAINT:
+		if not is_removing():
+			_had[tab] = what if what != ShellTools.PAINT else "boards"
+		what = spot
+		_slide = 0.0
+		shell.begin_paint()
+		game.sound.effect("page", 1.2, 0.4)
+		_mark_out()
+		_say_how()
+		return
+	if spot == "back":
+		_end_paint()
+		what = _had[tab]
+		game.sound.effect("page", 1.0, 0.4)
+		_mark_out()
+		return
+	if spot.begins_with("band"):
+		shell.band = int(spot.trim_prefix("band"))
+		game.sound.effect("tap", 1.1, 0.5)
+		return
+	if ShellTools.is_colour(spot):
+		shell.paint(spot)
+		return
 	if spot == BED:
 		close()
 		game.satchel.open("", BED)
@@ -838,6 +916,12 @@ func _choose(spot: String) -> void:
 	game.sound.effect("tap", 1.1, 0.5)
 	_mark_out()
 	_tell_how()
+
+
+func _end_paint(zoom := -1.0) -> void:
+	shell.end_paint(zoom)
+	what = ""  # It never opens on the colours.
+	_had[0] = "boards" if _had[0] == ShellTools.PAINT else _had[0]
 
 
 func _pull() -> void:
@@ -908,6 +992,13 @@ func _tab_box(i: int) -> Rect2:
 	return Rect2(Tray.PAD + tabs().find(i) * wide, b.position.y + Tray.LIP + 2.0, wide - 6.0, TAB)
 
 
+## The two bands of the shell, while it is painted.
+func _band_box(i: int) -> Rect2:
+	var end := _remove_box()
+	var wide := minf((end.position.x - Tray.PAD * 2.0) * 0.5, _bold.get_string_size(ShellTools.BANDS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(16)).x + 28.0)
+	return Rect2(Tray.PAD + i * wide, end.position.y, wide - 6.0, end.size.y)
+
+
 ## The button above the tray that changes floors, or nothing where there is only one to draw on.
 func _floor_box() -> Rect2:
 	if tab not in [1, 3, THINGS] or not has_floors() or tab != 1 and House.floors(game.sim).is_empty():
@@ -941,7 +1032,13 @@ func _spot(at: Vector2) -> String:
 			return "tab%d" % i
 	if _done_box().grow(4.0).has_point(at):
 		return "done"
-	if remover() != "" and _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
+	if shell.painting:
+		if _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
+			return "back"
+		for i in 2:
+			if _band_box(i).grow_individual(2, 2, 2, 4).has_point(at):
+				return "band%d" % i
+	elif remover() != "" and _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
 		return remover()
 	var all := choices()
 	for i in all.size():
@@ -999,7 +1096,16 @@ func _draw_tray() -> void:
 		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
 		_text(_plain, Vector2(x + side + 1.0, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Cloth.THREAD if after.has(m) else Cloth.CREAM)
 		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 11.0
-	if remover() != "":
+	if shell.painting:
+		for i in 2:
+			var band := _band_box(i)
+			Tray.well(_layer, band, i == shell.band, _pressed == "band%d" % i)
+			var size := _fitting(ShellTools.BANDS[i], Paper.pt(16), band.size.x - 10.0)
+			_text(_bold, Vector2(band.position.x, band.get_center().y + size * 0.33), ShellTools.BANDS[i], size, Cloth.CREAM, band.size.x)
+		var end := _remove_box()
+		Tray.well(_layer, end, false, _pressed == "back")
+		_text(_bold, Vector2(end.position.x, end.get_center().y + Paper.pt(16) * 0.33), "Back", Paper.pt(16), Cloth.CREAM, end.size.x)
+	elif remover() != "":
 		var box := _remove_box()
 		Tray.well(_layer, box, is_removing(), _pressed == remover())
 		_text(_bold, Vector2(box.position.x, box.get_center().y + Paper.pt(16) * 0.33), "Remove", Paper.pt(16), Cloth.CREAM, box.size.x)
@@ -1009,7 +1115,7 @@ func _draw_tray() -> void:
 		var box := _chip_box(i)
 		if box.end.x < 0.0 or box.position.x > b.size.x:
 			continue
-		if id == what:
+		if id == what or shell.is_on(id):
 			Tray.well(_layer, box.grow_individual(-2, 2, -2, -1), true)
 		if tab == THINGS:
 			_draw_thing_chip(id, box)
@@ -1018,14 +1124,16 @@ func _draw_tray() -> void:
 			_draw_house(box)
 		elif id == ROOM:
 			_draw_room(box)
-		var picture: Texture2D = _picture(id) if id not in [House.WHOLE, ROOM] else null
+		elif _is_shells(id):
+			ShellTools.draw(_layer, id, Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5))
+		var picture: Texture2D = _picture(id) if id not in [House.WHOLE, ROOM] and not _is_shells(id) else null
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
 		var points := Paper.pt(15)
-		while points > 11 and _bold.get_string_size(NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 8.0:
-			points -= 1
-		_text(_bold, Vector2(box.position.x, line), NAMES[id], points, Cloth.CREAM, box.size.x)
+		var called: String = ShellTools.NAMES[id.trim_prefix(ShellTools.COLOUR)] if ShellTools.is_colour(id) else NAMES[id]
+		points = _fitting(called, points, box.size.x - 8.0)
+		_text(_bold, Vector2(box.position.x, line), called, points, Cloth.CREAM, box.size.x)
 		var wants := _wants(id)
 		if not wants.is_empty():
 			Tray.cost(_layer, _plain, Vector2(box.get_center().x, line + Paper.pt(10)), box.size.x - 8.0, wants, pictures, bag)
@@ -1057,7 +1165,7 @@ func _draw_thing_chip(id: String, box: Rect2) -> void:
 ## What is counted at the top: what this is made of if that is found at one place only, and otherwise the plain three. There is
 ## no room for all of them beside the buttons.
 func _purse() -> Array:
-	if tab == THINGS:
+	if tab == THINGS or shell.painting:
 		return []
 	if not House.is_ours(what) or is_removing():
 		if what == "brick_path":
@@ -1105,7 +1213,7 @@ func _picture(id: String) -> Texture2D:
 func _wants(id: String) -> Dictionary:
 	if id == BED:
 		return Either.price(game.sim, BED)
-	if id.begins_with("side_") or id in ["stairs", House.WHOLE, ROOM] or id in Groundwork.PIECES:
+	if _is_shells(id) or id.begins_with("side_") or id in ["stairs", House.WHOLE, ROOM] or id in Groundwork.PIECES:
 		return {}
 	if id.begins_with("roof_") or id == House.BALCONY:
 		return House.cost_of(id)
@@ -1115,6 +1223,10 @@ func _wants(id: String) -> Dictionary:
 			House._sum(takes_it, House.FLOOR)
 		return takes_it
 	return Groundwork.PLANKS if id == "boards" and Groundwork.needs_planks(game.sim) else Groundwork.COST[id]
+
+
+func _is_shells(id: String) -> bool:
+	return id in [ShellTools.RAISE, ShellTools.LOWER, ShellTools.PAINT] or ShellTools.is_colour(id)
 
 
 func _price(id: String) -> String:

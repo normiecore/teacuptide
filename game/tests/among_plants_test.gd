@@ -7,7 +7,7 @@ const ALL := ["sea_daisy", "taro", "ginger", "banana", "lilly_pilly", "coconut"]
 
 
 func play() -> void:
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	main.home.refresh()
 	round_if_near()
 	await planted_under_you()
@@ -81,7 +81,7 @@ func planted_under_you() -> void:
 
 
 func full_terraces() -> void:
-	for level: String in Content.TERRACE_RECTS:
+	for level: String in Shell.FIRST:
 		clear()
 		var tiles: Array[Vector2i] = sim.tiles_of(level)
 		fill(ALL, tiles)
@@ -96,7 +96,7 @@ func full_terraces() -> void:
 ## Up to a full terrace from below, by touching a plant that needs nothing.
 func by_touch() -> void:
 	clear()
-	var level: String = Content.TERRACE_RECTS.keys()[1]
+	var level: String = Shell.FIRST.keys()[1]
 	var tiles: Array[Vector2i] = sim.tiles_of(level)
 	fill(LOW, tiles)
 	for p: Dictionary in sim.state.home.plants:
@@ -118,7 +118,7 @@ func by_touch() -> void:
 
 func pots_upstairs() -> void:
 	clear()
-	var level: String = Content.TERRACE_RECTS.keys()[1]
+	var level: String = Shell.FIRST.keys()[1]
 	var tiles: Array[Vector2i] = sim.tiles_of(level)
 	for t: Vector2i in tiles:
 		put("clay_pot", t)
