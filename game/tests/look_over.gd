@@ -202,6 +202,29 @@ var PAGES := {
 	"pal_waits": func() -> void: _pals(3, "_open_pal", [2]),
 	"pal_more": func() -> void: _pals(3, "_open_pal_more", [0, main.together.neighbours.open_page]),
 	"pals_stop": func() -> void: _pals(3, "_ask_stop"),
+	"radio_ask": func() -> void:
+		_radio(false)
+		main.together.radio.pages.open(),
+	"radio_list": func() -> void:
+		_radio()
+		main.together.radio.pages.open(),
+	"radio_friend": func() -> void:
+		_radio()
+		main.together.radio.pages.open_friend(Visits.of(main.sim).pals[0]),
+	"radio_call": func() -> void:
+		_radio()
+		_on_a_call()
+		main.together.radio.pages.open_call(),
+	"radio_calling": func() -> void:
+		_radio()
+		main.together.radio.calling = Visits.of(main.sim).pals[0]
+		main.together.radio.pages.open_call(),
+	"radio_ring": func() -> void:
+		_radio()
+		_somebody_rings(),
+	"radio_ring_new": func() -> void:
+		_radio(false)
+		_somebody_rings(),
 	"guests": func() -> void:
 		_guests()
 		main.together.guests.open_page(),
@@ -452,6 +475,51 @@ func _pals(many: int, page: String, with := []) -> void:
 	if many > 0:
 		d.knocks.append({"code": Visits.code_for(_shut(20 if many < 10 else 90)), "name": "=Bartholomew", "slot": 1, "since_utc": main.clock.now()})
 	main.together.neighbours.callv(page, with.map(func(w: Variant) -> Variant: return d.pals[w] if w is int else w))
+
+
+const LONG_LINE := "The figs are ripe and there are far too many of them, so take a basket and come round by the back"
+
+
+## Three friends and a radio. The first has left lines, and has some of mine waiting for them.
+func _radio(on := true) -> void:
+	Chat.switched_on = true
+	_pals(3, "open_page")
+	main.hud.close()
+	var radio: Radio = main.together.radio
+	if main.together.door.apple == null:
+		main.together.door.apple = Pretend.new()
+		main.add_child(main.together.door.apple)
+	radio.cut()
+	main.together.door._signed_in = true
+	main.together.door.may_write = true
+	main.sim.state.friends.merge({"writes": on, "airs": on}, true)
+	var pal: Dictionary = Visits.of(main.sim).pals[0]
+	pal.merge({"key": "k", "shut": "s", "air": {"x": "x", "w": "w"}, "lines": []}, true)
+	for n in RadioLines.MOST - 1:
+		pal.lines.append({"n": n + 1, "at_utc": main.clock.now(), "x": "x"})
+		if n > 0:
+			radio.mine[n + 1] = "%s, no. %d" % [LONG_LINE.left(90), n]
+	radio.waiting[int(pal.uid)] = [{"n": 5, "at": 0, "text": LONG_LINE}, {"n": 6, "at": 0, "text": "Hello?"}]
+
+
+func _somebody_rings() -> void:
+	var gate: Gate = main.together.door.gate
+	gate.hosting = true
+	gate._meet("a", "")
+	gate.people.a.knocks = "waiting"
+	main.together.radio.ringing = {"a": Visits.of(main.sim).pals[0]}
+	main.together.radio.pages.open_ring("a")
+
+
+func _on_a_call() -> void:
+	var radio: Radio = main.together.radio
+	radio._begin(true)
+	for i in 3:
+		radio.party.met(str(i), "")
+		radio.party.people[str(i)].greeted = true
+		radio.with[str(i)] = Visits.of(main.sim).pals[0] if i == 0 else {}
+		radio._names[str(i)] = "Bartholomew"
+		radio._keep(str(i), "%s, no. %d" % [LONG_LINE.left(90), i])
 
 
 ## Somebody with a long typed name who did everything there is to do, and a page left with them.

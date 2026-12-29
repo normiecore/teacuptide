@@ -68,7 +68,9 @@ func step(dt: float) -> void:
 	if together._turning or game.mode in [game.Mode.LOADING, game.Mode.WAKING, game.Mode.NAMING]:
 		return
 	var door := together.door
-	if together.party == null and not door.is_leaving():
+	if together.radio.has_door():
+		return
+	if together.party == null and not together.radio.is_on_call() and not door.is_leaving():
 		var to := _wanted()
 		if to.is_empty():
 			door.stop_quietly()
@@ -85,7 +87,7 @@ func step(dt: float) -> void:
 ## Whoever knocks knows my key, so they may come in. I finish what I am doing first.
 func _let_in(dt: float) -> void:
 	var gate := together.door.gate
-	var waiting := together._knocks.filter(gate.is_waiting)
+	var waiting := together.radio.sort_out(together._knocks.filter(gate.is_waiting))
 	for id: String in waiting.filter(func(w: String) -> bool: return _stays_out(w)):
 		gate.turn_away(id)
 		waiting.erase(id)
@@ -99,6 +101,8 @@ func _let_in(dt: float) -> void:
 				return
 			together.say("friend_went", {}, 5.0)
 		_said = false
+		return
+	if together.radio.is_on_call():  # They wait in the copy until it is over.
 		return
 	if not _asked:
 		_asked = true

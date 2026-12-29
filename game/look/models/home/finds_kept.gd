@@ -61,6 +61,14 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 				var part := look.put_mesh(it, node, Vector3.ZERO, false)
 				part.scale = Vector3.ONE * minf(0.8, minf(0.20 / maxf(box.size.x, 0.01), minf(0.095 / maxf(box.size.z, 0.01), 0.17 / maxf(box.size.y, 0.01))))  # In front of the handle.
 				part.position = SLOTS.washed_tin[0] + Vector3(0, 0.008, 0.055) - Vector3(box.get_center().x, box.position.y, box.get_center().z) * part.scale.x
+		"washed_radio":  # Shown and hidden by play/home/finds.gd.
+			var light := Node3D.new()
+			light.name = "light"
+			light.position = Finds.More.LIGHT_AT
+			light.visible = false
+			light.set_meta("stays", true)
+			node.add_child(light)
+			look.put_mesh(_once("radio_light", func(m: MeshKit) -> void: Finds.More.light(m)), light, Vector3.ZERO, false)
 		"washed_jar":
 			if sim.is_on(thing):
 				look.put_mesh(candle(), node, Finds.CANDLE_AT.washed_jar, false)
@@ -102,7 +110,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 	for part: Node in node.get_children():  # What moves can't be drawn together with the rest of the garden, so it isn't drawn where nobody could tell.
 		if part.has_meta("stays"):
 			for each: GeometryInstance3D in part.find_children("*", "GeometryInstance3D", true, false):
-				each.visibility_range_end = SEEN
+				each.visibility_range_end = SEEN if part.name != "light" else SEEN * 3.0
 
 
 ## A stub of candle, 0.08 high, and its flame.
