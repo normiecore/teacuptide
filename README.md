@@ -77,10 +77,11 @@ first two change, and players see none of them.
   `tools/make_cover.py`. The first frame must match the phone's own still picture. `loading_test.gd` checks the rest.
 - `tests/walk_light.gd` takes a picture on each of a line of tiles, to find light that jumps between two steps.
 - The camera is `play/postcards.gd` (framing, taking, sending) with `ui/camera_page.gd` (its screen). Every picture is kept
-  by `play/pictures.gd`, in files beside the home, and shown by `ui/pictures_page.gd`. The game never deletes one. A postcard
-  is made of one of them, or of a small crab: `ui/postcard.gd` (the card) and `ui/postcard_page.gd` (its screen).
+  by `play/pictures.gd`, in files beside the home, and shown by `ui/pictures_page.gd`. The game never deletes one. A card
+  is made of one of them, or of a small crab, and kept among them: `core/card_design.gd` (what is on it), `ui/postcard.gd`
+  (draws it), `ui/card_page.gd` (where it is made) and `play/stickers.gd` (cut out of what the home has made and met).
   `postcard_test.gd` does it by touch, `pictures_test.gd` damages the files, and `tests/camera_shot.gd` and
-  `tests/postcard_shot.gd` save pictures of it. `friend_code` on the card is set once the player has one.
+  `tests/postcard_shot.gd` save pictures of it.
 - The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file. They are

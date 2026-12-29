@@ -546,7 +546,7 @@ func postcard() -> void:
 	cards.close()
 	cards.show_card(cards.kept, Callable())
 	await wait(1.0)
-	check(cards.page.card.friend_code == Visits.written(code("ann")), "it carries the code")
+	check(not JSON.stringify(cards.page.design).contains(Visits.written(code("ann"))), "a card never has the code on it")
 	await picture("ann", "postcard")
 	cards.close()
 	await until(func() -> bool: return phones.ann.main.mode == phones.ann.main.Mode.HOME and cards.page == null, "and is put away")

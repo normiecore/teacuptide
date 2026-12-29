@@ -5,7 +5,7 @@ To see the main parts in about five minutes:
 2. Follow the line at the top of the screen. Nipper, the small blue crab, explains each step.
 3. Touch the sand to go down to the beach and pick things up.
 4. Touch the satchel at the bottom right to make things. Pull an item up and carry it to the garden.
-5. In the satchel, open Postcard to frame a picture and share it with the standard share sheet.
+5. In the satchel, open Camera to take a picture, make a card of it and share it with the standard share sheet.
 
 Plants and the crab's walk follow the real clock, so some things change between visits. The game was built with Godot, which includes camera and microphone code. The game uses neither and never asks for permission.
 

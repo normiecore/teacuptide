@@ -554,7 +554,7 @@ func answers_shown() -> Array[Button]:
 
 
 func is_page(c: Node) -> bool:
-	return c is Credits or c is CrabBook or c is PostcardPage
+	return c is Credits or c is CrabBook or c is CardPage
 
 
 func panel() -> String:
