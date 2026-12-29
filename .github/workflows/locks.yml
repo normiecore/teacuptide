@@ -43,8 +43,14 @@ jobs:
           mkdir -p build/locks/dex
           javac --release 11 -d build/locks native/android_link/src/com/teacuptide/link/Lock.java native/android_link/test/LockTest.java
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/d8" --min-api 24 --output build/locks/dex $(find build/locks -name '*.class')
-          cd native/android_link/test/app && gradle --no-daemon -q lintDebug assembleDebug
+      - name: Build the small app
+        run: |  # Android's plugin wants an older Gradle than these machines have.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          mkdir -p build/gradle && touch build/gradle/settings.gradle
+          gradle -q -p build/gradle wrapper --gradle-version 8.14.3
+          build/gradle/gradlew --no-daemon -q -p native/android_link/test/app lintDebug assembleDebug
       - name: Start a phone
+        id: phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -68,7 +74,7 @@ jobs:
           "$adb" shell CLASSPATH=/data/local/tmp/classes.dex app_process / LockTest /data/local/tmp/made_by_apple.txt | tee said.txt
           grep -q "^All good" said.txt
       - name: Try the rest in it
-        if: success() || failure()
+        if: (success() || failure()) && steps.phone.outcome == 'success'
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 scripts/try_android_link.py native/android_link/test/app/build/outputs/apk/debug/*.apk
       - uses: actions/upload-artifact@v7
         if: failure()
