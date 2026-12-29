@@ -7,9 +7,11 @@ extends VisitPart
 ## Switched off for players until `shellbound/chat` is on.
 ## Said between phones: writes {on, a}, whether I write and read, and with `a` that I'd like to know the same of you.
 ## line {t}, something written, to each one who reads it.
-## Saved in state.friends: `writes` is true once the player has turned it on, `unread` are those whose words they don't
+## Saved in state.friends: `writes` is true once the player has turned it on, `agreed` the number of the rules they said
+## yes to before (raise RULES when the rules change, and everybody is asked again; the radio asks for them too), `unread` are those whose words they don't
 ## want, never by name.
 
+const RULES := 1
 const MOST_LINES := 30  ## Of this visit, to read again and to report.
 const MOST_UNREAD := 60
 const LISTED := 12  ## Lines on the page of what was said.
@@ -51,7 +53,33 @@ func is_allowed() -> bool:
 
 
 func is_turned_on() -> bool:
-	return is_allowed() and is_same(game.sim.state.friends.get("writes"), true)
+	return is_allowed() and is_same(game.sim.state.friends.get("writes"), true) and has_agreed(game.sim)
+
+
+## Whether the player has said yes to the rules as they are now. JSON may bring the number back as a float.
+static func has_agreed(sim: Sim) -> bool:
+	var to: Variant = sim.state.friends.get("agreed", 0)
+	return (to is int or to is float) and int(to) >= RULES
+
+
+func agree() -> void:
+	game.sim.state.friends.agreed = RULES
+	game.sim.dirty = true
+	game.save()
+
+
+## The rules, for whoever hasn't read them. `then` follows a yes, and nothing is on before it.
+func with_rules(then: Callable, no := ["Not now", game.hud.close]) -> void:
+	if has_agreed(game.sim):
+		then.call()
+		return
+	game.hud.open_note("%s\n\n%s" % [words("rules_first"), words("rules")], [[words("agree"), func() -> void:
+		agree()
+		then.call()], no])
+
+
+func open_rules() -> void:
+	game.hud.open_note(words("rules"), [["Close", game.hud.close]])
 
 
 ## Those here who have it turned on, also if they are away for a moment.
@@ -431,6 +459,7 @@ func choices() -> Array:
 		out.append(hud._answer(words("read_again", {"name": visit.called(id)}), func() -> void:
 			set_unread(id, false)
 			hud.close(), 18))
+	out.append(hud._answer(words("see_rules"), open_rules, 18))
 	out.append(hud._answer(words("turn_off"), func() -> void:
 		turn(false)
 		hud.close()
@@ -440,13 +469,16 @@ func choices() -> Array:
 
 ## Before the first line, the player reads who will see it.
 func ask() -> void:
-	game.hud.open_choice(words("about"), [[words("turn_on"), func() -> void:
-		turn(true)
-		game.hud.close()
-		if can_write():
-			open_line()
-		else:
-			game.hud.say(words("waits" if visit.others().size() == 1 else "waits_more", {"names": Friends.listed(visit.others().map(visit.called))}), 6.0)], ["Not now", game.hud.close]])
+	game.hud.open_choice(words("about"), [[words("turn_on"), with_rules.bind(_begin)], ["Not now", game.hud.close]])
+
+
+func _begin() -> void:
+	turn(true)
+	game.hud.close()
+	if can_write():
+		open_line()
+	else:
+		game.hud.say(words("waits" if visit.others().size() == 1 else "waits_more", {"names": Friends.listed(visit.others().map(visit.called))}), 6.0)
 
 
 func open_said() -> void:
@@ -467,9 +499,8 @@ static func mail_about(name: String, text: String) -> void:
 ## The player writes to us from their own mail, and doesn't read them again unless they choose to.
 func _about_line(l: Dictionary) -> void:
 	var stop := func() -> void:
-		if visit.party and visit.party.people.has(l.id):
-			set_unread(l.id, true)
-			game.hud.say(words("stopped", {"name": l.name}), 5.0)
+		set_unread(l.id, true)  # Also somebody who has left since.
+		game.hud.say(words("stopped", {"name": l.name}), 5.0)
 	game.hud.open_choice(words("report", {"name": l.name}), [["Write the email", func() -> void:
 		mail_about(l.name, l.text)
 		game.hud.close()
