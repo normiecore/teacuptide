@@ -3,10 +3,10 @@ extends Node3D
 ## The wood rack on Long Sand and the deck on the flat, as they are seen. The rules are in core/rack.gd and core/deck.gd,
 ## and a touch goes through play/rack.gd.
 
-const RACK := Vector3(-2.6, 0, 5.35)  ## In the landing's own space, as everything here is, on the wet sand at the edge.
+const RACK := Vector3(8.5, 0, 5.35)  ## In the landing's own space, as everything here is, on the wet sand at the edge.
 const YAW := 0.0
-const TILES := [Vector2i(4, 12), Vector2i(5, 12), Vector2i(4, 13), Vector2i(5, 13), Vector2i(6, 13), Vector2i(6, 12)]  ## Those that it covers.
-const BESIDE := Vector2i(3, 12)  ## Where whoever minds it stands, or offers to.
+const TILES := [Vector2i(15, 12), Vector2i(16, 12), Vector2i(17, 12), Vector2i(15, 13), Vector2i(16, 13), Vector2i(17, 13)]  ## Those that it covers.
+const BESIDE := Vector2i(14, 12)  ## Where whoever minds it stands, or offers to.
 const DECK := Vector3(19.5, 0.0, 5.0)
 const SECOND := Vector3(1.05, 0, 0.10)  ## From the one chair to the other.
 const FLOATS_IN := 1.5  ## Seconds.
