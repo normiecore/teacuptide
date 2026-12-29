@@ -760,7 +760,7 @@ static func _roofer(p: PersonModel, look: Look) -> void:
 		"over": _keep("roofer boot", func(m: MeshKit) -> void: FolkClothes.boot(m, Color("5a3d2e"), Color("7d5a42"), Color("33261f"), -0.210)),
 		"things": {"slate": _keep("roofer slate", FolkThings.slate)},
 		"keeps": [{"thing": "slate", "a": Vector3(-0.150, 0.0, 0.020), "at": {
-			"": _at(-0.420, 0.520, 0.050, Vector3(0.0, 0.0, -PI * 0.5)), "sit": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)),
+			"": _at(-0.462, 0.520, 0.050, Vector3(0.0, 0.0, -PI * 0.5)), "sit": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)),
 			"eat": ["ground", _at(-0.60, 0.03, 0.12)]}}]})
 
 
