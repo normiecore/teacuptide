@@ -504,7 +504,7 @@ func open_backups(look := true) -> void:
 		rows.append(["cloud", words.to_cloud, in_short(), on, func() -> void:
 			switch()
 			open_backups()])
-		note = words.off if not on else words.refused if refused else words.full if told_full else ""
+		note = words.off if not on else words.refused if refused else words.full if told_full else words.get("keeps", "")
 		if ProjectSettings.get_setting("shellbound/test_version", false):  # So that iCloud can be tried on one phone with nothing to lose.
 			rows.append(["down", words.to_files, words.to_files_note % (words.home_of % _here()), false, save_to_files])
 			rows.append(["home", words.from_files, words.stays % (words.home_of % _here()), false, open_from_files])

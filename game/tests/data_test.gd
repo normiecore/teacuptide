@@ -415,6 +415,28 @@ func test_every_line_reads_well() -> void:
 		_walk(read(file), file)
 
 
+## What an Android phone says of its Google backup, in place of iCloud: the same gaps in the same order, and no iCloud left.
+func test_android_speaks_of_its_own_backup() -> void:
+	var here: Dictionary = read("words")
+	var there: Dictionary = here.duplicate(true)
+	HomeCopies.say_instead(there, here.android)
+	var gap := RegEx.create_from_string("%[a-z]")
+	var gaps := func(line: String) -> Array: return gap.search_all(line).map(func(hit: RegExMatch) -> String: return hit.get_string())
+	var lines := func(words: Dictionary) -> Dictionary:
+		var out: Dictionary = words.backup.duplicate()
+		out.erase("short")
+		out.merge(words.backup.short.duplicate())
+		out.home_copies = words.nipper.home_copies
+		return out
+	var was: Dictionary = lines.call(here)
+	var now: Dictionary = lines.call(there)
+	check(now.keys().filter(func(key: String) -> bool: return not was.has(key)) == ["keeps"], "one line only an Android phone says: that Google does the saving")
+	for key: String in was:
+		check(gaps.call(was[key]) == gaps.call(now[key]), "%s has the same gaps on both: %s" % [key, now[key]])
+		check("iCloud" not in now[key] and "Apple" not in now[key], "%s doesn't speak of iCloud on an Android phone: %s" % [key, now[key]])
+	check(there.nipper.home_copies.contains(there.backup.to_cloud), "and Nipper names the button as it is")
+
+
 ## No line says what could be said of anything: see WORN in tests/sentences.gd. Those in tests/worn_lines.json were here before
 ## the rule and wait for better words. Nothing is added to that list: a new line gets words of its own.
 func test_no_line_is_worn() -> void:

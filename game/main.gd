@@ -177,6 +177,8 @@ var choices := SettingsChoices.new(self)  ## What each choice in Settings does.
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	if OS.get_name() == "Android":
+		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
 	content.give_words(words)
 	add_child(cover)

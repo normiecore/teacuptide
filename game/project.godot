@@ -26,6 +26,7 @@ home_backup=false
 friends=true
 visits=true
 chat=true
+friends_server=""
 ; Never draws less sharply or 30 times a second by itself, to see what a phone can do. scripts/export-android.sh trial
 full_picture=false
 full_picture.trial=true

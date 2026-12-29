@@ -149,6 +149,11 @@ func words() -> void:
 	check(not Privacy.pieces(false).any(func(p: Array) -> bool: return p[0] == "Visits with friends"), "switching friends off takes their words away")
 	check(not Privacy.pieces(false).any(func(p: Array) -> bool: return "Homes" in p[0]), "without Homes in Settings, nothing points there")
 	Friends.switched_on = null
+	var words := func() -> String: return "\n".join(Privacy.pieces(true).map(func(p: Array) -> String: return p[0]))
+	check("Our server for friends" not in words.call() and Visits.on() == ("through Apple's Game Center" in words.call()), "friends meet by way of Apple's, and the page says so")
+	ProjectSettings.set_setting("shellbound/friends_server", "https://example.com")
+	check(not Visits.on() or "Our server for friends" in words.call() and "We don't receive any of this" not in words.call() and words.call().count("Visits while you are out\n") == 1, "with our own server its words take their place")
+	ProjectSettings.set_setting("shellbound/friends_server", "")
 	main.hud.close()
 	(load("res://tests/crab_film.gd") as Script).fill(main, ["garden", "teacup"])
 	for page: String in ["kinds", "mine"]:
