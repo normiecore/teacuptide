@@ -141,6 +141,8 @@ func _hears_music() -> bool:
 
 ## Something alive that it can see: birds before anybody else.
 func _somebody() -> Node3D:
+	if game.new_shell.is_out() and randf() < 0.6:
+		return game.new_shell.empty.body
 	var all := []
 	var birds: Array = game.wildlife.in_sight()
 	var animals: Dictionary = game.shore.animals if game.shore else game.home.animals

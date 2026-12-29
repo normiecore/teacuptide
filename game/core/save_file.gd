@@ -6,7 +6,7 @@ extends RefCounted
 ## The home is at `path`. A new save goes to `.new`, is read back, and only then takes its place, and the one it replaces
 ## becomes `.last`. So whenever the game is ended, one of the three is whole.
 ## `<name>_kept/` holds older ones, each a whole home: as it was left on each of the last days it was played, as it was
-## before each of the last new builds first saved over it, and any file that could not be read. A new save never goes over
+## before each of the last new builds first saved over it and before the crab changed its shell, and any that could not be read. A new save never goes over
 ## something that can't be read.
 ##
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
@@ -151,6 +151,13 @@ func _make_room() -> bool:
 func keep_as_it_was() -> void:
 	_wait()
 	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED)
+
+
+## The home as it stood on the old shell, whole, for as long as this phone has it. Call it once that home is written, and before
+## the crab moves.
+func keep_before_moving() -> void:
+	_wait()
+	_put_by("moved_%d" % GameClock.time(), "moved_", 1)
 
 
 ## Older homes and any that could not be read, the newest first.

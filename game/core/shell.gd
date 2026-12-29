@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Everything that asks how high something at home is asks here, by the home it is in: two can be drawn at once.
 ## Kept in state.shell as {"nth": 1 or 2, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
-## the ones it came with, "steps": {terrace: how many steps up or down}}.
+## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
+## what the first one looked like when it was left (core/moving.gd).
 
 const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
 const SECOND := {"terrace_1": 9.7, "terrace_2": 10.9, "terrace_3": 12.6, "terrace_4": 16.6, "terrace_5": 13.4, "terrace_6": 13.9, "terrace_7": 10.5, "terrace_8": 10.3, "terrace_9": 17.4, "terrace_10": 15.2}
@@ -104,6 +105,7 @@ static func has_way(a: Vector2i, b: Vector2i) -> bool:
 static func for_picture(state: Dictionary) -> Dictionary:
 	var out := tidy(state.get("shell"))
 	out.erase("moved_utc")
+	out.erase("old")
 	return out if out.nth == 2 or not out.paint.is_empty() else {}
 
 
@@ -118,9 +120,25 @@ static func tidy(it: Variant) -> Dictionary:
 		out.moved_utc = maxf(0.0, float(it.moved_utc))
 	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):
 		out.paint = it.paint.duplicate()
+	if out.nth == 2:
+		out.old = _tidy_old(it.get("old"))
 	if out.nth == 2 and it.get("steps") is Dictionary:
 		for level: Variant in it.steps:
 			var by: Variant = it.steps[level]
 			if level is String and level != FIXED and SECOND.has(level) and (by is int or by is float) and int(by) != 0 and is_finite(by):
 				out.steps[level] = clampi(int(by), -MOST, MOST)
 	return out
+
+
+static func _tidy_old(it: Variant) -> Dictionary:
+	var paint_: Variant = it.get("paint") if it is Dictionary else null
+	var land: Variant = it.get("terraces") if it is Dictionary else null
+	var lives: Variant = it.get("in") if it is Dictionary else null
+	return {"paint": paint_.duplicate() if paint_ is Array and paint_.size() == 2 and paint_.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)) else CAME_WITH[1].duplicate(),
+		"terraces": FIRST.keys().filter(func(id: String) -> bool: return id == FIXED or land is Array and id in land),
+		"in": Lodgers.WHO.filter(func(who: String) -> bool: return lives is Array and who in lives)}
+
+
+## What the first shell looked like when it was left on the beach.
+static func old(state: Dictionary) -> Dictionary:
+	return _tidy_old(state.shell.get("old") if state.get("shell") is Dictionary else null)
