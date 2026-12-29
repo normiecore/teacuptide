@@ -93,7 +93,7 @@ func holds(idea: Dictionary, key: String) -> bool:
 	if _got == "" or game.sim.seen(_got):
 		return false
 	if _next.is_empty() and _now.get("got", "") != _got:
-		_next = {"got": _got, "key": key, "row": game.nipper.row_of(idea)}
+		_next = {"got": _got, "key": key, "idea": idea, "row": game.nipper.row_of(idea)}
 		_next.merge(_from_whom(idea))
 	return true
 
@@ -133,7 +133,8 @@ func step(dt: float) -> void:
 	elif _next.key == game.nipper.key_now():
 		var next := _next
 		_next = {}
-		_show(next)
+		if _news(next.idea) == next.got:  # Done in the meantime, in a room for one, it isn't news any more.
+			_show(next)
 
 
 func _show(what: Dictionary) -> void:
@@ -180,7 +181,7 @@ func tap() -> void:
 
 
 func _on_screen(who: Variant) -> Vector2:
-	if not who is Node3D or not is_instance_valid(who) or not who.is_visible_in_tree():
+	if not is_instance_valid(who) or not who is Node3D or not who.is_visible_in_tree():
 		return Vector2.INF
 	var at: Vector3 = who.global_position + Vector3(0, 0.6, 0)
 	if game.view.is_position_behind(at):

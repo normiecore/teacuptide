@@ -1331,7 +1331,7 @@ static func _star() -> MeshInstance3D:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not FerryHouse.meets(sim) and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:

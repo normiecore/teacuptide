@@ -3,8 +3,10 @@ extends RoomPastime
 ## a finger hauls it up. On the way its light finds chalk on the wall: somebody kept count of how high a crab had grown,
 ## from a bucket to where the wall stops. At the top a sail hangs over the hole it left by, and somebody looks in.
 ## Nothing falls: the lantern stays wherever it is left.
-## Kept with the home: `told`, how many of the drawings have been lit, `seen`, once the crab has looked in, and `bucket`,
-## once that has gone home.
+## Later Bartle asks to be shown inside. He has nowhere to sit, so a bench is made for it, he sees who looks in, and from then
+## on the lantern stays lit (core/ferry_house.gd).
+## Kept with the home: `told`, how many of the drawings have been lit, `seen`, once the crab has looked in, `bucket`,
+## once that has gone home, and `bench` and `bench_at`.
 
 const UP := 300.0  ## It stands this far over the landing, where nothing else is, so that nothing has to be hidden.
 const VIEW := {"yaw": 0.0, "pitch": 0.07, "distance": 10.6, "fov": 50.0, "lift": 0.0}
@@ -14,6 +16,8 @@ const MARKS := [1.2, 3.5, 5.6]  ## How high each drawing is.
 const LOOKS_IN := 6.8
 const ARM := 1.15  ## One haul.
 const NOTES := [0, 2, 4, 7, 9, 12, 14, 16]
+const STAYS_AT := 2.3  ## Where the lantern hangs once it stays lit.
+const MOVES_FOR := 6.0  ## Seconds that Move stays, after the bench was touched or put down.
 const EYE := Vector3(0.05, 8.05, -4.1)
 
 var _boards := ShaderMaterial.new()
@@ -47,6 +51,11 @@ var _day := 1.0
 var _pressed := Vector2.INF
 var _held := false
 var _hauls := false
+var _bench: Node3D
+var _moves := 0.0
+var _him: PersonModel  ## Bartle, when he has come in as well.
+var _walks: Walker
+var _sat := false  ## Whether he sits.
 
 
 func build() -> void:
@@ -124,6 +133,9 @@ func _make() -> void:
 	var chick := c.mesh()
 	for i in 2:
 		_chicks.append(look.put_mesh(chick, _root, BoathouseModels.NEST + Vector3(-0.07 + 0.14 * i, 0.02, 0.02), false))
+	_bench = null
+	if FerryHouse.is_lit(game.sim):
+		_put_bench()
 	_eye = Node3D.new()
 	_root.add_child(_eye)
 	_eye.scale = Vector3.ONE * 2.3
@@ -171,10 +183,14 @@ static func _glow() -> StandardMaterial3D:
 
 func began() -> void:
 	_day = 0.0 if game.light_now() in ["dusk", "night"] else 1.0
-	_hang = LOW
-	_to = LOW
-	_burns = false
-	_lit = 0.0
+	_burns = FerryHouse.is_lit(game.sim)
+	_hang = STAYS_AT if _burns else LOW
+	_to = _hang
+	_lit = float(_burns)
+	_moves = 0.0
+	_him = null
+	_walks = null
+	_sat = false
 	_drawn = 1.0 if kept().get("seen", false) else 0.0
 	_up = 0.0
 	_wants_up = 0.0
@@ -191,7 +207,7 @@ func began() -> void:
 	game.view.environment.background_color = Color("050403")
 	game.person.reparent(_root, false)
 	game.person.visible = true
-	game.walker.enter(BoathouseModels.ENTRY, BoathouseModels.at, BoathouseModels.can_walk)
+	game.walker.enter(BoathouseModels.ENTRY, BoathouseModels.at, _can_walk)
 	game.person.rotation.y = -0.9
 	_busy = false
 	_held = false
@@ -222,6 +238,9 @@ func _step_out(_shore: Shore) -> void:
 
 func _forget() -> void:
 	_bucket = null
+	_bench = null
+	_him = null
+	_walks = null
 	_chicks.clear()
 	_lids.clear()
 
@@ -250,6 +269,8 @@ func step(dt: float) -> void:
 		game.buzz(0.08)
 	_place(dt)
 	_finds(dt)
+	_moves = maxf(0.0, _moves - dt)
+	_step_him(dt)
 	if _burns and _hang < LOW + 0.3 and _idle > 7.0 and not _asked and not _busy:
 		_asked = true
 		say(words.haul, 5.5)
@@ -373,7 +394,7 @@ func _looks_in() -> void:
 	game.buzz(0.5)
 	kept().seen = true
 	game.sim.dirty = true
-	say((words.looks if first else words.looks_again) % game.sentence_name(), 7.0)
+	say((words.looks if first else words.waits.looks if _sat else words.looks_again) % game.sentence_name(), 7.0)
 	if first:
 		game.save()
 	await pause(1.3)
@@ -385,6 +406,11 @@ func _looks_in() -> void:
 		if run != _run:
 			return
 	_busy = false
+	if _sat and Favours.ready_from(game.sim, "bartle") == FerryHouse.ASKS:
+		_him.play("wave")
+		await pause(3.6)
+		if run == _run and not game.hud.is_open():
+			_talk_to_him()
 	if first:
 		await pause(6.5)
 		if run == _run and not _busy:
@@ -395,9 +421,18 @@ func _looks_in() -> void:
 
 
 func next_step() -> Dictionary:
-	if _busy or _told() >= MARKS.size():
+	if _busy:
+		return {}
+	if _him and FerryHouse.is_open(game.sim):
+		return {} if _walks.is_walking() else {"say": _bench_words(), "do": _give_bench}
+	if _told() >= MARKS.size() and not (_sat and Favours.is_open(game.sim, FerryHouse.ASKS) and _wants_up == 0.0):
 		return {}
 	return step_of("haul", Callable(), {"after": 2.0}) if _burns else step_of("light", Callable(), {"after": 5.0})
+
+
+## The bench can go somewhere else, for a while after it was touched.
+func also() -> Dictionary:
+	return {"say": words.waits.move, "do": _move_bench} if _moves > 0.0 and _bench and not _busy else {}
 
 
 func touched(event: InputEvent) -> void:
@@ -437,6 +472,13 @@ func _tap_at(at: Vector2) -> void:
 	if gap_in(_root, _lantern.position, at) < game.REACH * 1.4:
 		_to_the_rope(_haul if _burns else _light)
 		return
+	if _him and gap_in(_root, _him.position + Vector3(0, 0.75, 0), at) < 26.0:
+		game.sound.play("tap")
+		_talk_to_him()
+		return
+	if _bench and gap_in(_root, _bench.position + Vector3(0, 0.25, 0), at) < game.REACH * 1.2:
+		_sit()
+		return
 	if _bucket and gap_in(_root, BoathouseModels.BUCKET + Vector3(0, 0.3, 0), at) < game.REACH * 1.3:
 		game.walker.go([BoathouseModels.BY_BUCKET] as Array[Vector2i], false, _touch_bucket)
 		return
@@ -472,7 +514,7 @@ func _tap_at(at: Vector2) -> void:
 			for y in range(-1, 3):
 				var t := Vector2i(x, y)
 				var gap := on_floor.distance_to(BoathouseModels.at(t))
-				if gap < least and BoathouseModels.can_walk(t):
+				if gap < least and _can_walk(t):
 					least = gap
 					best = t
 		if best.x < 99:
@@ -553,3 +595,168 @@ func _take() -> void:
 	await pause(1.2)
 	if run == _run:
 		say(words.taken, 6.0)
+
+
+# --- Somebody to wait with ----------------------------------------------------------------------------------------------
+
+
+func _can_walk(t: Vector2i) -> bool:
+	return BoathouseModels.can_walk(t) and not (_bench and t in FerryHouse.PLACES[FerryHouse.place(game.sim)][2]) and not (_walks and not _sat and t == _walks.next_tile())
+
+
+func _greeting(first: bool) -> String:
+	if FerryHouse.is_open(game.sim):  # He speaks first.
+		return ""
+	return words.waits.after if FerryHouse.is_lit(game.sim) else super(first)
+
+
+func somebody(who: String) -> Node3D:
+	return _him if who == "bartle" and is_instance_valid(_him) else null
+
+
+func _came_in(_first: bool) -> void:
+	if not FerryHouse.is_open(game.sim):
+		return
+	var run := _run
+	var back_again: bool = game.sim.seen(FerryHouse.SHOWN)
+	_him = FolkModels.make(game.look, "bartle")
+	_root.add_child(_him)
+	_walks = Walker.new(_him)
+	_walks.enter(BoathouseModels.ENTRY, BoathouseModels.at, func(t: Vector2i) -> bool: return _can_walk(t) or t == _walks.tile)
+	_walks.pace = 0.6
+	if game.walker.tile == BoathouseModels.ENTRY and not game.walker.is_walking():  # They make room for him.
+		game.walker.go([Vector2i(1, 0)] as Array[Vector2i], false)
+	_walks.go([Vector2i(0, 1)] as Array[Vector2i], false, func() -> void:
+		if run != _run or not on:
+			return
+		_him.rotation.y = 0.35
+		_him.look_at_point(_root.global_transform * Vector3(0, 7.0, -1.6), 3.0)
+		game.sim.mark_seen(FerryHouse.SHOWN)
+		if game.hud.is_open() or not FerryHouse.is_open(game.sim):
+			return
+		_say_his(words.waits.back if back_again else words.waits.first))
+
+
+func _step_him(dt: float) -> void:
+	if not is_instance_valid(_him) or _walks == null:
+		return
+	if not _walks.is_walking() and not _sat:
+		FolkHabits.live(_him, "bartle", _swing_t, dt, game.person.global_position)
+	elif _sat and _wants_up > 0.0:
+		_him.look_at_point(_eye.global_position, 0.5)
+	_walks.step(dt)
+
+
+## What he has to say, close to where he is. `then` comes after, if they are both still here.
+func _say_his(lines: Array, then := Callable()) -> void:
+	var run := _run
+	game.islanders._play("bartle", lines, func() -> void:
+		game.hud.close()
+		if run == _run and on and then.is_valid():
+			then.call())
+
+
+func _talk_to_him() -> void:
+	if Favours.ready_from(game.sim, "bartle") != FerryHouse.ASKS:
+		_say_his(words.waits.stands if FerryHouse.is_open(game.sim) else words.waits.content)
+		return
+	var what := {"kind": "thanks", "id": FerryHouse.ASKS, "say": Favours.all()[FerryHouse.ASKS].thanks}
+	_say_his(what.say, func() -> void:
+		game.islanders._heard("bartle", what, "beach")
+		game.sound.play("found")
+		_to = STAYS_AT)
+
+
+func _bench_words() -> String:
+	var sim: Sim = game.sim
+	return words.waits.put if sim.stored_count(FerryHouse.BENCH) > 0 else words.waits.make.format({"cost": Satchel.list(Either.price(sim, FerryHouse.BENCH))})
+
+
+func _give_bench() -> void:
+	if _busy or not FerryHouse.is_open(game.sim):
+		return
+	if not FerryHouse.put(game.sim, 1 if _bucket else 0, game.clock.now()):
+		game.sound.play("no")
+		var cost := Either.of(game.content, FerryHouse.BENCH, false)
+		Carry.want(game.sim, cost, FerryHouse.BENCH)  # At home it can be packed with one touch, if there is enough.
+		say((words.waits.short_or if Either.is_known(game.sim, FerryHouse.BENCH) else words.waits.short).format({"cost": Satchel.list(cost), "or": Satchel.list(Either.second(game.content, FerryHouse.BENCH))}), 6.0)
+		return
+	game.save()
+	_put_bench()
+	_clear_way()
+	_lands()
+	_moves = MOVES_FOR
+	var run := _run
+	_walks.go(_under_bench(), true, func() -> void:
+		if run == _run and on:
+			_walks.take_seat(_seat(0), "sit")
+			_sat = true
+			await pause(1.0)
+			if run == _run and not game.hud.is_open():
+				_say_his(words.waits.sits))
+
+
+func _under_bench() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	out.assign(FerryHouse.PLACES[FerryHouse.place(game.sim)][2])
+	return out
+
+
+func _put_bench() -> void:
+	if _bench == null:
+		_bench = Node3D.new()
+		_root.add_child(_bench)
+		var item := FerryHouse.bench(game.sim)
+		game.look.put_mesh(FurnitureModels.whole(FerryHouse.BENCH, FurnitureModels.dye_of(item)), _bench, Vector3.ZERO, false)
+	var at: Array = FerryHouse.PLACES[FerryHouse.place(game.sim)]
+	_bench.position = at[0]
+	_bench.rotation.y = at[1]
+
+
+func _lands() -> void:
+	game.sound.effect("place", 1.0, 0.7)
+	game.buzz(0.3)
+	if game.view.still:
+		return
+	_bench.position.y = 0.35
+	create_tween().tween_property(_bench, "position:y", 0.0, 0.28).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## Nobody is left standing where it is now.
+func _clear_way() -> void:
+	if not _can_walk(game.walker.tile):
+		game.walker.go(_under_bench(), true)
+
+
+func _move_bench() -> void:
+	if _bench == null or _busy:
+		return
+	Calm.part(game.sim, id).bench_at = FerryHouse.after(FerryHouse.place(game.sim), _bucket != null)
+	game.sim.dirty = true
+	_moves = MOVES_FOR
+	_put_bench()
+	_clear_way()
+	_lands()
+	if _sat:
+		_walks.take_seat(_seat(0), "sit")
+
+
+## One of its two places, in the room.
+func _seat(i: int) -> Transform3D:
+	var at: Array = FerryHouse.PLACES[FerryHouse.place(game.sim)]
+	var one: Array = ObjectModels.seats(FerryHouse.BENCH)[i]
+	var turned := Basis(Vector3.UP, at[1])
+	return Transform3D(turned * Basis(Vector3.UP, one[1]), at[0] + turned * (one[0] as Vector3))
+
+
+func _sit() -> void:
+	_moves = MOVES_FOR
+	var run := _run
+	var sits_there := FerryHouse.place(game.sim)
+	if game.walker.is_seated():
+		return
+	game.sound.play("step")
+	game.walker.go(_under_bench(), true, func() -> void:
+		if run == _run and on and _bench and FerryHouse.place(game.sim) == sits_there:
+			_moves = MOVES_FOR
+			game.walker.take_seat(_seat(1), "sit"))

@@ -120,7 +120,7 @@ func test_data() -> void:
 	for f: Dictionary in Favours.all().values():
 		told[f.id] = true
 		check([f.who, f.get("to", f.who)].all(func(who: String) -> bool: return folk.people.has(who) or f.has("washed") and Named.all().has(who)), "%s is asked by somebody" % f.id)
-		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and f.gives.size() == 1, "%s asks for one thing and gives one thing" % f.id)
+		check(f.has("to") == f.has("take") and f.has("to") != f.has("want") and (f.get("gives", {}).size() == 1 or f.id == FerryHouse.ASKS), "%s asks for one thing and gives one thing" % f.id)  # Or what was made stays where it was made.
 		check(f.has("to") or f.has("already"), "%s has words for being done already" % f.id)
 	for wants: Array in wants_in([folk, Favours._data], []):
 		check(Deeds.fault(content, wants) == "", "%s: %s" % [wants, Deeds.fault(content, wants)])
@@ -133,7 +133,7 @@ func test_data() -> void:
 		check(not a.has("home") or Passers.HOME.has(who), "%s has somewhere to stand" % who)
 	for line: String in lines_in([folk, Favours._data], []):
 		check(line.length() <= 112 and not "—" in line and line.strip_edges() == line, "fits: %s" % line)
-	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.gives):
+	for given: Dictionary in folk.moments.map(func(m: Dictionary) -> Dictionary: return m.get("gives", {})) + folk.rides.map(func(r: Dictionary) -> Dictionary: return r.get("gives", {})) + Favours.all().values().map(func(f: Dictionary) -> Dictionary: return f.get("gives", {})):
 		for kind: String in given:
 			var there: Dictionary = {"garment": Wardrobe.garments(), "dish": Kitchen.dishes(), "seed": content.plants, "cup": Cups.all()}.get(kind, {given[kind]: true})
 			check(there.has(given[kind]), "%s %s is a real thing" % [kind, given[kind]])

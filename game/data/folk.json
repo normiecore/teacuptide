@@ -362,6 +362,7 @@
    {"where": ["beach", "cove"], "after": [{"heard": "sid:stops"}], "say": "I've had a door knob back. I'd forgotten I had a door."},
    {"where": ["beach", "cove", "aboard"], "after": [{"told": "m_used_to"}, {"told": "m_boathouse"}, {"found": "ticket_punch"}], "say": "So there was a key. It wasn't the one I asked for. That's the ferry all over."},
    {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
+   {"where": ["beach", "cove"], "after": [{"favour": "f_bench"}], "say": "I had my sandwich in the boathouse. I sat down for it."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."]},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "You came on that? Goodness. Does it take luggage?"},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "Somebody told me the last ferry was full. I found that encouraging."},

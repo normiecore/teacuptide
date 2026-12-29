@@ -915,7 +915,21 @@
   "take": "Take it home",
   "leave": "Leave it here for now",
   "got": "Ferry bucket",
-  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well."
+  "taken": "Somebody used to fit in this. It's got a good long rope on it, as well.",
+  "waits": {
+   "first": ["You'd never know from the sand.", ": He looks for somewhere to sit. There's rope on the crate.", "It would do very nicely for waiting in. It's only short of a seat."],
+   "back": ["I've had another look round. It's still standing room only."],
+   "stands": ["I'll stand. The cases are outside, or I'd offer you one."],
+   "sits": [": He leaves room at the other end.", "You can see right up from here. What's at the top?"],
+   "content": ["I might stop a while. I've got a sandwich in the hat."],
+   "looks": "%s looks in. Bartle moves up.",
+   "after": "There are crumbs on the bench.",
+   "make": "Make a bench: {cost}",
+   "put": "Put your bench in here",
+   "move": "Move the bench",
+   "short": "You haven't enough wood with you. There's some on the beach.",
+   "short_or": "A bench takes {cost}, or {or}. There's wood on the beach."
+  }
  },
  "bath": {
   "first": "A bath house. Somebody has left the big one warm. There's a tap over the small one.",

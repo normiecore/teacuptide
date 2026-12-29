@@ -141,6 +141,8 @@ static func is_home(sim: Sim, who: String) -> bool:
 static func usual_place(sim: Sim, who: String) -> String:
 	if who == "nell":
 		return Cove.nell_place(sim)
+	if who == "bartle" and FerryHouse.meets(sim):
+		return "river_mouth"
 	if is_aboard(sim, who) or caller(sim) == who:
 		return ""
 	return "washing_cove" if is_home(sim, who) else about(who).get("at", "")

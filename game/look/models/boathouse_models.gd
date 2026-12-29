@@ -141,6 +141,22 @@ static func house(m: MeshKit) -> void:
 	m.xf = Transform3D()
 
 
+const WINDOW := Vector3(5.70, 1.20, 5.03)  ## The middle of the pane, in the wall beside the door.
+
+
+## The small window beside it. Nobody can see in, but with a lantern burning inside it can be seen from the beach.
+static func window(m: MeshKit, lit: bool) -> void:
+	m.stuff = "wood"
+	for d: float in [-1.0, 1.0]:
+		m.box(Vector3(d * 0.25, 0, 0), Vector3(0.07, 0.57, 0.10), PAINT, Vector3.ZERO, 0.005)
+		m.box(Vector3(0, d * 0.25, 0), Vector3(0.57, 0.07, 0.10), PAINT, Vector3.ZERO, 0.005)
+	m.box(Vector3(0, 0, -0.01), Vector3(0.03, 0.46, 0.06), PAINT, Vector3.ZERO, 0.003)
+	m.stuff = ""
+	m.glow = 1.0 if lit else 0.0
+	m.box(Vector3(0, 0, 0.02), Vector3(0.46, 0.46, 0.03), Color("ffd98a") if lit else Color("2b2f33"), Vector3.ZERO, 0.0)
+	m.glow = 0.0
+
+
 ## The door, from its hinge.
 static func door(m: MeshKit) -> void:
 	m.stuff = "wood"

@@ -44,8 +44,15 @@ func enter(shore: Shore) -> void:
 		return
 	var first: bool = not game.sim.seen(seen_as)
 	game.sim.mark_seen(seen_as)
-	say(words.first if first else (words.again if _told() < 3 else words.after), words_for)
+	var greeting := _greeting(first)
+	if greeting != "":
+		say(greeting, words_for)
 	_came_in(first)
+
+
+## What is said as they come in, or "" where somebody else speaks first.
+func _greeting(first: bool) -> String:
+	return words.first if first else (words.again if _told() < 3 else words.after)
 
 
 ## They are in, and the first words are up.
