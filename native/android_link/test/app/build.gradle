@@ -4,9 +4,9 @@ plugins {
 }
 
 def link = file("../..")
-def manifest = layout.buildDirectory.file("AndroidManifest.xml").get().asFile
-manifest.parentFile.mkdirs()
-manifest.text = file("AndroidManifest.xml").text.replace("<!-- application.xml -->", new File(link, "application.xml").text)
+def made = layout.buildDirectory.file("AndroidManifest.xml").get().asFile
+made.parentFile.mkdirs()
+made.text = file("AndroidManifest.xml").text.replace("<!-- application.xml -->", new File(link, "application.xml").text)
 
 android {
 	namespace "com.teacuptide.trial"
@@ -25,7 +25,7 @@ android {
 	}
 	lint { abortOnError true; checkReleaseBuilds false; textReport true }
 	sourceSets.main {
-		manifest.srcFile layout.buildDirectory.file("AndroidManifest.xml").get().asFile
+		manifest.srcFile made
 		java.srcDirs = ["src", new File(link, "src")]
 		res.srcDirs = [new File(link, "res")]
 	}
