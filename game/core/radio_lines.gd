@@ -26,7 +26,7 @@ const LOCKED := 1200  ## Letters of a locked line, at most.
 
 
 static func is_on(sim: Sim) -> bool:
-	return is_same(sim.state.friends.get("airs"), true) and is_same(sim.state.friends.get("writes"), true)
+	return is_same(sim.state.friends.get("airs"), true) and is_same(sim.state.friends.get("writes"), true) and Chat.has_agreed(sim)
 
 
 ## Whether this friend may write to me and call me.

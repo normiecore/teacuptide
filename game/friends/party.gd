@@ -23,7 +23,7 @@ extends RefCounted
 ##   x {x, w}                    anything else the game tells: `x` says what, `w` holds the rest. See together.gd
 ##   bye {out}                   `out` is there when the host sends somebody home, and the home isn't just closed
 
-const VERSION := 9  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab. 8: the beach, and starting things together. 9: calls with the radio.
+const VERSION := 10  ## 5: plants that grow from cuttings. 6: a cottage with a room upstairs. 7: the ground of a grown crab. 8: the beach, and starting things together. 9: calls with the radio. 10: by way of our own server.
 const MOST := 4
 const LONGEST := 90000  ## Letters in one message. Apple carries no more, and only a host has reason to say this much.
 const LONG := 8000  ## Letters in what anybody else has to say. A greeting tells every stripe of what they have knitted.

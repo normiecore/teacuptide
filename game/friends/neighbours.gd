@@ -32,6 +32,7 @@ var _known := {}  ## A friend's number to when their home was kept that I last r
 var _list: FriendList
 var _list_at := 0  ## How far down the list somebody was when they touched a friend.
 var _gates := {}  ## The number of whoever has a gate to leave a note by.
+var _told_of_server := false  ## Once each time the game is opened, and again on the page of friends.
 var _whole_door := true  ## Every place by the door is looked at once after the game opens.
 var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
 var _no_answer := false  ## iCloud didn't answer when a friend's home was last looked for.
@@ -164,6 +165,7 @@ func moved_in(before: Array) -> void:
 	_next = FIRST_ROUND
 	_shown_prints = ""
 	_whole_door = true
+	_told_of_server = false
 	_sent_after.clear()
 	game.together.radio.moved_in()
 	if not Visits.on():
@@ -197,6 +199,8 @@ func _every_second() -> void:
 		game.home.refresh()
 	if not game.rooms.on():
 		_show_prints(now)
+	if not _told_of_server and _is_to_be_told() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
+		_tell_of_server(func() -> void: pass)
 	if (letters.trouble != _page_trouble or _why_apart() != _page_apart) and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
 		open_page()
 
@@ -328,21 +332,31 @@ func _strayed(id: String) -> void:
 
 
 ## The places by the door fill up from the first, so two empty ones after the last known mean nobody else has been. That
-## isn't so for a home brought back from an older copy, so the first time it takes a long row of empty ones.
+## isn't so for a home brought back from an older copy, so the first time it takes a long row of empty ones. With our own
+## server there are two such rows, because phones that aren't iPhones begin half way.
 func _read_door(only_new := false) -> void:
-	var sim: Sim = game.sim
-	var code: String = Visits.of(sim).code
+	var code: String = Visits.of(game.sim).code
+	var half := Visits.SLOTS / 2 if letters.two_rows else Visits.SLOTS
+	for from in range(0, Visits.SLOTS, half):
+		if not await _read_row(only_new, code, from, from + half):
+			return
+	_whole_door = false
+
+
+## False if it can't go on.
+func _read_row(only_new: bool, code: String, from: int, to: int) -> bool:
 	var last := -1
-	for slot: String in Visits.of(sim).door:
-		last = maxi(last, slot.to_int())
+	for slot: String in Visits.of(game.sim).door:
+		if slot.to_int() < to:
+			last = maxi(last, slot.to_int())
 	var empty := 0
-	for slot in Visits.SLOTS:
-		if only_new and not _whole_door and Visits.of(sim).door.has(str(slot)):
+	for slot in range(from, to):
+		if only_new and not _whole_door and Visits.of(game.sim).door.has(str(slot)):
 			empty = 0
 			continue
 		var got := await letters.read(Visits.door_record(code, slot))
 		if got.is_empty() or Visits.of(game.sim).code != code:
-			return
+			return false
 		if got.found:
 			empty = 0
 			var news := Visits.read_note(game.sim, slot, got.text, game.clock.now())
@@ -352,13 +366,13 @@ func _read_door(only_new := false) -> void:
 				_tell(news)
 			await game.together.radio.found(got.text)
 			if Visits.of(game.sim).code != code:
-				return
+				return false
 		else:
 			Visits.nobody_at(game.sim, slot)
 			empty += 1
-			if slot > last and empty >= (EMPTY_FOR if _whole_door else 2) and (slot >= 23 or not _whole_door):
+			if slot > last and empty >= (EMPTY_FOR if _whole_door else 2) and (slot - from >= 23 or not _whole_door):
 				break
-	_whole_door = false
+	return true
 
 
 ## Nipper mentions it once. After that they are on the page of friends, and nobody is reminded.
@@ -661,7 +675,7 @@ func _send_note(pal: Dictionary, code: String) -> bool:
 	_full.erase(int(pal.uid))
 	var mine := int(pal.slot)
 	var n := int(pal.n)
-	var places := range(Visits.SLOTS)
+	var places := range(letters.first_place, Visits.SLOTS) + range(letters.first_place)
 	if mine >= 0:
 		places.erase(mine)
 		places.push_front(mine)
@@ -941,6 +955,9 @@ func open_page() -> void:
 	if not is_open():
 		_ask_first(open_page)
 		return
+	if _is_to_be_told():
+		_tell_of_server(open_page)
+		return
 	_page_trouble = letters.trouble
 	_page_apart = _why_apart()
 	var here := _who_is_here()
@@ -1085,6 +1102,31 @@ func _why_not() -> String:
 	return Friends.say("signed_out" if letters.trouble == Letters.SIGNED_OUT else "no_cloud")
 
 
+## Somebody whose friends could visit before there was a server of ours. They are told of it, and nothing of
+## theirs goes there until they say okay.
+func _is_to_be_told() -> bool:
+	return OurLink.is_on() and is_open() and not Friends.is_served(game.sim)
+
+
+func _tell_of_server(then: Callable) -> void:
+	_told_of_server = true
+	game.hud.open_note(Friends.say("server_new"), [["Okay", func() -> void:
+		_swap_over()
+		game.hud.close()
+		then.call()], ["Stop visits", _ask_stop]])
+
+
+## From here on everything goes to our server.
+func _swap_over() -> void:
+	game.sim.state.friends.served = true
+	if game.together.party == null:  # A search that began without us begins again.
+		game.together.door.stop_quietly()
+	_forget_kept()
+	for pal: Dictionary in Visits.pals(game.sim):
+		pal.sent = -1
+	game.save()
+
+
 ## Nothing leaves the phone before this has been answered.
 func _ask_first(then: Callable) -> void:
 	game.hud.open_note(Friends.say("visits_ask"), [["Let friends visit", func() -> void:
@@ -1098,6 +1140,8 @@ func _ask_first(then: Callable) -> void:
 			say("no_cloud")
 			return
 		Visits.take_lock(sim, lock)
+		if OurLink.is_on():
+			sim.state.friends.served = true
 		game.together.guests.set_out()
 		_next = minf(_next, 1.0)
 		then.call()], ["Not now", game.hud.close]])
