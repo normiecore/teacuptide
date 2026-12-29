@@ -488,7 +488,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var tile: Variant = home.tile_under(origin, ray)
 	if game.inside.walls_in() and (tile == null or not game.inside.reaches(tile)):  # Nothing out there is touched through a wall.
 		tile = null
-	for plant: Dictionary in [sim.plant_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else {}, thing]:
+	for plant: Dictionary in (sim.plants_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else []) + [thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
 			return

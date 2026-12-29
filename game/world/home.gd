@@ -407,6 +407,8 @@ func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 		out += " gift" if sim.has_gift(plant, now) else " dry" if sim.can_care(plant) else ""
 	if Heap.richness(plant) > 0:
 		out += " rich"
+	if plant.has("spot"):
+		out += " in a bed"
 	return out if fits >= 1.0 else out + " %.2f" % fits
 
 
@@ -453,6 +455,7 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 		middle += Vector3(Rims.SIDES[int(thing.turn) % 4].x, 0, Rims.SIDES[int(thing.turn) % 4].y) * gap_at(tile, int(thing.turn))
 	if plant:
 		middle.y += soils.get(tile, Vector3.ZERO).x
+		middle += GardenBed.off(sim, thing)
 	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
 
 
@@ -511,6 +514,9 @@ func _ground_things() -> void:
 					continue
 				if thing.has("stage") and Heap.richness(thing) > 0:
 					_contact.add_soil(rest_of(thing, soils), 0.27 if soils.has(Sim.tile_of(thing)) else 0.47)
+				if thing.has("spot"):  # Small enough to end at the boards.
+					_contact.add(rest_of(thing, soils), Vector2.ONE * 0.2, 0.72)
+					continue
 				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
 
@@ -523,7 +529,8 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	add_child(node)
 	node.visible = not things.has(uid) or things[uid].visible  # What waits out of the picture still does.
 	if plant and sim.content.plants.has(thing.id):
-		_look.put_mesh(PlantModels.body(thing.id, int(thing.stage), sim.can_care(thing)), node)
+		var body: Callable = PlantModels.in_a_bed if thing.has("spot") else PlantModels.body
+		_look.put_mesh(body.call(thing.id, int(thing.stage), sim.can_care(thing)), node)
 		if sim.has_gift(thing, sim.state.last_seen_utc):
 			_look.put_mesh(PlantModels.gift(thing.id), node)
 	elif House.is_house(thing) or _joins.is_sunk(thing):

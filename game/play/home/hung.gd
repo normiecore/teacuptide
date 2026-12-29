@@ -56,6 +56,9 @@ func offers(thing: Dictionary) -> Array:
 
 ## Says so if this plant would outgrow a pot that hangs.
 func is_too_tall(id: String, pot: Dictionary) -> bool:
+	if GardenBed.refuses(game.content, pot, id):
+		say("too_large", 6.0, {"plant": game.content.name_of(id)})
+		return true
 	if not UnderGlass.hangs(game.content, pot) or not UnderGlass.too_tall(game.content, id):
 		return false
 	say("too_tall", 6.0, {"plant": game.content.name_of(id)})

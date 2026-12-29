@@ -76,6 +76,7 @@ const TOGETHER := [
 	preload("res://core/given.gd"),
 	preload("res://core/glass_garden.gd"),
 	preload("res://core/groundwork.gd"),
+	preload("res://core/garden_bed.gd"),
 	preload("res://core/groups.gd"),
 	preload("res://core/ledge.gd"),
 	preload("res://core/grown.gd"),

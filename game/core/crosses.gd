@@ -49,26 +49,30 @@ static func _parents(sim: Sim) -> Dictionary:
 	var out := {}
 	for p: Dictionary in Rooms.garden(sim).plants:
 		if sim.is_grown(p) and ALL.values().any(func(c: Dictionary) -> bool: return p.id in c.of):
-			out[Sim.tile_of(p)] = p
+			out.get_or_add(Sim.tile_of(p), []).append(p)
 	return out
 
 
-## What this plant makes with those that touch it: [id, ...].
+static func _all(by_tile: Dictionary) -> Array:
+	return by_tile.values().reduce(func(all: Array, here: Array) -> Array: return all + here, [])
+
+
+## What this plant makes with those that touch it: [id, ...]. `by_tile` is {tile: [plant, ...]}.
 static func _with(plant: Dictionary, by_tile: Dictionary) -> Array:
 	var out := []
 	for x in [-1, 0, 1]:
 		for y in [-1, 0, 1]:
-			var other: Variant = by_tile.get(Sim.tile_of(plant) + Vector2i(x, y))
-			var id := of(plant.id, other.id) if other != null else ""
-			if id != "" and id not in out:
-				out.append(id)
+			for other: Dictionary in by_tile.get(Sim.tile_of(plant) + Vector2i(x, y), []):
+				var id := of(plant.id, other.id)
+				if id != "" and id not in out:
+					out.append(id)
 	return out
 
 
 ## Call about once a second. Sets the time for two that have just come together.
 static func step(sim: Sim, now: float) -> void:
 	var by_tile := _parents(sim)
-	for plant: Dictionary in by_tile.values():
+	for plant: Dictionary in _all(by_tile):
 		for id: String in _with(plant, by_tile):
 			if not sim.state.crosses.has(id):
 				sim.state.crosses[id] = now + (FIRST if sim.state.crosses.is_empty() else SOON)
@@ -81,7 +85,7 @@ static func on(sim: Sim, plant: Dictionary, now: float) -> String:
 
 
 static func _open(sim: Sim, plant: Dictionary, by_tile: Dictionary, now: float) -> String:
-	for id: String in _with(plant, by_tile) if by_tile.has(Sim.tile_of(plant)) else []:
+	for id: String in _with(plant, by_tile) if plant in by_tile.get(Sim.tile_of(plant), []) else []:
 		if sim.content.plants.has(id) and float(sim.state.crosses.get(id, INF)) <= now:
 			return id
 	return ""
@@ -105,8 +109,8 @@ static func under_way(sim: Sim) -> bool:
 		return true
 	var by_tile := {}
 	for p: Dictionary in Rooms.garden(sim).plants:
-		by_tile[Sim.tile_of(p)] = p
-	return by_tile.values().any(func(p: Dictionary) -> bool: return _with(p, by_tile).any(func(id: String) -> bool: return not Deeds.holds(sim, {"grown": id})))
+		by_tile.get_or_add(Sim.tile_of(p), []).append(p)
+	return _all(by_tile).any(func(p: Dictionary) -> bool: return _with(p, by_tile).any(func(id: String) -> bool: return not Deeds.holds(sim, {"grown": id})))
 
 
 ## Every bloom there is to see, one for each new sort: [[plant, id], ...].
@@ -114,7 +118,7 @@ static func open(sim: Sim, now: float) -> Array:
 	var by_tile := _parents(sim)
 	var out := []
 	var had := {}
-	for plant: Dictionary in by_tile.values():
+	for plant: Dictionary in _all(by_tile):
 		var id := _open(sim, plant, by_tile, now) if sim.has_gift(plant, now) else ""
 		if id != "" and not had.has(id) and out.size() < MOST:
 			had[id] = true
