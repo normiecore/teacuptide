@@ -5,6 +5,7 @@ extends RefCounted
 var game: Node
 var _whale_yaw := 0.0
 var _drop_to := Vector3.ZERO
+var _drop_from: Variant = null  ## Where they fall from, if it isn't the player's own can.
 
 
 func _init(of: Node) -> void:
@@ -12,7 +13,8 @@ func _init(of: Node) -> void:
 
 
 ## A second of drops falling somewhere.
-func drip(to: Vector3) -> void:
+func drip(to: Vector3, from: Variant = null) -> void:
+	_drop_from = from
 	game._drop_t = 0.0
 	_drop_to = to
 
@@ -63,7 +65,7 @@ func _animate_drops(dt: float) -> void:
 	if game._drop_t < 0.0:
 		return
 	game._drop_t += dt
-	var from: Vector3 = game.person.global_transform * Vector3(0.3, 0.75, 0.5)
+	var from: Vector3 = _drop_from if _drop_from != null else game.person.global_transform * Vector3(0.3, 0.75, 0.5)
 	for i in game._drops.size():
 		var t := fposmod(game._drop_t * 1.9 + i * 0.1, 1.0)
 		game._drops[i].visible = game._drop_t < 1.1

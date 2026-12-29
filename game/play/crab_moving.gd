@@ -18,6 +18,7 @@ func _init(of: CrabPlay) -> void:
 ## Everyone waiting for a shell lines up by size, biggest nearest. The first moves in, and the rest each move along one.
 func move_house(shell_uid: int) -> void:
 	crabs.at_home.games.stop()
+	crabs.helping.stop()
 	var line := []
 	for c: Dictionary in crabs.rules.line_for(shell_uid):
 		var p := crabs.at_home.find_pal(int(c.uid))

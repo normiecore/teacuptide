@@ -106,12 +106,26 @@ func _move_prop(p: SmallCrabs.Pal, t: float) -> void:
 		"beads": pass
 		"stone", "drop", "berry": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.02, 0.47)
 		"food", "bite": p.prop.position = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.09, 0.40)
+		"can":
+			var tip := 0.75 * smoothstep(0.1, 0.5, p.since) if p.pose == "pour" else 0.0
+			var turned := Basis(Vector3.RIGHT, tip + 0.04 * sin(t * 5.0))
+			var claws: Vector3 = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.05, 0.52)
+			p.prop.transform = Transform3D(turned.scaled(Vector3.ONE * maxf(1.15, 1.3 * p.size())), claws)
+			var stream: MeshInstance3D = p.prop.get_child(0)
+			stream.visible = p.pose == "pour" and p.since > 0.5
+			stream.transform = Transform3D(turned.inverse(), Vector3(0, 0.07, 0.25))
+			stream.scale = Vector3(1, 1.0 + 0.12 * sin(t * 21.0), 1)
+		"driftwood", "driftwoods", "stones", "shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark":
+			var held: Vector3 = p.whole.transform * p.whole.of(SmallCrabFigure.HEAD) * Vector3(0, 0.0, 0.50)
+			p.prop.position = held
 		_:  # Something it is trying on for size.
 			p.prop.transform = p.whole.top()
 
 
 ## Something it has with it, or nothing.
 func _hold(p: SmallCrabs.Pal, what: String, mesh: Mesh = null) -> void:
+	if p.prop and what != "" and p.prop.name == what and SmallCrabs.CARRIED.has(what):  # Carried here, and still in its claws.
+		return
 	if p.prop:
 		p.prop.queue_free()
 		p.prop = null
@@ -120,6 +134,10 @@ func _hold(p: SmallCrabs.Pal, what: String, mesh: Mesh = null) -> void:
 	p.prop = group._look.put_mesh(mesh if mesh else SmallCrabs._prop(what), p.node)
 	p.prop.position = Vector3(0, 0, 0.62 * p.size())
 	p.prop.name = what
+	if SmallCrabs.CARRIED.has(what):
+		p.prop.scale = Vector3.ONE * float(SmallCrabs.CARRIED[what])
+	if what == "can":
+		group._look.put_mesh(SmallCrabs._prop("stream"), p.prop).visible = false
 
 
 ## Holds up something to eat for a few seconds.

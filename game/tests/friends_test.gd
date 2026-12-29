@@ -19,7 +19,7 @@ var rng := RandomNumberGenerator.new()
 func _initialize() -> void:
 	rng.seed = 5
 	OS.add_logger(ears)
-	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "early_words", "other_version", "big_home",
+	for test: String in ["pack", "visit", "gifts_once", "too_many", "drop", "host_goes", "comes_back", "away", "away_too_long", "early_words", "other_version", "big_home",
 			"told", "presents", "private", "tidy", "parcels", "together",
 			"nap", "long_nap", "host_naps", "line_blinks", "goodnight_with_present", "late_words",
 			"nonsense", "floods", "one_host", "a_fifth", "strange_homes", "strange_news", "strange_gifts",
@@ -543,7 +543,7 @@ func test_line_blinks() -> void:
 	run(3.0)
 	see_each_other(["ann", "bob", "cat"])
 	phones.ann.party.lost("bob")  # And without ever saying that he joined again.
-	run(3.0)
+	run(8.0)  # Three in ten of his small words go missing, so three seconds can pass without one.
 	see_each_other(["ann", "bob", "cat"])
 	check(wire.size() < 40, "and they don't go on greeting each other for ever: %d on the way" % wire.size())
 	phones.bob.party.leave()

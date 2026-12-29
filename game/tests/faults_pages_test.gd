@@ -5,7 +5,7 @@ extends "res://tests/build_play_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["every_page_has_its_way_out_on_the_screen", "back_goes_to_the_same_place_in_the_list", "a_name_can_be_kept", "reading_back_up_closes_nothing",
+		OS.set_environment("ONLY", ",".join(["putting_back_and_undoing_have_one_word", "nothing_lies_over_the_open_list", "sewing_asks_first", "every_page_has_its_way_out_on_the_screen", "back_goes_to_the_same_place_in_the_list", "a_name_can_be_kept", "reading_back_up_closes_nothing",
 			"one_book_after_another_keeps_the_world_at_rest", "build_says_what_to_do", "build_is_pulled_down_like_the_others"]))
 
 
