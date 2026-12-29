@@ -208,8 +208,8 @@ func locked() -> void:
 	await tap_at(page().make_box(3).get_center())
 	check(page().picking and "17 more" in page().help and page().makes == "pot" and str(page().clay()) == str(lump), "a cup says how much clay it takes to learn: %s" % page().help)
 	check(page().tray_top() > 660.0, "one row of shapes leaves the wheel in view")
-	await tap_at(Vector2(195, page().tray_top() - 60.0))
-	check(page() != null, "nothing of the other tray answers over this one")
+	await tap_at(clay_at(0.5))
+	check(page() != null and page().picking, "a touch on the clay changes nothing")
 	await pick_shape(1)
 	await wait(0.8)
 	var top := page().tray_top()
@@ -224,11 +224,11 @@ func locked() -> void:
 	check(page().help != "", "a pattern says what it is")
 	await wait(8.0)
 	check(page().help == "", "and the words go again")
-	sim.state.bag.materials.erase("clay")
-	sim.state.bag.materials.stone = 0
-	check("1 more" in page().lacking(), "without clay the button says so: %s" % page().lacking())
-	sim.state.bag.materials.stone = 9
-	check(page().lacking() == "", "and with some it doesn't")
+	var costs := page().price
+	page().price = func(_look: Dictionary, _what: String) -> Dictionary: return {"stone": 1, "copper": 1}
+	check(page().lacking() == "1 more copper", "the button says what is short: %s" % page().lacking())
+	page().price = costs
+	check(page().lacking() == "", "and otherwise keeps it")
 	await tap_at(Vector2(60, 60))
 	await back_to_normal("after looking at what is locked")
 	await sit_at_wheel()

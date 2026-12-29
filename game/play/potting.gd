@@ -865,7 +865,7 @@ func _draw_ware(on: Control, at: Vector2, id: String, wide: float) -> void:
 func _draw_kinds() -> void:
 	for i in _tabs():
 		var box := pick_box(i)
-		if box.end.x < 0.0 or box.position.x > size.x:
+		if box.end.x < 8.0 or box.position.x > size.x - 8.0:  # Not a sliver of one along the rim.
 			continue
 		var shut := i >= kinds.size()
 		Tray.well(self, box, not shut and kinds[i].id == shown, false, 0.45 if shut else 1.0)
