@@ -125,6 +125,9 @@ static func _add_things(it: Dictionary, game: Node, home: Home, lens: Dictionary
 				whole.append(thing)
 		near = whole + near.filter(func(thing: Dictionary) -> bool: return thing not in whole)
 	it.land = ",".join(sim.state.home.terraces)
+	var shell := Shell.for_picture(sim.state)
+	if not shell.is_empty():
+		it.shell = shell
 	it.things = near.map(_thing.bind(sim, now))
 	var lines := {}
 	for thing: Dictionary in near:
@@ -204,8 +207,9 @@ static func home_of(game: Node, it: Dictionary) -> Sim:
 	var now: float = game.clock.now()
 	var out := Sim.new(content, 1)
 	out.start_new(now)
+	out.state.shell = Shell.tidy(it.get("shell"))
 	var home: Dictionary = out.state.home
-	var land := Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Home.TOP.has(l))
+	var land := Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Content.rect_of(l).has_area())
 	if it.has("room"):
 		land = land.filter(func(l: String) -> bool: return l.begins_with("room") or l == Loft.LEVEL).slice(0, 1)
 		home.style = int(it.room[0])
@@ -289,7 +293,7 @@ static func draw(game: Node, text: String) -> Image:
 		crab.build(game.look)
 		var c: Array = it.crab
 		var stands := Vector3(c[0], c[1], c[2])
-		crab.grow(clampf(c[7], 0.0, 4.0))
+		crab.grow(clampf(c[7], 0.0, 3.0), Shell.paint({"shell": Shell.tidy(it.get("shell"))}))
 		crab.stare = 1.0
 		crab.sit = clampf(c[4], 0.0, 1.0)
 		crab.peek = clampf(c[5], 0.0, 1.0)

@@ -6,6 +6,7 @@ extends VisitPart
 ## Said by the host: ashore {at, who, out}. `who` is [[id, place, x, y, z, yaw, act, mood]] and `out` is [[place, animal]],
 ## the plain animals that somebody with a name stands in for, or that aren't there. `lie` is what those who only stand about have
 ## put down: [[id, place, x, z, yaw]], in tiles.
+## `left` is what scenes have left lying about: [[id, place]].
 ## And scene {id, step}: a small scene of play/scenes.gd has come to a step, or with -1 is over. Where its people go comes with
 ## the rest, so a guest only needs their words and what they do. Nothing of it is noted in the guest's own home.
 
@@ -26,6 +27,9 @@ var _spots := {}  ## Place to its NeighbourSpots.
 var _people := {}  ## {id: PersonModel}
 var _wait := 0.0
 var _lie := []  ## Guest: as `lie` above, once it has been looked at.
+var _left := []  ## Guest: as `left` above.
+var _lies := {}  ## Place to [what lies about there, the drawing of it].
+var _voices := {}  ## Whoever is only heard, such as an echo: {id: Node3D}.
 var _laid := {}  ## Place to [what was put down there, the drawing of it].
 var _scene := {}  ## Guest: the one that is on, or {}.
 var _scene_left := 0.0
@@ -50,6 +54,7 @@ func ended() -> void:
 	_out = []
 	_at = ""
 	_lie = []
+	_left = []
 	_scene = {}
 	_next = []
 	_clear()
@@ -60,12 +65,16 @@ func moved_place() -> void:
 
 
 func _clear() -> void:
-	for node: Variant in _spots.values() + _people.values():
+	for place: String in _lies:
+		_pick_up(place)
+	for node: Variant in _spots.values() + _people.values() + _voices.values():
 		if is_instance_valid(node):
 			node.queue_free()
 	_spots.clear()
 	_people.clear()
 	_laid.clear()
+	_lies.clear()
+	_voices.clear()
 	_does.clear()
 
 
@@ -109,14 +118,17 @@ func scene() -> Dictionary:
 	var who := []
 	var out := []
 	var lie := []
+	var left := []
 	for part: Shore in land.parts():
+		for t: Dictionary in game.scenes.lying(part):
+			left.append([t.id, part.place])
 		var others: NeighbourSpots = game.scenes.bystanders(part)
 		if others:
 			for one: NeighbourSpots.One in others.ones.values():
 				if is_instance_valid(one.node):
 					who.append(_row(one.id, part, one.node, one.how if one.is_busy() else one.act, ""))
 			for e: Dictionary in game.scenes.standing():
-				lie.append([e.id, part.place, snappedf(float(e.at[0]), 0.05), snappedf(float(e.at[1]), 0.05), snappedf(float(e.yaw), 0.1)])
+				lie.append([e.id, part.place, snappedf(float(e.at[0]), 0.05), snappedf(float(e.at[1]), 0.05), snappedf(float(e.get("yaw", 0.0)), 0.1)])
 		for id: String in part.people:
 			var p: PersonModel = part.people[id]
 			if p.visible and id not in Locals.LEFT_OUT:
@@ -134,7 +146,7 @@ func scene() -> Dictionary:
 			var node: Variant = part.animals[called]
 			if node is Animal and (node in used or not node.visible):
 				out.append([part.place, called])
-	return {"at": land.place, "who": who.slice(0, MOST), "out": out.slice(0, MOST), "lie": lie.slice(0, MOST)}
+	return {"at": land.place, "who": who.slice(0, MOST), "out": out.slice(0, MOST), "lie": lie.slice(0, MOST), "left": left.slice(0, MOST)}
 
 
 func _row(id: String, part: Shore, node: Node3D, act: String, mood: String) -> Array:
@@ -163,7 +175,7 @@ func hear(with: Dictionary) -> void:
 	for row: Variant in Friends._list(with.get("who")).slice(0, MOST):
 		if not row is Array or row.size() != 8 or not row[0] is String or not row[1] is String or not row[6] is String or not row[7] is String or not row.slice(2, 6).all(Friends.is_number):
 			continue
-		if row[0] in Locals.LEFT_OUT or not Folk.people().has(row[0]) and not (Named.all().has(row[0]) and NeighbourSpots.model(row[0]) != "") and Scenes.extra(row[1], row[0]).is_empty():
+		if row[0] in Locals.LEFT_OUT or not Folk.people().has(row[0]) and not (Named.all().has(row[0]) and NeighbourSpots.model(row[0]) != "") and Scenes.extra(row[1], row[0]).get("model", "") == "":
 			continue
 		_who[row[0]] = {"place": row[1], "at": Vector3(row[2], row[3], row[4]).clamp(Vector3(-20, -3, -60), Vector3(40, 20, 30)), "yaw": fposmod(row[5], TAU), "act": row[6].left(20), "mood": row[7] if Face.MOODS.has(row[7]) else ""}
 	_out = Friends._list(with.get("out")).slice(0, MOST).filter(func(o: Variant) -> bool: return o is Array and o.size() == 2 and o[0] is String and o[1] is String)
@@ -171,6 +183,10 @@ func hear(with: Dictionary) -> void:
 	for l: Variant in Friends._list(with.get("lie")).slice(0, MOST):
 		if l is Array and l.size() == 5 and l[0] is String and l[1] is String and l.slice(2).all(Friends.is_number) and not Scenes.extra(l[1], l[0]).is_empty():
 			_lie.append({"id": l[0], "place": l[1], "at": [clampf(l[2], -10, 40), clampf(l[3], -50, 40)], "yaw": fposmod(l[4], TAU), "has": Scenes.extra(l[1], l[0]).get("has", "")})
+	_left = []
+	for l: Variant in Friends._list(with.get("left")).slice(0, MOST):
+		if l is Array and l.size() == 2 and l[0] is String and l[1] is String and not Scenes.thing(l[1], l[0]).is_empty() and l not in _left:
+			_left.append(l)
 	_wait = 0.0
 
 
@@ -201,7 +217,7 @@ func _speak() -> void:
 	if node and _hears(node):
 		_next = []
 		_says = game.islanders.fill(now.says)
-		var who: String = Folk.called(now.who, game.sim) if Folk.people().has(now.who) else str(Named.about(now.who).name) if Named.all().has(now.who) else ""
+		var who: String = Folk.called(now.who, game.sim) if Folk.people().has(now.who) else str(Named.about(now.who).name) if Named.all().has(now.who) else str(Scenes.extra(_scene.place, now.who).get("name", ""))
 		game.hud.say(_says, (1.5 + _says.length() * 0.055) * maxf(1.0, Paper.text), who, false, [], func() -> Vector2: return game.scenes.over(_node_of(now.who)))
 
 
@@ -224,7 +240,7 @@ func _node_of(who: String) -> Node3D:
 	for spots: Variant in _spots.values():
 		if is_instance_valid(spots) and spots.has(who):
 			return spots.ones[who].node
-	return null
+	return _voices[who] if is_instance_valid(_voices.get(who)) else null
 
 
 func _do(who: String, node: Node3D, what: String, seconds: float) -> void:
@@ -274,6 +290,45 @@ func _put_out() -> void:
 			_put_animal(id, to, parts[to.place])
 	for place: String in _spots:
 		_lay_down(place, parts[place])
+	for place: String in parts:
+		_leave(place, parts[place])
+	_hear_from(parts)
+
+
+## What scenes have left lying about there.
+func _leave(place: String, part: Shore) -> void:
+	var want := _left.filter(func(l: Array) -> bool: return l[1] == place and _at == game.shore.place).map(func(l: Array) -> Dictionary: return Scenes.thing(place, l[0]))
+	var had: Array = _lies.get(place, [[], null])
+	if want == had[0] and (want.is_empty() or is_instance_valid(had[1]) and had[1].get_parent() == part):
+		return
+	_pick_up(place)
+	_lies[place] = [want, null if want.is_empty() else ScenePlay.leave(game.look, want, part)]
+
+
+func _pick_up(place: String) -> void:
+	var node: Variant = _lies.get(place, [[], null])[1]
+	if is_instance_valid(node):
+		(node.get_parent() as Shore).laid = {}
+		node.queue_free()
+
+
+## Those without a body have a place that their words come from.
+func _hear_from(parts: Dictionary) -> void:
+	for id: String in _voices.keys():
+		if not is_instance_valid(_voices[id]) or not _lie.any(func(e: Dictionary) -> bool: return e.id == id):
+			if is_instance_valid(_voices[id]):
+				_voices[id].queue_free()
+			_voices.erase(id)
+	for e: Dictionary in _lie:
+		if Scenes.extra(e.place, e.id).model != "" or _voices.has(e.id) or not parts.has(e.place):
+			continue
+		var part: Shore = parts[e.place]
+		var voice := Node3D.new()
+		part.add_child(voice)
+		var x := float(e.at[0]) - 7.5
+		var z := float(e.at[1]) - 7.5
+		voice.position = Vector3(x, part.floor_at(x, z) + 1.2, z)
+		_voices[e.id] = voice
 
 
 func _lay_down(place: String, part: Shore) -> void:
@@ -383,6 +438,22 @@ func touch(at: Vector2) -> bool:
 			near = game.screen_gap(spots.middle_of(id), at)
 			best = id
 			node = spots.ones[id].node
+	var about := {}
+	for place: String in _lies:
+		if is_instance_valid(_lies[place][1]):
+			for t: Dictionary in _lies[place][0]:
+				var part: Shore = _lies[place][1].get_parent()
+				var x := float(t.at[0]) - 7.5
+				var z := float(t.at[1]) - 7.5
+				var gap: float = game.screen_gap(part.to_global(Vector3(x, part.floor_at(x, z) + 0.12, z)), at)
+				if t.has("about") and part.is_visible_in_tree() and gap < near:
+					near = gap
+					about = t
+	if not about.is_empty():
+		game.sound.play("tap")
+		game.hud.say((about.about[_turn % about.about.size()] as String).trim_prefix(Sayings.TOLD), 4.0)
+		_turn += 1
+		return true
 	if best == "":
 		return false
 	var extra := Scenes.extra(node.get_parent().get_parent().place, best) if node is Animal else {}

@@ -3,7 +3,6 @@ extends Node3D
 ## The home on the crab's back: terraces, everything placed on them, and whoever has moved in.
 ## It draws what the rules say is there. The floor above a terrace is HouseView.STOREY higher. Tile (0, 0) is the back left corner of the first terrace.
 
-const TOP := {"above_terrace_4": 15.15, "terrace_4": 12.85, "above_terrace_5": 12.70, "terrace_5": 10.4, "above_terrace_6": 12.70, "terrace_6": 10.4, "above_terrace_7": 11.20, "terrace_7": 8.9, "above_terrace_8": 11.30, "terrace_8": 9.0, "above_terrace_1": 12.0, "above_terrace_2": 13.05, "above_terrace_3": 14.1, "terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "room_hut": 9.7, "room_cottage": 9.7, "room_loft": 9.7}
 const FRONT := 4.3  ## Where the front edge of the first terrace is, towards the crab's face.
 const MARGIN := 0.42
 const LADDER := Vector3(3.05, 9.7, 4.0)
@@ -15,6 +14,7 @@ var bartle: PersonModel
 var _look: Look
 var dusk := false  ## Whether it is only getting dark, for whoever is somewhere else just then.
 var _shown := {}
+var _shape := {}  ## What the shell was like when this home was last looked at (core/shell.gd).
 var _stood := 0  ## What House went by when this home was last looked at.
 var _hung := []  ## What hangs on walls.
 var _inner := []  ## Walls inside the houses.
@@ -60,19 +60,30 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		elif id not in Grown.GROUND:
+		elif id not in Grown.GROUND and id not in Grown.LATER:
 			_show_crust(id)
 	_build_ladder()
 	refresh()
 
 
-static func at(tile: Vector2i, level: String) -> Vector3:
-	return Vector3(House.down(tile).x - 2.8, TOP.get(level, 9.7), tile.y - 5.5 + FRONT)
+## The middle of a tile, `high` metres up.
+static func at(tile: Vector2i, high := 0.0) -> Vector3:
+	return Vector3(House.down(tile).x - 2.8, high, tile.y - 5.5 + FRONT)
+
+
+## How high a level is here. The other shell has other heights, and a friend's home may be drawn beside one's own.
+func height_of(level: String) -> float:
+	return Shell.top(sim.state, level)
+
+
+## Whether it is still on the shell it was last drawn on (core/shell.gd).
+func is_on_its_shell() -> bool:
+	return _shape.get("nth", 1) == Shell.nth(sim.state)
 
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile)))  # Or where boards or a floor could go.
+	return at(tile, height_of(level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile))))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
@@ -89,9 +100,9 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	var best := INF
 	var found: Variant = null
 	for id: String in sim.levels():
-		if not TOP.has(id) or absf(d.y) < 0.001:
+		if absf(d.y) < 0.001:
 			continue
-		var t: float = (TOP[id] - o.y) / d.y
+		var t: float = (height_of(id) - o.y) / d.y
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
 		if id.begins_with("above_"):
@@ -187,9 +198,9 @@ func is_under_ground(eye: Vector3, place: Vector3) -> bool:
 	var way := inv * place - from
 	var far := way.length() - 0.3
 	for id: String in sim.state.home.terraces:
-		if not TOP.has(id) or absf(way.y) < 0.001:
+		if absf(way.y) < 0.001:
 			continue
-		var t: float = (TOP[id] - from.y) / way.y
+		var t: float = (height_of(id) - from.y) / way.y
 		var p := from + way * t
 		if t > 0.0 and t * way.length() < far and sim.terrace_of(Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))) == id:
 			return true
@@ -261,10 +272,9 @@ static func _edge(a: float, id: String) -> Vector2:
 	return e if id == "terrace_1" else Vector2(e.x, minf(e.y, b.size.y * 0.5))  # Not over the garden in front.
 
 
-static func _draw_fringe(id: String, laid: Array) -> ArrayMesh:
+static func _draw_fringe(id: String, laid: Array, top: float) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
-	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 100 + 1)
 	var deep := Color("6b9450")
 	for i in 110:
@@ -282,10 +292,9 @@ static func _draw_fringe(id: String, laid: Array) -> ArrayMesh:
 	return m.mesh()
 
 
-static func _draw_terrace(id: String) -> ArrayMesh:
+static func _draw_terrace(id: String, top: float, deep := 2.6) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
-	var top: float = TOP[id]
 	var m := MeshKit.new(hash(id) % 100)
 	var edge := _edge.bind(id)
 	m.glow = -1.75  # Matt, so the lawn doesn't mirror the sky.
@@ -299,7 +308,7 @@ static func _draw_terrace(id: String) -> ArrayMesh:
 			return Vector3(c.x + e.x * r, top - 0.05 * pow(r, 8.0), c.y + e.y * r)
 		var t := (v - 0.6) / 0.4
 		var pull := 1.0 + 0.03 * sin(t * PI) - 0.30 * t * t
-		return Vector3(c.x + e.x * pull, top - 0.05 - 2.6 * t - 0.2 * t * sin(u * TAU * 9.0), c.y + e.y * pull),
+		return Vector3(c.x + e.x * pull, top - 0.05 - deep * t - 0.2 * t * sin(u * TAU * 9.0), c.y + e.y * pull),
 		func(_u: float, v: float, p: Vector3) -> Color:
 			if v > 0.68:
 				var t := smoothstep(0.68, 1.0, v)
@@ -327,6 +336,10 @@ func refresh(drying := false) -> void:
 	_inner = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Inner.is_wall(i.id))
 	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
 	_stood = House._stood
+	if _shape.hash() != sim.state.get("shell", {}).hash():
+		_shape = sim.state.shell.duplicate(true)
+		stirred = true
+		ground.reshape()
 	FurnitureModels.SETS.ground.there = sim.standing()
 	houses.refresh(sim, _look)
 	var loose := {}  # In the hand, and no part of a fence or a path for now.
@@ -924,3 +937,7 @@ func _build_ladder() -> void:
 
 func stake_out(tiles: Array) -> void:
 	ground.stake_out(tiles)
+
+
+func rope_off(levels: Array) -> void:
+	ground.rope_off(levels)

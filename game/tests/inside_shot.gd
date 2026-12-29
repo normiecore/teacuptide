@@ -43,7 +43,7 @@ func _initialize() -> void:
 				main.person.rotation.y = turn
 				await process_frame
 		if OS.has_environment("WHO"):
-			var box: AABB = main.home.global_transform * AABB(Home.at(Vector2i(1, 0), "") + Vector3(-0.4, 0.4, -0.40), Vector3(4.8, 1.8, 0.15))
+			var box: AABB = main.home.global_transform * AABB(Home.at(Vector2i(1, 0), Shell.ELSEWHERE) + Vector3(-0.4, 0.4, -0.40), Vector3(4.8, 1.8, 0.15))
 			for node: Node in main.find_children("*", "GeometryInstance3D", true, false):
 				if node.is_visible_in_tree() and node is MeshInstance3D and node.mesh and (node.global_transform * node.get_aabb()).intersects(box):
 					var n := 0

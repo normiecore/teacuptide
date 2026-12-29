@@ -279,6 +279,9 @@ func _recipe(lens: Dictionary, cast: Array) -> Dictionary:
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	out.near = "".join(near.slice(0, NEAR).map(func(n: Array) -> String: return Then.line_of(n[1])))
 	out.land = ",".join(home.terraces)
+	var shell := Shell.for_picture(game.sim.state)
+	if not shell.is_empty():
+		out.shell = shell
 	if game.rooms.on():
 		out.room = [int(home.get("style", 0)), Rooms.floor_of(home)]
 	return out

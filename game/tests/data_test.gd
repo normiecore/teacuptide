@@ -194,7 +194,7 @@ func test_objects() -> void:
 func test_can_be_made() -> void:
 	var sim := Sim.new(content, 5)
 	sim.start_new(1_798_000_000.0)
-	var comes: Array = Patterns.all(sim).keys() + content.by_day()
+	var comes: Array = Patterns.all(sim).keys() + content.by_day() + Shop.FIRST + Shop.KEPT  # Doris draws the last of these for whoever has had one.
 	for group: Dictionary in [content.objects, Wardrobe.garments()]:
 		for id: String in group:
 			if group[id].get("found", false):

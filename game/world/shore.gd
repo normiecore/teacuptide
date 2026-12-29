@@ -249,9 +249,9 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 ## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
 const SPOTS := {
 	"long_sand": {
-		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [26, 12]],
+		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
-		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5],
+		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5], "rack": [16, 12], "deck": [27, 12],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[1, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
@@ -369,6 +369,9 @@ var kinds := {}  ## What stands on a tile, for whoever touches it: a key of step
 var growing := {}  ## Tiles with something planted in a field (world/field.gd). People pass between those plants.
 var extras := {}  ## Named parts that Headland and Cove put here and change: nodes, and small numbers.
 var life := ShoreLife.new(self)  ## What changes on it.
+
+
+var decks := {}  ## Tiles with something built over them that people walk on, and how high that is. See world/rack_view.gd.
 
 
 static func tile_height(at_place: String, tile: Vector2i) -> float:
@@ -584,7 +587,7 @@ func first_row() -> int:
 func at(tile: Vector2i) -> Vector3:
 	if berg and Iceberg.has(tile):
 		return Iceberg.at(tile)
-	return Vector3(tile.x - 7.5, tile_height(place, tile), tile.y - 7.5) + nudged.get(tile, Vector3.ZERO)
+	return Vector3(tile.x - 7.5, decks[tile] if decks.has(tile) else tile_height(place, tile), tile.y - 7.5) + nudged.get(tile, Vector3.ZERO)
 
 
 ## `open` is how many of the places behind this one can be gone to. The others are only something to look at.
@@ -677,6 +680,8 @@ static func tile_under(x: float, z: float) -> Vector2i:
 
 ## Height of whatever ground is at a point in this landing's space: a bank, a slab, or the land around. Below 0 is water.
 func floor_at(x: float, z: float) -> float:
+	if not decks.is_empty() and decks.has(tile_under(x, z)):
+		return decks[tile_under(x, z)]
 	if inside(x, z):
 		return Ground.height(part_under(place, tile_under(x, z)), x, z)
 	var w := Island.landing(place) * Vector3(x, 0, z)
@@ -1332,7 +1337,7 @@ static func _star() -> MeshInstance3D:
 
 ## If the lamp was left dark, Bartle comes to sit on the shell some days instead.
 static func bartle_is_visiting(sim: Sim) -> bool:
-	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
+	return sim.state.choices.get("c_lamp", "") == "dark" and int(sim.state.visit.number) % 3 == 2 and not FerryHouse.meets(sim) and Folk.usual_place(sim, "bartle") == "river_mouth" and not sim.has_just_chosen("c_lamp")
 
 
 func lamp_position() -> Vector3:

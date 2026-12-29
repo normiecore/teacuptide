@@ -740,6 +740,7 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "tide"}, {"heard": "pim:met"}], "say": "I asked Pim where the tide goes when it goes out. She said, 'Out.' Out where?"},
     "What's the furthest you've been? What was after that?",
     "A frog told me a secret. It was mostly 'frog'.",
     "I can see your whole crab from the fig. It's got a face like Olive's.",
@@ -2095,8 +2096,17 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "wet", "others": 4}], "say": "I dug a bit deep on Tuesday and hit something that wasn't rock. It was wet on the inside."},
     "If you find a boot, it's mine. If you find two, one's Maud's.",
     "I never get lost. I get longer.",
+    {
+     "after": [
+      {
+       "chapter": "doris:digs"
+      }
+     ],
+     "say": "I keep hitting furniture. Swap you a chair for some shells? They'll hold my walls up."
+    },
     {
      "after": [
       {
@@ -2347,6 +2357,7 @@
     }
    ],
    "lines": [
+    {"after": [{"inkling": "leaves"}], "say": "The tide commutes as well. Twice a day. I've never once seen where it gets off."},
     "You've come at a bad time. It's all bad, till about four.",
     "I had a fish this morning. It was the wrong fish. I ate it, but I said so.",
     "They've moved the tide again. Nobody consulted me.",

@@ -142,7 +142,7 @@ func case_nobody_jumps_to_the_floor_above() -> void:
 	await look.call(10.0)
 	stand(free_in(square(Vector2i(1, 1), 3, 2)))
 	await look.call(15.0)
-	check(not House.is_up(one_of(c).tile) and highest[0] < Home.TOP.above_terrace_1 - 1.0, "it stays below: %s, height %.1f" % [one_of(c).tile, highest[0]])
+	check(not House.is_up(one_of(c).tile) and highest[0] < main.home.height_of("above_terrace_1") - 1.0, "it stays below: %s, height %.1f" % [one_of(c).tile, highest[0]])
 	check(not c.made.has("bowl"), "and doesn't look for its bowl up there")
 
 
@@ -162,7 +162,7 @@ func case_a_nest_upstairs_is_nobodys_bed() -> void:
 	check(sim.move_thing(nest, up, 0), "the nest goes upstairs")
 	main.home.refresh()
 	await wait(4.0)
-	check(one_of(c).spot == "ground" and not House.is_up(one_of(c).tile) and one_of(c).node.position.y < Home.TOP.above_terrace_1 - 1.0, "it has got up, and is below: %s" % one_of(c).node.position)
+	check(one_of(c).spot == "ground" and not House.is_up(one_of(c).tile) and one_of(c).node.position.y < main.home.height_of("above_terrace_1") - 1.0, "it has got up, and is below: %s" % one_of(c).node.position)
 	main.kin._idle[int(c.uid)] = 999.0
 	await wait(3.0)
 	check(one_of(c).spot != "nest", "and doesn't go up to sleep")
@@ -240,7 +240,7 @@ func case_the_crablets_stay_below() -> void:
 	sim._add_plant("pigface", up, "long_sand", main.clock.now())
 	await close_and_open()
 	var line: Crablets = main.home.crablets()
-	check(line != null and not House.is_up(line.middle) and line.position.y < Home.TOP.above_terrace_1 - 1.0, "they are in the garden: %s" % [line.middle if line else null])
+	check(line != null and not House.is_up(line.middle) and line.position.y < main.home.height_of("above_terrace_1") - 1.0, "they are in the garden: %s" % [line.middle if line else null])
 	main.home.call_to_drink(up, 5.0)
 	check(not House.is_up(main.home._parade()), "and no bowl upstairs calls them up")
 

@@ -273,7 +273,7 @@ func slow_line() -> void:
 
 func fill(sim: Sim) -> void:
 	var ids: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not sim.content.is_ground(id) and id not in [Friends.PARCEL, "painting"])
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	for level: String in ["terrace_2", "terrace_3"]:
 		phones.ann.main.home.open_terrace(level)
 	var n := 0

@@ -42,7 +42,7 @@ static func seen_all(content: Content) -> Array:
 ## Three months in, with everything there is: every terrace full, one of each thing (what doesn't fit is in the satchel),
 ## every plant, every animal settled, every place seen, every story told, every garment, dish and small crab.
 ## `levels` leaves some of the terraces out.
-static func full(content: Content, seed_value := 7, levels: Array = Content.TERRACE_RECTS.keys()) -> Dictionary:
+static func full(content: Content, seed_value := 7, levels: Array = Shell.FIRST.keys()) -> Dictionary:
 	var now := GameClock.time()
 	var sim := Sim.new(content, seed_value)
 	sim.start_new(now - 90.0 * DAY)

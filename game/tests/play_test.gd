@@ -612,6 +612,7 @@ func tend_all() -> void:
 		var gift := sim.has_gift(plant, now)
 		if not gift and not sim.can_care(plant):
 			continue
+		await hear_out()  # The touch before this one may have been for somebody who stood there, and they are still talking.
 		var spot := await sight_of(plant)
 		# The buttons beside the plant before this one can lie right in front of it. They are seen, so they are waited out.
 		if main.arrange.token_at(spot) >= 0:

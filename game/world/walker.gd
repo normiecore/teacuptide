@@ -8,7 +8,10 @@ const PLANT := 3  ## Steps that one among low plants counts as, when the way is 
 const POT := 5  ## The same past a pot.
 const TREE := 6  ## And past a trunk.
 const BETWEEN := {PLANT: 0.32, POT: 0.5, TREE: 0.36}  ## How far to the side of each they pass it, in metres.
-const HOP := 0.3  ## Height differences above this are jumped.
+const HOP := 0.3  ## Height differences above this are jumped,
+const STEEP := 1.2  ## and above this climbed, on the larger shell (core/shell.gd).
+const UPHILL := 1.9  ## Metres a second they climb.
+const CLAMBER := 8  ## Steps that climbing where no steps are cut counts as, when the way is chosen.
 
 var person: PersonModel
 var tile := Vector2i.ZERO
@@ -374,13 +377,21 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 				continue
 			if not can_cross(here, d):
 				continue
-			if absf(_middle.call(next).y - _middle.call(here).y) > (1.2 if d.x == 0 or d.y == 0 else HOP):
-				continue
+			var rise := absf(_middle.call(next).y - _middle.call(here).y)
+			if rise > (STEEP if d.x == 0 or d.y == 0 else HOP):
+				if d.x and d.y or not _can_climb(here, next):
+					continue
+				steps += ceili(rise) if Shell.has_way(here, next) else CLAMBER + ceili(rise)
 			came[next] = here
 			if steps == 1 and ends.has(next):
 				return _back_along(came, next, start)
 			_put(rings, far + steps, next)
 	return out
+
+
+## At home nobody is ever cut off by how high the ground lies: there is a way up everywhere, and the steps are the easy one.
+func _can_climb(a: Vector2i, b: Vector2i) -> bool:
+	return _middle.is_valid() and _middle.get_object() is Home and not House.is_up(a) and not House.is_up(b)
 
 
 static func _put(rings: Array, far: int, t: Vector2i) -> void:
@@ -431,6 +442,13 @@ func step(dt: float) -> void:
 		_climb(dt, to)
 		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
+	if absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]):  # Out of a room that has gone they only jump.
+		_t = minf(1.0, _t + dt / (0.5 + absf(to.y - _from.y) / UPHILL))
+		_turn_to(to if to.y > _from.y else to + (_from - to) * Vector3(4, 0, 4), 1.0 - exp(-dt * 14.0))  # Down they go backwards, as on a ladder.
+		person.position = ShellLook.climb(_from, to, _t)
+		if _t >= 1.0:
+			_arrive(to)
+		return
 	_t += dt * speed() / maxf(flat, 0.4)
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
 	var p := _from.lerp(to, minf(_t, 1.0))
