@@ -15,7 +15,10 @@ extends Node
 ## A card the player made is one of them as well. ID.jpg is the card, `card` how it was made (core/card_design.gd), `changed`
 ## when it was last changed, and ID_from.jpg the picture it was made of, its own copy, or ID_from.png for a crab that was cut
 ## out. A card is on this phone only: it has no `again`, so no copy takes it along. `draft` is a card that was begun from a
-## picture, or changes to one, and not kept yet.
+## picture, or changes to one, and not kept yet. `of_again` is the line of the picture it was made of, for giving it to a friend.
+##
+## One that a friend gave has `by`, their name. It came as `again` and, for a card, `card`, and this phone draws both. It can't be
+## changed. The player's own copies take it along, unlike a card of their own.
 ##
 ## The folder is in the game's own documents, which the phone's own backup takes along. They are too large for iCloud copies of a home.
 
@@ -73,7 +76,7 @@ func all() -> Array:
 
 ## Those with a friend in them, or taken at a friend's.
 func with_friends() -> Array:
-	return all().filter(func(p: Dictionary) -> bool: return not p.with.is_empty() or p.home != "")
+	return all().filter(func(p: Dictionary) -> bool: return not p.with.is_empty() or p.home != "" or p.by != "")
 
 
 static func is_card(p: Dictionary) -> bool:
@@ -113,6 +116,27 @@ func keep(image: Image, about: Dictionary, before: Image = null) -> Dictionary:
 		was.convert(Image.FORMAT_RGB8)
 		_write(was, _file(id, "_before.jpg"))
 	_all.append(p)
+	_all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t > b.t if a.t != b.t else a.id > b.id)
+	changed = true
+	return p
+
+
+## What a friend gave: a line and the design of a card, or {} for a plain picture. It is drawn when somebody looks at it.
+func keep_given(again: String, design: Dictionary, by: String) -> Dictionary:
+	all()
+	DirAccess.make_dir_recursive_absolute(folder())
+	var t: float = game.clock.now()
+	var id := str(int(t * 1000.0))
+	while FileAccess.file_exists(_file(id, ".jpg")) or FileAccess.file_exists(_file(id, ".json")):
+		id = str(int(id) + 1)
+	var about := {"again": again, "by": by, "under": "From %s, %s" % [by, Postcards._date(t)]}
+	if not design.is_empty():
+		about.card = design
+	var p := _tidy(about, id, t)
+	if not _write_words(p):
+		_erase(id)
+		return {}
+	_all.push_front(p)
 	_all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t > b.t if a.t != b.t else a.id > b.id)
 	changed = true
 	return p
@@ -320,7 +344,7 @@ func want(p: Dictionary, then: Callable) -> void:
 		var next: Array = _queue.pop_front()
 		var one: Dictionary = next[0]
 		if not is_here(one) and one in _all:
-			_keep_drawn(one, await DrawnAgain.draw(game, one.again))
+			await _keep_drawn(one, await DrawnAgain.draw(game, one.again))
 		if (next[1] as Callable).is_valid():
 			next[1].call(is_here(one))
 	_queue.clear()
@@ -331,6 +355,11 @@ func _keep_drawn(p: Dictionary, image: Image) -> void:
 	if image == null or p not in _all:
 		return
 	image.convert(Image.FORMAT_RGB8)
+	if is_card(p):
+		var on: Image = await game.postcards.paint(p.card, ImageTexture.create_from_image(image))
+		if on == null or p not in _all or not _write(image, _file(p.id, "_from.jpg")):
+			return
+		image = on
 	if not _write(image, _file(p.id, ".jpg")):
 		return
 	_write(_smaller(image), _file(p.id, "_small.jpg"))
@@ -343,12 +372,20 @@ func _keep_drawn(p: Dictionary, image: Image) -> void:
 func as_lines(most: int) -> String:
 	var some := all().filter(func(p: Dictionary) -> bool: return p.again != "").slice(0, MOST_LINES)
 	while not some.is_empty():
-		var bytes := JSON.stringify({"pictures": some.map(func(p: Dictionary) -> Dictionary: return {"id": p.id, "t": p.t, "place": p.place, "under": p.under, "lines": p.lines, "with": p.with, "home": p.home, "moment": p.moment, "again": p.again})}).to_utf8_buffer()
+		var bytes := JSON.stringify({"pictures": some.map(_as_line)}).to_utf8_buffer()
 		var out := "%d:%s" % [bytes.size(), Marshalls.raw_to_base64(bytes.compress(FileAccess.COMPRESSION_GZIP))]
 		if out.length() <= most:
 			return out
 		some = some.slice(0, int(some.size() * 0.85))
 	return ""
+
+
+static func _as_line(p: Dictionary) -> Dictionary:
+	var out := {}
+	for key: String in ["id", "t", "place", "under", "lines", "with", "home", "moment", "again"] + (["by", "card"] if p.by != "" else []):
+		if p.has(key):
+			out[key] = p[key]
+	return out
 
 
 static func _unpacked(text: String) -> Dictionary:
@@ -450,7 +487,14 @@ static func _tidy(from: Dictionary, id: String, t: float) -> Dictionary:
 	out.id = id
 	out.t = t
 	out.again = from.again if from.get("again") is String and from.again.length() <= DrawnAgain.LONGEST else ""
-	for key: String in ["place", "under", "home", "moment"]:
+	out.of_again = from.of_again if from.get("of_again") is String and from.of_again.length() <= DrawnAgain.LONGEST else ""
+	if out.of_again == "":
+		out.erase("of_again")
+	if from.has("card") and from.get("by") is String and from.by != "":
+		out.card = CardDesign.tidy(from.card)
+		if out.card.is_empty():
+			out.erase("card")
+	for key: String in ["place", "under", "home", "moment", "by"]:
 		out[key] = (from[key] as String).left(LONGEST) if from.get(key) is String else ""
 	for key: String in ["lines", "with"]:
 		out[key] = (from[key] as Array).filter(func(l: Variant) -> bool: return l is String and l != "").slice(0, LINES) if from.get(key) is Array else []

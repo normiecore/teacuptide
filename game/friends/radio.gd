@@ -29,6 +29,7 @@ var lines := []  ## {id, name, text, pal}. An `id` of "me" is the player.
 var waiting := {}  ## What was left for me and I have read since the game opened, or not yet: a friend's number to [{n, at, text}].
 var mine := {}  ## What I have left since then, by number. My home keeps only the locked text.
 var pages: RadioPages
+var cards: CardPost
 var _names := {}  ## What each on the call is called, for when they have gone.
 var _left := 0.0
 var _home_in := 0.0  ## While I call: until I look the other way, and whether I am at home for it.
@@ -52,6 +53,8 @@ func build() -> void:
 	pages = RadioPages.new(self)
 	add_child(pages)
 	pages.build()
+	cards = CardPost.new(self)
+	add_child(cards)
 	together.door.unanswered.connect(_unanswered)
 
 
@@ -496,6 +499,7 @@ func take_back(pal: Dictionary, n: int) -> void:
 func lock_words() -> void:
 	var sim: Sim = game.sim
 	RadioLines.end_old(sim, game.clock.now())
+	GivenCards.end_old(sim, game.clock.now())
 	if together.door.may_know() and not together.chat.is_allowed():  # Apple doesn't let this player write any more.
 		sim.state.friends.erase("airs")
 	RadioLines.take_words_back(sim)
@@ -518,6 +522,7 @@ func give(name: String) -> void:
 func moved_in() -> void:
 	waiting.clear()
 	mine.clear()
+	cards.moved_in()
 	hang_up()
 	ringing.clear()
 

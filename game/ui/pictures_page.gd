@@ -2,7 +2,7 @@ class_name PicturesPage
 extends CrabBook
 ## Every picture on this phone, the newest first, and on a side of their own those with friends in them, by the day they were
 ## together, and the cards the player made. One of them large can be sent as it is, made into a card or deleted. A card can be
-## changed. play/pictures.gd keeps them. Laid out like the
+## changed, and any that can be drawn again can be given to a friend in the game (friends/card_post.gd). play/pictures.gd keeps them. Laid out like the
 ## crab book, whose buttons and ways out it uses.
 
 const ACROSS := 3
@@ -144,7 +144,7 @@ func show_one(p: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_arrow("left", p, -1))
-	var under := _words("" if Pictures.is_card(p) else p.under, 17)  # A card says it itself.
+	var under := _words("" if Pictures.is_card(p) and p.by == "" else p.under, 17)  # A card says it itself.
 	under.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	under.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(under)
@@ -154,11 +154,19 @@ func show_one(p: Dictionary) -> void:
 		body.add_child(_words(_said().drawn, 15))
 	var send := _answer(_said().send, func() -> void: play.game.postcards.send_plain(p, _tell))
 	Tray.dress(send, true)
-	if here:
+	if here and p.by == "" and _post().can_offer():
+		var ways := HBoxContainer.new()
+		ways.add_theme_constant_override("separation", 8)
+		ways.add_child(send)
+		ways.add_child(_answer(_said().give, show_friends.bind(p)))
+		_column.add_child(ways)
+	elif here:
 		_column.add_child(send)
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 8)
-	if here:
+	if p.by != "" and _text_of(p) != "":
+		both.add_child(_answer(_said().report, _report.bind(p)))
+	if here and p.by == "":
 		var again := func() -> void:  # It may have been changed, and there may be a new card.
 			visible = true
 			show_one(p)
@@ -171,6 +179,92 @@ func show_one(p: Dictionary) -> void:
 	both.add_child(_answer(_said().delete, _delete.bind(p)))
 	_column.add_child(both)
 	_foot("picture:" + p.id, show_kinds)
+
+
+func _post() -> CardPost:
+	return play.game.together.radio.cards
+
+
+# --- Giving one to a friend -------------------------------------------------------------------------------------------
+
+
+## Whom to give it to. Whoever can't have it has the reason under their name.
+func show_friends(p: Dictionary, says := "") -> void:
+	_clear()
+	var game: Node = play.game
+	var why := GivenCards.why_not(p)
+	if why == "" and not game.together.radio.is_turned_on():
+		why = "off"
+	var list := _about(p)
+	list.add_child(_words(_said().give_to if why == "" else _said()["give_" + why], 21))
+	if says != "":
+		list.add_child(_words(says, 18, THREAD))
+	if why == "":
+		var pals := Visits.in_order(game.sim, game.clock.now()).filter(func(pal: Dictionary) -> bool: return not pal.has("wait"))
+		if pals.any(func(pal: Dictionary) -> bool: return GivenCards.can_give(game.sim, pal) == "full_all"):
+			list.add_child(_words(_said().give_no_full_all, 17))
+			pals.clear()
+		for pal: Dictionary in pals:
+			var name: String = Visits.called(game.sim, pal)
+			var no := GivenCards.can_give(game.sim, pal)
+			if no == "":
+				list.add_child(_answer(Sayings.capital(name), _give.bind(p, pal)))
+			else:
+				list.add_child(_words(_said()["give_no_" + no].format({"name": Sayings.capital(name)}), 17))
+	elif why == "off":
+		_column.add_child(_answer(_said().give_turn_on, func() -> void:
+			play.close_book()
+			game.together.radio.pages.open()))
+	_foot("give:" + p.id, show_one.bind(p))
+
+
+## A page about one of them, with it at the top.
+func _about(p: Dictionary) -> VBoxContainer:
+	var list := _scroll()
+	list.add_child(_picture(_kept().large(p), 260))
+	return list
+
+
+func _give(p: Dictionary, pal: Dictionary) -> void:
+	var name: String = Visits.called(play.game.sim, pal)
+	_clear()
+	_about(p).add_child(_words(_said().giving.format({"name": name}), 21))
+	_foot("giving", show_one.bind(p))
+	var here := _slides
+	var why := await _post().give(pal, p)
+	if not is_inside_tree() or here != _slides:
+		if why != "":
+			play.game.nipper.later(_said().give_failed.format({"name": name}))
+		return
+	if why != "":  # What trying again can't mend is said as it is.
+		show_friends(p, _said().give_undrawable if why == "undrawable" else _said().give_failed.format({"name": name}))
+		return
+	play.game.sound.effect("page", 1.1, 0.8)
+	_clear()
+	_about(p).add_child(_words(_said().given.format({"name": name}), 21))
+	_foot("given", show_one.bind(p))
+
+
+## The words on a card.
+static func _text_of(p: Dictionary) -> String:
+	return " / ".join(p.card.items.filter(func(i: Dictionary) -> bool: return i.k == "words").map(func(i: Dictionary) -> String: return i.text)) if Pictures.is_card(p) else ""
+
+
+## As for a line on the radio: an email that the player sends, and not hearing from them any more.
+func _report(p: Dictionary) -> void:
+	_clear()
+	var game: Node = play.game
+	_about(p).add_child(_words(_said().report_card.format({"name": p.by}), 19))
+	var stop := func() -> void:
+		for pal: Dictionary in Visits.friends(game.sim):
+			if Visits.called(game.sim, pal) == p.by:
+				game.together.radio.set_mute(pal, true)
+		show_one(p)
+	_column.add_child(_answer(_said().write_email, func() -> void:
+		Chat.mail_about(p.by, _text_of(p))
+		stop.call()))
+	_column.add_child(_answer(_said().stop.format({"name": p.by}), stop))
+	_foot("report:" + p.id, show_one.bind(p))
 
 
 func _those() -> Array:
