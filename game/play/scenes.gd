@@ -427,6 +427,10 @@ func standing() -> Array:
 	return _put_for
 
 
+func lying(part: Shore) -> Array:
+	return _lying if is_instance_valid(_lies) and _lies.get_parent() == part else []
+
+
 # --- Those who only stand about -----------------------------------------------------------------------------------------
 
 
@@ -513,15 +517,19 @@ func _lay_out(here: Shore) -> void:
 		_lies.queue_free()
 	_lies = null
 	_lying = want
-	if want.is_empty():
-		return
+	if not want.is_empty():
+		_lies = leave(game.look, want, here)
+
+
+## Draws them in `here`, and closes their tiles.
+static func leave(look: Look, want: Array, here: Shore) -> MeshInstance3D:
 	var m := MeshKit.new(67)
 	for t: Dictionary in want:
 		var x := float(t.at[0]) - 7.5
 		var z := float(t.at[1]) - 7.5
 		SceneThings.draw(m, t.what, Transform3D(Basis(Vector3.UP, float(t.yaw)), Vector3(x, here.floor_at(x, z), z)))
 		here.laid[Vector2i(roundi(t.at[0]), roundi(t.at[1]))] = true
-	_lies = game.look.put(m, here)
+	return look.put(m, here)
 
 
 ## How far a touch is from the nearest of them.
