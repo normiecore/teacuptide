@@ -459,7 +459,8 @@ func _swaps_for(job: Dictionary, crew: Array, free: Array) -> Dictionary:
 
 ## Whatever would change places with what is in the hand hops over to where that stood, and back again if it is carried on.
 func _show_swap(job: Dictionary, dt: float) -> void:
-	var over: int = job.get("swaps", {}).get(job.tile, -1) if job.tile != null and not job.stow else -1
+	var carried: bool = not job.has("by_hold") or job.moved > STAYED  # Held where it is, it is only over a neighbour because it is seen above the finger.
+	var over: int = job.get("swaps", {}).get(job.tile, -1) if job.tile != null and not job.stow and carried else -1
 	job.over_for = job.get("over_for", 0.0) + dt if over == job.get("over", -1) else 0.0
 	job.over = over
 	if not job.get("aside", {}).is_empty() and job.aside.of != over:
@@ -892,6 +893,7 @@ func let_go() -> void:
 ## It was held and never carried anywhere: back on its own spot, and what can be done with it comes up beside it.
 func _settle(job: Dictionary) -> void:
 	_release(job)
+	_nobody_aside(job)
 	for rider: Dictionary in job.riders:
 		rider.from = rider.node.position
 	var from: Transform3D = job.node.transform
