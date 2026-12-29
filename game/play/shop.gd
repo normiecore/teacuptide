@@ -50,7 +50,9 @@ func step(dt: float) -> void:
 	if Shop.of(game.sim).back:
 		var drawn := Shop.come_in(game.sim, game.clock.now())
 		if not drawn.is_empty():
-			game.hud.say(str(game.words.shop.drawn).format({"thing": _named(drawn[0])}), 6.0)
+			var all: Array = drawn.map(func(id: String) -> String: return _named(id))
+			var last: String = all.pop_back()
+			game.hud.say(str(game.words.shop.drawn if all.is_empty() else game.words.shop.drawn_more).format({"thing": last if all.is_empty() else ", ".join(all) + " and the " + last}), 6.0)
 		game.save()
 	if not game.walker.is_walking():
 		v.show_all(game.sim)
@@ -58,11 +60,12 @@ func step(dt: float) -> void:
 
 
 func _named(id: String) -> String:
-	return Satchel.list({"stone": Shop.STONES}) if id == Shop.STONE else str(game.content.name_of(id)).to_lower()
+	return "" if id == Shop.STONE else str(game.content.name_of(id)).to_lower()
 
 
 func _stuff(m: String, n: int) -> String:
-	return Satchel.list({m: n}).get_slice(" ", 1) if " " in Satchel.list({m: n}) else m
+	var it: String = game.words.home.stuff_where.what[m]
+	return it.trim_suffix("s") if n == 1 and m in ["shells", "reeds"] else it
 
 
 # --- Touch --------------------------------------------------------------------------------------------------------------
@@ -149,10 +152,10 @@ func _say_short(what: String) -> void:
 	var home := Shop.at_home(game.sim, what)
 	if not home.is_empty():
 		Carry.want(game.sim, {home[0]: Shop.price(what, home[0])}, "shop")
-		var have := int(game.sim.state.bag.materials[home[0]])
-		game.hud.say(str(w.at_home).format({"thing": _named(what), "have": have, "stuff": _stuff(home[0], have)}), 6.0)
+		var n := Shop.price(what, home[0])
+		game.hud.say(str(w.at_home_stone if what == Shop.STONE else w.at_home).format({"thing": _named(what), "n": n, "stuff": _stuff(home[0], n)}), 6.0)
 		return
-	game.hud.say(str(w.too_few_stone if what == Shop.STONE else w.too_few).format({"thing": _named(what), "stone": _named(what), "n": Shop.price(what, "shells")}), 6.0)
+	game.hud.say(str(w.too_few_stone if what == Shop.STONE else w.too_few).format({"thing": _named(what), "n": Shop.price(what, "shells")}), 6.0)
 
 
 func _tray(takes: Array) -> void:
@@ -166,7 +169,7 @@ func _tray(takes: Array) -> void:
 		t.name_text = game.satchel.face_of("material", m)[1]
 		t.pressed.connect(_choose.bind(m))
 		_tiles[m] = t
-	_says = game.hud._line(str(w.choose_stone if _what == Shop.STONE else w.choose).format({"thing": _named(_what), "stone": _named(_what)}), 18)
+	_says = game.hud._line(str(w.choose_stone if _what == Shop.STONE else w.choose).format({"thing": _named(_what)}), 18)
 	_yes = game.hud._answer(w.swap, _swap, 21)
 	_yes.disabled = true
 	_yes.modulate.a = 0.45
@@ -182,9 +185,9 @@ func _choose(m: String) -> void:
 		_tiles[each].chosen = Shop.price(_what, each) if each == m else 0
 		_tiles[each].queue_redraw()
 	var n := Shop.price(_what, m)
-	var left := int(game.sim.state.bag.materials[m]) - n
+	var left := Carry.at_hand(game.sim, m) - n
 	var w: Dictionary = game.words.shop
-	_says.text = str(w.for_stone if _what == Shop.STONE else w.wants).format({"thing": _named(_what), "stone": _named(_what), "n": n, "stuff": _stuff(m, n), "left": left})
+	_says.text = str(w.wants).format({"n": n, "stuff": _stuff(m, n), "left": left})
 	_yes.disabled = false
 	_yes.modulate.a = 1.0
 
@@ -212,6 +215,8 @@ func _swap() -> void:
 	game.sound.play("pick")
 	if what == Shop.STONE:
 		game.hud.got(Satchel.list({"stone": Shop.STONES}))
+		if first:
+			game.hud.say(str(game.words.shop.pressed_stone).format({"stuff": _stuff(_with, 2)}), 5.0)
 	else:
 		var w: Dictionary = game.words.shop
 		game.hud.say(str(w.pressed if first else w.done).format({"thing": _named(what), "stuff": _stuff(_with, 2)}), 5.0)

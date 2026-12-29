@@ -18,7 +18,7 @@ func play() -> void:
 	Shop.went_ashore(sim)
 	await stand_on("grass_shoulder")
 	for step: String in ["sign", "room", "swaps", "stone", "too_little", "walls"]:
-		if not wants(step) and step != "room":
+		if not wants(step) and (step != "room" or only == PackedStringArray(["sign"]) or only == PackedStringArray(["home"])):
 			continue
 		var before := failures.size()
 		await call(step)
@@ -61,7 +61,7 @@ func touch_piece(i: int) -> void:
 func sign() -> void:
 	check(is_instance_valid(main.shore.extras.get("shop_sign")), "her sign is up")
 	var it: Node3D = main.shore.extras.shop_sign
-	main.walker.enter(Vector2i(10, 10), main.shore.at, main.shore.can_walk)
+	main.walker.enter(Vector2i(3, 3), main.shore.at, main.shore.can_walk)
 	main.view.recentre()
 	await wait(1.5)
 	await picture("sign")
@@ -89,7 +89,7 @@ func swaps() -> void:
 	await picture("choose")
 	check(button("Swap").disabled, "nothing is swapped before they choose")
 	await press("Shells")
-	check("6 shells" in main.shop._says.text and "keep 29" in main.shop._says.text, "it says what she wants: " + main.shop._says.text)
+	check("6 shells" in main.shop._says.text and "29 left" in main.shop._says.text, "it says what she wants: " + main.shop._says.text)
 	await picture("chosen")
 	await press("Swap")
 	await until(func() -> bool: return sim.stored_count("hoop_chair") == 1, "the chair goes into the satchel", 10.0)
@@ -127,7 +127,7 @@ func too_little() -> void:
 	sim.had = {"shells": 40}
 	await wait(1.0)
 	await touch_piece(1)
-	await until(func() -> bool: return "40 shells at home" in main.hud.toast_text(), "or that it is at home: " + main.hud.toast_text(), 25.0)
+	await until(func() -> bool: return "not all of it" in main.hud.toast_text(), "or that it is at home: " + main.hud.toast_text(), 25.0)
 
 
 ## Everything she has, after a good while.

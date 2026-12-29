@@ -1,7 +1,7 @@
 {
 "things": [
 {"id": "hoop_chair", "name": "Hoop-back chair", "short": "Hoop chair", "cost": {"driftwood": 2, "fibre": 1}, "or": {"planks": 1, "cloth": 1}, "tags": ["rest"], "from": "reward", "pocket": "indoors",
- "about": "It goes under a table. Doris dug it up with the cushion still on."},
+ "about": "It seats one. Doris dug it up with the cushion still on."},
 {"id": "painted_drawers", "name": "Painted drawers", "short": "Drawers", "cost": {"driftwood": 4, "shells": 1}, "or": {"planks": 3}, "tags": [], "from": "reward", "pocket": "indoors",
  "about": "Your clothes go in here. The middle drawer won't shut."},
 {"id": "frilled_lamp", "name": "Frilled lamp", "cost": {"driftwood": 1, "fibre": 2, "wax": 1}, "tags": ["lamp"], "from": "reward", "pocket": "light",
@@ -13,8 +13,8 @@
 {"id": "shell_wardrobe", "name": "Shell wardrobe", "short": "Wardrobe", "cost": {"driftwood": 5, "shells": 4}, "or": {"planks": 4, "shells": 4}, "tags": [], "from": "reward", "pocket": "indoors",
  "about": "Your clothes go in here. It took Doris two days to get it down the passage."},
 {"id": "letter_desk", "name": "Letter desk", "short": "Desk", "cost": {"driftwood": 4, "stone": 1}, "or": {"planks": 3}, "tags": [], "from": "reward", "pocket": "indoors",
- "about": "Your letters are in the pigeonholes. The ink had dried up."}
+ "about": "Letters from bottles go in the pigeonholes. The ink dried up before Doris found it."}
 ],
 "say": {
- "no_letters": "The pigeonholes are empty. Letters come in bottles, on the beaches."
+ "no_letters": "The pigeonholes are empty. Letters wash up in bottles on the beaches."
 }}

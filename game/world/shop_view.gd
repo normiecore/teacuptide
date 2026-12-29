@@ -4,8 +4,8 @@ extends Node3D
 ## touch goes through play/shop.gd. It hangs in the rooms, so nobody outside the hill draws any of it.
 
 const Dress := preload("res://world/dress/burrows.gd")
-const SIGN := Vector3(4.55, 0, 1.15)  ## In that landing's space.
-const SIGN_TILE := Vector2i(12, 9)
+const SIGN := Vector3(-3.0, 0, -6.3)  ## In that landing's space.
+const SIGN_TILE := Vector2i(4, 1)
 const FLOOR := 1.65
 const PLACES := [[Vector3(1.75, FLOOR, -12.15), -0.45], [Vector3(2.4, FLOOR, -13.55), -0.95], [Vector3(1.95, FLOOR, -15.12), -0.2]]  ## [foot, yaw] of each piece.
 const STONES := Vector3(0.95, FLOOR, -15.25)
@@ -40,7 +40,7 @@ static func on(shore: Shore) -> ShopView:
 	return v
 
 
-## Beside the steps of Grass Shoulder, from the day she opens.
+## Beside the round door of Grass Shoulder, from the day she opens.
 static func put_sign(shore: Shore) -> void:
 	if shore.extras.has("shop_sign"):
 		return
