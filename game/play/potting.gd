@@ -647,7 +647,7 @@ func _say_when(id: String) -> void:
 	for s: Dictionary in steps:
 		if s.id == id:
 			var n := maxi(1, int(s.opens) - lumps)
-			help = "%s %s" % [said.get("step_" + id, ""), said.get("opens_one" if n == 1 else "opens", "").format({"n": n})]
+			help = ("%s %s" % [said.get("step_" + id, ""), said.get("opens_one" if n == 1 else "opens", "").format({"n": n})]).strip_edges()
 
 
 ## Lays out what one kind of pottery has, and puts on the clay what it had of that kind before, or the first of it.
@@ -685,7 +685,7 @@ func mix(what: String) -> void:
 			return
 		over = ""
 	_put(id, Glazes.all()[id].glaze)
-	help = "%s." % Glazes.all()[id].name if knows.is_valid() and knows.call(id) else said.get("mix_new", "")
+	help = "%s." % Glazes.all()[id].name if knows.is_valid() and knows.call(id) else said.get("mix_new" if lacking() == "" else "mix_new_short", "")
 	changed.emit()
 
 
