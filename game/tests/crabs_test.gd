@@ -42,7 +42,7 @@ func crab(sim: Sim, kind := "biscuit", now := START, shared := -1) -> Dictionary
 
 
 func _initialize() -> void:
-	for test: String in ["odds", "not_at_first", "beaches", "sure_ways", "bringing_home", "days", "growing", "line", "changing", "old_home", "clock", "helping", "saving"]:
+	for test: String in ["odds", "not_at_first", "beaches", "sure_ways", "bringing_home", "days", "growing", "line", "changing", "old_home", "clock", "watering", "watching", "bringing", "helping_saved", "saving"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -277,7 +277,7 @@ func test_old_home() -> void:
 	var now: float = saved.last_seen_utc + 30 * H
 	sim.resume(saved, now)
 	sim.tick(now + 1)
-	check(sim.crabs.mine().is_empty() and sim.crabs.helped.is_empty(), "opens with an empty book")
+	check(sim.crabs.mine().is_empty(), "opens with an empty book")
 	var place: String = sim.state.crab.place
 	sim.go_ashore(now + 2)
 	check(sim.crabs.kinds.has(sim.crabs.waiting_at(place, now + 2).kind), "and its first beach has somebody")
@@ -297,17 +297,113 @@ func test_clock() -> void:
 	check(c.ready_utc < START - 91 * H and sim.crabs.data.waiting.river_mouth.from_utc < START - 99 * H, "and no wait gets longer")
 
 
-func test_helping() -> void:
-	var helped := 0
-	for s in 200:
-		var sim := home(s + 1)
-		var c := crab(sim, "biscuit", START, 9)
-		sim.tick(START + 5)
-		check(sim.crabs.helped.is_empty(), "nothing is done while you watch")
-		reopen(sim, START + 9 * H)
-		helped += int(not sim.crabs.helped.is_empty())
-		check(sim.crabs.helped.is_empty() or int(sim.crabs.helped.uid) == int(c.uid), "by one who lives here")
-	check(helped in range(50, 110), "now and then: %d of 200" % helped)
+## Plants in a row that want water.
+func thirsty_home(n: int) -> Sim:
+	var sim := home()
+	sim.state.home.plants.clear()
+	for item: Dictionary in sim.state.home.items.duplicate():
+		if Sim.tile_of(item).y in [4, 5]:
+			sim.state.home.items.erase(item)
+	for x in n:
+		sim.state.bag.seeds.taro = 1
+		check(not sim.plant_seed("taro", Vector2i(x, 4), START).is_empty(), "planted at %d" % x)
+	return sim
+
+
+func test_watering() -> void:
+	var sim := thirsty_home(6)
+	var plain := crab(sim, "moss", START, 0)
+	check(not CrabHelp.would(sim, plain, "water"), "a crab that has only just come doesn't think of it")
+	plain.shared = 4
+	check(CrabHelp.would(sim, plain, "water") and CrabHelp.dares(sim, plain) and not CrabHelp.would(sim, plain, "bring"), "one that knows the player does what its kind likes, and nothing else")
+	check(CrabHelp.level(plain, "water") == 0, "and still has to learn it")
+	var levels := []
+	for i in 16:
+		var reached := CrabHelp.did_water(sim, plain, START + i)
+		if reached > 0:
+			levels.append([i + 1, reached])
+	check(levels == [[3, 1], [8, 2], [16, 3]], "it gets better three times: %s" % [levels])
+	var bold := crab(sim, "mudpie", START, 4)
+	for i in 2:
+		CrabHelp.did_water(sim, bold, START)
+	check(CrabHelp.level(bold, "water") == 1, "a bold one needs fewer")
+	check(CrabHelp.thirsty(sim, Vector2i(0, 5), CrabHelp.CAN[3]).size() == 6 and CrabHelp.thirsty(sim, Vector2i(0, 5), 3).map(func(p: Dictionary) -> int: return Sim.tile_of(p).x) == [0, 1, 2], "along the row, the nearest first")
+	check(not CrabHelp.is_due(sim, "water", START + 60.0) and CrabHelp.is_due(sim, "water", START + 700.0), "not one after another")
+	CrabHelp.let_rest(sim, plain, true)
+	check(not CrabHelp.would(sim, plain, "water") and CrabHelp.level(plain, "water") == 3, "asked to stop it stops, and forgets nothing")
+	CrabHelp.let_rest(sim, plain, false)
+	check(CrabHelp.would(sim, plain, "water"), "and can be asked again")
+	for id: String in sim.crabs.kinds:
+		var kind: Dictionary = sim.crabs.kinds[id]
+		check(not kind.helps.is_empty() and kind.helps.all(func(job: String) -> bool: return job in CrabHelp.JOBS) and kind.get("learns", "") in ["", "bold", "shy", "company"], "the %s crab likes something" % id)
+	for place: String in ["long_sand", "river_mouth", "green_pool"]:
+		for job: String in CrabHelp.JOBS:
+			check(sim.crabs.kinds.values().any(func(k: Dictionary) -> bool: return place in k.where and k.rarity == "common" and job in k.helps), "somebody common at %s likes to %s" % [place, job])
+
+
+func test_watching() -> void:
+	var sim := thirsty_home(2)
+	var shy := crab(sim, "pebble", START, 4)
+	check(not CrabHelp.dares(sim, shy) and CrabHelp.looks_on(sim, shy) == "you", "a shy one watches first")
+	for i in 3:
+		CrabHelp.looked_on(sim, shy)
+	check(CrabHelp.dares(sim, shy) and CrabHelp.looks_on(sim, shy) == "", "three times, and then it dares")
+	check(CrabHelp.did_water(sim, shy, START) == 1, "and can do it at once")
+	var likes_company := crab(sim, "straw", START, 4)
+	check(CrabHelp.looks_on(sim, likes_company) == "crab", "one that likes company watches another crab")
+	shy.out = false
+	check(CrabHelp.looks_on(sim, likes_company) == "you", "or the player when nobody else can")
+	for i in 2:
+		CrabHelp.looked_on(sim, likes_company, true)
+	check(CrabHelp.dares(sim, likes_company), "and dares sooner")
+
+
+func test_bringing() -> void:
+	var sim := home()
+	var bag: Dictionary = sim.state.bag.materials
+	var c := crab(sim, "button", START, 0)
+	check(CrabHelp.load_of(sim, c).is_empty(), "nothing from somebody who has only just come")
+	c.shared = 2
+	bag.merge({"driftwood": 0, "stone": 5}, true)
+	check(CrabHelp.load_of(sim, c) == {"what": "driftwood", "n": 1}, "nothing the player hasn't found yet: %s" % CrabHelp.load_of(sim, c))
+	sim.state.bag.material_sources.shells = "long_sand"
+	check(CrabHelp.load_of(sim, c) == {"what": "shells", "n": 2}, "something small from its own shore")
+	for i in 4:
+		CrabHelp.did_bring(sim, c, CrabHelp.load_of(sim, c), START)
+	check(int(bag.shells) == 8 and CrabHelp.level(c, "bring") == 1, "which the player has then")
+	check(CrabHelp.load_of(sim, c).what == "shells", "practice isn't enough without knowing the player")
+	c.shared = 4
+	check(CrabHelp.load_of(sim, c) == {"what": "driftwood", "n": 1}, "then what there is less of")
+	bag.driftwood = 8
+	check(CrabHelp.load_of(sim, c) == {"what": "stone", "n": 1}, "whichever that is")
+	for i in 10:
+		CrabHelp.did_bring(sim, c, {"what": "stone", "n": 0}, START)
+	c.shared = 8
+	check(CrabHelp.load_of(sim, c) == {"what": "stone", "n": 2}, "and in the end two")
+	bag.merge({"driftwood": 10, "stone": 11}, true)
+	check(CrabHelp.load_of(sim, c).is_empty(), "and nothing while there is enough")
+
+
+func test_helping_saved() -> void:
+	var sim := home()
+	var c := crab(sim, "mudpie", START, 4)
+	CrabHelp.did_water(sim, c, START)
+	CrabHelp.did_bring(sim, c, {"what": "stone", "n": 1}, START)
+	CrabHelp.let_rest(sim, c, true)
+	reopen(sim, START + 60)
+	c = sim.crabs.mine()[0]
+	check(CrabHelp.times(c, "water") == 2 and CrabHelp.times(c, "bring") == 1 and CrabHelp.rests(c), "what it has learnt is kept")
+	check(not CrabHelp.is_due(sim, "water", START + 60), "and when it last did it")
+	sim.tick(START - 100 * H)
+	check(CrabHelp.is_due(sim, "water", START - 100 * H + 700.0), "a clock moved back makes nobody wait longer")
+	c.skill = {"water": "often", "bring": 5, "from_a_later_version": 2}
+	c.rests_from_jobs = 3
+	sim.crabs.data.watered_utc = "noon"
+	var said := Mend.home(sim.state, content, START)
+	check(c.skill == {"bring": 5, "from_a_later_version": 2} and not c.has("rests_from_jobs") and not sim.crabs.data.has("watered_utc") and said.size() == 3, "what is broken is dropped, and nothing else: %s" % [said])
+	c.skill = [1]
+	Mend.home(sim.state, content, START)
+	check(not c.has("skill"), "whatever it is")
 
 
 func test_saving() -> void:
