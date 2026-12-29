@@ -556,7 +556,7 @@ func _hold(t: float, q: float) -> void:
 			_to[LIDS] = 0.55 + 0.45 * float(fmod(q, 4.0) > 2.6)
 			_to[TILT] = 0.10 * sin(t * 1.1)
 			_claws(-0.05, 0.20, -0.1, 0.0, 0.1)
-		"offer":  # Holds something out to you.
+		"offer", "pour":  # Holds something out to you, or a watering can over a plant.
 			_to[UP] = 0.02
 			_to[PITCH] = -0.05
 			_to[LOW] = -0.25

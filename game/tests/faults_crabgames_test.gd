@@ -31,6 +31,12 @@ func calm(crabs := [], items := [], edit := Callable()) -> void:
 	await open_home(s)
 
 
+## Nobody goes off to help in between. What small crabs do about the place is in crab_help_test.
+func no_jobs() -> void:
+	main.crabs.helping.stop()
+	main.crabs.helping._rest = 9999.0
+
+
 func beach() -> void:
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE and main.crabs.shell != null, "going ashore", 40.0)
@@ -170,6 +176,7 @@ func case_a_call_does_not_send_a_crab_to_the_nook() -> void:
 ## One that was stopped on its way to sleep beside the others slid to them over whatever lay between, right across the garden.
 func case_nobody_slides_across_the_garden_to_the_heap() -> void:
 	await calm([["button", "little", 30], ["reed", "little", 30], ["berry", "little", 30], ["moss", "little", 30]])
+	no_jobs()
 	var g: CrabGames = main.crabs.at_home.games
 	for i in 4:
 		still(pal(i), [Vector2i(0, 0), Vector2i(4, 0), Vector2i(0, 4), Vector2i(4, 4)][i])
@@ -191,6 +198,7 @@ func case_nobody_slides_across_the_garden_to_the_heap() -> void:
 ## What one of them had found for its shell was never shown or told if it was in a game just then.
 func case_what_was_found_is_told_after_the_game() -> void:
 	await calm([["button", "little", 30], ["reed", "little", 30]])
+	no_jobs()
 	still(pal(0), Vector2i(1, 3))
 	still(pal(1), Vector2i(3, 3))
 	await wait(0.2)

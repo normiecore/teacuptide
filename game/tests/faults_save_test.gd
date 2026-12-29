@@ -549,6 +549,8 @@ func _lived_in() -> Dictionary:
 	h.wardrobe.items.append({"uid": 881, "id": "winter_coat", "dye": null, "woven": ["taro", "white"], "buttons": "clay", "lining": [["wool", 25], ["silk.ginger", 15]], "at": "line", "line_uid": 1, "peg": 3, "hung_utc": now - 50.0, "worn_utc": null})
 	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
+	h.crabs.mine[0].merge({"skill": {"water": 9, "bring": 4, "seen": 3}, "rests_from_jobs": true}, true)
+	h.crabs.merge({"watered_utc": now - 80.0, "brought_utc": now - 70.0}, true)
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
 	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
