@@ -15,6 +15,7 @@ var _buds := {}  ## New shell on every side there could be ground: terrace to no
 var _comes := {}  ## Ground that is only just coming out from under one.
 var _pieces := {}  ## On the larger shell: terrace to the piece of it that is under that.
 var _ways := {}  ## And to the steps up to it.
+var _nth := 0  ## Which shell this was last drawn for.
 static var _lawns := {}  ## Terrace, or that on the larger shell, to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
 
@@ -406,8 +407,25 @@ static func piece_of(id: String) -> String:
 	return "shell_two_" + id.trim_prefix("terrace_")
 
 
+## Everything that is drawn for one shell goes, and the ground there is on the other comes. What stands on it stays.
+func _on_another() -> void:
+	var old: Array = home._grounds.values() + _fringes.values().map(func(f: Array) -> Node: return f[0]) + home._tufts.values().map(func(t: Array) -> Node: return t[0]) \
+			+ _pieces.values() + home._crusts.values() + _buds.values() + [home._sprouts.get("node"), _ledge.get("node")]
+	for node: Variant in old:
+		if is_instance_valid(node):
+			node.queue_free()
+	for kept: Dictionary in [home._grounds, _fringes, home._tufts, _pieces, home._crusts, _buds, home._sprouts, _ledge, _comes]:
+		kept.clear()
+	for id: String in home.sim.content.terraces:
+		if id in home.sim.state.home.terraces:
+			_show_terrace(id)
+
+
 ## Every piece of ground lies as high as it does now, in the colours the shell has now.
 func reshape() -> void:
+	if _nth != 0 and _nth != Shell.nth(home.sim.state):
+		_on_another()
+	_nth = Shell.nth(home.sim.state)
 	for id: String in home._grounds:
 		for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
 			part.position = _lies(id)

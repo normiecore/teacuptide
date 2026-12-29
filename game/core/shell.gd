@@ -15,7 +15,6 @@ const STOREY := 2.3  ## From a floor to the one above.
 const STEP := 0.6  ## Metres that a piece of ground goes up or down at a time,
 const MOST := 2  ## and how many times each way. shell_two.py in tools/kiln/sculpts knows how far that is.
 const FIXED := "terrace_1"  ## The ladder, the eyes and the claw all need it where it is.
-const HOP := 1.2  ## Higher than this is climbed.
 ## Where steps are cut from one piece of ground to the next, as [a square on one, the square beside it on the other]. They
 ## show where there is something to climb.
 const WAYS := [[Vector2i(5, 0), Vector2i(5, -1)], [Vector2i(3, -4), Vector2i(3, -5)], [Vector2i(-2, -8), Vector2i(-3, -8)],
@@ -99,6 +98,13 @@ static func ground(state: Dictionary) -> Array:
 ## Whether two squares beside each other have steps between them.
 static func has_way(a: Vector2i, b: Vector2i) -> bool:
 	return [a, b] in WAYS or [b, a] in WAYS
+
+
+## What a picture or a plan of a home needs of it, or {} where it is as everybody's was at first.
+static func for_picture(state: Dictionary) -> Dictionary:
+	var out := tidy(state.get("shell"))
+	out.erase("moved_utc")
+	return out if out.nth == 2 or not out.paint.is_empty() else {}
 
 
 ## What is wrong with it put right, and what isn't known left out. Used for saved homes, and for what comes from friends.

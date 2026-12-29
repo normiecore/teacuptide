@@ -132,7 +132,7 @@ static func _home_of(game: Node, it: Dictionary) -> Sim:
 	var parts := Array((it.near as String).split(";", false)).filter(func(p: String) -> bool:
 		var id := p.get_slice(",", 0)
 		return p.count(",") >= 3 and (content.objects.has(id) or content.plants.has(id) or id.begins_with(House.ID + ":")))
-	var out := Then.home_of(game.sim, {"t": game.clock.now(), "terraces": land if not land.is_empty() else ["terrace_1"], "layout": ";".join(parts.slice(0, 60))})
+	var out := Then.home_of(game.sim, {"t": game.clock.now(), "terraces": land if not land.is_empty() else ["terrace_1"], "layout": ";".join(parts.slice(0, 60)), "shell": it.get("shell")})
 	if it.has("room"):
 		out.state.home.style = int(it.room[0])
 		out.state.home.floor = int(it.room[1])

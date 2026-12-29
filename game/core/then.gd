@@ -15,12 +15,13 @@ static func keep(sim: Sim, now: float) -> void:
 	for plant: Dictionary in home.plants:
 		line += line_of(plant)
 	var plans: Array = sim.state.home_snapshots
-	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == home.terraces.size():
+	var shell := Shell.for_picture(sim.state)
+	if not plans.is_empty() and plans[-1].layout is String and plans[-1].layout == line and plans[-1].terraces.size() == home.terraces.size() and Shell.for_picture(plans[-1]).hash() == shell.hash():
 		if now - float(plans[-1].t) < 3600.0:
 			return  # Nothing has moved since.
 	plans.append({"t": now, "terraces": home.terraces.duplicate(), "layout": line})
-	if Shell.is_second(sim.state):  # And how high it all lay. A plan without this is of the first shell.
-		plans[-1].shell = Shell.tidy(sim.state.shell)
+	if not shell.is_empty():  # And how high it all lay. A plan without this is of the first shell in its first colours.
+		plans[-1].shell = shell
 	sim.dirty = true
 
 

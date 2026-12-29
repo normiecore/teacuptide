@@ -106,7 +106,7 @@ func drawn_where_it_is() -> void:
 func bands() -> void:
 	var plain := ShellLook.painted("shell_two_4", Shell.CAME_WITH[1])
 	var other := ShellLook.painted("shell_two_4", ["plum", "sun"])
-	check(plain == Sculpt.mesh("shell_two_4") and other != plain, "the stored one is left as it is")
+	check(other != plain and Better.parts_of(Sculpt.mesh("shell_two_4"))[0][Mesh.ARRAY_COLOR] == Better.parts_of(plain)[0][Mesh.ARRAY_COLOR], "the stored one is left as it is")
 	check(ShellLook.painted("shell_two_4", ["plum", "sun"]) == other, "each paint is mixed once")
 	var was: PackedColorArray = Better.parts_of(plain)[0][Mesh.ARRAY_COLOR]
 	var now: PackedColorArray = Better.parts_of(other)[0][Mesh.ARRAY_COLOR]
@@ -129,4 +129,15 @@ func walked() -> void:
 			main.walker.go([to] as Array[Vector2i], false)
 			await until(func() -> bool: return not main.walker.is_walking(), "they get to %s" % id, 60.0)
 			check(main.walker.tile == to and absf(main.person.position.y - Shell.top(sim.state, id)) < 0.2, "%s: somebody climbs from the front to %s, not %s" % [id, to, main.walker.tile])
+	var node: Node3D = main.home._grounds.terrace_3
+	main.sim.state.shell = Shell.fresh()
+	main.sim.state.home.terraces = Shell.FIRST.keys()
+	check(not main.home.is_on_its_shell(), "another shell")
+	main.home.refresh()
+	check(main.home._grounds.size() == 8 and main.home._grounds.terrace_3 != node and main.home.ground._pieces.is_empty() and is_equal_approx(main.home.tile_middle(Vector2i(0, -8)).y, Shell.FIRST.terrace_3), "a home that is on show goes from one shell to the other")
+	main.sim.state.shell.nth = 2
+	main.sim.state.home.terraces = Shell.SECOND.keys()
+	main.home.refresh()
+	await wait(0.5)
+	check(main.home.ground._pieces.size() == 10 and main.home._grounds.size() == 10, "and back")
 	check(main.crab.grown == 3, "it is the larger shell that is drawn")

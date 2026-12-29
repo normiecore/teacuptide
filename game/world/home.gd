@@ -76,6 +76,11 @@ func height_of(level: String) -> float:
 	return Shell.top(sim.state, level)
 
 
+## Whether it is still on the shell it was last drawn on (core/shell.gd).
+func is_on_its_shell() -> bool:
+	return _shape.get("nth", 1) == Shell.nth(sim.state)
+
+
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
 	return at(tile, height_of(level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile))))  # Or where boards or a floor could go.

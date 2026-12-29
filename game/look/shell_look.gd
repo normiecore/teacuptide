@@ -11,14 +11,12 @@ static var _made := {}  ## Name to [which paint, mesh], the last few.
 
 ## A piece of the shell with its bands in these colours (Shell.paint()).
 static func painted(id: String, paint: Array) -> Mesh:
-	var mesh := Sculpt.mesh(id)
-	if paint == Shell.CAME_WITH[1]:
-		return mesh
 	var some: Array = _made.get_or_add(id, [])
 	for one: Array in some:
 		if one[0] == paint:
 			return one[1]
-	some.append([paint.duplicate(), Better.repainted(mesh, func(colors: PackedColorArray) -> void: recolour(colors, Better.parts_of(mesh)[0][Mesh.ARRAY_CUSTOM0], paint))])
+	var mesh := Sculpt.mesh(id)
+	some.append([paint.duplicate(), mesh if paint == Shell.CAME_WITH[1] else Better.repainted(mesh, func(colors: PackedColorArray) -> void: recolour(colors, Better.parts_of(mesh)[0][Mesh.ARRAY_CUSTOM0], paint))])
 	if some.size() > 3:  # Two homes can be on show at once, and one more is being tried.
 		some.pop_front()
 	return some[-1][1]
