@@ -275,7 +275,10 @@ func go_ashore() -> void:
 			if in_view(at + Vector2(0, up)) and touches_beach(at + Vector2(0, up)):
 				at.y += up
 				break
+	if not (in_view(at) and touches_beach(at)):  # Its middle is behind something all the way round. Any sand will do.
+		at = await find_beach(at)
 	await let_pass()
+	await until(func() -> bool: return main.time() - main._turned_at > main.TURNING, "a touch counts as one, and not as more turning")
 	var hidden := hides_beach(at)
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
@@ -288,6 +291,19 @@ func go_ashore() -> void:
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s (%s)" % [sim.state.crab.place, at, hidden], 40.0)
 	await wait(1.5)
 	await picture("ashore_" + str(sim.state.crab.place))
+
+
+## Any sand that shows and has nothing in front of it, turning to look for it.
+func find_beach(or_else: Vector2) -> Vector2:
+	for turned in 14:
+		for y in range(140, 720, 40):
+			for x in range(40, 360, 40):
+				if touches_beach(Vector2(x, y)):
+					return Vector2(x, y)
+		await let_pass()
+		await drag(Vector2(120, 380), Vector2(200, 380))
+		await wait(0.8)
+	return or_else
 
 
 func touches_beach(at: Vector2) -> bool:
