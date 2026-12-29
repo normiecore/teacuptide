@@ -6,23 +6,26 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-SIZE = (1320, 2868)  # Apple's large iPhone, scaled down by Apple for every smaller one.
+SIZE = (1320, 2868)  # The large iPhone.
+MEDIUM = (1206, 2622)  # The size Apple asks for. The same picture, a little smaller.
 CREAM, SEA = "#fdf6e6", "#143040"
 # Which picture, what it says, the paper and the ink. The first three show in search results.
 SET = [
-    ("look_t60_z62_day", "Your home is on\na giant hermit crab", "#e4573a", CREAM),
-    ("built_t45_z95_dusk", "Build it up\na little at a time", SEA, CREAM),
-    ("stir_t340_z55_dusk", "Grow your supper,\nthen cook it", "#f2c46b", SEA),
-    ("pool_near_ashore_z80_day", "Go ashore\nand look around", "#1f5a4c", CREAM),
+    ("crab", "Your home is on\na giant hermit crab", "#e4573a", CREAM),
+    ("river", "Take a kayak\nover the waterfall", "#1f5a4c", CREAM),
+    ("friends", "Have three friends\nround at once", "#f2c46b", SEA),
+    ("village", "Draw a room, then\nbuild on top of it", SEA, CREAM),
+    ("supper", "Grow your supper,\nthen cook it", "#e4573a", CREAM),
+    ("cup", "Lower a cup and see\nwho climbs in", "#cfe3ec", SEA),
+    ("tea", "Have a wombat\nover for tea", "#1f5a4c", CREAM),
+    ("knits", "Knit something\nfor everybody", "#f2c46b", SEA),
+    ("pool", "Walk up to\nthe Green Pool", SEA, CREAM),
     ("book", "Meet 24 kinds\nof small crab", "#e4573a", CREAM),
-    ("home_berg_warm_t330_z60_day", "Wrap up warm when\nan iceberg comes", "#cfe3ec", SEA),
-    ("prow_dusk", "Pick a place.\nThe crab takes you.", "#f2c46b", SEA),
-    ("cove_ashore_mid_day", "See who else is\nout on the coast", "#1f5a4c", CREAM),
-    ("card_dusk", "Send somebody\na postcard", SEA, CREAM),
 ]
 
 taken, out = Path(sys.argv[1]), Path(sys.argv[2])
-out.mkdir(parents=True, exist_ok=True)
+for size in (SIZE, MEDIUM):
+    (out / f"{size[0]}x{size[1]}").mkdir(parents=True, exist_ok=True)
 font = ImageFont.truetype(str(Path(__file__).parent.parent / "game/fonts/Alegreya.ttf"), 134)
 font.set_variation_by_axes([700])
 for n, (name, words, paper, ink) in enumerate(SET, 1):
@@ -33,4 +36,5 @@ for n, (name, words, paper, ink) in enumerate(SET, 1):
     edge = Image.new("L", (shot.width * 2, shot.height * 2), 0)
     ImageDraw.Draw(edge).rounded_rectangle((0, 0, edge.width - 1, edge.height - 1), 160, fill=255)
     card.paste(shot, ((SIZE[0] - wide) // 2, 476), edge.resize(shot.size, Image.LANCZOS))
-    card.save(out / f"{n:02d}.png", optimize=True)
+    for size in (SIZE, MEDIUM):
+        (card if size == SIZE else card.resize(size, Image.LANCZOS)).save(out / f"{size[0]}x{size[1]}" / f"{n:02d}-{name}.png", optimize=True)
