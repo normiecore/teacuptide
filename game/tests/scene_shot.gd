@@ -117,7 +117,7 @@ static func ready_for(sim: Sim, s: Dictionary) -> void:
 		if d.has("choice"):
 			sim.state.choices[d.choice] = "x"
 		elif d.has("been"):
-			sim.state.places.get_or_add(d.been[0] if d.been is Array else d.been, {}).visits = 1
+			sim.state.places.get_or_add(d.been[0] if d.been is Array else d.been, {"refills_utc": 0.0, "spots": []}).visits = 1
 		elif d.has("met"):
 			sim.talk(d.met)
 		elif d.has("favour"):
