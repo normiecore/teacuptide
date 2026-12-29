@@ -391,7 +391,14 @@ func _fill(most: int) -> void:
 func _card(tab: String) -> void:
 	var picture := Image.create_empty(1106, 1330, false, Image.FORMAT_RGB8)
 	picture.fill(Color("2f8790"))
-	main.postcards.show_card(main.pictures.keep(picture, {"under": "Long Sand, 29 December 2026"}), Callable())
+	var p: Dictionary = main.pictures.keep(picture, {"under": "Long Sand, 29 December 2026"})
+	main.pictures.open_page()
+	var book: PicturesPage = main.crabs.book
+	book.show_one(p)
+	book.visible = false
+	main.postcards.show_card(p, func() -> void:  # As from the page of the picture.
+		book.visible = true
+		book.show_one(p))
 	var page: CardPage = main.postcards.page
 	page.show_tab("words")
 	page._write("The new kitchen is open!")
