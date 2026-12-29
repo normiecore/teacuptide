@@ -1,10 +1,10 @@
 class_name FruitTrees
 extends RefCounted
-## The fruit trees that are each one island's own, drawn as those in PlantModels: `g` is the tree, `f` is what can be
+## The fruit trees that are each one island's own, and the quince of the old orchard, drawn as those in PlantModels: `g` is the tree, `f` is what can be
 ## picked, `k` its size. Each has an outline of its own, so that it can be told from the others without its colour.
 
-const HEIGHT := {"mango": 1.95, "fig": 1.45, "lychee": 1.7, "starfruit": 1.6, "papaya": 2.05}
-const LEAF := {"mango": Color("7f9a4a"), "fig": Color("7fae62"), "lychee": Color("9a8a52"), "starfruit": Color("a3c86a"), "papaya": Color("93c25e")}
+const HEIGHT := {"mango": 1.95, "fig": 1.45, "lychee": 1.7, "starfruit": 1.6, "papaya": 2.05, "quince": 1.7}
+const LEAF := {"mango": Color("7f9a4a"), "fig": Color("7fae62"), "lychee": Color("9a8a52"), "starfruit": Color("a3c86a"), "papaya": Color("93c25e"), "quince": Color("8aab62")}
 
 
 static func has(id: String) -> bool:
@@ -124,3 +124,33 @@ static func _papaya(g: MeshKit, f: MeshKit, k: float) -> void:
 		var a := i * 2.4
 		var at := Vector3(cos(a) * 0.115, 1.40 - 0.052 * i, sin(a) * 0.115)
 		f.ball(at, Vector3(0.068, 0.105, 0.068), Color("f29a4a").lerp(Color("a9bd55"), 0.12 * (7 - i)), 9, 7)
+
+
+## Old wood that forks low and leans, a loose crown of round leaves in five clumps, and big lumpy yellow fruit out at the ends.
+static func _quince(g: MeshKit, f: MeshKit, k: float) -> void:
+	var bark := Color("7a6452")
+	var fork := Vector3(-0.07, 0.72, 0.03)
+	g.tube([Vector3.ZERO, Vector3(0.05, 0.36, 0) * k, fork * k], [0.11 * k, 0.082 * k, 0.07 * k], bark, 7, 5)
+	var clumps := []
+	for i in 5:
+		var a := i * TAU / 5.0 - 0.31  # None straight in front, where whoever waters it has their hat.
+		var at := Vector3(cos(a) * 0.36, 1.18 + 0.11 * (i % 2), sin(a) * 0.27) if i < 4 else Vector3(0.02, 1.48, 0.0)
+		g.tube([fork * k, fork.lerp(at, 0.55) * k + Vector3(0, 0.03, 0) * k, at * k], [0.05 * k, 0.034 * k, 0.018 * k], bark, 5, 3)
+		clumps.append(at)
+	g.sway = 0.02
+	for i in clumps.size():
+		var c := g.vary(Color("5d8a47"), 0.04).lightened(0.05 * (i % 2))
+		g.ball(clumps[i] * k, Vector3(0.20, 0.15, 0.20) * k, c.darkened(0.12), 8, 6, 0.12)
+		for j in 16:
+			var a := j * 2.4 + i
+			var up := 0.9 - 1.3 * j / 16.0
+			var ring := sqrt(1.0 - up * up)
+			var d := Vector3(cos(a) * ring, up, sin(a) * ring)
+			g.blade((clumps[i] + d * Vector3(0.17, 0.13, 0.17)) * k, Vector3(d.x, 0.10 + up * 0.4, d.z).normalized() * 0.13 * k, 0.052 * k, c, Color("b9cf84"), 0.1, 0.02)
+	f.sway = 0.02
+	for i in 7:
+		var a := i * TAU / 7.0 + 0.6
+		var at := Vector3(cos(a) * 0.45, 1.03 + 0.10 * (i % 3), sin(a) * 0.32)
+		var c := Color("f0cc4a").lerp(Color("cfc558"), 0.5 * float(i % 2))
+		f.ball(at, Vector3(0.076, 0.080, 0.074), c, 9, 7, 0.07)
+		f.ball(at + Vector3(0.006, 0.076, 0), Vector3(0.026, 0.026, 0.026), c.darkened(0.12), 6, 4)

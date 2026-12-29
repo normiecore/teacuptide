@@ -1,0 +1,105 @@
+{
+ "behind": "hill_terraces",
+ "origin": [0, -48],
+ "base": 26,
+ "layout": [
+  "ffffffffffffffff",
+  "edddddddddddddde",
+  "edddddddddddddde",
+  "edddddddddddddde",
+  "edddddddddddddde",
+  "edddddddccddddde",
+  "88888888bb888888",
+  "88888888aa888888",
+  "8888888899888888",
+  "8888888888888888",
+  "8888888856788888",
+  "4444444444444444",
+  "4444444444444444",
+  "4444444444444444",
+  "4444444444444444",
+  "3333333333333333"
+ ],
+ "place": {
+  "name": "Upper Washing",
+  "area": "beach",
+  "phase": "first",
+  "spots": {
+   "driftwood": 1,
+   "stone": 2,
+   "fibre": 1,
+   "seed": 0
+  },
+  "later": [
+   "fibre"
+  ]
+ },
+ "spots": {
+  "entry": [7, 15],
+  "pickups": [
+   [5, 14],
+   [10, 13],
+   [4, 9],
+   [13, 9],
+   [8, 4],
+   [4, 5]
+  ]
+ },
+ "patches": {},
+ "ways": [
+  [7, 15],
+  [7, 12],
+  [8, 11],
+  [11, 9],
+  [8, 9],
+  [8, 3],
+  [2, 5],
+  [13, 5],
+  [3, 9]
+ ],
+ "view": {
+  "yaw": -0.12,
+  "pitch": 0.42,
+  "distance": 18.5,
+  "fov": 48.0,
+  "lift": 1.7
+ },
+ "drift": "seeds",
+ "step": "step_stone",
+ "far": "the town on the hill",
+ "gauge": "Upper Washing",
+ "beds": {
+  "leaves": 0.35,
+  "birds_far": 0.5,
+  "insects_night": 0.5,
+  "insects_dusk": 0.4
+ },
+ "swells": {
+  "gust": 0.6
+ },
+ "limits": [0.36, 1.5, 0.16, 1.35, 12.0],
+ "music": "grass_shoulder",
+ "look": {
+  "sand": "d9cbb0",
+  "pale": "e8dcc4",
+  "damp": "a89a80",
+  "wet": "6a6048",
+  "turf": [
+   "d3c3a4",
+   "cbb999",
+   "c4b08e"
+  ],
+  "patch": "a9b36e",
+  "worn": "e8dabd",
+  "rim": "efe4cb",
+  "drip": "8a7658",
+  "earth": [
+   "c2b196",
+   "94866f",
+   "d6c8ac"
+  ],
+  "hard": 0.4,
+  "lies": 10.4,
+  "each": 1.7
+ }
+}

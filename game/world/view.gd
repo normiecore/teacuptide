@@ -4,7 +4,7 @@ extends Camera3D
 ## tilt, zoom and slide it from there. All movement is eased.
 
 ## `yaw` is measured from the way the crab (or the landing) faces. `lift` aims above the middle, to let more sky in.
-const SHOTS := {
+static var SHOTS := Places.with("view", {
 	"home": {"yaw": -0.42, "pitch": 0.50, "distance": 23.0, "fov": 45.0, "lift": 0.2},
 	"room_hut": {"yaw": -0.66, "pitch": 0.60, "distance": 19.6, "fov": 38.0, "lift": 0.0},
 	"room_cottage": {"yaw": -0.60, "pitch": 0.62, "distance": 26.0, "fov": 38.0, "lift": 0.0},
@@ -33,9 +33,9 @@ const SHOTS := {
 	"cliff": {"yaw": 0.80, "pitch": 0.34, "distance": 17.0, "fov": 48.0, "lift": 2.0},
 	"cave": {"yaw": -0.12, "pitch": 0.24, "distance": 13.0, "fov": 50.0, "lift": 1.2},
 	"vista": {"yaw": 3.0, "pitch": 0.20, "distance": 9.0, "fov": 60.0, "lift": 1.9},
-}
+})
 ## How far each scene lets the player go: nearest and furthest zoom, lowest and highest angle, and how far to slide.
-const LIMITS := {
+static var LIMITS := Places.with("limits", {
 	"home": [0.34, 1.7, 0.16, 1.35, 8.0],
 	"home_grown": [0.34, 2.3, 0.16, 1.35, 15.0],  # Of a crab whose shell has grown (core/grown.gd).
 	"room_hut": [0.36, 1.25, 0.20, 1.35, 3.0],
@@ -61,7 +61,7 @@ const LIMITS := {
 	"cliff": [0.36, 1.6, 0.16, 1.35, 12.0],
 	"cave": [0.40, 1.3, 0.12, 1.35, 6.0],
 	"vista": [0.6, 1.5, 0.05, 1.2, 4.0],
-}
+})
 
 const PARTS := ["yaw", "pitch", "distance", "fov", "lift"]
 const STEEPEST := 1.3  ## As far down as it looks to see over something.

@@ -12,7 +12,7 @@ const COLUMNS := 6
 const SMALLEST := 150.0  ## The least a large picture may shrink to.
 const FORMS := [["little", "Little"], ["grown", "Grown"], ["grand_smooth", "Grand,\nsmooth"], ["grand_ridged", "Grand,\nridged"]]
 const MONTHS := ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-const FAR := {"green_pool": "the Green Pool", "dunes": "the dunes", "middle": "the hollow in the hills", "burrows": "the burrows", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold", "sea": "out at sea", "deep": "the deep water", "friend": "a friend's beach"}
+static var FAR := Places.with("far", {"green_pool": "the Green Pool", "dunes": "the dunes", "middle": "the hollow in the hills", "burrows": "the burrows", "grass_shoulder": "the grassy headland", "sounding_caves": "the sea caves", "iceberg": "somewhere very cold", "sea": "out at sea", "deep": "the deep water", "friend": "a friend's beach"})
 
 var play: CrabPlay
 var _look: Look

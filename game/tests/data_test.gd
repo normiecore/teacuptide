@@ -264,7 +264,7 @@ func test_people_and_choices() -> void:
 		var them: Dictionary = read("folk").people.get(id, {})
 		check(not them.is_empty(), "%s has something to say" % id)
 		if them.get("at", "") != "":
-			check(Shore.SPOTS[them.at].has(id) or Shore.SPOTS.get(Shore.OUTER.get(them.at, ""), {}).has(id), "%s stands somewhere" % id)
+			check(Shore.SPOTS[them.at].has(id) or Shore.SPOTS.get(Shore.OUTER.get(them.at, ""), {}).has(id) or them.at == "hill_town", "%s stands somewhere" % id)  # In the town they stand by a house: world/hill.gd, and hill_test.gd walks up to them.
 		check(id in FolkModels.ALL, "%s has a face" % id)
 	for id: String in content.choices:
 		var choice: Dictionary = content.choices[id]
@@ -383,8 +383,9 @@ func test_cards() -> void:
 		check(NameCard.SKIN.has(id) and Animal.exists(NameCard.SKIN[id]) or id == "crablets", "%s has a picture for its card" % id)
 		for want: Dictionary in content.creatures[id].needs:
 			check(want.has("plant") or words.cards.wants.has(want.tag), "there are words for the %s that %s wants" % [want.get("tag"), id])
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for id: String in words.cards.hints:
-		check(content.plants.has(id), "the hint for %s belongs to nothing" % id)
+		check(all.plants.has(id), "the hint for %s belongs to nothing" % id)
 	for id: String in words.cards.animals:
 		check(content.creatures.has(id), "the card of %s belongs to nothing" % id)
 
@@ -394,7 +395,7 @@ func test_cards() -> void:
 
 ## Words and shapes that belong to nothing any more.
 func test_nothing_left_over() -> void:
-	var groups := {"plants": content.plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": Content.new("res://data/content.json", "release").places}
+	var groups := {"plants": Content.new("res://data/content.json", "release").plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": Content.new("res://data/content.json", "release").places}
 	for group: String in groups:
 		for id: String in words[group]:
 			check(groups[group].has(id), "the words %s.%s belong to nothing" % [group, id])

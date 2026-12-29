@@ -2,6 +2,13 @@ extends "res://tests/faults.gd"
 ## Where the animals with a name are, and what their days are like: Norris at the Sounding Caves at each time of day.
 ## His words here are made up, so that the real ones can change.
 ## scripts/test.py whereabouts
+## Also run with: HALF=2
+
+
+## All of it together came close to the longest a test may take on GitHub.
+func second_half() -> Array:
+	return ["a_touch_talks_to_him", "there_is_only_one_of_him", "a_stranger_is_still_a_penguin", "he_sees_wren_home",
+		"he_shows_how_he_is", "his_story_can_be_heard", "he_can_have_a_hat"]
 
 
 const BESIDE_WREN := preload("res://world/neighbours/norris.gd").BESIDE_WREN
