@@ -278,6 +278,7 @@ func go_ashore() -> void:
 	if not (in_view(at) and touches_beach(at)):  # Its middle is behind something all the way round. Any sand will do.
 		at = await find_beach(at)
 	await let_pass()
+	await until(func() -> bool: return main.time() - main._turned_at > main.TURNING, "a touch counts as one, and not as more turning")
 	var hidden := hides_beach(at)
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.

@@ -15,6 +15,8 @@ const CAMERA := 50.0  ## Of the round button that takes a picture without stoppi
 const SEEN_FOR := 1.5  ## Seconds that picture lies over the button.
 const NONE := -99
 
+static var unasked := true  ## A test that must not be interrupted keeps what would come by itself away.
+
 var game: Node
 var all: Array[Pastime] = []
 var now: Pastime

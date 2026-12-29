@@ -283,6 +283,7 @@ func case_what_is_asked_for_wins_the_touch() -> void:
 
 
 func _wool_is_due(s: Dictionary) -> void:
+	Pastimes.unasked = true
 	s.visit.number = 2
 	s.unfold = {"walks": 0, "last_utc": null, "known": {"knitting": {"t": GameClock.time()}}}
 
@@ -298,6 +299,7 @@ func case_the_wool_comes_to_somebody_who_never_rests() -> void:
 	check(Calm.of(sim).brought.count(Fleece.BASKET) == 1 and Fleece.BASKET not in main.pastimes.bring(), "once and never again")
 	await until(func() -> bool: return "basket of wool" in main.hud.toast_text(), "and Nipper says what it is", 30.0)
 	await picture("wool")
+	Pastimes.unasked = false
 
 
 ## With no free ground it said nothing and brought nothing.
@@ -316,3 +318,4 @@ func case_a_full_garden_keeps_no_wool_away() -> void:
 	check(not _wool_at_home() and "wool" in ids(), "and Nipper has it in mind: %s" % [ids()])
 	await wait(3.0)
 	check(sim.stored_count(Fleece.BASKET) == 1, "one is enough")
+	Pastimes.unasked = false
