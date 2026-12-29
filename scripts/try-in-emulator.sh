@@ -24,7 +24,21 @@ printf 'hw.ramSize=4096\nhw.keyboard=no\nhw.lcd.width=720\nhw.lcd.height=1600\nh
 
 emulator -avd teacup -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on > "$work/emulator.log" 2>&1 &
 phone=$!
-tidy() { adb emu kill > /dev/null 2>&1 || true; kill $phone 2> /dev/null || true; rm -rf "$ANDROID_AVD_HOME"; }
+# The pictures, small, as words in the log: a cloud session can read that and can't fetch what a run keeps.
+pictures() {
+  python3 - "$work" <<'PY' || true
+import base64, io, sys
+from pathlib import Path
+from PIL import Image
+for path in sorted(Path(sys.argv[1]).glob("*.png")):
+    small = Image.open(path).convert("RGB")
+    small.thumbnail((400, 640))
+    out = io.BytesIO()
+    small.save(out, "JPEG", quality=70)
+    print(f"PICTURE {path.stem} {base64.b64encode(out.getvalue()).decode()}")
+PY
+}
+tidy() { pictures; adb emu kill > /dev/null 2>&1 || true; kill $phone 2> /dev/null || true; rm -rf "$ANDROID_AVD_HOME"; }
 trap tidy EXIT
 booted=no
 for _ in $(seq 150); do

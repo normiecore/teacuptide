@@ -115,6 +115,7 @@ if [ -n "${BUNDLE:-}" ]; then kind=aab; fi
 apk="$out/teacup-tide.$kind"
 "$godot" --headless --path game --export-release Android "$apk" > "$out/export.log" 2>&1 || { tail -60 "$out/export.log"; exit 1; }
 # Godot can report an export problem and still exit with success.
-if grep -E '^(.\[[0-9;]*m)*(SCRIPT )?ERROR:' "$out/export.log"; then echo "Godot reported export errors" >&2; exit 1; fi
+# The one line that is left out comes from Godot closing after its work, where there is an Android SDK.
+if grep -E '^(.\[[0-9;]*m)*(SCRIPT )?ERROR:' "$out/export.log" | grep -v 'getting setting "export/android/shutdown_adb_on_exit"'; then echo "Godot reported export errors" >&2; exit 1; fi
 [ -s "$apk" ] || { echo "No app was made" >&2; tail -60 "$out/export.log"; exit 1; }
 echo "Made ${apk#"$root"/}, $(du -m "$apk" | cut -f1) MB"
