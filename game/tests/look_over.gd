@@ -348,6 +348,10 @@ var PAGES := {
 		main.walker.stop()
 		craft._to_bench(int(_bench().uid), "glasshouse")
 		craft.making.made.emit(),
+	"bench_all": func() -> void:
+		main.sim.state.bag.gifts.pigface = 5
+		main.walker.stop()
+		main.furniture.sets.craft._to_bench(int(_bench().uid)),
 	"bench_flowers": func() -> void:
 		main.sim.state.unfold.known.flowers = main.clock.now()
 		main.sim.state.bag.gifts.pigface = 5

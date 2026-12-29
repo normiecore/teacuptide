@@ -120,11 +120,11 @@ func quiet_down(who: String) -> void:
 ## Ann puts the bench away with Ben at it.
 func called_away() -> void:
 	away("ben")._use(away("ben").sim.by_uid(int(bench.uid)))
-	await until(func() -> bool: return craft("ben").making != null, "Ben is at the bench again")
+	await until(func() -> bool: return craft("ben").picking != null, "Ben is at the bench again")
 	phones.ann.sim.state.home.items.erase(phones.ann.sim.by_uid(int(bench.uid)))
 	phones.ann.sim.dirty = true
 	phones.ann.main.home.refresh()
-	await until(func() -> bool: return craft("ben").making == null and not lent("ben").on(), "it goes, and he isn't left at it")
+	await until(func() -> bool: return craft("ben").picking == null and not lent("ben").on(), "it goes, and he isn't left at it")
 	await until(func() -> bool: return phones.ben.main.person.visible and phones.ben.main.mode == phones.ben.main.Mode.VISITING, "he stands in the garden")
 
 

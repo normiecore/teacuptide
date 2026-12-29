@@ -161,7 +161,6 @@ func begin(uid: int, pot := {}, returns := false) -> void:
 	if pot.is_empty():
 		_choose()
 	else:
-		page.swaps = false
 		_take(pot)
 
 

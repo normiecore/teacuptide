@@ -30,7 +30,7 @@
  "line": "Take Ines's ear trumpet back", "carry": "An ear trumpet, mended",
  "take": ["I put that down in volume five, to turn a page. I've been leaning ever since.", "Say something into it. ...No, that's perfect. That's far too loud."],
  "later": "It's quite clear what they're saying now. I still don't agree with it.", "gives": {"seed": "paper_daisy"},
- "parts": [{"part": "split", "name": "Seam", "of": {"copper": 1, "wax": 1, "shells": 1}}]},
+ "parts": [{"part": "split", "name": "Seam", "says": "Close the seam with", "of": {"copper": 1, "wax": 1, "shells": 1}}]},
 {"id": "clockwork_crab", "kind": "special", "name": "Wind-up crab",
  "crusted": "It's about as big as a crab. It's about the shape of a crab. I'm saying nothing.", "clean": "A crab made of tin! It has a hole in its back where a key goes, and seven legs.",
  "parts": [{"part": "key", "name": "Key", "of": {"copper": 1, "shells": 1, "driftwood": 1}}, {"part": "leg", "name": "Leg", "of": {"copper": 1, "reeds": 1, "driftwood": 1}}]},
