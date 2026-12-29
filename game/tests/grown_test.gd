@@ -190,7 +190,7 @@ func standing(at: Dictionary) -> Array:
 
 func what_needs_this_build() -> void:
 	var it := fresh()
-	it.state.home.terraces = Content.TERRACE_RECTS.keys()
+	it.state.home.terraces = Shell.FIRST.keys()
 	var before := SaveFile.version_of(it.state)
 	check(before < 6, "ground that is only there needs nothing of an older build")
 	for id: String in Grown.GROUND:
@@ -209,13 +209,13 @@ func what_needs_this_build() -> void:
 
 func more_house() -> void:
 	check(Grown.houses(["terrace_1", "terrace_2", "terrace_3"]) == House.MOST, "as much house as before on a crab as before")
-	check(Grown.houses(Content.TERRACE_RECTS.keys()) > House.MOST, "and more on more ground")
+	check(Grown.houses(Shell.FIRST.keys()) > House.MOST, "and more on more ground")
 
 
 ## At every landing, and all along the way between them, both ways round.
 func clears_the_beaches() -> void:
 	var order: Array = Island.ORDER
-	for stage in 3:
+	for stage in 4:
 		var under: PackedVector3Array = RoomRound.outline(stage)
 		for i in order.size():
 			for by: int in [1, -1]:
@@ -245,7 +245,7 @@ func keeps_its_way() -> void:
 	var was: Dictionary = c.duplicate(true)
 	check(not sim.is_walking() and main._wide_shell() == 0, "it stands, small as it is")
 	c.merge({"state": "walking", "next_place": Island.ORDER[posmod(Island.ORDER.find(c.place) - 1, Island.ORDER.size())], "walk_started_utc": main.clock.now()}, true)
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	check(main._wide_shell() == 0, "on the way it goes on as it set out")
 	c.clear()
 	c.merge(was)
@@ -315,7 +315,7 @@ func by_touch() -> void:
 	way.go.call()
 	check(main.showing.is_on() and main.showing.last().distance_to(middle) < 0.1, "which is where it goes")
 	main.showing.end()
-	check(main.stories.step_at().z > Home.at(Vector2i(1, -10), "terrace_3").z - 0.3, "the old doorstep isn't inside its bank")
+	check(main.stories.step_at().z > Home.at(Vector2i(1, -10)).z - 0.3, "the old doorstep isn't inside its bank")
 	await until(func() -> bool: return main.arrange._out >= 1.0 or not main.arrange._away.is_empty(), "one button lies beside it")
 	check(main.arrange._away.get("kind") == "give", "to lay it")
 	main.arrange._bring_out()
@@ -335,7 +335,7 @@ func by_touch() -> void:
 
 ## Up, down and along to every new terrace, from the front of the garden, and something can stand there.
 func reached() -> void:
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	sim.state.home.items = []
 	sim.state.home.plants = []
 	main._build_home()

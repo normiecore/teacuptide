@@ -141,6 +141,8 @@ static func is_home(sim: Sim, who: String) -> bool:
 static func usual_place(sim: Sim, who: String) -> String:
 	if who == "nell":
 		return Cove.nell_place(sim)
+	if who == "bartle" and FerryHouse.meets(sim):
+		return "river_mouth"
 	if is_aboard(sim, who) or caller(sim) == who:
 		return ""
 	return "washing_cove" if is_home(sim, who) else about(who).get("at", "")
@@ -347,6 +349,9 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 			_say(sim, what.id)
 			if what.kind == "line" and what.has("say"):
 				SeaFinds.heard(sim, who, what.say[0])
+				for line: Variant in _data.lines.get(who, []):
+					if line is Dictionary and _name(who, line) == what.id:
+						Inklings.heard(sim, line)
 	return {}
 
 

@@ -247,7 +247,7 @@ func renew(state: Dictionary) -> void:
 func _show_change(had: Array, animals: bool) -> void:
 	if home == null:
 		return
-	for id: String in sim.state.home.terraces:
+	for id: String in sim.state.home.terraces if home.is_on_its_shell() else []:
 		if id not in had and sim.content.terraces.has(id):
 			home.open_terrace(id)
 	home.refresh()

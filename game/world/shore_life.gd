@@ -181,10 +181,15 @@ func show_life(sim: Sim) -> void:
 		_add_animal("hawk_moths", moths)
 		var lit: String = sim.state.choices.get("c_lamp", "")
 		if not Shore.bartle_is_visiting(sim) and Folk.usual_place(sim, "bartle") == shore.place:
+			var at_door := FerryHouse.meets(sim)
+			if at_door:
+				shore.moved.bartle = FerryHouse.DOOR
+			elif shore.moved.get("bartle") == FerryHouse.DOOR:
+				shore.moved.erase("bartle")
 			var bartle := FolkModels.make(shore._look, "bartle")
 			shore.add_child(bartle)
 			bartle.position = shore.at(shore.spot("bartle"))
-			bartle.rotation.y = 0.5
+			bartle.rotation.y = -1.1 if at_door else 0.5
 			shore.people.bartle = bartle
 		if Folk.usual_place(sim, "olive") == Shore.INLAND[shore.place]:  # She stands by the pool, on this beach's grid.
 			var olive := FolkModels.make(shore._look, "olive")

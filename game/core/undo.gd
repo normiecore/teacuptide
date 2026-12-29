@@ -101,6 +101,22 @@ func things_back(sim: Sim, now: float, emptied := Callable()) -> bool:
 	return false
 
 
+## Whether the last step raised or lowered ground, or painted the shell (play/shell_tools.gd).
+func is_of_shell(sim: Sim) -> bool:
+	return can(sim) and _steps[-1].has("shell")
+
+
+## Takes that one back. False if the shell isn't as it left it, and then the ones before it are forgotten too.
+func shell_back(sim: Sim) -> bool:
+	var step: Dictionary = _steps.pop_back()
+	if sim.state.shell.hash() != step.shell_now.hash():
+		_steps.clear()
+		return false
+	sim.state.shell = step.shell.duplicate(true)
+	sim.dirty = true
+	return true
+
+
 func can(sim: Sim) -> bool:
 	_belongs(sim)
 	return not _steps.is_empty()

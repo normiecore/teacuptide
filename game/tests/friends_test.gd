@@ -1006,8 +1006,8 @@ func test_on_its_way() -> void:
 func test_fullest_home() -> void:
 	var tiles := 0
 	var state := old_home()
-	state.home.merge({"terraces": Content.TERRACE_RECTS.keys(), "items": [], "plants": []}, true)
-	for r: Rect2i in Content.TERRACE_RECTS.values():
+	state.home.merge({"terraces": Shell.FIRST.keys(), "items": [], "plants": []}, true)
+	for r: Rect2i in Shell.FIRST.keys().map(func(id: String) -> Rect2i: return Content.TERRACE_RECTS[id]):
 		for i in r.get_area():
 			var tile := [r.position.x + i % r.size.x, r.position.y + i / r.size.x]
 			tiles += 1

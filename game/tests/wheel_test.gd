@@ -157,7 +157,7 @@ func by_hand() -> void:
 
 ## However high the ground between, and with a house in the way: no rope runs through anything, and each has its buckets.
 func over_everything() -> void:
-	sim.state.home.terraces = Content.TERRACE_RECTS.keys()
+	sim.state.home.terraces = Shell.FIRST.keys()
 	sim.state.home.items = []
 	sim.state.home.plants = []
 	put("water_wheel", Vector2i(2, 3)).built = 4

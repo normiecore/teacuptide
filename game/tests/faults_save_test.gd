@@ -419,7 +419,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "sleep", "ledge", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -441,6 +441,8 @@ func _lived_in() -> Dictionary:
 	rules.resume(Homes.full(sim.content), now)
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
+	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}}
+	h.home.terraces = Shell.SECOND.keys()
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
@@ -576,7 +578,7 @@ func _lived_in() -> Dictionary:
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
 		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],
 		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0], "found": ["wave", "heron", "crab_tree", "fox_boat"], "on": "crab_tree", "on_n": 2, "stop": "long_sand 3", "told": true,
-			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
+			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "boathouse": {"told": 3.0, "bench": {"id": "bench", "from_place": "river_mouth", "skin": null}, "bench_at": 2}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]
@@ -692,6 +694,8 @@ func _ask_all(s: Sim, now: float) -> void:
 	Plates.here(s)
 	Plates.waiting(s)
 	Plates.lay_next(s)
+	FerryHouse.is_lit(s)
+	FerryHouse.after(FerryHouse.place(s), true)
 	var knitted := Calm.part(s, "knitting")
 	for piece: Dictionary in Scarves.all(knitted) + [Scarves.worn(knitted)]:
 		Scarves.left(piece)
@@ -798,7 +802,7 @@ func case_a_damaged_table_hides_nothing() -> void:
 
 
 ## What friends get of a home, because it can be seen at a visit. Anything new has to be named here and in Friends.for_friends.
-const FRIENDS_GET := ["save_version", "last_seen_utc", "crab", "home", "creatures", "kin", "folk", "wardrobe", "cups_utc", "visit", "favours", "choices", "secrets", "places"]
+const FRIENDS_GET := ["save_version", "last_seen_utc", "crab", "shell", "home", "creatures", "kin", "folk", "wardrobe", "cups_utc", "visit", "favours", "choices", "secrets", "places"]
 
 
 ## Friends get what they can see, and it is the same home as if they had got all of it.

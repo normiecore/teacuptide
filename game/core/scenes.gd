@@ -115,3 +115,11 @@ static func extra(place: String, id: String) -> Dictionary:
 ## home. What it asks not to have happened yet doesn't matter, since that only says it is an early one.
 static func tells_nothing(sim: Sim, s: Dictionary) -> bool:
 	return Deeds.met(sim, s.get("after", []).filter(func(want: Dictionary) -> bool: return not want.has("not")))
+
+
+## One of the things a scene leaves lying about, or {}.
+static func thing(place: String, id: String) -> Dictionary:
+	for t: Dictionary in data.things.get(place, []):
+		if t.id == id:
+			return t
+	return {}
