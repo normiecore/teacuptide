@@ -399,6 +399,7 @@ func refresh(drying := false) -> void:
 			_batch.disturb(uid)
 			things[uid].queue_free()
 			things.erase(uid)
+			falling.erase(uid)
 			_batch.held.erase(uid)
 			_shown.erase(uid)
 			_rests.erase(uid)
@@ -538,6 +539,7 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 	var uid := int(thing.uid)
 	if things.has(uid):
 		things[uid].queue_free()
+		falling.erase(uid)  # Its way down ends with it, and nothing else would say that it has landed.
 	var node := Node3D.new()
 	add_child(node)
 	node.visible = not things.has(uid) or things[uid].visible  # What waits out of the picture still does.

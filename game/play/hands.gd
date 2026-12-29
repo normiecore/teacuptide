@@ -445,7 +445,7 @@ func _places_for(job: Dictionary) -> Array:
 ## The tiles where something stands that would change places with what is in the hand, and what that is: {tile: uid}.
 func _swaps_for(job: Dictionary, crew: Array, free: Array) -> Dictionary:
 	var out := {}
-	if job.how != "move" or crew.size() > 1:
+	if job.get("how") != "move" or crew.size() > 1:
 		return out
 	var way: Dictionary = {} if job.plant else job.way
 	for other: Dictionary in game.sim.state.home.plants if job.plant else game.sim.state.home.items:

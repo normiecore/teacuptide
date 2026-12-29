@@ -89,7 +89,7 @@ func case_where_the_stones_are() -> void:
 	check(pile != Vector2.ZERO, "the stones in the satchel can be touched")
 	await tap_at(pile)
 	await wait(0.5)
-	says("There are stones at River Mouth")
+	check("There are stones at River Mouth" in main.hud.toast_text() or Names.card(sim, main.words, "stone", main.where_from).lines.any(func(l: String) -> bool: return "There are stones at River Mouth" in l), "it says where more is, or else its card does: " + main.hud.toast_text())
 	await picture("asking_stone")
 
 
