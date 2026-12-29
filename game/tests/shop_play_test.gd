@@ -13,9 +13,11 @@ func play() -> void:
 	sim.state.neighbours.doris = Named.NEW.duplicate(true)
 	sim.state.neighbours.doris.told = {"met": now - 9e5, "wants": now - 8e5, "digs": now - 7e5}
 	sim.state.neighbours.doris.did = {"dug": [now, now, now]}
+	if wants("home"):
+		await home()
 	Shop.went_ashore(sim)
 	await stand_on("grass_shoulder")
-	for step: String in ["sign", "room", "swaps", "stone", "too_little", "walls", "home"]:
+	for step: String in ["sign", "room", "swaps", "stone", "too_little", "walls"]:
 		if not wants(step) and step != "room":
 			continue
 		var before := failures.size()
@@ -140,6 +142,35 @@ func walls() -> void:
 	check(main.shore.can_walk(Vector2i(10, 9 - 16)) and not main.shore._cut_off.has(Vector2i(10, 9 - 16)), "nothing stands in the way of the inner door: %s %s" % [main.shore.can_walk(Vector2i(10, 9 - 16)), main.shore._cut_off.has(Vector2i(10, 9 - 16))])
 
 
+## Each of them does something in the garden, at a touch.
 func home() -> void:
-	pass
+	sim.state.home.items = []
+	main.home.refresh()
+	for id: String in ["hoop_chair", "frilled_lamp", "painted_drawers", "oval_mirror", "letter_desk"]:
+		var stands := false
+		for i in 36:
+			if not stands and sim.can_place(id, Vector2i(i % 6, 1 + i / 6), 0):
+				put(id, Vector2i(i % 6, 1 + i / 6))
+				stands = true
+		check(stands, id + " stands in the garden")
+	await wait(1.0)
+	main.hud.hush()
+	await picture("home")
+	main.uses.touch(thing("hoop_chair"), Vector2(195, 400))
+	await until(func() -> bool: return main.person.action == "sit", "somebody sits down in the chair")
+	var lit: bool = sim.is_on(thing("frilled_lamp"))
+	main.uses.touch(thing("frilled_lamp"), Vector2(195, 400))
+	await until(func() -> bool: return sim.is_on(thing("frilled_lamp")) != lit, "the lamp goes on and off")
+	for id: String in ["painted_drawers", "oval_mirror"]:
+		main.uses.touch(thing(id), Vector2(195, 400))
+		await until(func() -> bool: return main.hud.cloth.open, "the clothes come out at the " + id)
+		await wait(1.0)
+		await tap_at(Vector2(195, 250))
+		await until(func() -> bool: return not main.hud.cloth.open, "and go back")
+		await wait(0.6)
+	main.uses.touch(thing("letter_desk"), Vector2(195, 400))
+	await until(func() -> bool: return main.hud.toast_text() == main.content.said.dug.no_letters, "no letters in the desk yet: " + main.hud.toast_text())
 
+
+func thing(id: String) -> Dictionary:
+	return sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == id)[0]
