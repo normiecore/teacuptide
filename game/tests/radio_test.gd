@@ -259,10 +259,15 @@ func leaving() -> void:
 
 func he_reads() -> void:
 	out("ben", false)
+	var told := [false]  # He may say it, and be done, before both lines are there.
+	var listen := func() -> void:
+		told[0] = told[0] or phones.ben.main.nipper._queue.any(func(q: String) -> bool: return "left you a line" in q) or "left you a line" in toast("ben")
+	process_frame.connect(listen)
 	await round_of("ben")
 	await until(func() -> bool: return radio("ben").unread(pal("ben")).size() == 2, "Ben's radio has two lines", 60.0)
 	check(radio("ben").is_lit(), "its light is on")
-	await until(func() -> bool: return phones.ben.main.nipper._queue.any(func(q: String) -> bool: return "left you a line" in q) or "left you a line" in toast("ben"), "Nipper has it for him")
+	await until(func() -> bool: return told[0], "Nipper has it for him")
+	process_frame.disconnect(listen)
 	await quiet("ben")
 	var light: Node3D = phones.ben.main.home.things.values().filter(func(n: Node) -> bool: return n.find_child("light", true, false) != null and n.has_node("light"))[0].get_node("light")
 	await until(func() -> bool: return light.visible, "and sees it")
