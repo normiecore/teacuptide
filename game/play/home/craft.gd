@@ -191,7 +191,7 @@ func _begin(uid: int) -> void:
 	potting.knows = func(id: String) -> bool: return Glazes.knows(game.sim, id)
 	potting.around = _round_the_clay
 	potting.ways = [Firing.TWO, Firing.DRAW, Firing.WAX].filter(func(way: String) -> bool: return Firing.knows(game.sim, way))
-	potting.steps = Firing.ahead(game.sim) if potting.lumps > 0 and not lent else []
+	potting.steps = Firing.ahead(game.sim, Firing.LADDER.size()) if potting.lumps > 0 and not lent else []
 	potting.spun.connect(func(by: float) -> void: _spun += by * 0.012)
 	potting.place = func(y: float) -> Vector2: return game.view.unproject_position(node_of(_pot).to_global(Models.HEAD + Vector3(0, y, 0)))
 	potting.changed.connect(_changed)
@@ -208,8 +208,10 @@ func _begin(uid: int) -> void:
 	if wanted != "" and not lent:
 		potting.make(wanted)
 		_says_what()
-	elif not game.sim.seen("potted"):
-		potting.help = line("shape")
+	else:
+		potting.picking = potting.could.size() > 1 and potting.is_bare()
+		if not game.sim.seen("potted"):
+			potting.help = line("shape")
 	_paint_wares()
 	game.hud.hush()
 	game.hud.framing = true
@@ -254,13 +256,12 @@ func _paint_wares() -> void:
 	var ids := [Wares.PLAIN]
 	for kind: Dictionary in page.kinds:
 		if kind.id.begins_with(Potting.FIRE):
-			var fire: String = Firing.FIRES[kind.id.trim_prefix(Potting.FIRE)]
-			if not game.hud.thumbs.has(fire):
-				await Thumbs.add(game.hud.thumbs, game.look, game, fire, Thumbs.thing_job(game.content, fire), null)
-				if not is_instance_valid(page):
-					return
 			continue
 		ids.append_array(kind.get("wares", []).map(func(w: Dictionary) -> String: return w.id))
+	for what: String in page.shapes_shown():
+		if not is_instance_valid(page):
+			return
+		await Thumbs.add_shape(game.hud.thumbs, game.look, game, what)
 	for id: String in ids:
 		if not is_instance_valid(page):
 			return
@@ -268,7 +269,7 @@ func _paint_wares() -> void:
 
 
 func _says_what() -> void:
-	potting.help = line("for_" + potting.makes)
+	potting.help = line("for_" + potting.makes) if game.sim.seen("potted") or potting.makes != "pot" else line("shape")
 	_redraw = true
 	_see_clay()
 

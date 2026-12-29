@@ -4,7 +4,7 @@ extends "res://tests/home_base.gd"
 
 
 func play() -> void:
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "makes", "kinds", "vase", "easel", "loom", "large"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["bench", "wheel", "makes", "locked", "kinds", "vase", "easel", "loom", "large"]:
 		await call(part)
 
 
@@ -54,15 +54,18 @@ func clay_at(y: float, side := 0.0) -> Vector2:
 
 ## Where a kind of pottery is on the screen, once its row is slid to it.
 func kind_at(id: String) -> Vector2:
-	var i := page()._kind_at(id)
-	page()._along = clampf(page()._along, (i + 1.0) * Potting.PICK - page().picks_box().size.x, i * Potting.PICK)
-	return page().pick_middle(i)
+	page().bring(page()._kind_at(id))
+	return page().pick_middle(page()._kind_at(id))
 
 
-## Where a shape is, slid into sight if there are more than fit.
-func shape_at(i: int) -> Vector2:
-	page()._shelf = clampf(page()._shelf, minf(Potting.MAKE * (i - 1), page()._farthest_make()), Potting.MAKE * i) if page()._is_long() else 0.0
-	return page().make_box(i).get_center()
+## Goes to the shapes, if they aren't up, and touches one.
+func pick_shape(i: int) -> void:
+	if not page().picking:
+		await tap_at(page().back_box().get_center())
+		check(page().picking, "Back leads to the shapes")
+		await wait(0.2)
+	await tap_at(page().make_box(i).get_center())
+	check(not page().picking, "a touch on a shape opens the tray for it")
 
 
 func ware_at(id: String) -> Vector2:
@@ -159,20 +162,20 @@ func makes() -> void:
 	await sit_at_wheel()
 	check(page().could.size() == 4, "there is a choice")
 	var lump: Array = page().clay().rings
-	await tap_at(shape_at(0))
+	await pick_shape(0)
 	await wait(0.8)
 	check(str(page().rings) != str(lump), "a touch on a pot makes a pot of the lump")
 	await picture("a_pot")
 	await drag(clay_at(0.9, 0.8), clay_at(0.9, 0.8) - Vector2(0, 70))
 	var pot: Array = page().clay().rings
-	await tap_at(shape_at(1))
+	await pick_shape(1)
 	await wait(0.2)
 	var halfway := Pottery.height(page().rings)
 	await wait(0.6)
 	var bowl: Array = page().clay().rings
 	check(page().makes == "bowl" and Pottery.height(bowl) < Pottery.height(pot) - 0.08 and halfway > Pottery.height(bowl), "the pot is drawn down into a bowl (%.3f, %.3f, %.3f)" % [Pottery.height(pot), halfway, Pottery.height(bowl)])
 	await picture("a_bowl")
-	await tap_at(shape_at(3))
+	await pick_shape(3)
 	await wait(0.8)
 	check(str(page().clay().rings) != str(bowl), "a nest is another shape again")
 	await picture("a_nest")
@@ -182,7 +185,7 @@ func makes() -> void:
 	await reload_craft()
 	await sit_at_wheel()
 	check(page().makes == "nest", "it is still a nest after closing the game, not a %s" % page().makes)
-	await tap_at(shape_at(0))
+	await pick_shape(0)
 	await wait(0.8)
 	check(Pottery.alike(page().clay().rings, pot), "and the pot is as it was left")
 	await tap_at(page().keep_box().get_center())
@@ -191,6 +194,48 @@ func makes() -> void:
 	await back_to_normal("after keeping it")
 	sim.state.kin.mine = []
 	sim.state.bag.stored_items = []
+	await clear()
+
+
+## What can't be made yet lies among the shapes with a padlock, and a touch says what opens it.
+func locked() -> void:
+	sim.state.bag.materials.stone = 9
+	put("potters_wheel", Vector2i(2, 2))
+	sim.state.pottery.lumps = 3
+	await sit_at_wheel()
+	check(page().picking and page().shapes_shown() == ["pot", "bowl", "plate", "cup", "tiles"], "the shapes come first, with the next two among them: %s" % [page().shapes_shown()])
+	var lump: Dictionary = page().clay()
+	await tap_at(page().make_box(3).get_center())
+	check(page().picking and "17 more" in page().help and page().makes == "pot" and str(page().clay()) == str(lump), "a cup says how much clay it takes to learn: %s" % page().help)
+	check(page().tray_top() > 660.0, "one row of shapes leaves the wheel in view")
+	await tap_at(Vector2(195, page().tray_top() - 60.0))
+	check(page() != null, "nothing of the other tray answers over this one")
+	await pick_shape(1)
+	await wait(0.8)
+	var top := page().tray_top()
+	check(top > 640.0, "nor is the second tray high: %s" % top)
+	page().bring(page().kinds.size())
+	await tap_at(page().pick_middle(page().kinds.size()))
+	check("5 more" in page().help and page().ware == "" and page().shown == "japan", "mixing says the same, and nothing else happens: %s" % page().help)
+	page().lumps = 7
+	page()._say_when(Firing.MIX)
+	check("1 more lump of" in page().help, "one lump is one: %s" % page().help)
+	await tap_at(kind_at("japan"))
+	check(page().help != "", "a pattern says what it is")
+	await wait(8.0)
+	check(page().help == "", "and the words go again")
+	sim.state.bag.materials.erase("clay")
+	sim.state.bag.materials.stone = 0
+	check("1 more" in page().lacking(), "without clay the button says so: %s" % page().lacking())
+	sim.state.bag.materials.stone = 9
+	check(page().lacking() == "", "and with some it doesn't")
+	await tap_at(Vector2(60, 60))
+	await back_to_normal("after looking at what is locked")
+	await sit_at_wheel()
+	check(not page().picking and page().makes == "bowl", "a bowl that was begun is gone on with")
+	await tap_at(Vector2(60, 60))
+	await back_to_normal("after the bowl")
+	sim.state.pottery.lumps = 0
 	await clear()
 
 
@@ -204,6 +249,8 @@ func kinds() -> void:
 	sim.mark_seen("made:bricks")
 	await sit_at_wheel()
 	check(page().could == ["pot", "bowl", "plate"] and page().kinds.size() == Wares.kinds().size() + 1, "every kind that was found is there, and nobody needs a nest")
+	await pick_shape(0)
+	await wait(0.8)
 	await picture("all_kinds")
 	var forms := {}
 	for kind: Dictionary in Wares.kinds():
@@ -217,10 +264,10 @@ func kinds() -> void:
 			check(page().ware == ware.id and page().is_chosen(ware.id), "%s goes on" % ware.name)
 			await picture("kind_" + ware.id)
 	check(forms.size() == Wares.kinds().size(), "each kind has a shape of its own")
-	await tap_at(shape_at(1))
+	await pick_shape(1)
 	await wait(0.8)
 	await picture("kind_bowl")
-	await tap_at(shape_at(2))
+	await pick_shape(2)
 	await wait(1.2)
 	check(page().makes == "plate" and Pottery.height(page().drawn()) < 0.08, "a plate lies flat")
 	await picture("kind_plate")
@@ -389,7 +436,7 @@ func large() -> void:
 	await wait(0.4)
 	await picture("large")
 	var screen := Rect2(0, 0, 390, 844)
-	for box: Rect2 in [page().keep_box(), page().picks_box(), page().colours_box()]:
+	for box: Rect2 in [page().keep_box(), page().back_box(), page().picks_box(), page().colours_box()]:
 		check(screen.encloses(box), "%s is on the screen" % box)
 	check(not page().keep_box().intersects(page().picks_box()), "the button leaves the pots alone")
 	check(clay_at(0.0).y < page().picks_box().position.y - 40.0, "the clay stands clear of them")

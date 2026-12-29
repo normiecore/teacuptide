@@ -11,6 +11,8 @@ const HIGH := 50.0  ## Of the two buttons.
 const WIDEST := 172.0  ## Of one material.
 const TEXT := 11  ## No letter is smaller.
 const FAINT := Color(Tray.RIM, 0.85)
+const SHUT := Color(Tray.RIM, 0.72)  ## The name of what can't be done yet.
+const PICTURE := 46.0  ## Of one thing to choose.
 
 static var _bold: Font
 
@@ -116,6 +118,36 @@ static func cells(on: CanvasItem, row: Rect2, all: Array, between := "or") -> vo
 			word(on, says, count, 14, Tray.RIM)
 		else:
 			lack(on, says, count, 14)
+
+
+static func tile_high() -> float:
+	return PICTURE + Paper.pt(15) + 10.0
+
+
+## One thing to choose, as a picture over its name. `shut` is one that can't be done yet: it is dark, with a padlock, and a
+## touch on it says what opens it.
+static func tile(on: CanvasItem, box: Rect2, picture: Texture2D, called: String, down := false, shut := false, chosen := false) -> void:
+	Tray.well(on, box, chosen, down, 0.45 if shut else 1.0)
+	if picture:
+		on.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 3.0, PICTURE, PICTURE), false, Color(0.46, 0.52, 0.56, 0.75) if shut else Color.WHITE)
+	word(on, called, Rect2(box.position.x, box.position.y + PICTURE + 3.0, box.size.x, box.size.y - PICTURE - 5.0), 15, SHUT if shut else Tray.RIM)
+	if shut:
+		lock(on, Vector2(box.end.x - 12.0, box.position.y + 13.0))
+
+
+## A small padlock.
+static func lock(on: CanvasItem, middle: Vector2) -> void:
+	on.draw_arc(middle + Vector2(0, -2.0), 3.6, PI, TAU, 12, Tray.RIM, 1.8, true)
+	on.draw_style_box(_body(), Rect2(middle + Vector2(-5.5, -2.0), Vector2(11, 8.5)))
+
+
+static var _lock: StyleBoxFlat
+
+
+static func _body() -> StyleBoxFlat:
+	if _lock == null:
+		_lock = Paper.box(Tray.RIM, 2)
+	return _lock
 
 
 static func back(on: CanvasItem, row: Rect2, down: bool) -> void:
