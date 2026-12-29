@@ -18,7 +18,7 @@ const SNOWS := 14.0
 const MOVES_IN := 240.0  ## Seconds until a frog finds a helmet full of water, if there hasn't been another visit first.
 const DIAL := {"shower": 0.40, "cloudy": 0.0, "mist": -0.35, "breeze": -0.75, "clear": -1.15}  ## How far the hand is turned for each, between the storm on the left and the sun on the right.
 const LOOKS_AHEAD := 14  ## Hours.
-const LIVE := ["weather_glass", "ship_compass", "diver_helmet"]
+const LIVE := ["weather_glass", "ship_compass", "diver_helmet", "washed_radio"]
 const BOX := {"beat": 0.25, "bar": 6, "feel": "box", "tune": "7:1 12:1 16:1 14:2 12:1|9:1 12:1 17:1 16:3|7:1 12:1 16:1 19:2 16:1|14:1 16:1 14:1 11:3|7:1 12:1 16:1 14:2 12:1|9:1 12:1 17:1 21:3|19:1 16:1 12:1 14:2 11:1|12:6",
 	"under": [[0], [5], [0], [7], [0], [5], [7], [0]]}
 const SQUEEZED := {"beat": 0.30, "bar": 4, "feel": "slow", "tune": "0:1 4:1 7:1 4:1|9:2 7:1 r:1|5:1 9:1 12:1 9:1|7:3 r:1|0:1 4:1 7:1 12:1|11:1 9:1 7:2|5:1 4:1 2:1 7:1|0:3 r:1",
@@ -80,6 +80,10 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"musical_box", "concertina": _music(thing)
 		"weather_glass": _read_glass(thing)
 		"ship_compass": _read_compass(thing)
+		"washed_radio":
+			used(thing)
+			game.sound.effect("tap", 1.2, 0.5)
+			game.together.radio.pages.open()
 		"ship_anchor": go_to(thing, _ring.bind(thing))
 		"figurehead": _look_up_at(thing)
 		_: return false
@@ -210,6 +214,10 @@ func _animate(thing: Dictionary, dt: float) -> void:
 				var person: Vector3 = hall.global_transform.affine_inverse() * game.person.global_position
 				frog.near = person + Vector3(0, 1.1, 0) if person.length() < 7.0 else Vector3.INF
 				frog.step(dt)
+		"washed_radio":
+			var light := part_of(thing, "light")
+			if light:  # Two short ones and a rest while it rings, and steady for a line that waits.
+				light.visible = game.together.radio.is_lit() and (game.together.radio.ringing.is_empty() or fmod(_time, 1.6) < 0.25 or fmod(_time + 1.6 - 0.45, 1.6) < 0.25)
 		"weather_glass":
 			var hand := part_of(thing, "hand")
 			if hand:

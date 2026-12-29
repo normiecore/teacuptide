@@ -124,6 +124,11 @@ func woke() -> void:
 		bells.woke()
 
 
+## The next round begins in so many seconds at the latest.
+func soon(seconds: float) -> void:
+	_next = minf(_next, seconds)
+
+
 ## The door is looked at in a moment, because the player has just heard that somebody was there.
 func look_soon() -> void:
 	_next = minf(_next, 0.5)
@@ -160,6 +165,7 @@ func moved_in(before: Array) -> void:
 	_shown_prints = ""
 	_whole_door = true
 	_sent_after.clear()
+	game.together.radio.moved_in()
 	if not Visits.on():
 		return
 	for pal: Dictionary in Visits.pals(game.sim):
@@ -221,6 +227,8 @@ func make_round() -> void:
 				answered.append(int(pal.uid))
 	if Visits.tired_of_waiting(game.sim, game.clock.now(), answered):
 		_next = minf(_next, 1.0)  # So that the note is taken away soon.
+	if is_open() and not letters.silent:
+		await game.together.radio.lock_words()
 	if not letters.silent:
 		await _send_notes()
 	if is_open() and not letters.silent:
@@ -342,6 +350,9 @@ func _read_door(only_new := false) -> void:
 				_heard.append(news.knock)
 			else:
 				_tell(news)
+			await game.together.radio.found(got.text)
+			if Visits.of(game.sim).code != code:
+				return
 		else:
 			Visits.nobody_at(game.sim, slot)
 			empty += 1
@@ -595,6 +606,7 @@ func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
 		game.nipper.later(game.together._start_name(Friends.say("pal_in", {"name": called(pal)})))
 		game.save()
 	Visits.take_read(game.sim, pal, gate)
+	RadioLines.take_read(game.sim, pal, gate)
 	# Their home is newer and they still haven't read my note. It may never have arrived, whatever I was told.
 	if int(pal.sent) == int(pal.n) and not Visits.was_read(game.sim, pal, gate) and _sent_after.get(int(pal.uid)) != saved:
 		_sent_after[int(pal.uid)] = saved
@@ -786,6 +798,7 @@ func go(pal: Dictionary) -> void:
 	var copy: Dictionary = copies[int(pal.uid)]
 	_over = copy
 	var together: Together = game.together
+	together.radio.hang_up()
 	var away: Away = together.away
 	away.set_clock(game.clock.now(), game.clock.light_hour())
 	together.stop()  # Whoever is here can stay, and sees me when I am back.
@@ -963,6 +976,8 @@ func open_page() -> void:
 		parts.append(_list)
 	if not here.is_empty() and together.site.is_empty() and game.mode == game.Mode.HOME and together.my_place() == 0:
 		parts.append(hud._answer("Build something together", together.pages._choose_build))
+	if together.radio.has_one() and not Visits.friends(game.sim).is_empty():
+		parts.append(hud._answer(Friends.say_in("radio", "name"), together.radio.pages.open))
 	parts.append(hud._answer("Add a friend", _add_friend))
 	parts.append(hud._side_by_side([hud._answer("More", _open_more, 18), hud._answer("Close", hud.close, 18)], 2))
 	hud.open_parts(parts, hud.close)
@@ -1137,7 +1152,8 @@ func _open_pal(pal: Dictionary) -> void:
 	var fruit := Fruits.of_friend(pal)
 	if fruit != "":
 		about += " " + Friends.say("pal_fruit", {"fruit": str(game.content.plants[fruit].gift).capitalize()})
-	var parts := [hud._line(game.together._start_name(name)), hud._line(about, 17), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal)),
+	var parts := [hud._line(game.together._start_name(name)), hud._line(about, 17), hud._answer("Visit", go.bind(pal)), hud._answer("Send a gift", _send_gift.bind(pal))] \
+		+ ([hud._answer(Friends.say_in("radio", "name"), game.together.radio.pages.open_friend.bind(pal))] if game.together.radio.has_one() else []) + [
 		hud._answer("Remove friend", _ask_remove.bind(pal, _open_pal.bind(pal)), 20)]
 	if Friends.is_typed(pal.name):
 		parts.append(hud._answer("Report this name", _report.bind(pal), 18))
@@ -1203,6 +1219,7 @@ func _ask_stop() -> void:
 		bells.tell_apple()
 		if game.together.meeting.is_on():
 			game.together.stop()
+		game.together.radio.moved_in()
 		game.hud.close()
 		say("visits_stopped")], ["Keep them", open_page]])
 

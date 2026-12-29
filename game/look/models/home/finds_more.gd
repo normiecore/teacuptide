@@ -1,5 +1,5 @@
 extends RefCounted
-## More of what the sea brought: ten of the finds in look/models/home/finds.gd, which calls draw() here for them, and the two
+## More of what the sea brought: eleven of the finds in look/models/home/finds.gd, which calls draw() here for them, and the two
 ## small things a ferry crab has about: a ticket punch and a tin.
 ##
 ## `of` is {part: material}, "" for a part that is still missing. It may also hold "polish": "wax" for metal that was rubbed
@@ -16,6 +16,9 @@ const FACE_LEAN := 0.22  ## Give the hand's node rotation Vector3(-FACE_LEAN, 0,
 const SAYS := {"storm": 1.15, "cloud": 0.0, "sun": -1.15}  ## How far the hand is turned to point at each.
 const NEEDLE_AT := Vector3(0, 0.166, 0)  ## The needle lies flat and points away from the front. It turns about y.
 const CRANK_AT := Vector3(0.163, 0.105, 0)  ## The handle turns about x. At rest it points up.
+
+const RADIO_SIZE := 1.25  ## It is drawn as large as a real one, and that is hard to make out from where the player looks.
+const LIGHT_AT := Vector3(0.082, 0.158, 0.0585) * RADIO_SIZE  ## The radio's light, on its front.
 
 const BRASS := Color("d9a441")
 const COPPER := Color("d0733c")
@@ -45,6 +48,7 @@ static func draw(m: MeshKit, id: String, of: Dictionary) -> void:
 		"weather_glass": _weather_glass(m, of)
 		"concertina": _concertina(m, of)
 		"ship_compass": _compass(m, of)
+		"washed_radio": _place(m, Transform3D(Basis.from_scale(Vector3.ONE * RADIO_SIZE), Vector3.ZERO), func() -> void: _radio(m, of))
 		"washed_bell": _bell(m, of)
 		"washed_trumpet": _trumpet(m, of)
 		"washed_board": _board(m, of)
@@ -579,6 +583,122 @@ static func _music_works(m: MeshKit, of: Dictionary) -> void:
 			_metal(m, COPPER, of)
 			for i in 3:  # What is left of the notes there were.
 				m.box(bed + Vector3(-0.095 + 0.016 * i, 0.014, -0.022), Vector3(0.009, 0.004, 0.034 - 0.010 * i), COPPER.darkened(0.35), Vector3.ZERO, 0.0)
+
+
+# --- A radio ----------------------------------------------------------------------------------------------------------
+
+
+static func _radio(m: MeshKit, of: Dictionary) -> void:
+	var half := Vector3(0.140, 0.098, 0.052)
+	var middle := Vector3(0, 0.120, 0)
+	# Its case: glazed tin with round corners, and a cream rim before and behind.
+	m.stuff = "eye" if of.get("polish", "") == "wax" else "smooth"
+	var around := func(a: float, inset: float) -> Vector2:  # A square with its corners taken off.
+		var c := cos(a)
+		var s := sin(a)
+		return Vector2(signf(c) * pow(absf(c), 0.42) * (half.x - inset), signf(s) * pow(absf(s), 0.42) * (half.y - inset))
+	var shape := [[-half.z, half.y], [-half.z, 0.016], [-half.z + 0.010, 0.004], [-half.z + 0.018, 0.0], [half.z - 0.018, 0.0], [half.z - 0.010, 0.004], [half.z, 0.016], [half.z, half.y]]
+	m.surf(44, shape.size() - 1, func(u: float, v: float) -> Vector3:
+		var row: Array = shape[roundi(v * (shape.size() - 1))]
+		var p: Vector2 = around.call(u * TAU, row[1])
+		return middle + Vector3(p.x, p.y, row[0]), func(_u: float, _v: float, p: Vector3) -> Color:
+			var spot := sin(p.x * 31.0 + 1.0) * sin(p.y * 40.0) + 0.5 * sin(p.z * 60.0 + p.x * 20.0)
+			return TEAL.lightened(0.08) if of.get("polish", "") == "wax" else TEAL.lerp(Color("8a6a4a"), 0.45 * smoothstep(0.95, 1.35, spot)), true)
+	m.stuff = "smooth"
+	for s: float in [-1.0, 1.0]:
+		_loop(m, func(a: float) -> Vector3:
+			var p: Vector2 = around.call(a, 0.010)
+			return middle + Vector3(p.x, p.y, s * (half.z - 0.004)), 0.0058, CREAM, 6, 44)
+	m.stuff = "wood"  # Two feet.
+	for s: float in [-1.0, 1.0]:
+		Kitchenware.slab(m, Vector3(s * 0.080, 0.012, 0), Vector3(0.046, 0.026, 0.110), Kitchenware.grain(m, PLANK), 40.0, Vector3.ZERO, 8)
+	# What it is carried by.
+	var brass := _metal(m, BRASS, of)
+	_line(m, [Vector3(-0.092, 0.205, 0), Vector3(-0.088, 0.240, 0), Vector3(-0.060, 0.252, 0), Vector3(0.040, 0.252, 0), Vector3(0.068, 0.240, 0), Vector3(0.072, 0.205, 0)], 0.0062, brass, 7, 18)
+	# The round it speaks through, on the left.
+	var mouth := Vector3(-0.052, 0.120, half.z)
+	_ring(m, mouth + Vector3(0, 0, 0.001), Vector3.BACK, 0.068, 0.0060, brass, 7, 30)
+	m.stuff = "cloth"
+	_disc(m, mouth + Vector3(0, 0, 0.0012), Vector3.BACK, 0.065, 0.001, DARK, 26, 1)
+	_radio_cover(m, of, mouth)
+	var light_at := LIGHT_AT / RADIO_SIZE
+	# On the right a light, the dial it is turned to a friend with, and two keys.
+	brass = _metal(m, BRASS, of)
+	_ring(m, Vector3(light_at.x, light_at.y, half.z + 0.001), Vector3.BACK, 0.0145, 0.0036, brass, 6, 18)
+	m.stuff = "eye"
+	m.ball(light_at - Vector3(0, 0, 0.004), Vector3(0.0125, 0.0125, 0.009), Color("8c4a3a"), 12, 6)
+	var dial := Vector3(0.082, 0.104, half.z)
+	m.stuff = "smooth"
+	_disc(m, dial + Vector3(0, 0, 0.0010), Vector3.BACK, 0.036, 0.0010, Color("fdf3d8"), 24, 1)
+	var on := func(x: float, y: float, high: float) -> Vector3: return dial + Vector3(x, y, high + 0.0020)
+	for i in 9:
+		var d := Vector2.from_angle(deg_to_rad(210.0 - i * 30.0))
+		Relief.stroke(m, [d * 0.0275, d * 0.0325], 0.0018, 0.0010, Color("35505f") if i % 4 else Color("cf5540"), on)
+	brass = _metal(m, BRASS, of)
+	_place(m, Transform3D(Basis(Vector3.BACK, 0.55) * Basis(Vector3.RIGHT, PI * 0.5), dial), func() -> void:
+		HomeKit.turned(m, Vector3.ZERO, [[0.001, 0.0215], [0.012, 0.0205], [0.015, 0.0175], [0.0155, 0.0]], brass, 18))
+	m.stuff = "smooth"
+	Relief.stroke(m, [Vector2.from_angle(2.1) * 0.006, Vector2.from_angle(2.1) * 0.017], 0.0022, 0.0165, CREAM, on)
+	for x: float in [-0.016, 0.016]:
+		m.box(Vector3(dial.x + x, 0.052, half.z + 0.002), Vector3(0.022, 0.012, 0.010), CREAM if x < 0.0 else Color("e0a53c"), Vector3.ZERO, 0.0)
+	# Where the aerial goes.
+	brass = _metal(m, BRASS, of)
+	var root := Vector3(0.112, 0.207, -0.022)
+	m.stick(root, root + Vector3(0, 0.020, 0), 0.0105, brass, 9)
+	_aerial(m, of, root + Vector3(0, 0.014, 0))
+
+
+static func _aerial(m: MeshKit, of: Dictionary, root: Vector3) -> void:
+	var tip := root + Vector3(0.052, 0.185, -0.012)
+	var at := func(t: float) -> Vector3: return root.lerp(tip, t)
+	match String(of.get("aerial", "")):
+		"copper":  # In three pieces, each drawn out of the last.
+			var c := _metal(m, COPPER, of)
+			for each: Array in [[0.0, 0.36, 0.0058], [0.34, 0.70, 0.0042], [0.68, 1.0, 0.0028]]:
+				m.stick(at.call(each[0]), at.call(each[1]), each[2], c.lightened(0.08), 8)
+			m.ball(tip, 0.0078, c.lightened(0.16), 10, 6)
+		"reeds":
+			m.stuff = "straw"
+			m.tube([root, at.call(0.35) + Vector3(-0.004, 0, 0), at.call(0.7), tip + Vector3(0.012, -0.006, 0)], [0.0050, 0.0046, 0.0036, 0.0020], REED, 6, 10)
+			for k in 7:
+				var s := -1.0 if k % 2 else 1.0
+				var p: Vector3 = at.call(0.80 + 0.03 * k) + Vector3(0.004 + 0.001 * k, 0, 0)
+				m.stick(p, p + Vector3(s * 0.013, 0.012, 0), 0.0030, REED.lerp(Color("a55f28"), 0.35), 5)
+		"driftwood":
+			m.stuff = "wood"
+			m.tube([root, at.call(0.3) + Vector3(0.008, 0, 0), at.call(0.62) + Vector3(-0.006, 0, 0), tip], [0.0085, 0.0078, 0.0062, 0.0030], DRIFT.darkened(0.10), 7, 12)
+			m.stick(at.call(0.55) + Vector3(-0.003, 0, 0), at.call(0.72) + Vector3(-0.026, 0.008, 0), 0.0040, DRIFT.darkened(0.16), 5)
+	m.stuff = ""
+
+
+## What keeps the crumbs out of the round it speaks through.
+static func _radio_cover(m: MeshKit, of: Dictionary, at: Vector3) -> void:
+	match String(of.get("cover", "")):
+		"copper":  # A plate with rows of holes.
+			_disc(m, at + Vector3(0, 0, 0.002), Vector3.BACK, 0.063, 0.007, _metal(m, COPPER, of), 26, 3)
+			m.stuff = "cloth"
+			for ring_: Array in [[0.0, 1], [0.020, 6], [0.040, 12]]:
+				for i: int in ring_[1]:
+					var d: Vector2 = Vector2.from_angle(i * TAU / ring_[1]) * ring_[0]
+					_disc(m, at + Vector3(d.x, d.y, 0.0098 - 0.0040 * pow(ring_[0] / 0.045, 2.0)), Vector3.BACK, 0.0052, 0.0004, DARK, 8, 1)
+		"reeds":  # Laid across, with two to hold them.
+			m.stuff = "straw"
+			for i in 9:
+				var y := (i - 4) * 0.0138
+				var wide := sqrt(0.063 * 0.063 - y * y)
+				m.stick(at + Vector3(-wide, y, 0.005), at + Vector3(wide, y, 0.005), 0.0048, REED.lightened(0.16) if i % 2 else REED, 6)
+			for x: float in [-0.026, 0.026]:
+				m.stick(at + Vector3(x, -0.056, 0.011), at + Vector3(x, 0.056, 0.011), 0.0036, Color("c8923a"), 6)
+		"shells":
+			_scallop(m, Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1, 1, 1.35)), at + Vector3(0, 0.002, 0.002)), 0.052, PEARL, ROSE, 0.24)
+	m.stuff = ""
+
+
+## The radio's light while something waits, round its own middle.
+static func light(m: MeshKit) -> void:
+	m.glow = 1.0
+	m.ball(Vector3.ZERO, Vector3(0.0215, 0.0215, 0.0150) * RADIO_SIZE, Color("ffd27a"), 12, 7)
+	m.glow = 0.0
 
 
 # --- A weather glass --------------------------------------------------------------------------------------------------
