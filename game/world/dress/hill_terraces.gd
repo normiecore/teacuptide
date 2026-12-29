@@ -17,6 +17,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 		var tile := Vector2i(t[0], t[1]) + shore._origin
 		var p := shore.at(tile)
 		_quince(n, p, t[2], i)
+		shore.bearing(p, p + Vector3(0, 1.9 * t[2], 0), [])
 		shore.block(tile)
 		shore.kinds[tile] = "old_quince"
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2(0.9, 0.8), 0.6)
@@ -66,8 +67,9 @@ static func _quince(n: Nature, p: Vector3, s: float, which: int) -> void:
 	Pool.crown(m, fork + Vector3(0, 1.0, 0) * s, Vector3(0.66, 0.42, 0.62) * s, 6, leaf.lightened(0.09), 0.6)
 	for i in 9:
 		var a := i * 2.4 + which
-		var q := fork + Vector3(cos(a) * (0.72 + 0.32 * fposmod(i * 0.37, 1.0)), 0.46 + 0.5 * fposmod(i * 0.61, 1.0), sin(a) * (0.70 + 0.3 * fposmod(i * 0.37, 1.0))) * s
-		m.ball(q, Vector3(0.075, 0.085, 0.075) * s, [Color("f0cc4a"), Color("e6bf3f"), Color("dccb58")][i % 3], 8, 6)
+		var q := fork + Vector3(cos(a) * (0.62 + 0.5 * fposmod(i * 0.37, 1.0)), 0.34 + 0.16 * fposmod(i * 0.61, 1.0), sin(a) * (0.62 + 0.45 * fposmod(i * 0.37, 1.0))) * s  # Under the leaves, where it can be seen whether there is any.
+		m.ball(q, Vector3(0.105, 0.115, 0.105) * s, [Color("f0cc4a"), Color("e6bf3f"), Color("dccb58")][i % 3], 8, 6)
+		n.hangs(q, 0.13 * s, 1.03)
 	if which == LADDER:
 		var foot := p + Vector3(0.75, 0.0, 0.42)
 		var top := fork + Vector3(0.30, 0.45, 0.12)

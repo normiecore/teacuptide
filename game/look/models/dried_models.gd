@@ -3,9 +3,9 @@ extends RefCounted
 ## Fruit on a string, fresh or dried (core/dried.gd): on the drying rack, and a few pieces of it on a garland. What is large is
 ## in slices, as it has to be to dry through. Drying makes it smaller, darker and a little crooked.
 
-const FRESH := {"starfruit": Color("f3dc4a"), "lychee": Color("d8495a"), "mango": Color("f59a2c"), "fig": Color("6d3d6e"), "banana": Color("f7e6a4"), "papaya": Color("f27a45"), "finger_lime": Color("7da046")}
-const DRY := {"starfruit": Color("eda52a"), "lychee": Color("a0503a"), "mango": Color("dd7418"), "fig": Color("70404a"), "banana": Color("d99a45"), "papaya": Color("cf5426"), "finger_lime": Color("7f7a34")}
-const EDGE := {"starfruit": Color("b8b53a"), "mango": Color("e0762a"), "banana": Color("e9cf7a"), "papaya": Color("e8a23c")}  ## The rim of a fresh slice.
+const FRESH := {"starfruit": Color("f3dc4a"), "lychee": Color("d8495a"), "mango": Color("f59a2c"), "fig": Color("6d3d6e"), "banana": Color("f7e6a4"), "papaya": Color("f27a45"), "finger_lime": Color("7da046"), "quince": Color("f6e6a6")}
+const DRY := {"starfruit": Color("eda52a"), "lychee": Color("a0503a"), "mango": Color("dd7418"), "fig": Color("70404a"), "banana": Color("d99a45"), "papaya": Color("cf5426"), "finger_lime": Color("7f7a34"), "quince": Color("d98a5c")}
+const EDGE := {"starfruit": Color("b8b53a"), "mango": Color("e0762a"), "banana": Color("e9cf7a"), "papaya": Color("e8a23c"), "quince": Color("dcb83c")}  ## The rim of a fresh slice.
 const WHOLE := ["lychee", "fig", "finger_lime"]
 const CORD := Color("e2cfa4")
 
@@ -50,6 +50,8 @@ static func piece(m: MeshKit, id: String, dried: bool, at: Transform3D, size := 
 				m.ball(Vector3(sin(a) * 0.017, cos(a) * 0.017, 0.0085), Vector3(0.0035, 0.006, 0.003), Color("7a4a24"), 5, 3)
 		"mango":
 			_slice(m, func(a: float) -> Vector2: return Vector2(sin(a) * 0.034, cos(a) * 0.054), 0.008, 0.016 if dried else 0.004, edge, main, main.lightened(0.16), nu)
+		"quince":  # Cut across, with the core in the middle.
+			_slice(m, func(a: float) -> Vector2: return Vector2(sin(a), cos(a)) * (0.041 + 0.002 * cos(a * 5.0)), 0.008, 0.012 if dried else 0.0, edge, main, main.lerp(Color("a5673f"), 0.55), nu)
 		"papaya":
 			_slice(m, func(a: float) -> Vector2:  # A half moon, hollow where the seeds were.
 				var p := Vector2(sin(a) * 0.036, cos(a) * 0.056)

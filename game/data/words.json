@@ -77,6 +77,7 @@
    "lychee": "Something red in bunches that no beach here has. Somebody's home might.",
    "starfruit": "Something yellow with five corners that no beach here has. Somebody's home might.",
    "papaya": "Something orange on a tall stem that no beach here has. Somebody's home might.",
+   "quince": "Something yellow and bumpy, off a tree somebody planted and left. It isn't near the sea.",
    "beach_hibiscus": "The big old tree by the slow water. It's too big to dig up.",
    "tree_fern": "The tall one with the rolled up leaves, where it's cool and wet. It's too big to dig up.",
    "tea_tree": "The one on the headland that the wind has combed. It's holding on too tight to dig up.",
@@ -1048,6 +1049,7 @@
   "lychee": "Rough on the outside. It's all kindness further in.",
   "starfruit": "Cut one across and there's your star.",
   "papaya": "It holds its fruit close and its leaves up out of the way.",
+  "quince": "Too hard to eat off the tree. Give it an hour in the pot.",
   "beach_hibiscus": "There's a good strong rope in that bark. It comes away with the flowers.",
   "tree_fern": "It keeps the air damp. Forest plants right beside it take half the time.",
   "tea_tree": "It leans, though there's no wind here. The sprigs are good in a teapot.",
@@ -1284,6 +1286,7 @@
   },
   "wild_fruit": {
     "first": "It's too big to dig up, but one of these wouldn't be missed. A seed from the beach grows the same at home.",
+    "cut": "Nobody has picked these for years. A cutting would grow the same at home.",
     "next": "Another one {when}"
   },
   "fruits": {

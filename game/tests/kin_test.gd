@@ -64,8 +64,9 @@ func the_data() -> void:
 		var about: Dictionary = Kin.data.settled[id]
 		check("%s is a creature and an animal" % id, content.creatures.has(id) and Wildlife.all().has(about.is) and Animal.exists(about.is))
 		check("%s has a place of its own" % id, Regulars.IDS.has(id))
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for likes: Array in Kin.data.settled.values().map(func(a: Dictionary) -> Array: return a.likes) + Kin.data.alone.values().map(func(a: Dictionary) -> Array: return a.likes):
-		check("they like things that grow here: %s" % [likes], likes.size() > 2 and likes.all(func(p: String) -> bool: return content.plants.has(p)))
+		check("they like things that grow here: %s" % [likes], likes.size() > 2 and likes.all(func(p: String) -> bool: return all.plants.has(p)))
 	for wish: String in ["water", "food", "stroke", "bowl", "nest"]:
 		check("%s has words" % wish, words.guide.has("kin_" + wish) and Kin.data.page.wants.has(wish))
 

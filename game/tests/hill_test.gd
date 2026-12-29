@@ -88,9 +88,34 @@ func to_the_top() -> void:
 		main.walker.go([to] as Array[Vector2i], false)
 		await until(func() -> bool: return not main.walker.is_walking() and sim.here() == place, "walking up to %s" % place, 60.0)
 		check(out_of_reach(place).is_empty(), "%s: all of it can be walked to, but for %s" % [place, out_of_reach(place)])
+		if place == "hill_terraces":
+			await the_quinces()
 	var town := part("hill_town")
 	check(town.extras.lamps.filter(func(l: Node3D) -> bool: return l.visible).size() == 1 and town.lamps().size() == 1, "one window is lit")
 	var each := {}
 	for day in 9:
 		each[Hill.lit(sim, day * 86400.0 + 5.0)[0]] = true
 	check(each.size() == 9, "and in nine days it is every house's turn")
+
+
+## The orchard's fruit is there to pick, one tree after another, and a piece of the tree grows at home.
+func the_quinces() -> void:
+	var orchard := part("hill_terraces")
+	sim.mark_seen("made")
+	check(sim.content.plants.has("quince"), "it comes with the place it grows in")
+	check(orchard.bears.keys().size() == WildFruit.TREES.hill_terraces.size() and orchard.bears.keys().all(func(id: String) -> bool: return WildFruit.TREES.hill_terraces.has(id)), "every tree in the list bears")
+	var tile := Vector2i(8, 12) + orchard._origin
+	main.walker.go([tile] as Array[Vector2i], true)
+	await until(func() -> bool: return not main.walker.is_walking(), "getting to the tree")
+	main.hud.hush()
+	main.ashore._look_at(tile)
+	await wait(0.6)
+	check(main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind) == ["pick", "cut"], "it offers a quince and a cutting: %s" % [main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind)])
+	main.wild._act("pick")
+	check(sim.state.bag.gifts.get("quince") == 1 and orchard._bare == ["tree_8_12"], "one goes into the satchel, and that tree is bare")
+	main.wild._act("undo")
+	check(int(sim.state.bag.gifts.get("quince", 0)) == 0 and orchard._bare.is_empty(), "and back")
+	main.wild._act("cut")
+	check(sim.state.bag.seeds.get("quince") == 1, "a cutting can be had")
+	main.wild._act("undo")
+	check(not sim.state.bag.seeds.has("quince"), "and put back")

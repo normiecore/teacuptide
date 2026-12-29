@@ -31,6 +31,8 @@ func by_the_rules() -> void:
 	check(not WildFruit.is_ripe(sim, "dunes", "tree_13_8", now) and WildFruit.take(sim, "dunes", "tree_13_8", now).is_empty(), "nothing hangs on a tree that hasn't grown yet")
 	Revive.set_step(sim, "dunes", Revive.LAST, now)
 	for place: String in WildFruit.TREES:
+		if not sim.content.places.has(place):
+			continue
 		for id: String in WildFruit.TREES[place]:
 			var kind: String = WildFruit.TREES[place][id]
 			check(sim.content.plants.has(kind) and "fruit" in sim.content.plants[kind].tags, "%s is a fruit" % kind)
@@ -84,6 +86,8 @@ func owner_of(place: String, id: String) -> Shore:
 func as_drawn() -> void:
 	var now: float = main.clock.now()
 	for place: String in WildFruit.TREES:
+		if not sim.content.places.has(place):  # hill_test.gd has those.
+			continue
 		for id: String in WildFruit.TREES[place]:
 			var on := owner_of(place, id)
 			check(on != null, "%s at %s stands where the list says" % [id, place])
