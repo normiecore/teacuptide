@@ -146,9 +146,9 @@
   "nettle:hand": "Nettle isn't joking",
   "nettle:told_mum": "Nettle has talked to Marram"
  },
- "made_for_note": "Whose need something large to build answers, while 'after' holds. Without a line it is for the home, and 'why' says what it is good for.",
+ "made_for_note": "Whose need something large to build answers, while 'after' holds. Until then its 'home' says what it is good for, if it has one. Without a line it is for the home, and 'why' says what it is good for.",
  "made_for": {
-  "storehouse": {"why": "Somewhere dry for what you find."},
+  "storehouse": {"home": "Somewhere dry for what you find.", "line": "Hetty's flour has been out in the rain", "why": "Nell put it out to air. With a storehouse of your own there'd be a dry shelf for the next sack.", "who": "folk:baker", "after": [{"seen": "scene:wc_flour"}]},
   "saw_bench": {"line": "Monty has one row of seats", "why": "He's expecting a crowd. Seats take straight planks, and planks take a saw.", "who": "named:monty", "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}]},
   "rope_walk": {"why": "Rope makes a hammock, and nets later."},
   "loom": {"line": "There's a trip to the ice to dress for", "why": "Norris has presents to take over. On a loom you can weave something warm.", "who": "named:norris", "after": [{"chapter": "norris:presents"}, {"not": [{"chapter": "norris:ice"}]}]},
