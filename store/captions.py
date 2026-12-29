@@ -13,7 +13,7 @@ CREAM, SEA = "#fdf6e6", "#143040"
 SET = [
     ("crab", "You wake up\non the back of a crab.", "#e4573a", CREAM),
     ("cup", "You let down a cup.\nSomebody gets in.", "#cfe3ec", SEA),
-    ("tea", "A wombat comes for tea.\nShe takes hers with ginger.", "#1f5a4c", CREAM),
+    ("tea", "A wombat comes for tea.\nShe drinks the lot.", "#1f5a4c", CREAM),
     ("knits", "You knit one hat.\nThen the penguin sees it.", "#f2c46b", SEA),
     ("village", "On Monday\nit was one room.", "#cfe3ec", SEA),
     ("friends", "Your friends say they’re\nonly popping in.", "#e4573a", CREAM),
