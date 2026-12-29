@@ -17,7 +17,7 @@ func step(dt: float) -> void:
 		_open.clear()
 		return
 	for part: Shore in game.shore.parts():
-		if part.extras.has("rope"):
+		if part.place == "middle":
 			_hang(part, dt)
 		if part.place == Burrows.PLACE:
 			var open := Ways.is_open(game.sim, "hill")
@@ -28,30 +28,20 @@ func step(dt: float) -> void:
 			Burrows.show_dug(part, Named.did(game.sim, "doris", "dug"), _digs())
 
 
-## The basket on the rope: at the post once it has been pulled over, and until then as far off as it is.
+## The basket on this end of the rope, once it runs. The other end is the kayak's (kayak.gd).
 func _hang(part: Shore, dt: float) -> void:
-	var open := Ways.is_open(game.sim, "rope")
 	var basket: Node3D = part.extras.get("basket")
 	if basket == null:
-		if not open:
+		if not Ways.can_go(game.sim, "rope"):
 			return
 		basket = Node3D.new()
 		part.add_child(basket)
 		game.look.put_mesh(Rope.basket(), basket)
 		part.extras.basket = basket
-		part.extras.basket_far = _far()
-	var from: float = part.extras.basket_far
-	var to := _far()
-	part.extras.basket_far = move_toward(from, to, dt * 2.6)
 	var way: Vector3 = part.extras.rope[1]
 	_time += dt
-	basket.visible = open
-	basket.position = Rope.along(part.extras.rope[0], way, 0.62 + part.extras.basket_far)
-	basket.rotation = Vector3(0, atan2(way.x, way.z) + PI * 0.5, 0.0 if game.less_motion() else 0.05 * sin(_time * 1.4) + 0.10 * signf(from - to))
-
-
-func _far() -> float:
-	return 2.6 * (Ways.PULLS - Ways.pulled(game.sim))
+	basket.position = Rope.along(part.extras.rope[0], way, 0.62)
+	basket.rotation = Vector3(0, atan2(way.x, way.z) + PI * 0.5, 0.0 if game.less_motion() else 0.05 * sin(_time * 1.4))
 
 
 ## Whether there is still something to dig, and she has asked.
@@ -67,7 +57,7 @@ func _here() -> Array:
 	var part: Shore = game.ashore.part()
 	var doors := Ways.at(part.place)
 	for id: String in doors:
-		if Ways.can_be(game.sim, id):
+		if Ways.can_be(game.sim, id) and not (id == "rope" and part.place == "green_pool"):  # That end is the kayak's (kayak.gd).
 			out.append([id, part.to_global(part.at(part.spot(doors[id])) + HIGH), part.spot(doors[id])])
 	if part.place == Burrows.PLACE and not Ways.is_open(game.sim, "hill"):
 		out.append(["", part.to_global(part.at(part.spot("inner_door")) + HIGH), part.spot("inner_door")])
@@ -152,33 +142,11 @@ func _arrive(way: String) -> void:
 		game.ashore.go_through(way)
 		return
 	if way == "rope" and Ways.is_open(game.sim, way):
-		if game.sim.here() == "green_pool":
-			_pull()
-		else:
-			game.sound.play("tap")
-			game.hud.say(game.words.ways.rope_away, 5.0)
+		game.sound.play("tap")
+		game.hud.say(game.words.ways.rope_away, 5.0)
 		return
 	game.sound.play("tap")
 	game.hud.say(_shut(way), 5.0)
-
-
-## Hand over hand, once for each touch, and the basket comes nearer.
-func _pull() -> void:
-	var way: Vector3 = (game.ashore.part() as Shore).extras.rope[1]
-	game.person.rotation.y = atan2(way.x, way.z)
-	game.person.action = "tie"
-	game.sound.effect("creak", 0.8, 0.8)
-	game.buzz(0.3)
-	var n := Named.did(game.sim, "monty", "rope")
-	Named.do(game.sim, "monty", "rope", game.clock.now())
-	game.hud.say(game.words.ways.rope_pull[mini(n, Ways.PULLS - 1)], 4.5)
-	await game.get_tree().create_timer(1.0).timeout
-	if game.person.action == "tie":
-		game.person.action = ""
-	if n + 1 == Ways.PULLS:
-		game.sound.shimmer(1.8)
-		game.nipper.well_done()
-	game.save()
 
 
 func _shut(way: String) -> String:

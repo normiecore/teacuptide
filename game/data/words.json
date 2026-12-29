@@ -607,6 +607,16 @@
   "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post and waits for you."],
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
+ "kayak": {
+  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "over": "Over to the Middle",
+  "off": "Push off", "off_all": "Push off together", "load": "Take the clay and stones", "steer": "Hold a side to steer",
+  "again": "Go up again", "down": "Go back down", "stop": "Get out", "out": "Climb out",
+  "first": "Two kayaks and a very long view. Sit as long as you like. The river isn't going anywhere, except down.",
+  "low": "The pool at the bottom has hardly any water in it. You'd want it full before you come over the fall.",
+  "through": "Water in both ears. The rope is right there, if you'd like to do that again.",
+  "loaded": "Two lumps of clay and three round stones, down by your feet.",
+  "got_driftwood": "Two bits of driftwood, fished out in passing.", "got_reeds": "A bundle of reeds. It was going your way.", "got_fibre": "Some long grass, only a little wet."
+ },
  "arrive": {
   "dunes": "The dunes. The wind goes over the top, and it is very quiet.",
   "middle": "A hollow in the hills. Everybody's path seems to come here.",

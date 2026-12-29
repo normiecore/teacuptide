@@ -152,6 +152,16 @@ func back() -> void:
 	leave()
 
 
+## Whether it holds the view itself this frame, with game.view.put(), instead of by `look_from`.
+func aims(_dt: float) -> bool:
+	return false
+
+
+## Whether it is somewhere up on the island, from where all of it can be seen.
+func sees_far() -> bool:
+	return false
+
+
 ## The hour to light it by. Only somewhere that never sees the sky has one of its own.
 func hour() -> float:
 	return -1.0

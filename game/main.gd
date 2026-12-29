@@ -937,7 +937,9 @@ func _look_over(at: Vector3) -> float:
 
 ## The parts of the island that hills hide from here aren't drawn.
 func _leave_out_hidden() -> void:
-	if mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
+	if pastimes.is_on() and pastimes.now.sees_far():
+		island.seen_from("")
+	elif mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
 		island.seen_from(shore.place)
 	elif (mode == Mode.HOME and not crab_is_moving() or mode == Mode.VISITING and not here_sim().is_walking()) and view.shot in ["home", "close"] and view.settled():
 		island.seen_from_home(here_sim().state.crab.place, view.looks_down())
