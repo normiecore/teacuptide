@@ -911,6 +911,8 @@ static func _where_there_is_room(things: Array, content: Content, terraces: Arra
 		var floor_ := House.down(tile)
 		var layer := content.layer_of(thing.id)
 		var spot := [tile, layer] if layer not in [Content.RIM, Content.WALL] else ([Rims.line(tile, int(thing.turn)), layer] if layer == Content.RIM else [tile, posmod(int(thing.turn), 4), layer])
+		if thing.has("spot"):  # Two stand on one tile of a garden bed.
+			spot.append(int(thing.spot))
 		var inside := terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(floor_))
 		if thing.id in ["unknown", Land.SEED] or had.has(spot) or not land.has(floor_) and (not inside or layer == Content.LAND):
 			return false

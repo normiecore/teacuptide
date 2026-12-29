@@ -17,5 +17,6 @@
 "jar_rich": "A handful from the leaf heap. There's moss coming up already.",
 "crab": "Somebody's moved in. Rent seems to be nothing.",
 "beetle": "A beetle. It looks very pleased with the weather in there.",
+"too_large": "{plant} is a tree. It wants open ground, not a bed.",
 "too_tall": "{plant} would get too big to hang. It'll do well in the ground or in a pot that stands."
 }}

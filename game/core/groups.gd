@@ -204,8 +204,7 @@ static func move(sim: Sim, moves: Array) -> void:
 			var was := sim.own_cells(m.thing.id, Sim.tile_of(m.thing), int(m.thing.turn))
 			var to := sim.own_cells(m.thing.id, m.tile, m.turn)
 			for i in was.size():
-				var plant := sim.plant_at(was[i])
-				if not plant.is_empty():
+				for plant: Dictionary in sim.plants_at(was[i]):
 					plants.append([plant, to[i]])
 	Land.forget()
 	for m: Dictionary in moves:
@@ -216,4 +215,5 @@ static func move(sim: Sim, moves: Array) -> void:
 			Shelf.fit_in(sim, m.thing)
 	for p: Array in plants:
 		p[0].tile = [p[1].x, p[1].y]
+	GardenBed.settle(sim)
 	sim.dirty = true

@@ -9,7 +9,7 @@ func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
 			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",
-			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs", "glazed_walls_come_with_the_first_bricks"]))
+			"a_floor_above_is_drawn_and_lived_on", "nobody_hangs_in_the_air", "only_the_stairs_go_up", "no_more_ground_says_what_else", "plants_grow_in_pots_upstairs", "glazed_walls_come_with_the_first_bricks", "what_is_found_elsewhere_is_named", "more_room_is_under_ground"]))
 
 
 func begun(items := [], plants := []) -> Dictionary:
@@ -26,6 +26,10 @@ func open_tray() -> void:
 
 func choose(what: String) -> void:
 	var i: int = main.build.choices().find(what)
+	if i >= 0 and main.build._chip_box(i).end.x > 390.0:  # Pulled along until it shows.
+		main.build._slide = minf(main.build._slide + main.build._chip_box(i).end.x - 390.0, main.build._widest())
+	elif i >= 0 and main.build._chip_box(i).position.x < 0.0:
+		main.build._slide = 0.0
 	await tap_at(main.build._remove_box().get_center() if i < 0 else main.build._chip_box(i).get_center())
 	check(main.build.what == what, "%s is chosen" % what)
 
@@ -138,6 +142,52 @@ func case_drawn_ground_is_not_picked_up_by_hand() -> void:
 	check(sim.terrace_of(main.walker.tile) != "", "nobody is left hanging in the air")
 
 
+func chip(id: String) -> void:
+	await tap_at(main.build._chip_box(main.build.choices().find(id)).get_center())
+
+
+## Ground has everything that makes home larger or tidier in it, and the ones that aren't drawn with leave the brush alone.
+func case_more_room_is_under_ground() -> void:
+	var state := begun()
+	state.places = {}
+	state.home.terraces = ["terrace_1"]
+	await open_home(state)
+	await open_tray()
+	check(main.build.choices().slice(0, 2) == ["boards", "room"] and "garden_bed" not in main.build.choices(), "more room lies beside the boards, and no bed before it is learnt")
+	check(str(Land.MOST - Land.map(sim).size()) in main.hud.toast_text(), "boards say how many are left: %s" % main.hud.toast_text())
+	check(main.build._price("room") == "1 new beach", "and more room says what it waits for: %s" % main.build._price("room"))
+	await picture("more_room")
+	await chip("room")
+	check(not main.build.on and main.build.what == "boards", "it is shown, and boards are still chosen")
+	check("crust" in main.hud.toast_text(), "and Nipper says how it comes: %s" % main.hud.toast_text())
+	await wait(1.5)
+	await picture("more_room_shown")
+	for id: String in sim.content.places:
+		sim.state.places[id] = {"refills_utc": main.clock.now(), "spots": [], "visits": 1, "picked": {}}
+	check(OldCrust.is_loose(sim, "terrace_2"), "loose by now")
+	await open_tray()
+	await chip("room")
+	check("terrace_2" not in sim.state.home.terraces and "push" in main.hud.toast_text(), "it isn't taken off by looking for it: %s" % main.hud.toast_text())
+	OldCrust.clear(sim, "terrace_2", main.clock.now())
+	OldCrust.clear(sim, "terrace_3", main.clock.now())
+	sim.state.ledge.buds = true
+	await wait(0.5)
+	await open_tray()
+	await chip("room")
+	check("side" in main.hud.toast_text(), "new shell is shown on every side: %s" % main.hud.toast_text())
+	Ledge.choose(sim, "terrace_4", main.clock.now() - Ledge.GROWS)
+	await open_tray()
+	await chip("room")
+	check("New shell" in main.hud.toast_text(), "and what it takes: %s" % main.hud.toast_text())
+	Patterns.learn(sim, "garden_bed", main.clock.now())
+	await open_tray()
+	await chip("garden_bed")
+	check(not main.build.on and main.hud.cloth.open, "beds are made in the satchel")
+	await wait(0.8)
+	await picture("beds_from_build")
+	main.hud.close()
+
+
 func case_large_words_fit() -> void:
 	await open_home(begun())
 	var was := Paper.text
@@ -145,6 +195,7 @@ func case_large_words_fit() -> void:
 	await open_tray()
 	check(main.build._remove_box().position.x > 40.0, "both buttons are on the screen")
 	check(not main.build._remove_box().intersects(main.build._done_box()), "beside each other")
+	await picture("large_words")
 	Paper.text = was
 	await tap_at(main.build._done_box().get_center())
 
@@ -192,6 +243,7 @@ func case_a_room_is_drawn_and_walked_into() -> void:
 func case_what_is_found_elsewhere_is_named() -> void:
 	await open_home(begun())
 	await open_tray()
+	main.build.roof = "shingle"  # Whatever was drawn before this.
 	await open_tab(1)
 	check(main.build._widest() > 0.0, "there are more walls than fit")
 	main.build._slide = main.build._widest()

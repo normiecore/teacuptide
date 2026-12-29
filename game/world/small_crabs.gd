@@ -4,6 +4,7 @@ extends Node3D
 ## Every habit is put together from a few shared parts: go beside a thing, climb on it, follow somebody, and hold a pose.
 ## It does not know about touches (play/crabs.gd does) or about growing (core/crabs.gd does).
 
+const HomePlay := preload("res://look/models/home/play.gd")
 const SPEED := 1.5
 const LAID := 0.03
 const NOWHERE := Vector2i(-99, -99)
@@ -47,6 +48,9 @@ const PATIENCE := 4.0  ## Seconds it waits for a way past somebody.
 const POINTED := ["button", "musicbox", "teacup"]  ## Nobody can sit on these shells.
 const OLDER := {"little": 0, "grown": 1, "grand": 2}
 const HIGH_SEATS := ["fence", "table", "pot", "flat_stone", "path"]  ## Where one goes when there is no ground left to stand on.
+const CORNER := 2  ## With a crab nook in the garden, how many tiles off they stay by themselves.
+const TOYS := 3  ## And how far off a thing may stand that they go to from there.
+const IN_THE_SAND: Array[Vector3] = [Vector3(-0.42, 0, -0.44), Vector3(0.42, 0, -0.44), Vector3(-0.30, 0, 0.42)]  ## Clear of the bucket, the spade and what has been built.
 const UP_THERE := [["proud", 3.5], ["sway", 4.0], ["peer", 3.0], ["point", 3.0], ["dance", 3.5]]  ## What it does on somebody's shell.
 
 
@@ -98,6 +102,7 @@ class Pal:
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.
 	var looks := ""
 	var dressed := false  ## It has something on, and knows it.
+	var astray := 0.0  ## Seconds until it tries the way to its corner again, when there was none.
 	var stuck := 0.0  ## Seconds until it looks again for somewhere to stand, when there was nowhere.
 
 	func size() -> float:
@@ -124,6 +129,8 @@ var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
 var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0), "bath_house": Vector3(-0.74, 0.26, -0.28)}  ## In the water, up to its eyes.
+var _corner := NOWHERE  ## The tile of the crab nook, see _find_corner().
+var _corner_in := 0.0
 var _stones_in := 0.0
 var _climb_in := 0.0  ## Seconds until the next may stop for a look round on its way over somebody.
 var _asked: Pal  ## Who was last asked to stand aside.
@@ -168,6 +175,9 @@ func find_pal(uid: int) -> Pal:
 
 ## Makes those on show match `list`. Someone new appears near `near`.
 func show_these(list: Array, near: Vector2i) -> void:
+	_corner = _find_corner()
+	if _corner != NOWHERE:
+		near = _corner
 	for p: Pal in pals.duplicate():
 		if not list.any(func(c: Dictionary) -> bool: return int(c.uid) == int(p.c.uid)):
 			remove(p)
@@ -273,6 +283,10 @@ func free_near(tile: Vector2i, but: Pal = null, least := 0) -> Vector2i:
 ## already), named (those with an animal that has a name on: never to stop on, only to squeeze past), nipper (where he is and whether he is walking: {at, to, moves}, or nothing), roam (whether anyone goes anywhere).
 func step(time: float, dt: float, now: Dictionary) -> void:
 	_now = now
+	_corner_in -= dt
+	if _corner_in <= 0.0:
+		_corner_in = 0.5
+		_corner = _find_corner()
 	_stones_in -= dt
 	_climb_in -= dt
 	_asked_for -= dt
@@ -283,6 +297,7 @@ func step(time: float, dt: float, now: Dictionary) -> void:
 		games.step(dt)
 	var eye := _look.stage.get_camera_3d()
 	for p in pals:
+		p.astray = maxf(0.0, p.astray - dt)
 		if p.posing and p.hop.is_empty():
 			if p.rides:
 				p.node.position = p.rides.node.transform * p.rides.whole.top().origin
@@ -713,11 +728,31 @@ func _arrive(p: Pal) -> void:
 		set_pose(p, "", 2.0)
 		tell.call(p)
 		return
+	if n.has("slide") and home and home.things.has(int(n.slide)):  # Up at the top first, and then down it.
+		var slide: Node3D = home.things[int(n.slide)]
+		if pals.any(func(o: Pal) -> bool: return o != p and int(o.perch.get("uid", -1)) == int(n.slide)):  # One at a time.
+			face(p, slide.position)
+			set_pose(p, "wait", 3.0)
+			return
+		p.perch = {"uid": int(n.slide), "at": slide.transform * HomePlay.on_slide(0.0), "thing_at": slide.position}
+		hop_to(p, p.perch.at, 0.45, 0.6)
+		p.next = {"down": n.slide}
+		return
+	if n.has("down") and home and home.things.has(int(n.down)):
+		var from: Node3D = home.things[int(n.down)]
+		p.perch.at = from.transform * HomePlay.on_slide(1.0)
+		hop_to(p, p.perch.at, 0.0, 2.0)
+		p.hop.rail = from.transform
+		p.joy = 1.4
+		set_pose(p, "", 2.0)
+		return
 	if n.has("on") and home and home.things.has(int(n.on)):
 		var thing: Node3D = home.things[int(n.on)]
-		var top := top_of(thing, int(n.on))
+		var top: Vector3 = thing.transform * (n.spot + Vector3(0, HomePlay.SAND_TOP, 0)) if n.has("spot") else top_of(thing, int(n.on))
 		if top != Vector3.INF:
 			p.perch = {"uid": int(n.on), "at": top, "thing_at": thing.position}
+			if n.has("spot"):
+				p.perch.spot = n.spot
 			hop_to(p, top, 0.5)
 	if n.has("face"):
 		face(p, n.face)
@@ -793,6 +828,8 @@ func _hop_on(p: Pal, dt: float) -> void:
 	p.hop.t = minf(1.0, p.hop.t + dt / p.hop.secs)
 	var k: float = p.hop.t
 	p.node.position = p.hop.from.lerp(p.hop.to, smoothstep(0.0, 1.0, k)) + Vector3(0, sin(k * PI) * p.hop.high, 0)
+	if p.hop.has("rail"):  # It looks down it for a moment first.
+		p.node.position = p.hop.rail * HomePlay.on_slide(pow(maxf(0.0, k - 0.35) / 0.65, 1.6))
 	if k >= 1.0:
 		p.hop = {}
 		p.squash = 0.6
@@ -945,6 +982,54 @@ func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
 	return shut if shut != Vector2i.MAX else free_near(tile, p, 1)
 
 
+## Where their nook stands in the garden, or NOWHERE. With one they keep to that corner by themselves, so that nobody has to
+## garden round them, and what stands near it is what they play with. They still come when they are called, when somebody
+## sits down, and to a bigger shell.
+func _find_corner() -> Vector2i:
+	if home == null or follows:
+		return NOWHERE
+	for item: Dictionary in _rules.sim.state.home.items:
+		if item.id == Crabs.NOOK and home.things.has(int(item.uid)) and not House.is_up(Sim.tile_of(item)):
+			return Sim.tile_of(item)
+	return NOWHERE
+
+
+## Whether a tile belongs to the corner, or `far` tiles round it. Every tile does without one.
+func in_corner(tile: Vector2i, far := CORNER) -> bool:
+	if _corner == NOWHERE:
+		return true
+	return maxi(absi(tile.x - _corner.x), absi(tile.y - _corner.y)) <= far and _rules.sim.terrace_of(tile) == _rules.sim.terrace_of(_corner)
+
+
+## Back to the corner, if it isn't there and there is a way.
+func _go_home(p: Pal) -> bool:
+	if p.astray > 0.0 or in_corner(p.tile, TOYS):
+		return false
+	var to := free_near(_corner, p, 1)
+	if in_corner(to, TOYS) and go(p, to, {"for": randf_range(2.0, 5.0)}):
+		return true
+	p.astray = 20.0
+	return false
+
+
+## Down the slide, or into the sand, or up on the wood over the nook: whatever there is in the corner.
+func _plays(p: Pal) -> bool:
+	for what: String in [["crab_slide", "sandpit", Crabs.NOOK], ["sandpit", "crab_slide", Crabs.NOOK]].pick_random():
+		var at := _beside(p, [what], false, what != "sandpit")
+		if at.is_empty():
+			continue
+		match what:
+			"crab_slide": return go(p, at[0], {"slide": at[2]})
+			"sandpit":
+				var room := IN_THE_SAND.filter(func(spot: Vector3) -> bool: return not pals.any(func(o: Pal) -> bool: return o != p and o.perch.get("spot") == spot or o.next.get("spot") == spot))
+				if not room.is_empty():
+					return go(p, at[0], {"on": at[2], "spot": room.pick_random(), "pose": "dig", "for": 12.0, "prop": "mound"})
+			_:
+				if randf() < 0.4:
+					return go(p, at[0], {"on": at[2], "pose": ["proud", "sway"].pick_random(), "for": 9.0})
+	return false
+
+
 func _think(p: Pal) -> void:
 	var close := _rules.closeness(p.c)
 	var gap := Vector2(p.tile - (_now.tile as Vector2i)).length()
@@ -965,6 +1050,17 @@ func _think(p: Pal) -> void:
 		var at := _beside(p, ["pot", "water_bowl", "table", "crab_nook"])
 		go(p, at[0] if not at.is_empty() else _somewhere(p), {"pose": "try", "for": 8.0, "prop": TRY_ON[randi() % TRY_ON.size()]})
 		return
+	if _corner != NOWHERE:
+		if _go_home(p):
+			return
+		if close == 3 and _now.seated and gap > 1.6 and randf() < 0.3:
+			come(p, {"for": 10.0, "pose": "nap"})
+			return
+		if in_corner(p.tile, TOYS):
+			if randf() < 0.4 and _plays(p) or randf() < 0.5 and _do_habit(p):
+				return
+			go(p, _somewhere(p), {"for": randf_range(2.0, 6.0)})
+			return
 	if close == 0 and gap < 2.0 and randf() < 0.6:  # Not sure of you yet.
 		go(p, _somewhere(p, 3), {"pose": "", "for": 5.0, "face": _now.person})
 		return
@@ -1023,10 +1119,10 @@ func _do_habit(p: Pal) -> bool:
 			go(p, _somewhere(p) if home and randf() < 0.6 else p.tile, how)
 			return true
 		"person":
-			if not h.has("when_doing") or _now.action in h.when_doing:
+			if in_corner(_now.tile, TOYS) and (not h.has("when_doing") or _now.action in h.when_doing):
 				come(p, how)
 				return true
-			var at := _beside(p, h["else"][1])
+			var at := _beside(p, h["else"][1]) if h.has("else") else []
 			if at.is_empty():
 				return false
 			go(p, at[0], how.merged({"face": at[1]}))
@@ -1061,6 +1157,8 @@ func _beside(p: Pal, of: Array, plants := false, alone := false) -> Array:
 	if alone:  # Only one crab fits on top, and nothing else may be growing there.
 		found = found.filter(func(t: Dictionary) -> bool:
 			return sim.plant_at(Sim.tile_of(t)).is_empty() and not pals.any(func(o: Pal) -> bool: return o != p and int(o.perch.get("uid", -1)) == int(t.uid)))
+	if in_corner(p.tile, TOYS):  # From anywhere else, everything will do: it hasn't found a way back.
+		found = found.filter(func(t: Dictionary) -> bool: return in_corner(Sim.tile_of(t), TOYS))
 	for i in found.size():
 		p.turn += 1
 		var thing: Dictionary = found[p.turn % found.size()]
@@ -1081,7 +1179,7 @@ func _beside(p: Pal, of: Array, plants := false, alone := false) -> Array:
 func _somewhere(p: Pal, away := 0) -> Vector2i:
 	for i in 12:
 		var t := p.tile + Vector2i(randi_range(-3, 3), randi_range(-3, 3))
-		if is_free(t, p) and Vector2(t - (_now.tile as Vector2i)).length() >= away:
+		if is_free(t, p) and Vector2(t - (_now.tile as Vector2i)).length() >= away and (in_corner(t) or not in_corner(p.tile, TOYS)):
 			return t
 	return p.tile
 
