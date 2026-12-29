@@ -2100,6 +2100,14 @@
     {
      "after": [
       {
+       "chapter": "doris:digs"
+      }
+     ],
+     "say": "I keep hitting furniture. Swap you a chair for some shells? They'll hold my walls up."
+    },
+    {
+     "after": [
+      {
        "did": "doris:dug",
        "n": 3
       }

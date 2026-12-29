@@ -117,6 +117,7 @@ func _furnish(now: float) -> void:
 	Crosses.ensure(self)
 	Revive.ensure(self, Dunes.PLACE)
 	Fields.ensure(self)
+	Shop.ensure(self)
 	Swamp.ensure(self)
 	Unfold.ensure(self)
 	Sleep.ensure(self)
@@ -604,6 +605,7 @@ func go_ashore(now: float) -> bool:
 	if is_walking():
 		return false
 	Carry.go_ashore(self)
+	Shop.went_ashore(self)
 	ashore = true
 	pickups(state.crab.place, now)
 	_leave_extras(state.crab.place, now)

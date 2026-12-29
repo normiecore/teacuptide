@@ -1075,6 +1075,7 @@
   "way_out": "Go outside"
  },
  "touches": {
+  "hoop_chair": "sit down", "painted_drawers": "change clothes", "frilled_lamp": "light it or put it out", "oval_mirror": "change clothes", "button_couch": "sit down", "shell_wardrobe": "change clothes", "letter_desk": "read what's in it",
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
   "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "pot_lamp": "light it or put it out", "coloured_window": "see another picture", "framed_painting": "look closer", "fruit_garland": "make it swing", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
@@ -1193,6 +1194,23 @@
     "let_go": "Let it go for now",
     "true": {"crab": "So that's who it was! I'll cross it off.", "build": "Look at that. You said you'd build one.", "stage": "There. That's as far as it goes, and you did all of it.", "craft": "There it is, and nearly all of it is things you made.", "favour": "That's one thing done that you said you'd do.", "animal": "I'd say somebody has heard about the garden. We'll see who turns up."}
   },
+"shop": {
+ "sign": "Doris's shop is through the round door. She swaps old furniture for shells, reeds and the like.",
+ "wants": "That's {n} {stuff}. You'd have {left} left with you.",
+ "choose": "What will you give Doris for the {thing}?",
+ "swap": "Swap",
+ "done": "The {thing} is in your satchel.",
+ "pressed": "The {thing} is in your satchel. Doris presses the {stuff} into her wall.",
+ "pressed_stone": "Doris presses the {stuff} into her wall.",
+ "too_few": "Doris would swap the {thing} for {n} shells or {n} reeds. You haven't that many to spare.",
+ "too_few_stone": "Doris would swap two stones for {n} shells or {n} reeds. You haven't that many to spare.",
+ "at_home": "Doris would swap the {thing} for {n} {stuff}. You've enough, but not all of it is with you.",
+ "at_home_stone": "Doris would swap two stones for {n} {stuff}. You've enough, but not all of it is with you.",
+ "choose_stone": "What will you give Doris for two stones?",
+ "wet": "Doris's wall has to dry before she presses any more in. She'll swap again the next time you come ashore.",
+ "drawn": "Doris has drawn out how to make the {thing}. It's under Make.",
+ "drawn_more": "Doris has drawn out how to make the {thing}. They're under Make."
+},
   "rack": {
     "old": "Driftwood catches on these old posts when the tide's in.",
     "broken": "This old rack caught driftwood on the tide. Mending it wants %s.",

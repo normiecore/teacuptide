@@ -18,14 +18,14 @@ const ON := {
 	"round_rug": [Vector3(0.45, 0.05, 0.45), Vector3(-0.45, 0.05, 0.45)], "patchwork": [Vector3(0.5, 0.08, 0.5), Vector3(-0.5, 0.08, -0.5)],
 	"picnic_blanket": [Vector3(0.5, 0.05, 0.5), Vector3(-0.5, 0.05, -0.5)], "long_mat": [Vector3(0.0, 0.04, 0.0), Vector3(1.0, 0.04, 0.0)],
 	"canopy_bed": [Vector3(0.45, 0.53, 0.0)], "bed": [Vector3(0.45, 0.53, 0.0)], "bed_roll": [Vector3(0.40, 0.15, 0.0)], "armchair": [Vector3(0, 0.45, 0.08)],
-	"sofa": [Vector3(0.4, 0.45, 0.08), Vector3(-0.4, 0.45, 0.08)],
+	"sofa": [Vector3(0.4, 0.45, 0.08), Vector3(-0.4, 0.45, 0.08)], "button_couch": [Vector3(0.4, 0.45, 0.08), Vector3(-0.3, 0.45, 0.08)], "hoop_chair": [Vector3(0, 0.45, 0.04)],
 	"bath_house": [Vector3(0.0, 0.20, 0.56), Vector3(-0.66, 0.20, 0.34), Vector3(0.66, 0.20, 0.34)],  # In the water, in the evening. Nobody goes there on their own from a room.
 	"floor_cushion": [Vector3(0, 0.22, 0)], "patchwork_cushion": [Vector3(0, 0.23, 0)],
 }
 const WARM := ["stove"]  ## Only while they are lit.
 const WATER := ["tin_bath", "water_bowl", "fish_bowl", "clay_bowl", "clay_fountain"]
 
-const UP := {"dining_chair": 0.45, "log_stool": 0.47, "armchair": 0.45}  ## How high somebody sits who eats at a table.
+const UP := {"dining_chair": 0.45, "hoop_chair": 0.45, "log_stool": 0.47, "armchair": 0.45}  ## How high somebody sits who eats at a table.
 
 ## Who prefers what, the best first. Anybody else goes by the first line.
 const USUAL := ["warm", "bed", "sofa", "armchair", "floor_cushion", "patchwork_cushion", "rug"]
