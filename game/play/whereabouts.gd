@@ -174,7 +174,7 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		if node and NeighbourSpots.model(id) != node.id:  # They have a drawing of their own.
 			node = null
 		var one: NeighbourSpots.One = s.ones.get(id)
-		if one and (one.held or game.wild.company.has(id)):
+		if one and (one.held or game.wild.company.has(id) or game.scenes.leads(id)):
 			continue
 		var moved := false
 		var fresh := not s.has(id) or node != null and one.node != node and not one.mine

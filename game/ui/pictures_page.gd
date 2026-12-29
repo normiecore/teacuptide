@@ -1,7 +1,8 @@
 class_name PicturesPage
 extends CrabBook
 ## Every picture on this phone, the newest first, and on a side of their own those with friends in them, by the day they were
-## together. One of them large can be sent as it is, put on a card or deleted. play/pictures.gd keeps them. Laid out like the
+## together, and the cards the player made. One of them large can be sent as it is, made into a card or deleted. A card can be
+## changed. play/pictures.gd keeps them. Laid out like the
 ## crab book, whose buttons and ways out it uses.
 
 const ACROSS := 3
@@ -9,7 +10,7 @@ const GAP := 6.0
 const AT_ONCE := 24
 const FAR_ENOUGH := 48.0  ## Points a finger goes across a large picture before the next one comes.
 
-static var side := "all"  ## "all" or "friends".
+static var side := "all"  ## "all", "friends" or "cards".
 
 var from_camera := Callable()  ## Back to the camera, if that is where this was opened.
 var _list: VBoxContainer
@@ -36,8 +37,8 @@ func _kept() -> Pictures:
 
 func _heading(here: String) -> void:
 	var tabs := HBoxContainer.new()
-	for t: String in ["all", "friends"]:
-		var b := _answer(_said().tab_all if t == "all" else _said().tab_friends, func() -> void:
+	for t: String in _sides():
+		var b := _answer(_said()["tab_" + t], func() -> void:
 			side = t
 			show_kinds(), 21 if Paper.text < 1.3 else 18)
 		if t == here:
@@ -46,14 +47,19 @@ func _heading(here: String) -> void:
 	_column.add_child(tabs)
 
 
+## The sides there is something to see on. The one with friends is there before there is anything on it, and says how.
+func _sides() -> Array:
+	return ["all"] + (["friends"] if Friends.on() or Visits.on() else []) + (["cards"] if not _kept().cards().is_empty() else [])
+
+
 func show_kinds() -> void:
 	_clear()
-	if not Friends.on() and not Visits.on():
+	if side not in _sides():
 		side = "all"
-	else:
+	if _sides().size() > 1:
 		_heading(side)
 	_list = _scroll()
-	_left = (_kept().all() if side == "all" else _kept().with_friends()).duplicate()
+	_left = _those().duplicate()
 	_day = ""
 	if _left.is_empty():
 		_list.add_child(_words(_said().none if side == "all" else _said().none_friends, 19))
@@ -73,7 +79,7 @@ func _more() -> void:
 		var day := _date(p.t)
 		if day != _day:
 			_day = day
-			_list.add_child(_words(day if side == "all" else _with(p, day), 17, THREAD, false))
+			_list.add_child(_words(day if side != "friends" else _with(p, day), 17, THREAD, false))
 			_grid = GridContainer.new()
 			_grid.columns = ACROSS
 			_grid.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -107,7 +113,7 @@ func _small(p: Dictionary) -> Button:
 			if there and is_instance_valid(on):
 				on.texture = _kept().small(p))
 	on.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	on.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	on.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if Pictures.is_card(p) else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	on.set_anchors_preset(Control.PRESET_FULL_RECT)
 	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(on)
@@ -138,7 +144,7 @@ func show_one(p: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(_arrow("left", p, -1))
-	var under := _words(p.under, 17)
+	var under := _words("" if Pictures.is_card(p) else p.under, 17)  # A card says it itself.
 	under.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	under.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(under)
@@ -153,16 +159,22 @@ func show_one(p: Dictionary) -> void:
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 8)
 	if here:
-		both.add_child(_answer(_said().card, func() -> void:
+		var again := func() -> void:  # It may have been changed, and there may be a new card.
+			visible = true
+			show_one(p)
+		both.add_child(_answer(_said().change if Pictures.is_card(p) else _said().card, func() -> void:
 			visible = false
-			play.game.postcards.show_card(p, func() -> void: visible = true)))
+			if Pictures.is_card(p):
+				play.game.postcards.change_card(p, again)
+			else:
+				play.game.postcards.show_card(p, again)))
 	both.add_child(_answer(_said().delete, _delete.bind(p)))
 	_column.add_child(both)
 	_foot("picture:" + p.id, show_kinds)
 
 
 func _those() -> Array:
-	return _kept().all() if side == "all" else _kept().with_friends()
+	return _kept().all() if side == "all" else _kept().cards() if side == "cards" else _kept().with_friends()
 
 
 ## Nothing where there is no more that way, but its room stays, so that the words don't move.

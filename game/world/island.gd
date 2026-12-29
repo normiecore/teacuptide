@@ -13,6 +13,7 @@ const STEP := 0.5
 const ACROSS := 641
 const OUT_AT_SEA := 159.0
 
+var stream: MeshInstance3D  ## The river as it is seen from afar.
 var _sights: Sights
 var _left_out := []  ## What _leave_out was last asked for.
 var _pieces := {}  ## Each piece of land, and what grows on it, to its number (see Growth.piece_at).
@@ -67,7 +68,9 @@ func build(look: Look) -> void:
 	await Cover.breath()
 	add_child(Growth.islet_tops(look))
 	await Cover.breath()
-	add_child(Growth.stream(look))
+	stream = River.water(look, false)
+	add_child(stream)
+	add_child(RopeLine.build(look))
 	_sights = Sights.new()
 	add_child(_sights)
 	_sights.build(look)

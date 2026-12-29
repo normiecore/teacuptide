@@ -1,8 +1,9 @@
 class_name PhotoModels
 extends RefCounted
-## Pictures out of the album (core/album.gd) as they hang in a frame: the real picture on a pale mount, on one flat sheet.
-## The thing keeps only the uid of the card, `card` in its look. When there is no such card, or its picture isn't there, the
-## frame shows its own painting instead, so nothing ever hangs broken.
+## Pictures as they hang in a frame: the real picture on a pale mount, on one flat sheet. The thing keeps only which one: `card`
+## in its look is the uid of one out of the album (core/album.gd), and `photo` the id of a picture or a card of the player's
+## own (play/pictures.gd). When there is no such picture on this phone, the frame shows its own painting instead, so nothing
+## ever hangs broken.
 
 const TALL := 512  ## Pixels, which is about as large as a frame gets on the screen.
 const MOUNT := Color("fbf4e4")
@@ -13,17 +14,32 @@ static var photo_of := Callable()  ## Takes a card and gives its picture, or nul
 static var _there := {}  ## Which cards have a picture, once that has been asked.
 static var _photos := {}  ## Read, and not on a sheet yet.
 static var _made := {}
+static var _turn := {}  ## How often one of the player's own has been changed since the game was opened.
 static var _lamps := PackedVector4Array()
 
 
-## The card a thing shows, or {} if it shows none, or one that has been taken off its page.
+## The card a thing shows, or {} if it shows none, or one that has been taken off its page. For one of the player's own
+## pictures it is {photo: its id}.
 static func card_of(sim: Sim, thing: Dictionary) -> Dictionary:
+	var photo: Variant = HomeSet.own(thing, "photo")
+	if photo is String and photo != "":
+		return {"photo": photo}
 	var uid: Variant = HomeSet.own(thing, "card")
 	return Album.by_uid(sim, int(uid)) if Mend.is_number(uid) else {}
 
 
 static func _key(card: Dictionary) -> String:
-	return "%d %d" % [int(card.uid), int(card.t)]
+	return card.photo if card.has("photo") else "%d %d" % [int(card.uid), int(card.t)]
+
+
+## One of the player's own has been changed, deleted or put back, so it is looked for again.
+static func forget(photo: String) -> void:
+	_there.erase(photo)
+	_photos.erase(photo)
+	for key: String in _made.keys():
+		if key.begins_with(photo + " "):
+			_made.erase(key)
+	_turn[photo] = int(_turn.get(photo, 0)) + 1
 
 
 ## Whether the picture of a card is there. Read once: a frame asks this whenever the home is looked over.
@@ -49,7 +65,7 @@ static func keep(card: Dictionary, picture: Texture2D) -> void:
 ## Changes when a frame has to be drawn again.
 static func state(thing: Dictionary, sim: Sim) -> String:
 	var card := card_of(sim, thing)
-	return " photo " + _key(card) if not card.is_empty() and has(card) else ""
+	return " photo %s %d" % [_key(card), _turn.get(_key(card), 0)] if not card.is_empty() and has(card) else ""
 
 
 ## Facing +z about its middle, or null if there is nothing to show.

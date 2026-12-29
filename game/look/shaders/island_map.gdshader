@@ -2,8 +2,8 @@ shader_type canvas_item;
 // The picture of the island on the map, seen only where the player has been. The rest is left clear, so that the tray it lies
 // on shows, one even dark with nothing in it to say how much there is still to find. `lit` holds a line for each place, from
 // one end to the other in points of this picture, and `reach` how far the light goes on either side of it.
-uniform vec4 lit[32];
-uniform float reach[32];
+uniform vec4 lit[64];
+uniform float reach[64];
 uniform int many = 0;
 uniform vec2 points;  // How large the picture is drawn.
 

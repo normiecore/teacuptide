@@ -5,11 +5,12 @@ extends RefCounted
 
 const Kit := preload("res://look/models/pool_models.gd")
 const Rope := preload("res://look/models/rope_models.gd")
-const ROPE_WAY := Vector3(-0.50, 0, -0.866)  ## Over the trees to the Middle.
+const ROPE_WAY := Vector3(0.009, 0, -1.0)  ## Over the fall and up the hill, see world/rope_line.gd.
 const IN := -16.0  ## Its middle is this far behind the landing's.
 ## Rock at the back and round the sides, in steps: where, half its width, how high, half its depth, and how many ledges.
 const ROCKS := [[-2.75, -6.5, 1.75, 5.15, 1.45, 4], [2.8, -6.5, 1.75, 4.95, 1.45, 4], [0.0, -7.75, 1.9, 5.30, 1.25, 2], [-5.4, -6.7, 1.7, 5.5, 1.8, 5], [5.5, -6.8, 1.9, 5.7, 1.8, 5],
-	[-7.7, -7.6, 1.7, 5.0, 1.8, 4], [7.9, -7.6, 1.7, 5.2, 1.8, 4], [-3.4, -9.2, 2.6, 6.7, 1.9, 3], [3.2, -9.4, 2.7, 7.1, 1.9, 3]]
+	[-7.7, -7.6, 1.7, 5.0, 1.8, 4], [7.9, -7.6, 1.7, 5.2, 1.8, 4], [-3.4, -9.2, 2.6, 6.7, 1.9, 3], [3.2, -9.4, 2.7, 7.1, 1.9, 3],
+	[-2.25, -7.7, 0.62, 6.35, 0.8, 2], [2.05, -7.7, 0.62, 6.3, 0.8, 2], [-2.95, -9.1, 0.65, 7.25, 0.8, 2], [1.9, -9.1, 0.65, 7.3, 0.8, 2], [-3.85, -10.3, 0.7, 8.0, 0.8, 2], [1.35, -10.4, 0.6, 8.05, 0.8, 2]]  ## The last six hold the river in as it comes to the fall.
 ## Where an animal might like to be: the kind of seat, where its feet go, and the way it looks.
 const SEATS := {"green_pool": [["bough", Vector3(-5.15, 3.02, -13.28), 0.5], ["log", Vector3(-4.35, 0.62, -18.15), 0.6], ["log", Vector3(-3.75, 0.59, -17.95), 0.6],
 	["bower", Vector3(-5.5, 1.65, -1.5), 0.4], ["rock", Vector3(3.7, 0.55, -20.2), -0.4], ["flowers", Vector3(4.75, 2.35, -14.0), -0.8], ["ledge", Vector3(-2.9, 3.3, -21.3), 0.2],
@@ -28,7 +29,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	_trees(shore, n, fine, shade)
 	_fig(n, fine)
 	_on_the_water(shore, n, fine)
-	Rope.post(n.kit, _rope_at(shore), ROPE_WAY)
+	Rope.post(n.kit, _rope_at(shore), ROPE_WAY, false)
 	if not Shore.bare:
 		_floor(shore, n)
 	var thin := fine.finish(shore._look)
@@ -83,10 +84,11 @@ static func _tree(fine: Nature, shade: Nature, id: String, p: Vector3, turn: flo
 static func _trees(shore: Shore, n: Nature, fine: Nature, shade: Nature) -> void:
 	for t: Array in [[0, 13, 1.35, 3], [0, 10, 1.30, 3], [15, 13, 1.35, 3], [15, 10, 1.30, 3], [0, 4, 1.25, 3], [15, 5, 1.25, 3]]:
 		var p := shore.at(Vector2i(t[0], t[1] - 16))
-		_tree(fine, shade, "broadleaf", p, 0.7 * (t[0] + t[1]), 1.32 * t[2] / 1.35, Color(0.72, 0.94, 0.86), 0.026)
+		var trunk := p + Vector3(-1.75, 0, -0.3) if t[0] == 0 and t[1] == 10 else p  # Out from under the rope the basket goes up by.
+		_tree(fine, shade, "broadleaf", trunk, 0.7 * (t[0] + t[1]), 1.32 * t[2] / 1.35, Color(0.72, 0.94, 0.86), 0.026)
 		if t[0] == 0 and t[1] == 10:  # A bough across the path, high enough to walk under, and long enough to see who sits on it.
 			n.tall.stuff = "bark"
-			n.tall.tube([p + Vector3(0.05, 2.0, 0), p + Vector3(1.1, 1.95, 0.14), p + Vector3(2.35, 1.62, 0.22), p + Vector3(3.15, 1.85, 0.12)], [0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 7)
+			n.tall.tube([trunk + Vector3(0.05, 1.9, 0), p + Vector3(-0.3, 2.05, 0.05), p + Vector3(1.1, 1.95, 0.14), p + Vector3(2.35, 1.62, 0.22), p + Vector3(3.15, 1.85, 0.12)], [0.11, 0.10, 0.085, 0.065, 0.02], Kit.BARK, 6, 9)
 			n.tall.stuff = ""
 			Kit.vine(fine.tall, p + Vector3(1.0, 1.9, 0.1), 0.7, true)
 			Kit.crown(n.tall, p + Vector3(3.10, 1.95, 0.12), Vector3(0.42, 0.22, 0.40), 6, Kit.LEAF, 0.5)
@@ -102,7 +104,7 @@ static func _trees(shore: Shore, n: Nature, fine: Nature, shade: Nature) -> void
 		_tree(fine, shade, "tree_fern", p, t[0] * 1.3, t[2], Color(0.85, 1.0, 0.92), 0.015)
 		shore.shade(Transform3D(Basis.IDENTITY, p), Vector2.ONE * 0.7 * t[2], 0.6)
 	# The forest behind, which goes on.
-	for t: Array in [[-10.2, -4.0, 1.7, 3], [-11.0, 3.0, 1.55, 3], [10.8, -3.0, 1.7, 3], [10.9, 4.0, 1.55, 3], [-6.0, -11.4, 1.75, 4], [6.2, -11.8, 1.9, 4], [0.4, -13.2, 2.1, 4], [-11.0, -9.4, 1.8, 3], [11.4, -9.6, 1.7, 3]]:
+	for t: Array in [[-10.2, -4.0, 1.7, 3], [-11.0, 3.0, 1.55, 3], [10.8, -3.0, 1.7, 3], [10.9, 4.0, 1.55, 3], [-9.4, -12.0, 1.75, 4], [6.2, -11.8, 1.9, 4], [3.4, -13.6, 2.1, 4], [-11.0, -9.4, 1.8, 3], [11.4, -9.6, 1.7, 3]]:
 		var p := Vector3(t[0], 0.0, t[1] + IN)
 		p.y = maxf(0.0, shore.floor_at(p.x, p.z) - 0.1)
 		if t[3] > 3:  # Seen over the top of the fall.
@@ -145,7 +147,7 @@ static func _on_the_water(shore: Shore, n: Nature, fine: Nature) -> void:
 	light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var afloat := MeshKit.new(21)
 	afloat.keep_shape = true
-	for p: Array in [[-2.5, 2.5, 0.46], [-1.5, 1.6, 0.34], [-0.55, 1.0, 0.30], [1.5, 2.55, 0.40], [1.55, 0.95, 0.62], [-0.1, -1.5, 0.78], [-0.95, 0.15, 0.32], [0.55, 2.1, 0.24], [1.05, -2.3, 0.44], [3.95, -1.9, 0.62], [-4.1, -3.3, 0.55], [-1.2, -2.6, 0.36]]:
+	for p: Array in [[4.3, 0.1, 0.46], [-4.4, -1.5, 0.34], [3.2, 1.2, 0.30], [1.7, 2.55, 0.40], [2.05, 0.75, 0.62], [2.5, -1.2, 0.78], [-3.1, -0.9, 0.32], [2.4, 1.75, 0.24], [1.75, -2.6, 0.44], [3.95, -2.1, 0.62], [-4.1, -3.3, 0.55], [-2.2, -2.7, 0.36]]:  # Clear of where the kayaks come down.
 		var at := Vector3(p[0], Shore.POOL_AT + 0.02, p[1] + IN)
 		Kit.pad(afloat, at, p[2])
 		if p[2] in [0.40, 0.30, 0.44, 0.36]:
