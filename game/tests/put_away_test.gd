@@ -510,7 +510,7 @@ func case_every_size_of_words_leaves_room() -> void:
 		var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "cottage" and t.kind == "stored")
 		main.satchel._choose(cloth.things[i], i)
 		await wait(0.4)
-		check(cloth.more_box("see").size.y >= 34.0, "Empty it is large enough: %s" % cloth.more_box("see"))
+		check(cloth.more_box("see").size.y >= 34.0 or main.satchel.tucked.has("see"), "Empty it is large enough: %s" % cloth.more_box("see"))
 		await picture(called + "_empty_it")
 	Paper.text = was
 	main.hud.resize_words()

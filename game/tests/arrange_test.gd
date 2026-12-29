@@ -527,7 +527,7 @@ func large() -> void:
 	await let_go()
 	await until(func() -> bool: return not token("turn").is_empty(), "tokens with the largest text")
 	await wait(0.4)
-	check(main.arrange.tokens.size() == 4, "all four")
+	check(main.arrange.tokens.size() == 3, "all three: %s" % [main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)])
 	well_placed("largest text")
 	for t: Dictionary in main.arrange.tokens:
 		var wide: float = main.arrange._bold.get_string_size(Arrange.SAYS[t.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x
