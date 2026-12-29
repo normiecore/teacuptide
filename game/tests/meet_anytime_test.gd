@@ -287,7 +287,7 @@ func in_a_room() -> void:
 	var ann: Node = phones.ann.main
 	await quiet("ann")
 	ann.postcards.open()
-	await until(func() -> bool: return ann.postcards.is_open(), "Ann is making a postcard")
+	await until(func() -> bool: return ann.postcards.is_open(), "Ann has the camera up")
 	near("ben").go(pal("ben"))
 	await until(func() -> bool: return ann.together._knocks.has("ben"), "Ben is by her door", 120.0)
 	await wait(8.0)

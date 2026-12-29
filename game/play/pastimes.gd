@@ -1,8 +1,8 @@
 class_name Pastimes
 extends Node
 ## Keeps the small quiet things to do in play/pastimes/ together: passes touches on to them, holds the view and the
-## words while one is being done, and has its two buttons: what comes next, in the middle under a thumb, and the way out in
-## the satchel's place. They never change places, and each says what it does.
+## words while one is being done, and has its buttons: what comes next, in the middle under a thumb, the way out in the
+## satchel's place, and the camera across from it. They never change places, and each says what it does.
 
 const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "ways", "stage", "song", "warm", "nurse", "suds", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const AT_A_FRIENDS := ["fishing", "lookout"]  ## What a guest can do on somebody else's beach, with something of their own or with nothing.
@@ -11,6 +11,8 @@ const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
 const BESIDE := 108.0  ## Kept clear for the other one on both sides, so that it stays in the middle for either hand.
 const CREAM := Color("fff4dc")
+const CAMERA := 50.0  ## Of the round button that takes a picture without stopping anything.
+const SEEN_FOR := 1.5  ## Seconds that picture lies over the button.
 const NONE := -99
 
 var game: Node
@@ -40,6 +42,11 @@ var _press_also := 0.0
 var _on_also := false
 var _bold: Font
 var _said_out := ""  ## While it fades.
+var _camera := Control.new()
+var _on_camera := false
+var _press_camera := 0.0
+var _new: Texture2D  ## The picture just taken, for a moment.
+var _new_for := 0.0
 
 
 func _init(main: Node) -> void:
@@ -72,6 +79,13 @@ func build() -> void:
 	_also.visible = false
 	_also.draw.connect(_draw_also)
 	game.hud.add_over(_also)
+	_camera.size = Vector2.ONE * CAMERA
+	_camera.pivot_offset = _camera.size * 0.5
+	_camera.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_camera.modulate.a = 0.0
+	_camera.visible = false
+	_camera.draw.connect(_draw_camera)
+	game.hud.add_over(_camera)
 	for each in all:
 		await Cover.breath()
 		each.build()
@@ -120,6 +134,7 @@ func _step_view(dt: float) -> void:
 		_button.queue_redraw()
 	_step_next(dt)
 	_step_also(dt)
+	_step_camera(dt, want)
 
 
 ## The button or line for what comes next. One gives way to another by fading, never by changing under a finger.
@@ -175,6 +190,30 @@ func _step_also(dt: float) -> void:
 	_also.position = Vector2((screen.x - _also.size.x) * 0.5, _middle().y - NEXT * 0.5 - 12.0 - ALSO)
 	_also.scale = Vector2.ONE * (1.0 - 0.08 * sin(_press_also * PI))
 	_also.queue_redraw()
+
+
+## The camera, once somebody has had it out of the satchel. A touch takes what is on the screen, and what is being done goes on.
+func _step_camera(dt: float, want: float) -> void:
+	_press_camera = move_toward(_press_camera, 0.0, dt * 3.5)
+	_new_for = move_toward(_new_for, 0.0, dt)
+	if _new_for <= 0.0:
+		_new = null
+	_camera.modulate.a = move_toward(_camera.modulate.a, want if game.sim.seen("postcard") else 0.0, dt * 2.5)
+	_camera.visible = _camera.modulate.a > 0.0
+	if not _camera.visible:
+		return
+	var middle := _middle()
+	_camera.position = Vector2(_camera.get_viewport_rect().size.x - middle.x, middle.y) - _camera.size * 0.5
+	_camera.scale = Vector2.ONE * (1.0 - 0.14 * sin(_press_camera * PI))
+	_camera.queue_redraw()
+
+
+func _snap() -> void:
+	_press_camera = 1.0
+	var picture: Texture2D = await game.postcards.snap()
+	if picture:
+		_new = picture
+		_new_for = SEEN_FOR
 
 
 ## Smaller for a long one in large words, rather than under the way out.
@@ -277,6 +316,7 @@ func takes(event: InputEvent) -> bool:
 		_on_button = _has_button(event.position)
 		_on_next = not _on_button and _has_next(event.position)
 		_on_also = not _on_button and not _on_next and _has_also(event.position)
+		_on_camera = not _on_button and not _on_next and not _on_also and _has_camera(event.position)
 		_on_cog = game.hud.cog_has(event.position)
 	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
 		return true
@@ -307,17 +347,23 @@ func takes(event: InputEvent) -> bool:
 			game.sound.play("tap")
 			_other.do.call()
 		return true
+	if _on_camera:
+		_on_camera = not ends
+		if ends and not event.canceled and _has_camera(event.position):
+			_snap()
+		return true
 	now.touched(event)
 	return true
 
 
 ## The phone has taken the finger away. Whatever it held is put down where it was, and a button is not pressed.
 func lose_finger() -> void:
-	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next and not _on_also
+	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next and not _on_also and not _on_camera
 	_finger = NONE
 	_on_button = false
 	_on_next = false
 	_on_also = false
+	_on_camera = false
 	_on_cog = false
 	if held:
 		var up := InputEventScreenTouch.new()
@@ -328,6 +374,10 @@ func lose_finger() -> void:
 
 func _has_button(at: Vector2) -> bool:
 	return _button.visible and Rect2(_button.position, _button.size).grow(12).has_point(at)
+
+
+func _has_camera(at: Vector2) -> bool:
+	return _camera.modulate.a > 0.3 and Rect2(_camera.position, _camera.size).grow(6).has_point(at)
 
 
 ## Only while it is a button, and is there to be seen.
@@ -459,6 +509,25 @@ func _glaze(on: Control, dark: float) -> void:
 
 
 ## A small footprint path home: a disc like the one for settings, with an arrow that turns back.
+func _draw_camera() -> void:
+	var c := Vector2.ONE * CAMERA * 0.5
+	Glyphs.disc(_camera, c, CAMERA * 0.5)
+	var thumb: Texture2D = game.hud.thumbs.get("postcard")
+	if thumb:
+		_camera.draw_texture_rect(thumb, Rect2(c - Vector2.ONE * CAMERA * 0.36, Vector2.ONE * CAMERA * 0.72), false)
+	var points := Paper.pt(15)
+	var says: String = game.words.pictures.camera
+	var at := Vector2(c.x - _bold.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 0.5, CAMERA + 2.0 + points * 1.05)
+	_camera.draw_string_outline(_bold, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 6, Color(Hud.NIGHT, 0.75))
+	_camera.draw_string(_bold, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, CREAM)
+	if _new:
+		var k := 1.0 if game.view.still else smoothstep(0.0, 0.3, _new_for)
+		var shown := Vector2(72.0, 72.0 * _new.get_height() / _new.get_width()) * lerpf(0.4, 1.0, k)
+		var on := Rect2(Vector2(c.x - shown.x * 0.5, lerpf(c.y, -74.0, k) - shown.y), shown)
+		_camera.draw_rect(on.grow(2.5), Color(CREAM, k))
+		_camera.draw_texture_rect(_new, on, false, Color(1, 1, 1, k))
+
+
 func _draw_button() -> void:
 	var c := Vector2.ONE * LEAVE * 0.5
 	var r := LEAVE * 0.5
