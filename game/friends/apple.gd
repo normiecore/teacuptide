@@ -33,7 +33,7 @@ func _init() -> void:
 		_is_apple = true
 	elif Engine.has_singleton("AndroidLink"):
 		_link = Engine.get_singleton("AndroidLink")
-	var address: String = ProjectSettings.get_setting("shellbound/friends_server", "")  # In steps on purpose, as below.
+	var address: String = str(ProjectSettings.get_setting_with_override("shellbound/friends_server"))  # In steps on purpose, as below.
 	if OurLink.is_address(address):
 		ours = OurLink.new(address)
 		ours.who = func() -> Dictionary: return _who() if _is_served() else {}

@@ -17,6 +17,8 @@ class Ours extends PretendCloud.Cloud:
 		add_child(ours)
 
 	func ask(what: String, with := {}) -> bool:
+		if what in ["new_lock", "lock", "unlock"] and ours.craft(what, with):
+			return true
 		if what in OurLink.DOES:
 			asked.append(what)
 			return ours.ask(what, with)
@@ -39,7 +41,7 @@ func _initialize() -> void:
 	if server == null:
 		Engine.time_scale = 1.0
 	await play([friends_first, turning_it_on, he_answers, over_to_hers, she_hangs_up, leaving, he_reads, same_thought, line_lost, by_our_server])
-	finish("Our radio test")
+	await finish("Our radio test")
 
 
 func new_apple() -> Pretend:
@@ -66,3 +68,9 @@ func by_our_server() -> void:
 func turn_on(who: String) -> void:
 	await super(who)
 	phones[who].sim.state.friends.served = true  # Asked in our_mixed_test.gd.
+
+
+func finish(what: String) -> void:
+	if server == null:
+		await OurPhone.forget_all(wire)
+	super(what)

@@ -79,7 +79,7 @@ static func is_address(text: String) -> bool:
 
 
 static func is_on() -> bool:
-	var at: String = ProjectSettings.get_setting("shellbound/friends_server", "")
+	var at: String = str(ProjectSettings.get_setting_with_override("shellbound/friends_server"))
 	return is_address(at)
 
 

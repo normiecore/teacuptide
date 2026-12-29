@@ -34,7 +34,7 @@ func _initialize() -> void:
 		Engine.time_scale = 1.0
 	await play([meet, nothing_private, walk_about, gifts, beach, line_goes, line_stays_gone, notes, goodnight, closed] if server else \
 			[meet, walk_about, words, gifts, water, hands, houses, beach, line_goes, line_stays_gone, notes, goodnight, closed])
-	finish("Our visit test")
+	await finish("Our visit test")
 
 
 func new_apple() -> Pretend:
@@ -95,3 +95,9 @@ func closed() -> void:
 		check(server.people().is_empty(), "nobody is left on the line")
 	for who: String in phones:
 		check(wire.link(who)._line == null, who + " has hung up")
+
+
+func finish(what: String) -> void:
+	if server == null:
+		await OurPhone.forget_all(wire)
+	super(what)

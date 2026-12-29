@@ -1,7 +1,8 @@
 name: Android build check
 
 # Makes the Android app without a key of ours and without sending it anywhere, checks the file, and opens the game in a phone
-# that GitHub's computer pretends to be. The apps are not kept, because anybody could download them from a public repository.
+# that GitHub's computer pretends to be. In another it plays a visit and the radio by way of
+# the real server for friends. The apps are not kept, because anybody could download them from a public repository.
 on:
   workflow_dispatch:
   pull_request:
@@ -11,12 +12,16 @@ on:
       - 'game/project.godot'
       - 'game/android_icon/**'
       - 'game/play/going_back.gd'
+      - 'game/friends/apple.gd'
+      - 'game/friends/our_link.gd'
+      - 'game/tests/on_phone.gd'
+      - 'game/tests/our_*'
       - 'native/android_link/**'
       - 'scripts/export-android.sh'
       - 'scripts/install-godot.sh'
       - 'scripts/android_manifest.py'
       - 'scripts/check_apk.py'
-      - 'scripts/try-in-emulator.sh'
+      - 'scripts/*emulator.sh'
 
 permissions:
   contents: read
@@ -73,8 +78,8 @@ jobs:
           java-version: 17
       - name: Make the app for this computer
         run: |
-          ANDROID_CPU=x86_64 scripts/export-android.sh
-          python3 scripts/check_apk.py build/android/teacup-tide.apk --cpu x86_64
+          TRIAL=1 ANDROID_CPU=x86_64 scripts/export-android.sh
+          python3 scripts/check_apk.py build/android/teacup-tide.apk --trial --cpu x86_64
       - name: Let it run Android
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -89,6 +94,44 @@ jobs:
         if: always()
         with:
           name: android-pictures
+          path: |
+            build/emulator/*.png
+            build/emulator/*.txt
+            build/emulator/*.log
+          retention-days: 5
+
+  friends:
+    name: Friends on Android, by way of the real server
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/shellbound-godot
+          key: godot-android-${{ hashFiles('scripts/install-godot.sh', 'scripts/godot.sha512') }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Make the app for this computer
+        run: |
+          TRIAL=1 PLAYS=1 ANDROID_CPU=x86_64 scripts/export-android.sh
+          python3 scripts/check_apk.py build/android/teacup-tide.apk --trial --cpu x86_64
+      - name: Let it run Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Play it
+        timeout-minutes: 35
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          scripts/try-friends-in-emulator.sh build/android/teacup-tide.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-friends
           path: |
             build/emulator/*.png
             build/emulator/*.txt

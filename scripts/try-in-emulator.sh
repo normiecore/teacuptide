@@ -7,50 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 apk="$1"
-level="${2:-36}"
-work=build/emulator
-rm -rf "$work"
-mkdir -p "$work"
-tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-image="system-images;android-$level;google_apis;x86_64"
-export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-export ANDROID_AVD_HOME="$PWD/$work/avd"
-mkdir -p "$ANDROID_AVD_HOME"
-(yes || true) | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
-"$tools/sdkmanager" "emulator" "platform-tools" "$image" > "$work/sdk.log" 2>&1 || { tail -20 "$work/sdk.log"; exit 1; }
-echo no | "$tools/avdmanager" create avd --force --name teacup --package "$image" --device pixel_6 > "$work/avd.log" 2>&1 || { cat "$work/avd.log"; exit 1; }
-# Fewer dots than a real phone, because the processor draws each of them.
-printf 'hw.ramSize=4096\nhw.keyboard=no\nhw.lcd.width=360\nhw.lcd.height=800\nhw.lcd.density=160\n' >> "$ANDROID_AVD_HOME/teacup.avd/config.ini"
-
-emulator -avd teacup -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on > "$work/emulator.log" 2>&1 &
-phone=$!
-# The pictures, small, as words in the log: a cloud session can read that and can't fetch what a run keeps.
-pictures() {
-  python3 - "$work" <<'PY' || true
-import base64, io, sys
-from pathlib import Path
-from PIL import Image
-for path in sorted(Path(sys.argv[1]).glob("*.png")):
-    small = Image.open(path).convert("RGB")
-    small.thumbnail((400, 640))
-    out = io.BytesIO()
-    small.save(out, "JPEG", quality=70)
-    print(f"PICTURE {path.stem} {base64.b64encode(out.getvalue()).decode()}")
-PY
-}
-tidy() { pictures; adb emu kill > /dev/null 2>&1 || true; kill $phone 2> /dev/null || true; rm -rf "$ANDROID_AVD_HOME"; }
-trap tidy EXIT
-booted=no
-for _ in $(seq 150); do
-  if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then booted=yes; break; fi
-  kill -0 $phone 2> /dev/null || break
-  sleep 2
-done
-[ $booted = yes ] || { tail -40 "$work/emulator.log"; echo "::error::The pretend phone did not start"; exit 1; }
-adb shell settings put secure immersive_mode_confirmations confirmed  # The phone's own words about how to leave a full screen.
-adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole || true  # A hole for the camera, to keep clear of.
-timeout 600 adb install -r "$apk"
-id="$(adb shell pm list packages com.teacuptide | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+source scripts/emulator.sh "${2:-}"
+id="$(put_in "$apk")"
 
 seen() { timeout 60 adb exec-out screencap -p > "$work/$1.png" || true; }
 running() { adb shell pidof "$id" | tr -d '\r' || true; }

@@ -2,7 +2,9 @@
 # Makes the Android app, build/android/teacup-tide.apk. Runs on Linux or macOS, on GitHub's machines and in cloud sessions.
 #   scripts/export-android.sh [build number shown in the game]
 # TRIAL=1        the app for trying the game on one phone: it never lowers the picture by itself (shellbound/full_picture),
+#                it finds friends by way of our own server (shellbound/friends_server),
 #                and has an ID of its own, so that it can lie beside the one from Google Play, whose key is another.
+# PLAYS=1        with TRIAL=1: in place of the game, plays a visit and the radio by itself (game/tests/on_phone.gd).
 # ANDROID_CPU=x86_64   for an emulator on a computer. Phones need arm64-v8a, which is the usual.
 # ANDROID_KEYSTORE, ANDROID_KEYSTORE_USER and ANDROID_KEYSTORE_PASS sign it. Without them it gets a key that is thrown away,
 # and then a phone won't put the next one over it, only beside or instead of it.
@@ -79,9 +81,9 @@ export/android/java_sdk_path = "$java"
 TRES
 
 if [ $# -gt 0 ]; then echo "$1" > game/build.txt; fi
-python3 - "${TRIAL:-}" "${ANDROID_CPU:-arm64-v8a}" "${1:-}" "${compile:-}" "${BUNDLE:-}" "$(ls -d "$link" 2>/dev/null || true)" <<'PY'
+python3 - "${TRIAL:-}" "${ANDROID_CPU:-arm64-v8a}" "${1:-}" "${compile:-}" "${BUNDLE:-}" "$(ls -d "$link" 2>/dev/null || true)" "${PLAYS:-}" <<'PY'
 import re, sys
-trial, cpu, build, compiled, bundle, linked = sys.argv[1:]
+trial, cpu, build, compiled, bundle, linked, plays = sys.argv[1:]
 path = "game/export_presets.cfg"
 text = open(path).read()
 before, options = text.split('name="Android"')
@@ -99,6 +101,10 @@ if re.fullmatch(r"\d{8}\.\d{1,4}", build):  # The day and the time. Android want
     day, time = build.split(".")
     at = datetime.datetime.strptime(day + time.zfill(4), "%Y%m%d%H%M")
     swaps["version/code"] = str(int((at - datetime.datetime(2026, 1, 1)).total_seconds() // 60))
+if plays:
+    swaps["exclude_filter"] = '""'
+    game = open("game/project.godot").read()
+    open("game/project.godot", "w").write(game.replace("[application]\n", '[application]\n\nrun/main_loop_type="OnPhone"\n', 1).replace('"res://main.tscn"', '"res://tests/nothing.tscn"')))
 for name, value in swaps.items():
     options, n = re.subn(rf"^{re.escape(name)}=.*$", f"{name}={value}", options, flags=re.M)
     if n != 1:
