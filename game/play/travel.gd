@@ -495,12 +495,45 @@ func _here() -> void:
 			_show(place())]], hud.close)
 
 
+## The map of the island, from wherever they are (ui/map_view.gd). It is there once a few places have been found: before that
+## there would be more dark on it than anything else.
+func can_map() -> bool:
+	return IslandMap.is_ready(game.sim) and not busy and not game.together.away.on() and not game.is_coming_in() \
+			and game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.SHORE]
+
+
+func open_map() -> void:
+	game.hud.hush()
+	game.crabs.close_book()
+	var lines: Dictionary = game.words.steps.map
+	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
+	var said: String = lines.walk if game.crab_is_moving() else lines.at
+	var title: Label = game.hud._line(said.format({"crab": game.sentence_name(), "place": game.content.name_of(game.sim.here() if game.sim.ashore else place())}), 21)
+	title.add_theme_font_size_override("font_size", mini(Paper.pt(21), 24))  # On one line, or the map is a line shorter.
+	var words := title.get_theme_font("font").get_multiline_string_size(title.text, HORIZONTAL_ALIGNMENT_CENTER, minf(screen.x - 52.0, 440.0), title.get_theme_font_size("font_size")).y
+	var map := MapView.new(game, minf(screen.x - 52.0, 440.0), screen.y * MapView.MOST - words - game.hud._safe.y - 14.0 - 7.0 - Tray.LIP - 8.0)
+	map.chosen.connect(_from_map)
+	game.hud.open_parts([title, map], game.hud.close)
+
+
+func _from_map(to: String) -> void:
+	game.sound.play("tap")
+	game.hud.close()
+	if game.sim.ashore and to == game.sim.here():
+		return  # They are there.
+	if not go_to_place(to) and going() != "":
+		game.hud.say((game.words.steps.map.later as String).format({"crab": game.sentence_name()}), 4.0)
+
+
 ## Every place it can be asked for, in words, for whoever doesn't find them by looking along the coast. Places further in
 ## that they have been to lie under the beach they are reached from, the one it is stopped at too.
 func choose() -> void:
 	if busy or not seated or going() != "":
 		return
 	game.sound.play("tap")
+	if can_map():
+		open_map()
+		return
 	game.hud.hush()
 	var parts := []
 	var here := [place()] if not _known_behind(place()).is_empty() and game.ashore.can_go() else []
