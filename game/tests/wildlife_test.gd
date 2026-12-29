@@ -19,7 +19,7 @@ func check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
-	for test: String in ["data", "drawn", "who_comes", "ground_brings", "nobody_leaves", "old_home", "known_first", "held_back", "one_at_a_time", "after_news", "a_month", "everybody_in_the_end"]:
+	for test: String in ["data", "drawn", "faces", "somebody", "who_comes", "ground_brings", "nobody_leaves", "old_home", "known_first", "held_back", "one_at_a_time", "after_news", "a_month", "everybody_in_the_end"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)

@@ -15,7 +15,7 @@
 ], "say": {
  "table_choose": "What's for eating?",
  "table_none": "Nothing cooked yet. A fire, a stove or an oven will fix that.",
- "table_full": "Four places, all laid. Touch the one you want.",
+ "table_full": "Every place is laid. Touch the one you want.",
  "table_no": "The table's for dishes. That can go on something else.",
  "table_rest": "That's all there is. Sit down before it gets cold.",
  "eat": "Sit and eat",

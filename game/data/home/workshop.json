@@ -18,7 +18,7 @@
  "about": "It smells of every flower the bees went to, and it brings moths at night."},
 {"id": "copper_bell", "name": "Copper bell", "found": true, "pocket": "craft", "cost": {"copper": 10}, "tags": [],
  "about": "Ring it, and whoever lives here comes to see what you want."},
-{"id": "glasshouse", "name": "Glasshouse", "found": true, "pocket": "craft", "cost": {"glass": 24}, "tags": ["planter"], "size": [2, 2],
+{"id": "glasshouse", "name": "Glasshouse", "found": true, "pocket": "craft", "cost": {"glass": 12}, "tags": ["planter"], "size": [2, 2],
  "about": "Four beds behind sea glass. It is always a little further on in the year in there."}
 ], "say": {
 "job_feeder": "Fill it with spare fruit, and see who comes.",

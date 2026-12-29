@@ -79,7 +79,7 @@ func begin() -> void:
 
 
 func gap_ashore(at: Vector2) -> float:
-	if beach == null or game.shore != beach or game.sim.walked_in == "middle":
+	if beach == null or game.shore != beach or game.ashore.walked_in() == "middle":
 		return INF
 	var best := INF
 	for i in 6:

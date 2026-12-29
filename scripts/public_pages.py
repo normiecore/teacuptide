@@ -45,12 +45,12 @@ font-size:1.25rem;font-weight:bold;text-decoration:none}
 """
 
 SUPPORT = [
-    ("How do I open Settings?", "Touch the cog at the top right. Settings is also in the satchel, at the bottom right."),
+    ("How do I open Settings?", "Touch the cog at the top right."),
     ("I don't know what to do next.", "Touch Nipper, the small blue crab, for an idea. If the ideas have gone quiet, turn on Ideas in Settings."),
     ("Can I steer the crab?", "Yes. Touch its eyes to sit up front, then touch a place on the coast, or Where to? for the list. The crab takes you there."),
     ("Will anything go wrong if I stay away?", "No. Plants keep growing, nothing withers, and your crabs are happy to wait."),
     ("The words are too small, or there is too much movement.", "Settings has larger text and less movement. Both follow your iPhone's own settings until you change them."),
-    ("Can I play without sound?", "Yes. Turn off Sound or Music in Settings."),
+    ("Can I play without sound?", "Yes. Open Settings, then Volume, and turn off Sound or Music."),
     ("Where are the postcards and the crab book?", "In the satchel. They turn up there once you have made your first thing."),
     ("How do I move my home to a new iPhone?", "On the old phone, open Settings and turn on Save to iCloud. Then put the game away while you have signal. "
      "On the new phone, sign in to the same Apple Account and open the game. Turn on Save to iCloud there too. It can take a few minutes for your home to arrive."),
@@ -133,7 +133,7 @@ def privacy():
 
 def support():
     out = [canonical("support", HEAD.format(title="Help with Teacup Tide")), "<h1>Help with Teacup Tide</h1>",
-           f'<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a>. Tell us which iPhone you have and the version shown at the bottom of Settings, and we will write back.</p>']
+           f'<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a>. Tell us which iPhone you have and the version shown in Settings, under More, and we will write back.</p>']
     for asked, answer in SUPPORT:
         out += [f"<h2>{html.escape(asked, quote=False)}</h2>", f"<p>{words(answer)}</p>"]
     out += ['<footer><a href="/privacy">Privacy policy</a></footer>', "</main></body></html>\n"]
