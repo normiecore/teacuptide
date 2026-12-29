@@ -248,10 +248,11 @@ func _front(now: bool) -> Dictionary:
 	var game: Node = quiet.game
 	var where: String = game.travel.going() if game.travel.going() != "" else game.travel.wish()
 	var yaw: float = game.view.turn if now else wrapf(game.travel.bearing(where) + randf_range(-0.2, 0.2), -PI, PI)
+	var seat: Dictionary = View.SHOTS.prow
 	return {"id": "front", "at": func() -> Vector3:
 		var crab: CrabModel = game.crab
 		return Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z)) * Vector3(0, Travel.SEAT.y + 1.08, 4.9),
-		"yaw": PI + yaw, "pitch": 0.19, "distance": 9.5, "fov": 58.0, "lift": 2.6, "drift": 0.0 if now else _way() * 0.6, "near": now, "far": true}
+		"yaw": PI + yaw, "pitch": seat.pitch, "distance": seat.distance, "fov": seat.fov, "lift": seat.lift, "drift": 0.0 if now else _way() * 0.6, "near": now, "far": true}
 
 
 ## Back at whoever sits there, small between two big eyes.
