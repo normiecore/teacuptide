@@ -31,6 +31,7 @@ class Ear extends Logger:
 
 
 func _initialize() -> void:
+	InsideView.off = true  # inside_test.gd plays the closer view.
 	OS.add_logger(ear)
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	var args := OS.get_cmdline_user_args()

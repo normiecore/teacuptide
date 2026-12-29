@@ -358,7 +358,8 @@ func _ask(stop: String, to: String, then: Callable) -> void:
 	var no := func() -> void:
 		game.hud.close()
 		facing_it = false
-	game.hud.open_choice((lines.sure as String).format({"place": game.content.place_in(to)}), [
+	var down: Array = game.together.ashore_with_me()
+	game.hud.open_choice((lines.sure if down.is_empty() else lines.sure_ashore as String).format({"place": game.content.place_in(to), "names": Friends.listed(down)}), [
 		[lines.set_off, func() -> void:
 			game.hud.close()
 			facing_it = false
@@ -497,8 +498,8 @@ func _here() -> void:
 ## The map of the island, from wherever they are (ui/map_view.gd). It is there once a few places have been found: before that
 ## there would be more dark on it than anything else.
 func can_map() -> bool:
-	return IslandMap.is_ready(game.sim) and not busy and not game.together.away.on() and not game.is_coming_in() \
-			and game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.SHORE]
+	return IslandMap.is_ready(game.sim) and not busy and not game.is_coming_in() \
+			and game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.SHORE, game.Mode.VISITING]
 
 
 func open_map() -> void:
@@ -506,8 +507,13 @@ func open_map() -> void:
 	game.crabs.close_book()
 	var lines: Dictionary = game.words.steps.map
 	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
-	var said: String = lines.walk if game.crab_is_moving() else lines.at
-	var title: Label = game.hud._line(said.format({"crab": game.sentence_name(), "place": game.content.name_of(game.sim.here() if game.sim.ashore else place())}), 21)
+	var guest: bool = game.together.away.on()
+	var said: String = lines.walk if (game.here_sim().is_walking() if guest else game.crab_is_moving()) else lines.at
+	var here: String = game.sim.here() if game.sim.ashore else place()
+	if guest:
+		here = game.here_sim().state.crab.place
+		here = Shore.part_at(here, game.walker.tile.y) if game.shore else here
+	var title: Label = game.hud._line(said.format({"crab": Sayings.capital(game.together.host_name()) + "'s crab" if guest else game.sentence_name(), "place": game.content.name_of(here)}), 21)
 	title.add_theme_font_size_override("font_size", mini(Paper.pt(21), 24))  # On one line, or the map is a line shorter.
 	var words := title.get_theme_font("font").get_multiline_string_size(title.text, HORIZONTAL_ALIGNMENT_CENTER, minf(screen.x - 52.0, 440.0), title.get_theme_font_size("font_size")).y
 	var map := MapView.new(game, minf(screen.x - 52.0, 440.0), screen.y * MapView.MOST - words - game.hud._safe.y - 14.0 - 7.0 - Tray.LIP - 8.0)
@@ -518,6 +524,9 @@ func open_map() -> void:
 func _from_map(to: String) -> void:
 	game.sound.play("tap")
 	game.hud.close()
+	if game.together.away.on():
+		game.together.away.go_to_place(to)
+		return
 	if game.sim.ashore and to == game.sim.here():
 		return  # They are there.
 	if not go_to_place(to) and going() != "":

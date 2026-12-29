@@ -174,6 +174,7 @@ func _initialize() -> void:
 
 ## For every test with pretend phones: opens a game for each of these people.
 func set_up(names: Array) -> void:
+	InsideView.off = true
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	if Visits.switched_on == null:
@@ -433,11 +434,13 @@ func sit() -> void:
 	var tile: Vector2i = phones.ben.main.walker.tile
 	var garden: Node3D = away("ben").home
 	var to: Vector2i = phones.ben.main.free_tile_near(tile + Vector2i(0, 2))
-	for by: Vector2i in [Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, -2)]:  # Not where an animal or a small crab stands, or the touch is for them.
+	for by: Vector2i in [Vector2i(0, 2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, -2), Vector2i(2, 2), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(-2, -2)]:  # Not where an animal or a small crab stands, or a friend, or right beside a thing, or the touch is for them.
 		var free: Vector2i = phones.ben.main.free_tile_near(tile + by)
 		var there: Vector3 = garden.to_global(garden.tile_middle(free))
 		if garden.animals.keys().all(func(id: String) -> bool: return not garden.animals[id].visible or garden.animal_middle(id).distance_to(there) > 1.4) \
-				and away("ben").pals.pals.all(func(c: SmallCrabs.Pal) -> bool: return c.middle().distance_to(there) > 1.4):
+				and away("ben").pals.pals.all(func(c: SmallCrabs.Pal) -> bool: return c.middle().distance_to(there) > 1.4) \
+				and garden.things.values().all(func(thing: Node3D) -> bool: return thing.global_position.distance_to(there) > 1.2) \
+				and company("ben").people.values().all(func(one: RefCounted) -> bool: return one.person.global_position.distance_to(there) > 1.2):
 			to = free
 			break
 	await tap_tile("ben", to)
@@ -638,7 +641,8 @@ func beach() -> void:
 	var ann: Node = phones.ann.main
 	ann.ashore.go_down()
 	await until(func() -> bool: return company("ben").people.ann.down, "the others see that she has gone")
-	check(phones.ben.main.hud.toast_text().contains("beach"), "and where: " + phones.ben.main.hud.toast_text())
+	await until(func() -> bool: return company("ben").people.ann.place == Together.BEACH, "and gets down there", 40.0)
+	check(phones.ben.main.hud.toast_text().contains("beach"), "they read where she is: " + phones.ben.main.hud.toast_text())
 	await until(func() -> bool: return ann.mode == ann.Mode.SHORE, "Ann goes down to the beach", 40.0)
 	await wait(1.0)
 	ann.ashore.go_up()

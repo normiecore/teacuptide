@@ -12,6 +12,12 @@ static func found(sim: Sim) -> Array:
 	return sim.content.places.keys().filter(func(p: String) -> bool: return sim.been_to(p))
 
 
+## The same for somebody at a friend's home: what they have found for themselves, and the beach the friend's crab is at, since
+## they can see that. Which other places the friend has found stays with the friend.
+static func found_on_visit(mine: Sim, beach: String) -> Array:
+	return mine.content.places.keys().filter(func(p: String) -> bool: return mine.been_to(p) or p == beach)
+
+
 static func is_ready(sim: Sim) -> bool:
 	return found(sim).size() >= READY
 

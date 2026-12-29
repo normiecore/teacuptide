@@ -6,6 +6,9 @@ extends Control
 ## button of the game's own glaze, and a place further in a smaller one, with a dotted way from the beach it is reached by.
 ## A touch on either goes there, as Travel.go_to_place does it. A face on one is somebody there with something for them.
 ##
+## Friends who are together at one home are on it too: the head and name of each under the name of the place they are at, or
+## beside the crab for whoever is up at home. That follows them while the map is open. A guest has the map of what they have found themselves, with the friend's crab on it (IslandMap.found_on_visit).
+##
 ## Names find their own room: `_arrange` lays each as near to its place as it can, off the others and off whoever stands there.
 
 signal chosen(place: String)
@@ -30,6 +33,10 @@ const INNER_LIT := 14.0
 const CLEARS := 1.4  ## Seconds in which the dark goes from over a new place.
 const CRAB := 46.0  ## How large the two stand on it, in points.
 const ME := 36.0
+const UP := "up"
+const ROW := 190.0  ## Points that friends may take up beside each other, before the next goes underneath.
+const FRIEND_LIT := 10.0  ## Around a friend who is where the player hasn't been.
+const LOOKS := 0.4  ## Seconds between looks at where the friends are.
 
 var game: Node
 var _font := Paper.font("Alegreya", 700)
@@ -41,6 +48,9 @@ var _down := ""  ## The one under a finger.
 var _here := ""
 var _crab := Vector2.ZERO
 var _me := Vector2.ZERO  ## Where the player stands ashore, or nothing while they are up on the crab.
+var _found := []
+var _friends := {}  ## Where friends are: {place: [ID, ...]}, with UP for those at home on the crab.
+var _look := LOOKS
 
 
 func _init(main: Node, wide: float, high: float) -> void:
@@ -63,15 +73,24 @@ func _init(main: Node, wide: float, high: float) -> void:
 	_island.material.shader = SHADER
 	add_child(_island)
 	var sim: Sim = game.sim
-	_here = sim.here() if sim.ashore else str(sim.state.crab.place)
+	var beach: String = game.here_sim().state.crab.place
 	_crab = on(game.crab.position)
-	if sim.ashore:
-		_me = on(game.person.global_position if game.shore != null and game.person.is_visible_in_tree() else IslandMap.spot(_here))
-	_fresh = IslandMap.found(sim).filter(func(p: String) -> bool: return not sim.seen(IslandMap.SEEN + p))
-	for p: String in _fresh:
-		sim.mark_seen(IslandMap.SEEN + p)
+	if game.together.away.on():
+		_here = Shore.part_at(beach, game.walker.tile.y) if game.shore else beach
+		_found = IslandMap.found_on_visit(sim, beach)
+	else:
+		_here = sim.here() if sim.ashore else beach
+		_found = IslandMap.found(sim)
+		_fresh = _found.filter(func(p: String) -> bool: return not sim.seen(IslandMap.SEEN + p))
+		for p: String in _fresh:
+			sim.mark_seen(IslandMap.SEEN + p)
+	if game.shore != null and game.person.is_visible_in_tree():
+		_me = on(game.person.global_position)
+	elif sim.ashore:
+		_me = on(IslandMap.spot(_here))
 	if game.hud.still or _fresh.size() > 2:  # A home from before there was a map: it opens as it is.
 		_fresh = []
+	_friends = _where_all_are()
 	_gather()
 	_arrange()
 	_light()
@@ -90,10 +109,14 @@ func on(at: Vector3) -> Vector2:
 
 func _gather() -> void:
 	var sim: Sim = game.sim
-	var news := IslandMap.news(sim, game.words)
-	for p: String in IslandMap.found(sim):
+	var guest: bool = game.together.away.on()
+	var news := IslandMap.news(sim, game.words) if not guest else {}  # Their own story waits at home.
+	for p: String in _found:
 		_names.append(_about(p, game.content.name_of(p), on(IslandMap.spot(p)), news.get(p, "")))
-	if game.crab_is_moving() or sim.is_walking():
+	for p: String in _friends:
+		if p not in _found:
+			_names.append(_among(p))
+	if guest or game.crab_is_moving() or sim.is_walking():
 		return
 	for p: String in IslandMap.beyond(sim):  # Out in the dark, on the side it lies. The crab would turn that way too.
 		var a: float = Island.angle_of(game.travel.place())
@@ -108,16 +131,42 @@ func _about(p: String, says: String, from: Vector2, who: String) -> Dictionary:
 	var long := _font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 	var tall := maxf(25.0 if inner else 32.0, points * 1.1 + (6.0 if inner else 12.0))
 	var face := tall * 0.5 + 1.0 if who != "" else 0.0  # Half as wide as the picture.
-	return {"place": p, "says": says, "inner": inner, "new": false, "here": p == _here, "who": who, "from": from, "points": points, "face": face,
-		"box": Rect2(Vector2.ZERO, Vector2(long + (16.0 if inner else 22.0) + (face * 2.0 - 4.0 if face > 0.0 else 0.0), tall))}
+	var out := {"place": p, "says": says, "inner": inner, "new": false, "here": p == _here, "who": who, "from": from, "points": points, "face": face, "tall": tall, "top": tall,
+		"wide": long + (16.0 if inner else 22.0) + (face * 2.0 - 4.0 if face > 0.0 else 0.0)}
+	_with_friends(out)
+	return out
+
+
+## Friends who are where the player hasn't been, or up at home, without the name of a place over them.
+func _among(p: String) -> Dictionary:
+	var out := {"place": p, "says": "", "inner": true, "new": false, "here": false, "who": "", "points": _small(), "face": 0.0, "tall": 0.0, "top": 0.0, "wide": 0.0,
+		"from": _crab - Vector2(0, CRAB * 0.1) if p == UP else on(IslandMap.spot(p))}
+	_with_friends(out)
+	return out
+
+
+## Makes room under a name for the friends who are there: {id, says, at, r}, each beside or under the one before.
+func _with_friends(n: Dictionary) -> void:
+	var r := _small() * 0.72
+	var row := r * 2.0 + 3.0
+	n.friends = []
+	var size := Vector2(n.wide, n.tall)
+	var at := Vector2(5.0, n.tall + (0.0 if n.tall > 0.0 else 3.0))
+	for id: String in _friends.get(n.place, []):
+		var says: String = game.together.called(id)
+		var wide := r * 2.0 + 4.0 + _font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, _small()).x + 9.0
+		if at.x > 5.0 and at.x + wide > ROW:
+			at = Vector2(5.0, at.y + row)
+		n.friends.append({"id": id, "says": says, "at": at + Vector2(r, r), "r": r})
+		at.x += wide
+		size = Vector2(maxf(size.x, at.x), at.y + row + 1.0)
+	n.box = Rect2((n.box as Rect2).position if n.has("box") else Vector2.ZERO, size)
 
 
 ## Each name goes where it is nearest to its place without lying on another, on the crab or on the player. The first ones laid
 ## don't know yet where the last will be, so all are looked at again a few times.
 func _arrange() -> void:
-	var stands := [Rect2(_crab - Vector2(CRAB * 0.42, CRAB * 0.5), Vector2(CRAB * 0.84, CRAB * 0.8))]
-	if _me != Vector2.ZERO:
-		stands.append(Rect2(_me - Vector2(ME * 0.26, ME * 0.86), Vector2(ME * 0.52, ME * 0.9)))
+	var stands := _stands()
 	var best_of := INF
 	var kept := []
 	for order in mini(4, _names.size()):  # Whoever is laid first takes the best room, so it is tried from several of them.
@@ -131,6 +180,14 @@ func _arrange() -> void:
 			kept = _names.map(func(n: Dictionary) -> Rect2: return n.box)
 	for i in _names.size():
 		_names[i].box = kept[i]
+
+
+## What no name should lie on.
+func _stands() -> Array:
+	var out := [Rect2(_crab - Vector2(CRAB * 0.42, CRAB * 0.5), Vector2(CRAB * 0.84, CRAB * 0.8))]
+	if _me != Vector2.ZERO:
+		out.append(Rect2(_me - Vector2(ME * 0.26, ME * 0.86), Vector2(ME * 0.52, ME * 0.9)))
+	return out
 
 
 func _lay_all(names: Array, stands: Array) -> void:
@@ -176,7 +233,7 @@ func _worth(n: Dictionary, box: Rect2, stands: Array, enough := INF) -> float:
 		if box.grow(4.0).has_point(other.from):
 			bad += 26.0
 	for each: Rect2 in stands:
-		bad += _over(box, each) * 0.6
+		bad += _over(box, each) * 2.0
 	for other: Dictionary in _names:  # What is there is to be seen.
 		if not other.new and not other.inner:
 			bad += _over(box, Rect2(other.from - Vector2(19, 11), Vector2(38, 22))) * 0.35
@@ -215,7 +272,10 @@ func _light() -> void:
 		b -= _island.position
 		lines.append(Vector4(a.x, a.y, b.x, b.y))
 		reach.append(far * metre)
-	for p: String in IslandMap.found(game.sim):
+	for p: String in _friends:
+		if p != UP and p not in _found:
+			add.call(on(IslandMap.spot(p)), on(IslandMap.spot(p)), FRIEND_LIT)
+	for p: String in _found:
 		var k := grown if p in _fresh else 1.0
 		if game.content.landing_of(p) == p:
 			var stand := Island.landing(p)
@@ -223,7 +283,7 @@ func _light() -> void:
 		else:
 			add.call(on(IslandMap.spot(p)), on(IslandMap.spot(p).lerp(IslandMap.spot(_from(p)), k)), INNER_LIT * k)
 		for next: String in game.content.neighbours(p):
-			if next > p and game.sim.been_to(next):  # Each stretch once.
+			if next > p and next in _found:  # Each stretch once.
 				var a := Island.angle_of(p)
 				var b := a + wrapf(Island.angle_of(next) - a, -PI, PI)
 				var far := COAST_LIT * (grown if p in _fresh or next in _fresh else 1.0)
@@ -247,7 +307,7 @@ func _coast(a: float) -> Vector2:
 ## Where the way to a place further in begins: the next one out that they have been to.
 func _from(p: String) -> String:
 	var out: String = game.content.places[p].walk_in_from
-	while game.content.places[out].has("walk_in_from") and not game.sim.been_to(out):
+	while game.content.places[out].has("walk_in_from") and out not in _found:
 		out = game.content.places[out].walk_in_from
 	return out
 
@@ -256,8 +316,11 @@ func _paint() -> void:
 	for n: Dictionary in _names:
 		if n.who != "":
 			Faces.paint(game, n.who, self)
-	for key: String in ["map:crab", "map:me"]:
-		_picture(key)
+	_picture("map:crab")
+	_picture("map:me")
+	for p: String in _friends:
+		for id: String in _friends[p]:
+			_paint_friend(id)
 
 
 ## The giant crab with its home on its back, as on the map table, and the player as they are dressed now.
@@ -276,16 +339,71 @@ func _picture(key: String) -> void:
 		else:
 			var person := PersonModel.new()
 			stand.add_child(person)
-			person.looks = HeadModels.tidy(game.sim.state.get("looks"))
+			var card: Dictionary = game.together._me()
+			person.looks = HeadModels.tidy(card.get("looks"))
 			person.build(game.look)
-			var worn := {}
-			for slot: String in Wardrobe.worn(game.sim):
-				worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
-			person.dress(worn, true)
+			person.dress(card.worn, true)
 			person.step(0.1, false)
 			await Thumbs.add(into, game.look, game, key, [[], 1.5, Vector3(0, 0.66, 0), stand, Vector3(0.9, 1.4, 6.0)], null)
 	if is_inside_tree():
 		queue_redraw()
+
+
+# --- Friends ------------------------------------------------------------------------------------------------------
+
+
+static func _small() -> int:
+	return clampi(Paper.pt(13.0), 12, 16)
+
+
+## Where each friend at this home is: {place: [ID, ...]}.
+func _where_all_are() -> Dictionary:
+	var out := {}
+	var beach: String = game.here_sim().state.crab.place
+	for id: String in game.together.company.people:
+		var g: Company.Guest = game.together.company.people[id]
+		out.get_or_add(Shore.part_at(beach, g.goal.y) if g.place == Together.BEACH else UP, []).append(id)
+	return out
+
+
+## Friends go about while the map is open. Only a name that somebody comes to or leaves is laid again: the others stay where
+## they are, or they would slip from under a thumb.
+func _follow() -> void:
+	if _down != "":
+		return
+	var now := _where_all_are()
+	if now == _friends:
+		return
+	var had := _friends
+	_friends = now
+	var changed := []
+	for n: Dictionary in _names.duplicate():
+		if had.get(n.place, []) == now.get(n.place, []) or n.new:
+			continue
+		if n.says == "" and not now.has(n.place):
+			_names.erase(n)
+			continue
+		_with_friends(n)
+		changed.append(n)
+	for p: String in now:
+		for id: String in now[p]:
+			_paint_friend(id, false)
+		if not _names.any(func(n: Dictionary) -> bool: return n.place == p):
+			_names.append(_among(p))
+			changed.append(_names[-1])
+	var stands := _stands()
+	_lay_all(changed, stands)
+	if changed.any(func(n: Dictionary) -> bool: return stands.any(func(r: Rect2) -> bool: return r.grow(-4.0).intersects(n.box)) or _names.any(func(o: Dictionary) -> bool: return not is_same(o, n) and n.box.grow(-1.0).intersects(o.box))):
+		_arrange()  # No room left between the others.
+	_light()
+	queue_redraw()
+
+
+## As they are dressed now.
+func _paint_friend(id: String, anew := true) -> void:
+	if anew:
+		game.hud.thumbs.erase(Faces.key("friend:" + id))
+	Faces.paint(game, "friend:" + id, self)
 
 
 # --- Drawing it ---------------------------------------------------------------------------------------------------
@@ -296,11 +414,15 @@ func _process(dt: float) -> void:
 		_age += dt
 		_light()
 		queue_redraw()
+	_look -= dt
+	if _look <= 0.0:
+		_look = LOOKS
+		_follow()
 
 
 func _draw() -> void:
 	for n: Dictionary in _names:
-		if n.inner:
+		if n.inner and n.place != UP:
 			_way(n)
 	for n: Dictionary in _names:
 		_lead(n)
@@ -339,7 +461,7 @@ func _lead(n: Dictionary) -> void:
 func _name(n: Dictionary) -> void:
 	var box: Rect2 = n.box
 	var pressed: bool = _down == n.place
-	var round := int(box.size.y * 0.5)
+	var round := int(minf(box.size.y * 0.5, 16.0))
 	if pressed:
 		box.position.y += 1.5
 	if not n.inner:
@@ -351,9 +473,14 @@ func _name(n: Dictionary) -> void:
 	draw_style_box(face, box)
 	var from := box.position.x + (11.0 if not n.inner else 8.0)
 	if n.face > 0.0:
-		Faces.draw(self, game.hud.thumbs, n.who, "people", Vector2(box.position.x + n.face - 1.0, box.get_center().y), n.face)
+		Faces.draw(self, game.hud.thumbs, n.who, "people", Vector2(box.position.x + n.face - 1.0, box.position.y + n.top * 0.5), n.face)
 		from += n.face * 2.0 - 4.0
-	draw_string(_font, Vector2(from, box.get_center().y + n.points * 0.31), n.says, HORIZONTAL_ALIGNMENT_LEFT, -1, n.points, Cloth.CREAM)
+	if n.says != "":
+		draw_string(_font, Vector2(from, box.position.y + n.top * 0.5 + n.points * 0.31), n.says, HORIZONTAL_ALIGNMENT_LEFT, -1, n.points, Cloth.CREAM)
+	for f: Dictionary in n.friends:
+		var middle: Vector2 = box.position + f.at
+		Faces.draw(self, game.hud.thumbs, "friend:" + f.id, "people", middle, f.r)
+		draw_string(_font, middle + Vector2(f.r + 4.0, _small() * 0.31), f.says, HORIZONTAL_ALIGNMENT_LEFT, -1, _small(), Cloth.CREAM)
 
 
 # --- Touching it --------------------------------------------------------------------------------------------------
@@ -364,6 +491,8 @@ func at_point(at: Vector2) -> String:
 	var best := ""
 	var near := INF
 	for n: Dictionary in _names:
+		if n.says == "":  # Nowhere the player knows a way to.
+			continue
 		var more := Vector2(maxf(0.0, TOUCH - n.box.size.x), maxf(0.0, TOUCH - n.box.size.y)) * 0.5
 		if not Rect2(n.box.position - more, n.box.size + more * 2.0).has_point(at):
 			continue

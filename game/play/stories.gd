@@ -130,16 +130,13 @@ func begin() -> void:
 
 func _ashore(dt: float) -> void:
 	var shore: Shore = game.shore
-	Headland.hold_roof(shore, game.view.global_position, game.person.global_position, dt)
-	Headland.hold_walls(shore, game.view.global_position)
+	see_in(dt)
 	if game.mode != game.Mode.SHORE:
 		return
 	if _bench and not game.close.has_view() and (game.walker.is_walking() or game.person.action == ""):
 		_bench = false
 		game.view.reframe(game.ashore.shot())
 	if shore.place == "sounding_caves":
-		if not game.close.has_view():
-			game.view.reframe("cave" if game.walker.tile.y < 8 and game.walker.tile.x > 1 else "cliff")
 		_hum -= dt
 		if _hum <= 0.0:
 			_hum = HUM_EVERY
@@ -156,6 +153,15 @@ func _ashore(dt: float) -> void:
 			_ring.erase(id)
 		if stone:
 			stone.rotation.z = 0.05 * maxf(0.0, _ring.get(id, 0.0)) * sin(game.time() * 46.0)
+
+
+## Rock that stands before them is out of the way, and in the caves the view comes in with them. At a friend's too.
+func see_in(dt: float) -> void:
+	var shore: Shore = game.shore
+	Headland.hold_roof(shore, game.view.global_position, game.person.global_position, dt)
+	Headland.hold_walls(shore, game.view.global_position)
+	if shore.place == "sounding_caves" and game.mode in [game.Mode.SHORE, game.Mode.VISITING] and not game.close.has_view():
+		game.view.reframe("cave" if game.walker.tile.y < 8 and game.walker.tile.x > 1 else "cliff")
 
 
 ## The stone that hums with the cave trembles for as long as it does, with light running out from its foot.

@@ -361,7 +361,7 @@
   "present": {"ask": "{crab} has seen the {gift} in your satchel.", "give": "Give the {gift}", "sit": "Sit by its eyes", "stay": "Not now"},
   "skip_walk": "Skip the walk",
   "turn_back": "Turn back",
-  "sure": "Off to {place}?",
+  "sure": "Off to {place}?", "sure_ashore": "Off to {place}? That brings {names} back up from the beach.",
   "map": {"at": "You are here: {place}", "walk": "{crab} is walking", "new": "Go to a new beach", "later": "{crab} is still walking. You can go once it stops.", "open": "Map"}, "set_off": "Set off",
   "look_first": "Have a look first"
  },
@@ -1040,6 +1040,14 @@
   "boronia": "You smell it before you see it. So do the bees.",
   "white_boronia": "It looks as if it has been snowed on, very carefully.",
   "mangrove": "It stands up out of the pond to keep its feet dry. Things live in between."
+ },
+ "inside": {
+  "stairs": "Stairs",
+  "door": "Door",
+  "up": "go up",
+  "down": "go down",
+  "out": "go outside",
+  "way_out": "Go outside"
  },
  "touches": {
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
@@ -1732,12 +1740,12 @@
   "opened": "Here is %s's home. If you had another here, it is in Settings: touch More, then Homes.",
   "broken": "That copy would not open. Your home here is just as it was.",
   "no_room": "This phone has no room left to do that safely. Your home here is just as it was.",
-  "off": "Copies of your home can be kept in your own iCloud, so it comes back on a new phone.",
+  "off": "Copies of your home can be kept in your own iCloud, so it comes back on a new phone. Your newest pictures can be drawn again there too.",
   "full": "There is no room for more copies in iCloud. Your home is still safe on this phone.",
   "refused": "This phone would not pass the last copy on to iCloud. Your home is still safe on this phone. See that iCloud is on for this game in the phone's own settings.",
   "short": {"off": "off", "not_yet": "on", "kept": "on, %s", "full": "on, but iCloud is full", "refused": "on, but not working"},
   "delete": "Delete the copies in iCloud",
-  "delete_sure": "Delete every copy of your homes from iCloud? The home on this phone stays.",
+  "delete_sure": "Delete every copy of your homes and pictures from iCloud? What is on this phone stays.",
   "delete_yes": "Delete them",
   "back": "Back",
   "more": "More",

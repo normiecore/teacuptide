@@ -104,11 +104,16 @@ func corner_of(who: String) -> Vector2:
 
 func sit_on_it(who: String) -> void:
 	await calm(who)
+	var view: Variant = phones[who].main.view
+	var far: float = view.zoom
+	view.zoom = 0.6  # Closer, since three others stand round it.
+	await wait(0.5)
 	for i in 3:  # A small crab may run in between, and is petted instead.
 		await tap_clear(who, corner_of.bind(who), "", int(blanket(who).uid))
 		await wait(0.2)
 		if phones[who].main.walker.is_walking() or phones[who].main.walker._seated:
 			break
+	view.zoom = far
 	await until(func() -> bool: return phones[who].main.person.action in Sewing.SITS and phones[who].main.walker._hop.is_empty(), who + " sits down on it")
 
 

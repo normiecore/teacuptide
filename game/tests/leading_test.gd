@@ -334,7 +334,7 @@ func case_the_line_shows_what_it_led_to() -> void:
 
 func case_by_me_only_in_sight() -> void:
 	for sees: bool in [true, false]:
-		await home_at("river_mouth", func(s: Dictionary) -> void: s.steps_seen.append("got"))
+		await home_at("river_mouth", func(s: Dictionary) -> void: s.steps_seen.append_array(["got", "scene:rm_queue"]))  # The queue there would have him listening.
 		await down()
 		var spots: Array = sim.state.places.river_mouth.spots
 		if not sees:  # All that is left is a long way off, and he waits beside it.

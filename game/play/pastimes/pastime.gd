@@ -47,7 +47,7 @@ func tap_home(_at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 ## Whether the garden, a house or the big crab stands before something out past the garden's edge.
 func is_hidden(place: Vector3) -> bool:
 	var eye: Vector3 = game.view.global_position
-	return game.home.covers(eye, place) or game.ashore.crab_along(eye, eye.direction_to(place)) < eye.distance_to(place) - 0.6
+	return game.here_home().covers(eye, place) or game.ashore.crab_along(eye, eye.direction_to(place)) < eye.distance_to(place) - 0.6
 
 
 ## How far from a touch on a beach the thing lies that begins it, on the screen. Whatever is nearer to the finger, an
@@ -136,7 +136,7 @@ func leave() -> void:
 ## Whether it can begin now that they have walked up to it on this beach. Words may have opened on the way, or a small crab
 ## come out, and those come first.
 func may_begin(shore: Shore) -> bool:
-	return shore != null and game.shore == shore and game.mode == game.Mode.SHORE and not game.hud.is_open() and not game.crabs.busy()
+	return shore != null and game.shore == shore and (game.mode == game.Mode.SHORE or game.mode == game.Mode.VISITING and id in Pastimes.AT_A_FRIENDS) and not game.hud.is_open() and not game.crabs.busy()
 
 
 ## Walk up to it on this beach, and begin.
@@ -228,3 +228,50 @@ func count_told(step: String, after := "") -> void:
 ## Something it keeps with the home.
 func kept() -> Dictionary:
 	return Calm.part(game.sim, id)
+
+
+# --- With friends -----------------------------------------------------------------------------------------------------
+# For those in Alongside.SHARED. What comes from another phone can be anything, so heard() looks at every part of it.
+
+
+## I have opened my home, or stand in a friend's.
+func visit_began() -> void:
+	pass
+
+
+## Walk over and join in, and whether that can be done now.
+func go_to() -> void:
+	pass
+
+
+func may_join() -> bool:
+	return true
+
+
+## Tells the others who are here something I did in it. Nothing happens while I am alone.
+func share(with: Dictionary, sure := true) -> void:
+	game.together.alongside.tell(id, with, "", sure)
+
+
+## Host: what a friend who comes now has to know of it, or nothing.
+func for_newcomer() -> Dictionary:
+	return {}
+
+
+## A friend has begun it, or stopped.
+func joined(_who: String) -> void:
+	pass
+
+
+func left_by(_who: String) -> void:
+	pass
+
+
+## A friend did something in it.
+func heard(_who: String, _with: Dictionary) -> void:
+	pass
+
+
+## A friend who is at it and can be seen, every frame, after their body has moved.
+func beside(_who: String, _guest: Company.Guest, _dt: float) -> void:
+	pass
