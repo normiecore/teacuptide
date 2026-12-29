@@ -119,7 +119,7 @@ func case_a_thing_held_while_something_begins_stays_put() -> void:
 	await quiet_home([["mending_tray", 3, 3], ["workbench", 1, 3]])
 	main.pastimes.use(thing("mending_tray"))
 	await until(func() -> bool: return main.person.position.distance_to(main.home.things[int(thing("workbench").uid)].position) < 2.0, "nearly there", 30.0)
-	var at := on_screen(main.home.things[int(thing("workbench").uid)].global_position + Vector3(0, 0.5, 0))
+	var at := on_screen(main.home.things[int(thing("workbench").uid)].global_position + Vector3(0, 0.25, 0))  # On it. Half a metre up is the middle of the bare square behind.
 	touch(at, true)
 	check(main.hands._press >= 0 and not main.pastimes.is_on(), "a finger is on the bench before anything begins")
 	await wait(1.0)

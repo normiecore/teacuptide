@@ -49,7 +49,7 @@ func case_picked_and_put_back_by_touch() -> void:
 	await touch_button("pick")
 	await until(func() -> bool: return not sim.has_gift(plant, main.clock.now()), "Pick picks it", 15.0)
 	var at := await wait_for_token("back")
-	check(main.arrange._says(token("back")) == "Put back" and token("dig").is_empty(), "it can be put back, and isn't dug up by mistake")
+	check(main.arrange._says(token("back")) == "Undo" and token("dig").is_empty(), "it can be put back, and isn't dug up by mistake")
 	await picture("put_back")
 	await tap_at(at)
 	await wait(0.5)
