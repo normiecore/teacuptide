@@ -74,8 +74,8 @@ func wanted() -> Array:
 ## The angle a landing is first seen from. The headland is seen from the sea side, because everything on it stands on a slope.
 ## Whoever stands further in keeps the angle of that place.
 func shot() -> String:
-	if game.shore and game.sim.walked_in != "" and not game.together.away.on():
-		return shot_in(game.sim.walked_in)
+	if game.shore and walked_in() != "":
+		return shot_in(walked_in())
 	return "cliff" if game.here_sim().state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
 
 
@@ -83,19 +83,28 @@ func land() -> Shore:
 	return shores[game.here_sim().state.crab.place]
 
 
+## Which place further in the player is in, or "": on their own island, or on a friend's.
+func walked_in() -> String:
+	return game.together.away.walked_in if game.together.away.on() else game.sim.walked_in
+
+
+func _here() -> String:
+	return walked_in() if walked_in() != "" else str(land().place)
+
+
 ## The place the player is standing in: the beach, or what lies further in.
 func part() -> Shore:
 	var shore: Shore = game.shore
-	if shore and game.sim.walked_in != "":
+	if shore and walked_in() != "":
 		for further: Shore in shore.parts():
-			if further.place == game.sim.walked_in:
+			if further.place == walked_in():
 				return further
 	return shore
 
 
 ## Whether none of a place is drawn just now: the rooms in the hill for whoever is outside, and the slope for whoever is inside.
 func is_hidden(area: Shore) -> bool:
-	var inside: bool = game.sim.walked_in == Burrows.PLACE
+	var inside: bool = walked_in() == Burrows.PLACE
 	return inside and area == game.shore or not inside and area.place == Burrows.PLACE
 
 
@@ -211,7 +220,7 @@ func _roof_over() -> void:
 	for shore: Shore in shores.values():
 		for part: Shore in shore.drawn():
 			if part.place == Burrows.PLACE:
-				var inside: bool = game.shore == shore and game.sim.walked_in == part.place
+				var inside: bool = game.shore == shore and walked_in() == part.place
 				Burrows.cover(part, not inside)
 				shore.show_outside(not inside)
 
@@ -232,7 +241,7 @@ func _keep_place() -> void:
 	shore.show_details(y <= 6)
 	if game.close.has_view():  # The view is theirs until the talk is over.
 		return
-	var here: String = game.sim.here()
+	var here := _here()
 	var in_at := Shore.part_at(shore.place, y + 1)  # Two rows in.
 	var out_at := Shore.part_at(shore.place, y)
 	var ways: Array = game.content.further(shore.place)
@@ -245,6 +254,10 @@ func _keep_place() -> void:
 ## Over the edge between a beach and a place behind it, or between two of those. The view comes round to face the way
 ## they are going.
 func _walk_in(to: String) -> void:
+	if game.together.away.on():  # Nothing of a friend's island counts as the player's own.
+		game.together.away.walked_in = to if to != land().place else ""
+		game.view.reframe(shot())
+		return
 	if to == land().place:
 		game.sim.walk_out()
 		game.view.reframe(shot())
@@ -683,7 +696,7 @@ static func along(parts: Array[MeshInstance3D], origin: Vector3, ray: Vector3) -
 ## Whether a touch from the beach is on the crab. `sand` is how far away the ground under it is. With no ground there, near
 ## the crab or on the home it carries is close enough. Nobody can touch it through a hill or a roof.
 func on_crab(origin: Vector3, ray: Vector3, sand: float) -> bool:
-	if game.sim.walked_in == Burrows.PLACE:
+	if walked_in() == Burrows.PLACE:
 		return false
 	var there := crab_along(origin, ray)
 	if there < sand:
@@ -1075,7 +1088,7 @@ func _sit_on_log(tile: Vector2i) -> void:
 			continue
 		var best := {}
 		for seat: Dictionary in Haunts.of(part):
-			if seat.kind == "log" and (best.is_empty() or seat.at.distance_to(game.person.position) < best.at.distance_to(game.person.position)):
+			if seat.kind == "log" and not game.together.company.sits_at(seat.at - Vector3(0, LOG_SEAT, 0)) and (best.is_empty() or seat.at.distance_to(game.person.position) < best.at.distance_to(game.person.position)):
 				best = seat
 		if not best.is_empty() and best.at.distance_to(game.person.position) < 2.5:
 			game.walker.take_seat(Transform3D(Basis(Vector3.UP, best.yaw), best.at - Vector3(0, LOG_SEAT, 0)), "sit")
@@ -1231,7 +1244,7 @@ func _walk_towards(at: Vector2) -> void:
 func _no_further(asked: bool) -> void:
 	if game.shore == null or game.hud.toast_text() != "":
 		return
-	var here: String = game.sim.here()
+	var here := _here()
 	if not asked and _told.has("edge:" + here):
 		return
 	_told["edge:" + here] = 1

@@ -1,7 +1,7 @@
 class_name Gauge
 extends Node
 ## Keeps count of how smoothly the game runs, place by place, and how hot the phone says it is, so that a tester can send
-## it in two touches. Everything stays on the phone until they do. It also passes on what the phone knows about its
+## it to us in one touch. Everything stays on the phone until they do. It also passes on what the phone knows about its
 ## owner's wishes: larger text, less movement, and whether something else, such as the news, is playing.
 
 const FILE := "user://how_it_runs.json"
@@ -19,6 +19,8 @@ var phone := {}  ## What the phone last said about itself: heat, saving, battery
 var data := {}
 var ticks: Callable = Time.get_ticks_usec  ## A test counts frames instead.
 var _apple: Node
+var _post := ReportPost.new()
+var _waiting: Control  ## The tray that says a report is on its way.
 var _before := 0
 var _look_in := 0.0
 var _save_in := 30.0
@@ -35,6 +37,7 @@ func _init(main: Node) -> void:
 
 
 func _ready() -> void:
+	add_child(_post)
 	_apple = game.backup.apple
 	if _apple:
 		_apple.happened.connect(_on_apple)
@@ -225,7 +228,18 @@ func open_stress() -> void:
 
 func send() -> void:
 	save()
-	_apple.ask("share", {"text": report()})
+	game.hud.open_choice(ReportPost.SENDING, [["Close", game.hud.close]])
+	_waiting = game.hud._sheet
+	_post.send(report(), _on_sent)
+
+
+func _on_sent(arrived: bool) -> void:
+	if not is_instance_valid(_waiting) or game.hud._sheet != _waiting:  # They have gone back to playing.
+		game.hud.say(ReportPost.thanks() if arrived else "Your report couldn't be sent. It is still under Test this phone.", 5.0)
+	elif arrived:
+		game.hud.open_choice(ReportPost.thanks(), [["Close", game.hud.close]])
+	else:
+		game.hud.open_choice(ReportPost.NOT_SENT, [["Try again", send], ["Close", game.hud.close]])
 
 
 func report() -> String:

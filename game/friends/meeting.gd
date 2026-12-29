@@ -19,7 +19,6 @@ var _asked := false  ## Whether I have looked by the door for those who wait now
 var _alone := 0.0
 var _waited := 0.0
 var _said := false  ## I heard that somebody waits for me.
-var _said_up := false  ## I heard, down on a friend's beach, that they are home.
 var _sent_away := {}  ## IDs of those I have sent home, and until when. They can still go to the copy.
 var _differ := {}  ## IDs of those whose game is of another version than mine, and until when I leave them be.
 var _told_differ := {}  ## IDs of those I have said that about.
@@ -171,7 +170,7 @@ func is_apart_by_version() -> bool:
 
 ## Their home is here as it is now. Whether the copy can give way to it at once.
 func can_join() -> bool:
-	return not together._turning and game.mode == game.Mode.VISITING and game.shore == null and not together.away.pal.is_empty() \
+	return not together._turning and game.mode == game.Mode.VISITING and not game.crabs.busy() and not together.away.pal.is_empty() \
 			and (_is_same_place(together._coming) or not game.hud.is_open() and not game.hud.cloth.open and not game.postcards.is_open())
 
 
@@ -179,20 +178,6 @@ func can_join() -> bool:
 func _is_same_place(state: Dictionary) -> bool:
 	var crab: Dictionary = together.away.sim.state.crab
 	return state.crab.place == crab.place and state.crab.next_place == crab.next_place
-
-
-## On their beach there is no company, so the player hears that somebody is up in the garden.
-func call_up() -> void:
-	if game.shore != null and not _said_up and game.hud.toast_text() == "" and not game.hud.is_open():
-		_said_up = true
-		together.say("friend_home_up", {"name": together.host_name()}, 6.0)
-
-
-## They went out again before I was up there. Said only to somebody who heard that they were home.
-func gone_again(name: String) -> void:
-	if _said_up and game.shore != null:
-		_said_up = false
-		together.say("host_out", {"host": name}, 6.0)
 
 
 ## The friend whose copy I am in is home, and their game is of another version. I hear of it once and stay in the copy.
@@ -207,7 +192,6 @@ func join(state: Dictionary) -> void:
 	var away := together.away
 	pal = away.pal
 	pal.visited_utc = game.clock.now()
-	_said_up = false
 	var of := together.party
 	if _is_same_place(state):
 		away.join(state)

@@ -200,8 +200,28 @@ static func for_friends(state: Dictionary) -> Dictionary:
 		"visit": {"started_utc": _group(state.get("visit")).get("started_utc"), "number": _group(state.get("visit")).get("number")}, "favours": {"told": {}}, "choices": {}}
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
 		out.favours.told.r_bartle = 1.0
-	if _group(state.get("choices")).has("c_lamp"):
-		out.choices.c_lamp = state.choices.c_lamp
+	out.merge(beach_for(state), true)
+	return out
+
+
+## How the beaches have turned out, for friends who go down to one.
+static func beach_for(state: Dictionary) -> Dictionary:
+	return {"choices": _group(state.get("choices")).duplicate(true), "secrets": _list(state.get("secrets")).duplicate(),
+		"places": {"washing_cove": {"visits": _group(_group(state.get("places")).get("washing_cove")).get("visits", 0)}}}
+
+
+## The same again on the other side: {choices, secrets, places}.
+static func tidy_beach(from: Dictionary, content: Content) -> Dictionary:
+	var out := {"choices": {}}
+	for id: String in content.choices:
+		var made: Variant = _group(from.get("choices")).get(id)
+		if made in [content.choices[id].a.id, content.choices[id].b.id]:
+			out.choices[id] = made
+	if _is(_group(from.get("choices")).get("c_lamp"), "dark"):
+		out.choices.c_lamp = "dark"
+	out.secrets = content.secrets.keys().filter(func(id: String) -> bool: return id in _list(from.get("secrets")))
+	var cove := _group(_group(from.get("places")).get("washing_cove"))
+	out.places = {"washing_cove": {"refills_utc": 0.0, "spots": [], "visits": clampi(whole(cove.get("visits")), 0, 6)}}
 	return out
 
 
@@ -856,8 +876,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
 	out.visit = {"started_utc": moment(visit.get("started_utc")), "number": maxi(whole(visit.get("number")), 1), "creature_stepped": true}
-	if _is(_group(state.get("choices")).get("c_lamp"), "dark"):
-		out.choices.c_lamp = "dark"
+	out.merge(tidy_beach(state, content), true)
 	return out
 
 
@@ -877,6 +896,8 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.kin = tidy_kin(from.kin)
 	if from.get("folk") is Dictionary:
 		parts.folk = tidy_folk(from.folk)
+	if from.get("beach") is Dictionary:
+		parts.beach = tidy_beach(from.beach, content)
 	var giant := _tidy_giant(from.get("crab"))
 	if not giant.is_empty():
 		parts.crab = giant

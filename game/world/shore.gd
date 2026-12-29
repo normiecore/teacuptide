@@ -5,6 +5,7 @@ extends Node3D
 ##   ~ water you can't enter   = a walkway over water   ^ blocked ground at the height to its left
 
 const UP_CLOSE := 12.0  ## How much finer than elsewhere the ground is drawn while somebody stands on it.
+const SHARED := 6.0  ## The same with friends there, who are drawn as well. Any less, and gaps show along the edges.
 const SIZE := 16
 const LAYOUTS := {
 	"long_sand": [
@@ -349,6 +350,7 @@ var _ring: Node3D
 var _contact := Contact.new()
 const SMALL := 0.7  ## Metres across: a shell, a stone, a stick.
 const SMALL_FROM := 50.0  ## From the crab's back such a thing isn't drawn from so far off. Each would be one more to draw.
+var _is_shared := false
 var is_far := false  ## Seen from the home on the crab. See set_far().
 var details: Array[Node3D] = []  ## See show_details().
 var inland: Shore  ## The place further in, if there is one.
@@ -426,6 +428,16 @@ static func level_of(c: String) -> int:
 	return c.hex_to_int() if c.is_valid_hex_number() else 0
 
 
+## Whether friends of the player stand here too. See SHARED.
+func share(with_friends: bool) -> void:
+	if with_friends == _is_shared:
+		return
+	_is_shared = with_friends
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		if node.lod_bias in [UP_CLOSE, SHARED]:
+			node.lod_bias = SHARED if with_friends else UP_CLOSE
+
+
 ## From the crab's back it is part of the distance, and is drawn once and without shadows. What lies further in changes
 ## along with it. It must never change while somebody walks about, or the light on the ground jumps between two steps.
 func set_far(far: bool) -> void:
@@ -449,7 +461,7 @@ func set_far(far: bool) -> void:
 		if node.get_aabb().size.length() * node.global_basis.x.length() < SMALL:
 			node.visibility_range_end = SMALL_FROM if far else 0.0
 		if node is MeshInstance3D and _is_wide(node.mesh):
-			node.lod_bias = 1.0 if far else UP_CLOSE
+			node.lod_bias = 1.0 if far else SHARED if _is_shared else UP_CLOSE
 		if node.has_meta("only_shadow"):
 			node.visible = not far
 		elif not node is Contact and not node.has_meta("no_shadow"):

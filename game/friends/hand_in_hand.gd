@@ -11,6 +11,7 @@ const NO_ROOM := 6.0  ## Seconds for the room to reach this phone.
 const JUST_NOW := 3.0  ## Seconds after going through a door in which whoever is led comes to me, and not I to them.
 
 var together: Together
+var joining := ""  ## Whom I have chosen to go after with one touch, without a hand, or "".
 var going_after := ""  ## Whom I follow through a door just now, or "".
 var _called_by := ""  ## Whoever I lead, who has gone through a door by themselves.
 var _behind := 0.0  ## Seconds since we were parted.
@@ -47,6 +48,8 @@ func touches_a_way(at: Vector2) -> bool:
 
 
 func _is_way(at: Vector2) -> bool:
+	if game.shore:
+		return false  # A touch on the crab is on no ground.
 	var home: Home = game.here_home()
 	if home is Room:
 		return (home.door_points() + home.side_points() + home.stair_points()).any(func(p: Vector3) -> bool: return game.screen_gap(home.to_global(p), at) < 30.0)
@@ -92,12 +95,16 @@ func _whom() -> String:
 		return leader
 	if holds(_called_by) and _is_elsewhere(_called_by):
 		return _called_by
+	if joining != "":
+		if together.company.people.has(joining) and (_is_elsewhere(joining) or together.company.people[joining].between):
+			return joining
+		joining = ""
 	_called_by = ""
 	return ""
 
 
 func _is_elsewhere(id: String) -> bool:
-	return together.company.people.has(id) and not together.company.people[id].beach and together.place_of(id) != together.my_place()
+	return together.company.people.has(id) and not together.company.people[id].between and together.place_of(id) != together.my_place()
 
 
 func step(dt: float) -> void:
@@ -112,14 +119,14 @@ func step(dt: float) -> void:
 			_part(leader)
 			return
 	var whom := _whom()
-	if whom == "":
+	if whom == "" or together.company.people[whom].between:
 		_behind = 0.0
 		return
 	if together.party.is_away(whom) or together.party.has_slipped(whom):
 		return  # Hands are let go when they are back. Until then nobody knows where they are.
 	_behind += dt
 	var to := together.place_of(whom)
-	if to > 0 and _house_of(to).is_empty():
+	if to > 0 and to != Together.BEACH and together.my_place() != Together.BEACH and _house_of(to).is_empty():
 		if _behind > NO_ROOM:
 			_part(whom)
 	elif _behind > PATIENCE and game.mode != game.Mode.MOVING:
@@ -129,7 +136,7 @@ func step(dt: float) -> void:
 
 
 func _is_free() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.VISITING] and game.shore == null and not together._turning and not game.hud.is_open() and not game.hud.cloth.open \
+	return game.mode in [game.Mode.HOME, game.Mode.VISITING, game.Mode.SHORE] and not game.crabs.busy() and not together.start.is_on() and not game.close.is_on() and not together._turning and not game.hud.is_open() and not game.hud.cloth.open \
 			and not game.hud.framing and not game.build.on and not game.hands.busy() and not game.postcards.is_open()
 
 
@@ -157,10 +164,20 @@ func _go(whom: String, to: int) -> void:
 	var here := together.my_place()
 	var doors: Node = together.away.indoors if together.away.on() else game.rooms
 	going_after = whom
-	if here == 0:
+	if here == Together.BEACH:
+		if together.away.on():
+			together.away.go_up()
+		else:
+			game.ashore.go_up()
+	elif here == 0 and to == Together.BEACH:
+		if together.away.on():
+			together.away.go_down()
+		elif game.ashore.can_go():
+			game.ashore.go_down()
+	elif here == 0:
 		var house := _house_of(to)
 		doors.enter(house, game.stories.is_beside_door(game.here_sim(), house))
-	elif to > 0 and Loft.below(to) == Loft.below(here):
+	elif to > 0 and to != Together.BEACH and Loft.below(to) == Loft.below(here):
 		doors.climb()
 	else:
 		doors.leave(to == 0 and _left_by_side(whom))
@@ -183,5 +200,7 @@ func _part(id: String) -> void:
 	_called_by = ""
 	_waits_until = 0.0
 	_behind = 0.0
-	together._let_go(id)
+	joining = ""
+	if holds(id):
+		together._let_go(id)
 	together.say("not_along", {"name": together.called(id)})
