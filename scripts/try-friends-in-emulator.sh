@@ -21,9 +21,9 @@ for what in "Our visit test" "Our radio test"; do
   sleep 3
   kill $listening 2> /dev/null || true
   cp "$work/log.txt" "$work/${what// /-}.txt"
-  grep -E "godot +\(" "$work/log.txt" | grep -E "On this phone|ok  |now:|not so:|FAILED|ERROR|forgets|test (passed|failed)" | sed -E 's/^.*godot +\( *[0-9]+\): //' | cut -c1-300 | tail -150 || true
+  grep -E "godot +\(" "$work/log.txt" | grep -E "On this phone|ok  |now:|not so:|FAILED|ERROR|forgets|test (passed|failed)" | sed -E 's/^.*godot +\( *[0-9]+\): //' | grep -vE 'SceneShaderGLES3|Method/function' | cut -c1-300 | tail -150 || true
   if ! grep -q "$what passed" "$work/log.txt"; then
-    grep -E "godot|AndroidRuntime" "$work/log.txt" | grep -v "DEBUG" | tail -60 | cut -c1-300 || true
+    grep -E "godot|AndroidRuntime" "$work/log.txt" | grep -vE "DEBUG|gles3|GL_MAX" | tail -60 | cut -c1-300 || true
     grep -m30 -E "DEBUG +\(" "$work/log.txt" | cut -c1-200 || true
     echo "::error::$what did not pass in the app"
     exit 1
