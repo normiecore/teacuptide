@@ -29,6 +29,7 @@ var work := WORK  ## None in a test, which has no phone to keep busy.
 var many := 0
 var part := ""  ## What is being tried, or "" on a page.
 var found := Findings.new()
+var _post := ReportPost.new()
 var plenty := Plenty.new()
 var _look := Look.new()
 var _camera := Camera3D.new()
@@ -52,6 +53,7 @@ var _cost := [0, 0]
 
 func _ready() -> void:
 	add_child(apple)
+	add_child(_post)
 	apple.happened.connect(_on_apple)
 	apple.ask("phone")
 	add_child(_look)
@@ -275,9 +277,16 @@ func _can_share() -> bool:
 
 
 func send() -> void:
-	if not apple.ask("share", {"text": found.report()}):
+	if not _can_share():
 		DisplayServer.clipboard_set(found.report())
 		_top.text = "Copied. Paste it into a message."
+		return
+	_say([_line(ReportPost.SENDING)])
+	_post.send(found.report(), func(arrived: bool) -> void:
+		if arrived:
+			_say([_line(ReportPost.thanks()), _answer("Back to the game", leave, true), _answer("See the result", open_result)])
+		else:
+			_say([_line(ReportPost.NOT_SENT), _answer("Try again", send, true), _answer("Back", open_result)]))
 
 
 func leave() -> void:
