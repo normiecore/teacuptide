@@ -25,8 +25,9 @@ def check(good, what, more=""):
         failed.append(what)
         print("         on the screen:", [n[0] for n in things()], flush=True)
         print("         in front:", re.findall(r"(?:mResumedActivity|topResumedActivity)\S*.*", adb("shell", "dumpsys", "activity", "activities", check=False))[:1])
+        print("         has happened:", adb("logcat", "-d", "-v", "time", "-s", "LINK:I", check=False).splitlines()[-6:])
         for line in adb("logcat", "-d", "-t", "600", "*:W", check=False).splitlines():
-            if re.search(r"AndroidRuntime|teacuptide|BackupManager|LocalTransport|SecurityException", line):
+            if re.search(r"AndroidRuntime|DocumentsU|DownloadStorage|Documents:|teacuptide|BackupManager|LocalTransport|SecurityException", line):
                 print("         ", line[:220])
 
 
@@ -72,7 +73,8 @@ def touch(word, within=20, further=False):
             return True
         before = now
         if further and not now:
-            adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
+            w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+            adb("shell", "input", "swipe", str(w // 2), str(h * 4 // 5), str(w // 2), str(h // 4), "400")
         time.sleep(1)
     return False
 
@@ -82,6 +84,13 @@ def to_downloads():
     touch("Show roots", within=5)
     time.sleep(2)
     return touch("Downloads", within=5)
+
+
+def again(word, e):
+    """A slow phone may not have been ready for the first touch."""
+    for _ in range(3):
+        if said(e, 8) or not touch(word, within=4):
+            return
 
 
 def back():
@@ -94,6 +103,8 @@ def main():
     adb("uninstall", APP, check=False)
     adb("install", "-g", sys.argv[1])
     adb("shell", "input", "keyevent", "82")
+    for board in adb("shell", "ime", "list", "-s").split():
+        adb("shell", "ime", "disable", board)  # A keyboard would cover what has to be touched.
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.Trial")
 
     pair = ask("new_lock", {"id": "a"}, "crafted")
@@ -138,9 +149,11 @@ def main():
 
     ask("share", {"image": "HERE/Teacup Tide home.json"}, "")
     check(touch("Save", within=6) or to_downloads() and touch("Save"), "a home asks where to be saved")
+    again("Save", "shared")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
     found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
+    again("Teacup Tide home.json", "file")
     check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()

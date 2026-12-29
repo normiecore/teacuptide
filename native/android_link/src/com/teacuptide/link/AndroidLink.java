@@ -60,7 +60,7 @@ public class AndroidLink extends GodotPlugin {
 	private static final ConcurrentLinkedQueue<String> happened = new ConcurrentLinkedQueue<>();
 	private static final Handler front = new Handler(Looper.getMainLooper());
 	private static int shares = 0;  // Counts them, so that a late answer to one isn't taken for the next. Only on the main thread.
-	private static boolean answered = true;
+	private static boolean answered = true, picked = false;
 
 	private final ExecutorService work = Executors.newSingleThreadExecutor();  // One at a time, so that a copy kept twice ends as the last.
 	private File saving;
@@ -194,7 +194,8 @@ public class AndroidLink extends GodotPlugin {
 		try {
 			if (file != null && file.getName().endsWith(".json")) {  // A home, which the player wants to have as a file.
 				saving = file;
-				shares++;
+				shares++;  // Nothing late about the one before is told from here on.
+				picked = true;
 				activity.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
 						.setType("application/json").putExtra(Intent.EXTRA_TITLE, file.getName()), SAVE);
 				return;
@@ -211,7 +212,7 @@ public class AndroidLink extends GodotPlugin {
 			}
 			int changeable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;  // Android writes in it what was chosen.
 			PendingIntent chosen = PendingIntent.getBroadcast(activity, SHARE, new Intent(activity, Chosen.class).putExtra("share", ++shares).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | changeable);
-			answered = false;
+			answered = picked = false;
 			activity.startActivityForResult(Intent.createChooser(send, null, chosen.getIntentSender()), SHARE);
 		} catch (RuntimeException e) {  // No app for it, or a file that may not be handed out.
 			answered = true;
@@ -219,10 +220,12 @@ public class AndroidLink extends GodotPlugin {
 		}
 	}
 
-	/** An app was picked in the share sheet, `to`, or it was closed with nothing picked. Said once, but a pick is always said. */
+	/** An app was picked in the share sheet, `to`, or it was closed with nothing picked. Said once, unless word of a pick comes
+	 *  after all. */
 	static void shared(int share, boolean done, String to) {
-		if (share != shares || answered && !done) return;
+		if (share != shares || picked || answered && !done) return;
 		answered = true;
+		picked = done;
 		tell("shared", "done", done, "to", to);
 	}
 
