@@ -71,6 +71,7 @@ var _not_before := -INF
 var _pinged := 0.0
 var _unanswered := false
 var _waiting: Array[String] = []
+static var tells_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/server_notifications` in project.godot.
 var _may := AT_ONCE
 var _counted := 0.0
 
@@ -82,6 +83,14 @@ static func is_address(text: String) -> bool:
 static func is_on() -> bool:
 	var at: String = ProjectSettings.get_setting("shellbound/friends_server", "")
 	return is_address(at) and (on_phone or not at.begins_with("https://"))
+
+
+## Whether it also sends notifications to phones: see friends/bells.gd.
+static func tells() -> bool:
+	var is_on: bool = ProjectSettings.get_setting("shellbound/server_notifications", false)  # In steps on purpose: see works() in friends/apple.gd.
+	if tells_on != null:
+		is_on = tells_on
+	return is_on
 
 
 static func note_name(id: String) -> String:

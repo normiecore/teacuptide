@@ -80,6 +80,9 @@ func ask(what: String, with := {}) -> bool:
 	if ours and _is_apple:
 		if IN_BOTH.has(what) and not _is_served():  # As before there was a server, until they have been told of it.
 			return _link.call("ask", what, JSON.stringify(with))
+		if what == "ring" and not OurLink.tells():  # Apple tells the friend. Ours only keeps it, and what it says to that doesn't count.
+			ours.ask(what, with)
+			return _link.call("ask", what, JSON.stringify(with))
 		if IN_BOTH.has(what):
 			return _ask_both(what, with)
 		if what == "leave":
@@ -156,6 +159,8 @@ static func together(what: String, apple: Dictionary, server: Dictionary) -> Dic
 
 func _hear_ours(event: Dictionary) -> void:
 	if _is_apple:
+		if not OurLink.tells() and (event.get("about") == "ring" or event.get("e") == "published" and str(event.get("id", "")).begins_with("bell-")):
+			return
 		if _is_half(event, "ours"):
 			return
 		if event.get("e") == "match":
