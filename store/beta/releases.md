@@ -10,6 +10,11 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Fixed
+- In a full home, plants, soil and ponds no longer flicker while you turn or zoom the view.
+
 ## 20261229.1629
 
 New
