@@ -86,7 +86,7 @@ func turning_on() -> void:
 	check(not chat("ben").is_turned_on() and button("ben", "I agree") != null, "the rules come first")
 	await picture("ben", "rules")
 	await fits("ben", "the rules")
-	await press("ben", "Not now")
+	await press("ben", "Keep writing off")
 	check(not chat("ben").is_turned_on(), "without a yes to them it stays off")
 	await speech_button("ben")
 	await press("ben", "Write to each other")
