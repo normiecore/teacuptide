@@ -83,6 +83,8 @@ static func new_visit(sim: Sim, now: float) -> void:
 ## comes something seen from home, or whoever stays there for weeks would meet nothing.
 static func draw(sim: Sim, now: float) -> String:
 	var t := of(sim)
+	if asked_for(sim) != "":
+		return asked_for(sim)
 	var left: bool = not t.done and kind_of(t.now) == "find"
 	if _next_letter(sim, now) and not left and t.now != "bottle":  # Whoever comes once a week would meet nothing but letters.
 		return "bottle"
@@ -112,6 +114,24 @@ static func landed(sim: Sim, now: float) -> void:
 	var t := of(sim)
 	if t.done and _has_letters(sim):
 		t.merge({"now": "bottle", "drawn_utc": now, "done": false}, true)
+
+
+## What somebody would like to hear about (data/favours.json), if it hasn't been seen and could go past now, or "".
+static func asked_for(sim: Sim) -> String:
+	for id: String in Favours.open_ids(sim):
+		for want: Dictionary in Favours.all()[id].get("want", []):
+			var tide := str(want.get("tide", ""))
+			if all().has(tide) and not of(sim).seen_utc.has(tide) and fits(sim, tide):
+				return tide
+	return ""
+
+
+## Once somebody has asked, it goes past the next time it can, and nobody waits for another day's tide. Nothing that can
+## still be met now makes way for it.
+static func send_for(sim: Sim, now: float) -> void:
+	if waiting(sim) == "" and asked_for(sim) != "":
+		of(sim).merge({"now": asked_for(sim), "drawn_utc": now, "done": false}, true)
+		sim.dirty = true
 
 
 static func _place(sim: Sim, id: String, last: String) -> float:

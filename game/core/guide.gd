@@ -601,6 +601,13 @@ static func _finds_at_home(sim: Sim, out: Array) -> void:
 			_add(out, "sock" if sock == "held" else "pair", "thing", {}, {"uid": int(line.uid)})
 		elif not _behind_a_door(sim, out, "washing_line", "sock_inside", {"thing": "washing line"}) and Sizes.stored(sim, "washing_line") != "":
 			_add(out, "sock_line", "satchel", {}, {"show": Sizes.stored(sim, "washing_line")})
+	if wants_corner(sim):
+		_add(out, "crab_corner", "satchel", {"count": sim.crabs.out().size()}, {"show": Crabs.NOOK})
+
+
+## Two small crabs or more are about the garden, and their nook is still in the satchel.
+static func wants_corner(sim: Sim) -> bool:
+	return sim.stored_count(Crabs.NOOK) > 0 and sim.crabs.out().size() >= 2 and not Rooms.is_inside(sim)
 
 
 # --- Any other time ---------------------------------------------------------------------------------------------------

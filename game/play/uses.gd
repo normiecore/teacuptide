@@ -154,7 +154,7 @@ func _big_teapot(pot: Dictionary) -> void:
 ## An empty pot wants a seed. One with a plant in it is touched as a plant, so it never gets here.
 ## Whether a pot or a bed still has room for something to grow.
 func has_soil(pot: Dictionary) -> bool:
-	return game.content.is_planter(pot.id) and UnderGlass.beds(game.sim, pot).any(func(t: Vector2i) -> bool: return game.sim.plant_at(t).is_empty())
+	return game.content.is_planter(pot.id) and GardenBed.has_room(game.sim, pot)
 
 
 ## Whether the satchel has a seed, or a plant that was dug up.
