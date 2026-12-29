@@ -374,13 +374,16 @@ func step(dt: float) -> void:
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
-	look.set_lamps(home.lamps() + game.shore_lamps(sim), game.view.middle())
+	var lamps: Array[Vector4] = home.lamps() + game.shore_lamps(sim)
+	game.pastimes.named("hearth").flicker(lamps)
+	look.set_lamps(lamps, game.view.middle())
 	game.hud.dark = look.night
 	home.animate(game.time(), dt, game.person.position if not down else Vector3(99, 0, 99), light() in ["dusk", "night"], sim.is_walking())
 	locals.step(dt)
 	game._animate_drops(dt)
 	game.hud.show_labels(_labels())
 	game.hud.way_home.says = game.words.steps.climb_up if game.shore else game.words.steps.go_home
+	game.hud.way_home.mark = "home"
 	game.surroundings.step(dt, game.ashore.part().place if game.shore else "sea", light(), sim.is_walking())
 
 
@@ -420,7 +423,7 @@ func _is_how() -> String:
 
 ## The giant crab may set out, or come to another beach, while somebody is down here. Nobody is left behind.
 func _look_after_beach() -> void:
-	if game.pastimes.is_on() and (not has_beach() or beach() != game.shore):  # Fishing there.
+	if game.pastimes.is_on() and game.pastimes.now.id not in ["stars", "cup"] and (not has_beach() or beach() != game.shore):  # Fishing there.
 		game.pastimes.leave()
 	if game.shore and game.mode == game.Mode.VISITING:
 		if not has_beach():
@@ -466,6 +469,26 @@ func go_down() -> void:
 	if not _said_beach and game.shore:
 		_said_beach = true
 		game.hud.say(Friends.say("their_beach", {"host": game.together.host_name()}), 5.0)
+
+
+## From the map (ui/map_view.gd). A guest can go down to the beach the crab is at and on from there, and whose crab it is asks
+## it to go anywhere else.
+func go_to_place(to: String) -> void:
+	if not has_beach():
+		game.together.say("crab_walks", {}, 4.0)
+		return
+	if game.content.landing_of(to) != beach().place:
+		game.together.say("crab_theirs", {"host": game.together.host_name()}, 5.0)
+		return
+	if indoors.on():
+		await indoors.leave()
+	if game.shore == null:
+		await go_down()
+	if game.shore == null or Shore.part_at(beach().place, game.walker.tile.y) == to:
+		return
+	var tiles: Array[Vector2i] = game.hopes._tiles_of(to)
+	if not tiles.is_empty():
+		game.walker.go(tiles, false)
 
 
 ## Where the claw comes down, or with `by_host` beside the host, if they are ashore.
@@ -590,7 +613,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		indoors.tap(at, origin, ray)
 		return
 	var thing: Dictionary = game.hands.thing_at(at)
+	if game.inside.tap_door(at, game.hands.gap_to_thing if not thing.is_empty() else INF):
+		return
 	var tile: Variant = home.tile_under(origin, ray)
+	if game.inside.walls_in() and (tile == null or not game.inside.reaches(tile)):  # Nothing out there is touched through a wall.
+		tile = null
 	for plant: Dictionary in (sim.plants_at(tile) if tile != null and not UnderGlass.is_overhead(sim, tile) else []) + [thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and sim.can_care(plant):
 			_water(plant)
@@ -598,6 +625,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var beside: Dictionary = game.stories.house_through(at, sim, home)
 	if not beside.is_empty():
 		indoors.go_to(beside)
+		return
+	if thing.is_empty() and game.together.is_together() and game.pastimes.tap_there(at, origin, ray):
 		return
 	if thing.is_empty() and tile != null and game._go_in(tile):  # Whoever is under the roof can't be meant.
 		return
@@ -627,6 +656,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif tile != null:
 		game.sound.play("step")
 		game.walker.go([tile] as Array[Vector2i], false)
+	elif game.inside.walls_in():
+		game.sound.play("tap")
 	elif has_beach() and _is_way_down(at, origin, ray):
 		game.sound.play("tap")
 		go_down()

@@ -302,16 +302,16 @@ func _measure() -> void:
 		_add(Transform3D(Basis.IDENTITY, game.crab.eye(i)), AABB(-Vector3.ONE, Vector3.ONE * 2.0))
 	if game.shore:
 		return
-	for uid: int in game.home.things:
-		var node: Node3D = game.home.things[uid]
+	for uid: int in game.here_home().things:
+		var node: Node3D = game.here_home().things[uid]
 		if not node.is_visible_in_tree():
 			continue
 		for part: Node in node.get_children():
 			if part is MeshInstance3D and part.mesh and part.get_aabb().size.y > 0.25:
 				_add(part.global_transform, part.get_aabb())
-	for level: String in ["terrace_2", "terrace_3"] + game.home._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND):  # Garden or crust, both are solid.
-		var b: Rect2 = game.home._bounds(level)
-		_add(game.home.global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
+	for level: String in ["terrace_2", "terrace_3"] + game.here_home()._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND):  # Garden or crust, both are solid.
+		var b: Rect2 = game.here_home()._bounds(level)
+		_add(game.here_home().global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
 
 
 func _add(where: Transform3D, box: AABB) -> void:

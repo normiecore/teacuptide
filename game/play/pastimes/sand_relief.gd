@@ -23,6 +23,8 @@ var _deep := PackedFloat32Array()  ## Tables by that same distance: how deep, ho
 var _rim := PackedFloat32Array()
 var _in := PackedFloat32Array()
 var _grain := RandomNumberGenerator.new()
+var _who := "me"  ## Whose line is being pressed in. Several people can each be in the middle of one.
+var _others := {}  ## The same for everybody else: who to [_under, _near].
 
 
 func _init() -> void:
@@ -46,6 +48,30 @@ func clear() -> void:
 	picture.update(_image)
 	_changed = Rect2i()
 	empty = true
+	_others.clear()
+	_who = "me"
+
+
+## Goes on with this person's line.
+func turn_to(who: String) -> void:
+	if who == _who:
+		return
+	_others[_who] = [_under, _near]
+	_who = who
+	if _others.has(who):
+		_under = _others[who][0]
+		_near = _others[who][1]
+		_others.erase(who)
+		return
+	_under = _now.duplicate()
+	_near = PackedFloat32Array()
+	_near.resize(W * H)
+	_near.fill(FAR)
+
+
+## Their line is done.
+func done(who: String) -> void:
+	_others.erase(who)
 
 
 func height(at: Vector2) -> float:
@@ -166,6 +192,15 @@ func print_of(dents: Array, at: Vector2, turn: float) -> void:
 
 
 func _touch(box: Rect2i) -> void:
+	for who: String in _others:  # What one presses lies under the line another is still drawing.
+		var under: PackedFloat32Array = _others[who][0]
+		var near: PackedFloat32Array = _others[who][1]
+		_others[who][0] = null
+		for y in range(box.position.y, box.end.y):
+			for k in range(y * W + box.position.x, y * W + box.end.x):
+				if near[k] >= FAR:
+					under[k] = _now[k]
+		_others[who][0] = under
 	_changed = box if not _changed.has_area() else _changed.merge(box)
 
 

@@ -13,6 +13,8 @@ const SPILL := {"dawn": Color("ffd2b4"), "day": Color("fff0c4"), "dusk": Color("
 ## Behind the room there is only a colour, which goes with the hour.
 const BEHIND := {"dawn": Color("c9a096"), "day": Color("7fa8a4"), "dusk": Color("84647f"), "night": Color("1c2442")}
 
+const GABLE := {"boards": ["", "fffaf0"], "shells": ["", "5fa39a"], "cabin": ["", "a8693f"]}  ## What the wall is made of where it goes on up under the roof.
+
 static var _made := {}
 
 
@@ -64,8 +66,12 @@ static func ground(size: Vector2, style: String, below: String, hole := Vector2.
 				parts = [[0.0, minf(cut, from)], [minf(cut, from), from], [from + 1.0, maxf(cut, from + 1.0)], [maxf(cut, from + 1.0), size.x]].filter(func(p: Array) -> bool: return p[1] - p[0] > 0.03)
 			for part: Array in parts:
 				m.box(Vector3(-size.x * 0.5 + (part[0] + part[1]) * 0.5, -0.02, z), Vector3(part[1] - part[0] - 0.014, 0.04, 0.236), m.vary(wood, 0.035), Vector3.ZERO, 0.002)
-		m.glow = 0.0
-		# A low sill all round, so that the room still has an edge where a wall is left out.
+		m.glow = 0.0)
+
+
+## A low sill all round, so that the room still has an edge where a wall is left out.
+static func sill(size: Vector2, style: String) -> ArrayMesh:
+	return _keep("sill %s %s" % [size, style], func(m: MeshKit) -> void:
 		var rail := _trim(style)
 		for s: float in [-1.0, 1.0]:
 			m.box(Vector3(0, 0.02, s * (size.y * 0.5 + 0.075)), Vector3(size.x + 0.28, 0.13, 0.12), rail, Vector3.ZERO, 0.004)
@@ -120,6 +126,15 @@ static func rail(long: float) -> ArrayMesh:
 
 static func _trim(style: String) -> Color:
 	return {"boards": Color("5f93a0"), "shells": Color("e08a6c"), "cabin": Color("6b4432")}[style]
+
+
+## What runs along the walls: [from, to, colour].
+static func bands(style: String) -> Array:
+	return {"boards": [[0.0, 0.22, _trim("boards")], [1.95, 2.01, _trim("boards")], [TALL - 0.02, TALL + 0.07, HONEY]], "shells": [[0.0, 0.12, _trim("shells")], [TALL - 0.02, TALL + 0.07, Color("f1e2c4")]], "cabin": [[0.0, 0.16, _trim("cabin")]]}[style]
+
+
+static func wood_of(below: String) -> Color:
+	return {"boards": HONEY, "shells": Color("e6dcc6"), "cabin": Color("b87a48")}[below]
 
 
 ## The mat inside the door. It shows where the door is when its wall is left out.

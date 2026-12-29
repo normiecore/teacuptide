@@ -2,6 +2,9 @@ extends Pastime
 ## Lying back. At night stars can be joined into shapes, which stay over the home for good. By day there are clouds to
 ## blow along: pushed apart they gather again as something else. Stars belong to the world, not to the crab, so the sky
 ## turns when it does. The clouds are only there while somebody lies looking at them.
+## Friends join up the same sky, which belongs to whoever lives there. Two threads held out to each other tie the two stars
+## together. Said between phones: join {j: [a, b]}, wipe {u: [a, b], at}, hold {h: star, v: where the thumb is}, {h: -1} for no
+## longer, and all {all: every pair}, from the host. A friend takes down only what was put up since the visit began.
 
 const SLOTS := 340  ## Places for stars all round. Some stay empty, or it would look like a pattern.
 const LOWEST := 0.13  ## Sines of the lowest and the highest star.
@@ -60,6 +63,10 @@ var _start := Vector2.ZERO
 var _down := false
 var _on_thread := []  ## The thread under the thumb, and where along it.
 var _slid := 0.0
+var _theirs := {}  ## At a friend's, what is over their home. It is never kept here.
+var _tonight := []  ## Pairs joined since the visit began.
+var _holds := {}  ## Friends with a star at their thumb: id to {star, to, was}.
+var _say_wait := 0.0  ## Until the next word of where the thumb is.
 var _loose_end := {}  ## A thread that was let go in empty sky slips back: {star, to, t}.
 var _last := -1  ## The star last joined.
 var _rest := 0.0
@@ -101,7 +108,14 @@ func build() -> void:
 	_packed.resize(CLOUDS * StarModels.EACH)
 
 
+func kept() -> Dictionary:
+	return _theirs if game.together.away.on() else super()
+
+
 func begin() -> void:
+	if not game.together.away.on():
+		_theirs = {}
+	_holds.clear()
 	var kept_ := kept()
 	lines = []
 	for pair: Variant in kept_.get("lines", []):  # Numbers come back from a file as floats, and a file may hold anything.
@@ -151,7 +165,7 @@ func tap_resting(_at: Vector2, origin: Vector3, ray: Vector3) -> bool:
 
 ## Whether a touch is on nothing but sky, well above where it meets the land.
 func _is_sky(origin: Vector3, ray: Vector3) -> bool:
-	if ray.y < 0.10 or game.home.tile_under(origin, ray) != null or game.ashore.crab_along(origin, ray) < INF:
+	if ray.y < 0.10 or game.here_home().tile_under(origin, ray) != null or game.ashore.crab_along(origin, ray) < INF:
 		return false
 	return not _is_hidden(origin, ray, true)
 
@@ -180,7 +194,7 @@ func ended() -> void:
 
 
 func _is_night() -> bool:
-	return game.light_now() == "night"
+	return (game.together.away.light() if game.together.away.on() else game.light_now()) == "night"
 
 
 func _head() -> Vector3:
@@ -262,13 +276,14 @@ func step(dt: float) -> void:
 		_move_clouds(dt)
 	if not on:
 		return
+	_tell_thumb(dt)
 	_rest = 0.0 if _down else _rest + dt
 	if _hint > 0.0:
 		_hint -= dt
 		if _hint <= 0.0:
 			var which := "night" if night else "day"
-			if not kept().has(which):  # Once ever.
-				kept()[which] = true
+			if not super.kept().has(which):  # Once ever.
+				super.kept()[which] = true
 				say(NIGHT_FIRST if night else DAY_FIRST, 5.0, "Nipper")
 	if night and _last >= 0 and _rest > REST:
 		_look_at_shape(_last)
@@ -346,6 +361,10 @@ func _press(at: Vector2) -> void:
 	_from = _star_at(at, NEAR * 0.5, true)
 	if _from < 0:
 		_on_thread = _thread_at(at)
+		if not _on_thread.is_empty() and not may_wipe(_on_thread[0]):
+			say(Friends.say_in("alongside", "stars_theirs", {"host": game.together.host_name()}), 4.0)
+			_on_thread = []
+			return
 		if _on_thread.is_empty():
 			_from = _star_at(at, NEAR)
 	if _from >= 0:
@@ -498,15 +517,18 @@ func _note(i: int) -> float:
 	return pow(2.0, (12 + SCALE[at]) / 12.0)
 
 
-func _join(a: int, b: int) -> void:
+func _join(a: int, b: int, by := "me") -> void:
 	_ring(b, 0.6)
-	_last = b
+	if by == "me":
+		_last = b
+		share({"j": [a, b]})
 	for pair: Array in lines:
 		if pair == [a, b] or pair == [b, a]:
 			_pluck(pair)
 			return
 	var fresh := [a, b]
 	lines.append(fresh)
+	_tonight.append(fresh)
 	while lines.size() > MOST:
 		lines.pop_front()
 	kept().lines = lines
@@ -521,7 +543,9 @@ func _pluck(pair: Array) -> void:
 	_tense = true
 
 
-func _wipe(pair: Array, at: float) -> void:
+func _wipe(pair: Array, at: float, by := "me") -> void:
+	if by == "me":
+		share({"u": pair, "at": snappedf(at, 0.01)})
 	lines.erase(pair)
 	kept().lines = lines
 	game.sim.dirty = true
@@ -558,7 +582,7 @@ func _move_stars(dt: float) -> void:
 		w.t += dt / 0.9
 	if not _loose_end.is_empty():
 		_loose_end.t += dt / 0.45
-	if _tense or _down or not _plucks.is_empty() or not _wipes.is_empty() or not _loose_end.is_empty():
+	if _tense or _down or not _holds.is_empty() or not _plucks.is_empty() or not _wipes.is_empty() or not _loose_end.is_empty():
 		_draw_threads()
 		_plucks = _plucks.filter(func(p: Dictionary) -> bool: return p.t < 5.0)
 		_wipes = _wipes.filter(func(w: Dictionary) -> bool: return w.t < 1.0)
@@ -586,6 +610,9 @@ func _draw_threads() -> void:
 		n = _thread(n, dirs[w.pair[0]], dirs[w.pair[1]], Color(0.0, maxf(smoothstep(0.0, 1.0, w.t), 0.001), w.at, 0.3))
 	if _from >= 0 and _slid > 6.0:
 		n = _thread(n, dirs[_from], _ray(_thumb), Color(0.0, 0.0, 0.0, 1.0))
+	for one: Dictionary in _holds.values():
+		if one.star >= 0:
+			n = _thread(n, dirs[one.star], one.to, Color(0.0, 0.0, 0.0, 1.0))
 	if not _loose_end.is_empty():
 		var a := dirs[_loose_end.star]
 		var k := 1.0 - smoothstep(0.0, 1.0, _loose_end.t)
@@ -813,3 +840,105 @@ func _move_clouds(dt: float) -> void:
 			_packed[k * StarModels.EACH + i] = Vector4(p.x, p.y, p.z, b.w * size * grown)
 	_balls.material_override.set_shader_parameter("balls", _packed)
 	_balls.material_override.set_shader_parameter("melt", 3.3 * grown)
+
+
+# --- With friends -----------------------------------------------------------------------------------------------------
+
+
+func visit_began() -> void:
+	_tonight.clear()
+	_theirs = {}
+	if game.together.away.on():
+		begin()
+
+
+## Only what was put up since they came, unless this is the player's own sky.
+func may_wipe(pair: Array) -> bool:
+	return not game.together.away.on() or _tonight.any(func(p: Array) -> bool: return p[0] in pair and p[1] in pair)
+
+
+func go_to() -> void:
+	if may_join() and game.mode in [game.Mode.HOME, game.Mode.VISITING]:
+		game.walker.stop()
+		start()
+
+
+func may_join() -> bool:
+	return _is_night() and game.together.my_place() == 0
+
+
+func for_newcomer() -> Dictionary:
+	return {"all": lines}
+
+
+## Where the thumb is, a few times a second, and that it has let go.
+func _tell_thumb(dt: float) -> void:
+	var holds := _from >= 0 and _down and _is_night()
+	if holds:
+		for one: Dictionary in _holds.values():
+			if one.star >= 0 and one.star != _from and _slid > SLIP and _ray(_thumb).angle_to(one.to) < 0.07 and not lines.any(func(p: Array) -> bool: return one.star in p and _from in p):
+				_join(_from, one.star)
+	_say_wait -= dt
+	if holds and _say_wait <= 0.0:
+		_say_wait = 0.12
+		var v := _ray(_thumb)
+		share({"h": _from, "v": [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]}, false)
+		_said_hold = true
+	elif not holds and _said_hold:
+		_said_hold = false
+		share({"h": -1})
+
+
+var _said_hold := false
+
+
+func left_by(id: String) -> void:
+	if _holds.has(id):
+		if _holds[id].star >= 0:
+			_light(_holds[id].star, 0.0)
+		_holds.erase(id)
+		_tense = true
+
+
+func _pair(value: Variant) -> Array:
+	if not Friends.is_point(value, 2):
+		return []
+	var a := Friends.whole(value[0])
+	var b := Friends.whole(value[1])
+	return [a, b] if a != b and mini(a, b) >= 0 and maxi(a, b) < dirs.size() else []
+
+
+func heard(id: String, with: Dictionary) -> void:
+	var away: bool = game.together.away.on()
+	if with.get("all") is Array:
+		if away and id == game.together.party.host:
+			_theirs = {"lines": with.all.slice(0, MOST).filter(func(p: Variant) -> bool: return not _pair(p).is_empty())}
+			begin()
+	elif with.has("j"):
+		var pair := _pair(with.j)
+		if not pair.is_empty() and (away or lines.size() < MOST):
+			_join(pair[0], pair[1], id)
+			if not _holds.has(id):
+				_light(pair[1], 0.0)
+	elif with.has("u"):
+		var pair := _pair(with.u)
+		for line: Array in lines:
+			if not pair.is_empty() and line[0] in pair and line[1] in pair:
+				if (away and id == game.together.party.host) or _tonight.any(func(p: Array) -> bool: return p[0] in pair and p[1] in pair):
+					_wipe(line, clampf(Friends.number(with.get("at"), 0.5), 0.0, 1.0), id)
+				break
+	elif with.has("h"):
+		var star := Friends.whole(with.h, -1)
+		if star < 0 or star >= dirs.size() or not Friends.is_point(with.get("v"), 3):
+			left_by(id)
+			return
+		var to := Vector3(with.v[0], with.v[1], with.v[2])
+		if to.length() < 0.5 or to.length() > 1.5:
+			return
+		var one: Dictionary = _holds.get_or_add(id, {"star": -1, "to": to.normalized()})
+		if one.star != star:
+			if one.star >= 0:
+				_light(one.star, 0.0)
+			_light(star, 1.0)
+		one.star = star
+		one.to = to.normalized()
