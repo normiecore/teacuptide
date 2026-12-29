@@ -80,6 +80,7 @@ func radio_off() -> void:
 	await fits("ann", "her radio is off")
 	await press("ann", "Turn on the radio")
 	await press("ann", "Turn it on")
+	await press("ann", "I agree")
 	check(radio("ann").is_turned_on(), "and turns it on from there")
 
 
@@ -94,6 +95,7 @@ func his_is_off() -> void:
 	await stand_radio("ben")
 	await touch_radio("ben")
 	await press("ben", "Turn it on")
+	await press("ben", "I agree")
 	await quiet("ben")
 	await to_and_fro()
 
