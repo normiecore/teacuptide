@@ -52,7 +52,7 @@ func case_you_pick_and_it_goes() -> void:
 	await wait(1.0)
 	check(main.hud.is_open(), "it lists where to")
 	await picture("asking_where")
-	await press("The Sounding Caves")
+	await _pick("sounding_caves")
 	await until(func() -> bool: return sim.is_walking(), "and off it goes, rested or not", 20.0)
 	check(sim.bound_for() == "sounding_caves", "to the place that was picked")
 
@@ -176,20 +176,58 @@ func _list() -> void:
 	check(main.hud.is_open(), "it lists where to")
 
 
-func case_places_behind_a_beach() -> void:
-	var dunes: String = main.content.name_of("dunes")
+func _map() -> MapView:
+	return main.hud._sheet.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c is MapView)[0] if main.hud._sheet else null
+
+
+## What the map says of a place, or {}.
+func _on_map(place: String) -> Dictionary:
+	for n: Dictionary in _map()._names:
+		if n.place == place:
+			return n
+	return {}
+
+
+func _pick(place: String) -> void:
+	await tap_at(_map().get_global_transform() * (_on_map(place).box as Rect2).get_center())
+	await wait(0.4)
+
+
+## With two places a list says it quicker, and then there is a map. Neither says anything of a place nobody has come upon.
+func case_the_map_comes() -> void:
 	await _knowing(false)
-	await _list()
-	check(button(dunes) == null and button(main.content.name_of("long_sand")) != null, "the list says nothing of a place nobody has come upon")
+	sim.state.places.erase("river_mouth")
+	sim.state.places.erase("sounding_caves")
+	main.travel.choose()
+	await wait(0.6)
+	check(button(main.content.name_of("river_mouth")) != null and button(main.content.name_of("dunes")) == null, "a list, and nothing of the Dunes")
 	main.hud.close()
+	check(not main.travel.can_map(), "and no map from the name of the place either")
 	sim.state.places.dunes = {"refills_utc": main.clock.now() + 7200.0, "visits": 1, "spots": []}
 	await _list()
-	var at: Button = button(dunes)
-	var beach: Button = button(main.content.name_of("long_sand"))
-	check(at != null and beach != null and at.global_position.y > beach.global_position.y and at.global_position.x > beach.global_position.x + 20.0, "the Dunes lie under the beach they are reached from")
-	check(at != null and at.size.y >= 44.0, "large enough for a finger")
+	check(_map() != null, "the third place brings the map")
+	var known: Array = _map()._names.filter(func(n: Dictionary) -> bool: return not n.new).map(func(n: Dictionary) -> String: return n.place)
+	known.sort()
+	check(known == ["dunes", "grass_shoulder", "long_sand"], "with what they have found: %s" % [known])
+	var unseen: Array = _map()._names.filter(func(n: Dictionary) -> bool: return n.new)
+	check(unseen.size() == 2 and unseen.all(func(n: Dictionary) -> bool: return n.says == main.words.steps.map.new), "and the two beaches next to this one without their names")
+	check(sim.seen("map_dunes") and not sim.seen("map_middle"), "it has cleared over what is found")
+	await _pick("sounding_caves")
+	await until(func() -> bool: return sim.is_walking(), "one of those can be gone to", 20.0)
+
+
+func case_places_behind_a_beach() -> void:
+	await _knowing()
+	await _list()
+	var at := _on_map("dunes")
+	check(at.inner and not _on_map("long_sand").inner and _on_map("middle").is_empty(), "the Dunes are a place further in, and the Middle isn't there")
+	var names: Array = _map()._names
+	for n: Dictionary in names:
+		check(Rect2(Vector2(-MapView.SPILL, 0), _map().size + Vector2(MapView.SPILL * 2.0, 0)).encloses(n.box), "%s is on the page" % n.place)
+		check(_map().at_point(n.box.get_center()) == n.place, "a touch on %s is a touch on it" % n.place)
+		check(names.all(func(o: Dictionary) -> bool: return o == n or not o.box.intersects(n.box)), "nothing lies over %s" % n.place)
 	await picture("asking_behind")
-	await press(dunes)
+	await _pick("dunes")
 	await until(func() -> bool: return sim.is_walking(), "it sets off", 20.0)
 	check(sim.bound_for() == "long_sand" and main.travel.further == "dunes", "to the beach, and the Dunes are remembered")
 	await until(func() -> bool: return not main.travel.busy, "it is on its way", 10.0)
@@ -211,8 +249,8 @@ func case_walking_on_to_the_dunes() -> void:
 	await until(func() -> bool: return main.travel.seated, "sitting between its eyes", 30.0)
 	await wait(1.0)
 	await _list()
-	check(button(main.words.steps.right_here.format({"place": main.content.name_of("long_sand")})) != null, "the beach they are at is in the list when something lies behind it")
-	await press(main.content.name_of("dunes"))
+	check(not _on_map("long_sand").is_empty() and _on_map("long_sand").here, "the beach they are at is on the map, and lit")
+	await _pick("dunes")
 	await until(func() -> bool: return main.mode == main.Mode.SHORE, "they climb down", 60.0)
 	await until(func() -> bool: return sim.here() == "dunes", "and walk on to the Dunes", 60.0)
 	check(main.travel.further == "", "it is asked once")
@@ -223,7 +261,7 @@ func case_set_off_anyway_to_the_dunes() -> void:
 	await _knowing()
 	sim.state.places.erase("grass_shoulder")
 	await _list()
-	await press(main.content.name_of("dunes"))
+	await _pick("dunes")
 	await until(func() -> bool: return button(main.words.steps.set_off) != null, "it asks whether to look first", 20.0)
 	await press(main.words.steps.set_off)
 	await until(func() -> bool: return sim.is_walking(), "it sets off anyway", 20.0)
@@ -285,3 +323,23 @@ func _down_at_the_shoulder() -> void:
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down on the beach", 60.0)
 	await wait(1.0)
+
+
+## The name of the place at the top of the list of quests opens the map, on a beach too, and from there it is the same trip.
+func case_the_map_from_a_beach() -> void:
+	await _down_at_the_shoulder()
+	main.hopes.open_page()
+	await wait(0.6)
+	var name: Array = main.hopes.page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("says", "") == main.words.steps.map.open)
+	check(name.size() == 1 and name[0].size.y >= 44.0, "the name of the place can be touched")
+	await picture("asking_map_name")
+	await tap_at(name[0].get_global_rect().get_center())
+	await wait(1.0)
+	check(_map() != null and _map()._me != Vector2.ZERO, "the map, with them on the beach and the crab beside it")
+	await picture("asking_map_ashore")
+	await _pick("grass_shoulder")
+	check(not main.hud.is_open() and main.mode == main.Mode.SHORE, "where they are already, it only closes")
+	main.travel.open_map()
+	await wait(0.6)
+	await _pick("dunes")
+	await until(func() -> bool: return button(main.words.steps.set_off) != null, "anywhere else, the crab asks", 90.0)
