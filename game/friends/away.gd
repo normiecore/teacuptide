@@ -468,6 +468,26 @@ func go_down() -> void:
 		game.hud.say(Friends.say("their_beach", {"host": game.together.host_name()}), 5.0)
 
 
+## From the map (ui/map_view.gd). A guest can go down to the beach the crab is at and on from there, and whose crab it is asks
+## it to go anywhere else.
+func go_to_place(to: String) -> void:
+	if not has_beach():
+		game.together.say("crab_walks", {}, 4.0)
+		return
+	if game.content.landing_of(to) != beach().place:
+		game.together.say("crab_theirs", {"host": game.together.host_name()}, 5.0)
+		return
+	if indoors.on():
+		await indoors.leave()
+	if game.shore == null:
+		await go_down()
+	if game.shore == null or Shore.part_at(beach().place, game.walker.tile.y) == to:
+		return
+	var tiles: Array[Vector2i] = game.hopes._tiles_of(to)
+	if not tiles.is_empty():
+		game.walker.go(tiles, false)
+
+
 ## Where the claw comes down, or with `by_host` beside the host, if they are ashore.
 func _stand_on_beach(by_host := false) -> void:
 	if not has_beach():
