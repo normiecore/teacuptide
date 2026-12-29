@@ -32,7 +32,7 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 	for i in range(0, things.size(), 6):
 		var what := int(things[i])
 		var at := Vector3(things[i + 1], things[i + 2], things[i + 3])
-		var key := Vector3i(what, (i / 6) % LOOKS, int(_beside_landing(at)))
+		var key := Vector3i(what, (i / 6) % LOOKS, int(_beside_landing(at) or what == HUT))  # The simplest copy of a hut has a door in splinters.
 		if not models.has(key):
 			models[key] = _simpler(_model(what, key.y), 0.045 if key.z else INF)
 		var size := things[i + 5]
@@ -91,7 +91,7 @@ static func _model(what: int, which: int) -> Array:
 		CLUMP: _clump(m, which)
 		WALL: _wall(m)
 		MOUTH: _mouth(m)
-		HUT: Scenery.cottage(m, Vector3.ZERO, 0.0, [Color("f3e3c8"), Color("a9c4bd"), Color("f0c98f"), Color("e6d3c0")][which], [Color("b8553f"), Color("4b6470"), Color("b8553f"), Color("c08a3e")][which])
+		HUT: Scenery.cottage(m, Vector3.ZERO, 0.0, [Color("f3e3c8"), Color("a9c4bd"), Color("f0c98f"), Color("e6d3c0")][which], [Color("b8553f"), Color("4b6470"), Color("b8553f"), Color("c08a3e")][which], 2.6, 1.9, 0.0)  # Nobody is in: the windows stay dark.
 	return Better.parts_of(m.mesh())
 
 

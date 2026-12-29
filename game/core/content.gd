@@ -74,6 +74,10 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 		for entry: Dictionary in data[group]:
 			if phase == "release" or entry.phase == "first" or entry.id in early:
 				into[entry.id] = entry
+	for id: String in Places.ALL:
+		var entry: Dictionary = Places.of(id).place.merged({"id": id, "walk_in_from": Places.of(id).behind, "neighbours": []})
+		if path == "res://data/content.json" and (phase == "release" or entry.phase == "first" or id in early):
+			places[id] = entry
 	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":

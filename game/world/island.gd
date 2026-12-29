@@ -12,6 +12,7 @@ const HALF := 160.0  ## The stored heights reach this far each way, one every ST
 const STEP := 0.5
 const ACROSS := 641
 const OUT_AT_SEA := 159.0
+const FURTHEST_IN := 62.0  ## No tile lies nearer the middle of the island.
 
 var _sights: Sights
 var _left_out := []  ## What _leave_out was last asked for.
@@ -114,7 +115,7 @@ func height(x: float, z: float) -> float:
 static func ground(x: float, z: float) -> float:
 	if x * x + z * z > OUT_AT_SEA * OUT_AT_SEA:
 		return Growth.islet_height(x, z)
-	if x * x + z * z > 95.0 * 95.0:
+	if x * x + z * z > FURTHEST_IN * FURTHEST_IN:
 		var spot := _in_landing(x, z)
 		if spot.x > -8.0 and spot.x < Shore.wide(_spot_place) - 8.0 and spot.y < 8.0 and (spot.x < 8.0 or spot.y > -8.0):
 			if spot.y > -8.0:

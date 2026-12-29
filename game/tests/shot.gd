@@ -5,6 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	Content.early = Places.ALL
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://shot.json")
 	main.save_file.erase()
@@ -226,8 +227,8 @@ func _set_up(main: Node, shot: String) -> void:
 			main.sim.state.choices[c[1]] = c[0]
 	if "found" in parts or main.sim.state.choices.has("c_garden"):
 		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
-	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "pool", "hook", "grass", "caves"]:
-		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -249,6 +250,8 @@ func _set_up(main: Node, shot: String) -> void:
 		main.dressing.refresh()
 	for i in 3:
 		await process_frame
+	if "letters" in parts:  # The gate on the hill stands open.
+		main.sim.mark_seen(Hill.TAKEN)
 	if "ashore" in parts:
 		main.ashore.go_down()
 		await _until(func() -> bool: return main.mode == main.Mode.SHORE)
