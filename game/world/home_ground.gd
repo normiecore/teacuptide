@@ -4,6 +4,7 @@ extends RefCounted
 
 const RISES := 0.5  ## Metres that new ground comes up.
 const LOW := 2.6  ## Metres further down that a ledge begins, inside the shell.
+const SOIL := 0.7  ## Metres of soil that show under the grass on the larger shell.
 const BUD := 0.45  ## How much of one shows while it only buds.
 
 var home: Home
@@ -12,7 +13,9 @@ var _frost: MeshInstance3D
 var _ledge := {}  ## Bare shell that will be ground: {id, node, extent, laid, planks}.
 var _buds := {}  ## New shell on every side there could be ground: terrace to node.
 var _comes := {}  ## Ground that is only just coming out from under one.
-static var _lawns := {}  ## Terrace to mesh. A friend's garden has the same lawns as one's own,
+var _pieces := {}  ## On the larger shell: terrace to the piece of it that is under that.
+var _ways := {}  ## And to the steps up to it.
+static var _lawns := {}  ## Terrace, or that on the larger shell, to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
 
 
@@ -20,11 +23,29 @@ func _init(of: Home) -> void:
 	home = of
 
 
+## How high a terrace is drawn, before it is put where it lies. The larger shell raises and lowers them.
+func _drawn_at(id: String) -> float:
+	return (Shell.SECOND if Shell.is_second(home.sim.state) else Shell.FIRST)[id]
+
+
+func _lies(id: String) -> Vector3:
+	return Vector3(0, home.height_of(id) - _drawn_at(id), 0)
+
+
+## Which of the drawings that are kept is meant: soil hangs deep down from the ground on the first shell, and the larger
+## comes up all round it.
+func _kind(id: String) -> String:
+	return id + "+" if Shell.is_second(home.sim.state) else id
+
+
 func _show_terrace(id: String) -> void:
-	if not _lawns.has(id):
-		_lawns[id] = Home._draw_terrace(id)
-	home._grounds[id] = home._look.put_mesh(_lawns[id], home)
+	if not _lawns.has(_kind(id)):
+		_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
+	home._grounds[id] = home._look.put_mesh(_lawns[_kind(id)], home, _lies(id))
 	Look.lighten_shadow(home._grounds[id])
+	if Shell.is_second(home.sim.state):
+		_pieces[id] = home._look.put_mesh(ShellLook.painted(piece_of(id), Shell.paint(home.sim.state)), home, Vector3(0, home.height_of(id), 0))
+		Look.lighten_shadow(_pieces[id])
 	_show_fringe(id)
 	_show_tufts(id)
 
@@ -38,7 +59,7 @@ func _show_fringe(id: String) -> void:
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(id + " fringe", now, func() -> Mesh: return Home._draw_fringe(id, laid)), home)
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return Home._draw_fringe(id, laid, _drawn_at(id))), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -59,7 +80,7 @@ func _show_tufts(id: String) -> void:
 		if home._tufts[id][1] == now:
 			return
 		home._tufts[id][0].queue_free()
-	home._tufts[id] = [home._look.put_mesh(_kept(id + " tufts", now, _draw_tufts.bind(id, covered)), home), now]
+	home._tufts[id] = [home._look.put_mesh(_kept(_kind(id) + " tufts", now, _draw_tufts.bind(id, covered, _drawn_at(id))), home, _lies(id)), now]
 	_lay(id)
 
 
@@ -75,13 +96,13 @@ static func _kept(what: String, now: String, make: Callable) -> Mesh:
 	return some[-1][1]
 
 
-static func _draw_tufts(id: String, covered: Dictionary) -> Mesh:
+static func _draw_tufts(id: String, covered: Dictionary, top: float) -> Mesh:
 	var b := Home._bounds(id)
 	var m := MeshKit.new(hash(id) % 100 + 7)
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
 			if m.rng.randf() < 0.6:
-				var p := Vector3(b.position.x + x, Home.TOP[id], b.position.y + y) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06))
+				var p := Vector3(b.position.x + x, top, b.position.y + y) + Vector3(m.rng.randf_range(-0.06, 0.06), 0, m.rng.randf_range(-0.06, 0.06))
 				var tip := m.vary(Color("bfd484"))
 				var flower := m.rng.randf() < 0.25
 				var luck := m.rng.state
@@ -96,7 +117,10 @@ static func _draw_tufts(id: String, covered: Dictionary) -> Mesh:
 ## The lawn, its fringe and its tufts are drawn as one.
 func _lay(id: String) -> void:
 	if home._tufts.has(id) and not _comes.has(id):
-		home._batch.lay(id, [home._grounds[id], _fringes[id][0], home._tufts[id][0]] as Array[MeshInstance3D])
+		var parts: Array[MeshInstance3D] = [home._grounds[id], _fringes[id][0], home._tufts[id][0]]
+		if _pieces.has(id):
+			parts.append(_pieces[id])
+		home._batch.lay(id, parts)
 
 
 # --- Bare shell that has grown for more ground (core/ledge.gd) ----------------------------------------------------------
@@ -162,7 +186,7 @@ func _build_ledge(id: String) -> MeshInstance3D:
 	var b := Home._bounds(id)
 	var c := b.get_center()
 	var half := b.size * 0.5 - Vector2.ONE * 0.12
-	var top: float = Home.TOP[id] - 0.10
+	var top := home.height_of(id) - 0.10
 	var m := MeshKit.new(hash(id) % 50)
 	m.stuff = "crab_shell"
 	m.surf(44, 16, func(u: float, v: float) -> Vector3:
@@ -192,7 +216,7 @@ func _lay_planks(id: String, rows: int) -> MeshInstance3D:
 	var m := MeshKit.new(hash(id) % 50 + 1)
 	for i in rows:
 		var z: float = b.end.y - 0.35 - i * (b.size.y - 0.5) / (Content.TERRACE_RECTS[id].size.y * 2)
-		m.box(Vector3(b.get_center().x + m.rng.randf_range(-0.06, 0.06), Home.TOP[id] + 0.02, z), Vector3(b.size.x - 0.9, 0.07, 0.42), m.vary(Color("b98f62"), 0.05))
+		m.box(Vector3(b.get_center().x + m.rng.randf_range(-0.06, 0.06), home.height_of(id) + 0.02, z), Vector3(b.size.x - 0.9, 0.07, 0.42), m.vary(Color("b98f62"), 0.05))
 	return home._look.put(m, _ledge.node)
 
 
@@ -200,7 +224,7 @@ func _lay_planks(id: String, rows: int) -> MeshInstance3D:
 func _show_crust(id: String) -> void:
 	var b := Home._bounds(id)
 	var c := b.get_center()
-	var top: float = Home.TOP[id]
+	var top := home.height_of(id)
 	var m := MeshKit.new(hash(id) % 50)
 	m.stuff = "crab_shell"
 	m.surf(26, 12, func(u: float, v: float) -> Vector3:
@@ -240,7 +264,7 @@ func _show_sprouts() -> void:
 		var v := lerpf(0.10, 0.62, fposmod(i * 0.414 + 0.2, 1.0))
 		var r := sin(v * PI * 0.5)
 		var bump := 0.18 * sin(a * 5.0 + v * 6.0) + 0.12 * sin(a * 9.0 - v * 9.0)
-		var p := Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), Home.TOP[id] - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r - 0.03, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump))
+		var p := Vector3(c.x + cos(a) * r * (b.size.x * 0.5 + 0.2), home.height_of(id) - 2.4 + cos(v * PI * 0.5) * 2.7 + bump * r - 0.03, minf(c.y + sin(a) * r * (b.size.y * 0.5 + 0.2), b.end.y - 0.02 - 0.05 * bump))
 		m.ball(p, Vector3(0.15, 0.035, 0.12), Color("6a4a3c"), 7, 4, 0.1)
 		m.tuft(p, 5, m.rng.randf_range(0.16, 0.30), Color("6b9450"), m.vary(Color("bfd484")), 0.04)
 		if i % 6 == 5:
@@ -318,7 +342,7 @@ func show_frost(on: bool) -> void:
 	var m := MeshKit.new(31)
 	for id: String in home._grounds:
 		var c := Home._bounds(id).get_center()
-		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, Home.TOP[id],
+		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, home.height_of(id),
 				func(on: Vector2) -> bool: return not Land.at(home.sim, Vector2i(floori(on.x + 3.3), floori(on.y + 6.0 - Home.FRONT))).is_empty())
 	_frost = home._look.put(m, home, Vector3.ZERO, false)
 
@@ -351,3 +375,49 @@ func stake_out(tiles: Array) -> void:
 			m.stick(p - Vector3(0, 0.10, 0), p + Vector3(0, 0.16, 0), 0.028, Color("d8cbb0"), 6)
 			m.tube([p + Vector3(0, 0.12, 0), (p + q) * 0.5 + Vector3(0, 0.09, 0), q + Vector3(0, 0.12, 0)], [0.014, 0.014, 0.014], Color("f4ede0"), 4, 4)
 	home._stakes = home._look.put(m, home, Vector3.ZERO, false)
+
+
+# --- The larger shell (core/shell.gd) -----------------------------------------------------------------------------------
+
+
+static func piece_of(id: String) -> String:
+	return "shell_two_" + id.trim_prefix("terrace_")
+
+
+## Every piece of ground lies as high as it does now, in the colours the shell has now.
+func reshape() -> void:
+	for id: String in home._grounds:
+		for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
+			part.position = _lies(id)
+		if _pieces.has(id):
+			_pieces[id].position.y = home.height_of(id)
+			_pieces[id].mesh = ShellLook.painted(piece_of(id), Shell.paint(home.sim.state))
+			Look.shade_of(_pieces[id]).mesh = Look.shade_mesh(_pieces[id].mesh)
+		_lay(id)
+	show_ways()
+	if _frost != null:
+		show_frost(false)
+		show_frost(true)
+
+
+## Steps wherever there is something to climb.
+func show_ways() -> void:
+	for id: String in _ways:
+		_ways[id].queue_free()
+	_ways.clear()
+	if not Shell.is_second(home.sim.state):
+		return
+	var kits := {}
+	for way: Array in Shell.WAYS:
+		var ends := way.map(home.tile_middle)
+		if way.any(func(t: Vector2i) -> bool: return home.sim.terrace_of(t) == "") or home.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.has("tile") and home.sim.content.layer_of(i.id) == Content.SOLID and way[0] in home.sim.cells(i.id, Sim.tile_of(i), int(i.turn))) or absf(ends[0].y - ends[1].y) <= Walker.HOP:
+			continue
+		if ends[0].y > ends[1].y:
+			ends.reverse()
+			way = [way[1], way[0]]
+		var id := home.sim.terrace_of(way[1])
+		if not kits.has(id):
+			kits[id] = MeshKit.new(3)
+		ShellLook.draw_steps(kits[id], ends[0], ends[1])
+	for id: String in kits:
+		_ways[id] = home._look.put(kits[id], home)

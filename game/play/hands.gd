@@ -640,9 +640,9 @@ func _point_over_ground(at: Vector2) -> Vector3:
 	var best := Vector3.ZERO
 	var off := INF
 	for level: String in game.sim.levels():
-		if not Home.TOP.has(level) or level.begins_with("above_") and not is_high():
+		if level.begins_with("above_") and not is_high():
 			continue
-		var top: float = Home.TOP[level]
+		var top: float = game.home.height_of(level)
 		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
 		if level.begins_with("above_"):
@@ -651,8 +651,8 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
 			if Content.land_level(tile) == level:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)
-		var low := Home.at(r.position, level)
-		var high := Home.at(r.end - Vector2i.ONE, level)
+		var low := Home.at(r.position)
+		var high := Home.at(r.end - Vector2i.ONE)
 		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
 		var gap := Vector2(p.x - kept.x, p.z - kept.z).length()
 		if gap < off - 0.01 or (gap < 0.01 and top > best.y):

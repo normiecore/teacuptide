@@ -43,7 +43,7 @@ static func outline(stage: int) -> PackedVector3Array:
 				var r: Rect2i = Content.TERRACE_RECTS[id]
 				for x: int in [r.position.x, r.end.x - 1]:
 					for y: int in [r.position.y, r.end.y - 1]:
-						var p := Home.at(Vector2i(x, y), id)
+						var p := Home.at(Vector2i(x, y), Shell.FIRST[id])
 						flat.append(Vector2(p.x, p.z))
 	var out := PackedVector3Array()
 	var round_it := Geometry2D.convex_hull(flat)

@@ -235,7 +235,7 @@ func case_a_floor_nobody_can_get_to() -> void:
 	main._touch_thing(thing("armchair"))
 	await watch("a chair on a balcony")
 	await wait(0.6)
-	check(not main.walker.is_seated() and main.person.position.y < Home.TOP.above_terrace_1 - 1.0, "nobody flies up to it")
+	check(not main.walker.is_seated() and main.person.position.y < main.home.height_of("above_terrace_1") - 1.0, "nobody flies up to it")
 	# Whoever was left on a floor that lost its stairs can still get down.
 	stand(Vector2i(2, 5))
 	sim.put_away(thing("armchair"))

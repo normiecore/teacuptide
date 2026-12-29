@@ -581,9 +581,9 @@ func _tile_at(at: Vector2, lifted: bool) -> Variant:
 	if tab == 2 and lifted:
 		levels = game.sim.levels()
 	for level: String in levels:
-		if not Home.TOP.has(level) or d.y > -0.001:
+		if d.y > -0.001:
 			continue
-		var far: float = (Home.TOP[level] + (HouseView.STOREY + 0.3 if tab == 2 and lifted else 0.0) - o.y) / d.y
+		var far: float = (game.home.height_of(level) + (HouseView.STOREY + 0.3 if tab == 2 and lifted else 0.0) - o.y) / d.y
 		var p := o + d * far
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
 		if level.begins_with("above_"):

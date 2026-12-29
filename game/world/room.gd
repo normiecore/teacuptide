@@ -31,7 +31,7 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_contact)
 	var b := _bounds(level)
 	wall_gap = 0.085
-	middle = Vector3(b.get_center().x, TOP[level], b.get_center().y)
+	middle = Vector3(b.get_center().x, height_of(level), b.get_center().y)
 	dress()
 	refresh()
 

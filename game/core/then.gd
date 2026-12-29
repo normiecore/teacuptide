@@ -19,6 +19,8 @@ static func keep(sim: Sim, now: float) -> void:
 		if now - float(plans[-1].t) < 3600.0:
 			return  # Nothing has moved since.
 	plans.append({"t": now, "terraces": home.terraces.duplicate(), "layout": line})
+	if Shell.is_second(sim.state):  # And how high it all lay. A plan without this is of the first shell.
+		plans[-1].shell = Shell.tidy(sim.state.shell)
 	sim.dirty = true
 
 
@@ -98,6 +100,7 @@ static func home_of(sim: Sim, plan: Dictionary) -> Sim:
 	var room := Rooms.step_out(sim)  # It is the garden that is looked back on, also from the dresser in a room.
 	out.state.crab.name = sim.state.crab.name
 	out.state.home.terraces = plan.terraces.duplicate()
+	out.state.shell = Shell.tidy(plan.get("shell"))
 	out.state.home.items.clear()
 	out.state.home.plants.clear()
 	out.state.home.next_uid = 1000000  # Clear of today's, some of which are used again below.

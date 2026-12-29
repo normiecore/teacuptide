@@ -40,7 +40,7 @@ func refresh(sim: Sim, with: Look) -> void:
 	var plan := House.plan(sim)
 	var now := {}
 	for tiles: Array in plan.roofs + House._joined(sim, House.floors(sim).keys()):
-		var about := []
+		var about := [Shell.top(sim.state, sim.terrace_of(tiles[0]))]
 		for t: Vector2i in tiles:
 			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), House.is_bare(sim, t), House.is_bed(sim, t), not House.is_up(t) and plan.tiles.has(House.up(t))])
 			for side in 4:
@@ -129,7 +129,7 @@ func hit(origin: Vector3, ray: Vector3) -> Array:
 		for t: Vector2i in g.tiles:
 			if g.flat.has(t):  # A balcony is only its floor.
 				continue
-			var middle := Home.at(t, "")
+			var middle := Home.at(t)
 			var box := AABB(Vector3(middle.x - 0.5, g.top, middle.z - 0.5), Vector3(1, STOREY + (-0.02 if g.over.has(t) else 0.45), 1))
 			var at: Variant = box.intersects_ray(origin, ray)
 			if at != null and origin.distance_to(at) < best[0]:
@@ -146,7 +146,7 @@ func in_the_way(at: Vector3, meets: Callable) -> Array[Node3D]:
 		var here := false
 		var met := false
 		for t: Vector2i in g.tiles:
-			var middle := Home.at(t, "")
+			var middle := Home.at(t)
 			here = here or absf(at.x - middle.x) <= 0.5 and absf(at.z - middle.z) <= 0.5
 			met = met or meets.call(AABB(Vector3(middle.x - 0.5, g.top, middle.z - 0.5), Vector3(1, ClearWay.HIGH, 1)).grow(ClearWay.EAVES))
 		if met and not here and g.shown == WHOLE:
@@ -173,6 +173,10 @@ static func on_stairs(k: float) -> Vector3:
 	return Vector3(cos(a), 0, sin(a)) * 0.27 * minf(1.0, 8.0 * minf(k, 1.0 - k)) + Vector3(0, STOREY * k, 0)
 
 
+static func _on(sim: Sim, tile: Vector2i) -> Vector3:
+	return Home.at(tile, Shell.top(sim.state, sim.terrace_of(tile)))
+
+
 ## One piece of it for the tray: "wall_...", "roof_..." or "side_...".
 static func sample(what: String) -> ArrayMesh:
 	var m := MeshKit.new(3)
@@ -197,7 +201,7 @@ static func sample(what: String) -> ArrayMesh:
 func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	var node := Node3D.new()
 	add_child(node)
-	var top: float = Home.TOP[sim.terrace_of(tiles[0])]
+	var top := Shell.top(sim.state, sim.terrace_of(tiles[0]))
 	var above: bool = House.is_up(tiles[0])
 	var g := {"node": node, "tiles": tiles, "up": above, "top": top, "full": [], "low": [], "shown": WHOLE, "was": null, "over": {}, "flat": {}, "house": {}}
 	for t: Vector2i in House.under_with(sim, House.down(tiles[0])):
@@ -209,7 +213,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 			g.over[t] = true
 	var middle := Vector3.ZERO
 	for t: Vector2i in tiles:
-		middle += Home.at(t, sim.terrace_of(t)) / tiles.size()
+		middle += _on(sim, t) / tiles.size()
 	g.middle = middle
 	var kits: Array[MeshKit] = []
 	var shade := MeshKit.new(1)
@@ -222,7 +226,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 			if line.is_empty() or line[0] != t or line[1] != side:
 				continue
 			var next: Array = plan.sides.get(Rims.line(t + Rims.SIDES[(side + 1) % 4], side), [])
-			var xf := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), Home.at(t, sim.terrace_of(t)))
+			var xf := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), _on(sim, t))
 			var ends: bool = next.is_empty() or next[1] != side
 			_wall(full, xf, plan.tiles[t].wall, line[2], ends, hash(t))
 			_low(low, xf, plan.tiles[t].wall, line[2], ends)
@@ -235,13 +239,13 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 		g.low[-1].visible = false
 	var posts := MeshKit.new(9)
 	if above:
-		_floor(posts, tiles, plan, func(t: Vector2i) -> Vector3: return Home.at(t, sim.terrace_of(t)))
+		_floor(posts, tiles, plan, func(t: Vector2i) -> Vector3: return _on(sim, t))
 	else:
 		_posts(posts, sim, tiles, plan)
 		_boards(posts, sim, tiles)
 		for t: Vector2i in tiles:
 			if plan.stairs.has(t):
-				_stairs(posts, Home.at(t, sim.terrace_of(t)))
+				_stairs(posts, _on(sim, t))
 	kits.append(posts)
 	g.posts = look.put(posts, node)
 	var roof := MeshKit.new(5)
@@ -267,7 +271,7 @@ func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	_kept = {}
 	if above:
 		for t: Vector2i in tiles:
-			shade.box(Home.at(t, sim.terrace_of(t)) - Vector3(0, 0.08, 0), Vector3(1, 0.1, 1), TRIM, Vector3.ZERO, 0.0)
+			shade.box(_on(sim, t) - Vector3(0, 0.08, 0), Vector3(1, 0.1, 1), TRIM, Vector3.ZERO, 0.0)
 	g.shade = look.put(shade, node)
 	g.shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return g
@@ -475,9 +479,9 @@ static func _boards(m: MeshKit, sim: Sim, tiles: Array) -> void:
 	for t: Vector2i in tiles:
 		if House.is_bare(sim, t):
 			for i in 4:
-				m.box(Home.at(t, sim.terrace_of(t)) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
+				m.box(_on(sim, t) + Vector3(0, -0.012, -0.375 + i * 0.25), Vector3(0.995, 0.06, 0.238), FLOOR[(i + t.y * 3 + t.x) % FLOOR.size()], Vector3.ZERO, 0.0)
 		elif House.is_bed(sim, t):
-			_bed(m, Home.at(t, sim.terrace_of(t)), FLOOR[(t.y * 3 + t.x) % FLOOR.size()])
+			_bed(m, _on(sim, t), FLOOR[(t.y * 3 + t.x) % FLOOR.size()])
 	m.glow = 0.0
 	m.stuff = ""
 
@@ -499,7 +503,7 @@ func _posts(m: MeshKit, sim: Sim, tiles: Array, plan: Dictionary) -> void:
 	var held := {}
 	var bare := {}
 	for t: Vector2i in tiles:
-		var c := Home.at(t, sim.terrace_of(t))
+		var c := _on(sim, t)
 		for side in 4:
 			if t + Rims.SIDES[side] in tiles and not plan.sides.has(Rims.line(t, side)):
 				continue
@@ -519,7 +523,7 @@ func _posts(m: MeshKit, sim: Sim, tiles: Array, plan: Dictionary) -> void:
 		if plan.tiles[t].wall == "":
 			for side in 4:
 				if t + Rims.SIDES[side] not in tiles:
-					m.box(Home.at(t, sim.terrace_of(t)) + Basis(Vector3.UP, -side * PI * 0.5) * Vector3(0, STOREY - 0.07, -0.44), Vector3(1.02, 0.12, 0.10), Color("8a6a50"), Vector3(0, -side * PI * 0.5, 0), 0.0)
+					m.box(_on(sim, t) + Basis(Vector3.UP, -side * PI * 0.5) * Vector3(0, STOREY - 0.07, -0.44), Vector3(1.02, 0.12, 0.10), Color("8a6a50"), Vector3(0, -side * PI * 0.5, 0), 0.0)
 	m.stuff = ""
 
 

@@ -315,7 +315,7 @@ func by_touch() -> void:
 	way.go.call()
 	check(main.showing.is_on() and main.showing.last().distance_to(middle) < 0.1, "which is where it goes")
 	main.showing.end()
-	check(main.stories.step_at().z > Home.at(Vector2i(1, -10), "terrace_3").z - 0.3, "the old doorstep isn't inside its bank")
+	check(main.stories.step_at().z > Home.at(Vector2i(1, -10)).z - 0.3, "the old doorstep isn't inside its bank")
 	await until(func() -> bool: return main.arrange._out >= 1.0 or not main.arrange._away.is_empty(), "one button lies beside it")
 	check(main.arrange._away.get("kind") == "give", "to lay it")
 	main.arrange._bring_out()

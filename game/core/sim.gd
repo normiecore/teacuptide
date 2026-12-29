@@ -120,6 +120,7 @@ func _furnish(now: float) -> void:
 	Unfold.ensure(self)
 	Sleep.ensure(self)
 	Ledge.ensure(self)
+	Shell.ensure(self)
 	Fruits.ensure(self)
 	Fishing.ensure(self)
 	SeaFinds.ensure(self)

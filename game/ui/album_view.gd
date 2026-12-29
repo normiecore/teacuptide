@@ -117,7 +117,7 @@ static func _world(game: Node, it: Dictionary, ashore: bool) -> SubViewport:
 
 static func _home_of(game: Node, it: Dictionary) -> Sim:
 	var content: Content = game.content
-	var land: Array = Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Home.TOP.has(l))
+	var land: Array = Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Content.rect_of(l).has_area())
 	if it.has("room"):
 		land = land.filter(func(l: String) -> bool: return l.begins_with("room") or l == Loft.LEVEL).slice(0, 1)
 		if land.is_empty():

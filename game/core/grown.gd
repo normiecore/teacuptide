@@ -10,7 +10,8 @@ extends RefCounted
 const FIRST := "terrace_4"  ## With it comes the first swelling,
 const SECOND := ["terrace_5", "terrace_6", "terrace_7", "terrace_8"]  ## and with any of these the second.
 const GROUND := ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"]
-const FURTHER := [0.0, 7.0, 9.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
+const LATER := ["terrace_9", "terrace_10"]  ## On the larger shell (core/shell.gd). It never comes as a ledge.
+const FURTHER := [0.0, 7.0, 9.0, 11.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
 
 
 ## 0 as it always was, 1 and 2.
@@ -18,9 +19,9 @@ static func stage(terraces: Array) -> int:
 	return 2 if SECOND.any(func(id: String) -> bool: return id in terraces) else 1 if FIRST in terraces else 0
 
 
-## The same with the ledge that is there or on its way.
+## The same with the ledge that is there or on its way, and 3 for the larger shell.
 static func of(terraces: Array, state: Dictionary) -> int:
-	return stage(terraces + [Ledge.at(state)])
+	return 3 if Shell.is_second(state) else stage(terraces + [Ledge.at(state)])
 
 
 ## How far the shell has come now: 1.4 is almost half way from the first swelling to the second. A side that needs the
@@ -40,9 +41,9 @@ static func is_lived_on(home: Dictionary) -> bool:
 
 
 static func is_new(tile: Vector2i) -> bool:
-	return GROUND.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
+	return (GROUND + LATER).any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
 
 
 ## How many squares of house there may be: about as much of the garden as before.
 static func houses(terraces: Array) -> int:
-	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND).size()
+	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND or id in LATER).size()
