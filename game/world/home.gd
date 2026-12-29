@@ -698,6 +698,13 @@ func show_thing(uid: int, on: bool) -> void:
 	_ground_things()
 
 
+## The same, grain by grain.
+func melt_thing(uid: int, on: bool) -> void:
+	_batch.disturb(uid)
+	Melt.turn(things[uid], on, _look)
+	_ground_things()
+
+
 func lamps() -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	for item: Dictionary in sim.state.home.items:

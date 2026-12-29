@@ -65,6 +65,7 @@ func place(middle: Callable, far := NEAREST + 1.0) -> bool:
 		return false
 	if game.travel.seated:
 		game.travel.leave()
+	game.inside.let_go()
 	if game.mode != game.Mode.HOME or game.view.shot != "home":
 		return false
 	uid = -1

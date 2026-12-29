@@ -89,6 +89,7 @@ var arrivals := Arrivals.new(self)
 var known := KnownPlay.new(self)
 var cards := NameCard.new(self)
 var showing := LookIn.new(self)
+var inside := InsideView.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
@@ -185,6 +186,7 @@ func _ready() -> void:
 	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
+	add_child(inside)
 	_connect_page()
 	await cover.begin(self)
 	await _build()
@@ -679,10 +681,11 @@ func _process(dt: float) -> void:
 ## Opens the roof over whoever is in a room, at home or at a friend's. `up_here` is whether they are in the garden at all.
 func _look_into_houses(up_here: bool) -> void:
 	var at := here_home()
+	var on := inside.looks_in(crabs.looks_in(walker.tile))
 	at.houses.how = build.house_view() if build.on else (HouseView.INSIDE if hands.busy() else HouseView.WHOLE)
-	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(crabs.looks_in(walker.tile)))
-	at.show_inner(crabs.looks_in(walker.tile), at.to_local(view.global_position), build.on or on_walls.wants_low())
-	at.look_in(crabs.looks_in(walker.tile) if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
+	at.houses.high = build.is_high() if build.on else (hands.is_high() if hands.busy() else House.is_up(on))
+	at.show_inner(on, at.to_local(view.global_position), build.on or on_walls.wants_low())
+	at.look_in(on if up_here and not build.on else Vector2i(-99, 0), at.to_local(view.global_position))
 
 
 ## From a beach the garden's shadows fall where nobody can see them, and from further inland so do the crab's. Each of
@@ -953,6 +956,7 @@ func _aim_view(dt: float) -> void:
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
+	inside.step(dt)
 	if sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
@@ -979,6 +983,8 @@ func _aim_view(dt: float) -> void:
 		_close_for -= dt
 		if _close_for <= 0.0:
 			_open_out(1.5)
+	elif inside.is_on():
+		view.follow(dt, crab.yaw(), inside.focus())
 	else:
 		# Between the player and the middle of their terrace, and all the way to the player when close.
 		var r: Rect2i = Content.TERRACE_RECTS.get(here_sim().terrace_of(House.down(walker.tile)), Content.TERRACE_RECTS.terrace_1)
@@ -987,6 +993,7 @@ func _aim_view(dt: float) -> void:
 			middle.y += HouseView.STOREY
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
+	inside.settle(dt)
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
@@ -1345,7 +1352,10 @@ func _zoom(factor: float) -> void:
 		return
 	var past := view.pinch(factor)
 	var was := mode
-	if rooms.on():
+	if inside.pinched(past):
+		_pair = []
+		_stepped = _touches.size() > 1
+	elif rooms.on():
 		if past > 1.02:
 			rooms.leave()
 	elif mode == Mode.HOME and past > 1.02:
@@ -1389,10 +1399,16 @@ func _tap(at: Vector2) -> void:
 		sound.effect("tap", 1.0, 0.5)
 		if together.away.on() and shore:
 			together.away.go_up()
+		elif together.away.indoors.on():
+			together.away.indoors.leave()
 		elif together.away.on():
 			together.open_page()  # It asks, because a stray touch must not end a visit.
 		else:
 			ashore.walk_home()
+		return
+	if mode == Mode.HOME and hud.way_home.has(at):
+		sound.effect("tap", 1.0, 0.5)
+		inside.go_out()
 		return
 	if rooms.on():
 		rooms.tap(at, view.project_ray_origin(at), view.project_ray_normal(at))
@@ -1421,7 +1437,7 @@ func _tap(at: Vector2) -> void:
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	var label := hud.label_at(at)
-	if _called_at().has(label):  # The name of a thing leads nowhere. What is under it is wanted.
+	if _called_at().has(label) or inside.names(label):  # The name of a thing leads nowhere. What is under it is wanted.
 		label = ""
 	if label in ["Go ashore", crab_name()] and (mode == Mode.SHORE or here_home().tile_under(origin, ray) != null or not hands.thing_at(at).is_empty()):
 		label = ""  # These two lie wherever the view puts them. In front of the garden, the garden is meant.
@@ -1503,7 +1519,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var thing := hands.thing_at(at)
 	if stories.tap_between(at) or stories.tap_home(at) or (thing.is_empty() or content.layer_of(thing.id) in [Content.GROUND, Content.LAND]) and links.tap_home(at):
 		return
+	if inside.tap_door(at, hands.gap_to_thing if not thing.is_empty() else INF):
+		return
 	var tile: Variant = home.tile_under(origin, ray)
+	var walled := tile == null or not inside.reaches(tile)  # A touch on the wall or the ceiling of the room they are in.
+	if inside.is_on() and walled:
+		tile = null
+	walled = walled and inside.walls_in()
 	if thing.is_empty() and tile != null and _go_in(tile):
 		return
 	var ready := thing
@@ -1529,9 +1551,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		thing = {}
 	if tea_guests.tap(at, thing, hands.gap_to_thing):
 		return
-	if tides.tap_home(at) or sea_lumps.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing)):
+	if not walled and (tides.tap_home(at) or sea_lumps.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing))):
 		return
-	if together.neighbours.tap_far(at):
+	if not walled and together.neighbours.tap_far(at):
 		return
 	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
@@ -1547,13 +1569,13 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)):
 		nipper.ask()
 		return
-	if thing.is_empty() and pastimes.tap_home(at, origin, ray):
+	if thing.is_empty() and not walled and pastimes.tap_home(at, origin, ray):
 		return
-	if travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
+	if not walled and travel.eye_gap(at) < minf(Travel.EYE_REACH if thing.is_empty() else 36.0, on_me if on_me < 24.0 else INF) and not hands.hides(crab.eyes_position()):
 		if is_sure() and not travel.offer_present():
 			travel.go()
 		return
-	if thing.is_empty() and ashore.touch_hook(at):
+	if thing.is_empty() and not walled and ashore.touch_hook(at):
 		return
 	if me:
 		if person.action != "":  # And gets you up, if you were sitting.
@@ -1604,6 +1626,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			_tend(thing)
 		else:
 			_touch_thing(thing)
+	elif walled:
+		sound.play("tap")
 	elif tile != null and _climb(tile):
 		pass
 	elif tile != null:
@@ -1633,6 +1657,7 @@ func _climb(tile: Vector2i) -> bool:
 	if not House.is_stair(here_sim(), tile):
 		return false
 	var to := House.other_end(here_sim(), tile) if House.is_up(tile) == House.is_up(walker.tile) else tile
+	inside.went("stairs")
 	var beside: Array[Vector2i] = []
 	beside.assign(Rims.SIDES.map(func(way: Vector2i) -> Vector2i: return to + way).filter(func(t: Vector2i) -> bool: return open_at_home(t) and House.can_cross(here_sim(), to, t - to)))
 	if beside.is_empty():
