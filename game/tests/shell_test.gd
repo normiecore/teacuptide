@@ -12,6 +12,7 @@ func play() -> void:
 	friends_see_it()
 	drawn_where_it_is()
 	bands()
+	it_moves()
 	await walked()
 
 
@@ -103,6 +104,48 @@ func drawn_where_it_is() -> void:
 		check(ends[0] != ends[1] and absi(way[0].x - way[1].x) + absi(way[0].y - way[1].y) == 1, "%s: steps go from one ground to the next" % [way])
 
 
+## Everything stands where it stood, the shell it left is remembered, and nothing on the way loses anything.
+func it_moves() -> void:
+	var was: Dictionary = Moving.data
+	Moving.data = was.duplicate(true)
+	Moving.data.open = true
+	var now: float = main.clock.now()
+	var it := Sim.new(sim.content, 3)
+	it.start_new(now)
+	check(not Moving.is_time(it) and not Moving.look_out(it) and not Moving.move(it, now), "a new home hears nothing of it")
+	it.state.home.terraces.append("terrace_4")
+	it.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
+	check(not Moving.is_time(it), "nor does one that has only grown")
+	it.state.created_utc = Time.get_unix_time_from_datetime_string("2026-12-20T00:00:00")
+	check(Moving.look_out(it) and not Moving.look_out(it) and Moving.is_there(it), "it turns up once")
+	Shell.set_paint(it, 0, "plum")
+	it.state.ledge.merge({"id": "terrace_5", "since_utc": now, "given": {"wood": 3}}, true)
+	it.state.bag.materials.wood = 2
+	var things: Array = (it.state.home.items + it.state.home.plants).map(func(t: Dictionary) -> Dictionary: return t.duplicate(true))
+	var before := JSON.stringify(it.state)
+	var seen := Moving.preview(it)
+	check(JSON.stringify(it.state) == before and Shell.is_second(seen.state) and seen.state.home.terraces.size() == 10 and not Shell.is_second(it.state), "a look at it changes nothing")
+	check(Moving.move(it, now) and not Moving.move(it, now) and not Moving.is_there(it) and it.seen(Moving.MOVED), "it moves once")
+	check(things == it.state.home.items + it.state.home.plants, "everything stands where it stood")
+	check(int(it.state.bag.materials.wood) == 5 and Ledge.at(it.state) == "" and Ledge.about(it).is_empty(), "what lay on a ledge that wasn't finished comes back, and no more buds")
+	check(Shell.paint(it.state) == Shell.CAME_WITH[2] and Shell.old(it.state).paint[0] == "plum" and Shell.old(it.state).terraces.has("terrace_4") and not Shell.old(it.state).terraces.has("terrace_5"), "the old shell is as it was left")
+	var back: Dictionary = JSON.parse_string(SaveFile.encode(it.state))
+	Mend.home(back, sim.content, now)
+	check(Shell.old(back) == Shell.old(it.state) and is_equal_approx(float(SaveFile.decode(SaveFile.encode(it.state)).shell.moved_utc), now), "and stays so")
+	for wrong: Variant in [null, 3, {}, {"paint": ["mud", 1], "terraces": 4}, {"paint": [1], "terraces": ["terrace_4", "terrace_9", 7]}]:
+		back.shell.old = wrong
+		check(Shell.old(back).paint.size() == 2 and "terrace_1" in Shell.old(back).terraces and "terrace_9" not in Shell.old(back).terraces and Shell.tidy(back.shell).old == Shell.old(back), "%s comes out whole" % [wrong])
+	check(not Shell.for_picture(it.state).has("old"), "a kept picture needs none of it")
+	who_moves_in(it)
+	var file := SaveFile.new("user://moving_test.json")
+	file.write(it.state)
+	file.keep_before_moving()
+	check(file.kept().size() == 1 and SaveFile.decode(FileAccess.get_file_as_string(file.kept()[0])).home.items.size() == it.state.home.items.size(), "a home is put by whole")
+	DirAccess.remove_absolute(file.kept()[0])
+	file.erase()
+	Moving.data = was
+
+
 func bands() -> void:
 	var plain := ShellLook.painted("shell_two_4", Shell.CAME_WITH[1])
 	var other := ShellLook.painted("shell_two_4", ["plum", "sun"])
@@ -141,3 +184,22 @@ func walked() -> void:
 	await wait(0.5)
 	check(main.home.ground._pieces.size() == 10 and main.home._grounds.size() == 10, "and back")
 	check(main.crab.grown == 3, "it is the larger shell that is drawn")
+
+
+## One at a time, each on another day at Long Sand, and only whoever the player has met.
+func who_moves_in(it: Sim) -> void:
+	var lands := func(place: String, at: float) -> String:
+		it.state.crab.place = place
+		it.state.crab.arrived_utc = at
+		return Lodgers.look_out(it)
+	it.state.people.erase("mapmaker")
+	it.state.people.erase("holiday")
+	check(lands.call("long_sand", 1.0) == "" and lands.call("long_sand", 2.0) == "", "nobody moves in who hasn't been met")
+	it.state.people.holiday = {"talks": 1}
+	it.state.people.mapmaker = {"talks": 1}
+	check(lands.call("long_sand", 2.0) == "" and lands.call("river_mouth", 3.0) == "", "nor on the same day, nor anywhere else")
+	check(lands.call("long_sand", 4.0) == "mapmaker" and Lodgers.look_out(it) == "" and Lodgers.all(it) == ["mapmaker"], "then one")
+	check(lands.call("long_sand", 5.0) == "holiday" and Lodgers.all(it) == Lodgers.WHO and lands.call("long_sand", 6.0) == "", "and the other, and that is all")
+	check(Shell.old(JSON.parse_string(SaveFile.encode(it.state)))["in"] == Lodgers.WHO and Shell.tidy({"nth": 2, "old": {"in": ["nell", 3, "holiday"]}}).old["in"] == ["holiday"], "it is kept, and nothing else is")
+	Folk.of(it).about.long_sand = ["holiday"]
+	check(Lodgers.at_home(it) == ["mapmaker"], "whoever is out on the beach isn't in")

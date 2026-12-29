@@ -612,6 +612,7 @@
   "bath": {"tap": "Touch the tap", "wipe": "Wipe the steam", "out": "Go out"},
   "boathouse": {"light": "Touch the lantern", "haul": "Slide the lantern up", "out": "Go out"},
   "house": {"open": "Open the door", "out": "Go out"},
+  "lodging": {"out": "Go out"},
   "hut": {"turn": "Slide to turn it", "out": "Go out"},
   "cupboard": {"lift": "Lift the lid", "out": "Go out"},
   "chamber": {"bell": "Touch the bell", "out": "Go out"},
@@ -1635,6 +1636,48 @@
   "space": {
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
+  },
+  "lodging": {
+   "company": "You can only go into your own old shell, and only by yourself.",
+   "news": {
+    "mapmaker": "There's a light in the old shell. I've counted us, and we're all here.",
+    "holiday": "Mr Dace has gone into the old shell with his chair and a hammock."
+   },
+   "first": {
+    "empty": "Nobody in. We lived on top, and I never knew it went back this far.",
+    "one": "Fitch has put a table in. It's level, too, and nothing in here ever was.",
+    "both": "Two hammocks up. One of them's been measured."
+   },
+   "again": {
+    "empty": "You can hear the sea going about underneath.",
+    "one": "You can hear the sea going about underneath.",
+    "both": "You can hear the sea going about underneath."
+   },
+   "after": {
+    "empty": "You can hear the sea going about underneath.",
+    "one": "Fitch leaves the lantern lit all day.",
+    "both": "Fitch leaves the lantern lit all day."
+   },
+   "hollow": "That's where {crab} sat. It's been polished, from going round to get comfortable.",
+   "roots": "Those are ours. Whatever we planted up there came looking for a way down.",
+   "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
+   "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
+  },
+  "new_shell": {
+    "news": "{crab} keeps looking towards Long Sand. I can't see why from my cup.",
+    "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",
+    "again": "All of our home fits on it, with room to spare.",
+    "queue": "They've lined up by size, and the first one has measured the big shell twice.",
+    "queue_after": "Each of them has the shell of the one in front.",
+    "look": "See our home on it",
+    "away": "{crab} would rather nobody watched this part.",
+    "carry": "I've put some of our things by the ladder. Touch one to carry it. They'll bring up the rest.",
+    "carries": "They're bringing our things up.",
+    "done": "That's the last of it. I counted the pots twice.",
+    "looking": "Only a look. Nothing has moved. Touch anywhere to go back.",
+    "move": "Move in",
+    "not_yet": "Not now",
+    "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
   },
   "ledge": {
     "cleared": "More garden, {where}.",

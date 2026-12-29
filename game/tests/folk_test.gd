@@ -110,7 +110,7 @@ func test_data() -> void:
 		check(not told.has(m.id), "%s is there once" % m.id)
 		told[m.id] = true
 		check(folk.people.has(m.who), "%s is somebody's" % m.id)
-		check((m.get("where", "beach") if m.get("where", "beach") is Array else [m.get("where", "beach")]).all(func(w: String) -> bool: return w in ["beach", "cove", "aboard", "home", "never"]), "%s happens somewhere" % m.id)
+		check((m.get("where", "beach") if m.get("where", "beach") is Array else [m.get("where", "beach")]).all(func(w: String) -> bool: return w in ["beach", "cove", "aboard", "home", "shell", "never"]), "%s happens somewhere" % m.id)
 		for o: Dictionary in m.get("asks", {}).get("options", []):
 			told["%s:%s" % [m.id, o.id]] = true
 	for r: Dictionary in folk.rides:
