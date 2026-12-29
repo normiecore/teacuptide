@@ -9,7 +9,7 @@ const BACK := ["pantry", "kitchen_counter"]
 const ONLY_TEA := {"tea_tree": Color("c9b45e")}  ## Good in a pot of tea and in nothing else, with the colour it makes.
 const NUMBERS := ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"]
 ## What a blend with no line of its own is called after: the first of these that most of it is.
-const TASTES := {"flower": ["beach_hibiscus"], "sharp": ["finger_lime", "tea_tree"], "warm": ["ginger", "coast_rosemary"], "green": ["sea_spinach", "taro"], "sweet": ["lilly_pilly", "pandanus", "coconut", "banana", "mango", "fig", "lychee", "starfruit", "papaya"]}
+const TASTES := {"flower": ["beach_hibiscus"], "sharp": ["finger_lime", "tea_tree", "quince"], "warm": ["ginger", "coast_rosemary"], "green": ["sea_spinach", "taro"], "sweet": ["lilly_pilly", "pandanus", "coconut", "banana", "mango", "fig", "lychee", "starfruit", "papaya"]}
 const LEAVES := ["coast_rosemary", "sea_spinach", "ginger", "lilly_pilly", "finger_lime"]  ## What goes in a pot of tea first.
 
 var _tea := {}  ## The tea being made or drunk: {left, color, line, uid}. The line is the words themselves.

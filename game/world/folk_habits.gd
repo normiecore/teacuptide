@@ -23,6 +23,9 @@ const ROUNDS := {
 	"nell": [["fold", 12.0], ["", 5.0]],
 	"olive": [["", 5.0], ["fold", 12.0], ["watch", 4.0]],
 	"ines": [["sketch", 9.0], ["", 1.8]],
+	"keyholder": [["count", 4.6], ["", 7.0], ["count", 3.0], ["lost", 1.4], ["", 6.0]],
+	"roofer": [["watch", 6.0], ["", 4.0], ["measure", 3.4], ["watch", 4.0], ["", 7.0]],
+	"pianist": [["hum", 8.8], ["", 4.0], ["note", 4.0], ["", 6.0]],
 	"tam": [["", 6.0], ["sip", 2.6], ["watch", 5.0], ["", 3.0], ["sip", 2.2]],
 }
 ## How each says hello: a gesture, a habit held out for a moment, or both.
@@ -30,6 +33,7 @@ const HELLO := {
 	"baker": ["", "offer"], "mapmaker": ["wave", ""], "choir_low": ["bow", ""], "choir_high": ["clap", ""], "postie": ["wave", ""],
 	"gardener": ["", "show"], "boat_child": ["", "lift"], "holiday": ["wave", "peek"], "p": ["", "lantern"],
 	"bartle": ["wave", ""], "nell": ["wave", ""], "ines": ["wave", ""], "olive": ["wave", ""], "tam": ["wave", ""],
+	"keyholder": ["", "count"], "roofer": ["", "watch"], "pianist": ["wave", ""],
 }
 const OUT_THERE := ["measure", "sun", "watch", "lantern"]  ## They look up and away for these.
 

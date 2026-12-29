@@ -229,10 +229,10 @@ func touched_fruit(area: Shore, tile: Vector2i) -> bool:
 	_bed = null
 	_asks = {}
 	var land: Shore = area.landing()
-	_tree = {"id": id, "place": place, "foot": land.to_global(land.at(_tile_of(area, tree))), "high": 3.0, "spot": "", "fruit": tree}
+	_tree = {"id": id, "place": place, "foot": land.to_global(land.at(_tile_of(area, tree))), "high": 3.0, "spot": "", "fruit": tree, "cut": Cuttings.at(place, area.kinds.get(tile, "")) == id}
 	_show(area, id, STAY)
 	if not game.sim.seen("wild_fruit") and game.hud.toast_text() == "":
-		game.hud.say(game.words.wild_fruit.first, 5.0)
+		game.hud.say(game.words.wild_fruit["cut" if _tree.cut else "first"], 5.0)
 	return true
 
 
@@ -291,6 +291,8 @@ func _show(area: Shore, id: String, seconds: float) -> void:
 	elif _tree.has("fruit"):
 		if WildFruit.is_ripe(game.sim, _tree.place, _tree.fruit, game.clock.now()):
 			kinds = ["pick"]
+		if _tree.cut and Cuttings.is_ready(game.sim, _tree.place, id, game.clock.now()):
+			kinds.append("cut")
 	elif not _tree.is_empty():
 		if Cuttings.is_ready(game.sim, _tree.place, _tree.id, game.clock.now()):
 			kinds.append("cut")
@@ -559,7 +561,7 @@ func _act(kind: String) -> void:
 	if not _undo.is_empty():
 		var step_ := _undo
 		_undo = {}
-		if _tree.has("fruit"):
+		if _tree.has("fruit") and step_.has("kind"):
 			if WildFruit.undo(sim, step_):
 				_bearer(area, _tree.fruit).show_fruit(WildFruit.bare(sim, _tree.place, now))
 				game.beds.busy_with("sow", "pick")

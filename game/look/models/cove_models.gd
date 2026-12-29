@@ -12,8 +12,8 @@ const LINEN := Color("f3ead6")
 const GLASS := [Color("3f9d8c"), Color("2f7f9c"), Color("8fb95a"), Color("4fae9f")]
 
 
-## A hut of boards, mended many times. The door looks along `yaw`. It keeps to the same room as Scenery.cottage.
-static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, trim: Color) -> void:
+## A hut of boards, mended many times. With `lit` at 0 its windows stay dark at night. The door looks along `yaw`. It keeps to the same room as Scenery.cottage.
+static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, trim: Color, lit := 1.0) -> void:
 	var before := m.xf
 	m.xf = before * Transform3D(Basis(Vector3.UP, yaw), p)
 	var w := 2.6
@@ -56,7 +56,7 @@ static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, tr
 		m.box(Vector3(-0.58, 1.10, z), Vector3(0.62, 0.62, 0.07), LINEN)
 		for s: float in [-1.0, 1.0]:
 			m.box(Vector3(-0.58 + s * 0.42, 1.10, z * 1.02), Vector3(0.20, 0.64, 0.05), trim, Vector3(0, s * signf(z) * -0.25, 0))
-		m.glow = 1.0
+		m.glow = lit
 		m.box(Vector3(-0.58, 1.10, z * 1.022), Vector3(0.48, 0.48, 0.05), Color("56707c"), Vector3.ZERO, 0.0)
 		m.glow = 0.0
 		if z < 0.0:
@@ -66,7 +66,7 @@ static func hut(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, tr
 		m.box(Vector3(-0.58, 0.70, z * 1.10), Vector3(0.78, 0.15, 0.22), CLAY)
 		for i in 3:
 			geranium(m, Vector3(-0.83 + 0.25 * i, 0.76, z * 1.11), 0.72, [RED, PINK, RED][i], 2)
-	m.glow = 1.0
+	m.glow = lit
 	m.box(Vector3(w * 0.5 + 0.045, 1.10, 0), Vector3(0.05, 0.46, 0.46), Color("56707c"), Vector3.ZERO, 0.0)
 	m.box(Vector3(-w * 0.5 - 0.045, 1.10, 0), Vector3(0.05, 0.46, 0.46), Color("56707c"), Vector3.ZERO, 0.0)
 	m.glow = 0.0
