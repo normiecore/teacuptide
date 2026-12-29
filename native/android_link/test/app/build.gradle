@@ -1,0 +1,37 @@
+// A small app that holds AndroidLink and nothing of the game, so that it can be tried without it. scripts/try_android_link.py runs it.
+plugins {
+	id "com.android.application" version "8.13.2"
+}
+
+def link = file("../..")
+def made = layout.buildDirectory.file("AndroidManifest.xml").get().asFile
+made.parentFile.mkdirs()
+made.text = file("AndroidManifest.xml").text.replace("<!-- application.xml -->", new File(link, "application.xml").text)
+
+android {
+	namespace "com.teacuptide.trial"
+	compileSdk 36
+	defaultConfig {
+		applicationId "com.teacuptide.trial"
+		minSdk 24
+		targetSdk 36
+		versionCode 1
+		versionName "1"
+		ndk { abiFilters "x86_64" }
+	}
+	compileOptions {
+		sourceCompatibility JavaVersion.VERSION_17
+		targetCompatibility JavaVersion.VERSION_17
+	}
+	lint { abortOnError true; checkReleaseBuilds false; textReport true }
+	sourceSets.main {
+		manifest.srcFile made
+		java.srcDirs = ["src", new File(link, "src")]
+		res.srcDirs = [new File(link, "res")]
+	}
+}
+
+dependencies {
+	implementation "org.godotengine:godot:4.8.0.stable"  // The same as scripts/install-godot.sh.
+	implementation "androidx.core:core:1.13.1"
+}

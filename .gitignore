@@ -8,3 +8,4 @@ __pycache__/
 game/apple_link/
 game/android/
 .shots/
+.gradle/
