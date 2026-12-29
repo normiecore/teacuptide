@@ -12,7 +12,6 @@ const SMALLEST := 0.045  ## nor does somebody who takes up less of its height th
 const MOST_IN_IT := 6  ## Others in the picture who are written down in the recipe.
 const NEAR := 28  ## Things round them that are.
 const AGAIN := 7.0  ## Seconds until a habit that goes on is begun again.
-const MOST_FILES := 400
 
 var game: Node
 var _held: Array = []  ## Who goes on with what they are doing, for the card.
@@ -180,7 +179,7 @@ func _set_posing(sub: Dictionary, on: bool) -> void:
 
 ## Whether the view stays on what it was taken to (play/look_in.gd).
 func holds_view() -> bool:
-	return game.postcards.is_open() and game.postcards._crab_view == null and not game.postcards._from_album
+	return game.postcards.framing
 
 
 # --- What is in the picture ---------------------------------------------------------------------------------------
@@ -357,21 +356,13 @@ func want(card: Dictionary, ready_: Callable) -> void:
 	_drawing = false
 
 
-## Files of cards that are gone. Another home on this phone keeps its own, unless there are very many.
+## Files of cards that are gone from this home. Those of other homes on this phone stay.
 func _sweep() -> void:
 	if not DirAccess.dir_exists_absolute(_folder()):
 		return
 	var mine := {}
 	for c: Dictionary in Album.cards(game.sim):
 		mine[file_of(c).get_file()] = true
-	var others: Array = []
 	for file in DirAccess.get_files_at(_folder()):
-		if mine.has(file):
-			continue
-		if file.begins_with(str(game.sim.state.save_id)):
+		if not mine.has(file) and file.begins_with(str(game.sim.state.save_id)):
 			DirAccess.remove_absolute(_folder() + "/" + file)
-		else:
-			others.append([FileAccess.get_modified_time(_folder() + "/" + file), file])
-	others.sort()
-	for each: Array in others.slice(0, maxi(0, others.size() - MOST_FILES)):
-		DirAccess.remove_absolute(_folder() + "/" + each[1])

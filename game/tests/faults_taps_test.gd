@@ -281,8 +281,8 @@ func case_a_name_can_be_seen_over_the_keyboard() -> void:
 	main.hud.keyboard = real
 
 
-## "Close" and then "Take the picture" before the page had gone left the next postcard with no button that did anything.
-func case_a_postcard_can_always_be_put_away() -> void:
+## "Close" and then "Take the picture" before the page had gone left the next one with no button that did anything.
+func case_the_camera_can_always_be_put_away() -> void:
 	await open_home(Homes.full(sim.content))
 	main.postcards.open()
 	await wait(0.6)
@@ -291,7 +291,7 @@ func case_a_postcard_can_always_be_put_away() -> void:
 		touch(at, true)
 		touch(at, false)
 	await wait(0.6)
-	check(not main.postcards.is_open(), "the postcard is put away")
+	check(not main.postcards.is_open(), "the camera is put away")
 	main.postcards.open()
 	await wait(0.6)
 	await press("Close")
