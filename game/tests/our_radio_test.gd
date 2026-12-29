@@ -61,3 +61,8 @@ func by_our_server() -> void:
 		for note: Dictionary in server.notes.values():
 			for secret: String in ["figs", "RmlncyBhcmU", "Secret", "Private"]:
 				check(secret not in note.text, "nobody can read \"%s\" there" % secret)
+
+
+func turn_on(who: String) -> void:
+	await super(who)
+	phones[who].sim.state.friends.served = true  # Asked in our_mixed_test.gd.

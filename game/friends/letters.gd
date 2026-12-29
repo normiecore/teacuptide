@@ -16,6 +16,8 @@ var apple: Node
 var trouble := 0  ## Why the last thing written didn't arrive: SIGNED_OUT, or 1 for anything else. 0 when it did.
 var silent := false  ## Whether nothing at all came back for the last thing asked, not even a no.
 var patience := PATIENCE  ## A test has less.
+var first_place := 0  ## Where to start looking for an empty place by a friend's door: Apple.first_place.
+var two_rows := false  ## Whether some start further on, so that my own door has two rows of places to look at.
 var _asking := []  ## [what, id] of what is on its way.
 var _answer := {}
 var _time := 0.0
@@ -28,6 +30,8 @@ func attach(to: Node) -> void:
 	apple = to
 	if apple:
 		apple.happened.connect(_on_apple)
+		two_rows = apple is Apple and apple.ours != null
+		first_place = apple.first_place() if two_rows else 0
 
 
 ## {found, text, saved}

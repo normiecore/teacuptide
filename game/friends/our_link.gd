@@ -73,6 +73,11 @@ static func is_address(text: String) -> bool:
 	return text.begins_with("https://") or text.begins_with("http://127.0.0.1:")
 
 
+static func is_on() -> bool:
+	var at: String = ProjectSettings.get_setting("shellbound/friends_server", "")
+	return is_address(at)
+
+
 static func note_name(id: String) -> String:
 	return ("note " + id).sha256_text().left(40)
 

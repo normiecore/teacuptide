@@ -173,12 +173,29 @@ static func build(id: String) -> Dictionary:
 
 
 static func say(what: String, fill := {}) -> String:
-	return GameName.put_in((_data.words[what] as String).format(fill))
+	return GameName.put_in(_words("words", what).format(fill))
 
 
 ## The same for one of the things friends do together, which each have words of their own.
 static func say_in(part: String, what: String, fill := {}) -> String:
-	return GameName.put_in((_data[part][what] as String).format(fill))
+	return GameName.put_in(_words(part, what).format(fill))
+
+
+## Whether this home may use our own server: nothing goes there before its player has read what does and said yes. Somebody
+## who had visits before there was a server is asked too (friends/neighbours.gd).
+static func is_served(sim: Sim) -> bool:
+	return OurLink.is_on() and (not Visits.on() or is_same(sim.state.get("friends", {}).get("served"), true))
+
+
+## With our own server some lines name it, and an Android phone has neither iCloud nor Game Center.
+static func _words(part: String, what: String) -> String:
+	if OurLink.is_on():
+		var kinds := ["android", "ours"] if OS.get_name() == "Android" else ["ours"]
+		for kind: String in kinds:
+			var other: Variant = _data[kind].get(part, {}).get(what)
+			if other is String:
+				return other
+	return _data[part][what]
 
 
 ## "Fern", "Fern and Wren", "Fern, Wren and Pip".

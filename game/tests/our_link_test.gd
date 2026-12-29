@@ -67,6 +67,7 @@ func _initialize() -> void:
 
 ## As it is for players now.
 func switched_off() -> void:
+	check(ProjectSettings.get_setting(SETTING, "") == "" or Party.VERSION > 9, "phones that meet by our server have a Party.VERSION of their own, or they are looked for in two places")
 	check(ProjectSettings.get_setting(SETTING) == "", "the game as it is shipped has no server")
 	var side := Apple.new()
 	check(side.ours == null and side.get_child_count() == 0, "with no address there is nothing of ours")
@@ -100,6 +101,9 @@ func switched_on() -> void:
 	home.game.sim.state.friends.name = Friends.offered()[0][0]
 	var heard := []
 	side.happened.connect(func(e: Dictionary) -> void: heard.append(e))
+	Visits.switched_on = true
+	check(not Friends.is_served(home.game.sim) and side.ours.who.call().is_empty(), "nobody is known to our server before they have said yes")
+	home.game.sim.state.friends.served = true
 	check(side.works() and side.ask("start"), "with an address there are friends without Apple")
 	await wait(func() -> bool: return not heard.is_empty(), "an answer to start")
 	var key: String = home.game.sim.state.player_id.key

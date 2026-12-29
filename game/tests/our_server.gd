@@ -8,6 +8,7 @@ var notes := {}  ## Name to {owner, text, saved, kind}.
 var bells := {}
 var asked: Array[Dictionary] = []  ## Every request: {how, path, headers, body}.
 var said: Array[String] = []  ## What went through the rooms.
+var clock := func() -> float: return 1.7e9
 var refuse := 0  ## Answers everything with this.
 var mute := false  ## Takes calls and never answers.
 var deaf := false  ## Takes no notice of what is said on an open line, not even of a ping.
@@ -128,9 +129,9 @@ func _note(line: Line, ask: Dictionary, owner_: String) -> void:
 	elif there and there.owner != owner_:
 		_answer(line, 403)
 	elif ask.how == "DELETE":
-		_answer(line, 204 if notes.erase(name) else 404)
+		_answer(line, 204 if notes.erase(name) or bells.erase(name) else 404)
 	else:
-		notes[name] = {"owner": owner_, "text": ask.body, "saved": 1700000000, "kind": ask.headers.get("kind", "")}
+		notes[name] = {"owner": owner_, "text": ask.body, "saved": int(clock.call()), "kind": ask.headers.get("kind", "")}
 		_answer(line, 204)
 
 
