@@ -19,7 +19,7 @@ func slots_of(id: String) -> Array:
 
 func words_for(id: String) -> Dictionary:
 	var which := "case" if id == "old_case" else "boots"
-	return {"choose": which + "_choose", "none": which + "_none", "full": which + "_full", "no": which + "_no", "rest": "case_rest" if id == "old_case" else "boots_none"}
+	return {"choose": which + "_choose", "none": which + "_none", "full": which + "_full", "no": which + "_no", "rest": "case_rest" if id == "old_case" else "boots_rest"}
 
 
 func touch(thing: Dictionary, at: Vector2) -> bool:

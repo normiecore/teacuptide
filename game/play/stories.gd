@@ -234,7 +234,7 @@ func points(shore: Shore) -> Array:
 ## The one a touch is on and how far it is from it, or [[], INF].
 func _under(at: Vector2) -> Array:
 	var best := [[], game.REACH * 1.15]
-	for p: Array in points(game.shore) if game.sim.walked_in != Burrows.PLACE else []:
+	for p: Array in points(game.shore) if game.ashore.walked_in() != Burrows.PLACE else []:
 		var gap: float = game.screen_gap(p[1], at)
 		if gap < best[1]:
 			best = [p, gap]

@@ -48,7 +48,7 @@ func own(sim: Sim, id: String, tile: Vector2i, now: float, turn := 0) -> Diction
 
 
 func _initialize() -> void:
-	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "first_time_from_behind", "what_will_lie_there", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures",
+	for test: String in ["one_time_zone", "first_session", "guide", "older_home", "growth", "crab_choice", "where_things_are", "first_time_from_behind", "what_will_lie_there", "crab_away", "ashore", "placing", "creatures", "whale", "green_pool", "pool_creatures", "remembering", "wanted_and_skipped",
 			"clock_backwards", "saving", "unknown_ids", "tales", "everything_said", "pieces", "seven_evenings"]:
 		var before := failures
 		call("test_" + test)
@@ -820,7 +820,7 @@ func test_wanted_and_skipped() -> void:
 		check("river_mouth" in sim.plant_places("moonflower"), "where he says")
 		var now := START + 100.0 * 3600.0
 		sim.state.crab.merge({"state": "walking", "next_place": "long_sand", "walk_started_utc": now, "walks": 3}, true)
-		check(sim.skip_walk(now + 5.0) and not sim.skip_walk(now + 5.0), "once is enough")
+		check(sim.skip_walk(now + 5.0) and not sim.skip_walk(now + 5.1), "once is enough")
 		check(sim.is_walking(), "it still walks the last of it")
 		sim.tick(now + 14.0)
 		check(not sim.is_walking() and sim.state.crab.place == "long_sand", "and is there")
