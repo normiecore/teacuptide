@@ -125,11 +125,16 @@ func open_page() -> void:
 			hud._answer("I'm called " + Friends.name_of(Friends.shown(game.sim)), _choose_name.bind(open_page)), hud._answer("Close", hud.close, 18)], hud.close)
 
 
-## Up or down the friend's crab.
+## Up or down the friend's crab, and where everybody is.
 func _ways() -> Array:
+	var out := []
 	if game.shore:
-		return [["Back up to the garden", together.away.go_up]]
-	return [["Down to the beach", together.away.go_down]] if together.away.has_beach() and not together.away.indoors.on() else []
+		out.append(["Back up to the garden", together.away.go_up])
+	elif together.away.has_beach() and not together.away.indoors.on():
+		out.append(["Down to the beach", together.away.go_down])
+	if game.travel.can_map():
+		out.append([game.words.steps.map.open, game.travel.open_map])
+	return out
 
 
 func _host_now() -> void:

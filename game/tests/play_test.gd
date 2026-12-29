@@ -13,6 +13,7 @@ var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 
 
 func _initialize() -> void:
+	InsideView.off = true  # inside_test.gd plays the closer view.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)

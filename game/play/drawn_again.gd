@@ -10,6 +10,8 @@ extends RefCounted
 ##   nip    where Nipper stood
 ##   crab   how the giant crab stood, if it can be seen, with what stood on it:
 ##   land, things, clothes, scarf
+##   over   in a room seen from close by, what is overhead: how far the cottage is built, and where its stairs are
+##   on     the square they stood on in a house drawn with Build, which is seen from inside
 
 const LONGEST := 6000  ## Letters in a line. What would make it longer is left out, the furthest things first.
 const MOST_IN_IT := 12  ## Animals and small crabs.
@@ -49,6 +51,9 @@ static func line(game: Node, lens: Dictionary) -> String:
 	if game.rooms.on() or home is Room:
 		var room: Dictionary = game.here_sim().state.home
 		it.room = [int(room.get("style", 0)), Rooms.floor_of(room)]
+		if home is Room and (home as Room).under:
+			var stair: Variant = Loft.stair(room)
+			it.over = [int(room.get("built", Loft.ROOF))] + ([stair.x, stair.y] if stair != null else [])
 		_add_things(it, game, home, lens)
 	elif part == null or _sees(lens, crab.global_position + Vector3(0, 6, 0)) or _sees(lens, home.global_position + Vector3(0, 10, 0)):
 		it.crab = [crab._at.x * CrabModel.SIZE, crab._at.y * CrabModel.SIZE, crab._at.z * CrabModel.SIZE, crab._yaw, crab._sit, crab._peek, crab._lean, crab.grown]
@@ -57,6 +62,8 @@ static func line(game: Node, lens: Dictionary) -> String:
 			var runs: Variant = Scarves.worn(Knitted.kept(game.sim)).get("runs", [])
 			if not (runs as Array).is_empty() and JSON.stringify(runs).length() < MORE * 2:
 				it.scarf = runs
+		if part == null and home.houses.under and House.is_room(home.sim, game.walker.tile):
+			it.on = [game.walker.tile.x, game.walker.tile.y]
 		_add_things(it, game, home, lens)
 	return _fitted(it)
 
@@ -110,6 +117,13 @@ static func _add_things(it: Dictionary, game: Node, home: Home, lens: Dictionary
 				near.append([at.distance_to(game.person.global_position), thing])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	near = near.slice(0, MOST_THINGS).map(func(n: Array) -> Dictionary: return n[1])
+	if it.has("on"):  # Their house first, all of it: with a piece missing it would have another roof.
+		var house: Array = home.houses.house_of(game.walker.tile)
+		var whole := []
+		for thing: Dictionary in sim.state.home.items:
+			if thing.id == House.ID and Sim.tile_of(thing) in house:
+				whole.append(thing)
+		near = whole + near.filter(func(thing: Dictionary) -> bool: return thing not in whole)
 	it.land = ",".join(sim.state.home.terraces)
 	it.things = near.map(_thing.bind(sim, now))
 	var lines := {}
@@ -171,6 +185,10 @@ static func read(text: String) -> Dictionary:
 		it.erase("nip")
 	if it.has("crab") and not Album._numbers(it.crab, 8):
 		it.erase("crab")
+	if it.has("on") and not Album._numbers(it.on, 2):
+		it.erase("on")
+	if it.has("over") and not Album._numbers(it.over, 1) and not Album._numbers(it.over, 3):
+		it.erase("over")
 	if it.has("at") and not it.at is String:
 		return {}
 	return it if it.has("at") or it.has("room") or it.has("crab") else {}
@@ -192,6 +210,10 @@ static func home_of(game: Node, it: Dictionary) -> Sim:
 		land = land.filter(func(l: String) -> bool: return l.begins_with("room") or l == Loft.LEVEL).slice(0, 1)
 		home.style = int(it.room[0])
 		home.floor = int(it.room[1])
+		if it.has("over"):
+			home.built = int(it.over[0])
+			if it.over.size() == 3:
+				home.stair = [int(it.over[1]), int(it.over[2])]
 	land = land if not land.is_empty() else ["room_hut"] if it.has("room") else ["terrace_1"]
 	home.terraces = land.duplicate()
 	home.items.clear()
@@ -298,6 +320,15 @@ static func draw(game: Node, text: String) -> Image:
 		for i in 40:
 			home.animate(i * 0.05, 0.05, Vector3(99, 0, 99), it.hour < 5.5 or it.hour > 18.0, false)
 		lens = lens_of(it, ground)  # It has settled, and the garden with it.
+		if it.has("on"):
+			var on := Vector2i(int(it.on[0]), int(it.on[1]))
+			var eye := home.to_local(lens.from.origin)
+			home.houses.under = true
+			home.houses.high = House.is_up(on)
+			Melt.off = true  # At once: only one frame of it is drawn.
+			home.show_inner(on, eye, false)
+			home.look_in(on, eye)
+			Melt.off = false
 	await game.get_tree().process_frame
 	await game.get_tree().process_frame
 	if not is_instance_valid(ground) or not is_instance_valid(holder):
@@ -405,6 +436,8 @@ class Stage:
 		if home:
 			look.set_lamps(home.lamps(), middle)
 			look.water.set_shader_parameter("crab", Vector2(it.crab[0], it.crab[2]))
+			if it.has("on"):
+				game.inside.cut_for(home, Vector2i(int(it.on[0]), int(it.on[1])), lens.from.origin)
 		eye.queue_free()
 
 	func clear() -> void:
@@ -423,5 +456,6 @@ class Stage:
 			game.ashore._roof_over()
 		if _out_of_a_room and game.rooms.on():
 			game.rooms.look_out(false)
+		game.inside.cut_for(null, Vector2i.ZERO, Vector3.ZERO)  # The next frame does this for its own view again.
 		game.look._light_sent = []  # So that the next frame lights the world as it is now.
 		game.look._lamps_sent = PackedVector4Array()

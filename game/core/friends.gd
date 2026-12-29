@@ -674,6 +674,11 @@ static func is_number(value: Variant) -> bool:
 	return value is int or value is float and is_finite(value)
 
 
+## So many plain numbers in a list.
+static func is_point(value: Variant, many: int) -> bool:
+	return value is Array and value.size() == many and value.all(is_number)
+
+
 static func number(value: Variant, otherwise := 0.0) -> float:
 	return clampf(value, -1e12, 1e12) if is_number(value) else otherwise
 

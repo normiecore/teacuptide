@@ -174,6 +174,7 @@ func _initialize() -> void:
 
 ## For every test with pretend phones: opens a game for each of these people.
 func set_up(names: Array) -> void:
+	InsideView.off = true
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	if Visits.switched_on == null:
