@@ -14,6 +14,8 @@ func everywhere() -> void:
 	for s: Dictionary in Scenes.all():
 		if s.place in ["river_mouth", "home"] or OS.has_environment("SCENE") and s.id != OS.get_environment("SCENE"):
 			continue
+		if not Content.is_open(s.place):  # Not open to players yet. The hill's is played in hill_test.gd.
+			continue
 		for other: Dictionary in Scenes.all():
 			if other.id != s.id:
 				Scenes.saw(sim, other.id)
