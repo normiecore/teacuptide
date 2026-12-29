@@ -1,16 +1,19 @@
 class_name Postcard
 extends Control
-## A postcard, drawn in its own units so that the one on the screen and the one that is sent are the same drawing.
-## With no picture the window is left open, and the world shows through it.
+## A card, drawn in its own units. What lies on it is a design of the player's (core/card_design.gd): the paper, words,
+## stickers and what a finger drew. Nothing else is on it, not even the game's name.
 
-const CARD := Vector2(360, 480)
-const WINDOW := Rect2(22, 22, 316, 380)
+const CARD := CardDesign.SIZE
+const WINDOW := Rect2(22, 22, 316, 380)  ## Where the picture goes on a card with an edge. The camera's frame has its shape.
 const RING := 14.0  ## How wide the pattern round the edge is.
 const GAP := 6.0  ## Between then and now.
 const STRIP := 0.36  ## Where the strip begins that each of them shows, down the picture.
 const THEN_NOW := ["Then", "Now"]
-const INK := Color("1d3a52")
-const CREAM := Color("fff4dc")
+const TILTED := Rect2(48, 40, 264, 317)  ## On brown paper, before it is turned.
+const TILT := -0.045
+const LETTER := 27.0  ## Points of the player's words at size 1.
+const ACROSS := 326.0  ## How wide they get before they take another line.
+const SIDE := {"sticker": 92.0, "shape": 62.0}
 ## Card, pattern and second pattern colours round the edge, then the paper inside it and the ink on that.
 const BORDERS := {
 	"plain": ["f3e6c8", "c9a86a", "c9a86a", "fdf6e6", "1d3a52"],
@@ -22,34 +25,25 @@ const BORDERS := {
 	"ice": ["bfe0e8", "ffffff", "7fb4c8", "f7fbfb", "2f5f78"],
 }
 
-var border := "plain":
+static var _fonts := {}
+
+var design := CardDesign.fresh("plain", ""):
 	set(to):
-		border = to
-		queue_redraw()
-var words := "":  ## What it says, along the bottom.
-	set(to):
-		words = to
-		queue_redraw()
-var under := "":  ## Where and when, or who and, on a line of its own, when. Smaller.
-	set(to):
-		under = to
-		queue_redraw()
-var friend_code := "":  ## Goes under the name of the game when there is one. See core/visits.gd.
-	set(to):
-		friend_code = to
+		design = to
 		queue_redraw()
 var picture: Texture2D:
 	set(to):
 		picture = to
 		queue_redraw()
-var before: Texture2D:  ## The same view as it was long ago. With it the picture is in two halves, then over now.
+var before: Texture2D:  ## The same view as it was long ago, for a design that shows both, then over now.
 	set(to):
 		before = to
 		queue_redraw()
 var backdrop := false  ## Paints a calm shore behind a picture that is see-through round its edges.
+var stickers: Stickers  ## Who has their pictures.
 var _bold := Paper.font("Alegreya", 700)
-var _small := Paper.font("Nunito", 750)
-var _icon: Texture2D = load("res://icon.png")
+var _on := Transform2D()  ## What is being drawn now is turned like this.
+var _middle := Vector2.ZERO  ## Of that, in its own measure.
 
 
 func _init() -> void:
@@ -59,37 +53,68 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	var c: Array = BORDERS[border].map(func(hex: String) -> Color: return Color(hex))
-	var hole := WINDOW
+	var border: String = design.paper
+	match border:
+		"instant":
+			draw_rect(Rect2(Vector2.ZERO, CARD), Color("fbf9f2"))
+			_photo(WINDOW)
+			draw_rect(WINDOW.grow(0.5), Color(0.24, 0.20, 0.16, 0.16), false, 1.0)
+		"full":
+			_photo(Rect2(Vector2.ZERO, CARD))
+			for i in 8:  # A little darker along the foot, so that pale words can be read there.
+				draw_rect(Rect2(0, CARD.y - 12.0 * (i + 1), CARD.x, 12.0 * (i + 1)), Color(0.04, 0.10, 0.15, 0.045))
+		"kraft":
+			_kraft()
+		_:
+			var c: Array = BORDERS[border].map(func(hex: String) -> Color: return Color(hex))
+			_photo(WINDOW)
+			# Card, then paper, each as four strips round the window.
+			_frame(Rect2(Vector2.ZERO, CARD), WINDOW, c[0])
+			_frame(Rect2(Vector2.ONE * RING, CARD - Vector2.ONE * RING * 2.0), WINDOW, c[3])
+			_pattern(border, c)
+			draw_rect(Rect2(Vector2.ONE * RING, CARD - Vector2.ONE * RING * 2.0), Color(c[2], 0.7), false, 1.0)
+			draw_rect(WINDOW.grow(0.5), Color(c[4], 0.55), false, 1.0)
+	for item: Dictionary in design.items:
+		_item(item)
+	draw_set_transform_matrix(Transform2D())
+
+
+# --- The picture --------------------------------------------------------------------------------------------------
+
+
+## The picture, or then and now, filling `hole`. What doesn't fit is cut off on both sides alike.
+func _photo(hole: Rect2) -> void:
 	if backdrop:
-		_shore()
-	if picture and before:
-		_two(hole, c)
-	elif picture:
-		draw_texture_rect(picture, hole, false)
-	# Card, then paper, each as four strips round the window.
-	_frame(Rect2(Vector2.ZERO, CARD), hole, c[0])
-	_frame(Rect2(Vector2.ONE * RING, CARD - Vector2.ONE * RING * 2.0), hole, c[3])
-	_pattern(c)
-	draw_rect(Rect2(Vector2.ONE * RING, CARD - Vector2.ONE * RING * 2.0), Color(c[2], 0.7), false, 1.0)
-	draw_rect(hole.grow(0.5), Color(c[4], 0.55), false, 1.0)
-	_write(c[4])
+		_shore(hole)
+	if picture == null:
+		return
+	if before and design.then:
+		_two(hole)
+		return
+	draw_texture_rect_region(picture, hole, _cut(picture.get_size(), hole.size))
+
+
+static func _cut(whole: Vector2, to: Vector2) -> Rect2:
+	var seen := to * minf(whole.x / to.x, whole.y / to.y)
+	return Rect2((whole - seen) * 0.5, seen)
 
 
 ## Both cut to the same broad strip, a little below the middle, where the ground is.
-func _two(hole: Rect2, c: Array) -> void:
+func _two(hole: Rect2) -> void:
 	var high := (hole.size.y - GAP) * 0.5
 	var tops := [hole.position.y, hole.position.y + high + GAP]
+	var paper := Color("fdf6e6")
 	for i in 2:
 		var from: Texture2D = [before, picture][i]
 		var whole := from.get_size()
 		var at := Rect2(hole.position.x, tops[i], hole.size.x, high)
-		draw_texture_rect_region(from, at, Rect2(0, whole.y * STRIP, whole.x, whole.y * high / hole.size.y))
+		var tall := minf(whole.x * high / hole.size.x, whole.y * (1.0 - STRIP))
+		draw_texture_rect_region(from, at, Rect2(0, whole.y * STRIP, whole.x, tall))
 		var said: String = THEN_NOW[i]
 		var wide := _bold.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0
-		draw_rect(Rect2(at.position.x, at.end.y - 22.0, wide, 22.0), c[3])
-		draw_string(_bold, Vector2(at.position.x + 9.0, at.end.y - 6.5), said, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c[4])
-	draw_rect(Rect2(hole.position.x, hole.position.y + high, hole.size.x, GAP), c[3])
+		draw_rect(Rect2(at.position.x, at.position.y, wide, 22.0), paper)
+		draw_string(_bold, Vector2(at.position.x + 9.0, at.position.y + 15.5), said, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("1d3a52"))
+	draw_rect(Rect2(hole.position.x, hole.position.y + high, hole.size.x, GAP), paper)
 
 
 func _frame(outer: Rect2, hole: Rect2, color: Color) -> void:
@@ -99,50 +124,37 @@ func _frame(outer: Rect2, hole: Rect2, color: Color) -> void:
 	draw_rect(Rect2(hole.end.x, hole.position.y, outer.end.x - hole.end.x, hole.size.y), color)
 
 
-## Words on the left, the game on the right.
-func _write(ink: Color) -> void:
-	var middle := (WINDOW.end.y + CARD.y - RING) * 0.5
-	var mark := 30.0
-	var name_wide := _bold.get_string_size(GameName.text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var code_wide := _small.get_string_size(friend_code, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x if friend_code != "" else 0.0
-	var right := WINDOW.end.x - maxf(name_wide, code_wide)
-	_round_picture(_icon, Rect2(right - mark - 7.0, middle - mark * 0.5, mark, mark), 7.0)
-	draw_string(_bold, Vector2(right, middle + (4.5 if friend_code == "" else -2.0)), GameName.text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
-	if friend_code != "":
-		draw_string(_small, Vector2(right, middle + 12.0), friend_code, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ink, 0.8))
-	var room := right - mark - 7.0 - 12.0 - WINDOW.position.x
-	var lines := under.split("\n")
-	var up := 7.0 * (lines.size() - 1)
-	if words != "":
-		var big := _fitting(_bold, words, room, 21, 12)
-		draw_string(_bold, Vector2(WINDOW.position.x, middle - 1.0 - up), words, HORIZONTAL_ALIGNMENT_LEFT, room, big, ink)
-	for i in lines.size():
-		var small := _fitting(_small, lines[i], room, 12, 8)
-		draw_string(_small, Vector2(WINDOW.position.x, middle + (16.0 if words != "" else 4.5) - up + 14.0 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, room, small, Color(ink, 0.8))
+## Brown wrapping paper with its fibres, and the picture stuck on a little crooked with two bits of tape.
+func _kraft() -> void:
+	draw_rect(Rect2(Vector2.ZERO, CARD), Color("c69c6d"))
+	for i in 260:  # Always in the same places.
+		var at := Vector2(_some(i, 12.99), _some(i, 78.23)) * CARD
+		var way := Vector2.from_angle(_some(i, 39.4) * TAU) * (2.0 + 5.0 * _some(i, 4.7))
+		draw_line(at, at + way, Color("8f6238", 0.20) if i % 3 else Color("eacda3", 0.34), 0.7, true)
+	var middle := TILTED.get_center()
+	_turn(Transform2D(TILT, middle) * Transform2D(0.0, -middle))
+	for i in 4:
+		draw_rect(TILTED.grow(9.0 + i).grow_side(SIDE_BOTTOM, 1.5), Color(0.22, 0.13, 0.06, 0.07))
+	draw_rect(TILTED.grow(8.0), Color("fffaf0"))
+	_photo(TILTED)
+	_turn(Transform2D())
+	for corner: Array in [[Vector2(62, 45), -0.72], [Vector2(290, 30), 0.62]]:
+		_turn(Transform2D(corner[1], corner[0]))
+		_tape(Color("e4b04f"), 74.0)
+	_turn(Transform2D())
 
 
-func _fitting(font: Font, text: String, room: float, most: int, least: int) -> int:
-	var at := most
-	while at > least and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, at).x > room:
-		at -= 1
-	return at
+static func _some(i: int, by: float) -> float:
+	return fposmod(sin(i * by) * 437.5, 1.0)
 
 
-func _round_picture(texture: Texture2D, at: Rect2, radius: float) -> void:
-	var points := PackedVector2Array()
-	var spots := PackedVector2Array()
-	for corner in 4:
-		var middle := Vector2(at.end.x - radius if corner in [0, 3] else at.position.x + radius, at.end.y - radius if corner in [0, 1] else at.position.y + radius)
-		for i in 7:
-			var p := middle + Vector2.from_angle(corner * PI * 0.5 + i / 6.0 * PI * 0.5) * radius
-			points.append(p)
-			spots.append((p - at.position) / at.size)
-	draw_colored_polygon(points, Color.WHITE, spots, texture)
+func _turn(to: Transform2D) -> void:
+	_on = to
+	draw_set_transform_matrix(to)
 
 
 ## Sky, a strip of sea and sand, with a soft shadow where somebody stands.
-func _shore() -> void:
-	var w := WINDOW
+func _shore(w: Rect2) -> void:
 	var sea := w.position.y + w.size.y * 0.42
 	var sand := w.position.y + w.size.y * 0.56
 	_blend(Rect2(w.position, Vector2(w.size.x, sea - w.position.y)), Color("a9c4cf"), Color("f3e3c8"))
@@ -159,20 +171,198 @@ func _shore() -> void:
 		var at := Vector2(fposmod(sin(i * 12.99) * 437.5, 1.0), 0.60 + 0.38 * fposmod(sin(i * 78.23) * 437.5, 1.0))
 		draw_circle(w.position + w.size * at, 0.8 + 0.5 * fposmod(i * 0.77, 1.0), Color(0.45, 0.30, 0.18, 0.38), true, -1.0, true)
 	for i in 6:
-		draw_set_transform(Vector2(w.get_center().x, w.position.y + w.size.y * 0.765), 0.0, Vector2(1.0, 0.27))
+		draw_set_transform_matrix(_on * Transform2D(0.0, Vector2(1.0, 0.27), 0.0, Vector2(w.get_center().x, w.position.y + w.size.y * 0.765)))
 		draw_circle(Vector2.ZERO, 112.0 - i * 13.0, Color(0.30, 0.20, 0.14, 0.055), true, -1.0, true)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform_matrix(_on)
 
 
 func _blend(at: Rect2, top: Color, bottom: Color) -> void:
 	draw_polygon([at.position, Vector2(at.end.x, at.position.y), at.end, Vector2(at.position.x, at.end.y)], [top, top, bottom, bottom])
 
 
+# --- What lies on it ----------------------------------------------------------------------------------------------
+
+
+func _item(item: Dictionary) -> void:
+	if item.k == "line":
+		draw_set_transform_matrix(Transform2D())
+		draw_stroke(self, CardDesign.points_of(item), float(item.wide), Color(str(item.ink)))
+		return
+	if not CardDesign.is_thing(item):
+		return
+	var s := float(item.size)
+	_turn(Transform2D(float(item.turn), CardDesign.at_of(item)))
+	match item.k:
+		"words":
+			var room := box_of(item)
+			var font := hand(item.hand)
+			var points := maxi(6, roundi(LETTER * s))
+			var from := Vector2(-room.x * 0.5, -room.y * 0.5 + font.get_ascent(points))
+			var color := Color(str(item.ink))
+			if not item.has("auto"):  # A faint edge, so that they can be read on a picture.
+				draw_multiline_string_outline(font, from, item.text, HORIZONTAL_ALIGNMENT_CENTER, room.x, points, -1, ceili(points * 0.14), Color("10263a", 0.30) if color.get_luminance() > 0.55 else Color("fffaf0", 0.42))
+			draw_multiline_string(font, from, item.text, HORIZONTAL_ALIGNMENT_CENTER, room.x, points, -1, color)
+		"sticker":
+			var on: Texture2D = stickers.large(item.id) if stickers else null
+			if on:
+				var box := Rect2(-Vector2.ONE * SIDE.sticker * 0.5 * s, Vector2.ONE * SIDE.sticker * s)
+				draw_texture_rect(on, Rect2(box.position + Vector2(0.8, 2.0) * s, box.size), false, Color(0.08, 0.06, 0.04, 0.24))
+				draw_texture_rect(on, box, false)
+		"shape":
+			draw_set_transform_matrix(_on * Transform2D(0.0, Vector2.ONE * s, 0.0, Vector2.ZERO))
+			draw_shape(self, item.id, Color(str(item.ink)))
+	_turn(Transform2D())
+
+
+## How much room something takes, before it is turned.
+static func box_of(item: Dictionary) -> Vector2:
+	var s := float(item.size)
+	match item.k:
+		"words":
+			var font := hand(item.hand)
+			var points := maxi(6, roundi(LETTER * s))
+			var wide := minf(font.get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_CENTER, -1, points).x + 2.0, ACROSS * maxf(1.0, s))
+			return Vector2(wide, font.get_multiline_string_size(item.text, HORIZONTAL_ALIGNMENT_CENTER, wide, points).y)
+		"shape":
+			return Vector2(86, 26) * s if item.id == "tape" else Vector2.ONE * SIDE.shape * s
+	return Vector2.ONE * SIDE.sticker * s
+
+
+static func hand(id: String) -> Font:
+	if not _fonts.has(id):
+		_fonts[id] = Paper.font(CardDesign.HANDS.get(id, "Caveat"), 700)
+	return _fonts[id]
+
+
+## What a finger drew, with round ends and corners.
+static func draw_stroke(on: CanvasItem, points: PackedVector2Array, wide: float, color: Color) -> void:
+	if points.is_empty():
+		return
+	on.draw_circle(points[0], wide * 0.5, color, true, -1.0, true)
+	if points.size() < 2:
+		return
+	var soft := _softened(points)
+	on.draw_polyline(soft, color, wide, true)
+	on.draw_circle(points[-1], wide * 0.5, color, true, -1.0, true)
+	if wide > 3.0:
+		for i in range(1, points.size() - 1):
+			if absf((points[i] - points[i - 1]).angle_to(points[i + 1] - points[i])) > 0.5:
+				on.draw_circle(points[i], wide * 0.5, color)
+
+
+## A curve through the points that were kept, and straight where the corner is sharp.
+static func _softened(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() < 3:
+		return points
+	var out := PackedVector2Array([points[0]])
+	for i in points.size() - 1:
+		var a := points[maxi(0, i - 1)]
+		var b := points[i]
+		var c := points[i + 1]
+		var d := points[mini(points.size() - 1, i + 2)]
+		var many := clampi(ceili(b.distance_to(c) / 5.0), 1, 8)
+		var from := Vector2.ZERO if absf((b - a).angle_to(c - b)) > 1.3 else (c - a) * 0.5
+		var to := Vector2.ZERO if absf((c - b).angle_to(d - c)) > 1.3 else (d - b) * 0.5
+		var most := b.distance_to(c)
+		from = from.limit_length(most)
+		to = to.limit_length(most)
+		for n in many:
+			var t := (n + 1.0) / many
+			out.append(b.bezier_interpolate(b + from / 3.0, c - to / 3.0, c, t))
+	return out
+
+
+## Cut out of paper, about its middle, at size 1. The tray draws the same ones.
+static func draw_shape(on: CanvasItem, id: String, color: Color) -> void:
+	if id == "tape":
+		_draw_tape(on, color, 86.0)
+		return
+	var all := _outlines(id)
+	for under: bool in [true, false]:
+		for each: PackedVector2Array in all:
+			var points := PackedVector2Array()
+			for p in each:
+				points.append(p + (Vector2(0.6, 1.6) if under else Vector2.ZERO))
+			on.draw_colored_polygon(points, Color(0.08, 0.06, 0.04, 0.22) if under else color)
+			if not under:
+				points.append(points[0])
+				on.draw_polyline(points, color.lightened(0.16), 1.0, true)
+	if id == "shell":
+		for a: float in [-0.55, -0.18, 0.18, 0.55]:
+			on.draw_line(Vector2(0, 17), Vector2(sin(a) * 25.0, 4.0 - cos(a) * 21.0), Color(color.darkened(0.22), 0.8), 1.6, true)
+	elif id == "leaf":
+		on.draw_line(Vector2(-19, 19), Vector2(17, -17), Color(color.darkened(0.22), 0.8), 1.6, true)
+
+
+static func _outlines(id: String) -> Array:
+	var p := PackedVector2Array()
+	match id:
+		"heart":
+			for i in 36:
+				var a := i * TAU / 36.0
+				p.append(Vector2(16.0 * pow(sin(a), 3.0), -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) * 1.62)
+		"star":
+			for i in 10:
+				p.append(Vector2.from_angle(-PI * 0.5 + i * PI / 5.0) * (28.0 if i % 2 == 0 else 13.0))
+		"sun":
+			for i in 24:
+				p.append(Vector2.from_angle(i * TAU / 24.0) * (28.0 if i % 2 == 0 else 20.0))
+		"moon":
+			for i in 21:
+				p.append(Vector2.from_angle(lerpf(0.75, TAU - 0.75, i / 20.0)) * 26.0)
+			var tip := Vector2.from_angle(0.75) * 26.0
+			var middle := Vector2(17.0, 0)
+			var from := (Vector2(tip.x, -tip.y) - middle).angle()
+			for i in range(1, 14):
+				p.append(middle + Vector2.from_angle(from - i / 14.0 * (TAU - 2.0 * absf(from))) .normalized() * middle.distance_to(tip))
+		"shell":
+			p.append(Vector2(-6, 24))
+			for i in 19:
+				var a := lerpf(-PI * 0.98, -PI * 0.02, i / 18.0)
+				p.append(Vector2(cos(a), sin(a)) * (27.0 if i % 2 == 0 else 24.5) + Vector2(0, 4))
+			p.append(Vector2(6, 24))
+		"leaf":
+			for i in 13:
+				p.append(Vector2(lerpf(-25, 25, i / 12.0), -14.0 * sin(i / 12.0 * PI)).rotated(-PI * 0.25))
+			for i in range(1, 12):
+				p.append(Vector2(lerpf(25, -25, i / 12.0), 14.0 * sin(i / 12.0 * PI)).rotated(-PI * 0.25))
+		"wave":
+			var out := []
+			for y: float in [-9.0, 9.0]:
+				var one := PackedVector2Array()
+				for i in 25:
+					one.append(Vector2(lerpf(-29, 29, i / 24.0), y - 3.5 + 4.5 * sin(i / 24.0 * TAU * 2.0)))
+				for i in 25:
+					one.append(Vector2(lerpf(29, -29, i / 24.0), y + 3.5 + 4.5 * sin((24 - i) / 24.0 * TAU * 2.0)))
+				out.append(one)
+			return out
+	return [p]
+
+
+func _tape(color: Color, long: float) -> void:
+	_draw_tape(self, color, long)
+
+
+## A strip of paper tape with paler stripes across it, torn at both ends.
+static func _draw_tape(on: CanvasItem, color: Color, long: float) -> void:
+	var half := Vector2(long * 0.5, 12.0)
+	var edge := PackedVector2Array()
+	for i in 7:
+		edge.append(Vector2(half.x - (2.4 if i % 2 else 0.0), lerpf(-half.y, half.y, i / 6.0)))
+	for i in 7:
+		edge.append(Vector2(-half.x + (2.4 if i % 2 else 0.0), lerpf(half.y, -half.y, i / 6.0)))
+	on.draw_colored_polygon(edge, Color(color, 0.92))
+	var x := -half.x + 7.0
+	while x < half.x - 12.0:
+		on.draw_colored_polygon([Vector2(x + 4.0, -half.y), Vector2(x + 9.0, -half.y), Vector2(x + 5.0, half.y), Vector2(x, half.y)], Color(1, 0.98, 0.92, 0.34))
+		x += 13.0
+
+
 # --- Patterns ---------------------------------------------------------------------------------------------------------
 
 
 ## Goes round the edge with even steps, turning so that "up" is always outwards, with something in each corner.
-func _pattern(c: Array) -> void:
+func _pattern(border: String, c: Array) -> void:
 	if border == "plain":
 		draw_rect(Rect2(Vector2.ONE * 6.0, CARD - Vector2.ONE * 12.0), c[1], false, 1.6)
 		return
@@ -187,13 +377,13 @@ func _pattern(c: Array) -> void:
 		for i in range(0 if border in ["waves", "rope"] else 1, count):
 			var k := (i + (0.5 if border in ["waves", "rope"] else 0.0)) / count
 			draw_set_transform(from.lerp(to, k), side * PI * 0.5)
-			_motif(i, long / count, c)
+			_motif(border, i, long / count, c)
 		draw_set_transform(from, side * PI * 0.5 - PI * 0.25)
-		_corner(c)
+		_corner(border, c)
 	draw_set_transform(Vector2.ZERO)
 
 
-func _motif(i: int, wide: float, c: Array) -> void:
+func _motif(border: String, i: int, wide: float, c: Array) -> void:
 	match border:
 		"waves":
 			for ring: Array in [[wide * 0.5, c[1], 1.3], [wide * 0.29, c[2], 1.3]]:
@@ -221,7 +411,7 @@ func _motif(i: int, wide: float, c: Array) -> void:
 			draw_colored_polygon([Vector2(0, 5.0 * up), Vector2(0, -5.2 * up), Vector2(wide * 0.46, 5.0 * up)], Color(c[2], 0.75))
 
 
-func _corner(c: Array) -> void:
+func _corner(border: String, c: Array) -> void:
 	match border:
 		"waves", "rope", "ice":
 			draw_circle(Vector2.ZERO, 6.6, c[0], true, -1.0, true)

@@ -54,6 +54,8 @@
 "card": "Picture",
 "before": "Take it out",
 "before_under": "as before",
+"own_card": "Your card",
+"own_picture": "Your picture",
 "view": "This view",
 "view_under": "as it is now",
 "painting": "Picture",
