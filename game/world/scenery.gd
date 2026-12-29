@@ -124,7 +124,7 @@ static func gable(m: MeshKit, p: Vector3, w: float, d: float, h: float, roof: Co
 
 
 ## A small house whose door looks along `yaw`. Windows glow at night.
-static func cottage(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, w := 2.6, h := 1.9) -> void:
+static func cottage(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color, w := 2.6, h := 1.9, lit := 1.0) -> void:
 	var before := m.xf
 	m.xf = before * Transform3D(Basis(Vector3.UP, yaw), p)
 	m.stuff = "plaster"
@@ -138,11 +138,11 @@ static func cottage(m: MeshKit, p: Vector3, yaw: float, wall: Color, roof: Color
 		m.box(Vector3(0.45, 0.6, z), Vector3(0.62, 1.2, 0.06), Color("4f7f86"))
 		m.stuff = ""
 		m.box(Vector3(-0.62, 1.05, z), Vector3(0.66, 0.62, 0.05), Color("f7efdf"))
-		m.glow = 1.0
+		m.glow = lit
 		m.box(Vector3(-0.62, 1.05, z * 1.02), Vector3(0.50, 0.46, 0.05), Color("56707c"), Vector3.ZERO, 0.0)
 		m.glow = 0.0
 		m.box(Vector3(-0.62, 0.68, z * 1.06), Vector3(0.8, 0.12, 0.2), Color("9a7355"))
-	m.glow = 1.0
+	m.glow = lit
 	m.box(Vector3(w * 0.5 + 0.02, 1.05, 0), Vector3(0.05, 0.5, 0.5), Color("56707c"), Vector3.ZERO, 0.0)
 	m.box(Vector3(-w * 0.5 - 0.02, 1.05, 0), Vector3(0.05, 0.5, 0.5), Color("56707c"), Vector3.ZERO, 0.0)
 	m.glow = 0.0

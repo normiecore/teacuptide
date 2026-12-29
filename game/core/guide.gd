@@ -147,6 +147,9 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	elif pool == "middle":
 		if not sim.been_to(pool) and sim.seen("made"):
 			_add(out, "middle", "spot:way_on")
+	elif pool == "hill_path":
+		if not sim.been_to(pool) and Deeds.met(sim, [{"heard": "m_dot_hill"}]):
+			_add(out, "hill", "spot:way_on")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):
@@ -777,7 +780,7 @@ static func _garden(sim: Sim, now: float, out: Array) -> void:
 			return sim.content.plants.has(p.id) and (sim.has_gift(p, now) if what == "pick" else sim.can_care(p)))
 		if not ready.is_empty():
 			var some := what == "water" and ready.size() > 1 and sim.seen("picked")
-			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower()}, {"uid": int(ready[0].uid), "names": {} if some else Names.called(sim.content, ready[0].id)})
+			_add(out, what + "_some" if some else what, "thing", {} if some else {"thing": sim.content.name_of(ready[0].id).to_lower(), "gift": sim.content.plants[ready[0].id].get("gift", "")}, {"uid": int(ready[0].uid), "names": {} if some else Names.called(sim.content, ready[0].id)})
 
 
 ## Sewing, cooking and eating, each until it has been done once and only when there is something to do it with.
@@ -790,6 +793,8 @@ static func _things_to_try(sim: Sim, out: Array) -> void:
 			_add(out, "sew", "thing", {}, {"uid": placed.sewing_basket})
 		elif sim.stored_count("sewing_basket") > 0:
 			_add(out, "basket", "satchel", {}, {"show": "sewing_basket"})
+	if sim.stored_count(Fleece.BASKET) > 0 and Knitted.total(Knitted.kept(sim)) == 0:  # There was no room to set it down.
+		_add(out, "wool", "satchel", {}, {"show": Fleece.BASKET})
 	if placed.has("fire_ring") and not sim.seen("cooked") and not Kitchen.larder(sim).is_empty():
 		_add(out, "cook", "thing", {}, {"uid": placed.fire_ring})
 	_at_the_bench(sim, placed, out)

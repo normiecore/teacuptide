@@ -3,7 +3,7 @@ Run from the top of the repository, with Python that has numpy, scipy and PIL, a
     python game/tools/make_island.py WORK_FOLDER GODOT
 It reads the landings' tiles from world/shore.gd, so run it again whenever those change. Takes about three minutes.
 """
-import os, re, subprocess, sys
+import glob, json, os, re, subprocess, sys
 import numpy as np
 import river
 from PIL import Image
@@ -54,6 +54,13 @@ def fbm(x, z, size, seed, octaves=4, gain=0.5):
 
 # --- The landings -------------------------------------------------------------------------------------------------
 
+OWN = {os.path.basename(f)[:-5]: json.load(open(f)) for f in sorted(glob.glob("game/data/places/*.json"))}  # Places with a file of their own (world/places.gd).
+
+
+def high_up(place, c):
+    return (ord(c) - 87 if "g" <= c <= "z" else int(c, 16)) + OWN.get(place, {}).get("base", 0)
+
+
 def layouts():
     text = open("game/world/shore.gd").read()
     out = {}
@@ -61,13 +68,13 @@ def layouts():
         rows = re.findall(r'"([^"]{16})"', m.group(2))
         if len(rows) == 16 and m.group(1) not in out:
             out[m.group(1)] = rows
-    return out
+    return out | {p: d["layout"] for p, d in OWN.items()}
 
 
 LAYOUTS = layouts()
 
 
-INLAND = {"river_mouth": ["green_pool"], "long_sand": ["middle", "dunes"], "grass_shoulder": ["burrows"]}  # What is reached on foot from each, behind its first row, the furthest in first.
+INLAND = {"river_mouth": ["green_pool"], "long_sand": ["middle", "dunes"], "grass_shoulder": ["burrows"], "washing_cove": ["hill_town", "hill_terraces", "hill_path"]}  # What is reached on foot from each, behind its first row, the furthest in first.
 
 
 def tiles(place):
@@ -76,12 +83,13 @@ def tiles(place):
     deep = 16 * len(INLAND.get(place, []))
     first = -8.0 - deep
     rows = [r for p in INLAND.get(place, []) for r in LAYOUTS[p]] + rows
+    of = [p for p in INLAND.get(place, []) + [place] for _ in range(16)]
     out = np.zeros((len(rows), 16))
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             in_pool = y < deep
             local = y - deep
-            out[y, x] = -1.0 if c == "~" else 0.5 if c == "=" else 0.1 + 0.35 * (int(c, 16) - 1) + (0.15 if in_pool or local < 12 else 0.0)
+            out[y, x] = -1.0 if c == "~" else 0.5 if c == "=" else 0.1 + 0.35 * (high_up(of[y], c) - 1) + (0.15 if in_pool or local < 12 else 0.0)
     return out, first
 
 
@@ -553,7 +561,7 @@ for start in r9.permutation(len(CP)):  # Follow each line from stone to stone, s
             break
         at = min(near_, key=lambda q: np.hypot(*(CP[q] - [x, z])))
 print("%5d wall" % walls)
-for x, z, turn, size in [(-8.2, -22.0, 0.35, 0.95), (9.0, -34.0, -0.35, 1.05), (-13, -43, 0.3, 1.1), (-20, -47.5, -0.2, 1.0), (14, -50, -0.4, 1.1), (21, -58, 0.2, 1.2), (-5, -61, 0.1, 1.0)]:
+for x, z, turn, size in [(19, -34.0, -0.35, 1.05), (23, -58, 0.2, 1.2), (-22, -48.5, -0.2, 1.0), (-7, -67, 0.1, 1.0)]:
     a, b = outwards("washing_cove", np.array([float(x)]), np.array([float(z)]))
     y = at_grid(H, a, b)[0]
     things.append([KINDS.index("hut"), a[0], y - 0.15, b[0], ORDER.index("washing_cove") * 2 * np.pi / 5 + turn, size])

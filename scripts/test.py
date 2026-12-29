@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "game/tests"
 LOGS = ROOT / "build/tests"
 RATE = 160  # Frames a second. core/clock.gd counts by the same number.
-LIMIT = 450  # Seconds before a test counts as stuck.
+LIMIT = 700  # Seconds before a test counts as stuck. The longest take 340 on most of GitHub's machines, and some machines are half as fast.
 DAY = os.environ.get("DAY", "2026-12-23")  # The time of year goes by it: DAY=2027-07-20 is winter. Some tests count on the usual day.
 TIMES = TESTS / "times.json"  # Seconds each took on GitHub. Only for sharing them out, so it need not be exact: learn again when the shares drift apart.
 NEW = 20  # Seconds a test is taken to need until its time is known.

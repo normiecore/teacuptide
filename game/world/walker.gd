@@ -436,6 +436,8 @@ func step(dt: float) -> void:
 	if _path.is_empty():
 		if _then.is_valid():
 			_finish()
+		else:
+			_ride(dt)
 		return
 	var to := _spot(_path[0])
 	if House.is_up(tile) != House.is_up(_path[0]) and _is_stair(tile):
@@ -458,6 +460,15 @@ func step(dt: float) -> void:
 	person.position = p
 	if _t >= 1.0:
 		_arrive(to)
+
+
+## The ground at home was raised or lowered under them (play/shell_tools.gd), so they go with it.
+func _ride(dt: float) -> void:
+	if _seated or not _middle.is_valid() or _middle.get_object() is not Home:
+		return
+	var by := _spot(tile) - person.position
+	if absf(by.y) > 0.01 and Vector2(by.x, by.z).length() < 0.05:
+		person.position.y += by.y * (1.0 - exp(-dt * 10.0))
 
 
 ## Metres a second.

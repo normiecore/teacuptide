@@ -37,6 +37,6 @@ static func look_out(sim: Sim) -> String:
 		if who not in all(sim) and Folk.is_known(sim, who):
 			var old := Shell.old(sim.state)
 			old["in"].append(who)
-			sim.state.shell.old = old
+			sim.state.shell.old = Shell.tidy_old(old)
 			return who
 	return ""

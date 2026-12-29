@@ -10,7 +10,7 @@ signal heard(what: String, words: String)  ## An animal calls. For the words tha
 const PARTS := ["Music", "Nature", "Small"]
 const WAYS := {"glad": "glad", "proud": "glad", "surprised": "glad", "curious": "ask", "sad": "low", "shy": "low", "tired": "low", "cross": "cross", "wary": "cross"}  ## Mood to way of speaking.
 const TOLD := "~ "  ## Begins a line about somebody instead of from them.
-const MUSIC_OF := {"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"}  ## Places that share the pieces of another.
+static var MUSIC_OF := Places.with("music", {"dunes": "long_sand", "middle": "green_pool", "burrows": "grass_shoulder"})  ## Places that share the pieces of another.
 const VOICE_REST := 0.7  ## Seconds from the start of one voice until the next may begin.
 
 var on := true:

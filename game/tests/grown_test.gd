@@ -10,6 +10,7 @@ const CLEAR := -0.5  ## Metres. No ground under the shell is higher than this.
 func play() -> void:
 	crust_comes_off()
 	one_at_a_time()
+	has_its_turn()
 	old_homes_stay()
 	what_needs_this_build()
 	more_house()
@@ -126,6 +127,32 @@ func one_at_a_time() -> void:
 			home.state.home.terraces.append(could[luck.randi() % could.size()])
 	check(Grown.stage(["terrace_1"]) == 0 and Grown.stage([Grown.FIRST]) == 1 and Grown.SECOND.all(func(id: String) -> bool: return Grown.stage([id]) == 2), "the shell goes by what is open")
 	an_old_ledge(now)
+
+
+## While there are also many things to learn, each of which would like to be the next new thing.
+func has_its_turn() -> void:
+	var lent := {}
+	for id: String in Patterns.all(sim):
+		if sim.content.objects.has(id) and Unfold.turn_of(sim, id) > 0 and lent.size() < 9:
+			lent[id] = sim.content.objects[id].after
+			sim.content.objects[id].after = [{"visits": 1}]
+	for how: String in ["on a walk", "at the next visit"]:
+		var it := bare()
+		var now: float = main.clock.now()
+		see(it, 5)
+		it.state.last_seen_utc = now
+		Unfold.came(it, now)
+		it.state.crab.walks += 1
+		check(Patterns.all(it).keys().filter(func(id: String) -> bool: return lent.has(id) and not Patterns.knows(it, id) and Deeds.met(it, sim.content.objects[id].after)).size() > 3, "much waits to be learnt")
+		now += Sim.DAY
+		if how == "on a walk":
+			it.state.crab.merge({"state": "walking", "walk_started_utc": now, "next_place": "river_mouth"}, true)
+			it.tick(now, true)
+		else:
+			it.resume(it.state, now)
+		check(Ledge.is_budding(it.state), "%s: the ledge comes though there is more to learn" % how)
+	for id: String in lent:
+		sim.content.objects[id].after = lent[id]
 
 
 func bare() -> Sim:

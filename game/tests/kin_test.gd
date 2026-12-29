@@ -64,8 +64,9 @@ func the_data() -> void:
 		var about: Dictionary = Kin.data.settled[id]
 		check("%s is a creature and an animal" % id, content.creatures.has(id) and Wildlife.all().has(about.is) and Animal.exists(about.is))
 		check("%s has a place of its own" % id, Regulars.IDS.has(id))
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for likes: Array in Kin.data.settled.values().map(func(a: Dictionary) -> Array: return a.likes) + Kin.data.alone.values().map(func(a: Dictionary) -> Array: return a.likes):
-		check("they like things that grow here: %s" % [likes], likes.size() > 2 and likes.all(func(p: String) -> bool: return content.plants.has(p)))
+		check("they like things that grow here: %s" % [likes], likes.size() > 2 and likes.all(func(p: String) -> bool: return all.plants.has(p)))
 	for wish: String in ["water", "food", "stroke", "bowl", "nest"]:
 		check("%s has words" % wish, words.guide.has("kin_" + wish) and Kin.data.page.wants.has(wish))
 
@@ -308,6 +309,9 @@ func one_name_each() -> void:
 		"animals": Kin.data.settled.values().reduce(func(a: Array, b: Dictionary) -> Array: return a + b.get("called", []), []) + Kin.data.names, "players": Friends.offered().map(func(n: Array) -> String: return n[1])}
 	for whom: String in offered:
 		check("no name of somebody's for %s: %s" % [whom, offered[whom].filter(func(n: String) -> bool: return n in taken)], offered[whom].all(func(n: String) -> bool: return n not in taken))
+	# "Touch Biscuit to climb back up" beside a new Biscuit crab sent people to the wrong one.
+	var kinds: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/crabs.json")).kinds.map(func(k: Dictionary) -> String: return k.name.get_slice(" ", 0))
+	check("the giant crab isn't offered the name of a kind of small crab", words.crab_names.all(func(n: String) -> bool: return n not in kinds))
 	for n in 80:
 		sim.crabs.data.mine.append({"kind": "moss", "name": Given.pick(sim, [sim.crabs.called.moss, sim.crabs.more_names], n)})
 	var given: Array = sim.crabs.data.mine.map(func(c: Dictionary) -> String: return c.name)

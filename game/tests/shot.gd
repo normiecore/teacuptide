@@ -5,6 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	Content.early = Places.ALL
 	var main: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	main.save_file = SaveFile.new("user://shot.json")
 	main.save_file.erase()
@@ -215,6 +216,11 @@ func _set_up(main: Node, shot: String) -> void:
 		main.sim.state.creatures = {"water_dragon": {"step": "settled", "since_utc": now, "home_uid": null}, "flying_fox": {"step": "settled", "since_utc": now, "home_uid": null}}
 		main.home.refresh()
 		main.home.show_animals()
+	if "grown" in parts and not Shell.is_second(main.sim.state):
+		main.sim.state.shell.nth = 2
+		main.sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"] + Grown.GROUND + Grown.LATER
+		main._build_home()
+		main.home.refresh()
 	main.hud.labels_on = "names" in parts  # "beach_names_ashore_day".
 	if "land" in parts and Land.map(main.sim).is_empty():
 		lay_all(main)
@@ -226,8 +232,8 @@ func _set_up(main: Node, shot: String) -> void:
 			main.sim.state.choices[c[1]] = c[0]
 	if "found" in parts or main.sim.state.choices.has("c_garden"):
 		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
-	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "pool", "hook", "grass", "caves"]:
-		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -249,6 +255,12 @@ func _set_up(main: Node, shot: String) -> void:
 		main.dressing.refresh()
 	for i in 3:
 		await process_frame
+	if "letters" in parts:  # The gate on the hill stands open.
+		main.sim.mark_seen(Hill.TAKEN)
+		if "full" in parts:  # Everybody who has come home, and somebody up from below: "hill_full_ashore_x8y-19_day".
+			for told: String in ["f_nine_doors", "m_edie_roof", "m_gus_slates", "r_maud"]:
+				Favours.tell(main.sim, told, 1.0)
+			Folk.landed(main.sim)
 	if "ashore" in parts:
 		main.ashore.go_down()
 		await _until(func() -> bool: return main.mode == main.Mode.SHORE)

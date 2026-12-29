@@ -235,7 +235,7 @@ func on_foot() -> bool:
 ## At four of the beaches there are ledges and corners with no way to them. A touch there sent the player through trees,
 ## walls and water in a straight line, and at Grass Shoulder up through the side of the old shell.
 func case_nobody_walks_through_things_to_get_where_no_way_goes() -> void:
-	for each: Array in [["washing_cove", Vector2i(14, 0)], ["grass_shoulder", Vector2i(9, 4)]]:
+	for each: Array in [["sounding_caves", Vector2i(10, 2)], ["grass_shoulder", Vector2i(9, 4)]]:
 		var s := home_with([])
 		s.choices.c_garden = "wild"
 		await ashore_at(s, each[0])
