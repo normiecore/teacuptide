@@ -26,6 +26,7 @@ page is not about it.
 - Small crabs that know you help with watering and fetching, and get better with practice.
 - The old posts on Long Sand can be a wood rack again. Mr Dace wants somewhere dry for his chair.
 - Doris has opened a shop. Bring her shells, reeds, or anything else you have too much of.
+- With a friend, look out for a radio from the sea. With it you can write to each other from your own homes, or leave a line for later.
 - With their nook in the garden, the small crabs stay round it, and out from under your feet.
 - Speech bubbles hold still.
 - The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.
