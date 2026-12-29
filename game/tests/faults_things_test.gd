@@ -148,7 +148,7 @@ func case_whoever_sits_on_a_thing_gets_up_when_it_is_lifted() -> void:
 	await until(func() -> bool: return main.person.action == "sit", "they sit down")
 	check(main.chores.busy(), "the other thing is not finished yet")
 	await put_in_satchel(await lift("bench"))
-	check(main.person.action == "" and absf(main.person.position.y - Home.TOP.terrace_1) < 0.01, "nobody sits where the bench was (%s, \"%s\")" % [main.person.position, main.person.action])
+	check(main.person.action == "" and absf(main.person.position.y - main.home.height_of("terrace_1")) < 0.01, "nobody sits where the bench was (%s, \"%s\")" % [main.person.position, main.person.action])
 
 
 ## In the same way a washing line could be put away while somebody was hanging their coat on it. The coat then hung on a

@@ -271,6 +271,9 @@ static func heard(sim: Sim, id: String, words: String) -> void:
 		var said: Dictionary = of(sim)[id].said
 		var others := []
 		SeaFinds.heard(sim, id, words)
+		for l: Variant in about(id).get("lines", []):
+			if l is Dictionary and l.say == words:
+				Inklings.heard(sim, l)
 		for l: Variant in _lines(sim, id):
 			var other: String = l if l is String else l.say
 			if other != words and (l is String or Deeds.met(sim, l.get("after", []))):

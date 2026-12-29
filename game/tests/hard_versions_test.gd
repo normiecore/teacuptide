@@ -241,7 +241,7 @@ func left_alone() -> void:
 ## Every tile taken, all the crabs out, and years of memories.
 func fill_up(sim: Sim) -> void:
 	var home: Dictionary = sim.state.home
-	home.merge({"terraces": Content.TERRACE_RECTS.keys(), "items": [], "plants": []}, true)
+	home.merge({"terraces": Shell.FIRST.keys(), "items": [], "plants": []}, true)
 	var ids: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not sim.content.is_ground(id))
 	var kinds: Array = sim.content.plants.keys()
 	for i in 14:

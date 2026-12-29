@@ -245,6 +245,7 @@ func _widen() -> bool:
 		node.material_override = _look.joined
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		node.set_meta("shade", true)
+		node.lod_bias = 0.5  # Shown only when all of it is in the picture, so from afar. It is so wide that its near edge would keep it fine.
 		node.visible = false
 		add_child(node)
 		var from: Array = sets[key].map(func(g: Dictionary) -> Array: return [g.patch.shade_arrays, g.patch.far_shade])

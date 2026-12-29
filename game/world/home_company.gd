@@ -86,7 +86,7 @@ func _find(tag: String, plant_id := "") -> Vector3:
 	for plant: Dictionary in home.sim.state.home.plants:
 		if plant.id == plant_id and home.things.has(int(plant.uid)):
 			return home.things[int(plant.uid)].position
-	return Vector3(0, Home.TOP.terrace_1, 2)
+	return Vector3(0, home.height_of("terrace_1"), 2)
 
 
 ## Whether any of these things is there, or one with this tag. Whoever has its place on one is elsewhere meanwhile.

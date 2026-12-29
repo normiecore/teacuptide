@@ -52,6 +52,7 @@ const LIMB_PIECES := [[0, 1, 2, 6, 7, 8, 12, 13, 14], [3, 4, 5, 9, 10, 11, 15, 1
 
 var back := Node3D.new()
 var grown := 0.0  ## How far its shell has grown, see grow().
+var _paint: Array = Shell.CAME_WITH[1]  ## The colours its bands have now.
 var _growing := {}  ## The next step of that, while it is being made: {task, amount, parts, shade}.
 var _sizes := {}  ## What the shells it is between are made of.
 var _shell: MeshInstance3D
@@ -156,23 +157,25 @@ func build(look: Look) -> void:
 
 ## Its shell as far as it has grown (Grown.amount()), asked on every frame. Between two sizes it is put together out of both,
 ## beside the game, a little further each time: the points are the same ones, moved.
-func grow(amount: float) -> void:
+## `paint` is what colours its bands are, and 3 is the larger shell it moves into (core/shell.gd): the rest of that is under the terraces.
+func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
 	if not _growing.is_empty():
 		if not WorkerThreadPool.is_task_completed(_growing.task):
 			return
 		WorkerThreadPool.wait_for_task_completion(_growing.task)
-		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount)
+		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount, _growing.paint)
 		_growing = {}
 	amount = snappedf(amount, 1.0 / STEPS)
-	if amount == grown or _shell == null:
+	if amount == grown and paint == _paint or _shell == null:
 		return
 	if amount == floorf(amount):
-		var made := Sculpt.mesh("crab_shell" if amount == 0.0 else "crab_shell_%d" % int(amount))
-		_wear(made, Look.shade_mesh(made), amount)
+		var made := ShellLook.painted("crab_shell" if amount == 0.0 else "shell_two_body" if amount == 3.0 else "crab_shell_%d" % int(amount), paint)
+		_wear(made, Look.shade_mesh(made), amount, paint)
 		_sizes = {}
 		return
 	var made := [null, null]  # The other thread writes here and in the sizes, which nobody else reads while it runs.
-	var job := {"amount": amount, "made": made}
+	var job := {"amount": amount, "made": made, "paint": paint.duplicate()}
+	paint = job.paint
 	var sizes := _sizes
 	var kept := {}  # Asked for here: reading files is not for the other thread.
 	for size: int in [floori(amount), ceili(amount)]:
@@ -182,13 +185,18 @@ func grow(amount: float) -> void:
 			if not sizes.has(size):
 				sizes[size] = Better.read(kept[size])
 		var parts := _between(sizes[floori(amount)], sizes[ceili(amount)], amount - floorf(amount))
+		if paint != Shell.CAME_WITH[1]:
+			var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR].duplicate()
+			ShellLook.recolour(colors, parts[0][Mesh.ARRAY_CUSTOM0], paint)
+			parts[0][Mesh.ARRAY_COLOR] = colors
 		made[0] = parts
 		made[1] = Better.rough_arrays(parts[0], Better.shade_of(parts)))
 	_growing = job
 
 
-func _wear(made: Mesh, shade: Mesh, amount: float) -> void:
+func _wear(made: Mesh, shade: Mesh, amount: float, paint: Array) -> void:
 	grown = amount
+	_paint = paint.duplicate()
 	_shell.mesh = made
 	Look.shade_of(_shell).mesh = shade
 

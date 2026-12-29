@@ -46,6 +46,10 @@ func _initialize() -> void:
 	main.home.open_terrace("terrace_3")
 	for id: String in Grown.GROUND:
 		main.home.open_terrace(id)
+	main.sim.state.shell.nth = 2  # And the ground of the shell it moves to, which is of other sizes.
+	main.sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"] + Grown.GROUND + Grown.LATER
+	main._build_home()
+	main.home.refresh()
 	for id: String in ["nipper"]:
 		Callable(CreatureModels, id).call(main.look).queue_free()
 	for place: String in ["long_sand", "river_mouth", "washing_cove", "grass_shoulder", "sounding_caves"]:

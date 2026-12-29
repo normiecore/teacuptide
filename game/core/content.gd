@@ -13,6 +13,8 @@ const TERRACE_RECTS := {
 	"terrace_6": Rect2i(7, -10, 5, 6),
 	"terrace_7": Rect2i(9, -4, 4, 6),
 	"terrace_8": Rect2i(-7, -4, 5, 4),
+	"terrace_9": Rect2i(9, -14, 4, 4),  # And from here on, ground there is only on the larger shell (core/shell.gd).
+	"terrace_10": Rect2i(-7, -14, 4, 4),
 }
 const GARDEN := Rect2i(-7, -14, 20, 20)  ## Everything above, and what can be laid beside it. To look through when any tile will do.
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.

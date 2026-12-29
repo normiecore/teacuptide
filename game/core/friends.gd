@@ -195,7 +195,7 @@ static func listed(of: Array) -> String:
 ## phone until it is named here and in tidy_visit(), which puts the home together again on the other side.
 static func for_friends(state: Dictionary) -> Dictionary:
 	var out := {"save_version": state.get("save_version", 1), "last_seen_utc": state.get("last_seen_utc"), "crab": giant_for(state.crab), "creatures": state.get("creatures", {}).duplicate(true),
-		"home": {"items": state.home.items.map(thing_for), "plants": state.home.plants.map(thing_for), "terraces": state.home.get("terraces", []).duplicate()},
+		"home": {"items": state.home.items.map(thing_for), "plants": state.home.plants.map(thing_for), "terraces": state.home.get("terraces", []).duplicate()}, "shell": Shell.tidy(state.get("shell")),
 		"kin": tidy_kin(state.get("kin")), "folk": tidy_folk(state.get("folk")), "wardrobe": {"items": clothes_out(state).duplicate(true)}, "cups_utc": Cups.tidy(state.get("cups_utc")),
 		"visit": {"started_utc": _group(state.get("visit")).get("started_utc"), "number": _group(state.get("visit")).get("number")}, "favours": {"told": {}}, "choices": {}}
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
@@ -871,6 +871,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.home.items = _tidy_things(home.items, content, false, MOST_THINGS, seen)
 	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)
 	out.home.terraces = _tidy_terraces(home.get("terraces"))
+	out.shell = Shell.tidy(state.get("shell"))
 	out.crab.merge(giant, true)
 	out.creatures = _tidy_creatures(state.get("creatures"), content)
 	out.kin = tidy_kin(state.get("kin"))
@@ -896,6 +897,8 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.creatures = _tidy_creatures(from.creatures, content)
 	if from.get("terraces") is Array:
 		parts.terraces = _tidy_terraces(from.terraces)
+	if from.get("shell") is Dictionary:
+		parts.shell = Shell.tidy(from.shell)
 	if from.get("clothes") is Array:
 		parts.clothes = _tidy_clothes(from.clothes)
 	if from.get("kin") is Dictionary:

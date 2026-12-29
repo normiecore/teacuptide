@@ -309,9 +309,9 @@ func _measure() -> void:
 		for part: Node in node.get_children():
 			if part is MeshInstance3D and part.mesh and part.get_aabb().size.y > 0.25:
 				_add(part.global_transform, part.get_aabb())
-	for level: String in ["terrace_2", "terrace_3"] + game.here_home()._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND):  # Garden or crust, both are solid.
+	for level: String in ["terrace_2", "terrace_3"] + game.here_home()._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND or id in Grown.LATER):  # Garden or crust, both are solid.
 		var b: Rect2 = game.here_home()._bounds(level)
-		_add(game.here_home().global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, Home.TOP[level] - 4.8, b.size.y + 0.4)))
+		_add(game.here_home().global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, game.here_home().height_of(level) - 4.8, b.size.y + 0.4)))
 
 
 func _add(where: Transform3D, box: AABB) -> void:
@@ -385,7 +385,7 @@ func _ground(at: Vector3) -> float:
 		var p: Vector3 = game.shore.to_local(at)
 		var h := Shore.tile_height(game.shore.place, Vector2i(roundi(p.x + 7.5), roundi(p.z + 7.5)))
 		return maxf(h, 0.0) if h > -3.0 else maxf(0.0, game.island.height(at.x, at.z))
-	return Home.TOP.terrace_1 if game.home.to_local(at).length() < 13.0 and _over_home(at) else 0.0
+	return game.home.height_of("terrace_1") if game.home.to_local(at).length() < 13.0 and _over_home(at) else 0.0
 
 
 func _over_home(at: Vector3) -> bool:

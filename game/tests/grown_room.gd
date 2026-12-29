@@ -13,7 +13,7 @@ func _initialize() -> void:
 	while main.mode == main.Mode.LOADING:
 		await process_frame
 	var order: Array = Island.ORDER
-	for stage in 3:
+	for stage in 4:
 		var under := outline(stage)
 		for i in order.size():
 			for by: int in [0, 1, -1]:
@@ -33,17 +33,21 @@ func _initialize() -> void:
 
 ## Points round the shell and the new land at this stage, in metres from the middle of the crab.
 static func outline(stage: int) -> PackedVector3Array:
-	var points: PackedVector3Array = Better.parts_of(Sculpt.mesh("crab_shell" if stage == 0 else "crab_shell_%d" % stage))[0][Mesh.ARRAY_VERTEX]
+	var points: PackedVector3Array = Better.parts_of(Sculpt.mesh("crab_shell" if stage == 0 else "shell_two_body" if stage == 3 else "crab_shell_%d" % stage))[0][Mesh.ARRAY_VERTEX]
 	var flat := PackedVector2Array()
 	for p in points:
 		flat.append(Vector2(p.x, p.z) * CrabModel.SIZE)
-	if stage > 0:
+	if stage == 3:
+		for id: String in Shell.SECOND:
+			for p: Vector3 in Better.parts_of(Sculpt.mesh(HomeGround.piece_of(id)))[0][Mesh.ARRAY_VERTEX]:
+				flat.append(Vector2(p.x, p.z))
+	elif stage > 0:
 		for id: String in Grown.GROUND:
 			if stage > 1 or id == Grown.FIRST:
 				var r: Rect2i = Content.TERRACE_RECTS[id]
 				for x: int in [r.position.x, r.end.x - 1]:
 					for y: int in [r.position.y, r.end.y - 1]:
-						var p := Home.at(Vector2i(x, y), id)
+						var p := Home.at(Vector2i(x, y), Shell.FIRST[id])
 						flat.append(Vector2(p.x, p.z))
 	var out := PackedVector3Array()
 	var round_it := Geometry2D.convex_hull(flat)
