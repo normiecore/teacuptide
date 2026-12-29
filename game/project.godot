@@ -27,6 +27,9 @@ friends=true
 visits=true
 chat=true
 friends_server="https://friends.teacuptide.com"
+; Never draws less sharply or 30 times a second by itself, to see what a phone can do. scripts/export-android.sh trial
+full_picture=false
+full_picture.trial=true
 
 [display]
 
@@ -35,6 +38,10 @@ window/size/viewport_height=844
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=6
+; An iPhone is kept upright by its own list in the export. An Android phone goes by this one.
+window/handheld/orientation.android=1
+; Keeps an even 60 on Android. The usual way (2) goes down to 30 for good by itself when a phone is slow; look/look.gd decides that.
+window/frame_pacing/android/swappy_mode=0
 window/ios/allow_high_refresh_rate=false
 
 [input_devices]

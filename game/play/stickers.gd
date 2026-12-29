@@ -223,15 +223,13 @@ func job_of(id: String) -> Array:
 	var holder := Node3D.new()
 	match kind:
 		"me":
+			var who: Variant = JSON.parse_string(what) if id != "me" else {"looks": game.sim.state.get("looks"), "on": DrawnAgain._worn(game.sim)}
+			who = who if who is Dictionary else {}  # With more after the "me" it is a friend, on a card they gave (core/given_cards.gd).
 			var p := PersonModel.new()
 			holder.add_child(p)
-			p.looks = HeadModels.tidy(game.sim.state.get("looks"))
+			p.looks = HeadModels.tidy(who.get("looks"))
 			p.build(game.look)
-			var worn := {}
-			for slot: String in Wardrobe.worn(game.sim):
-				worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
-			worn.merge(Carry.worn(game.sim))
-			p.dress(worn, true)
+			p.dress(AlbumView._worn(who), true)
 			p.step(0.4, false)
 			return _person(holder)
 		"folk":

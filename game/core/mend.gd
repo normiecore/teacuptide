@@ -752,7 +752,11 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 	if pal.has("at_ours") and not pal.at_ours is bool:  # The next look at their notes tells.
 		said.append(where + ".at_ours")
 		pal.erase("at_ours")
-	for key: String in ["rung", "rung_page", "rung_line", "rang_utc", "aired_utc", "heard"]:
+	if pal.has("cards") and not pal.cards is Array:
+		said.append(where + ".cards")
+		pal.erase("cards")
+	_only(pal.get("cards", []), where + ".cards", said, func(v: Variant) -> bool: return v is Dictionary and v.get("x") is String and v.get("r") is String and is_number(v.get("n")) and is_number(v.get("at_utc")))
+	for key: String in ["rung", "rung_page", "rung_line", "rang_utc", "aired_utc", "heard", "carded"]:
 		if pal.has(key) and not is_number(pal[key]):
 			said.append("%s.%s" % [where, key])
 			pal.erase(key)

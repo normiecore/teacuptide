@@ -111,6 +111,7 @@ var scenes := ScenePlay.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
 var tea_guests := TeaGuests.new(self)
+var going_back := GoingBack.new(self)
 
 var _last_pick := {}  ## What came off the plant picked last. See Growing.unpick.
 var light_override := ""  ## Set by the hammock, the sky dial or the animal book, until the game is closed. Who is about goes by it. Nothing grows or is told by it.
@@ -188,7 +189,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -303,6 +304,8 @@ func _start(begin_again := false) -> void:
 	crab.jump_to(pose[0], pose[1])
 	_light_yaw = pose[1]
 	view.cut()
+	if OS.get_name() == "Android":
+		print("The home is open")  # scripts/try-in-emulator.sh waits for this.
 	if not sim.seen("water"):
 		_wake_up()
 	else:

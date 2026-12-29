@@ -142,7 +142,7 @@ func _open(blank: Dictionary, begun: Dictionary, lines: Array, back: Callable) -
 
 ## What a card says of itself in Pictures, from the picture it is made of.
 static func _of_picture(p: Dictionary) -> Dictionary:
-	return {"place": p.place, "under": p.under, "lines": p.lines, "with": p.with, "home": p.home}
+	return {"place": p.place, "under": p.under, "lines": p.lines, "with": p.with, "home": p.home, "of_again": GivenCards.line_of(p)}
 
 
 func _last_paper() -> String:
@@ -549,6 +549,31 @@ func _keep() -> void:
 	_card = p
 	game.sound.effect("photo", 1.1, 0.6)
 	page.show_kept()
+
+
+## A card as a picture, with nobody there to make it: one that a friend gave.
+func paint(design: Dictionary, picture: Texture2D) -> Image:
+	if DisplayServer.get_name() == "headless":
+		return Image.create_empty(int(Postcard.CARD.x), int(Postcard.CARD.y), false, Image.FORMAT_RGB8)
+	var view := CardPage.new_view()
+	var card := Postcard.new()
+	card.stickers = stickers
+	card.design = design
+	card.picture = picture
+	view.add_child(card)
+	add_child(view)
+	await stickers.ready_for(design)
+	card.queue_redraw()
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var out := view.get_texture().get_image()
+	view.queue_free()
+	if page == null:
+		stickers.rest()
+	if out:
+		out.convert(Image.FORMAT_RGB8)
+	return out
 
 
 ## A picture or a card, as it is kept. `say` is told how it went.

@@ -15,6 +15,7 @@ const LAYERS := ["sea", "clouds", "name", "crab", "head", "half", "shut"]
 const BLINK := [[0.05, 1.0], [0.15, 2.0], [0.21, 1.0]]  ## Until when, and how far the lids are down.
 
 static var work := WORK  ## A test sets 0, to stop at every breath, which it otherwise never does.
+static var unseen := false  ## Nobody looks: for tests that play inside the finished app, where nothing is drawn (tests/on_phone.gd).
 static var _building: Cover  ## The one to keep moving while the game is built, or null.
 static var _since := 0
 
@@ -61,7 +62,7 @@ func _fit() -> void:
 
 ## From here to end() frames are drawn in between. The game itself waits, because half of it isn't there yet.
 func begin(game: Node) -> void:
-	if (DisplayServer.get_name() == "headless" or OS.has_feature("web")) and work > 0:
+	if unseen or (DisplayServer.get_name() == "headless" or OS.has_feature("web")) and work > 0:
 		return  # Nobody sees it, or the web page shows its own picture on top.
 	_game = game
 	game.process_mode = Node.PROCESS_MODE_DISABLED

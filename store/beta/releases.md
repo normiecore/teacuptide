@@ -12,6 +12,11 @@ page is not about it.
 
 ## Next build
 
+Changed
+- Notifications about friends are moving from Apple's iCloud to our own server. If you have them on, the game asks you about it first.
+
+## 20261229.1629
+
 New
 - There is a camera, and every picture you take is kept.
 - A map of the island and a list of your quests. Touch the line at the top to open the list.

@@ -229,6 +229,14 @@ func look_again(says := "") -> void:
 			back.size_flags_horizontal = Control.SIZE_FILL
 			back.custom_minimum_size = Vector2(_wide(words("take_back"), 16), ROW)
 			rows.append(Paper.row([row, back], 7))
+		for c: Dictionary in GivenCards.waiting(_pal):
+			var row := _my_line(words("card_waits", {"day": radio.together.neighbours._day(float(c.at_utc))}))
+			var back := hud._answer(words("take_back"), func() -> void:
+				radio.cards.take_back(_pal, int(c.n))
+				open_friend(_pal), 16)
+			back.size_flags_horizontal = Control.SIZE_FILL
+			back.custom_minimum_size = Vector2(_wide(words("take_back"), 16), ROW)
+			rows.append(Paper.row([row, back], 7))
 		first = rows.size()
 		for l: Dictionary in radio.waiting.get(int(_pal.uid), []) if radio.is_turned_on() else []:
 			rows.append(_line_of(name, l.text, {"id": "", "name": name, "text": l.text, "pal": _pal}))

@@ -95,10 +95,10 @@ func ring_waiting() -> void:
 				pal.rung = int(act.n)
 			elif act.do == "page" and str(act.get("s", "")) + str(act.get("l", "")) != "" and int(act.k) != int(pal.get("rung_page", 0)) and await _ring(pal, "page"):
 				pal.rung_page = int(act.k)
-		var left: Array = pal.get("lines", [])
-		if not left.is_empty() and int(left[-1].n) > int(pal.get("rung_line", 0)):
+		var left: int = (pal.get("lines", []) + GivenCards.waiting(pal)).reduce(func(most: int, l: Dictionary) -> int: return maxi(most, int(l.n)), 0)
+		if left > int(pal.get("rung_line", 0)):
 			await aired(pal)
-			pal.rung_line = int(left[-1].n)
+			pal.rung_line = left
 
 
 ## I call a friend, or have left them a line. A call and what is left after it are told of once.

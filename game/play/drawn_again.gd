@@ -228,17 +228,7 @@ static func home_of(game: Node, it: Dictionary) -> Sim:
 		if taken.has(uid) or not (content.objects.has(t[0]) or content.plants.has(t[0]) or t[0] == House.ID):
 			continue
 		taken[uid] = true
-		var more := _in_time(t[5], now) if t.size() > 5 else {}
-		var thing := {"uid": uid, "id": t[0], "tile": [int(t[1]), int(t[2])], "from_place": "long_sand"}
-		if content.plants.has(t[0]):
-			var stage := clampi(int(t[3]), 0, int(content.rules.growth_stages))
-			thing.merge({"planted_utc": now, "stage": stage, "stage_ready_utc": null, "cared_this_stage": not Friends.yes(more.get("dry")), "gift_ready_utc": now - 1.0 if Friends.yes(more.get("gift")) else null})
-			more.erase("dry")
-			more.erase("gift")
-			home.plants.append(thing.merged(more))
-		else:
-			thing.merge({"turn": posmod(int(t[3]), 4), "skin": null, "placed_utc": now, "placed_at": "long_sand", "memory": null})
-			home.items.append(thing.merged(more))
+		(home.plants if content.plants.has(t[0]) else home.items).append(thing_of(t, content, now))
 	out.state.creatures = {}
 	for id: String in it.about:
 		if content.creatures.has(id):
@@ -254,6 +244,20 @@ static func home_of(game: Node, it: Dictionary) -> Sim:
 	out.state.home.terraces = land  # Mending takes a room for a garden that has lost its first terrace.
 	out.state.last_seen_utc = now
 	return out
+
+
+## One of the things in a line, as it stands in a home.
+static func thing_of(t: Array, content: Content, now: float) -> Dictionary:
+	var more := _in_time(t[5], now) if t.size() > 5 else {}
+	var thing := {"uid": int(t[4]), "id": t[0], "tile": [int(t[1]), int(t[2])], "from_place": "long_sand"}
+	if content.plants.has(t[0]):
+		var stage := clampi(int(t[3]), 0, int(content.rules.growth_stages))
+		thing.merge({"planted_utc": now, "stage": stage, "stage_ready_utc": null, "cared_this_stage": not Friends.yes(more.get("dry")), "gift_ready_utc": now - 1.0 if Friends.yes(more.get("gift")) else null})
+		more.erase("dry")
+		more.erase("gift")
+	else:
+		thing.merge({"turn": posmod(int(t[3]), 4), "skin": null, "placed_utc": now, "placed_at": "long_sand", "memory": null})
+	return thing.merged(more)
 
 
 static func _in_time(from: Dictionary, now: float) -> Dictionary:
