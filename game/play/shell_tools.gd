@@ -54,8 +54,7 @@ func begin_paint() -> void:
 	band = 0
 	_was = game.view.kept()
 	var to := FROM.duplicate()
-	if Shell.is_second(game.sim.state):  # Its spire stands far back.
-		to.slide = Vector3(-3.0, 0.0, -9.0)
+	to.slide = game.home.global_basis * Vector3(-1.0, 0.0, -8.0)  # The larger one's spire stands far back.
 	to.zoom = minf(to.zoom, game.view.limits()[1])
 	game.view.glide(to, 0.8)
 

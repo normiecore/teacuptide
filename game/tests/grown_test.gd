@@ -215,7 +215,7 @@ func more_house() -> void:
 ## At every landing, and all along the way between them, both ways round.
 func clears_the_beaches() -> void:
 	var order: Array = Island.ORDER
-	for stage in 3:
+	for stage in 4:
 		var under: PackedVector3Array = RoomRound.outline(stage)
 		for i in order.size():
 			for by: int in [1, -1]:
