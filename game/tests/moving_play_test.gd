@@ -21,6 +21,7 @@ func play() -> void:
 	main.home.refresh()
 	await looked_at()
 	await moved_in()
+	await gone_in()
 	await cut_short()
 
 
@@ -86,6 +87,33 @@ func moved_in() -> void:
 	await by_then(func() -> bool: return not day.on, 120.0)
 	check(not day.on and sim.state.home.items.all(func(i: Dictionary) -> bool: return House.is_house(i) or not main.home.things.has(int(i.uid)) or House.is_up(Sim.tile_of(i)) or main.home.things[int(i.uid)].visible), "in the end all of it is there")
 	check(main.new_shell.empty == null and main.new_shell.left != null, "the old shell lies on the beach")
+
+
+## Out along the planks and into the old one, where somebody lives by now.
+func gone_in() -> void:
+	sim.state.shell.old["in"] = ["mapmaker"]
+	sim.state.people.mapmaker = {"talks": 1}
+	Folk.of(sim).about.long_sand = []
+	main.new_shell.anew()
+	main.ashore.go_down()
+	await by_then(func() -> bool: return main.mode == main.Mode.SHORE and main.new_shell.left != null, 20.0)
+	var mid: Vector3 = main.new_shell.left.global_transform * LoneShell.MIDDLE
+	check(main.new_shell.tap(mid + Vector3(0, 30, -40), Vector3(0, -30, 40).normalized()), "a touch on the old one is felt")
+	var room: Pastime = main.pastimes.named("lodging")
+	await by_then(func() -> bool: return room.on and room.person("mapmaker") != null, 60.0)
+	check(room.on and room.person("mapmaker") != null, "they walk out to it and go in, and somebody is in")
+	await wait(3.0)
+	room._go_and_talk("mapmaker")
+	await by_then(main.hud.is_open, 15.0)
+	check(main.hud.is_open(), "who has something to say")
+	main.hud.close()
+	await wait(1.0)
+	room.back()
+	await by_then(func() -> bool: return not room.on and main.walker.tile == LodgingModels.FROM, 20.0)
+	check(not room.on and main.walker.tile == LodgingModels.FROM and main.mode == main.Mode.SHORE, "and out again to the planks")
+	main.ashore.leave_now()
+	main.set_mode(main.Mode.HOME)
+	await wait(1.0)
 
 
 ## Whatever else they begin, the home is whole for it.

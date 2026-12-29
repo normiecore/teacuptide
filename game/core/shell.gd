@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Everything that asks how high something at home is asks here, by the home it is in: two can be drawn at once.
 ## Kept in state.shell as {"nth": 1 or 2, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
-## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces"},
+## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
 ## what the first one looked like when it was left (core/moving.gd).
 
 const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
@@ -133,8 +133,10 @@ static func tidy(it: Variant) -> Dictionary:
 static func _tidy_old(it: Variant) -> Dictionary:
 	var paint_: Variant = it.get("paint") if it is Dictionary else null
 	var land: Variant = it.get("terraces") if it is Dictionary else null
+	var lives: Variant = it.get("in") if it is Dictionary else null
 	return {"paint": paint_.duplicate() if paint_ is Array and paint_.size() == 2 and paint_.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)) else CAME_WITH[1].duplicate(),
-		"terraces": FIRST.keys().filter(func(id: String) -> bool: return id == FIXED or land is Array and id in land)}
+		"terraces": FIRST.keys().filter(func(id: String) -> bool: return id == FIXED or land is Array and id in land),
+		"in": Lodgers.WHO.filter(func(who: String) -> bool: return lives is Array and who in lives)}
 
 
 ## What the first shell looked like when it was left on the beach.

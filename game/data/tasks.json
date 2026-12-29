@@ -9,9 +9,9 @@
   {"id": "fence", "place": "long_sand", "kind": "go", "title": "Behind the beach", "after": [{"been": "long_sand"}, {"seen": "made"}], "steps": [
    {"text": "See where the gap in the old fence goes", "done": {"been": "dunes"}, "idea": "dunes"}]},
   {"id": "new_shell", "place": "long_sand", "kind": "find", "title": "The giant crab keeps looking towards Long Sand", "after": [{"seen": "shell_found"}], "steps": [
-   {"text": "Look at what lies in the shallows there", "did": "A larger shell lies in the shallows, and it's empty", "done": {"seen": "shell_met"}, "idea": ""},
+   {"text": "Look at what lies in the shallows there", "did": "You found a larger, empty shell in the shallows", "done": {"seen": "shell_met"}, "idea": ""},
    {"text": "Touch the empty shell to see your home on it", "did": "You've seen your home on the larger shell", "after": [{"seen": "shell_met"}], "done": {"seen": "shell_looked"}, "idea": ""},
-   {"text": "Move in, once you want to", "did": "The giant crab moved into the larger shell", "after": [{"seen": "shell_looked"}], "done": {"seen": "shell_moved"}, "idea": ""}]},
+   {"text": "Touch it again to move in, or leave it there", "did": "The giant crab moved into the larger shell", "after": [{"seen": "shell_looked"}], "done": {"seen": "shell_moved"}, "idea": ""}]},
   {"id": "landing", "who": "folk:bartle", "place": "river_mouth", "kind": "meet", "title": "The old landing", "after": [{"been": "river_mouth"}], "steps": [
    {"text": "Say hello to the man by the river", "did": "Bartle is waiting for a ferry", "done": {"met": "bartle"}, "idea": "bartle"},
    {"text": "Ask Bartle about the lamp", "did": "You've settled what to do about the lamp", "after": [{"met": "bartle"}], "done": {"choice": "c_lamp"}, "idea": "lamp"},

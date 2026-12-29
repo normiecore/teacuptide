@@ -136,6 +136,7 @@ func it_moves() -> void:
 		back.shell.old = wrong
 		check(Shell.old(back).paint.size() == 2 and "terrace_1" in Shell.old(back).terraces and "terrace_9" not in Shell.old(back).terraces and Shell.tidy(back.shell).old == Shell.old(back), "%s comes out whole" % [wrong])
 	check(not Shell.for_picture(it.state).has("old"), "a kept picture needs none of it")
+	who_moves_in(it)
 	var file := SaveFile.new("user://moving_test.json")
 	file.write(it.state)
 	file.keep_before_moving()
@@ -183,3 +184,22 @@ func walked() -> void:
 	await wait(0.5)
 	check(main.home.ground._pieces.size() == 10 and main.home._grounds.size() == 10, "and back")
 	check(main.crab.grown == 3, "it is the larger shell that is drawn")
+
+
+## One at a time, each on another day at Long Sand, and only whoever the player has met.
+func who_moves_in(it: Sim) -> void:
+	var lands := func(place: String, at: float) -> String:
+		it.state.crab.place = place
+		it.state.crab.arrived_utc = at
+		return Lodgers.look_out(it)
+	it.state.people.erase("mapmaker")
+	it.state.people.erase("holiday")
+	check(lands.call("long_sand", 1.0) == "" and lands.call("long_sand", 2.0) == "", "nobody moves in who hasn't been met")
+	it.state.people.holiday = {"talks": 1}
+	it.state.people.mapmaker = {"talks": 1}
+	check(lands.call("long_sand", 2.0) == "" and lands.call("river_mouth", 3.0) == "", "nor on the same day, nor anywhere else")
+	check(lands.call("long_sand", 4.0) == "mapmaker" and Lodgers.look_out(it) == "" and Lodgers.all(it) == ["mapmaker"], "then one")
+	check(lands.call("long_sand", 5.0) == "holiday" and Lodgers.all(it) == Lodgers.WHO and lands.call("long_sand", 6.0) == "", "and the other, and that is all")
+	check(Shell.old(JSON.parse_string(SaveFile.encode(it.state)))["in"] == Lodgers.WHO and Shell.tidy({"nth": 2, "old": {"in": ["nell", 3, "holiday"]}}).old["in"] == ["holiday"], "it is kept, and nothing else is")
+	Folk.of(it).about.long_sand = ["holiday"]
+	check(Lodgers.at_home(it) == ["mapmaker"], "whoever is out on the beach isn't in")

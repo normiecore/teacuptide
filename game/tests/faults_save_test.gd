@@ -441,7 +441,7 @@ func _lived_in() -> Dictionary:
 	rules.resume(Homes.full(sim.content), now)
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
-	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}}
+	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.pack = {"driftwood": 2, "stone": 1}
@@ -576,7 +576,7 @@ func _lived_in() -> Dictionary:
 	h.patterns_new = ["log_stool"]
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
 		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],
-		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "mending": {"plates": ["wave", "heron"], "taken": [0], "found": ["wave", "heron", "crab_tree", "fox_boat"], "on": "crab_tree", "on_n": 2, "stop": "long_sand 3", "told": true,
+		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "lodging": {"stay": "long_sand 3"}, "mending": {"plates": ["wave", "heron"], "taken": [0], "found": ["wave", "heron", "crab_tree", "fox_boat"], "on": "crab_tree", "on_n": 2, "stop": "long_sand 3", "told": true,
 			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "vanes": {"right": [1]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]

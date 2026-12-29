@@ -133,8 +133,8 @@ func lamps() -> Array[Vector4]:
 
 ## They walk out along the planks while the page turns.
 func _go_in(shore: Shore) -> void:
-	if game.together.party:
-		game.stories.say("company", 4.0)
+	if game.together.party or not whose_is_ours():
+		game.hud.say(game.words.lodging.company, 4.0)
 		return
 	game.pastimes.named("lodging").enter(shore)
 
@@ -207,7 +207,7 @@ func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
 		var shore: Shore = game.shore
 		game.sound.play("step")
 		game.walker.go([LodgingModels.FROM] as Array[Vector2i], false, func() -> void:
-			if game.shore == shore and game.walker.tile == LodgingModels.FROM and whose_is_ours():
+			if game.shore == shore and game.walker.tile == LodgingModels.FROM:
 				_go_in(shore))
 		return true
 	if empty == null or not empty.visible or empty.along(origin, ray) >= gap:

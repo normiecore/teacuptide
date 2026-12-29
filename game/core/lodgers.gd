@@ -2,7 +2,8 @@ class_name Lodgers
 extends RefCounted
 ## Who has moved into the giant crab's old shell at Long Sand (core/moving.gd). They come one at a time, each on a day that the
 ## player lands there, and only somebody the player has met. They still go where they always went: whoever is out on a beach
-## isn't in. Kept in state.quiet.lodging as {"in": [who], "stay": the stay on which the last one came}.
+## isn't in. Kept in state.shell.old.in (core/shell.gd), so that friends
+## see it too, and in state.quiet.lodging.stay: the stay on which the last one came.
 
 const WHO := ["mapmaker", "holiday"]  ## In the order they come. Neither has a door of their own anywhere else.
 const PLACE := "long_sand"
@@ -14,8 +15,7 @@ static func of(sim: Sim) -> Dictionary:
 
 ## Whoever has moved in, whether or not they are at home now.
 static func all(sim: Sim) -> Array:
-	var some: Variant = of(sim).get("in", [])
-	return WHO.filter(func(who: String) -> bool: return some is Array and who in some) if Shell.is_second(sim.state) else []
+	return Shell.old(sim.state)["in"] if Shell.is_second(sim.state) else []
 
 
 ## Whoever is there to be talked to.
@@ -35,6 +35,8 @@ static func look_out(sim: Sim) -> String:
 		return ""
 	for who: String in WHO:
 		if who not in all(sim) and Folk.is_known(sim, who):
-			of(sim)["in"] = all(sim) + [who]
+			var old := Shell.old(sim.state)
+			old["in"].append(who)
+			sim.state.shell.old = old
 			return who
 	return ""
