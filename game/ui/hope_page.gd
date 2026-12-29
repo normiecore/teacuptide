@@ -152,7 +152,10 @@ func _heading(_here_now_: String) -> void:
 	title.add_theme_font_size_override("font_size", mini(Paper.pt(25), 28))  # Beside the two sides, on one line.
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(title)
+	if play.game.travel.can_map():
+		row.add_child(_place_button(title))
+	else:
+		row.add_child(title)
 	var both := PanelContainer.new()
 	var round := Paper.box(Color(Tray.WELL, 0.9), 24, 1, 3)
 	round.border_color = Color(CREAM, 0.4)
@@ -171,7 +174,9 @@ func _heading(_here_now_: String) -> void:
 		_pill(b, t[0] == side)
 		b.set_meta("side", t[0])
 		pair.add_child(b)
-	row.add_child(both)
+	var under: bool = Paper.text > 1.1 and play.game.travel.can_map()  # Large words, with the map before them, need the whole line.
+	if not under:
+		row.add_child(both)
 	if not _low:  # Settings is where it always is.
 		var cog := _answer("", func() -> void:
 			play.close_book()
@@ -186,6 +191,31 @@ func _heading(_here_now_: String) -> void:
 				cog.draw_texture_rect(picture, Rect2(cog.size * 0.5 - Vector2.ONE * 21.0, Vector2.ONE * 42.0), false))
 		row.add_child(cog)
 	_column.add_child(row)
+	if under:
+		both.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_column.add_child(both)
+
+
+## The name of the place opens the map, and a small one stands before it to say so.
+func _place_button(title: Label) -> Control:
+	var both := MarginContainer.new()
+	both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := _answer("", play.game.travel.open_map)
+	b.set_meta("says", play.game.words.steps.map.open)
+	b.custom_minimum_size = Vector2(0, 48)
+	b.draw.connect(func() -> void:
+		var at := Vector2(17, b.size.y * 0.5)
+		Glyphs.put(b, "round", at, 17.0 / Tray.CLOSER)
+		Glyphs.mark(b, "map", at, 8.0, CREAM, Glyphs.GLAZE))
+	both.add_child(b)
+	var beside := MarginContainer.new()
+	beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	beside.add_theme_constant_override("margin_left", 41)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	beside.add_child(title)
+	both.add_child(beside)
+	return both
 
 
 ## Cream with dark words for what is chosen or comes next, so that it differs in more than colour from bare words.
