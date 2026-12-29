@@ -345,6 +345,14 @@ func _buttons() -> Dictionary:
 	return out
 
 
+## How many rows of buttons lie over the tray.
+func rows() -> int:
+	var at := {}
+	for box: Rect2 in _buttons().values():
+		at[box.position.y] = true
+	return at.size()
+
+
 ## The button that does what is most wanted with it.
 func act_box() -> Rect2:
 	return _buttons().get("act", Rect2())

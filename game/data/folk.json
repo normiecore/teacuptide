@@ -95,8 +95,8 @@
    "You'd get whole rows out of it, they tell me. I stuck with the chair."
   ]},
   {"id": "m_rack", "starts": "rack", "passing": true, "who": "holiday", "after": [{"part": "rack"}, {"not": [{"seen": "rack_up"}]}], "at": "long_sand", "say": [
-   "There were posts along here that caught wood off the tide. I watched them go over. It took all week.",
-   "If somebody put them up again, the wood would come in by itself. I could watch that."
+   "There was a rack along here that caught wood off the tide. I watched it go over. It took all week.",
+   "If somebody put it up again, the wood would come in by itself. I could watch that."
   ]},
   {"id": "m_page_four", "who": "holiday", "after": [{"told": "r_dace"}, {"told": "r_maud"}, {"heard": "norris:told"}], "say": [
    "I heard about that Norris. It must have been a weight, and everybody being so nice about it.",

@@ -205,3 +205,54 @@ func case_a_plant_that_opens_something_is_asked_for() -> void:
 	check(_asked_to_plant() == "pigface", "the first few kinds open something: \"%s\"" % _asked_to_plant())
 	sim.state.steps_seen.erase("planted")
 	check(_asked_to_plant() == "pigface", "and the very first is always shown")
+
+
+## One row of buttons over the tray, whatever is chosen, and what is seldom wanted works from the card.
+func case_what_is_seldom_wanted_lies_behind_details() -> void:
+	await _home({"driftwood": 60, "stone": 60, "fibre": 60, "planks": 20}, {}, ["fire_ring", "table"])
+	sim.state.bag.gifts = {"taro": 9, "sea_spinach": 9}
+	sim.state.bag.stored_items = [{"id": "bench", "from_place": "long_sand", "skin": null}, {"id": "clay_jug", "from_place": "long_sand", "skin": null}]
+	Patterns.learn(sim, "keepsake_shelf", main.clock.now())
+	var cloth: Cloth = main.hud.cloth
+	var was := Paper.text
+	for how: String in ["", "making", "large", "large making"]:
+		var mode := how.trim_prefix("large").strip_edges()
+		if how.begins_with("large"):
+			Paper.text = Paper.SIZES.max()
+		main.satchel.open(mode, "keepsake_shelf" if mode == "making" else "")
+		await wait(0.6)
+		for page: int in maxi(1, cloth.pages.size() if mode == "making" else 1):
+			if mode == "making":
+				main.satchel.pocket = cloth.pages[page].id
+				main.satchel.fill()
+			for i in cloth.things.size():
+				main.satchel._choose(cloth.things[i], i)
+				check(cloth.rows() <= 1, "%s has one row of buttons%s: %s %s" % [cloth.things[i].id, " with large words" if Paper.text > was else "", cloth.act, cloth.more])
+		cloth.open = false
+		await wait(0.4)
+	Paper.text = was
+	main.satchel.open("", "gift:taro")
+	await wait(0.8)
+	var at := _thing("taro")
+	main.satchel._choose(cloth.things[at], at)
+	check(main.satchel.tucked.has("table") and not cloth.more.has("table"), "setting it out lies on its card: %s" % main.satchel.tucked)
+	await wait(0.4)
+	await _touch_more("details")
+	await picture("details_ways")
+	check(main.words.satchel.table in _buttons_say(), "as a button: %s" % [_buttons_say()])
+	await press(main.words.satchel.table)
+	await until(func() -> bool: return int(sim.state.bag.gifts.taro) == 8, "and it is set on the table", 20.0)
+	check(not main.hud.is_open(), "with nothing left open")
+
+
+func _buttons_say() -> Array:
+	return main.hud._sheet.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text) if main.hud._sheet else []
+
+
+## A long line leaves its last sentences to the card.
+func case_two_lines_are_enough_over_the_tray() -> void:
+	await _home({"bark": 6})
+	main.hud.say("One short line. Another sentence that is a good deal longer than the first one was. And a third one, which would have made it three lines or more.")
+	main.hud.shorten(2)
+	await wait(0.1)
+	check(main.hud._said.get_line_count() <= 2 and main.hud._said.text.begins_with("One short line.") and main.hud._said.text.ends_with("."), "whole sentences stay: " + main.hud._said.text)

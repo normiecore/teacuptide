@@ -505,6 +505,11 @@ func can_walk(tile: Vector2i) -> bool:
 	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
 
 
+## What stepping over whatever is on a tile counts as (Walker.over), or 0 in the water and where nobody may go.
+func step_over(tile: Vector2i) -> int:
+	return 12 if not _cut_off.has(tile) and tile.y >= _origin.y and not (aside and tile.x >= SIZE) and tile_height(place, tile) > 0.0 else 0
+
+
 func is_cut_off(tile: Vector2i) -> bool:
 	return _cut_off.has(tile)
 

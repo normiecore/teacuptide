@@ -153,7 +153,7 @@ func case_something_put_down_on_the_way_is_walked_round() -> void:
 	stand_on(Vector2i(1, 5))
 	await wait(1.0)
 	main.hud.show_satchel(false)
-	await tap_at(on_screen(main.home.things[9001].global_position + Vector3(0, 0.1, 0)))
+	await hold_at(on_screen(main.home.things[9001].global_position + Vector3(0, 0.1, 0)))
 	await touch_button("pick")
 	await until(main.walker.is_walking, "they set off to pick it")
 	var end: Vector2i = main.walker._path[-1]
@@ -341,3 +341,49 @@ func case_nothing_beckons_with_ideas_off() -> void:
 	main.nipper._since = 0.0
 	await wait(1.0)
 	check(main.nipper.idea.id == "sky" and main.hud.cog_wants == 0.0, "and so does the sun (%s)" % main.nipper.idea.id)
+
+
+## A seat with things on every side of it was reached through the air, from wherever the player happened to be. The stool
+## stands at the edge, as in the garden it was seen in: a feeder on one side, a boat behind, and a full bed below.
+func case_nobody_flies_to_a_seat_that_is_shut_in() -> void:
+	var s := home_with([["log_stool", [2, -5], 0], ["feeder", [1, -5], 0], ["little_boat", [1, -6], 0], ["little_boat", [3, -6], 1]])
+	for x in 6:
+		for z: int in [-4, -3]:
+			s.home.next_uid = int(s.home.next_uid) + 1
+			s.home.plants.append({"uid": int(s.home.next_uid) - 1, "id": "pigface", "tile": [x, z], "stage": 3, "from_place": "river_mouth", "planted_utc": GameClock.time() - 9e5, "stage_ready_utc": null, "gift_ready_utc": GameClock.time() + 9e5})
+	await open_home(s)
+	var stool: Dictionary = sim.state.home.items.filter(func(t: Dictionary) -> bool: return t.id == "log_stool")[0]
+	for from: Vector2i in [Vector2i(-1, -5), Vector2i(2, 4)]:
+		stand_on(from)
+		main._use(stool)
+		var walked := [main.walker.tile]
+		var quickest := 0.0
+		var highest := 0.0
+		var before: Vector3 = main.person.position
+		for i in 3000:
+			await process_frame
+			var now: Vector3 = main.person.position
+			var step := now - before
+			quickest = maxf(quickest, Vector2(step.x, step.z).length() / main.get_process_delta_time())
+			before = now
+			if main.walker.tile != walked[-1]:
+				walked.append(main.walker.tile)
+			if main.walker.is_seated() and main.walker._hop.is_empty():
+				break
+		print("from %s: %s, at most %.1f m/s" % [from, walked, quickest])
+		check(main.walker.is_seated(), "they sit down in the end, from %s" % from)
+		check(quickest < 5.0, "and get there on foot from %s: %.1f metres a second" % [from, quickest])
+		check(walked[-1] == (Vector2i(0, -5) if from.y < 0 else Vector2i(2, -4)), "past the feeder, or up from the bed below it: %s" % [walked])
+		main.walker.go([Vector2i(0, -5)] as Array[Vector2i], false)
+		await until(func() -> bool: return not main.walker.is_walking() and main.walker._hop.is_empty(), "and off it again")
+		check(main.open_at_home(main.walker.tile) and main.person.position.distance_to(main.home.tile_middle(main.walker.tile)) < 0.1, "back on open ground")
+
+
+## With large things on every side they go up to them and step over, and what they are asked to do is still done.
+func case_what_is_shut_in_by_large_things_is_stepped_over_to() -> void:
+	await open_home(home_with([["log_stool", [2, 3], 0], ["little_boat", [0, 3], 0], ["little_boat", [3, 3], 0], ["little_boat", [1, 2], 0], ["little_boat", [1, 4], 0], ["little_boat", [3, 2], 0], ["little_boat", [3, 4], 0]]))
+	stand_on(Vector2i(2, 0))
+	var done := [false]
+	main.walker.go([Vector2i(2, 3)] as Array[Vector2i], true, func() -> void: done[0] = true)
+	await until(func() -> bool: return done[0], "they get as near as they can")
+	check(main.open_at_home(main.walker.tile) and absi(main.walker.tile.y - 3) <= 3 and main.walker.tile != Vector2i(2, 3), "and stop on open ground: %s" % main.walker.tile)

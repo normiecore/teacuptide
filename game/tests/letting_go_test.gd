@@ -89,7 +89,7 @@ func by_hand() -> void:
 		var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == id)
 		main.satchel._chosen = main.satchel._key(cloth.things[i])
 		main.satchel.fill()
-		check(cloth.more.has("let_go"), "%s can go: %s" % [id, cloth.more])
+		check(cloth.more.has("let_go") or main.satchel.tucked.has("let_go"), "%s can go: %s %s" % [id, cloth.more, main.satchel.tucked])
 		main.satchel._do_more("let_go")
 		await wait(0.3)
 		check(sim.stored_count(id) == 0 and cloth.more.has("undo"), "it has gone, and Undo is there")

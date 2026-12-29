@@ -13,6 +13,10 @@ extends Node
 ## for in one place: at our server if their notes come there too (`at_ours`), otherwise in iCloud, which tells everybody else
 ## of everything. A yes to an invitation is listened for only at our server, because nobody knows yet who it will be.
 ##
+## All of that waits for `shellbound/server_notifications` in project.godot. While it is off iCloud tells everybody of everything,
+## nobody is asked anything about our server, and a bell has rung once iCloud has it. Our server only keeps a copy of what rang.
+## Switch it on only when https://friends.teacuptide.com/v1/about says "tells": true, and the public privacy page with it.
+##
 ## Which are on is in state.options.bells as {kind: true}. What I have rung is with each friend: `bells` {kind: record},
 ## `rung` the last gift, `rung_page` the last page, `rang_utc` when I last came, `says_yes` while a yes still has to go.
 
@@ -157,9 +161,14 @@ func _choose(kind: String, wants: bool) -> void:
 	game._keep_option("bells", all)
 
 
+## Whether our server could tell this phone, once the player has said yes to it.
+func _may_be_ours() -> bool:
+	return OurLink.tells() and Friends.is_served(game.sim)
+
+
 ## Whether our server tells this phone.
 func by_ours() -> bool:
-	return Friends.is_served(game.sim) and is_same(game.sim.state.friends.get("pushes"), true)
+	return _may_be_ours() and is_same(game.sim.state.friends.get("pushes"), true)
 
 
 ## [{id, to, kind, text}], all that this player should be told of by our server, or by iCloud.
@@ -305,7 +314,7 @@ func ask_first(then: Callable) -> void:
 		_choose("visit", false)  # So that it isn't asked again.
 		game.hud.close()
 		then.call()
-	var ours := Friends.is_served(game.sim)
+	var ours := _may_be_ours()
 	game.hud.open_note(Friends.say("bells_ask", {"ours": "\n\n" + Friends.say("bells_ours") if ours else ""}), [["Yes, tell me", func() -> void:
 		game.hud.close()
 		if ours:
@@ -319,7 +328,7 @@ func ask_first(then: Callable) -> void:
 ## Somebody whom iCloud tells already. Nothing of this goes to our server before they have said yes to it, also not for those
 ## who said yes to visits through it.
 func is_to_be_asked() -> bool:
-	return can() and _heard and may and Friends.is_served(game.sim) and not game.sim.state.friends.has("pushes") and KINDS.any(is_on)
+	return can() and _heard and may and _may_be_ours() and not game.sim.state.friends.has("pushes") and KINDS.any(is_on)
 
 
 func ask_move(then: Callable) -> void:
@@ -385,14 +394,14 @@ func open_page() -> void:
 	var under := [[["Back", game.together.neighbours._open_more], ["Close", hud.close]]]
 	if any and asked and not may:
 		under.push_front([["Open iPhone Settings", func() -> void: OS.shell_open("app-settings:")]])
-	if any and not (asked and not may) and Friends.is_served(game.sim) and not by_ours():
+	if any and not (asked and not may) and _may_be_ours() and not by_ours():
 		under.push_front([["Use our server", ask_move.bind(open_page)]])
 	hud.open_rows("Notifications", note, rows, under)
 	_page = hud._sheet
 
 
 func _switch(kind: String) -> void:
-	if not is_on(kind) and Friends.is_served(game.sim) and not game.sim.state.friends.has("pushes"):
+	if not is_on(kind) and _may_be_ours() and not game.sim.state.friends.has("pushes"):
 		game.hud.open_note(Friends.say("bells_ours"), [["Okay", func() -> void:
 			game.sim.state.friends.pushes = true
 			_switch(kind)], ["Not now", open_page]])

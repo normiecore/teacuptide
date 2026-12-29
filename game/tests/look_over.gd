@@ -359,14 +359,10 @@ var PAGES := {
 		main.walker.stop()
 		var flowers: FlowerBench = main.furniture.sets.craft.flowers
 		flowers.begin(int(_bench().uid), {}, true),
-	"storehouse": func() -> void:
-		var store := Carry.where(main.sim, Carry.STORE)
-		if store.is_empty():  # In place of the workbench.
-			store = _bench()
-			store.id = Carry.STORE
-			main.home.refresh()
-		main.walker.stop()
-		main.furniture.sets.yard._shelves(store, "stone"),
+	"storehouse": func() -> void: _shelves(Carry.STORE, 1),
+	"storehouse_2": func() -> void: _shelves(Carry.STORE, 2),
+	"storehouse_3": func() -> void: _shelves(Carry.STORE, 3),
+	"loose_pile": func() -> void: _shelves(Carry.PILE, 1),
 	"sew_up": func() -> void:
 		main.satchel.open("sewing")
 		main.hud.cloth.pull_up(true),
@@ -379,6 +375,18 @@ var PAGES := {
 }
 var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+## The shelves with some of everything on them, in place of the workbench.
+func _shelves(which: String, floors: int) -> void:
+	for n in Materials.ALL.size():
+		main.sim.state.bag.materials[Materials.ALL[n]] = 3 + n * 7 % 40
+	var store := _bench()
+	store.id = which
+	store.built = floors
+	main.home.refresh()
+	main.walker.stop()
+	main.furniture.sets.yard._shelves(store, "bark" if floors < 3 else "")
 
 
 ## The workbench, in place of the driftwood bench if there is none, which is as large.

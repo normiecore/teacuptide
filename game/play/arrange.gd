@@ -16,12 +16,13 @@ const STAYS_EACH := 0.35  ## so much more for each of them, because it has to be
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else,
 const ROLL := 10.0  ## and how far past its rim it may come all the same.
+const STEPPED := ["flat_stone", "steps"]  ## Laid one after another too, though they don't join up.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
-	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress"}
+	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "look": "Look inside", "closer": "Look closer"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "here": Color("4f9070"), "return": Color("4f9070"), "sow": Color("4f9070"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays if it is something new to do,
 const UNDO_FOR := 5.0  ## and if it is Undo, as beside everything else. Longer with larger words.
@@ -306,9 +307,11 @@ func _fill() -> void:
 				want.append({"kind": "flowers"})
 			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
-			if can_more(thing.id, thing):
+			# Only where many are laid beside each other. A second table comes from Make, or from holding bare ground.
+			var goes_on: bool = Groups.joins(game.content, thing.id) or thing.id in STEPPED or game.content.layer_of(thing.id) == Content.LAND
+			if goes_on and can_more(thing.id, thing):
 				want.append({"kind": "another"})
-			elif _is_made(Land.more(thing.id)):
+			elif goes_on and _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
 			if can_stow(thing) and not game.sim.is_first_visit() and not _is_new(_uid):  # Undo does that for what is new.
 				want.append({"kind": "stow"})
@@ -774,6 +777,7 @@ func held(thing: Dictionary) -> bool:
 		_sizes = false
 		_look_in = 0.0
 		game.hands.keep_warm(int(thing.uid))
+	_dropped = {}
 	_open = {"uid": int(thing.uid), "warmed": game.hands.warmed}
 	game.sim.mark_seen(HELD)
 	return true
@@ -1274,7 +1278,11 @@ func put_back() -> void:
 		was[uid] = game.home.things[uid].position
 	var done := false
 	if things.all(func(t: Dictionary) -> bool: return not t.is_empty()):
-		if _goes_alone(things):
+		if _undo[0].has("swap") and things[0].has("stage"):
+			done = Groups.plants_fit(sim, moves)
+			if done:
+				Groups.move(sim, moves)
+		elif _goes_alone(things):
 			done = sim.move_thing(things[0], moves[0].tile, moves[0].turn)
 		elif Groups.fits(sim, Groups.in_the_way(sim, things), moves):
 			Groups.move(sim, moves)
@@ -1310,6 +1318,8 @@ func _can_go_back() -> bool:
 	var things := moves.map(func(m: Dictionary) -> Dictionary: return m.thing)
 	if things.is_empty() or things.any(func(t: Dictionary) -> bool: return t.is_empty()):
 		return false
+	if _undo[0].has("swap") and things[0].has("stage"):
+		return Groups.plants_fit(game.sim, moves)
 	if not _goes_alone(things):
 		return Groups.fits(game.sim, Groups.in_the_way(game.sim, things), moves)
 	return game.sim.can_plant(moves[0].tile, int(things[0].uid), things[0].id) if things[0].has("stage") else game.sim.can_place(things[0].id, moves[0].tile, moves[0].turn, int(things[0].uid))
@@ -1621,6 +1631,7 @@ func _picture(kind: String, clear: float) -> void:
 		"clear": _sickle(clear)
 		"grow", "cut", "plant", "sow", "feed", "replant": _sprout(clear)
 		"food": _leaf_in_bowl(clear)
+		"look", "closer": _eye(clear)
 		"ground": _squares(clear)
 		"dress": _shirt(Vector2.ZERO, 1.0, clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
@@ -1666,6 +1677,19 @@ func _squares(clear: float) -> void:
 			else:
 				ring.append(ring[0])
 				_layer.draw_polyline(ring, pass_[1], 2.6, true)
+
+
+## An open eye.
+func _eye(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var lids := PackedVector2Array()
+		for way: float in [-1.0, 1.0]:
+			for i in 13:
+				var a := PI * i / 12.0
+				lids.append(Vector2(-cos(a) * 12.0 * -way, sin(a) * 7.6 * way) + pass_[0])
+		lids.append(lids[0])
+		_layer.draw_polyline(lids, pass_[1], 2.6, true)
+		_layer.draw_circle(pass_[0], 3.8, pass_[1])
 
 
 ## A leaf in a bowl, for whoever eats those.

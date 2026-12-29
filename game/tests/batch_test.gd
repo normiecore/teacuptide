@@ -54,6 +54,7 @@ func _initialize() -> void:
 	_as_seen(look)
 	_by_parts()
 	_eye_moves(look)
+	_ground_hides_nothing(look)
 	print("ok" if failures.is_empty() else "FAILED\n  " + "\n  ".join(failures))
 	quit(1 if failures else 0)
 
@@ -174,6 +175,36 @@ func _eye_moves(look: Look) -> void:
 	for i in 100:
 		home.batch._process(0.016)
 	check(_pieces(home.batch).map(func(p: MeshInstance3D) -> Mesh: return p.mesh) == made, "and nothing is made while the eye rests")
+	eye.queue_free()
+
+
+## What melts lies a little in front, and ground that did so would cover what stands on it.
+func _ground_hides_nothing(look: Look) -> void:
+	check(Melt.nearer(1.0) == Melt.DOT and Melt.nearer(16.0) * 15.0 < 0.03, "however simply things are drawn, what melts comes no more than a finger's width nearer")
+	var eye := Camera3D.new()
+	look.stage.add_child(eye)
+	eye.fov = 45.0
+	eye.position = Vector3(0, 0, 12)
+	eye.make_current()
+	var home := _home(look, _row(4))
+	var lawn := look.put_mesh(PlantModels.body("beach_glory", 2, false), home.batch.get_parent())
+	home.batch.lay("lawn", [lawn] as Array[MeshInstance3D])
+	_join(home)
+	for i in 100:
+		home.batch._process(0.016)
+		OS.delay_usec(200)
+	look.stage.mesh_lod_threshold = 6.0
+	var fronts := {}
+	for i in 300:
+		home.batch._process(0.016)
+		for at: Variant in home.batch._groups:
+			for one in home.batch._groups[at].piece.get_children():
+				if one is Melt:
+					fronts[at is String] = one._is.get_instance_shader_parameter("front")
+		OS.delay_usec(200)
+	look.stage.mesh_lod_threshold = 1.0
+	check(fronts.has(true) and fronts[true] == 0.0, "ground melts exactly where it lies: %s" % fronts)
+	check(fronts.has(false) and fronts[false] == null, "and things just in front of what takes their place")
 	eye.queue_free()
 
 

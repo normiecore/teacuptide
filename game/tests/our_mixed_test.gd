@@ -69,6 +69,7 @@ class Real extends Pretend:
 
 func _initialize() -> void:
 	Visits.switched_on = true
+	OurLink.tells_on = false
 	PretendCloud.Cloud.has_bells = true
 	root.add_child(server)
 	root.add_child(shelf)
@@ -77,7 +78,7 @@ func _initialize() -> void:
 	halves()
 	await set_up(["ann", "ben", "cat"])
 	Friends.switched_on = false
-	await play([open_up, not_before_told, knock, come_in, gifts, back, bells, moved, told_once, half_a_minute, one_place_down, stop])
+	await play([open_up, not_before_told, knock, come_in, gifts, back, switched_off, bells, moved, told_once, half_a_minute, one_place_down, stop])
 	ProjectSettings.set_setting(SETTING, "")
 	finish("Our mixed test")
 
@@ -264,6 +265,61 @@ func back() -> void:
 	await round_of("ann")
 	await round_of("cat")
 	check(phones.cat.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "parcel"), "Cat finds a present from Ann")
+
+
+## While our server sends nothing, notifications are as in the build of 29 December: iCloud tells Ann of everybody it can, she
+## is asked nothing new, and what our server says to a bell doesn't matter.
+func switched_off() -> void:
+	var hers := near("ann").bells
+	var cloud: PretendCloud.Cloud = phones.ann.apple.cloud
+	await quiet_hands("ann")
+	cloud.may = true
+	cloud.asked_may = true
+	for kind: String in Bells.KINDS:
+		hers._choose(kind, true)
+	hers.woke()
+	await round_of("ann")
+	await until(func() -> bool: return at_icloud().size() == 6, "iCloud tells of both friends: %s" % [at_icloud()], 30.0)
+	check(phones.ann.main.sim.state.friends.served and not hers.is_to_be_asked(), "she has said yes to our server, and isn't asked about this")
+	hers.open_page()
+	check(button("ann", "Use our server") == null and "server" not in read_page("ann"), "and the page doesn't speak of it: " + read_page("ann"))
+	hers._switch("gift")
+	hers._switch("gift")
+	check(hers.is_on("gift") and button("ann", "Not now") == null, "nor does turning one on")
+	phones.ann.main.hud.close()
+	await quiet_hands("ann")
+
+	var his: PretendCloud.Cloud = phones.ben.apple
+	his.may = true
+	his.asked_may = true
+	near("ben").bells._choose("visit", true)
+	near("ben").bells.woke()
+	await round_of("ben")
+	await until(func() -> bool: return his.bells.size() == 1, "Ben's older build asks iCloud too: %s" % [his.bells], 30.0)
+	server.refuse = 503
+	cloud.told.clear()
+	his.told.clear()
+	for who: Array in [["ben", "ann"], ["ann", "ben"]]:
+		pal(who[0], who[1]).erase("rang_utc")
+		pal(who[0], who[1]).erase("says_yes")
+		await near(who[0]).bells.came(pal(who[0], who[1]))
+		check(pal(who[0], who[1]).has("rang_utc"), who[0] + "'s bell has rung, though our server is away")
+	await wait(2.0)
+	server.refuse = 0
+	check(cloud.told == [["visit", "Pip has come over to your home."]], "Ann hears of Ben once: %s" % [cloud.told])
+	check(his.told.size() == 1 and his.told[0][0] == "visit", "and Ben of Ann: %s" % [his.told])
+	check(server.phones.is_empty() and server.told.is_empty() and not server.asked.any(func(a: Dictionary) -> bool: return a.path == "/v1/phone"), "and our server knows nothing of her phone")
+	var words := "\n".join(Privacy.pieces(true).map(func(p: Array) -> String: return p[0]))
+	check("the game gives Apple the words to show" in words and "Our server then hands Apple" not in words, "which is what the privacy page says")
+	OurLink.tells_on = true
+	words = "\n".join(Privacy.pieces(true).map(func(p: Array) -> String: return p[0]))
+	check("Our server then hands Apple" in words and words.count("Notifications\n") <= 1, "until it is switched on")
+	near("ben").bells._choose("visit", false)
+	near("ben").bells.tell()
+	for kind: String in Bells.KINDS:
+		hers._choose(kind, false)
+	hers.tell()
+	await until(func() -> bool: return at_icloud().is_empty(), "all off again", 20.0)
 
 
 ## A bell has rung once it has in both places. Rung again with the same number, it goes only where it hasn't been.
