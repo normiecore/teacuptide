@@ -95,6 +95,8 @@ var inside := InsideView.new(self)
 var bond := BondPlay.new(self)
 var beds := BedPlay.new(self)
 var field := FieldPlay.new(self)
+var rack := RackPlay.new(self)
+var shop := ShopPlay.new(self)
 var wild := WildPlay.new(self)
 var links := LinkPlay.new(self)
 var space := SpacePlay.new(self)
@@ -184,7 +186,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -653,6 +655,8 @@ func _process(dt: float) -> void:
 	links.step(dt)
 	beds.step(dt)
 	field.step(dt)
+	rack.step(dt)
+	shop.step(dt)
 	wild.step(dt)
 	nipper.step(dt)
 	arrivals.step(dt)

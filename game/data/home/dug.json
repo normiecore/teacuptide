@@ -1,0 +1,20 @@
+{
+"things": [
+{"id": "hoop_chair", "name": "Hoop-back chair", "short": "Hoop chair", "cost": {"driftwood": 2, "fibre": 1}, "or": {"planks": 1, "cloth": 1}, "tags": ["rest"], "from": "reward", "pocket": "indoors",
+ "about": "It seats one. Doris dug it up with the cushion still on."},
+{"id": "painted_drawers", "name": "Painted drawers", "short": "Drawers", "cost": {"driftwood": 4, "shells": 1}, "or": {"planks": 3}, "tags": [], "from": "reward", "after": [{"been": "long_sand"}], "pocket": "indoors",
+ "about": "Your clothes go in here. The middle drawer won't shut."},
+{"id": "frilled_lamp", "name": "Frilled lamp", "cost": {"driftwood": 1, "fibre": 2, "wax": 1}, "tags": ["lamp"], "from": "reward", "after": [{"been": "grass_shoulder"}], "pocket": "light",
+ "about": "It lights a corner. There was a crab asleep in the shade when Doris found it."},
+{"id": "oval_mirror", "name": "Oval mirror", "cost": {"driftwood": 2, "glass": 2}, "tags": [], "from": "reward", "after": [{"been": "washing_cove"}], "pocket": "indoors",
+ "about": "You can change your clothes in front of it. Doris had it facing the wall."},
+{"id": "button_couch", "name": "Button couch", "short": "Couch", "cost": {"driftwood": 4, "fibre": 6}, "or": {"planks": 2, "cloth": 3}, "size": [2, 1], "tags": ["rest"], "from": "reward", "pocket": "rest",
+ "about": "It seats two. Nine buttons, and Doris is still looking for the tenth."},
+{"id": "shell_wardrobe", "name": "Shell wardrobe", "short": "Wardrobe", "cost": {"driftwood": 5, "shells": 4}, "or": {"planks": 4, "shells": 4}, "tags": [], "from": "reward", "after": [{"been": "long_sand"}], "pocket": "indoors",
+ "about": "Your clothes go in here. It took Doris two days to get it down the passage."},
+{"id": "letter_desk", "name": "Letter desk", "short": "Desk", "cost": {"driftwood": 4, "stone": 1}, "or": {"planks": 3}, "tags": [], "from": "reward", "pocket": "indoors",
+ "about": "Letters from bottles go in the pigeonholes. The ink dried up before Doris found it."}
+],
+"say": {
+ "no_letters": "The pigeonholes are empty. Letters wash up in bottles on the beaches."
+}}

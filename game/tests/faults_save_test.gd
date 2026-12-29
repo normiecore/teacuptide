@@ -419,7 +419,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -508,6 +508,9 @@ func _lived_in() -> Dictionary:
 	h.crosses = {"coral_daisy": now - 30.0, "blue_glory": now + 900.0}
 	h.links = {"found": {"bees": now - 100.0}, "seed": {"id": "taro", "tile": [2, 2]}, "seed_utc": now - 50.0, "clouds": 1, "rain": false, "room": {"long_sand": 2}, "shells_utc": now - 10.0}
 	h.revive = {"dunes": {"step": 1, "since_utc": now - 100.0, "planted": {"plot_1": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0}, "plot_2": {"id": "sea_daisy", "t": now - 100.0}}}}
+	h.rack = {"up": true, "wide": true, "wood": 3.4, "t": now - 500.0, "uid": 1}
+	h.shop = {"stand": ["hoop_chair", "", "button_couch"], "left": 1, "back": false, "had": {"painted_drawers": 2, "stone": 1}, "walls": [["shells", 7], ["reeds", 3]]}
+	h.deck = {"given": {"driftwood": 8, "fibre": 2}}
 	h.fields = {"plough": true, "at": {"long_sand": {"rows": 2, "weed_utc": now + 500.0, "beds": {"0_0": {"id": "pigface", "t": now - 90000.0, "from": "long_sand", "cared": 1, "gift_utc": now + 50.0, "rich": true}, "1_3": {"id": "taro", "t": now - 100.0}}},
 		"grass_shoulder": {"rows": 12, "wind_utc": now - 50.0, "beds": {"0_2": {"id": "banksia", "t": now - 100.0, "from": "grass_shoulder", "blown": true}, "6_13": {"id": "silver_grass", "t": now - 90000.0, "from": "grass_shoulder", "gift_utc": now + 50.0}, "11_11": {"id": "taro", "t": now - 100.0}}}}}
 	h.swamp = {"look": 1, "visits": 2, "last_utc": now - 400.0, "been": false}

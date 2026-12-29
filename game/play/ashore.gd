@@ -146,6 +146,8 @@ func _finish(shore: Shore) -> void:
 	shore.show_revive(game.sim, game.clock.now())
 	game.wild.show_fruit(shore)  # Trees that have only just come up bear, too.
 	game.field.lay_out(shore)
+	game.rack.lay_out(shore)
+	game.shop.lay_out(shore)
 	if land().is_far:  # What has just been put there is as far off as the rest, and throws no shadow that anyone sees.
 		shore.set_far(true)
 
@@ -878,6 +880,8 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	add.call(game.new_shell.gap(at), reach, game.new_shell.tap_queue)
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
 	add.call(game.field.gap(at), INF, game.field.tap.bind(at))
+	add.call(game.rack.gap(at), INF, game.rack.tap.bind(at))
+	add.call(game.shop.gap(at), INF, game.shop.tap.bind(at))
 	add.call(game.wild.gap(at), INF, game.wild.tap.bind(at))
 	add.call(game.pastimes.gap_ashore(at), reach * 1.3, game.pastimes.tap_ashore.bind(at, origin, ray))
 	if game.sim.walked_in == "":  # The ice is a long way off from further in.

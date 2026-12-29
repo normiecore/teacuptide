@@ -9,10 +9,10 @@ extends Pastime
 ## `secret` never show a ring. Something stands near them that looks that way. `with` is "far" for what only the longer rod
 ## reaches, or "net" for a rock pool, whose water is at `up`.
 const SPOTS := {
-	"long_sand": [{"from": [15, 13], "at": [8.3, 8.7]}, {"from": [18, 13], "at": [11.4, 8.7]}, {"from": [22, 13], "at": [14.4, 8.4]}, {"from": [25, 14], "at": [18.2, 9.8]},
+	"long_sand": [{"from": [14, 13], "at": [8.3, 8.7]}, {"from": [18, 13], "at": [11.4, 8.7]}, {"from": [20, 13], "at": [14.4, 8.4]}, {"from": [25, 14], "at": [18.2, 9.8]},
 		{"from": [18, 13], "at": [12.4, 12.6], "with": "far"}, {"from": [9, 15], "at": [0.6, 14.6], "with": "far"}, {"from": [27, 14], "at": [21.8, 9.6], "secret": "boat"},
 		{"from": [12, 13], "at": [6.45, 7.35], "with": "net", "up": 0.29}, {"from": [2, 13], "at": [-6.5, 6.9], "with": "net", "up": 0.33}, {"from": [6, 14], "at": [-3.6, 7.75], "with": "net", "up": 0.19},
-		{"from": [27, 11], "at": [20.2, 5.3], "with": "net", "up": 0.21}, {"from": [19, 11], "at": [11.6, 5.2], "with": "net", "up": 0.17}],
+		{"from": [21, 11], "at": [14.2, 5.3], "with": "net", "up": 0.21}, {"from": [19, 11], "at": [11.6, 5.2], "with": "net", "up": 0.17}],
 	"river_mouth": [{"from": [11, 10], "at": [1.0, 1.5]}, {"from": [3, 14], "at": [-5.0, 9.3]}, {"from": [13, 11], "at": [3.1, 3.6]}, {"from": [1, 14], "at": [-7.4, 9.5]},
 		{"from": [6, 12], "at": [-0.6, 5.35], "secret": "walkway"}],
 	"washing_cove": [{"from": [7, 14], "at": [-2.7, 10.0]}, {"from": [8, 15], "at": [3.0, 10.0]}, {"from": [7, 15], "at": [-0.4, 11.2]}, {"from": [3, 12], "at": [-4.6, 8.3]},

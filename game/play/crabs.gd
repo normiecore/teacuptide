@@ -171,7 +171,7 @@ func _way_ashore(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[V
 func _show_home() -> void:
 	at_home.flower = _flower()
 	var away := _walking_with()
-	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away) + game.together.visiting_crabs(), Vector2i(3, 4))
+	at_home.show_these(rules.out().filter(func(c: Dictionary) -> bool: return int(c.uid) != away and int(c.uid) not in game.rack.away()) + game.together.visiting_crabs(), Vector2i(3, 4))
 
 
 ## What one of ours has on. A friend's phone says what theirs wears.
@@ -633,7 +633,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 		return
 	if helping.touch(p):
 		return
-	var group: SmallCrabs = game.housemates.crabs if game.rooms.on() else (ashore if game.shore else at_home)
+	var group: SmallCrabs = game.housemates.crabs if game.rooms.on() else game.rack.crab if int(c.uid) in game.rack.away() else (ashore if game.shore else at_home)
 	var first: bool = c.get("extra_day", "") != Crabs.day_of(game.clock.now())
 	rules.be_kind(c, game.clock.now())
 	if group == at_home:
