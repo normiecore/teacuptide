@@ -267,6 +267,15 @@ func away() -> Array:
 	return crab.pals.map(func(p: SmallCrabs.Pal) -> int: return int(p.c.uid)) if is_instance_valid(crab) else []
 
 
+## It is still seen there once the player is home again, and keeps where it is.
+func _open(tile: Vector2i) -> bool:
+	return game.crabs._on_beach == null or game.crabs._open_ashore(tile)
+
+
+func _way(from: Vector2i, ends: Dictionary, avoid: Dictionary) -> Array[Vector2i]:
+	return game.crabs._way_ashore(from, ends, avoid) if game.shore else [] as Array[Vector2i]
+
+
 func _show_crab() -> void:
 	var c := _who()
 	var was: Array = away()
@@ -278,7 +287,7 @@ func _show_crab() -> void:
 		if not is_instance_valid(crab):
 			crab = SmallCrabs.new()
 			_view._shore.add_child(crab)
-			crab.build(game.look, game.crabs.rules, _view._shore.at, game.crabs._open_ashore, game.crabs._way_ashore)
+			crab.build(game.look, game.crabs.rules, _view._shore.at, _open, _way)
 			crab.clothes = game.crabs.worn_by
 		if was != [int(c.uid)]:
 			for p in crab.pals.duplicate():

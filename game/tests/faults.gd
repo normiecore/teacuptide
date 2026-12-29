@@ -97,7 +97,7 @@ func odd() -> PackedStringArray:
 			filled[line] = item.id
 			continue
 		if ground == Content.WALL:
-			var place := [Sim.tile_of(item), int(item.turn)]
+			var place := [Sim.tile_of(item), int(item.turn), "wall"]  # Not to be taken for one of the layers.
 			if filled.has(place) or Hanging.wall_at(sim, place[0], place[1]) != Hanging.wants(item.id):
 				out.append("the %s at %s hangs on another, or on nothing" % [item.id, item.tile])
 			filled[place] = item.id
