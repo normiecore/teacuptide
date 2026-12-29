@@ -45,8 +45,9 @@ var tea: TeaTogether  ## Tea at the host's table.
 var shore_folk: ShoreFolk  ## Who is ashore at the host's, for guests down there.
 var lent: Lent  ## The host's wheel and workbench in a guest's hands.
 var rods: Rods  ## Who else is fishing.
+var alongside: Alongside  ## Who else is at one of the small quiet things.
 var start: SharedStart  ## Beginning something together, wherever it is.
-var parts: Array[VisitPart] = []  ## The fourteen above. A touch goes to the first that wants it.
+var parts: Array[VisitPart] = []  ## The fifteen above. A touch goes to the first that wants it.
 var site := {}  ## What is being built, or {}. See Friends.new_site.
 var _site_node: BuildingSite
 var _button := Control.new()
@@ -123,7 +124,8 @@ func build() -> void:
 	start = SharedStart.new(self)
 	lent = Lent.new(self)
 	rods = Rods.new(self)
-	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk, lent, rods]
+	alongside = Alongside.new(self)
+	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk, lent, rods, alongside]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -943,6 +945,7 @@ func _tell_all_to(id: String) -> void:
 	_tell_place(id)  # First, because the rest is about that place.
 	party.tell("stance", _stance(), id)
 	_tell_hands([id])
+	alongside.tell_to(id)
 	if hosting():
 		_tell_clock()
 		_tell_rooms(id)

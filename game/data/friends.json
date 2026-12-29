@@ -561,6 +561,18 @@
   "begun": "They've started. You can join in next time.",
   "full": "It's full this time."
  },
+ "alongside": {
+  "stones": "Skim stones too",
+  "sand": "Draw in the sand too",
+  "stars": "Join up the stars too",
+  "cup": "Sit by the cup too",
+  "cup_full": "There's no room to sit by the cup just now.",
+  "cup_rod": "{host} has taken the rod. The cup hangs from it.",
+  "sand_full": "There's no room beside the sand just now.",
+  "sand_theirs": "{host} drew some of this. It can be washed away when {host} is here too.",
+  "twig": "Put a twig on",
+  "stars_theirs": "That thread was up before you came. Only {host} can take it down."
+ },
  "showing": {
   "ask": "Touch the thing you mean.",
   "go": "Go and see",
