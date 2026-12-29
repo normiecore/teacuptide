@@ -1,12 +1,13 @@
 class_name CrabHelp
 extends RefCounted
 ## What the small crabs who live here do about the place, and how each gets better at it: watering, and bringing something
-## home. How it looks is in play/crab_helping.gd. What a kind likes to do (`helps`) and how it learns (`learns`) is in
-## data/crabs.json: a bold one tries at once, a shy one watches the player first, one that likes company watches another
-## crab, and the rest just begin. What counts is what was done together, never days, and nothing here ever goes down.
+## home. A third job, minding the wood rack at Long Sand ("mind" in its skill), is in core/rack.gd. How it looks is in
+## play/crab_helping.gd. What a kind likes to do (`helps`) and how it learns (`learns`) is in data/crabs.json: a bold one
+## tries at once, a shy one watches the player first, one that likes company watches another crab, and the rest just begin.
+## What counts is what was done together, never days, and nothing here ever goes down.
 ##
-## Saved on each crab as `skill`, {job: times, "seen": times}, only once there is some, and as `rests_from_jobs` when the player asked it
-## to stop. When somebody last did a job here is `watered_utc` and `brought_utc` in state.crabs.
+## Saved on each crab as `skill`, {job: times, "seen": times}, only once there is some, and as `rests_from_jobs` when the
+## player asked it to stop. When somebody last did a job here is `watered_utc` and `brought_utc` in state.crabs.
 
 const JOBS := ["water", "bring"]
 const TIMES := ["watered_utc", "brought_utc"]
@@ -33,7 +34,7 @@ static func times(c: Dictionary, what: String) -> int:
 	return maxi(0, int(skill[what])) if skill is Dictionary and Mend.is_number(skill.get(what)) else 0
 
 
-static func _more(sim: Sim, c: Dictionary, what: String, by := 1) -> void:
+static func more(sim: Sim, c: Dictionary, what: String, by := 1) -> void:
 	if not c.get("skill") is Dictionary:
 		c.skill = {}
 	c.skill[what] = mini(times(c, what) + by, 999)
@@ -97,8 +98,8 @@ static func thirsty(sim: Sim, from: Vector2i, n: int, but := {}) -> Array:
 static func did_water(sim: Sim, c: Dictionary, now: float, praised := false) -> int:
 	var was := level(c, "water")
 	if times(c, "water") == 0 and WATCHES.has(learns(sim, c)):  # It knows how it goes from looking on.
-		_more(sim, c, "water", WATER[0] - 1)
-	_more(sim, c, "water", (2 if learns(sim, c) == "bold" else 1) + int(praised))
+		more(sim, c, "water", WATER[0] - 1)
+	more(sim, c, "water", (2 if learns(sim, c) == "bold" else 1) + int(praised))
 	sim.crabs.data.watered_utc = now
 	return level(c, "water") if level(c, "water") > was else 0
 
@@ -106,9 +107,9 @@ static func did_water(sim: Sim, c: Dictionary, now: float, praised := false) -> 
 ## It has looked on while somebody watered: the player, or with `crab` one of the others.
 static func looked_on(sim: Sim, c: Dictionary, crab := false) -> void:
 	if times(c, "water") == 0:
-		_more(sim, c, "seen")
+		more(sim, c, "seen")
 	elif crab:
-		_more(sim, c, "water")
+		more(sim, c, "water")
 
 
 ## Whether it learns by looking on just now, and from whom: "you", "crab", or "" for not at all.
@@ -126,6 +127,9 @@ static func looks_on(sim: Sim, c: Dictionary) -> String:
 ## What it would bring next, {what, n}, or {} when nothing is needed. Something small from the shore it came from at first,
 ## which the player has found before, and later the wood or stone there is less of.
 static func load_of(sim: Sim, c: Dictionary) -> Dictionary:
+	var full := Rack.to_carry(sim)
+	if not full.is_empty() and int(Rack.minder(sim).uid) == int(c.uid):
+		return full
 	if not would(sim, c, "bring"):
 		return {}
 	var have := func(what: String) -> int: return int(sim.state.bag.materials.get(what, 0))
@@ -140,11 +144,15 @@ static func load_of(sim: Sim, c: Dictionary) -> Dictionary:
 
 ## The player has it now. Returns the level it has just reached, or 0.
 static func did_bring(sim: Sim, c: Dictionary, load_: Dictionary, now: float, praised := false) -> int:
+	if load_.has("rack"):
+		Rack.carried(sim, int(load_.n))
+		sim.crabs.data.brought_utc = now
+		return 0
 	var was := level(c, "bring")
 	sim.state.bag.materials[load_.what] = int(sim.state.bag.materials.get(load_.what, 0)) + int(load_.n)
 	if not sim.state.bag.material_sources.has(load_.what):
 		sim.state.bag.material_sources[load_.what] = sim.state.crab.place
-	_more(sim, c, "bring", 1 + int(praised))
+	more(sim, c, "bring", 1 + int(praised))
 	sim.crabs.data.brought_utc = now
 	return level(c, "bring") if level(c, "bring") > was else 0
 

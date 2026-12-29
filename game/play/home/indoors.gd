@@ -12,10 +12,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"armchair":
 			sit(thing)
 		"floor_lamp":
-			game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
-			game.buzz(0.15)
-			game.home.refresh()
-			used(thing)
+			switch_lamp(thing)
 		"stove":
 			used(thing)
 			game.cooking.touch_fire(thing)
@@ -28,6 +25,13 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		_:
 			return false
 	return true
+
+
+func switch_lamp(thing: Dictionary) -> void:
+	game.sound.effect("lamp_on" if game.sim.switch(thing) else "lamp_off", 1.0, 0.9)
+	game.buzz(0.15)
+	game.home.refresh()
+	used(thing)
 
 
 ## The same clothes as in the sewing basket.
@@ -56,8 +60,8 @@ func _before(thing: Dictionary, then: Callable) -> void:
 		then.call())
 
 
-## One of the letters and tales found so far, a different one each time, the latest first.
-func _read() -> void:
+## The letters and tales found so far, the latest letter first.
+func tales() -> Array:
 	var all := []
 	var letters: Array = game.words.tides.letters
 	for i in range(mini(int(Tides.of(game.sim).letters), letters.size()) - 1, -1, -1):
@@ -65,6 +69,12 @@ func _read() -> void:
 	for id: String in game.sim.state.secrets:
 		if game.words.secrets.has(id):
 			all.append(game.words.secrets[id])
+	return all
+
+
+## One of them, a different one each time.
+func _read() -> void:
+	var all := tales()
 	game.sound.effect("page", 1.0, 0.8)
 	if all.is_empty():
 		say("no_tales")
