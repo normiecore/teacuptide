@@ -1,8 +1,8 @@
 class_name WildFruit
 extends RefCounted
-## Fruit from the big trees that grow ashore by themselves: coconuts off the palms, and pandanus. Each tree has one to pick
+## Fruit from the big trees that grow ashore by themselves: coconuts off the palms, pandanus, and quinces in the orchard. Each tree has one to pick
 ## at a time, and another a good while later. The tree shows which it is (Shore.show_fruit), and nobody is ever told to go.
-## It gives the fruit and no seed. A seed is found on the beaches, and one at home bears for good.
+## It gives the fruit and no seed. A seed is found on the beaches, or a cutting taken where Cuttings.AT has one, and one at home bears for good.
 ## Kept in state.wild_fruit as {place: {tree: {"back_utc": when there is another}}}. Whatever isn't in there has some, so
 ## older homes need nothing.
 
@@ -12,6 +12,8 @@ const TREES := {
 	"long_sand": {"tree_14_11": "coconut", "tree_15_9": "coconut", "tree_2_10": "coconut", "tree_0_8": "coconut", "tree_1_4": "coconut", "tree_14_5": "coconut", "tree_13_3": "coconut", "tree_1_0": "pandanus",
 		"tree_18_6": "coconut", "tree_20_3": "coconut", "tree_29_4": "coconut", "tree_30_3": "coconut", "tree_17_2": "pandanus", "tree_25_2": "pandanus"},
 	"dunes": {"tree_13_8": "pandanus"},
+	"hill_terraces": {"tree_2_12": "quince", "tree_13_12": "quince", "tree_8_12": "quince", "tree_5_9": "quince", "tree_11_9": "quince", "tree_2_6": "quince", "tree_8_6": "quince", "tree_14_6": "quince",
+		"tree_5_3": "quince", "tree_11_3": "quince", "tree_1_0": "quince", "tree_13_0": "quince"},
 }
 const BACK := 20.0 * 3600.0
 

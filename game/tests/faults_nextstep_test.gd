@@ -31,6 +31,18 @@ func satchel() -> void:
 	await until(func() -> bool: return cloth().open and cloth().out > 0.95, "it opens", 5.0)
 
 
+## The finger rests before it lets go, so that nothing is thrown. Godot times a throw by the real clock, and on a slow computer
+## the same drag was one.
+func drag(from: Vector2, to: Vector2) -> void:
+	touch(from, true)
+	for i in 6:
+		await process_frame
+		slide_to(from.lerp(to, (i + 1) / 6.0), from.lerp(to, i / 6.0))
+	await wait(0.2)
+	touch(to, false)
+	await process_frame
+
+
 func choose(kind: String, id: String) -> void:
 	var at := cloth().things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == id)
 	check(at >= 0, "%s %s lies in it" % [kind, id])

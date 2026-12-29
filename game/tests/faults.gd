@@ -97,7 +97,7 @@ func odd() -> PackedStringArray:
 			filled[line] = item.id
 			continue
 		if ground == Content.WALL:
-			var place := [Sim.tile_of(item), int(item.turn)]
+			var place := [Sim.tile_of(item), int(item.turn), "wall"]  # Not to be taken for one of the layers.
 			if filled.has(place) or Hanging.wall_at(sim, place[0], place[1]) != Hanging.wants(item.id):
 				out.append("the %s at %s hangs on another, or on nothing" % [item.id, item.tile])
 			filled[place] = item.id
@@ -214,7 +214,7 @@ func everything_open(place: String) -> void:
 		for b in Fields.ploughed(sim, each):
 			sim.state.fields.at[each].beds[b] = {"id": {"long_sand": "sea_daisy", "dunes": "taro"}.get(each, "banksia"), "t": then, "from": each, "cared": 2, "gift_utc": main.clock.now() - 60.0}
 	sim.state.fields.plough = true
-	for what: String in OPENED + Guide.OTHERS:
+	for what: String in OPENED + Guide.OTHERS + [Hill.TAKEN]:
 		sim.mark_seen(what)
 	sim.state.crab.merge({"place": place, "next_place": main.content.neighbours(place)[0], "state": "resting", "leaves_utc": main.clock.now() + 48.0 * 3600.0}, true)
 	await close_and_open(24.0)

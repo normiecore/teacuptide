@@ -27,8 +27,9 @@ func leaf(id: String, dry := false) -> Dictionary:
 
 
 func in_the_pot() -> void:
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for id: String in Tea._data.in:
-		check(main.content.plants.has(id), "%s is a plant" % id)
+		check(all.plants.has(id), "%s is a plant" % id)
 	for one: Dictionary in Tea._data.named:
 		check(one.in.all(Tea.can_go_in), "%s can be made" % one.name)
 	check(not Tea.can_go_in("moonflower") and not Tea.can_go_in("beach_glory"), "nothing that isn't safe to drink")

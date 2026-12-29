@@ -12,42 +12,25 @@ page is not about it.
 
 ## Next build
 
-- There is a camera in the satchel now, and every picture you take is kept. Once you've had it out, it is there while you fish, bathe or watch the clouds, too.
-- Every friend in a picture gets a copy, on a page of its own.
-- With copies in iCloud on, a new phone can draw your newest pictures again.
-- There's a map of the island now, once you've found three places. To open it, touch the place name at the top of the quest list. Touch a place on it to go there. When friends are over, it shows where each of them is.
-- Your quests have a list of their own: touch the line that says what is next. It can open from the top or the bottom, and the choice is in Settings.
-- All over the island and at home, quests say what the trouble is and leave the rest to you. Touch for a hint, and again if you'd rather be told.
-- Up close, you see your work from where you stand, with nothing in the way: the workbench, the wheel, the loom, shelves and tables.
-- Inside your house you are really inside now: close behind you, under the roof you built. Touch the stairs to go up. Pinch, or move some furniture, to see the whole room.
-- More ground opens by going to new beaches, and you pick which side grows. Build has it under Ground.
-- Garden beds in five shapes, with two plants to a square.
-- You can paint the crab's shell once your garden has three pieces of ground. It's in Build, under Ground.
-- Once you know the island well, keep an eye on the water off Long Sand.
-- Small crabs that know you help with watering and fetching, and get better with practice.
-- The old posts on Long Sand can be a wood rack again. Mr Dace wants somewhere dry for his chair.
-- Doris has opened a shop. Bring her shells, reeds, or anything else you have too much of.
-- With a friend, look out for a radio from the sea. With it you can write to each other from your own homes, or leave a line for later.
-- With their nook in the garden, the small crabs stay round it, and out from under your feet.
-- Speech bubbles hold still.
-- The satchel shows how much room is left. What you don't want can go: pots back to clay, the rest to a neighbour.
-- Touch the storehouse to see it up close, then anything on its shelves to see what it's for.
-- The workbench is sorted into kinds. Arranging flowers has a button of its own, and stems can be cut short and bent from the start.
-- Broken plates are mended at the workbench. The mending tray holds the mended ones.
-- Inside a house, Make shows what suits a room, pots for plants too. The rest is under Outside, at the end of the row.
-- Touch Details in the satchel to see what a thing takes, what it's good for and where to find it.
-- Tools you can't make yet show under Make, with what comes first.
-- Touch "Make" something at the top and the bench opens with it ready. Nipper only asks you to plant what somebody is waiting for.
-- Broken plates lie out on the island now. Mended ones can stand on shelves and tables.
-- Test this phone sends your report to us in one touch.
-- Lots of small things that got in the way have been put right, many of them from your notes. Giving something asks who it is for, and laid grass matches the rest.
-- Planting is quicker: the seeds stay out until you are done. Buttons and trays get out of your way sooner.
-- The saw, the kiln and the rope walk say how much goes in at once.
-- Seeds come in packets now, planks bring themselves over, and "Where to?" knows more places you have been.
-- On one beach, you can now ask to go to another. You walk back to the crab, and it sets off once you say yes.
-- People have more to say in a day. Lie down to sleep until morning.
-- At home, hold a finger on bare ground to plant, place or make something right there. A crab you touch can be fed and dressed from where it stands.
-- Undo is one button with one name, and buttons come and go more gently.
+New
+- There is a camera, and every picture you take is kept.
+- A map of the island and a list of your quests. Touch the line at the top to open the list.
+- More of the island lies inland, and more people live on it.
+- More ground for your garden, beds in five shapes, and paint for the crab's shell.
+- Inside your house, you're now under the roof you built.
+- Small crabs who know you help with watering and fetching.
+- There's a shop to find, and something new at the Green Pool.
+- Once you've added a friend, look out for a radio. It lets you write to each other from your own homes.
+- Visits with friends have moved from Apple's Game Center to a new server of ours, so that friends with Android phones can join in later. Your friends stay as they are. To be together while you're both playing, you both need this version, and to touch Okay on the page about it.
+
+Changed
+- Before you write to friends, there's a short page of rules to agree to.
+- At home, hold a finger on bare ground to plant, place or make something right there.
+- Most of the story goes on as soon as you've done what's needed. Lie down to sleep until morning.
+- Many small faults are put right, a lot of them from your notes.
+
+Please try
+- With a full home, go to Long Sand and Washing Cove. Tell us if your phone gets hot or the picture stutters there.
 
 ## 20261227.1215
 

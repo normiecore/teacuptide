@@ -264,7 +264,7 @@ func test_people_and_choices() -> void:
 		var them: Dictionary = read("folk").people.get(id, {})
 		check(not them.is_empty(), "%s has something to say" % id)
 		if them.get("at", "") != "":
-			check(Shore.SPOTS[them.at].has(id) or Shore.SPOTS.get(Shore.OUTER.get(them.at, ""), {}).has(id), "%s stands somewhere" % id)
+			check(Shore.SPOTS[them.at].has(id) or Shore.SPOTS.get(Shore.OUTER.get(them.at, ""), {}).has(id) or them.at == "hill_town", "%s stands somewhere" % id)  # In the town they stand by a house: world/hill.gd, and hill_test.gd walks up to them.
 		check(id in FolkModels.ALL, "%s has a face" % id)
 	for id: String in content.choices:
 		var choice: Dictionary = content.choices[id]
@@ -383,8 +383,9 @@ func test_cards() -> void:
 		check(NameCard.SKIN.has(id) and Animal.exists(NameCard.SKIN[id]) or id == "crablets", "%s has a picture for its card" % id)
 		for want: Dictionary in content.creatures[id].needs:
 			check(want.has("plant") or words.cards.wants.has(want.tag), "there are words for the %s that %s wants" % [want.get("tag"), id])
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for id: String in words.cards.hints:
-		check(content.plants.has(id), "the hint for %s belongs to nothing" % id)
+		check(all.plants.has(id), "the hint for %s belongs to nothing" % id)
 	for id: String in words.cards.animals:
 		check(content.creatures.has(id), "the card of %s belongs to nothing" % id)
 
@@ -394,7 +395,7 @@ func test_cards() -> void:
 
 ## Words and shapes that belong to nothing any more.
 func test_nothing_left_over() -> void:
-	var groups := {"plants": content.plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": Content.new("res://data/content.json", "release").places}
+	var groups := {"plants": Content.new("res://data/content.json", "release").plants, "objects": content.objects, "creatures_home": content.creatures, "choices": content.choices, "secrets": content.secrets, "arrive": Content.new("res://data/content.json", "release").places}
 	for group: String in groups:
 		for id: String in words[group]:
 			check(groups[group].has(id), "the words %s.%s belong to nothing" % [group, id])
@@ -413,6 +414,28 @@ func test_every_line_reads_well() -> void:
 	_walk(words, "words")
 	for file: String in TALKING + ["food", "crabs", "tides", "clothes", "friends"]:
 		_walk(read(file), file)
+
+
+## What an Android phone says of its Google backup, in place of iCloud: the same gaps in the same order, and no iCloud left.
+func test_android_speaks_of_its_own_backup() -> void:
+	var here: Dictionary = read("words")
+	var there: Dictionary = here.duplicate(true)
+	HomeCopies.say_instead(there, here.android)
+	var gap := RegEx.create_from_string("%[a-z]")
+	var gaps := func(line: String) -> Array: return gap.search_all(line).map(func(hit: RegExMatch) -> String: return hit.get_string())
+	var lines := func(words: Dictionary) -> Dictionary:
+		var out: Dictionary = words.backup.duplicate()
+		out.erase("short")
+		out.merge(words.backup.short.duplicate())
+		out.home_copies = words.nipper.home_copies
+		return out
+	var was: Dictionary = lines.call(here)
+	var now: Dictionary = lines.call(there)
+	check(now.keys().filter(func(key: String) -> bool: return not was.has(key)) == ["keeps"], "one line only an Android phone says: that Google does the saving")
+	for key: String in was:
+		check(gaps.call(was[key]) == gaps.call(now[key]), "%s has the same gaps on both: %s" % [key, now[key]])
+		check("iCloud" not in now[key] and "Apple" not in now[key], "%s doesn't speak of iCloud on an Android phone: %s" % [key, now[key]])
+	check(there.nipper.home_copies.contains(there.backup.to_cloud), "and Nipper names the button as it is")
 
 
 ## No line says what could be said of anything: see WORN in tests/sentences.gd. Those in tests/worn_lines.json were here before

@@ -46,6 +46,23 @@ static func life(s: Shore, sim: Sim) -> void:
 			RackView.sit(p, s.at(at[0]))
 	if s.place == "washing_cove":
 		_windows(s, sim)
+		if sim.content.places.has(Folk.TOWN):
+			_town(s, sim)
+
+
+## Those in the town up the hill belong to the landing too, as everybody does, and are drawn once the player is near.
+static func _town(s: Shore, sim: Sim) -> void:
+	for who: String in Folk.guests_at(sim, Folk.TOWN):
+		if s.people.has(who):
+			continue
+		var at := Hill.stand(sim, who, float(sim.state.last_seen_utc))
+		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)
+		s.add_child(p)
+		s.stands[who] = at[0]
+		s.people[who] = p
+		p.position = s.at(at[0])
+		p.rotation.y = at[1]
+		p.visible = false
 
 
 static func _windows(s: Shore, sim: Sim) -> void:

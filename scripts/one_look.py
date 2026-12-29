@@ -29,6 +29,7 @@ VIEWS = {
     "long_sand": "beach_ashore_x4y4_t0", "far_sand": "beach_ashore_x26y5_t0", "dunes": "dunes_1_x3y-6_t0", "middle": "middle_x4y-22_t0",
     "river_mouth": "river_ashore_x4y5_t0", "green_pool": "pool_near_x3y-7_t0", "grass_shoulder": "grass_ashore_x5y7_t0",
     "far_shoulder": "grass_ashore_x25y7_t0", "terraces": "grass_ashore_x24y-5_t0", "sounding_caves": "caves_ashore_x5y8_t180", "washing_cove": "cove_ashore_x4y7_t180",
+    "hill_path": "hill_ashore_x7y-6_t0", "hill_terraces": "hill_ashore_x7y-22_t0", "hill_town": "hill_ashore_x8y-39_t0",
 }
 INDOORS = {"burrows"}  # Rooms have a look of their own.
 LIMITS = {
@@ -49,7 +50,8 @@ def measure(picture: Path) -> dict:
 
 def main() -> int:
     out = Path(sys.argv[1]).resolve()
-    layouts = (ROOT / "game/world/shore.gd").read_text().split("const LAYOUTS", 1)[1].split("\n}", 1)[0]
+    layouts = (ROOT / "game/world/shore.gd").read_text().split("static var LAYOUTS", 1)[1].split("\n}", 1)[0]
+    layouts += "".join(f'\n\t"{p.stem}": [' for p in sorted((ROOT / "game/data/places").glob("*.json")))
     wrong = [f"{place}: has no view in one_look.py" for place in re.findall(r'^\t"(\w+)": \[', layouts, re.M) if place not in VIEWS and place not in INDOORS]
     names = {(place, hour): f"{view}_{hour}" for place, view in VIEWS.items() for hour in LIMITS}
     subprocess.run([sys.executable, ROOT / "scripts/places.py", out, *names.values()], check=True)

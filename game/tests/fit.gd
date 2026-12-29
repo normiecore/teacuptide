@@ -98,6 +98,9 @@ func ashore() -> void:
 			main.sim.state.swamp.look = 2
 			shore.inland.show_revive(main.sim, 0.0)
 		shore.animate(0.0, 0.0, Vector3(99, 0, 99))
+		for part: Shore in shore.parts().filter(func(s: Shore) -> bool: return s.place == Hill.PATH):  # Its gate stands open.
+			Hill.open_gate(part, true)
+			shore._find_cut_off()
 		var reach := Walker.new(person)
 		reach.enter(shore.spot("entry"), shore.at, shore.can_walk)
 		for part: Shore in shore.parts():  # What lies further in is walked to as well.

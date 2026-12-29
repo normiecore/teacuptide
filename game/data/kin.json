@@ -12,7 +12,7 @@
   "gull": {"is": "gull", "who": "sid", "likes": ["lilly_pilly", "banana", "finger_lime", "coconut", "mango", "starfruit"], "glad": "{name} says one word, loudly. It's a kind one."},
   "water_dragon": {"called": ["Basker", "Slate", "Duchess"], "is": "water_dragon", "likes": ["pigface", "sea_spinach", "lilly_pilly", "banana", "coral_daisy", "fig", "papaya"], "glad": "{name} does a push-up at you. That one was meant."},
   "honeyeater": {"called": ["Salt and Pepper", "Hustle and Bustle", "Hither and Yon"], "is": "honeyeater", "many": true, "likes": ["banksia", "coast_rosemary", "grass_tree", "ginger", "plum_ginger", "boronia", "white_boronia"], "glad": "{name} stop arguing to look at you, then carry on, louder."},
-  "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus", "mango", "fig", "lychee", "papaya"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
+  "flying_fox": {"called": ["Brolly", "Dusky", "Parasol"], "is": "flying_fox", "likes": ["banana", "lilly_pilly", "banksia", "pandanus", "mango", "fig", "lychee", "papaya", "quince"], "glad": "{name} opens one wing, looks at you round it, and shuts it again."},
   "penguin": {"is": "little_penguin", "who": "norris", "likes": ["silver_grass", "nest_fern", "sea_spinach", "paper_daisy", "sky_daisy", "lagoon_daisy"], "glad": "{name} leans on your foot and says something short. It isn't a complaint."}
  },
  "ages": {"little": "Little", "young": "Half grown", "grown": "Grown"},

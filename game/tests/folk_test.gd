@@ -8,7 +8,7 @@ const DAY := 86400.0
 const H := 3600.0
 const START := 1000000.0 * 60.0
 var failed := 0
-var content := Content.new()
+var content := everywhere()
 
 
 func _initialize() -> void:
@@ -28,6 +28,12 @@ func _initialize() -> void:
 	test_story()
 	print("%d problems" % failed)
 	quit(mini(failed, 1))
+
+
+## The places that are built and not open yet too, for whoever lives there.
+func everywhere() -> Content:
+	Content.early = Places.ALL
+	return Content.new()
 
 
 func check(ok: bool, what: String) -> void:
@@ -110,7 +116,7 @@ func test_data() -> void:
 		check(not told.has(m.id), "%s is there once" % m.id)
 		told[m.id] = true
 		check(folk.people.has(m.who), "%s is somebody's" % m.id)
-		check((m.get("where", "beach") if m.get("where", "beach") is Array else [m.get("where", "beach")]).all(func(w: String) -> bool: return w in ["beach", "cove", "aboard", "home", "shell", "never"]), "%s happens somewhere" % m.id)
+		check((m.get("where", "beach") if m.get("where", "beach") is Array else [m.get("where", "beach")]).all(func(w: String) -> bool: return w in ["beach", "cove", "aboard", "home", "town", "shell", "never"]), "%s happens somewhere" % m.id)
 		for o: Dictionary in m.get("asks", {}).get("options", []):
 			told["%s:%s" % [m.id, o.id]] = true
 	for r: Dictionary in folk.rides:
@@ -474,12 +480,19 @@ func test_story() -> void:
 						var with: Array = Folk._others_in(Folk._moment_for(sim, who, Folk._around("beach", place)))
 						check(with.all(func(other: String) -> bool: return other in there), "%s is there to have a word with %s, day %d" % [with, who, day])
 						_chat(sim, who, "beach", now, got, day)
+				if place == "washing_cove" and Hill.may_take(sim):  # Up the hill with the post.
+					sim.mark_seen(Hill.TAKEN)
+					for who: String in Folk.guests_at(sim, Folk.TOWN):
+						_chat(sim, who, "beach", now, got, day)
+					if Favours.open_ids(sim).has("f_nine_doors"):
+						for i in 9:
+							sim.mark_seen(Hill.POSTED % i)
 				sim.come_home(now)
 			if r.randf() < 0.5 and not sim.is_walking():
 				var near: Array = content.neighbours(sim.state.crab.place)
 				sim.go_to(near[r.randi() % near.size()], now + 200.0)
 			sim.tick(now + 300.0)
-			check(Favours.open_ids(sim).filter(func(id: String) -> bool: return not Favours.is_slow(id)).size() <= Favours.MOST_OPEN, "never more than three things to do")
+			check(Favours.open_ids(sim).filter(Favours.takes_a_turn).size() <= Favours.MOST_OPEN, "never more than three things to do")
 			for id: String in Favours.of(sim).told.keys() + Favours.of(sim).done.keys():
 				if not told_on.has(id):
 					told_on[id] = day

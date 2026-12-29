@@ -35,7 +35,7 @@ var close := 0.0055  ## How far what is drawn for this place alone may be from i
 var apart := false  ## Set to true where so much grows that it is drawn in pieces while somebody stands among it: see CutUp.
 var _shore: Shore
 var _groups := [[], [], []]
-var _bears := []  ## What hangs on the trees in `tall`: [its middle, how far it reaches].
+var _bears := []  ## What hangs on the trees in `tall`: [its middle, how far it reaches, how much more red than green it is].
 
 
 func _init(shore: Shore, from_seed := 1) -> void:
@@ -93,9 +93,10 @@ func nuts() -> Vector3:
 	return (last[1] as Transform3D) * box.get_center()
 
 
-## A fruit in `tall`, which is found again by where it hangs and by being redder than any leaf or bark.
-func hangs(middle: Vector3, wide: float) -> void:
-	_bears.append([middle, wide])
+## A fruit in `tall`, which is found again by where it hangs and by being redder than any leaf or bark, or for a yellow one
+## than any leaf.
+func hangs(middle: Vector3, wide: float, redder := 1.35) -> void:
+	_bears.append([middle, wide, redder])
 
 
 ## The corners of a mesh, given as Better.parts_of does, that `is_fruit` says are fruit, and the rest: [rest, fruit].
@@ -135,7 +136,7 @@ func _hung(parts: Array) -> Array:
 	var at: PackedVector3Array = parts[0][Mesh.ARRAY_VERTEX]
 	var colors: PackedColorArray = parts[0][Mesh.ARRAY_COLOR]
 	var halves := _in_two(parts, func(_a: Array, i: int) -> bool:
-		return colors[i].r > colors[i].g * 1.35 and _bears.any(func(b: Array) -> bool: return at[i].distance_to(b[0]) < b[1]))
+		return colors[i].r > colors[i].g and _bears.any(func(b: Array) -> bool: return colors[i].r > colors[i].g * b[2] and at[i].distance_to(b[0]) < b[1]))
 	var feet: PackedFloat32Array = halves[1][0][Mesh.ARRAY_CUSTOM1]
 	for i in range(0, feet.size(), 2):
 		feet[i] += FRUIT_FOOT.x

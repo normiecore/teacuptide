@@ -29,6 +29,7 @@ func _initialize() -> void:
 
 func turn_on(sim: Sim) -> void:
 	sim.state.friends.writes = true
+	sim.state.friends.agreed = Chat.RULES
 	sim.state.friends.airs = true
 
 
@@ -75,6 +76,12 @@ func test_off_at_first() -> void:
 	check(not Visits.note(ann, his, {"kind": "moss"}).contains("\"air\""), "and nothing says so")
 	ann.state.friends.airs = true
 	check(not RadioLines.is_on(ann), "writing has to be on as well")
+	ann.state.friends.writes = true
+	check(not RadioLines.is_on(ann), "and the rules agreed to")
+	ann.state.friends.agreed = float(Chat.RULES)
+	check(RadioLines.is_on(ann), "then it is on, also as a saved home brings it back")
+	ann.state.friends.erase("writes")
+	ann.state.friends.erase("agreed")
 	check(not RadioLines.can_leave(pal) and not leave("hello"), "Ben can't leave her anything")
 
 

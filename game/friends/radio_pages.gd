@@ -87,10 +87,10 @@ func _may(then: Callable) -> bool:
 	if radio.is_turned_on():
 		return true
 	if radio.is_allowed():
-		hud.open_note(words("about"), [[words("turn_on"), func() -> void:
+		hud.open_note(words("about"), [[words("turn_on"), radio.together.chat.with_rules.bind(func() -> void:
 			hud.close()
 			radio.turn_on()
-			radio.together.neighbours.bells.ask_radio(then)], ["Not now", hud.close]])
+			radio.together.neighbours.bells.ask_radio(then))], ["Not now", hud.close]])
 	else:
 		hud.open_choice(words("not_allowed" if radio.together.door.may_know() else "no_sign_in"), [["Close", hud.close]])
 	return false
@@ -118,7 +118,7 @@ func open() -> void:
 	var rows := pals.map(func(p: Dictionary) -> Dictionary:
 		return near._row(radio.called(p), _how_is(p), p, open_friend.bind(p), p in first))
 	var title := hud._line(words("name"), 21)
-	_lay("list", [title, FriendList.new(rows, hud._root.get_viewport_rect().size.y), hud._side_by_side([hud._answer(words("turn_off"), _turn_off, 18), hud._answer("Close", hud.close, 18)], 2)])
+	_lay("list", [title, FriendList.new(rows, hud._root.get_viewport_rect().size.y), hud._side_by_side([hud._answer(words("turn_off"), _turn_off, 18), hud._answer(radio.together.chat.words("see_rules"), radio.together.chat.open_rules, 18), hud._answer("Close", hud.close, 18)], 3)])
 
 
 func _how_is(pal: Dictionary) -> String:
@@ -418,8 +418,12 @@ func open_ring(id: String) -> void:
 		hud.open_choice(words("ring_too" if radio.is_on_call() else "ring", {"name": name}), [[words("answer"), yes], no])
 	else:
 		hud.open_note(words("ring_new", {"name": name}) + words("about").trim_prefix(words("about").get_slice("\n", 0)), [[words("answer_new"), func() -> void:
-			radio.turn_on()
-			yes.call()], no])
+			radio.together.chat.with_rules(func() -> void:
+				radio.turn_on()
+				yes.call(), no)
+			if is_instance_valid(hud._sheet) and radio.ringing.has(id):  # The rules go too, once it stops ringing.
+				_sheet = hud._sheet
+				_shows = "ring"], no])
 	_sheet = hud._sheet
 	_shows = "ring"
 

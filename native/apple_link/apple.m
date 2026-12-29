@@ -7,6 +7,7 @@
 //          ring {id, to, n} | bells_look {} | bells_ask {} | bells_set {all: [{id, to, kind, text}]}
 //          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
 //          phone {} | open_file {} | touch {hard 0 to 1}
+//          stay {on}: friends are together by way of our own server, so the game wants half a minute when somebody looks at another app
 // happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
 //          published {id} | visited {id, text, saved, found} | unpublished {id} | cloud_failed {about, id, code}
@@ -65,6 +66,7 @@ static UIViewController *front(void) {
 
 @interface AppleLinkSide : NSObject <GKLocalPlayerListener, GKMatchmakerViewControllerDelegate, GKMatchDelegate, UIDocumentPickerDelegate>
 @property(nonatomic, strong) GKMatch *match;
+@property(nonatomic) BOOL onOurLine;  // Friends are together by way of our own server, which this side doesn't see.
 @property(nonatomic) NSInteger search;  // Counts them, so that the answer to one that was given up is known by its number.
 @property(nonatomic) BOOL looking;
 @property(nonatomic) BOOL listening;
@@ -217,7 +219,7 @@ static const double SILENT_AFTER = 20.0;  // Seconds of the game being in front 
 		self.staying = UIBackgroundTaskInvalid;
 		NSNotificationCenter *news = NSNotificationCenter.defaultCenter;
 		[news addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-			if (!self.match || self.staying != UIBackgroundTaskInvalid) return;
+			if ((!self.match && !self.onOurLine) || self.staying != UIBackgroundTaskInvalid) return;
 			self.staying = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"visit" expirationHandler:^{ [self stayNoLonger]; }];
 		}];
 		[news addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
@@ -677,6 +679,7 @@ bool link_ask(const char *what, const char *with) {
 		@"stop_looking": ^{ [side nextNumber]; [GKMatchmaker.sharedMatchmaker cancel]; if (side.match) [GKMatchmaker.sharedMatchmaker finishMatchmakingForMatch:side.match]; },
 		@"send": ^{ [side send:more]; },
 		@"leave": ^{ [side leave]; },
+		@"stay": ^{ side.onOurLine = [more[@"on"] boolValue]; [side stayAWhile]; },
 		@"share": ^{ [side share:more]; },
 		@"phone": ^{ [side phone]; },
 		@"touch": ^{ [side touch:more]; },

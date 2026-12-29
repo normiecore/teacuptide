@@ -95,9 +95,10 @@ func case_a_room_has_no_tree_over_it() -> void:
 
 func case_somebody_likes_every_flower_and_fruit() -> void:
 	var liked := {}
+	var all := Content.new("res://data/content.json", "release")  # With those of places that aren't open yet.
 	for who: Dictionary in Kin.data.settled.values() + Kin.data.alone.values():
 		for id: String in who.likes:
-			check(main.content.plants.has(id), "%s grows here" % id)
+			check(all.plants.has(id), "%s grows here" % id)
 			liked[id] = true
 	for id: String in Crosses.ALL.keys() + ["mango", "fig", "lychee", "starfruit", "papaya"]:
 		check(liked.has(id), "somebody at home likes %s" % id)

@@ -17,6 +17,7 @@ func open_settings(more := false) -> void:
 		options.touch = game.feel.on
 	if game.backup.can():
 		options.saving = game.backup.in_short()
+		options.cloud = game.words.backup.to_cloud
 	options.play_with = (Friends.on() or Visits.on()) and game.mode in [game.Mode.HOME, game.Mode.SHORE, game.Mode.VISITING]  # As in the satchel.
 	game.hud.open_settings(game.version_text(), options, _on_settings, more)
 

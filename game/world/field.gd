@@ -5,7 +5,7 @@ extends Node3D
 ## that a large field costs a phone little more than a small one, and only what has changed is made again.
 
 const SIZE := {"long_sand": 0.88, "dunes": 0.88, "grass_shoulder": 0.80}  ## Beside the same plant at home.
-const BROAD := {"banana": 0.7, "coconut": 0.7, "pandanus": 0.75, "banksia": 0.8, "lilly_pilly": 0.8, "mango": 0.8, "fig": 0.8, "lychee": 0.8, "starfruit": 0.8, "papaya": 0.8, "beach_hibiscus": 0.7, "tree_fern": 0.7, "tea_tree": 0.75}  ## These would hang over the next bed.
+const BROAD := {"banana": 0.7, "coconut": 0.7, "pandanus": 0.75, "banksia": 0.8, "lilly_pilly": 0.8, "mango": 0.8, "fig": 0.8, "lychee": 0.8, "starfruit": 0.8, "papaya": 0.8, "quince": 0.8, "beach_hibiscus": 0.7, "tree_fern": 0.7, "tea_tree": 0.75}  ## These would hang over the next bed.
 const FINE := 0.014  ## How far a plant may be from its full shape, in metres.
 const TALL := 1.5  ## Metres. What is taller sinks out of the way when it hides the player, like any tree. The rest stays, or a field would look empty from close by.
 const WEED := Vector2i(18, 7)
