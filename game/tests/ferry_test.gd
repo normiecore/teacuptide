@@ -223,6 +223,7 @@ func lit() -> void:
 	check(FerryHouse.put(sim, 0, now), "a bench out of the satchel does as well")
 	Favours.finish(sim, FerryHouse.ASKS, now)
 	await until(func() -> bool: return river.spot("bartle") == Vector2i(3, 12) and not river.led.has("bartle"), "he goes back to his cases", 40.0)
+	await picture("window_after")
 	await through_file()
 	river = main.shore
 	await wait(1.0)
