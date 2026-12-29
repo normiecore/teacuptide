@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same from Android 12 on. Moving straight from an old phone to a new one takes everything, as on an iPhone. -->
+<data-extraction-rules>
+	<cloud-backup>
+		<include domain="sharedpref" path="kept.xml" />
+	</cloud-backup>
+	<device-transfer>
+		<include domain="file" path="." />
+		<include domain="sharedpref" path="." />
+	</device-transfer>
+</data-extraction-rules>

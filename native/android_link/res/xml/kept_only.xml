@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android's own backup takes, up to Android 11: the copies of homes, once the player has turned them on. Nothing else. -->
+<full-backup-content>
+	<include domain="sharedpref" path="kept.xml" />
+</full-backup-content>

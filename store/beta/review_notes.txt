@@ -1,12 +1,12 @@
-No sign-in is needed, so there is no demo account. The game has no ads and no purchases.
+No sign-in is needed, so there is no demo account. The game has no ads and no purchases. On your own it plays without a network. Visits between friends are optional and use our own server, iCloud and Game Center.
 
-To see the main parts in about five minutes:
+THE MAIN PARTS, ABOUT FIVE MINUTES
 1. Touch the screen to wake up, touch the dry seedling, then name the crab.
 2. Follow the line at the top of the screen. Nipper, the small blue crab, explains each step.
-3. Touch the sand to go down to the beach and pick things up.
-4. Touch the satchel at the bottom right to make things. Pull an item up and carry it to the garden.
-5. In the satchel, open Camera to frame a picture and share it with the standard share sheet.
+3. Touch the sand to go down to the beach and pick things up. The house button goes home.
+4. Touch the satchel at the bottom right to make something, and put it in the garden.
+5. The satchel also has Camera. It takes pictures of the game, which leave it only through the standard share sheet.
 
-Plants and the crab's walk follow the real clock, so some things change between visits. The game was built with Godot, which includes camera and microphone code. The game uses neither and never asks for permission.
+Plants grow by the real clock, so some things change between visits. The game is built with Godot, which includes camera and microphone code. The device's camera and microphone are never used or asked for.
 
-Settings, under More, has a page called For testing. It is only in test versions.
+In this test version, under the cog, More, For testing, Test this phone, a tester can send us a report of how the game runs on their phone. They see every word of it first, and it goes to teacuptide.com only when they touch Send it.

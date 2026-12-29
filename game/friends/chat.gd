@@ -69,13 +69,13 @@ func agree() -> void:
 
 
 ## The rules, for whoever hasn't read them. `then` follows a yes, and nothing is on before it.
-func with_rules(then: Callable, no := ["Not now", game.hud.close]) -> void:
+func with_rules(then: Callable, no: Callable = game.hud.close) -> void:
 	if has_agreed(game.sim):
 		then.call()
 		return
-	game.hud.open_note("%s\n\n%s" % [words("rules_first"), words("rules")], [[words("agree"), func() -> void:
+	game.hud.open_note("%s\n\n%s\n\n%s" % [words("rules_first"), words("rules"), words("rules_else")], [[words("agree"), func() -> void:
 		agree()
-		then.call()], no])
+		then.call()], [words("disagree"), no]])
 
 
 func open_rules() -> void:
