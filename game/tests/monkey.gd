@@ -71,7 +71,7 @@ func one(number: int, kind: String, count: int) -> void:
 	if not state.is_empty():
 		if OS.has_environment("PLACE"):  # Where the crab rests, to see more of one beach.
 			state.crab.place = OS.get_environment("PLACE")
-			state.crab.merge({"next_place": sim.content.neighbours(state.crab.place)[0], "state": "resting", "leaves_utc": GameClock.time() + 2.0 * Sim.DAY}, true)
+			state.crab.merge({"next_place": (sim.content.neighbours(state.crab.place) + ["long_sand"])[0], "state": "resting", "leaves_utc": GameClock.time() + 2.0 * Sim.DAY}, true)
 		if state.crab.place == "sounding_caves" and "s_marks" not in state.secrets:
 			state.secrets.append("s_marks")
 		main.save_file.write(state)
@@ -637,7 +637,7 @@ func nothing_lost() -> void:
 	var out: Array = Rooms.items(sim)  # The garden and every room, wherever the player is.
 	if main.build.on:  # Undo there takes back what was drawn, and hands back what went into it.
 		_most.erase("squares")
-	var have: Array = (out.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i)) + s.bag.stored_items).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
+	var have: Array = (out.filter(func(i: Dictionary) -> bool: return not Groundwork.is_drawn(i)) + s.bag.stored_items + out.reduce(func(on: Array, i: Dictionary) -> Array: return on + Shelf.pots(i).values().map(func(p: Dictionary) -> Dictionary: return p if p.has("id") else p.thing), [])).map(func(i: Dictionary) -> String: return i.id).filter(func(id: String) -> bool: return not id.begins_with("shell_") and id != Bond.SHELL and not Sites.is_site(id))  # A small crab moves into those, a present is opened, and something only begun comes back as what went into it.
 	var now := {"things": have.size(), "squares": out.filter(Groundwork.is_drawn).size(), "plants": Rooms.plants(sim).size() + s.bag.get("potted", []).size(), "secrets": s.secrets.size(), "choices": s.choices.size(), "terraces": Rooms.garden(sim).terraces.size(),
 		"small crabs": sim.crabs.data.mine.size(), "recipes": s.kitchen.recipes_utc.size(), "tides": s.tides.seen_utc.size(), "wonders": s.wonders.size(), "animals": s.creatures.size(),
 		"keepsakes": s.bag.keepsakes.size() + out.reduce(func(n: int, i: Dictionary) -> int: return n + Shelf.shows(i).size() + int(i.get("holds") != null and i.holds.kind == "keepsake"), 0)

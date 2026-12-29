@@ -15,7 +15,7 @@ const PLACE := "long_sand"
 const FOUND := "shell_found"
 const LOOKED := "shell_looked"
 const MOVED := "shell_moved"
-const IN_TIME := "shell_in_time"  ## A home begun with a build that already had the second shell. It comes to it by its story, whatever the date.
+const IN_TIME := "shell_in_time"  ## In the state of a home begun with a build that already had the second shell. It comes to it by its story, whatever the date.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moving.json"))
 
@@ -24,7 +24,7 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 static func is_time(sim: Sim) -> bool:
 	if not data.open or Shell.is_second(sim.state):
 		return false
-	if not sim.seen(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
+	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 

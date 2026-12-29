@@ -118,7 +118,7 @@ func it_moves() -> void:
 	check(not Moving.is_time(it), "nor does one that has only grown")
 	it.state.created_utc = Time.get_unix_time_from_datetime_string("2026-12-20T00:00:00")
 	check(not Moving.is_time(it), "nor one that was begun when there was a second shell already, whatever the date")
-	it.state.steps_seen.erase(Moving.IN_TIME)
+	it.state.erase(Moving.IN_TIME)
 	check(Moving.look_out(it) and not Moving.look_out(it) and Moving.is_there(it), "it turns up once, for a home from before")
 	Shell.set_paint(it, 0, "plum")
 	it.state.ledge.merge({"id": "terrace_5", "since_utc": now, "given": {"wood": 3}}, true)

@@ -69,7 +69,7 @@ func start_new(now: float) -> void:
 			"stored_items": [], "material_sources": {}, "seed_sources": {},
 		},
 		"creatures": {}, "places": {}, "people": {}, "choices": {}, "secrets": [], "wonders": {}, "events": [],
-		"home_snapshots": [],
+		"home_snapshots": [], Moving.IN_TIME: true,
 	}
 	# The one plant that is already here. It flowers within two minutes of its first drink.
 	_add_plant("pigface", Vector2i(2, 3), "long_sand", now)
@@ -77,7 +77,6 @@ func start_new(now: float) -> void:
 	_leave_belongings(now)
 	Then.keep(self, now)
 	_furnish(now)
-	mark_seen(Moving.IN_TIME)
 	_choose_heading(now)
 	dirty = true
 
