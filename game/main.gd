@@ -82,6 +82,8 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var ledge := LedgePlay.new(self)
+var new_shell := NewShell.new(self)
+var moving_day := MovingDay.new(self)
 var stages := StagePlay.new(self)
 var tunes := TunePlay.new(self)
 var hopes := HopePlay.new(self)
@@ -182,7 +184,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -593,6 +595,8 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0 and not save_file.is_writing():
 		save(true)
 	together.step(dt)
+	new_shell.step(dt)
+	moving_day.step(dt)
 	weather.step(dt)
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
@@ -914,7 +918,10 @@ func _move_crab(dt: float) -> void:
 	crab.keep_clear(view.global_position, -view.global_basis.z, person.global_position + Vector3(0, 0.8, 0), mode == Mode.SHORE and crab.offer <= 0.0)
 	if pastimes.now and pastimes.now.has_method("pose_crab"):  # It may have something of its own to look at.
 		pastimes.now.pose_crab(crab)
-	fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
+	if new_shell.on():
+		fit_shell(new_shell.sim, new_shell.home, now)
+	else:
+		fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
@@ -1468,6 +1475,8 @@ func _tap(at: Vector2) -> void:
 				if label != crab_name() or not travel.offer_present():
 					travel.go()
 				return
+	if mode == Mode.HOME and moving_day.tap(at):
+		return
 	match mode:
 		Mode.WAKING:
 			_first_touch(at)
@@ -1476,7 +1485,11 @@ func _tap(at: Vector2) -> void:
 		Mode.SHORE:
 			ashore.tap(at, origin, ray)
 		Mode.LOOKING:
-			if not together.neighbours.tap_far(at):
+			if moving_day.tap(at):
+				pass
+			elif new_shell.on():
+				new_shell.tapped()
+			elif not together.neighbours.tap_far(at):
 				set_mode(Mode.HOME)
 		Mode.PROW:
 			travel.tap(at, origin, ray)
@@ -1556,7 +1569,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if not walled and (tides.tap_home(at) or sea_lumps.tap_home(at) or islanders.tap_home(at) or whereabouts.tap(at, minf(REACH, hands.gap_to_thing))):
 		return
-	if not walled and together.neighbours.tap_far(at):
+	if not walled and (together.neighbours.tap_far(at) or tile == null and thing.is_empty() and new_shell.tap(origin, ray, ashore.crab_along(origin, ray))):
 		return
 	if residents.is_hailed(at, ready):  # They may stand right beside a plant that is ready, and be what the player came to touch.
 		return
@@ -2205,6 +2218,8 @@ func swap_home(skipped: float, begin_again := false) -> void:
 		together.company.clear()
 		together.away.close()
 	homes += 1
+	moving_day.finish()
+	new_shell.anew()
 	hud.close()
 	rooms.out_now()
 	_called = {}

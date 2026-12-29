@@ -1556,6 +1556,19 @@
     "potted": "The %s is just as you left it, and it can wait as long as you like.",
     "stowed": "There was no room left for everything. In your satchel now: %s."
   },
+  "new_shell": {
+    "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",
+    "again": "The big shell is still empty.",
+    "look": "See our home on it",
+    "away": "{crab} would rather nobody watched this part.",
+    "carry": "I've put some of our things by the ladder. Touch one to carry it. They'll bring up the rest.",
+    "carries": "Here it all comes.",
+    "done": "That's the last of it. I counted the pots twice.",
+    "looking": "Everything stands where it stood. Touch anywhere to come back.",
+    "move": "Move in",
+    "not_yet": "Not yet",
+    "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
+  },
   "ledge": {
     "cleared": "More garden, {where}.",
     "bud": "New shell, {where}. It would make {squares} more squares of garden. {crab} grows one side at a time.",
