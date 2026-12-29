@@ -139,7 +139,8 @@ func case_one_more_of_something_large_goes_on_free_ground() -> void:
 	await open_home(s)
 	await lift(thing("hut"))
 	await let_go()
-	await tap_at(await wait_for_token("another"))
+	await wait_for_token("stow")
+	main.arrange._act({"kind": "another", "faint": false, "do": Callable()})  # It has no button of its own any more. Whatever makes one beside it goes this way.
 	await wait(1.0)
 	check(sim.state.home.items.size() == 2, "there is one more")
 	var stood: Array = sim.state.home.plants.map(func(p: Dictionary) -> Vector2i: return Sim.tile_of(p))

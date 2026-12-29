@@ -43,8 +43,13 @@ func choose(kind: String, id: String) -> void:
 
 
 func small(what: String) -> void:
-	check(cloth().more.has(what), "there is a button to %s: %s" % [what, cloth().more])
-	if cloth().more.has(what):
+	var tucked: Dictionary = main.satchel.tucked
+	check(cloth().more.has(what) or tucked.has(what), "there is a button to %s: %s %s" % [what, cloth().more, tucked])
+	if tucked.has(what):  # On the card behind Details.
+		await tap_at(cloth().position + cloth().more_box("details").get_center())
+		await wait(0.8)
+		await press(tucked[what])
+	elif cloth().more.has(what):
 		await tap_at(cloth().position + cloth().more_box(what).get_center())
 
 
@@ -64,7 +69,7 @@ func case_another_pot_has_to_wait() -> void:
 	await satchel()
 	await choose("gift", "taro")
 	main.hud.hush()
-	if cloth().more.has("cook"):
+	if main.satchel.tucked.has("cook"):
 		await small("cook")
 		await wait(0.5)
 	check(cloth().open and main.hud._said.text == main.words.recipes.busy, "it says why not: " + main.hud._said.text)

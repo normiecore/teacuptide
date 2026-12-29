@@ -16,6 +16,7 @@ const STAYS_EACH := 0.35  ## so much more for each of them, because it has to be
 const LAID := 14.0  ## Seconds the pale one waits.
 const SLIP := 14.0  ## Points a finger may slide on a token before it was meant for something else,
 const ROLL := 10.0  ## and how far past its rim it may come all the same.
+const STEPPED := ["flat_stone", "steps"]  ## Laid one after another too, though they don't join up.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
 	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "look": "Look inside", "closer": "Look closer"}
@@ -306,9 +307,11 @@ func _fill() -> void:
 				want.append({"kind": "flowers"})
 			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
-			if can_more(thing.id, thing):
+			# Only where many are laid beside each other. A second table comes from Make, or from holding bare ground.
+			var goes_on: bool = Groups.joins(game.content, thing.id) or thing.id in STEPPED or game.content.layer_of(thing.id) == Content.LAND
+			if goes_on and can_more(thing.id, thing):
 				want.append({"kind": "another"})
-			elif _is_made(Land.more(thing.id)):
+			elif goes_on and _is_made(Land.more(thing.id)):
 				want.append({"kind": "another", "faint": true})
 			if can_stow(thing) and not game.sim.is_first_visit() and not _is_new(_uid):  # Undo does that for what is new.
 				want.append({"kind": "stow"})
