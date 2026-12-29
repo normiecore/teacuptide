@@ -71,6 +71,7 @@ var grown := 0  ## How far the giant crab has grown.
 var turn := 0.0  ## Radians round from the starting angle.
 var tilt := 0.0
 var zoom := 1.0
+const RAISES := 0.2  ## Seconds or so for most of the way.
 var slide := Vector3.ZERO  ## Metres along the ground from the point being circled.
 var lean := Vector3.ZERO  ## The same, asked for by whatever is being done there. It is let go of as gently.
 var focus_distance := 21.0
@@ -98,6 +99,7 @@ var _yaw := 0.0
 var _now := {}
 var _hand := {"turn": 0.0, "tilt": 0.0, "zoom": 1.0}
 var _slide := Vector3.ZERO
+var _raising := 0.0  ## How fast it is moving up or down. See raise.
 var _lean := Vector3.ZERO
 var _focus := Vector3.ZERO
 var _fresh := true
@@ -164,6 +166,17 @@ func drag(by: Vector2) -> void:
 	var ahead := Vector3(-sin(yaw), 0, -cos(yaw))
 	slide += (-right * by.x + ahead * by.y / maxf(sin(-global_rotation.x), 0.4)) * metres
 	slide = slide.limit_length(limits()[4])
+
+
+## Moves the picture up out of the way of a tray, or down again (less than 0 is up). It sets off as gently as it stops.
+func raise(to: float, dt: float) -> void:
+	var stiff := 2.0 / RAISES
+	var k := stiff * dt
+	var eases := 1.0 / (1.0 + k + 0.48 * k * k + 0.235 * k * k * k)
+	var off := v_offset - to
+	var push := (_raising + stiff * off) * dt
+	_raising = (_raising - stiff * push) * eases
+	v_offset = to + (off + push) * eases
 
 
 ## Changes what the angle is measured from without moving the camera.

@@ -6,7 +6,7 @@ extends "res://tests/faults_arranging_test.gd"
 ## Only what is in this file. The rest has a test of its own.
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_beside_a_thing_says_why_not,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of,a_view_in_a_frame_comes_back,a_roof_needs_no_walls")
+		OS.set_environment("ONLY", "the_words_fit_one_and_many,a_pond_is_not_called_tall,undo_is_only_there_while_it_can_work,a_fifth_house_says_why_it_is_bare,what_hung_inside_is_told_of,the_only_way_in_stays,a_bench_through_the_wall_is_told_of,a_view_in_a_frame_comes_back,a_roof_needs_no_walls")
 
 
 func home(items := [], plants := []) -> void:
@@ -76,8 +76,9 @@ func case_a_pond_is_not_called_tall() -> void:
 	main.home.refresh()
 
 
-## Undo beside a thing that was moved did nothing at all once something else stood where it came from.
-func case_undo_beside_a_thing_says_why_not() -> void:
+## Undo beside a thing that was moved did nothing at all once something else stood where it came from. It isn't there then,
+## and comes back once that place is free.
+func case_undo_is_only_there_while_it_can_work() -> void:
 	await home([["table", 2, 3], ["bench", 1, 5]])
 	var table := thing("table")
 	var before := [{"uid": int(table.uid), "tile": Vector2i(2, 3), "turn": 0, "id": "table"}]
@@ -87,11 +88,18 @@ func case_undo_beside_a_thing_says_why_not() -> void:
 	main.arrange.moved(before)
 	main.hands.keep_warm(int(table.uid))
 	await wait(1.0)
-	var undo: Array = main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "back")
-	check(undo.size() == 1, "Undo lies beside it")
-	await tap_at(undo[0].at)
-	await wait(0.4)
-	check(Sim.tile_of(table) == Vector2i(4, 4) and main.hud.toast_text() == main.words.hints.undo_not, "it stays, and is told why: " + main.hud.toast_text())
+	var undo := func() -> Array: return main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "back")
+	check(undo.call().is_empty() and not main.arrange.tokens.is_empty(), "no Undo that could only refuse")
+	sim.move_thing(thing("bench"), Vector2i(1, 5), 0)
+	main.home.refresh()
+	main.hands.stay_warm()
+	await wait(0.8)
+	check(undo.call().size() == 1, "Undo lies beside it once it can work")
+	if undo.call().is_empty():
+		return
+	await tap_at(undo.call()[0].at)
+	await wait(0.8)
+	check(Sim.tile_of(table) == Vector2i(2, 3), "and takes it back")
 
 
 ## Only four huts and cottages have a room of their own. The fifth could only be looked into, and nothing said why.
