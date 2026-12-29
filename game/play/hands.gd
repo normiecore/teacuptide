@@ -502,9 +502,11 @@ func _glide(uid: int, to: Vector3) -> void:
 	var node: Node3D = game.home.things.get(uid)
 	if node == null:
 		return
-	var from := node.position
 	var t: Tween = game.home.move(uid)
+	game.home.falling[uid] = true  # Nothing that shakes it stops it on the way.
+	var from := node.position
 	t.tween_method(func(k: float) -> void: node.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.5, 0), 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func() -> void: game.home.falling.erase(uid))
 
 
 ## Every line edging could lie on, as [tile, which side of it].
@@ -865,10 +867,9 @@ func let_go() -> void:
 	game.home.refresh()
 	var fresh: bool = job.get("fresh", false)
 	for one: Array in job.get("swapped", []):  # On from where it had got to when this was let go.
-		var there: Vector3 = game.home.things[one[0]].position
-		game.home.things[one[0]].position = one[1]
-		if there.distance_to(one[1]) > 0.01:
-			_glide(one[0], there)
+		if game.home.things.has(one[0]):
+			game.home.things[one[0]].position = one[1]
+			_glide(one[0], game.home.rest_of(sim.by_uid(one[0])).origin)
 	game.space.shuffle(shuffled)
 	game.space.keep(shuffled, thing)
 	if job.id == Land.SEED:

@@ -117,7 +117,7 @@
 "one_planks": "a plank",
 "many_planks": "{n} planks",
 "many_bricks": "{n} bricks",
-"next": "Next: {name}",
+"next": "Make next: {name}",
 "known": "You can make this now. It's in the satchel, under Make.",
 "wait_seen_used_workbench": "Make something at the workbench first.",
 "wait_made_any": "Make five different things first.",

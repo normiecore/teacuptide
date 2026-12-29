@@ -119,7 +119,7 @@
   "wake": "Touch anywhere to wake up.",
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "hold_beside": "It doesn't fit there, so it's next to it.",
-  "hold_to_move": "Somewhere else? Hold it, then carry it there. Hold it and let go to turn it or put it away.",
+  "hold_to_move": "Hold it to carry it somewhere else. Hold it and let go to turn it or put it away.",
   "hold_pick": "Hold to pick", "hold_dig": "Hold to dig up", "hold_both": "Hold to pick or dig up", "hold_thing": "Hold to turn or move",
   "touch_to": "Touch to %s",
   "no_room_turned": "There is no room for it side on here.",
@@ -537,7 +537,7 @@
   "full": {"goal": "Take this home on {crab}", "say": "That's more than the satchel is made for, so we'll walk a bit slower. There's no need to leave anything. Touch {crab} when you want to take it home and put it down.", "stuck": "The satchel is heavy with things to build with. {crab} is by the water. Touch any part of it to go up."},
   "full_up": {"goal": "Walk back down to {crab}", "say": "That's more than the satchel is made for, so we'll walk a bit slower. There's no need to leave anything. Touch {crab} when you want to take it home and put it down.", "stuck": "The satchel is heavy with things to build with. {crab} is down by the water. Touch the line at the top to get there."},
   "put_down": {"goal": "Empty the satchel at the {where}", "say": "That satchel is heavy. Touch the {where}, and it all goes there at once.", "stuck": "The {where}, here. One touch and the satchel is empty. At home we can use it from there just the same."},
-  "take_along": {"goal": "Pack what {what} needs", "say": "There's enough at home for {what}. It lies at the {where}. Up close there, one touch puts it in the satchel.", "stuck": "The {where}, here. Touch it until you're up close, then Take along."},
+  "take_along": {"goal": "Pack what {what} needs", "say": "There's enough at the {where} for {what}. Up close, Take along puts it in the satchel.", "stuck": "The {where}, here. Touch it until you're up close, then Take along."},
   "pack": {"goal": "Make a {what} at the {where}", "say": "There's enough here for a {what}, and then nothing gets heavy so soon. Touch the {where}, and it's right at the bottom.", "stuck": "The {where}, here. Touch it, then touch the {what} at the bottom."},
   "wanted": {"goal": "Pick up {found} for the {who}", "say": "There's {found} over here, by me. That's what the {who} is waiting for. Touch it to pick it up.", "stuck": "{found}, just here by me, where it glints. Touch it."},
   "listen": {"goal": "Something in the enormous shell is making a noise", "from": "Long Sand", "why": "", "say": "That shell is taller than you are. I don't live in it. Somebody does, though.", "stuck": "The noise is coming from inside it.", "plain": "Touch the shell and lean in.", "go": "Go to the shell"},
@@ -601,7 +601,7 @@
   "hook": {"kept": true, "goal": "There's a hook near the top of the bare tree", "from": "River Mouth", "why": "The tree stands in the water, and the hook is at the height of a garden.", "say": "See that bare tree, standing in the water? There's a hook up there where the light is.", "stuck": "It's in easy reach from up on the crab. Something could hang there.", "plain": "From the edge of the garden, touch the hook."},
   "water_dragon": {"names": {"water dragon": "water_dragon", "flat stones": "flat_stone"}, "goal": "The water dragon would like a warmer seat", "say": "That water dragon sits in the shade all day. Stones hold the sun.", "stuck": "It wants two flat stones and some water. {have} of {need} so far.", "why": "It's always shady at the pool."},
   "flying_fox": {"names": {"flying fox": "flying_fox", "washing line": "washing_line"}, "goal": "The flying fox is out all night looking for fruit", "say": "That flying fox hangs upside down to eat its fruit.", "stuck": "It wants two fruiting plants and a washing line. {have} of {need} so far.", "why": "It sleeps by the Green Pool."},
-  "dig": {"goal": "Dig up a plant", "say": "It's all leaves up here. Hold a plant and you can dig it up. It keeps in the satchel, just as it is, till you want it somewhere.", "stuck": "This one, say. Hold it, let go, then touch the little spade. It'll be in your satchel, just as it was."},
+  "dig": {"goal": "Dig up a plant", "say": "It's all leaves up here. Hold a plant, let go, and you can dig it up. It keeps in the satchel.", "stuck": "This one, say. Hold it, let go, then Dig up. It'll be in your satchel."},
   "lift": {"goal": "Hold something to move it", "say": "Changed your mind about where things go? Hold one and it lifts."},
   "postcard": {"goal": "Take a picture", "say": "There's a camera in your satchel. The pictures stay on your phone.", "stuck": "Open your satchel and touch Camera, along the top."},
   "terrace": {"goal": "Loosen the old crust", "say": "There's garden under the old crust {where}. New beaches loosen it.", "stuck": "Not yet. A new beach will loosen this crust."},
@@ -849,7 +849,7 @@
   "open": "Three up here, and the same three down there. The door has come open."
  },
  "laundry": {
-  "first": {"earth": "You've got the garden on you. It'll come out in the {tub}, if you like. Hold it and let go, and there's a button beside it.", "sand": "You've brought some beach home on you. It'll come out in the {tub}, if you like. Hold it and let go, and there's a button beside it."},
+  "first": {"earth": "You've got the garden on you. It'll come out in the {tub}. Hold that and let go, then Wash.", "sand": "You've brought some beach home. It'll come out in the {tub}. Hold that and let go, then Wash."},
   "bath": "What had earth on it is in the sewing basket, for the wash.",
   "flower": "It floats. The next wash will smell of it.",
   "same_flower": "There's one of those in the water already.",
@@ -1550,10 +1550,10 @@
      "clean": "Rub it clean at the workbench",
      "mend": "Mend the {thing}"
     },
-    "rack": {"title": "We could always use more wood", "why": "There's an old rack on Long Sand that used to catch it.", "told": "Mr Dace watched the old rack go over. It used to catch wood off the tide.", "up": "Put the wood rack up again", "crab": "Let one of the crabs mind it", "wide": "Make the rack wider"},
+    "rack": {"title": "We could always use more wood", "why": "There's an old rack on Long Sand that used to catch it.", "told": "Put up again, it would bring the wood in by itself. Mr Dace watched the old one go over.", "up": "Put the wood rack up again", "crab": "Let one of the crabs mind it", "wide": "Make the rack wider"},
     "fields": {
      "title": "Find a use for the old plough",
-      "why": "The crab's back is getting full. There's room out here for whole rows.", "told": "Mr Dace tried sitting on it. It would turn whole rows for us out here.",
+      "why": "The crab's back is getting full. There's room out here for whole rows.", "told": "It's past the palms on Long Sand. Mr Dace says it would turn whole rows.",
      "mend": "Mend the old plough",
      "plough": "Turn a row with it",
      "sow": "Sow it from end to end",

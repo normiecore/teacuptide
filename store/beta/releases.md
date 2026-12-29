@@ -13,7 +13,13 @@ page is not about it.
 ## Next build
 
 Changed
-- Notifications about friends are moving from Apple's iCloud to our own server. If you have them on, the game asks you about it first.
+- At home, a touch does what a thing is for. Hold it and let go for its buttons, or drag it to move it.
+- Let a plant go on another one and they change places. It works for things of the same size too, and Undo puts both back.
+- Touch somebody's name in your quests and you walk over to them before you talk.
+- Quests say who they came from, and most tell you more from the start.
+- Everything in your storehouse can be seen and touched. With a full satchel, one touch puts it all away.
+- You walk to a seat now, even in a crowded garden.
+- Small visitors in the garden no longer get in the way of your finger.
 
 ## 20261229.1629
 
