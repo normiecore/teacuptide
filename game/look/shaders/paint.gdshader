@@ -58,7 +58,8 @@ instance uniform float flash = 0.0;  // Brightens a thing for a moment when it i
 instance uniform float ghost = 0.0;  // 1 shows a thing you are about to place, -1 one that does not fit.
 #ifdef MELT
 instance uniform float melt = 0.0;  // How much of it is gone already, grain by grain. See look/melt.gd.
-uniform float nearer = 0.002;  // It lies in front of what takes its place by this part of its distance: as far as the two may be apart.
+instance uniform float front = 1.0;  // 0 for ground, which would cover what stands on it.
+uniform float nearer = 0.0012;  // It lies in front of what takes its place by this part of its distance: as far as the two may be apart.
 #endif
 #ifdef CLEAR
 uniform vec3 eye;
@@ -172,7 +173,7 @@ void vertex() {
 		}
 	}
 #ifdef MELT
-	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - nearer), 1.0);
+	POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - nearer * front), 1.0);
 #endif
 }
 

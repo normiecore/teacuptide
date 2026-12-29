@@ -384,7 +384,7 @@ func _show(g: Dictionary) -> void:
 	if out.mesh:
 		g.piece.mesh = out.mesh
 		if out.left and _jumped <= 0.0 and Melt.has_room(out.left_many):
-			Melt.of(g.piece, out.left, out.left_many, _look)
+			Melt.of(g.piece, out.left, out.left_many, _look, false, not g.own.is_empty())
 	g.dark = out.dark
 	_cast(g)
 	g.levels = out.levels
