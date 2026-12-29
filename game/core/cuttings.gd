@@ -12,6 +12,7 @@ const AT := {
 	"green_pool": {"broadleaf": "beach_hibiscus", "tree_fern": "tree_fern"},
 	"grass_shoulder": {"wind_tree": "tea_tree"},
 	"middle": {"broadleaf": "beach_hibiscus", "tree_fern": "tree_fern", "shrub_pink": "boronia", "shrub_white": "white_boronia"},
+	"hill_terraces": {"old_quince": "quince"},
 }
 ## When a place lets go of one, in the language of core/deeds.gd.
 const AFTER := {
@@ -19,6 +20,7 @@ const AFTER := {
 	"green_pool": [{"seen": "told:bath"}],
 	"grass_shoulder": [{"seen": "told:shell"}],
 	"middle": [{"did": "doris:dug", "n": 3}],
+	"hill_terraces": [{"seen": "hill_post"}],
 }
 ## The trees that can be cleared away once their place lets go of a cutting (core/wild.gd), by the tile they stand on, as in
 ## Shore.SPOTS, and what each is in AT. The rest stay: one at the Green Pool holds up the bough that somebody sits on, and
@@ -32,7 +34,7 @@ const TREES := {
 		"tree_2_5": "shrub_white", "tree_1_9": "shrub_pink", "tree_3_11": "shrub_pink", "tree_11_11": "shrub_white", "tree_14_11": "shrub_white",
 		"tree_10_2": "shrub_pink", "tree_12_4": "shrub_white", "tree_2_14": "shrub_white", "tree_12_14": "shrub_pink"},
 }
-const ALL := ["beach_hibiscus", "tree_fern", "tea_tree", "boronia", "white_boronia", "mangrove"]
+const ALL := ["beach_hibiscus", "tree_fern", "tea_tree", "boronia", "white_boronia", "mangrove", "quince"]
 const IN_WATER := ["mangrove"]  ## These stand in a pond and nowhere else.
 const GIVES := {"beach_hibiscus": {"fibre": 2}}  ## Materials that come with what is picked.
 const SHADE := 0.5  ## How long a plant of the forest takes beside a grown tree fern, of what it takes elsewhere.

@@ -67,6 +67,8 @@ func _init() -> void:
 			var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 			if read is Dictionary:
 				_take_in(read, path)
+	for id: String in Places.ALL:
+		_take_in({"places": {id: Places.of(id)}}, TABLES[-1])
 
 
 func _take_in(table: Dictionary, path: String) -> void:

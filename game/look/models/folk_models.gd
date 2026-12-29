@@ -4,7 +4,7 @@ extends RefCounted
 ## player: a coat or a dress, something on the head, a way of holding themselves, and one thing they are never without.
 
 
-const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p", "olive", "tam"]
+const ALL := ["bartle", "nell", "ines", "baker", "mapmaker", "choir_low", "choir_high", "postie", "gardener", "boat_child", "holiday", "p", "olive", "tam", "keyholder", "roofer", "pianist"]
 
 
 ## Somebody by name. A name it doesn't know gives a plain person.
@@ -687,3 +687,105 @@ static func _p(p: PersonModel, look: Look) -> void:
 ## It swings a little by itself.
 static func _hanging(p: FolkPerson) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(0.05 * sin(p._time * 1.7), 0.4, 0.05 * sin(p._time * 2.1 + 1.0) - p._chest.z)), Vector3.ZERO)
+
+
+# --- The town on the hill -----------------------------------------------------------------------------------------
+
+
+## Long and straight in a man's grey coat buttoned to the neck, with the hem of a nightgown under it and slippers on, white hair
+## pinned up, and nine keys on a ring.
+static func _keyholder(p: PersonModel, look: Look) -> void:
+	var skin := Color("e9c3a2")
+	var coat := Color("5c6c80")
+	var gown := Color("f3e6e4")
+	var hair := Color("d5d0c8")
+	var brass := Color("e2bc62")
+	var outline := [[0.985, 0.142], [0.92, 0.202], [0.78, 0.236], [0.62, 0.240], [0.50, 0.262], [0.436, 0.286], [0.422, 0.26]]
+	_fit(p, look, {"looks": {"eyes": "grey"}, "tall": 1.12, "broad": 0.94, "outline": outline,
+		"torso": _keep("keyholder", func(m: MeshKit) -> void:
+			m.surf(18, 3, func(u: float, v: float) -> Vector3:  # The nightgown, in small folds.
+				var r := lerpf(0.262, 0.290, v) + 0.010 * sin(u * TAU * 9.0) * v
+				return Vector3(cos(u * TAU) * r, lerpf(0.470, 0.408, v), sin(u * TAU) * r * 0.86), func(_u: float, v: float, _p: Vector3) -> Color: return gown.darkened(0.10) if v > 0.9 else gown, true)
+			FolkClothes.body(m, outline, coat)
+			FolkClothes.strap(m, outline, 0.86, [[PI * 0.5, 0.95], [PI * 0.5, 0.64], [PI * 0.5, 0.436]], 0.009, coat.darkened(0.30), 0.004)
+			for i in 5:
+				FolkClothes.button(m, outline, 0.86, PI * 0.5 - 0.12, 0.895 - i * 0.105, 0.021, Color("3d434f"))
+			for s: float in [-1.0, 1.0]:
+				FolkClothes.panel(m, outline, 0.86, 0.560, 0.505, Vector2(0.24, 0.24), coat.darkened(0.16), 0.018, PI * 0.5 + s * 0.78, 6, 3)
+			FolkClothes.collar(m, coat.darkened(0.14), 0.158, 0.048, 1.000)),
+		"face": _head("keyholder", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.028, 0.032, 0.034), 0.94, true)),
+		"hair": _head("keyholder", "hair", func(m: MeshKit) -> void:
+			FolkHeads.drawn_back(m, hair)
+			m.ball(Vector3(0.02, 1.585, -0.215), Vector3(0.130, 0.105, 0.115), hair, 11, 7, 0.05)
+			m.tube([Vector3(-0.150, 1.640, -0.190), Vector3(0.190, 1.560, -0.235)], [0.012, 0.012], Color("8a5a3c"), 5, 1)),
+		"brows": _head("keyholder", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, hair.darkened(0.25), 0.013, 0.086, 0.000, -0.012)),
+		"arm": func(s: float) -> Mesh: return _keep("keyholder arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, coat, skin, false, coat.darkened(0.16), 0.94)),
+		"leg": _keep("keyholder leg", func(m: MeshKit) -> void: FolkClothes.leg(m, gown)),
+		"shoe": _keep("keyholder shoe", func(m: MeshKit) -> void:
+			FolkClothes.shoe(m, Color("b5524a"), Color("7d3a36"))
+			m.ball(Vector3(0, -0.300, 0.135), Vector3(0.034, 0.026, 0.030), Color("f3e6d4"), 7, 5, 0.10)),
+		"things": {"keys": _keep("keyholder keys", FolkThings.keys)},
+		"keeps": [{"thing": "keys", "at": {"": ["hand_a", _at(0.010, -0.050, 0.010)], "count": ["hand_a", _at(0.030, -0.030, 0.030, Vector3(-0.5, 0, 0))], "lost": ["hand_a", _at(0.030, -0.030, 0.030, Vector3(-0.5, 0, 0))],
+			"eat": ["ground", _at(-0.50, 0.16, 0.10)]}}]})
+
+
+## Wide and weathered in a roofer's leather waistcoat, a woollen cap pushed back, a grey moustache, and one slate under an arm.
+static func _roofer(p: PersonModel, look: Look) -> void:
+	var skin := Color("c4845c")
+	var wool := Color("c9a14a")
+	var leather := Color("6d4634")
+	var cap := Color("a8432f")
+	var grey := Color("8d857d")
+	var outline := [[0.99, 0.152], [0.92, 0.228], [0.78, 0.290], [0.62, 0.300], [0.50, 0.292], [0.42, 0.284], [0.405, 0.25]]
+	_fit(p, look, {"looks": {"eyes": "brown"}, "tall": 0.98, "broad": 1.14, "outline": outline, "deep": 0.90,
+		"torso": _keep("roofer", func(m: MeshKit) -> void:
+			FolkClothes.body(m, outline, func(_u: float, v: float, _p: Vector3) -> Color: return wool.darkened(0.12) if v > 0.90 else wool, 0.90, 16, 9)
+			FolkClothes.panel(m, outline, 0.90, 0.930, 0.455, Vector2(1.30, 1.34), leather, 0.026, PI * 0.5 - 1.55, 8, 5)
+			FolkClothes.panel(m, outline, 0.90, 0.930, 0.455, Vector2(1.30, 1.34), leather, 0.026, PI * 0.5 + 1.55, 8, 5)
+			for s: float in [-1.0, 1.0]:
+				FolkClothes.panel(m, outline, 0.90, 0.570, 0.480, Vector2(0.24, 0.24), leather.darkened(0.18), 0.020, PI * 0.5 + s * 0.72, 6, 4, 0.024)
+			FolkClothes.strap(m, outline, 0.90, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.445]), 0.022, leather.darkened(0.30), 0.020, 4, 13)
+			FolkClothes.collar(m, wool.darkened(0.10), 0.180, 0.056)),
+		"hat": _head("roofer", "hat", func(m: MeshKit) -> void:
+			m.ball(Vector3(0, 0.140, -0.075), Vector3(0.325, 0.165, 0.300), func(u: float, _v: float, _p: Vector3) -> Color: return cap.darkened(0.10 * float(roundi(u * 20.0) % 2)), 20, 7)
+			m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.318, 0.060, -0.065 + sin(i * TAU / 12.0) * 0.292)), range(13).map(func(_i: int) -> float: return 0.044), cap.darkened(0.16), 5, 14)),
+		"face": _head("roofer", "face", func(m: MeshKit) -> void:
+			FolkHeads.face(m, skin, Vector3(0.044, 0.036, 0.040), 1.06, true, false, 1.25)
+			FolkHeads.moustache(m, grey, 0.115, 0.036)),
+		"hair": _head("roofer", "hair", func(m: MeshKit) -> void: FolkHeads.short(m, grey, true, true)),
+		"brows": _head("roofer", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, grey.darkened(0.15), 0.021, 0.095, -0.004, -0.024)),
+		"arm": func(s: float) -> Mesh: return _keep("roofer arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, wool, skin, true, wool.darkened(0.12), 1.12)),
+		"leg": _keep("roofer leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("4c5a5c"))),
+		"shoe": null,
+		"over": _keep("roofer boot", func(m: MeshKit) -> void: FolkClothes.boot(m, Color("5a3d2e"), Color("7d5a42"), Color("33261f"), -0.210)),
+		"things": {"slate": _keep("roofer slate", FolkThings.slate)},
+		"keeps": [{"thing": "slate", "a": Vector3(-0.150, 0.0, 0.020), "at": {
+			"": _at(-0.462, 0.520, 0.050, Vector3(0.0, 0.0, -PI * 0.5)), "sit": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.78, 0.455, Vector3(0.5, 0, 0)),
+			"eat": ["ground", _at(-0.60, 0.03, 0.12)]}}]})
+
+
+## Round-faced and quick, no longer young, in a plum dress with a cream collar, grey hair cut straight, and her music under her arm.
+static func _pianist(p: PersonModel, look: Look) -> void:
+	var skin := Color("d9a273")
+	var dress := Color("8c3f5c")
+	var cream := Color("f7ecd4")
+	var hair := Color("6a6270")
+	var outline := [[0.985, 0.142], [0.92, 0.200], [0.78, 0.232], [0.66, 0.226], [0.50, 0.290], [0.372, 0.352], [0.356, 0.32]]
+	_fit(p, look, {"looks": {"eyes": "dark"}, "tall": 1.06, "broad": 0.95, "outline": outline,
+		"torso": _keep("pianist", func(m: MeshKit) -> void:
+			FolkClothes.body(m, outline, func(u: float, v: float, _p: Vector3) -> Color: return cream if v > 0.93 else dress.lightened(0.10) if roundi(u * 18.0) % 3 == 0 and v > 0.5 else dress, 0.86, 18, 10)
+			FolkClothes.strap(m, outline, 0.86, range(13).map(func(i: int) -> Array: return [PI * 0.5 + (i - 6) * 0.52, 0.670]), 0.017, dress.darkened(0.25), 0.004, 4, 13)
+			for s: float in [-1.0, 1.0]:
+				FolkClothes.panel(m, outline, 0.86, 0.985, 0.865, Vector2(0.30, 0.20), cream, 0.022, PI * 0.5 + s * 0.40, 6, 4)
+			for i in 3:
+				FolkClothes.button(m, outline, 0.86, PI * 0.5, 0.835 - i * 0.062, 0.017, cream)),
+		"face": _head("pianist", "face", func(m: MeshKit) -> void: FolkHeads.face(m, skin, Vector3(0.026, 0.020, 0.020), 1.03, true, false, 1.0)),
+		"hair": _head("pianist", "hair", func(m: MeshKit) -> void: FolkHeads.bob(m, hair)),
+		"brows": _head("pianist", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, hair, 0.011, 0.078, 0.012)),
+		"arm": func(s: float) -> Mesh: return _keep("pianist arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, dress, skin, true, cream, 0.94)),
+		"leg": _keep("pianist leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("3c3444"))),
+		"shoe": _keep("pianist shoe", func(m: MeshKit) -> void: FolkClothes.shoe(m, Color("3a2c33"))),
+		"things": {"music": _keep("pianist music", FolkThings.music)},
+		"keeps": [{"thing": "music", "a": Vector3(-0.150, 0.0, 0.020), "at": {
+			"": _at(-0.375, 0.540, 0.060, Vector3(0.0, 0.0, -PI * 0.5)), "note": _at(-0.015, 0.850, 0.405, Vector3(0.62, 0, 0)),
+			"sit": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "floor": _at(-0.02, 0.80, 0.400, Vector3(0.5, 0, 0)), "eat": ["ground", _at(-0.55, 0.03, 0.15)]}}]})

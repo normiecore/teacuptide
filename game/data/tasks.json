@@ -56,6 +56,9 @@
    {"text": "Take it out to Nell", "after": [{"seen": "cup_found"}], "done": {"seen": "told:cup"}, "idea": "jetty"}]},
   {"id": "doorstep", "place": "home", "kind": "find", "title": "The straight edge at the back", "after": [{"terrace": "terrace_3"}], "steps": [
    {"text": "Find out what's square under the crust", "done": {"secret": "s_doorway"}, "idea": "doorstep"}]},
+  {"id": "hill", "who": "folk:postie", "place": "washing_cove", "kind": "go", "title": "Nobody takes the post up the hill", "after": [{"heard": "m_dot_hill"}], "steps": [
+   {"text": "Go up the path behind Washing Cove", "did": "There's a gate up there, with nine letter boxes", "done": {"been": "hill_path"}, "idea": "hill"},
+   {"text": "See to the letter boxes by the gate", "at": "hill_path", "after": [{"been": "hill_path"}], "done": {"seen": "hill_post"}, "idea": ""}]},
   {"id": "burrows", "who": "named:doris", "place": "burrows", "kind": "try", "title": "Joining up the burrows", "after": [{"chapter": "doris:wants"}], "steps": [
    {"text": "See who lives behind the round door on Grass Shoulder", "did": "Doris lives behind the round door", "at": "grass_shoulder", "done": {"been": "burrows"}, "idea": "burrows"},
    {"text": "Help Doris look in the hill", "after": [{"been": "burrows"}], "done": {"did": "doris:dug", "n": 3}, "idea": "earth"}

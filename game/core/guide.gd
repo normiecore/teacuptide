@@ -147,6 +147,9 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	elif pool == "middle":
 		if not sim.been_to(pool) and sim.seen("made"):
 			_add(out, "middle", "spot:way_on")
+	elif pool == "hill_path":
+		if not sim.been_to(pool) and Deeds.met(sim, [{"heard": "m_dot_hill"}]):
+			_add(out, "hill", "spot:way_on")
 	elif pool != "" and not sim.been_to(pool):
 		_add(out, "pool", "path")
 	elif pool == "green_pool" and not sim.state.people.has("olive"):

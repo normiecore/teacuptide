@@ -4,7 +4,7 @@ extends RefCounted
 ## stays hanging there until it is used, so nothing dried is ever carried about. A pot of tea takes it from there
 ## (core/tea.gd), and so does a garland. Which fruits went into a garland is kept in its look.dried, in their order along it.
 
-const FRUITS := ["starfruit", "lychee", "mango", "fig", "banana", "papaya", "finger_lime"]  ## What dries well. Coconuts don't, and nobody eats pandanus that hasn't been cooked.
+const FRUITS := ["starfruit", "lychee", "mango", "fig", "banana", "papaya", "finger_lime", "quince"]  ## What dries well. Coconuts don't, and nobody eats pandanus that hasn't been cooked.
 const RACK := "drying_rack"
 const IN := {"fruit_garland": 3}  ## How many dried fruits each thing takes.
 const HAD := "dried_fruit"  ## Seen, once there has been some.

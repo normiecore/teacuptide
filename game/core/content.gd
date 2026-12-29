@@ -66,6 +66,13 @@ var _suits := {}
 
 ## Entries that are built but not open to players yet, by id. For tests and pictures: set it before the game starts.
 static var early := []
+var coming := []  ## Plants that grow wild in a place players can't go to yet. A list of trees may name one.
+
+
+## Whether players can go to one of the places in data/places, for what comes with it but is written down elsewhere, such as
+## a dish.
+static func is_open(place: String) -> bool:
+	return place in early or Places.of(place).is_empty() or Places.of(place).place.phase == "first"
 
 
 func _init(path := "res://data/content.json", phase := "first") -> void:
@@ -76,6 +83,18 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 		for entry: Dictionary in data[group]:
 			if phase == "release" or entry.phase == "first" or entry.id in early:
 				into[entry.id] = entry
+	for id: String in Places.ALL:
+		var entry: Dictionary = Places.of(id).place.merged({"id": id, "walk_in_from": Places.of(id).behind, "neighbours": []})
+		if path == "res://data/content.json" and (phase == "release" or entry.phase == "first" or id in early):
+			places[id] = entry
+	for entry: Dictionary in data.plants:  # One that grows wild in a place comes with it, so that no book hints at it before.
+		if places.has(entry.get("with", "")):
+			plants[entry.id] = entry
+		elif entry.has("with"):
+			coming.append(entry.id)
+	for entry: Dictionary in data.people:
+		if places.has(entry.get("with", "")):
+			people[entry.id] = entry
 	Sites.add_to(objects)
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":

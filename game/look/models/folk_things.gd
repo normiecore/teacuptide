@@ -199,3 +199,37 @@ static func sheet(m: MeshKit) -> void:
 		var thick := 0.020 * pow(sin(v * PI), 0.3)
 		return Vector3(cos(a) * 0.340, 0.030 - 0.440 * v - 0.030 * sin(u * TAU * 0.5) * (1.0 - v), signf(sin(a)) * pow(absf(sin(a)), 0.4) * thick + 0.022 * sin(cos(a) * 5.0) * v),
 		func(_u: float, v: float, _p: Vector3) -> Color: return Color("5f93b4") if roundi(v * 7.0) in [5] else Color("fdf9ee"), true)
+
+
+## A ring with nine keys hanging from it, no two alike.
+static func keys(m: MeshKit) -> void:
+	m.usual = "smooth"
+	var iron := Color("6c6a70")
+	m.tube(range(13).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 12.0) * 0.062, sin(i * TAU / 12.0) * 0.062 - 0.030, 0)), range(13).map(func(_i: int) -> float: return 0.0085), iron, 5, 14)
+	for i in 9:
+		var a := (i - 4) / 4.0
+		var from := Vector3(a * 0.050, -0.030 - sqrt(maxf(0.0, 1.0 - a * a * 0.65)) * 0.062, (i % 3 - 1) * 0.012)
+		var to := from + Vector3(a * 0.045, -0.115 - 0.022 * float((i * 5) % 3), (i % 3 - 1) * 0.010)
+		var c: Color = [Color("e2bc62"), iron.lightened(0.15), Color("b5744a")][i % 3]
+		m.ball(from, Vector3(0.022, 0.022, 0.009), c, 7, 4)
+		m.tube([from, to], [0.0085, 0.0075], c, 5, 1)
+		m.ball(to + Vector3(0.014, 0.012, 0), Vector3(0.018, 0.012, 0.006), c, 5, 3)
+
+
+## One roof slate, split at the edges, with its two nail holes.
+static func slate(m: MeshKit) -> void:
+	m.usual = "rock"
+	FolkClothes.block(m, Vector3.ZERO, Vector3(0.150, 0.013, 0.215), Color("5d7283"), Vector3.ZERO, 0.12, 12, 4)
+	FolkClothes.block(m, Vector3(0.006, 0.012, 0.008), Vector3(0.132, 0.006, 0.190), Color("6f8595"), Vector3(0, 0.03, 0), 0.12, 12, 3)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.055, 0.019, -0.160), Vector3(0.011, 0.004, 0.011), Color("2f3a44"), 6, 3)
+
+
+## A few sheets of music in a worn cover.
+static func music(m: MeshKit) -> void:
+	m.usual = "cloth"
+	FolkClothes.block(m, Vector3.ZERO, Vector3(0.150, 0.014, 0.200), Color("37707a"), Vector3.ZERO, 0.10, 12, 4)
+	FolkClothes.block(m, Vector3(0.012, 0.014, 0.004), Vector3(0.140, 0.008, 0.188), Color("fbf3dc"), Vector3(0, 0.05, 0), 0.10, 12, 3)
+	for i in 5:
+		m.box(Vector3(0.012, 0.023, -0.120 + i * 0.058), Vector3(0.210, 0.003, 0.007), Color("4b4350"), Vector3(0, 0.05, 0), 0.0)
+		m.ball(Vector3(-0.070 + 0.042 * ((i * 3) % 5), 0.024, -0.108 + i * 0.058), Vector3(0.011, 0.004, 0.009), Color("2c2530"), 5, 3)
