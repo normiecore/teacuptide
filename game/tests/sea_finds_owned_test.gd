@@ -29,6 +29,8 @@ func play() -> void:
 func all_told(s: Sim, at: float) -> void:
 	for who: String in Folk.people():
 		s.state.people[who] = {"talks": 9}
+	for scene: Dictionary in Scenes.all():  # Whoever has heard all this has seen them.
+		Scenes.saw(s, scene.id)
 	for id: String in s.content.choices:
 		s.state.choices[id] = s.content.choices[id].b.id
 	for id: String in Folk.moments().keys() + Folk.rides().keys():

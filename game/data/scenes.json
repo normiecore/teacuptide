@@ -53,8 +53,8 @@
    {"id": "du_leaves", "what": "leaves", "at": [5.7, -7.0], "yaw": 0.2, "after": [{"seen": "scene:du_count"}, {"not": [{"chapter": "marram:room"}]}], "about": ["~ Three leaves, in a row. Two of them have been eaten."]}
   ],
   "middle": [
-   {"id": "mi_slate", "what": "slate", "at": [8.45, -25.3], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"not": [{"told": "m_wrong_way"}]}], "about": ["~ A slate, leaning on the signpost. It says 'SEA, THIS WAY'.", "~ Under that, in smaller letters: 'NOT MEASURED'."]},
-   {"id": "mi_slate_after", "what": "slate_after", "at": [8.45, -25.3], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"told": "m_wrong_way"}], "about": ["~ It says 'SEA, THIS WAY'. The small letters have been rubbed out."]}
+   {"id": "mi_slate", "what": "slate", "at": [9.05, -25.4], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"not": [{"told": "m_wrong_way"}]}], "about": ["~ A slate, leaning on the signpost. It says 'SEA, THIS WAY'.", "~ Under that, in smaller letters: 'NOT MEASURED'."]},
+   {"id": "mi_slate_after", "what": "slate_after", "at": [9.05, -25.4], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"told": "m_wrong_way"}], "about": ["~ It says 'SEA, THIS WAY'. The arrow has been rubbed out and drawn again, pointing the other way."]}
   ],
   "green_pool": [
    {"id": "gp_sticks", "what": "sticks", "at": [5.8, -1.1], "yaw": 0.7, "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}], "about": ["~ One of them has a leaf on it."]}
@@ -141,8 +141,8 @@
   ]},
   {"id": "gs_names", "place": "grass_shoulder", "on": "ashore", "after": [{"seen": "scene:gs_boulder"}, {"met": "postie"}, {"met": "mapmaker"}, {"been": "middle"}, {"not": [{"told": "m_wrong_way"}]}], "with": ["postie", "mapmaker"], "steps": [
    {"who": "postie", "looks": "mapmaker", "for": 30.0},
-   {"who": "postie", "says": "That signpost's still got nothing on it. I went round it twice on Friday, in the wet."},
-   {"who": "mapmaker", "says": "I'm not putting a name up till I've measured."},
+   {"who": "postie", "says": "That signpost in the Middle's still got nothing on it. I went round it twice the other day, in the wet."},
+   {"who": "mapmaker", "says": "I'm not writing on it till I've measured."},
    {"who": "postie", "says": "Put up what you think, then."},
    {"who": "mapmaker", "looks": "postie", "for": 9.0},
    {"who": "mapmaker", "says": "And if I'm wrong, somebody walks all day because I said so."},
@@ -161,9 +161,8 @@
    {"who": "marram", "says": "One. Two."},
    {"who": "nettle", "goes": [[6, -7]], "pace": 1.6},
    {"who": "nettle", "looks": "marram", "for": 12.0},
-   {"who": "marram", "says": "Three."},
-   {"wait": 1.8},
-   {"who": "nettle", "says": "That's me again, Mum."},
+   {"wait": 1.0},
+   {"who": "nettle", "says": "Three. That's me again, Mum."},
    {"who": "marram", "looks": "nettle", "for": 6.0},
    {"who": "marram", "says": "I know it is."},
    {"puts": "du_leaves"},
@@ -191,7 +190,7 @@
    {"wait": 0.8},
    {"who": "baker", "says": "It's spare. There's always one spare."}
   ]},
-  {"id": "cv_hello", "place": "sounding_caves", "on": "ashore", "with": ["ines", "norris", "wall"], "steps": [
+  {"id": "cv_hello", "place": "sounding_caves", "on": "ashore", "after": [{"not": [{"chapter": "norris:ice"}]}], "with": ["ines", "norris", "wall"], "steps": [
    {"who": "norris", "goes": [[11, 10]], "pace": 2.0},
    {"who": "norris", "looks": "wall", "for": 8.0},
    {"who": "norris", "says": "Hello?"},
@@ -265,7 +264,7 @@
    {"who": "monty", "says": "They're understudies. The seats will be planks. Nobody sits on an understudy."},
    {"who": "button", "says": "I could."}
   ]},
-  {"id": "bu_first", "place": "burrows", "on": "ashore", "after": [{"chapter": "doris:wants"}], "with": ["doris"], "steps": [
+  {"id": "bu_first", "place": "burrows", "on": "ashore", "after": [{"chapter": "doris:wants"}, {"not": [{"did": "doris:dug", "n": 1}]}], "with": ["doris"], "steps": [
    {"who": "doris", "goes": [[7.5, -4.5], [7, -3], [5, -2.4], [3.3, -1.8]], "pace": 1.9},
    {"who": "doris", "looks": "you", "for": 3.0},
    {"who": "doris", "says": "Mind your head. Not there. There."},

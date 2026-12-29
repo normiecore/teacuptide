@@ -22,8 +22,8 @@ static func draw(m: MeshKit, what: String, at: Transform3D) -> void:
 		"sticks": _sticks(m)
 		"sack": _sack(m)
 		"leaves": _leaves(m)
-		"slate": _slate(m, true)
-		"slate_after": _slate(m, false)
+		"slate": _slate(m, false)
+		"slate_after": _slate(m, true)
 	m.xf = Transform3D.IDENTITY
 
 
@@ -110,23 +110,23 @@ static func _leaves(m: MeshKit) -> void:
 		m.stick(from + Vector3(0, 0, 0.07), from, 0.010, TIMBER, 5)
 
 
-## A roof slate stood on its edge, with a line of chalk and an arrow on it. `unsure` has smaller letters under them, and
-## without them there is the smear where they were.
-static func _slate(m: MeshKit, unsure: bool) -> void:
+## A roof slate stood on its edge, with a line of chalk, an arrow, and smaller letters under them. `turned` has the arrow the
+## other way, over the smear of the first.
+static func _slate(m: MeshKit, turned: bool) -> void:
 	var lean := Vector3(-0.26, 0, 0)
 	var face := Transform3D(Basis.from_euler(lean), Vector3(0, 0.24, 0))
 	m.box(face.origin, Vector3(0.52, 0.46, 0.030), Color("4a5560"), lean, 0.012)
 	var chalk := Color("f1ead8")
+	var way := -1.0 if turned else 1.0
 	var write := func(x: float, y: float, wide: float, high: float, colour: Color) -> void:
 		m.box(face * Vector3(x, y, 0.018), Vector3(wide, high, 0.004), colour, lean, 0.0)
+	if turned:
+		write.call(0.04, 0.0, 0.34, 0.090, Color("66717a"))
 	for i in 7:
 		write.call(-0.17 + i * 0.054, 0.12, 0.030, 0.052 if i % 3 else 0.066, chalk)
-	write.call(-0.02, 0.0, 0.30, 0.020, chalk)
-	for i in 3:
-		write.call(0.10 + i * 0.022, 0.024 - i * 0.012, 0.022, 0.016, chalk)
-		write.call(0.10 + i * 0.022, -0.024 + i * 0.012, 0.022, 0.016, chalk)
-	if unsure:
-		for i in 9:
-			write.call(-0.14 + i * 0.034, -0.13, 0.018, 0.026, chalk.darkened(0.06))
-	else:
-		write.call(0.0, -0.13, 0.32, 0.055, Color("66717a"))
+	write.call(-0.02 * way, 0.002 if turned else 0.0, 0.30, 0.024, chalk)
+	for i in 4:
+		for side: float in [-1.0, 1.0]:
+			write.call(way * (0.13 - i * 0.022), side * i * 0.016, 0.026, 0.020, chalk)
+	for i in 9:
+		write.call(-0.14 + i * 0.034, -0.13, 0.018, 0.026, chalk.darkened(0.06))
