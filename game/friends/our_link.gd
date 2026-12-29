@@ -26,8 +26,9 @@ const TAKEN_OVER := 4001  ## The server's word for: your home is in this room on
 const LEAVE_IT := 60.0  ## Seconds before we try to get the place back, or the two phones would push each other out all day.
 const SAY_GOODBYE := 3.0  ## Seconds a line that is being closed gets to deliver its last words.
 const NOTE_WAITS := 60.0  ## Longer than friends/letters.gd waits, so that what still arrives is told as having strayed.
-const TOO_MANY := 429  ## The server's word for: that was a lot in one minute.
-const ASK_LATER := 5.0  ## Seconds before the same is asked again then,
+const APART := 1.0 / 6.0  ## Seconds between two calls. Cloudflare turns an internet address away for 10 seconds after 100 calls in 10, and a family shares one.
+const TOO_MANY := 429  ## The word for: that was a lot at once.
+const ASK_LATER := 5.0  ## Seconds before the same is asked again then, or a line that was refused is tried again,
 const ASK_UNTIL := 18.0  ## as long as whoever asked is sure to be waiting still.
 const MOST_IN_NOTE := 900000  ## Bytes.
 const MOST_TO_SAY := 100000  ## Bytes in one message.
@@ -49,9 +50,12 @@ var address := ""
 var who: Callable  ## func() -> {key, name}, or {} while no home is open. Asked each time, because another home may have been opened.
 var threads := true  ## Off in a test that plays both ends.
 var per_second := PER_SECOND  ## A test that hurries has more.
+var apart := APART  ## And less.
 var _news: Array[Dictionary] = []  ## Told in _process, never while somebody is still asking.
-var _asks := {}  ## HTTPRequest to {what, id, until, how, path, body, since}
-var _later := []  ## [when, what, id, how, path, body, since] of what the server had no time for.
+var _queue: Array[Dictionary] = []  ## What is still to be asked for: {what, id, how, path, body, key, since}
+var _next := 0.0  ## When the next may go.
+var _asks := {}  ## HTTPRequest to one of those, with `until`.
+var _later: Array[Dictionary] = []  ## Those that were too many, with `again`.
 var _room := ""  ## The one we want to be in.
 var _key := ""  ## Whose line it is.
 var _line: WebSocketPeer
@@ -61,6 +65,7 @@ var _there := {}  ## ID to name.
 var _is_open := false
 var _began := 0.0
 var _dial_at := -1.0
+var _sought := 0.0  ## Since when we have tried to get this line.
 var _not_before := -INF
 var _pinged := 0.0
 var _unanswered := false
@@ -163,24 +168,37 @@ func _put_note(id: String, text: String) -> void:
 		_ask("publish", id, HTTPClient.METHOD_PUT, "/v1/notes/", text)
 
 
-func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "", since := _now()) -> void:
+## The key is that of the home which is open now, also when the question has to wait and another is opened meanwhile.
+func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "") -> void:
 	var me := _me()
 	if me.is_empty() or not is_inside_tree():
 		_note_failed(what, id, NO_ANSWER, "No home is open.")
 		return
-	var headers := PackedStringArray(["Authorization: Key " + me.key])
-	if how == HTTPClient.METHOD_PUT:
-		headers.append("Content-Type: " + ("application/json" if what == "ring" else "text/plain; charset=utf-8"))
-	if what == "publish" and id.begins_with("invite-"):
+	_queue.append({"what": what, "id": id, "how": how, "path": path, "body": body, "key": me.key, "since": _now()})
+	_ask_next()
+
+
+func _ask_next() -> void:
+	if not _queue.is_empty() and _now() >= _next:
+		_next = _now() + apart
+		_go(_queue.pop_front())
+
+
+func _go(of: Dictionary) -> void:
+	var headers := PackedStringArray(["Authorization: Key " + of.key])
+	if of.how == HTTPClient.METHOD_PUT:
+		headers.append("Content-Type: " + ("application/json" if of.what == "ring" else "text/plain; charset=utf-8"))
+	if of.what == "publish" and of.id.begins_with("invite-"):
 		headers.append("Kind: invite")
 	var web := HTTPRequest.new()
 	web.use_threads = threads
 	web.max_redirects = 0  # The key goes along with every request, and nowhere else.
 	web.body_size_limit = MOST_IN_NOTE + 1000
 	add_child(web)
-	_asks[web] = {"what": what, "id": id, "until": _now() + NOTE_WAITS, "how": how, "path": path, "body": body, "since": since}
+	of.until = _now() + NOTE_WAITS
+	_asks[web] = of
 	web.request_completed.connect(_answered.bind(web))
-	if web.request(address + path + note_name(id), headers, how, body) != OK:
+	if web.request(address + of.path + note_name(of.id), headers, of.how, of.body) != OK:
 		_answered(HTTPRequest.RESULT_REQUEST_FAILED, 0, [], [], web)
 
 
@@ -193,7 +211,8 @@ func _answered(result: int, code: int, headers: PackedStringArray, body: PackedB
 	if result != HTTPRequest.RESULT_SUCCESS:
 		code = 0
 	if code == TOO_MANY and _now() - of.since < ASK_UNTIL - ASK_LATER:
-		_later.append([_now() + ASK_LATER, of.what, of.id, of.how, of.path, of.body, of.since])
+		of.again = _now() + ASK_LATER
+		_later.append(of)
 		return
 	match [of.what, code]:
 		["visit", 200]: _tell("visited", {"id": of.id, "found": true, "text": body.get_string_from_utf8(), "saved": _saved(headers)})
@@ -221,10 +240,9 @@ func _step_notes() -> void:
 		if _asks.has(web) and _now() > _asks[web].until:
 			web.cancel_request()
 			_answered(HTTPRequest.RESULT_TIMEOUT, 0, [], [], web)
-	for each: Array in _later.duplicate():
-		if _now() >= each[0]:
-			_later.erase(each)
-			_ask.callv(each.slice(1))
+	while not _later.is_empty() and _now() >= _later[0].again:
+		_queue.append(_later.pop_front())
+	_ask_next()
 
 
 # --- The room -----------------------------------------------------------------------------------------------------
@@ -244,6 +262,7 @@ func _look_in(code: String) -> void:
 	_room = room_name(code)
 	_key = me.key
 	_dial_at = maxf(_now(), _not_before)
+	_sought = _dial_at
 
 
 func _leave() -> void:
@@ -276,6 +295,7 @@ func _give_up(why: String, code: int) -> void:
 
 func _dial() -> void:
 	_dial_at = -1.0
+	_next = maxf(_next, _now()) + apart  # It counts as a call too.
 	_began = _now()
 	_line = WebSocketPeer.new()
 	_line.handshake_headers = PackedStringArray(["Authorization: Key " + _key])
@@ -320,7 +340,8 @@ func _opened() -> void:
 
 
 func _broke(code: int) -> void:
-	var lasted := _now() - _began if _is_open else 0.0
+	var was_open := _is_open
+	var lasted := _now() - _began if was_open else 0.0
 	for id: String in _there:
 		_tell("left", {"id": id})
 	_there.clear()
@@ -330,8 +351,12 @@ func _broke(code: int) -> void:
 	if code == TAKEN_OVER:
 		_not_before = _now() + LEAVE_IT
 		_dial_at = _not_before
+		_sought = _dial_at
 	elif lasted >= STEADY:
 		_dial_at = _now() + AGAIN
+		_sought = _dial_at
+	elif not was_open and _now() - _sought < ASK_UNTIL - ASK_LATER:  # It may only have been too many calls: Godot doesn't tell why a line was refused.
+		_dial_at = _now() + ASK_LATER
 	else:
 		_give_up("The line broke.", code)
 
