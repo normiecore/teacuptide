@@ -335,11 +335,16 @@ func _find_company(w: Work, all: Array, good: int) -> void:
 		one.t = 99.0
 
 
+## Where the water comes out of its can.
+static func _spout(p: SmallCrabs.Pal) -> Vector3:
+	return p.prop.global_position if p.prop else p.middle()
+
+
 ## Down at the player's own feet. It thinks that went well.
 func _boots(w: Work) -> void:
 	if w.t > 0.7 and w.to == SmallCrabs.NOWHERE:
 		w.to = w.p.tile
-		game.drip(game.person.global_position)
+		game.drip(game.person.global_position, _spout(w.p))
 		game.sound.effect("water", 1.45, 0.45)
 		game.buzz(0.15)
 		game.person.look_at_point(w.p.middle(), 2.5)
@@ -424,7 +429,7 @@ func _pours(w: Work) -> void:
 	if w.t > 0.8 and not plant.is_empty() and w.to != SmallCrabs.NOWHERE:
 		w.to = SmallCrabs.NOWHERE  # Once for each.
 		if game.home.things.has(int(plant.uid)):
-			game.drip(game.home.things[int(plant.uid)].global_position)
+			game.drip(game.home.things[int(plant.uid)].global_position, _spout(w.p))
 			game.sound.effect("water", 1.3, 0.3)
 	if w.t < POURS:
 		return

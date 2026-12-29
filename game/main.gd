@@ -2276,8 +2276,8 @@ func _connect_page() -> void:
 # --- In play/whale_passes.gd ----------------------------------------------------------------------------------
 
 
-func drip(to: Vector3) -> void:
-	whale.drip(to)
+func drip(to: Vector3, from: Variant = null) -> void:
+	whale.drip(to, from)
 
 
 func _start_whale() -> void:
