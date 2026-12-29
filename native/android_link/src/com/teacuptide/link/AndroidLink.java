@@ -50,6 +50,7 @@ import org.json.JSONObject;
  * happens: crafted {id, ok, open, shut, text} | shared {done, to} | share_failed | file {text, found, chosen}
  *          phone {...} | keeping {key, ok} | kept {key, text, found, ok} | all_kept {all, ok}
  *          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
+ * Made for Android 10 (SDK 29) and later, which Godot asks for when it draws with Vulkan.
  * Anything else, such as playing together or notifications, answers false: this phone can't do it by itself.
  */
 public class AndroidLink extends GodotPlugin {
@@ -298,18 +299,12 @@ public class AndroidLink extends GodotPlugin {
 		Vibrator hand = context == null ? null : (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
 		if (hand == null || !hand.hasVibrator()) return;
 		hard = Math.max(0.0, Math.min(1.0, hard));
-		if (Build.VERSION.SDK_INT < 26) {
-			hand.vibrate((long) (10 + 20 * hard));
-			return;
-		}
 		VibrationEffect effect;
 		if (Build.VERSION.SDK_INT >= 30 && hand.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK, VibrationEffect.Composition.PRIMITIVE_CLICK)) {
 			int kind = hard < 0.35 ? VibrationEffect.Composition.PRIMITIVE_TICK : VibrationEffect.Composition.PRIMITIVE_CLICK;
 			effect = VibrationEffect.startComposition().addPrimitive(kind, (float) (0.4 + 0.6 * hard)).compose();
-		} else if (Build.VERSION.SDK_INT >= 29) {
-			effect = VibrationEffect.createPredefined(hard < 0.35 ? VibrationEffect.EFFECT_TICK : hard < 0.65 ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_HEAVY_CLICK);
 		} else {
-			effect = VibrationEffect.createOneShot((long) (10 + 20 * hard), hand.hasAmplitudeControl() ? (int) (60 + 160 * hard) : VibrationEffect.DEFAULT_AMPLITUDE);
+			effect = VibrationEffect.createPredefined(hard < 0.35 ? VibrationEffect.EFFECT_TICK : hard < 0.65 ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_HEAVY_CLICK);
 		}
 		if (Build.VERSION.SDK_INT >= 33) hand.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
 		else hand.vibrate(effect, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build());
@@ -354,7 +349,6 @@ public class AndroidLink extends GodotPlugin {
 
 	/** Android's six steps as Apple's four: 2 is where a phone begins to slow itself down, 3 where it soon has to stop. */
 	private static int heat(PowerManager power) {
-		if (Build.VERSION.SDK_INT < 29) return 0;
 		int now = power.getCurrentThermalStatus();
 		return now >= PowerManager.THERMAL_STATUS_CRITICAL ? 3 : now >= PowerManager.THERMAL_STATUS_SEVERE ? 2 : now > PowerManager.THERMAL_STATUS_NONE ? 1 : 0;
 	}

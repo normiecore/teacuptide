@@ -13,6 +13,7 @@ import time
 
 APP = "com.teacuptide.trial"
 failed = []
+marks = 0
 
 
 def adb(*words, check=True):
@@ -23,7 +24,7 @@ def check(good, what, more=""):
     print("ok     " if good else "FAILED ", what, more if not good else "", flush=True)
     if not good:
         failed.append(what)
-        print("         on the screen:", [n[0] for n in things()], flush=True)
+        print("         on the screen:", things(), flush=True)
         print("         in front:", re.findall(r"(?:mResumedActivity|topResumedActivity)\S*.*", adb("shell", "dumpsys", "activity", "activities", check=False))[:1])
         print("         has happened:", adb("logcat", "-d", "-v", "time", "-s", "LINK:I", check=False).splitlines()[-6:])
         for line in adb("logcat", "-d", "-t", "600", "*:W", check=False).splitlines():
@@ -43,11 +44,20 @@ def things():
     return out
 
 
+def mark():
+    """A line in the log. What came before it no longer counts: wiping the log itself isn't always done at once."""
+    global marks
+    marks += 1
+    adb("shell", "log", "-p", "i", "-t", "LINK", f"mark-{marks}.")
+
+
 def said(e, within=15, of=None):
-    """The newest thing of this kind that has happened since the log was wiped, or {}. `of` is the id it must have."""
+    """The newest thing of this kind that has happened since the last mark, or {}. `of` is the id it must have."""
     until = time.time() + within
     while True:
-        for line in reversed(adb("logcat", "-d", "-v", "raw", "-s", "LINK:I").splitlines()):
+        lines = adb("logcat", "-d", "-v", "raw", "-s", "LINK:I").splitlines()
+        lines = lines[lines.index(f"mark-{marks}.") + 1:] if f"mark-{marks}." in lines else []
+        for line in reversed(lines):
             if line.startswith("{"):
                 event = json.loads(line)
                 if event["e"] == e and of in (None, event.get("id")):
@@ -58,7 +68,7 @@ def said(e, within=15, of=None):
 
 
 def ask(what, with_=None, e="asked", within=15):
-    adb("logcat", "-c", check=False)
+    mark()
     adb("shell", "am", "start", "-n", f"{APP}/.Trial", "--es", "what", what, "--es", "with", base64.b64encode(json.dumps(with_ or {}).encode()).decode())
     return said(e, within, (with_ or {}).get("id")) if e else {}
 
@@ -86,11 +96,12 @@ def to_downloads():
     return touch("Downloads", within=5)
 
 
-def again(word, e):
-    """A slow phone may not have been ready for the first touch."""
-    for _ in range(3):
-        if said(e, 8) or not touch(word, within=4):
+def again(e, *words):
+    """A slow phone may not have been ready for the first touch. Each of these is touched in turn until it has happened."""
+    for word in words * 2:
+        if said(e, 8):
             return
+        touch(word, within=4)
 
 
 def back():
@@ -99,7 +110,6 @@ def back():
 
 
 def main():
-    api = int(adb("shell", "getprop", "ro.build.version.sdk"))
     adb("uninstall", APP, check=False)
     adb("install", "-g", sys.argv[1])
     adb("shell", "input", "keyevent", "82")
@@ -140,9 +150,7 @@ def main():
 
     ask("share", {"image": "HERE/card.png", "text": ""}, "")
     check(touch("Caught it", within=40, further=True), "the share sheet shows apps")
-    if api < 29:
-        touch("Just once", within=3)
-    again("Caught it", "caught")
+    again("caught", "Caught it")
     check(said("caught").get("size", 0) > 10 and said("caught").get("type") == "image/png", "the other app gets the picture", said("caught", 0))
     check(said("shared").get("done") is True and said("shared")["to"] == APP, "and the game hears where it went", said("shared", 0))
     ask("share", {"text": "Come and see my home"}, "")
@@ -152,11 +160,11 @@ def main():
 
     ask("share", {"image": "HERE/Teacup Tide home.json"}, "")
     check(touch("Save", within=6) or to_downloads() and touch("Save"), "a home asks where to be saved")
-    again("Save", "shared")
+    again("shared", "Save")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
     found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
-    again("Teacup Tide home.json", "file")
+    again("file", "23 B", "Teacup Tide home.json")
     check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()
@@ -165,14 +173,14 @@ def main():
     for how in ["running", "closed"]:
         if how == "closed":
             adb("shell", "am", "force-stop", APP)
-        adb("logcat", "-c", check=False)
+        mark()
         adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", "teacuptide://visit/K7QF")
         check(said("opened").get("url") == "teacuptide://visit/K7QF", f"opened by a link while {how}")
 
     # Android's own backup, kept on the phone itself instead of at Google.
     adb("shell", "bmgr", "enable", "true")
     names = [n for n in re.findall(r"\S*LocalTransport\S*", adb("shell", "bmgr", "list", "transports"))]
-    check(bool(names) or api < 26, "this system can try a backup")
+    check(bool(names), "this system can try a backup")
     if names:
         was = re.search(r"\* (\S+)", adb("shell", "bmgr", "list", "transports"))
         adb("shell", "bmgr", "transport", names[0])
