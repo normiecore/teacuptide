@@ -72,38 +72,15 @@ func beach_games() -> void:
 	await until(func() -> bool: return "ben" in names_of("ann") and names_of("ben").has("ann"), "he is there", 90.0)
 	check(ann.mode == ann.Mode.SHORE, "she stays where she is")
 	await until(func() -> bool: return company("ben").people.ann.down, "and he knows that")
-	var at := Vector2.INF
-	for turn in 14:
-		for x in range(20, 380, 12):
-			for y in range(130, 700, 12):
-				if ann.pastimes.all.any(func(p: Pastime) -> bool: return p.gap_ashore(Vector2(x, y)) < 12.0):
-					at = Vector2(x, y)
-		if at != Vector2.INF:
-			break
-		ann.view.turn += 0.45
-		await wait(0.5)
-	check(at != Vector2.INF, "there is something to do on this beach")
 	await quiet("ann")
-	check(ann.pastimes.tap_ashore(at, Vector3.ZERO, Vector3.DOWN) and toast("ann").contains("company"), "what can't be done now says so: " + toast("ann"))
 	ann.ashore.go_up()
 	await until(func() -> bool: return ann.mode == ann.Mode.HOME, "she comes up", 30.0)
 	await quiet("ann")
-	var cup: Pastime = ann.pastimes.named("cup")
-	at = Vector2.INF
-	for turn in 14:
-		for x in range(20, 380, 12):
-			for y in range(130, 700, 12):
-				if cup.gap_to(Vector2(x, y)) < 0.5:
-					at = Vector2(x, y)
-		if at != Vector2.INF:
-			break
-		ann.view.turn += 0.45
-		await wait(0.5)
-	if at == Vector2.INF:
-		print("no cup here")
-		return
-	check(ann.pastimes.tap_home(at, Vector3.ZERO, Vector3.UP) and toast("ann").contains("company"), "nor in silence at home: " + toast("ann"))
-
+	ann.pastimes.named("cup").start()  # Company is no reason to wait with a quiet thing.
+	await wait(2.0)
+	check(ann.pastimes.is_on() and "ben" in names_of("ann"), "she sits with the cup while he is there")
+	ann.pastimes.leave()
+	await until(func() -> bool: return ann.mode == ann.Mode.HOME, "and gets up again", 10.0)
 
 
 ## Her crab has walked on since, so the page is turned. She goes again at that moment.

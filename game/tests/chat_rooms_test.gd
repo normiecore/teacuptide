@@ -5,7 +5,6 @@ extends "res://tests/visit_rooms_test.gd"
 
 func _initialize() -> void:
 	Chat.switched_on = true
-	(wire as Filter).old = old
 	await set_up(["ann", "ben", "cat"])
 	furnish()
 	await gather(["ben", "cat"])
