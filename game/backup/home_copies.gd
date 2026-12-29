@@ -285,3 +285,13 @@ func from_notes(notes: Dictionary) -> void:
 	fresh = notes.get("fresh", false)
 	if writer == "":
 		writer = new_name()
+
+
+## An Android phone has a Google backup where an iPhone has iCloud. Its lines lie under "android" in words.json and take the
+## place of those with the same name.
+static func say_instead(words: Dictionary, other: Dictionary) -> void:
+	for key: String in other:
+		if other[key] is Dictionary:
+			say_instead(words[key], other[key])
+		else:
+			words[key] = other[key]
