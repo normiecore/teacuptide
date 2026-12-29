@@ -48,9 +48,10 @@ static func _any(sim: Sim, plant: Dictionary, tags: Array) -> bool:
 # --- Bees -------------------------------------------------------------------------------------------------------------
 
 
+## Side by side, or in one garden bed.
 static func _touch(a: Dictionary, b: Dictionary) -> bool:
 	var off := (Sim.tile_of(a) - Sim.tile_of(b)).abs()
-	return maxi(off.x, off.y) == 1
+	return maxi(off.x, off.y) <= 1
 
 
 static func _suit(sim: Sim, a: Dictionary, b: Dictionary) -> bool:

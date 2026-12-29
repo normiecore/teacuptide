@@ -276,6 +276,7 @@ func go_ashore() -> void:
 				at.y += up
 				break
 	await let_pass()
+	var hidden := hides_beach(at)
 	await tap_at(at)
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
 		await wait(0.5)
@@ -284,7 +285,7 @@ func go_ashore() -> void:
 			break
 		if in_view(at + more) and touches_beach(at + more):
 			await tap_at(at + more)
-	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s" % [sim.state.crab.place, at], 40.0)
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "tapping the beach goes ashore at %s, tapped %s (%s)" % [sim.state.crab.place, at, hidden], 40.0)
 	await wait(1.5)
 	await picture("ashore_" + str(sim.state.crab.place))
 
@@ -295,6 +296,14 @@ func touches_beach(at: Vector2) -> bool:
 	return main.ashore.beach_under(o, d) and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
 			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0) \
 			and not (is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0)
+
+
+## What keeps a touch there from being for the beach, for whoever reads why it failed.
+func hides_beach(at: Vector2) -> String:
+	var o: Vector3 = main.view.project_ray_origin(at)
+	var d: Vector3 = main.view.project_ray_normal(at)
+	return "in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
+			main.travel.eye_gap(at), main.home.animals.keys(), main.view.turn, main.view.zoom, main.view.shot]
 
 
 ## Back onto the crab by tapping whatever part of it shows.

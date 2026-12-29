@@ -389,6 +389,8 @@ func hear(from: String, text: String) -> void:
 	if who.away >= 0.0 and m.k not in ["away", "back"] and (m.k != "here" or Friends.whole(m.get("c")) >= who.away_c):  # An older word may come late.
 		var after: float = _clock - who.away
 		who.away = -1.0
+		if who.slipped >= 0.0:  # A line that went while they were away has only now begun to be missed.
+			who.slipped = _clock
 		if who.greeted:
 			person_back.emit(from, after)
 	match m.get("k"):
@@ -626,7 +628,7 @@ func step(dt: float) -> void:
 	_clock += dt
 	if _finished:
 		return
-	if _clock >= _next_here and not people.is_empty():
+	if _clock >= _next_here and not people.is_empty() and not _said_away:  # The last frames before the phone sleeps would say that I am back.
 		_next_here = _clock + 1.0
 		_heres += 1
 		for id: String in people:
@@ -636,7 +638,7 @@ func step(dt: float) -> void:
 			if _heres % 5 == 0 or people[id].trip < 0.0:
 				here.t = Time.get_ticks_msec()
 			_tell(id, here, false)
-	if _clock >= _next_gifts:
+	if _clock >= _next_gifts and not _said_away:
 		_next_gifts = _clock + 3.0
 		for gift: Dictionary in _gifts.values():
 			_tell(host, gift)

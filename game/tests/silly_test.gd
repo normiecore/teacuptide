@@ -17,6 +17,8 @@ func yard(id: String, more := []) -> void:
 	company()
 	crabs(["little", "little"])
 	main.silly._next = 9999.0
+	main.crabs.helping.stop()
+	main.crabs.helping._rest = 9999.0  # What small crabs do about the place is in crab_help_test.
 	main.kin._cosy_in = 9999.0
 	main.kin._welcomed = true
 	await until(func() -> bool: return main.crabs.at_home.pals.size() == 2, "two small crabs are out", 20.0)

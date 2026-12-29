@@ -76,7 +76,7 @@ func _is_quiet() -> bool:
 
 
 static func _idle_crab(p: SmallCrabs.Pal) -> bool:
-	return not p.held and not p.stay and p.rides == null and p.hop.is_empty() and p.then.is_empty() and not p.sent.is_valid() and p.node.visible and p.scene == "" and not p.c.has("by") and int(p.c.uid) >= 0
+	return not p.held and not p.stay and not p.at_work and p.rides == null and p.hop.is_empty() and p.then.is_empty() and not p.sent.is_valid() and p.node.visible and p.scene == "" and not p.c.has("by") and int(p.c.uid) >= 0
 
 
 func _free_crabs(group: SmallCrabs) -> Array:
