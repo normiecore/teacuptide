@@ -1,7 +1,7 @@
 class_name Bells
 extends Node
 ## Notifications about friends, while the game is closed: somebody has come over, left a gift, written in the guest book or
-## said yes to an invitation. Apple's iCloud sends them, so nothing of ours runs anywhere.
+## said yes to an invitation, or has called or left a line on the radio (one kind for both). Apple's iCloud sends them, so nothing of ours runs anywhere.
 ##
 ## Whoever does one of these at a friend's rings a bell there: a small record under a code that both can work out from the
 ## key to that home, with no name in it. Whoever lives there has asked iCloud to tell their phone when a bell with one of
@@ -11,10 +11,10 @@ extends Node
 ## Which are on is in state.options.bells as {kind: true}. What I have rung is with each friend: `bells` {kind: record},
 ## `rung` the last gift, `rung_page` the last page, `rang_utc` when I last came, `says_yes` while a yes still has to go.
 
-const KINDS := ["visit", "gift", "page", "yes"]
-const SIGNS := {"visit": "home", "gift": "gift", "page": "text", "yes": "friends"}
+const KINDS := ["visit", "gift", "page", "yes", "radio"]
+const SIGNS := {"visit": "home", "gift": "gift", "page": "text", "yes": "friends", "radio": "radio"}
 const VISIT_EVERY := 3.0 * 3600.0  ## Somebody who goes over again within this time isn't announced again.
-const MOST := Visits.PLACES  ## Friends whose bells are listened for: all of them. Each needs up to three.
+const MOST := Visits.PLACES  ## Friends whose bells are listened for: all of them. Each needs up to four.
 
 var game: Node
 var apple: Node
@@ -80,6 +80,18 @@ func ring_waiting() -> void:
 				pal.rung = int(act.n)
 			elif act.do == "page" and str(act.get("s", "")) + str(act.get("l", "")) != "" and int(act.k) != int(pal.get("rung_page", 0)) and await _ring(pal, "page"):
 				pal.rung_page = int(act.k)
+		var left: Array = pal.get("lines", [])
+		if not left.is_empty() and int(left[-1].n) > int(pal.get("rung_line", 0)):
+			await aired(pal)
+			pal.rung_line = int(left[-1].n)
+
+
+## I call a friend, or have left them a line. A call and what is left after it are told of once.
+func aired(pal: Dictionary) -> void:
+	var now: float = game.clock.now()
+	if absf(now - float(pal.get("aired_utc", -INF))) >= RadioLines.RING_EVERY and await _ring(pal, "radio"):
+		pal.aired_utc = now
+		game.sim.dirty = true
 
 
 ## Whether it went.
@@ -142,8 +154,8 @@ func wanted() -> Array:
 	var friends := Visits.friends(sim).duplicate()
 	friends.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return last.call(a) > last.call(b))
 	for pal: Dictionary in friends.slice(0, MOST):
-		for kind: String in ["visit", "gift", "page"]:
-			if is_on(kind):
+		for kind: String in ["visit", "gift", "page", "radio"]:
+			if is_on(kind) and (kind != "radio" or RadioLines.hears(sim, pal)):
 				add.call(kind, pal.code, Visits.called(sim, pal))
 	return out
 
@@ -212,6 +224,24 @@ func ask_first(then: Callable) -> void:
 		tell_apple()], ["Not now", no]])
 
 
+## Somebody who hears of other things has just turned the radio on.
+func ask_radio(then: Callable) -> void:
+	if can() and _heard and _chosen().is_empty() and not (asked and not may):
+		ask_first(then)
+		return
+	if not can() or not may or _chosen().has("radio") or not KINDS.any(is_on):
+		then.call()
+		return
+	game.hud.open_note(Friends.say("bells_ask_radio"), [["Yes, tell me", func() -> void:
+		game.hud.close()
+		_choose("radio", true)
+		then.call()
+		tell_apple()], ["Not now", func() -> void:
+		game.hud.close()
+		_choose("radio", false)
+		then.call()]])
+
+
 ## The iPhone's own question comes first if it hasn't been put yet, and nothing else opens over it.
 func _let_me(then := Callable()) -> void:
 	if may or asked:
@@ -230,7 +260,8 @@ func open_page() -> void:
 		note = Friends.say("bells_shut")
 	elif any and trouble:
 		note = Friends.say("bells_later")
-	var rows := KINDS.map(func(kind: String) -> Array:
+	var kinds := KINDS.filter(func(k: String) -> bool: return k != "radio" or game.together.radio.has_one() or RadioLines.is_on(game.sim))
+	var rows := kinds.map(func(kind: String) -> Array:
 		return [SIGNS[kind], Friends.say("bells_" + kind), "on" if is_on(kind) else "off", is_on(kind), _switch.bind(kind)])
 	var under := [[["Back", game.together.neighbours._open_more], ["Close", hud.close]]]
 	if any and asked and not may:
@@ -260,8 +291,12 @@ func _show_again() -> void:
 func step() -> void:
 	if _touched == "" or not game.together.neighbours.is_free():
 		return
+	var what := _touched
 	_touched = ""
 	game.together.neighbours.look_soon()
+	if what == "radio":
+		game.together.radio.pages.open()
+		return
 	if game.mode == game.Mode.SHORE:
 		game.hud.close()
 		game.ashore.walk_home()

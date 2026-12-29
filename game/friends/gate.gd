@@ -10,6 +10,7 @@ extends RefCounted
 ##                             code, I came by invite. `g` is Party.VERSION, and builds before 27 December don't say it
 ##   pass {p, to, n, host}     the answer: `p` can only be worked out from the secret and both numbers, and says who made
 ##                             it and for whom: a host or a guest. The secret is the code, or the key between two guests
+##                             With `r` it is a call from their radio, and nobody comes in: see friends/radio.gd
 ##   wait                      host to somebody who knocked: I have asked
 ##   in {code, key}            host to somebody who was let in. The key comes again when it changes
 ##   out {id}                  host to guests: this one has been sent home
@@ -34,7 +35,8 @@ var hosting := false
 var code := ""  ## "" for somebody who came by invite, until they are let in.
 var post: Callable  ## func(to: String, sure: bool, text: String).
 var is_full: Callable  ## Host only.
-var people := {}  ## ID to {name, mine, theirs, in, host, here, gap, wait, knocks, words, old, game}
+var people := {}  ## ID to {name, mine, theirs, in, host, here, gap, wait, knocks, words, old, game, radio}
+var radio := ""  ## My friend code, when it is a call I am here for and not a visit.
 var before := []  ## Who was in last time. Something they still have to answer may be on its way.
 var _by_invite := false
 var _key := ""  ## Guest: "" until the host has let them in.
@@ -71,6 +73,7 @@ func begin(host: bool, with_code: String) -> void:
 	hosting = host
 	code = with_code
 	_by_invite = with_code == ""
+	radio = ""
 	_key = _new_number() if host else ""
 	_barred.clear()
 	_expected = 0.0
@@ -109,7 +112,7 @@ func _meet(id: String, name: String) -> bool:
 		if people.size() >= MOST_PEOPLE:
 			return false
 	people[id] = {"name": name, "mine": _new_number(), "theirs": "", "in": false, "host": false, "here": true, "gap": AGAIN, "wait": AGAIN,
-		"knocks": "", "words": ANSWERS, "old": false, "game": 0}
+		"knocks": "", "words": ANSWERS, "old": false, "game": 0, "radio": ""}
 	return true
 
 
@@ -210,7 +213,10 @@ func _say_in(id: String) -> void:
 func _say_pass(id: String, secret: String, for_host := false) -> void:
 	var who: Dictionary = people[id]
 	if secret != "" and who.theirs != "":
-		_say(id, "pass", {"p": _proof(secret, who.mine, hosting, who.theirs, for_host), "to": who.theirs, "n": who.mine, "host": hosting})
+		var pass_ := {"p": _proof(secret, who.mine, hosting, who.theirs, for_host), "to": who.theirs, "n": who.mine, "host": hosting}
+		if radio != "" and for_host:
+			pass_.r = RadioLines.call_mark(secret, radio, who.theirs)
+		_say(id, "pass", pass_)
 
 
 ## Host only. They know the code or were asked over. Now it is for the player to say.
@@ -281,6 +287,7 @@ func hear(from: String, text: String) -> void:
 				return
 			who.theirs = m.n
 			if hosting:
+				who.radio = m.r if _is_number(m.get("r")) else ""
 				_knock(from)
 				return
 			who.host = by_host
@@ -352,6 +359,9 @@ func _who(from: String, m: Dictionary) -> void:
 			_say_in(from)
 		elif is_same(m.get("asked"), true):
 			_knock(from)
+	elif radio != "" and is_host and who.game != Party.VERSION:  # They would take a call for a visit, or the other way round.
+		refused.emit("version")
+		return
 	elif is_host or who.in or _key != "":
 		_say_pass(from, code if is_host else _key, is_host)
 	if is_back:  # They have been away and know nothing of us. What we said before our pass has passed them by.
