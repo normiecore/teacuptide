@@ -186,6 +186,10 @@ func drawn() -> void:
 		check(line.get("on", []).size() == 2 and line.things.filter(func(t: Array) -> bool: return t[0] == House.ID).size() == room.get_area(), "a picture drawn again has all of the house: %s" % [line.get("on")])
 		await picture("drawn_" + roof)
 		check(main.hands.thing_at(Vector2(195, 300)).is_empty() or main.inside.reaches(Sim.tile_of(main.hands.thing_at(Vector2(195, 300)))), "nothing behind a wall is touched")
+		for x in range(20, 390, 30):
+			for y in range(60, 800, 40):
+				var bare: Variant = main.holding.bare_at(Vector2(x, y))
+				check(bare == null or main.inside.reaches(bare), "no garden is held through a wall: %s at %s" % [bare, Vector2(x, y)])
 		main._tap(main.hud.way_home.position + Vector2(20, 20))
 		await until(func() -> bool: return not main.inside.is_on() and here() and not main.walker.is_walking(), "the button walks them out by the door")
 		check(absf(view.turn - 0.4) < 0.01, "and the view is as they had left it: %.2f" % view.turn)
