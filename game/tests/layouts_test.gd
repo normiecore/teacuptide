@@ -122,6 +122,8 @@ func test_a_group_at_random() -> void:
 				var thing: Dictionary = all[sim.rng.randi() % all.size()]
 				if not Groups._has(group, thing) and thing.id not in Layouts.STAYS:
 					group.append(thing)
+			if group.is_empty():
+				continue
 			var way := Groups.in_the_way(sim, group)
 			for tile in sim.tiles_of(sim.terrace_of(Sim.tile_of(group[0]))):
 				var turn := sim.rng.randi() % 4

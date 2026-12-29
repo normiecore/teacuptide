@@ -1,11 +1,13 @@
 class_name Portrait
 extends VisitPart
-## A picture of everybody. Whoever opens a postcard in company asks the others in. Those who step in turn to the camera
-## and wave, and when it is taken each of their phones draws the same view for itself, so no picture is ever sent.
+## A picture of everybody. Whoever takes out the camera in company asks the others in. Those who step in turn to the camera
+## and wave. When it is taken, the phone of everybody who is in it draws the same view for itself, whether they stepped in or
+## were caught at something else, so no picture is ever sent.
 ## What the phones tell each other:
 ##   picture  {on, eye}          I am framing one, seen from here in the garden. Or no longer.
 ##   pose     {on, eye}          I am in one, looking there. Or no longer.
 ##   snap     {at, q, high, off} It is taken: where the camera was, which way it looked and how much it saw.
+## All of these are measured from the ground everybody stands on, and say as `in` which place that is.
 ##   leans    {by, up}           Host: how far the crab has turned towards what it wants, and how high its eyes are.
 
 const SEE_FOR := 60.0  ## Seconds the words "See the picture" wait.
@@ -18,31 +20,46 @@ var lean := 0.0  ## Guest: the host's crab turns, and the garden and everything 
 var _up := 0.8
 var _leans := []  ## Host: what the others were last told of that.
 var _framers := {}  ## Who else is framing a picture.
-var _eyes := {}  ## Everybody else who faces a camera, and where it is, in the garden's own space.
+var _eyes := {}  ## Everybody else who faces a camera, and where it is, measured from the ground.
 var _since := {}  ## When each of them, or "me", began to wave.
 var _in := ""  ## Whose picture I am in, or "".
 var _spot := Vector2i.ZERO  ## Where I stand for it.
 var _told_eye: Variant = null  ## Where the others think my camera is, or null when I have none out.
 var _next_eye := 0.0
-var _next_under := 0.0
 var _time := 0.0
 var _drawing := false
-var _mine: Texture2D  ## The picture I am in and have not looked at yet.
-var _mine_under := ""
+var _mine := {}  ## The picture I am in and have not looked at yet. It is kept on this phone already.
 var _mine_until := 0.0
 
 
-# --- What the postcard asks ---------------------------------------------------------------------------------------
+# --- What the camera asks -----------------------------------------------------------------------------------------
 
 
-## Whether a picture taken here would have friends in it. Nobody sees somebody who is down at the beach.
+## Whether a picture taken here would have friends in it.
 func in_company() -> bool:
-	return visit.party != null and (visit.hosting() or visit.away.on()) and game.shore == null and visit.others().any(_is_here)
+	return visit.party != null and (visit.hosting() or visit.away.on()) and visit.others().any(_is_here)
 
 
 ## Whether somebody is where I am. Those in another room, or left behind in the garden, are in no picture of mine.
 func _is_here(id: String) -> bool:
 	return visit.company.people.has(id) and not visit.company.people[id].down
+
+
+## What everybody here stands on, and what is told of places is measured from: the garden, or a landing with all behind it.
+func _ground() -> Node3D:
+	return game.shore if game.shore else game.here_home()
+
+
+func _place() -> String:
+	return game.shore.place if game.shore else "home"
+
+
+func _middle(tile: Vector2i) -> Vector3:
+	return game.shore.at(tile) if game.shore else game.here_home().tile_middle(tile)
+
+
+func _is_free(tile: Vector2i) -> bool:
+	return game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)
 
 
 ## What a card says from here, or [] for the usual words.
@@ -62,9 +79,9 @@ func _lines(kind: String, with: Dictionary) -> Array:
 
 
 ## Who is in the picture, from left to right, and when. "" at the player's own home with nobody there.
-func under(date: String) -> String:
-	if in_company() and game.postcards.page:
-		var names := _names_in(game.postcards.lens_of(game.postcards.page.window()))
+func under(date: String, lens: Dictionary) -> String:
+	if in_company():
+		var names := _names_in(lens)
 		if not names.is_empty():
 			return Friends.listed(names) + "\n" + date
 	if not _visiting():
@@ -72,9 +89,18 @@ func under(date: String) -> String:
 	return Friends.say_in("portrait", "home", {"host": visit._start_name(visit.host_name())}) + "\n" + date
 
 
-func _names_in(lens: Dictionary) -> Array:
+## Everybody else in the picture, for the side of the pictures that is about friends.
+func friends_in(lens: Dictionary) -> Array:
+	return _names_in(lens, false) if in_company() else []
+
+
+func whose_home() -> String:
+	return visit._start_name(visit.host_name()) if _visiting() else ""
+
+
+func _names_in(lens: Dictionary, me := true) -> Array:
 	var found := []
-	var bodies := {"me": game.person}
+	var bodies := {"me": game.person} if me else {}
 	for id: String in visit.others():
 		if visit.company.people.has(id) and not visit.company.people[id].down:
 			bodies[id] = visit.company.body(id)
@@ -97,13 +123,17 @@ static func _across(lens: Dictionary, world: Vector3) -> Vector2:
 	return (Vector2(p.x, p.y) / -p.z - lens.off) / Vector2(wide, high) + Vector2(0.5, 0.5)
 
 
+func _am_in(lens: Dictionary) -> bool:
+	return Rect2(0, 0, 1, 1).has_point(_across(lens, game.person.global_transform * HEAD))
+
+
 ## Mine has just been taken.
 func taken(lens: Dictionary) -> void:
 	if not in_company():
 		return
-	var from: Transform3D = game.here_home().global_transform.affine_inverse() * lens.from
+	var from: Transform3D = _ground().global_transform.affine_inverse() * lens.from
 	var q := from.basis.orthonormalized().get_rotation_quaternion()
-	visit.party.tell("snap", {"at": _short(from.origin), "q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
+	visit.party.tell("snap", {"in": _place(), "at": _short(from.origin), "q": [snappedf(q.x, 0.0001), snappedf(q.y, 0.0001), snappedf(q.z, 0.0001), snappedf(q.w, 0.0001)],
 		"high": snappedf(lens.high, 0.0001), "off": [snappedf(lens.off.x, 0.0001), snappedf(lens.off.y, 0.0001)]})
 
 
@@ -111,7 +141,7 @@ func taken(lens: Dictionary) -> void:
 func answers() -> Array:
 	var hud: Hud = game.hud
 	var out := []
-	if _mine:
+	if not _mine.is_empty():
 		out.append(hud._answer(Friends.say_in("portrait", "see"), see))
 	for id: String in _framers.keys().filter(_is_here):
 		out.append(hud._answer(Friends.say_in("portrait", "in"), join.bind(id)))
@@ -134,10 +164,6 @@ func ended() -> void:
 	var goes: bool = (visit.away.on() or visit._turning) and not visit.is_staying()
 	if cards.framing and goes:
 		cards.close()
-	elif cards.framing:  # They have gone and I am where I was, so the picture goes on without them.
-		write_under()
-	elif _mine and _time < _mine_until and not cards.is_open() and game.mode in [game.Mode.HOME, game.Mode.VISITING]:
-		see()  # Or a picture taken as somebody says goodnight would be lost.
 	cards.stays = cards.is_open() and goes
 	_framers.clear()
 	_eyes.clear()
@@ -153,12 +179,6 @@ func moved_place() -> void:
 	_since.clear()
 
 
-## Says again who is in the picture and where it is.
-func write_under() -> void:
-	if game.postcards.framing:
-		game.postcards.page.card.under = game.postcards.under()
-
-
 func went(id: String) -> void:
 	_framers.erase(id)
 	_eyes.erase(id)
@@ -169,7 +189,7 @@ func went(id: String) -> void:
 
 func step(dt: float) -> void:
 	_time += dt
-	if _mine and _time > _mine_until + SEE_FOR:  # Long enough to come across it on the page of words.
+	if not _mine.is_empty() and _time > _mine_until + SEE_FOR:  # Long enough to come across it on the page of words.
 		_forget()
 	_same_garden()
 	_tell_of_mine(dt)
@@ -212,18 +232,12 @@ func _tell_of_mine(dt: float) -> void:
 		_next_eye = 1.0
 		_told_eye = eye
 		_leave_picture()
-		visit.party.tell("picture", {"on": true, "eye": _short(eye)})
+		visit.party.tell("picture", {"on": true, "in": _place(), "eye": _short(eye)})
 		visit._stood = ""  # They think I face where I faced before.
-	_next_under -= dt
-	if _next_under <= 0.0:
-		_next_under = 0.4
-		var says: String = game.postcards.under()
-		if game.postcards.page.card.under != says:
-			game.postcards.page.card.under = says
 
 
 func _eye() -> Vector3:
-	return game.here_home().global_transform.affine_inverse() * game.view.global_position
+	return _ground().global_transform.affine_inverse() * game.view.global_position
 
 
 static func _short(p: Vector3) -> Array:
@@ -256,12 +270,14 @@ func _turn(person: PersonModel, walker: Walker, eye: Vector3, dt: float) -> bool
 
 
 func told(id: String, what: String, with: Dictionary) -> bool:
+	if what in ["picture", "pose", "snap"] and with.has("in") and not (with["in"] is String and with["in"] == _place()):
+		with = {}  # They are somewhere else, and so have put theirs away for whoever is here.
 	match what:
 		"hi":  # Somebody new, or back after a moment out of reach, hears whether I frame a picture or am in one. The rest is said by together.gd.
 			if visit.hosting() and not _leans.is_empty():
 				visit.party.tell("leans", {"by": _leans[0], "up": _leans[1]}, id)
-			visit.party.tell("picture", {"on": true, "eye": _short(_told_eye)} if _told_eye != null else {"on": false}, id)
-			visit.party.tell("pose", {"on": true, "eye": _short(_eyes[_in])} if _in != "" else {"on": false}, id)
+			visit.party.tell("picture", {"on": true, "in": _place(), "eye": _short(_told_eye)} if _told_eye != null else {"on": false}, id)
+			visit.party.tell("pose", {"on": true, "in": _place(), "eye": _short(_eyes[_in])} if _in != "" else {"on": false}, id)
 			return false
 		"picture":
 			_picture(id, with)
@@ -272,8 +288,9 @@ func told(id: String, what: String, with: Dictionary) -> bool:
 			elif visit.party.may(id, "pose", 6.0, 1.0) and _point(with.get("eye")) != null:
 				_eyes[id] = _point(with.eye)
 		"snap":
-			if id == _in and _is_here(id) and visit.party.may(id, "snap", 2.0, 0.1):
-				_draw_mine(id, _lens(with))
+			var lens := _lens(with)
+			if not lens.is_empty() and _is_here(id) and (id == _in or _am_in(lens)) and visit.party.may(id, "snap", 2.0, 0.1):
+				_draw_mine(id, lens)
 		"leans":
 			if id == visit.party.host:
 				lean = clampf(Friends.number(with.get("by")), -0.5, 0.5)
@@ -297,7 +314,7 @@ func _picture(id: String, with: Dictionary) -> void:
 	_framers[id] = true
 	_eyes[id] = eye
 	if _in == id:
-		visit.party.tell("pose", {"on": true, "eye": _short(eye)})
+		visit.party.tell("pose", {"on": true, "in": _place(), "eye": _short(eye)})
 	if not fresh or not _is_here(id) or not visit.party.may(id, "asks us in", 3.0, 0.1):
 		return
 	var name := visit.called(id)
@@ -315,7 +332,7 @@ func _stop_facing(id: String) -> void:
 	_since.erase(id)
 
 
-## A place in the garden's own space, or null.
+## A place measured from the ground, or null.
 static func _point(value: Variant) -> Variant:
 	if not value is Array or value.size() != 3 or not value.all(Friends.is_number):
 		return null
@@ -332,8 +349,7 @@ func _lens(with: Dictionary) -> Dictionary:
 	var turn := Quaternion(clampf(q[0], -1, 1), clampf(q[1], -1, 1), clampf(q[2], -1, 1), clampf(q[3], -1, 1))
 	if turn.length() < 0.5:
 		return {}
-	var home: Home = game.here_home()
-	return {"from": (home.global_transform * Transform3D(Basis(turn.normalized()), at)).orthonormalized(), "high": clampf(Friends.number(with.get("high"), 0.6), 0.05, 3.0),
+	return {"from": (_ground().global_transform * Transform3D(Basis(turn.normalized()), at)).orthonormalized(), "high": clampf(Friends.number(with.get("high"), 0.6), 0.05, 3.0),
 		"off": Vector2(clampf(off[0], -2, 2), clampf(off[1], -2, 2))}
 
 
@@ -341,7 +357,7 @@ func _lens(with: Dictionary) -> Dictionary:
 
 
 func _can_join() -> bool:
-	return in_company() and game.mode in [game.Mode.HOME, game.Mode.VISITING] and not visit._turning and not game.postcards.is_open()
+	return in_company() and game.mode in [game.Mode.HOME, game.Mode.VISITING, game.Mode.SHORE] and not visit._turning and not game.postcards.is_open()
 
 
 ## Over to whoever is taking it. Somebody sitting or lying down stays comfortable.
@@ -361,7 +377,7 @@ func join(id: String) -> void:
 			game.walker.go([_spot] as Array[Vector2i], false)
 		else:
 			game.walker.stop()  # Whatever they were doing is put down.
-	visit.party.tell("pose", {"on": true, "eye": _short(_eyes[id])})
+	visit.party.tell("pose", {"on": true, "in": _place(), "eye": _short(_eyes[id])})
 
 
 func _leave_picture() -> void:
@@ -382,7 +398,6 @@ func _stay_in() -> void:
 
 ## A free tile beside whoever takes it, where nobody hides anybody from the camera and nothing tall is in the way.
 func _place_by(id: String) -> Vector2i:
-	var home: Home = game.here_home()
 	var eye: Vector3 = _eyes[id]
 	var by := visit.company.tile_of(id)
 	var taken := visit.company.tiles()
@@ -391,12 +406,12 @@ func _place_by(id: String) -> Vector2i:
 	for x in range(-3, 4):
 		for y in range(-3, 4):
 			var tile := by + Vector2i(x, y)
-			if tile == by or taken.has(tile) or not game.open_at_home(tile):
+			if tile == by or taken.has(tile) or not _is_free(tile):
 				continue
-			var here := home.tile_middle(tile)
-			var cost := here.distance_to(home.tile_middle(by)) + 0.05 * here.distance_to(game.person.position)
+			var here := _middle(tile)
+			var cost := here.distance_to(_middle(by)) + 0.05 * here.distance_to(game.person.position)
 			for other: Vector2i in taken:
-				cost += 6.0 * clampf(1.0 - _beside(here, home.tile_middle(other), eye) / 0.9, 0.0, 1.0)
+				cost += 6.0 * clampf(1.0 - _beside(here, _middle(other), eye) / 0.9, 0.0, 1.0)
 			cost += 3.0 * _hidden(here, eye, tile)
 			if cost < least:
 				least = cost
@@ -412,6 +427,8 @@ static func _beside(a: Vector3, b: Vector3, eye: Vector3) -> float:
 
 ## How many things stand on the few tiles between somebody and the camera.
 func _hidden(from: Vector3, eye: Vector3, tile: Vector2i) -> int:
+	if game.shore:
+		return 0
 	var home: Home = game.here_home()
 	var sim: Sim = game.here_sim()
 	var way := Vector2(eye.x - from.x, eye.z - from.z).normalized()
@@ -428,37 +445,37 @@ func _hidden(from: Vector3, eye: Vector3, tile: Vector2i) -> int:
 	return many
 
 
-# --- My own card --------------------------------------------------------------------------------------------------
+# --- My own copy --------------------------------------------------------------------------------------------------
 
 
 func _draw_mine(id: String, lens: Dictionary) -> void:
-	if lens.is_empty() or _drawing or not _can_join():
+	if _drawing or not in_company() or visit._turning:
 		return
 	_drawing = true
-	var names := _names_in(lens)
-	var visiting := visit.party
+	var about := {"t": game.clock.now(), "place": _place(), "under": under(Postcards._date(game.clock.now()), lens), "lines": _lines("us", {}), "with": friends_in(lens), "home": whose_home(), "again": DrawnAgain.line(game, lens)}
 	var image: Image = await game.postcards.photograph(lens)
 	_drawing = false
-	if visit.party != visiting or visit.party == null:
+	var mine: Dictionary = game.pictures.keep(image, about)
+	if visit.party == null or mine.is_empty():
 		return
-	_mine = ImageTexture.create_from_image(image) if image else PlaceholderTexture2D.new() as Texture2D
-	_mine_under = (Friends.listed(names) + "\n" if not names.is_empty() else "") + Postcards._date(game.clock.now())
+	_mine = mine
 	_mine_until = _time + SEE_FOR
 	game.sound.effect("knock", 1.5, 0.35)
 	game.hud.say(Friends.say_in("portrait", "ready"), 4.0)
 	visit.answers.offer(id, Friends.say_in("portrait", "see"), see, SEE_FOR, true)
 
 
-## Opens it with my own border and words, to send or to put away.
+## Opens it among all the others, to send, to make a card of or to delete.
 func see() -> void:
 	game.hud.close()
-	if _mine == null or game.postcards.is_open() or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.VISITING]:
+	if _mine.is_empty() or game.postcards.is_open() or game.mode not in [game.Mode.HOME, game.Mode.SHORE, game.Mode.VISITING]:
 		return
-	game.postcards.show_taken(_mine, _lines("us", {}), _mine_under)
+	var mine := _mine
 	_leave_picture()
 	_forget()
+	if mine in game.pictures.all():
+		game.pictures.open_page(Callable(), mine)
 
 
 func _forget() -> void:
-	_mine = null
-	_mine_under = ""
+	_mine = {}

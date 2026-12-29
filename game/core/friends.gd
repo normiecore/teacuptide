@@ -729,7 +729,7 @@ static func tidy_thing(t: Variant, content: Content, room := Rect2i()) -> Dictio
 	var out := {"uid": whole(t.uid), "tile": [at.x, at.y]}
 	if t.has("stage"):
 		return out.merged({"id": t.id if content.plants.has(t.id) else "unknown", "stage": clampi(whole(t.stage), 0, int(content.rules.growth_stages)),
-			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged({"rich": Heap.TIMES} if whole(t.get("rich")) > 0 else {}).merged(_tidy_story(t, "planted_utc", content))
+			"cared_this_stage": yes(t.get("cared_this_stage")), "stage_ready_utc": _moment_or_none(t.get("stage_ready_utc")), "gift_ready_utc": _moment_or_none(t.get("gift_ready_utc"))}).merged({"rich": Heap.TIMES} if whole(t.get("rich")) > 0 else {}).merged({"spot": clampi(whole(t.spot), 0, 1)} if t.has("spot") else {}).merged(_tidy_story(t, "planted_utc", content))
 	out.merge({"id": t.id if content.objects.has(t.id) or House.is_house(t) else "unknown", "turn": posmod(whole(t.get("turn")), 4)})
 	out.merge(_tidy_story(t, "placed_utc", content))
 	if Sites.is_site(out.id):

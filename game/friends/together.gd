@@ -524,7 +524,6 @@ func _stay() -> void:
 	_stays = false
 	company.clear()
 	meeting.stay()
-	portrait.write_under()
 	say("host_out", {"host": name}, 6.0)
 
 

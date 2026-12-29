@@ -418,6 +418,8 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 		_add(out, "crust", HOME, "try", words.guide.crust.goal, [_step(words.mind.crust, false, "crust")], {"note": words.mind.under.format({"where": sim.content.terraces[OldCrust.next(sim)].where})})
 	elif Ledge.is_budding(sim.state):
 		_add(out, "new_shell", HOME, "try", words.guide.new_shell.goal, [_step(words.mind.side, false, "new_shell")], {"note": words.mind.buds})
+	if Guide.wants_corner(sim):
+		_add(out, "crab_corner", HOME, "make", words.guide.crab_corner.goal, [_step(words.mind.put_nook, false, "crab_corner")])
 	var ledge := Ledge.at(sim.state)
 	if ledge != "" and sim.state.ledge.seen:
 		var takes := Ledge.price(sim)

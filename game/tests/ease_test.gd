@@ -201,8 +201,16 @@ func words() -> void:
 	await fits("the longest letter")
 	main.hud.close()
 	main.postcards.open()
+	await fits("the camera")
+	main.postcards.close()
+	main.postcards.show_card(main.pictures.keep(Image.create_empty(8, 10, false, Image.FORMAT_RGB8), {"with": ["Marigold", "Teal"], "under": "Marigold, Teal, Hazel and Fern\n28 December 2026"}), Callable())
 	await fits("a postcard")
 	main.postcards.close()
+	main.pictures.open_page()
+	await fits("all the pictures")
+	main.crabs.book.show_one(main.pictures.all()[0])
+	await fits("one of them")
+	main.crabs.close_book()
 	await wait(0.5)
 
 

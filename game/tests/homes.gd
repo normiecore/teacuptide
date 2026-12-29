@@ -68,7 +68,7 @@ static func full(content: Content, seed_value := 7, levels: Array = Content.TERR
 			var r: Rect2i = Content.TERRACE_RECTS[level]
 			for i in 60:
 				var tile := Vector2i(sim.rng.randi_range(r.position.x, r.end.x - 1), sim.rng.randi_range(r.position.y, r.end.y - 1))
-				if sim.can_plant(tile):
+				if sim.can_plant(tile) and not GardenBed.refuses(content, sim.item_at(tile), id):  # Mangroves are for other tests.
 					var plant := sim._add_plant(id, tile, "river_mouth", now - 30.0 * DAY)
 					plant.stage = int(content.rules.growth_stages)
 					plant.stage_ready_utc = null

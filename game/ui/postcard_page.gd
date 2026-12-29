@@ -1,22 +1,17 @@
 class_name PostcardPage
 extends Control
-## The screen where a postcard is made. The world is seen through the card itself, so turning, pinching and sliding work
-## as they always do. Under it are the borders and, in words, what to do next.
+## The screen where a card is made from a picture (play/postcards.gd). Under it are the edges and, in words, what to do.
 
-const NIGHT := Color("0d2230")
 const SWATCH := 36.0
 const SHARP := 3.0
 
-signal wants(what: String)  ## "take", "again", "send" or "back".
+signal wants(what: String)  ## "send" or "back".
 signal words_touched
 signal border_chosen(id: String)
 signal picture_touched
 signal turned(by: float)  ## A finger drawn across a picture of a crab.
 
 var card := Postcard.new()
-var taken := false
-var still := false  ## No blink of light, and the card does not fall.
-var _crab := false
 var _hud: Hud
 var _borders: Array
 var _dots := Control.new()
@@ -24,28 +19,22 @@ var _row := HBoxContainer.new()
 var _hint: Label
 var _words := Button.new()
 var _handle := Control.new()
-var _flash := 0.0
-var _dark := 0.0
-var _tilt := 0.0
 var _shown := 0.0
 var _swatches := {}
 var _corners := SubViewport.new()
 
 
-func _init(hud: Hud, borders: Array, crab: bool) -> void:
+func _init(hud: Hud, borders: Array, turns: bool) -> void:
 	_hud = hud
 	_borders = borders
 	set_anchors_preset(PRESET_FULL_RECT)
-	mouse_filter = MOUSE_FILTER_IGNORE
-	taken = crab
-	_crab = crab
-	_dark = float(crab)
+	mouse_filter = MOUSE_FILTER_STOP
 	add_child(card)
-	_handle.mouse_filter = MOUSE_FILTER_STOP if crab else MOUSE_FILTER_IGNORE
+	_handle.mouse_filter = MOUSE_FILTER_STOP if turns else MOUSE_FILTER_IGNORE
 	_handle.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventScreenDrag:
 			turned.emit(e.relative.x)
-		elif e is InputEventScreenTouch and not e.pressed and not crab:
+		elif e is InputEventScreenTouch and not e.pressed and not turns:
 			picture_touched.emit())
 	card.add_child(_handle)
 	_handle.position = Postcard.WINDOW.position
@@ -67,7 +56,10 @@ func _init(hud: Hud, borders: Array, crab: bool) -> void:
 	add_child(_hint)
 	_row.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_row)
-	show_answers(crab)
+	for a: Array in [["Back", "back"], ["Send or save", "send"]]:
+		var b := hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(20.0 * minf(1.0, 1.12 / Paper.text)))
+		Tray.dress(b, a[1] == "send")
+		_row.add_child(b)
 
 
 ## The corner of every border, drawn once into one picture. Drawn afresh for each frame they were a thousand small pieces.
@@ -112,50 +104,13 @@ func _swatch(id: String) -> Control:
 	return b
 
 
-func show_answers(crab: bool) -> void:
-	for old in _row.get_children():
-		_row.remove_child(old)
-		old.queue_free()
-	var answers := [["Take the picture", "take"], ["Close", "back"]]  # On the right, as on every page.
-	if crab:
-		answers = [["Back", "back"], ["Send or save", "send"]]
-	elif taken:
-		answers = [["Take another", "again"], ["Send or save", "send"], ["Close", "back"]]
-	for a: Array in answers:
-		var b := _hud._answer(a[0], func() -> void: wants.emit(a[1]), roundi(20.0 * minf(1.0, 1.12 / Paper.text)))
-		Tray.dress(b, a[1] in ["take", "send"])
-		b.size_flags_stretch_ratio = 0.6 if a[1] == "back" else 1.0
-		_row.add_child(b)
-
-
 func tell(text: String) -> void:
 	_hint.text = text
-
-
-## A blink of light as the picture is taken, and the card settles as if put down on a table.
-func take(blink := true) -> void:
-	taken = true
-	_flash = 1.0 if blink and not still else 0.0
-	_tilt = 1.0 if not still else 0.0
-	show_answers(false)
-
-
-func again() -> void:
-	taken = false
-	answers_touch(false)
-	_tilt = 0.0
-	show_answers(false)
 
 
 ## Whether a touch on the picture does something.
 func answers_touch(does: bool) -> void:
 	_handle.mouse_filter = MOUSE_FILTER_STOP if does else MOUSE_FILTER_IGNORE
-
-
-## Where the window of the card is on the screen, with the card lying straight.
-func window() -> Rect2:
-	var s := _place().size.x / Postcard.CARD.x
-	return Rect2(_place().position + Postcard.WINDOW.position * s, Postcard.WINDOW.size * s)
 
 
 func _place() -> Rect2:
@@ -168,17 +123,12 @@ func _place() -> Rect2:
 
 func _process(dt: float) -> void:
 	_shown = move_toward(_shown, 1.0, dt * 4.0)
-	_flash = move_toward(_flash, 0.0, dt * 2.6)
-	_dark = move_toward(_dark, float(taken), dt * 4.0)
-	_tilt = move_toward(_tilt, 0.0, dt * 1.8)
 	modulate.a = _shown
 	var at := _place()
 	var s := at.size.x / Postcard.CARD.x
 	card.pivot_offset = Postcard.CARD * 0.5
 	card.position = at.get_center() - Postcard.CARD * 0.5
-	var drop := 1.0 + 0.07 * _tilt * _tilt
-	card.scale = Vector2.ONE * s * drop
-	card.rotation = -0.022 * float(taken and not _crab) * (1.0 - _tilt * _tilt)
+	card.scale = Vector2.ONE * s
 	var each := minf(48.0, (size.x - 24.0) / _borders.size())
 	var more := maxf(0.0, _hint.get_line_count() * _hint.get_line_height() - 30.0)
 	_dots.position = Vector2((size.x - each * _borders.size()) * 0.5, size.y - _hud._safe.y - 156.0 - more)
@@ -196,17 +146,4 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
-	var at := _place()
-	# Everything but the card is in shade, and all of it once the picture has been taken.
-	var shade := Color(NIGHT, lerpf(0.62, 0.90, _dark)) if not _crab else CrabBook.PAGE
-	draw_rect(Rect2(0, 0, size.x, at.position.y), shade)
-	draw_rect(Rect2(0, at.end.y, size.x, size.y - at.end.y), shade)
-	draw_rect(Rect2(0, at.position.y, at.position.x, at.size.y), shade)
-	draw_rect(Rect2(at.end.x, at.position.y, size.x - at.end.x, at.size.y), shade)
-	if _dark > 0.0:
-		draw_rect(at, Color(shade, shade.a * _dark))
-
-
-## Drawn over the card.
-func flash() -> float:
-	return _flash
+	draw_rect(Rect2(Vector2.ZERO, size), CrabBook.PAGE)

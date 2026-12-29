@@ -358,8 +358,7 @@ func _bring(job: Dictionary, crew: Array, rest_too := true) -> void:
 		var all := [thing] if int(thing.uid) != job.uid else []
 		if game.content.is_planter(thing.id):
 			for cell: Vector2i in Groups.cells(sim, thing):
-				if not sim.plant_at(cell).is_empty():
-					all.append(sim.plant_at(cell))
+				all.append_array(sim.plants_at(cell))
 		for one: Dictionary in all:
 			var uid := int(one.uid)
 			game.chores.finish_now(uid)
@@ -1159,7 +1158,7 @@ func turn(thing: Dictionary) -> void:
 			var node: Node3D = game.home.things[uid]
 			var was := node.rotation.y
 			var stood := node.position
-			var grows: Array = game.sim.cells(thing.id, from, int(thing.turn)).map(game.sim.plant_at).filter(func(p: Dictionary) -> bool: return not p.is_empty()) if game.content.is_planter(thing.id) else []
+			var grows: Array = game.sim.cells(thing.id, from, int(thing.turn)).reduce(func(all: Array, t: Vector2i) -> Array: return all + game.sim.plants_at(t), []) if game.content.is_planter(thing.id) else []
 			var offs := grows.map(func(p: Dictionary) -> Vector3: return game.home.things[int(p.uid)].position - stood)
 			game.sim.move_thing(thing, tile, to_turn)
 			_pivot.merge({"tile": tile, "turn": to_turn}, true)
