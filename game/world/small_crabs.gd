@@ -99,6 +99,7 @@ class Pal:
 	var posing := false  ## Its picture is being taken, so it goes on with what it is doing (play/album.gd).
 	var scene := ""  ## The silly thing it is in the middle of, one of `moments` in data/album.json, or "".
 	var scene_with := []  ## Who else is in it, as keys (Kin.key, CrabPlay.key).
+	var at_work := false  ## It is watering or bringing something (play/crab_helping.gd), so no game or silly thing asks for it.
 	var stay := false  ## Keeps where it is, as when it is about to be petted.
 	var turn := 0  ## Counts the things it has gone to, so that it goes round them all.
 	var offset := Vector3.ZERO  ## Out of the way of somebody's feet.

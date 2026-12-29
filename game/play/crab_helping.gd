@@ -53,10 +53,11 @@ func _init(of: CrabPlay) -> void:
 	crabs = of
 
 
-## Whether anybody is about whom they could help.
+## Whether anybody is about whom they could help. While friends are over the crabs are with them: they greet, play and nap
+## beside whoever sits.
 func _is_home() -> bool:
 	return game.mode == game.Mode.HOME and game.shore == null and not game.rooms.on() and not crabs._scene and not game.crab_is_moving() \
-			and is_instance_valid(group) and not game.together.away.on()
+			and is_instance_valid(group) and not game.together.away.on() and not game.together.in_company()
 
 
 func step(dt: float) -> void:
@@ -129,7 +130,14 @@ func _add(p: SmallCrabs.Pal, job: String, part: String) -> Work:
 	w.job = job
 	w.part = part
 	works.append(w)
+	p.at_work = true
 	return w
+
+
+## Whoever is done can be asked for something else again.
+func _is_done(w: Work) -> void:
+	works.erase(w)
+	w.p.at_work = false
 
 
 func _go_on(w: Work, part: String) -> void:
@@ -145,10 +153,10 @@ static func _is_there(p: SmallCrabs.Pal) -> bool:
 func leave(p: SmallCrabs.Pal) -> void:
 	for w: Work in works.duplicate():
 		if w.p == p:
-			works.erase(w)
+			_is_done(w)
 			for other: Work in works.duplicate():
 				if other.after == w:
-					works.erase(other)
+					_is_done(other)
 			if is_instance_valid(p.node) and not p.held:
 				p.path.clear()
 				p.next = {}
@@ -239,7 +247,7 @@ func _begin_watering(able: Array) -> bool:
 			return false
 		var one := _add(p, "water", "offers")
 		if not _comes(p, "can", OFFERS):
-			works.erase(one)
+			_is_done(one)
 			return false
 		_asked = game.time()
 		_tell_once("offers", p)
@@ -290,7 +298,7 @@ func _waits(w: Work, what: String, seconds: float) -> void:
 func _offers(w: Work) -> void:
 	_waits(w, "can", OFFERS)
 	if w.t > OFFERS or _thirsty(w.p.tile, 1).is_empty():  # Somebody else has seen to them, or it isn't wanted. It has other things to do.
-		works.erase(w)
+		_is_done(w)
 		_rest = RESTS
 		group.go(w.p, group._somewhere(w.p), {"for": 3.0})
 
@@ -442,11 +450,11 @@ func _pours(w: Work) -> void:
 
 
 func _finish(w: Work) -> void:
-	works.erase(w)
+	_is_done(w)
 	_rest = RESTS
 	for other: Work in works.duplicate():
 		if other.after == w:
-			works.erase(other)
+			_is_done(other)
 			if w.done > 0:
 				CrabHelp.looked_on(game.sim, other.p.c, true)
 				other.p.joy = maxf(other.p.joy, 0.5)
@@ -486,7 +494,7 @@ func _begin_bringing(able: Array) -> void:
 	var w := _add(p, "bring", "holds_up")
 	w.brings = CrabHelp.load_of(game.sim, p.c)
 	if not _comes(p, seen_as(w.brings), HOLDS_UP + 8.0):
-		works.erase(w)
+		_is_done(w)
 		return
 	_tell_once("brings", p)
 
@@ -506,7 +514,7 @@ func _holds_up(w: Work) -> void:
 
 
 func _gives(w: Work) -> void:
-	works.erase(w)
+	_is_done(w)
 	_rest = RESTS
 	var p := w.p
 	var from: Vector3 = p.prop.global_position if p.prop else p.middle()
