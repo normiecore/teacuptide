@@ -258,7 +258,7 @@ func poke_at(what: String, at: Vector2) -> void:
 ## Everything a tap can change that a player would notice. While anything moves by itself this differs anyway.
 func fingerprint() -> Array:
 	return [main.mode, main.hud.toast_text(), main.hud._sheet, main.hud._page, panel(), main.hud.cloth.open, main.walker.errand, main.person.position.snappedf(0.01), main.person.action, main.crab.happy > 0.0,
-		snappedf(main.view.turn, 0.01), main.view.zoom, main.light_override, main.postcards.page, main.sound.small._last.duplicate(),
+		snappedf(main.view.turn, 0.01), main.view.zoom, main.light_override, [main.postcards.page, main.postcards.camera], main.sound.small._last.duplicate(),
 		main.travel.busy, main.travel._sweep > 0.0, main._page > 0.0, main.hud._root.get_child_count(), main.hud._page.find_children("*", "Control", true, false).size() if main.hud._page else 0, main.sim.state.hash()]
 
 
@@ -588,7 +588,7 @@ func look_over(closely: bool) -> void:
 	if hud._sheet and panel() == "" and buttons(hud._sheet).is_empty():
 		fault("an empty sheet is open")
 	var craft: Node = main.furniture.sets.craft  # The wheel and the bench clear the screen the same way.
-	if hud.framing != (main.postcards.framing or main.postcards.is_open() and main.postcards._crab_view == null or craft.potting != null or craft.making != null):
+	if hud.framing != (main.postcards.framing or craft.potting != null or craft.making != null):
 		fault("words wait for a postcard that is not there")
 	var eye: Vector3 = main.view.global_position
 	var ground: float = main.island.height(eye.x, eye.z)

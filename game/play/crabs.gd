@@ -588,6 +588,20 @@ func is_touched(at: Vector2, within: float) -> bool:
 	return _pal_at(at, within) != null
 
 
+## Whether a finger is on one of them, claws and all, and not on the ground beside it.
+func is_on_one(at: Vector2) -> bool:
+	return _pal_at(at, _wide_at(at, 30.0)) != null
+
+
+## How far the nearest of them reaches from its middle on the screen, in points, up to `most`.
+func _wide_at(at: Vector2, most: float) -> float:
+	var near := _pal_at(at, most)
+	if near == null:
+		return most
+	var side: Vector3 = game.view.global_basis.x * WIDE * near.size()
+	return clampf(game.view.unproject_position(near.middle()).distance_to(game.view.unproject_position(near.middle() + side)), LEAST, most)
+
+
 const WIDE := 0.30  ## Metres from the middle of a crab to its claws, for one of full size,
 const LEAST := 16.0  ## and how near in points a touch may always be, however far off it is.
 
@@ -599,10 +613,7 @@ func tap_home(at: Vector2, thing: Dictionary) -> bool:
 		return true
 	var within := 30.0
 	if thing.is_empty():  # Ground all round it. Only a touch on the crab itself is for the crab, or nobody could walk past a few of them.
-		var near := _pal_at(at, within)
-		if near:
-			var side: Vector3 = game.view.global_basis.x * WIDE * near.size()
-			within = clampf(game.view.unproject_position(near.middle()).distance_to(game.view.unproject_position(near.middle() + side)), LEAST, within)
+		within = _wide_at(at, within)
 	if not thing.is_empty() and game.home.things.has(int(thing.uid)):
 		within = minf(within, game.screen_gap(game.home.things[int(thing.uid)].global_position + Vector3(0, 0.25, 0), at))
 	var p := _pal_at(at, within)
@@ -642,6 +653,7 @@ func pet(p: SmallCrabs.Pal) -> void:
 	p.stay = game.close.is_on()
 	group.face_us(p)
 	_answer(group, p, first)
+	game.arrange.beside_somebody(p.node, key(c), key(c))
 	game.buzz(0.2)
 	game.sound.effect("chirp", 0.85 + 0.5 * fposmod(hash(c.kind) * 0.618, 1.0), 0.8)
 	match c.kind:
@@ -883,6 +895,12 @@ func fed(plant_id: String, at: Vector2, finger: Vector2) -> bool:
 		return false
 	var p := under(at, finger)
 	return p != null and feed(at_home, p, plant_id)
+
+
+## How far one of ours is from where something was let go, or INF.
+func gap_to(at: Vector2, finger: Vector2) -> float:
+	var p := under(at, finger)
+	return INF if p == null else minf(game.screen_gap(p.middle(), at), game.screen_gap(p.middle(), finger))
 
 
 ## Gives it to one of a group, here or in a house. False if it isn't for them.

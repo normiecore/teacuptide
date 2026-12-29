@@ -1,5 +1,5 @@
 extends "res://tests/silly_test.gd"
-## Funny moments, caught with a card and kept on the page of whoever is in them (core/album.gd, play/album.gd): from
+## Funny moments, caught with the camera and kept on the page of whoever is in them (core/album.gd, play/album.gd): from
 ## the card to the page, taken off and put back, no button that comes by itself, and drawing one again from its recipe.
 ##   godot --headless --path game --fixed-fps 160 -s res://tests/album_test.gd
 
@@ -13,7 +13,7 @@ func cards() -> Array:
 	return Album.cards(sim)
 
 
-## The card is held up, and the player turns and pinches the view until somebody is in it.
+## The camera is held up, and the player turns and pinches the view until somebody is in it.
 func hold_up(node: Node3D) -> void:
 	main.postcards.open()
 	var view: View = main.view
@@ -83,9 +83,9 @@ func case_caught_in_a_card() -> void:
 	var p: SmallCrabs.Pal = main.silly.now.pal
 	var was := kept()
 	hold_up(p.node)
-	check(main.postcards.is_open() and main.postcards.framing, "the card is up")
+	check(main.postcards.is_open() and main.postcards.framing, "the camera is up")
 	await wait(3.0)
-	var on: Vector2 = main.album._in_card(main.album._by_node(p.node), main.postcards.lens_of(main.postcards.page.window()))
+	var on: Vector2 = main.album._in_card(main.album._by_node(p.node), main.postcards.lens_of(main.postcards.camera.window()))
 	check(on.distance_to(Vector2(0.5, 0.5)) < 0.2, "in the middle of the card (%s)" % on)
 	await wait(11.0)
 	check(p.posing and p.scene == "ball" and p.perch.has("uid"), "it stays up there for as long as it takes (%s)" % p.scene)
@@ -95,10 +95,8 @@ func case_caught_in_a_card() -> void:
 		main.postcards.close()
 		return
 	check(Album.read(cards()[0].again).cast[0].act in ["sway", "proud"], "and as it stood (%s)" % Album.read(cards()[0].again).cast[0])
-	check(main.postcards.page.card.words == cards()[0].words and "Kept on" in main.postcards.page._hint.text, "with its words on the card, and it is said where (%s)" % main.postcards.page._hint.text)
-	await tap_at(middle_of(main.postcards.page._words))
-	check(main.postcards.page.card.words == cards()[0].words and cards()[0].words != "", "other words on the card are on the page too")
-	await press("Take another")
+	check("Kept on" in main.postcards.camera.hint(), "and it is said where (%s)" % main.postcards.camera.hint())
+	check(main.pictures.all()[0].lines[0] == cards()[0].words and main.pictures.all()[0].moment == Pictures.key_of(sim, cards()[0]), "it is among all the pictures too, with its words for a card (%s)" % [main.pictures.all()[0]])
 	check(main.postcards.framing and cards().size() == 1, "another can be taken, and the first is kept")
 	await press("Close")
 	await wait(0.5)
@@ -136,13 +134,13 @@ func case_framed_without_it() -> void:
 	await until(func() -> bool: return p.rides == below and p.hop.is_empty(), "one is up on the other")
 	main.postcards.open()
 	await wait(9.0)
-	check(p.rides == below, "it doesn't get down while the card is up")
+	check(p.rides == below, "it doesn't get down while the camera is up")
 	var at := {"node": p.node, "high": 0.4}
 	main.view.zoom = main.view.limits()[0]
 	main.person.position = p.node.position + Vector3(0.9, 0, 0.6)
 	await wait(1.0)
 	await take_it()
-	if main.album._in_card(at, main.postcards.lens_of(main.postcards.page.window())).x >= 0.0:
+	if main.album._in_card(at, main.postcards.lens_of(main.postcards.camera.window())).x >= 0.0:
 		check(cards().size() == 1 and (cards()[0].what == "ride" and cards()[0].who.size() == 2 or cards()[0].who[0].begins_with("animal")), "both have it on their page (%s)" % [cards()])
 	else:
 		check(cards().is_empty(), "somebody who isn't in the picture isn't kept")
@@ -191,11 +189,10 @@ func case_two_in_a_room() -> void:
 
 func case_a_beach() -> void:
 	await yard("")
-	# Somebody else's home keeps nothing, and neither does one with no moment in it.
+	# With no moment in it, it goes on nobody's page.
 	main.postcards.open()
 	await take_it()
-	var line: String = main.postcards.page._hint.text
-	check(not cards().is_empty() or line == main.words.postcards.taken, "a plain picture is not kept, and says so")
+	check(not main.pictures.all().is_empty() and (main.pictures.all()[0].moment != "") == not cards().is_empty(), "a plain picture is kept, and is on nobody's page")
 	await press("Close")
 
 
@@ -230,7 +227,7 @@ func case_size() -> void:
 		main.view.turn = i * 0.37
 		main.person.position = Vector3(randf_range(-2, 2), main.person.position.y, randf_range(-2, 2))
 		await process_frame
-		var lens: Dictionary = main.postcards.lens_of(main.postcards.page.window())
+		var lens: Dictionary = main.postcards.lens_of(main.postcards.camera.window())
 		var all: Array = main.album.everybody()
 		var first: Dictionary = all[i % all.size()]
 		all.erase(first)
