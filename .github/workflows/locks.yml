@@ -1,7 +1,7 @@
 name: Locks
 
 # Whether an iPhone opens what an Android phone locks, and the other way round. A Mac has Apple's own code for it. Then the
-# same on two real Android systems, the oldest and a new one, because Android's AES isn't the one a computer has. There the
+# same in real Android systems from 7 to 16, because their AES isn't the one a computer has. There the
 # rest of native/android_link is tried too: sharing, files, links and the backup.
 on:
   pull_request:
@@ -41,6 +41,7 @@ jobs:
           - {system: 12, api: 31, image: "system-images;android-31;google_apis;x86_64"}
           - {system: 13, api: 33, image: "system-images;android-33;google_apis;x86_64"}
           - {system: 15, api: 35, image: "system-images;android-35;google_apis;x86_64"}
+          - {system: 16, api: 36, image: "system-images;android-36;google_apis;x86_64"}
     steps:
       - uses: actions/checkout@v7
       - name: Build

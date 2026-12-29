@@ -55,11 +55,12 @@ import org.json.JSONObject;
 public class AndroidLink extends GodotPlugin {
 	private static final int SHARE = 0x7ea1, SAVE = 0x7ea2, OPEN = 0x7ea3;  // Told apart from Godot's own pages by these.
 	private static final int MOST = 4000000;  // Bytes in a file that is opened. A home is under 100 KB. Someone may pick a film.
-	private static final long CHOSEN_WITHIN = 700;  // Android may close the share sheet before it says what was chosen.
+	private static final long CHOSEN_WITHIN = 2500;  // Android closes the share sheet first, and may say only a second later what was chosen.
 
 	private static final ConcurrentLinkedQueue<String> happened = new ConcurrentLinkedQueue<>();
 	private static final Handler front = new Handler(Looper.getMainLooper());
-	private static boolean sharing = false;  // Only on the main thread.
+	private static int shares = 0;  // Counts them, so that a late answer to one isn't taken for the next. Only on the main thread.
+	private static boolean answered = true;
 
 	private final ExecutorService work = Executors.newSingleThreadExecutor();  // One at a time, so that a copy kept twice ends as the last.
 	private File saving;
@@ -193,6 +194,7 @@ public class AndroidLink extends GodotPlugin {
 		try {
 			if (file != null && file.getName().endsWith(".json")) {  // A home, which the player wants to have as a file.
 				saving = file;
+				shares++;
 				activity.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
 						.setType("application/json").putExtra(Intent.EXTRA_TITLE, file.getName()), SAVE);
 				return;
@@ -208,19 +210,19 @@ public class AndroidLink extends GodotPlugin {
 				send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 			}
 			int changeable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;  // Android writes in it what was chosen.
-			PendingIntent chosen = PendingIntent.getBroadcast(activity, SHARE, new Intent(activity, Chosen.class), PendingIntent.FLAG_UPDATE_CURRENT | changeable);
-			sharing = true;
+			PendingIntent chosen = PendingIntent.getBroadcast(activity, SHARE, new Intent(activity, Chosen.class).putExtra("share", ++shares).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | changeable);
+			answered = false;
 			activity.startActivityForResult(Intent.createChooser(send, null, chosen.getIntentSender()), SHARE);
 		} catch (RuntimeException e) {  // No app for it, or a file that may not be handed out.
-			sharing = false;
+			answered = true;
 			tell("share_failed", "why", String.valueOf(e.getMessage()));
 		}
 	}
 
-	/** An app was picked in the share sheet, `to`, or it was closed. Whichever comes first is the answer. */
-	static void shared(boolean done, String to) {
-		if (!sharing) return;
-		sharing = false;
+	/** An app was picked in the share sheet, `to`, or it was closed with nothing picked. Said once, but a pick is always said. */
+	static void shared(int share, boolean done, String to) {
+		if (share != shares || answered && !done) return;
+		answered = true;
 		tell("shared", "done", done, "to", to);
 	}
 
@@ -238,7 +240,8 @@ public class AndroidLink extends GodotPlugin {
 	public void onMainActivityResult(int request, int result, Intent data) {
 		Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
 		if (request == SHARE) {
-			front.postDelayed(() -> shared(false, ""), CHOSEN_WITHIN);
+			int share = shares;
+			front.postDelayed(() -> shared(share, false, ""), CHOSEN_WITHIN);
 		} else if (request == SAVE) {
 			File from = saving;
 			if (uri == null || from == null) tell("shared", "done", false, "to", "");

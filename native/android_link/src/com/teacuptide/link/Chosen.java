@@ -10,6 +10,6 @@ public class Chosen extends BroadcastReceiver {
 	@Override
 	public void onReceive(Context context, Intent intent) {
 		ComponentName to = intent.getParcelableExtra(Intent.EXTRA_CHOSEN_COMPONENT);
-		AndroidLink.shared(true, to == null ? "" : to.getPackageName());
+		AndroidLink.shared(intent.getIntExtra("share", 0), true, to == null ? "" : to.getPackageName());
 	}
 }

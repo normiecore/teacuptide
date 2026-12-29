@@ -20,6 +20,7 @@ import java.security.spec.ECPublicKeySpec;
 import java.util.Arrays;
 import javax.crypto.Cipher;
 import javax.crypto.KeyAgreement;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
@@ -28,16 +29,16 @@ import javax.crypto.spec.SecretKeySpec;
  *
  * Nothing here is Android's own, so the same file is tried on a Mac against Apple's code (scripts/check-locks.sh).
  *
- * Android does the curve, SHA-256 and AES. The GCM around AES is written out here, because Apple's way needs a
- * starting value (IV) of 16 bytes and Android's own GCM takes only 12. A computer's Java takes both, so a test on a
- * computer alone would not have shown it.
+ * Android does the curve, SHA-256 and AES. Apple's way starts AES from 16 bytes (the IV) where nearly everybody uses 12, and
+ * some GCMs take only 12. Those in Android 7 to 16 take both, which the Locks workflow looks at in each.
  *
  * Every answer is null if it can't be done.
  */
 public final class Lock {
 	private static final int POINT = 65;  // 4, then 32 bytes across and 32 up.
 	private static final int NUMBER = 32;
-	private static final int BLOCK = 16;
+	private static final int TAG = 16;  // Shows whether anything was changed on the way.
+	private static final int HALF = 16;  // Of what both sides come to: a key for AES-128, and what it starts from.
 	private static final Charset UTF_8 = Charset.forName("UTF-8");
 
 	private Lock() {}
@@ -65,9 +66,8 @@ public final class Lock {
 			byte[] seen = point((ECPublicKey) passing.getPublic());
 			byte[] both = agree(mine, publicKey(to, mine.getParams()), seen);
 			byte[] said = text.getBytes(UTF_8);
-			byte[] out = Arrays.copyOf(seen, POINT + said.length + BLOCK);
-			byte[] hidden = gcm(both, said, 0, said.length, true);
-			System.arraycopy(hidden, 0, out, POINT, hidden.length);
+			byte[] out = Arrays.copyOf(seen, POINT + said.length + TAG);
+			aes(both, Cipher.ENCRYPT_MODE).doFinal(said, 0, said.length, out, POINT);
 			return toBase64(out);
 		} catch (GeneralSecurityException | RuntimeException e) {
 			return null;
@@ -77,15 +77,15 @@ public final class Lock {
 	public static String unlock(String open, String text) {
 		byte[] key = fromBase64(open);
 		byte[] all = fromBase64(text);
-		if (key == null || key.length != POINT + NUMBER || all == null || all.length < POINT + BLOCK) return null;
+		if (key == null || key.length != POINT + NUMBER || all == null || all.length < POINT + TAG) return null;
 		try {
 			ECParameterSpec curve = ((ECPublicKey) newPair().getPublic()).getParams();
 			BigInteger number = new BigInteger(1, Arrays.copyOfRange(key, POINT, POINT + NUMBER));
 			if (number.signum() == 0 || number.compareTo(curve.getOrder()) >= 0) return null;
 			ECPrivateKey mine = (ECPrivateKey) KeyFactory.getInstance("EC").generatePrivate(new ECPrivateKeySpec(number, curve));
 			byte[] seen = Arrays.copyOf(all, POINT);
-			byte[] said = gcm(agree(mine, publicKey(seen, curve), seen), all, POINT, all.length - POINT, false);
-			return said == null ? null : UTF_8.newDecoder().decode(ByteBuffer.wrap(said)).toString();  // Stops at anything that isn't text.
+			byte[] said = aes(agree(mine, publicKey(seen, curve), seen), Cipher.DECRYPT_MODE).doFinal(all, POINT, all.length - POINT);
+			return UTF_8.newDecoder().decode(ByteBuffer.wrap(said)).toString();  // Stops at anything that isn't text.
 		} catch (GeneralSecurityException | CharacterCodingException | RuntimeException e) {
 			return null;
 		}
@@ -128,7 +128,13 @@ public final class Lock {
 		return (ECPublicKey) KeyFactory.getInstance("EC").generatePublic(new ECPublicKeySpec(new ECPoint(x, y), curve));
 	}
 
-	/** What both sides come to: 16 bytes for AES and the 16 it starts from. X9.63 with SHA-256, of which one round is enough. */
+	private static Cipher aes(byte[] both, int way) throws GeneralSecurityException {
+		Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+		aes.init(way, new SecretKeySpec(both, 0, HALF, "AES"), new GCMParameterSpec(TAG * 8, both, HALF, HALF));
+		return aes;
+	}
+
+	/** What both sides come to, in two halves. X9.63 with SHA-256, of which one round is enough. */
 	private static byte[] agree(ECPrivateKey mine, ECPublicKey theirs, byte[] seen) throws GeneralSecurityException {
 		KeyAgreement both = KeyAgreement.getInstance("ECDH");
 		both.init(mine);
@@ -138,70 +144,6 @@ public final class Lock {
 		hash.update(new byte[] {0, 0, 0, 1});
 		hash.update(seen);
 		return hash.digest();
-	}
-
-	// --- AES-128 in GCM, as in NIST SP 800-38D -----------------------------------------------------------------------
-
-	/** Locks `size` bytes and puts the tag behind, or opens them, tag last, and gives null if anything was changed. */
-	private static byte[] gcm(byte[] both, byte[] in, int at, int size, boolean lock) throws GeneralSecurityException {
-		Cipher aes = Cipher.getInstance("AES/ECB/NoPadding");  // One block at a time: the counting is done below.
-		aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(both, 0, BLOCK, "AES"));
-		ByteBuffer h = ByteBuffer.wrap(aes.doFinal(new byte[BLOCK]));
-		long h1 = h.getLong(), h2 = h.getLong();
-
-		byte[] start = hash(h1, h2, both, BLOCK, BLOCK);
-		int text = lock ? size : size - BLOCK;
-		byte[] out = new byte[lock ? text + BLOCK : text];
-		byte[] tag = tag(aes, start, lock ? null : hash(h1, h2, in, at, text));
-		if (!lock && !MessageDigest.isEqual(tag, Arrays.copyOfRange(in, at + text, at + size))) return null;
-
-		byte[] counter = start.clone();
-		byte[] mask = new byte[BLOCK];
-		for (int i = 0; i < text; i++) {
-			if (i % BLOCK == 0) {
-				for (int k = BLOCK - 1; k >= BLOCK - 4 && ++counter[k] == 0; k--) {}  // Only the last four bytes count.
-				aes.doFinal(counter, 0, BLOCK, mask);
-			}
-			out[i] = (byte) (in[at + i] ^ mask[i % BLOCK]);
-		}
-		if (lock) System.arraycopy(tag(aes, start, hash(h1, h2, out, 0, text)), 0, out, text, BLOCK);
-		return out;
-	}
-
-	private static byte[] tag(Cipher aes, byte[] start, byte[] hash) throws GeneralSecurityException {
-		if (hash == null) return null;
-		byte[] out = aes.doFinal(start);
-		for (int i = 0; i < BLOCK; i++) out[i] ^= hash[i];
-		return out;
-	}
-
-	/** GHASH of some bytes and of how many there were. The start of a 16-byte IV is made the same way. */
-	private static byte[] hash(long h1, long h2, byte[] in, int at, int size) {
-		long y1 = 0, y2 = 0;
-		int blocks = (size + BLOCK - 1) / BLOCK;
-		for (int b = 0; b <= blocks; b++) {
-			if (b == blocks) {
-				y2 ^= size * 8L;
-			} else {
-				for (int i = 0; i < BLOCK && b * BLOCK + i < size; i++) {
-					long one = (in[at + b * BLOCK + i] & 0xffL) << (56 - 8 * (i % 8));
-					if (i < 8) y1 ^= one;
-					else y2 ^= one;
-				}
-			}
-			long z1 = 0, z2 = 0, v1 = h1, v2 = h2;  // Times h, in the field GCM counts in.
-			for (int i = 0; i < 128; i++) {
-				long bit = -((i < 64 ? y1 >>> (63 - i) : y2 >>> (127 - i)) & 1);
-				z1 ^= v1 & bit;
-				z2 ^= v2 & bit;
-				long low = -(v2 & 1);
-				v2 = v2 >>> 1 | v1 << 63;
-				v1 = v1 >>> 1 ^ (low & 0xe100000000000000L);
-			}
-			y1 = z1;
-			y2 = z2;
-		}
-		return ByteBuffer.allocate(BLOCK).putLong(y1).putLong(y2).array();
 	}
 
 	// --- Base64. Java's own is missing before Android 8, and Android's own is missing on a computer --------------------

@@ -2,12 +2,7 @@ import com.teacuptide.link.Lock;
 import java.io.BufferedReader;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
-import java.lang.reflect.Method;
 import java.util.Arrays;
-import java.util.Random;
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * The locks by themselves, on a computer or inside Android: java LockTest FILE, where FILE is made_by_apple.txt.
@@ -19,12 +14,6 @@ public class LockTest {
 	static void check(boolean good, String what) {
 		System.out.println((good ? "ok      " : "FAILED  ") + what);
 		if (!good) failed++;
-	}
-
-	static byte[] gcm(byte[] both, byte[] in, boolean lock) throws Exception {
-		Method m = Lock.class.getDeclaredMethod("gcm", byte[].class, byte[].class, int.class, int.class, boolean.class);
-		m.setAccessible(true);
-		return (byte[]) m.invoke(null, both, in, 0, in.length, lock);
 	}
 
 	public static void main(String[] args) throws Exception {
@@ -57,25 +46,13 @@ public class LockTest {
 		}
 		check(wrong == 0, "600 pairs all work");
 
-		boolean takes16 = true;
-		Random chance = new Random(7);
+		StringBuilder longer = new StringBuilder();
 		wrong = 0;
-		for (int size = 0; size < 200 && takes16; size++) {
-			byte[] both = new byte[32], in = new byte[size];
-			chance.nextBytes(both);
-			chance.nextBytes(in);
-			Cipher theirs = Cipher.getInstance("AES/GCM/NoPadding");
-			try {
-				theirs.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(both, 0, 16, "AES"), new GCMParameterSpec(128, both, 16, 16));
-			} catch (java.security.InvalidAlgorithmParameterException e) {
-				takes16 = false;
-				System.out.println("note    this system's own GCM says: " + e.getMessage());
-				break;
-			}
-			byte[] out = gcm(both, in, true);
-			if (!Arrays.equals(theirs.doFinal(in), out) || !Arrays.equals(in, gcm(both, out, false))) wrong++;
+		for (int size = 0; size < 200; size++) {
+			if (!longer.toString().equals(Lock.unlock(ben[0], Lock.lock(ben[1], longer.toString())))) wrong++;
+			longer.append(size % 7 == 0 ? 'é' : 'x');
 		}
-		check(wrong == 0, takes16 ? "our GCM agrees with this system's own, 200 lengths" : "nothing here to compare our GCM with");
+		check(wrong == 0, "200 lengths");
 
 		int lines = 0;
 		wrong = 0;

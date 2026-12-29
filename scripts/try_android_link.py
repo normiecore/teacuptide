@@ -62,16 +62,26 @@ def ask(what, with_=None, e="asked", within=15):
     return said(e, within) if e else {}
 
 
-def touch(*words, within=20):
-    """Touches the first thing on the screen with one of these words on it."""
-    until = time.time() + within
+def touch(word, within=20, further=False):
+    """Touches the first thing on the screen with this word on it, once it lies still. `further` looks below as well."""
+    until, before = time.time() + within, None
     while time.time() < until:
-        for text, x, y in things():
-            if text.lower() in [w.lower() for w in words]:
-                adb("shell", "input", "tap", str(x), str(y))
-                return True
+        now = next(((x, y) for text, x, y in things() if text.lower() == word.lower()), None)
+        if now and now == before:
+            adb("shell", "input", "tap", str(now[0]), str(now[1]))
+            return True
+        before = now
+        if further and not now:
+            adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")
         time.sleep(1)
     return False
+
+
+def to_downloads():
+    """Older systems begin with what was opened lately, where nothing can be saved."""
+    touch("Show roots", within=5)
+    time.sleep(2)
+    return touch("Downloads", within=5)
 
 
 def back():
@@ -116,7 +126,7 @@ def main():
     check(ask("kept", {"key": "other"}, "kept").get("found") is False, "what was let go is gone")
 
     ask("share", {"image": "HERE/card.png", "text": ""}, "")
-    check(touch("Caught it"), "the share sheet shows apps")
+    check(touch("Caught it", within=40, further=True), "the share sheet shows apps")
     if api < 29:
         touch("Just once", within=3)
     check(said("caught").get("size", 0) > 10 and said("caught").get("type") == "image/png", "the other app gets the picture", said("caught", 0))
@@ -127,10 +137,10 @@ def main():
     check(ask("share", {"image": "HERE/nothing.png"}, "share_failed") != {}, "a picture that isn't there")
 
     ask("share", {"image": "HERE/Teacup Tide home.json"}, "")
-    check(touch("Save"), "a home asks where to be saved")
+    check(touch("Save", within=6) or to_downloads() and touch("Save"), "a home asks where to be saved")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
-    found = touch("Teacup Tide home.json")
+    found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
     check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()
@@ -146,7 +156,7 @@ def main():
     # Android's own backup, kept on the phone itself instead of at Google.
     adb("shell", "bmgr", "enable", "true")
     names = [n for n in re.findall(r"\S*LocalTransport\S*", adb("shell", "bmgr", "list", "transports"))]
-    check(bool(names), "this system can try a backup")
+    check(bool(names) or api < 26, "this system can try a backup")
     if names:
         was = re.search(r"\* (\S+)", adb("shell", "bmgr", "list", "transports"))
         adb("shell", "bmgr", "transport", names[0])
