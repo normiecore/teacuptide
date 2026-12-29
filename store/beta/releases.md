@@ -12,6 +12,9 @@ page is not about it.
 
 ## Next build
 
+Fixed
+- In a full home, plants, soil and ponds no longer flicker while you turn or zoom the view.
+
 Changed
 - At home, a touch does what a thing is for. Hold it and let go for its buttons, or drag it to move it.
 - Let a plant go on another one and they change places. It works for things of the same size too, and Undo puts both back.

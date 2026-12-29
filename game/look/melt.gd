@@ -8,6 +8,8 @@ extends Node3D
 ##   Melt.turn(node, on, look)          # Shows or hides all of something, wherever it stands.
 
 const SECONDS := 0.3
+const DOT := 0.0012  ## A dot of the picture is about a thousandth of its distance wide.
+const NEAREST := 1.4  ## Dots that something may lie in front of what takes its place. Any more, and it covers what stands on it or beside it.
 const MOST := 20000  ## Triangles that may be melting at one time. What comes on top of that changes at once,
 const ALONE := 30000  ## but a full patch of the garden may, when nothing else does.
 const FEW := 10  ## Pieces that may be melting at one time, for each is one more thing to draw.
@@ -29,9 +31,18 @@ static func has_room(triangles: int) -> bool:
 	return not off and triangles > 0 and going < FEW and drawn + triangles <= (ALONE if going == 0 else MOST)
 
 
-static func of(parent: Node3D, mesh: Mesh, triangles: int, look: Look, tall := false) -> void:
+## By which part of its distance something that melts lies in front, when a shape may be `off` dots off. What is rougher than
+## that shows through a little sooner, which nobody sees.
+static func nearer(off: float) -> float:
+	return DOT * minf(off, NEAREST)
+
+
+## `ground` is for what others stand on. It melts exactly where it lies, or it would hide them for that moment.
+static func of(parent: Node3D, mesh: Mesh, triangles: int, look: Look, tall := false, ground := false) -> void:
 	var one := MeshInstance3D.new()
 	one.mesh = mesh
+	if ground:
+		one.set_instance_shader_parameter("front", 0.0)
 	_start(parent, one, triangles, look, tall)
 
 
