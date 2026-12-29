@@ -10,7 +10,7 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
-## Next build
+## 20261229.2110
 
 Please try
 - Tapping things at home works differently now. Tap to walk over or go in, hold and let go for the buttons, or hold and drag to move something. Is it easier to get around like this, or did you prefer the buttons coming up on the first tap? Tell us about any time it did something you didn't expect.
