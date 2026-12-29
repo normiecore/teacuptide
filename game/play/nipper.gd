@@ -281,13 +281,14 @@ func step(dt: float) -> void:
 
 
 ## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
-## lights in the caves, people with something going on between them, or the seal while someone sits by it.
+## lights in the caves, people with something going on between them, or the seal while someone sits by it. A
+## scene stands still while the player is busy with something quiet of their own.
 func is_watching() -> bool:
 	return _worth_watching()
 
 
 func _worth_watching() -> bool:
-	return game.tides.is_showing() or game.stories.is_showing() or not game.scenes.now.is_empty() \
+	return game.tides.is_showing() or game.stories.is_showing() or not game.scenes.now.is_empty() and not game.pastimes.is_on() \
 			or game.chill.on_ice() and game.person.action == "floor" and game.walker.tile == Iceberg.BESIDE_SEAL
 
 
