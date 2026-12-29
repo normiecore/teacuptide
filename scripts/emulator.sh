@@ -31,7 +31,7 @@ for path in sorted(Path(sys.argv[1]).glob("*.png")):
     print(f"PICTURE {path.stem} {base64.b64encode(out.getvalue()).decode()}")
 PY
 }
-tidy() { pictures; adb emu kill > /dev/null 2>&1 || true; kill $phone 2> /dev/null || true; rm -rf "$ANDROID_AVD_HOME"; }
+tidy() { pictures; adb emu kill > /dev/null 2>&1 || true; kill $phone 2> /dev/null || true; wait $phone 2> /dev/null || true; rm -rf "$ANDROID_AVD_HOME" || true; }
 trap tidy EXIT
 booted=no
 for _ in $(seq 150); do
