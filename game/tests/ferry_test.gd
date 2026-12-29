@@ -200,6 +200,7 @@ func waits() -> void:
 	await until(func() -> bool: return not room.on and main.mode == main.Mode.SHORE, "out at the door", 12.0)
 	await wait(1.0)
 	check(pastime("lamps")._window[1].visible, "the window is lit")
+	check(not main.arrivals.is_showing() or "sit on" not in str(main.arrivals._now), "nothing asks for what is there")
 	await picture("window")
 
 

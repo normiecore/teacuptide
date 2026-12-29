@@ -129,7 +129,13 @@ func step(dt: float) -> void:
 	if game.hud.toast_text() != "" or game.nipper.calm_for() < CALM or game.nipper.has_something_to_say() and _waited < PATIENCE:
 		return
 	if not _asked.is_empty():
-		_show(_asked.pop_front())
+		var one: Dictionary = _asked.pop_front()
+		for task: Dictionary in Tasks.open(game.sim, game.words):  # It may have been done in the meantime, in a room for one, or have come a step further.
+			if _name_of(task) == one.got:
+				one.row.text = Tasks.next_step(task).get("text", one.row.text)
+				_show(one)
+				return
+		game.sim.mark_seen(one.got)
 	elif _next.key == game.nipper.key_now():
 		var next := _next
 		_next = {}
