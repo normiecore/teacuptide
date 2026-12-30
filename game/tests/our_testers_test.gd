@@ -1,10 +1,9 @@
 extends "res://tests/radio_test.gd"
 ## Testers keep their friends when our own server comes. Ann and Ben are the friends in friends_1215.json, two homes with their
-## iCloud as TestFlight build 20261227.1215 left them. Here both open them in this build, with Game Center, iCloud and our
-## server between them, and still know each other, visit, give things, call and leave lines, without adding anybody again.
-## At first only Ann has this build: Ben's phone knows no server, as his build doesn't.
+## iCloud as TestFlight build 20261227.1215 left them. Here both open them in this build and still know each other, visit, give
+## things, call and leave lines by way of our server, without adding anybody again, and iCloud is cleared of what they left.
+## At first only Ann says okay to it, and Ben is to her like somebody who still has that build.
 ##   scripts/test.py our_testers
-## With OLD=FILE it writes what this build leaves in iCloud there, for a try with that build itself.
 
 const Mixed := preload("res://tests/our_mixed_test.gd")
 const SETTING := "shellbound/friends_server"
@@ -40,6 +39,10 @@ func new_apple() -> Pretend:
 func turn_on(who: String) -> void:
 	await super(who)
 	phones[who].apple.cloud.name = who
+	var letters := near(who).letters  # As in our_mixed_test.gd.
+	letters.two_rows = true
+	letters.first_place = phones[who].apple.link.first_place()
+	letters.had_icloud = phones[who].apple.link.had_icloud()
 
 
 func shared() -> String:
@@ -122,36 +125,37 @@ func they_are_told() -> void:
 	await wait(8.0)
 	check(button("ann", "Stop visits") == null and button("ben", "Stop visits") == null, "once")
 	check(Friends.is_served(phones.ann.sim) and not Friends.is_served(phones.ben.sim) and asked_by("ben") == 0, "and nothing of Ben's goes there, who only put it away")
+
+
+## Until Ben has said okay too, or while he has an older build, she can't go to him. He stays her friend, and what they send
+## each other meanwhile arrives afterwards.
+func only_ann() -> void:
+	await round_of("ann")
+	await round_of("ann")
+	check(Visits.friends(phones.ann.sim).size() == 1 and near("ann").copies.is_empty(), "Ann still has Ben as a friend, and can't go to his home")
+	near("ann").go(pal("ann"))
+	await until(func() -> bool: return "update the game" in phones.ann.main.hud.toast_text(), "she reads why that may be: " + phones.ann.main.hud.toast_text(), 20.0)
+	await quiet("ann")
+	check(shelf.records.values().any(func(r: Dictionary) -> bool: return r.by == "ben") and Visits.of(phones.ben.sim).has("off_icloud") == false, "what Ben left in iCloud is still there")
+	check(not shelf.records.values().any(func(r: Dictionary) -> bool: return r.by == "ann"), "and hers is gone")
+	var before := parcels()
+	phones.ben.sim.state.bag.seeds["taro"] = 1
+	near("ben").send_parcel(pal("ben"), {"kind": "seed", "id": "taro"})
+	await quiet("ben")
+	near("ben")._next = 0.0
+	await wait(5.0)
+	check(asked_by("ben") == 0, "what Ben sends waits on his phone")
 	near("ben").open_page()
 	await press("ben", "Okay")
 	await quiet("ben")
 	check(Friends.is_served(phones.ben.sim), "until he says okay where his friends are")
-
-
-func only_ann() -> void:
-	ProjectSettings.set_setting(SETTING, "")
-	var link: Apple = phones.ben.apple.link
-	var ours := link.ours
-	link.ours = null
-	phones.ben.main.together.neighbours.letters.two_rows = false
-	await round_of("ben")
-	ProjectSettings.set_setting(SETTING, server.address())
+	await until(func() -> bool: return not near("ben")._busy and near("ben")._next > 1.0 and Visits.of(phones.ben.sim).kept, "his home is kept at our server", 90.0)  # The first time he looks at his whole door.
+	for i in 2:
+		for who: String in ["ann", "ben"]:
+			await round_of(who)
 	await round_of("ann")
-	check(near("ben").copies.size() == 1 and near("ann").copies.size() == 1, "each can go to the other's home")
-	near("ben").go(pal("ben"))
-	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "Ben is at Ann's, in the copy", 60.0)
-	await give()
-	await wait(20.0)
-	check(party("ann") == null and not away("ben").pal.is_empty(), "they aren't together while he has the older build")
-	await go_home()
-	ProjectSettings.set_setting(SETTING, "")
-	await round_of("ben")
-	ProjectSettings.set_setting(SETTING, server.address())
-	var before := parcels()
-	await round_of("ann")
-	check(parcels() == before + 1, "and she finds what he left")
-	link.ours = ours
-	phones.ben.main.together.neighbours.letters.two_rows = true
+	check(near("ben").copies.size() == 1 and near("ann").copies.size() == 1, "each can go to the other's home again")
+	check(parcels() == before + 1, "and she finds what he sent: %d" % (parcels() - before))
 
 
 func both() -> void:
@@ -167,8 +171,8 @@ func server_away() -> void:
 	near("ben")._known.clear()
 	await round_of("ben")
 	near("ben").go(pal("ben"))
-	await until(func() -> bool: return phones.ben.main.mode == phones.ben.main.Mode.VISITING, "Ben can go to the copy in iCloud", 60.0)
-	await go_home()
+	await until(func() -> bool: return "can't reach our server" in phones.ben.main.hud.toast_text(), "Ben hears that our server is away", 60.0)
+	await quiet("ben")
 
 
 func back_again() -> void:
@@ -179,5 +183,5 @@ func back_again() -> void:
 func nobody_lost() -> void:
 	for who: String in ["ann", "ben"]:
 		check(Visits.friends(phones[who].sim).size() == 1 and Visits.knocks(phones[who].sim).is_empty(), who + " has the same one friend still, and nobody had to knock")
-	if OS.has_environment("OLD"):
-		FileAccess.open(OS.get_environment("OLD"), FileAccess.WRITE).store_string(JSON.stringify({"shelf": shelf.records, "ann": from.ann, "ben": from.ben}))
+		var left := shelf.records.keys().filter(func(id: String) -> bool: return shelf.records[id].by == who)
+		check(left.is_empty() and Visits.of(phones[who].sim).icloud.is_empty(), "and nothing of theirs is left in iCloud: %s" % [left])

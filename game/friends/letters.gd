@@ -1,6 +1,7 @@
 class_name Letters
 extends Node
-## Carries copies of homes and notes to and from Apple's public iCloud database, one at a time. A record can be read by
+## Carries copies of homes and notes to and from our server, one at a time. Without that it is Apple's public iCloud database,
+## which the tests still use, and "iCloud" in this folder means whichever of the two it is. A record can be read by
 ## anyone who knows its name and changed only by whoever made it. With no signal, no iCloud or no iPhone every answer is
 ## {}, and whoever asked tries again another time.
 
@@ -18,6 +19,8 @@ var silent := false  ## Whether nothing at all came back for the last thing aske
 var patience := PATIENCE  ## A test has less.
 var first_place := 0  ## Where to start looking for an empty place by a friend's door: Apple.first_place.
 var two_rows := false  ## Whether some start further on, so that my own door has two rows of places to look at.
+var had_icloud := false  ## Whether an older build may have left something in iCloud from this phone.
+var _swept := {}  ## Name to whether iCloud no longer has it, for what is being asked about.
 var _asking := []  ## [what, id] of what is on its way.
 var _answer := {}
 var _time := 0.0
@@ -32,9 +35,10 @@ func attach(to: Node) -> void:
 		apple.happened.connect(_on_apple)
 		two_rows = apple is Apple and apple.ours != null
 		first_place = apple.first_place() if two_rows else 0
+		had_icloud = two_rows and apple.had_icloud()
 
 
-## {found, text, saved}, and `ours` where friends/apple.gd knows it.
+## {found, text, saved}.
 func read(id: String) -> Dictionary:
 	return await _ask("visit", {"id": id})
 
@@ -51,6 +55,19 @@ func ring(id: String, to: String, n: int) -> Dictionary:
 
 func remove(id: String) -> Dictionary:
 	return await _ask("unpublish", {"id": id})
+
+
+## Whether what an older build left in iCloud under this name has gone from there. It keeps nothing else waiting.
+func sweep(id: String) -> bool:
+	if apple == null or not is_inside_tree() or not apple.ask("sweep", {"id": id}):
+		return false
+	_swept.erase(id)
+	var until := _time + patience
+	while not _swept.has(id) and _time < until and is_inside_tree():
+		await get_tree().process_frame
+	var is_gone: bool = _swept.get(id, false)
+	_swept.erase(id)
+	return is_gone
 
 
 ## A new pair, {open, shut}. The phone does these three by itself, so they don't wait for iCloud. {} if it can't.
@@ -113,6 +130,9 @@ func _on_apple(event: Dictionary) -> void:
 		if _crafted.has(event.get("id")):
 			_crafted[event.id] = event
 		return
+	if event.get("e") == "swept":
+		_swept[event.id] = event.done
+		return
 	if _asking.is_empty() or event.get("id") != _asking[1]:
 		if event.get("e") == "published":
 			strayed.emit(str(event.get("id")))
@@ -120,8 +140,6 @@ func _on_apple(event: Dictionary) -> void:
 	match [event.get("e"), _asking[0]]:
 		["visited", "visit"]:
 			_answer = {"found": Friends.yes(event.get("found")), "text": str(event.get("text", "")), "saved": float(event.get("saved", 0.0))}
-			if event.has("ours"):
-				_answer.ours = event.ours
 		["published", "publish"], ["published", "ring"], ["unpublished", "unpublish"]:
 			_answer = {"done": true}
 		["cloud_failed", _]:

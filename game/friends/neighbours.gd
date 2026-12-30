@@ -44,6 +44,8 @@ var _looked_at := -INF  ## When I last made sure that my gate is as I know it.
 var _at_door := false  ## My door is being looked at, because somebody who was let in is on their way.
 var _send_in := SEND_AFTER
 var _knocking := -1  ## Whose door I am knocking at, while the page waits to hear that it went.
+var _sweeping := false
+var _left_icloud := []  ## What the home that was open before may still have in iCloud.
 var _full := {}  ## Friends' numbers with no place left by their door.
 var _page: Control  ## The page with my code, by one of its lines, and what trouble there was when it was opened.
 var _page_trouble := 0
@@ -147,8 +149,11 @@ func put_away() -> void:
 ## the same home. Call `left` before and `moved_in` after.
 func left() -> Array:
 	_given_up = []
+	_left_icloud = []
 	if not Visits.on() or game.sim.state.is_empty():
 		return []
+	if letters.had_icloud:
+		_left_icloud = Visits.in_icloud(game.sim)
 	_given_up = Visits.of(game.sim).given_up.duplicate()
 	return Visits.records(game.sim)
 
@@ -178,6 +183,10 @@ func moved_in(before: Array) -> void:
 	Visits.of(game.sim).kept = false  # And my gate.
 	Visits.keep_to(game.sim, _given_up)
 	_given_up = []
+	if not _left_icloud.is_empty():
+		var own := Visits.records(game.sim)
+		Visits.sweep(game.sim, _left_icloud.filter(func(id: String) -> bool: return id not in own))
+		_left_icloud = []
 	if not before.is_empty():
 		var mine := Visits.records(game.sim)
 		Visits.forget(game.sim, before.filter(func(id: String) -> bool: return id not in mine))
@@ -211,10 +220,35 @@ func _every_second() -> void:
 		open_page()
 
 
+## What builds before 31 December 2026 left in iCloud is taken away, a little at a time and beside everything else. Somebody
+## who hasn't answered yet keeps theirs until they do.
+func _sweep() -> void:
+	if not letters.had_icloud or not Visits.on():
+		return
+	if not _is_to_be_told():
+		Visits.leave_icloud(game.sim)
+		if not Friends.is_served(game.sim):  # They stopped before there was a server, so all there was is in iCloud.
+			Visits.of(game.sim).gone.clear()
+	if _sweeping:
+		return
+	_sweeping = true
+	var d := Visits.of(game.sim)
+	for id: String in d.get("icloud", []).duplicate():
+		var is_gone := await letters.sweep(id)
+		if not is_same(d, Visits.of(game.sim)) or not is_gone:  # Another home, or no signal. The next round goes on.
+			break
+		d.icloud.erase(id)
+		game.sim.dirty = true
+	_sweeping = false
+
+
 # --- The round: the door, this home, the friends, the notes ---------------------------------------------------------------
 
 
 func make_round() -> void:
+	_sweep()
+	if _is_to_be_told():  # Nothing goes anywhere before that.
+		return
 	_busy = true
 	letters.silent = false  # Once iCloud says nothing at all the rest waits for another round. Each question takes as long as the last to come to nothing.
 	await _clear_out()
@@ -318,7 +352,7 @@ func _bring_back() -> void:
 	for b: Dictionary in Visits.of(game.sim).back.duplicate():
 		if b.note in Visits.of(game.sim).gone:
 			continue
-		var got := await letters.read(Visits.home_record(b.home))
+		var got := await letters.read(Visits.home_record(b.home)) if Friends.is_served(game.sim) or not OurLink.is_on() else {"found": false}
 		if got.is_empty() or not Visits.of(game.sim).back.any(func(c: Dictionary) -> bool: return is_same(c, b)):
 			return
 		var gate := Visits.read_gate(got.text, game.sim, b.home) if got.found else {}
@@ -578,8 +612,6 @@ func _look_in_on(pal: Dictionary, to_go := false) -> bool:
 	_no_answer = got.is_empty()
 	if _no_answer or not Visits.knows(game.sim, pal):
 		return copies.has(int(pal.uid))
-	if got.has("ours"):
-		pal.at_ours = got.ours
 	_newer.erase(int(pal.uid))
 	if got.found and Visits.is_newer(got.text, 2):
 		_newer[int(pal.uid)] = true
@@ -1122,12 +1154,16 @@ func _tell_of_server(then: Callable) -> void:
 	_told_of_server = true
 	game.hud.open_note(Friends.say("server_new"), [["Okay", func() -> void:
 		_swap_over()
+		_told_of_server = false  # Their notifications wait for an answer too (bells.ask_move), so that comes in a moment.
 		game.hud.close()
 		then.call()], ["Stop visits", _ask_stop]])
 
 
 ## From here on everything goes to our server.
 func _swap_over() -> void:
+	if letters.had_icloud:
+		Visits.leave_icloud(game.sim)
+	Visits.of(game.sim).kept = false  # My gate has never been there. Not finding it would look as if another phone of mine had stopped visits, and every friend would go.
 	game.sim.state.friends.served = true
 	if game.together.party == null:  # A search that began without us begins again.
 		game.together.door.stop_quietly()
@@ -1149,6 +1185,8 @@ func _ask_first(then: Callable) -> void:
 		if lock.is_empty():
 			say("no_cloud")
 			return
+		if letters.had_icloud:
+			Visits.leave_icloud(sim)
 		Visits.take_lock(sim, lock)
 		if OurLink.is_on():
 			sim.state.friends.served = true
@@ -1269,6 +1307,9 @@ func send_parcel(pal: Dictionary, gift: Dictionary) -> void:
 func _ask_stop() -> void:
 	game.hud.open_choice(Friends.say("visits_stop"), [["Stop visits", func() -> void:
 		Visits.stop(game.sim)
+		if letters.had_icloud:  # Another phone with this home may have an older build, which still leaves things there.
+			Visits.sweep(game.sim, Visits.of(game.sim).gone)
+			_sweep()
 		_forget_kept()
 		bells.tell()
 		if game.together.meeting.is_on():
@@ -1363,6 +1404,9 @@ func _say_yes(code: String) -> void:
 		_link = [code, game.hud._sheet]
 	elif not is_open():
 		_ask_first(_say_yes.bind(code))
+		_link = [code, game.hud._sheet]
+	elif _is_to_be_told():
+		_tell_of_server(_say_yes.bind(code))
 		_link = [code, game.hud._sheet]
 	else:
 		use_code(code)

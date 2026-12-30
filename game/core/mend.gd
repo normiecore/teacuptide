@@ -677,6 +677,14 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 	for key: String in ["let_go", "prints", "paired", "gone", "given_up"]:
 		_only(away.get(key, []), "friends.away." + key, said, func(v: Variant) -> bool:
 			return v is String if key != "prints" else v is Dictionary and ["from", "t", "until_utc"].all(func(k: String) -> bool: return is_number(v.get(k))))
+	if away.has("icloud"):
+		if not away.icloud is Array:
+			said.append("friends.away.icloud")
+			away.icloud = []
+		_only(away.icloud, "friends.away.icloud", said, func(v: Variant) -> bool: return v is String)
+	if away.has("off_icloud") and not away.off_icloud is bool:  # Then it is all listed once more.
+		said.append("friends.away.off_icloud")
+		away.erase("off_icloud")
 	for p: Dictionary in away.get("prints", []):
 		if not p.has("tile"):
 			p.tile = null  # Then they are by the gate.
@@ -749,9 +757,6 @@ static func _pal(pal: Dictionary, comes_back: Callable, said: PackedStringArray)
 		said.append(where + ".lines")
 		pal.erase("lines")
 	_only(pal.get("lines", []), where + ".lines", said, func(v: Variant) -> bool: return v is Dictionary and v.get("x") is String and is_number(v.get("n")) and is_number(v.get("at_utc")))
-	if pal.has("at_ours") and not pal.at_ours is bool:  # The next look at their notes tells.
-		said.append(where + ".at_ours")
-		pal.erase("at_ours")
 	if pal.has("cards") and not pal.cards is Array:
 		said.append(where + ".cards")
 		pal.erase("cards")

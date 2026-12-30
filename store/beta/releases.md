@@ -13,7 +13,8 @@ page is not about it.
 ## Next build
 
 Changed
-- Notifications about friends are moving from Apple's iCloud to our own server. If you have them on, the game asks you about it first.
+- Visits, gifts, radio lines and notifications between friends now go only through our own server, and no longer through Apple's iCloud. You keep your friends. To visit or send each other things again, you and your friend both have to update and touch Okay on the page about our server. If you had notifications on, none come until you say Okay to those too.
+- Copies of your own home stay in your iCloud, as before.
 
 ## 20261229.2110
 
