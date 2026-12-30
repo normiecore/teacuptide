@@ -30,7 +30,7 @@ jobs:
           godot="$(scripts/install-godot.sh | tail -1)"
           "$godot" --headless --path game --import > /tmp/import.log 2>&1 || "$godot" --headless --path game --import > /tmp/import.log 2>&1 || tail -30 /tmp/import.log
           mkdir -p build/metalfx
-          "$godot" --path game --rendering-driver metal --rendering-method mobile --audio-driver Dummy --resolution 402x874 -s res://tests/zz_metalfx.gd -- "$PWD/build/metalfx" 2>&1 | tee build/metalfx/log.txt | grep -vE "^\s*$" | tail -80 &
+          "$godot" --path game --rendering-driver metal --rendering-method mobile --audio-driver Dummy --resolution 402x874 -s res://tests/zz_metalfx.gd -- "$PWD/build/metalfx" 2>&1 | tee build/metalfx/log.txt | grep -vE "^\s*$" | tail -400 &
           run=$!
           for i in $(seq 1 60); do sleep 10; kill -0 $run 2>/dev/null || break; done
           pkill -f zz_metalfx || true
