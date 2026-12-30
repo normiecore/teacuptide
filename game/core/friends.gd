@@ -217,8 +217,22 @@ static func for_friends(state: Dictionary) -> Dictionary:
 		"visit": {"started_utc": _group(state.get("visit")).get("started_utc"), "number": _group(state.get("visit")).get("number")}, "favours": {"told": {}}, "choices": {}}
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
 		out.favours.told.r_bartle = 1.0
+	out.giant_scarf = scarf_of(state)
 	out.merge(beach_for(state), true)
 	return out
+
+
+## What the giant crab wears round its eyes, in the letters of core/knitted.gd, or "". For the player's
+## own home. A friend's phone has it as `giant_scarf`.
+static func scarf_of(state: Dictionary) -> String:
+	var one := Scarves.worn(state.get("quiet", {}).get("knitting", {}))
+	return Knitted.code(one) if Scarves.rows(one) > 0 else ""
+
+
+## Any other text is no scarf.
+static func tidy_scarf(text: Variant) -> String:
+	var runs := Knitted.read(text) if text is String and text.length() < 3000 else []
+	return Knitted.code({"runs": runs}) if not runs.is_empty() else ""
 
 
 ## How the beaches have turned out, for friends who go down to one.
@@ -889,6 +903,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)
 	out.home.terraces = _tidy_terraces(home.get("terraces"))
 	out.shell = Shell.tidy(state.get("shell"))
+	out.giant_scarf = tidy_scarf(state.get("giant_scarf"))
 	out.crab.merge(giant, true)
 	out.creatures = _tidy_creatures(state.get("creatures"), content)
 	out.kin = tidy_kin(state.get("kin"))
@@ -916,6 +931,8 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.terraces = _tidy_terraces(from.terraces)
 	if from.get("shell") is Dictionary:
 		parts.shell = Shell.tidy(from.shell)
+	if from.get("scarf") is String:
+		parts.scarf = tidy_scarf(from.scarf)
 	if from.get("clothes") is Array:
 		parts.clothes = _tidy_clothes(from.clothes)
 	if from.get("kin") is Dictionary:

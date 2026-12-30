@@ -58,10 +58,9 @@ static func line(game: Node, lens: Dictionary) -> String:
 	elif part == null or _sees(lens, crab.global_position + Vector3(0, 6, 0)) or _sees(lens, home.global_position + Vector3(0, 10, 0)):
 		it.crab = [crab._at.x * CrabModel.SIZE, crab._at.y * CrabModel.SIZE, crab._at.z * CrabModel.SIZE, crab._yaw, crab._sit, crab._peek, crab._lean, crab.grown]
 		it.about = home.animals.keys().filter(func(id: String) -> bool: return Kin.settled(home.sim, id).is_empty() and home.animals[id].is_visible_in_tree())
-		if not game.together.away.on():
-			var runs: Variant = Scarves.worn(Knitted.kept(game.sim)).get("runs", [])
-			if not (runs as Array).is_empty() and JSON.stringify(runs).length() < MORE * 2:
-				it.scarf = runs
+		var runs: Array = Knitted.read(home.sim.state.get("giant_scarf", "")) if game.together.away.on() else Scarves.worn(Knitted.kept(game.sim)).get("runs", [])
+		if not runs.is_empty() and JSON.stringify(runs).length() < MORE * 2:
+			it.scarf = runs
 		if part == null and home.houses.under and House.is_room(home.sim, game.walker.tile):
 			it.on = [game.walker.tile.x, game.walker.tile.y]
 		_add_things(it, game, home, lens)
