@@ -418,11 +418,25 @@ func gather() -> void:
 				break
 			await tap_at(at.call().clamp(Vector2(40, 200), Vector2(350, 640)))
 			await wait(0.4)
+			crab_in_the_way()
 			await until(func() -> bool: return not main.walker.is_walking(), "walking towards %s at %s" % [spots[i].kind, area.place], 30.0)
 			await bring(at)
-		await tap_at(at.call())
+		for step in 4:
+			await tap_at(at.call())
+			await wait(0.2)
+			if not crab_in_the_way():
+				break
+			await wait(1.5)  # It walks on.
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, area.place, area.pickup_tile(i)], 30.0)
 		await wait(0.6)
+
+
+## A small crab that walked in front got the touch, and its panel is open. It is closed, as a player would.
+func crab_in_the_way() -> bool:
+	var got: bool = main.hud.is_open() and not main.hud.has_bubble()
+	if got:
+		main.hud.close()
+	return got
 
 
 ## Talk to whoever is there, look at the animals, and dig at the shells.
