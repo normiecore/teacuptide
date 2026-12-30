@@ -48,8 +48,8 @@ def order(number):
 
 
 def past(body):
-    """A release once there is a newer one: what it asked people to try is over."""
-    return re.split(r"^Please try$", body, flags=re.M)[0].strip()
+    """A release once there is a newer one: what it asked people to try is over, wherever that stood in it."""
+    return re.sub(r"^Please try$.*?(?=^[^\s-]|\Z)", "", body, flags=re.M | re.S).strip()
 
 
 def compose(found, build="", more="", draft=False):
