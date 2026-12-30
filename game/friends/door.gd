@@ -358,7 +358,7 @@ func _on_apple(e: Dictionary) -> void:
 				_want = ""
 				_complain("no_apple")
 		"sign_in_failed":
-			_no_sign_in = true
+			_no_sign_in = not Friends.yes(e.get("later"))  # Our own server may not know them yet. That is no answer of theirs, so we ask when we next look.
 			if _want != "":
 				_want = ""
 				_complain("no_apple")
