@@ -50,11 +50,9 @@ var _sharp := 0  ## Steps down for a phone that is too slow.
 var heat := 0  ## How hot the phone says it is, 0 to 3. Two steps up from normal, less is drawn until it cools.
 var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second however little there is to draw.
 var wanted := 0  ## Frames a second the player asked for: 30 or 60, or 0 to leave it to the game.
-var _slower := 0  ## It couldn't hold 60 even with the least to draw, so it does this many, 0 for no fewer. A steady rate looks smoother than one that jumps.
-var screen := 0.0  ## The most times a second this phone's screen can show a picture, or 0 if it doesn't say. Only Android phones do.
-var shows: Callable = DisplayServer.screen_get_refresh_rate  ## How often it does so now. Tests say it themselves.
+var _tired := false  ## It couldn't hold 60 even with the least to draw, so it does a steady 30, which looks smoother than a rate that jumps.
 ## Never draws less by itself, however slow or hot the phone is: only for trying what a phone can do (shellbound/full_picture).
-## It still keeps to an even rate.
+## A steady 30 is not less, so it still goes there.
 var full: bool = ProjectSettings.get_setting_with_override("shellbound/full_picture")
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
@@ -182,7 +180,7 @@ func want(frames: int) -> void:
 	if frames == wanted:
 		return
 	wanted = frames
-	_slower = 0
+	_tired = false
 	_slow = 0.0
 	_settle = 6.0
 	_pace()
@@ -190,33 +188,22 @@ func want(frames: int) -> void:
 
 ## Whether it gives 30 frames a second by the player's choice or its own, however hot the phone is.
 func is_halved() -> bool:
-	return wanted == 30 or _slower == 30
+	return wanted == 30 or _tired
 
 
-## Frames a second it means to give just now, unless the phone is very hot.
-func aim() -> int:
-	return 30 if is_halved() else _slower if _slower else 60
+## Whether it went down to 30 by itself.
+func is_tired() -> bool:
+	return _tired
+
+
+## Begins at 30, because this phone couldn't do more the last times. Whoever chose 60 still gets it.
+func start_tired() -> void:
+	_tired = true
+	_pace()
 
 
 func _pace() -> void:
-	Engine.max_fps = 30 if heat >= 3 else aim() if aim() < 60 else MOST
-
-
-## The next rate below 60 that this screen can show evenly, each picture for as long as the last: 40 on one that shows 120
-## a second. Between two such rates some pictures stay twice as long as others, and everything that moves seems to jerk.
-func _next_even() -> int:
-	if _slower == 0:
-		for each: int in [3, 2]:
-			var even := screen / each
-			if even > 32.0 and even < 50.0:
-				return roundi(even)
-	return 30
-
-
-## Whether the screen has gone over to a rate that ours fits in. It may be held to 60 in the phone's own settings.
-func _fits() -> bool:
-	var now: float = shows.call()
-	return now <= 0.0 or absf(now / _slower - roundf(now / _slower)) < 0.06
+	Engine.max_fps = 30 if heat >= 3 or is_halved() else MOST
 
 
 ## What was measured before says nothing about the phone after this.
@@ -225,7 +212,7 @@ func set_saving(to: bool) -> void:
 		return
 	saving = to
 	_sharp = 0
-	_slower = 0
+	_tired = false
 	_pace()
 	_slow = 0.0
 	_settle = 6.0
@@ -239,20 +226,17 @@ func _process(dt: float) -> void:
 	_settle -= dt
 	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
-	if _slower > 30 and not _fits():
-		_slower = 30
-		_pace()
-		_settle = 4.0
-		return
-	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving else {60: 50.0, 30: 25.0}.get(aim(), aim() * 0.9)) else -dt))
+	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving or is_halved() else 50.0) else -dt))
 	if _slow <= 6.0:
 		return
 	if not full and _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
 		_fit()
-	elif wanted == 0 and not saving and _slower != 30:
-		_slower = _next_even()
+	elif wanted == 0 and not saving and not _tired:
+		_tired = true
+		_sharp = 0  # There is twice the time for each picture now, so it may be sharp again until that is too much as well.
 		_pace()
+		_fit()
 	_slow = 0.0
 	_settle = 4.0
 
@@ -307,7 +291,7 @@ func due(dt: float) -> float:
 		return dt
 	_waited += dt
 	_frame += 1
-	if _frame <= _rest and _waited + dt * 0.4 < (_rest + 1) / 60.0:  # A phone that is slow already draws each frame.
+	if _frame <= (_rest - 1 if is_halved() else _rest) and _waited < 0.045:  # A phone that is slow already draws each frame.
 		return 0.0
 	dt = _waited
 	_waited = 0.0

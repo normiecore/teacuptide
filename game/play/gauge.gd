@@ -6,9 +6,10 @@ extends Node
 
 const FILE := "user://how_it_runs.json"
 const HEAT := ["normal", "a little warm", "hot", "very hot"]
-const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At fewer it is longer.
+const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At 30 it is twice as long.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
 const CLOSED_KEPT := 5  ## How many times of closing by itself are remembered.
+const TIRED_TWICE := 2  ## After so many openings in which the phone couldn't do 60, the next begin at 30. Once may have been a bad start.
 const WORST := 6  ## How many of the worst seconds are kept.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
 const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
@@ -30,6 +31,7 @@ var _own := 0.0
 var _work_from := 0
 var _took := 0.0  ## The last frame's seconds.
 var _taught := -1
+var _told_tired := false
 var _second := {}  ## What this second was like so far. See _by_the_second.
 var _look_in := 0.0
 var _save_in := 30.0
@@ -58,6 +60,9 @@ func _ready() -> void:
 		data = kept
 	else:
 		data = {"version": game.version_text(), "places": {}, "heat": [0.0, 0.0, 0.0, 0.0], "played": 0.0, "asked": false, "less_sharp": 0.0}
+	if int(data.get("tired", 0)) >= TIRED_TWICE:  # Forgotten with each new version, which may be lighter.
+		game.look.start_tired()
+		_told_tired = true
 	if data.get("open") is Dictionary:  # It was in front of the player and never put away, so it went by itself.
 		data["closed"] = (data.get("closed", []) + [data.open]).slice(-CLOSED_KEPT)
 	_mark("opening")
@@ -76,7 +81,6 @@ func _on_apple(event: Dictionary) -> void:
 	phone = event
 	game.look.set_heat(clampi(int(event.get("heat", 0)), 0, 3))
 	game.look.set_saving(event.get("saving", false))
-	game.look.screen = float(event.get("screen", 0.0))
 	_weigh()
 	game.sound.others = event.get("other_sound", false)
 	if first:
@@ -121,6 +125,9 @@ func _process(_dt: float) -> void:
 		return
 	data.played += took
 	_notice()
+	if game.look.is_tired() and not _told_tired:
+		_told_tired = true
+		data["tired"] = int(data.get("tired", 0)) + 1
 	data.heat[clampi(int(phone.get("heat", 0)), 0, 3)] += took
 	if game.look.sharpness() < Look.SHARPNESS[0]:
 		data.less_sharp += took
@@ -129,7 +136,7 @@ func _process(_dt: float) -> void:
 		var p: Array = data.places.get_or_add(place, [0, 0.0, 0, 0.0, ""])  # Frames, seconds, slow frames, the longest, and what had just happened then.
 		p[0] += 1
 		p[1] += took
-		p[2] += int(took > SLOW * 60.0 / game.look.aim())
+		p[2] += int(took > (SLOW * 2.0 if game.look.is_halved() else SLOW))
 		if took > p[3]:
 			p[3] = took
 			p.resize(5)
@@ -202,7 +209,7 @@ func _by_the_second(place: String, took: float) -> void:
 	var why := _lately if data.played - _lately_at < 1.0 + JUST else ""
 	var one := [rate, place, why, _second.longest, _second.chip / _second.frames, _second.own / _second.frames, _second.new, data.played, int(phone.get("heat", 0))]
 	_second = {}
-	if rate > game.look.aim() * 0.85:
+	if rate > (30.0 if game.look.is_halved() else 60.0) * 0.85:
 		return
 	for i in worst.size():  # One of each kind, so that one bad spot doesn't push out the others.
 		if worst[i][1] == place and worst[i][2] == why:
@@ -352,7 +359,7 @@ func report() -> String:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
 	lines.append("")
-	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "%d now, because 60 was too much" % game.look.aim() if game.look.aim() < 60 else "60 is the aim"))
+	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))
 	var some := false
 	for id: String in data.places:
 		var p: Array = data.places[id]

@@ -455,12 +455,8 @@ func hot() -> void:
 		check(main.look.sharpness() < full if step[0] else main.look.sharpness() == full, "sharpness follows heat %d" % step[0])
 
 
-## A trial of what a phone can do counts what a picture costs the graphics chip and the rest, and an Android phone says how
-## fast its screen is.
+## A trial of what a phone can do counts what a picture costs the graphics chip and the rest.
 func shared_out() -> void:
-	phone.says.screen = 120.0
-	phone.tell()
-	check(main.look.screen == 120.0, "the screen's own rate is known")
 	main.look.full = true
 	main.gauge.data.erase("work")
 	await until(func() -> bool: return main.gauge.data.get("work", {}).get("home", [0])[0] > 100, "what pictures cost is counted")
@@ -479,8 +475,6 @@ func shared_out() -> void:
 	main.gauge.data.erase("worst")
 	main.gauge.data.erase("work")
 	main.gauge.save()
-	phone.says.erase("screen")
-	phone.tell()
 
 
 ## Nothing ashore may gain or lose its shadows, or change lights, while somebody walks about.
@@ -606,7 +600,21 @@ func again() -> void:
 	sim.state.options.erase("text")
 	sim.state.options.erase("still")
 	main.save()
+	main.gauge.data["tired"] = 1
 	main.queue_free()
 	await wait(0.5)
 	await open({"text": 1.22, "less_motion": true})
+	check(not main.look.is_tired(), "one bad opening doesn't leave a phone at 30")
 	check(is_equal_approx(Paper.text, 1.22) and main.view.still, "with nothing chosen, the phone's settings are used")
+	main.look.start_tired()
+	await wait(0.5)
+	check(main.gauge.data.tired == 2, "a second time is counted once")
+	main.queue_free()
+	await wait(0.5)
+	await open({"text": 1.22, "less_motion": true})
+	check(main.look.is_tired() and Engine.max_fps == 30, "after two, the next begins at 30")
+	main.look.want(60)
+	check(not main.look.is_tired(), "unless somebody wants 60")
+	main.look.want(0)
+	main.gauge.data.erase("tired")
+	main.gauge.save()

@@ -344,20 +344,7 @@ public class AndroidLink extends GodotPlugin {
 			"battery", percent >= 0 && percent <= 100 ? percent / 100.0 : -1.0, "charging", battery.isCharging(),
 			"model", model, "system", Build.VERSION.RELEASE, "other_sound", otherSound,
 			"less_motion", moves == 0f, "text", letters >= 1.3f ? 1.45 : letters >= 1.15f ? 1.22 : 1.0,
-			"screen", screen(context), "used", used(), "room", Math.max(0.0, (memory.availMem - memory.threshold) / 1048576.0));
-	}
-
-	/** The most times a second the screen can show a picture, at the size it has now. */
-	private static double screen(Context context) {
-		android.hardware.display.DisplayManager all = (android.hardware.display.DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-		android.view.Display display = all == null ? null : all.getDisplay(android.view.Display.DEFAULT_DISPLAY);
-		if (display == null) return 0;
-		android.view.Display.Mode now = display.getMode();
-		double most = now.getRefreshRate();
-		for (android.view.Display.Mode mode : display.getSupportedModes()) {
-			if (mode.getPhysicalWidth() == now.getPhysicalWidth() && mode.getPhysicalHeight() == now.getPhysicalHeight()) most = Math.max(most, mode.getRefreshRate());
-		}
-		return most;
+			"used", used(), "room", Math.max(0.0, (memory.availMem - memory.threshold) / 1048576.0));
 	}
 
 	/** Android's six steps as Apple's four: 2 is where a phone begins to slow itself down, 3 where it soon has to stop. */
