@@ -2,8 +2,7 @@ class_name Privacy
 extends RefCounted
 ## The privacy page in Settings. Its words are in data/privacy.json, and only what this build can do is said: `when` names
 ## the switch a paragraph belongs to, so turning friends or home copies on brings its words along. `server` is whether friends meet by our own server: with false a
-## paragraph is there only while they meet by Apple's, and one like it with true takes its place. `tells` is the same for whether
-## that server sends notifications too. What the game does with
+## paragraph is there only while they meet by Apple's, and one like it with true takes its place. What the game does with
 ## anybody's information must never change without this file, and the policy on the store page says the same.
 
 
@@ -14,7 +13,7 @@ static func pieces(homes: bool) -> Array:
 	var phone := "Android" if OS.get_name() == "Android" else "iPhone"  # `phone` in a paragraph: only there.
 	var all := [["Privacy", 26], ["Last updated " + words.updated, 13]]
 	for part: Dictionary in words.parts:
-		if part.get("phone", phone) == phone and is_on.get(part.get("when", ""), true) and part.get("server", OurLink.is_on()) == OurLink.is_on() and part.get("tells", OurLink.tells()) == OurLink.tells():
+		if part.get("phone", phone) == phone and is_on.get(part.get("when", ""), true) and part.get("server", OurLink.is_on()) == OurLink.is_on():
 			if part.has("title"):
 				all.append([part.title, 20])
 			all.append([GameName.put_in(part.text), 15])

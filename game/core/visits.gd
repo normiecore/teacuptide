@@ -31,7 +31,9 @@ extends RefCounted
 ##   door    what has been read at each place by my own door: {"0": {code, n, g}}, where `g` is the last present that was taken in
 ##   let_go  codes of people who are friends no longer
 ##   prints  tracks left by visitors: {tile, from, crab, t, until_utc}
-##   gone    records of mine in iCloud that are to be taken away
+##   gone    records of mine that are to be taken away from where friends find them
+##   icloud  records of mine that builds before 31 December 2026 left in iCloud, still to be taken away there. `off_icloud` once this
+##           home's own have been listed. With our server nothing new goes there.
 ##   back    presents of mine that were taken away from a door again: {note, home, to, slot, n, gift, tile, own}, and once their
 ##           home was looked at, `saved` for when it was kept and `asked_utc`. See `can_tell`.
 ##   given_up  codes and keys of mine that count no more, and "mine>theirs" for people let go. An older copy of the home
@@ -411,7 +413,7 @@ static func new_key(sim: Sim) -> void:
 	sim.dirty = true
 
 
-## Everything this home keeps in iCloud, by name.
+## Everything this home keeps where friends find it, by name.
 static func records(sim: Sim) -> Array:
 	var d := of(sim)
 	var out: Array = d.gone.duplicate()
@@ -428,6 +430,28 @@ static func records(sim: Sim) -> Array:
 		out.append_array(pal.get("bells", {}).values())
 		out.append_array(GivenCards.waiting(pal).map(func(c: Dictionary) -> String: return c.r))
 	return out
+
+
+## What this home may still have in iCloud.
+static func in_icloud(sim: Sim) -> Array:
+	var d := of(sim)
+	return d.get("icloud", []) + ([] if d.has("off_icloud") else records(sim))
+
+
+## `ids` are to be taken away from iCloud as well.
+static func sweep(sim: Sim, ids: Array) -> void:
+	var list: Array = of(sim).get_or_add("icloud", [])
+	for id: String in ids:
+		if id not in list:
+			list.append(id)
+	sim.dirty = true
+
+
+## This home's own notes are listed once. From then on it keeps nothing there.
+static func leave_icloud(sim: Sim) -> void:
+	if not of(sim).has("off_icloud"):
+		sweep(sim, records(sim))
+		of(sim).off_icloud = true
 
 
 static func forget(sim: Sim, ids: Array) -> void:

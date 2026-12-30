@@ -10,6 +10,12 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Changed
+- Visits, gifts, radio lines and notifications between friends now go only through our own server, and no longer through Apple's iCloud. You keep your friends. To visit or send each other things again, you and your friend both have to update and touch Okay on the page about our server. If you had notifications on, none come until you say Okay to those too.
+- Copies of your own home stay in your iCloud, as before.
+
 ## 20261229.2110
 
 Please try

@@ -102,7 +102,7 @@ def switches():
     text = (GAME / "project.godot").read_text()
     on = {k: f"\n{k}=true" in text for k in ("friends", "visits", "chat")}
     # Settings > Homes is on every iPhone, whether or not copies are on from the start. The testers' pages are not in the store, but testers read this policy too.
-    return {**on, "no_visits": not on["visits"], "visits_no_chat": on["visits"] and not on["chat"], "visits_chat": on["visits"] and on["chat"], "homes": True, "testing": True, "server": '\nfriends_server="http' in text, "tells": "\nserver_notifications=true" in text}
+    return {**on, "no_visits": not on["visits"], "visits_no_chat": on["visits"] and not on["chat"], "visits_chat": on["visits"] and on["chat"], "homes": True, "testing": True, "server": '\nfriends_server="http' in text}
 
 
 def words(text):
@@ -122,7 +122,7 @@ def privacy():
            "<p>This is for the iPhone game Teacup Tide, made by the developer named on its App Store page. The same words are in the game, in Settings, under Privacy.</p>"]
     for part in data["parts"]:
         # The page is for both phones, but nobody has the game on Android before our server is on.
-        if (on["server"] or part.get("phone") != "Android") and on.get(part.get("when", ""), True) and part.get("server", on["server"]) == on["server"] and part.get("tells", on["tells"]) == on["tells"]:
+        if (on["server"] or part.get("phone") != "Android") and on.get(part.get("when", ""), True) and part.get("server", on["server"]) == on["server"]:
             if "title" in part:
                 out.append(f"<h2>{html.escape(part['title'])}</h2>")
             out.append(f"<p>{words(part['text'])}</p>")

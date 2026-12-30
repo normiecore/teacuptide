@@ -8,14 +8,9 @@ extends Node
 ## and in which words. When somebody is let go the key changes and with it every code, so they can't ring any more. Off until
 ## the player turns it on, and asked about once, with the first invitation.
 ##
-## Our own server tells phones whose player has said Okay to that (state.friends.pushes). An iPhone rings there and in iCloud,
-## and builds from before 31 December 2026 hear only iCloud. So that nobody hears of one thing twice, each friend is listened
-## for in one place: at our server if their notes come there too (`at_ours`), otherwise in iCloud, which tells everybody else
-## of everything. A yes to an invitation is listened for only at our server, because nobody knows yet who it will be.
-##
-## All of that waits for `shellbound/server_notifications` in project.godot. While it is off iCloud tells everybody of everything,
-## nobody is asked anything about our server, and a bell has rung once iCloud has it. Our server only keeps a copy of what rang.
-## Switch it on only when https://friends.teacuptide.com/v1/about says "tells": true, and the public privacy page with it.
+## Our own server tells phones whose player has said Okay to that (state.friends.pushes). Before 31 December 2026 iCloud did, and
+## what it was asked to tell is taken away once (_leave_icloud). Whoever says Not now is told of nothing. Without an address
+## for our server, which only tests have, iCloud still tells of everything.
 ##
 ## Which are on is in state.options.bells as {kind: true}. What I have rung is with each friend: `bells` {kind: record},
 ## `rung` the last gift, `rung_page` the last page, `rang_utc` when I last came, `says_yes` while a yes still has to go.
@@ -40,8 +35,6 @@ var _wait := SOON
 var _can := false
 var _heard := false  ## Whether the iPhone has said anything about it yet.
 var _set := -1  ## What was last asked for, as a hash.
-var _set_ours := -1  ## And the half of it that is our server's.
-var _half := -1  ## The same, while it is on its way. What is wanted may change before the answer comes.
 var _code := ""  ## What Apple calls this phone.
 var _tries := {}  ## Bell to the number it was first rung with, while it hasn't gone everywhere. The same number rings nowhere twice.
 var _sending := 0
@@ -161,35 +154,28 @@ func _choose(kind: String, wants: bool) -> void:
 	game._keep_option("bells", all)
 
 
-## Whether our server could tell this phone, once the player has said yes to it.
-func _may_be_ours() -> bool:
-	return OurLink.tells() and Friends.is_served(game.sim)
-
-
-## Whether our server tells this phone.
+## Whether our server may tell this phone. Without it nobody has to be asked.
 func by_ours() -> bool:
-	return _may_be_ours() and is_same(game.sim.state.friends.get("pushes"), true)
+	return OurLink.is_on() and Friends.is_served(game.sim) and is_same(game.sim.state.friends.get("pushes"), true)
 
 
-## [{id, to, kind, text}], all that this player should be told of by our server, or by iCloud.
-func wanted(at_ours := false) -> Array:
+## [{id, to, kind, text}], all that this player should be told of.
+func wanted() -> Array:
 	var sim: Sim = game.sim
 	var out := []
-	if not can() or Visits.of(sim).code == "" or Visits.of(sim).key == "":
+	if not can() or Visits.of(sim).code == "" or Visits.of(sim).key == "" or OurLink.is_on() and not by_ours():
 		return out
 	var key: String = Visits.of(sim).key
 	var add := func(kind: String, who: String, name: String) -> void:
 		var one := {"to": code_of(key, kind, who), "kind": kind, "text": Sayings.capital(Friends.say("bell_" + kind, {"name": name}))}
 		one.id = "bell-" + (one.to + one.text).sha256_text().left(40)  # Somebody with a new name gets new words.
 		out.append(one)
-	if is_on("yes") and Visits.is_inviting(sim) and by_ours() == at_ours:
+	if is_on("yes") and Visits.is_inviting(sim):
 		add.call("yes", "", "")
 	var last := func(p: Dictionary) -> float: return maxf(float(p.since_utc), float(p.visited_utc) if p.get("visited_utc") != null else 0.0)
 	var friends := Visits.friends(sim).duplicate()
 	friends.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return last.call(a) > last.call(b))
 	for pal: Dictionary in friends.slice(0, MOST):
-		if (by_ours() and Friends.yes(pal.get("at_ours"))) != at_ours:
-			continue
 		for kind: String in ["visit", "gift", "page", "radio"]:
 			if is_on(kind) and (kind != "radio" or RadioLines.hears(sim, pal)):
 				add.call(kind, pal.code, Visits.called(sim, pal))
@@ -198,23 +184,21 @@ func wanted(at_ours := false) -> Array:
 
 ## Somebody who has never turned any on has nothing anywhere to change.
 func tell() -> void:
-	if not can() or _chosen().is_empty() or _sending != 0 or by_ours() and _code == "":
+	if not can() or _chosen().is_empty() or _sending != 0 or OurLink.is_on() and (not by_ours() or _code == ""):
 		return
-	var says := hash([_ids(wanted(true)), _ids(wanted()), _code if by_ours() else ""])
+	var says := hash([_ids(wanted()), _code])
 	if says == _set:
 		return
 	_sending = says
-	_half = hash([_ids(wanted(true)), _code])
-	if not by_ours() or _half == _set_ours:
-		_tell_apple()
-	elif not apple.ask("bells_here", {"phone": "apple", "code": _code, "all": wanted(true).map(_for_ours)}):
+	var went: bool = apple.ask("bells_here", {"phone": "apple", "code": _code, "all": wanted().map(_for_ours)}) if OurLink.is_on() else apple.ask("bells_set", {"all": wanted()})
+	if not went:
 		_sending = 0
 
 
-## Only once our server has taken its half, so that nobody goes unheard in between.
-func _tell_apple() -> void:
-	if not apple.ask("bells_set", {"all": wanted()}):
-		_sending = 0
+## Whatever iCloud was asked to tell this phone of before our server did. Once for each phone.
+func _leave_icloud() -> void:
+	if OurLink.is_on() and _can and not _chosen().is_empty() and not game.option("bells_off_icloud", false):
+		apple.ask("bells_set", {"all": []})
 
 
 func _ids(all: Array) -> Array:
@@ -235,11 +219,11 @@ func try_again(dt: float) -> void:
 		tell()
 
 
-## `why` is what to say on the page, or "" when all went well. `matters` is false when nobody goes unheard because of it.
-func _taken(why: String, matters := true) -> void:
+## `why` is what to say on the page, or "" when all went well.
+func _taken(why: String) -> void:
 	var before := [trouble, _why]
 	_owes = why != ""
-	trouble = _owes and matters
+	trouble = _owes
 	_why = why if trouble else ""
 	if _owes:
 		_again = _wait if _is_showing() else LATER
@@ -259,11 +243,14 @@ func woke() -> void:
 	_sending = 0  # Whatever was on its way when the phone was put away may never be answered.
 	if _can:
 		apple.ask("bells_look")
+		_leave_icloud()
 
 
 func _on_apple(event: Dictionary) -> void:
 	match event.get("e"):
 		"bells_may":
+			if not _heard:
+				_leave_icloud()
 			_heard = true
 			may = Friends.yes(event.get("may"))
 			asked = Friends.yes(event.get("asked"))
@@ -274,20 +261,20 @@ func _on_apple(event: Dictionary) -> void:
 				next.call()
 		"bells_set":
 			var code := int(event.get("code", 0))
-			if Friends.yes(event.get("ok")):
+			if OurLink.is_on():
+				if Friends.yes(event.get("ok")):
+					game._keep_option("bells_off_icloud", true)
+			elif Friends.yes(event.get("ok")):
 				_taken("")
 			else:
 				print("Notifications: iCloud said no, ", code, " ", event.get("why", ""))
-				var why := "bells_signed_out" if code == Letters.SIGNED_OUT else "bells_later"
-				_taken("bells_older" if by_ours() else why, not by_ours() or not wanted().is_empty())
+				_taken("bells_signed_out" if code == Letters.SIGNED_OUT else "bells_later")
 		"bells_here":
 			if _sending == 0:
 				return
 			if Friends.yes(event.get("ok")):
-				_set_ours = _half
-				_tell_apple()
+				_taken("")
 			else:
-				_set_ours = -1
 				print("Notifications: our server said no, ", event.get("why", ""))
 				_taken("bells_ours_later")
 		"bells_code":
@@ -314,7 +301,7 @@ func ask_first(then: Callable) -> void:
 		_choose("visit", false)  # So that it isn't asked again.
 		game.hud.close()
 		then.call()
-	var ours := _may_be_ours()
+	var ours := OurLink.is_on()
 	game.hud.open_note(Friends.say("bells_ask", {"ours": "\n\n" + Friends.say("bells_ours") if ours else ""}), [["Yes, tell me", func() -> void:
 		game.hud.close()
 		if ours:
@@ -328,7 +315,7 @@ func ask_first(then: Callable) -> void:
 ## Somebody whom iCloud tells already. Nothing of this goes to our server before they have said yes to it, also not for those
 ## who said yes to visits through it.
 func is_to_be_asked() -> bool:
-	return can() and _heard and may and _may_be_ours() and not game.sim.state.friends.has("pushes") and KINDS.any(is_on)
+	return can() and _heard and may and OurLink.is_on() and Friends.is_served(game.sim) and not game.sim.state.friends.has("pushes") and KINDS.any(is_on)
 
 
 func ask_move(then: Callable) -> void:
@@ -341,6 +328,9 @@ func ask_move(then: Callable) -> void:
 
 func _answer_move(yes: bool) -> void:
 	game.sim.state.friends.pushes = yes
+	if not yes:  # The page shows what is so.
+		for kind: String in KINDS.filter(is_on):
+			_choose(kind, false)
 	game.sim.dirty = true
 	tell()
 	game.save()
@@ -394,14 +384,12 @@ func open_page() -> void:
 	var under := [[["Back", game.together.neighbours._open_more], ["Close", hud.close]]]
 	if any and asked and not may:
 		under.push_front([["Open iPhone Settings", func() -> void: OS.shell_open("app-settings:")]])
-	if any and not (asked and not may) and _may_be_ours() and not by_ours():
-		under.push_front([["Use our server", ask_move.bind(open_page)]])
 	hud.open_rows("Notifications", note, rows, under)
 	_page = hud._sheet
 
 
 func _switch(kind: String) -> void:
-	if not is_on(kind) and _may_be_ours() and not game.sim.state.friends.has("pushes"):
+	if not is_on(kind) and OurLink.is_on() and not by_ours():
 		game.hud.open_note(Friends.say("bells_ours"), [["Okay", func() -> void:
 			game.sim.state.friends.pushes = true
 			_switch(kind)], ["Not now", open_page]])
