@@ -6,7 +6,7 @@ extends Node
 
 const FILE := "user://how_it_runs.json"
 const HEAT := ["normal", "a little warm", "hot", "very hot"]
-const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At 30 it is twice as long.
+const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At fewer it is longer.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
 const CLOSED_KEPT := 5  ## How many times of closing by itself are remembered.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
@@ -22,6 +22,7 @@ var _apple: Node
 var _post := ReportPost.new()
 var _waiting: Control  ## The tray that says a report is on its way.
 var _before := 0
+var _measures := false
 var _look_in := 0.0
 var _save_in := 30.0
 var _skip := 30  ## Frames left out, after starting or coming back.
@@ -65,6 +66,7 @@ func _on_apple(event: Dictionary) -> void:
 	phone = event
 	game.look.set_heat(clampi(int(event.get("heat", 0)), 0, 3))
 	game.look.set_saving(event.get("saving", false))
+	game.look.screen = float(event.get("screen", 0.0))
 	_weigh()
 	game.sound.others = event.get("other_sound", false)
 	if first:
@@ -117,11 +119,13 @@ func _process(_dt: float) -> void:
 		var p: Array = data.places.get_or_add(place, [0, 0.0, 0, 0.0, ""])  # Frames, seconds, slow frames, the longest, and what had just happened then.
 		p[0] += 1
 		p[1] += took
-		p[2] += int(took > (SLOW * 2.0 if game.look.is_halved() else SLOW))
+		p[2] += int(took > SLOW * 60.0 / game.look.aim())
 		if took > p[3]:
 			p[3] = took
 			p.resize(5)
 			p[4] = _lately if data.played - _lately_at < JUST + took else ""
+		if game.look.full:
+			_share_out(place)
 	_save_in -= took
 	if _save_in <= 0.0:
 		_save_in = 30.0
@@ -129,6 +133,22 @@ func _process(_dt: float) -> void:
 			_mark(place)
 		save()
 	_perhaps_ask(took)
+
+
+## What a picture costs the graphics chip, and what it costs the rest of the phone, in a trial of what a phone can do. The
+## slower of the two sets the pace.
+func _share_out(place: String) -> void:
+	var stage: RID = game.look.stage.get_viewport_rid()
+	if not _measures:
+		_measures = true
+		RenderingServer.viewport_set_measure_render_time(stage, true)
+		return
+	var chip := RenderingServer.viewport_get_measured_render_time_gpu(stage)
+	var own := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + RenderingServer.viewport_get_measured_render_time_cpu(stage) + RenderingServer.get_frame_setup_time_cpu()
+	var w: Array = data.get_or_add("work", {}).get_or_add(place, [0, 0.0, 0.0])
+	w[0] += 1
+	w[1] += chip
+	w[2] += own
 
 
 ## What has changed since the last frame, in words for the tester's page, so that a long pause can be traced to its cause.
@@ -255,7 +275,7 @@ func report() -> String:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
 	lines.append("")
-	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))
+	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "%d now, because 60 was too much" % game.look.aim() if game.look.aim() < 60 else "60 is the aim"))
 	var some := false
 	for id: String in data.places:
 		var p: Array = data.places[id]
@@ -263,6 +283,10 @@ func report() -> String:
 			continue
 		some = true
 		lines.append("%s: %d, %s of frames slow, longest %d ms%s" % [PLACES.get(id, id), roundi(p[0] / p[1]), _share(p[2] / float(p[0])), roundi(p[3] * 1000.0), " after " + p[4] if p.size() > 4 and p[4] else ""])
+	for id: String in data.get("work", {}):
+		var w: Array = data.work[id]
+		if w[0] > 100:
+			lines.append("%s, each picture: graphics %.1f ms, the rest %.1f ms" % [PLACES.get(id, id), w[1] / w[0], w[2] / w[0]])
 	if not some:
 		lines.append("Not counted yet. Play for a minute first.")
 	lines.append("")

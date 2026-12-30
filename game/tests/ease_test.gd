@@ -48,6 +48,7 @@ func _initialize() -> void:
 		await quiet()
 		await in_the_hand()
 		await hot()
+		await shared_out()
 		await steady_light()
 		await numbers()
 		went_by_itself()
@@ -452,6 +453,21 @@ func hot() -> void:
 		phone.tell()
 		check(Engine.max_fps == step[1], "%d frames a second at heat %d" % [step[1], step[0]])
 		check(main.look.sharpness() < full if step[0] else main.look.sharpness() == full, "sharpness follows heat %d" % step[0])
+
+
+## A trial of what a phone can do counts what a picture costs the graphics chip and the rest, and an Android phone says how
+## fast its screen is.
+func shared_out() -> void:
+	phone.says.screen = 120.0
+	phone.tell()
+	check(main.look.screen == 120.0, "the screen's own rate is known")
+	main.look.full = true
+	main.gauge.data.erase("work")
+	await until(func() -> bool: return main.gauge.data.get("work", {}).get("home", [0])[0] > 100, "what pictures cost is counted")
+	main.look.full = false
+	check("each picture: graphics" in main.gauge.report(), "and said: %s" % main.gauge.report())
+	phone.says.erase("screen")
+	phone.tell()
 
 
 ## Nothing ashore may gain or lose its shadows, or change lights, while somebody walks about.
