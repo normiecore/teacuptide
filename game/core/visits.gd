@@ -844,6 +844,7 @@ static func _seal(of_what: String) -> String:
 ## What is kept for friends who were let in. Nothing typed is in it but what the player calls themselves.
 static func copy_of(sim: Sim) -> String:
 	var home := Rooms.whole(sim).duplicate()
+	home.giant_scarf = Friends.scarf_of(home)
 	if Folk.caller(sim) == "" and home.get("folk") is Dictionary:  # Somebody who was here for tea, and has gone.
 		home.folk = home.folk.merged({"caller": {}}, true)
 	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"uid": int(c.uid), "kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})

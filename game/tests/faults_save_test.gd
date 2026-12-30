@@ -805,7 +805,7 @@ func case_a_damaged_table_hides_nothing() -> void:
 
 
 ## What friends get of a home, because it can be seen at a visit. Anything new has to be named here and in Friends.for_friends.
-const FRIENDS_GET := ["save_version", "last_seen_utc", "crab", "shell", "home", "creatures", "kin", "folk", "wardrobe", "cups_utc", "visit", "favours", "choices", "secrets", "places"]
+const FRIENDS_GET := ["save_version", "last_seen_utc", "crab", "giant_scarf", "shell", "home", "creatures", "kin", "folk", "wardrobe", "cups_utc", "visit", "favours", "choices", "secrets", "places"]
 
 
 ## Friends get what they can see, and it is the same home as if they had got all of it.
@@ -818,6 +818,8 @@ func case_friends_get_what_they_can_see() -> void:
 		check(part in FRIENDS_GET, "%s goes to friends' phones, and nobody has said that it may" % part)
 	check(not out.has("handy"), "what the player reaches for is nobody else's business")
 	check(not out.home.items[-1].has("gift"), "what is in a present stays a surprise")
+	check(out.giant_scarf == "sea_daisy*55" and not out.has("quiet"), "of the knitting only what the giant crab wears: %s" % out.giant_scarf)
+	home.giant_scarf = out.giant_scarf  # At home it lies with the knitting, which nobody else hears of.
 	var content := Content.new()
 	var there := Friends.tidy_visit(Party.unpack(Party.pack(out)), content)
 	check(not there.is_empty() and SaveFile.encode(there) == SaveFile.encode(Friends.tidy_visit(Party.unpack(Party.pack(home)), content)), "nothing that can be seen is left out")

@@ -119,6 +119,7 @@ func step(dt: float) -> void:
 func step_away(dt: float) -> void:
 	for id: String in AT_A_FRIENDS:
 		named(id).step(dt)
+	named("knitting").step_scarf(dt)
 	_step_view(dt)
 
 

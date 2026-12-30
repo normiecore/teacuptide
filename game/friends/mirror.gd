@@ -20,6 +20,7 @@ func _part(state: Dictionary, what: String) -> Variant:
 		"crab": return Friends.giant_for(state.crab)
 		"shell": return Shell.tidy(state.get("shell"))
 		"beach": return Friends.beach_for(state)
+		"scarf": return Friends.scarf_of(state)
 	return null
 
 
@@ -36,7 +37,7 @@ func changes(state: Dictionary) -> Array:
 	var gone := _told.keys().filter(func(uid: int) -> bool: return not now.has(uid))
 	_told = now
 	var parts := {}
-	for what: String in ["creatures", "terraces", "clothes", "kin", "folk", "crab", "shell", "beach"]:
+	for what: String in ["creatures", "terraces", "clothes", "kin", "folk", "crab", "shell", "beach", "scarf"]:
 		var value: Variant = _part(state, what)
 		if _parts.get(what) != hash(value):
 			_parts[what] = hash(value)
@@ -123,6 +124,8 @@ static func apply(state: Dictionary, with: Dictionary) -> Array:
 	for part: String in ["kin", "folk", "shell"]:
 		if parts.get(part) is Dictionary:
 			state[part] = parts[part]
+	if parts.get("scarf") is String:
+		state.giant_scarf = parts.scarf
 	if parts.get("beach") is Dictionary:
 		for part: String in ["choices", "secrets", "places"]:
 			if parts.beach.has(part):

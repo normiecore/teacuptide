@@ -25,6 +25,7 @@ const BACK := 0.10  ## How much further than a tile from the basket they sit.
 const SITS := 0.23  ## How far below its tile somebody sitting on the ground is.
 
 var _scarf: CrabScarf
+var _theirs: Variant = null  ## The friend's scarf that is on it now, and null at home. See _friends_scarf.
 var _uid := -1
 var _phase := ""  ## "knit", "wear" while the crab is given a scarf, or "try" while the one on the needles is only seen on it.
 var tray: ScarfTray
@@ -95,13 +96,27 @@ func begin() -> void:
 	_put_on()
 
 
-## The crab wears what there is.
+## The crab wears what there is, and a friend's what it has there.
 func _put_on() -> void:
 	if _scarf == null:
 		return
-	_scarf.show_rows(Scarves.worn(kept()).get("runs", []))
+	_theirs = _friends_scarf()
+	_scarf.show_rows(Knitted.read(_theirs) if _theirs is String else Scarves.worn(kept()).get("runs", []))
 	_new_rows = 0
 	_cut_off = false
+
+
+## What the crab wears where the player is a guest, in the letters of core/knitted.gd, or null at home.
+func _friends_scarf() -> Variant:
+	return game.together.away.sim.state.get("giant_scarf", "") if game.together.away.on() else null
+
+
+## Also at a friend's, where nobody knits.
+func step_scarf(dt: float) -> void:
+	if is_instance_valid(_scarf):
+		_scarf.step(dt, game.view.still)
+		if not is_same(_friends_scarf(), _theirs):
+			_put_on()
 
 
 # --- Wool that comes by itself ----------------------------------------------------------------------------------------
@@ -746,8 +761,8 @@ func _stitches() -> int:
 func step(dt: float) -> void:
 	if _scarf == null:
 		begin()
-	elif is_instance_valid(_scarf):
-		_scarf.step(dt, game.view.still)
+	else:
+		step_scarf(dt)
 	if _wear_due and not on:
 		_try_wearing()
 	if not on:

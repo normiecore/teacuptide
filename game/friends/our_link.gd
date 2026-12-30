@@ -124,7 +124,7 @@ func ask(what: String, with := {}) -> bool:
 func _start() -> void:
 	var me := _me()
 	if me.is_empty():
-		_tell("sign_in_failed", {"why": "No home is open.", "silent": true})
+		_tell("sign_in_failed", {"why": "No home is open, or nobody there has been told of our server.", "later": true})
 	else:
 		_tell("signed_in", {"id": seen(me.key), "name": me.name, "most": Party.MOST, "allowed": true, "personal": true})
 
