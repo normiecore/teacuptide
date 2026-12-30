@@ -132,7 +132,7 @@ func at_home() -> void:
 	await picture("2_picked")
 	var mangrove: Dictionary = sim.state.home.plants[-1]
 	var pods := int(sim.state.bag.gifts.get("mangrove", 0))
-	await tap_at(on_screen(main.home.things[int(mangrove.uid)].global_position + Vector3(0, 0.9, 0)))
+	await hold_at(on_screen(main.home.things[int(mangrove.uid)].global_position + Vector3(0, 0.9, 0)))
 	await until(func() -> bool: return main.arrange.tokens.any(func(t: Dictionary) -> bool: return t.kind == "pick" and t.at != Vector2.INF), "touched, one in the water asks first", 10.0)
 	await wait(0.6)
 	for token: Dictionary in main.arrange.tokens.duplicate():

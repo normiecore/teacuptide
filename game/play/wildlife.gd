@@ -5,6 +5,7 @@ extends Node
 ## Nothing here ever asks for anything. An animal that isn't noticed is simply there, and nobody announces one: seen from
 ## close by it goes in the book without a word.
 
+const LARGE := 0.5  ## Metres. As large as this, somebody who looks in at home is walked up to at a touch.
 const PLACES := 60  ## Tiles are never further out to sea than this.
 
 const BETWEEN := 22.0  ## Seconds of quiet after something was said about an animal. It is a calm island.
@@ -516,15 +517,37 @@ func _under(at: Vector2) -> Array:
 	return best
 
 
-## `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
+## Somebody who only looks in at home never takes a touch away from what lies under it, and has nothing to say to one: the
+## player walks up to those as large as a wombat, and a touch on anybody smaller is for whatever is there. Held, they have
+## their words. `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
 func tap_home(at: Vector2, most: float) -> bool:
 	if at_home == null or not at_home.visible:
 		return false
 	var one := at_home.nearest(game.screen_gap.bind(at), most)
-	if one:
-		_touch(one, at_home)
+	if one and float(one.node.about.size) >= LARGE and one.spot != "air":
+		_walk_up(one, at_home)
 		return true
-	return going_by.tap(at)
+	return one == null and going_by.tap(at)
+
+
+## What a finger held on somebody who looks in at home brings, or an empty Callable. Those who live here answer a touch.
+func held_at(at: Vector2) -> Callable:
+	if at_home == null or not at_home.is_visible_in_tree():
+		return Callable()
+	game.hands.thing_at(at)
+	var one := at_home.nearest(game.screen_gap.bind(at), minf(game.REACH * 0.75, game.hands.gap_to_thing - 12.0))
+	if one:
+		return _touch.bind(one, at_home)
+	for id: String in _home.animals:
+		if is_on(id, at) and Kin.settled(game.sim, id).is_empty():
+			return func() -> void: regular(_home.animals[id], id, Sayings.turn(game.sim, "touch " + id, game.words.creatures_home[id][game.sim.creature_step(id)]))
+	return Callable()
+
+
+## Whether a touch is on one of those with a place of its own, and not on what it sits on.
+func is_on(id: String, at: Vector2) -> bool:
+	return id != Residents.CRABLETS and _home.animals[id].visible and game.screen_gap(_home.animal_middle(id), at) < minf(game.REACH * 0.75, game.hands.gap_to_thing - 12.0) \
+			and not game.hands.hides(_home.animal_middle(id))
 
 
 ## A line about it, for whoever touches one.
@@ -572,6 +595,10 @@ func _touch(one: Critters.One, where: Critters) -> void:
 	one.noted = true
 	if not _meet_up_close(one, where):
 		tell(one.id, one.kind)
+	_walk_up(one, where)
+
+
+func _walk_up(one: Critters.One, where: Critters) -> void:
 	var person: Vector3 = game.person.position
 	var there := one.node.position
 	var gap := Vector2(there.x - person.x, there.z - person.z).length()

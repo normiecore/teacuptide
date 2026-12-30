@@ -93,7 +93,7 @@ func step(dt: float) -> void:
 	_second = 1.0
 	_say_again = (_say_again + 1) % 3
 	if _say_again == 0 and _sits("me"):
-		visit._stood = ""  # Late word of an old step can get somebody up on another phone. Hearing it again sits them down.
+		visit._stood = "again"  # Late word of an old step can get somebody up on another phone. Hearing it again sits them down. Not "", which would say that they stand already.
 	_make_room()
 	if visit.hosting():
 		_tell_yours()

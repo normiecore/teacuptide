@@ -288,8 +288,8 @@ func out_now(by_side := false) -> void:
 	game.walker.enter(game.free_tile_near(step if joined.is_empty() else joined[0]), game.home.tile_middle, game.open_at_home)
 	if not house.is_empty():
 		game.person.rotation.y = -int(house.turn) * PI * 0.5 if joined.is_empty() else atan2(-Rims.SIDES[joined[1]].x, -Rims.SIDES[joined[1]].y)
-		if game.time() - _came < SHORT:  # A touch on it goes in, so somebody who wanted to turn it or put it away comes straight out again, and here is how. After a while inside it would only be in the way.
-			game.hands.keep_warm(int(house.uid))
+		if game.time() - _came < SHORT:  # A touch on it goes in, so somebody who wanted to turn it or put it away comes straight out again, and here is how, until they have held something.
+			game.calling.says_hold(house)
 	_tell_friends()  # Before the room goes, so that nobody goes with it.
 	was.queue_free()
 	game.housemates.follow_out()

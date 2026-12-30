@@ -50,4 +50,4 @@ func _draw() -> void:
 		_lines.draw_outline(get_canvas_item(), at, thick, edge)
 	_lines.draw(get_canvas_item(), at, get_theme_color("font_color"))
 	if dotted:
-		NameMarks.underline_in(self, _lines, text, names, at, get_theme_color("font_color"), edge)
+		NameMarks.underline_in(self, _lines, text, names, at, get_theme_color("font_color"), edge if thick > 0 else Color.TRANSPARENT)

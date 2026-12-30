@@ -23,6 +23,7 @@ var _up := {}  ## How far each landmark is up.
 var _sweep := 0.0
 var _tuck := 0.0
 var _settle := 0.0
+var _own_turn := false  ## They turned the view themselves on this ride, so it stays where they put it.
 var _time := 0.0
 var _level := 0.0  ## Height of the seat, for the view.
 var _felt := 0.0  ## Seconds left of looking round at whoever just touched it.
@@ -228,7 +229,7 @@ func aim(dt: float) -> void:
 			view.turn = lerp_angle(view.turn, bearing(place()), 1.0 - exp(-dt * 1.4))
 		else:
 			_keep_to_coast(dt)
-	elif going_to != "" and untouched > 1.5 and not game.hud.cloth.open and not game.hands.busy():
+	elif going_to != "" and untouched > 1.5 and not _own_turn and not game.hud.cloth.open and not game.hands.busy():
 		# On the move, the view eases round to where you are heading. Not while something is chosen or held out to the
 		# crab: its face would slide away from under the finger.
 		var shore := Island.landing(going_to).origin - crab.position
@@ -394,6 +395,7 @@ func _sit() -> void:
 	game.sound.play("step")
 	game.sim.mark_seen("met")
 	untouched = 0.0
+	_own_turn = false
 	if going() == "":
 		_sweep = 3.2 if not game.view.still else 0.01  # Just the end of the look along the coast.
 		if not game.sim.seen("nudged"):
@@ -419,8 +421,9 @@ func leave(then := Callable()) -> void:
 		then.call()
 
 
-func dragged() -> void:
+func dragged(round_it := true) -> void:
 	_sweep = 0.0
+	_own_turn = _own_turn or round_it and going() != ""
 
 
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
@@ -586,6 +589,7 @@ func _wait(seconds: float) -> void:
 func _show(p: String, to := "", then := Callable()) -> void:
 	var crab: CrabModel = game.crab
 	busy = true
+	_own_turn = false
 	further = to
 	_then = then
 	var run := _run
@@ -709,4 +713,5 @@ func arrived() -> void:
 	game.crab.rise = 0.0
 	if seated:
 		untouched = 0.6
-		_settle = 5.0
+		_settle = 0.0 if _own_turn else 5.0
+	_own_turn = _own_turn and further != ""  # Until the last stop they asked for.

@@ -248,6 +248,8 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 			return 3
 		if Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "":
 			return 2
+	if _moment_for(sim, who, _around("beach", place, who)).has("starts"):  # Nobody else can begin that quest.
+		return 2
 	return int(has_news(sim, who, place))
 
 
@@ -260,6 +262,20 @@ static func _is_parted(sim: Sim, who: String) -> bool:
 static func has_news(sim: Sim, who: String, place: String) -> bool:
 	return not is_known(sim, who) or Favours.next_from(sim, who) != "" or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
 			or not _moment_for(sim, who, _around("beach", place, who)).is_empty() or _ride_for(sim, who) != ""
+
+
+## Who begins a quest, as {id, who} of the moment in which they do, or {} for one that nobody has to begin.
+static func starter(quest: String) -> Dictionary:
+	for id: String in moments():
+		if moments()[id].get("starts", "") == quest:
+			return moments()[id]
+	return {}
+
+
+## Who the player has it from, or "".
+static func gave(sim: Sim, quest: String) -> String:
+	var m := starter(quest)
+	return m.who if not m.is_empty() and Favours.is_told(sim, m.id) else ""
 
 
 # --- What they say next -------------------------------------------------------------------------------------------------
@@ -368,7 +384,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 		"ask":
 			Favours.ask(sim, what.id, now)
 		"moment":
-			f.today["moment " + who] = int(f.today.get("moment " + who, 0)) + 1
+			f.today["moment " + who] = int(f.today.get("moment " + who, 0)) + int(not moments()[what.id].has("starts"))
 			if what.has("asks"):
 				_say(sim, what.id)
 			else:
@@ -400,6 +416,8 @@ static func answer(sim: Sim, moment: String, option: Dictionary, now: float) -> 
 static func _is_here(sim: Sim, what: Dictionary, around: Array) -> bool:
 	if what.has("with") and not sim.content.places.has(what.with):  # About a place that players can't go to yet.
 		return false
+	if what.get("at", sim.state.crab.place) != sim.state.crab.place:
+		return false
 	var where: Variant = what.get("where", "beach")
 	return around.any(func(a: String) -> bool: return a in where if where is Array else a == where)
 
@@ -420,7 +438,7 @@ static func _at_once(sim: Sim) -> int:
 static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 	for id: String in moments():
 		var m: Dictionary = moments()[id]
-		if m.who == who and _is_here(sim, m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
+		if m.who == who and _is_here(sim, m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or m.has("starts") or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
 				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))) \
 				and _others_in(m).all(func(other: String) -> bool: return _is_in_town(sim, other) if about(who).get("at", "") == TOWN else _is_in_cove(sim, other)):
 			return m

@@ -138,8 +138,7 @@ func tokens() -> void:
 	sim.state.steps_seen.erase("tokens")
 	var bench := put("bench", Vector2i(2, 2))
 	await lift(bench)
-	await carry_to(Vector2i(3, 3))
-	check(main.arrange._out == 0.0, "no tokens while something is carried")
+	check(main.arrange._out == 0.0, "no tokens while something is held")
 	await let_go()
 	await until(func() -> bool: return not token("turn").is_empty(), "tokens appear")
 	await wait(0.4)
@@ -168,7 +167,7 @@ func tokens() -> void:
 		check(main.arrange._out > 0.9, "they stay while they are used")
 		await tap_token("turn")
 	await wait(9.5)
-	check(main.arrange._out == 0.0, "and go by themselves")
+	check(main.arrange._out > 0.9, "and opened by a hold they wait to be asked")
 	await lift(bench)
 	await let_go()
 	await until(func() -> bool: return not token("turn").is_empty(), "they are there again")
@@ -269,29 +268,36 @@ func dropped_flower() -> void:
 
 
 func more() -> void:
-	var rug := put("rug", Vector2i(2, 2))
-	rug.skin = "pigface"
-	main.home.refresh()
-	await lift(rug)
+	var table := put("table", Vector2i(2, 2))
+	await lift(table)
 	await let_go()
-	var fibre := int(sim.state.bag.materials.fibre)
+	await until(func() -> bool: return not token("turn").is_empty(), "a table has its buttons")
+	check(token("another").is_empty(), "and not one for another table, which comes from Make")
+	sim.state.home.items.clear()
+	main.home.refresh()
+	var one := put("flat_stone", Vector2i(2, 2))
+	one.skin = "pigface"
+	main.home.refresh()
+	await lift(one)
+	await let_go()
+	var stone := int(sim.state.bag.materials.stone)
 	await tap_token("another")
 	await wait(0.5)
 	check(sim.state.home.items.size() == 2, "a tap makes one more")
 	if sim.state.home.items.size() < 2:
 		return
-	check(int(sim.state.bag.materials.fibre) == fibre - 3, "from materials")
+	check(int(sim.state.bag.materials.stone) == stone - 1, "from materials")
 	check(sim.state.home.items[1].skin == "pigface", "in the same colour")
-	check((tile(sim.state.home.items[1]) - tile(rug)).length() < 3.0, "beside the first: %s, %s" % [tile(rug), tile(sim.state.home.items[1])])
+	check((tile(sim.state.home.items[1]) - tile(one)).length() < 3.0, "beside the first: %s, %s" % [tile(one), tile(sim.state.home.items[1])])
 	await picture("another")
 	await until(func() -> bool: return not main.chores.busy(), "it is put together", 30.0)
 	sim.put_away(sim.state.home.items[1])
 	main.home.refresh()
-	await lift(rug)
+	await lift(one)
 	await let_go()
 	await until(func() -> bool: return not token("another").is_empty(), "the token is there")
 	await wait(0.3)
-	fibre = int(sim.state.bag.materials.fibre)
+	stone = int(sim.state.bag.materials.stone)
 	var from: Vector2 = token("another").at
 	touch(from, true)
 	await process_frame
@@ -299,16 +305,16 @@ func more() -> void:
 	check(main.hands.busy(), "pulling the token lifts one")
 	check(main.hands.carrying.get("how") == "stored", "out of the satchel first")
 	await let_go()
-	check(sim.state.home.items.size() == 2 and sim.stored_count("rug") == 0 and int(sim.state.bag.materials.fibre) == fibre, "and it is set down")
+	check(sim.state.home.items.size() == 2 and sim.stored_count("flat_stone") == 0 and int(sim.state.bag.materials.stone) == stone, "and it is set down")
 
 
 func short() -> void:
-	sim.state.bag.materials = {"driftwood": 0, "stone": 9, "fibre": 9}
-	var table := put("table", Vector2i(3, 3))
+	sim.state.bag.materials = {"driftwood": 9, "stone": 0, "fibre": 9}
+	var table := put("flat_stone", Vector2i(3, 3))
 	await lift(table)
 	await let_go()
 	await tap_token("another")
-	check(main.hud.toast_text() == "Another needs 2 wood more.", "it says what is short (%s)" % main.hud.toast_text())
+	check(main.hud.toast_text() == "Another needs 1 stone more.", "it says what is short (%s)" % main.hud.toast_text())
 	check(sim.state.home.items.size() == 1 and not main.hands.busy(), "and nothing is made")
 
 
@@ -518,11 +524,10 @@ func large() -> void:
 	var rug_ := put("rug", Vector2i(2, 2))
 	await wait(0.5)
 	await lift(rug_)
-	await carry_to(Vector2i(2, 3))
 	await let_go()
 	await until(func() -> bool: return not token("turn").is_empty(), "tokens with the largest text")
 	await wait(0.4)
-	check(main.arrange.tokens.size() == 5, "all five")
+	check(main.arrange.tokens.size() == 3, "all three: %s" % [main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)])
 	well_placed("largest text")
 	for t: Dictionary in main.arrange.tokens:
 		var wide: float = main.arrange._bold.get_string_size(Arrange.SAYS[t.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x

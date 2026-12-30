@@ -11,6 +11,9 @@ const BETWEEN := {PLANT: 0.32, POT: 0.5, TREE: 0.36}  ## How far to the side of 
 const HOP := 0.3  ## Height differences above this are jumped,
 const STEEP := 1.2  ## and above this climbed, on the larger shell (core/shell.gd).
 const UPHILL := 1.9  ## Metres a second they climb.
+const WALL := 40  ## Steps that going over a wall or a fence counts as, for somebody who is shut in.
+const SQUEEZE := 5  ## Steps that going past a thing of one square counts as, for them.
+const LEAP := 0.55  ## How high they step over what is in the way, in metres.
 const CLAMBER := 8  ## Steps that climbing where no steps are cut counts as, when the way is chosen.
 
 var person: PersonModel
@@ -27,9 +30,13 @@ var _t := 0.0
 var _middle: Callable  ## tile to Vector3
 var _open: Callable  ## tile to bool
 static var among := Callable()  ## Set by the game: a tile of the home to PLANT, POT or TREE if only that is in the way there, or 0. Nobody who grows a garden shuts themselves out of it.
+static var over := Callable()  ## Set by the game: what stepping over whatever stands on a tile of the home counts as, in steps, SQUEEZE for what they get past on one side, or 0 where there is no ground. Only for somebody who is shut in.
 var eye := Callable()  ## Where the camera is, in the space the person moves in, so that they don't stand in front of what they came to.
 var others := Callable()  ## Tiles that an animal with a name is on. It is asked once for each walk.
 var _seated := false  ## Off the tiles, on something.
+var _leaps := {}  ## Tiles on the way that are reached by stepping over something.
+var _past := {}  ## Tiles on the way with a thing on them that they squeeze past, and where: {tile: Vector3}. `tile` stays the last open one.
+var _brink: Variant = null  ## Where they stopped on such a tile.
 var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
 
@@ -42,6 +49,9 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	_seated = false
 	stop()
 	_path.clear()
+	_past.clear()
+	_leaps.clear()
+	_brink = null
 	_hop.clear()
 	tile = at
 	_middle = middle
@@ -76,7 +86,8 @@ func _way_back() -> Array[Vector2i]:
 func take_seat(at: Transform3D, action: String) -> void:
 	person.action = ""
 	_seated = true
-	_hop = {"from": person.position, "to": at.origin, "turn": person.rotation.y, "face": at.basis.get_euler().y, "t": 0.0, "action": action}
+	var far := Vector2(at.origin.x - person.position.x, at.origin.z - person.position.z).length()
+	_hop = {"from": person.position, "to": at.origin, "turn": person.rotation.y, "face": at.basis.get_euler().y, "t": 0.0, "action": action, "far": maxf(1.0, maxf(far / 1.3, absf(at.origin.y - person.position.y) / 0.6))}  # Over something, if it is shut in, or up from below.
 
 
 ## Back onto the tile they got on from.
@@ -84,7 +95,7 @@ func get_up() -> void:
 	person.action = ""
 	if _seated:
 		_seated = false
-		_hop = {"from": person.position, "to": _spot(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
+		_hop = {"from": person.position, "to": _brink if _brink != null else _spot(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
 
 
 func _get_on_with(dt: float) -> void:
@@ -92,9 +103,10 @@ func _get_on_with(dt: float) -> void:
 		_hop.clear()
 		_seated = false
 		return
-	_hop.t = minf(1.0, _hop.t + dt / 0.38)
+	var far: float = _hop.get("far", 1.0)
+	_hop.t = minf(1.0, _hop.t + dt / (0.38 * far))
 	var k := smoothstep(0.0, 1.0, _hop.t)
-	person.position = _hop.from.lerp(_hop.to, k) + Vector3(0, 0.16 * sin(k * PI), 0)
+	person.position = _hop.from.lerp(_hop.to, k) + Vector3(0, minf(LEAP, 0.16 * far * far) * sin(k * PI), 0)
 	person.rotation.y = lerp_angle(_hop.turn, _hop.face, k)
 	_hop.at = person.position
 	if _hop.t > 0.45 and _hop.action != "":
@@ -129,9 +141,9 @@ func is_way_open() -> bool:
 	var way: Array = [tile] + _path
 	for i in way.size():
 		var on_stairs := i < way.size() - 1 and _is_stair(way[i]) and (i == 0 or _other_end(way[i]) in way)  # Not where they stay, nor stairs that came up in their way.
-		if not on_stairs and not _open.call(way[i]) and (_among(way[i]) == 0 or way.size() == 1 and _is_on_top()):
+		if not on_stairs and not _past.has(way[i]) and not _open.call(way[i]) and (_among(way[i]) == 0 or way.size() == 1 and _is_on_top()):
 			return false
-		if i > 0 and (way[i] - way[i - 1]).length_squared() <= 2 and not can_cross(way[i - 1], way[i] - way[i - 1]):
+		if i > 0 and not _leaps.has(way[i]) and (way[i] - way[i - 1]).length_squared() <= 2 and not can_cross(way[i - 1], way[i] - way[i - 1]):
 			return false
 	return true
 
@@ -165,6 +177,8 @@ func sidle() -> bool:
 ## Where on a tile they stand or pass: the middle, or off to one corner of what grows there. It is the same corner on every
 ## tile, so along a row or across it they stay in the gap between the plants and never cross the middle of one.
 func _spot(t: Vector2i) -> Vector3:
+	if _past.has(t):
+		return _past[t]
 	var middle: Vector3 = _middle.call(t)
 	var by := _among(t)
 	if by == 0:
@@ -269,8 +283,11 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		path = _way_to(between, beside, {})
 		if not path.is_empty() or between.has(tile):
 			ends = between
-	if path.is_empty() and not ends.has(tile):
-		# Walled in. Rather than refuse, squeeze through to the nearest place it could stand.
+	_leaps.clear()
+	_past.clear()
+	if path.is_empty() and not ends.has(tile):  # Shut in, or it is. They walk as far as they can and step over what is left.
+		path = _way_over(targets, ends)
+	if path.is_empty() and not ends.is_empty() and not ends.has(tile) and _leaps.is_empty():  # Not even so, from ground that has gone.
 		var best: Variant = null
 		for e: Vector2i in ends:
 			if _is_out_of_reach(e):
@@ -281,7 +298,10 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 			path = [best]
 	_path = path if not path.is_empty() else _way_back()
 	_brisk = 1.0 + 0.6 * smoothstep(8.0, 22.0, path.size())
-	_from = person.position if _hop.is_empty() else _middle.call(tile)
+	_from = person.position if _hop.is_empty() else (_brink if _brink != null else _middle.call(tile))
+	if _brink != null and (_path.is_empty() or _path[0] != tile):  # Back past it first.
+		_path.push_front(tile)
+	_brink = null
 	_t = 0.0
 	_then = then
 	if _path.is_empty():
@@ -307,6 +327,71 @@ func _way_to(ends: Dictionary, beside: bool, avoid: Dictionary) -> Array[Vector2
 		if clear.has(tile) or not round_it.is_empty() and round_it.size() <= path.size() + 3:
 			path = round_it
 	return path
+
+
+## The way to one of `ends`, or as near `targets` as there is ground to stand on, with as little to step over as can be. The
+## tiles that something stands on aren't in it: _leaps has those they come down on.
+func _way_over(targets: Array[Vector2i], ends: Dictionary) -> Array[Vector2i]:
+	var goals := ends.duplicate()
+	if ends.is_empty():
+		for t in targets:
+			goals[t] = true
+	for g: Vector2i in goals.keys():
+		if _is_out_of_reach(g):
+			goals.erase(g)
+	var whole := find_path(tile, goals, {}, {}, true, true)
+	if ends.is_empty():  # They stop before it.
+		while not whole.is_empty() and (whole[-1] in targets or not _can_stand(whole[-1]) and _over(whole[-1]) != SQUEEZE):
+			whole.pop_back()
+	var out: Array[Vector2i] = []
+	var last := tile
+	var leaps := false
+	for t in whole:
+		if not _can_stand(t) and _over(t) != SQUEEZE:
+			leaps = true
+			continue
+		if not _can_stand(t):
+			_past[t] = _spot_past(t, t - last)
+		if leaps or (t - last).length_squared() == 1 and not can_cross(last, t - last):
+			_leaps[t] = true
+		leaps = false
+		last = t
+		out.append(t)
+	return out
+
+
+## Beside the thing on a tile, for somebody who comes from `d`: on the open side of it, or else along the edge.
+func _spot_past(t: Vector2i, d: Vector2i) -> Vector3:
+	var best := Vector2i.ZERO
+	var least := 3
+	for side: Vector2i in [Vector2i(absi(d.y), absi(d.x)), -Vector2i(absi(d.y), absi(d.x))]:
+		var full := 2
+		if can_cross(t, side):
+			full = 0 if _is_level(t, t + side) and _can_stand(t + side) else 1 if not _is_level(t, t + side) else 2
+		if full < least:
+			least = full
+			best = side
+	return (_middle.call(t) as Vector3) + Vector3(best.x, 0, best.y) * (0.5 if least == 0 else 0.42)
+
+
+func _can_stand(t: Vector2i) -> bool:
+	return _open.call(t) or _among(t) > 0 or _is_stair(t) or House.is_up(t) != House.is_up(tile)
+
+
+## What stepping over whatever is on a tile counts as, or 0 if that can't be done.
+func _over(t: Vector2i) -> int:
+	var ground: Object = _middle.get_object()
+	if ground is Shore:
+		return (ground as Shore).step_over(t)
+	return int(over.call(t)) if over.is_valid() and ground is Home else 0
+
+
+## Whether they can walk to one of these tiles, or beside them, with nothing to step over.
+func has_way(targets: Array[Vector2i]) -> bool:
+	var ends := {}
+	for t in targets:
+		ends[t] = true
+	return ends.has(tile) or not find_path(tile, ends, {}, {}, true).is_empty()
 
 
 ## Those of the places beside something from which the person would not hide it.
@@ -335,7 +420,8 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 ## Shortest way from `start` to any of `ends`, not including `start`. Corners are never cut. `came` fills with every tile
 ## that was reached on the way there. Only with `climbs`, for people, does it use stairs, up or down them and off again,
 ## and go among plants, where a step counts as several.
-func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false) -> Array[Vector2i]:
+## With `leaps` it also goes over things and walls, which counts as so many steps that it does so only where it must.
+func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false, leaps := false) -> Array[Vector2i]:
 	came[start] = start
 	var rings := [[start]]  # By how many steps away they are.
 	var out: Array[Vector2i] = []
@@ -369,6 +455,8 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			var steps := 1
 			if not _open.call(next):
 				steps = _among(next) if climbs else 0
+				if steps == 0 and leaps:
+					steps = _over(next)
 			elif climbs:  # Ashore a planted bed is open ground, and still gone round when that is as near.
 				steps = maxi(1, _among(next))
 			if steps == 0 or d.x and d.y and (_is_stair(here) or climbs and (steps > 1 or _among(here) > 0)):
@@ -376,7 +464,9 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
 				continue
 			if not can_cross(here, d):
-				continue
+				if not leaps or d.x and d.y:
+					continue
+				steps += WALL
 			var rise := absf(_middle.call(next).y - _middle.call(here).y)
 			if rise > (STEEP if d.x == 0 or d.y == 0 else HOP):
 				if d.x and d.y or not _can_climb(here, next):
@@ -455,7 +545,9 @@ func step(dt: float) -> void:
 	_turn_to(to, 1.0 - exp(-dt * 14.0))
 	var p := _from.lerp(to, minf(_t, 1.0))
 	var rise := absf(to.y - _from.y)
-	if rise > HOP:
+	if _leaps.has(_path[0]):
+		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.8, _t)) + sin(minf(_t, 1.0) * PI) * LEAP
+	elif rise > HOP:
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
 	person.position = p
 	if _t >= 1.0:
@@ -477,7 +569,10 @@ func speed() -> float:
 
 
 func _arrive(at: Vector3) -> void:
-	tile = _path.pop_front()
+	var next: Vector2i = _path.pop_front()
+	_brink = at if _past.has(next) else null
+	if _brink == null:
+		tile = next
 	_from = at
 	_t = 0.0
 	if _path.is_empty():

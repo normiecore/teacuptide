@@ -158,9 +158,9 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_pool(sim, out)
 	if place == "dunes" and _can_plant_there(sim, place):
 		_add(out, "beds", "spot:" + _free_bed(sim, place))
-	if place == "long_sand" and Unfold.knows(sim, "field") and Fields.rows(sim, place) == 0:
+	if place == "long_sand" and Unfold.knows(sim, "field") and Tasks.has_begun(sim, "field") and Fields.rows(sim, place) == 0:
 		_add(out, "field", "spot:plough")
-	if place == Rack.PLACE and Unfold.knows(sim, "rack") and not Rack.is_up(sim):
+	if place == Rack.PLACE and Unfold.knows(sim, "rack") and Tasks.has_begun(sim, "rack") and not Rack.is_up(sim):
 		_add(out, "rack", "spot:rack")
 	if place == "dunes" and Unfold.knows(sim, "creek") and Fields.can_let_in(sim) and not sim.seen("creek_in"):
 		_add(out, "creek", "spot:gate")

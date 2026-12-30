@@ -233,7 +233,7 @@ func _tell_of_mine(dt: float) -> void:
 		_told_eye = eye
 		_leave_picture()
 		visit.party.tell("picture", {"on": true, "in": _place(), "eye": _short(eye)})
-		visit._stood = ""  # They think I face where I faced before.
+		visit._stood = "again"  # They think I face where I faced before.
 
 
 func _eye() -> Vector3:

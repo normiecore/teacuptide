@@ -85,10 +85,10 @@ func case_nothing_lies_beside_a_new_seed() -> void:
 		await wait(0.1)
 		seen[0] = seen[0] or main.arrange._out > 0.0
 	check(not seen[0] and not main.hud.cloth.open, "no button came up, and with no more seeds the tray stays away")
-	await tap_at(await spot(int(sim.state.home.plants[0].uid)))
+	await hold_at(await spot(int(sim.state.home.plants[0].uid)))
 	await tap_at(await wait_for_token("dig"))
 	await wait(0.4)
-	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "a touch on it has Dig up")
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "taro") == 1, "held, it has Dig up")
 
 
 func case_a_colour_is_put_back() -> void:

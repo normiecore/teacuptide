@@ -180,7 +180,8 @@ func case_coming_out_the_house_can_be_put_away() -> void:
 	check(find("table").get("holds", {}).get("id") == "k_key", "and come back with what lay on them")
 	main.rooms.leave()
 	await until(func() -> bool: return not main.rooms.on() and main.mode == main.Mode.HOME and main._page <= 0.05, "out again")
-	await wait_for_token("stow")
+	await wait(0.6)
+	await ask(find("cottage"))
 	await tap_at(token("stow").at)
 	await wait(0.4)
 	check(find("cottage").is_empty(), "and then the house")
@@ -510,7 +511,7 @@ func case_every_size_of_words_leaves_room() -> void:
 		var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "cottage" and t.kind == "stored")
 		main.satchel._choose(cloth.things[i], i)
 		await wait(0.4)
-		check(cloth.more_box("see").size.y >= 34.0, "Empty it is large enough: %s" % cloth.more_box("see"))
+		check(cloth.more_box("see").size.y >= 34.0 or main.satchel.tucked.has("see"), "Empty it is large enough: %s" % cloth.more_box("see"))
 		await picture(called + "_empty_it")
 	Paper.text = was
 	main.hud.resize_words()

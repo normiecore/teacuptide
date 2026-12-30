@@ -196,6 +196,42 @@ static func _centre(sim: Sim, moves: Array) -> Vector2:
 	return out.get_center()
 
 
+## A thing and what stands where it is to go, each in the other's place, as moves for move(). Empty unless both grow, or both
+## lie or stand on the same squares, and each may be where the other was. `way` is in_the_way() for the first alone.
+static func swapped(sim: Sim, thing: Dictionary, turn: int, other: Dictionary, way: Dictionary) -> Array:
+	var from := Sim.tile_of(thing)
+	var to := Sim.tile_of(other)
+	if int(thing.uid) == int(other.uid) or thing.has("stage") != other.has("stage"):
+		return []
+	if thing.has("stage"):
+		var both := [{"thing": thing, "tile": to, "turn": 0}, {"thing": other, "tile": from, "turn": 0}]
+		return both if from != to and plants_fit(sim, both) else []
+	if not can_go(sim.content, other) or Sites.is_site(thing.id) or Sites.is_site(other.id) or sim.content.is_ground(thing.id) != sim.content.is_ground(other.id) \
+			or sim.content.layer_of(thing.id) not in [Content.SOLID, Content.GROUND] or sim.content.layer_of(other.id) not in [Content.SOLID, Content.GROUND]:
+		return []
+	var size := sim.content.size_of(other.id, int(other.turn))
+	if sim.content.size_of(thing.id, turn) != size or sim.content.size_of(thing.id, int(thing.turn)) != size:
+		return []
+	var moves := [{"thing": thing, "tile": to, "turn": turn}, {"thing": other, "tile": from, "turn": int(other.turn)}]
+	var layer: Dictionary = way.ground if sim.content.is_ground(other.id) else way.solid
+	var grows := {}
+	for cell in cells(sim, other):
+		layer.erase(cell)
+		if way.plant.has(cell) and sim.content.is_planter(other.id):
+			grows[cell] = way.plant[cell]
+			way.plant.erase(cell)
+	var fit := fits(sim, way, moves)
+	for cell in cells(sim, other):
+		layer[cell] = int(other.uid)
+	way.plant.merge(grows)
+	return moves if fit else []
+
+
+## Whether two plants can stand where the other is, in the ground, in water, in a pot or in a bed.
+static func plants_fit(sim: Sim, both: Array) -> bool:
+	return sim.can_plant(both[0].tile, int(both[1].thing.uid), both[0].thing.id) and sim.can_plant(both[1].tile, int(both[0].thing.uid), both[1].thing.id)
+
+
 ## Puts them all where they are going at once. Ask fits() first.
 static func move(sim: Sim, moves: Array) -> void:
 	var plants := []

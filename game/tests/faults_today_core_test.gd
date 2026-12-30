@@ -17,7 +17,7 @@ func picked_now() -> int:
 func case_the_rest_asked_for_before_the_first_is_picked() -> void:
 	await open_home(ripe([Vector2i(1, 2), Vector2i(3, 2), Vector2i(5, 2), Vector2i(3, 4)]))
 	var plant: Dictionary = sim.state.home.plants[1]
-	await tap_at(await spot(int(plant.uid)))
+	await hold_at(await spot(int(plant.uid)))
 	await touch_button("pick")
 	var at := await wait_for_token("rest")
 	check(sim.has_gift(plant, main.clock.now()), "the first is still to be picked")
@@ -35,7 +35,7 @@ func case_each_goes_back_by_itself() -> void:
 	await open_home(ripe([Vector2i(1, 2), Vector2i(4, 2)]))
 	var plants: Array = sim.state.home.plants.duplicate()
 	for plant: Dictionary in plants:
-		await tap_at(await spot(int(plant.uid)))
+		await hold_at(await spot(int(plant.uid)))
 		await touch_button("pick")
 	await until(func() -> bool: return picked_now() == 2, "both are picked", 15.0)
 	await tap_at(await wait_for_token("back"))
@@ -45,7 +45,7 @@ func case_each_goes_back_by_itself() -> void:
 
 func case_another_home_has_nothing_to_put_back() -> void:
 	await open_home(ripe([Vector2i(3, 2)]))
-	await tap_at(await spot(int(sim.state.home.plants[0].uid)))
+	await hold_at(await spot(int(sim.state.home.plants[0].uid)))
 	await touch_button("pick")
 	await until(func() -> bool: return main.person.action == "pick", "it is being picked")
 	await open_home(ripe([Vector2i(3, 2)]))

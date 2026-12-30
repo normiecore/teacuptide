@@ -281,13 +281,14 @@ func step(dt: float) -> void:
 
 
 ## Something out there is better than anything he has to say, so he watches it too: dolphins, a sky full of jellyfish,
-## lights in the caves, people with something going on between them, or the seal while someone sits by it.
+## lights in the caves, people with something going on between them, or the seal while someone sits by it. A
+## scene stands still while the player is busy with something quiet of their own.
 func is_watching() -> bool:
 	return _worth_watching()
 
 
 func _worth_watching() -> bool:
-	return game.tides.is_showing() or game.stories.is_showing() or not game.scenes.now.is_empty() \
+	return game.tides.is_showing() or game.stories.is_showing() or not game.scenes.now.is_empty() and not game.pastimes.is_on() \
 			or game.chill.on_ice() and game.person.action == "floor" and game.walker.tile == Iceberg.BESIDE_SEAL
 
 
@@ -567,6 +568,12 @@ func go_to_it(key: String) -> void:
 	ask(true, true)
 
 
+## The hint for what is at hand, or what it takes where that is no secret.
+func _hint() -> String:
+	var lines: Dictionary = game.words.guide[idea.id]
+	return lines.plain if lines.get("open", false) else lines.stuck
+
+
 ## Somebody has got no further with it for some minutes.
 func _look_in_on_quest() -> void:
 	if _looked_in >= PUZZLED.size() or _still < PUZZLED[_looked_in] or _calm < 0.9 or not _queue.is_empty() or _told == 0:
@@ -576,7 +583,7 @@ func _look_in_on_quest() -> void:
 			return
 		help(idea.id, Quests.Help.HINT)
 		_hop_up()
-		_say_unasked(game.words.guide[idea.id].stuck)
+		_say_unasked(_hint())
 	elif help_with(idea.id) == Quests.Help.HINT:
 		help(idea.id, Quests.Help.SHOWN)
 		_move_in = 0.0
@@ -1050,11 +1057,11 @@ func ask(line := false, chosen := false) -> void:
 		return
 	var lines: Dictionary = game.words.guide[idea.id]
 	var beside := line and not goes and is_ashore(idea.at)  # They are there already, so it is time to say how.
-	var words: String = lines.stuck if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
+	var words: String = _hint() if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
 	if Quests.is_one(game.words, idea.id):
 		if help_with(idea.id) == Quests.Help.TOLD:
 			words = lines.plain
-		elif words == lines.stuck:
+		elif words == _hint():
 			help(idea.id, Quests.Help.HINT)
 	if not line:
 		words = _from_here(words)

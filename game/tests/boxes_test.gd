@@ -193,7 +193,8 @@ func at_the_bench() -> void:
 	var bench := put("workbench", Vector2i(2, 2))
 	await tap_thing("workbench", Vector3(0, 0.6, 0))
 	var craft: Node = main.furniture.sets.craft
-	await until(func() -> bool: return is_instance_valid(craft.making), "the bench opens")
+	await until(func() -> bool: return is_instance_valid(craft.picking), "the bench opens")
+	craft._to_job("soap")
 	craft.making.choose("soap")
 	craft.making.changed.emit()
 	await wait(1.0)

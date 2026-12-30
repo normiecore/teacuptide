@@ -6,7 +6,9 @@ extends RefCounted
 ##   from   who said so, or where
 ##   why    why anybody would go, or "" where the line says it all
 ##   say    what Nipper says about it first
-##   stuck  a hint, for whoever asks or has been stuck for some minutes
+##   stuck  a hint. It stands in the list from the start, and Nipper says it to whoever has been stuck for some minutes
+##   kept   true where that hint would give away what there is to find out: it is there for whoever asks, and not before
+##   open   true where nothing is to be found out, only something to have or do: then "plain" stands there from the start
 ##   plain  exactly what to touch
 ##   go     only where the way there gives nothing away: what the button that walks there says from the start
 ## Chores, the first minutes and how to do things have no "plain", and are said outright. Which part of a story an idea is
@@ -35,6 +37,12 @@ static func is_one(words: Dictionary, id: String) -> bool:
 ## What the help given is kept under, wherever they are when they ask.
 static func same(id: String) -> String:
 	return SAME.get(id, id)
+
+
+## How much of the help stands in the list before anybody has asked for any.
+static func from_the_start(words: Dictionary, id: String) -> int:
+	var said := about(words, id)
+	return Help.NONE if said.is_empty() or said.get("kept", false) else Help.TOLD if said.get("open", false) else Help.HINT
 
 
 ## The favour with steps that an idea is about, or "".
@@ -134,6 +142,15 @@ static func made_for_words(task: Dictionary) -> String:
 
 
 # --- Whose it is ------------------------------------------------------------------------------------------------------
+
+
+## The same in words, for whoever doesn't know the face, or "" where the title says it already.
+static func from_whom(sim: Sim, task: Dictionary) -> String:
+	var who := face(sim, task)
+	if who.get_slice(":", 0) not in ["folk", "named"]:
+		return ""
+	var called := Folk.called(who.get_slice(":", 1), sim)
+	return "" if called in task.title else called
 
 
 ## Whose face stands beside a task, as in ui/faces.gd, or "" for its sign. Nobody's is shown before they have been met.

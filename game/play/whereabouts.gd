@@ -275,13 +275,18 @@ func regular(called: String, node: Node3D) -> bool:
 	var id: String = AT_HOME.get(called, "")
 	if id == "" or Named.manner(game.sim, id, game.clock.now()) == "":
 		return false
-	if not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
-		return false
+	game.known.seek.up_to(node, _talk_to_regular.bind(called, node))
+	return true
+
+
+func _talk_to_regular(called: String, node: Node3D) -> void:
+	var id: String = AT_HOME[called]
+	if not is_instance_valid(node) or not game.neighbours.talk(id, node.get_child(0) if node.get_child_count() > 0 else node):
+		return
 	game.sound.answer(id)
 	var known := Kin.settled(game.sim, called)
 	if not known.is_empty():
 		Kin.be_kind(game.sim, known, "stroke")
-	return true
 
 
 # --- For the talking ----------------------------------------------------------------------------------------------
@@ -388,6 +393,9 @@ func tap(at: Vector2, most: float) -> bool:
 				if gap < near and not (place == "home" and game.hands.hides(_high(place, id))):
 					near = gap
 					best = id
+		if best != "" and game.neighbours.manner(best) != "":
+			game.known.seek.up_to(s.ones[best].node, talk.bind(best))
+			return true
 		if best != "" and talk(best):
 			return true
 		var young := s.get_node_or_null("young") as PoolYoung

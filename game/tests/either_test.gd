@@ -147,9 +147,9 @@ func case_the_button_changes_the_price() -> void:
 	check(cloth.chosen >= 0, "the wall is on the page")
 	if cloth.chosen < 0:
 		return
-	check(whole(cloth.things[cloth.chosen].cost) == {"stone": 2} and "sandstone" in str(cloth.more.get("either")), "it says what else would do: %s" % cloth.more)
+	check(whole(cloth.things[cloth.chosen].cost) == {"stone": 2} and "sandstone" in str(main.satchel.tucked.get("either")), "it says what else would do: %s" % main.satchel.tucked)
 	main.satchel._do_more("either")
-	check(whole(cloth.things[cloth.chosen].cost) == {"sandstone": 2} and "Use stone" in str(cloth.more.get("either")), "one touch, and the price is the other: %s" % cloth.more)
+	check(whole(cloth.things[cloth.chosen].cost) == {"sandstone": 2} and "Use stone" in str(main.satchel.tucked.get("either")), "one touch, and the price is the other: %s" % main.satchel.tucked)
 	await wait(0.5)
 	main.satchel._do()
 	await wait(0.5)

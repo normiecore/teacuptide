@@ -6,6 +6,7 @@ extends RefCounted
 
 const NEAR := [1.0, 2.4]  ## Metres from somebody to stop at, the least and the most.
 const LOOKS := 12  ## Quarters of a second to look for somebody, once down on the beach.
+const TRIES := 3  ## They may have gone on a little meanwhile.
 const LIGHTS := ["dawn", "day", "dusk", "night"]
 
 var game: Node
@@ -177,16 +178,56 @@ func _over_to(one: Dictionary) -> void:
 	if one.kind == "folk" and game.shore:
 		game.ashore.go_and_talk(one.id)
 		return
-	var ground: Object = game.shore
-	var ends := _round(node)
 	game.sound.play("step")
-	var talk := func() -> void:
-		if game.shore == ground and is_beside(one) and not game.hud.is_open():
-			_talk(one)
-	if ends.is_empty() or not ends.has(game.walker.tile) and game.walker.find_path(game.walker.tile, ends, {}, {}, true).is_empty():
-		talk.call()  # Nowhere to stand beside them, such as out on the ice. A touch reaches them from here too.
-	else:
-		game.walker.go(Array(ends.keys(), TYPE_VECTOR2I, "", null), false, talk)
+	up_to(node, func() -> void:
+		if is_beside(one):
+			_talk(one))
+
+
+## On foot up to somebody, and only then `then`, which begins the talk: the view goes in close, and from far off that looked as
+## if the walk had been left out. Whoever is near enough already is spoken to at once. With nowhere to stand beside them, such
+## as out on the ice or in a full garden, it is as near as there is a way to. They may wander meanwhile, so it looks again.
+func up_to(node: Node3D, then: Callable, tries := TRIES) -> void:
+	var ground: Object = game.shore
+	var ends := {} if _is_near(node) or game.mode not in [game.Mode.HOME, game.Mode.SHORE] or game.rooms.on() or game.pastimes.is_on() else _stands_by(node)
+	if ends.is_empty() or ends.has(game.walker.tile):
+		then.call()
+		return
+	game.walker.go(Array(ends.keys(), TYPE_VECTOR2I, "", null), false, func() -> void:
+		if game.shore != ground or not is_instance_valid(node) or not node.is_visible_in_tree() or game.hud.is_open() or game.close.is_on():
+			return
+		if tries > 1:
+			up_to(node, then, tries - 1)
+		else:
+			then.call())
+
+
+func _is_near(node: Node3D) -> bool:
+	var off: Vector3 = node.global_position - game.person.global_position
+	return Vector2(off.x, off.z).length() <= NEAR[1] + 0.6 and absf(off.y) < 2.0
+
+
+## Where to stand to speak to somebody: round them, or else the nearest place there is a way to. Only what can be walked to.
+func _stands_by(node: Node3D) -> Dictionary:
+	var ways := {}
+	game.walker.find_path(game.walker.tile, {}, {}, ways, true)
+	var out := _round(node)
+	for tile: Vector2i in out.keys():
+		if not ways.has(tile):
+			out.erase(tile)
+	if not out.is_empty():
+		return out
+	var best: Vector2i = game.walker.tile
+	var near := INF
+	for tile: Vector2i in ways:
+		if tile != best and not (game.shore.can_walk(tile) if game.shore else game.open_at_home(tile)):
+			continue
+		var p: Vector3 = game.shore.to_global(game.shore.at(tile)) if game.shore else game.home.to_global(game.home.tile_middle(tile))
+		var gap := p.distance_to(node.global_position)
+		if gap < near:
+			near = gap
+			best = tile
+	return {best: true}
 
 
 ## The tiles from which somebody can be spoken to.

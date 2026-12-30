@@ -252,12 +252,12 @@ func tap_home(at: Vector2) -> bool:
 		return false
 	if is_instance_valid(_caller) and game.screen_gap(_caller.global_position + Vector3(0, 0.6, 0), at) < game.REACH and not game.hands.hides(_caller.global_position + Vector3(0, 0.6, 0)):
 		game.sound.play("tap")
-		talk(_caller_who, "home")
+		game.known.seek.up_to(_caller, talk.bind(_caller_who, "home"))
 		return true
 	for who: String in seated:
 		if game.screen_gap(seated[who].global_position + Vector3(0, ALOFT, 0), at) < game.REACH:
 			game.sound.play("tap")
-			talk(who, "aboard")
+			game.known.seek.up_to(seated[who], talk.bind(who, "aboard"))
 			return true
 	return false
 
@@ -496,11 +496,11 @@ func about() -> Array:
 		for who: String in seated:
 			if _climbs.has(who) or _off.has(who):  # Nobody is called over from a ladder.
 				continue
-			here[who] = ["aboard", talk.bind(who, "aboard")]
+			here[who] = ["aboard", game.known.seek.up_to.bind(seated[who], talk.bind(who, "aboard"))]
 		if _caller_who != "":
-			here[_caller_who] = ["home", talk.bind(_caller_who, "home")]
+			here[_caller_who] = ["home", game.known.seek.up_to.bind(_caller, talk.bind(_caller_who, "home"))]
 		if is_instance_valid(game.home.bartle):
-			out.append({"node": game.home.bartle, "new": Folk.next(game.sim, "bartle", "home").kind in NEWS, "touch": talk.bind("bartle", "home")})
+			out.append({"node": game.home.bartle, "new": Folk.next(game.sim, "bartle", "home").kind in NEWS, "touch": game.known.seek.up_to.bind(game.home.bartle, talk.bind("bartle", "home"))})
 	for who: String in here:
 		var there := _cast(who)
 		if not there.is_empty():

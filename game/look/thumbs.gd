@@ -26,6 +26,9 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [[Scenery.pickup(kind).mesh()], 1.0, 0.25]
 	for kind: String in Materials.FOUND:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.95, 0.30]
+	for kind: String in ["fibre", "reeds"]:  # They are tall, and the tips would be cut off.
+		var tall: float = jobs[kind][0][0].get_aabb().end.y
+		jobs[kind] = [jobs[kind][0], maxf(jobs[kind][1], tall * 1.2), tall * 1.15]
 	for kind: String in Materials.DRIED:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.62, 0.16]
 	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.
@@ -221,6 +224,15 @@ static func add_ware(into: Dictionary, look: Look, parent: Node, id: String) -> 
 		return
 	var form := Pottery.form("pot", Wares.kind_of(id))
 	await add(into, look, parent, "ware:" + id, [[PotteryModels.pot({"rings": form, "glaze": Pottery.WHITE, "ware": id})], 0.64, Pottery.height(form) * Pottery.GROWS * 1.15], null)
+
+
+## What a lump can become at the potter's wheel, in bare clay.
+static func add_shape(into: Dictionary, look: Look, parent: Node, what: String) -> void:
+	if into.has("shape:" + what) or DisplayServer.get_name() == "headless":
+		return
+	var mesh := PotteryModels.made("clay_pot" if what == "pot" else Pottery.MAKES[what], Pottery.tidy({"rings": Pottery.form(what)}))
+	var box := mesh.get_aabb()
+	await add(into, look, parent, "shape:" + what, [[mesh], maxf(box.size.x, box.size.y) * 1.15, box.get_center()], null)
 
 
 ## Paints a piece of a room in one of its looks.

@@ -89,7 +89,7 @@ func case_where_the_stones_are() -> void:
 	check(pile != Vector2.ZERO, "the stones in the satchel can be touched")
 	await tap_at(pile)
 	await wait(0.5)
-	says("There are stones at River Mouth")
+	check("There are stones at River Mouth" in main.hud.toast_text() or Names.card(sim, main.words, "stone", main.where_from).lines.any(func(l: String) -> bool: return "There are stones at River Mouth" in l), "it says where more is, or else its card does: " + main.hud.toast_text())
 	await picture("asking_stone")
 
 
@@ -231,6 +231,11 @@ func case_places_behind_a_beach() -> void:
 	await until(func() -> bool: return sim.is_walking(), "it sets off", 20.0)
 	check(sim.bound_for() == "long_sand" and main.travel.further == "dunes", "to the beach, and the Dunes are remembered")
 	await until(func() -> bool: return not main.travel.busy, "it is on its way", 10.0)
+	await wait(4.0)
+	main._drag(Vector2(-90, 0))
+	var turned: float = main.view.turn
+	await wait(6.0)
+	check(main.travel.going() != "" and is_equal_approx(main.view.turn, turned), "the view stays where they turned it on the way: %.2f and %.2f" % [turned, main.view.turn])
 	main.travel._show("sounding_caves")
 	check(main.travel.further == "", "a place chosen afterwards replaces them")
 

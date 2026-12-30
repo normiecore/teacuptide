@@ -45,7 +45,7 @@ func case_a_cross_goes_back_too() -> void:
 func case_picked_and_put_back_by_touch() -> void:
 	await open_home(ripe([Vector2i(3, 2)]))
 	var plant: Dictionary = sim.state.home.plants[0]
-	await tap_at(await spot(int(plant.uid)))
+	await hold_at(await spot(int(plant.uid)))
 	await touch_button("pick")
 	await until(func() -> bool: return not sim.has_gift(plant, main.clock.now()), "Pick picks it", 15.0)
 	var at := await wait_for_token("back")
@@ -61,7 +61,7 @@ func case_picked_and_put_back_by_touch() -> void:
 func case_the_rest_beside_put_back() -> void:
 	await open_home(ripe([Vector2i(1, 2), Vector2i(3, 2), Vector2i(5, 2), Vector2i(3, 4)]))
 	var plant: Dictionary = sim.state.home.plants[1]
-	await tap_at(await spot(int(plant.uid)))
+	await hold_at(await spot(int(plant.uid)))
 	await touch_button("pick")
 	await until(func() -> bool: return not sim.has_gift(plant, main.clock.now()), "Pick picks it", 15.0)
 	await wait_for_token("back")

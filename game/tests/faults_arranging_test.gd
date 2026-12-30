@@ -139,7 +139,8 @@ func case_one_more_of_something_large_goes_on_free_ground() -> void:
 	await open_home(s)
 	await lift(thing("hut"))
 	await let_go()
-	await tap_at(await wait_for_token("another"))
+	await wait_for_token("stow")
+	main.arrange._act({"kind": "another", "faint": false, "do": Callable()})  # It has no button of its own any more. Whatever makes one beside it goes this way.
 	await wait(1.0)
 	check(sim.state.home.items.size() == 2, "there is one more")
 	var stood: Array = sim.state.home.plants.map(func(p: Dictionary) -> Vector2i: return Sim.tile_of(p))
@@ -224,7 +225,7 @@ func case_a_token_under_a_finger_when_the_phone_is_put_away() -> void:
 	await put_away()
 	check(main.arrange._held.is_empty(), "it is not any more")
 	await wait(10.0)
-	check(main.arrange._out == 0.0, "the tokens go as they always do")
+	check(main.arrange._out > 0.9, "opened by a hold, the tokens are still there")
 	await lift(thing("table"))
 	await let_go()
 	var turn := int(thing("table").turn)
@@ -369,6 +370,65 @@ func case_a_whole_deck_turned_and_put_back() -> void:
 
 
 # --- At random --------------------------------------------------------------------------------------------------------
+
+
+## Not a fault: in a full garden there is no spare place to shuffle things through, so what is let go on another changes
+## places with it. That one hops over beforehand, and only when the hand stops there.
+func case_two_plants_change_places() -> void:
+	await open_home(garden([["pot", 2, 2]], [["taro", 2, 2, 3], ["pigface", 4, 2, 1], ["sea_daisy", 3, 2, 2]]))
+	var taro: Dictionary = sim.state.home.plants[0]
+	var pigface: Dictionary = sim.state.home.plants[1]
+	var was: Array = sim.state.home.plants.duplicate(true)
+	await lift(pigface)
+	await carry_to(Vector2i(2, 2))
+	await wait(0.6)
+	var node: Node3D = main.home.things[int(taro.uid)]
+	var there: Vector3 = main.home.tile_middle(Vector2i(4, 2))
+	check(Vector2(node.position.x - there.x, node.position.z - there.z).length() < 0.2, "the taro shows where it will be: %s" % (node.position - there))
+	check(Sim.tile_of(taro) == Vector2i(2, 2), "and nothing has changed yet")
+	await carry_to(Vector2i(1, 4))
+	await wait(0.6)
+	check(Vector2(node.position.x - main.home.tile_middle(Vector2i(2, 2)).x, node.position.z - main.home.tile_middle(Vector2i(2, 2)).z).length() < 0.2, "carried on, it is back in its pot")
+	await carry_to(Vector2i(2, 2))
+	await wait(0.4)
+	await let_go()
+	await wait(0.6)
+	check(Sim.tile_of(taro) == Vector2i(4, 2) and Sim.tile_of(pigface) == Vector2i(2, 2), "let go, they have changed places: %s %s" % [taro.tile, pigface.tile])
+	check(node.position.distance_to(main.home.rest_of(taro).origin) < 0.02, "each where it grows now")
+	for i in 3:
+		var now: Dictionary = sim.state.home.plants[i].duplicate(true)
+		now.tile = was[i].tile
+		check(now == was[i], "and nothing else about the %s is different" % now.id)
+	await tap_at(await wait_for_token("back"))
+	await wait(0.8)
+	check(sim.state.home.plants == was, "Undo puts both back")
+
+
+func case_things_of_one_size_change_places() -> void:
+	await open_home(garden([["log_stool", 1, 2], ["pot", 4, 2], ["bench", 1, 4], ["dining_table", 4, 4, 0]], [["taro", 4, 2, 2]]))
+	var things: Array = sim.state.home.items
+	var was: Array = things.duplicate(true)
+	var taro: Dictionary = sim.state.home.plants[0]
+	await lift(things[0])
+	check(not main.hands.carrying.swaps.has(Vector2i(1, 4)), "a stool doesn't change places with a bench")
+	await carry_to(Vector2i(4, 2))
+	await wait(0.4)
+	await let_go()
+	check(Sim.tile_of(things[0]) == Vector2i(4, 2) and Sim.tile_of(things[1]) == Vector2i(1, 2) and Sim.tile_of(taro) == Vector2i(1, 2), "the stool and the pot have, with what grows in it")
+	await tap_at(await wait_for_token("back"))
+	await wait(0.8)
+	check(things == was and Sim.tile_of(taro) == Vector2i(4, 2), "Undo puts it all back")
+	await lift(taro)
+	check(main.hands.carrying.swaps.is_empty(), "a plant changes places with plants alone")
+	await let_go()
+	main.arrange.clear()  # Held and let go, it has its buttons, which lie over the bench.
+	main.hands.unpress()
+	await wait(0.5)
+	await lift(things[2])
+	await carry_to(Vector2i(4, 4))
+	await wait(0.4)
+	await let_go()
+	check(Sim.tile_of(things[2]) == Vector2i(4, 4) and Sim.tile_of(things[3]) == Vector2i(1, 4), "and the bench with the table, which are both two long")
 
 
 ## Everything there is, wherever it is: how many of each thing and plant, and what small things there are.

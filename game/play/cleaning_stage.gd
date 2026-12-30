@@ -358,6 +358,16 @@ static func _mesh(id: String, of: Dictionary) -> MeshKit:
 	return m
 
 
+## A small picture of one, for `game.hud.thumbs`: whole under "find:" and its id, or as it came out of the sand under "bare:".
+static func paint(game: Node, id: String, whole := true) -> void:
+	var key := ("find:" if whole else "bare:") + id
+	if game.hud.thumbs.has(key):
+		return
+	var mesh: ArrayMesh = _mesh(id, FurnitureModels.SETS.finds.USUAL.get(id, {})).mesh() if whole else bare(id)
+	var box := mesh.get_aabb()
+	await Thumbs.add(game.hud.thumbs, game.look, game, key, [[mesh], maxf(box.size.x, box.size.y) * 1.25, box.size.y], null)
+
+
 ## A find with everything still missing, for wherever else it is seen.
 static func bare(id: String) -> ArrayMesh:
 	if not _bare.has(id):
