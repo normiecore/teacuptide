@@ -464,8 +464,21 @@ func shared_out() -> void:
 	main.look.full = true
 	main.gauge.data.erase("work")
 	await until(func() -> bool: return main.gauge.data.get("work", {}).get("home", [0])[0] > 100, "what pictures cost is counted")
-	main.look.full = false
 	check("each picture: graphics" in main.gauge.report(), "and said: %s" % main.gauge.report())
+	check("First opening: " in main.gauge.report() and "the beaches" in main.gauge.report(), "the opening is told step by step")
+	main.gauge.data.erase("worst")
+	main.gauge._second = {}
+	main.gauge._lately = "saving"
+	main.gauge._lately_at = main.gauge.data.played
+	for i in 20:
+		main.gauge._share_out("home")
+		main.gauge._by_the_second("home", 0.06)
+	check(main.gauge.data.worst.size() == 1 and "17 a second, At home after saving" in main.gauge.report(), "a slow second is kept with its cause: %s" % main.gauge.report())
+	main.look.full = false
+	check("First opening" not in main.gauge.report(), "outside a trial the opening isn't in the report")
+	main.gauge.data.erase("worst")
+	main.gauge.data.erase("work")
+	main.gauge.save()
 	phone.says.erase("screen")
 	phone.tell()
 
