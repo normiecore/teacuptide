@@ -10,7 +10,10 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
-## Next build
+## 20261230.521
+
+Please try
+- Tapping things at home works differently now. Tap to walk over or go in, hold and let go for the buttons, or hold and drag to move something. Is it easier to get around like this, or did you prefer the buttons coming up on the first tap?
 
 Changed
 - Visits, gifts, radio lines and notifications between friends now go only through our own server, and no longer through Apple's iCloud. You keep your friends. To visit or send each other things again, you and your friend both have to update and touch Okay on the page about our server. If you had notifications on, none come until you say Okay to those too.
