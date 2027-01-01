@@ -29,16 +29,19 @@ def _high(x, z):
 
 
 def _look(p, n):
-    """Rust outside. Inside mother of pearl, which keeps its lights whatever colour the second band is painted."""
+    """Rust outside, a cream band under the rim, and inside mother of pearl, which keeps its lights whatever colour the second
+    band is painted. The cream is the shell itself, so that painting that shows. Nothing outside is darker than BROAD, or a dark
+    paint goes black."""
     x, y, z = p.T; a = np.arctan2(x - AT[0], z + 7.7)
-    inside = step(-4.3, -2.9, y - _high(x, z) + .5 * np.sin(a * 11))
-    c = mix("a9503f", "8f4034", step(-.4, .6, np.sin(y * 2.3 + .9 * noise(p, 3.0, 9, octaves=1))))  # The rings it grew by.
-    c = mix(c, mix(BROAD, CREAM, .4), .5 * step(.55, .98, np.sin(a * 9 + .7 * noise(p, 4, 5, octaves=1))))
+    up = y - _high(x, z) + .5 * np.sin(a * 11)
+    c = mix(BROAD, mix(BROAD, CREAM, .18), step(-.4, .6, np.sin(y * 2.3 + .9 * noise(p, 3.0, 9, octaves=1))))  # The rings it grew by.
+    c = mix(c, CREAM, .55 * step(.72, 1.0, np.sin(a * 9 + .7 * noise(p, 4, 5, octaves=1))))
+    c = mix(c, CREAM, step(-5.0, -4.5, up))
     pearl = mix(LILAC, PEACH, step(.05, .55, noise(p, 3.2, 17, octaves=2)))
     pearl = mix(pearl, GREEN, .75 * step(.16, .50, noise(p, 3.6, 11, octaves=2)))
     for u, v in POOLS:
         pearl = mix(pearl, GREEN, .7 * step(2.5, 1.5, np.hypot(x - u * BIG - AT[0], z - v * BIG - AT[1])))
-    return mix(c, pearl, inside)
+    return mix(c, pearl, step(-3.7, -3.1, up))
 
 
 def _grounds(which):
