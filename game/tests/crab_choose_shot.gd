@@ -35,9 +35,7 @@ func with(home: int, away: int) -> Array:
 	var rules: Crabs = main.sim.crabs
 	main.crabs.close_book()
 	rules.data.mine.clear()
-	rules.rules.merge({"live_at_home_max": 99}, true)  # Only to get them here.
 	load("res://tests/crab_film.gd").fill(main, ["moss", "button", "reed", "teacup", "garden", "pebble", "straw", "bell"].slice(0, home + away), ["little", "grown"])
-	rules.rules.live_at_home_max = 5
 	for i in rules.mine().size():
 		var c: Dictionary = rules.mine()[i]
 		c.met_at = "long_sand"

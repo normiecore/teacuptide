@@ -989,14 +989,16 @@ func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
 
 ## Where their nook stands in the garden, or without one a spot they have found for themselves (Crabs.corner). They keep to
 ## that corner, so that nobody has to garden round them, and what stands near it is what they play with. They still come when
-## they are called, when somebody sits down, and to a bigger shell. NOWHERE in a house, on a beach and at a friend's.
+## they are called, when somebody sits down, and to a bigger shell. NOWHERE in a house, on a beach, and on a visit.
 func _find_corner() -> Vector2i:
 	if home == null or follows:
 		return NOWHERE
 	for item: Dictionary in _rules.sim.state.home.items:
 		if item.id == Crabs.NOOK and home.things.has(int(item.uid)) and not House.is_up(Sim.tile_of(item)):
 			return Sim.tile_of(item)
-	return NOWHERE if Rooms.is_inside(_rules.sim) else _rules.corner()
+	if Rooms.is_inside(_rules.sim) or pals.any(func(p: Pal) -> bool: return p.c.has("by")):  # With friends over, they are where the friends are.
+		return NOWHERE
+	return _rules.corner()
 
 
 ## One at a time leaves the corner now and then, for a bath, the big teapot, or what its kind likes best. It comes back after.

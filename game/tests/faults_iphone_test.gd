@@ -253,6 +253,7 @@ func case_the_book_opens_with_hundreds_of_crabs() -> void:
 		state.crabs.mine.append(few[i % few.size()].merged({"uid": int(state.crabs.next_uid) + i, "out": false}, true))
 	state.crabs.next_uid += 700
 	await open_home(state)
+	sim.crabs.rules = sim.crabs.rules.merged({"live_at_home_max": 999}, true)  # Or there is a button to choose who stays, too.
 	main.crabs.open_book("mine")
 	await wait(0.3)
 	var book: CrabBook = main.crabs.book
