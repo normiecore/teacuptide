@@ -8,7 +8,7 @@
     "short": "You need {what}.",
     "dish": "a bowl of something cooked",
     "ended": "That's the end of “{question}”",
-    "begins": "Something new: “{question}”",
+    "begins": "Next: “{question}”",
     "four": "Pim, Bo, Dilly and Tuck", "at_home": "At home",
     "first_hour": {"calls": "Morning, Teacup!", "who": "It always does that along here. That's Nell. She does the washing.", "cup": "It does that with every cup.", "came": "That's a quokka, a very small one. It holds one paw out to the side, as if somebody had hold of it."}
   }

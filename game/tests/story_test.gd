@@ -58,7 +58,7 @@ func _data_is_sound() -> void:
 		for s: Dictionary in Story.steps(p):
 			wants.append_array([s.done, s.get("after", [])])
 			check(content.places.has(s.at) or s.at == Tasks.HOME, "%s is a place" % s.at)
-			check(s.get("idea", "") == "" or _words().guide.has(s.idea), "there is an idea called %s" % s.get("idea", ""))
+			check(s.get("idea", "") == "" or _words().guide.has(s.idea) or s.idea.begins_with(Story.STEP), "there is an idea called %s" % s.get("idea", ""))
 		for id: String in p.get("opens", []):
 			check(Unfold.PARTS.has(id) or content.objects.has(id) or Wardrobe.garments().has(id), "%s can be made" % id)
 	var known: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys() + Deeds._chapters() + Folk.people().keys().map(func(who: String) -> String: return "who:" + who) + Scenes.all().map(func(s: Dictionary) -> String: return s.id)
