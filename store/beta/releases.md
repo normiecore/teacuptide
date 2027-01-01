@@ -10,6 +10,15 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Please try
+- The camera: switch Auto off, try the slider, and take a few pictures. Is it clear what each button does?
+
+Added
+- The camera has real lengths, aperture and shutter speed on one slider. Touch an animal in the frame to read about it.
+- Somebody on Long Sand knows about lenses.
+
 ## 20261230.521
 
 Please try
