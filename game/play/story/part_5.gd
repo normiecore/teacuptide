@@ -107,8 +107,10 @@ func _take_in() -> void:
 		hung[i].visible = not (is_in and (i < hung.size() - 1 or Favours.is_told(game.sim, "m_wet_1")) and kept.get("spots", []).any(func(k: Variant) -> bool: return int(k) == TWO[mini(i, TWO.size() - 1)]))
 
 
-## Everybody who is out of doors there runs for the line.
+## Somebody has waited for the oven by the door. And everybody who is out of doors runs for the line.
 func did(job: String) -> void:
+	if job == "stove_lit":
+		Whereabouts.ask_again = true
 	if job != "wet_washing" or game.shore == null:
 		return
 	for who: String in game.shore.people:

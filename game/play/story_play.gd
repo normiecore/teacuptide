@@ -107,7 +107,13 @@ func _lay_out(place: String, on: Node3D) -> void:
 		var middle := _at(on, each[1])
 		StoryThings.draw(m, each[0], Transform3D(Basis(Vector3.UP, each[2]), middle), func(x: float, z: float) -> float:
 			return (on as Shore).floor_at(middle.x + x, middle.z + z) - middle.y if on is Shore else 0.0)
+		if StoryThings.HANGS_ON.has(each[0]):
+			m.hangs_on(_at(on, StoryThings.HANGS_ON[each[0]]))
+		else:
+			m.hangs_on()
 	_drawn[place] = {"on": on, "what": now, "mesh": game.look.put(m, on) if not all.is_empty() else null}
+	if on is Shore and all.any(func(each: Array) -> bool: return StoryThings.HANGS_ON.has(each[0])):
+		_drawn[place].mesh.material_override = game.look.tall
 
 
 ## Where one of a job's spots is. At home its part may have to look for it.

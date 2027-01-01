@@ -20,6 +20,8 @@ static func dress(shore: Shore, n: Nature) -> void:
 	for h: Array in HUTS:
 		var at := shore.at(Vector2i(h[0], h[1]))
 		Kit.inside(n.tall, at, h[2], Color(h[3]), Color(h[4]))
+		if Vector2i(h[0], h[1]) == CupboardModels.HUT:
+			CupboardModels.stairs(n.tall, CupboardModels.hut_xf(shore))
 		n.stands(at)
 		Kit.hut(fine.tall, at, h[2], Color(h[3]), Color(h[4]), Color(h[5]))
 		var b := Basis(Vector3.UP, h[2])
@@ -38,7 +40,6 @@ static func dress(shore: Shore, n: Nature) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shore.add_child(node)
 	_washing(shore, n)
-	CupboardModels.stairs(n.kit, CupboardModels.hut_xf(shore))
 	CupboardModels.basket(n.kit, shore.at(CupboardModels.BASKET))
 	if not Shore.bare:
 		_way(shore, n)
