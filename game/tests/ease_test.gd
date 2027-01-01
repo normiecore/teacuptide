@@ -500,6 +500,7 @@ func numbers() -> void:
 	report = main.gauge.report()
 	for part: String in ["Opened the first time in 11.5 seconds: engine and scripts 4.2, small pictures 7.3", "The last time in 4.2 seconds", "Handed back after opening: 1835 MB to 1500 MB"]:
 		check(part in report, "the numbers say \"%s\": %s" % [part, report])
+	check(not "Opened the first time" in main.gauge.report(true), "how long opening took is not sent")
 	check(not "Closed by itself" in report, "a game that was put away has not closed by itself")
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
 	var page := Page.new("{}")

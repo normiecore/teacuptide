@@ -259,7 +259,7 @@ func send() -> void:
 	save()
 	game.hud.open_choice(ReportPost.SENDING, [["Close", game.hud.close]])
 	_waiting = game.hud._sheet
-	_post.send(report(), _on_sent)
+	_post.send(report(true), _on_sent)
 
 
 func _on_sent(arrived: bool) -> void:
@@ -271,7 +271,8 @@ func _on_sent(arrived: bool) -> void:
 		game.hud.open_choice(ReportPost.NOT_SENT, [["Try again", send], ["Close", game.hud.close]])
 
 
-func report() -> String:
+## `sent` is what goes to us. How long opening took stays on the phone, because the privacy page doesn't speak of it.
+func report(sent := false) -> String:
 	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
 		lines.append("%s, %s %s%s" % [phone.get("model", "iPhone"), "Android" if OS.has_feature("android") else "iOS", phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
@@ -283,7 +284,7 @@ func report() -> String:
 	if game.look.full:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
-	var openings: Array = data.get("opening", [])
+	var openings: Array = data.get("opening", []) if not sent else []
 	for i in openings.size():
 		lines.append("%s %s seconds: %s" % ["Opened the first time in" if i == 0 else "The last time in", _seconds(openings[i].reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0)),
 			", ".join(openings[i].map(func(s: Array) -> String: return "%s %s" % [s[0], _seconds(s[1])]))])
