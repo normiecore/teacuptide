@@ -899,8 +899,8 @@ func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
 func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
 	var at: Vector3 = whose.global_position
 	if whose is PersonModel:
-		at = whose.face() if how.get("on", "") == "head" else (whose.hand(-1.0) + whose.hand(1.0)) * 0.5
-	if how.get("on", "") == "eye":  # On the giant crab's eye, towards whoever looks.
+		at = whose.face() if str(how.get("on", "")) == "head" else (whose.hand(-1.0) + whose.hand(1.0)) * 0.5
+	if str(how.get("on", "")) == "eye":  # On the giant crab's eye, towards whoever looks.
 		var eye: Vector3 = game.crab.eye(1)
 		var to_us: Vector3 = (game.view.global_position - eye).normalized()
 		what.look_at_from_position(eye + to_us * float(how.get("out", 0.8)), game.view.global_position, Vector3.UP, true)

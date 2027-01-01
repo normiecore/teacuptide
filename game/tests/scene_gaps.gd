@@ -67,6 +67,8 @@ static func cloud(node: Node3D) -> PackedVector3Array:
 	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
 		if not part is MeshInstance3D or part.mesh == null or part.mesh.get_surface_count() == 0 or not part.is_visible_in_tree() or part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
+		if node is SceneGiant and (part == node.crab._limbs or node.crab._limbs.is_ancestor_of(part)):  # Legs and claws may touch.
+			continue
 		if part is Rig:
 			out.append_array(_of(part, func(joint: String) -> bool: return not MAY_TOUCH.any(func(t: String) -> bool: return joint.begins_with(t))))
 		else:

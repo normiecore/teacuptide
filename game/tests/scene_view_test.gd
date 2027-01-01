@@ -73,7 +73,7 @@ func less_movement() -> void:
 	await _go()
 	var was: bool = main.view.still
 	main.view.still = true
-	for id: String in ["whose_hand", "button", "teapot"]:
+	for id: String in ["whose_hand", "button", "teapot", "moving_day", "teacup", "sign"]:
 		await _stays_still(id)
 	main.view.still = was
 

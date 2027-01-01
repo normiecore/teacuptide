@@ -3,7 +3,7 @@ extends "res://tests/shot.gd"
 ##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [loose] [every=N] [shot=N] [to=N]
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
 ## `loose` doesn't look whether any two go into each other, which takes long with something as large as the giant crab.
-## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out.
+## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out, or TEXT=1.45 for the largest.
 
 var main: Node
 
@@ -19,6 +19,9 @@ func _initialize() -> void:
 		await process_frame
 	root.size = Vector2i(390, 844) * int(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1")
 	half_way(main)
+	if OS.has_environment("TEXT"):  # Larger words, such as 1.45.
+		main.sim.state.get_or_add("options", {})["text"] = float(OS.get_environment("TEXT"))
+		main.apply_wishes()
 	var sim: Sim = main.sim
 	var s: Dictionary = SceneView.by_id(args[1])
 	s["past"] = "past" in args or s.get("past", false)
