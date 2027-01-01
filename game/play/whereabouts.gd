@@ -20,6 +20,7 @@ extends Node
 const HERE: Array[GDScript] = [
 	preload("res://world/strand_night.gd"),  # First, because whoever comes to that is nowhere else.
 	preload("res://world/neighbours/part_4.gd"),  # Whom the main story has somewhere.
+	preload("res://world/neighbours/beside_4.gd"),  # And a side story.
 	preload("res://world/neighbours/ingrid.gd"),  # Before the others too: whoever is on the ice isn't ashore.
 	preload("res://world/neighbours/norris.gd"),
 	preload("res://world/neighbours/sid.gd"),
@@ -30,6 +31,7 @@ const HERE: Array[GDScript] = [
 	preload("res://world/neighbours/quokkas.gd"),
 ]
 const Part4 := preload("res://world/neighbours/part_4.gd")
+const Beside4 := preload("res://world/neighbours/beside_4.gd")
 const EVERY := 1.0
 const NEAR := 3.2  ## Metres from which nobody walks up to them first.
 const SMALL := 24.0  ## Points round somebody very small.
@@ -154,7 +156,8 @@ func _settle(place: String, s: NeighbourSpots) -> void:
 		for who: GDScript in HERE:
 			_told[place].merge(who.here(game.sim, place, game.light_now()))
 		for id: String in _told[place].keys():  # Nobody is in two places.
-			if Part4.where(game.sim, id) not in ["", place]:
+			var kept := Part4.where(game.sim, id)
+			if (kept if kept != "" else Beside4.where(game.sim, id)) not in ["", place]:
 				_told[place].erase(id)
 		if inside is Shore:
 			_offer_seat(inside, _told[place])

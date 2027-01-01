@@ -52,6 +52,8 @@ static func fits(sim: Sim, id: String) -> bool:
 		return false  # Butterflies come to the washing, so there has to be a line for it.
 	if Wares.opened_by(id) != "" and not of(sim).seen_utc.has(id) and _too_soon(sim):
 		return false
+	if Story.on and not Deeds.met(sim, all()[id].get("story_after", [])):  # Nobody sees it before the story has brought it.
+		return false
 	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
 	return all()[id].get("when", "") in ["", "night" if sim.by_night and not sim.by_dusk else "day"]

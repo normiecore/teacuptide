@@ -3,6 +3,9 @@ extends "res://tests/story_kit.gd"
 ##   scripts/test.py story_beside_4      With a folder: a picture of each.
 
 
+const SAND := "long_sand"
+
+
 ## Whoever is out on the beaches today is brought to where the player is.
 func brings(who: String) -> void:
 	Folk.of(sim).about["washing_cove"] = [who]
@@ -34,3 +37,111 @@ func case_a_cutting_and_three_boots() -> void:
 	await starts("gardener", "maud_boots")
 	await job("maud_boots")
 	check(sim.stored_count("flower_boots") == 1, "three boots to take home")
+
+
+## On Long Sand in the evening, with these chapters told already, each {"agnes:met": days ago}, and these jobs done.
+func at_dusk(told: Array, jobs := [], choice := "", which := 5) -> void:
+	await begins(func(state: Dictionary) -> void:
+		state.crab.merge({"place": SAND, "next_place": "washing_cove"}, true)
+		for id: String in told:
+			var who := id.get_slice(":", 0)
+			var hers: Dictionary = state.get_or_add("neighbours", {}).get_or_add(who, Named.NEW.duplicate(true))
+			hers.told[id.get_slice(":", 1)] = main.clock.now() - 20.0 * 86400.0
+		if choice != "":
+			state.neighbours.doris.choice.agnes = choice
+		for id: String in jobs:
+			state.story.jobs[id] = {"n": StoryJobs.need(StoryJobs.by_id(id)), "asked": true}, which)
+	main.light_override = "dusk"
+	main._rested = "dusk"
+	main._set_dark()
+	await goes_to(SAND, Vector2i(9, 12))
+	await wait(2.5)
+
+
+const DORIS := ["doris:met", "doris:wants", "doris:hers"]
+
+
+func tell(who: String, chapter: String, answer := "") -> void:
+	await until(func() -> bool: return not main.close.is_on() and not main.story_play._busy, "nobody is talking", 20.0)
+	check(main.neighbours.talk(who, main.story_play.node_of(who)), who + " can be talked to")
+	await through(answer)
+	await through()
+	check(Named.is_told(sim, who, chapter), "%s has told %s" % [who, chapter])
+
+
+func spots(id: String) -> void:
+	for i in StoryJobs.by_id(id).spots.size():
+		main.story_play._go_to(StoryJobs.by_id(id), i, area(SAND))
+		var n := StoryJobs.count(sim, id)
+		await until(func() -> bool: return StoryJobs.count(sim, id) > n, "%s %d" % [id, i], 30.0)
+		await wait(0.4)
+
+
+func case_sitting_with_her() -> void:
+	await at_dusk(DORIS + ["agnes:met"])
+	check(main.story_play.node_of("agnes") != null, "she comes up, because there is something to do")
+	await picture("agnes_rock")
+	check(Named.ready(sim, "agnes", main.clock.now()).is_empty(), "and has nothing to tell yet")
+	await starts("agnes", "agnes_sat")
+	await wait(3.5)
+	await picture("agnes_sat")
+	await job("agnes_sat")
+	check(Named.ready(sim, "agnes", main.clock.now()).get("id", "") == "nest", "now she has")
+
+
+func case_to_her_face() -> void:
+	await at_dusk(DORIS + ["agnes:met", "agnes:nest", "doris:sorry"], ["agnes_sat"], "face")
+	check(main.whereabouts.where_is("doris") == SAND, "she is on her way over")
+	check(Named.ready(sim, "agnes", main.clock.now()).is_empty(), "and nothing has been said")
+	await picture("doris_spade")
+	await starts("doris", "doris_face")
+	await job("doris_face")
+	await until(func() -> bool: return main.story_play.node_of("doris").position.distance_to(main.story_play.node_of("agnes").position) < 2.6, "they are side by side", 30.0)
+	await wait(1.5)
+	await picture("doris_by_her")
+	await tell("agnes", "enough")
+	check(StoryJobs.is_open(sim, StoryJobs.by_id("agnes_line")), "there is a line in the sand")
+	await wait(1.0)
+	await picture("sand_line")
+	await spots("agnes_line")
+	await wait(8.0)
+	await spots("agnes_sticks")
+	check(StoryJobs.is_done(sim, "agnes_sticks"), "six sticks")
+
+
+func case_the_good_rock() -> void:
+	await at_dusk(DORIS + ["agnes:met", "agnes:nest", "doris:sorry"], ["agnes_sat"], "leave")
+	check(main.whereabouts.where_is("doris") == SAND, "she has got as far as the top of the beach")
+	await picture("doris_rock")
+	await starts("doris", "doris_leave")
+	await job("doris_leave")
+	await tell("agnes", "enough")
+
+
+const SO_FAR := DORIS + ["agnes:met", "agnes:nest", "doris:sorry", "agnes:enough", "sid:rude", "sid:row", "sid:stops"]
+const DONE := ["agnes_sat", "doris_face", "agnes_line", "agnes_sticks"]
+
+
+func case_the_ring_and_the_way_down() -> void:
+	await at_dusk(SO_FAR, DONE, "face")
+	await tell("agnes", "eggs")
+	for i in 3:
+		main.story_play._go_to(StoryJobs.by_id("agnes_ring"), 0, area(SAND))
+		await until(func() -> bool: return StoryJobs.count(sim, "agnes_ring") > i, "sticks %d" % i, 30.0)
+		await wait(0.5)
+	await wait(6.0)
+	await picture("agnes_ring")
+	check(StoryJobs.is_open(sim, StoryJobs.by_id("sid_asked")), "and there is somebody to tell")
+	await spots("agnes_path")
+	await picture("way_down")
+	check(Tides.fits(sim, "hatchlings") == false, "nobody finds them before their night")
+
+
+func case_the_night() -> void:
+	await at_dusk(SO_FAR + ["agnes:eggs"], DONE + ["agnes_ring"], "face")
+	check(StrandNight.is_on(sim), "it is tonight")
+	await tell("agnes", "night", "Go on")
+	await until(func() -> bool: return not main.scene_view.is_on(), "it is over", 90.0)
+	await wait(1.5)
+	check(main.shore.extras.night.stage == 3, "and they are in the sea")
+	check(StoryJobs.shown(sim, StoryJobs.by_id("agnes_ring"), 0) != "", "the ring stands until she goes")

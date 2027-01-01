@@ -119,9 +119,7 @@ func _build(s: Shore, sim: Sim) -> void:
 	_fill(_small, _hatchling(), SMALL, s._look)
 	_fill(_gulls, _gull(), GULLS, s._look)
 	if Named.is_told(sim, TELLS, CHAPTER):  # Come back to later the same night: they are in the sea by now, and the gulls keep away.
-		stage = 3
-		_t = 90.0
-		_near = 1.0
+		is_over()
 	_process(0.0)
 
 
@@ -141,6 +139,13 @@ func _fill(node: MultiMeshInstance3D, kit: MeshKit, n: int, look: Look) -> void:
 ## `line` of the chapter has just been said, counted from 0.
 func step_on(line: int) -> void:
 	stage = maxi(stage, line)
+
+
+## The whole of it has been seen already, in a scene that took the view.
+func is_over() -> void:
+	stage = 3
+	_t = maxf(_t, 90.0)
+	_near = 1.0
 
 
 func _process(dt: float) -> void:

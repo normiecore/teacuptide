@@ -16,7 +16,7 @@
   {"id": "boot", "name": "One boot", "kind": "find"},
   {"id": "kite", "name": "A red kite", "kind": "find", "keepsake": "k_kite_bow"},
   {"id": "footprints", "name": "Tracks in a ring", "kind": "find"},
-  {"id": "hatchlings", "name": "Turtles, very new", "kind": "find"},
+  {"id": "hatchlings", "name": "Turtles, very new", "kind": "find", "story_after": [{"heard": "agnes:night"}]},
   {"id": "starfish", "name": "Five starfish", "kind": "find"},
   {"id": "half_shell", "name": "Half a shell", "kind": "find", "needs": "visits"},
   {"id": "board", "name": "A painted board", "kind": "find", "thing": "teacup_sign", "after": [{"days": 3}]},
