@@ -214,8 +214,8 @@ func case_two_chairs() -> void:
 	await wait(0.6)
 	if had > 1:
 		await press(Sayings.capital(sim.content.name_of(sim.state.bag.stored_items[0].id)))
-	await until(func() -> bool: return button_spot("turn") != Vector2.INF, "where to", 10.0)
-	await tap_at(button_spot("turn"))
+	await until(func() -> bool: return button_spot("put") != Vector2.INF, "where to", 10.0)
+	await tap_at(button_spot("put"))
 	await wait(1.0)
 	await picture("chairs_seat_where")
 	await presses("keep", func() -> bool: return StoryJobs.is_done(sim, "chairs_seat"), "left there", 10.0)

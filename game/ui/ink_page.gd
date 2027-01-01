@@ -131,6 +131,12 @@ func _draw() -> void:
 		draw_arc(at, 7.0, PI * 1.1, PI * 1.9, 8, SEA, 2.0, true)
 	draw_dashed_line(s.position + Vector2(0.0, 0.10) * s.size, s.position + Vector2(0.48, 0.30) * s.size, PENCIL, 1.5, 7.0)
 	draw_dashed_line(s.position + Vector2(1.0, 0.14) * s.size, s.position + Vector2(0.52, 0.30) * s.size, PENCIL, 1.5, 7.0)
+	for l: int in [2, 5]:  # The cloth, in a little paint, so that they are deck chairs at a glance.
+		for i: int in _lines[l].size() - 1:
+			var band := PackedVector2Array()
+			for p: Vector2 in [_lines[l][i], _lines[l][i + 1], _lines[l][i + 1] + Vector2(0, 0.055), _lines[l][i] + Vector2(0, 0.055)]:
+				band.append(s.position + p * s.size)
+			draw_colored_polygon(band, Color("d98a6a", 0.75) if i % 8 < 4 else Color("f3dfc0"))
 	for l in _lines.size():
 		for i: int in _lines[l].size() - 1:
 			var a: Vector2 = s.position + _lines[l][i] * s.size
@@ -141,8 +147,9 @@ func _draw() -> void:
 				draw_circle(a, 2.5, INK, true, -1.0, true)
 				draw_circle(b, 2.5, INK, true, -1.0, true)
 	if _pen != Vector2.INF and s.grow(30.0).has_point(_pen):  # The pen leans away from the finger, so the line can be seen.
-		draw_line(_pen + Vector2(4, -7), _pen + Vector2(40, -74), Color("8a3f34"), 9.0, true)
-		draw_line(_pen, _pen + Vector2(5, -9), Color("e2bc62"), 5.0, true)
+		draw_line(_pen + Vector2(9, -17), _pen + Vector2(42, -78), INK, 9.0, true)
+		draw_line(_pen + Vector2(9, -17), _pen + Vector2(12, -22), Color("e2bc62"), 10.0, true)
+		draw_colored_polygon(PackedVector2Array([_pen, _pen + Vector2(5, -18), _pen + Vector2(13, -14)]), Color("8b8f99"))
 	var points_ := Paper.pt(18)
 	draw_multiline_string(_font, s.position + Vector2(16, 14 + points_), help, HORIZONTAL_ALIGNMENT_CENTER, s.size.x - 32.0, points_, 2, INK)
 	if _dry < 0.0:

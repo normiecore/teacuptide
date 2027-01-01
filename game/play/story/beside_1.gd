@@ -336,7 +336,7 @@ func throws() -> bool:
 			return true
 		StoryJobs.do(game.sim, POST, -1, game.clock.now())
 		game.save()
-		if not await _comes_back(shore, n):
+		if not await _comes_back(shore):
 			break
 	if is_instance_valid(_bottle):
 		_bottle.queue_free()
@@ -368,7 +368,7 @@ func _one_throw(shore: Shore) -> bool:
 	return _beach() == shore and is_instance_valid(_bottle)
 
 
-func _comes_back(shore: Shore, n: int) -> bool:
+func _comes_back(shore: Shore) -> bool:
 	var t := create_tween()
 	t.tween_method(func(k: float) -> void:
 		if is_instance_valid(_bottle):
@@ -378,7 +378,6 @@ func _comes_back(shore: Shore, n: int) -> bool:
 	if _beach() != shore:
 		return false
 	game.sound.effect("water", 1.0, 0.4)
-	game.story_play.say_all([_words().back[mini(n, 2) - 1]])
 	_again = false
 	while not _again:
 		await get_tree().process_frame
@@ -467,7 +466,7 @@ func leaves_seat() -> bool:
 			at[0] = (at[0] + 1) % SPOTS.size()
 			put.call()
 		if not game.wild._is_shown() and not game.hud.is_open():
-			game.wild.ask(shore, func() -> Vector3: return shore.to_global(middle + Vector3(SPOTS[at[0]].x, 0.9, SPOTS[at[0]].y)), [["turn", _words().move, func() -> void: said[0] = "move"], ["keep", _words().leave, func() -> void: said[0] = "leave"]])
+			game.wild.ask(shore, func() -> Vector3: return shore.to_global(middle + Vector3(SPOTS[at[0]].x, 0.9, SPOTS[at[0]].y)), [["put", _words().move, func() -> void: said[0] = "move"], ["keep", _words().leave, func() -> void: said[0] = "leave"]])
 	seat.queue_free()
 	Chairs.chosen = pick[0][0]
 	Chairs.chosen_at = SPOTS[at[0]]
