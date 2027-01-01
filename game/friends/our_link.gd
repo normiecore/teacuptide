@@ -49,7 +49,6 @@ static var ahead := 0.0  ## Seconds a test has let pass at once.
 
 var address := ""
 var who: Callable  ## func() -> {key, name}, or {} while no home is open, or nobody there has been told of our server. Asked each time, because another home may have been opened.
-var threads := true  ## Off in a test that plays both ends.
 var per_second := PER_SECOND  ## A test that hurries has more.
 var apart := APART  ## And less.
 var _news: Array[Dictionary] = []  ## Told in _process, never while somebody is still asking.
@@ -193,7 +192,7 @@ func _go(of: Dictionary) -> void:
 	if of.what == "publish" and of.id.begins_with("invite-"):
 		headers.append("Kind: invite")
 	var web := HTTPRequest.new()
-	web.use_threads = threads
+	web.use_threads = false  # With a thread, Godot 4.8 stops the whole game for good when the server never answers and we give up: play/newer.gd.
 	web.max_redirects = 0  # The key goes along with every request, and nowhere else.
 	web.body_size_limit = MOST_IN_NOTE + 1000
 	add_child(web)

@@ -10,8 +10,8 @@ on:
 permissions:
   contents: read
 
-concurrency:  # A new push to a pull request ends its last run. On main every commit is tested to the end, because a build needs that.
-  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+concurrency:  # A new push to a pull request ends its last run. On main a run that has begun goes to the end, and of those still waiting only the newest is kept: it holds all the others' work. A build takes only a commit that passed.
+  group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,7 +43,7 @@ jobs:
   play:
     name: Tests, share ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35  # A share takes 10 to 15. Some of GitHub's machines are half as fast as others, and one that is stopped fails the lot.
+    timeout-minutes: 60  # A share takes 10 to 15. Some of GitHub's machines are three times as slow as others, and one that is stopped fails the lot.
     strategy:
       fail-fast: false  # So one push shows everything that is wrong.
       matrix:

@@ -1,10 +1,11 @@
 """Recorded instruments, one note at a time: note(midi, velocity 0..1) -> stereo array that starts at its attack.
 
-Where they come from, all free for commercial use and all named on the credits page (ui/credits.gd):
-  the nylon guitar                quartertone on Freesound, CC-BY 4.0, by way of tonejs-instruments
-  the harp                        VSCO 2 Community Edition, by way of tonejs-instruments, CC-BY 3.0
-  the piano                       Salamander Grand Piano by Alexander Holm, CC-BY 3.0
-  the rest                        MuseScore General soundfont, MIT
+Where they come from. None asks for more than the licence text that is on the credits page (ui/credits.gd), and it has to stay so:
+a licence with conditions of its own (CC-BY, say) may not go together with the App Store's.
+  the harp                        VSCO 2 Community Edition, CC0: github.com/sgossner/VSCO-2-CE, Strings/Harp
+  the piano                       Versilian Community Sample Library, CC0: github.com/sgossner/VCSL, Grand Piano, Steinway B/Sus, its softest (vl2)
+  the rest, the guitar too        MuseScore General soundfont, MIT: Ubuntu's musescore-general-soundfont
+Harp and piano go into SOUND_SOURCES/harp and SOUND_SOURCES/piano, each file named only by its note: A2.wav, A#3.wav.
 """
 import glob, os, re
 import numpy as np
@@ -12,7 +13,7 @@ from scipy import signal
 import kit as k
 
 D = os.environ.get("SOUND_SOURCES", "sound_sources")
-GM = "/usr/share/sounds/sf2/MuseScore_General_Full.sf2"
+GM = next((p for p in glob.glob("/usr/share/sounds/sf[23]/MuseScore_General_Full.sf[23]")), "")
 _fs = None
 
 
@@ -125,6 +126,14 @@ def flute(notes):
     return y, t0
 
 
-HARP = lambda **a: Shots(os.path.join(D, "harp/x/package/*.wav"), release=1.2, **a)
-NYLON = lambda **a: Shots(os.path.join(D, "nylon/x/package/*.wav"), release=0.4, fix={74: 1}, **a)
-PIANO = lambda layer, **a: Shots(os.path.join(D, "sal%d/x/package/**/*.ogg" % layer), release=0.6, **a)
+HARP = lambda **a: Shots(os.path.join(D, "harp/*.wav"), release=1.2, **a)
+PIANO = lambda **a: Shots(os.path.join(D, "piano/*.wav"), release=0.6, **a)
+
+
+class Nylon(Font):
+    """The soundfont's guitar, softened as recorded notes are."""
+    def __init__(self, soft, bright):
+        super().__init__(24, tail=1.2); self.soft, self.bright = soft, bright
+
+    def note(self, m, v, held):
+        return k.filt(super().note(m, v, held), "low", self.soft * (self.bright / self.soft) ** v, 1)

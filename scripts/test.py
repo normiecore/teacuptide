@@ -34,7 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "game/tests"
 LOGS = ROOT / "build/tests"
 RATE = 160  # Frames a second. core/clock.gd counts by the same number.
-LIMIT = 700  # Seconds before a test counts as stuck. The longest take 340 on most of GitHub's machines, and some machines are half as fast.
+LIMIT = 700  # Seconds before a test counts as stuck,
+SLOWEST = 4  # or this many times what it usually takes, if that is more. Some of GitHub's machines are three times as slow as most.
 DAY = os.environ.get("DAY", "2026-12-23")  # The time of year goes by it: DAY=2027-07-20 is winter. Some tests count on the usual day.
 TIMES = TESTS / "times.json"  # Seconds each took on GitHub. Only for sharing them out, so it need not be exact: learn again when the shares drift apart.
 NEW = 20  # Seconds a test is taken to need until its time is known.
@@ -103,13 +104,14 @@ def play(program: str, name: str, path: Path, with_: dict) -> tuple:
     start = datetime.datetime.fromisoformat(f"{DAY}T{at}:00+00:00").timestamp()
     own = tempfile.mkdtemp(prefix="test-home-")  # Each keeps its saves to itself.
     env = {**os.environ, "TZ": "UTC", **with_, "TEST_CLOCK": str(int(start)), "XDG_DATA_HOME": own}
+    limit = max(LIMIT, round(SLOWEST * times().get(name, NEW)))
     began = time.time()
     with open(log, "w") as out:
         try:
             code = subprocess.run([program, "--headless", "--fixed-fps", str(RATE), "--path", ROOT / "game", "-s", f"res://tests/{path.name}"],
-                                  stdout=out, stderr=subprocess.STDOUT, env=env, timeout=LIMIT).returncode
+                                  stdout=out, stderr=subprocess.STDOUT, env=env, timeout=limit).returncode
         except subprocess.TimeoutExpired:
-            code = f"stuck for {LIMIT} seconds"
+            code = f"stuck for {limit} seconds"
     shutil.rmtree(own, ignore_errors=True)
     return name, code, log, time.time() - began
 
