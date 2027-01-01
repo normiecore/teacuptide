@@ -20,6 +20,17 @@ New
 - The camera has real lengths, aperture and shutter speed on one slider. Touch an animal in the frame to read about it.
 - Somebody on Long Sand knows about lenses.
 
+Changed
+- You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
+
+Fixed
+- Notifications about friends no longer switch themselves off when you close the game. If yours did, the game asks if you want them back on.
+- The old burrow holes on the way inland no longer look cut off from behind.
+- Animals and small crabs without wings walk round things or squeeze past. They no longer fly over them.
+- A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
+- If something can't go where you let go of it, the game says so.
+- A burrow with its back to a higher garden now grows out of the bank.
+
 ## 20261230.521
 
 Please try

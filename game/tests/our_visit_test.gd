@@ -79,15 +79,17 @@ func notes() -> void:
 	for who: String in phones:
 		if by.call(who).apple == null:  # Visits at any time are off in this test.
 			by.call(who).attach(phones[who].apple)
-	var mine := Crypto.new().generate_random_bytes(8).hex_encode()  # Checks of several branches run at once against the same server, and whoever writes a name first owns it.
+	var mark := Crypto.new().generate_random_bytes(12).hex_encode()  # Another run may be at the same server at this very moment.
+	var home := "home-" + mark
+	var bell := "bell-" + mark
 	var text := JSON.stringify({"garden": "ünï ".repeat(5000)})
-	check(await by.call("ann").write("home-" + mine, text) == {"done": true}, "Ann leaves a copy")
-	var found: Dictionary = await by.call("ben").read("home-" + mine)
+	check(await by.call("ann").write(home, text) == {"done": true}, "Ann leaves a copy")
+	var found: Dictionary = await by.call("ben").read(home)
 	check(found.get("text") == text and found.get("saved", 0.0) > 1.0e9, "Ben finds it whole")
-	check(await by.call("ben").write("home-" + mine, "his") == {"taken": true}, "and can't write over it")
-	check(await by.call("ann").ring("bell-" + mine, "somebody", 3) == {"done": true}, "a bell rings")
-	check(await by.call("ann").remove("home-" + mine) == {"done": true}, "Ann takes it back")
-	check((await by.call("ben").read("home-" + mine)).get("found") == false, "and it is gone")
+	check(await by.call("ben").write(home, "his") == {"taken": true}, "and can't write over it")
+	check(await by.call("ann").ring(bell, "somebody", 3) == {"done": true}, "a bell rings")
+	check(await by.call("ann").remove(home) == {"done": true}, "Ann takes it back")
+	check((await by.call("ben").read(home)).get("found") == false, "and it is gone")
 
 
 func closed() -> void:

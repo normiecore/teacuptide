@@ -46,7 +46,7 @@ void vertex() {
 	open_ = COLOR.a;
 	float up = world_normal.y * 0.5 + 0.5;
 	float day = 1.0 - g_night;
-	soft = (mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * open_ * open_ + KEY * 0.06) * mix(2.3, 1.0, day);
+	soft = all_round(sky_lo, sky_hi, lin(COLOR.rgb) * KEY * 0.5, KEY, up, open_ * open_, day);
 	stone = richer(lin(COLOR.rgb));
 	lamp_ = 0.0;
 	if (g_night > 0.0) {
@@ -104,7 +104,7 @@ void light() {
 	al = mix(al, stone * mix(vec3(0.62, 0.80, 0.38), vec3(0.85, 0.92, 0.55), step(0.5, h.b)), step(half_size, max(abs(world_pos.x), abs(world_pos.z))));  // On the far islets.
 	float near = exp(-away / 40.0);
 	float fine = smoothstep(0.40, 0.46, h.b) * 0.5 + smoothstep(0.56, 0.62, h.b) * 0.5;
-	al *= 1.0 + (fine - 0.5) * (0.10 + 0.12 * near);
+	al *= 1.0 + (fine - 0.5) * (0.135 + 0.16 * near);
 	// Rock lies in layers, each a little lighter or darker, with a dark line where one ends.
 	float steep = smoothstep(0.80, 0.72, n.y + (h.b - 0.5) * 0.10);
 	float warm = clamp((stone.r - stone.b * 2.2) * 5.0, 0.0, 1.0);
@@ -116,11 +116,12 @@ void light() {
 	rock *= (1.0 - 0.38 * smoothstep(0.10, 0.02, f)) * (0.86 + 0.28 * fine);
 	al = mix(al, rock, steep);
 	al *= 1.0 - 0.30 * g_wet;
-	vec2 g = (h.rg - 0.502) * (0.10 + 0.30 * near);
+	vec2 g = (h.rg - 0.502) * (0.13 + 0.39 * near);
 	n = normalize(n - vec3(g.x, g.x * 0.55 + g.y * 0.83, g.y));
 	float shadow = 1.0 - smoothstep(0.35, 0.60, leaves) * 0.8 * (1.0 - steep * 0.5);
-	float coat = 0.18 + 0.22 * steep + 0.12 * g_wet;
-	float nl = max(dot(n, sun), 0.0), nv = max(dot(n, v), 0.0);
+	float coat = 0.10 + 0.13 * steep + 0.12 * g_wet;
+	float nl = dot(n, sun), nv = max(dot(n, v), 0.0);
+	nl = mix(max(nl, 0.0), clamp(nl * 0.92 + 0.20, 0.0, 1.12), 0.5);  // It wraps a little way round.
 	vec3 col = al * (soft + key_ * nl * shadow);
 	float e = 1.0 - nv;
 	col = mix(col, around(reflect(-v, n), day, key_), (0.05 + 0.75 * e * e * e * e * e) * coat * mix(0.35, 1.0, open_));

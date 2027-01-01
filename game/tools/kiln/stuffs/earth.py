@@ -72,7 +72,7 @@ def stone():
     # One stone, dressed with a chisel: broad flat cuts that meet in soft edges.
     at, _ = _scatter(22, 0.18, 3)
     h = _planes(at, 5, 0.14, 0.75)
-    return dict(tile=1.0, relief=0.95, pool=0.25, coat=0.7, height=blur(h, 1.8))
+    return dict(tile=1.0, relief=0.95, pool=0.25, coat=0.41, height=blur(h, 1.8))
 
 
 def rock():
@@ -103,7 +103,7 @@ def rock():
             part = step(0.25, 0.05, np.abs((u - r.random() + 0.5) % 1 - 0.5))
             bed = bed - 0.010 * part * step(0.008, 0.0, np.abs(t - seam) * tall)
         h = np.where((w >= line[i]) & (w < line[i + 1]), bed, h)
-    return dict(tile=2.8, relief=0.9, pool=0.4, coat=0.6, height=blur(h, 1.5))
+    return dict(tile=2.8, relief=0.9, pool=0.4, coat=0.34, height=blur(h, 1.5))
 
 
 def shingle():
@@ -114,7 +114,7 @@ def shingle():
     h, who = _pebbles(at, size, 6, long=(1.0, 1.35), flat=0.8)
     h = np.sqrt(h) * 0.16
     pale = step(0.45, 1.0, who) * step(0.012, 0.022, h)
-    return dict(tile=2.0, ground=True, relief=0.5, pool=0.45, coat=0.6, height=blur(h, 1.0) * 2.0, ink=pale, ink_color="#f4ead6", inked=0.35)
+    return dict(tile=2.0, ground=True, relief=0.5, pool=0.45, coat=0.375, height=blur(h, 1.0) * 2.0, ink=pale, ink_color="#f4ead6", inked=0.35)
 
 
 def _ripples(around, seed, lean):
@@ -138,7 +138,7 @@ def sand():
 def wet_sand():
     # The same ripples, so that they run on past the tide line, smoothed by the sea and shining.
     a = blur(_ripples(20, 3, 0.10), 3)
-    return dict(tile=2.6, ground=True, relief=0.28, pool=0.22, coat=0.6, height=0.0075 * a)
+    return dict(tile=2.6, ground=True, relief=0.28, pool=0.22, coat=0.55, height=0.0075 * a)
 
 
 def soil():
@@ -160,13 +160,13 @@ def spiral_shell():
     q = u * 26 + 0.35 * np.sin(t * np.pi) + 0.25 * noise(4, 9, seed=3, octaves=1)
     rib = 0.5 + 0.5 * np.cos(q * 2 * np.pi)
     h = 0.010 * cord + 0.0022 * rib * cord
-    return dict(tile=0.5, relief=0.7, pool=0.4, coat=1.0, height=blur(h, 1.2))
+    return dict(tile=0.5, relief=0.7, pool=0.4, coat=0.67, height=blur(h, 1.2))
 
 
 def coral():
     # Brain coral: round ridges that wander, with furrows between.
     a = _lines(9, 8, wide=0.3, rounds=10)
-    return dict(tile=0.45, relief=0.7, pool=0.5, coat=0.6, height=0.010 * step(-0.9, 0.7, a))
+    return dict(tile=0.45, relief=0.7, pool=0.5, coat=0.36, height=0.010 * step(-0.9, 0.7, a))
 
 
 def ice():
