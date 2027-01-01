@@ -132,10 +132,11 @@ func reported() -> void:
 func lines() -> void:
 	for text: String in ["Hi!", "?", "Is that lamp new?", "I made it yesterday. Take one home!", "wait... what", "It's 1000 shells and 20 crabs", "Back at 10:30, ok?", "2.5 m long", "I need a hoe to kill the weeds", "damn, that's lovely",
 			"Did you see the great tit on the fence?", "See you on 26 December 2026", "Mr. Tom says hi", "yes/no", "Pass it on, as I said", "Can I sit up here with Ann?", "Was ist das für eine Lampe?", "きれいですね", "Привет, как дела?", "🦀🦀🌊", "a b c", "I am so happy for u", "Grape or peacock?",
-			"one two three go", "I has it", "This is his hat", "Two to one, I won"]:
+			"one two three go", "I has it", "This is his hat", "Two to one, I won",
+			"The red dot on the map", "I joined the dots", "Connect dot one to dot two", "I saw it on youtube", "Google me later", "Café com leite", "Sim. Com leite.", "Come over at 7/8", "Red/blue/green", "See you soon. I made tea", "He can slash the reeds"]:
 		check(FitName.can_be_said(text), "may be said: " + text)
 	for text: String in ["", " ", "\u200b", "come to example.com", "www example", "https://a.b/c", "me@home", "sam at gmail", "0412 345 678", "0412-345-678", "call oh four one two three four", "zero 4 one 2 three 4 five", "٠٤١٢٣٤٥٦",
-			"see it.xyz", "go and kys", "kill yourself", "a\nb", "x" + "\u0310".repeat(6), "a".repeat(121)]:
+			"see it.xyz", "example dot xyz", "example (dot) io", "example d0t com", "example punkt de", "discord gg slash abc", "discord gg/abc", "youtube com", "youtu be/abc", "tiktok slash sam", "t me/sam", "example. com", "example . com", "example•com", "example com/abc", "hxxps example", "w w w example", "example[.]com", "go and kys", "kill yourself", "a\nb", "x" + "\u0310".repeat(6), "a".repeat(121)]:
 		check(not FitName.can_be_said(text), "may not be said: " + text.c_escape())
 	for word: String in FitName._rude.inside + FitName._rude.whole.filter(func(w: String) -> bool: return w not in FitName._rude.said_fine):
 		for text: String in ["you " + word, word.to_upper() + "!", "oh " + " ".join(word.split("")) + " you", "so " + word.insert(1, "\u200b")]:

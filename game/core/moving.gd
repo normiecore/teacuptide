@@ -3,7 +3,7 @@ extends RefCounted
 ## The one time that the giant crab changes its shell. Once its people have been through enough together, a larger one lies
 ## empty in the shallows at Long Sand. The player can look at their home on it as often as they like, and says when, or never:
 ## nothing runs out and nobody asks. Then everything stands on the new shell as it stood on the old one, square for square,
-## and all of its ground is open. The old shell stays on the beach in its own colours.
+## and all of its ground is open, but for the top while the story goes on (core/growths.gd). The old shell stays on the beach in its own colours.
 ##
 ## The move is over in one step here. What is seen of it afterwards, with everybody carrying (play/moving_day.gd), changes
 ## nothing in the home, so it can be broken off at any moment.
@@ -26,6 +26,8 @@ static func is_time(sim: Sim) -> bool:
 		return false
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
+	if Growths.on():
+		return Growths.is_ready(sim, Growths.SHELL)
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 
 
@@ -70,5 +72,5 @@ static func _across(sim: Sim, now: float) -> void:
 	sim.state.ledge = Ledge.fresh(int(sim.state.crab.walks))
 	sim.state.shell = Shell.fresh().merged({"nth": 2, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": home.terraces})}, true)
 	for id: String in Shell.SECOND:
-		if id not in home.terraces:
+		if id not in home.terraces and not (id == Growths.SUMMIT and Growths.on() and not Growths.is_ready(sim, Growths.TOP)):
 			home.terraces.append(id)

@@ -38,6 +38,7 @@ var _warm_for := 0.0
 var _pivot := {}  ## What was last turned where it stands: {uid, tile, turn, about}. All its turns go round the same middle.
 var warmed := 0  ## How many times something has been set down or finished.
 var _patch := Node3D.new()  ## The dark patch where a carried thing will land.
+var free: FreeSquares  ## And every square near it that it could stand on.
 var _patches: Array[Node3D] = []  ## The same for whatever goes along with it.
 var _sliding := Vector2.ZERO
 var _other := {}  ## Another finger, while one is carrying: {index, at, for}.
@@ -52,6 +53,7 @@ var _faced_from := INF  ## The turn the view goes back to afterwards.
 
 func _init(main: Node) -> void:
 	game = main
+	free = FreeSquares.new(main)
 
 
 func build() -> void:
@@ -246,6 +248,7 @@ func step(dt: float) -> void:
 		_patch.visible = false
 		_show_patches([])
 		_sliding = Vector2.ZERO
+	free.step(carrying, dt)
 
 
 # --- Lifting ------------------------------------------------------------------------------------------------------
@@ -333,6 +336,12 @@ func lift(job: Dictionary, node: Node3D) -> void:
 			_bring(job, [job.thing])
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
+		if job.fits.is_empty() and job.how != "move" and _can_turn(job):  # There may be room for it side on.
+			var as_made: int = job.turn
+			job.turn = (as_made + 1) % 4
+			job.fits = _places_for(job)
+			if job.fits.is_empty():
+				job.turn = as_made
 	if not job.plant and game.content.layer_of(job.id) == Content.LAND:
 		game.home.stake_out(job.fits)
 	game.space.begin(job)
@@ -400,7 +409,7 @@ func _lift_run(job: Dictionary) -> void:
 
 
 func _size_of(job: Dictionary) -> Vector2i:
-	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
+	return Vector2i.ONE if job.plant else game.content.size_of(job.id, int(job.get("turn", 0)))
 
 
 ## A friend has left something while a thing is in the hand.
@@ -708,9 +717,13 @@ func other_finger(event: InputEvent) -> void:
 		turn_in_hand()
 
 
+func _can_turn(job: Dictionary) -> bool:
+	return not (job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or job.get("on_wall", false) or game.content.layer_of(job.id) == Content.LAND)
+
+
 func turn_in_hand() -> void:
 	var job := carrying
-	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or job.on_wall or game.content.layer_of(job.id) == Content.LAND:
+	if job.is_empty() or not _can_turn(job):
 		return
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4
@@ -752,7 +765,8 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		var low := Home.at(r.position)
 		var high := Home.at(r.end - Vector2i.ONE)
 		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
-		var gap := Vector2(p.x - kept.x, p.z - kept.z).length()
+		# How far it is from the ground itself. Just past the edge of a higher part, the row below that is in sight, and is what they mean.
+		var gap := Vector2(p.x - clampf(p.x, low.x - 0.5, high.x + 0.5), p.z - clampf(p.z, low.z - 0.5, high.z + 0.5)).length()
 		if gap < off - 0.01 or (gap < 0.01 and top > best.y):
 			off = gap
 			best = kept
@@ -1205,9 +1219,18 @@ func _why_not(job: Dictionary) -> String:
 		return hints.no_boards if Land.map(game.sim).is_empty() else hints.all_sown
 	if job.id == Land.BOARDS:
 		return hints.land_all if Land.map(game.sim).size() < Land.MOST else game.build.no_more_ground()
+	var size := _size_of(job)
+	if size != Vector2i.ONE and _has_gap():  # There are free squares, which is why they would wonder.
+		return hints.no_gap.format({"wide": mini(size.x, size.y), "long": maxi(size.x, size.y)})
 	if not game.rooms.on() and Land.can_grow(game.sim) and (Groundwork.is_known(game.sim) or game.sim.stored_count(Land.BOARDS) > 0):
 		return hints.no_room_boards
 	return hints.no_room
+
+
+## Whether one square is free at all, where they are.
+func _has_gap() -> bool:
+	return game.sim.levels().any(func(level: String) -> bool:
+		return game.sim.tiles_of(level).any(func(t: Vector2i) -> bool: return House.is_up(t) == is_high() and game.sim.can_place("stool", t, 0)))
 
 
 func _let_go_gift(job: Dictionary) -> void:

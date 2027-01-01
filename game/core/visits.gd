@@ -42,7 +42,8 @@ extends RefCounted
 ##   invites  invitations I have sent: {code, until_utc}, and `over` once it is taken away. The last is the one to send.
 ##   turn    how many times my key has changed, so that two phones with this home can tell whose is newer
 ##   own     my key, locked for my other phone in the same way as `yes`
-##   kept    whether my gate has been there since this home was opened here. If it is gone, visits were stopped elsewhere.
+##   kept    whether my gate has been there since this home was opened here. If it is gone, visits were stopped elsewhere,
+##           or nobody was here for so long that our server let it go: `gate_utc` is when it was last there. See `is_lapsed`.
 
 const OTHERS := 800001  ## Small crabs in a copy that came without a number of their own are numbered from here.
 const KEY_LONG := 24
@@ -66,6 +67,7 @@ const MOST_PRINTS := 3
 const MOST_WATERED := 6
 const TELLS_WITHIN := 7.0 * 86400.0  ## How long a present waits for a home that nobody opens to say whether it was found.
 const MOST_GIVEN_UP := 40
+const LAPSED_AFTER := 300.0 * 86400.0  ## Our server lets go of what nobody used for a year. Less here, because clocks differ.
 const MOST_OUT := 24
 const HALF := "half_shell"
 const CRABS := 6  ## Small crabs shown at a friend's, at most. A home from before there was room for five may have six out.
@@ -94,6 +96,8 @@ static func of(sim: Sim) -> Dictionary:
 static func shift(sim: Sim, by: float) -> void:
 	if not sim.state.get("friends", {}).has("away"):
 		return
+	if of(sim).has("gate_utc"):
+		of(sim).gate_utc = float(of(sim).gate_utc) + by
 	for pal: Dictionary in of(sim).pals:
 		for key: String in ["since_utc", "seen_utc", "visited_utc", "rang_utc", "aired_utc"]:
 			if pal.get(key) != null:
@@ -462,6 +466,12 @@ static func forget(sim: Sim, ids: Array) -> void:
 	sim.dirty = true
 
 
+## My gate isn't there, and this home hadn't seen it for most of a year. Then it wasn't stopped elsewhere, as far as anybody
+## can tell, and friends must not be lost by it. A home from before this was written down hasn't said, so it is asked as well.
+static func is_lapsed(sim: Sim, now: float) -> bool:
+	return now - float(of(sim).get("gate_utc", -INF)) > LAPSED_AFTER
+
+
 ## No more visits. The copy and every note are taken away, and the code is given up. Friends stay in the list.
 static func stop(sim: Sim) -> void:
 	var d := of(sim)
@@ -477,6 +487,8 @@ static func stop(sim: Sim) -> void:
 	d.own = {}
 	d.invites = []
 	d.kept = false
+	d.erase("gate_utc")
+	d.erase("lapsed")
 	d.knocks = []
 	d.door = {}
 	for pal: Dictionary in d.pals:

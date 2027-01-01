@@ -167,6 +167,9 @@ class Phone:
 		get: return main.sim
 
 
+var last_clear := []  ## Of the last touch: whether nothing stood in its way, where it was and on what.
+
+
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
 	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, houses, beach, dropping, goodnight, after])
@@ -814,6 +817,9 @@ func press_long(who: String, at: Vector2) -> void:
 ## Until words are closed and nobody is walking, a touch might mean something else.
 func calm(who: String) -> void:
 	var main: Node = phones[who].main
+	if main.quiet.resting():  # Whoever stood about has sat down to rest, and then the first touch only brings everything back: quiet_test.
+		main.quiet.wake(false)
+		await wait(1.0)
 	for i in 6:  # An animal in the way was asked up close. A touch beside it goes on, and the last one lets it go.
 		if not main.close.is_on():
 			break
@@ -835,6 +841,7 @@ func resident_at(main: Node, at: Vector2) -> bool:
 func tap_clear(who: String, at: Callable, but := "", uid := 0, over_animals := false) -> void:
 	await calm(who)
 	var main: Node = phones[who].main
+	var found := false
 	for i in 28:
 		var p: Vector2 = at.call()
 		var person: String = company(who).at(p)
@@ -846,9 +853,11 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0, over_animals := f
 		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p) and not main.nipper.touched_by(p, thing) \
 				and (over_animals or not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0)) \
 				and not (away(who).locals.has(p) if away(who).on() else resident_at(main, p)):
+			found = true
 			break
 		main.view.turn += 0.45
 		await wait(0.5)
+	last_clear = [found, at.call(), phones[who].main.hands.thing_at(at.call()).get("id", "")]
 	await tap_at(who, at.call())
 
 

@@ -9,6 +9,9 @@ extends RefCounted
 ## just now (core/unfold.gd). How full the garden is has no part in it. What each asks for goes by how many there have been,
 ## whichever sides they are on: "ledges" in data/content.json.
 ##
+## With the story on (core/growths.gd) a part that is over brings each, it buds while somebody is at home to see it, and it
+## asks for nothing: it comes up with sand and weed on it, and is raked over.
+##
 ## Friends don't get to see a bare ledge, only the ground once it is laid: what goes to them is decided elsewhere.
 ## Kept in state.ledge as {"id": the terrace it will be or "", "since_utc": when it began to grow, "given": {material: how
 ## many}, "seen": whether it has been touched, "walks": how many the crab had made when the last was laid, "buds": whether
@@ -75,7 +78,7 @@ static func about(sim: Sim) -> Dictionary:
 
 ## All that it takes, as {material: how many}.
 static func price(sim: Sim) -> Dictionary:
-	return about(sim).get("wants", {})
+	return about(sim).get("wants", {}) if not Growths.on() else {}
 
 
 ## Where there could be more: next to ground or boards that somebody can stand on, so that there is a way over.
@@ -103,6 +106,8 @@ static func _edge(r: Rect2i) -> Array[Vector2i]:
 
 
 static func is_due(sim: Sim, now: float) -> bool:
+	if Growths.on():
+		return Growths.is_side_due(sim)
 	if at(sim.state) != "" or is_budding(sim.state) or OldCrust.next(sim) != "" or about(sim).is_empty():
 		return false
 	return int(sim.state.crab.walks) != int(sim.state.ledge.walks) and Deeds.met(sim, about(sim).after) and Unfold.has_room(sim, now)
@@ -113,11 +118,18 @@ static func step(sim: Sim, now: float, away: bool) -> void:
 	if Mend.is_number(sim.state.ledge.since_utc) and sim.state.ledge.since_utc > now:  # The phone's clock was ahead, and an older build put it right without knowing of ledges.
 		sim.state.ledge.since_utc = now
 		sim.dirty = true
-	if not is_same(sim.state.home, Rooms.garden(sim)) or not (sim.is_walking() or away or sim.ashore) or not is_due(sim, now):
+	if Growths.on() or not is_same(sim.state.home, Rooms.garden(sim)) or not (sim.is_walking() or away or sim.ashore) or not is_due(sim, now):
 		return
+	bud(sim, now)
+
+
+static func bud(sim: Sim, now: float) -> bool:
+	if not is_due(sim, now):
+		return false
 	sim.state.ledge.merge({"id": "", "since_utc": null, "given": {}, "seen": false, "buds": true}, true)
 	Unfold.came(sim, now)
 	sim.dirty = true
+	return true
 
 
 ## This side, then. It begins to grow.
@@ -153,8 +165,10 @@ static func share(sim: Sim) -> float:
 	return got / maxf(1.0, whole)
 
 
-## Whether the satchel holds anything that it takes.
+## Whether the satchel holds anything that it takes, or it takes nothing but a pair of hands.
 static func can_give(sim: Sim) -> bool:
+	if Growths.on():
+		return at(sim.state) != ""
 	return wants(sim).keys().any(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) > 0)
 
 

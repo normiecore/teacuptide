@@ -1107,6 +1107,8 @@ func _think(p: Pal) -> void:
 	if close >= 2 and gap > 3.5 - 0.5 * close and randf() < 0.45 or close >= 1 and randf() < 0.12 or close == 3 and _now.seated and gap > 1.6:
 		come(p, {"for": 10.0 if _now.seated else 5.0, "pose": "nap" if close == 3 and _now.seated else ""})
 		return
+	if _tries_out(p):
+		return
 	if randf() < (0.34 if _likes_the_pool() else 0.16) and _bathes(p):
 		return
 	if _rules.sim.state.home.items.any(func(t: Dictionary) -> bool: return t.id == "big_teapot") and randf() < 0.20 and _waits_for_the_pot(p):
@@ -1215,6 +1217,18 @@ func _beside(p: Pal, of: Array, plants := false, alone := false, far := _far) ->
 		if not spots.is_empty():
 			return [spots[randi() % spots.size()], home.things[int(thing.uid)].position, int(thing.uid)]
 	return []
+
+
+## Ground that came not long ago, which they go and try out for a day. The game puts it here (play/growth_play.gd).
+var fresh: Array[Vector2i] = []
+const TRIES_OUT := 0.28  ## How often, when one thinks of what to do next.
+
+
+func _tries_out(p: Pal) -> bool:
+	if fresh.is_empty() or randf() > TRIES_OUT:
+		return false
+	var t: Vector2i = fresh.pick_random()
+	return is_free(t, p) and go(p, t, {"pose": ["peer", "proud", "sway"].pick_random(), "for": randf_range(4.0, 8.0)})
 
 
 func _somewhere(p: Pal, away := 0) -> Vector2i:
