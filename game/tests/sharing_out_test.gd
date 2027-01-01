@@ -3,6 +3,7 @@ extends "res://tests/home_base.gd"
 ## stands where it may stand, as many gardens as said stay whole, and every piece of ground can be walked to.
 ##   scripts/test.py sharing_out
 
+const CLIMBS := 0.8  ## Metres from one garden to the next on foot. Anything higher needs a ladder, and another way round.
 const HOMES := "res://tests/homes/"
 
 
@@ -30,6 +31,17 @@ func is_sound(n: int) -> void:
 		for tile in tiles:
 			check(not seen.has(tile), "%s: %s belongs to one garden" % [what.name, tile])
 			seen[tile] = true
+	var near := [Vector2i(0, 5)]
+	var reached := {}
+	while not near.is_empty():  # On foot from the ladder, with no step higher than somebody can take.
+		var t: Vector2i = near.pop_back()
+		if reached.has(t):
+			continue
+		reached[t] = true
+		for way: Vector2i in Land.WAYS:
+			if seen.has(t + way) and absf(high_of(what, t + way) - high_of(what, t)) <= CLIMBS + 0.01:
+				near.append(t + way)
+	check(reached.size() == squares, "%s: %s can't be walked to" % [what.name, seen.keys().filter(func(t: Vector2i) -> bool: return not reached.has(t))])
 	var beside := 0
 	for id: String in what.land:
 		for tile in Content.land_rects(id, what.high.keys()).reduce(func(all: Array, r: Rect2i) -> Array: return all + _tiles(r), []):
@@ -37,6 +49,13 @@ func is_sound(n: int) -> void:
 			check(not seen.has(tile), "%s: %s is not garden already" % [what.name, tile])
 	check(squares >= 252 and beside <= Land.MOST, "%s: %d squares, and %d to lay" % [what.name, squares, beside])
 	print("SHELL %s: %d squares, %d to lay" % [what.name, squares, beside])
+
+
+func high_of(what: Dictionary, tile: Vector2i) -> float:
+	for id: String in what.high:
+		if Content.has_tile(id, tile):
+			return what.high[id]
+	return INF
 
 
 func _tiles(r: Rect2i) -> Array:

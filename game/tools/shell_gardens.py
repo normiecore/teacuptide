@@ -1,0 +1,101 @@
+"""Where the gardens of a shell in game/data/shells.json lie, square by square. A garden ("part") is one level of any shape.
+  python3 game/tools/shell_gardens.py NUMBER          shows a map and the counts
+  python3 game/tools/shell_gardens.py NUMBER write    puts high, parts, land and grows into data/shells.json
+Each shell has a function here that returns {square: garden or None for bare shell}, {garden: height}, what it has in each
+size but the last, and how far past its gardens boards may lie. Squares count as in Content.TERRACE_RECTS: a square's corner
+is at x - 3.3, y - 1.7 in metres. The first garden, terrace_1, is always (0..5, 0..5) at 9.7 m. Rules (sharing_out_test and
+shells_test check them): at least 252 squares, 6 in each garden, every garden reached on foot from the first with no more than
+0.8 m between neighbours, and about 52 squares round them for boards. What is neither garden nor bare can't be walked on."""
+import json, math, os, sys
+
+FILE = os.path.normpath(os.path.dirname(os.path.abspath(__file__)) + "/../data/shells.json")
+FIRST = {(x, y) for x in range(6) for y in range(6)}
+
+
+def coil():
+    """One walk beside a ridge that winds in, a log spiral. tools/kiln/sculpts/shell_coil.py draws the same ridge."""
+    cx, cy, out, each, ends, half, edge = 3.3, -6.2, 12.6, .42, 1.80, .5, 13
+    at = lambda dx, dy: (math.hypot(dx, dy), math.atan2(-dx, dy) / math.tau % 1)  # 0 in front, then round by the left.
+    squares = {}
+    for y in range(-21, 5):
+        for x in range(-12, 19):
+            r, a = at(x + .5 - cx, y + .5 - cy)
+            if r > edge or y >= 4 and not -3 <= x <= 9:
+                continue
+            near = [at(x + i / 4 - cx, y + j / 4 - cy) for i in range(5) for j in range(5)]
+            if any(k + b <= ends and abs(q - out * each ** (k + b)) < half for q, b in near for k in range(2)):
+                squares[x, y] = None
+                continue
+            turns = a + sum(k + a <= ends and r < out * each ** (a + k) for k in range(2)) + (a + 1 > ends and r < out * each ** (a + 1))
+            squares[x, y] = "coil_%d" % [1, 1, 2, 3, 4, 5, 6, 6, 7][min(int(turns * 4), 8)]
+    high = dict(coil_1=8.8, coil_2=9.1, coil_3=9.4, coil_4=10.0, coil_5=10.3, coil_6=10.6, coil_7=10.9)
+    sizes = [[4], [3, 4], [2, 3, 4, 5], [2, 3, 4, 5, 6, 7]]
+    return squares, high, [["coil_%d" % i for i in s] for s in sizes], lambda x, y: math.hypot(x + .5 - cx, y + .5 - cy) < edge + .84 and y < 3
+
+
+SHELLS = {6: coil}
+
+
+def rects(cells):
+    """The fewest it finds by always taking the largest that is left."""
+    cells, out = set(cells), []
+    while cells:
+        best = None
+        for x, y in cells:
+            wide = 99
+            for h in range(1, 40):
+                if (x, y + h - 1) not in cells: break
+                k = 0
+                while k < wide and (x + k, y + h - 1) in cells: k += 1
+                wide = k
+                if best is None or (wide * h, -y, -x) > (best[2] * best[3], -best[1], -best[0]): best = [x, y, wide, h]
+        out.append(best)
+        cells -= {(best[0] + i, best[1] + j) for i in range(best[2]) for j in range(best[3])}
+    return out
+
+
+def main(n, write):
+    squares, high, sizes, round_ = SHELLS[n]()
+    squares = {k: v for k, v in squares.items() if k not in FIRST}
+    def reached():
+        grid = {**{s: 9.7 for s in FIRST}, **{s: high[v] for s, v in squares.items() if v}}
+        seen, go = set(), [(0, 5)]
+        while go:
+            s = go.pop()
+            if s in seen: continue
+            seen.add(s)
+            go += [b for b in ((s[0] + 1, s[1]), (s[0] - 1, s[1]), (s[0], s[1] + 1), (s[0], s[1] - 1)) if b in grid and abs(grid[b] - grid[s]) <= .801]
+        return sorted(set(grid) - seen)
+    lost = reached()
+    print("left out, because nobody could walk there:", lost or "nothing")
+    squares = {s: g for s, g in squares.items() if s not in lost}
+    parts = {g: [s for s in squares if squares[s] == g] for g in high}
+    land = {}
+    xs, ys = [s[0] for s in squares], [s[1] for s in squares]
+    for y in range(min(ys) - 2, max(ys) + 3):
+        for x in range(min(xs) - 2, max(xs) + 3):
+            if (x, y) in squares or (x, y) in FIRST or not round_(x, y): continue
+            for g in high:
+                if any(squares.get(b) == g for b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
+                    land.setdefault(g, []).append((x, y))
+                    break
+    mark = {g: "bcdefghijklmnopqrstuvwxyz"[i] for i, g in enumerate(high)}; lies = {s for v in land.values() for s in v}
+    for y in range(min(ys) - 2, 7):
+        print("%4d " % y + "".join("A" if (x, y) in FIRST else "+" if (x, y) in lies else " " if (x, y) not in squares else "#" if squares[x, y] is None else mark[squares[x, y]] for x in range(min(xs) - 2, max(xs) + 3)))
+    print({mark[g]: (g, len(parts[g]), high[g]) for g in high})
+    print("%d squares, %d to lay" % (len(FIRST) + sum(map(len, parts.values())), len(lies)))
+    if not write: return
+    all_ = json.load(open(FILE)); it = all_[str(n)]
+    it = {k: v for k, v in it.items() if k not in ("high", "roll", "parts", "land", "grows")} | {"high": {"terrace_1": 9.7, **high},
+        "parts": {g: rects(parts[g]) for g in high}, "land": {g: rects(land[g]) for g in land}, "grows": [["terrace_1"] + s for s in sizes]}
+    raw = open(FILE).read(); a = raw.index(' "%d": {' % n); b = raw.index("\n }", a)
+    small = [k for k in it if k not in ("parts", "land", "grows")]
+    text = ' "%d": {\n  ' % n + ", ".join(json.dumps(k) + ": " + json.dumps(it[k]) for k in small if k != "high") + ',\n  "high": ' + json.dumps(it["high"]) + ",\n"
+    for k in ("parts", "land"):
+        text += '  "%s": {\n' % k + ",\n".join("   %s: %s" % (json.dumps(g), json.dumps(v)) for g, v in it[k].items()) + "\n  },\n"
+    open(FILE, "w").write(raw[:a] + text + '  "grows": ' + json.dumps(it["grows"]) + raw[b:])
+    json.load(open(FILE))
+
+
+if __name__ == "__main__":
+    main(int(sys.argv[1]), "write" in sys.argv)

@@ -75,6 +75,8 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None):
     near = np.argmin(list(each.values()), axis=0); ground = np.array([ground_[k] for k in each])[near] + rolled
     soft = gaussian_filter(ground, 1.0 / SIZE); q_ = gaussian_filter(q, .5 / SIZE)
     under_ = gaussian_filter(minimum_filter(ground, int(2.0 / SIZE)), .3 / SIZE) - .55
+    if "parts" in it:  # However small it still is, there is shell under each of its gardens.
+        solid = melt(solid, (q_[:, None] - .75 + .20 * (soft[:, None] - y)) * .9, .7)
     rim = soft + .10 - .16 * np.maximum(q_ - .9, 0) ** 1.7  # Level with the lawn beside it, then over and down.
     d = -melt(-solid, -(y - rim[:, None]) * .8, 1.5 * s)
     if above is not None:
