@@ -15,8 +15,7 @@ static func mesh(id: String) -> Mesh:
 		var m := MeshKit.new(19)
 		match id:
 			"hill_table":
-				HillTable.table(m)
-				HillTable.stools(m, ["keyholder"])
+				HillTable.table(m)  # Her stool is pushed away: she is on her feet all through it.
 				HillTable.laid_for_one(m)
 			"hill_cup": HillTable.cup(m, Vector3.ZERO, HillTable.BLUE)
 			"hill_cup_two": HillTable.cup(m, Vector3.ZERO, HillTable.CREAM)
