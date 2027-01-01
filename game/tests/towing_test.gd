@@ -75,6 +75,10 @@ func _again(sim: Sim) -> void:
 	main.moving_day.finish()
 	check(Raising.plant(sim, NEXT, Vector2i(1, 2), "seed", "sea_daisy", main.clock.now()) and Raising.tow(sim), "another can be taken later")
 	await by_then(func() -> bool: return main.new_shell.is_out(), 30.0)
+	check(main.new_shell.before_moving() == main.words.new_shell.sure_again, "the one from the bay can be lived on again")
+	sim.state.shell.nth = 2
+	check(main.new_shell.before_moving() == main.words.new_shell.sure_last, "and of the older one they hear first that it can't")
+	sim.state.shell.nth = N
 	main.moving_day.begin()
 	await by_then(func() -> bool: return Shell.nth(sim.state) == NEXT and main.moving_day.on, 30.0)
 	check(main.moving_day._lies.is_empty() and main.moving_day._again, "the second moving day is the short one")

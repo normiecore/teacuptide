@@ -242,7 +242,7 @@ func _about_it(words: Dictionary) -> String:
 
 func _sure() -> void:
 	var words: Dictionary = game.words.new_shell
-	game.hud.open_choice(game.nipper._fill(words.sure_again if Shell.has_moved(game.sim.state) else words.sure, {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
+	game.hud.open_choice(game.nipper._fill(before_moving(), {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
 
 
 # --- Seeing the home on it --------------------------------------------------------------------------------------------
@@ -295,3 +295,11 @@ func tapped() -> void:
 	_back()
 	game.set_mode(game.Mode.HOME)
 	ask()
+
+
+## What is said before they say yes. Only the shells from the bay can be lived on a second time, and nobody finds that out afterwards.
+func before_moving() -> String:
+	var words: Dictionary = game.words.new_shell
+	if not Shell.has_moved(game.sim.state):
+		return words.sure
+	return words.sure_again if Shell.NEWER.has(Shell.nth(game.sim.state)) else words.sure_last
