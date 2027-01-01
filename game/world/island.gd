@@ -4,6 +4,7 @@ extends Node3D
 
 const LAND := "res://look/land.res"
 const ORDER := ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]
+const LANDINGS := ORDER + [Bay.PLACE]  ## Everywhere the crab can stop, also where no land joins it to the next.
 const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the island.
 const WALK_AT := 171.0  ## How far out the crab walks.
 const DOCK_AT := 163.0  ## And where it stops.
@@ -25,6 +26,8 @@ static var _heights := PackedFloat32Array()
 
 
 static func angle_of(place: String) -> float:
+	if place == Bay.PLACE:
+		return angle_of(Bay.FROM)
 	return ORDER.find(place) * TAU / ORDER.size()
 
 

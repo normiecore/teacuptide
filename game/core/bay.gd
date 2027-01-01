@@ -12,6 +12,8 @@ const OUT := 397.0  ## From the middle of the island to the middle of the bay.
 const DOCK := OUT - (Island.DOCK_AT - Island.SHORE_AT)  ## Where the crab stops, as far from the banks as from any beach.
 const WIDE := 46.0  ## How far to one side it swings on the way. It walks half a ring there and the other half back, so it never has to turn on the spot.
 const NEAR := (Island.DOCK_AT + DOCK) * 0.5  ## Past here the sea shows the bottom round the banks, and before it the island's. Neither is near enough to be seen change.
+const LOOKED := "bay_looked"  ## Among the steps that have been seen: the home was looked at on one of the shells there,
+const NEWS := "bay_news"  ## and somebody has said where the crab keeps looking.
 const AFTER := [{"heard": "nettle:hand"}]  ## The end of the first part.
 ## Where a shell lies, as the landing counts: what would be under the crab's middle, and which way its mouth looks. In the order they are met.
 const BANKS := [[Vector3(-1.0, 0.1, -14.5), 0.0], [Vector3(18.0, 0.1, -14.5), 0.0], [Vector3(-13.5, 0.1, -1.0), PI * 0.5], [Vector3(29.5, 0.1, 0.0), -PI * 0.5]]
@@ -59,6 +61,17 @@ static func under() -> Array[Vector2i]:
 ## Whether the player can be taken there. Whoever has been can always go back.
 static func is_open(sim: Sim) -> bool:
 	return sim.content.places.has(PLACE) and (sim.been_to(PLACE) or sim.state.crab.place == PLACE or Deeds.met(sim, AFTER) or Moving.is_there(sim) or Shell.has_moved(sim.state))
+
+
+## Whether the crab of a home is there, or means to go. A build that doesn't know the bay leaves such a home alone.
+static func holds(state: Dictionary) -> bool:
+	var crab: Variant = state.get("crab")
+	return crab is Dictionary and [crab.get("place"), crab.get("next_place"), crab.get("bound_for")].any(func(p: Variant) -> bool: return p is String and p == PLACE)
+
+
+## Whether the giant crab has somewhere to look out to that nobody has been to yet.
+static func calls(sim: Sim) -> bool:
+	return is_open(sim) and not sim.been_to(PLACE)
 
 
 ## Whether the walk it is on is the first there ever. It is the same one while it turns back.

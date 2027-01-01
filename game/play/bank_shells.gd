@@ -17,6 +17,7 @@ var _was := {}  ## How the view was before.
 var _turning := false
 var _next: Array = []  ## Still to be put down, one each frame.
 var _begun := false
+var _look_in := 2.0
 
 
 func _init(main: Node) -> void:
@@ -37,7 +38,14 @@ func anew() -> void:
 	_begun = false
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = 2.0
+		if not game.sim.seen(Bay.NEWS) and not game.sim.is_walking() and Bay.is_open(game.sim):
+			game.sim.mark_seen(Bay.NEWS)
+			if not game.sim.been_to(Bay.PLACE):
+				game.nipper.later(game.nipper._fill(game.words.bay.news, {}))
 	if on() and (game.mode != game.Mode.SHORE or game.shore == null) and not _turning:
 		_put_away()
 	var near: bool = Bay.is_open(game.here_sim()) and game.view.global_position.distance_to(Bay.landing().origin) < FAR
@@ -107,6 +115,7 @@ func show_home(n: int) -> void:
 		if game.mode != game.Mode.SHORE or not shells.has(n):
 			return
 		shown = n
+		game.sim.mark_seen(Bay.LOOKED)
 		_grown = LoneShell.new()
 		game.look.stage.add_child(_grown)
 		_grown.transform = shells[n].transform.orthonormalized()

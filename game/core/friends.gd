@@ -875,7 +875,7 @@ static func _is_wearer(who: Variant) -> bool:
 
 ## A landing this phone knows. At one that is new to it, a home is shown at the first beach there was.
 static func known_place(id: Variant) -> String:
-	return id if id in Island.ORDER else Island.ORDER[0]
+	return id if id in Island.LANDINGS else Island.ORDER[0]
 
 
 ## Where the giant crab is and where it is going, or {}.
@@ -883,8 +883,8 @@ static func _tidy_giant(crab: Variant) -> Dictionary:
 	var c := _group(crab)
 	if not c.get("place") is String:
 		return {}
-	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.ORDER and is_number(c.get("walk_started_utc"))
-	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
+	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.LANDINGS and is_number(c.get("walk_started_utc"))
+	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.LANDINGS else null, "state": "walking" if walks else "resting",
 		"walk_started_utc": moment(c.walk_started_utc) if walks else null, "leaves_utc": moment(c.get("leaves_utc")), "walks": maxi(whole(c.get("walks")), 0)}
 
 

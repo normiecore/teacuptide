@@ -17,6 +17,7 @@ const EDGES := {
 	"grass_shoulder": [[8, 14, 0, 1], [14, 12, 0, 1]],
 	"sounding_caves": [[9, 13, -1, 0], [9, 11, -1, 0]],
 	"washing_cove": [[11, 12, 0, 1], [4, 12, 0, 1]],
+	"bay": [[12, 14, 0, 1], [7, 14, 0, 1]],
 }
 const OUT := [0.46, 0.52, 0.58, 0.64, 0.70]  ## How far from the middle of that tile it lies: the first that is under water. The feet of whoever stands there stay clear of it.
 const OUT_BIG := [0.72, 0.78, 0.84]

@@ -51,7 +51,7 @@
  "step": "step_sand",
  "far": "the sandbanks out past Long Sand",
  "gauge": "The Bay",
- "beds": {"sea_near": 0.6, "sea_far": 0.5},
+ "beds": {"shore": 0.3, "sea_far": 0.5, "lap": 0.5},
  "swells": {},
  "look": {"sand": "f8d8a4", "pale": "fff2d6", "damp": "e3bf8a", "wet": "c9a06c", "turf": ["f0cd96", "eac78e"], "patch": "f0cd96", "worn": "f3d79a", "rim": "fff2d6", "drip": "b9925c", "earth": ["e2b878", "c99a60", "d9ab6c"], "hard": 9.0}
 }

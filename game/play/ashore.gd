@@ -752,6 +752,8 @@ func beach_under(origin: Vector3, ray: Vector3) -> bool:
 ## anyone asked to touch the shore will touch the part they can see. While the crab walks, it says to wait.
 func coast_under(origin: Vector3, ray: Vector3) -> bool:
 	var p: Variant = land_under(origin, ray)
+	if p != null and game.here_sim().state.crab.place == Bay.PLACE:
+		return p.z > Bay.NEAR or not can_go()
 	return p != null and (absf(wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)) < TAU / 10.0 or not can_go())
 
 

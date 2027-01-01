@@ -130,6 +130,6 @@ static func apply(state: Dictionary, with: Dictionary) -> Array:
 		for part: String in ["choices", "secrets", "places"]:
 			if parts.beach.has(part):
 				state[part] = parts.beach[part]
-	if parts.get("crab") is Dictionary and parts.crab.get("place") in Island.ORDER and parts.crab.get("next_place", parts.crab.place) in Island.ORDER + ["", null]:
+	if parts.get("crab") is Dictionary and parts.crab.get("place") in Island.LANDINGS and parts.crab.get("next_place", parts.crab.place) in Island.LANDINGS + ["", null]:
 		state.crab.merge(parts.crab, true)
 	return parts.keys()

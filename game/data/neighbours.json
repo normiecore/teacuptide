@@ -2992,6 +2992,21 @@
     {
      "after": [
       {
+       "chapter": "nettle:hand"
+      },
+      {
+       "not": [
+        {
+         "been": "bay"
+        }
+       ]
+      }
+     ],
+     "say": "I pulled my best face at your crab. It looked straight past me, out to sea."
+    },
+    {
+     "after": [
+      {
        "chapter": "nettle:told_mum"
       }
      ],
