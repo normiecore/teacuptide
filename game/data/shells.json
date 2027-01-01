@@ -1,8 +1,8 @@
 {
  "note": "The shells the giant crab can move into after its first, by number (core/shell.gd). `high` is how high each garden lies, in metres above the sea. `roll` is one shape that all of them share, so that a ledge between two is as high at one end as at the other: `along` is how much higher the ground is from the front (6) to the back, `middle` where its crown runs, and it goes down to both sides past `level` squares from there, by `down` metres a square at most. Squares count as in Content.TERRACE_RECTS. tools/kiln/sculpts/shell_horn.py reads this too.",
  "3": {
-  "name": "Long horn", "body": "shell_horn", "paint": ["russet", "deep"],
-  "high": {"terrace_1": 9.7, "terrace_2": 10.3, "terrace_3": 10.9, "terrace_5": 10.3, "terrace_6": 10.3, "terrace_7": 9.7, "terrace_8": 9.7, "terrace_4": 10.3, "horn_1": 10.9, "horn_2": 10.3, "horn_3": 9.7},
+  "name": "Long horn", "body": "shell_horn", "paint": ["rust", "slate"],
+  "high": {"terrace_1": 9.7, "terrace_2": 10.3, "terrace_3": 10.9, "terrace_5": 10.3, "terrace_6": 10.3, "terrace_7": 9.7, "terrace_8": 9.7, "terrace_4": 10.3, "horn_1": 10.9, "horn_2": 10.3, "horn_3": 9.7, "horn_4": 10.9, "horn_5": 9.7},
   "roll": {"along": [[2, 0], [-6, 0.45], [-10.5, 0.1], [-15, 0.5], [-18.5, 0.15], [-21, 0.4], [-24.5, 0.05], [-26, 0.15], [-30, -0.3]], "middle": [[6, 2.5], [-10, 2.5], [-18, 2.2], [-24, 0.8], [-28, -0.5]], "level": 3.0, "down": 0.2}
  }
 }

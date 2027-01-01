@@ -74,7 +74,7 @@ func _show_fringe(id: String) -> void:
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_whole(home.sim.state) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_whole(home.sim.state, id) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -169,7 +169,7 @@ func _high_at(id: String, x: float, z: float) -> float:
 
 ## The lawn as a net of small squares, pulled in to the same outline as level ground has, and the earth under its edge.
 func _draw_slope(id: String) -> ArrayMesh:
-	if Slope.is_whole(home.sim.state):
+	if Slope.is_whole(home.sim.state, id):
 		return _draw_part(id)
 	var b := Home._bounds(id)
 	var c := b.get_center()
@@ -240,13 +240,21 @@ static func _ground_round(rects: Array, p: Vector2) -> float:
 
 ## The places where a garden ends with no other beside it, as runs of {from: on its border, to: on the outline, n: outwards}.
 func _open_sides(id: String) -> Array:
-	var one := Slope.is_one(home.sim.state)
-	var on := func(t: String) -> bool: return one or _drawn_at(t) >= _drawn_at(id) - 0.01  # Over a lower one it ends in a ledge. Under a higher one it goes on.
-	var rects: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
-	rects.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Content.land_level(t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+	if Shell.is_newer(home.sim.state):  # Over a lower one it ends in a ledge. Under a higher one it goes on.
+		var on := func(t: String) -> bool: return _drawn_at(t) >= _drawn_at(id) - 0.01
+		var near: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
+		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Content.land_level(t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+		var out := []
+		for r: Rect2i in _parts_of(id):
+			out.append_array(_sides_of(near, r, []))
+		return out
+	var all: Array = home.sim.state.home.terraces
+	var level := all.filter(func(t: String) -> bool: return not Slope.is_one(home.sim.state, t)).map(func(t: String) -> Rect2i: return Content.rect_of(t))
+	var rects: Array = all.filter(func(t: String) -> bool: return Slope.is_one(home.sim.state, t)).map(func(t: String) -> Rect2i: return Content.rect_of(t))
+	rects.append_array(Slope.grown_over(home.sim).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
 	var runs := []
 	for r: Rect2i in _parts_of(id):
-		runs.append_array(_sides_of(rects, r))
+		runs.append_array(_sides_of(rects, r, level))
 	return runs
 
 
@@ -255,8 +263,9 @@ func _parts_of(id: String) -> Array:
 	return [Content.rect_of(id)] + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
 
 
-static func _sides_of(rects: Array, r: Rect2i) -> Array:
-	var others := rects.filter(func(o: Rect2i) -> bool: return o != r)
+## LEVEL is the gardens beside it that stand higher or lower by themselves.
+static func _sides_of(rects: Array, r: Rect2i, level: Array) -> Array:
+	var others := (rects + level).filter(func(o: Rect2i) -> bool: return o != r)
 	var corners := [Vector2(r.position), Vector2(r.end.x, r.position.y), Vector2(r.end), Vector2(r.position.x, r.end.y)]
 	var points := []
 	var free := []

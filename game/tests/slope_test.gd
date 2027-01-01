@@ -1,7 +1,7 @@
 extends "res://tests/undo_play_test.gd"
 ## Everything that is done on level ground, done on ground that slopes (core/slope.gd), by touch: walking, planting, watering,
 ## building, moving, taking back. Once for a gentle slope and once for a steep one.
-## Also run with: ONE=1 STEEP=1
+## Also run with: ONE=1
 
 const MIDDLE := "terrace_2"
 const BACK := "terrace_3"
@@ -10,7 +10,7 @@ var steep := OS.has_environment("STEEP")
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "one_hillside", "nobody_floats"]))
+		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "one_hillside", "a_ledge_is_even", "nobody_floats"]))
 
 
 func sloping(items := [], plants := []) -> Dictionary:
@@ -279,6 +279,24 @@ func case_one_hillside() -> void:
 	main.walker.go([to] as Array[Vector2i], false)
 	await until(func() -> bool: return main.walker.tile == to and not main.walker.is_walking(), "from the front to the very back on foot", 30.0)
 	await picture("slope_one")
+
+
+## A level garden behind a hillside ends in a ledge as high at one end as at the other, and where the ground slopes there is none.
+func case_a_ledge_is_even() -> void:
+	var s := sloping([["lantern", 2, -3]])
+	s.shell.slopes = {Shell.FIXED: "one", MIDDLE: "one"}
+	check(Slope.tidy(s.shell.slopes) == s.shell.slopes, "both are known")
+	await open_home(s)
+	main.ideas_on = false
+	stand(Vector2i(3, 2))
+	await wait(1.0)
+	var highs := []
+	for x in range(0, 17):
+		highs.append(main.home.height_of(BACK) - main.home.height_of(MIDDLE) - Slope.at(sim, MIDDLE, Vector2(x * 0.25, -4.0)))
+	check(highs.max() - highs.min() < 0.01 and highs.min() > 0.5, "one height all along: %.2f to %.2f m" % [highs.min(), highs.max()])
+	check(Slope.kind(sim.state, BACK) == "" and not Slope.is_joined(sim, Vector2i(1, -4), Vector2i(1, -5)), "the back garden is level, and up to it is a hop")
+	check(Slope.is_joined(sim, Vector2i(1, -1), Vector2i(1, 0)), "the front two are one")
+	await picture("slope_ledge")
 
 
 ## Whoever is about at home, for a while.

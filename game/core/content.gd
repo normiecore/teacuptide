@@ -18,6 +18,8 @@ const TERRACE_RECTS := {
 	"horn_1": Rect2i(-3, -18, 11, 4),  # The hills behind, on Long horn (data/shells.json).
 	"horn_2": Rect2i(-3, -24, 8, 6),
 	"horn_3": Rect2i(-3, -28, 5, 4),
+	"horn_4": Rect2i(4, -10, 3, 1),  # And what is bare shell between two gardens on the others.
+	"horn_5": Rect2i(8, 0, 1, 2),
 }
 const GARDEN := Rect2i(-7, -28, 20, 34)  ## Everything above, and what can be laid beside it. To look through when any tile will do.
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.

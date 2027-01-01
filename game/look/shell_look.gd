@@ -26,7 +26,7 @@ static func painted(id: String, paint: Array) -> Mesh:
 ## each place is stays.
 ## `made` is what each point is made of, as the kit stores it: the lip and the barnacles are not painted.
 static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: Array) -> void:
-	var shell := Stuffs.number("spiral_shell")
+	var shells := [Stuffs.number("spiral_shell"), Stuffs.number("crab_shell")]
 	var a := _row(Shell.CAME_WITH[1][0]) - PLAIN
 	var b := _row(Shell.CAME_WITH[1][1]) - PLAIN
 	var to_a := _row(paint[0]) - PLAIN - a
@@ -36,7 +36,7 @@ static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: 
 	var bb := b.dot(b)
 	var whole := aa * bb - ab * ab
 	for i in colors.size():
-		if roundi(made[i * 2]) != shell:
+		if roundi(made[i * 2]) not in shells:
 			continue
 		var c := colors[i]
 		var off := Vector3(c.r, c.g, c.b) - PLAIN
@@ -51,7 +51,7 @@ static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: 
 
 
 static func _row(name: String) -> Vector3:
-	var c := Color(Shell.PAINTS[name])
+	var c := Shell.colour(name)
 	return Vector3(c.r, c.g, c.b)
 
 

@@ -24,6 +24,7 @@ const WAYS := [[Vector2i(5, 0), Vector2i(5, -1)], [Vector2i(3, -4), Vector2i(3, 
 	[Vector2i(-5, -10), Vector2i(-5, -11)], [Vector2i(-4, -13), Vector2i(-3, -13)], [Vector2i(8, -12), Vector2i(9, -12)], [Vector2i(0, -10), Vector2i(0, -11)],
 	[Vector2i(8, -10), Vector2i(8, -11)], [Vector2i(10, -10), Vector2i(10, -11)], [Vector2i(10, -4), Vector2i(10, -5)], [Vector2i(-5, -4), Vector2i(-5, -5)]]
 const PAINTS := {"russet": "b4513f", "sea": "4f8d8c", "deep": "245f86", "coral": "dc8274", "sun": "dfa445", "plum": "6d4c79"}
+const OWN := {"rust": "9a5f46", "slate": "5f6f78"}  ## Softer ones, which a shell in data/shells.json comes with.
 const CAME_WITH := {1: ["russet", "sea"], 2: ["sea", "deep"]}
 
 
@@ -112,6 +113,10 @@ static func step(sim: Sim, level: String, by: int) -> bool:
 	return true
 
 
+static func colour(name: String) -> Color:
+	return Color(PAINTS.get(name, OWN.get(name, PAINTS.russet)))
+
+
 ## The two colours of its bands, by name.
 static func paint(state: Dictionary) -> Array:
 	var it: Variant = state.get("shell")
@@ -157,7 +162,7 @@ static func tidy(it: Variant) -> Dictionary:
 		out.slopes = Slope.tidy(it.slopes)
 	if it.get("moved_utc") is int or it.get("moved_utc") is float:
 		out.moved_utc = maxf(0.0, float(it.moved_utc))
-	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):
+	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and (PAINTS.has(c) or OWN.has(c))):
 		out.paint = it.paint.duplicate()
 	if out.nth > 1:
 		out.old = tidy_old(it.get("old"))
@@ -174,7 +179,7 @@ static func tidy_old(it: Variant) -> Dictionary:
 	var paint_: Variant = it.get("paint") if it is Dictionary else null
 	var land: Variant = it.get("terraces") if it is Dictionary else null
 	var lives: Variant = it.get("in") if it is Dictionary else null
-	return {"paint": paint_.duplicate() if paint_ is Array and paint_.size() == 2 and paint_.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)) else CAME_WITH[1].duplicate(),
+	return {"paint": paint_.duplicate() if paint_ is Array and paint_.size() == 2 and paint_.all(func(c: Variant) -> bool: return c is String and (PAINTS.has(c) or OWN.has(c))) else CAME_WITH[1].duplicate(),
 		"terraces": FIRST.keys().filter(func(id: String) -> bool: return id == FIXED or land is Array and id in land),
 		"in": Lodgers.WHO.filter(func(who: String) -> bool: return lives is Array and who in lives)}
 
