@@ -135,7 +135,7 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
-	if Story.on and chapter.has("view"):
+	if Story.on and chapter.get("view") is Dictionary:
 		_tell_and_show(id, node, chapter)
 		return
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:

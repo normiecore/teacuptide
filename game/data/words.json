@@ -398,8 +398,11 @@
  },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
-  "frame": "Drag to turn, pinch to come closer or go further back.",
+  "frame": "Drag to turn, pinch to zoom.\nTouch an animal to see what it is.",
+  "auto": "Auto", "page": "Read more",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
+  "lapse": "A whole day in eight seconds. The white button starts it.", "lapse_kept": "The day is in Pictures, and stays on this phone until you delete it.", "lapse_not": "It can't stand here. Try your garden or a beach, with nobody visiting and your crab standing still.",
+  "on_list": "{who}, for Mr Dace's list. {have} of {need}.", "list_done": "That's four. Tell Mr Dace, on Long Sand.",
   "no_room": "This phone has no room left for the picture.",
   "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",
   "change": "Change it",
@@ -434,7 +437,7 @@
   "shore": ["Wish you were here", "Out for a walk", "{crab} is waiting for me", "Look what the tide left", "All quiet here"],
   "crab": ["Look who I found", "Hello from a small crab", "Not for eating", "It came out to say hello"],
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
-  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
+  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg."},
   "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
@@ -1074,6 +1077,8 @@
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it? It stays that way.", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
  "handed": {
+  "tripod": "Mr Dace's tripod. In the camera, it's in the list with the lenses.",
+  "lens": "Mr Dace's {thing}. In the camera, touch the lens's name to change it.",
   "thing": "{thing}. It's in your satchel, to put out at home.",
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",

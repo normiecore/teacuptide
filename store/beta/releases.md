@@ -12,8 +12,13 @@ page is not about it.
 
 ## Next build
 
+Please try
+- The camera: switch Auto off, try the slider, and take a few pictures. Is it clear what each button does?
+
 New
 - You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
+- The camera has real lengths, aperture and shutter speed on one slider. Touch an animal in the frame to read about it.
+- Somebody on Long Sand knows about lenses.
 
 Changed
 - You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.

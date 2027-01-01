@@ -1,0 +1,27 @@
+shader_type canvas_item;
+// The past, over a whole scene that moves: cobalt on glazed white, like the painting on a teacup. Only red keeps its colour, so
+// that the girl with the scarf is known at any age. Like china.gdshader, which paints one still picture, but made to hold
+// still while things move in it: the brush never shifts what is seen.
+uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform float much = 1.0;
+uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
+
+float dark(vec2 at) {
+	return 1.0 - dot(textureLod(screen, at, 0.0).rgb, vec3(0.30, 0.59, 0.11));
+}
+
+void fragment() {
+	vec2 wide = vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0);
+	vec4 rough = texture(brush, SCREEN_UV * wide * 1.7);
+	vec2 px = vec2(0.0011) / wide;
+	float a = dark(SCREEN_UV + px), b = dark(SCREEN_UV - px), c = dark(SCREEN_UV + vec2(px.x, -px.y)), d = dark(SCREEN_UV + vec2(-px.x, px.y));
+	float l = (a + b + c + d) * 0.25;
+	float line = smoothstep(0.07, 0.30, abs(a - b) + abs(c - d));
+	float wash = smoothstep(0.22, 0.46, l) * 0.26 + smoothstep(0.46, 0.66, l) * 0.34 + smoothstep(0.68, 0.90, l) * 0.40;
+	float paint = clamp(wash * (0.88 + 0.24 * rough.b) + line * 0.45, 0.0, 1.0);
+	vec3 white = vec3(0.965, 0.955, 0.925) - 0.030 * rough.a;
+	vec3 blue = mix(white, mix(vec3(0.50, 0.64, 0.87), vec3(0.07, 0.15, 0.42), paint), smoothstep(0.0, 0.50, paint));
+	vec3 own = textureLod(screen, SCREEN_UV, 0.0).rgb;
+	float red = smoothstep(0.30, 0.45, own.r - max(own.g, own.b)) * smoothstep(0.16, 0.08, (own.g - own.b) / max(own.r, 0.01));  // Not orange, and not earth.
+	COLOR = vec4(mix(own, mix(blue, own, red), much), 1.0);
+}
