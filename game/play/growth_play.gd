@@ -122,13 +122,17 @@ func _settle(dt: float) -> void:
 		_sinks = -1.0
 		game.crab.settling = 0.7
 		return
-	game.crab.sit = float(_sinks < DOWN + STAYS)
 	if _sinks > DOWN + STAYS and _runs <= 0.0:
 		_runs = RUNS
 	if _sinks > DOWN + STAYS + 2.4:
 		_sinks = -1.0
 		game.crab.settling = 0.7
 		_say_why()
+
+
+## While it lies low. Whoever poses the crab at home asks.
+func is_low() -> bool:
+	return _sinks >= 0.0 and _sinks < DOWN + STAYS
 
 
 func _bud() -> void:
@@ -176,7 +180,7 @@ func _drops() -> Node3D:
 		var b := Home._bounds(id)
 		for i in 14:
 			var a := i * TAU / 14.0
-			var drop: MeshInstance3D = game.look.put(mesh, out, Vector3.ZERO, false)
+			var drop: MeshInstance3D = game.look.put_mesh(mesh, out, Vector3.ZERO, false)
 			var c := b.get_center()
 			drop.set_meta("from", Vector3(c.x + cos(a) * b.size.x * 0.46, game.home.height_of(id) - 0.5, c.y + sin(a) * b.size.y * 0.46))
 	return out

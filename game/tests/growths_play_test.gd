@@ -1,0 +1,159 @@
+extends "res://tests/home_base.gd"
+## The giant crab's growths by touch (play/growth_play.gd), one after the other, as somebody at home would have them.
+##   scripts/test.py growths_play          With pictures, and a display: see tests/home_base.gd.
+
+const CREW := ["olive", "nell", "gardener"]
+
+
+func play() -> void:
+	Story.switch(true)
+	Story.ensure(sim)
+	sim.mark_seen("met_crab")
+	main.nipper.body.visible = true
+	sim.state.story.ended.clear()
+	sim.state.home.terraces = ["terrace_1"]
+	sim.state.ledge = Ledge.fresh(0)
+	for who: String in CREW:
+		sim.state.people.get_or_add(who, {}).merge({"talks": 1}, true)
+	main._build_home()
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	await crust()
+	await first_side()
+	await lifted()
+	await cut_short()
+	await held_back()
+	await top()
+	Story.switch(false)
+
+
+func over(upto: int) -> void:
+	for n in upto + 1:
+		sim.state.story.began[str(n)] = main.clock.now()
+		sim.state.story.ended[str(n)] = main.clock.now()
+
+
+func ray_at(id: String) -> void:
+	var middle: Vector3 = main.ledge.middle(id)
+	var from: Vector3 = middle + Vector3(3, 14, 3)
+	check(main._touch_crust(from, (middle - from).normalized()), "a touch meets %s" % id)
+
+
+func crust() -> void:
+	await wait(12.0)
+	check(not sim.seen(Growths.TOLD + "0"), "nothing is said before the first hour is over")
+	ray_at("terrace_2")
+	check(main.nipper.text() != "" if main.nipper.has_method("text") else true, "a touch says why it holds")
+	check(sim.state.home.terraces.size() == 1, "and it holds")
+	over(0)
+	await until(func() -> bool: return sim.seen(Growths.TOLD + "0"), "then somebody says that it is loose", 60.0)
+	await picture("crust_loose")
+	ray_at("terrace_2")
+	await until(func() -> bool: return sim.state.home.terraces.size() == 3, "one touch takes both off", 60.0)
+	await until(func() -> bool: return main.home.ground._comes.is_empty(), "and the ground comes up")
+	check(not main.home._crusts.has("terrace_2") and not main.home._crusts.has("terrace_3"), "no crust is left")
+	await picture("crust_off")
+
+
+func buds(n: int) -> void:
+	over(n)
+	await until(func() -> bool: return main.crab.sit > 0.5, "growth %d: the crab settles" % n, 90.0)
+	check(not Ledge.is_budding(sim.state), "and nothing has budded before it is down")
+	await wait(2.0)
+	await picture("down_%d" % n)
+	await until(func() -> bool: return Ledge.is_budding(sim.state), "then shell buds", 30.0)
+	await until(func() -> bool: return main.crab.sit < 0.1, "and it gets up again", 30.0)
+	await picture("up_%d" % n)
+	await until(func() -> bool: return main.growth._sinks < 0.0, "and is done", 30.0)
+
+
+func first_side() -> void:
+	await buds(1)
+	var id: String = Grown.FIRST
+	main.walker.enter(Vector2i(2, -8), main.home.tile_middle, main.open_at_home)
+	await wait(0.5)
+	ray_at(id)
+	check(main.arrange._away.get("kind") == "here", "a side can be chosen")
+	main.arrange._bring_out()
+	check(Ledge.at(sim.state) == id, "it begins to grow: %s" % [sim.state.ledge])
+	sim.state.ledge.since_utc = main.clock.now() - 100.0
+	await wait(1.0)
+	await picture("bare")
+	ray_at(id)
+	check(main.arrange._away.get("kind") == "rake", "bare, it is there to be raked over: %s" % [main.arrange._away])
+	check(not main.hud.toast_text().contains("{"), "in whole words: %s" % main.hud.toast_text())
+	var wood: int = sim.state.bag.materials.driftwood
+	main.arrange._bring_out()
+	await until(func() -> bool: return id in sim.state.home.terraces, "and then it is garden", 60.0)
+	check(int(sim.state.bag.materials.driftwood) == wood, "for nothing")
+	await until(func() -> bool: return sim.seen("took_to_" + id) or main.growth._looked == id, "those who live here go and look", 90.0)
+
+
+func lifted() -> void:
+	await buds(2)
+	check(main.growth.is_lifted(), "friends come for the second")
+	var id: String = Ledge.sides(sim)[0]
+	ray_at(id)
+	main.arrange._bring_out()
+	check(main.growth.side == id and Ledge.is_budding(sim.state), "nothing grows before they are there")
+	check(main.growth._who.size() == CREW.size(), "three are coming: %d" % main.growth._who.size())
+	await until(func() -> bool: return main.growth._phase == "lift", "they come up and take hold", 120.0)
+	check(main.growth._who.all(func(one: GrowthPlay.Helper) -> bool: return one.is_there), "all of them got there")
+	check(main.person.action == "haul", "and so does the player: '%s'" % main.person.action)
+	var spots := {}
+	for one: GrowthPlay.Helper in main.growth._who:
+		spots[one.at] = true
+		check(one.person.action == "haul" and one.at != main.walker.tile, "%s pulls, in a place of their own" % one.id)
+	check(spots.size() == CREW.size(), "nobody stands inside another")
+	await wait(4.0)
+	await picture("lift")
+	sim.state.ledge.since_utc -= Ledge.GROWS  # Its clock doesn't go faster with the test.
+	await until(func() -> bool: return main.growth._phase == "rake", "up it comes", 60.0)
+	await picture("lift_raked")
+	await until(func() -> bool: return id in sim.state.home.terraces, "and is raked over", 30.0)
+	check(main.person.action == "", "the player has their hands back")
+	await until(func() -> bool: return main.growth._who.is_empty(), "the others go home", 120.0)
+
+
+func cut_short() -> void:
+	await buds(3)
+	var id: String = Ledge.sides(sim)[0]
+	main.growth.lift(id)
+	await wait(3.0)
+	main.growth._finish()
+	check(Ledge.at(sim.state) == id and main.growth._who.is_empty() and main.growth.side == "", "called away, they leave it growing all the same")
+	Ledge.give(sim, main.clock.now())
+	await wait(1.0)
+	check(id in sim.state.home.terraces, "and it can be raked over later")
+	main.person.action = ""
+
+
+func held_back() -> void:
+	main.growth.hold()
+	over(5)
+	await wait(12.0)
+	check(not Ledge.is_budding(sim.state) and main.crab.sit < 0.1, "nothing begins while a scene has it")
+	check(main.growth.begin(), "the scene begins it")
+	await until(func() -> bool: return Ledge.is_budding(sim.state), "and it comes", 30.0)
+	main.growth.hold(false)
+	await until(func() -> bool: return main.growth._sinks < 0.0, "and is done", 30.0)
+
+
+func top() -> void:
+	sim.state.story.ended.erase("5")
+	sim.state.ledge = Ledge.fresh(0)
+	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
+	Moving.look_out(sim)
+	check(Moving.move(sim, main.clock.now()), "into the other shell")
+	main._build_home()
+	main.home.refresh()
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	await wait(1.0)
+	check(main.home._crusts.has(Growths.SUMMIT), "its top lies under crust: %s" % [main.home._crusts.keys()])
+	await picture("top_waits")
+	over(5)
+	await until(func() -> bool: return sim.seen(Growths.TOLD + "5"), "the last part is over, and it cracks", 60.0)
+	ray_at(Growths.SUMMIT)
+	await until(func() -> bool: return Growths.SUMMIT in sim.state.home.terraces, "one touch has it off", 90.0)
+	await until(func() -> bool: return main.home.ground._comes.is_empty(), "and it comes up")
+	check(not main.home._crusts.has(Growths.SUMMIT), "no crust is left")
+	await picture("top_off")

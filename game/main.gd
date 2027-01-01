@@ -917,7 +917,7 @@ func _move_crab(dt: float) -> void:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
 		crab.drowsy = asleep and mode in [Mode.HOME, Mode.LOOKING] and travel.untouched > 12.0  # A touch wakes it.
 		if mode in [Mode.HOME, Mode.LOOKING] and ashore.near <= 0.0:
-			crab.sit = 0.35 if crab.drowsy else 0.0
+			crab.sit = 1.0 if growth.is_low() else 0.35 if crab.drowsy else 0.0
 		travel.pose(dt)
 		if mode in [Mode.SHORE, Mode.MOVING]:
 			crab.lean = 0.0
