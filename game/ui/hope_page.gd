@@ -445,6 +445,8 @@ func _add(task: Dictionary) -> void:
 
 ## The id of the puzzle a task is at just now, or "".
 func _puzzle(task: Dictionary) -> String:
+	if task.get("question", false):  # What the story is about now keeps its own words, with its steps under it.
+		return ""
 	var idea: String = task.idea.id if task.has("idea") else Tasks.next_step(task).get("idea", "")
 	return idea if not task.done and Quests.is_one(play.game.words, idea) else ""
 

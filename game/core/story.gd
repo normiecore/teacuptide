@@ -181,7 +181,7 @@ static func task(sim: Sim) -> Dictionary:
 		if done or Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
 	return {"id": "story_%d" % part(sim), "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": 0.0,
-		"pin": "", "done": false, "who": it.get("who", "")}
+		"pin": "", "done": false, "question": true, "who": it.get("who", "")}
 
 
 ## Nobody is told the name of a place they haven't been to.
