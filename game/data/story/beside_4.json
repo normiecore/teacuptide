@@ -25,6 +25,7 @@
     "agnes:eggs": {"after": [{"evening": true}, {"heard": "sid:stops"}, {"job": "agnes_sticks"}]},
     "agnes:night": {"after": [{"evening": true}, {"job": "agnes_ring"}], "view": {"scene": "far_enough", "from": 0, "to": 4}},
     "agnes:after": {"nights": 0},
+    "ls_chair": {"after": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}, {"not": [{"seen": "deck_up"}]}, {"not": [{"heard": "doris:wants"}]}]},
     "f_boots": {"after": [{"job": "maud_cutting"}]}
   },
   "people": {
