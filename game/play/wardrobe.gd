@@ -30,12 +30,18 @@ func _init(main: Node) -> void:
 	game = main
 
 
-## Puts on the person whatever the rules say they wear.
-func refresh() -> void:
+## Whatever the rules say they wear, as PersonModel.dress takes it.
+func worn_now() -> Dictionary:
 	var worn := {}
 	for slot: String in Wardrobe.worn(game.sim):
 		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
 	worn.merge(Carry.worn(game.sim))
+	return worn
+
+
+## Puts that on the person.
+func refresh() -> void:
+	var worn := worn_now()
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
