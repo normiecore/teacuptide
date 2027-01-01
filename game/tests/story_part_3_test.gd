@@ -13,6 +13,9 @@ func _init() -> void:
 	Story.switch(true)
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
+	process_frame.connect(func() -> void:  # What leads into a scene goes on after it. The scenes themselves have a test of their own.
+		if main and main.scene_view.is_on():
+			main.scene_view.skip())
 
 
 func picture(what: String) -> void:
@@ -394,14 +397,25 @@ func case_on_the_crab() -> void:
 	if main.mode != main.Mode.HOME:
 		return
 	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return not "seat" in main.content.objects[i.id].get("tags", []))
-	await until(func() -> bool: return sim.seen("story:slope"), "the crab has a slope", 20.0)
+	sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3", "terrace_4", "terrace_5"]  # The sides that came with the parts before this one.
+	await until(func() -> bool: return Ledge.is_budding(sim.state) or Ledge.bud(sim, main.clock.now()), "a third side is due", 20.0)
+	check(Growths.of_side(sim) == Growths.SLOPE and not sim.seen("story:slope"), "and it is the one that slopes")
+	main.ledge._choose(Ledge.sides(sim)[0])
+	check(sim.seen("story:slope"), "it is seen to come as soon as it is picked")
+	check(WalterOut.slope_seat(sim).is_empty() and not WalterOut.has_slope(sim), "nothing can stand on it before it is raked over")
+	Ledge.give(sim, main.clock.now())
+	check(WalterOut.has_slope(sim), "then it is garden")
+	var slope := Content.rect_of(Growths.ground_of(sim, Growths.SLOPE))
 	main.whereabouts.begin()
 	await wait(4.0)
 	await _talk("walter")
 	check(StoryJobs.is_done(sim, "slope_look"), "Walter has come to see it")
 	check("The crab has been lying on one side" in _steps(), "in the list: %s" % [_steps()])
 	sim.state.bag.stored_items.append({"id": "bench", "from_place": "long_sand", "skin": null})
-	sim.place_stored("bench", main.free_tile_near(Vector2i(2, 3)), 0, main.clock.now())
+	for x in slope.size.x:
+		for y in slope.size.y:
+			if WalterOut.slope_seat(sim).is_empty():
+				sim.place_stored("bench", slope.position + Vector2i(x, y), 0, main.clock.now())
 	await until(func() -> bool: return sim.seen("story:seat_tips"), "a bench is put down on it", 10.0)
 	sim.state.bag.materials.stone = 1
 	await _talk("walter", "Put a stone under it")
