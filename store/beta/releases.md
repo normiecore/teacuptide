@@ -25,6 +25,7 @@ Fixed
 - A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
 - If something can't go where you let go of it, the game says so.
 - A burrow with its back to a higher garden now grows out of the bank.
+- Going ashore and coming home stop the picture for a shorter moment, and there are fewer small hitches while you play.
 
 ## 20261230.521
 
