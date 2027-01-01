@@ -164,6 +164,10 @@ var PAGES := {
 	"more": func() -> void: main.open_settings(true),
 	"testing": func() -> void: main.open_testing(),
 	"runs": func() -> void: main._on_settings("runs"),
+	"tell_us": func() -> void: _tell_us(),
+	"tell_us_picture": func() -> void:
+		_tell_us()
+		main.tell_us._show_large(),
 	"credits": func() -> void: main._on_settings("credits"),
 	"privacy": func() -> void: main._on_settings("privacy"),
 	"moving": func() -> void: main._on_settings("moving"),
@@ -384,6 +388,15 @@ var PAGES := {
 }
 var _is_home := false
 var _to := ""  ## The folder a picture goes in, under the first argument.
+
+
+## Headless there is nothing drawn to take a picture of.
+func _tell_us() -> void:
+	main.hud.close()
+	main.tell_us.look()
+	if main.tell_us.picture == null:
+		main.tell_us.picture = Image.load_from_file("res://../web/poster.jpg")
+	main._on_settings("tell_us")
 
 
 ## The shelves with some of everything on them, in place of the workbench.

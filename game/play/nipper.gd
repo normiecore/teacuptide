@@ -578,6 +578,7 @@ func choose(key: String) -> void:
 			return
 		_take_up(at)
 	if idea.id == "sky":  # That is where the four of them are.
+		game.tell_us.look()
 		game.open_settings()
 		return
 	game.arrivals.know(idea)

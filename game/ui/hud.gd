@@ -1107,6 +1107,8 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		if options.get("play_with", false):
 			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
 		fold.add_wide("home", options.homes, act.bind("homes"))
+		if options.testing:
+			fold.add_foot("tell", options.tell_us, act.bind("tell_us"))
 	_open([], close, fold)
 
 
