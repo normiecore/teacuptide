@@ -37,6 +37,8 @@ func step(dt: float) -> void:
 	visible = modulate.a > 0.0
 	if visible:
 		_lay()
+	if _turns:  # Words that come while it is there stand over it, not under.
+		game.hud.over_button = maxf(0.0, get_viewport_rect().size.y - game.hud._safe.y - 114.0 - position.y + 8.0) * modulate.a if visible else 0.0
 
 
 ## "skip_walk", "where_button", "turn_back" or "".

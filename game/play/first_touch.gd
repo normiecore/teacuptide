@@ -89,11 +89,14 @@ func ask_name(then: Callable, asks := "") -> void:
 	if game.sim.state.crab.name != "":  # Whoever only looked can keep the one it has.
 		names.erase(game.sim.state.crab.name)
 		names.push_front(game.sim.state.crab.name)
+	var keep := func() -> void:  # What waits for a name goes on with the old one too, or the first morning stood still here.
+		game.hud.close()
+		then.call()
 	game.hud.open_naming(names.slice(0, 6), func(chosen: String) -> void:
 		game.sim.state.crab.name = chosen
 		game.sim.dirty = true
 		game.hud.close()
-		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], game.hud.close if game.sim.state.crab.name != "" else Callable(), game.sim.state.crab.name)
+		then.call(), ["Nipper", asks] if asks != "" else ["", "What will you call it?"], keep if game.sim.state.crab.name != "" else Callable(), game.sim.state.crab.name)
 
 
 ## What the player is called: whatever they type, or one of a few names. Nothing has to be chosen. `then` takes the name if it
