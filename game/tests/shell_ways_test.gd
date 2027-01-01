@@ -2,6 +2,7 @@ extends "res://tests/slope_test.gd"
 ## The ladders, baskets and ziplines that come with a shell, each used once and by touch.
 ##   NTH=6 scripts/test.py shell_ways
 ## Also run with: NTH=3
+## Also run with: NTH=4
 ## Give it a folder after `--`, and a real display, for pictures.
 
 
