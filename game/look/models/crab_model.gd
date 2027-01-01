@@ -157,7 +157,7 @@ func build(look: Look) -> void:
 
 ## Its shell as far as it has grown (Grown.amount()), asked on every frame. Between two sizes it is put together out of both,
 ## beside the game, a little further each time: the points are the same ones, moved.
-## `paint` is what colours its bands are, and 3 is the larger shell it moves into (core/shell.gd): the rest of that is under the terraces.
+## `paint` is what colours its bands are, and from 3 on it is a shell it moves into, the second and then those in data/shells.json.
 func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
 	if not _growing.is_empty():
 		if not WorkerThreadPool.is_task_completed(_growing.task):
@@ -169,7 +169,7 @@ func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
 	if amount == grown and paint == _paint or _shell == null:
 		return
 	if amount == floorf(amount):
-		var made := ShellLook.painted("crab_shell" if amount == 0.0 else "shell_two_body" if amount == 3.0 else "crab_shell_%d" % int(amount), paint)
+		var made := ShellLook.painted("crab_shell" if amount == 0.0 else Shell.body(int(amount) - 1) if amount >= 3.0 else "crab_shell_%d" % int(amount), paint)
 		_wear(made, Look.shade_mesh(made), amount, paint)
 		_sizes = {}
 		return

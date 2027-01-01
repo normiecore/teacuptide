@@ -939,7 +939,7 @@ func _move_crab(dt: float) -> void:
 
 ## The shell is as large as the garden on it, at home and at a friend's.
 func fit_shell(whose: Sim, garden: Home, now: float) -> void:
-	crab.grow(3.0 if Shell.is_second(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state))
+	crab.grow(Shell.nth(whose.state) + 1.0 if Shell.has_moved(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state))
 	view.grown = ceili(crab.grown)
 	garden.show_ledge(now)
 

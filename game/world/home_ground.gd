@@ -27,7 +27,7 @@ func _init(of: Home) -> void:
 
 ## How high a terrace is drawn, before it is put where it lies. The larger shell raises and lowers them.
 func _drawn_at(id: String) -> float:
-	return (Shell.SECOND if Shell.is_second(home.sim.state) else Shell.FIRST).get(id, Shell.ELSEWHERE)
+	return Shell.heights(home.sim.state).get(id, Shell.ELSEWHERE)
 
 
 func _lies(id: String) -> Vector3:
@@ -74,7 +74,7 @@ func _show_fringe(id: String) -> void:
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_one(home.sim.state) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_whole(home.sim.state) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -169,7 +169,7 @@ func _high_at(id: String, x: float, z: float) -> float:
 
 ## The lawn as a net of small squares, pulled in to the same outline as level ground has, and the earth under its edge.
 func _draw_slope(id: String) -> ArrayMesh:
-	if Slope.is_one(home.sim.state):
+	if Slope.is_whole(home.sim.state):
 		return _draw_part(id)
 	var b := Home._bounds(id)
 	var c := b.get_center()
@@ -188,7 +188,7 @@ func _draw_slope(id: String) -> ArrayMesh:
 		return Vector3(c.x + p.x, top + _high_at(id, c.x + p.x, c.y + p.y), c.y + p.y),
 		func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(HomeKit.grass_at(p), 0.015))
 	m.stuff = "soil"
-	var deep := Home.SOIL_DEEP if not Shell.is_second(home.sim.state) else SOIL
+	var deep := Home.SOIL_DEEP if not Shell.has_moved(home.sim.state) else SOIL
 	m.surf(64, 6, func(u: float, v: float) -> Vector3:
 		var e := Home._edge(u * TAU, id)
 		var pull := 1.0 + 0.03 * sin(v * PI) - 0.30 * v * v
@@ -217,6 +217,7 @@ func _on_slope(id: String, mesh: Mesh) -> Mesh:
 
 const SOFT := 0.6  ## How round the outline is: corners are rounded off, and filled where two gardens meet.
 const OUT := 0.242  ## Where it runs, as the share of ground round a point. About as far out as on level ground.
+const EARTH := 1.0  ## Metres of earth under a ledge on a shell whose gardens lie sunk in it. Its rim hides the rest.
 const BEND := 7  ## Pieces from the lawn over the edge and down.
 
 
@@ -239,8 +240,10 @@ static func _ground_round(rects: Array, p: Vector2) -> float:
 
 ## The places where a garden ends with no other beside it, as runs of {from: on its border, to: on the outline, n: outwards}.
 func _open_sides(id: String) -> Array:
-	var rects: Array = home.sim.state.home.terraces.map(func(t: String) -> Rect2i: return Content.rect_of(t))
-	rects.append_array(Slope.grown_over(home.sim).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+	var one := Slope.is_one(home.sim.state)
+	var on := func(t: String) -> bool: return one or _drawn_at(t) >= _drawn_at(id) - 0.01  # Over a lower one it ends in a ledge. Under a higher one it goes on.
+	var rects: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
+	rects.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Content.land_level(t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
 	var runs := []
 	for r: Rect2i in _parts_of(id):
 		runs.append_array(_sides_of(rects, r))
@@ -331,7 +334,7 @@ func _upright(id: String, p: Vector2) -> Vector3:
 
 
 func _draw_side(m: MeshKit, id: String, run: Array) -> void:
-	var deep := Home.SOIL_DEEP
+	var deep := Home.SOIL_DEEP if not Shell.is_newer(home.sim.state) else EARTH
 	var hangs := func(p: Vector2) -> float: return 0.24 + 0.05 * sin(p.x * 3.1 + p.y * 2.7) + 0.04 * sin(p.x * 7.3 - p.y * 6.1)
 	m.stuff = "grass"
 	m.ground = -100.0
@@ -361,7 +364,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 		var s: Dictionary = run[roundi(u * (run.size() - 1))]
 		var over: float = Slope.at(home.sim, id, s.to)
 		var out := _place(id, s.to + s.n * (0.04 - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
-		out.y -= (deep + over - 0.2 * sin(s.to.x * 2.0 + s.to.y * 2.3)) * v
+		out.y -= (deep + (over if deep > EARTH else 0.0) - 0.2 * sin(s.to.x * 2.0 + s.to.y * 2.3)) * v
 		return out,
 		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), false, false)
 

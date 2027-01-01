@@ -15,7 +15,7 @@ static func of(sim: Sim) -> Dictionary:
 
 ## Whoever has moved in, whether or not they are at home now.
 static func all(sim: Sim) -> Array:
-	return Shell.old(sim.state)["in"] if Shell.is_second(sim.state) else []
+	return Shell.old(sim.state)["in"] if Shell.has_moved(sim.state) else []
 
 
 ## Whoever is there to be talked to.
@@ -26,7 +26,7 @@ static func at_home(sim: Sim) -> Array:
 ## Called when the crab rests at Long Sand. Who has moved in since the last time, or "".
 static func look_out(sim: Sim) -> String:
 	var stay := Calm.stay(sim)
-	if not Shell.is_second(sim.state) or sim.state.crab.place != PLACE or of(sim).get("stay") == stay:
+	if not Shell.has_moved(sim.state) or sim.state.crab.place != PLACE or of(sim).get("stay") == stay:
 		return ""
 	var first := not of(sim).has("stay")
 	of(sim).stay = stay

@@ -22,7 +22,7 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 
 ## Whether the shell may turn up: enough of everybody's story has been heard, and it has turned in enough places.
 static func is_time(sim: Sim) -> bool:
-	if not data.open or Shell.is_second(sim.state):
+	if not data.open or Shell.has_moved(sim.state):
 		return false
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
@@ -39,7 +39,7 @@ static func look_out(sim: Sim) -> bool:
 
 ## Whether the empty shell lies off the beach.
 static func is_there(sim: Sim) -> bool:
-	return sim.seen(FOUND) and not Shell.is_second(sim.state)
+	return sim.seen(FOUND) and not Shell.has_moved(sim.state)
 
 
 ## A copy of the rules with everything on the new shell, to look at. Nothing done to it comes back to the home.

@@ -15,6 +15,7 @@ extends RefCounted
 const KINDS := {"lean": 0.25, "hill": 0.25, "steep": 0.45, "steep_hill": 0.45}  ## Metres up for each square along.
 const ALL := "all"
 const ONE := "one"
+const ROLL := "roll"  ## With the number of a shell in data/shells.json: gardens with ledges between them that all follow one shape, so a ledge is as high at one end as at the other.
 const GENTLY := 0.25  ## Metres up for each square along, at most, on one hillside. About fourteen degrees.
 const LEVEL := Vector2(0.0, 6.0)  ## From left to right, what lies level in the middle of it. It goes down to both sides.
 const FOOT := 2.0  ## And from front to back, where it begins to go up. Then the shell lies under it everywhere.
@@ -26,12 +27,16 @@ static var _known := {}  ## Sim to {stood, count, newest, flat: tile to height}.
 
 static func any(state: Dictionary) -> bool:
 	var it: Variant = state.get("shell")
+	if Shell.is_newer(state):
+		return true
 	return it is Dictionary and it.get("slopes") is Dictionary and not it.slopes.is_empty()
 
 
 static func kind(state: Dictionary, level: String) -> String:
 	if not any(state):
 		return ""
+	if Shell.is_newer(state):
+		return ROLL + str(Shell.nth(state)) if Shell.heights(state).has(level) else ""
 	if state.shell.slopes.get(ALL) == ONE:
 		return ONE if Shell.FIRST.has(level) and not Shell.is_second(state) else ""
 	return state.shell.slopes.get(level, "")
@@ -39,6 +44,28 @@ static func kind(state: Dictionary, level: String) -> String:
 
 static func is_one(state: Dictionary) -> bool:
 	return kind(state, Shell.FIXED) == ONE
+
+
+## Whether what is laid beside a garden is ground like the rest, inside one outline.
+static func is_whole(state: Dictionary) -> bool:
+	return is_one(state) or Shell.is_newer(state)
+
+
+## The shape all gardens of a shell share, in metres over how high each lies. It is 0 at the front, where the ladder is.
+static func roll(n: int, p: Vector2) -> float:
+	var it: Dictionary = Shell.NEWER[n].roll
+	var d := maxf(absf(p.x - _bend(it.middle, p.y)) - it.level, 0.0)
+	return _bend(it.along, p.y) - it.down * (sqrt(d * d + 1.0) - 1.0)
+
+
+## Through all of these points, level at each. They are told from the front to the back.
+static func _bend(knots: Array, y: float) -> float:
+	if y >= knots[0][0]:
+		return knots[0][1]
+	for i in range(1, knots.size()):
+		if y >= knots[i][0]:
+			return lerpf(knots[i][1], knots[i - 1][1], smoothstep(knots[i][0], knots[i - 1][0], y))
+	return knots[-1][1]
 
 
 ## One hillside, in metres above the sea: level at the front, where the ladder is, then up to the back and down to both sides.
@@ -71,6 +98,8 @@ static func tidy(it: Variant) -> Dictionary:
 static func bare(what: String, level: String, p: Vector2) -> float:
 	if what == ONE:
 		return hillside(p) - Shell.FIRST[level]
+	if what.begins_with(ROLL):
+		return roll(what.trim_prefix(ROLL).to_int(), p)
 	var r := Content.rect_of(level)
 	var by: float = KINDS[what]
 	p = p.clamp(Vector2(r.position), Vector2(r.end))  # Past its edge it goes on level, so what is held out there is not lost.
@@ -135,11 +164,11 @@ static func has(sim: Sim, tile: Vector2i) -> bool:
 ## Squares of lawn on boards whose grass has grown in. On one hillside they are drawn with the garden they lie beside.
 static func grown_over(sim: Sim) -> Array:
 	var map := Land.map(sim)
-	return map.keys().filter(func(t: Vector2i) -> bool: return is_ground(sim, map[t])) if is_one(sim.state) else []
+	return map.keys().filter(func(t: Vector2i) -> bool: return is_ground(sim, map[t])) if is_whole(sim.state) else []
 
 
 static func is_ground(sim: Sim, square: Dictionary) -> bool:
-	return square.id == Land.LAWN and is_one(sim.state) and not Land.is_thin(square, sim.state.last_seen_utc)
+	return square.id == Land.LAWN and is_whole(sim.state) and not Land.is_thin(square, sim.state.last_seen_utc)
 
 
 static func _level(sim: Sim, tile: Vector2i) -> String:
@@ -156,14 +185,14 @@ static func look(sim: Sim, level: String) -> String:
 	var near := Content.rect_of(level).grow(4)  # With what can be laid beside it.
 	var here := flat.keys().filter(func(t: Vector2i) -> bool: return near.has_point(t) if what == ONE else _level(sim, t) == level)
 	here.sort()
-	return what + (str(sim.state.home.terraces, grown_over(sim)) if what == ONE else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
+	return what + (str(sim.state.home.terraces, grown_over(sim)) if what == ONE or what.begins_with(ROLL) else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
 
 
 ## Forgets where things stand if any has moved. Home asks once a second.
 static func look_again(sim: Sim) -> void:
 	if not any(sim.state):
 		return
-	var all := [sim.state.shell.slopes]
+	var all := [Shell.nth(sim.state), sim.state.shell.get("slopes")]
 	for thing: Dictionary in sim.state.home.items:
 		all.append([thing.uid, thing.id, thing.tile, thing.turn])
 	var now := hash(all)

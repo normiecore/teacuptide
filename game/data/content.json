@@ -28,7 +28,10 @@
    {"id": "terrace_7", "tiles": 24, "opens": null, "where": "down along the right side", "phase": "first"},
    {"id": "terrace_8", "tiles": 20, "opens": null, "where": "down along the left side", "phase": "first"},
    {"id": "terrace_9", "tiles": 16, "opens": null, "where": "at the very top", "phase": "first"},
-   {"id": "terrace_10", "tiles": 16, "opens": null, "where": "in the far left corner", "phase": "first"}
+   {"id": "terrace_10", "tiles": 16, "opens": null, "where": "in the far left corner", "phase": "first"},
+   {"id": "horn_1", "tiles": 44, "opens": null, "where": "on the second hill", "phase": "first"},
+   {"id": "horn_2", "tiles": 48, "opens": null, "where": "on the third hill", "phase": "first"},
+   {"id": "horn_3", "tiles": 20, "opens": null, "where": "on the last hill", "phase": "first"}
   ],
   "ledges": [
    {"after": [{"been": ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 3}], "wants": {"driftwood": 8, "stone": 7}},

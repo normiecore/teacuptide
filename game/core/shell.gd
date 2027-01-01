@@ -5,12 +5,14 @@ extends RefCounted
 ## player raises and lowers the ground, piece by piece.
 ##
 ## Everything that asks how high something at home is asks here, by the home it is in: two can be drawn at once.
-## Kept in state.shell as {"nth": 1 or 2, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
+## From the third on they are in data/shells.json: each has ground of its own, and none of it is raised or lowered by hand.
+## Kept in state.shell as {"nth": which shell, from 1, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
 ## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
 ## what the first one looked like when it was left (core/moving.gd).
 
 const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
 const SECOND := {"terrace_1": 9.7, "terrace_2": 10.9, "terrace_3": 12.6, "terrace_4": 16.6, "terrace_5": 13.4, "terrace_6": 13.9, "terrace_7": 10.5, "terrace_8": 10.3, "terrace_9": 17.4, "terrace_10": 15.2}
+static var NEWER: Dictionary = _read()  ## Number to what data/shells.json says.
 const ELSEWHERE := 9.7  ## A floor inside a house.
 const STOREY := 2.3  ## From a floor to the one above.
 const STEP := 0.6  ## Metres that a piece of ground goes up or down at a time,
@@ -25,6 +27,15 @@ const PAINTS := {"russet": "b4513f", "sea": "4f8d8c", "deep": "245f86", "coral":
 const CAME_WITH := {1: ["russet", "sea"], 2: ["sea", "deep"]}
 
 
+static func _read() -> Dictionary:
+	var out := {}
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shells.json"))
+	for key: String in all:
+		if key.is_valid_int():
+			out[key.to_int()] = all[key]
+	return out
+
+
 static func ensure(sim: Sim) -> void:
 	if not sim.state.get("shell") is Dictionary:
 		sim.state.shell = fresh()
@@ -36,10 +47,36 @@ static func fresh() -> Dictionary:
 
 static func nth(state: Dictionary) -> int:
 	var it: Variant = state.get("shell")
-	return 2 if it is Dictionary and it.get("nth", 1) == 2 else 1
+	var n: int = int(it.get("nth", 1)) if it is Dictionary else 1
+	return n if n == 2 or NEWER.has(n) else 1
 
 
-## Whether it has moved into the larger one.
+## Whether it has left the shell it was found with.
+static func has_moved(state: Dictionary) -> bool:
+	return nth(state) > 1
+
+
+## Whether it is on one of those in data/shells.json.
+static func is_newer(state: Dictionary) -> bool:
+	return NEWER.has(nth(state))
+
+
+## How high each garden of its shell lies, before any is raised.
+static func heights(state: Dictionary) -> Dictionary:
+	var n := nth(state)
+	return NEWER[n].high if NEWER.has(n) else SECOND if n == 2 else FIRST
+
+
+## The model it carries, where that is not one of the first shell's (CrabModel.grow).
+static func body(n: int) -> String:
+	return NEWER[n].body if NEWER.has(n) else "shell_two_body"
+
+
+static func came_with(n: int) -> Array:
+	return NEWER[n].paint if NEWER.has(n) else CAME_WITH[n]
+
+
+## Whether it has moved into the larger one that can be raised and lowered.
 static func is_second(state: Dictionary) -> bool:
 	return nth(state) == 2
 
@@ -49,7 +86,7 @@ static func top(state: Dictionary, level: String) -> float:
 	if level.begins_with("above_"):
 		return top(state, level.trim_prefix("above_")) + STOREY
 	if not is_second(state):
-		return FIRST.get(level, ELSEWHERE)
+		return heights(state).get(level, ELSEWHERE)
 	return SECOND.get(level, ELSEWHERE) + STEP * steps(state, level)
 
 
@@ -78,7 +115,7 @@ static func step(sim: Sim, level: String, by: int) -> bool:
 ## The two colours of its bands, by name.
 static func paint(state: Dictionary) -> Array:
 	var it: Variant = state.get("shell")
-	return it.paint if it is Dictionary and it.get("paint") is Array and it.paint.size() == 2 else CAME_WITH[nth(state)]
+	return it.paint if it is Dictionary and it.get("paint") is Array and it.paint.size() == 2 else came_with(nth(state))
 
 
 static func set_paint(sim: Sim, band: int, colour: String) -> bool:
@@ -86,14 +123,14 @@ static func set_paint(sim: Sim, band: int, colour: String) -> bool:
 		return false
 	var now := paint(sim.state).duplicate()
 	now[band] = colour
-	sim.state.shell.paint = [] if now == CAME_WITH[nth(sim.state)] else now
+	sim.state.shell.paint = [] if now == came_with(nth(sim.state)) else now
 	sim.dirty = true
 	return true
 
 
 ## Every piece of ground there is on this shell once all of it is open.
 static func ground(state: Dictionary) -> Array:
-	return (SECOND if is_second(state) else FIRST).keys()
+	return heights(state).keys()
 
 
 ## Whether two squares beside each other have steps between them.
@@ -106,7 +143,7 @@ static func for_picture(state: Dictionary) -> Dictionary:
 	var out := tidy(state.get("shell"))
 	out.erase("moved_utc")
 	out.erase("old")
-	return out if out.nth == 2 or not out.paint.is_empty() else {}
+	return out if out.nth > 1 or not out.paint.is_empty() else {}
 
 
 ## What is wrong with it put right, and what isn't known left out. Used for saved homes, and for what comes from friends.
@@ -114,15 +151,15 @@ static func tidy(it: Variant) -> Dictionary:
 	var out := fresh()
 	if not it is Dictionary:
 		return out
-	if (it.get("nth") is int or it.get("nth") is float) and int(it.nth) == 2:
-		out.nth = 2
+	if (it.get("nth") is int or it.get("nth") is float) and (int(it.nth) == 2 or NEWER.has(int(it.nth))):
+		out.nth = int(it.nth)
 	if not Slope.tidy(it.get("slopes")).is_empty():
 		out.slopes = Slope.tidy(it.slopes)
 	if it.get("moved_utc") is int or it.get("moved_utc") is float:
 		out.moved_utc = maxf(0.0, float(it.moved_utc))
 	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):
 		out.paint = it.paint.duplicate()
-	if out.nth == 2:
+	if out.nth > 1:
 		out.old = tidy_old(it.get("old"))
 	if out.nth == 2 and it.get("steps") is Dictionary:
 		for level: Variant in it.steps:
