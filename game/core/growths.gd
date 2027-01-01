@@ -8,6 +8,9 @@ extends RefCounted
 ##
 ## Nothing is kept for it. Which have come is worked out from the ground there is, so a home that had more before it ever had
 ## a story keeps all of it, and only gets what it lacks. All of it is off with the story (core/story.gd).
+##
+## A home on one of the shells in data/shells.json has none of the ground named here. There the last growth brings the last
+## size (Moving.grow_to), and everything before it has come.
 
 enum {CRUST, LEDGE, SIDE, SLOPE, SHELL, TOP}
 
@@ -25,10 +28,10 @@ static func on() -> bool:
 static func has_come(sim: Sim, n: int) -> bool:
 	var open: Array = Rooms.garden(sim).terraces
 	match n:
-		CRUST: return OldCrust.FIRST.all(func(id: String) -> bool: return id in open)
+		CRUST: return Shell.is_newer(sim.state) or OldCrust.FIRST.all(func(id: String) -> bool: return id in open)
 		LEDGE, SIDE, SLOPE: return has_come(sim, SHELL) or Ledge.nth(sim) > BY_SIDE.find(n)
 		SHELL: return Shell.nth(sim.state) > 1
-		TOP: return SUMMIT in open
+		TOP: return Shell.size(sim.state) >= Shell.SIZES.size() if Shell.is_newer(sim.state) else SUMMIT in open
 	return false
 
 
@@ -49,9 +52,12 @@ static func is_ready(sim: Sim, n: int) -> bool:
 
 
 ## The ground that came with it, or "". A home that had its sides before it had a story has one for each all the same, so
-## what the story asks to be done there can be done in every home.
+## what the story asks to be done there can be done in every home. Except on one of the newer shells: there only the last
+## has any, so nothing may wait for something to be done on the ground of the others.
 static func ground_of(sim: Sim, n: int) -> String:
 	var open: Array = Rooms.garden(sim).terraces
+	if Shell.is_newer(sim.state):
+		return last_gardens(sim)[0] if n == TOP and has_come(sim, TOP) and not last_gardens(sim).is_empty() else ""
 	match n:
 		CRUST: return OldCrust.FIRST[0] if has_come(sim, n) else ""
 		LEDGE, SIDE, SLOPE:
@@ -63,8 +69,35 @@ static func ground_of(sim: Sim, n: int) -> String:
 
 ## Whether a square of the garden lies on it.
 static func lies_on(sim: Sim, tile: Vector2i, n: int) -> bool:
+	if Shell.is_newer(sim.state):
+		return n == TOP and has_come(sim, TOP) and last_gardens(sim).any(func(garden: String) -> bool: return tile in Content.tiles_in(garden))
 	var id := ground_of(sim, n)
 	return id != "" and Content.rect_of(id).has_point(tile)
+
+
+## The gardens that one of the newer shells has only once it is whole.
+static func last_gardens(sim: Sim) -> Array:
+	var n := Shell.nth(sim.state)
+	var whole := Shell.SIZES.size()
+	var before := Shell.high_at(n, whole - 1)
+	return Shell.high_at(n, whole).keys().filter(func(id: String) -> bool: return not before.has(id))
+
+
+## Whether one of the newer shells has its last growth to come now.
+static func is_last_due(sim: Sim) -> bool:
+	return on() and Shell.is_newer(sim.state) and not has_come(sim, TOP) and is_ready(sim, TOP)
+
+
+## It has it. Everything stays where it is. Returns the gardens that are new.
+static func grow_last(sim: Sim, now: float) -> Array:
+	if not is_last_due(sim):
+		return []
+	var before: Array = Rooms.garden(sim).terraces.duplicate()
+	Moving.grow_to(sim, Shell.SIZES.size(), now)
+	var came: Array = Rooms.garden(sim).terraces.filter(func(id: String) -> bool: return id not in before)
+	for id: String in came:
+		sim._event("terrace", id, now)
+	return came
 
 
 ## Which growth the next new side is. Past the third they are as the first was.
@@ -90,6 +123,8 @@ static func waits_for(sim: Sim) -> int:
 		return -1
 	if OldCrust.next(sim) != "":
 		return TOP if OldCrust.next(sim) == SUMMIT else CRUST
+	if Shell.is_newer(sim.state):
+		return -1 if has_come(sim, TOP) or is_ready(sim, TOP) else TOP
 	if has_come(sim, SHELL) or Ledge.nth(sim) >= Grown.GROUND.size():
 		return -1
 	return BY_SIDE[Ledge.nth(sim)] if Ledge.nth(sim) < BY_SIDE.size() else TOP

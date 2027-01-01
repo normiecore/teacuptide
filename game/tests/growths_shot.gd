@@ -1,6 +1,6 @@
 extends "res://tests/home_base.gd"
 ## Pictures of the giant crab's growths from beside it, where more of it is seen than while playing, with what each view costs.
-##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [top]
+##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [slope] [top]
 
 const SIDE := Vector3(-26, 13, 20)  ## Where the eye is, from the middle of the new side.
 const OVER := Vector3(-8, 6, -4)
@@ -66,6 +66,9 @@ func play() -> void:
 		await plates()
 	if only.is_empty() or "lift" in only:
 		await lift()
+	if only.is_empty() or "slope" in only:
+		sim.state.bag.materials.stone = 40
+		await slope()
 	if only.is_empty() or "top" in only:
 		await top()
 
@@ -111,6 +114,25 @@ func lift() -> void:
 	await until(func() -> bool: return main.growth._phase == "go", "it is garden", 20.0)
 	await wait(2.5)
 	await picture("lift_done")
+
+
+## Each side that the third growth could be, alone beside the first garden and with everything round it.
+func slope() -> void:
+	for id: String in (["terrace_5", "terrace_7"] if "two" in OS.get_cmdline_user_args() else Grown.GROUND):
+		for all: bool in [false, true]:
+			var ground: Array = ["terrace_1", "terrace_2", "terrace_3"] + Grown.GROUND.filter(func(other: String) -> bool: return all and other != id)
+			await begin(ground + [id], 3)
+			Slope.raise(sim, id)
+			var r: Rect2i = Content.rect_of(id)
+			if all:
+				put("garden_bench" if sim.content.objects.has("garden_bench") else "log_stool", r.get_center())
+				plant("pigface", r.position + Vector2i.ONE)
+				plant("taro", r.end - Vector2i(2, 2))
+			main._build_home()
+			await wait(1.0)
+			var left := Home._bounds(id).get_center().x < 0.0
+			look_from(near(id, Vector3(-11 if left else 11, 8, 13)))
+			await picture("slope_%s_%s" % [id.trim_prefix("terrace_"), "all" if all else "alone"])
 
 
 func top() -> void:

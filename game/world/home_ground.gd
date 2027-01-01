@@ -348,7 +348,7 @@ static func _held_back(run: Array, below: Array) -> Array:
 
 
 func _all_sides(id: String) -> Array:
-	if Shell.is_newer(home.sim.state):  # Over a lower one it ends in a ledge. Under a higher one it goes on.
+	if Shell.is_newer(home.sim.state) or Slope.kind(home.sim.state, id) == Slope.KNOLL:  # Over a lower one it ends in a ledge. Under a higher one it goes on.
 		var on := func(t: String) -> bool: return _drawn_at(t) >= _drawn_at(id) - 0.01
 		var near: Array = home.sim.state.home.terraces.filter(on).reduce(func(all: Array, t: String) -> Array: return all + Content.parts_of(t), [])
 		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Land.level_at(home.sim, t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
@@ -489,15 +489,16 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 			down += m.points[k].distance_to(m.points[k - run.size()])
 			var top := base + 3 * run.size() + i
 			m.uvs[k] = m.uvs[top] + run[i].n * down / float(Stuffs.at(int(m.stuffs[base])).tile)
+	var is_knoll := Slope.kind(home.sim.state, id) == Slope.KNOLL  # Beside level gardens it has their earth.
 	m.stuff = "soil"
-	m.ground = NAN
+	m.ground = _drawn_at(id) if is_knoll else NAN
 	m.surf(run.size() - 1, 2 if Shell.is_newer(home.sim.state) else 3, func(u: float, v: float) -> Vector3:
 		var s: Dictionary = run[roundi(u * (run.size() - 1))]
 		var over: float = Slope.at(home.sim, id, s.to)
 		var out := _place(id, s.to + s.n * (0.04 * s.out - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
 		out.y -= (deep + (over if deep > EARTH else 0.0) - 0.2 * sin(s.to.x * 2.0 + s.to.y * 2.3)) * v
 		return out,
-		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), false, false)
+		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened((0.16 if is_knoll else 0.0) + 0.06 * sin(p.y * 14.0)), false, false)
 
 
 ## Long grass where a garden ends, and none where the next begins.
@@ -744,7 +745,7 @@ func rattle(id: String) -> void:
 
 ## The crust falls away and there is a terrace under it.
 func open_terrace(id: String) -> void:
-	if id in Grown.GROUND:
+	if id in Grown.GROUND or Shell.is_newer(home.sim.state):
 		_come_up(id)
 		return
 	_show_terrace(id)

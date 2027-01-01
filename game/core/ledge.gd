@@ -191,6 +191,8 @@ static func give(sim: Sim, now: float) -> Dictionary:
 		sim.dirty = true
 	if id != "" and wants(sim).is_empty():
 		sim.state.ledge = fresh(int(sim.state.crab.walks))
+		if Growths.on() and Growths.of_side(sim) == Growths.SLOPE:
+			Slope.raise(sim, id)
 		Rooms.garden(sim).terraces.append(id)
 		sim._event("terrace", id, now)
 		sim.happened.emit("terrace", id)

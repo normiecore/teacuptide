@@ -3,7 +3,8 @@ extends Node
 ## The giant crab's growths as they are seen at home, once the story has brought one. What each is and when it may come is in
 ## core/growths.gd. A new side: the crab settles low in the water, shell buds along its edge while it is down, and it gets
 ## up again with the sea running off it. One of them the neighbours lift into place together with the player. And whenever there
-## is new ground, those who live here go and look at it.
+## is new ground, those who live here go and look at it. One of the newer shells has its last growth in the same way, and there
+## the new gardens come up by themselves.
 ##
 ## A growth waits until somebody is at home with their hands free, so nobody comes back and finds it done. What it changes is
 ## changed in one step. Whatever cuts the rest short loses nothing of it.
@@ -38,6 +39,7 @@ var _here := 0.0
 var _look_in := 0.0
 var _sinks := -1.0  ## Seconds since it began to settle.
 var _budded := false
+var _came: Array = []  ## The gardens that came with the last growth of one of the newer shells.
 var _water: Node3D
 var _runs := 0.0
 var _looked := ""  ## The new ground they have gone to since the game was opened.
@@ -128,7 +130,7 @@ func step(dt: float) -> void:
 
 ## It settles, if there is a side to come. Also for a scene that has the view. With less movement the shell is just there.
 func begin() -> bool:
-	if _sinks >= 0.0 or not Growths.is_side_due(game.sim):
+	if _sinks >= 0.0 or not (Growths.is_side_due(game.sim) or Growths.is_last_due(game.sim)):
 		return false
 	_budded = false
 	if game.less_motion() or not sits or LedgePlay.shows_ledge(game.sim):
@@ -169,11 +171,21 @@ func is_low() -> bool:
 
 func _bud() -> void:
 	_budded = true
+	_came = Growths.grow_last(game.sim, game.clock.now())
+	if not _came.is_empty():
+		game.save()
+		game.home.refresh()
+		for id: String in _came:
+			game.home.open_terrace(id)
+		return
 	if Ledge.bud(game.sim, game.clock.now()):
 		game.save()
 
 
 func _say_why() -> void:
+	if not _came.is_empty():
+		game.nipper.say(game.nipper._fill(game.words.growth.comes.whole, {}), 8.0)
+		return
 	var comes: Dictionary = game.words.growth.comes
 	var n := Growths.of_side(game.sim)
 	var plain: bool = Ledge.nth(game.sim) >= Growths.BY_SIDE.size() or n == Growths.SIDE and not is_lifted()
@@ -205,7 +217,7 @@ func _drops() -> Node3D:
 	var m := MeshKit.new(5)
 	m.ball(Vector3.ZERO, Vector3(0.035, 0.09, 0.035), Color("bfe3ea"), 6, 4)
 	var mesh := m.mesh()
-	var sides: Array = Ledge.sides(game.sim) if Ledge.is_budding(game.sim.state) else [Ledge.at(game.sim.state)]
+	var sides: Array = _came if not _came.is_empty() else Ledge.sides(game.sim) if Ledge.is_budding(game.sim.state) else [Ledge.at(game.sim.state)]
 	for id: String in sides:
 		if id == "":
 			continue

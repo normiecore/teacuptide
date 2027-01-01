@@ -23,8 +23,10 @@ func _init() -> void:
 	_who_never_moves()
 	_half_laid()
 	_late_in_its_part()
+	_it_slopes()
 	_moving()
 	_every_way_round()
+	_on_the_newer()
 	_old_homes()
 	Story.switch(was)
 	print("growths_test: %s" % ("all well" if bad == 0 else "%d wrong" % bad))
@@ -147,6 +149,41 @@ func _late_in_its_part() -> void:
 	Story.about(5).erase("grows")
 
 
+## The third side goes up, whichever it is, and every ledge beside it is as high at one end as at the other.
+func _it_slopes() -> void:
+	for id: String in Grown.GROUND:
+		var sim := fresh()
+		over(sim, 2)
+		lands(sim).append_array(["terrace_2", "terrace_3"] + Grown.GROUND.filter(func(other: String) -> bool: return other != id).slice(0, 2))
+		if id not in Ledge.sides(sim):
+			continue
+		check(not Slope.any(sim.state), "two sides, and all of it level")
+		over(sim, 3)
+		Ledge.bud(sim, now)
+		Ledge.choose(sim, id, now - Ledge.GROWS)
+		Ledge.give(sim, now)
+		check(Slope.kind(sim.state, id) == Slope.KNOLL and lands(sim).all(func(other: String) -> bool: return other == id or Slope.kind(sim.state, other) == ""), "%s slopes, and nothing else" % id)
+		var r: Rect2i = Content.rect_of(id)
+		var most := 0.0
+		for x in range(r.position.x * 4, r.end.x * 4 + 1):
+			for y in range(r.position.y * 4, r.end.y * 4 + 1):
+				var p := Vector2(x, y) / 4.0
+				var high := Slope.at(sim, id, p)
+				most = maxf(most, high)
+				for by: Vector2 in [Vector2(0.25, 0), Vector2(0, 0.25)]:
+					check(not Rect2(r).grow(0.01).has_point(p + by) or absf(Slope.at(sim, id, p + by) - high) < 0.25 * 0.25 * 1.1, "%s is gentle at %s" % [id, p])
+				for other: String in Shell.FIRST:
+					var met := Rect2(r).grow(0.01).intersection(Rect2(Content.rect_of(other)).grow(0.01))  # More than a corner.
+					check(other == id or maxf(met.size.x, met.size.y) < 0.5 or not Rect2(Content.rect_of(other)).grow(0.01).has_point(p) or high < 0.01, "%s is level along %s at %s" % [id, other, p])
+		check(most > 0.25 and most < 1.4, "%s goes up, and not far: %.2f" % [id, most])
+		var back := SaveFile.decode(SaveFile.encode(sim.state))
+		check(Mend.home(back, content, now).is_empty() and back.shell.slopes == {id: Slope.KNOLL} and SaveFile.version_of(back) == 11, "it is kept: %s" % [back.get("shell")])
+		over(sim, 4)
+		sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
+		sim.mark_seen(Moving.FOUND)
+		check(Moving.move(sim, now) and not Slope.any(sim.state), "the larger shell has its own ground")
+
+
 func _moving() -> void:
 	var sim := fresh()
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
@@ -185,6 +222,36 @@ func _every_way_round() -> void:
 			check(gets == maxi(0, may - have), "%d sides and part %d over: %d more, not %d" % [have, upto, maxi(0, may - have), gets])
 			check((Growths.waits_for(sim) == -1) == (lands(sim).size() == 8), "and it says so if there is more to come")
 			check(Guide.says_of_room(sim, {"growth": {"first": "{crab} {question}", "later": "{crab}"}}).strip_edges() != "", "in words")
+
+
+## On each of the newer shells the last growth is the last size, and the ones before it have come.
+func _on_the_newer() -> void:
+	for n: int in Shell.NEWER:
+		var name_: String = Shell.NEWER[n].name
+		var whole := Shell.SIZES.size()
+		for size in range(1, whole):
+			var sim := fresh()
+			over(sim, 4)
+			lands(sim).assign(Shell.FIRST.keys())
+			Moving._across(sim, now, n, size)
+			check([Growths.CRUST, Growths.LEDGE, Growths.SIDE, Growths.SLOPE, Growths.SHELL].all(func(g: int) -> bool: return Growths.has_come(sim, g)) and not Growths.has_come(sim, Growths.TOP), "%s, size %d: all but the last have come" % [name_, size])
+			check(range(6).all(func(g: int) -> bool: return Growths.ground_of(sim, g) == ""), "%s: and none of its ground came with them" % name_)
+			check(Growths.waits_for(sim) == Growths.TOP and not Growths.is_last_due(sim) and not Growths.is_side_due(sim) and Growths.loose(sim) == "", "%s: it waits for the last part" % name_)
+			check(Growths.grow_last(sim, now).is_empty() and Shell.size(sim.state) == size, "%s: and doesn't grow before" % name_)
+			over(sim, 5)
+			var before := lands(sim).duplicate()
+			var things: Array = sim.state.home.items.duplicate()
+			check(Growths.is_last_due(sim) and Growths.waits_for(sim) == -1, "%s: then it is due" % name_)
+			var came := Growths.grow_last(sim, now)
+			check(not came.is_empty() and Shell.size(sim.state) == whole and Growths.has_come(sim, Growths.TOP) and not Growths.is_last_due(sim), "%s: it is whole: %s" % [name_, came])
+			check(before.all(func(id: String) -> bool: return id in lands(sim)) and things.all(func(t: Dictionary) -> bool: return t in sim.state.home.items), "%s: everything is where it was" % name_)
+			check(Growths.newest(sim, now) == came[-1], "%s: and it is news" % name_)
+			var last := Growths.last_gardens(sim)
+			check(not last.is_empty() and Growths.ground_of(sim, Growths.TOP) == last[0] and last.all(func(id: String) -> bool: return id in lands(sim)), "%s: the ground that came with it: %s" % [name_, last])
+			for id: String in lands(sim):
+				check(Growths.lies_on(sim, Content.tiles_in(id)[0], Growths.TOP) == (id in last), "%s: %s" % [name_, id])
+			var back := SaveFile.decode(SaveFile.encode(sim.state))
+			check(Mend.home(back, content, now).is_empty() and Shell.size(back) == whole, "%s: and it is kept" % name_)
 
 
 func _old_homes() -> void:
