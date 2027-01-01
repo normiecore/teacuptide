@@ -92,7 +92,7 @@ func _put(n: int) -> LoneShell:
 		as_it_is.size = large
 	one.build(game.look, game.content, as_it_is, Raising.gardens(game.here_sim(), n), game.clock.now())
 	one.set_meta("size", large)
-	_lay(one, Bay.room_for(_whose_bank(n), large))
+	_lay(one, Bay.room_for(_whose_bank(n), large, n == 2))
 	_to_join.append(one)
 	show_plants.call_deferred(n)
 	return one

@@ -36,23 +36,34 @@ func room() -> void:
 	var lie := []
 	for key: Array in seen_from_above:
 		for bank: int in (Bay.lying() if key[0] == 2 else [key[0]]):
-			var at := Bay.room_for(bank, key[1])
+			var at := Bay.room_for(bank, key[1], key[0] == 2)
 			var turned := PackedVector2Array()
 			for p: Vector2 in seen_from_above[key]:
 				var q: Vector3 = at[0] + Basis(Vector3.UP, at[1]) * Vector3(p.x, 0, p.y)
 				turned.append(Vector2(q.x, q.z))
 			lie.append([bank, key, turned])
-	var pose: Array = Bay.crab_pose(Bay.FROM, 1.0)
-	var faces := Bay.landing().affine_inverse() * Transform3D(Basis(Vector3.UP, pose[1]), pose[0])
-	for n: int in Bay.lying() + [2]:  # What the crab itself may have on.
-		var worn := PackedVector2Array()
-		for p: Vector2 in seen_from_above[[n, Shell.SIZES.size()]]:
-			var q := faces * Vector3(p.x, 0, p.y)
-			worn.append(Vector2(q.x, q.z))
-		lie.append([0, [n, 0], worn])
+	var was := [sim.state.crab.place, main.ashore.near]  # And the crab, where it rests and on its way in to set somebody down, in whichever shell.
+	sim.state.crab.place = Bay.PLACE
+	for step in 11:
+		main.ashore.near = step / 10.0
+		var pose: Array = main.ashore.pose(Bay.crab_pose(Bay.FROM, 1.0))
+		var faces := Bay.landing().affine_inverse() * Transform3D(Basis(Vector3.UP, pose[1]), pose[0])
+		for n: int in Bay.lying() + [2]:
+			var worn := PackedVector2Array()
+			for p: Vector2 in seen_from_above[[n, Shell.SIZES.size()]]:
+				var q := faces * Vector3(p.x, 0, p.y)
+				worn.append(Vector2(q.x, q.z))
+			lie.append([0, [n, step], worn])
+	sim.state.crab.place = was[0]
+	main.ashore.near = was[1]
 	for i in lie.size():
 		for j in i:
-			if lie[i][0] != lie[j][0] and lie[i][1][0] != lie[j][1][0]:
+			var crab: Array = lie[i] if lie[i][0] == 0 else []
+			var other: Array = lie[j]
+			var can_be: bool = lie[i][0] != other[0] and lie[i][1][0] != other[1][0]
+			if not crab.is_empty() and other[1][0] == 2:  # The older one has the bank of whichever the crab has on.
+				can_be = other[0] == crab[1][0]
+			if can_be:
 				var both := 0.0
 				for piece: PackedVector2Array in Geometry2D.intersect_polygons(lie[i][2], lie[j][2]):
 					for k in piece.size():

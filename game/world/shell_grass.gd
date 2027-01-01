@@ -11,6 +11,7 @@ const RAGGED := 0.28  ## How uneven its edge is, in squares.
 
 ## `grass` takes a point in squares, and says how far inside the grass it is (Raising.grass).
 static func grow(home: Home, grass: Callable) -> void:
+	var again := {}  ## The first of each lot of gardens that are drawn as one, and have to be put together again.
 	for id: String in home._grounds:
 		var least := INF
 		var most := -INF
@@ -19,18 +20,20 @@ static func grow(home: Home, grass: Callable) -> void:
 				var on: float = grass.call(Vector2(tile) + Vector2(corner) * 0.98 + Vector2(0.01, 0.01))
 				least = minf(least, on)
 				most = maxf(most, on)
-		_dress(home, id, grass, "all" if least > DONE else "none" if most < -RAGGED else "some")
+		if _dress(home, id, grass, "all" if least > DONE else "none" if most < -RAGGED else "some"):
+			again[home.ground._with(id)[0]] = true
+	for first: String in again:
+		_lay(home, first)
 
 
-static func _dress(home: Home, id: String, grass: Callable, how: String) -> void:
+static func _dress(home: Home, id: String, grass: Callable, how: String) -> bool:
 	var lawn: MeshInstance3D = home._grounds[id]
 	if how == lawn.get_meta("grass", "all") and how != "some":
-		return
+		return false
 	if not lawn.has_meta("green"):
 		lawn.set_meta("green", lawn.mesh)
 	lawn.set_meta("grass", how)
 	lawn.mesh = lawn.get_meta("green") if how == "all" else _bare(lawn.get_meta("green"))
-	var parts: Array[MeshInstance3D] = [lawn]
 	var patch: MeshInstance3D = lawn.get_meta("patch") if lawn.has_meta("patch") else null
 	if patch:
 		lawn.remove_meta("patch")
@@ -38,16 +41,31 @@ static func _dress(home: Home, id: String, grass: Callable, how: String) -> void
 	if how == "some":
 		patch = home._look.put_mesh(_patch(home, id, grass), home, lawn.position, false)
 		lawn.set_meta("patch", patch)
-		parts.append(patch)
-	var long := [home.ground._fringes[id][0], home._tufts[id][0]]
-	if how == "all":
-		parts.append_array(long)
-	for kept: Dictionary in [home.ground._pieces, home.ground._ways]:
-		if kept.has(id):
-			parts.append(kept[id])
-	home._batch.lay(id, parts)
-	for part: MeshInstance3D in long:  # After that, which shows again whatever it had joined.
-		part.visible = how == "all"
+	return true
+
+
+## As HomeGround._lay does, but without the long grass where it hasn't come yet.
+static func _lay(home: Home, first: String) -> void:
+	var parts: Array[MeshInstance3D] = []
+	var bare: Array[MeshInstance3D] = []
+	for id: String in home.ground._with(first):
+		if not home._tufts.has(id):
+			continue
+		var lawn: MeshInstance3D = home._grounds[id]
+		parts.append(lawn)
+		if lawn.has_meta("patch"):
+			parts.append(lawn.get_meta("patch"))
+		var long: Array[MeshInstance3D] = [home.ground._fringes[id][0], home._tufts[id][0]]
+		if lawn.get_meta("grass", "all") == "all":
+			parts.append_array(long)
+		else:
+			bare.append_array(long)
+		for kept: Dictionary in [home.ground._pieces, home.ground._ways]:
+			if kept.has(id):
+				parts.append(kept[id])
+	home._batch.lay(first, parts)
+	for part in bare:  # After that, which shows again whatever it had joined.
+		part.visible = false
 
 
 static var _bares := {}  ## Lawn to the same of earth.

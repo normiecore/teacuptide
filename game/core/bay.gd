@@ -9,7 +9,7 @@ extends RefCounted
 const PLACE := "bay"
 const FROM := "long_sand"  ## The landing next to it.
 const OUT := 397.0  ## From the middle of the island to the middle of the bay.
-const DOCK := OUT - (Island.DOCK_AT - Island.SHORE_AT)  ## Where the crab stops, as far from the banks as from any beach.
+const DOCK := OUT - (Island.DOCK_AT - Island.SHORE_AT) - 3.0  ## Where the crab stops, a little further from the banks than from any beach.
 const WIDE := 46.0  ## How far to one side it swings on the way. It walks half a ring there and the other half back, so it never has to turn on the spot.
 const NEAR := (Island.DOCK_AT + DOCK) * 0.5  ## Past here the sea shows the bottom round the banks, and before it the island's. Neither is near enough to be seen change.
 const LOOKED := "bay_looked"  ## Among the steps that have been seen: the home was looked at on one of the shells there,
@@ -17,8 +17,10 @@ const NEWS := "bay_news"  ## and somebody has said where the crab keeps looking.
 const AFTER := [{"heard": "nettle:hand"}]  ## The end of the first part.
 ## Where a shell lies, as the landing counts: what would be under the crab's middle, and which way its mouth looks. In the order they are met.
 const BANKS := [[Vector3(-1.0, 0.1, -14.5), 0.0], [Vector3(18.0, 0.1, -14.5), 0.0], [Vector3(-13.5, 0.1, -1.0), PI * 0.5], [Vector3(29.5, 0.1, 0.0), -PI * 0.5]]
-const FANS := [0.4, -0.6, 0.3, -0.85]  ## How far each is turned about its mouth, so that none stands in another or in the crab, however large they all are. The first two lie straight while they are small.
+const FANS := [0.4, -0.5, 0.5, -0.9]  ## How far each is turned about its mouth, so that none stands in another or in the crab, however large they all are. The first two lie straight while they are small.
 const ALONG := 10.0  ## How far past the landing's middle the crab stops, which is the middle of the four banks. Its own shell trails behind it.
+const FANS_OLDER := [0.4, -0.5, 0.25, -0.9]  ## The same for today's larger shell, which may lie on any of them.
+const ORDER := [3, 5, 4, 6]  ## Which shell lies on which bank. The one with a wide wing has the bank where that points out to sea.
 const LIES := Vector2(6.5, 5.0)  ## Half as wide as one lies, and how far its mouth comes out,
 const BEFORE := 7.0  ## and where whoever looks at it stands, both from that middle.
 const FIRST_MINUTES := 1.5  ## The first trip is as short as the very first walk.
@@ -29,9 +31,7 @@ const SINKS := -0.30  ## The bottom where the water is ankle deep, as the sea is
 
 ## The shells that lie there, by number.
 static func lying() -> Array:
-	var all := Shell.NEWER.keys()
-	all.sort()
-	return all.slice(0, BANKS.size())
+	return ORDER.duplicate()
 
 
 ## Where one lies: [middle, which way its mouth looks].
@@ -40,10 +40,10 @@ static func bank_of(n: int) -> Array:
 
 
 ## The same for one of any size (data/shells.json counts from 1), turned about its mouth, so people walk up to the same spot for all.
-static func room_for(n: int, size: int) -> Array:
+static func room_for(n: int, size: int, older := false) -> Array:
 	var bank := bank_of(n)
 	var which := lying().find(n)
-	var yaw: float = bank[1] + FANS[which] * (1.0 if which > 1 else clampf((size - 1) / float(Raising.BY_THEN - 1), 0.0, 1.0))
+	var yaw: float = bank[1] + (FANS_OLDER if older else FANS)[which] * (1.0 if which > 1 else clampf((size - 1) / float(Raising.BY_THEN - 1), 0.0, 1.0))
 	var mouth := Vector3(0, 0, LIES.y)
 	return [bank[0] + Basis(Vector3.UP, bank[1]) * mouth - Basis(Vector3.UP, yaw) * mouth, yaw]
 

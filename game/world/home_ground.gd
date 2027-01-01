@@ -216,7 +216,7 @@ func _with(id: String) -> Array:
 			squares += Content.tiles_in(each).size()
 			out[each] = some
 		_together[n] = out
-	return _together[n][id]
+	return _together[n].get(id, [id])  # While a home moves, what is still drawn is the shell it leaves.
 
 
 # --- Ground that slopes (core/slope.gd) ------------------------------------------------------------------------------------
