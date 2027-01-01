@@ -917,7 +917,8 @@
       "stands": [
        10.9,
        8.6
-      ]
+      ],
+      "gone": true
      },
      {
       "who": "norris",

@@ -19,7 +19,7 @@ extends Node
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
-## "on" a thing with "with" is the joint it is worn on. "slides" is for a thing that goes without turning, "hops" for somebody whose "goes" have heights.
+## "joint" on a thing with "with" is the one it is worn on. "slides" is for a thing that goes without turning, "hops" for somebody whose "goes" have heights.
 ## "scenery" is a thing that others sit on or stand in, so that no test minds how close they are.
 ## "hides" on a scene are things of the beach (Shore.extras) that it has of its own, and so aren't drawn.
 ## A shot is
@@ -916,8 +916,8 @@ func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
 
 ## Between both hands, turned the way they face.
 func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
-	if how.has("on"):  # Worn, on one of its joints.
-		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.on])
+	if how.has("joint"):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.joint])
 		return
 	var at: Vector3 = (whose.hand(-1.0) + whose.hand(1.0)) * 0.5 if whose is PersonModel else whose.global_position
 	var off: Array = how.get("off", [0, 0, 0])

@@ -63,7 +63,7 @@
     "model": "thing",
     "thing": "paper_ears",
     "with": "monty",
-    "on": "head",
+    "joint": "head",
     "gone": true
    },
    "button": {
