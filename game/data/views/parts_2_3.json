@@ -1,0 +1,69 @@
+[
+ {"id": "fall", "place": "green_pool",
+  "cast": {
+   "button": {"model": "button", "at": [11.75, 10.25, 2.78], "yaw": -20, "mood": "proud", "does": "gentle", "shows": {"splint": 0}},
+   "branch": {"model": "thing", "thing": "fig_branch", "at": [13.15, 8.85, 2.45], "yaw": 45},
+   "leaf": {"model": "thing", "thing": "leaf", "at": [12.2, 9.95, 2.45], "gone": true},
+   "olive": {"model": "olive", "at": [12.3, 12.35], "yaw": 190, "does": "fold"},
+   "towel": {"model": "thing", "thing": "towel", "size": 0.8, "with": "olive", "off": [0, 0.04, 0.05], "gone": true},
+   "monty": {"model": "monty", "at": [10.15, 12.55], "yaw": 160},
+   "blues": {"model": "thing", "thing": "blues", "with": "monty", "off": [0, 0.20, 0.17]},
+   "blues_down": {"model": "thing", "thing": "blues_down", "at": [10.35, 12.35], "gone": true},
+   "walter": {"model": "walter", "at": [11.02, 12.96, 0.19], "yaw": 14, "does": "soak"}},
+  "shots": [
+   {"frame": "wide", "on": ["button"], "for": 5, "join": "melt", "eye": [10.2, 13.1, 0.9], "to": [11.8, 10.2, 2.75], "who": "button", "says": "I can see nearly all of it!", "acts": [{"who": "button", "looks": [6, 30, 3]}]},
+   {"frame": "near", "on": ["branch"], "for": 3, "eye": [11.3, 11.6, 2.35], "to": [12.45, 9.55, 2.45], "acts": [{"who": "button", "gone": true}, {"at": 0.3, "who": "branch", "does": "bend"}, {"at": 1.3, "who": "leaf", "gone": false, "does": "fall"}]},
+   {"frame": "near", "on": ["olive"], "for": 3, "from": 14, "acts": [{"who": "olive", "does": "hold", "mood": "surprised", "looks": [11.9, 10.1, 2.9]}, {"who": "towel", "gone": false}]},
+   {"frame": "wide", "on": ["olive"], "for": 5, "eye": [10.1, 10.5, 1.15], "to": [11.9, 12.6, 0.35], "acts": [
+    {"who": "olive", "stands": [12.3, 12.35], "does": "rest", "mood": "", "looks": "", "goes": [[12.35, 11.2], [12.0, 9.6]], "pace": 1.5},
+    {"who": "towel", "with": "", "stands": [12.25, 12.5], "turns": 25},
+    {"who": "monty", "mood": "wary"}, {"who": "walter", "mood": "wary", "looks": [11.5, 10.9]},
+    {"at": 0.5, "who": "blues", "gone": true}, {"at": 0.5, "who": "blues_down", "gone": false}, {"at": 0.6, "who": "monty", "goes": [[10.9, 11.4], [11.6, 10.2]], "pace": 1.3}]},
+   {"frame": "near", "on": ["button"], "for": 4, "from": -10, "up": 0.5, "who": "button", "says": "I only wanted to see it from the top.", "acts": [
+    {"who": "button", "gone": false, "stands": [11.45, 10.95], "turns": 200, "does": "lie", "mood": "sad", "looks": [12.5, 12.0, 0.6]}, {"who": "olive", "gone": true}, {"who": "monty", "gone": true}, {"at": 1.5, "who": "button", "looks": "lens"}]}]},
+ {"id": "button_walks", "place": "green_pool",
+  "cast": {
+   "button": {"model": "button", "at": [10.85, 11.75], "yaw": 215, "mood": "proud", "does": "ask"},
+   "player": {"model": "player", "at": [10.3, 12.25], "yaw": 40},
+   "spoon": {"model": "thing", "thing": "spoon", "with": "button", "off": [0.05, 0.25, 0.17], "yaw": 60},
+   "olive": {"model": "olive", "at": [12.35, 12.15], "yaw": 200, "does": "fold"},
+   "monty": {"model": "monty", "at": [11.75, 11.9], "yaw": 120, "does": "admire"},
+   "walter": {"model": "walter", "at": [11.02, 12.96, 0.19], "yaw": 180, "does": "soak"}},
+  "shots": [
+   {"frame": "near", "on": ["button"], "from": 20, "for": 4, "join": "melt", "who": "button", "says": "Look! Look. No spoon. Watch.", "acts": [{"who": "button", "looks": "player"}, {"at": 1.4, "who": "spoon", "with": "player"}, {"at": 1.4, "who": "player", "does": "hold"}]},
+   {"frame": "following", "on": ["button"], "from": 62, "up": 0.10, "share": 0.20, "for": 7, "acts": [{"who": "button", "does": "rest", "mood": "wary", "looks": [11.6, 10.6], "goes": [[11.05, 11.25], [11.45, 11.05], [11.6, 10.55], [12.15, 10.35], [12.5, 9.75]], "pace": 0.34}]},
+   {"frame": "wide", "on": ["olive", "monty", "walter"], "for": 5, "eye": [10.7, 9.6, 1.5], "to": [11.6, 12.5, 0.55], "acts": [
+    {"who": "olive", "looks": [12.3, 12.4, 0.7]}, {"who": "walter", "looks": [11.0, 11.0, 4.0]}, {"who": "monty", "looks": [11.4, 12.6]},
+    {"at": 1.6, "who": "olive", "looks": "button"}, {"at": 1.6, "who": "monty", "looks": "button", "does": "rest", "mood": "curious"}, {"at": 1.6, "who": "walter", "looks": "button", "mood": "curious"},
+    {"at": 3.3, "who": "olive", "looks": [13.4, 13.0, 1.0]}, {"at": 3.3, "who": "monty", "looks": [11.4, 12.9], "does": "admire", "mood": ""}, {"at": 3.3, "who": "walter", "looks": [11.0, 11.0, 4.0], "mood": ""}]},
+   {"frame": "near", "on": ["button"], "from": 50, "share": 0.3, "for": 5, "acts": [{"who": "button", "stands": [12.92, 9.42], "turns": [13.5, 8.9], "does": "ask", "mood": "sad", "looks": [11.9, 10.2, 2.8]}, {"at": 2.9, "who": "button", "does": "rest", "mood": "", "looks": "player", "turns": "player"}]},
+   {"frame": "over", "on": ["button"], "past": "player", "for": 4, "who": "button", "says": "I did the back bit as well.", "acts": [
+    {"who": "spoon", "gone": true}, {"who": "player", "does": "rest", "turns": "button", "looks": "button"}, {"who": "button", "stands": [11.9, 10.7], "turns": "player", "looks": "player", "mood": "proud", "goes": [[11.2, 11.45]], "pace": 0.42},
+    {"who": "olive", "looks": "button"}, {"who": "monty", "looks": "button", "does": "rest", "mood": "glad"}]}]},
+ {"id": "out_of_the_bath", "place": "green_pool", "hides": ["spring_water"],
+  "cast": {
+   "walter": {"model": "walter", "at": [11.02, 12.96, 0.19], "yaw": 150, "does": "soak", "mood": "wary"},
+   "water": {"model": "thing", "thing": "spring_water", "at": [11.5, 13.5], "deep": 0.10},
+   "olive": {"model": "olive", "at": [12.55, 11.35], "yaw": 215, "mood": "glad"},
+   "towel": {"model": "thing", "thing": "towel", "size": 0.8, "with": "olive", "off": [0, 0.04, 0.05]},
+   "ticket": {"model": "thing", "thing": "ticket", "size": 1.5, "with": "walter", "off": [-0.07, 0.30, 0.40], "yaw": 0, "gone": true},
+   "other": {"model": "thing", "thing": "ticket_back", "size": 1.5, "with": "walter", "off": [0.06, 0.32, 0.38], "yaw": 0, "gone": true}},
+  "shots": [
+   {"frame": "near", "on": ["walter"], "from": 10, "for": 4, "join": "melt", "who": "walter", "says": "I'm fine. I'm fine, I said.", "acts": [{"who": "walter", "looks": [11.0, 12.4]}, {"at": 1.8, "who": "walter", "looks": [10.3, 11.3, 0.8]}]},
+   {"frame": "wide", "on": ["walter"], "for": 6, "eye": [9.7, 11.0, 1.35], "to": [11.45, 12.75, 0.35], "acts": [{"who": "olive", "gone": true}, {"who": "towel", "gone": true}, {"who": "walter", "turns": 100, "looks": ""}, {"at": 0.4, "who": "walter", "goes": [[11.62, 12.84, 0.34], [12.0, 12.1, 0]], "pace": 0.26}, {"at": 0.8, "who": "water", "does": "sink"}]},
+   {"frame": "near", "on": ["olive"], "for": 3, "from": 10, "acts": [{"who": "olive", "gone": false, "does": "hold", "looks": "walter"}, {"who": "towel", "gone": false}]},
+   {"frame": "near", "on": ["walter"], "for": 7, "from": 12, "up": 0.34, "who": "walter", "says": "One of these is June's.", "acts": [
+    {"who": "olive", "gone": true}, {"who": "towel", "gone": true}, {"who": "walter", "stands": [11.85, 11.9], "turns": 200, "does": "sit", "mood": "shy", "looks": [11.7, 11.5, 0.2]}, {"who": "ticket", "gone": false}, {"at": 2.2, "who": "other", "gone": false}, {"at": 5.6, "who": "other", "gone": true}]}]},
+ {"id": "two_please", "place": "sounding_caves",
+  "cast": {
+   "walter": {"model": "walter", "at": [3.95, 2.35], "yaw": 180, "mood": "wary"},
+   "pearl": {"model": "pearl", "at": [4.95, 2.75], "yaw": 200},
+   "player": {"model": "player", "at": [3.0, 2.75], "yaw": 165},
+   "wall": {"model": "thing", "thing": "glow", "at": [3.95, 1.25, 0.75], "yaw": 0, "name": "The wall"},
+   "ticket": {"model": "thing", "thing": "ticket", "size": 1.5, "with": "walter", "off": [-0.07, 0.30, 0.40], "gone": true},
+   "other": {"model": "thing", "thing": "ticket_back", "size": 1.5, "with": "walter", "off": [0.06, 0.32, 0.38], "gone": true}},
+  "shots": [
+   {"frame": "wide", "on": ["walter", "pearl", "player"], "for": 6, "join": "melt", "eye": [4.3, 6.6, 1.5], "to": [3.95, 1.9, 0.6], "acts": [{"who": "walter", "looks": "wall"}, {"who": "player", "looks": "wall"}, {"who": "pearl", "looks": "walter"}]},
+   {"frame": "near", "on": ["wall"], "for": 6, "eye": [4.2, 3.6, 1.0], "to": [3.95, 1.2, 0.8], "who": "wall", "says": "Two, please. He'll say he's fine.", "acts": [{"at": 0.2, "who": "wall", "does": "speak"}]}
+   ]}
+]

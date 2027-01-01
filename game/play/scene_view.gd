@@ -15,6 +15,9 @@ extends Node
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
+## "name" is what the words of somebody without one are said under, and "shows" which parts of an animal are seen: {"splint": 0}.
+## Some things move by themselves (SceneProp). "hides" of a scene is what the place has of its own (Shore.extras) that isn't drawn meanwhile.
+## A point to go to may have a third number too, and then they climb up to it or down.
 ## A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
@@ -279,6 +282,8 @@ func _make(who: String, how: Dictionary) -> Node3D:
 		"small_crab":
 			return SceneCrab.new(game.look, how)
 		"thing":
+			if SceneProp.moves(how.thing):
+				return SceneProp.new(game.look, how)
 			var node := Node3D.new()
 			game.look.put_mesh(ViewThings.mesh(how.thing), node)
 			return node
@@ -293,6 +298,8 @@ func _make(who: String, how: Dictionary) -> Node3D:
 		return FolkModels.make(game.look, how.model)
 	var a := Regulars.make(game.look, how.model, int(how.get("kind", 0)))
 	a.young = float(how.get("young", 0.0))
+	for what: String in how.get("shows", {}):  # Such as a splint, or none.
+		a.set_meta(what, float(how.shows[what]))
 	return a
 
 
@@ -509,6 +516,8 @@ func _say(words: String) -> void:
 
 
 func _name(who: String) -> String:
+	if now.cast.get(who, {}).has("name"):
+		return now.cast[who].name
 	if Named.all().has(who):
 		return str(Named.about(who).name)
 	return str(game.sim.content.people.get(who, {}).get("name", ""))
@@ -735,7 +744,8 @@ func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var by := off.limit_length(float(_goes[who][1]) * dt)
 	var x := a.position.x + by.x
 	var z := a.position.z + by.y
-	a.position = Vector3(x, _floor(x, z), z)
+	var over := a.position.y - _floor(a.position.x, a.position.z)  # Up on to something, or down from it, a little with each step.
+	a.position = Vector3(x, _floor(x, z) + lerpf(over, to[0].y - _floor(to[0].x, to[0].z), by.length() / maxf(off.length(), 0.001)), z)
 	if not a is PersonModel and not a is SceneCrab:
 		_play(a, "go")
 	if off.length() > 0.02:
@@ -883,6 +893,11 @@ func _hide_others() -> void:
 		_hidden.append(game.nipper.body)
 	if on_set():
 		return
+	for what: String in now.get("hides", []):  # What the scene has a copy of that moves.
+		var own: Variant = game.ashore.part().extras.get(what)
+		if own is Node3D and own.visible:
+			own.visible = false
+			_hidden.append(own)
 	var there: Array[Node3D] = game.close.who_is_about()
 	for group: Node in game.ashore.part().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)

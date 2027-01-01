@@ -1,0 +1,74 @@
+class_name SceneProp
+extends Node3D
+## A thing in a scene that takes the view (play/scene_view.gd) that moves by itself when it is told to: {"does": "bend"}.
+## What it looks like is in ViewThings. Like anybody else in a scene it is told what to do and is asked where it is every frame.
+
+## What each can do: {what: how long it takes}. At rest it is as it was made, and what it has done it stays.
+const CAN := {"fig_branch": {"bend": 1.6}, "leaf": {"fall": 2.6}, "suds": {"grow": 0.5}, "bath_water": {"sink": 4.5, "rise": 3.0}, "spring_water": {"sink": 5.0}, "glow": {"speak": 3.4}}
+
+var gaze := Vector3.INF
+var mood := ""
+var thing := ""
+var doing := ""
+var t := 0.0
+var _body: Node3D
+var _deep := 0.0
+var _light: Material
+
+
+static func moves(id: String) -> bool:
+	return CAN.has(id)
+
+
+func _init(look: Look, how: Dictionary) -> void:
+	thing = how.thing
+	_deep = float(how.get("deep", 0.12))
+	_body = look.put_mesh(ViewThings.mesh(thing), self)
+	if thing == "spring_water":
+		var wet := ShaderMaterial.new()
+		wet.shader = load("res://look/shaders/spring_water.gdshader")
+		wet.set_shader_parameter("warm", 1.0)
+		_shine(SpringModels.water(), wet)
+	elif thing == "glow":
+		var card := QuadMesh.new()
+		card.size = Vector2(2.6, 1.9)
+		_light = (load("res://play/pastimes/boathouse.gd") as GDScript)._glow()
+		_shine(card, _light)
+		_body.scale = Vector3.ONE * 0.75
+	elif thing == "suds":
+		_body.scale = Vector3.ONE * 0.001
+
+
+func _shine(mesh: Mesh, paint: Material) -> void:
+	_body = MeshInstance3D.new()
+	_body.mesh = mesh
+	_body.material_override = paint
+	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_body)
+
+
+func play(what: String) -> void:
+	if CAN[thing].has(what):
+		doing = what
+		t = 0.0
+
+
+func step(dt: float, _gone := 0.0) -> void:
+	if doing == "":
+		return
+	t += dt
+	var k := clampf(t / float(CAN[thing][doing]), 0.0, 1.0)
+	match doing:
+		"bend":  # It gives a little, holds, and then goes a good deal further than it should.
+			_body.rotation.z = -0.05 * smoothstep(0.0, 0.25, k) - 0.20 * smoothstep(0.5, 1.0, k)
+		"fall":
+			_body.position = Vector3(0.10 * sin(t * 4.0), -1.5 * k * k * 0.6 - 0.5 * k, 0.06 * cos(t * 3.1) - 0.06)
+			_body.rotation = Vector3(0.5 * sin(t * 4.0), t * 1.4, 0.6 * cos(t * 4.0))
+		"grow":
+			_body.scale = Vector3.ONE * maxf(0.001, k)
+		"speak":  # It moves a little as the voice comes.
+			_body.scale = Vector3.ONE * (0.75 + sin(k * PI) * (0.28 + 0.09 * sin(t * 9.0) * sin(t * 3.7)))
+		"sink":
+			_body.position.y = -_deep * smoothstep(0.0, 1.0, k)
+		"rise":
+			_body.position.y = _deep * smoothstep(0.0, 1.0, k)

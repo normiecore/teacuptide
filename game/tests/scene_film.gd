@@ -16,7 +16,9 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
+	print("loaded after %d ms" % Time.get_ticks_msec())
 	root.size = Vector2i(390, 844) * int(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1")
+	RenderingServer.render_loop_enabled = false  # Nobody looks until the scene begins. Needs --fixed-fps.
 	half_way(main)
 	var sim: Sim = main.sim
 	var s: Dictionary = SceneView.by_id(args[1])
@@ -51,6 +53,8 @@ func _initialize() -> void:
 				main.scene_view._next()
 			if main.scene_view.now.shots[main.scene_view.shot].get("join", "cut") == "cut":
 				main.view.blink(0.0, 0.01)
+	print("there after %d ms" % Time.get_ticks_msec())
+	RenderingServer.render_loop_enabled = true
 	var n := 0
 	var last := -2
 	while main.scene_view.is_on() and main.scene_view.shot <= end:
@@ -73,7 +77,7 @@ func _initialize() -> void:
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	var on_the_way: bool = s.place in Island.ORDER
-	sim.state.crab.place = s.place if on_the_way else "long_sand"
+	sim.state.crab.place = s.place if on_the_way else Shore.OUTER.get(s.place, "long_sand")
 	sim.state.crab.whims = {}
 	sim._choose_heading(main.clock.now())
 	var pose: Array = main.crab_pose()
