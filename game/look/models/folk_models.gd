@@ -32,6 +32,12 @@ static func young_nell(look: Look, tall := 0.56) -> PersonModel:
 	return p
 
 
+static func young_bartle(look: Look) -> PersonModel:
+	var p := FolkPerson.new()
+	_bartle(p, look, true)
+	return p
+
+
 static func ines(look: Look) -> PersonModel:
 	return make(look, "ines")
 
@@ -106,10 +112,12 @@ static func _at(x: float, y: float, z: float, turn := Vector3.ZERO) -> Transform
 
 
 ## Bartle waits for a ferry in a blue coat, a flat cap and a white beard. The ticket is in the band of his cap, to be sure.
-static func _bartle(p: PersonModel, look: Look) -> void:
+## `young` is him on his first crossing: dark hair, and nothing on his lip yet.
+static func _bartle(p: PersonModel, look: Look, young := false) -> void:
 	var skin := Color("ecbd98")
 	var coat := Color("3f74a0")
-	var white := Color("ece7dd")
+	var white := Color("4a352a") if young else Color("ece7dd")
+	var who := "young_bartle" if young else "bartle"
 	var tweed := Color("8a7460")
 	var outline := [[0.985, 0.150], [0.92, 0.210], [0.78, 0.255], [0.62, 0.285], [0.48, 0.312], [0.372, 0.325], [0.358, 0.29]]
 	_fit(p, look, {"looks": {"eyes": "blue"}, "outline": outline,
@@ -128,12 +136,13 @@ static func _bartle(p: PersonModel, look: Look) -> void:
 			m.ball(Vector3(0, 0.190, -0.02), 0.024, tweed.darkened(0.16), 6, 4)
 			FolkClothes.block(m, Vector3(0.265, 0.105, 0.225), Vector3(0.058, 0.040, 0.010), Color("fbf1da"), Vector3(-0.25, 0.85, 0.20), 0.25, 8, 4)
 			FolkClothes.block(m, Vector3(0.272, 0.107, 0.232), Vector3(0.018, 0.041, 0.010), Color("d9573f"), Vector3(-0.25, 0.85, 0.20), 0.25, 8, 4)),
-		"face": _head("bartle", "face", func(m: MeshKit) -> void:
+		"face": _head(who, "face", func(m: MeshKit) -> void:
 			FolkHeads.face(m, skin, Vector3(0.044, 0.042, 0.044), 1.0, true)
-			FolkHeads.beard(m, white)
-			FolkHeads.moustache(m, white.lightened(0.10), 0.100, 0.032)),
-		"hair": _head("bartle", "hair", func(m: MeshKit) -> void: FolkHeads.short(m, white, false, true)),
-		"brows": _head("bartle", "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, white, 0.020, 0.090, -0.004, 0.012)),
+			if not young:
+				FolkHeads.beard(m, white)
+				FolkHeads.moustache(m, white.lightened(0.10), 0.100, 0.032)),
+		"hair": _head(who, "hair", func(m: MeshKit) -> void: FolkHeads.short(m, white, false, true)),
+		"brows": _head(who, "brows", func(m: MeshKit) -> void: FolkHeads.brows(m, white, 0.020, 0.090, -0.004, 0.012)),
 		"arm": func(s: float) -> Mesh: return _keep("bartle arm %d" % s, func(m: MeshKit) -> void: FolkClothes.arm(m, s, coat, skin, false, coat.darkened(0.16))),
 		"leg": _keep("bartle leg", func(m: MeshKit) -> void: FolkClothes.leg(m, Color("6b5a4c"))),
 		"shoe": _keep("bartle shoe", func(m: MeshKit) -> void: FolkClothes.shoe(m, Color("5d4a40"), Color("3f332e")))})
