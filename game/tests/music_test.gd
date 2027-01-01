@@ -462,7 +462,11 @@ func written_scenes() -> void:
 				check(read.sections[i][list].size() == table[id].sections[i][list].size(), "every note of shot %d of %s has a sound" % [i + 1, id])
 	for view: Dictionary in preload("res://play/scene_view.gd").all():
 		if table.has(view.id):
-			check(view.shots.size() == table[view.id].sections.size(), "%s has %d shots and music for %d: change tools/sound/scenes.py" % [view.id, view.shots.size(), table[view.id].sections.size()])
+			var shots := 0  # Shots with an "if" that follow each other are one moment, told in the way that fits. Only one is seen.
+			for k: int in view.shots.size():
+				if not (view.shots[k].has("if") and k > 0 and view.shots[k - 1].has("if")):
+					shots += 1
+			check(shots == table[view.id].sections.size(), "%s has %d shots and music for %d: change tools/sound/scenes.py" % [view.id, shots, table[view.id].sections.size()])
 
 
 func full() -> void:
