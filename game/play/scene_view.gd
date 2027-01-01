@@ -406,7 +406,7 @@ func _hold_crab() -> void:
 		"lie":
 			crab.sit = 1.0
 			crab.asleep = 1.0
-			crab.heel = 0.16
+			crab.heel = -0.16 if _way_of_side() > 0 else 0.16  # On the side where the new shell is to come.
 		"stand":
 			crab.rise = 1.0
 		"half":
@@ -439,6 +439,11 @@ func _hold_crab() -> void:
 func _way_out() -> Vector3:
 	var middle := Home._bounds(Ledge.at(game.sim.state)).get_center()
 	return Vector3.FORWARD if Ledge.at(game.sim.state) == "terrace_4" else Vector3(signf(middle.x), 0, 0)
+
+
+## The side of the home that came last: -1 or 1, and 0 when there is none, or the growths aren't in the game.
+func _way_of_side() -> int:
+	return game.growth.way_of_side() if "growth" in game and game.growth.has_method("way_of_side") else 0
 
 
 ## On the lantern, or on a free bit of ground where the first one stood.
