@@ -163,7 +163,7 @@ def main():
     again("shared", "Save")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
-    found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
+    touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
     again("file", "23 B")
     if not said("file", 0) and touch("List view", within=4):  # Android 11's page of large pictures doesn't always hear a touch on the name.
         time.sleep(2)
@@ -171,7 +171,7 @@ def main():
     if not said("file", 0):  # The way somebody with a keyboard does it.
         for key in ["61", "61", "20", "66"]:
             adb("shell", "input", "keyevent", key)
-    check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
+    check(said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()
     check(said("file").get("chosen") is False, "no file was picked", said("file", 0))
