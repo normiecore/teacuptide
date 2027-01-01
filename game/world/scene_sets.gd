@@ -5,7 +5,7 @@ extends RefCounted
 ## In a scene "place" is "set:NAME" and points are [x, z] in metres from the middle, or [x, z, how high over the ground].
 
 const ALL := ["pool", "strand", "hut", "village"]
-const MORE := ["res://world/scene_sets_middle.gd", "res://world/scene_sets_late.gd"]  ## Others, with the same five functions, asked for what isn't here.
+const MORE := ["res://world/scene_sets_middle.gd", "res://world/scene_sets_late.gd", "res://world/scene_sets_beside.gd", "res://world/scene_sets_beside_late.gd"]  ## Others, with the same five functions, asked for what isn't here.
 const INSIDE := ["hut"]  ## With walls round them: no sky, sun or rain.
 const AT := Vector3(900, 0, 900)  ## Out of sight of the island and of home.
 const POOL := 0.62  ## How far the rock pool reaches from the middle, in metres.

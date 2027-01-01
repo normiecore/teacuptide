@@ -2,7 +2,7 @@ class_name ViewThings
 extends RefCounted
 ## The things that people hold and touch in a scene that takes the view (play/scene_view.gd), by name: {"model": "thing", "thing": "cup"}.
 
-const MORE := ["res://play/view_things_middle.gd", "res://play/view_things_late.gd"]  ## Others with has() and mesh(), asked for what isn't here.
+const MORE := ["res://play/view_things_middle.gd", "res://play/view_things_late.gd", "res://play/view_things_beside.gd", "res://play/view_things_beside_late.gd"]  ## Others with has() and mesh(), asked for what isn't here.
 
 static var _made := {}
 
