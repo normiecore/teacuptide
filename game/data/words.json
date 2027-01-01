@@ -669,7 +669,7 @@
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
  "kayak": {
-  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "over": "Over to the Middle",
+  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "bottom": "Straight down", "up_back": "Go back up", "over": "Over to the Middle",
   "off": "Push off", "off_all": "Push off together", "load": "Take the clay and stones", "steer": "Hold left or right to steer",
   "again": "Go up again", "down": "Go back down", "stop": "Get out", "out": "Climb out",
   "first": "Two kayaks. The river runs all the way down to the Green Pool.",

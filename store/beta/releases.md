@@ -10,6 +10,14 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Changed
+- The basket at the Green Pool now rides up and back down. You can turn the view on the way.
+
+Fixed
+- You step out of the basket onto the planks at the top.
+
 ## 20261230.521
 
 Please try

@@ -40,7 +40,7 @@ func _hang(part: Shore, dt: float) -> void:
 		part.extras.basket = basket
 	var way: Vector3 = part.extras.rope[1]
 	_time += dt
-	basket.position = Rope.along(part.extras.rope[0], way, 0.62)
+	basket.position = Rope.along(part.extras.rope[0], way, 0.95)
 	basket.rotation = Vector3(0, atan2(way.x, way.z) + PI * 0.5, 0.0 if game.less_motion() else 0.05 * sin(_time * 1.4))
 
 
