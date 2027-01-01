@@ -128,7 +128,7 @@ func _could() -> Array:
 func _choose() -> void:
 	game.sound.play("tap")
 	if Raising.is_full(game.sim, n):
-		game.hud.say(game.words.bay.full, 5.0)
+		game.hud.say(game.words.bay["full_all" if Raising.is_full(game.sim) else "full"], 5.0)
 	elif _could().is_empty():
 		game.hud.say(game.words.bay.no_seeds, 5.0)
 	else:

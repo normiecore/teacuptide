@@ -1726,13 +1726,14 @@
       "6": "One broad walk that winds in to the middle."
     },
     "fits_all": "All {gardens} of our gardens would fit whole.",
-    "fits_some": "{whole} of our {gardens} gardens would fit whole. The rest would be shared out.",
+    "fits_some": "{whole} of our {gardens} gardens would fit whole. What's in the rest would go on other ground.",
     "climb": "Climb up",
     "down": "Climb down",
-    "chosen": "{shell} is the one we're raising now. Until moving day we can still plant on another.",
+    "chosen": "We're raising {shell} now. To change, plant on another before moving day.",
     "instead": "We're raising {shell} now. What's planted on the other one stays.",
-    "no_seeds": "There's nothing to plant in the satchel.",
-    "full": "There's no room for more plants out here.",
+    "no_seeds": "No seeds or plants in the satchel. Picking flowers gives seeds.",
+    "full": "This shell is full. Another still has room.",
+    "full_all": "The shells out here are full. Dig something up to make room.",
     "look": "See our home on it",
     "not_yet": "Not now",
     "looking": "This is how it could be by moving day. Nothing has moved yet. Touch anywhere to go back."

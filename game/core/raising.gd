@@ -67,7 +67,8 @@ static func has_ground(sim: Sim, n: int, tile: Vector2i) -> bool:
 	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
-static func is_full(sim: Sim, n: int) -> bool:
+## Whether nothing more goes on that shell, or with 0 on any of them.
+static func is_full(sim: Sim, n := 0) -> bool:
 	return plants(sim, n).size() >= MOST or sim.state.bay.at.values().reduce(func(all: int, on: Dictionary) -> int: return all + on.size(), 0) >= MOST * 2
 
 
