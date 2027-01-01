@@ -180,11 +180,10 @@ var PAGES := {
 	"homes_delete": func() -> void: main.backup.deleting.ask(main.backup.by_home()[-1][0]),
 	"homes_delete_this": func() -> void: main.backup.deleting.ask({}),
 	"homes_deleted": func() -> void:
-		var days: Array = main.backup.by_home()[-1]
-		if main.backup.bin.all().is_empty():
-			main.backup.bin.put_in(days, [])
+		_delete_one()
 		main.backup.deleting.open_recent(),
 	"homes_deleted_one": func() -> void:
+		_delete_one()
 		var one: Dictionary = main.backup.bin.all()[0]
 		main.backup.deleting._open_one(one, main.backup.bin.copy_of(one)),
 	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
@@ -428,6 +427,18 @@ func _shut(n: int) -> String:
 
 func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
+
+
+func _delete_one() -> void:
+	if main.backup.bin.all().is_empty():
+		var homes: Array = main.backup.by_home().filter(func(days: Array) -> bool: return not main.backup._is_here(days[0]))
+		if homes.is_empty():
+			main.backup.put_by()
+			var other: Dictionary = main.backup.spares()[0].duplicate(true)
+			other.merge({"home": "gone", "writer": "gone", "crab": "Marmalade"}, true)
+			main.backup._put_by(other)
+			homes = main.backup.by_home().filter(func(days: Array) -> bool: return days[0].home == "gone")
+		main.backup.bin.put_in(homes[-1], [])
 
 
 ## A card being made, with words and a sticker on it, and one of its tabs open.
