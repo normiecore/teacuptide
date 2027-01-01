@@ -310,7 +310,7 @@ static func mend(story: Dictionary, said: PackedStringArray) -> void:
 		if kept.has("at") and not (kept.at is Array and kept.at.size() == 2 and kept.at.all(Mend.is_number)):
 			said.append("story.jobs.%s.at" % id)
 			kept.at = [3, 4]  # By the rug.
-		if kept.has("chose") and not Mend.is_number(kept.chose):
+		if kept.has("chose") and not kept.chose is String and not Mend.is_number(kept.chose):
 			said.append("story.jobs.%s.chose" % id)
 			kept.erase("chose")
 		if kept.has("mine") and not (kept.mine is Array and kept.mine.all(Mend.is_number)):  # What is to be carried on moving day.

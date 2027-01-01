@@ -20,7 +20,15 @@ func case_the_list_is_sound() -> void:
 
 
 ## A home at part 4 in which all of these have been done already.
+## Scenes that take the view are somebody else's to test. Here each is skipped as soon as it runs.
+func _skips() -> void:
+	if is_instance_valid(main) and main.scene_view and main.scene_view.is_on():
+		main.scene_view.skip()
+
+
 func _home(place: String, heard: Array, jobs: Array, seen := [], did := {}) -> void:
+	if not process_frame.is_connected(_skips):
+		process_frame.connect(_skips)
 	await home_at(place, func(s: Dictionary) -> void:
 		s.story = {"began": {"0": 5.0, "1": 5.0, "2": 5.0, "3": 5.0, "4": 9.0}, "ended": {"0": 6.0, "1": 6.0, "2": 6.0, "3": 6.0}, "jobs": {}}
 		s.neighbours = {"sid": {"told": {}, "did": {}}, "doris": {"told": {}, "did": {}}}
