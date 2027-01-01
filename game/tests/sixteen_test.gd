@@ -32,7 +32,7 @@ func _initialize() -> void:
 	server.clock = shelf.clock
 	ProjectSettings.set_setting(SETTING, server.address())
 	await set_up(["ann"])
-	await play([asked_quietly, told_of_it, no_answer, put_away_meanwhile, old_enough, kept, by_law, too_young, all_gone, still_shut, an_invitation, grown_up])
+	await play([asked_quietly, told_of_it, no_answer, put_away_meanwhile, old_enough, kept, by_law, too_young, all_gone, another_home, still_shut, an_invitation, grown_up])
 	ProjectSettings.set_setting(SETTING, "")
 	Sixteen.keep(false)
 	finish("Sixteen test")
@@ -65,7 +65,7 @@ func told_of_it() -> void:
 	await until(func() -> bool:
 		phones.ann.main.travel.untouched = 5.0
 		return button("ann", "Ask my phone") != null, "she is told", 60.0)
-	check("Your friends stay as they are" in read_page("ann") and button("ann", "Stop visits") != null, "and can stop instead")
+	check("your friends stay as they are" in read_page("ann") and button("ann", "Stop visits") != null, "and can stop instead")
 	await fits("ann", "the page about 16")
 	await picture("ann", "had")
 	near("ann")._next = 0.0
@@ -75,11 +75,11 @@ func told_of_it() -> void:
 
 
 func no_answer() -> void:
-	for says: String in ["unshared", "old", "store", "verify", "none"]:
+	for says: String in ["unshared", "unclear", "store", "verify", "none", "old"]:
 		aged().says = says
 		await press("ann", "Ask my phone" if button("ann", "Ask my phone") else "Ask again")
-		await until(func() -> bool: return button("ann", "Ask again") != null, "the phone answers " + says)
-		check(Friends.say("age_" + says) in read_page("ann"), "the page says what to do after " + says)
+		await until(func() -> bool: return Friends.say("age_" + says) in read_page("ann"), "the page says what to do after " + says)
+		check((button("ann", "Ask again") == null) == (says == "old"), "and offers to ask again where that can help")
 		await fits("ann", "the page after " + says)
 		await picture("ann", says)
 	check(not Sixteen.may() and near("ann").is_open() and asked_by("ann") == 0, "she keeps her friends, and they wait")
@@ -131,6 +131,10 @@ func too_young() -> void:
 	sixteen()._quiet_in = 0.5
 	await until(func() -> bool: return not near("ann").is_open(), "visits stop")
 	check(not Sixteen.may() and not FileAccess.file_exists(Sixteen.path), "the yes is gone")
+	await until(func() -> bool:
+		phones.ann.main.travel.untouched = 5.0
+		return Friends.say("age_stopped") in read_page("ann"), "she is told", 60.0)
+	await press("ann", "Close")
 
 
 func all_gone() -> void:
@@ -143,10 +147,21 @@ func all_gone() -> void:
 	check(server.asked.size() == before, "and hears no more from her: %s" % [server.asked.slice(before).map(func(a: Dictionary) -> String: return a.how + " " + a.path)])
 
 
+## A home from before friends came along has friends and a code of its own.
+func another_home() -> void:
+	Visits.of(phones.ann.sim).code = Visits.new_code()
+	check(near("ann").is_open(), "as it would be there")
+	await until(func() -> bool: return not near("ann").is_open(), "visits stop there too")
+	await until(func() -> bool:
+		phones.ann.main.travel.untouched = 5.0
+		return Friends.say("age_stopped") in read_page("ann"), "she is told", 60.0)
+	await press("ann", "Close")
+
+
 func still_shut() -> void:
 	await quiet("ann")
 	await friends_page("ann")
-	check(Friends.say("age_no") in read_page("ann"), "the page says why: " + read_page("ann"))
+	check(Friends.say("age_stopped") in read_page("ann"), "the page says why: " + read_page("ann"))
 	await fits("ann", "the page under 16")
 	await picture("ann", "no")
 	await press("ann", "Ask again")

@@ -51,6 +51,7 @@ var _page: Control  ## The page with my code, by one of its lines, and what trou
 var _page_trouble := 0
 var _page_apart := ""
 var _here := {}  ## Id on this visit to the friend it turned out to be. They may change their name meanwhile.
+var _others := false  ## Another home of mine with these friends has been at my gate.
 var _over := {}  ## The copy that is being walked round.
 var _time := 0.0
 var _far: MeshInstance3D
@@ -174,6 +175,7 @@ func moved_in(before: Array) -> void:
 	_shown_prints = ""
 	_whole_door = true
 	_told_of_server = false
+	_others = false
 	_sent_after.clear()
 	game.together.radio.moved_in()
 	if not Visits.on():
@@ -212,9 +214,14 @@ func _every_second() -> void:
 	if not game.rooms.on():
 		_show_prints(now)
 	var is_quiet: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0
-	if not _told_of_server and is_quiet and is_open() and not Sixteen.may():
+	var sixteen: Sixteen = game.together.sixteen
+	if sixteen.said == "no":
+		sixteen.stop_visits()
+	if sixteen.is_to_be_told and is_quiet:
+		sixteen.tell_stopped()
+	elif not _told_of_server and is_quiet and is_open() and not Sixteen.may():
 		_told_of_server = true  # Once each time the game is opened.
-		game.together.sixteen.open_page(open_page)
+		sixteen.open_page(open_page)
 	elif not _told_of_server and _is_to_be_told() and is_quiet:
 		_tell_of_server(func() -> void: pass)
 	elif not _told_of_server and bells.is_to_be_asked() and is_quiet:
@@ -260,11 +267,15 @@ func make_round() -> void:
 		await _bring_back()
 	if is_open() and Visits.of(game.sim).lock.is_empty():
 		await _first_lock()
-	if is_open() and not letters.silent:
-		await _read_door()
+	var is_known := false
+	if is_open() and not letters.silent:  # First of all, because another home of mine on another phone may have read the door.
+		var began := _time
+		is_known = await _is_as_i_know()
+		if is_open() and _looked_at >= began:
+			await _read_door()
 		_tell_knocks()
 	if is_open() and not letters.silent:
-		await _keep(false)
+		await _keep(false, true, is_known)
 	if is_open() and not letters.silent:
 		await _keep_invites()
 	var answered := []
@@ -295,9 +306,20 @@ func look_at_door(only_new := false) -> void:
 		return
 	_busy = true
 	_at_door = true
-	await _read_door(only_new)
+	var began := _time
+	if _has_others():  # Another home of mine may have read it. With only one that never matters, and would be a question for nothing.
+		await _is_as_i_know()
+	if is_open() and (_looked_at >= began or not _has_others()):
+		await _read_door(only_new)
+	if _has_others() and _kept_at == -INF:
+		_next = minf(_next, 1.0)  # Something was found, which my gate should say before the other looks.
 	_at_door = false
 	_busy = false
+
+
+## Whether I have more homes than this with the same friends, as far as this phone knows.
+func _has_others() -> bool:
+	return _others or Along.is_one_of_many(game.sim.state)
 
 
 func is_at_door() -> bool:
@@ -485,6 +507,10 @@ func _is_as_i_know() -> bool:
 		game.save()
 		return false
 	var gate := Visits.read_gate(got.text, sim, code)
+	if Visits.take_up(sim, gate):  # Friends see the home that was played last, and now that is this one.
+		_kept = 0
+		_kept_gate = 0
+		_others = true
 	if not Visits.is_changed(sim, gate):
 		return true
 	var own := await letters.unlock(gate.own, Visits.of(sim).lock.open)
@@ -509,11 +535,11 @@ func _forget_kept() -> void:
 
 
 ## The copy goes first, so that the key at the gate always opens something, and the gate after it, so that friends can tell
-## when I was home. `again` is false for a code that was only just made.
-func _keep(at_once: bool, again := true) -> bool:
+## when I was home. `again` is false for a code that was only just made, and `is_known` says that my gate was just looked at.
+func _keep(at_once: bool, again := true, is_known := false) -> bool:
 	if Visits.of(game.sim).key == "":
 		Visits.new_key(game.sim)
-	if not (at_once and _time - _looked_at < EVERY) and not await _is_as_i_know():  # On the way out there is little time.
+	if not is_known and not (at_once and _time - _looked_at < EVERY) and not await _is_as_i_know():  # On the way out there is little time.
 		return false
 	var text := Visits.copy_of(game.sim)
 	if (at_once or _time - _kept_at >= KEEP_AFTER or Visits.of(game.sim).key != _kept_key) and hash(text + Visits.of(game.sim).key) != _kept:
@@ -882,7 +908,7 @@ func go(pal: Dictionary) -> void:
 func go_home() -> void:
 	var away: Away = game.together.away
 	var pal := away.pal
-	Visits.leave_print(game.sim, pal, away.last_tile, game.clock.now())
+	Visits.leave_print(game.sim, pal, away.last_tile, game.clock.now(), _over.get("mark", ""))
 	game.save()
 	var left := not Visits.can_leave_gift(pal)
 	game.together._waiting_text = game.together._start_name(Friends.say("copy_left_gift" if left else "copy_left", {"name": called(pal)}))
@@ -896,7 +922,7 @@ func go_home() -> void:
 func water(plant: Dictionary) -> void:
 	var away: Away = game.together.away
 	if away.sim.can_care(plant):
-		Visits.leave_water(game.sim, away.pal, plant, game.clock.now())
+		Visits.leave_water(game.sim, away.pal, plant, game.clock.now(), _over.get("mark", ""))
 		away.sim.care(plant, game.clock.now())
 		away.home.refresh()
 		if away.home.things.has(int(plant.uid)):
@@ -920,7 +946,7 @@ func leave_gift(gift: Dictionary, index: int) -> void:
 		game.hud.cloth.refuse(index)
 		return
 	var tile: Vector2i = game.walker.tile
-	if not Visits.leave_gift(game.sim, away.pal, gift, tile, game.clock.now()):
+	if not Visits.leave_gift(game.sim, away.pal, gift, tile, game.clock.now(), false, _over.get("mark", "")):
 		game.hud.cloth.refuse(index)
 		return
 	game.hud.cloth.open = false

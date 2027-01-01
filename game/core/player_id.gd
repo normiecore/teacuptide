@@ -2,6 +2,7 @@ class_name PlayerId
 extends RefCounted
 ## Every player has an ID of their own that belongs to no other company's account. The player never sees it, and nothing
 ## sends it anywhere. It is in the home, so it goes along to a new phone with it, and into a new home begun on this one.
+## Homes with the same one share their friends: core/along.gd.
 ##
 ## Saved in state.player_id as {key}: 64 letters by chance. The key is the secret half and must never be shown or sent to
 ## another player. The ID is worked out from it, and there is no way back. So whoever has the key can show that an ID is
@@ -40,6 +41,12 @@ static func same_player(from: Dictionary, to: Dictionary) -> void:
 static func lend(from: Dictionary, to: Dictionary) -> void:
 	if not _is_key(_key(to)) and _lock(to) == "":
 		same_player(from, to)
+
+
+## Whether two homes are the same player's. One from before there were keys comes to its own in the same way each time.
+static func is_one(a: Dictionary, b: Dictionary) -> bool:
+	var keys := [a, b].map(func(s: Dictionary) -> Variant: return _key(s) if _is_key(_key(s)) else _new_key(s) if _lock(s) != "" else "")
+	return keys[0] != "" and keys[0] == keys[1]
 
 
 static func mend(state: Dictionary, said: PackedStringArray) -> void:

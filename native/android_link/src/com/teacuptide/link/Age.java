@@ -61,7 +61,7 @@ final class Age {
 	static String says(Integer from, Integer to) {
 		if (from != null && from >= GATE) return "yes";
 		if (to != null && to < GATE) return "no";
-		return "none";
+		return from == null && to == null ? "none" : "unclear";
 	}
 
 	private static String why(Exception e) {

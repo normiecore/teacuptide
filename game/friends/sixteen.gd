@@ -7,11 +7,12 @@ extends Node
 ## never sent anywhere. An answer that says under 16 stops visits, as Stop visits does, which also takes away what our server had.
 ##
 ## asks:    age {quiet}, where `quiet` asks only where a law has every app do so each time it opens, and shows nothing elsewhere
-## happens: age {says, quiet}, where `says` is yes, no (under 16), unshared, old (the phone can't say), store (not from Google
+## happens: age {says, quiet}, where `says` is yes, no (under 16), unshared, unclear (an age group that
+##          has 16 in the middle), old (the phone can't say), store (not from Google
 ##          Play), verify (Google wants to see to it first), none (no answer this time) or skip (quiet, and no law asks)
 
 const PATH := "user://sixteen.json"
-const ANSWERS := ["yes", "no", "unshared", "old", "store", "verify", "none"]
+const ANSWERS := ["yes", "no", "unshared", "unclear", "old", "store", "verify", "none"]
 const SETTLES := 2.0  ## Seconds the home has been open before the quiet question goes.
 
 static var needed: Variant = null  ## A test sets this. Otherwise every phone needs it, and a computer has nobody to ask.
@@ -20,6 +21,8 @@ static var _may: Variant = null  ## Null until the file has been read.
 
 var game: Node
 var said := ""  ## What the phone last answered, since the game was opened.
+var has_stopped := false  ## Visits have stopped since then, because it said under 16.
+var is_to_be_told := false  ## That happened with no page open. They hear of it at a quiet moment (friends/neighbours.gd).
 var _apple: Node
 var _then := Callable()
 var _sheet: Variant = null  ## The page that waits for the answer.
@@ -104,7 +107,7 @@ func _answer(says: String, quiet := false) -> void:
 		said = says
 		keep(says == "yes")
 	if says == "no":
-		game.together.neighbours.close_for_good()
+		stop_visits()
 	if quiet:  # Nobody has asked for anything, so nobody is told.
 		return
 	var waits: bool = is_instance_valid(_sheet) and _sheet == game.hud._sheet
@@ -118,5 +121,22 @@ func _answer(says: String, quiet := false) -> void:
 		_tell(says)
 
 
+## Also for another home of theirs, opened after the phone has said no, that has friends of its own.
+func stop_visits() -> void:
+	if game.together.neighbours.is_open():
+		game.together.neighbours.close_for_good()
+		has_stopped = true
+		is_to_be_told = true
+
+
 func _tell(says: String) -> void:
-	game.hud.open_note(Friends.say("age_" + says), [["Ask again", _ask], ["Close", game.hud.close]])
+	var answers := [["Ask again", _ask], ["Close", game.hud.close]]
+	if says == "old":  # Only an update helps, and asking again doesn't.
+		answers.remove_at(0)
+	if says == "no":
+		is_to_be_told = false
+	game.hud.open_note(Friends.say("age_stopped" if says == "no" and has_stopped else "age_" + says), answers)
+
+
+func tell_stopped() -> void:
+	_tell("no")

@@ -1,5 +1,5 @@
 // Whether the player is 16 or over, by the age group of their Apple Account. In Swift because Apple offers it in nothing else.
-// Called from apple.m. `say` is given yes, no, unshared, old, none or skip: see game/friends/sixteen.gd. The age group itself
+// Called from apple.m. `say` is given yes, no, unshared, unclear, old, none or skip: see game/friends/sixteen.gd. The age group itself
 // goes no further than this file.
 import Foundation
 import UIKit
@@ -23,7 +23,7 @@ private let gate = 16
 		case .sharing(let range):
 			if let from = range.lowerBound, from >= gate { return "yes" }
 			if let to = range.upperBound, to <= gate { return "no" }
-			return "none"  // A region can have ages of its own. One that begins before 16 and ends after it says neither.
+			return "unclear"  // A region can have ages of its own. One that begins before 16 and ends after it says neither.
 		case .declinedSharing:
 			return "unshared"
 		@unknown default:
