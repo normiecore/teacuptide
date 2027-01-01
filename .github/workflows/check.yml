@@ -43,7 +43,7 @@ jobs:
   play:
     name: Tests, share ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35  # A share takes 10 to 15. Some of GitHub's machines are half as fast as others, and one that is stopped fails the lot.
+    timeout-minutes: 60  # A share takes 10 to 15. Some of GitHub's machines are three times as slow as others, and one that is stopped fails the lot.
     strategy:
       fail-fast: false  # So one push shows everything that is wrong.
       matrix:

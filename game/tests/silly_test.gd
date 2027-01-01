@@ -32,7 +32,7 @@ func crabs(ages: Array) -> void:
 	sim.crabs.data.mine = []
 	for i in ages.size():
 		var c: Dictionary = from[i].duplicate(true)
-		c.merge({"uid": 70 + i, "age": ages[i], "out": true, "name": "Pip" if i == 0 else "Dot"}, true)
+		c.merge({"uid": 70 + i, "age": ages[i], "out": true, "name": "Pip" if i == 0 else "Dot", "shared": 0}, true)  # Nobody wants a larger shell: whoever does tries on cups all day, and is then never free.
 		c.erase("at")
 		sim.crabs.data.mine.append(c)
 
@@ -48,6 +48,9 @@ func begin(what: String, secs := 60.0) -> bool:
 		if silly.now.is_empty():
 			silly.start(what)
 		return silly.now.get("part", 0) == 1, "somebody is in it: %s" % what, secs)
+	if silly.now.get("part", 0) != 1:
+		for p: SmallCrabs.Pal in pals():
+			print("%s: tile %s, pose %s, stay %s, at work %s, path %s, hop %s, then %s, sent %s, scene %s, perch %s, held %s, seen %s, %.2f m off, wears %s" % [p.c.name, p.tile, p.pose, p.stay, p.at_work, p.path, p.hop, p.then, p.sent.is_valid(), p.scene, p.perch, p.held, p.node.visible, silly._off(p.node.position), Wardrobe.on(sim, CrabPlay.key(p.c))])
 	return silly.now.get("part", 0) == 1
 
 

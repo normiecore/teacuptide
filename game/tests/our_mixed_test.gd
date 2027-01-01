@@ -60,6 +60,10 @@ class Real extends Pretend:
 		link.happened.connect(func(e: Dictionary) -> void: happened.emit(e))
 		add_child(link)
 
+	func _ready() -> void:
+		if link.ours:  # These seconds are the world's and not the test's: on a quick computer a round would take longer than a test waits.
+			link.ours.apart = 0.0
+
 	func ask(what: String, with := {}) -> bool:
 		if cloud:
 			cloud.who = who

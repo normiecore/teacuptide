@@ -59,7 +59,7 @@ func touch_radio(who: String) -> void:
 			await wait(0.8)
 			if phones[who].main.hud.is_open() and (radio(who).pages.is_up() or not radio(who).is_turned_on()):
 				break
-			print("The radio was missed once")  # It bobs with the home, and on a busy computer a touch now and then lands on the sea or on whoever walks by.
+			print("The radio was missed once: %s's toast \"%s\", open %s, close %s, buttons %s, last %s" % [who, toast(who), phones[who].main.hud.is_open(), phones[who].main.close.is_on(), buttons(who).map(func(b: Button) -> String: return b.text), last_clear])  # It bobs with the home, and on a busy computer a touch now and then lands on the sea or on whoever walks by.
 			await quiet(who)
 			await wait(4.0 if aloud else 0.0)
 
