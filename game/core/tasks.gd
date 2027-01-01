@@ -62,6 +62,15 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	return out
 
 
+## Whether there is anything in `all`. Nearly always the four in a line are, and then nothing else is worked out.
+static func has_any(sim: Sim, words: Dictionary) -> bool:
+	var out := []
+	var room := Rooms.step_out(sim)
+	_newcomers(sim, words, out)
+	Rooms.step_in(sim, room)
+	return not out.is_empty() or not all(sim, words).is_empty()
+
+
 static func open(sim: Sim, words: Dictionary) -> Array:
 	return all(sim, words).filter(func(t: Dictionary) -> bool: return not t.done)
 
@@ -446,7 +455,7 @@ static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
 
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
-	if sim.seen("made") and not room.is_empty():
+	if sim.seen("made") and not room.is_empty() and not Growths.on():  # Then the question at the top leads there.
 		_add(out, "terrace", HOME, "go", words.guide[room.id].goal, [_step(words.mind.beaches, false, room.id, int(room.have), int(room.need)) if int(room.need) > 0 else _step(words.mind.crab_walks, false)],
 			{"note": words.mind[room.id].format({"where": room.where})})
 	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
@@ -462,7 +471,9 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 		for m: String in takes:
 			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))
 			laid.append(_step(words.cards.stuff[m], given >= int(takes[m]), "", given, int(takes[m])))
-		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
+		if Growths.on():
+			laid.append(_step(words.growth.rake, false))
+		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.growth.note if Growths.on() else words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
 	var wish := Fleece.wish(sim)
 	if not wish.is_empty():
 		var thing := str(Wardrobe.about(wish.what).name)

@@ -49,10 +49,10 @@ static func part(thing_id: String, built_: int, name: String) -> String:
 	return thing_id + "__" + name
 
 
-## The same for a drawing: "ID", which is whole, or "ID~2".
+## The same for a drawing: "ID", which is whole or the first stage alone, or "ID~2".
 static func part_of(drawn_as: String, name: String) -> String:
 	var id := drawn_as.get_slice("~", 0)
-	return part(id, drawn_as.get_slice("~", 1).to_int() if "~" in drawn_as else many[id], name) if has(id) else drawn_as + "__" + name
+	return part(id, drawn_as.get_slice("~", 1).to_int() if "~" in drawn_as else 1 if _has_own(id) else many[id], name) if has(id) else drawn_as + "__" + name
 
 
 static func drawing(drawn_as: String) -> Callable:

@@ -411,15 +411,22 @@ static func free_spots(beach: Shore, climb := 0.4, far := 9) -> Array:
 	var queue: Array[Vector2i] = [entry]
 	var out := []
 	var further := []
+	var open := {}  # Each tile is asked about by all its neighbours.
+	var can_walk := func(t: Vector2i) -> bool:
+		if not open.has(t):
+			open[t] = beach.can_walk(t)
+		return open[t]
 	while not queue.is_empty():
 		var here: Vector2i = queue.pop_front()
+		if steps[here] >= far:  # Nothing beyond is wanted.
+			break
 		for d in PLACES:
 			var t: Vector2i = here + d
-			if steps.has(t) or not beach.can_walk(t) or absf(beach.at(t).y - beach.at(here).y) > climb:
+			if steps.has(t) or not can_walk.call(t) or absf(beach.at(t).y - beach.at(here).y) > climb:
 				continue
 			steps[t] = steps[here] + 1
 			queue.append(t)
-			if steps[t] >= 3 and steps[t] <= far and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return beach.can_walk(t + e)):
+			if steps[t] >= 3 and steps[t] <= far and t.y < entry.y and not taken.has(t) and not Iceberg.has(t) and PLACES.all(func(e: Vector2i) -> bool: return can_walk.call(t + e)):
 				(out if steps[t] <= 5 else further).append(t)
 	if out.is_empty() and further.is_empty() and climb < 0.6:
 		return free_spots(beach, 0.6, 14)
