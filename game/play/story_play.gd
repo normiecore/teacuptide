@@ -645,7 +645,9 @@ func _with(job: Dictionary, node: Node3D) -> void:
 
 
 func _finish(job: Dictionary, node: Node3D) -> void:
-	_after(job, StoryJobs.do(game.sim, job.id, -1, game.clock.now()), node)
+	var got := StoryJobs.do(game.sim, job.id, -1, game.clock.now())
+	game.dressing.refresh()  # It may have come off the player.
+	_after(job, got, node)
 
 
 func _talk(who: String, node: Node3D, lines: Array, done: Callable) -> void:

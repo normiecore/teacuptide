@@ -31,7 +31,7 @@
       {"text": "Pearl sent an answer", "did": "Walter hums flat on Thursdays", "after": [{"heard": "pearl:answer"}], "done": [{"heard": "walter:reply"}], "at": "green_pool"},
       {"job": "walter_tie"},
       {"text": "Pearl has been down to the baths", "did": "Pearl saw the bow tie", "after": [{"did": "walter:tie"}, {"heard": "walter:reply"}], "done": [{"heard": "pearl:knows"}], "at": "sounding_caves"},
-      {"text": "Walter has gone quiet", "did": "Walter told you about June", "after": [{"heard": "pearl:knows"}], "done": [{"heard": "walter:june"}, {"heard": "walter:quiet"}], "at": "green_pool"},
+      {"text": "Walter has gone quiet", "hint": "He says a bit at a time. Stay and talk to him again.", "did": "Walter told you about June", "after": [{"heard": "pearl:knows"}], "done": [{"heard": "walter:june"}, {"heard": "walter:quiet"}], "at": "green_pool"},
       {"job": "button_swim"},
       {"text": "Pearl has something to ask you", "did": "June's voice is still in the caves", "after": [{"heard": "walter:quiet"}, {"did": "button:swum"}], "done": [{"heard": "pearl:brings"}], "at": "sounding_caves"},
       {"job": "benches"},

@@ -18,7 +18,7 @@ extends RefCounted
 ##   puts             with `by`: what is seen on that thing from then on, `until` something holds (look/models/story)
 ##   options          instead of `verb`, for who chooses between a few things: [{"id", "label", "says": what comes of it, before `thanks`}]. Kept as "chose"
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"dish:honey": 1}, {"thing:clay_bowl": 1}, {"seat": 1}, {"wear:bow": 1} from the basket,
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"dish:honey": 1}, {"thing:clay_bowl": 1}, {"seat": 1}, {"wear:bow": 1} from the basket or else off the player,
 ##                    {"knit:scarf": 1}, one that is as long as it was meant to be, or as a short one if it has no end.
 ##                    `or` is something else that will do as well
 ##   found_at         the place where that lies, for the way there from the list
@@ -303,7 +303,7 @@ static func _has(sim: Sim, what: String) -> int:
 		"knit":
 			return Scarves.all(Knitted.kept(sim)).filter(_is_finished).size()
 		"wear":
-			return Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == id).size()
+			return _clothes(sim, id).size()
 		"dish":
 			if ":" in what:
 				return Kitchen.bowls(sim, id)
@@ -333,8 +333,7 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 				Scarves.unravel(Knitted.part(sim), Scarves.id_of(_scarf(sim)))  # Gone, and its wool with it.
 		"wear":
 			for i in many:
-				var all := Wardrobe.in_basket(sim)
-				Wardrobe.items(sim).erase(all[all.find_custom(func(g: Dictionary) -> bool: return g.id == id)])
+				Wardrobe.items(sim).erase(_clothes(sim, id)[0])
 		"dish":
 			for i in many:
 				Kitchen.take_bowl(sim, id if ":" in what else str(sim.state.kitchen.dishes.keys()[0]))
@@ -349,6 +348,11 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 
 static func _is_finished(piece: Dictionary) -> bool:
 	return Scarves.is_scarf(piece) and (Scarves.is_full(piece) or Scarves.goal(piece) == 0 and Scarves.rows(piece) >= Scarves.FIRST)
+
+
+## What could be given away of a kind of clothes: from the basket first. Whatever was only just sewn is on the player.
+static func _clothes(sim: Sim, id: String) -> Array:
+	return (Wardrobe.in_basket(sim) + Wardrobe.worn(sim).values()).filter(func(g: Dictionary) -> bool: return g.id == id)
 
 
 ## The finished scarf that is given away: one the crab isn't wearing, if there is any.
@@ -392,8 +396,7 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 	var kept := _kept(sim, id)
 	for what: String in wants:
 		if what.begins_with("wear:"):  # It is seen on whoever has it now (core/story_wear.gd).
-			var all := Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == what.get_slice(":", 1))
-			kept.look = Wardrobe.look_of(all[0])
+			kept.look = Wardrobe.look_of(_clothes(sim, what.get_slice(":", 1))[0])
 		elif what.begins_with("knit:"):
 			kept.look = {"wool": Scarves.wools(_scarf(sim))[0]}
 		elif what == Weaving.CLOTH:
