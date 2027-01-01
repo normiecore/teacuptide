@@ -1,6 +1,6 @@
 extends "res://tests/home_base.gd"
 ## Pictures of the giant crab's growths from beside it, where more of it is seen than while playing, with what each view costs.
-##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [slope] [top]
+##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [slope] [top] [whole]
 
 const SIDE := Vector3(-26, 13, 20)  ## Where the eye is, from the middle of the new side.
 const OVER := Vector3(-8, 6, -4)
@@ -71,6 +71,8 @@ func play() -> void:
 		await slope()
 	if only.is_empty() or "top" in only:
 		await top()
+	if only.is_empty() or "whole" in only:
+		await whole()
 
 
 func side() -> void:
@@ -148,3 +150,19 @@ func top() -> void:
 	OldCrust.clear(sim, Growths.SUMMIT, main.clock.now())
 	await wait(6.0)
 	await picture("top_2_open")
+
+
+## Each of the newer shells before and after its last growth.
+func whole() -> void:
+	for n: int in Shell.NEWER:
+		await begin(["terrace_1", "terrace_2", "terrace_3"], 4)
+		Moving._across(sim, main.clock.now(), n, Shell.SIZES.size() - 1)
+		main._build_home()
+		await wait(1.0)
+		look_from({"at": Vector3(-34, 27, 42), "to": Vector3(2, 3, -6), "fov": 42.0})
+		await picture("whole_%d_a" % n)
+		sim.state.story.ended["5"] = 1.0
+		main.growth.begin()
+		await until(func() -> bool: return main.growth._sinks < 0.0 and main.home.ground._comes.is_empty(), "it is whole", 40.0)
+		await wait(2.0)
+		await picture("whole_%d_b" % n)

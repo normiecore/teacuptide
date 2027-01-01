@@ -133,7 +133,7 @@ func begin() -> bool:
 	if _sinks >= 0.0 or not (Growths.is_side_due(game.sim) or Growths.is_last_due(game.sim)):
 		return false
 	_budded = false
-	if game.less_motion() or not sits or LedgePlay.shows_ledge(game.sim):
+	if game.less_motion() or not sits or Growths.is_side_due(game.sim) and LedgePlay.shows_ledge(game.sim):
 		_bud()
 		_say_why()
 		return true

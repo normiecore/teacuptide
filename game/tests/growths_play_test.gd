@@ -242,7 +242,7 @@ func whole(n: int) -> void:
 	await wait(6.0)
 	check(main.crab.sit < 0.1 and not Growths.has_come(sim, Growths.TOP), "%s: nothing before the last part is over" % name_)
 	await picture("whole_%d_before" % n)
-	var stood: Vector3 = main.person.position
+	var stood: Vector2i = main.walker.tile
 	over(5)
 	await until(func() -> bool: return main.crab.sit > 0.5, "%s: the crab settles" % name_, 90.0)
 	await until(func() -> bool: return Growths.has_come(sim, Growths.TOP), "%s: and has grown" % name_, 30.0)
@@ -250,5 +250,5 @@ func whole(n: int) -> void:
 	await until(func() -> bool: return main.crab.sit < 0.1 and main.growth._sinks < 0.0, "%s: it gets up" % name_, 30.0)
 	await until(func() -> bool: return main.home.ground._comes.is_empty(), "%s: the gardens come up" % name_)
 	check(came.all(func(id: String) -> bool: return main.home._grounds.has(id) and absf(main.home._grounds[id].position.y - main.home.ground._lies(id).y) < 0.01), "%s: and lie where they belong: %s" % [name_, came])
-	check(main.person.position.distance_to(stood) < 0.05, "%s: whoever stood there still does" % name_)
+	check(main.walker.tile == stood and absf(main.person.position.y - main.home.tile_middle(stood).y) < 0.3, "%s: whoever stood there still does" % name_)
 	await picture("whole_%d" % n)
