@@ -49,10 +49,12 @@ static func does_something(sim: Sim, now: float) -> bool:
 					sim.state.bag.gifts[what.get_slice(":", 1)] = 9
 				"fruit":
 					sim.state.bag.gifts.coconut = 9
+				"wear":
+					Wardrobe._add(sim, what.get_slice(":", 1), now)
 				"dish":
 					sim.state.kitchen.dishes.broth = 9
 				"thing":
-					sim.store_item(what.get_slice(":", 1)) if sim.has_method("store_item") else sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "uid": 90000 + sim.state.bag.stored_items.size()})
+					sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "uid": 90000 + sim.state.bag.stored_items.size()})
 				_:
 					sim.state.bag.materials[what] = 40
 		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
@@ -88,6 +90,10 @@ static func does_something(sim: Sim, now: float) -> bool:
 					return true
 	if Named.is_told(sim, "marram", "room") and not sim.seen("story:bowl"):
 		sim.mark_seen("story:bowl")
+		return true
+	if Named.did(sim, "walter", "moved") > 0 and not sim.seen("story:seat_tips"):  # The crab has a slope by then, and a bench goes on it.
+		sim.mark_seen("story:slope")
+		sim.mark_seen("story:seat_tips")
 		return true
 	if Cove.is_waiting(sim):
 		for step: String in ["cupboard_open", "cup_found", "told:cup"]:

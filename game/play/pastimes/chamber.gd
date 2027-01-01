@@ -5,6 +5,7 @@ extends RoomPastime
 ## Kept with the home: `told`, how many of the three pictures have been seen, `answered`, once the crab has been heard after
 ## the third, and `bell`, once it has gone home.
 
+const SCENE := "the_bell"
 const UP := 220.0  ## It stands this far over the caves, where nothing else is, so that nothing has to be hidden.
 const ENTRY := Vector2i(-2, 2)
 const BESIDE := [Vector2i(1, -4), Vector2i(3, -3)]
@@ -431,6 +432,8 @@ func _strike() -> void:
 	await pause(1.3)
 	if run != _run:
 		return
+	if next == 1 and Story.on and _is_shown():
+		return
 	_show_row(next)
 	await pause(1.6)
 	if run != _run:
@@ -443,6 +446,34 @@ func _strike() -> void:
 		await pause(7.0)
 		if run != _run:
 			return
+		_answer()
+
+
+## With the main story, the first stroke shows all of it in one go, and the pictures on the roof are for looking at again. Returns
+## whether it does.
+func _is_shown() -> bool:
+	var was := [false]
+	var run := _run
+	game.story_play.begin_scene(SCENE, func(shown: bool) -> void:
+		was[0] = shown
+		if shown:
+			_has_seen(run))
+	if game.story_play.is_showing(SCENE):
+		kept().told = 3  # Saved before it is seen, so that leaving in the middle of it loses nothing.
+		kept().answered = false
+		game.sim.dirty = true
+		return true
+	return was[0]
+
+
+func _has_seen(run: int) -> void:
+	kept().told = 3
+	game.sim.dirty = true
+	if run != _run or not on:
+		return
+	await pause(1.0)
+	if run == _run:
+		_busy = false
 		_answer()
 
 

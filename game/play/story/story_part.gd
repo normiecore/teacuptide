@@ -26,6 +26,11 @@ func did(_job: String) -> void:
 	pass
 
 
+## Why a job can't be done on this spot of it, as a line that somebody says ("button: Not there."), or "" if it can. Nothing is used up.
+func may(_job: Dictionary, _spot: int) -> String:
+	return ""
+
+
 ## Somebody this part has standing somewhere itself, or null.
 func node_of(_who: String) -> Node3D:
 	return null

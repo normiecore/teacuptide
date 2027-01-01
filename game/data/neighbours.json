@@ -1099,6 +1099,20 @@
      "after": [
       {
        "heard": "button:up"
+      },
+      {
+       "any": [
+        {
+         "job": "button_swim"
+        },
+        {
+         "not": [
+          {
+           "story": 1
+          }
+         ]
+        }
+       ]
       }
      ],
      "say": "Four strokes, he can do. I've told him five."

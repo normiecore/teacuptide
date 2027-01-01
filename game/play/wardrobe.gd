@@ -973,7 +973,7 @@ func show_friends() -> void:
 	for id: String in Named.all():
 		var a := _named(id)
 		if a != null and Outfit.who(a) == id:  # Not on somebody who is only drawn as one of their kind so far.
-			_show(a, Wardrobe.on(game.sim, "named:" + id))
+			_show(a, Wardrobe.on(game.sim, "named:" + id).merged(StoryWear.on(game.sim, id)))
 	if game.shore != null:
 		return
 	if game.crabs.at_home != null and is_instance_valid(game.crabs.at_home):

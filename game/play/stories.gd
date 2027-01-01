@@ -389,6 +389,11 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	_hum = HUM_EVERY + 5.0
 	_note(Headland.STONES[id][0], 0.9, true)
 	_note(Headland.STONES[id][0] + 7, 0.6, true)
+	await open_slab(shore)
+
+
+## The stone at the side of the cave rolls back, and the steps behind it are found.
+func open_slab(shore: Shore) -> void:
 	game.shake(1.6)
 	game.sound.play("rumble")
 	var slab: Node3D = shore.extras.slab

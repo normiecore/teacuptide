@@ -16,6 +16,7 @@ const OTHER_EDGE := Vector3(2.86, 1.25, -10.68)
 const IN_BED := Vector3(4.44, 1.37, -9.56)
 const RAIL := Vector3(5.42, 2.215, -11.24)  ## Upside down from the towel rail.
 const SWIMS := [Vector3(2.15, 0, -13.0), Vector3(1.55, 0, -13.9), Vector3(2.45, 0, -14.1), Vector3(2.55, 0, -13.2)]
+const LESSON := Vector3(2.15, 1.02, -12.6)  ## In the water, within reach of somebody on the bank.
 const UNDER_FIG := Vector2i(11, -5)
 const FROM_THERE := Vector2i(11, -4)  ## Where he shows that he can walk again.
 
@@ -32,7 +33,8 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	for id: String in ["walter", "pearl", "button", "monty"]:
 		if not Named.all().has(id) or place == HOME and not sim.is_walking() and StrandNight.here(sim, sim.state.crab.place, light).has(id):  # Down on the sand.
 			continue
-		var where: Dictionary = {"walter": _walter, "pearl": _pearl, "button": _button, "monty": _monty}[id].call(sim, place, light)
+		var told_by: Variant = WalterOut.where(sim, id, place) if id in ["walter", "pearl"] else null
+		var where: Dictionary = told_by if told_by != null else {"walter": _walter, "pearl": _pearl, "button": _button, "monty": _monty}[id].call(sim, place, light)
 		if not where.is_empty():
 			if id == "button":
 				where.get_or_add("live", _upright)
@@ -74,7 +76,7 @@ static func _walter(sim: Sim, place: String, light: String) -> Dictionary:
 
 ## The quiet days, when there is nothing to be done about it but sit there too.
 static func is_low(sim: Sim) -> bool:
-	return told(sim, "walter:quiet") and not told(sim, "walter:voice") and _where(sim, "walter") == POOL
+	return told(sim, "walter:quiet") and not told(sim, "walter:voice") and _where(sim, "walter") == POOL and not (Story.on and StoryJobs.is_done(sim, "button_swim"))
 
 
 static func _pearl(sim: Sim, place: String, light: String) -> Dictionary:
@@ -174,6 +176,8 @@ static func _button(sim: Sim, place: String, light: String) -> Dictionary:
 		return {"at": FROM_THERE, "yaw": 0.3, "act": "ask" if tells == "asks" else "", "mood": "glad" if tells == "up" else ""}
 	if not told(sim, "button:met"):
 		return {"at": RAIL, "yaw": 0.3, "acts": [["", 6.0], ["ask", 3.0]], "live": _hang}
+	if Story.on and StoryJobs.is_open(sim, StoryJobs.by_id("button_swim")):  # His lesson. It is whatever time of day it is.
+		return {"at": LESSON, "yaw": 1.2, "act": "swim", "high": 0.15}
 	match light:
 		"day":
 			if told(sim, "button:up") and tells == "":
