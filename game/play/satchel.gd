@@ -118,6 +118,7 @@ func _process(dt: float) -> void:
 		_seen_once = false
 	if _zoom < 0.0 or game.mode != game.Mode.HOME:
 		_zoom = -1.0
+		linger = 0.0  # Or whoever was dressed on a beach would be looked at from home.
 		return
 	var cloth: Cloth = game.hud.cloth
 	if cloth.open or game.hands.busy():

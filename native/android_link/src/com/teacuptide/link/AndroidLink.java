@@ -46,10 +46,11 @@ import org.json.JSONObject;
  *
  * asks:    new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see Lock.java
  *          share {text, image} | open_file {} | touch {hard 0 to 1} | phone {}
- *          keep {key, text} | kept {key} | all_kept {starts} | forget {key}
+ *          keep {key, text} | kept {key} | all_kept {starts} | forget {key} | age {quiet}, see Age.java
  *          hand_back {when}, memory the game no longer uses
  * happens: crafted {id, ok, open, shut, text} | shared {done, to} | share_failed | file {text, found, chosen}
  *          phone {...} | keeping {key, ok} | kept {key, text, found, ok} | all_kept {all, ok}
+ *          age {says, quiet}, see game/friends/sixteen.gd
  *          handed_back {when, from, to}, in MB
  *          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
  * Made for Android 10 (SDK 29) and later, which Godot asks for when it draws with Vulkan.
@@ -131,6 +132,9 @@ public class AndroidLink extends GodotPlugin {
 				return true;
 			case "share":
 				front.post(() -> share(more.optString("text"), more.optString("image")));
+				return true;
+			case "age":
+				front.post(() -> Age.ask(getActivity(), more.optBoolean("quiet")));
 				return true;
 			case "open_file":
 				front.post(this::openFile);
@@ -228,7 +232,7 @@ public class AndroidLink extends GodotPlugin {
 				send.setType("text/plain");
 			} else {
 				Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", file);
-				send.setType(file.getName().endsWith(".png") ? "image/png" : "image/jpeg").putExtra(Intent.EXTRA_STREAM, uri);
+				send.setType(file.getName().endsWith(".png") ? "image/png" : file.getName().endsWith(".mov") ? "video/quicktime" : "image/jpeg").putExtra(Intent.EXTRA_STREAM, uri);
 				send.setClipData(ClipData.newRawUri(null, uri));  // Without it the sheet can't show the picture.
 				send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 			}

@@ -138,6 +138,7 @@ func _furnish(now: float) -> void:
 	Hoard.ensure(self)
 	Layouts.ensure(self)
 	Album.ensure(self)
+	Lenses.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
 	Weaving.ensure(state)
@@ -310,7 +311,7 @@ func _bring_back(now: float, by := 0.0) -> void:
 		return
 	if state.created_utc > now:
 		state.created_utc = minf(state.created_utc + by, now)
-	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc, state.cups_utc, state.cups_due_utc] + Favours.dates(self) + Named.dates(self):
+	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc, state.cups_utc, state.cups_due_utc] + Favours.dates(self) + [Lenses.of(self).shot_utc] + Named.dates(self):
 		for id: String in dates:
 			if dates[id] > now:
 				dates[id] = minf(dates[id] + by, now)

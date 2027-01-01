@@ -3,6 +3,7 @@ extends "res://tests/shot.gd"
 ## planted. From all round, near and far, standing in two places. Prints each view and the worst.
 ##   xvfb-run godot --path game --rendering-driver vulkan --rendering-method mobile -s res://tests/garden_cost.gd -- OUT [bare] [things] [pictures] [night] [drawn] [houses] [tall] [tower] [found] [budget] [middle_z34_t288] [only]
 ## The name of a view lists what it is made of (not with "pictures", for it takes a minute or two), and "only" leaves out the views that aren't named.
+## "mm16" is what the camera sees through the wide lens at 16 mm, and so on up to 35.
 ## "budget" lets the game keep each view within what a phone can draw, as it does when played. Without it, every view is drawn in full.
 ## "bare" leaves the squares out. "things" puts one of everything there is in the garden in place of what the home has.
 ## "houses" puts up as many rooms as there can be, in every kind of wall and roof, and "tall" half as many with a floor on each, "tower" makes those ten floors high and stands further back, and "found" makes those of shells and copper. "drawn" covers every tile with ground from the Build tray, in pieces of four, so that animals come. "glass" puts the whole large glasshouse, full of plants, in place of what stood in the front, "inside" stands in those houses and looks round from close by, always with the budget, "bath" the whole bath house, and "boat" the sailing boat beside it.
@@ -85,6 +86,15 @@ func _initialize() -> void:
 				if "tower" in args:
 					main.view.zoom *= 2.6
 				main.view.cut()
+				for arg: String in args:
+					if arg.begins_with("mm"):  # As the camera sees it, such as mm16.
+						Lenses.of(main.sim).have = ["long", "macro", "wide", "night"]
+						main.postcards.close()
+						main.postcards.open()
+						main.postcards.put_lens("wide")
+						main.postcards.slide_to("length", float(arg.substr(2)))
+						main.postcards.camera.hush()
+						await process_frame
 				await process_frame
 				main.home.join_now()
 				main.look.stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS

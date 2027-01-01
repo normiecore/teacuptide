@@ -319,7 +319,7 @@ func ask_first(then: Callable) -> void:
 ## Somebody whom iCloud tells already. Nothing of this goes to our server before they have said yes to it, also not for those
 ## who said yes to visits through it.
 func is_to_be_asked() -> bool:
-	return can() and _heard and OurLink.is_on() and Friends.is_served(game.sim) \
+	return can() and Sixteen.may() and _heard and OurLink.is_on() and Friends.is_served(game.sim) \
 		and (may and not game.sim.state.friends.has("pushes") and KINDS.any(is_on) or has_lost())
 
 

@@ -406,7 +406,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		elif about.has("steps"):
 			for s: Dictionary in Quests.steps(sim, id):
 				if not s.optional or s.done or not done:
-					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional, "at": s.at}))
+					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional, "one_of": s.one_of, "at": s.at}))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}
@@ -590,9 +590,11 @@ static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
 	var steps := []
 	for i in at:
 		steps.append(_step(said.steps[i], true))
-	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
-		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
 	var later := Revive.wants(sim, place, float(sim.state.last_seen_utc) + GROWN_BY)
+	var now := Revive.wants(sim, place, float(sim.state.last_seen_utc))
+	for i in now.size():
+		var w: Dictionary = now[i]
+		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0).merged({"growing": int(later[i].have) - int(w.have)}))
 	var growing := not later.is_empty() and later.all(func(w: Dictionary) -> bool: return w.have >= w.need)  # What is planted there is enough, and only has to come up.
 	_add(out, "dunes", place, "grow", said.title, steps, {"note": said.why, "rests": growing, "when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 

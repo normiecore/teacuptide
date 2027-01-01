@@ -38,6 +38,92 @@ def coil():
     sizes = [[4], [3, 4], [2, 3, 4, 5], [2, 3, 4, 5, 6, 7]]
     return squares, high, [["coil_%d" % i for i in s] for s in sizes], lambda x, y: math.hypot(x + .5 - cx, y + .5 - cy) < edge + .84 and y < 3
 
+CONCH = """
+-22        +ii+
+-21      +iiii+
+-20      iiiii+
+-19     +iiiii+
+-18     +iiiii
+-17      iiiiii
+-16    +eeeeeeee   ++++++ggg+
+-15    +eeeeeeee  +ggggggggg+
+-14    +eeeeeeee###gggggggggg
+-13    +eeeeeeee####ggggggggggg
+-12    +eeee##cc###########gggggggg
+-11    +eeee##ccc########ddddddd#bb
+-10    +eeee##ccc####ddddddddddd#bb
+ -9   kkeeee##ccc####ddddddddddd#bb
+ -8  +kk#cccccccc####ddddddddddd#bb
+ -7  +kk#cccccccc####ddddddddddd#bb
+ -6  +kk#cccccccc####ddddddddddd#bb
+ -5  +kkccccccccc#####dddddd####bbb
+ -4  +kk#ccccccc######qqqq###bbbb##
+ -3  +kk#ccccccc######qqqq###bbb###
+ -2  +kk##########ssbbbbbbbbbbbb#nn
+ -1  +kkkkkk######ssbbbbbbbbbbbb#nn
+  0   kkkkkk......ssbbbbbbbbbbbb#nn
+  1    +kkkk......ssbbbbbbbbbbbbooo
+  2     ++++......++++++++++++++ooo
+  3                             oo
+"""
+
+
+def conch():
+    """Drawn square by square from the plan's picture: a high back, a low dip behind the field, and a wing that turns up at its tip.
+    A letter is a garden, # bare shell, + where boards may lie, . the first garden. tools/kiln/sculpts/shell_conch.py has the same."""
+    squares, lay = {}, set()
+    for line in CONCH.strip("\n").split("\n"):
+        y = int(line[:3])
+        for i, c in enumerate(line[4:]):
+            at = (i - 8, y)
+            if c == "+": lay.add(at)
+            elif c == "#": squares[at] = None
+            elif c not in " .": squares[at] = "conch_%d" % ("ksecbqdgion".index(c) + 1)
+    high = dict(zip(["conch_%d" % i for i in range(1, 12)], [10.4, 8.9, 11.0, 11.6, 8.1, 7.3, 6.5, 7.3, 10.4, 8.9, 9.5]))
+    sizes = [[1], [1, 2, 3], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7, 8, 9]]
+    return squares, high, [["conch_%d" % i for i in s] for s in sizes], lambda x, y: (x, y) in lay
+
+
+def bowl():
+    """A low garden with a high rim round it, open in front. The squares are those of the plan, a row for each from the back (-20)
+    and a letter for each garden from x = -13, with a few more where somebody has to pass. The walk up goes by h, i and j at the back
+    on the right to k, and from there both ways round on the rim. What stays bare is the inside of the shell, with five pools in it."""
+    rows = """
+        ..............qqqpp
+        ..........rqqqqqqppppp
+        ........rrrqqqqqq.ppkk..ooo
+        ......rrrr.....qq...kkk.oooo
+        .....rrrr.......iii..kkk.ooooo
+        ....rrr.........iiii..kk..ooooo
+        ...rrr............iii.kkk.oooooo
+        ..rrr.............iiijjkk..ooooo
+        ..rrr......bbbbbbbhhijjkkknnnoooo
+        .rrr.......bbbbbbbhh.jjkkknnnnooo
+        .ss........bbbbbbbhh...kkklll..oo
+        sss........bbbbbbbbbb.....llll
+        sss....bbbbbbbbbbbbbbb.....llllll
+        sss....bbbbbbbbbbbbbbbb.gg....llll
+        sss....bbbbbbbbbbbbbbbb.gg....llll
+        ss.....bbbbbbbbbbbbbbbb..gg.llllll
+        ss.....bbbbbbbbbbbbbbbb..gggllllll
+        .tt.....cccccccccccddddddggg..llll
+        .ttt....cccccccccccddddddggg..mmm
+        ..tt.....ccccccccccddddddggg..mmm
+        ..tt......cccaaaaaaddddddgg..mmm
+        ...t.......ccaaaaaaddddddgg.mmm
+        ...........eeaaaaaafffffff..mm
+        ..........eeeaaaaaaffffffff
+        ..........eeeaaaaaaffffffff
+        .............aaaaaa""".split("\n")[1:]
+    squares = {}
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row.strip()):
+            if c not in ".a": squares[i - 13, j - 20] = "bowl_%d" % (ord(c) - 97)
+    high = dict(zip(["bowl_%d" % i for i in range(1, 20)], [8.5, 9.2, 9.3, 9.9, 10.3, 9.6, 9.2, 9.9, 10.7, 11.5, 11.8, 12.6, 12.6, 13.4, 12.1, 12.7, 12.2, 12.9, 12.2]))
+    sizes = [[2], [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16]]
+    rim = lambda x, y: math.hypot((x - 3.8) / 18.0, (y + 6.5) / 14.4) < 1 and y < 3 and math.hypot((x - 3.8) / 15, (y + 6.5) / 11.8) > 1 and y > -19
+    return squares, high, [["bowl_%d" % i for i in s] for s in sizes], rim
+
 
 HORN = """
  -31   .mmm
@@ -93,7 +179,7 @@ def horn():
     return {s: ids.get(c) for s, c in squares.items()}, {ids[c]: high[c] for c in ids}, [[ids[c] for c in s] for s in sizes], lambda x, y: (x, y) in round_
 
 
-SHELLS = {3: horn, 6: coil}
+SHELLS = {3: horn, 4: conch, 5: bowl, 6: coil}
 
 
 def rects(cells):

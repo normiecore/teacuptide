@@ -4,7 +4,6 @@ extends Node
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
 const BurrowsDress := preload("res://world/dress/burrows.gd")
-const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
@@ -806,7 +805,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if game.person.action == "":
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
-		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
+		_touch_crab(at, origin, ray)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == Moving.PLACE and game.sim.walked_in in ["", "far_sand"] and game.new_shell.tap(origin, ray, hit[1]):
 		return
 	elif shore.place == Bay.PLACE and game.bank_shells.tap(origin, ray, hit[1]):
@@ -1050,19 +1049,19 @@ func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 	return true
 
 
-## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
-## second does. When going up is what Nipper has just suggested, one is enough.
-func _touch_crab(at: Vector2) -> void:
-	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up", "full", "full_up"] and game.ideas_on
-	if sure or game.time() - _patted < PAT:
-		_patted = -99.0
-		walk_home()
-		return
+## The giant crab fills half the picture, and whoever touches it may only want to say hello. So a touch is always a pat: it
+## looks at the player, and the way home lies beside the finger for a while.
+func _touch_crab(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	_patted = game.time()
 	_patted_at = at
 	game.crab.slow_blink = 1.5
 	game.sound.play("tap")
-	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
+	game.hud.say((game.words.steps.leans_in as String).format({"crab": game.crab_name()}), 3.0)
+	var crab: CrabModel = game.crab
+	crab.look_at_point(game.person.face(), 3.0)
+	var along := crab_along(origin, ray)
+	var on := crab.to_local(origin + ray * minf(along, origin.distance_to(crab.position)))  # It has leaned away from a finger that is beside it now.
+	game.wild.ask(part(), func() -> Vector3: return crab.to_global(on), [["home", game.words.steps.go_home, walk_home]], true)
 
 
 ## The rock or tree a touch is on, or null. A tree counts all the way up its trunk.

@@ -182,8 +182,11 @@ static func say_in(part: String, what: String, fill := {}) -> String:
 
 
 ## Whether this home may use our own server: nothing goes there before its player has read what does and said yes. Somebody
-## who had visits before there was a server is asked too (friends/neighbours.gd).
+## who had visits before there was a server is asked too (friends/neighbours.gd). Nor before the phone has said that they are 16
+## (friends/sixteen.gd), except to take away what is there once visits have stopped.
 static func is_served(sim: Sim) -> bool:
+	if not Sixteen.may() and Visits.of(sim).code != "":
+		return false
 	return OurLink.is_on() and (not Visits.on() or is_same(sim.state.get("friends", {}).get("served"), true))
 
 
@@ -736,9 +739,11 @@ static func tile(value: Variant) -> Vector2i:
 	return Vector2i(-999, -999)
 
 
-static func _in_garden(at: Vector2i) -> bool:
+## On any shell there is, or on one with this ground.
+static func _in_garden(at: Vector2i, open := []) -> bool:
 	at = House.down(at)
-	return Content.gardens().any(func(id: String) -> bool: return Content.has_tile(id, at) or Content.land_rects(id).any(func(r: Rect2i) -> bool: return r.has_point(at)))
+	var all: Array = Content.gardens() if open.is_empty() else ["terrace_1"] + Content.PATCHES.keys() if Content.is_patched(open) else Content.TERRACE_RECTS.keys()
+	return all.any(func(id: String) -> bool: return Content.has_tile(id, at) or Content.land_rects(id, open).any(func(r: Rect2i) -> bool: return r.has_point(at)))
 
 
 static func is_shallow(value: Variant, left := DEEPEST) -> bool:
@@ -904,6 +909,8 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.home.items = _tidy_things(home.items, content, false, MOST_THINGS, seen)
 	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)
 	out.home.terraces = _tidy_terraces(home.get("terraces"))
+	for kind: String in ["items", "plants"]:  # Newer shells have ground on squares that are a house's floor on the others.
+		out.home[kind] = out.home[kind].filter(func(t: Dictionary) -> bool: return not t.has("tile") or _in_garden(tile(t.tile), out.home.terraces))
 	out.shell = Shell.tidy(state.get("shell"))
 	out.giant_scarf = tidy_scarf(state.get("giant_scarf"))
 	out.crab.merge(giant, true)
