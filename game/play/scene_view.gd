@@ -26,7 +26,7 @@ extends Node
 ## "model": "crab" is the giant crab itself, with the home on it, brought to where the scene wants it ("at", "yaw", and "pace" if it walks).
 ## It can "do" rest, wave (with "claw" 0 or 1 in the cast), sit, sleep, lie (asleep and over on one side), stand (on tiptoe), half (its eyes halfway shut),
 ## shut, peep (one eye open), shift (its weight, once) and shake (like a wet dog, for four seconds), and it "looks", "stands" and "turns" as anybody does,
-## and has moods. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
+## and has moods. "rise" of a shot lifts its words that many metres, for an animal that is up on its hind legs. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
 ## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
 ## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "fov" is how wide it sees.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
@@ -507,7 +507,7 @@ func _say(words: String) -> void:
 	_layer.add_child(_bubble)
 	_bubble.put(words)
 	_bubble.modulate.a = 0.0
-	if actors.has(_speaks) and not is_still():
+	if actors.has(_speaks) and not is_still() and "talking" in actors[_speaks]:
 		actors[_speaks].talking = 0.6 + words.length() * 0.04
 	var mood: String = now.shots[shot].get("mood", "")
 	if actors.has(_speaks):
@@ -528,7 +528,7 @@ func _head() -> Vector2:
 	if node == null:
 		return Vector2.INF
 	var box := CloseUp.room_of(node)
-	var at := Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	var at := Vector3(box.get_center().x, box.end.y + float(now.shots[shot].get("rise", 0.0)), box.get_center().z)
 	return Vector2.INF if game.view.is_position_behind(at) else game.view.unproject_position(at)
 
 

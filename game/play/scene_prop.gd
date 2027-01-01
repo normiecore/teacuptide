@@ -5,6 +5,7 @@ extends Node3D
 
 ## What each can do: {what: how long it takes}. At rest it is as it was made, and what it has done it stays.
 const CAN := {"fig_branch": {"bend": 1.6}, "leaf": {"fall": 2.6}, "suds": {"grow": 0.5}, "bath_water": {"sink": 4.5, "rise": 3.0}, "spring_water": {"sink": 5.0}, "glow": {"speak": 3.4}}
+const BRIGHT := ["steamed", "daylight", "crests"]  ## As light as they are painted, whatever falls on them.
 
 var gaze := Vector3.INF
 var mood := ""
@@ -17,13 +18,19 @@ var _light: Material
 
 
 static func moves(id: String) -> bool:
-	return CAN.has(id)
+	return CAN.has(id) or id in BRIGHT
 
 
 func _init(look: Look, how: Dictionary) -> void:
 	thing = how.thing
 	_deep = float(how.get("deep", 0.12))
 	_body = look.put_mesh(ViewThings.mesh(thing), self)
+	if thing in BRIGHT:
+		var plain := StandardMaterial3D.new()
+		plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		plain.vertex_color_use_as_albedo = true
+		plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_shine(ViewThings.mesh(thing), plain)
 	if thing == "spring_water":
 		var wet := ShaderMaterial.new()
 		wet.shader = load("res://look/shaders/spring_water.gdshader")
@@ -40,6 +47,7 @@ func _init(look: Look, how: Dictionary) -> void:
 
 
 func _shine(mesh: Mesh, paint: Material) -> void:
+	_body.queue_free()
 	_body = MeshInstance3D.new()
 	_body.mesh = mesh
 	_body.material_override = paint
@@ -48,7 +56,7 @@ func _shine(mesh: Mesh, paint: Material) -> void:
 
 
 func play(what: String) -> void:
-	if CAN[thing].has(what):
+	if CAN.get(thing, {}).has(what):
 		doing = what
 		t = 0.0
 

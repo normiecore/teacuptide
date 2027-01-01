@@ -2,7 +2,7 @@ class_name ViewThingsMiddle
 extends RefCounted
 ## What people hold and touch in the scenes of parts 2 and 3: see ViewThings, which asks here for what it doesn't have.
 
-const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow"]
+const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow", "steamed", "spill", "daylight", "crests"]
 const BLUES := [Color("2f6fb5"), Color("5a9bd8"), Color("264f92"), Color("7db7e3"), Color("3b86a8")]
 const PAPER := Color("f3e7c8")
 
@@ -83,13 +83,13 @@ static func _spoon(m: MeshKit) -> void:
 	SpringModels.spoon(m)
 
 
-## Long in the handle, with its middle at 0 and its bristles at the far end, along +z.
+## Long in the handle, with its middle at 0 and its bristles down at the far end, along +z.
 static func _brush(m: MeshKit) -> void:
 	m.stuff = "wood"
-	m.stick(Vector3(0, 0.05, -0.42), Vector3(0, 0.0, 0.42), 0.017, Color("a87f55"), 7)
-	m.ball(Vector3(0, 0.0, 0.50), Vector3(0.050, 0.030, 0.11), Color("94704c"), 11, 7)
+	m.stick(Vector3(0, 0.22, -0.36), Vector3(0, -0.28, 0.42), 0.017, Color("a87f55"), 7)
+	m.ball(Vector3(0, -0.31, 0.48), Vector3(0.050, 0.030, 0.10), Color("94704c"), 11, 7)
 	m.stuff = "cloth"
-	m.ball(Vector3(0, -0.035, 0.50), Vector3(0.046, 0.038, 0.10), Color("efe3c0"), 11, 7, 0.06)
+	m.ball(Vector3(0, -0.345, 0.48), Vector3(0.046, 0.038, 0.09), Color("efe3c0"), 11, 7, 0.06)
 	m.stuff = ""
 
 
@@ -118,13 +118,8 @@ static func _prints(m: MeshKit) -> void:
 		m.ball(Vector3(-0.27 * i, 0.003, 0.22 * sin(i * 2.7)), Vector3(0.07 + 0.05 * sin(i * 1.3), 0.003, 0.05), Color("5f7f90"), 11, 4)
 
 
-## The doorway after somebody large went out of it: daylight, and stones pushed to both sides. It faces +x, its foot at 0.
+## The doorway after somebody large went out of it: stones pushed to both sides. It faces +x, its foot at 0.
 static func _wide_door(m: MeshKit) -> void:
-	m.glow = 0.9
-	m.surf(20, 8, func(u: float, v: float) -> Vector3:
-		var a := PI * u
-		return Vector3(0.0, sin(a) * 1.75 * v, cos(a) * 1.20 * v), func(_u: float, v: float, _p: Vector3) -> Color: return Color("eaf4f2").lerp(Color("bcd8dc"), v), false, true)
-	m.glow = 0.0
 	m.stuff = "stone"
 	for i in 19:
 		var a := PI * i / 18.0
@@ -166,3 +161,47 @@ static func _spring_water(m: MeshKit) -> void:
 
 static func _glow(m: MeshKit) -> void:
 	m.ball(Vector3.ZERO, Vector3.ONE * 0.001, Color.WHITE, 4, 3)
+
+
+## Glass with the steam still on it, and a patch wiped clear. It stands between the view and a room, its clear part at 0.
+static func _steamed(m: MeshKit) -> void:
+	m.surf(40, 5, func(u: float, v: float) -> Vector3:
+		var a := TAU * u
+		var r := 0.27 + 0.022 * sin(a * 3.0 + 0.6) + 0.012 * sin(a * 7.0)
+		r = lerpf(r, 1.9, v * v)
+		return Vector3(cos(a) * r * 0.80, sin(a) * r, 0.0), func(u: float, v: float, _p: Vector3) -> Color: return Color("e9f1f1").lerp(Color("c9d8da"), 0.5 + 0.5 * sin(u * TAU * 5.0 + v * 9.0)), true, true)
+	for i in 5:  # What ran down from it.
+		var x := (i - 2) * 0.085
+		m.ball(Vector3(x, -0.30 - 0.035 * sin(i * 2.1), 0.004), Vector3(0.010, 0.022, 0.004), Color("a9c4cc"), 7, 5)
+
+
+## What went over the side: pools, and drops still on their way down.
+static func _spill(m: MeshKit) -> void:
+	var wet := Color("8fc3d2")
+	for i in 11:
+		var a := i * 2.4
+		var r := 0.62 + 0.09 * i
+		m.ball(Vector3(cos(a) * r, 0.006, sin(a) * r * 0.75), Vector3(0.17 + 0.07 * sin(i * 1.3), 0.007, 0.12 + 0.04 * sin(i * 2.9)), wet, 14, 4)
+	for i in 26:
+		var a := i * 2.4
+		var r := 0.52 + 0.014 * i
+		m.ball(Vector3(cos(a) * r, 0.10 + 0.50 * absf(sin(i * 1.7)), sin(a) * r * 0.7), Vector3(0.014, 0.026, 0.014), wet.lightened(0.3), 6, 4)
+
+
+## The day outside a doorway, for _wide_door. It stands where that does.
+static func _daylight(m: MeshKit) -> void:
+	m.surf(20, 6, func(u: float, v: float) -> Vector3:
+		var a := PI * u
+		return Vector3(-0.02, sin(a) * 1.78 * v, cos(a) * 1.22 * v), func(_u: float, v: float, _p: Vector3) -> Color: return Color("ffffff").lerp(Color("dcebee"), v), false, true)
+
+
+## Light lines on the sea from above, longer the further off.
+static func _crests(m: MeshKit) -> void:
+	for i in 34:
+		var z := 3.4 + 0.20 * i + 0.014 * i * i
+		var x := 3.2 * sin(i * 2.4) * (0.4 + 0.03 * i)
+		var long := 0.35 + 0.05 * i
+		var path := []
+		for k in 5:
+			path.append(Vector3(x + (k - 2) * 0.5 * long, 0.03, z + 0.05 * sin(k * 1.7 + i)))
+		m.tube(path, [0.002, 0.012 + 0.001 * i, 0.016 + 0.001 * i, 0.012 + 0.001 * i, 0.002], Color("f4fafb"), 4, 8)

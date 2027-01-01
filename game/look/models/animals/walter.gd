@@ -3,7 +3,7 @@ extends RefCounted
 ## a striped towel round his shoulders. The parts a crab is made of are here as well, for others that are built the same way.
 
 const KINDS := [{"id": "walter", "name": "Walter"}]
-const ABOUT := {"size": 0.42, "speed": 0.16, "stride": 0.16, "gait": "walk", "reach": 0.4, "shadow": true, "acts": ["soak", "sit", "wave_off", "listen"],
+const ABOUT := {"size": 0.42, "speed": 0.16, "stride": 0.16, "gait": "walk", "reach": 0.4, "shadow": true, "acts": ["soak", "sit", "wave_off", "listen", "show"],
 	"face": {"yaw": 0.30, "top": -0.34, "low": 0.06, "slant": 0.10, "smile": 0.02, "nod": 0.03}}
 
 const SHELL := Color("52342c")
@@ -207,6 +207,12 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.watch("head", 0.5)
 			hand(a, -1.0, -0.02, 0.05)
 			hand(a, 1.0, 0.02 + 0.05 * maxf(0.0, sin(a.clock * 5.0)) * Animal.during(fposmod(a.clock, 7.0), 1.0, 3.2, 0.3), 0.0)
+		"show":  # Something small in each claw, held low and close together in front of him, where he can look at it.
+			squat(a, 0.030)
+			a.breathe("body", 0.012, 0.22)
+			a.watch("head", 0.5)
+			hand(a, -1.0, 0.14 + 0.02 * slow, -0.42, 0.06, 0.18)
+			hand(a, 1.0, 0.14 - 0.02 * slow, -0.42, 0.06, 0.18)
 		"wave_off":  # Two flaps of the big claw, and he looks somewhere else.
 			a.breathe("body", 0.014, 0.25)
 			var k := Animal.during(fposmod(t, 4.4), 0.1, 3.2, 0.45)
