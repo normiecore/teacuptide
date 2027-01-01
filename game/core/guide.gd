@@ -30,6 +30,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
 		_first_things(sim, now, out)
+		_by_hand(sim, "home", out)
 		_finds_at_home(sim, out)
 		var rest := []
 		_at_home(sim, now, rest)
@@ -41,6 +42,13 @@ static func ideas(sim: Sim, now: float) -> Array:
 		_something_now(sim, out)
 	Rooms.step_in(sim, room)
 	return out
+
+
+## What the main story has to do here (core/story_jobs.gd). What is somewhere else is in the list, with the way to it.
+static func _by_hand(sim: Sim, place: String, out: Array) -> void:
+	for job: Dictionary in StoryJobs.open(sim, place):
+		if job.has("text"):
+			_add(out, StoryJobs.IDEA + job.id, "job" if place == "home" else "spot:job")
 
 
 ## Somebody who has come to live here and hasn't said who they are. It comes first: they are waving.
@@ -139,6 +147,7 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add_gather(sim, out, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
+	_by_hand(sim, place, out)
 	_stories(sim, place, out)
 	if pool == "dunes":
 		if not sim.been_to(pool) and sim.seen("made"):

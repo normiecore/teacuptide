@@ -249,9 +249,7 @@ func _scene(job: Dictionary, then: Callable) -> void:
 
 func begin_scene(id: String, then: Callable) -> void:
 	var view: Variant = game.get("scene_view")
-	if id != "" and view != null and view.has_method("may_show") and view.may_show(id):
-		view.begin(id, then)
-	else:
+	if id == "" or view == null or not view.may_show(id) or not view.begin(id, then):
 		then.call()
 
 
@@ -291,6 +289,8 @@ func _speak() -> void:
 
 ## Where somebody is, if they can be seen: one of the people, an animal with a name, or the little one.
 func node_of(who: String) -> Node3D:
+	if who == "nipper":
+		return game.nipper.body
 	if who == "little_one":
 		for one in game.kin.out.ones if game.kin.out else []:
 			if one.own.who == who and is_instance_valid(one.node) and one.node.is_visible_in_tree():
@@ -311,6 +311,12 @@ func _at_hand(who: String) -> Dictionary:
 func waits(who: String) -> bool:
 	var job := _at_hand(who) if Story.on else {}
 	return not job.is_empty() and (not StoryJobs.of(game.sim, job.id).get("asked", false) or _can(job))
+
+
+## The little one, for play/beckon.gd. It has no mark of its own anywhere else.
+func about() -> Array:
+	var node := node_of("little_one") if waits("little_one") and game.shore == null else null
+	return [{"node": node, "new": true, "who": "little_one", "touch": game.known.seek.up_to.bind(node, talk.bind("little_one", node))}] if node else []
 
 
 func _can(job: Dictionary) -> bool:

@@ -1,5 +1,5 @@
 {
- "note": "The spine of the main story (core/story.gd). Parts are in order, the first hour is 0, and their numbers are permanent. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'opens' is what can be made from the day the part begins, whatever its turn. 'pages' is what The story so far says of each scene once 'when' holds, in two sentences, with a picture of 'shows'. A part without pages gives what its steps found out. 'stands' is how things are with its people: the last that holds. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
+ "note": "The spine of the main story (core/story.gd). Parts are in order, the first hour is 0, and their numbers are permanent. 'asks' is what the question waits for, if it isn't there from the start. 'from_new' is what ends it in a home that began with the story on. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'opens' is what can be made from the day the part begins, whatever its turn. 'pages' is what The story so far says of each scene once 'when' holds, in two sentences, with a picture of 'shows'. A part without pages gives what its steps found out. 'stands' is how things are with its people: the last that holds. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
  "takes": ["picture"],
  "over": [{"seen": "told:cup"}],
  "cup": [{"seen": ["told:hut", "told:bath", "told:below", "told:shell", "told:boathouse"]}, {"told": "r_bartle"}],
@@ -15,8 +15,11 @@
     {"when": [{"seen": "tall_shell"}], "says": "You went into the tall shell on Long Sand, round and round to the smallest room. Somebody lives in there."},
     {"when": [{"seen": "story:asleep"}], "says": "Pocket turned up alone, with one paw held out to the side. It fell asleep holding a corner of your blanket."},
     {"when": [{"seen": "story:crust"}], "scene": "old_crust", "shows": {"kind": "named", "id": "pim"}, "says": "You scrubbed the old crust off with four small crabs. There was a doorstep under it."}],
-   "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}], "steps": [
-   {"text": "Look at the ring of shells on Long Sand", "did": "There was a teapot in the middle of the ring", "done": [{"secret": "s_teapot"}], "idea": "ring", "at": "long_sand"}]},
+   "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}],
+   "asks": [{"any": [{"seen": "story:waved"}, {"not": [{"seen": "story:new"}]}]}], "from_new": [{"job": "why_teacup"}, {"job": "pocket_corner"}], "steps": [
+   {"job": "why_teacup"},
+   {"text": "Four small crabs are standing in a line", "did": "They copy the big crab, and leave a gap", "after": [{"any": [{"settled": "crablets"}, {"chapter": "pim:met"}]}], "done": [{"chapter": "pim:met"}], "idea": "line_new", "at": "home"},
+   {"job": "pocket_drink"}, {"job": "pocket_bed"}, {"job": "pocket_corner"}]},
   {"question": "Who was the girl with the teapot?", "place": "long_sand", "room": "told:hut", "seen": "hut", "people": ["marram", "nettle"],
    "pages": [
     {"when": [{"seen": "told:hut"}], "scene": "teapot", "shows": {"kind": "thing", "id": "teapot"}, "says": "The girl took her crab for walks in a teapot. One day the teapot got up and walked by itself."},
@@ -27,6 +30,7 @@
     "marram": [[[], "Counts her family, and comes out one short."], [[{"heard": "marram:short"}], "Pocket is the little one she lost when the sand came down."], [[{"chose": "marram:room", "is": "visit"}], "You and Pocket go and see her often."], [[{"chose": "marram:room", "is": "two"}], "Pocket has a second home with her."]],
     "nettle": [[[], "Does the falling-over joke, and looks to see who laughed."], [[{"heard": "nettle:hand"}], "Hasn't told her mum whose hand it was."], [[{"heard": "nettle:told_mum"}], "Told her mum about the hand. Marram had known since that night."]]},
    "ends": [{"seen": "told:hut"}, {"heard": "nettle:hand"}], "steps": [
+   {"text": "Look at the ring of shells on Long Sand", "did": "There was a teapot in the middle of the ring", "done": [{"secret": "s_teapot"}], "idea": "ring", "at": "long_sand"},
    {"text": "See who lives behind the beach", "did": "Marram's family lives in the dunes", "done": [{"heard": "marram:met"}], "idea": "dunes", "at": "dunes"},
    {"text": "Somebody is missing from Marram's family", "did": "Nettle was holding the little one's hand", "after": [{"heard": "marram:met"}], "done": [{"heard": "nettle:hand"}], "at": "dunes"},
    {"text": "Boot prints lead away from the ring of shells", "did": "The hill at the end of the prints is a hut", "done": [{"seen": ["hut", "told:hut"], "n": 1}], "at": "long_sand"},

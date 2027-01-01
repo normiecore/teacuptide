@@ -29,7 +29,8 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	asks.append(game.islanders.about)
-	asks.append(func() -> Array: return [{"node": game.nipper.body, "new": game.nipper.has_news(), "touch": game.nipper.ask, "last": true}])  # Nobody has to look elsewhere for him.
+	asks.append(game.story_play.about)
+	asks.append(func() -> Array: return [{"node": game.nipper.body, "new": game.nipper.has_news() or game.story_play.waits("nipper"), "touch": game.nipper.ask, "last": true}])  # Nobody has to look elsewhere for him.
 	game.hud.lay_over_cloth(marks)
 	marks.get_parent().move_child(marks, 0)
 

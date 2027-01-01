@@ -44,7 +44,11 @@ static func ensure(sim: Sim) -> void:
 
 ## Whether all that ends a part has been done. Once Nell has had the cup everything before it is over, whatever was left out.
 static func is_met(sim: Sim, part: int) -> bool:
-	return Deeds.met(sim, _data.over) or Deeds.met(sim, about(part).ends)
+	return Deeds.met(sim, _data.over) or Deeds.met(sim, ends(sim, part))
+
+
+static func ends(sim: Sim, part: int) -> Array:
+	return about(part).get("from_new", about(part).ends) if sim.seen(NEW) else about(part).ends
 
 
 static func has_begun(sim: Sim, part: int) -> bool:
@@ -178,7 +182,7 @@ static func switch(to: bool) -> void:
 
 ## The one question at the top, with what there is to do about it, as a task (core/tasks.gd). {} while the story rests.
 static func task(sim: Sim) -> Dictionary:
-	if not on or is_over(sim) or is_resting(sim):
+	if not on or is_over(sim) or is_resting(sim) or not Deeds.met(sim, about(part(sim)).get("asks", [])):
 		return {}
 	return _as_task(sim, part(sim), false)
 
@@ -206,7 +210,7 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 
 ## Nobody is told the name of a place they haven't been to.
 static func _known(sim: Sim, place: String) -> String:
-	return place if sim.been_to(place) else Tasks.FAR
+	return place if place == Tasks.HOME or sim.been_to(place) else Tasks.FAR
 
 
 ## Whether a task of a place is left to the story now: its question leads there itself.

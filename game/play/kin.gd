@@ -928,6 +928,8 @@ func _meet(one: Critters.One) -> void:
 	one.yaw = atan2(to.x, to.z)
 	one.ease_ = 0.7
 	one.given = false
+	if Story.on and c.who != "":
+		game.sim.mark_seen("story:pocket")
 	_tell(StoryJobs.words().first_hour.came if Story.on and c.who != "" else say("came", c), 5.5)
 	game.sound.play("arrive")
 	game.wildlife._call(one.id, 0.7)

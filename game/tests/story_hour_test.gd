@@ -49,6 +49,20 @@ func case_somebody_waves() -> void:
 	await wait(1.0)
 
 
+func case_ask_nipper() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.steps_seen = ["nipper", "met_crab", "water", "made", "planted", "shore", "turned", "packed", "unpacked", "went", "story:new", "story:waved", "story:cup_tried"]
+		s.neighbours = {}
+		s.story = {"began": {"0": 5.0}, "ended": {}})
+	check(Story.part(sim) == 0 and not Story.has_ended(sim, 0), "a new home is in the first hour")
+	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "job_why_teacup"), "there is a question to ask")
+	check(main.story_play.waits("nipper"), "and he has three dots")
+	main.nipper.ask()
+	await _through()
+	check(StoryJobs.is_done(sim, "why_teacup") and not main.story_play.waits("nipper"), "he says so once")
+	check(Story.task(sim).steps.any(func(s: Dictionary) -> bool: return s.done and "never known" in s.text), "and it is in the list: %s" % [Story.task(sim).steps])
+
+
 func case_pocket() -> void:
 	await home_at("long_sand", func(s: Dictionary) -> void:
 		s.visit.number = 1

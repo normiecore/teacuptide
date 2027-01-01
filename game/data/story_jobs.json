@@ -15,7 +15,15 @@
  },
  "jobs": [
   {
+   "id": "why_teacup", "part": 0, "place": "home", "who": "nipper", "kind": "meet",
+   "after": [{"any": [{"seen": "story:waved"}, {"not": [{"seen": "story:new"}]}]}],
+   "text": "Nipper may know why it's called the Teacup", "did": "Nipper has never known why it's the Teacup",
+   "hint": "Ask Nipper. He has lived here longest.",
+   "ask": ["~ You ask Nipper why it's called the Teacup.", "I've never known. I laugh when other people do."]
+  },
+  {
    "id": "pocket_drink", "part": 0, "place": "home", "who": "little_one", "kind": "find",
+   "after": [{"seen": "story:pocket"}],
    "text": "Pocket has nothing to drink from", "did": "Pocket drinks from half a coconut",
    "hint": "Half a coconut would do for a bowl. There are palms on Long Sand.",
    "ask": ["~ Pocket licks the outside of your watering can."],

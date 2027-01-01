@@ -512,7 +512,7 @@ func about() -> Array:
 	for who: String in here:
 		var there := _cast(who)
 		if not there.is_empty():
-			out.append({"node": there.node, "new": Folk.next(game.sim, who, here[who][0]).kind in NEWS, "who": who, "touch": here[who][1]})
+			out.append({"node": there.node, "new": Folk.next(game.sim, who, here[who][0]).kind in NEWS or game.story_play.waits(who), "who": who, "touch": here[who][1]})
 	return out
 
 

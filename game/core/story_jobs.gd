@@ -20,7 +20,7 @@ extends RefCounted
 ##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
 ##   marks, did_for, gives, learn   what comes of it: steps seen, [somebody, a thing done for them], as in Favours.hand_over, things to make
 ##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`
-##   passed           a home where this holds had it behind it before there was any of this
+##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
 ##
 ## Kept in state.story.jobs: {id: {"n": how many, "spots": [which], "asked": true, "left": true, "at": [x, y]}}. `left` is once the player has gone somewhere
 ## else since it was done. In the language of deeds, {"job": id} is one that is done and {"left": id} one that was left behind.
@@ -71,7 +71,7 @@ static func is_done(sim: Sim, id: String) -> bool:
 
 
 static func _was_before(sim: Sim, job: Dictionary) -> bool:
-	return job.has("passed") and Deeds.met(sim, job.passed)
+	return job.has("passed") and Deeds.met(sim, job.passed) or Story.of(sim).get("ended", {}).get(str(int(job.part)), -1.0) == 0.0
 
 
 ## Done, and the player has been somewhere else since.
@@ -278,7 +278,7 @@ static func fault(content: Content) -> String:
 			return "%s is nowhere: %s" % [job.id, job.place]
 		if not job.has("who") and not job.has("spots"):
 			return "%s has neither somebody nor somewhere" % job.id
-		if job.has("who") and job.who != "little_one" and not Named.all().has(job.who) and not Folk.people().has(job.who):
+		if job.has("who") and job.who not in ["little_one", "nipper"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
 			return "nobody is called " + job.who
 		if job.has("spots") and (not job.has("does") or not job.has("text")):
 			return "%s doesn't say what to do" % job.id

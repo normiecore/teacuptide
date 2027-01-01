@@ -52,10 +52,10 @@ func _data_is_sound() -> void:
 	check(Story.parts().size() == Story.LAST + 1, "a first hour and five parts")
 	var wants := [Story._data.over, Story._data.cup]
 	for p: Dictionary in Story.parts():
-		wants.append(p.ends)
-		for s: Dictionary in p.steps:
+		wants.append_array([p.ends, p.get("from_new", []), p.get("asks", [])])
+		for s: Dictionary in Story.steps(p):
 			wants.append_array([s.done, s.get("after", [])])
-			check(content.places.has(s.at), "%s is a place" % s.at)
+			check(content.places.has(s.at) or s.at == Tasks.HOME, "%s is a place" % s.at)
 			check(s.get("idea", "") == "" or _words().guide.has(s.idea), "there is an idea called %s" % s.get("idea", ""))
 		for id: String in p.get("opens", []):
 			check(Unfold.PARTS.has(id) or content.objects.has(id) or Wardrobe.garments().has(id), "%s can be made" % id)
@@ -69,7 +69,9 @@ func _data_is_sound() -> void:
 
 
 func _words() -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	StoryJobs.give_words(words.guide)
+	return words
 
 
 # --- Homes from before ------------------------------------------------------------------------------------------------
@@ -80,6 +82,7 @@ func _comes_back(edit: Callable) -> Sim:
 	var sim := _sim(20.0)
 	edit.call(sim)
 	sim.state.erase("story")
+	sim.state.steps_seen.erase(Story.NEW)
 	Story.ensure(sim)
 	Story.step(sim, GameClock.time())
 	return sim
@@ -184,6 +187,8 @@ func _main_path_alone() -> void:
 	var idle := 0
 	for turn in 400:
 		now += 120.0
+		for happens: String in ["story:waved", "story:pocket"]:
+			sim.mark_seen(happens)
 		sim.state.last_seen_utc = now
 		Story.step(sim, now)
 		if Story.is_over(sim):
@@ -196,7 +201,7 @@ func _main_path_alone() -> void:
 			break
 		now += DAY  # A night, which sleeping brings.
 	check(Story.is_over(sim), "the main path alone gets to the end. It stands still in part %d%s, short of %s" % [Story.part(sim), " resting" if Story.is_resting(sim) else "",
-		Story.about(Story.part(sim)).ends.filter(func(w: Dictionary) -> bool: return not Deeds.holds(sim, w))])
+		Story.ends(sim, Story.part(sim)).filter(func(w: Dictionary) -> bool: return not Deeds.holds(sim, w))])
 
 
 func _does_something(sim: Sim, now: float) -> bool:
@@ -212,7 +217,12 @@ func _does_something(sim: Sim, now: float) -> bool:
 		return false
 	var it := Story.about(Story.part(sim))
 	check(not Story.task(sim).is_empty() and not Tasks.next_step(Story.task(sim)).is_empty(), "part %d says what there is to do" % Story.part(sim))
-	if "s_teapot" not in sim.state.secrets:
+	for job: Dictionary in StoryJobs.open(sim):
+		sim.state.bag.materials.fibre = 40
+		sim.state.bag.gifts.coconut = 4
+		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
+			return true
+	if "s_teapot" not in sim.state.secrets and Story.part(sim) == 1:
 		sim.state.secrets.append("s_teapot")
 		return true
 	if it.has("room") and not sim.seen(it.room):

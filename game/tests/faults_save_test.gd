@@ -442,7 +442,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
-	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}}
+	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}, "jobs": {"pocket_bed": {"n": 1, "asked": true, "left": true, "at": [4, 6]}, "pocket_drink": {"n": 1, "spots": [0]}}}
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}
 	h.pack = {"driftwood": 2, "stone": 1}

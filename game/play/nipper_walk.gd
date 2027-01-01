@@ -154,6 +154,8 @@ func _goal_tile() -> Vector2i:
 	if Nipper.is_ashore(at) == (game.shore == null):  # The idea is from a moment ago, on the other side of the claw.
 		return here
 	match at:
+		"job", "spot:job":
+			return game.story_play.tile_of(nipper.idea.id)
 		"thing":
 			var thing: Dictionary = game.sim.by_uid(int(nipper.idea.uid))
 			if not thing.is_empty():
@@ -221,7 +223,7 @@ func _walk(dt: float) -> void:
 			goal = House.down(goal)
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
 		var far := Vector2(goal - nipper._tile).length()
-		var pointing: bool = not nipper.keeps_it_to_himself() and Nipper.is_ashore(nipper.idea.get("at", "")) or nipper.idea.get("at", "") in ["thing", "kin", "beach", "face", "hook", "doorstep", "crust"] and not nipper.keeps_it_to_himself()
+		var pointing: bool = not nipper.keeps_it_to_himself() and Nipper.is_ashore(nipper.idea.get("at", "")) or nipper.idea.get("at", "") in ["thing", "kin", "job", "beach", "face", "hook", "doorstep", "crust"] and not nipper.keeps_it_to_himself()
 		if nipper._path.is_empty() and (far > (1.5 if pointing else 3.2) or nipper._tile == game.walker.tile or not nipper._open(nipper._tile)):
 			var to := _beside(goal)
 			if to != nipper._tile:
