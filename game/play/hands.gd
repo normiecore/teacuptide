@@ -337,8 +337,11 @@ func lift(job: Dictionary, node: Node3D) -> void:
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
 		if job.fits.is_empty() and job.how != "move" and _can_turn(job):  # There may be room for it side on.
-			job.turn = (int(job.turn) + 1) % 4
+			var as_made: int = job.turn
+			job.turn = (as_made + 1) % 4
 			job.fits = _places_for(job)
+			if job.fits.is_empty():
+				job.turn = as_made
 	if not job.plant and game.content.layer_of(job.id) == Content.LAND:
 		game.home.stake_out(job.fits)
 	game.space.begin(job)
