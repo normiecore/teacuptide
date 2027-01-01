@@ -210,6 +210,14 @@ static func steps(it: Dictionary) -> Array:
 	return it.steps.map(func(s: Dictionary) -> Dictionary: return StoryJobs.as_step(s.job).merged(s, true) if s.has("job") else s)
 
 
+## What a part asks now. "early" has other questions that stand there first, each until something holds.
+static func question(sim: Sim, which: int) -> String:
+	for first: Dictionary in about(which).get("early", []):
+		if not Deeds.met(sim, first.until):
+			return first.question
+	return about(which).question
+
+
 static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	var it := about(which)
 	var steps := []
@@ -217,7 +225,7 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
-	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
+	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 
 
@@ -245,7 +253,7 @@ static func so_far(sim: Sim) -> Array:
 			pages = steps(it).filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.done)).map(func(s: Dictionary) -> Dictionary: return {"says": s.get("did", s.text) + "."})
 		var people: Array = it.get("people", []).filter(func(who: String) -> bool: return Folk.is_known(sim, who) if Folk.people().has(who) else Named.is_met(sim, who)).map(func(who: String) -> Dictionary: return _how_it_is(sim, it, who)).filter(func(one: Dictionary) -> bool: return one.stands != "")
 		if not pages.is_empty() or not people.is_empty():
-			out.append({"question": it.question, "pages": pages, "people": people})
+			out.append({"question": question(sim, which), "pages": pages, "people": people})
 	return out
 
 

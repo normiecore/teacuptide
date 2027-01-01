@@ -166,7 +166,17 @@ static func was_tender(sim: Sim, now: float) -> bool:
 		for c: Dictionary in chapters(id):
 			if c.has("tender") and is_told(sim, id, c.id):
 				sad = maxf(sad, float(of(sim)[id].told[c.id]))
-	return sad > 0.0 and nights(sim, sad, now) < 1 and heard_since(sim, sad) < LIGHTER
+	return sad > 0.0 and nights(sim, sad, now) < 1 and heard_since(sim, sad) < LIGHTER and not (Story.on and _has_helped_since(sim, sad))
+
+
+## Whether the player has done something by hand for anybody but whoever told the sad thing. In the main story one such is enough.
+static func _has_helped_since(sim: Sim, sad: float) -> bool:
+	for id: String in of(sim):
+		if not of(sim)[id].told.values().any(func(t: Variant) -> bool: return float(t) == sad):
+			for times: Array in of(sim)[id].did.values():
+				if times.any(func(t: Variant) -> bool: return float(t) > sad):
+					return true
+	return false
 
 
 ## How many parts of anybody's story, animals and people, have been told after that time.

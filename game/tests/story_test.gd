@@ -25,6 +25,7 @@ func _init() -> void:
 	_where_homes_land()
 	_early_rooms()
 	_breath()
+	_early_questions()
 	_main_path_alone()
 	_old_homes()
 	_broken()
@@ -163,6 +164,25 @@ func _early_rooms() -> void:
 	Story.goes_in(sim, "bath", now)
 	check(Story.part(sim) == 2, "going in where the next part is begins it")
 	check(Story.may_tell(sim, "told:bath") and not Story.has_looked(sim, "told:bath"), "and now there is something to go in for again")
+
+
+## A question that stands there first, and something done by hand that lies between two sad things.
+func _early_questions() -> void:
+	var sim := StoryPath.at_part(content, 3)
+	var was: Dictionary = Story.parts()[3]
+	Story.parts()[3] = was.merged({"question": "Second?", "early": [{"question": "First?", "until": [{"heard": "pearl:met"}]}]}, true)
+	sim.state.neighbours.erase("pearl")
+	check(Story.task(sim).title == "First?", "the early question: %s" % [Story.task(sim).get("title")])
+	_tell(sim, ["pearl:met"])
+	check(Story.task(sim).title == "Second?", "then the question of the part")
+	Story.parts()[3] = was
+	var now := float(sim.state.last_seen_utc) + 9 * 86400.0
+	Named._kept(sim, "walter").told["june"] = now
+	check(Named.was_tender(sim, now + 60.0), "nobody else tells something sad straight after")
+	Named.do(sim, "walter", "back", now + 70.0)
+	check(Named.was_tender(sim, now + 80.0), "nor after looking after whoever told it")
+	Named.do(sim, "button", "swum", now + 90.0)
+	check(not Named.was_tender(sim, now + 100.0), "but one thing done by hand for somebody else is enough")
 
 
 func _breath() -> void:
