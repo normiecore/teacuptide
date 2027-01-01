@@ -469,6 +469,7 @@ func case_in_mind_when_all_is_done_for_today() -> void:
 	await wait(1.0)
 	var page: HopePage = main.hopes.page
 	page._folds.places = true
+	page._folds.done = true  # What is done for today lies there.
 	page._unrolled = Quests.HOME
 	var lines := []
 	for side: String in [HopePage.STORY, Tasks.HOME]:
