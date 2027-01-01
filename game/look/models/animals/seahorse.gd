@@ -3,7 +3,7 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "whites", "name": "White's", "coat": "93795a", "ring": "5c4836", "front": "c8b08a", "saddle": "ddccaa", "crown": 1.0, "belly": 1.0, "spines": 0.35, "eye": "cdb27a"},
-	{"id": "big_belly", "name": "Big-belly", "coat": "d3c5a6", "ring": "b3a07c", "front": "ece2c8", "saddle": "d8bd6a", "crown": 0.45, "belly": 1.38, "spines": 0.0, "eye": "d9c27a"},
+	{"id": "big_belly", "name": "Big-belly", "whole": 1.25, "coat": "d3c5a6", "ring": "b3a07c", "front": "ece2c8", "saddle": "d8bd6a", "crown": 0.45, "belly": 1.38, "spines": 0.0, "eye": "d9c27a"},
 	{"id": "yellow", "name": "Yellow", "coat": "d0b460", "ring": "a78848", "front": "e6d69c", "saddle": "ebdca4", "crown": 1.0, "belly": 1.0, "spines": 0.35, "eye": "e6d3a0"},
 	{"id": "spiny", "name": "Spiny", "coat": "dccba6", "ring": "c0a273", "front": "ece3cc", "saddle": "94704e", "crown": 1.5, "belly": 0.86, "spines": 1.0, "eye": "d8b878"},
 	{"id": "red", "name": "Deep red", "coat": "763f40", "ring": "4c2a32", "front": "a06a60", "saddle": "b98274", "crown": 1.35, "belly": 0.88, "spines": 0.75, "eye": "d8b98a"},
@@ -177,6 +177,7 @@ static func _loose(a: Animal, k: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"swim", "go", "run", "fly":  # Upright and in no hurry, the tail hooked in front.
 			var hard := clampf(a.pace / float(ABOUT.speed), 0.0, 1.0)

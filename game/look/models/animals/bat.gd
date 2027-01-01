@@ -3,12 +3,12 @@ extends RefCounted
 ## turns over and lies along the air, and then y = 0 is the middle of it.
 
 ## "gap" is how far open the wings are in front when folded: a horseshoe bat closes them like a cloak, a bent-winged bat only
-## lays them along its sides.
+## lays them along its sides. "whole" is its size: a ghost bat is twice as long as the others.
 const KINDS := [
-	{"id": "bent_winged", "name": "Bent-winged", "back": "78675e", "belly": "a08d80", "wing": "675a56", "bone": "87766e", "face": "83706a", "ear": "6f5f58", "inner": "a68d82", "nose": "a08379", "leaf": "", "gap": 0.75, "ears": [0.0150, 0.0098, 0.40], "eye": 0.0036},
-	{"id": "horseshoe", "name": "Eastern horseshoe", "back": "8d847d", "belly": "b0a69c", "wing": "7d7371", "bone": "9b908b", "face": "a3988e", "ear": "857a74", "inner": "b79c90", "nose": "c39a8c", "leaf": "horseshoe", "gap": 0.0, "ears": [0.023, 0.0110, 0.42], "eye": 0.0036},
-	{"id": "leaf_nosed", "name": "Orange leaf-nosed", "back": "bd9168", "belly": "d8b78f", "wing": "81695c", "bone": "a88b72", "face": "cba57b", "ear": "a57c5a", "inner": "c79f80", "nose": "a87f6c", "leaf": "round", "gap": 0.45, "ears": [0.017, 0.0095, 0.60], "eye": 0.0038},
-	{"id": "ghost", "name": "Ghost bat", "back": "b9b4af", "belly": "ece7de", "wing": "a89588", "bone": "c8b5a7", "face": "ddd7cd", "ear": "c2b0a4", "inner": "d9bfb1", "nose": "cfae9f", "leaf": "tall", "gap": 0.22, "ears": [0.048, 0.0165, 0.12], "eye": 0.0054},
+	{"id": "bent_winged", "name": "Bent-winged", "back": "78675e", "belly": "a08d80", "wing": "675a56", "bone": "87766e", "face": "83706a", "ear": "6f5f58", "inner": "a68d82", "nose": "a08379", "leaf": "", "gap": 0.75, "ears": [0.0150, 0.0098, 0.40], "eye": 0.0036, "whole": 0.88},
+	{"id": "horseshoe", "name": "Eastern horseshoe", "back": "8d847d", "belly": "b0a69c", "wing": "7d7371", "bone": "9b908b", "face": "a3988e", "ear": "857a74", "inner": "b79c90", "nose": "c39a8c", "leaf": "horseshoe", "gap": 0.0, "ears": [0.023, 0.0110, 0.42], "eye": 0.0036, "whole": 0.88},
+	{"id": "leaf_nosed", "name": "Orange leaf-nosed", "back": "bd9168", "belly": "d8b78f", "wing": "81695c", "bone": "a88b72", "face": "cba57b", "ear": "a57c5a", "inner": "c79f80", "nose": "a87f6c", "leaf": "round", "gap": 0.45, "ears": [0.017, 0.0095, 0.60], "eye": 0.0038, "whole": 0.86},
+	{"id": "ghost", "name": "Ghost bat", "back": "b9b4af", "belly": "ece7de", "wing": "a89588", "bone": "c8b5a7", "face": "ddd7cd", "ear": "c2b0a4", "inner": "d9bfb1", "nose": "cfae9f", "leaf": "tall", "gap": 0.22, "ears": [0.048, 0.0165, 0.12], "eye": 0.0054, "whole": 1.45},
 ]
 const ABOUT := {"size": 0.18, "coat": "fur", "speed": 2.6, "gait": "skip", "stride": 0.05, "hidden": ["tongue"], "reach": 0.35, "perch": true, "hangs": true}
 
@@ -181,6 +181,7 @@ static func _ears(a: Animal, much := 1.0) -> void:  # They are never quite still
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].whole))
 	match what:
 		"fly", "run":  # Quick and uneven: a few beats, a tilt, a change of mind.
 			_open(a, 1.0, 1.0)

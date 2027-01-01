@@ -4,8 +4,8 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "female", "name": "Silver-fawn", "scale": 0.97, "back": "989590", "belly": "f6e9cf", "crown": "9e9b95", "face": "a8a298", "muzzle": "d6c9b0", "line": 0.12, "bulk": 1.0},
-	{"id": "male", "name": "Blond-maned male", "scale": 1.12, "back": "4b3930", "belly": "5a463a", "crown": "d8c294", "face": "3d302b", "muzzle": "453732", "line": -0.3, "bulk": 1.14},
-	{"id": "fur_seal", "name": "Long-nosed fur seal", "scale": 0.95, "back": "5e5c5e", "belly": "857565", "crown": "646163", "face": "69645f", "muzzle": "b3a28a", "line": -0.35, "bulk": 1.07},
+	{"id": "male", "name": "Blond-maned male", "scale": 1.25, "back": "4b3930", "belly": "5a463a", "crown": "d8c294", "face": "3d302b", "muzzle": "453732", "line": -0.3, "bulk": 1.14},
+	{"id": "fur_seal", "name": "Long-nosed fur seal", "scale": 0.95, "back": "5e5c5e", "belly": "857565", "crown": "646163", "face": "69645f", "muzzle": "6f6862", "line": -0.35, "bulk": 1.07},
 	{"id": "pup", "name": "Dark pup", "scale": 0.60, "back": "4e3b34", "belly": "64503f", "crown": "8f7f6c", "face": "3f3230", "muzzle": "5a4a42", "line": -0.3, "bulk": 0.94},
 ]
 const ABOUT := {"size": 1.25, "coat": "wet_skin", "speed": 0.75, "stride": 0.62, "gait": "walk", "reach": 0.7}
@@ -72,7 +72,7 @@ static func build(a: Animal, kind: int) -> void:
 				return c.lerp(belly if not male else face, smoothstep(line + 0.25, line - 0.25, up)), 16, 12)
 	var end: Vector3 = path[4]
 	var tip: float = size[4].x
-	m.ball(h.call(end + Vector3(0, tip * 0.32, tip * 0.72)), Vector3(tip * 0.50, tip * 0.36, tip * 0.36) * z * big, Figure.DARK, 8, 5)
+	m.ball(h.call(end + Vector3(0, tip * 0.32, tip * 0.72)), Vector3(tip * 0.50, tip * 0.36, tip * 0.36) * z * big * (1.45 if fur else 1.0), Figure.DARK, 8, 5)
 	# The line of the mouth, back to under the eye.
 	var lip := []
 	for i in 7:
