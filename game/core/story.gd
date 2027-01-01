@@ -247,7 +247,7 @@ static func first_said() -> Array:
 	if _first.is_empty():
 		for it: Dictionary in _data.tasks:
 			for step_: Dictionary in it.steps:
-				for want: Dictionary in step_.get("after", []) + (step_.done if step_.done is Array else [step_.done]):
+				for want: Dictionary in step_.get("after", []) + ([step_.done] if step_.get("done", []) is Dictionary else step_.get("done", [])):
 					var id: String = want.get("heard", want.get("told", ""))
 					if Folk.moments().has(id) and id not in _first:
 						_first.append(id)
