@@ -720,6 +720,9 @@ func at_random(luck: RandomNumberGenerator) -> String:
 		await wait(1.0)
 	if not hands.busy():
 		touch(at, false)
+		await wait(0.2)
+		await until(func() -> bool: return not main.walker.is_walking(), "they get there")
+		await hear_out()  # It was for an animal that stood in front. They walk over to it, and it has something to say.
 		return "hold %s in vain" % item.id
 	var more: int = hands.carrying.get("riders", []).size()
 	if luck.randf() < 0.8:
