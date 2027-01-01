@@ -2,13 +2,16 @@ extends "res://tests/slope_test.gd"
 ## Gardens that aren't rectangles (data/shells.json, "parts"), in every one of them, by touch: each square is found, walked
 ## to, planted, watered and built on, small crabs go about, and nothing stands on the bare shell between.
 ##   NTH=6 scripts/test.py garden_shapes
+## Also run with: HALF=2
+## Also run with: NTH=3
+## Also run with: NTH=3 HALF=2
 
 var n := 6
 
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["finds_every_square", "everybody_gets_about", "plants_in_each", "a_bench_in_each", "a_room_in_the_widest", "nothing_on_bare_shell", "nobody_floats"]))
+		OS.set_environment("ONLY", "plants_in_each,a_bench_in_each,nobody_floats" if OS.get_environment("HALF") == "2" else "finds_every_square,everybody_gets_about,a_room_in_the_widest,nothing_on_bare_shell")
 	if OS.has_environment("NTH"):
 		n = OS.get_environment("NTH").to_int()
 	OS.set_environment("NTH", str(n))

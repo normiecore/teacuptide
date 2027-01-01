@@ -1,6 +1,7 @@
 extends "res://tests/slope_test.gd"
 ## The ladders, baskets and ziplines that come with a shell, each used once and by touch.
 ##   NTH=6 scripts/test.py shell_ways
+## Also run with: NTH=3
 ## Give it a folder after `--`, and a real display, for pictures.
 
 
@@ -32,7 +33,7 @@ func case_ladders_are_climbed() -> void:
 	await open_with_ways()
 	for way: Dictionary in ways(false):
 		var one := at(way.id, way.tiles[0])
-		main.walker.enter(way.tiles[0], main.home.tile_middle, main.open_at_home)
+		main.walker.enter(main.free_tile_near(way.tiles[0] * 2 - way.tiles[1]), main.home.tile_middle, main.open_at_home)
 		await wait(4.0)  # The view follows.
 		await picture("way_ladder_%d_%d" % [way.tiles[0].x, way.tiles[0].y])
 		if one.is_empty():
@@ -62,8 +63,10 @@ func case_ropes_are_ridden() -> void:
 				await until(func() -> bool: return main.home.ropes.is_riding(main.person), "%s: a touch and they get in" % tiles[0], 30.0)
 				await wait(3.0)
 				await picture("way_%s_over" % way.id)
-			elif not main.home.ropes.is_riding(main.person):
-				main.furniture.sets.ropes.touch(post, Vector2.ZERO)
+			elif (main.walker.tile - tiles[-1]).length() < 2.5:
+				break
+			elif not main.home.ropes.is_riding(main.person):  # The post they want to get to brings the basket as well.
+				main.furniture.sets.ropes.touch(at(way.id, tiles[i]), Vector2.ZERO)
 				await until(func() -> bool: return main.home.ropes.is_riding(main.person), "%s: and on from the one halfway" % tiles[i - 1], 30.0)
 			await until(func() -> bool: return not main.home.ropes.is_riding(main.person) and not main.walker.is_walking(), "%s: it gets there" % tiles[i], 60.0)
 			print("WAYS rode to %s, now at %s" % [tiles[i], main.walker.tile])
