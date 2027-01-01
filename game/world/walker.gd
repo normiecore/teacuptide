@@ -40,6 +40,7 @@ var _past := {}  ## Tiles on the way with a thing on them that they squeeze past
 var _brink: Variant = null  ## Where they stopped on such a tile.
 var ropes := false  ## Whether they take ziplines and baskets (world/rope_ways.gd).
 var _roped: RopeWays.Ride = null  ## They are on one now, or about to be. `tile` is where they come off.
+var _legs := []  ## The ropes they have asked for, as RopeWays.board() takes them.
 var _on_at := Vector2i.ZERO  ## And where they got on.
 var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
@@ -515,7 +516,8 @@ func _has_ladder(a: Vector2i, b: Vector2i) -> bool:
 func _take_rope() -> bool:
 	if not ropes or _path.is_empty() or _t > 0.0 or (_path[0] - tile).length_squared() <= 2 or _leaps.has(_path[0]) or _middle.get_object() is not Home or House.is_up(tile) != House.is_up(_path[0]):
 		return false
-	_roped = (_middle.get_object() as Home).ropes.set_off(person, tile, _path[0])
+	_roped = (_middle.get_object() as Home).ropes.set_off(person, tile, _path[0]) if _legs.is_empty() else (_middle.get_object() as Home).ropes.board(person, _legs)
+	_legs = []
 	if _roped == null:
 		return false
 	_on_at = tile
@@ -523,10 +525,11 @@ func _take_rope() -> bool:
 	return true
 
 
-## From where they stand to a square that a rope leads to, whatever else would be quicker.
-func ride(to: Vector2i, then := Callable()) -> void:
+## From where they stand by these ropes to a square beside the last post, whatever else would be quicker.
+func ride(to: Vector2i, legs: Array, then := Callable()) -> void:
 	errand += 1
 	get_up()
+	_legs = legs
 	_path = [to]
 	_from = person.position
 	_face = null
@@ -535,7 +538,7 @@ func ride(to: Vector2i, then := Callable()) -> void:
 
 
 ## Somebody is seen to set off by rope from where they are, as another phone has said.
-func be_carried(n: int, back: bool, to: Vector2i) -> void:
+func be_carried(legs: Array, to: Vector2i) -> void:
 	if _roped != null or _middle.get_object() is not Home:
 		return
 	_path.clear()
@@ -544,11 +547,12 @@ func be_carried(n: int, back: bool, to: Vector2i) -> void:
 	_t = 0.0
 	_on_at = tile
 	tile = to
-	_roped = (_middle.get_object() as Home).ropes.board(person, n, back)
+	_roped = (_middle.get_object() as Home).ropes.board(person, legs)
 
 
 ## They were only waiting for the basket, and are wanted somewhere else.
 func _change_mind() -> void:
+	_legs = []
 	if _roped != null and _roped.stage == 0:
 		tile = _on_at
 		_get_off()

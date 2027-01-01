@@ -311,13 +311,21 @@ func walk(id: String, tile: Vector2i) -> void:
 	g.walker.go([tile] as Array[Vector2i], false)
 
 
-## Somebody rides in a basket or down a zipline: {n: which, back, t: where they come off}. It came from another phone.
+## Somebody rides in a basket or down a zipline: {by: [[which, back], ...], t: where they come off}. It came from another phone.
 func ride(id: String, with: Dictionary) -> void:
-	if not people.has(id) or _ground is not Home or people[id].place != people[id].mine or not Friends.is_number(with.get("n")):
+	if not people.has(id) or _ground is not Home or people[id].place != people[id].mine:
 		return
 	var to: Variant = with.get("t")
-	if not (to is Array and to.size() == 2 and to.all(Friends.is_number)) or (_ground as Home).ropes.way(int(with.n)).is_empty():
+	if not (to is Array and to.size() == 2 and to.all(Friends.is_number)):
 		return
+	var by: Variant = with.get("by")
+	if not (by is Array and by.size() in range(1, 9)):
+		return
+	var legs := []
+	for leg: Variant in by:
+		if not (leg is Array and leg.size() == 2 and Friends.is_number(leg[0]) and leg[1] is bool) or (_ground as Home).ropes.way(int(leg[0])).is_empty():
+			return
+		legs.append([int(leg[0]), leg[1]])
 	var tile := Vector2i(int(to[0]), int(to[1]))
 	if not can_stand(tile):
 		return
@@ -326,7 +334,7 @@ func ride(id: String, with: Dictionary) -> void:
 	g.stance = {}
 	g.wants = null
 	g.seated = false
-	g.walker.be_carried(int(with.n), with.get("back") is bool and with.back, tile)
+	g.walker.be_carried(legs, tile)
 
 
 ## What stood in their way has gone from this phone, too.

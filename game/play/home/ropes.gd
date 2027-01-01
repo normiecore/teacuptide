@@ -7,6 +7,7 @@ var _mate: Variant = null  ## Where the other one stands.
 var _heights := {}
 var _told := ""  ## What was last said about where it would go.
 var _tile: Variant = null
+var _came_by := 0  ## The rope they last came off.
 
 
 func _home() -> Home:
@@ -47,37 +48,52 @@ func _ride(post: Dictionary) -> void:
 		else:
 			say("gone")
 		return
-	# Of more than one rope, the one that leads further from where they are.
-	var far := func(w: Dictionary) -> int: return (Sim.tile_of(w.b if int(w.a.uid) == int(post.uid) else w.a) - walker.tile).length_squared()
-	good.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return far.call(p) > far.call(q))
-	var way: Dictionary = good[0]
-	var back := false
-	if way.id == RopePosts.ZIP:
-		if int(way.b.uid) == int(post.uid):
-			say("up_only")
-			return
-	else:
-		back = _is_nearer(way.b, way.a)
-	var ends := home.ropes.ends(way, back, walker._open)
-	if ends.on.is_empty() or ends.off.is_empty():
+	var line: Dictionary = home.ropes.row(post)
+	var legs: Array = RopeWays.legs.callv([line] + _from_to(line, post))
+	if legs.is_empty():
+		say("up_only")
+		return
+	var on: Array[Vector2i] = []
+	on.assign(home.ropes.ends(home.ropes.way(legs[0][0]), legs[0][1], walker._open).on)
+	var off: Array = home.ropes.ends(home.ropes.way(legs[-1][0]), legs[-1][1], walker._open).off
+	if on.is_empty() or off.is_empty():
 		say("no_room")
 		return
-	var n: int = way.n
-	var on: Array[Vector2i] = []
-	on.assign(ends.on)
 	walker.go(on, false, func() -> void:
-		if home.ropes.way(n).is_empty() or walker.tile not in on:
+		if walker.tile not in on or legs.any(func(leg: Array) -> bool: return home.ropes.way(leg[0]).is_empty()):
 			return
 		used(post)
+		_came_by = legs[-1][0]
 		if game.here_sim() == game.sim:
 			game.hud.hush()
 		game.sound.effect("basket", 0.9, 0.6)
-		walker.ride(ends.off[0]))
+		walker.ride(off[0], legs))
 
 
-func _is_nearer(a: Dictionary, b: Dictionary) -> bool:
-	var p: Vector3 = game.person.position
-	return p.distance_to(_home().tile_middle(Sim.tile_of(a))) < p.distance_to(_home().tile_middle(Sim.tile_of(b)))
+## Which post of the row they get on at, and which one they ride to, past those halfway. A zipline goes all the way down from the
+## post that was touched. With a basket they ride to the post they touched, or from it if it is the nearest: then to the other
+## end, and from one halfway on in the direction they came.
+func _from_to(line: Dictionary, post: Dictionary) -> Array:
+	var posts: Array = line.posts
+	var at := posts.find_custom(func(p: Dictionary) -> bool: return int(p.uid) == int(post.uid))
+	var far := func(i: int) -> float: return game.person.position.distance_to(_home().tile_middle(Sim.tile_of(posts[i])))
+	if post.id == RopePosts.ZIP:
+		var to := [at, at]
+		while to[0] > 0 and int(line.ways[to[0] - 1].a.uid) == int(posts[to[0]].uid):
+			to[0] -= 1
+		while to[1] < posts.size() - 1 and int(line.ways[to[1]].a.uid) == int(posts[to[1]].uid):
+			to[1] += 1
+		return [at, to[0] if at - to[0] > to[1] - at else to[1]]
+	var nearest := 0
+	for i in posts.size():
+		if far.call(i) < far.call(nearest):
+			nearest = i
+	if nearest != at:
+		return [nearest, at]
+	var last := posts.size() - 1
+	if at == 0 or at < last and line.ways[at - 1].n == _came_by:
+		return [at, last]
+	return [at, 0 if at == last or line.ways[at].n == _came_by or far.call(0) > far.call(last) else last]
 
 
 ## Any touch while they are on their way leaves out the rest of it. Returns whether it was for that.

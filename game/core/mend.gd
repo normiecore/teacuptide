@@ -391,7 +391,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	_only(g.items, "home.items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	_only(g.plants, "home.plants", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	var sim := Sim.new(content, 1)  # To ask what may stand where, one thing after another.
-	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}}
+	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}, "shell": state.get("shell", Shell.fresh())}
 	var taken := {}
 	var most := int(g.next_uid) - 1
 	for thing: Dictionary in g.items + g.plants:
