@@ -60,8 +60,6 @@
     "who:baker": {"after": [{"any": [{"visits": 5}, {"days": 14}, {"story": 5}]}, {"met": "nell"}], "lights": "stove_lit"},
     "who:choir_low": {"after": [{"any": [{"told": "r_hetty"}, {"days": 9}, {"story": 5}]}]},
     "who:choir_high": {"after": [{"any": [{"told": "r_hetty"}, {"days": 9}, {"story": 5}]}]},
-    "who:postie": {"after": [{"any": [{"told": "r_hetty"}, {"days": 15}, {"story": 2}]}]},
-    "who:gardener": {"after": [{"any": [{"told": "r_hetty"}, {"days": 12}, {"story": 3}]}]},
     "r_hetty": {"after": [{"story": 5}, {"met": "nell"}], "gives": {}, "left": "Hetty got off at Washing Cove. She's gone to see what the dough has done."},
     "r_dot": {"after": [{"story": 5}]},
     "r_low": {"after": [{"story": 5}]},
