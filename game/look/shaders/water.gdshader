@@ -66,9 +66,11 @@ void fragment() {
 	float px = fwidth(p.x) + fwidth(p.y);  // Metres in a pixel.
 
 	// Two readings of the same picture, at different sizes, drifting past each other.
-	float r = length(p);
-	vec2 out_ = p / r;
-	float turn = atan(p.x, p.y) / 6.2831853;
+	// So far out the circles round the island would be straight lines. The sets of the cutscenes are there, and get circles of their own.
+	vec2 q = p.x > 700.0 && p.y > 700.0 ? p - vec2(780.0, 960.0) : p;
+	float r = length(q);
+	vec2 out_ = q / r;
+	float turn = atan(q.x, q.y) / 6.2831853;
 	turn = fwidth(turn) < 0.5 ? turn : fract(turn);  // No seam where the angle starts again.
 	vec4 a = texture(waves, vec2(turn * 13.0 + r * 0.003 + TIME * 0.0012, r / 52.0 + TIME * 0.0060), -0.6);
 	vec4 b = texture(waves, vec2(turn * 29.0 - r * 0.006 - TIME * 0.0026, r / 23.0 + turn * 9.0 + TIME * 0.0110), -0.6);

@@ -298,6 +298,7 @@ const TOGETHER := [
 	preload("res://play/free_squares.gd"),
 	preload("res://play/growth_play.gd"),
 	preload("res://play/scene_crab.gd"),
+	preload("res://play/scene_prop.gd"),
 	preload("res://play/scene_view.gd"),
 	preload("res://play/shell_tools.gd"),
 	preload("res://play/shop.gd"),

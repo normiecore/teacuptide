@@ -22,6 +22,11 @@ func written() -> void:
 			for a: Dictionary in shot.get("acts", []):
 				check(s.cast.has(a.who), "%s is in the cast" % a.who)
 				check(Face.MOODS.has(a.get("mood", "")), "%s is a mood" % a.get("mood", ""))
+	for n: int in [0, 1, 3]:  # A name that isn't there is passed over, and nobody would notice. 2 joins them with its own scenes.
+		for which in ["part", "jobs"]:
+			var text := FileAccess.get_file_as_string("res://data/story/%s_%d.json" % [which, n])
+			for found in RegEx.create_from_string('"(?:room_)?scene": *"([^"]+)"').search_all(text):
+				check(ids.has(found.get_string(1)), "the scene %s of %s %d is there" % [found.get_string(1), which, n])
 
 
 func _go() -> void:
@@ -73,7 +78,7 @@ func less_movement() -> void:
 	await _go()
 	var was: bool = main.view.still
 	main.view.still = true
-	for id: String in ["whose_hand", "button", "teapot"]:
+	for id: String in ["whose_hand", "button", "teapot", "the_bath", "the_bell", "neighbours_lift", "the_slope", "moving_day", "teacup", "sign"]:
 		await _stays_still(id)
 	main.view.still = was
 
@@ -100,7 +105,10 @@ func apart() -> void:
 			await _go()
 		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
 			await home_again()
-			await land_at(s.place)
+			await land_at(Shore.OUTER.get(s.place, s.place))  # What lies further in is there as soon as its beach is.
+			if Shore.OUTER.has(s.place):
+				main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
+				await wait(0.3)
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
 		await _opened()
 		var said := {}

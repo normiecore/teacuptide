@@ -132,8 +132,19 @@ func lifted() -> void:
 	await buds(2)
 	check(main.growth.is_lifted(), "friends come for the second")
 	var id: String = Ledge.sides(sim)[0]
+	var before: Dictionary = sim.state.ledge.duplicate(true)
 	ray_at(id)
 	main.arrange._bring_out()
+	check(id in sim.state.home.terraces, "it is garden before the scene begins")
+	check(sim.seen(LedgePlay.LIFTED), "and the story knows of it")
+	await scene_is_shown(LedgePlay.LIFT_SCENE, "the lift")
+	check(main.growth._who.is_empty() and main.growth.side == "" and Ledge.at(sim.state) == "", "and nobody lifts it a second time")
+	sim.state.home.terraces.erase(id)
+	sim.state.ledge = before
+	main._build_home()
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	await wait(0.5)
+	main.growth.lift(id)  # As it is where the scene can't be shown.
 	check(main.growth.side == id and Ledge.is_budding(sim.state), "nothing grows before they are there")
 	check(main.growth._who.size() == CREW.size(), "three are coming: %d" % main.growth._who.size())
 	await until(func() -> bool: return main.growth._phase == "lift", "they come up and take hold", 120.0)
