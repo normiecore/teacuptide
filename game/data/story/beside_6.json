@@ -1,0 +1,5 @@
+{
+ "tasks": [
+  {"id": "own_gladys", "who": "folk:p", "place": "home", "kind": "meet", "title": "Somebody called P. lives on a crab as well", "early": "Somebody called P. writes to whoever finds it", "after": [{"letters": 1}], "steps": [
+   {"text": "P. keeps writing to whoever finds it", "did": "P. saw a light going the way we go, and waved", "done": {"letters": 8}, "idea": "", "at": "about", "hint": "They wash up in bottles"}]}]
+}

@@ -150,10 +150,10 @@ func gap(at: Vector2) -> float:
 	return minf(it[0] if it[0] < game.REACH * 1.2 else INF, _own(at)[0])
 
 
-## What a part has there of its own: [how far from the finger, the part].
+## What a part has there of its own, ashore or at home: [how far from the finger, the part].
 func _own(at: Vector2) -> Array:
 	var best := [INF, null]
-	for part: StoryPart in parts.values() if Story.on and game.shore else []:
+	for part: StoryPart in parts.values() if Story.on else []:
 		var off := part.gap(at)
 		if off < best[0]:
 			best = [off, part]
@@ -175,7 +175,7 @@ func tap(at: Vector2) -> bool:
 
 ## At home, before what else may lie under the finger: [how far, what to do].
 func tap_home(at: Vector2, most: float) -> bool:
-	return _under(at)[0] < most and tap(at)
+	return minf(_under(at)[0], _own(at)[0]) < most and tap(at)
 
 
 func _go_to(job: Dictionary, i: int, area: Node3D) -> void:

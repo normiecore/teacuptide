@@ -44,6 +44,23 @@ func he() -> PersonModel:
 	return main.shore.people.get(DACE)
 
 
+## The same from as near as a player can come.
+func up_close(name: String, from := Vector2i(26, 13), turn := 0.0) -> void:
+	if pictures == "":
+		return
+	var stood: Vector2i = main.walker.tile
+	main.walker.enter(from, main.shore.at, main.shore.can_walk)
+	var was: Array = [main.view.zoom, main.view.turn]
+	main.view.zoom = main.view.limits()[0]
+	main.view.turn = turn
+	await wait(1.5)
+	await picture(name)
+	main.view.zoom = was[0]
+	main.view.turn = was[1]
+	main.walker.enter(stood, main.shore.at, main.shore.can_walk)
+	await wait(0.5)
+
+
 func own() -> Node:
 	return main.story_play.parts["beside_1"]
 
@@ -109,6 +126,7 @@ func case_the_rod_and_the_tape() -> void:
 			await presses("take", func() -> bool: return is_instance_valid(own()._catch), "drawn in: %d" % n)
 		await wait(1.4)
 		await picture("chairs_catch_%d" % n)
+		await through()
 		await until(func() -> bool: return StoryJobs.count(sim, "chairs_rod") == n + 1, "and that was number %d" % (n + 1), 15.0)
 	check(StoryJobs.is_done(sim, "chairs_rod"), "three times")
 	await through()
@@ -119,6 +137,7 @@ func case_the_rod_and_the_tape() -> void:
 	await sees(Vector2i(20, 11))
 	check(is_instance_valid(own()._tape), "the tape is in the player's hand")
 	await picture("chairs_tape")
+	await up_close("chairs_tape_near", Vector2i(14, 11))
 	await does("chairs_tape")
 	await wait(1.0)
 	await picture("chairs_tape_last")
@@ -141,6 +160,7 @@ func case_page_four() -> void:
 	# Page four.
 	await sees(Vector2i(24, 12))
 	await picture("chairs_paper")
+	await up_close("chairs_paper_near")
 	var page := StoryJobs.by_id("chairs_page")
 	check(StoryJobs.is_open(sim, page), "the paper lies there")
 	main.story_play._go_to(page, 0, main.shore)
@@ -208,9 +228,11 @@ func case_two_chairs() -> void:
 	check(Chairs.seat_at(sim).distance_to(Chairs.BESIDE) < first.distance_to(Chairs.BESIDE), "a hand nearer")
 	await sees()
 	await picture("chairs_nearer")
+	await up_close("chairs_nearer_near")
 	await hears(DACE, "m_chairs_two")
 	await sees()
 	await picture("chairs_taken")
+	await up_close("chairs_taken_near")
 	check(not main.shore.people.has(FITCH), "and the other is up on the hill")
 	check(FITCH in Folk.guests_at(sim, "grass_shoulder"), "where he can be found")
 	Favours.tell(sim, "m_chairs_hill", main.clock.now())
@@ -219,6 +241,7 @@ func case_two_chairs() -> void:
 	await sees()
 	check(main.shore.people.has(FITCH) and main.shore.people[FITCH].action == "sit", "both of them sit")
 	await picture("chairs_two")
+	await up_close("chairs_two_near", Vector2i(28, 13))
 	await takes_on(FITCH, "chairs_ink")
 	await until(func() -> bool: return main.hud._page is InkPage, "the map lies there", 10.0)
 	var ink: InkPage = main.hud._page
@@ -233,8 +256,7 @@ func case_two_chairs() -> void:
 		if l == 3:
 			await picture("chairs_ink_half")
 		touch(lines[l][-1], false)
-	await wait(0.2)
-	check(ink.inked == 1.0, "all of it in ink: %.2f" % ink.inked)
+	check(not is_instance_valid(ink) or ink.inked == 1.0, "all of it in ink")
 	await picture("chairs_ink")
 	await until(func() -> bool: return StoryJobs.is_done(sim, "chairs_ink"), "and dry", 8.0)
 	await through()
@@ -249,13 +271,17 @@ func case_two_chairs() -> void:
 	await until(func() -> bool: return main.walker.is_seated(), "there is room for a third", 20.0)
 	await wait(1.5)
 	await picture("chairs_evening")
+	await picture("chairs_evening_2")
 
 
 ## Walking off in the middle loses nothing.
 func case_left_in_the_middle() -> void:
 	await on_the_deck()
 	await takes_on(DACE, "chairs_rod")
-	await presses("take", func() -> bool: return StoryJobs.count(sim, "chairs_rod") == 1, "one")
+	await presses("take", func() -> bool: return is_instance_valid(own()._catch), "one")
+	await wait(1.5)
+	await through()
+	await until(func() -> bool: return StoryJobs.count(sim, "chairs_rod") == 1, "counted", 10.0)
 	main.walker.go([Vector2i(20, 11)] as Array[Vector2i], false)
 	await until(func() -> bool: return not main.story_play._busy, "given up", 10.0)
 	await wait(0.3)

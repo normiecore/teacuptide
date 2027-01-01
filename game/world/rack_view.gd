@@ -142,9 +142,19 @@ func _show_seat(sim: Sim) -> void:
 	var taken: bool = not it.is_empty() and Favours.is_told(sim, "m_chairs_two")
 	var middle := _shore.at(Deck.TILE) + Vector3(at.x, 0, at.y)
 	seat = _put(seat, "seat", "" if it.is_empty() else "%s %s %.2f %.2f" % [it.id, it.get("skin"), at.x, at.y], ObjectModels.whole.bind(it.get("id", ""), str(it.skin) if it.get("skin") != null else ""), Transform3D(Basis(Vector3.UP, SECOND_TURN), middle))
-	tape = _put(tape, "tape", "tape" if taken else "", RackModels.tape, Transform3D(Basis(Vector3.UP, SECOND_TURN), middle + Vector3(0.36, 0.52, 0.10)))
+	tape = _put(tape, "tape", "tape" if taken else "", RackModels.tape, Transform3D(Basis(Vector3.UP, SECOND_TURN), middle + (_side_of(seat.mesh) if taken else Vector3.ZERO)))
 	if taken:
 		_shore.block(Deck.TILE + Vector2i(1, 0))
+
+
+## The top of its side, near the front: an arm, if it has any, or the edge one sits on.
+static func _side_of(mesh: Mesh) -> Vector3:
+	var box := mesh.get_aabb()
+	var high := 0.0
+	for p: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if p.x > box.end.x - 0.14 and absf(p.z - box.get_center().z - box.size.z * 0.12) < 0.14:
+			high = maxf(high, p.y)
+	return Vector3(box.end.x - 0.04, high, box.get_center().z + box.size.z * 0.12)
 
 
 ## A wave comes in and leaves the first wood in it.

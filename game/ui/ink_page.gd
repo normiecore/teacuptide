@@ -148,4 +148,4 @@ func _draw() -> void:
 	if _dry < 0.0:
 		var b := way_out()
 		Tray.well(self, b)
-		draw_string(_font, Vector2(b.position.x, b.get_center().y + points_ * 0.35), out, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, points_, Tray.INK)
+		draw_string(_font, Vector2(b.position.x, b.get_center().y + points_ * 0.35), out, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, points_, Tray.RIM)

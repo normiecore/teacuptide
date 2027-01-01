@@ -7,8 +7,8 @@ const ROD := "chairs_rod"
 const TAPE := "chairs_tape"
 const POST := "chairs_post"
 const EDGE := Vector3(20.35, 0, 5.90)  ## Where the player sits down beside him, on the edge of the deck towards the sea, in the landing's space.
-const FLOATS := Vector3(17.9, 0.02, 9.2)  ## Where the float lies,
-const POSTED := Vector3(18.9, 0.02, 10.4)  ## where the bottle comes down,
+const FLOATS := Vector3(17.2, 0.02, 13.5)  ## Where the float lies,
+const POSTED := Vector3(17.4, 0.02, 13.0)  ## where the bottle comes down,
 const BACK := Vector3(18.6, 0.06, 7.7)  ## and where it comes back to.
 const AWAY := Vector3(20.5, 0.02, 30.0)
 const LAMP := Vector3(20.62, 0.0, 5.75)  ## Where the lantern stands of an evening.
@@ -93,6 +93,7 @@ func fishes() -> bool:
 	_line = game.look.put_mesh(SeaCupModels.string(), shore, Vector3.ZERO, false)
 	_float = game.look.put_mesh(FishingModels.float_(), shore, Vector3.ZERO, false)
 	_float.position = FLOATS
+	_float.scale = Vector3.ONE * 1.5  # It lies a good way out.
 	var whole := true
 	while whole:
 		whole = await _one_bite(shore, he)
@@ -123,12 +124,13 @@ func _one_bite(shore: Shore, he: PersonModel) -> bool:
 		if not _sits() or not is_instance_valid(he):
 			return false
 		if _hooked and not game.wild._is_shown() and game.hud.toast_text() == "":
-			game.wild.ask(shore, func() -> Vector3: return shore.to_global(FLOATS + Vector3(0, 0.3, 0)), [["take", _words().pull, _pull]])
+			game.wild.ask(shore, func() -> Vector3: return shore.to_global(EDGE.lerp(FLOATS, 0.7) + Vector3(0, 0.3, 0)), [["take", _words().pull, _pull]])
+	game.wild.leave()
 	game.sound.effect("splash" if game.sound.has("splash") else "plop", 0.9, 0.7)
 	var which := StoryJobs.count(game.sim, ROD)
 	_catch = _caught(which, shore)
 	var from: Vector3 = _float.position
-	var to := he.position + Vector3(-0.50, 0.98, 0.06)
+	var to := he.position + Basis(Vector3.UP, he.rotation.y) * Vector3(0.46, 0.92, 0.34)  # Beside his face, where both of them can have a look.
 	var t := create_tween()
 	t.tween_method(func(k: float) -> void:
 		if is_instance_valid(_catch):
@@ -136,9 +138,11 @@ func _one_bite(shore: Shore, he: PersonModel) -> bool:
 	await t.finished
 	if not is_instance_valid(_catch):
 		return false
-	he.look_at_point(shore.to_global(to), 3.0)
-	game.story_play.say_all(["holiday: " + str(_words().catches[mini(which, 2)])])
-	await _wait(4.2)
+	he.look_at_point(shore.to_global(to), 6.0)
+	var said := [false]
+	game.story_play._talk("holiday", he, [str(_words().catches[mini(which, 2)])], func() -> void: said[0] = true)
+	while not said[0] and is_instance_valid(_catch) and _sits():
+		await get_tree().process_frame
 	if not is_instance_valid(_catch):
 		return false
 	if which < 2:  # Back where it was. This rod has no bucket.
@@ -166,7 +170,7 @@ func _caught(which: int, shore: Shore) -> Node3D:
 	var can := Fishing.all().filter(func(id: String) -> bool: return Fishing.fits(id, "long_sand", light) and Fishing.longest(id) < 45.0)
 	var id: String = can[(which * 5 + 2) % can.size()]
 	var fish := Animal.make(game.look, id)
-	fish.scale = Vector3.ONE * 0.30 / FishKit.UNIT
+	fish.scale = Vector3.ONE * 0.42 / FishKit.UNIT
 	shore.add_child(fish)
 	fish.play("held")
 	return fish
@@ -240,11 +244,7 @@ func _hold_tape(dt: float) -> void:
 	var shore: Shore = game.shore
 	if not is_instance_valid(_tape) or _tape.get_parent() != shore:
 		_tape = MeshInstance3D.new()
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color("f0d68a")
-		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-		paint.roughness = 0.8
-		_tape.material_override = paint
+		_tape.material_override = game.look.paint
 		_tape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_tape.set_meta("no_shadow", true)
 		shore.add_child(_tape)
@@ -265,16 +265,12 @@ func _hold_tape(dt: float) -> void:
 	if _taped.size() == points.size() and range(points.size()).all(func(i: int) -> bool: return _taped[i].distance_to(points[i]) < 0.004):
 		return
 	_taped = points
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var side := (b - a).cross(Vector3.UP).normalized() * 0.028
-	for p in points:
-		mesh.surface_set_normal(Vector3.UP)
-		mesh.surface_add_vertex(p - side)
-		mesh.surface_set_normal(Vector3.UP)
-		mesh.surface_add_vertex(p + side)
-	mesh.surface_end()
-	_tape.mesh = mesh
+	var side := (b - a).cross(Vector3.UP).normalized() * 0.032
+	var m := MeshKit.new(15)
+	m.stuff = "cloth"
+	for up: bool in [true, false]:
+		m.surf(1, TIES, func(u: float, v: float) -> Vector3: return points[roundi(v * TIES)] + side * (1.0 - 2.0 * u), Color("f2cf66"), false, up)
+	_tape.mesh = m.mesh()
 
 
 ## Holding still for as long as he needs to read it.

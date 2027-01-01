@@ -64,6 +64,7 @@ static func ensure(sim: Sim) -> void:
 			break
 		sim.state.story.began[str(part)] = 0.0
 		sim.state.story.ended[str(part)] = 0.0
+	ShoreLetters.of(sim)
 
 
 ## Whether all that ends a part has been done. Once Nell has had the cup everything before it is over, whatever was left out.
@@ -372,3 +373,4 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 				state.story[key][which] = 0.0
 	StoryJobs.mend(state.story, said)
 	Chairs.mend(state.story, said)
+	ShoreLetters.mend(state.story, said)
