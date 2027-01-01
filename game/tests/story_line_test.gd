@@ -77,3 +77,29 @@ func case_a_part_ends_out_loud() -> void:
 	main._on_happened("story_ended", "2")
 	await until(func() -> bool: return Story.about(2).question in main.hud.toast_text(), "the end of a part is said", 20.0)
 	check(main.hud.toast_text().begins_with("That's the end of"), main.hud.toast_text())
+
+
+## A long quest shows what is next without two screens of crossed-out lines over it.
+func case_done_steps_fold_away() -> void:
+	await begins(2, "river_mouth")
+	for id: String in ["towel", "list_held", "towels_off", "towels_in", "one_further", "list_round", "list_far", "list_edge"]:
+		sim.state.story.get_or_add("jobs", {})[id] = {"n": StoryJobs.need(StoryJobs.by_id(id)), "asked": true, "left": true}
+	sim.mark_seen("story:towel")
+	sim.mark_seen("pool_low")
+	main.hopes.open_page()
+	await until(func() -> bool: return main.crabs.book is HopePage, "the list opens", 5.0)
+	var book: HopePage = main.crabs.book
+	book.side = HopePage.STORY
+	var task := Story.task(sim)
+	book.unroll(task.id)
+	book._lay(false)
+	await wait(1.0)
+	var done: Array = task.steps.filter(func(s: Dictionary) -> bool: return s.done).map(func(s: Dictionary) -> String: return s.text)
+	check(done.size() > 5, "much of it is done: %d" % done.size())
+	var shown := func() -> int:
+		return book._list.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text in done).size()
+	check(shown.call() == HopePage.LATELY, "only the last of them are there: %d" % shown.call())
+	await picture("folded")
+	await press(main.words.mind.earlier.format({"n": done.size() - HopePage.LATELY}))
+	await wait(0.6)
+	check(shown.call() == done.size(), "and all of them when asked for: %d of %d" % [shown.call(), done.size()])

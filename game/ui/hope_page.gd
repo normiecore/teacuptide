@@ -557,6 +557,15 @@ func _idea_of(task: Dictionary, id: String) -> Dictionary:
 	return now if now.get("id", "") == id else {"id": id, "at": "", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
 
 
+const LATELY := 2  ## Steps that are done, of a quest that goes on. What came before those is folded away, or what is next lies under two screens of it.
+
+
+## The steps of a long quest that were done some time ago, unless they have been asked for.
+func _earlier(task: Dictionary) -> Array:
+	var over: Array = task.steps.filter(func(s: Dictionary) -> bool: return s.done)
+	return over.slice(0, -LATELY) if not task.done and over.size() > LATELY + 2 and not _folds.has("earlier " + str(task.id)) else []
+
+
 ## Why it matters, what has been done and what comes next, and what can be done about it from here.
 func _steps(task: Dictionary) -> Control:
 	var game: Node = play.game
@@ -576,7 +585,14 @@ func _steps(task: Dictionary) -> Control:
 	else:
 		if task.note != "" and not task.done:
 			column.add_child(_why(task.note))
+		var earlier := _earlier(task)
+		if not earlier.is_empty():
+			column.add_child(_go(_said().earlier.format({"n": earlier.size()}), func() -> void:
+				_folds["earlier " + str(task.id)] = true
+				_lay(false), false))
 		for step: Dictionary in task.steps:
+			if step in earlier:
+				continue
 			if step.text != task.title or step.need > 0:
 				column.add_child(_step(task, step))
 	if task.done:
