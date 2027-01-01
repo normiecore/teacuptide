@@ -66,7 +66,7 @@ func step(dt: float) -> void:
 	elif not _to_join.is_empty() and not _to_join[0].home.join_some():  # Or four gardens would take more to draw than the whole beach.
 		_to_join.pop_front()
 	for n: int in shells:
-		shells[n].visible = in_sight() and shown == 0
+		shells[n].visible = in_sight() and shown == 0 and (_rises.is_empty() or _rises.n == n)  # Nothing stands between while one grows.
 
 
 func all_there() -> bool:
@@ -199,7 +199,7 @@ func show_home(n: int) -> void:
 ## Where the view goes while the home is looked at.
 func aim(dt: float) -> void:
 	if not _rises.is_empty():
-		game.view.follow(dt, _rises.one.global_rotation.y, _rises.to * Vector3(0, 6.0, -5.0))
+		game.view.follow(dt, _rises.one.global_rotation.y, _rises.to * Vector3(0, 4.0, -1.0))
 		return
 	game.view.follow(dt, _grown.global_rotation.y, _grown.global_transform * Vector3(0, 6.0, -10.0))
 
@@ -264,7 +264,7 @@ func _begin_to_grow() -> void:
 	game.hud.show_dial(false)
 	game.hud.show_satchel(false)
 	game.view.blink()
-	game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw if Bay.bank_of(n)[1] > 0.0 else LOOKS.yaw, "distance": 64.0}, true), TURNS)
+	game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw if Bay.bank_of(n)[1] > 0.0 else LOOKS.yaw, "distance": 56.0}, true), TURNS)
 	game.view.cut()
 	_rises = {"n": n, "t": 1.0 if game.view.still else 0.0, "one": one, "wide": float(Shell.SIZES[before - 1].wide) / float(Shell.SIZES[Raising.size(game.sim) - 1].wide), "to": one.transform}
 	_rises.wide = minf(_rises.wide, 1.0)

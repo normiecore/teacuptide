@@ -302,6 +302,15 @@ func _set_up(main: Node, shot: String) -> void:
 				await main.bank_shells.show_home(p.to_int())
 			elif p.begins_with("ask"):
 				main.bank_shells.ask(p.to_int())
+			elif p.begins_with("grown"):  # bay_ashore_grown6_day is the sixth in its second size, with the grass that it had.
+				main.sim.state.bag.seeds.merge({"ginger": 9, "banksia": 9}, true)
+				for x in 5:
+					Raising.plant(main.sim, p.to_int(), Vector2i(x, x), "seed", ["ginger", "banksia"][x % 2], main.clock.now() - 8640000.0)
+				main.sim.state.story = {"began": {}, "ended": {"2": 0.0}}
+				Story.on = true
+				await _until(main.bank_shells.on)
+				Story.on = false
+				await create_timer(1.0).timeout
 			elif p.begins_with("up"):  # bay_ashore_up5_day is on top of the fifth, with a few things planted.
 				for i in 7:
 					var id: String = ["pigface", "banksia", "pigface", "ginger", "pigface", "taro", "banksia"][i]
