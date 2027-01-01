@@ -11,7 +11,7 @@ const FLOATS := Vector3(17.2, 0.02, 13.5)  ## Where the float lies,
 const POSTED := Vector3(17.4, 0.02, 13.0)  ## where the bottle comes down,
 const BACK := Vector3(18.6, 0.06, 7.7)  ## and where it comes back to.
 const AWAY := Vector3(20.5, 0.02, 30.0)
-const LAMP := Vector3(20.62, 0.0, 5.75)  ## Where the lantern stands of an evening.
+const LAMP := Vector3(18.25, 0.0, 3.85)  ## Where the lantern stands of an evening.
 const FAR := 9.0  ## Metres from the deck at which nobody is looking at a seat on it.
 const SPOTS := [Vector2(1.0, 1.0), Vector2(-1.0, 1.0), Vector2(0.05, 1.08), Vector2(-1.02, 0.1)]  ## On the deck, from the middle of his chair.
 const TIES := 20  ## Pieces the tape is drawn in.
@@ -130,7 +130,7 @@ func _one_bite(shore: Shore, he: PersonModel) -> bool:
 	var which := StoryJobs.count(game.sim, ROD)
 	_catch = _caught(which, shore)
 	var from: Vector3 = _float.position
-	var to := he.position + Basis(Vector3.UP, he.rotation.y) * Vector3(0.46, 0.92, 0.34)  # Beside his face, where both of them can have a look.
+	var to := he.position + Basis(Vector3.UP, he.rotation.y) * Vector3(-0.52, 0.86, 0.36)  # Beside his face, where both of them can have a look.
 	var t := create_tween()
 	t.tween_method(func(k: float) -> void:
 		if is_instance_valid(_catch):
@@ -171,6 +171,7 @@ func _caught(which: int, shore: Shore) -> Node3D:
 	var id: String = can[(which * 5 + 2) % can.size()]
 	var fish := Animal.make(game.look, id)
 	fish.scale = Vector3.ONE * 0.42 / FishKit.UNIT
+	fish.rotation.y = _him(shore).rotation.y + PI * 0.5 if _him(shore) else 0.0  # Side on to whoever looks.
 	shore.add_child(fish)
 	fish.play("held")
 	return fish

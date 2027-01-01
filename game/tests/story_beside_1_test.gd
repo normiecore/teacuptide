@@ -160,7 +160,7 @@ func case_page_four() -> void:
 	# Page four.
 	await sees(Vector2i(24, 12))
 	await picture("chairs_paper")
-	await up_close("chairs_paper_near")
+	await up_close("chairs_paper_near", Vector2i(28, 13))
 	var page := StoryJobs.by_id("chairs_page")
 	check(StoryJobs.is_open(sim, page), "the paper lies there")
 	main.story_play._go_to(page, 0, main.shore)
@@ -296,3 +296,9 @@ func case_an_older_home() -> void:
 	check(StoryJobs.is_done(sim, "chairs_rod") and StoryJobs.is_done(sim, "chairs_seat"), "nothing is asked again")
 	check(FITCH in Folk.guests_at(sim, "grass_shoulder"), "he waits on the hill")
 	await sees()
+
+
+# Only the ways of playing are taken over from the other test, not what it plays.
+func case_the_teapot() -> void: pass
+func case_shown_to_the_crab() -> void: pass
+func case_after_the_hooks() -> void: pass
