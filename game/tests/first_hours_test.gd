@@ -168,17 +168,25 @@ func case_he_does_not_turn_the_view_under_a_finger() -> void:
 		check(nipper._said_once.has("shown " + nipper._key(nipper.idea)) != touched, "and shows it only to somebody who sits still")
 
 
-## Slow hands have time to touch it twice, and what lies there is a word also on the way up.
+## Slow hands have time to touch the way home beside it, and what lies there is a word also on the way up.
 func case_going_up_waits_for_slow_hands() -> void:
 	await home_at("long_sand", func(s: Dictionary) -> void: s.visit.number = 4)
 	main.ashore.go_down()
 	await until(func() -> bool: return main.mode == main.Mode.SHORE and not main.walker.is_walking(), "down they go", 60.0)
 	main.nipper.idea = {"id": "gather", "at": "pickup", "have": 0, "need": 1}
-	main.ashore._touch_crab(Vector2(195, 300))
-	await wait(14.0)
+	var pat := func() -> void:
+		var at := Vector2(195, 300)
+		main.ashore._touch_crab(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at))
+	pat.call()
+	await wait(6.0)
+	check(main.wild.tokens.size() == 1 and main.wild._out >= 1.0, "the way home still lies there after six seconds")
+	await wait(8.0)
+	check(main.wild.tokens.is_empty() and main.mode == main.Mode.SHORE, "it goes by itself, and nobody is taken anywhere")
 	main.nipper.idea = {"id": "gather", "at": "pickup", "have": 0, "need": 1}
-	main.ashore._touch_crab(Vector2(195, 300))
-	check(main.mode == main.Mode.MOVING, "a second touch after a quarter of a minute goes up")
+	pat.call()
+	await until(func() -> bool: return main.wild.tokens.size() == 1 and main.wild._out >= 1.0, "another touch brings it back", 4.0)
+	await tap_at(main.wild.tokens[0].at)
+	check(main.mode == main.Mode.MOVING, "and that goes up: %s" % main.mode)
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "home again", 60.0)
 	var said: String = main.nipper._row({"id": "wanted", "at": "pickup", "words": {"who": "green tree frog"}, "kind": "stone", "have": 0, "need": 1}).text
 	check("{" not in said, "no bare brackets: %s" % said)

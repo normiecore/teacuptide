@@ -206,6 +206,7 @@ func _say(who: String, lines: Array, done: Callable) -> void:
 	game.sound.play("chirp")
 	game.close.talk(here.one(who), Named.about(who).name, lines.map(func(l: String) -> String: return l.format({"crab": game.crab_name(), "you": Friends.me(game.sim)})), done, {
 		"who": who,
+		"alone": who == "tuck",  # His eyes are all there is to see. Pim speaks for him from further up the line.
 		"cast": func(id: String) -> Dictionary: return {"node": line().one(id), "name": Named.about(id).name} if id in Residents.LINE and line() else {},
 		"ended": func() -> void:
 			if line():
