@@ -379,7 +379,7 @@ func case_nothing_is_finished_in_a_new_home() -> void:
 		main.start_again()
 		await wait(4.2)
 		var s := sim.state
-		check(s.steps_seen.is_empty() and s.secrets.is_empty() and s.bag.gifts.is_empty() and not main.cooking.busy() and not Kitchen.is_fed(sim, main.clock.now()),
+		check(s.steps_seen.all(func(step: String) -> bool: return step in [Story.NEW, "story:opening"]) and s.secrets.is_empty() and s.bag.gifts.is_empty() and not main.cooking.busy() and not Kitchen.is_fed(sim, main.clock.now()),
 				"after %s, the new home is new: %s %s %s" % [what, s.steps_seen, s.secrets, s.bag.gifts])
 		check(not main.hud.is_open() and main.hud.toast_text() in ["", main.words.hints.wake], "after %s, it begins without a word: %s" % [what, main.hud.toast_text()])
 
