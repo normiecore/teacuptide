@@ -62,6 +62,28 @@ func _rules() -> void:
 	main.home.refresh()
 
 
+## The glaze book lies at the wheel, and Back is to the same clay (a tester didn't find it among the books, 30 December).
+func _book() -> void:
+	sim.state.pottery.book[Glazes.of("reeds", "glass", "ring")] = {"t": main.clock.now()}
+	var was := [page().ware, str(page().rings)]
+	await tap_at(page().way_middle(page().shown_ways().find(Potting.BOOK)))
+	await wait(0.6)
+	check(main.crabs.book is GlazePage and not page().visible, "the book lies open over the wheel")
+	await picture("book_at_the_wheel")
+	await _press("Back")
+	check(page() != null and page().visible and [page().ware, str(page().rings)] == was and main.hud.is_open(), "Back is to the clay as it was")
+	check(main.crabs.book == null and main.person.action == "sit", "still sitting there")
+
+
+func _press(says: String) -> void:
+	for b: Button in main.crabs.book.find_children("*", "Button", true, false):
+		if b.text == says and b.is_visible_in_tree():
+			await tap_at(b.get_global_rect().get_center())
+			await wait(0.5)
+			return
+	check(false, "there is a button: " + says)
+
+
 ## Each thing opens in turn, and a home that has thrown a little sees what comes next.
 func _wheel() -> void:
 	sim.state.pottery.lumps = 300
@@ -88,7 +110,8 @@ func _wheel() -> void:
 	check(page().ware == Glazes.of("bark", "copper", "ring") and page().needs_fire(), "two touches mix a glaze: %s" % page().ware)
 	check(page().looks().ware == Glazes.RAW, "nobody knows yet how it comes out")
 	await picture("mixed")
-	await tap_at(page().way_middle(1))
+	await _book()
+	await tap_at(page().way_middle(page().shown_ways().find(Firing.DRAW)))
 	check(page().tool == Firing.DRAW, "a touch takes up the tool")
 	await wait(1.5)
 	var middle: Vector2 = page().place.call(Pottery.height(page().rings) * 0.5)
@@ -101,7 +124,7 @@ func _wheel() -> void:
 	await tap_at(page().undo_box().get_center())
 	check(page().lines.is_empty(), "the line goes again")
 	await drag(middle + Vector2(-30, -10), middle + Vector2(-30, -10) + Vector2(60, 26))
-	await tap_at(page().way_middle(1))
+	await tap_at(page().way_middle(page().shown_ways().find(Firing.DRAW)))
 	check(page().tool == "", "and the tool is put down")
 	var missing: Dictionary = sim.state.bag.materials.duplicate()
 	sim.state.bag.materials.copper = 0

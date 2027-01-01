@@ -27,7 +27,6 @@ class Phone extends Node:
 	func _init(at: String, who: Callable) -> void:
 		link = OurLink.new(at)
 		link.who = who
-		link.threads = false
 		link.apart = 0.0
 		add_child(link)
 		add_child(letters)

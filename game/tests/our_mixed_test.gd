@@ -60,6 +60,10 @@ class Real extends Pretend:
 		link.happened.connect(func(e: Dictionary) -> void: happened.emit(e))
 		add_child(link)
 
+	func _ready() -> void:
+		if link.ours:  # These seconds are the world's and not the test's: on a quick computer a round would take longer than a test waits.
+			link.ours.apart = 0.0
+
 	func ask(what: String, with := {}) -> bool:
 		if cloud:
 			cloud.who = who
@@ -76,7 +80,7 @@ func _initialize() -> void:
 	server.clock = shelf.clock
 	await set_up(["ann", "ben", "cat"])
 	Friends.switched_on = false
-	await play([open_up, not_before_told, an_older_friend, knock, come_in, gifts, back, moved, told_once, half_a_minute, server_away, another_home, stop, stopped_untold])
+	await play([open_up, not_before_told, an_older_friend, knock, come_in, gifts, back, moved, told_once, half_a_minute, server_away, another_home, a_year_away, stop, stopped_untold])
 	ProjectSettings.set_setting(SETTING, "")
 	finish("Our mixed test")
 
@@ -419,6 +423,42 @@ func another_home() -> void:
 	shelf.records["copy-other"] = {"by": "ann", "text": "x", "saved": 1.0}
 	await round_of("ann")
 	await until(func() -> bool: return in_icloud("ann").is_empty() and Visits.of(sim).icloud.is_empty(), "then it goes", 30.0)
+
+
+## Nobody was here for a year, and our server has let go of all it had of this home. She is asked, and finds her friends again.
+func a_year_away() -> void:
+	var sim: Sim = phones.ann.sim
+	var mine := PlayerId.id_for(key("ann"))
+	var hers := func() -> Array: return server.notes.keys().filter(func(id: String) -> bool: return server.notes[id].owner == mine)
+	await until(func() -> bool: return not near("ann")._busy, "no round is under way", 60.0)
+	var was := code("ann")
+	check(Visits.of(sim).has("gate_utc") and not Visits.is_lapsed(sim, phones.ann.main.clock.now()), "she knows when her gate was last there")
+	for id: String in hers.call():
+		server.notes.erase(id)
+	Visits.of(sim).gate_utc = phones.ann.main.clock.now() - 366.0 * 86400.0
+	phones.ann.main.travel.untouched = -1000.0
+	await round_of("ann")
+	await round_of("cat")
+	check(hers.call().is_empty() and code("ann") == was and not pal("ann", "cat").is_empty(), "nothing goes there by itself, and she has her code and her friend")
+	check(near("cat").copies.is_empty() and not pal("cat", "ann").is_empty(), "Cat can't go there meanwhile, and keeps her too")
+	check(through_disk_is_whole(sim), "what it remembers of that is saved")
+	phones.ann.main.travel.untouched = 10.0
+	await until(func() -> bool: return button("ann", "Okay") != null, "she is asked", 20.0)
+	check("about a year" in read_page("ann") and "moved to a new server" not in read_page("ann"), "with words of its own")
+	await picture("ann", "server_again")
+	await fits("ann", "the page after a long time")
+	await press("ann", "Okay")
+	await round_of("ann")
+	await round_of("cat")
+	await round_of("ann")
+	check(code("ann") == was and not hers.call().is_empty() and not Visits.of(sim).has("lapsed"), "then all of it is there again, under the same code")
+	check(near("cat").copies.size() == 1 and near("ann").copies.size() == 1, "and they can go to each other: %s" % [[near("cat").copies.size(), near("ann").copies.size()]])
+
+
+## Nothing in this home would be mended if it were read from a file.
+func through_disk_is_whole(sim: Sim) -> bool:
+	var home: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
+	return not Array(Mend.home(home, sim.content, phones.ann.main.clock.now())).any(func(what: String) -> bool: return what.begins_with("friends.away"))
 
 
 func stop() -> void:
