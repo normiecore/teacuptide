@@ -1,7 +1,7 @@
 extends "res://tests/together_test.gd"
 ## A friend at a home whose ground slopes: they see the same hill, walk over it, water on it and sit down on it.
 ## Also run with: ONE=1
-## Also run with: NTH=4
+## Also run with: NTH=6
 ##   scripts/test.py slope_visit
 
 
@@ -119,7 +119,10 @@ func side_by_side() -> void:
 
 func she_moves_something() -> void:
 	var bench: Dictionary = phones.ann.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "bench")[0]
-	bench.tile = [1, -8]
+	var to := Vector2i(1, -8)
+	if phones.ann.sim.terrace_of(to) == "":  # Bare shell, on some.
+		to = phones.ann.main.free_tile_near(to)
+	bench.tile = [to.x, to.y]
 	phones.ann.main.home.refresh()
 	await until(func() -> bool: return absf(away("ben").home.things[int(bench.uid)].position.z - phones.ann.main.home.things[int(bench.uid)].position.z) < 0.01, "Ben sees it moved")
 	check(Slope.look(phones.ann.sim, "terrace_3") == Slope.look(away("ben").sim, "terrace_3"), "and the ground dug in under it is the same")
