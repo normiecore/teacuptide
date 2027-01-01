@@ -18,9 +18,26 @@
       {"text": "Dot has never had a whole day off", "did": "Dot has had a day with nothing in it", "after": [{"job": "dot_round"}], "done": {"job": "dot_evening"}, "idea": "", "at": "washing_cove", "hint": "She's where you left her"},
       {"text": "Dot will have the bag back in the morning", "did": "Dot wrote something true, and her sister wrote back", "after": [{"job": "dot_evening"}], "done": {"heard": "m_dot_reply"}, "idea": "", "at": "washing_cove", "hint": "Sleep on it, and then look in on Dot"},
       {"text": "There's always one letter left", "did": "That one's tomorrow's", "after": [{"heard": "m_dot_reply"}], "done": {"job": "dot_last"}, "idea": "", "at": "washing_cove", "hint": "It's nearly teatime"}
+    ]},
+    {"id": "own_tam", "who": "folk:tam", "place": "about", "kind": "find", "title": "Tam's only back for a bit", "after": [{"met": "tam"}], "steps": [
+      {"text": "Everybody here has a thing, except Tam", "did": "You told Tam how you got yours", "done": {"heard": "m_tam_thing"}, "idea": "", "at": "about", "hint": "Tam's out on the beaches with a good coat"},
+      {"text": "Tam would like to try being useful", "did": "The bread got out, and the towel's a hat", "after": [{"heard": "m_tam_told"}], "done": [{"job": "tam_bread"}, {"job": "tam_pots"}, {"job": "tam_towels"}], "idea": "", "at": "washing_cove", "hint": "Bread at Hetty's, pots at Maud's, towels at Olive's"},
+      {"text": "Fitch's glasses are still missing", "did": "Fitch can see who he's talking to", "after": [{"heard": "m_tam_told"}], "done": {"heard": "m_fitch_glasses"}, "idea": "", "at": "river_mouth", "hint": "Sid has been giving things back"},
+      {"text": "Tam has something to say", "did": "Tam lost the job, and kept the mug", "after": [{"heard": "m_tam_tries"}, {"heard": "m_fitch_glasses"}], "done": {"heard": "m_tam_quarter"}, "idea": "", "at": "about", "hint": "It might take Tam a minute"},
+      {"text": "Tam asked Fitch what comes next", "did": "Fitch gave Tam a map with nothing on it", "after": [{"heard": "m_tam_quarter"}], "done": {"heard": "m_fitch_blank"}, "idea": "", "at": "about", "hint": "Ask Fitch how it went"},
+      {"text": "Nell asked Tam again, in front of everybody", "did": "Tam doesn't know, and that's allowed", "after": [{"heard": "m_fitch_blank"}], "done": {"job": "tam_place"}, "idea": "", "at": "washing_cove", "hint": "Tam's outside the bakery"}
     ]}
   ],
   "waits": {
+    "m_tam_well": {"after": [{"met": "tam"}], "soon": true},
+    "m_tam_thing": {"soon": true},
+    "m_tam_told": {"soon": true},
+    "m_tam_tries": {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}, {"job": "tam_bread"}, {"job": "tam_pots"}, {"job": "tam_towels"}], "soon": true},
+    "sid:back": {"nights": 0},
+    "m_fitch_glasses": {"soon": true},
+    "m_tam_quarter": {"tender": ["Can I say something? It's not a big thing. It's a bit of a big thing."], "soon": true},
+    "m_fitch_blank": {"after": [{"heard": "m_tam_quarter"}, {"any": [{"heard": "m_fitch_way"}, {"job": "fitch_way_b"}]}], "soon": true},
+    "m_tam_know": {"where": ["beach", "cove"], "soon": true},
     "m_dot_card": {"after": [{"heard": "r_dot"}], "soon": true},
     "m_dot_doors": {"soon": true},
     "m_dot_hill": {"after": [{"heard": "m_dot_doors"}, {"not": [{"seen": "hill_post"}]}], "soon": true},

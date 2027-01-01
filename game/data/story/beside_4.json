@@ -12,10 +12,11 @@
       {"text": "The eggs take as long as they take", "did": "The small turtles got to the water", "after": [{"job": "agnes_ring"}, {"job": "sid_asked"}], "done": {"heard": "agnes:night"}, "idea": "", "at": "long_sand", "hint": "Six evenings. Sleep brings the next"},
       {"text": "Agnes is off soon", "did": "Agnes has put you down to be here in thirty years", "after": [{"heard": "agnes:night"}], "done": {"heard": "agnes:after"}, "idea": "", "at": "long_sand", "hint": "Come by in the evening"}
     ]},
-    {"id": "own_cutting", "who": "folk:gardener", "place": "home", "kind": "try", "title": "Maud has more cuttings than pots", "after": [{"met": "gardener"}], "takes": ["f_boots"], "opens": ["glasshouse", "large_glasshouse"], "steps": [
+    {"id": "own_cutting", "who": "folk:gardener", "place": "home", "kind": "try", "title": "Maud has more cuttings than pots", "after": [{"met": "gardener"}], "takes": ["f_boots", "f_tree"], "opens": ["glasshouse", "large_glasshouse"], "steps": [
       {"text": "Maud's cutting can't stand the wind", "did": "Maud's cutting lives under your glass", "hint": "It would like a glasshouse, small or large", "done": {"job": "maud_cutting"}, "idea": "", "at": "home"},
       {"text": "Maud can't get round for cuttings any more", "did": "You've grown six different plants", "after": [{"job": "maud_cutting"}], "done": {"favour": "f_boots"}, "idea": "", "at": "home", "hint": "Six different plants. What's grown before counts"},
-      {"job": "maud_boots"}
+      {"job": "maud_boots"},
+      {"text": "Maud would like to see you plant a tree", "did": "You planted a tree, and walked off", "after": [{"told": "r_maud"}], "done": {"any": [{"seen": "story:tree"}, {"favour": "f_tree"}]}, "idea": "", "at": "home", "hint": "Any tree. It only has to be planted"}
     ]},
     {"id": "own_boats", "who": "folk:boat_child", "place": "washing_cove", "kind": "try", "title": "Wren has one boat too few", "after": [{"met": "boat_child"}], "takes": ["f_boats"], "steps": [
       {"text": "It's supposed to be eleven", "did": "You folded the eleventh", "done": {"job": "boat_name"}, "idea": "", "at": "washing_cove", "hint": "Wren's by the jetty, with paper"},
@@ -24,6 +25,8 @@
     ]}
   ],
   "waits": {
+    "m_old_house": {"soon": true, "say": [{"after": [{"seen": "shell_moved"}], "say": ["You've been in, then. I've weeded that doorstep for years. I never liked to knock.", "There'll have been a pot in there, and then a bigger pot. That's how it goes, with things that do well.", ": Maud looks at the crab, and then at the pot.", "I see it's been repotted."]}, {"say": ["You've been in, then. I've weeded that doorstep for years. I never liked to knock.", "There'll have been a pot in there, and then a bigger pot. That's how it goes, with things that do well.", ": Maud looks at the crab, and then at the pot.", "Nobody tells you what to do when you run out of pots."]}]},
+    "f_tree": {"after": [{"told": "r_maud"}]},
     "f_boats": {"after": [{"job": "boat_send"}]},
     "agnes:nest": {"after": [{"evening": true}, {"job": "agnes_sat"}]},
     "agnes:enough": {"after": [{"evening": true}, {"heard": "doris:sorry"}, {"any": [{"job": "doris_face"}, {"job": "doris_leave"}]}]},

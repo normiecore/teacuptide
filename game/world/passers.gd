@@ -31,12 +31,10 @@ static func life(s: Shore, sim: Sim) -> void:
 		s.people.erase(who)
 		s.stands.erase(who)
 	for who: String in Folk.guests_at(sim, s.place):
-		var at: Array = HOME[who] if s.place == "washing_cove" else far(who, sim) if Folk.is_far(sim, who) else SPOT.get(s.place, [])
+		var held := CoveStory.stand(sim, who, s.place)
+		var at: Array = held if not held.is_empty() else HOME[who] if s.place == "washing_cove" else far(who, sim) if Folk.is_far(sim, who) else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
-		var held := CoveStory.stand(sim, who) if s.place == CoveStory.PLACE else []
-		if not held.is_empty():
-			at = held
 		if s.stands.values().has(at[0]):
 			at = BESIDE.get(s.place, at)
 		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)

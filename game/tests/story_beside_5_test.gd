@@ -231,3 +231,98 @@ func case_one_left() -> void:
 	await picture("dot_door")
 	await job("dot_last")
 	check(not main.shore.people.postie.visible, "and she's in")
+
+
+# --- Tam ----------------------------------------------------------------------------------------------------------------
+
+
+const TAM_KNOWS := ["baker", "postie", "choir_low", "choir_high", "gardener", "boat_child", "tam", "mapmaker", "olive"]
+
+
+func tam_at(told: Array, place := "washing_cove", jobs := {}, seen := []) -> void:
+	await so_far(HOME + ["m_fitch_tube", "m_fitch_asked", "m_somebody"] + told, TAM_KNOWS, {"dot_asks": 1, "letterbox": 1, "maud_pot": 1, "stove": 1, "stove_lit": 1, "oven_warm": 1}.merged(jobs), seen)
+	await goes_to("washing_cove", Vector2i(8, 9))
+	Passers.life(main.shore, sim)
+	await wait(0.3)
+
+
+func case_three_goes() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told"])
+	check(main.shore.people.has("tam"), "Tam is in the village for it")
+	await starts("baker", "tam_bread")
+	await wait(9.0)
+	await picture("tam_bread")
+	await wait(3.5)
+	await picture("tam_dough")
+	await job("tam_bread")
+	StoryJobs.ask(sim, "maud_cutting")
+	StoryJobs.do(sim, "maud_tree", -1, main.clock.now())
+	await starts("gardener", "tam_pots")
+	await wait(7.0)
+	await picture("tam_pots")
+	await job("tam_pots")
+	StoryJobs.do(sim, "tam_towels", -1, main.clock.now())
+	await hears("tam", "m_tam_tries")
+
+
+func case_a_hat() -> void:
+	await begins(func(state: Dictionary) -> void:
+		state.crab.place = "river_mouth"
+		for who: String in TAM_KNOWS:
+			state.people[who] = {"talks": 3}
+		for id: String in ["r_hetty", "r_maud", "m_tam_well", "m_tam_thing", "m_tam_told"]:
+			state.get_or_add("favours", {}).get_or_add("told", {})[id] = 5.0)
+	await goes_to("green_pool", Vector2i(10, 13))
+	main.shore.show_life(sim)
+	check(main.shore.people.has("tam") and main.shore.people.tam.position.distance_to(main.shore.people.olive.position) < 1.8, "Tam is by the pool")
+	await starts("olive", "tam_towels")
+	await wait(1.5)
+	await picture("tam_towels")
+	await job("tam_towels")
+
+
+func case_a_quarter() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told", "m_tam_tries", "m_fitch_glasses", "m_fitch_yes"], "washing_cove", {"tam_hill": 1, "tam_bread": 1, "tam_pots": 1, "tam_towels": 1})
+	Folk.of(sim).about["washing_cove"].append("tam")
+	Passers.life(main.shore, sim)
+	main.islanders.talk("tam")
+	await until(func() -> bool: return main.close.is_on() or main.hud.has_bubble(), "Tam asks first", 5.0)
+	await through("Go on")
+	await through("Here's all right")
+	await through()
+	check(Favours.is_told(sim, "m_tam_quarter"), "it has been said")
+
+
+func case_somewhere_to_not_know() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told", "m_tam_tries", "m_fitch_glasses", "m_tam_quarter", "m_fitch_blank"], "washing_cove", {"tam_hill": 1, "tam_pin": 1, "tam_bread": 1, "tam_pots": 1, "tam_towels": 1})
+	check(main.shore.people.has("tam") and main.shore.spot("tam") == CoveStory.BAKERY[0], "outside the bakery")
+	await hears("tam", "m_tam_know")
+	main.story_play.talk("tam", main.story_play.node_of("tam"))
+	await until(func() -> bool:
+		if main.hud.has_bubble():
+			main.hud._outside.call()
+		return button(TamsGoes.PLACES[1]) != null, "three places", 15.0)
+	await picture("tam_where")
+	await press(TamsGoes.PLACES[1])
+	await job("tam_place")
+	check(CoveStory.helps(sim) == 1, "Maud's it is")
+
+
+func case_up_the_hill() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told"])
+	await starts("tam", "tam_hill")
+	await wait(6.0)
+	await picture("tam_lamp")
+	await job("tam_hill")
+
+
+func case_shown_round() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told", "m_tam_tries"], "washing_cove", {"tam_hill": 1})
+	sim.state.favours.told.erase("m_tam_thing")
+	Folk.of(sim).about["washing_cove"].append("tam")
+	Passers.life(main.shore, sim)
+	await starts("tam", "tam_round")
+	for to: Vector2i in [Vector2i(3, 9), Vector2i(11, 9), Vector2i(5, 10)]:
+		main.walker.go([to] as Array[Vector2i], false)
+		await wait(4.0)
+	await job("tam_round")

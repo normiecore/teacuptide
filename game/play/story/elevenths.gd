@@ -21,7 +21,11 @@ var _boats: Array[Node3D] = []
 var _gone := {}  ## {which: seconds since it was put down}
 var _shown := ""
 var _on: Node
-var _waits := false  ## For a touch on the last one.
+var _waits: Node3D  ## What a touch is waited for: the last boat, or the paper.
+var _paper: Node3D
+var _folds := 0
+var _faces := 0.3  ## Which way up the paper lies, for whoever folds it.
+var _close := false
 
 
 func _init(main: Node, of: StoryPart) -> void:
@@ -34,12 +38,15 @@ func step(dt: float) -> void:
 		_boats.clear()
 		_gone.clear()
 		_shown = ""
-		_waits = false
+		_waits = null
+		_close = false
+		_folds = 0
 		return
 	if _gone.is_empty():
 		_lay_out()
 	for i: int in _gone:
-		_gone[i] += dt
+		if _gone[i] < 1.1 or not is_instance_valid(_waits) or _waits != _boats[i]:  # Yours lies on the water until it is let go.
+			_gone[i] += dt
 		_drifts(i, _gone[i])
 
 
@@ -55,7 +62,8 @@ func _count() -> int:
 
 func _lay_out() -> void:
 	var n := _count()
-	var key := "%d %d" % [game.shore.get_instance_id(), n]
+	var has_paper := StoryJobs.is_open(game.sim, StoryJobs.by_id("boat_fold"))
+	var key := "%d %d %s %d" % [game.shore.get_instance_id(), n, has_paper, _folds]
 	if key == _shown:
 		return
 	_shown = key
@@ -65,6 +73,16 @@ func _lay_out() -> void:
 	_boats.clear()
 	for i in n:
 		_boats.append(_boat(i, false))
+	if is_instance_valid(_paper):
+		_paper.queue_free()
+	_paper = null
+	if has_paper:
+		var m := MeshKit.new(89)
+		Things.draw(m, "fold_%d" % _folds, Transform3D.IDENTITY, Callable())
+		var spot: Array = StoryJobs.by_id("boat_fold").spots[0]
+		_paper = game.look.put(m, game.shore)
+		_paper.position = game.story_play._at(game.shore, spot)
+		_paper.rotation.y = _faces
 
 
 func _boat(i: int, lit: bool) -> Node3D:
@@ -105,6 +123,67 @@ func names() -> bool:
 	return true
 
 
+# --- Four folds ---------------------------------------------------------------------------------------------------------
+
+
+const HAT := 2  ## After which of them somebody has something to say.
+
+
+## Seen from where the player stands. Each touch on the paper is a fold, and it can be left and taken up again.
+func fold() -> bool:
+	_lay_out()
+	if not is_instance_valid(_paper):
+		return false
+	var shore: Shore = game.shore
+	var to: Vector3 = _paper.global_position - game.person.global_position
+	_faces = atan2(to.x, to.z) + PI - shore.global_rotation.y
+	_paper.rotation.y = _faces
+	_look_at(_paper.global_position, {"high": 1.9, "low": 0.5, "pitch": 0.95})
+	while _folds < 4:
+		if not await _touched(_paper, INF):
+			_looks_up()
+			return false
+		game.person.action = "pat"
+		game.sound.effect("page", 1.0 + 0.06 * _folds, 0.9)
+		await part._for(0.45)
+		if game.shore != shore:
+			return false
+		_folds += 1
+		_lay_out()
+		if _folds == HAT + 1:
+			game.story_play.say_all(["boat_child: That's the hat bit. Everybody stops at the hat bit."])
+		await part._for(0.5)
+		game.person.action = ""
+	await part._for(1.6)
+	_looks_up()
+	_folds = 0
+	return game.shore == shore
+
+
+func _look_at(at: Vector3, how: Dictionary) -> void:
+	_close = true
+	game.close.work_at(game.person, at, game.person.global_position, how, func() -> bool: return _close)
+
+
+func _looks_up() -> void:
+	_close = false
+	game.close.stop_work()
+
+
+## Waits until that has been touched, or for so many seconds. False once the player has gone off to do something else.
+func _touched(what: Node3D, left: float) -> bool:
+	_waits = what
+	var shore: Shore = game.shore
+	while is_instance_valid(_waits) and left > 0.0:
+		await part._for(0.1)
+		left -= 0.1
+		if game.shore != shore or not game.close.is_at_work():
+			_waits = null
+			return false
+	_waits = null
+	return true
+
+
 # --- In order -----------------------------------------------------------------------------------------------------------
 
 
@@ -118,27 +197,25 @@ func send() -> bool:
 	evening()
 	game.person.look_at_point(shore.to_global(OFF_END), 3.0)
 	game.story_play.say_all(["boat_child: Not yet. Not yet. They've got to be in order.", "boat_child: Now."])
-	await part._for(5.5)
+	await part._for(2.0)
+	_look_at(shore.to_global(OFF_END + Vector3(0.25, 0.2, 1.2)), {"high": 3.4, "low": 0.5, "pitch": 0.42})
+	await part._for(3.5)
 	for i in ALL:
 		if game.shore != shore:
 			return _stops()
 		_light(i)
 		if i == ALL - 1:
-			_waits = true
+			_gone[i] = 0.0
 			game.sound.shimmer(0.8)
-			var left := YOURS
-			while _waits and left > 0.0 and game.shore == shore:
-				await part._for(0.1)
-				left -= 0.1
-			_waits = false
+			await _touched(_boats[i], YOURS)
 			if game.shore != shore:
 				return _stops()
-		else:
-			await part._for(0.35)
-		game.person.play("give") if PersonModel.GESTURE_FOR.has("give") else null
+			break
+		await part._for(0.35)
 		_gone[i] = 0.0
 		await part._for(ONE_BY_ONE)
-	await part._for(5.0)
+	await part._for(6.0)
+	_looks_up()
 	if game.shore != shore:
 		return _stops()
 	if not Favours.of(game.sim).done.has(SENDS):
@@ -153,6 +230,7 @@ func _light(i: int) -> void:
 
 
 func _stops() -> bool:
+	_close = false
 	_gone.clear()
 	_shown = ""
 	return false
@@ -171,14 +249,14 @@ func night_at_home() -> void:
 		game.rest_until("night")
 
 
-## How far a touch is from the last boat, while it waits for one.
+## How far a touch is from what waits for one.
 func gap(at: Vector2) -> float:
-	if not _waits or not is_instance_valid(_boats[ALL - 1]):
+	if not is_instance_valid(_waits):
 		return INF
-	var to: Vector3 = _boats[ALL - 1].global_position
+	var to := _waits.global_position
 	var off: float = INF if game.view.is_position_behind(to) else game.screen_gap(to, at)
-	return off if off < game.REACH * 1.6 else INF
+	return off * 0.5 if off < game.REACH * 2.4 else INF
 
 
 func tap() -> void:
-	_waits = false
+	_waits = null

@@ -235,7 +235,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		if place == FarSand.BESIDE:
 			f.about[FarSand.PLACE] = here.filter(func(who: String) -> bool: return _goes_far(sim, who))
 		sim.dirty = true
-	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who))
+	return CoveStory.also(sim, place, f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who)))
 
 
 ## Whether somebody on Long Sand is at the far end of it today. Settled with the rest, so they stay put for the visit.

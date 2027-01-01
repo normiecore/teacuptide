@@ -91,3 +91,29 @@ static func towel(m: MeshKit) -> void:
 		var r: float = [0.02, 0.24, 0.37, 0.405, 0.40, 0.385, 0.38, 0.39, 0.41, 0.42][roundi(v * 9.0)]
 		var y: float = [1.66, 1.63, 1.52, 1.36, 1.24, 1.13, 1.06, 1.01, 0.96, 0.91][roundi(v * 9.0)]
 		return Vector3(sin(a) * r, y + 0.012 * sin(u * 23.0), cos(a) * r * 0.95), func(_u: float, v: float, _p: Vector3) -> Color: return Color("f4ead2") if v > 0.84 and v < 0.93 else c)
+
+
+const BOARD := 0.52  ## How high the board on its trestles is.
+
+
+static func trestle(m: MeshKit) -> void:
+	m.box(Vector3(0, BOARD - 0.02, 0), Vector3(0.80, 0.04, 0.46), m.vary(StoryThings.WOOD, 0.05), Vector3.ZERO, 0.012)
+	for x: float in [-0.30, 0.30]:
+		for z: float in [-1.0, 1.0]:
+			m.stick(Vector3(x, 0.0, 0.20 * z), Vector3(x, BOARD - 0.04, 0.06 * z), 0.020, StoryThings.WOOD, 5)
+	m.ball(Vector3(0.10, BOARD + 0.002, 0.04), Vector3(0.24, 0.006, 0.15), Color("fdf8ea"), 12, 3)
+
+
+static func dough(m: MeshKit) -> void:
+	var c := Color("f1deb4")
+	m.ball(Vector3(0, 0.065, 0), Vector3(0.125, 0.072, 0.115), c, 16, 9)
+	m.ball(Vector3(0.05, 0.10, 0.03), Vector3(0.060, 0.045, 0.055), c, 12, 7)
+	m.ball(Vector3(-0.06, 0.085, -0.02), Vector3(0.060, 0.045, 0.055), c, 12, 7)
+
+
+static func sulky_pot(m: MeshKit) -> void:
+	m.tube([Vector3(0, 0.0, 0), Vector3(0, 0.02, 0), Vector3(0, 0.20, 0), Vector3(0, 0.235, 0)], [0.10, 0.11, 0.155, 0.165], Color("c46f4a"), 14, 8)
+	m.ball(Vector3(0, 0.222, 0), Vector3(0.145, 0.015, 0.145), Color("5b4333"), 12, 3)
+	for i in 6:
+		var a := i * TAU / 6.0 + 0.3
+		m.tube([Vector3(0, 0.22, 0), Vector3(cos(a) * 0.09, 0.40, sin(a) * 0.09), Vector3(cos(a) * 0.20, 0.34 + 0.03 * sin(i * 2.0), sin(a) * 0.20)], [0.012, 0.034, 0.008], Color("5f9a5b"), 6, 7)

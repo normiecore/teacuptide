@@ -434,7 +434,10 @@ func talk(who: String, node: Node3D) -> bool:
 		StoryJobs.ask(game.sim, job.id)
 		game.save()
 		if can and not job.has("verb"):
-			_finish(job, node)
+			if job.has("runs"):
+				_with(job, node)
+			else:
+				_finish(job, node)
 		elif can:
 			var asks: String = job.questions[mini(StoryJobs.count(game.sim, job.id), job.questions.size() - 1)] if job.has("questions") else job.get("question", job.get("text", ""))
 			var answers := [[job.verb, _answers.bind(job, node, 0)], [StoryJobs.words().later, game.hud.close]]

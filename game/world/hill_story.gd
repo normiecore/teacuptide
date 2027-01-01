@@ -23,8 +23,16 @@ static func _is_open(sim: Sim, id: String) -> bool:
 static func is_breakfast(sim: Sim, now: float) -> bool:
 	if not StoryJobs.is_done(sim, "hill_breakfast"):
 		return not Folk.is_known(sim, Hill.KEEPS)
+	return _is_early(now)
+
+
+static func _is_early(now: float) -> bool:
 	var hour := fposmod(now + GameClock.zone(), 86400.0) / 3600.0
 	return hour >= MORNING[0] and hour < MORNING[1]
+
+
+static func is_early(sim: Sim) -> bool:
+	return _is_early(float(sim.state.last_seen_utc))
 
 
 ## As Hill.stand, or [] where the story has nothing to say about it.
@@ -35,7 +43,7 @@ static func stand(sim: Sim, who: String, now: float) -> Array:
 		return [BEHIND + Shore.ORIGIN[Hill.TOWN], 0.0]
 	if who == "roofer" and not StoryJobs.is_done(sim, "hill_slates"):
 		return [ROOFER + Shore.ORIGIN[Hill.PATH], 0.3]
-	return []
+	return CoveStory.stand(sim, who, Hill.TOWN)
 
 
 static func donkey(sim: Sim) -> Dictionary:

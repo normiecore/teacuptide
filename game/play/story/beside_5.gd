@@ -35,15 +35,41 @@ var _open_now := []  ## Houses whose doors stand open at this moment.
 var _touched := -1  ## The house whose door was just touched.
 
 var _round: DotsRound
+var _tam: TamsGoes
 
 
 func _ready() -> void:
 	_round = DotsRound.new(game, self)
+	_tam = TamsGoes.new(game, self)
 
 
 ## One of the four letters, at the door that was touched.
 func post_it() -> bool:
 	return await _round.post_it(game.story_play.spot)
+
+
+func show_round() -> bool:
+	return await _tam.show_round()
+
+
+func up_the_hill() -> bool:
+	return await _tam.up_the_hill()
+
+
+func bread() -> bool:
+	return await _tam.bread()
+
+
+func pots() -> bool:
+	return await _tam.pots()
+
+
+func towels() -> bool:
+	return await _tam.towels()
+
+
+func where_to() -> bool:
+	return await _tam.where_to()
 
 
 func said(job: String) -> void:
@@ -52,6 +78,7 @@ func said(job: String) -> void:
 
 func step(dt: float) -> void:
 	_round.step(dt)
+	_tam.step(dt)
 	if game.shore == null:
 		if carries:
 			_drop()
@@ -272,7 +299,7 @@ func did(job: String) -> void:
 
 
 func _tile(t: Vector2i, place := Hill.TOWN) -> Vector2i:
-	return t + Shore.ORIGIN[place]
+	return t + Shore.ORIGIN.get(place, Vector2i.ZERO)
 
 
 ## The player goes there. False if they were called away, which breaks off whatever it was for.

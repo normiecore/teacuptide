@@ -6,6 +6,7 @@ const Cast := preload("res://world/neighbours/beside_4.gd")
 const Things := preload("res://look/models/story/things_beside_4.gd")
 const TURNED_DOWN := 1.3  ## Seconds until the lamp is low,
 const ON_SAND := Vector3(0, -0.23, 0)
+const TREE := "story:tree"  ## Seen once one of them is in the ground.
 const SITS := 6.0  ## and how long they sit there and say nothing.
 
 var _wanted := ""
@@ -39,6 +40,7 @@ func step(dt: float) -> void:
 	if _look_in > 0.0:
 		return
 	_look_in = 0.5
+	_plants_a_tree()
 	var wanted := Cast.where(game.sim, "doris") + str(Cast.wants(game.sim, "agnes"))
 	if wanted != _wanted:  # Somebody is to be somewhere else now.
 		_wanted = wanted
@@ -46,6 +48,16 @@ func step(dt: float) -> void:
 	var night: StrandNight = game.shore.extras.get("night") if game.shore else null
 	if night and night.stage < 0 and not game.scene_view.is_on() and not game.close.is_on() and Named.is_told(game.sim, StrandNight.TELLS, StrandNight.CHAPTER):
 		night.is_over()
+
+
+## Maud has asked for one, and it counts as soon as it's in the ground. What she says of a grown one is the favour's own.
+func _plants_a_tree() -> void:
+	var sim: Sim = game.sim
+	if sim.seen(TREE) or not Deeds.met(sim, [{"told": "r_maud"}]):
+		return
+	var trees: Array = Favours.all().f_tree.want[0].grown
+	if Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in trees):
+		sim.mark_seen(TREE)
 
 
 ## She has gone the rest of the way by herself, and from here there are two large shapes, side by side.
@@ -94,6 +106,10 @@ func _clear(lamps: Array) -> void:
 
 
 # --- Eleven boats (play/story/elevenths.gd) -----------------------------------------------------------------------------
+
+
+func fold_boat() -> bool:
+	return await _boats.fold()
 
 
 func name_boat() -> bool:
