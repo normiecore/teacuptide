@@ -75,32 +75,6 @@ static func _upright(mesh: Mesh, own: Rect2, below: Array[Rect2]) -> Mesh:
 			at[i] = p)
 
 
-## The same for ground that slopes, whose outline goes round what is laid beside it too: nothing of it is over a lower garden.
-static func _clear_of(mesh: Mesh, below: Array[Rect2]) -> Mesh:
-	if below.is_empty() or mesh.get_surface_count() == 0:
-		return mesh
-	return Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
-		for i in at.size():
-			at[i] = _out_of(at[i], below))
-
-
-static func _out_of(at: Vector3, below: Array[Rect2]) -> Vector3:
-	for r in below:
-		if not r.has_point(Vector2(at.x, at.z)):
-			continue
-		var far := [at.x - r.position.x, r.end.x - at.x, at.z - r.position.y, r.end.y - at.z]
-		var near: float = far.min()
-		if near == far[0]:
-			at.x = r.position.x
-		elif near == far[1]:
-			at.x = r.end.x
-		elif near == far[2]:
-			at.z = r.position.y
-		else:
-			at.z = r.end.y
-	return at
-
-
 func _lawn(id: String) -> Mesh:
 	var below := _below(id)
 	var kind := "%s %s" % [_kind(id), below]
@@ -114,7 +88,7 @@ func _lawn(id: String) -> Mesh:
 func _show_terrace(id: String) -> void:
 	if Slope.kind(home.sim.state, id) != "":
 		_slopes[id] = Slope.look(home.sim, id)
-		home._grounds[id] = home._look.put_mesh(_clear_of(_draw_slope(id), _below(id)), home, _lies(id))
+		home._grounds[id] = home._look.put_mesh(_draw_slope(id), home, _lies(id))
 		Look.lighten_shadow(home._grounds[id])
 		_show_fringe(id)
 		_show_tufts(id)
@@ -146,7 +120,7 @@ func _show_fringe(id: String) -> void:
 		_fringes[id][0].queue_free()
 	var make := func() -> Mesh:
 		if Slope.is_whole(home.sim.state, id):
-			return _clear_of(_draw_long_grass(id, laid), below)
+			return _draw_long_grass(id, laid)
 		return _upright(_on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id))), Home._bounds(id), below)
 	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, make), home, _lies(id))
 	Look.lighten_shadow(part)
@@ -314,6 +288,32 @@ static func _ground_round(rects: Array, p: Vector2) -> float:
 
 ## The places where a garden ends with no other beside it, as runs of {from: on its border, to: on the outline, n: outwards}.
 func _open_sides(id: String) -> Array:
+	var below := _below(id).map(func(r: Rect2) -> Rect2: return Rect2(r.position + Vector2(3.3, 6.0 - Home.FRONT), r.size))
+	return _all_sides(id).map(func(run: Array) -> Array: return _held_back(run, below))
+
+
+## Nothing of it lies over a lower garden, where somebody has furniture against it. It comes back to its squares there, a
+## little with each step, so that the edge has no kink.
+static func _held_back(run: Array, below: Array) -> Array:
+	var out: Array = run.map(func(s: Dictionary) -> float:
+		var far: float = s.from.distance_to(s.to)
+		for i in range(1, ceili(far / 0.03) + 1):
+			var p: Vector2 = s.from.lerp(s.to, minf(1.0, i * 0.03 / far))
+			if below.any(func(r: Rect2) -> bool: return r.grow(-0.005).has_point(p)):
+				return (i - 1) * 0.03
+		return far)
+	for i in range(1, run.size()):
+		out[i] = minf(out[i], out[i - 1] + 0.09)
+	for i in range(run.size() - 2, -1, -1):
+		out[i] = minf(out[i], out[i + 1] + 0.09)
+	for i in run.size():
+		var far: float = run[i].from.distance_to(run[i].to)
+		run[i].out = minf(1.0, out[i] / 0.25)  # How much of it may hang out past that.
+		run[i].to = run[i].from.lerp(run[i].to, out[i] / far if far > 0.0 else 0.0)
+	return run
+
+
+func _all_sides(id: String) -> Array:
 	if Shell.is_newer(home.sim.state):  # Over a lower one it ends in a ledge. Under a higher one it goes on.
 		var on := func(t: String) -> bool: return _drawn_at(t) >= _drawn_at(id) - 0.01
 		var near: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
@@ -428,7 +428,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 		if t <= 3.0:  # Out over the lawn, and a little down.
 			return _place(id, s.from.lerp(s.to, t / 3.0), 0.07 * pow(t / 3.0, 2.0))
 		t = (t - 3.0) / (BEND - 3.0)
-		return _place(id, s.to + s.n * 0.10 * sin(t * PI * 0.75), 0.07 + hangs.call(s.to) * (0.25 * t + 0.75 * t * t)),
+		return _place(id, s.to + s.n * (0.02 + 0.08 * s.out) * sin(t * PI * 0.75), 0.07 + hangs.call(s.to) * (0.25 * t + 0.75 * t * t)),
 		func(_u: float, v: float, p: Vector3) -> Color: return m.vary(_green(p).lerp(HomeKit.DEEP, 0.45 * smoothstep(0.55, 1.0, v)), 0.015), false, false)
 	for i in run.size():
 		m.normals[base + i] = _up_at(id, run[i].from)
@@ -446,7 +446,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 	m.surf(run.size() - 1, 3, func(u: float, v: float) -> Vector3:
 		var s: Dictionary = run[roundi(u * (run.size() - 1))]
 		var over: float = Slope.at(home.sim, id, s.to)
-		var out := _place(id, s.to + s.n * (0.04 - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
+		var out := _place(id, s.to + s.n * (0.04 * s.out - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
 		out.y -= (deep + (over if deep > EARTH else 0.0) - 0.2 * sin(s.to.x * 2.0 + s.to.y * 2.3)) * v
 		return out,
 		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), false, false)
@@ -458,8 +458,8 @@ func _draw_long_grass(id: String, laid: Array) -> Mesh:
 	for run: Array in _open_sides(id):
 		for s: Dictionary in run:
 			for j in 3:
-				var p: Vector2 = s.to + Vector2(m.rng.randf_range(-0.15, 0.15), m.rng.randf_range(-0.15, 0.15)) - s.n * 0.03
-				var d := Vector3(s.n.x, 0, s.n.y) * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0)
+				var p: Vector2 = s.to + Vector2(m.rng.randf_range(-0.15, 0.15), m.rng.randf_range(-0.15, 0.15)) - s.n * lerpf(0.16, 0.03, s.out)
+				var d: Vector3 = Vector3(s.n.x, 0, s.n.y) * 0.22 * s.out + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0)
 				var tip := m.vary(Color("b3ca74"))
 				if Vector2i(p.floor()) not in laid:
 					m.blade(_place(id, p, 0.06), d, 0.06, HomeKit.DEEP, tip, 0.2, 0.03)
