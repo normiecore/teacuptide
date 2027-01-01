@@ -90,6 +90,7 @@ func case_another_home() -> void:
 	go_to(entry("Other"))
 	check(str(sim.state.save_id) == "Other" and stone(sim.state) == best.Other, "and opens as it was left")
 	GameClock._test_start = clock
+	await wait(1.2)
 
 
 func case_the_open_home() -> void:
@@ -112,6 +113,7 @@ func case_the_open_home() -> void:
 	go_to(entry("Mine"))
 	check(stone(sim.state) == was, "as it was left")
 	GameClock._test_start = clock
+	await wait(1.2)
 
 
 func case_the_only_home() -> void:
@@ -129,6 +131,7 @@ func case_the_only_home() -> void:
 	go_to(entry("Mine"))
 	check(stone(sim.state) == best.Mine, "as it was left")
 	GameClock._test_start = clock
+	await wait(1.2)
 
 
 func case_a_home_with_no_name_or_a_hard_one() -> void:
@@ -196,6 +199,7 @@ func case_shared_with_another_phone() -> void:
 	var numbers: Array = main.backup.homes().filter(func(c: Dictionary) -> bool: return c.home == "Mine").map(func(c: Dictionary) -> int: return stone(HomeCopies.open(c)))
 	check(1000 in numbers and 2000 in numbers and best.Mine in numbers, "with the days only the other phone had: %s" % [numbers])
 	GameClock._test_start = clock
+	await wait(1.2)
 
 
 ## Nothing can be written: another home, whose file is only moved, goes, and the open one stays and nothing has changed.
@@ -282,6 +286,7 @@ func case_when_the_time_is_up() -> void:
 	check(FileAccess.get_file_as_string(path + ".last").find("\"Mine\"") == -1, "and the last save of it")
 	check(str(sim.state.save_id) == "Other" and stone(sim.state) == best.Other, "the other home is untouched")
 	GameClock._test_start = clock
+	await wait(1.2)
 
 
 func case_deleted_for_good_by_hand() -> void:
@@ -349,4 +354,3 @@ func case_the_page() -> void:
 	main.hud.keyboard = func() -> float: return 0.0
 	sim.state.options = {"text": 1.0}
 	main.apply_wishes()
-

@@ -53,6 +53,7 @@ func fresh_phone(ids: Array, with_icloud := false) -> void:
 		FileAccess.open(notes(), FileAccess.WRITE).store_string('{"on": true}')
 	for id: String in ids:
 		if id != ids[0]:
+			GameClock._test_start += 5.0  # Nobody leaves two homes in the same second, and then either of them could be the last.
 			main.save()
 			main.backup.put_by()
 		main.save_file.erase()
