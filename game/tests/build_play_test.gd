@@ -227,6 +227,7 @@ func case_a_room_is_drawn_and_walked_into() -> void:
 	await wait(1.2)
 	var seat: Vector2i = main.walker.tile
 	check(seat not in room and main.home.houses._groups.values()[0].roof.visible, "the roof is on")
+	check(sim.seen("told_rooms") and (main.words.nipper.rooms in main.nipper._small_news or main.hud.toast_text() == main.words.nipper.rooms), "Nipper has it in mind that one can go in")
 	var wall: Vector3 = main.home.to_global(main.home.tile_middle(room[2]) + Vector3(0, 1.4, 0.5))
 	await tap_at(main.view.unproject_position(wall))
 	await until(func() -> bool: return main.walker.tile in room, "a touch on the house goes in", 10.0)

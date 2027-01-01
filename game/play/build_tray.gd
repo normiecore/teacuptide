@@ -90,6 +90,8 @@ func step(dt: float) -> void:
 	if on and not _may():
 		close()
 	things.step()
+	if _here >= 1.0 and not on:
+		_tell_of_rooms()
 	_here = move_toward(_here, float(is_shown()), dt * 6.0)
 	_button.visible = _here > 0.0
 	_button.modulate.a = _here
@@ -107,6 +109,18 @@ func step(dt: float) -> void:
 		_layer.queue_redraw()
 	for tile: Vector2i in _ghosts:
 		_ghosts[tile].position.y = game.home.tile_middle(tile).y + 0.03
+
+
+## Nothing about walls and a roof says that the room in them can be used (a tester, 30 December). Nipper does, once, unless
+## they have been inside already.
+func _tell_of_rooms() -> void:
+	if game.sim.seen("told_rooms") or not House.map(game.sim).keys().any(func(t: Vector2i) -> bool: return House.is_room(game.sim, t)):
+		return
+	if not House.at(game.sim, game.walker.tile).is_empty():
+		game.sim.mark_seen("told_rooms")
+	elif game.sim.seen("placed_1") or game.sim.seen("made"):
+		game.sim.mark_seen("told_rooms")
+		game.nipper.sometime(game.words.nipper.rooms)
 
 
 func _may() -> bool:
