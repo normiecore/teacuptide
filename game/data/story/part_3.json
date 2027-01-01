@@ -19,7 +19,7 @@
       "walter": [[[], "In for the one bath. He's been in for years."], [[{"heard": "walter:june"}], "His wife June died before they could come here."], [[{"did": "walter:walked"}], "He's out of the bath."], [[{"heard": "walter:voice"}], "He's out of the bath."], [[{"chose": "walter:home", "is": "bath_house"}], "Lives with Pearl by the warm water."], [[{"chose": "walter:home", "is": "crab"}], "Lives with Pearl at yours."]],
       "pearl": [[[], "Sings in the caves. She doesn't do requests."], [[{"chapter": "pearl:brings"}], "She found June's voice in the caves, and asked you what to do."], [[{"chose": "walter:home", "is": "bath_house"}], "Lives with Walter by the warm water."], [[{"chose": "walter:home", "is": "crab"}], "Lives with Walter at yours."]]
     },
-    "ends": [{"seen": "told:below"}, {"heard": "walter:voice"}, {"any": [{"seen": "story:slope_seat"}, {"not": [{"did": "walter:walked"}]}]}],
+    "ends": [{"seen": "told:below"}, {"heard": "walter:voice"}, {"any": [{"seen": "story:slope_seat"}, {"seen": "story:no_slope"}, {"not": [{"did": "walter:walked"}]}]}],
     "steps": [
       {"text": "Somebody was shouting from the bath", "did": "Walter is only in for the one bath", "done": [{"heard": "walter:met"}], "at": "green_pool"},
       {"job": "walter_soap"},
@@ -42,7 +42,7 @@
       {"text": "Walter and Pearl need somewhere to live", "did": "Walter and Pearl have a home", "after": [{"heard": "walter:voice"}], "done": [{"heard": "walter:after"}], "at": "green_pool"},
       {"job": "moved_pool"},
       {"job": "moved_home"},
-      {"text": "The crab has been lying on one side", "did": "There's a slope at home, with a seat on it", "after": [{"any": [{"job": "moved_pool"}, {"job": "moved_home"}]}, {"seen": "told:below"}], "done": [{"seen": "story:slope_seat"}], "idea": "job_slope_seat", "at": "home"}
+      {"text": "The crab has been lying on one side", "did": "There's a slope at home, with a seat on it", "after": [{"any": [{"job": "moved_pool"}, {"job": "moved_home"}]}, {"seen": "told:below"}, {"not": [{"seen": "story:no_slope"}]}], "done": [{"seen": "story:slope_seat"}], "idea": "job_slope_seat", "at": "home"}
     ]
   },
   "waits": {

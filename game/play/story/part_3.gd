@@ -405,7 +405,17 @@ func _hang_tickets() -> void:
 # --- The slope ----------------------------------------------------------------------------------------------------------------------------------
 
 
+## The newer shells have gardens of their own and never get a slope. There the part is over once Walter has moved.
+func _do_without() -> void:
+	var sim: Sim = game.sim
+	if Shell.nth(sim.state) <= 2 or sim.seen(WalterOut.SEAT) or sim.seen(WalterOut.FLAT) or not (StoryJobs.is_done(sim, "moved_pool") or StoryJobs.is_done(sim, "moved_home")):
+		return
+	sim.mark_seen(WalterOut.FLAT)
+	Whereabouts.ask_again = true
+
+
 func _see_the_slope() -> void:
+	_do_without()
 	var sim: Sim = game.sim
 	if game.shore != null or game.mode != game.Mode.HOME or sim.seen(WalterOut.SEAT) or not Named.is_told(sim, "walter", "after") or not sim.seen("told:below"):
 		return

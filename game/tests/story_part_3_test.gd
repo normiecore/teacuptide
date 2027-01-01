@@ -430,6 +430,16 @@ func case_on_the_crab() -> void:
 	await until(func() -> bool: return Story.has_ended(sim, 3), "the part is over", 10.0)
 
 
+## One of the newer shells never gets a slope, so nothing may wait for one.
+func case_a_newer_shell() -> void:
+	await _moves("bath_house")
+	check(not Story.has_ended(sim, 3) and "The crab has been lying on one side" in _steps(), "on the first shell the slope is still to come")
+	sim.state.shell = Shell.fresh().merged({"nth": 3}, true)
+	await until(func() -> bool: return Story.has_ended(sim, 3), "without a slope the part is over once Walter has moved", 10.0)
+	var told: Array = Story.finished(sim).filter(func(t: Dictionary) -> bool: return t.id == "story_3")[0].steps.map(func(t: Dictionary) -> String: return t.text)
+	check(not told.any(func(t: String) -> bool: return "slope" in t or "lying on one side" in t), "and what is told of it has no slope: %s" % [told])
+
+
 func case_an_older_home() -> void:
 	await _at("sounding_caves", HEARD + ["pearl:brings", "walter:voice"], [], func() -> void:
 		sim.state.story.jobs = {}

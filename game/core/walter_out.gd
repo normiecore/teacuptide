@@ -8,6 +8,7 @@ extends RefCounted
 const BACK := "story:walked_back"  ## Seen once the player has left the two of them at the caves after the wall has spoken.
 const SLOPE := "story:slope"  ## The crab has a slope at home, and somebody has come to see it.
 const SEAT := "story:slope_seat"
+const FLAT := "story:no_slope"
 const FROM := Vector2i(12, 13)  ## Where he begins, at the foot of the path.
 const TOP := Vector2i(12, 5)  ## Before the steps, where she waits.
 const AT_WALL := Vector2i(3, 6)
