@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var said := []
 	var tool := ProjectSettings.globalize_path("res://tools/sound/fake_music.py")
 	check(OS.execute("python3", [tool, ProjectSettings.globalize_path(folder)], said, true) == 0, "the pretend music is written: %s" % "".join(said))
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["silence", "damaged", "exact", "stutter", "variety", "an_hour", "leaving", "arriving", "others", "resting", "raining", "walking", "shimmering", "gramophone", "full", "written_music", "threads", "no_sound", "steady"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["silence", "damaged", "exact", "stutter", "variety", "an_hour", "leaving", "arriving", "others", "resting", "raining", "walking", "shimmering", "gramophone", "scenes", "written_scenes", "full", "written_music", "threads", "no_sound", "steady"]:
 		await call(part)
 		if is_instance_valid(music):
 			music.free()
@@ -401,6 +401,69 @@ func gramophone() -> void:
 	music.stop_tune()
 	go(60.0)
 	check(begun.is_empty(), "also when it was stopped before it had begun")
+
+
+## A scene has music of its own, shot by shot, and that of the place waits until it is over.
+func scenes() -> void:
+	var notes := func(midi: int, n: int) -> Array: return range(n).map(func(i: int) -> Array: return [0.3 + i * 0.5, "cup", midi, 0.4])
+	var table := {"wave": {"every": 4.0, "sections": [{"notes": notes.call(60, 3), "keep": []}, {"notes": notes.call(64, 8), "keep": []}, {"notes": notes.call(67, 1), "keep": [[0.0, "cup", 72, 0.2]]}, {"notes": [[0.1, "nobody", 60, 1.0], "nonsense"]}]}}
+	var file := FileAccess.open(folder + "/scene_music.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(table))
+	file.close()
+	begin("sea")
+	check(until(is_playing), "there is music at home before a scene")
+	go(2.0)
+	music.scene("wave", 0)
+	heard.clear()
+	go(2.5)
+	check(music.now_playing() == "" and heard.map(func(n: Array) -> int: return n[1]) == [60, 60, 60], "the first shot has its own notes and no others: %s" % [heard])
+	music.scene("wave", 1)
+	go(1.1)
+	music.scene("wave", 2)
+	heard.clear()
+	go(11.0)
+	var last := heard.map(func(n: Array) -> int: return n[1])
+	check(last.count(64) == 0 and last.count(67) == 1, "what was still to come of a shot isn't played in the next: %s" % [last])
+	check(last.count(72) in [2, 3], "a shot that runs on has its soft chord again: %s" % [last])
+	music.scene("wave", 3)
+	music.scene("wave", 9)
+	heard.clear()
+	go(20.0)
+	check(heard.is_empty() and music.now_playing() == "", "a shot without notes is quiet, and so is a wrong one")
+	music.scene("wave", 0)
+	go(0.5)
+	music.scene("wave", -1)
+	heard.clear()
+	go(3.0)
+	check(heard.is_empty(), "skipping ends it")
+	check(until(is_playing, 60.0), "the music of the place comes back")
+	music.scene("no_such_scene", 0)
+	heard.clear()
+	go(60.0)
+	check(heard.is_empty(), "a scene without music is quiet")
+	music.scene("no_such_scene", -1)
+	music.wait_for_others(true)
+	music.scene("wave", 0)
+	go(3.0)
+	music.scene("wave", 1)
+	go(3.0)
+	check(heard.is_empty(), "somebody's own music isn't talked over by a scene")
+
+
+## The real music of the scenes: as many sections as the scene has shots, and every note can be played.
+func written_scenes() -> void:
+	make(false, "res://audio")
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://audio/scene_music.json"))
+	check(table.size() > 20, "the music of the scenes is there")
+	for id: String in table:
+		var read: Dictionary = music._read_scene(id)
+		for i: int in table[id].sections.size():
+			for list: String in ["notes", "keep"]:
+				check(read.sections[i][list].size() == table[id].sections[i][list].size(), "every note of shot %d of %s has a sound" % [i + 1, id])
+	var views: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenes.json")).get("views", [])
+	for view: Dictionary in views:
+		if table.has(view.id):
+			check(view.shots.size() == table[view.id].sections.size(), "%s has %d shots and music for %d: change tools/sound/scenes.py" % [view.id, view.shots.size(), table[view.id].sections.size()])
 
 
 func full() -> void:

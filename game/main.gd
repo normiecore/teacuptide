@@ -195,6 +195,7 @@ func _ready() -> void:
 	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
+	scene_view.shown.connect(sound.scene)
 	add_child(inside)
 	_connect_page()
 	await cover.begin(self)

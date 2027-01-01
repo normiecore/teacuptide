@@ -160,6 +160,9 @@ class NoMusic extends Node:
 	func shimmer(_seconds: float) -> void:
 		pass
 
+	func scene(_id: String, _shot: int) -> void:
+		pass
+
 	func can_tune() -> bool:
 		return false
 
@@ -253,6 +256,11 @@ static func way_to_say(line: String, mood := "") -> String:
 		return WAYS[mood]
 	var said := line.strip_edges().trim_suffix("\"").trim_suffix("'")
 	return "ask" if said.ends_with("?") else "glad" if said.ends_with("!") else WAYS.get(mood, "")
+
+
+## A shot of a scene that takes the view has begun, or with -1 the scene is over.
+func scene(id: String, shot: int) -> void:
+	music.scene(id, shot)
 
 
 ## High, scattered notes that climb, for something quietly wonderful.
