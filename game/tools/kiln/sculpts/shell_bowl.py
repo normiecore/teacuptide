@@ -35,7 +35,6 @@ def _look(p, n):
     x, y, z = p.T; a = np.arctan2(x - AT[0], z + 7.7)
     up = y - _high(x, z) + .5 * np.sin(a * 11)
     c = mix(BROAD, mix(BROAD, CREAM, .18), step(-.4, .6, np.sin(y * 2.3 + .9 * noise(p, 3.0, 9, octaves=1))))  # The rings it grew by.
-    c = mix(c, CREAM, .55 * step(.72, 1.0, np.sin(a * 9 + .7 * noise(p, 4, 5, octaves=1))))
     c = mix(c, CREAM, step(-5.0, -4.5, up))
     pearl = mix(LILAC, PEACH, step(.05, .55, noise(p, 3.2, 17, octaves=2)))
     pearl = mix(pearl, GREEN, .75 * step(.16, .50, noise(p, 3.6, 11, octaves=2)))
