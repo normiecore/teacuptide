@@ -25,7 +25,7 @@
     "ends": [{"seen": "told:cup"}, {"told": "m_board"}, {"seen": "story:label"}],
     "steps": [
       {"job": "doors"},
-      {"text": "Hetty only popped out for yeast", "did": "Hetty is back in the village", "after": [{"job": "doors"}], "done": [{"told": "r_hetty"}], "at": "washing_cove"},
+      {"text": "Hetty only popped out for yeast", "hint": "Hetty is on one of the other beaches, and could do with a lift.", "did": "Hetty is back in the village", "after": [{"job": "doors"}], "done": [{"told": "r_hetty"}], "at": "washing_cove"},
       {"job": "stove"},
       {"job": "stove_lit"},
       {"text": "Nineteen letters haven't reached Washing Cove", "hint": "Somebody with a letter bag is on one of the other beaches, and could do with a lift.", "did": "Dot is home", "after": [{"seen": "story:stove"}], "done": [{"told": "r_dot"}], "at": "washing_cove"},
