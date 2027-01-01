@@ -80,7 +80,7 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None, floor=None, lean
     d = carve(d, np.maximum((m - 1) * 3.0, -3.6 - z_) * s, .3)
     def under(p):  # Well under a lawn. The outside of a shell that leans out lies there too: that looks down, and stays.
         i = [(p[:, 0] - P[0, 0, 0, 0]) / SIZE, (p[:, 2] - P[0, 0, 0, 2]) / SIZE]
-        return (map_coordinates(beds, i, order=1) < -.5) & (at[1] + (p[:, 1] - at[1]) / s > 6.5)
+        return (map_coordinates(beds, i, order=1) < -.65) & (at[1] + (p[:, 1] - at[1]) / s > 6.5)
     def color_(p, n):
         r = at + (p - at) / s
         return mix(color(r, n), "9c9a72", (.8 if s == 1 else 0) * step(4.0, 1.4, p[:, 1] + .7 * noise(p, 2.4, 3)))  # Weed where the sea reaches.
