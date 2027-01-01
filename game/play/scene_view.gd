@@ -51,6 +51,7 @@ extends Node
 signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped.
 
 const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
+const WINGS := ["gull", "sid"]  ## Who flies to a height. Anybody else climbs or steps up there.
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
 const MELT := 1.2  ## Seconds.
@@ -947,7 +948,7 @@ func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var z := a.position.z + by.z
 	a.position = Vector3(x, _floor_of(who, x, z) + (over + by.y if rises else 0.0), z)
 	if not a is PersonModel and not a is SceneCrab:
-		_play(a, "fly" if high > 0.3 else "go")
+		_play(a, "fly" if high > 0.3 and now.cast[who].model in WINGS else "go")
 	if off.length() > 0.02:
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * TURN))
 	if all.length() <= by.length() + 0.001:
