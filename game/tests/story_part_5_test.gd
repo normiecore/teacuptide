@@ -132,6 +132,22 @@ func case_all_of_it_by_its_rules() -> void:
 	check(Story.so_far(s)[-1].pages.size() == 8, "with all its pages")
 
 
+## A name that no scene has is passed over without a word, so it has to be looked for.
+func case_every_scene_is_there() -> void:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/part_5.json"))
+	var ids := ["first_crossing", "teacup", "sign", "label"]  # Called from the code.
+	for page: Dictionary in read.part.pages:
+		ids.append(page.scene)
+	for wait_for: Dictionary in read.waits.values():
+		var film: Variant = wait_for.get("film", "")
+		ids.append_array(film.map(func(f: Dictionary) -> String: return f.id) if film is Array else [film])
+	for job: Dictionary in StoryJobs.all():
+		if int(job.get("part", 0)) == 5:
+			ids.append(job.get("scene", ""))
+	for id: String in ids:
+		check(id == "" or not SceneView.by_id(id).is_empty(), "there is a scene called " + id)
+
+
 func case_nobody_is_in() -> void:
 	await _begin("washing_cove", [{"story": 5}])
 	check(Folk.windows(sim).is_empty(), "there isn't a light in it")

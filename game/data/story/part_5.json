@@ -11,7 +11,8 @@
     "pages": [
       {"when": [{"seen": "story:stove"}], "scene": "first_window", "shows": {"kind": "folk", "id": "baker"}, "says": "Hetty came home, and a window lit up in the empty village. Nell didn't turn round."},
       {"when": [{"seen": "told:boathouse"}], "scene": "first_crossing", "shows": {"kind": "folk", "id": "bartle"}, "says": "The crab left the boathouse by the roof, with young Bartle on its back. Nell waved, and he thought it was at him."},
-      {"when": [{"told": "r_bartle"}], "scene": "hello", "shows": {"kind": "folk", "id": "bartle"}, "says": "Bartle got off at Washing Cove for the first time in thirty years. He and Nell said hello."},
+      {"when": [{"told": "r_bartle"}, {"told": "m_name:quiet"}], "scene": "hello_kenneth", "shows": {"kind": "folk", "id": "bartle"}, "says": "Bartle got off at Washing Cove for the first time in thirty years. He and Nell said hello."},
+      {"when": [{"told": "r_bartle"}, {"not": [{"told": "m_name:quiet"}]}], "scene": "hello_bartle", "shows": {"kind": "folk", "id": "bartle"}, "says": "Bartle got off at Washing Cove for the first time in thirty years. He and Nell said hello."},
       {"when": [{"seen": "told:cup"}], "scene": "teacup", "shows": {"kind": "thing", "id": "first_cup"}, "says": "The girl was Nell. She held up the teacup, and the tip of the crab's claw still fits."},
       {"when": [{"heard": "pim:place"}], "scene": "place_in_line", "shows": {"kind": "named", "id": "pim"}, "says": "The little crabs had kept a place in their line for one who was carried off long ago. It was the crab you live on."},
       {"when": [{"told": "m_wet_1"}], "scene": "wet_day", "shows": {"kind": "folk", "id": "bartle"}, "says": "The day you came, it rained on Bartle's washing. Somebody ought to get that in, they said, and you went up the ladder."},
