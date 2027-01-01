@@ -95,6 +95,40 @@ func _picking() -> void:
 	check(Raising.pick(sim, 3, here, grown).is_empty() and Raising.has_gift(sim, 3, here, grown + 13 * 3600.0), "and again after a while")
 
 
+## The shell that a home leaves lies in the bay with what has seeded itself, and can be lived on again.
+func _parked(sim: Sim, from: int) -> void:
+	check(Raising.lies_there(sim, 2) == (from == 2), "today's larger one lies there once it was left")
+	var left := Shell.nth(sim.state)
+	sim.state.shell.paint = ["rust", "slate"]
+	var next := 3 if left != 3 else 4
+	sim.state.bag.seeds.pigface = 5
+	check(Raising.size_of(sim, next) == 1, "one that nobody has raised is small")
+	check(Raising.plant(sim, next, Vector2i(1, 2), "seed", "pigface", now) and Raising.size(sim) == 4, "the next starts as large as the last had grown")
+	var had := {}
+	for p: Dictionary in sim.state.home.plants:
+		if sim.item_at(Sim.tile_of(p)).is_empty():
+			had[Raising.square(Sim.tile_of(p))] = p.id
+	var many: int = sim.state.home.plants.size() + sim.state.bag.potted.size()
+	check(Raising.tow(sim) and Moving.move(sim, now) and Shell.nth(sim.state) == next, "a home can move again")
+	check(sim.state.home.plants.size() + sim.state.bag.potted.size() == many + 1, "and everything comes along")
+	check(Raising.lies_there(sim, left) and Raising.size_of(sim, left) == 4 and Raising.paint_of(sim, left) == ["rust", "slate"], "the one it left lies in the bay, as large as it was and in its colours")
+	var there := Raising.plants(sim, left)
+	check(there.size() > 10 and there.size() <= Raising.MOST and there.keys().all(func(at: String) -> bool: return had.get(at, "") == there[at].id), "with its plants: %d of %d" % [there.size(), had.size()])
+	check(Raising.grass(sim, left, now).call(Vector2(2.5, 2.5)) > 0.0, "and green")
+	var said := PackedStringArray()
+	Raising.mend(sim.state, said)
+	check(said.is_empty(), "nothing there has to be mended: %s" % [said])
+	check(Raising.plant(sim, left, Vector2i(Raising.tile_of(_free_on(sim, left))), "seed", "pigface", now) and Raising.tow(sim) and Moving.move(sim, now) and Shell.nth(sim.state) == left, "and they can move back onto it")
+
+
+func _free_on(sim: Sim, n: int) -> String:
+	for id: String in Raising.gardens(sim, n):
+		for tile: Vector2i in Content.tiles_in(id):
+			if Raising.can_plant(sim, n, tile, "pigface"):
+				return Raising.square(tile)
+	return "0_0"
+
+
 ## The home moves onto it, and what was planted there comes along.
 func _moving() -> void:
 	for from: int in [1, 2]:
@@ -128,3 +162,4 @@ func _moving() -> void:
 			check(Raising.mine(sim) == 0 and Raising.size(sim) == 4 and Raising.plants(sim, n).is_empty() and not Moving.is_there(sim), "and nothing is raised any more")
 			if from == 2:
 				check(Shell.old(sim.state) == old, "the first shell stays as it was left")
+			_parked(sim, from)

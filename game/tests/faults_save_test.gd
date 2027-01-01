@@ -442,7 +442,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "taro", "sky_daisy"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
-	h.bay = {"mine": 5, "size": 2, "grown_utc": now - 50.0, "first": {"3": {"on": "2_3", "t": now - 900.0}, "5": {"on": "4_1", "t": now - 9000000.0}}, "at": {"3": {"2_3": {"id": "pigface", "t": now - 900.0, "from": "long_sand", "cared": 0}}, "5": {"4_1": {"id": "pigface", "t": now - 9000000.0, "gift_utc": now + 90.0}}}}
+	h.bay = {"mine": 5, "size": 2, "grown_utc": now - 50.0, "kept": {"4": {"size": 3, "paint": ["rust", "slate"]}}, "first": {"3": {"on": "2_3", "t": now - 900.0}, "5": {"on": "4_1", "t": now - 9000000.0}}, "at": {"3": {"2_3": {"id": "pigface", "t": now - 900.0, "from": "long_sand", "cared": 0}}, "5": {"4_1": {"id": "pigface", "t": now - 9000000.0, "gift_utc": now + 90.0}}}}
 	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}}
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}

@@ -43,9 +43,9 @@ func play() -> void:
 	for i in range(12, 101):  # It is never where the crab is, nor does it leap.
 		var crab: Array = Bay.crab_pose(Bay.PLACE, i / 100.0)
 		var before: Array = Bay.crab_pose(Bay.PLACE, (i - 1) / 100.0)
-		var at := Towing.where(N, i / 100.0, crab[0], crab[1]).origin
+		var at := Towing.where(N, i / 100.0, crab[0], crab[1], Raising.BY_THEN).origin
 		var off := Vector2(at.x - crab[0].x, at.z - crab[0].z).length()
-		if off < 24.0 or at.distance_to(Towing.where(N, (i - 1) / 100.0, before[0], before[1]).origin) > 12.0:
+		if off < 24.0 or at.distance_to(Towing.where(N, (i - 1) / 100.0, before[0], before[1], Raising.BY_THEN).origin) > 12.0:
 			check(false, "at %d of 100 it is %.1f m from the crab" % [i, off])
 	sim.state.crab.walk_started_utc = main.clock.now() - CrabWalk.walk_seconds(sim) * 1.01
 	await by_then(func() -> bool: return not main.crab_is_moving() and main.new_shell.is_out(), 60.0)
@@ -66,6 +66,27 @@ func play() -> void:
 	check(Shell.nth(sim.state) == N and sim.seen(Moving.MOVED) and sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == "table"), "and then it is home")
 	await wait(1.0)
 	check(main.crab_pose()[0].distance_to(main.crab.position) < 6.0 and not main.new_shell.is_out(), "with nothing left off the beach but the old one")
+	await _again(sim)
+
+
+## Another is raised later, and the one that they leave is at the bay at once, without the game being opened again.
+func _again(sim: Sim) -> void:
+	const NEXT := 3
+	main.moving_day.finish()
+	check(Raising.plant(sim, NEXT, Vector2i(1, 2), "seed", "sea_daisy", main.clock.now()) and Raising.tow(sim), "another can be taken later")
+	await by_then(func() -> bool: return main.new_shell.is_out(), 30.0)
+	main.moving_day.begin()
+	await by_then(func() -> bool: return Shell.nth(sim.state) == NEXT and main.moving_day.on, 30.0)
+	check(main.moving_day._lies.is_empty() and main.moving_day._again, "the second moving day is the short one")
+	main.moving_day.finish()
+	check(main.bank_shells.shells.is_empty(), "what lies at the bay is put down afresh")
+	sim.state.crab.merge({"place": "bay", "next_place": "long_sand", "state": "resting"}, true)
+	var at: Array = main.crab_pose()
+	main.crab.jump_to(at[0], at[1])
+	await by_then(func() -> bool: return main.bank_shells.all_there(), 40.0)
+	var there: Dictionary = main.bank_shells.shells
+	check(there.has(N) and not there.has(NEXT), "the one they left lies on its bank: %s" % [there.keys()])
+	check(there.has(N) and there[N].home.things.size() == Raising.plants(sim, N).size() and not Raising.plants(sim, N).is_empty(), "with its plants")
 
 
 func answers() -> Array:

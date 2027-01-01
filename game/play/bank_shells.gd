@@ -4,7 +4,6 @@ extends Node
 ## like, and seeing the whole home on it full grown, standing where it lies. Nothing here changes the home.
 
 const SOON := 205.0  ## Metres from the bay to the crab from where they are made ready, one each frame. They are in sight once its sand is.
-const YOUNG := 1  ## The size they have there (data/shells.json).
 const SINKS := 0.45  ## How deep the sand has the underside.
 const LOOKS := {"yaw": -0.75, "pitch": 0.27, "distance": 84.0, "fov": 46.0, "lift": 1.0}  ## At one that is full grown.
 const RISES := 5.0  ## Seconds that one takes to grow,
@@ -44,6 +43,7 @@ func anew() -> void:
 	shells.clear()
 	_next.clear()
 	_to_join.clear()
+	_green.clear()
 	_begun = false
 
 
@@ -64,7 +64,7 @@ func step(dt: float) -> void:
 	var near: bool = Bay.is_open(game.here_sim()) and game.crab.position.distance_to(Bay.landing().origin) < SOON
 	if near and not _begun:
 		_begun = true
-		_next = Bay.lying().filter(func(n: int) -> bool: return Raising.lies_there(game.here_sim(), n))
+		_next = (Bay.lying() + [2]).filter(func(n: int) -> bool: return Raising.lies_there(game.here_sim(), n))
 	elif near and not _next.is_empty():
 		var n: int = _next.pop_front()
 		shells[n] = _put(n)
@@ -87,17 +87,34 @@ func _put(n: int) -> LoneShell:
 	var one := LoneShell.new()
 	game.look.stage.add_child(one)
 	var large := _size(n)
-	one.build(game.look, game.content, {"nth": n, "size": large} if large < Shell.SIZES.size() else {"nth": n}, Shell.high_at(n, large).keys(), game.clock.now())
+	var as_it_is := {"nth": n, "paint": Raising.paint_of(game.here_sim(), n)}
+	if large < Shell.SIZES.size():
+		as_it_is.size = large
+	one.build(game.look, game.content, as_it_is, Raising.gardens(game.here_sim(), n), game.clock.now())
 	one.set_meta("size", large)
-	_lay(one, n)
+	_lay(one, Bay.room_for(_whose_bank(n), large))
 	_to_join.append(one)
 	show_plants.call_deferred(n)
 	return one
 
 
-## The one they raise is as large as it has grown, and the others are small.
+## The one they raise is as large as it has grown, and so is one that they left. The others are small.
 func _size(n: int) -> int:
-	return Raising.size(game.here_sim()) if Raising.mine(game.here_sim()) == n else YOUNG
+	return Shell.SIZES.size() if n == 2 else Raising.size_of(game.here_sim(), n)
+
+
+## Where it lies: each has a bank of its own, and one that isn't from here has the bank of the one that the home is on.
+func bank(n: int) -> Array:
+	return Bay.bank_of(_whose_bank(n))
+
+
+func _whose_bank(n: int) -> int:
+	return n if Shell.NEWER.has(n) else Shell.nth(game.here_sim().state)
+
+
+## Whether somebody can stand on a square of it, as it is drawn. One that was only just chosen grows once they have climbed down.
+func is_ground(n: int, tile: Vector2i) -> bool:
+	return shells.has(n) and Shell.high_at(n, shells[n].get_meta("size")).keys().any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
 ## What has been planted on it, as it stands there now.
@@ -126,10 +143,9 @@ func take_away(n: int) -> void:
 
 
 ## On its bank, with its underside in the sand.
-func _lay(one: LoneShell, n: int) -> void:
-	var bank := Bay.bank_of(n)
+func _lay(one: LoneShell, lies: Array) -> void:
 	var low := one.body.get_aabb().position.y * CrabModel.SIZE
-	one.transform = Bay.landing() * Transform3D(Basis(Vector3.UP, bank[1]), bank[0] - Vector3(0, low + SINKS, 0))
+	one.transform = Bay.landing() * Transform3D(Basis(Vector3.UP, lies[1]), lies[0] - Vector3(0, low + SINKS, 0))
 
 
 # --- Touching one ---------------------------------------------------------------------------------------------------
@@ -149,8 +165,8 @@ func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
 		return false
 	game.sound.play("knock")
 	var shore: Shore = game.shore
-	game.walker.go([Bay.before(found)] as Array[Vector2i], false, func() -> void:
-		if game.shore == shore and game.walker.tile == Bay.before(found):
+	game.walker.go([Bay.before(_whose_bank(found))] as Array[Vector2i], false, func() -> void:
+		if game.shore == shore and game.walker.tile == Bay.before(_whose_bank(found)):
 			var mouth: Vector3 = shells[found].global_position - game.person.global_position
 			game.person.global_rotation = Vector3(0, atan2(mouth.x, mouth.z), 0)
 			ask(found))
@@ -159,6 +175,9 @@ func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
 
 func ask(n: int) -> void:
 	var words: Dictionary = game.words.bay
+	if not Shell.NEWER.has(n):
+		game.hud.say(words.left, 6.0)
+		return
 	game.hud.open_choice("%s. %s %s" % [Shell.NEWER[n].name, words.ground[str(n)], how_it_fits(n)], ([[words.tow, _tow]] if Raising.mine(game.sim) == n and Raising.can_be_towed(game.sim) else []) + [[words.climb, _climb.bind(n)], [words.look, show_home.bind(n)], [words.not_yet, game.hud.close]])
 
 
@@ -199,10 +218,10 @@ func show_home(n: int) -> void:
 		_grown = LoneShell.new()
 		game.look.stage.add_child(_grown)
 		_grown.carry(game.look, Moving.preview(game.sim, n, Raising.shown_at(game.sim, n)))
-		_lay(_grown, n)
+		_lay(_grown, bank(n))
 		_grown.home.join_now()
 		_was = game.view.kept()
-		game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw}, true) if Bay.bank_of(n)[1] > 0.0 else LOOKS, TURNS)  # Never with the crab in front.
+		game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw}, true) if bank(n)[1] > 0.0 else LOOKS, TURNS)  # Never with the crab in front.
 		game.person.visible = false
 		game.hud.show_dial(false)
 		game.hud.looking = true
@@ -255,7 +274,7 @@ func _put_away() -> void:
 func _step_growing(dt: float) -> void:
 	if _rises.is_empty():
 		if game.mode == game.Mode.SHORE and game.shore != null and game.shore.place == Bay.PLACE and in_sight() and not on() and not _turning and not game.hud.is_open() and not game.walker.is_walking() and game.ashore.is_dressed() \
-				and Raising.size(game.sim) < Raising.due(game.sim):
+				and shells.has(Raising.mine(game.sim)) and (Raising.size(game.sim) < Raising.due(game.sim) or int(shells[Raising.mine(game.sim)].get_meta("size")) < Raising.size(game.sim)):
 			_begin_to_grow()
 		return
 	_rises.t += dt / RISES
@@ -267,8 +286,10 @@ func _step_growing(dt: float) -> void:
 
 func _begin_to_grow() -> void:
 	var n := Raising.mine(game.sim)
-	var before := Raising.size(game.sim)
-	if not shells.has(n) or not Raising.grow(game.sim, Raising.due(game.sim), game.clock.now()):
+	if not shells.has(n):
+		return
+	var before := int(shells[n].get_meta("size"))
+	if before >= Raising.size(game.sim) and not Raising.grow(game.sim, Raising.due(game.sim), game.clock.now()):
 		return
 	var old: LoneShell = shells[n]
 	var one := _put(n)
@@ -281,7 +302,7 @@ func _begin_to_grow() -> void:
 	game.hud.show_dial(false)
 	game.hud.show_satchel(false)
 	game.view.blink()
-	game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw if Bay.bank_of(n)[1] > 0.0 else LOOKS.yaw, "distance": 56.0}, true), TURNS)
+	game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw if bank(n)[1] > 0.0 else LOOKS.yaw, "distance": 56.0}, true), TURNS)
 	game.view.cut()
 	_rises = {"n": n, "t": 1.0 if game.view.still else 0.0, "one": one, "wide": float(Shell.SIZES[before - 1].wide) / float(Shell.SIZES[Raising.size(game.sim) - 1].wide), "to": one.transform}
 	_rises.wide = minf(_rises.wide, 1.0)

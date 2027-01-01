@@ -17,6 +17,8 @@ const NEWS := "bay_news"  ## and somebody has said where the crab keeps looking.
 const AFTER := [{"heard": "nettle:hand"}]  ## The end of the first part.
 ## Where a shell lies, as the landing counts: what would be under the crab's middle, and which way its mouth looks. In the order they are met.
 const BANKS := [[Vector3(-1.0, 0.1, -14.5), 0.0], [Vector3(18.0, 0.1, -14.5), 0.0], [Vector3(-13.5, 0.1, -1.0), PI * 0.5], [Vector3(29.5, 0.1, 0.0), -PI * 0.5]]
+const FANS := [0.4, -0.6, 0.3, -0.85]  ## How far each is turned about its mouth, so that none stands in another or in the crab, however large they all are. The first two lie straight while they are small.
+const ALONG := 10.0  ## How far past the landing's middle the crab stops, which is the middle of the four banks. Its own shell trails behind it.
 const LIES := Vector2(6.5, 5.0)  ## Half as wide as one lies, and how far its mouth comes out,
 const BEFORE := 7.0  ## and where whoever looks at it stands, both from that middle.
 const FIRST_MINUTES := 1.5  ## The first trip is as short as the very first walk.
@@ -37,6 +39,15 @@ static func bank_of(n: int) -> Array:
 	return BANKS[lying().find(n)]
 
 
+## The same for one of any size (data/shells.json counts from 1), turned about its mouth, so people walk up to the same spot for all.
+static func room_for(n: int, size: int) -> Array:
+	var bank := bank_of(n)
+	var which := lying().find(n)
+	var yaw: float = bank[1] + FANS[which] * (1.0 if which > 1 else clampf((size - 1) / float(Raising.BY_THEN - 1), 0.0, 1.0))
+	var mouth := Vector3(0, 0, LIES.y)
+	return [bank[0] + Basis(Vector3.UP, bank[1]) * mouth - Basis(Vector3.UP, yaw) * mouth, yaw]
+
+
 ## The square somebody stands on to look at it.
 static func before(n: int) -> Vector2i:
 	var bank := bank_of(n)
@@ -48,7 +59,7 @@ static func before(n: int) -> Vector2i:
 static func under() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for n: int in lying():
-		var bank := bank_of(n)
+		var bank := room_for(n, 1)
 		var back := Transform3D(Basis(Vector3.UP, bank[1]), bank[0]).affine_inverse()
 		for y in Shore.SIZE:
 			for x in Shore.SIZE * 2:
@@ -98,7 +109,7 @@ static func crab_pose(from: String, t: float) -> Array:
 	var a := eased * PI
 	var half := (DOCK - Island.DOCK_AT) * 0.5
 	var side := 1.0 if out else -1.0
-	var at := Vector3(sin(a) * WIDE * side, 0, NEAR - cos(a) * half * side)
+	var at := Vector3(sin(a) * WIDE * side - ALONG * (eased if out else 1.0 - eased), 0, NEAR - cos(a) * half * side)
 	var way := Vector3(cos(a) * WIDE * side, 0, sin(a) * half * side)
 	return [at, atan2(way.x, way.z)]
 

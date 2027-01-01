@@ -7,7 +7,8 @@ extends RefCounted
 ## Kept in state.bay as {"mine": number of the shell, left out until one is chosen, "size": how far it has grown, from 1, "at":
 ## {number as text: {SQUARE: {"id", "t", "from", "cared", "gift_utc"}}}}. A square is "X_Y", counted as at home, so that it is
 ## the same one once the shell is lived on. The plants are kept as in core/fields.gd. "first" is {number as text: {"on": SQUARE,
-## "t"}}, where and when the first thing ever went in there, and "grown_utc" when it last grew.
+## "t"}}, where and when the first thing ever went in there, and "grown_utc" when it last grew. "kept" is {number: {"size", "paint"}}
+## for those that aren't raised any more and stay as they had grown: the home lived there, or another was chosen since.
 
 const WATERED := 0.25  ## Of what is left of a stage, as at home.
 const MOST := 60  ## Plants on one shell, and on all of them together twice that. All copies of a home share little room.
@@ -33,6 +34,48 @@ static func mine(sim: Sim) -> int:
 
 static func size(sim: Sim) -> int:
 	return clampi(int(sim.state.get("bay", {}).get("size", 1)), 1, Shell.SIZES.size())
+
+
+## How far any of them has grown. Those that nobody has touched are small.
+static func size_of(sim: Sim, n: int) -> int:
+	return size(sim) if n == mine(sim) else clampi(int(_kept(sim, n).get("size", 1)), 1, Shell.SIZES.size())
+
+
+static func _kept(sim: Sim, n: int) -> Dictionary:
+	return sim.state.get("bay", {}).get("kept", {}).get(str(n), {})
+
+
+## Its colours, as the home left it, or [] for those that it comes with.
+static func paint_of(sim: Sim, n: int) -> Array:
+	return _kept(sim, n).get("paint", [])
+
+
+## The gardens that one of them has now. Today's larger shell lies there too once a home has left it.
+static func gardens(sim: Sim, n: int) -> Array:
+	return Shell.SECOND.keys() if n == 2 else Shell.high_at(n, size_of(sim, n)).keys() if Shell.NEWER.has(n) else []
+
+
+static func _keep(sim: Sim, n: int, grown: int, paint: Array) -> void:
+	sim.state.bay.get_or_add("kept", {})[str(n)] = {"size": grown, "paint": paint.duplicate()}
+
+
+## The home is about to leave its shell, which goes back to the bay. Everything of theirs comes along, so what stays is what has seeded
+## itself: the same plants on the same squares, but for those that stood in something, were crossed by hand or grow in water.
+## The first shell stays at Long Sand instead (core/lodgers.gd).
+static func park(sim: Sim, now: float) -> void:
+	var n := Shell.nth(sim.state)
+	if n == 1:
+		return
+	ensure(sim)
+	_keep(sim, n, Shell.size(sim.state), Shell.paint(sim.state))
+	var on := {}
+	var room := mini(MOST, MOST * 2 - sim.state.bay.at.values().reduce(func(all: int, those: Dictionary) -> int: return all + those.size(), 0))
+	for plant: Dictionary in Rooms.garden(sim).plants:
+		var tile := Sim.tile_of(plant)
+		if on.size() < room and not House.is_up(tile) and sim.item_at(tile).is_empty() and not Crosses.is_one(plant.id) and plant.id not in Cuttings.IN_WATER and sim.content.plants.has(plant.id) and has_ground(sim, n, tile):
+			on[square(tile)] = {"id": plant.id, "t": now - _half(sim, plant.id) * int(plant.stage), "from": plant.get("from_place", Bay.PLACE)}
+	sim.state.bay.at[str(n)] = on
+	sim.state.bay.get_or_add("first", {})[str(n)] = {"on": "0_0", "t": now - 90.0 * 86400.0}  # Green all over.
 
 
 ## How large it may be by now: one size for each part of the story that is over, from the second on (core/story.gd).
@@ -78,7 +121,7 @@ static func tow(sim: Sim) -> bool:
 
 ## Whether a shell lies on its bank. The home is on it, or it is on its way there, and then the bank is empty.
 static func lies_there(sim: Sim, n: int) -> bool:
-	return n != Shell.nth(sim.state) and not (is_towed(sim) and mine(sim) == n)
+	return n != Shell.nth(sim.state) and (n != 2 or not _kept(sim, n).is_empty()) and not (is_towed(sim) and mine(sim) == n)
 
 
 ## What stands on it goes along into the home that has just moved there: on its own square if nothing from home is there, or the
@@ -115,7 +158,7 @@ static func moved_onto(sim: Sim, n: int) -> void:
 	if mine(sim) == n:
 		for key: String in ["mine", "towed"]:
 			sim.state.bay.erase(key)
-		for of: String in ["at", "first"]:
+		for of: String in ["at", "first", "kept"]:
 			sim.state.bay.get(of, {}).erase(str(n))
 
 
@@ -142,7 +185,7 @@ static func plant_on(sim: Sim, n: int, tile: Vector2i) -> Dictionary:
 
 ## Whether a square is one of its gardens now.
 static func has_ground(sim: Sim, n: int, tile: Vector2i) -> bool:
-	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.has_tile(id, tile))
+	return gardens(sim, n).any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
 ## What stands there as the garden of a home has it, each with a number of its own.
@@ -195,6 +238,10 @@ static func plant(sim: Sim, n: int, tile: Vector2i, kind: String, id: String, no
 		if was.get("gift_ready_utc") != null:
 			here.gift_utc = now + float(was.gift_ready_utc)
 	sim.state.bay.at.get_or_add(str(n), {})[square(tile)] = here
+	if mine(sim) not in [0, n]:
+		_keep(sim, mine(sim), size(sim), paint_of(sim, mine(sim)))
+	if mine(sim) != n:
+		sim.state.bay.size = maxi(size(sim), size_of(sim, n))
 	sim.state.bay.mine = n
 	var first: Dictionary = sim.state.bay.get_or_add("first", {})
 	if not first.has(str(n)):
@@ -300,7 +347,7 @@ static func grass(sim: Sim, n: int, now: float) -> Callable:
 static func how_green(sim: Sim, n: int, now: float) -> String:
 	var bay: Dictionary = sim.state.get("bay", {})
 	var first: Dictionary = bay.get("first", {}).get(str(n), {})
-	return "%s %s %d %d %d" % [first.get("on", ""), plants(sim, n).keys(), size(sim), mini(60, floori((now - float(first.get("t", now))) / 1800.0)), mini(60, floori((now - float(bay.get("grown_utc", now))) / 1800.0))]
+	return "%s %s %d %d %d" % [first.get("on", ""), plants(sim, n).keys(), size_of(sim, n), mini(60, floori((now - float(first.get("t", now))) / 1800.0)), mini(60, floori((now - float(bay.get("grown_utc", now))) / 1800.0))]
 
 
 # --- Keeping ----------------------------------------------------------------------------------------------------------
@@ -327,6 +374,17 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not Mend.is_number(it.get("size")) or it.size < 1:
 		said.append("bay.size")
 		it.size = 1
+	if it.has("kept") and not it.kept is Dictionary:
+		said.append("bay.kept")
+		it.erase("kept")
+	for n: String in it.get("kept", {}).keys():
+		var one: Variant = it.kept[n]
+		if not (one is Dictionary and Mend.is_number(one.get("size")) and one.get("paint") is Array):
+			said.append("bay.kept." + n)
+			it.kept[n] = {"size": Shell.SIZES.size(), "paint": []}
+		elif not one.paint.is_empty() and not Shell._is_paint(one.paint):
+			said.append("bay.kept.%s.paint" % n)
+			one.paint = []
 	if it.has("towed") and not it.towed is bool:
 		said.append("bay.towed")
 		it.erase("towed")

@@ -66,6 +66,7 @@ static func move(sim: Sim, now: float) -> bool:
 		return false
 	Then.keep(sim, now)  # As it stood on the old one, for the pictures of earlier days.
 	var to := which(sim)
+	Raising.park(sim, now)
 	_across(sim, now, to[0], to[1])
 	Raising.moved_onto(sim, to[0])
 	sim.mark_seen(MOVED)

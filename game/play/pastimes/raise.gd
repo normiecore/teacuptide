@@ -31,7 +31,7 @@ func began() -> void:
 	_at = ENTRY
 	_pressed = Vector2.INF
 	game.person.reparent(_shell().home, false)
-	game.walker.enter(ENTRY, _shell().home.tile_middle, func(t: Vector2i) -> bool: return Raising.has_ground(game.sim, n, t))
+	game.walker.enter(ENTRY, _shell().home.tile_middle, func(t: Vector2i) -> bool: return game.bank_shells.is_ground(n, t))
 	game.view.turn = 0.0
 	game.view.tilt = 0.0
 	game.view.frame(LOOKS, REACH)
@@ -88,7 +88,7 @@ func _tap(at: Vector2) -> void:
 	if game.bank_shells.visitors.tap(at):
 		return
 	var tile: Variant = _shell().home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
-	if tile == null or not Raising.has_ground(game.sim, n, tile):
+	if tile == null or not game.bank_shells.is_ground(n, tile):
 		return
 	game.sound.play("step")
 	var there := not Raising.plant_on(game.sim, n, tile).is_empty()

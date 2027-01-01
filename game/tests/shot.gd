@@ -318,6 +318,22 @@ func _set_up(main: Node, shot: String) -> void:
 				Raising.plant(main.sim, n, Vector2i(5, 4), "seed", "banksia", main.clock.now() - 3600.0)
 				main.bank_shells.show_plants(n)
 				main.pastimes.named("raise").climb(n)
+			elif p.begins_with("left"):  # bay_ashore_left5_day: a full home moved from the fifth onto the third. left2 had today's larger one.
+				var from := p.trim_prefix("left").to_int()
+				Moving._across(main.sim, main.clock.now(), from, 0)
+				main.sim.state.shell.paint = ["rust", "slate"]
+				Raising.park(main.sim, main.clock.now())
+				Moving._across(main.sim, main.clock.now(), 3, 0)
+				main.bank_shells.anew()
+				await _until(main.bank_shells.in_sight)
+				await create_timer(2.0).timeout
+				for n: int in main.bank_shells.shells:
+					var body: MeshInstance3D = main.bank_shells.shells[n].body
+					var box := Bay.landing().affine_inverse() * body.global_transform * body.get_aabb()
+					print("PLACE box ", n, " x ", snappedf(box.position.x, 0.1), " to ", snappedf(box.end.x, 0.1), " z ", snappedf(box.position.z, 0.1), " to ", snappedf(box.end.z, 0.1))
+				if from != 2:
+					main.pastimes.named("raise").climb(from)
+				print("PLACE left ", Raising.plants(main.sim, from).size(), " of ", main.sim.state.home.plants.size())
 			elif p.begins_with("busy"):  # bay_ashore_busy5_day: a planted one with whoever comes for that.
 				main.sim.state.bag.seeds.merge({"paper_daisy": 9, "banksia": 9, "sea_daisy": 9, "coast_rosemary": 9}, true)
 				for id: String in ["lorikeet", "fairy_wren", "galah", "butterfly"]:

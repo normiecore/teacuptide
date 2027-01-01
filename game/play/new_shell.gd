@@ -242,7 +242,7 @@ func _about_it(words: Dictionary) -> String:
 
 func _sure() -> void:
 	var words: Dictionary = game.words.new_shell
-	game.hud.open_choice(game.nipper._fill(words.sure_raised if Raising.is_towed(game.sim) else words.sure, {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
+	game.hud.open_choice(game.nipper._fill(words.sure_again if Shell.has_moved(game.sim.state) else words.sure, {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
 
 
 # --- Seeing the home on it --------------------------------------------------------------------------------------------

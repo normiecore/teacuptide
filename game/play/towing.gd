@@ -51,16 +51,16 @@ func step(_dt: float) -> void:
 	if shell == null:
 		_set_out()
 	var t: float = sim.walk_progress(game.clock.now())
-	shell.global_transform = where(Raising.mine(sim), t, game.crab.global_position, game.crab.global_rotation.y)
+	shell.global_transform = where(Raising.mine(sim), t, game.crab.global_position, game.crab.global_rotation.y, Raising.size(sim))
 	_ropes.visible = t < LANDS  # Then they are let go, and it drifts in by itself.
 	_tie()
 
 
 ## Where it is when the crab has come this far: off its bank, then behind the crab, and at last to where it lies from then on.
-static func where(n: int, t: float, crab: Vector3, yaw: float) -> Transform3D:
+static func where(n: int, t: float, crab: Vector3, yaw: float, size := 1) -> Transform3D:
 	var way := Basis(Vector3.UP, yaw) * Vector3(0, 0, 1)
 	var behind := Transform3D(Basis(Vector3.UP, yaw), Vector3(crab.x, LOW, crab.z) - way * BEHIND)
-	var bank := Bay.bank_of(n)
+	var bank := Bay.room_for(n, size)
 	var lay := Bay.landing() * Transform3D(Basis(Vector3.UP, bank[1]), bank[0] + Vector3(0, -1.0, 0))
 	var lies := Transform3D(Basis.from_euler(Vector3(0.05, NewShell.EMPTY_YAW, -0.04)), NewShell.EMPTY)
 	if t < LEAVES:
@@ -88,7 +88,7 @@ static func raised(main: Node, sim: Sim) -> LoneShell:
 	main.look.stage.add_child(one)
 	var n := Raising.mine(sim)
 	var size := Raising.size(sim)
-	one.build(main.look, main.content, {"nth": n, "size": size} if size < Shell.SIZES.size() else {"nth": n}, Shell.high_at(n, size).keys(), main.clock.now())
+	one.build(main.look, main.content, {"nth": n, "paint": Raising.paint_of(sim, n)}.merged({"size": size} if size < Shell.SIZES.size() else {}), Shell.high_at(n, size).keys(), main.clock.now())
 	one.home.sim.state.home.plants = Raising.as_at_home(sim, n, main.clock.now())
 	one.home.refresh()
 	ShellGrass.grow(one.home, Raising.grass(sim, n, main.clock.now()))

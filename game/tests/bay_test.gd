@@ -12,9 +12,53 @@ func play() -> void:
 	rules()
 	poses()
 	ground()
+	room()
 	await there()
 	await seen()
 	await and_back()
+
+
+## However many of them have grown, and whichever bank today's larger one is given, none stands in another or in the crab.
+func room() -> void:
+	var seen_from_above := {}
+	for n: int in Bay.lying() + [2]:
+		for size: int in ([Shell.SIZES.size()] if n == 2 else [1, Raising.BY_THEN, Shell.SIZES.size()]):
+			var one := LoneShell.new()
+			main.look.stage.add_child(one)
+			one.build(main.look, main.content, {"nth": n}.merged({"size": size} if size < Shell.SIZES.size() else {}), [], 0.0)
+			var points := PackedVector2Array()
+			for s in one.body.mesh.get_surface_count():
+				for v: Vector3 in one.body.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					var at := one.body.transform * v
+					points.append(Vector2(at.x, at.z))
+			seen_from_above[[n, size]] = Geometry2D.convex_hull(points)
+			one.free()
+	var lie := []
+	for key: Array in seen_from_above:
+		for bank: int in (Bay.lying() if key[0] == 2 else [key[0]]):
+			var at := Bay.room_for(bank, key[1])
+			var turned := PackedVector2Array()
+			for p: Vector2 in seen_from_above[key]:
+				var q: Vector3 = at[0] + Basis(Vector3.UP, at[1]) * Vector3(p.x, 0, p.y)
+				turned.append(Vector2(q.x, q.z))
+			lie.append([bank, key, turned])
+	var pose: Array = Bay.crab_pose(Bay.FROM, 1.0)
+	var faces := Bay.landing().affine_inverse() * Transform3D(Basis(Vector3.UP, pose[1]), pose[0])
+	for n: int in Bay.lying() + [2]:  # What the crab itself may have on.
+		var worn := PackedVector2Array()
+		for p: Vector2 in seen_from_above[[n, Shell.SIZES.size()]]:
+			var q := faces * Vector3(p.x, 0, p.y)
+			worn.append(Vector2(q.x, q.z))
+		lie.append([0, [n, 0], worn])
+	for i in lie.size():
+		for j in i:
+			if lie[i][0] != lie[j][0] and lie[i][1][0] != lie[j][1][0]:
+				var both := 0.0
+				for piece: PackedVector2Array in Geometry2D.intersect_polygons(lie[i][2], lie[j][2]):
+					for k in piece.size():
+						both += piece[k].cross(piece[(k + 1) % piece.size()]) * 0.5
+				both = absf(both)
+				check(both < 2.0, "%s on bank %d and %s on bank %d stand in each other: %.1f" % [lie[i][1], lie[i][0], lie[j][1], lie[j][0], both])
 
 
 func rest_at(place: String) -> void:
@@ -131,7 +175,7 @@ func there() -> void:
 	check(sim.state.crab.place == Bay.PLACE, "and gets there")
 	if sim.state.crab.place != Bay.PLACE:
 		rest_at(Bay.PLACE)
-	check(main.crab.position.distance_to(Vector3(0, main.crab.position.y, Bay.DOCK)) < 3.0, "it stops in front of the banks: %s" % main.crab.position)
+	check(main.crab.position.distance_to(Vector3(-Bay.ALONG, main.crab.position.y, Bay.DOCK)) < 3.0, "it stops in front of the banks: %s" % main.crab.position)
 	main.travel.leave()
 	await wait(1.0)
 	if main.mode != main.Mode.SHORE:
