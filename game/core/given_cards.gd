@@ -154,6 +154,9 @@ static func clean_line(text: String, content: Content, now: float) -> String:
 		out.at = it.at
 	if it.get("near") is String and it.near != "" and Friends._is_id(it.near):
 		out.near = it.near
+	var glass := Glass.written(Glass.read(it.get("glass")))
+	if not glass.is_empty():
+		out.glass = glass
 	for one: Dictionary in it.cast:
 		if _near(one.at):
 			out.cast.append(_one(one))

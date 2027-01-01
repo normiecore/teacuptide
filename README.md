@@ -94,6 +94,8 @@ first two change, and players see none of them.
   (draws it), `ui/card_page.gd` (where it is made) and `play/stickers.gd` (cut out of what the home has made and met).
   `postcard_test.gd` does it by touch, `pictures_test.gd` damages the files, and `tests/camera_shot.gd` and
   `tests/postcard_shot.gd` save pictures of it.
+- Its lenses, aperture and shutter are `play/glass.gd`, and who is in the frame and what is said of them `play/spotting.gd`.
+  `tests/lens_shot.gd` takes pictures of all of it, and says what the blur costs.
 - The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file. They are

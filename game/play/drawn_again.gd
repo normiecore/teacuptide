@@ -11,6 +11,7 @@ extends RefCounted
 ##   crab   how the giant crab stood, if it can be seen, with what stood on it:
 ##   land, things, clothes, scarf
 ##   over   in a room seen from close by, what is overhead: how far the cottage is built, and where its stairs are
+##   glass  how far off it was sharp, how soft the rest was and how many stops too light (play/glass.gd), if it wasn't plain
 ##   on     the square they stood on in a house drawn with Build, which is seen from inside
 
 const LONGEST := 6000  ## Letters in a line. What would make it longer is left out, the furthest things first.
@@ -36,6 +37,9 @@ static func line(game: Node, lens: Dictionary) -> String:
 		"hour": game.shown_hour(0.0) if not game.together.away.on() else game.together.away.hour, "sun": game._light_yaw - 0.95, "cast": _cast(game, lens, back), "friends": []}
 	if part:
 		it.at = part.place
+	var glass := Glass.written(lens.get("glass", {}))
+	if not glass.is_empty():
+		it.glass = glass
 	if _sees(lens, game.person.global_position + Vector3(0, 0.8, 0)) and game.person.is_visible_in_tree():
 		it.me = _person(game.person, back, game.sim.state.get("looks"), _worn(game.sim), Kitchen.is_fed(game.sim, game.clock.now()))
 	var visit: Node = game.together
@@ -352,8 +356,12 @@ static func draw(game: Node, text: String) -> Image:
 
 static func lens_of(it: Dictionary, ground: Node3D) -> Dictionary:
 	var e: Array = it.eye
-	return {"from": (ground.global_transform * Transform3D(Basis(Quaternion(e[3], e[4], e[5], e[6]).normalized()), Vector3(e[0], e[1], e[2]))).orthonormalized(),
+	var out := {"from": (ground.global_transform * Transform3D(Basis(Quaternion(e[3], e[4], e[5], e[6]).normalized()), Vector3(e[0], e[1], e[2]))).orthonormalized(),
 		"high": clampf(e[7], 0.02, 4.0), "off": Vector2(clampf(e[8], -2.0, 2.0), clampf(e[9], -2.0, 2.0))}
+	var glass := Glass.read(it.get("glass"))
+	if not glass.is_empty():
+		out.glass = glass
+	return out
 
 
 ## Where whoever is in it stands, which is where the light and the shadows are to be at their best.

@@ -10,6 +10,7 @@ extends Node
 ## friends in it, `home` whose home it was if it was a friend's, and `moment` the card in the album it is also on, if it is.
 ## `again` is a line from which it can be drawn once more (play/drawn_again.gd). One that came to this phone as only that line
 ## has no pictures of its own until somebody looks at it. Then it is drawn, and `drawn` says that this was how.
+## One from the tripod (play/lapse.gd) has ID_film.mov, a day in eight seconds. That is never in any copy the game makes.
 ## A place that has come back has ID_before.jpg too: the same view as it was found.
 ##
 ## A card the player made is one of them as well. ID.jpg is the card, `card` how it was made (core/card_design.gd), `changed`
@@ -24,7 +25,7 @@ extends Node
 
 const GOOD := 0.92
 const SMALL := Vector2i(237, 285)
-const ENDS := [".jpg", "_small.jpg", "_before.jpg", "_from.jpg", "_from.png", ".json"]
+const ENDS := [".jpg", "_small.jpg", "_before.jpg", "_from.jpg", "_from.png", "_film.mov", ".json"]
 const LINES := 6
 const LONGEST := 200  ## Letters in any one line of it.
 const MOST_LINES := 200  ## So many of the newest are in a copy, as lines.
@@ -119,6 +120,24 @@ func keep(image: Image, about: Dictionary, before: Image = null) -> Dictionary:
 	_all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.t > b.t if a.t != b.t else a.id > b.id)
 	changed = true
 	return p
+
+
+## A day from the tripod, with the picture that stands for it. There has to be room for both.
+func keep_film(image: Image, film: PackedByteArray, about: Dictionary) -> Dictionary:
+	var p := keep(image, about)
+	if not p.is_empty() and not _put(film, _file(p.id, "_film.mov")):
+		_erase(p.id)
+		_all.erase(p)
+		return {}
+	return p
+
+
+func film_of(p: Dictionary) -> String:
+	return _file(p.id, "_film.mov")
+
+
+func has_film(p: Dictionary) -> bool:
+	return FileAccess.file_exists(film_of(p))
 
 
 ## What a friend gave: a line and the design of a card, or {} for a plain picture. It is drawn when somebody looks at it.
