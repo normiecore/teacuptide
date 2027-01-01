@@ -12,6 +12,10 @@ FILE = os.path.normpath(os.path.dirname(os.path.abspath(__file__)) + "/../data/s
 FIRST = {(x, y) for x in range(6) for y in range(6)}
 
 
+# Where a ladder goes over the ridge of the Flat coil: two squares of it lie level with the higher garden.
+PASSES = {"coil_5": [(-8, -7), (-7, -7)], "coil_7": [(-2, -5), (-1, -5)], "coil_6": [(9, -6), (10, -6)]}
+
+
 def coil():
     """One walk beside a ridge that winds in, a log spiral. tools/kiln/sculpts/shell_coil.py draws the same ridge."""
     cx, cy, out, each, ends, half, edge = 3.3, -6.2, 12.6, .42, 1.80, .5, 13
@@ -28,6 +32,8 @@ def coil():
                 continue
             turns = a + sum(k + a <= ends and r < out * each ** (a + k) for k in range(2)) + (a + 1 > ends and r < out * each ** (a + 1))
             squares[x, y] = "coil_%d" % [1, 1, 2, 3, 4, 5, 6, 6, 7][min(int(turns * 4), 8)]
+    for garden, across in PASSES.items():
+        for square in across: squares[square] = garden
     high = dict(coil_1=8.8, coil_2=9.1, coil_3=9.4, coil_4=10.0, coil_5=10.3, coil_6=10.6, coil_7=10.9)
     sizes = [[4], [3, 4], [2, 3, 4, 5], [2, 3, 4, 5, 6, 7]]
     return squares, high, [["coil_%d" % i for i in s] for s in sizes], lambda x, y: math.hypot(x + .5 - cx, y + .5 - cy) < edge + .84 and y < 3
@@ -50,7 +56,7 @@ CONCH = """
  -8  +kk#cccccccc####ddddddddddd#bb
  -7  +kk#cccccccc####ddddddddddd#bb
  -6  +kk#cccccccc####ddddddddddd#bb
- -5  +kk#cccccccc#####dddddd####bbb
+ -5  +kkccccccccc#####dddddd####bbb
  -4  +kk#ccccccc######qqqq###bbbb##
  -3  +kk#ccccccc######qqqq###bbb###
  -2  +kk##########ssbbbbbbbbbbbb#nn
@@ -78,7 +84,61 @@ def conch():
     return squares, high, [["conch_%d" % i for i in s] for s in sizes], lambda x, y: (x, y) in lay
 
 
-SHELLS = {4: conch, 6: coil}
+HORN = """
+ -31   .mmm
+ -30   .mmmm
+ -29   .mmm
+ -28    iiiii
+ -27   .iiiiii
+ -26    iiiiii
+ -25    .nnn###
+ -24    .nnn####
+ -23     dddddddd.
+ -22     dddddddd.
+ -21     dddddddd.
+ -20    .dddddddddd
+ -19    .kkkccccccc
+ -18    .kkkkccccccll.
+ -17    .kkkkccccccll.
+ -16     .kkkccccccll.
+ -15      kkkccccccll
+ -14      .eeebbbbbbbb
+ -13       .eeebbbbbbbb.
+ -12      .eeeebbbbbbbgg.
+ -11      .eeeebbbbbbbggg.
+ -10      .eeeebbbbbbbggg.
+  -9       .eeebbbbbbbggg.
+  -8       .eeegggggggggg.
+  -7       .fffffgggggggggg.
+  -6       .fffffgggggggggggjj.
+  -5      .ffffffgggggggggggjjj.
+  -4       .fffffaaaaaaaaaaajjj.
+  -3       .fffffaaaaaaaaaaajjj.
+  -2       .fffffaaaaaaaaaaajjj.
+  -1       .fffffaaaaaaaaaaajjj.
+   0        .ffff......hhhhhjj.
+   1         .fff......hhhhhjj.
+   2           f.......hhhhh..
+   3                   hhhh.
+"""
+
+
+def horn():
+    """Hills in a row with lower ground between and beside them, going down to the tip. The map is the plan's own, moved so that the
+    front garden lies where it has to, with its bare squares given to the garden they lie beside.
+    A dot is shell where boards may lie, and # bare shell."""
+    squares, round_ = {}, set()
+    for row in HORN.strip("\n").split("\n"):
+        for i, c in enumerate(row[5:]):
+            if c == ".": round_.add((i - 12, int(row[:4])))
+            elif c != " ": squares[i - 12, int(row[:4])] = c
+    ids = {c: "horn_%d" % (i + 1) for i, c in enumerate("hafgjebkcldnim")}
+    high = dict(h=9.7, a=10.2, f=9.3, g=9.6, j=9.0, e=10.0, b=10.7, k=9.5, c=10.0, l=9.6, d=8.8, n=8.2, i=7.6, m=6.9)
+    sizes = ["ha", "hafg", "hafgjeb", "hafgjebkcl"]
+    return {s: ids.get(c) for s, c in squares.items()}, {ids[c]: high[c] for c in ids}, [[ids[c] for c in s] for s in sizes], lambda x, y: (x, y) in round_
+
+
+SHELLS = {3: horn, 4: conch, 6: coil}
 
 
 def rects(cells):
@@ -134,8 +194,8 @@ def main(n, write):
     it = {k: v for k, v in it.items() if k not in ("high", "roll", "parts", "land", "grows")} | {"high": {"terrace_1": 9.7, **high},
         "parts": {g: rects(parts[g]) for g in high}, "land": {g: rects(land[g]) for g in land}, "grows": [["terrace_1"] + s for s in sizes]}
     raw = open(FILE).read(); a = raw.index(' "%d": {' % n); b = raw.index("\n }", a)
-    small = [k for k in it if k not in ("parts", "land", "grows")]
-    text = ' "%d": {\n  ' % n + ", ".join(json.dumps(k) + ": " + json.dumps(it[k]) for k in small if k != "high") + ',\n  "high": ' + json.dumps(it["high"]) + ",\n"
+    small = [k for k in it if k not in ("parts", "land", "grows", "ways")]
+    text = ' "%d": {\n  ' % n + ", ".join(json.dumps(k) + ": " + json.dumps(it[k]) for k in small if k != "high") + ',\n' + ('  "ways": ' + json.dumps(it["ways"]) + ",\n" if "ways" in it else "") + '  "high": ' + json.dumps(it["high"]) + ",\n"
     for k in ("parts", "land"):
         text += '  "%s": {\n' % k + ",\n".join("   %s: %s" % (json.dumps(g), json.dumps(v)) for g, v in it[k].items()) + "\n  },\n"
     open(FILE, "w").write(raw[:a] + text + '  "grows": ' + json.dumps(it["grows"]) + raw[b:])

@@ -96,6 +96,40 @@ static func is_patched(n: int) -> bool:
 	return NEWER.has(n) and NEWER[n].has("parts")
 
 
+## How high the bare shell between its gardens stands, in metres above the sea: {tile: height}. "ridge" in data/shells.json says how far
+## that is over the higher garden beside it.
+static func ridges(state: Dictionary) -> Dictionary:
+	var n := nth(state)
+	if not is_patched(n):
+		return {}
+	var key := "%d %d" % [n, size(state)]
+	if not _ridges.has(key):
+		_ridges[key] = _find_ridges(n, heights(state))
+	return _ridges[key]
+
+
+static var _ridges := {}
+
+
+static func _find_ridges(n: int, high: Dictionary) -> Dictionary:
+	var on := {}
+	for id: String in high:
+		for tile: Vector2i in Content.tiles_in(id):
+			on[tile] = high[id]
+	var out := {}
+	for tile: Vector2i in on:
+		for way: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
+			var across := 1
+			while across <= 6 and not on.has(tile + way * across):
+				across += 1
+			if across > 6:
+				continue
+			for i in range(1, across):
+				var t := tile + way * i
+				out[t] = maxf(out.get(t, 0.0), maxf(on[tile], on[tile + way * across]) + float(NEWER[n].get("ridge", 0.9)))
+	return out
+
+
 ## The same for one of those in data/shells.json, in one of its sizes.
 static func high_at(n: int, size_: int) -> Dictionary:
 	var all: Dictionary = NEWER[n].high
