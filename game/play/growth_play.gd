@@ -32,6 +32,7 @@ var game: Node
 var side := ""  ## The side being lifted.
 var low := false  ## A scene has the crab lie low.
 var sits := true  ## Whether it lies low while shell buds. Not where a scene shows that once the side has been chosen.
+var lifts := true  ## Whether friends come up to lift one. Not where a scene shows that.
 var _held := false
 var _here := 0.0
 var _look_in := 0.0
@@ -80,6 +81,18 @@ func show_side(share: float) -> void:
 	if share >= 1.0 and Ledge.at(game.sim.state) != "":
 		game.sim.state.ledge.since_utc = minf(float(game.sim.state.ledge.since_utc), game.clock.now() - Ledge.GROWS)
 		game.sim.dirty = true
+
+
+## Which side of the crab the new one is on, seen from in front of it: -1 left, 1 right, 0 if there is none. To the crab it
+## is the other way round. The player has picked it, and terrace_4 lies right across the back.
+func way_of_side() -> int:
+	var id := Ledge.at(game.sim.state)
+	return 0 if id == "" else -1 if Home._bounds(id).get_center().x < 0.0 else 1
+
+
+## The new side as if it weren't there yet, and back.
+func hide_side(on := true) -> void:
+	game.home.ground.hide_side(on)
 
 
 func step(dt: float) -> void:
@@ -210,7 +223,7 @@ func _drops() -> Node3D:
 
 ## Whether others come to help with this one. Somebody who knows nobody yet has it grow as the others do.
 func is_lifted() -> bool:
-	return Growths.on() and Growths.of_side(game.sim) == Growths.SIDE and not _ready_to_come().is_empty() and not game.together.party
+	return lifts and Growths.on() and Growths.of_side(game.sim) == Growths.SIDE and not _ready_to_come().is_empty() and not game.together.party
 
 
 func _ready_to_come() -> Array:

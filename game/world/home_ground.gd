@@ -212,6 +212,12 @@ func show_side(share: float) -> void:
 	_shown = clampf(share, 0.0, 1.0) if share < 1.0 else -1.0
 
 
+## For a scene about the time before it was there.
+func hide_side(on: bool) -> void:
+	if is_instance_valid(_ledge.get("node")):
+		_ledge.node.visible = not on
+
+
 func _show_buds() -> void:
 	var sides: Array[String] = []
 	if Ledge.is_budding(home.sim.state):
