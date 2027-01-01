@@ -13,7 +13,7 @@
       {"when": [{"seen": "shell_reader"}], "says": "You went into the tall shell on Long Sand, round and round to the smallest room. Somebody in there was reading by a lamp."},
       {"when": [{"seen": "tall_shell"}, {"not": [{"seen": "shell_moon"}]}, {"not": [{"seen": "shell_reader"}]}], "says": "You went into the tall shell on Long Sand, round and round to the smallest room. Somebody lives in there."},
       {"when": [{"seen": "story:asleep"}], "says": "Pocket turned up alone, with one paw held out to the side. It fell asleep holding a corner of your blanket."},
-      {"when": [{"seen": "story:crust"}], "scene": "old_crust", "shows": {"kind": "named", "id": "pim"}, "says": "You and the four small crabs scrubbed the old crust off. There was a doorstep under it."}
+      {"when": [{"seen": "story:new"}, {"terrace": ["terrace_2", "terrace_3"]}], "scene": "old_crust", "shows": {"kind": "named", "id": "pim"}, "says": "You and the four small crabs scrubbed the old crust off. There was a doorstep under it."}
     ],
     "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}],
     "asks": [{"any": [{"seen": "story:waved"}, {"not": [{"seen": "story:new"}]}]}],

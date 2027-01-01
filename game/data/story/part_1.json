@@ -10,7 +10,7 @@
       {"when": [{"seen": "told:hut"}], "scene": "teapot", "shows": {"kind": "thing", "id": "teapot"}, "says": "The girl took her crab for walks in a teapot. One day the teapot got up and walked by itself."},
       {"when": [{"seen": "story:hooks"}], "scene": "hooks", "shows": {"kind": "folk", "id": "nell"}, "says": "You showed Nell the teapot, and she held it a long time. One of the hooks on her wall is empty."},
       {"when": [{"heard": "nettle:hand"}], "scene": "whose_hand", "shows": {"kind": "named", "id": "nettle"}, "says": "Nettle was holding Pocket's hand the night the sand came down. The hill was steep, and she let go."},
-      {"when": [{"seen": "story:ledge"}], "scene": "ledge_comes_up", "shows": {"kind": "named", "id": "marram"}, "says": "The crab settled low in the water so that Marram's family could step aboard. She counted everybody, and the crab as well."}
+      {"when": [{"seen": "story:new"}, {"terrace": ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"], "n": 1}], "scene": "ledge_comes_up", "shows": {"kind": "named", "id": "marram"}, "says": "The crab settled low in the water so that Marram's family could step aboard. She counted everybody, and the crab as well."}
     ],
     "stands": {
       "marram": [[[], "Counts everybody, and you as well."], [[{"heard": "marram:short"}], "Pocket is the little one she lost when the sand came down."], [[{"chose": "marram:room", "is": "visit"}], "You and Pocket go and see her often."], [[{"chose": "marram:room", "is": "two"}], "Pocket has a second home with her."]],

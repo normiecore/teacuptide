@@ -82,6 +82,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var ledge := LedgePlay.new(self)
+var growth := GrowthPlay.new(self)
 var new_shell := NewShell.new(self)
 var moving_day := MovingDay.new(self)
 var stages := StagePlay.new(self)
@@ -191,7 +192,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -630,6 +631,7 @@ func _process(dt: float) -> void:
 		sea_lumps.set_aside()
 		rooms.step(dt)
 		return
+	growth.step(dt)
 	_move_crab(dt)
 	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
 		walker.step(dt)
@@ -927,7 +929,7 @@ func _move_crab(dt: float) -> void:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
 		crab.drowsy = asleep and mode in [Mode.HOME, Mode.LOOKING] and travel.untouched > 12.0  # A touch wakes it.
 		if mode in [Mode.HOME, Mode.LOOKING] and ashore.near <= 0.0:
-			crab.sit = 0.35 if crab.drowsy else 0.0
+			crab.sit = 1.0 if growth.is_low() else 0.35 if crab.drowsy else 0.0
 		travel.pose(dt)
 		if mode in [Mode.SHORE, Mode.MOVING]:
 			crab.lean = 0.0

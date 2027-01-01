@@ -222,7 +222,7 @@ func show_room() -> void:
 	var waits := Guide.more_room(sim)
 	if not waits.is_empty():
 		game.sound.play("knock")
-		game.hud.say(game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
+		game.hud.say(Guide.says_of_room(sim, game.words) if Growths.on() else game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
 		return
 	close()
 	var ledge := Ledge.at(sim.state)
