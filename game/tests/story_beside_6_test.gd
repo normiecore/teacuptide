@@ -106,3 +106,87 @@ func case_an_older_home() -> void:
 	check(not Tides._next_letter(sim, now) and Tides._next_letter(sim, now + 4.0 * 86400.0), "and the tide brings one every few days")
 	sim.state.tides.letters = 18
 	check(not ShoreLetters.lies_on(sim, "river_mouth"), "until there are no more")
+
+
+## From the light at the top to tea: lit of an evening, waved with, rowed over and fetched.
+func case_another_crab() -> void:
+	await begins("washing_cove", 5, func(s: Dictionary) -> void:
+		s.tides.letters = 9
+		for place: String in s.places:
+			s.places[place].refills_utc = main.clock.now() + 9000.0
+		s.tides.replies = {"2": 0}
+		s.home.items.append({"id": "lighthouse", "uid": 9001, "tile": [1, 2], "turn": 0, "placed_utc": 0.0})
+		s.home.items.append({"id": "sail_boat", "uid": 9002, "tile": [0, 4], "turn": 0, "placed_utc": 0.0, "built": 1}))
+	check(not thing("lighthouse").is_empty() and not thing("sail_boat").is_empty(), "both stand there: %s" % [sim.state.home.items.map(func(i: Dictionary) -> String: return i.id)])
+	Favours.tell(sim, "m_light", main.clock.now())
+	main._woken = true
+	main.set_mode(main.Mode.HOME)
+	await wait(2.0)
+	main.hud.close()
+	await wait(2.0)
+	check(not sim.seen("story:lit"), "nothing by day")
+	main.light_override = "dusk"
+	if not sim.is_on(thing("lighthouse")):
+		sim.switch(thing("lighthouse"))
+	main.home.refresh()
+	await until(func() -> bool: return sim.seen("story:lit"), "it is lit of an evening", 10.0)
+	await wait(2.0)
+	check(is_instance_valid(own().far), "somebody is out there")
+	await picture("gladys_afar")
+	main.pastimes.named("wave").go_to()
+	var wave: Pastime = main.pastimes.named("wave")
+	await until(func() -> bool: return wave.on, "at the light", 20.0)
+	await wait(3.0)
+	await picture("gladys_wave")
+	var y := 560.0
+	touch(Vector2(100, y), true)
+	for side in 4:
+		for i in 8:
+			var k := (i + 1) / 8.0 if side % 2 == 0 else 1.0 - (i + 1) / 8.0
+			slide_to(Vector2(100 + 190 * k, y), Vector2(100, y))
+			await process_frame
+	touch(Vector2(100, y), false)
+	check(sim.seen("story:p_waved"), "they have seen it, after %d" % wave._turns)
+	await wait(2.0)
+	await picture("gladys_waved")
+	await until(func() -> bool: return not wave.on, "and that was all", 600.0)
+	check(sim.is_on(thing("lighthouse")), "the light is left on")
+	await wait(2.0)
+	check(not is_instance_valid(own().far), "she has come nearer")
+	var boat: Pastime = main.pastimes.named("sailing")
+	main.light_override = "night"
+	boat.go_out(thing("sail_boat"))
+	await until(func() -> bool: return boat.on, "the boat goes out", 20.0)
+	await wait(2.0)
+	await picture("gladys_rows")
+	boat._over()
+	await until(func() -> bool: return boat._r > boat._nearest() + 9.0, "over the water", 900.0)
+	await picture("gladys_halfway")
+	await until(func() -> bool: return boat._has_p, "P. climbs in", 2500.0)
+	await wait(1.5)
+	await picture("gladys_in_the_boat")
+	for i in 30:
+		if main.hud.has_bubble():
+			main.hud._outside.call()
+		await wait(0.4)
+	check(boat.next_step().get("say", "") == "Take P. home", "and wants to go: %s" % [boat.next_step()])
+	boat.leave()
+	await until(func() -> bool: return Folk.is_aboard(sim, "p"), "P. is aboard", 10.0)
+	check(sim.seen("story:p_rowed"), "and that is kept")
+	main.light_override = "dusk"
+	await until(func() -> bool: return main.islanders.seated.has("p") and main.islanders.seated.p.action == "sit", "up the ladder and sitting down", 2000.0)
+	await picture("gladys_tea")
+	for i in 12:
+		if Favours.is_told(sim, "m_p_street"):
+			break
+		await until(func() -> bool: return not main.close.is_on(), "free", 20.0)
+		main.islanders.talk("p", "aboard")
+		for n in 30:
+			await wait(0.3)
+			if button("I don't") != null:
+				await press("I don't")
+			elif main.hud.has_bubble():
+				main.hud._outside.call()
+			elif n > 3:
+				break
+	check(Favours.is_told(sim, "m_p_rugs") and Favours.is_told(sim, "m_p_street"), "all of it on the first visit: %s" % [Folk.next(sim, "p", "aboard")])

@@ -12,6 +12,8 @@ var _where := ["", ""]  ## On which shore, and which of those at home.
 var _tiles := [Vector2i.ZERO, Vector2i.ZERO]
 var _look_in := 0.0
 var _busy := false
+var far: Node3D  ## Her window and the lamp, on the horizon of an evening.
+var _lamp: Node3D
 
 
 func step(dt: float) -> void:
@@ -20,6 +22,8 @@ func step(dt: float) -> void:
 		_look_in = LOOKS
 		_lay_ashore()
 		_lay_at_home()
+		_evening()
+	_wave_afar(dt)
 	for lies: Variant in [_ashore, _home]:
 		if is_instance_valid(lies):
 			var star: Node3D = lies.get_node("star")
@@ -27,6 +31,58 @@ func step(dt: float) -> void:
 			star.visible = s > 0.0 and s < 1.0 and not _busy
 			if star.visible:
 				star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
+
+
+# --- Another crab ---------------------------------------------------------------------------------------------------------
+
+
+const OFF := 78.0  ## Metres to where she is, which is near the edge of what can be seen.
+var _clock := 0.0
+
+
+func _evening() -> void:
+	var sim: Sim = game.sim
+	var light: String = game.light_now()
+	var at_home: bool = game.mode == game.Mode.HOME and game.shore == null and not game.rooms.on() and not game.together.away.on()
+	if at_home and Favours.is_told(sim, "m_light") and not sim.seen(GladysNear.LIT) and GladysNear.is_evening(light) and not GladysNear.lit(sim).is_empty():
+		sim.mark_seen(GladysNear.LIT)
+		game.nipper.later(StoryJobs.words().beside_6.seen)
+		game.save()
+	var wanted: bool = GladysNear.is_seen(sim, light) and not GladysNear.is_near(sim) and not game.together.away.on()
+	if not wanted and is_instance_valid(far):
+		far.queue_free()
+		far = null
+	if wanted and not is_instance_valid(far):
+		far = Node3D.new()
+		game.add_child(far)
+		var m := MeshKit.new(83)
+		Gladys.afar(m)
+		game.look.put(m, far)
+		var s := MeshKit.new(84)
+		Gladys.spark(s)
+		_lamp = game.look.put(s, far)
+
+
+func _wave_afar(dt: float) -> void:
+	if not is_instance_valid(far):
+		return
+	_clock += dt
+	var way := Gladys.way(game.crab)
+	far.position = Vector3(game.crab.position.x, 9.0, game.crab.position.z) + Vector3(sin(way), 0, cos(way)) * OFF
+	far.rotation.y = way
+	far.visible = not game.pastimes.named("wave").on
+	_lamp.position = Vector3(2.4 + (0.4 if game.view.still else 1.3) * sin(_clock * 2.4), 0.2, 0.3)
+
+
+## "Wave back", for the mark over the lighthouse.
+func about() -> Array:
+	if game.mode != game.Mode.HOME or game.pastimes.is_on() or not GladysNear.asks_for_a_wave(game.sim, game.light_now()):
+		return []
+	var node: Variant = game.home.things.get(int(GladysNear.lit(game.sim).uid))
+	return [{"node": node, "new": true, "who": "p", "touch": game.pastimes.named("wave").go_to}] if is_instance_valid(node) else []
+
+
+# --- Bottles ------------------------------------------------------------------------------------------------------------
 
 
 func _lay_ashore() -> void:
