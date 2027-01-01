@@ -73,7 +73,7 @@ func _initialize() -> void:
 			break
 	check(credits._to_come.is_empty(), "the credits are all there within ten seconds")
 	var text := "\n".join(credits._text.get_children().map(func(l: Label) -> String: return l.text))
-	for part: String in ["Permission is hereby granted, free of charge", "SIL OPEN FONT LICENSE", "Salamander Grand Piano", "The licences in full"] + Array(Engine.get_license_info().keys()):
+	for part: String in ["Permission is hereby granted, free of charge", "SIL OPEN FONT LICENSE", "Versilian Community Sample Library", "The licences in full"] + Array(Engine.get_license_info().keys()):
 		check(part in text, "the credits still say \"%s\"" % part)
 
 	main.save_file.erase()
