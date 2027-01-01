@@ -113,6 +113,7 @@ func show_plants(n: int) -> void:
 		drawn.state.home.plants.append({"id": p.id, "uid": (tile.x + 50) * 100 + tile.y + 50, "tile": [tile.x, tile.y], "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE),
 			"stage": stage, "cared_this_stage": stage >= 2 or int(p.get("cared", -1)) >= stage, "stage_ready_utc": null if stage >= 2 else now + 86400.0, "gift_ready_utc": now + 86400.0 if stage >= 2 else null})
 	shells[n].home.refresh()
+	ShellGrass.grow(shells[n].home, Raising.grass(sim, n, now))
 
 
 ## On its bank, with its underside in the sand.
@@ -252,7 +253,7 @@ func _step_growing(dt: float) -> void:
 func _begin_to_grow() -> void:
 	var n := Raising.mine(game.sim)
 	var before := Raising.size(game.sim)
-	if not shells.has(n) or not Raising.grow(game.sim, Raising.due(game.sim)):
+	if not shells.has(n) or not Raising.grow(game.sim, Raising.due(game.sim), game.clock.now()):
 		return
 	var old: LoneShell = shells[n]
 	var one := _put(n)

@@ -11,7 +11,7 @@ func _initialize() -> void:
 	sim.start_new(now)
 	sim.state.bag.seeds = {"pigface": 90}
 	var here := Vector2i(1, 2)
-	check(Raising.mine(sim) == 0 and Raising.size(sim) == 1 and not Raising.grow(sim, 5), "nobody raises one at first, and none grows")
+	check(Raising.mine(sim) == 0 and Raising.size(sim) == 1 and not Raising.grow(sim, 5, now), "nobody raises one at first, and none grows")
 	check(not Raising.plant(sim, 3, Vector2i(40, 40), "seed", "pigface", now) and not Raising.plant(sim, 99, here, "seed", "pigface", now), "only its gardens can be planted")
 	check(Raising.mine(sim) == 0 and sim.state.bag.seeds.pigface == 90, "and trying chooses nothing and costs nothing")
 	check(Raising.plant(sim, 3, here, "seed", "pigface", now) and Raising.mine(sim) == 3 and sim.state.bag.seeds.pigface == 89, "the first plant makes it theirs")
@@ -20,8 +20,9 @@ func _initialize() -> void:
 	check(Raising.water(sim, 3, here, now) and not Raising.water(sim, 3, here, now), "it can be watered once")
 	check(Raising.stage(sim, Raising.plant_on(sim, 3, here), now + half * 0.76) == 1, "and comes up sooner for it")
 	# It grows one size at a time, up to what the story allows.
-	check(Raising.grow(sim, 3) and Raising.size(sim) == 2 and Raising.grow(sim, 3) and not Raising.grow(sim, 3) and Raising.size(sim) == 3, "one size each time, as far as the story is")
+	check(Raising.grow(sim, 3, now) and Raising.size(sim) == 2 and Raising.grow(sim, 3, now) and not Raising.grow(sim, 3, now) and Raising.size(sim) == 3, "one size each time, as far as the story is")
 	check(Raising.has_ground(sim, 3, here) and not Raising.plant_on(sim, 3, here).is_empty(), "what stood there still stands there")
+	_grass()
 	# Another one instead.
 	check(Raising.plant(sim, 5, here, "seed", "pigface", now) and Raising.mine(sim) == 5 and Raising.size(sim) == 3, "planting on another chooses that one, as large as the first was")
 	check(not Raising.plant_on(sim, 3, here).is_empty(), "and the first keeps its plants")
@@ -53,3 +54,28 @@ func check(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1
 	print(("ok      " if ok else "FAILED: ") + what)
+
+
+## It goes out from the first thing planted, stays when that is dug up, and reaches new ground last.
+func _grass() -> void:
+	var sim := Sim.new(Content.new(), 7)
+	sim.start_new(now)
+	sim.state.bag.seeds = {"pigface": 9}
+	var here := Vector2i(1, 2)
+	var near := Vector2(here) + Vector2(1.0, 0.5)
+	var far := Vector2(here) + Vector2(4.5, 0.5)
+	check(Raising.grass(sim, 3, now).call(near) < 0.0, "the shells are bare at first")
+	Raising.plant(sim, 3, here, "seed", "pigface", now)
+	check(Raising.grass(sim, 3, now).call(near) > 0.0 and Raising.grass(sim, 3, now).call(far) < 0.0, "grass comes up round the first plant")
+	check(Raising.grass(sim, 3, now + 48 * 3600.0).call(far) > 0.0, "and goes on from there by itself")
+	Raising.dig_up(sim, 3, here, now)
+	check(Raising.grass(sim, 3, now).call(near) > 0.0, "it stays when that is dug up")
+	var later := now + 240 * 3600.0
+	Raising.grow(sim, 2, later)
+	var old: Array = Shell.high_at(3, 1).keys()
+	var tile: Vector2i = Content.tiles_in(Shell.high_at(3, 2).keys().filter(func(id: String) -> bool: return id not in old)[0])[0]
+	var fresh := Vector2(tile) + Vector2(0.5, 0.5)
+	check(Raising.grass(sim, 3, later).call(fresh) < 0.0 and Raising.grass(sim, 3, later).call(far) > 0.0, "new ground is bare, and what was there stays green")
+	check(Raising.grass(sim, 3, later + 72 * 3600.0).call(fresh) > 0.0, "and grass comes over it too")
+	Raising.shift(sim, 50.0)
+	check(is_equal_approx(sim.state.bay.first["3"].t, now + 50.0) and is_equal_approx(sim.state.bay.grown_utc, later + 50.0), "its times move with the clock")

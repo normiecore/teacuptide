@@ -690,6 +690,7 @@ const TOGETHER := [
 	preload("res://world/home.gd"),
 	preload("res://world/home_company.gd"),
 	preload("res://world/home_ground.gd"),
+	preload("res://world/shell_grass.gd"),
 	preload("res://world/house_view.gd"),
 	preload("res://world/island.gd"),
 	preload("res://world/leads.gd"),

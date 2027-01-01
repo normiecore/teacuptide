@@ -311,6 +311,13 @@ func _set_up(main: Node, shot: String) -> void:
 				await _until(main.bank_shells.on)
 				Story.on = false
 				await create_timer(1.0).timeout
+			elif p.begins_with("grass"):  # bay_ashore_grass6x20_day: twenty hours after the first was planted.
+				main.sim.state.bag.seeds.merge({"ginger": 9, "banksia": 9}, true)
+				var n := int(p.trim_prefix("grass").get_slice("x", 0))
+				Raising.plant(main.sim, n, Vector2i(1, 1), "seed", "ginger", main.clock.now() - 3600.0 * int(p.get_slice("x", 1)))
+				Raising.plant(main.sim, n, Vector2i(5, 4), "seed", "banksia", main.clock.now() - 3600.0)
+				main.bank_shells.show_plants(n)
+				main.pastimes.named("raise").climb(n)
 			elif p.begins_with("up"):  # bay_ashore_up5_day is on top of the fifth, with a few things planted.
 				for i in 7:
 					var id: String = ["pigface", "banksia", "pigface", "ginger", "pigface", "taro", "banksia"][i]

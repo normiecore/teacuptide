@@ -6,10 +6,14 @@ extends RefCounted
 ##
 ## Kept in state.bay as {"mine": number of the shell, left out until one is chosen, "size": how far it has grown, from 1, "at":
 ## {number as text: {SQUARE: {"id", "t", "from", "cared", "gift_utc"}}}}. A square is "X_Y", counted as at home, so that it is
-## the same one once the shell is lived on. The plants are kept as in core/fields.gd.
+## the same one once the shell is lived on. The plants are kept as in core/fields.gd. "first" is {number as text: {"on": SQUARE,
+## "t"}}, where and when the first thing ever went in there, and "grown_utc" when it last grew.
 
 const WATERED := 0.25  ## Of what is left of a stage, as at home.
 const MOST := 60  ## Plants on one shell, and on all of them together twice that. All copies of a home share little room.
+const STARTS := 1.4  ## Squares of grass round the first thing planted, at once.
+const SPREADS := 0.25  ## Squares further in an hour, so that the whole of it is green in two days.
+const ROUND := 1.1  ## and round any other.
 
 
 static func ensure(sim: Sim) -> void:
@@ -37,11 +41,12 @@ static func due(sim: Sim) -> int:
 
 ## One size up, if the story has come far enough for `most`. Once each time somebody comes, so that they see every one of them,
 ## also in a home that is further on than the bay. Returns whether it grew.
-static func grow(sim: Sim, most: int) -> bool:
+static func grow(sim: Sim, most: int, now: float) -> bool:
 	ensure(sim)
 	if mine(sim) == 0 or size(sim) >= mini(most, Shell.SIZES.size()):
 		return false
 	sim.state.bay.size = size(sim) + 1
+	sim.state.bay.grown_utc = now
 	sim.dirty = true
 	return true
 
@@ -109,6 +114,9 @@ static func plant(sim: Sim, n: int, tile: Vector2i, kind: String, id: String, no
 			here.gift_utc = now + float(was.gift_ready_utc)
 	sim.state.bay.at.get_or_add(str(n), {})[square(tile)] = here
 	sim.state.bay.mine = n
+	var first: Dictionary = sim.state.bay.get_or_add("first", {})
+	if not first.has(str(n)):
+		first[str(n)] = {"on": square(tile), "t": now}
 	sim.dirty = true
 	return true
 
@@ -151,6 +159,39 @@ static func water(sim: Sim, n: int, tile: Vector2i, now: float) -> bool:
 	return true
 
 
+# --- The grass --------------------------------------------------------------------------------------------------------
+
+
+## How far inside the grass a point is, in squares, and below 0 on bare earth: a function of the point. It goes out from the first
+## thing that was planted, and doesn't go back when that is dug up. Ground that came with the last growth is bare at first, and
+## takes it from what lies beside it.
+static func grass(sim: Sim, n: int, now: float) -> Callable:
+	var first: Dictionary = sim.state.get("bay", {}).get("first", {}).get(str(n), {})
+	var others: Array[Vector2] = []
+	for at: String in plants(sim, n):
+		others.append(Vector2(tile_of(at)) + Vector2(0.5, 0.5))
+	var reach := STARTS + SPREADS * maxf(0.0, now - float(first.get("t", now))) / 3600.0
+	var from := Vector2(tile_of(first.get("on", "0_0"))) + Vector2(0.5, 0.5)
+	var young := {}  # Squares of new ground: how far each is from what was there before.
+	var since := SPREADS * maxf(0.0, now - float(sim.state.get("bay", {}).get("grown_utc", 0.0))) / 3600.0
+	if n == mine(sim) and size(sim) > 1 and since < 30.0:
+		var had := []
+		for id: String in Shell.high_at(n, size(sim) - 1):
+			had.append_array(Content.tiles_in(id))
+		for id: String in Shell.high_at(n, size(sim)):
+			for tile: Vector2i in Content.tiles_in(id):
+				if tile not in had:
+					young[tile] = had.reduce(func(best: float, t: Vector2i) -> float: return minf(best, Vector2(t).distance_to(Vector2(tile))), INF)
+	return func(p: Vector2) -> float:
+		var out := -INF if first.is_empty() else reach - from.distance_to(p)
+		var tile := Vector2i(p.floor())
+		if young.has(tile):
+			out = minf(out, since - young[tile])
+		for o in others:
+			out = maxf(out, ROUND - o.distance_to(p))
+		return out
+
+
 # --- Keeping ----------------------------------------------------------------------------------------------------------
 
 
@@ -160,6 +201,10 @@ static func shift(sim: Sim, by: float) -> void:
 			p.t += by
 			if p.has("gift_utc"):
 				p.gift_utc += by
+	for first: Dictionary in sim.state.get("bay", {}).get("first", {}).values():
+		first.t += by
+	if sim.state.get("bay", {}).has("grown_utc"):
+		sim.state.bay.grown_utc += by
 
 
 ## Fills in what is missing and takes out what can't be read. Shells and plants from a newer build stay.
@@ -171,6 +216,17 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not Mend.is_number(it.get("size")) or it.size < 1:
 		said.append("bay.size")
 		it.size = 1
+	if it.has("grown_utc") and not Mend.is_number(it.grown_utc):
+		said.append("bay.grown_utc")
+		it.erase("grown_utc")
+	if it.has("first") and not it.first is Dictionary:
+		said.append("bay.first")
+		it.erase("first")
+	for n: String in it.get("first", {}).keys():
+		var first: Variant = it.first[n]
+		if not (first is Dictionary and first.get("on") is String and Mend.is_number(first.get("t"))):
+			said.append("bay.first." + n)
+			it.first.erase(n)
 	for n: String in it.at.keys():
 		if not it.at[n] is Dictionary:
 			said.append("bay." + n)
