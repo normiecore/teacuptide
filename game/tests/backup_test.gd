@@ -249,13 +249,11 @@ func phones() -> void:
 	check(cloud.is_empty() and one.backup.apple.asked.all(func(what: String) -> bool: return what in stays), "nothing is sent until the player turns it on")
 	var home_id: String = one.sim.state.save_id
 	one.open_settings()
-	await _press(one, "More")
-	await _press(one, "Homes")
+	await _press(one, "Your homes")
 	await _press(one, "Backups")
 	await _picture("off")
 	await _press(one, "Back")
 	await _press(one, "Back")
-	await _press(one, "Back")  # Homes is behind More, so that is where it goes first.
 	await _press(one, "Save to iCloud: off")
 	check(one.backup.on and one.hud._sheet is SettingsFold, "one touch on the first page of Settings turns it on")
 	await _press(one, "Save to iCloud: on")
@@ -292,8 +290,7 @@ func phones() -> void:
 	await _put_away(one)
 	check(one.backup.in_short().begins_with("on, today") and said.begins_with("on, today"), "and it is tried again: " + one.backup.in_short())
 	one.open_settings()
-	await _press(one, "More")
-	await _press(one, "Homes")
+	await _press(one, "Your homes")
 	await _press(one, "Backups")
 	await _picture("on")
 	one.hud.close()
@@ -354,11 +351,10 @@ func phones() -> void:
 
 	# And back again, from Settings.
 	one.open_settings()
-	await _press(one, "More")
-	await _press(one, "Homes")
+	await _press(one, "Your homes")
 	await _picture("homes")
 	check(_buttons(one).filter(func(b: Button) -> bool: return b.text.begins_with("Pebble's home")).size() == 1, "one home is one line, however many days there are of it")
-	await _press(one, "Pebble's home: You are here")
+	await _press(one, "Pebble's home: Playing now")
 	await _picture("days")
 	var older: int = one.backup.spares()[0].at
 	var choice := ""
@@ -651,7 +647,7 @@ func files() -> void:
 	var four := await _open("four")  # As after a new install: nothing here, nothing in iCloud.
 	four.backup.apple.file = file
 	four.backup.open_backups()
-	await _press(four, "Open a copy from Files: An unnamed crab's home stays in the list")
+	await _press(four, "Open a copy from Files: " + four.words.backup.stays % four.backup._title(four.backup._this()))
 	await _press(four, "Go to Pebble's home")
 	check(four.sim.state.crab.name == "Pebble" and int(four.sim.state.bag.materials.stone) == 55, "the file brings the home back on an empty phone")
 	await _close(four)

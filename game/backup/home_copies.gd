@@ -39,7 +39,7 @@ static func played_at(state: Dictionary) -> int:
 func wrap(state: Dictionary, on: String) -> Dictionary:
 	SaveFile.stamp(state)
 	return {"writer": writer, "came_from": came_from.duplicate(), "came_at": came_at.duplicate(), "at": played_at(state), "on": on,
-		"home": str(state.get("save_id", "")), "crab": str(state.crab.get("name", "")),
+		"home": str(state.get("save_id", "")), "crab": str(state.crab.get("name", "")), "begun": int(state.get("created_utc", 0.0)),
 		"things": state.home.items.size() + state.home.plants.size(), "save_version": int(state.save_version),
 		"save": Party.pack(state)}
 
@@ -140,7 +140,7 @@ func is_broken(copy: Dictionary) -> void:
 ## The player opens this copy. What is written from now on goes under a new name.
 func opened(copy: Dictionary) -> void:
 	_all_known()
-	came_from = (copy.came_from + [copy.writer]).slice(-TOP)
+	came_from = _remembered(copy.came_from + [copy.writer])
 	came_at = copy.came_at.duplicate() if copy.get("came_at") is Dictionary else {}
 	came_at[copy.writer] = copy.at
 	for w: String in came_at.keys():
@@ -149,6 +149,17 @@ func opened(copy: Dictionary) -> void:
 	left.erase(copy.writer)
 	writer = new_name()
 	fresh = false
+
+
+## The newest TOP of these names. One that still has a copy in iCloud outstays one that has none, or nothing would say any more
+## that this home holds all there is in that copy, and it would lie there for good.
+func _remembered(names: Array) -> Array:
+	var out := names.duplicate()
+	var there := newest()
+	while out.size() > TOP:
+		var gone := out.filter(func(w: String) -> bool: return not there.has(w))
+		out.erase(out[0] if gone.is_empty() else gone[0])
+	return out
 
 
 ## The player stays with the home that is here.
@@ -194,7 +205,7 @@ static func goes_on(later: Dictionary, copy: Dictionary) -> bool:
 
 ## This phone was set up from another one's backup, name and all. The other may still be in use under that name.
 func moved_phone() -> void:
-	came_from = (came_from + [writer]).slice(-TOP)
+	came_from = _remembered(came_from + [writer])
 	writer = new_name()
 
 
@@ -220,9 +231,10 @@ func is_missing() -> bool:
 ## The home goes on under a new name, so that nothing is replaced unseen. If what arrives under the old one turns out to be
 ## newer than this phone remembers, the player is asked about it, however late it is.
 func went_missing() -> void:
-	if came_from.size() >= TOP:
-		known.erase(came_from[0])
-		waiting.erase(came_from[0])
+	for w: String in came_from:
+		if w not in _remembered(came_from + [writer]):
+			known.erase(w)
+			waiting.erase(w)
 	waiting[writer] = known[writer]
 	moved_phone()
 
@@ -231,7 +243,9 @@ func went_missing() -> void:
 
 
 ## Keys to remove so that `copy` can be kept: this home's days before the last seven, and earlier copies from the same
-## day. The newest from each phone stays, unless it is older than those days. Null if there is still no room for it.
+## day. The newest under each name stays, unless it is older than those days, or there is no room and a later copy of the
+## same home holds all of it: each time somebody goes between two homes the one they come to gets a new name, and by the
+## twentieth time there would be no room left. Null if there is still no room for it.
 func to_remove(copy: Dictionary, size: int) -> Variant:
 	var out := []
 	var key := key_of(copy)
@@ -252,8 +266,16 @@ func to_remove(copy: Dictionary, size: int) -> Variant:
 	for k: String in all:
 		if k != key and k not in out:
 			total += all[k].size
-	var spare := all.keys().filter(func(k: String) -> bool: return k != key and k not in out and last[all[k].writer] != all[k])
-	spare.sort_custom(_newer)
+	if total <= ROOM:
+		return out
+	var stay := all.keys().filter(func(k: String) -> bool: return k != key and k not in out)
+	var held := {}  # Key to whether what holds it is from the same day, so that no day is lost with it.
+	for k: String in stay:
+		for later: Dictionary in stay.map(func(other: String) -> Dictionary: return all[other]) + [copy]:
+			if goes_on(later, all[k]):
+				held[k] = held.get(k, false) or _day(later) == _day(all[k])
+	var spare := stay.filter(func(k: String) -> bool: return last[all[k].writer] != all[k] or held.has(k))
+	spare.sort_custom(func(a: String, b: String) -> bool: return _newer(a, b) if held.get(a, false) == held.get(b, false) else not held.get(a, false))
 	while total > ROOM and not spare.is_empty():
 		out.append(spare.pop_back())
 		total -= all[out[-1]].size

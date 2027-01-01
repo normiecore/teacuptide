@@ -357,6 +357,13 @@ func want(card: Dictionary, ready_: Callable) -> void:
 	_drawing = false
 
 
+## A home that was deleted is gone for good.
+func forget_home(home: String) -> void:
+	for file in DirAccess.get_files_at(_folder()) if home != "" and DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
+		if file.begins_with(home + "_"):
+			DirAccess.remove_absolute(_folder() + "/" + file)
+
+
 ## Files of cards that are gone from this home. Those of other homes on this phone stay.
 func _sweep() -> void:
 	if not DirAccess.dir_exists_absolute(_folder()):

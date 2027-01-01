@@ -54,7 +54,7 @@ SUPPORT = [
     ("Where are the postcards and the crab book?", "In the satchel. They turn up there once you have made your first thing."),
     ("How do I move my home to a new iPhone?", "On the old phone, open Settings and turn on Save to iCloud. Then put the game away while you have signal. "
      "On the new phone, sign in to the same Apple Account and open the game. Turn on Save to iCloud there too. It can take a few minutes for your home to arrive."),
-    ("How do I start again?", "Settings, then More, then Homes, then Start a new home. The home you had stays in that list, in case you change your mind."),
+    ("How do I start again?", "Settings, then Your homes, then Create a new home. The home you had stays in that list, in case you change your mind."),
     ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on Save to iCloud in Settings first."),
     ("What does it cost?", "Nothing. There are no ads and nothing to buy."),
 ]

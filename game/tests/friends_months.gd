@@ -28,9 +28,11 @@ class Somebody:
 	var sent_after := {}
 	var kept := 0  ## When this home was last kept in iCloud.
 	var gone := false  ## Whether nothing is kept since the game was opened.
+	var other := {}  ## Another home of theirs, as it was left: {sim, kind}. Only the first of them has two, with HOPS=1.
 
 
 var rough := OS.has_environment("ROUGH")
+var hops := OS.has_environment("HOPS")  ## The first of them goes back and forth between two homes, and friends come along.
 var people: Array[Somebody] = []
 var luck := RandomNumberGenerator.new()
 var cloud := {}  ## What is in iCloud: {id: {text, saved, whose}}.
@@ -160,6 +162,8 @@ func together(seed_value: int, homes: int, days: int, from: Array) -> void:
 	for a: Somebody in people:
 		if people.any(func(b: Somebody) -> bool: return b != a and not Visits.friends(a.sim).any(func(p: Dictionary) -> bool: return p.code == Visits.of(b.sim).code)):
 			fault("not everybody is friends", a.id)
+	if hops:
+		begin_another(people[0], seed_value)
 	var was := sizes()
 	for day in days:
 		today = day
@@ -219,11 +223,60 @@ func sizes() -> Array:
 		return out)
 
 
+# --- Two homes of one player ------------------------------------------------------------------------------------------------
+
+
+func begin_another(one: Somebody, seed_value: int) -> void:
+	be(one)
+	var next := Sim.new(content, seed_value * 10 + 7)
+	next.start_new(t)
+	next.mark_seen("water")
+	next.care(next.state.home.plants[0], t)
+	next.state.save_id = one.sim.state.save_id + "-b"
+	PlayerId.same_player(one.sim.state, next.state)
+	one.other = {"sim": next, "kind": KINDS.daily.duplicate()}
+
+
+## Leaves the home that is open for the other, by way of the disk, as backup.gd and main.gd do.
+func hop(one: Somebody) -> void:
+	be(one)
+	var friends := Visits.pals(sim).map(func(p: Dictionary) -> Array: return [p.code, int(p.uid), p.acts.size()])
+	var had := ledger()
+	sim.tick(t)
+	var left := SaveFile.decode(SaveFile.encode(Rooms.whole(sim)))
+	var next := Sim.new(content, luck.randi())
+	var to := SaveFile.decode(SaveFile.encode(Rooms.whole(one.other.sim)))
+	Along.hand_on(left, to, content)
+	var said := Mend.home(to, content, t)
+	if not said.is_empty():
+		fault("friends came along damaged: %s" % [said], one.id)
+	var rest := Sim.new(content, luck.randi())
+	rest.state = left
+	var other := {"sim": rest, "kind": one.kind}
+	one.sim = next
+	one.kind = one.other.kind
+	one.other = other
+	be(one)
+	sim.by_night = light_at(t) == "night"
+	sim.by_dusk = light_at(t) == "dusk"
+	sim.resume(to, t)
+	if Visits.pals(sim).map(func(p: Dictionary) -> Array: return [p.code, int(p.uid), p.acts.size()]) != friends:
+		fault("not everybody came along", "%s, day %d" % [one.id, today])
+	one.at_gate = {}
+	one.sent_after = {}
+	one.kept = 0
+	for pal: Dictionary in Visits.pals(sim):
+		pal.sent = -1
+	note("gone to their other home", "%s, with %d things" % [one.id, had.size()])
+
+
 # --- One day --------------------------------------------------------------------------------------------------------------
 
 
 func a_day(one: Somebody) -> void:
 	reopen_home(one, "opened")
+	if not one.other.is_empty() and luck.randf() < 0.7:
+		hop(one)
 	one.n += 1
 	if luck.randf() < 0.8:
 		round_for(one)
@@ -342,8 +395,17 @@ func mark_of(item: Dictionary) -> String:
 
 ## Where each marked thing of one home is: {mark: [where]}. Something still under way to a friend is the giver's until they find it.
 func marked_in(one: Somebody) -> Dictionary:
+	var out := _marked_in(one, one.sim)
+	if not one.other.is_empty():
+		var there := _marked_in(one, one.other.sim, false)
+		for mark: String in there:
+			out.get_or_add(mark, []).append_array(there[mark].map(func(w: String) -> String: return w + ", in the other home"))
+	return out
+
+
+## What friends are told in a home that isn't open counts for nothing.
+func _marked_in(one: Somebody, s: Sim, is_open := true) -> Dictionary:
 	var out := {}
-	var s := one.sim
 	var add := func(item: Dictionary, where: String) -> void:
 		var mark := mark_of(item)
 		if marks.has(mark):
@@ -365,7 +427,7 @@ func marked_in(one: Somebody) -> Dictionary:
 			add.call(part, "built into something in the satchel of " + one.id)
 	for piece: Dictionary in s.state.friends.get("on_way", []):
 		add.call(piece.get("item", {}), "on its way from " + one.id)
-	for pal: Dictionary in Visits.pals(s):
+	for pal: Dictionary in Visits.pals(s) if is_open else []:
 		for act: Dictionary in pal.acts:
 			if act.do == "gift" and not is_found(one, pal, int(act.n)):
 				for line: Dictionary in Presents.lines(act.gift):
@@ -734,7 +796,9 @@ func ask_how(a: Somebody, b: Somebody) -> void:
 
 ## At the end everybody meets everybody once more, and all notes are read.
 func put_right() -> void:
-	for go in 3:
+	for go in 6 if hops else 3:
+		if hops and go == 3:
+			hop(people[0])
 		for a: Somebody in people:
 			t += 60.0
 			for b: Somebody in people:
@@ -851,13 +915,13 @@ func call_on(one: Somebody, pal: Dictionary, copy: Dictionary) -> void:
 	Fruits.note(sim, pal, copy.state.home.plants)
 	for plant: Dictionary in copy.state.home.plants:
 		if luck.randf() < 0.3 and int(plant.stage) < int(content.rules.growth_stages) and not plant.cared_this_stage:
-			Visits.leave_water(sim, pal, plant, t)
+			Visits.leave_water(sim, pal, plant, t, copy.mark)
 	for other: Somebody in people:
 		if Visits.of(other.sim).code == pal.code and luck.randf() < 0.8:
 			leave_present(one, other, false)
 	if luck.randf() < 0.5:
 		Visits.leave_page(sim, pal, GuestBook.new_number(), GuestBook.stamps()[0][0], GuestBook.lines()[0][0], t)
-	Visits.leave_print(sim, pal, Vector2i(3, 3), t)
+	Visits.leave_print(sim, pal, Vector2i(3, 3), t, copy.mark)
 	note("called while they were out", one.id)
 
 

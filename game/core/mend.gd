@@ -654,6 +654,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 		said.append("friends.unread")
 		friends.erase("unread")
 	_only(friends.get("unread", []), "friends.unread", said, func(v: Variant) -> bool: return v is String)
+	Along.mend(friends, said)
 	if friends.has("away") and not friends.away is Dictionary:
 		said.append("friends.away")
 		friends.erase("away")
