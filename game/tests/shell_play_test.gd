@@ -75,6 +75,7 @@ func case_the_shell_is_painted() -> void:
 	await picture("flowers_end")
 	await tap_at(tray._chip_box(tray.choices().find("paint_sky_daisy")).get_center())
 	check(Shell.paint(sim.state) == ["sea", "deep", "sky_daisy"], "the shell itself first: %s" % [Shell.paint(sim.state)])
+	check(main.home.ground._pieces.terrace_4.mesh == ShellLook.painted(main.home.ground.piece_of("terrace_4"), Shell.paint(sim.state)), "under every garden at once")
 	await wait(0.4)
 	await picture("sky_daisy")
 	tray._slide = 0.0

@@ -87,6 +87,7 @@ func paint(id: String) -> void:
 	if not Shell.set_paint(game.sim, band, id.trim_prefix(COLOUR)):
 		return
 	_did(before)
+	game.home.refresh()  # All of it at once: the crab's own part changes by itself.
 	game.sound.effect("water", 1.4, 0.6)
 	game.buzz(0.3)
 
@@ -122,6 +123,7 @@ func go_back() -> bool:
 	var before: Dictionary = game.sim.state.shell.steps.duplicate()
 	if not tray.undo.shell_back(game.sim):
 		return false
+	game.home.refresh()
 	for level: String in Shell.SECOND:
 		if before.get(level, 0) != game.sim.state.shell.steps.get(level, 0):
 			_settle(level)
