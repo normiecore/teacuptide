@@ -5,6 +5,7 @@ extends Node
 ## let go, or slide onto a button and let go there.
 ## It is a shortcut and never the only way, because nobody can see that ground can be held. Nipper mentions it once.
 ## Only bare ground: a thing that is touched itself still lifts sooner than this (Hands.HOLD), and so do boards laid by hand.
+## Grass sown on them is ground like any other, with one button more, to put that square away again.
 ## Ashore a touch on an empty bed asks for a seed already, so there is nothing to hold there.
 ## The trays "place" and "ground" are laid out here as well, and `keep_in_sight` is for anybody whose tray is about somewhere.
 
@@ -102,7 +103,7 @@ func is_bare(tile: Vector2i) -> bool:
 	if sim.terrace_of(tile) == "" or not sim.item_at(tile).is_empty() or not sim.item_at(tile, true).is_empty() or not sim.plant_at(tile).is_empty():
 		return false
 	var laid := Land.at(sim, tile)
-	return (laid.is_empty() or Groundwork.is_drawn(laid)) and not House.is_stair(sim, tile) and not game.together.is_building_on(tile) and (game.rooms.on() or not game.sea_lumps.lies_on(tile))
+	return (laid.is_empty() or Groundwork.is_drawn(laid) or laid.id == Land.LAWN) and not House.is_stair(sim, tile) and not game.together.is_building_on(tile) and (game.rooms.on() or not game.sea_lumps.lies_on(tile))
 
 
 ## Whether a finger is on somebody and not on the ground they stand on.
@@ -214,6 +215,9 @@ func offers(tile: Vector2i) -> Array:
 		out.append(["craft", _open_tray.bind("making", tile)])
 	if _can_draw(tile):
 		out.append(["ground", _open_tray.bind(GROUND, tile)])
+	var laid := Land.at(game.sim, tile)
+	if laid.get("id") == Land.LAWN and not Groundwork.is_drawn(laid) and Land.can_lift(game.sim, laid):
+		out.append(["stow", func() -> void: game.arrange.put_away([laid])])
 	return out
 
 
@@ -249,7 +253,6 @@ func _picture_of(seed: Dictionary) -> Texture2D:
 func _plant(tile: Vector2i, seed: Dictionary) -> void:
 	if seed.kind == "" or not game.sim.can_plant(tile, -1, seed.id):  # Nothing planted yet, so there is nothing to go by.
 		_open_tray("", tile)
-		game.satchel.show_shelf("plants")
 		return
 	game.satchel.used(seed)
 	game.satchel.mode = ""
@@ -337,7 +340,10 @@ func forget() -> void:
 func _open_tray(mode: String, tile: Vector2i) -> void:
 	_opens = true
 	aim = tile
-	game.satchel.open(mode)
+	if mode == "":
+		game.satchel.open_to_plant()
+	else:
+		game.satchel.open(mode)
 	_opens = false
 	if not game.hud.cloth.open:
 		aim = null

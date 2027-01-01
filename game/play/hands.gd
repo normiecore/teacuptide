@@ -187,19 +187,26 @@ func hides(place: Vector3) -> bool:
 	return _met.all(is_instance_valid) and Ashore.along(_met, eye, eye.direction_to(place)) < eye.distance_to(place) - 0.3
 
 
-## It dips the moment the finger lands.
+## It dips the moment the finger lands. The ground never does, however it was laid: a touch there only walks.
 func press(at: Vector2) -> void:
 	var thing := thing_at(at)
 	if thing.is_empty():
 		return
 	_press = int(thing.uid)
 	_press_for = 0.0
-	_squash(_press, 0.07, 0.09)
+	if not is_underfoot(thing.id):
+		_squash(_press, 0.07, 0.09)
+
+
+## Laid grass and boards, paths, and the edging that lies along them.
+func is_underfoot(id: String) -> bool:
+	var layer: int = game.content.layer_of(id)
+	return layer == Content.LAND or layer == Content.GROUND and not ObjectModels.is_seat(id) or layer == Content.RIM and not Inner.is_wall(id)
 
 
 func unpress() -> void:
 	game.holding.unpress()
-	if _press >= 0:
+	if _press >= 0 and not is_underfoot(game.sim.by_uid(_press).get("id", "")):
 		_squash(_press, 0.0, 0.18)
 	_press = -1
 

@@ -9,6 +9,7 @@ const OUT := 0.30  ## How far from the middle of its tile it lies, so that nobod
 const HIGH := 0.10  ## Its middle, for a finger.
 const BESIDE := [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1)]
 const BENCH := "workbench"
+const BY_NOW := 14.0  ## Seconds in which they are through the door to it, or something else was wanted.
 
 var game: Node
 var _node: Node3D
@@ -17,6 +18,7 @@ var _tile := Vector2i(-99, 0)
 var _beach: Shore
 var _look_in := 0.0
 var _busy := false
+var _bench_in := 0.0  ## Above nothing while they are on their way to a bench behind a door.
 
 
 func _init(main: Node) -> void:
@@ -36,6 +38,12 @@ func step(dt: float) -> void:
 		_look_in = EVERY
 		_look_over()
 	_catch_light()
+	_go_on(dt)
+
+
+## In a room there is nothing to find, but there may be a bench.
+func step_indoors(dt: float) -> void:
+	_go_on(dt)
 
 
 func _clear() -> void:
@@ -158,17 +166,80 @@ func _reach() -> void:
 
 
 func can_be_mended() -> bool:
-	return game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() and not game.rooms.on() and game.sim.state.home.items.any(func(i: Dictionary) -> bool: return i.id == BENCH)
+	return game.mode in [game.Mode.HOME, game.Mode.PROW] and not game.together.away.on() and Rooms.items(game.sim).any(func(i: Dictionary) -> bool: return i.id == BENCH)
 
 
 func to_mend() -> void:
 	game.hud.cloth.open = false
 	if game.travel.seated:
 		game.travel.leave()
-	game.pastimes.named("mending").to_the_bench()
+	to_a_bench()
 
 
-## What to say to somebody with a broken plate and no bench at home.
+## Over to a workbench with it: the one that is here, or else the one they have behind another door, and through that door. With
+## none at all it says so, and opens the satchel where one is, or where one is made.
+func to_a_bench() -> void:
+	_bench_in = 0.0
+	if _at_the_bench():
+		return
+	if game.rooms.on():
+		var house := Rooms.house_with(game.sim, BENCH)
+		if int(house.get("room", -1)) == Loft.below(game.rooms.number()):
+			_bench_in = BY_NOW
+			game.rooms.climb()
+			return
+		if not _is_out_there() and not house.has("uid"):
+			_no_bench_here(house)
+			return
+		await game.rooms.leave()
+		if game.rooms.on() or game.mode != game.Mode.HOME or _at_the_bench():
+			return
+	var behind := Rooms.house_with(game.sim, BENCH)
+	if behind.has("uid"):
+		_bench_in = BY_NOW
+		game.stories.go_in(behind)
+	else:
+		_no_bench_here(behind)
+
+
+func _is_out_there() -> bool:
+	return Rooms.garden(game.sim).items.any(func(i: Dictionary) -> bool: return i.id == BENCH)
+
+
+func _at_the_bench() -> bool:
+	var bench: Dictionary = game.furniture.sets.craft.flowers.bench()
+	if not bench.is_empty():
+		game.furniture.sets.craft.go_and_make(int(bench.uid), "plate", "")
+	return not bench.is_empty()
+
+
+func _no_bench_here(packed: Dictionary) -> void:
+	if not packed.is_empty():  # It stands in a house that was put away with all that is in it.
+		game.satchel.open("", packed.id)
+		game.nipper.say(game.words.plates.bench_packed.format({"house": (game.content.name_of(packed.id) as String).to_lower()}))
+		return
+	var has: bool = game.sim.stored_count(BENCH) > 0
+	if has or Patterns.knows(game.sim, BENCH):
+		game.satchel.open("" if has else "making", BENCH)
+	game.nipper.say(no_bench())
+
+
+## Inside the house with the bench, on whichever floor it is. A touch on anything else meanwhile lets it be.
+func _go_on(dt: float) -> void:
+	if _bench_in <= 0.0:
+		return
+	_bench_in -= dt
+	if not game.rooms.on() or game.mode != game.Mode.HOME or game.rooms.is_turning() or game.walker.is_walking():
+		return
+	if _at_the_bench():
+		_bench_in = 0.0
+	elif int(Rooms.house_with(game.sim, BENCH).get("room", -1)) == Loft.below(game.rooms.number()):
+		game.rooms.climb()
+	else:
+		_bench_in = 0.0
+
+
+## What to say to somebody with a broken plate and no bench at home. Never that one can be made to somebody who has one.
 func no_bench() -> String:
 	return game.words.plates["bench_in_bag" if game.sim.stored_count(BENCH) > 0 else "bench" if Patterns.knows(game.sim, BENCH) else "bench_later"]
 

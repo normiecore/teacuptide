@@ -41,7 +41,7 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 		return ""
 	if Slope.is_ground(sim, thing):
 		return "ground"
-	return "%s %s" % [Land.edges(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
+	return "%s %s %s" % [Land.edges(sim, Sim.tile_of(thing)), Land.walls(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
 
 
 static func banks(thing: Dictionary, sim: Sim) -> Array:
@@ -78,6 +78,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 		if thin:  # Seen while the grass goes down, and never again.
 			look.put_mesh(ObjectModels.get_mesh(Land.BOARDS), node, bed).set_meta("bed", true)
 		var open := Land.edges(sim, Sim.tile_of(thing))
+		var walls := Land.walls(sim, Sim.tile_of(thing))
 		for side: int in open:
 			var parts := {}
 			if thin or not lawn:
@@ -85,7 +86,7 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 			if lawn:
 				parts[hem(posmod(side - 1, 4) in open, (side + 1) % 4 in open)] = Vector3.ZERO
 			for part: String in parts:
-				var edge := look.put_mesh(ObjectModels.get_mesh(part), node, parts[part])
+				var edge := look.put_mesh(upright(part, side in walls, posmod(side - 1, 4) in walls, (side + 1) % 4 in walls), node, parts[part])
 				edge.rotation.y = -side * PI * 0.5
 				if part == "boards~edge":
 					edge.set_meta("bed", lawn)
@@ -101,6 +102,23 @@ static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void
 		var on: Array = HomeSet.own(thing, "dishes", [])
 		for i in mini(on.size(), DISHES.size()):
 			look.put_mesh(FoodModels.bowl(on[i]), node, DISHES[i])
+
+
+static var _upright := {}
+
+
+## The side of a square, and where there is ground further down beyond it, one that doesn't bulge over that: somebody may have
+## furniture against it. `left` and `right` are for the corners, which it goes half way round.
+static func upright(part: String, here: bool, left: bool, right: bool) -> Mesh:
+	var mesh := ObjectModels.get_mesh(part)
+	if not (here or left or right):
+		return mesh
+	var which := [part, here, left, right]
+	if not _upright.has(which):
+		_upright[which] = Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
+			for i in at.size():
+				at[i] = Vector3(clampf(at[i].x, -0.5 if left else -INF, 0.5 if right else INF), at[i].y, maxf(at[i].z, -0.5) if here else at[i].z))
+	return _upright[which]
 
 
 ## 0 is shut, and 1 and -1 are open to either side.

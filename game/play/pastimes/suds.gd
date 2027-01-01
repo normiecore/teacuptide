@@ -1,7 +1,7 @@
 class_name Suds
 extends Pastime
 ## Washing clothes in the ferry bucket, a bath, the tin bath or the rain barrel. A thumb goes round in the water, or touches it, and
-## the suds rise and the marks go. Left half way, the clothes are in the sewing basket as they were. Begun by play/wash_day.gd.
+## the suds rise and the marks go. Left half way, whatever the player had on is on again, and the rest is in the sewing basket. Begun by play/wash_day.gd.
 
 const WATER := {"ferry_bucket": [0.52, 0.31, 0.31], "tin_bath": [0.31, 0.36, 0.22], "bath_tub": [0.74, 0.56, 0.26], "rain_barrel": [0.87, 0.25, 0.25]}  ## How high the water is, and how far it reaches.
 const ROUND := 1500.0  ## Points a thumb slides for the whole wash.
@@ -51,7 +51,9 @@ func began() -> void:
 	if game.sim.by_uid(int(_tub.get("uid", -1))).is_empty() or not game.home.things.has(int(_tub.uid)) or _uids.is_empty():
 		leave.call_deferred()
 		return
-	Laundry.undress(game.sim, _uids, game.clock.now())
+	# What the player has on stays theirs until it is clean. Left half way, or with the game closed, they still have it on.
+	game.dressing.off = _uids.filter(func(uid: int) -> bool: return Wardrobe.by_uid(game.sim, uid).get("at") == "worn")
+	Laundry.undress(game.sim, _uids.filter(func(uid: int) -> bool: return uid not in game.dressing.off))
 	game.dressing.refresh()
 	game.home.refresh()
 	_make()
@@ -82,6 +84,8 @@ func _side() -> float:
 
 
 func ended() -> void:
+	game.dressing.off = []
+	game.dressing.refresh()
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
@@ -245,6 +249,8 @@ func _come_clean() -> void:
 		plant = scent if plant == "" else plant
 		_soap = {}
 		game.home.refresh()
+	Laundry.undress(game.sim, _uids)
+	game.dressing.off = []
 	Laundry.wash(game.sim, _uids, game.clock.now(), plant)
 	_show_cloth()
 	sound("water", 0.8, 1.2)

@@ -40,17 +40,86 @@ func _kind(id: String) -> String:
 	return id + "+" if Shell.is_second(home.sim.state) else id
 
 
+## The ground beside a terrace that lies lower than it does, each piece as a rectangle in metres.
+func _below(id: String) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var near := Home._bounds(id).grow(0.5)
+	for other: String in Shell.ground(home.sim.state):
+		if other != id and home.height_of(other) < home.height_of(id) - 0.05:
+			for r: Rect2i in [Content.rect_of(other)] + Content.LAND_RECTS.get(other, []):
+				var lies := Home._in_metres(r)
+				if lies.intersects(near):
+					out.append(lies)
+	return out
+
+
+## The earth of a terrace bulges out a little and its grass hangs over, which is no good where somebody has furniture against
+## it from below: there it ends where its squares do. Everything else about it stays.
+static func _upright(mesh: Mesh, own: Rect2, below: Array[Rect2]) -> Mesh:
+	if below.is_empty():
+		return mesh
+	return Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
+		for i in at.size():
+			var p := at[i]
+			for r in below + below:  # A corner comes in from two sides.
+				if not r.grow(0.5).has_point(Vector2(p.x, p.z)):
+					continue
+				if r.end.x <= own.position.x + 0.01:
+					p.x = maxf(p.x, own.position.x)
+				elif r.position.x >= own.end.x - 0.01:
+					p.x = minf(p.x, own.end.x)
+				elif r.end.y <= own.position.y + 0.01:
+					p.z = maxf(p.z, own.position.y)
+				elif r.position.y >= own.end.y - 0.01:
+					p.z = minf(p.z, own.end.y)
+			at[i] = p)
+
+
+## The same for ground that slopes, whose outline goes round what is laid beside it too: nothing of it is over a lower garden.
+static func _clear_of(mesh: Mesh, below: Array[Rect2]) -> Mesh:
+	if below.is_empty() or mesh.get_surface_count() == 0:
+		return mesh
+	return Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
+		for i in at.size():
+			at[i] = _out_of(at[i], below))
+
+
+static func _out_of(at: Vector3, below: Array[Rect2]) -> Vector3:
+	for r in below:
+		if not r.has_point(Vector2(at.x, at.z)):
+			continue
+		var far := [at.x - r.position.x, r.end.x - at.x, at.z - r.position.y, r.end.y - at.z]
+		var near: float = far.min()
+		if near == far[0]:
+			at.x = r.position.x
+		elif near == far[1]:
+			at.x = r.end.x
+		elif near == far[2]:
+			at.z = r.position.y
+		else:
+			at.z = r.end.y
+	return at
+
+
+func _lawn(id: String) -> Mesh:
+	var below := _below(id)
+	var kind := "%s %s" % [_kind(id), below]
+	if not _lawns.has(kind):
+		if not _lawns.has(_kind(id)):
+			_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
+		_lawns[kind] = _upright(_lawns[_kind(id)], Home._bounds(id), below)
+	return _lawns[kind]
+
+
 func _show_terrace(id: String) -> void:
 	if Slope.kind(home.sim.state, id) != "":
 		_slopes[id] = Slope.look(home.sim, id)
-		home._grounds[id] = home._look.put_mesh(_draw_slope(id), home, _lies(id))
+		home._grounds[id] = home._look.put_mesh(_clear_of(_draw_slope(id), _below(id)), home, _lies(id))
 		Look.lighten_shadow(home._grounds[id])
 		_show_fringe(id)
 		_show_tufts(id)
 		return
-	if not _lawns.has(_kind(id)):
-		_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
-	home._grounds[id] = home._look.put_mesh(_lawns[_kind(id)], home, _lies(id))
+	home._grounds[id] = home._look.put_mesh(_lawn(id), home, _lies(id))
 	Look.lighten_shadow(home._grounds[id])
 	if Shell.is_second(home.sim.state):
 		_pieces[id] = home._look.put_mesh(ShellLook.painted(piece_of(id), Shell.paint(home.sim.state)), home, Vector3(0, home.height_of(id), 0))
@@ -69,12 +138,17 @@ func _show_fringe(id: String) -> void:
 	var ground := Slope.grown_over(home.sim)  # That is part of the garden here, and has long grass of its own.
 	laid = laid.filter(func(t: Vector2i) -> bool: return t not in ground or House.is_room(home.sim, t))
 	laid.sort()
-	var now := str(laid) + Slope.look(home.sim, id)
+	var below := _below(id)
+	var now := "%s %s %s" % [laid, below, Slope.look(home.sim, id)]
 	if _fringes.has(id):
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_whole(home.sim.state, id) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
+	var make := func() -> Mesh:
+		if Slope.is_whole(home.sim.state, id):
+			return _clear_of(_draw_long_grass(id, laid), below)
+		return _upright(_on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id))), Home._bounds(id), below)
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, make), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -327,7 +401,7 @@ func _draw_part(id: String) -> ArrayMesh:
 			var x := k % (n.x + 1)
 			var y := k / (n.x + 1)
 			if x == 0 or y == 0 or x == n.x or y == n.y:
-				m.normals[base + k] = _upright(id, from + Vector2(x, y) / FINE)
+				m.normals[base + k] = _up_at(id, from + Vector2(x, y) / FINE)
 	for run: Array in _open_sides(id):
 		_draw_side(m, id, run)
 	m.glow = 0.0
@@ -336,7 +410,7 @@ func _draw_part(id: String) -> ArrayMesh:
 	return m.mesh()
 
 
-func _upright(id: String, p: Vector2) -> Vector3:
+func _up_at(id: String, p: Vector2) -> Vector3:
 	var x := Slope.at(home.sim, id, p + Vector2(0.05, 0)) - Slope.at(home.sim, id, p - Vector2(0.05, 0))
 	var y := Slope.at(home.sim, id, p + Vector2(0, 0.05)) - Slope.at(home.sim, id, p - Vector2(0, 0.05))
 	return Vector3(-x, 0.1, -y).normalized()
@@ -357,7 +431,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 		return _place(id, s.to + s.n * 0.10 * sin(t * PI * 0.75), 0.07 + hangs.call(s.to) * (0.25 * t + 0.75 * t * t)),
 		func(_u: float, v: float, p: Vector3) -> Color: return m.vary(_green(p).lerp(HomeKit.DEEP, 0.45 * smoothstep(0.55, 1.0, v)), 0.015), false, false)
 	for i in run.size():
-		m.normals[base + i] = _upright(id, run[i].from)
+		m.normals[base + i] = _up_at(id, run[i].from)
 	var far := 0.0
 	for i in run.size():  # The blades carry on over the edge as long as they are on top.
 		far += run[i].to.distance_to(run[i - 1].to) if i else 0.0
@@ -695,6 +769,11 @@ func reshape() -> void:
 		_on_another()
 	_nth = Shell.nth(home.sim.state)
 	for id: String in home._grounds:
+		var lawn := _lawn(id)
+		if home._grounds[id].mesh != lawn:  # What lay above it may lie below it now.
+			home._grounds[id].mesh = lawn
+			Look.shade_of(home._grounds[id]).mesh = Look.shade_mesh(lawn)
+		_show_fringe(id)
 		for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
 			part.position = _lies(id)
 		if _pieces.has(id):
