@@ -2,7 +2,7 @@
 between them the bare inside of the shell, mauve with some green in it. The holes that an abalone has in a row hold water."""
 from clay import *
 from scipy.ndimage import gaussian_filter, maximum_filter
-from newer import SIZE, _about, _beds, _body, _off, BROAD, CREAM
+from newer import SIZE, _about, _beds, _body, _egg, _off, BROAD, CREAM
 
 AT, BIG = (1.0, 0.0), 1.1  # Where it lies, and how much larger than it was drawn in the plan.
 POOLS = [(-10.6, -.8), (-11.2, -4.7), (-10.8, -8.9), (-8.3, -12.5), (-4.8, -15.6)]
@@ -30,8 +30,8 @@ def _high(x, z):
 
 def _look(p, n):
     """Rust outside. Inside mother of pearl, which keeps its lights whatever colour the second band is painted."""
-    x, y, z = p.T; o = _out(x, z); a = np.arctan2(x - AT[0], z + 7.7)
-    inside = step(-.05, .30, n[:, 1] + .9 * step(.98, .80, o)) * step(6.9, 8.3, y)
+    x, y, z = p.T; a = np.arctan2(x - AT[0], z + 7.7)
+    inside = step(-4.3, -2.9, y - _high(x, z) + .5 * np.sin(a * 11))
     c = mix("a9503f", "8f4034", step(-.4, .6, np.sin(y * 2.3 + .9 * noise(p, 3.0, 9, octaves=1))))  # The rings it grew by.
     c = mix(c, mix(BROAD, CREAM, .4), .5 * step(.55, .98, np.sin(a * 9 + .7 * noise(p, 4, 5, octaves=1))))
     pearl = mix(LILAC, PEACH, step(.05, .55, noise(p, 3.2, 17, octaves=2)))
@@ -77,7 +77,7 @@ def shell_bowl(which):
         under = 1.4 - P[..., 1] + .145 * np.maximum(o + 5.5, 0) ** 2
         side = -melt(-o * .8, -under * .6, 3)
         d = -melt(-(y - t) * .7 / s, -side, 1.0)
-        return d, None
+        return melt(d, _egg(P, (0, 4.65, -1.4), (7.3, 4.3, 6.4), 2, 2), 1.6), None  # Round the crab's hole.
     def inside(x, z):
         """What of it stands up once the gardens are cut in, up to the edge of each and close under its lawn. _body asks how
         much higher that is than the highest garden near by, so this works those out as it does."""
@@ -87,7 +87,7 @@ def shell_bowl(which):
         lawn = ys[np.argmin(own, axis=0)] - .50; near = own.min(axis=0)
         over = 1.5 * step(.90, 1.06, _out(x / s, (z - at[2]) / s + at[2])) * step(.2, 1.4, near)  # Outside it turns down.
         return lawn + (holed(x, z) - over - lawn) * step(.05, .70, near) - most
-    parts = _body(5, which, (-18.5, .3, -24.0), (20.0, 15.6, 6.2), shape, _look, ridge=inside)
+    parts = _body(5, which, (-18.5, .3, -24.0), (20.0, 15.6, 6.2), shape, _look, ridge=inside, lean=.55)
     for x, z, h in pools:
         a = np.linspace(0, 2 * np.pi, 15)[:-1]; r = 1.6 * s
         p = np.r_[[[x, 0, z]], np.c_[x + r * np.cos(a), a * 0, z + r * np.sin(a)]]; p[:, 1] = h - .22 * s
