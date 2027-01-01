@@ -99,7 +99,7 @@ static func make(look: Look, id_: String, kind_ := 0, fresh := false) -> Animal:
 		for each: Array in stored.shapes[stored.kinds[a.kind].shape].joints:
 			if each[0] != "all":
 				a.joint_at(each[0], each[1], each[2])
-		a.material_override = look.joined
+		a.material_override = look.folk
 		a.put_on(Skins.mesh(id_, a.kind), reach)
 	else:
 		var clay: Figure.Clay = a.kit

@@ -8,6 +8,7 @@ const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home
 const NEAR_LADDER := Vector2i(5, 5)
 const CLAW := [Vector3(0.62, 0, -0.35), Vector3(-0.62, 0, -0.4)]  ## Beside the player on the claw.
 const NEWS := ["first", "parcel", "thanks", "off", "moment", "choice", "ride", "ask", "lenses"]  ## What Folk.next gives that hasn't been heard yet and matters. The rest is company.
+const ONE_STEP := 3.0  ## Metres from the claw within which somebody gets on with one step.
 const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
 
 var game: Node
@@ -296,7 +297,7 @@ func _lift(dt: float) -> void:
 	if game.mode == game.Mode.MOVING and game.ashore.riding:
 		for who: String in _new:
 			var p: PersonModel = game.ashore.land().people.get(who)
-			if not Folk.is_aboard(game.sim, who) or _lifted.has(who) or p == null or _lifted.size() >= CLAW.size() or p.global_position.distance_to(game.person.global_position) > 9.0:
+			if not Folk.is_aboard(game.sim, who) or _lifted.has(who) or p == null or _lifted.size() >= CLAW.size() or p.global_position.distance_to(game.person.global_position) > ONE_STEP:  # Whoever is still on the way over comes up by the ladder, a little later.
 				continue
 			_along = null
 			p.reparent(game)
@@ -308,7 +309,7 @@ func _lift(dt: float) -> void:
 		var who: String = _lifted.keys()[i]
 		var on: Array = _lifted[who]
 		var p: PersonModel = on[0]
-		on[2] = minf(1.0, float(on[2]) + dt / 0.4)
+		on[2] = minf(1.0, float(on[2]) + dt / 0.5)
 		var to: Vector3 = game.crab.on_claw(game.ashore.STAND + CLAW[i])
 		p.global_position = (on[1] as Vector3).lerp(to, smoothstep(0.0, 1.0, on[2])) + Vector3(0, sin(float(on[2]) * PI) * 0.45, 0)
 		p.global_rotation = Vector3(0, game.crab.yaw(), 0)

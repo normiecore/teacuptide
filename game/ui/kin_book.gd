@@ -131,7 +131,7 @@ func _name_of(c: Dictionary) -> String:
 
 
 func _what(c: Dictionary) -> String:
-	var called: String = Wildlife.all()[c.id].name
+	var called: String = Wildlife.short(c.id, Wildlife.number(c.id, c.kind))
 	return called if c.from == "settled" else "%s, %s" % [called, (Kin.data.ages[c.age] as String).to_lower()]
 
 

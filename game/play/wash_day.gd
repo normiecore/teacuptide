@@ -8,6 +8,7 @@ const LOOK := 1.0  ## Seconds between looks at how dry things are.
 const DRIP := 0.9
 const SANDY := ["long_sand", "washing_cove"]
 const FLIES := 3
+const HOP := 1.5  ## Seconds somebody may be on the way over the rim of a bath.
 
 var game: Node
 var _dug := 0
@@ -19,6 +20,8 @@ var _flies: Node3D
 var _petals: Node3D
 var _petals_in := ""
 var _said_hang := false
+var _bath := {}  ## The one they sit in with something off.
+var _hop := 0.0
 
 
 func _init(main: Node) -> void:
@@ -29,6 +32,7 @@ func step(dt: float) -> void:
 	if game.mode == game.Mode.LOADING:
 		return
 	_watch_hands()
+	_dress_again(dt)
 	_look_in -= dt
 	if _look_in <= 0.0:
 		_look_in = LOOK
@@ -233,14 +237,29 @@ func out_of_bath(uid: int) -> void:
 # --- Undressing for the bath ----------------------------------------------------------------------------------------------
 
 
-## What is marked stays beside the bath, and something clean goes on afterwards.
-func bathing() -> void:
+## What is marked stays beside the bath, and goes back on afterwards as it was. Only how they are drawn changes, so nobody
+## comes back to a closed game in something else.
+func bathing(bath: Dictionary) -> void:
 	var marked: Array = Wardrobe.worn(game.sim).values().filter(Laundry.is_marked).map(func(i: Dictionary) -> int: return int(i.uid))
 	if marked.is_empty() or game.together.away.on():
 		return
-	Laundry.undress(game.sim, marked, game.clock.now())
+	game.dressing.off = marked
 	game.dressing.refresh()
-	game.hud.say(game.words.laundry.bath, 4.0)
+	_bath = bath
+	_hop = HOP
+	if not game.sim.seen("bath_clothes"):
+		game.sim.mark_seen("bath_clothes")
+		game.hud.say(game.words.laundry.bath, 4.0)
+
+
+func _dress_again(dt: float) -> void:
+	if _bath.is_empty():
+		return
+	_hop = HOP if game.home != null and game.furniture.sets.rest.is_on(_bath) else _hop - dt
+	if _hop <= 0.0 or game.person.action not in PersonModel.SEATS and _hop < HOP * 0.5 or game.sim.by_uid(int(_bath.uid)).is_empty():
+		_bath = {}
+		game.dressing.off = []
+		game.dressing.refresh()
 
 
 # --- Up on the line ---------------------------------------------------------------------------------------------------------

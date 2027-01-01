@@ -325,3 +325,75 @@ func case_a_page_is_never_left_under_another() -> void:
 	await wait(0.2)
 	check(not is_instance_valid(first) and is_instance_valid(main.crabs.book), "only one is left")
 	main.crabs.close_book()
+
+
+## Whatever is done for today, or comes by itself, is crossed out and lies in the fold at the bottom until there is something to
+## do again. One of each kind of quest that can be like that, and then everything else in the list of a home with much in it.
+func case_done_for_today_goes_to_the_bottom() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 5
+		s.steps_seen.append("got")
+		s.places["dunes"] = {"spots": [], "visits": 2, "refills_utc": 0.0}
+		s.terraces = ["terrace_1", "terrace_2"]
+		s.erase("kin"))
+	var now: float = main.clock.now()
+	var c := Kin._new(sim, "water_dragon", "alone", now, {"met": true, "name": "Pocket", "cared": 1, "pleased": true, "made": {"bowl": true, "nest": true}, "age": "little"})
+	await lies("kin_%d" % int(c.uid), true, "somebody small who has had all it wants")
+	c.pleased = false
+	c.want = "stroke"
+	await lies("kin_%d" % int(c.uid), false, "and the next day, when it would like something")
+	# An egg that has had today's warm hand.
+	sim.state.home.items.append({"id": "clay_nest", "uid": int(sim.state.home.next_uid), "tile": [5, 5], "turn": 0, "from_place": "long_sand", "skin": null, "egg": true, "look": {"rings": Pottery.low(Pottery.lump()), "glaze": "", "bands": []}})
+	sim.state.home.next_uid = int(sim.state.home.next_uid) + 1
+	Kin.of(sim).egg = {"parent": int(c.uid), "kind": c.kind, "nature": c.nature, "t": now, "days": 0, "day": Crabs.day_of(now), "done": false, "told": true}
+	main.home.refresh()
+	var egg := "young_%d_0" % int(c.uid)
+	await lies(egg, false, "an egg that wants a warm hand")
+	check(Young.warm(sim), "a hand on it")
+	await lies(egg, true, "an egg that has had one")
+	# An animal with all it likes here, before it moves in.
+	sim.state.creatures["penguin"] = {"step": "coming", "since_utc": now}
+	await lies("animal_penguin", true, "an animal that comes by itself")
+	# A sock on the line, before there is another.
+	sim.state.home.items.append({"id": "washing_line", "uid": int(sim.state.home.next_uid), "tile": [0, 5], "turn": 0, "from_place": "long_sand", "skin": null})
+	Tales.of(sim).merge({"sock": "hung", "sock_visit": int(sim.state.visit.number), "sock_line": int(sim.state.home.next_uid)}, true)
+	sim.state.home.next_uid = int(sim.state.home.next_uid) + 1
+	main.home.refresh()
+	await lies("sock", true, "a sock that nothing has happened to yet")
+	sim.state.visit.number = int(sim.state.visit.number) + 1
+	await lies("sock", false, "and once it has company")
+	# The dunes, with enough planted that only has to grow.
+	Revive.set_step(sim, "dunes", 0, now)
+	sim.state.revive.dunes.planted = {}
+	await lies("dunes", false, "the dunes with nothing planted")
+	for i in 6:
+		Revive.plant(sim, "dunes", Dunes.PLOTS[i], ["pigface", "beach_glory", "silver_grass"][i % 3], now)
+	await lies("dunes", true, "the dunes while it grows")
+	main.hopes.page.show_mine()
+	await wait(0.6)
+	await picture("fold")
+	for task: Dictionary in Tasks.all(sim, main.words):
+		check(task.done or not task.steps.all(func(s: Dictionary) -> bool: return s.done) or Tasks.rests(task), "nothing with every step done stays among what is to do: %s" % task.id)
+
+
+## Where one lies in the list, as the player sees it: crossed out in the fold at the end, or among the others.
+func lies(id: String, at_the_bottom: bool, what: String) -> void:
+	var task: Dictionary = (Tasks.all(sim, main.words).filter(func(t: Dictionary) -> bool: return t.id == id) + [{}])[0]
+	check(not task.is_empty() and not task.done, "%s is on the page and isn't over" % what)
+	if task.is_empty():
+		return
+	check(Tasks.rests(task) == at_the_bottom, "%s %s: %s" % [what, "rests" if at_the_bottom else "is to be done", task.steps])
+	main.crabs.close_book()
+	main.hopes.open_list()
+	var page: HopePage = main.hopes.page
+	page.side = Tasks.HOME if task.place == Tasks.HOME else HopePage.STORY
+	page._folds = {"places": true}
+	page._unrolled = ""
+	page.show_kinds()
+	await wait(0.3)
+	check((button(task.title) == null) == at_the_bottom, "%s: %s among what is to do" % [what, "not" if at_the_bottom else "it is"])
+	if at_the_bottom:
+		page.show_mine()
+		await wait(0.3)
+		var row := button(task.title)
+		check(row != null and row.get_parent().find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == task.title and l.get_theme_color("font_color").a < 0.8 and l.get_child_count() + int(l.draw.get_connections().size()) > 0), "%s is faded and crossed out in the fold" % what)

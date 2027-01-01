@@ -104,7 +104,7 @@ func _init() -> void:
 ## Gives it the body and shell of its kind and age. `borrowed` is another crab of the same age, whose shell it has on. `clothes` is what
 ## Wardrobe.on() gives.
 func dress(look: Look, kind: String, age: String, shell: String, glaze: int, flower: Color, keeps := [], borrowed := {}, clothes := {}) -> void:
-	material_override = look.joined
+	material_override = look.folk
 	look_paint = look.paint
 	if not _shade:
 		lighten_shadow()

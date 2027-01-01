@@ -109,13 +109,13 @@ func case_a_copy_of_each_of_the_last_days() -> void:
 	file.build = "20261223.1"
 	for day in 12:
 		for save in 3:
-			file.write(_home("%d" % day, (12 - day) * Homes.DAY - save))
+			file.write(_home("one", (12 - day) * Homes.DAY - save).merged({"note": str(day)}))
 	var names := file.kept().map(func(f: String) -> String: return f.get_file())
 	check(names.filter(func(n: String) -> bool: return n.begins_with("day_")).size() == SaveFile.DAYS and names.size() == SaveFile.DAYS, "the last %d days are kept: %s" % [SaveFile.DAYS, names])
 	file = SaveFile.new(at)
 	file.build = "20261224.1"
-	file.write(_home("updated", Homes.DAY))
-	check(file.kept().any(func(f: String) -> bool: return f.get_file().begins_with("before_") and SaveFile.decode(FileAccess.get_file_as_string(f)).save_id == "11"), "and the home from before a new build")
+	file.write(_home("one", Homes.DAY))
+	check(file.kept().any(func(f: String) -> bool: return f.get_file().begins_with("before_") and SaveFile.decode(FileAccess.get_file_as_string(f)).note == "11"), "and the home from before a new build")
 	_put(at, "")
 	_put(at + ".last", "")
 	check(not file.read().is_empty() and file.went == SaveFile.Went.BACK, "when both files are gone, an older day opens")
@@ -128,12 +128,12 @@ func case_kept_days_make_room() -> void:
 	_clean(at)
 	var file := SaveFile.new(at)
 	for day in 6:
-		file.write(_home("%d" % day, (6 - day) * Homes.DAY))
+		file.write(_home("one", (6 - day) * Homes.DAY).merged({"note": str(day)}))
 	DirAccess.make_dir_absolute(at + ".new")
 	for i in 9:
-		check(not file.write(_home("full")), "there is no room")
+		check(not file.write(_home("one")), "there is no room")
 	check(file.kept().size() == 2 and "\"4\"" in FileAccess.get_file_as_string(file.kept()[0]), "the last two days stay: %s" % [file.kept()])
-	check(file.read().save_id == "5", "and so does the home")
+	check(file.read().note == "5", "and so does the home")
 	_clean(at)
 
 
@@ -312,10 +312,9 @@ func case_the_home_before_starting_again_can_be_opened() -> void:
 	sim = main.sim
 	check(main.mode == main.Mode.WAKING, "a new home begins")
 	main.open_settings()
-	await press("More")
-	await press("Homes")
+	await press("Your homes")
 	var there := buttons().filter(func(b: Button) -> bool: return b.text.begins_with("Biscuit"))
-	check(there.size() == 1, "the old one, once, is in Settings, under Homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
+	check(there.size() == 1, "the old one, once, is in Settings, under Your homes: %s" % [buttons().map(func(b: Button) -> String: return b.text)])
 	if there.size():
 		await press(there[0].text)
 		await press(main.words.backup.earlier)
@@ -419,7 +418,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -444,6 +443,7 @@ func _lived_in() -> Dictionary:
 	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
 	h.hoard = {"pegs": 2, "visit": 9}
+	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
 	h.packs = {"backpack": true}
@@ -577,6 +577,7 @@ func _lived_in() -> Dictionary:
 	GuestBook.leave(rules, 78, "n_pip", "crab", "", now - 80000.0)
 	h.friends.on_way = [{"kind": "stored", "id": "stool", "item": {"id": "stool", "from_place": "long_sand", "skin": "pigface"}}, {"kind": "seed", "id": "taro"}, {"kind": "material", "id": "glass", "many": 4}, {"kind": "potted", "id": "taro", "plant": {"id": "taro", "stage": 1, "cared_this_stage": false, "stage_ready_utc": 60.0, "gift_ready_utc": null, "from_place": "long_sand", "planted_utc": now - 9000.0}}]
 	h.friends.away = _with_friends(now)
+	h.friends.along = {"id": "the-first-home", "past": {"the-first-home": now - 800.0}}
 	h.friends.clay = Pottery.tidy({"makes": "bowl"})
 	h.patterns_new = ["log_stool"]
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,

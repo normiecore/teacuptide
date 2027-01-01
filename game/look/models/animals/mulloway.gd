@@ -7,9 +7,9 @@ const Kit := preload("res://look/fish_kit.gd")
 const KINDS := [{
 	"id": "mulloway",
 	"name": "Mulloway",
-	"back": "7d7a62",
-	"main": "c3bda4",
-	"low": "efe9da",
+	"back": "5f7476",
+	"main": "c4c8bf",
+	"low": "f1efe6",
 	"iris": "caa766",
 	"eye": Vector3(0.0118, 0.0085, 0.073),
 	"size": 0.0048,
@@ -21,7 +21,7 @@ const KINDS := [{
 	"tail": {"long": 0.04, "wide": 0.026, "fork": -1.0, "color": "9d927a", "tip": "857a63"},
 	"side": [Vector3(0.0148, -0.005, 0.042), Vector3(0.027, -0.01, 0.012), 0.009, "c0ab88", "d6c6a4"],
 	"low_fin": [Vector3(0, -0.022, 0.036), Vector3(0, -0.036, 0.016), 0.006, "d0bd9a", "dccdae"],
-	"marks": [{"rows": [[0.36, -0.06, 0.046, 12]], "long": 0.002, "tall": 0.055, "color": "fbf8ec"}, {"spots": [[0.043, -0.05, 0.0034, 0.15]], "color": "37322c"}],
+	"marks": [{"rows": [[0.36, -0.06, 0.046, 12]], "long": 0.002, "tall": 0.055, "color": "fbf8ec"}, {"spots": [[0.040, -0.08, 0.0044, 0.19]], "color": "37322c"}],
 }]
 const ABOUT := {"size": 0.22, "coat": "scale", "speed": 0.4, "gait": "swim", "wave": 0.17, "beat": 1.4, "swims": true, "reach": 0.4, "bends": 0.8}
 

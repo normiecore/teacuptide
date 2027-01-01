@@ -114,26 +114,62 @@ static func befriend(sim: Sim, id: String, now: float) -> bool:
 
 
 ## Where its meet, lines and gentle are. One that sleeps at some hours can have others under "awake", for when it is up.
-static func words_for(id: String, light: String) -> Dictionary:
+## What is true of this kind alone wins over what is said of all of them.
+static func words_for(id: String, light: String, kind := 0) -> Dictionary:
 	var a: Dictionary = all()[id]
-	return a.awake if a.has("awake") and light != "" and light not in a.get("asleep", []) else a
+	var words: Dictionary = a.awake if a.has("awake") and light != "" and light not in a.get("asleep", []) else a
+	return words.merged(kind_of(id, kind), true).merged({"name": a.name}, true)
 
 
-## What is said on touching it: the words for the first time, then each of the others in turn.
-static func line(sim: Sim, id: String, light := "") -> String:
+static func kind_of(id: String, kind: int) -> Dictionary:
+	var kinds: Array = all()[id].kinds
+	return kinds[clampi(kind, 0, kinds.size() - 1)]
+
+
+## Its number, from the word that homes keep for it.
+static func number(id: String, called_: String) -> int:
+	return maxi(0, all()[id].kinds.find_custom(func(k: Dictionary) -> bool: return k.id == called_))
+
+
+## Its own true name: "Grey fantail", "Superb lyrebird, female".
+static func called(id: String, kind: int) -> String:
+	return kind_of(id, kind).get("full", all()[id].name)
+
+
+## The same without what comes after a comma, for where there is little room: "Superb lyrebird".
+static func short(id: String, kind: int) -> String:
+	return called(id, kind).get_slice(",", 0)
+
+
+## The same inside a sentence: "the grey fantail", "the New Holland honeyeater".
+static func mention(id: String, kind: int) -> String:
+	return "the " + inside(short(id, kind))
+
+
+static func inside(name: String) -> String:
+	return name if name.get_slice(" ", 0) in _data.proper else name.left(1).to_lower() + name.substr(1)
+
+
+static func fact(id: String, kind: int) -> String:
+	return kind_of(id, kind).get("fact", all()[id].fact)
+
+
+## What is said on touching it: the words for the first time, then what is true of it, then each of the others in turn.
+static func line(sim: Sim, id: String, light := "", kind := 0) -> String:
 	var w := of(sim)
 	var n := int(w.lines.get(id, -1)) + 1
 	w.lines[id] = n
 	sim.dirty = true
-	var a := words_for(id, light)
-	return a.meet if n == 0 else a.lines[(n - 1) % a.lines.size()]
+	var a := words_for(id, light, kind)
+	var lines: Array = [fact(id, kind)] + a.lines
+	return a.meet if n == 0 else lines[(n - 1) % lines.size()]
 
 
 ## The same for a talk up close. `says` in the data is what it says itself, one after another; everything else is about it.
-static func talk(sim: Sim, id: String, light := "") -> Array:
-	var says: Array = words_for(id, light).get("says", [])
+static func talk(sim: Sim, id: String, light := "", kind := 0) -> Array:
+	var says: Array = words_for(id, light, kind).get("says", [])
 	var first := int(of(sim).lines.get(id, -1)) < 0
-	var told := Sayings.TOLD + line(sim, id, light)
+	var told := Sayings.TOLD + line(sim, id, light, kind)
 	if says.is_empty():
 		return [told]
 	return [told, says[0]] if first else [says[int(of(sim).lines[id]) % says.size()]]

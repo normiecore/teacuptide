@@ -18,6 +18,7 @@ func play() -> void:
 	await sitting_by()
 	await beam()
 	await many_lamps()
+	kind_light()
 
 
 ## More lamps than can throw light at once: which ones do goes by what is looked at, not by the side it is seen from.
@@ -40,6 +41,18 @@ func many_lamps() -> void:
 		await wait(1.5)
 		check(dark.call().is_empty(), "and has it from every side: %s" % [dark.call()])
 	main.view.turn = turned
+
+
+## People and animals have a light of their own, and everything else that is the same for all things.
+func kind_light() -> void:
+	var folk: ShaderMaterial = main.look.folk
+	for each: Array in [["the player", main.person.rig], ["Nipper", main.nipper.body.rig], ["an animal", Animal.make(main.look, "quokka")]]:
+		check(each[1].material_override == folk, "%s is drawn in that light" % each[0])
+		if each[0] == "an animal":
+			each[1].free()
+	check(folk.get_shader_parameter("lamps") == main.look.joined.get_shader_parameter("lamps"), "lamps shine on them as on all else")
+	for paint: ShaderMaterial in [main.look.paint, main.look.joined, folk, main.look.tall, main.look.ground, main.look.melting]:
+		check((paint.get_shader_parameter("kind_light") != null) == (paint == folk) and paint.get_shader_parameter("round_here") != null, "nothing else has it, and the ground throws light on all")
 
 
 func clear() -> void:

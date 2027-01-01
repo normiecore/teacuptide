@@ -91,7 +91,7 @@ func _add_ones(out: Array[Dictionary], where: Variant, kin: KinPlay) -> void:
 		if not one.node.visible or not one.own.is_empty() and not one.own.met:
 			continue
 		var key := "wild:" + one.id if one.own.is_empty() else Kin.key(one.own)
-		var called: String = "the " + (Wildlife.all()[one.id].name as String).to_lower() if one.own.is_empty() else Kin.called(one.own)
+		var called: String = Wildlife.mention(one.id, one.kind) if one.own.is_empty() else Kin.called(one.own)
 		out.append({"key": key, "id": one.id, "node": one.node, "high": one.size * 0.8, "what": _what(one, kin), "who": [key] + one.scene_with, "one": one, "in": where, "kin": kin, "called": called})
 
 
@@ -260,9 +260,7 @@ func _recipe(lens: Dictionary, cast: Array) -> Dictionary:
 	var out := {"eye": [eye.origin.x, eye.origin.y, eye.origin.z, q.x, q.y, q.z, q.w, lens.high, lens.off.x, lens.off.y], "hour": game.shown_hour(0.0), "cast": cast.map(_written_down.bind(back))}
 	var person: PersonModel = game.person
 	if person.is_visible_in_tree() and _in_card({"node": person, "high": 1.5}, lens).x >= 0.0:
-		var worn := {}
-		for slot: String in Wardrobe.worn(game.sim):
-			worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+		var worn: Dictionary = game.dressing.seen_on()
 		out.me = {"at": _place(back * person.global_transform), "act": person.action, "on": worn}
 	if game.shore:
 		return out
@@ -357,6 +355,13 @@ func want(card: Dictionary, ready_: Callable) -> void:
 		if (next[1] as Callable).is_valid():
 			next[1].call(there)
 	_drawing = false
+
+
+## A home that was deleted is gone for good.
+func forget_home(home: String) -> void:
+	for file in DirAccess.get_files_at(_folder()) if home != "" and DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
+		if file.begins_with(home + "_"):
+			DirAccess.remove_absolute(_folder() + "/" + file)
 
 
 ## Files of cards that are gone from this home. Those of other homes on this phone stay.

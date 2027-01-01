@@ -8,7 +8,7 @@ const KINDS := [
 			"leg": "a08259", "wing": "b8ab98", "vein": "5e4a3a", "fat": 1.10, "blunt": 0.72},
 	{"id": "cuckoo", "name": "Neon cuckoo bee", "fur": "2a262e", "fur_low": "33303a", "tail": "26232b", "band": "4f8db4", "head": "2c2932", "face": "7fb2cf", "eye": "3b3038", "eye_low": "57464e",
 			"leg": "2c2830", "wing": "6a5a5e", "vein": "3a2f38", "fat": 0.96, "blunt": 0.22},
-	{"id": "carpenter", "name": "Great carpenter bee", "fur": "c4a950", "fur_low": "ccb56c", "tail": "26242b", "band": "26242b", "head": "2b282f", "face": "37333a", "eye": "4a3a38", "eye_low": "66524c",
+	{"id": "carpenter", "name": "Great carpenter bee", "whole": 1.22, "fur": "c4a950", "fur_low": "ccb56c", "tail": "26242b", "band": "26242b", "head": "2b282f", "face": "37333a", "eye": "4a3a38", "eye_low": "66524c",
 			"leg": "2a262c", "wing": "6b5866", "vein": "3a2c3c", "fat": 1.14, "blunt": 0.85},
 ]
 const ABOUT := {"size": 0.12, "coat": "fur", "speed": 1.3, "gait": "walk", "only_flies": true, "hidden": ["flower", "stem"], "reach": 0.35}
@@ -163,6 +163,10 @@ static func _whirr(a: Animal, k := 1.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
+	if KINDS[a.kind].id == "carpenter" and what in ["gentle", "sleep"]:
+		_sit(a, what, t)
+		return
 	var feel := func(much: float) -> void:
 		a.tilt("feelers", Vector3(0.16 * a.chance(floorf(a.clock * 3.0)), 0.12 * a.chance(floorf(a.clock * 2.3) + 0.5), 0) * much)
 	match what:
@@ -213,6 +217,20 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var wipe := Animal.during(fposmod(a.clock, 3.4), 0.6, 1.9, 0.2)
 			a.tilt("head", Vector3(0.20 * wipe + 0.05 * wipe * sin(a.clock * 16.0), 0.20 * a.chance(floorf(a.clock * 0.6)) * (1.0 - wipe), 0.10 * wipe * sin(a.clock * 8.0)))
 			feel.call(1.0)
+
+
+## The carpenter bee never hangs from a stem. She sits, looks at you, and wipes her face. Asleep she only breathes.
+static func _sit(a: Animal, what: String, t: float) -> void:
+	_hold(a, 0.0)
+	a.breathe("tail", 0.026, 0.5 if what == "sleep" else 1.1)
+	if what == "sleep":
+		a.tilt("head", Vector3(0.22, 0, 0))
+		a.tilt("feelers", Vector3(0.40, 0, 0))
+		return
+	var wipe := Animal.during(t, 1.5, 3.6, 0.3)
+	var look := Animal.during(t, 0.0, 1.5, 0.4)
+	a.tilt("head", Vector3(-0.16 * look + 0.22 * wipe + 0.05 * wipe * sin(a.clock * 16.0), 0, 0.22 * look + 0.10 * wipe * sin(a.clock * 8.0)))
+	a.tilt("feelers", Vector3(-0.20 * look + 0.25 * wipe, 0, 0))
 
 
 ## Hanging from a stem by its jaws with its feet drawn in. `deep` lets it sag.

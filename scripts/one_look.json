@@ -1,134 +1,170 @@
 {
  "long_sand day": {
-  "light": 62.2,
-  "colour": 37.1,
-  "loudest": 63.0,
+  "light": 61.4,
+  "colour": 37.4,
+  "loudest": 64.5,
   "black": 0.0
  },
  "long_sand night": {
-  "light": 26.6,
-  "colour": 17.3,
-  "loudest": 33.9,
-  "black": 11.2
+  "light": 25.1,
+  "colour": 14.6,
+  "loudest": 34.8,
+  "black": 13.6
  },
  "far_sand day": {
-  "light": 61.0,
-  "colour": 40.0,
-  "loudest": 62.8,
-  "black": 0.0
+  "light": 59.9,
+  "colour": 43.7,
+  "loudest": 67.0,
+  "black": 0.2
  },
  "far_sand night": {
-  "light": 27.6,
-  "colour": 25.3,
-  "loudest": 33.0,
-  "black": 11.4
+  "light": 26.4,
+  "colour": 23.9,
+  "loudest": 31.0,
+  "black": 12.2
  },
  "dunes day": {
-  "light": 57.4,
-  "colour": 35.9,
-  "loudest": 49.4,
-  "black": 0.1
+  "light": 57.3,
+  "colour": 35.6,
+  "loudest": 51.2,
+  "black": 0.4
  },
  "dunes night": {
-  "light": 28.7,
-  "colour": 17.3,
-  "loudest": 36.3,
-  "black": 3.1
+  "light": 27.6,
+  "colour": 15.7,
+  "loudest": 36.4,
+  "black": 3.7
  },
  "middle day": {
-  "light": 46.5,
-  "colour": 37.7,
-  "loudest": 53.9,
-  "black": 0.5
+  "light": 44.7,
+  "colour": 38.3,
+  "loudest": 57.1,
+  "black": 1.8
  },
  "middle night": {
-  "light": 21.5,
-  "colour": 20.9,
-  "loudest": 39.8,
-  "black": 6.8
+  "light": 21.2,
+  "colour": 19.7,
+  "loudest": 40.0,
+  "black": 7.3
  },
  "river_mouth day": {
-  "light": 52.8,
-  "colour": 39.8,
-  "loudest": 65.5,
-  "black": 1.1
+  "light": 53.3,
+  "colour": 38.1,
+  "loudest": 67.0,
+  "black": 1.3
  },
  "river_mouth night": {
-  "light": 16.6,
-  "colour": 22.7,
-  "loudest": 35.3,
-  "black": 19.4
+  "light": 17.3,
+  "colour": 17.7,
+  "loudest": 34.5,
+  "black": 18.4
  },
  "green_pool day": {
-  "light": 31.2,
-  "colour": 24.6,
-  "loudest": 57.2,
-  "black": 2.0
+  "light": 32.0,
+  "colour": 24.1,
+  "loudest": 54.8,
+  "black": 2.7
  },
  "green_pool night": {
-  "light": 15.8,
-  "colour": 24.5,
-  "loudest": 45.4,
-  "black": 18.5
+  "light": 16.5,
+  "colour": 23.1,
+  "loudest": 46.7,
+  "black": 12.7
  },
  "grass_shoulder day": {
-  "light": 58.3,
-  "colour": 40.4,
-  "loudest": 51.6,
-  "black": 2.1
- },
- "grass_shoulder night": {
-  "light": 23.8,
-  "colour": 24.4,
-  "loudest": 44.2,
-  "black": 8.7
- },
- "far_shoulder day": {
-  "light": 61.6,
-  "colour": 43.1,
-  "loudest": 51.1,
-  "black": 0.1
- },
- "far_shoulder night": {
-  "light": 27.0,
-  "colour": 24.1,
-  "loudest": 30.0,
+  "light": 55.9,
+  "colour": 43.0,
+  "loudest": 53.9,
   "black": 2.2
  },
- "sounding_caves day": {
-  "light": 42.3,
-  "colour": 33.0,
-  "loudest": 58.4,
+ "grass_shoulder night": {
+  "light": 22.1,
+  "colour": 23.5,
+  "loudest": 43.9,
+  "black": 9.1
+ },
+ "far_shoulder day": {
+  "light": 60.9,
+  "colour": 45.3,
+  "loudest": 50.6,
   "black": 0.0
  },
- "sounding_caves night": {
-  "light": 13.9,
-  "colour": 23.4,
-  "loudest": 39.8,
-  "black": 5.6
- },
- "washing_cove day": {
-  "light": 51.0,
-  "colour": 39.6,
-  "loudest": 66.8,
-  "black": 0.0
- },
- "washing_cove night": {
-  "light": 22.3,
-  "colour": 27.1,
-  "loudest": 58.6,
-  "black": 10.4
+ "far_shoulder night": {
+  "light": 25.7,
+  "colour": 23.2,
+  "loudest": 29.0,
+  "black": 3.0
  },
  "terraces day": {
-  "light": 59.0,
-  "colour": 39.5,
-  "loudest": 52.2,
+  "light": 57.5,
+  "colour": 43.1,
+  "loudest": 52.7,
   "black": 0.0
  },
  "terraces night": {
-  "light": 24.4,
-  "colour": 20.2,
-  "loudest": 30.0,
-  "black": 3.7
+  "light": 23.0,
+  "colour": 21.3,
+  "loudest": 29.7,
+  "black": 3.2
+ },
+ "sounding_caves day": {
+  "light": 35.8,
+  "colour": 33.0,
+  "loudest": 57.9,
+  "black": 0.1
+ },
+ "sounding_caves night": {
+  "light": 13.3,
+  "colour": 17.3,
+  "loudest": 38.7,
+  "black": 9.9
+ },
+ "washing_cove day": {
+  "light": 40.9,
+  "colour": 35.0,
+  "loudest": 62.2,
+  "black": 0.6
+ },
+ "washing_cove night": {
+  "light": 23.8,
+  "colour": 25.5,
+  "loudest": 56.9,
+  "black": 4.4
+ },
+ "hill_path day": {
+  "light": 37.5,
+  "colour": 30.6,
+  "loudest": 54.4,
+  "black": 0.6
+ },
+ "hill_path night": {
+  "light": 17.9,
+  "colour": 16.8,
+  "loudest": 35.3,
+  "black": 8.6
+ },
+ "hill_terraces day": {
+  "light": 33.3,
+  "colour": 30.2,
+  "loudest": 54.5,
+  "black": 0.8
+ },
+ "hill_terraces night": {
+  "light": 16.5,
+  "colour": 16.6,
+  "loudest": 38.5,
+  "black": 10.1
+ },
+ "hill_town day": {
+  "light": 33.8,
+  "colour": 24.2,
+  "loudest": 56.1,
+  "black": 1.0
+ },
+ "hill_town night": {
+  "light": 11.8,
+  "colour": 17.8,
+  "loudest": 36.1,
+  "black": 16.1
  }
 }

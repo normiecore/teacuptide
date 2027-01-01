@@ -114,7 +114,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.has("recent"):
 		state.recent = state.recent.filter(func(key: Variant) -> bool: return key is String).slice(0, Recent.MOST)
 	if state.has("options"):
-		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
+		var bells: Variant = state.options.get("bells")  # Which notifications are on. The one choice that holds more than one.
+		if bells is Dictionary:
+			_keep(bells, "options.bells", said, func(v: Variant) -> bool: return v is bool)
+		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v) or v is Dictionary and is_same(v, bells))
 	if state.has("berg") and state.berg.place != null \
 			and not (state.berg.place in content.landings() and is_number(state.berg.since_utc) and is_number(state.berg.until_utc)):
 		said.append("berg")
@@ -656,6 +659,7 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 		said.append("friends.unread")
 		friends.erase("unread")
 	_only(friends.get("unread", []), "friends.unread", said, func(v: Variant) -> bool: return v is String)
+	Along.mend(friends, said)
 	if friends.has("away") and not friends.away is Dictionary:
 		said.append("friends.away")
 		friends.erase("away")

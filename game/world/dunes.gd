@@ -309,7 +309,13 @@ static func _beds(s: Shore, sim: Sim, now: float, quietly: bool) -> void:
 			node.scale = Vector3.ONE * 0.05
 			node.create_tween().tween_property(node, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		shown[spot] = [key, node]
-	_trowel(s, PLOTS.filter(func(spot: String) -> bool: return shown.get(spot, [""])[0] == ""))
+	var empty := PLOTS.filter(func(spot: String) -> bool: return shown.get(spot, [""])[0] == "")
+	_trowel(s, empty)
+	for spot: String in PLOTS:  # People pass beside what stands there. The hollows with nothing in them are open sand.
+		if spot in empty.slice(1) and not all.has(spot):
+			s.landing().growing.erase(s.spot(spot))
+		else:
+			s.landing().growing[s.spot(spot)] = true
 
 
 ## It stands in the first empty bed, and moves on to the next when that one has been planted.

@@ -232,11 +232,8 @@ func hanging_by_hand() -> void:
 	sim.state.bag.seeds = {"beach_glory": 1, "banana": 1}
 	await tap_thing(HANGS, Models.TOUCH[HANGS][1])
 	await until(func() -> bool: return main.hud.cloth.open and main.hud.cloth.out > 0.95, "a touch on an empty pot offers seeds")
-	await tap_on_cloth("seed", "banana")
-	await plant_it()
-	await wait(1.0)
-	check(int(sim.state.bag.seeds.banana) == 1 and sim.state.home.plants.is_empty() and not main.hands.busy(), "a tree isn't planted, and isn't lost")
-	check(main.hud.cloth.open, "and something else can be chosen for it")
+	var offered: Array = main.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind == "seed").map(func(t: Dictionary) -> String: return t.id)
+	check(offered == ["beach_glory"] and int(sim.state.bag.seeds.banana) == 1, "a tree, which wouldn't grow there, isn't among them: %s" % [offered])
 	await tap_on_cloth("seed", "beach_glory")
 	await plant_it()
 	await until(func() -> bool: return sim.state.home.plants.size() == 1, "something small is")

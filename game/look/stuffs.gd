@@ -58,6 +58,7 @@ static func give(paint: ShaderMaterial) -> void:
 	paint.set_shader_parameter("stuffs", pictures())
 	paint.set_shader_parameter("stuff_how", how)
 	paint.set_shader_parameter("stuff_ink", ink)
+	paint.set_shader_parameter("round_here", load("res://look/tex/land.png"))
 
 
 ## Colours the models use for things that are always made of the same.
