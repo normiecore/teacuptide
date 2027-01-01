@@ -75,10 +75,38 @@ func in_sight() -> bool:
 func _put(n: int) -> LoneShell:
 	var one := LoneShell.new()
 	game.look.stage.add_child(one)
-	one.build(game.look, game.content, {"nth": n, "size": YOUNG}, Shell.high_at(n, YOUNG).keys(), game.clock.now())
+	var large := _size(n)
+	one.build(game.look, game.content, {"nth": n, "size": large} if large < Shell.SIZES.size() else {"nth": n}, Shell.high_at(n, large).keys(), game.clock.now())
+	one.set_meta("size", large)
 	_lay(one, n)
 	_to_join.append(one)
+	show_plants.call_deferred(n)
 	return one
+
+
+## The one they raise is as large as it has grown, and the others are small.
+func _size(n: int) -> int:
+	return Raising.size(game.here_sim()) if Raising.mine(game.here_sim()) == n else YOUNG
+
+
+## What has been planted on it, as it stands there now.
+func show_plants(n: int) -> void:
+	if not shells.has(n):
+		return
+	var sim: Sim = game.here_sim()
+	var now: float = game.clock.now()
+	var drawn: Sim = shells[n].home.sim
+	drawn.state.last_seen_utc = now
+	drawn.state.home.plants = []
+	for at: String in Raising.plants(sim, n):
+		var tile := Raising.tile_of(at)
+		var p := Raising.plant_on(sim, n, tile)
+		if p.is_empty() or not Raising.has_ground(sim, n, tile):
+			continue
+		var stage := Raising.stage(sim, p, now)
+		drawn.state.home.plants.append({"id": p.id, "uid": (tile.x + 50) * 100 + tile.y + 50, "tile": [tile.x, tile.y], "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE),
+			"stage": stage, "cared_this_stage": stage >= 2 or int(p.get("cared", -1)) >= stage, "stage_ready_utc": null if stage >= 2 else now + 86400.0, "gift_ready_utc": now + 86400.0 if stage >= 2 else null})
+	shells[n].home.refresh()
 
 
 ## On its bank, with its underside in the sand.
@@ -115,7 +143,20 @@ func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
 
 func ask(n: int) -> void:
 	var words: Dictionary = game.words.bay
-	game.hud.open_choice("%s. %s" % [Shell.NEWER[n].name, words.ground[str(n)]], [[words.look, show_home.bind(n)], [words.not_yet, game.hud.close]])
+	game.hud.open_choice("%s. %s %s" % [Shell.NEWER[n].name, words.ground[str(n)], how_it_fits(n)], [[words.climb, _climb.bind(n)], [words.look, show_home.bind(n)], [words.not_yet, game.hud.close]])
+
+
+## How many of their gardens would stay as they are arranged (core/sharing_out.gd), for whoever has more than one.
+func how_it_fits(n: int) -> String:
+	var fit := SharingOut.plan(game.sim, n)
+	if fit.gardens < 2:
+		return ""
+	return game.words.bay["fits_all" if fit.whole == fit.gardens else "fits_some"].format({"whole": fit.whole, "gardens": fit.gardens})
+
+
+func _climb(n: int) -> void:
+	game.hud.close()
+	game.pastimes.named("raise").climb(n)
 
 
 # --- The home on it ---------------------------------------------------------------------------------------------------

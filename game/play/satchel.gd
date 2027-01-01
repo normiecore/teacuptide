@@ -36,7 +36,7 @@ const CROWDED := 6  ## With more than this in the satchel, and more than one kin
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
-var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", "who" for who something is given to and "food" for what somebody is given (play/give_to.gd), "place" and "ground" for a square that was held (play/hold_ground.gd), or "home:" and a set of furniture.
+var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "raise" for a shell at the bay, "bring", "field", "who" for who something is given to and "food" for what somebody is given (play/give_to.gd), "place" and "ground" for a square that was held (play/hold_ground.gd), or "home:" and a set of furniture.
 var planting := false  ## It was opened for something to plant, and has only what would grow there.
 var _for_soil := {}  ## What the next one is opened for: {into}.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
@@ -265,6 +265,7 @@ func _lay_out() -> void:
 			"pot": game.together.fill(cloth)
 			"bed": game.beds.fill(cloth)
 			"wild": game.wild.fill(cloth)
+			"raise": game.pastimes.named("raise").fill(cloth)
 			Bringing.MODE: game.neighbours.bringing.fill(cloth)
 			"field": game.field.fill(cloth)
 			GiveTo.MODE: giving.fill(cloth)
@@ -1812,6 +1813,7 @@ func _choose(thing: Dictionary, index: int) -> void:
 		"pot": game.together.act(thing)
 		"bed": game.beds.act(thing)
 		"wild": game.wild.act(thing)
+		"raise": game.pastimes.named("raise").act(thing)
 		Bringing.MODE: game.neighbours.bringing.act(thing)
 		"field": game.field.act(thing)
 		GiveTo.MODE: giving.act(thing)

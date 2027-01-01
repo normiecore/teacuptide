@@ -565,6 +565,7 @@ const TOGETHER := [
 	preload("res://play/new_shell.gd"),
 	preload("res://play/moving_day.gd"),
 	preload("res://play/bank_shells.gd"),
+	preload("res://play/pastimes/raise.gd"),
 	preload("res://backup/delete_pages.gd"),
 	preload("res://backup/home_bin.gd"),
 	preload("res://backup/home_faces.gd"),

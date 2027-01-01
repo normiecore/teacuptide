@@ -165,6 +165,44 @@ func seen() -> void:
 	pick(w.not_yet)
 	await wait(0.5)
 	check(not main.hud.is_open() and tasks()[0].done, "and that is the whole of it")
+	await raised(n)
+
+
+## Up onto it, something planted, watered and dug up, and down again.
+func raised(n: int) -> void:
+	var w: Dictionary = main.words.bay
+	sim.state.bag.seeds.pigface = 3
+	main.bank_shells.ask(n)
+	await wait(0.3)
+	pick(w.climb)
+	await wait(1.5)
+	var up: Pastime = main.pastimes.now
+	check(up != null and up.id == "raise" and main.person.get_parent() == main.bank_shells.shells[n].home, "they climb up onto it")
+	if up == null:
+		return
+	check(main.person.global_position.y > 4.0, "and stand on top: %s" % main.person.global_position)
+	var to := Vector2i(1, 2)
+	up._tap(main.view.unproject_position(main.bank_shells.shells[n].home.to_global(main.bank_shells.shells[n].home.tile_middle(to))))
+	await by_then(func() -> bool: return main.walker.tile == to and not main.walker.is_walking(), 20.0)
+	check(main.walker.tile == to, "they walk about on it: %s" % main.walker.tile)
+	check(up.next_step().get("say", "") == main.words.wild.plant, "and can plant where they stand")
+	up.next_step().do.call()
+	await wait(0.6)
+	check(main.hud.cloth.open and main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.id == "pigface"), "what can be planted is laid out")
+	for t: Dictionary in main.hud.cloth.things:
+		if t.id == "pigface":
+			main.satchel._choose(t, 0)
+			break
+	await wait(0.6)
+	check(Raising.mine(sim) == n and sim.state.bag.seeds.pigface == 2 and main.bank_shells.shells[n].home.things.size() == 1, "the first plant makes it theirs, and is there to be seen")
+	up._tap(main.view.unproject_position(main.bank_shells.shells[n].home.to_global(main.bank_shells.shells[n].home.tile_middle(to))))
+	await by_then(func() -> bool: return Raising.plant_on(sim, n, to).has("cared"), 20.0)
+	check(Raising.plant_on(sim, n, to).has("cared"), "a touch waters it")
+	await wait(0.5)
+	check(up.also().get("say", "") == main.words.wild.dig, "and it can be dug up")
+	up.back()
+	await wait(1.0)
+	check(main.mode == main.Mode.SHORE and main.person.get_parent() == main.shore and main.walker.tile == Bay.before(n), "they climb down where they came from")
 
 
 func pick(label: String) -> void:

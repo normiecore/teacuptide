@@ -1725,6 +1725,14 @@
       "5": "A low garden in the middle, with a high rim round it.",
       "6": "One broad walk that winds in to the middle."
     },
+    "fits_all": "All {gardens} of our gardens would fit whole.",
+    "fits_some": "{whole} of our {gardens} gardens would fit whole. The rest would be shared out.",
+    "climb": "Climb up",
+    "down": "Climb down",
+    "chosen": "{shell} is the one we're raising now. Until moving day we can still plant on another.",
+    "instead": "We're raising {shell} now. What's planted on the other one stays.",
+    "no_seeds": "There's nothing to plant in the satchel.",
+    "full": "There's no room for more plants out here.",
     "look": "See our home on it",
     "not_yet": "Not now",
     "looking": "This is how it could be by moving day. Nothing has moved yet. Touch anywhere to go back."

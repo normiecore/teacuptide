@@ -302,6 +302,13 @@ func _set_up(main: Node, shot: String) -> void:
 				await main.bank_shells.show_home(p.to_int())
 			elif p.begins_with("ask"):
 				main.bank_shells.ask(p.to_int())
+			elif p.begins_with("up"):  # bay_ashore_up5_day is on top of the fifth, with a few things planted.
+				for i in 7:
+					var id: String = ["pigface", "banksia", "pigface", "ginger", "pigface", "taro", "banksia"][i]
+					main.sim.state.bag.seeds[id] = 5
+					Raising.plant(main.sim, p.to_int(), Vector2i([0, 1, 1, 4, 5, 4, 0][i], [0, 1, 4, 1, 3, 4, 3][i]), "seed", id, main.clock.now() - 86400.0 * i)
+				main.bank_shells.show_plants(p.to_int())
+				main.pastimes.named("raise").climb(p.to_int())
 	match parts[0]:
 		"built", "indoors", "garden", "third":
 			_build(main, parts)
