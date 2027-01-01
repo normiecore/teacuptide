@@ -1,6 +1,6 @@
 extends StoryPart
 ## What only the fourth part of the main story needs (core/story.gd): walking home behind the gull, what lies beside the fire at home, the
-## crab that can't get comfortable, and bringing the new shell in. Everything else in it is a job in data/story/jobs_4.json.
+## crab that can't get comfortable, and packing. Everything else in it is a job in data/story/jobs_4.json.
 ## Who stands where meanwhile is in world/neighbours/part_4.gd.
 
 const Cast := preload("res://world/neighbours/part_4.gd")
@@ -301,17 +301,6 @@ func said(job: String) -> void:
 		var node: Node3D = game.story_play.node_of("doris")
 		if node:
 			game.neighbours.talk("doris", node)
-
-
-## The ropes are tied and it pulls. The page is turned for it, and then the shell lies in the shallows.
-func tows() -> void:
-	game.sound.play("rumble")
-	await game._turn_page(func() -> void:
-		game.sim.mark_seen("story:towed")
-		game.sim.mark_seen(Moving.FOUND)
-		game.new_shell.anew())
-	game.save()
-	_look_later(func() -> Vector3: return NewShell.EMPTY)
 
 
 ## At the edge of the water the new shell is asked about. It is over once the home was seen on it, or has moved.

@@ -35,7 +35,7 @@ static func _is_open(sim: Sim, job: String) -> bool:
 static func _sid(sim: Sim) -> String:
 	if stop >= 0:
 		return "river_mouth"
-	if _is_open(sim, "tow"):
+	if _is_open(sim, "tow_sid") or _is_open(sim, "look_on"):  # He flew the rope across.
 		return "long_sand"
 	if _is_open(sim, "sid_carry") or _is_open(sim, "sid_towel"):
 		return "" if sim.creature_step("gull") == "settled" and sim.state.home.items.any(func(i: Dictionary) -> bool: return "perch" in sim.content.objects.get(i.id, {}).get("tags", [])) else "home"  # He has a post there already.
