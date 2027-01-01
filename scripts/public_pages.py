@@ -49,13 +49,15 @@ SUPPORT = [
     ("I don't know what to do next.", "Touch Nipper, the small blue crab, for an idea. If the ideas have gone quiet, turn on Ideas in Settings."),
     ("Can I steer the crab?", "Yes. Touch its eyes to sit up front, then touch a place on the coast, or Where to? for the list. The crab takes you there."),
     ("Will anything go wrong if I stay away?", "No. Plants keep growing, nothing withers, and your crabs are happy to wait."),
-    ("The words are too small, or there is too much movement.", "Settings has larger text and less movement. Both follow your iPhone's own settings until you change them."),
+    ("The words are too small, or there is too much movement.", "Settings has larger text and less movement. Both follow your phone's own settings until you change them."),
     ("Can I play without sound?", "Yes. Open Settings, then Volume, and turn off Sound or Music."),
     ("Where are the postcards and the crab book?", "In the satchel. They turn up there once you have made your first thing."),
-    ("How do I move my home to a new iPhone?", "On the old phone, open Settings and turn on Save to iCloud. Then put the game away while you have signal. "
-     "On the new phone, sign in to the same Apple Account and open the game. Turn on Save to iCloud there too. It can take a few minutes for your home to arrive."),
+    ("How do I move my home to a new phone?", "From iPhone to iPhone: on the old phone, open Settings and turn on Save to iCloud. Then put the game away while you have signal. "
+     "On the new phone, sign in to the same Apple Account and open the game. Turn on Save to iCloud there too. It can take a few minutes for your home to arrive. "
+     "From Android to Android: turn on Save to Google backup in Settings, and check that backup is on in the phone's own settings. Set up the new phone from that backup, open the game and turn it on there too."),
     ("How do I start again?", "Settings, then Your homes, then Create a new home. The home you had stays in that list, in case you change your mind."),
-    ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on Save to iCloud in Settings first."),
+    ("What happens if I delete the game?", "The homes on that phone go with it. If you want to keep one, turn on Save to iCloud in Settings first, or Save to Google backup on Android."),
+    ("Who can play with friends?", "Anybody who is 16 or over. Open Friends in the satchel and touch Ask my phone. On an iPhone that needs iOS 26. Everybody can play everything else."),
     ("What does it cost?", "Nothing. There are no ads and nothing to buy."),
 ]
 
@@ -134,7 +136,7 @@ def privacy():
 
 def support():
     out = [canonical("support", HEAD.format(title="Help with Teacup Tide")), "<h1>Help with Teacup Tide</h1>",
-           f'<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a>. Tell us which iPhone you have and the version shown in Settings, under More, and we will write back.</p>']
+           f'<p>Write to <a href="mailto:{EMAIL}">{EMAIL}</a>. Tell us which phone you have and the version shown in Settings, under More, and we will write back.</p>']
     for asked, answer in SUPPORT:
         out += [f"<h2>{html.escape(asked, quote=False)}</h2>", f"<p>{words(answer)}</p>"]
     out += ['<footer><a href="/privacy">Privacy policy</a></footer>', "</main></body></html>\n"]
