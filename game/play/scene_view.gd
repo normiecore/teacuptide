@@ -79,6 +79,12 @@ static func by_id(id: String) -> Dictionary:
 	return {}
 
 
+## Whether a scene takes the place of the words somebody would say. Not before the whole of the new story is in.
+static func may_show(id: String) -> bool:
+	var is_open: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
+	return is_open and not by_id(id).is_empty()
+
+
 func is_on() -> bool:
 	return not now.is_empty()
 
@@ -88,11 +94,16 @@ func middle() -> Vector3:
 	return _to
 
 
+func can_begin(id: String) -> bool:
+	var s := by_id(id)
+	return not is_on() and not s.is_empty() and game.shore != null and game.ashore.part().place == s.place and not game.together.away.on()
+
+
 ## False if it can't be shown from where the player is. Then `done` has not been called.
 func begin(id: String, done := Callable()) -> bool:
-	var s := by_id(id)
-	if is_on() or s.is_empty() or game.shore == null or game.ashore.part().place != s.place or game.together.away.on():
+	if not can_begin(id):
 		return false
+	var s := by_id(id)
 	game.close.finish()
 	game.scenes.stop()
 	game.hud.hush()

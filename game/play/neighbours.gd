@@ -130,6 +130,12 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
+	if SceneView.may_show(chapter.get("view", "")) and game.scene_view.can_begin(chapter.view):
+		game.hud.close()
+		_told(id, chapter)  # First, so that whoever skips it or closes the game has heard it too.
+		talking_to = ""
+		game.scene_view.begin(chapter.view)
+		return
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
 			_told(id, chapter)

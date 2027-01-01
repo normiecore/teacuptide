@@ -2948,6 +2948,7 @@
     },
     {
      "id": "hand",
+     "view": "whose_hand",
      "after": [
       {
        "heard": "marram:short"
