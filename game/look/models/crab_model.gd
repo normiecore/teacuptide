@@ -34,6 +34,7 @@ const FEELINGS := {
 	"delighted": [0.86, -0.42, 0.05, 0.26, 0.12, 0.22, 0.44, 1.20, 0.5],
 	"wincing": [0.02, -0.34, -0.20, -0.16, -0.24, -0.10, 0.0, 0.86, -0.3],
 	"blissful": [0.16, -0.50, 0.12, 0.06, 0.12, 0.24, 0.06, 1.10, 0.2],
+	"sad": [0.62, -0.95, 0.14, 0.05, -0.26, -0.13, 0.0, 1.05, -0.7],
 	"startled": [1.16, -1.30, 0.0, 0.36, 0.10, 0.02, 0.34, 0.86, 1.0],
 }
 
@@ -69,6 +70,8 @@ var stare := 0.0  ## 1 turns the whole eye, so it can look anywhere, even behind
 var rise := 0.0  ## Lifts the body, as when it has made up its mind.
 var tap_claw := 0.0  ## Raises one claw and brings it down.
 var tap_side := 0
+var heel := 0.0  ## Leans its body over to one side, and the home with it, in radians.
+var waving := 0.0  ## Swings the raised claw from side to side.
 var offer := 0.0  ## Lays the big claw flat beside the shore, as a step.
 var offer_at := Vector3.ZERO
 var lift := 0.0  ## Raises that claw level above the garden, as far as the arm reaches.
@@ -665,7 +668,7 @@ func _pose_body(ease_to: Callable) -> void:
 	var breath := sin(_time * (0.6 if drowsy else 0.9)) * 0.06
 	_body.position = _body.position.lerp(Vector3(sin(_clock * TAU * 2.0) * 0.07 * _speed,
 			breath + 0.035 * _lift - 0.7 * _tuck - 1.6 * _sit + 0.55 * rise, 0), ease_to.call(4.0))
-	_body.rotation = _body.rotation.lerp(Vector3(-_pitch * 0.004 + 0.006 * sin(_time * 0.7), _lean, _roll * 0.005 - _turning * 0.08), ease_to.call(3.0))
+	_body.rotation = _body.rotation.lerp(Vector3(-_pitch * 0.004 + 0.006 * sin(_time * 0.7), _lean, _roll * 0.005 - _turning * 0.08 + heel), ease_to.call(3.0))
 	# The home doesn't feel anything the head does by itself.
 	var nod := _beat_hard * 0.05 * sin(minf(_beat * 7.0, PI))
 	var deep := asleep * sin(_time * 0.85)
@@ -852,6 +855,8 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	if tapping > 0.0:
 		wrist += Vector3(0, 5.6, -1.4) * tapping
 		tip += Vector3(0, 10.2, -3.4) * tapping + body.basis * Vector3(s * 0.35, 0, 0.1) * tapping
+		if waving > 0.0:
+			tip += body.basis * Vector3(sin(_time * 2.6) * 1.9 * waving * tapping, 0, 0)
 	if i == 0 and offer > 0.0:
 		wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 		tip = tip.lerp(offer_at, offer)

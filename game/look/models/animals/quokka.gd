@@ -96,6 +96,15 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.watch("head", 0.5 * k)
 			for ear: String in ["ear_l", "ear_r"]:
 				a.tilt(ear, Vector3(0, 0, 0.18 * k * sin(t * 9.0)))
+		"offers", "takes":  # One paw held out to somebody beside it, or theirs taken in it. The other stays where it is.
+			a.breathe()
+			var k := smoothstep(0.0, 0.7, t)
+			var side := 1.0 if what == "offers" else -1.0
+			var arm := "arm_r" if what == "offers" else "arm_l"
+			a.tilt("body", Vector3(-0.10 * k, 0, 0))
+			a.tilt(arm, Vector3((-0.95 if what == "offers" else -0.45) * k, 1.0 * side * k, 0))  # So that a small one's paw and a grown one's meet.
+			a.swell(arm, Vector3.ONE.lerp(Vector3(1.1, 1.45, 1.45), k))
+			a.watch("head", 0.5)
 		"sleep":
 			a.shut = true
 			a.breathe("body", 0.03, 0.22)

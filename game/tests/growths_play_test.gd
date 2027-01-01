@@ -49,6 +49,7 @@ func crust() -> void:
 	await picture("crust_loose")
 	ray_at("terrace_2")
 	await until(func() -> bool: return sim.state.home.terraces.size() == 3, "one touch takes both off", 60.0)
+	await scene_is_shown(LedgePlay.CRUST_SCENE, "the old crust")
 	await until(func() -> bool: return main.home.ground._comes.is_empty(), "and the ground comes up")
 	await wait(3.0)
 	var joined: Dictionary = main.home._batch._groups.terrace_2
@@ -82,8 +83,19 @@ func buds(n: int) -> void:
 	await until(func() -> bool: return main.growth._sinks < 0.0, "and is done", 30.0)
 
 
+## A scene that shows the growth, once what it changes is saved. Skipped, it leaves everything as it is when it has been.
+func scene_is_shown(id: String, what: String) -> void:
+	await until(func() -> bool: return main.scene_view.is_on(), "%s: a scene shows it" % what, 10.0)
+	check(main.scene_view.now.get("id") == id, "and the right one: %s" % main.scene_view.now.get("id"))
+	await wait(2.0)
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "and it can be skipped", 10.0)
+
+
 func first_side() -> void:
-	await buds(1)
+	over(1)
+	await until(func() -> bool: return Ledge.is_budding(sim.state), "growth 1: shell buds", 90.0)
+	check(main.crab.sit < 0.1, "the crab stays up, because the scene has it lie low")
 	var id: String = Grown.FIRST
 	main.walker.enter(Vector2i(2, -8), main.home.tile_middle, main.open_at_home)
 	await wait(0.5)
@@ -91,6 +103,9 @@ func first_side() -> void:
 	check(main.arrange._away.get("kind") == "here", "a side can be chosen")
 	main.arrange._bring_out()
 	check(Ledge.at(sim.state) == id, "it begins to grow: %s" % [sim.state.ledge])
+	await scene_is_shown(LedgePlay.LEDGE_SCENE, "the first side")
+	await wait(0.3)
+	check(main.home.ground._ledge.extent == 1.0, "and it is all there after it")
 	main.growth.show_side(0.5)
 	await wait(0.3)
 	check(absf(main.home.ground._ledge.extent - 0.5) < 0.01, "a scene can show it half way")
