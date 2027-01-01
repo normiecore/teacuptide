@@ -48,7 +48,7 @@ const PATIENCE := 4.0  ## Seconds it waits for a way past somebody.
 const POINTED := ["button", "musicbox", "teacup"]  ## Nobody can sit on these shells.
 const OLDER := {"little": 0, "grown": 1, "grand": 2}
 const HIGH_SEATS := ["fence", "table", "pot", "flat_stone", "path"]  ## Where one goes when there is no ground left to stand on.
-const CORNER := 2  ## With a crab nook in the garden, how many tiles off they stay by themselves.
+const CORNER := Crabs.ROUND  ## How many tiles off their corner they stay by themselves.
 const TOYS := 3  ## And how far off a thing may stand that they go to from there.
 const CARRIED := {"can": 1.0, "driftwood": 1.0, "driftwoods": 1.0, "stone": 1.0, "stones": 1.0, "shells": 0.55, "clay": 0.5, "glass": 0.6, "copper": 0.5, "reeds": 0.42,
 	"wax": 0.5, "sandstone": 0.5, "bark": 0.5}  ## What one can have in its claws while it walks, and how large it is drawn. See play/crab_helping.gd.
@@ -133,7 +133,8 @@ var _find: Callable  ## (from, ends, avoid) to a path.
 var _shade := MultiMeshInstance3D.new()
 var _now := {"ahead": {}, "taken": {}}  ## What is going on around them this frame, see step(). A friend's phone can say where one goes before the first.
 var _tops := {"tin_bath": Vector3(0, 0.13, 0), "big_teapot": Vector3(0, 0.53, 0), "bath_house": Vector3(-0.74, 0.26, -0.28)}  ## In the water, up to its eyes.
-var _corner := NOWHERE  ## The tile of the crab nook, see _find_corner().
+var _corner := NOWHERE  ## The middle of their corner, see _find_corner().
+var _far := false  ## While one thinks of going further than that for once, see _goes_out().
 var _corner_in := 0.0
 var _stones_in := 0.0
 var _climb_in := 0.0  ## Seconds until the next may stop for a look round on its way over somebody.
@@ -1009,16 +1010,28 @@ func _way_beside(p: Pal, tile: Vector2i) -> Vector2i:
 	return shut if shut != Vector2i.MAX else free_near(tile, p, 1)
 
 
-## Where their nook stands in the garden, or NOWHERE. With one they keep to that corner by themselves, so that nobody has to
-## garden round them, and what stands near it is what they play with. They still come when they are called, when somebody
-## sits down, and to a bigger shell.
+## Where their nook stands in the garden, or without one a spot they have found for themselves (Crabs.corner). They keep to
+## that corner, so that nobody has to garden round them, and what stands near it is what they play with. They still come when
+## they are called, when somebody sits down, and to a bigger shell. NOWHERE in a house, on a beach, and on a visit.
 func _find_corner() -> Vector2i:
 	if home == null or follows:
 		return NOWHERE
 	for item: Dictionary in _rules.sim.state.home.items:
 		if item.id == Crabs.NOOK and home.things.has(int(item.uid)) and not House.is_up(Sim.tile_of(item)):
 			return Sim.tile_of(item)
-	return NOWHERE
+	if Rooms.is_inside(_rules.sim) or pals.any(func(p: Pal) -> bool: return p.c.has("by")):  # With friends over, they are where the friends are.
+		return NOWHERE
+	return _rules.corner()
+
+
+## One at a time leaves the corner now and then, for a bath, the big teapot, or what its kind likes best. It comes back after.
+func _goes_out(p: Pal) -> bool:
+	if pals.any(func(o: Pal) -> bool: return o != p and not in_corner(o.tile, TOYS)):
+		return false
+	_far = true
+	var goes := _bathes(p) or _waits_for_the_pot(p) or _do_habit(p)
+	_far = false
+	return goes
 
 
 ## Whether a tile belongs to the corner, or `far` tiles round it. Every tile does without one.
@@ -1084,7 +1097,7 @@ func _think(p: Pal) -> void:
 			come(p, {"for": 10.0, "pose": "nap"})
 			return
 		if in_corner(p.tile, TOYS):
-			if randf() < 0.4 and _plays(p) or randf() < 0.5 and _do_habit(p):
+			if randf() < 0.07 and _goes_out(p) or randf() < 0.4 and _plays(p) or randf() < 0.5 and _do_habit(p):
 				return
 			go(p, _somewhere(p), {"for": randf_range(2.0, 6.0)})
 			return
@@ -1172,8 +1185,9 @@ func _do_habit(p: Pal) -> bool:
 
 
 ## A free tile beside one of the things with these tags or ids: [tile, where the thing is, its uid], or nothing.
-## Each time it is the next one along, so in the end it goes round them all.
-func _beside(p: Pal, of: Array, plants := false, alone := false) -> Array:
+## Each time it is the next one along, so in the end it goes round them all. From their corner only what stands there counts,
+## unless it goes `far`.
+func _beside(p: Pal, of: Array, plants := false, alone := false, far := _far) -> Array:
 	if home == null:
 		return []
 	var sim := _rules.sim
@@ -1186,7 +1200,7 @@ func _beside(p: Pal, of: Array, plants := false, alone := false) -> Array:
 	if alone:  # Only one crab fits on top, and nothing else may be growing there.
 		found = found.filter(func(t: Dictionary) -> bool:
 			return sim.plant_at(Sim.tile_of(t)).is_empty() and not pals.any(func(o: Pal) -> bool: return o != p and int(o.perch.get("uid", -1)) == int(t.uid)))
-	if in_corner(p.tile, TOYS):  # From anywhere else, everything will do: it hasn't found a way back.
+	if in_corner(p.tile, TOYS) and not far:  # From anywhere else, everything will do: it hasn't found a way back.
 		found = found.filter(func(t: Dictionary) -> bool: return in_corner(Sim.tile_of(t), TOYS))
 	for i in found.size():
 		p.turn += 1

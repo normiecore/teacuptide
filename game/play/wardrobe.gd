@@ -834,7 +834,7 @@ func give_from_tray(who: String, uid: int) -> void:
 ## Everybody who lives at home or is about now and could have something on, as _known() gives them.
 func everybody() -> Array:
 	var keys := []
-	for c: Dictionary in game.crabs.rules.mine():
+	for c: Dictionary in game.crabs.rules.at_home():
 		keys.append(CrabPlay.key(c))
 	for c: Dictionary in Kin.mine(game.sim):
 		if Kin.key(c) not in keys:

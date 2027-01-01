@@ -849,10 +849,10 @@ func tap_clear(who: String, at: Callable, but := "", uid := 0, over_animals := f
 		var group: SmallCrabs = away(who).pals if away(who).on() else main.crabs.at_home
 		var clear: bool = uid == 0 or int(thing.get("uid", -1)) == uid and not group.pals.any(func(c: SmallCrabs.Pal) -> bool: return main.screen_gap(c.middle(), p) < 32.0) \
 				and main.screen_gap(main.person.global_position + Vector3(0, 0.9, 0), p) >= minf(24.0, main.hands.gap_to_thing) \
-				and not (away(who).on() and away(who).locals.has(p)) and (away(who).on() or not is_instance_valid(main.wildlife.at_home) or main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0) == null)
+				and (away(who).on() or not is_instance_valid(main.wildlife.at_home) or main.wildlife.at_home.nearest(main.screen_gap.bind(p), 40.0) == null)
 		if clear and Rect2(20, 120, 350, 590).has_point(p) and (person == "" or person == but) and not main.hud.satchel_has(p) and not main.together.button_has(p) and not main.nipper.touched_by(p, thing) \
 				and (over_animals or not main.here_home().animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.here_home().animal_middle(id), p) < 36.0)) \
-				and (away(who).on() or not resident_at(main, p)):
+				and not (away(who).locals.has(p) if away(who).on() else resident_at(main, p)):
 			found = true
 			break
 		main.view.turn += 0.45

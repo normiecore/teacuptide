@@ -358,7 +358,7 @@ func ashore(sim: Sim, at: String, now: float, r: RandomNumberGenerator, night: b
 			Patches.take(sim, at, id, now)
 	sim.crabs.waiting_at(at, now, "night" if night else "day")
 	if r.randf() < 0.85 and not sim.crabs.meet(at, now).is_empty():
-		sim.crabs.bring_home(at, now)
+		sim.crabs.bring_home(at, now, sim.crabs.at_home()[r.randi() % sim.crabs.at_home().size()] if sim.crabs.is_full() else {})
 	sim.crabs.take_shell(at)
 	if Shore.SECRETS.has(at) and r.randf() < 0.45:
 		sim.find_secret(Shore.SECRETS[at], now)
