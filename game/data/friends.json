@@ -436,11 +436,22 @@
   "not_thirsty": "{plant}. It has all the water it wants for now.",
   "no_friends": "Your friends will be here. Add one, and you can visit each other whenever you like.",
   "my_code": "Your friend code: {code}. Whoever types it can knock.",
-  "server_new": "Visits have moved to a new server of ours, so that friends with Android phones can join in later. Your friends stay as they are.\n\nOnce you touch Okay, the copy of your home, your notes to friends and what you do on a visit go through it. Before, that was Apple's iCloud and Game Center. We could read what goes through our server, except radio lines, pictures and cards, which are locked, and we use it only for visits. It's all under Privacy in Settings.\n\nUntil you touch Okay, visits and gifts wait. Each friend has to update the game and touch Okay too.\n\nIf you're a child, please show this to a grown-up.",
-  "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept in Apple's iCloud, and the only thing in it you've typed is what you're called. You can stop whenever you like. If you're a child, ask a grown-up first.",
+  "age_ask": "Visits, gifts and writing with friends are for players who are 16 or over.\n\nThe game asks your phone, which has your age group from your Apple Account. It never gets your birthday, and your age isn't sent to us or to your friends. If you're 16 or over, the game keeps that on this phone, and nothing else about your age.",
+  "age_had": "Visits, gifts and writing with friends are now for players who are 16 or over.\n\nThe game asks your phone, which has your age group from your Apple Account. It never gets your birthday, and your age isn't sent to us or to your friends. If you're 16 or over, the game keeps that on this phone, and nothing else about your age.\n\nUntil your phone has answered, all of that waits and your friends stay as they are. If it says you're under 16, visits stop, and our server deletes what it kept for you.",
+  "age_asking": "Asking your phone.",
+  "age_no": "Your phone says you're under 16, so you can't play with friends yet. Everything else in the game is open to you.\n\nIf that's wrong, correct the age on your Apple Account, then ask again.",
+  "age_stopped": "Your phone says you're under 16, and playing with friends is for players who are 16 or over. So visits have stopped, and our server deletes what it kept for you. Your home is as it was.\n\nIf that's wrong, correct the age on your Apple Account, then ask again.",
+  "age_unclear": "The age group your phone gave doesn't say whether you're 16 or over, so friends stay closed.",
+  "age_unshared": "Your phone didn't share your age group, so friends stay closed.\n\nTo share it, open the iPhone's Settings, touch your name at the top, then Personal Information, then Age Range for Apps, then Share with Apps. Then ask again. For a child's or teenager's account, a parent may have to do it, in Settings under Family.",
+  "age_old": "This iPhone can't tell the game your age group, so friends stay closed. That needs iOS 26 or later. To see if your iPhone can have it, open Settings, General, Software Update.",
+  "age_none": "Your phone didn't answer. Check that it's online and signed in to your Apple Account, then ask again.",
+  "age_store": "Google only tells your age group to games that came from Google Play, and this copy of {game} didn't. Removing it to install the other deletes the homes on this phone.",
+  "age_verify": "Google has to check your age first. Open Google Play, follow what it asks there, then ask again.",
+  "server_new": "Visits have moved to a new server of ours, so that friends with Android phones can join in later. Your friends stay as they are.\n\nOnce you touch Okay, the copy of your home, your notes to friends and what you do on a visit go through it. Before, that was Apple's iCloud and Game Center. We could read what goes through our server, except radio lines, pictures and cards, which are locked, and we use it only for visits. It's all under Privacy in Settings.\n\nUntil you touch Okay, visits and gifts wait. Each friend has to update the game and touch Okay too.",
+  "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept in Apple's iCloud, and the only thing in it you've typed is what you're called. You can stop whenever you like.",
   "bells_ask": "Would you like your phone to tell you when a friend says yes, comes over, leaves a gift, writes in your guest book, calls you on the radio, or leaves you a line or a card?{ours}\n\nYou can change it under Friends, then More.",
-  "bells_ours": "For notifications our server keeps a code for this phone, which ones you want and the words to show, with your friends' names. We could read those, and use them only for this. If you're a child, ask a grown-up first.",
-  "bells_move": "Notifications about friends now come from our own server instead of Apple's iCloud, so that friends on Android can reach you later too. None come until you touch Okay.\n\nIf you do, our server keeps a code for this phone, which notifications you want and the words to show, with your friends' names. We could read those, and use them only for this.\n\nIf you touch Not now, they are turned off. You can turn them on again under Friends, then More.\n\nIf you're a child, please show this to a grown-up.",
+  "bells_ours": "For notifications our server keeps a code for this phone, which ones you want and the words to show, with your friends' names. We could read those, and use them only for this.",
+  "bells_move": "Notifications about friends now come from our own server instead of Apple's iCloud, so that friends on Android can reach you later too. None come until you touch Okay.\n\nIf you do, our server keeps a code for this phone, which notifications you want and the words to show, with your friends' names. We could read those, and use them only for this.\n\nIf you touch Not now, they are turned off. You can turn them on again under Friends, then More.",
   "bells_again": "A fault in the game may have switched off your notifications about friends. It's mended now.{ours}\n\nWould you like them on again? You can change this later under Friends, then More.",
   "bells_visit": "A friend comes over",
   "bells_gift": "A gift arrives",
@@ -729,7 +740,7 @@
   "emotes": "Emotes",
   "keyboard": "Keyboard",
   "ask": "Write to each other",
-  "about": "Write to each other while you're together? Friends here who turn this on too can read what you write, and you read what they do. It's forgotten when the visit ends. If you're a child, ask a grown-up first.",
+  "about": "Write to each other while you're together? Friends here who turn this on too can read what you write, and you read what they do. It's forgotten when the visit ends.",
   "turn_on": "Turn it on",
   "turn_off": "Turn writing off",
   "is_off": "Writing is off. Phrases still work.",
@@ -749,7 +760,7 @@
  },
  "radio": {
   "name": "Radio",
-  "about": "Write to friends from your own home? If you're both playing, you can call them. If not, you can leave them a line for later. You can also give each other pictures and cards.\n\nOnly friends who turn this on too can read you or get what you give, and their game is told that yours is on. What you leave waits in iCloud for 14 days at most, locked so that only they can open it.\n\nIf you're a child, ask a grown-up first.",
+  "about": "Write to friends from your own home? If you're both playing, you can call them. If not, you can leave them a line for later. You can also give each other pictures and cards.\n\nOnly friends who turn this on too can read you or get what you give, and their game is told that yours is on. What you leave waits in iCloud for 14 days at most, locked so that only they can open it.",
   "turn_on": "Turn it on",
   "turn_off": "Turn off",
   "ask_off": "Turn the radio off? Friends can't call you, leave you lines or give you cards until you turn it on again.",
@@ -819,18 +830,25 @@
    "no_meeting": "Our server isn't answering, so friends who are playing now can't meet you yet. It will go on trying.",
    "unheard": "Your home is open, but our server isn't answering, so nobody can find it yet. It will go on trying.",
    "no_cloud": "The game can't reach our server. Check that this phone is online. Everything else works as usual.",
-   "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept on our server, and the only thing in it you've typed is what you're called. We could open it there, and use it only for visits. You can stop whenever you like. If you're a child, ask a grown-up first.",
+   "visits_ask": "Friends can visit a copy of your home while you're out.\n\nWhoever you send an invitation can come straight in. You also get a friend code. Anyone who has it can knock, and sees a made-up name. The people you let in see what you're called, your home, your small crabs and when you last played. They can leave a present, and nothing they do can harm anything. When you're both playing, you see each other.\n\nThe copy is kept on our server, and the only thing in it you've typed is what you're called. We could open it there, and use it only for visits. You can stop whenever you like.",
    "copy_none": "{name}'s home isn't open to visitors just now. {name} may still have to update the game, or touch Okay about our new server.",
    "invite_over": "This invitation doesn't work. It may be too old, or your friend's game may be. Ask them to update the game and send a new one.",
    "code_nobody": "No home has that code just now. Check it with your friend, and ask them to update the game and open Friends."
   },
   "radio": {
-   "about": "Write to friends from your own home? If you're both playing, you can call them. If not, you can leave them a line for later. You can also give each other pictures and cards.\n\nOnly friends who turn this on too can read you or get what you give, and their game is told that yours is on. What you leave waits on our server, locked so that only they can open it, and they have 14 days to.\n\nIf you're a child, ask a grown-up first."
+   "about": "Write to friends from your own home? If you're both playing, you can call them. If not, you can leave them a line for later. You can also give each other pictures and cards.\n\nOnly friends who turn this on too can read you or get what you give, and their game is told that yours is on. What you leave waits on our server, locked so that only they can open it, and they have 14 days to."
   }
  },
  "android": {
   "words": {
    "signing_in": "Connecting to our server.",
+   "age_ask": "Visits, gifts and writing with friends are for players who are 16 or over.\n\nThe game asks your phone, which has your age group from your Google Account. It never gets your birthday, and your age isn't sent to us or to your friends. If you're 16 or over, the game keeps that on this phone, and nothing else about your age.",
+   "age_had": "Visits, gifts and writing with friends are now for players who are 16 or over.\n\nThe game asks your phone, which has your age group from your Google Account. It never gets your birthday, and your age isn't sent to us or to your friends. If you're 16 or over, the game keeps that on this phone, and nothing else about your age.\n\nUntil your phone has answered, all of that waits and your friends stay as they are. If it says you're under 16, visits stop, and our server deletes what it kept for you.",
+   "age_no": "Your phone says you're under 16, so you can't play with friends yet. Everything else in the game is open to you.\n\nIf that's wrong, correct the age on your Google Account, then ask again.",
+   "age_stopped": "Your phone says you're under 16, and playing with friends is for players who are 16 or over. So visits have stopped, and our server deletes what it kept for you. Your home is as it was.\n\nIf that's wrong, correct the age on your Google Account, then ask again.",
+   "age_unshared": "Your phone didn't share your age group, so friends stay closed.\n\nTo share it, open Google Play, touch your picture at the top right, then Settings, then Age sharing and family, then Age range sharing. Then ask again. For a child's account, a parent can do it in Family Link.",
+   "age_old": "This phone can't tell the game your age group, so friends stay closed. Update Google Play, then open Friends again.",
+   "age_none": "Your phone didn't answer. Check that it's online and signed in to your Google Account, then ask again.",
    "no_apple": "The game can't reach our server. Check that this phone is online. Everything else works as usual."
   },
   "radio": {

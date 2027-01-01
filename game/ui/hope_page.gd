@@ -734,7 +734,7 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		name.names = [{"id": card, "from": 0, "to": step.text.length()}]
 	both.add_child(name)
 	var good: String = step.get("for", "") if not step.done else ""
-	if step.get("optional", false) and not step.done:
+	if step.get("optional", false) and not step.get("one_of", false) and not step.done:
 		good = "%s. %s" % [game.words.quest.if_you_like, good] if good != "" else game.words.quest.if_you_like
 	if good != "":
 		both.add_child(_words(good, 16, Cloth.SOFT, false))

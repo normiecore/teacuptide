@@ -12,11 +12,17 @@ page is not about it.
 
 ## Next build
 
+Please try
+- The camera: switch Auto off, try the slider, and take a few pictures. Is it clear what each button does?
+
 New
 - You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
+- The camera has real lengths, aperture and shutter speed on one slider. Touch an animal in the frame to read about it.
+- Somebody on Long Sand knows about lenses.
 - The big shell can take the colours of flowers you've picked. It's under Build, Paint shell.
 
 Changed
+- Friends are for players who are 16 or over now. Open Friends and touch Ask my phone: it has your age group from your Apple Account, and the game never gets your birthday. An iPhone needs iOS 26 for that. Your friends stay as they are until then. Everybody can still play everything else.
 - You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
 - The game looks softer and less shiny, with gentler light and deeper shadows.
 - On a beach, touching your big crab is a pat now. Go home is a button beside it.

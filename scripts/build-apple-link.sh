@@ -13,7 +13,9 @@ compile() {  # folder, sdk, target
   xcrun --sdk "$2" clang "${flags[@]}" -c "$from/binding.c" -o "$work/$1/binding.o"
   xcrun --sdk "$2" clang "${flags[@]}" -fobjc-arc -fmodules -c "$from/apple.m" -o "$work/$1/apple.o"
   xcrun --sdk "$2" clang "${flags[@]}" -fobjc-arc -fmodules -c "$from/lock.m" -o "$work/$1/lock.o"
-  xcrun libtool -static -o "$work/$1/libapple_link.a" "$work/$1/binding.o" "$work/$1/apple.o" "$work/$1/lock.o"
+  xcrun --sdk "$2" swiftc -emit-object -parse-as-library -whole-module-optimization -O -swift-version 5 -module-name TeacupAge \
+    -sdk "$(xcrun --sdk "$2" --show-sdk-path)" -target "$3" "$from/age.swift" -o "$work/$1/age.o"
+  xcrun libtool -static -o "$work/$1/libapple_link.a" "$work/$1/binding.o" "$work/$1/apple.o" "$work/$1/lock.o" "$work/$1/age.o"
 }
 xcrun clang -fobjc-arc -fmodules -Wall -framework Foundation -framework Security -o "$work/lock_test" "$from/lock.m" "$from/lock_test.m"
 "$work/lock_test"
