@@ -40,8 +40,8 @@ def bowl():
     rows = """
         ..............qqqpp
         ..........rqqqqqqppppp
-        ........rrrqqqq...ppkk..ooo
-        ......rrrr..........kkk.oooo
+        ........rrrqqqqqq.ppkk..ooo
+        ......rrrr.....qq...kkk.oooo
         .....rrrr.......iii..kkk.ooooo
         ....rrr.........iiii..kk..ooooo
         ...rrr............iii.kkk.oooooo
@@ -53,8 +53,8 @@ def bowl():
         sss....bbbbbbbbbbbbbbb.....llllll
         sss....bbbbbbbbbbbbbbbb.gg....llll
         sss....bbbbbbbbbbbbbbbb.gg....llll
-        ss.....bbbbbbbbbbbbbbbb..gg...llll
-        ss.....bbbbbbbbbbbbbbbb..ggg..llll
+        ss.....bbbbbbbbbbbbbbbb..gg.llllll
+        ss.....bbbbbbbbbbbbbbbb..gggllllll
         .tt.....cccccccccccddddddggg..llll
         .ttt....cccccccccccddddddggg..mmm
         ..tt.....ccccccccccddddddggg..mmm
