@@ -1,0 +1,26 @@
+{
+  "part": {
+    "question": "Will Nell say who the girl was?",
+    "place": "washing_cove",
+    "who": "folk:nell",
+    "room": "told:boathouse",
+    "seen": "boathouse",
+    "people": ["bartle", "nell"],
+    "ends": [{"seen": "told:cup"}],
+    "steps": [
+      {"text": "The lamps don't match the water", "did": "There's a boathouse behind the old landing", "done": [{"seen": ["boathouse", "told:boathouse"], "n": 1}], "at": "river_mouth"},
+      {"text": "Look round the boathouse", "did": "The crab's first crossing began here", "after": [{"seen": "boathouse"}], "done": [{"seen": "told:boathouse"}], "idea": "boathouse_in", "at": "river_mouth"},
+      {"text": "Help Bartle get across to the cove", "did": "Bartle has come across to the cove", "done": [{"told": "r_bartle"}], "at": "river_mouth"},
+      {"text": "Nell has put a picture out by the washing line", "did": "The red door is open", "after": [{"seen": "told:boathouse"}, {"told": "r_bartle"}], "done": [{"seen": "cupboard_open"}], "idea": "washing", "at": "washing_cove"},
+      {"text": "Look in the cupboard", "did": "Nell's teacup was in the cupboard", "after": [{"seen": "cupboard_open"}], "done": [{"seen": "cup_found"}], "idea": "cupboard", "at": "washing_cove"},
+      {"text": "Take the cup out to Nell", "did": "Nell has her cup, and the crab's claw still fits", "after": [{"seen": "cup_found"}], "done": [{"seen": "told:cup"}], "idea": "jetty", "at": "washing_cove"}
+    ]
+  },
+  "waits": {
+    "m_case": {"after": [{"story": 5}, {"talks": "bartle", "n": 3}, {"choice": "c_lamp"}]},
+    "m_wave": {"after": [{"story": 5}, {"talks": "nell", "n": 3}, {"met": "bartle"}]},
+    "m_name": {"after": [{"told": "m_case"}, {"told": "m_wave"}]},
+    "r_bartle": {"after": [{"told": "m_name"}, {"choice": "c_lamp"}]},
+    "m_line": {"after": [{"story": 5}, {"seen": ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]}, {"told": "r_bartle"}, {"not": [{"seen": "cupboard_open"}]}]}
+  }
+}

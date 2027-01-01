@@ -1,0 +1,19 @@
+{
+  "part": {
+    "question": "Who is singing in the pipe?",
+    "place": "sounding_caves",
+    "room": "told:below",
+    "seen": "below",
+    "people": ["walter", "pearl"],
+    "ends": [{"seen": "told:below"}, {"heard": "walter:voice"}],
+    "steps": [
+      {"text": "Ask Walter what he can hear", "did": "Walter hears somebody singing", "done": [{"heard": "walter:bath"}], "at": "green_pool"},
+      {"text": "Find whoever is singing in the caves", "did": "Pearl is singing in the caves", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
+      {"text": "Carry word between Walter and Pearl", "did": "Walter has heard the voice in the caves", "after": [{"heard": "pearl:met"}], "done": [{"heard": "walter:voice"}], "at": "sounding_caves"},
+      {"text": "The cave is humming to something", "did": "There's a room under the caves", "done": [{"seen": ["below", "told:below"], "n": 1}], "at": "sounding_caves"},
+      {"text": "Look round the room under the caves", "did": "The crab lived in a bell here", "after": [{"seen": "below"}], "done": [{"seen": "told:below"}], "idea": "below_in", "at": "sounding_caves"}
+    ]
+  },
+  "waits": {
+  }
+}
