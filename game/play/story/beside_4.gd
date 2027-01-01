@@ -41,6 +41,7 @@ func step(dt: float) -> void:
 		return
 	_look_in = 0.5
 	_plants_a_tree()
+	_brings_dot()
 	var wanted := Cast.where(game.sim, "doris") + str(Cast.wants(game.sim, "agnes"))
 	if wanted != _wanted:  # Somebody is to be somewhere else now.
 		_wanted = wanted
@@ -58,6 +59,28 @@ func _plants_a_tree() -> void:
 	var trees: Array = Favours.all().f_tree.want[0].grown
 	if Rooms.plants(sim).any(func(p: Dictionary) -> bool: return p.id in trees):
 		sim.mark_seen(TREE)
+
+
+## Dot has come along with her envelope, and stands beside Sid wherever the player finds him.
+func _brings_dot() -> void:
+	var shore: Shore = game.ashore.part() if game.shore else null
+	if shore == null or game.shore.people.has("postie") or not Deeds.met(game.sim, [{"job": "dot_sid"}, {"not": [{"job": "sid_letter"}]}]):
+		return
+	var sid: Node3D = game.story_play.node_of("sid")
+	if sid == null or not sid.is_visible_in_tree():
+		return
+	var at: Vector3 = shore.to_local(sid.global_position)
+	var by := Vector2i(roundi(at.x + 7.5), roundi(at.z + 7.5))
+	for off: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(-2, 0), Vector2i(2, 0), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(0, 2)]:
+		if not shore.landing().can_walk(by + off) or game.walker.tile == by + off:
+			continue
+		var dot: PersonModel = FolkModels.today(FolkModels.make(game.look, "postie"), "postie", game.sim)
+		game.shore.add_child(dot)
+		game.shore.people.postie = dot
+		game.shore.stands.postie = by + off - game.shore._origin
+		dot.position = game.shore.at(by + off)
+		dot.rotation.y = atan2(at.x - dot.position.x, at.z - dot.position.z)
+		return
 
 
 ## She has gone the rest of the way by herself, and from here there are two large shapes, side by side.

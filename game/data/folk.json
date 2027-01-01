@@ -651,8 +651,8 @@
   "postie": [
    {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "I go home on the ferry. It's on my timetable. It isn't on the ferry's."},
    {"after": [{"inkling": "damp"}], "where": ["beach", "cove"], "say": "I can't tell who this one's from. It says, 'Sorry about the damp.' I've had to peg it to my strap."},
-   {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}, {"not": [{"heard": "sid:brother"}]}], "say": "I've had a letter for Sid nine years. 'Sid, wherever'. He won't say who he is, so I can't hand it over."},
-   {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}, {"not": [{"story": 4}]}, {"not": [{"heard": "sid:brother"}]}], "say": "I've had a letter for Sid nine years. 'Sid, wherever'. He won't say who he is, so I can't hand it over."},
+   {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}, {"not": [{"story": 4}]}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
    {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "No letters. I just came. It feels very odd without the bag."},
    {"where": "home", "after": [{"not": [{"told": "m_dot_last"}]}], "say": "My feet don't know what to do. They think we're between doors."},
    {"where": "home", "say": "I've walked past this table for weeks in my head."},

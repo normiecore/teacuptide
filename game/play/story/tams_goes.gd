@@ -6,6 +6,8 @@ extends RefCounted
 const Things := preload("res://look/models/story/things_beside_5.gd")
 const WHO := "tam"
 const IN_HAND := Transform3D(Basis.IDENTITY, Vector3(0.10, 0.46, 0.34))
+const CLOSE := {"high": 2.3, "low": 0.5, "pitch": 0.42}
+const ON_TOP := Vector3(0.02, 0.32, -0.06)  ## Of the towel she has on already.
 const FAR := 9  ## Steps round the beach.
 const PLACES := ["Hetty's", "Maud's", "Up the hill with Edie"]
 const LOOKS := ["tam: That rock used to be over there. I'm not even going to ask.", "tam: That wasn't there either. Or I was facing the other way."]
@@ -17,6 +19,9 @@ var _arms := Armful.new()
 var _carries := false
 var _dough: Node3D
 var _out := -1.0
+var _knot: Node3D  ## On her head.
+var _close := false
+var _at := Vector3.ZERO  ## What the close view is of.
 
 
 func _init(main: Node, of: StoryPart) -> void:
@@ -31,6 +36,10 @@ func step(dt: float) -> void:
 		return
 	for who: String in _with:
 		_with[who].step(dt)
+	if is_instance_valid(_knot) and _knot.get_parent() is PersonModel:
+		_wears(_knot.get_parent())
+	if _close:
+		_stays_in_view()
 	if _carries:
 		_arms.step(dt, game, game.person.action != "", IN_HAND, 1.0, Vector2(0.4, 0.0))
 	if _out >= 0.0 and is_instance_valid(_dough):
@@ -71,7 +80,6 @@ func _goes(who: String, to: Vector2i) -> void:
 	while not there[0] and left > 0.0 and one.is_here():
 		await part._for(0.2)
 		left -= 0.2
-
 
 # --- Round the beach ----------------------------------------------------------------------------------------------------
 
@@ -163,6 +171,26 @@ func _put(draw: Callable, at: Vector3) -> Node3D:
 	return game.look.put(m, game.shore, at)
 
 
+## From where the player stands, with Tam across the work from them.
+func _looks(at: Vector3, how: Dictionary) -> void:
+	_close = true
+	_at = game.shore.to_global(at)
+	game.close.work_at(game.person, game.shore.to_global(at), game.person.global_position, how, func() -> bool: return _close)
+
+
+## Whoever stands right behind the work is taken for being in the way of it.
+func _stays_in_view() -> void:
+	var tam: Node3D = game.shore.people.get(WHO)
+	var eye: Vector3 = game.view.global_position
+	if tam and not tam.visible and tam.global_position.distance_to(eye) > _at.distance_to(eye):
+		tam.visible = true
+
+
+func _looks_up() -> void:
+	_close = false
+	game.close.stop_work()
+
+
 func _facing(who: String, at: Vector3) -> void:
 	var p: PersonModel = game.shore.people[who]
 	var to: Vector3 = at - p.position
@@ -172,32 +200,33 @@ func _facing(who: String, at: Vector3) -> void:
 ## The dough is on a board between the two of them. It rises, and then it goes.
 func bread() -> bool:
 	var shore: Shore = game.shore
-	_goes(WHO, Vector2i(5, 6))
-	if not await part._walk([Vector2i(5, 8), Vector2i(6, 7)], CoveStory.PLACE):
+	_goes(WHO, Vector2i(4, 6))
+	if not await part._walk([Vector2i(4, 4)], CoveStory.PLACE):
 		_let_go()
 		return false
-	await _goes(WHO, Vector2i(5, 6))
-	var spot := shore.at(Vector2i(5, 6)) + Vector3(0.10, 0, 0.75)
+	await _goes(WHO, Vector2i(4, 6))
+	var spot := shore.at(Vector2i(4, 5)) + Vector3(0, 0, 0.25)
 	spot.y = shore.floor_at(spot.x, spot.z)
-	var board := _put(Things.trestle, spot)
+	var board := _put(Things.trestle.bind(true), spot)
 	_dough = _put(Things.dough, spot + Vector3(0, Things.BOARD, 0))
 	_facing(WHO, spot)
-	game.person.look_at_point(shore.to_global(spot), 6.0)
 	var tam: PersonModel = shore.people[WHO]
+	_looks(spot + Vector3(0, 0.7, 0), CLOSE)
+	await part._for(0.6)
 	for i in 3:
 		tam.action = "pat"
-		game.person.action = "give" if not PersonModel.GESTURE_FOR.has("give") else ""
 		game.sound.effect("pad", 0.9, 0.8)
 		await part._for(1.3)
 		if game.shore != shore:
+			_looks_up()
 			return false
 		_dough.scale = Vector3.ONE * (1.25 + 0.28 * i)
 	tam.action = ""
-	game.person.action = ""
 	game.story_play.say_all(["tam: Is it meant to do that?"])
 	_out = 0.0
 	await part._for(3.4)
 	_out = -1.0
+	_looks_up()
 	if game.shore != shore:
 		return false
 	_let_go()
@@ -226,50 +255,97 @@ func _clear_later(all: Array) -> void:
 
 func pots() -> bool:
 	var shore: Shore = game.shore
-	_goes(WHO, Vector2i(10, 7))
-	if not await part._walk([Vector2i(9, 8), Vector2i(9, 7)], CoveStory.PLACE):
+	_goes(WHO, Vector2i(9, 6))
+	if not await part._walk([Vector2i(8, 8), Vector2i(9, 8)], CoveStory.PLACE):
 		_let_go()
 		return false
-	await _goes(WHO, Vector2i(10, 7))
-	var spot := shore.at(Vector2i(9, 7)) + Vector3(0.55, 0, 0.55)
+	await _goes(WHO, Vector2i(9, 6))
+	var spot := shore.at(Vector2i(9, 7)) + Vector3(0, 0, -0.15)
 	spot.y = shore.floor_at(spot.x, spot.z)
 	var pot := _put(Things.sulky_pot, spot)
 	_facing(WHO, spot)
-	game.person.look_at_point(shore.to_global(spot), 5.0)
 	var tam: PersonModel = shore.people[WHO]
+	_looks(spot + Vector3(0, 0.6, 0), CLOSE)
+	await part._for(0.8)
 	for i in 2:
-		pot.position = spot + Vector3(0, 0.30, 0)
-		game.person.action = "pat"
+		pot.create_tween().tween_property(pot, "position", spot + Vector3(0, 0.34, 0), 0.5).set_trans(Tween.TRANS_SINE)
+		await part._for(0.5)
 		tam.action = "water"
 		game.sound.effect("water", 1.0, 0.7)
 		await part._for(1.9)
 		if game.shore != shore:
+			_looks_up()
 			return false
-		pot.position = spot
-		game.person.action = ""
+		tam.action = ""
+		pot.create_tween().tween_property(pot, "position", spot, 0.35).set_trans(Tween.TRANS_SINE)
+		await part._for(0.4)
 		game.sound.effect("atplace_clay", 1.0, 0.7)
-		await part._for(0.5)
-	tam.action = ""
+		await part._for(0.4)
+	_looks_up()
 	_let_go()
 	_clear_later([pot])
 	return true
 
 
+## One each. Yours comes out square.
 func towels() -> bool:
 	var shore: Shore = game.shore
 	var tam: PersonModel = shore.people.get(WHO)
-	for i in 2:
-		game.person.action = "pat"
-		if tam:
-			tam.action = "pat"
-		game.sound.effect("cloth", 1.0 - 0.1 * i, 0.9)
-		await part._for(1.3)
-		if game.shore != shore:
+	if tam == null:
+		return true
+	var t: Vector2i = shore.spot(WHO)
+	var way := Vector2i.ZERO
+	for off: Vector2i in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1)]:
+		var free: bool = game.walker.tile == t + off * 2 or shore.can_walk(t + off * 2)
+		if free and (shore.can_walk(t + off) or game.walker.tile == t + off):
+			way = off
+			break
+	if way == Vector2i.ZERO:
+		return true
+	if game.walker.tile != t + way * 2:
+		if not await part._walk([t + way * 2], shore.place):
 			return false
-	game.person.action = ""
-	if tam:
-		tam.action = ""
+	var spot: Vector3 = shore.at(t).lerp(shore.at(t + way * 2), 0.45)
+	spot.y = shore.at(t + way).y
+	var bench := _put(Things.trestle, spot)
+	bench.rotation.y = atan2(float(way.x), float(way.y))
+	var side: Vector3 = bench.basis.x * 0.19
+	_facing(WHO, spot)
+	_looks(spot + Vector3(0, 0.7, 0), CLOSE)
+	var lie: Array = []
+	for i in 3:
+		for one: Node3D in lie:
+			one.queue_free()
+		lie = [_put(Things.folded.bind(i), spot - side + Vector3(0, Things.BOARD, 0)), _put(Things.knotted.bind(i), spot + side + Vector3(0, Things.BOARD, 0))]
+		lie[0].rotation.y = bench.rotation.y
+		tam.action = "pat"
+		game.sound.effect("cloth", 1.0 - 0.1 * i, 0.9)
+		await part._for(1.5)
+		if game.shore != shore:
+			_looks_up()
+			return false
+	tam.action = ""
+	await part._for(0.8)
+	_looks_up()
+	lie[1].queue_free()
+	_hat(shore.people.olive)
+	_clear_later([bench, lie[0]])
 	return true
+
+
+## She keeps it on for as long as the player is about.
+func _hat(olive: PersonModel) -> void:
+	if olive == null or is_instance_valid(_knot):
+		return
+	var m := MeshKit.new(86)
+	Things.knotted(m, 2)
+	_knot = game.look.put(m, olive)
+	_wears(olive)
+
+
+func _wears(olive: PersonModel) -> void:
+	var on: int = olive.rig.names["hat"]
+	_knot.transform = olive.rig.of(on) * Transform3D(Basis.from_euler(Vector3(0, 0.3, 0.10)).scaled(Vector3.ONE * 1.6), PersonModel.HAT_ON + ON_TOP)
 
 
 # --- Somewhere to not know in -------------------------------------------------------------------------------------------

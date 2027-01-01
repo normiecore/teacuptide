@@ -189,3 +189,26 @@ func case_eleven_boats() -> void:
 	await until(func() -> bool: return main.shore == null and main.mode == main.Mode.HOME, "home", 40.0)
 	await until(func() -> bool: return Tides.waiting(sim) == "paper_boats" or Deeds.met(sim, [{"tide": "paper_boats"}]), "they come past the same evening", 30.0)
 	await picture("boats_past")
+
+
+func case_sid_wherever() -> void:
+	await begins(func(state: Dictionary) -> void:
+		state.crab.place = "river_mouth"
+		state.people.postie = {"talks": 3}
+		var his: Dictionary = state.neighbours.get_or_add("sid", Named.NEW.duplicate(true))
+		for id: String in ["met", "shrug", "stops", "back", "brother"]:
+			his.told[id] = main.clock.now() - 20.0 * 86400.0)
+	check(StoryJobs.with(sim, "postie", "long_sand").get("id") == "dot_sid", "Dot has had it nine years")
+	StoryJobs.do(sim, "dot_sid", -1, main.clock.now())
+	for id: String in ["sid_carry", "sid_towel"]:
+		sim.state.story.jobs[id] = {"n": 1, "asked": true}
+	main.whereabouts.begin()
+	await wait(0.5)
+	await until(func() -> bool: return main.shore.people.has("postie"), "Dot has come along", 10.0)
+	await picture("sid_dot")
+	check(main.story_play.talk("sid", main.story_play.node_of("sid")), "Sid is shown the envelope")
+	await until(func() -> bool: return main.close.is_on() or main.hud.has_bubble(), "they talk", 6.0)
+	await wait(1.5)
+	await picture("sid_letter")
+	await through()
+	await job("sid_letter")

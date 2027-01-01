@@ -96,12 +96,13 @@ static func towel(m: MeshKit) -> void:
 const BOARD := 0.52  ## How high the board on its trestles is.
 
 
-static func trestle(m: MeshKit) -> void:
+static func trestle(m: MeshKit, flour := false) -> void:
 	m.box(Vector3(0, BOARD - 0.02, 0), Vector3(0.80, 0.04, 0.46), m.vary(StoryThings.WOOD, 0.05), Vector3.ZERO, 0.012)
 	for x: float in [-0.30, 0.30]:
 		for z: float in [-1.0, 1.0]:
 			m.stick(Vector3(x, 0.0, 0.20 * z), Vector3(x, BOARD - 0.04, 0.06 * z), 0.020, StoryThings.WOOD, 5)
-	m.ball(Vector3(0.10, BOARD + 0.002, 0.04), Vector3(0.24, 0.006, 0.15), Color("fdf8ea"), 12, 3)
+	if flour:
+		m.ball(Vector3(0.10, BOARD + 0.002, 0.04), Vector3(0.24, 0.006, 0.15), Color("fdf8ea"), 12, 3)
 
 
 static func dough(m: MeshKit) -> void:
@@ -117,3 +118,28 @@ static func sulky_pot(m: MeshKit) -> void:
 	for i in 6:
 		var a := i * TAU / 6.0 + 0.3
 		m.tube([Vector3(0, 0.22, 0), Vector3(cos(a) * 0.09, 0.40, sin(a) * 0.09), Vector3(cos(a) * 0.20, 0.34 + 0.03 * sin(i * 2.0), sin(a) * 0.20)], [0.012, 0.034, 0.008], Color("5f9a5b"), 6, 7)
+
+
+## A towel on the board: out flat, in half, and in half again.
+static func folded(m: MeshKit, by: int) -> void:
+	var c := Color("3f8fa6")
+	var size: Vector3 = [Vector3(0.34, 0.014, 0.42), Vector3(0.34, 0.034, 0.22), Vector3(0.18, 0.066, 0.22)][by]
+	m.box(Vector3(0, size.y * 0.5, 0), size, c, Vector3.ZERO, 0.002)
+	m.box(Vector3(0, size.y + 0.001, size.z * 0.32), Vector3(size.x * 0.99, 0.003, 0.030), Color("f4ead2"), Vector3.ZERO, 0.0005)
+
+
+## The same, as somebody does it who has never folded one.
+static func knotted(m: MeshKit, by: int) -> void:
+	var c := Color("d98a5c")
+	if by == 0:
+		m.box(Vector3(0, 0.007, 0), Vector3(0.33, 0.014, 0.40), c, Vector3(0, 0.2, 0), 0.004)
+		return
+	for i in 4:
+		var a := i * 1.7 + 0.4
+		var r := 0.10 if by == 1 else 0.055
+		m.ball(Vector3(cos(a) * r, 0.045 + 0.012 * i, sin(a) * r), Vector3(0.095, 0.045, 0.080), m.vary(c, 0.06), 12, 7)
+	if by == 2:
+		m.ball(Vector3(0, 0.125, 0), Vector3(0.060, 0.050, 0.055), c, 12, 7)
+		for side: float in [-1.0, 1.0]:
+			m.tube([Vector3(0.03 * side, 0.12, 0), Vector3(0.11 * side, 0.17, 0.02), Vector3(0.17 * side, 0.12, 0.05)], [0.022, 0.036, 0.046], c, 7, 7)
+			m.ball(Vector3(0.17 * side, 0.12, 0.05), Vector3(0.046, 0.046, 0.014), Color("f4ead2"), 9, 5)

@@ -142,12 +142,14 @@ static func open(sim: Sim, place := "") -> Array:
 	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY] or job.get("anywhere", false)) and is_open(sim, job)) if Story.on else []
 
 
-## What somebody would like to do together now, or {}. `place` is where they are, or "home".
+## What somebody would like to do together now, or {}. `place` is where they are, or "home". What they have asked for already, and
+## what can't be done yet, is no reason to keep the rest to themselves.
 static func with(sim: Sim, who: String, place: String) -> Dictionary:
-	for job: Dictionary in open(sim, place):
-		if job.get("who", "") == who:
+	var theirs := open(sim, place).filter(func(job: Dictionary) -> bool: return job.get("who", "") == who)
+	for job: Dictionary in theirs:
+		if not of(sim, job.id).get("asked", false) or is_ready(sim, job) and short(sim, job).is_empty():
 			return job
-	return {}
+	return {} if theirs.is_empty() else theirs[0]
 
 
 ## Which of its spots are still to be done.

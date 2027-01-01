@@ -250,18 +250,23 @@ func case_three_goes() -> void:
 	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told"])
 	check(main.shore.people.has("tam"), "Tam is in the village for it")
 	await starts("baker", "tam_bread")
-	await wait(9.0)
+	await until(func() -> bool: return main.close.is_at_work(), "up close", 20.0)
+	await wait(2.5)
 	await picture("tam_bread")
-	await wait(3.5)
+	await wait(3.3)
 	await picture("tam_dough")
 	await job("tam_bread")
-	StoryJobs.ask(sim, "maud_cutting")
+	for id: String in ["maud_tree", "maud_cutting", "maud_boots"]:  # Heard already, and it keeps nothing else back.
+		StoryJobs.ask(sim, id)
 	StoryJobs.do(sim, "maud_tree", -1, main.clock.now())
 	await starts("gardener", "tam_pots")
-	await wait(7.0)
+	await until(func() -> bool: return main.close.is_at_work(), "pots up close", 20.0)
+	await wait(2.4)
 	await picture("tam_pots")
 	await job("tam_pots")
 	StoryJobs.do(sim, "tam_towels", -1, main.clock.now())
+	StoryJobs.ask(sim, "tam_hill")
+	StoryJobs.do(sim, "tam_hill", -1, main.clock.now())
 	await hears("tam", "m_tam_tries")
 
 
@@ -276,9 +281,15 @@ func case_a_hat() -> void:
 	main.shore.show_life(sim)
 	check(main.shore.people.has("tam") and main.shore.people.tam.position.distance_to(main.shore.people.olive.position) < 1.8, "Tam is by the pool")
 	await starts("olive", "tam_towels")
-	await wait(1.5)
+	await until(func() -> bool: return main.close.is_at_work(), "towels up close", 20.0)
+	await wait(2.4)
 	await picture("tam_towels")
+	await until(func() -> bool: return not main.close.is_at_work(), "done", 20.0)
+	await wait(1.2)
+	await picture("tam_hat")
 	await job("tam_towels")
+	await wait(1.0)
+	await picture("tam_hat_on")
 
 
 func case_a_quarter() -> void:
@@ -326,3 +337,30 @@ func case_shown_round() -> void:
 		main.walker.go([to] as Array[Vector2i], false)
 		await wait(4.0)
 	await job("tam_round")
+
+
+func case_the_way_to_the_jetty() -> void:
+	await begins(func(state: Dictionary) -> void:
+		state.crab.merge({"place": "long_sand", "next_place": "washing_cove"}, true)
+		for who: String in TAM_KNOWS:
+			state.people[who] = {"talks": 3}
+		for id: String in ["r_hetty", "r_maud", "m_fitch_tube", "m_fitch_asked", "m_tam_told", "m_tam_tries", "m_fitch_glasses", "m_tam_quarter"]:
+			state.get_or_add("favours", {}).get_or_add("told", {})[id] = 5.0
+		for who: String in (state.get("neighbours", {}) as Dictionary):
+			state.neighbours[who].get("told", {}).erase("front_row"))
+	sim.state.favours.told.erase("m_fitch_way")
+	Folk.of(sim).about["long_sand"] = ["mapmaker"]
+	await goes_to("long_sand", Vector2i(9, 12))
+	main.shore.show_life(sim)
+	check(main.shore.people.has("boat_child"), "Wren has come with him")
+	check(main.story_play.talk("mapmaker", main.story_play.node_of("mapmaker")), "Fitch is asked the way")
+	await wait(3.0)
+	await picture("fitch_way")
+	await through()
+	await job("fitch_way_b")
+	await hears("mapmaker", "m_fitch_blank")
+
+
+func case_second_key() -> void:
+	await tam_at(["m_tam_well", "m_tam_thing", "m_tam_told", "m_tam_tries", "m_fitch_glasses", "m_tam_quarter", "m_fitch_blank", "m_tam_know"], "washing_cove", {"tam_hill": 1, "tam_pin": 1, "tam_bread": 1, "tam_pots": 1, "tam_towels": 1, "tam_place": 1}, ["story:tam_at_0"])
+	check(main.shore.people.has("tam") and main.shore.spot("tam") == CoveStory.HELPS[0][1], "Tam is at Hetty's")
