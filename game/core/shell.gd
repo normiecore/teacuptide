@@ -97,7 +97,8 @@ static func is_patched(n: int) -> bool:
 
 
 ## How high the bare shell between its gardens stands, in metres above the sea: {tile: height}. "ridge" in data/shells.json says how far
-## that is over the higher garden beside it.
+## that is over the higher garden beside it. With "falls" it goes down between the two instead: a square counts as the garden it
+## lies nearer to, and as the higher at the same distance.
 static func ridges(state: Dictionary) -> Dictionary:
 	var n := nth(state)
 	if not is_patched(n):
@@ -126,7 +127,12 @@ static func _find_ridges(n: int, high: Dictionary) -> Dictionary:
 				continue
 			for i in range(1, across):
 				var t := tile + way * i
-				out[t] = maxf(out.get(t, 0.0), maxf(on[tile], on[tile + way * across]) + float(NEWER[n].get("ridge", 0.9)))
+				var a: float = on[tile]
+				var b: float = on[tile + way * across]
+				var top := maxf(a, b)
+				if NEWER[n].get("falls", false) and i * 2 != across:
+					top = a if i * 2 < across else b
+				out[t] = maxf(out.get(t, 0.0), top + float(NEWER[n].get("ridge", 0.9)))
 	return out
 
 

@@ -46,6 +46,7 @@ func lies_gently(n: int) -> void:
 	it.state.home.plants = []
 	Land.forget()
 	var name_: String = Shell.NEWER[n].name
+	var climbs := ShellWays.all(n).filter(func(w: Dictionary) -> bool: return w.id == Ladders.ID).map(func(w: Dictionary) -> Array: return w.tiles)
 	var squares := 0
 	for level: String in it.state.home.terraces:
 		for t: Vector2i in it.tiles_of(level):
@@ -57,6 +58,8 @@ func lies_gently(n: int) -> void:
 					continue
 				var by := Slope.rise(it, t + way) - here
 				check(absf(by) <= Slope.GENTLY + 0.01, "%s: from %s to %s the shape goes by %.2f" % [name_, t, t + way, by])
+				if [t, t + way] in climbs or [t + way, t] in climbs:  # Its ladder is there.
+					continue
 				check(absf(Shell.top(it.state, beside) - Shell.top(it.state, level)) <= HIGHEST, "%s: %s and %s are no cliff" % [name_, level, beside])
 	check(squares >= (252 if Shell.is_patched(n) else 300), "%s has %d squares" % [name_, squares])
 	print("SHELLS %s: %d squares" % [name_, squares])
@@ -84,7 +87,12 @@ func lies_under_its_lawns(n: int, size: int) -> void:
 				var high := Shell.top(it.state, level) + Slope.rise(it, t)
 				var p := Vector2(t) + Vector2.ONE * 0.5 + Vector2(way) * 0.3
 				var hit := body.intersect_ray(Vector3(p.x - 3.3, high + 1.5, p.y - 1.7), Vector3.DOWN)
-				if hit.is_empty() or hit.position.y < high - 1.8:  # Under a lawn it is hollowed out as deep as the lowest beside it.
+				var low := high - 0.8
+				for i in 25:  # Under a lawn it is hollowed out as deep as the lowest beside it.
+					var near := it.terrace_of(t + Vector2i(i % 5 - 2, i / 5 - 2))
+					if near != "":
+						low = minf(low, Shell.top(it.state, near))
+				if hit.is_empty() or hit.position.y < low - 1.0:
 					bare[t] = snappedf(hit.position.y - high, 0.1) if not hit.is_empty() else -99.0
 	check(bare.is_empty(), "%s, size %d: no shell under %s" % [Shell.NEWER[n].name, size, bare])
 
@@ -125,6 +133,8 @@ func keeps_everything(n: int) -> void:
 	check(SaveFile.version_of(it.state) == 11 and SaveFile.CAN_READ >= 11, "%s: an older build leaves this home alone" % name_)
 	var back := SaveFile.decode(SaveFile.encode(it.state))
 	var said := Array(Mend.home(back, sim.content, main.clock.now()))
+	if Shell.is_patched(n):
+		check(OldCrust.next(it) == "" and Ledge.sides(it).is_empty() and Ledge.about(it).is_empty(), "%s: there is no old crust to clear, and no more ground is asked for" % name_)
 	check(Shell.nth(back) == n and back.home.items.size() == it.state.home.items.size() and back.home.terraces.size() == it.state.home.terraces.size(), "%s: it comes back whole, not %s" % [name_, said])
 	var sent := Friends.tidy_visit(JSON.parse_string(JSON.stringify(Friends.for_friends(it.state))), sim.content)
 	check(Shell.nth(sent) == n and sent.home.terraces.size() == it.state.home.terraces.size(), "%s: a friend sees it" % name_)

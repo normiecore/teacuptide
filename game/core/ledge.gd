@@ -67,8 +67,10 @@ static func nth(sim: Sim) -> int:
 	return Rooms.garden(sim).terraces.filter(func(id: String) -> bool: return id in Grown.GROUND).size()
 
 
-## The line in the data about it, or {} once there is no more.
+## The line in the data about it, or {} once there is no more, and on a shell whose gardens have shapes of their own.
 static func about(sim: Sim) -> Dictionary:
+	if Shell.is_patched(Shell.nth(sim.state)):
+		return {}
 	var n := nth(sim)
 	return sim.content.rules.ledges[n] if n < Grown.GROUND.size() else {}
 
@@ -81,6 +83,8 @@ static func price(sim: Sim) -> Dictionary:
 ## Where there could be more: next to ground or boards that somebody can stand on, so that there is a way over.
 static func sides(sim: Sim) -> Array[String]:
 	var out: Array[String] = []
+	if Shell.is_patched(Shell.nth(sim.state)):
+		return out
 	var open: Array = Rooms.garden(sim).terraces
 	var land := Land.map(sim)
 	for id: String in Grown.GROUND:

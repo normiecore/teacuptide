@@ -1,56 +1,54 @@
-"""Winged conch: one great whorl with a row of knobs round its shoulder, a short spire behind on the left, and on the right a
-wing that flares out and turns up at its edge in broad fingers."""
+"""Winged conch: a great whorl that is high at the back and has the stump of its spire low behind on the left, and on the right a
+broad wing with a hollow in it. The wing has a rim of its own, which turns up at the tip."""
 from clay import *
 from newer import _body, _egg, _look as _bands
 
-WHORL = ((-.6, 5.6, -7.4), (13.6, 8.2, 13.2))
-WING = (6.0, -8.2)  # Where it fans out from.
+# Where bare shell stands up between two gardens, in squares as in tools/shell_gardens.py: round the hollow, and beside the tip.
+RIDGES = [[(16.5, -4.45), (19.4, -4.45)], [(20.5, -5.7), (20.5, -11.2)], [(20.5, -2.2), (20.5, .8)]]
 
 
-def _wing(P):
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    r, a = np.hypot(x - WING[0], z - WING[1]), np.arctan2(z - WING[1], x - WING[0])
-    away = step(1.2, 2.3, np.abs(a))
-    edge = (12.6 + .9 * np.cos(a * 4.0 + .5) * (1 - away)) * (1 - .55 * away)  # Fingers, and none towards the spire and the crab.
-    k = r / edge
-    middle = 7.7 + .10 * np.minimum(r, 9) + 2.9 * step(.72, 1.05, k) + .35 * np.cos(a * 4 + .5) * step(.6, 1, k) * (1 - away)
-    thick = 2.5 - 1.2 * step(.5, .95, k)
-    return (np.sqrt((np.abs(y - middle) / thick) ** 2 + k ** 14) - 1) * thick * .7
-
-
-def _spire(P):
-    out = None
-    for at, half in [((-2.4, 8.2, -19.8), (6.6, 6.2, 4.6)), ((-4.3, 9.9, -23.6), (4.4, 4.4, 3.2)), ((-5.7, 11.3, -26.3), (2.9, 3.0, 2.3)), ((-6.8, 12.4, -28.3), (1.8, 1.9, 1.6)), ((-7.6, 13.2, -29.8), (1.0, 1.1, 1.2))]:
-        d = _egg(P, at, half, 2.2, 2.3); out = d if out is None else melt(out, d, .35)
-    return out
-
-
-def _knobs(P):
-    out = None
-    for a in [2.05, 2.5, 2.95, 3.4, 3.85]:  # Round the left shoulder.
-        x, z = WHORL[0][0] + 12.9 * np.cos(a), WHORL[0][2] - 12.4 * np.sin(a) * -1
-        d = limb(P, [(x * .9, 6.6, z), (x * 1.08, 8.7, z), (x * 1.14, 9.9, z)], [1.9, 1.2, .35]); out = d if out is None else melt(out, d, .5)
-    return out
+def _ridge(x, z):
+    out = np.full(np.shape(x), np.inf); p = np.stack([x + 3.3, z + 1.7], -1)
+    up = .15 + .25 * step(-4.5, -3.2, z + 1.7) * step(19.4, 20, x + 3.3)
+    for line in RIDGES:
+        for a, b in zip(line[:-1], line[1:]):
+            a, b = np.array(a, float), np.array(b, float); t = np.clip((p - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            out = np.minimum(out, np.linalg.norm(p - a - t[..., None] * (b - a), axis=-1))
+    return up - .5 * out ** 2 - 4 * np.maximum(out - .55, 0)
 
 
 def _look(p, n):
-    """Flames from the spire to the lip, and the wing pink where it turns up."""
+    """Sand below and blush above and on the wing's edge, in flames that run from the spire to the lip."""
     x, y, z = p.T
     a = np.arctan2(x + 1.0, y - 5.0) / (2 * np.pi)
-    far = np.interp(-z, [-5, 4, 13, 20, 24, 27, 31], [0, .8, 1.7, 2.7, 3.7, 4.7, 6]) - a * .8 + .05 * noise(p, 4.0, 5, octaves=1)
-    c = _bands(far, p, (.06, .30, .36, .62), (.68, .76, .80, .90), .05)
-    return mix(c, "e9a99a", .55 * step(11.5, 15.5, x))
+    far = np.interp(-z, [-5, 4, 13, 20, 27], [0, .8, 1.7, 2.7, 3.7]) - a * .8 + .06 * noise(p, 4.0, 5, octaves=2)
+    flames = .5 + .5 * np.cos(far * 2 * np.pi * 1.5)
+    k = np.clip(step(4.6, 7.6, y + 1.5 * flames + .4 * noise(p, 3.0, 2)) + step(16.8, 20.0, x), 0, 1)
+    c = mix(CREAM_, SAND, .80 * step(.50, .30, k) * (.93 + .07 * np.cos(far * 60)))  # The two never lie over each other, or they turn grey.
+    return mix(c, BLUSH, .64 * step(.50, .85, k) * (.72 + .28 * flames))
 
 
-def _shape(P):
-    solid = melt(_egg(P, *WHORL), _wing(P), 1.4)
-    solid = melt(solid, melt(_egg(P, (3.0, 5.8, -13.8), (10.6, 7.6, 9.4)), _egg(P, (-4.8, 6.0, -11.0), (9.4, 7.4, 8.4)), .8), 1.2)  # Under the corners on both sides of the spire.
-    solid = melt(solid, _spire(P), .6)
-    return solid, melt(melt(_wing(P), _spire(P), .5), _knobs(P), .4)
+CREAM_, BLUSH, SAND = "f6ead6", "b4513f", "4f8d8c"  # Stored in the first shell's colours, as in newer.py.
+
+
+def _shape(P, wing):
+    """`wing`: whether it has grown wide enough to turn up at its edge."""
+    solid = _egg(P, (-.2, 5.6, -7.2), (12.9, 8.2, 13.0))
+    solid = melt(solid, _egg(P, (-2.3, 6.4, -17.0), (6.9, 6.0, 7.9), 2.3, 2.6), 1.6)  # The high back runs out into a tail.
+    for at, half in [((-7.3, 7.0, -20.0), (2.9, 2.9, 2.6)), ((-9.0, 6.8, -21.4), (1.7, 1.7, 1.5)), ((-10.1, 6.6, -22.4), (.9, .9, .8))]:
+        solid = melt(solid, _egg(P, at, half, 2.2, 2.3), .35)  # What is left of its spire.
+    solid = melt(solid, _egg(P, (9.3, 6.4, -8.1), (11.6, 3.5, 11.2), 2.6, 4.2), 2.2)  # The wing.
+    if not wing:
+        return solid, None
+    edge = limb(P, [(20.3, 7.7, -13.4), (20.55, 8.1, -7.5), (20.6, 9.5, -4.2), (20.5, 9.5, -.8), (20.2, 8.5, 2.2)], [.5, .8, .95, .95, .6])
+    return melt(solid, edge, .8), edge
 
 
 def shell_conch(which):
-    return _body(4, which, (-16.5, .3, -31.5), (21.3, 15.2, 6.2), _shape, _look, .35)
+    """The block it is cut from has to hold its gardens too, which reach out past it while it is small."""
+    s = json.load(open(here + "/../../data/shells.json"))["sizes"][which]["wide"]; z, x = [(-10, 8), (-19, 8), (-19, 21.2), (-25.5, 22), (-25.5, 22)][which]
+    low, high = (min(-14.5, -11.2 / s), .3, 4.3 + (z - 4.3) / s), (max(22.0, x / s), 13.4, 6.2)
+    return _body(4, which, (low[0], low[1], min(low[2], -25.5)), high, lambda P: _shape(P, which > 2), _look, .25, ridge=_ridge if which > 2 else None, lean=.5)
 
 
 VARIANTS = {"shell_conch": 5}  # Its sizes, the smallest first.
