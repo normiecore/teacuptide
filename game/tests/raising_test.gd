@@ -23,6 +23,7 @@ func _initialize() -> void:
 	check(Raising.grow(sim, 3, now) and Raising.size(sim) == 2 and Raising.grow(sim, 3, now) and not Raising.grow(sim, 3, now) and Raising.size(sim) == 3, "one size each time, as far as the story is")
 	check(Raising.has_ground(sim, 3, here) and not Raising.plant_on(sim, 3, here).is_empty(), "what stood there still stands there")
 	_grass()
+	_picking()
 	# Another one instead.
 	check(Raising.plant(sim, 5, here, "seed", "pigface", now) and Raising.mine(sim) == 5 and Raising.size(sim) == 3, "planting on another chooses that one, as large as the first was")
 	check(not Raising.plant_on(sim, 3, here).is_empty(), "and the first keeps its plants")
@@ -79,3 +80,15 @@ func _grass() -> void:
 	check(Raising.grass(sim, 3, later + 72 * 3600.0).call(fresh) > 0.0, "and grass comes over it too")
 	Raising.shift(sim, 50.0)
 	check(is_equal_approx(sim.state.bay.first["3"].t, now + 50.0) and is_equal_approx(sim.state.bay.grown_utc, later + 50.0), "its times move with the clock")
+
+
+func _picking() -> void:
+	var sim := Sim.new(Content.new(), 7)
+	sim.start_new(now)
+	sim.state.bag.seeds = {"pigface": 1}
+	var here := Vector2i(1, 2)
+	Raising.plant(sim, 3, here, "seed", "pigface", now)
+	check(Raising.pick(sim, 3, here, now).is_empty(), "a seedling has nothing to pick")
+	var grown := now + 200 * 3600.0
+	check(Raising.pick(sim, 3, here, grown).gift == "pigface" and int(sim.state.bag.gifts.pigface) == 1, "a grown one has")
+	check(Raising.pick(sim, 3, here, grown).is_empty() and Raising.has_gift(sim, 3, here, grown + 13 * 3600.0), "and again after a while")

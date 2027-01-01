@@ -318,6 +318,17 @@ func _set_up(main: Node, shot: String) -> void:
 				Raising.plant(main.sim, n, Vector2i(5, 4), "seed", "banksia", main.clock.now() - 3600.0)
 				main.bank_shells.show_plants(n)
 				main.pastimes.named("raise").climb(n)
+			elif p.begins_with("busy"):  # bay_ashore_busy5_day: a planted one with whoever comes for that.
+				main.sim.state.bag.seeds.merge({"paper_daisy": 9, "banksia": 9, "sea_daisy": 9, "coast_rosemary": 9}, true)
+				for id: String in ["lorikeet", "fairy_wren", "galah", "butterfly"]:
+					Wildlife.meet(main.sim, id, 0, main.clock.now())
+				for x in 4:
+					for y in 3:
+						Raising.plant(main.sim, p.to_int(), Vector2i(x + 1, y + int(y > 0)), "seed", ["paper_daisy", "banksia", "sea_daisy", "coast_rosemary"][(x + y) % 4], main.clock.now() - 8640000.0)
+				main.bank_shells.show_plants(p.to_int())
+				main.pastimes.named("raise").climb(p.to_int())
+				await create_timer(3.0).timeout
+				print("PLACE visitors ", main.bank_shells.visitors.about.ones.map(func(o: Critters.One) -> String: return o.id))
 			elif p.begins_with("up"):  # bay_ashore_up5_day is on top of the fifth, with a few things planted.
 				for i in 7:
 					var id: String = ["pigface", "banksia", "pigface", "ginger", "pigface", "taro", "banksia"][i]

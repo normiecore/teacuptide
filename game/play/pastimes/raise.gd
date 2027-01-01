@@ -85,6 +85,8 @@ func touched(event: InputEvent) -> void:
 
 
 func _tap(at: Vector2) -> void:
+	if game.bank_shells.visitors.tap(at):
+		return
 	var tile: Variant = _shell().home.tile_under(game.view.project_ray_origin(at), game.view.project_ray_normal(at))
 	if tile == null or not Raising.has_ground(game.sim, n, tile):
 		return
@@ -100,7 +102,11 @@ func _tap(at: Vector2) -> void:
 
 
 func next_step() -> Dictionary:
-	if game.walker.is_walking() or Raising.plants(game.sim, n).has(Raising.square(_at)):
+	if game.walker.is_walking():
+		return {}
+	if Raising.has_gift(game.sim, n, _at, game.clock.now()):
+		return {"say": game.words.wild.pick, "do": _pick}
+	if Raising.plants(game.sim, n).has(Raising.square(_at)):
 		return {}
 	return {"say": game.words.wild.plant, "do": _choose}
 
@@ -154,6 +160,15 @@ func act(thing: Dictionary) -> void:
 	_changed()
 	if was != n:
 		game.hud.say(game.words.bay["chosen" if was == 0 else "instead"].format({"shell": Shell.NEWER[n].name}), 7.0)
+
+
+func _pick() -> void:
+	var got := Raising.pick(game.sim, n, _at, game.clock.now())
+	if got.is_empty():
+		return
+	game.beds.busy_with("sow", "pick")
+	game.hud.got(Sayings.capital(game.content.plants[got.gift].gift) + (", and a " + Cuttings.seed_word(got.gift) if got.seed else ""))
+	_changed()
 
 
 func _dig() -> void:

@@ -203,6 +203,16 @@ func raised(n: int) -> void:
 	up.back()
 	await wait(1.0)
 	check(main.mode == main.Mode.SHORE and main.person.get_parent() == main.shore and main.walker.tile == Bay.before(n), "they climb down where they came from")
+	# Flowers that have opened bring somebody.
+	for x in 4:
+		sim.state.bay.at[str(n)][Raising.square(Content.tiles_in(Shell.FIXED)[x * 3])] = {"id": "sea_daisy", "t": main.clock.now() - 9000000.0}
+	main.bank_shells.show_plants(n)
+	await by_then(func() -> bool: return main.bank_shells.visitors.about != null and main.bank_shells.visitors.about.all_here(), 5.0)
+	check(main.bank_shells.visitors.about != null and not main.bank_shells.visitors.about.ones.is_empty() or main.light_now() == "night", "what grows there brings visitors")
+	for at: String in sim.state.bay.at[str(n)].keys():
+		if sim.state.bay.at[str(n)][at].id == "sea_daisy":
+			sim.state.bay.at[str(n)].erase(at)
+	main.bank_shells.show_plants(n)
 	# The story has gone on since: it grows while they look, and what was planted is still there.
 	var small: LoneShell = main.bank_shells.shells[n]
 	var on := Story.on

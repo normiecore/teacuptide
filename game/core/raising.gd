@@ -159,6 +159,28 @@ static func water(sim: Sim, n: int, tile: Vector2i, now: float) -> bool:
 	return true
 
 
+static func has_gift(sim: Sim, n: int, tile: Vector2i, now: float) -> bool:
+	var p := plant_on(sim, n, tile)
+	return not p.is_empty() and stage(sim, p, now) == 2 and now >= float(p.get("gift_utc", 0.0))
+
+
+## Picks what a grown one offers, as at home. Returns {gift, seed, n} or nothing.
+static func pick(sim: Sim, n: int, tile: Vector2i, now: float) -> Dictionary:
+	if not has_gift(sim, n, tile, now):
+		return {}
+	var p := plant_on(sim, n, tile)
+	var bag: Dictionary = sim.state.bag
+	bag.gifts[p.id] = int(bag.gifts.get(p.id, 0)) + 1
+	var with_seed: bool = int(bag.seeds.get(p.id, 0)) < sim.content.rules.harvest_seed_only_if_holding_fewer_than
+	if with_seed:
+		bag.seeds[p.id] = int(bag.seeds.get(p.id, 0)) + 1
+		bag.seed_sources[p.id] = Bay.PLACE
+	Colours.learn(sim, p.id)
+	p.gift_utc = now + float(sim.content.plants[p.id].bear_hours) * 3600.0
+	sim.dirty = true
+	return {"gift": p.id, "seed": with_seed, "n": 1}
+
+
 # --- The grass --------------------------------------------------------------------------------------------------------
 
 
@@ -190,6 +212,13 @@ static func grass(sim: Sim, n: int, now: float) -> Callable:
 		for o in others:
 			out = maxf(out, ROUND - o.distance_to(p))
 		return out
+
+
+## What that depends on, as text that changes when it has to be drawn again.
+static func how_green(sim: Sim, n: int, now: float) -> String:
+	var bay: Dictionary = sim.state.get("bay", {})
+	var first: Dictionary = bay.get("first", {}).get(str(n), {})
+	return "%s %s %d %d %d" % [first.get("on", ""), plants(sim, n).keys(), size(sim), mini(60, floori((now - float(first.get("t", now))) / 1800.0)), mini(60, floori((now - float(bay.get("grown_utc", now))) / 1800.0))]
 
 
 # --- Keeping ----------------------------------------------------------------------------------------------------------

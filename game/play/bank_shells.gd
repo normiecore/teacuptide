@@ -20,12 +20,15 @@ var _turning := false
 var _rises := {}  ## The one that is growing while somebody looks: {n, t, one, old, wide, to}.
 var _next: Array = []  ## Still to be put down, one each frame.
 var _to_join: Array[LoneShell] = []
+var visitors: ShellVisitors
+var _green := {}  ## How far the grass on each was when it was last drawn, as text.
 var _begun := false
 var _look_in := 2.0
 
 
 func _init(main: Node) -> void:
 	game = main
+	visitors = ShellVisitors.new(main)
 
 
 func on() -> bool:
@@ -56,6 +59,8 @@ func step(dt: float) -> void:
 		_settle()
 		_put_away()
 	_step_growing(dt)
+	var up := Raising.mine(game.here_sim()) if in_sight() and not on() else 0
+	visitors.step(dt, up if shells.has(up) else 0, shells[up].home if shells.has(up) else null)
 	var near: bool = Bay.is_open(game.here_sim()) and game.crab.position.distance_to(Bay.landing().origin) < SOON
 	if near and not _begun:
 		_begun = true
@@ -111,9 +116,12 @@ func show_plants(n: int) -> void:
 			continue
 		var stage := Raising.stage(sim, p, now)
 		drawn.state.home.plants.append({"id": p.id, "uid": (tile.x + 50) * 100 + tile.y + 50, "tile": [tile.x, tile.y], "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE),
-			"stage": stage, "cared_this_stage": stage >= 2 or int(p.get("cared", -1)) >= stage, "stage_ready_utc": null if stage >= 2 else now + 86400.0, "gift_ready_utc": now + 86400.0 if stage >= 2 else null})
+			"stage": stage, "cared_this_stage": stage >= 2 or int(p.get("cared", -1)) >= stage, "stage_ready_utc": null if stage >= 2 else now + 86400.0, "gift_ready_utc": float(p.get("gift_utc", 0.0)) if stage >= 2 else null})
 	shells[n].home.refresh()
-	ShellGrass.grow(shells[n].home, Raising.grass(sim, n, now))
+	var green := "%s %s" % [shells[n].get_instance_id(), Raising.how_green(sim, n, now)]
+	if _green.get(n, "") != green:
+		_green[n] = green
+		ShellGrass.grow(shells[n].home, Raising.grass(sim, n, now))
 
 
 ## On its bank, with its underside in the sand.
