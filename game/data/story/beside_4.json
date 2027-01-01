@@ -1,0 +1,15 @@
+{
+  "tasks": [
+    {"id": "own_cutting", "who": "folk:gardener", "place": "home", "kind": "try", "title": "Maud has more cuttings than pots", "after": [{"met": "gardener"}], "takes": ["f_boots"], "opens": ["glasshouse", "large_glasshouse"], "steps": [
+      {"text": "Maud's cutting can't stand the wind", "did": "Maud's cutting lives under your glass", "hint": "It would like a glasshouse, small or large", "done": {"job": "maud_cutting"}, "idea": "", "at": "home"},
+      {"text": "Maud can't get round for cuttings any more", "did": "You've grown six different plants", "after": [{"job": "maud_cutting"}], "done": {"favour": "f_boots"}, "idea": "", "at": "home", "hint": "Six different plants. What's grown before counts"},
+      {"job": "maud_boots"}
+    ]}
+  ],
+  "waits": {
+    "f_boots": {"after": [{"job": "maud_cutting"}]}
+  },
+  "people": {
+    "gardener": {"after": [{"story": 3}]}
+  }
+}

@@ -6,7 +6,7 @@
       {"job": "hill_slates"},
       {"text": "There's a dent in Gus's pillow", "did": "Edie sleeps in all nine houses", "after": [{"job": "hill_slates"}], "done": {"heard": "m_gus_slates"}, "idea": "", "at": "hill_town", "hint": "Look in the houses that are open"},
       {"job": "hill_listen"},
-      {"text": "Wenna wants to know where it stopped", "did": "She walked out in the middle of bar four, two years ago", "after": [{"job": "hill_listen"}], "done": {"heard": "m_edie_tenth"}, "idea": "", "at": "hill_town", "hint": "She's still at her window"},
+      {"text": "Wenna wants to know where the music stopped", "did": "She walked out in the middle of bar four, two years ago", "after": [{"job": "hill_listen"}], "done": {"heard": "m_edie_tenth"}, "idea": "", "at": "hill_town", "hint": "She's still at her window"},
       {"text": "Edie's things are in other people's houses", "did": "Edie has a drawer at Wenna's", "after": [{"heard": "m_edie_tenth"}], "done": {"heard": "m_edie_key"}, "idea": "", "at": "hill_town", "hint": "Go round the houses with her"},
       {"job": "hill_breakfast"}
     ]}
@@ -18,5 +18,8 @@
     "m_edie_tenth": {"after": [{"job": "hill_listened"}], "soon": true},
     "m_edie_key": {"after": [{"heard": "m_edie_tenth"}, {"job": "hill_things"}], "soon": true},
     "m_maud_quince": {"after": [{"told": "r_maud"}, {"job": "hill_breakfast"}], "soon": true}
+  },
+  "people": {
+    "postie": {"after": [{"story": 2}]}
   }
 }

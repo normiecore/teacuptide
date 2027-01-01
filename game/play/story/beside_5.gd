@@ -142,12 +142,27 @@ func _lay_out(town: Shore) -> void:
 	if _card() > 0:
 		Things.envelope(m, _at(Hill.PATH, [Hill.BOXES.x, Hill.BOXES.y]) + Vector3(0, 1.07, 0.20))
 	_put(m, _part(Hill.PATH))
+	_block(Hill.PATH, HillStory.HEAP, at_gate > 0)
+	_block(Hill.TOWN, HillStory.STACK, at_step > 0)
 	m = MeshKit.new(78)
 	if at_step > 0:
 		Things.slates(m, Transform3D(Basis.IDENTITY, _at(Hill.TOWN, HillStory.STACK)), at_step)
 	if StoryJobs.is_done(sim, "hill_breakfast"):
 		Things.own_place(m, Transform3D(Basis.IDENTITY, _at(Hill.TOWN, HillStory.TABLE)), sim.seen(BOARD))
 	_put(m, town)
+
+
+## Nobody walks through a heap of slates.
+func _block(place: String, spot: Array, is_there: bool) -> void:
+	var on := _part(place)
+	if is_there:
+		on._blocked[_tile(_tile_of(spot), place)] = true
+	else:
+		on._blocked.erase(_tile(_tile_of(spot), place))
+
+
+static func _tile_of(spot: Array) -> Vector2i:
+	return Vector2i(roundi(spot[0]), roundi(spot[1]))
 
 
 func _put(m: MeshKit, on: Shore) -> void:
@@ -198,7 +213,7 @@ func tap(at: Vector2) -> void:
 	game.sound.play("step")
 	match _nearest(at)[1]:
 		"up": take_slates()
-		"down": _walk([Vector2i(1, 15)], Hill.TOWN, true)
+		"down": _walk([_tile_of(HillStory.STACK)], Hill.TOWN, true)
 		"sit": _sit_down()
 
 
@@ -252,10 +267,12 @@ func _walk(tiles: Array, place: String, beside := false) -> bool:
 		to.append(_tile(t, place))
 	game.walker.go(to, beside, func() -> void: there[0] = true)
 	var errand: int = game.walker.errand
+	var idle := 0  # It says so a frame or two after the last step.
 	while not there[0]:
 		await get_tree().process_frame
-		if game.shore == null or game.walker.errand != errand or not game.walker.is_walking() and not there[0]:
-			return there[0]
+		idle = 0 if game.walker.is_walking() else idle + 1
+		if not there[0] and (game.shore == null or game.walker.errand != errand or idle > 5):
+			return false
 	return true
 
 
@@ -344,12 +361,12 @@ func letter() -> bool:
 ## Ten of them, from the heap at the gate. It counts once they are up at his step, so this never does.
 func take_slates() -> bool:
 	if carries or game.person.laden:
-		game.hud.say("Your arms are full.", 3.0)
+		game.hud.say("Your arms are full. Put that down first.", 3.0)
 		return false
 	if not _with_me("roofer"):
 		return false
 	_along.follow()
-	if not await _walk([Vector2i(2, 8)], Hill.PATH, true) or carries:
+	if not await _walk([_tile_of(HillStory.HEAP)], Hill.PATH, true) or carries:
 		return false
 	game.person.look_at_point(game.shore.to_global(_at(Hill.PATH, HillStory.HEAP)), 1.0)
 	await _with_hands("pat", 0.9, "atplace_stone")
@@ -394,8 +411,8 @@ func _drop() -> void:
 
 const ON_THE_WAY := [
 	[["roofer: Mine's the first on the left, at the top.", "roofer: Not flat. On the edge. Anybody'd think you'd never carried a slate."], ["roofer: I could see my roof from the boat. I thought, that doesn't look wet."]],
-	[[], ["roofer: I laid these steps. They asked for a roofer. I said, it's a roof. You walk on it, that's all."]],
-	[["roofer: That's the last ten. I've counted."], ["roofer: You've stopped carrying them flat."]]]
+	[[], ["roofer: I laid these steps. They'd only a roofer to ask. I said, it's a roof you walk on, that's all."]],
+	[[], ["roofer: You've stopped carrying them flat."]]]
 
 
 ## What he says as they set off, and half way.

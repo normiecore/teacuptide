@@ -6,9 +6,9 @@ extends RefCounted
 const TABLE := [10.0, 12.3]  ## Its middle, on the grid of the town.
 const BEHIND := Vector2i(10, 11)  ## Where its owner stands.
 const AT_END := {"at": [12.05, 12.3], "yaw": -PI * 0.5}  ## The donkey, at the right end, with his nose over it.
-const HEAP := [2.1, 8.0]  ## The slates at the gate, on the grid of the path,
+const HEAP := [7.8, 7.3]  ## The slates at the gate, on the grid of the path,
 const ROOFER := Vector2i(3, 7)  ## and who is waiting beside them.
-const STACK := [1.25, 15.35]  ## Where they go: by his own step, in the town.
+const STACK := [4.75, 14.35]  ## Where they go: by his own step, in the town.
 const LANE := [[7.0, 9.5], [3.6, 9.6], [14.5, 9.2]]  ## Where the donkey stands to listen, one place after another.
 const MORNING := [5, 12]
 

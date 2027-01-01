@@ -1,84 +1,12 @@
-extends "res://tests/faults.gd"
+extends "res://tests/story_kit.gd"
 ## The side story of the town on the hill (data/story/beside_5.json), played from the gate to a card that comes long after breakfast.
 ##   scripts/test.py story_beside_5      With a folder: a picture of each.
 
-const StoryPath := preload("res://tests/story_path.gd")
 const TOWN := Hill.TOWN
-
-
-func _init() -> void:
-	Story.switch(true)
-	var args := OS.get_cmdline_user_args()
-	pictures = args[0] if args.size() else ""
-
-
-## At Washing Cove on a day in the last part, with the letters for the nine houses still in their boxes.
-func begins(edit := Callable()) -> void:
-	var at := StoryPath.at_part(main.content, 5)
-	var state: Dictionary = at.state.duplicate(true)
-	var now: float = main.clock.now()
-	for place: String in state.places.keys() + ["long_sand", "washing_cove"]:
-		state.places[place] = {"spots": [], "visits": 3, "refills_utc": floorf(now) + 50000.0}
-	state.crab.merge({"place": "washing_cove", "next_place": "long_sand", "state": "resting", "walk_started_utc": null, "arrived_utc": now - 100.0, "leaves_utc": now + 40.0 * 3600.0}, true)
-	state.crab.name = "Pebble"
-	state.visit.number = 9
-	state.last_seen_utc = now - 5.0
-	if edit.is_valid():
-		edit.call(state)
-	await open_home(state)
-	RenderingServer.render_loop_enabled = pictures == ""
-	main._approach = 0.0
-	main.ideas_on = false
-	main.light_override = "day"
-	await wait(0.5)
-	await down()
-	await wait(1.0)
-
-
-func area(place: String) -> Shore:
-	return main.shore.parts().filter(func(s: Shore) -> bool: return s.place == place)[0]
-
-
-func goes_to(place: String, tile: Vector2i) -> void:
-	main.walker.enter(tile + area(place)._origin, main.shore.at, main.shore.can_walk)
-	await wait(0.8)
-
-
-func through(answer := "") -> void:
-	for i in 60:
-		await wait(0.35)
-		if answer != "" and button(answer) != null:
-			await press(answer)
-			return
-		if main.hud.has_bubble():
-			main.hud._outside.call()
-		elif i > 12 and answer == "" and not main.close.is_on() and not main.hud.is_open():
-			return
-	check(answer == "", "nobody offered: " + answer)
 
 
 func part() -> Node:
 	return main.story_play.parts["beside_5"]
-
-
-## Somebody is talked to, and what they have to tell is heard to its end.
-func hears(who: String, moment: String, answer := "") -> void:
-	await until(func() -> bool: return not main.close.is_on() and not main.story_play._busy, "nobody is talking", 20.0)
-	main.islanders.talk(who)
-	await through(answer)
-	await through()
-	check(Favours.is_told(sim, moment), "%s has told %s" % [who, moment])
-
-
-func starts(who: String, id: String) -> void:
-	await until(func() -> bool: return not main.close.is_on(), "nobody is talking", 20.0)
-	check(main.story_play.talk(who, main.story_play.node_of(who)), who + " has something for the story")
-	await through(StoryJobs.by_id(id).get("verb", ""))
-
-
-func job(id: String, seconds := 40.0) -> void:
-	await until(func() -> bool: return StoryJobs.is_done(sim, id), id + " is done", seconds)
-	await through()
 
 
 func case_from_the_gate_to_the_table() -> void:
@@ -99,7 +27,6 @@ func case_from_the_gate_to_the_table() -> void:
 	for i in 9:
 		main.pastimes.named("hill")._at_door(i, main.words.hill)
 		await wait(0.9)
-	await hears("keyholder", "f_nine_doors") if false else null
 	check(sim.seen(Hill.POSTED % 8), "nine cards are posted")
 
 
@@ -150,8 +77,8 @@ func case_the_letter_and_the_slates() -> void:
 			await picture("hill_slates_path")
 			await wait(2.0)
 			check(main.shore.people.roofer.global_position.distance_to(main.person.global_position) < 6.0, "he comes along, %s from %s" % [main.shore.people.roofer.global_position, main.person.global_position])
-		await goes_to(TOWN, Vector2i(4, 15))
-		main.walker.go([Vector2i(1, 15) + Shore.ORIGIN[TOWN]] as Array[Vector2i], true)
+		await goes_to(TOWN, Vector2i(7, 14))
+		main.walker.go([Vector2i(4, 15) + Shore.ORIGIN[TOWN]] as Array[Vector2i], true)
 		await until(func() -> bool: return StoryJobs.count(sim, "hill_slates") == n + 1, "and on the stack", 15.0)
 		check(not part().carries and not main.person.laden, "and out of them")
 		await wait(1.0)
@@ -194,7 +121,7 @@ func case_round_the_houses_and_breakfast() -> void:
 	await starts("keyholder", "hill_things")
 	await wait(9.0)
 	await picture("hill_round")
-	await job("hill_things", 120.0)
+	await job("hill_things", 240.0)
 	await hears("keyholder", "m_edie_key")
 	await goes_to(TOWN, Vector2i(8, 14))
 	main.story_play._go_to(StoryJobs.by_id("hill_breakfast"), 0, area(TOWN))

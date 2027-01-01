@@ -1,0 +1,6 @@
+{
+  "jobs": [
+    {"id": "maud_cutting", "place": "any", "who": "gardener", "after": [{"met": "gardener"}], "passed": [{"favour": "f_boots"}], "needs": [{"placed": ["glasshouse", "large_glasshouse"], "n": 1}], "ask": ["I've a cutting here that won't stand wind. It sulks. Have you anywhere with glass?"], "again": ["Under glass, I thought. Then it can sulk in the warm."], "thanks": [": Maud looks up at your glasshouse, and then at the cutting.", "You behave."], "gives": {"seed": "white_boronia"}},
+    {"id": "maud_boots", "place": "any", "who": "gardener", "kind": "grow", "after": [{"favour": "f_boots"}], "text": "Maud has three left boots and no flowers in them", "did": "You planted up three left boots", "hint": "Maud's out on the beaches, with a spade", "ask": ["I've brought three. You hold them open, and I'll say when there's enough earth in."], "question": "Plant up three boots with Maud?", "verb": "Plant them up", "does": "dig", "sound": "dig", "for": 2.2, "thanks": ["Three lefts. Don't ask me for the rights. I'm wearing one."], "gives": {"thing": "flower_boots"}}
+  ]
+}
