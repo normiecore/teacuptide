@@ -1,7 +1,7 @@
 class_name StoryJobs
 extends RefCounted
 ## What the player does by hand in the main story: digging a way through, holding up a hill with grass, giving half a coconut
-## to somebody small. Each is a line in data/story_jobs.json, so a part of the story needs no code of its own for them. The rules are
+## to somebody small. Each is a line in data/story/jobs_N.json, so a part of the story needs no code of its own for them. The rules are
 ## here, and play/story_play.gd draws them and takes the touches. Off until the story is on (core/story.gd).
 ##
 ##   {"id": "grass", "part": 1, "place": "dunes", "after": [...], "spots": [[3, 8], [5, 7]], "takes": {"fibre": 1}, ...}
@@ -13,19 +13,31 @@ extends RefCounted
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
 ##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}
 ##   needs            what has to be so before it can be done, and `short` what is said until then
-##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story_things.gd draws them
-##   shut             "before", "after" or "both": when nobody walks there
+##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
+##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
+##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd)
 ##   until            what stood there is gone once this holds
 ##   text, did        the step in the list, and what it says once done. Without `text` it is in no list
 ##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
 ##   marks, did_for, gives, learn   what comes of it: steps seen, [somebody, a thing done for them], as in Favours.hand_over, things to make
-##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`
+##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`, and `instead` what is said if it can't be shown
 ##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
 ##
 ## Kept in state.story.jobs: {id: {"n": how many, "spots": [which], "asked": true, "left": true, "at": [x, y]}}. `left` is once the player has gone somewhere
 ## else since it was done. In the language of deeds, {"job": id} is one that is done and {"left": id} one that was left behind.
 
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story_jobs.json"))
+static var _data: Dictionary = _read()
+
+
+## The words for all of them, and the jobs of each part from data/story/jobs_N.json, if it has any.
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story_jobs.json"))
+	read.jobs = []
+	for which: int in Story.LAST + 1:
+		var at := "res://data/story/jobs_%d.json" % which
+		if FileAccess.file_exists(at):
+			read.jobs.append_array(JSON.parse_string(FileAccess.get_file_as_string(at)).jobs)
+	return read
 
 
 static func all() -> Array:
@@ -155,6 +167,8 @@ static func _has(sim: Sim, what: String) -> int:
 			return sim.stored_count(id)
 		"dish":
 			return sim.state.kitchen.dishes.values().reduce(func(sum: int, n: Variant) -> int: return sum + int(n), 0)
+		"fruit":
+			return Kitchen.fruit(sim)
 	return Carry.at_hand(sim, what)
 
 
@@ -174,6 +188,9 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 		"dish":
 			for i in many:
 				Kitchen.take_bowl(sim, sim.state.kitchen.dishes.keys()[0])
+		"fruit":
+			for i in many:
+				_take(sim, "gift:" + sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return Kitchen.is_fruit(sim.content, g))[0], 1)
 		_:
 			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - many
 
@@ -225,7 +242,7 @@ const IDEA := "job_"  ## In front of its id, for the line at the top (core/guide
 ## A step of the question at the top, from the job it stands for.
 static func as_step(id: String) -> Dictionary:
 	var job := by_id(id)
-	return {"text": job.text, "did": job.get("did", job.text), "after": job.get("after", []), "done": [{"job": id}], "idea": IDEA + id, "at": job.place, "part": int(job.part)}
+	return {"text": job.text, "did": job.get("did", job.text), "after": job.get("after", []) + job.get("needs", []), "done": [{"job": id}], "idea": IDEA + id, "at": job.place, "part": int(job.part)}
 
 
 ## Puts what the line at the top and Nipper say of each where all ideas have theirs.
@@ -278,9 +295,9 @@ static func fault(content: Content) -> String:
 			return "%s is nowhere: %s" % [job.id, job.place]
 		if not job.has("who") and not job.has("spots"):
 			return "%s has neither somebody nor somewhere" % job.id
-		if job.has("who") and job.who not in ["little_one", "nipper"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
+		if job.has("who") and job.who not in ["little_one", "nipper", "crab"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
 			return "nobody is called " + job.who
-		if job.has("spots") and (not job.has("does") or not job.has("text")):
+		if job.has("spots") and not job.has("does"):
 			return "%s doesn't say what to do" % job.id
 		if job.get("shows", []).size() not in [0, 2 if job.get("spots", []).size() > 1 else need(job) + 1]:
 			return "%s doesn't show each step" % job.id

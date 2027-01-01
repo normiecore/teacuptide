@@ -51,7 +51,7 @@
    {"id": "wc_sack", "what": "sack", "at": [9.2, 8.3], "yaw": 0.5, "after": [{"seen": "scene:wc_flour"}, {"not": [{"made": "storehouse"}]}], "about": ["~ A sack of flour, gone hard. It would make a good step."]}
   ],
   "dunes": [
-   {"id": "du_leaves", "what": "leaves", "at": [5.7, -7.0], "yaw": 0.2, "after": [{"seen": "scene:du_count"}, {"not": [{"chapter": "marram:room"}]}], "about": ["~ Three leaves, in a row. Two of them have been eaten."]}
+   {"id": "du_leaves", "what": "leaves", "at": [5.7, -7.0], "yaw": 0.2, "after": [{"seen": "scene:du_count"}, {"not": [{"chapter": "marram:room"}]}, {"not": [{"story": 1}]}], "about": ["~ Three leaves, in a row. Two of them have been eaten."]}
   ],
   "middle": [
    {"id": "mi_slate", "what": "slate", "at": [8.15, -25.7], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"not": [{"told": "m_wrong_way"}]}], "about": ["~ A slate, leaning on the signpost. It says 'SEA, THIS WAY'.", "~ Under that, in smaller letters: 'NOT MEASURED'."]},

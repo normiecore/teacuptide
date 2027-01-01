@@ -46,9 +46,12 @@ static func ideas(sim: Sim, now: float) -> Array:
 
 ## What the main story has to do here (core/story_jobs.gd). What is somewhere else is in the list, with the way to it.
 static func _by_hand(sim: Sim, place: String, out: Array) -> void:
+	if not Story.on:
+		return
+	var steps: Array = Story.about(Story.part(sim)).steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job)
 	for job: Dictionary in StoryJobs.open(sim, place):
-		if job.has("text"):
-			_add(out, StoryJobs.IDEA + job.id, "job" if place == "home" else "spot:job")
+		if job.id in steps and StoryJobs.is_ready(sim, job):
+			_add(out, StoryJobs.IDEA + job.id, "spot:job" if place != "home" else "face" if job.get("who", "") == "crab" else "job")
 
 
 ## Somebody who has come to live here and hasn't said who they are. It comes first: they are waving.
@@ -80,7 +83,8 @@ static func _something_now(sim: Sim, out: Array) -> void:
 		return
 	if Story.on and sim.seen("story:waved") and not sim.seen("story:cup_tried"):  # The rest of the first walk.
 		_add(out, "cup", "cup")
-		out.push_front(out.pop_back())
+		if sim.is_walking():  # There, the beach comes first.
+			out.push_front(out.pop_back())
 		return
 	if sim.seen("about_the_sea") and Calm.part(sim, "cup").get("seen", []).is_empty():  # They tried the sea and were told of it.
 		_add(out, "cup", "cup")
@@ -148,9 +152,11 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
 	_by_hand(sim, place, out)
+	if pool != "":
+		_by_hand(sim, pool, out)
 	_stories(sim, place, out)
 	if pool == "dunes":
-		if not sim.been_to(pool) and sim.seen("made"):
+		if not sim.been_to(pool) and sim.seen("made") and (not Story.on or StoryJobs.is_done(sim, "gap_clear")):
 			_add(out, "dunes", "spot:way_in")
 		elif sim.been_to(pool) and _can_plant_there(sim, pool):
 			_add(out, "beds_back", "spot:way_in")
@@ -254,7 +260,7 @@ static func _ferry(sim: Sim, out: Array) -> void:
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
 static func prints_out(sim: Sim) -> bool:
-	return "s_teapot" in sim.state.secrets and sim.seen("made") and int(sim.state.visit.number) > 1
+	return "s_teapot" in sim.state.secrets and sim.seen("made") and (int(sim.state.visit.number) > 1 or Story.on and StoryJobs.is_done(sim, "slide"))
 
 
 ## The next hollow they lead away from, then the hut they lead to.

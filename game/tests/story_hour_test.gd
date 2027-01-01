@@ -21,7 +21,7 @@ func case_somebody_waves() -> void:
 	main._woken = true
 	main._watered = true
 	main.set_mode(main.Mode.HOME)
-	main.first_hour.set_off()
+	main.story_play.parts[0].set_off()
 	check(sim.is_walking() and sim.bound_for() == "long_sand", "and sets off for Long Sand once it has a name")
 	for what: String in ["water", "turned"]:
 		sim.mark_seen(what)
@@ -39,7 +39,7 @@ func case_somebody_waves() -> void:
 	await wait(4.0)
 	cup.goal = 1.0
 	await wait(4.5)
-	check(main.first_hour.holds_cup() and cup.low < 0.15, "the cup waits while the crab has a try")
+	check(main.story_play.parts[0].holds_cup() and cup.low < 0.15, "the cup waits while the crab has a try")
 	await picture("hour_cup")
 	await until(func() -> bool: return sim.seen("story:cup_tried"), "it doesn't fit", 15.0)
 	await until(func() -> bool: return "every cup" in main.hud.toast_text(), "and never has", 15.0)

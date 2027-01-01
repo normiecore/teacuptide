@@ -1,7 +1,6 @@
-class_name FirstHour
-extends Node
+extends StoryPart
 ## The first hour of a new home with the story on (core/story.gd): the walk past Washing Cove right after the naming, where somebody
-## waves, and the claw that tries the teacup. What is done by hand in it is in data/story_jobs.json, as for every other part.
+## waves, and the claw that tries the teacup. What is done by hand in it is in data/story/jobs_0.json, as for every other part.
 ## Each happens once in a home and is never waited for: whoever looks away finds them again in The story so far.
 
 const WAVED := "story:waved"
@@ -12,13 +11,8 @@ const AGAIN := 7.0  ## Seconds between two of her waves.
 const LIFTS := 3.4  ## Seconds the claw takes to come up.
 const TRIES := 2.2  ## It tries for so long.
 
-var game: Node
 var _wave_in := 0.0
 var _trying := false
-
-
-func _init(main: Node) -> void:
-	game = main
 
 
 ## It has a name, and gets up. Long Sand is where it was going.
@@ -31,7 +25,7 @@ func set_off() -> void:
 
 
 func step(dt: float) -> void:
-	if not Story.on or not game.sim.is_walking() or int(game.sim.state.crab.walks) > 0 or not game.sim.seen(Story.NEW):
+	if not game.sim.is_walking() or int(game.sim.state.crab.walks) > 0 or not game.sim.seen(Story.NEW):
 		return
 	var far: float = game.sim.walk_progress(game.clock.now())
 	if far < CALLS or game.mode != game.Mode.HOME or game.together.away.on():
@@ -57,7 +51,7 @@ func nell_there() -> PersonModel:
 
 
 ## Without the scene: she calls, the crab waves back, and Nipper says who that is.
-func _she_calls() -> void:
+func _she_calls(was_shown: bool) -> void:
 	var nell := nell_there()
 	if nell == null:
 		return
@@ -65,10 +59,18 @@ func _she_calls() -> void:
 	_wave_in = AGAIN
 	game.turn_towards(nell.global_position, 0.3)
 	var said: Dictionary = StoryJobs.words().first_hour
+	if was_shown:
+		_offers(nell)
+		return
 	game.hud.say(said.calls, 4.0, "Nell", true, [], game.scenes.over.bind(nell))
 	game.sound.voice("nell", said.calls, "", 1.0)
 	_crab_waves()
 	game.story_play.say_all([said.who])
+	_offers(nell)
+
+
+## A button to wave back with.
+func _offers(nell: PersonModel) -> void:
 	game.arrange.offer("wave", func() -> Vector3: return nell.global_position + Vector3(0, 1.0, 0) if is_instance_valid(nell) else Vector3.INF, func() -> void:
 		game.person.look_at_point(nell.global_position, 2.0)
 		game.person.play("wave")

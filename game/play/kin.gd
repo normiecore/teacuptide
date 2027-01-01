@@ -783,7 +783,7 @@ func _twice_a_second() -> void:
 	_show_egg()
 	if not _calm():
 		return
-	if _here > CALM and Kin.is_due(game.sim, game.clock.now()) and game.nipper.leaves_room():
+	if _here > CALM and Kin.is_due(game.sim, game.clock.now()) and (game.nipper.leaves_room() or Story.on and game.nipper._hush > Nipper.ROOM):
 		Kin.arrive(game.sim, game.clock.now())
 		_bring_out(true)
 		game.nipper.later_here(say("nipper_came"))

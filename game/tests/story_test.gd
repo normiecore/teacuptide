@@ -4,6 +4,7 @@ extends SceneTree
 ##   scripts/test.py story_test
 
 const DAY := 86400.0
+const StoryPath := preload("res://tests/story_path.gd")
 const ROOMS := ["hut", "bath", "below", "shell", "boathouse"]
 
 var content := Content.new()
@@ -182,80 +183,10 @@ func _breath() -> void:
 ## Somebody who talks to nobody but the two people of a part, and does what they ask. There is always something to do.
 func _main_path_alone() -> void:
 	var sim := _sim()
-	var now := GameClock.time()
-	sim.state.choices.merge({"c_lamp": "light", "c_boat": "leave"})
-	var idle := 0
-	for turn in 400:
-		now += 120.0
-		for happens: String in ["story:waved", "story:pocket"]:
-			sim.mark_seen(happens)
-		sim.state.last_seen_utc = now
-		Story.step(sim, now)
-		if Story.is_over(sim):
-			break
-		if _does_something(sim, now):
-			idle = 0
-			continue
-		idle += 1
-		if idle > 3:  # The longest anybody's own words need: a leg that heals.
-			break
-		now += DAY  # A night, which sleeping brings.
+	StoryPath.go(sim, Story.LAST + 1, func(_now: float) -> void:
+		check(not Story.task(sim).is_empty() and not Tasks.next_step(Story.task(sim)).is_empty(), "part %d says what there is to do" % Story.part(sim)))
 	check(Story.is_over(sim), "the main path alone gets to the end. It stands still in part %d%s, short of %s" % [Story.part(sim), " resting" if Story.is_resting(sim) else "",
 		Story.ends(sim, Story.part(sim)).filter(func(w: Dictionary) -> bool: return not Deeds.holds(sim, w))])
-
-
-func _does_something(sim: Sim, now: float) -> bool:
-	if Story.is_resting(sim):  # Whoever is known has more to tell, or the next part would have begun.
-		for who: String in Named.all():
-			var next := Named.ready(sim, who, now) if Named.is_met(sim, who) else {}
-			if not next.is_empty():
-				return Named.tell(sim, who, now, next.choice.options[0].id if next.has("choice") else "", next)
-		for who: String in Folk.people():
-			if Folk.is_known(sim, who) and Folk.has_news(sim, who, Folk.usual_place(sim, who)):
-				Favours.of(sim).told["test_%s_%d" % [who, int(now)]] = now
-				return true
-		return false
-	var it := Story.about(Story.part(sim))
-	check(not Story.task(sim).is_empty() and not Tasks.next_step(Story.task(sim)).is_empty(), "part %d says what there is to do" % Story.part(sim))
-	for job: Dictionary in StoryJobs.open(sim):
-		sim.state.bag.materials.fibre = 40
-		sim.state.bag.gifts.coconut = 4
-		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
-			return true
-	if "s_teapot" not in sim.state.secrets and Story.part(sim) == 1:
-		sim.state.secrets.append("s_teapot")
-		return true
-	if it.has("room") and not sim.seen(it.room):
-		sim.mark_seen(it.room)
-		return true
-	for who: String in it.get("people", []):
-		if Named.all().has(who):
-			var next := Named.ready(sim, who, now)
-			if not next.is_empty():
-				Named.tell(sim, who, now, next.choice.options[0].id if next.has("choice") else "", next)
-				return true
-			for want: Dictionary in Named.chapters(who).filter(func(c: Dictionary) -> bool: return not Named.is_told(sim, who, c.id) and not c.get("aside", false)).slice(0, 1).map(func(c: Dictionary) -> Array: return c.get("after", [])).reduce(func(a: Array, b: Array) -> Array: return a + b, []):
-				if want.has("been") and not Deeds.holds(sim, want):
-					sim.state.places[want.been] = {"spots": [], "visits": 1, "refills_utc": 0.0}
-					return true
-				if want.has("did") and not Deeds.holds(sim, want):
-					var kept: Dictionary = Named.of(sim).get_or_add(want.did.get_slice(":", 0), Named.NEW.duplicate(true))
-					kept.did.get_or_add(want.did.get_slice(":", 1), []).append(now)
-					return true
-		else:
-			if int(sim.state.people.get(who, {}).get("talks", 0)) < 5:
-				sim.state.people[who] = {"talks": 5}
-				return true
-			for id: String in Folk.moments().keys() + Folk.rides().keys():
-				var m: Dictionary = Folk.moments().get(id, Folk.rides().get(id, {}))
-				if m.who == who and not Favours.is_told(sim, id) and (id in Story._data.waits or id == "r_bartle") and Deeds.met(sim, m.get("after", [])):
-					Favours.of(sim).told[id] = now
-					return true
-	if Cove.is_waiting(sim):
-		for step: String in ["cupboard_open", "cup_found", "told:cup"]:
-			sim.mark_seen(step)
-		return true
-	return false
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------

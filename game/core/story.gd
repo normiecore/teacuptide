@@ -2,7 +2,8 @@ class_name Story
 extends RefCounted
 ## The spine of the main story: a first hour and then five parts, in order, each about two people, with one question that stands
 ## at the top of the list. Every place is open all the time. The parts only say what the story is about now, and a room found
-## early is told about in its own part. Which parts there are, what ends each and how they begin is in data/story.json.
+## early is told about in its own part. What ends each part and how it begins is in data/story/part_N.json, and what goes for all of
+## them in data/story.json.
 ##
 ## Where a home is, is worked out from what the save already holds (core/deeds.gd), so a home from before this lands in the
 ## right part. Only what can't be worked out is kept, in state.story: {"began": {part: utc}, "ended": {part: utc}}, with 0.0
@@ -16,7 +17,19 @@ const LAST := 5
 const BREATH := 8  ## Parts of anybody's story heard between the end of one part and the next, unless there is nothing else to hear.
 
 static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+static var _data: Dictionary = _read()
+
+
+## The frame, and each part from a file of its own: data/story/part_N.json has {"part": {...}, "waits": {...}}.
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+	read.parts = []
+	read.waits = {}
+	for which: int in LAST + 1:
+		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/part_%d.json" % which))
+		read.parts.append(own.part)
+		read.waits.merge(own.get("waits", {}))
+	return read
 
 
 static func parts() -> Array:

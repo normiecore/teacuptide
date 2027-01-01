@@ -1,56 +1,11 @@
 {
- "note": "What the player does by hand in the main story, and what is said about it (core/story_jobs.gd says what each word means). Ids are permanent. 'words' are for all of them.",
- "words": {
-  "go": "Go there",
-  "later": "Not now",
-  "not_yet": "Not yet.",
-  "short": "You need {what}.",
-  "dish": "a bowl of something cooked",
-  "first_hour": {
-   "calls": "Morning, Teacup!",
-   "who": "It always does that along here. That's Nell. She does the washing.",
-   "cup": "It does that with every cup.",
-   "came": "A quokka, and a very small one. It holds one paw out to the side, as if somebody had hold of it."
+  "note": "What the player does by hand in the main story, and what is said about it (core/story_jobs.gd says what each word means). Ids are permanent. 'words' are for all of them. The jobs themselves are in data/story/jobs_N.json, one file for each part.",
+  "words": {
+    "go": "Go there",
+    "later": "Not now",
+    "not_yet": "Not yet.",
+    "short": "You need {what}.",
+    "dish": "a bowl of something cooked",
+    "first_hour": {"calls": "Morning, Teacup!", "who": "It always does that along here. That's Nell. She does the washing.", "cup": "It does that with every cup.", "came": "A quokka, and a very small one. It holds one paw out to the side, as if somebody had hold of it."}
   }
- },
- "jobs": [
-  {
-   "id": "why_teacup", "part": 0, "place": "home", "who": "nipper", "kind": "meet",
-   "after": [{"any": [{"seen": "story:waved"}, {"not": [{"seen": "story:new"}]}]}],
-   "text": "Nipper may know why it's called the Teacup", "did": "Nipper has never known why it's the Teacup",
-   "hint": "Ask Nipper. He has lived here longest.",
-   "ask": ["~ You ask Nipper why it's called the Teacup.", "I've never known. I laugh when other people do."]
-  },
-  {
-   "id": "pocket_drink", "part": 0, "place": "home", "who": "little_one", "kind": "find",
-   "after": [{"seen": "story:pocket"}],
-   "text": "Pocket has nothing to drink from", "did": "Pocket drinks from half a coconut",
-   "hint": "Half a coconut would do for a bowl. There are palms on Long Sand.",
-   "ask": ["~ Pocket licks the outside of your watering can."],
-   "again": ["~ Pocket is at the watering can again."],
-   "takes": {"gift:coconut": 1}, "lacks": "Half a coconut would do for a bowl. There are palms on Long Sand.",
-   "question": "Open a coconut for Pocket?", "verb": "Open it", "does": "hammer", "sound": "knock", "for": 1.4,
-   "thanks": ["~ Pocket drinks all of it, then looks under the shell.", "nipper: It did all that with one paw. The other one's still out."],
-   "marks": ["story:drank"]
-  },
-  {
-   "id": "pocket_bed", "part": 0, "place": "home", "who": "little_one", "kind": "make", "after": [{"job": "pocket_drink"}],
-   "text": "Pocket has nowhere to sleep", "did": "Pocket has a bed of long grass",
-   "hint": "Long grass makes a soft bed. It grows on every beach.",
-   "ask": ["~ Pocket sits down on your foot. Its eyes keep closing."],
-   "again": ["~ Pocket yawns and looks for somewhere soft."],
-   "takes": {"fibre": 4}, "question": "Make a bed of long grass?", "verb": "Make it", "does": "pat", "sound": "rustle", "for": 1.8,
-   "thanks": ["~ Pocket turns round twice, lies down, and gets up again."]
-  },
-  {
-   "id": "pocket_corner", "part": 0, "place": "home", "who": "little_one", "after": [{"job": "pocket_bed"}],
-   "text": "Pocket can't settle", "did": "Pocket sleeps with a corner of your blanket in its paw",
-   "hint": "Pocket keeps one paw out, even lying down.",
-   "ask": ["~ Pocket is lying on the grass with its eyes open. One paw is held out to the side."],
-   "again": ["~ The paw is still out."],
-   "question": "Give it a corner of your blanket to hold?", "verb": "Give it a corner", "does": "give", "for": 1.4,
-   "thanks": ["~ The paw closes on it. Pocket is asleep before you've let go."],
-   "marks": ["story:asleep"], "bright": true
-  }
- ]
 }

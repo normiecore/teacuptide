@@ -1,0 +1,29 @@
+{
+  "part": {
+    "question": "Why is a crab this big called the Teacup?",
+    "place": "long_sand",
+    "pages": [
+      {"when": [{"any": [{"seen": "story:button"}, {"seen": "told:hut"}]}], "scene": "button", "shows": {"kind": "thing", "id": "cup"}, "says": "A girl in a red scarf found a crab in a rock pool, no bigger than a button. She took it home in her teacup."},
+      {"when": [{"seen": "story:waved"}], "scene": "somebody_waves", "shows": {"kind": "folk", "id": "nell"}, "says": "A woman in a red scarf waved from the shore and called, “Morning, Teacup!” The crab waved back."},
+      {"when": [{"seen": "story:cup_tried"}], "shows": {"kind": "thing", "id": "cup"}, "says": "You let a cup down on its string, and the crab tried to get a claw into it. It tries with every cup."},
+      {"when": [{"presents": 1}], "says": "You gave the crab something you had grown. It took it between the tips of its claw."},
+      {"when": [{"chapter": "pim:met"}, {"chapter": "tuck:met"}], "shows": {"kind": "named", "id": "pim"}, "says": "Pim, Bo, Dilly and Tuck came up to learn how to be a giant crab. They stand in a line, and leave a gap in front of Tuck."},
+      {"when": [{"seen": "in_the_shell"}], "says": "There is a small sea inside the crab's shell. Whoever gets into your cup lives there."},
+      {"when": [{"seen": "tall_shell"}], "says": "You went into the tall shell on Long Sand, round and round to the smallest room. Somebody lives in there."},
+      {"when": [{"seen": "story:asleep"}], "says": "Pocket turned up alone, with one paw held out to the side. It fell asleep holding a corner of your blanket."},
+      {"when": [{"seen": "story:crust"}], "scene": "old_crust", "shows": {"kind": "named", "id": "pim"}, "says": "You scrubbed the old crust off with four small crabs. There was a doorstep under it."}
+    ],
+    "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}],
+    "asks": [{"any": [{"seen": "story:waved"}, {"not": [{"seen": "story:new"}]}]}],
+    "from_new": [{"job": "why_teacup"}, {"job": "pocket_corner"}],
+    "steps": [
+      {"job": "why_teacup"},
+      {"text": "Four small crabs are standing in a line", "did": "They copy the big crab, and leave a gap", "after": [{"any": [{"settled": "crablets"}, {"chapter": "pim:met"}]}], "done": [{"chapter": "pim:met"}], "idea": "line_new", "at": "home"},
+      {"job": "pocket_drink"},
+      {"job": "pocket_bed"},
+      {"job": "pocket_corner"}
+    ]
+  },
+  "waits": {
+  }
+}

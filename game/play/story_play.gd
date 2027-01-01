@@ -6,6 +6,7 @@ extends Node
 const NEAR := 2.6  ## Metres from somebody at which they can be given something without a walk.
 
 var game: Node
+var parts := {}  ## What a part has of its own: {number: StoryPart}, from play/story/part_N.gd.
 var _look_in := 0.0
 var _was := ""  ## The place the player was in a moment ago.
 var _drawn := {}  ## What is drawn of them in each part of the land, and at home: {key: {"on": Node3D, "what": String, "mesh": Node3D}}.
@@ -16,11 +17,18 @@ var _busy := false
 
 func _init(main: Node) -> void:
 	game = main
+	for which: int in Story.LAST + 1:
+		var at := "res://play/story/part_%d.gd" % which
+		if ResourceLoader.exists(at):
+			parts[which] = load(at).new(main)
+			add_child(parts[which])
 
 
 func step(dt: float) -> void:
 	if not Story.on:
 		return
+	for part: StoryPart in parts.values():
+		part.step(dt)
 	_speak()
 	_look_in -= dt
 	if _look_in > 0.0:
@@ -31,6 +39,8 @@ func step(dt: float) -> void:
 		if _was != "":
 			StoryJobs.leaves(game.sim, _was)
 		_was = here
+		for part: StoryPart in parts.values():
+			part.arrives(here)
 	refresh()
 
 
@@ -64,7 +74,8 @@ func _lay_out(place: String, on: Node3D) -> void:
 			if what != "":
 				all.append([what, job.spots[i], float(job.get("turn", 0.0))])
 				if StoryJobs.is_shut(game.sim, job, i):
-					shut[_tile(on, job.spots[i])] = true
+					for tile: Array in job.covers[i] if job.has("covers") else [job.spots[i]]:
+						shut[_tile(on, tile)] = true
 	if place == "home" and bed() != Vector2i(-99, 0):
 		all.append(["grass_bed", [bed().x, bed().y], 0.4])
 	var now := str(all)
@@ -77,7 +88,9 @@ func _lay_out(place: String, on: Node3D) -> void:
 		(on as Shore).in_story = shut
 	var m := MeshKit.new(71)
 	for each: Array in all:
-		StoryThings.draw(m, each[0], Transform3D(Basis(Vector3.UP, each[2]), _at(on, each[1])))
+		var middle := _at(on, each[1])
+		StoryThings.draw(m, each[0], Transform3D(Basis(Vector3.UP, each[2]), middle), func(x: float, z: float) -> float:
+			return (on as Shore).floor_at(middle.x + x, middle.z + z) - middle.y if on is Shore else 0.0)
 	_drawn[place] = {"on": on, "what": now, "mesh": game.look.put(m, on) if not all.is_empty() else null}
 
 
@@ -128,11 +141,25 @@ func _under(at: Vector2) -> Array:
 
 func gap(at: Vector2) -> float:
 	var it := _under(at)
-	return it[0] if it[0] < game.REACH * 1.2 else INF
+	return minf(it[0] if it[0] < game.REACH * 1.2 else INF, _own(at)[0])
+
+
+## What a part has there of its own: [how far from the finger, the part].
+func _own(at: Vector2) -> Array:
+	var best := [INF, null]
+	for part: StoryPart in parts.values() if Story.on and game.shore else []:
+		var off := part.gap(at)
+		if off < best[0]:
+			best = [off, part]
+	return best
 
 
 func tap(at: Vector2) -> bool:
 	var it := _under(at)
+	var own := _own(at)
+	if own[0] < it[0]:
+		own[1].tap(at)
+		return true
 	if it[0] >= game.REACH * 1.2:
 		return false
 	game.sound.play("step")
@@ -146,7 +173,10 @@ func tap_home(at: Vector2, most: float) -> bool:
 
 
 func _go_to(job: Dictionary, i: int, area: Node3D) -> void:
-	game.walker.go([_tile(area, job.spots[i])] as Array[Vector2i], true, _reached.bind(job, i, area))
+	var tiles: Array[Vector2i] = []
+	for tile: Array in job.covers[i] if job.has("covers") else [job.spots[i]]:
+		tiles.append(_tile(area, tile))
+	game.walker.go(tiles, true, _reached.bind(job, i, area))
 
 
 func _reached(job: Dictionary, i: int, area: Node3D) -> void:
@@ -156,9 +186,9 @@ func _reached(job: Dictionary, i: int, area: Node3D) -> void:
 	game.person.look_at_point(middle, 1.0)
 	if not _could(job):
 		return
-	if job.get("takes", {}).is_empty() or area == game.home:
+	if job.get("takes", {}).is_empty() or area == game.home or StoryJobs.count(game.sim, job.id) > 0:
 		_do(job, i, area)
-	else:  # It uses something up, so there is a button first.
+	else:  # It uses something up, so there is a button first. Whoever has done it once knows what comes of it.
 		game.wild.ask(area, func() -> Vector3: return middle + Vector3(0, 0.35, 0), [[job.get("button", "put"), job.verb, _do.bind(job, i, area)]])
 
 
@@ -202,6 +232,9 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 
 
 func _by_hand(job: Dictionary) -> void:
+	if job.has("runs"):
+		await parts[int(job.part)].call(job.runs)
+		return
 	var what: String = job.get("does", "give")
 	if PersonModel.GESTURE_FOR.has(what):
 		game.person.play(what)
@@ -226,31 +259,31 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 	game.save()
 	var lines: Array = job.get("says", {}).get(str(did.n), []).duplicate()
 	if did.done:
+		for part: StoryPart in parts.values():
+			part.did(job.id)
 		if job.get("bright", false):
 			game.sound.shimmer(1.4)
 		if job.has("gives"):
 			game.islanders._hand_over(job.get("who", ""), did.got, with)
-		_scene(job, func() -> void:
+		begin_scene(job.get("scene", ""), func(was_shown: bool) -> void:
+			if not was_shown:
+				lines.append_array(job.get("instead", []))
 			if job.id == CORNER:
 				game.kin.goes_to_bed()
-			if with and is_instance_valid(with) and job.has("thanks"):
-				_talk(job.who, with, job.thanks, game.save)
+			lines.append_array(job.get("thanks", []))
+			if with and is_instance_valid(with):
+				_talk(job.who, with, lines, game.save)
 			else:
-				lines.append_array(job.get("thanks", []))
 				say_all(lines))
 		return
 	say_all(lines)
 
 
-## The view is taken for a moment, if it is a moment that has a scene. Without one the words come at once.
-func _scene(job: Dictionary, then: Callable) -> void:
-	begin_scene(job.get("scene", ""), then)
-
-
+## The view is taken for a moment, if this is a moment that has a scene and it can be shown from here. `then` is told whether it was.
 func begin_scene(id: String, then: Callable) -> void:
 	var view: Variant = game.get("scene_view")
-	if id == "" or view == null or not view.may_show(id) or not view.begin(id, then):
-		then.call()
+	if id == "" or view == null or not view.may_show(id) or not view.begin(id, then.bind(true)):
+		then.call(false)
 
 
 # --- Words over the world -----------------------------------------------------------------------------------------------
@@ -295,16 +328,28 @@ func node_of(who: String) -> Node3D:
 		for one in game.kin.out.ones if game.kin.out else []:
 			if one.own.who == who and is_instance_valid(one.node) and one.node.is_visible_in_tree():
 				return one.node
-		return null
-	return game.scenes.node_of(who)
+	for part: StoryPart in parts.values():
+		if part.node_of(who):
+			return part.node_of(who)
+	return null if who == "little_one" else game.scenes.node_of(who)
 
 
 func _name(who: String) -> String:
 	return "Nipper" if who == "nipper" else Folk.name_of(who, game.sim) if Folk.people().has(who) else str(Named.about(who).get("name", ""))
 
 
+## What the story has for somebody here. Whoever hasn't been met says hello first.
 func _at_hand(who: String) -> Dictionary:
-	return StoryJobs.with(game.sim, who, _place())
+	if Folk.people().has(who) and not Folk.is_known(game.sim, who) or Named.all().has(who) and not Named.is_met(game.sim, who):
+		return {}
+	var places := [_place()]
+	if game.shore:
+		places = game.shore.parts().map(func(area: Shore) -> String: return area.place)
+	for place: String in places:
+		var job := StoryJobs.with(game.sim, who, place)
+		if not job.is_empty():
+			return job
+	return {}
 
 
 ## For play/beckon.gd: whether somebody has something to say that belongs to the story.
@@ -315,7 +360,7 @@ func waits(who: String) -> bool:
 
 ## The little one, for play/beckon.gd. It has no mark of its own anywhere else.
 func about() -> Array:
-	var node := node_of("little_one") if waits("little_one") and game.shore == null else null
+	var node := node_of("little_one") if waits("little_one") else null
 	return [{"node": node, "new": true, "who": "little_one", "touch": game.known.seek.up_to.bind(node, talk.bind("little_one", node))}] if node else []
 
 
@@ -345,6 +390,22 @@ func talk(who: String, node: Node3D) -> bool:
 		elif job.has("verb"):
 			game.hud.close()
 			_could(job))
+	return true
+
+
+## The giant crab's face was touched, and there is something to show it. Returns whether that was the thing to do.
+func shows_crab() -> bool:
+	var job := _at_hand("crab") if Story.on and not _busy and game.shore == null else {}
+	if job.is_empty() or game.hud.is_open() or game.hands.busy():
+		return false
+	game.sound.play("tap")
+	game.hud.hush()
+	game.hud.open_choice((job.question as String).format({"crab": game.sentence_name()}), [[job.verb, func() -> void:
+		game.hud.close()
+		_busy = true
+		await parts[1].holds(job)
+		_busy = false
+		_finish(job, null)], [StoryJobs.words().later, game.hud.close]], game.hud.close)
 	return true
 
 

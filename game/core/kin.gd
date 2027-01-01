@@ -264,7 +264,7 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 	return c.want
 
 
-## With the main story on, what the little one needs comes from that (data/story_jobs.json) until its first night is over, and its
+## With the main story on, what the little one needs comes from that (data/story/jobs_0.json) until its first night is over, and its
 ## own bowl once somebody has asked about it.
 static func _is_in_story(sim: Sim, c: Dictionary) -> bool:
 	return Story.on and c.who == "little_one" and not c.made.has("bowl") and not Deeds.met(sim, [{"chapter": "marram:room"}])
@@ -360,6 +360,8 @@ static func give_name(sim: Sim, c: Dictionary, name: String, now: float) -> void
 static func use(sim: Sim, c: Dictionary, what: String, look: Dictionary, now: float) -> bool:
 	var first: bool = not c.made.has(what)
 	c.made[what] = Pottery.tidy(look)
+	if what == "bowl" and c.who == "little_one":
+		sim.mark_seen("story:bowl")
 	if first:
 		_note(c, what, now)
 	be_kind(sim, c, what)
@@ -423,6 +425,10 @@ static func step(sim: Sim, now: float) -> void:
 ## after the place is thriving. What comes of that is in core/named.gd.
 static func _seen_in_the_dunes(sim: Sim, now: float) -> void:
 	if Named.did(sim, "marram", "saw") > 0 or not mine(sim).any(func(c: Dictionary) -> bool: return c.who == "little_one" and c.name != ""):
+		return
+	if Story.on:  # There it is outside the hut, once she has come to look for the player.
+		if sim.seen("told:hut") and Named.is_met(sim, "marram"):
+			Named.do(sim, "marram", "saw", now)
 		return
 	var thriving := Revive.step(sim, "dunes") >= Revive.LAST and Crabs.day_of(float(sim.state.revive.dunes.since_utc)) < Crabs.day_of(now)
 	if sim.walked_in == "dunes" or thriving:

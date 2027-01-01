@@ -81,7 +81,7 @@ func _first_water(plant: Dictionary) -> void:
 	ask_name(func() -> void:
 		game.set_mode(game.Mode.HOME)
 		game.nipper.later(game.words.nipper.named)
-		game.first_hour.set_off(), game.words.nipper.name)
+		game.story_play.parts[0].set_off(), game.words.nipper.name)
 
 
 func ask_name(then: Callable, asks := "") -> void:
