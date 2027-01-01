@@ -1057,6 +1057,8 @@ func buzz(how_hard: float) -> void:
 
 
 func _lamps() -> Array[Vector4]:
+	if scene_view.on_set():
+		return scene_view.lamps()
 	if pastimes.now and pastimes.now.hour() >= 0.0:
 		return pastimes.now.lamps()
 	var out := home.lamps()

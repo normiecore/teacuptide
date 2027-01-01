@@ -3,6 +3,7 @@ shader_type canvas_item;
 // that the girl with the scarf is known at any age. Like china.gdshader, which paints one still picture, but made to hold
 // still while things move in it: the brush never shifts what is seen.
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform float much = 1.0;
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 
 float dark(vec2 at) {
@@ -22,5 +23,5 @@ void fragment() {
 	vec3 blue = mix(white, mix(vec3(0.50, 0.64, 0.87), vec3(0.07, 0.15, 0.42), paint), smoothstep(0.0, 0.50, paint));
 	vec3 own = textureLod(screen, SCREEN_UV, 0.0).rgb;
 	float red = smoothstep(0.30, 0.45, own.r - max(own.g, own.b)) * smoothstep(0.16, 0.08, (own.g - own.b) / max(own.r, 0.01));  // Not orange, and not earth.
-	COLOR = vec4(mix(blue, own, red), 1.0);
+	COLOR = vec4(mix(own, mix(blue, own, red), much), 1.0);
 }

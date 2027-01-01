@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "skipped", "less_movement", "told_first"]
+	return ["written", "skipped", "less_movement", "apart", "told_first"]
 
 
 func written() -> void:
@@ -28,6 +28,8 @@ func _go() -> void:
 	main.scene_view.skip()
 	if main.shore and main.ashore.part().place == "dunes":
 		return
+	if main.shore and sim.state.crab.place != "long_sand":
+		await home_again()
 	if main.shore == null:
 		await land_at("long_sand")
 	main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
@@ -43,7 +45,7 @@ func skipped() -> void:
 	await _go()
 	var before := _home()
 	var was: String = main.view.shot
-	for s: Dictionary in SceneView.all().filter(func(v: Dictionary) -> bool: return v.place == "dunes"):
+	for s: Dictionary in SceneView.all().filter(func(v: Dictionary) -> bool: return v.place == "dunes" or SceneSets.has(v.place)):
 		for at in s.shots.size() + 1:  # The last time it is watched to its end.
 			var over := [0]
 			check(main.scene_view.begin(s.id, func() -> void: over[0] += 1), "%s begins" % s.id)
@@ -63,7 +65,13 @@ func less_movement() -> void:
 	await _go()
 	var was: bool = main.view.still
 	main.view.still = true
-	main.scene_view.begin("whose_hand")
+	for id: String in ["whose_hand", "button", "teapot"]:
+		await _stays_still(id)
+	main.view.still = was
+
+
+func _stays_still(id: String) -> void:
+	main.scene_view.begin(id)
 	await wait(0.4)
 	for shot: Dictionary in main.scene_view.now.shots:
 		var stood: Array = main.scene_view.actors.values().map(func(a: Node3D) -> Transform3D: return a.global_transform)
@@ -72,8 +80,26 @@ func less_movement() -> void:
 		check(stood == main.scene_view.actors.values().map(func(a: Node3D) -> Transform3D: return a.global_transform) and main.view.global_transform.is_equal_approx(eye), "nothing moves in a %s shot" % shot.frame)
 		main.scene_view._next()
 		await wait(0.4)
-	check(not main.scene_view.is_on(), "it comes to its end")
-	main.view.still = was
+	check(not main.scene_view.is_on(), "%s comes to its end" % id)
+
+
+## Nobody's head or body goes into anybody else's at any moment of any shot, and no face is over another.
+func apart() -> void:
+	await _go()
+	for s: Dictionary in SceneView.all():
+		if s.place == "dunes":
+			await _go()
+		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
+			await home_again()
+			await land_at(s.place)
+		check(main.scene_view.begin(s.id), "%s begins" % s.id)
+		var said := {}
+		while main.scene_view.is_on():
+			for fault in SceneGaps.faults(main.scene_view):
+				said["shot %d of %s: %s" % [main.scene_view.shot, s.id, fault.rstrip("0123456789. m")]] = true
+			for i in 4:
+				await process_frame
+		check(said.is_empty(), "; ".join(said.keys()))
 
 
 ## Whoever has been told something in a scene has heard it from the scene's first moment.

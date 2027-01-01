@@ -10,19 +10,26 @@ extends Node
 ## same home as watching it. This never touches the home. It has actors of its own, and those who live there are only not
 ## drawn meanwhile, so that watching it again is the same as the first time.
 ##
-## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own
-## tiles. A shot is
+## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup, and "light" for an
+## hour of its own. "place" is one ashore, where the player has to be, or "set:NAME" (world/scene_sets.gd), which can be shown
+## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
+## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
+## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
+## A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
 ## of the picture's height they take; "low", how far down it their middle is; "past", over whose shoulder. With words it lasts at least
 ## as long as they take to read.
+## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
 ##   over       past the shoulder of `past`, to the first of `on`
 ##   following  goes along with whoever moves, at the same distance and from the same side
 ##   still      as wide, and nobody moves
 ## An act is {"at": seconds into the shot, or nothing for how it is when the shot begins, "who": id} and one or more of
-##   "stands": [x, y], there from now on, "goes": [[x, y], ...] with "pace", "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who or [x, y]
+##   "stands": [x, y], there from now on, "goes": [[x, y], ...] with "pace", "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who, [x, y] or degrees,
+##   "with": in whose hands it is from now on, or "", "gone": true or false,
+##   "neck": how far the head turns at most, for two close together. SceneGaps in tests/ says when they go into each other
 ##
 ## The view never sweeps, and never goes dark: a shot is cut to, or the picture melts. With less movement every shot is one still
 ## picture, everybody already where they were going, and they all melt.
@@ -31,19 +38,25 @@ signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped
 
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
-const MELT := 0.9  ## Seconds.
+const MELT := 1.2  ## Seconds.
 const HOLD := 0.1  ## Before that, for what has to be made ready behind the old picture.
 const SHARE := {"near": 0.42, "wide": 0.22, "over": 0.34, "following": 0.30, "still": 0.22}
 const UP := {"near": 0.10, "wide": 0.22, "over": 0.20, "following": 0.14, "still": 0.22}
 const LOW := 0.58  ## How far down the picture their middle is, to leave room for words over it.
 const OFF_GROUND := 0.3  ## Metres the view keeps over it.
 const TURN := 6.0
+const NEAR := 0.5  ## What is closer than this isn't drawn, in the rest of the game.
 const READS := [1.6, 0.06]  ## Seconds for any words, and for each letter.
 
 var game: Node
 var now := {}  ## The scene that is on, or {}.
 var shot := -1
 var actors := {}  ## {who: Node3D}
+var _held := {}  ## {what: whose hands it is in}
+var _strings := {}  ## {what: [from, to, how long]}
+var _light := ""
+var _place := ""  ## Where the shot is. Most scenes stay where they began.
+var _glaze: ShaderMaterial
 var clock := 0.0  ## Seconds into the shot.
 var _stage: Node3D
 var _done := Callable()
@@ -96,7 +109,9 @@ func middle() -> Vector3:
 
 func can_begin(id: String) -> bool:
 	var s := by_id(id)
-	return not is_on() and not s.is_empty() and game.shore != null and game.ashore.part().place == s.place and not game.together.away.on()
+	if is_on() or s.is_empty() or game.together.away.on():
+		return false
+	return SceneSets.has(s.place) or game.shore != null and game.ashore.part().place == s.place
 
 
 ## False if it can't be shown from where the player is. Then `done` has not been called.
@@ -114,8 +129,10 @@ func begin(id: String, done := Callable()) -> bool:
 	_done = done
 	_was = game.view.kept()
 	_shot_before = game.view.shot
-	_stage = Node3D.new()
-	game.ashore.part().add_child(_stage)
+	_light = game.light_override
+	if s.has("light"):
+		game.light_override = s.light
+	_go_to(s.place)
 	for who: String in s.cast:
 		_enter(who, s.cast[who])
 	_lay_over()
@@ -129,23 +146,107 @@ func skip() -> void:
 		_end()
 
 
+## The ground that they stand on, and everybody with it.
+func _go_to(place: String) -> void:
+	var before := _stage
+	if before:
+		_go_inside(false)
+	_place = place
+	if on_set():
+		_stage = SceneSets.make(game.look, place)
+		game.add_child(_stage)
+		_stage.position = SceneSets.AT
+		_go_inside(SceneSets.is_inside(place))
+	else:
+		_stage = Node3D.new()
+		game.ashore.part().add_child(_stage)
+	for who: String in actors:
+		actors[who].reparent(_stage, false)
+	if before:
+		before.queue_free()
+
+
+## Whether the scene that is on has a place made for it, and not one of the island's.
+func on_set() -> bool:
+	return is_on() and SceneSets.has(_place)
+
+
+func _go_inside(on: bool) -> void:
+	game.look.show_outside(not on)
+	game.weather.visible = not on
+	if not on:
+		return
+	game.view.environment.background_color = Color("050403")
+
+
+## What shines in it, for the game.
+func lamps() -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	for l: Array in SceneSets.lamps(_place):
+		var at := _stage.to_global(Vector3(l[0], l[1], l[2]))
+		out.append(Vector4(at.x, at.y, at.z, l[3]))
+	return out
+
+
 func _enter(who: String, how: Dictionary) -> void:
-	var a := Regulars.make(game.look, how.model, int(how.get("kind", 0)))
+	var a := _make(who, how)
 	a.scale *= float(how.get("size", 1.0))
-	a.young = float(how.get("young", 0.0))
 	_stage.add_child(a)
-	a.position = _point(how.at)
+	a.position = _point(how.get("at", [0, 0]), how.get("level", []))
 	a.rotation.y = deg_to_rad(float(how.get("yaw", 0.0)))
-	a.mood = how.get("mood", "")
-	a.play(how.get("does", "rest"))
 	actors[who] = a
+	a.visible = not how.get("gone", false)
+	if how.get("with", "") is String and how.get("with", "") != "":
+		_held[who] = how.with
+	_feel(a, how.get("mood", ""))
+	_play(a, how.get("does", "rest"))
 
 
-func _point(at: Array) -> Vector3:
+func _make(who: String, how: Dictionary) -> Node3D:
+	match how.model:
+		"young_nell":
+			return FolkModels.young_nell(game.look, float(how.get("tall", 0.56)))
+		"player":
+			var p := PersonModel.new()
+			p.build(game.look)
+			p.looks = game.person.looks
+			p.dress(game.dressing.worn_now())
+			return p
+		"small_crab":
+			return SceneCrab.new(game.look, how)
+		"thing":
+			var node := Node3D.new()
+			game.look.put_mesh(ViewThings.mesh(how.thing), node)
+			return node
+		"string":
+			_strings[who] = [how.from, how.to, float(how.get("long", 1.0))]
+			var node := MeshInstance3D.new()
+			node.mesh = ImmediateMesh.new()
+			node.material_override = game.look.paint
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			return node
+	if how.model in FolkModels.ALL:
+		return FolkModels.make(game.look, how.model)
+	var a := Regulars.make(game.look, how.model, int(how.get("kind", 0)))
+	a.young = float(how.get("young", 0.0))
+	return a
+
+
+## `level` is another point whose ground the height is over, for what hangs on a house.
+func _point(at: Array, level := []) -> Vector3:
+	var over := float(at[2]) if at.size() > 2 else 0.0
+	if not level.is_empty():
+		return Vector3(_point(at).x, _point(level).y + over, _point(at).z)
+	if on_set():
+		return Vector3(float(at[0]), SceneSets.floor_at(_place, float(at[0]), float(at[1])) + over, float(at[1]))
 	var area: Shore = game.ashore.part()
 	var from: Vector2i = Shore.ORIGIN.get(area.place, Vector2i.ZERO)
 	var p := Vector3(float(at[0]) + from.x - 7.5, 0, float(at[1]) + from.y - 7.5)
-	return Vector3(p.x, area.floor_at(p.x, p.z), p.z)
+	return Vector3(p.x, area.floor_at(p.x, p.z) + over, p.z)
+
+
+func _floor(x: float, z: float) -> float:
+	return SceneSets.floor_at(_place, x, z) if on_set() else game.ashore.part().floor_at(x, z)
 
 
 # --- Shot by shot --------------------------------------------------------------------------------------------------------
@@ -159,6 +260,10 @@ func _next() -> void:
 	var s: Dictionary = now.shots[shot]
 	clock = 0.0
 	_finish_moves()
+	if s.get("place", _place) != _place:
+		_go_to(s.place)
+	if s.has("light"):
+		game.light_override = s.light
 	_acts = s.get("acts", []).duplicate()
 	_speaks = s.get("who", "")
 	var words: String = game.islanders.fill(s.says) if s.has("says") else ""
@@ -173,6 +278,9 @@ func _next() -> void:
 		_acts.clear()
 		_finish_moves()
 		for i in 40:
+			_pose(0.05)
+	elif shot == 0 or s.frame == "still" or s.has("place"):  # Already at it when the picture comes.
+		for i in 12:
 			_pose(0.05)
 	_say(words)
 	_aim(s)
@@ -191,7 +299,7 @@ func _say(words: String) -> void:
 		_bubble = null
 	if words == "":
 		return
-	_bubble = Bubble.new(str(Named.about(_speaks).name) if Named.all().has(_speaks) else "")
+	_bubble = Bubble.new(_name(_speaks))
 	_bubble.at = _head
 	_bubble.still = is_still()
 	_bubble.waits = game.view.is_leaving
@@ -200,7 +308,16 @@ func _say(words: String) -> void:
 	_bubble.modulate.a = 0.0
 	if actors.has(_speaks) and not is_still():
 		actors[_speaks].talking = 0.6 + words.length() * 0.04
-	game.sound.voice(_speaks, words, actors[_speaks].mood if actors.has(_speaks) else "", 1.0)
+	var mood: String = now.shots[shot].get("mood", "")
+	if actors.has(_speaks):
+		mood = actors[_speaks].mood if "mood" in actors[_speaks] else actors[_speaks].get_meta("mood", "")
+	game.sound.voice(_speaks, words, mood, 1.0)
+
+
+func _name(who: String) -> String:
+	if Named.all().has(who):
+		return str(Named.about(who).name)
+	return str(game.sim.content.people.get(who, {}).get("name", ""))
 
 
 func _head() -> Vector2:
@@ -215,17 +332,19 @@ func _head() -> Vector2:
 func step(dt: float) -> void:
 	if not is_on():
 		return
-	if not is_instance_valid(_stage) or game.shore == null:  # The ground went from under it.
+	if not is_instance_valid(_stage) or not on_set() and game.shore == null:  # The ground went from under it.
 		_end()
 		return
 	_hide_others()
 	if _bubble:
 		var size: Vector2 = _bubble.get_viewport_rect().size
 		_bubble.modulate.a = move_toward(_bubble.modulate.a, 0.0 if game.view.is_leaving() else 1.0, dt * 5.0)
-		_bubble.lay(Rect2(16.0, 64.0, size.x - 32.0, size.y - 170.0), dt)
+		_bubble.lay(Rect2(16.0, 72.0 + game.hud.note.top, size.x - 32.0, size.y - 178.0 - game.hud.note.top), dt)
 	if game.view.is_leaving():
 		return
 	clock += dt
+	if _glaze:  # The old picture melts, and its colours with it.
+		_glaze.set_shader_parameter("much", smoothstep(0.0, MELT * 0.8, clock) if shot == 0 else 1.0)
 	if not is_still():
 		while not _acts.is_empty() and float(_acts[0].get("at", 0.0)) <= clock:
 			_act(_acts.pop_front())
@@ -237,20 +356,49 @@ func step(dt: float) -> void:
 
 func _act(a: Dictionary) -> void:
 	var who: String = a.who
-	var node: Animal = actors[who]
+	var node: Node3D = actors[who]
 	if a.has("stands"):
 		node.position = _point(a.stands)
+		if node is SceneCrab:
+			node.settle()
+	if a.has("gone"):
+		node.visible = not a.gone
+	if a.has("with"):
+		_held[who] = a.with
 	if a.has("mood"):
-		node.mood = a.mood
+		_feel(node, a.mood)
 	if a.has("does"):
-		node.play(a.does)
+		_play(node, a.does)
+	if a.has("neck"):
+		node.neck = a.neck
 	if a.has("looks"):
 		_looks[who] = a.looks
 	if a.has("turns"):
-		var way := _spot(a.turns) - node.global_position
-		_turns[who] = atan2(way.x, way.z) - _stage.global_rotation.y
+		if a.turns is float or a.turns is int:
+			_turns[who] = deg_to_rad(float(a.turns))
+		else:
+			var way := _spot(a.turns) - node.global_position
+			_turns[who] = atan2(way.x, way.z) - _stage.global_rotation.y
 	if a.has("goes"):
-		_goes[who] = [a.goes.map(_point), float(a.get("pace", 1.0))]
+		_goes[who] = [a.goes.map(func(p: Array) -> Vector3: return _point(p)), float(a.get("pace", 1.0))]
+
+
+func _feel(node: Node3D, mood: String) -> void:
+	if "mood" in node:
+		node.mood = mood
+	else:
+		node.set_meta("mood", mood)
+
+
+## People have gestures, which end by themselves, and things they go on doing.
+func _play(node: Node3D, what: String) -> void:
+	if node is PersonModel:
+		if PersonModel.GESTURE_FOR.has(what):
+			node.play(what)
+		else:
+			node.action = {"rest": "", "go": ""}.get(what, what)
+	elif node.has_method("play"):
+		node.play(what)
 
 
 func _spot(what: Variant) -> Vector3:
@@ -265,7 +413,9 @@ func _finish_moves() -> void:
 			var from: Vector3 = to[-2] if to.size() > 1 else actors[who].position
 			actors[who].position = to[-1]
 			_turns[who] = atan2(to[-1].x - from.x, to[-1].z - from.z)
-			actors[who].play("rest")
+			_play(actors[who], "rest")
+			if actors[who] is SceneCrab:
+				actors[who].settle()
 	_goes.clear()
 	for who: String in _turns:
 		actors[who].rotation.y = _turns[who]
@@ -274,37 +424,100 @@ func _finish_moves() -> void:
 
 func _pose(dt: float) -> void:
 	for who: String in actors:
-		var a: Animal = actors[who]
+		var a: Node3D = actors[who]
+		if _held.get(who, "") != "" or _strings.has(who):
+			continue
 		var gone := 0.0
 		if _goes.has(who):
 			gone = _go_on(a, who, dt)
 		elif _turns.has(who):
 			a.rotation.y = lerp_angle(a.rotation.y, _turns[who], 1.0 - exp(-dt * TURN))
-		var at: Variant = _looks.get(who, "")
-		if at is String and at == "":
-			a.gaze = Vector3.INF
-		elif at is String and at == "lens":
-			a.gaze = _eye
-		else:
-			a.gaze = _spot(at) + Vector3(0, 0.35, 0)
-		a.step(dt, gone / a.scale.x)
+		if a is PersonModel:
+			_pose_person(a, who, dt, gone > 0.0)
+		elif a.has_method("step"):
+			a.gaze = _looked_at(who)
+			a.step(dt, gone / a.scale.x)
+	for what: String in _held:
+		if _held[what] != "":
+			_carry(actors[what], actors[_held[what]], now.cast[what])
+	for what: String in _strings:
+		_draw_string(actors[what].mesh, _strings[what])
 
 
-func _go_on(a: Animal, who: String, dt: float) -> float:
+func _looked_at(who: String) -> Vector3:
+	var at: Variant = _looks.get(who, "")
+	if at is String and at == "":
+		return Vector3.INF
+	if at is String and at == "lens":
+		return _eye
+	if at is Array:
+		return _stage.to_global(_point(at)) + Vector3(0, 0.35 if at.size() < 3 else 0.0, 0)
+	return _face_of(actors[at])
+
+
+func _face_of(node: Node3D) -> Vector3:
+	if node is PersonModel:
+		return node.face()
+	return node.global_position + Vector3(0, 0.35 if node is Animal else CloseUp.room_of(node).size.y * 0.6, 0)
+
+
+func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
+	var at := _looked_at(who)
+	if at != Vector3.INF:
+		p.look_at_point(at, 0.5)
+	match p.get_meta("mood", ""):
+		"glad": p.be_glad(0.3)
+		"surprised": p.be_amazed(0.3)
+	p.step(dt, walks)
+
+
+## Between both hands, turned the way they face.
+func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
+	var at: Vector3 = (whose.hand(-1.0) + whose.hand(1.0)) * 0.5 if whose is PersonModel else whose.global_position
+	var off: Array = how.get("off", [0, 0, 0])
+	what.global_position = at + whose.global_basis.orthonormalized() * Vector3(off[0], off[1], off[2])
+	what.global_rotation.y = whose.global_rotation.y + deg_to_rad(float(how.get("yaw", 0.0)))
+
+
+## Tight when they are as far apart as it is long, and on the ground between them when they aren't.
+func _draw_string(mesh: ImmediateMesh, how: Array) -> void:
+	var from: Node3D = actors[how[0]]
+	var to: Node3D = actors[how[1]]
+	var a := _stage.to_local(from.hand(1.0) if from is PersonModel else from.global_position)
+	var b := _stage.to_local(to.global_position + Vector3(0, 0.10, 0) * to.scale.x)
+	var slack := maxf(0.0, how[2] - a.distance_to(b))
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var side := (b - a).cross(Vector3.UP).normalized() * 0.006
+	for i in 17:
+		var k := i / 16.0
+		var p := a.lerp(b, k)
+		p.y = maxf(p.y - slack * 1.4 * sin(k * PI), _floor(p.x, p.z) + 0.012)
+		for s: float in [-1.0, 1.0]:
+			mesh.surface_set_color(Color("f2ead8"))
+			mesh.surface_set_normal(Vector3.UP)
+			mesh.surface_set_uv(Vector2(k, s))
+			mesh.surface_add_vertex(p + side * s + Vector3(0, 0.005 * s, 0))
+	mesh.surface_end()
+
+
+func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var to: Array = _goes[who][0]
 	var off := Vector2(to[0].x - a.position.x, to[0].z - a.position.z)
 	var by := off.limit_length(float(_goes[who][1]) * dt)
 	var x := a.position.x + by.x
 	var z := a.position.z + by.y
-	a.position = Vector3(x, game.ashore.part().floor_at(x, z), z)
-	a.play("go")
+	a.position = Vector3(x, _floor(x, z), z)
+	if not a is PersonModel and not a is SceneCrab:
+		_play(a, "go")
 	if off.length() > 0.02:
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * TURN))
 	if off.length() <= by.length() + 0.001:
 		to.pop_front()
 		if to.is_empty():
 			_goes.erase(who)
-			a.play("rest")
+			if a is Animal:
+				a.play("rest")
 	return by.length()
 
 
@@ -315,7 +528,7 @@ func _go_on(a: Animal, who: String, dt: float) -> float:
 func _aim(s: Dictionary) -> void:
 	var box := AABB()
 	for who: String in s.on:
-		var its := CloseUp.room_of(actors[who])
+		var its := _room(actors[who], s)
 		box = box.merge(its) if box.has_volume() else its
 	var shape: Vector2 = game.get_viewport().get_visible_rect().size
 	var wide := maxf(box.size.x, box.size.z)
@@ -342,11 +555,28 @@ func _aim(s: Dictionary) -> void:
 		var top := Vector3(theirs.get_center().x, theirs.end.y, theirs.get_center().z)
 		var flat := Vector2(top.x - _to.x, top.z - _to.z).length()
 		_eye.y = lerpf(_to.y, top.y + theirs.size.y * (up + 0.15), far * cos(up) / maxf(flat, 0.1))
+	if s.has("eye"):
+		_eye = _stage.to_global(_point(s.eye, s.get("level", [])))
+		_to = _stage.to_global(_point(s.to, s.get("level", [])))
+		_off = _eye - first.global_position
+		_aim_off = _to - first.global_position
+		return
 	_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
 	_eye.y += _over_banks(_eye, Vector3(_to.x, box.position.y + 0.06, _to.z))
 	_to.y += high * (float(s.get("low", LOW)) - 0.5)
 	_off = _eye - first.global_position
 	_aim_off = _to - first.global_position
+
+
+## Somebody in the view: all of an animal, and of a person in a near shot the head and shoulders, or the hands.
+func _room(node: Node3D, s: Dictionary) -> AABB:
+	if node is PersonModel and s.frame == "near":
+		if s.get("of", "") == "hands":
+			return AABB((node.hand(-1.0) + node.hand(1.0)) * 0.5, Vector3.ZERO).grow(0.24 * node.scale.x)
+		var at: Vector3 = node.face()
+		var big := 0.34 * node.scale.x
+		return AABB(at - Vector3(big, big * 1.9, big), Vector3(big * 2.0, big * 3.1, big * 2.0))
+	return CloseUp.room_of(node)
 
 
 ## How much higher it must be for no bank to hide their feet.
@@ -359,9 +589,8 @@ func _over_banks(eye: Vector3, foot: Vector3) -> float:
 
 
 func _ground(at: Vector3) -> float:
-	var area: Shore = game.ashore.part()
-	var here := area.to_local(at)
-	return area.to_global(Vector3(here.x, area.floor_at(here.x, here.z), here.z)).y
+	var here := _stage.to_local(at)
+	return _stage.to_global(Vector3(here.x, _floor(here.x, here.z), here.z)).y
 
 
 ## Called by the game for every frame in which it aims the view. True while this does it.
@@ -372,9 +601,11 @@ func aims(dt: float) -> bool:
 	if s.frame == "following" and not is_still():  # Level, because a hop would shake it.
 		var at: Vector3 = actors[s.on[0]].global_position
 		_eye = _eye.lerp(at + _off, 1.0 - exp(-dt * 12.0))
-		_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
+		if not s.has("eye"):
+			_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
 		_to = _to.lerp(at + _aim_off, 1.0 - exp(-dt * 12.0))
-	game.view.put(dt, _eye, _to, FOV)
+	if not game.view.put(dt, _eye, _to, FOV):
+		game.view.near = clampf(_eye.distance_to(_to) * 0.2, 0.03, NEAR)  # Something the size of a button is seen from very close by.
 	return true
 
 
@@ -397,23 +628,27 @@ func _lay_over() -> void:
 		var painted := ShaderMaterial.new()
 		painted.shader = load("res://look/shaders/past.gdshader")
 		painted.set_shader_parameter("brush", game.look.brush)
+		painted.set_shader_parameter("much", 0.0)
 		glaze.material = painted
+		_glaze = painted
 		_layer.add_child(glaze)
 		_layer.move_child(glaze, 0)
-	var b := Button.new()
+	var b := Paper.button("Skip", skip, true)
+	b.theme = Paper.theme()
 	b.name = "Skip"
-	b.text = "Skip"
-	b.flat = true
-	b.custom_minimum_size = Vector2(88, 48)
-	b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
-	b.offset_top -= 24
-	b.offset_bottom -= 24
-	b.pressed.connect(skip)
+	b.custom_minimum_size = Vector2(76, 44)
+	b.modulate.a = 0.85
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	var clear: float = game.hud.note.top
+	b.offset_top += clear
+	b.offset_bottom += clear
 	catch.add_child(b)
 	game.hud.visible = false
 
 
 func _hide_others() -> void:
+	if on_set():
+		return
 	var there: Array[Node3D] = game.close.who_is_about()
 	there.append(game.nipper.body)
 	for group: Node in game.ashore.part().find_children("*", "NeighbourSpots", false, false):
@@ -426,6 +661,9 @@ func _hide_others() -> void:
 
 func _end() -> void:
 	var id: String = now.id
+	if on_set():
+		_go_inside(false)
+	game.light_override = _light
 	now = {}
 	shot = -1
 	for each in _hidden:
@@ -437,11 +675,16 @@ func _end() -> void:
 	_turns.clear()
 	_looks.clear()
 	_acts.clear()
+	_held.clear()
+	_strings.clear()
+	_glaze = null
 	_bubble = null
 	if is_instance_valid(_stage):
 		_stage.queue_free()
+	_stage = null
 	_layer.queue_free()
 	game.hud.visible = true
+	game.view.near = NEAR
 	game.view.unframe(_shot_before, _was)
 	game.view.blink(HOLD, MELT)
 	shown.emit(id, -1)
