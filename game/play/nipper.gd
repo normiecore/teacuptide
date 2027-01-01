@@ -602,7 +602,8 @@ func keeps_it_to_himself() -> bool:
 ## From its page: off to where it is, if it is still there to do.
 func go_to_it(key: String) -> void:
 	var at := _all.find_custom(func(i: Dictionary) -> bool: return _key(i) == key)
-	if at < 0:
+	if at < 0:  # Done in the meantime. A page that closes and nothing more looks broken.
+		say(game.words.mind.look)
 		return
 	_take_up(at)
 	_asked = false
@@ -1092,6 +1093,8 @@ func ask(line := false, chosen := false) -> void:
 				game.travel.go()
 			opened = true
 	var goes := line and _walk_there()
+	if goes and not game.walker.is_walking() and not game.shore:  # There is no way to it, or they stood there. Then words have to do.
+		goes = false
 	life.show_place()
 	if goes and knew or opened and knew:  # What the touch did can be seen.
 		game.sound.play("chirp")

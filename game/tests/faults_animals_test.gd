@@ -521,3 +521,41 @@ func case_a_visitor_talks_only_when_held() -> void:
 	touch(at, false)
 	await until(func() -> bool: return main.hud.has_bubble(), "held, it has", 5.0)
 	check(main.arrange.tokens.is_empty(), "and the ground under it isn't asked about")
+
+
+## On a beach the view went back to the whole beach the moment the clothes were laid out.
+func case_dressing_somebody_ashore_is_seen() -> void:
+	await home_at("long_sand")
+	main.light_override = "day"
+	sim.state.neighbours.doris = Named.NEW.duplicate(true)
+	sim.state.neighbours.doris.told.met = 1.0
+	Wardrobe.find(sim, "bell_ribbon", main.clock.now())
+	main.whereabouts.begin()
+	await down()
+	await wait(2.0)
+	var her: Node3D = main.neighbours.node_of("doris")
+	main.person.position = main.shore.at(main.whereabouts.spots.long_sand.ones.doris.tile + Vector2i(2, 1))
+	main.close.talk(her, "Doris", ["Hello."], Callable(), {"who": "doris"})
+	await wait(2.0)
+	main.dressing.dress_up("named:doris")
+	await wait(3.0)
+	check(main.hud.cloth.open, "the clothes are laid out")
+	await picture("dress_ashore")
+	var tall := func() -> Array:
+		var room := CloseUp.room_of(main.neighbours.node_of("doris"))
+		return [main.view.unproject_position(room.get_center() + Vector3(0, room.size.y * 0.5, 0)), main.view.unproject_position(room.get_center() - Vector3(0, room.size.y * 0.5, 0))]
+	var seen: Array = tall.call()
+	check(seen[1].y - seen[0].y > 90.0, "she is seen from close by: %s" % [seen])
+	check(seen[0].y > 60.0 and seen[1].y < main.hud.cloth.position.y and seen[0].x > 40.0 and seen[0].x < 350.0, "and over the tray: %s, tray at %d" % [seen, main.hud.cloth.position.y])
+	main.dressing.give_from_tray("named:doris", Wardrobe.items(sim).filter(func(i: Dictionary) -> bool: return i.id == "bell_ribbon")[0].uid)
+	await wait(12.0)
+	check(Wardrobe.items_on(sim, "named:doris").size() == 1, "she has the bell on")
+	seen = tall.call()
+	check(seen[1].y - seen[0].y > 90.0 and seen[1].y < main.hud.cloth.position.y, "and she stays there with it on: %s" % [seen])
+	await picture("dress_ashore_on")
+	main.hud.cloth.open = false
+	await wait(3.0)
+	check(not main.close.has_view() and main.view.shot != "framed", "the beach is seen as before afterwards: %s" % main.view.shot)
+	await garden([])
+	await wait(3.0)
+	check(main.dressing._near < 0.05, "and at home the view is of the player, not of somebody on the beach: %.2f" % main.dressing._near)

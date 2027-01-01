@@ -247,12 +247,18 @@ static func about(sim: Sim, place: String, light: String, weather := "clear", se
 				return id
 		return open[-1] if not open.is_empty() else ""
 	var usual := func(id: String) -> float: return OFTEN[all()[id].often] * Season.favours(float(sim.state.last_seen_utc), all()[id])
+	if place == "home":  # Whoever is to be photographed comes before anybody else (core/lenses.gd), new or not.
+		while out.size() < most:
+			var wanted: String = pick.call(Lenses.wanted(sim), usual)
+			if wanted == "":
+				break
+			add.call(wanted)
 	# Somebody new is chosen before the others, so that there is a seat for them. A rare one once the rest here are known.
 	var fresh := can.keys().filter(func(id: String) -> bool: return not has_met(sim, id))
 	var comes := r.randf() < NEW and int(w.dry) > 0 or int(w.dry) >= DRY  # Never twice running, so not on both parts of one beach.
 	var somebody := false
 	var waits := int(w.dry) < PATIENT and has_news(sim, place)  # One new thing at a time.
-	if most > 0 and comes and not waits:
+	if out.size() < most and comes and not waits:
 		var ready := fresh.filter(func(id: String) -> bool: return not is_held_back(sim, id))
 		var newcomer: String = pick.call(ready.filter(func(id: String) -> bool: return all()[id].often != "rare"), usual)
 		if newcomer == "":

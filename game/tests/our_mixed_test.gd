@@ -124,7 +124,7 @@ func read_page(who: String) -> String:
 
 
 func round_of(who: String) -> void:
-	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
+	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round", 90.0)  # As long as any round may take, below.
 	near(who)._kept_at = -INF
 	near(who)._next = 0.0
 	await until(func() -> bool: return near(who)._busy, who + " starts a round")
