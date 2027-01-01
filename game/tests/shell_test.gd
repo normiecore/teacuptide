@@ -48,12 +48,16 @@ func paints() -> void:
 	var it := second()
 	check(Shell.paint(it.state) == Shell.CAME_WITH[2] and it.state.shell.paint.is_empty(), "it has the colours it came with")
 	check(Shell.set_paint(it, 1, "plum") and Shell.paint(it.state) == ["sea", "plum"] and not Shell.set_paint(it, 1, "plum"), "one band at a time")
-	check(not Shell.set_paint(it, 2, "sun") and not Shell.set_paint(it, 0, "mud"), "and only what there is")
+	check(not Shell.set_paint(it, 3, "sun") and not Shell.set_paint(it, 0, "mud"), "and only what there is")
+	check(not Shell.set_paint(it, Shell.ITSELF, "") and Shell.set_paint(it, Shell.ITSELF, "taro") and Shell.paint(it.state) == ["sea", "plum", "taro"] and Shell.part(it.state, Shell.ITSELF) == "taro", "then the shell itself")
+	check(Shell.tidy(it.state.shell).paint == ["sea", "plum", "taro"] and SaveFile.version_of(it.state) == 11, "which an older build leaves alone")
+	check(Shell.set_paint(it, Shell.ITSELF, "") and Shell.paint(it.state) == ["sea", "plum"] and SaveFile.version_of(it.state) < 11, "cream again is as if nothing had been done")
+	check(Shell.set_paint(it, 0, "pigface") and SaveFile.version_of(it.state) == 11 and Shell.set_paint(it, 0, "") and Shell.paint(it.state) == ["sea", "plum"], "a band has its first colour back")
 	check(Shell.set_paint(it, 1, "deep") and it.state.shell.paint.is_empty(), "back to the first colours is back to nothing kept")
 
 
 func is_mended() -> void:
-	for wrong: Variant in [null, 4, "x", [], {}, {"nth": "2"}, {"nth": 7}, {"nth": 2, "steps": [1]}, {"nth": 2, "steps": {"terrace_2": 9e30, "terrace_1": 1, "x": 1, "terrace_3": INF}}, {"nth": 2, "paint": ["sun"]}, {"paint": ["mud", "sun"]}]:
+	for wrong: Variant in [null, 4, "x", [], {}, {"nth": "2"}, {"nth": 7}, {"nth": 2, "steps": [1]}, {"nth": 2, "steps": {"terrace_2": 9e30, "terrace_1": 1, "x": 1, "terrace_3": INF}}, {"nth": 2, "paint": ["sun"]}, {"paint": ["mud", "sun"]}, {"paint": ["sun", "sun", 4]}, {"paint": ["sun", "sun", ""]}, {"paint": ["sun", "sun", "sun", "sun"]}]:
 		var right := Shell.tidy(wrong)
 		check(right.nth in [1, 2] and right.steps.values().all(func(n: int) -> bool: return absi(n) <= Shell.MOST) and right.steps.keys().all(func(id: String) -> bool: return id in Shell.SECOND and id != Shell.FIXED) and right.paint.size() in [0, 2], "%s comes out whole: %s" % [wrong, right])
 	var it := second()
@@ -159,6 +163,11 @@ func bands() -> void:
 	var now: PackedColorArray = Better.parts_of(other)[0][Mesh.ARRAY_COLOR]
 	var changed := range(was.size()).filter(func(i: int) -> bool: return was[i] != now[i]).size() / float(was.size())
 	check(changed > 0.15 and changed < 0.85, "the bands change and the rest doesn't: %.2f" % changed)
+	var over: PackedColorArray = Better.parts_of(ShellLook.painted("shell_two_4", Shell.CAME_WITH[1] + ["sky_daisy"]))[0][Mesh.ARRAY_COLOR]
+	var also := range(was.size()).filter(func(i: int) -> bool: return was[i] != over[i]).size() / float(was.size())
+	check(also > 0.3 and Shell.CAME_WITH[1].size() == 2, "and the rest does when the shell itself is painted: %.2f" % also)
+	for id: String in Wardrobe.dyes():
+		check(ShellTools.NAMES.has(id) and ShellTools.NAMES.values().count(ShellTools.NAMES[id]) == 1, "%s has a name of its own on the tray" % id)
 
 
 ## From the front of the garden to a corner of every piece of ground, as it comes, and at its steepest.
