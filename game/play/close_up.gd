@@ -403,6 +403,11 @@ func clearest(at: Vector3, front: float, pitch: float, distance: float) -> Array
 	return _clear.nearest(at, front, pitch, distance)
 
 
+## The same for somebody, with nothing that stands about in between. See ClearSide.best.
+func clear_side(who: Dictionary, out: Array) -> Array:
+	return _clear.best(who, out)
+
+
 ## Done behind the old picture, so that nobody is seen to vanish.
 func _leave_out() -> void:
 	_looked = true
@@ -437,6 +442,7 @@ func _leave_things_out() -> void:
 		if thing.visible and off < _framed.distance + 3.0 and _clear.covers(thing, who, _eye()):  # They may stand right under an arch.
 			game.home.show_thing(uid, false)
 			_things_out.append(uid)
+	game.home.listened_to.assign(_all)
 
 
 func _hides(each: Node3D) -> bool:
@@ -453,6 +459,8 @@ func _bring_back() -> void:
 		if game.home.things.has(uid):
 			game.home.show_thing(uid, true)
 	_things_out.clear()
+	if game.home:
+		game.home.listened_to.clear()
 	_way.bring_back()
 
 

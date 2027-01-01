@@ -124,7 +124,9 @@ func ashore() -> void:
 			onto_the_ice(shore, reach, place + " with the stone pushed")
 			main.sim.state.choices.erase("c_stone")
 			shore.show_life(main.sim)
-		around(shore, place, shore.at, shore.can_walk if place != "grass_shoulder" else func(t: Vector2i) -> bool: return t.y >= -1 and shore.can_walk(t), [])
+		# Not where something is planted: people only pass there, beside it, and its leaves lean away from them. The same as at home.
+		var stands := func(t: Vector2i) -> bool: return shore.can_walk(t) and not shore.growing.has(t) and (place != "grass_shoulder" or t.y >= -1)
+		around(shore, place, shore.at, stands, [])
 		for part: Shore in shore.drawn():  # The rooms in the hill, as they are seen by whoever is in there.
 			if part.place == Burrows.PLACE:
 				Burrows.cover(part, false)

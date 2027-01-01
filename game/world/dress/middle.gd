@@ -28,7 +28,7 @@ static func dress(shore: Shore, n: Nature) -> void:
 	_middle(shore, n)
 	_burrow(shore, n)
 	var at := shore.at(shore.spot("rope")) + Vector3(-0.42, 0, -0.30)
-	at.y = shore.floor_at(at.x, at.z)
+	at.y = shore.floor_at(at.x, at.z) + 0.3  # The ground rises under the basket, so the post stands taller.
 	shore.extras["rope"] = [at, ROPE_WAY]
 	Rope.post(n.kit, at, ROPE_WAY)
 	await Cover.breath()

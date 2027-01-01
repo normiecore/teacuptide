@@ -112,10 +112,9 @@ func _sound(wanted: String, instead: String, pitch := 1.0) -> void:
 
 ## Room for a seed, and a seed to put there: the satchel opens.
 func _seeds_for(thing: Dictionary) -> bool:
-	if not GardenBed.has_room(game.sim, thing) or not game.uses.has_to_plant():
+	if not GardenBed.has_room(game.sim, thing) or not game.uses.has_to_plant(thing):
 		return false
-	game.satchel.open()
-	game.satchel.into = int(thing.uid)
+	game.satchel.open_to_plant(int(thing.uid))
 	say("seed_here")
 	return true
 

@@ -101,38 +101,18 @@ func _is_hidden(there: Vector3, who: Dictionary) -> bool:
 ## A name the player gave comes first, with the kind under it.
 func about(who: Dictionary) -> Dictionary:
 	if who.has("id"):
-		var kind := kind_of(who.id, who.kind)
-		var full := full_name(who.id, who.kind)
+		var kind := Wildlife.kind_of(who.id, who.kind)
+		var full := Wildlife.called(who.id, who.kind)
 		var under := PackedStringArray([full] if who.called != "" else [])
 		if kind.get("latin", "") != "":
 			under.append(kind.latin)
 		if kind.get("long", "") != "":
 			under.append(kind.long)
-		return {"name": who.called if who.called != "" else full, "under": ", ".join(under), "fact": fact(who.id, who.kind), "id": who.id, "kind": who.kind}
+		return {"name": who.called if who.called != "" else full, "under": ", ".join(under), "fact": Wildlife.fact(who.id, who.kind), "id": who.id, "kind": who.kind}
 	if who.has("crab"):
 		var its: String = game.crabs.rules.kinds[who.crab].name
 		return {"name": who.called if who.called != "" else its, "under": its if who.called != "" else "", "fact": ""}
 	return {"name": who.called, "under": "", "fact": ""} if who.called != "" else {}
-
-
-static func kind_of(id: String, kind: int) -> Dictionary:
-	var kinds: Array = Wildlife.all()[id].kinds
-	return kinds[clampi(kind, 0, kinds.size() - 1)]
-
-
-## "Willie wagtail". Until a kind has its full name in the data it is its group with what it is called there.
-static func full_name(id: String, kind: int) -> String:
-	var its := kind_of(id, kind)
-	if its.get("full", "") != "":
-		return its.full
-	var group: String = Wildlife.all()[id].name
-	if group.to_lower() in its.name.to_lower():
-		return its.name
-	return group if Wildlife.all()[id].kinds.size() < 2 else "%s: %s" % [group, its.name.to_lower()]
-
-
-static func fact(id: String, kind: int) -> String:
-	return kind_of(id, kind).get("fact", Wildlife.all()[id].fact)
 
 
 # --- Who is on one of Mr Dace's lists (core/lenses.gd) ------------------------------------------------------------

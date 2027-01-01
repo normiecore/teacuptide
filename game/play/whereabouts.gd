@@ -270,6 +270,12 @@ static func is_out(sim: Sim, called: String, light: String) -> bool:
 			and HERE.any(func(who: GDScript) -> bool: return who.here(sim, sim.state.crab.place, light).has(AT_HOME[called]))
 
 
+## Whether one of the regulars is somebody with a story, who is talked to.
+func is_somebody(called: String) -> bool:
+	var id: String = AT_HOME.get(called, "")
+	return id != "" and Named.manner(game.sim, id, game.clock.now()) != ""
+
+
 ## One of the garden's own animals was touched. Returns whether it was somebody who can be talked to.
 func regular(called: String, node: Node3D) -> bool:
 	var id: String = AT_HOME.get(called, "")

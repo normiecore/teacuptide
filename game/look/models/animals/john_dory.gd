@@ -9,7 +9,7 @@ const KINDS := [{
 	"name": "John dory",
 	"back": "8f8b62",
 	"main": "c9c290",
-	"low": "e6e0bc",
+	"low": "f1eee0",
 	"iris": "dcb95a",
 	"eye": Vector3(0.0085, 0.026, 0.056),
 	"size": 0.0068,

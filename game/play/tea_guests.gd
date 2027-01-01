@@ -528,9 +528,10 @@ func _let_go(g: Guest) -> void:
 		_spots.ones.erase(g.id)
 	if g.one != null and is_instance_valid(g.among) and is_instance_valid(g.node):
 		var one := g.one
-		one.tile = game.free_tile_near(_home.tile_at(g.node.position))
+		one.tile = _home.tile_at(g.node.position)  # If something stands there, it gets out by itself.
 		one.range_ = {one.tile: true}
 		one.path.clear()
+		one.past = {}
 		one.flight = {}
 		one.on_step = {}
 		one.seat = {}
@@ -539,7 +540,6 @@ func _let_go(g: Guest) -> void:
 		one.act = "rest"
 		one.wait = 2.0
 		one.yaw = g.node.rotation.y
-		one.node.position = _home.tile_middle(one.tile)
 		one.node.lod_bias = 1.0
 		one.node.play("rest")
 		g.among.ones.append(one)

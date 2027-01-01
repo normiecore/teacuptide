@@ -3,10 +3,10 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "superb", "name": "Superb", "cap": "6fa9cf", "ear": "85c0dc", "band": "24202c", "mantle": "6aa5cd", "rump": "24202c", "throat": "272a45", "breast": "27243a", "belly": "e6e0d3", "wing": "80695a", "tail": "33508c", "petal": "e3c148", "bill": "2a262c"},
-	{"id": "brown", "name": "Brown", "cap": "9a7f68", "ear": "a88e76", "band": "9a7f68", "mantle": "94785f", "rump": "94785f", "throat": "efe6d6", "breast": "e9dcc8", "belly": "eee5d6", "wing": "836a56", "tail": "6f7570", "ring": "a86c4c", "bill": "9c6a50", "tail_long": 0.94},
-	{"id": "variegated", "name": "Variegated", "cap": "5577c4", "ear": "74bcd6", "band": "24202c", "mantle": "4c66b4", "rump": "24202c", "throat": "25212c", "breast": "25212c", "belly": "ebe4d8", "wing": "80695a", "shoulder": "a5532c", "tail": "44709a", "petal": "e3c148", "bill": "2a262c", "tail_long": 1.12},
+	{"id": "brown", "name": "Brown", "cap": "9a7f68", "ear": "a88e76", "band": "9a7f68", "mantle": "94785f", "rump": "94785f", "throat": "efe6d6", "breast": "e9dcc8", "belly": "eee5d6", "wing": "836a56", "tail": "7b7568", "ring": "a2694e", "bill": "8e6450", "tail_long": 0.96},
+	{"id": "variegated", "name": "Variegated", "cap": "5577c4", "ear": "74bcd6", "band": "24202c", "mantle": "4c66b4", "rump": "24202c", "throat": "25212c", "breast": "25212c", "belly": "ebe4d8", "wing": "80695a", "shoulder": "8c4c36", "tail": "44709a", "petal": "e3c148", "bill": "2a262c", "tail_long": 1.12},
 	{"id": "splendid", "name": "Splendid", "cap": "4a86cc", "ear": "62b2dc", "band": "232030", "mantle": "3558b2", "rump": "3558b2", "throat": "4a43a4", "breast": "3a5cb8", "belly": "3f66bd", "wing": "4a5f93", "tail": "3a6cae", "petal": "c65f9c", "bill": "2a262c", "chest": "232030"},
-	{"id": "red_backed", "name": "Red-backed", "cap": "2a252b", "ear": "2d272c", "band": "2a252b", "mantle": "c4382a", "rump": "c4382a", "throat": "2a252b", "breast": "2a252b", "belly": "2c272c", "wing": "5d463b", "shoulder": "b8382c", "nape": "2a252b", "tail": "2d282e", "petal": "cf4a38", "bill": "2a262c", "tail_long": 0.80},
+	{"id": "red_backed", "name": "Red-backed", "cap": "2a252b", "ear": "2d272c", "band": "2a252b", "mantle": "c4382a", "rump": "c4382a", "throat": "2a252b", "breast": "2a252b", "belly": "2c272c", "wing": "5d463b", "shoulder": "b8382c", "nape": "2a252b", "tail": "2d282e", "petal": "cf4a38", "bill": "2a262c", "tail_long": 0.80, "size": 0.86},
 ]
 const ABOUT := {"size": 0.17, "coat": "feather", "speed": 0.9, "gait": "skip", "stride": 0.095, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["petal"], "reach": 0.25,
 		"flap": {"rate": 9.0, "high": 0.75, "low": 0.55, "glide": 0.15, "rhythm": 0.6}}
@@ -87,6 +87,7 @@ static func build(a: Animal, kind: int) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	match what:
 		"habit":
 			a.open_wings(0.0)

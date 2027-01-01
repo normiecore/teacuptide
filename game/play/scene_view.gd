@@ -11,7 +11,7 @@ extends Node
 ## drawn meanwhile, so that watching it again is the same as the first time.
 ##
 ## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup, and "light" for an
-## hour of its own. "place" is one ashore, where the player has to be, or "set:NAME" (world/scene_sets.gd), which can be shown
+## hour of its own. "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, where the player has to be, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
@@ -20,6 +20,12 @@ extends Node
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
 ## of the picture's height they take; "low", how far down it their middle is; "past", over whose shoulder. With words it lasts at least
 ## as long as they take to read.
+## "model": "crab" is the giant crab itself, with the home on it, brought to where the scene wants it ("at", "yaw", and "pace" if it walks).
+## It can "do" rest, wave (with "claw" 0 or 1 in the cast), sit, sleep, lie (asleep and over on one side), stand (on tiptoe), half (its eyes halfway shut),
+## shut, peep (one eye open), shift (its weight, once) and shake (like a wet dog, for four seconds), and it "looks", "stands" and "turns" as anybody does,
+## and has moods. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
+## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
+## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "fov" is how wide it sees.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
@@ -36,6 +42,7 @@ extends Node
 
 signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped.
 
+const MORE := ["parts_2_3", "parts_4_5", "beside"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
 const MELT := 1.2  ## Seconds.
@@ -45,18 +52,34 @@ const UP := {"near": 0.10, "wide": 0.22, "over": 0.20, "following": 0.14, "still
 const LOW := 0.58  ## How far down the picture their middle is, to leave room for words over it.
 const OFF_GROUND := 0.3  ## Metres the view keeps over it.
 const TURN := 6.0
+const CRAB_FEELS := {"glad": "delighted", "proud": "delighted", "curious": "curious", "wary": "curious", "surprised": "startled", "tired": "sleepy", "shy": "blissful", "sad": "sad", "cross": "wincing"}
+const ON_LANTERN := 1.24  ## Metres up, where Nipper stands on one.
 const NEAR := 0.5  ## What is closer than this isn't drawn, in the rest of the game.
 const READS := [1.6, 0.06]  ## Seconds for any words, and for each letter.
 
+static var _all := []
 var game: Node
 var now := {}  ## The scene that is on, or {}.
 var shot := -1
 var actors := {}  ## {who: Node3D}
 var _held := {}  ## {what: whose hands it is in}
 var _strings := {}  ## {what: [from, to, how long]}
+var _crab := ""  ## Who in the cast is the giant crab, if it is in the scene.
+var _crab_was := {}  ## How it was before.
+var _crab_does := ""
+var _crab_for := 0.0  ## Seconds it has been doing that.
+var _crab_pace := 0.0
+var _crab_touches := Vector3.INF
+var _crab_reach := 0.0
+var _crab_last := Vector3.ZERO
+var _crab_at_once := false
+var _crab_gone := 0.0  ## Metres it has walked since the scene began.
+var _then := Callable()  ## What comes once the old picture is kept.
+var _waits := 0
 var _light := ""
 var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
+var _past := 0.0  ## How far the picture is blue and white.
 var clock := 0.0  ## Seconds into the shot.
 var _stage: Node3D
 var _done := Callable()
@@ -82,7 +105,12 @@ func _init(main: Node) -> void:
 
 
 static func all() -> Array:
-	return Scenes.data.get("views", [])
+	if _all.is_empty():
+		_all = Scenes.data.get("views", []).duplicate()
+		for name in MORE:
+			if FileAccess.file_exists("res://data/views/%s.json" % name):
+				_all.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/views/%s.json" % name)))
+	return _all
 
 
 static func by_id(id: String) -> Dictionary:
@@ -130,20 +158,39 @@ func begin(id: String, done := Callable()) -> bool:
 	_was = game.view.kept()
 	_shot_before = game.view.shot
 	_light = game.light_override
+	_place = ""
+	_past = 0.0
+	_lay_over()
+	if _glaze:
+		_show_past()
+	_once_kept(_open)
+	return true
+
+
+func _open() -> void:
+	var s := now
 	if s.has("light"):
 		game.light_override = s.light
 	_go_to(s.place)
 	for who: String in s.cast:
 		_enter(who, s.cast[who])
-	_lay_over()
 	_next()
-	return true
+	if _crab != "":
+		_put_crab()
+
+
+## Does this once the picture of how it looks now has been kept, which takes two frames. Or the old picture, as it melts, would
+## already have everybody where they stand in the next.
+func _once_kept(what: Callable) -> void:
+	game.view.blink(1.0, MELT)
+	_then = what
+	_waits = 2
 
 
 ## Over at once. The home is as it would be after watching it, because all of that was saved before.
 func skip() -> void:
 	if is_on():
-		_end()
+		_once_kept(_end)
 
 
 ## The ground that they stand on, and everybody with it.
@@ -152,7 +199,7 @@ func _go_to(place: String) -> void:
 	if before:
 		_go_inside(false)
 	_place = place
-	if on_set():
+	if SceneSets.has(place):
 		_stage = SceneSets.make(game.look, place)
 		game.add_child(_stage)
 		_stage.position = SceneSets.AT
@@ -161,14 +208,15 @@ func _go_to(place: String) -> void:
 		_stage = Node3D.new()
 		game.ashore.part().add_child(_stage)
 	for who: String in actors:
-		actors[who].reparent(_stage, false)
+		if actors[who].get_parent() == before:
+			actors[who].reparent(_stage, false)
 	if before:
 		before.queue_free()
 
 
 ## Whether the scene that is on has a place made for it, and not one of the island's.
 func on_set() -> bool:
-	return is_on() and SceneSets.has(_place)
+	return is_on() and _stage != null and SceneSets.has(_place)
 
 
 func _go_inside(on: bool) -> void:
@@ -191,8 +239,12 @@ func lamps() -> Array[Vector4]:
 func _enter(who: String, how: Dictionary) -> void:
 	var a := _make(who, how)
 	a.scale *= float(how.get("size", 1.0))
-	_stage.add_child(a)
-	a.position = _point(how.get("at", [0, 0]), how.get("level", []))
+	if how.get("aboard", false):
+		game.home.add_child(a)
+		a.position = _aboard()
+	else:
+		_stage.add_child(a)
+		a.position = _point(how.get("at", [0, 0]), how.get("level", []))
 	a.rotation.y = deg_to_rad(float(how.get("yaw", 0.0)))
 	actors[who] = a
 	a.visible = not how.get("gone", false)
@@ -204,6 +256,18 @@ func _enter(who: String, how: Dictionary) -> void:
 
 func _make(who: String, how: Dictionary) -> Node3D:
 	match how.model:
+		"crab":
+			_crab = who
+			_crab_does = ""
+			_crab_gone = 0.0
+			_crab_pace = float(how.get("pace", 0.0))
+			_crab_at_once = true
+			_crab_touches = Vector3.INF
+			_crab_reach = 0.0
+			_crab_was = {"side": game.crab.tap_side}
+			return Node3D.new()
+		"nipper":
+			return CreatureModels.nipper(game.look)
 		"young_nell":
 			return FolkModels.young_nell(game.look, float(how.get("tall", 0.56)))
 		"player":
@@ -249,6 +313,124 @@ func _floor(x: float, z: float) -> float:
 	return SceneSets.floor_at(_place, x, z) if on_set() else game.ashore.part().floor_at(x, z)
 
 
+# --- The giant crab ------------------------------------------------------------------------------------------------------
+
+
+func has_crab() -> bool:
+	return is_on() and _crab != ""
+
+
+## Where it stands and which way it faces, for the game, in place of where the home says that it is.
+func crab_pose() -> Array:
+	var at: Node3D = actors[_crab]
+	var yaw := at.global_rotation.y
+	return [Vector3(at.global_position.x, 0, at.global_position.z) + Vector3(sin(yaw), 0, cos(yaw)) * _crab_gone, yaw]
+
+
+func _put_crab() -> void:
+	var pose := crab_pose()
+	game.crab.jump_to(pose[0], pose[1])
+	game._light_yaw = pose[1]
+
+
+## Called by the game after the crab has its own moods, and before it moves.
+func pose_crab(dt: float) -> void:
+	if not has_crab() or shot < 0:
+		return
+	_crab_for += dt
+	if not is_still() and not game.view.is_leaving():
+		_crab_gone += dt * _crab_pace
+	_crab_reach = move_toward(_crab_reach, float(_crab_touches != Vector3.INF), 1.0 if _crab_at_once else dt / 2.2)
+	_hold_crab()
+	if _crab_at_once:  # So it was before anybody looked.
+		_crab_at_once = false
+		_put_crab()
+		var pose := crab_pose()
+		game.crab.settling = 4.0
+		for i in 24:
+			game.crab.step(0.12, pose[0], pose[1])
+		game.crab.settling = 0.7
+
+
+func _hold_crab() -> void:
+	var crab: CrabModel = game.crab
+	var still := is_still()
+	crab.lean = 0.0
+	crab.drowsy = false
+	crab.asleep = 0.0
+	crab.sit = 0.0
+	crab.rise = 0.0
+	crab.tap_claw = 0.0
+	crab.waving = 0.0
+	crab.heel = 0.0
+	crab.happy = 0.0
+	crab.wander = -1
+	crab.feeling = CRAB_FEELS.get(actors[_crab].get_meta("mood", ""), "content")
+	match _crab_does:
+		"wave":  # Slowly, because the claw is as long as a house.
+			crab.tap_side = int(now.cast[_crab].get("claw", 1))
+			crab.tap_claw = 1.0 if still else smoothstep(0.0, 1.3, _crab_for)
+			crab.waving = 0.0 if still else smoothstep(1.0, 1.6, _crab_for)
+			crab.happy = 0.5
+		"sit":
+			crab.sit = 0.6
+		"sleep":
+			crab.sit = 1.0
+			crab.asleep = 1.0
+		"lie":
+			crab.sit = 1.0
+			crab.asleep = 1.0
+			crab.heel = 0.16
+		"stand":
+			crab.rise = 1.0
+		"half":
+			crab.asleep = 0.5
+		"shut":
+			crab.asleep = 1.0
+		"peep":
+			crab.asleep = 1.0
+			crab.peeping = 1
+		"shift":
+			crab.heel = 0.0 if still else 0.055 * sin(clampf(_crab_for / 2.4, 0.0, 1.0) * PI)
+		"shake":
+			crab.heel = 0.0 if still else 0.24 * sin(_crab_for * 5.0) * smoothstep(0.0, 0.5, _crab_for) * smoothstep(4.0, 2.8, _crab_for)
+	if _crab_touches != Vector3.INF:
+		crab.offer_at = _crab_touches / CrabModel.SIZE
+		_crab_last = crab.offer_at
+	elif _crab_reach > 0.0:
+		crab.offer_at = _crab_last
+	crab.offer = smoothstep(0.0, 1.0, _crab_reach)
+	crab.lift = 0.0
+	if _crab_does != "peep":
+		crab.peeping = -1
+	var at := _looked_at(_crab)
+	crab.stare = float(at != Vector3.INF)
+	if at != Vector3.INF:
+		crab.look_at_point(at, 0.3)
+
+
+## On the lantern, or on a free bit of ground where the first one stood.
+func _aboard() -> Vector3:
+	var lantern: Dictionary = game.home._lantern()
+	if not lantern.is_empty():
+		return game.home.things[int(lantern.uid)].position + Vector3(0, ON_LANTERN, 0)
+	return game.home.tile_middle(game.free_tile_near(Vector2i(5, 2)))
+
+
+## A point of a shot, in the world.
+func _view_point(at: Array, s: Dictionary) -> Vector3:
+	match s.get("about", ""):
+		"crab":
+			var pose := crab_pose()
+			return Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * Vector3(float(at[0]), float(at[2]), float(at[1]))
+		"home":
+			var middle_of := Home.at(Vector2i.ZERO, game.home.height_of("terrace_1") + float(at[2]))
+			return game.home.to_global(middle_of + Vector3(float(at[0]), 0, float(at[1])))
+		"nipper":
+			return actors["nipper"].global_position + game.home.global_basis.orthonormalized() * Vector3(float(at[0]), float(at[2]), float(at[1]))
+	return _stage.to_global(_point(at, s.get("level", [])))
+
+
 # --- Shot by shot --------------------------------------------------------------------------------------------------------
 
 
@@ -279,14 +461,26 @@ func _next() -> void:
 		_finish_moves()
 		for i in 40:
 			_pose(0.05)
-	elif shot == 0 or s.frame == "still" or s.has("place"):  # Already at it when the picture comes.
-		for i in 12:
+	elif shot == 0 or s.frame == "still" or s.has("place") or s.get("join", "cut") == "melt" and _goes.is_empty():  # Already at it when the picture comes.
+		for i in 12 if not _goes.is_empty() else 30:
 			_pose(0.05)
 	_say(words)
 	_aim(s)
+	if _glaze and shot > 0 and not is_still() and s.get("join", "cut") == "cut":
+		_past = float(_is_past())
+		_show_past()
 	if shot == 0 or is_still() or s.get("join", "cut") == "melt":
 		game.view.blink(HOLD, MELT)
 	shown.emit(now.id, shot)
+
+
+func _is_past() -> bool:
+	return now.shots[shot].get("past_now", now.get("past", false))
+
+
+func _show_past() -> void:
+	_glaze.set_shader_parameter("much", smoothstep(0.0, 1.0, _past))
+	_layer.get_child(0).visible = _past > 0.0  # Or the whole screen is read once more for nothing.
 
 
 func is_still() -> bool:
@@ -332,6 +526,13 @@ func _head() -> Vector2:
 func step(dt: float) -> void:
 	if not is_on():
 		return
+	if _then.is_valid():
+		_waits -= 1
+		if _waits <= 0:
+			var what := _then
+			_then = Callable()
+			what.call()
+		return
 	if not is_instance_valid(_stage) or not on_set() and game.shore == null:  # The ground went from under it.
 		_end()
 		return
@@ -344,21 +545,36 @@ func step(dt: float) -> void:
 		return
 	clock += dt
 	if _glaze:  # The old picture melts, and its colours with it.
-		_glaze.set_shader_parameter("much", smoothstep(0.0, MELT * 0.8, clock) if shot == 0 else 1.0)
+		_past = move_toward(_past, float(_is_past()), dt / (MELT * 0.8))
+		_show_past()
 	if not is_still():
 		while not _acts.is_empty() and float(_acts[0].get("at", 0.0)) <= clock:
 			_act(_acts.pop_front())
 		if now.shots[shot].frame != "still":
 			_pose(dt)
 	if clock >= _left:
-		_next()
+		if shot + 1 >= now.shots.size():
+			_once_kept(_end)
+		elif is_still() or now.shots[shot + 1].get("join", "cut") == "melt":
+			_once_kept(_next)
+		else:
+			_next()
 
 
 func _act(a: Dictionary) -> void:
 	var who: String = a.who
 	var node: Node3D = actors[who]
+	if who == _crab:
+		_crab_at_once = _crab_at_once or not a.has("at") or is_still()
+		_crab_pace = float(a.get("pace", _crab_pace))
+		if a.has("touches"):
+			_crab_touches = _spot(a.touches)
+		elif a.has("does"):
+			_crab_touches = Vector3.INF
 	if a.has("stands"):
 		node.position = _point(a.stands)
+		if who == _crab:
+			_crab_gone = 0.0
 		if node is SceneCrab:
 			node.settle()
 	if a.has("gone"):
@@ -392,6 +608,14 @@ func _feel(node: Node3D, mood: String) -> void:
 
 ## People have gestures, which end by themselves, and things they go on doing.
 func _play(node: Node3D, what: String) -> void:
+	if _crab != "" and node == actors.get(_crab):
+		_crab_does = what
+		_crab_for = 0.0
+		return
+	if node is NipperModel:
+		if what == "wave":
+			node.wave(2.0)
+		return
 	if node is PersonModel:
 		if PersonModel.GESTURE_FOR.has(what):
 			node.play(what)
@@ -431,9 +655,13 @@ func _pose(dt: float) -> void:
 		if _goes.has(who):
 			gone = _go_on(a, who, dt)
 		elif _turns.has(who):
-			a.rotation.y = lerp_angle(a.rotation.y, _turns[who], 1.0 - exp(-dt * TURN))
+			a.rotation.y = lerp_angle(a.rotation.y, _turns[who], 1.0 - exp(-dt * (TURN if who != _crab else 0.6)))
 		if a is PersonModel:
 			_pose_person(a, who, dt, gone > 0.0)
+		elif a is NipperModel:
+			if _looked_at(who) != Vector3.INF:
+				a.look_at_point(_looked_at(who), 0.5)
+			a.step(dt)
 		elif a.has_method("step"):
 			a.gaze = _looked_at(who)
 			a.step(dt, gone / a.scale.x)
@@ -556,8 +784,8 @@ func _aim(s: Dictionary) -> void:
 		var flat := Vector2(top.x - _to.x, top.z - _to.z).length()
 		_eye.y = lerpf(_to.y, top.y + theirs.size.y * (up + 0.15), far * cos(up) / maxf(flat, 0.1))
 	if s.has("eye"):
-		_eye = _stage.to_global(_point(s.eye, s.get("level", [])))
-		_to = _stage.to_global(_point(s.to, s.get("level", [])))
+		_eye = _view_point(s.eye, s)
+		_to = _view_point(s.to, s)
 		_off = _eye - first.global_position
 		_aim_off = _to - first.global_position
 		return
@@ -604,7 +832,10 @@ func aims(dt: float) -> bool:
 		if not s.has("eye"):
 			_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
 		_to = _to.lerp(at + _aim_off, 1.0 - exp(-dt * 12.0))
-	if not game.view.put(dt, _eye, _to, FOV):
+	elif s.has("about"):  # It goes along with the crab.
+		_eye = _view_point(s.eye, s)
+		_to = _view_point(s.to, s)
+	if not game.view.put(dt, _eye, _to, float(s.get("fov", FOV))):
 		game.view.near = clampf(_eye.distance_to(_to) * 0.2, 0.03, NEAR)  # Something the size of a button is seen from very close by.
 	return true
 
@@ -621,7 +852,7 @@ func _lay_over() -> void:
 	catch.set_anchors_preset(Control.PRESET_FULL_RECT)
 	catch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(catch)
-	if now.get("past", false):
+	if now.get("past", false) or now.shots.any(func(s: Dictionary) -> bool: return s.get("past_now", false)):
 		var glaze := ColorRect.new()
 		glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
 		glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -647,10 +878,12 @@ func _lay_over() -> void:
 
 
 func _hide_others() -> void:
+	if game.nipper.body.visible and (not on_set() or actors.has("nipper")):
+		game.nipper.body.visible = false
+		_hidden.append(game.nipper.body)
 	if on_set():
 		return
 	var there: Array[Node3D] = game.close.who_is_about()
-	there.append(game.nipper.body)
 	for group: Node in game.ashore.part().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)
 	for each in there:
@@ -666,10 +899,14 @@ func _end() -> void:
 	game.light_override = _light
 	now = {}
 	shot = -1
+	_then = Callable()
 	for each in _hidden:
 		if is_instance_valid(each):
 			each.visible = true
 	_hidden.clear()
+	for who: String in actors:
+		if is_instance_valid(actors[who]) and actors[who].get_parent() != _stage:
+			actors[who].queue_free()
 	actors.clear()
 	_goes.clear()
 	_turns.clear()
@@ -684,6 +921,19 @@ func _end() -> void:
 	_stage = null
 	_layer.queue_free()
 	game.hud.visible = true
+	if _crab != "":
+		_crab = ""
+		game.crab.waving = 0.0
+		game.crab.heel = 0.0
+		game.crab.rise = 0.0
+		game.crab.offer = 0.0
+		game.crab.asleep = 0.0
+		game.crab.peeping = -1
+		game.crab.tap_claw = 0.0
+		game.crab.tap_side = _crab_was.side
+		var pose: Array = game.ashore.pose(game.crab_pose())
+		game.crab.jump_to(pose[0], pose[1])
+		game._light_yaw = game.crab_pose()[1]
 	game.view.near = NEAR
 	game.view.unframe(_shot_before, _was)
 	game.view.blink(HOLD, MELT)

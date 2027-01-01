@@ -38,6 +38,8 @@ func _initialize() -> void:
 			every = int(a.trim_prefix("every="))
 	Engine.max_fps = 0
 	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")))
+	while main.scene_view.shot < 0:
+		await process_frame
 	var end := 999
 	for a in args:
 		if a.begins_with("to="):

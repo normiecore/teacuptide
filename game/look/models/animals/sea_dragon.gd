@@ -5,8 +5,8 @@ extends RefCounted
 const KINDS := [
 	{"id": "weedy", "name": "Common weedy", "coat": "96604e", "under": "c09a74", "bar": "5f6590", "spot": "e2c46c", "flap": "7a4458", "flap_tip": "432c44", "eye": "d9a852"},
 	{"id": "olive", "name": "Olive weedy", "coat": "8f8a5e", "under": "c6bc8c", "bar": "6a8296", "spot": "efe2a4", "flap": "6f6440", "flap_tip": "473c3c", "eye": "e0bc60"},
-	{"id": "leafy", "name": "Leafy", "coat": "ae9c66", "under": "d6c896", "bar": "ece4c8", "spot": "d8c47c", "flap": "8e9660", "flap_tip": "66724a", "eye": "dcb45c"},
-	{"id": "ruby", "name": "Ruby", "coat": "843a3e", "under": "a45a58", "bar": "d79a98", "spot": "e0b0a8", "flap": "9c4040", "flap_tip": "9c4040", "eye": "d8a060"},
+	{"id": "leafy", "name": "Leafy", "whole": 0.92, "coat": "ae9c66", "under": "d6c896", "bar": "ece4c8", "spot": "d8c47c", "flap": "8e9660", "flap_tip": "66724a", "eye": "dcb45c"},
+	{"id": "ruby", "name": "Ruby", "whole": 0.76, "coat": "843a3e", "under": "a45a58", "bar": "d79a98", "spot": "e0b0a8", "flap": "9c4040", "flap_tip": "9c4040", "eye": "d8a060"},
 ]
 const ABOUT := {"size": 0.60, "speed": 0.12, "gait": "swim", "swims": true, "reach": 0.25}
 const PLAIN := -2.51  ## For kit.glow: no clay specks, which are as big as its whole head.
@@ -224,6 +224,7 @@ static func _drift(a: Animal, hard: float, much := 1.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	var c := a.clock
 	match what:
 		"habit":  # Rocks to and fro with the water, as weed does.

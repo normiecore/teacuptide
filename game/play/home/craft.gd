@@ -452,7 +452,7 @@ func _jobs(bench := _bench) -> Array:
 		out.append("flowers")
 	if SeaFinds.in_bag(game.sim):
 		out.append("find")
-	if Plates.any_to_mend(game.sim) and not game.rooms.on():
+	if Plates.any_to_mend(game.sim):
 		out.append("plate")
 	return out
 

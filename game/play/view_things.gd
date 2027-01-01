@@ -2,14 +2,19 @@ class_name ViewThings
 extends RefCounted
 ## The things that people hold and touch in a scene that takes the view (play/scene_view.gd), by name: {"model": "thing", "thing": "cup"}.
 
+const MORE := ["res://play/view_things_middle.gd", "res://play/view_things_late.gd"]  ## Others with has() and mesh(), asked for what isn't here.
+
 static var _made := {}
 
 
 static func has(id: String) -> bool:
-	return id in ["cup", "teapot", "pot_lid", "towel", "peg", "hooks", "line"]
+	return id in ["cup", "teapot", "towel", "hooks"] or SceneSets.other(MORE, id) != null
 
 
 static func mesh(id: String) -> Mesh:
+	var other := SceneSets.other(MORE, id)
+	if other:
+		return other.call("mesh", id)
 	if not _made.has(id):
 		var m := MeshKit.new(hash(id) % 1000)
 		Callable(ViewThings, "_" + id).call(m)

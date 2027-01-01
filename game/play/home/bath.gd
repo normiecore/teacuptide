@@ -66,7 +66,7 @@ func _got_in(bath: Dictionary) -> void:
 	_hop = HOP
 	_warm_in = SOON
 	game.wash_day.enjoy(bath)
-	game.wash_day.bathing()
+	game.wash_day.bathing(bath)
 	_splash(bath)
 	var built := BathHouse.built(bath)
 	_once("cool" if built < BathHouse.STOVE else "warm")

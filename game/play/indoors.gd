@@ -345,7 +345,11 @@ func step(dt: float) -> void:
 	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
 	game.inside.step(dt)
-	if not game.close.aims(dt):
+	if game.close.aims(dt):
+		pass
+	elif game.pastimes.is_on():
+		game.pastimes.aim(dt)
+	else:
 		view.follow(dt, room.rotation.y, game.inside.circled(circled(view.zoom)))
 	game.inside.settle(dt)
 	_look_at_walls()
@@ -360,6 +364,8 @@ func step(dt: float) -> void:
 	game.cooking.step(dt)
 	game.furniture.step(dt)
 	game.tea.step(dt)
+	game.plate_finds.step_indoors(dt)
+	game.pastimes.step_indoors(dt)
 	game.housemates.step(dt)
 	game.silly.step(dt)
 	game.postcards.step(dt)
@@ -381,7 +387,7 @@ func step(dt: float) -> void:
 	room.animate(game.time(), dt, game.person.position, light in ["dusk", "night"], false)
 	game._animate_drops(dt)
 	game.inside.name_ways(game.label_called(dt))
-	game.hud.way_home.says = game.inside.way_out()
+	game.hud.way_home.says = game.inside.way_out() if not game.pastimes.is_on() else ""  # That has a way out of its own.
 	game.hud.way_home.mark = "out"
 
 

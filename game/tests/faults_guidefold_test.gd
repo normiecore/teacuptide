@@ -244,7 +244,7 @@ func case_the_world_is_there_again_when_the_credits_go_by_themselves() -> void:
 	check(main.look.stage.render_target_update_mode == SubViewport.UPDATE_ALWAYS, "and is drawn")
 
 
-## With the largest words, two quick touches on what is now "Start a new home" also answered the question that came up under the finger,
+## With the largest words, two quick touches on what is now "Create a new home" also answered the question that came up under the finger,
 ## and the home was gone.
 func case_two_quick_touches_do_not_start_again() -> void:
 	for size: float in Paper.SIZES:
@@ -253,9 +253,8 @@ func case_two_quick_touches_do_not_start_again() -> void:
 		main.apply_wishes()
 		await settings()
 		var home: int = main.homes
-		await press("More")
-		await press("Homes")
-		await twice(button("Start a new home").get_global_rect().get_center())
+		await press("Your homes")
+		await twice(button(main.words.backup.create + ": " + main.words.backup.this_stays).get_global_rect().get_center())
 		check(main.homes == home and button("Back") != null and button("Backups") == null, "the question waits at size %s" % size)
 		if main.homes != home:
 			await until(func() -> bool: return main.mode == main.Mode.WAKING, "a new home opens")

@@ -21,13 +21,18 @@ const KINDS := [{
 	"tail": {"long": 0.044, "wide": 0.036, "fork": 0.45, "color": "a3aba7", "tip": "87918f"},
 	"side": [Vector3(0.0160, -0.006, 0.042), Vector3(0.0290, -0.010, 0.012), 0.009, "c9c7b4", "e2decb"],
 	"low_fin": [Vector3(0, -0.032, 0.040), Vector3(0, -0.053, 0.012), 0.008, "a9b0ab", "c4c8c0"],
-	"marks": [{"rows": [[0.62, -0.046, 0.044, 13], [0.40, -0.050, 0.046, 14], [0.18, -0.054, 0.046, 14], [-0.04, -0.054, 0.044, 14], [-0.26, -0.050, 0.040, 13], [-0.46, -0.044, 0.034, 11]], "long": 0.0019, "tall": 0.040, "color": "b98f4c"}, {"spots": [[-0.040, 0.80, 0.0075, 0.20]], "color": "3d4244"}, {"spots": [[0.047, -0.10, 0.0030, 0.09]], "color": "4a4b48"}],
+	"marks": [{"rows": [[0.62, -0.046, 0.044, 13], [0.40, -0.050, 0.046, 14], [0.18, -0.054, 0.046, 14], [-0.04, -0.054, 0.044, 14], [-0.26, -0.050, 0.040, 13], [-0.46, -0.044, 0.034, 11]], "long": 0.0019, "tall": 0.040, "color": "b98f4c"}, {"spots": [[0.046, 0.30, 0.0062, 0.15]], "color": "9aa2a0"}, {"spots": [[0.0465, 0.30, 0.0050, 0.12]], "color": "fffaf0"}],
 }]
 const ABOUT := {"size": 0.22, "coat": "scale", "speed": 0.4, "gait": "swim", "wave": 0.17, "beat": 1.3, "swims": true, "reach": 0.4, "bends": 0.8}
 
 
 static func build(a: Animal, kind: int) -> void:
 	Kit.build(a, KINDS[kind])
+	# The dark blotch under the end of the back fin.
+	a.on("spine_2")
+	for s: float in [-1.0, 1.0]:
+		a.kit.ball(Kit.Reef._skin(KINDS[kind].hull, -0.041, 0.60, s), Vector3(0.0022, 0.0046, 0.0066), Color("33393b"), 8, 4)
+	a.on("body")
 
 
 static func act(a: Animal, what: String, t: float) -> void:

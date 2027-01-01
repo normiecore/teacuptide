@@ -36,7 +36,23 @@
     {"frame": "near", "on": ["crab"], "for": 5, "eye": [0.20, 0.34, 0.17], "to": [0.0, 0.05, 0.03], "acts": [{"at": 1.0, "who": "crab", "does": "wave"}, {"at": 2.8, "who": "crab", "does": "wave"}]},
     {"frame": "near", "on": ["nell"], "for": 5, "from": -12, "acts": [{"who": "nell", "looks": "crab"}, {"at": 0.8, "who": "nell", "mood": "surprised"}, {"at": 2.0, "who": "nell", "mood": "glad", "does": "wave"}]},
     {"frame": "near", "on": ["house"], "for": 5, "join": "melt", "eye": [0.46, 0.80, 0.52], "to": [0.03, 0.03, 0.12], "acts": [{"who": "crab", "gone": true}, {"who": "cup", "gone": true}, {"who": "house", "gone": false}, {"at": 1.8, "who": "house", "does": "wave"}]}]},
-   {"id": "teapot", "place": "set:hut", "past": true, "light": "dusk", "cast": {
+   {"id": "somebody_waves", "place": "set:village", "light": "day",
+   "cast": {
+    "nell": {"model": "nell", "at": [2.75, 0.5], "yaw": 5, "mood": "glad"},
+    "crab": {"model": "crab", "at": [11.0, 46.0], "yaw": -112, "pace": 0.7, "claw": 0},
+    "nipper": {"model": "nipper", "aboard": true, "yaw": 69}},
+   "shots": [
+    {"frame": "wide", "on": ["nell"], "for": 4, "eye": [1.9, 13.5, 6.3], "to": [1.6, 0.0, 1.9], "who": "nell", "says": "Morning, Teacup!", "acts": [
+     {"who": "nell", "looks": "lens"},
+     {"at": 0.9, "who": "nell", "does": "wave"}]},
+    {"frame": "wide", "on": ["nell"], "for": 5, "fov": 46, "eye": [2.3, -3.2, 1.55], "to": [1.9, 20.0, 9.6], "acts": [
+     {"who": "nell", "looks": [-2.0, 40.0, 12.0], "turns": [-2.0, 40.0], "does": "wave"},
+     {"who": "crab", "looks": "nell"},
+     {"at": 0.2, "who": "crab", "does": "wave"},
+     {"at": 2.6, "who": "nell", "does": "wave"}]},
+    {"frame": "near", "on": ["nipper"], "for": 4, "about": "nipper", "eye": [3.2, 1.25, 0.6], "to": [0.0, 0.0, 0.34], "who": "nipper", "says": "It always does that along here. That's Nell. She does the washing.", "acts": [
+     {"who": "nipper", "looks": "lens"}]}]},
+  {"id": "teapot", "place": "set:hut", "past": true, "light": "dusk", "cast": {
      "nell": {"model": "young_nell", "tall": 0.52, "at": [-1.0, -0.9], "yaw": 0},
      "cup": {"model": "small_crab", "kind": "pebble", "shell": "cup", "size": 0.62, "at": [0.14, 0.10, 0.62], "yaw": -10, "gone": true},
      "empty": {"model": "thing", "thing": "cup", "size": 0.40, "at": [-0.30, 0.16, 0.62], "gone": true},

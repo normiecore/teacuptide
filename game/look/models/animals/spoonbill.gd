@@ -3,9 +3,9 @@ extends RefCounted
 ## black bill, a black face and black legs. The yellow-billed one is straw-coloured in all three, with a thin black line.
 
 const KINDS := [
-	{"id": "crested", "name": "Royal, crested", "bill": "2f2b31", "ridge": "56505a", "face": "2b2830", "legs": "322e35", "breast": "e2d0a4", "wash": 0.85, "eye": "9c4236"},
-	{"id": "yellow", "name": "Yellow-billed", "bill": "cdb478", "ridge": "a68f62", "face": "d3c794", "legs": "aa9a6c", "breast": "f4efe4", "wash": 0.0, "eye": "eee2b0"},
-	{"id": "plain", "name": "Royal, plain", "bill": "38343a", "ridge": "6a626a", "face": "302d34", "legs": "3a363c", "breast": "c8b594", "wash": 1.0, "eye": "7a3a2c"},
+	{"id": "crested", "name": "Royal, crested", "big": 1.0, "bill": "2f2b31", "ridge": "56505a", "face": "2b2830", "legs": "322e35", "breast": "e2d0a4", "wash": 0.85, "eye": "9c4236"},
+	{"id": "yellow", "name": "Yellow-billed", "big": 1.10, "bill": "cdb478", "ridge": "a68f62", "face": "d3c794", "legs": "aa9a6c", "breast": "f4efe4", "wash": 0.0, "eye": "eee2b0"},
+	{"id": "plain", "name": "Royal, plain", "big": 0.95, "bill": "38343a", "ridge": "443f46", "face": "302d34", "legs": "3a363c", "breast": "f4efe4", "wash": 0.0, "eye": "7a3a2c"},
 ]
 const ABOUT := {"size": 0.80, "coat": "feather", "speed": 0.35, "gait": "strut", "stride": 0.30, "flap": {"rate": 2.7, "high": 0.5, "low": 0.42, "glide": 0.25}, "perch": true, "reach": 0.7}
 const Y := 0.330  ## The middle of its body.
@@ -49,7 +49,7 @@ static func build(a: Animal, kind: int) -> void:
 				var edge := (0.018 if not yellow else 0.022) + 0.012 * smoothstep(0.35, 0.9, up) - 0.004 * smoothstep(-0.3, -0.9, up)
 				var c := white.lerp(face, smoothstep(edge, edge + 0.005, z))
 				if crested:
-					c = c.lerp(Color("8c4a42"), smoothstep(0.93, 0.98, up) * smoothstep(edge + 0.002, edge + 0.006, z))
+					c = c.lerp(Color("b5423a"), smoothstep(0.93, 0.98, up) * smoothstep(edge + 0.002, edge + 0.006, z))
 				return c, 12, 9)
 	if yellow:  # The black line round the bare face.
 		a.sheet(18, 1, func(u: float, v: float) -> Vector3:
@@ -85,7 +85,7 @@ static func build(a: Animal, kind: int) -> void:
 			a.sheet(2, 4, func(u: float, v: float) -> Vector3:
 				var w := (u * 2.0 - 1.0) * 0.0150 * sqrt(maxf(1.0 - v, 0.0)) * (0.7 + v)
 				return root + Vector3(0.026 * x * v + w, 0.010 * sin(v * 2.4) - (0.070 + 0.030 * under) * v * v - 0.006 * absf(u * 2.0 - 1.0), -long * v * (1.0 - 0.25 * v)), func(_u: float, v: float, _p: Vector3) -> Color: return white.lerp(Color("e6d9b8"), 0.6 * v))
-	# Folded wings. The yellow-billed one has black lace over them, the young-looking royal dark quill tips.
+	# Folded wings. The yellow-billed one has black lace over them, the young royal one dark tips.
 	a.joint("folded", Vector3(0, Y + 0.060, 0.0), "body")
 	for s: float in [-1.0, 1.0]:
 		a.loft([Vector3(0.064 * s, Y + 0.078, 0.085), Vector3(0.092 * s, Y + 0.044, 0.005), Vector3(0.068 * s, Y + 0.012, -0.115), Vector3(0.022 * s, Y - 0.022, -0.225)],
@@ -119,6 +119,7 @@ const SUNK := Vector3(0.44, -1.0, 0.49)
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].big))
 	match what:
 		"go", "run":
 			a.usual(what, t)

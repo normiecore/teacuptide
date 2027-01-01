@@ -5,9 +5,9 @@ extends RefCounted
 const KINDS := [
 	{"id": "clown", "name": "Clown", "skin": "ece0c8", "edge": "dcb44c", "foot": "e9dfca", "horn": "a85a7c", "gill": "b56a86", "gill_tip": "e6c9c2",
 			"wide": 0.035, "long": 0.070, "high": 0.037, "mid": 0.012, "tail": -0.090, "skirt": 0.80, "frill": 0.0050, "waves": 7.0},
-	{"id": "gold_edge", "name": "Gold-edged", "skin": "e6dce4", "edge": "d9a03c", "foot": "ddd0de", "horn": "d08a48", "gill": "8e5a96", "gill_tip": "e0a45c",
+	{"id": "gold_edge", "name": "Gold-edged", "skin": "efeae0", "edge": "d9ac40", "foot": "efe9dd", "horn": "a83a48", "gill": "b04850", "gill_tip": "f0e9de",
 			"wide": 0.038, "long": 0.070, "high": 0.034, "mid": 0.012, "tail": -0.088, "skirt": 0.74, "frill": 0.0065, "waves": 8.0},
-	{"id": "dancer", "name": "Spanish dancer", "skin": "a8433c", "edge": "f0d9cc", "foot": "9c3f39", "horn": "c4584a", "gill": "a84a44", "gill_tip": "eaa88e",
+	{"id": "dancer", "name": "Spanish dancer", "whole": 1.45, "skin": "a8433c", "edge": "f0d9cc", "foot": "9c3f39", "horn": "c4584a", "gill": "a84a44", "gill_tip": "eaa88e",
 			"wide": 0.055, "long": 0.080, "high": 0.033, "mid": 0.0, "tail": -0.074, "skirt": 0.52, "frill": 0.0110, "waves": 8.0},
 	{"id": "tambja", "name": "Verco's", "skin": "d6b858", "edge": "d6b858", "foot": "dcbf6a", "horn": "5078a0", "gill": "4c749e", "gill_tip": "86abc4"},
 	{"id": "blue_dragon", "name": "Blue dragon", "skin": "7f9ab4", "edge": "3a4f7c", "foot": "dde2e2"},
@@ -156,10 +156,13 @@ static func _cloaked(a: Animal, k: Dictionary) -> void:
 				c = skin.lerp(Color("cc8a78"), 0.75 * smoothstep(-0.1, 0.6, n)).darkened(0.12 * smoothstep(0.75, 0.55, r) * smoothstep(0.35, 0.5, r))
 				return c.lerp(edge, smoothstep(0.86, 0.95, r) * 0.95)
 			if k.id == "gold_edge":
-				c = c.lerp(Color("c9a9cc"), 0.55 * smoothstep(0.75, 0.15, r))
-				return c.lerp(edge, smoothstep(0.86, 0.93, r))
+				return c.lerp(edge, smoothstep(0.90, 0.95, r))
 			c = c.lerp(edge, smoothstep(0.85, 0.92, r))
 			return c, true, false)
+	if k.id == "gold_edge":  # The splendid nudibranch: large red spots, no two alike.
+		for each: Vector3 in [Vector3(0.25, 0.14, 1.5), Vector3(1.0, 0.44, 1.2), Vector3(-0.85, 0.46, 1.6), Vector3(0.05, 0.56, 1.1), Vector3(2.0, 0.44, 1.5), Vector3(-1.95, 0.50, 1.2), Vector3(1.5, 0.74, 1.0), Vector3(-1.35, 0.76, 1.1),
+				Vector3(2.55, 0.70, 1.1), Vector3(-2.60, 0.72, 1.3), Vector3(0.62, 0.74, 1.2), Vector3(-0.30, 0.78, 0.9)]:
+			_spot(a, cover, each.x, each.y, 0.0050 * each.z, Color("a8342e"))
 	if k.id == "clown":  # Orange spots over the back, and small purple ones round the edge.
 		for each: Vector3 in [Vector3(0.0, 0.10, 1.2), Vector3(0.5, 0.36, 1.1), Vector3(-0.42, 0.40, 1.15), Vector3(1.35, 0.42, 1.2), Vector3(-1.3, 0.45, 1.1), Vector3(2.1, 0.33, 1.1), Vector3(-2.15, 0.36, 1.2), Vector3(0.14, 0.62, 1.1), Vector3(-0.50, 0.70, 0.95),
 				Vector3(0.74, 0.70, 1.0), Vector3(1.75, 0.70, 1.0), Vector3(-1.72, 0.74, 1.05), Vector3(2.45, 0.66, 0.95), Vector3(-2.5, 0.68, 1.0), Vector3(1.12, 0.74, 0.9), Vector3(-1.05, 0.72, 0.95)]:
@@ -311,6 +314,7 @@ static func _dragon_act(a: Animal, what: String, t: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	if KINDS[a.kind].id == "blue_dragon":
 		_dragon_act(a, what, t)
 		return

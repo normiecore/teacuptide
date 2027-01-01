@@ -67,8 +67,8 @@ func case_one_after_another() -> void:
 	Folk.of(s).today = {}
 	for other: String in ["m_plough", "m_rack"]:
 		Favours.tell(s, other, now)
-	check(Folk._moment_for(s, "holiday", ["beach"]).get("id") == "m_tripod", "but for his tripod: %s" % [Folk._moment_for(s, "holiday", ["beach"]).get("id")])
-	check(Folk.heard(s, "holiday", {"kind": "moment", "id": "m_tripod"}, now) == {"lens": "tripod"} and "tripod" in Lenses.owned(s), "which is theirs too")
+	check(Folk._moment_for(s, "holiday", ["beach"]).get("id") == "m_bag_empty" and Folk.heard(s, "holiday", {"kind": "moment", "id": "m_bag_empty"}, now).is_empty(), "but for a word about it")
+	check("tripod" not in Lenses.owned(s), "the tripod waits for a later build")
 
 
 func case_before_he_asked() -> void:

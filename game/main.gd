@@ -198,18 +198,23 @@ func _ready() -> void:
 	scene_view.shown.connect(sound.scene)
 	add_child(inside)
 	_connect_page()
+	gauge.opening("engine and scripts")
 	await cover.begin(self)
 	await _build()
 	cover.end()
 	_start()
+	gauge.opening("the home")
+	gauge.opened()
 	newer.begin()
 
 
 func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
+	gauge.opening("small pictures")
 	await Thumbs.prepare(look, self)
 	await Glyphs.paint(self, hud.thumbs)
+	gauge.opening("getting ready to paint")
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
 	await island.build(look)
@@ -237,8 +242,10 @@ func _build() -> void:
 		_drops[-1].visible = false
 	travel.build()
 	await Cover.breath()
+	gauge.opening("the island and the crab")
 	hands.build()
 	await ashore.build()
+	gauge.opening("beaches")
 	nipper.build()
 	hints.build()
 	cooking.build()
@@ -266,6 +273,7 @@ func _build() -> void:
 
 func _start(begin_again := false) -> void:
 	var now := clock.now()
+	save_file.deleted = backup.bin.untils()
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
@@ -279,6 +287,7 @@ func _start(begin_again := false) -> void:
 		sim.start_new(now)
 		if begin_again:
 			PlayerId.same_player(before, sim.state)
+			Along.hand_on(before, sim.state, content)
 		if not chosen.is_empty():  # Whoever turned the sound off or the words up still wants that.
 			sim.state.options = chosen
 	elif "water" not in saved.steps_seen:
@@ -290,6 +299,7 @@ func _start(begin_again := false) -> void:
 		_build_home()
 		_start_close(changed)
 		moods.opened(away)
+	backup.bin.opened()
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
@@ -816,6 +826,7 @@ func is_behind() -> bool:
 ## the same light, with the same page open. Of a walk the giant crab took meanwhile only the end is told.
 func _carry_on(now: float) -> void:
 	backup.opened(sim.state)  # Another phone may have played on.
+	backup.bin.opened()
 	var crab_now: Dictionary = sim.state.crab
 	var was := [crab_now.place, sim.is_walking(), crab_now.next_place]
 	var stood := crab_pose()
@@ -836,6 +847,7 @@ func _carry_on(now: float) -> void:
 func _come_back(now: float) -> void:
 	var state := sim.state
 	backup.opened(state)
+	backup.bin.opened()
 	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
 		sim.sleep_on(state, now)
 		return
@@ -888,6 +900,8 @@ func _come_back(now: float) -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
+	if scene_view.has_crab():
+		return scene_view.crab_pose()
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
@@ -902,14 +916,14 @@ func _wide_shell() -> int:
 
 
 func _move_crab(dt: float) -> void:
-	if crab_is_moving() and _approach > 0.0:
+	if crab_is_moving() and _approach > 0.0 and not scene_view.is_on():
 		_approach = maxf(0.0, _approach - dt * 1.5 * clampf(_approach / 4.0, 0.25, 1.0))
 		if _approach == 0.0:
 			hud.say(words.arrive.long_sand)
 			travel.arrived()
 	var rest := crab_pose()
 	_light_yaw = lerp_angle(_light_yaw, rest[1], 1.0 - exp(-dt * 3.0))
-	var pose := ashore.pose(rest)
+	var pose: Array = rest if scene_view.has_crab() else ashore.pose(rest)
 	var now := clock.now()
 	if mode not in [Mode.WAKING, Mode.NAMING]:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
@@ -937,6 +951,7 @@ func _move_crab(dt: float) -> void:
 		fit_shell(new_shell.sim, new_shell.home, now)
 	else:
 		fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
+	scene_view.pose_crab(dt)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
@@ -1483,6 +1498,8 @@ func _tap(at: Vector2) -> void:
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	var label := hud.label_at(at)
+	if wildlife.naming.tap_name(label):
+		return
 	if _called_at().has(label) or inside.names(label):  # The name of a thing leads nowhere. What is under it is wanted.
 		label = ""
 	if label in ["Go ashore", crab_name()] and (mode == Mode.SHORE or here_home().tile_under(origin, ray) != null or not hands.thing_at(at).is_empty()):
@@ -1561,7 +1578,7 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	var said := sim.by_uid(_called.uid) if _says_what_to_do_at(at) else {}
+	var said := sim.by_uid(_called.get("uid", -1)) if _says_what_to_do_at(at) else {}
 	_called = {}
 	if arrange.tapped(at):
 		return
@@ -1621,7 +1638,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
-	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)):
+	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)) and not wildlife.visitor_at(at, minf(hands.gap_to_thing - 12.0, screen_gap(nipper.head(), at))):
 		nipper.ask()
 		return
 	if thing.is_empty() and not walled and pastimes.tap_home(at, origin, ray):
@@ -1642,15 +1659,18 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if kin.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 6.0)):
 		return
-	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
+	if wildlife.tap_home(at, hands.gap_to_thing - 12.0):
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if wildlife.is_on(id, at):
 			if whereabouts.regular(id, home.animals[id]):
 				return
-			if Kin.settled(sim, id).is_empty():  # Only looking in. A hold is for that (play/hold_ground.gd).
-				continue
+			if Kin.settled(sim, id).is_empty():  # Only looking in. What it has to say is for a hold (play/hold_ground.gd).
+				if wildlife.naming.is_in_the_way():
+					continue
+				wildlife.naming.touch_regular(id, home.animals[id])
+				return
 			if not kin.touch_settled(id):
 				wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			return
@@ -2254,6 +2274,7 @@ func start_again() -> void:
 		hud.close()
 		hud.say(words.backup.no_room)
 		return
+	backup.keep_last()
 	backup.began_again()
 	var reported := Friends.reported(sim)
 	swap_home(0.0, true)
