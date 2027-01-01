@@ -41,8 +41,8 @@ func _kind(id: String) -> String:
 
 
 func _show_terrace(id: String) -> void:
-	if Slope.kind(home.sim.state, id) != "":
-		_slopes[id] = Slope.look(home.sim, id)
+	if _is_drawn_here(id):
+		_slopes[id] = _around(id)
 		home._grounds[id] = home._look.put_mesh(_draw_slope(id), home, _lies(id))
 		Look.lighten_shadow(home._grounds[id])
 		_show_fringe(id)
@@ -141,21 +141,28 @@ func _lay(id: String) -> void:
 # --- Ground that slopes (core/slope.gd) ------------------------------------------------------------------------------------
 
 
+## How ground ends, wherever it does: "grass" rolls over, "stone" has a bank of stones with plants between them where it is
+## high, "shell" lets the shell come through. Only tried on ground that slopes, and with EVERYWHERE on all of it.
+static var edge := "stone"
+static var everywhere := false
+const BANK := 0.36  ## Metres a bank runs out over the lower ground, at most. Nothing that stands there comes so near the side.
+const LOW_BANK := 0.45  ## Up to so high it is only grass.
 const FINE := 4  ## Pieces to a square, each way. What is dug in under a thing needs them.
 
 
 ## Draws whatever slopes again if something has come to stand there or gone. Returns whether it did.
 func slopes_again() -> bool:
-	if _slopes.is_empty() and not Slope.any(home.sim.state):
+	if _slopes.is_empty() and not Slope.any(home.sim.state) and not everywhere:
 		return false
 	var out := false
 	for id: String in home._grounds.keys():
-		var now := Slope.look(home.sim, id)
+		var now := _around(id) if _is_drawn_here(id) else ""
 		if _slopes.get(id, "") == now:
 			continue
 		_slopes[id] = now
 		home._grounds[id].queue_free()
 		_show_terrace(id)
+		_lay(id)  # Its long grass may be as it was, and then nobody else says that the ground is new.
 		out = true
 	return out
 
@@ -174,25 +181,195 @@ func _draw_slope(id: String) -> ArrayMesh:
 	m.glow = -1.75
 	m.stuff = "grass"
 	m.ground = top
-	var n := Vector2i(roundi(out.size.x * FINE), roundi(out.size.y * FINE))
+	var fine := FINE if Slope.kind(home.sim.state, id) != "" else 2
+	var n := Vector2i(roundi(out.size.x * fine), roundi(out.size.y * fine))
 	m.surf(n.x, n.y, func(u: float, v: float) -> Vector3:
 		var p := Vector2(u - 0.5, v - 0.5) * out.size
 		var far := p.length()
 		if far > 0.01:
 			p *= minf(1.0, Home._edge(p.angle(), id).length() / far) if absf(p.x) > b.size.x * 0.3 or absf(p.y) > b.size.y * 0.3 else 1.0
+		if id != "terrace_1":  # Nowhere past its own border towards the garden in front, as the outline is.
+			p.y = minf(p.y, b.size.y * 0.5 - 0.02)
 		return Vector3(c.x + p.x, top + _high_at(id, c.x + p.x, c.y + p.y), c.y + p.y),
-		func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(HomeKit.grass_at(p), 0.015))
-	m.stuff = "soil"
-	var deep := Home.SOIL_DEEP if not Shell.is_second(home.sim.state) else SOIL
-	m.surf(64, 6, func(u: float, v: float) -> Vector3:
-		var e := Home._edge(u * TAU, id)
-		var pull := 1.0 + 0.03 * sin(v * PI) - 0.30 * v * v
-		return Vector3(c.x + e.x * pull, top + _high_at(id, c.x + e.x, c.y + e.y) * (1.0 - v) - 0.02 - deep * v - 0.2 * v * sin(u * TAU * 9.0), c.y + e.y * pull),
-		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), true)
+		func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(HomeKit.grass_at(p), 0.015), false, false)  # A sheet, and it faces up.
+	_draw_edge(m, id)
 	m.glow = 0.0
 	m.stuff = ""
 	m.ground = NAN
 	return m.mesh()
+
+
+func _touches_slope(id: String) -> bool:
+	return home.sim.state.home.terraces.any(func(other: String) -> bool: return Slope.kind(home.sim.state, other) != "" and Content.rect_of(other).grow(1).intersects(Content.rect_of(id)))
+
+
+func _is_drawn_here(id: String) -> bool:
+	return everywhere or Slope.kind(home.sim.state, id) != ""
+
+
+## What the drawing of a piece of ground depends on: how it lies, and how all that it may touch does.
+func _around(id: String) -> String:
+	var out := Slope.look(home.sim, id) + edge
+	for other: String in home.sim.state.home.terraces:
+		if other != id and Content.rect_of(other).grow(1).intersects(Content.rect_of(id)):
+			out += "|%s %.2f %s" % [other, home.height_of(other), Slope.look(home.sim, other)]
+	return out + str(_sorted(_taken_beside(id).keys()))
+
+
+static func _sorted(list: Array) -> Array:
+	list.sort()
+	return list
+
+
+## Squares just outside a piece of ground with something on them. No stone lies against what somebody put there.
+func _taken_beside(id: String) -> Dictionary:
+	var out := {}
+	var r := Content.rect_of(id)
+	for list: Array in [home.sim.state.home.items, home.sim.state.home.plants]:
+		for one: Dictionary in list:
+			if not one.has("tile"):
+				continue
+			for tile: Vector2i in (home.sim.cells(one.id, Sim.tile_of(one), int(one.turn)) if one.has("turn") else [Sim.tile_of(one)]):
+				if r.grow(1).has_point(tile) and not r.has_point(tile):
+					out[tile] = true
+	return out
+
+
+## Everything about one place on the outline: where it is, which way is out, how high, and what lies beyond.
+## `drop` is how far down that is, 0 where that is higher, and INF where there is nothing but shell.
+func _rim(id: String, a: float) -> Dictionary:
+	var b := Home._bounds(id)
+	var half := b.size * 0.5
+	var e := Home._edge(a, id)
+	var n := Vector2(signf(e.x) * pow(absf(e.x / half.x), 7.0) / half.x, signf(e.y) * pow(absf(e.y / half.y), 7.0) / half.y).normalized()
+	var at := b.get_center() + e
+	var out := {"at": at, "n": n, "high": home.height_of(id) + _high_at(id, at.x, at.y), "drop": INF, "next": "", "wide": BANK}
+	for far: float in [0.15, 0.5]:
+		var p := at + n * far
+		var next := home.sim.terrace_of(Vector2i(floori(p.x + 3.3), floori(p.y + 6.0 - Home.FRONT)))
+		if next != "" and next != id:
+			out.next = next
+			out.drop = maxf(0.0, out.high - _under(next, p))
+			break
+		if next == id:
+			out.drop = 0.0
+	return out
+
+
+func _under(level: String, p: Vector2) -> float:
+	return home.height_of(level) + _high_at(level, p.x, p.y)
+
+
+## No piece of ground ends in a cut. Towards lower ground it is a bank that begins as level as the lawn and ends as level as
+## what it comes down to. Towards the sea the grass hangs over the earth, which goes back into the shell.
+func _draw_edge(m: MeshKit, id: String) -> void:
+	var hilly := _touches_slope(id)  # Level ground needs fewer pieces.
+	var around := 112 if hilly else 64
+	var down := 10 if hilly else 6
+	var c := Home._bounds(id).get_center()
+	var lift := _drawn_at(id) - home.height_of(id)
+	var deep := Home.SOIL_DEEP if not Shell.is_second(home.sim.state) else SOIL
+	var rims := []
+	var taken := _taken_beside(id)
+	for i in around:
+		var r := _rim(id, float(i) / around * TAU)
+		if r.drop != INF:  # Steeper where something stands right below, so that it isn't buried.
+			var foot: Vector2 = r.at + r.n * 0.3
+			r.wide = clampf(r.drop * 0.5, 0.06, 0.08 if taken.has(Vector2i(floori(foot.x + 3.3), floori(foot.y + 6.0 - Home.FRONT))) else BANK)
+		rims.append(r)
+	var of := func(u: float) -> Dictionary: return rims[roundi(u * around) % around]
+	m.stuff = "grass"
+	m.ground = NAN  # Laid along the bank, or the blades would be pulled long on it.
+	var hangs := func(u: float) -> float: return 0.40 + 0.07 * sin(u * TAU * 7.0) + 0.05 * sin(u * TAU * 19.0 + 1.0)  # Never a straight line of grass over the earth.
+	m.stuff_at = func(u: float, v: float, _p: Vector3) -> String:
+		var r: Dictionary = of.call(u)
+		if r.drop == INF:
+			return "soil" if v > hangs.call(u) else "grass"
+		return "crab_shell" if edge == "shell" and r.drop > 0.2 and v > 0.2 and v < 0.9 else "grass"
+	var base := m.points.size()
+	m.surf(around, down, func(u: float, v: float) -> Vector3:
+		var r: Dictionary = of.call(u)
+		if r.drop == INF:
+			if v == 0.0:
+				return Vector3(r.at.x - r.n.x * 0.14, _under(id, r.at - r.n * 0.14) + 0.008 + lift, r.at.y - r.n.y * 0.14)
+			var t := pow((v - 1.0 / down) / (1.0 - 1.0 / down), 1.5)
+			var e: Vector2 = (r.at - c) * (1.0 + 0.03 * sin(t * PI) - 0.30 * t * t)
+			var over: float = (r.high - home.height_of(id)) * (1.0 - t)
+			return Vector3(c.x + e.x, home.height_of(id) + over - deep * t - 0.2 * t * sin(u * TAU * 9.0) + lift, c.y + e.y)
+		if r.drop < 0.02:
+			return Vector3(r.at.x, r.high - 0.12 * v + lift, r.at.y)
+		if v == 0.0:  # It begins on the lawn and ends on the one below, so that neither has an edge.
+			return Vector3(r.at.x - r.n.x * 0.14, _under(id, r.at - r.n * 0.14) + 0.008 + lift, r.at.y - r.n.y * 0.14)
+		v = (v - 1.0 / down) / (1.0 - 1.0 / down)
+		var wide: float = r.wide
+		var p: Vector2 = r.at + r.n * wide * v
+		return Vector3(p.x, lerpf(r.high + 0.006, _under(r.next, p) - 0.006, smoothstep(0.0, 1.0, v)) + lift, p.y),
+		func(u: float, v: float, p: Vector3) -> Color:
+			var r: Dictionary = of.call(u)
+			if r.drop == INF:
+				return m.vary(HomeKit.grass_at(p), 0.015) if v < hangs.call(u) else HomeKit.EARTH.lerp(HomeKit.SUBSOIL, smoothstep(0.33, 1.0, v)).lightened(0.06 * sin(p.y * 14.0))
+			if edge == "shell" and r.drop > 0.2 and v > 0.15 and v < 0.95:
+				return m.vary(Color("ecd9ba").lerp(Color("d0a184"), 0.6 * smoothstep(0.5, 0.9, 0.5 + 0.5 * sin(p.y * 16.0))), 0.015)
+			return m.vary(HomeKit.grass_at(p).lerp(HomeKit.DEEP, 0.55 * sin(v * PI)), 0.015), true)
+	m.stuff_at = Callable()
+	for i in around + 1:  # The blades carry on from the lawn and down, as long as they are up there.
+		var out: Vector2 = rims[i % around].n
+		var far := 0.0
+		for j in down + 1:
+			var k := base + j * (around + 1) + i
+			far += m.points[k].distance_to(m.points[maxi(base, k - around - 1)]) if j > 0 else 0.0
+			m.uvs[k] = (Vector2(m.points[base + i].x, m.points[base + i].z) + out * far) / float(Stuffs.at(int(m.stuffs[base])).tile)
+	if edge != "shell":
+		_dress_banks(m, rims, lift, taken)
+
+
+## What lies and grows on the banks: here and there a few stones that belong together, with moss on them and flowers at
+## their foot, and always where a bank meets the open side. Long grass between. Never a row, or it would be a wall.
+func _dress_banks(m: MeshKit, rims: Array, lift: float, taken: Dictionary) -> void:
+	var gone := 0.0
+	var until := 0.5
+	for i in rims.size():
+		var r: Dictionary = rims[i]
+		var before: Dictionary = rims[i - 1]
+		var after: Dictionary = rims[(i + 1) % rims.size()]
+		gone += before.at.distance_to(r.at)
+		if r.drop == INF or r.drop < 0.16:
+			continue
+		m.rng.seed = i * 7919 + 11  # Each place has its own luck, so the rest stays as it was when one changes.
+		var wide: float = r.wide
+		var along := Vector2(-r.n.y, r.n.x)
+		var on := func(v: float, side: float) -> Vector3:
+			var p: Vector2 = r.at + r.n * wide * v + along * side
+			return Vector3(p.x, lerpf(r.high, _under(r.next, p), smoothstep(0.0, 1.0, v)) + lift, p.y)
+		m.stuff = ""
+		for k in 1 + int(r.drop > LOW_BANK):
+			m.tuft(on.call(m.rng.randf_range(0.0, 1.0), m.rng.randf_range(-0.1, 0.1)), 3, m.rng.randf_range(0.12, 0.22), HomeKit.DEEP, m.vary(Color("b3ca74")), 0.045)
+		var turns: bool = before.drop == INF or after.drop == INF
+		if edge != "stone" or r.drop < LOW_BANK or not turns and gone < until:
+			continue
+		gone = 0.0
+		var foot: Vector2 = r.at + r.n * 0.3
+		var near := Vector2i(floori(foot.x + 3.3), floori(foot.y + 6.0 - Home.FRONT))
+		if taken.has(near):
+			continue
+		until = m.rng.randf_range(1.5, 2.9)
+		var big := clampf(r.drop * 0.30, 0.16, 0.30) * m.rng.randf_range(0.9, 1.15)
+		var side := 1.0 if m.rng.randf() < 0.5 else -1.0
+		_stone(m, on.call(0.5, 0.0), big)
+		_stone(m, on.call(0.8, side * big * 1.35), big * 0.62)
+		if m.rng.randf() < 0.6:
+			_stone(m, on.call(0.35, -side * big * 1.2), big * 0.5)
+		m.stuff = ""
+		for k in 4:
+			var at: Vector3 = on.call(m.rng.randf_range(0.55, 1.0), -side * (big * 1.1 + k * 0.10))
+			m.tuft(at, 3, 0.16, HomeKit.DEEP, m.vary(Color("b3ca74")), 0.05)
+			m.daisy(at + Vector3(r.n.x * 0.04, m.rng.randf_range(0.12, 0.18), r.n.y * 0.04), m.rng.randf_range(0.045, 0.065), Color("fbf6e6"), Color("f6d36b"), 6)
+
+
+func _stone(m: MeshKit, at: Vector3, big: float) -> void:
+	var grey := m.vary(HomeKit.STONE, 0.05)
+	m.stuff = "stone"
+	m.ball(at, Vector3(big * m.rng.randf_range(1.1, 1.35), big * 0.85, big), func(_u: float, v: float, _p: Vector3) -> Color: return grey.lerp(HomeKit.TURF, 0.7 * smoothstep(0.34, 0.06, v)), 7, 4, 0.10)
 
 
 ## What was drawn for level ground, each point as much higher as the ground is there.

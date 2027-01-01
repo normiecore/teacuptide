@@ -14,6 +14,9 @@ func _initialize() -> void:
 	while main.mode == main.Mode.LOADING:
 		await process_frame
 	main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if OS.has_environment("EDGE"):
+		HomeGround.edge = OS.get_environment("EDGE")
+		HomeGround.everywhere = true
 	(load("res://tests/shot.gd") as Script).furnish(main)
 	lay_out(main, args[1], OS.has_environment("BARE"))
 	main.home.refresh()
@@ -44,7 +47,7 @@ func _initialize() -> void:
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/%s_%s.png" % [args[0], args[1], p[0]])
+		root.get_texture().get_image().save_png("%s/%s_%s.png" % [args[0], OS.get_environment("EDGE") + args[1], p[0]])
 		print("COST %s %s %d %d" % [args[1], p[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	main.save_file.erase()

@@ -1,6 +1,6 @@
 extends "res://tests/garden_cost.gd"
 ## What a grown crab costs to draw (core/grown.gd), and pictures of it.
-##   grown_cost.gd OUT [open3] [open4] [open5] [empty] [budget] [large] [both] [split] [pictures] [who] [VIEW...]
+##   grown_cost.gd OUT [open3] [open4] [open5] [empty] [budget] [large] [both] [edges] [split] [pictures] [who] [VIEW...]
 ## "open4" opens only the first four terraces, and all eight are open without it.
 ## "large" puts everything that is built in stages there too, whole, in place of what stood where it goes.
 ## The old ground is as in garden_cost.gd with "tall": every square laid and planted, and two houses. The new ground is what
@@ -40,6 +40,7 @@ const PLANS := {
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var open := 8
+	HomeGround.everywhere = "edges" in args  # Every piece of ground ends the way sloping ones do.
 	for n in range(3, 8):
 		if "open%d" % n in args:
 			open = n

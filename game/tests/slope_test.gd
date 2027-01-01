@@ -10,7 +10,7 @@ var steep := OS.has_environment("STEEP")
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "nobody_floats"]))
+		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "no_bare_cuts", "nobody_floats"]))
 
 
 func sloping(items := [], plants := []) -> Dictionary:
@@ -231,6 +231,35 @@ func case_fences_and_paths_run_on() -> void:
 			ends.append((node.transform * Vector3(local.x, 0, local.z)).y)
 		worst = maxf(worst, absf(ends[0] - ends[1]))
 	check(worst < 0.03, "each piece meets the next: %.3f m apart at most" % worst)
+
+
+## Ground ends in a bank wherever it ends: no upright cut towards what lies lower, nothing of it over what stands there, and
+## all of it is still there after what is beside it has changed.
+func case_no_bare_cuts() -> void:
+	HomeGround.everywhere = true
+	await open_sloping([["lantern", 2, -4]], [], Vector2i(3, 2))
+	var g: HomeGround = main.home.ground
+	var steepest := 0.0
+	var high := 0
+	for id: String in [MIDDLE, BACK]:
+		for i in 160:
+			var r := g._rim(id, i / 160.0 * TAU)
+			if r.drop == INF or r.drop < 0.1:
+				continue
+			high += 1
+			steepest = maxf(steepest, r.drop / clampf(r.drop * 0.5, 0.12, HomeGround.BANK))
+	check(high > 40, "there are banks to look at: %d" % high)
+	check(steepest < 6.0, "none is as steep as a wall: %.1f up for each across" % steepest)
+	check(g._taken_beside(BACK).has(Vector2i(2, -4)), "stones keep off the lantern")
+	var was := g._around(BACK)
+	sim.put_away(thing("lantern"))
+	main.home.refresh()
+	await wait(1.0)
+	check(g._around(BACK) != was, "and may come when it has gone")
+	for id: String in main.home._grounds:
+		check(is_instance_valid(main.home._grounds[id]) and main.home._batch._groups.has(id), "%s is drawn" % id)
+	await picture("slope_banks")
+	HomeGround.everywhere = false
 
 
 ## Whoever is about at home, for a while.
