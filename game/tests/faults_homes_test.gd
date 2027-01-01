@@ -292,6 +292,247 @@ func case_a_kept_day_of_another_home() -> void:
 	check(cloud.values().any(func(t: String) -> bool: return HomeCopies.read(t).home == "Mine"), "the copy of the first is still in iCloud")
 
 
+# --- Two homes side by side ---------------------------------------------------------------------------------------
+
+
+func copy_of(id: String, crab: String, at: int, from: HomeCopies) -> Dictionary:
+	var state := a_home(id)
+	state.crab.name = crab
+	state.last_seen_utc = float(at)
+	return from.wrap(state, "iPhone")
+
+
+## Each opening gives a home a new name, and the newest copy under every name stayed for a week, so iCloud was full by the
+## twentieth time somebody went between two homes of half a year.
+func case_going_between_two_homes_never_fills_icloud() -> void:
+	var shelf := {}
+	var at := int(GameClock.time())
+	var phone := HomeCopies.new()
+	phone.from_notes({})
+	var left_as := {"A": copy_of("A", "Ada", at, phone)}
+	phone.began_again()
+	left_as.B = copy_of("B", "Ben", at, phone)
+	var open := "B"
+	for i in 240:  # Eight times a day for a month.
+		at += DAY / 8
+		var copy := copy_of(open, open, at, phone)
+		left_as[open] = copy
+		phone.found(shelf)
+		var remove: Variant = phone.to_remove(copy, 54000)
+		if remove == null:
+			check(false, "there is room for copy %d" % i)
+			return
+		for key: String in remove:
+			shelf.erase(key)
+		var held := copy.duplicate()
+		held.save = "x".repeat(54000 - JSON.stringify(copy).length() + str(copy.save).length())
+		shelf[HomeCopies.key_of(copy)] = JSON.stringify(held)
+		phone.found(shelf)
+		open = "A" if open == "B" else "B"
+		phone.opened(left_as[open])
+		for home: String in left_as:
+			if i > 1 and not phone.all.values().any(func(c: Dictionary) -> bool: return c.home == home and c.at == left_as[home].at):
+				check(false, "%s is in iCloud as it was last left, after %d" % [home, i])
+				return
+	var days := {}
+	for c: Dictionary in phone.all.values():
+		days["%s %s" % [c.home, HomeCopies._day(c)]] = true
+	check(days.size() >= 8, "and so are some earlier days: %d" % days.size())
+
+
+## Somebody went back to Monday. What was played on Tuesday is in no later copy, so it stays even when there is no room.
+func case_a_copy_nothing_else_holds_is_never_cleared() -> void:
+	var at := int(GameClock.time())
+	var phone := HomeCopies.new()
+	phone.from_notes({})
+	var monday := copy_of("A", "Ada", at - 2 * DAY, phone)
+	var tuesday := copy_of("A", "Ada", at - DAY, phone)
+	var shelf := {HomeCopies.key_of(monday): JSON.stringify(monday), HomeCopies.key_of(tuesday): JSON.stringify(tuesday)}
+	phone.found(shelf)
+	phone.opened(monday)
+	var now := copy_of("A", "Ada", at, phone)
+	for key: String in phone.all:
+		phone.all[key].size = 340000
+	check(phone.to_remove(now, 300000) == [HomeCopies.key_of(monday)], "Monday may go and Tuesday may not")
+
+
+func days_of(id: String) -> Array:
+	return main.save_file.kept().filter(func(f: String) -> bool: return f.get_file().begins_with("day_") and SaveFile.decode(FileAccess.get_file_as_string(f)).get("save_id") == id)
+
+
+## The seven days that are kept were those of all homes together, so a week in a second one pushed out the first one's.
+func case_each_home_has_seven_days_of_its_own() -> void:
+	fresh_phone(["Mine"])
+	var clock := GameClock._test_start
+	# As builds before this one left them, with no home in the name.
+	for i in 7:
+		var older := a_home("Mine")
+		older.last_seen_utc -= (i + 2.0) * DAY
+		FileAccess.open("%s_kept/day_%s.json" % [path.get_basename(), Crabs.day_of(older.last_seen_utc)], FileAccess.WRITE).store_string(SaveFile.encode(older))
+	check(days_of("Mine").size() == 7, "a week of Mine is there")
+	main.start_again()
+	sim = main.sim
+	sim.mark_seen("water")
+	main.set_mode(main.Mode.HOME)
+	var second := str(sim.state.save_id)
+	for i in 10:
+		GameClock._test_start += DAY
+		await wait(1.2)
+		play()
+		main.save()
+	check(days_of("Mine").size() == 7, "and still is after ten days in another home: %d" % days_of("Mine").size())
+	check(days_of(second).size() == 7, "which has seven days of its own: %d" % days_of(second).size())
+	GameClock._test_start = clock
+	await wait(1.2)
+
+
+## And what is kept from before a new build, or before the crab moved to its larger shell, was the other home's.
+func case_before_a_new_build_each_home_is_kept() -> void:
+	fresh_phone(["Mine", "Other"])
+	main.save_file.keep_before_moving()
+	main.save_file.build = "last"
+	main.save()
+	go_to(entry("Mine"))
+	GameClock._test_start += 60.0  # Copies are told apart by the second.
+	await wait(0.5)
+	main.save()
+	go_to(entry("Other"))
+	main.save_file.build = "next"
+	go_to(entry("Mine"))
+	main.save()
+	main.save_file.keep_before_moving()
+	go_to(entry("Other"))
+	main.save()
+	for kind: String in ["before_", "moved_"]:
+		var whose: Array = main.save_file.kept().filter(func(f: String) -> bool: return f.get_file().begins_with(kind + ("next" if kind == "before_" else ""))).map(func(f: String) -> String: return SaveFile.decode(FileAccess.get_file_as_string(f)).save_id)
+		check("Mine" in whose and "Other" in whose, "%s is there for both: %s" % [kind, whose])
+	main.save_file.build = ""
+
+
+## The open home's file was damaged, and the one before it was another home's, which opened without a word.
+func case_a_damaged_home_comes_back_as_itself() -> void:
+	for how: String in ["half", "nothing"]:
+		fresh_phone(["Mine", "Other"])
+		GameClock._test_start += DAY  # So that there is a day of Other.
+		await wait(1.2)
+		play()
+		main.save()
+		var was := number
+		go_to(entry("Mine"))
+		DirAccess.copy_absolute(path, path + ".mine")
+		go_to(entry("Other"))
+		DirAccess.rename_absolute(path + ".mine", path + ".last")  # The game was ended as soon as Other was written.
+		FileAccess.open(path, FileAccess.WRITE).store_string(FileAccess.get_file_as_string(path).left(500) if how == "half" else "")
+		var opened := SaveFile.new(path)
+		var state := opened.read()
+		check(state.get("save_id") == "Other" and not opened.another, "%s: it is the same home: %s" % [how, state.get("save_id")])
+		check(stone(state) == was or how == "half", "as it was last kept")
+		# Nothing of it is left but the list, so another has to open, and that is said.
+		for file: String in main.save_file.kept():
+			DirAccess.remove_absolute(file)
+		await reopen()
+		check(sim.state.save_id == "Mine" and main.save_file.another, "%s: then the other opens" % how)
+		await until(func() -> bool: return main.hud.is_open(), "and that is said")
+		none_lost(how)
+		main.hud.close()
+		GameClock._test_start -= DAY
+		await wait(1.2)
+
+
+## Started again between two copies: what was played since the last one was nowhere but on the phone.
+func case_a_last_copy_goes_to_icloud_before_a_new_home() -> void:
+	fresh_phone(["Mine"], true)
+	await wait(1.0)
+	main.backup._changed = true
+	main.backup.put_away()
+	GameClock._test_start += 300.0
+	play()
+	main.start_again()
+	sim = main.sim
+	check(cloud.values().any(func(t: String) -> bool: return stone(HomeCopies.open(HomeCopies.read(t))) == best.Mine), "iCloud has it as it was left")
+
+
+## Every home is on the page, two without a name can be told apart, and the place for a new one is in sight however many there are.
+func case_the_page_of_homes() -> void:
+	fresh_phone(["Mine"])
+	sim.state.crab.name = ""
+	for i in 9:
+		var other := a_home("H%d" % i)
+		other.crab.name = "" if i < 2 else "Crab %d" % i
+		other.created_utc -= (i + 3.0) * DAY
+		other.last_seen_utc -= (i + 1.0) * DAY
+		main.backup._put_by(main.backup.copies.wrap(other, "iPhone").merged({"writer": "w%d" % i}, true))
+	for size: float in Paper.SIZES:
+		sim.state.options = {"text": size}
+		main.apply_wishes()
+		main._on_settings("homes")
+		await wait(1.0)
+		var fold: HomesFold = main.hud._sheet
+		var cards := buttons().filter(func(b: Button) -> bool: return b.has_meta("name"))
+		var names := cards.map(func(b: Button) -> String: return b.get_meta("name"))
+		check(cards.size() == 11 and names.all(func(n: String) -> bool: return names.count(n) == 1), "nine, this one and a new one, all told apart at %s: %s" % [size, names])
+		var screen: Rect2 = main.get_viewport().get_visible_rect()
+		for b: Button in [button(main.words.backup.create + ": " + main.words.backup.others_stay), button("Back")]:
+			check(b != null and screen.encloses(b.get_global_rect()), "it is in sight at %s" % size)
+		check(fold._list.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and fold._list.size.y > 60.0, "and the rest slide")
+	sim.state.options = {"text": 1.0}
+	main.apply_wishes()
+	main.backup.ask_new()
+	await wait(0.5)
+	check(button(main.words.backup.create) != null and main.homes > 0, "a new one is asked about first")
+	main.hud.close()
+
+
+## A month of going between two homes each day, with iCloud late and nearly full, a full phone now and then, a file damaged, and
+## days kept by an older build, which puts no home in their names.
+func case_a_month_between_two_homes() -> void:
+	fresh_phone(["Mine", "Other"], true)
+	await wait(1.0)
+	var clock := GameClock._test_start
+	cloud["home_ffffffffff_20200101"] = JSON.stringify(copy_of("Far", "Far", 1577836800, HomeCopies.new()).merged({"writer": "ffffffffff", "pad": "x".repeat(HomeCopies.ROOM - 130000)}, true))
+	main.backup.apple.sync()
+	var refusals := 0
+	for day in 30:
+		GameClock._test_start += DAY
+		await wait(1.2)
+		main.backup.apple.line = day % 5 != 2
+		main.backup.apple.sync()
+		for turn in 2:
+			GameClock._test_start += 60.0
+			play()
+			main.save()
+			main.backup._changed = true
+			main.backup.put_away()
+			refusals += int(main.backup.told_full)
+			if day % 7 == 3:  # An older build played this day.
+				for file: String in main.save_file.kept():
+					if "@" in file:
+						DirAccess.rename_absolute(file, file.get_slice("@", 0) + ".json")
+			if day % 9 == 4:
+				DirAccess.make_dir_absolute(path + ".new")
+			go_to(entry("Mine" if str(sim.state.save_id) == "Other" else "Other"))
+			DirAccess.remove_absolute(path + ".new")
+			main.save()
+			if day % 11 == 6:
+				play()
+				main.save()
+				main.save()
+				FileAccess.open(path, FileAccess.WRITE).store_string("{")
+				await reopen()
+			await wait(0.1)
+			main.hud.close()
+			if not none_lost("day %d" % day):
+				return
+	main.backup.apple.line = true
+	main.backup.apple.sync()
+	await wait(1.0)
+	check(refusals == 0, "iCloud was never full: %d" % refusals)
+	for id: String in ["Mine", "Other", "Far"]:
+		check(cloud.values().any(func(t: String) -> bool: return HomeCopies.read(t).home == id), "%s has a copy in iCloud" % id)
+	GameClock._test_start = clock
+	await wait(1.0)
+
+
 # --- In any order -------------------------------------------------------------------------------------------------
 
 

@@ -2245,6 +2245,7 @@ func start_again() -> void:
 		hud.close()
 		hud.say(words.backup.no_room)
 		return
+	backup.keep_last()
 	backup.began_again()
 	var reported := Friends.reported(sim)
 	swap_home(0.0, true)

@@ -763,7 +763,7 @@ func look_at(top: Node) -> PackedStringArray:
 			elif c.get_visible_line_count() < c.get_line_count():
 				out.append("%s shows %d of %d lines" % [name_, c.get_visible_line_count(), c.get_line_count()])
 		elif c is Button:
-			if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
+			if not c.has_meta("drawn") and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
 				out.append("%s is wider than its button" % name_)
 			if box.size.y < FINGER:
 				out.append("%s is only %d high" % [name_, box.size.y])

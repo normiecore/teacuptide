@@ -1052,7 +1052,6 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 				_answer("Quests: " + ("bottom" if options.get("quests_low", false) else "top"), act.bind("quests_low"), 17),
 				_answer("Quest line: " + ("picture only" if note.tucked else "in full"), act.bind("tucked"), 17)]
 		links.append(_answer("How to move", act.bind("moving"), 17))
-		links.append(_answer("Homes", act.bind("homes"), 17))
 		if options.get("privacy", false):
 			links.append(_answer("Privacy", act.bind("privacy"), 17))
 		links.append(_answer("Frames: %d a second" % (30 if options.get("halved", false) else 60), act.bind("rate"), 17))
@@ -1086,6 +1085,7 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 			fold.add_wide("cloud", options.cloud + ": " + options.saving, act.bind("saving"))
 		if options.get("play_with", false):
 			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
+		fold.add_wide("home", options.homes, act.bind("homes"))
 	_open([], close, fold)
 
 
@@ -1136,6 +1136,26 @@ func open_rows(title: String, note: String, rows: Array, under: Array) -> void:
 		fold.add_child(_side_by_side(answers, answers.size() if Paper.text < 1.3 else 1))
 	_open([], close, fold)
 	_fresh = 0.25  # The second of two quick touches must not answer the question that the first one opened.
+	_root.move_child(_catch, -1)
+
+
+## Homes, each as a card with its picture (ui/homes_fold.gd). `under` is as for open_rows.
+func open_homes(title: String, note: String, lay: Callable, under: Array) -> void:
+	var fold := HomesFold.new()
+	fold.still = still
+	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
+	fold.add_child(_line(title, 20))
+	if note != "":
+		fold.add_child(_line(note, 16, Cloth.SOFT))
+	lay.call(fold)
+	for line: Array in under:
+		var answers := line.map(func(a: Array) -> Button: return _answer(a[0], a[1], 17))
+		for b: Button in answers:
+			b.custom_minimum_size.y = 48
+		fold.add_child(_side_by_side(answers, answers.size() if Paper.text < 1.3 else 1))
+	fold.fit(_root.get_viewport_rect().size.y - _safe.x - _safe.y)
+	_open([], close, fold)
+	_fresh = 0.25  # As in open_rows.
 	_root.move_child(_catch, -1)
 
 
