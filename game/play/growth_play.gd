@@ -110,7 +110,7 @@ func step(dt: float) -> void:
 	var now: float = game.clock.now()
 	if game.home and is_instance_valid(game.crabs.at_home):
 		game.crabs.at_home.fresh = _tiles(Growths.newest(game.sim, now))
-	if _held or _sinks >= 0.0 or side != "" or game.moving_day.on or game.crab_is_moving() or not game.kin._calm():
+	if _held or game.scene_view.is_on() or _sinks >= 0.0 or side != "" or game.moving_day.on or game.crab_is_moving() or not game.kin._calm():
 		_here = 0.0
 		return
 	_here += 0.5
@@ -131,7 +131,7 @@ func begin() -> bool:
 	if _sinks >= 0.0 or not Growths.is_side_due(game.sim):
 		return false
 	_budded = false
-	if game.less_motion() or not sits:
+	if game.less_motion() or not sits or LedgePlay.shows_ledge(game.sim):
 		_bud()
 		_say_why()
 		return true
