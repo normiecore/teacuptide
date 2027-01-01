@@ -7,7 +7,9 @@ extends RefCounted
 ## becomes `.last`. So whenever the game is ended, one of the three is whole.
 ## `<name>_kept/` holds older ones, each a whole home: as it was left on each of the last days it was played, as it was
 ## before each of the last new builds first saved over it and before the crab changed its shell, and any that could not be read. A new save never goes over
-## something that can't be read.
+## something that can't be read. A phone can have several homes, which take turns at `path`, so each of those files says in its
+## name which home it is of, and each home has as many of them as if it were the only one. `<name>_open.txt` says whose turn it
+## is, for when the home itself can't be read.
 ##
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
 ## else here first waits for that to be over, so no two ever happen at once.
@@ -24,10 +26,14 @@ enum Went { WELL, BACK, UNREAD, NEWER }  ## BACK: an older copy was opened. UNRE
 var path: String
 var build := ""  ## Goes into the save, so that a home can be kept as it was before a new build.
 var went := Went.WELL  ## How the last read() went.
+var another := false  ## The home that was open could not be read, and the last read() gave another one that is on this phone.
 var _task := -1  ## The writing that is being done beside the game.
 var _news := []  ## Whether that went well, until somebody asks.
+var _turn := ""  ## What this game has written in _turn_file(). An older build may have gone to another home without changing it.
+var _homes := {}  ## Kept file to its home, for those whose names don't say.
+var deleted := {}  ## Homes the player has deleted: how far each had been played then. None of them opens in place of another.
 var _passed_over := false  ## The file at `path` was there and could not be read, so the home being played is not the one in it.
-var _here := {}  ## What is known of the file at `path`: when it was last played and which build saved it. Empty if nothing is.
+var _here := {}  ## What is known of the file at `path`: whose it is, when it was last played and which build saved it. Empty if nothing is.
 
 
 func _init(at := "user://home.json") -> void:
@@ -42,10 +48,13 @@ func exists() -> bool:
 func read() -> Dictionary:
 	_wait()
 	went = Went.WELL
+	another = false
 	_here = {}
 	_passed_over = false
 	var newer := false
 	var there := false
+	var other := {}  # Another home, which opens only if nothing is left of the one that was open.
+	var wanted := ""
 	for file: String in [path, path + ".new", path + ".last"]:
 		if not FileAccess.file_exists(file):
 			continue
@@ -59,7 +68,12 @@ func read() -> Dictionary:
 			if file == path:
 				_here = _about(state)
 				_passed_over = false
+			if file.ends_with(".last") and there and not _is_of(state, wanted):
+				other = {} if _is_deleted(state) else state
+				break
 			return state
+		if file == path:
+			wanted = _whose_turn(text)
 		if not file.ends_with(".new"):  # Only half written, if it can't be read. That is no home lost.
 			there = true
 			newer = newer or is_newer(text)
@@ -67,11 +81,38 @@ func read() -> Dictionary:
 		return {}
 	for file in kept():
 		var state := decode(FileAccess.get_file_as_string(file))
-		if not state.is_empty():
-			went = Went.BACK
-			return state
+		if not state.is_empty() and not _is_deleted(state):
+			if _is_of(state, wanted):
+				went = Went.BACK
+				return state
+			if other.is_empty():
+				other = state
+	if not other.is_empty():
+		went = Went.BACK
+		another = true
+		return other
 	went = Went.NEWER if newer else Went.UNREAD
 	return {}
+
+
+func _is_deleted(state: Dictionary) -> bool:
+	var home := str(state.get("save_id", "")).validate_filename()
+	return deleted.has(home) and float(state.get("last_seen_utc", 0.0)) - float(state.get("test_skip_seconds", 0.0)) < float(deleted[home]) + 1.0
+
+
+static func _is_of(state: Dictionary, home: String) -> bool:
+	return home == "" or str(state.get("save_id", "")) == home
+
+
+## Which home the file at `path` held, though it can't be read: by what is left of it, or by what was written down beside it.
+## Nothing if neither says.
+func _whose_turn(text: String) -> String:
+	var found := RegEx.create_from_string("\\n \"save_id\": \"([^\"]+)\"").search(text)
+	return found.get_string(1) if found else FileAccess.get_file_as_string(_turn_file()).strip_edges() if FileAccess.file_exists(_turn_file()) else ""
+
+
+func _turn_file() -> String:
+	return path.get_basename() + "_open.txt"
 
 
 ## The same as write(), without holding up the game. news() says how it went.
@@ -105,6 +146,7 @@ func _wait() -> void:
 func write(state: Dictionary) -> bool:
 	_wait()
 	_news.clear()
+	var was_by: String = str(state.get("saved_by", ""))
 	if build != "":
 		state.saved_by = build
 	stamp(state)
@@ -127,7 +169,12 @@ func write(state: Dictionary) -> bool:
 	if DirAccess.rename_absolute(fresh, path) != OK:
 		_here = {}
 		return false
+	var whose: String = _here.get("home", "")
 	_here = _about(state)
+	if _turn != _here.home and put_down(_here.home, _turn_file()):
+		_turn = _here.home
+	if whose != _here.home and was_by not in ["", build]:  # Another home was opened, and this build has never saved that one.
+		_put_by("before_" + build.validate_filename(), "before_", BUILDS, _here.home)
 	return true
 
 
@@ -141,23 +188,36 @@ static func put_down(text: String, at: String) -> bool:
 	return FileAccess.get_file_as_string(at) == text
 
 
-## On a full phone, today matters more than the oldest of the kept days. The last two always stay.
+## On a full phone, today matters more than the oldest of the kept days. The last two of the home that is open always stay, and
+## those of the others for as long as there is anything else: how each of them was left is with the homes that were put by.
 func _make_room() -> bool:
-	var days := kept().filter(func(f: String) -> bool: return f.get_file().begins_with("day_"))
-	return days.size() > 2 and DirAccess.remove_absolute(days[-1]) == OK
+	var seen := {}
+	var spare := []
+	var last := []
+	for file in kept():
+		if file.get_file().begins_with("day_"):
+			var home := _home_in(file)
+			seen[home] = int(seen.get(home, 0)) + 1
+			if seen[home] > 2:
+				spare.append(file)
+			elif home != _here.get("home", home):
+				last.append(file)
+	if spare.is_empty():
+		spare = last
+	return not spare.is_empty() and DirAccess.remove_absolute(spare.back()) == OK
 
 
 ## The home on the phone had something wrong in it and has been mended. As it was, it stays with the older ones.
 func keep_as_it_was() -> void:
 	_wait()
-	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED)
+	_put_by("mended_%d" % GameClock.time(), "mended_", MENDED, _whole_here())
 
 
 ## The home as it stood on the old shell, whole, for as long as this phone has it. Call it once that home is written, and before
 ## the crab moves.
 func keep_before_moving() -> void:
 	_wait()
-	_put_by("moved_%d" % GameClock.time(), "moved_", 1)
+	_put_by("moved_%d" % GameClock.time(), "moved_", 1, _whole_here())
 
 
 ## Older homes and any that could not be read, the newest first.
@@ -177,11 +237,22 @@ func kept() -> Array[String]:
 	return out
 
 
+## A home that was deleted is gone for good, with every day of it that was kept. `home` is as it stands in names of files.
+func forget_home(home: String) -> void:
+	for file in kept():
+		if home != "" and _home_in(file) == home:
+			DirAccess.remove_absolute(file)
+	for file: String in [path + ".last", path + ".new"]:
+		if home != "" and FileAccess.file_exists(file) and str(decode(FileAccess.get_file_as_string(file)).get("save_id", "")).validate_filename() == home:
+			DirAccess.remove_absolute(file)
+
+
 func erase() -> void:
 	_wait()
 	_here = {}
+	_turn = ""
 	_passed_over = false
-	for file: String in [path, path + ".last", path + ".new"]:
+	for file: String in [path, path + ".last", path + ".new", _turn_file()]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(file)
 
@@ -191,25 +262,42 @@ func _folder() -> String:
 
 
 static func _about(state: Dictionary) -> Dictionary:
-	return {} if state.is_empty() else {"at": state.get("last_seen_utc", 0.0), "by": state.get("saved_by", "")}
+	return {} if state.is_empty() else {"home": str(state.get("save_id", "")), "at": state.get("last_seen_utc", 0.0), "by": state.get("saved_by", "")}
+
+
+## Whose home the file at `path` is, looked up if need be.
+func _whole_here() -> String:
+	if _here.is_empty():
+		_here = _about(decode(FileAccess.get_file_as_string(path)))
+	return _here.get("home", "")
 
 
 ## Before the first save of a new day or by a new build, the home that is still on the phone is put by.
 func _keep_older(state: Dictionary) -> void:
 	var day := Crabs.day_of(_here.at)
 	if day != Crabs.day_of(state.get("last_seen_utc", 0.0)):
-		_put_by("day_" + day, "day_", DAYS)
+		_put_by("day_" + day, "day_", DAYS, _here.home)
 	if build != "" and _here.by != build:
-		_put_by("before_" + build.validate_filename(), "before_", BUILDS)
+		_put_by("before_" + build.validate_filename(), "before_", BUILDS, _here.home)
 
 
-func _put_by(name: String, kind: String, most: int) -> void:
-	var to := "%s/%s.json" % [_folder(), name]
+## `home` is the one at `path`. What builds from before there was a home in the name put by stays as it is, and counts for its home.
+func _put_by(name: String, kind: String, most: int, home: String) -> void:
+	var to := "%s/%s%s.json" % [_folder(), name, "@" + home.validate_filename() if home != "" else ""]
 	DirAccess.make_dir_recursive_absolute(_folder())
 	if DirAccess.copy_absolute(path, to + ".part") != OK or FileAccess.get_file_as_string(to + ".part") != FileAccess.get_file_as_string(path):
 		DirAccess.remove_absolute(to + ".part")  # A full phone, which has more need of the room.
 	elif DirAccess.rename_absolute(to + ".part", to) == OK:
-		_thin_out(kind, most)
+		_thin_out(kind, most, home.validate_filename())
+
+
+## The home a kept file is of, as it stands in names. An older build didn't write it there, so then the file is read, once.
+func _home_in(file: String) -> String:
+	if "@" in file.get_file():
+		return file.get_file().get_slice("@", 1).trim_suffix(".json")
+	if not _homes.has(file):
+		_homes[file] = str(decode(FileAccess.get_file_as_string(file)).get("save_id", "")).validate_filename()
+	return _homes[file]
 
 
 ## Out of the way of the next save, but still there for a later build to make sense of.
@@ -220,12 +308,12 @@ func _set_aside(file: String) -> bool:
 		at += 1
 	if DirAccess.rename_absolute(file, "%s/unread_%d.json" % [_folder(), at]) != OK:
 		return false
-	_thin_out("unread_", UNREAD)
+	_thin_out("unread_", UNREAD)  # Nobody can tell whose they are.
 	return true
 
 
-func _thin_out(kind: String, most: int) -> void:
-	for file in kept().filter(func(f: String) -> bool: return f.get_file().begins_with(kind)).slice(most):
+func _thin_out(kind: String, most: int, home: Variant = null) -> void:
+	for file in kept().filter(func(f: String) -> bool: return f.get_file().begins_with(kind) and (home == null or _home_in(f) == home)).slice(most):
 		DirAccess.remove_absolute(file)
 
 

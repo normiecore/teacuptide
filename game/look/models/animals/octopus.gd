@@ -3,10 +3,10 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "sydney", "name": "Common Sydney", "skin": "80573f", "patch": "46302c", "pale": "bd9c80", "edge": "c4623a", "eye": "f1ead8"},
-	{"id": "sand", "name": "Southern sand", "skin": "d9b592", "patch": "93402f", "pale": "ecdcc2", "edge": "e6c4a0", "eye": "d8b27c", "long": 1.10, "thin": 0.80, "slim": 0.84},
-	{"id": "keeled", "name": "Southern keeled", "skin": "bd9164", "patch": "805636", "pale": "ead2a6", "edge": "e4c596", "eye": "e2b562", "long": 0.86, "thin": 1.06, "slim": 1.06},
-	{"id": "dark", "name": "Dark red", "skin": "6c3a34", "patch": "45262a", "pale": "b9cdd2", "edge": "a8533c", "eye": "d99a4c", "long": 1.04, "thin": 1.14, "slim": 1.04},
-	{"id": "mimic", "name": "Mimic", "skin": "4f3328", "patch": "3a2620", "pale": "f0e6d2", "edge": "f0e6d2", "eye": "eadfc4", "long": 1.12, "thin": 0.78, "slim": 0.78},
+	{"id": "sand", "name": "Southern sand", "whole": 0.78, "skin": "d9b592", "patch": "93402f", "pale": "ecdcc2", "edge": "e6c4a0", "eye": "d8b27c", "long": 1.10, "thin": 0.80, "slim": 0.84},
+	{"id": "keeled", "name": "Southern keeled", "whole": 0.80, "skin": "bd9164", "patch": "805636", "pale": "ead2a6", "edge": "e4c596", "eye": "e2b562", "long": 0.86, "thin": 1.06, "slim": 1.06},
+	{"id": "dark", "name": "Dark red", "whole": 0.80, "skin": "8a4238", "patch": "6e342f", "pale": "f3ece0", "edge": "a8533c", "eye": "e3c9a0", "long": 1.10, "thin": 0.84, "slim": 0.90},
+	{"id": "mimic", "name": "Mimic", "whole": 0.84, "skin": "4f3328", "patch": "3a2620", "pale": "f0e6d2", "edge": "f0e6d2", "eye": "eadfc4", "long": 1.12, "thin": 0.78, "slim": 0.78},
 ]
 const ABOUT := {"size": 0.55, "coat": "wet_skin", "speed": 0.22, "gait": "crawl", "stride": 0.30, "hidden": ["shell"], "reach": 0.6}
 const EIGHTH := TAU / 8.0
@@ -103,7 +103,7 @@ static func build(a: Animal, kind: int) -> void:
 				[0.004, 0.0075, 0.008, 0.008, 0.008, 0.0075, 0.004], pale, 4, 12)
 	var spots := []
 	if k.id == "dark":
-		spots = [[0.030, -0.040, 0.0065], [0.058, -0.075, 0.0075], [0.066, -0.120, 0.0075], [0.036, -0.126, 0.008], [0.014, -0.160, 0.0065]]
+		spots = [[0.024, -0.040, 0.0105], [0.050, -0.066, 0.0110], [0.019, -0.078, 0.0105], [0.055, -0.108, 0.0115], [0.024, -0.118, 0.0120]]
 	for spot: Array in spots:  # Pale spots on the bag's upper side.
 		for s: float in [-1.0, 1.0]:
 			var x: float = spot[0]
@@ -112,7 +112,7 @@ static func build(a: Animal, kind: int) -> void:
 			var wide: float = lerpf(0.050, 0.084, smoothstep(0.0, 0.6, t)) * slim if t < 0.65 else lerpf(0.082, 0.050, (t - 0.65) / 0.35) * slim
 			var mid: float = lerpf(0.120, 0.146, smoothstep(0.0, 0.5, t)) if t < 0.7 else lerpf(0.146, 0.124, (t - 0.7) / 0.3)
 			var y := mid + wide * 0.86 * sqrt(maxf(0.0, 1.0 - pow(x / wide, 2.0))) + 0.0045
-			m.ball(Vector3(s * x, y, z), Vector3(spot[2], spot[2] * 0.42, spot[2]), pale, 6, 3)
+			m.ball(Vector3(s * x, y, z), Vector3(spot[2], spot[2] * 0.42, spot[2]), pale, 5, 2)
 	# Eight arms, thick at the root and curling at the tip, each one lying its own way.
 	for i in 8:
 		var nth := i if i < 4 else 7 - i  # Counted back from the face.
@@ -129,10 +129,10 @@ static func build(a: Animal, kind: int) -> void:
 				"mimic":
 					return c.lerp(pale, maxf(smoothstep(-0.05, 0.5, sin(v * 38.0 + i * 0.4)), smoothstep(0.5, 0.9, under)))
 				"dark":
-					c = c.lerp(pale, 0.7 * smoothstep(0.75, 0.95, sin(v * 40.0 + i)) * smoothstep(0.1, -0.5, under))
+					c = c.lerp(pale, 0.7 * (1.0 if roundi(v * 11.0) % 3 == 1 else 0.0) * smoothstep(0.1, -0.5, under))
 				"sand":
 					return c.lerp(patch, 0.85 * smoothstep(0.4, -0.3, under) * smoothstep(0.80, 0.35, v) * (1.0 if nth in [1, 2] else 0.0))
-			return c.lerp(edge, smoothstep(-0.25, 0.35, under) * 0.95).lerp(edge, 0.55 * smoothstep(0.55, 1.0, v)), 6, 11 if k.id == "mimic" else 9, Vector3.UP, 0.6)
+			return c.lerp(edge, smoothstep(-0.25, 0.35, under) * 0.95).lerp(edge, 0.55 * smoothstep(0.55, 1.0, v)), 6, 11 if k.id in ["mimic", "dark"] else 9, Vector3.UP, 0.6)
 	# Half an old shell, to go under.
 	a.joint("shell", Vector3(0, 0.150, 0.060), "body")
 	a.sheet(14, 4, func(u: float, v: float) -> Vector3:
@@ -192,6 +192,7 @@ static func _fidget(a: Animal, much := 1.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"go", "run":  # Flows along: arms reach out ahead in turn, take hold, and the body is drawn after them.
 			var much := clampf(a.pace * 9.0, 0.0, 1.0)

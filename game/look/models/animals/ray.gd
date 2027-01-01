@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "smooth", "name": "Smooth stingray", "back": "5d5751", "edge": "4a4541", "belly": "ece6da", "mark": "d8d2c4", "iris": "6a5a42"},
-	{"id": "ribbontail", "name": "Blue-spotted ribbontail", "back": "a79571", "edge": "958363", "belly": "f1ebdd", "mark": "3f8fd0", "iris": "cdb464"},
+	{"id": "ribbontail", "name": "Blue-spotted ribbontail", "whole": 0.72, "back": "a79571", "edge": "958363", "belly": "f1ebdd", "mark": "3f8fd0", "iris": "cdb464"},
 	{"id": "eagle", "name": "Eagle ray", "back": "34343f", "edge": "2b2b35", "belly": "f4efe4", "mark": "ece9de", "iris": "6b5c48"},
 	{"id": "fiddler", "name": "Fiddler ray", "back": "9c8a72", "edge": "8b7a65", "belly": "f1ebdd", "mark": "bdb4bb", "iris": "a8946a"},
 ]
@@ -346,6 +346,7 @@ static func glide(a: Animal, much: float, rate: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"habit" when KINDS[a.kind].id == "eagle":  # Hangs nose down and roots along the bottom with its bill, as it does for shellfish.
 			var k := smoothstep(0.0, 1.0, t)

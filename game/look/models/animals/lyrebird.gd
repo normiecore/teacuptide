@@ -3,9 +3,9 @@ extends RefCounted
 ## banded feathers with a silver veil between them, which it throws forward over its head to dance.
 
 const KINDS := [
-	{"id": "male", "name": "Superb, male", "back": "645950", "breast": "8b837a", "throat": "877c72", "wing": "705241", "head": "5d534c", "train": 0.60, "lyre": 0.60, "lyre_wide": 0.048, "lace": true,
+	{"id": "male", "name": "Superb, male", "back": "645950", "breast": "8b837a", "throat": "80624f", "wing": "705241", "head": "5d534c", "train": 0.60, "lyre": 0.60, "lyre_wide": 0.048, "lace": true,
 		"top": "6d5c4e", "under": "e6e1d6", "band": "a4683c", "pale": "ddd0b8", "tip": "2e2827"},
-	{"id": "female", "name": "Superb, female", "back": "76685b", "breast": "968778", "throat": "93806f", "wing": "785843", "head": "6a594d", "train": 0.42, "lyre": 0.42, "lyre_wide": 0.030, "lace": false,
+	{"id": "female", "name": "Superb, female", "back": "76685b", "breast": "968778", "throat": "856a58", "wing": "785843", "head": "6a594d", "train": 0.42, "lyre": 0.42, "lyre_wide": 0.030, "lace": false,
 		"top": "6a5344", "under": "8c7a6a", "band": "94603c", "pale": "a28b72", "tip": "4c3c33"},
 	{"id": "alberts", "name": "Albert's", "back": "6e4634", "breast": "937560", "throat": "8e5c42", "wing": "704231", "head": "64534a", "train": 0.55, "lyre": 0.45, "lyre_wide": 0.040, "lace": true,
 		"top": "3e3029", "under": "9a9692", "band": "4c4644", "pale": "585250", "tip": "332d2c"},

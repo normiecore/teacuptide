@@ -71,7 +71,7 @@ static func build(a: Animal, kind: int) -> void:
 				func(_u: float, v: float, _p: Vector3) -> Color: return back.darkened(0.22 * smoothstep(0.45, 0.9, v)), 8, 5, Vector3.RIGHT, 0.5)
 		for i in 3:
 			var cx := s * (x + 0.010) + (i - 1) * 0.024
-			m.tube([Vector3(cx, 0.020, z + 0.055), Vector3(cx, 0.015, z + 0.076), Vector3(cx, 0.006, z + 0.090)], [0.010, 0.008, 0.002], Color("cdbda4") if k.id != "black" else Color("8f867c"), 4, 1)
+			m.tube([Vector3(cx, 0.024, z + 0.040), Vector3(cx, 0.016, z + 0.074), Vector3(cx, 0.006, z + 0.090)], [0.012, 0.009, 0.002], Color("cdbda4") if k.id != "black" else Color("8f867c"), 4, 1)
 
 
 const WHITE := Color("f4efe4")

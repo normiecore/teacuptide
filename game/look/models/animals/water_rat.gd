@@ -78,7 +78,7 @@ static func build(a: Animal, kind: int) -> void:
 		m.ball(Vector3(0, 0.022, 0.146 + s * 0.0072), Vector3(0.0270, 0.0165, 0.0075), SHELL, 9, 5)
 	m.ball(Vector3(0, 0.0245, 0.146), Vector3(0.0225, 0.0150, 0.0050), Color("e0a56e"), 8, 4)
 	# A tail as thick as a rope, with a white end.
-	var tail := [Vector3(0, 0.064, -0.150), Vector3(0, 0.040, -0.215), Vector3(0.012, 0.018, -0.290), Vector3(0.034, 0.012, -0.375)]
+	var tail := [Vector3(0, 0.064, -0.150), Vector3(0, 0.038, -0.230), Vector3(0.014, 0.016, -0.335), Vector3(0.046, 0.012, -0.455)]
 	a.bend("tail", tail, "body")
 	var dark := Color(k.tail)
 	var from: float = k.white

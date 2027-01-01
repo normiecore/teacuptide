@@ -31,6 +31,12 @@ const ABOUT := {"size": 0.26, "coat": "scale", "speed": 0.6, "gait": "swim", "wa
 
 static func build(a: Animal, kind: int) -> void:
 	Kit.build(a, KINDS[kind])
+	# Dark spots over the sail.
+	for each: Array in [[0.026, 0.55], [0.020, 0.30], [0.010, 0.72], [0.004, 0.42], [-0.006, 0.66], [-0.010, 0.28], [-0.018, 0.50], [-0.026, 0.72], [-0.032, 0.36], [-0.040, 0.55]]:
+		a.on("body" if each[0] > 0.012 else "spine_1" if each[0] > -0.030 else "spine_2")
+		var top: float = Kit.Reef._at(KINDS[kind].hull, each[0]).x
+		a.kit.ball(Vector3(0, top + 0.050 * each[1] * (1.0 - absf(each[0]) * 6.0), each[0] - 0.006), Vector3(0.0021, 0.0020, 0.0020), Color("10234a"), 6, 4)
+	a.on("body")
 
 
 static func act(a: Animal, what: String, t: float) -> void:

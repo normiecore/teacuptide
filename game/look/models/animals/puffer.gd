@@ -4,9 +4,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "porcupine", "name": "Porcupine", "coat": "b39a7a", "under": "ece4d4", "mark": "4a3c38", "fin": "cdb98e", "eye": "d0bd74", "swells": true},
-	{"id": "toby", "name": "Saddled toby", "coat": "e6dcc8", "under": "f0eadc", "mark": "4a382f", "fin": "d9b25c", "eye": "c9a24e", "swells": true},
-	{"id": "boxfish", "name": "Yellow boxfish", "coat": "d6bb64", "under": "dcc676", "mark": "2c262a", "fin": "e0cc84", "eye": "e2cc7c"},
-	{"id": "cowfish", "name": "Ornate cowfish", "coat": "c69f60", "under": "cfa364", "mark": "5a7fa8", "fin": "d6a868", "eye": "e0b050"},
+	{"id": "toby", "name": "Saddled toby", "whole": 0.66, "coat": "e6dcc8", "under": "f0eadc", "mark": "4a382f", "fin": "d9b25c", "eye": "c9a24e", "swells": true},
+	{"id": "boxfish", "name": "Yellow boxfish", "whole": 0.84, "coat": "d6bb64", "under": "dcc676", "mark": "2c262a", "fin": "e0cc84", "eye": "e2cc7c"},
+	{"id": "cowfish", "name": "Ornate cowfish", "whole": 0.80, "coat": "c69f60", "under": "cfa364", "mark": "5a7fa8", "fin": "d6a868", "eye": "e0b050"},
 ]
 const ABOUT := {"size": 0.26, "speed": 0.16, "gait": "swim", "swims": true, "hidden": ["spines"], "reach": 0.25}
 const PLAIN := -2.51  ## For kit.glow: no clay specks, which are as big as its eyes.
@@ -184,7 +184,7 @@ static func _porcupine(a: Animal, s: Dictionary, coat: Color, under: Color, mark
 	_hull(a, s, 18, 20, func(up: float, t: float, p: Vector3) -> Color:
 		var c := under.lerp(coat, smoothstep(-0.45, 0.10, up))
 		var n := sin(p.z * 74.0 + 0.6) * smoothstep(0.2, 0.8, up)  # Broad dusky patches over the back.
-		c = c.lerp(mark.lerp(coat, 0.35), 0.65 * smoothstep(0.35, 0.9, n))
+		c = c.lerp(mark.lerp(coat, 0.25), 0.85 * smoothstep(0.35, 0.8, n))
 		return c.lerp(mark.lerp(coat, 0.35), 0.5 * smoothstep(0.42, 0.15, absf(t - 4.72)) * smoothstep(-0.2, 0.2, up)))  # A band through the eye.
 	# Spots, and spines lying flat.
 	var small := Color("e8dcc4")
@@ -305,6 +305,7 @@ static func _puff(a: Animal, k: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	var c := a.clock
 	var soft: bool = KINDS[a.kind].has("swells")
 	match what:

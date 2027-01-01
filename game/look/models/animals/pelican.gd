@@ -5,7 +5,7 @@ extends RefCounted
 const KINDS := [
 	{"id": "adult", "name": "Adult", "coat": "f4efe4", "dark": "26232b", "panel": 1.0, "bill": "d9aba4", "edge": "93a0b2", "nail": "d39a58", "pouch": "dcb0a4", "throat": "dcb0a4", "ring": "dfc25c", "eye": "54382c", "crest": "aaa6a4", "breast": "f4efe4", "legs": "6f7886"},
 	{"id": "breeding", "name": "In breeding colours", "coat": "f4efe4", "dark": "26232b", "panel": 1.0, "bill": "dc9d94", "edge": "7388a8", "nail": "dc8a40", "pouch": "b25a50", "throat": "56658c", "ring": "cc9650", "eye": "54382c", "crest": "8f8c90", "breast": "eed796", "legs": "5f6a7a"},
-	{"id": "young", "name": "Young", "coat": "ece5d8", "dark": "6f5645", "panel": 0.35, "bill": "cdb0a8", "edge": "b0a6a4", "nail": "b8a084", "pouch": "d2bab0", "throat": "d2bab0", "ring": "d5cabb", "eye": "3e2c26", "crest": "b8a898", "breast": "ece5d8", "legs": "8b8d92"},
+	{"id": "young", "name": "Young", "coat": "ece5d8", "dark": "5c4b41", "panel": 0.35, "bill": "cdb0a8", "edge": "b0a6a4", "nail": "b8a084", "pouch": "d2bab0", "throat": "d2bab0", "ring": "d5cabb", "eye": "3e2c26", "crest": "b8a898", "breast": "ece5d8", "legs": "8b8d92"},
 ]
 const ABOUT := {"size": 1.05, "coat": "feather", "speed": 0.32, "gait": "waddle", "stride": 0.27, "flap": {"rate": 1.35, "high": 0.50, "low": 0.36, "glide": 0.62, "rhythm": 0.14}, "perch": true, "reach": 0.9}
 const SINK := 0.275  ## How far it sits down when afloat.
@@ -67,6 +67,8 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector3(0.024, 0.010, 0.026), Vector3(0.0260, 0.005, 0.050), Vector3(0.0200, 0.004, 0.044), Vector3(0.0170, 0.004, 0.026), Vector3(0.0080, 0.002, 0.005)],
 			func(u: float, _v: float, p: Vector3) -> Color:
 				var c := pouch.lerp(throat, smoothstep(0.375, 0.325, p.z - (0.05 if bright else 0.0) * Figure.up_of(u)))
+				if bright:  # Chrome yellow under the chin, below the blue at the root of the bill.
+					c = c.lerp(Color("d9ae48"), smoothstep(-0.25, -0.60, Figure.up_of(u)) * smoothstep(0.345, 0.285, p.z))
 				return c.darkened(0.07 * maxf(0.0, sin(Figure.up_of(u) * 13.0)) * smoothstep(0.20, 0.27, p.z)), 9, 8)
 	a.on("head")
 	for s: float in [-1.0, 1.0]:  # Bare skin round the eye, like spectacles.
