@@ -276,7 +276,11 @@ func _lay(done: bool) -> void:
 func _lay_story(all: Array) -> void:
 	var here := _begins()
 	var tasks := all.filter(func(t: Dictionary) -> bool: return t.place != Tasks.HOME)
-	var first := _at_hand(tasks, all)
+	var question := Story.task(play.game.sim)
+	if not question.is_empty():  # What the story is about now stands over everything else.
+		_add(question)
+		tasks = tasks.filter(func(t: Dictionary) -> bool: return t.id != question.id)
+	var first := _at_hand(tasks, all) if _first.get("id", "") != question.get("id", "-") else {}
 	var later: bool = _by_line and first.get("id", "") == NOW  # Such as the way back: whoever opens the list wants to see what else there is here.
 	if not first.is_empty() and not later:
 		_add(first)
@@ -455,6 +459,8 @@ func _add(task: Dictionary) -> void:
 
 ## The id of the puzzle a task is at just now, or "".
 func _puzzle(task: Dictionary) -> String:
+	if task.get("question", false):  # What the story is about now keeps its own words, with its steps under it.
+		return ""
 	var idea: String = task.idea.id if task.has("idea") else Tasks.next_step(task).get("idea", "")
 	return idea if not task.done and Quests.is_one(play.game.words, idea) else ""
 

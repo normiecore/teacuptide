@@ -91,6 +91,23 @@ func case_it_says_what_it_needs() -> void:
 	check(not why.contains("squares,"), "one that is small hears nothing of that: %s" % why)
 
 
+## The only gap lies the other way round. What comes out of the satchel turns itself to fit.
+func case_it_turns_to_fit() -> void:
+	await bare([])
+	var items := []
+	for level: String in sim.state.home.terraces:
+		for t: Vector2i in sim.tiles_of(level):
+			if t not in [Vector2i(2, 2), Vector2i(2, 3)]:
+				items.append(["stool", t.x, t.y])
+	await bare(items)
+	check(main.content.size_of("bench", 0) == Vector2i(2, 1), "a bench is wider than deep")
+	sim.state.bag.stored_items.append({"id": "bench", "from_place": "long_sand", "skin": null, "memory": null})
+	main.hands.finger = seen_at(Vector2i(2, 2))
+	main.hands.take_out("stored", "bench")
+	check(main.hands.carrying.get("fits", []) == [Vector2i(2, 2)], "it has found the gap: %s, turned %s" % [main.hands.carrying.get("fits"), main.hands.carrying.get("turn")])
+	main.hands.cancel()
+
+
 ## The highest parts can't be made larger. Drawing there says so, and where the garden can go on.
 func case_where_the_garden_ends() -> void:
 	await bare([["storehouse", 11, -1]])

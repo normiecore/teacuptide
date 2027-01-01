@@ -21,6 +21,8 @@ func _initialize() -> void:
 	shots.furnish(main)
 	main.light_override = args[1] if args.size() > 1 else "dawn"
 	main.sim.state.crab.place = "long_sand"
+	main.sim.state.home.terraces = ["terrace_1", "terrace_2"]
+	main._build_home()
 	main.home.refresh()
 	main.home.show_animals()
 	main.set_mode(main.Mode.HOME)
@@ -49,6 +51,9 @@ func _initialize() -> void:
 	main.view.v_offset = 0.0
 	main.view.position = middle + Vector3(sin(yaw), 0.24, cos(yaw)) * (float(args[4]) if args.size() > 4 else 52.0)
 	main.view.look_at(middle + Vector3(0, 5.0, 0))
+	main.look.leave_nothing_out(true)  # Or the sky, which can't be seen from home, stays away.
+	main.crab.leave_nothing_out()
+	main.home.process_mode = Node.PROCESS_MODE_DISABLED  # What it joins and parts again would come back into layers it was taken out of.
 	for i in 110:
 		var pose: Array = main.crab_pose()
 		main.crab._blink = 3.0

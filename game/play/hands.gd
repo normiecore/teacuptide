@@ -336,6 +336,9 @@ func lift(job: Dictionary, node: Node3D) -> void:
 			_bring(job, [job.thing])
 	if job.how not in SMALL:
 		job.fits = _places_for(job)
+		if job.fits.is_empty() and job.how != "move" and _can_turn(job):  # There may be room for it side on.
+			job.turn = (int(job.turn) + 1) % 4
+			job.fits = _places_for(job)
 	if not job.plant and game.content.layer_of(job.id) == Content.LAND:
 		game.home.stake_out(job.fits)
 	game.space.begin(job)
@@ -711,9 +714,13 @@ func other_finger(event: InputEvent) -> void:
 		turn_in_hand()
 
 
+func _can_turn(job: Dictionary) -> bool:
+	return not (job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or job.get("on_wall", false) or game.content.layer_of(job.id) == Content.LAND)
+
+
 func turn_in_hand() -> void:
 	var job := carrying
-	if job.is_empty() or job.how in SMALL or job.how == "crab" or job.plant or job.has("rims") or job.on_wall or game.content.layer_of(job.id) == Content.LAND:
+	if job.is_empty() or not _can_turn(job):
 		return
 	for i in 4:  # Past any way round for which there is no room at all.
 		job.turn = (int(job.turn) + 1) % 4

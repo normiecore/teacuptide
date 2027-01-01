@@ -11,8 +11,8 @@
  "about": "All you've found to build with, in one heap. It comes to your hand when you want it."},
 {"id": "saw_bench", "name": "Swinging saw", "short": "Saw", "pocket": "craft", "size": [2, 1], "tags": ["machine"], "after": [{"made": "storehouse"}, {"any": [{"seen": "used:storehouse"}, {"made": "any", "n": 30}]}],
  "stages": [
-  {"name": "The swinging blade", "about": "One saw in a frame. It cuts eight planks at a time.", "cost": {"driftwood": 8, "stone": 4}},
-  {"name": "The second blade", "about": "Another saw beside the first. It cuts sixteen planks at a time.", "cost": {"planks": 8, "driftwood": 4, "stone": 6}, "after": [{"seen": "planks_used"}]}],
+  {"name": "The swinging blade", "about": "One blade in a frame. It cuts eight planks at a time.", "cost": {"driftwood": 8, "stone": 4}},
+  {"name": "The second blade", "about": "Another blade beside the first. Together they cut sixteen planks at a time.", "cost": {"planks": 8, "driftwood": 4, "stone": 6}, "after": [{"seen": "planks_used"}]}],
  "about": "It hangs like the weight in a clock. Every step the crab takes swings it, and the wood does as it's told.",
  "idea": "We walk about all day on something enormous. If a saw hung in a frame, all that walking could cut planks.",
  "try": {"goal": "Saw some planks", "say": "Touch the saw and give it some wood. The walking does the rest, and nobody gets blisters.", "stuck": "The saw is in the garden. Touch it, then choose how much wood goes in."}},

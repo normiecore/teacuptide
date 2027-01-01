@@ -16,6 +16,10 @@ New
 - You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
 
 Changed
+- The line at the top says where you are, and its arrow opens your quests.
+- While you carry something at home, the free squares it fits on are marked.
+- The swinging saw can be made bigger.
+- The glaze book can be opened at the potter's wheel.
 - You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
 
 Fixed
@@ -24,6 +28,9 @@ Fixed
 - Animals and small crabs without wings walk round things or squeeze past. They no longer fly over them.
 - A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
 - If something can't go where you let go of it, the game says so.
+- Things let go beside a higher part of the garden land where you see them.
+- Names over the satchel no longer cover each other.
+- On iPhone: if you closed the Game Center sign-in, opening Friends looks again for whether you're signed in.
 - A burrow with its back to a higher garden now grows out of the bank.
 
 ## 20261230.521
