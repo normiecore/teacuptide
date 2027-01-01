@@ -28,7 +28,14 @@ const KNOWN := 2  ## Chapters after which somebody has said what they want, and 
 const LIGHTER := 3  ## Other things to hear between two sad ones, or else a night.
 const NEW := {"told": {}, "days": 0, "last_day": "", "choice": {}, "at": "", "said": {}, "did": {}}
 
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
+static var _data: Dictionary = _read()
+
+
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/neighbours.json"))
+	for id: String in read.neighbours:
+		Story.weave(read.neighbours[id].get("chapters", []), id + ":")
+	return read
 
 
 static func all() -> Dictionary:
