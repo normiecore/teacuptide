@@ -280,6 +280,7 @@ SCENES.update({
     ]),
 })
 SCENES["hello_bartle"] = SCENES["hello_kenneth"]  # The same scene with other words.
+SCENES["norris_says_so_doors"] = SCENES["norris_says_so"]  # The same scene at another place.
 
 
 def line(voice, at, beat, loud, text):
