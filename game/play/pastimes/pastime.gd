@@ -235,6 +235,9 @@ func bare_mesh(mesh: Mesh, paint: Material, to: Node3D) -> MeshInstance3D:
 func count_told(step: String, after := "") -> void:
 	if game.sim.seen(step):
 		return
+	if not Story.may_tell(game.sim, step):  # Found early: it is told when the story comes to it.
+		Story.saw(game.sim, step)
+		return
 	game.sim.mark_seen(step)
 	if after != "":
 		game.nipper.later(after)
