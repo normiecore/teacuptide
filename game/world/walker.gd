@@ -34,6 +34,7 @@ static var over := Callable()  ## Set by the game: what stepping over whatever s
 var eye := Callable()  ## Where the camera is, in the space the person moves in, so that they don't stand in front of what they came to.
 var others := Callable()  ## Tiles that an animal with a name is on. It is asked once for each walk.
 var _seated := false  ## Off the tiles, on something.
+var strides := false  ## Something else moves them there, and they walk as they go.
 var _leaps := {}  ## Tiles on the way that are reached by stepping over something.
 var _past := {}  ## Tiles on the way with a thing on them that they squeeze past, and where: {tile: Vector3}. `tile` stays the last open one.
 var _brink: Variant = null  ## Where they stopped on such a tile.
@@ -530,7 +531,7 @@ func _turn_to(point: Vector3, amount: float) -> void:
 
 func step(dt: float) -> void:
 	var stands := waits and _t == 0.0
-	person.step(dt, is_walking() and not stands)
+	person.step(dt, is_walking() and not stands or strides)
 	if not _hop.is_empty():
 		_get_on_with(dt)
 		return

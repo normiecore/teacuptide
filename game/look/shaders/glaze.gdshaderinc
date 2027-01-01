@@ -8,6 +8,22 @@ vec3 tone(vec3 c){
 	c=15.5*y*x-40.14*y*c+31.96*y-6.868*x*c+0.4298*x+0.1191*c-0.00232;
 	c=pow(max(c,vec3(0.0)),vec3(1.42)); float l=dot(c,vec3(0.2126,0.7152,0.0722)); return clamp(B*mix(vec3(l),c,1.42),0.0,1.0); }
 
+// Light from all round. `up` is 1 for what faces the sky, which lights it blue, and 0 for what faces the ground, which
+// throws the light that falls on it back up (`floor_`). `open` is how much of either gets there. Half of it is an even light
+// that hides nothing, so that no hollow goes black.
+vec3 all_round(vec3 low, vec3 high, vec3 floor_, vec3 key, float up, float open, float day) {
+	float blue = mix(0.35, 1.0, day);
+	vec3 even = mix(low * vec3(0.44, 0.40, 0.38), high * 0.35 + vec3(0.18, 0.24, 0.34) * blue, up) * open + key * 0.06;
+	vec3 from = mix(floor_ + low * 0.1, high * 0.42 + vec3(0.10, 0.16, 0.28) * blue, smoothstep(0.0, 1.0, up)) * open + key * 0.02;
+	return 0.5 * (even * mix(2.3, 1.0, day) + from * mix(2.3, 0.80, day));
+}
+
+// How much of the broad window of light and of the sun shows in a glaze. Full on what is really glazed, wet or metal, and
+// half on the rest, or wood and skin would look like plastic.
+vec2 shining(float coat) {
+	return 0.5 + 0.5 * vec2(smoothstep(0.35, 1.0, coat), smoothstep(0.3, 0.9, coat));
+}
+
 // What people walk on and the hills behind it are a little quieter than everything that lives there. Sand keeps its
 // warmth: grey driftwood lying on it is told apart by nothing else.
 vec3 quieter(vec3 c) {

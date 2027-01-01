@@ -21,6 +21,7 @@ const MATTER := {"hut": "wood", "cottage": "stone", "perch_post": "wood", "small
 	"sandcastle": "earth", "driftwood_arch": "wood", "lantern_string": "wood", "feast_table": "wood", "small_sandcastle": "wood", "small_driftwood_arch": "wood",
 	"small_lantern_string": "wood", "small_feast_table": "wood", "parcel": "cloth", "guest_book": "wood", "patchwork": "cloth", "patchwork_cushion": "cloth",
 	"crab_nook": "wood", "shell_smooth": "stone", "shell_ridged": "stone", "half_shell": "stone", "deep_bell": "wood", "tin_bath": "metal", "big_teapot": "stone", "ferry_bucket": "wood", "first_cup": "stone", "door_lamp": "metal", "doorstep_shell": "stone"}
+const RIGHT_OVER := 40.0  ## How near on the screen a present is right over somebody.
 const SMALL := ["gift", "dye", "dish", "keepsake", "garment"]  ## Small things out of the satchel, carried to someone or something.
 const FACE_LIFT := 4.4
 const FACE_ON := 0.62  ## The view's turn from which the crab's face can be seen under the garden's edge.
@@ -777,7 +778,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
+	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and not _is_over_somebody(job, at) and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["garment", "dye"]:
@@ -823,6 +824,32 @@ func _on_crab(at: Vector2) -> bool:
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
 	return game.home.tile_under(origin, ray) == null and game.ashore.crab_along(origin, ray) < INF
+
+
+## Whether a present is right over somebody else who would have it, and nearer to them than to the giant crab's face. Over
+## somebody who wants nothing the face still counts, but not the rest of the crab, which is behind everything.
+func _is_over_somebody(job: Dictionary, at: Vector2) -> bool:
+	if game.mode != game.Mode.HOME:
+		return false
+	var face := minf(game.travel.eye_gap(at), game.screen_gap(game.crab.face(), at))
+	var gap: float = minf(game.crabs.gap_to(at, finger), game.kin.gap_to(at, finger)) if job.how == "gift" else game.screen_gap(game.person.global_transform * Vector3(0, 1.0, 0), at)
+	if gap < minf(RIGHT_OVER, face):
+		return true
+	if near_face(at):
+		return false
+	var over := func(place: Vector3) -> bool: return minf(game.screen_gap(place, at), game.screen_gap(place, finger)) < RIGHT_OVER
+	return game.nipper.body.visible and over.call(game.nipper.head()) or _animals_about().any(over) \
+		or job.how == "dish" and minf(game.crabs.gap_to(at, finger), game.kin.gap_to(at, finger)) < RIGHT_OVER
+
+
+## Where the animals at home are: those with a name, and whoever is only passing through.
+func _animals_about() -> Array:
+	var out: Array = game.home.animals.keys().filter(func(id: String) -> bool: return game.home.animals[id].visible).map(game.home.animal_middle)
+	if is_instance_valid(game.wildlife.at_home) and game.mode == game.Mode.HOME:
+		for one: Critters.One in game.wildlife.at_home.ones:
+			if one.spot != "air":
+				out.append(one.node.global_position + Vector3(0, one.size * 0.4, 0))
+	return out
 
 
 func near_face(at: Vector2) -> bool:
@@ -1152,6 +1179,8 @@ func _put_back(job: Dictionary) -> void:
 		game.sound.effect("pick", 1.0, 0.9)
 	if (job.fits.is_empty() or job.on_wall and job.tile == null) and not job.stow:
 		game.hud.say(_why_not(job), 5.0)
+	elif job.how != "move" and not job.stow:
+		game.hud.say(game.words.hints.no_ground_made if job.how == "made" else game.words.hints.no_ground, 4.0)
 
 
 ## Whatever had hopped over goes back to where it stands.
@@ -1222,7 +1251,7 @@ func _let_go_gift(job: Dictionary) -> void:
 			game.hud.say(Wardrobe.words().dye_there, 5.0)
 		elif game.nipper.body.visible and small.call(game.nipper.head()):
 			game.nipper.say(game.words.nipper.not_me)
-		elif game.home.animals.keys().any(func(id: String) -> bool: return game.home.animals[id].visible and small.call(game.home.animal_middle(id))):
+		elif _animals_about().any(small) or job.how == "dish" and minf(game.crabs.gap_to(at, finger), game.kin.gap_to(at, finger)) < reach:
 			game.nipper.say(game.words.nipper.not_them)
 		elif game.mode == game.Mode.HOME:
 			game.hud.say(game.uses.not_there(job.how, job.id, finger), 5.0)

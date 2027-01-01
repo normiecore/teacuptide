@@ -3,7 +3,7 @@
 
     scripts/speed.py                       about fifteen minutes on four cores; writes build/speed/speed.json
     scripts/speed.py --before OLD.json     the same, beside an earlier one
-    scripts/speed.py --only garden script  only these parts: places, garden, script, growth, size
+    scripts/speed.py --only garden script  only these parts: places, ride, garden, script, growth, size
 
 It counts and never plays on a phone, so it can say that something got dearer and not that it runs at 60 a second. Script
 times depend on the computer: compare them only with others from the same kind of machine. Needs what places.py needs.
@@ -27,7 +27,7 @@ FULL = [["full_day", "full_dusk", "full_night"]]  # A home after sixty days.
 GARDENS = {"every square planted": [], "one of everything": ["things"], "rooms": ["houses"], "rooms with a floor above": ["tall"]}
 SCRIPT = ["home_day", "full_day", "beach_ashore_day", "pool_near_day", "cove_ashore_day", "caves_ashore_night"]
 JOBS = max(1, (os.cpu_count() or 2) * 3 // 4)
-PARTS = ["places", "garden", "script", "growth", "size"]
+PARTS = ["places", "ride", "garden", "script", "growth", "size"]
 
 
 def play(program: str, script: str, args: list, drawn: bool) -> str:
@@ -73,6 +73,14 @@ def main() -> int:
                     continue
                 note(f"{name}: draws", found[name][0], "", MOST_DRAWS)
                 note(f"{name}: triangles", found[name][1], "", MOST_TRIANGLES)
+    if "ride" in a.only:  # Up the rope and down again, with every shore in view from above.
+        with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
+            texts = list(pool.map(lambda part: play(program, "ride_test.gd", [OUT, part], True), ["up", "turned", "down"]))
+        seen = [(n, int(d), float(t)) for n, d, t in re.findall(r"^(\S+): (\d+) draws, ([\d.]+)k triangles", "\n".join(texts), re.M)]
+        if not seen:
+            raise SystemExit("The ride could not be measured. Is there a Vulkan driver?")
+        note("the ride: draws at worst", max(s[1] for s in seen), "", MOST_DRAWS)
+        note("the ride: triangles at worst", max(s[2] for s in seen) * 1000, "", MOST_TRIANGLES)
     if "garden" in a.only:
         with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
             full = pool.map(lambda args: play(program, "garden_cost.gd", [OUT, *args], True), GARDENS.values())

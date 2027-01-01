@@ -13,7 +13,11 @@ func play() -> void:
 	var fine := River.water(main.look, true)
 	main.add_child(fine)
 	main.island.stream.visible = false
-	main.add_child(RiverSide.build(main.look))
+	var sides := Node3D.new()
+	sides.transform = Island.landing(River.PLACE)
+	main.add_child(sides)
+	for piece: Callable in RiverSide.pieces(main.look, sides):
+		piece.call()
 	main.set_process(false)
 	main.island.seen_from("")
 	var land := Island.landing(River.PLACE)
