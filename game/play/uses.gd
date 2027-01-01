@@ -157,21 +157,20 @@ func has_soil(pot: Dictionary) -> bool:
 	return game.content.is_planter(pot.id) and GardenBed.has_room(game.sim, pot)
 
 
-## Whether the satchel has a seed, or a plant that was dug up.
-func has_to_plant() -> bool:
+## Whether the satchel has a seed, or a plant that was dug up. With a pot or a bed, one that would grow in it.
+func has_to_plant(pot := {}) -> bool:
 	var bag: Dictionary = game.sim.state.bag
+	if not pot.is_empty():
+		var beds := UnderGlass.beds(game.sim, pot)
+		var ids: Array = bag.seeds.keys().filter(func(id: String) -> bool: return int(bag.seeds[id]) > 0) + bag.get("potted", []).map(func(p: Dictionary) -> String: return p.id)
+		return ids.any(func(id: String) -> bool: return game.content.plants.has(id) and beds.any(func(t: Vector2i) -> bool: return game.sim.can_plant(t, -1, id)))
 	return not bag.get("potted", []).is_empty() or bag.seeds.values().any(func(n: Variant) -> bool: return int(n) > 0)
 
 
 func _pot(pot: Dictionary) -> bool:
-	if not has_soil(pot) or not has_to_plant():
+	if not has_soil(pot) or not has_to_plant(pot):
 		return false
-	var bag: Dictionary = game.sim.state.bag
-	if bag.seeds.values().any(func(n: Variant) -> bool: return int(n) > 0):
-		game.satchel.open()
-	else:  # Straight to what was dug up.
-		game.satchel.open("", bag.potted[0].id)
-	game.satchel.into = int(pot.uid)
+	game.satchel.open_to_plant(int(pot.uid))
 	game.hud.say(game.words.home.pot, 4.0)
 	return true
 

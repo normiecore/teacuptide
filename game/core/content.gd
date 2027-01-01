@@ -107,6 +107,8 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 	for entry: Dictionary in rules.terraces:
 		if phase == "release" or entry.phase == "first":
 			terraces[entry.id] = entry
+	for id: String in PATCHES:
+		terraces[id] = {"id": id, "tiles": tiles_in(id).size(), "opens": null, "where": "further along", "phase": "first"}
 	if path == "res://data/content.json":
 		_read_sets()
 
@@ -178,8 +180,67 @@ func by_day() -> Array:
 	return _dated
 
 
+## The garden of a shell in data/shells.json that has patches of its own: {level: [Rect2i, ...]}, and what can be laid beside
+## them. Two shells may use the same squares, since no home is on both. The ids are permanent like those above.
+static var PATCHES := _patches("parts")
+static var PATCH_LAND := _patches("land")
+static var _round := {}  ## Level of PATCHES to the rectangle round all of it.
+
+
+static func _patches(what: String) -> Dictionary:
+	var out := {}
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/shells.json"))
+	for n: String in all:
+		if all[n] is Dictionary:
+			for level: String in all[n].get(what, {}):
+				out[level] = all[n][what][level].map(func(r: Array) -> Rect2i: return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])))
+	return out
+
+
+## The rectangle a level fills, or the one round it when it has a shape of its own. Ask has_tile() whether a square is on it.
 static func rect_of(level: String) -> Rect2i:
-	return TERRACE_RECTS[level] if TERRACE_RECTS.has(level) else ROOM_RECTS.get(level, Rect2i())
+	if TERRACE_RECTS.has(level):
+		return TERRACE_RECTS[level]
+	if not PATCHES.has(level):
+		return ROOM_RECTS.get(level, Rect2i())
+	if not _round.has(level):
+		_round[level] = PATCHES[level].reduce(func(a: Rect2i, b: Rect2i) -> Rect2i: return a.merge(b))
+	return _round[level]
+
+
+## The rectangles a level is made of. They don't overlap.
+static func parts_of(level: String) -> Array:
+	return PATCHES[level] if PATCHES.has(level) else [rect_of(level)]
+
+
+static func has_tile(level: String, tile: Vector2i) -> bool:
+	if TERRACE_RECTS.has(level):  # Asked hundreds of times a frame.
+		return TERRACE_RECTS[level].has_point(tile)
+	return parts_of(level).any(func(r: Rect2i) -> bool: return r.has_point(tile))
+
+
+## Every square of it, without what was laid beside it.
+static func tiles_in(level: String) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r: Rect2i in parts_of(level):
+		for x in range(r.position.x, r.end.x):
+			for y in range(r.position.y, r.end.y):
+				out.append(Vector2i(x, y))
+	return out
+
+
+## Every piece of garden there is on any shell.
+static func gardens() -> Array:
+	return TERRACE_RECTS.keys() + PATCHES.keys()
+
+
+static func land_rects(level: String, open := []) -> Array:
+	return LAND_RECTS[level] if LAND_RECTS.has(level) and not is_patched(open) else PATCH_LAND.get(level, [])
+
+
+## Whether a home with this ground is on a shell with patches of its own. They come after the first garden, which all have.
+static func is_patched(open: Array) -> bool:
+	return open.size() > 1 and PATCHES.has(open[-1])
 
 
 ## The next stop on the shortest way along the coast from one place to another.
@@ -286,18 +347,19 @@ func layer_of(id: String) -> int:
 	return _layers.get(id, SOLID)
 
 
-## The terrace that boards laid here would belong to, or "".
-static func land_level(tile: Vector2i) -> String:
-	for id: String in LAND_RECTS:
-		for r: Rect2i in LAND_RECTS[id]:
+## The terrace that boards laid here would belong to, or "". `open` is the ground of the home that is asked about: shells
+## with patches of their own have other ground on the same squares. Land.level_at() fills it in.
+static func land_level(tile: Vector2i, open := []) -> String:
+	for id: String in open if is_patched(open) else LAND_RECTS.keys():
+		for r: Rect2i in land_rects(id, open):
 			if r.has_point(tile):
 				return id
 	return ""
 
 
-static func land_tiles(level: String) -> Array[Vector2i]:
+static func land_tiles(level: String, open := []) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for r: Rect2i in LAND_RECTS.get(level, []):
+	for r: Rect2i in land_rects(level, open):
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				out.append(Vector2i(x, y))

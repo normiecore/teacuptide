@@ -2,6 +2,7 @@ shader_type spatial;
 // Glazed pottery on solid things. What a part is made of (wood, stone, cloth...) comes from one picture in `stuffs`:
 // slope in red and green, height in blue, ink in alpha. The glaze gathers in hollows, where it is deeper and darker,
 // and thins on edges and high places, where the warm clay shows. Then soft stored light, sun with shadows and a clear coat.
+// Only glaze, wet things and metal shine like glaze (`coat` in stuffs.json). The rest has a wide, faint sheen.
 // VARIANT HERE
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 
@@ -29,6 +30,8 @@ uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 uniform sampler2DArray stuffs : repeat_enable, filter_linear_mipmap;
 uniform vec4 stuff_how[96];  // How strong the relief is, how much glaze gathers, how shiny, and which picture.
 uniform vec4 stuff_ink[96];  // Colour of the ink, and how strong.
+uniform sampler2D round_here : repeat_disable, filter_linear_mipmap;  // The island from above. Blurred, it says what colour the ground throws back.
+uniform float kind_light = 0.0;  // A faint light from where one looks, on people and animals only. The sun and its shadows stay.
 #ifdef SKIN
 uniform sampler2D skin : repeat_disable, filter_linear_mipmap;  // A picture of its own: colour, and stored light in alpha.
 #endif
@@ -144,7 +147,12 @@ void vertex() {
 	}
 	float up = world_normal.y * 0.5 + 0.5;
 	float day = 1.0 - g_night;
-	soft = vec4((mix(sky_lo * vec3(0.44, 0.40, 0.38), sky_hi * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) * COLOR.a * COLOR.a + KEY * 0.06) * mix(2.3, 1.0, day), COLOR.a);
+	vec3 floor_ = vec3(0.15, 0.24, 0.06);  // The lawn at home.
+	if (dot(world_pos.xz, world_pos.xz) < 148.0 * 148.0) {
+		floor_ = lin(textureLod(round_here, world_pos.xz / 154.0 * 0.5 + 0.5, 4.0).rgb);
+		floor_ *= 0.26 / max(dot(floor_, vec3(0.3, 0.59, 0.11)), 0.02);
+	}
+	soft = vec4(all_round(sky_lo, sky_hi, floor_ * KEY * 0.95, KEY, up, COLOR.a * COLOR.a, day), COLOR.a);
 	vec3 c = lin(clamp(COLOR.rgb, 0.0, 1.0));
 	paint_ = vec4(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.22), vec3(0.0)) * 0.80 + max(COLOR.rgb - 1.0, 0.0) * 4.0, CUSTOM0.y);
 	if (UV2.y < -1.5 && UV2.y > -2.0) {
@@ -224,8 +232,8 @@ void fragment() {
 	}
 	float fine = smoothstep(0.40, 0.46, dab.b) * 0.5 + smoothstep(0.56, 0.62, dab.b) * 0.5;
 	float close = exp(-away / 40.0);
-	base *= 1.0 + (fine - 0.5) * (0.10 + 0.12 * close) * mix(0.6, 1.0, hilly);  // Every ground is painted with one brush.
-	bump = (dab.rg - 0.502) * (0.10 + 0.30 * close) * mix(0.5, 1.0, hilly);
+	base *= 1.0 + (fine - 0.5) * (0.14 + 0.17 * close) * mix(0.6, 1.0, hilly);  // Every ground is painted with one brush.
+	bump = (dab.rg - 0.502) * (0.15 + 0.45 * close) * mix(0.5, 1.0, hilly);
 #endif
 	if (ghost > 0.5) base = mix(base, vec3(0.80, 0.76, 0.56), 0.45);
 	if (ghost < -0.5) base = mix(base, vec3(0.70, 0.05, 0.03), 0.6);
@@ -233,11 +241,11 @@ void fragment() {
 	ROUGHNESS = 1.0;
 }
 
-vec3 around(vec3 r, float day, vec3 key_) {  // What the glaze reflects: sky above, sea below, one broad window of light.
+vec3 around(vec3 r, float day, vec3 key_, float window) {  // What the glaze reflects: sky above, sea below, one broad window of light.
 	vec3 o = mix(sea_ * 0.6 + vec3(0.02, 0.01, 0.008) * day, mix(sky_lo, sky_hi, smoothstep(0.0, 0.7, r.y)), smoothstep(-0.14, 0.08, r.y));
 	vec3 u = normalize(vec3(g_sun.z, 0.25, -g_sun.x));
 	vec2 q = vec2(dot(r, u), r.y);
-	return o + vec3(3.4, 3.3, 3.1) * key_ * smoothstep(0.36, 0.24, abs(q.x - 0.55)) * smoothstep(0.30, 0.18, abs(q.y - 0.58));
+	return o + vec3(3.4, 3.3, 3.1) * window * key_ * smoothstep(0.36, 0.24, abs(q.x - 0.55)) * smoothstep(0.30, 0.18, abs(q.y - 0.58));
 }
 
 void light() {
@@ -281,10 +289,10 @@ void light() {
 	vec2 ux = dFdx(at), uy = dFdy(at);
 	vec3 a = cross(py, n), b = cross(n, px);
 	vec3 t1 = a * ux.x + b * uy.x, t2 = a * ux.y + b * uy.y;
-	vec2 slope = (h.rg - 0.502) * 2.0 * how.x * (1.0 - fill);
+	vec2 slope = (h.rg - 0.502) * 3.1 * how.x * (1.0 - fill);
 	n = normalize(n - (t1 * slope.x + t2 * slope.y) * inversesqrt(max(max(dot(t1, t1), dot(t2, t2)), 1e-12)));
 	// Below 0 the glaze is thin and the warm clay shows through, above 0 it is deep: darker and richer.
-	float glaze = clamp((0.5 - h.b) * 2.0 * how.y + paint_.a * min(how.y * 2.5, 1.0), -1.0, 1.0) * (1.0 - fill);
+	float glaze = clamp(((0.5 - h.b) * 2.0 * how.y + paint_.a * min(how.y * 2.5, 1.0)) * 1.25 * (1.0 - fill), -1.0, 1.0);
 	al = mix(al, glaze > 0.0 ? al * (al * 0.6 + 0.4) : al * 1.35 + vec3(0.050, 0.040, 0.028), abs(glaze));
 	al = mix(al, ink.rgb, h.a * ink.a * (1.0 - fill));
 #endif
@@ -296,13 +304,22 @@ void light() {
 	shadow *= over;
 	float nl = dot(n, sun), nv = max(dot(n, v), 0.0);
 	float dif = mix(max(nl, 0.0), clamp(nl * 0.65 + 0.35, 0.0, 1.0), max(leaf, fill));
-	vec3 col = al * (soft.rgb + key_ * dif * max(shadow, fill * 0.7));
+	dif = mix(dif, max(dif, nl * 0.86 + 0.14) * 1.06, 0.5);  // It wraps a little way round.
+	vec3 col = al * (soft.rgb + key_ * (dif * max(shadow, fill * 0.6) + kind_light * nv));
 	col += al * al * vec3(1.7, 1.6, 0.5) * key_ * max(-nl, 0.0) * shadow * 0.8 * leaf;
+	float q = max(dot(n, normalize(sun + v)), 0.0);
 	if (coat > 0.15) {
 		float k = 1.0 - nv;
-		col = mix(col, around(reflect(-v, n), day, key_), (0.05 + 0.75 * k * k * k * k * k) * coat * mix(0.35, 1.0, soft.a));
-		float q = max(dot(n, normalize(sun + v)), 0.0);
-		col += key_ * (pow(q, 900.0) * 9.0 + pow(q, 90.0) * 0.35) * coat * shadow;
+		vec2 much = shining(coat);
+		col = mix(col, around(reflect(-v, n), day, key_, much.x), (0.05 + 0.75 * k * k * k * k * k) * coat * mix(0.35, 1.0, soft.a));
+		col += key_ * (pow(q, 900.0) * 9.0 + pow(q, 90.0) * 0.35) * coat * shadow * much.y;
+	}
+	if (coat < 0.6) {
+		float wide = q * q;
+		wide *= wide;
+		wide *= wide;
+		float rim = 1.0 - nv;
+		col += al * soft.rgb * rim * rim * 0.45 + mix(al, vec3(dot(al, vec3(0.33))), 0.3) * key_ * wide * 0.17 * shadow;
 	}
 	if (lamp_.w > 0.002) {
 		float near = length(lamp_.xyz);

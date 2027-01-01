@@ -613,6 +613,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		indoors.tap(at, origin, ray)
 		return
 	var thing: Dictionary = game.hands.thing_at(at)
+	if is_underfoot(thing):
+		thing = {}
 	if game.inside.tap_door(at, game.hands.gap_to_thing if not thing.is_empty() else INF):
 		return
 	var tile: Variant = home.tile_under(origin, ray)
@@ -663,6 +665,11 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		go_down()
 	elif _is_way_down(at, origin, ray):
 		game.together.say("crab_walks", {}, 4.0)
+
+
+## Laid grass and boards are the ground of their garden, and edging lies along it. A touch there walks, as it does at home.
+func is_underfoot(thing: Dictionary) -> bool:
+	return game.content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id)
 
 
 func _is_way_down(at: Vector2, origin: Vector3, ray: Vector3) -> bool:

@@ -277,12 +277,6 @@ func go_ashore() -> void:
 				break
 	if not (in_view(at) and touches_beach(at)):  # Its middle is behind something all the way round. Any sand will do.
 		at = await find_beach(at)
-	if not (in_view(at) and touches_beach(at)):  # Once in many runs on GitHub none shows all the way round. Then a player looks again a little later.
-		print("No beach showed: ", hides_beach(at), ", person ", on_screen(main.person.global_position))
-		main.view.recentre()
-		await wait(4.0)
-		await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach again")
-		at = await find_beach(at)
 	await let_pass()
 	await until(func() -> bool: return main.time() - main._turned_at > main.TURNING, "a touch counts as one, and not as more turning")
 	var hidden := hides_beach(at)
@@ -301,13 +295,13 @@ func go_ashore() -> void:
 
 ## Any sand that shows and has nothing in front of it, turning to look for it.
 func find_beach(or_else: Vector2) -> Vector2:
-	for turned in 14:
+	for turned in 28:  # In steps narrower than the view, or a strip of sand between two of them is never seen.
 		for y in range(140, 720, 40):
 			for x in range(40, 360, 40):
 				if touches_beach(Vector2(x, y)):
 					return Vector2(x, y)
 		await let_pass()
-		await drag(Vector2(120, 380), Vector2(200, 380))
+		await drag(Vector2(120, 380), Vector2(165, 380))
 		await wait(0.8)
 	return or_else
 
@@ -315,7 +309,7 @@ func find_beach(or_else: Vector2) -> Vector2:
 func touches_beach(at: Vector2) -> bool:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return main.ashore.beach_under(o, d) and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.home.crust_under(o, d) == "" and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
+	return main.ashore.beach_under(o, d) and main.hud.label_at(at) == "" and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.home.crust_under(o, d) == "" and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
 			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0) \
 			and not (is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0)
 
@@ -324,7 +318,7 @@ func touches_beach(at: Vector2) -> bool:
 func hides_beach(at: Vector2) -> String:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return "can go %s, in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [main.ashore.can_go(), in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
+	return "in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
 			main.travel.eye_gap(at), main.home.animals.keys(), main.view.turn, main.view.zoom, main.view.shot]
 
 
@@ -425,6 +419,7 @@ func gather() -> void:
 			await tap_at(at.call().clamp(Vector2(40, 200), Vector2(350, 640)))
 			await wait(0.4)
 			await until(func() -> bool: return not main.walker.is_walking(), "walking towards %s at %s" % [spots[i].kind, area.place], 30.0)
+			await meet_on_the_way()
 			await bring(at)
 		await tap_at(at.call())
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, area.place, area.pickup_tile(i)], 30.0)
@@ -613,6 +608,7 @@ func tend_all() -> void:
 			break
 		main.residents.talk_next()
 		await end_talk("a small crab's hello")
+	var hemmed := []  # Whatever has nothing of it to touch, not even from close by. Nobody can pick that.
 	for plant: Dictionary in sim.state.home.plants.duplicate():
 		var now: float = main.clock.now()
 		var gift := sim.has_gift(plant, now)
@@ -620,10 +616,18 @@ func tend_all() -> void:
 			continue
 		await hear_out()  # The touch before this one may have been for somebody who stood there, and they are still talking.
 		var spot := await sight_of(plant)
+		if spot == Vector2.INF:
+			if not _somebody_there:
+				hemmed.append("the %s at %s" % [plant.id, Sim.tile_of(plant)])
+			continue
 		# The buttons beside the plant before this one can lie right in front of it. They are seen, so they are waited out.
 		if main.arrange.token_at(spot) >= 0:
 			await until(func() -> bool: return main.arrange.token_at(spot) < 0, "the buttons in front of the %s go away" % plant.id, 20.0)
 			spot = await sight_of(plant)
+			if spot == Vector2.INF:
+				if not _somebody_there:
+					hemmed.append("the %s at %s" % [plant.id, Sim.tile_of(plant)])
+				continue
 		var aim := "aimed at %s, tile there %s, touches %s" % [spot.round(), main.home.tile_under(main.view.project_ray_origin(spot), main.view.project_ray_normal(spot)), main._touches]
 		var done := func() -> bool: return not sim.has_gift(plant, now) if gift else not sim.can_care(plant)
 		var asks := func() -> bool: return gift and main.arrange.is_asking(int(plant.uid))
@@ -642,19 +646,35 @@ func tend_all() -> void:
 			await hear_out()  # They stay as long as they are talked to, and go on afterwards.
 			main.hud.hush()
 			await wait(5.0)
-			await tap_at(await sight_of(plant))
+			spot = await sight_of(plant)
+			if spot == Vector2.INF:
+				break
+			await tap_at(spot)
 			await wait(1.0)
 		if gift and not done.call():  # The touch only walked over and said its name. Held and let go, it brings the buttons.
 			await until(func() -> bool: return not main.walker.is_walking(), "they stand beside the %s" % plant.id)
 			main.hud.hush()
-			await hold_at(await sight_of(plant))
+			spot = await sight_of(plant)
+			if spot == Vector2.INF:
+				if not _somebody_there:
+					hemmed.append("the %s at %s" % [plant.id, Sim.tile_of(plant)])
+				continue
+			await hold_at(spot)
 			await touch_button("pick")
 		await until(done, "tending the %s at %s, %s" % [plant.id, Sim.tile_of(plant), aim], 15.0)
 		await wait(0.8)
+	check(hemmed.is_empty(), "every plant can be touched from somewhere, and these can't: %s" % [hemmed])
 
 
-## Where a touch is on this plant, once the view has been turned until nothing stands in front of it.
+## Where a touch is on this plant, once the view has been turned until nothing stands in front of it. One that is hemmed in by
+## others shows too little of itself from as far as this, so the second time round is seen from close by, as a player would.
+## INF if nothing of it shows from there either. A small crab that sits on it isn't the garden's doing: then _somebody_there says so,
+## and the plant is left for the next visit.
+var _somebody_there := false
+
+
 func sight_of(plant: Dictionary) -> Vector2:
+	_somebody_there = false
 	await hear_out()
 	var spot := Vector2.ZERO
 	var ways: Array[Vector2] = []
@@ -667,24 +687,28 @@ func sight_of(plant: Dictionary) -> Vector2:
 		if i in [7, 14]:
 			await wait(4.0)
 			await hear_out()
+		if i == 7:
+			await two_fingers(Vector2(150, 420), Vector2(240, 420), Vector2(85, 420), Vector2(305, 420))
+			await wait(1.0)
 		await show_tile(Sim.tile_of(plant))
-		for n in 15:  # Up the middle of it first, then beside that: with a table in front, only some of its leaves can be touched.
-			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * [0.1, 0.5, 0.9][n % 3], 0))
-			spot = (spot + Vector2([0, -7, 7, -14, 14][n / 3], 0)).round()  # A finger is told in whole points.
+		for n in 15 if i < 7 else 35:  # Up the middle of it first, then beside that: with a table in front, only some of its leaves can be touched.
+			spot = on_screen(main.home.things[int(plant.uid)].global_position + Vector3(0, PlantModels.height(plant.id, int(plant.stage)) * [0.1, 0.5, 0.9, 0.3, 0.7][n % (3 if i < 7 else 5)], 0))
+			spot = (spot + Vector2([0, -7, 7, -14, 14, -21, 21][n / (3 if i < 7 else 5)], 0)).round()  # A finger is told in whole points.
 			if is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), spot) < main.REACH + 10.0:
 				continue  # A touch there is for the visitor.
 			if is_for_the_four(spot):
+				_somebody_there = true
 				continue
 			if is_instance_valid(main.stories._doorstep) and main.screen_gap(main.home.global_transform * (main.stories.step_at() + Vector3(0, 0.1, 0)), spot) < main.REACH + 10.0:
 				continue  # The old doorstep lies behind it here, and the nearer of the two would answer.
 			if main.beckon._may_show() and main.beckon._here.any(func(who: Dictionary) -> bool: return main.beckon._spot(who) != Vector2.INF and spot.distance_to(main.beckon._spot(who) + BeckonMarks.MIDDLE) < Beckon.REACH + 10.0):
 				continue  # And there it is for whoever has something to say.
 			if main.hands.thing_at(spot) in [plant, sim.item_at(Sim.tile_of(plant))] and (main.hands.gap_to_thing < 15.0 or i % 7 == 6):  # Not one that only just counts.
-				if (i % 7 < 6 or n < 14) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
+				if (i % 7 < 6 or n < (14 if i < 7 else 28)) and ways.any(func(way: Vector2) -> bool: return main.hands.thing_at(spot + way).get("id") not in [plant.id, sim.item_at(Sim.tile_of(plant)).get("id")]):
 					continue  # Nor one where the wind may blow the next flower under the finger.
 				return spot
-	print("nowhere to touch the %s at %s, from any side" % [plant.id, Sim.tile_of(plant)])
-	return spot
+	print("nowhere to touch the %s at %s, from any side%s" % [plant.id, Sim.tile_of(plant), ", because a small crab sits there" if _somebody_there else ""])
+	return Vector2.INF
 
 
 ## Makes the first thing there is not one of yet: pulls it up out of the satchel, carries it over the garden and lets go.
@@ -1100,7 +1124,9 @@ func tap_at(at: Vector2) -> void:
 ## A finger rests on something, trembles a little, and lets go where it was. Its buttons come up.
 func hold_at(at: Vector2) -> void:
 	touch(at, true)
-	await wait(Hands.HOLD + 0.2)
+	# Until it comes loose, as a player would. Now and then no buttons came up afterwards (December 2026), and this says
+	# whether the hold was missed or the buttons were.
+	await until(main.hands.busy, "holding at %s lifts something" % at, 3.0)
 	slide_to(at + Vector2(7, 5), at)
 	await wait(0.1)
 	touch(at + Vector2(7, 5), false)

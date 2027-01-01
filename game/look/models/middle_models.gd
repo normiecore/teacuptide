@@ -99,8 +99,8 @@ static func burrow(m: MeshKit, p: Vector3, out: Vector3, r: float, floor_y: floa
 	var was := m.xf
 	m.xf = _facing(p, out)
 	m.glow = MATT
-	# Turf rolling over a lip of packed earth, and the dark going in. It is closed behind, for whoever stands up on the bank.
-	_rings(m, [[0.0, 0.0, -1.38, TURF.darkened(0.12), "grass"], [r * 1.45, r * 1.40, -1.38, TURF.darkened(0.12), "grass"], [r * 2.35, r * 2.25, -1.35, TURF.darkened(0.12), "grass"], [r * 2.20, r * 2.15, -0.75, TURF, "grass"], [r * 1.92, r * 1.98, -0.24, TURF.lerp(SUNNY, 0.35), "grass"],
+	# Turf rolling over a lip of packed earth, and the dark going in. Its back is round, for whoever stands up on the bank.
+	_rings(m, [[0.0, 0.0, -2.35, TURF, "grass"], [r * 0.90, r * 0.88, -2.26, TURF, "grass"], [r * 1.60, r * 1.54, -2.00, TURF, "grass"], [r * 2.06, r * 2.00, -1.65, TURF, "grass"], [r * 2.28, r * 2.20, -1.20, TURF, "grass"], [r * 2.20, r * 2.15, -0.75, TURF, "grass"], [r * 1.92, r * 1.98, -0.24, TURF.lerp(SUNNY, 0.35), "grass"],
 		[r * 1.62, r * 1.72, 0.08, TURF.lerp(SUNNY, 0.75), "grass"], [r * 1.44, r * 1.47, 0.12, TURF.darkened(0.25), "grass"], [r * 1.41, r * 1.42, 0.04, EARTH.darkened(0.22), "soil"], [r * 1.28, r * 1.28, 0.11, EARTH, "soil"],
 		[r * 1.10, r * 1.10, 0.10, EARTH.lightened(0.12), "soil"], [r * 1.0, r * 1.0, 0.02, EARTH.darkened(0.10), "soil"], [r * 0.97, r * 0.97, -0.10, DARK.lightened(0.10), "soil"], [r * 0.95, r * 0.95, -0.40, DARK, "soil"], [0.0, 0.0, -0.42, DARK, "soil"]], 30, 0.035)
 	# The door, a little way in: boards in a round frame, a small round window and a knob.
@@ -180,8 +180,10 @@ static func shut_hole(m: MeshKit, p: Vector3, out: Vector3, r: float, stone: boo
 	m.xf = _facing(p, out)
 	m.glow = MATT
 	var plug := EARTH.lerp(TURF, 0.45)
-	_rings(m, [[0.0, 0.0, -0.74, TURF.darkened(0.10), "grass"], [r * 1.25, r * 1.20, -0.74, TURF.darkened(0.10), "grass"], [r * 1.9, r * 1.8, -0.70, TURF.darkened(0.10), "grass"],  # Closed behind, for whoever stands up on the bank.
-		 [r * 1.65, r * 1.60, -0.10, TURF.lerp(SUNNY, 0.35), "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
+	var over := TURF.lerp(SUNNY, 0.35)
+	# Behind it the turf goes down into the bank in a round back, for whoever stands up there. No further than that: a step behind one, somebody can stand.
+	_rings(m, [[0.0, 0.0, -r * 2.35, over, "grass"], [r * 0.55, r * 0.55, -r * 2.28, over, "grass"], [r * 1.05, r * 1.02, -r * 2.00, over, "grass"], [r * 1.42, r * 1.38, -r * 1.50, over, "grass"],
+		 [r * 1.64, r * 1.58, -r * 0.86, over, "grass"], [r * 1.65, r * 1.60, -0.10, over, "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
 		[r * 0.92, r * 0.92, -0.07, plug.darkened(0.12), "soil"], [r * 0.5, r * 0.5, 0.0, plug, "soil"], [0.0, 0.0, 0.03, plug.lightened(0.05), "soil"]], 18, 0.06)
 	m.glow = 0.0
 	m.xf = was
@@ -193,6 +195,11 @@ static func shut_hole(m: MeshKit, p: Vector3, out: Vector3, r: float, stone: boo
 	for i in 12:
 		var a := m.rng.randf_range(0.1, PI - 0.1)
 		m.tuft(p + side * cos(a) * r * 1.42 + out * 0.02 + Vector3(0, sin(a) * r * 1.42, 0), 4, 0.20, TURF.darkened(0.12), SUNNY, 0.026, 0.7)
+	for i in 12:  # And on its back.
+		var back := m.rng.randf_range(0.65, 1.95)
+		var a := m.rng.randf_range(0.5, PI - 0.5)
+		var k := r * 1.60 * sqrt(1.0 - pow(back / 2.42, 4.0))
+		m.tuft(p + side * cos(a) * k - out * r * back + Vector3(0, sin(a) * k - 0.02, 0), 4, 0.18, TURF, SUNNY, 0.026, 0.7)
 	for i in 5:
 		m.tuft(p + side * (i - 2) * r * 0.42 + out * (0.20 if stone else 0.10) + Vector3(0, -r * 0.92, 0), 5, 0.26, TURF.darkened(0.15), SUNNY, 0.028, 0.5)
 

@@ -12,10 +12,18 @@ const Rope := preload("res://look/models/rope_models.gd")
 const Boats := preload("res://look/models/kayak_models.gd")
 const PLACE := "green_pool"
 const HIGH := Vector3(0, 0.9, 0)  ## Where on the post a touch is meant for it.
-const FIRST := 0.62  ## Metres up the rope from the post to the first basket,
+const FIRST := 0.9  ## Metres up the rope from the post to the first basket,
 const NEXT := 1.7  ## and from one to the next.
 const LIFTS := 15.0  ## Seconds up to the landing,
-const LOWERS := 2.6  ## and down from the last wheel to the ground.
+const LOWERS := 3.0  ## down from the last wheel to the ground, as somebody lets the rope out,
+const STEPS := 3.6  ## and over the rim and across to the edge of the planks. Back down is all of it the other way round.
+const CUSHION := Rope.HANGS + 0.36 - 0.17 + SITS_AT  ## From where a basket hangs down to where somebody in it is.
+const SITS_AT := 0.19  ## How far over that they sit, in the pose "floor".
+const OUT := 0.27  ## How much of that is the hop over the rim,
+const SITS := 0.88  ## and when they sit down.
+const WAITS := LOWERS + 1.2  ## How much longer whoever is behind hangs there, until there is room on the ground.
+const OVER_HILL := 45.0  ## Metres down the river from which nothing of it can be seen from the planks.
+const SEEN := 0.35  ## How much of the way up it takes until the river can be seen.
 const LANES := [1.85, 0.65, -0.55, -1.75]  ## Where the kayaks lie on the still pool, to the side.
 const WAITS_AT := 3.1  ## And how far down it.
 const LIP := 0.5  ## Metres before the end of the river at which it falls.
@@ -36,6 +44,10 @@ var boat: KayakBoat
 var _spare: KayakBoat  ## The other one, for whoever may come.
 var _root: Node3D  ## In the river's space.
 var _water: MeshInstance3D
+var _high_up: Node3D  ## All there is along the river, which isn't shown before it can be seen.
+var _to_make: Array[Callable] = []  ## What of it isn't there yet. One is made each frame, or the ride would stumble.
+var _hides := false  ## See _hide_over_hill().
+var _line: MeshInstance3D  ## The rope that lets my basket down.
 var _sides: Node3D
 var _basket: Node3D
 var _other: Node3D  ## What comes down as somebody goes up.
@@ -45,14 +57,16 @@ var _idle_far := -1.0
 var _which := 0
 var _lot := 0  ## See `r` above.
 var _far := 0.0  ## Metres up the rope.
-var _from := 0.0
+var _way := 0.0  ## Seconds along the whole way from the pool to the planks: LIFTS, LOWERS and STEPS.
+var _goes := 1.0  ## Up, or -1 for down,
+var _rate := 0.0  ## and how fast by now.
 var _t := 0.0
 var _clock := 0.0
 var _down := false
 var _pressed := Vector2.ZERO
 var _pull := INF
 var _slid := 0.0
-var _look := Vector2.ZERO
+var _look := Vector2.ZERO  ## How far they have turned the view: round, and up or down.
 var _eye := Vector3.ZERO
 var _aim := Vector3.ZERO
 var _cut := true
@@ -109,7 +123,7 @@ func gap_ashore(at: Vector2) -> float:
 		return INF
 	var gap: float = game.screen_gap(post, at)
 	if is_instance_valid(_idle_basket) and _idle_basket.visible and _pulls_left() == 0:
-		gap = minf(gap, game.screen_gap(_idle_basket.global_position - Vector3(0, 0.9, 0), at))
+		gap = minf(gap, game.screen_gap(_idle_basket.global_position - Vector3(0, Rope.HANGS, 0), at))
 	return gap
 
 
@@ -180,9 +194,9 @@ func _hang(dt: float) -> void:
 	_idle_basket.global_transform = Island.landing(River.PLACE) * _hung(_idle_far, signf(was - to))
 
 
-## How a basket hangs so far up the rope.
-func _hung(far: float, pulls := 0.0, down := false) -> Transform3D:
-	var swing := 0.0 if game.less_motion() else 0.045 * sin(_clock * 1.4 + far * 0.05)
+## How a basket hangs so far up the rope. It swings less the nearer it is to the ground.
+func _hung(far: float, pulls := 0.0, down := false, swings := 1.0) -> Transform3D:
+	var swing := 0.0 if game.less_motion() else 0.03 * swings * sin(_clock * 1.4 + far * 0.05)
 	return Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, swing + 0.08 * pulls), RopeLine.at(far, down) - Vector3(0, 0.11, 0))
 
 
@@ -191,6 +205,7 @@ func _hung(far: float, pulls := 0.0, down := false) -> Transform3D:
 
 func began() -> void:
 	_open()
+	_plan_river()
 	_which = _free_place()
 	_lot = randi() % 1000000
 	_again_in = 0.4
@@ -203,8 +218,15 @@ func began() -> void:
 func _sit_in_basket() -> void:
 	stage = BASKET
 	_t = 0.0
-	_far = FIRST + NEXT * _which
+	_way = 0.0
+	_rate = 0.0
+	_goes = 1.0
+	_far = _far_at(0.0, _which)
 	_basket.visible = true
+	_other.visible = false
+	_line.visible = false
+	boat.node.visible = false
+	game.walker.strides = false
 	_down = false
 	_pull = INF
 	_look = Vector2.ZERO
@@ -235,8 +257,19 @@ func _open() -> void:
 		for i in 6:
 			m.ball(Vector3(cos(i * 1.1) * 0.15, -Rope.HANGS - 0.14 + 0.05 * i, sin(i * 1.1) * 0.15), Vector3(0.17, 0.12, 0.15), Color("85897f").darkened(0.05 * (i % 3)), 9, 6, 0.12)
 		game.look.put(m, _other)
+	_line = _new_line()
 	boat = KayakBoat.new(game.look, _root, _which)
 	boat.node.visible = false
+
+
+## A rope one long, hanging down from where it is put.
+func _new_line() -> MeshInstance3D:
+	var m := MeshKit.new(3)
+	m.tube([Vector3.ZERO, Vector3(0, -0.5, 0), Vector3(0, -1, 0)], [0.02, 0.02, 0.02], Rope.ROPE, 5, 2)
+	var node: MeshInstance3D = game.look.put(m, _root)
+	node.visible = false
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 func _new_basket() -> Node3D:
@@ -247,22 +280,45 @@ func _new_basket() -> Node3D:
 	return node
 
 
-## The river as it looks from close by. Made on the way up, once they can no longer see that it isn't there yet.
-func _bring_river() -> void:
-	if is_instance_valid(_water):
+## The river as it looks from close by. It is made while they sit in the basket, a piece a frame, and nobody sees that yet.
+func _plan_river() -> void:
+	if is_instance_valid(_high_up):
 		return
-	_water = River.water(game.look, true)
-	_water.transform = Transform3D.IDENTITY
-	_root.add_child(_water)
-	_sides = RiverSide.build(game.look)
-	_sides.transform = Transform3D.IDENTITY
-	_root.add_child(_sides)
+	_high_up = Node3D.new()
+	_high_up.visible = false
+	_root.add_child(_high_up)
+	_sides = Node3D.new()
+	_high_up.add_child(_sides)
+	_to_make = RiverSide.pieces(game.look, _sides)
+	_to_make.push_front(func() -> void:
+		_water = River.water(game.look, true)
+		_water.transform = Transform3D.IDENTITY
+		_high_up.add_child(_water))
+	_to_make.append(func() -> void:
+		_spare = KayakBoat.new(game.look, _high_up, 1)
+		_spare.put(WAITS_AT - 2.9, LANES[1])  # Behind, out of the way of the first one.
+		_spare.empty())
+	_to_make.append_array([_bring_company, _bring_crab, _lay_out_things])
+
+
+## There it is, in place of the rough one that is seen from afar.
+func _bring_river() -> void:
+	if not is_instance_valid(_high_up) or _high_up.visible:
+		return
+	while not _to_make.is_empty():
+		_to_make.pop_front().call()
+	_high_up.visible = true
 	game.island.stream.visible = false
-	_spare = KayakBoat.new(game.look, _root, 1)
-	_spare.put(WAITS_AT - 2.9, LANES[1])  # Behind, out of the way of the first one.
-	_spare.empty()
-	_bring_company()
-	_lay_out_things()
+	if is_instance_valid(_hidden):
+		_hidden.visible = false
+	boat.which = _which
+	boat.node.visible = true
+	boat.put(WAITS_AT, LANES[_which])
+	boat.empty()
+
+
+func _has_river() -> bool:
+	return is_instance_valid(_high_up) and _high_up.visible
 
 
 ## At any moment: back on their feet at the post, or where a kayak is pulled up.
@@ -290,6 +346,7 @@ func ended() -> void:
 func _free_all() -> void:
 	for id: String in _friends:
 		_friends[id].basket = null
+		_friends[id].line = null
 		_friends[id].boat = null
 	_things.clear()
 	_perched.clear()
@@ -297,6 +354,11 @@ func _free_all() -> void:
 	_crab = null
 	_heap = null
 	_heavy = null
+	_high_up = null
+	_to_make.clear()
+	_hides = false
+	_line = null
+	game.walker.strides = false
 	boat = null
 	_spare = null
 	if is_instance_valid(_root):
@@ -312,15 +374,22 @@ func _blink() -> void:
 
 func back() -> void:
 	sound("creak", 0.4)
-	if stage in [UP, LANDING]:  # Down again the way they came.
-		_sit_in_basket()
-	else:
-		leave()
+	match stage:
+		UP:  # The other way, from wherever they are.
+			_goes = -_goes
+			_t = 0.0
+			_tell()
+		LANDING:  # Down again the way they came.
+			_go_down()
+		_:
+			leave()
 
 
 func way_out() -> String:
 	match stage:
-		UP, LANDING:
+		UP:
+			return words_of("down" if _goes > 0.0 else "up_back")
+		LANDING:
 			return words_of("down")
 		RUN, FALL:
 			return words_of("stop")
@@ -339,7 +408,11 @@ func next_step() -> Dictionary:
 		BASKET:
 			return {"say": words_of("up_all" if _with(BASKET) else "up"), "do": _go_up.bind(true)}
 		UP:
-			return {"say": words_of("there"), "do": _be_there} if _t > 1.5 and int(kept().get("runs", 0)) > 0 and _far < RopeLine.long() * 0.8 else {}
+			if _t < 1.5:
+				return {}
+			if _goes < 0.0:
+				return {"say": words_of("bottom"), "do": _be_down} if _way > 3.0 else {}
+			return {"say": words_of("there"), "do": _be_there} if int(kept().get("runs", 0)) > 0 and _way < LIFTS * 0.8 else {}
 		LANDING:
 			if _t < 1.0:
 				return {}
@@ -374,32 +447,45 @@ func _go_up(tell_all := false) -> void:
 		return
 	stage = UP
 	_t = 0.0
-	_from = _far
+	_goes = 1.0
+	_rate = 0.0
 	_look = Vector2.ZERO
 	sound("creak", 0.7, 0.85)
 	game.buzz(0.3)
 	_tell({"all": true} if tell_all else {})
 
 
+## From the planks back into the basket, up off the ground and down to the pool.
+func _go_down() -> void:
+	if stage != LANDING:
+		return
+	stage = UP
+	_t = 0.0
+	_goes = -1.0
+	_rate = 0.0
+	_way = _whole(_which)
+	_tell()
+
+
+func _be_down() -> void:
+	if stage == UP:
+		_sit_in_basket()
+
+
 func _be_there() -> void:
 	if stage == UP:
-		_arrive_up()
 		_blink()
+		_look = Vector2.ZERO
+		_arrive_up()
 
 
 func _arrive_up() -> void:
 	_bring_river()
 	stage = LANDING
 	_t = 0.0
-	_look = Vector2.ZERO
-	boat.which = _which
-	boat.node.visible = true
-	boat.put(WAITS_AT, LANES[_which])
-	boat.empty()
-	_basket.visible = false
+	_way = _whole(_which)
 	_other.visible = false
-	_blink()
-	sound("bump" if game.sound.has("bump") else "wood", 0.5)
+	game.walker.strides = false
 	if not kept().has("up"):
 		kept().up = true
 		game.sim.dirty = true
@@ -413,8 +499,11 @@ func _push_off(tell_all := false) -> void:
 	if Shore.pool_down > 0.3:
 		say(words_of("low"), 5.0)
 		return
+	_hide_over_hill(false)
 	stage = RUN
 	_t = 0.0
+	_basket.visible = false
+	_line.visible = false
 	_pull = INF
 	_down = false
 	_look = Vector2.ZERO
@@ -431,7 +520,6 @@ func _push_off(tell_all := false) -> void:
 func _again() -> void:
 	if stage == POOL:
 		_sit_in_basket()
-		boat.node.visible = false
 		_go_up()
 
 
@@ -450,12 +538,14 @@ func step(dt: float) -> void:
 		leave()
 		return
 	_t += dt
+	if not _to_make.is_empty() and not game.view.is_leaving():
+		_to_make.pop_front().call()
 	match stage:
 		BASKET:
-			_far = move_toward(_far, FIRST + NEXT * _which, dt)
-			_ride(_far, 0.0)
+			_basket.transform = _hung(_far_at(0.0, _which))
+			_sit_in(game.person, _basket)
 		UP:
-			_climb()
+			_climb(dt)
 		LANDING:
 			_rest_there()
 		RUN:
@@ -471,51 +561,146 @@ func step(dt: float) -> void:
 	_tell_on(dt)
 
 
-## Somebody sitting in a basket on the rope, looking out to sea.
-func _ride(far: float, lowered: float) -> void:
-	_basket.transform = _hung(far).translated(Vector3(0, -lowered, 0))
-	_sit_in(game.person, _basket)
+## How many seconds the whole way takes whoever has basket `i`.
+func _whole(i: int) -> float:
+	return LIFTS + WAITS * i + LOWERS + STEPS
+
+
+## How far up the rope basket `i` is then. They go up one behind another, and each waits until the one before has got out.
+func _far_at(way: float, i: int) -> float:
+	var k := clampf(way / LIFTS, 0.0, 1.0)
+	var far := lerpf(FIRST + NEXT * i, RopeLine.long() - NEXT * i, lerpf(k, smoothstep(0.0, 1.0, k), 0.6))
+	return far + NEXT * i * smoothstep(0.0, 1.0, clampf((way - LIFTS - WAITS * i + 1.5) / 1.5, 0.0, 1.0))
+
+
+## How much of the way down from the last wheel it has gone,
+func _low_at(way: float, i: int) -> float:
+	return smoothstep(0.0, 1.0, clampf((way - LIFTS - WAITS * i) / LOWERS, 0.0, 1.0))
+
+
+## and how much of the way from there to the planks.
+func _off_at(way: float, i: int) -> float:
+	return clampf((way - LIFTS - WAITS * i - LOWERS) / STEPS, 0.0, 1.0)
 
 
 func _sit_in(person: PersonModel, basket: Node3D) -> void:
-	var on_floor := basket.global_transform * Vector3(0, -Rope.HANGS - 0.30, 0)
+	var on_floor := basket.global_transform * Vector3(0, -CUSHION, 0)
 	person.global_transform = Transform3D((_root.global_basis * basket.basis * Basis(Vector3.UP, -PI * 0.5)).orthonormalized().scaled(Vector3.ONE * person.scale.x), on_floor)
 	person.action = "floor"
 
 
-func _climb() -> void:
-	var top := RopeLine.long()
-	var k := clampf(_t / LIFTS, 0.0, 1.0)
+## Somebody at that moment of the way up, or of the way down when `goes` is below 0: in the basket, getting out, and on foot.
+func _travel(person: PersonModel, walker: Walker, basket: Node3D, line: Node3D, way: float, i: int, goes: float, dt: float) -> void:
+	_lay_basket(basket, line, way, i)
+	var off := _off_at(way, i)
+	walker.strides = off > OUT and off < SITS
+	if off <= 0.0:
+		_sit_in(person, basket)
+		return
+	var seat := _seat_up(i)
+	var inside := basket.position - Vector3(0, CUSHION, 0)
+	var out := inside + Vector3(0.1, 0, 1.15)
+	out.y = _floor_up(out)
+	var at := seat.origin
+	var faces := seat.basis.get_euler().y
+	person.action = ""
+	if off < OUT:
+		var k := off / OUT
+		at = inside.lerp(out, smoothstep(0.0, 1.0, k)) + Vector3(0, 0.30 * smoothstep(0.0, 0.35, k) * (1.0 - smoothstep(0.65, 1.0, k)), 0)  # Over the rim, and under the bow.
+		faces = 0.0
+		person.action = "floor" if k < 0.6 else ""
+	elif off < SITS:
+		at = out.lerp(seat.origin, (off - OUT) / (SITS - OUT))
+		at.y = _floor_up(at)
+		var on := (seat.origin - out) * goes
+		faces = atan2(on.x, on.z)
+	else:
+		at.y = lerpf(_floor_up(at), at.y, smoothstep(SITS, 1.0, off))
+		person.action = "floor"
+	var was := (_root.global_basis.inverse() * person.global_basis).orthonormalized().get_euler().y
+	person.global_transform = _root.global_transform * Transform3D(Basis(Vector3.UP, lerp_angle(was, faces, 1.0 - exp(-dt * 9.0))).scaled(Vector3.ONE * person.scale.x), at)
+
+
+## What stands along the river behind the hill isn't drawn for somebody on the planks, who has both shores below them as it is.
+func _hide_over_hill(hide: bool) -> void:
+	if hide == _hides:
+		return
+	_hides = hide
+	for piece in _sides.get_children():
+		piece.visible = not hide or piece.get_meta("reach").x < OVER_HILL
+	for a in _perched:
+		a.visible = not hide or a.position.y > River.at(OVER_HILL).y
+	for i in _things.size():
+		_things[i].visible = not _is_got(i) and (not hide or FLOATS[i][0] < OVER_HILL)
+
+
+## The ground up there, or the planks that lie on it.
+func _floor_up(p: Vector3) -> float:
+	var d := p - River.landing
+	var along := d.dot(RiverSide._to_water())
+	return lerpf(River.landing.y + 0.005, River.landing.y + 0.10, smoothstep(-0.5, -0.2, along))
+
+
+## A basket at that moment of the way, and the rope that lets it down, if it has one of its own.
+func _lay_basket(basket: Node3D, line: Node3D, way: float, i: int) -> void:
+	var low := _low_at(way, i)
+	var hung := _hung(_far_at(way, i), 0.0, false, 1.0 - low)
+	var from := hung.origin
+	var ground := River.landing.y + 0.04 + Rope.HANGS + 0.38
+	hung.origin.y = lerpf(from.y, ground, low)
+	basket.transform = hung
+	if line:
+		line.visible = low > 0.0
+		line.position = from + Vector3(0, 0.11, 0)
+		line.scale = Vector3(1, maxf(from.y - hung.origin.y, 0.01), 1)
+
+
+## Whether somebody behind basket `i` still has to come down to where it stands.
+func _one_behind(i: int) -> bool:
+	return on and stage == UP and _which > i or _friends.values().any(func(f: Dictionary) -> bool: return f.g == UP and f.i > i)
+
+
+func _climb(dt: float) -> void:
+	_rate = move_toward(_rate, _goes, dt * 1.6)
+	_way = clampf(_way + dt * _rate, 0.0, _whole(_which))
 	var was := _far
-	_far = lerpf(_from, top, lerpf(k, smoothstep(0.0, 1.0, k), 0.6))
-	if _far > top * 0.35:
+	_far = _far_at(_way, _which)
+	if _way > LIFTS * SEEN:
 		_bring_river()
-	var low := smoothstep(0.0, 1.0, clampf((_t - LIFTS) / LOWERS, 0.0, 1.0))
-	_ride(_far, low * RopeLine.LETS_DOWN)
-	_other.visible = true
-	_other.transform = _hung(top - (_far - _from), 0.0, true)
+	_hide_over_hill(_off_at(_way, _which) > 0.0)
+	_travel(game.person, game.walker, _basket, _line, _way, _which, _goes, dt)
+	_basket.visible = _off_at(_way, _which) < OUT or not _one_behind(_which)
+	_line.visible = _line.visible and _basket.visible
+	_other.visible = _way < LIFTS * 0.85  # Then it is far below.
+	_other.transform = _hung(RopeLine.long() - (_far - _far_at(0.0, _which)), 0.0, true)
 	if _heavy:
 		_heavy.near = _other.global_transform.affine_inverse() * _basket.global_position
-	if int(was / 5.0) != int(_far / 5.0):
+	if int(was / 5.0) != int(_far / 5.0) or _low_at(_way, _which) > 0.0 and _low_at(_way, _which) < 1.0 and int(_way * 1.5) != int((_way - dt) * 1.5):
 		sound("creak", 0.16, 0.9 + 0.05 * sin(_far))
-	if _t >= LIFTS + LOWERS:
+	if _goes > 0.0 and _way >= _whole(_which):
 		_arrive_up()
+	elif _goes < 0.0 and _way <= 0.0:
+		_sit_in_basket()
 
 
-## On the edge of the planks, with their feet over the water.
-func _seat_up() -> Transform3D:
+## On the planks, looking out over the water.
+func _seat_up(i: int) -> Transform3D:
 	var c := River.landing
 	var to_water := RiverSide._to_water()
 	var along := Vector3(-to_water.z, 0, to_water.x)
 	var spots := [0.75, -0.55, 1.35, -1.15]
-	return Transform3D(Basis(Vector3.UP, 0.25), c + along * float(spots[_which]) * 0.85 + to_water * 1.2 + Vector3(0, 0.09, 0))
+	return Transform3D(Basis(Vector3.UP, 0.25), c + along * float(spots[i]) * 0.85 + to_water * 1.2 + Vector3(0, 0.09 - SITS_AT, 0))
 
 
 func _rest_there() -> void:
+	_hide_over_hill(true)
 	var person: PersonModel = game.person
-	var seat := _seat_up()
+	var seat := _seat_up(_which)
 	person.global_transform = _root.global_transform * Transform3D(seat.basis.scaled(Vector3.ONE * person.scale.x), seat.origin)
 	person.action = "floor"
+	_lay_basket(_basket, _line, _way, _which)
+	_basket.visible = not _one_behind(_which)
+	_line.visible = _basket.visible
 	boat.node.position.y = River.at(boat.s).y + 0.02 + 0.015 * sin(_clock * 1.3)
 
 
@@ -612,8 +797,8 @@ func touched(event: InputEvent) -> void:
 			_pull = clampf((event.position.x - _pressed.x) / 70.0, -1.0, 1.0)
 			_pressed.x = clampf(_pressed.x, event.position.x - 95.0, event.position.x + 95.0)
 		elif _slid > game.TAP_SLIP:
-			_look.x = clampf(_look.x - event.relative.x * 0.005, -1.9, 1.9)
-			_look.y = clampf(_look.y + event.relative.y * 0.003, -0.25, 0.5)
+			_look.x = wrapf(_look.x - event.relative.x * 0.0085, -PI, PI)
+			_look.y = clampf(_look.y + event.relative.y * 0.006, -0.9, 1.2)
 	elif event is InputEventScreenTouch:
 		_down = false
 		_pull = INF
@@ -632,21 +817,16 @@ func aims(dt: float) -> bool:
 	var quick := 5.0
 	match stage:
 		BASKET:
-			var b := _basket.position
-			eye = b + _round(Vector3(3.6, 1.1, 4.6))
-			to = b + Vector3(-0.2, -0.3, 0)
+			to = _middle() + Vector3(0.1, 0.15, 0)
+			eye = to + _round(Vector3(3.3, 1.2, 4.4))
 			wide = 52.0
-		UP:
-			var b := _basket.position
-			eye = b + _round(Vector3(-2.1, 1.5, -5.0))
-			to = b + Vector3(-0.35, -1.0, 0.0)
+		UP, LANDING:  # From behind, out over the sea, and on the planks out over the river and the kayaks.
+			var off := _off_at(_way, _which)
+			var up := smoothstep(0.0, 1.0, off)
+			to = _middle() + Vector3(-0.3, -0.5, 0).lerp(Vector3(0.35, -0.1, 0.25), up)
+			eye = to + _round(Vector3(1.2, 3.0, -5.0).lerp(RiverSide._to_water() * -4.6 + Vector3(0, 1.9, 0), up))
 			wide = 62.0
-			quick = 14.0
-		LANDING:
-			var c := River.landing
-			eye = c + Vector3(1.7, 2.6, -4.3)
-			to = eye + _round(Vector3(-0.45, -1.9, 8.0))
-			wide = 64.0
+			quick = 14.0 if off <= 0.0 else 6.0
 		RUN:
 			quick = 2.6 if calm else 6.0
 			wide = 66.0
@@ -654,8 +834,8 @@ func aims(dt: float) -> bool:
 				_watching = true
 				_blink()
 			if _watching:
-				eye = _pool_eye()
 				to = boat.node.position.lerp(River.LANDS, 0.45)
+				eye = to + _round(_pool_eye() - to)
 			else:
 				var behind := 6.4 if calm else 5.0
 				var over := 3.6 if calm else 2.35
@@ -668,8 +848,9 @@ func aims(dt: float) -> bool:
 				to = (boat.node.position + Vector3(0, 0.6, 0)).lerp(_along(boat.s + 5.0, boat.u * 0.6) + Vector3(0, 0.7, 0), 0.42)
 		FALL, POOL:
 			quick = 3.0
-			eye = _pool_eye()
 			to = boat.node.position.lerp(River.LANDS, 0.45 if stage == FALL else 0.3 * (1.0 - clampf(_t / DRIFTS, 0.0, 1.0))) + Vector3(0, 0.6, 0)
+			eye = to + _round(_pool_eye() - to)
+	eye = _over_ground(eye)
 	if _cut and not game.view.is_leaving():
 		_eye = eye
 		_aim = to
@@ -690,9 +871,24 @@ func _pool_eye() -> Vector3:
 	return Vector3(2.6, 1.9, -11.4)  # Under the bough, which would lie across whoever comes over the edge.
 
 
-## Turned by whoever looks round.
+## Where they are, from their feet to their hat.
+func _middle() -> Vector3:
+	return _root.to_local(game.person.global_position) + Vector3(0, 0.95, 0)
+
+
+## From whatever is looked at to the eye, turned by whoever looks round. It goes all the way round them, and from just
+## under them to nearly straight above.
 func _round(v: Vector3) -> Vector3:
-	return Basis(Vector3.UP, _look.x) * v + Vector3(0, _look.y * v.length(), 0)
+	var level := Vector2(v.x, v.z).length()
+	var far := v.length()
+	var pitch := clampf(atan2(v.y, level) + _look.y, minf(-0.15, atan2(v.y, level)), 1.3)
+	var flat := Basis(Vector3.UP, _look.x) * Vector3(v.x, 0, v.z).normalized()
+	return flat * far * cos(pitch) + Vector3(0, far * sin(pitch), 0)
+
+
+## Never in the ground.
+func _over_ground(eye: Vector3) -> Vector3:
+	return Vector3(eye.x, maxf(eye.y, RiverSide._ground(eye) + 0.45), eye.z)
 
 
 ## The river, going straight on before its beginning and past its end.
@@ -708,7 +904,7 @@ func _bring_company() -> void:
 	var sim: Sim = game.here_sim()
 	if Wildlife.has_met(sim, "platypus"):
 		_guide = Animal.make(game.look, "platypus", 0)
-		_root.add_child(_guide)
+		_high_up.add_child(_guide)
 		_guide.scale = Vector3.ONE * 1.5  # So that it can be seen from behind the kayak.
 		_guide.play("swim")
 		_guide_at = WAITS_AT + 4.4
@@ -716,25 +912,27 @@ func _bring_company() -> void:
 		if not Animal.exists(at[0]) or not Wildlife.has_met(sim, at[0]):
 			continue
 		var a := Animal.make(game.look, at[0], 0)
-		_root.add_child(a)
+		_high_up.add_child(a)
 		var stone: Array = River.STONES[at[1]]
 		var way := -River.ahead(stone[0])
 		a.position = River.at(stone[0]) + River.across(stone[0]) * float(stone[1]) + Vector3(0, stone[3] * 0.85 - 0.14, 0)
 		a.rotation.y = atan2(way.x, way.z) + 0.5
 		a.play("rest")
 		_perched.append(a)
+
+
+func _bring_crab() -> void:
 	var c: Dictionary = game.sim.crabs.companion()
 	if c.is_empty():
 		return
 	_crab = SmallCrabFigure.new()
-	_root.add_child(_crab)
+	_high_up.add_child(_crab)
 	_crab.dress(game.look, c.kind, c.age, str(c.get("shell", "smooth")), int(c.get("glaze", 0)), game.crabs._flower(), c.get("keeps", []), {}, game.crabs.worn_by(c))
 	_crab.calm = true
 	if game.crabs.ashore:
 		for p in game.crabs.ashore.pals:
 			if int(p.c.uid) == int(c.uid):
 				_hidden = p.node
-				_hidden.visible = false
 
 
 func _show_crab_below() -> void:
@@ -744,13 +942,15 @@ func _show_crab_below() -> void:
 
 
 func _company(dt: float) -> void:
+	if _heavy and _other.visible:
+		_heavy.step(dt)
+	if not _has_river():
+		return
 	if _spare:
 		_spare.node.visible = _which != 1 and not _friends.values().any(func(f: Dictionary) -> bool: return f.g >= LANDING and f.i == 1)
 	for a in _perched:
 		a.near = a.global_transform.affine_inverse() * game.person.global_position
 		a.step(dt)
-	if _heavy and _other.visible:
-		_heavy.step(dt)
 	if _crab and boat.node.visible:
 		var on: Vector3 = boat.node.transform * Boats.BOW
 		_crab.pose = "sit" if stage != FALL else "wave"
@@ -786,13 +986,13 @@ func _lay_out_things() -> void:
 		kept().merge({"tide": tide, "got": []}, true)
 	for i in FLOATS.size():
 		var node := Node3D.new()
-		_root.add_child(node)
-		node.visible = not i in kept().got.map(func(n: Variant) -> int: return int(n))
+		_high_up.add_child(node)
+		node.visible = not _is_got(i)
 		node.position = River.top(FLOATS[i][0], FLOATS[i][1])
 		game.look.put_mesh(PatchModels.gift(FLOATS[i][2]), node, Vector3(0, -0.05, 0), false)
 		_things.append(node)
 	_heap = Node3D.new()
-	_root.add_child(_heap)
+	_high_up.add_child(_heap)
 	_heap.position = _heap_at()
 	_heap.visible = _has_heap()
 	game.look.put_mesh(PatchModels.gift("clay"), _heap, Vector3.ZERO, false)
@@ -803,13 +1003,17 @@ func _lay_out_things() -> void:
 	game.look.put(m, _heap, Vector3.ZERO, false)
 
 
+func _is_got(i: int) -> bool:
+	return i in kept().get("got", []).map(func(n: Variant) -> int: return int(n))
+
+
 func _heap_at() -> Vector3:
 	var c := River.landing
 	return c + RiverSide._to_water() * 0.4 + Vector3(-1.9, 0.02, 0.3)
 
 
 func _has_heap() -> bool:
-	return not _away() and not HEAP_ID in kept().get("got", []).map(func(n: Variant) -> int: return int(n))
+	return not _away() and not _is_got(HEAP_ID)
 
 
 func _gain(what: Dictionary, id_: int) -> void:
@@ -867,7 +1071,7 @@ func may_join() -> bool:
 
 
 func joined(who: String) -> void:
-	_friends[who] = {"g": AWAY, "i": 0, "r": 0, "basket": null, "boat": null, "far": FIRST, "to": FIRST, "t": 0.0}
+	_friends[who] = {"g": AWAY, "i": 0, "r": 0, "basket": null, "line": null, "boat": null, "way": 0.0, "to": -1.0, "down": false, "t": 0.0}
 	if on:
 		_tell()
 
@@ -878,11 +1082,13 @@ func left_by(who: String) -> void:
 	var f: Dictionary = _friends[who]
 	if is_instance_valid(f.basket):
 		f.basket.queue_free()
+		f.line.queue_free()
 	if f.boat:
 		f.boat.free_it()
 	_friends.erase(who)
 	if game.together.company.people.has(who):
 		var person: PersonModel = game.together.company.people[who].person
+		game.together.company.people[who].walker.strides = false
 		person.grip = [] as Array[Vector3]
 		person.basis = Basis(Vector3.UP, person.rotation.y).scaled(Vector3.ONE * 0.95)
 
@@ -890,7 +1096,7 @@ func left_by(who: String) -> void:
 func _tell(more := {}) -> void:
 	if game.together.others().is_empty():
 		return
-	share({"g": stage, "i": _which, "r": _lot}.merged(more))
+	share({"g": stage, "i": _which, "r": _lot, "b": _goes < 0.0}.merged(more))
 
 
 func _tell_on(dt: float) -> void:
@@ -903,7 +1109,7 @@ func _tell_on(dt: float) -> void:
 		return
 	_tell_in = TELLS
 	if stage == UP:
-		share({"g": stage, "i": _which, "s": snappedf(_far, 0.01)}, false)
+		share({"g": stage, "i": _which, "s": snappedf(_far, 0.01), "o": snappedf(_way, 0.01), "b": _goes < 0.0}, false)
 	else:
 		share({"g": stage, "i": _which, "s": snappedf(boat.s, 0.01), "u": snappedf(boat.u, 0.01), "v": snappedf(boat.speed, 0.01), "l": snappedf(boat.lean, 0.01), "p": snappedf(boat.push, 0.01)}, false)
 
@@ -919,7 +1125,9 @@ func heard(who: String, with: Dictionary) -> void:
 	f.i = clampi(Friends.whole(with.get("i")), 0, LANES.size() - 1)
 	if unsure:
 		if g == UP:
-			f.to = clampf(Friends.number(with.s), FIRST, RopeLine.long())
+			if with.has("o"):  # Builds before it only say how far up the rope they are, and go on by the clock.
+				f.to = clampf(Friends.number(with.o), 0.0, _whole(f.i))
+			f.down = with.get("b") is bool and with.b
 		elif g == RUN and f.boat:
 			f.boat.told(Friends.number(with.s), Friends.number(with.get("u")), Friends.number(with.get("v")), Friends.number(with.get("l")), Friends.number(with.get("p")))
 		return
@@ -929,8 +1137,12 @@ func heard(who: String, with: Dictionary) -> void:
 		f.g = g
 		f.t = 0.0
 		if g == BASKET:
-			f.far = FIRST + NEXT * f.i
-			f.to = f.far
+			f.way = 0.0
+			f.to = -1.0
+		elif g == UP:
+			f.way = _whole(f.i) if was == LANDING else 0.0
+			f.to = -1.0
+			f.down = was == LANDING
 		elif g == FALL and f.boat:
 			f.boat.fall()
 		elif g == RUN and f.boat and was == LANDING:
@@ -960,6 +1172,7 @@ func beside(who: String, guest: Company.Guest, dt: float) -> void:
 	_open()
 	if not is_instance_valid(f.basket):
 		f.basket = _new_basket()
+		f.line = _new_line()
 	if f.boat == null or f.boat.which != f.i:
 		if f.boat:
 			f.boat.free_it()
@@ -968,19 +1181,21 @@ func beside(who: String, guest: Company.Guest, dt: float) -> void:
 	f.t += dt
 	f.boat.calm = game.view.still
 	f.basket.visible = f.g in [BASKET, UP]
+	f.line.visible = false
+	guest.walker.strides = false
 	f.boat.node.visible = f.g in [LANDING, RUN, FALL, POOL]
 	var person: PersonModel = guest.person
 	match f.g:
 		BASKET, UP:
-			f.far = lerpf(f.far, f.to, 1.0 - exp(-dt * 6.0))
-			var low := smoothstep(0.0, 1.0, clampf((f.t - LIFTS) / LOWERS, 0.0, 1.0)) if f.g == UP else 0.0
-			f.basket.transform = _hung(f.far).translated(Vector3(0, -low * RopeLine.LETS_DOWN, 0))
-			_sit_in(person, f.basket)
+			if f.g == UP and f.to < 0.0:
+				f.way = clampf(f.way + (-dt if f.down else dt), 0.0, LIFTS + WAITS * f.i + LOWERS)
+			elif f.g == UP:
+				f.way = lerpf(f.way, f.to, 1.0 - exp(-dt * 6.0))
+			_travel(person, guest.walker, f.basket, f.line, f.way, f.i, -1.0 if f.down else 1.0, dt)
+			f.basket.visible = _off_at(f.way, f.i) < OUT or not _one_behind(f.i)
+			f.line.visible = f.line.visible and f.basket.visible
 		LANDING:
-			var mine := _which
-			_which = f.i
-			var seat := _seat_up()
-			_which = mine
+			var seat := _seat_up(f.i)
 			person.global_transform = _root.global_transform * Transform3D(seat.basis.scaled(Vector3.ONE * person.scale.x), seat.origin)
 			person.action = "floor"
 			f.boat.empty()

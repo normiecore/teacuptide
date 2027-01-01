@@ -197,18 +197,23 @@ func _ready() -> void:
 	sound.heard.connect(_caption_call)
 	add_child(inside)
 	_connect_page()
+	gauge.opening("engine and scripts")
 	await cover.begin(self)
 	await _build()
 	cover.end()
 	_start()
+	gauge.opening("the home")
+	gauge.opened()
 	newer.begin()
 
 
 func _build() -> void:
 	look.light_scene(12.0, view, 30.0, 0.0)
 	hud.thumbs = await Thumbs.make(look, content, self)
+	gauge.opening("small pictures")
 	await Thumbs.prepare(look, self)
 	await Glyphs.paint(self, hud.thumbs)
+	gauge.opening("getting ready to paint")
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
 	await island.build(look)
@@ -236,8 +241,10 @@ func _build() -> void:
 		_drops[-1].visible = false
 	travel.build()
 	await Cover.breath()
+	gauge.opening("the island and the crab")
 	hands.build()
 	await ashore.build()
+	gauge.opening("beaches")
 	nipper.build()
 	hints.build()
 	cooking.build()
@@ -1023,6 +1030,8 @@ func _aim_view(dt: float) -> void:
 		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
+		if Content.PATCHES.has(here_sim().terrace_of(walker.tile)):  # That can wind round the whole shell.
+			middle = person.global_position
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	inside.settle(dt)

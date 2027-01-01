@@ -43,9 +43,8 @@ func _initialize() -> void:
 	# There is an end to it, and it says so by refusing, never by dropping one.
 	var put := 0
 	for id: String in Shell.high_at(4, 3):
-		for y in Content.rect_of(id).size.y:
-			for x in Content.rect_of(id).size.x:
-				put += int(Raising.plant(sim, 4, Content.rect_of(id).position + Vector2i(x, y), "seed", "pigface", now))
+		for tile: Vector2i in Content.tiles_in(id):
+			put += int(Raising.plant(sim, 4, tile, "seed", "pigface", now))
 	check(put == Raising.MOST and Raising.is_full(sim, 4) and sim.state.bag.seeds.pigface == 88 - put, "%d on one shell" % put)
 	quit(1 if failures else 0)
 

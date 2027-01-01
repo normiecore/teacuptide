@@ -104,3 +104,28 @@ func case_a_new_name_is_heard() -> void:
 	var chosen: String = answers().filter(func(b: String) -> bool: return b in main.words.crab_names)[0]
 	await choose(chosen)
 	check(sim.state.crab.name == chosen and chosen in main.hud.toast_text(), "the new name is said: " + main.hud.toast_text())
+
+
+## Every choice, once each way: closed and opened again, all of them are as they were left.
+func case_all_of_it_is_kept() -> void:
+	await open_home(Homes.early())
+	for n in 2:
+		for what: String in ["sound", "touch", "labels", "ideas", "text", "still", "zoom", "hand", "quests_low", "tucked", "rate"]:
+			main.choices._on_settings(what)
+			await wait(0.1)
+		for part: String in Sound.PARTS:
+			main.choices._on_volume(part, 0.3 + 0.4 * n)
+		for kind: String in Bells.KINDS:
+			main.together.neighbours.bells._choose(kind, n == 0 or kind == "gift")
+		main.hud.close()
+		var left: Dictionary = JSON.parse_string(JSON.stringify(sim.state.options))
+		var now := _as_it_is()
+		check(left.size() > 13, "all of them are written down: %s" % left.size())
+		await close_and_open()
+		check(JSON.parse_string(JSON.stringify(sim.state.options)) == left, "the home has them all: %s and not %s" % [sim.state.options, left])
+		check(_as_it_is() == now, "and so has the game: %s and not %s" % [_as_it_is(), now])
+
+
+func _as_it_is() -> Array:
+	return [main.sound.on, main.sound.music_on, main.sound.loudness.duplicate(), main.feel.on, main.hud.labels_on, main.ideas_on, main.text_size(), main.less_motion(),
+		main.talks_by_zoom(), main.hud.left_hand, main.hud.note.low, main.hud.note.tucked, main.look.is_halved(), Bells.KINDS.map(main.together.neighbours.bells.is_on)]

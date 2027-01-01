@@ -156,7 +156,7 @@ static func _build_on(sim: Sim, when: float) -> void:
 			sim.place_stored("lantern", tile, 0, when)
 			break
 	s.bag.materials = had
-	s.home.items = Mend._ground_first(s.home.items, sim.content, func(_i: Dictionary) -> bool: return true)  # As a home that is opened puts them.
+	s.home.items = Mend._ground_first(s.home.items, sim.content, func(_i: Dictionary) -> bool: return true, s.home.terraces)  # As a home that is opened puts them.
 
 
 ## The same home without any of that, for what is about a garden with no room left.

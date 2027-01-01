@@ -1,7 +1,7 @@
 class_name Slope
 extends RefCounted
-## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. A trial: no home
-## has any unless a test gives it some, and nothing in the game offers it.
+## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. The shells in
+## data/shells.json have it (ROLL). On the first two it is a trial: no home has any unless a test gives it some.
 ##
 ## What needs level ground gets it: under a house, a pond and everything that stands, the ground is dug in to the middle height
 ## of the squares it covers, and runs out into the slope round it within half a square. So nothing about that is saved, and
@@ -54,6 +54,8 @@ static func is_whole(state: Dictionary, level: String) -> bool:
 
 ## The shape all gardens of a shell share, in metres over how high each lies. It is 0 at the front, where the ladder is.
 static func roll(n: int, p: Vector2) -> float:
+	if not Shell.NEWER[n].has("roll"):  # All of it is level.
+		return 0.0
 	var it: Dictionary = Shell.NEWER[n].roll
 	var d := maxf(absf(p.x - _bend(it.middle, p.y)) - it.level, 0.0)
 	return _bend(it.along, p.y) - it.down * (sqrt(d * d + 1.0) - 1.0) + (_bend(it.across, p.x) if it.has("across") else 0.0)
@@ -178,7 +180,7 @@ static func is_ground(sim: Sim, square: Dictionary) -> bool:
 
 static func _level(sim: Sim, tile: Vector2i) -> String:
 	var level := sim.terrace_of(tile)
-	return level if level != "" else Content.land_level(tile)
+	return level if level != "" else Land.level_at(sim, tile)
 
 
 ## What the drawing of one terrace depends on.

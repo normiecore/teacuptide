@@ -6,6 +6,7 @@ extends Node
 
 const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
 const AT_A_FRIENDS := ["fishing", "lookout", "stones", "sand", "stars", "cup", "hearth", "kayak"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
+const INDOORS := ["mending"]
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
 const ALSO := 46.0  ## And of the quieter one over it, for something else that can be done.
@@ -112,6 +113,13 @@ func is_on() -> bool:
 func step(dt: float) -> void:
 	for each in all:
 		each.step(dt)
+	_step_view(dt)
+
+
+## The same in a room, for the ones done at a workbench, which can stand in there.
+func step_indoors(dt: float) -> void:
+	for id: String in INDOORS:
+		named(id).step(dt)
 	_step_view(dt)
 
 
@@ -300,7 +308,7 @@ func aim(dt: float) -> void:
 		if _to_clear:
 			game.view.blink(CloseUp.HOLD, CloseUp.MELT)
 		game.view.frame(from)
-	game.view.follow(dt, game.shore.rotation.y if game.shore else game.crab.yaw(), at)
+	game.view.follow(dt, game.shore.rotation.y if game.shore else game.rooms.room.rotation.y if game.rooms.on() else game.crab.yaw(), at)
 	if _to_clear and not game.view.is_leaving():
 		_to_clear = false
 		_way.bring_back()
@@ -395,14 +403,14 @@ func _has_also(at: Vector2) -> bool:
 
 
 func use(thing: Dictionary) -> bool:
-	if game.rooms.on():  # The tray, the basket and the bucket want the garden round them.
+	if game.rooms.on():  # The basket and the bucket want the garden round them.
 		if thing.get("id") == Fleece.BASKET:  # Sewing can be done anywhere, and says that knitting can't.
 			game.dressing.touch_basket(thing)
 			return true
-		if thing.get("id") in ["mending_tray", "ferry_bucket"]:
-			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name() if thing.id == "ferry_bucket" else game.words.quiet.indoors)
+		if thing.get("id") == "ferry_bucket":
+			game.hud.say(game.words.quiet.bucket_indoors % game.crab_name())
 			return true
-		return false
+		return thing.get("id") == "mending_tray" and named("mending").use(thing)  # It leads to a workbench, wherever that is.
 	return all.any(func(p: Pastime) -> bool: return p.use(thing))
 
 

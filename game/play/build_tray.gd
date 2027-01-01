@@ -316,7 +316,7 @@ func _mark_out() -> void:
 	var free := []
 	if what in Groundwork.SURFACES:
 		for level: String in game.sim.state.home.terraces:
-			free.append_array(Content.land_tiles(level).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
+			free.append_array(Content.land_tiles(level, game.sim.state.home.terraces).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
 	elif is_high() and tab == 1 and not is_removing():
 		for t: Vector2i in House.map(game.sim):
 			if not House.is_up(t) and not House.map(game.sim).has(House.up(t)):
@@ -633,11 +633,11 @@ func _tile_at(at: Vector2, lifted: bool) -> Variant:
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
 		if level.begins_with("above_"):
 			tile = House.up(tile)
-			if House.level_up(tile) == level and House.at(game.sim, House.down(tile)).has("wall") and far > 0.0 and far < best:
+			if House.level_up(tile, game.sim.state.home.terraces) == level and House.at(game.sim, House.down(tile)).has("wall") and far > 0.0 and far < best:
 				best = far
 				found = tile
 			continue
-		if far > 0.0 and far < best and (Content.rect_of(level).has_point(tile) or Content.land_level(tile) == level):
+		if far > 0.0 and far < best and (Content.has_tile(level, tile) or Land.level_at(game.sim, tile) == level):
 			best = far
 			found = tile
 	return found

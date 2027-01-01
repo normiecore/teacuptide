@@ -303,9 +303,7 @@ func say(what: String, fill := {}, seconds := 4.0) -> void:
 
 
 func _me() -> Dictionary:
-	var worn := {}
-	for slot: String in Wardrobe.worn(game.sim):
-		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	var worn: Dictionary = game.dressing.seen_on()
 	worn.merge(Carry.worn(game.sim))
 	var crab := {}
 	var out: Array = game.sim.crabs.out()

@@ -21,7 +21,11 @@ const HEARD := "mind:"  ## In front of a task's id, in the steps that have been 
 
 const FOUND := "found:"  ## The same for one that the player came upon alone, before anybody could tell them of it.
 
+const RESTS := "rest"  ## The idea of a step that nobody can do anything about: it comes by itself.
+
 const LUMP := "lump"  ## The id of the one about whatever the sea has brought (core/sea_finds.gd). There is one at a time.
+
+const GROWN_BY := 60.0 * 86400.0  ## Seconds after which all that is planted now is grown.
 
 const Norris := preload("res://world/neighbours/norris.gd")
 
@@ -69,6 +73,15 @@ static func next_step(task: Dictionary) -> Dictionary:
 		if not step.done and not step.get("optional", false):
 			return step
 	return {}
+
+
+## Whether there is nothing to do about it just now, though it isn't over: everything asked for today is done, or what is left
+## comes by itself. On the page it lies with what is finished until there is something to do again.
+static func rests(task: Dictionary) -> bool:
+	if task.done or task.steps.is_empty():
+		return false
+	var next := next_step(task)
+	return next.is_empty() or next.idea == RESTS or task.get("rests", false)
 
 
 ## Where the next step is done, and whose it is: {place, home, who}. `place` is "" for something at home, or if nobody knows
@@ -157,7 +170,7 @@ static func _animals(sim: Sim, words: Dictionary, out: Array) -> void:
 				want.have = want.need
 			steps.append(_step(text, want.have >= want.need, id, want.have, want.need).merged({"card": want.id}))
 		if steps.all(func(s: Dictionary) -> bool: return s.done):
-			steps.append(_step(words.mind.comes, at == "settled", "rest"))
+			steps.append(_step(words.mind.comes, at == "settled", RESTS))
 		var place: String = Guide.MET_AT[id]
 		_add(out, "animal_" + id, place if sim.been_to(place) else HOME, "animal", words.guide[id].goal, steps, {"note": "%s %s" % [words.guide[id].get("why", "") if sim.been_to(place) else words.mind.heard_of.get(id, ""), words.mind.animal],
 			"when": float(sim.state.creatures.get(id, {}).get("since_utc", 0.0)), "pin": "animal:" + id if at == "" and not sim.needs_met(id) else ""})
@@ -237,7 +250,7 @@ static func _young(sim: Sim, out: Array) -> void:
 	if not e.is_empty():
 		steps.append(_step((said[Kin.line(said, "egg", by)] as String).format({"name": Kin.called(by)}), int(e.days) > 0 or e.done))
 		steps.append(_step(said.warm, false, "young_warm", int(e.days) + int(e.done), Young.HATCHES))
-	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.young_need.format({"name": Kin.called(by)}) if e.is_empty() else said.warm_need, steps, {"note": said.family_note})
+	_add(out, "young_%d_%d" % [int(by.uid), Young.of(sim, by).size()], HOME, "animal", said.young_need.format({"name": Kin.called(by)}) if e.is_empty() else said.warm_need, steps, {"note": said.family_note, "rests": not e.is_empty() and free and e.done})  # It has had today's warm hand.
 
 
 # --- Animals with a name ----------------------------------------------------------------------------------------------
@@ -367,7 +380,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 			steps.append(_step(said.line, false, "sock_line"))
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
 		if sock != "held":
-			steps.append(_step(said.look, sock == "pair", Guide.leads_to(house, "sock_inside", "pair")))
+			steps.append(_step(said.look, sock == "pair", Guide.leads_to(house, "sock_inside", "pair") if Tales.socks_at_home(sim) > 1 or sock == "pair" else RESTS))
 	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"}), "who": "folk:nell"})
 
 
@@ -575,7 +588,9 @@ static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
 		steps.append(_step(said.steps[i], true))
 	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
 		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
-	_add(out, "dunes", place, "grow", said.title, steps, {"note": said.why, "when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
+	var later := Revive.wants(sim, place, float(sim.state.last_seen_utc) + GROWN_BY)
+	var growing := not later.is_empty() and later.all(func(w: Dictionary) -> bool: return w.have >= w.need)  # What is planted there is enough, and only has to come up.
+	_add(out, "dunes", place, "grow", said.title, steps, {"note": said.why, "rests": growing, "when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.

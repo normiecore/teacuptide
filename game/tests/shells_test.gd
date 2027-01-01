@@ -32,7 +32,7 @@ func drawn_where_it_is(n: int) -> void:
 		check(ResourceLoader.exists("res://look/better/%s.res" % Shell.body_at(n, size)), "%s: size %d is there" % [what.name, size])
 	check(what.paint.all(func(c: String) -> bool: return Shell.OWN.has(c) or Shell.PAINTS.has(c)), "%s: its colours are known" % what.name)
 	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/newer.py")
-	for id: String in what.high if text != "" else {}:  # The kiln isn't in the game itself.
+	for id: String in what.high if text != "" and not Shell.is_patched(n) else {}:  # The kiln isn't in the game itself.
 		var r: Rect2i = Content.TERRACE_RECTS[id]
 		check("\"%s\": (%d, %d, %d, %d)" % [id, r.position.x, r.position.y, r.size.x, r.size.y] in text, "%s: %s is where the kiln thinks" % [what.name, id])
 		if Content.LAND_RECTS.has(id):
@@ -58,7 +58,7 @@ func lies_gently(n: int) -> void:
 				var by := Slope.rise(it, t + way) - here
 				check(absf(by) <= Slope.GENTLY + 0.01, "%s: from %s to %s the shape goes by %.2f" % [name_, t, t + way, by])
 				check(absf(Shell.top(it.state, beside) - Shell.top(it.state, level)) <= HIGHEST, "%s: %s and %s are no cliff" % [name_, level, beside])
-	check(squares >= 300, "%s has %d squares" % [name_, squares])
+	check(squares >= (252 if Shell.is_patched(n) else 300), "%s has %d squares" % [name_, squares])
 	print("SHELLS %s: %d squares" % [name_, squares])
 
 
@@ -83,8 +83,8 @@ func lies_under_its_lawns(n: int, size: int) -> void:
 					continue
 				var high := Shell.top(it.state, level) + Slope.rise(it, t)
 				var p := Vector2(t) + Vector2.ONE * 0.5 + Vector2(way) * 0.3
-				var hit := body.intersect_ray(Vector3(p.x - 3.3, high + 0.5, p.y - 1.7), Vector3.DOWN)
-				if hit.is_empty() or hit.position.y < high - 1.6:
+				var hit := body.intersect_ray(Vector3(p.x - 3.3, high + 1.5, p.y - 1.7), Vector3.DOWN)
+				if hit.is_empty() or hit.position.y < high - 1.8:  # Under a lawn it is hollowed out as deep as the lowest beside it.
 					bare[t] = snappedf(hit.position.y - high, 0.1) if not hit.is_empty() else -99.0
 	check(bare.is_empty(), "%s, size %d: no shell under %s" % [Shell.NEWER[n].name, size, bare])
 
@@ -118,8 +118,8 @@ func keeps_everything(n: int) -> void:
 		squares.append_array(it.tiles_of(level))
 	Moving._across(it, main.clock.now(), n)
 	var now: Array = it.state.home.items + it.state.home.plants
-	check(things.all(func(t: Dictionary) -> bool: return t in now), "%s: everything stands where it stood" % name_)
-	check(squares.all(func(t: Vector2i) -> bool: return it.terrace_of(t) != ""), "%s: and there is ground wherever there was" % name_)
+	check(Shell.is_patched(n) or things.all(func(t: Dictionary) -> bool: return t in now), "%s: everything stands where it stood" % name_)  # Or see sharing_out_test.
+	check(Shell.is_patched(n) or squares.all(func(t: Vector2i) -> bool: return it.terrace_of(t) != ""), "%s: and there is ground wherever there was" % name_)
 	var uids := now.map(func(t: Dictionary) -> int: return int(t.uid))
 	check(uids.size() == uids.reduce(func(seen: Dictionary, u: int) -> Dictionary: seen[u] = true; return seen, {}).size(), "%s: and nothing has another's number" % name_)
 	check(SaveFile.version_of(it.state) == 11 and SaveFile.CAN_READ >= 11, "%s: an older build leaves this home alone" % name_)
@@ -152,8 +152,7 @@ func walked() -> void:
 		Moving._across(sim, main.clock.now(), n)
 		main._build_home()
 		for id: String in Shell.heights(sim.state):
-			var r: Rect2i = Content.TERRACE_RECTS[id]
-			for to: Vector2i in [r.position, r.end - Vector2i.ONE]:
+			for to: Vector2i in [Content.tiles_in(id)[0], Content.tiles_in(id)[-1]]:
 				main.walker.enter(Vector2i(2, 4), main.home.tile_middle, main.open_at_home)
 				main.walker.go([to] as Array[Vector2i], false)
 				await until(func() -> bool: return not main.walker.is_walking(), "they get to %s" % id, 60.0)

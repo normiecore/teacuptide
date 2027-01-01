@@ -27,7 +27,7 @@ def _grain(across, seed, bend=0.5, knots=()):
 def wood():
     cut = _grain(13, 4, 1.2, [(0.28, 0.3, 0.9), (0.77, 0.8, 0.8)])
     h = -0.0045 * cut + 0.001 * noise(5, 1, seed=8, octaves=1)
-    return dict(tile=0.7, along=True, relief=0.8, pool=0.5, coat=0.75, height=blur(h, 0.8))
+    return dict(tile=0.7, along=True, relief=0.8, pool=0.5, coat=0.425, height=blur(h, 0.8))
 
 
 def bark():
@@ -40,7 +40,7 @@ def bark():
     plate = step(0.0, 0.055, edge)
     crack = _grain(16, 9, 0.8)
     h = 0.013 * plate + 0.006 * step(0.03, 0.10, edge) - 0.004 * crack * plate + 0.004 * wave(c.each(3))
-    return dict(tile=0.7, along=True, relief=0.6, pool=0.6, coat=0.5, height=blur(h, 1.0))
+    return dict(tile=0.7, along=True, relief=0.6, pool=0.6, coat=0.275, height=blur(h, 1.0))
 
 
 def cloth():
@@ -82,7 +82,7 @@ def wicker():
     weaver = 0.011 * _round(y) + 0.008 * wave - 0.0016 * np.exp(-(y / 0.13) ** 2)
     stake = 0.010 * _round((2 * ((a + 0.5) % 1) - 1) / 0.42) - 0.001
     h = np.maximum(np.maximum(np.where(np.abs(y) < 1, weaver, -1), stake), -0.004)
-    return dict(tile=0.45, relief=0.65, pool=0.6, coat=0.6, height=blur(h, 1.2))
+    return dict(tile=0.45, relief=0.65, pool=0.6, coat=0.35, height=blur(h, 1.2))
 
 
 def rope():
@@ -92,7 +92,7 @@ def rope():
     yarn = np.cos(2 * np.pi * (u * 12 - v * 4 + 0.25 * x))
     top = _round(x * 0.98)
     h = 0.016 * top + 0.0007 * yarn * step(0.1, 0.6, top)
-    return dict(tile=0.2, along=True, relief=0.7, pool=0.95, coat=0.35, height=blur(h, 1.4))
+    return dict(tile=0.2, along=True, relief=0.7, pool=0.95, coat=0.2, height=blur(h, 1.4))
 
 
 def hair():
@@ -108,7 +108,7 @@ def hair():
             d = p / (w * np.clip(1 - np.abs(t) ** 2.2, 0, 1) + 1e-9)
             return np.where((np.abs(t) < 1) & (np.abs(d) < 1), up + 0.018 * _round(d) + 0.0010 * np.cos(d * np.pi * comb) - 0.004 * t * t, -np.inf)
         stamp(h, r.random(2), (0.16, s), one)
-    return dict(tile=0.42, along=True, relief=0.65, pool=0.6, coat=0.8, height=blur(h, 1.0))
+    return dict(tile=0.42, along=True, relief=0.65, pool=0.6, coat=0.48, height=blur(h, 1.0))
 
 
 def _straws(count, seed, w, s, lean, deep):
@@ -124,7 +124,7 @@ def _straws(count, seed, w, s, lean, deep):
 
 
 def straw():
-    return dict(tile=0.6, along=True, relief=0.6, pool=0.6, coat=0.4, height=blur(_straws(260, 7, 0.0165, 0.24, 0.13, 0.014), 1.0))
+    return dict(tile=0.6, along=True, relief=0.6, pool=0.6, coat=0.225, height=blur(_straws(260, 7, 0.0165, 0.24, 0.13, 0.014), 1.0))
 
 
 def thatch():
@@ -140,7 +140,7 @@ def thatch():
                 t = (q - end) / 0.21 + 0.5  # 0 where it goes under the course above, 1 at its cut end.
                 return np.where((t < 1) & (t > -0.2) & (np.abs(p) < w), up + 0.007 * _round(p / w) + 0.030 * (t - 0.5), -np.inf)
             stamp(h, ((i % 40 + r.random()) / 40, (j + 0.5) / 3), (0.05, 0.25), one)
-    return dict(tile=0.9, relief=0.6, pool=0.55, coat=0.35, height=blur(h, 1.0))
+    return dict(tile=0.9, relief=0.6, pool=0.55, coat=0.2, height=blur(h, 1.0))
 
 
 def _slabs(across, down, gap, soft, stagger, seed, tile, tilt):
@@ -165,7 +165,7 @@ def _slabs(across, down, gap, soft, stagger, seed, tile, tilt):
 def brick():
     up, which, lean, n = _slabs(4, 10, 0.013, 0.013, 0.5, 3, 1.0, 0.0012)
     h = up * (0.014 + 0.004 * rng(5).random(n)[which] + lean) + 0.0012 * noise(12, seed=6, octaves=1) * up
-    return dict(tile=1.0, relief=0.7, pool=0.5, coat=0.5, ink=1 - up, ink_color="#e0c8a4", inked=0.32, height=blur(h, 0.8))
+    return dict(tile=1.0, relief=0.7, pool=0.5, coat=0.29, ink=1 - up, ink_color="#e0c8a4", inked=0.32, height=blur(h, 0.8))
 
 
 
@@ -176,7 +176,7 @@ def glazed_brick():
 def tiles():
     up, which, lean, n = _slabs(4, 4, 0.014, 0.018, 0.0, 4, 1.1, 0.0022)
     h = up * (0.012 + 0.0035 * rng(6).random(n)[which] + lean)
-    return dict(tile=1.1, ground=True, relief=0.8, pool=0.45, coat=0.95, height=blur(h, 0.8))
+    return dict(tile=1.1, ground=True, relief=0.8, pool=0.45, coat=0.675, height=blur(h, 0.8))
 
 
 def plaster():
@@ -191,7 +191,7 @@ def plaster():
         d = np.hypot(p, q + R) - R
         inside = step(1.0, 0.75, np.abs(p) / 0.15) * step(0.02, 0.08, q + R) * step(w, w - 0.012, d) * step(-w, -w * 0.4, d)
         h = h * (1 - inside) + inside * (0.0045 * d / w + 0.001 * r.random() + 0.0012 * np.exp(-((d - w + 0.018) / 0.008) ** 2))
-    return dict(tile=1.2, relief=0.95, pool=0.3, coat=0.4, height=blur(h, 1.0))
+    return dict(tile=1.2, relief=0.95, pool=0.3, coat=0.225, height=blur(h, 1.0))
 
 
 def boards():
@@ -206,7 +206,7 @@ def boards():
     cut = np.stack([_grain(14, 20 + j, 0.7) for j in range(k)])
     cut = np.take_along_axis(cut, i[None], 0)[0]
     h = up * (0.012 + 0.004 * r.permutation(k)[i] / k + 0.002 * (r.uniform(-1, 1, k)[i]) * (a % 1 - 0.5)) - 0.0028 * cut * up
-    return dict(tile=0.64, along=True, relief=0.75, pool=0.5, coat=0.7, height=blur(h, 0.8))
+    return dict(tile=0.64, along=True, relief=0.75, pool=0.5, coat=0.4, height=blur(h, 0.8))
 
 
 def brass():

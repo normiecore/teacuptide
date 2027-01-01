@@ -11,7 +11,7 @@ extends RefCounted
 ## The terrace whose crust goes next, or "" once both are open.
 static func next(sim: Sim) -> String:
 	for id: String in sim.content.terraces:
-		if id not in Grown.GROUND and id not in Grown.LATER and id not in Rooms.garden(sim).terraces:
+		if id not in Grown.GROUND and not Grown.is_later(id) and id not in Rooms.garden(sim).terraces:
 			return id
 	return ""
 

@@ -65,12 +65,17 @@ static func move(sim: Sim, now: float) -> bool:
 ## `n` is the shell it moves into. On one of those in data/shells.json the gardens run on into each other, so grass
 ## grows wherever no boards had been laid.
 static func _across(sim: Sim, now: float, n := 2, size := 0) -> void:
+	if Shell.is_patched(n):
+		Rooms.step_out(sim)
 	var home := Rooms.garden(sim)
 	if Ledge.at(sim.state) != "":  # What was laid on a ledge that isn't finished goes back into the satchel.
 		for m: String in sim.state.ledge.given:
 			sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(sim.state.ledge.given[m])
 	sim.state.ledge = Ledge.fresh(int(sim.state.crab.walks))
-	sim.state.shell = Shell.fresh().merged({"nth": n, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": home.terraces})}, true)
+	var was: Array = home.terraces.duplicate()
+	if Shell.is_patched(n):
+		SharingOut.carry_out(sim, SharingOut.plan(sim, n, size), now)
+	sim.state.shell = Shell.fresh().merged({"nth": n, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": was})}, true)
 	if size > 0 and size < Shell.SIZES.size():
 		sim.state.shell.size = size
 	_open(sim, now)
@@ -93,16 +98,16 @@ static func _open(sim: Sim, now: float) -> void:
 	for id: String in Shell.heights(sim.state):
 		if id not in home.terraces:
 			home.terraces.append(id)
-	if not Shell.is_newer(sim.state):
+	if not Shell.is_newer(sim.state) or Shell.is_patched(Shell.nth(sim.state)):  # There the player lays what they like beside it.
 		return
 	var laid := {}
 	for item: Dictionary in home.items:
 		if item.id in [Land.BOARDS, Land.LAWN] and item.has("tile"):
 			laid[Sim.tile_of(item)] = true
-	for level: String in Content.LAND_RECTS:
+	for level: String in Content.LAND_RECTS.keys() + Content.PATCH_LAND.keys():
 		if level not in home.terraces:
 			continue
-		for tile in Content.land_tiles(level):
+		for tile in Content.land_tiles(level, home.terraces):
 			if not laid.has(tile):
 				home.items.append({"id": Land.LAWN, "from_place": PLACE, "skin": null, "uid": sim._uid(), "tile": [tile.x, tile.y], "turn": 0, "placed_utc": now - Land.ROOTED, "placed_at": PLACE, "back": {}})
 	Land.forget()

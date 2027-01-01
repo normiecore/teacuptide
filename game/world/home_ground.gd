@@ -40,6 +40,51 @@ func _kind(id: String) -> String:
 	return id + "+" if Shell.is_second(home.sim.state) else id
 
 
+## The ground beside a terrace that lies lower than it does, each piece as a rectangle in metres.
+func _below(id: String) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var near := Home._bounds(id).grow(0.5)
+	for other: String in Shell.ground(home.sim.state):
+		if other != id and home.height_of(other) < home.height_of(id) - 0.05:
+			for r: Rect2i in Content.parts_of(other) + Content.land_rects(other, home.sim.state.home.terraces):
+				var lies := Home._in_metres(r)
+				if lies.intersects(near):
+					out.append(lies)
+	return out
+
+
+## The earth of a terrace bulges out a little and its grass hangs over, which is no good where somebody has furniture against
+## it from below: there it ends where its squares do. Everything else about it stays.
+static func _upright(mesh: Mesh, own: Rect2, below: Array[Rect2]) -> Mesh:
+	if below.is_empty():
+		return mesh
+	return Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
+		for i in at.size():
+			var p := at[i]
+			for r in below + below:  # A corner comes in from two sides.
+				if not r.grow(0.5).has_point(Vector2(p.x, p.z)):
+					continue
+				if r.end.x <= own.position.x + 0.01:
+					p.x = maxf(p.x, own.position.x)
+				elif r.position.x >= own.end.x - 0.01:
+					p.x = minf(p.x, own.end.x)
+				elif r.end.y <= own.position.y + 0.01:
+					p.z = maxf(p.z, own.position.y)
+				elif r.position.y >= own.end.y - 0.01:
+					p.z = minf(p.z, own.end.y)
+			at[i] = p)
+
+
+func _lawn(id: String) -> Mesh:
+	var below := _below(id)
+	var kind := "%s %s" % [_kind(id), below]
+	if not _lawns.has(kind):
+		if not _lawns.has(_kind(id)):
+			_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
+		_lawns[kind] = _upright(_lawns[_kind(id)], Home._bounds(id), below)
+	return _lawns[kind]
+
+
 func _show_terrace(id: String) -> void:
 	if Slope.kind(home.sim.state, id) != "":
 		_slopes[id] = Slope.look(home.sim, id)
@@ -48,9 +93,7 @@ func _show_terrace(id: String) -> void:
 		_show_fringe(id)
 		_show_tufts(id)
 		return
-	if not _lawns.has(_kind(id)):
-		_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
-	home._grounds[id] = home._look.put_mesh(_lawns[_kind(id)], home, _lies(id))
+	home._grounds[id] = home._look.put_mesh(_lawn(id), home, _lies(id))
 	Look.lighten_shadow(home._grounds[id])
 	if Shell.is_second(home.sim.state):
 		_pieces[id] = home._look.put_mesh(ShellLook.painted(piece_of(id), Shell.paint(home.sim.state)), home, Vector3(0, home.height_of(id), 0))
@@ -61,7 +104,7 @@ func _show_terrace(id: String) -> void:
 
 ## The long grass along the outline, but for where more ground has been laid against it.
 func _show_fringe(id: String) -> void:
-	var laid := Land.map(home.sim).keys().filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id)
+	var laid := Land.map(home.sim).keys().filter(func(t: Vector2i) -> bool: return Land.level_at(home.sim, t) == id)
 	for t: Vector2i in home.room_tiles():  # Nor where a house stands against it, or it would come through the wall.
 		for beside: Vector2i in [t, t - Vector2i(0, 1)]:
 			if home.sim.terrace_of(beside) == id and beside not in laid:
@@ -69,12 +112,17 @@ func _show_fringe(id: String) -> void:
 	var ground := Slope.grown_over(home.sim)  # That is part of the garden here, and has long grass of its own.
 	laid = laid.filter(func(t: Vector2i) -> bool: return t not in ground or House.is_room(home.sim, t))
 	laid.sort()
-	var now := str(laid) + Slope.look(home.sim, id)
+	var below := _below(id)
+	var now := "%s %s %s" % [laid, below, Slope.look(home.sim, id)]
 	if _fringes.has(id):
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _draw_long_grass(id, laid) if Slope.is_whole(home.sim.state, id) else _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
+	var make := func() -> Mesh:
+		if Slope.is_whole(home.sim.state, id):
+			return _draw_long_grass(id, laid)
+		return _upright(_on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id))), Home._bounds(id), below)
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, make), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -88,7 +136,9 @@ func _show_tufts(id: String) -> void:
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
 			var tile := from + Vector2i(x, y)
-			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
+			if Content.PATCHES.has(id) and not [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return Content.has_tile(id, t)):
+				covered[Vector2i(x, y)] = true
+			elif [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
 				covered[Vector2i(x, y)] = true
 	var now := str(covered.keys()) + Slope.look(home.sim, id)
 	if home._tufts.has(id):
@@ -240,10 +290,36 @@ static func _ground_round(rects: Array, p: Vector2) -> float:
 
 ## The places where a garden ends with no other beside it, as runs of {from: on its border, to: on the outline, n: outwards}.
 func _open_sides(id: String) -> Array:
+	var below := _below(id).map(func(r: Rect2) -> Rect2: return Rect2(r.position + Vector2(3.3, 6.0 - Home.FRONT), r.size))
+	return _all_sides(id).map(func(run: Array) -> Array: return _held_back(run, below))
+
+
+## Nothing of it lies over a lower garden, where somebody has furniture against it. It comes back to its squares there, a
+## little with each step, so that the edge has no kink.
+static func _held_back(run: Array, below: Array) -> Array:
+	var out: Array = run.map(func(s: Dictionary) -> float:
+		var far: float = s.from.distance_to(s.to)
+		for i in range(1, ceili(far / 0.03) + 1):
+			var p: Vector2 = s.from.lerp(s.to, minf(1.0, i * 0.03 / far))
+			if below.any(func(r: Rect2) -> bool: return r.grow(-0.005).has_point(p)):
+				return (i - 1) * 0.03
+		return far)
+	for i in range(1, run.size()):
+		out[i] = minf(out[i], out[i - 1] + 0.09)
+	for i in range(run.size() - 2, -1, -1):
+		out[i] = minf(out[i], out[i + 1] + 0.09)
+	for i in run.size():
+		var far: float = run[i].from.distance_to(run[i].to)
+		run[i].out = minf(1.0, out[i] / 0.25)  # How much of it may hang out past that.
+		run[i].to = run[i].from.lerp(run[i].to, out[i] / far if far > 0.0 else 0.0)
+	return run
+
+
+func _all_sides(id: String) -> Array:
 	if Shell.is_newer(home.sim.state):  # Over a lower one it ends in a ledge. Under a higher one it goes on.
 		var on := func(t: String) -> bool: return _drawn_at(t) >= _drawn_at(id) - 0.01
-		var near: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
-		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Content.land_level(t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+		var near: Array = home.sim.state.home.terraces.filter(on).reduce(func(all: Array, t: String) -> Array: return all + Content.parts_of(t), [])
+		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Land.level_at(home.sim, t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
 		var out := []
 		for r: Rect2i in _parts_of(id):
 			out.append_array(_sides_of(near, r, []))
@@ -260,7 +336,7 @@ func _open_sides(id: String) -> Array:
 
 ## A garden itself, and every square of lawn laid beside it: that is ground like the rest here.
 func _parts_of(id: String) -> Array:
-	return [Content.rect_of(id)] + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
+	return Content.parts_of(id) + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Land.level_at(home.sim, t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
 
 
 ## LEVEL is the gardens beside it that stand higher or lower by themselves.
@@ -327,7 +403,7 @@ func _draw_part(id: String) -> ArrayMesh:
 			var x := k % (n.x + 1)
 			var y := k / (n.x + 1)
 			if x == 0 or y == 0 or x == n.x or y == n.y:
-				m.normals[base + k] = _upright(id, from + Vector2(x, y) / FINE)
+				m.normals[base + k] = _up_at(id, from + Vector2(x, y) / FINE)
 	for run: Array in _open_sides(id):
 		_draw_side(m, id, run)
 	m.glow = 0.0
@@ -336,7 +412,7 @@ func _draw_part(id: String) -> ArrayMesh:
 	return m.mesh()
 
 
-func _upright(id: String, p: Vector2) -> Vector3:
+func _up_at(id: String, p: Vector2) -> Vector3:
 	var x := Slope.at(home.sim, id, p + Vector2(0.05, 0)) - Slope.at(home.sim, id, p - Vector2(0.05, 0))
 	var y := Slope.at(home.sim, id, p + Vector2(0, 0.05)) - Slope.at(home.sim, id, p - Vector2(0, 0.05))
 	return Vector3(-x, 0.1, -y).normalized()
@@ -354,10 +430,10 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 		if t <= 3.0:  # Out over the lawn, and a little down.
 			return _place(id, s.from.lerp(s.to, t / 3.0), 0.07 * pow(t / 3.0, 2.0))
 		t = (t - 3.0) / (BEND - 3.0)
-		return _place(id, s.to + s.n * 0.10 * sin(t * PI * 0.75), 0.07 + hangs.call(s.to) * (0.25 * t + 0.75 * t * t)),
+		return _place(id, s.to + s.n * (0.02 + 0.08 * s.out) * sin(t * PI * 0.75), 0.07 + hangs.call(s.to) * (0.25 * t + 0.75 * t * t)),
 		func(_u: float, v: float, p: Vector3) -> Color: return m.vary(_green(p).lerp(HomeKit.DEEP, 0.45 * smoothstep(0.55, 1.0, v)), 0.015), false, false)
 	for i in run.size():
-		m.normals[base + i] = _upright(id, run[i].from)
+		m.normals[base + i] = _up_at(id, run[i].from)
 	var far := 0.0
 	for i in run.size():  # The blades carry on over the edge as long as they are on top.
 		far += run[i].to.distance_to(run[i - 1].to) if i else 0.0
@@ -372,7 +448,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 	m.surf(run.size() - 1, 3, func(u: float, v: float) -> Vector3:
 		var s: Dictionary = run[roundi(u * (run.size() - 1))]
 		var over: float = Slope.at(home.sim, id, s.to)
-		var out := _place(id, s.to + s.n * (0.04 - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
+		var out := _place(id, s.to + s.n * (0.04 * s.out - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
 		out.y -= (deep + (over if deep > EARTH else 0.0) - 0.2 * sin(s.to.x * 2.0 + s.to.y * 2.3)) * v
 		return out,
 		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), false, false)
@@ -384,8 +460,8 @@ func _draw_long_grass(id: String, laid: Array) -> Mesh:
 	for run: Array in _open_sides(id):
 		for s: Dictionary in run:
 			for j in 3:
-				var p: Vector2 = s.to + Vector2(m.rng.randf_range(-0.15, 0.15), m.rng.randf_range(-0.15, 0.15)) - s.n * 0.03
-				var d := Vector3(s.n.x, 0, s.n.y) * 0.22 + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0)
+				var p: Vector2 = s.to + Vector2(m.rng.randf_range(-0.15, 0.15), m.rng.randf_range(-0.15, 0.15)) - s.n * lerpf(0.16, 0.03, s.out)
+				var d: Vector3 = Vector3(s.n.x, 0, s.n.y) * 0.22 * s.out + Vector3(0, m.rng.randf_range(-0.45, 0.22), 0)
 				var tip := m.vary(Color("b3ca74"))
 				if Vector2i(p.floor()) not in laid:
 					m.blade(_place(id, p, 0.06), d, 0.06, HomeKit.DEEP, tip, 0.2, 0.03)
@@ -611,7 +687,15 @@ func show_frost(on: bool) -> void:
 	var m := MeshKit.new(31)
 	for id: String in home._grounds:
 		var c := Home._bounds(id).get_center()
-		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, home.height_of(id),
+		var edge := func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part
+		if Slope.is_whole(home.sim.state, id):  # Along wherever it ends.
+			var ends: Array = _open_sides(id).reduce(func(all: Array, run: Array) -> Array: return all + run, [])
+			if ends.is_empty():
+				continue
+			edge = func(a: float, part: float) -> Vector2:
+				var s: Dictionary = ends[int(fposmod(a / TAU, 1.0) * ends.size()) % ends.size()]
+				return s.to - s.n * (1.0 - part) * 3.0 - Vector2(3.3, 6.0 - Home.FRONT)
+		IceModels.frost(m, edge, home.height_of(id),
 				func(on: Vector2) -> bool: return not Land.at(home.sim, Vector2i(floori(on.x + 3.3), floori(on.y + 6.0 - Home.FRONT))).is_empty())
 	_frost = home._look.put(m, home, Vector3.ZERO, false)
 
@@ -695,6 +779,11 @@ func reshape() -> void:
 		_on_another()
 	_nth = Shell.nth(home.sim.state)
 	for id: String in home._grounds:
+		var lawn: Mesh = _lawn(id) if Slope.kind(home.sim.state, id) == "" else home._grounds[id].mesh
+		if home._grounds[id].mesh != lawn:  # What lay above it may lie below it now.
+			home._grounds[id].mesh = lawn
+			Look.shade_of(home._grounds[id]).mesh = Look.shade_mesh(lawn)
+		_show_fringe(id)
 		for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
 			part.position = _lies(id)
 		if _pieces.has(id):

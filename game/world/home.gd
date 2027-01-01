@@ -60,7 +60,7 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		elif id not in Grown.GROUND and id not in Grown.LATER:
+		elif id not in Grown.GROUND and not Grown.is_later(id):
 			_show_crust(id)
 	_build_ladder()
 	refresh()
@@ -83,7 +83,7 @@ func is_on_its_shell() -> bool:
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, Slope.rise(sim, tile) + height_of(level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile))))  # Or where boards or a floor could go.
+	return at(tile, Slope.rise(sim, tile) + height_of(level if level != "" else (House.level_up(tile, sim.state.home.terraces) if House.is_up(tile) else Land.level_at(sim, tile))))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
@@ -298,7 +298,10 @@ func way_out(thing: Dictionary) -> Basis:
 
 
 static func _bounds(id: String) -> Rect2:
-	var r: Rect2i = Content.rect_of(id)
+	return _in_metres(Content.rect_of(id))
+
+
+static func _in_metres(r: Rect2i) -> Rect2:
 	return Rect2(r.position.x - 3.3, r.position.y - 6.0 + FRONT, r.size.x, r.size.y)
 
 
@@ -826,6 +829,8 @@ func roof_over(at: Vector3, sim: Sim) -> bool:
 
 var _sits_on := -1  ## The thing that whoever is being placed has its place on. On a floor that is hidden, it is out of sight with it.
 
+var listened_to: Array[Node3D] = []  ## Who is talked to up close. They stay in sight, also when what they sit in is left out of the picture for them.
+
 
 ## The middle of where they stand, which stays the same until they go somewhere else.
 var parade_tile: Vector2i:
@@ -887,7 +892,7 @@ func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_movi
 				_sing_in(node, dt, watcher, night)
 			"penguin":
 				_commute(node, dt, watcher, night)
-		if things.has(_sits_on) and not things[_sits_on].visible:
+		if things.has(_sits_on) and not things[_sits_on].visible and not listened_to.any(func(who: Variant) -> bool: return is_instance_valid(who) and (who == node or node.is_ancestor_of(who))):
 			node.visible = false
 	if bartle:
 		FolkHabits.live(bartle, "bartle", time, dt, to_global(watcher))

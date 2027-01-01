@@ -2,7 +2,7 @@
 Metres where the home is, x and z as in Home.at(). Heights come from data/shells.json, squares are Content.TERRACE_RECTS and
 LAND_RECTS; tests/shells_test.gd compares them. A body is any solid, cut off level with its lawns."""
 from clay import *
-from scipy.ndimage import gaussian_filter, minimum_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter, map_coordinates
 
 BEDS = {"terrace_1": (0, 0, 6, 6), "terrace_2": (0, -4, 7, 4), "terrace_3": (-2, -10, 6, 6), "terrace_4": (-3, -14, 12, 4), "terrace_5": (-7, -10, 5, 6),
         "terrace_6": (7, -10, 5, 6), "terrace_7": (9, -4, 4, 6), "terrace_8": (-7, -4, 5, 4), "terrace_9": (9, -14, 4, 4), "terrace_10": (-7, -14, 4, 4),
@@ -16,6 +16,14 @@ TRIS = [6000, 7500, 9500, 13000, 15000]  # For each size.
 
 def _about(n):
     return json.load(open(here + "/../../data/shells.json"))[str(n)]
+
+
+def _beds(n):
+    """{garden: its rectangles} and the same for what can be laid beside them. Those of some shells have shapes of their own."""
+    it = _about(n)
+    if "parts" not in it:
+        return {k: [v] for k, v in BEDS.items()}, LAID
+    return {"terrace_1": [BEDS["terrace_1"]], **it["parts"]}, it["land"]
 
 
 def _bend(knots, y):
@@ -46,25 +54,29 @@ def _look(far, p, broad=(.10, .26, .44, .58), narrow=(.64, .74, .78, .88), wobbl
     return mix(c, SEAM, .35 * np.maximum(step(.05, .0, t), step(.95, 1.0, t)))
 
 
-def _body(n, which, low, high, shape, color, gap=0):
+def _body(n, which, low, high, shape, color, gap=0, ridge=None):
     """The shell in one of its sizes, the smallest first ("sizes" in data/shells.json). shape(P) gives a solid, which is cut off
-    level with the lawns beside it, and what stands higher round them from `gap` metres away, or None. Then comes the crab's hole."""
+    level with the lawns beside it, and what stands higher round them from `gap` metres away, or None. ridge(x, z) says how many metres
+    bare shell stands up between two gardens, over the higher of them, and is well under 0 elsewhere. Then comes the crab's hole."""
     from shell import _lip, _throat
     all_ = json.load(open(here + "/../../data/shells.json")); it = all_[str(n)]; size = all_["sizes"][which]; s = size["wide"]
-    ground_ = {k: h for k, h in it["high"].items() if "ground" not in size or k in size["ground"]}
+    then = it["grows"][which] if which < len(it.get("grows", [])) else size.get("ground") if "grows" not in it else None
+    ground_ = {k: h for k, h in it["high"].items() if then is None or k in then}; bed, laid = _beds(n)
     at = np.array([0, 9.7, 4.3])  # Smaller towards here: the front of its first garden, which lies as high in every size.
     first = [-7.6, 9.7 - 9.4 * s, -6.0]; last = [7.6, 9.8, 5.0]  # Round the first garden, at least.
     low = np.minimum(at + (np.array(low) - at) * s, first); high = np.maximum(at + (np.array(high) - at) * s, last); high[1] = max(high[1], 13.4)
     P = space(tuple(low), tuple(high), SIZE); Q = at + (P - at) / s
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; x_, y_, z_ = Q[..., 0], Q[..., 1], Q[..., 2]
     solid, above = shape(Q); solid = solid * s; above = None if above is None else above * s
-    X, Z = x[:, 0], z[:, 0]; rolled = _roll(it["roll"], X, Z)
-    each = {k: np.min([_off(X, Z, r) for r in [BEDS[k]] + LAID.get(k, [])], axis=0) for k in ground_}
-    beds = gaussian_filter(np.min([_off(X, Z, BEDS[k]) for k in ground_], axis=0), .4 / SIZE)
+    X, Z = x[:, 0], z[:, 0]; rolled = _roll(it["roll"], X, Z) if "roll" in it else X * 0
+    each = {k: np.min([_off(X, Z, r) for r in bed[k] + laid.get(k, [])], axis=0) for k in ground_}
+    beds = gaussian_filter(np.min([_off(X, Z, r) for k in ground_ for r in bed[k]], axis=0), .4 / SIZE)
     q = np.min(list(each.values()), axis=0)
     near = np.argmin(list(each.values()), axis=0); ground = np.array([ground_[k] for k in each])[near] + rolled
     soft = gaussian_filter(ground, 1.0 / SIZE); q_ = gaussian_filter(q, .5 / SIZE)
     under_ = gaussian_filter(minimum_filter(ground, int(2.0 / SIZE)), .3 / SIZE) - .55
+    if "parts" in it:  # However small it still is, there is shell under each of its gardens.
+        solid = melt(solid, (q_[:, None] - .75 + .20 * (soft[:, None] - y)) * .9, .7)
     rim = soft + .10 - .16 * np.maximum(q_ - .9, 0) ** 1.7  # Level with the lawn beside it, then over and down.
     d = -melt(-solid, -(y - rim[:, None]) * .8, 1.5 * s)
     if above is not None:
@@ -72,6 +84,10 @@ def _body(n, which, low, high, shape, color, gap=0):
         d = melt(d, above, .5)
     d = carve(d, np.maximum(beds[:, None] - .30, under_[:, None] - y), .22)
     d = carve(d, np.maximum(q_[:, None] - .30, (soft - .16)[:, None] - y), .22)  # Boards can be laid there, so it stays just under them.
+    if ridge is not None:
+        top = gaussian_filter(maximum_filter(ground, int(1.9 / SIZE)), .35 / SIZE)
+        up = (y - (top + ridge(X, Z))[:, None]) * .75
+        d = melt(d, np.maximum(up, solid - .2), .18)
     d = np.maximum(d, (.5 - y_) * s)
     side = step(8.5, 5.5, np.abs(x_))
     d = carve(d, (3.75 + 1.2 * (1 - side) - z_) * s, .5)

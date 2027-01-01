@@ -114,7 +114,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.has("recent"):
 		state.recent = state.recent.filter(func(key: Variant) -> bool: return key is String).slice(0, Recent.MOST)
 	if state.has("options"):
-		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v))
+		var bells: Variant = state.options.get("bells")  # Which notifications are on. The one choice that holds more than one.
+		if bells is Dictionary:
+			_keep(bells, "options.bells", said, func(v: Variant) -> bool: return v is bool)
+		_keep(state.options, "options", said, func(v: Variant) -> bool: return v is bool or is_number(v) or v is Dictionary and is_same(v, bells))
 	if state.has("berg") and state.berg.place != null \
 			and not (state.berg.place in content.landings() and is_number(state.berg.since_utc) and is_number(state.berg.until_utc)):
 		said.append("berg")
@@ -183,7 +186,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Ledge.mend(state, said)
 	if state.has("shell"):
 		var right := Shell.tidy(state.shell)
-		right.nth = Shell.with_ground(right.nth, state.home.terraces.filter(func(id: Variant) -> bool: return id in Grown.LATER))
+		right.nth = Shell.with_ground(right.nth, state.home.terraces.filter(func(id: Variant) -> bool: return id is String and Grown.is_later(id)))
 		if right.has("size"):
 			right.size = Shell.with_room(right.nth, right.size, state.home.terraces)
 		for key: String in right:  # What a newer build has put there stays.
@@ -421,7 +424,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
 		state.bag.stored_items.append(item)
 	var hung := []
-	for item: Dictionary in _ground_first(g.items, content, stands):
+	for item: Dictionary in _ground_first(g.items, content, stands, g.terraces):
 		if not is_number(item.get("turn")):
 			item.turn = 0
 		if stands.call(item) and content.layer_of(item.id) == Content.WALL:
@@ -456,7 +459,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 
 
 ## What is laid beside the terraces comes before what stands on it, then rooms and the floors above them, and the nearest squares before those that join on.
-static func _ground_first(items: Array, content: Content, stands: Callable) -> Array:
+static func _ground_first(items: Array, content: Content, stands: Callable, open: Array) -> Array:
 	var squares := {}
 	for item: Dictionary in items:
 		if content.layer_of(item.id) == Content.LAND and stands.call(item):
@@ -466,14 +469,14 @@ static func _ground_first(items: Array, content: Content, stands: Callable) -> A
 		return items
 	var out := []
 	var reached := squares.keys().filter(func(t: Vector2i) -> bool:
-		return Land.WAYS.any(func(way: Vector2i) -> bool: return Content.rect_of(Content.land_level(t)).has_point(t + way)))
+		return Land.WAYS.any(func(way: Vector2i) -> bool: return Content.has_tile(Content.land_level(t, open), t + way)))
 	while not reached.is_empty():
 		var t: Vector2i = reached.pop_front()
 		if squares.has(t):
 			out.append(squares[t])
 			squares.erase(t)
 			for way in Land.WAYS:
-				if Content.land_level(t + way) == Content.land_level(t):  # What lies beside another terrace hangs on that one.
+				if Content.land_level(t + way, open) == Content.land_level(t, open):  # What lies beside another terrace hangs on that one.
 					reached.append(t + way)
 	for high: bool in [false, true]:
 		out.append_array(rooms.filter(func(i: Dictionary) -> bool: return House.is_up(Sim.tile_of(i)) == high))
@@ -830,12 +833,12 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 
 static func _free_bed(sim: Sim, plant_id := "") -> Variant:
 	for id: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				if sim.can_plant(Vector2i(x, y), -1, plant_id):
-					return Vector2i(x, y)
-		for tile in Content.land_tiles(id):
+		for r: Rect2i in Content.parts_of(id) if not Content.ROOM_RECTS.has(id) else []:
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					if sim.can_plant(Vector2i(x, y), -1, plant_id):
+						return Vector2i(x, y)
+		for tile in Content.land_tiles(id, sim.state.home.terraces):
 			if sim.can_plant(tile, -1, plant_id):
 				return tile
 	return null

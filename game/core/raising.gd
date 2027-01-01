@@ -5,7 +5,7 @@ extends RefCounted
 ## planted, and is the same for whichever is chosen, so nothing is lost by choosing another. Being away costs nothing there.
 ##
 ## Kept in state.bay as {"mine": number of the shell, left out until one is chosen, "size": how far it has grown, from 1, "at":
-## {number as text: {SQUARE: {"id", "t", "from", "cared", "gift_utc"}}}}. A square is "X_Y", counted as in Content.TERRACE_RECTS, so that it is
+## {number as text: {SQUARE: {"id", "t", "from", "cared", "gift_utc"}}}}. A square is "X_Y", counted as at home, so that it is
 ## the same one once the shell is lived on. The plants are kept as in core/fields.gd.
 
 const WATERED := 0.25  ## Of what is left of a stage, as at home.
@@ -64,7 +64,7 @@ static func plant_on(sim: Sim, n: int, tile: Vector2i) -> Dictionary:
 
 ## Whether a square is one of its gardens now.
 static func has_ground(sim: Sim, n: int, tile: Vector2i) -> bool:
-	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.rect_of(id).has_point(tile))
+	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
 static func is_full(sim: Sim, n: int) -> bool:
