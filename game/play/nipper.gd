@@ -470,6 +470,9 @@ func _left_at(landing: String) -> String:
 		var idea: String = Tasks.next_step(task).get("idea", "")
 		if game.content.places.has(task.place) and game.content.landing_of(task.place) == landing and Quests.is_one(game.words, idea):
 			return _fill(game.words.guide[idea].goal, {"id": idea})
+	for idea: Dictionary in Guide.left_there(game.sim, landing):  # The string, the plug and the great shell aren't in the list.
+		if Quests.is_one(game.words, idea.id):
+			return _fill(game.words.guide[idea.id].goal, {"id": idea.id})
 	return ""
 
 

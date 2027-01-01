@@ -312,20 +312,27 @@ static func wanted_plants(sim: Sim, only := "") -> Array:
 
 ## Whether there is something at a place that has been begun, or seen, and not done.
 static func unfinished(sim: Sim, place: String) -> bool:
+	return not left_there(sim, place).is_empty()
+
+
+## What that is, as ideas, the first to do first.
+static func left_there(sim: Sim, place: String) -> Array:
 	if not sim.been_to(place):
-		return false
+		return []
 	var out := []
-	if place == "river_mouth" and not (sim.state.people.has("bartle") and sim.state.choices.has("c_lamp")):
-		return true
+	if place == "river_mouth" and not sim.state.people.has("bartle"):
+		_add(out, "bartle", "bartle")
+	elif place == "river_mouth" and not sim.state.choices.has("c_lamp"):
+		_add(out, "lamp", "bartle")
 	if place == "long_sand" and "s_teapot" not in sim.state.secrets:
-		return true
+		_add(out, "ring", "secret")
 	_stories(sim, place, out)
 	var pool := sim.content.inland_of(place)
 	if pool == "green_pool" and sim.been_to(pool):
 		_pool(sim, out)
 	if place == "river_mouth":
 		_ferry(sim, out)
-	return not out.is_empty()
+	return out
 
 
 const FINDS := {"long_sand": ["shell", "listen", Vector2i(9, 13)], "grass_shoulder": ["string", "wind", Vector2i(5, 10)], "washing_cove": ["plug", "plug", Vector2i(2, 12)]}
