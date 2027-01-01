@@ -12,7 +12,7 @@ extends RefCounted
 ##   spots            where, in tiles. Each is done once. `times` is how often a single one is done, 1 unless it says so
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}, {"seat": 1}
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"dish:honey": 1}, {"thing:clay_bowl": 1}, {"seat": 1}
 ##   called           what it is packed for at home, as in "the oven", if it is done ashore with what lies there
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
@@ -199,6 +199,8 @@ static func _has(sim: Sim, what: String) -> int:
 		"thing":
 			return sim.stored_count(id)
 		"dish":
+			if ":" in what:
+				return Kitchen.bowls(sim, id)
 			return sim.state.kitchen.dishes.values().reduce(func(sum: int, n: Variant) -> int: return sum + int(n), 0)
 		"fruit":
 			return Kitchen.fruit(sim)
@@ -222,7 +224,7 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 					sim.state.bag.stored_items.remove_at(at)
 		"dish":
 			for i in many:
-				Kitchen.take_bowl(sim, sim.state.kitchen.dishes.keys()[0])
+				Kitchen.take_bowl(sim, id if ":" in what else str(sim.state.kitchen.dishes.keys()[0]))
 		"fruit":
 			for i in many:
 				_take(sim, "gift:" + sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return Kitchen.is_fruit(sim.content, g))[0], 1)

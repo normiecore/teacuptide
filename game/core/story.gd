@@ -381,6 +381,9 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 			if not Mend.is_number(state.story[key][which]):
 				said.append("story.%s.%s" % [key, which])
 				state.story[key][which] = 0.0
+	if state.story.has("bun") and not state.story.bun is String:
+		said.append("story.bun")
+		state.story.erase("bun")
 	StoryJobs.mend(state.story, said)
 	Chairs.mend(state.story, said)
 	ShoreLetters.mend(state.story, said)

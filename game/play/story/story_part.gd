@@ -31,6 +31,11 @@ func node_of(_who: String) -> Node3D:
 	return null
 
 
+## Whom of those it has something to say with, for play/beckon.gd: [{node, new, who, touch}].
+func about() -> Array:
+	return []
+
+
 ## How far a finger is from something of this part's own, or INF, and the touch on it. Ashore or at home.
 func gap(_at: Vector2) -> float:
 	return INF

@@ -50,7 +50,7 @@ static func does_something(sim: Sim, now: float) -> bool:
 				"fruit":
 					sim.state.bag.gifts.coconut = 9
 				"dish":
-					sim.state.kitchen.dishes.broth = 9
+					sim.state.kitchen.dishes[what.get_slice(":", 1) if ":" in what else "broth"] = 9
 				"thing":
 					sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "from_place": "", "skin": null})
 				_:

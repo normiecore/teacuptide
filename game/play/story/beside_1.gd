@@ -32,6 +32,29 @@ var _lamp: Node3D
 var _look_in := 0.0
 var _looked := true  ## The seat has been in sight since it last moved.
 var _clock := 0.0
+var buns: StoryPart  ## Hetty's half of it.
+
+
+func _init(main: Node) -> void:
+	super(main)
+	buns = preload("res://play/story/beside_1_buns.gd").new(main)
+	add_child(buns)
+
+
+func arrives(place: String) -> void:
+	buns.arrives(place)
+
+
+func node_of(who: String) -> Node3D:
+	return buns.node_of(who)
+
+
+func about() -> Array:
+	return buns.about()
+
+
+func bakes_loaf() -> bool:
+	return await buns.bakes_loaf()
 
 
 func _words() -> Dictionary:
@@ -59,6 +82,7 @@ func _wait(seconds: float) -> void:
 
 func step(dt: float) -> void:
 	_clock += dt
+	buns.step(dt)
 	if is_instance_valid(_float):
 		_fish(dt)
 	_hold_tape(dt)
@@ -557,7 +581,7 @@ func _edge_spot(shore: Shore) -> Vector3:
 func gap(at: Vector2) -> float:
 	var shore := _beach()
 	if shore == null:
-		return INF
+		return buns.gap(at)
 	if _hooked and is_instance_valid(_float):
 		var on_it: float = game.screen_gap(shore.to_global(FLOATS), at)
 		return on_it * 0.5 if on_it < game.REACH * 2.0 else INF
@@ -567,9 +591,10 @@ func gap(at: Vector2) -> float:
 	return near if near < game.REACH else INF
 
 
-func tap(_at: Vector2) -> void:
+func tap(at: Vector2) -> void:
 	var shore := _beach()
 	if shore == null:
+		buns.tap(at)
 		return
 	if _hooked:
 		_pull()

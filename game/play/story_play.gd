@@ -309,7 +309,10 @@ func may_show(id: String) -> bool:
 
 ## Somebody who has come up for the day, or null.
 func guest(who: String) -> Node3D:
-	return parts[5].node_of(who) if parts.has(5) else null
+	for part: StoryPart in parts.values():
+		if part.node_of(who):
+			return part.node_of(who)
+	return null
 
 
 ## The cup comes up out of the sea. Returns whether the story has something on it, and then nobody is in it.
@@ -395,10 +398,10 @@ func waits(who: String) -> bool:
 	return not job.is_empty() and (not StoryJobs.of(game.sim, job.id).get("asked", false) or _can(job))
 
 
-## The little one, for play/beckon.gd. It has no mark of its own anywhere else.
+## The little one, for play/beckon.gd, and whoever a part has standing somewhere. They have no mark of their own anywhere else.
 func about() -> Array:
 	var node := node_of("little_one") if waits("little_one") else null
-	return [{"node": node, "new": true, "who": "little_one", "touch": game.known.seek.up_to.bind(node, talk.bind("little_one", node))}] if node else []
+	return parts.values().reduce(func(all: Array, part: StoryPart) -> Array: return all + part.about(), []) + [{"node": node, "new": true, "who": "little_one", "touch": game.known.seek.up_to.bind(node, talk.bind("little_one", node))}].slice(0, int(node != null))
 
 
 func _can(job: Dictionary) -> bool:
