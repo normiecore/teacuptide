@@ -1,7 +1,7 @@
 class_name Slope
 extends RefCounted
-## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. It is a
-## trial on the first two shells: no home has any unless a test gives it some. Those in data/shells.json have level gardens
+## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. On the first shell
+## the third side that the story brings is a KNOLL. The other kinds are a trial: no home has any unless a test gives it some. Those in data/shells.json have level gardens
 ## of any shape (WHOLE), and share only how their ground is drawn and dug.
 ##
 ## What needs level ground gets it: under a house, a pond and everything that stands, the ground is dug in to the middle height
@@ -17,6 +17,7 @@ extends RefCounted
 const KINDS := {"lean": 0.25, "hill": 0.25, "steep": 0.45, "steep_hill": 0.45}  ## Metres up for each square along.
 const ALL := "all"
 const ONE := "one"
+const KNOLL := "knoll"  ## One side of the first shell that goes up, away from every garden it lies beside, so that each ledge stays as high at one end as at the other. The third growth of the story (core/growths.gd).
 const WHOLE := "whole"  ## With the number of a shell in data/shells.json: level gardens of any shape, with even ledges between them.
 const GENTLY := 0.25  ## Metres up for each square along, at most, on one hillside. About fourteen degrees.
 const LEVEL := Vector2(0.0, 6.0)  ## From left to right, what lies level in the middle of it. It goes down to both sides.
@@ -40,7 +41,7 @@ static func kind(state: Dictionary, level: String) -> String:
 	if Shell.is_newer(state):
 		return WHOLE + str(Shell.nth(state)) if Shell.heights(state).has(level) else ""
 	var what: String = state.shell.slopes.get(level, state.shell.slopes.get(ALL, ""))
-	return "" if what == ONE and (not Shell.FIRST.has(level) or Shell.is_second(state)) else what
+	return "" if what in [ONE, KNOLL] and (not Shell.FIRST.has(level) or Shell.is_second(state)) else what
 
 
 ## Whether this piece of ground is part of the hillside. One that isn't is level, and may end in a ledge.
@@ -50,7 +51,7 @@ static func is_one(state: Dictionary, level: String) -> bool:
 
 ## Whether what is laid beside a garden is ground like the rest, inside one outline.
 static func is_whole(state: Dictionary, level: String) -> bool:
-	return is_one(state, level) or kind(state, level).begins_with(WHOLE)
+	return is_one(state, level) or kind(state, level) == KNOLL or kind(state, level).begins_with(WHOLE)
 
 
 ## One hillside, in metres above the sea: level at the front, where the ladder is, then up to the back and down to both sides.
@@ -70,14 +71,37 @@ static func is_joined(sim: Sim, a: Vector2i, b: Vector2i) -> bool:
 	return has(sim, a) and has(sim, b) and (on == beside or is_one(sim.state, on) and is_one(sim.state, beside) or Shell.is_newer(sim.state) and Shell.top(sim.state, on) == Shell.top(sim.state, beside))
 
 
+## How far that is from the gardens that a side of the first shell lies beside, also those there aren't yet. It is 0 all along
+## each of them, and never grows faster than one walks.
+static func _away(level: String, p: Vector2) -> float:
+	var sum := 0.0
+	for other: String in Shell.FIRST:
+		var r := Content.rect_of(other)
+		if other == level or not (r.grow_individual(1, 0, 1, 0).intersects(Content.rect_of(level)) or r.grow_individual(0, 1, 0, 1).intersects(Content.rect_of(level))):
+			continue
+		var d := (p - p.clamp(Vector2(r.position), Vector2(r.end))).length()
+		if d < 0.001:
+			return 0.0
+		sum += 1.0 / (d * d)
+	return 1.0 / sqrt(sum) if sum > 0.0 else 0.0
+
+
+## A new side of the first shell comes up sloping. Nothing may stand on it yet.
+static func raise(sim: Sim, level: String) -> void:
+	if not sim.state.get("shell") is Dictionary:
+		sim.state.shell = Shell.fresh()
+	sim.state.shell.get_or_add("slopes", {})[level] = KNOLL
+	_known.erase(sim)
+
+
 static func tidy(it: Variant) -> Dictionary:
 	var out := {}
 	if it is Dictionary and it.get(ALL) is String and it[ALL] == ONE:
 		return {ALL: ONE}
 	if it is Dictionary:
 		for level: Variant in it:
-			if level is String and Shell.FIRST.has(level) and it[level] is String and it[level] == ONE:
-				out[level] = ONE
+			if level is String and Shell.FIRST.has(level) and it[level] is String and it[level] in [ONE, KNOLL]:
+				out[level] = it[level]
 			elif level is String and level != Shell.FIXED and Shell.SECOND.has(level) and it[level] is String and KINDS.has(it[level]):
 				out[level] = it[level]
 	return out
@@ -90,6 +114,8 @@ static func bare(what: String, level: String, p: Vector2) -> float:
 	if what.begins_with(WHOLE):
 		return 0.0
 	var r := Content.rect_of(level)
+	if what == KNOLL:
+		return _ramp(_away(level, p.clamp(Vector2(r.position), Vector2(r.end))))
 	var by: float = KINDS[what]
 	p = p.clamp(Vector2(r.position), Vector2(r.end))  # Past its edge it goes on level, so what is held out there is not lost.
 	if what.ends_with("hill"):  # Low to high to low again, from left to right.
@@ -174,7 +200,7 @@ static func look(sim: Sim, level: String) -> String:
 	var near := Content.rect_of(level).grow(4)  # With what can be laid beside it.
 	var here := flat.keys().filter(func(t: Vector2i) -> bool: return near.has_point(t) if what == ONE else _level(sim, t) == level)
 	here.sort()
-	return what + (str(sim.state.home.terraces, grown_over(sim)) if what == ONE or what.begins_with(WHOLE) else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
+	return what + (str(sim.state.home.terraces, grown_over(sim)) if what in [ONE, KNOLL] or what.begins_with(WHOLE) else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
 
 
 ## Forgets where things stand if any has moved. Home asks once a second.

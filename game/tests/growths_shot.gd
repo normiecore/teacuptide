@@ -1,6 +1,6 @@
 extends "res://tests/home_base.gd"
 ## Pictures of the giant crab's growths from beside it, where more of it is seen than while playing, with what each view costs.
-##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [top]
+##   TEST_CLOCK=1798340000 xvfb-run -a godot --path game --fixed-fps 160 --resolution 780x1688 -s res://tests/growths_shot.gd -- OUT [side] [plates] [lift] [slope] [top] [whole]
 
 const SIDE := Vector3(-26, 13, 20)  ## Where the eye is, from the middle of the new side.
 const OVER := Vector3(-8, 6, -4)
@@ -66,8 +66,13 @@ func play() -> void:
 		await plates()
 	if only.is_empty() or "lift" in only:
 		await lift()
+	if only.is_empty() or "slope" in only:
+		sim.state.bag.materials.stone = 40
+		await slope()
 	if only.is_empty() or "top" in only:
 		await top()
+	if only.is_empty() or "whole" in only:
+		await whole()
 
 
 func side() -> void:
@@ -113,6 +118,25 @@ func lift() -> void:
 	await picture("lift_done")
 
 
+## Each side that the third growth could be, alone beside the first garden and with everything round it.
+func slope() -> void:
+	for id: String in (["terrace_5", "terrace_7"] if "two" in OS.get_cmdline_user_args() else Grown.GROUND):
+		for all: bool in [false, true]:
+			var ground: Array = ["terrace_1", "terrace_2", "terrace_3"] + Grown.GROUND.filter(func(other: String) -> bool: return all and other != id)
+			await begin(ground + [id], 3)
+			Slope.raise(sim, id)
+			var r: Rect2i = Content.rect_of(id)
+			if all:
+				put("garden_bench" if sim.content.objects.has("garden_bench") else "log_stool", r.get_center())
+				plant("pigface", r.position + Vector2i.ONE)
+				plant("taro", r.end - Vector2i(2, 2))
+			main._build_home()
+			await wait(1.0)
+			var left := Home._bounds(id).get_center().x < 0.0
+			look_from(near(id, Vector3(-11 if left else 11, 8, 13)))
+			await picture("slope_%s_%s" % [id.trim_prefix("terrace_"), "all" if all else "alone"])
+
+
 func top() -> void:
 	await begin(["terrace_1", "terrace_2", "terrace_3"], 4)
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2026-06-01T00:00:00")
@@ -126,3 +150,19 @@ func top() -> void:
 	OldCrust.clear(sim, Growths.SUMMIT, main.clock.now())
 	await wait(6.0)
 	await picture("top_2_open")
+
+
+## Each of the newer shells before and after its last growth.
+func whole() -> void:
+	for n: int in Shell.NEWER:
+		await begin(["terrace_1", "terrace_2", "terrace_3"], 4)
+		Moving._across(sim, main.clock.now(), n, Shell.SIZES.size() - 1)
+		main._build_home()
+		await wait(1.0)
+		look_from({"at": Vector3(-34, 27, 42), "to": Vector3(2, 3, -6), "fov": 42.0})
+		await picture("whole_%d_a" % n)
+		sim.state.story.ended["5"] = 1.0
+		main.growth.begin()
+		await until(func() -> bool: return main.growth._sinks < 0.0 and main.home.ground._comes.is_empty(), "it is whole", 40.0)
+		await wait(2.0)
+		await picture("whole_%d_b" % n)

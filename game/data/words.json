@@ -1781,7 +1781,8 @@
       "2": "People are coming up to lift a new side for us. Touch the one you want.",
       "olive": "Olive says we need a spare room. People are coming up to lift the new side. Touch the one you want.",
       "5": "{crab} is standing as tall as it can, and the crust at the very top has cracked. Give it a push.",
-      "more": "Another new side. Touch the one you want."
+      "more": "Another new side. Touch the one you want.",
+      "whole": "{crab} sat down and got up with more garden on. That's the whole shell now."
     },
     "wait": "Wait for the others. I'd help, but I'm mostly cup.",
     "first": "{crab} grows when we've found something out. {question}",
