@@ -54,12 +54,16 @@ func touch_radio(who: String) -> void:
 	var all: Array = phones[who].sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == SeaFinds.RADIO)
 	check(not all.is_empty(), who + " has a radio standing at home")
 	if not all.is_empty():
-		for i in 5 if aloud else 2:
+		for i in 5:
 			await tap_thing(who, int(all[0].uid))
 			await wait(0.8)
 			if phones[who].main.hud.is_open() and (radio(who).pages.is_up() or not radio(who).is_turned_on()):
 				break
 			print("The radio was missed once")  # It bobs with the home, and on a busy computer a touch now and then lands on the sea or on whoever walks by.
+			await until(func() -> bool: return not phones[who].main.walker.is_walking(), who + " has got to what was touched instead")
+			await wait(0.5)
+			phones[who].main.crabs.close_book()  # The guest book lies beside it, and its page stays until it is closed.
+			phones[who].main.view.turn += 0.9
 			await quiet(who)
 			await wait(4.0 if aloud else 0.0)
 

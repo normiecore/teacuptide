@@ -93,12 +93,12 @@ void light() {
 	n = normalize(n - vec3(g.x, 0.0, g.y));
 	vec3 al = col_ * (0.95 + 0.10 * h.b);
 	float up = n.y * 0.5 + 0.5;
-	vec3 soft = (mix(lin(g_horizon) * vec3(0.44, 0.40, 0.38), lin(g_top) * 0.35 + vec3(0.18, 0.24, 0.34) * mix(0.35, 1.0, day), up) + key_ * 0.06) * mix(2.3, 1.0, day);
+	vec3 soft = all_round(lin(g_horizon), lin(g_top), vec3(0.15, 0.24, 0.06) * key_ * 0.95, key_, up, 1.0, day);  // Over the lawn at home, as in paint.gdshader.
 	float dif = clamp(dot(n, sun) * 0.85 + 0.15, 0.0, 1.0);
 	vec3 col = al * (soft + key_ * dif * ATTENUATION) * (1.0 + 0.10 * shine);
 	float k = 1.0 - max(dot(n, v), 0.0);
 	vec3 back = around(reflect(-v, n), day, key_);
-	float coat = (1.0 - bare) * (1.0 - 0.80 * matt);
+	float coat = (1.0 - bare) * (1.0 - 0.90 * matt);
 	col = mix(col, back, (0.05 + 0.75 * k * k * k * k * k) * coat * (1.0 - gold));
 	col = mix(col, back * vec3(1.0, 0.70, 0.24) + al * 0.42 * (soft + key_), gold * 0.70);
 	float q = max(dot(n, normalize(sun + v)), 0.0);

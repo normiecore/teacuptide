@@ -137,6 +137,7 @@ func _furnish(now: float) -> void:
 	Hoard.ensure(self)
 	Layouts.ensure(self)
 	Album.ensure(self)
+	Lenses.ensure(self)
 	Handy.ensure(self)
 	Either.ensure(state)
 	Weaving.ensure(state)
@@ -146,6 +147,7 @@ func _furnish(now: float) -> void:
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 	Arranging.ensure(self)
+	Story.ensure(self)  # Last, because it goes by all the rest.
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -212,6 +214,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Workshop.step(self, now)
 	Kin.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)  # Before the rest: there is always something else to learn, and then it would never have its turn.
+	Story.step(self, now)
 	Patterns.step(self, now)
 	state.last_seen_utc = now
 	dirty = true
@@ -232,6 +235,7 @@ func tick(now: float, was_away := false) -> void:
 	crabs.tick(now)
 	Kin.step(self, now)
 	Ledge.step(self, now, was_away)  # As in resume.
+	Story.step(self, now)
 	Patterns.step(self, now)
 	Fruits.step(self)
 	SeaFinds.step(self, now)
@@ -280,6 +284,7 @@ func _shift_pending(by: float) -> void:
 	Rack.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Story.shift(self, by)
 	Sleep.shift(self, by)
 	Ledge.shift(self, by)
 	SeaFinds.shift(self, by)
@@ -304,7 +309,7 @@ func _bring_back(now: float, by := 0.0) -> void:
 		return
 	if state.created_utc > now:
 		state.created_utc = minf(state.created_utc + by, now)
-	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc, state.cups_utc, state.cups_due_utc] + Favours.dates(self) + Named.dates(self):
+	for dates: Dictionary in [state.crab.last_visit_utc, Tides.of(self).seen_utc, Tides.of(self).last_utc, state.cups_utc, state.cups_due_utc] + Favours.dates(self) + [Lenses.of(self).shot_utc] + Named.dates(self):
 		for id: String in dates:
 			if dates[id] > now:
 				dates[id] = minf(dates[id] + by, now)

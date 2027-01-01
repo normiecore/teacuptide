@@ -265,7 +265,11 @@ func _lay(done: bool) -> void:
 func _lay_story(all: Array) -> void:
 	var here := _begins()
 	var tasks := all.filter(func(t: Dictionary) -> bool: return t.place != Tasks.HOME)
-	var first := _at_hand(tasks)
+	var question := Story.task(play.game.sim)
+	if not question.is_empty():  # What the story is about now stands over everything else.
+		_add(question)
+		tasks = tasks.filter(func(t: Dictionary) -> bool: return t.id != question.id)
+	var first := _at_hand(tasks) if _first.get("id", "") != question.get("id", "-") else {}
 	if not first.is_empty():
 		_add(first)
 	var rest := tasks.filter(func(t: Dictionary) -> bool: return t.id != first.get("id", ""))
@@ -441,6 +445,8 @@ func _add(task: Dictionary) -> void:
 
 ## The id of the puzzle a task is at just now, or "".
 func _puzzle(task: Dictionary) -> String:
+	if task.get("question", false):  # What the story is about now keeps its own words, with its steps under it.
+		return ""
 	var idea: String = task.idea.id if task.has("idea") else Tasks.next_step(task).get("idea", "")
 	return idea if not task.done and Quests.is_one(play.game.words, idea) else ""
 
@@ -706,7 +712,7 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		action = _open_card.bind(card, task.id)
 	elif not step.done and step.has("of"):
 		var way: Dictionary = game.hopes.way_to(step.of)
-		action = way.go if way.answer != "" else Callable()
+		action = way.go if way.answer != "" and way.get("main", true) else Callable()  # A touch on what to do never takes it out of sight, or keeps it.
 	elif not step.done and not step.get("optional", false) and step == Tasks.next_step(task):
 		var way := _way(task)
 		if way.answer != "" and way.get("main", true):
@@ -728,7 +734,7 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		name.names = [{"id": card, "from": 0, "to": step.text.length()}]
 	both.add_child(name)
 	var good: String = step.get("for", "") if not step.done else ""
-	if step.get("optional", false) and not step.done:
+	if step.get("optional", false) and not step.get("one_of", false) and not step.done:
 		good = "%s. %s" % [game.words.quest.if_you_like, good] if good != "" else game.words.quest.if_you_like
 	if good != "":
 		both.add_child(_words(good, 16, Cloth.SOFT, false))
@@ -736,6 +742,8 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		both.add_child(_bar(int(step.have), int(step.need)))
 	if step.need > 0 and step.have <= 0 and good == "" and not step.done:
 		both.add_child(_words(_said().needs.format({"n": int(step.need)}), 16, Cloth.SOFT, false))
+	if int(step.get("growing", 0)) > 0 and not step.done:  # Or it would look as if what was planted hadn't counted.
+		both.add_child(_words(_said().growing.format({"n": int(step.growing)}), 16, Cloth.SOFT, false))
 	var row := _marked(step.done, both, both)
 	if not action.is_valid():
 		return row

@@ -235,13 +235,13 @@ static func _ferry(sim: Sim, out: Array) -> void:
 		_add(out, "lamps", "spot:lamp_%d" % (_wrong_lamp(aims) + 1))
 	elif not sim.seen("boathouse"):
 		_add(out, "boathouse", "spot:ferry_door")
-	elif not sim.seen("told:boathouse"):
+	elif not Story.has_looked(sim, "told:boathouse"):
 		_add(out, "boathouse_in", "spot:ferry_door")
 
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
 static func prints_out(sim: Sim) -> bool:
-	return "s_teapot" in sim.state.secrets and sim.seen("made") and int(sim.state.visit.number) > 1
+	return "s_teapot" in sim.state.secrets and sim.seen("made") and Deeds.holds(sim, {"visits": 2})  # Counted as in the list, or that would ask for prints nobody can see.
 
 
 ## The next hollow they lead away from, then the hut they lead to.
@@ -251,7 +251,7 @@ static func _prints(sim: Sim, out: Array) -> void:
 			_add(out, "prints", "spot:prints_%d" % clampi(int(sim.state.get("quiet", {}).get("prints", {}).get("at", 0)), 0, 3))
 	elif not sim.seen("hut"):
 		_add(out, "hut", "spot:hut")
-	elif not sim.seen("told:hut"):
+	elif not Story.has_looked(sim, "told:hut"):
 		_add(out, "hut_in", "spot:hut")
 
 
@@ -353,7 +353,7 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
-	elif not sim.seen("told:bath"):
+	elif not Story.has_looked(sim, "told:bath"):
 		_add(out, "bath_in", "spot:steps")
 
 
@@ -376,7 +376,7 @@ static func _stories(sim: Sim, place: String, out: Array) -> void:
 				_add(out, "stones", "spot:stone_2")
 			elif not sim.seen("below"):
 				_add(out, "below", "spot:marks")
-			elif not sim.seen("told:below"):
+			elif not Story.has_looked(sim, "told:below"):
 				_add(out, "below_in", "spot:marks")
 			if sim.state.people.has("ines") and not chosen.has("c_stone"):
 				_add(out, "stone", "ines")
@@ -411,7 +411,7 @@ static func _vanes(sim: Sim, out: Array) -> void:
 		_add(out, "vanes", "spot:vane_%d" % (i + 1))
 	elif not sim.seen("old_house"):
 		_add(out, "old_house", "spot:front_door")
-	elif not sim.seen("told:shell"):
+	elif not Story.has_looked(sim, "told:shell"):
 		_add(out, "old_house_in", "spot:front_door")
 
 

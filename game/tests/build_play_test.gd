@@ -158,15 +158,15 @@ func case_more_room_is_under_ground() -> void:
 	check(main.build._price("room") == "1 new beach", "and more room says what it waits for: %s" % main.build._price("room"))
 	await picture("more_room")
 	await chip("room")
-	check(not main.build.on and main.build.what == "boards", "it is shown, and boards are still chosen")
-	check("crust" in main.hud.toast_text(), "and Nipper says how it comes: %s" % main.hud.toast_text())
+	check(main.build.on and main.build.what == "boards", "there is nothing to do there yet, so the tray stays, and boards are still chosen")
+	check("crust" in main.hud.toast_text(), "and it is said how it comes: %s" % main.hud.toast_text())
 	await wait(1.5)
 	await picture("more_room_shown")
 	for id: String in sim.content.places:
 		sim.state.places[id] = {"refills_utc": main.clock.now(), "spots": [], "visits": 1, "picked": {}}
 	check(OldCrust.is_loose(sim, "terrace_2"), "loose by now")
-	await open_tray()
 	await chip("room")
+	check(not main.build.on, "once it can be had it is shown")
 	check("terrace_2" not in sim.state.home.terraces and "push" in main.hud.toast_text(), "it isn't taken off by looking for it: %s" % main.hud.toast_text())
 	OldCrust.clear(sim, "terrace_2", main.clock.now())
 	OldCrust.clear(sim, "terrace_3", main.clock.now())

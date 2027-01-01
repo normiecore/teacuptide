@@ -11,6 +11,7 @@ const PACE := 0.75
 const STAY := [26.0, 55.0]  ## Seconds in one spot.
 const SHY := 1.7  ## This near, Tuck is only two eyes.
 const DUG := 0.19
+const COMES_UP := 2.4  ## Seconds into a talk before he comes up a little: the view has to be there to see it.
 
 var _check := 0.0  ## Seconds until they look whether they can still stand there.
 var home: Home  ## Or null on a beach.
@@ -272,7 +273,14 @@ func _on_trail(far: float) -> Vector3:
 	return _trail[-1] if not _trail.is_empty() else Vector3.ZERO
 
 
+## Spoken to on the way, they wait where they are, once all of them are up the ladder.
+func _is_held() -> bool:
+	return talking != "" and (not _arriving or _far - _behind(WHO.size() - 1) - _lag > 0.45)
+
+
 func _walk_on(dt: float) -> void:
+	if _is_held():  # Nobody walks out of a talk.
+		return
 	if _looks > 0.0:  # Pim has stopped to see that they are all coming.
 		_looks -= dt
 		_lag = move_toward(_lag, 0.0, dt * 0.5)
@@ -329,7 +337,9 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 			facing = c.rotation.y
 		if _arriving and far < 0.45:  # Over the edge, with a hop.
 			up = -0.35 + 0.65 * sin(clampf(maxf(far, 0.0) / 0.45, 0.0, 1.0) * PI * 0.72)
-		if _looks > 0.0:
+		if _is_held():
+			walks = false
+		elif _looks > 0.0:
 			walks = false
 			if who == "pim":
 				var to := one("bo").position - c.position
@@ -374,7 +384,7 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 			if not walks:
 				_spoken = _spoken + dt if talking == who else 0.0
 				# Whoever he hasn't met sees two eyes and a hat. Spoken to, he comes up a little.
-				deep = (1.0 if _spoken < 1.2 else 0.4) if talking == who else 1.0 if near < SHY or hails.has(who) else 0.0
+				deep = (1.0 if _spoken < COMES_UP else 0.4) if talking == who else 1.0 if near < SHY or hails.has(who) else 0.0
 			_down = deep if dt == 0.0 else move_toward(_down, deep, dt * (3.5 if deep > _down else 0.7))
 			up -= DUG * _down
 			beat *= 1.0 - _down
