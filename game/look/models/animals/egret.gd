@@ -3,7 +3,7 @@ extends RefCounted
 ## white-faced heron of the same shores is slimmer and taller, with longer legs. The neck always has a kink in it.
 
 const KINDS := [
-	{"id": "dark", "name": "Dark", "coat": "5e5d62", "deep": "47464b", "belly": "525157", "mask": "5e5d62", "quill": "57565b", "legs": "8e8d60", "bill": "7e6d4c", "low": "a8945c", "skin": "a5a860", "eye": "ecc846"},
+	{"id": "dark", "name": "Dark", "coat": "5e5d62", "deep": "47464b", "belly": "525157", "mask": "5e5d62", "quill": "57565b", "legs": "7c7b66", "bill": "65594a", "low": "8c7c58", "skin": "a5a860", "eye": "ecc846"},
 	{"id": "white", "name": "White", "coat": "f4efe4", "deep": "dcd8cd", "belly": "efeadf", "mask": "f4efe4", "quill": "f4efe4", "legs": "8f8e64", "bill": "c2a354", "low": "d0b670", "skin": "b0b468", "eye": "ecc846"},
 	{"id": "heron", "name": "White-faced heron", "coat": "929aa1", "deep": "6b7682", "belly": "c6c2be", "mask": "f3efe6", "quill": "454b55", "legs": "a3966c", "bill": "2b2b30", "low": "85888c", "skin": "7f8462", "eye": "efe0a0"},
 	{"id": "mottled", "name": "Mottled", "coat": "ece8de", "deep": "686a70", "belly": "e9e5da", "mask": "ece8de", "quill": "ece8de", "legs": "8f8e64", "bill": "b09657", "low": "bca468", "skin": "aaae62", "eye": "ecc846"},
@@ -82,8 +82,8 @@ static func build(a: Animal, kind: int) -> void:
 	m.glow = calm
 	a.on("head")
 	a.eyes(top + Vector3(0.0222, 0.0240, 0.033), 0.0106, Color(k.eye), Vector3(0.88, 0.05, 0.42), 0.55)
-	if heron:  # Long loose plumes at the nape and over the back.
-		a.loft([top + Vector3(0, 0.022, -0.012), top + Vector3(0, 0.010, -0.050), top + Vector3(0, -0.020, -0.082)], [Vector2(0.014, 0.010), Vector2(0.008, 0.006), Vector2(0.002, 0.002)], coat.lerp(deep, 0.75), 6, 4)
+	if heron:  # A smooth nape: its long plumes are on the back and the breast.
+		a.loft([top + Vector3(0, 0.014, -0.014), top + Vector3(0, 0.004, -0.032), top + Vector3(0, -0.006, -0.044)], [Vector2(0.015, 0.012), Vector2(0.009, 0.008), Vector2(0.003, 0.003)], coat.lerp(deep, 0.75), 6, 4)
 	else:
 		a.loft([top + Vector3(0, 0.014, -0.016), top + Vector3(0, 0.000, -0.042)], [Vector2(0.015, 0.011), Vector2(0.004, 0.003)], coat, 6, 3)
 	# Folded wings, meeting over the tail.
@@ -95,7 +95,7 @@ static func build(a: Animal, kind: int) -> void:
 					var c := coat.lerp(deep, 0.35 * smoothstep(0.2, 0.9, sin(v * 30.0 + absf(sin(u * TAU * 1.5)) * 2.0)) if not mottled else 0.95 * patch.call(p))
 					return c.lerp(quill, smoothstep(0.62, 0.74, v + 0.22 * (0.5 - absf(u - 0.5) * 2.0) * -1.0)), 8, 8)
 		if heron:  # Plumes lie over the closed wing.
-			a.loft([Vector3(0.026 * s, y + 0.108, 0.020), Vector3(0.036 * s, y + 0.082, -0.080), Vector3(0.030 * s, y + 0.038, -0.190)], [Vector2(0.026, 0.016), Vector2(0.018, 0.012), Vector2(0.003, 0.003)], Color("b3b6b8"), 6, 6)
+			a.loft([Vector3(0.026 * s, y + 0.108, 0.020), Vector3(0.036 * s, y + 0.082, -0.080), Vector3(0.030 * s, y + 0.038, -0.190)], [Vector2(0.026, 0.016), Vector2(0.018, 0.012), Vector2(0.003, 0.003)], Color("9aa2a9"), 6, 6)
 		Plumage.spread(a, s, Vector3(0.052, y + 0.082, 0.035), 0.56 if heron else 0.50, 0.215, func(along: float, across: float, p: Vector3) -> Color:
 			var c := coat.lerp(deep, 0.20 * smoothstep(0.2, 0.9, sin(across * 26.0)) if not mottled else 0.95 * patch.call(p))
 			return c.lerp(quill, maxf(smoothstep(0.50, 0.60, across), smoothstep(0.62, 0.70, along))), 0.10, 0.15, 0, 10, 4)

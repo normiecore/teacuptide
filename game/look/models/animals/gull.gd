@@ -3,10 +3,10 @@ extends RefCounted
 ## gull is small and neat with a fine red bill. The two black-backed ones are big, and the Pacific gull's bill is enormous.
 
 const KINDS := [
-	{"id": "silver", "name": "Silver", "big": 0.93, "mantle": "a4a7ab", "quill": "2a2930", "bill": "9d5247", "tip": "8a4139", "legs": "a15a4e", "eye": "f1ead8", "ring": "a05548", "deep": 1.0, "long": 1.0, "spots": 3},
-	{"id": "young_silver", "name": "Young silver", "big": 0.91, "mantle": "a9a59e", "quill": "38322f", "bill": "4a3d3a", "tip": "2c2628", "legs": "86685a", "eye": "", "ring": "", "deep": 0.96, "long": 0.96, "spots": 0},
-	{"id": "pacific", "name": "Pacific", "big": 1.09, "mantle": "35333a", "quill": "26242b", "bill": "cda646", "tip": "b04030", "legs": "c9a352", "eye": "f1ead8", "ring": "c79a48", "deep": 1.95, "long": 1.22, "spots": 0},
-	{"id": "kelp", "name": "Kelp", "big": 1.04, "mantle": "3c3b42", "quill": "28262d", "bill": "cfae52", "tip": "cfae52", "legs": "a5a07c", "eye": "efe6cc", "ring": "b8623c", "deep": 1.36, "long": 1.10, "spots": 3},
+	{"id": "silver", "name": "Silver", "big": 0.84, "mantle": "a4a7ab", "quill": "2a2930", "bill": "9d5247", "tip": "8a4139", "legs": "a15a4e", "eye": "f1ead8", "ring": "a05548", "deep": 1.0, "long": 1.0, "spots": 3},
+	{"id": "young_silver", "name": "Young silver", "big": 0.83, "mantle": "a9a59e", "quill": "38322f", "bill": "4a3d3a", "tip": "2c2628", "legs": "86685a", "eye": "", "ring": "", "deep": 0.96, "long": 0.96, "spots": 0},
+	{"id": "pacific", "name": "Pacific", "big": 1.18, "mantle": "35333a", "quill": "26242b", "bill": "cda646", "tip": "b04030", "legs": "c9a352", "eye": "f1ead8", "ring": "c79a48", "deep": 1.95, "long": 1.22, "spots": 0},
+	{"id": "kelp", "name": "Kelp", "big": 1.10, "mantle": "3c3b42", "quill": "28262d", "bill": "cfae52", "tip": "cfae52", "legs": "a5a07c", "eye": "efe6cc", "ring": "b8623c", "deep": 1.36, "long": 1.10, "spots": 3},
 ]
 const ABOUT := {"size": 0.52, "coat": "feather", "speed": 0.65, "gait": "strut", "stride": 0.17, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.62, "low": 0.42, "glide": 0.55, "rhythm": 0.22}, "hidden": ["cap", "cap_down"], "perch": true, "reach": 0.75,
 	"face": {"yaw": 0.78, "top": -0.14, "slant": -0.16}}
@@ -52,7 +52,7 @@ static func build(a: Animal, kind: int) -> void:
 					return WHITE
 				var q := (p / g - Vector3(0, 0.271, 0.110)) / 0.036  # A brown smudge behind the eye.
 				return WHITE.lerp(SPECK, 0.60 * smoothstep(0.42, 0.10, Vector2(q.y - 0.05, (q.z + 0.45) * 0.8).length())), 14, 8, Vector3.RIGHT, 0.6)
-	# Bill: straight, then hooked over at the end, with a bulge below just before it. On the Pacific gull it is as deep as a thumb.
+	# Bill: straight, then hooked over at the end, with a bulge below just before it. On the Pacific gull it is as deep as a thumb, and deepest near the tip.
 	var d: float = k.deep
 	var l: float = k.long
 	var shade := func(under: bool) -> Callable: return func(_u: float, v: float, _p: Vector3) -> Color:
@@ -61,11 +61,11 @@ static func build(a: Animal, kind: int) -> void:
 		return bill.lerp(tip, smoothstep(0.50, 0.60, v))
 	var along := [Vector3(0, 0.2620, 0.148) * g, Vector3(0, 0.2612, 0.148 + 0.026 * l) * g, Vector3(0, 0.2592, 0.148 + 0.044 * l) * g, Vector3(0, 0.2545 - 0.0030 * (d - 1.0), 0.148 + 0.060 * l) * g]
 	var wide := [0.0088 * sqrt(d) * g, 0.0064 * sqrt(d) * g, 0.0056 * sqrt(d) * g, 0.0018 * sqrt(d) * g]
-	var above := [0.0098 * d * g, 0.0074 * d * g, 0.0064 * d * g, 0.0024 * d * g]
+	var above: Array = [0.0088 * d * g, 0.0082 * d * g, 0.0084 * d * g, 0.0026 * d * g] if id == "pacific" else [0.0098 * d * g, 0.0074 * d * g, 0.0064 * d * g, 0.0024 * d * g]
 	a.loft(along, range(4).map(func(i: int) -> Vector3: return Vector3(wide[i], above[i], 0.0016 * g)), shade.call(false), 8, 6)
 	a.joint("jaw", Vector3(0, 0.2600, 0.136) * g, "head")
 	along[3] = Vector3(0, 0.2550 - 0.0030 * (d - 1.0), 0.148 + 0.053 * l) * g
-	a.loft(along, range(4).map(func(i: int) -> Vector3: return Vector3(wide[i] * 0.92, 0.0010 * g, [0.0098, 0.0074, 0.0072, 0.0018][i] * d * g)), shade.call(true), 7, 6)
+	a.loft(along, range(4).map(func(i: int) -> Vector3: return Vector3(wide[i] * 0.92, 0.0010 * g, ([0.0088, 0.0082, 0.0094, 0.0022] if id == "pacific" else [0.0098, 0.0074, 0.0072, 0.0018])[i] * d * g)), shade.call(true), 7, 6)
 	a.on("head")
 	var eye := Vector3((0.0268 if id != "pacific" else 0.0280) * stout, 0.2775, 0.1235) * g
 	Face.eyes(a, Vector3(eye.x * 0.86, eye.y + 0.0005 * g, eye.z + 0.0005 * g), 0.0124 * g * (0.94 if large else 1.0), {"lid": Color(k.ring).lerp(WHITE, 0.25) if k.ring != "" else SPECK.lerp(WHITE, 0.4),

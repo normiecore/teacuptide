@@ -5,7 +5,6 @@ extends Node
 ## Nothing here ever asks for anything. An animal that isn't noticed is simply there, and nobody announces one: seen from
 ## close by it goes in the book without a word.
 
-const LARGE := 0.5  ## Metres. As large as this, somebody who looks in at home is walked up to at a touch.
 const PLACES := 60  ## Tiles are never further out to sea than this.
 
 const BETWEEN := 22.0  ## Seconds of quiet after something was said about an animal. It is a calm island.
@@ -14,6 +13,7 @@ var _crumbs := false  ## Somebody is to come for them.
 const MOST_AT_HOME := 6
 var game: Node
 var page: AnimalBook
+var naming: AnimalName
 var ashore := {}  ## Shore to its Critters.
 var at_home: Critters
 var on_ice: Critters
@@ -41,6 +41,7 @@ func _init(main: Node) -> void:
 
 func build() -> void:
 	going_by = GoingBy.new(game)
+	naming = AnimalName.new(game)
 	add_child(going_by)
 
 
@@ -302,6 +303,7 @@ func _look_after_home(dt: float) -> void:
 		_landing = ""
 	_look_at_crumbs(light)
 	_keep_up(dt)
+	naming.step(dt)
 	at_home.step(dt, _now(game.person.position))
 
 
@@ -384,7 +386,7 @@ func _look_at_ground() -> void:
 		if Wildlife.has_met(game.sim, who.id) and not game.sim.seen("came_" + ground):  # Somebody new comes without a word.
 			game.sim.mark_seen("came_" + ground)
 			var words: Dictionary = Wildlife._data.words
-			game.nipper.sometime((words.came as String).format({"name": Wildlife.all()[who.id].name, "ground": words.short[ground]}))
+			game.nipper.sometime((words.came as String).format({"name": Wildlife.short(who.id, who.kind), "ground": words.short[ground]}))
 
 
 ## Something sweet or baked has just been eaten, here or away. Whoever comes does so once the player is in the garden.
@@ -462,7 +464,7 @@ func _befriended(one: Critters.One) -> void:
 		Wildlife.befriend(game.sim, one.id, game.clock.now())
 		if not Wildlife.has_met(game.sim, one.id):
 			Wildlife.meet(game.sim, one.id, one.kind, game.clock.now())
-		game.hud.say(Wildlife.words_for(one.id, game.light_now()).gentle, 5.5)
+		game.hud.say(Wildlife.words_for(one.id, game.light_now(), one.kind).gentle, 5.5)
 		game.sound.shimmer(2.0)
 		game.hud.bump()
 		_spoke = game.time()
@@ -517,17 +519,28 @@ func _under(at: Vector2) -> Array:
 	return best
 
 
-## Somebody who only looks in at home never takes a touch away from what lies under it, and has nothing to say to one: the
-## player walks up to those as large as a wombat, and a touch on anybody smaller is for whatever is there. Held, they have
-## their words. `most` is how near the touch must be: nearer to the animal than to whatever stands beside it.
+## Somebody who only looks in at home never takes a touch away from what can be used under it. A touch on the animal itself
+## gives its name (play/animal_name.gd); held, they have their words. `most` is how near the touch must be: nearer to the
+## animal than to whatever stands beside it.
 func tap_home(at: Vector2, most: float) -> bool:
-	if at_home == null or not at_home.visible:
-		return false
-	var one := at_home.nearest(game.screen_gap.bind(at), most)
-	if one and float(one.node.about.size) >= LARGE and one.spot != "air":
-		_walk_up(one, at_home)
+	var one := visitor_at(at, most)
+	if one:
+		naming.touch(one, at_home)
 		return true
-	return one == null and going_by.tap(at)
+	return at_home != null and at_home.visible and not naming.is_in_the_way() and going_by.tap(at)
+
+
+## Whoever looks in at home and has a finger on them, or null. `most` as above.
+func visitor_at(at: Vector2, most: float) -> Critters.One:
+	if at_home == null or not at_home.visible or naming.is_in_the_way():
+		return null
+	var best: Critters.One = null
+	for one in at_home.ones:
+		var gap: float = game.screen_gap(one.middle(), at) if one.node.is_visible_in_tree() else INF
+		if gap < most and naming.is_on(one.node, at) and not game.hands.hides(one.middle()):
+			most = gap
+			best = one
+	return best
 
 
 ## What a finger held on somebody who looks in at home brings, or an empty Callable. Those who live here answer a touch.
@@ -537,11 +550,19 @@ func held_at(at: Vector2) -> Callable:
 	game.hands.thing_at(at)
 	var one := at_home.nearest(game.screen_gap.bind(at), minf(game.REACH * 0.75, game.hands.gap_to_thing - 12.0))
 	if one:
-		return _touch.bind(one, at_home)
+		return func() -> void:
+			game.sim.mark_seen("held_animal")
+			_touch(one, at_home)
 	for id: String in _home.animals:
-		if is_on(id, at) and Kin.settled(game.sim, id).is_empty():
-			return func() -> void: regular(_home.animals[id], id, Sayings.turn(game.sim, "touch " + id, game.words.creatures_home[id][game.sim.creature_step(id)]))
-	return Callable()
+		if is_on(id, at) and (Kin.settled(game.sim, id).is_empty() or not game.whereabouts.is_somebody(id)):
+			return _held_regular.bind(id)
+	return game.kin.held_at(at)
+
+
+func _held_regular(called: String) -> void:
+	game.sim.mark_seen("held_animal")
+	regular(_home.animals[called], called, Sayings.turn(game.sim, "touch " + called, game.words.creatures_home[called][game.sim.creature_step(called)]))
+	game.kin.offer_settled(called)
 
 
 ## Whether a touch is on one of those with a place of its own, and not on what it sits on.
@@ -553,7 +574,9 @@ func is_on(id: String, at: Vector2) -> bool:
 ## A line about it, for whoever touches one.
 func tell(id: String, kind: int) -> void:
 	Wildlife.meet(game.sim, id, kind, game.clock.now())
-	game.hud.say(Wildlife.line(game.sim, id, game.light_now()), 4.5)
+	var says := Wildlife.line(game.sim, id, game.light_now(), kind)
+	var its := Wildlife.short(id, kind)
+	game.hud.say(says if says.containsn(its) else "%s. %s" % [its, says], 5.5)
 	game.sound.answer(id)
 	_spoke = game.time()
 
@@ -568,21 +591,22 @@ func touched(called: String) -> void:
 ## One of those with a place of its own was touched, and this is what there is to say about it.
 func regular(node: Node3D, called: String, line: String) -> void:
 	touched(called)
-	var its: String = Wildlife.all()[Regulars.IDS[called]].name if Regulars.IDS.has(called) else game.content.creatures[called].name if game.content.creatures.has(called) else ""
+	var its: String = Wildlife.short(Regulars.IDS[called], 0) if Regulars.IDS.has(called) else game.content.creatures[called].name if game.content.creatures.has(called) else ""
 	game.close.talk(node, its, [Sayings.TOLD + line], Callable(), {"who": called, "view": false})
 
 
 ## In a bubble over its head. The view stays as it is: it only comes in to those who speak. Whoever is on the wing gets a line at the foot of the screen.
-func _meet_up_close(one: Critters.One, where: Critters) -> bool:
+func _meet_up_close(one: Critters.One, where: Critters, its := "") -> bool:
 	if one.spot in ["air", "flit"] or not one.flight.is_empty() or one.node.global_position.distance_to(game.person.global_position) > CloseUp.FAR:
 		return false
 	var id := one.id
-	Wildlife.meet(game.sim, id, one.kind, game.clock.now())
+	var kind := one.kind
+	Wildlife.meet(game.sim, id, kind, game.clock.now())
 	var next := func() -> String:
 		_call(id, 0.7)
-		var more := Wildlife.talk(game.sim, id, game.light_now())
+		var more := Wildlife.talk(game.sim, id, game.light_now(), kind)
 		return more[-1]
-	game.close.talk(one.node, Wildlife.all()[id].name, Wildlife.talk(game.sim, id, game.light_now()), Callable(),
+	game.close.talk(one.node, its if its != "" else Wildlife.called(id, kind), Wildlife.talk(game.sim, id, game.light_now(), kind), Callable(),
 			{"again": next, "who": id, "view": false, "ended": func() -> void: one.held = false})
 	where.hold(one, game.close.faces(where))
 	game.sound.answer(id)
@@ -626,6 +650,13 @@ func _walk_up(one: Critters.One, where: Critters) -> void:
 
 
 # --- The book -----------------------------------------------------------------------------------------------------
+
+
+## The page about one kind, with the whole book behind it.
+func open_page_of(id: String, kind: int) -> void:
+	AnimalBook.tab = Wildlife.all()[id].tab
+	open_page()
+	page.show_kind(id, kind)
 
 
 func open_page() -> void:

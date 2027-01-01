@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "grey", "name": "Grey", "back": "8b8e94", "belly": "ece2cd", "stripe": "2b262b", "ear": "a08f8a", "tail": "8f9094", "end": "332d32"},
 	{"id": "white_tip", "name": "White-tipped", "back": "7f766f", "belly": "eadcc0", "stripe": "2f2826", "ear": "a08a80", "tail": "857b74", "end": "4a4140", "tip": "f4efe4"},
 	{"id": "tawny", "name": "Tawny", "back": "a38a6c", "belly": "efdcb4", "stripe": "4b3529", "ear": "b89478", "tail": "a88862", "end": "5b4232"},
-	{"id": "squirrel", "name": "Squirrel glider", "back": "9ba2ab", "belly": "f4efe4", "stripe": "24202a", "ear": "a39a9a", "tail": "4a4850", "end": "24202a", "brush": 1.35},
+	{"id": "squirrel", "name": "Squirrel glider", "back": "9ba2ab", "belly": "fbf8f2", "stripe": "24202a", "ear": "a39a9a", "tail": "7f828a", "end": "24202a", "brush": 1.45, "whole": 1.25},
 	{"id": "pale", "name": "Pale", "back": "e3dac8", "belly": "f4efe4", "stripe": "b7a58e", "ear": "e2bfae", "tail": "e6ddcb", "end": "d3c6b0"},
 ]
 const ABOUT := {"size": 0.24, "coat": "fur", "speed": 0.7, "stride": 0.19, "gait": "walk", "perch": true, "reach": 0.3}
@@ -30,7 +30,7 @@ static func build(a: Animal, kind: int) -> void:
 	m.glow = SOFT
 	a.joint("body", Vector3(0, 0.048, -0.060))
 	a.loft(TRUNK, GIRTH, func(u: float, _v: float, p: Vector3) -> Color:
-		return belly.lerp(back, smoothstep(-0.60, -0.15, Figure.up_of(u))).lightened(0.03 * sin(p.z * 210.0) * sin(p.x * 170.0) + 0.02), 14, 8)
+		return belly.lerp(back, smoothstep(-0.60, -0.15, Figure.up_of(u))).lightened(0.03 * sin(p.z * 210.0) * sin(p.x * 170.0) + 0.02), 14, 7)
 	var line := []
 	for i in 5:
 		line.append(_on_skin(TRUNK, GIRTH, lerpf(1.0, 0.22, i / 4.0)))
@@ -47,11 +47,12 @@ static func build(a: Animal, kind: int) -> void:
 		var c := belly.lerp(back, smoothstep(-0.55, -0.10, up))
 		var eye := Vector2(p.z - 0.099, p.y - 0.104).length()  # Dark round the eyes and pale on the cheeks.
 		c = c.lerp(stripe, 0.6 * smoothstep(0.021, 0.012, eye) * smoothstep(0.012, 0.020, absf(p.x)))
-		return c.lerp(pink, 0.5 * smoothstep(0.120, 0.134, p.z)), 14, 9)
+		return c.lerp(pink, 0.5 * smoothstep(0.120, 0.134, p.z)), 14, 8)
 	line = []
 	for i in 5:
 		line.append(_on_skin(SKULL, FACE, lerpf(0.90, 0.0, i / 4.0)))
 	a.loft(line, [Vector2(0.0025, 0.002), Vector2(0.0050, 0.0035), Vector2(0.0085, 0.0040), Vector2(0.0085, 0.0040), Vector2(0.0075, 0.0035)], stripe, 4, 5)
+	a.loft([Vector3(0, 0.1225, 0.0540), Vector3(0, 0.1165, 0.0385), Vector3(0, 0.1070, 0.0300), Vector3(0, 0.1025, 0.0190)], [Vector2(0.0078, 0.0034), Vector2(0.0080, 0.0040), Vector2(0.0082, 0.0040), Vector2(0.0080, 0.0036)], stripe, 4, 3)  # Over the nape, so that it is one line.
 	m.ball(Vector3(0, 0.087, 0.1385), Vector3(0.0075, 0.0055, 0.005), Color("cf8f86"), 6, 4)
 	m.tube([Vector3(-0.012, 0.0790, 0.1260), Vector3(-0.005, 0.0745, 0.1360), Vector3(0, 0.0770, 0.1385), Vector3(0.005, 0.0745, 0.1360), Vector3(0.012, 0.0790, 0.1260)], [0.0009, 0.0013, 0.0013, 0.0013, 0.0009], Color("5a3f38"), 4, 5)
 	m.glow = SOFT
@@ -108,6 +109,7 @@ static func _on_skin(path: Array, sizes: Array, t: float) -> Vector3:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))
 	match what:
 		"fly":  # A level glide. No beating: it steers with its tail and by dropping one arm.
 			a.open_wings(1.0)

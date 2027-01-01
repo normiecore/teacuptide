@@ -874,7 +874,7 @@ func test_knocking() -> void:
 	check(ann.stored_count(Visits.HALF) == 0, "and nothing has changed")
 	check(deliver(pal).is_empty() and Visits.knocks(ann).size() == 1, "she hears it once")
 	check(Visits.of(ann).key not in Visits.gate_of(ann) and gate().yes == "" and not Visits.opens(pal, gate()), "the key isn't at the gate")
-	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes", "turn", "own"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
+	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes", "mark", "turn", "own"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
 	ann = through_disk(ann, NOW + 50.0)
 	check(Visits.knocks(ann).size() == 1, "it keeps")
 	var friend := Visits.let_in(ann, Visits.of(ben).code, NOW + 60.0)

@@ -700,7 +700,7 @@ static func live(key: String) -> String:
 
 ## What is kept under my code. `at` says which key opens the home now. `yes` is that key, for each friend who
 ## hasn't got it, locked for them. `turn` and `own` are for another phone of mine with this home: how many times the
-## key has changed, and what is in `own_words`, locked for myself.
+## key has changed, and what is in `own_words`, locked for myself. `mark` is which of my homes wrote it: see `take_up`.
 static func gate_of(sim: Sim) -> String:
 	var d := of(sim)
 	var read := {}
@@ -718,7 +718,7 @@ static func gate_of(sim: Sim) -> String:
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
 			yes[_seal(pal.code + d.code)] = pal.yes.text
 	return JSON.stringify({"v": 2, "name": Friends.outside(sim), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes,
-		"turn": int(d.turn), "own": d.own.get("text", "") if d.own.get("key") == _seal(d.key) else ""})
+		"mark": Along.mark_of(sim.state), "turn": int(d.turn), "own": d.own.get("text", "") if d.own.get("key") == _seal(d.key) else ""})
 
 
 ## My key, and who had been let go when it was new. Nobody can tell from the gate when somebody is turned away later.
@@ -762,6 +762,32 @@ static func keep_up(sim: Sim, gate: Dictionary, own: String) -> bool:
 	return true
 
 
+## Another home of mine with the same friends was open on another phone since. What was read there went to that home, and isn't
+## read here as well. With the same home on both phones that is left alone: the player chooses which of the two goes on, and a
+## present that was unpacked in the other would be gone. Returns whether the gate and the copy are the other home's now.
+static func take_up(sim: Sim, gate: Dictionary) -> bool:
+	if gate.get("shut", "") != of(sim).lock.get("shut") or gate.get("mark", "") in ["", Along.mark_of(sim.state)]:
+		return false
+	var d := of(sim)
+	for slot: String in gate.read:
+		var read: Dictionary = gate.read[slot]
+		var who: Array = d.pals.filter(func(p: Dictionary) -> bool: return _mark(p.code, d.code) == int(read.to))
+		if who.is_empty() or int(read.n) > LATEST:
+			continue
+		var place: Dictionary = d.door.get(slot, {})
+		if place.get("code") != who[0].code:
+			place = {"code": who[0].code, "n": 0, "g": 0}
+			d.door[slot] = place
+		place.n = maxi(int(place.n), int(read.n))
+		if read.has("g"):
+			place.g = maxi(_whole(place.get("g")), int(read.g))
+		for pair: Array in [["heard", "l"], ["carded", "c"]]:
+			if read.has(pair[1]):
+				who[0][pair[0]] = maxi(_whole(who[0].get(pair[0])), int(read[pair[1]]))
+	sim.dirty = true
+	return true
+
+
 ## Friends who haven't got my key, and whose lock I know. It is locked for each of them before the gate is kept.
 static func without_key(sim: Sim) -> Array:
 	var key := _seal(of(sim).key)
@@ -773,7 +799,7 @@ static func locked(sim: Sim, pal: Dictionary, key: String, text: String) -> void
 	sim.dirty = true
 
 
-## {v, name, at, shut, read, yes, turn, own}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
+## {v, name, at, shut, read, yes, mark, turn, own}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
 ## the whole home here.
 static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 	var json := JSON.new()
@@ -782,7 +808,7 @@ static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 	var yes: Variant = Friends._group(json.data.get("yes")).get(_seal(of(sim).code + whose))
 	return {"v": _whole(json.data.v), "name": _known_name(json.data.get("name")), "at": json.data.at if json.data.get("at") is String else "",
 		"shut": _known_shut(json.data.get("shut")), "read": _read_places(json.data), "yes": yes if yes is String and yes.length() < 400 else "",
-		"turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else ""}
+		"mark": known_mark(json.data.get("mark")), "turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else ""}
 
 
 ## Whether it was kept by a game newer than this one, which knows records up to `known`. Then it is this game that has to be
@@ -849,7 +875,7 @@ static func copy_of(sim: Sim) -> String:
 	if Folk.caller(sim) == "" and home.get("folk") is Dictionary:  # Somebody who was here for tea, and has gone.
 		home.folk = home.folk.merged({"caller": {}}, true)
 	var crabs := sim.crabs.out().map(func(c: Dictionary) -> Dictionary: return {"uid": int(c.uid), "kind": c.kind, "age": c.age, "shell": c.shell, "glaze": int(c.glaze)})
-	return JSON.stringify({"v": 1, "name": Friends.shown(sim), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(home, sim))})
+	return JSON.stringify({"v": 1, "name": Friends.shown(sim), "mark": Along.mark_of(sim.state), "tide": home_tide(sim), "crabs": crabs, "home": Party.pack(as_seen(home, sim))})
 
 
 ## Whose note was read, as a number only they can tell is theirs. Their code would let anybody visit them.
@@ -875,7 +901,12 @@ static func common_first(crabs: Crabs, from: Array, seed_value: int) -> Array:
 	return out
 
 
-## A copy as it may be shown: {name, tide, crabs, state}, or {} if it makes no sense. `who` is whose it is said to be.
+## Which home of the player's it is, or "" if that makes no sense or nobody said.
+static func known_mark(mark: Variant) -> String:
+	return mark if mark is String and mark.length() == 8 and mark.is_valid_hex_number() else ""
+
+
+## A copy as it may be shown: {name, mark, tide, crabs, state}, or {} if it makes no sense. `who` is whose it is said to be.
 static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != 1 or not json.data.get("home") is String:
@@ -891,7 +922,7 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 			var taken := crabs.any(func(other: Dictionary) -> bool: return other.uid == uid)
 			known.uid = uid if uid > 0 and uid < OTHERS and not taken else OTHERS + crabs.size()
 			crabs.append(known)
-	return {"name": _known_name(json.data.get("name")), "crabs": crabs, "state": state,
+	return {"name": _known_name(json.data.get("name")), "mark": known_mark(json.data.get("mark")), "crabs": crabs, "state": state,
 		"tide": common_first(sim.crabs, json.data.tide if json.data.get("tide") is Array else [], hash(who))}
 
 
@@ -1018,7 +1049,8 @@ static func can_leave_gift(pal: Dictionary) -> bool:
 	return not pal.acts.any(func(a: Dictionary) -> bool: return a.do == "gift")
 
 
-static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float, from_home := false) -> bool:
+## `mark` is which of their homes it was left at, here and below. They may have gone to another by the time they find it.
+static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector2i, now: float, from_home := false, mark := "") -> bool:
 	if not can_leave_gift(pal) or not Friends.can_be_given(sim.content, gift):
 		return false
 	var pieces := Presents.take(sim, Presents.lines(gift))
@@ -1035,13 +1067,20 @@ static func leave_gift(sim: Sim, pal: Dictionary, gift: Dictionary, tile: Vector
 	pal.acts.append({"n": _next_n(pal, now), "do": "gift", "gift": gift, "tile": [tile.x, tile.y], "own": pieces})
 	if from_home:
 		pal.acts[-1].sent = true
+	_at_home(pal.acts[-1], mark)
 	return true
 
 
-static func leave_water(sim: Sim, pal: Dictionary, plant: Dictionary, now: float) -> void:
-	var watered: Array = pal.acts.filter(func(a: Dictionary) -> bool: return a.do == "water")
+static func _at_home(act: Dictionary, mark: String) -> void:
+	if mark != "":
+		act.mark = mark
+
+
+static func leave_water(sim: Sim, pal: Dictionary, plant: Dictionary, now: float, mark := "") -> void:
+	var watered: Array = pal.acts.filter(func(a: Dictionary) -> bool: return a.do == "water" and a.get("mark", "") == mark)
 	if watered.size() < MOST_WATERED and not watered.any(func(a: Dictionary) -> bool: return int(a.uid) == int(plant.uid) and int(a.stage) == int(plant.stage)):
 		pal.acts.append({"n": _next_n(pal, now), "do": "water", "uid": int(plant.uid), "stage": int(plant.stage)})
+		_at_home(pal.acts[-1], mark)
 		sim.dirty = true
 
 
@@ -1053,9 +1092,10 @@ static func leave_page(sim: Sim, pal: Dictionary, number: int, stamp: String, li
 
 
 ## One set of tracks, wherever they were last.
-static func leave_print(sim: Sim, pal: Dictionary, tile: Vector2i, now: float) -> void:
+static func leave_print(sim: Sim, pal: Dictionary, tile: Vector2i, now: float, mark := "") -> void:
 	pal.acts = pal.acts.filter(func(a: Dictionary) -> bool: return a.do != "print")
 	pal.acts.append({"n": _next_n(pal, now), "do": "print", "tile": [tile.x, tile.y], "at": int(now)})
+	_at_home(pal.acts[-1], mark)
 	pal.visited_utc = now
 	sim.state.friends.visits = int(sim.state.friends.visits) + 1
 	sim.dirty = true
@@ -1135,11 +1175,12 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 	acts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _whole(a.n) < _whole(b.n))
 	var page := {}  # Theirs in the guest book, for all that this note tells of.
 	for act: Dictionary in acts.slice(0, MOST_WATERED + 3):
-		match act.get("do"):
+		var here := _is_about_this(sim, act)
+		match act.get("do") if here or act.get("do") not in ["water", "print"] else "":
 			"gift":
 				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
 				if out.gifts == 0:
-					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
+					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act if here else {}), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
 					if parcel.is_empty():
 						out.newer = Friends.is_too_new(sim.content, act.get("gift"))
 						break
@@ -1170,6 +1211,13 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 		place.n = _whole(act.n)
 		sim.dirty = true
 	return out if fresh or out.gifts > 0 or not out.watered.is_empty() or out.printed or out.wrote or out.newer else {}
+
+
+## Plants and squares are those of the home that was open when a friend was there. Now it may be another of the player's.
+## A game from before there were marks doesn't say which.
+static func _is_about_this(sim: Sim, act: Dictionary) -> bool:
+	var mark := known_mark(act.get("mark"))
+	return mark == Along.mark_of(sim.state) if mark != "" else not Along.is_one_of_many(sim.state)
 
 
 ## The page of whoever this note is from, begun if there is none yet, with what else they did.

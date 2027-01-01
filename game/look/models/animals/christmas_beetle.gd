@@ -10,9 +10,9 @@ const KINDS := [
 			"wide": 0.0320, "high": 0.0255, "long": 0.066, "front": 0.82, "most": 0.62, "square": 2.7},
 	{"id": "jewel", "name": "Banded jewel beetle", "case": "d9963f", "case_low": "c9722f", "shield": "3f8068", "shield_low": "2f6a6c", "head": "3a7562", "leg": "2f6660", "foot": "28404a", "under": "3a7a64",
 			"wide": 0.0225, "high": 0.0190, "long": 0.075, "front": 0.90, "most": 0.30, "square": 1.75},
-	{"id": "ladybird", "name": "Common spotted ladybird", "case": "cf7d48", "case_low": "c06c3c", "shield": "e6cfa4", "shield_low": "e6cfa4", "head": "e0c69a", "leg": "a56a3c", "foot": "6a4530", "under": "8a5636",
+	{"id": "ladybird", "name": "Common spotted ladybird", "whole": 0.58, "case": "cf7d48", "case_low": "c06c3c", "shield": "e6cfa4", "shield_low": "e6cfa4", "head": "e0c69a", "leg": "a56a3c", "foot": "6a4530", "under": "8a5636",
 			"wide": 0.0390, "high": 0.0370, "long": 0.080, "front": 0.62, "most": 0.45, "square": 2.1},
-	{"id": "stag", "name": "Golden stag beetle", "case": "7d9c46", "case_low": "a8973f", "shield": "6f9a48", "shield_low": "b09a44", "head": "8f9a44", "leg": "4f7a5a", "foot": "2f3a34", "under": "4a7a50",
+	{"id": "stag", "name": "Golden stag beetle", "whole": 0.86, "case": "7d9c46", "case_low": "a8973f", "shield": "6f9a48", "shield_low": "b09a44", "head": "8f9a44", "leg": "4f7a5a", "foot": "2f3a34", "under": "4a7a50",
 			"wide": 0.0245, "high": 0.0200, "long": 0.058, "front": 0.88, "most": 0.55, "square": 3.0},
 ]
 const ABOUT := {"size": 0.11, "coat": "beetle", "speed": 0.10, "gait": "crawl", "stride": 0.036, "flap": {"rate": 15.0, "high": 0.85, "low": 0.35, "glide": 0.0}, "reach": 0.25}
@@ -206,6 +206,7 @@ static func _tuck(a: Animal, k: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	var feel := func(much: float) -> void:
 		a.tilt("feelers", Vector3(0.22 * a.chance(floorf(a.clock * 2.6)), 0.10 * a.chance(floorf(a.clock * 1.9) + 0.5), 0) * much)
 	match what:

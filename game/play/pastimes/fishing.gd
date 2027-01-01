@@ -548,7 +548,7 @@ func _hold_up() -> void:
 	var about: Dictionary = Wildlife.all()[held.id]
 	var got := Fishing.caught(game.sim, held, game.clock.now())
 	var words: Dictionary = game.words.fishing
-	var long := words.long.format({"name": about.name, "cm": int(held.cm)}) as String
+	var long := words.long.format({"name": Wildlife.short(held.id, 0), "cm": int(held.cm)}) as String
 	var met_now: bool = int(Wildlife.of(game.sim).lines.get(held.id, -1)) < 0
 	var said := Wildlife.line(game.sim, held.id)
 	if got.first:
@@ -620,8 +620,8 @@ func _ask_who_goes() -> void:
 	asked = asked.slice(0, MOST_ASKED)
 	for i in bucket.size():
 		if asked.any(func(f: Dictionary) -> bool: return is_same(f, bucket[i])):
-			options.append([words.swap.format({"name": Wildlife.all()[bucket[i].id].name, "cm": int(bucket[i].cm)}), _swap.bind(i)])
-	options.append([words.swap.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}), func() -> void:
+			options.append([words.swap.format({"name": Wildlife.short(bucket[i].id, 0), "cm": int(bucket[i].cm)}), _swap.bind(i)])
+	options.append([words.swap.format({"name": Wildlife.short(held.id, 0), "cm": int(held.cm)}), func() -> void:
 		game.hud.close()
 		_back_in()])
 	options.append(["Back", game.hud.close])

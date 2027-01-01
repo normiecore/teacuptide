@@ -4,7 +4,7 @@ extends RefCounted
 const KINDS := [
 	{"id": "silver", "name": "Silver-grey", "back": "96908e", "belly": "c2bdb7", "band": "ece7dc", "streak": "2f2a2f", "blot": "5b5659", "bill": "6d6a68", "eye": "e8a22c"},
 	{"id": "rufous", "name": "Rufous", "back": "8f6450", "belly": "b79680", "band": "e6d0b8", "streak": "4a2c25", "blot": "75503f", "bill": "77695e", "eye": "e8a22c"},
-	{"id": "marbled", "name": "Marbled", "back": "8d7d70", "belly": "d3cabb", "band": "efe8d8", "streak": "3b2f2c", "blot": "875f4a", "bill": "7a7067", "eye": "efb23a"},
+	{"id": "marbled", "name": "Marbled", "back": "7d675a", "belly": "bfae9e", "band": "e9dfcf", "streak": "35292a", "blot": "8a5540", "bill": "7a7067", "eye": "efb23a"},
 	{"id": "chick", "name": "White chick", "back": "f1ede4", "belly": "fbf7ee", "band": "fdfaf2", "streak": "c9c2bb", "blot": "dcd6cd", "bill": "8d8580", "eye": "e2a63e"},
 ]
 const ABOUT := {"size": 0.42, "coat": "feather", "speed": 2.6, "gait": "skip", "stride": 0.14, "leap": 0.02, "flap": {"rate": 2.3, "high": 0.75, "low": 0.45, "glide": 0.5}, "perch": true}
@@ -117,7 +117,7 @@ static func build(a: Animal, kind: int) -> void:
 			return c.lerp(band, 0.45 * smoothstep(0.30, 0.10, absf(across - 0.35)) * smoothstep(0.75, 0.4, along)), 0.08, 0.10, 0, 12, 4)
 		Plumage.leg(a, s, Vector3(0.030, 0.045, 0.004), Vector3(0.032, 0, 0.016), 0.0085, 0.032, Color("8b7f72"))
 	# Tail: long and barred, hanging close behind.
-	Plumage.tail(a, Vector3(0, 0.085, -0.045), Vector3(0, 0.030, -0.085) if chick else Vector3(0, 0.012, -0.165), 0.056, 0.045 if chick else 0.084, func(_x: float, y: float, _p: Vector3) -> Color:
+	Plumage.tail(a, Vector3(0, 0.085, -0.045), Vector3(0, 0.030, -0.085) if chick else Vector3(0, -0.006, -0.190), 0.056, 0.045 if chick else 0.084, func(_x: float, y: float, _p: Vector3) -> Color:
 		return feathers.call(y * 0.9, 0.4) if chick else back.lerp(streak, 0.55 * smoothstep(0.2, 0.7, sin(y * 25.0))).lerp(band, 0.3 * smoothstep(0.4, 0.8, sin(y * 25.0 + PI))), 0.4, 6, 6)
 
 

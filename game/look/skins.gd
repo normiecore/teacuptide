@@ -106,4 +106,4 @@ static func signature(id: String) -> String:
 	if "Face.eyes(" in all:
 		var face := FileAccess.get_file_as_string("res://look/face.gd")  # Only what is about drawing, not the moods.
 		all += face.get_slice("## What a mood does", 0) + face.get_slice("# --- Drawing", 1).get_slice("# --- Every frame", 0)
-	return all.md5_text()
+	return all.replace("look.folk", "look.joined").md5_text()  # Which paint lies on it isn't stored.

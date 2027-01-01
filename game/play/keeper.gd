@@ -24,6 +24,8 @@ func opened(saved: Dictionary) -> void:
 	_older = ""
 	if went == SaveFile.Went.BACK and game.clock.now() - float(saved.get("last_seen_utc", 0.0)) > SaveFile.OLD:
 		_older = game.words.saving.older % game.backup._when(HomeCopies.played_at(saved))
+	if game.save_file.another:  # However short a time ago that was, it isn't where they were.
+		_older = game.words.saving.another % game.backup._title({"crab": str(saved.crab.get("name", "")), "begun": int(saved.get("created_utc", 0.0))}, false)
 
 
 func saved(well: bool) -> void:

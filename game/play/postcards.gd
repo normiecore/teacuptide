@@ -495,12 +495,12 @@ func lens_of(window: Rect2) -> Dictionary:
 
 ## Draws what the lens sees again, as sharp as the card that is sent. The screen's own picture is not sharp enough to
 ## enlarge.
-func photograph(lens: Dictionary) -> Image:
+func photograph(lens: Dictionary, big := Vector2i((Postcard.WINDOW.size * SHARP).round())) -> Image:
 	if DisplayServer.get_name() == "headless":  # A blank one, so that all that follows can be tried.
 		return Image.create_empty(int(Postcard.WINDOW.size.x), int(Postcard.WINDOW.size.y), false, Image.FORMAT_RGB8)
 	var view: Camera3D = game.view
 	var shot := SubViewport.new()
-	shot.size = Vector2i((Postcard.WINDOW.size * SHARP).round())
+	shot.size = big
 	shot.msaa_3d = game.look.stage.msaa_3d  # The same as the screen, so that the phone has nothing new to prepare.
 	shot.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(shot)

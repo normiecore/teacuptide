@@ -3,10 +3,10 @@ extends RefCounted
 ## in the head and breast: a black hood, a chestnut cap, two bands, or a black mask and a Y.
 
 const KINDS := [
-	{"id": "red_capped", "name": "Red-capped", "big": 0.86, "back": "a08c74", "quill": "5f544b", "bill": "2a272a", "tip": "2a272a", "legs": "4b484a", "ring": ""},
+	{"id": "red_capped", "name": "Red-capped", "big": 0.80, "back": "a08c74", "quill": "5f544b", "bill": "2a272a", "tip": "2a272a", "legs": "4b484a", "ring": ""},
 	{"id": "hooded", "name": "Hooded", "big": 1.0, "back": "b1a490", "quill": "4c4642", "bill": "ad5b48", "tip": "2a272a", "legs": "bd9788", "ring": "a8564a"},
-	{"id": "double_banded", "name": "Double-banded", "big": 0.96, "back": "8a7660", "quill": "51473f", "bill": "2a272a", "tip": "2a272a", "legs": "8a877a", "ring": ""},
-	{"id": "black_fronted", "name": "Black-fronted dotterel", "big": 0.90, "back": "8d7b67", "quill": "3f3835", "bill": "ad5b48", "tip": "2a272a", "legs": "ba9a8c", "ring": "a8564a"},
+	{"id": "double_banded", "name": "Double-banded", "big": 0.92, "back": "8a7660", "quill": "51473f", "bill": "2a272a", "tip": "2a272a", "legs": "8f8c68", "ring": ""},
+	{"id": "black_fronted", "name": "Black-fronted dotterel", "big": 0.85, "back": "8d7b67", "quill": "3f3835", "bill": "ad5b48", "tip": "2a272a", "legs": "ba9a8c", "ring": "a8564a"},
 ]
 const ABOUT := {"size": 0.22, "coat": "feather", "speed": 0.55, "gait": "strut", "stride": 0.080, "bob": 0.0, "flap": {"rate": 6.0, "high": 0.60, "low": 0.55, "glide": 0.10}, "reach": 0.5}
 const WHITE := Color("f4efe4")
@@ -69,9 +69,9 @@ static func build(a: Animal, kind: int) -> void:
 					c = c.lerp(BLACK, smoothstep(0.45, 0.58, q.y) * smoothstep(0.15, 0.08, absf(q.z - 0.56)))
 					return c.lerp(BLACK.lerp(back, 0.35 * smoothstep(0.3, -0.3, q.z)), smoothstep(0.24, 0.14, absf(q.y - 0.12)) * smoothstep(0.12, 0.22, side))
 				# The dotterel: a black mask from the bill to the nape, and a pale brow.
-				var c := WHITE.lerp(back.darkened(0.12), smoothstep(0.66, 0.76, q.y) * smoothstep(0.55, 0.40, q.z))
+				var c := WHITE.lerp(back.darkened(0.12), smoothstep(0.50, 0.66, q.y + 0.10 * smoothstep(0.2, -0.6, q.z)) * smoothstep(0.55, 0.40, q.z))
 				c = c.lerp(BLACK, smoothstep(0.38, 0.24, side) * smoothstep(0.42, 0.52, q.y) * smoothstep(0.22, 0.34, q.z))
-				return c.lerp(BLACK, smoothstep(0.32, 0.22, absf(q.y - 0.10))), 16, 11)
+				return c.lerp(BLACK, smoothstep(0.42, 0.20, absf(q.y - 0.10))), 16, 11)
 	var bill := Color(k.bill)
 	var tip := Color(k.tip)
 	a.loft([Vector3(0, 0.1285, 0.0740) * g, Vector3(0, 0.1275, 0.0860) * g, Vector3(0, 0.1262, 0.0985) * g], [Vector2(0.0058, 0.0056) * g, Vector2(0.0040, 0.0040) * g, Vector2(0.0022, 0.0024) * g],

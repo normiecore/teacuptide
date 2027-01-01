@@ -91,7 +91,7 @@ func _add_ones(out: Array[Dictionary], where: Variant, kin: KinPlay) -> void:
 		if not one.node.visible or not one.own.is_empty() and not one.own.met:
 			continue
 		var key := "wild:" + one.id if one.own.is_empty() else Kin.key(one.own)
-		var called: String = "the " + (Wildlife.all()[one.id].name as String).to_lower() if one.own.is_empty() else Kin.called(one.own)
+		var called: String = Wildlife.mention(one.id, one.kind) if one.own.is_empty() else Kin.called(one.own)
 		out.append({"key": key, "id": one.id, "node": one.node, "high": one.size * 0.8, "what": _what(one, kin), "who": [key] + one.scene_with, "one": one, "in": where, "kin": kin, "called": called})
 
 
@@ -357,6 +357,13 @@ func want(card: Dictionary, ready_: Callable) -> void:
 		if (next[1] as Callable).is_valid():
 			next[1].call(there)
 	_drawing = false
+
+
+## A home that was deleted is gone for good.
+func forget_home(home: String) -> void:
+	for file in DirAccess.get_files_at(_folder()) if home != "" and DirAccess.dir_exists_absolute(_folder()) else PackedStringArray():
+		if file.begins_with(home + "_"):
+			DirAccess.remove_absolute(_folder() + "/" + file)
 
 
 ## Files of cards that are gone from this home. Those of other homes on this phone stay.
