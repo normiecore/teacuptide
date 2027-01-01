@@ -10,6 +10,8 @@ extends "res://tests/explains_itself_test.gd"
 ## crowd     stands all over every place, with everything in it open, and touches the middle of whatever there is: finds,
 ##           plants, people, animals, story spots, quiet things. Each must answer for itself. Finds are only picked by code.
 ## hearing   touches the same things and listens: nothing may stay silent. SAY=1 prints what each of them sounds like.
+## everything  lets go of each kind of thing over each thing, plant, animal and person at home: something happens, or something is
+##           said. SAY=1 prints every answer, to be read for what is wrong or silly.
 ## Quick rules about the same are in explains_itself_test.gd, which runs on every pull request.
 
 ## What isn't given back, and why.
@@ -434,3 +436,129 @@ func _listen(what: String, at: Vector2) -> void:
 	if OS.has_environment("SAY"):
 		print("  %s: %s" % [what, ", ".join(all.keys())])
 	check(not all.is_empty() or SILENT.has(what), "a touch on %s can be heard" % what)
+
+
+# --- Everything on everything --------------------------------------------------------------------------------------------
+
+
+const COMPANY := ["giant crab", "player", "Nipper", "small crab", "quokka that lives here", "water dragon", "passing wombat"]
+const IN_HAND := [["gift", "pigface"], ["gift", "lilly_pilly"], ["dish", ""], ["keepsake", "k_key"], ["dye", "pigface"], ["seed", "taro"], ["stored", "clay_pot"], ["stored", "lantern"], ["garment", ""]]  ## Clothes last: over a tub they start the wash.
+
+
+func case_everything() -> void:
+	for id: String in solids() + flat():
+		await alone_with(id)
+		if not thing(id).is_empty():
+			await each_in_hand("the " + id, on_it.bind(id))
+	for id: String in part(main.content.plants.keys().filter(func(id: String) -> bool: return PlantModels.drawing(id).is_valid())):
+		await quiet_home([], [[id, 2, 2, 2]])
+		main.nipper.body.visible = false
+		if not sim.state.home.plants.is_empty():
+			var uid := int(sim.state.home.plants[0].uid)
+			await each_in_hand("the plant " + id, func() -> Vector2: return on_screen(main.home.things[uid].global_position + Vector3(0, 0.3, 0)))
+	for who: String in part(COMPANY):
+		await with_company()
+		await each_in_hand("the " + who, _company_at.bind(who))
+
+
+func with_company() -> void:
+	await quiet_home([["flat_stone", 4, 1]])
+	sim.state.kin = {"mine": [], "next_uid": 1, "news": [], "came": true}
+	Kin.arrive(sim, main.clock.now()).merge({"met": true, "name": "Pocket", "age": "young", "cared": 8, "shared": 8, "made": {"bowl": {}, "nest": {}}, "want": "", "favourite": "banana"}, true)
+	sim.crabs.data.mine = Homes.full(main.content).crabs.mine.filter(func(k: Dictionary) -> bool: return k.out).slice(0, 1)
+	sim.state.creatures.water_dragon = {"step": "settled", "since_utc": main.clock.now(), "home_uid": null}
+	main.home.refresh()
+	main.home.show_animals()
+	main.kin.begin()
+	main.crabs._show_home()
+	main.light_override = "day"
+	main.ideas_on = false
+	await wait(2.0)
+
+
+## Where on the screen they are now, or INF if they can't be seen.
+func _company_at(who: String) -> Vector2:
+	match who:
+		"giant crab":
+			return on_screen(main.crab.face())
+		"player":
+			return on_screen(main.person.global_position + Vector3(0, 1.0, 0))
+		"Nipper":
+			return on_screen(main.nipper.head())
+		"small crab":
+			return on_screen(main.crabs.at_home.pals[0].node.global_position + Vector3(0, 0.15, 0)) if not main.crabs.at_home.pals.is_empty() else Vector2.INF
+		"quokka that lives here":
+			return on_screen(main.kin.out.ones[0].middle()) if is_instance_valid(main.kin.out) and not main.kin.out.ones.is_empty() else Vector2.INF
+		"water dragon":
+			return on_screen(main.home.animal_middle("water_dragon")) if main.home.animals.has("water_dragon") and main.home.animals.water_dragon.visible else Vector2.INF
+	var there: Critters = main.wildlife.at_home
+	if not is_instance_valid(there):
+		return Vector2.INF
+	for one in there.ones:
+		if one.id == "wombat":
+			return on_screen(one.middle())
+	var one := there._one({"id": "wombat", "kind": 0, "spot": "ground", "count": 1}, 0, "day", true)
+	one.tile = main.free_tile_near(Vector2i(1, 1))
+	one.size = float(Animal.code("wombat").ABOUT.size)
+	one.node = Animal.make(main.look, "wombat", 0)
+	there.add_child(one.node)
+	there._settle(one)
+	one.range_ = {one.tile: true}
+	one.wait = 999.0
+	there.ones.append(one)
+	return on_screen(one.middle())
+
+
+func _all_that_may_change() -> int:
+	return hash([sim.state.home.items, sim.state.home.plants, sim.state.bag, sim.state.kitchen, sim.state.wardrobe, sim.state.get("kin"), sim.crabs.data.mine, sim.state.crab.get("gifts")])
+
+
+func each_in_hand(over: String, at: Callable) -> void:
+	var dish: String = Kitchen.dishes().keys()[0]
+	var kept: String = JSON.stringify(sim.state.home)
+	for each: Array in IN_HAND:
+		calm()
+		await wait(0.3)
+		var how: String = each[0]
+		var what: String = each[1]
+		fill_satchel(dish)
+		sim.state.bag.gifts.lilly_pilly = 3
+		sim.state.bag.stored_items = [{"id": "clay_pot", "from_place": "long_sand", "skin": null}, {"id": "lantern", "from_place": "long_sand", "skin": null}]
+		sim.state.bag.seeds["taro"] = 3
+		if how == "dish":
+			what = dish
+		elif how == "garment":
+			var spare: Array = sim.state.wardrobe.items
+			if spare.is_empty():
+				continue
+			what = str(spare[0].get("uid", 0))
+		if at.call() == Vector2.INF:
+			check(false, "%s can be seen" % over)
+			return
+		main.hud.hush()
+		if not main.hands.take_out(how, what):
+			check(false, "%s comes out of the satchel" % what)
+			continue
+		var above := 0.6 if how in Hands.SMALL else 1.0
+		for i in 12:
+			main.hands.finger = at.call() + Vector2(0, Hands.ABOVE * above)
+			await wait(0.1)
+		if main.hud.satchel_has(main.hands.finger):  # Then it only goes back in.
+			main.hands.lay_down()
+			continue
+		var was := _all_that_may_change()
+		main.hands.let_go()
+		var said := ""
+		var changed := false
+		var opened := false
+		for i in 8:
+			await wait(0.15)
+			said = said if said != "" else main.hud.toast_text()
+			changed = changed or _all_that_may_change() != was
+			opened = opened or main.hud.is_open() or main.hud.cloth.open
+		if OS.has_environment("SAY"):
+			print("SAY\t%s %s\t%s\t%s%s\t%s" % [how, each[1], over, "changed " if changed else "", "opened" if opened else "", said.replace("\n", " / ")])
+		check(said != "" or changed or opened, "%s %s let go over %s: something happens or is said" % [how, what, over])
+		if JSON.stringify(sim.state.home) != kept:
+			sim.state.home = JSON.parse_string(kept)
+			main.home.refresh()
