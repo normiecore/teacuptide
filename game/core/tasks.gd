@@ -344,6 +344,22 @@ static func place_ids() -> Array:
 	return _data.map(func(t: Dictionary) -> String: return t.id)
 
 
+## What nobody suggests just now, because the story has taken over the task it belongs to and hasn't come to it yet.
+static func left_to_story(sim: Sim) -> Array:
+	var out := []
+	for about: Dictionary in _data:
+		if Story.has_taken(sim, about.id):
+			out.append_array(about.steps.map(func(s: Dictionary) -> String: return s.idea))
+	if out.is_empty():
+		return out
+	var open: Array = Story.task(sim).get("steps", []).filter(func(s: Dictionary) -> bool: return not s.done)
+	for about: Dictionary in Story.beside():
+		if Deeds.met(sim, about.after):
+			open = open + Story.steps(about).filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.get("after", [])) and not _met(sim, _wants(s)))
+	var ids := open.map(func(s: Dictionary) -> String: return s.get("idea", ""))
+	return out.filter(func(id: String) -> bool: return id != "" and id not in ids)
+
+
 static func _places(sim: Sim, out: Array) -> void:
 	for about: Dictionary in _data + Story.beside():
 		if not _met(sim, about.after) or Story.has_taken(sim, about.id):

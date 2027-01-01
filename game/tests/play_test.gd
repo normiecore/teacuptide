@@ -13,6 +13,8 @@ var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 
 
 func _initialize() -> void:
+	if get_script().resource_path == "res://tests/play_test.gd":  # The first visit as it was without the main story. With it: story_hour_test.gd.
+		Story.switch(false)
 	InsideView.off = true  # inside_test.gd plays the closer view.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""

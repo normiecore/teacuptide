@@ -15,6 +15,12 @@ const ENOUGH := 5  ## Things to pick up on one beach.
 
 
 static func ideas(sim: Sim, now: float) -> Array:
+	var out := _ideas(sim, now)
+	var left: Array = Tasks.left_to_story(sim) if Story.on else []
+	return out.filter(func(i: Dictionary) -> bool: return i.id not in left) if not left.is_empty() else out
+
+
+static func _ideas(sim: Sim, now: float) -> Array:
 	var out := []
 	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
