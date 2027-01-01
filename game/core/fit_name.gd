@@ -20,8 +20,15 @@ const MARKS := [[0x300, 0x36F], [0x483, 0x489], [0x591, 0x5BD], [0x610, 0x61A], 
 const LINE := 120  ## Letters in what somebody writes to a friend.
 const FIGURES := ["zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 const MOST_DIGITS := 5  ## In a row, in what somebody writes. A phone number has more.
+## A link written so that it doesn't look like one: an ending after the word dot, a place people are sent to with its ending or a
+## stroke, and the beginnings. An ending that is a word as well stays out ("dot me"), and so does "com" alone, which is Portuguese for "with".
+const ROUNDABOUT := "\\b(dot|d0t|punkt|punto|ponto)[\\s)\\]]+(com|net|org|io|gg|ly|xyz|app|link|tv|co|uk|au|de|info|biz|ru|shop|site|online|club|live|dev)\\b" \
+	+ "|\\b(discord|youtube|insta|instagram|tiktok|snapchat|facebook|whatsapp|telegram|twitch|roblox|reddit|twitter|onlyfans|google|bit|tinyurl)\\W*(com|gg|tv|ly)\\b|\\byoutu\\W+be\\b" \
+	+ "|\\b(discord|youtube|insta|instagram|tiktok|snapchat|facebook|whatsapp|telegram|twitch|roblox|reddit|t me|wa me)\\s*(/|slash\\b)" \
+	+ "|\\b(com|gg|net|org|io|ly)\\s*(/|slash\\b)|[.\u2022\u00b7]\\s*com\\s*$|\\bh(xx|\\*\\*)ps?\\b|\\bw\\W+w\\W+w\\b"
 const MOST_MARKS := 3  ## On one letter. Every language has enough with that.
 
+static var _roundabout := RegEx.create_from_string(ROUNDABOUT)
 static var _rude: Dictionary = _read()
 static var _known := {}  ## What was asked lately, because a name on the screen is asked for again and again.
 
@@ -92,6 +99,8 @@ static func _has_tower(text: String) -> bool:
 static func _leads_away(text: String) -> bool:
 	var plain := " ".join(_plain(text).split(" ", false))
 	if "@" in plain or "://" in plain or "http" in plain or (" " + plain).contains(" www") or PLACES.any(func(p: String) -> bool: return p in plain):
+		return true
+	if _roundabout.search(plain):
 		return true
 	for i in plain.length():
 		if plain[i] == "." and not _is_short_for(plain, i) and not (plain[i - 1].is_valid_int() and plain[i + 1].is_valid_int()):

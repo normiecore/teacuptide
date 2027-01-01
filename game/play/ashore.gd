@@ -286,7 +286,7 @@ func _walk_in(to: String) -> void:
 	game.view.reframe(shot_in(to))
 	if first:
 		_first_time(to)
-	game.save()
+	game.save(true)
 
 
 func _first_time(to: String) -> void:
@@ -354,7 +354,7 @@ func go_through(way: String) -> void:
 	elif way == "hill" and not game.sim.seen("through_" + way):
 		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
 	game.sim.mark_seen("through_" + way)
-	game.save()
+	game.save(true)
 
 
 ## Rain that goes up. It waits until the player has had a look round.
@@ -501,7 +501,7 @@ func go_down() -> void:
 			game.hud.say(game.words.arrive[land().place])
 	elif not game.ideas_on and Tides.waiting(game.sim, "find") != "":  # Nipper isn't there to say so.
 		game.hud.say(game.words.tides.find, 5.0)
-	game.save()
+	game.save(true)
 	_go_on_in(run)
 
 
@@ -638,7 +638,7 @@ func go_up() -> void:
 	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
-	game.save()
+	game.save(true)
 	await _wait(3.4)
 	if run == _run:
 		crab.settling = 0.7
