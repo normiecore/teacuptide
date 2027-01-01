@@ -22,7 +22,7 @@ func _ready() -> void:
 
 ## Whether there is a page to open yet: somebody has mentioned something, and it is one's own home.
 func is_ready() -> bool:
-	return not _on_it().is_empty()
+	return _may_be_read() and Tasks.has_any(game.sim, game.words)
 
 
 ## The same, with whether something on it has never been looked at: {ready, new}. For whoever shows both, because working it
@@ -33,19 +33,23 @@ func about() -> Dictionary:
 
 
 func _on_it() -> Array:
-	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
+	return Tasks.all(game.sim, game.words) if _may_be_read() else []
+
+
+func _may_be_read() -> bool:
+	return game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in()
 
 
 ## The list, open at what is at hand. With `offers`, or while Nipper asks for a choice, it opens at the two to choose from.
 func open_page(offers := false) -> void:
 	offers = offers or game.nipper.idea.get("id", "") == "choose"
-	open_list({} if offers else game.nipper.at_hand())
+	open_list({} if offers else game.nipper.at_hand(), Callable(), not offers)
 	if offers:
 		page.go_to_offers()
 
 
 ## The list, with this one first and its steps under it. `back` leads to the page it was opened from.
-func open_list(first := {}, back := Callable()) -> void:
+func open_list(first := {}, back := Callable(), by_line := false) -> void:
 	game.sim.mark_seen("hopes")
 	if not first.is_empty():
 		game.sim.mark_seen("read")
@@ -54,7 +58,7 @@ func open_list(first := {}, back := Callable()) -> void:
 	if is_instance_valid(game.crabs.book):  # Opened from another page, that one would stay under it for good.
 		game.crabs.book.queue_free()
 	game.sound.effect("page", 1.0, 0.8)
-	page = HopePage.new(game.crabs, game.hud._safe, first, back)
+	page = HopePage.new(game.crabs, game.hud._safe, first, back, by_line)
 	game.crabs.book = page
 	game.hud.show_page(page)
 

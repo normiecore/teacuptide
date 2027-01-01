@@ -7,9 +7,11 @@ const T0 := 1782000000.0
 
 func play() -> void:
 	machine_rules()
+	two_blades()
 	order_rules()
 	await by_hand()
 	await says_how_many()
+	await twice_as_much()
 
 
 func fresh() -> Sim:
@@ -36,7 +38,7 @@ func has(s: Sim, what: String) -> int:
 func machine_rules() -> void:
 	var s := fresh()
 	var saw := lay(s, "saw_bench")
-	check(Refine.could_take(s, "saw_bench") == 8 and Refine.could_take(s, "kiln") == 3, "as much as it holds, or as there is")
+	check(Refine.could_take(s, "saw_bench", 1) == 8 and Refine.could_take(s, "kiln") == 3, "as much as it holds, or as there is")
 	check(Refine.fill(s, saw, 3, T0) == 3 and has(s, "driftwood") == 15 and Refine.is_working(s, saw, T0), "six pieces of wood go in")
 	check(Refine.fill(s, saw, 1, T0) == 0 and Refine.collect(s, saw, T0) == 0 and has(s, "driftwood") == 15, "one load at a time, and nothing before it is done")
 	check(Refine.take_back(s, saw) == 6 and has(s, "driftwood") == 21 and not saw.has("look"), "all of it can be had back")
@@ -68,6 +70,29 @@ func machine_rules() -> void:
 	var table := {"id": "dining_table", "look": {"on": [{"kind": "dish", "id": "honey", "t": T0, "done": 9}, {"kind": "dish", "id": "honey", "t": T0}]}}
 	var given: Array = Friends._tidy_look(table).on
 	check(given[0].get("done") == 3 and not given[1].has("done"), "what was eaten at a table is not a meal again for a friend")
+
+
+## The second blade takes twice as much at a time. A build that knows only the first finds nothing in it that it would take away.
+func two_blades() -> void:
+	var s := fresh()
+	var saw := lay(s, "saw_bench")
+	s.state.bag.materials.driftwood = 60
+	check(Refine.fill(s, saw, 16, T0) == 8 and not saw.look.has("more"), "with one blade it is eight")
+	Refine.take_back(s, saw)
+	saw.built = 2
+	check(Refine.fill(s, saw, 16, T0) == 16 and has(s, "driftwood") == 28, "with two it is sixteen")
+	check(int(saw.look.n) == 8 and int(saw.look.more) == 8, "kept as an older build can read it: %s" % [saw.look])
+	var older: Dictionary = saw.duplicate(true)
+	older.look = {"more": older.look.more}  # It has taken the eight it knows of.
+	check(Refine.load_of(older) == 8 and Refine.is_done(s, older, T0), "and the other eight still wait")
+	Refine.mend(saw, PackedStringArray())
+	var again := Sim.new(main.content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(s.state)), T0 + 1000000.0)
+	saw = again.state.home.items[0]
+	check(Refine.collect(again, saw, T0 + 1000000.0) == 16 and not saw.has("look") and has(again, "planks") == 16, "sixteen planks come out")
+	var damaged := {"id": "saw_bench", "look": {"n": 8, "more": 900}}
+	Refine.mend(damaged, PackedStringArray())
+	check(Refine.load_of(damaged) == 8, "too much is mended")
 
 
 func order_rules() -> void:
@@ -287,6 +312,34 @@ func says_how_many() -> void:
 		for i in 9:
 			page()._do("more")
 		check(page().help.contains(str(each[5]) + " "), "%s says when it is full: %s" % [each[0], page().help])
-		check(page().help.contains("next part") == (each[0] == "rope_walk"), "only what is still being built can take more later")
+		check(page().help.contains("next part") == (each[0] in ["saw_bench", "rope_walk"]), "only what is still being built can take more later")
 		yard._close()
 	await wait(0.5)
+
+
+## The second blade is put onto the saw that stands there, and can be seen.
+func twice_as_much() -> void:
+	sim.state.home.items = []
+	sim.mark_seen(Refine.USED)
+	var saw := put("saw_bench", Vector2i(1, 2))
+	check(Stages.is_open(sim, saw), "it can have a second blade")
+	sim.state.bag.materials.merge({"planks": 20, "driftwood": 60, "stone": 20}, true)
+	while Stages.built(saw) < 2 and not Stages.put_in(sim, saw, main.clock.now()).is_empty():
+		pass
+	check(Stages.built(saw) == 2, "what it takes goes in")
+	main.home.refresh()
+	await wait(0.5)
+	var yard: Variant = main.furniture.sets.yard
+	yard._at_machine(saw)
+	for i in 20:
+		page()._do("more")
+	check(page().times == 16, "sixteen at a time: %d" % page().times)
+	await wait(1.0)
+	await picture("two_blades")
+	page()._do("go")
+	await wait(3.0)
+	await picture("two_blades_on")
+	sim.state.crab.walks += 1
+	main.home.refresh()
+	await wait(0.4)
+	await picture("two_blades_done")

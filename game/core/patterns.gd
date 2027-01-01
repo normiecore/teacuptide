@@ -71,7 +71,9 @@ static func knows(sim: Sim, id: String) -> bool:
 ## Call about once a second while the game is open, and once on coming back. Returns whatever has just been learnt.
 static func step(sim: Sim, now: float) -> Array:
 	var waiting := all(sim)
-	var learnt := waiting.keys().filter(func(id: String) -> bool: return not sim.state.patterns_utc.has(id) and Deeds.met(sim, waiting[id]))
+	for id: String in sim.state.patterns_utc:
+		waiting.erase(id)
+	var learnt := Deeds.met_of(sim, waiting)
 	learnt = Unfold.let_through(sim, learnt, now)
 	for id: String in learnt:
 		learn(sim, id, now)

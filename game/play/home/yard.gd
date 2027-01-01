@@ -329,15 +329,17 @@ const PIECES := 6  ## No more than this many are seen flying, however much it is
 
 ## They are home, at `tile`. What they have along stays in the satchel until they put it down, and there is somewhere to.
 func arrive(tile: Vector2i) -> void:
-	_begin_pile(tile + Vector2i(2, 0), _ways(tile))
+	_begin_pile(tile + Vector2i(2, 0), tile)
 	if Carry.place(game.sim).is_empty() and Carry.is_heavy(game.sim):  # The garden is full. Nobody stays slow for that.
 		Carry.unload(game.sim)
 	game.fill_satchel()
 
 
-func _begin_pile(near: Vector2i, ways: Dictionary) -> void:
+func _begin_pile(near: Vector2i, stood: Vector2i) -> void:
+	if not Carry.wants_pile(game.sim):
+		return
 	var store := Carry.where(game.sim, Carry.STORE)
-	if Carry.begin_pile(game.sim, game.clock.now(), near if store.is_empty() else Sim.tile_of(store), ways).is_empty():
+	if Carry.begin_pile(game.sim, game.clock.now(), near if store.is_empty() else Sim.tile_of(store), _ways(stood)).is_empty():
 		return
 	game.home.refresh()
 	_explain("pile_beside" if not store.is_empty() else "pile_new")
@@ -364,7 +366,7 @@ func _put_down(to: Dictionary) -> void:
 	game.hud.bump()
 	_move_over(_some_of(put), from, to)
 	if to.id == Carry.STORE:
-		_begin_pile(Sim.tile_of(to), _ways(game.walker.tile))
+		_begin_pile(Sim.tile_of(to), game.walker.tile)
 	_explain("into_store" if to.id == Carry.STORE else "into_pile")
 	game.save()
 
@@ -378,11 +380,16 @@ func _ways(tile: Vector2i) -> Dictionary:
 				for side: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 					out[cell + side] = true
 	const ROUND: Array[Vector2i] = [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0)]
+	var known := {}  # Each tile is asked about by all its neighbours.
+	var is_open := func(t: Vector2i) -> bool:
+		if not known.has(t):
+			known[t] = game.open_at_home(t)
+		return known[t]
 	for level: String in game.sim.state.home.terraces:
 		for t: Vector2i in game.sim.tiles_of(level):
 			var gaps := 0  # How often open ground begins, going once round it. More than once, and it joins two parts.
 			for i in 8:
-				gaps += int(game.open_at_home(t + ROUND[i]) and not game.open_at_home(t + ROUND[i - 1]))
+				gaps += int(is_open.call(t + ROUND[i]) and not is_open.call(t + ROUND[i - 1]))
 			if gaps > 1:
 				out[t] = true
 	return out

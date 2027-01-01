@@ -8,9 +8,11 @@ const SIDE := 60.0  ## Room for the names down the side.
 const FACES := Vector3(-0.30, 0.16, 0.0)  ## A tile leans back a little, to where it is looked at from.
 
 var _fire := "ring"
+var _to_wheel := Callable()  ## Where Back leads from the first page, if it was opened at the wheel.
 
 
-func _init(from: CrabPlay, safe: Vector2) -> void:
+func _init(from: CrabPlay, safe: Vector2, to_wheel := Callable()) -> void:
+	_to_wheel = to_wheel
 	if Firing.there(from.game.sim) == ["kiln"]:
 		_fire = "kiln"
 	super(from, "kinds", safe)
@@ -98,7 +100,7 @@ func show_kinds() -> void:
 		list.add_child(row)
 	if not beside:  # Or it would push them off the screen.
 		list.move_child(about, -1)
-	_foot("kinds:" + _fire)
+	_foot("kinds:" + _fire, _to_wheel)
 
 
 func _row_of() -> HBoxContainer:
