@@ -104,12 +104,19 @@ func apart() -> void:
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
 		await _opened()
 		var said := {}
+		var late := [0]
+		var look_up := func(_id: String, at: int) -> void:
+			if at > 0 and not main.view.is_leaving() and main.view.position.distance_to(main.scene_view._eye) > 0.01:
+				late[0] += 1
+		main.scene_view.shown.connect(look_up)
 		while main.scene_view.is_on():
 			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 else []:
 				said["shot %d of %s: %s" % [main.scene_view.shot, s.id, fault.rstrip("0123456789. m")]] = true
 			for i in 4:
 				await process_frame
 		check(said.is_empty(), "; ".join(said.keys()))
+		main.scene_view.shown.disconnect(look_up)
+		check(late[0] == 0, "the view of %s is there as soon as they are, at every cut" % s.id)
 
 
 ## Watched from home, it plays where it was, and the crab is back afterwards. Only the first time leaves a picture.

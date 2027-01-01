@@ -651,6 +651,8 @@ func _next() -> void:
 		_show_past()
 	if shot == 0 or is_still() or s.get("join", "cut") == "melt":
 		game.view.blink(HOLD, MELT)
+	if not game.view.is_leaving():  # The view was put for this frame before they moved.
+		aims(0.0)
 	shown.emit(now.id, shot)
 
 
