@@ -15,6 +15,9 @@ page is not about it.
 New
 - You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
 
+Changed
+- Friends are for players who are 16 or over now. Open Friends and touch Ask my phone: it has your age group from your Apple Account, and the game never gets your birthday. An iPhone needs iOS 26 for that. Your friends stay as they are until then. Everybody can still play everything else.
+
 ## 20261230.521
 
 Please try
