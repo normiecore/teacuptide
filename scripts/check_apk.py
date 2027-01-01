@@ -68,6 +68,7 @@ def main():
             code = b"".join(z.read(n) for n in names if re.fullmatch(r"classes\d*\.dex", n))
         checks |= {
             "our own code is inside": b"Lcom/teacuptide/link/AndroidLink;" in code and "org.godotengine.plugin.v2.AndroidLink" in tree,
+            "it can hand memory back": f"lib/{o.cpu}/libhandback.so" in names,
             "Android's own backup keeps only what we chose": "fullBackupContent" in tree and "dataExtractionRules" in tree,
             "an invitation can open it": '"teacuptide"' in tree,
         }
