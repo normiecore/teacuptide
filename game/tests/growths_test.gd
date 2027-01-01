@@ -22,6 +22,7 @@ func _init() -> void:
 	_in_order()
 	_who_never_moves()
 	_half_laid()
+	_late_in_its_part()
 	_moving()
 	_every_way_round()
 	_old_homes()
@@ -109,6 +110,25 @@ func _half_laid() -> void:
 	check(int(sim.state.bag.materials.driftwood) == 6 and int(sim.state.bag.materials.stone) == 2 and Ledge.at(sim.state) == "terrace_5", "what was laid comes back: %s" % [sim.state.bag.materials])
 	Ledge.give(sim, now)
 	check("terrace_5" in lands(sim) and Growths.has_come(sim, Growths.LEDGE) and not Growths.is_side_due(sim), "and it counts as the first")
+
+
+## A part may need its growth before it can end.
+func _late_in_its_part() -> void:
+	var sim := fresh()
+	over(sim, 2)
+	sim.state.story.began["3"] = now
+	lands(sim).append_array(["terrace_2", "terrace_3", "terrace_5", "terrace_4"])
+	check(not Growths.is_side_due(sim) and Growths.ground_of(sim, Growths.SIDE) == "terrace_4" and Growths.ground_of(sim, Growths.SLOPE) == "", "two sides, and the third isn't there")
+	Story.about(3).grows = [{"seen": "made"}]
+	check(not Growths.is_ready(sim, 3), "not before the moment it says")
+	sim.mark_seen("made")
+	check(Growths.is_side_due(sim) and not Story.has_ended(sim, 3), "then it comes while its part goes on")
+	var id := side(sim)
+	var on: Vector2i = Content.rect_of(id).position
+	check(Growths.ground_of(sim, Growths.SLOPE) == id and Growths.lies_on(sim, on, Growths.SLOPE) and not Growths.lies_on(sim, Vector2i(2, 2), Growths.SLOPE), "and its squares can be told")
+	over(sim, 3)
+	check(not Growths.is_side_due(sim), "once")
+	Story.about(3).erase("grows")
 
 
 func _moving() -> void:

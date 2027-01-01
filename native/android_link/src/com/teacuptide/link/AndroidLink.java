@@ -47,8 +47,10 @@ import org.json.JSONObject;
  * asks:    new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see Lock.java
  *          share {text, image} | open_file {} | touch {hard 0 to 1} | phone {}
  *          keep {key, text} | kept {key} | all_kept {starts} | forget {key}
+ *          hand_back {when}, memory the game no longer uses
  * happens: crafted {id, ok, open, shut, text} | shared {done, to} | share_failed | file {text, found, chosen}
  *          phone {...} | keeping {key, ok} | kept {key, text, found, ok} | all_kept {all, ok}
+ *          handed_back {when, from, to}, in MB
  *          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
  * Made for Android 10 (SDK 29) and later, which Godot asks for when it draws with Vulkan.
  * Anything else, such as playing together or notifications, answers false: this phone can't do it by itself.
@@ -66,6 +68,18 @@ public class AndroidLink extends GodotPlugin {
 	private final ExecutorService work = Executors.newSingleThreadExecutor();  // One at a time, so that a copy kept twice ends as the last.
 	private File saving;
 	private volatile boolean otherSound = false;
+	private static final boolean canPurge = loaded();
+
+	private static native boolean purge();  // c/hand_back.c
+
+	private static boolean loaded() {
+		try {
+			System.loadLibrary("handback");
+			return true;
+		} catch (UnsatisfiedLinkError e) {  // The little app that tries this code is made without it.
+			return false;
+		}
+	}
 
 	public AndroidLink(Godot godot) {
 		super(godot);
@@ -104,6 +118,13 @@ public class AndroidLink extends GodotPlugin {
 				return true;
 			case "phone":
 				work.execute(this::phone);
+				return true;
+			case "hand_back":
+				if (!canPurge) return false;
+				work.execute(() -> {
+					double from = used();
+					if (purge()) tell("handed_back", "when", more.optString("when"), "from", from, "to", used());
+				});
 				return true;
 			case "touch":
 				work.execute(() -> touch(more.optDouble("hard", 0.3)));

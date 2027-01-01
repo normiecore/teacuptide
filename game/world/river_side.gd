@@ -30,26 +30,27 @@ static func _foot(l: Array) -> Vector3:
 	return p
 
 
-## All of it, in River Mouth's space. Each child has its `reach` as meta: from and to, in metres down the river.
-static func build(look: Look) -> Node3D:
-	var root := Node3D.new()
-	root.name = "river_side"
-	root.transform = Island.landing(River.PLACE)
-	var from := 0.0
-	while from < River.long():
-		var to := minf(from + PART, River.long())
-		var m := MeshKit.new(70 + int(from))
-		_stones(m, from, to)
-		_banks(m, from, to)
-		for i in LIT.size():
-			if LIT[i][0] >= from and LIT[i][0] < to:
-				_lantern(m, _foot(LIT[i]), lanterns()[i])
-		_node(m, look, root, Vector2(from, to))
-		from = to
-	var m := MeshKit.new(51)
-	_landing(m)
-	_node(m, look, root, Vector2(-9.0, 12.0))
-	return root
+## All of it, a piece at a time: each of these puts one under `root`, which lies in River Mouth's space. A child has its
+## `reach` as meta: from and to, in metres down the river.
+static func pieces(look: Look, root: Node3D) -> Array[Callable]:
+	var out: Array[Callable] = []
+	for i in ceili(River.long() / PART):
+		out.append(_piece.bind(look, root, i * PART, minf((i + 1) * PART, River.long())))
+	out.append(func() -> void:
+		var m := MeshKit.new(51)
+		_landing(m)
+		_node(m, look, root, Vector2(-9.0, 12.0)))
+	return out
+
+
+static func _piece(look: Look, root: Node3D, from: float, to: float) -> void:
+	var m := MeshKit.new(70 + int(from))
+	_stones(m, from, to)
+	_banks(m, from, to)
+	for i in LIT.size():
+		if LIT[i][0] >= from and LIT[i][0] < to:
+			_lantern(m, _foot(LIT[i]), lanterns()[i])
+	_node(m, look, root, Vector2(from, to))
 
 
 static func _node(m: MeshKit, look: Look, root: Node3D, reach: Vector2) -> void:
@@ -112,7 +113,7 @@ static func _banks(m: MeshKit, from: float, to: float) -> void:
 		s += m.rng.randf_range(1.0, 1.7)
 
 
-## Planks from the level ground out to the water, a rack with two more kayaks, and a pole with a lamp.
+## Planks from the level ground out to the water.
 static func _landing(m: MeshKit) -> void:
 	var c := River.landing
 	var to_water := _to_water()
@@ -125,13 +126,7 @@ static func _landing(m: MeshKit) -> void:
 		for side: float in [-1.3, 1.3]:
 			var foot := c + to_water * k + along * side
 			m.stick(foot - Vector3(0, 1.3, 0), foot + Vector3(0, 0.55 if k < 1.0 else 0.35, 0), 0.075, Color("7a5a40"), 8)
-	for side: float in [-1.0, 1.0]:
-		m.stick(rack() + along * side * 0.95 - Vector3(0, 0.3, 0), rack() + along * side * 0.95 + Vector3(0, 1.35, 0), 0.06, Color("8a6547"), 7)
 	m.stuff = ""
-
-
-static func rack() -> Vector3:
-	return River.landing - _to_water() * 1.7
 
 
 ## Level, from the middle of the landing to the still pool.

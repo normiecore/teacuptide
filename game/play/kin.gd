@@ -375,8 +375,8 @@ func _tile_of(job: Dictionary) -> Vector2i:
 	return game.walker.tile if job.uid < 0 else Sim.tile_of(game.sim.by_uid(job.uid))
 
 
-## To a free tile beside it: on foot, or over whatever is in the way in one long hop. Where there are walls that hop ends
-## outside, and the next go is on foot, in by the door.
+## To a free tile beside it: on foot, squeezing past whatever is in the way, or through the air for those with wings. Where
+## there are walls and no way round, it comes out on the other side, and the next go is on foot, in by the door.
 func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 	one.range_ = out._reach(one, out.shut)
 	var best := Vector2i(-99, 0)
@@ -406,7 +406,17 @@ func _walk_up(one: Critters.One, job: Dictionary, to: Vector3) -> void:
 		return
 	if out.go_round and _home.is_walled(one.tile, best):  # Somebody is in the doorway. No hop goes through a wall in here.
 		return
-	if _home.is_walled(one.tile, best) and job.tries < TRIES:
+	if out._flies(one) and not _home.is_walled(one.tile, best):
+		out._launch(one, _home.tile_middle(best))
+		one.flight.tile = best
+		one.range_ = {best: true}
+		return
+	if out.squeeze(one, best, how):
+		return
+	if not _home.is_walled(one.tile, best):
+		job.tile = Vector2i(-99, 0)
+		return
+	if job.tries < TRIES:
 		var by := _way_round(one, best)
 		if by.x > -90:
 			job.tile = Vector2i(-99, 0)
@@ -714,11 +724,16 @@ func _get_up(one: Critters.One) -> void:
 	one.spot = "ground"
 	one.asleep = false
 	one.seat = {}
-	one.tile = _roomy(House.down(Sim.tile_of(nest)) if not nest.is_empty() else one.tile)
+	if not nest.is_empty():
+		one.tile = _home.tile_at(one.node.position)
+	var to := _roomy(House.down(Sim.tile_of(nest)) if not nest.is_empty() else one.tile)
+	one.again = 8.0
+	if to != one.tile and not out._flies(one) and out.squeeze(one, to, "go"):
+		return
+	one.tile = to
 	one.range_ = {one.tile: true}
 	_hop(one, _home.tile_middle(one.tile))
 	one.flight.tile = one.tile
-	one.again = 8.0
 
 
 ## The newest one in the garden, or {}. One upstairs is no use to anybody, and neither is a nest with an egg in it.

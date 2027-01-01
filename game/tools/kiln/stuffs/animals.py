@@ -32,7 +32,7 @@ def fur():  # Locks, each pressed with two or three strokes of the tool.
         strand = np.cos(d * np.pi * (2.6 + r[5]))
         return np.where(np.abs(d) < 1, 0.006 * np.sqrt(np.clip(1 - d ** 2, 0, 1)) + 0.0012 * strand, -np.inf)
     h = _lapped(7, 5, one, seed=5, wild=0.45, over=1.3, lift=0.012, size=0.2, reach=(1.5, 1.05), lean=0.22)
-    return dict(tile=0.42, along=True, relief=0.6, pool=0.55, coat=0.35, height=blur(h, 1.2))
+    return dict(tile=0.42, along=True, relief=0.6, pool=0.55, coat=0.2, height=blur(h, 1.2))
 
 
 def feather():  # Plump round tips, each standing clear of the next, with one stroke for the quill. Anything finer reads as creases.
@@ -42,7 +42,7 @@ def feather():  # Plump round tips, each standing clear of the next, with one st
         quill = np.exp(-(x / 0.10) ** 2) * step(0.95, 0.7, t)
         return np.where(d < 1, 0.0085 * (1 - d ** 4) ** 0.6 - 0.0016 * quill, -np.inf)
     h = _lapped(6, 6, one, seed=7, wild=0.06, over=0.85, lift=0.016, size=0.04, reach=(1.2, 1.05), lean=0.04)
-    return dict(tile=0.36, along=True, relief=0.85, pool=0.8, coat=0.6, height=blur(h, 1.1))
+    return dict(tile=0.36, along=True, relief=0.85, pool=0.8, coat=0.35, height=blur(h, 1.1))
 
 
 def scale():
@@ -50,7 +50,7 @@ def scale():
         d = np.hypot(x / 1.08, np.clip((t - 0.45) / 0.55, 0, 1))
         return np.where(d < 1, 0.009 * np.sqrt(np.clip(1 - d ** 2, 0, 1)), -np.inf)
     h = _lapped(9, 12, one, seed=3, wild=0.06, over=0.8, lift=0.010, size=0.05, reach=(1.2, 1.05))
-    return dict(tile=0.36, along=True, relief=0.9, pool=0.8, coat=1.0, height=blur(h, 1.2))
+    return dict(tile=0.36, along=True, relief=0.9, pool=0.8, coat=0.7, height=blur(h, 1.2))
 
 
 def wet_skin():  # A frog's back: smooth, with low rounded warts of all sizes here and there.
@@ -67,7 +67,7 @@ def wet_skin():  # A frog's back: smooth, with low rounded warts of all sizes he
         placed.append((p, s))
         stamp(h, p, s, lambda x, y: np.where(np.hypot(x, y) < s, s * 0.085 * (0.5 + 0.5 * np.cos(np.pi * np.hypot(x, y) / s)), -np.inf))
     h = h + 0.0006 * noise(2, seed=2, octaves=2)
-    return dict(tile=0.5, relief=0.5, pool=0.24, coat=1.25, height=h)
+    return dict(tile=0.5, relief=0.5, pool=0.24, coat=0.925, height=h)
 
 
 def crab_shell():  # Low bumps in loose drifts, largest in the middle of a drift, and calm glaze between.
@@ -93,7 +93,7 @@ def crab_shell():  # Low bumps in loose drifts, largest in the middle of a drift
         stamp(h, p, s * 1.1, bump)
     foot = blur((h > 0).astype(float), 5)  # Glaze lies a little deeper round the foot of each.
     h = blur(h, 1.0) - 0.0012 * foot * (h <= 0) + 0.0006 * swell
-    return dict(tile=1.25, relief=0.32, pool=0.26, coat=1.1, height=h)
+    return dict(tile=1.25, relief=0.32, pool=0.26, coat=0.7, height=h)
 
 
 def wing():  # Veins that fan out from the root and fork, and a dark scalloped rim.
@@ -111,7 +111,7 @@ def wing():  # Veins that fan out from the root and fork, and a dark scalloped r
     side = step(0.90, 0.94, np.abs(x))
     spot = np.hypot((np.abs(a * 2 - np.round(a * 2))) / 2.6, (y - 0.935) / 0.35) / 0.075
     ink = np.maximum(lines, np.maximum(rim, side)) * (1 - step(1.15, 0.85, spot))
-    return dict(tile=1.0, whole=True, relief=0.6, pool=0.4, coat=0.95, height=0.010 * blur(lines, 3), ink=ink, ink_color="#2b2430", inked=0.85)
+    return dict(tile=1.0, whole=True, relief=0.6, pool=0.4, coat=0.775, height=0.010 * blur(lines, 3), ink=ink, ink_color="#2b2430", inked=0.85)
 
 
 def spines():  # Stout spines lying back over one another.
@@ -123,7 +123,7 @@ def spines():  # Stout spines lying back over one another.
     h = _lapped(6, 4, one, seed=11, wild=0.45, over=1.7, lift=0.026, size=0.18, reach=(1.4, 1.05), lean=0.16)
     low, high = np.percentile(h, [3, 60])
     dark = step(low + 0.30 * (high - low), low, h)  # Deep between them.
-    return dict(tile=0.36, along=True, relief=0.6, pool=0.5, coat=0.9, height=blur(h, 1.0), ink=blur(dark, 1.0), ink_color="#33241c", inked=0.6)
+    return dict(tile=0.36, along=True, relief=0.6, pool=0.5, coat=0.51, height=blur(h, 1.0), ink=blur(dark, 1.0), ink_color="#33241c", inked=0.6)
 
 
 def cone_scale():  # Thick plates with a blunt keel and a turned-up lip.
@@ -133,7 +133,7 @@ def cone_scale():  # Thick plates with a blunt keel and a turned-up lip.
         knob = np.exp(-((x / 0.42) ** 2 + ((t - 0.74) / 0.16) ** 2))
         return np.where(d < 1, 0.012 * (1 - d ** 2.5) + 0.006 * knob + 0.003 * (1 - np.abs(x)), -np.inf)
     h = _lapped(6, 7, one, seed=13, wild=0.12, over=0.9, lift=0.014, size=0.07, reach=(1.25, 1.05), lean=0.06)
-    return dict(tile=0.36, along=True, relief=0.6, pool=0.5, coat=0.85, height=blur(h, 1.4))
+    return dict(tile=0.36, along=True, relief=0.6, pool=0.5, coat=0.485, height=blur(h, 1.4))
 
 
 def turtle_plate():  # Six-sided plates, each stepped up in growth rings to a low crown.
@@ -142,7 +142,7 @@ def turtle_plate():  # Six-sided plates, each stepped up in growth rings to a lo
     k = e * 3.6 + 0.10 * noise(3, seed=8, octaves=2)
     ring = np.floor(k) + step(0.0, 0.45, k - np.floor(k))
     h = 0.0035 * np.minimum(ring, 4) + 0.006 * step(0.0, 0.10, e)
-    return dict(tile=0.62, relief=0.6, pool=0.45, coat=1.1, height=blur(h, 2.0))
+    return dict(tile=0.62, relief=0.6, pool=0.45, coat=0.75, height=blur(h, 2.0))
 
 
 def beetle():  # A hard wing case with fine engraved lines down it.

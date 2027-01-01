@@ -331,22 +331,25 @@ static func _small_pond(m: MeshKit) -> void:
 ## Half a barrel of a box, turfed over, with a round door the size of a penguin.
 static func _burrow_box(m: MeshKit) -> void:
 	m.part(1, "lay")
-	m.surf(16, 6, func(u: float, v: float) -> Vector3:
+	# Turf down to the ground and out to the edge of its square, so that it grows out of a bank it stands against.
+	m.surf(16, 9, func(u: float, v: float) -> Vector3:
 		var a := lerpf(-0.12, PI + 0.12, u)
-		return Vector3(cos(a) * 0.41, maxf(0.0, sin(a) * 0.50 + 0.06), lerpf(-0.38, 0.36, v)), func(u: float, _v: float, _p: Vector3) -> Color:
-			return Color("8f7a58").lerp(Color("7fa552"), smoothstep(0.08, 0.25, u) * smoothstep(0.92, 0.75, u)), false, true)
-	for z: float in [-0.365, 0.345]:
-		m.part(2 if z < 0.0 else 3, "lay")
-		m.surf(16, 3, func(u: float, v: float) -> Vector3:
-			var a := lerpf(0.0, PI, u)
-			return Vector3(cos(a) * 0.385 * v, sin(a) * 0.53 * v, z), WOOD, false, z > 0.0)
+		var z := lerpf(0.36, -0.50, minf(v / 0.8, 1.0))
+		var in_ := 1.0 - 0.10 * pow(clampf((v - 0.45) / 0.35, 0.0, 1.0), 2.0)  # A round shoulder towards the back.
+		var shut := 1.0 - clampf((v - 0.8) / 0.2, 0.0, 1.0)  # Then the back itself, closed.
+		return Vector3(cos(a) * 0.41 * in_ * shut, maxf(0.0, sin(a) * 0.50 * in_ + 0.06) * shut, z), func(u: float, v: float, _p: Vector3) -> Color:
+			return Color("8f7a58").lerp(Color("7fa552"), smoothstep(0.08, 0.25, u) * smoothstep(0.92, 0.75, u) * (1.0 if v < 0.8 else 0.75)), false, true)
+	m.part(3, "lay")
+	m.surf(16, 3, func(u: float, v: float) -> Vector3:
+		var a := lerpf(0.0, PI, u)
+		return Vector3(cos(a) * 0.385 * v, sin(a) * 0.53 * v, 0.345), WOOD, false, true)
 	m.part(4, "shape")
 	m.ball(Vector3(0, 0.23, 0.335), Vector3(0.20, 0.225, 0.035), Color("3a2b2b"), 18, 10)
 	m.tube(range(14).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 13.0) * 0.205, 0.23 + sin(i * TAU / 13.0) * 0.225, 0.36)), range(14).map(func(_i: int) -> float: return 0.022), DARK_WOOD, 6, 26)
 	m.part(5, "hang")
 	for i in 16:
 		var a := lerpf(0.5, PI - 0.5, (i % 8) / 7.0)
-		m.tuft(Vector3(cos(a) * 0.40, sin(a) * 0.50 + 0.05, -0.22 + 0.36 * float(i / 8)), 5, 0.17, Color("6f9a4c"), Color("c9dc8c"), 0.028, 0.8)
+		m.tuft(Vector3(cos(a) * 0.40, sin(a) * 0.50 + 0.05, -0.30 + 0.44 * float(i / 8)), 5, 0.17, Color("6f9a4c"), Color("c9dc8c"), 0.028, 0.8)
 	m.box(Vector3(0, 0.02, 0.425), Vector3(0.42, 0.035, 0.13), WOOD)
 
 
