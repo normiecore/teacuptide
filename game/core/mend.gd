@@ -392,7 +392,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	_only(g.items, "home.items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	_only(g.plants, "home.plants", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	var sim := Sim.new(content, 1)  # To ask what may stand where, one thing after another.
-	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}}
+	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}, "shell": state.get("shell", Shell.fresh())}  # A ladder needs to know how high a ledge is.
 	var taken := {}
 	var most := int(g.next_uid) - 1
 	for thing: Dictionary in g.items + g.plants:
@@ -547,6 +547,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	Salt.mend(item, said)
 	Boxes.mend(item, said)
 	Wheel.mend(item, said)
+	RopePosts.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")

@@ -12,6 +12,10 @@ FILE = os.path.normpath(os.path.dirname(os.path.abspath(__file__)) + "/../data/s
 FIRST = {(x, y) for x in range(6) for y in range(6)}
 
 
+# Where a ladder goes over the ridge of the Flat coil: two squares of it lie level with the higher garden.
+PASSES = {"coil_5": [(-8, -7), (-7, -7)], "coil_7": [(-2, -5), (-1, -5)], "coil_6": [(9, -6), (10, -6)]}
+
+
 def coil():
     """One walk beside a ridge that winds in, a log spiral. tools/kiln/sculpts/shell_coil.py draws the same ridge."""
     cx, cy, out, each, ends, half, edge = 3.3, -6.2, 12.6, .42, 1.80, .5, 13
@@ -28,6 +32,8 @@ def coil():
                 continue
             turns = a + sum(k + a <= ends and r < out * each ** (a + k) for k in range(2)) + (a + 1 > ends and r < out * each ** (a + 1))
             squares[x, y] = "coil_%d" % [1, 1, 2, 3, 4, 5, 6, 6, 7][min(int(turns * 4), 8)]
+    for garden, across in PASSES.items():
+        for square in across: squares[square] = garden
     high = dict(coil_1=8.8, coil_2=9.1, coil_3=9.4, coil_4=10.0, coil_5=10.3, coil_6=10.6, coil_7=10.9)
     sizes = [[4], [3, 4], [2, 3, 4, 5], [2, 3, 4, 5, 6, 7]]
     return squares, high, [["coil_%d" % i for i in s] for s in sizes], lambda x, y: math.hypot(x + .5 - cx, y + .5 - cy) < edge + .84 and y < 3
@@ -89,8 +95,8 @@ def main(n, write):
     it = {k: v for k, v in it.items() if k not in ("high", "roll", "parts", "land", "grows")} | {"high": {"terrace_1": 9.7, **high},
         "parts": {g: rects(parts[g]) for g in high}, "land": {g: rects(land[g]) for g in land}, "grows": [["terrace_1"] + s for s in sizes]}
     raw = open(FILE).read(); a = raw.index(' "%d": {' % n); b = raw.index("\n }", a)
-    small = [k for k in it if k not in ("parts", "land", "grows")]
-    text = ' "%d": {\n  ' % n + ", ".join(json.dumps(k) + ": " + json.dumps(it[k]) for k in small if k != "high") + ',\n  "high": ' + json.dumps(it["high"]) + ",\n"
+    small = [k for k in it if k not in ("parts", "land", "grows", "ways")]
+    text = ' "%d": {\n  ' % n + ", ".join(json.dumps(k) + ": " + json.dumps(it[k]) for k in small if k != "high") + ',\n' + ('  "ways": ' + json.dumps(it["ways"]) + ",\n" if "ways" in it else "") + '  "high": ' + json.dumps(it["high"]) + ",\n"
     for k in ("parts", "land"):
         text += '  "%s": {\n' % k + ",\n".join("   %s: %s" % (json.dumps(g), json.dumps(v)) for g, v in it[k].items()) + "\n  },\n"
     open(FILE, "w").write(raw[:a] + text + '  "grows": ' + json.dumps(it["grows"]) + raw[b:])

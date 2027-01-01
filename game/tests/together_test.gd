@@ -169,7 +169,7 @@ class Phone:
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, houses, beach, dropping, goodnight, after])
+	await play([meet, walk_about, words, gifts, water, sit, crabs, pot, build, hands, ropes, houses, beach, dropping, goodnight, after])
 	finish("Together test")
 
 
@@ -576,6 +576,37 @@ func hands() -> void:
 
 
 ## Ann takes a house down and puts a hut away while Ben stands in the one and Cat looks on. Undo brings both back for all.
+## Ben rides in Ann's basket, and the others see him in it.
+func ropes() -> void:
+	var main: Node = phones.ann.main
+	var made := []
+	var tiles: Array = main.sim.tiles_of("terrace_1")
+	for a: Vector2i in tiles:
+		for b: Vector2i in tiles:
+			if made.is_empty() and RopePosts.why(main.sim, RopePosts.BASKET, a, b) == "":
+				made = RopePosts.stand(main.sim, RopePosts.BASKET, [a, b], main.clock.now())
+	check(made.size() == 2, "there is room for a basket")
+	if made.size() < 2:
+		return
+	main.home.refresh()
+	await until(func() -> bool: return away("ben").home.things.has(int(made[1].uid)) and away("cat").home.things.has(int(made[1].uid)), "the guests see the posts")
+	var ben: Walker = phones.ben.main.walker
+	await tap_thing("ben", int(made[0].uid))
+	await until(func() -> bool: return ben._roped != null, "Ben gets in")
+	for who: String in ["ann", "cat"]:
+		await until(func() -> bool: return company(who).people.ben.walker._roped != null, who + " sees him set off in the basket", 5.0)
+	await picture("ann", "basket")
+	await until(func() -> bool: return not ben.is_walking(), "he is over there", 40.0)
+	await wait(1.0)
+	for who: String in ["ann", "cat"]:
+		check(company(who).people.ben.person.position.distance_to(phones.ben.main.person.position) < 0.3, who + " sees him where he got out")
+	for item: Dictionary in made:
+		main.sim.put_away(item)
+	main.sim.state.bag.stored_items = main.sim.state.bag.stored_items.filter(func(i: Dictionary) -> bool: return i.id != RopePosts.BASKET)
+	main.home.refresh()
+	await wait(1.0)
+
+
 func houses() -> void:
 	var ann: Sim = phones.ann.sim
 	var main: Node = phones.ann.main

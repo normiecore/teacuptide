@@ -3,8 +3,13 @@ extends RefCounted
 ## Low edging that lies on the line between two tiles and takes no room: a bed can have a border, and both tiles stay free.
 ## A piece is kept on one of the two, with `turn` for which side of it: 0 is towards the back, then on round to the right.
 
-const IDS := ["log_edging", "pebble_edging"]
+const IDS := ["log_edging", "pebble_edging", Ladders.ID]
 const SIDES: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+
+
+## Whether it stands up and can be touched like anything else, where edging only lies underfoot.
+static func stands(id: String) -> bool:
+	return Inner.is_wall(id) or id == Ladders.ID
 
 
 ## A side of a tile, said the same way from both tiles that share it.

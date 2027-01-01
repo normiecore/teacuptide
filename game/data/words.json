@@ -1137,7 +1137,7 @@
   "out": "go outside",
   "way_out": "Go outside"
  },
- "touches": {
+ "touches": {"ledge_ladder": "climb it", "zip_post": "ride down", "basket_post": "ride across",
   "hoop_chair": "sit down", "painted_drawers": "change clothes", "frilled_lamp": "light it or put it out", "oval_mirror": "change clothes", "button_couch": "sit down", "shell_wardrobe": "change clothes", "letter_desk": "read what's in it",
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
   "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",

@@ -222,6 +222,7 @@ func add(id: String, card: Dictionary, tile := Vector2i(99, 99)) -> void:
 	g.person.rig.lod_bias = EASY
 	_ground.add_child(g.person)
 	g.walker = Walker.new(g.person)
+	g.walker.ropes = true
 	g.goal = tile
 	g.mine = game.together.my_place()
 	_appear(g)
@@ -257,7 +258,7 @@ func tile_of(id: String) -> Vector2i:
 	if id != "me" and people[id].wants != null:
 		return people[id].wants
 	var w: Walker = game.walker if id == "me" else people[id].walker
-	return w._path[-1] if w.is_walking() else w.tile
+	return w._path[-1] if not w._path.is_empty() else w.tile
 
 
 ## Everybody's tile but one person's.
@@ -308,6 +309,24 @@ func walk(id: String, tile: Vector2i) -> void:
 		return
 	g.seated = false
 	g.walker.go([tile] as Array[Vector2i], false)
+
+
+## Somebody rides in a basket or down a zipline: {n: which, back, t: where they come off}. It came from another phone.
+func ride(id: String, with: Dictionary) -> void:
+	if not people.has(id) or _ground is not Home or people[id].place != people[id].mine or not Friends.is_number(with.get("n")):
+		return
+	var to: Variant = with.get("t")
+	if not (to is Array and to.size() == 2 and to.all(Friends.is_number)) or (_ground as Home).ropes.way(int(with.n)).is_empty():
+		return
+	var tile := Vector2i(int(to[0]), int(to[1]))
+	if not can_stand(tile):
+		return
+	var g: Guest = people[id]
+	g.goal = tile
+	g.stance = {}
+	g.wants = null
+	g.seated = false
+	g.walker.be_carried(int(with.n), with.get("back") is bool and with.back, tile)
 
 
 ## What stood in their way has gone from this phone, too.
