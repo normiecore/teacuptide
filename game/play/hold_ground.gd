@@ -477,12 +477,14 @@ func _step_light(dt: float) -> void:
 func _build_glow() -> void:
 	_glow = Node3D.new()
 	game.home.add_child(_glow)
-	_rim = _sheet(true)
-	_fill = _sheet(false)
+	_rim = sheet(true)
+	_fill = sheet(false)
+	_glow.add_child(_rim)
+	_glow.add_child(_fill)
 
 
 ## A square with round corners: a line round it, or the whole of it.
-func _sheet(line: bool) -> MeshInstance3D:
+static func sheet(line: bool) -> MeshInstance3D:
 	var n := 64
 	var image := Image.create(n, n, true, Image.FORMAT_RGBA8)
 	for x in n:
@@ -503,7 +505,6 @@ func _sheet(line: bool) -> MeshInstance3D:
 	part.mesh = sheet
 	part.material_override = paint
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_glow.add_child(part)
 	return part
 
 

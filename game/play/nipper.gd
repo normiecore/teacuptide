@@ -341,6 +341,9 @@ func _rethink() -> void:
 		_asked = false
 	idea = now
 	show_line()
+	var here := where_now()
+	if not (here.home and sim.is_walking()) and not game.travel.busy and game.mode not in [game.Mode.MOVING, game.Mode.LOOKING]:  # Once it can be seen.
+		game.hud.arrived.at("%s %s" % [here.place, here.say], here.say)
 	game.hud.cog_wants = float(idea.id == "sky" and game.ideas_on)
 
 
@@ -348,9 +351,44 @@ func _rethink() -> void:
 func show_line() -> void:
 	var held: bool = game.arrivals.holds(idea, _key(idea))
 	var row := _row(idea)
+	_say_where(row)
 	game.hud.set_goal(_goal_line(idea, int(idea.have)) if game.ideas_on and not held else "", row)
 	Faces.paint(game, row.face, game.hud.note)
 	game.hud.note.cue = _cue() if not game.sim.seen("read" if game.hopes.is_ready() else "went") else ""
+
+
+## Where the player is, by name: {say, short, place, home}. `short` is for a narrow screen.
+func where_now() -> Dictionary:
+	var said: Dictionary = game.words.mind
+	var sim: Sim = game.sim
+	if game.together.away.on():
+		var theirs: String = said.friends_home.format({"host": game.together.host_name()})
+		return {"say": theirs, "short": theirs, "place": "", "home": false}
+	if sim.ashore:
+		var name: String = game.content.name_of(sim.here())
+		return {"say": name, "short": name, "place": sim.here(), "home": false}
+	return {"say": said.home if sim.is_walking() else said.home_at.format({"place": game.content.place_in(sim.state.crab.place)}), "short": said.home, "place": "", "home": true}
+
+
+## Over the line stands where they are, always. If what comes next is somewhere else, it says where.
+func _say_where(row: Dictionary) -> void:
+	var at := where_now()
+	var said: Dictionary = game.words.mind
+	row.here = at.say
+	row.short = at.short
+	row.list = game.hopes.is_ready() and idea.id != "sky"
+	row.where = ""
+	var far: String = ""
+	if row.place == said.home:
+		far = "" if at.home else said.home
+	elif row.place != "" and row.place != at.say and not (row.head + row.next).to_lower().contains(row.place.trim_prefix("The ").to_lower()):
+		far = said.stands.format({"place": "the " + row.place.substr(4) if row.place.begins_with("The ") else row.place})
+	if far == "":
+		return
+	if row.next != "":
+		row.next += ", " + far.left(1).to_lower() + far.substr(1)
+	else:
+		row.where = far
 
 
 func key_now() -> String:
@@ -432,6 +470,9 @@ func _left_at(landing: String) -> String:
 		var idea: String = Tasks.next_step(task).get("idea", "")
 		if game.content.places.has(task.place) and game.content.landing_of(task.place) == landing and Quests.is_one(game.words, idea):
 			return _fill(game.words.guide[idea].goal, {"id": idea})
+	for idea: Dictionary in Guide.left_there(game.sim, landing):  # The string, the plug and the great shell aren't in the list.
+		if Quests.is_one(game.words, idea.id):
+			return _fill(game.words.guide[idea.id].goal, {"id": idea.id})
 	return ""
 
 

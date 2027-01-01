@@ -91,6 +91,11 @@ func names_the_way_down() -> bool:
 	return game.hud.labels_on and not game.sim.seen("shore")
 
 
+## Where its name goes: over the bowl too, while there is one.
+func _over_satchel() -> Vector2:
+	return game.hud.satchel.position + Vector2(46, 4 - (MealSign.SIZE + 8.0) * game.hud.meal.modulate.a)
+
+
 func _label_things(dt: float) -> void:
 	var at := label_called(dt)
 	if game.hands.carrying.get("how") in ["gift", "dish"] and not game.view.is_position_behind(game.crab.face()):
@@ -100,11 +105,11 @@ func _label_things(dt: float) -> void:
 	if game.hud.labels_on and game.mode == game.Mode.HOME:
 		if names_the_way_down() and game.ashore.can_go() and not game.view.is_position_behind(game.ashore.beach_middle()):
 			at["Go ashore"] = game.view.unproject_position(game.ashore.beach_middle())
-		at["Satchel"] = game.hud.satchel.position + Vector2(46, 4)
+		at["Satchel"] = _over_satchel()
 		if game.build.is_shown():
 			at["Build"] = game.build.middle() - Vector2(0, 34)
 	elif game.hud.labels_on and game.mode == game.Mode.SHORE:
-		at["Satchel"] = game.hud.satchel.position + Vector2(46, 4)
+		at["Satchel"] = _over_satchel()
 	game.inside.name_ways(at)
 	game.hud.way_home.says = game.words.steps.go_home if game.mode == game.Mode.SHORE else game.inside.way_out()
 	game.hud.way_home.mark = "home" if game.mode == game.Mode.SHORE else "out"
