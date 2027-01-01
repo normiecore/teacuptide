@@ -98,7 +98,7 @@ func test_places() -> void:
 		check(Shore.LAYOUTS.has(id) and Shore.SPOTS.has(id), "%s has ground to stand on" % id)
 		check(words.arrive.has(id), "%s is announced" % id)
 		check(CrabBook.FAR.has(id) or not place.has("walk_in_from"), "%s can be named in the book of small crabs" % id)
-		for other: String in place.neighbours:
+		for other: String in place.neighbours if id != Bay.PLACE else []:  # The crab never wanders out there by itself (core/bay.gd).
 			check(id in content.neighbours(other), "%s and %s are next to each other both ways" % [id, other])
 		check(place.has("walk_in_from") or not place.neighbours.is_empty() and Landmarks.TOP.has(id), "%s can be reached, and told from afar" % id)
 		if not Shore.LAYOUTS.has(id) or not Shore.SPOTS.has(id):
