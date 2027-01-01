@@ -14,9 +14,18 @@ const SEATS := 2
 const TOWN := "hill_town"  ## Where people live who never come down to the shore. Everybody at home there is out and about at once.
 const TEA := 4  ## Visits between one person dropping in and the next, at the least.
 
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json"))
+static var _data: Dictionary = _read()
 static var _rides := {}
 static var _moments := {}
+
+
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json"))
+	Story.weave(read.moments)
+	Story.weave(read.rides)
+	_moments = {}
+	_rides = {}
+	return read
 
 
 static func people() -> Dictionary:

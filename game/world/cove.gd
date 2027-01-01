@@ -10,6 +10,8 @@ const SOCKS := [Color("d9694a"), Color("e9b44c"), Color("6fa0a8"), Color("b98fc4
 
 ## Whether the rest of the island has been heard out, and Nell has not.
 static func is_waiting(sim: Sim) -> bool:
+	if Story.on:
+		return not sim.seen("told:cup") and Story.is_time_for_the_cup(sim)
 	return not sim.seen("told:cup") and Guide.OTHERS.all(func(what: String) -> bool: return sim.seen(what))
 
 
