@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of a home with ground that slopes (core/slope.gd), which no player has, and what each view costs to draw.
 ##   ... -s res://tests/slope_shot.gd -- OUT_FOLDER KIND [NAME:yaw:zoom:x:y[:tilt] ...]
-## KIND is "flat", "one" (one hillside), "gentle" or "steep". BARE=1 leaves out everything that stands there.
+## KIND is "flat", "one" (one hillside), "gentle" or "steep". BARE=1 leaves out everything that stands there, LAID=1 lays boards and lawn beside it.
 
 
 func _initialize() -> void:
@@ -80,4 +80,8 @@ static func lay_out(main: Node, kind: String, empty := false) -> void:
 			["lilly_pilly", -2, -6], ["sea_daisy", -1, -6], ["moonflower", 0, -6], ["banana", 3, -10]]:
 		sim.state.bag.seeds[p[0]] = 1
 		sim.plant_seed(p[0], Vector2i(p[1], p[2]), now - 900000.0)
+	if OS.has_environment("LAID"):  # Lawn beside two gardens, and bare boards.
+		for t: Vector2i in [Vector2i(-1, -4), Vector2i(-1, -3), Vector2i(-1, -2), Vector2i(-1, -1), Vector2i(-2, -3), Vector2i(-2, -2), Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(-2, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(7, 1), Vector2i(-2, 1), Vector2i(-3, 0), Vector2i(-3, 1)]:
+			sim.state.home.items.append({"id": "boards" if t.x < -1 and t.y >= 0 else "lawn", "tile": [t.x, t.y], "turn": 0, "uid": 90000 + sim.state.home.items.size(), "placed_utc": now - 90000.0})
+		Land.forget()
 	sim.tick(now)

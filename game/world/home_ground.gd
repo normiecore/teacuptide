@@ -66,6 +66,8 @@ func _show_fringe(id: String) -> void:
 		for beside: Vector2i in [t, t - Vector2i(0, 1)]:
 			if home.sim.terrace_of(beside) == id and beside not in laid:
 				laid.append(beside)
+	var ground := Slope.grown_over(home.sim)  # That is part of the garden here, and has long grass of its own.
+	laid = laid.filter(func(t: Vector2i) -> bool: return t not in ground or House.is_room(home.sim, t))
 	laid.sort()
 	var now := str(laid) + Slope.look(home.sim, id)
 	if _fringes.has(id):
@@ -238,7 +240,19 @@ static func _ground_round(rects: Array, p: Vector2) -> float:
 ## The places where a garden ends with no other beside it, as runs of {from: on its border, to: on the outline, n: outwards}.
 func _open_sides(id: String) -> Array:
 	var rects: Array = home.sim.state.home.terraces.map(func(t: String) -> Rect2i: return Content.rect_of(t))
-	var r := Content.rect_of(id)
+	rects.append_array(Slope.grown_over(home.sim).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+	var runs := []
+	for r: Rect2i in _parts_of(id):
+		runs.append_array(_sides_of(rects, r))
+	return runs
+
+
+## A garden itself, and every square of lawn laid beside it: that is ground like the rest here.
+func _parts_of(id: String) -> Array:
+	return [Content.rect_of(id)] + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
+
+
+static func _sides_of(rects: Array, r: Rect2i) -> Array:
 	var others := rects.filter(func(o: Rect2i) -> bool: return o != r)
 	var corners := [Vector2(r.position), Vector2(r.end.x, r.position.y), Vector2(r.end), Vector2(r.position.x, r.end.y)]
 	var points := []
@@ -287,20 +301,21 @@ func _place(id: String, p: Vector2, down := 0.0) -> Vector3:
 ## A garden right up to its border, where the next begins at the same height. Where there is none, it rounds off and the
 ## grass hangs over the earth, which goes back into the shell.
 func _draw_part(id: String) -> ArrayMesh:
-	var r := Content.rect_of(id)
-	var from := Vector2(r.position)
 	var m := MeshKit.new(hash(id) % 100)
 	m.glow = -1.75
 	m.stuff = "grass"
 	m.ground = -100.0  # Laid by where it is, seen from above, so that it runs on from garden to garden.
-	var n := r.size * FINE
-	m.surf(n.x, n.y, func(u: float, v: float) -> Vector3: return _place(id, from + Vector2(u, v) * Vector2(r.size)),
-		func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(_green(p), 0.015), false, false)
-	for k in m.points.size():  # Lit as one with what lies beside it.
-		var x := k % (n.x + 1)
-		var y := k / (n.x + 1)
-		if x == 0 or y == 0 or x == n.x or y == n.y:
-			m.normals[k] = _upright(id, from + Vector2(x, y) / FINE)
+	for r: Rect2i in _parts_of(id):
+		var from := Vector2(r.position)
+		var base := m.points.size()
+		var n := r.size * FINE
+		m.surf(n.x, n.y, func(u: float, v: float) -> Vector3: return _place(id, from + Vector2(u, v) * Vector2(r.size)),
+			func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(_green(p), 0.015), false, false)
+		for k in (n.x + 1) * (n.y + 1):  # Lit as one with what lies beside it.
+			var x := k % (n.x + 1)
+			var y := k / (n.x + 1)
+			if x == 0 or y == 0 or x == n.x or y == n.y:
+				m.normals[base + k] = _upright(id, from + Vector2(x, y) / FINE)
 	for run: Array in _open_sides(id):
 		_draw_side(m, id, run)
 	m.glow = 0.0

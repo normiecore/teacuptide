@@ -264,6 +264,17 @@ func case_one_hillside() -> void:
 		check(absf(one - two) < 0.002, "no gap at %s: %.3f and %.3f" % [p, one, two])
 	for id: String in main.home._grounds:
 		check(is_instance_valid(main.home._grounds[id]) and main.home._batch._groups.has(id), "%s is drawn" % id)
+	var g: HomeGround = main.home.ground  # Lawn laid beside a garden is ground like the rest once it has grown in, and a deck of boards isn't.
+	var sides := g._open_sides(MIDDLE).size()
+	sim.state.home.items.append_array([{"id": "lawn", "tile": [-1, -2], "turn": 0, "uid": int(sim.state.home.next_uid), "placed_utc": main.clock.now() - 9000.0}, {"id": "boards", "tile": [-1, 1], "turn": 0, "uid": int(sim.state.home.next_uid) + 1, "placed_utc": 0.0}])
+	sim.state.home.next_uid += 2
+	Land.forget()
+	sim.state.last_seen_utc = main.clock.now()
+	main.home.refresh()
+	await wait(1.2)
+	check(Slope.grown_over(sim) == [Vector2i(-1, -2)], "the lawn has grown in, and only that: %s" % [Slope.grown_over(sim)])
+	check(g._parts_of(MIDDLE).size() == 2 and g._open_sides(MIDDLE).size() != sides, "and the outline goes round it")
+	check(Slope.is_joined(sim, Vector2i(-1, -2), Vector2i(0, -2)), "it is walked on to")
 	var to := Vector2i(0, -9)
 	main.walker.go([to] as Array[Vector2i], false)
 	await until(func() -> bool: return main.walker.tile == to and not main.walker.is_walking(), "from the front to the very back on foot", 30.0)

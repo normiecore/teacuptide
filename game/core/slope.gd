@@ -132,6 +132,16 @@ static func has(sim: Sim, tile: Vector2i) -> bool:
 	return any(sim.state) and not House.is_up(tile) and kind(sim.state, _level(sim, tile)) != ""
 
 
+## Squares of lawn on boards whose grass has grown in. On one hillside they are drawn with the garden they lie beside.
+static func grown_over(sim: Sim) -> Array:
+	var map := Land.map(sim)
+	return map.keys().filter(func(t: Vector2i) -> bool: return is_ground(sim, map[t])) if is_one(sim.state) else []
+
+
+static func is_ground(sim: Sim, square: Dictionary) -> bool:
+	return square.id == Land.LAWN and is_one(sim.state) and not Land.is_thin(square, sim.state.last_seen_utc)
+
+
 static func _level(sim: Sim, tile: Vector2i) -> String:
 	var level := sim.terrace_of(tile)
 	return level if level != "" else Content.land_level(tile)
@@ -143,10 +153,10 @@ static func look(sim: Sim, level: String) -> String:
 	if what == "":
 		return ""
 	var flat := _flat(sim)
-	var near := Content.rect_of(level).grow(1)
+	var near := Content.rect_of(level).grow(4)  # With what can be laid beside it.
 	var here := flat.keys().filter(func(t: Vector2i) -> bool: return near.has_point(t) if what == ONE else _level(sim, t) == level)
 	here.sort()
-	return what + (str(sim.state.home.terraces) if what == ONE else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
+	return what + (str(sim.state.home.terraces, grown_over(sim)) if what == ONE else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
 
 
 ## Forgets where things stand if any has moved. Home asks once a second.
