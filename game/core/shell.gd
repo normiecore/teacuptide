@@ -139,7 +139,7 @@ static func _find_ridges(n: int, high: Dictionary) -> Dictionary:
 ## The same for one of those in data/shells.json, in one of its sizes.
 static func high_at(n: int, size_: int) -> Dictionary:
 	var all: Dictionary = NEWER[n].high
-	var by_then: Variant = NEWER[n].grows[size_ - 1] if size_ <= NEWER[n].get("grows", []).size() else SIZES[size_ - 1].get("ground")
+	var by_then: Variant = NEWER[n].grows[size_ - 1] if size_ <= NEWER[n].grows.size() else null
 	if by_then == null:
 		return all
 	var out := {}

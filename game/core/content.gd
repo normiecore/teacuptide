@@ -15,14 +15,6 @@ const TERRACE_RECTS := {
 	"terrace_8": Rect2i(-7, -4, 5, 4),
 	"terrace_9": Rect2i(9, -14, 4, 4),  # And from here on, ground there is only on the larger shell (core/shell.gd).
 	"terrace_10": Rect2i(-7, -14, 4, 4),
-	"hill_1": Rect2i(-3, -18, 11, 4),  # Ground that only shells in data/shells.json have, each some of it. Behind,
-	"hill_2": Rect2i(-3, -24, 8, 6),
-	"hill_3": Rect2i(-3, -28, 5, 4),
-	"hill_4": Rect2i(4, -10, 3, 1),  # what is bare shell between two gardens on the first two,
-	"hill_5": Rect2i(8, 0, 1, 2),
-	"hill_6": Rect2i(13, -12, 4, 10),  # and out to both sides, on the broad ones.
-	"hill_7": Rect2i(12, -10, 1, 6),
-	"hill_8": Rect2i(-11, -12, 4, 10),
 }
 const GARDEN := Rect2i(-11, -28, 28, 34)  ## Everything above, and what can be laid beside it. To look through when any tile will do.
 ## The floors inside the houses, on tiles no garden has. See core/rooms.gd. Kept apart, so that no friend's garden can have them.

@@ -1,14 +1,9 @@
 """What the shells in data/shells.json have in common: where their gardens lie, and how a body is cut to fit under them.
-Metres where the home is, x and z as in Home.at(). Heights come from data/shells.json, squares are Content.TERRACE_RECTS and
-LAND_RECTS; tests/shells_test.gd compares them. A body is any solid, cut off level with its lawns."""
+Metres where the home is, x and z as in Home.at(). Heights and squares come from data/shells.json. A body is any solid, cut off level with its lawns."""
 from clay import *
 from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter, map_coordinates
 
-BEDS = {"terrace_1": (0, 0, 6, 6), "terrace_2": (0, -4, 7, 4), "terrace_3": (-2, -10, 6, 6), "terrace_4": (-3, -14, 12, 4), "terrace_5": (-7, -10, 5, 6),
-        "terrace_6": (7, -10, 5, 6), "terrace_7": (9, -4, 4, 6), "terrace_8": (-7, -4, 5, 4), "terrace_9": (9, -14, 4, 4), "terrace_10": (-7, -14, 4, 4),
-        "hill_1": (-3, -18, 11, 4), "hill_2": (-3, -24, 8, 6), "hill_3": (-3, -28, 5, 4), "hill_4": (4, -10, 3, 1), "hill_5": (8, 0, 1, 2),
-        "hill_6": (13, -12, 4, 10), "hill_7": (12, -10, 1, 6), "hill_8": (-11, -12, 4, 10)}
-LAID = {"terrace_1": [(-3, 0, 3, 3), (6, 0, 2, 6)], "terrace_2": [(-2, -4, 2, 4), (7, -4, 2, 4)], "terrace_3": [(4, -9, 3, 5)]}
+FIRST = (0, 0, 6, 6)
 CREAM, SECOND, BROAD, NARROW, SEAM = "f6ead6", "e6d0ae", "b4513f", "4f8d8c", "a98b72"  # The bands are stored in the first shell's colours: ShellLook.recolour
 SIZE = .15
 TRIS = [6000, 7500, 9500, 13000, 15000]  # For each size.
@@ -19,23 +14,9 @@ def _about(n):
 
 
 def _beds(n):
-    """{garden: its rectangles} and the same for what can be laid beside them. Those of some shells have shapes of their own."""
+    """{garden: its rectangles} and the same for what can be laid beside them."""
     it = _about(n)
-    if "parts" not in it:
-        return {k: [v] for k, v in BEDS.items()}, LAID
-    return {"terrace_1": [BEDS["terrace_1"]], **it["parts"]}, it["land"]
-
-
-def _bend(knots, y):
-    """Through these points, level at each."""
-    k = np.array(sorted(knots), float); y = np.clip(y, k[0, 0], k[-1, 0]); i = np.clip(np.searchsorted(k[:, 0], y, "right") - 1, 0, len(k) - 2)
-    return k[i, 1] + (k[i + 1, 1] - k[i, 1]) * step(0, 1, (y - k[i, 0]) / (k[i + 1, 0] - k[i, 0]))
-
-
-def _roll(r, x, z):
-    u, v = x + 3.3, z + 1.7
-    d = np.maximum(np.abs(u - _bend(r["middle"], v)) - r["level"], 0)
-    return _bend(r["along"], v) - r["down"] * (np.sqrt(d * d + 1) - 1) + (_bend(r["across"], u) if "across" in r else 0)
+    return {"terrace_1": [FIRST], **it["parts"]}, it["land"]
 
 
 def _off(x, z, r):
@@ -58,11 +39,11 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None, floor=None, lean
     """The shell in one of its sizes, the smallest first ("sizes" in data/shells.json). shape(P) gives a solid, which is cut off
     level with the lawns beside it, and what stands higher round them from `gap` metres away, or None. ridge(x, z) says how many metres
     bare shell stands up between two gardens, over the higher of them, and is well under 0 elsewhere. floor(z) is how low
-    the shell put under each garden may reach, where the shape itself hangs higher, and `lean`
-    how much narrower it gets with each metre down. Then comes the crab's hole."""
+    the shell put under each garden may reach, where the shape itself hangs higher, and `lean` is how fast it gets narrower, in
+    metres for each metre down. Then comes the crab's hole."""
     from shell import _lip, _throat
     all_ = json.load(open(here + "/../../data/shells.json")); it = all_[str(n)]; size = all_["sizes"][which]; s = size["wide"]
-    then = it["grows"][which] if which < len(it.get("grows", [])) else size.get("ground") if "grows" not in it else None
+    then = it["grows"][which] if which < len(it["grows"]) else None
     ground_ = {k: h for k, h in it["high"].items() if then is None or k in then}; bed, laid = _beds(n)
     at = np.array([0, 9.7, 4.3])  # Smaller towards here: the front of its first garden, which lies as high in every size.
     first = [-7.6, 9.7 - 9.4 * s, -6.0]; last = [7.6, 9.8, 5.0]  # Round the first garden, at least.
@@ -70,16 +51,16 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None, floor=None, lean
     P = space(tuple(low), tuple(high), SIZE); Q = at + (P - at) / s
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; x_, y_, z_ = Q[..., 0], Q[..., 1], Q[..., 2]
     solid, above = shape(Q); solid = solid * s; above = None if above is None else above * s
-    X, Z = x[:, 0], z[:, 0]; rolled = _roll(it["roll"], X, Z) if "roll" in it else X * 0
+    X, Z = x[:, 0], z[:, 0]
     each = {k: np.min([_off(X, Z, r) for r in bed[k] + laid.get(k, [])], axis=0) for k in ground_}
     beds = gaussian_filter(np.min([_off(X, Z, r) for k in ground_ for r in bed[k]], axis=0), .4 / SIZE)
     q = np.min(list(each.values()), axis=0)
-    near = np.argmin(list(each.values()), axis=0); ground = np.array([ground_[k] for k in each])[near] + rolled
+    near = np.argmin(list(each.values()), axis=0); ground = np.array([ground_[k] for k in each])[near]
     soft = gaussian_filter(ground, 1.0 / SIZE); q_ = gaussian_filter(q, .5 / SIZE)
     under_ = gaussian_filter(minimum_filter(ground, int(2.0 / SIZE)), .3 / SIZE) - .55
-    if "parts" in it:  # However small it still is, there is shell under each of its gardens.
-        under_each = (q_[:, None] - .75 + lean * (soft[:, None] - y)) * .9
-        solid = melt(solid, under_each if floor is None else np.maximum(under_each, (floor(z_) - y_) * s), .7)
+    # However small it still is, there is shell under each of its gardens.
+    under_each = (q_[:, None] - .75 + lean * (soft[:, None] - y)) * .9
+    solid = melt(solid, under_each if floor is None else np.maximum(under_each, (floor(z_) - y_) * s), .7)
     rim = soft + .10 - .16 * np.maximum(q_ - .9, 0) ** 1.7  # Level with the lawn beside it, then over and down.
     d = -melt(-solid, -(y - rim[:, None]) * .8, 1.5 * s)
     if above is not None:
@@ -97,13 +78,13 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None, floor=None, lean
     d = carve(d, (4.52 - z_) * s, .2)
     m = np.hypot(x_ / 4.75, (y_ - 4.65) / 3.15)
     d = carve(d, np.maximum((m - 1) * 3.0, -3.6 - z_) * s, .3)
-    def under(p):  # Well under a lawn.
+    def under(p):  # Well under a lawn. The outside of a shell that leans out lies there too: that looks down, and stays.
         i = [(p[:, 0] - P[0, 0, 0, 0]) / SIZE, (p[:, 2] - P[0, 0, 0, 2]) / SIZE]
         return (map_coordinates(beds, i, order=1) < -.5) & (at[1] + (p[:, 1] - at[1]) / s > 6.5)
     def color_(p, n):
         r = at + (p - at) / s
         return mix(color(r, n), "9c9a72", (.8 if s == 1 else 0) * step(4.0, 1.4, p[:, 1] + .7 * noise(p, 2.4, 3)))  # Weed where the sea reaches.
-    parts = [cast(d, P, tris=TRIS[which], color=color_, stuff="crab_shell", keep=lambda p, n: (at[1] + (p[:, 1] - at[1]) / s < .62) | under(p), paint=.9, scale=1.6)]
+    parts = [cast(d, P, tris=TRIS[which], color=color_, stuff="crab_shell", keep=lambda p, n: (at[1] + (p[:, 1] - at[1]) / s < .62) | (under(p) & (n[:, 1] > -.15)), paint=.9, scale=1.6)]
     parts += [moved(each_, at=tuple(at * (1 - s)), size=1.5 * s) for each_ in [_lip(), _throat()]]
     return [moved(p, size=1 / 1.5) for p in parts]
 
