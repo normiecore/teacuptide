@@ -21,6 +21,7 @@ func play() -> void:
 		await the_looks()
 	if wants("beds"):
 		await the_beds()
+		await between_them()
 
 
 ## A home from before there were dunes opens, and gets an empty record of them.
@@ -135,3 +136,30 @@ func the_beds() -> void:
 	check(behind.extras.beds.values().all(func(b: Array) -> bool: return b[0].ends_with(" 2 1") and b[1] not in small), "and what has grown since")
 	await wait(0.5)
 	await picture("beds")
+
+
+## The six old hollows are walked between as the rows of the field are, full or empty, and nobody goes through a plant.
+func between_them() -> void:
+	for full: bool in [true, false]:
+		if not full:
+			sim.state.revive.dunes.planted = {}
+		behind.show_revive(sim, main.clock.now() + 90.0 * 86400.0)
+		for id: String in Dunes.PLOTS:
+			var bed := behind.spot(id)
+			check(main.shore.can_walk(bed), "%s is no wall, %s" % [id, "planted" if full else "empty"])
+			for way: Vector2i in [Vector2i(0, 1), Vector2i(1, 0)]:
+				if not main.shore.can_walk(bed - way) or not main.shore.can_walk(bed + way):
+					continue
+				main.walker.enter(bed - way, main.shore.at, main.shore.can_walk)
+				await wait(0.1)
+				main.walker.go([bed + way] as Array[Vector2i], false)
+				var walked := [main.walker.tile]
+				var least := INF
+				while main.walker.is_walking():
+					await process_frame
+					if main.walker.tile != walked[-1]:
+						walked.append(main.walker.tile)
+					var off: Vector3 = main.person.position - main.shore.at(bed)
+					least = minf(least, Vector2(off.x, off.z).length())
+				check(main.walker.tile == bed + way and walked.size() <= 5, "a few steps past %s: %s" % [id, walked])
+				check(not full or least > 0.2, "beside the plant and not through it, %s: %.2f" % [id, least])

@@ -6,7 +6,7 @@ extends "res://tests/undo_play_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["the_four_buttons", "plant_on_the_spot", "place_on_the_spot", "make_on_the_spot", "ground_on_the_spot", "sliding_onto_a_button",
-				"a_tap_and_a_drag_are_as_before", "not_on_things", "feed_and_dress_a_crab", "seeds_in_a_garden_bed", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
+				"a_tap_and_a_drag_are_as_before", "not_on_things", "on_laid_grass", "every_ground_is_walked", "feed_and_dress_a_crab", "seeds_in_a_garden_bed", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
 
 
 func kinds() -> Array:
@@ -203,6 +203,62 @@ func case_not_on_things() -> void:
 	await wait(0.5)
 	check(main.holding.bare_at(await spot(int(sim.state.home.plants[0].uid))) == null, "a plant is no bare ground")
 	check(main.holding.bare_at(on_screen(main.person.global_position + Vector3(0, 0.6, 0))) == null, "nor is the player")
+
+
+func case_on_laid_grass() -> void:
+	await full([["lawn", 6, 2]])
+	var tile := Vector2i(6, 2)
+	check(Land.at(sim, tile).get("id") == Land.LAWN, "a square of grass was laid past the edge")
+	await hold(ground(tile))
+	await wait(0.6)
+	check(kinds() == ["plant", "put", "craft", "ground", "stow"], "held, it has what all ground has, and can be put away: %s" % [kinds()])
+	check(not main.hands.busy(), "and nothing was lifted")
+	await picture("hold_laid_grass")
+	await tap_at(await wait_for_token("stow"))
+	await wait(1.0)
+	check(Land.at(sim, tile).is_empty() and sim.stored_count("boards") == 1 and sim.stored_count(Land.SEED) == 1, "put away, it is boards and seed again: %s" % [sim.state.bag.stored_items])
+
+
+## The same at a friend's: ground_taps_test.gd.
+func case_every_ground_is_walked() -> void:
+	await full()
+	await wait(14.0)  # Nipper says what he has to say about a new home.
+	var kinds_of := [[Land.BOARDS, true], [Land.LAWN, true], [Land.BOARDS, false], [Land.LAWN, false]]
+	for surface: String in Groundwork.COST:
+		if surface not in ["boards", "grass", "water"]:
+			kinds_of.append([Groundwork.id_of(surface), false])
+	for id: String in main.content.objects:
+		if main.content.layer_of(id) == Content.GROUND and not ObjectModels.is_seat(id) and id != Friends.BLANKET or main.content.layer_of(id) == Content.RIM and not Inner.is_wall(id):
+			kinds_of.append([id, true])
+	for id: String in main.content.objects:
+		sim.mark_seen("named:" + id)
+	for each: Array in kinds_of:
+		var tile := Vector2i(6, 2) if main.content.layer_of(each[0]) == Content.LAND else Vector2i(3, 2)
+		var laid := {"id": each[0], "uid": int(sim.state.home.next_uid), "tile": [tile.x, tile.y], "turn": 0, "from_place": "long_sand", "skin": null, "placed_utc": main.clock.now() - 9000.0, "placed_at": "long_sand", "memory": null}
+		if not each[1]:
+			laid.back = {"fibre": 1}
+		sim.state.home.next_uid = int(sim.state.home.next_uid) + 1
+		sim.state.home.items = [laid]
+		Land.forget()
+		main.home.refresh()
+		main.walker.go([tile - Vector2i(1, 2)] as Array[Vector2i], false)
+		await until(func() -> bool: return not main.walker.is_walking(), "they stand still", 5.0)
+		await wait(1.5)  # The view comes along.
+		main.hud.say("", 0.0)
+		main.hud.hush()
+		main.nipper._queue.clear()
+		var rim: bool = main.content.layer_of(each[0]) == Content.RIM
+		await tap_at(on_screen(main.home.things[int(laid.uid)].global_transform * (ObjectModels.touch_points(each[0])[0] as Vector3)) if rim else ground(tile))
+		var called := "%s (%s)" % [each[0], "by hand" if each[1] else "drawn"]
+		var hopped := false
+		for i in 20:
+			await process_frame
+			hopped = hopped or not (main.home.things[int(laid.uid)] as Node3D).scale.is_equal_approx(Vector3.ONE)
+		check(not hopped, "nothing hops: " + called)
+		check(main.hud.toast_text() == "" or each[0].begins_with("channel_"), "nothing is said: %s: %s" % [called, main.hud.toast_text()])  # A dry channel says where its water would come from.
+		await wait(0.3)
+		await until(func() -> bool: return not main.walker.is_walking(), "the walk ends", 5.0)
+		check((main.walker.tile - tile).length_squared() <= (1 if rim else 0) and main.walker.tile != tile - Vector2i(1, 2), "they walk there: %s, %s for %s" % [called, main.walker.tile, tile])
 
 
 ## A small quokka, a dragon that has settled and one small crab.
