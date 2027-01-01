@@ -19,7 +19,8 @@ const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. Th
 const TOO_HIGH := 3.0  ## Metres above the player from which nobody can have a look at anything, such as a tree on a cave.
 const NEAR_BY := 4.0  ## Metres from which somebody can have a look at it.
 const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "swamp": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
-const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
+const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near,
+const BAY_FROM := 175.0  ## and the bay, which has no hills to hide behind, from further off.
 
 var game: Node
 var shores := {}  ## Every beach in this build, made once.
@@ -204,7 +205,7 @@ func step(dt: float) -> void:
 	_step_meant(dt)
 	var at: Vector3 = game.crab.position
 	for id: String in shores:
-		shores[id].visible = Island.landing(id).origin.distance_to(at) < SEEN_FROM
+		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM)
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		_begin_dressing()
 	while game.mode == game.Mode.SHORE and not _to_dress.is_empty():  # Nobody walks about on half a beach.

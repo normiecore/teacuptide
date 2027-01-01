@@ -354,7 +354,7 @@ func step(dt: float) -> void:
 	game.postcards.step(dt)
 	game.build.step(dt)
 	for id: String in game.ashore.shores:
-		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < Ashore.SEEN_FROM
+		game.ashore.shores[id].visible = Island.landing(id).origin.distance_to(crab.position) < (Ashore.BAY_FROM if id == Bay.PLACE else Ashore.SEEN_FROM)
 	game.wildlife.step_ashore(dt)
 	if game.shore:
 		game.crabs.step(dt)

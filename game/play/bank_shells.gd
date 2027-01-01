@@ -1,11 +1,11 @@
 class_name BankShells
 extends Node
-## The young shells that lie on the sandbanks at the bay (core/bay.gd), one on each: touching one, hearing what its ground is
+## The small shells that lie on the sandbanks at the bay (core/bay.gd), one on each: touching one, hearing what its ground is
 ## like, and seeing the whole home on it full grown, standing where it lies. Nothing here changes the home.
 
-const FAR := 190.0  ## Metres from the eye. Beyond that the humps on the horizon stand for them (look/landmarks.gd).
-const YOUNG := 0.52  ## How large one lies there, beside what it grows into: as large as the first that the crab carried.
-const SINKS := 0.35  ## How deep the sand has it.
+const SOON := 205.0  ## Metres from the bay to the crab from where they are made ready, one each frame. They are in sight once its sand is.
+const YOUNG := 1  ## The size they have there (data/shells.json).
+const SINKS := 0.45  ## How deep the sand has the underside.
 const LOOKS := {"yaw": -0.75, "pitch": 0.27, "distance": 84.0, "fov": 46.0, "lift": 1.0}  ## At one that is full grown.
 const TURNS := [0.55, 1.6, 0.06, 1.2, 0.0]
 
@@ -50,7 +50,7 @@ func step(dt: float) -> void:
 				game.nipper.later(game.nipper._fill(game.words.bay.news, {}))
 	if on() and (game.mode != game.Mode.SHORE or game.shore == null) and not _turning:
 		_put_away()
-	var near: bool = Bay.is_open(game.here_sim()) and game.view.global_position.distance_to(Bay.landing().origin) < FAR
+	var near: bool = Bay.is_open(game.here_sim()) and game.crab.position.distance_to(Bay.landing().origin) < SOON
 	if near and not _begun:
 		_begun = true
 		_next = Bay.lying()
@@ -60,21 +60,32 @@ func step(dt: float) -> void:
 	elif not _to_join.is_empty() and not _to_join[0].home.join_some():  # Or four gardens would take more to draw than the whole beach.
 		_to_join.pop_front()
 	for n: int in shells:
-		shells[n].visible = near and not on()
+		shells[n].visible = in_sight() and not on()
 
 
 func all_there() -> bool:
 	return _begun and _next.is_empty()
 
 
+## Whether the bay itself is drawn, and no longer the humps that stand for it from afar.
+func in_sight() -> bool:
+	return all_there() and game.ashore.shores[Bay.PLACE].visible
+
+
 func _put(n: int) -> LoneShell:
 	var one := LoneShell.new()
 	game.look.stage.add_child(one)
-	var at := Bay.bank_of(n)
-	one.transform = Bay.landing() * Transform3D(Basis(Vector3.UP, at[1]) * Basis(Vector3.RIGHT, 0.03) * Basis.from_scale(Vector3.ONE * YOUNG), at[0] - Vector3(0, SINKS, 0))
-	one.build(game.look, game.content, {"nth": n}, Shell.heights({"shell": {"nth": n}}).keys(), game.clock.now())
+	one.build(game.look, game.content, {"nth": n, "size": YOUNG}, Shell.high_at(n, YOUNG).keys(), game.clock.now())
+	_lay(one, n)
 	_to_join.append(one)
 	return one
+
+
+## On its bank, with its underside in the sand.
+func _lay(one: LoneShell, n: int) -> void:
+	var bank := Bay.bank_of(n)
+	var low := one.body.get_aabb().position.y * CrabModel.SIZE
+	one.transform = Bay.landing() * Transform3D(Basis(Vector3.UP, bank[1]), bank[0] - Vector3(0, low + SINKS, 0))
 
 
 # --- Touching one ---------------------------------------------------------------------------------------------------
@@ -123,8 +134,8 @@ func show_home(n: int) -> void:
 		game.sim.mark_seen(Bay.LOOKED)
 		_grown = LoneShell.new()
 		game.look.stage.add_child(_grown)
-		_grown.transform = shells[n].transform.orthonormalized()
 		_grown.carry(game.look, Moving.preview(game.sim, n))
+		_lay(_grown, n)
 		_grown.home.join_now()
 		_was = game.view.kept()
 		game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw}, true) if Bay.bank_of(n)[1] > 0.0 else LOOKS, TURNS)  # Never with the crab in front.
