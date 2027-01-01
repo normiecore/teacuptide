@@ -14,6 +14,7 @@ extends RefCounted
 ##   on               with somebody, and several times: the next time is offered at once
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   by               something that stands at home to do it at, such as "workbench". A touch on one offers it beside what it is for
+##   page             true for one that another page of the game does, such as the one of the shells in the bay. It is done once `passed` holds
 ##   puts             with `by`: what is seen on that thing from then on, `until` something holds (look/models/story)
 ##   options          instead of `verb`, for who chooses between a few things: [{"id", "label", "says": what comes of it, before `thanks`}]. Kept as "chose"
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
@@ -469,7 +470,7 @@ static func fault(content: Content) -> String:
 		ids.append(job.id)
 		if job.place not in ["home", ANY] and not content.places.has(job.place):
 			return "%s is nowhere: %s" % [job.id, job.place]
-		if not job.has("who") and not job.has("spots") and not job.has("by"):
+		if not job.has("who") and not job.has("spots") and not job.has("by") and not (job.has("page") and job.has("passed")):
 			return "%s has neither somebody nor somewhere" % job.id
 		if job.has("who") and job.who not in ["little_one", "nipper", "crab"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
 			return "nobody is called " + job.who
