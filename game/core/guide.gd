@@ -933,7 +933,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "dresser", "satchel", {}, {"show": Cups.DRESSER})
 	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
 		_add(out, "crust", "crust", {"where": sim.content.terraces[OldCrust.next(sim)].where}, {"level": OldCrust.next(sim)})
-	elif Ledge.is_budding(sim.state):
+	elif Ledge.is_budding(sim.state) and not Ledge.sides(sim).is_empty():
 		_add(out, "new_shell", "crust", {}, {"level": Ledge.sides(sim)[0]})
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
