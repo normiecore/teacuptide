@@ -98,7 +98,7 @@ func first_side() -> void:
 	main.arrange._bring_out()
 	await until(func() -> bool: return id in sim.state.home.terraces, "and then it is garden", 60.0)
 	check(int(sim.state.bag.materials.driftwood) == wood, "for nothing")
-	await until(func() -> bool: return sim.seen("took_to_" + id) or main.growth._looked == id, "those who live here go and look", 90.0)
+	await until(func() -> bool: return main.growth._looked == id, "those who live here go and look", 90.0)
 
 
 func lifted() -> void:

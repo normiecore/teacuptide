@@ -27,7 +27,7 @@ static func is_time(sim: Sim) -> bool:
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
 	if Growths.on():
-		return Story.has_ended(sim, Growths.SHELL)
+		return Growths.is_ready(sim, Growths.SHELL)
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 
 
@@ -72,5 +72,5 @@ static func _across(sim: Sim, now: float) -> void:
 	sim.state.ledge = Ledge.fresh(int(sim.state.crab.walks))
 	sim.state.shell = Shell.fresh().merged({"nth": 2, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": home.terraces})}, true)
 	for id: String in Shell.SECOND:
-		if id not in home.terraces and not (id == Growths.SUMMIT and Growths.on() and not Story.has_ended(sim, Growths.TOP)):
+		if id not in home.terraces and not (id == Growths.SUMMIT and Growths.on() and not Growths.is_ready(sim, Growths.TOP)):
 			home.terraces.append(id)

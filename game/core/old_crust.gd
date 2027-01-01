@@ -26,7 +26,7 @@ static func next(sim: Sim) -> String:
 ## [have, need] of the beaches it takes.
 static func parts(sim: Sim, id: String) -> Array:
 	if Growths.on():
-		return [int(Story.has_ended(sim, _part_of(id))), 1]
+		return [int(Growths.is_ready(sim, _part_of(id))), 1]
 	var opens: Variant = sim.content.terraces[id].opens
 	return beaches(sim, opens.after if opens else [])
 
@@ -43,7 +43,7 @@ static func beaches(sim: Sim, after: Array) -> Array:
 
 ## Whether a touch would take it off now.
 static func is_loose(sim: Sim, id: String) -> bool:
-	return id != "" and id == next(sim) and (Story.has_ended(sim, _part_of(id)) if Growths.on() else Deeds.met(sim, sim.content.terraces[id].opens.after))
+	return id != "" and id == next(sim) and (Growths.is_ready(sim, _part_of(id)) if Growths.on() else Deeds.met(sim, sim.content.terraces[id].opens.after))
 
 
 static func _part_of(id: String) -> int:

@@ -31,6 +31,7 @@ const FROM := Vector2i(2, 4)  ## About where the ladder ends.
 var game: Node
 var side := ""  ## The side being lifted.
 var low := false  ## A scene has the crab lie low.
+var sits := true  ## Whether it lies low while shell buds. Not where a scene shows that once the side has been chosen.
 var _held := false
 var _here := 0.0
 var _look_in := 0.0
@@ -117,7 +118,7 @@ func begin() -> bool:
 	if _sinks >= 0.0 or not Growths.is_side_due(game.sim):
 		return false
 	_budded = false
-	if game.less_motion():
+	if game.less_motion() or not sits:
 		_bud()
 		_say_why()
 		return true
@@ -163,7 +164,7 @@ func _say_why() -> void:
 	var comes: Dictionary = game.words.growth.comes
 	var n := Growths.of_side(game.sim)
 	var plain: bool = Ledge.nth(game.sim) >= Growths.BY_SIDE.size() or n == Growths.SIDE and not is_lifted()
-	var which: String = comes.more if plain else comes.get(str(n), comes.more)
+	var which: String = comes.more if plain else comes.get("olive" if n == Growths.SIDE and "olive" in _ready_to_come().slice(0, MOST) else str(n), comes.more)
 	game.nipper.say(game.nipper._fill(which, {}), 8.0)
 	game.nipper.knows("new_shell")
 
@@ -451,7 +452,4 @@ func _go_and_look(id: String) -> void:
 		return
 	var near: Vector2i = tiles[tiles.size() / 2]
 	game.crabs.come_and_look(near, LOOKS)
-	var who: Dictionary = game.kin.go_and_look(near)
-	if not who.is_empty() and not game.sim.seen("took_to_" + id):
-		game.sim.mark_seen("took_to_" + id)
-		game.nipper.sometime(game.nipper._fill(game.words.growth.takes, {"words": {"who": Sayings.capital(Kin.called(who))}}))
+	game.kin.go_and_look(near)

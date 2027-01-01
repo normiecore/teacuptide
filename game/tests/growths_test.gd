@@ -129,6 +129,20 @@ func _late_in_its_part() -> void:
 	over(sim, 3)
 	check(not Growths.is_side_due(sim), "once")
 	Story.about(3).erase("grows")
+	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
+	sim.state.story.began["4"] = now
+	Story.about(4).grows = [{"seen": "restless"}]
+	check(not Moving.is_time(sim), "the larger shell waits for its moment too")
+	sim.mark_seen("restless")
+	check(Moving.look_out(sim) and Moving.move(sim, now) and Growths.SUMMIT not in lands(sim) and not Story.has_ended(sim, 4), "and comes before the part that it ends")
+	over(sim, 4)
+	sim.state.story.began["5"] = now
+	Story.about(5).grows = [{"seen": "sign"}]
+	check(Growths.loose(sim) == "", "and so does the top")
+	sim.mark_seen("sign")
+	check(OldCrust.clear(sim, Growths.SUMMIT, now), "which cracks before the last part is over")
+	Story.about(4).erase("grows")
+	Story.about(5).erase("grows")
 
 
 func _moving() -> void:

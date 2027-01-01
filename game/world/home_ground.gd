@@ -264,9 +264,29 @@ func _build_ledge(id: String) -> MeshInstance3D:
 	for i in 9:
 		var a := m.rng.randf() * TAU
 		m.ball(Vector3(c.x + cos(a) * half.x * 0.98, top - m.rng.randf_range(0.35, 1.1), c.y + sin(a) * half.y * 0.98), m.rng.randf_range(0.07, 0.15), m.vary(Color("e6dfcc")), 7, 5, 0.1)
+	if Growths.on():
+		_strew(m, c, half, top)
 	var node := home._look.put(m, home)
 	Look.lighten_shadow(node)
 	return node
+
+
+## What the sea has left on it: sand in the hollows, and weed. That is what there is to rake.
+func _strew(m: MeshKit, c: Vector2, half: Vector2, top: float) -> void:
+	for i in 11:
+		var at := c + Vector2(m.rng.randf_range(-0.8, 0.8) * half.x, m.rng.randf_range(-0.8, 0.8) * half.y)
+		var wide := m.rng.randf_range(0.45, 1.0)
+		m.ball(Vector3(at.x, top - 0.02, at.y), Vector3(wide, 0.07, wide * m.rng.randf_range(0.5, 0.8)), m.vary(Color("dcb877"), 0.03), 12, 5, 0.12)
+	for i in 14:
+		var at := c + Vector2(m.rng.randf_range(-0.85, 0.85) * half.x, m.rng.randf_range(-0.85, 0.85) * half.y)
+		var green := m.vary(Color("55703a") if i % 3 else Color("7a4a3a"), 0.04)
+		for k in 3:  # Three strands from one root, lying as the water left them.
+			var way := Vector2.from_angle(m.rng.randf() * TAU)
+			var line := []
+			for n in 5:
+				var p := at + way * 0.19 * n + way.orthogonal() * 0.07 * sin(n * 1.7 + i)
+				line.append(Vector3(p.x, top + 0.05, p.y))
+			m.tube(line, [0.03, 0.055, 0.05, 0.04, 0.01], green, 5, 8)
 
 
 ## Half a square deep each, the ones next to the garden first.

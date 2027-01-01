@@ -35,7 +35,7 @@ static func has_come(sim: Sim, n: int) -> bool:
 ## How many new sides the first shell may have by now. Whoever never moves into another shell gets the last two once the
 ## story is over, so that nobody ends with less ground for having stayed.
 static func sides(sim: Sim) -> int:
-	if Story.has_ended(sim, TOP):
+	if is_ready(sim, TOP):
 		return Grown.GROUND.size()
 	return BY_SIDE.filter(func(n: int) -> bool: return is_ready(sim, n)).size()
 
