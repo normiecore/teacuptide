@@ -17,6 +17,8 @@ const MINE := 6  ## Things that lie by the ladder for the player.
 const TAKES := 3  ## How many of them they can carry before the others have the rest.
 const SHOWS := 5.0  ## Seconds the whole crab is seen first.
 const LASTS := 100.0  ## Seconds. Then whatever is left is there.
+const SHORT := 40.0  ## Any time after the first: fewer and larger loads, and nothing is left for the player to carry.
+const FEW := Vector2i(4, 6)
 const BIG := 0.75  ## Metres. Anything larger is carried smaller than it is.
 const AFTER := 2.0  ## Seconds between two of them on the ladder.
 const FROM := Vector2i(2, 4)  ## About where the ladder ends.
@@ -24,6 +26,7 @@ const FROM := Vector2i(2, 4)  ## About where the ladder ends.
 var game: Node
 var on := false
 var _t := 0.0
+var _again := false  ## This home has moved before.
 var _loads := []  ## What is still to be brought: lists of uids that stand near one another.
 var _late := []  ## What goes where something of the player's still lies.
 var _left := {}  ## uid of everything that isn't there yet.
@@ -67,9 +70,11 @@ func _move() -> void:
 	game.ashore.leave_now()
 	game.save_file.write(Rooms.whole(game.sim))
 	game.save_file.keep_before_moving()
+	_again = Shell.has_moved(game.sim.state)
 	if not Moving.move(game.sim, game.clock.now()):
 		return
 	game.new_shell.anew()
+	game.bank_shells.anew()  # The one that was left lies there now.
 	game.home.refresh()
 	game.save()
 	on = true
@@ -78,7 +83,8 @@ func _move() -> void:
 	_alone = 0.0
 	_call_them()
 	_leave_out()
-	_lay_by()
+	if not _again:
+		_lay_by()
 	game.home.join_now()
 	game.walker.enter(game.free_tile_near(Vector2i(1, 4)), game.home.tile_middle, game.open_at_home)
 	game.set_mode(game.Mode.LOOKING)
@@ -94,6 +100,7 @@ func _leave_out() -> void:
 	_left.clear()
 	_loads.clear()
 	var things := []
+	var turns := FEW if _again else LOADS
 	for thing: Dictionary in sim.state.home.items + sim.state.home.plants:
 		var uid := int(thing.uid)
 		if not game.home.things.has(uid) or House.is_house(thing) or House.is_up(Sim.tile_of(thing)) or not thing.has("stage") and sim.content.layer_of(thing.id) != Content.SOLID:
@@ -105,7 +112,7 @@ func _leave_out() -> void:
 	while not things.is_empty():  # The nearest first, each with whatever stands round it.
 		var first := Sim.tile_of(things[0])
 		things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (Sim.tile_of(a) - first).length_squared() < (Sim.tile_of(b) - first).length_squared())
-		var many := maxi(1, ceili(float(_left.size()) / clampi(_who.size() * 3, LOADS.x, LOADS.y)))
+		var many := maxi(1, ceili(float(_left.size()) / clampi(_who.size() * 3, turns.x, turns.y)))
 		_loads.append(things.slice(0, many).map(func(t: Dictionary) -> int: return int(t.uid)))
 		things = things.slice(many)
 		things.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _way_to(a) < _way_to(b))
@@ -217,7 +224,7 @@ func step(dt: float) -> void:
 	if game.mode == game.Mode.LOOKING and _t > SHOWS:
 		game.set_mode(game.Mode.HOME)
 		game.nipper.say(game.nipper._fill(game.words.new_shell.carry if not _lies.is_empty() else game.words.new_shell.carries, {}), 6.0)
-	if _t > LASTS or _left.is_empty() and _t > SHOWS + 1.0 or _is_cut_short():
+	if _t > (SHORT if _again else LASTS) or _left.is_empty() and _t > SHOWS + 1.0 or _is_cut_short():
 		finish()
 		return
 	for one in _who:

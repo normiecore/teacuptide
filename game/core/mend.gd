@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "rack": {}, "deck": {}, "shop": {}, "swamp": {}, "unfold": {}, "sleep": {}, "ledge": {}, "shell": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wild_fruit": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}, "lenses": {}, "player_id": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "bay": {}, "rack": {}, "deck": {}, "shop": {}, "swamp": {}, "unfold": {}, "sleep": {}, "ledge": {}, "shell": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wild_fruit": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}, "lenses": {}, "player_id": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -174,6 +174,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_revive(state.revive, said)
 	if state.has("fields"):
 		Fields.mend(state, said)
+	if state.has("bay"):
+		Raising.mend(state, said)
 	if state.has("rack"):
 		Rack.mend(state, said)
 	if state.has("shop"):
@@ -196,8 +198,9 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Ledge.mend(state, said)
 	if state.has("shell"):
 		var right := Shell.tidy(state.shell)
-		if Grown.LATER.any(func(id: String) -> bool: return id in state.home.terraces):  # Only the larger one has that ground.
-			right.nth = 2
+		right.nth = Shell.with_ground(right.nth, state.home.terraces.filter(func(id: Variant) -> bool: return id is String and Grown.is_later(id)))
+		if right.has("size"):
+			right.size = Shell.with_room(right.nth, right.size, state.home.terraces)
 		for key: String in right:  # What a newer build has put there stays.
 			if not Named._alike(state.shell.get(key), right[key]) or state.shell.get(key) != right[key]:  # Two kinds of thing can't be compared.
 				said.append("shell." + key)
@@ -332,7 +335,7 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 	if crab.place not in content.landings():
 		said.append("crab.place")
 		crab.merge({"place": "long_sand", "state": "resting", "walk_started_utc": null, "next_place": null}, true)
-	if crab.next_place not in content.neighbours(crab.place):
+	if crab.next_place not in content.ways_from(crab.place):
 		if crab.next_place != null:
 			said.append("crab.next_place")
 		crab.next_place = content.neighbours(crab.place)[0]
@@ -437,7 +440,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 			state.bag.stored_items.append({"id": Land.SEED, "from_place": item.get("from_place", "long_sand"), "skin": null})
 		state.bag.stored_items.append(item)
 	var hung := []
-	for item: Dictionary in _ground_first(g.items, content, stands):
+	for item: Dictionary in _ground_first(g.items, content, stands, g.terraces):
 		if not is_number(item.get("turn")):
 			item.turn = 0
 		if stands.call(item) and content.layer_of(item.id) == Content.WALL:
@@ -472,7 +475,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 
 
 ## What is laid beside the terraces comes before what stands on it, then rooms and the floors above them, and the nearest squares before those that join on.
-static func _ground_first(items: Array, content: Content, stands: Callable) -> Array:
+static func _ground_first(items: Array, content: Content, stands: Callable, open: Array) -> Array:
 	var squares := {}
 	for item: Dictionary in items:
 		if content.layer_of(item.id) == Content.LAND and stands.call(item):
@@ -482,14 +485,14 @@ static func _ground_first(items: Array, content: Content, stands: Callable) -> A
 		return items
 	var out := []
 	var reached := squares.keys().filter(func(t: Vector2i) -> bool:
-		return Land.WAYS.any(func(way: Vector2i) -> bool: return Content.rect_of(Content.land_level(t)).has_point(t + way)))
+		return Land.WAYS.any(func(way: Vector2i) -> bool: return Content.has_tile(Content.land_level(t, open), t + way)))
 	while not reached.is_empty():
 		var t: Vector2i = reached.pop_front()
 		if squares.has(t):
 			out.append(squares[t])
 			squares.erase(t)
 			for way in Land.WAYS:
-				if Content.land_level(t + way) == Content.land_level(t):  # What lies beside another terrace hangs on that one.
+				if Content.land_level(t + way, open) == Content.land_level(t, open):  # What lies beside another terrace hangs on that one.
 					reached.append(t + way)
 	for high: bool in [false, true]:
 		out.append_array(rooms.filter(func(i: Dictionary) -> bool: return House.is_up(Sim.tile_of(i)) == high))
@@ -853,12 +856,12 @@ static func _plant(plant: Dictionary, stages: int, now: float, said: PackedStrin
 
 static func _free_bed(sim: Sim, plant_id := "") -> Variant:
 	for id: String in sim.state.home.terraces:
-		var r: Rect2i = Content.TERRACE_RECTS.get(id, Rect2i())
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				if sim.can_plant(Vector2i(x, y), -1, plant_id):
-					return Vector2i(x, y)
-		for tile in Content.land_tiles(id):
+		for r: Rect2i in Content.parts_of(id) if not Content.ROOM_RECTS.has(id) else []:
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					if sim.can_plant(Vector2i(x, y), -1, plant_id):
+						return Vector2i(x, y)
+		for tile in Content.land_tiles(id, sim.state.home.terraces):
 			if sim.can_plant(tile, -1, plant_id):
 				return tile
 	return null

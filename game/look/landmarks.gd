@@ -3,9 +3,10 @@ extends RefCounted
 ## One tall, unmistakable thing at each landing, so the places can be told apart from the crab's back, by day and by night.
 
 const AT := Vector3(-19.0, 0.0, 15.0)  ## Beside each landing, on its own rock at the edge of the water.
-const TOP := {"long_sand": 27.0, "river_mouth": 28.0, "grass_shoulder": 25.0, "sounding_caves": 23.0, "washing_cove": 34.0}
+const TOP := {"long_sand": 27.0, "river_mouth": 28.0, "grass_shoulder": 25.0, "sounding_caves": 23.0, "washing_cove": 34.0, "bay": 9.0}
 
 
+const BAY := Vector3(0, 0, -10.0)  ## That of the bay is the bay itself, as it looks from afar.
 const DEEP := 36.0  ## How far it has to go down to be out of sight.
 
 static var nodes := {}
@@ -23,7 +24,7 @@ static func build(look: Look, parent: Node3D, places: Array) -> void:
 			if mesh:
 				all.add_parts(Growth._simpler(Better.parts_of(mesh), 0.05), each[1])
 		var node := look.put_mesh(all.mesh(), parent)
-		node.transform = Island.landing(place) * Transform3D(Basis().scaled(Vector3.ONE * (1.28 if place == "washing_cove" else 1.0)), AT)
+		node.transform = Island.landing(place) * Transform3D(Basis().scaled(Vector3.ONE * (1.28 if place == "washing_cove" else 1.0)), at(place))
 		look.set_far(node)
 		nodes[place] = node
 
@@ -36,7 +37,11 @@ static func raise(place: String, up: float) -> void:
 
 
 static func point(place: String, up: float) -> Vector3:
-	return Island.landing(place) * (AT + Vector3(0, up, 0))
+	return Island.landing(place) * (at(place) + Vector3(0, up, 0))
+
+
+static func at(place: String) -> Vector3:
+	return BAY if place == Bay.PLACE else AT
 
 
 ## How far out the side of a rock is, as a share of its width, that way round.
@@ -150,6 +155,18 @@ static func _sounding_caves(m: MeshKit) -> Array:
 	_shallows(m, Vector3(9.1, 0, 0), Vector2(4.6, 4.2), 2.0)
 	_crag(m, Vector3(16.6, 0, 1), Vector2(2.9, 2.7), 9.0, stone, Color("b2a24e"), 6, 0.78, 6.2)
 	return [_stands("banksia", Vector3(-2.0, 18.0, 0), 2.1, 1.0), _stands("banksia", Vector3(16.6, 9.6, 1.0), 1.2, 2.0), _stands("shrub_white", Vector3(2.0, 17.8, 0.4), 1.5)]
+
+
+## Low humps on the water: the shells on their banks.
+static func _bay(m: MeshKit) -> Array:
+	var out := []
+	for i in Bay.BANKS.size():
+		var bank: Array = Bay.BANKS[i]
+		var middle: Vector3 = bank[0] - BAY + Basis(Vector3.UP, bank[1]) * Vector3(0, 0, -4.5)
+		var along := absf(sin(bank[1]))
+		_crag(m, middle, Vector2(lerpf(8.8, 16.0, along), lerpf(13.5, 9.6, along)), 0.1, Color("e2b878"), Color("f8d8a4"), 2, 0.9, i + 1.0)
+		m.ball(middle, Vector3(lerpf(6.0, 9.5, along), 7.2, lerpf(9.5, 6.0, along)), Color("b58f80"), 14, 8, 0.05)
+	return out
 
 
 static func _washing_cove(m: MeshKit) -> Array:

@@ -310,9 +310,10 @@ func _measure() -> void:
 		for part: Node in node.get_children():
 			if part is MeshInstance3D and part.mesh and part.get_aabb().size.y > 0.25:
 				_add(part.global_transform, part.get_aabb())
-	for level: String in ["terrace_2", "terrace_3"] + game.here_home()._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND or id in Grown.LATER):  # Garden or crust, both are solid.
-		var b: Rect2 = game.here_home()._bounds(level)
-		_add(game.here_home().global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, game.here_home().height_of(level) - 4.8, b.size.y + 0.4)))
+	for level: String in ["terrace_2", "terrace_3"] + game.here_home()._grounds.keys().filter(func(id: String) -> bool: return id in Grown.GROUND or Grown.is_later(id)):  # Garden or crust, both are solid.
+		for part: Rect2i in Content.parts_of(level):
+			var b := Home._in_metres(part)
+			_add(game.here_home().global_transform, AABB(Vector3(b.position.x - 0.4, 5.0, b.position.y - 0.4), Vector3(b.size.x + 0.8, game.here_home().height_of(level) - 4.8, b.size.y + 0.4)))
 
 
 func _add(where: Transform3D, box: AABB) -> void:

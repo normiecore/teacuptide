@@ -56,7 +56,7 @@ static func water(beach: Shore) -> Array:
 	for y in rows:
 		for x in Shore.SIZE:
 			var t := Vector2i(x, y) + origin
-			if Shore.tile_height(beach.place, t) < 0.0 and not beach._blocked.has(t):
+			if Shore.tile_height(beach.place, t) < Shore.WADE and not beach._blocked.has(t):
 				wet[t] = 0
 	var edge := wet.keys().filter(func(t: Vector2i) -> bool:
 		return Critters.AROUND.any(func(d: Vector2i) -> bool: return Shore.tile_height(beach.place, t + d) > 0.0))

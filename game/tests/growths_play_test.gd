@@ -182,7 +182,7 @@ func top() -> void:
 	sim.state.story.ended.erase("5")
 	sim.state.ledge = Ledge.fresh(0)
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
-	Moving.look_out(sim)
+	sim.mark_seen(Moving.FOUND)  # As somebody who had found it before there was a story.
 	check(Moving.move(sim, main.clock.now()), "into the other shell")
 	main._build_home()
 	main.home.refresh()

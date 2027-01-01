@@ -562,7 +562,13 @@ func _follow_path(p: Pal, dt: float) -> void:
 		return
 	var gap := Vector3(aim.x - p.node.position.x, 0, aim.z - p.node.position.z)
 	var stride := dt * SPEED * CrabWays.of(p.c.kind, "pace") * (1.9 if p.path.size() > 3 else 1.0)
-	p.node.position.y = lerpf(p.node.position.y, aim.y, 1.0 - exp(-dt * 12.0))
+	var ground := aim.y
+	if _middle.get_object() is Home:
+		var home: Home = _middle.get_object()
+		var here := home.tile_at(p.node.position)
+		if Slope.has(home.sim, here):  # Up a slope step by step, and not ahead of it.
+			ground = home.on_ground(p.node.position, here).y
+	p.node.position.y = lerpf(p.node.position.y, ground, 1.0 - exp(-dt * 20.0))
 	if gap.length() <= stride:
 		p.node.position = Vector3(aim.x, p.node.position.y, aim.z)
 		p.tile = p.path.pop_front()

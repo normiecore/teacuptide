@@ -739,9 +739,11 @@ static func tile(value: Variant) -> Vector2i:
 	return Vector2i(-999, -999)
 
 
-static func _in_garden(at: Vector2i) -> bool:
+## On any shell there is, or on one with this ground.
+static func _in_garden(at: Vector2i, open := []) -> bool:
 	at = House.down(at)
-	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at)) or Content.land_level(at) != ""
+	var all: Array = Content.gardens() if open.is_empty() else ["terrace_1"] + Content.PATCHES.keys() if Content.is_patched(open) else Content.TERRACE_RECTS.keys()
+	return all.any(func(id: String) -> bool: return Content.has_tile(id, at) or Content.land_rects(id, open).any(func(r: Rect2i) -> bool: return r.has_point(at)))
 
 
 static func is_shallow(value: Variant, left := DEEPEST) -> bool:
@@ -830,7 +832,7 @@ static func _tidy_things(list: Variant, content: Content, plants: bool, most: in
 
 
 static func _tidy_terraces(list: Variant) -> Array:
-	return ["terrace_1"] + Content.TERRACE_RECTS.keys().filter(func(id: String) -> bool: return id != "terrace_1" and id in _list(list))
+	return ["terrace_1"] + Content.gardens().filter(func(id: String) -> bool: return id != "terrace_1" and id in _list(list))
 
 
 static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:
@@ -880,7 +882,7 @@ static func _is_wearer(who: Variant) -> bool:
 
 ## A landing this phone knows. At one that is new to it, a home is shown at the first beach there was.
 static func known_place(id: Variant) -> String:
-	return id if id in Island.ORDER else Island.ORDER[0]
+	return id if id in Island.LANDINGS else Island.ORDER[0]
 
 
 ## Where the giant crab is and where it is going, or {}.
@@ -888,8 +890,8 @@ static func _tidy_giant(crab: Variant) -> Dictionary:
 	var c := _group(crab)
 	if not c.get("place") is String:
 		return {}
-	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.ORDER and is_number(c.get("walk_started_utc"))
-	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.ORDER else null, "state": "walking" if walks else "resting",
+	var walks: bool = _is(c.get("state"), "walking") and c.get("next_place") in Island.LANDINGS and is_number(c.get("walk_started_utc"))
+	return {"name": "", "place": known_place(c.get("place")), "next_place": c.next_place if c.get("next_place") in Island.LANDINGS else null, "state": "walking" if walks else "resting",
 		"walk_started_utc": moment(c.walk_started_utc) if walks else null, "leaves_utc": moment(c.get("leaves_utc")), "walks": maxi(whole(c.get("walks")), 0)}
 
 
@@ -907,6 +909,8 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	out.home.items = _tidy_things(home.items, content, false, MOST_THINGS, seen)
 	out.home.plants = _tidy_things(home.plants, content, true, MOST_THINGS - out.home.items.size(), seen)
 	out.home.terraces = _tidy_terraces(home.get("terraces"))
+	for kind: String in ["items", "plants"]:  # Newer shells have ground on squares that are a house's floor on the others.
+		out.home[kind] = out.home[kind].filter(func(t: Dictionary) -> bool: return not t.has("tile") or _in_garden(tile(t.tile), out.home.terraces))
 	out.shell = Shell.tidy(state.get("shell"))
 	out.giant_scarf = tidy_scarf(state.get("giant_scarf"))
 	out.crab.merge(giant, true)

@@ -18,7 +18,8 @@ const BIT := 15.0  ## How near a touch has to be to a shell or a bit of weed. Th
 const TOO_HIGH := 3.0  ## Metres above the player from which nobody can have a look at anything, such as a tree on a cave.
 const NEAR_BY := 4.0  ## Metres from which somebody can have a look at it.
 const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "swamp": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
-const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near.
+const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near,
+const BAY_FROM := 175.0  ## and the bay, which has no hills to hide behind, from further off.
 
 var game: Node
 var shores := {}  ## Every beach in this build, made once.
@@ -76,6 +77,8 @@ func wanted() -> Array:
 func shot() -> String:
 	if game.shore and walked_in() != "":
 		return shot_in(walked_in())
+	if game.here_sim().state.crab.place == Bay.PLACE:
+		return Bay.PLACE
 	return "cliff" if game.here_sim().state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
 
 
@@ -201,7 +204,7 @@ func step(dt: float) -> void:
 	_step_meant(dt)
 	var at: Vector3 = game.crab.position
 	for id: String in shores:
-		shores[id].visible = Island.landing(id).origin.distance_to(at) < SEEN_FROM
+		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM)
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		_begin_dressing()
 	while game.mode == game.Mode.SHORE and not _to_dress.is_empty():  # Nobody walks about on half a beach.
@@ -755,6 +758,8 @@ func beach_under(origin: Vector3, ray: Vector3) -> bool:
 ## anyone asked to touch the shore will touch the part they can see. While the crab walks, it says to wait.
 func coast_under(origin: Vector3, ray: Vector3) -> bool:
 	var p: Variant = land_under(origin, ray)
+	if p != null and game.here_sim().state.crab.place == Bay.PLACE:
+		return p.z > Bay.NEAR or not can_go()
 	return p != null and (absf(wrapf(atan2(p.x, p.z) - Island.angle_of(land().place), -PI, PI)) < TAU / 10.0 or not can_go())
 
 
@@ -808,6 +813,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
 		_touch_crab(at, origin, ray)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == Moving.PLACE and game.sim.walked_in in ["", "far_sand"] and game.new_shell.tap(origin, ray, hit[1]):
+		return
+	elif shore.place == Bay.PLACE and game.bank_shells.tap(origin, ray, hit[1]):
 		return
 	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
 		game.sound.play("step")
@@ -1406,7 +1413,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	for y in range(shore.first_row(), Shore.SIZE):
 		for x in Shore.wide(shore.place):
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
-			if h < 0.0:
+			if h < Shore.WADE:
 				continue
 			var t := (h - o.y) / d.y
 			var p := o + d * t

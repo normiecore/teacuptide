@@ -41,7 +41,7 @@ func refresh(sim: Sim, with: Look) -> void:
 	var plan := House.plan(sim)
 	var now := {}
 	for tiles: Array in plan.roofs + House._joined(sim, House.floors(sim).keys()):
-		var about := [Shell.top(sim.state, sim.terrace_of(tiles[0]))]
+		var about := [_on(sim, tiles[0]).y]
 		for t: Vector2i in tiles:
 			about.append([t, plan.tiles[t].wall, plan.tiles[t].roof, plan.stairs.has(t), House.is_bare(sim, t), House.is_bed(sim, t), not House.is_up(t) and plan.tiles.has(House.up(t))])
 			for side in 4:
@@ -285,7 +285,7 @@ static func on_stairs(k: float) -> Vector3:
 
 
 static func _on(sim: Sim, tile: Vector2i) -> Vector3:
-	return Home.at(tile, Shell.top(sim.state, sim.terrace_of(tile)))
+	return Home.at(tile, Shell.top(sim.state, sim.terrace_of(tile)) + Slope.rise(sim, tile))
 
 
 ## One piece of it for the tray: "wall_...", "roof_..." or "side_...".
@@ -312,7 +312,7 @@ static func sample(what: String) -> ArrayMesh:
 func _build(sim: Sim, tiles: Array, plan: Dictionary) -> Dictionary:
 	var node := Node3D.new()
 	add_child(node)
-	var top := Shell.top(sim.state, sim.terrace_of(tiles[0]))
+	var top := _on(sim, tiles[0]).y
 	var above: bool = House.is_up(tiles[0])
 	var g := {"node": node, "tiles": tiles, "up": above, "top": top, "full": [], "low": [], "shown": WHOLE, "was": null, "over": {}, "flat": {}, "house": {}, "cover": null, "lines": [[], [], [], []], "walls": [[], [], [], []]}
 	for t: Vector2i in House.under_with(sim, House.down(tiles[0])):

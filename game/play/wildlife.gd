@@ -311,10 +311,7 @@ func _look_after_home(dt: float) -> void:
 func _garden() -> Array:
 	var out := []
 	for level: String in game.sim.state.home.terraces:
-		var r: Rect2i = Content.rect_of(level)
-		for x in range(r.position.x, r.end.x):
-			for y in range(r.position.y, r.end.y):
-				out.append(Vector2i(x, y))
+		out.append_array(Content.tiles_in(level))
 	out.append_array(Land.map(game.sim).keys())
 	return out.filter(func(t: Vector2i) -> bool: return not _home.is_in_room(t))
 

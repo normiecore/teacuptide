@@ -87,16 +87,25 @@ static func heights(sim: Sim) -> Dictionary:
 		for tile: Vector2i in sim.tiles_of(level):
 			if not House.is_up(tile):
 				out[tile] = [Shell.top(sim.state, level), ""]
+	for tile: Vector2i in Shell.ridges(sim.state):
+		out[tile] = [Shell.ridges(sim.state)[tile], ""]
+	for thing: Array in stand_up(sim):
+		_raise(sim, out, thing[0], thing[1], thing[2])
+	return out
+
+
+## Everything a rope could run into, as [tile, how high, id].
+static func stand_up(sim: Sim) -> Array:
+	var out := []
 	for item: Dictionary in sim.state.home.items:
 		var layer := sim.content.layer_of(item.id)
 		if layer in [Content.LAND, Content.SURFACE, Content.RIM, Content.WALL] or item.id in IDS and not numbers(item).is_empty():
 			continue
-		var house := House.is_house(item)
-		var high := INF if house else ObjectModels.height_of(item)
+		var high := INF if House.is_house(item) else ObjectModels.height_of(item)
 		for cell in sim.cells(item.id, Sim.tile_of(item), int(item.turn)):
-			_raise(sim, out, cell, high, item.id)
+			out.append([cell, high, item.id])
 	for plant: Dictionary in sim.state.home.plants:
-		_raise(sim, out, Sim.tile_of(plant), PlantModels.height(plant.id, 2), plant.id)
+		out.append([Sim.tile_of(plant), PlantModels.height(plant.id, 2), plant.id])
 	return out
 
 

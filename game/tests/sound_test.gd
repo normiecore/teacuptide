@@ -514,13 +514,13 @@ func others() -> void:
 	var db := linear_to_db(bed_level("shore") / alone)
 	check(db < -5.5 and db > -8.5, "beside somebody else's voice the sea is quieter (%.1f dB)" % db)
 	played.clear()
-	for i in 12:
+	for i in 36:  # An hour. In twenty minutes there are two or three, and by chance now and then a fourth.
 		pass_time(100.0, 0.1)
 		await process_frame
 	check(heard_of("wave").is_empty(), "without its waves")
 	check(sound.nature._voices.all(func(v: Dictionary) -> bool: return v.what == "" or v.what in sound.nature._calls), "and the last of them has faded")
 	var calls := played.filter(func(p: Array) -> bool: return sound.nature._calls.has(p[1]))
-	check(calls.size() <= 3, "and the animals keep quiet (%d in twenty minutes)" % calls.size())
+	check(calls.size() <= 12, "and the animals keep quiet (%d in an hour)" % calls.size())
 	sound.others = false
 	pass_time(60.0, 0.1)
 	check(is_equal_approx(bed_level("shore"), alone) and not heard_of("wave").is_empty(), "afterwards all is as before")

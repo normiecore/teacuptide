@@ -973,7 +973,7 @@ static func _where_there_is_room(things: Array, content: Content, terraces: Arra
 	for level: String in terraces:
 		var laid := {}
 		for square: Dictionary in squares:
-			if content.layer_of(square.id) == Content.LAND and Content.land_level(Sim.tile_of(square)) == level:
+			if content.layer_of(square.id) == Content.LAND and Content.land_level(Sim.tile_of(square), terraces) == level:
 				laid[Sim.tile_of(square)] = true
 		for tile: Vector2i in Land.cut_off(level, laid):
 			laid.erase(tile)
@@ -988,7 +988,7 @@ static func _where_there_is_room(things: Array, content: Content, terraces: Arra
 		var spot := [tile, layer] if layer not in [Content.RIM, Content.WALL] else ([Rims.line(tile, int(thing.turn)), layer] if layer == Content.RIM else [tile, posmod(int(thing.turn), 4), layer])
 		if thing.has("spot"):  # Two stand on one tile of a garden bed.
 			spot.append(int(thing.spot))
-		var inside := terraces.any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(floor_))
+		var inside := terraces.any(func(id: String) -> bool: return Content.has_tile(id, floor_))
 		if thing.id in ["unknown", Land.SEED] or had.has(spot) or not land.has(floor_) and (not inside or layer == Content.LAND):
 			return false
 		had[spot] = true

@@ -17,6 +17,7 @@ global uniform vec2 g_fog;
 uniform sampler2D waves : repeat_enable, filter_linear_mipmap;  // From tools/make_waves.py: slope, crest strokes, net of light.
 uniform sampler2D coast : repeat_disable, filter_linear_mipmap;  // From tools/bake_coast.gd: floor, distance to the edge, bottom.
 uniform float world_half = 256.0;
+uniform vec2 coast_mid = vec2(0.0);
 uniform vec4 lamps[8];  // x, y, z and brightness of the nearest lamps.
 uniform vec4 feet[6];  // x, z, seconds since it last touched, in the water.
 uniform vec2 crab;
@@ -77,7 +78,7 @@ void fragment() {
 	vec3 n = normalize(vec3(g.x * out_.y + g.y * out_.x, 5.0, -g.x * out_.x + g.y * out_.y));
 
 	// The bottom, and the glaze over it.
-	vec4 bed = texture(coast, p / (2.0 * world_half) + 0.5 + g * 0.0005);
+	vec4 bed = texture(coast, (p - coast_mid + g * 0.256) / (2.0 * world_half) + 0.5);
 	float edge = bed.g * 16.0 - 4.0;
 	float down = max(4.0 - bed.r * 5.0, 0.0);
 	float net = min(a.a, b.a) + 0.35 * a.a * b.a;

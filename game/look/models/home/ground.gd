@@ -39,6 +39,8 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 		return "under" if _is_under(thing, sim) else ""
 	if thing.id not in [Land.BOARDS, Land.LAWN]:
 		return ""
+	if Slope.is_ground(sim, thing):
+		return "ground"
 	return "%s %s %s" % [Land.edges(sim, Sim.tile_of(thing)), Land.walls(sim, Sim.tile_of(thing)), thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc)]
 
 
@@ -55,6 +57,8 @@ static func _is_under(thing: Dictionary, sim: Sim) -> bool:
 static func drawn(thing: Dictionary, sim: Sim) -> String:
 	if Groundwork.is_surface(thing.id) and _is_under(thing, sim):
 		return thing.id + "~under"
+	if Slope.is_ground(sim, thing):
+		return "lawn~ground"
 	if thing.id == Land.LAWN and (there[1].has(Sim.tile_of(thing)) if not there.is_empty() else not sim.item_at(Sim.tile_of(thing), true).is_empty()) or thing.id == Land.LAWN and House.is_room(sim, Sim.tile_of(thing)):  # Nothing comes up through a rug, or a floor.
 		return "lawn~flat"
 	if thing.id == Land.LAWN and Land.is_thin(thing, sim.state.last_seen_utc):
@@ -65,6 +69,8 @@ static func drawn(thing: Dictionary, sim: Sim) -> String:
 
 ## What the bowls on a blanket are, and which way a gate stands open.
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
+	if Slope.is_ground(sim, thing):
+		return
 	if thing.id in [Land.BOARDS, Land.LAWN]:
 		var lawn: bool = thing.id == Land.LAWN
 		var bed := Vector3(0, SOD if lawn else 0.0, 0)
@@ -123,7 +129,7 @@ static func swing(gate: Node3D, k: float) -> void:
 
 static func make_more() -> void:
 	Joins.make_all()
-	for part: String in ["boards~edge", "lawn~edge", "lawn~edge_left", "lawn~edge_right", "lawn~edge_both", "lawn~new", "lawn~flat", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
+	for part: String in ["boards~edge", "lawn~edge", "lawn~edge_left", "lawn~edge_right", "lawn~edge_both", "lawn~new", "lawn~flat", "lawn~ground", "ground_water~bank", "ground_water~lily", "ground_boards~under", "ground_sand~under", "ground_stone~under", "ground_moss~under", "ground_soil~under"]:
 		ObjectModels.get_mesh(part)
 	for how: String in PATTERNS.slice(1):
 		ObjectModels.get_mesh("sand_garden~" + how)
@@ -304,6 +310,13 @@ static func _lawn_new(m: MeshKit) -> void:
 
 static func _lawn_flat(m: MeshKit) -> void:
 	_sods(m, 0)
+
+
+## What is there to be touched and held while the garden's own ground is drawn over it (core/slope.gd).
+static func _lawn_ground(m: MeshKit) -> void:
+	m.stuff = "grass"
+	m.surf(1, 1, func(u: float, v: float) -> Vector3: return Vector3(u - 0.5, -0.05, v - 0.5), HomeKit.TURF, false, false)
+	m.stuff = ""
 
 
 static func _sods(m: MeshKit, tufts: int) -> void:

@@ -14,6 +14,7 @@ const QUEUE_ON := Vector2(-1.0, 0.06)
 const QUEUE_FAR := 45.0
 ## What whoever lives in the old one has put on top: [what, square, turn].
 const THEIRS := [["hut", Vector2i(0, 0), 0], ["washing_line", Vector2i(3, 4), 0], ["lantern", Vector2i(5, 1), 0], ["pot", Vector2i(4, 0), 0]]
+const TOWED := "story:towed"  ## Among the steps: the one from the bay has been brought here.
 const FAR := 130.0  ## Metres from the eye. Beyond that a hill or the haze has it anyway.
 
 var game: Node
@@ -81,8 +82,16 @@ func step(dt: float) -> void:
 		anew()
 		_whose = whose
 	var near: bool = game.view.global_position.distance_to(EMPTY) < FAR
-	if near and empty == null and whose == game.sim and Moving.is_there(whose):
-		empty = _put({"nth": 2}, Shell.SECOND.keys(), EMPTY, EMPTY_YAW)
+	if Raising.is_towed(game.sim) and not game.sim.is_walking() and game.sim.state.crab.place == Moving.PLACE and not game.sim.seen(TOWED):
+		game.sim.mark_seen(TOWED)
+		game.sim.mark_seen(Moving.FOUND)
+	if near and empty == null and whose == game.sim and Moving.is_there(whose) and not game.towing.is_under_way():
+		if Raising.is_towed(whose):
+			empty = Towing.raised(game, whose)
+			empty.position = EMPTY
+			empty.rotation = Vector3(0.05, EMPTY_YAW, -0.04)
+		else:
+			empty = _put({"nth": 2}, Shell.SECOND.keys(), EMPTY, EMPTY_YAW)
 	if near and left == null and Shell.is_second(whose.state):
 		var was := Shell.old(whose.state)
 		_lived_in = Lodgers.all(whose)
@@ -222,12 +231,18 @@ func ask() -> void:
 	if game.sim.seen(Moving.LOOKED):
 		ways.append([words.move, _sure])
 	ways.append([words.not_yet, game.hud.close])
-	game.hud.open_choice(game.nipper._fill(words.again if game.sim.seen(Moving.LOOKED) else words.first, {}), ways)
+	game.hud.open_choice(game.nipper._fill(_about_it(words), {}), ways)
+
+
+func _about_it(words: Dictionary) -> String:
+	if not game.sim.seen(Moving.LOOKED):
+		return words.raised if Raising.is_towed(game.sim) else words.first
+	return words.again if not Raising.is_towed(game.sim) else (game.bank_shells.how_it_fits(Raising.mine(game.sim)) + " " + words.raised_again).strip_edges()
 
 
 func _sure() -> void:
 	var words: Dictionary = game.words.new_shell
-	game.hud.open_choice(game.nipper._fill(words.sure, {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
+	game.hud.open_choice(game.nipper._fill(before_moving(), {}), [[words.move, game.moving_day.begin], [words.not_yet, game.hud.close]])
 
 
 # --- Seeing the home on it --------------------------------------------------------------------------------------------
@@ -241,7 +256,8 @@ func show() -> void:
 	_turning = true
 	await game._turn_page(func() -> void:
 		game.ashore.leave_now()
-		sim = Moving.preview(game.sim)
+		var which := Moving.which(game.sim)
+		sim = Moving.preview(game.sim, which[0], which[1])
 		home = Home.new()
 		game.crab.back.add_child(home)
 		home.build(game.look, sim)
@@ -279,3 +295,11 @@ func tapped() -> void:
 	_back()
 	game.set_mode(game.Mode.HOME)
 	ask()
+
+
+## What is said before they say yes. Only the shells from the bay can be lived on a second time, and nobody finds that out afterwards.
+func before_moving() -> String:
+	var words: Dictionary = game.words.new_shell
+	if not Shell.has_moved(game.sim.state):
+		return words.sure
+	return words.sure_again if Shell.NEWER.has(Shell.nth(game.sim.state)) else words.sure_last

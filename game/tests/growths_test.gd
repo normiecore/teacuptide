@@ -132,9 +132,11 @@ func _late_in_its_part() -> void:
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
 	sim.state.story.began["4"] = now
 	Story.about(4).grows = [{"seen": "restless"}]
-	check(not Moving.is_time(sim), "the larger shell waits for its moment too")
+	check(not Growths.is_ready(sim, Growths.SHELL), "the larger shell waits for its moment too")
 	sim.mark_seen("restless")
-	check(Moving.look_out(sim) and Moving.move(sim, now) and Growths.SUMMIT not in lands(sim) and not Story.has_ended(sim, 4), "and comes before the part that it ends")
+	check(Growths.is_ready(sim, Growths.SHELL) and not Moving.look_out(sim), "and even then the older one doesn't turn up by itself: one is raised at the bay")
+	sim.mark_seen(Moving.FOUND)  # Somebody who had found it before there was a story still can move into it.
+	check(Moving.move(sim, now) and Growths.SUMMIT not in lands(sim) and not Story.has_ended(sim, 4), "and comes before the part that it ends")
 	over(sim, 4)
 	sim.state.story.began["5"] = now
 	Story.about(5).grows = [{"seen": "sign"}]
@@ -149,9 +151,11 @@ func _moving() -> void:
 	var sim := fresh()
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
 	over(sim, 3)
-	check(not Moving.is_time(sim), "no shell before the fourth part is over")
+	check(not Growths.is_ready(sim, Growths.SHELL), "no shell before the fourth part is over")
 	over(sim, 4)
-	check(Moving.look_out(sim) and Moving.is_there(sim), "then it turns up, whoever else was listened to")
+	check(Growths.is_ready(sim, Growths.SHELL) and not Moving.look_out(sim), "then one that was raised may come, and the older one doesn't by itself")
+	sim.mark_seen(Moving.FOUND)
+	check(Moving.is_there(sim), "but it waits for whoever had found it")
 	check(Growths.SUMMIT not in lands(Moving.preview(sim)), "the look at it shows the top as it will be")
 	check(Moving.move(sim, now) and lands(sim).size() == 9 and Growths.SUMMIT not in lands(sim), "all but the top: %s" % [lands(sim)])
 	check(OldCrust.next(sim) == Growths.SUMMIT and Growths.loose(sim) == "" and Growths.waits_for(sim) == Growths.TOP and Growths.has_come(sim, Growths.SLOPE), "that waits")
@@ -161,7 +165,7 @@ func _moving() -> void:
 	check(OldCrust.next(sim) == "" and Growths.waits_for(sim) == -1 and not Growths.is_side_due(sim), "and that is all")
 	var late := fresh()
 	over(late, 5)
-	Moving.look_out(late)
+	late.mark_seen(Moving.FOUND)
 	Moving.move(late, now)
 	check(Growths.SUMMIT in lands(late), "whoever moves after the end has it at once")
 

@@ -186,7 +186,7 @@ func _drop_fish() -> void:
 
 
 func _nearest() -> float:
-	return NEAR + 1.6 * float(game.crab.grown)
+	return NEAR + 1.6 * minf(float(game.crab.grown), 4.0)
 
 
 func _furthest() -> float:

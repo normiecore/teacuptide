@@ -756,20 +756,28 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		if level.begins_with("above_") and not is_high():
 			continue
 		var top: float = game.home.height_of(level)
-		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
+		var sloping := Slope.kind(game.sim.state, level) != "" and d.y < -0.02
+		var p: Vector3 = o + d * (game.home.meets(level, o, d, 0.85) if sloping else (top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
 		if level.begins_with("above_"):
 			for tile: Vector2i in game.sim.tiles_of(level):
 				r = r.expand(tile).expand(tile + Vector2i.ONE) if r.has_area() else Rect2i(tile, Vector2i.ONE)
-		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
-			if Content.land_level(tile) == level:
+		for tile: Vector2i in Content.land_tiles(level, game.sim.state.home.terraces) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
+			if Land.level_at(game.sim, tile) == level:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)
+		if Content.PATCHES.has(level) and carrying.get("id") != Land.BOARDS:  # The nearest piece of it, or it would hang over what lies between them.
+			var on := Vector2(p.x + 3.3, p.z + 6.0 - Home.FRONT)
+			var near := func(a: Rect2i) -> float: return on.distance_squared_to(on.clamp(Vector2(a.position), Vector2(a.end)))
+			r = Content.PATCHES[level].reduce(func(a: Rect2i, b: Rect2i) -> Rect2i: return b if near.call(b) < near.call(a) else a)
 		var low := Home.at(r.position)
 		var high := Home.at(r.end - Vector2i.ONE)
-		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
+		var past := 0.5 if sloping else 0.9  # A slope goes up to the next piece of ground, and would reach over it.
+		var kept := Vector3(clampf(p.x, low.x - past, high.x + past), top, clampf(p.z, low.z - past, high.z + past))
+		if sloping:
+			kept.y += Slope.at(game.sim, level, Vector2(kept.x + 3.3, kept.z + 6.0 - Home.FRONT))
 		# How far it is from the ground itself. Just past the edge of a higher part, the row below that is in sight, and is what they mean.
 		var gap := Vector2(p.x - clampf(p.x, low.x - 0.5, high.x + 0.5), p.z - clampf(p.z, low.z - 0.5, high.z + 0.5)).length()
-		if gap < off - 0.01 or (gap < 0.01 and top > best.y):
+		if gap < off - 0.01 or (gap < 0.01 and kept.y > best.y):
 			off = gap
 			best = kept
 	return best
