@@ -23,10 +23,10 @@
     "steps": [
       {"text": "Somebody was shouting from the bath", "did": "Walter is only in for the one bath", "done": [{"heard": "walter:met"}], "at": "green_pool"},
       {"job": "walter_soap"},
-      {"text": "Walter's bath could be warmer", "did": "Walter hears somebody singing in the pipe", "hint": "Touch the copper jug beside Walter's bath. It pours hot water.", "after": [{"job": "walter_soap"}, {"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "at": "green_pool"},
+      {"text": "Walter's bath could be warmer", "did": "Walter hears somebody singing in the pipe", "hint": "There's a copper jug beside Walter's bath. It pours hot water.", "plain": "Touch the copper jug beside Walter's bath. It pours hot water.", "after": [{"job": "walter_soap"}, {"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "at": "green_pool"},
       {"text": "Somebody sings at the other end of Walter's pipe", "did": "Pearl sings in the caves", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
       {"text": "Walter would like to say something to Pearl", "did": "Walter says good evening", "after": [{"heard": "pearl:met"}], "done": [{"heard": "walter:message"}], "at": "green_pool"},
-      {"text": "Pearl doesn't do requests", "hint": "Touch the three great shells in the water beside her, in the order she sings.", "did": "You learnt Pearl's song", "after": [{"heard": "walter:message"}], "done": [{"heard": "pearl:answer"}], "at": "sounding_caves"},
+      {"text": "Pearl doesn't do requests", "hint": "The three great shells beside her ring. Pearl sings which comes first.", "plain": "Touch the three great shells in the water beside her, in the order she sings.", "did": "You learnt Pearl's song", "after": [{"heard": "walter:message"}], "done": [{"heard": "pearl:answer"}], "at": "sounding_caves"},
       {"text": "Pearl sent an answer", "did": "Walter hums flat on Thursdays", "after": [{"heard": "pearl:answer"}], "done": [{"heard": "walter:reply"}], "at": "green_pool"},
       {"job": "walter_tie"},
       {"text": "Pearl has been down to the baths", "did": "Pearl saw the bow tie", "after": [{"did": "walter:tie"}, {"heard": "walter:reply"}], "done": [{"heard": "pearl:knows"}], "at": "sounding_caves"},
