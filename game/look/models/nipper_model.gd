@@ -113,7 +113,7 @@ static func make_all(look: Look) -> void:
 
 func build(look: Look) -> void:
 	rig.name = "body"
-	rig.material_override = look.joined
+	rig.material_override = look.folk
 	rig.lighten_shadow()
 	add_child(rig)
 	rig.joint("body", MIDDLE)

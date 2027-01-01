@@ -3,6 +3,7 @@ extends RefCounted
 ## Paints a small picture of each thing for the satchel, using the real models in daylight.
 
 const PIXELS := 176
+const AT_ONCE := 12  ## Painted together. Each holds over a megabyte of the graphics chip's memory until it is done, and there are hundreds.
 const FILE := "user://small_pictures"  ## Kept from one start to the next, for the same build only.
 
 
@@ -68,24 +69,26 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		if Favours.is_lost(id):
 			var high := PatchModels.gift(id).get_aabb().end.y
 			jobs["carry:" + id] = [[PatchModels.gift(id)], maxf(0.5, high * 1.3) if Favours.is_washed(id) else 0.75, high if Favours.is_washed(id) else 0.35]
-	var views := {}
-	for key: String in jobs:
-		views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
-		if jobs[key].size() > 3:
-			views[key].get_child(0).add_child(jobs[key][3].call(look))
-		await Cover.breath(views.size() % 6 == 0)  # So that one frame never has them all to paint.
-	await parent.get_tree().process_frame
-	await RenderingServer.frame_post_draw
 	var out := {}
 	var pictures := {}
-	for key: String in views:
-		var picture: Image = views[key].get_texture().get_image()
-		if picture:
-			out[key] = ImageTexture.create_from_image(picture)
-			picture.convert(Image.FORMAT_RGBA8)
-			pictures[key] = picture.get_data()
-		views[key].queue_free()
-		await Cover.breath()
+	var keys := jobs.keys()
+	RenderingServer.global_shader_parameter_set("g_wind", 0.0)  # Or a gust catches a coat on its peg with its hem in the air.
+	for from in range(0, keys.size(), AT_ONCE):
+		var views := {}
+		for key: String in keys.slice(from, from + AT_ONCE):
+			views[key] = _stage(look, parent, jobs[key][0], jobs[key][1], jobs[key][2])
+			if jobs[key].size() > 3:
+				views[key].get_child(0).add_child(jobs[key][3].call(look))
+		await parent.get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		for key: String in views:
+			var picture: Image = views[key].get_texture().get_image()
+			if picture:
+				out[key] = ImageTexture.create_from_image(picture)
+				picture.convert(Image.FORMAT_RGBA8)
+				pictures[key] = picture.get_data()
+			views[key].queue_free()
+	RenderingServer.global_shader_parameter_set("g_wind", 1.0)
 	if pictures.size() == jobs.size() and not build.contains("dev"):  # While making the game, models change without a new build.
 		var f := FileAccess.open_compressed(FILE, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 		if f:
