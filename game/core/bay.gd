@@ -60,7 +60,12 @@ static func under() -> Array[Vector2i]:
 
 ## Whether the player can be taken there. Whoever has been can always go back.
 static func is_open(sim: Sim) -> bool:
-	return sim.content.places.has(PLACE) and (sim.been_to(PLACE) or sim.state.crab.place == PLACE or Deeds.met(sim, AFTER) or Moving.is_there(sim) or Shell.has_moved(sim.state))
+	return sim.content.places.has(PLACE) and (sim.been_to(PLACE) or sim.state.crab.place == PLACE or _has_come(sim) or Moving.is_there(sim) or Shell.has_moved(sim.state))
+
+
+## Once the first part of the story is over, or as long as the story has no parts, once the crab has shown that it looks out there.
+static func _has_come(sim: Sim) -> bool:
+	return Story.has_ended(sim, 1) if Story.on else Deeds.met(sim, AFTER)
 
 
 ## Whether the crab of a home is there, or means to go. A build that doesn't know the bay leaves such a home alone.

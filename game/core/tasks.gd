@@ -37,6 +37,10 @@ static var _data: Array = _file.tasks
 static func all(sim: Sim, words: Dictionary) -> Array:
 	var out := []
 	var room := Rooms.step_out(sim)  # The garden is meant, also while the player reads it in a room.
+	var story := Story.task(sim)  # First, wherever it leads.
+	if not story.is_empty():
+		out.append(story)
+	out.append_array(Story.finished(sim))
 	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_young(sim, out)
@@ -326,13 +330,13 @@ static func _met(sim: Sim, wants: Array) -> bool:
 
 static func _places(sim: Sim, out: Array) -> void:
 	for about: Dictionary in _data:
-		if not _met(sim, about.after):
+		if not _met(sim, about.after) or Story.has_taken(sim, about.id):
 			continue
 		var steps := []
 		var title: String = about.get("early", about.title)
 		var whole := true
 		for s: Dictionary in about.steps:
-			var done := _met(sim, [s.done])
+			var done := _met(sim, [s.done]) or Story.on and sim.seen(Story.SAW + str(s.done.get("seen", "")).trim_prefix("told:"))  # Looked round in early. Its story is the question at the top, later.
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue

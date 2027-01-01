@@ -7,6 +7,8 @@ const SOON := 205.0  ## Metres from the bay to the crab from where they are made
 const YOUNG := 1  ## The size they have there (data/shells.json).
 const SINKS := 0.45  ## How deep the sand has the underside.
 const LOOKS := {"yaw": -0.75, "pitch": 0.27, "distance": 84.0, "fov": 46.0, "lift": 1.0}  ## At one that is full grown.
+const RISES := 5.0  ## Seconds that one takes to grow,
+const FROM := 1.6  ## from this many metres down in the sand.
 const TURNS := [0.55, 1.6, 0.06, 1.2, 0.0]
 
 var game: Node
@@ -15,6 +17,7 @@ var shown := 0  ## The one the home is being looked at on, or 0.
 var _grown: LoneShell
 var _was := {}  ## How the view was before.
 var _turning := false
+var _rises := {}  ## The one that is growing while somebody looks: {n, t, one, old, wide, to}.
 var _next: Array = []  ## Still to be put down, one each frame.
 var _to_join: Array[LoneShell] = []
 var _begun := false
@@ -26,11 +29,12 @@ func _init(main: Node) -> void:
 
 
 func on() -> bool:
-	return shown != 0
+	return shown != 0 or not _rises.is_empty()
 
 
 ## Another home is on the screen.
 func anew() -> void:
+	_settle()
 	_put_away()
 	for n: int in shells:
 		shells[n].queue_free()
@@ -49,7 +53,9 @@ func step(dt: float) -> void:
 			if not game.sim.been_to(Bay.PLACE):
 				game.nipper.later(game.nipper._fill(game.words.bay.news, {}))
 	if on() and (game.mode != game.Mode.SHORE or game.shore == null) and not _turning:
+		_settle()
 		_put_away()
+	_step_growing(dt)
 	var near: bool = Bay.is_open(game.here_sim()) and game.crab.position.distance_to(Bay.landing().origin) < SOON
 	if near and not _begun:
 		_begun = true
@@ -60,7 +66,7 @@ func step(dt: float) -> void:
 	elif not _to_join.is_empty() and not _to_join[0].home.join_some():  # Or four gardens would take more to draw than the whole beach.
 		_to_join.pop_front()
 	for n: int in shells:
-		shells[n].visible = in_sight() and not on()
+		shells[n].visible = in_sight() and shown == 0
 
 
 func all_there() -> bool:
@@ -192,11 +198,17 @@ func show_home(n: int) -> void:
 
 ## Where the view goes while the home is looked at.
 func aim(dt: float) -> void:
+	if not _rises.is_empty():
+		game.view.follow(dt, _rises.one.global_rotation.y, _rises.to * Vector3(0, 6.0, -5.0))
+		return
 	game.view.follow(dt, _grown.global_rotation.y, _grown.global_transform * Vector3(0, 6.0, -10.0))
 
 
 ## Any touch brings back the beach.
 func tapped() -> void:
+	if not _rises.is_empty():
+		_settle()
+		return
 	var n := shown
 	game.view.blink()
 	_put_away()
@@ -204,7 +216,7 @@ func tapped() -> void:
 
 
 func _put_away() -> void:
-	if not on():
+	if shown == 0:
 		return
 	shown = 0
 	game.hud.looking = false
@@ -214,5 +226,65 @@ func _put_away() -> void:
 	game.person.visible = true
 	if game.mode == game.Mode.SHORE:
 		game.view.unframe(game.ashore.shot(), _was)
+		game.hud.show_dial(true)
+		game.hud.show_satchel(true)
+
+
+# --- Growing ----------------------------------------------------------------------------------------------------------
+
+
+## The one they raise grows when they come and the story has gone on since (core/raising.gd): out of the sand, while they look. With less
+## movement it is there after a blink.
+func _step_growing(dt: float) -> void:
+	if _rises.is_empty():
+		if game.mode == game.Mode.SHORE and game.shore != null and game.shore.place == Bay.PLACE and in_sight() and not on() and not _turning and not game.hud.is_open() and not game.walker.is_walking() and game.ashore.is_dressed() \
+				and Raising.size(game.sim) < Raising.due(game.sim):
+			_begin_to_grow()
+		return
+	_rises.t += dt / RISES
+	var t := smoothstep(0.0, 1.0, clampf(_rises.t, 0.0, 1.0))
+	_rises.one.transform = _rises.to * Transform3D(Basis().scaled(Vector3.ONE * lerpf(_rises.wide, 1.0, t)), Vector3(0, -FROM * (1.0 - t), 0))
+	if _rises.t >= 1.15:
+		_settle()
+
+
+func _begin_to_grow() -> void:
+	var n := Raising.mine(game.sim)
+	var before := Raising.size(game.sim)
+	if not shells.has(n) or not Raising.grow(game.sim, Raising.due(game.sim)):
+		return
+	var old: LoneShell = shells[n]
+	var one := _put(n)
+	_to_join.erase(old)
+	old.queue_free()
+	shells[n] = one
+	_was = game.view.kept()
+	game.hud.hush()
+	game.hud.looking = true
+	game.hud.show_dial(false)
+	game.hud.show_satchel(false)
+	game.view.blink()
+	game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw if Bay.bank_of(n)[1] > 0.0 else LOOKS.yaw, "distance": 64.0}, true), TURNS)
+	game.view.cut()
+	_rises = {"n": n, "t": 1.0 if game.view.still else 0.0, "one": one, "wide": float(Shell.SIZES[before - 1].wide) / float(Shell.SIZES[Raising.size(game.sim) - 1].wide), "to": one.transform}
+	_rises.wide = minf(_rises.wide, 1.0)
+	if not game.view.still:
+		game.sound.play("rumble")
+		game.shake(RISES * 0.6)
+	game.buzz(0.6)
+	game.save()
+
+
+## It is as large as it will be for now, and the beach is back.
+func _settle() -> void:
+	if _rises.is_empty():
+		return
+	_rises.one.transform = _rises.to
+	_rises = {}
+	game.hud.looking = false
+	game.view.blink()
+	if game.mode == game.Mode.SHORE:
+		game.view.unframe(game.ashore.shot(), _was)
+		game.view.cut()
 		game.hud.show_dial(true)
 		game.hud.show_satchel(true)

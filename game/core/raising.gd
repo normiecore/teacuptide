@@ -30,11 +30,16 @@ static func size(sim: Sim) -> int:
 	return clampi(int(sim.state.get("bay", {}).get("size", 1)), 1, Shell.SIZES.size())
 
 
-## One size up, if the story has come far enough for `due`. Once each time somebody comes, so that they see every one of them,
+## How large it may be by now: one size for each part of the story that is over, from the second on (core/story.gd).
+static func due(sim: Sim) -> int:
+	return 1 + range(2, Story.LAST + 1).filter(func(part: int) -> bool: return Story.has_ended(sim, part)).size()
+
+
+## One size up, if the story has come far enough for `most`. Once each time somebody comes, so that they see every one of them,
 ## also in a home that is further on than the bay. Returns whether it grew.
-static func grow(sim: Sim, due: int) -> bool:
+static func grow(sim: Sim, most: int) -> bool:
 	ensure(sim)
-	if mine(sim) == 0 or size(sim) >= mini(due, Shell.SIZES.size()):
+	if mine(sim) == 0 or size(sim) >= mini(most, Shell.SIZES.size()):
 		return false
 	sim.state.bay.size = size(sim) + 1
 	sim.dirty = true

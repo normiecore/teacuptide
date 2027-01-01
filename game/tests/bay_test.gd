@@ -203,6 +203,21 @@ func raised(n: int) -> void:
 	up.back()
 	await wait(1.0)
 	check(main.mode == main.Mode.SHORE and main.person.get_parent() == main.shore and main.walker.tile == Bay.before(n), "they climb down where they came from")
+	# The story has gone on since: it grows while they look, and what was planted is still there.
+	var small: LoneShell = main.bank_shells.shells[n]
+	var on := Story.on
+	var story: Variant = sim.state.get("story")
+	Story.on = true
+	sim.state.story = {"began": {"0": 0.0, "1": 0.0, "2": 0.0}, "ended": {"0": 0.0, "1": 0.0, "2": 0.0}}
+	await by_then(main.bank_shells.on, 5.0)
+	Story.on = on
+	sim.state.story = story
+	if story == null:
+		sim.state.erase("story")
+	check(main.bank_shells.on() and Raising.size(sim) == 2 and main.bank_shells.shells[n] != small, "it grows a size while they look")
+	await by_then(func() -> bool: return not main.bank_shells.on(), 10.0)
+	check(not main.bank_shells.on() and main.view.shot == main.ashore.shot(), "and then the beach is back")
+	check(main.bank_shells.shells[n].home.things.size() == 1 and Raising.plants(sim, n).size() == 1, "with their plant on it")
 
 
 func pick(label: String) -> void:

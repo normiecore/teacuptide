@@ -21,6 +21,7 @@ extends RefCounted
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
+## {"story": 2} holds from the day the second part of the main story begins (core/story.gd), and never while that is switched off.
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
@@ -31,7 +32,7 @@ extends RefCounted
 
 const DAY := 86400.0
 ## Kinds that count something rather than tick things off a list.
-const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "fished", "hung"]
+const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", "garden", "things", "crabs", "bond", "fished", "hung", "story"]
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
@@ -253,6 +254,7 @@ static func _number(sim: Sim, kind: String) -> int:
 		"crabs": return sim.crabs.data.mine.size()
 		"fished": return int(Fishing.of(sim).n)
 		"hung": return Laundry.hung(sim)
+		"story": return Story.part(sim)
 	return 0
 
 
