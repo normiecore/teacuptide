@@ -10,3 +10,5 @@ THE MAIN PARTS, ABOUT FIVE MINUTES
 Plants grow by the real clock, so some things change between visits. The game is built with Godot, which includes camera and microphone code. The device's camera and microphone are never used or asked for.
 
 In this test version, under the cog, More, For testing, Test this phone, a tester can send us a report of how the game runs on their phone. They see every word of it first, and it goes to teacuptide.com only when they touch Send it.
+
+Test versions also have Tell us, at the bottom of Settings, for writing to us. A picture of the game and that same report go along if the tester leaves them ticked. Nothing is sent until they touch Send it, and it goes only to us, at teacuptide.com.
