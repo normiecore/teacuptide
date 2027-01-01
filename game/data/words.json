@@ -137,6 +137,8 @@
   "indoors_pot": "Indoors, plants grow in pots. Put an empty one down first.",
   "indoors_house": "A house won't go inside a house. Take it out to the garden.",
   "indoors_ground": "That's ground, and there's a floor in here already. It goes out in the garden.",
+  "no_ground": "That can't go there, so it's back in your satchel.",
+  "no_ground_made": "That can't go there. What it was made of is back in your satchel.",
   "no_room_boards": "There is no room for that now. Draw more ground past the edge with the trowel, or hold a plant and dig it up.",
   "dug": "The %s is in your satchel, just as it was. Pull it out to plant it somewhere else.",
   "no_boards": "Turf goes on garden boards. Draw some past the edge of the garden first.",
