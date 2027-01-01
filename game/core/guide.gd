@@ -987,6 +987,8 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 ## `have` and `need` are beaches. New shell may be on any side, so that says no `where`. Once enough beaches have been seen
 ## it only wants the crab to walk again, and `need` is 0.
 static func more_room(sim: Sim) -> Dictionary:
+	if Growths.on():
+		return {"id": "growth", "have": 0, "need": 0, "where": ""} if Growths.waits_for(sim) >= 0 else {}
 	var crust := OldCrust.next(sim)
 	if crust != "":
 		var got := OldCrust.parts(sim, crust)
@@ -997,6 +999,13 @@ static func more_room(sim: Sim) -> Dictionary:
 	if parts[0] >= parts[1]:
 		return {"id": "shell_walk", "have": 0, "need": 0, "where": ""}
 	return {"id": "more_shell", "have": parts[0], "need": parts[1], "where": ""}
+
+
+## With the story on: what the next ground waits for, in Nipper's words. Only the question that is open already is named.
+static func says_of_room(sim: Sim, words: Dictionary) -> String:
+	var crab: String = sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"
+	var it := Story.about(Growths.waits_for(sim)) if Growths.waits_for(sim) == Story.part(sim) else {}
+	return words.growth["first" if not it.is_empty() else "later"].format({"crab": crab, "question": it.get("question", "")})
 
 
 ## How much of what an animal wants is already here: [have, need].

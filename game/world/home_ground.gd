@@ -3,6 +3,7 @@ extends RefCounted
 ## The ground of the home: terraces, their fringe and tufts, and what is staked out. world/home.gd shows the things on it.
 
 const RISES := 0.5  ## Metres that new ground comes up.
+const UNDER := 1.6  ## The same under old crust, which is lower at its corners.
 const LOW := 2.6  ## Metres further down that a ledge begins, inside the shell.
 const SOIL := 0.7  ## Metres of soil that show under the grass on the larger shell.
 const BUD := 0.45  ## How much of one shows while it only buds.
@@ -15,6 +16,8 @@ var _buds := {}  ## New shell on every side there could be ground: terrace to no
 var _comes := {}  ## Ground that is only just coming out from under one.
 var _pieces := {}  ## On the larger shell: terrace to the piece of it that is under that.
 var _ways := {}  ## And to the steps up to it.
+var _shown := -1.0  ## How far out a scene has the new side, from 0 to 1, or -1 when it goes by the clock.
+var _plates := {}  ## The old crust once more while a scene shows how it came off: terrace to node.
 var _nth := 0  ## Which shell this was last drawn for.
 static var _lawns := {}  ## Terrace, or that on the larger shell, to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
@@ -192,7 +195,7 @@ func show_ledge(now: float) -> void:
 			home._crusts[id] = _ledge.node
 	if id == "":
 		return
-	var extent := snappedf(Ledge.extent(home.sim.state, now), 0.0005)
+	var extent := snappedf(Ledge.extent(home.sim.state, now) if _shown < 0.0 else _shown, 0.0005)
 	if extent != _ledge.extent:
 		_ledge.extent = extent
 		_put_out(_ledge.node, id, lerpf(BUD, 1.0, extent))
@@ -202,6 +205,17 @@ func show_ledge(now: float) -> void:
 		if is_instance_valid(_ledge.get("planks")):
 			_ledge.planks.queue_free()
 		_ledge.planks = _lay_planks(id, laid) if laid > 0 else null
+
+
+## For a scene, after the side has been chosen and saved: how far out of the shell it has come, whatever the clock says.
+func show_side(share: float) -> void:
+	_shown = clampf(share, 0.0, 1.0) if share < 1.0 else -1.0
+
+
+## For a scene about the time before it was there.
+func hide_side(on: bool) -> void:
+	if is_instance_valid(_ledge.get("node")):
+		_ledge.node.visible = not on
 
 
 func _show_buds() -> void:
@@ -256,9 +270,29 @@ func _build_ledge(id: String) -> MeshInstance3D:
 	for i in 9:
 		var a := m.rng.randf() * TAU
 		m.ball(Vector3(c.x + cos(a) * half.x * 0.98, top - m.rng.randf_range(0.35, 1.1), c.y + sin(a) * half.y * 0.98), m.rng.randf_range(0.07, 0.15), m.vary(Color("e6dfcc")), 7, 5, 0.1)
+	if Growths.on():
+		_strew(m, c, half, top)
 	var node := home._look.put(m, home)
 	Look.lighten_shadow(node)
 	return node
+
+
+## What the sea has left on it: sand in the hollows, and weed. That is what there is to rake.
+func _strew(m: MeshKit, c: Vector2, half: Vector2, top: float) -> void:
+	for i in 11:
+		var at := c + Vector2(m.rng.randf_range(-0.8, 0.8) * half.x, m.rng.randf_range(-0.8, 0.8) * half.y)
+		var wide := m.rng.randf_range(0.45, 1.0)
+		m.ball(Vector3(at.x, top - 0.02, at.y), Vector3(wide, 0.07, wide * m.rng.randf_range(0.5, 0.8)), m.vary(Color("dcb877"), 0.03), 12, 5, 0.12)
+	for i in 14:
+		var at := c + Vector2(m.rng.randf_range(-0.85, 0.85) * half.x, m.rng.randf_range(-0.85, 0.85) * half.y)
+		var green := m.vary(Color("55703a") if i % 3 else Color("7a4a3a"), 0.04)
+		for k in 3:  # Three strands from one root, lying as the water left them.
+			var way := Vector2.from_angle(m.rng.randf() * TAU)
+			var line := []
+			for n in 5:
+				var p := at + way * 0.19 * n + way.orthogonal() * 0.07 * sin(n * 1.7 + i)
+				line.append(Vector3(p.x, top + 0.05, p.y))
+			m.tube(line, [0.03, 0.055, 0.05, 0.04, 0.01], green, 5, 8)
 
 
 ## Half a square deep each, the ones next to the garden first.
@@ -273,6 +307,10 @@ func _lay_planks(id: String, rows: int) -> MeshInstance3D:
 
 ## Old shell crust over a terrace that has not opened yet.
 func _show_crust(id: String) -> void:
+	home._crusts[id] = _build_crust(id)
+
+
+func _build_crust(id: String) -> MeshInstance3D:
 	var b := Home._bounds(id)
 	var c := b.get_center()
 	var top := home.height_of(id)
@@ -291,8 +329,9 @@ func _show_crust(id: String) -> void:
 		var r := sqrt(m.rng.randf()) * 0.85
 		var p := Vector3(c.x + cos(a) * r * b.size.x * 0.5, top - 2.45 + sqrt(1.0 - r * r) * 2.7, minf(c.y + sin(a) * r * b.size.y * 0.5, b.end.y - 0.2))
 		m.ball(p, m.rng.randf_range(0.09, 0.22), m.vary(Color("e6dfcc")), 7, 5, 0.1)
-	home._crusts[id] = home._look.put(m, home)
-	Look.lighten_shadow(home._crusts[id])
+	var node := home._look.put(m, home)
+	Look.lighten_shadow(node)
+	return node
 
 
 ## Grass comes up through the crust that is next to go: the looser, the more of it. So anyone can see that there is garden
@@ -330,6 +369,29 @@ func crust_under(origin: Vector3, direction: Vector3) -> String:
 		if Ashore.along(skin, origin, direction) < INF:
 			return id
 	return ""
+
+
+## For a scene, after both plates are off and that is saved: how far they have slid, from 0, where they lie as they did, to 1,
+## where they are gone. Each goes down the side of the crab that it is nearer to.
+func show_plates(share: float) -> void:
+	for id: String in OldCrust.FIRST:
+		var is_off := share >= 1.0
+		if is_instance_valid(home._crusts.get(id)):  # One that is falling by itself, or hasn't come off.
+			return
+		if is_off and _plates.has(id):
+			_plates[id].queue_free()
+			_plates.erase(id)
+		elif not is_off and not is_instance_valid(_plates.get(id)):
+			_plates[id] = _build_crust(id)
+		if not is_off:
+			var way := -1.0 if Home._bounds(id).get_center().x < 0.0 else 1.0
+			_plates[id].position = Vector3(way * 9.0 * share, -14.0 * share * share, 0)
+			_plates[id].rotation.z = -way * 0.5 * share
+		if home._grounds.has(id) and not _comes.has(id):  # The grass stays under it until it has moved.
+			for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
+				part.visible = share > 0.0
+				part.position.y = _lies(id).y - UNDER * (1.0 - smoothstep(0.0, 0.3, share))
+			_lay(id)  # Or it would stay joined as it lay a moment ago.
 
 
 ## It gives a little, and settles again.

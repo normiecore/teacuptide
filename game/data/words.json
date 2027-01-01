@@ -1736,7 +1736,23 @@
     "not_yet": "Not now",
     "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
   },
+  "growth": {
+    "comes": {
+      "0": "Nobody has scrubbed that crust since the ferry stopped. It's come loose at last. Give it a push.",
+      "1": "{crab} sat down so low that my cup floated. There's new shell at the edge. Touch the side you want.",
+      "2": "People are coming up to lift a new side for us. Touch the one you want.",
+      "olive": "Olive says we need a spare room. People are coming up to lift the new side. Touch the one you want.",
+      "5": "{crab} is standing as tall as it can, and the crust at the very top has cracked. Give it a push.",
+      "more": "Another new side. Touch the one you want."
+    },
+    "wait": "Wait for the others. I'd help, but I'm mostly cup.",
+    "first": "{crab} grows when we've found something out. {question}",
+    "later": "That's all the shell there is for now.",
+    "rake": "Rake it over",
+    "note": "Under the sand and weed it's garden."
+  },
   "ledge": {
+    "bare": "New shell, {where}. Raked over, it's garden.",
     "cleared": "More garden, {where}.",
     "bud": "New shell, {where}. It would make {squares} more squares of garden. {crab} grows one side at a time.",
     "is": "New shell. {crab} grew it, {where}. Laid with {wants}, it would be garden.",
