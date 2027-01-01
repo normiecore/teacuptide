@@ -92,6 +92,8 @@ func _may(then: Callable) -> bool:
 			radio.turn_on()
 			radio.together.neighbours.bells.ask_radio(then))], ["Not now", hud.close]])
 	else:
+		if Sixteen.may():
+			radio.together.door.ask_again()
 		hud.open_choice(words("not_allowed" if radio.together.door.may_know() else "no_sign_in"), [["Close", hud.close]])
 	return false
 
