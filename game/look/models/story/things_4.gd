@@ -26,6 +26,10 @@ static func draw(m: MeshKit, what: String, _at: Transform3D, ground: Callable) -
 		"plate": _plate(m, Vector3(0, 0.02, 0))
 		"plate_up": _plate(m, Vector3(0.0, 0.47, 0.12))  # On the table under the hill.
 		"lid": _lid(m)
+		"pot": _pot(m)
+		"pot_plate":
+			_pot(m)
+			_plate(m, Vector3(0, 0.335, 0))
 		"feather_button": _feather_button(m)
 		"eighth_wall": _wall(m, number)
 		"hole": _hole(m, ground)
@@ -87,6 +91,19 @@ static func _lid(m: MeshKit) -> void:
 	HomeKit.turned(m, Vector3.ZERO, [[0.0, 0.21], [0.018, 0.215], [0.052, 0.15], [0.070, 0.05], [0.072, 0.0]], Color("59606a"), 20)
 	m.stuff = ""
 	m.ball(Vector3(0, 0.094, 0), Vector3(0.034, 0.028, 0.034), HomeKit.CORAL, 10, 7)
+
+
+## The cooking pot as it hangs over a fire, set down on the ground on three short feet, and nothing on top.
+static func _pot(m: MeshKit) -> void:
+	var iron := Color("4b5560")
+	m.stuff = "iron"
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.5
+		m.stick(Vector3(cos(a) * 0.14, 0.0, sin(a) * 0.14), Vector3(cos(a) * 0.11, 0.09, sin(a) * 0.11), 0.022, iron)
+	HomeKit.turned(m, Vector3(0, 0.05, 0), [[0.0, 0.0], [0.01, 0.11], [0.05, 0.175], [0.11, 0.205], [0.17, 0.205], [0.22, 0.195], [0.25, 0.22], [0.265, 0.215], [0.25, 0.185], [0.16, 0.185], [0.08, 0.15], [0.05, 0.0]], iron, 22)
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.20, 0.24, -0.06), Vector3(s * 0.265, 0.25, 0.0), Vector3(s * 0.20, 0.24, 0.06)], [0.013, 0.013, 0.013], iron, 5, 8)
+	m.stuff = ""
 
 
 static func _feather_button(m: MeshKit) -> void:
