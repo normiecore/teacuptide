@@ -292,6 +292,8 @@ const TOGETHER := [
 	preload("res://look/models/scene_things.gd"),
 	preload("res://look/models/shop_models.gd"),
 	preload("res://world/rope_ways.gd"),
+	preload("res://play/story/part_4.gd"),
+	preload("res://world/neighbours/part_4.gd"),
 	preload("res://world/shop_view.gd"),
 	preload("res://play/glass.gd"),
 	preload("res://world/scene_sets.gd"),
