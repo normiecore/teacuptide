@@ -42,7 +42,7 @@ func _at(place: String, heard := [], done := [], more := Callable(), part := 3) 
 		s.choices.c_boat = "move"
 		for other: String in ["river_mouth", "washing_cove", CAVES, "grass_shoulder"]:
 			s.places.get_or_add(other, {"spots": [], "visits": 2, "refills_utc": floorf(GameClock.time())})
-		for seen: String in ["scene:cv_hello", "scene:cv_twice"]:  # Or they begin one of those.
+		for seen: String in ["scene:cv_hello", "scene:cv_twice", "story:front_door"]:  # Or they begin one of those.
 			s.steps_seen.append(seen))
 	main._approach = 0.0  # It has long walked in.
 	var now: float = main.clock.now() - 90000.0
