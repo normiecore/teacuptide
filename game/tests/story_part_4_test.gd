@@ -140,6 +140,28 @@ func case_the_lid() -> void:
 	await _with("what_lid")
 
 
+## It was once behind a teapot, in a home without a fire, and nobody could find it.
+func case_the_feather_can_be_found() -> void:
+	for fire: bool in [true, false]:
+		await _home("river_mouth", ["button:wants"], [])
+		sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "fire_ring")
+		if fire:
+			var on: Vector2i = main.free_tile_near(Vector2i(3, 4))
+			sim.state.home.items.append({"id": "fire_ring", "tile": [on.x, on.y], "turn": 0, "uid": sim._uid()})
+			main.home.refresh()
+		sim.state.story.jobs.erase("lid")
+		var part: StoryPart = main.story_play.parts[4]
+		await until(func() -> bool: return part._star != null and part._star.visible, "a star shows where it is", 4.0)
+		await wait(1.0)
+		check((part._pot != null and part._pot.visible) != fire, "there is a pot, over a fire or on the ground")
+		var at: Array = part.where(StoryJobs.by_id("lid"), 0)
+		var yaw: float = View.SHOTS.home.yaw
+		check(not part._is_behind(Vector2i(at[0], at[1]), Vector2(sin(yaw), cos(yaw))), "nothing tall is before it")
+		await picture("p4_feather_%s" % fire)
+	await _spot("lid")
+	check(main.story_play.parts[4]._pot.get_meta("plate"), "then a plate lies on it")
+
+
 func case_three_reasons() -> void:
 	await _home("river_mouth", MET, ["lid", "what_lid"], ["story:lid"])
 	await _ashore("green_pool")
