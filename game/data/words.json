@@ -171,6 +171,7 @@
   "house_full": "Something stands on it. Move that first.",
   "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a part of the shell, then a colour. Most flowers and fruit you pick add a new one.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw on the ground for a roof on posts. Over a room, it changes the roof."},
+  "house_no_standing": "There's nowhere to stand in there. The trowel opens it up. Then drag the {thing} out.",
   "house_only": "That's the only way in, so it stays open. Make a door somewhere else first.",
   "house_across": "Something stands across there, so it stays open. Move that first.",
   "house_door_moved": "There's always a way in, so the door is on another side now. You can move it.",
@@ -351,7 +352,7 @@
     "ginger": ["Red ginger. It smells like the kitchen drawer."],
     "nest_fern": ["A bird's nest fern. It catches falling leaves and lives on them."]
   },
-  "climb_again": "{crab} leans in. Touch again to climb back up.",
+  "leans_in": "{crab} leans in and has a look at you.",
   "no_beach": "No beach up there. Touch the name of a place, and {crab} will take you.",
   "walking": "{crab} is still walking. You can go down once it stops.",
   "no_further": {
@@ -1503,6 +1504,7 @@
     "home_quest": "Do up the place",
     "next": "Next: {step}",
     "needs": "Needs {n}",
+    "growing": "{n} planted and growing",
     "story": "Story",
     "home_side": "Home",
     "island": "The island",

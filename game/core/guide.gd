@@ -263,7 +263,7 @@ static func _ferry(sim: Sim, out: Array) -> void:
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
 static func prints_out(sim: Sim) -> bool:
-	return "s_teapot" in sim.state.secrets and sim.seen("made") and (int(sim.state.visit.number) > 1 or Story.on and StoryJobs.is_done(sim, "slide"))
+	return "s_teapot" in sim.state.secrets and sim.seen("made") and (Deeds.holds(sim, {"visits": 2}) or Story.on and StoryJobs.is_done(sim, "slide"))  # Counted as in the list, or that would ask for prints nobody can see.
 
 
 ## The next hollow they lead away from, then the hut they lead to.
