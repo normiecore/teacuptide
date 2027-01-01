@@ -204,7 +204,7 @@ func press(at: Vector2) -> void:
 ## Laid grass and boards, paths, and the edging that lies along them.
 func is_underfoot(id: String) -> bool:
 	var layer: int = game.content.layer_of(id)
-	return layer == Content.LAND or layer == Content.GROUND and not ObjectModels.is_seat(id) or layer == Content.RIM and not Inner.is_wall(id)
+	return layer == Content.LAND or layer == Content.GROUND and not ObjectModels.is_seat(id) or layer == Content.RIM and not Rims.stands(id)
 
 
 func unpress() -> void:
@@ -542,6 +542,8 @@ func _lines_for(job: Dictionary) -> Array:
 				if walls.get(Rims.line(t, side), [t, side, "open"])[2] != "open":  # It would take the place of the wall.
 					continue
 				if inner and not Inner.is_inside(game.sim, t, side):
+					continue
+				if job.id == Ladders.ID and not Ladders.is_rise(Ladders.rise(game.sim, t, side)):
 					continue
 				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
