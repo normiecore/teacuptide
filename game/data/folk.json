@@ -98,7 +98,7 @@
    "There was a rack along here that caught wood off the tide. I watched it go over. It took all week.",
    "If somebody put it up again, the wood would come in by itself. I could watch that."
   ]},
-  {"id": "m_tripod", "who": "holiday", "after": [{"favour": ["l_long", "l_macro", "l_wide", "l_night"]}], "say": ["That's the bag empty. Except for the legs.", ": He pulls a tripod out of the bag. It has been holding up one end of his towel.", "You stand it somewhere and it watches all day, so you don't have to. I've felt very close to it."], "gives": {"lens": "tripod"}},
+  {"id": "m_bag_empty", "who": "holiday", "after": [{"favour": ["l_long", "l_macro", "l_wide", "l_night"]}], "say": ["That's the bag empty.", "I've written home about your animals. They'll think I've been running about.", "I did say it was you who got up. That took most of the page."]},
   {"id": "m_page_four", "who": "holiday", "after": [{"told": "r_dace"}, {"told": "r_maud"}, {"heard": "norris:told"}], "say": [
    "I heard about that Norris. It must have been a weight, and everybody being so nice about it.",
    ": He folds the newspaper up small, and then smaller.",
