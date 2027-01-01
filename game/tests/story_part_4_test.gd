@@ -151,9 +151,9 @@ func case_the_feather_can_be_found() -> void:
 			main.home.refresh()
 		sim.state.story.jobs.erase("lid")
 		var part: StoryPart = main.story_play.parts[4]
-		await until(func() -> bool: return part._star != null and part._star.visible, "a star shows where it is", 4.0)
+		await until(func() -> bool: return is_instance_valid(part._star) and part._star.visible, "a star shows where it is", 4.0)
 		await wait(1.0)
-		check((part._pot != null and part._pot.visible) != fire, "there is a pot, over a fire or on the ground")
+		check((is_instance_valid(part._pot) and part._pot.visible) != fire, "there is a pot, over a fire or on the ground")
 		var at: Array = part.where(StoryJobs.by_id("lid"), 0)
 		var yaw: float = View.SHOTS.home.yaw
 		check(not part._is_behind(Vector2i(at[0], at[1]), Vector2(sin(yaw), cos(yaw))), "nothing tall is before it")
