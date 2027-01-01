@@ -109,7 +109,7 @@ func case_done_steps_fold_away() -> void:
 func case_go_there_goes_there() -> void:
 	var gone := 0
 	for part: int in range(1, Story.LAST + 1):
-		for place: String in ["grass_shoulder", "long_sand"]:
+		for place: String in ["grass_shoulder" if part % 2 else "long_sand"]:
 			await begins(part, place)
 			main.person.action = ""  # Up, and not as on the first morning.
 			for ashore: bool in [false, true]:

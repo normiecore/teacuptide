@@ -33,6 +33,7 @@ func water() -> void:
 ## Turned until it was behind the shelter, or slid out of the picture, the seedling was asked for again and again and never
 ## seen, and there is nothing else to do in the first scene.
 func case_the_seedling_comes_back_into_sight() -> void:
+	Story.switch(false)  # With it a scene comes before the first touch. The way he asks is the same.
 	await open_home()
 	await wake()
 	var tile := Sim.tile_of(sim.state.home.plants[0])
