@@ -815,9 +815,9 @@ func _place_sheet() -> void:
 func _place_fold(size: Vector2) -> void:
 	_sheet.custom_minimum_size.x = minf(size.x - Tray.PAD * 2.0, SettingsFold.WIDE)
 	_sheet.reset_size()
-	var fits := minf(1.0, (size.y - _safe.x - _safe.y - 90.0) / _sheet.size.y)
+	var fits := minf(1.0, (size.y - _safe.x - maxf(_safe.y, _over_keys) - (90.0 if _over_keys <= _safe.y else 20.0)) / _sheet.size.y)
 	_sheet.scale = Vector2.ONE * fits
-	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - maxf(_safe.y, 12.0))
+	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - maxf(maxf(_safe.y, _over_keys), 12.0))
 
 
 func _line(text: String, size := 21, color := CREAM) -> Label:
@@ -1005,23 +1005,8 @@ func _way_out(options: Array) -> Callable:
 ## With `later`, nothing has to be chosen: there is an answer for it, and a touch on the world does the same. While a name is
 ## being typed, that touch only puts the keyboard away. `now` is the name it has already.
 func open_naming(names: Array, chosen: Callable, asks := ["", "What will you call it?"], later := Callable(), now := "") -> void:
-	var field := LineEdit.new()
-	field.placeholder_text = "or type a name"
+	var field := name_field("or type a name")
 	field.max_length = 16
-	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	field.custom_minimum_size.y = 50
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
-	field.add_theme_font_size_override("font_size", Paper.pt(22))
-	field.add_theme_color_override("font_color", CREAM)
-	field.add_theme_color_override("caret_color", THREAD)
-	field.add_theme_color_override("font_placeholder_color", Color(CREAM, 0.6))
-	var under := StyleBoxFlat.new()
-	under.draw_center = false
-	under.border_width_bottom = 1
-	under.border_color = Color(CREAM, 0.45)
-	for state: String in ["normal", "focus"]:
-		field.add_theme_stylebox_override(state, under)
 	field.text_submitted.connect(func(_t: String) -> void:
 		if field.text.strip_edges() != "":
 			chosen.call(field.text.strip_edges()))
@@ -1038,6 +1023,27 @@ func open_naming(names: Array, chosen: Callable, asks := ["", "What will you cal
 			else:
 				later.call()) if later.is_valid() else later)
 	_sheet.set_meta("naming", true)
+
+
+## A place to type a name, on the tray.
+func name_field(asks: String) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = asks
+	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.custom_minimum_size.y = 50
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_override("font", Paper.font("Alegreya", 700))
+	field.add_theme_font_size_override("font_size", Paper.pt(22))
+	field.add_theme_color_override("font_color", CREAM)
+	field.add_theme_color_override("caret_color", THREAD)
+	field.add_theme_color_override("font_placeholder_color", Color(CREAM, 0.6))
+	var under := StyleBoxFlat.new()
+	under.draw_center = false
+	under.border_width_bottom = 1
+	under.border_color = Color(CREAM, 0.45)
+	for state: String in ["normal", "focus"]:
+		field.add_theme_stylebox_override(state, under)
+	return field
 
 
 ## `options` says how everything stands, and `act` is told what was touched. "light:dusk" and so on choose a time of day.
@@ -1140,7 +1146,7 @@ func open_rows(title: String, note: String, rows: Array, under: Array) -> void:
 
 
 ## Homes, each as a card with its picture (ui/homes_fold.gd). `under` is as for open_rows.
-func open_homes(title: String, note: String, lay: Callable, under: Array) -> void:
+func open_homes(title: String, note: String, lay: Callable, under: Array, outside := close) -> void:
 	var fold := HomesFold.new()
 	fold.still = still
 	fold.out = _sheet.out if _sheet is SettingsFold else 0.0
@@ -1154,7 +1160,7 @@ func open_homes(title: String, note: String, lay: Callable, under: Array) -> voi
 			b.custom_minimum_size.y = 48
 		fold.add_child(_side_by_side(answers, answers.size() if Paper.text < 1.3 else 1))
 	fold.fit(_root.get_viewport_rect().size.y - _safe.x - _safe.y)
-	_open([], close, fold)
+	_open([], outside, fold)
 	_fresh = 0.25  # As in open_rows.
 	_root.move_child(_catch, -1)
 

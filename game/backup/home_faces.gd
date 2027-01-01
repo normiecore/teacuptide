@@ -24,6 +24,11 @@ func file_of(home: String) -> String:
 	return "%s/%s.jpg" % [_folder(), home.validate_filename()]
 
 
+func remove(home: String) -> void:
+	if FileAccess.file_exists(file_of(home)):
+		DirAccess.remove_absolute(file_of(home))
+
+
 func _folder() -> String:
 	return game.save_file.path.get_basename() + "_faces"
 

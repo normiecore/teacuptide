@@ -13,7 +13,7 @@ page is not about it.
 ## Next build
 
 New
-- You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are.
+- You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
 
 ## 20261230.521
 

@@ -31,6 +31,7 @@ var _task := -1  ## The writing that is being done beside the game.
 var _news := []  ## Whether that went well, until somebody asks.
 var _turn := ""  ## What this game has written in _turn_file(). An older build may have gone to another home without changing it.
 var _homes := {}  ## Kept file to its home, for those whose names don't say.
+var deleted := {}  ## Homes the player has deleted: how far each had been played then. None of them opens in place of another.
 var _passed_over := false  ## The file at `path` was there and could not be read, so the home being played is not the one in it.
 var _here := {}  ## What is known of the file at `path`: whose it is, when it was last played and which build saved it. Empty if nothing is.
 
@@ -68,7 +69,7 @@ func read() -> Dictionary:
 				_here = _about(state)
 				_passed_over = false
 			if file.ends_with(".last") and there and not _is_of(state, wanted):
-				other = state
+				other = {} if _is_deleted(state) else state
 				break
 			return state
 		if file == path:
@@ -80,7 +81,7 @@ func read() -> Dictionary:
 		return {}
 	for file in kept():
 		var state := decode(FileAccess.get_file_as_string(file))
-		if not state.is_empty():
+		if not state.is_empty() and not _is_deleted(state):
 			if _is_of(state, wanted):
 				went = Went.BACK
 				return state
@@ -92,6 +93,11 @@ func read() -> Dictionary:
 		return other
 	went = Went.NEWER if newer else Went.UNREAD
 	return {}
+
+
+func _is_deleted(state: Dictionary) -> bool:
+	var home := str(state.get("save_id", "")).validate_filename()
+	return deleted.has(home) and float(state.get("last_seen_utc", 0.0)) - float(state.get("test_skip_seconds", 0.0)) < float(deleted[home]) + 1.0
 
 
 static func _is_of(state: Dictionary, home: String) -> bool:
@@ -229,6 +235,16 @@ func kept() -> Array[String]:
 		return [int(at <= now), at, file]
 	out.sort_custom(func(a: String, b: String) -> bool: return when.call(a) > when.call(b))
 	return out
+
+
+## A home that was deleted is gone for good, with every day of it that was kept. `home` is as it stands in names of files.
+func forget_home(home: String) -> void:
+	for file in kept():
+		if home != "" and _home_in(file) == home:
+			DirAccess.remove_absolute(file)
+	for file: String in [path + ".last", path + ".new"]:
+		if home != "" and FileAccess.file_exists(file) and str(decode(FileAccess.get_file_as_string(file)).get("save_id", "")).validate_filename() == home:
+			DirAccess.remove_absolute(file)
 
 
 func erase() -> void:

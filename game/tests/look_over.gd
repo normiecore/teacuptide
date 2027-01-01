@@ -177,6 +177,16 @@ var PAGES := {
 			main.backup._put_by(other)
 		main.backup.open_page(false),
 	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),
+	"homes_delete": func() -> void: main.backup.deleting.ask(main.backup.by_home()[-1][0]),
+	"homes_delete_this": func() -> void: main.backup.deleting.ask({}),
+	"homes_deleted": func() -> void:
+		var days: Array = main.backup.by_home()[-1]
+		if main.backup.bin.all().is_empty():
+			main.backup.bin.put_in(days, [])
+		main.backup.deleting.open_recent(),
+	"homes_deleted_one": func() -> void:
+		var one: Dictionary = main.backup.bin.all()[0]
+		main.backup.deleting._open_one(one, main.backup.bin.copy_of(one)),
 	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
 	"backups": func() -> void: main.backup.open_backups(false),
 	"name_crab": func() -> void: main.ask_name(func() -> void: pass),

@@ -264,6 +264,7 @@ func _build() -> void:
 
 func _start(begin_again := false) -> void:
 	var now := clock.now()
+	save_file.deleted = backup.bin.untils()
 	var saved := {} if begin_again else save_file.read()
 	if not saved.is_empty() and not Mend.home(saved, content, now).is_empty():
 		save_file.keep_as_it_was()
@@ -277,6 +278,7 @@ func _start(begin_again := false) -> void:
 		sim.start_new(now)
 		if begin_again:
 			PlayerId.same_player(before, sim.state)
+			Along.hand_on(before, sim.state, content)
 		if not chosen.is_empty():  # Whoever turned the sound off or the words up still wants that.
 			sim.state.options = chosen
 	elif "water" not in saved.steps_seen:
@@ -288,6 +290,7 @@ func _start(begin_again := false) -> void:
 		_build_home()
 		_start_close(changed)
 		moods.opened(away)
+	backup.bin.opened()
 	if not sim.seen("water"):
 		_build_home()
 	hud.labels_on = option("labels", false)
@@ -811,6 +814,7 @@ func is_behind() -> bool:
 ## the same light, with the same page open. Of a walk the giant crab took meanwhile only the end is told.
 func _carry_on(now: float) -> void:
 	backup.opened(sim.state)  # Another phone may have played on.
+	backup.bin.opened()
 	var crab_now: Dictionary = sim.state.crab
 	var was := [crab_now.place, sim.is_walking(), crab_now.next_place]
 	var stood := crab_pose()
@@ -831,6 +835,7 @@ func _carry_on(now: float) -> void:
 func _come_back(now: float) -> void:
 	var state := sim.state
 	backup.opened(state)
+	backup.bin.opened()
 	if not sim.seen("water"):  # If only the name is missing, Nipper asks for it at home.
 		sim.sleep_on(state, now)
 		return

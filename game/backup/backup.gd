@@ -21,6 +21,8 @@ var game: Node
 var apple: Node  ## Null where there is no iCloud.
 var copies := HomeCopies.new()
 var faces: HomeFaces
+var bin: HomeBin  ## Recently deleted.
+var deleting: DeletePages
 var on := false
 var told_full := false
 var last_kept := 0  ## When the last copy was handed to iCloud.
@@ -47,6 +49,9 @@ var _filing := false  ## The share sheet that is open is for a home, not a postc
 func _init(main: Node) -> void:
 	game = main
 	faces = HomeFaces.new(main)
+	bin = HomeBin.new(main)
+	add_child(bin)
+	deleting = DeletePages.new(main)
 
 
 func _ready() -> void:
@@ -107,7 +112,7 @@ func opened(state: Dictionary) -> void:
 	_asked = GameClock.time() < float(_notes.get("quiet_until", 0.0))
 	_open_for = 0.0
 	_write_notes()
-	_look()
+	_look(not bin.untils().is_empty())  # A copy of a home that was deleted may still have to go, also with copies off.
 
 
 func saved(changed: bool) -> void:
@@ -154,6 +159,7 @@ func _on_apple(event: Dictionary) -> void:
 		"all_kept":
 			_looked = true
 			copies.found(event.all)
+			_forget_deleted()
 			_found_pictures(event.all)
 			if copies.is_behind(last_kept):
 				copies.fell_behind()
@@ -184,6 +190,16 @@ func _on_apple(event: Dictionary) -> void:
 				told_full = true
 			else:
 				_look()
+
+
+## Copies of homes that were deleted go from iCloud too, as soon as they are seen there. What was played on since, on another
+## phone, stays.
+func _forget_deleted() -> void:
+	var untils := bin.untils()
+	for key: String in copies.all.keys() if not untils.is_empty() else []:
+		if HomeBin.hides(untils, copies.all[key]):
+			apple.ask("forget", {"key": key})
+			copies.all.erase(key)
 
 
 ## A copy worth asking about is remembered, so that closing the game without answering doesn't lose the question.
@@ -349,23 +365,24 @@ func keep_last() -> void:
 	_keep()
 
 
-## Opens a copy in place of the home that is here, which is put by first. If anything goes wrong, nothing changes.
-func take(copy: Dictionary) -> void:
+## Opens a copy in place of the home that is here, which is put by first. If anything goes wrong, nothing changes, and it says so.
+func take(copy: Dictionary) -> bool:
 	var state := HomeCopies.open(copy)
 	game.hud.close()
 	if state.is_empty():
 		copies.is_broken(copy)
 		_write_notes()
 		game.hud.say(game.words.backup.broken)
-		return
+		return false
 	game.save()
 	if not put_by():
 		game.hud.say(game.words.backup.no_room)
-		return
+		return false
 	if game.sim.seen("water"):
 		_keep()
 	_keep_wishes(state)
 	PlayerId.lend(game.sim.state, state)
+	_bring_friends(state)
 	var reported := Friends.reported(game.sim)
 	var was := copies.to_notes().duplicate(true)
 	var before := _before
@@ -381,11 +398,30 @@ func take(copy: Dictionary) -> void:
 			_notes.erase("home")
 		_write_notes()
 		game.hud.say(game.words.backup.no_room)
-		return
+		return false
 	game.swap_home(float(state.get("test_skip_seconds", 0.0)))
 	Friends.hide_too(game.sim, reported)
 	_asked = true
 	game.hud.say(game.words.backup.opened % _name_of(copy), 6.0)
+	return true
+
+
+## Friends are the player's, so they come along to the home about to be opened, as they are now. One that has other friends
+## than this home, from before they came along, keeps its own: as they are in whichever home with them was left last.
+func _bring_friends(state: Dictionary) -> void:
+	var here: Dictionary = game.sim.state
+	if state.get("save_id") == here.get("save_id") or not PlayerId.is_one(here, state):
+		return
+	var now := GameClock.time()
+	Mend.home(state, game.content, now + float(state.get("test_skip_seconds", 0.0)))
+	var later := {}
+	if not Along.is_shared(here, state):
+		for copy: Dictionary in spares():
+			var other := HomeCopies.open(copy)
+			if not other.is_empty() and PlayerId.is_one(other, state) and Along.is_shared(other, state) and Along.played(other) > Along.played(state if later.is_empty() else later):
+				Mend.home(other, game.content, now + float(other.get("test_skip_seconds", 0.0)))
+				later = other
+	Along.hand_on(here, state, game.content, later)
 
 
 ## What was chosen in Settings on this phone still holds in the home about to be opened.
@@ -401,7 +437,7 @@ func _keep_wishes(state: Dictionary) -> void:
 func _put_by(copy: Dictionary) -> bool:
 	var folder := _spare_folder()
 	DirAccess.make_dir_recursive_absolute(folder)
-	var path := "%s/%d_%s.json" % [folder, copy.at, copy.writer]
+	var path := spare_file(copy)
 	var text := JSON.stringify(copy)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -413,6 +449,10 @@ func _put_by(copy: Dictionary) -> bool:
 		return false
 	_thin_spares(folder)
 	return true
+
+
+func spare_file(copy: Dictionary) -> String:
+	return "%s/%d_%s.json" % [_spare_folder(), copy.at, copy.writer]
 
 
 ## Going back and forth between two homes must not push out a third that was put by long ago, nor one that somebody left for
@@ -438,6 +478,7 @@ func spares() -> Array:
 	for file in DirAccess.get_files_at(_spare_folder()) if DirAccess.dir_exists_absolute(_spare_folder()) else PackedStringArray():
 		var copy := HomeCopies.read(FileAccess.get_file_as_string(_spare_folder() + "/" + file))
 		if not copy.is_empty():
+			copy.file = _spare_folder() + "/" + file
 			out.append(copy)
 	return out
 
@@ -476,7 +517,7 @@ func open_page(look := true) -> void:
 			var copy: Dictionary = others[i][0]
 			fold.add_home(_title(copy), words.last_played % dates[i], faces.of(str(copy.get("home", ""))), _confirm.bind(copy, open_page.bind(false)))
 		fold.add_empty(words.create, words.others_stay if not others.is_empty() else words.this_stays, ask_new),
-		[[[words.backups, open_backups], [words.back, game.open_settings]]])
+		([[[words.recent, deleting.open_recent]]] if not bin.all().is_empty() else []) + [[[words.backups, open_backups], [words.back, game.open_settings]]])
 	_shown(open_page.bind(false), look)
 	if look and await faces.take() and is_instance_valid(_page) and _page == game.hud._sheet and _page is HomesFold:
 		(_page as HomesFold).show_here(faces.of(str(game.sim.state.get("save_id", ""))))
@@ -580,7 +621,8 @@ func homes() -> Array:
 	for copy: Dictionary in _older():
 		if (copy.home != game.sim.state.get("save_id") or now - copy.at > 60) and not out.values().any(func(c: Dictionary) -> bool: return c.home == copy.home and c.at == copy.at):
 			out[out.size()] = copy
-	var list := out.values()
+	var untils := bin.untils()
+	var list := out.values().filter(func(c: Dictionary) -> bool: return not HomeBin.hides(untils, c))
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at > b.at)
 	return list
 
@@ -620,7 +662,10 @@ func open_days(home: String, from: int) -> void:
 		before = open_days.bind(home, maxi(0, from - PAGE))
 	elif home != "" and not days.is_empty():
 		before = _confirm.bind(days[0], open_page.bind(false))
-	under.append([[words.back, before]])
+	if home == "" and from == 0 and game.sim.seen("water"):
+		under.append([[words.delete_home, deleting.ask.bind({})], [words.back, before]])
+	else:
+		under.append([[words.back, before]])
 	var title := _title(_this() if home == "" or days.is_empty() else days[0])
 	game.hud.open_rows(title, words.no_days if days.is_empty() else words.days, rows, under)
 
@@ -639,7 +684,7 @@ func _confirm(copy: Dictionary, back: Callable) -> void:
 	var under := [[words.back, back]]
 	if by_home().any(func(days: Array) -> bool: return days.size() > 1 and days[0] == copy):
 		under.push_front([words.earlier, open_days.bind(_id_of(copy), 0)])
-	game.hud.open_rows(words.go_sure % name, says + " " + words.stays_so % _title(_this()), [], [[[words.go % name, take.bind(copy)]], under])
+	game.hud.open_rows(words.go_sure % name, says + " " + words.stays_so % _title(_this()), [], [[[words.go % name, take.bind(copy)]], [[words.delete_home, deleting.ask.bind(copy)]], under])
 
 
 func _ask_delete() -> void:
