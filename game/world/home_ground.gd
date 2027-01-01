@@ -5,6 +5,7 @@ extends RefCounted
 const RISES := 0.5  ## Metres that new ground comes up.
 const LOW := 2.6  ## Metres further down that a ledge begins, inside the shell.
 const SOIL := 0.7  ## Metres of soil that show under the grass on the larger shell.
+const ENOUGH := 70  ## Squares that are worth drawing by themselves.
 const BUD := 0.45  ## How much of one shows while it only buds.
 
 var home: Home
@@ -16,6 +17,8 @@ var _comes := {}  ## Ground that is only just coming out from under one.
 var _pieces := {}  ## On the larger shell: terrace to the piece of it that is under that.
 var _ways := {}  ## And to the steps up to it.
 var _slopes := {}  ## Terrace to what its ground was last drawn for, where it slopes (core/slope.gd).
+var _laid := {}  ## What has been joined, by the first garden in it.
+static var _together := {}  ## Which shell to {garden: all that are drawn as one with it}.
 var _nth := 0  ## Which shell this was last drawn for.
 static var _lawns := {}  ## Terrace, or that on the larger shell, to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
@@ -179,15 +182,41 @@ static func _draw_tufts(id: String, covered: Dictionary, top: float) -> Mesh:
 	return m.mesh()
 
 
-## The lawn, its fringe and its tufts are drawn as one.
+## The lawn, its fringe and its tufts are drawn as one, and small gardens together with those after them.
 func _lay(id: String) -> void:
 	if home._tufts.has(id) and not _comes.has(id):
-		var parts: Array[MeshInstance3D] = [home._grounds[id], _fringes[id][0], home._tufts[id][0]]
-		if _pieces.has(id):
-			parts.append(_pieces[id])
-		if _ways.has(id):
-			parts.append(_ways[id])
-		home._batch.lay(id, parts)
+		var parts: Array[MeshInstance3D] = []
+		var all := _with(id)
+		for each: String in all:
+			if not home._tufts.has(each) or _comes.has(each):
+				continue
+			parts.append_array([home._grounds[each], _fringes[each][0], home._tufts[each][0]])
+			if _pieces.has(each):
+				parts.append(_pieces[each])
+			if _ways.has(each):
+				parts.append(_ways[each])
+		home._batch.lay(all[0], parts)
+		_laid[all[0]] = true
+
+
+## The gardens that are drawn as one with this. On a shell with many small ones each would cost as much to draw as a large one.
+func _with(id: String) -> Array:
+	var n := Shell.nth(home.sim.state)
+	if not Shell.is_patched(n):
+		return [id]
+	if not _together.has(n):
+		var out := {}
+		var some := []
+		var squares := 0
+		for each: String in Shell.NEWER[n].high:  # Always the same, however far it has grown.
+			if squares >= ENOUGH:
+				some = []
+				squares = 0
+			some.append(each)
+			squares += Content.tiles_in(each).size()
+			out[each] = some
+		_together[n] = out
+	return _together[n][id]
 
 
 # --- Ground that slopes (core/slope.gd) ------------------------------------------------------------------------------------
@@ -396,20 +425,34 @@ func _draw_part(id: String) -> ArrayMesh:
 	for r: Rect2i in _parts_of(id):
 		var from := Vector2(r.position)
 		var base := m.points.size()
-		var n := r.size * FINE
+		var fine := 1 if Shell.is_newer(home.sim.state) else FINE  # Nothing is ever dug in where all of it is level.
+		var n := r.size * fine
 		m.surf(n.x, n.y, func(u: float, v: float) -> Vector3: return _place(id, from + Vector2(u, v) * Vector2(r.size)),
 			func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(_green(p), 0.015), false, false)
 		for k in (n.x + 1) * (n.y + 1):  # Lit as one with what lies beside it.
 			var x := k % (n.x + 1)
 			var y := k / (n.x + 1)
 			if x == 0 or y == 0 or x == n.x or y == n.y:
-				m.normals[base + k] = _up_at(id, from + Vector2(x, y) / FINE)
+				m.normals[base + k] = _up_at(id, from + Vector2(x, y) / fine)
 	for run: Array in _open_sides(id):
-		_draw_side(m, id, run)
+		_draw_side(m, id, _fewer(run) if Shell.is_newer(home.sim.state) else run)
 	m.glow = 0.0
 	m.stuff = ""
 	m.ground = NAN
 	return m.mesh()
+
+
+## A run without the places that lie in line with those before and after, where nobody would see them missing.
+static func _fewer(run: Array) -> Array:
+	var out := [run[0]]
+	for i in range(1, run.size() - 1):
+		var last: Dictionary = out[-1]
+		var next: Dictionary = run[i + 1]
+		var near := Geometry2D.get_closest_point_to_segment(run[i].to, last.to, next.to)
+		if run[i].to.distance_to(near) > 0.035 or last.to.distance_to(next.to) > 0.8 or last.n.dot(next.n) < 0.97 or absf(last.out - next.out) > 0.1:
+			out.append(run[i])
+	out.append(run[-1])
+	return out
 
 
 func _up_at(id: String, p: Vector2) -> Vector3:
@@ -445,7 +488,7 @@ func _draw_side(m: MeshKit, id: String, run: Array) -> void:
 			m.uvs[k] = m.uvs[top] + run[i].n * down / float(Stuffs.at(int(m.stuffs[base])).tile)
 	m.stuff = "soil"
 	m.ground = NAN
-	m.surf(run.size() - 1, 3, func(u: float, v: float) -> Vector3:
+	m.surf(run.size() - 1, 2 if Shell.is_newer(home.sim.state) else 3, func(u: float, v: float) -> Vector3:
 		var s: Dictionary = run[roundi(u * (run.size() - 1))]
 		var over: float = Slope.at(home.sim, id, s.to)
 		var out := _place(id, s.to + s.n * (0.04 * s.out - 1.1 * v * v), 0.05 + hangs.call(s.to) * 0.8)
@@ -768,6 +811,9 @@ func _on_another() -> void:
 			node.queue_free()
 	for kept: Dictionary in [home._grounds, _fringes, home._tufts, _pieces, home._crusts, _buds, home._sprouts, _ledge, _comes]:
 		kept.clear()
+	for id: String in _laid:  # Or what was joined would still be seen.
+		home._batch.lay(id, [] as Array[MeshInstance3D])
+	_laid.clear()
 	for id: String in home.sim.content.terraces:
 		if id in home.sim.state.home.terraces:
 			_show_terrace(id)
