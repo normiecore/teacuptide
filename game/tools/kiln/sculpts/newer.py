@@ -54,10 +54,11 @@ def _look(far, p, broad=(.10, .26, .44, .58), narrow=(.64, .74, .78, .88), wobbl
     return mix(c, SEAM, .35 * np.maximum(step(.05, .0, t), step(.95, 1.0, t)))
 
 
-def _body(n, which, low, high, shape, color, gap=0, ridge=None):
+def _body(n, which, low, high, shape, color, gap=0, ridge=None, lean=.20):
     """The shell in one of its sizes, the smallest first ("sizes" in data/shells.json). shape(P) gives a solid, which is cut off
     level with the lawns beside it, and what stands higher round them from `gap` metres away, or None. ridge(x, z) says how many metres
-    bare shell stands up between two gardens, over the higher of them, and is well under 0 elsewhere. Then comes the crab's hole."""
+    bare shell stands up between two gardens, over the higher of them, and is well under 0 elsewhere. `lean` is how much narrower the shell put under each garden gets
+    with each metre down. Then comes the crab's hole."""
     from shell import _lip, _throat
     all_ = json.load(open(here + "/../../data/shells.json")); it = all_[str(n)]; size = all_["sizes"][which]; s = size["wide"]
     then = it["grows"][which] if which < len(it.get("grows", [])) else size.get("ground") if "grows" not in it else None
@@ -76,7 +77,7 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None):
     soft = gaussian_filter(ground, 1.0 / SIZE); q_ = gaussian_filter(q, .5 / SIZE)
     under_ = gaussian_filter(minimum_filter(ground, int(2.0 / SIZE)), .3 / SIZE) - .55
     if "parts" in it:  # However small it still is, there is shell under each of its gardens.
-        solid = melt(solid, (q_[:, None] - .75 + .20 * (soft[:, None] - y)) * .9, .7)
+        solid = melt(solid, (q_[:, None] - .75 + lean * (soft[:, None] - y)) * .9, .7)
     rim = soft + .10 - .16 * np.maximum(q_ - .9, 0) ** 1.7  # Level with the lawn beside it, then over and down.
     d = -melt(-solid, -(y - rim[:, None]) * .8, 1.5 * s)
     if above is not None:
