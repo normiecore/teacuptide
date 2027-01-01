@@ -320,10 +320,43 @@
       },
       {
         "text": "Doris could get you through the hill",
-        "did": "Doris stopped before the ninth burrow",
+        "did": "You helped Doris join up her burrows",
         "after": [
           {
             "heard": "doris:wants"
+          }
+        ],
+        "done": [
+          {
+            "any": [
+              {
+                "did": "doris:dug",
+                "n": 3
+              },
+              {
+                "heard": "doris:digs"
+              }
+            ]
+          }
+        ],
+        "idea": "earth",
+        "at": "burrows",
+        "with": "doris"
+      },
+      {
+        "text": "Doris has stopped, with one burrow to go",
+        "did": "Doris stopped before the ninth burrow",
+        "after": [
+          {
+            "any": [
+              {
+                "did": "doris:dug",
+                "n": 3
+              },
+              {
+                "heard": "doris:digs"
+              }
+            ]
           }
         ],
         "done": [
@@ -342,7 +375,8 @@
           {
             "heard": "doris:digs"
           }
-        ]
+        ],
+        "hint": "Six bricks would hold it up. A kiln makes them out of clay."
       },
       {
         "text": "Doris has run out of things to be busy with",
@@ -369,12 +403,13 @@
         "job": "basket"
       },
       {
-        "job": "hole_1",
-        "done": [
-          {
-            "job": "hole_3"
-          }
-        ]
+        "job": "hole_1"
+      },
+      {
+        "job": "hole_2"
+      },
+      {
+        "job": "hole_3"
       },
       {
         "job": "knock",

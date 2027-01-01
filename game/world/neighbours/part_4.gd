@@ -5,7 +5,7 @@ extends RefCounted
 const SHOULDER := "grass_shoulder"
 const STOPS := [Vector2i(5, 10), Vector2i(3, 7), Vector2i(4, 3)]  ## At the river mouth, one after another on his way home.
 const BY_DOOR := Vector2i(16, 3)
-const DORIS_AT := [Vector2i(6, 5), Vector2i(11, 7), Vector2i(16, 6), Vector2i(17, 3)]  ## Beside each hole, and then at the door.
+const DORIS_AT := [Vector2i(6, 5), Vector2i(13, 10), Vector2i(16, 6), Vector2i(17, 3)]  ## Beside each hole, and then at the door.
 const AFTER := Vector2i(15, 4)  ## Once it has been opened to her.
 const BY_CRAB := Vector2i(8, 12)
 const SANDS := Vector2i(12, 12)  ## At Long Sand, with the rope.

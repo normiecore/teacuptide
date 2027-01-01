@@ -413,7 +413,7 @@ func case_sid_says_it_once() -> void:
 
 
 ## What a touch is meant for can be seen from where "Go there" leads: on the screen, clear of its edges, and with no earth between.
-const TO_TOUCH := ["wall"]
+const TO_TOUCH := ["borrow_plate", "wall", "hole_1", "hole_2", "hole_3", "restless"]
 const ALL_DONE := ["lid", "what_lid", "good_evening", "follow", "borrow_plate", "plate_olive", "plate_marram", "plate_own", "scone", "scone_plate", "wall_ask", "wall", "plates_fit", "basket", "hole_1", "hole_2", "hole_3", "knock", "tidy"]
 
 
@@ -426,7 +426,7 @@ func case_go_there_shows_it() -> void:
 		sim.state.bag.materials.bricks = 6
 		await _ashore()
 		check(StoryJobs.is_open(sim, job), id + " can be done")
-		for i in 2:  # To the place, and then to the thing itself.
+		for i in 2 if job.place != sim.here() else 1:  # To the place, and then to the thing itself.
 			var way: Dictionary = main.hopes.way_to(Story.task(sim))
 			if way.go.is_valid():
 				way.go.call()
