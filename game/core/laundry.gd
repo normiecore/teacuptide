@@ -68,22 +68,16 @@ static func to_wash(sim: Sim) -> Array:
 	return out.slice(0, MOST)
 
 
-## Takes these off, and puts something clean on instead if there is any. What an animal had on is kept in mind as its own.
-static func undress(sim: Sim, uids: Array, now: float) -> void:
+## Takes these off. What to put on instead is never chosen for anybody. What an animal had on is kept in mind as its own.
+static func undress(sim: Sim, uids: Array) -> void:
 	for uid: int in uids:
 		var item := Wardrobe.by_uid(sim, uid)
 		if item.is_empty() or item.at == "basket":
 			continue
-		var bare: bool = item.at == "worn" and Wardrobe.about(item.id).slot == "body"
 		var from: Variant = item.who if item.at == "friend" else null
 		Wardrobe.take_off(sim, uid)
 		if from != null:
 			item.whose = from
-		if bare:
-			for other: Dictionary in Wardrobe.in_basket(sim):
-				if Wardrobe.about(other.id).slot == "body" and int(other.uid) not in uids and not is_marked(other) and not is_wet(other):
-					Wardrobe.wear(sim, int(other.uid), now)
-					break
 
 
 ## Clean, and dripping. `scent` is the flower that was in the water, or "".

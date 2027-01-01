@@ -246,11 +246,13 @@ func _lay(done: bool) -> void:
 			if Tasks.is_new(sim, t) and t.id not in _fresh:
 				_fresh.append(t.id)
 	Tasks.shown(sim, all)
+	var resting := all.filter(func(t: Dictionary) -> bool: return Tasks.rests(t) and (t.place == Tasks.HOME) == (side == Tasks.HOME))
+	all = all.filter(func(t: Dictionary) -> bool: return not Tasks.rests(t))
 	if side == Tasks.HOME:
 		_lay_home(all)
 	else:
 		_lay_story(all)
-	var finished := (Tasks.finished(sim, play.game.words) if play.game.hopes.is_ready() else []).filter(func(t: Dictionary) -> bool: return (t.place == Tasks.HOME) == (side == Tasks.HOME))
+	var finished := resting + (Tasks.finished(sim, play.game.words) if play.game.hopes.is_ready() else []).filter(func(t: Dictionary) -> bool: return (t.place == Tasks.HOME) == (side == Tasks.HOME))
 	if not finished.is_empty() and _fold(_said().finished.format({"n": finished.size()}), "done"):
 		for task: Dictionary in finished:
 			_add(task)
@@ -322,7 +324,7 @@ func unroll(id: String) -> void:
 		if task.id == id:
 			side = Tasks.HOME if task.place == Tasks.HOME else STORY
 			_unrolled = Quests.HOME if Quests.is_for_home(task) else id
-			if task.done:
+			if task.done or Tasks.rests(task):
 				_folds.done = true
 			elif task.place not in [Tasks.HOME, _here()]:
 				_folds.places = true
@@ -451,7 +453,10 @@ func _task(task: Dictionary) -> Control:
 	var title: String = game.nipper._fill(game.words.guide[puzzle].goal, _idea_of(task, puzzle)) if puzzle != "" else task.title
 	var small := ""
 	var next := Tasks.next_step(task)
-	if task.done:
+	var rests := Tasks.rests(task)
+	if rests:
+		small = "" if open else next.text if next.get("idea", "") == Tasks.RESTS else _said().for_today
+	elif task.done:
 		small = _said().on.format({"date": _date(task.when)}) if task.when > 0.0 else ""
 	elif puzzle != "":
 		var story := Tasks.story_of(game.sim, puzzle)
@@ -481,15 +486,15 @@ func _task(task: Dictionary) -> Control:
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	both.add_theme_constant_override("separation", -2)
-	var called := _words(title, 21 if open else 20, Color(CREAM, 0.72) if task.done else CREAM, false)
-	if task.done:
+	var called := _words(title, 21 if open else 20, Color(CREAM, 0.72) if task.done or rests else CREAM, false)
+	if task.done or rests:
 		_cross_out(called)
 	both.add_child(called)
 	if from != "" and not from in title:
 		both.add_child(_words(game.words.quest.from.format({"who": from}), 16, Cloth.SOFT, false))
 	if small != "":
 		both.add_child(_words(small, 16, Cloth.SOFT, false))
-	if not open and not task.done and puzzle == "" and int(next.get("need", 0)) > 1 and int(next.have) > 0:
+	if not open and not task.done and not rests and puzzle == "" and int(next.get("need", 0)) > 1 and int(next.have) > 0:
 		both.add_child(_bar(int(next.have), int(next.need)))
 	for l: Control in both.get_children():
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -556,7 +561,7 @@ func _steps(task: Dictionary) -> Control:
 				column.add_child(_step(task, step))
 	if task.done:
 		return out
-	if puzzle == "" and not task.steps.is_empty() and Tasks.next_step(task).is_empty():
+	if puzzle == "" and Tasks.rests(task) and Tasks.next_step(task).get("idea", "") != Tasks.RESTS:
 		column.add_child(_words(_said().for_today, 17, Cloth.SOFT, false))
 	var way := _way(task)
 	if way.says != "":

@@ -1057,8 +1057,7 @@ func _dress_dunes(_m: MeshKit) -> void:
 	for t: Array in Dunes.SOLID:
 		_keep_off([[t[0], t[1]]])
 		kinds[Vector2i(t[0], t[1]) + _origin] = t[2]
-	for id: String in Dunes.PLOTS:
-		_blocked[spot(id)] = true
+	for id: String in Dunes.PLOTS:  # Hollows in the sand. People go between what grows there, as in the field round them (growing).
 		kinds[spot(id)] = "plot"
 
 
