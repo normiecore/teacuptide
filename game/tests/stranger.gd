@@ -442,7 +442,7 @@ func _listen(what: String, at: Vector2) -> void:
 
 
 const COMPANY := ["giant crab", "player", "Nipper", "small crab", "quokka that lives here", "water dragon", "passing wombat"]
-const IN_HAND := [["gift", "pigface"], ["gift", "lilly_pilly"], ["dish", ""], ["keepsake", "k_key"], ["garment", ""], ["dye", "pigface"], ["seed", "taro"], ["stored", "clay_pot"], ["stored", "lantern"]]
+const IN_HAND := [["gift", "pigface"], ["gift", "lilly_pilly"], ["dish", ""], ["keepsake", "k_key"], ["dye", "pigface"], ["seed", "taro"], ["stored", "clay_pot"], ["stored", "lantern"], ["garment", ""]]  ## Clothes last: over a tub they start the wash.
 
 
 func case_everything() -> void:

@@ -350,7 +350,7 @@ func lost() -> void:
 		near("ann")._told_of_server = false
 		await until(func() -> bool: return button("ann", "Turn them on") != null, "%s: she is asked once more" % from, 20.0)
 		var page := read_page("ann")
-		check("switched off by a fault" in page and ("our server keeps a code" in page) == (from == "iCloud"), "%s: and told why: %s" % [from, page])
+		check("A fault in the game" in page and ("our server keeps a code" in page) == (from == "iCloud"), "%s: and told why: %s" % [from, page])
 		await picture("ann", "bells_again_" + from)
 		await fits("ann", "asking about notifications that were lost")
 		await press("ann", "Leave them off" if from == "no" else "Turn them on")
