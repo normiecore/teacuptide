@@ -1,0 +1,193 @@
+class_name Raising
+extends RefCounted
+## The shell that somebody raises out at the bay (core/bay.gd). The first thing planted on one makes it theirs, and planting on
+## another changes their mind. What stands on the first stays there. How large they are goes by the story and never by what was
+## planted, and is the same for whichever is chosen, so nothing is lost by choosing another. Being away costs nothing there.
+##
+## Kept in state.bay as {"mine": number of the shell, left out until one is chosen, "size": how far it has grown, from 1, "at":
+## {number as text: {SQUARE: {"id", "t", "from", "cared", "gift_utc"}}}}. A square is "X_Y", counted as in Content.TERRACE_RECTS, so that it is
+## the same one once the shell is lived on. The plants are kept as in core/fields.gd.
+
+const WATERED := 0.25  ## Of what is left of a stage, as at home.
+const MOST := 60  ## Plants on one shell, and on all of them together twice that. All copies of a home share little room.
+
+
+static func ensure(sim: Sim) -> void:
+	if not sim.state.get("bay") is Dictionary:
+		sim.state.bay = {"size": 1, "at": {}}
+
+
+# --- The shell --------------------------------------------------------------------------------------------------------
+
+
+## The number of the one they raise, or 0.
+static func mine(sim: Sim) -> int:
+	var n := int(sim.state.get("bay", {}).get("mine", 0))
+	return n if Shell.NEWER.has(n) else 0
+
+
+static func size(sim: Sim) -> int:
+	return clampi(int(sim.state.get("bay", {}).get("size", 1)), 1, Shell.SIZES.size())
+
+
+## One size up, if the story has come far enough for `due`. Once each time somebody comes, so that they see every one of them,
+## also in a home that is further on than the bay. Returns whether it grew.
+static func grow(sim: Sim, due: int) -> bool:
+	ensure(sim)
+	if mine(sim) == 0 or size(sim) >= mini(due, Shell.SIZES.size()):
+		return false
+	sim.state.bay.size = size(sim) + 1
+	sim.dirty = true
+	return true
+
+
+# --- What stands on it ------------------------------------------------------------------------------------------------
+
+
+static func square(tile: Vector2i) -> String:
+	return "%d_%d" % [tile.x, tile.y]
+
+
+static func tile_of(at: String) -> Vector2i:
+	return Vector2i(int(at.get_slice("_", 0)), int(at.get_slice("_", 1)))
+
+
+static func plants(sim: Sim, n: int) -> Dictionary:
+	return sim.state.get("bay", {}).get("at", {}).get(str(n), {})
+
+
+## What stands on a square, if this build knows it. A newer one may have put in more, and that is left alone.
+static func plant_on(sim: Sim, n: int, tile: Vector2i) -> Dictionary:
+	var p: Dictionary = plants(sim, n).get(square(tile), {})
+	return p if sim.content.plants.has(p.get("id", "")) else {}
+
+
+## Whether a square is one of its gardens now.
+static func has_ground(sim: Sim, n: int, tile: Vector2i) -> bool:
+	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.rect_of(id).has_point(tile))
+
+
+static func is_full(sim: Sim, n: int) -> bool:
+	return plants(sim, n).size() >= MOST or sim.state.bay.at.values().reduce(func(all: int, on: Dictionary) -> int: return all + on.size(), 0) >= MOST * 2
+
+
+static func can_plant(sim: Sim, n: int, tile: Vector2i, id: String) -> bool:
+	ensure(sim)
+	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and has_ground(sim, n, tile) and not plants(sim, n).has(square(tile)) and not is_full(sim, n)
+
+
+## Puts in a seed, or a plant that was dug up and is in the satchel. It makes that shell the one they raise.
+static func plant(sim: Sim, n: int, tile: Vector2i, kind: String, id: String, now: float) -> bool:
+	if not can_plant(sim, n, tile, id):
+		return false
+	var bag: Dictionary = sim.state.bag
+	var here := {"id": id, "t": now, "from": bag.seed_sources.get(id, Bay.PLACE)}
+	if kind == "seed":
+		if int(bag.seeds.get(id, 0)) < 1:
+			return false
+		bag.seeds[id] = int(bag.seeds[id]) - 1
+		if bag.seeds[id] == 0:
+			bag.seeds.erase(id)
+	else:
+		var was := MakeSpace.next_potted(sim, id)
+		if was.is_empty():
+			return false
+		bag.potted.remove_at(bag.potted.find_custom(func(p: Dictionary) -> bool: return is_same(p, was)))
+		var half := _half(sim, id)
+		var at := mini(int(was.stage), 2)
+		var left: float = half if was.get("stage_ready_utc") == null else clampf(float(was.stage_ready_utc), 0.0, half)
+		here = {"id": id, "t": now - half * at - (half - left if at < 2 else 0.0), "from": was.get("from_place", Bay.PLACE)}
+		if was.get("cared_this_stage", false):
+			here.cared = at
+		if was.get("gift_ready_utc") != null:
+			here.gift_utc = now + float(was.gift_ready_utc)
+	sim.state.bay.at.get_or_add(str(n), {})[square(tile)] = here
+	sim.state.bay.mine = n
+	sim.dirty = true
+	return true
+
+
+## Back into the satchel as it is. It stays their shell, also with nothing on it.
+static func dig_up(sim: Sim, n: int, tile: Vector2i, now: float) -> bool:
+	var p := plant_on(sim, n, tile)
+	if p.is_empty():
+		return false
+	var at := stage(sim, p, now)
+	sim.state.bag.potted.append({"id": p.id, "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE), "stage": at, "cared_this_stage": int(p.get("cared", -1)) >= at,
+		"stage_ready_utc": null if at >= 2 else roundf(maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))),
+		"gift_ready_utc": roundf(maxf(0.0, float(p.get("gift_utc", 0.0)) - now)) if at >= 2 else null})
+	plants(sim, n).erase(square(tile))
+	sim.dirty = true
+	return true
+
+
+## Seconds in each of its two stages, as at home.
+static func _half(sim: Sim, id: String) -> float:
+	return float(sim.content.plants[id].grow_hours) * 1800.0
+
+
+## 0 seedling, 1 young, 2 grown.
+static func stage(sim: Sim, p: Dictionary, now: float) -> int:
+	return clampi(floori((now - float(p.t)) / _half(sim, p.id)), 0, 2)
+
+
+## Works once in each stage.
+static func water(sim: Sim, n: int, tile: Vector2i, now: float) -> bool:
+	var p := plant_on(sim, n, tile)
+	if p.is_empty():
+		return false
+	var at := stage(sim, p, now)
+	if at >= 2 or int(p.get("cared", -1)) >= at:
+		return false
+	p.t = float(p.t) - WATERED * maxf(0.0, _half(sim, p.id) * (at + 1) - (now - float(p.t)))
+	p.cared = at
+	sim.dirty = true
+	return true
+
+
+# --- Keeping ----------------------------------------------------------------------------------------------------------
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for on: Dictionary in sim.state.get("bay", {}).get("at", {}).values():
+		for p: Dictionary in on.values():
+			p.t += by
+			if p.has("gift_utc"):
+				p.gift_utc += by
+
+
+## Fills in what is missing and takes out what can't be read. Shells and plants from a newer build stay.
+static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	var it: Dictionary = state.bay
+	if not it.get("at") is Dictionary:
+		said.append("bay.at")
+		it.at = {}
+	if not Mend.is_number(it.get("size")) or it.size < 1:
+		said.append("bay.size")
+		it.size = 1
+	for n: String in it.at.keys():
+		if not it.at[n] is Dictionary:
+			said.append("bay." + n)
+			it.at.erase(n)
+			continue
+		for at: String in it.at[n].keys():
+			var p: Variant = it.at[n][at]
+			if not (p is Dictionary and p.get("id") is String and Mend.is_number(p.get("t"))):
+				said.append("bay.%s.%s" % [n, at])
+				it.at[n].erase(at)
+				continue
+			for key: String in ["gift_utc", "cared"]:
+				if p.has(key) and not Mend.is_number(p[key]):
+					said.append("bay.%s.%s.%s" % [n, at, key])
+					p.erase(key)
+			if p.has("from") and not p.from is String:
+				said.append("bay.%s.%s.from" % [n, at])
+				p.erase("from")
+	if it.has("mine") and not (Mend.is_number(it.mine) and it.mine >= 1):  # Whichever has most on it was theirs.
+		said.append("bay.mine")
+		it.erase("mine")
+		var most := 0
+		for n: String in it.at:
+			if it.at[n].size() > most and int(n) > 0:
+				most = it.at[n].size()
+				it.mine = int(n)
