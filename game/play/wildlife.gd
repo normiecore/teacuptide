@@ -421,6 +421,14 @@ func _ground() -> Dictionary:
 	return out
 
 
+## Somebody else is hoped for at home, so who is about there is settled once more.
+func ask_again() -> void:
+	for key: String in _drawn.keys():
+		if key.begins_with("home "):
+			_drawn.erase(key)
+	_shown.erase(at_home)
+
+
 ## Whether something grows or stands in the garden: its name, or one of its tags.
 func _grows(what: String) -> bool:
 	if what.begins_with("on:"):

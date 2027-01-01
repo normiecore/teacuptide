@@ -279,7 +279,7 @@ func case_further() -> void:
 	main.postcards.open()
 	await wait(0.5)
 	var up: Array = main.view.limits().duplicate()
-	check(up[1] > was[1] * 1.2 and up[2] < was[2] and up[0] == was[0], "the camera goes further back and lower: %s, %s" % [was, up])
+	check(up[1] > was[1] * 1.2 and up[2] < was[2] and up[0] < was[0], "the camera goes further back, nearer and lower: %s, %s" % [was, up])
 	var tower := MeshInstance3D.new()  # As tall as a home may one day be.
 	tower.mesh = BoxMesh.new()
 	(tower.mesh as BoxMesh).size = Vector3(2, 18, 2)

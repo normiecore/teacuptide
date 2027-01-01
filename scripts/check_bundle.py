@@ -4,12 +4,15 @@
 """
 import os
 import plistlib
+import re
+import subprocess
 import sys
 from pathlib import Path
 
 app, build = Path(sys.argv[1]), sys.argv[2]
 info = plistlib.loads((app / "Info.plist").read_bytes())
 icons = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+linked = subprocess.run(["otool", "-L", str(app / "Shellbound")], check=True, capture_output=True, text=True).stdout
 checks = {
     "bundle ID is com.normiecore.shellbound": info.get("CFBundleIdentifier") == "com.normiecore.shellbound",
     f"build number is {build}": info.get("CFBundleVersion") == build,
@@ -36,6 +39,8 @@ checks = {
     "program": (app / "Shellbound").exists(),
     # Without this the game runs but has no iCloud, Game Center or share page, and nothing else says so.
     "link to Apple is inside the program": b"AppleLinkSide" in (app / "Shellbound").read_bytes(),
+    # The iPhone's own age answer, which friends need. An iPhone before iOS 26 doesn't have it, and has to open the game all the same.
+    "asks for an age group only where iOS has one": "DeclaredAgeRange.framework/DeclaredAgeRange (compatibility version" in linked and re.search(r"DeclaredAgeRange\.framework/DeclaredAgeRange \([^)]*\bweak\)", linked) is not None,
     "game data loads the link to Apple": all(name in (app / "Shellbound.pck").read_bytes()
                                              for name in (b"extension_list.cfg", b"apple_link.gdextension")),
 }
