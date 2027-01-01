@@ -40,6 +40,7 @@ func case_it_leans() -> void:
 		s.home.items.append({"id": "beehive", "uid": 9002, "tile": [4, 1], "turn": 0, "placed_utc": 0.0}))
 	main.light_override = "day"
 	await wait(1.5)
+	Favours.finish(sim, "f_oven", main.clock.now())
 	_was_done(["buns_take", "buns_nell", "buns_dot", "buns_ines", "buns_dace", "buns_step", "buns_honey", "buns_told"])
 	await until(func() -> bool: return buns().node_of("baker") != null, "she comes up the ladder", 150.0)
 	await wait(6.0)
@@ -78,7 +79,7 @@ func case_honey() -> void:
 	await _ashore()
 	main.story_play.talk("baker", main.story_play.node_of("baker"))
 	await _through()
-	check("bees" in main.hud.toast_text(), "it is said where honey comes from: " + main.hud.toast_text())
+	check("hive" in main.hud.toast_text(), "it is said where honey comes from: " + main.hud.toast_text())
 	sim.state.kitchen.dishes.honey = 1
 	await _with("buns_jar")
 	check(Kitchen.bowls(sim, "honey") == 0, "the jar is hers")

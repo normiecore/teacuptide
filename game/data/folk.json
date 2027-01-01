@@ -367,7 +367,7 @@
    "left": "Ines got off at the last beach. She said goodbye, and then wrote it down."},
   {"id": "r_p", "who": "p", "comes": true, "every": 12, "after": [{"told": "m_light"}, {"tag": "lamp"}, {"letters": 8}, {"days": 42}],
    "here": "Gladys wants to be off. She's leaning.",
-   "off": [{"after": [{"told": "r_p"}], "say": ["Same time next time? Whenever that is.", "I'll look for the light."]}, {"say": ["I'd better go. Gladys gets ideas.", "You still don't have to write back. You could wave, though."]}],
+   "off": [{"after": [{"told": "r_p"}], "say": ["Same time next time? Whenever that is.", "I'll look for the light."]}, {"after": [{"seen": "story:p_rowed"}], "say": ["I'd better go. Gladys gets ideas."]}, {"say": ["I'd better go. Gladys gets ideas.", "You still don't have to write back. You could wave, though."]}],
    "left": "P. went home. There's a lit window going along the horizon, and somebody waving a lamp in it."},
   {"id": "r_olive", "who": "olive", "every": 14, "stays": "m_olive_hands", "after": [{"heard": "m_olive_bag"}, {"heard": "monty:after"}, {"heard": "walter:after"}],
    "ask": [{"after": [{"told": "r_olive"}], "say": ["I've some of this ticket left.", "Monty's got the list. Button's packed my bag for me. It's mostly figs."]}, {"say": ["My ticket still says 'once round'. I've looked on the back. There's nothing about it running out.", "I'd want to be back for his supper. Well. I'd want to be nearly back for it."]}],

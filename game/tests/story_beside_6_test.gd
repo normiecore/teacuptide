@@ -169,7 +169,7 @@ func case_another_crab() -> void:
 		if main.hud.has_bubble():
 			main.hud._outside.call()
 		await wait(0.4)
-	check(boat.next_step().get("say", "") == "Take P. home", "and wants to go: %s" % [boat.next_step()])
+	check(boat.next_step().get("say", "") == "Row home with P.", "and wants to go: %s" % [boat.next_step()])
 	boat.leave()
 	await until(func() -> bool: return Folk.is_aboard(sim, "p"), "P. is aboard", 10.0)
 	check(sim.seen("story:p_rowed"), "and that is kept")
