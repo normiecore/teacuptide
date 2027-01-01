@@ -147,6 +147,7 @@ func _furnish(now: float) -> void:
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 	Arranging.ensure(self)
+	Story.ensure(self)  # Last, because it goes by all the rest.
 
 
 ## A home started before anything was left behind gets whatever it lacks, in the satchel. Returns how many things.
@@ -213,6 +214,7 @@ func resume(saved: Dictionary, now: float) -> void:
 	Workshop.step(self, now)
 	Kin.step(self, now)
 	Ledge.step(self, now, away_for >= VISIT_GAP)  # Before the rest: there is always something else to learn, and then it would never have its turn.
+	Story.step(self, now)
 	Patterns.step(self, now)
 	state.last_seen_utc = now
 	dirty = true
@@ -233,6 +235,7 @@ func tick(now: float, was_away := false) -> void:
 	crabs.tick(now)
 	Kin.step(self, now)
 	Ledge.step(self, now, was_away)  # As in resume.
+	Story.step(self, now)
 	Patterns.step(self, now)
 	Fruits.step(self)
 	SeaFinds.step(self, now)
@@ -281,6 +284,7 @@ func _shift_pending(by: float) -> void:
 	Rack.shift(self, by)
 	Swamp.shift(self, by)
 	Unfold.shift(self, by)
+	Story.shift(self, by)
 	Sleep.shift(self, by)
 	Ledge.shift(self, by)
 	SeaFinds.shift(self, by)

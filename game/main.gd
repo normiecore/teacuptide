@@ -899,7 +899,7 @@ func _come_back(now: float) -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
-	if scene_view.has_crab():
+	if scene_view.puts_crab():
 		return scene_view.crab_pose()
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
@@ -922,7 +922,7 @@ func _move_crab(dt: float) -> void:
 			travel.arrived()
 	var rest := crab_pose()
 	_light_yaw = lerp_angle(_light_yaw, rest[1], 1.0 - exp(-dt * 3.0))
-	var pose: Array = rest if scene_view.has_crab() else ashore.pose(rest)
+	var pose: Array = rest if scene_view.puts_crab() else ashore.pose(rest)
 	var now := clock.now()
 	if mode not in [Mode.WAKING, Mode.NAMING]:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
@@ -979,7 +979,9 @@ func _look_over(at: Vector3) -> float:
 
 ## The parts of the island that hills hide from here aren't drawn.
 func _leave_out_hidden() -> void:
-	if pastimes.is_on() and pastimes.now.sees_far():
+	if scene_view.seen_ashore() != "":
+		island.seen_from(scene_view.seen_ashore())
+	elif pastimes.is_on() and pastimes.now.sees_far():
 		island.seen_from("")
 	elif mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
 		island.seen_from(shore.place)

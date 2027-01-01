@@ -439,6 +439,7 @@ func _melts(dt: float, base_yaw: float) -> bool:
 	_anew = false
 	_flies = false
 	if _fade_in <= 0.0:
+		_keeps = false
 		held = move_toward(held, 0.0, dt / _melt)
 		return false
 	if not _keeps:

@@ -375,10 +375,16 @@ func rain() -> void:
 func pose(at_rest: Array) -> Array:
 	if near <= 0.0:
 		return at_rest
-	var here := Island.landing(game.sim.state.crab.place)
-	var step_at := land().at(land().spot("entry"))
-	var close := here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z)
-	return [(at_rest[0] as Vector3).lerp(close, smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], here.basis.get_euler().y + PI, smoothstep(0.0, 0.6, near))]
+	var close := pose_at(game.sim.state.crab.place)
+	return [(at_rest[0] as Vector3).lerp(close[0], smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], close[1], smoothstep(0.0, 0.6, near))]
+
+
+## Close in off a landing, facing the land.
+func pose_at(landing: String) -> Array:
+	var here := Island.landing(landing)
+	var beach: Shore = shores[landing]
+	var step_at := beach.at(beach.spot("entry"))
+	return [here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z), here.basis.get_euler().y + PI]
 
 
 ## Where the tip of the claw is held.
