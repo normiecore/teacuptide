@@ -669,7 +669,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 
 ## Laid grass and boards are the ground of their garden, and edging lies along it. A touch there walks, as it does at home.
 func is_underfoot(thing: Dictionary) -> bool:
-	return game.content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id)
+	return game.content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Rims.stands(thing.id)
 
 
 func _is_way_down(at: Vector2, origin: Vector3, ray: Vector3) -> bool:
@@ -683,6 +683,8 @@ func _use(thing: Dictionary) -> void:
 	game.hands.touched(thing.id)
 	var host: String = game.together.host_name()
 	match thing.id:
+		_ when thing.id in RopePosts.IDS or thing.id == Ladders.ID:
+			game.furniture.sets.ropes.touch(thing, game.hands.finger)
 		_ when Rooms.LEVELS.has(thing.id):
 			indoors.go_to(thing)
 		_ when ObjectModels.is_seat(thing.id):

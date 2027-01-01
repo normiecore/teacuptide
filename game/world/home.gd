@@ -42,6 +42,8 @@ var _joins := Joins.new()  ## Which way fences, walls and paths run on into each
 var company := HomeCompany.new(self)  ## The animals who live here.
 var ground := HomeGround.new(self)  ## The terraces and their edges.
 var lines := WheelLines.new(self)  ## What the water wheel sends about.
+var ropes := RopeWays.new(self)  ## Ziplines and baskets, and whoever is on them.
+var _ladders := {}  ## By line, as Ladders.all.
 
 
 func _init() -> void:
@@ -57,6 +59,8 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_contact)
 	add_child(lines)
 	lines.build(look)
+	add_child(ropes)
+	ropes.build(look)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
@@ -251,6 +255,11 @@ func is_under_ground(eye: Vector3, place: Vector3) -> bool:
 ## Whether a step from this tile goes through no wall.
 func can_cross(from: Vector2i, d: Vector2i) -> bool:
 	return (d.x == 0 or d.y == 0 or not _posts.has(from * 2 + d)) and House.can_cross(sim, from, d)
+
+
+## Whether a ladder stands between two squares that touch.
+func has_ladder(a: Vector2i, b: Vector2i) -> bool:
+	return not _ladders.is_empty() and (b - a).length_squared() == 1 and _ladders.has(Ladders.between(a, b))
 
 
 ## The tile this place in the home's own space is on, on whichever floor.
@@ -455,6 +464,9 @@ func refresh(drying := false) -> void:
 			_shown.erase(uid)
 			_rests.erase(uid)
 	lines.read(sim, _batch.held)
+	ropes.calm = calm
+	ropes.read(sim, _batch.held)
+	_ladders = Ladders.all(sim)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -526,7 +538,7 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	if plant:
 		middle.y += soils.get(tile, Vector3.ZERO).x
 		middle += GardenBed.off(sim, thing)
-	var out := Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
+	var out := Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -(RopePosts.side(sim, thing) if thing.id in RopePosts.IDS else int(_joins.shape_of(thing)[1])) * PI * 0.5), middle)
 	return along_ground(out, tile) if leans(thing) else out
 
 
@@ -849,6 +861,7 @@ static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
 	_batch.step(dt, things)
 	lines.step(dt, crab_is_moving)
+	ropes.step(dt)
 	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]

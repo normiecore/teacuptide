@@ -84,6 +84,7 @@ static func _across(sim: Sim, now: float, n := 2, size := 0) -> void:
 			sim.state.bag.materials[m] = int(sim.state.bag.materials.get(m, 0)) + int(sim.state.ledge.given[m])
 	sim.state.ledge = Ledge.fresh(int(sim.state.crab.walks))
 	var was: Array = home.terraces.duplicate()
+	ShellWays.leave(sim)
 	if Shell.is_patched(n):
 		SharingOut.carry_out(sim, SharingOut.plan(sim, n, size), now)
 	var first: Variant = sim.state.shell.get("old") if Shell.has_moved(sim.state) else null  # The one that lies at Long Sand is the first, however often it moves.
@@ -91,6 +92,7 @@ static func _across(sim: Sim, now: float, n := 2, size := 0) -> void:
 	if size > 0 and size < Shell.SIZES.size():
 		sim.state.shell.size = size
 	_open(sim, now)
+	ShellWays.put_up(sim, [], now)
 	if Shell.NEWER.has(n):
 		Raising.bring_plants(sim, n, now)
 
@@ -99,10 +101,12 @@ static func _across(sim: Sim, now: float, n := 2, size := 0) -> void:
 static func grow_to(sim: Sim, size: int, now: float) -> void:
 	if not Shell.is_newer(sim.state) or size <= Shell.size(sim.state):
 		return
+	var before: Array = Rooms.garden(sim).terraces.duplicate()
 	sim.state.shell.size = size
 	if size >= Shell.SIZES.size():
 		sim.state.shell.erase("size")
 	_open(sim, now)
+	ShellWays.put_up(sim, before, now)
 	sim.dirty = true
 
 

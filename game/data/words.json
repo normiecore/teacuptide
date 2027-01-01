@@ -1137,7 +1137,7 @@
   "out": "go outside",
   "way_out": "Go outside"
  },
- "touches": {
+ "touches": {"ledge_ladder": "climb it", "zip_post": "ride down", "basket_post": "ride across",
   "hoop_chair": "sit down", "painted_drawers": "change clothes", "frilled_lamp": "light it or put it out", "oval_mirror": "change clothes", "button_couch": "sit down", "shell_wardrobe": "change clothes", "letter_desk": "read what's in it",
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
   "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",
@@ -1725,9 +1725,9 @@
       "5": "A low garden in the middle, with a high rim round it.",
       "6": "One broad walk that winds in to the middle."
     },
-    "fits_all": "All {gardens} of our gardens would fit whole.",
-    "fits_some": "{whole} of our {gardens} gardens would fit whole. What's in the rest would go on other ground.",
-    "fits_away": "Some things would wait in the satchel.",
+    "fits_all": "All {gardens} of our gardens would fit as they are.",
+    "fits_some": "{whole} of our {gardens} gardens would fit as they are. The rest would be spread round them.",
+    "fits_away": "What doesn't fit would wait in the satchel.",
     "climb": "Climb up",
     "down": "Climb down",
     "tow": "Take it to Long Sand",
@@ -1745,8 +1745,8 @@
     "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",
     "again": "All of our home fits on it, with room to spare.",
     "raised": "The shell we raised, with everything we planted on it. {crab} keeps looking at it.",
-    "raised_again": "What we planted stays on it.",
-    "sure_raised": "Everything at home comes along, and the old shell stays on this beach.",
+    "raised_again": "What we planted here stays too.",
+    "sure_raised": "Everything at home comes along. The old shell stays on this beach, and we don't move back.",
     "queue": "They've lined up by size, and the first one has measured the big shell twice.",
     "queue_after": "Each of them has the shell of the one in front.",
     "look": "See our home on it",

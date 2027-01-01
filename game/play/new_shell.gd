@@ -237,7 +237,7 @@ func ask() -> void:
 func _about_it(words: Dictionary) -> String:
 	if not game.sim.seen(Moving.LOOKED):
 		return words.raised if Raising.is_towed(game.sim) else words.first
-	return words.again if not Raising.is_towed(game.sim) else (words.raised_again + " " + game.bank_shells.how_it_fits(Raising.mine(game.sim))).strip_edges()
+	return words.again if not Raising.is_towed(game.sim) else (game.bank_shells.how_it_fits(Raising.mine(game.sim)) + " " + words.raised_again).strip_edges()
 
 
 func _sure() -> void:
