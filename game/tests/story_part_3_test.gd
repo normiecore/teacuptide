@@ -25,6 +25,24 @@ func picture(what: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
+## The same from close by, with somebody in the middle.
+func _close_by(what: String, node: Node3D, far := 2.6, from := Vector3.ZERO) -> void:
+	if pictures == "" or not is_instance_valid(node):
+		return
+	var was: Camera3D = main.look.stage.get_camera_3d()
+	var near := Camera3D.new()
+	main.look.stage.add_child(near)
+	near.fov = 34.0
+	var at := node.global_position + Vector3(0, 0.35, 0)
+	near.look_at_from_position(at + (from if from != Vector3.ZERO else was.global_position - at).normalized() * far, at)
+	near.current = true
+	main.hud.visible = false
+	await picture(what)
+	main.hud.visible = true
+	was.current = true
+	near.queue_free()
+
+
 ## A home that has just begun this part, at this place, where these have been heard and done already.
 func _at(place: String, heard := [], done := [], more := Callable()) -> void:
 	RenderingServer.render_loop_enabled = pictures == ""
@@ -145,6 +163,7 @@ func case_a_bow_and_two_feet() -> void:
 	await wait(0.6)
 	check(main.story_play.node_of("walter").get_meta("worn", {}).has("tie"), "and he has it on")
 	await picture("p3_bow")
+	await _close_by("p3_close_bow", main.story_play.node_of("walter"), 2.6, Vector3(-1, 0.5, 0.35))
 	check(Named.ready(sim, "pearl", main.clock.now()).get("id") == "knows", "Pearl has seen it")
 	var now: float = main.clock.now()
 	Named._kept(sim, "pearl").told["knows"] = now
@@ -155,6 +174,7 @@ func case_a_bow_and_two_feet() -> void:
 	await _through()
 	await wait(1.0)
 	await picture("p3_feet")
+	await _close_by("p3_close_feet", main.person, 3.5, Vector3(-1, 0.35, 0.15))
 
 
 func case_the_swimming_lesson() -> void:
@@ -172,9 +192,11 @@ func case_the_swimming_lesson() -> void:
 	await _through()
 	check(main.story_play.waits("button"), "Button has his lesson")
 	await picture("p3_button")
+	await _close_by("p3_close_button", main.story_play.node_of("button"), 4.5)
 	await _talk("button", "Hold him up")
 	await wait(1.0)
 	await picture("p3_chin")
+	await _close_by("p3_close_chin", main.story_play.node_of("button"), 4.0)
 	await _through("Hold him up")
 	await _through("Hold him up")
 	await _finished("button_swim")
@@ -209,6 +231,7 @@ func case_two_benches() -> void:
 	await _stand(Vector2i(11, 13))
 	check("Walter can't walk as far as the caves" in _steps(), "in the list: %s" % [_steps()])
 	await picture("p3_marks")
+	await _close_by("p3_close_marks", main.person, 6.0)
 	await _reach(0)
 	check(StoryJobs.count(sim, "benches") == 0 and "long" in main.hud.toast_text(), "a long bench is needed: " + main.hud.toast_text())
 	for i in 2:
@@ -220,6 +243,7 @@ func case_two_benches() -> void:
 	check(main.story_play.node_of("button") != null, "Button tries it")
 	check(not main.shore.can_walk(Vector2i(12, 12)), "nobody walks through it")
 	await picture("p3_bench_one")
+	await _close_by("p3_close_bench_one", main.story_play.node_of("button"), 4.0)
 	await wait(12.0)
 	main.hud.hush()
 	await _reach(1)
@@ -252,6 +276,7 @@ func case_out_of_the_bath() -> void:
 	await wait(0.6)
 	check(StoryJobs.of(sim, "walter_blanket").colours == ["pigface", "moonflower"] and main.story_play.node_of("walter").get_meta("worn", {}).has("wrap"), "he has it on, in the colours it was woven")
 	await picture("p3_blanket")
+	await _close_by("p3_close_blanket", main.story_play.node_of("walter"), 2.6, Vector3(-1, 0.5, 0.35))
 	await _talk("walter", "Hold out a hand")
 	await _finished("walter_out")
 	await _through()
@@ -268,6 +293,7 @@ func case_the_walk() -> void:
 	await until(func() -> bool: return StoryJobs.count(sim, "walter_walk") == 1, "he gets to the first bench", 60.0)
 	await wait(1.5)
 	await picture("p3_sits")
+	await _close_by("p3_close_sits", main.story_play.node_of("walter"), 3.5)
 	var node: Node3D = main.story_play.node_of("walter")
 	check(node.position.distance_to(WalterOut.seat(sim, 0, 1.0)) < 0.3, "he sits on it: %s" % node.position)
 	await wait(6.0)
@@ -281,6 +307,7 @@ func case_the_walk() -> void:
 	check(Named.did(sim, "walter", "walked") == 1, "he has walked all the way")
 	await wait(1.0)
 	await picture("p3_second")
+	await _close_by("p3_close_second", main.story_play.node_of("walter"), 4.0)
 	await until(func() -> bool: return "s_marks" in sim.state.secrets, "the slab moves over", 30.0)
 	await _through()
 	check("Pearl doesn't know that Walter has come" in _steps(), "what is next: %s" % [_steps()])
@@ -328,6 +355,7 @@ func case_the_bell() -> void:
 	await _talk("pearl")
 	check(StoryJobs.is_done(sim, "pearl_bench"), "Pearl sits down outside")
 	await picture("p3_pearl_bench")
+	await _close_by("p3_close_pearl_bench", main.story_play.node_of("pearl"), 3.5)
 
 
 func _moves(to: String) -> void:
@@ -354,6 +382,7 @@ func _moves(to: String) -> void:
 	await wait(1.5)
 	check(is_instance_valid(main.story_play.parts[3]._hung), "two tickets hang there")
 	await picture("p3_tickets_" + to)
+	await _close_by("p3_close_tickets_" + to, main.story_play.parts[3]._hung, 2.4)
 
 
 func case_by_the_warm_water() -> void:
@@ -379,6 +408,7 @@ func case_on_the_crab() -> void:
 	await _finished("slope_seat")
 	await _through()
 	await picture("p3_slope")
+	await _close_by("p3_close_slope", main.story_play.node_of("walter"), 4.0)
 	await until(func() -> bool: return Story.has_ended(sim, 3), "the part is over", 10.0)
 
 
