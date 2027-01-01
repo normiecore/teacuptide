@@ -22,7 +22,7 @@ func _ready() -> void:
 
 ## Whether there is a page to open yet: somebody has mentioned something, and it is one's own home.
 func is_ready() -> bool:
-	return not _on_it().is_empty()
+	return _may_be_read() and Tasks.has_any(game.sim, game.words)
 
 
 ## The same, with whether something on it has never been looked at: {ready, new}. For whoever shows both, because working it
@@ -33,7 +33,11 @@ func about() -> Dictionary:
 
 
 func _on_it() -> Array:
-	return Tasks.all(game.sim, game.words) if game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in() else []
+	return Tasks.all(game.sim, game.words) if _may_be_read() else []
+
+
+func _may_be_read() -> bool:
+	return game.sim.seen("made") and not game.together.away.on() and not game.is_coming_in()
 
 
 ## The list, open at what is at hand. With `offers`, or while Nipper asks for a choice, it opens at the two to choose from.

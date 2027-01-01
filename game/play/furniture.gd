@@ -30,6 +30,7 @@ const SETS := {
 	"boxes": preload("res://play/home/boxes.gd"),
 	"lantern": preload("res://play/home/lantern.gd"),
 	"hamper": preload("res://play/home/hamper.gd"),
+	"ropes": preload("res://play/home/ropes.gd"),
 }
 
 ## Things that are used just as those of another set are: that set has every touch on them.

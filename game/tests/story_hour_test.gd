@@ -17,6 +17,11 @@ func case_the_list_is_sound() -> void:
 func case_somebody_waves() -> void:
 	await open_home()
 	check(sim.state.crab.place == "washing_cove" and sim.seen(Story.NEW), "it begins beside the village")
+	await until(func() -> bool: return main.scene_view.is_on(), "how it all began is shown before anybody wakes up", 10.0)
+	check(main.scene_view.now.get("id") == "button", "and that is the small one in the pool")
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "which can be skipped", 10.0)
+	check(main.mode == main.Mode.WAKING, "and then it is time to wake up")
 	sim.state.crab.name = "Pebble"
 	main._woken = true
 	main._watered = true
@@ -27,6 +32,12 @@ func case_somebody_waves() -> void:
 		sim.mark_seen(what)
 	sim.state.crab.walk_started_utc -= 0.05 * CrabWalk.walk_seconds(sim)  # Walks go by the real clock.
 	await until(func() -> bool: return sim.seen("story:waved"), "she calls", 20.0)
+	check(main.scene_view.now.get("id") == "somebody_waves", "in a scene: %s" % main.scene_view.now.get("id"))
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "that can be skipped too", 10.0)
+	await wait(0.3)
+	check(main.arrange._away.get("kind") == "wave", "then there is a button to wave back with: %s" % [main.arrange._away.get("kind")])
+	main.story_play.parts[0]._she_calls(false)  # Where the scene can't be shown, she calls out.
 	await wait(2.2)
 	await picture("hour_wave")
 	check("Teacup" in main.hud.toast_text(), "by the name she has for it: " + main.hud.toast_text())

@@ -149,14 +149,9 @@ func told_first() -> void:
 	check(not SceneView.may_show("whose_hand"), "the words are only words until the new story is in")
 	Story.switch(true)
 	var chapter: Dictionary = Named.chapters("nettle").filter(func(c: Dictionary) -> bool: return c.id == "hand")[0]
+	check(chapter.get("view", {}).get("scene", "") == "whose_hand", "with it, her words lead into the scene: %s" % [chapter.get("view")])
 	main.neighbours._tell("nettle", main.person, chapter)
-	check(Named.is_told(sim, "nettle", "hand"), "it counts as heard already")
-	for i in 60:
-		if main.scene_view.is_on():
-			break
-		if main.hud.has_bubble():
-			main.hud._outside.call()
-		await wait(0.3)
 	check(main.scene_view.is_on(), "she takes you up the hill")
+	check(Named.is_told(sim, "nettle", "hand"), "and it counts as heard already")
 	main.scene_view.skip()
 	Story.switch(false)
