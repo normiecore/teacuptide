@@ -11,6 +11,7 @@ extends Node
 
 const STAY := 5.0  ## Seconds the buttons lie there, with the name and when it is ripe. Longer with larger words.
 const UNDO := 9.0
+const FROM_FAR := 8.0  ## For what is across the picture from where a thumb rests.
 const GONE := -9.0  ## They were sent away, and go at once. Otherwise they fade.
 const FAR := 7.0  ## Metres from the plant at which they go.
 const GROUND := 0.75  ## Bare ground is small, and a touch beside it is for a walk.
@@ -160,7 +161,7 @@ func ask(area: Shore, where: Callable, offers: Array, far := false) -> void:
 	_bed = null
 	_tree = {}
 	_asks = {"where": where, "offers": offers, "far": far}
-	_show(area, "", STAY)
+	_show(area, "", FROM_FAR if far else STAY)
 
 
 ## The next touch was for something else.
