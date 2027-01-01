@@ -478,7 +478,7 @@
   ],
   "olive": [
    {"after": [{"seen": "told:bath"}], "say": "Take a cutting off that tall fern, love, if you've somewhere damp for it. I shan't count it."},
-   {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
+   {"where": ["beach", "cove"], "after": [{"not": [{"heard": "sid:stops"}]}, {"not": [{"job": "reason_olive"}]}, {"heard": "sid:rude"}], "say": "It was a cat got his wing. I didn't see it. I heard it from someone who'd heard it."},
    {"after": [{"heard": "button:fall"}], "say": "I count him now, as well as the towels. Eleven and one."},
    {"after": [{"heard": "monty:crooked"}], "say": "I did the left side. It's the side that leans. I don't mind who knows."},
    {"after": [{"heard": "walter:quiet"}], "say": "The water's lovely. I'd no idea. Don't say I said."},

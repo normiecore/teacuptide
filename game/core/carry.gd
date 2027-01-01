@@ -75,6 +75,12 @@ static func go_ashore(sim: Sim) -> void:
 		pack_wanted(sim)
 	if not wants(sim):
 		sim.state.along = {}
+	for job: Dictionary in StoryJobs.open(sim):  # And whatever the story takes at this landing comes along by itself.
+		if job.place != "home" and sim.content.landing_of(job.place) == sim.state.crab.place:
+			for kind: String in job.get("takes", {}):
+				if counts(kind):
+					var wanted := int(job.takes[kind]) * (StoryJobs.need(job) - StoryJobs.count(sim, job.id))
+					sim.state.pack[kind] = maxi(int(sim.state.pack.get(kind, 0)), mini(wanted, int(sim.state.bag.materials.get(kind, 0))))
 	pack(sim)
 	sim.had = sim.state.bag.materials.duplicate()
 

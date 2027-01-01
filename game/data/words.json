@@ -668,7 +668,7 @@
   "rope": "A rope goes up through the trees and over the hill. There's nothing hanging on it.",
   "rope_away": "The basket is at the other end. Get in at the Green Pool.",
   "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post. There's room to sit."],
-  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
+  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."], "dug_wrong": ["You come up under a shelf of pots. 'Those are Maud's,' says Doris, and you go down again.", "You come up in the middle of a song. Monty stops, and says he'll take it from the top once you've gone.", "Through. There's lamplight on the other side, and a smell of toast."]
  },
  "kayak": {
   "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "bottom": "Straight down", "up_back": "Go back up", "over": "Over to the Middle",
@@ -1709,6 +1709,7 @@
    "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
    "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
   },
+  "story_part_4": {"arms": ["What goes in your own arms?", "And what else?", "One more. You've only got the two arms."]},
   "new_shell": {
     "news": "{crab} keeps looking towards Long Sand. I can't see why from my cup.",
     "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",

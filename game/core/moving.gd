@@ -24,6 +24,8 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 static func is_time(sim: Sim) -> bool:
 	if not data.open or Shell.is_second(sim.state):
 		return false
+	if Story.on:  # It is brought in by hand, in the fourth part.
+		return sim.seen("story:towed") or Story.has_ended(sim, 4)
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)

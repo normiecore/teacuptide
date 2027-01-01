@@ -347,7 +347,7 @@ func go_through(way: String) -> void:
 	game.person.scale = Vector3.ONE * 0.95
 	game.set_mode(game.Mode.SHORE)
 	game.view.rebase(shore.rotation.y)
-	game.view.shot = shot_in(to[0])
+	game.view.shot = shot() if to[0] == shore.place else shot_in(to[0])
 	game.view.recentre()
 	game.island.seen_from(shore.place)
 	if first:

@@ -34,6 +34,7 @@ var _in_arms: Node3D = null
 var _who: Array[Bearer] = []
 var _spots: NeighbourSpots
 var _alone := 0.0
+var _shown := true  ## False while the scene of it runs.
 
 
 ## Somebody who helps. A person walks by `feet`, an animal by the spots they all share.
@@ -61,6 +62,9 @@ func begin() -> void:
 	game.new_shell.moves = true
 	await game._turn_page(_move)
 	game.new_shell.moves = false
+	if on and Story.on:  # What happens behind the page is a scene, and then they carry.
+		_shown = false
+		game.story_play.begin_scene("moving_day", func(_was_shown: bool) -> void: _shown = true)
 
 
 func _move() -> void:
@@ -120,7 +124,9 @@ func _lay_by() -> void:
 	var sim: Sim = game.sim
 	var kinds := {}
 	var ground := _free_near(FROM + Vector2i(-1, 1), MINE)
-	for thing: Dictionary in sim.state.home.items:
+	var chosen: Array = StoryJobs.of(sim, "packing").get("mine", []).map(func(n: Variant) -> int: return int(n))  # What the player said they would carry comes first.
+	var things: Array = sim.state.home.items.filter(func(t: Dictionary) -> bool: return int(t.uid) in chosen) + sim.state.home.items.filter(func(t: Dictionary) -> bool: return int(t.uid) not in chosen)
+	for thing: Dictionary in things:
 		var uid := int(thing.uid)
 		if _lies.size() >= ground.size() or not _left.has(uid) or kinds.has(Sizes.kind(thing.id)) or thing.id == "flat_stone":
 			continue
@@ -210,7 +216,7 @@ func _call_them() -> void:
 
 
 func step(dt: float) -> void:
-	if not on:
+	if not on or not _shown:
 		return
 	_t += dt
 	game._close_for = 0.0  # Nothing at home takes the view away from this.

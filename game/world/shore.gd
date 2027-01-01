@@ -283,7 +283,7 @@ static var SPOTS := Places.with("spots", {
 		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
 		"patch_grass": [1, 11], "patch_flower": [12, 12], "patch_found": [1, 9],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
-		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0],
+		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0], "round_door": [18, 2],
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],

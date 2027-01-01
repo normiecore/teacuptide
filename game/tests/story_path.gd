@@ -55,6 +55,13 @@ static func does_something(sim: Sim, now: float) -> bool:
 					sim.store_item(what.get_slice(":", 1)) if sim.has_method("store_item") else sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "uid": 90000 + sim.state.bag.stored_items.size()})
 				_:
 					sim.state.bag.materials[what] = 40
+		for want: Dictionary in job.get("needs", []):  # So is what it is done with.
+			if want.has("built") and not Deeds.holds(sim, want):
+				sim.state.home.items.append({"uid": 91000, "id": want.built, "x": 90, "y": 90, "built": want.n, "placed_utc": now})
+				return true
+		if job.get("runs", "") == "at_the_shell":  # Its own page does the rest (play/new_shell.gd).
+			sim.mark_seen("shell_looked" if job.id == "look_on" else "shell_moved")
+			return true
 		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
 			return true
 	if "s_teapot" not in sim.state.secrets and Story.part(sim) == 1:
