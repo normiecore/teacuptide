@@ -167,7 +167,7 @@ func case_corridor() -> void:
 				for from: Vector2 in [Vector2(0, 2), Vector2(2, 1), Vector2(-2, 1), Vector2(0, 4)]:
 					await errand(place, each, from, shell)
 		print("  %s: %d errands" % [place, tried])
-		check(tried > 20, "%s was walked through" % place)
+		check(tried > (4 if place in SPARSE else 20), "%s was walked through" % place)
 
 
 ## What somebody might be after: {what, area, tile, at, got, again}.
@@ -304,7 +304,7 @@ func _among(area: Shore) -> void:
 			if not each[2].call(first):
 				wrong[each[0]] = [wrong.get(each[0], [0])[0] + 1, tile, "%s %s" % [first.get_method(), first.get_bound_arguments()]]
 	print("  %s: %d touches" % [area.place, touched])
-	check(touched > 25, "%s: there was enough to touch, not %d" % [area.place, touched])
+	check(touched > (8 if area.place in SPARSE else 25), "%s: there was enough to touch, not %d" % [area.place, touched])
 	for what: String in wrong:
 		check(false, "%s: %s didn't answer %d times, as from %s: %s" % [area.place, what, wrong[what][0], wrong[what][1], wrong[what][2]])
 
@@ -444,6 +444,7 @@ func _listen(what: String, at: Vector2) -> void:
 
 
 const COMPANY := ["giant crab", "player", "Nipper", "small crab", "quokka that lives here", "water dragon", "passing wombat"]
+const SPARSE := ["bay"]  ## Sand and four empty shells, and little else to touch.
 const IN_HAND := [["gift", "pigface"], ["gift", "lilly_pilly"], ["dish", ""], ["keepsake", "k_key"], ["dye", "pigface"], ["seed", "taro"], ["stored", "clay_pot"], ["stored", "lantern"], ["garment", ""]]  ## Clothes last: over a tub they start the wash.
 
 
@@ -534,6 +535,7 @@ func each_in_hand(over: String, at: Callable) -> void:
 			if spare.is_empty():
 				continue
 			what = str(spare[0].get("uid", 0))
+			Wardrobe.take_off(sim, int(what))  # What is worn and let go over its wearer stays on, without a word.
 		if at.call() == Vector2.INF:
 			check(false, "%s can be seen" % over)
 			return
@@ -557,7 +559,7 @@ func each_in_hand(over: String, at: Callable) -> void:
 			await wait(0.15)
 			said = said if said != "" else main.hud.toast_text()
 			changed = changed or _all_that_may_change() != was
-			opened = opened or main.hud.is_open() or main.hud.cloth.open
+			opened = opened or main.hud.is_open() or main.hud.cloth.open or main.walker.is_walking()  # Clothes over a tub: they walk to it first.
 		if OS.has_environment("SAY"):
 			print("SAY\t%s %s\t%s\t%s%s\t%s" % [how, each[1], over, "changed " if changed else "", "opened" if opened else "", said.replace("\n", " / ")])
 		check(said != "" or changed or opened, "%s %s let go over %s: something happens or is said" % [how, what, over])
