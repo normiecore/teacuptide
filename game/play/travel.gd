@@ -114,6 +114,8 @@ func touch_shell(where: Vector3, what := "shell") -> void:
 ## While a present is what is asked for, its face is where people take it. Returns whether that was the thing to do.
 ## Whoever would rather not isn't asked again in that visit, and an eye is for sitting by and stroking as always.
 func offer_present() -> bool:
+	if game.story_play.shows_crab():
+		return true
 	var gifts: Dictionary = game.sim.state.bag.gifts
 	if not game.ideas_on or game.nipper.idea.get("id", "") != "give" or gifts.is_empty() or game.hud.is_open() or game.hands.busy() \
 			or _not_now == int(game.sim.state.visit.number):

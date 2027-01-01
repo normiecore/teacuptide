@@ -1,56 +1,6 @@
 {
- "note": "The spine of the main story (core/story.gd). Parts are in order, the first hour is 0, and their numbers are permanent. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'opens' is what can be made from the day the part begins, whatever its turn. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
- "takes": ["picture"],
- "over": [{"seen": "told:cup"}],
- "cup": [{"seen": ["told:hut", "told:bath", "told:below", "told:shell", "told:boathouse"]}, {"told": "r_bartle"}],
- "parts": [
-  {"question": "Why is a crab this big called the Teacup?", "place": "long_sand", "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}], "steps": [
-   {"text": "Look at the ring of shells on Long Sand", "did": "There was a teapot in the middle of the ring", "done": [{"secret": "s_teapot"}], "idea": "ring", "at": "long_sand"}]},
-  {"question": "Who was the girl with the teapot?", "place": "long_sand", "room": "told:hut", "seen": "hut", "people": ["marram", "nettle"], "ends": [{"seen": "told:hut"}, {"heard": "nettle:hand"}], "steps": [
-   {"text": "See who lives behind the beach", "did": "Marram's family lives in the dunes", "done": [{"heard": "marram:met"}], "idea": "dunes", "at": "dunes"},
-   {"text": "Somebody is missing from Marram's family", "did": "Nettle was holding the little one's hand", "after": [{"heard": "marram:met"}], "done": [{"heard": "nettle:hand"}], "at": "dunes"},
-   {"text": "Boot prints lead away from the ring of shells", "did": "The hill at the end of the prints is a hut", "done": [{"seen": ["hut", "told:hut"], "n": 1}], "at": "long_sand"},
-   {"text": "Look round the buried hut", "did": "A girl kept the crab in a teapot here", "after": [{"seen": "hut"}], "done": [{"seen": "told:hut"}], "idea": "hut_in", "at": "long_sand"}]},
-  {"question": "Who was here first, the crab or the towels?", "place": "green_pool", "who": "folk:olive", "room": "told:bath", "seen": "bath", "people": ["olive", "button"], "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}], "steps": [
-   {"text": "Say hello to everybody by the pool", "did": "You've met Olive and Button", "done": [{"met": "olive"}, {"heard": "button:met"}], "idea": "olive", "at": "green_pool"},
-   {"text": "Button wants to see all of the island", "did": "Button fell, and is up again", "after": [{"heard": "button:met"}], "done": [{"heard": "button:up"}], "at": "green_pool"},
-   {"text": "Something is wrong with the pool", "did": "There's a room under the fall", "done": [{"seen": ["bath", "told:bath"], "n": 1}], "at": "green_pool"},
-   {"text": "Look round the room under the fall", "did": "The crab had the big bath", "after": [{"seen": "bath"}], "done": [{"seen": "told:bath"}], "idea": "bath_in", "at": "green_pool"},
-   {"text": "Ask Olive about the eleventh towel", "did": "Olive told you about the eleventh towel", "after": [{"heard": "button:up"}], "done": [{"heard": "m_olive_eleventh"}], "at": "green_pool"}]},
-  {"question": "Who is singing in the pipe?", "place": "sounding_caves", "room": "told:below", "seen": "below", "people": ["walter", "pearl"], "ends": [{"seen": "told:below"}, {"heard": "walter:voice"}], "steps": [
-   {"text": "Ask Walter what he can hear", "did": "Walter hears somebody singing", "done": [{"heard": "walter:bath"}], "at": "green_pool"},
-   {"text": "Find whoever is singing in the caves", "did": "Pearl is singing in the caves", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
-   {"text": "Carry word between Walter and Pearl", "did": "Walter has heard the voice in the caves", "after": [{"heard": "pearl:met"}], "done": [{"heard": "walter:voice"}], "at": "sounding_caves"},
-   {"text": "The cave is humming to something", "did": "There's a room under the caves", "done": [{"seen": ["below", "told:below"], "n": 1}], "at": "sounding_caves"},
-   {"text": "Look round the room under the caves", "did": "The crab lived in a bell here", "after": [{"seen": "below"}], "done": [{"seen": "told:below"}], "idea": "below_in", "at": "sounding_caves"}]},
-  {"question": "Who looked after Sid?", "place": "grass_shoulder", "room": "told:shell", "seen": "old_house", "people": ["sid", "doris"], "ends": [{"seen": "told:shell"}, {"heard": "doris:hers"}], "steps": [
-   {"text": "Find Sid at the river mouth", "did": "You've met Sid", "done": [{"heard": "sid:met"}], "at": "river_mouth"},
-   {"text": "Sid is cross with everybody", "did": "Sid shouted for two nights, and nobody came", "after": [{"heard": "sid:met"}], "done": [{"heard": "sid:cold"}], "at": "river_mouth"},
-   {"text": "Dig with Doris", "did": "You dug with Doris", "after": [{"heard": "doris:wants"}], "done": [{"heard": "doris:digs"}], "at": "burrows"},
-   {"text": "Somebody else dug the burrow Sid sleeps in", "did": "Doris dug it", "after": [{"heard": "sid:cold"}], "done": [{"heard": "doris:hers"}], "at": "burrows"},
-   {"text": "The weathervanes disagree", "did": "You've been inside the old shell", "done": [{"seen": ["old_house", "told:shell"], "n": 1}], "at": "grass_shoulder"},
-   {"text": "Look round the old shell", "did": "The crab grew out of this one too", "after": [{"seen": "old_house"}], "done": [{"seen": "told:shell"}], "idea": "old_house_in", "at": "grass_shoulder"}]},
-  {"question": "Will Nell say it?", "place": "washing_cove", "who": "folk:nell", "room": "told:boathouse", "seen": "boathouse", "people": ["bartle", "nell"], "ends": [{"seen": "told:cup"}], "steps": [
-   {"text": "The lamps don't match the water", "did": "There's a boathouse behind the old landing", "done": [{"seen": ["boathouse", "told:boathouse"], "n": 1}], "at": "river_mouth"},
-   {"text": "Look round the boathouse", "did": "The crab's first crossing began here", "after": [{"seen": "boathouse"}], "done": [{"seen": "told:boathouse"}], "idea": "boathouse_in", "at": "river_mouth"},
-   {"text": "Help Bartle get across to the cove", "did": "Bartle has come across to the cove", "done": [{"told": "r_bartle"}], "at": "river_mouth"},
-   {"text": "Nell has put a picture out by the washing line", "did": "The red door is open", "after": [{"seen": "told:boathouse"}, {"told": "r_bartle"}], "done": [{"seen": "cupboard_open"}], "idea": "washing", "at": "washing_cove"},
-   {"text": "Look in the cupboard", "did": "Nell's teacup was in the cupboard", "after": [{"seen": "cupboard_open"}], "done": [{"seen": "cup_found"}], "idea": "cupboard", "at": "washing_cove"},
-   {"text": "Take the cup out to Nell", "did": "Nell has her cup, and the crab's claw still fits", "after": [{"seen": "cup_found"}], "done": [{"seen": "told:cup"}], "idea": "jetty", "at": "washing_cove"}]}
- ],
- "waits": {
-  "button:reasons": {"aside": true},
-  "button:fall": {"after": [{"story": 2}, {"chapter": "button:wants"}]},
-  "m_olive_fold": {"after": [{"heard": "button:up"}]},
-  "m_olive_eleventh": {"after": [{"heard": "m_olive_fold"}]},
-  "sid:shrug": {"aside": true},
-  "sid:spoon": {"aside": true},
-  "sid:leaf": {"aside": true},
-  "sid:cold": {"after": [{"story": 4}, {"chapter": "sid:rude"}], "nights": 1},
-  "m_case": {"after": [{"story": 5}, {"talks": "bartle", "n": 3}, {"choice": "c_lamp"}]},
-  "m_wave": {"after": [{"story": 5}, {"talks": "nell", "n": 3}, {"met": "bartle"}]},
-  "m_name": {"after": [{"told": "m_case"}, {"told": "m_wave"}]},
-  "r_bartle": {"after": [{"told": "m_name"}, {"choice": "c_lamp"}]},
-  "m_line": {"after": [{"story": 5}, {"seen": ["told:hut", "told:boathouse", "told:bath", "told:below", "told:shell"]}, {"told": "r_bartle"}, {"not": [{"seen": "cupboard_open"}]}]}
- }
+  "note": "The spine of the main story (core/story.gd). Each part is in data/story/part_N.json, with what its own people's chapters and moments wait for, and what is done by hand in it in data/story/jobs_N.json. Parts are in order, the first hour is 0, and their numbers are permanent. 'asks' is what the question waits for, if it isn't there from the start. 'from_new' is what ends it in a home that began with the story on. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'room_scene' is the scene shown once that has been told. 'opens' is what can be made from the day the part begins, whatever its turn. 'pages' is what The story so far says of each scene once 'when' holds, in two sentences, with a picture of 'shows'. A part without pages gives what its steps found out. 'stands' is how things are with its people: the last that holds. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
+  "takes": ["picture"],
+  "over": [{"seen": "told:cup"}],
+  "cup": [{"seen": ["told:hut", "told:bath", "told:below", "told:shell", "told:boathouse"]}, {"told": "r_bartle"}]
 }

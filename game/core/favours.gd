@@ -12,8 +12,15 @@ const MOST_OPEN := 3
 const BETWEEN := 40.0 * 3600.0  ## From one lost thing to the next, in seconds.
 const MEANWHILE := 6  ## Or this many things heard since the last was found.
 
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/favours.json"))
+static var _data: Dictionary = _read()
 static var _all := {}
+
+
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/favours.json"))
+	Story.weave(read.favours)
+	_all = {}
+	return read
 
 
 static func all() -> Dictionary:

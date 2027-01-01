@@ -30,6 +30,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
 		_first_things(sim, now, out)
+		_by_hand(sim, "home", out)
 		_finds_at_home(sim, out)
 		var rest := []
 		_at_home(sim, now, rest)
@@ -41,6 +42,19 @@ static func ideas(sim: Sim, now: float) -> Array:
 		_something_now(sim, out)
 	Rooms.step_in(sim, room)
 	return out
+
+
+## What the main story has to do here (core/story_jobs.gd). What is somewhere else is in the list, with the way to it.
+static func _by_hand(sim: Sim, place: String, out: Array) -> void:
+	if not Story.on:
+		return
+	var steps: Array = Story.about(Story.part(sim)).steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job)
+	for it: Dictionary in Story.beside():
+		if Deeds.met(sim, it.after):
+			steps.append_array(it.steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job))
+	for job: Dictionary in StoryJobs.open(sim, place):
+		if job.id in steps and StoryJobs.is_ready(sim, job):
+			_add(out, StoryJobs.IDEA + job.id, "spot:job" if place != "home" else "face" if job.get("who", "") == "crab" else "job")
 
 
 ## Somebody who has come to live here and hasn't said who they are. It comes first: they are waving.
@@ -62,13 +76,18 @@ const NOT_NOW := ["wait", "rest", "terrace", "more_shell", "shell_walk", "lift",
 ## It is hung out while they are on their first beach, so that somebody who came to fish can on the first evening. "The next
 ## time you come back" used to mean another day, and everybody took it to mean back from the beach.
 static func cup_is_out(sim: Sim) -> bool:
-	return int(sim.state.visit.number) >= 2 or sim.seen("shore")
+	return int(sim.state.visit.number) >= 2 or sim.seen("shore") or Story.on and sim.seen("story:waved")
 
 
 ## Among the few that are shown there is always one that can be done here and now, and is not only looking after plants.
 ## The cup is always there: whatever it brings up, somebody has got in.
 static func _something_now(sim: Sim, out: Array) -> void:
 	if not cup_is_out(sim):
+		return
+	if Story.on and sim.seen("story:waved") and not sim.seen("story:cup_tried"):  # The rest of the first walk.
+		_add(out, "cup", "cup")
+		if sim.is_walking():  # There, the beach comes first.
+			out.push_front(out.pop_back())
 		return
 	if sim.seen("about_the_sea") and Calm.part(sim, "cup").get("seen", []).is_empty():  # They tried the sea and were told of it.
 		_add(out, "cup", "cup")
@@ -135,9 +154,12 @@ static func _ashore(sim: Sim, now: float, out: Array) -> void:
 		_add_gather(sim, out, gather)
 	if place == "long_sand" and (short <= 0 or sim.seen("made")) and "s_teapot" not in sim.state.secrets:
 		_add(out, "ring", "secret")
+	_by_hand(sim, place, out)
+	if pool != "":
+		_by_hand(sim, pool, out)
 	_stories(sim, place, out)
 	if pool == "dunes":
-		if not sim.been_to(pool) and sim.seen("made"):
+		if not sim.been_to(pool) and sim.seen("made") and (not Story.on or StoryJobs.is_done(sim, "gap_clear")):
 			_add(out, "dunes", "spot:way_in")
 		elif sim.been_to(pool) and _can_plant_there(sim, pool):
 			_add(out, "beds_back", "spot:way_in")
@@ -241,7 +263,7 @@ static func _ferry(sim: Sim, out: Array) -> void:
 
 ## The footprints on Long Sand can be seen once there is a teapot to wonder about, and not on somebody's first day.
 static func prints_out(sim: Sim) -> bool:
-	return "s_teapot" in sim.state.secrets and sim.seen("made") and Deeds.holds(sim, {"visits": 2})  # Counted as in the list, or that would ask for prints nobody can see.
+	return "s_teapot" in sim.state.secrets and sim.seen("made") and (Deeds.holds(sim, {"visits": 2}) or Story.on and StoryJobs.is_done(sim, "slide"))  # Counted as in the list, or that would ask for prints nobody can see.
 
 
 ## The next hollow they lead away from, then the hut they lead to.
