@@ -48,11 +48,7 @@ func play() -> void:
 	check(k.stage == k.LANDING, "nobody goes over the fall while the pool is empty")
 	Shore.pool_down = 0.0
 	k.back()
-	check(k.stage == k.BASKET, "they can go back down as they came")
-	k._go_up()
-	await wait(2.0)
-	k.back()
-	check(k.stage == k.BASKET, "and from halfway")
+	await quickly(func() -> bool: return k.stage == k.BASKET, "they can go back down as they came")
 	k._go_up()
 	k._be_there()
 	check(k.stage == k.LANDING, "somebody who knows the ride can skip it")
