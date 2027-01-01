@@ -30,8 +30,6 @@ static func is_time(sim: Sim) -> bool:
 		return false
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
-	if Growths.on():
-		return Growths.is_ready(sim, Growths.SHELL)
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 
 
