@@ -1,7 +1,7 @@
 class_name Slope
 extends RefCounted
-## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. A trial: no home
-## has any unless a test gives it some, and nothing in the game offers it.
+## Ground at home that isn't level. Every thing keeps its square, and only how high a square lies differs. The shells in
+## data/shells.json have it (ROLL). On the first two it is a trial: no home has any unless a test gives it some.
 ##
 ## What needs level ground gets it: under a house, a pond and everything that stands, the ground is dug in to the middle height
 ## of the squares it covers, and runs out into the slope round it within half a square. So nothing about that is saved, and

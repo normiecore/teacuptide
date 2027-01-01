@@ -1,6 +1,7 @@
 extends "res://tests/together_test.gd"
 ## A friend at a home whose ground slopes: they see the same hill, walk over it, water on it and sit down on it.
 ## Also run with: ONE=1
+## Also run with: NTH=4
 ##   scripts/test.py slope_visit
 
 
@@ -20,6 +21,10 @@ func home_for(who: String) -> Dictionary:
 	s.home.items = []
 	s.home.plants = []
 	s.shell = Shell.fresh()
+	if OS.has_environment("NTH"):  # On one of the shells in data/shells.json.
+		s.shell.nth = OS.get_environment("NTH").to_int()
+		s.home.terraces = Shell.heights(s).keys()
+		return s
 	var steep := OS.has_environment("STEEP")
 	s.shell.slopes = {"all": "one"} if OS.has_environment("ONE") else {"terrace_2": "steep" if steep else "lean", "terrace_3": "steep_hill" if steep else "hill"}
 	return s
