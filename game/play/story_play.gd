@@ -13,6 +13,7 @@ var _drawn := {}  ## What is drawn of them in each part of the land, and at home
 var _lines := []  ## What is still to be said over the world: [who, line].
 var _saying := ""
 var _busy := false
+var spot := -1  ## Which spot of a job is being done, for what a part runs itself.
 
 
 func _init(main: Node) -> void:
@@ -229,17 +230,19 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 	if _busy:
 		return
 	_busy = true
-	await _by_hand(job)
+	spot = i
+	var did: bool = await _by_hand(job)
 	_busy = false
-	if not is_instance_valid(area):
+	if not did or not is_instance_valid(area):
 		return
 	_after(job, StoryJobs.do(game.sim, job.id, i, game.clock.now()), null)
 
 
-func _by_hand(job: Dictionary) -> void:
+## Returns whether it was done. What a part runs itself may say false: the player went off in the middle of it.
+func _by_hand(job: Dictionary) -> bool:
 	if job.has("runs"):
-		await parts[StoryJobs.owner_of(job)].call(job.runs)
-		return
+		var did: Variant = await parts[StoryJobs.owner_of(job)].call(job.runs)
+		return did == null or bool(did)
 	var what: String = job.get("does", "give")
 	if PersonModel.GESTURE_FOR.has(what):
 		game.person.play(what)
@@ -250,6 +253,7 @@ func _by_hand(job: Dictionary) -> void:
 	await get_tree().create_timer(float(job.get("for", 1.1))).timeout
 	if game.person.action == what:
 		game.person.action = ""
+	return true
 
 
 ## It has been done once more. `with` is whoever it was done with.
@@ -276,6 +280,9 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 			if job.id == CORNER:
 				game.kin.goes_to_bed()
 			lines.append_array(job.get("thanks", []))
+			if job.has("tells"):
+				lines.append_array(Folk.moments()[job.tells].say)
+				Favours.tell(game.sim, job.tells, game.clock.now())
 			if with and is_instance_valid(with):
 				_talk(job.who, with, lines, game.save)
 			else:
@@ -419,9 +426,10 @@ func _with(job: Dictionary, node: Node3D) -> void:
 	_busy = true
 	if is_instance_valid(node):
 		game.person.look_at_point(node.global_position + Vector3(0, 0.3, 0), 1.2)
-	await _by_hand(job)
+	var did: bool = await _by_hand(job)
 	_busy = false
-	_finish(job, node)
+	if did:
+		_finish(job, node)
 
 
 func _finish(job: Dictionary, node: Node3D) -> void:

@@ -1,0 +1,31 @@
+{
+ "words": {
+  "pull": "Pull it in",
+  "catches": ["It's looking at me. What do they generally want?", "Put him back where he was. He'd only just got comfortable.", "There. I've caught something. Don't tell anybody, or they'll expect it."],
+  "no_fitch": "Fitch has the other end, and isn't here just now.",
+  "calls": [
+   ["mapmaker: Nineteen. It was seventeen on Monday. Somebody's moved the beach."],
+   ["mapmaker: Thirty. Or the boat's turned over in its sleep."],
+   ["mapmaker: Twenty-six. It was twenty-six yesterday.", "~ Fitch writes it down twice.", "mapmaker: It was twenty-six the day before."]
+  ],
+  "paper": "Last year's paper",
+  "page": ["Page four was under somebody's cup. Two lines can be made out round the ring.", "FERRY TO CLOSE. A man has been sent."],
+  "back": ["~ It has come back.", "~ It has come back again."],
+  "again": "Throw it again",
+  "which": "Which seat?",
+  "move": "Move it",
+  "leave": "Leave it there",
+  "ink": "Go over the pencil lines with the pen.",
+  "pen_down": "Put the pen down"
+ },
+ "jobs": [
+  {"id": "chairs_rod", "place": "long_sand", "who": "holiday", "after": [{"seen": "deck_up"}, {"met": "holiday"}], "passed": [{"heard": "m_chair"}], "times": 3, "ask": ["I brought a rod. It was on my list of things to do. I've been using it to prop the paper."], "again": [], "question": "Fish beside Mr Dace?", "verb": "Sit down beside him", "runs": "fishes"},
+  {"id": "chairs_tape_ask", "place": "long_sand", "who": "mapmaker", "after": [{"met": "mapmaker"}, {"seen": "deck_up"}], "passed": [{"heard": "m_chair"}], "ask": ["Hold that end. No, that's my end. That's the end that knows where it is."]},
+  {"id": "chairs_tape", "place": "long_sand", "after": [{"job": "chairs_tape_ask"}], "passed": [{"heard": "m_chair"}], "spots": [[13.4, 10.0], [21, 10.6], [26.2, 11.6]], "covers": [[[13, 10]], [[21, 11]], [[26, 11]]], "shows": ["tape_peg", "tape_tied"], "until": [{"job": "chairs_tape"}], "high": 0.5, "does": "give", "runs": "holds_tape"},
+  {"id": "chairs_page", "place": "long_sand", "after": [{"told": "m_page_four"}], "passed": [{"heard": "m_chair"}], "spots": [[26.3, 12.5]], "covers": [[[26, 12]]], "shows": ["old_paper", "old_paper"], "until": [{"job": "chairs_page"}], "high": 0.1, "does": "pick", "runs": "reads_page"},
+  {"id": "chairs_post", "place": "long_sand", "who": "holiday", "after": [{"heard": "m_chair"}], "passed": [{"heard": "m_real_holiday"}], "times": 3, "question": "Put the form in a bottle, and throw it out to sea?", "verb": "Throw it", "runs": "throws"},
+  {"id": "chairs_turn", "place": "long_sand", "who": "holiday", "after": [{"job": "chairs_post"}], "passed": [{"heard": "m_real_holiday"}], "ask": ["It's my first day. Of the holiday. I've handed my notice in, to a crab."], "again": [], "question": "Turn Mr Dace's chair round with him?", "verb": "Turn it round", "runs": "turns_chair", "tells": "m_real_holiday"},
+  {"id": "chairs_seat", "place": "long_sand", "who": "holiday", "after": [{"heard": "m_chairs_turned"}], "passed": [{"heard": "m_chairs_two"}], "ask": ["He won't sit. He says he's working. Could you leave a seat about, as if somebody had forgotten it?"], "again": [], "question": "Leave a seat on the deck for Fitch?", "verb": "Leave one here", "takes": {"seat": 1}, "lacks": "You have no seat with you. Make one at home, or put one away in your satchel and bring it.", "runs": "leaves_seat"},
+  {"id": "chairs_ink", "place": "long_sand", "who": "mapmaker", "after": [{"heard": "m_chairs_hill"}], "passed": [{"heard": "m_chairs_ink"}], "ask": [": Fitch holds out the pen. His hand isn't steady."], "again": [], "question": "Go over the two chairs in ink?", "verb": "Take the pen", "runs": "inks", "tells": "m_chairs_ink"}
+ ]
+}

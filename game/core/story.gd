@@ -17,6 +17,7 @@ const LAST := 5
 const BREATH := 60.0  ## Seconds between the end of one part and the next: for what was just said, and for the crab to grow in.
 const BESIDES := 6  ## Side stories, each in a file of its own beside the main path.
 
+static var _first := []
 static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
 static var _data: Dictionary = _read()
 
@@ -237,6 +238,20 @@ static func beside() -> Array:
 	return _data.tasks if on else []
 
 
+## The moments of people (data/folk.json) that a step of a side story waits for or ends with.
+static func first_said() -> Array:
+	if not on:
+		return []
+	if _first.is_empty():
+		for it: Dictionary in _data.tasks:
+			for step_: Dictionary in it.steps:
+				for want: Dictionary in step_.get("after", []) + (step_.done if step_.done is Array else [step_.done]):
+					var id: String = want.get("heard", want.get("told", ""))
+					if Folk.moments().has(id) and id not in _first:
+						_first.append(id)
+	return _first
+
+
 static func _step_beside(sim: Sim, now: float) -> void:
 	for it: Dictionary in beside():
 		if not Deeds.met(sim, it.after):
@@ -356,3 +371,4 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 				said.append("story.%s.%s" % [key, which])
 				state.story[key][which] = 0.0
 	StoryJobs.mend(state.story, said)
+	Chairs.mend(state.story, said)

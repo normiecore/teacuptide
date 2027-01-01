@@ -9,12 +9,15 @@ const TILES := [Vector2i(15, 12), Vector2i(16, 12), Vector2i(17, 12), Vector2i(1
 const BESIDE := Vector2i(14, 12)  ## Where whoever minds it stands, or offers to.
 const DECK := Vector3(19.5, 0.0, 5.0)
 const SECOND := Vector3(1.05, 0, 0.10)  ## From the one chair to the other.
+const SECOND_TURN := 0.0  ## Which way it faces.
 const FLOATS_IN := 1.5  ## Seconds.
 
 var rack: MeshInstance3D
 var wood: MeshInstance3D
 var rag: MeshInstance3D
 var deck: MeshInstance3D
+var seat: MeshInstance3D  ## What somebody left there for the other one (core/chairs.gd).
+var tape: MeshInstance3D  ## Over its arm.
 var chairs: Array[MeshInstance3D] = []
 var _shore: Shore
 var _shown := {}  ## What each of them shows: a mesh is only changed when this does.
@@ -49,6 +52,15 @@ static func sit(p: PersonModel, at: Vector3) -> void:
 	p.position = at + Basis(Vector3.UP, p.rotation.y) * Vector3(0, -0.02, 0.06)
 
 
+## And the other, on whatever seat was left there.
+static func sit_beside(p: PersonModel, middle: Vector3, sim: Sim) -> void:
+	var it := Chairs.seat(sim)
+	p.action = "sit"
+	p.rotation.y = SECOND_TURN
+	var rests: Vector3 = ObjectModels.seat(it.id)[0] if not it.is_empty() else Vector3(0, -0.02, 0.06)
+	p.position = middle + SECOND + Basis(Vector3.UP, SECOND_TURN) * rests
+
+
 func rack_at() -> Vector3:
 	return Vector3(RACK.x, _shore.floor_at(RACK.x, RACK.z), RACK.z)
 
@@ -62,6 +74,7 @@ func show_all(sim: Sim) -> void:
 	_show_rack(sim)
 	_show_deck(sim)
 	_show_chairs(sim)
+	_show_seat(sim)
 
 
 func _put(was: MeshInstance3D, what: String, key: String, mesh: Callable, at: Transform3D) -> MeshInstance3D:
@@ -104,7 +117,7 @@ func _show_deck(sim: Sim) -> void:
 func _show_chairs(sim: Sim) -> void:
 	var he: Variant = _shore.people.get("holiday")
 	var here: bool = is_instance_valid(he) and he.action == "sit" and Deck.is_up(sim) and not _shore.led.has("holiday")
-	var n := 0 if not here else 2 if Favours.is_told(sim, "m_chairs_two") else 1
+	var n := 0 if not here else 2 if Favours.is_told(sim, "m_chairs_two") and Chairs.seat(sim).is_empty() else 1
 	var key := "%d %.2f" % [n, he.rotation.y] if n > 0 else ""
 	if _shown.get("chairs", "") == key:
 		return
@@ -119,6 +132,18 @@ func _show_chairs(sim: Sim) -> void:
 		Look.lighten_shadow(c)
 		chairs.append(c)
 	if n > 1:
+		_shore.block(Deck.TILE + Vector2i(1, 0))
+
+
+## The seat that was left there, wherever it has got to.
+func _show_seat(sim: Sim) -> void:
+	var it := Chairs.seat(sim) if Story.on else {}
+	var at := Chairs.seat_at(sim) if not it.is_empty() else Vector2.ZERO
+	var taken: bool = not it.is_empty() and Favours.is_told(sim, "m_chairs_two")
+	var middle := _shore.at(Deck.TILE) + Vector3(at.x, 0, at.y)
+	seat = _put(seat, "seat", "" if it.is_empty() else "%s %s %.2f %.2f" % [it.id, it.get("skin"), at.x, at.y], ObjectModels.whole.bind(it.get("id", ""), str(it.skin) if it.get("skin") != null else ""), Transform3D(Basis(Vector3.UP, SECOND_TURN), middle))
+	tape = _put(tape, "tape", "tape" if taken else "", RackModels.tape, Transform3D(Basis(Vector3.UP, SECOND_TURN), middle + Vector3(0.36, 0.52, 0.10)))
+	if taken:
 		_shore.block(Deck.TILE + Vector2i(1, 0))
 
 

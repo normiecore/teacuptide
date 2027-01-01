@@ -12,7 +12,7 @@ extends RefCounted
 ##   spots            where, in tiles. Each is done once. `times` is how often a single one is done, 1 unless it says so
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}, {"seat": 1}
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
@@ -22,6 +22,7 @@ extends RefCounted
 ##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
 ##   marks, did_for, gives, learn   what comes of it: steps seen, [somebody, a thing done for them], as in Favours.hand_over, things to make
 ##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`, and `instead` what is said if it can't be shown
+##   tells            one of the people's moments (data/folk.json) that is told at the end of it, as part of the same talk
 ##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
 ##
 ## Kept in state.story.jobs: {id: {"n": how many, "spots": [which], "asked": true, "left": true, "at": [x, y]}}. `left` is once the player has gone somewhere
@@ -41,7 +42,9 @@ static func _read() -> Dictionary:
 	for which: int in range(1, Story.BESIDES + 1):
 		var at := "res://data/story/jobs_beside_%d.json" % which
 		if FileAccess.file_exists(at):
-			for job: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(at)).jobs:
+			var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at))
+			read.words["beside_%d" % which] = file.get("words", {})  # What its own code says.
+			for job: Dictionary in file.jobs:
 				job.beside = which
 				read.jobs.append(job)
 	return read
@@ -181,6 +184,8 @@ static func _has(sim: Sim, what: String) -> int:
 			return sim.state.kitchen.dishes.values().reduce(func(sum: int, n: Variant) -> int: return sum + int(n), 0)
 		"fruit":
 			return Kitchen.fruit(sim)
+		"seat":
+			return Chairs.in_bag(sim).size()
 	return Carry.at_hand(sim, what)
 
 
@@ -203,6 +208,8 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 		"fruit":
 			for i in many:
 				_take(sim, "gift:" + sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return Kitchen.is_fruit(sim.content, g))[0], 1)
+		"seat":
+			Chairs.leave_seat(sim)
 		_:
 			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - many
 
@@ -317,6 +324,8 @@ static func fault(content: Content) -> String:
 		for want: Dictionary in job.get("after", []) + job.get("needs", []) + job.get("passed", []) + job.get("until", []):
 			if want.has("job") and by_id(want.job).is_empty():
 				return "%s waits for no such job: %s" % [job.id, want.job]
+		if job.has("tells") and not Folk.moments().has(job.tells):
+			return "%s ends in no such moment: %s" % [job.id, job.tells]
 		for line: String in _lines(job):
 			if line.length() > 130:
 				return "too long to read in a bubble: " + line
