@@ -8,6 +8,9 @@ extends RefCounted
 ## A machine keeps {n, walks, done_utc} in its look: how many times over it was filled, how many walks the crab had made by
 ## then, and when it is done at the latest. Empty, it has none of them.
 ##
+## More than PLAIN times over is kept beside it as `more`, because builds up to 20261230.521 take away an `n` they don't know.
+## They leave `more` alone, so nothing is lost there either.
+##
 ## One with "or" takes something else just as well, which was picked and lies with the gifts: a whole coconut, whose husk is
 ## what ropes are made of. Filled with that, the look has "of": its name.
 ##
@@ -16,10 +19,11 @@ extends RefCounted
 
 ## What goes in, how much of it each time over, what comes out, how much, and how many times over it can be filled at once.
 const MACHINES := {
-	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 8},
+	"saw_bench": {"from": "driftwood", "takes": 2, "to": "planks", "gives": 1, "most": 16, "each": 8},  # A second blade came later (data/home/yard.json).
 	"kiln": {"from": "clay", "takes": 1, "to": "bricks", "gives": 2, "most": 8},
 	"rope_walk": {"from": "fibre", "takes": 3, "to": "rope", "gives": 1, "most": 8, "each": 2, "or": {"from": "coconut", "takes": 1}},  # Built in stages: so many more for `each` of them.
 }
+const PLAIN := 8
 const NEXT := ["storehouse", "saw_bench", "kiln", "rope_walk", Wheel.ID]
 const FIRST := "storehouse"
 const USED := "planks_used"  ## Seen once something stands on planks or is made of them, or a second load has been sawn. The kiln waits for it, so that the saw is enjoyed first.
@@ -60,9 +64,9 @@ static func maker_of(material: String) -> String:
 ## How many times over it is filled now.
 static func load_of(machine: Dictionary) -> int:
 	var look: Variant = machine.get("look")
-	if not is_machine(machine.get("id", "")) or not look is Dictionary or not Mend.is_number(look.get("n")):
+	if not is_machine(machine.get("id", "")) or not look is Dictionary or not (Mend.is_number(look.get("n")) or Mend.is_number(look.get("more"))):
 		return 0
-	return clampi(int(look.n), 0, int(MACHINES[machine.id].most))
+	return clampi(int(look.get("n", 0)) + int(look.get("more", 0)), 0, int(MACHINES[machine.id].most))
 
 
 ## How much comes out of what is in it.
@@ -110,7 +114,10 @@ static func fill(sim: Sim, machine: Dictionary, times: int, now: float, of := ""
 			sim.give_away(goes_in.from)
 	if not machine.get("look") is Dictionary:
 		machine.look = {}
-	machine.look.merge({"n": n, "walks": int(sim.state.crab.walks), "done_utc": now + sim.walk_seconds()}, true)
+	machine.look.erase("more")
+	if n > PLAIN:
+		machine.look.more = n - PLAIN
+	machine.look.merge({"n": mini(n, PLAIN), "walks": int(sim.state.crab.walks), "done_utc": now + sim.walk_seconds()}, true)
 	machine.look.erase("of")
 	if goes_in.from != MACHINES[machine.id].from:
 		machine.look.of = goes_in.from
@@ -144,7 +151,7 @@ static func _out_of(sim: Sim, machine: Dictionary, material: String, n: int) -> 
 
 
 static func _empty(machine: Dictionary) -> void:
-	for key: String in ["n", "walks", "done_utc", "of"]:
+	for key: String in ["n", "more", "walks", "done_utc", "of"]:
 		machine.look.erase(key)
 	if machine.look.is_empty():
 		machine.erase("look")
@@ -182,6 +189,9 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 		said.append("%s.look.n" % item.id)
 		_empty(item)
 		return
+	if look.has("more") and not (Mend.is_number(look.more) and int(look.more) >= 1 and int(look.more) <= int(MACHINES[item.id].most) - PLAIN):
+		said.append("%s.look.more" % item.id)
+		look.erase("more")
 	if look.has("of") and (not look.of is String or MACHINES[item.id].get("or", {}).get("from", "") != look.of):  # Then it was the usual.
 		said.append("%s.look.of" % item.id)
 		look.erase("of")
