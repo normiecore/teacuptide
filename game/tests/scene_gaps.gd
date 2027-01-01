@@ -42,10 +42,13 @@ static func faults(view: SceneView) -> Array[String]:
 	return out
 
 
-## Those who belong together by being held.
+## Those who belong together by being held, or because one stands on or in the other: "on" in the cast is a list of those.
 static func _together(scene: Dictionary, a: String, b: String) -> bool:
-	var is_thing := func(each: String) -> bool: return scene.cast[each].get("model", "") == "thing"
-	return b in _with(scene, a) or a in _with(scene, b) or is_thing.call(a) and is_thing.call(b)  # A cup stands on a table.
+	for pair: Array in [[a, b], [b, a]]:
+		var on: Variant = scene.cast[pair[0]].get("on")
+		if on is Array and pair[1] in on:
+			return true
+	return b in _with(scene, a) or a in _with(scene, b)
 
 
 ## Whoever holds it at any time in the scene.

@@ -2,8 +2,8 @@
   {"id": "the_way_up", "place": "hill_town", "light": "dawn", "cast": {
     "you": {"model": "player", "at": [6.9, 18.8], "yaw": 180},
     "table": {"model": "thing", "thing": "hill_table", "at": [10.0, 12.3], "yaw": 0},
-    "cup": {"model": "thing", "thing": "hill_cup", "at": [10.3, 12.13, 0.563], "yaw": 30},
-    "second": {"model": "thing", "thing": "hill_cup_two", "at": [10.62, 12.35, 0.563], "yaw": 150},
+    "cup": {"model": "thing", "thing": "hill_cup", "on": ["table"], "at": [10.3, 12.13, 0.563], "yaw": 30},
+    "second": {"model": "thing", "thing": "hill_cup_two", "on": ["table"], "at": [10.62, 12.35, 0.563], "yaw": 150},
     "keyholder": {"model": "keyholder", "at": [10.35, 11.33], "yaw": 0},
     "donkey": {"model": "donkey", "at": [12.05, 12.3], "yaw": -90}},
    "shots": [
