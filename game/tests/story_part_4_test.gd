@@ -258,6 +258,7 @@ func case_a_larger_house() -> void:
 	await _with("rope_1", "Twist it")
 	await _with("rope_2", "Twist it")
 	check(Named.did(sim, "nettle", "ropes") == 2 and not Moving.is_there(sim), "two ropes, and no shell yet")
+	check(sim.seen("moving_day"), "and the bay knows that the shell may be brought")
 	check(Cast.where(sim, "sid") == "long_sand", "Sid is where the shell should be")
 
 
