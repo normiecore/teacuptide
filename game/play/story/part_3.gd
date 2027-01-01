@@ -86,7 +86,7 @@ func _sing_ahead(dt: float) -> void:
 		_stage += 1
 		if _stage == SINGS_AT.size():
 			sim.mark_seen(FOLLOWED)
-			game.story_play.say_all(["~ It stops again. There's only the cave left for it to come from."])
+			game.story_play.say_all(["~ It stops again. It was coming from inside the cave."])
 		else:
 			game.story_play.say_all(["~ The singing stops when you get near. Then it goes on, further in."])
 		_note_in = 2.5
@@ -232,7 +232,7 @@ func may(job: Dictionary, spot: int) -> String:
 	var rows := StoryJobs.chosen(game.sim, job).map(func(i: int) -> int: return int(job.spots[i][1])) + [int(job.spots[spot][1])]
 	if WalterOut.is_near_enough(rows):
 		return ""
-	return "button: That's a two-rest walk. You want one further up." if rows.min() > 9 else "button: That's a two-rest walk. You want one in between."
+	return "button: He'd never get that far without a sit-down. You want one further up." if rows.min() > 9 else "button: He'd never get that far without a sit-down. You want one in between."
 
 
 ## With him from where he is to the next bench, at his own pace, and then he sits down.
@@ -368,6 +368,8 @@ func _open_the_way() -> void:
 	await _three_notes(0.5)
 	if is_instance_valid(caves) and game.shore == caves and game.mode == game.Mode.SHORE:
 		await game.stories.open_slab(caves)
+		if Named.did(game.sim, "walter", "walked") > 0 and not game.sim.seen("told:below"):
+			game.story_play.say_all(["~ Pearl isn't on her seat. Her three notes come up from behind the slab."])
 	_opens = false
 
 

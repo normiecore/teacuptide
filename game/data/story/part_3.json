@@ -12,7 +12,7 @@
     "pages": [
       {"when": [{"heard": "walter:voice"}], "scene": "out_of_the_bath", "shows": {"kind": "named", "id": "walter"}, "says": "Walter got out of the bath. He had two tickets, and one was for June, his wife, who died before they could come."},
       {"when": [{"seen": "told:below"}], "scene": "the_bell", "says": "The crab lived in a bell under the caves. Then it went out to sea, and the girl waved until it was gone."},
-      {"when": [{"heard": "walter:voice"}], "scene": "two_please", "shows": {"kind": "named", "id": "pearl"}, "says": "The caves still had June's voice, from when she bought the tickets. “He'll say he's fine,” it said, and he did."},
+      {"when": [{"heard": "walter:voice"}], "scene": "two_please", "shows": {"kind": "named", "id": "pearl"}, "says": "The caves still had June's voice, from when she bought the tickets. Walter knew it at once."},
       {"when": [{"seen": "story:slope"}], "scene": "the_slope", "says": "The crab lay on one side all night to listen. Now your home has a slope."}
     ],
     "stands": {
@@ -22,13 +22,14 @@
     "ends": [{"seen": "told:below"}, {"heard": "walter:voice"}, {"any": [{"seen": "story:slope_seat"}, {"not": [{"did": "walter:walked"}]}]}],
     "steps": [
       {"text": "Somebody was shouting from the bath", "did": "Walter is only in for the one bath", "done": [{"heard": "walter:met"}], "at": "green_pool"},
-      {"text": "Walter came for a bath, and has no soap", "did": "Walter hears somebody singing in the pipe", "after": [{"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "idea": "job_walter_soap", "at": "green_pool"},
+      {"job": "walter_soap"},
+      {"text": "Walter's bath could be warmer", "did": "Walter hears somebody singing in the pipe", "hint": "Touch the copper jug beside Walter's bath. It pours hot water.", "after": [{"job": "walter_soap"}, {"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "at": "green_pool"},
       {"text": "Somebody sings at the other end of Walter's pipe", "did": "Pearl sings in the caves", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
       {"text": "Walter would like to say something to Pearl", "did": "Walter says good evening", "after": [{"heard": "pearl:met"}], "done": [{"heard": "walter:message"}], "at": "green_pool"},
-      {"text": "Pearl doesn't do requests", "did": "You learnt Pearl's song", "after": [{"heard": "walter:message"}], "done": [{"heard": "pearl:answer"}], "at": "sounding_caves"},
+      {"text": "Pearl doesn't do requests", "hint": "Touch the three great shells in the water beside her, in the order she sings.", "did": "You learnt Pearl's song", "after": [{"heard": "walter:message"}], "done": [{"heard": "pearl:answer"}], "at": "sounding_caves"},
       {"text": "Pearl sent an answer", "did": "Walter hums flat on Thursdays", "after": [{"heard": "pearl:answer"}], "done": [{"heard": "walter:reply"}], "at": "green_pool"},
       {"job": "walter_tie"},
-      {"text": "Pearl has been down to the baths", "did": "Walter wore a bow tie in the bath", "after": [{"did": "walter:tie"}, {"heard": "walter:reply"}], "done": [{"heard": "pearl:knows"}], "at": "sounding_caves"},
+      {"text": "Pearl has been down to the baths", "did": "Pearl saw the bow tie", "after": [{"did": "walter:tie"}, {"heard": "walter:reply"}], "done": [{"heard": "pearl:knows"}], "at": "sounding_caves"},
       {"text": "Walter has gone quiet", "did": "Walter told you about June", "after": [{"heard": "pearl:knows"}], "done": [{"heard": "walter:june"}, {"heard": "walter:quiet"}], "at": "green_pool"},
       {"job": "button_swim"},
       {"text": "Pearl has something to ask you", "did": "June's voice is still in the caves", "after": [{"heard": "walter:quiet"}, {"did": "button:swum"}], "done": [{"heard": "pearl:brings"}], "at": "sounding_caves"},
@@ -36,7 +37,7 @@
       {"job": "walter_blanket"},
       {"job": "walter_out"},
       {"job": "walter_walk"},
-      {"text": "Pearl doesn't know that Walter has come", "did": "The crab lived in a bell under the caves, and left by the sea", "after": [{"did": "walter:walked"}], "done": [{"seen": "told:below"}], "idea": "below", "at": "sounding_caves"},
+      {"text": "Pearl is singing somewhere under the caves", "did": "The crab lived in a bell under the caves, and left by the sea", "after": [{"did": "walter:walked"}], "done": [{"seen": "told:below"}], "idea": "below", "at": "sounding_caves"},
       {"text": "Pearl wants you there when Walter hears the wall", "did": "Walter heard June buy the tickets", "after": [{"seen": "told:below"}, {"did": "walter:walked"}], "done": [{"heard": "walter:voice"}], "at": "sounding_caves"},
       {"text": "Walter and Pearl need somewhere to live", "did": "Walter and Pearl have a home", "after": [{"heard": "walter:voice"}], "done": [{"heard": "walter:after"}], "at": "green_pool"},
       {"job": "moved_pool"},
@@ -49,7 +50,6 @@
     "pearl:knows": {"after": [{"heard": "walter:reply"}, {"did": "walter:tie"}]},
     "pearl:brings": {"after": [{"heard": "walter:quiet"}, {"did": "button:swum"}]},
     "walter:voice": {"after": [{"chapter": "pearl:brings"}, {"did": "walter:walked"}, {"seen": "told:below"}], "view": {"scene": "two_please", "from": 0, "to": 4}, "says": ["~ The three of you stand in front of the wall. Pearl has left room beside him.", "~ 'Two, please,' says the wall, in a voice you don't know. 'He'll say he's fine.'", "That's her. That's June, buying the tickets. She'd got me down, hadn't she?", "pearl: Stop as long as you like. I'll be just outside. I've only this minute sat down."]},
-    "walter:after": {"after": [{"heard": "walter:voice"}], "nights": 0, "says": ["I'm out, then. All the way out. It's cold, isn't it? Nobody says.", "pearl: He wants to ask you where we ought to live. He'll go all round the houses first."]},
-    "button:up": {"says": ["Look! Look. No spoon. Watch.", "~ He walks to the fig and back. He'd like it known that he did the back bit as well."]}
+    "walter:after": {"after": [{"heard": "walter:voice"}], "nights": 0, "says": ["I'm out, then. All the way out. It's cold, isn't it? Nobody says.", "pearl: He wants to ask you where we ought to live. He'll go all round the houses first."]}
   }
 }

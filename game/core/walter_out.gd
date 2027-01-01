@@ -43,8 +43,8 @@ static func where(sim: Sim, id: String, place: String) -> Variant:
 		return null
 	if id == "walter":
 		return {} if place != PoolDays.CAVES else _on_his_way(sim)
-	if StoryJobs.is_done(sim, "walter_walk") and sim.seen("told:below"):
-		return {} if place != PoolDays.CAVES else {"at": TOP, "yaw": 0.0, "acts": [["sit", 6.0], ["listen", 5.0]]}
+	if StoryJobs.is_done(sim, "walter_walk"):  # Down in the chamber until the player has been there, and then at the top of its steps.
+		return {} if place != PoolDays.CAVES or not sim.seen("told:below") else {"at": TOP, "yaw": 0.0, "acts": [["sit", 6.0], ["listen", 5.0]]}
 	return null
 
 

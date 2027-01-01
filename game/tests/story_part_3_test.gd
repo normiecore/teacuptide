@@ -222,7 +222,7 @@ func _reach(spot: int) -> void:
 		await wait(0.25)
 		if button_spot("put") != Vector2.INF:
 			await touch_button("put")
-		if StoryJobs.count(sim, "benches") > was or "two-rest" in main.hud.toast_text() or "long bench" in main.hud.toast_text():
+		if StoryJobs.count(sim, "benches") > was or "sit-down" in main.hud.toast_text() or "For three" in main.hud.toast_text():
 			return
 
 
@@ -233,7 +233,7 @@ func case_two_benches() -> void:
 	await picture("p3_marks")
 	await _close_by("p3_close_marks", main.person, 6.0)
 	await _reach(0)
-	check(StoryJobs.count(sim, "benches") == 0 and "long" in main.hud.toast_text(), "a long bench is needed: " + main.hud.toast_text())
+	check(StoryJobs.count(sim, "benches") == 0 and "For three" in main.hud.toast_text(), "a long bench is needed: " + main.hud.toast_text())
 	for i in 2:
 		sim.state.bag.stored_items.append({"id": "long_bench", "from_place": "long_sand", "skin": null})
 	main.hud.hush()
@@ -248,7 +248,7 @@ func case_two_benches() -> void:
 	main.hud.hush()
 	await _reach(1)
 	check(StoryJobs.count(sim, "benches") == 1, "another right beside it won't do")
-	await until(func() -> bool: return "two-rest" in main.hud.toast_text(), "Button says so", 10.0)
+	await until(func() -> bool: return "sit-down" in main.hud.toast_text(), "Button says so", 10.0)
 	check(sim.stored_count("long_bench") == 1, "and it is still in the satchel")
 	main.hud.hush()
 	await _reach(2)
@@ -310,7 +310,7 @@ func case_the_walk() -> void:
 	await _close_by("p3_close_second", main.story_play.node_of("walter"), 4.0)
 	await until(func() -> bool: return "s_marks" in sim.state.secrets, "the slab moves over", 30.0)
 	await _through()
-	check("Pearl doesn't know that Walter has come" in _steps(), "what is next: %s" % [_steps()])
+	check("Pearl is singing somewhere under the caves" in _steps(), "what is next: %s" % [_steps()])
 
 
 const OUT := ["benches", "walter_far", "walter_blanket", "walter_out", "ines_order", "walter_walk"]
