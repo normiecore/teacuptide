@@ -71,6 +71,7 @@ var player_head := func() -> Rect2: return Rect2()  ## Where that is on the scre
 var _goal_laid := []  ## What _goal_wide was worked out for.
 var _goal_wide := 0.0
 var lifted := 0.0  ## How much higher words stand while there are two buttons under them (play/pastimes.gd).
+var over_button := 0.0  ## And while a walk can be turned back (ui/crab_button.gd).
 var _aside: Bubble  ## The same words as _said, over the head of whoever was touched, while that can be seen.
 var touched_at := Vector2.ZERO  ## Where the last touch outside a sheet was.
 var _fresh := 0.0  ## Seconds in which a sheet that has just opened hears no touch. It may be the second of two quick ones.
@@ -290,7 +291,7 @@ func _process(dt: float) -> void:
 	_said.modulate.a = move_toward(_said.modulate.a, float(_said_left > 0.0 and _sheet == null and not framing and not _list_is_open()), dt * 3.0)
 	_lay_aside(dt)
 	var high := _said.get_line_count() * _said.get_line_height()
-	var spare := maxf(maxf(44.0 * meal.modulate.a, maxf(maxf(0.0, note.over_basket()), (_got.size.y + 4.0) * _got.modulate.a if note.low else 0.0)), maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, lifted)))  # Over the button that closes it, too.
+	var spare := maxf(maxf(44.0 * meal.modulate.a, maxf(maxf(0.0, note.over_basket()), (_got.size.y + 4.0) * _got.modulate.a if note.low else 0.0)), maxf((cloth.height() + cloth.over() - 56) * cloth.out, maxf(under - 56.0, maxf(lifted, over_button))))  # Over the button that closes it, too.
 	_said.size = Vector2(size.x - 52, high)
 	_who.size = Vector2(size.x - 52, Paper.pt(20))
 	_who.self_modulate.a = _said.self_modulate.a

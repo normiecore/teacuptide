@@ -128,6 +128,16 @@ func case_left_before_the_naming() -> void:
 	check(sim.state.crab.name != "" and not main.hud.is_open(), "and gets one")
 
 
+## Somebody whose crab had a name already and who kept it on the first morning stayed in front of its face for good.
+func case_an_old_name_kept_on_waking() -> void:
+	await open_home()
+	await water()
+	sim.state.crab.name = "Pebble"
+	await until(func() -> bool: return button("Keep Pebble") != null, "the naming page offers the old name")
+	await press("Keep Pebble")
+	check(main.mode == main.Mode.HOME and not main.hud.is_open() and sim.state.crab.name == "Pebble", "and the morning goes on")
+
+
 ## Holding the seedling, or anything else, while on the way to water it called off the walk. The seedling could then never
 ## be watered and the first scene never ended.
 func case_held_on_the_way_to_water() -> void:
