@@ -279,3 +279,20 @@ func case_a_spare_room() -> void:
 	check(not sim.seen("story:lifted"), "nobody has chosen where yet")
 	open.append(Ledge.sides(sim)[0])
 	check(Growths.has_come(sim, Growths.SIDE), "the side is there")
+
+
+## The lamp is taller than the player, and a finger goes to the part that turns. Most things in these tests are done without one.
+func case_lamp_by_finger() -> void:
+	await begins("list_round")
+	await goes_to("river_mouth", Vector2i(6, 13))
+	var job := StoryJobs.by_id("list_round")
+	check(StoryJobs.is_open(sim, job), "the lamp is waited for")
+	var foot: Vector3 = main.shore.to_global(main.story_play._at(area("river_mouth"), job.spots[0]))
+	main.view.turn = 0.0
+	await wait(1.0)
+	for by: Vector3 in [Vector3(0, 0.3, 0), Vector3(0.04, 1.5, 0), Vector3(0, 2.6, 0), Vector3(0.75, 2.3, 0)]:
+		check(main.story_play.gap(main.view.unproject_position(foot + by)) < 14.0, "it answers %s over its foot" % by)
+	check(main.story_play.gap(main.view.unproject_position(foot + Vector3(0.4, 2.4, 0)) + Vector2(-160, 0)) == INF, "and not beside it")
+	await picture("lamp")
+	await tap_at(main.view.unproject_position(foot + Vector3(0.75, 2.3, 0)))
+	await until(func() -> bool: return StoryJobs.is_done(sim, "list_round"), "the top of it was touched and turned", 12.0)

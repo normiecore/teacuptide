@@ -100,8 +100,10 @@ static func rests(task: Dictionary) -> bool:
 
 ## Where the next step is done, and whose it is: {place, home, who}. `place` is "" for something at home, or if nobody knows
 ## where, and `who` is as in Quests.face. For the line at the top, the list, and whoever draws a map.
-static func leads_to(sim: Sim, task: Dictionary) -> Dictionary:
-	var at: String = next_step(task).get("at", task.get("to", task.place))
+## Several steps of the story can stand open in different places: with `idea` it is about the one the line shows.
+static func leads_to(sim: Sim, task: Dictionary, idea := "") -> Dictionary:
+	var open: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and s.idea == idea) if idea != "" else []
+	var at: String = (next_step(task) if open.is_empty() else open[0]).get("at", task.get("to", task.place))
 	return {"place": at if sim.content.places.has(at) else "", "home": at == HOME, "who": Quests.face(sim, task)}
 
 

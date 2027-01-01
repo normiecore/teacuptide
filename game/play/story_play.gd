@@ -15,6 +15,7 @@ var _lines := []  ## What is still to be said over the world: [who, line].
 var _saying := ""
 var _busy := false
 var _lets := -1
+var _news := []  ## A part that has ended or begun, until there is a quiet moment to say so.
 var spot := -1  ## Which spot of a job is being done, for what a part runs itself.
 
 
@@ -44,6 +45,7 @@ func step(dt: float) -> void:
 	if _look_in > 0.0:
 		return
 	_look_in = 0.4
+	_tell_news()
 	var here := _place()
 	if here != _was:
 		if _was != "":
@@ -52,6 +54,19 @@ func step(dt: float) -> void:
 		for part: StoryPart in parts.values():
 			part.arrives(here)
 	refresh()
+
+
+## A part has ended or begun ("story_ended", "story"), and that is said once nobody talks: the list alone told nobody.
+func goes_on(kind: String, which: int) -> void:
+	if which > 0:
+		_news.append(Story.about(which).when_over if kind == "story_ended" and which == Story.LAST else (StoryJobs.words().ended if kind == "story_ended" else StoryJobs.words().begins).format({"question": Story.question(game.sim, which)}))
+
+
+func _tell_news() -> void:
+	if _news.is_empty() or _busy or _place() == "" or game.hud.is_open() or game.hud.has_bubble() or game.close.is_on() or game.scene_view.is_on() or game.hud.toast_text() != "" or game.nipper.is_talking():
+		return
+	game.nipper.well_done()
+	game.hud.say(_news.pop_front(), 6.0)
 
 
 ## Where the player is: a place, "home", or "" while they are on their way.
@@ -155,10 +170,23 @@ func _under(at: Vector2) -> Array:
 	for area: Node3D in areas:
 		for job: Dictionary in StoryJobs.open(game.sim, (area as Shore).place if area is Shore else "home"):
 			for i: int in StoryJobs.left_in(game.sim, job):
-				var gap: float = game.screen_gap(area.to_global(_at(area, _spot(job, i)) + Vector3(0, float(job.get("high", 0.2)), 0)), at)
+				var gap := _gap(area, job, i, at)
 				if gap < best[0]:
 					best = [gap, job, i, area]
 	return best
+
+
+## How far a finger is from a spot on the screen: from one point of it, or for something tall from all of it.
+func _gap(area: Node3D, job: Dictionary, i: int, at: Vector2) -> float:
+	var foot := _at(area, _spot(job, i))
+	var last := area.to_global(foot + Vector3(0, float(job.get("high", 0.2)), 0))
+	var out: float = game.screen_gap(last, at)
+	for by: Array in job.get("along", []):
+		var next := area.to_global(foot + Vector3(float(by[0]), float(by[1]), 0))
+		if not game.view.is_position_behind(last) and not game.view.is_position_behind(next):
+			out = minf(out, at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(last), game.view.unproject_position(next))))
+		last = next
+	return out
 
 
 func gap(at: Vector2) -> float:
@@ -642,10 +670,12 @@ func walks_up(task: Dictionary) -> bool:
 ## Where a job is done here, for Nipper and "Take me there", or the player's own tile if that can't be said.
 func tile_of(idea: String) -> Vector2i:
 	var job := StoryJobs.by_id(idea.trim_prefix(StoryJobs.IDEA))
+	if idea.begins_with(Story.STEP):
+		job = {"who": Story.with_whom(Story.step_of(idea))}
 	if job.is_empty():
 		return game.walker.tile
 	if job.has("who"):
-		var node := node_of(job.who)
+		var node := node_of(job.who) if job.who != "" else null
 		if node:
 			return Shore.tile_under(game.shore.to_local(node.global_position).x, game.shore.to_local(node.global_position).z) if game.shore else game.home.tile_at(game.home.to_local(node.global_position))
 		return game.walker.tile

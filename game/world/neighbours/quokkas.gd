@@ -26,6 +26,7 @@ const BESIDE := Vector3(0.62, 0, 0.18)  ## Where he likes to be, from his mother
 const OTHER_SIDE := Vector3(-0.70, 0, 0.25)  ## And the little one from home.
 const FOLLOWS := 0.75  ## Metres she can go before he comes too.
 const PACE := 0.9
+const FIRE := 1.0  ## As near as anybody small comes to the middle of it.
 
 
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
@@ -110,4 +111,11 @@ static func _beside(spots: NeighbourSpots, one: NeighbourSpots.One, a: Animal, a
 
 static func _on_ground(spots: NeighbourSpots, at: Vector3) -> Vector3:
 	var shore := spots.get_parent() as Shore
+	var spot: Array = StoryJobs.by_id("supper_fire").spots[0]
+	if shore and shore.place == PLACE and shore.in_story.has(Vector2i(roundi(spot[0]), roundi(spot[1])) + shore._origin):  # Nobody sits in the fire.
+		var fire := Vector2(float(spot[0]) + shore._origin.x - 7.5, float(spot[1]) + shore._origin.y - 7.5)
+		var off := Vector2(at.x, at.z) - fire
+		if off.length() < FIRE:
+			off = fire + (off.normalized() if off.length() > 0.01 else Vector2.LEFT) * FIRE
+			at = Vector3(off.x, at.y, off.y)
 	return Vector3(at.x, shore.floor_at(at.x, at.z) if shore else at.y, at.z)

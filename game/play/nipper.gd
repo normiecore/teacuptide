@@ -427,7 +427,7 @@ func _row(of: Dictionary) -> Dictionary:
 		if left != "":
 			out.merge({"head": left, "next": _next(text)}, true)
 	if not task.is_empty():
-		var to := Tasks.leads_to(game.sim, task)
+		var to := Tasks.leads_to(game.sim, task, of.id)
 		out.face = to.who
 		out.place = game.words.mind.home if to.home else game.content.name_of(to.place) if to.place != "" else ""
 		var next := ""
@@ -1091,7 +1091,7 @@ func ask(line := false, chosen := false) -> void:
 			opened = true
 			if idea.id == "room" and game.build.on:
 				game.build.show_tab(1)
-		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
+		elif (idea.id in ["see", "see_again", "travel"] or idea.at == "face" and Story.leads(idea.id)) and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			if idea.has("to") and not game.crab_is_moving():
 				game.travel.go_and_show(idea.to)
 			else:

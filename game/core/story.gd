@@ -29,6 +29,9 @@ static func _read() -> Dictionary:
 	read.waits = {}
 	for which: int in LAST + 1:
 		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/part_%d.json" % which))
+		for i: int in own.part.steps.size() if which > 0 else 0:  # A talk has no idea of its own, and the line at the top needs one.
+			if not own.part.steps[i].has("job") and not own.part.steps[i].has("idea"):
+				own.part.steps[i].idea = "%s%d_%d" % [STEP, which, i]
 		read.parts.append(own.part)
 		read.waits.merge(own.get("waits", {}))
 	read.tasks = []
@@ -296,9 +299,47 @@ static func finished(sim: Sim) -> Array:
 	return range(part(sim) + 1).filter(func(which: int) -> bool: return has_ended(sim, which)).map(func(which: int) -> Dictionary: return _as_task(sim, which, true)) if on else []
 
 
+const STEP := "step_"  ## In front of the part and the number of a step that is a talk, for the line at the top: "step_3_4".
+
+
 ## The steps of a part. One that is a job done by hand ({"job": id}) says for itself what it is and when.
 static func steps(it: Dictionary) -> Array:
 	return it.steps.map(func(s: Dictionary) -> Dictionary: return StoryJobs.as_step(s.job).merged(s, true) if s.has("job") else s)
+
+
+## Whether an idea is a step of the main path, or something done by hand in the story.
+static func leads(idea: String) -> bool:
+	return idea.begins_with(STEP) or idea.begins_with(StoryJobs.IDEA)
+
+
+## The step of a main part that goes by this idea, or {}.
+static func step_of(idea: String) -> Dictionary:
+	if not idea.begins_with(STEP):
+		return {}
+	var of_part := about(int(idea.get_slice("_", 1)))
+	var which := int(idea.get_slice("_", 2))
+	return of_part.steps[which] if of_part.has("steps") and which < of_part.steps.size() else {}
+
+
+## Puts what the line at the top and Nipper say of those where all ideas have theirs.
+static func give_words(guide: Dictionary) -> void:
+	for part: Dictionary in parts():
+		for s: Dictionary in part.get("steps", []):
+			if s.get("idea", "").begins_with(STEP):
+				var hint: String = s.get("hint", s.text + ".")
+				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": hint, "go": StoryJobs.words().go}
+
+
+## Whoever a step is done with, by its "with" or by who has to have said something.
+static func with_whom(step: Dictionary) -> String:
+	if step.has("with"):
+		return step["with"]
+	for deed: Dictionary in step.get("done", []):
+		for one: Dictionary in deed.get("any", [deed]):
+			var said: Variant = one.get("heard", one.get("chapter", one.get("told", "")))
+			if said is String and said != "":
+				return said.get_slice(":", 0) if ":" in said else Folk.moments().get(said, {}).get("who", "")
+	return ""
 
 
 ## What a part asks now. "early" has other questions that stand there first, each until something holds.

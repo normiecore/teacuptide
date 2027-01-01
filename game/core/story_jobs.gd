@@ -25,6 +25,7 @@ extends RefCounted
 ##   called           what it is packed for at home, as in "the oven", if it is done ashore with what lies there
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
+##   along            for something tall: points it goes through above `high`, in metres from its foot, as [to the side, up]. A touch on any of it counts
 ##   round            what shuts the way round it until it is done, and can't be worked on: [[what is drawn, [x, y], [its tiles]], ...]
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
 ##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd). If it returns false it wasn't done

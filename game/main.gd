@@ -187,6 +187,7 @@ func _ready() -> void:
 	save_file.build = build_name()
 	content.give_words(words)
 	StoryJobs.give_words(words.guide)
+	Story.give_words(words.guide)
 	add_child(cover)
 	add_child(feel)
 	add_child(look)
@@ -2228,6 +2229,8 @@ func _on_happened(kind: String, id: String) -> void:
 	if mode == Mode.LOADING or rooms.keep(kind, id):
 		return
 	match kind:
+		"story", "story_ended":
+			story_play.goes_on(kind, int(id))
 		"grown", "stage":
 			home.refresh()
 		"creature":

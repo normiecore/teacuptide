@@ -10,6 +10,7 @@ var cast: Array[Callable] = []
 var bringing := Bringing.new(null)  ## Plants given to them.
 var answers := {}  ## What somebody says next, whatever else they may have to say: {id: lines}.
 var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
+const LET_BE := 90.0  ## Seconds.
 var _another_day := {}  ## When the player said they would rather hear it another day, by who had asked.
 var _home := ""  ## The home they said it in.
 var _before := {}  ## How often somebody who won't talk yet was touched, so that they don't do the same thing twice running.
@@ -55,6 +56,8 @@ func _is_put_off(id: String, now: float) -> bool:
 	if _home != str(game.sim.state.save_id):  # Another home was opened, where nobody has been asked.
 		_home = str(game.sim.state.save_id)
 		_another_day.clear()
+	if Story.on:  # The story waits for nobody's night. They are left alone for a moment, and then it is offered again.
+		return _another_day.has(id) and now - _another_day[id] < LET_BE
 	return _another_day.has(id) and Named.nights(game.sim, _another_day[id], now) < 1
 
 

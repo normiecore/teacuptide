@@ -143,6 +143,8 @@ func way_to(task: Dictionary) -> Dictionary:
 	if idea.begins_with(StoryJobs.IDEA) and place in ["", "home"] and sim.ashore:
 		return _way("", Callable(), game.words.mind.from_home)
 	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
+	if Story.leads(puzzle.get("id", "")) and puzzle.at in ["beach", "face", "crab"]:  # The line has the story's next step also while it is somewhere else.
+		return _way_there(Tasks.leads_to(sim, task, puzzle.id).place, task)
 	if Quests.is_one(game.words, puzzle.get("id", "")):
 		return way_of(puzzle)
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
