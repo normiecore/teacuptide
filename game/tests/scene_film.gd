@@ -90,7 +90,7 @@ func _grown_for(id: String) -> void:
 	var sim: Sim = main.sim
 	if id == "old_crust":
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
-	elif id == "ledge_comes_up":
+	elif id in ["ledge_comes_up", "the_slope"]:
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
 		sim.state.ledge.merge({"id": OS.get_environment("SIDE") if OS.has_environment("SIDE") else "terrace_7", "since_utc": main.clock.now(), "given": {}, "seen": false, "buds": false}, true)
 	else:

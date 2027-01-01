@@ -113,11 +113,10 @@
   "cast": {
    "crab": {"model": "crab", "at": [25, 6], "yaw": 180, "mood": "curious", "does": "lie"},
    "walter": {"model": "walter", "at": [0.5, 0.9], "yaw": 175},
-   "player": {"model": "player", "at": [-0.6, -0.5], "yaw": 180},
-   "new": {"model": "thing", "thing": "crook", "at": [18.5, 10, 9.0], "yaw": 0, "gone": true, "sits_on": "crab"}},
+   "player": {"model": "player", "at": [-0.6, -0.5], "yaw": 180}},
   "shots": [
-   {"frame": "wide", "on": ["crab"], "for": 5, "join": "melt", "about": "crab", "eye": [-34, 40, 20], "to": [0, 0, 8], "fov": 46, "acts": [{"who": "crab", "side": [0, 0]}]},
-   {"picture": true, "frame": "wide", "on": ["crab"], "for": 5, "join": "melt", "light": "day", "about": "crab", "eye": [-34, 40, 20], "to": [0, 0, 8], "fov": 46, "acts": [{"who": "crab", "does": "sit", "side": [1, 1]}, {"at": 0.6, "who": "crab", "does": "rest"}, {"who": "new", "gone": false}]},
+   {"frame": "wide", "on": ["crab"], "for": 5, "join": "melt", "about": "crab", "new_side": true, "eye": [-34, 40, 20], "to": [0, 0, 8], "fov": 46, "acts": [{"who": "crab", "side": [0, 0]}]},
+   {"picture": true, "frame": "wide", "on": ["crab"], "for": 5, "join": "melt", "light": "day", "about": "crab", "new_side": true, "eye": [-34, 40, 20], "to": [0, 0, 8], "fov": 46, "acts": [{"who": "crab", "does": "sit", "side": [1, 1]}, {"at": 0.6, "who": "crab", "does": "rest"}]},
    {"frame": "near", "on": ["crab"], "for": 5, "about": "crab", "eye": [9, 30, 12], "to": [1, 10, 8], "acts": [{"who": "crab", "mood": "curious", "looks": [20, 24, 8]}, {"at": 2.4, "who": "crab", "looks": "lens"}, {"at": 3.3, "who": "crab", "mood": "shy"}]},
-   {"frame": "wide", "on": ["walter"], "for": 5, "place": "set:slope_foot", "from": 30, "who": "walter", "says": "Put a seat on that. I'll try it for you.", "acts": [{"who": "walter", "stands": [0.5, 0.9], "turns": 35, "looks": [0.3, -4.0, 0.5]}, {"who": "player", "stands": [-0.6, -0.5], "goes": [[-0.5, -5.4]], "pace": 1.1}, {"at": 2.5, "who": "walter", "looks": "lens"}, {"who": "crab", "gone": true}, {"who": "new", "gone": true}], "eye": [1.3, 4.4, 1.0], "to": [0.15, -0.6, 0.75]}]}
+   {"frame": "wide", "on": ["walter"], "for": 5, "place": "set:slope_foot", "from": 30, "who": "walter", "says": "Put a seat on that. I'll try it for you.", "acts": [{"who": "walter", "stands": [0.5, 0.9], "turns": 35, "looks": [0.3, -4.0, 0.5]}, {"who": "player", "stands": [-0.6, -0.5], "goes": [[-0.5, -5.4]], "pace": 1.1}, {"at": 2.5, "who": "walter", "looks": "lens"}, {"who": "crab", "gone": true}], "eye": [1.3, 4.4, 1.0], "to": [0.15, -0.6, 0.75]}]}
 ]

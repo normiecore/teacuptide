@@ -210,12 +210,15 @@ static func _slope_foot(root: Node3D, look: Look) -> void:
 
 ## A headland with a cave in it, in deep water, as high as the crab. The light in the cave is where somebody sings.
 static func _rest_rock(root: Node3D, look: Look) -> void:
+	var rock := Node3D.new()
+	rock.name = "Beside"
+	root.add_child(rock)
 	var m := MeshKit.new(647)
 	m.stuff = "stone"
 	for each: Array in [[0.0, 0.0, 14.0, 17.0], [-3.0, 15.0, 11.0, 12.0], [-13.0, -5.0, 14.0, 21.0], [-2.0, -14.0, 11.0, 12.0], [-12.0, 12.0, 12.0, 17.0]]:
 		m.ball(Vector3(each[0], -3.0, each[1]), Vector3(each[2], each[3], each[2] * 0.8), func(_u: float, _v: float, p: Vector3) -> Color: return _layer(p * 0.35), 26, 16, 0.12)
 	m.stuff = ""
-	look.put(m, root)
+	look.put(m, rock)
 	var hole := MeshKit.new(648)
 	hole.ball(Vector3(11.0, 2.4, -7.5), Vector3(3.6, 4.0, 3.2), Color("2a2130"), 18, 12)
-	look.put(hole, root)
+	look.put(hole, rock)

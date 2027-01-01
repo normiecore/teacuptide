@@ -2,7 +2,7 @@ class_name ViewThingsMiddle
 extends RefCounted
 ## What people hold and touch in the scenes of parts 2 and 3: see ViewThings, which asks here for what it doesn't have.
 
-const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow", "steamed", "spill", "daylight", "crests", "raft", "crook"]
+const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow", "steamed", "spill", "daylight", "crests", "raft"]
 const BLUES := [Color("2f6fb5"), Color("5a9bd8"), Color("264f92"), Color("7db7e3"), Color("3b86a8")]
 const PAPER := Color("f3e7c8")
 
@@ -224,15 +224,3 @@ static func _raft(m: MeshKit) -> void:
 		var at := Vector3(1.2 * cos(i * 2.1), 0.172, 0.75 * sin(i * 2.7))
 		var way := Vector3(cos(i * 1.9), 0, sin(i * 1.9))
 		m.tube([at, at + way * 0.10 + Vector3(0.02, 0.006, 0.02), at + way * 0.22], [0.010, 0.016, 0.004], Color("55703a") if i % 3 else Color("7a4a3a"), 5, 5)
-
-
-## New shell that has grown overnight, crooked: a ridge 12 m long along z that leans over to -x, its foot at 0.
-static func _crook(m: MeshKit) -> void:
-	m.stuff = "crab_shell"
-	m.surf(44, 18, func(u: float, v: float) -> Vector3:
-		var z := (u - 0.5) * 12.0
-		var end := sqrt(maxf(0.0, 1.0 - pow(2.0 * u - 1.0, 2.0)))
-		var a := lerpf(-0.3, PI + 0.3, v)
-		var high := end * (3.2 + 1.5 * sin(u * 4.2 - 0.5))
-		return Vector3(cos(a) * 2.6 * end - 0.42 * maxf(0.0, sin(a)) * high, sin(a) * high, z + 0.7 * sin(a) * sin(u * 7.0)), func(u: float, v: float, _p: Vector3) -> Color: return SceneSetsMiddle._rings(m, u * 1.3, v).lightened(0.10), false, false)
-	m.stuff = ""

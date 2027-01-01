@@ -33,7 +33,8 @@ extends Node
 ## shut, peep (one eye open), shift (its weight, once) and shake (like a wet dog, for four seconds), and it "looks", "stands" and "turns" as anybody does,
 ## and has moods. "rise" of a shot lifts its words that many metres, for an animal that is up on its hind legs. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
 ## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
-## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "fov" is how wide it sees.
+## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "new_side": true has it seen from the side that has come:
+## the points are then for one on the left, and turned over for one on the right. "fov" is how wide it sees.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
@@ -198,6 +199,10 @@ func _open() -> void:
 	_next()
 	if _crab != "":
 		_put_crab()
+		var beside := _stage.get_node_or_null("Beside") as Node3D  # What the crab lies against is on the side with nothing new.
+		if beside and _way_of_side() > 0:
+			beside.scale.x = -1.0
+			beside.position.x = 2.0 * (actors[_crab] as Node3D).position.x
 
 
 ## Does this once the picture of how it looks now has been kept, which takes two frames. Or the old picture, as it melts, would
@@ -604,7 +609,8 @@ func _view_point(at: Array, s: Dictionary) -> Vector3:
 	match s.get("about", ""):
 		"crab":
 			var pose := crab_pose()
-			return Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * Vector3(float(at[0]), float(at[2]), float(at[1]))
+			var over := -1.0 if s.get("new_side", false) and _way_of_side() > 0 else 1.0
+			return Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * Vector3(float(at[0]) * over, float(at[2]), float(at[1]))
 		"home":
 			var middle_of := Home.at(Vector2i.ZERO, game.home.height_of("terrace_1") + float(at[2]))
 			return game.home.to_global(middle_of + Vector3(float(at[0]), 0, float(at[1])))
