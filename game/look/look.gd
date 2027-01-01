@@ -26,11 +26,13 @@ const TONE_NIGHT := Vector4(0.76, 1.0, 0.15, 1.0)
 ## Pixels drawn per point of screen. The first is used if the phone keeps up. Menus are always drawn at full sharpness.
 const SHADOW_OFF := 0.045  ## How far the shape of such a shadow may be from the thing, in metres.
 const SHADOW_DETAIL := 0.06  ## How finely a shadow from lighten_shadow() is drawn. 1 is as finely as the thing.
+const KIND_LIGHT := 0.42  ## How strong the light on people and animals is, beside the sun's.
 const SHARPNESS := [2.0, 1.75, 1.5]
 static var MOST := 60 if OS.has_feature("android") else 0  ## Frames a second at most. An iPhone's screen is held to 60 in project.godot, and an Android one may do 120.
 
 var paint := ShaderMaterial.new()
 var joined := ShaderMaterial.new()  ## The same paint, for many things drawn as one.
+var folk := ShaderMaterial.new()  ## joined, for people and animals: a faint light of their own keeps faces and clothes bright.
 var land := ShaderMaterial.new()  ## The island, coloured from a picture seen from above. Made by tools/make_island.py.
 var edge := ShaderMaterial.new()  ## The faint line round what can be picked up.
 var tall := ShaderMaterial.new()  ## The same paint, for things ashore that sink away when they hide the player.
@@ -93,6 +95,9 @@ func _ready() -> void:
 		variant.code = paint.shader.code.replace("// VARIANT HERE", "#define " + pair[1])
 		pair[0].shader = variant
 		Stuffs.give(pair[0])
+	folk.shader = joined.shader
+	folk.set_shader_parameter("kind_light", KIND_LIGHT)
+	Stuffs.give(folk)
 	edge.shader = load("res://look/shaders/edge.gdshader")
 	Stuffs.give(paint)
 	land.set_shader_parameter("picture", load("res://look/tex/land.png"))
@@ -458,7 +463,7 @@ func set_lamps(lamps: Array[Vector4], about: Vector3) -> void:
 	if list == _lamps_sent:
 		return
 	_lamps_sent = list
-	for material: ShaderMaterial in [paint, joined, tall, melting, melting_tall, ground, water, land]:
+	for material: ShaderMaterial in [paint, joined, folk, tall, melting, melting_tall, ground, water, land]:
 		material.set_shader_parameter("lamps", list)
 	PhotoModels.light_up(list)
 
@@ -503,7 +508,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 	_sky.paint(HOURS[i][1], HOURS[i + 1][1], k, disc, dark, chill)
 	# From one side all day, a little further behind things in the morning. Light from behind the camera would hide
 	# every shadow behind the thing that casts it, and then nothing seems to stand on the ground.
-	var key := _direction(yaw + (-1.1 if dark else lerpf(1.9, 1.0, day)), clampf(sun_height, 0.6, 0.8) + 0.06)
+	var key := _direction(yaw + (-1.1 if dark else lerpf(1.9, 1.0, day)), clampf(sun_height, 0.6, 0.8) - 0.04)
 	_sun.look_at_from_position(Vector3.ZERO, -key, Vector3.UP)
 	_far_sun.basis = _sun.basis
 	land.set_shader_parameter("slant", Vector2(key.x, key.z) / key.y)
@@ -515,7 +520,7 @@ func light_scene(hour: float, camera: Camera3D, focus_distance: float, yaw: floa
 ## They only have a hole in them while there is one to be seen, because it costs a little everywhere.
 func open_pool(at: Vector3, radius: float) -> void:
 	_has_hole = radius > 0.0
-	for solid: ShaderMaterial in [paint, joined, tall, melting, melting_tall]:
+	for solid: ShaderMaterial in [paint, joined, folk, tall, melting, melting_tall]:
 		solid.set_shader_parameter("wet_below", 0.0 if radius <= 0.0 else -0.82)
 	for ground: ShaderMaterial in [land, water]:
 		var whole := "land" if ground == land else "water"
