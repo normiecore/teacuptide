@@ -412,7 +412,7 @@ func take_slates() -> bool:
 	if not await _walk([_tile_of(HillStory.HEAP)], Hill.PATH, true) or carries:
 		return false
 	game.person.look_at_point(game.shore.to_global(_at(Hill.PATH, HillStory.HEAP)), 1.0)
-	await _with_hands("pat", 0.9, "atplace_stone")
+	await _with_hands("pat", 0.9, "place_stone")
 	if game.shore == null:
 		return false
 	_take_up()
@@ -477,7 +477,7 @@ func _on_the_way(_town: Shore) -> void:
 
 func _put_down() -> void:
 	_drop()
-	game.sound.effect("atplace_stone", 0.9, 0.9)
+	game.sound.effect("place_stone", 0.9, 0.9)
 	_with_hands("pat", 0.8)
 	game.story_play._after(StoryJobs.by_id("hill_slates"), StoryJobs.do(game.sim, "hill_slates", -1, game.clock.now()), null)
 
@@ -547,7 +547,7 @@ func _to_door(house: int, is_last: bool) -> bool:
 		left -= 0.2
 	_open_now = [house]
 	_touched = -1
-	game.sound.effect("atdoor", 1.0, 0.7)
+	game.sound.effect("door", 1.0, 0.7)
 	left = 9.0  # Somebody who doesn't touch the door goes in all the same.
 	while _touched != house and left > 0.0:
 		await _for(0.1)
@@ -563,7 +563,7 @@ func _to_door(house: int, is_last: bool) -> bool:
 	_along.person.rotation.y = Hill._houses()[house][2] + PI
 	_open_now = []
 	_along.person.action = "tie"
-	game.sound.effect("atdoor", 0.8, 0.7)
+	game.sound.effect("door", 0.8, 0.7)
 	await _for(3.0 if is_last else 1.0)
 	if _along and is_instance_valid(_along.person):
 		_along.person.action = ""
@@ -576,9 +576,9 @@ func _to_door(house: int, is_last: bool) -> bool:
 func another_place() -> void:
 	if StoryJobs.pays(game.sim, StoryJobs.by_id("hill_breakfast")).has("planks"):
 		game.sim.mark_seen(BOARD)
-		await _with_hands("hammer", 1.1, "atplace")
+		await _with_hands("hammer", 1.1, "place")
 	else:
-		await _with_hands("pat", 1.1, "atplace_clay")
+		await _with_hands("pat", 1.1, "place_clay")
 
 
 ## Whoever is up here comes and sits down, or has been sitting there a while.

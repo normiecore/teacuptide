@@ -322,12 +322,18 @@ static func step_of(idea: String) -> Dictionary:
 
 
 ## Puts what the line at the top and Nipper say of those where all ideas have theirs.
-static func give_words(guide: Dictionary) -> void:
+static func give_words(guide: Dictionary, content: Content) -> void:
 	for part: Dictionary in parts():
 		for s: Dictionary in part.get("steps", []):
 			if s.get("idea", "").begins_with(STEP):
 				var hint: String = s.get("hint", s.text + ".")
-				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": hint, "go": StoryJobs.words().go}
+				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": s.get("plain", _how(s, content)), "go": StoryJobs.words().go}
+
+
+static func _how(step: Dictionary, content: Content) -> String:
+	var who := with_whom(step)
+	var said: Dictionary = StoryJobs.words().step
+	return said.with.format({"who": StoryJobs._called(who), "where": "at home" if step.at == Tasks.HOME else said.at.format({"place": content.place_in(step.at)})}) if who != "" else said.look.format({"where": "at home" if step.at == Tasks.HOME else said.at.format({"place": content.place_in(step.at)})})
 
 
 ## Whoever a step is done with, by its "with" or by who has to have said something.

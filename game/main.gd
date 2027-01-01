@@ -187,7 +187,7 @@ func _ready() -> void:
 	save_file.build = build_name()
 	content.give_words(words)
 	StoryJobs.give_words(words.guide)
-	Story.give_words(words.guide)
+	Story.give_words(words.guide, content)
 	add_child(cover)
 	add_child(feel)
 	add_child(look)

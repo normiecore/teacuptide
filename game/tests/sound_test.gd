@@ -88,6 +88,9 @@ func names() -> void:
 		for call in asking.search_all(FileAccess.get_file_as_string(path)):
 			for name in word.search_all(call.get_string(2)):
 				asked[name.get_string(1)] = path
+	for job: Dictionary in StoryJobs.all():  # And what is done by hand in the story.
+		if job.has("sound"):
+			asked[job.sound] = "the story's " + job.id
 	check(asked.size() > 15, "the names the game asks for are found (%d)" % asked.size())
 	for what: String in asked:
 		if what in WAITING:

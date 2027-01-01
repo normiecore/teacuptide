@@ -452,7 +452,7 @@
         "job": "four_posts"
       },
       {
-        "text": "The new side is too heavy to lift alone",
+        "text": "The new side is too heavy to lift alone", "plain": "Touch any three of these: Monty at the Green Pool, Nettle and Marram in the dunes, Pim at home.",
         "did": "Three of your neighbours will help to lift",
         "after": [
           {
@@ -474,7 +474,7 @@
         "hint": "Ask any three: Monty at the Green Pool, Nettle and Marram in the dunes, Pim at home."
       },
       {
-        "text": "Everybody is ready to lift the new side",
+        "text": "Everybody is ready to lift the new side", "plain": "Touch the new shell at home, and lay the garden on it.",
         "did": "The neighbours lifted a new side on to your home",
         "after": [
           {
