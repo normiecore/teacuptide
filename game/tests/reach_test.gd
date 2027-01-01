@@ -3,6 +3,11 @@ extends "res://tests/faults.gd"
 ## each landing: each way that is offered ends in a talk with that very one, and whoever has none says why.
 ##   scripts/test.py reach
 
+
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func _everybody_at(place: String) -> Dictionary:
 	var then := GameClock.time() - 3600.0
 	var made := Sim.new(sim.content, 7)

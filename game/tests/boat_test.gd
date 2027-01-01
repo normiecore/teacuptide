@@ -5,6 +5,10 @@ extends "res://tests/home_base.gd"
 const T0 := 1782000000.0
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	rules()
 	broken()

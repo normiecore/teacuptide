@@ -4,6 +4,10 @@ extends "res://tests/home_base.gd"
 ##   scripts/test.py shell_test
 
 
+func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
+
+
 func play() -> void:
 	heights()
 	paints()

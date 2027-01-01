@@ -5,6 +5,10 @@ extends "res://tests/pastime_kit.gd"
 var room: Pastime
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	room = pastime("chamber")
 	light("day")

@@ -122,7 +122,13 @@ func _lay_out(place: String, on: Node3D) -> void:
 		var middle := _at(on, each[1])
 		StoryThings.draw(m, each[0], Transform3D(Basis(Vector3.UP, each[2]), middle), func(x: float, z: float) -> float:
 			return (on as Shore).floor_at(middle.x + x, middle.z + z) - middle.y if on is Shore else 0.0)
+		if StoryThings.HANGS_ON.has(each[0]):
+			m.hangs_on(_at(on, StoryThings.HANGS_ON[each[0]]))
+		else:
+			m.hangs_on()
 	_drawn[place] = {"on": on, "what": now, "mesh": game.look.put(m, on) if not all.is_empty() else null}
+	if on is Shore and all.any(func(each: Array) -> bool: return StoryThings.HANGS_ON.has(each[0])):
+		_drawn[place].mesh.material_override = game.look.tall
 
 
 ## Where one of a job's spots is. At home its part may have to look for it.
@@ -575,14 +581,15 @@ func tells(who: String, node: Node3D, lines: Array) -> void:
 	await _until_shut(over)
 
 
-## The same for a question. Returns which answer was touched, or -1 for none.
-func chooses(question: String, answers: Array) -> int:
+## The same for a question. Returns which answer was touched, or -1 for none: another page that took its place, and Android's own
+## way back, count as none, or every spot of the story would wait for an answer nobody can give any more.
+func chooses(question: String, answers: Array, note := "") -> int:
 	var over := [false]
 	var said := [-1]
 	game.hud.open_choice(question, answers.map(func(a: String) -> Array: return [a, func() -> void:
 		said[0] = answers.find(a)
 		over[0] = true
-		game.hud.close()]), game.hud.close)
+		game.hud.close()]), game.hud.close, note)
 	await _until_shut(over)
 	return said[0]
 

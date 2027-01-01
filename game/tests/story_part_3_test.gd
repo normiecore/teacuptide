@@ -154,7 +154,7 @@ func case_the_bath() -> void:
 	check(sim.stored_count("soap") == 0 and Named.did(sim, "walter", "soap") == 1, "he has it")
 	check(Named.ready(sim, "walter", main.clock.now()).is_empty(), "and the water isn't warm yet")
 	check(not Tasks.open(sim, main.words).any(func(t: Dictionary) -> bool: return t.id == "do_walter_bath"), "it is in the list once")
-	check(main.hopes.way_to(Story.task(sim)).answer == main.words.mind.show, "there is a button: %s" % main.hopes.way_to(Story.task(sim)))
+	check(main.hopes.way_to(Story.task(sim)).answer == StoryJobs.words().go, "there is a button: %s" % main.hopes.way_to(Story.task(sim)))
 	check(main.story_play.node_of("jug") == main.shore.extras.jug, "and it leads to the jug")
 	await picture("p3_jug")
 	await _close_by("p3_close_jug", main.shore.extras.jug, 4.0)

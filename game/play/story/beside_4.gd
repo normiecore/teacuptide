@@ -14,8 +14,6 @@ var _sands: TurtleScene
 var _look_in := 0.0
 var _boats: Elevenths
 
-signal _picked(which: int)
-
 
 func _ready() -> void:
 	_boats = Elevenths.new(game, self)
@@ -175,13 +173,3 @@ func _walk(tiles: Array) -> bool:
 		if not there[0] and (game.shore == null or game.walker.errand != errand or idle > 5):
 			return false
 	return true
-
-
-func _choose(question: String, answers: Array, note := "") -> int:
-	var options := []
-	for i in answers.size():
-		options.append([answers[i], func() -> void: _picked.emit(i)])
-	game.hud.open_choice(question, options, func() -> void: _picked.emit(-1), note)
-	var which: int = await _picked
-	game.hud.close()
-	return which

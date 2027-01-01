@@ -353,7 +353,7 @@ func _wears(olive: PersonModel) -> void:
 
 
 func where_to() -> bool:
-	var which: int = await part._choose("Where would you not know?", PLACES, "")
+	var which: int = await part.game.story_play.chooses("Where would you not know?", PLACES, "")
 	if which < 0:
 		return false
 	StoryJobs.answer(game.sim, "tam_place", which)

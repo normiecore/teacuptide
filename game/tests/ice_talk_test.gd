@@ -3,6 +3,10 @@ extends "res://tests/pastime_kit.gd"
 ## for the rest of the visit. Played with made-up words, so that it holds whatever is written in data/neighbours.json.
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	var real := Named._data
 	Named._data = {"ties": {}, "neighbours": {

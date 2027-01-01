@@ -36,6 +36,15 @@ func _init(seed_value := 1) -> void:
 	rng.seed = seed_value
 
 
+## Everything drawn since the last call is fixed to what stands here, and gets out of the way with it. Ask for it after each thing, and
+## draw the whole with Look.tall. With no place it stays whatever happens.
+func hangs_on(foot := Vector3(9999, 0, 9999)) -> void:
+	var from := anchors.size()
+	anchors.resize(points.size())
+	for i in range(from, points.size()):
+		anchors[i] = Vector2(foot.x, foot.z)
+
+
 ## What is drawn from here on goes in as step `order` when the thing is put together, in the manner of `how`.
 func part(order: int, how: String) -> void:
 	_marks.append([points.size(), first + order, how])

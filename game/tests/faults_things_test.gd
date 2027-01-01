@@ -290,6 +290,7 @@ func case_a_full_shelf_can_be_picked_up() -> void:
 
 ## A hat held right over a free peg went to an animal standing further off, and one let go over nothing said nothing.
 func case_clothes_go_where_they_are_let_go() -> void:
+	Story.switch(false)  # A new home that skips its first hour, in which the story holds things back.
 	await calm([["washing_line", 2, 2]])
 	var hat: Dictionary = Wardrobe.find(sim, "straw_hat", main.clock.now())
 	sim.crabs.data.waiting["long_sand"] = {"kind": "dapple", "glaze": 0, "from_utc": main.clock.now(), "met": false, "shell": "shell_ridged"}

@@ -27,6 +27,7 @@ func _init() -> void:
 	_breath()
 	_early_questions()
 	_main_path_alone()
+	_the_short_way()
 	_old_homes()
 	_broken()
 	Story.switch(was)
@@ -204,6 +205,34 @@ func _main_path_alone() -> void:
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------
+
+
+## Jobs are looked up by name and by who they are with, and what has no step now is left out first. It comes to the same as
+## going through the whole list, all along the main path.
+func _the_short_way() -> void:
+	for job: Dictionary in StoryJobs.all():
+		check(is_same(StoryJobs.by_id(job.id), StoryJobs.all()[StoryJobs.all().find_custom(func(j: Dictionary) -> bool: return j.id == job.id)]), "%s is found by its name" % job.id)
+	check(StoryJobs.by_id("nothing_like_it").is_empty(), "what there isn't is not found")
+	var sim := _sim(30.0)
+	var found := [0, 0]
+	StoryPath.go(sim, Story.LAST + 1, func(_now: float) -> void:
+		for place: String in ["home"] + content.places.keys():
+			var open := StoryJobs.all().filter(func(j: Dictionary) -> bool: return (j.place in [place, StoryJobs.ANY] or j.get("anywhere", false)) and StoryJobs.is_open(sim, j))
+			check(StoryJobs.open(sim, place) == open, "what is open at %s" % place)
+			for who: String in StoryJobs._whose:
+				var theirs := open.filter(func(j: Dictionary) -> bool: return j.get("who", "") == who)
+				var one := StoryJobs.with(sim, who, place)
+				found[0] += int(not one.is_empty())
+				check(one.is_empty() == theirs.is_empty() and (one.is_empty() or one in theirs), "what there is to do with %s at %s" % [who, place])
+			var steps: Array = Story.about(Story.part(sim)).steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job)
+			for it: Dictionary in Story.beside():
+				if Deeds.met(sim, it.after):
+					steps.append_array(it.steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job))
+			var ideas := []
+			Guide._by_hand(sim, place, ideas)
+			found[1] += ideas.size()
+			check(ideas.map(func(i: Dictionary) -> String: return i.id) == open.filter(func(j: Dictionary) -> bool: return j.id in steps and StoryJobs.is_ready(sim, j)).map(func(j: Dictionary) -> String: return StoryJobs.IDEA + j.id), "what Nipper has in mind at %s" % place))
+	check(found[0] > 0 and found[1] > 0, "there was something to compare: %s" % [found])
 
 
 func _old_homes() -> void:

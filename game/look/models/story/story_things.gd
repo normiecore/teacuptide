@@ -11,6 +11,8 @@ const WOOD := Color("a98a64")
 const ROPE := Color("cdb684")
 const STONE := Color("a7a59a")
 
+const HANGS_ON := {"letterbox": [1, 1]}  ## What is fixed to a house ashore, and the tile that house stands on: it gets out of the way with it.
+
 
 static var _others := []
 

@@ -12,6 +12,10 @@ const PretendCloud := preload("res://tests/pretend_cloud.gd")
 var shelf := PretendCloud.Records.new()
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func new_apple() -> Pretend:
 	var c := PretendCloud.Cloud.new()
 	c.shelf = shelf

@@ -61,8 +61,8 @@ static func _by_hand(sim: Sim, place: String, out: Array) -> void:
 	for it: Dictionary in Story.beside():
 		if Deeds.met(sim, it.after):
 			steps.append_array(it.steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job))
-	for job: Dictionary in StoryJobs.open(sim, place):
-		if job.id in steps and StoryJobs.is_ready(sim, job):
+	for job: Dictionary in StoryJobs.all():  # Most of them are no step now, and that is the quickest to see.
+		if job.id in steps and (job.place in [place, StoryJobs.ANY] or job.get("anywhere", false)) and StoryJobs.is_open(sim, job) and StoryJobs.is_ready(sim, job):
 			_add(out, StoryJobs.IDEA + job.id, "spot:job" if place != "home" else "face" if job.get("who", "") == "crab" else "job")
 
 

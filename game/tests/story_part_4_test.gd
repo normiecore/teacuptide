@@ -310,11 +310,17 @@ func case_bring_it_in_and_move() -> void:
 	main.set_mode(main.Mode.HOME)
 	await wait(2.0)
 	await picture("p4_packing")
+	main.story_play._go_to(StoryJobs.by_id("packing"), 0, main.home)
+	await until(func() -> bool: return main.hud.is_open(), "it asks what to carry", 20.0)
+	main.hud.close()  # Android's own way back, or another page in its place: nobody will answer any more.
+	await until(func() -> bool: return not main.story_play.is_busy(), "the story doesn't wait for that answer for ever", 5.0)
+	check(StoryJobs.count(sim, "packing") == 0, "and nothing was packed")
 	for n in 3:
 		main.story_play._go_to(StoryJobs.by_id("packing"), 0, main.home)
 		await until(func() -> bool: return main.hud.is_open() or StoryJobs.count(sim, "packing") > n, "something is chosen", 20.0)
 		if main.hud.is_open():
-			main.story_play.parts[4]._choose(int(sim.state.home.items.filter(func(i: Dictionary) -> bool: return not House.is_house(i))[n].uid))
+			await wait(0.5)
+			await tap_at(main.hud._sheet.find_children("*", "Button", true, false)[0].get_global_rect().get_center())
 		await until(func() -> bool: return StoryJobs.count(sim, "packing") > n, "packed %d" % n, 15.0)
 		await wait(1.0)
 	check(sim.seen("story:packed") and StoryJobs.of(sim, "packing").get("mine", []).size() == mini(3, sim.state.home.items.size()), "packed, and three things to carry: %s" % [StoryJobs.of(sim, "packing")])

@@ -19,7 +19,6 @@ const LOUD := [0.55, 0.30, 0.12]  ## From where the donkey stands first, and the
 ## Three tries at a letter. The line that has to go is always the second.
 const DRAFTS := [["It's stopped raining.", "There's a bucket.", "The donkey's well."], ["I've been up to look.", "There's a small bucket.", "The donkey's well."], ["It's dry up there. It's very dry.", "There isn't a bucket, but there could be.", "The donkey's well."]]
 
-signal _picked(which: int)
 
 var carries := false  ## Ten slates are in the player's arms.
 var _arms := Armful.new()
@@ -370,23 +369,13 @@ func _with_me(who: String) -> bool:
 # --- A letter -----------------------------------------------------------------------------------------------------------
 
 
-func _choose(question: String, answers: Array, note: String) -> int:
-	var options := []
-	for i in answers.size():
-		options.append([answers[i], func() -> void: _picked.emit(i)])
-	game.hud.open_choice(question, options, func() -> void: _picked.emit(-1), note)
-	var which: int = await _picked
-	game.hud.close()
-	return which
-
-
 ## Three tries lie on the table, and in each one line has to go.
 func letter() -> bool:
 	var words := ["I thought that was the good bit.", "It was only a small one.", "Well. There could."]
 	var note := ""
 	for i in DRAFTS.size():
 		while true:
-			var which := await _choose("Which line has to go?", DRAFTS[i], note)
+			var which: int = await game.story_play.chooses("Which line has to go?", DRAFTS[i], note)
 			if which < 0:
 				return false
 			if which == 1:

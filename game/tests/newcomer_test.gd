@@ -6,6 +6,10 @@ extends "res://tests/play_test.gd"
 var path := "user://newcomer_test_%d.json" % OS.get_process_id()
 
 
+func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
+
+
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame

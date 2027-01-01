@@ -3,6 +3,10 @@ extends "res://tests/pastime_kit.gd"
 ##   scripts/test.py sea_lumps
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	main.nipper._visit = 4
 	sim.state.crab.leaves_utc = main.clock.now() + 9e6

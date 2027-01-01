@@ -9,6 +9,10 @@ const Tests := preload("res://tests/homes.gd")
 var river: Shore
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	light("day")
 	await stand_on("river_mouth")
