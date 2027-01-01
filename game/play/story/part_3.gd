@@ -410,12 +410,19 @@ func _see_the_slope() -> void:
 	if not sim.seen(WalterOut.SLOPE):
 		if not (StoryJobs.is_done(sim, "moved_pool") or StoryJobs.is_done(sim, "moved_home")) or not WalterOut.has_slope(sim) or game.hud.is_open() or game.close.is_on():
 			return
-		sim.mark_seen(WalterOut.SLOPE)
-		game.save()
-		game.story_play.begin_scene("the_slope", func(was_shown: bool) -> void:
-			Whereabouts.ask_again = true
-			if not was_shown:
-				game.story_play.say_all(["~ The crab lay on one side all night, with its head against the caves. It has got up with a slope."]))
+		slope_came()
 	elif not sim.seen("story:seat_tips") and StoryJobs.is_done(sim, "slope_look") and not WalterOut.slope_seat(sim).is_empty():
 		sim.mark_seen("story:seat_tips")
 		Whereabouts.ask_again = true
+
+
+## It is there from now on, and is seen coming, once. Whoever picks a side for it can have this said at once.
+func slope_came() -> void:
+	if game.sim.seen(WalterOut.SLOPE):
+		return
+	game.sim.mark_seen(WalterOut.SLOPE)
+	game.save()
+	game.story_play.begin_scene("the_slope", func(was_shown: bool) -> void:
+		Whereabouts.ask_again = true
+		if not was_shown:
+			game.story_play.say_all(["~ The crab lay on one side all night, with its head against the caves. It has got up with a slope."]))

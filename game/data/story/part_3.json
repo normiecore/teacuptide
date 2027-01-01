@@ -48,7 +48,7 @@
     "walter:bath": {"after": [{"did": "walter:soap"}, {"did": "walter:warm", "n": 1}]},
     "pearl:knows": {"after": [{"heard": "walter:reply"}, {"did": "walter:tie"}]},
     "pearl:brings": {"after": [{"heard": "walter:quiet"}, {"did": "button:swum"}]},
-    "walter:voice": {"after": [{"chapter": "pearl:brings"}, {"did": "walter:walked"}, {"seen": "told:below"}], "view": "two_please", "says": ["~ The three of you stand in front of the wall. Pearl has left room beside him.", "~ 'Two, please,' says the wall, in a voice you don't know. 'He'll say he's fine.'", "That's her. That's June, buying the tickets. She'd got me down, hadn't she?", "pearl: Stop as long as you like. I'll be just outside. I've only this minute sat down."]},
+    "walter:voice": {"after": [{"chapter": "pearl:brings"}, {"did": "walter:walked"}, {"seen": "told:below"}], "view": {"scene": "two_please", "from": 0, "to": 4}, "says": ["~ The three of you stand in front of the wall. Pearl has left room beside him.", "~ 'Two, please,' says the wall, in a voice you don't know. 'He'll say he's fine.'", "That's her. That's June, buying the tickets. She'd got me down, hadn't she?", "pearl: Stop as long as you like. I'll be just outside. I've only this minute sat down."]},
     "walter:after": {"after": [{"heard": "walter:voice"}], "nights": 0, "says": ["I'm out, then. All the way out. It's cold, isn't it? Nobody says.", "pearl: He wants to ask you where we ought to live. He'll go all round the houses first."]},
     "button:up": {"says": ["Look! Look. No spoon. Watch.", "~ He walks to the fig and back. He'd like it known that he did the back bit as well."]}
   }
