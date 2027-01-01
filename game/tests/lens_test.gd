@@ -5,7 +5,7 @@ extends "res://tests/close_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["light", "blur", "plain", "a_bird", "gone", "its_page", "by_hand", "lines", "slow_phone", "fits_large"]))
+		OS.set_environment("ONLY", ",".join(["light", "blur", "plain", "slider", "pinch", "swaps", "a_bird", "gone", "its_page", "auto", "lines", "slow_phone", "fits_large"]))
 
 
 func camera() -> CameraPage:
@@ -23,31 +23,48 @@ func bird() -> Dictionary:
 
 func ashore_with_a_bird() -> void:
 	main.postcards.close()
-	Glass.by_hand = false
-	Glass.chosen = false
 	Postcards._spared = false
 	main.look.rate = func() -> int: return 60
 	if main.mode != main.Mode.SHORE or bird().is_empty():
 		await calm_home()
 		await go_out("washing_cove", "", "wagtail")
+	all_lenses()
 	main.postcards.open()
 	await wait(0.6)
 	check(not bird().is_empty(), "there is a wagtail on the beach")
 
 
+func all_lenses() -> void:
+	Lenses.of(sim).have = Glass.LENSES.keys().slice(1)
+
+
 ## Every light has a pair that is right, and a stop is a stop whichever of the two gives it.
 func case_light() -> void:
-	Glass.by_hand = true
-	for light: String in Glass.NEEDS:
-		Glass.settle(light)
-		check(Glass.off_by(light) == 0.0, "%s: f/%s and 1/%s are right" % [light, Glass.STOPS[Glass.stop], Glass.TIMES[Glass.time]])
-	Glass.settle("day")
-	Glass.stop += 1
-	check(Glass.off_by("day") == -1.0, "a smaller opening is a stop darker")
-	Glass.time += 1
-	check(Glass.off_by("day") == 0.0, "and a slower shutter makes up for it")
-	Glass.by_hand = false
-	check(Glass.off_by("night") == 0.0, "left to itself it is always right")
+	for lens: String in Glass.LENSES:
+		for light: String in Glass.NEEDS:
+			for somebody: bool in [false, true]:
+				var g := Glass.new()
+				g.put(lens)
+				g.on_somebody = somebody
+				var auto: Dictionary = g.pair(light)
+				check(auto.off == 0.0 and auto.aperture >= Glass.LENSES[lens].wide, "%s, %s: f/%s and 1/%s are right" % [lens, light, auto.aperture, auto.time])
+				g.set_auto(false, light)
+				check(not g.is_auto() and g.pair(light) == auto, "switched off, both stay as they stand")
+	var glass := Glass.new()
+	glass.aperture = 4.0
+	check(glass.pair("day").time == 1000.0 and glass.pair("day").off == 0.0, "the shutter goes after the aperture: %s" % glass.pair("day"))
+	glass.time = 500.0
+	check(absf(glass.pair("day").off - 1.0) < 0.1, "a slower shutter is a stop lighter: %s" % glass.pair("day"))
+	glass.aperture = 5.6
+	check(glass.pair("day").off == 0.0, "and a smaller opening makes up for it")
+	glass.aperture = 0.0
+	glass.time = 125.0
+	check(glass.pair("day").aperture == 11.0, "the aperture goes after the shutter: %s" % glass.pair("day"))
+	glass.set_auto(true, "day")
+	check(glass.is_auto() and glass.aperture == 0.0 and glass.time == 0.0, "one touch and both look after themselves")
+	glass.aperture = 1.2
+	glass.put("long")
+	check(glass.aperture == 5.6, "a lens that doesn't open so wide has its own widest")
 
 
 func case_blur() -> void:
@@ -67,16 +84,74 @@ func case_plain() -> void:
 	await wait(1.0)
 	check(is_equal_approx(main.view.fov, fov) and main.view.attributes == null and not lens_now().has("glass"), "the view is as it was, with nothing blurred")
 	check("glass" not in DrawnAgain.read(DrawnAgain.line(main, lens_now())), "and its line says nothing of a lens")
-	await press("Wide")
-	await wait(1.5)
-	check(absf(Glass.length_of(lens_now().high) - Glass.WIDE) < 0.5, "a wide one sees what 35 mm sees: %.1f" % Glass.length_of(lens_now().high))
-	await press("Long")
-	await wait(1.5)
-	check(absf(Glass.length_of(lens_now().high) - Glass.LONG) < 6.0, "a long one what 300 mm sees: %.1f" % Glass.length_of(lens_now().high))
-	check(main.view.attributes != null, "and what lies behind is soft")
+	check(camera()._lens.disabled, "with one lens there is nothing to choose")
 	await press("Close")
 	await wait(1.5)
 	check(absf(main.view.fov - fov) < 0.1 and main.view.attributes == null and not main.view.onto.is_valid() and main.view.environment.tonemap_exposure == 1.0, "put away, all of it is off (%.2f, %.2f)" % [main.view.fov, fov])
+
+
+func on_slider(to: float) -> Vector2:
+	return camera()._slider.get_global_transform() * camera()._slider.place_of(to)
+
+
+## A touch on a stop goes there, for the length, the aperture and the shutter.
+func case_slider() -> void:
+	await ashore_with_a_bird()
+	main.postcards._look_at_player()
+	for mm: float in [24.0, 105.0, 50.0]:
+		await tap_at(on_slider(mm))
+		await wait(1.5)
+		check(main.postcards.glass.slid == mm and absf(Glass.length_of(lens_now().high) - mm) < 0.02 * mm, "%d mm sees what it sees: %.1f" % [mm, Glass.length_of(lens_now().high)])
+	check(camera()._row.length.text == "50 mm", "and says so")
+	check(main.postcards.glass.is_auto() and not lens_now().has("glass"), "a view is sharp all through")
+	await tap_at(camera()._row.aperture.get_global_rect().get_center())
+	await wait(0.1)
+	await tap_at(on_slider(4.0))
+	await wait(0.2)
+	check(main.postcards.glass.aperture == 4.0 and main.postcards.glass.slid == 50.0 and lens_now().glass.blur > 0.0, "the same slider sets the aperture")
+	check(lens_now().glass.light == 0.0 and camera().pair.time == 1000.0, "and the shutter follows")
+	await tap_at(camera()._row.time.get_global_rect().get_center())
+	await wait(0.1)
+	var was: float = main.view.environment.tonemap_exposure
+	await tap_at(on_slider(8000.0))
+	await wait(0.2)
+	check(main.view.environment.tonemap_exposure < was * 0.6, "both set, it can be darker on the screen already")
+	main.postcards.close()
+
+
+## Two fingers slide the lens, and past its end the camera comes nearer.
+func case_pinch() -> void:
+	await ashore_with_a_bird()
+	main.postcards._look_at_player()
+	var near: float = main.view.zoom
+	main.postcards.slide_to("length", 50.0)
+	await wait(0.2)
+	main._zoom(0.5)
+	check(absf(main.postcards.glass.slid - 100.0) < 0.1 and is_equal_approx(main.view.zoom, near), "the lens first")
+	main._zoom(0.5)
+	check(main.postcards.glass.slid == 105.0 and main.view.zoom < near * 0.6, "and then it comes nearer: %.2f" % main.view.zoom)
+	main._zoom(10.0)
+	check(main.postcards.glass.slid == 24.0, "and back to its other end")
+	main.postcards.close()
+	await wait(0.2)
+	check(main.view.zoom <= main.view.limits()[1], "put away, the view is where it may be")
+
+
+## The lenses are behind the name of the one that is on.
+func case_swaps() -> void:
+	await ashore_with_a_bird()
+	check(not camera()._others.visible, "they are out of the way")
+	for which: String in ["long", "macro", "wide", "night", "kit"]:
+		await tap_at(camera()._lens.get_global_rect().get_center())
+		await wait(0.2)
+		check(camera()._others.visible and camera().window().encloses(camera()._others.get_global_rect()), "they lie over the picture")
+		var b: Button = camera()._others.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("lens") == which)[0]
+		await tap_at(b.get_global_rect().get_center())
+		await wait(1.5)
+		check(main.postcards.glass.lens == which and not camera()._others.visible and camera()._lens.text == Glass.LENSES[which].name, "%s is on" % which)
+		if which in ["long", "macro"]:
+			check(main.postcards.subject.has("node"), "and has somebody in it")
+	main.postcards.close()
 
 
 ## A touch on somebody says who it is, and the long lens stays on them.
@@ -122,9 +197,9 @@ func case_gone() -> void:
 			one.node.queue_free()
 	await wait(1.0)
 	check(main.view.middle().distance_to(was) < 1.5, "the view stays there")
-	main.postcards.put_lens("normal")
+	main.postcards.put_lens("kit")
 	await wait(1.5)
-	check(main.view.middle().distance_to(main.person.global_position) < 3.0, "and the normal lens is back with the player")
+	check(main.view.middle().distance_to(main.person.global_position) < 3.0, "and the first lens is back with the player")
 	main.wildlife.begin()
 
 
@@ -143,30 +218,28 @@ func case_its_page() -> void:
 	check(not main.postcards.is_open() and not main.hud.is_open(), "and Close to the world")
 
 
-func case_by_hand() -> void:
+## Auto is a switch.
+func case_auto() -> void:
 	await ashore_with_a_bird()
-	check(not camera()._steps.stop[0].visible, "nobody sees it who doesn't ask for it")
-	await press("By hand")
-	check(camera()._steps.stop[0].visible and camera()._steps.time[1].visible, "aperture and shutter are there")
-	check(not lens_now().has("glass") or lens_now().glass.light == 0.0, "and right for the light to begin with")
-	var was: float = main.view.environment.tonemap_exposure
-	await tap_at(camera()._steps.stop[1].get_global_rect().get_center())
+	check(main.postcards.glass.is_auto(), "it is on to begin with")
+	await press("Auto")
+	check(not main.postcards.glass.is_auto() and camera().pair.off == 0.0, "off, the two stay as they stand")
+	main.postcards.slide_to("time", 8.0)
 	await wait(0.2)
-	check(main.view.environment.tonemap_exposure < was * 0.6, "a smaller aperture is darker on the screen already")
-	await tap_at(camera()._steps.time[1].get_global_rect().get_center())
-	await wait(0.2)
-	check(is_equal_approx(main.view.environment.tonemap_exposure, was), "and a slower shutter lighter")
+	check(main.view.environment.tonemap_exposure > 1.5, "a slow shutter is lighter")
 	var many: int = main.pictures.all().size()
-	Glass.time = Glass.TIMES.size() - 1
 	await press("Take the picture")
 	await wait(1.0)
 	check(main.pictures.all().size() == many + 1, "a picture is kept")
+	await press("Auto")
+	await wait(0.2)
+	check(main.postcards.glass.is_auto() and main.view.environment.tonemap_exposure == 1.0, "on again, the light is right")
+	main.postcards.slide_to("time", 8.0)
 	main.postcards.close()
 	main.postcards.open()
 	await wait(0.3)
-	check(Glass.by_hand and Glass.time == Glass.TIMES.size() - 1, "they stay as they were set")
+	check(main.postcards.glass.is_auto(), "and the next time the camera looks after itself")
 	main.postcards.close()
-	Glass.by_hand = false
 
 
 ## What is written of the lens is read again, also by a friend's phone, and nonsense does nothing.
@@ -174,8 +247,7 @@ func case_lines() -> void:
 	await ashore_with_a_bird()
 	main.postcards.put_lens("long")
 	main.postcards.look_at_them(bird())
-	Glass.by_hand = true
-	Glass.stop = 0
+	main.postcards.slide_to("aperture", 5.6)
 	await wait(1.5)
 	var lens := lens_now()
 	var line := DrawnAgain.line(main, lens)
@@ -189,7 +261,6 @@ func case_lines() -> void:
 		it.glass = odd_one
 		check(not DrawnAgain.lens_of(DrawnAgain.read(JSON.stringify(it)), main.ashore.part()).has("glass"), "%s is no lens" % [odd_one])
 	check(Glass.read([1e9, 50, -90]) == {"at": 400.0, "blur": Glass.SOFTEST, "light": -Glass.MOST, "for": 0.0}, "too much of it is brought back")
-	Glass.by_hand = false
 
 
 ## Blur is left off the screen of a phone that can't keep up, and is in the picture.
@@ -214,7 +285,7 @@ func case_fits_large() -> void:
 	main.postcards.close()
 	main.postcards.open()
 	await wait(0.5)
-	Glass.by_hand = true
+	main.postcards.set_auto(false)
 	main.postcards.look_at_them(bird())
 	await wait(0.5)
 	for b: Button in camera().find_children("*", "Button", true, false):
@@ -223,5 +294,4 @@ func case_fits_large() -> void:
 	check(camera().window().encloses(camera()._card.get_global_rect()), "so does the note: %s in %s" % [camera()._card.get_global_rect(), camera().window()])
 	sim.state.options.text = 1.0
 	main.apply_wishes()
-	Glass.by_hand = false
 	main.postcards.close()

@@ -1,5 +1,5 @@
 extends "res://tests/shot.gd"
-## The camera's three lenses, a note about an animal, and By hand, as screens and as the pictures it takes.
+## The camera's lenses, a note about an animal, and an aperture set by hand, as screens.
 ##   (as camera_shot.gd) -s res://tests/lens_shot.gd -- OUT_FOLDER PLACE ANIMAL KIND LIGHT [cost]
 ## PLACE is one of Shore's, such as river_mouth, and ANIMAL an id that is seen there. With "cost" it also says what blur costs here.
 
@@ -38,36 +38,38 @@ func _initialize() -> void:
 	await frames(40)
 	main.nipper._queue.clear()
 	main.hud.hush()
+	Lenses.of(sim).have = Glass.LENSES.keys().slice(1)
 	main.postcards.open()
 	await frames(30)
-	await save("normal")
-	main.postcards._do("wide")
-	await frames(30)
-	tell_cost("wide")
-	await save("wide")
-	main.postcards._do("long")
-	await frames(40)
-	tell_cost("long")
-	var who: Array = main.postcards.spotting.everybody().filter(func(w: Dictionary) -> bool: return w.get("id", "") == args[2])
-	print("there: %d, on %s" % [who.size(), main.postcards.subject.get("id", "nobody")])
-	if not who.is_empty():
-		main.postcards.look_at_them(who[0])
+	await save("opens")
+	main.postcards.camera._told = 0.0
+	for mm: float in [24.0, 105.0]:
+		main.postcards.slide_to("length", mm)
 		await frames(40)
-	await save("long")
+		tell_cost("%d mm" % mm)
+		await save("kit_%d" % mm)
+	var who: Array = main.postcards.spotting.everybody().filter(func(w: Dictionary) -> bool: return w.get("id", "") == args[2])
+	print("there: %d" % who.size())
+	for lens: String in ["long", "macro", "wide", "night"]:
+		main.postcards.put_lens(lens)
+		await frames(20)
+		if not who.is_empty() and lens != "wide":
+			main.postcards.look_at_them(who[0])
+		if lens != "long":
+			main.postcards.camera.close_note()
+		await frames(40)
+		tell_cost(lens)
+		await save(lens)
 	main.postcards.camera.close_note()
-	main.view.zoom = main.view.limits()[0] * 1.3
-	await frames(30)
-	await save("closer")
-	await taken("auto")
-	main.postcards._set_by_hand("hand", 0)
-	await frames(5)
-	await save("hand")
-	for each: Array in [["f28", 0, Glass.time], ["f16", 5, Glass.time], ["slow", 5, 6]]:
-		Glass.stop = each[1]
-		Glass.time = each[2]
-		await frames(4)
-		await save("hand_" + each[0])
-		await taken(each[0])
+	main.postcards.put_lens("long")
+	main.postcards.set_auto(false)
+	main.postcards.camera._sets = "aperture"
+	main.postcards.slide_to("aperture", 16.0)
+	await frames(40)
+	await save("by_hand")
+	main.postcards.camera._others.visible = true
+	await frames(4)
+	await save("lenses")
 	if args.size() > 5:
 		await cost()
 	quit()
@@ -88,7 +90,7 @@ func cost() -> void:
 	RenderingServer.viewport_set_measure_render_time(stage, true)
 	main.look.rate = func() -> int: return 60  # Or this slow computer would do without it.
 	Postcards._spared = false
-	Glass.stop = 0
+	main.postcards.slide_to("aperture", 5.6)
 	var took := [0.0, 0.0]
 	for i in 6:
 		Postcards._spared = i % 2 == 1

@@ -1387,6 +1387,8 @@ func _two_fingers() -> void:
 func _zoom(factor: float) -> void:
 	if not view.can_move():
 		return
+	if postcards.framing:
+		factor = postcards.zoomed(factor)
 	var past := view.pinch(factor)
 	var was := mode
 	if inside.pinched(past):

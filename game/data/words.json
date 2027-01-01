@@ -396,9 +396,8 @@
  },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
-  "frame": "Drag to turn, pinch to come closer. Touch an animal to see what it is.",
-  "lenses": {"wide": "Wide", "normal": "Normal", "long": "Long"}, "hand": "By hand", "page": "Read more",
-  "dark": "too dark", "light": "too light",
+  "frame": "Drag to turn, pinch to zoom.\nTouch an animal to see what it is.",
+  "auto": "Auto", "lenses": "Lenses", "page": "Read more",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
   "no_room": "This phone has no room left for the picture.",
   "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",

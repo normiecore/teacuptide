@@ -573,6 +573,7 @@ const TOGETHER := [
 	preload("res://play/tune_play.gd"),
 	preload("res://ui/brew.gd"),
 	preload("res://ui/camera_page.gd"),
+	preload("res://ui/lens_slider.gd"),
 	preload("res://ui/craft_steps.gd"),
 	preload("res://ui/garment_shape.gd"),
 	preload("res://ui/map_view.gd"),

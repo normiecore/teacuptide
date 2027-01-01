@@ -1,37 +1,66 @@
 class_name Glass
 extends RefCounted
-## What is screwed on the front of the camera: one of three lenses, what it is focused on, and, for whoever wants to do it by
-## hand, the aperture and the shutter. play/postcards.gd holds it and ui/camera_page.gd shows its buttons. Nothing of it is saved,
-## but for three numbers in a picture's own line (play/drawn_again.gd).
+## What is screwed on the front of the camera: one of the player's lenses, how long it is, what it is focused on, and the aperture
+## and the shutter, which look after themselves until somebody sets them. play/postcards.gd holds it and ui/camera_page.gd shows
+## it. Nothing of it is saved, but for three numbers in a picture's own line (play/drawn_again.gd).
 ##
-## Lengths are those of a camera with film 36 mm high, as photographers count them. The normal lens is the view as the game has it
-## anyway, so a picture taken without touching any of this is the same as it always was, and costs the same.
+## Lengths are those of a camera with film 36 mm high, as photographers count them. Until somebody slides it, the view is as the
+## game has it anyway, so a picture taken without touching any of this is the same as it always was, and costs the same.
 ## Blur is worked out as in a real lens, except that the shorter lenses blur more than they would: what is photographed here
 ## stands ten metres off, where a real one of 50 mm would have everything sharp and its aperture would seem to do nothing.
 
-const WIDE := 35.0
-const LONG := 300.0
-const LENSES := ["wide", "normal", "long"]
 const FILM := 36.0
-const STOPS := ["2.8", "4", "5.6", "8", "11", "16"]  ## Each lets in half as much light as the one before,
-const TIMES := ["1000", "500", "250", "125", "60", "30", "15", "8"]  ## and each of these twice as much.
+## Where each slides from and to, where it stops on the way, and its widest aperture. The macro counts in how large somebody is
+## in the picture, and `follows` is for those that are no use without somebody to point them at.
+const LENSES := {
+	"kit": {"name": "24–105 f/4", "stops": [24.0, 35.0, 50.0, 85.0, 105.0], "wide": 4.0},
+	"long": {"name": "100–400 f/5.6", "stops": [100.0, 135.0, 200.0, 300.0, 400.0], "wide": 5.6, "first": 300.0, "follows": true},
+	"macro": {"name": "100 f/2.8 macro", "stops": [1.0, 1.5, 2.0], "wide": 2.8, "follows": true},
+	"wide": {"name": "16–35 f/2.8", "stops": [16.0, 20.0, 24.0, 35.0], "wide": 2.8},
+	"night": {"name": "50 f/1.2", "stops": [50.0], "wide": 1.2},
+}
+const FOLLOWS := 85.0  ## From this length on, the view goes to whoever it is focused on. Shorter ones stay with the player.
+const APERTURES := [1.2, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
+const TIMES := [8000.0, 4000.0, 2000.0, 1000.0, 500.0, 250.0, 125.0, 60.0, 30.0, 15.0, 8.0]
 const NEEDS := {"day": 14, "dawn": 11, "dusk": 11, "night": 8}  ## What the light asks for, on the scale photographers use.
-const FIRST := 13  ## The first of both lists, on that scale.
+const VIEWS := {"day": 11.0, "dawn": 5.6, "dusk": 5.6}  ## The aperture for a view with nobody in particular in it.
 const MOST := 3.0  ## Stops too dark or too light that are shown. Past that nothing can be made out.
-const USUAL := 2  ## The long lens without anybody's hand on it, in STOPS.
 const SOFTEST := 0.09  ## Of the height of the picture: no spot of light grows larger.
+const BLURS := 300.0  ## How much they blur, as if each were at least partly as long as this.
+const MACRO := 200.0  ## And how long the macro is for that.
+const FILLS := 2.6  ## How many times as high as somebody the picture is, with the macro at 1.
 
-static var by_hand := false  ## These stay as they were until the game is closed.
-static var stop := 1
-static var time := 0
-static var chosen := false  ## Somebody has set the two themselves.
-
-var lens := "normal"
+var lens := "kit"
+var slid := 0.0  ## How long it is, or how large the macro shows somebody. 0 until it is slid.
+var aperture := 0.0  ## What somebody has set it to, or 0 while it looks after itself.
+var time := 0.0  ## The same for the shutter, as a part of a second: 250 is 1/250.
 var sharp_at := 0.0  ## Metres in front of the camera, or 0 before it has looked.
+var on_somebody := false  ## It is focused on somebody or something that was touched.
 
 
-func length() -> float:
-	return {"wide": WIDE, "long": LONG}.get(lens, 0.0)
+func stops() -> Array:
+	return LENSES[lens].stops
+
+
+func put(which: String) -> void:
+	lens = which
+	slid = LENSES[which].get("first", stops()[0]) if which != "kit" else 50.0
+	if aperture > 0.0:
+		aperture = maxf(aperture, LENSES[which].wide)
+
+
+func is_macro() -> bool:
+	return lens == "macro"
+
+
+## Whether the view goes to whoever it is focused on.
+func goes_to_them() -> bool:
+	return LENSES[lens].get("follows", false) or on_somebody and slid >= FOLLOWS
+
+
+## Its length in millimetres, or 0 for the view as it is. The macro's depends on how far off somebody is and how high they are.
+func length(far := 10.0, high := 0.3) -> float:
+	return clampf(FILM * far * slid / (maxf(high, 0.05) * FILLS), 100.0, 3000.0) if is_macro() else slid
 
 
 ## How high the view is a metre away with a lens of so many millimetres.
@@ -43,37 +72,55 @@ static func length_of(high: float) -> float:
 	return FILM / maxf(high, 0.01)
 
 
-## How many stops too light a picture will be, or too dark when it is less than 0.
-static func off_by(light: String) -> float:
-	return clampf(float(NEEDS.get(light, 14)) - (FIRST + stop - time), -MOST, MOST) if by_hand else 0.0
+func is_auto() -> bool:
+	return aperture == 0.0 and time == 0.0
 
 
-## Where the two stand so that the picture is as light as the world, with the aperture as wide as it goes for that.
-static func settle(light: String) -> void:
-	var needs: int = NEEDS.get(light, 14)
-	stop = clampi(needs - FIRST, 0 if needs < 10 else 1, STOPS.size() - 1)
-	time = clampi(FIRST + stop - needs, 0, TIMES.size() - 1)
+func apertures() -> Array:
+	return APERTURES.filter(func(f: float) -> bool: return f >= LENSES[lens].wide)
 
 
-static func seconds() -> float:
-	return 1.0 / float(TIMES[time]) if by_hand else 0.0
+## What the two are in this light, {aperture, time, off}. Whichever nobody has set goes after the other, and `off` is how many
+## stops too light the picture will be, or too dark when it is less than 0.
+func pair(light: String) -> Dictionary:
+	var needs := pow(2.0, float(NEEDS.get(light, 14)))
+	var f := aperture
+	if f == 0.0 and time > 0.0:
+		f = _nearest(apertures(), sqrt(needs / time))
+	elif f == 0.0:
+		f = LENSES[lens].wide if on_somebody or lens not in ["kit", "wide"] else maxf(VIEWS.get(light, 0.0), LENSES[lens].wide)
+	var t := time if time > 0.0 else _nearest(TIMES, needs / (f * f))
+	var off := log(needs / (f * f * t)) / log(2.0)
+	return {"aperture": f, "time": t, "off": 0.0 if absf(off) < 0.75 else clampf(off, -MOST, MOST)}
+
+
+## Out of these, the one that is the fewest stops away.
+static func _nearest(all: Array, to: float) -> float:
+	return all.reduce(func(best: float, each: float) -> float: return each if absf(log(each / to)) < absf(log(best / to)) else best)
+
+
+## Switched off, both stay where they stand. Switched on, they look after themselves again.
+func set_auto(on: bool, light: String) -> void:
+	var now_at := pair(light)
+	aperture = 0.0 if on else now_at.aperture
+	time = 0.0 if on else now_at.time
 
 
 ## How large a far point of light becomes, as a part of the height of the picture.
 static func blur_of(mm: float, number: float, at: float) -> float:
-	return minf(mm * LONG / 1000000.0 / (number * maxf(at, 1.0) * FILM / 1000.0), SOFTEST)
+	return minf(mm * BLURS / 1000000.0 / (number * maxf(at, 1.0) * FILM / 1000.0), SOFTEST)
 
 
 ## What belongs to a picture besides where it was taken from, or {} when it is as plain as ever. `high` is its height a metre away.
 func now(high: float, light: String) -> Dictionary:
-	var mm := length_of(high)
+	var its := pair(light)
 	var blur := 0.0
-	if sharp_at > 0.0 and (by_hand or lens == "long"):
-		blur = blur_of(mm, float(STOPS[stop if by_hand else USUAL]), sharp_at)
-	var off := off_by(light)
-	if blur < 0.0008 and off == 0.0 and seconds() == 0.0:
+	if sharp_at > 0.0 and (not is_auto() or on_somebody or lens != "kit" and lens != "wide"):
+		blur = blur_of(MACRO if is_macro() else length_of(high), its.aperture, sharp_at)
+	var open_for: float = 0.0 if is_auto() else 1.0 / its.time  # Left to itself it holds still, however dark it is.
+	if blur < 0.0008 and its.off == 0.0 and open_for == 0.0:
 		return {}
-	return {"at": sharp_at, "blur": blur, "light": off, "for": seconds()}
+	return {"at": sharp_at, "blur": blur, "light": its.off, "for": open_for}
 
 
 ## Makes a camera see like that. `high` is how many dots of the drawing the height of the picture takes. {} is plain again.

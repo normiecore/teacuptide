@@ -11,6 +11,8 @@ const SHARP := 3.5  ## Pixels for each unit of the card, so a card is 1260 by 16
 const NEAR := 0.5  ## How much nearer than usual it can come.
 const FAR := 1.25  ## How much further back than usual the camera can go, out of doors,
 const FARTHEST := 2.3  ## or as far as it takes for the tallest thing at home to fit, up to this.
+const WIDE := 35.0  ## With this lens it can go as far back as usual and no further, and with shorter ones less far,
+const NARROWEST := 0.8  ## but never less than this.
 const LOW := 0.04  ## The lowest it can look from there, nearly level.
 
 var game: Node
@@ -30,6 +32,7 @@ static var _spared := false  ## It was too slow, so until the game is closed blu
 var _wave := 0.0
 var _greeting := 0.0
 var _busy := false
+var _stood := -1.0  ## How far off the player had it, while a short lens brings it nearer, or -1.
 var _held_up := false  ## Whether the view has been told that the camera is up.
 var _far := 1.0  ## How much further back than usual it can go, by what stands there.
 var _back := Callable()
@@ -67,16 +70,17 @@ func open() -> void:
 	game.hands.cancel()
 	if game.walker.is_walking():  # Or they would get to wherever they were going and begin something in the picture.
 		game.walker.stop()
-	camera = CameraPage.new(game.hud, game.words.pictures)
+	camera = CameraPage.new(game.hud, game.words.pictures, Lenses.owned(game.sim))
 	camera.still = game.view.still
 	var there: Array = game.pictures.all()
 	camera.last = game.pictures.small(there[0]) if not there.is_empty() else null
 	camera.wants.connect(_do)
-	camera.turned.connect(_set_by_hand)
+	camera.picks.connect(put_lens)
+	camera.slid.connect(slide_to)
+	camera.auto.connect(set_auto)
 	glass = Glass.new()
 	subject = {}
-	if not Glass.chosen:
-		Glass.settle(game.light_now())
+	_stood = -1.0
 	framing = true
 	game.hud.framing = true
 	_show_dial()
@@ -306,9 +310,13 @@ func step(dt: float) -> void:
 func _let_go() -> void:
 	var view: View = game.view
 	var far := _far
-	if framing and glass.lens == "wide" and view.can_move():  # From no further than usual it has all in it already, and any more would be too much to draw.
-		far = minf(far, view.further / float(view.limits()[1]))
+	var stood := maxf(view.zoom, _stood)
+	if framing and glass.slid > 0.0 and not glass.is_macro() and view.can_move():  # A short one has all in it from nearer, and any more would be too much to draw.
+		far = minf(far, view.further / float(view.limits()[1]) * maxf(glass.slid / WIDE, NARROWEST))
 	view.let_go_further(NEAR if framing and game.mode != game.Mode.VISITING else 1.0, far, LOW if framing and not game.rooms.on() else 1.0)
+	if _stood > 0.0 or framing and view.can_move():  # Sliding back, it goes back to where the player had it.
+		view.zoom = clampf(stood, view.limits()[0], view.limits()[1])
+		_stood = stood if framing and view.zoom < stood - 0.001 else -1.0
 
 
 ## How much further back it can go than two fingers usually bring it: a little, or as far as the tallest thing at home needs.
@@ -350,7 +358,7 @@ func tap(at: Vector2) -> void:
 		return
 	var origin: Vector3 = game.view.project_ray_origin(at)
 	var ray: Vector3 = game.view.project_ray_normal(at)
-	if glass.lens == "long":  # The player is out of the picture, so nobody would see them walk.
+	if game.view.onto.is_valid() or game.view.after.is_valid():  # The player is out of the picture, so nobody would see them walk.
 		var there: Variant = _ground_under(origin, ray)
 		if there != null:
 			_focus_on({"at": there})
@@ -361,6 +369,7 @@ func tap(at: Vector2) -> void:
 	if game.shore == null and not game.open_at_home(tile) or game.shore and not game.shore.can_walk(tile):
 		return
 	game.sound.play("step")
+	_look_at_player()
 	game.walker.go([tile] as Array[Vector2i], false)
 	_greeting = 0.25
 
@@ -371,12 +380,60 @@ func tap(at: Vector2) -> void:
 func put_lens(which: String) -> void:
 	if which == glass.lens:
 		return
-	glass.lens = which
+	glass.put(which)
 	game.sound.effect("tap", 1.0, 0.5)
-	if which == "long" and subject.is_empty():  # Somebody is what it is for.
-		subject = spotting.at(camera.window().get_center(), INF, camera.window())
+	if glass.goes_to_them() and subject.is_empty():  # Somebody is what it is for.
+		_focus_on(_somebody())
 	_let_go()
 	_aim()
+
+
+func _somebody() -> Dictionary:
+	var all: Array = spotting.everybody() if glass.is_macro() else []
+	if all.is_empty():
+		return spotting.at(camera.window().get_center(), INF, camera.window())
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.high < b.high)
+	for who: Dictionary in all:
+		var there := Spotting.middle(who)
+		if there.is_finite() and not game.view.is_position_behind(there) and camera.window().has_point(game.view.unproject_position(there)):
+			return who
+	return {}
+
+
+## The slider: how long the lens is, or the aperture or the shutter.
+func slide_to(what: String, to: float) -> void:
+	match what:
+		"length":
+			var went := glass.goes_to_them()
+			glass.slid = to
+			_let_go()
+			if glass.goes_to_them() == went:
+				_suit()
+			else:
+				_aim()
+		"aperture":
+			glass.aperture = to
+		"time":
+			glass.time = to
+
+
+func set_auto(on: bool) -> void:
+	game.sound.effect("tap", 1.0, 0.5)
+	glass.set_auto(on, game.light_now())
+
+
+## Two fingers slide the lens first, and past its end the camera itself comes nearer or goes back. Gives what is left for that.
+func zoomed(factor: float) -> float:
+	var ends := glass.stops()
+	var was: float = glass.slid if glass.slid > 0.0 else camera.length
+	var to := clampf(was / factor, minf(ends[0], was), maxf(ends[-1], was))
+	if absf(to - was) > 0.0001:
+		slide_to("length", to)
+		camera.show_length()
+	var left := factor * to / was
+	if left < 0.999:
+		_stood = -1.0
+	return left
 
 
 ## Somebody was touched: it is focused on them, and what they are is said.
@@ -392,8 +449,16 @@ func look_at_them(who: Dictionary) -> void:
 		camera.show_note(about)
 
 
+func _look_at_player() -> void:
+	subject = {}
+	glass.on_somebody = false
+
+
 func _focus_on(what: Dictionary) -> void:
+	if what.is_empty():
+		return
 	subject = what
+	glass.on_somebody = true
 	if what.has("at"):
 		camera.close_note()
 	camera.mark()
@@ -403,12 +468,8 @@ func _focus_on(what: Dictionary) -> void:
 ## Where the view has to be for the lens that is on. A wide or a normal one stays with the player, so that they are in it.
 func _aim() -> void:
 	var view: View = game.view
-	var mm := glass.length()
-	var window := camera.window()
-	var tall: float = game.get_viewport().get_visible_rect().size.y
-	view.glass = Glass.high_of(mm) * tall / window.size.y if mm > 0.0 else 0.0
-	view.aim_up = 0.5 - window.get_center().y / tall
-	var long := glass.lens == "long"
+	_suit()
+	var long := glass.goes_to_them()
 	var flies: bool = subject.get("flies", false)
 	view.onto = _where_aimed if long and not flies else Callable()
 	view.after = _where_sharp if long and flies else Callable()
@@ -417,6 +478,12 @@ func _aim() -> void:
 	if view.still:
 		view.blink()
 		view.cut()
+
+
+## The lens itself, as it is slid to.
+func _suit() -> void:
+	var mm := glass.length(glass.sharp_at if glass.sharp_at > 0.0 else 10.0, subject.get("high", 0.35))
+	game.view.glass = Glass.high_of(mm) * game.get_viewport().get_visible_rect().size.y / camera.window().size.y if mm > 0.0 else 0.0
 
 
 ## The point that is to be sharp. Whoever has gone for good leaves the view where it was.
@@ -437,7 +504,7 @@ func _where_aimed() -> Vector3:
 	var there := _where_sharp()
 	if not subject.has("node"):
 		return there
-	var shown: float = Glass.high_of(Glass.LONG) * game.view.global_position.distance_to(there)
+	var shown: float = Glass.high_of(maxf(Glass.length_of(game.view.glass * camera.window().size.y / game.get_viewport().get_visible_rect().size.y), 1.0)) * game.view.global_position.distance_to(there)
 	var high: float = subject.high
 	var close := clampf((1.3 - shown / maxf(high, 0.05)) * 1.5, 0.0, 1.0)
 	return there + (Vector3.UP * 0.24 + (subject.node as Node3D).global_basis.z.normalized() * 0.3) * high * close
@@ -448,14 +515,16 @@ func _look_through(dt: float) -> void:
 	var view: View = game.view
 	var far := maxf(-(view.get_camera_transform().affine_inverse() * _where_sharp()).z, 0.5)
 	glass.sharp_at = far if glass.sharp_at <= 0.0 or view.still else lerpf(glass.sharp_at, far, 1.0 - exp(-dt * 6.0))
+	if glass.is_macro():
+		_suit()
 	var window := camera.window()
 	var tall: float = game.get_viewport().get_visible_rect().size.y
 	var lens := lens_of(window)
 	Glass.put_on(view, lens.get("glass", {}) if not _spares(dt) else _only_light(lens.get("glass", {})), game.look.stage.size.y * window.size.y / tall)
 	var lift := 0.5 - window.get_center().y / tall + (0.1 if camera.has_note() else 0.0)  # Nobody is to stand behind their own note.
 	view.aim_up = lift if view.still else lerpf(view.aim_up, lift, 1.0 - exp(-dt * 4.0))
-	camera.lens = glass.lens
-	camera.off_by = Glass.off_by(game.light_now())
+	camera.glass = glass
+	camera.pair = glass.pair(game.light_now())
 	camera.length = Glass.length_of(lens.high)
 	camera.focus = view.unproject_position(_sharp) if not view.is_position_behind(_sharp) else Vector2.INF
 
@@ -473,21 +542,6 @@ func _spares(dt: float) -> bool:
 	return _spared
 
 
-func _set_by_hand(what: String, by: int) -> void:
-	game.sound.effect("tap", 1.0, 0.5)
-	match what:
-		"hand":
-			Glass.by_hand = not Glass.by_hand
-			if Glass.by_hand and not Glass.chosen:
-				Glass.settle(game.light_now())
-		"stop":
-			Glass.stop = clampi(Glass.stop + by, 0, Glass.STOPS.size() - 1)
-			Glass.chosen = true
-		"time":
-			Glass.time = clampi(Glass.time + by, 0, Glass.TIMES.size() - 1)
-			Glass.chosen = true
-
-
 func _ground_under(origin: Vector3, ray: Vector3) -> Variant:
 	var tile: Variant = game.ashore._tile_under(origin, ray)[0] if game.shore else game.here_home().tile_under(origin, ray)
 	if tile == null:
@@ -497,7 +551,7 @@ func _ground_under(origin: Vector3, ray: Vector3) -> Variant:
 
 ## The page about whoever was touched. Its way back leads here again, with the same lens on the same animal.
 func _open_page_of(about: Dictionary) -> void:
-	var lens := glass.lens
+	var lens := glass
 	var who := subject
 	close()
 	game.sound.effect("page", 1.0, 0.8)
@@ -505,8 +559,9 @@ func _open_page_of(about: Dictionary) -> void:
 		game.crabs.close_book()
 		open()
 		if camera:
-			glass.lens = lens
+			glass = lens
 			subject = who
+			_let_go()
 			_aim()
 	var book := SpottedPage.new(game.crabs, game.hud._safe, about.id, about.kind, back)
 	game.crabs.book = book
@@ -527,9 +582,6 @@ func _do(what: String) -> void:
 		"take":
 			if not _busy and game.mode != game.Mode.MOVING:
 				await _take()
-		"wide", "normal", "long":
-			if not _busy:
-				put_lens(what)
 		"page":
 			if not _busy and game.mode != game.Mode.MOVING:
 				_open_page_of(camera.note)
