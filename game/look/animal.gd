@@ -33,6 +33,7 @@ var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
 var holds_out := 0.0  ## One paw held out to the side, as if somebody had hold of it. Only a quokka does.
 var gaze := Vector3.INF  ## A point in the world that it looks at whatever else is near, while it talks to whoever holds the phone.
+var neck := 2.0  ## How far its head turns at most, in radians. Less for somebody close beside another: the eyes do the rest.
 var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.
 var young := 0.0  ## 1 is very small: a large head on a small body, and ears to grow into.
@@ -387,7 +388,7 @@ func watch(called := "head", much := 1.0, most := 1.1) -> void:
 	if near == Vector3.INF or not names.has(called):
 		return
 	var to := near - _hinge[names[called]]
-	var yaw := clampf(atan2(to.x, to.z), -most, most)
+	var yaw := clampf(atan2(to.x, to.z), -minf(most, neck), minf(most, neck))
 	var pitch := clampf(-atan2(to.y, Vector2(to.x, to.z).length()), -0.6, 0.6)
 	var i: int = names[called]
 	_to_turn[i] = _to_turn[i].lerp(Vector3(pitch, yaw, _to_turn[i].z), much)
