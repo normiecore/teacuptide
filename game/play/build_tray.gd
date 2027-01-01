@@ -228,6 +228,9 @@ func show_room() -> void:
 		game.ledge.touch(ledge)
 		return
 	var waits := Guide.more_room(sim)
+	if Growths.on() and not waits.is_empty():
+		game.nipper.say(Guide.says_of_room(sim, game.words))
+		return
 	var id: String = waits.get("id", "new_shell" if Ledge.is_budding(sim.state) else "crust")
 	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": waits if not waits.is_empty() else {"where": game.content.terraces[level].where}}))
 

@@ -1722,7 +1722,23 @@
     "not_yet": "Not now",
     "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
   },
+  "growth": {
+    "comes": {
+      "0": "Nobody has scrubbed that crust since the ferry stopped. It's come loose at last. Give it a push.",
+      "1": "{crab} sat down so low that my cup floated. There's new shell at the edge. Touch the side you want.",
+      "2": "Olive says we need a spare room, and is bringing people to lift it. Touch the side you want.",
+      "5": "{crab} is standing as tall as it can, and the crust at the very top has cracked. Give it a push.",
+      "more": "There's more new shell at the edge of the garden. Touch the side you want."
+    },
+    "wait": "Wait for the others. I'd help, but I'm mostly cup.",
+    "first": "{crab} only grows after something big. So we'd better find out. {question}",
+    "later": "That's all the shell there is for now. {crab} only grows after something big.",
+    "takes": "{who} went all over the new ground before I'd finished looking at it.",
+    "rake": "Rake it over",
+    "note": "It came up with sand and weed on it. Under that it's as good as garden."
+  },
   "ledge": {
+    "bare": "New shell, {where}, with sand and old weed all over it. Raked over, it's garden.",
     "cleared": "More garden, {where}.",
     "bud": "New shell, {where}. It would make {squares} more squares of garden. {crab} grows one side at a time.",
     "is": "New shell. {crab} grew it, {where}. Laid with {wants}, it would be garden.",
