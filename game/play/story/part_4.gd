@@ -128,15 +128,16 @@ func _show_pot() -> void:
 	var job := StoryJobs.by_id("lid")
 	var open: bool = Story.on and game.shore == null and not game.rooms.on() and not game.together.away.on() and StoryJobs.is_open(game.sim, job)
 	if not open and not _plate:
-		for node: MeshInstance3D in [_star, _pot]:
-			if node:
-				node.hide()
+		if is_instance_valid(_star):
+			_star.hide()
+		if is_instance_valid(_pot):
+			_pot.hide()
 		return
 	var at: Array = where(job, 0)
 	if at.is_empty():
 		return
 	var middle: Vector3 = game.home.tile_middle(Vector2i(at[0], at[1]))
-	if _star == null:
+	if not is_instance_valid(_star):  # Another home has a ground of its own.
 		_star = Shore._star()
 		game.home.add_child(_star)
 	var stands := _fire().is_empty()
@@ -144,14 +145,14 @@ func _show_pot() -> void:
 	_star.hide()
 	if open:
 		game.nipper.shine(_star)
-	if stands and (_pot == null or _pot.get_meta("plate") != _plate):
-		if _pot:
+	if stands and (not is_instance_valid(_pot) or _pot.get_meta("plate") != _plate):
+		if is_instance_valid(_pot):
 			_pot.queue_free()
 		var m := MeshKit.new(4)
 		Things.draw(m, "pot_plate" if _plate else "pot", Transform3D.IDENTITY, Callable())
 		_pot = game.look.put(m, game.home)
 		_pot.set_meta("plate", _plate)
-	if _pot:
+	if is_instance_valid(_pot):
 		_pot.position = middle + Vector3(0.0, 0.0, -0.24)
 		_pot.visible = stands
 
