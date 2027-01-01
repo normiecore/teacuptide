@@ -54,6 +54,8 @@ static func is_whole(state: Dictionary, level: String) -> bool:
 
 ## The shape all gardens of a shell share, in metres over how high each lies. It is 0 at the front, where the ladder is.
 static func roll(n: int, p: Vector2) -> float:
+	if not Shell.NEWER[n].has("roll"):  # All of it is level.
+		return 0.0
 	var it: Dictionary = Shell.NEWER[n].roll
 	var d := maxf(absf(p.x - _bend(it.middle, p.y)) - it.level, 0.0)
 	return _bend(it.along, p.y) - it.down * (sqrt(d * d + 1.0) - 1.0) + (_bend(it.across, p.x) if it.has("across") else 0.0)
@@ -178,7 +180,7 @@ static func is_ground(sim: Sim, square: Dictionary) -> bool:
 
 static func _level(sim: Sim, tile: Vector2i) -> String:
 	var level := sim.terrace_of(tile)
-	return level if level != "" else Content.land_level(tile)
+	return level if level != "" else Land.level_at(sim, tile)
 
 
 ## What the drawing of one terrace depends on.

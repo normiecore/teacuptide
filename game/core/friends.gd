@@ -736,7 +736,7 @@ static func tile(value: Variant) -> Vector2i:
 
 static func _in_garden(at: Vector2i) -> bool:
 	at = House.down(at)
-	return Content.TERRACE_RECTS.values().any(func(r: Rect2i) -> bool: return r.has_point(at)) or Content.land_level(at) != ""
+	return Content.gardens().any(func(id: String) -> bool: return Content.has_tile(id, at) or Content.land_rects(id).any(func(r: Rect2i) -> bool: return r.has_point(at)))
 
 
 static func is_shallow(value: Variant, left := DEEPEST) -> bool:
@@ -825,7 +825,7 @@ static func _tidy_things(list: Variant, content: Content, plants: bool, most: in
 
 
 static func _tidy_terraces(list: Variant) -> Array:
-	return ["terrace_1"] + Content.TERRACE_RECTS.keys().filter(func(id: String) -> bool: return id != "terrace_1" and id in _list(list))
+	return ["terrace_1"] + Content.gardens().filter(func(id: String) -> bool: return id != "terrace_1" and id in _list(list))
 
 
 static func _tidy_creatures(all: Variant, content: Content) -> Dictionary:

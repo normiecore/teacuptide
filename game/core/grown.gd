@@ -46,9 +46,15 @@ static func is_lived_on(home: Dictionary) -> bool:
 
 
 static func is_new(tile: Vector2i) -> bool:
-	return (GROUND + LATER).any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
+	return (GROUND + LATER + Content.PATCHES.keys()).any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
 ## How many squares of house there may be: about as much of the garden as before.
 static func houses(terraces: Array) -> int:
-	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND or id in LATER).size()
+	var patches := terraces.filter(func(id: String) -> bool: return Content.PATCHES.has(id)).reduce(func(n: int, id: String) -> int: return n + Content.tiles_in(id).size(), 0) as int
+	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND or id in LATER).size() + 5 * mini(patches / 30, GROUND.size() + 2)
+
+
+## Ground that only a shell it moves into has.
+static func is_later(id: String) -> bool:
+	return id in LATER or Content.PATCHES.has(id)

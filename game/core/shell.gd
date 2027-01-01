@@ -71,14 +71,20 @@ static func heights(state: Dictionary) -> Dictionary:
 	return SECOND if n == 2 else FIRST
 
 
+## Whether its gardens have shapes of their own, so that what stood on the old ones has to be shared out (core/sharing_out.gd).
+static func is_patched(n: int) -> bool:
+	return NEWER.has(n) and NEWER[n].has("parts")
+
+
 ## The same for one of those in data/shells.json, in one of its sizes.
 static func high_at(n: int, size_: int) -> Dictionary:
 	var all: Dictionary = NEWER[n].high
-	if not SIZES[size_ - 1].has("ground"):
+	var by_then: Variant = NEWER[n].grows[size_ - 1] if size_ <= NEWER[n].get("grows", []).size() else SIZES[size_ - 1].get("ground")
+	if by_then == null:
 		return all
 	var out := {}
 	for id: String in all:
-		if id in SIZES[size_ - 1].ground:
+		if id in by_then:
 			out[id] = all[id]
 	return out
 

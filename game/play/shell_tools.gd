@@ -88,7 +88,7 @@ func that_can(way: String) -> Array:
 func step(way: String, tile: Vector2i) -> void:
 	var level: String = game.sim.terrace_of(tile)
 	if level == "":
-		level = Content.land_level(tile)
+		level = Land.level_at(game.sim, tile)
 	var before: Dictionary = game.sim.state.shell.duplicate(true)
 	if not Shell.step(game.sim, level, BY[way]):
 		game.sound.effect("tap", 0.7, 0.7)

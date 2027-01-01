@@ -746,9 +746,13 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		if level.begins_with("above_"):
 			for tile: Vector2i in game.sim.tiles_of(level):
 				r = r.expand(tile).expand(tile + Vector2i.ONE) if r.has_area() else Rect2i(tile, Vector2i.ONE)
-		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
-			if Content.land_level(tile) == level:
+		for tile: Vector2i in Content.land_tiles(level, game.sim.state.home.terraces) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
+			if Land.level_at(game.sim, tile) == level:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)
+		if Content.PATCHES.has(level) and carrying.get("id") != Land.BOARDS:  # The nearest piece of it, or it would hang over what lies between them.
+			var on := Vector2(p.x + 3.3, p.z + 6.0 - Home.FRONT)
+			var near := func(a: Rect2i) -> float: return on.distance_squared_to(on.clamp(Vector2(a.position), Vector2(a.end)))
+			r = Content.PATCHES[level].reduce(func(a: Rect2i, b: Rect2i) -> Rect2i: return b if near.call(b) < near.call(a) else a)
 		var low := Home.at(r.position)
 		var high := Home.at(r.end - Vector2i.ONE)
 		var past := 0.5 if sloping else 0.9  # A slope goes up to the next piece of ground, and would reach over it.

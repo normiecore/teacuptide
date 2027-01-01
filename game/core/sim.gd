@@ -371,13 +371,13 @@ const PASSING := 25.0  ## Seconds it stops at a place on the way to one further 
 
 func terrace_of(tile: Vector2i) -> String:
 	if House.is_up(tile):
-		return House.level_up(tile) if House.floors(self).has(tile) else ""
+		return House.level_up(tile, state.home.terraces) if House.floors(self).has(tile) else ""
 	for id: String in state.home.terraces:  # Asked hundreds of times a frame.
-		if (Content.TERRACE_RECTS[id] if Content.TERRACE_RECTS.has(id) else Content.rect_of(id)).has_point(tile):
+		if Content.has_tile(id, tile):
 			return id
 	if Land.at(self, tile).is_empty():
 		return ""
-	var level := Content.land_level(tile)
+	var level := Land.level_at(self, tile)
 	return level if level in state.home.terraces else ""
 
 
@@ -396,11 +396,8 @@ func tiles_of(level: String) -> Array[Vector2i]:
 	if level.begins_with("above_"):
 		out.assign(House.floors(self).keys().filter(func(t: Vector2i) -> bool: return terrace_of(t) == level))
 		return out
-	var r := Content.rect_of(level)
-	for x in range(r.position.x, r.end.x):
-		for y in range(r.position.y, r.end.y):
-			out.append(Vector2i(x, y))
-	for tile in Content.land_tiles(level):
+	out.assign(Content.tiles_in(level))
+	for tile in Content.land_tiles(level, state.home.terraces):
 		if terrace_of(tile) == level:
 			out.append(tile)
 	return out
@@ -408,7 +405,7 @@ func tiles_of(level: String) -> Array[Vector2i]:
 
 ## The same for one thing: squares of ground go where there is none yet.
 func tiles_for(id: String, level: String) -> Array[Vector2i]:
-	return Content.land_tiles(level) if content.layer_of(id) == Content.LAND else tiles_of(level)
+	return Content.land_tiles(level, state.home.terraces) if content.layer_of(id) == Content.LAND else tiles_of(level)
 
 
 func cells(id: String, tile: Vector2i, turn: int) -> Array[Vector2i]:

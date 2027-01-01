@@ -46,7 +46,7 @@ func _below(id: String) -> Array[Rect2]:
 	var near := Home._bounds(id).grow(0.5)
 	for other: String in Shell.ground(home.sim.state):
 		if other != id and home.height_of(other) < home.height_of(id) - 0.05:
-			for r: Rect2i in [Content.rect_of(other)] + Content.LAND_RECTS.get(other, []):
+			for r: Rect2i in Content.parts_of(other) + Content.land_rects(other, home.sim.state.home.terraces):
 				var lies := Home._in_metres(r)
 				if lies.intersects(near):
 					out.append(lies)
@@ -104,7 +104,7 @@ func _show_terrace(id: String) -> void:
 
 ## The long grass along the outline, but for where more ground has been laid against it.
 func _show_fringe(id: String) -> void:
-	var laid := Land.map(home.sim).keys().filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id)
+	var laid := Land.map(home.sim).keys().filter(func(t: Vector2i) -> bool: return Land.level_at(home.sim, t) == id)
 	for t: Vector2i in home.room_tiles():  # Nor where a house stands against it, or it would come through the wall.
 		for beside: Vector2i in [t, t - Vector2i(0, 1)]:
 			if home.sim.terrace_of(beside) == id and beside not in laid:
@@ -136,7 +136,9 @@ func _show_tufts(id: String) -> void:
 	for x in int(b.size.x) + 1:
 		for y in int(b.size.y) + 1:
 			var tile := from + Vector2i(x, y)
-			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
+			if Content.PATCHES.has(id) and not [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return Content.has_tile(id, t)):
+				covered[Vector2i(x, y)] = true
+			elif [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
 				covered[Vector2i(x, y)] = true
 	var now := str(covered.keys()) + Slope.look(home.sim, id)
 	if home._tufts.has(id):
@@ -316,8 +318,8 @@ static func _held_back(run: Array, below: Array) -> Array:
 func _all_sides(id: String) -> Array:
 	if Shell.is_newer(home.sim.state):  # Over a lower one it ends in a ledge. Under a higher one it goes on.
 		var on := func(t: String) -> bool: return _drawn_at(t) >= _drawn_at(id) - 0.01
-		var near: Array = home.sim.state.home.terraces.filter(on).map(func(t: String) -> Rect2i: return Content.rect_of(t))
-		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Content.land_level(t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
+		var near: Array = home.sim.state.home.terraces.filter(on).reduce(func(all: Array, t: String) -> Array: return all + Content.parts_of(t), [])
+		near.append_array(Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return on.call(Land.level_at(home.sim, t))).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE)))
 		var out := []
 		for r: Rect2i in _parts_of(id):
 			out.append_array(_sides_of(near, r, []))
@@ -334,7 +336,7 @@ func _all_sides(id: String) -> Array:
 
 ## A garden itself, and every square of lawn laid beside it: that is ground like the rest here.
 func _parts_of(id: String) -> Array:
-	return [Content.rect_of(id)] + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Content.land_level(t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
+	return Content.parts_of(id) + Slope.grown_over(home.sim).filter(func(t: Vector2i) -> bool: return Land.level_at(home.sim, t) == id).map(func(t: Vector2i) -> Rect2i: return Rect2i(t, Vector2i.ONE))
 
 
 ## LEVEL is the gardens beside it that stand higher or lower by themselves.

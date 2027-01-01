@@ -200,7 +200,7 @@ static func _still_stands(sim: Sim, trial: Sim, step: Dictionary) -> bool:
 	for level: String in trial.state.home.terraces:  # No square of boards is left hanging by itself.
 		var laid := {}
 		for tile: Vector2i in Land.map(trial):
-			if Content.land_level(tile) == level:
+			if Land.level_at(trial, tile) == level:
 				laid[tile] = true
 		if not Land.cut_off(level, laid).is_empty():
 			return false

@@ -1,46 +1,42 @@
-"""Flat coil, as a ram's horn lies on its side: a fat tube that winds round once and a half and narrows, so its end tucks in
-under its own beginning."""
+"""Flat coil: a broad disc like a ram's horn lying on its side. What it grew shows as one low ridge that winds in from the
+front, and its garden is the walk beside that ridge, each stretch a little higher, to a round place in the middle."""
 from clay import *
-from newer import _body, _look as _bands
+from newer import _body, _egg, _look as _bands
 
-MIDDLE = (-.3, -8.0)
-TURNS = 2.4
-RIBS = 26  # In each turn.
-
-
-def _spiral(a):
-    """Middle of the tube and its half width, by how far it has wound from the mouth, in turns."""
-    k = np.clip(a, 0, TURNS) / TURNS
-    return 11.6 * (1 - k) ** .95 * (1 - .10 * np.cos(a * 2 * np.pi) ** 2 * (1 - k)), 5.9 * (1 - k) ** .8 + .6
+MIDDLE = (0, -7.9)
+OUT, IN = 12.6, .42  # How far out the ridge begins, and how much of that is left after each turn.
+ENDS = 1.80  # Turns. Then it lets you into the middle.
+RIBS = 30
 
 
-def _tube(P):
-    x, y, z = (P[..., 0] - MIDDLE[0]) / 1.17, P[..., 1], P[..., 2] - MIDDLE[1]
-    a = np.mod(np.arctan2(x, z) / (2 * np.pi) + .0, 1); r = np.hypot(x, z); out = None  # 0 in front, then round by the right.
-    for n in range(3):
-        far = a + n; mid, half = _spiral(far)
-        half = half + (.30 * np.abs(np.cos(far * RIBS * np.pi)) ** .7 - .15) * np.clip(half / 5, 0, 1)
-        d = (np.sqrt(((r - mid) / 1.0) ** 2 + ((y - 6.0 - .25 * np.minimum(far, 2)) / 1.03) ** 2) - half) * .9
-        out = d if out is None else melt(out, d, .3)
+def _turn(x, z):
+    return np.mod(np.arctan2(-(x - MIDDLE[0]), z - MIDDLE[1]) / (2 * np.pi), 1)  # 0 in front, then round by the left.
+
+
+def _ridge(x, z):
+    """Highest along its line, and gone half a square and a bit to either side. tests/sharing_out_test.gd knows the same gardens."""
+    r, a = np.hypot(x - MIDDLE[0], z - MIDDLE[1]), _turn(x, z); out = np.full(np.shape(x), -9.0)
+    for k in range(2):
+        off = np.abs(r - OUT * IN ** (a + k)); fades = step(ENDS + .02, ENDS - .10, a + k) * step(-.01, .05, a + k)
+        ribs = .05 * np.cos((a + k) * RIBS * 2 * np.pi)
+        out = np.maximum(out, np.where(a + k <= ENDS + .02, (.62 + ribs) * fades - 1.0 * off ** 2 * (1 + off), -9.0))
     return out
 
 
 def _look(p, n):
-    x, z = (p[:, 0] - MIDDLE[0]) / 1.17, p[:, 2] - MIDDLE[1]
-    far = np.mod(np.arctan2(x, z) / (2 * np.pi), 1) * RIBS / 2 + .5
-    return _bands(far, p, (.08, .22, .40, .56), (.66, .74, .78, .88), .04)
+    x, z = p[:, 0], p[:, 2]; a = _turn(x, z)
+    return _bands(a * 13 + .035 * np.hypot(x - MIDDLE[0], z - MIDDLE[1]), p, (.08, .22, .36, .50), (.64, .72, .77, .86), .05)
 
 
 def _shape(P):
-    fill = ((np.hypot((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) - 12) * .9)
-    solid = melt(_tube(P), np.maximum(fill, np.abs(P[..., 1] - 7.0) - 3.5), .6)
-    a = np.mod(np.arctan2((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) / (2 * np.pi), 1)
-    above = -melt(-_tube(P), -(P[..., 1] - 8.6 - 4.5 * step(.07, .27, a)) * .8, 1.6)  # It comes up out of the mouth gently.
-    return solid, above
+    a = _turn(P[..., 0], P[..., 2])
+    d = _egg(P, (MIDDLE[0], 4.6, MIDDLE[1]), (15.2, 5.9, 14.9), 3.2, 2.05)
+    low = step(9.0, 6.5, P[..., 1])
+    return d - (.16 * np.abs(np.cos(a * RIBS * np.pi)) ** .8 + .5 * (a - .5)) * low, None
 
 
 def shell_coil(which):
-    return _body(6, which, (-20.0, .3, -25.5), (19.5, 13.4, 5.6), _shape, _look, .7)
+    return _body(6, which, (-17.0, .3, -24.5), (17.0, 13.4, 7.6), _shape, _look, ridge=_ridge)
 
 
 VARIANTS = {"shell_coil": 5}  # Its sizes, the smallest first.

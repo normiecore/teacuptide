@@ -1018,6 +1018,8 @@ func _aim_view(dt: float) -> void:
 		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
+		if Content.PATCHES.has(here_sim().terrace_of(walker.tile)):  # That can wind round the whole shell.
+			middle = person.global_position
 		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	inside.settle(dt)

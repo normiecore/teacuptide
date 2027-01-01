@@ -60,7 +60,7 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		elif id not in Grown.GROUND and id not in Grown.LATER:
+		elif id not in Grown.GROUND and not Grown.is_later(id):
 			_show_crust(id)
 	_build_ladder()
 	refresh()
@@ -83,7 +83,7 @@ func is_on_its_shell() -> bool:
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, Slope.rise(sim, tile) + height_of(level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile))))  # Or where boards or a floor could go.
+	return at(tile, Slope.rise(sim, tile) + height_of(level if level != "" else (House.level_up(tile, sim.state.home.terraces) if House.is_up(tile) else Land.level_at(sim, tile))))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
