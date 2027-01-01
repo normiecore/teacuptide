@@ -9,9 +9,11 @@ Needs the paid Apple Developer Program membership.
 1. **API key.** The `.p8` key file of another app on the same team works here too. If you no longer have it, make a
    new one: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) > Users and
    Access > Integrations > Team Keys > +, access **Admin**. Apple lets you download the file once.
-2. **Secrets.** In this repository's
-   [Actions secrets](https://github.com/normiecore/teacuptide/settings/secrets/actions), add these four.
-   GitHub never shows a saved secret, so they cannot be copied from another repository.
+2. **Secrets.** In this repository's [environments](https://github.com/normiecore/teacuptide/settings/environments),
+   make one called `apple`. Under Deployment branches and tags, choose Selected branches and tags and add `main`, so
+   that no other branch can read what is in it. Under Environment secrets, add these four. They don't belong in the
+   repository's own secrets, which every job can read. `scripts/check_workflows.py` holds that.
+   GitHub never shows a saved secret, so they cannot be copied from elsewhere.
 
    | Name | Value |
    | --- | --- |
