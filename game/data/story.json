@@ -11,7 +11,7 @@
    {"text": "Find out who is missing from Marram's family", "did": "Nettle told you whose hand it was", "after": [{"heard": "marram:met"}], "done": [{"heard": "nettle:hand"}], "at": "dunes"},
    {"text": "Look at what was left in the buried hut", "did": "You've seen what was left in the buried hut", "done": [{"seen": "told:hut"}], "idea": "hut_in", "at": "long_sand"}]},
   {"question": "Who was here first, the crab or the towels?", "place": "green_pool", "who": "folk:olive", "room": "told:bath", "seen": "bath", "people": ["olive", "button"], "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}], "steps": [
-   {"text": "Say hello to Olive by the pool", "did": "Olive looks after the towels", "done": [{"met": "olive"}], "idea": "olive", "at": "green_pool"},
+   {"text": "Say hello to everybody by the pool", "did": "You've met Olive and Button", "done": [{"met": "olive"}, {"heard": "button:met"}], "idea": "olive", "at": "green_pool"},
    {"text": "See how Button gets on", "did": "Button is up again", "after": [{"heard": "button:met"}], "done": [{"heard": "button:up"}], "at": "green_pool"},
    {"text": "Look round the room under the fall", "did": "You've seen who had the big bath", "done": [{"seen": "told:bath"}], "idea": "bath_in", "at": "green_pool"},
    {"text": "Ask Olive about the eleventh towel", "did": "Olive told you about the eleventh towel", "after": [{"heard": "button:up"}], "done": [{"heard": "m_olive_eleventh"}], "at": "green_pool"}]},

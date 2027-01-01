@@ -191,10 +191,9 @@ func _main_path_alone() -> void:
 			idle = 0
 			continue
 		idle += 1
-		if idle == 1:
-			now += DAY  # A night, which sleeping brings.
-		elif idle > 2:
+		if idle > 3:  # The longest anybody's own words need: a leg that heals.
 			break
+		now += DAY  # A night, which sleeping brings.
 	check(Story.is_over(sim), "the main path alone gets to the end. It stands still in part %d%s, short of %s" % [Story.part(sim), " resting" if Story.is_resting(sim) else "",
 		Story.about(Story.part(sim)).ends.filter(func(w: Dictionary) -> bool: return not Deeds.holds(sim, w))])
 
@@ -274,7 +273,7 @@ func _broken() -> void:
 	var now := GameClock.time()
 	for wrong: Variant in [null, 4, [], {"began": 1}, {"began": {"0": "x", "1": 5.0, "9": 7.0}, "ended": {"0": null}}]:
 		var sim := _comes_back(func(s: Sim) -> void: _does(s, 1))
-		sim.state.story = wrong
+		sim.state.story = wrong.duplicate(true) if wrong is Dictionary else wrong
 		Mend.home(sim.state, content, now)
 		sim.resume(sim.state, now)
 		check(sim.state.story is Dictionary and sim.state.story.began is Dictionary and sim.state.story.ended is Dictionary, "%s is mended" % [wrong])
