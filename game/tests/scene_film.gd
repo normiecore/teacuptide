@@ -17,7 +17,7 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
-	root.size = Vector2i(390, 844) * int(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1")
+	root.size = Vector2i(Vector2(390, 844) * float(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1"))
 	half_way(main)
 	if OS.has_environment("TEXT"):  # Larger words, such as 1.45.
 		main.sim.state.get_or_add("options", {})["text"] = float(OS.get_environment("TEXT"))
@@ -73,7 +73,10 @@ func _initialize() -> void:
 		if n % every == 0:
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
+			if "jpg" in args:  # Quicker to save, for a whole film.
+				root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [args[0], n], 0.95)
+			else:
+				root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
 		n += 1
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
