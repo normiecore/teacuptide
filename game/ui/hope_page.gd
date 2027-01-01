@@ -712,7 +712,7 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		action = _open_card.bind(card, task.id)
 	elif not step.done and step.has("of"):
 		var way: Dictionary = game.hopes.way_to(step.of)
-		action = way.go if way.answer != "" else Callable()
+		action = way.go if way.answer != "" and way.get("main", true) else Callable()  # A touch on what to do never takes it out of sight, or keeps it.
 	elif not step.done and not step.get("optional", false) and step == Tasks.next_step(task):
 		var way := _way(task)
 		if way.answer != "" and way.get("main", true):
@@ -742,6 +742,8 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		both.add_child(_bar(int(step.have), int(step.need)))
 	if step.need > 0 and step.have <= 0 and good == "" and not step.done:
 		both.add_child(_words(_said().needs.format({"n": int(step.need)}), 16, Cloth.SOFT, false))
+	if int(step.get("growing", 0)) > 0 and not step.done:  # Or it would look as if what was planted hadn't counted.
+		both.add_child(_words(_said().growing.format({"n": int(step.growing)}), 16, Cloth.SOFT, false))
 	var row := _marked(step.done, both, both)
 	if not action.is_valid():
 		return row

@@ -15,7 +15,7 @@
       {"text": "Dot stands at gates and can't go in", "did": "Dot can't find where she's put liking it", "after": [{"heard": "m_dot_card"}], "done": {"heard": "m_dot_doors"}, "idea": "", "at": "washing_cove", "hint": "Ask her about the gates", "names_it": true},
       {"text": "Dot hasn't got her bag today", "did": "Dot has a day off", "after": [{"heard": "m_dot_doors"}, {"told": ["r_hetty", "r_low", "r_high", "r_maud"]}], "done": {"told": "m_dot_off"}, "idea": "", "at": "washing_cove", "hint": "Ask her where it's gone"},
       {"text": "Dot has a day off, and there's still post", "did": "You did Dot's round", "after": [{"told": "m_dot_off"}], "done": {"job": "dot_round"}, "idea": "", "at": "washing_cove", "hint": "Hetty has the bag"},
-      {"text": "Dot has never had a whole day off", "did": "Dot has had a day with nothing in it", "after": [{"job": "dot_round"}], "done": {"job": "dot_evening"}, "idea": "", "at": "washing_cove", "hint": "She's where you left her"},
+      {"text": "Dot still has some of her day off left", "did": "Dot has had a day with nothing in it", "after": [{"job": "dot_round"}], "done": {"job": "dot_evening"}, "idea": "", "at": "washing_cove", "hint": "She's where you left her"},
       {"text": "Dot will have the bag back in the morning", "did": "Dot wrote something true, and her sister wrote back", "after": [{"job": "dot_evening"}], "done": {"heard": "m_dot_reply"}, "idea": "", "at": "washing_cove", "hint": "Sleep on it, and then look in on Dot"},
       {"text": "There's always one letter left", "did": "That one's tomorrow's", "after": [{"heard": "m_dot_reply"}], "done": {"job": "dot_last"}, "idea": "", "at": "washing_cove", "hint": "It's nearly teatime"}
     ]},

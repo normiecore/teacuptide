@@ -105,6 +105,13 @@ static func trestle(m: MeshKit, flour := false) -> void:
 		m.ball(Vector3(0.10, BOARD + 0.002, 0.04), Vector3(0.24, 0.006, 0.15), Color("fdf8ea"), 12, 3)
 
 
+## The player has hold of it, on their own side of the board.
+static func bowl(m: MeshKit) -> void:
+	m.tube([Vector3(0, 0.0, 0), Vector3(0, 0.02, 0), Vector3(0, 0.07, 0), Vector3(0, 0.115, 0), Vector3(0, 0.118, 0)], [0.05, 0.075, 0.118, 0.135, 0.125], Color("f4ead2"), 16, 10)
+	m.ball(Vector3(0, 0.108, 0), Vector3(0.118, 0.010, 0.118), Color("fdf8ea"), 14, 3)
+	m.tube(range(17).map(func(i: int) -> Vector3: return Vector3(cos(i * TAU / 16.0) * 0.134, 0.098, sin(i * TAU / 16.0) * 0.134)), range(17).map(func(_i: int) -> float: return 0.006), Color("3f8fa6"), 5, 16)
+
+
 static func dough(m: MeshKit) -> void:
 	var c := Color("f1deb4")
 	m.ball(Vector3(0, 0.065, 0), Vector3(0.125, 0.072, 0.115), c, 16, 9)

@@ -208,6 +208,7 @@ func bread() -> bool:
 	var spot := shore.at(Vector2i(4, 5)) + Vector3(0, 0, 0.25)
 	spot.y = shore.floor_at(spot.x, spot.z)
 	var board := _put(Things.trestle.bind(true), spot)
+	var bowl := _put(Things.bowl, spot + Vector3(-0.24, Things.BOARD, -0.11))
 	_dough = _put(Things.dough, spot + Vector3(0, Things.BOARD, 0))
 	_facing(WHO, spot)
 	var tam: PersonModel = shore.people[WHO]
@@ -230,7 +231,7 @@ func bread() -> bool:
 	if game.shore != shore:
 		return false
 	_let_go()
-	_clear_later([board, _dough])
+	_clear_later([board, bowl, _dough])
 	return true
 
 

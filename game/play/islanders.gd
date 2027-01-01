@@ -514,6 +514,29 @@ func _picks(who: String, list: String) -> void:
 	game.save()
 
 
+## With a list open, whether to go on with it comes first.
+func _which_list(who: String, said: Dictionary, others := false) -> void:
+	var another := [said.later, game.hud.close]
+	if Lenses.open_list(game.sim) != "" and not others:
+		var on := [[said.go_on, game.hud.close]]
+		if not Lenses.to_pick(game.sim).is_empty():
+			on.append([said.change, _which_list.bind(who, said, true)])
+		game.hud.open_choice(said.how, on, game.hud.close)
+		return
+	game.postcards.spotting.count_old_ones()
+	game.hud.open_choice(said.question, Lenses.to_pick(game.sim).map(func(id: String) -> Array: return [Favours.all()[id].label, _picks.bind(who, id)]) + [another], game.hud.close)
+
+
+func _picks(who: String, list: String) -> void:
+	var said := Folk.picks(game.sim, list, game.clock.now())
+	game.wildlife.ask_again()
+	_play(who, said.say, func() -> void:
+		game.hud.close()
+		_hand_over(who, said.got))
+	game.sound.effect("page", 1.1, 0.5)
+	game.save()
+
+
 func _answer(who: String, moment: String, option: Dictionary) -> void:
 	var got := Folk.answer(game.sim, moment, option, game.clock.now())
 	_play(who, option.reply, func() -> void:

@@ -173,6 +173,7 @@
   "house_full": "Something stands on it. Move that first.",
   "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a part of the shell, then a colour. Most flowers and fruit you pick add a new one.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw on the ground for a roof on posts. Over a room, it changes the roof."},
+  "house_no_standing": "There's nowhere to stand in there. The trowel opens it up. Then drag the {thing} out.",
   "house_only": "That's the only way in, so it stays open. Make a door somewhere else first.",
   "house_across": "Something stands across there, so it stays open. Move that first.",
   "house_door_moved": "There's always a way in, so the door is on another side now. You can move it.",
@@ -354,7 +355,7 @@
     "ginger": ["Red ginger. It smells like the kitchen drawer."],
     "nest_fern": ["A bird's nest fern. It catches falling leaves and lives on them."]
   },
-  "climb_again": "{crab} leans in. Touch again to climb back up.",
+  "leans_in": "{crab} leans in and has a look at you.",
   "no_beach": "No beach up there. Touch the name of a place, and {crab} will take you.",
   "walking": "{crab} is still walking. You can go down once it stops.",
   "no_further": {
@@ -1511,6 +1512,7 @@
     "home_quest": "Do up the place",
     "next": "Next: {step}",
     "needs": "Needs {n}",
+    "growing": "{n} planted and growing",
     "story": "Story",
     "home_side": "Home",
     "island": "The island",
@@ -1734,7 +1736,23 @@
     "not_yet": "Not now",
     "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
   },
+  "growth": {
+    "comes": {
+      "0": "Nobody has scrubbed that crust since the ferry stopped. It's come loose at last. Give it a push.",
+      "1": "{crab} sat down so low that my cup floated. There's new shell at the edge. Touch the side you want.",
+      "2": "People are coming up to lift a new side for us. Touch the one you want.",
+      "olive": "Olive says we need a spare room. People are coming up to lift the new side. Touch the one you want.",
+      "5": "{crab} is standing as tall as it can, and the crust at the very top has cracked. Give it a push.",
+      "more": "Another new side. Touch the one you want."
+    },
+    "wait": "Wait for the others. I'd help, but I'm mostly cup.",
+    "first": "{crab} grows when we've found something out. {question}",
+    "later": "That's all the shell there is for now.",
+    "rake": "Rake it over",
+    "note": "Under the sand and weed it's garden."
+  },
   "ledge": {
+    "bare": "New shell, {where}. Raked over, it's garden.",
     "cleared": "More garden, {where}.",
     "bud": "New shell, {where}. It would make {squares} more squares of garden. {crab} grows one side at a time.",
     "is": "New shell. {crab} grew it, {where}. Laid with {wants}, it would be garden.",

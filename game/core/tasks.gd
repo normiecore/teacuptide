@@ -462,7 +462,7 @@ static func _craft(sim: Sim, words: Dictionary, out: Array, id: String) -> void:
 
 static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 	var room := Guide.more_room(sim)
-	if sim.seen("made") and not room.is_empty():
+	if sim.seen("made") and not room.is_empty() and not Growths.on():  # Then the question at the top leads there.
 		_add(out, "terrace", HOME, "go", words.guide[room.id].goal, [_step(words.mind.beaches, false, room.id, int(room.have), int(room.need)) if int(room.need) > 0 else _step(words.mind.crab_walks, false)],
 			{"note": words.mind[room.id].format({"where": room.where})})
 	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
@@ -478,7 +478,9 @@ static func _home(sim: Sim, words: Dictionary, out: Array) -> void:
 		for m: String in takes:
 			var given := mini(int(sim.state.ledge.given.get(m, 0)), int(takes[m]))
 			laid.append(_step(words.cards.stuff[m], given >= int(takes[m]), "", given, int(takes[m])))
-		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
+		if Growths.on():
+			laid.append(_step(words.growth.rake, false))
+		_add(out, "ledge", HOME, "make", words.ledge.goal, laid, {"note": words.growth.note if Growths.on() else words.ledge.note.format({"where": sim.content.terraces[ledge].where, "crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"})})
 	var wish := Fleece.wish(sim)
 	if not wish.is_empty():
 		var thing := str(Wardrobe.about(wish.what).name)
@@ -605,9 +607,11 @@ static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
 	var steps := []
 	for i in at:
 		steps.append(_step(said.steps[i], true))
-	for w: Dictionary in Revive.wants(sim, place, float(sim.state.last_seen_utc)):
-		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0))
 	var later := Revive.wants(sim, place, float(sim.state.last_seen_utc) + GROWN_BY)
+	var now := Revive.wants(sim, place, float(sim.state.last_seen_utc))
+	for i in now.size():
+		var w: Dictionary = now[i]
+		steps.append(_step(said[w.what], w.have >= w.need, "beds", w.have if w.need > 1 else 0, w.need if w.need > 1 else 0).merged({"growing": int(later[i].have) - int(w.have)}))
 	var growing := not later.is_empty() and later.all(func(w: Dictionary) -> bool: return w.have >= w.need)  # What is planted there is enough, and only has to come up.
 	_add(out, "dunes", place, "grow", said.title, steps, {"note": said.why, "rests": growing, "when": Deeds.when(sim, [{"revived": "dunes:3"}]) if at >= Revive.LAST else 0.0})
 

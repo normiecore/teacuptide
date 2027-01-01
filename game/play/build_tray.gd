@@ -215,10 +215,16 @@ func has_more_room() -> bool:
 	return Ledge.at(game.sim.state) != "" or OldCrust.next(game.sim) != "" or not Ledge.about(game.sim).is_empty() and not Ledge.sides(game.sim).is_empty()
 
 
-## Shows where that is and says what it waits for. What can be done there now has its button beside it, or goes by a touch.
+## Shows where that is. What can be done there now has its button beside it, or goes by a touch. While it waits for
+## something there is nothing to do there, so that is said and whoever is building goes on.
 func show_room() -> void:
-	close()
 	var sim: Sim = game.sim
+	var waits := Guide.more_room(sim)
+	if not waits.is_empty():
+		game.sound.play("knock")
+		game.hud.say(Guide.says_of_room(sim, game.words) if Growths.on() else game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
+		return
+	close()
 	var ledge := Ledge.at(sim.state)
 	var level: String = ledge if ledge != "" else OldCrust.next(sim)
 	if level == "":
@@ -227,9 +233,8 @@ func show_room() -> void:
 	if ledge != "":
 		game.ledge.touch(ledge)
 		return
-	var waits := Guide.more_room(sim)
-	var id: String = waits.get("id", "new_shell" if Ledge.is_budding(sim.state) else "crust")
-	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": waits if not waits.is_empty() else {"where": game.content.terraces[level].where}}))
+	var id := "new_shell" if Ledge.is_budding(sim.state) else "crust"
+	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": {"where": game.content.terraces[level].where}}))
 
 
 ## What takes away again what this tab puts there, or "".

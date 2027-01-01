@@ -6,10 +6,17 @@ extends RefCounted
 ##
 ## Which beaches count is in "terraces" in data/content.json. What comes after these two is new shell (core/ledge.gd).
 ## Nothing is saved for it but which terraces are open.
+##
+## With the story on (core/growths.gd) the first hour loosens both at once and one touch takes both off, and the highest ground
+## of the second shell lies under crust as well, until the last part is over.
+
+const FIRST: Array[String] = ["terrace_2", "terrace_3"]
 
 
 ## The terrace whose crust goes next, or "" once both are open.
 static func next(sim: Sim) -> String:
+	if Growths.on() and Shell.is_second(sim.state) and FIRST.all(func(id: String) -> bool: return id in Rooms.garden(sim).terraces):
+		return "" if Growths.SUMMIT in Rooms.garden(sim).terraces else Growths.SUMMIT
 	for id: String in sim.content.terraces:
 		if id not in Grown.GROUND and id not in Grown.LATER and id not in Rooms.garden(sim).terraces:
 			return id
@@ -18,6 +25,8 @@ static func next(sim: Sim) -> String:
 
 ## [have, need] of the beaches it takes.
 static func parts(sim: Sim, id: String) -> Array:
+	if Growths.on():
+		return [int(Growths.is_ready(sim, _part_of(id))), 1]
 	var opens: Variant = sim.content.terraces[id].opens
 	return beaches(sim, opens.after if opens else [])
 
@@ -34,14 +43,20 @@ static func beaches(sim: Sim, after: Array) -> Array:
 
 ## Whether a touch would take it off now.
 static func is_loose(sim: Sim, id: String) -> bool:
-	return id != "" and id == next(sim) and Deeds.met(sim, sim.content.terraces[id].opens.after)
+	return id != "" and id == next(sim) and (Growths.is_ready(sim, _part_of(id)) if Growths.on() else Deeds.met(sim, sim.content.terraces[id].opens.after))
+
+
+static func _part_of(id: String) -> int:
+	return Growths.TOP if id == Growths.SUMMIT else Growths.CRUST
 
 
 static func clear(sim: Sim, id: String, now: float) -> bool:
 	if not is_loose(sim, id):
 		return false
-	Rooms.garden(sim).terraces.append(id)
-	sim._event("terrace", id, now)
-	sim.happened.emit("terrace", id)
+	for one: String in FIRST if Growths.on() and id in FIRST else [id] as Array[String]:
+		if one not in Rooms.garden(sim).terraces:
+			Rooms.garden(sim).terraces.append(one)
+			sim._event("terrace", one, now)
+			sim.happened.emit("terrace", one)
 	sim.dirty = true
 	return true

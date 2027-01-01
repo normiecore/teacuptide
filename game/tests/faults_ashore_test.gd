@@ -451,9 +451,16 @@ func case_ashore_a_touch_on_the_crab_is_about_going_home() -> void:
 		await tap_at(best)
 		await wait(0.6)
 		check(not main.hud.is_open(), "a touch on the scarf brings up no tray at %s" % place)
-		check(main.hud.toast_text() == (main.words.steps.climb_again as String).format({"crab": main.crab_name()}), "and says what a second does at %s: \"%s\"" % [place, main.hud.toast_text()])
+		check(main.hud.toast_text() == (main.words.steps.leans_in as String).format({"crab": main.crab_name()}), "and is a pat at %s: \"%s\"" % [place, main.hud.toast_text()])
+		await until(func() -> bool: return main.wild._out >= 1.0, "the way home lies beside it at %s" % place, 4.0)
+		await picture("crab_%s" % place)
 		await tap_at(best)
-		await until(func() -> bool: return main.mode == main.Mode.HOME, "the second goes home from %s" % place, 60.0)
+		await wait(1.0)
+		check(main.mode == main.Mode.SHORE, "a second pat is a pat too, and nobody is carried off %s" % place)
+		await until(func() -> bool: return main.wild._out >= 1.0 and not main.wild.tokens.is_empty(), "with the way home again at %s" % place, 4.0)
+		if not main.wild.tokens.is_empty():
+			await tap_at(main.wild.tokens[0].at)
+		await until(func() -> bool: return main.mode == main.Mode.HOME, "the button goes home from %s" % place, 60.0)
 
 
 ## Where hills or a roof hide the crab, a touch in its direction is a touch on what is there.

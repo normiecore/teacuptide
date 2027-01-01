@@ -55,6 +55,7 @@ var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they st
 var _things_out: Array[int] = []  ## The same for furniture and plants.
 var _how := {}  ## How a thing is looked at, if it is one. See look_at_thing.
 var _stays := Callable()
+var _low := LOW  ## How far down the screen their middle is now.
 var _clear: ClearSide
 var _way: ClearWay
 var _desk: Node3D  ## Stands where somebody works. See work_at.
@@ -81,7 +82,7 @@ func has_view() -> bool:
 
 
 ## `about` may have: again, called when the same one is touched after the last line, which gives another line or "";
-## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; and view = false to leave the view
+## cast, as above; ended, called once it is over, however it ended; who, an id for `also`; alone = true to have only them in the picture, and the others heard; and view = false to leave the view
 ## alone, as for plain animals and small crabs: it comes in only to those who speak.
 func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about := {}) -> void:
 	if lines.is_empty():
@@ -184,6 +185,8 @@ func _who_says(line: String, about: Dictionary) -> Dictionary:
 ## Whoever is too far away to be in the same picture is only heard.
 func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
 	var out: Array[Node3D] = [whom]
+	if about.get("alone", false):
+		return out
 	for line: String in lines:
 		var who := _who_says(line, about)
 		if is_instance_valid(who.get("node")) and who.node not in out and who.node.is_visible_in_tree() and who.node.global_position.distance_to(whom.global_position) < TOGETHER:
@@ -249,6 +252,24 @@ func look_at_thing(whom: Node3D, size: Vector3, how: Dictionary, stays: Callable
 	_wide = size.x
 	_middle = Vector3(0, size.y * 0.5, 0)
 	_how = how
+	_stays = stays
+	_on = true
+	_idle = 0
+	if _may_move():
+		_come_in()
+
+
+## Somebody is seen as in a talk, with nothing said, for as long as `stays` says so: whoever is being dressed ashore. Right after a
+## talk the view is there already. `low` leaves room for a tray under them.
+func stay_with(whom: Node3D, low: float, stays: Callable) -> void:
+	_let_go()
+	node = whom
+	_all = [whom]
+	_speaks = whom
+	_told = false
+	_shy = false
+	_low = low
+	_measure()
 	_stays = stays
 	_on = true
 	_idle = 0
@@ -336,7 +357,7 @@ func _come_in() -> void:
 	var was := view.global_rotation.y
 	_choose(high, distance, _how.get("pitch", lerpf(0.36, 0.17, smoothstep(0.4, 1.4, _tall))))
 	_framed = {"yaw": wrapf(_yaw - _base(), -PI, PI), "pitch": _tilt, "distance": distance,
-		"fov": FOV, "lift": high * (_how.get("low", LOW) - 0.5), "close": true}
+		"fov": FOV, "lift": high * (_how.get("low", _low) - 0.5), "close": true}
 	view.frame(_framed)
 	_looked = false
 	_melted = not game.talks_by_zoom() or absf(wrapf(_yaw - was, -PI, PI)) > View.WIDE  # That far would be a sweep.
@@ -588,6 +609,7 @@ func _let_go() -> void:
 	var over := _ended
 	_ended = Callable()
 	_how = {}
+	_low = LOW
 	_stays = Callable()
 	for one in _all:
 		if is_instance_valid(one) and "gaze" in one:
