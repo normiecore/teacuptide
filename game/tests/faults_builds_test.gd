@@ -14,6 +14,9 @@ func case_homes_from_every_build() -> void:
 		check(not was.is_empty(), "it can be read")
 		if was.is_empty():
 			continue
+		for sent: Dictionary in was.get("friends", {}).get("away", {}).get("invites", []):  # None may run out while this goes on.
+			if not sent.has("over"):
+				sent.until_utc = floorf(main.clock.now()) + 86400.0
 		await open_home(was.duplicate(true))
 		for change in Kept.lost(was, sim.state) + odd():
 			check(false, change)
