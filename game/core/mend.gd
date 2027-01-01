@@ -181,8 +181,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Ledge.mend(state, said)
 	if state.has("shell"):
 		var right := Shell.tidy(state.shell)
-		if Grown.LATER.any(func(id: String) -> bool: return id in state.home.terraces):  # Only the larger one has that ground.
-			right.nth = 2
+		right.nth = Shell.with_ground(right.nth, state.home.terraces.filter(func(id: Variant) -> bool: return id in Grown.LATER))
 		for key: String in right:  # What a newer build has put there stays.
 			if state.shell.get(key) != right[key]:
 				said.append("shell." + key)

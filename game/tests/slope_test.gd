@@ -2,6 +2,7 @@ extends "res://tests/undo_play_test.gd"
 ## Everything that is done on level ground, done on ground that slopes (core/slope.gd), by touch: walking, planting, watering,
 ## building, moving, taking back. Once for a gentle slope and once for a steep one.
 ## Also run with: ONE=1
+## Also run with: NTH=3
 
 const MIDDLE := "terrace_2"
 const BACK := "terrace_3"
@@ -13,12 +14,21 @@ func _init() -> void:
 		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "one_hillside", "a_ledge_is_even", "nobody_floats"]))
 
 
+## On a shell of data/shells.json instead, by its number.
+func on_a_newer() -> bool:
+	return OS.has_environment("NTH")
+
+
 func sloping(items := [], plants := []) -> Dictionary:
 	var s := garden(items, plants)
 	for id: String in [MIDDLE, BACK]:
 		if id not in s.home.terraces:
 			s.home.terraces.append(id)
 	s.shell = Shell.fresh()
+	if on_a_newer():  # On one of those in data/shells.json.
+		s.shell.nth = OS.get_environment("NTH").to_int()
+		s.home.terraces = Shell.heights(s).keys()
+		return s
 	if not OS.has_environment("LEVEL"):  # To see whether a failure comes from the slope at all.
 		s.shell.slopes = {"all": "one"} if OS.has_environment("ONE") else {MIDDLE: "steep" if steep else "lean", BACK: "steep_hill" if steep else "hill"}
 	return s
@@ -45,6 +55,9 @@ func under(p: Vector3) -> float:
 
 func case_rules() -> void:
 	await open_sloping()
+	if on_a_newer():
+		_touches()
+		return
 	if OS.has_environment("ONE"):
 		var highest: float = main.home.tile_middle(Vector2i(2, -10)).y
 		check(highest > main.home.tile_middle(Vector2i(2, -5)).y and is_equal_approx(main.home.tile_middle(Vector2i(2, 3)).y, 9.7), "up to the back, and level in front")
@@ -102,6 +115,9 @@ func case_saved_and_left_alone() -> void:
 	var back := SaveFile.decode(SaveFile.encode(sim.state))
 	back.save_version = 11
 	Mend.home(back, sim.content, main.clock.now())
+	if on_a_newer():
+		check(Shell.nth(back) == Shell.nth(sim.state), "it comes back as it was")
+		return
 	check(back.shell.slopes == sim.state.shell.slopes, "it comes back as it was")
 	sim.state.shell.erase("slopes")
 	check(SaveFile.version_of(sim.state) < 11, "a home without any opens in older builds as before")
@@ -245,6 +261,8 @@ func case_fences_and_paths_run_on() -> void:
 
 ## No garden ends in a step where another begins, nowhere on the hillside is steep, and the drawing of it has no gap.
 func case_one_hillside() -> void:
+	if on_a_newer():
+		return
 	OS.set_environment("ONE", "1")
 	await open_sloping([["lantern", 2, -4], ["bench", 1, -1]], [], Vector2i(3, 2))
 	OS.unset_environment("ONE")
@@ -283,6 +301,8 @@ func case_one_hillside() -> void:
 
 ## A level garden behind a hillside ends in a ledge as high at one end as at the other, and where the ground slopes there is none.
 func case_a_ledge_is_even() -> void:
+	if on_a_newer():  # shells_test looks at those.
+		return
 	var s := sloping([["lantern", 2, -3]])
 	s.shell.slopes = {Shell.FIXED: "one", MIDDLE: "one"}
 	check(Slope.tidy(s.shell.slopes) == s.shell.slopes, "both are known")

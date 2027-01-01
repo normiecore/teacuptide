@@ -138,6 +138,14 @@ static func ground(state: Dictionary) -> Array:
 	return heights(state).keys()
 
 
+## The shell a home must be on to have all of this ground: `n` if that has it, or the first that does.
+static func with_ground(n: int, terraces: Array) -> int:
+	for it: int in [n, 1, 2] + NEWER.keys():
+		if terraces.all(func(id: String) -> bool: return id in heights({"shell": {"nth": it}})):
+			return it
+	return n
+
+
 ## Whether two squares beside each other have steps between them.
 static func has_way(a: Vector2i, b: Vector2i) -> bool:
 	return [a, b] in WAYS or [b, a] in WAYS
