@@ -66,6 +66,11 @@ first two change, and players see none of them.
 - With both switches on, friends who were let in find each other by themselves whenever both are playing
   (`friends/meeting.gd`): the kept copy a guest stands in becomes the home itself, and a copy again when the host goes.
   `meet_anytime_test.gd` plays that with up to three phones, and `two_devices_test.gd` has one home on a phone and a tablet.
+- Friends belong to the player, so they come along from one home to another: `core/along.gd`. `along_test.gd` checks the rules, and
+  `two_homes_test.gd` plays two homes of one player, on one phone and on two. `HOPS=1` does it in `friends_months.gd`.
+- A deleted home stays on the phone for 30 days: `backup/home_bin.gd`, with its pages in `backup/delete_pages.gd`. Whatever lists homes
+  leaves out those in there. `faults_deleted_test.gd` deletes the open one, the only one and one that another phone has too, with the
+  phone full and the game closed at each step.
 - `stress/` is the stress test, opened from "How it runs on this phone": a scene of its own that draws more and more land,
   plants and things until the phone can't hold 60 frames a second, then goes on for 15 minutes while it warms. `limits.gd`
   finds the limit, `plenty.gd` draws, `findings.gd` keeps and tells it. `tests/stress_shot.gd` takes pictures.
@@ -158,7 +163,7 @@ first two change, and players see none of them.
   again with `python3 game/tools/kiln/stuffs.py NAME`, then look with `tests/stuff_sheet.gd`. All 48 places in the picture
   are used; `stuffs.py` says how to add a row.
 - `backup/` keeps copies of the home in the player's own iCloud. It is off until the player turns on Save to iCloud on the first page
-  of Settings; other homes are under More > Homes. `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
+  of Settings; other homes are under Your homes there. `shellbound/home_backup` in `project.godot` turns it on for everyone who hasn't chosen. `backup_test.gd` plays
   it on pretend phones that share a pretend iCloud.
 - The game stands upright on an iPhone and turns any way with an iPad, where it runs as an iPhone app in a window of any
   shape. Godot has one setting for both (`handheld/orientation`, any way up), so `scripts/archive-ios.sh` keeps the iPhone
