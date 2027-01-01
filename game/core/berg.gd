@@ -117,7 +117,7 @@ static func is_wanted(sim: Sim, now: float) -> bool:
 
 ## Norris has come across on it, or will step on as soon as the player does. Whoever draws him ashore leaves him out.
 static func has_norris(sim: Sim, now: float) -> bool:
-	return is_near(sim) and (sim.came_across.has("norris") or Named.is_met(sim, "norris") and has_word(sim, "norris", now) or is_card_day(sim, now))
+	return is_near(sim) and (sim.came_across.has("norris") or Named.is_met(sim, "norris") and has_word(sim, "norris", now) or is_card_day(sim, now) or NorrisWay.has_cards_waiting(sim))
 
 
 ## How ready it is for a guest: 1 with a chair put out, 2 with cards to play.

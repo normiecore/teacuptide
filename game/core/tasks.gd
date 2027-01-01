@@ -14,6 +14,7 @@ extends RefCounted
 ##
 ## Something new to do: give it steps in data/tasks.json if it belongs to a place, or add a function to `all`.
 
+const NIPPER := "nipper:nipper"  ## Who a task of a place comes from in the main story when nobody else asked. He is the one who says it (play/arrivals.gd).
 const HOME := "home"
 const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
@@ -99,8 +100,10 @@ static func rests(task: Dictionary) -> bool:
 
 ## Where the next step is done, and whose it is: {place, home, who}. `place` is "" for something at home, or if nobody knows
 ## where, and `who` is as in Quests.face. For the line at the top, the list, and whoever draws a map.
-static func leads_to(sim: Sim, task: Dictionary) -> Dictionary:
-	var at: String = next_step(task).get("at", task.get("to", task.place))
+## Several steps of the story can stand open in different places: with `idea` it is about the one the line shows.
+static func leads_to(sim: Sim, task: Dictionary, idea := "") -> Dictionary:
+	var open: Array = task.steps.filter(func(s: Dictionary) -> bool: return not s.done and s.idea == idea) if idea != "" else []
+	var at: String = (next_step(task) if open.is_empty() else open[0]).get("at", task.get("to", task.place))
 	return {"place": at if sim.content.places.has(at) else "", "home": at == HOME, "who": Quests.face(sim, task)}
 
 
@@ -290,7 +293,7 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 		for want: Dictionary in waits.get("after", []):
 			if want.has("did"):
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
-				if have < Deeds.need(want):
+				if have < Deeds.need(want) and not Story.has_taken(sim, "do_%s_%s" % [id, waits.id]):
 					var need := _need_of("do_%s_%s" % [id, waits.id], said.with.format(called))
 					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", need[0], [_step(waits.do, false, "", have, Deeds.need(want))], {"note": need[1]})
 		place = where_now(sim, id)
@@ -302,6 +305,8 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 			var there: Variant = next.get("at")  # They have gone ahead to where they will tell it.
 			_add(out, "news_" + id, there if there is String else place, "meet", _file.news.get("%s:%s" % [id, next.id], said.news.format(called)) if by_day else said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 	for id: String in Named.to_find(sim):  # Somebody one of the others has spoken of. No name yet, because nobody has said it.
+		if Story.has_taken(sim, "find_" + id):
+			continue
 		_add(out, "find_" + id, Named.place_of(sim, id), "meet", _need_of("find_" + id, Named.about(id).find.do)[0], [_step(Named.about(id).find.do, false)])
 
 
@@ -337,6 +342,26 @@ static func _met(sim: Sim, wants: Array) -> bool:
 		return Deeds.holds(sim, w))
 
 
+static func place_ids() -> Array:
+	return _data.map(func(t: Dictionary) -> String: return t.id)
+
+
+## What nobody suggests just now, because the story has taken over the task it belongs to and hasn't come to it yet.
+static func left_to_story(sim: Sim) -> Array:
+	var out := []
+	for about: Dictionary in _data:
+		if Story.has_taken(sim, about.id):
+			out.append_array(about.steps.map(func(s: Dictionary) -> String: return s.idea))
+	if out.is_empty():
+		return out
+	var open: Array = Story.task(sim).get("steps", []).filter(func(s: Dictionary) -> bool: return not s.done)
+	for about: Dictionary in Story.beside():
+		if Deeds.met(sim, about.after):
+			open = open + Story.steps(about).filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.get("after", [])) and not _met(sim, _wants(s)))
+	var ids := open.map(func(s: Dictionary) -> String: return s.get("idea", ""))
+	return out.filter(func(id: String) -> bool: return id != "" and id not in ids)
+
+
 static func _places(sim: Sim, out: Array) -> void:
 	for about: Dictionary in _data + Story.beside():
 		if not _met(sim, about.after) or Story.has_taken(sim, about.id):
@@ -349,12 +374,12 @@ static func _places(sim: Sim, out: Array) -> void:
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.or_hint.say if s.has("or_hint") and Deeds.met(sim, s.or_hint.after) else s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
 			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
-		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, _wants(Story.steps(about)[-1])), "who": about.get("who", "")})
+		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, _wants(Story.steps(about)[-1])), "who": about.get("who", NIPPER if Story.on and _data.has(about) else "")})
 
 
 ## Where an idea stands in its story: {n, of, did}, with what has been found out so far in words. A story is every task in

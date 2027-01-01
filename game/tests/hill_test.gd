@@ -5,6 +5,7 @@ extends "res://tests/pastime_kit.gd"
 
 func _initialize() -> void:
 	Content.early = Places.ALL
+	Story.switch(false)  # With it the village comes home by its own scenes and post.
 	await super()
 
 

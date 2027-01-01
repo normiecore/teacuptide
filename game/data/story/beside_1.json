@@ -1,0 +1,45 @@
+{
+ "tasks": [
+  {"id": "own_chairs", "who": "folk:holiday", "place": "long_sand", "kind": "find", "title": "Mr Dace can't say how long he's staying", "early": "Mr Dace's chair keeps floating off", "after": [{"met": "holiday"}], "takes": ["f_deck"], "opens": ["workbench", "rack", "hammock", "fishing"], "steps": [
+   {"text": "Mr Dace can't find anywhere dry for his chair", "did": "Mr Dace has a dry deck", "done": {"seen": "deck_up"}, "at": "long_sand", "hint": "Past the old boat, where his pegs are", "idea": ""},
+   {"text": "Mr Dace has never used his fishing rod", "did": "You fished with Mr Dace, and put it all back", "after": [{"seen": "deck_up"}], "done": {"job": "chairs_rod"}, "at": "long_sand", "who": "holiday", "hint": "The rod's in his bag. Sit down beside him", "names_it": true, "idea": ""},
+   {"text": "Fitch needs somebody at the other end of the tape", "did": "Mr Dace is the only thing on the beach that stays put", "after": [{"met": "mapmaker"}, {"seen": "deck_up"}], "done": {"heard": "m_chairs_point"}, "at": "long_sand", "who": "mapmaker", "hint": "He's on Long Sand with a very long tape", "idea": ""},
+   {"text": "Fitch would like to draw Mr Dace in ink", "did": "Mr Dace wouldn't say how long he's staying", "after": [{"heard": "m_chairs_ask"}], "done": {"heard": "m_page_four"}, "at": "long_sand", "who": "holiday", "hint": "Ask Mr Dace how long he's stopping", "idea": ""},
+   {"text": "There's something on page four", "did": "Mr Dace was sent to close the ferry, and never did", "after": [{"heard": "m_page_four"}], "done": {"heard": "m_chair"}, "at": "long_sand", "who": "holiday", "hint": "There's an old newspaper under his chair", "idea": ""},
+   {"text": "Mr Dace has a form to post", "did": "The form went out to sea in a bottle", "after": [{"heard": "m_chair"}], "done": {"job": "chairs_post"}, "at": "long_sand", "who": "holiday", "hint": "Throw it out to sea in a bottle", "idea": ""},
+   {"text": "Mr Dace has his back to the view", "did": "You turned Mr Dace's chair round", "after": [{"job": "chairs_post"}], "done": {"heard": "m_chairs_turned"}, "at": "long_sand", "who": "holiday", "hint": "The sea's behind him", "idea": ""},
+   {"text": "Fitch won't sit down", "did": "There are two chairs on the deck", "after": [{"heard": "m_chairs_turned"}], "done": {"heard": "m_chairs_two"}, "at": "long_sand", "who": "holiday", "hint": "Leave a seat on the deck, as if somebody forgot it", "idea": ""},
+   {"text": "Fitch is waiting on the hill", "did": "Mr Dace kissed Fitch", "after": [{"heard": "m_chairs_two"}], "done": {"heard": "m_chairs_hill"}, "at": "grass_shoulder", "who": "mapmaker", "hint": "He's up on Grass Shoulder", "idea": ""},
+   {"text": "Fitch has got his pen out", "did": "You drew two chairs in ink", "after": [{"heard": "m_chairs_hill"}], "done": {"heard": "m_chairs_ink"}, "at": "long_sand", "who": "mapmaker", "hint": "Somebody has to hold the pen", "idea": ""}]},
+  {"id": "own_buns", "who": "folk:baker", "place": "washing_cove", "kind": "try", "title": "Hetty always bakes six", "after": [{"job": "stove_lit"}], "takes": ["f_oven"], "steps": [
+   {"text": "Hetty has five buns left over", "did": "You took the five buns with you", "done": {"job": "buns_take"}, "at": "washing_cove", "who": "baker", "hint": "Ask Hetty, at Washing Cove", "idea": ""},
+   {"text": "There are hot buns to take round", "did": "Five people had a hot bun", "after": [{"job": "buns_take"}], "done": [{"job": "buns_nell"}, {"job": "buns_dot"}, {"job": "buns_ines"}, {"job": "buns_dace"}, {"job": "buns_step"}], "at": "about", "hint": "Nell and Hetty's step are at Washing Cove. Then Dot, Ines and Mr Dace", "names_it": true, "idea": ""},
+   {"text": "Hetty's tray is empty", "did": "Hetty told you about her honey cake", "after": [{"job": "buns_nell"}, {"job": "buns_dot"}, {"job": "buns_ines"}, {"job": "buns_dace"}, {"job": "buns_step"}], "done": {"job": "buns_honey"}, "at": "washing_cove", "who": "baker", "hint": "Tell her the buns went round", "idea": ""},
+   {"text": "Hetty's honey cake has no honey", "did": "There's a hive at yours now", "after": [{"job": "buns_honey"}], "done": {"made": "beehive"}, "opens": ["beehive"], "at": "home", "hint": "A straw hive, near some flowers", "idea": ""},
+   {"text": "Hetty has only ever eaten her own cooking", "did": "You told Hetty about six dishes", "after": [{"job": "buns_honey"}, {"made": "beehive"}], "done": {"favour": "f_oven"}, "at": "home", "hint": "Cook six different dishes, then tell Hetty. What you've cooked counts", "idea": ""},
+   {"text": "Hetty wants to see your oven", "did": "You baked a loaf with Hetty", "after": [{"favour": "f_oven"}], "done": {"job": "buns_loaf"}, "at": "home", "hint": "Build a bread oven at home, and she'll come up", "idea": ""}]}],
+ "waits": {
+  "f_deck": {"after": [{"met": "holiday"}]},
+  "f_sit": {"after": [{"seen": "deck_up"}]},
+  "r_dace": {"after": [{"story": 2}, {"met": "holiday"}, {"not": [{"told": "m_chairs_two"}]}]},
+  "r_fitch": {"after": [{"story": 2}, {"met": "mapmaker"}]},
+  "m_wrong_way": {"after": [{"heard": "m_fitch_asked"}], "soon": true},
+  "m_fitch_top": {"soon": true},
+  "m_chairs_point": {"after": [{"job": "chairs_tape"}], "soon": true},
+  "m_chairs_ask": {"after": [{"heard": "m_chairs_point"}, {"heard": "m_fitch_top"}, {"not": [{"told": "m_page_four"}]}], "soon": true},
+  "m_page_four": {"after": [{"heard": "m_chairs_ask"}], "soon": true, "say": [{"after": [{"heard": "norris:told"}], "say": ["I heard about that Norris. It must have been a weight, and everybody being so nice about it.", "How long am I stopping? Well, I'm on my holidays.", ": He folds the newspaper up small, and then smaller.", "Have you ever read page four? No. Nobody does. That's what I like about it."]}, {"say": ["How long am I stopping? Well, I'm on my holidays.", ": He folds the newspaper up small, and then smaller.", "Have you ever read page four? No. Nobody does. That's what I like about it."]}]},
+  "m_chair": {"after": [{"told": "m_page_four"}, {"job": "chairs_page"}], "soon": true, "owns_up": true},
+  "m_real_holiday": {"after": [{"job": "chairs_turn"}], "soon": true, "say": ["Has that been there the whole time?"]},
+  "m_chairs_turned": {"after": [{"heard": "m_real_holiday"}], "soon": true},
+  "m_chairs_two": {"after": [{"heard": "m_chairs_turned"}, {"job": "chairs_seat"}, {"seen": "story:seat_nearer"}], "soon": true, "say": [": There are two chairs. There's a tape measure over the arm of the new one.", "He was doing it all standing up. I got tired watching him.", "He says 'headland', and I say 'lovely'. We've got through a good deal of coast.", "It's Arthur, by the way. Fitch asked."]},
+  "m_chairs_hill": {"after": [{"heard": "m_chairs_two"}], "soon": true},
+  "m_chairs_ink": {"after": [{"job": "chairs_ink"}], "soon": true},
+  "f_river": {"after": [{"met": "mapmaker"}]},
+  "f_map": {"after": [{"heard": "m_chairs_ink"}]},
+  "f_oven": {"after": [{"job": "buns_honey"}, {"made": "beehive"}]},
+  "m_cup_hetty": {"after": [{"job": "buns_loaf"}], "soon": true},
+  "m_cup_fitch": {"after": [{"told": "r_fitch"}], "soon": true}},
+ "people": {
+  "holiday": {"after": [{"been": "any", "n": 2}]},
+  "mapmaker": {"after": [{"any": [{"seen": "deck_up"}, {"been": "grass_shoulder"}]}]}}
+}

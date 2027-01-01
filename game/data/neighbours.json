@@ -1006,6 +1006,7 @@
      "nights": 6,
      "scene": true,
      "tender": "pearl: There's news. There are three of it, and they're very small. Now, or another day?",
+     "shows": "young",
      "says": [
       "~ There are three of them, asleep in the flannel.",
       "That one's June. That was Pearl's idea. I said are you sure, and I got a look.",
@@ -1099,6 +1100,20 @@
      "after": [
       {
        "heard": "button:up"
+      },
+      {
+       "any": [
+        {
+         "job": "button_swim"
+        },
+        {
+         "not": [
+          {
+           "story": 1
+          }
+         ]
+        }
+       ]
       }
      ],
      "say": "Four strokes, he can do. I've told him five."
@@ -1477,6 +1492,34 @@
      ]
     },
     {
+     "id": "because",
+     "aside": true,
+     "after": [
+      {
+       "story": 3
+      },
+      {
+       "chapter": "monty:told"
+      },
+      {
+       "not": [
+        {
+         "heard": "monty:after"
+        }
+       ]
+      }
+     ],
+     "with": [
+      "button"
+     ],
+     "says": [
+      "button: Was it because of me?",
+      "You? You'd only just got here. You hadn't had time to do anything.",
+      "~ Button thinks about that. He gets his list out, and puts it away again.",
+      "button: What did she laugh at?"
+     ]
+    },
+    {
      "id": "opening",
      "after": [
       {
@@ -1651,6 +1694,13 @@
      "after": [
       {
        "heard": "monty:told"
+      },
+      {
+       "not": [
+        {
+         "story": 3
+        }
+       ]
       }
      ],
      "say": "Button asked was it because of him. I said, you? You'd only just got here. You hadn't had time to do anything."
@@ -2241,7 +2291,7 @@
     {
      "id": "presents",
      "says": [
-      "There's a pile now. There's a cake. Hetty's put INGRID on it, in icing.",
+      "There's a pile now. There's a cake. Hetty's putting INGRID on it, in icing.",
       "Somebody ought to take it all over to her, they say. That's you, isn't it? Somebody?",
       "~ He has gone a funny colour, for a penguin.",
       "We could leave it till spring."
@@ -2829,6 +2879,17 @@
     }
    ],
    "lines": [
+    {
+     "after": [
+      {
+       "story": 3
+      },
+      {
+       "heard": "monty:after"
+      }
+     ],
+     "say": "I counted them out. All mine. And Button. He's not one of mine. I know he's not."
+    },
     {
      "after": [
       {

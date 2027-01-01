@@ -3,6 +3,10 @@ extends "res://tests/pastime_kit.gd"
 ## godot --headless --path game -s res://tests/rope_test.gd
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func part_of(place: String) -> Shore:
 	return main.shore.parts().filter(func(s: Shore) -> bool: return s.place == place)[0]
 

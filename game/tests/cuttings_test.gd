@@ -3,6 +3,10 @@ extends "res://tests/pastime_kit.gd"
 ##   godot --path game --fixed-fps 30 -s res://tests/cuttings_test.gd -- FOLDER [rules,home,touch]
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func _initialize() -> void:
 	Content.early = Places.ALL  # The quince grows up the hill, where players can't go yet.
 	await super()

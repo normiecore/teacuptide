@@ -8,6 +8,7 @@ extends Node3D
 const TELLS := "agnes"
 const CHAPTER := "night"
 const NEST := Vector3(2.5, 0, 1.7)  ## Where they come up.
+const WAY := 3.35  ## x on the way down, past what the last tide left.
 const SEA := 9.6  ## z from which the water has them.
 const STANDS := {"doris": [Vector3(4.15, 0.25, 3.7), -1.9], "button": [Vector3(1.05, 0.25, 1.5), 1.0], "walter": [Vector3(4.05, 0.25, 1.6), -1.0],
 	"pearl": [Vector3(4.2, 0.25, 2.6), -1.3], "monty": [Vector3(0.75, 0.10, 4.7), 1.9], "norris": [Vector3(0.85, 0.25, 3.6), 1.5], "keith": [Vector3(-0.1, 0.10, 5.1), -2.2],
@@ -119,9 +120,7 @@ func _build(s: Shore, sim: Sim) -> void:
 	_fill(_small, _hatchling(), SMALL, s._look)
 	_fill(_gulls, _gull(), GULLS, s._look)
 	if Named.is_told(sim, TELLS, CHAPTER):  # Come back to later the same night: they are in the sea by now, and the gulls keep away.
-		stage = 3
-		_t = 90.0
-		_near = 1.0
+		is_over()
 	_process(0.0)
 
 
@@ -143,6 +142,13 @@ func step_on(line: int) -> void:
 	stage = maxi(stage, line)
 
 
+## The whole of it has been seen already, in a scene that took the view.
+func is_over() -> void:
+	stage = 3
+	_t = maxf(_t, 90.0)
+	_near = 1.0
+
+
 func _process(dt: float) -> void:
 	if stage >= 0:
 		_t += dt
@@ -155,7 +161,7 @@ func _process(dt: float) -> void:
 		var out := smoothstep(0.0, 1.6, t)
 		var gone := maxf(0.0, t - 1.6) * float(w[3])
 		var z := from.z + gone
-		var x: float = lerpf(from.x, NEST.x + w[2] * 0.7, clampf(gone / 5.0, 0.0, 1.0)) + 0.06 * sin(gone * 3.0 + i)
+		var x: float = lerpf(from.x, WAY + w[2] * 0.45, smoothstep(0.0, 1.9, gone)) + 0.06 * sin(gone * 3.0 + i)
 		var ground: float = _floor.call(x, z)
 		var swims := smoothstep(6.6, 7.4, z)
 		var y := lerpf(ground - 0.05 * (1.0 - out), 0.02 + 0.015 * sin(_t * 2.0 + i), swims)
@@ -178,13 +184,18 @@ func _time() -> float:
 ## Larger than life, or nobody would see them. It looks along z.
 func _hatchling() -> MeshKit:
 	var m := MeshKit.new(7)
-	var shell := Color("7d9080")
-	m.ball(Vector3(0, 0.030, 0), Vector3(0.050, 0.030, 0.062), func(_u: float, v: float, _p: Vector3) -> Color: return shell if v < 0.55 else Color("d9cda6"), 7, 4)
-	m.ball(Vector3(0, 0.034, 0.078), Vector3(0.022, 0.020, 0.026), Color("aebda6"), 5, 3)
-	for s: float in [-1.0, 1.0]:
-		m.ball(Vector3(s * 0.066, 0.016, 0.036), Vector3(0.040, 0.006, 0.016), Color("aebda6"), 4, 2)
-		m.ball(Vector3(s * 0.040, 0.012, -0.056), Vector3(0.018, 0.005, 0.014), Color("aebda6"), 4, 2)
+	hatchling(m)
 	return m
+
+
+static func hatchling(m: MeshKit) -> void:
+	var shell := Color("7d9080")
+	m.ball(Vector3(0, 0.030, 0), Vector3(0.050, 0.030, 0.062), func(_u: float, v: float, _p: Vector3) -> Color: return shell if v < 0.55 else Color("d9cda6"), 13, 8)
+	m.ball(Vector3(0, 0.034, 0.078), Vector3(0.022, 0.020, 0.026), Color("aebda6"), 9, 6)
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.066, 0.016, 0.036), Vector3(0.040, 0.006, 0.016), Color("aebda6"), 8, 4)
+		m.ball(Vector3(s * 0.016, 0.040, 0.090), Vector3(0.0055, 0.0065, 0.0055), Color("2b2a2c"), 6, 4)
+		m.ball(Vector3(s * 0.040, 0.012, -0.056), Vector3(0.018, 0.005, 0.014), Color("aebda6"), 7, 4)
 
 
 ## A gull sitting on the water some way off.

@@ -249,10 +249,7 @@ func _draw() -> void:
 
 ## It points the way the list opens.
 func _draw_arrow(p: Vector2, clear: float) -> void:
-	draw_circle(p, ARROW, Color(Cloth.CREAM, clear), true, -1.0, true)
-	draw_circle(p, ARROW - 1.8, Color(Glyphs.GLAZE, clear), true, -1.0, true)
-	var way := -1.0 if low else 1.0
-	draw_polyline(PackedVector2Array([p + Vector2(-4.4, -2.0 * way), p + Vector2(0, 2.6 * way), p + Vector2(4.4, -2.0 * way)]), Color(Cloth.CREAM, clear), 2.4, true)
+	Glyphs.put(self, "opens:up" if low else "opens:down", p, ARROW / 20.0, Color(1, 1, 1, clear))
 
 
 func _write(says: String, at_: Vector2, points: int, clear: float, in_ := ink) -> void:

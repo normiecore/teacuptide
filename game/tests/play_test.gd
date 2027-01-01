@@ -13,6 +13,8 @@ var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 
 
 func _initialize() -> void:
+	if get_script().resource_path == "res://tests/play_test.gd":  # The first visit as it was without the main story. With it: story_hour_test.gd.
+		Story.switch(false)
 	InsideView.off = true  # inside_test.gd plays the closer view.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
@@ -163,6 +165,10 @@ func recentre() -> void:
 ## A touch may have been for somebody who stood in front, and then the view is close to them. Whoever plays hears them out
 ## before going on, and by then the view is back.
 func hear_out() -> void:
+	if main.mode == main.Mode.PASTIME:  # Or for the cup on its string, where they stood at the edge. The button under it ends that.
+		await until(func() -> bool: return main.mode != main.Mode.PASTIME or main.pastimes._has_button(main.pastimes._middle()), "there is a way out")
+		await tap_at(main.pastimes._middle())
+		await until(func() -> bool: return main.mode != main.Mode.PASTIME, "and it leads home")
 	for i in 20:
 		if not main.close.is_on():
 			break

@@ -58,7 +58,10 @@ func _initialize() -> void:
 			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
+		var with_story := Story.on
 		await call(name)
+		if Story.on != with_story:  # It was about the game without it, or with it.
+			Story.switch(with_story)
 		for line in odd():
 			failures.append("%s: afterwards, %s" % [name, line])
 		for line in ear.all():
@@ -171,6 +174,9 @@ func _kept(was: Variant, now: Variant, where: String, out: PackedStringArray) ->
 		out.append("%s is %s, and reads back as %s" % [where, str(was).left(80), str(now).left(80)])
 
 
+var knows_them := true  ## With the story on, whoever it shows at a first meeting has been met, and the news from the bay is old.
+
+
 ## Opens this home in place of the one on the screen, as if the game had just been started with it. Nothing opens a new one.
 ## With `at_once` it does not wait for the view to have shown what changed.
 func open_home(state := {}, at_once := false) -> void:
@@ -178,6 +184,10 @@ func open_home(state := {}, at_once := false) -> void:
 		touch(Vector2(195, 5), false, id)
 	main.save_file.erase()
 	if not state.is_empty():
+		if knows_them and Story.on and state.has("steps_seen"):
+			for step: String in Introduces.SHOWS.keys().map(func(who: String) -> String: return Introduces.SEEN + who) + [Bay.NEWS]:
+				if step not in state.steps_seen:
+					state.steps_seen.append(step)
 		main.save_file.write(state)
 	main.swap_home(float(state.get("test_skip_seconds", 0.0)))
 	sim = main.sim
@@ -297,6 +307,8 @@ func quiet_home(items := [], plants := [], place := "") -> void:
 	var now := GameClock.time()
 	var s := Homes.new_home(sim.content)
 	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
+	if place == "" and Story.on:  # There a new home begins on its way.
+		place = "long_sand"
 	if place != "":
 		s.crab.place = place
 		s.crab.next_place = sim.content.neighbours(place)[0]

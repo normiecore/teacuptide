@@ -21,7 +21,6 @@ extends RefCounted
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
-## {"shot": ["owl", "gecko"], "n": 1} is who has been photographed at home (core/lenses.gd).
 ## {"story": 2} holds from the day the second part of the main story begins (core/story.gd), and never while that is switched off.
 ## {"job": "dig"} is something done by hand for the main story (core/story_jobs.gd), and {"left": "dig"} once the player has been elsewhere since.
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.

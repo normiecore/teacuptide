@@ -15,10 +15,17 @@ const ENOUGH := 5  ## Things to pick up on one beach.
 
 
 static func ideas(sim: Sim, now: float) -> Array:
+	var out := _ideas(sim, now)
+	var left: Array = Tasks.left_to_story(sim) if Story.on else []
+	return out.filter(func(i: Dictionary) -> bool: return i.id not in left) if not left.is_empty() else out
+
+
+static func _ideas(sim: Sim, now: float) -> Array:
 	var out := []
 	var room := Rooms.step_out(sim)  # They are about the garden, also while the player is in a room.
 	if sim.ashore:
 		_ashore(sim, now, out)
+		_story_first(sim, out, 0)
 		if Hopes.waits_here(sim):
 			Hopes.into(sim, out)
 	else:
@@ -30,6 +37,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if sim.is_walking():
 			_add(out, "ride", "sky", {"place": sim.content.place_in(sim.bound_for())})
 		_first_things(sim, now, out)
+		var first := out.size()
 		_by_hand(sim, "home", out)
 		_finds_at_home(sim, out)
 		var rest := []
@@ -40,6 +48,7 @@ static func ideas(sim: Sim, now: float) -> Array:
 		if settled:
 			_newcomers(sim, out)
 		_something_now(sim, out)
+		_story_first(sim, out, first)
 	Rooms.step_in(sim, room)
 	return out
 
@@ -52,9 +61,39 @@ static func _by_hand(sim: Sim, place: String, out: Array) -> void:
 	for it: Dictionary in Story.beside():
 		if Deeds.met(sim, it.after):
 			steps.append_array(it.steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job))
-	for job: Dictionary in StoryJobs.open(sim, place):
-		if job.id in steps and StoryJobs.is_ready(sim, job):
+	for job: Dictionary in StoryJobs.all():  # Most of them are no step now, and that is the quickest to see.
+		if job.id in steps and (job.place in [place, StoryJobs.ANY] or job.get("anywhere", false)) and StoryJobs.is_open(sim, job) and StoryJobs.is_ready(sim, job):
 			_add(out, StoryJobs.IDEA + job.id, "spot:job" if place != "home" else "face" if job.get("who", "") == "crab" else "job")
+
+
+## The next step of the main story goes to the front from `first` on, wherever it is, or the line at the top would leave the story each time
+## something of it has just been done, for whatever lies about on any day.
+static func _story_first(sim: Sim, out: Array, first: int) -> void:
+	if not Story.on or not sim.seen("made") or Story.part(sim) < 1:
+		return
+	var here := [sim.here(), sim.content.inland_of(sim.here())] if sim.ashore else [Tasks.HOME]
+	var left: Array = Story.task(sim).get("steps", []).filter(func(s: Dictionary) -> bool: return not s.done and s.idea != "")
+	if left.is_empty():
+		return
+	var near := left.filter(func(s: Dictionary) -> bool: return s.at in here)  # What can be done without going anywhere comes first.
+	var step: Dictionary = left[0] if near.is_empty() else near[0]
+	var at: int = out.find_custom(func(i: Dictionary) -> bool: return i.id == step.idea)
+	if at >= 0:
+		if at > first:
+			out.insert(first, out.pop_at(at))
+		return
+	var idea := []
+	var stop: String = sim.content.landing_of(step.at) if sim.content.places.has(step.at) else ""
+	if not near.is_empty():
+		_add(idea, step.idea, "spot:job" if sim.ashore else "job")
+	elif not sim.ashore and stop == sim.state.crab.place:
+		_add(idea, step.idea, "beach")
+	elif sim.ashore:
+		_add(idea, step.idea, "crab")
+	elif not sim.is_walking():
+		_add(idea, step.idea, "face", {}, {"to": stop} if stop != "" else {})
+	if not idea.is_empty():
+		out.insert(mini(first, out.size()), idea[0])
 
 
 ## Somebody who has come to live here and hasn't said who they are. It comes first: they are waving.
@@ -382,7 +421,7 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
-	elif not Story.has_looked(sim, "told:bath"):
+	elif not Story.has_looked(sim, "told:bath") and (not Story.on or Story.part(sim) != 2 or StoryJobs.is_done(sim, "wash")):
 		_add(out, "bath_in", "spot:steps")
 
 

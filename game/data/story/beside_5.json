@@ -1,0 +1,60 @@
+{
+  "tasks": [
+    {"id": "own_doors", "who": "folk:keyholder", "place": "hill_town", "kind": "find", "title": "Nobody's home in Upper Washing", "after": [{"seen": "hill_post"}], "takes": ["f_nine_doors"], "steps": [
+      {"text": "There's post for nine houses, and nobody in", "did": "Everybody had been told their roof leaks", "done": {"favour": "f_nine_doors"}, "idea": "", "at": "hill_town", "hint": "Nine doors. They're the ones that are shut"},
+      {"text": "There's nothing wrong with the roofs", "did": "Edie wrote that they leaked, so nobody would come", "after": [{"favour": "f_nine_doors"}], "done": {"any": [{"told": ["m_edie_roof:write", "m_edie_roof:keep"], "n": 1}, {"job": "hill_letter"}, {"met": "roofer"}]}, "idea": "", "at": "hill_town", "hint": "Ask Edie about the cards"},
+      {"job": "hill_slates"},
+      {"text": "There's a dent in Gus's pillow", "did": "Edie sleeps in all nine houses", "after": [{"job": "hill_slates"}], "done": {"heard": "m_gus_slates"}, "idea": "", "at": "hill_town", "hint": "Look in the houses that are open"},
+      {"job": "hill_listen"},
+      {"text": "Wenna wants to know where the music stopped", "did": "She walked out in the middle of bar four, two years ago", "after": [{"job": "hill_listen"}], "done": {"heard": "m_edie_tenth"}, "idea": "", "at": "hill_town", "hint": "She's still at her window"},
+      {"text": "Edie's things are in other people's houses", "did": "Edie has a drawer at Wenna's", "after": [{"heard": "m_edie_tenth"}], "done": {"heard": "m_edie_key"}, "idea": "", "at": "hill_town", "hint": "Go round the houses with her"},
+      {"job": "hill_breakfast"}
+    ]},
+    {"id": "own_round", "who": "folk:postie", "place": "washing_cove", "kind": "find", "title": "Dot has gone off doors", "early": "Dot's writing the same card again", "after": [{"heard": "r_dot"}, {"story": 5}], "steps": [
+      {"text": "Dot always writes the same card home", "did": "All well. Busy.", "done": {"heard": "m_dot_card"}, "idea": "", "at": "washing_cove", "hint": "Dot's leaning on her bag"},
+      {"text": "Dot stands at gates and can't go in", "did": "Dot can't find where she's put liking it", "after": [{"heard": "m_dot_card"}], "done": {"heard": "m_dot_doors"}, "idea": "", "at": "washing_cove", "hint": "Ask her about the gates", "names_it": true},
+      {"text": "Dot hasn't got her bag today", "did": "Dot has a day off", "after": [{"heard": "m_dot_doors"}, {"told": ["r_hetty", "r_low", "r_high", "r_maud"]}], "done": {"told": "m_dot_off"}, "idea": "", "at": "washing_cove", "hint": "Ask her where it's gone"},
+      {"text": "Dot has a day off, and there's still post", "did": "You did Dot's round", "after": [{"told": "m_dot_off"}], "done": {"job": "dot_round"}, "idea": "", "at": "washing_cove", "hint": "Hetty has the bag"},
+      {"text": "Dot still has some of her day off left", "did": "Dot has had a day with nothing in it", "after": [{"job": "dot_round"}], "done": {"job": "dot_evening"}, "idea": "", "at": "washing_cove", "hint": "She's where you left her"},
+      {"text": "Dot will have the bag back in the morning", "did": "Dot wrote something true, and her sister wrote back", "after": [{"job": "dot_evening"}], "done": {"heard": "m_dot_reply"}, "idea": "", "at": "washing_cove", "hint": "Sleep on it, and then look in on Dot"},
+      {"text": "There's always one letter left", "did": "That one's tomorrow's", "after": [{"heard": "m_dot_reply"}], "done": {"job": "dot_last"}, "idea": "", "at": "washing_cove", "hint": "It's nearly teatime"}
+    ]},
+    {"id": "own_tam", "who": "folk:tam", "place": "washing_cove", "kind": "find", "title": "Tam's only back for a bit", "after": [{"met": "tam"}], "steps": [
+      {"text": "Everybody here has a thing, except Tam", "did": "You told Tam how you got yours", "done": {"heard": "m_tam_thing"}, "idea": "", "at": "about", "hint": "Tam's out on the beaches with a good coat"},
+      {"text": "Tam would like to try being useful", "did": "The bread got out, and the towel's a hat", "after": [{"heard": "m_tam_told"}], "done": [{"job": "tam_bread"}, {"job": "tam_pots"}, {"job": "tam_towels"}], "idea": "", "at": "washing_cove", "hint": "Bread at Hetty's, pots at Maud's, towels at Olive's"},
+      {"text": "Fitch's glasses are still missing", "did": "Fitch can see who he's talking to", "after": [{"heard": "m_tam_told"}], "done": {"heard": "m_fitch_glasses"}, "idea": "", "at": "river_mouth", "hint": "Sid has been giving things back"},
+      {"text": "Tam has something to say", "did": "Tam lost the job, and kept the mug", "after": [{"heard": "m_tam_tries"}, {"heard": "m_fitch_glasses"}], "done": {"heard": "m_tam_quarter"}, "idea": "", "at": "about", "hint": "It might take Tam a minute"},
+      {"text": "Tam asked Fitch what comes next", "did": "Fitch gave Tam a map with nothing on it", "after": [{"heard": "m_tam_quarter"}], "done": {"heard": "m_fitch_blank"}, "idea": "", "at": "about", "hint": "Ask Fitch how it went"},
+      {"text": "Nell asked Tam again, in front of everybody", "did": "Tam doesn't know, and that's allowed", "after": [{"heard": "m_fitch_blank"}], "done": {"job": "tam_place"}, "idea": "", "at": "washing_cove", "hint": "Tam's outside the bakery"}
+    ]}
+  ],
+  "waits": {
+    "m_tam_well": {"after": [{"met": "tam"}], "soon": true},
+    "m_tam_thing": {"soon": true},
+    "m_tam_told": {"soon": true},
+    "m_tam_tries": {"where": ["beach", "cove"], "after": [{"heard": "m_tam_told"}, {"job": "tam_bread"}, {"job": "tam_pots"}, {"job": "tam_towels"}], "soon": true},
+    "sid:back": {"nights": 0},
+    "m_fitch_glasses": {"soon": true},
+    "m_tam_quarter": {"tender": ["Can I say something? It's not a big thing. It's a bit of a big thing."], "soon": true},
+    "m_fitch_blank": {"after": [{"heard": "m_tam_quarter"}, {"any": [{"heard": "m_fitch_way"}, {"job": "fitch_way_b"}]}], "soon": true},
+    "m_tam_know": {"where": ["beach", "cove"], "soon": true},
+    "m_dot_card": {"after": [{"heard": "r_dot"}], "soon": true},
+    "m_dot_doors": {"soon": true},
+    "m_dot_hill": {"after": [{"heard": "m_dot_doors"}, {"not": [{"seen": "hill_post"}]}], "soon": true},
+    "m_dot_off": {"after": [{"heard": "m_dot_doors"}, {"told": ["r_hetty", "r_low", "r_high", "r_maud"]}], "soon": true},
+    "m_dot_same": {"after": [{"slept_on": "m_dot_off"}, {"job": "dot_evening"}], "say": [{"after": [{"told": "m_dot_off:feet"}], "say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "The round was done. Every gate. And there was tomorrow's, at the bottom, looking at me.", "You did it very nicely. I'd thought I'd be pleased.", ": Today's card says 'Put my feet in the sea.' She posts it quickly, before she can add 'Busy'."]}, {"say": ["I had a lovely day off, and I slept, and I picked up the bag, and it was the same bag.", "The round was done. Every gate. And there was tomorrow's, at the bottom, looking at me.", "You did it very nicely. I'd thought I'd be pleased.", ": Today's card says 'Sat on a wall.' She posts it quickly, before she can add 'Busy'."]}]},
+    "m_dot_last": {"soon": true},
+    "f_notebook": {"after": [{"met": "ines"}, {"met": "postie"}]},
+    "f_post": {"after": [{"told": "r_dot"}]},
+    "m_cup_dot": {"after": [{"job": "dot_last"}], "soon": true},
+    "m_edie_roof": {"soon": true, "asks": {"question": "What do you do about the letters?", "options": [{"id": "write", "label": "Write and say it's dry", "reply": ["I can't stop you. You've got the post now.", "Put that the stairs are fine as well. I was hard on those stairs."]}, {"id": "help", "label": "Help her write it", "reply": ["There's paper on the table. I've made a start.", ": She has made three starts."]}, {"id": "keep", "label": "Keep it to yourself", "reply": ["Good.", ": Edie looks along the row of doors.", "Gus'll come anyway. You can't tell a roofer about a roof."]}]}},
+    "m_gus_pillow": {"after": [{"job": "hill_slates"}], "soon": true},
+    "m_gus_slates": {"after": [{"heard": "m_gus_pillow"}, {"job": "hill_cup"}, {"job": "hill_bed"}], "soon": true, "say": ["I've been over every inch of it. It's dry. It was always dry.", "And we carried all those up. I'm not laughing.", ": He has stacked them by his own step, very neatly."]},
+    "m_edie_tenth": {"after": [{"job": "hill_listened"}], "soon": true},
+    "m_edie_key": {"after": [{"heard": "m_edie_tenth"}, {"job": "hill_things"}], "soon": true},
+    "m_maud_quince": {"after": [{"told": "r_maud"}, {"job": "hill_breakfast"}], "soon": true}
+  },
+  "people": {
+    "postie": {"after": [{"story": 2}]}
+  }
+}

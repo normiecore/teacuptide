@@ -1,24 +1,574 @@
 {
   "part": {
     "question": "Who looked after Sid?",
+    "early": [
+      {
+        "question": "Who took your lid?",
+        "until": [
+          {
+            "heard": "sid:rude"
+          }
+        ]
+      },
+      {
+        "question": "What happened to Sid's wing?",
+        "until": [
+          {
+            "heard": "sid:burrow"
+          }
+        ]
+      }
+    ],
     "place": "grass_shoulder",
+    "who": "neighbour:sid",
     "room": "told:shell",
     "seen": "old_house",
-    "people": ["sid", "doris"],
-    "ends": [{"seen": "told:shell"}, {"heard": "doris:hers"}],
+    "people": [
+      "sid",
+      "doris"
+    ],
+    "opens": [
+      "kiln",
+      "rope_walk"
+    ],
+    "grows": [
+      {
+        "seen": "story:towed"
+      }
+    ],
+    "pages": [
+      {
+        "when": [
+          {
+            "heard": "sid:burrow"
+          }
+        ],
+        "scene": "nobody_came",
+        "shows": {
+          "kind": "named",
+          "id": "sid"
+        },
+        "says": "Sid broke his wing and shouted for two nights. Nobody came, he says."
+      },
+      {
+        "when": [
+          {
+            "heard": "doris:hers"
+          }
+        ],
+        "scene": "ninth_door",
+        "shows": {
+          "kind": "named",
+          "id": "doris"
+        },
+        "says": "Doris knocked at Sid's door. She dug it for him nine years ago, and never said."
+      },
+      {
+        "when": [
+          {
+            "seen": "told:shell"
+          }
+        ],
+        "scene": "front_door",
+        "shows": {
+          "kind": "thing",
+          "id": "lantern"
+        },
+        "says": "The crab had a shell with a front door, and people came to call. It grew until its back touched the roof, and had to leave."
+      },
+      {
+        "when": [
+          {
+            "seen": "story:packed"
+          },
+          {
+            "seen": "shell_moved"
+          }
+        ],
+        "scene": "moving_day",
+        "shows": {
+          "kind": "thing",
+          "id": "sewing_basket"
+        },
+        "says": "The crab climbed out of its shell and into the one you raised. Everybody helped you carry."
+      }
+    ],
+    "stands": {
+      "sid": [
+        [
+          [],
+          "Rude."
+        ],
+        [
+          [
+            {
+              "heard": "sid:rude"
+            },
+            {
+              "job": "lid"
+            },
+            {
+              "not": [
+                {
+                  "job": "tidy"
+                }
+              ]
+            }
+          ],
+          "Rude. He has your lid."
+        ],
+        [
+          [
+            {
+              "heard": "sid:shrug"
+            }
+          ],
+          "He shouted for two nights when he broke his wing. Nobody came."
+        ],
+        [
+          [
+            {
+              "heard": "doris:hers"
+            }
+          ],
+          "He knows who dug his burrow. People can come through, if they knock."
+        ]
+      ],
+      "doris": [
+        [
+          [],
+          "Has nine burrows. She's lost one."
+        ],
+        [
+          [
+            {
+              "heard": "doris:ninth"
+            }
+          ],
+          "She dug the ninth under Sid while he slept."
+        ],
+        [
+          [
+            {
+              "heard": "doris:hers"
+            }
+          ],
+          "She knocked at Sid's door."
+        ]
+      ]
+    },
+    "ends": [
+      {
+        "seen": "told:shell"
+      },
+      {
+        "heard": "doris:hers"
+      },
+      {
+        "seen": "shell_moved"
+      }
+    ],
     "steps": [
-      {"text": "Find Sid at the river mouth", "did": "You've met Sid", "done": [{"heard": "sid:met"}], "at": "river_mouth"},
-      {"text": "Sid is cross with everybody", "did": "Sid shouted for two nights, and nobody came", "after": [{"heard": "sid:met"}], "done": [{"heard": "sid:cold"}], "at": "river_mouth"},
-      {"text": "Dig with Doris", "did": "You dug with Doris", "after": [{"heard": "doris:wants"}], "done": [{"heard": "doris:digs"}], "at": "burrows"},
-      {"text": "Somebody else dug the burrow Sid sleeps in", "did": "Doris dug it", "after": [{"heard": "sid:cold"}], "done": [{"heard": "doris:hers"}], "at": "burrows"},
-      {"text": "The weathervanes disagree", "did": "You've been inside the old shell", "done": [{"seen": ["old_house", "told:shell"], "n": 1}], "at": "grass_shoulder"},
-      {"text": "Look round the old shell", "did": "The crab grew out of this one too", "after": [{"seen": "old_house"}], "done": [{"seen": "told:shell"}], "idea": "old_house_in", "at": "grass_shoulder"}
+      {
+        "job": "lid"
+      },
+      {
+        "text": "Grey feathers lead to the river mouth",
+        "did": "Sid has your lid, and a crooked wing",
+        "after": [
+          {
+            "seen": "story:lid"
+          }
+        ],
+        "done": [
+          {
+            "heard": "sid:rude"
+          }
+        ],
+        "at": "river_mouth"
+      },
+      {
+        "job": "reason_olive",
+        "with": "olive",
+        "did": "It wasn't a cat, he wasn't born like it, and he isn't shy",
+        "done": [
+          {
+            "any": [
+              {
+                "did": "sid:reason",
+                "n": 3
+              },
+              {
+                "heard": "sid:shrug"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Sid hasn't heard the three reasons yet",
+        "did": "Sid shouted for two nights, and nobody came",
+        "after": [
+          {
+            "did": "sid:reason",
+            "n": 3
+          }
+        ],
+        "done": [
+          {
+            "heard": "sid:shrug"
+          }
+        ],
+        "at": "river_mouth"
+      },
+      {
+        "job": "follow"
+      },
+      {
+        "text": "Sid is home, and hasn't gone in yet",
+        "did": "Sid woke up with a roof over him, and dinner beside him",
+        "after": [
+          {
+            "did": "sid:followed"
+          }
+        ],
+        "done": [
+          {
+            "heard": "sid:burrow"
+          }
+        ],
+        "hint": "Sid's door is on Grass Shoulder. He's standing outside it.",
+        "at": "grass_shoulder"
+      },
+      {
+        "job": "borrow_plate"
+      },
+      {
+        "job": "plate_olive",
+        "with": "olive",
+        "done": [
+          {
+            "any": [
+              {
+                "job": "plate_olive"
+              },
+              {
+                "did": "sid:plate",
+                "n": 3
+              },
+              {
+                "heard": "doris:ninth"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "job": "plate_marram",
+        "with": "marram",
+        "done": [
+          {
+            "any": [
+              {
+                "job": "plate_marram"
+              },
+              {
+                "did": "sid:plate",
+                "n": 3
+              },
+              {
+                "heard": "doris:ninth"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "job": "plate_own",
+        "with": "nipper",
+        "done": [
+          {
+            "any": [
+              {
+                "job": "plate_own"
+              },
+              {
+                "did": "sid:plate",
+                "n": 3
+              },
+              {
+                "heard": "doris:ninth"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Somebody is digging under Long Sand",
+        "did": "Doris has nine burrows, and has lost one",
+        "after": [
+          {
+            "heard": "sid:rude"
+          }
+        ],
+        "done": [
+          {
+            "heard": "doris:wants"
+          }
+        ],
+        "at": "long_sand"
+      },
+      {
+        "text": "Doris could get you through the hill",
+        "did": "You helped Doris join up her burrows",
+        "after": [
+          {
+            "heard": "doris:wants"
+          }
+        ],
+        "done": [
+          {
+            "any": [
+              {
+                "did": "doris:dug",
+                "n": 3
+              },
+              {
+                "heard": "doris:digs"
+              }
+            ]
+          }
+        ],
+        "idea": "earth",
+        "at": "burrows",
+        "with": "doris"
+      },
+      {
+        "text": "Doris has stopped, with one burrow to go",
+        "did": "Doris stopped before the ninth burrow",
+        "after": [
+          {
+            "any": [
+              {
+                "did": "doris:dug",
+                "n": 3
+              },
+              {
+                "heard": "doris:digs"
+              }
+            ]
+          }
+        ],
+        "done": [
+          {
+            "heard": "doris:digs"
+          }
+        ],
+        "at": "burrows"
+      },
+      {
+        "job": "scone_plate"
+      },
+      {
+        "job": "wall",
+        "after": [
+          {
+            "heard": "doris:digs"
+          }
+        ],
+        "hint": "Six bricks would hold it up. A kiln makes them out of clay."
+      },
+      {
+        "text": "Doris has run out of things to be busy with",
+        "did": "Doris dug the burrow under Sid while he slept",
+        "after": [
+          {
+            "did": "doris:wall"
+          },
+          {
+            "heard": "sid:burrow"
+          }
+        ],
+        "done": [
+          {
+            "heard": "doris:ninth"
+          }
+        ],
+        "at": "burrows"
+      },
+      {
+        "job": "plates_fit"
+      },
+      {
+        "job": "basket"
+      },
+      {
+        "job": "hole_1"
+      },
+      {
+        "job": "hole_2"
+      },
+      {
+        "job": "hole_3"
+      },
+      {
+        "job": "knock",
+        "did": "Doris knocked at Sid's door",
+        "done": [
+          {
+            "heard": "doris:hers"
+          }
+        ]
+      },
+      {
+        "text": "There's a front door on the hill, and nobody in",
+        "did": "The crab grew out of a house with a front door",
+        "after": [
+          {
+            "heard": "doris:digs"
+          }
+        ],
+        "done": [
+          {
+            "seen": "told:shell"
+          }
+        ],
+        "idea": "vanes",
+        "at": "grass_shoulder"
+      },
+      {
+        "job": "restless"
+      },
+      {
+        "job": "rope_1",
+        "after": [
+          {
+            "seen": "story:restless"
+          }
+        ]
+      },
+      {
+        "job": "rope_2"
+      },
+      {
+        "job": "tow"
+      },
+      {
+        "job": "look_on"
+      },
+      {
+        "job": "packing"
+      },
+      {
+        "job": "move_in"
+      }
     ]
   },
   "waits": {
-    "sid:shrug": {"aside": true},
-    "sid:spoon": {"aside": true},
-    "sid:leaf": {"aside": true},
-    "sid:cold": {"after": [{"story": 4}, {"chapter": "sid:rude"}], "nights": 1}
+    "button:reasons": {
+      "aside": true
+    },
+    "sid:met": {
+      "after": [
+        {
+          "any": [
+            {
+              "heard": "button:wants"
+            },
+            {
+              "heard": "walter:bath"
+            },
+            {
+              "heard": "monty:wants"
+            },
+            {
+              "seen": "story:lid"
+            }
+          ]
+        }
+      ]
+    },
+    "sid:spoon": {
+      "aside": true,
+      "after": [
+        {
+          "heard": "doris:hers"
+        },
+        {
+          "heard": "button:splint"
+        },
+        {
+          "not": [
+            {
+              "job": "stove_lit"
+            }
+          ]
+        }
+      ]
+    },
+    "sid:leaf": {
+      "aside": true,
+      "loose": true
+    },
+    "sid:cold": {
+      "aside": true,
+      "loose": true
+    },
+    "sid:shrug": {
+      "after": [
+        {
+          "did": "sid:reason",
+          "n": 3
+        }
+      ]
+    },
+    "sid:burrow": {
+      "at": "grass_shoulder",
+      "after": [
+        {
+          "did": "sid:followed"
+        }
+      ],
+      "view": {
+        "scene": "nobody_came",
+        "from": 1,
+        "to": 3
+      },
+      "says": [
+        "Who dug this? I did. I've always said I did.",
+        "I'd gone to sleep in the wind. I woke up with a roof on, and somebody's dinner next to me.",
+        "Eleven nights, it came.",
+        "I never saw who. I thought it was meant for somebody else."
+      ]
+    },
+    "doris:ninth": {
+      "after": [
+        {
+          "heard": "sid:burrow"
+        },
+        {
+          "chapter": "doris:digs"
+        },
+        {
+          "did": "doris:wall"
+        }
+      ]
+    },
+    "doris:hers": {
+      "at": "grass_shoulder",
+      "after": [
+        {
+          "heard": "doris:ninth"
+        },
+        {
+          "did": "doris:knock"
+        }
+      ],
+      "view": {
+        "scene": "ninth_door",
+        "from": 0,
+        "to": 4
+      }
+    }
   }
 }

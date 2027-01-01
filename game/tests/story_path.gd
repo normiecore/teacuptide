@@ -20,7 +20,7 @@ static func go(sim: Sim, which: int, looks: Callable) -> float:
 	var idle := 0
 	for turn in 600:
 		now += 120.0
-		for happens: String in ["story:waved", "story:pocket"]:
+		for happens: String in ["story:waved", "story:pocket", "story:towels_stop"] + (["story:round_long_sand", "story:round_grass_shoulder", "story:round_washing_cove"] if Favours.is_told(sim, "m_olive_bag") else []) + (["pool_low", "bath"] if StoryJobs.is_done(sim, "towels_in") else []) + (["story:lifted"] if sim.seen("story:lifts_pim") else []):
 			sim.mark_seen(happens)
 		sim.state.last_seen_utc = now
 		Story.step(sim, now)
@@ -49,12 +49,24 @@ static func does_something(sim: Sim, now: float) -> bool:
 					sim.state.bag.gifts[what.get_slice(":", 1)] = 9
 				"fruit":
 					sim.state.bag.gifts.coconut = 9
+				"wear":
+					Wardrobe._add(sim, what.get_slice(":", 1), now)
 				"dish":
-					sim.state.kitchen.dishes.broth = 9
+					sim.state.kitchen.dishes[what.get_slice(":", 1) if ":" in what else "broth"] = 9
 				"thing":
-					sim.store_item(what.get_slice(":", 1)) if sim.has_method("store_item") else sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "uid": 90000 + sim.state.bag.stored_items.size()})
+					sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "from_place": "", "skin": null})
 				_:
 					sim.state.bag.materials[what] = 40
+		for want: Dictionary in job.get("needs", []):  # So is what it is done with.
+			if want.has("built") and not Deeds.holds(sim, want):
+				sim.state.home.items.append({"uid": 91000, "id": want.built, "x": 90, "y": 90, "built": want.n, "placed_utc": now})
+				return true
+		if job.id == "tow":  # The page of the shells in the bay (play/bank_shells.gd).
+			sim.mark_seen("story:towed")
+			return true
+		if job.get("runs", "") == "at_the_shell":  # Its own page does the rest (play/new_shell.gd).
+			sim.mark_seen("shell_looked" if job.id == "look_on" else "shell_moved")
+			return true
 		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
 			return true
 	if "s_teapot" not in sim.state.secrets and Story.part(sim) == 1:
@@ -86,8 +98,34 @@ static func does_something(sim: Sim, now: float) -> bool:
 				if m.who == who and not Favours.is_told(sim, id) and (id in Story._data.waits or id == "r_bartle") and Deeds.met(sim, m.get("after", [])):
 					Favours.of(sim).told[id] = now
 					return true
+	if Story.part(sim) == Story.LAST:
+		for who: String in ["pim"]:  # Somebody of another part who has the next of it to tell.
+			var next := Named.ready(sim, who, now)
+			if not next.is_empty() and not next.get("aside", false):
+				Named.tell(sim, who, now, next.choice.options[0].id if next.has("choice") else "", next)
+				return true
+		for id: String in Story._data.waits:
+			var m: Dictionary = Folk.moments().get(id, Folk.rides().get(id, {}))
+			if m.is_empty() or Favours.is_told(sim, id) or not Deeds.met(sim, m.get("after", [])):
+				continue
+			if not Folk.is_known(sim, m.who):
+				sim.state.people[m.who] = {"talks": 1}
+				return true
+			if m.has("stays") and not Favours.is_told(sim, m.stays):
+				Favours.of(sim).told[m.stays] = now
+				return true
+			if Deeds.met(sim, m.get("until", [])):
+				Favours.of(sim).told[id] = now
+				return true
+		if Favours.is_told(sim, "m_board") and not sim.seen("story:label"):
+			sim.mark_seen("story:label")
+			return true
 	if Named.is_told(sim, "marram", "room") and not sim.seen("story:bowl"):
 		sim.mark_seen("story:bowl")
+		return true
+	if Named.did(sim, "walter", "moved") > 0 and not sim.seen("story:seat_tips"):  # The crab has a slope by then, and a bench goes on it.
+		sim.mark_seen("story:slope")
+		sim.mark_seen("story:seat_tips")
 		return true
 	if Cove.is_waiting(sim):
 		for step: String in ["cupboard_open", "cup_found", "told:cup"]:

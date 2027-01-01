@@ -44,7 +44,9 @@ func _him() -> Animal:
 func _needs() -> String:
 	if _bed() == null or _him() == null or not PoolDays.is_in_bed(game.sim):
 		return ""
-	return "splint" if Named.did(game.sim, "button", "splint") == 0 else "sit"
+	if Named.did(game.sim, "button", "splint") == 0:
+		return "splint" if PoolHome.has_spoon(game.sim) else ""
+	return "sit" if not Story.on or StoryJobs.is_done(game.sim, "olive_to_bed") else ""
 
 
 ## Until the splint is on there is none to be seen.

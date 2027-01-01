@@ -8,6 +8,10 @@ var failures := 0
 var content := Content.new()
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1

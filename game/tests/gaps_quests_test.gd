@@ -85,6 +85,7 @@ func case_any_tree_is_a_tree() -> void:
 
 ## From up at home Who's who said that Olive wasn't out today, with Olive at the pool behind this very beach.
 func case_olive_is_at_the_pool() -> void:
+	Story.switch(false)  # With it she speaks in passing.
 	await home_at("river_mouth", func(s: Dictionary) -> void:
 		s.people["olive"] = {"talks": 2}
 		for place: String in ["river_mouth", "green_pool"]:

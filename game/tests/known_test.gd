@@ -98,7 +98,7 @@ func case_all_of_it_can_be_read_again() -> void:
 				if c.has("choice"):
 					var o: Dictionary = c.choice.options[rng.randi() % 2]
 					kept.choice[c.choice.id] = o.id
-					says.append_array(o.get("says", []))
+					says.append_array(Named.lines(made, o))
 			else:
 				says.append_array(Folk._saying(made, "moment", c.id, c.say).say)
 				if c.has("asks"):
@@ -107,15 +107,25 @@ func case_all_of_it_can_be_read_again() -> void:
 					says.append_array(o.reply)
 				else:
 					Folk.heard(made, next[1], {"kind": "moment", "id": c.id}, now)
+		var unsure := []  # What was seen has no date, so of two ways to say it only the lines they share are told again.
+		for m: Dictionary in Folk.moments().values():
+			if m.say is Array and m.say[0] is Dictionary and m.say.any(func(v: Dictionary) -> bool: return v.get("after", []).any(func(w: Dictionary) -> bool: return w.has("seen"))):
+				for v: Dictionary in m.say:
+					unsure.append_array(v.say.filter(func(l: String) -> bool: return not m.say.all(func(other: Dictionary) -> bool: return l in other.say)))
+		for id: String in Named.all():  # Nor has how often somebody was talked to.
+			for c: Dictionary in Named.chapters(id):
+				for o: Dictionary in c.get("choice", {}).get("options", []):
+					unsure.append_array(o.get("says", []).filter(func(l: Variant) -> bool: return l is Dictionary and l.after.any(func(w: Dictionary) -> bool: return w.has("n"))).map(func(l: Dictionary) -> String: return l.say))
 		for one: Dictionary in Known.all(made, main.words):
 			var again := []
 			for t: Dictionary in Retold.of(made, one, main.words):
 				again.append_array(Retold.lines(t))
-			var missing: Array = told[one.id].filter(func(l: String) -> bool: return l not in again)
+			var missing: Array = told[one.id].filter(func(l: String) -> bool: return l not in again and l not in unsure)
 			check(again.all(func(l: String) -> bool: return l in told[one.id]), "nothing that %s never said: %s" % [one.id, again.filter(func(l: String) -> bool: return l not in told[one.id])])
 			check(missing.is_empty() or one.id == "p", "and nothing of %s is left out: %s" % [one.id, missing])
 			if missing.is_empty():
-				check(again == told[one.id], "in the order it was said, for " + one.id)
+				var sure := func(l: String) -> bool: return l not in unsure
+				check(again.filter(sure) == told[one.id].filter(sure), "in the order it was said, for " + one.id)
 
 
 ## A favour, a ride and a choice are part of it, and what is still ahead isn't.
@@ -202,7 +212,7 @@ func case_every_page_at_every_point() -> void:
 				var o: Dictionary = c.get("choice", {}).get("options", [{}, {}])[turn]
 				if not o.is_empty():
 					kept.choice[c.choice.id] = o.id
-				_read_pages(id, c.id, [c.choice.ask, o.label] + o.get("says", []) if not o.is_empty() else [])
+				_read_pages(id, c.id, [c.choice.ask, o.label] + o.get("says", []).filter(func(l: Variant) -> bool: return l is String) if not o.is_empty() else [])
 
 
 ## Everybody's page and the one with all of it. `has` is what has to be there to read.
@@ -351,6 +361,7 @@ func case_after_some_days() -> void:
 
 ## Whoever has news comes before a favour that can stay the same for weeks, with where to find them.
 func case_somebody_has_news() -> void:
+	Story.switch(false)  # With it the story says what is next.
 	var s := _half_way(5.0 * 86400.0)
 	s.neighbours = {}
 	for id: String in ["button", "norris"]:
@@ -366,6 +377,7 @@ func case_somebody_has_news() -> void:
 
 ## Norris goes home to his box in the evening, if there is one in the garden, and he can always be found where he is said to be.
 func case_norris_is_where_he_is_said_to_be() -> void:
+	Story.switch(false)  # With it he waits for others first.
 	var made := Sim.new(sim.content, 7)
 	var now := GameClock.time()
 	made.start_new(now - 9.0 * 86400.0)

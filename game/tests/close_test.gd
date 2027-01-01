@@ -4,6 +4,10 @@ extends "res://tests/faults.gd"
 ## Also run with: HALF=2
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 ## All of it together came close to the longest a test may take on GitHub.
 func second_half() -> Array:
 	return ["somebody_has_something_new", "two_talk_among_themselves", "a_choice_belongs_to_the_talk", "everybody_has_a_voice", "nipper_has_his_voice_from_the_first",

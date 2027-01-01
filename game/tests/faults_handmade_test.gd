@@ -320,6 +320,7 @@ func case_what_grows_in_the_dunes_counts() -> void:
 
 ## In a hut the page In mind asked the room what stands in the garden, and every filling of the satchel was a script fault.
 func case_in_mind_is_the_same_in_a_hut() -> void:
+	Story.switch(false)  # A new home that skips its first hour, in which the story holds things back.
 	await quiet_home([["hut", 0, 0], ["lantern", 4, 4], ["bench", 4, 5]])
 	sim.mark_seen("made")
 	var all := func() -> Array: return Tasks.all(sim, main.words).map(func(t: Dictionary) -> Array: return [t.id, t.done, t.steps])

@@ -8,6 +8,10 @@ var failures := 0
 var content := Content.new()
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func check(ok: bool, what: String) -> void:
 	if not ok:
 		failures += 1

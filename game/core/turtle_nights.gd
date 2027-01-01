@@ -3,6 +3,7 @@ extends RefCounted
 ## The nights on which the old turtle comes up on Long Sand. About one in three, always the same ones for the same home, and
 ## any night on which she has something to say or has said it. On the morning after, her tracks are still there. Nothing here is saved.
 
+const Cast := preload("res://world/neighbours/beside_4.gd")
 const WHO := "agnes"
 const ONE_IN := 3
 const NOON := 43200.0
@@ -19,7 +20,7 @@ static func is_hers(sim: Sim, night: int) -> bool:
 
 ## `now` is a time between dusk and dawn.
 static func is_here(sim: Sim, now: float) -> bool:
-	return Named.all().has(WHO) and (_came(sim, night_of(now)) or Named.is_met(sim, WHO) and not Named.ready(sim, WHO, now).is_empty())
+	return Named.all().has(WHO) and (_came(sim, night_of(now)) or Named.is_met(sim, WHO) and not Named.ready(sim, WHO, now).is_empty() or Cast.wants(sim, WHO))
 
 
 ## Whether it is one of hers, or she has told something in it: she doesn't go because she has been heard.

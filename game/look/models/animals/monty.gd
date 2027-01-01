@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "monty", "name": "Monty", "back": "1d2140", "sheen": "3b4a94", "belly": "1b1d38", "wing": "1c1f3b", "tail": "1a1d38", "head": "222852", "bill": "d3dcc0", "eye": "8464e6", "leg": "b0aa82"},
 ]
 const ABOUT := {"size": 0.34, "coat": "feather", "speed": 0.8, "gait": "strut", "stride": 0.15, "bob": 0.014, "flap": {"rate": 5.2, "high": 0.75, "low": 0.55, "glide": 0.3}, "perch": true, "tucks": true, "reach": 0.45,
-	"hidden": ["treasure", "gift"], "acts": ["fly", "habit", "gentle", "arrange", "bow", "admire", "accuse", "perform"],
+	"hidden": ["treasure", "gift"], "acts": ["fly", "habit", "gentle", "arrange", "bow", "admire", "accuse", "perform", "laugh", "preen"],
 	"face": {"yaw": 0.66, "top": -0.30, "low": 0.04, "slant": -0.05, "nod": -0.10}}
 const GIFT := Vector3(0, 0.0062, 0.128)  ## Where he puts the blue thing down.
 const TIE := Color("2f7fd6")
@@ -178,6 +178,24 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.tilt("head", Vector3(-0.22 * on_, 0, 0.24 * on_ * sin(t * 2.4)))
 			a.tilt("tail", Vector3(0.60 * on_, 0, 0))
 			a.tilt("crest", Vector3(0.5 * hop, 0, 0))
+		"laugh":  # As somebody else laughed: all at once, head back, and too long.
+			var on_ := smoothstep(0.0, 0.25, t)
+			var ha := absf(sin(t * 7.0)) * (1.0 if fposmod(t, 2.4) < 1.7 else 0.2) * on_
+			_wings(a, 0.35 * on_, 0.20 + 0.10 * ha)
+			a.tilt("body", Vector3(-0.16 * on_ + 0.05 * ha, 0, 0.03 * sin(t * 3.5)))
+			a.tilt("head", Vector3(-0.30 * on_ + 0.10 * ha, 0, 0.08 * sin(t * 1.8)))
+			a.tilt("jaw", Vector3(0.10 * on_ + 0.26 * ha, 0, 0))
+			a.tilt("crest", Vector3(0.25 * ha, 0, 0))
+			a.lids = 0.55 * on_
+		"preen":  # One feather of his wing, put straight. It was straight.
+			a.open_wings(0.0)
+			a.breathe()
+			var k := Animal.during(t, 0.1, 2.6, 0.45)
+			var pull := sin(t * 5.0) * Animal.during(t, 0.7, 2.1, 0.2)
+			a.tilt("head", Vector3(0.34 * k + 0.07 * pull, 0.72 * k, 0))
+			a.tilt("body", Vector3(0, 0.10 * k, 0))
+			a.tilt("jaw", Vector3(0.10 * k, 0, 0))
+			a.lids = 0.3 * k
 		"gentle":  # Lets you see his good side, then the other one, which is also good.
 			a.open_wings(0.0)
 			a.breathe("body", 0.03)

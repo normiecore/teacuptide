@@ -28,10 +28,10 @@ func step(dt: float) -> void:
 				Hill.open_gate(part, now, _was.has(part))
 				part.landing()._find_cut_off()
 		elif part.place == Hill.TOWN:
-			now = Hill.lit(sim, game.clock.now())
+			now = [Hill.lit(sim, game.clock.now()), Hill.back(sim) + (_story().ajar() if Story.on else [])]
 			if _was.get(part) != now:
-				Hill.light(part, now)
-				Hill.open_doors(part, Hill.back(sim))
+				Hill.light(part, now[0])
+				Hill.open_doors(part, now[1])
 		else:
 			continue
 		_was[part] = now
@@ -41,10 +41,16 @@ func step(dt: float) -> void:
 func _draw_near(sim: Sim) -> void:
 	if game.shore.place != "washing_cove" or not sim.content.places.has(Hill.TOWN):
 		return
-	var near: bool = game.sim.here() in [Hill.TOWN, "hill_terraces"]
+	var here: String = game.sim.here()
 	for who: String in Folk.guests_at(sim, Hill.TOWN):
-		if game.shore.people.has(who):
-			game.shore.people[who].visible = near
+		if game.shore.people.has(who):  # One who is down by the gate in the story can be seen from there, and not from the town.
+			var is_up: bool = game.shore.spot(who).y < Shore.ORIGIN[Hill.PATH].y
+			game.shore.people[who].visible = here in [Hill.TOWN if is_up else Hill.PATH, "hill_terraces"]
+
+
+## What the story has up here of its own (play/story/beside_5.gd).
+func _story() -> Node:
+	return game.story_play.parts["beside_5"]
 
 
 ## What can be touched: [what, where in the world, tile to stand on].
@@ -101,6 +107,8 @@ func _arrive(what: String) -> void:
 	if game.mode != game.Mode.SHORE:
 		return
 	var words: Dictionary = game.words.hill
+	if Story.on and _story().at(what):
+		return
 	if what.begins_with("door_"):
 		_at_door(int(what.trim_prefix("door_")), words)
 		return

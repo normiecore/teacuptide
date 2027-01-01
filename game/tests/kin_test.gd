@@ -16,6 +16,7 @@ func check(name: String, ok: bool) -> void:
 
 
 func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
 	content.give_words(words)
 	the_data()
 	raising()

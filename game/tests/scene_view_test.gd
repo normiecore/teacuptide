@@ -22,7 +22,7 @@ func written() -> void:
 			for a: Dictionary in shot.get("acts", []):
 				check(s.cast.has(a.who), "%s is in the cast" % a.who)
 				check(Face.MOODS.has(a.get("mood", "")), "%s is a mood" % a.get("mood", ""))
-	for n: int in [0, 1, 3]:  # A name that isn't there is passed over, and nobody would notice. 2 joins them with its own scenes.
+	for n: int in [0, 1, 2, 3]:  # A name that isn't there is passed over, and nobody would notice.
 		for which in ["part", "jobs"]:
 			var text := FileAccess.get_file_as_string("res://data/story/%s_%d.json" % [which, n])
 			for found in RegEx.create_from_string('"(?:room_)?scene": *"([^"]+)"').search_all(text):
@@ -103,9 +103,9 @@ func apart() -> void:
 	for s: Dictionary in SceneView.all():
 		if s.place == "dunes":
 			await _go()
-		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
+		elif not SceneSets.has(s.place) and (main.shore == null or main.ashore.land().place != Shore.landing_of(s.place)):
 			await home_again()
-			await land_at(Shore.OUTER.get(s.place, s.place))  # What lies further in is there as soon as its beach is.
+			await land_at(Shore.landing_of(s.place))  # What lies further in is there as soon as its beach is.
 			if Shore.OUTER.has(s.place):
 				main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
 				await wait(0.3)
@@ -118,7 +118,7 @@ func apart() -> void:
 				late[0] += 1
 		main.scene_view.shown.connect(look_up)
 		while main.scene_view.is_on():
-			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 else []:
+			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 and not main.view.is_leaving() else []:
 				said["shot %d of %s: %s" % [main.scene_view.shot, s.id, fault.rstrip("0123456789. m")]] = true
 			for i in 4:
 				await process_frame
@@ -154,6 +154,7 @@ func _of_hooks() -> int:
 ## Whoever has been told something in a scene has heard it from the scene's first moment.
 func told_first() -> void:
 	await _go()
+	Story.switch(false)
 	check(not SceneView.may_show("whose_hand"), "the words are only words until the new story is in")
 	Story.switch(true)
 	var chapter: Dictionary = Named.chapters("nettle").filter(func(c: Dictionary) -> bool: return c.id == "hand")[0]

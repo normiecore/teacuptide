@@ -8,6 +8,10 @@ const BESIDE: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)
 var land: Shore
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	if wants("rules"):
 		the_rules()

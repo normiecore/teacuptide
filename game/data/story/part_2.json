@@ -5,30 +5,686 @@
     "who": "folk:olive",
     "room": "told:bath",
     "seen": "bath",
-    "people": ["olive", "button"],
+    "people": [
+      "olive",
+      "button"
+    ],
     "pages": [
-      {"when": [{"heard": "button:fall"}], "scene": "fall", "shows": {"kind": "named", "id": "button"}, "says": "Button climbed the fig to see the rest of the island. The branch went, and he hurt his leg."},
-      {"when": [{"seen": "told:bath"}], "scene": "bath", "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."},
-      {"when": [{"heard": "button:up"}], "scene": "button_walks", "shows": {"kind": "named", "id": "button"}, "says": "Button walked to the fig and back. Everybody pretended not to watch."},
-      {"when": [{"seen": "story:lifted"}], "scene": "neighbours_lift", "shows": {"kind": "folk", "id": "olive"}, "says": "The neighbours carried a new side up to your home. It's for whoever needs a room."}
+      {
+        "when": [
+          {
+            "heard": "button:fall"
+          }
+        ],
+        "scene": "fall",
+        "shows": {
+          "kind": "named",
+          "id": "button"
+        },
+        "says": "Button climbed the fig to see the rest of the island. The branch went, and he hurt his leg."
+      },
+      {
+        "when": [
+          {
+            "seen": "told:bath"
+          }
+        ],
+        "scene": "the_bath",
+        "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."
+      },
+      {
+        "when": [
+          {
+            "heard": "button:up"
+          }
+        ],
+        "scene": "button_walks",
+        "shows": {
+          "kind": "named",
+          "id": "button"
+        },
+        "says": "Button walked to the fig and back. Everybody pretended not to watch."
+      },
+      {
+        "when": [
+          {
+            "seen": "story:lifted"
+          }
+        ],
+        "scene": "neighbours_lift",
+        "shows": {
+          "kind": "folk",
+          "id": "olive"
+        },
+        "says": "The neighbours carried a new side up to your home. It's for whoever needs a room."
+      }
     ],
     "stands": {
-      "olive": [[[], "Looks after ten towels nobody uses."], [[{"heard": "button:fall"}], "She's sitting up with Button."], [[{"heard": "button:up"}], "Looks after ten towels nobody uses."], [[{"heard": "m_olive_eleventh"}], "She took Button in as a baby. Nobody asked her."], [[{"heard": "r_olive"}], "She's been once round the island."]],
-      "button": [[[], "Wants to see all of the island."], [[{"heard": "button:fall"}], "Fell out of the fig. His leg is hurt."], [[{"heard": "button:up"}], "Walks again. The list still says “all of it”."]]
+      "olive": [
+        [
+          [],
+          "Looks after ten towels nobody uses."
+        ],
+        [
+          [
+            {
+              "heard": "button:fall"
+            }
+          ],
+          "She's sitting up with Button."
+        ],
+        [
+          [
+            {
+              "heard": "m_olive_eleventh"
+            }
+          ],
+          "She took Button in as a baby. Nobody asked her."
+        ],
+        [
+          [
+            {
+              "heard": "r_olive"
+            }
+          ],
+          "She's been once round the island."
+        ]
+      ],
+      "button": [
+        [
+          [],
+          "Wants to see all of the island."
+        ],
+        [
+          [
+            {
+              "heard": "button:fall"
+            }
+          ],
+          "Fell out of the fig. His leg is hurt."
+        ],
+        [
+          [
+            {
+              "heard": "button:up"
+            }
+          ],
+          "Walks again. The list still says “all of it”."
+        ]
+      ]
     },
-    "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}],
+    "ends": [
+      {
+        "seen": "told:bath"
+      },
+      {
+        "heard": "button:up"
+      },
+      {
+        "heard": "m_olive_eleventh"
+      },
+      {
+        "any": [
+          {
+            "not": [
+              {
+                "story": 2
+              }
+            ]
+          },
+          {
+            "seen": "story:lifted"
+          }
+        ]
+      }
+    ],
     "steps": [
-      {"text": "Say hello to everybody by the pool", "did": "You've met Olive and Button", "done": [{"met": "olive"}, {"heard": "button:met"}], "idea": "olive", "at": "green_pool"},
-      {"text": "Button wants to see all of the island", "did": "Button fell, and is up again", "after": [{"heard": "button:met"}], "done": [{"heard": "button:up"}], "at": "green_pool"},
-      {"text": "Something is wrong with the pool", "did": "There's a room under the fall", "done": [{"seen": ["bath", "told:bath"], "n": 1}], "at": "green_pool"},
-      {"text": "Look round the room under the fall", "did": "The crab had the big bath", "after": [{"seen": "bath"}], "done": [{"seen": "told:bath"}], "idea": "bath_in", "at": "green_pool"},
-      {"text": "Ask Olive about the eleventh towel", "did": "Olive told you about the eleventh towel", "after": [{"heard": "button:up"}], "done": [{"heard": "m_olive_eleventh"}], "at": "green_pool"}
+      {
+        "job": "towel"
+      },
+      {
+        "text": "Somebody up in the fig has a list",
+        "did": "Button wants to see all of the island",
+        "after": [
+          {
+            "job": "towel"
+          }
+        ],
+        "done": [
+          {
+            "chapter": "button:wants"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "list_held"
+      },
+      {
+        "text": "Nobody swims in Olive's pool",
+        "did": "There's water behind the fern",
+        "after": [
+          {
+            "seen": "story:towel"
+          }
+        ],
+        "done": [
+          {
+            "any": [
+              {
+                "secret": "s_steps"
+              },
+              {
+                "seen": "pool_low"
+              }
+            ]
+          }
+        ],
+        "idea": "fern",
+        "at": "green_pool"
+      },
+      {
+        "text": "The water behind the fern doesn't reach the pool",
+        "did": "The pool runs again",
+        "after": [
+          {
+            "seen": "story:towel"
+          },
+          {
+            "secret": "s_steps"
+          }
+        ],
+        "done": [
+          {
+            "seen": "pool_low"
+          }
+        ],
+        "idea": "frogs",
+        "at": "green_pool"
+      },
+      {
+        "job": "towels_off"
+      },
+      {
+        "job": "towels_in"
+      },
+      {
+        "text": "There's a light under the fall",
+        "did": "There's a room with a very large bath",
+        "after": [
+          {
+            "seen": "pool_low"
+          }
+        ],
+        "done": [
+          {
+            "seen": [
+              "bath",
+              "told:bath"
+            ],
+            "n": 1
+          }
+        ],
+        "idea": "bath",
+        "at": "green_pool"
+      },
+      {
+        "job": "one_further"
+      },
+      {
+        "job": "list_round"
+      },
+      {
+        "job": "list_far"
+      },
+      {
+        "job": "list_edge"
+      },
+      {
+        "job": "big_case"
+      },
+      {
+        "job": "home_for_supper"
+      },
+      {
+        "text": "Button is up in the fig again",
+        "did": "Button fell, and hurt his leg",
+        "after": [
+          {
+            "seen": "story:one_further"
+          }
+        ],
+        "done": [
+          {
+            "heard": "button:fall"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "carry"
+      },
+      {
+        "job": "try_stick"
+      },
+      {
+        "job": "try_comb"
+      },
+      {
+        "text": "There's a teaspoon beside Button",
+        "did": "Somebody left a teaspoon for a splint",
+        "after": [
+          {
+            "job": "try_comb"
+          }
+        ],
+        "done": [
+          {
+            "chapter": "button:splint"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "sling"
+      },
+      {
+        "job": "bed_made"
+      },
+      {
+        "job": "bed_down"
+      },
+      {
+        "job": "supper_olive"
+      },
+      {
+        "job": "supper_button"
+      },
+      {
+        "job": "olive_to_bed"
+      },
+      {
+        "text": "Somebody has to sit up with Button",
+        "did": "You sat up with Button",
+        "after": [
+          {
+            "job": "olive_to_bed"
+          }
+        ],
+        "done": [
+          {
+            "chapter": "button:sits"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "copper"
+      },
+      {
+        "job": "wash"
+      },
+      {
+        "text": "The glass over the big bath has steamed up",
+        "did": "The crab grew too big for the bath, and left wearing it",
+        "after": [
+          {
+            "job": "wash"
+          }
+        ],
+        "done": [
+          {
+            "seen": "told:bath"
+          }
+        ],
+        "idea": "bath_in",
+        "at": "green_pool"
+      },
+      {
+        "job": "towels_wet"
+      },
+      {
+        "job": "mended"
+      },
+      {
+        "job": "washed"
+      },
+      {
+        "job": "towels_home"
+      },
+      {
+        "text": "Olive is holding a towel by two corners",
+        "did": "You helped Olive when her hands stopped",
+        "after": [
+          {
+            "job": "towels_home"
+          }
+        ],
+        "done": [
+          {
+            "heard": "m_olive_fold"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "text": "One of Olive's towels is never on the rail",
+        "did": "Button came to Olive in the eleventh towel",
+        "after": [
+          {
+            "heard": "m_olive_fold"
+          }
+        ],
+        "done": [
+          {
+            "heard": "m_olive_eleventh"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "hook"
+      },
+      {
+        "text": "There's a small bag under Olive's towel rail",
+        "did": "Olive had a ticket once round the island, and never went",
+        "after": [
+          {
+            "job": "hook"
+          }
+        ],
+        "done": [
+          {
+            "heard": "m_olive_bag"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "asked"
+      },
+      {
+        "job": "round_1"
+      },
+      {
+        "job": "round_2"
+      },
+      {
+        "job": "round_3"
+      },
+      {
+        "job": "for_button"
+      },
+      {
+        "text": "Olive wants to be back for Button's supper",
+        "did": "Olive has been once round the island",
+        "after": [
+          {
+            "job": "for_button"
+          }
+        ],
+        "done": [
+          {
+            "heard": "r_olive"
+          }
+        ],
+        "at": "river_mouth"
+      },
+      {
+        "text": "Button wants to show you something",
+        "did": "Button walked to the fig and back",
+        "after": [
+          {
+            "heard": "r_olive"
+          }
+        ],
+        "done": [
+          {
+            "heard": "button:up"
+          }
+        ],
+        "at": "green_pool"
+      },
+      {
+        "job": "spare_room"
+      },
+      {
+        "job": "four_posts"
+      },
+      {
+        "text": "The new side is too heavy to lift alone", "plain": "Touch any three of these: Monty at the Green Pool, Nettle and Marram in the dunes, Pim at home.",
+        "did": "Three of your neighbours will help to lift",
+        "after": [
+          {
+            "job": "four_posts"
+          }
+        ],
+        "done": [
+          {
+            "seen": [
+              "story:lifts_monty",
+              "story:lifts_nettle",
+              "story:lifts_marram",
+              "story:lifts_pim"
+            ],
+            "n": 3
+          }
+        ],
+        "at": "green_pool",
+        "hint": "Ask any three: Monty at the Green Pool, Nettle and Marram in the dunes, Pim at home."
+      },
+      {
+        "text": "Everybody is ready to lift the new side", "plain": "Touch the new shell at home, and lay the garden on it.",
+        "did": "The neighbours lifted a new side on to your home",
+        "after": [
+          {
+            "seen": [
+              "story:lifts_monty",
+              "story:lifts_nettle",
+              "story:lifts_marram",
+              "story:lifts_pim"
+            ],
+            "n": 3
+          }
+        ],
+        "done": [
+          {
+            "seen": "story:lifted"
+          }
+        ],
+        "at": "home"
+      }
+    ],
+    "opens": [
+      "storehouse",
+      "sewing_basket",
+      "workbench",
+      "bed",
+      "washing_line",
+      "fire_ring"
+    ],
+    "room_scene": "the_bath",
+    "from_new": [
+      {
+        "seen": "told:bath"
+      },
+      {
+        "heard": "button:up"
+      },
+      {
+        "seen": "story:lifted"
+      }
+    ],
+    "takes": [
+      "olive",
+      "pool"
+    ],
+    "grows": [
+      {
+        "seen": [
+          "story:lifts_monty",
+          "story:lifts_nettle",
+          "story:lifts_marram",
+          "story:lifts_pim"
+        ],
+        "n": 3
+      }
     ]
   },
   "waits": {
-    "m_olive_fold": {"after": [{"heard": "button:up"}]},
-    "button:reasons": {"aside": true},
-    "button:fall": {"after": [{"story": 2}, {"chapter": "button:wants"}]},
-    "m_olive_eleventh": {"after": [{"heard": "m_olive_fold"}]}
+    "button:reasons": {
+      "aside": true
+    },
+    "button:fall": {
+      "after": [
+        {
+          "seen": "story:one_further"
+        }
+      ],
+      "tender": null,
+      "says": [
+        "~ Button is up the fig, higher than he has ever been.",
+        "I can see nearly all of it!",
+        "~ The branch bends. Olive runs. Monty drops everything he's holding, and runs.",
+        "~ He's awake. He's holding one leg, and he won't let go.",
+        "I only wanted to see it from the top."
+      ],
+      "do": null,
+      "view": {
+        "scene": "fall",
+        "from": 0,
+        "to": 5
+      }
+    },
+    "button:splint": {
+      "do": null,
+      "after": [
+        {
+          "did": "button:splint",
+          "n": 1
+        }
+      ],
+      "says": [
+        "It only hurts when I laugh, and Olive's not being funny.",
+        "olive: That teaspoon wasn't here this morning. I count things.",
+        "It's got a P on it. Does P want it back? I'm using it."
+      ]
+    },
+    "button:sits": {
+      "do": null,
+      "after": [
+        {
+          "did": "button:sat",
+          "n": 1
+        },
+        {
+          "job": "olive_to_bed"
+        }
+      ],
+      "says": [
+        "Will you do the list with me? Put 'fig'. I've been there. Put 'down'. I've been there as well.",
+        "Bartle says you came in the rain, in a coat. Where were you going?",
+        "~ You don't say. He waits a bit, and licks his pencil.",
+        "I'll put it on the list.",
+        "She thinks I don't know she's behind the towels."
+      ]
+    },
+    "button:up": {
+      "after": [
+        {
+          "heard": "r_olive"
+        }
+      ],
+      "nights": 0,
+      "says": [
+        "Look! Look. No spoon. Watch.",
+        "~ He walks to the fig and back. He'd like it known that he did the back bit as well."
+      ],
+      "view": {
+        "scene": "button_walks",
+        "from": 0,
+        "to": 2
+      }
+    },
+    "m_bath": {
+      "after": [
+        {
+          "seen": "told:bath"
+        }
+      ]
+    },
+    "m_olive_fold": {
+      "after": [
+        {
+          "seen": "told:bath"
+        },
+        {
+          "job": "towels_home"
+        }
+      ],
+      "say": [
+        ": Olive is holding a towel by two corners. She doesn't seem to know what comes next.",
+        "I was all right the day Button fell. Hold the leg, count the breaths, next towel. I'm good on the day.",
+        "Then he went to sleep. There was nothing left to see to, and my hands wouldn't do as they were told."
+      ]
+    },
+    "m_olive_eleventh": {
+      "after": [
+        {
+          "heard": "m_olive_fold"
+        }
+      ],
+      "say": [
+        "Ten hooks, eleven towels, and you've never asked. Everybody asks about the bat.",
+        "This is the one Button came in. It's never had a hook. When I said I'd kept them dry, I meant the other ten.",
+        "The whole island came, that first week. There was soup. They said somebody ought to take him.",
+        "And I looked round, and everybody was looking very hard at the towels."
+      ]
+    },
+    "m_olive_bag": {
+      "after": [
+        {
+          "heard": "m_olive_eleventh"
+        },
+        {
+          "job": "hook"
+        }
+      ]
+    },
+    "r_olive": {
+      "after": [
+        {
+          "job": "asked"
+        }
+      ],
+      "to": "river_mouth",
+      "waits": true,
+      "lands": [
+        {
+          "job": "for_button"
+        }
+      ],
+      "here": "River Mouth. Olive can see the fig from up here.",
+      "off": [
+        {
+          "after": [
+            {
+              "told": "r_olive"
+            }
+          ],
+          "say": [
+            "That's another bit of it. I'm having it in slices.",
+            "I'll walk home. I like coming at that pool from the front."
+          ]
+        },
+        {
+          "say": [
+            "That's the fig. I know that fig. I've never seen it from this side.",
+            "I'll walk home. I want to see if they've noticed."
+          ]
+        }
+      ],
+      "left": "Olive got off at River Mouth, to walk home. She's left her list for Button up here. It's four pages."
+    }
   }
 }

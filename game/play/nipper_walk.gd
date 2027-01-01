@@ -176,8 +176,8 @@ func _goal_tile() -> Vector2i:
 			return game.ashore.part().pickup_tile(i) if i >= 0 else here
 		"bartle", "path", "nell", "ines", "olive":
 			return game.shore.spot(at) if Shore.SPOTS[game.shore.place].has(at) else here
-		"secret":
-			return game.ashore.part().spot(at)
+		"secret":  # It is down on the beach, and they may be up behind it by now.
+			return game.ashore.part().spot(at) if Shore.SPOTS[game.ashore.part().place].has(at) else here
 		"hook":
 			return game.ashore.hook_tile()
 		"doorstep":

@@ -2,6 +2,11 @@ extends "res://tests/faults.gd"
 ## Plants brought to those with a name (core/brought.gd): the words and spots, and giving one by touch, wrong and right.
 
 
+## The game without the main story: a new home begins at Long Sand.
+func _init() -> void:
+	Story.switch(false)
+
+
 func case_every_word_and_spot() -> void:
 	var content: Content = main.content
 	check(Brought.all().keys().all(func(id: String) -> bool: return Named.all().has(id) and Brought.SPOTS.has(id)), "everybody who would love one has a name and a spot")

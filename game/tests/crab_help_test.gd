@@ -8,6 +8,10 @@ var help: CrabHelping:
 	get: return main.crabs.helping
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
 	await process_frame
@@ -24,6 +28,7 @@ func _initialize() -> void:
 	sim = main.sim
 	rules = sim.crabs
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "the home opens")
+	preload("res://tests/homes.gd").know_the_four(sim.state)  # Or they say who they are in the middle of it.
 	await wait(3.0)
 	for step: String in ["nipper", "nudged", "turned", "picked", "made", "shore"]:
 		sim.mark_seen(step)

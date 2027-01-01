@@ -1,0 +1,43 @@
+{
+  "tasks": [
+    {"id": "own_eggs", "who": "named:agnes", "place": "long_sand", "kind": "find", "title": "Agnes won't lay where somebody digs", "early": "Somebody old comes up Long Sand in the evenings", "after": [{"neighbour": "doris", "n": 2}, {"story": 4}], "steps": [
+      {"text": "There are wide tracks on Long Sand", "did": "You sat with Agnes", "done": {"job": "agnes_sat"}, "idea": "", "at": "long_sand", "hint": "Come in the evening, with the lamp turned down"},
+      {"text": "Agnes keeps looking along the bank", "did": "Agnes lost a year's eggs to digging", "after": [{"job": "agnes_sat"}], "done": {"heard": "agnes:nest"}, "idea": "", "at": "long_sand", "hint": "Sit with her again, in the evening", "names_it": true},
+      {"text": "Doris has something to say to Agnes", "did": "Doris owned up", "after": [{"heard": "agnes:nest"}, {"heard": "doris:hers"}], "done": {"heard": "doris:sorry"}, "idea": "", "at": "burrows", "hint": "Doris has got a clean apron on"},
+      {"text": "Doris is going to Long Sand tonight", "did": "Doris went round the rock to Agnes", "after": [{"heard": "doris:sorry"}], "done": {"any": [{"job": "doris_face"}, {"job": "doris_leave"}]}, "idea": "", "at": "long_sand", "hint": "Meet her there in the evening"},
+      {"text": "Doris and Agnes have a lot to catch up on", "did": "They had their tea", "after": [{"any": [{"job": "doris_face"}, {"job": "doris_leave"}]}], "done": {"heard": "agnes:enough"}, "idea": "", "at": "long_sand", "hint": "In the evening, where the rock is"},
+      {"text": "Doris has dug a line round Agnes's bank", "did": "Nobody digs there now", "after": [{"heard": "agnes:enough"}], "done": {"job": "agnes_line"}, "idea": "", "at": "long_sand", "hint": "Fill it in, in the evening"},
+      {"job": "agnes_sticks"},
+      {"text": "Agnes would like a word about gulls", "did": "The eggs are in, and Sid knows", "after": [{"job": "agnes_sticks"}, {"heard": "sid:stops"}], "done": [{"job": "agnes_ring"}, {"job": "sid_asked"}], "idea": "", "at": "long_sand", "hint": "Set the sticks round in the evening, and find Sid"},
+      {"text": "The eggs take as long as they take", "did": "The small turtles got to the water", "after": [{"job": "agnes_ring"}, {"job": "sid_asked"}], "done": {"heard": "agnes:night"}, "idea": "", "at": "long_sand", "hint": "Six evenings. Sleep brings the next"},
+      {"text": "Agnes is off soon", "did": "Agnes has put you down to be here in thirty years", "after": [{"heard": "agnes:night"}], "done": {"heard": "agnes:after"}, "idea": "", "at": "long_sand", "hint": "Come by in the evening"}
+    ]},
+    {"id": "own_cutting", "who": "folk:gardener", "place": "home", "kind": "try", "title": "Maud has more cuttings than pots", "after": [{"met": "gardener"}], "takes": ["f_boots", "f_tree"], "opens": ["glasshouse", "large_glasshouse"], "steps": [
+      {"text": "Maud's cutting can't stand the wind", "did": "Maud's cutting lives under your glass", "hint": "It would like a glasshouse, small or large", "done": {"job": "maud_cutting"}, "idea": "", "at": "home"},
+      {"text": "Maud can't get round for cuttings any more", "did": "You've grown six different plants", "after": [{"job": "maud_cutting"}], "done": {"favour": "f_boots"}, "idea": "", "at": "home", "hint": "Six different plants. What's grown before counts"},
+      {"job": "maud_boots"},
+      {"text": "Maud would like to see you plant a tree", "did": "You planted a tree, and walked off", "after": [{"told": "r_maud"}], "done": {"any": [{"seen": "story:tree"}, {"favour": "f_tree"}]}, "idea": "", "at": "home", "hint": "Any tree. It only has to be planted"}
+    ]},
+    {"id": "own_boats", "who": "folk:boat_child", "place": "washing_cove", "kind": "try", "title": "Wren has one boat too few", "after": [{"met": "boat_child"}], "takes": ["f_boats"], "steps": [
+      {"text": "It's supposed to be eleven", "did": "You folded the eleventh", "done": {"job": "boat_name"}, "idea": "", "at": "washing_cove", "hint": "Wren's by the jetty, with paper"},
+      {"text": "The boats are waiting in order", "did": "Eleven boats went out with a candle in each", "after": [{"job": "boat_name"}], "done": {"job": "boat_send"}, "idea": "", "at": "washing_cove", "hint": "Light them in order. Yours is last"},
+      {"text": "The boats go round first", "did": "All eleven went past your home", "after": [{"job": "boat_send"}], "done": {"favour": "f_boats"}, "idea": "", "at": "home", "hint": "Be at home when it's dark, and then tell Wren"}
+    ]}
+  ],
+  "waits": {
+    "m_old_house": {"soon": true, "say": [{"after": [{"seen": "shell_moved"}], "say": ["You've been in, then. I've weeded that doorstep for years. I never liked to knock.", "There'll have been a pot in there, and then a bigger pot. That's how it goes, with things that do well.", ": Maud looks at the crab, and then at the pot.", "I see it's been repotted."]}, {"say": ["You've been in, then. I've weeded that doorstep for years. I never liked to knock.", "There'll have been a pot in there, and then a bigger pot. That's how it goes, with things that do well.", ": Maud looks at the crab, and then at the pot.", "Nobody tells you what to do when you run out of pots."]}]},
+    "f_tree": {"after": [{"told": "r_maud"}]},
+    "f_boats": {"after": [{"job": "boat_send"}]},
+    "agnes:nest": {"after": [{"evening": true}, {"job": "agnes_sat"}]},
+    "agnes:enough": {"after": [{"evening": true}, {"heard": "doris:sorry"}, {"any": [{"job": "doris_face"}, {"job": "doris_leave"}]}]},
+    "doris:friends": {"says": ["She talked for four hours. Mostly about what I'd missed.", "I've missed ever such a lot. There was a whole business with a whale.", "~ There's a third cup on the side. It's for you."]},
+    "agnes:eggs": {"after": [{"evening": true}, {"heard": "sid:stops"}, {"job": "agnes_sticks"}]},
+    "agnes:night": {"after": [{"evening": true}, {"job": "agnes_ring"}], "view": {"scene": "far_enough", "from": 0, "to": 4}},
+    "agnes:after": {"nights": 0},
+    "ls_chair": {"after": [{"been": ["river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 1}, {"not": [{"seen": "deck_up"}]}, {"not": [{"heard": "doris:wants"}]}]},
+    "f_boots": {"after": [{"job": "maud_cutting"}]}
+  },
+  "people": {
+    "gardener": {"after": [{"story": 3}]}
+  }
+}

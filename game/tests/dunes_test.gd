@@ -4,6 +4,11 @@ extends "res://tests/pastime_kit.gd"
 var behind: Shore
 
 
+## The game without the main story: the way in is open from the start, as in every home from before the story.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	if wants("save"):
 		the_save()

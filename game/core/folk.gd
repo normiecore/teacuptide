@@ -235,11 +235,15 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		if place == FarSand.BESIDE:
 			f.about[FarSand.PLACE] = here.filter(func(who: String) -> bool: return _goes_far(sim, who))
 		sim.dirty = true
-	return f.about[place].filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who))
+	var sure_of := Chairs.here(sim, place)  # As it is now, not as it was settled.
+	var all: Array = f.about[place].filter(func(who: String) -> bool: return who not in sure_of and not Chairs.is_elsewhere(sim, who, place)) + sure_of
+	return CoveStory.also(sim, place, all.filter(func(who: String) -> bool: return not is_aboard(sim, who) and who != caller(sim) and not _is_parted(sim, who)))
 
 
 ## Whether somebody on Long Sand is at the far end of it today. Settled with the rest, so they stay put for the visit.
 static func is_far(sim: Sim, who: String) -> bool:
+	if Chairs.is_on(sim) and who in [Chairs.SITS, Chairs.DRAWS]:
+		return sim.state.crab.place == FarSand.BESIDE and (who == Chairs.SITS or Chairs.sits_too(sim))
 	return sim.state.crab.place == FarSand.BESIDE and who in of(sim).about.get(FarSand.PLACE, []) and who in of(sim).about.get(FarSand.BESIDE, [])
 
 
@@ -268,6 +272,8 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 		if Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "":
 			return 2
 	if _moment_for(sim, who, _around("beach", place, who)).has("starts"):  # Nobody else can begin that quest.
+		return 2
+	if Story.on and (not StoryJobs.with(sim, who, place).is_empty() or _ride_for(sim, who) in Story.about(Story.part(sim)).get("rides", [])):  # The story is about them now.
 		return 2
 	return int(has_news(sim, who, place))
 
@@ -321,7 +327,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 			var ride: Dictionary = rides()[seat.id]
 			if ride.has("stays") and not Favours.is_told(sim, ride.stays):
 				return _saying(sim, "moment", ride.stays, moments()[ride.stays].say)
-			return _saying(sim, "off", seat.id, ride.off)
+			if Deeds.met(sim, ride.get("until", [])):
+				return _saying(sim, "off", seat.id, ride.off)
 	var moment := _moment_for(sim, who, around)
 	if not moment.is_empty():
 		var out := _saying(sim, "moment", moment.id, moment.say)
@@ -437,7 +444,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 			else:
 				Favours.tell(sim, what.id, now)
 				for seat: Dictionary in seats(sim):
-					if rides()[seat.id].get("stays", "") == what.id:  # Not this time, but the next.
+					if rides()[seat.id].get("stays", "") == what.id and not rides()[seat.id].has("until"):  # Not this time, but the next.
 						seat.walks = int(sim.state.crab.walks)
 						seat.erase("landed")
 				return Favours.hand_over(sim, moments()[what.id].get("gives", {}), who, now)
@@ -483,7 +490,7 @@ static func _at_once(sim: Sim) -> int:
 
 ## The first moment of the story that is due from somebody here and has not been told, one or two a visit. A question put off comes again next time.
 static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
-	for id: String in moments():
+	for id: String in Story.first_said() + moments().keys():  # What a step of a side story waits for goes before their other news.
 		var m: Dictionary = moments()[id]
 		if m.who == who and _is_here(sim, m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or m.has("starts") or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
 				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))) \
@@ -615,7 +622,7 @@ static func board(sim: Sim, id: String) -> void:
 ## Whether the crab has stopped where they get off: somewhere in particular, or anywhere else.
 static func has_landed(sim: Sim, seat: Dictionary) -> bool:
 	var to: String = rides()[seat.id].get("to", "")
-	return not sim.is_walking() and int(sim.state.crab.walks) > int(seat.walks) and to in ["", sim.state.crab.place]
+	return not sim.is_walking() and int(sim.state.crab.walks) > int(seat.walks) and to in ["", sim.state.crab.place] and Deeds.met(sim, rides()[seat.id].get("lands", []))
 
 
 ## The crab leans a little towards wherever somebody on its back is hoping to go.
@@ -637,7 +644,12 @@ static func get_off(sim: Sim, seat: Dictionary, now: float) -> Dictionary:
 
 ## How many windows in Washing Cove have somebody behind them again.
 static func windows(sim: Sim) -> Array:
-	return people().keys().filter(func(who: String) -> bool: return about(who).has("window") and is_home(sim, who)).map(func(who: String) -> int: return int(about(who).window))
+	return people().keys().filter(func(who: String) -> bool: return about(who).has("window") and is_home(sim, who) and not _is_still_dark(sim, who)).map(func(who: String) -> int: return int(about(who).window))
+
+
+## Whether somebody is home and hasn't got their light to burn yet. In the story there is something to put right first.
+static func _is_still_dark(sim: Sim, who: String) -> bool:
+	return Story.on and about(who).has("lights") and not StoryJobs.is_done(sim, about(who).lights)
 
 
 ## What there is to pass on, once.

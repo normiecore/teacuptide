@@ -228,7 +228,7 @@ func ask() -> void:
 	var words: Dictionary = game.words.new_shell
 	game.sim.mark_seen("shell_met")
 	var ways := [[words.look, show]]
-	if game.sim.seen(Moving.LOOKED):
+	if game.sim.seen(Moving.LOOKED) and (not Story.on or Story.has_ended(game.sim, 4) or game.sim.seen("story:packed")):  # In the story there is packing to do first.
 		ways.append([words.move, _sure])
 	ways.append([words.not_yet, game.hud.close])
 	game.hud.open_choice(game.nipper._fill(_about_it(words), {}), ways)

@@ -794,7 +794,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and not _is_over_somebody(job, at) and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
+	job.face = (job.how in ["gift", "dish"] or job.how == "keepsake" and game.story_play.would_show(job.id)) and not game.rooms.on() and not _is_over_somebody(job, at) and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["garment", "dye"]:
@@ -1249,6 +1249,10 @@ func _let_go_gift(job: Dictionary) -> void:
 		node.queue_free()
 		return
 	if job.get("face", false) and not job.stow:
+		if job.how == "keepsake":
+			node.queue_free()
+			game.story_play.shows_crab.call_deferred()
+			return
 		_facing = FACING if _faced_from != INF else 0.0
 		if job.how == "dish":
 			game.give_dish(job.id)

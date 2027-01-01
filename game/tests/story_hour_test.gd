@@ -6,6 +6,7 @@ extends "res://tests/faults.gd"
 
 func _init() -> void:
 	Story.switch(true)
+	knows_them = false
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 
@@ -28,6 +29,9 @@ func case_somebody_waves() -> void:
 	main.set_mode(main.Mode.HOME)
 	main.story_play.parts[0].set_off()
 	check(sim.is_walking() and sim.bound_for() == "long_sand", "and sets off for Long Sand once it has a name")
+	check(main._approach == 0.0 and main.crab.global_position.distance_to(Island.crab_pose("washing_cove", "long_sand", 0.0)[0]) < 3.0, "from beside the village, where it is seen")
+	main.nipper._rethink()
+	check(main.nipper._all[0].id == "look", "first comes how to look round, not %s" % main.nipper._all[0].id)
 	for what: String in ["water", "turned"]:
 		sim.mark_seen(what)
 	sim.state.crab.walk_started_utc -= 0.05 * CrabWalk.walk_seconds(sim)  # Walks go by the real clock.
@@ -95,10 +99,16 @@ func case_pocket() -> void:
 	check(pocket.holds_out == 1.0, "one paw is out")
 	check(main.story_play.waits("little_one"), "and it wants something")
 	main.story_play.talk("little_one", pocket)
+	check(main.story_play.introduces.is_on(), "it is shown first, with its name")
+	await wait(5.6)
+	await picture("hour_met_pocket")
+	await until(func() -> bool: return not main.story_play.introduces.is_on(), "and then it asks", 10.0)
 	await _through()
 	check(StoryJobs.of(sim, "pocket_drink").get("asked", false) and not StoryJobs.is_done(sim, "pocket_drink"), "there is nothing for it to drink from")
 	check("coconut" in main.hud.toast_text(), "it is said what would do: " + main.hud.toast_text())
+	check(StoryJobs.missing_at(sim, StoryJobs.IDEA + "pocket_drink") == "long_sand", "the list leads to where coconuts are")
 	sim.state.bag.gifts.coconut = 2
+	check(StoryJobs.missing_at(sim, StoryJobs.IDEA + "pocket_drink") == "", "and not once there is one")
 	main.story_play.talk("little_one", pocket)
 	await _through("Open it")
 	await until(func() -> bool: return StoryJobs.is_done(sim, "pocket_drink"), "half a coconut does", 10.0)

@@ -6,6 +6,7 @@ const HALL := [Vector2i(2, 2), Vector2i(3, 2), Vector2i(3, 3), Vector2i(2, 3), V
 
 ## Only what is in this file. The rest has a test of its own.
 func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["a_new_home_has_no_button_yet", "ground_is_drawn_and_taken_away", "two_fingers_are_for_the_view", "the_phone_is_put_away_while_drawing",
 			"what_stands_in_the_garden_is_left_alone", "drawn_ground_is_not_picked_up_by_hand", "large_words_fit", "a_room_is_drawn_and_walked_into", "doors_go_where_a_wall_is_touched", "nobody_walks_through_a_wall", "somebody_comes_for_a_patch",

@@ -49,6 +49,7 @@ var _yaw := 0.0
 var _idle := 0
 var _all: Array[Node3D] = []  ## Everybody who is in the picture.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
+var _speaks_up := false  ## Whether they have a voice: a person, or somebody with a line of their own in this talk.
 var _told := false  ## Whether the line is about them, and isn't theirs.
 var _ended := Callable()
 var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they stood in front.
@@ -107,6 +108,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	_idle = 0
 	_ended = about.get("ended", _ended)
 	var left := lines.duplicate()
+	_speaks_up = Folk.people().has(about.get("who", "")) or lines.any(func(line: String) -> bool: return not line.begins_with(Sayings.TOLD) and _who_says(line, about).is_empty())
 	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
 	bubble.waits = game.view.is_leaving
@@ -137,7 +139,7 @@ func in_passing(whom: Node3D, called: String, lines: Array, about := {}) -> void
 	var told: bool = (lines[0] as String).begins_with(Sayings.TOLD)  # About them, so nobody says it.
 	var line: String = (lines[0] as String).trim_prefix(Sayings.TOLD)
 	_passing = [whom, called, lines.slice(1), about, line]
-	game.hud.say(line, (1.8 + line.length() * 0.055) * maxf(1.0, Paper.text), "" if told else called, false, [], Callable() if told else game.scenes.over.bind(whom))
+	game.hud.say(line, (1.8 + line.length() * 0.055) * maxf(1.0, Paper.text), "" if told else called, false, [], Callable() if told else game.scenes.above(whom))
 	said.emit(lines[0])
 	if told:
 		return
@@ -161,7 +163,8 @@ func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dic
 	var who := _who_says(line, about)
 	var here := is_instance_valid(who.get("node"))
 	_speaks = who.node if here else whom
-	bubble.speaker(who.name if not who.is_empty() else called)
+	# What somebody does is no line of theirs, so their name isn't over it. It stays for whoever never says a word, because there it tells who that is.
+	bubble.speaker(who.name if not who.is_empty() else "" if _speaks_up and line.begins_with(Sayings.TOLD) else called)
 	var words := line.substr(line.find(": ") + 2) if not who.is_empty() else line
 	bubble.put(words if here or who.is_empty() else Sayings.TOLD + words)  # Only heard, from somewhere: no tail.
 	game.hud.remind_later(bubble)
@@ -260,14 +263,14 @@ func look_at_thing(whom: Node3D, size: Vector3, how: Dictionary, stays: Callable
 
 
 ## Somebody is seen as in a talk, with nothing said, for as long as `stays` says so: whoever is being dressed ashore. Right after a
-## talk the view is there already. `low` leaves room for a tray under them.
-func stay_with(whom: Node3D, low: float, stays: Callable) -> void:
+## talk the view is there already. `low` leaves room for a tray under them. `shy`: they don't look into the view.
+func stay_with(whom: Node3D, low: float, stays: Callable, shy := false) -> void:
 	_let_go()
 	node = whom
 	_all = [whom]
 	_speaks = whom
 	_told = false
-	_shy = false
+	_shy = shy
 	_low = low
 	_measure()
 	_stays = stays
@@ -536,11 +539,16 @@ func _to_view() -> float:
 
 
 ## Which way they turn, in the space of `inside`: to the view, and a little to the player. Without a view of their own it is
-## between the two.
-func faces(inside: Node3D) -> float:
-	var at := node.global_position
+## between the two. `whom` is asked about when nobody has the view, for a word in passing: then it is to the player.
+func faces(inside: Node3D, whom: Node3D = null) -> float:
+	var them := node if is_instance_valid(node) else whom
+	if not is_instance_valid(them):  # Gone in the meantime.
+		return 0.0
+	var at := them.global_position
 	var to: Vector3 = game.person.global_position - at
 	var mine := atan2(to.x, to.z)
+	if them != node:
+		return mine - inside.global_rotation.y
 	var off := wrapf(_to_view() - mine, -PI, PI)
 	var yaw := _yaw - clampf(off, -ASIDE, ASIDE) if has_view() else mine + clampf(off, -SIDE, SIDE) * 0.6
 	return yaw - inside.global_rotation.y

@@ -14,7 +14,16 @@ func spot_of(thing: Dictionary) -> Vector2:
 	return on_screen(main.home.things[int(thing.uid)].global_position + Vector3(0, 0.3, 0))
 
 
+## How it all began comes first, and can be skipped.
+func past_the_scene() -> void:
+	if not main.scene_view.is_on():
+		return
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "the first scene can be skipped")
+
+
 func wake() -> void:
+	await past_the_scene()
 	await tap_at(Vector2(200, 250))
 	await until(func() -> bool: return main._woken, "the first touch wakes you")
 	await wait(1.0)
@@ -33,6 +42,7 @@ func water() -> void:
 ## Turned until it was behind the shelter, or slid out of the picture, the seedling was asked for again and again and never
 ## seen, and there is nothing else to do in the first scene.
 func case_the_seedling_comes_back_into_sight() -> void:
+	Story.switch(false)  # With it a scene comes before the first touch. The way he asks is the same.
 	await open_home()
 	await wake()
 	var tile := Sim.tile_of(sim.state.home.plants[0])
@@ -62,6 +72,7 @@ func case_the_seedling_comes_back_into_sight() -> void:
 
 ## Nipper sent somebody to Settings three seconds before the crab reached the first beach, and both were talked about at once.
 func case_nothing_new_just_before_the_beach() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
 	for looks: bool in [false, true]:
 		await open_home()
 		await water()
@@ -84,6 +95,7 @@ func case_nothing_new_just_before_the_beach() -> void:
 
 ## The name of the beach was read out as the crab walked in, and once more word for word on stepping down.
 func case_a_beach_is_named_once() -> void:
+	Story.switch(false)  # With it somebody calls on the way to the beach: story_hour_test.gd. Naming a beach is the same.
 	for watched: bool in [true, false]:
 		await open_home()
 		await water()
@@ -162,17 +174,21 @@ func case_woken_days_later() -> void:
 	await water()
 	await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
 	await press("You choose")
+	check(sim.is_first_visit() and main._whale_t < 0.0, "it is the first visit")
+	await wait(3.0)
+	sim.state.crab.walk_started_utc -= CrabWalk.walk_seconds(sim)  # Walks go by the real clock.
 	await until(func() -> bool: return main.hud.toast_text().begins_with("Long Sand"), "it walks in to Long Sand", 60.0)
 	check(sim.state.crab.place == "long_sand", "and that is where it is (%s)" % sim.state.crab.place)
-	check(sim.is_first_visit() and main._whale_t < 0.0, "it is the first visit")
 
 
 ## The same with the phone put away: in the first scene the light also jumped from morning to whatever it was outside,
 ## and at the naming or on the walk in, the crab came to Long Sand in words only.
 func case_put_away_for_days_in_the_opening() -> void:
-	for when: String in ["asleep", "watered", "naming", "walking in"]:
+	for when: String in ["before", "asleep", "watered", "naming", "walking in"]:
 		await open_home()
-		if when != "asleep":
+		if when == "asleep":
+			await past_the_scene()
+		elif when != "before":
 			await water()
 		if when in ["naming", "walking in"]:
 			await until(func() -> bool: return button("You choose") != null, "the crab asks for a name")
@@ -180,8 +196,9 @@ func case_put_away_for_days_in_the_opening() -> void:
 			await press("You choose")
 		await put_away(60.0)
 		await wait(2.0)
-		if when == "asleep":
-			check(main.mode == main.Mode.WAKING and main.light_now() == "dawn", "the first morning is still a morning")
+		if when in ["before", "asleep"]:
+			await past_the_scene()
+			check(main.mode == main.Mode.WAKING and main.light_now() == "dawn", "%s: the first morning is still a morning (mode %d, %s)" % [when, main.mode, main.light_now()])
 			continue
 		if when != "walking in":
 			await until(func() -> bool: return button("You choose") != null, "%s: the crab still asks for a name" % when)
@@ -239,11 +256,13 @@ func case_only_old_things_are_old() -> void:
 ## "Touch anywhere to wake up" did nothing for a touch that was a little slow or slid a little.
 func case_any_touch_wakes() -> void:
 	await open_home()
+	await past_the_scene()
 	touch(Vector2(200, 250), true)
 	await wait(4.0)
 	touch(Vector2(200, 250), false)
 	await until(func() -> bool: return main._woken, "a slow touch wakes you", 2.0)
 	await open_home()
+	await past_the_scene()
 	await drag(Vector2(200, 250), Vector2(260, 250))
 	await until(func() -> bool: return main._woken, "so does one that slides", 2.0)
 

@@ -15,6 +15,7 @@ extends Node
 ## Anybody may be "aboard": then all their points are in tiles of the first garden. "plates": [0, 1] in an act lets the old crust slide
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
+## "lift" of a scene, above 1, paints a dark place of the past lighter: 1 is as it is, 2 for a boathouse of tarred boards.
 ## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "young_bartle", "player" (with "wears" for other clothes than today's), "small_crab"
@@ -22,6 +23,9 @@ extends Node
 ## "name" is what the words of somebody without one are said under, and "shows" which parts of an animal are seen: {"splint": 0}.
 ## Some things move by themselves (SceneProp). "hides" of a scene is what the place has of its own (Shore.extras) that isn't drawn meanwhile.
 ## A point to go to may have a third number too, and then they climb up to it or down.
+## "joint" on a thing with "with" is the one it is worn on. "slides" is for a thing that goes without turning, "hops" for somebody whose "goes" have heights.
+## "scenery" is a thing that others sit on or stand in, so that no test minds how close they are.
+## "hides" on a scene are things of the beach (Shore.extras) that it has of its own, and so aren't drawn.
 ## A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
@@ -36,6 +40,7 @@ extends Node
 ## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
 ## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "new_side": true has it seen from the side that has come:
 ## the points are then for one on the left, and turned over for one on the right. "fov" is how wide it sees.
+## "if" on somebody in the cast, or on a shot, are conditions as in core/deeds.gd: who hasn't been met isn't there, and what isn't known isn't said.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
@@ -54,7 +59,7 @@ extends Node
 
 signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped.
 
-const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
+const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late", "opening_night"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
 const WINGS := ["gull", "sid"]  ## Who flies to a height. Anybody else climbs or steps up there.
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
@@ -159,12 +164,32 @@ func can_begin(id: String) -> bool:
 	return SceneSets.has(s.place) or _is_there(s.place) or _place_ashore(s.place) != null and not game.crab_is_moving() and game.mode in [game.Mode.HOME, game.Mode.SHORE]
 
 
+## The scene without the people and shots that don't belong in this home.
+func _for_this_home(s: Dictionary) -> Dictionary:
+	var fits := func(what: Dictionary) -> bool: return Deeds.met(game.sim, what.get("if", []))
+	if s.shots.all(func(each: Dictionary) -> bool: return not each.has("if")) and s.cast.values().all(func(how: Dictionary) -> bool: return not how.has("if")):
+		return s
+	var out := s.duplicate(true)
+	for who: String in s.cast:
+		if not fits.call(s.cast[who]):
+			out.cast.erase(who)
+	out.shots = out.shots.filter(fits)
+	for each: Dictionary in out.shots:
+		each.on = each.on.filter(func(who: String) -> bool: return out.cast.has(who))
+		each.acts = each.get("acts", []).filter(func(a: Dictionary) -> bool: return out.cast.has(a.who))
+		for a: Dictionary in each.acts:  # Nor does anybody look at them.
+			for what: String in ["looks", "turns", "with"]:
+				if a.get(what) is String and s.cast.has(a[what]) and not out.cast.has(a[what]):
+					a.erase(what)
+	return out
+
+
 ## False if it can't be shown from where the player is. Then `done` has not been called. `again`: somebody watches it once more,
 ## and it leaves no second picture.
 func begin(id: String, done := Callable(), again := false) -> bool:
 	if not can_begin(id):
 		return false
-	var s := by_id(id)
+	var s := _for_this_home(by_id(id))
 	game.close.finish()
 	game.scenes.stop()
 	game.hud.hush()
@@ -254,8 +279,15 @@ func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
 
 ## Over at once. The home is as it would be after watching it, because all of that was saved before.
 func skip() -> void:
-	if is_on():
+	if is_on() and _then != _end:  # Asked for again each frame, it would never come to it.
 		_once_kept(_end)
+
+
+## Another home is about to open: what this one was showing ends here, and nothing follows from it.
+func leave() -> void:
+	if is_on():
+		_done = Callable()
+		_end()
 
 
 ## The ground that they stand on, and everybody with it.
@@ -683,6 +715,7 @@ func _is_past() -> bool:
 
 func _show_past() -> void:
 	_glaze.set_shader_parameter("much", smoothstep(0.0, 1.0, _past))
+	_glaze.set_shader_parameter("lift", now.get("lift", 1.0))
 	_layer.get_child(0).visible = _past > 0.0  # Or the whole screen is read once more for nothing.
 
 
@@ -857,6 +890,8 @@ func _finish_moves() -> void:
 		if not to.is_empty():
 			var from: Vector3 = to[-2] if to.size() > 1 else actors[who].position
 			actors[who].position = to[-1]
+			if now.cast[who].has("slides"):
+				continue
 			_turns[who] = atan2(to[-1].x - from.x, to[-1].z - from.z)
 			_play(actors[who], "rest")
 			if actors[who] is SceneCrab:
@@ -922,6 +957,12 @@ func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
 
 ## Between both hands, turned the way they face.
 func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
+	if how.has("joint"):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.joint])
+		return
+	if whose is Animal and how.has("on") and (whose as Animal).names.has(how.on):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.on])
+		return
 	var at: Vector3 = whose.global_position
 	if whose is PersonModel:
 		at = whose.face() if str(how.get("on", "")) == "head" else (whose.hand(-1.0) + whose.hand(1.0)) * 0.5
@@ -960,18 +1001,25 @@ func _draw_string(mesh: ImmediateMesh, how: Array) -> void:
 ## A third number in "goes" is a height: a bird goes up to it, and what is under the ground comes out.
 func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var to: Array = _goes[who][0]
+	var how: Dictionary = now.cast[who]
 	var over := a.position.y - _floor_of(who, a.position.x, a.position.z)
 	var high: float = to[0].y - _floor_of(who, to[0].x, to[0].z)
-	var rises := maxf(over, high) > 0.05 or minf(over, high) < -0.02
+	var rises := not how.has("slides") and not how.has("hops") and (maxf(over, high) > 0.05 or minf(over, high) < -0.02)
 	var off := Vector2(to[0].x - a.position.x, to[0].z - a.position.z)
 	var all := Vector3(off.x, high - over if rises else 0.0, off.y)
 	var by := all.limit_length(float(_goes[who][1]) * dt)
 	var x := a.position.x + by.x
 	var z := a.position.z + by.z
-	a.position = Vector3(x, _floor_of(who, x, z) + (over + by.y if rises else 0.0), z)
-	if not a is PersonModel and not a is SceneCrab:
+	if how.has("slides"):
+		a.position = Vector3(x, a.position.y, z)
+	elif how.has("hops"):  # Up on a seat, or down from one, as it goes.
+		over = lerpf(over, to[0].y - _floor_of(who, to[0].x, to[0].z), clampf(by.length() / maxf(off.length(), 0.001), 0.0, 1.0))
+		a.position = Vector3(x, _floor_of(who, x, z) + over, z)
+	else:
+		a.position = Vector3(x, _floor_of(who, x, z) + (over + by.y if rises else 0.0), z)
+	if not a is PersonModel and not a is SceneCrab and not how.has("slides"):
 		_play(a, "fly" if high > 0.3 and now.cast[who].model in WINGS else "go")
-	if off.length() > 0.02:
+	if off.length() > 0.02 and not how.has("slides"):
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * TURN))
 	if all.length() <= by.length() + 0.001:
 		to.pop_front()
@@ -1130,6 +1178,8 @@ func _hide_others() -> void:
 		if own is Node3D and own.visible:
 			own.visible = false
 			_hidden.append(own)
+	for what: String in now.get("hides", []):
+		there.append(game.ashore.shores[Shore.landing_of(_area().place)].extras.get(what))
 	for group: Node in _area().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)
 	for each in there:

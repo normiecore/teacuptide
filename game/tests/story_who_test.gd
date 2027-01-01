@@ -73,6 +73,18 @@ func case_the_page() -> void:
 	await press("Back")
 	await wait(1.0)
 	check(main.crabs.book.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "no bigger than a button" in l.text), "and back again")
+	var again: Array = main.crabs.book.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("scene", "") == "somebody_waves")
+	check(again.size() == 1, "a scene can be watched again")
+	main.crabs.book._slides.scroll_vertical = 60
+	var before: String = JSON.stringify(sim.state)
+	again[0].pressed.emit()
+	await wait(1.5)
+	check(main.scene_view.is_on() and main.scene_view.now.id == "somebody_waves" and main.crabs.book == null, "it is shown")
+	main.scene_view.skip()
+	await until(func() -> bool: return main.crabs.book is StoryBook, "and the book is back", 10.0)
+	await wait(0.5)
+	check(main.crabs.book._slides.scroll_vertical == 60, "where it was: %d" % main.crabs.book._slides.scroll_vertical)
+	check(JSON.parse_string(before).steps_seen == JSON.parse_string(JSON.stringify(sim.state)).steps_seen, "nothing at home has changed")
 	main.crabs.close_book()
 	await wait(0.5)
 

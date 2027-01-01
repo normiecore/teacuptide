@@ -39,7 +39,7 @@ static func is_open(sim: Sim) -> bool:
 
 
 static func may_take(sim: Sim) -> bool:
-	return asked or Deeds.met(sim, OPENS)
+	return asked or Deeds.met(sim, OPENS) or Story.on and Story.has_begun(sim, 5)
 
 
 ## Which of the nine have a lamp in the window: those somebody has come home to, and one more, another each night.
@@ -82,6 +82,9 @@ static func is_posted(sim: Sim, house: int) -> bool:
 
 ## Where somebody stands in the town today, as [tile on the grid of the landing, turn].
 static func stand(sim: Sim, who: String, now: float) -> Array:
+	var other := HillStory.stand(sim, who, now)
+	if not other.is_empty():
+		return other
 	var from: Vector2i = Shore.ORIGIN[TOWN]
 	if HOME.has(who):
 		return [HOME[who][1] + from, _houses()[HOME[who][0]][2] + 0.15]
@@ -93,6 +96,9 @@ static func stand(sim: Sim, who: String, now: float) -> Array:
 
 ## Where the donkey stands, for core/scenes.gd: in tiles, side on to the step so that his nose is over it.
 static func donkey(sim: Sim) -> Dictionary:
+	var other := HillStory.donkey(sim)
+	if not other.is_empty():
+		return other
 	var h: Array = _houses()[donkey_at(float(sim.state.last_seen_utc))]
 	var p := Basis(Vector3.UP, h[2]) * Vector3(-0.62, 0, 1.78)
 	return {"at": [h[0] + p.x, h[1] + p.z], "yaw": h[2] + PI * 0.5}

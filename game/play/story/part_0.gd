@@ -30,6 +30,8 @@ func set_off() -> void:
 func _opens() -> void:
 	if game.mode != game.Mode.WAKING or not game.sim.seen(Story.NEW) or game.sim.seen(OPENED) or int(game.sim.state.crab.walks) > 0:
 		return
+	if game.keeper.holding or game.hud.is_open():  # Something is being asked about the home that was here before.
+		return
 	_drawn += 1
 	if _drawn < 4:
 		return
@@ -77,7 +79,7 @@ func _she_calls(was_shown: bool) -> void:
 	if was_shown:
 		_offers(nell)
 		return
-	game.hud.say(said.calls, 4.0, "Nell", true, [], game.scenes.over.bind(nell))
+	game.hud.say(said.calls, 4.0, "Nell", true, [], game.scenes.above(nell))
 	game.sound.voice("nell", said.calls, "", 1.0)
 	_crab_waves()
 	game.story_play.say_all([said.who])

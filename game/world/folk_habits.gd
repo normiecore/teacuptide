@@ -69,6 +69,9 @@ static func live(p: PersonModel, id: String, time: float, dt: float, near: Varia
 			folk.rotation.y = lerp_angle(folk.rotation.y, yaw - folk.get_parent_node_3d().global_rotation.y, 1.0 - exp(-dt * 6.0))
 		folk.habit = ""
 		return
+	if m.has("shows"):  # Somebody is being shown to the player (play/introduces.gd).
+		folk.habit = m.shows
+		return
 	var with: float = m.with
 	var turned: float = m.way
 	if with > 0.0:

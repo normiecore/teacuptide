@@ -9,6 +9,10 @@ var boxes: HomeSet:
 	get: return main.furniture.sets.boxes
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func play() -> void:
 	sim.mark_seen("made")
 	sim.state.visit.number = 4

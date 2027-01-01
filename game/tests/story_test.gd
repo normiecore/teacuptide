@@ -27,6 +27,7 @@ func _init() -> void:
 	_breath()
 	_early_questions()
 	_main_path_alone()
+	_the_short_way()
 	_old_homes()
 	_broken()
 	Story.switch(was)
@@ -58,10 +59,10 @@ func _data_is_sound() -> void:
 		for s: Dictionary in Story.steps(p):
 			wants.append_array([s.done, s.get("after", [])])
 			check(content.places.has(s.at) or s.at == Tasks.HOME, "%s is a place" % s.at)
-			check(s.get("idea", "") == "" or _words().guide.has(s.idea), "there is an idea called %s" % s.get("idea", ""))
+			check(s.get("idea", "") == "" or _words().guide.has(s.idea) or s.idea.begins_with(Story.STEP), "there is an idea called %s" % s.get("idea", ""))
 		for id: String in p.get("opens", []):
 			check(Unfold.PARTS.has(id) or content.objects.has(id) or Wardrobe.garments().has(id), "%s can be made" % id)
-	var known := Folk.moments().keys() + Folk.rides().keys() + Deeds._chapters()
+	var known: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys() + Deeds._chapters() + Folk.people().keys().map(func(who: String) -> String: return "who:" + who) + Scenes.all().map(func(s: Dictionary) -> String: return s.id)
 	for id: String in Story._data.waits:
 		check(id in known, "somebody tells %s" % id)
 		wants.append(Story._data.waits[id].get("after", []))
@@ -99,7 +100,7 @@ func _tell(sim: Sim, heard: Array) -> void:
 			Favours.of(sim).told[id] = sim.state.created_utc + 5.0
 
 
-const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers"]]
+const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers", "shell_moved"]]
 
 
 func _does(sim: Sim, upto: int) -> void:
@@ -107,7 +108,7 @@ func _does(sim: Sim, upto: int) -> void:
 		for id: String in ENDS[p]:
 			if id == "s_teapot":
 				sim.state.secrets.append(id)
-			elif id.begins_with("told:"):
+			elif id.begins_with("told:") or id == "shell_moved":
 				sim.mark_seen(id)
 			else:
 				_tell(sim, [id])
@@ -126,8 +127,8 @@ func _where_homes_land() -> void:
 			s.mark_seen("told:" + room))
 	check(_on_to_next(out_of_order, GameClock.time()) == 1, "every room seen and nobody heard is still the first part")
 	var cup := _comes_back(func(s: Sim) -> void: s.mark_seen("told:cup"))
-	check(Story.is_over(cup) and Story.part(cup) == Story.LAST and Story.task(cup).is_empty(), "the teacup back: all five are over, with no question left")
-	check(cup.state.story.ended.values().all(func(t: float) -> bool: return t == 0.0), "and none of them with a date of today")
+	check(not Story.is_over(cup) and _on_to_next(cup, GameClock.time()) == Story.LAST and not Story.task(cup).is_empty(), "the teacup back: the last part is there to be finished")
+	check(cup.state.story.ended.size() == Story.LAST and cup.state.story.ended.values().all(func(t: float) -> bool: return t == 0.0), "and none of them with a date of today")
 
 
 ## Lets the story go on, a minute later.
@@ -204,6 +205,34 @@ func _main_path_alone() -> void:
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------
+
+
+## Jobs are looked up by name and by who they are with, and what has no step now is left out first. It comes to the same as
+## going through the whole list, all along the main path.
+func _the_short_way() -> void:
+	for job: Dictionary in StoryJobs.all():
+		check(is_same(StoryJobs.by_id(job.id), StoryJobs.all()[StoryJobs.all().find_custom(func(j: Dictionary) -> bool: return j.id == job.id)]), "%s is found by its name" % job.id)
+	check(StoryJobs.by_id("nothing_like_it").is_empty(), "what there isn't is not found")
+	var sim := _sim(30.0)
+	var found := [0, 0]
+	StoryPath.go(sim, Story.LAST + 1, func(_now: float) -> void:
+		for place: String in ["home"] + content.places.keys():
+			var open := StoryJobs.all().filter(func(j: Dictionary) -> bool: return (j.place in [place, StoryJobs.ANY] or j.get("anywhere", false)) and StoryJobs.is_open(sim, j))
+			check(StoryJobs.open(sim, place) == open, "what is open at %s" % place)
+			for who: String in StoryJobs._whose:
+				var theirs := open.filter(func(j: Dictionary) -> bool: return j.get("who", "") == who)
+				var one := StoryJobs.with(sim, who, place)
+				found[0] += int(not one.is_empty())
+				check(one.is_empty() == theirs.is_empty() and (one.is_empty() or one in theirs), "what there is to do with %s at %s" % [who, place])
+			var steps: Array = Story.about(Story.part(sim)).steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job)
+			for it: Dictionary in Story.beside():
+				if Deeds.met(sim, it.after):
+					steps.append_array(it.steps.filter(func(s: Dictionary) -> bool: return s.has("job")).map(func(s: Dictionary) -> String: return s.job))
+			var ideas := []
+			Guide._by_hand(sim, place, ideas)
+			found[1] += ideas.size()
+			check(ideas.map(func(i: Dictionary) -> String: return i.id) == open.filter(func(j: Dictionary) -> bool: return j.id in steps and StoryJobs.is_ready(sim, j)).map(func(j: Dictionary) -> String: return StoryJobs.IDEA + j.id), "what Nipper has in mind at %s" % place))
+	check(found[0] > 0 and found[1] > 0, "there was something to compare: %s" % [found])
 
 
 func _old_homes() -> void:

@@ -10,6 +10,7 @@ var cast: Array[Callable] = []
 var bringing := Bringing.new(null)  ## Plants given to them.
 var answers := {}  ## What somebody says next, whatever else they may have to say: {id: lines}.
 var talking_to := ""  ## Whoever has the player's attention: they stay where they are until this is "" again.
+const LET_BE := 90.0  ## Seconds.
 var _another_day := {}  ## When the player said they would rather hear it another day, by who had asked.
 var _home := ""  ## The home they said it in.
 var _before := {}  ## How often somebody who won't talk yet was touched, so that they don't do the same thing twice running.
@@ -55,6 +56,8 @@ func _is_put_off(id: String, now: float) -> bool:
 	if _home != str(game.sim.state.save_id):  # Another home was opened, where nobody has been asked.
 		_home = str(game.sim.state.save_id)
 		_another_day.clear()
+	if Story.on:  # The story waits for nobody's night. They are left alone for a moment, and then it is offered again.
+		return _another_day.has(id) and now - _another_day[id] < LET_BE
 	return _another_day.has(id) and Named.nights(game.sim, _another_day[id], now) < 1
 
 
@@ -85,6 +88,14 @@ func talk(id: String, node: Node3D) -> bool:
 				next = Named.ready(game.sim, id, now)
 	if next.is_empty():
 		return _small_talk(id, node)
+	if next.id == "met":
+		game.story_play.introduces.first(id, node, _begin.bind(id, node, next))
+	else:
+		_begin(id, node, next)
+	return true
+
+
+func _begin(id: String, node: Node3D, next: Dictionary) -> void:
 	if next.get("tender", "") != "":
 		_say(id, node, [next.tender], func() -> void:
 			game.hud.open_choice(Named.about(id).name, [["Go on", _tell.bind(id, node, next)], ["Another day", func() -> void:
@@ -92,7 +103,6 @@ func talk(id: String, node: Node3D) -> bool:
 				game.hud.close()]], game.hud.close))
 	else:
 		_tell(id, node, next)
-	return true
 
 
 ## What the sea brought and the player mended, if it is theirs and in the satchel.
@@ -135,10 +145,31 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
-	if Story.on and chapter.has("view"):
+	if Story.on and chapter.get("view") is Dictionary:
 		_tell_and_show(id, node, chapter)
 		return
-	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
+	if Story.on and game.story_play.may_show(chapter.get("film", "")):  # It is seen instead, and what follows from it with it.
+		_told(id, chapter)
+		for next: Dictionary in Named.chapters(id).filter(func(c: Dictionary) -> bool: return c.id in chapter.get("films", [])):
+			_told(id, next)
+		game.story_play.begin_scene(chapter.film, func(_was_shown: bool) -> void: game.hud.close())
+		return
+	if chapter.get("view", "") is String and SceneView.may_show(chapter.get("view", "")) and game.scene_view.can_begin(chapter.view):
+		game.hud.close()
+		_told(id, chapter)  # First, so that whoever skips it or closes the game has heard it too.
+		talking_to = ""
+		game.scene_view.begin(chapter.view)
+		return
+	var lines: Array = Locals.back(game.sim, id) + Named.lines(game.sim, chapter)
+	var shown: Node3D = game.whereabouts.young_by(node) if chapter.get("shows", "") == "young" else null
+	if shown:  # Its first line is about them, and is read with them in the picture.
+		_say(id, shown, [lines.pop_front()], _tell_rest.bind(id, node, chapter, lines))
+	else:
+		_tell_rest(id, node, chapter, lines)
+
+
+func _tell_rest(id: String, node: Node3D, chapter: Dictionary, lines: Array) -> void:
+	_say(id, node, lines, func() -> void:
 		if not chapter.has("choice"):
 			_told(id, chapter)
 			return
@@ -161,7 +192,7 @@ func _tell_and_show(id: String, node: Node3D, chapter: Dictionary) -> void:
 func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:
 	_told(id, chapter, option.id)
 	game.hud.close()
-	_say(id, node, option.get("says", []))
+	_say(id, node, Named.lines(game.sim, option))
 
 
 func _told(id: String, chapter: Dictionary, answer := "") -> void:

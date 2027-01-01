@@ -259,7 +259,7 @@ func pages() -> void:
 				await tap_at(cloth.middle_of_page(0))
 				check(main.satchel.mode == "" and cloth.open, "and there is a way back to the satchel")
 			if id == "book":
-				check(main.satchel.shelf().size() == 5, "all five books are there")
+				check(main.satchel.shelf().size() == 5 + int(Story.on), "all the books are there")
 				for other: Array in main.satchel.shelf():
 					await press(other[1])
 					check(main.satchel._read == other[0] and main.hud.is_open(), "%s is one touch from the other books" % other[1])

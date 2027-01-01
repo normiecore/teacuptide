@@ -170,6 +170,7 @@ func case_a_nest_upstairs_is_nobodys_bed() -> void:
 
 ## A bowl or a nest up there is no use to anybody, and nobody said so.
 func case_a_bowl_upstairs_says_where_to_put_it() -> void:
+	Story.switch(false)  # A new home that skips its first hour, in which the story holds things back.
 	await quiet_home([])
 	tall(Vector2i(1, 1), 3, 2)
 	var c := quokka({"made": {}})

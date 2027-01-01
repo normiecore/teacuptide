@@ -16,6 +16,8 @@ var his_own: Dictionary = Named.all().norris
 
 
 func _init() -> void:
+	Story.switch(false)  # With it he waits for others, in beside_6.
+	his_own = Named.all().norris
 	Named._data.neighbours.norris = {"name": "Norris", "they": "he", "animal": "little_penguin", "at": "sounding_caves",
 		"chapters": [{"id": "met", "says": ["Hello."]}, {"id": "presents", "says": ["These."]}, {"id": "ice", "says": ["Oh."]}, {"id": "told", "says": ["Well."]}], "lines": ["Late again."]}
 

@@ -264,7 +264,7 @@ func step(dt: float) -> void:
 		task_of(idea)
 	_since += dt
 	_since_bit += dt
-	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
+	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or game.story_play.is_busy() or _quiet > 0.0 \
 			or game.mode in [game.Mode.MOVING, game.Mode.LOOKING] or game.bank_shells.on() or game._whale_t >= 0.0 or game.person.action in ["water", "pick", "dig"]
 	_wanted = doing or not _queue.is_empty()
 	var busy: bool = doing or _worth_watching() or game.hud.toast_text() != "" or game.hud.is_open() or game.arrivals.is_showing()
@@ -310,6 +310,8 @@ func _rethink() -> void:
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		var time: bool = game.coming_in_for() > TIME_TO_TRY or idea.get("id", "") == "wear"  # Nothing is begun that the beach would cut short.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
+	elif sim.is_walking() and int(sim.state.crab.walks) == 0 and not sim.seen("turned"):  # How to look round comes before where it is going.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id == "look") + _all.filter(func(i: Dictionary) -> bool: return i.id != "look")
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if not game.sea_lumps.can_be_fetched():
@@ -427,7 +429,7 @@ func _row(of: Dictionary) -> Dictionary:
 		if left != "":
 			out.merge({"head": left, "next": _next(text)}, true)
 	if not task.is_empty():
-		var to := Tasks.leads_to(game.sim, task)
+		var to := Tasks.leads_to(game.sim, task, of.id)
 		out.face = to.who
 		out.place = game.words.mind.home if to.home else game.content.name_of(to.place) if to.place != "" else ""
 		var next := ""
@@ -1092,7 +1094,7 @@ func ask(line := false, chosen := false) -> void:
 			opened = true
 			if idea.id == "room" and game.build.on:
 				game.build.show_tab(1)
-		elif idea.id in ["see", "see_again", "travel"] and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
+		elif (idea.id in ["see", "see_again", "travel"] or idea.at == "face" and Story.leads(idea.id)) and not game.travel.seated and not game.is_coming_in():  # The eyes may be out of sight.
 			if idea.has("to") and not game.crab_is_moving():
 				game.travel.go_and_show(idea.to)
 			else:
