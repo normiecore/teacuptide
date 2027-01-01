@@ -165,6 +165,7 @@ static func _bay(m: MeshKit) -> Array:
 		var middle: Vector3 = bank[0] - BAY + Basis(Vector3.UP, bank[1]) * Vector3(0, 0, -4.5)
 		var along := absf(sin(bank[1]))
 		_crag(m, middle, Vector2(lerpf(8.8, 16.0, along), lerpf(13.5, 9.6, along)), 0.1, Color("e2b878"), Color("f8d8a4"), 2, 0.9, i + 1.0)
+		m.ball(middle, Vector3(lerpf(6.0, 9.5, along), 7.2, lerpf(9.5, 6.0, along)), Color("b58f80"), 14, 8, 0.05)
 	return out
 
 

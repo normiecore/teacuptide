@@ -6,7 +6,7 @@ extends Node
 const FAR := 190.0  ## Metres from the eye. Beyond that the humps on the horizon stand for them (look/landmarks.gd).
 const YOUNG := 0.52  ## How large one lies there, beside what it grows into: as large as the first that the crab carried.
 const SINKS := 0.35  ## How deep the sand has it.
-const LOOKS := {"yaw": -0.75, "pitch": 0.27, "distance": 76.0, "fov": 46.0, "lift": 1.0}  ## At one that is full grown.
+const LOOKS := {"yaw": -0.75, "pitch": 0.27, "distance": 84.0, "fov": 46.0, "lift": 1.0}  ## At one that is full grown.
 const TURNS := [0.55, 1.6, 0.06, 1.2, 0.0]
 
 var game: Node
@@ -16,6 +16,7 @@ var _grown: LoneShell
 var _was := {}  ## How the view was before.
 var _turning := false
 var _next: Array = []  ## Still to be put down, one each frame.
+var _to_join: Array[LoneShell] = []
 var _begun := false
 var _look_in := 2.0
 
@@ -35,6 +36,7 @@ func anew() -> void:
 		shells[n].queue_free()
 	shells.clear()
 	_next.clear()
+	_to_join.clear()
 	_begun = false
 
 
@@ -55,6 +57,8 @@ func step(dt: float) -> void:
 	elif near and not _next.is_empty():
 		var n: int = _next.pop_front()
 		shells[n] = _put(n)
+	elif not _to_join.is_empty() and not _to_join[0].home.join_some():  # Or four gardens would take more to draw than the whole beach.
+		_to_join.pop_front()
 	for n: int in shells:
 		shells[n].visible = near and not on()
 
@@ -69,6 +73,7 @@ func _put(n: int) -> LoneShell:
 	var at := Bay.bank_of(n)
 	one.transform = Bay.landing() * Transform3D(Basis(Vector3.UP, at[1]) * Basis(Vector3.RIGHT, 0.03) * Basis.from_scale(Vector3.ONE * YOUNG), at[0] - Vector3(0, SINKS, 0))
 	one.build(game.look, game.content, {"nth": n}, Shell.heights({"shell": {"nth": n}}).keys(), game.clock.now())
+	_to_join.append(one)
 	return one
 
 
@@ -122,7 +127,7 @@ func show_home(n: int) -> void:
 		_grown.carry(game.look, Moving.preview(game.sim, n))
 		_grown.home.join_now()
 		_was = game.view.kept()
-		game.view.frame(LOOKS, TURNS)
+		game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw}, true) if Bay.bank_of(n)[1] > 0.0 else LOOKS, TURNS)  # Never with the crab in front.
 		game.person.visible = false
 		game.hud.show_dial(false)
 		game.hud.show_satchel(false)
@@ -134,7 +139,7 @@ func show_home(n: int) -> void:
 
 ## Where the view goes while the home is looked at.
 func aim(dt: float) -> void:
-	game.view.follow(dt, _grown.global_rotation.y, _grown.global_transform * Vector3(0, 6.0, -15.0))
+	game.view.follow(dt, _grown.global_rotation.y, _grown.global_transform * Vector3(0, 6.0, -10.0))
 
 
 ## Any touch brings back the beach.

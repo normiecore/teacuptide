@@ -277,6 +277,21 @@ func _set_up(main: Node, shot: String) -> void:
 				main.walker.enter(Vector2i(p.substr(1).split("y")[0].to_int(), p.split("y")[1].to_int()), main.shore.at, main.shore.can_walk)
 				await create_timer(1.6).timeout
 				main.hud.hush()
+	if parts[0] == "bay" and "ashore" not in parts:  # bay_far_day is from home at Long Sand, bay_trip50_day half way there, bay_back50_day half way back. With "seat" from between the eyes.
+		for i in 3:
+			Named.tell(main.sim, "nettle", main.clock.now(), "", Named.chapters("nettle")[i])
+		for p: String in parts:
+			if p == "far" or p.begins_with("trip"):
+				main.sim.state.crab.place = Bay.FROM
+			if p.begins_with("trip") or p.begins_with("back"):
+				main.sim.state.crab.merge({"next_place": Bay.PLACE if p.begins_with("trip") else Bay.FROM, "state": "walking", "walk_started_utc": main.clock.now()}, true)
+				main.sim.state.crab.walk_started_utc -= CrabWalk.walk_seconds(main.sim) * p.to_int() / 100.0
+		var at: Array = main.crab_pose()
+		main.crab.jump_to(at[0], at[1])
+		if "seat" in parts:
+			main.travel.go()
+			await create_timer(6.0).timeout
+			main.view.turn = main.travel.bearing(Bay.PLACE if "back" not in shot else Bay.FROM)
 	if parts[0] == "bay" and "ashore" in parts:  # bay_ashore_see3_day has the home on the third shell. bay_ashore_ask3_day asks about it.
 		await _until(func() -> bool: return main.bank_shells.all_there() and main.ashore.is_dressed())
 		for p: String in parts:

@@ -1717,7 +1717,12 @@
       "see": "Touch a shell to see our home on it",
       "did_see": "You've seen our home on one of them"
     },
-    "ground": {"3": "Hills in a row, with sheltered dips between them."},
+    "ground": {
+      "3": "Hills in a row, with sheltered dips between them.",
+      "4": "A high back, then a dip, and a wide wing beyond it.",
+      "5": "A low garden in the middle, with a high rim round it.",
+      "6": "One broad walk that winds in to the middle."
+    },
     "look": "See our home on it",
     "not_yet": "Not now",
     "looking": "This is how large it gets. Nothing has moved. Touch anywhere to go back."
