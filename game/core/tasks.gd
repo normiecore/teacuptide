@@ -348,7 +348,7 @@ static func _places(sim: Sim, out: Array) -> void:
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.or_hint.say if s.has("or_hint") and Deeds.met(sim, s.or_hint.after) else s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):

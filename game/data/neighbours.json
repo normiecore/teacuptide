@@ -1477,6 +1477,34 @@
      ]
     },
     {
+     "id": "because",
+     "aside": true,
+     "after": [
+      {
+       "story": 3
+      },
+      {
+       "chapter": "monty:told"
+      },
+      {
+       "not": [
+        {
+         "heard": "monty:after"
+        }
+       ]
+      }
+     ],
+     "with": [
+      "button"
+     ],
+     "says": [
+      "button: Was it because of me?",
+      "You? You'd only just got here. You hadn't had time to do anything.",
+      "~ Button thinks about that. He gets his list out, and puts it away again.",
+      "button: What did she laugh at?"
+     ]
+    },
+    {
      "id": "opening",
      "after": [
       {
@@ -1651,6 +1679,13 @@
      "after": [
       {
        "heard": "monty:told"
+      },
+      {
+       "not": [
+        {
+         "story": 3
+        }
+       ]
       }
      ],
      "say": "Button asked was it because of him. I said, you? You'd only just got here. You hadn't had time to do anything."
@@ -2829,6 +2864,17 @@
     }
    ],
    "lines": [
+    {
+     "after": [
+      {
+       "story": 3
+      },
+      {
+       "heard": "monty:after"
+      }
+     ],
+     "say": "I counted them out. All mine. And Button. He's not one of mine. I know he's not."
+    },
     {
      "after": [
       {

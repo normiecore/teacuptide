@@ -17,6 +17,10 @@ const HOOPS := [-0.17, 0.0, 0.17]  ## How far back each of its three ribs stands
 const ROW := [Vector3(0.12, 0, 1.12), Vector3(0.72, 0, 1.26), Vector3(0.43, 0, 1.20)]  ## The seats. The one on the end is kept.
 const KEPT := 1
 const SEAT_TOP := 0.165
+const BENCHES := [Vector3(-1.08, 0, 0.91), Vector3(-0.59, 0, 1.08), Vector3(-0.06, 0, 1.19), Vector3(0.44, 0, 1.25)]  ## The proper ones, up to the one that is kept.
+const CURTAIN := 0.27  ## How far forward it hangs.
+const OPEN := 0.55  ## How far out the middle of each half is once it is drawn.
+const SHUT := 0.19
 ## Where the blue things lie round the edge, and in a row once everything has been taken apart.
 const BLUES := [Vector3(-0.42, 0.06, 0.27), Vector3(-0.20, 0.06, 0.42), Vector3(0.05, 0.06, 0.46), Vector3(0.27, 0.06, 0.41), Vector3(-0.54, 0.05, 0.03)]
 const IN_ROW := [Vector3(-0.44, 0.06, 0.32), Vector3(-0.27, 0.06, 0.36), Vector3(-0.09, 0.06, 0.38), Vector3(0.08, 0.06, 0.38), Vector3(0.25, 0.06, 0.37)]
@@ -29,7 +33,7 @@ static func _along(k: float, wide := 0.46, high := HIGH) -> Vector3:
 
 
 ## `ribs` is which of the three are up. `mended` is how the neighbours do it.
-static func stage(m: MeshKit, ribs: Array, mended: bool, opening: bool, seat: String) -> void:
+static func stage(m: MeshKit, ribs: Array, mended: bool, opening: bool, seat: String, story := false, built := 0, drawn := true) -> void:
 	m.keep_shape = true
 	_floor(m)
 	if mended:
@@ -37,8 +41,11 @@ static func stage(m: MeshKit, ribs: Array, mended: bool, opening: bool, seat: St
 			var on := m.xf
 			m.xf = on * put_up(i)
 			branch(m, i)
+			if story:
+				given(m, i)
 			m.xf = on
-			odd_bit(m, i)
+			if not story:
+				odd_bit(m, i)
 		if ribs.size() < 3:
 			_pile(m, 3 - ribs.size())
 		else:
@@ -50,7 +57,16 @@ static func stage(m: MeshKit, ribs: Array, mended: bool, opening: bool, seat: St
 		_leaves(m)
 	if opening:
 		_bunting(m)
-	seats(m, seat)
+		if story:
+			_rail(m)
+			if drawn:
+				for s: float in [-1.0, 1.0]:
+					var on := m.xf
+					m.xf = on * Transform3D(Basis.IDENTITY, Vector3(s * OPEN, 0, CURTAIN))
+					curtain(m, s)
+					m.xf = on
+	if built >= 0:
+		seats(m, seat, built)
 
 
 static func _floor(m: MeshKit) -> void:
@@ -184,6 +200,93 @@ static func odd_bit(m: MeshKit, i: int) -> void:
 	m.stuff = ""
 
 
+## In the story: what each neighbour gave, tied to its branch. Olive's towel rail, an oar and a bit of fence, in the branch's own space.
+static func given(m: MeshKit, i: int) -> void:
+	m.stuff = "wood"
+	match i:
+		0:
+			m.stick(Vector3(-0.44, 0.02, 0.05), Vector3(-0.50, 1.10, 0.06), 0.020, Color("efe6d2"), 7)
+			m.stick(Vector3(-0.18, 0.55, 0.05), Vector3(-0.22, 1.12, 0.06), 0.020, Color("efe6d2"), 7)
+			for y: float in [0.70, 0.90, 1.08]:
+				m.stick(Vector3(-0.56, y, 0.06), Vector3(-0.14, y + 0.03, 0.06), 0.016, Color("efe6d2"), 7)
+			m.stuff = "cloth"
+			m.surf(4, 6, func(u: float, v: float) -> Vector3: return Vector3(-0.45 + u * 0.17, 0.925 - 0.21 * v, 0.082 + 0.012 * sin(u * 9.0 + v * 2.0)),
+				func(_u: float, v: float, _p: Vector3) -> Color: return Color("3f83a8") if roundi(v * 6.0) in [4, 5] else Color("f4ecd9"), false, false, func(_u: float, v: float) -> float: return 0.02 * v)
+		1:
+			m.stick(Vector3(0.50, 0.0, 0.05), Vector3(0.40, 1.02, 0.05), 0.022, Color("caa06a"), 8)
+			m.surf(10, 8, func(u: float, v: float) -> Vector3:
+				var wide := 0.078 * pow(sin(PI * clampf(0.10 + v * 0.84, 0.0, 1.0)), 0.6)
+				return Vector3(0.40 - 0.030 * v + cos(u * TAU) * wide, 1.00 + v * 0.34, 0.05 + sin(u * TAU) * 0.014),
+				func(_u: float, v: float, _p: Vector3) -> Color: return Color("d9694a") if v > 0.55 else Color("caa06a"), true)
+		2:
+			for k in 4:
+				var x := -0.26 + k * 0.17
+				m.box(Vector3(x, 0.99 + 0.02 * sin(k * 2.0), 0.07), Vector3(0.060, 0.30, 0.022), [Color("b7a58a"), Color("c8b595"), Color("a8967c"), Color("bfae90")][k], Vector3(0, 0, 0.05 * sin(k * 3.0)), 0.006)
+			for y: float in [0.92, 1.05]:
+				m.box(Vector3(0.0, y, 0.052), Vector3(0.66, 0.034, 0.020), Color("9c8a70"), Vector3(0, 0, -0.04), 0.005)
+	m.stuff = "knit"
+	var at: Vector3 = [Vector3(-0.43, 0.62, 0.03), Vector3(0.44, 0.60, 0.03), Vector3(0.0, 0.93, 0.04)][i]  # Tied on with what there was.
+	for k in 3:
+		m.ball(at + Vector3(0, k * 0.022, 0), Vector3(0.050, 0.014, 0.046), BLUE if k % 2 else Color("f3e6cc"), 8, 4)
+	m.stuff = ""
+
+
+## The rope the curtain runs on.
+static func _rail(m: MeshKit) -> void:
+	m.stuff = "bark"
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.76, -0.05, CURTAIN), Vector3(s * 0.77, 1.00, CURTAIN)], [0.022, 0.016], DARK, 6, 2)
+	m.stuff = ""
+	m.tube([Vector3(-0.77, 0.96, CURTAIN), Vector3(0, 0.935, CURTAIN), Vector3(0.77, 0.96, CURTAIN)], [0.008, 0.008, 0.008], Color("d9c49a"), 5, 8)
+
+
+## One half of the curtain, its middle at 0: two of Olive's towels, sewn together by somebody who was in a hurry.
+static func curtain(m: MeshKit, side: float) -> void:
+	m.stuff = "cloth"
+	var cream := Color("f4ecd9")
+	var stripe := Color("3f83a8") if side < 0.0 else Color("d9694a")
+	m.surf(20, 12, func(u: float, v: float) -> Vector3:
+		var fold := sin(u * TAU * 4.0 + side) * lerpf(0.010, 0.026, v)
+		return Vector3((u - 0.5) * 0.385, 0.945 - 0.80 * v - 0.014 * absf(sin(u * PI * 5.0)) * (1.0 - v), fold),
+		func(_u: float, v: float, _p: Vector3) -> Color: return stripe if roundi(v * 12.0) in [5, 7, 11] else cream, false, false)
+	m.stuff = ""
+	for i in 6:
+		m.ball(Vector3((i / 5.0 - 0.5) * 0.36, 0.948, 0), Vector3(0.011, 0.014, 0.014), DARK, 6, 4)
+
+
+## Tilly's ears, out of folded paper, on a band. In the space of whoever wears them: a bowerbird's head.
+static func paper_ears(m: MeshKit) -> void:
+	m.keep_shape = true
+	var paper := Color("f6efdc")
+	var top := Vector3(0, 0.238, 0.040)
+	m.stuff = "cloth"
+	for s: float in [-1.0, 1.0]:
+		var root := top + Vector3(s * 0.026, -0.004, 0)
+		m.surf(6, 6, func(u: float, v: float) -> Vector3:
+			var x := (u - 0.5) * 2.0
+			var wide := 0.0245 * pow(sin(PI * clampf(0.18 + 0.80 * v, 0.0, 1.0)), 0.7)
+			return root + Vector3(s * 0.016 * v + x * wide, 0.064 * v, 0.010 * x * x + 0.004),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color("e7a79a") if absf(u - 0.5) < 0.22 and v > 0.1 and v < 0.8 else paper, false, false)
+	m.tube([top + Vector3(-0.040, -0.022, -0.004), top + Vector3(-0.024, 0.000, 0), top + Vector3(0, 0.005, 0), top + Vector3(0.024, 0.000, 0), top + Vector3(0.040, -0.022, -0.004)], [0.004, 0.004, 0.004, 0.004, 0.004], Color("e0d3b0"), 5, 8)
+	m.stuff = ""
+
+
+## The ten that came back, on a string across the back, and a nail for the eleventh.
+static func lids(m: MeshKit) -> void:
+	m.stuff = "wood"
+	m.box(Vector3(0, 0.50, -0.33), Vector3(0.92, 0.030, 0.022), PALE, Vector3.ZERO, 0.005)
+	m.box(Vector3(0, 0.28, -0.33), Vector3(0.96, 0.030, 0.022), PALE, Vector3.ZERO, 0.005)
+	m.stuff = "iron"
+	for i in 11:
+		var at := Vector3(-0.38 + (i % 6) * 0.152, 0.47 if i < 6 else 0.25, -0.312)
+		m.ball(at + Vector3(0, 0.022, 0), Vector3(0.007, 0.007, 0.014), Color("55585e"), 6, 4)
+		if i < 10:
+			var r := 0.040 + 0.0026 * i
+			m.ball(at - Vector3(0, r * 0.7, 0), Vector3(r, r, 0.010), [BLUE, Color("6f9cf0"), DEEP][i % 3], 14, 5)
+			m.ball(at - Vector3(0, r * 0.7, -0.012), Vector3(0.011, 0.011, 0.010), Color("e9d9a8"), 7, 4)
+	m.stuff = ""
+
+
 ## Taken apart, and stacked by size.
 static func _pile(m: MeshKit, share: int) -> void:
 	m.stuff = "bark"
@@ -251,10 +354,45 @@ static func treasure(m: MeshKit, i: int) -> void:
 # --- The front row ----------------------------------------------------------------------------------------------------------
 
 
-static func seats(m: MeshKit, seat: String) -> void:
-	# A toadstool, a stump and a round stone.
+static func seats(m: MeshKit, seat: String, built := 0) -> void:
+	# A toadstool, a stump and a round stone. Once there are proper ones only the stump stays.
+	for i in built:
+		bench(m, BENCHES[i])
+	if built == 0:
+		_toadstool(m, ROW[0])
+	_stump(m, ROW[KEPT])
+	if built == 0:
+		m.stuff = "stone"
+		m.ball(ROW[2] + Vector3(0, 0.068, 0), Vector3(0.122, 0.092, 0.108), func(_u: float, _v: float, p: Vector3) -> Color: return Color("8f9d9b").lerp(MOSS, 0.7 * smoothstep(0.05, -0.01, p.y)), 12, 8, 0.03)
+		m.stuff = ""
+	var top := ROW[KEPT] + Vector3(0, SEAT_TOP + 0.006, 0)
+	match seat:
+		"leaf": _kept(m, top)
+		"wrong_leaf": _wrong(m, top)
+		"feather": _feather(m, top, Color("a9b0b4"), Color("7d868c"))
+		"white_feather": _feather(m, top, Color("f4f3ec"), Color("cfd6d6"))
+
+
+## A plank on two short legs, for somebody with a tail.
+static func bench(m: MeshKit, at: Vector3) -> void:
+	m.stuff = "wood"
+	for x: float in [-0.075, 0.075]:
+		m.box(at + Vector3(x, 0.065, 0), Vector3(0.022, 0.13, 0.13), Color("b98a55"), Vector3.ZERO, 0.004)
+	m.box(at + Vector3(0, 0.145, 0), Vector3(0.215, 0.030, 0.175), Color("e0b878"), Vector3.ZERO, 0.007)
+	m.stuff = ""
+
+
+static func _feather(m: MeshKit, p: Vector3, c: Color, dark: Color) -> void:
+	m.stuff = "feather"
+	m.surf(4, 8, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 2.0
+		return p + Basis(Vector3.UP, 0.6) * Vector3(x * 0.036 * sin(PI * clampf(v * 0.85 + 0.10, 0.0, 1.0)), 0.006 + 0.05 * v * v, (v - 0.45) * 0.26),
+		func(u: float, v: float, _q: Vector3) -> Color: return Color("f6f1e4") if is_equal_approx(u, 0.5) else c.lerp(dark, v), false, false)
+	m.stuff = ""
+
+
+static func _toadstool(m: MeshKit, at: Vector3) -> void:
 	m.stuff = "smooth"
-	var at: Vector3 = ROW[0]
 	m.tube([at, at + Vector3(0, 0.11, 0)], [0.045, 0.036], Color("efe3c8"), 8, 2)
 	m.surf(14, 5, func(u: float, v: float) -> Vector3:
 		var row := roundi(v * 5.0)
@@ -264,7 +402,10 @@ static func seats(m: MeshKit, seat: String) -> void:
 		var a := i * 2.4 + 0.5
 		var r := 0.03 + 0.012 * i
 		m.ball(at + Vector3(cos(a) * r, 0.170 - r * r * 2.6, sin(a) * r), Vector3(0.012, 0.005, 0.012), Color("fbf3e0"), 6, 3)
-	at = ROW[1]
+	m.stuff = ""
+
+
+static func _stump(m: MeshKit, at: Vector3) -> void:
 	m.stuff_at = func(_u: float, v: float, _p: Vector3) -> String: return "wood" if v < 0.36 else "bark"
 	m.surf(14, 7, func(u: float, v: float) -> Vector3:
 		var row := roundi(v * 7.0)
@@ -272,14 +413,6 @@ static func seats(m: MeshKit, seat: String) -> void:
 		return at + Vector3(cos(u * TAU) * r, [SEAT_TOP, SEAT_TOP, SEAT_TOP, 0.155, 0.10, 0.05, 0.015, -0.03][row], sin(u * TAU) * r),
 		func(_u: float, v: float, _p: Vector3) -> Color: return [Color("d9a868"), Color("f0cf96"), Color("d9a868"), Color("8a6040"), Color("7a5236"), Color("7a5236"), Color("6a5a38"), MOSS][roundi(v * 7.0)], true)
 	m.stuff_at = Callable()
-	at = ROW[2]
-	m.stuff = "stone"
-	m.ball(at + Vector3(0, 0.068, 0), Vector3(0.122, 0.092, 0.108), func(_u: float, _v: float, p: Vector3) -> Color: return Color("8f9d9b").lerp(MOSS, 0.7 * smoothstep(0.05, -0.01, p.y)), 12, 8, 0.03)
-	m.stuff = ""
-	if seat == "leaf":
-		_kept(m, ROW[KEPT] + Vector3(0, SEAT_TOP + 0.006, 0))
-	elif seat == "wrong_leaf":
-		_wrong(m, ROW[KEPT] + Vector3(0, SEAT_TOP + 0.006, 0))
 
 
 ## A small heart of a leaf, fresh, laid straight, with its stalk to the back.

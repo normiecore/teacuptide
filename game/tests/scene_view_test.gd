@@ -100,7 +100,7 @@ func apart() -> void:
 			await _go()
 		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
 			await home_again()
-			await land_at(s.place)
+			await land_at(Shore.landing_of(s.place))
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
 		await _opened()
 		var said := {}

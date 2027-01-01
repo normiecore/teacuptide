@@ -24,7 +24,11 @@ func _initialize() -> void:
 	s["past"] = "past" in args or s.get("past", false)
 	_grown_for(s.id)
 	for who in OS.get_environment("KNOWS").split(",", false):  # KNOWS=baker,r_bartle: people who have been met, and what has been told.
-		if Folk.people().has(who):
+		if "=" in who:  # monty:show=play, something that was chosen.
+			Named._kept(sim, who.get_slice(":", 0)).choice[who.get_slice(":", 1).get_slice("=", 0)] = who.get_slice("=", 1)
+		elif ":" in who:  # marram:met
+			Named._kept(sim, who.get_slice(":", 0)).told[who.get_slice(":", 1)] = 5.0
+		elif Folk.people().has(who):
 			sim.state.people[who] = {"talks": 3}
 		else:
 			Favours.of(sim).told[who] = 5.0

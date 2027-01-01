@@ -161,7 +161,7 @@ func _tell_and_show(id: String, node: Node3D, chapter: Dictionary) -> void:
 func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:
 	_told(id, chapter, option.id)
 	game.hud.close()
-	_say(id, node, option.get("says", []))
+	_say(id, node, Named.lines(game.sim, option))
 
 
 func _told(id: String, chapter: Dictionary, answer := "") -> void:

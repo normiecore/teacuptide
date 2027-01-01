@@ -231,7 +231,7 @@ static func switch(to: bool) -> void:
 ##   takes        favours and other tasks that are a step in this one, and have no row of their own while it is in the list
 ##   opens        what can be made from the day the task, or a single step, is heard of
 ##   {"job": id}  a step done by hand (core/story_jobs.gd), which says for itself what it is and when
-##   hint         stands under a step from the start
+##   hint         stands under a step from the start; "or_hint": {"after", "say"} takes its place once that is so
 ## A step's `done` may be a list.
 static func beside() -> Array:
 	return _data.tasks if on else []

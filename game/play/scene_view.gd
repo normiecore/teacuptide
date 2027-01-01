@@ -19,6 +19,9 @@ extends Node
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
+## "on" a thing with "with" is the joint it is worn on. "slides" is for a thing that goes without turning, "hops" for somebody whose "goes" have heights.
+## "scenery" is a thing that others sit on or stand in, so that no test minds how close they are.
+## "hides" on a scene are things of the beach (Shore.extras) that it has of its own, and so aren't drawn.
 ## A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
@@ -48,7 +51,7 @@ extends Node
 
 signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped.
 
-const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
+const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late", "opening_night"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
 const MELT := 1.2  ## Seconds.
@@ -846,6 +849,8 @@ func _finish_moves() -> void:
 		if not to.is_empty():
 			var from: Vector3 = to[-2] if to.size() > 1 else actors[who].position
 			actors[who].position = to[-1]
+			if now.cast[who].has("slides"):
+				continue
 			_turns[who] = atan2(to[-1].x - from.x, to[-1].z - from.z)
 			_play(actors[who], "rest")
 			if actors[who] is SceneCrab:
@@ -911,6 +916,9 @@ func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
 
 ## Between both hands, turned the way they face.
 func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
+	if how.has("on"):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.on])
+		return
 	var at: Vector3 = (whose.hand(-1.0) + whose.hand(1.0)) * 0.5 if whose is PersonModel else whose.global_position
 	var off: Array = how.get("off", [0, 0, 0])
 	what.global_position = at + whose.global_basis.orthonormalized() * Vector3(off[0], off[1], off[2])
@@ -945,10 +953,17 @@ func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var by := off.limit_length(float(_goes[who][1]) * dt)
 	var x := a.position.x + by.x
 	var z := a.position.z + by.y
-	a.position = Vector3(x, _floor_of(who, x, z), z)
-	if not a is PersonModel and not a is SceneCrab:
+	var how: Dictionary = now.cast[who]
+	if how.has("slides"):
+		a.position = Vector3(x, a.position.y, z)
+	elif how.has("hops"):  # Up on a seat, or down from one, as it goes.
+		var over := lerpf(a.position.y - _floor_of(who, a.position.x - by.x, a.position.z - by.y), to[0].y - _floor_of(who, to[0].x, to[0].z), clampf(by.length() / maxf(off.length(), 0.001), 0.0, 1.0))
+		a.position = Vector3(x, _floor_of(who, x, z) + over, z)
+	else:
+		a.position = Vector3(x, _floor_of(who, x, z), z)
+	if not a is PersonModel and not a is SceneCrab and not how.has("slides"):
 		_play(a, "go")
-	if off.length() > 0.02:
+	if off.length() > 0.02 and not how.has("slides"):
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * TURN))
 	if off.length() <= by.length() + 0.001:
 		to.pop_front()
@@ -1101,6 +1116,8 @@ func _hide_others() -> void:
 				each.visible = false
 				_hidden.append(each)
 		return
+	for what: String in now.get("hides", []):
+		there.append(game.ashore.shores[Shore.landing_of(_area().place)].extras.get(what))
 	for group: Node in _area().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)
 	for each in there:

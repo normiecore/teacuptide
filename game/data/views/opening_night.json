@@ -1,0 +1,936 @@
+[
+ {
+  "id": "opening_night",
+  "title": "Opening night",
+  "place": "green_pool",
+  "light": "dusk",
+  "hides": [
+   "stage"
+  ],
+  "cast": {
+   "stage": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "stage",
+    "at": [5.0, 13.0],
+    "yaw": 40
+   },
+   "row": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "front_row",
+    "at": [5.0, 13.0],
+    "yaw": 40
+   },
+   "left": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "curtain_left",
+    "at": [5.029, 13.329],
+    "yaw": 40,
+    "slides": true
+   },
+   "right": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "curtain_right",
+    "at": [5.319, 13.084],
+    "yaw": 40,
+    "slides": true
+   },
+   "leaf": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "rusty_leaf",
+    "at": [6.362, 13.5, 0.172],
+    "yaw": 40,
+    "with": "",
+    "off": [0, 0.07, 0.095]
+   },
+   "cushion": {
+    "scenery": true,
+    "model": "thing",
+    "thing": "seat_cushion",
+    "at": [4.83, 15.313],
+    "yaw": 40
+   },
+   "monty": {
+    "model": "monty",
+    "at": [5.039, 13.046, 0.064],
+    "yaw": 40
+   },
+   "ears": {
+    "model": "thing",
+    "thing": "paper_ears",
+    "with": "monty",
+    "on": "head",
+    "gone": true
+   },
+   "button": {
+    "model": "button",
+    "at": [4.76, 14.392, 0.16],
+    "yaw": 167,
+    "does": "sit",
+    "hops": true
+   },
+   "walter": {
+    "model": "walter",
+    "at": [5.244, 14.206, 0.16],
+    "yaw": 189,
+    "does": "sit",
+    "if": [
+     {
+      "heard": "walter:met"
+     }
+    ]
+   },
+   "keith": {
+    "model": "keith",
+    "at": [6.142, 13.673, 0.16],
+    "yaw": -119,
+    "if": [
+     {
+      "heard": "keith:met"
+     }
+    ]
+   },
+   "pearl": {
+    "model": "pearl",
+    "at": [5.721, 13.949, 0.16],
+    "yaw": 217,
+    "does": "sit",
+    "if": [
+     {
+      "heard": "pearl:met"
+     }
+    ]
+   },
+   "mapmaker": {
+    "model": "mapmaker",
+    "at": [4.038, 15.118],
+    "yaw": 153,
+    "if": [
+     {
+      "talks": "mapmaker",
+      "n": 1
+     }
+    ]
+   },
+   "olive": {
+    "model": "olive",
+    "at": [6.803, 13.247],
+    "yaw": -96,
+    "if": [
+     {
+      "talks": "olive",
+      "n": 1
+     }
+    ]
+   },
+   "choir_low": {
+    "model": "choir_low",
+    "at": [4.177, 13.497],
+    "yaw": 60,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     },
+     {
+      "talks": "choir_low",
+      "n": 1
+     }
+    ]
+   },
+   "player": {
+    "model": "player",
+    "at": [4.83, 15.313],
+    "yaw": 174,
+    "does": "sit"
+   },
+   "sid": {
+    "model": "sid",
+    "at": [1.183, 10.331],
+    "yaw": 220
+   },
+   "pim": {
+    "model": "pim",
+    "at": [4.379, 13.784],
+    "yaw": 40,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     },
+     {
+      "not": [
+       {
+        "talks": "choir_low",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "bo": {
+    "model": "bo",
+    "at": [4.066, 13.133],
+    "yaw": 40,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     },
+     {
+      "not": [
+       {
+        "talks": "choir_low",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "dilly": {
+    "model": "dilly",
+    "at": [3.767, 14.143],
+    "yaw": 40,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     },
+     {
+      "not": [
+       {
+        "talks": "choir_low",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "tuck": {
+    "model": "tuck",
+    "at": [3.415, 13.524],
+    "yaw": 40,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     },
+     {
+      "not": [
+       {
+        "talks": "choir_low",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "shots": [
+   {
+    "frame": "still",
+    "on": [
+     "stage"
+    ],
+    "for": 6,
+    "join": "melt",
+    "eye": [10.154, 19.119, 3.0],
+    "to": [5.325, 13.51, 0.34],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "looks": "monty"
+     },
+     {
+      "who": "walter",
+      "looks": "monty"
+     },
+     {
+      "who": "keith",
+      "looks": "monty"
+     },
+     {
+      "who": "pearl",
+      "looks": "monty"
+     },
+     {
+      "who": "mapmaker",
+      "looks": "monty"
+     },
+     {
+      "who": "olive",
+      "looks": "monty"
+     },
+     {
+      "who": "player",
+      "looks": "monty"
+     },
+     {
+      "who": "sid",
+      "gone": true
+     },
+     {
+      "at": 2.2,
+      "who": "button",
+      "looks": "leaf"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "monty"
+    ],
+    "for": 5,
+    "eye": [5.893, 14.013, 0.34],
+    "to": [5.129, 13.153, 0.225],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "gone": true
+     },
+     {
+      "who": "walter",
+      "gone": true
+     },
+     {
+      "who": "keith",
+      "gone": true
+     },
+     {
+      "who": "pearl",
+      "gone": true
+     },
+     {
+      "who": "mapmaker",
+      "gone": true
+     },
+     {
+      "who": "olive",
+      "gone": true
+     },
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "cushion",
+      "gone": true
+     },
+     {
+      "who": "choir_low",
+      "gone": true
+     },
+     {
+      "who": "pim",
+      "gone": true
+     },
+     {
+      "who": "bo",
+      "gone": true
+     },
+     {
+      "who": "dilly",
+      "gone": true
+     },
+     {
+      "who": "tuck",
+      "gone": true
+     },
+     {
+      "who": "left",
+      "stands": [4.956, 13.39]
+     },
+     {
+      "who": "right",
+      "stands": [5.392, 13.023]
+     },
+     {
+      "who": "monty",
+      "stands": [5.064, 13.076, 0.064],
+      "mood": "wary",
+      "looks": [6.226, 13.928, 0.2]
+     },
+     {
+      "at": 2.3,
+      "who": "monty",
+      "does": "preen"
+     }
+    ]
+   },
+   {
+    "frame": "wide",
+    "on": [
+     "stage",
+     "monty"
+    ],
+    "for": 6,
+    "who": "monty",
+    "says": "Good evening. You've waited a long time for this. So have I.",
+    "eye": [7.961, 16.128, 0.95],
+    "to": [5.129, 13.153, 0.52],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "choir_low",
+      "gone": false
+     },
+     {
+      "who": "pim",
+      "gone": false
+     },
+     {
+      "who": "bo",
+      "gone": false
+     },
+     {
+      "who": "dilly",
+      "gone": false
+     },
+     {
+      "who": "tuck",
+      "gone": false
+     },
+     {
+      "who": "row",
+      "gone": true
+     },
+     {
+      "who": "leaf",
+      "gone": true
+     },
+     {
+      "who": "left",
+      "stands": [5.029, 13.329]
+     },
+     {
+      "who": "right",
+      "stands": [5.319, 13.084]
+     },
+     {
+      "who": "monty",
+      "stands": [5.039, 13.046, 0.064],
+      "mood": "proud",
+      "looks": ""
+     },
+     {
+      "at": 0.5,
+      "who": "left",
+      "goes": [
+       [4.753, 13.561]
+      ],
+      "pace": 0.3
+     },
+     {
+      "at": 0.5,
+      "who": "right",
+      "goes": [
+       [5.434, 12.987]
+      ],
+      "pace": 0.13
+     },
+     {
+      "at": 2.5,
+      "who": "right",
+      "goes": [
+       [5.595, 12.852]
+      ],
+      "pace": 0.6
+     },
+     {
+      "at": 3.0,
+      "who": "monty",
+      "does": "bow"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "monty"
+    ],
+    "for": 7,
+    "if": [
+     {
+      "not": [
+       {
+        "chose": "monty:show",
+        "is": "music"
+       }
+      ]
+     }
+    ],
+    "eye": [5.958, 13.827, 0.36],
+    "to": [5.08, 13.064, 0.245],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "gone": true
+     },
+     {
+      "who": "walter",
+      "gone": true
+     },
+     {
+      "who": "keith",
+      "gone": true
+     },
+     {
+      "who": "pearl",
+      "gone": true
+     },
+     {
+      "who": "mapmaker",
+      "gone": true
+     },
+     {
+      "who": "olive",
+      "gone": true
+     },
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "cushion",
+      "gone": true
+     },
+     {
+      "who": "ears",
+      "gone": false
+     },
+     {
+      "who": "monty",
+      "mood": "glad",
+      "does": "laugh",
+      "looks": [5.499, 14.058]
+     },
+     {
+      "at": 2.6,
+      "who": "monty",
+      "does": "rest"
+     },
+     {
+      "at": 3.5,
+      "who": "monty",
+      "mood": "sad",
+      "does": "laugh"
+     },
+     {
+      "at": 5.4,
+      "who": "monty",
+      "does": "rest",
+      "looks": "leaf"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "monty"
+    ],
+    "for": 7,
+    "if": [
+     {
+      "chose": "monty:show",
+      "is": "music"
+     }
+    ],
+    "eye": [6.377, 14.324, 0.5],
+    "to": [5.049, 13.089, 0.28],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "gone": true
+     },
+     {
+      "who": "walter",
+      "gone": true
+     },
+     {
+      "who": "keith",
+      "gone": true
+     },
+     {
+      "who": "pearl",
+      "gone": true
+     },
+     {
+      "who": "mapmaker",
+      "gone": true
+     },
+     {
+      "who": "olive",
+      "gone": true
+     },
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "cushion",
+      "gone": true
+     },
+     {
+      "who": "monty",
+      "mood": "proud",
+      "does": "gentle"
+     },
+     {
+      "who": "choir_low",
+      "looks": "monty"
+     },
+     {
+      "who": "pim",
+      "looks": "monty"
+     },
+     {
+      "who": "bo",
+      "looks": "monty"
+     },
+     {
+      "who": "dilly",
+      "looks": "monty"
+     },
+     {
+      "who": "tuck",
+      "looks": "monty"
+     },
+     {
+      "at": 2.2,
+      "who": "monty",
+      "mood": "sad",
+      "does": "rest",
+      "looks": "leaf"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "stage"
+    ],
+    "for": 5,
+    "eye": [8.604, 16.502, 1.75],
+    "to": [5.779, 13.521, 0.28],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "gone": false
+     },
+     {
+      "who": "walter",
+      "gone": false
+     },
+     {
+      "who": "keith",
+      "gone": false
+     },
+     {
+      "who": "pearl",
+      "gone": false
+     },
+     {
+      "who": "mapmaker",
+      "gone": false
+     },
+     {
+      "who": "olive",
+      "gone": false
+     },
+     {
+      "who": "player",
+      "gone": false
+     },
+     {
+      "who": "cushion",
+      "gone": false
+     },
+     {
+      "who": "row",
+      "gone": false
+     },
+     {
+      "who": "leaf",
+      "gone": false
+     },
+     {
+      "who": "ears",
+      "gone": true
+     },
+     {
+      "who": "button",
+      "looks": "monty"
+     },
+     {
+      "who": "walter",
+      "looks": "monty"
+     },
+     {
+      "who": "keith",
+      "looks": "monty"
+     },
+     {
+      "who": "pearl",
+      "looks": "monty"
+     },
+     {
+      "who": "mapmaker",
+      "looks": "monty"
+     },
+     {
+      "who": "olive",
+      "looks": "monty"
+     },
+     {
+      "who": "player",
+      "looks": "monty"
+     },
+     {
+      "who": "monty",
+      "mood": "sad",
+      "does": "rest"
+     },
+     {
+      "at": 2.4,
+      "who": "button",
+      "looks": "leaf"
+     }
+    ]
+   },
+   {
+    "frame": "following",
+    "on": [
+     "button"
+    ],
+    "for": 6.6,
+    "eye": [6.037, 15.722, 0.46],
+    "to": [4.951, 14.479, 0.25],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "olive",
+      "gone": true
+     },
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "cushion",
+      "gone": true
+     },
+     {
+      "who": "mapmaker",
+      "gone": true
+     },
+     {
+      "who": "choir_low",
+      "gone": true
+     },
+     {
+      "who": "pim",
+      "gone": true
+     },
+     {
+      "who": "bo",
+      "gone": true
+     },
+     {
+      "who": "dilly",
+      "gone": true
+     },
+     {
+      "who": "tuck",
+      "gone": true
+     },
+     {
+      "who": "button",
+      "mood": "",
+      "looks": "leaf"
+     },
+     {
+      "at": 0.4,
+      "who": "button",
+      "goes": [
+       [5.089, 14.782],
+       [5.674, 14.576],
+       [6.077, 14.341],
+       [6.414, 14.058],
+       [6.581, 13.76]
+      ],
+      "pace": 0.38
+     },
+     {
+      "at": 5.5,
+      "who": "button",
+      "turns": "leaf"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "button"
+    ],
+    "for": 4.5,
+    "eye": [5.793, 12.358, 0.42],
+    "to": [6.37, 13.493, 0.3],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "keith",
+      "gone": true
+     },
+     {
+      "who": "button",
+      "stands": [6.362, 13.5, 0.17],
+      "turns": -108,
+      "does": "sit",
+      "looks": [6.362, 13.5, 0.2]
+     },
+     {
+      "who": "leaf",
+      "with": "button"
+     },
+     {
+      "who": "button",
+      "mood": ""
+     },
+     {
+      "at": 1.6,
+      "who": "button",
+      "mood": "glad",
+      "looks": "monty"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "monty"
+    ],
+    "for": 5,
+    "eye": [6.011, 13.456, 0.3],
+    "to": [5.072, 13.07, 0.235],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "button",
+      "gone": true
+     },
+     {
+      "who": "walter",
+      "gone": true
+     },
+     {
+      "who": "keith",
+      "gone": true
+     },
+     {
+      "who": "pearl",
+      "gone": true
+     },
+     {
+      "who": "monty",
+      "mood": "surprised",
+      "looks": [6.362, 13.5, 0.3]
+     },
+     {
+      "at": 1.6,
+      "who": "monty",
+      "mood": "glad"
+     },
+     {
+      "at": 2.4,
+      "who": "monty",
+      "does": "gentle"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "sid"
+    ],
+    "for": 4,
+    "join": "melt",
+    "eye": [3.716, 12.251, 0.75],
+    "to": [1.221, 10.299, 0.42],
+    "level": [5, 13],
+    "acts": [
+     {
+      "who": "sid",
+      "gone": false
+     },
+     {
+      "who": "button",
+      "gone": false
+     },
+     {
+      "who": "walter",
+      "gone": false
+     },
+     {
+      "who": "keith",
+      "gone": false
+     },
+     {
+      "who": "pearl",
+      "gone": false
+     },
+     {
+      "who": "mapmaker",
+      "gone": false
+     },
+     {
+      "who": "olive",
+      "gone": false
+     },
+     {
+      "who": "player",
+      "gone": false
+     },
+     {
+      "who": "cushion",
+      "gone": false
+     },
+     {
+      "who": "choir_low",
+      "gone": false
+     },
+     {
+      "who": "pim",
+      "gone": false
+     },
+     {
+      "who": "bo",
+      "gone": false
+     },
+     {
+      "who": "dilly",
+      "gone": false
+     },
+     {
+      "who": "tuck",
+      "gone": false
+     },
+     {
+      "who": "monty",
+      "mood": "",
+      "does": "perform"
+     }
+    ]
+   }
+  ]
+ }
+]

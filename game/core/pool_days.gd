@@ -17,6 +17,7 @@ const IN_BED := Vector3(4.44, 1.37, -9.56)
 const RAIL := Vector3(5.42, 2.215, -11.24)  ## Upside down from the towel rail.
 const SWIMS := [Vector3(2.15, 0, -13.0), Vector3(1.55, 0, -13.9), Vector3(2.45, 0, -14.1), Vector3(2.55, 0, -13.2)]
 const UNDER_FIG := Vector2i(11, -5)
+const BY_STAGE := Vector2i(6, -1)  ## At the end of the front row.
 const FROM_THERE := Vector2i(11, -4)  ## Where he shows that he can walk again.
 
 ## What each does, by the light: [act, seconds], one after another. An act a drawing doesn't have is only standing about.
@@ -165,6 +166,10 @@ static func _button(sim: Sim, place: String, light: String) -> Dictionary:
 	if place != POOL:
 		return {}
 	var tells := next(sim, "button")
+	if Story.on and goes_to != Vector2i.ZERO:
+		return {"at": goes_to, "yaw": PoolStage.YAW + PI}
+	if Story.on and Named.did(sim, "button", "walked_up") > 0 and not told(sim, "button:leaf"):  # He's over there now, for as long as it's about his mum.
+		return {"at": BY_STAGE, "yaw": PoolStage.YAW + PI, "acts": [["sit", 9.0], ["ask", 3.0]]}
 	if tells == "fall":
 		return {"at": UNDER_FIG, "yaw": 0.4, "act": "lie", "mood": "sad", "high": 0.25, "now": true}
 	if is_in_bed(sim):
@@ -183,6 +188,9 @@ static func _button(sim: Sim, place: String, light: String) -> Dictionary:
 			var end := PoolStage.FRONT + Vector2i(0, 1)
 			return {"at": end, "yaw": 2.6, "acts": [["sit", 9.0], ["ask", 3.0]]}
 	return {"at": OTHER_EDGE, "yaw": 0.9, "acts": [["sit", 8.0], ["ask", 4.0], ["sit", 5.0], ["habit", 5.0]], "high": 0.25}
+
+
+static var goes_to := Vector2i.ZERO  ## Where he is on the way to, while the player walks over to the stage with him. Zero if he isn't.
 
 
 ## By his tail and all four feet.

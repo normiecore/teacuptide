@@ -26,6 +26,13 @@ static func state(sim: Sim) -> String:
 static func seat(sim: Sim) -> String:
 	if Named.is_told(sim, "button", "leaf"):
 		return "wrong_leaf"
+	if Story.on and StoryJobs.is_done(sim, "n2_leaves"):
+		return "wrong_leaf"
+	if Story.on and Named.is_told(sim, "monty", "because") and not Named.is_told(sim, WHO, "after"):
+		if Deeds.met(sim, [{"heard": "doris:hers"}]) and not Named.is_told(sim, "sid", "leaf"):
+			return "white_feather"
+		if Deeds.met(sim, [{"heard": "sid:rude"}]):
+			return "feather"
 	return "empty" if Hoard.has_leaf(sim) else "leaf"
 
 
@@ -36,6 +43,16 @@ static func did(sim: Sim, thing: String) -> bool:
 
 static func planks(sim: Sim) -> int:
 	return range(PLANKS).filter(func(i: int) -> bool: return is_up(sim, i)).size()
+
+
+## In the story each branch lies there only once somebody has given what it's held up with, and the player has carried it over.
+static func is_here(sim: Sim, i: int) -> bool:
+	return not Story.on or is_up(sim, i) or did(sim, ["rail", "oar", "fence"][i])
+
+
+## The four proper seats in the front row, as many as are built.
+static func benches(sim: Sim) -> int:
+	return StoryJobs.count(sim, "n2_seats") if Story.on and not StoryJobs.by_id("n2_seats").is_empty() and Named.is_told(sim, WHO, "crooked") else 0
 
 
 static func is_up(sim: Sim, i: int) -> bool:
@@ -61,7 +78,12 @@ static func dress(shore: Shore, sim: Sim, held := -1) -> void:
 	var how := state(sim)
 	if how == "down":
 		up.erase(held)
+	var here := range(PLANKS).filter(func(i: int) -> bool: return is_here(sim, i))
+	var built := benches(sim)
+	var lids := Story.on and StoryJobs.is_done(sim, "n2_lids")
 	var key := "%s %s %s %d" % [how, seat(sim), up if how == "down" else [], held]
+	if Story.on:
+		key += " %s %d %s" % [here, built, lids]
 	var old := root(river)
 	if old:
 		if old.get_meta("key") == key:
@@ -78,13 +100,17 @@ static func dress(shore: Shore, sim: Sim, held := -1) -> void:
 	river.inland.add_child(on)
 	river.extras.stage = on
 	var m := MeshKit.new(171)
-	StageModels.stage(m, up if how == "down" else [0, 1, 2], how != "whole", how == "opening", seat(sim))
+	StageModels.stage(m, up if how == "down" else [0, 1, 2], how != "whole", how == "opening", seat(sim), Story.on, built)
+	if lids:
+		StageModels.lids(m)
 	if how == "down":
 		var back := on.transform.affine_inverse()
 		for i in PLANKS:
-			if i not in up and i != held:
+			if i not in up and i != held and i in here:
 				m.xf = back * lying(river, i)
 				StageModels.branch(m, i)
+				if Story.on:
+					StageModels.given(m, i)
 		m.xf = Transform3D()
 	_quiet(river, river._look.put(m, on)).name = "stage_all"
 	show_blues(river, on)

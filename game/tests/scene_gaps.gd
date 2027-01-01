@@ -13,7 +13,7 @@ static var _kept := {}
 ## What is wrong in this moment, each as a line to read, or nothing.
 static func faults(view: SceneView) -> Array[String]:
 	var out: Array[String] = []
-	var who: Array = view.actors.keys()
+	var who: Array = view.actors.keys().filter(func(each: String) -> bool: return not view.now.cast[each].has("scenery"))  # What they sit on and stand in front of.
 	var clouds := {}
 	for i in who.size():
 		for j in range(i + 1, who.size()):
