@@ -3,9 +3,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "adult", "name": "Adult", "scale": 1.0, "coat": "2a2631", "sheen": "474250", "face": "7fb4c6", "throat": "3a5fb0", "side": "594a9c", "nape": "bc5338", "wattle": "b93a34", "casque": "8a6f50", "casque_low": "5f4a38", "tall": 1.0, "wattles": 1.0, "leg": "7c7a72"},
-	{"id": "deep_blue", "name": "Tall-casqued", "scale": 1.03, "coat": "221f2b", "sheen": "3b3a4c", "face": "4d7fb4", "throat": "263f92", "side": "38307c", "nape": "a5405a", "wattle": "a42c3c", "casque": "6b5644", "casque_low": "40332b", "tall": 1.42, "wattles": 1.25, "leg": "66665f"},
+	{"id": "deep_blue", "name": "Tall-casqued", "scale": 1.10, "coat": "221f2b", "sheen": "3b3a4c", "face": "4d7fb4", "throat": "263f92", "side": "38307c", "nape": "a5405a", "wattle": "a42c3c", "casque": "6b5644", "casque_low": "40332b", "tall": 1.42, "wattles": 1.25, "leg": "66665f"},
 	{"id": "half_grown", "name": "Half-grown", "scale": 0.78, "coat": "665244", "sheen": "8d7460", "face": "8ea3a4", "throat": "6f8c9c", "side": "83808f", "nape": "b0785c", "wattle": "bf8474", "casque": "6e5a48", "casque_low": "5c4a3c", "tall": 0.24, "wattles": 0.5, "leg": "8b8064"},
-	{"id": "chick", "name": "Striped chick", "scale": 0.29, "coat": "ead9b2", "sheen": "5f4230", "face": "a07c5f", "throat": "cdb798", "side": "a98a6c", "nape": "94705a", "wattle": "b98658", "casque": "8a5a3c", "casque_low": "8a5a3c", "tall": 0.0, "wattles": 0.0, "leg": "a08a5e"},
+	{"id": "chick", "name": "Striped chick", "scale": 0.29, "coat": "ead9b2", "sheen": "40291d", "face": "a07c5f", "throat": "cdb798", "side": "a98a6c", "nape": "94705a", "wattle": "b98658", "casque": "8a5a3c", "casque_low": "8a5a3c", "tall": 0.0, "wattles": 0.0, "leg": "a08a5e"},
 ]
 const ABOUT := {"size": 1.55, "speed": 0.85, "gait": "strut", "stride": 1.0, "hidden": ["fruit"], "reach": 0.7}
 
@@ -40,7 +40,7 @@ static func build(a: Animal, kind: int) -> void:
 	if chick:
 		a.loft(scaled.call(spine), scaled.call(girth), func(u: float, v: float, _p: Vector3) -> Color:
 			var up := Figure.up_of(u)
-			var line := smoothstep(-0.45, -0.05, cos((u - 0.5) * TAU * 7.0))
+			var line := smoothstep(-0.60, -0.20, cos((u - 0.5) * TAU * 7.0))
 			return coat.lerp(sheen, line * smoothstep(-0.75, -0.55, up) * smoothstep(1.0, 0.90, v)), 35, 6)
 	else:
 		var inner := spine.duplicate()

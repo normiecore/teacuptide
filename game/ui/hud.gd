@@ -27,6 +27,7 @@ var labels_on := false  ## For players who would rather have things named.
 var _root := Control.new()
 var _names := {}
 var _labels := {}
+var tells := ""  ## The one of those names that opens a page when it is touched. It has dots under it.
 var _does: Label  ## What a touch does, under one of the names.
 var _said := NamedLabel.new()
 var _said_left := 0.0
@@ -488,15 +489,19 @@ func show_labels(at: Dictionary, does := {}) -> void:
 	var limit := _root.get_viewport_rect().size
 	for text: String in at:
 		if not _labels.has(text):
-			var l := Label.new()
+			var l := NamedLabel.new()
 			_words(l, 18)
 			l.add_theme_constant_override("outline_size", 5)
 			l.add_theme_color_override("font_outline_color", Color(NIGHT, 0.75))
 			l.text = text
 			_root.add_child(l)
 			_labels[text] = l
-		var l: Label = _labels[text]
+		var l: NamedLabel = _labels[text]
 		l.text = "‹ " + text if at[text].x < 0.0 else (text + " ›" if at[text].x > limit.x else text)  # Which way to turn to see it.
+		if l.dotted != (text == tells):
+			l.dotted = text == tells
+			l.add_theme_font_override("font", Paper.font("Alegreya", 900 if l.dotted else 700))
+		l.names = [{"id": text, "from": 0, "to": l.text.length()}] if l.dotted else []
 		l.reset_size()
 		l.position = (at[text] - Vector2(l.size.x * 0.5, l.size.y)).clamp(Vector2(10, _safe.x + 40), limit - l.size - Vector2(10, 40))
 		if note.there > 0.1 and note.covers().intersects(l.get_rect()):  # Not across the line for what is at hand.

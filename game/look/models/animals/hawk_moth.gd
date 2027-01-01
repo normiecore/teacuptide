@@ -6,9 +6,9 @@ extends RefCounted
 const KINDS := [
 	{"id": "convolvulus", "name": "Convolvulus hawk moth", "half": 0.086, "silk": false, "chest": "77736f", "tail": "86827d", "belly": "bab4aa", "head": "807c78", "feeler": "a39d94", "eye": "3a2c2c"},
 	{"id": "vine", "name": "Vine hawk moth", "half": 0.076, "silk": false, "chest": "86795a", "tail": "86795a", "belly": "b9a98c", "head": "8f895c", "feeler": "ebe0d4", "eye": "3b322c"},
-	{"id": "bee", "name": "Bee hawk moth", "half": 0.064, "silk": false, "chest": "7c8159", "tail": "b9a062", "belly": "d3c08a", "head": "80855c", "feeler": "38333a", "eye": "3a2c2c"},
+	{"id": "bee", "whole": 0.74, "name": "Bee hawk moth", "half": 0.064, "silk": false, "chest": "7c8159", "tail": "b9a062", "belly": "d3c08a", "head": "80855c", "feeler": "38333a", "eye": "3a2c2c"},
 	{"id": "gum", "name": "Emperor gum moth", "half": 0.086, "silk": true, "chest": "a08a78", "tail": "b5a08e", "belly": "c2b09e", "head": "9b8473", "feeler": "8a6a55", "eye": "352a2a"},
-	{"id": "hercules", "name": "Hercules moth", "half": 0.102, "silk": true, "chest": "77594a", "tail": "95806c", "belly": "aa9680", "head": "735546", "feeler": "6b5041", "eye": "2e2526"},
+	{"id": "hercules", "name": "Hercules moth", "whole": 1.28, "half": 0.102, "silk": true, "chest": "77594a", "tail": "95806c", "belly": "aa9680", "head": "735546", "feeler": "6b5041", "eye": "2e2526"},
 ]
 const ABOUT := {"size": 0.18, "coat": "fur", "speed": 1.1, "gait": "walk", "only_flies": true, "hidden": ["tongue"], "reach": 0.3}
 
@@ -298,6 +298,7 @@ static func _air(a: Animal, k := 1.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"fly", "go", "run":
 			_air(a)

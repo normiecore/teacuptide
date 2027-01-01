@@ -7,8 +7,8 @@ const Kit := preload("res://look/fish_kit.gd")
 const KINDS := [{
 	"id": "australian_bass",
 	"name": "Australian bass",
-	"back": "59643f",
-	"main": "a3a272",
+	"back": "645a38",
+	"main": "ad9a66",
 	"low": "ece4c4",
 	"iris": "c98f45",
 	"eye": Vector3(0.013, 0.0095, 0.071),

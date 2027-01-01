@@ -3,10 +3,10 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "rainbow", "name": "Rainbow", "head": "3d55a8", "face": "4a68bd", "nape": "a9bd52", "breast": "d9582c", "side": "e6a53c", "belly": "34407f", "vent": "8ea63e", "back": "4a8a3c", "bill": "cf4a32", "tip": "e08a3c", "under": "d8702f", "eye": "c4442c"},
-	{"id": "scaly", "name": "Scaly-breasted", "head": "4c8f56", "face": "59a05f", "nape": "5d9a45", "breast": "5b9a43", "side": "5b9a43", "belly": "66a048", "vent": "7ba845", "back": "43843b", "bill": "cf4a35", "tip": "dd7f42", "under": "cf5230", "eye": "c05a30", "scales": "dccb55"},
-	{"id": "musk", "name": "Musk", "head": "4f9450", "face": "4f9450", "nape": "6f8a44", "breast": "6fa650", "side": "d9c34a", "belly": "7bae55", "vent": "86ad4c", "back": "468a40", "bill": "35302f", "tip": "bf4a38", "under": "8fae4e", "eye": "a8642f", "crown": "6fa6bd", "band": "c93a30"},
+	{"id": "scaly", "name": "Scaly-breasted", "head": "4c8f56", "face": "59a05f", "nape": "5d9a45", "breast": "5b9a43", "side": "5b9a43", "belly": "66a048", "vent": "7ba845", "back": "43843b", "bill": "cf4a35", "tip": "dd7f42", "under": "cf5230", "eye": "c05a30", "scales": "dccb55", "size": 0.80},
+	{"id": "musk", "name": "Musk", "head": "4f9450", "face": "4f9450", "nape": "6f8a44", "breast": "6fa650", "side": "d9c34a", "belly": "7bae55", "vent": "86ad4c", "back": "468a40", "bill": "35302f", "tip": "d2452f", "under": "8fae4e", "eye": "a8642f", "crown": "6fa6bd", "band": "c93a30", "size": 0.78},
 	{"id": "red_collared", "name": "Red-collared", "head": "4057ab", "face": "4f6cc0", "nape": "cf4a26", "breast": "e0762c", "side": "e4932f", "belly": "2b3239", "vent": "93a442", "back": "478539", "bill": "cf4a32", "tip": "e08a3c", "under": "d8702f", "eye": "c4442c"},
-	{"id": "varied", "name": "Varied", "head": "a34048", "face": "7d95ad", "nape": "93ad55", "breast": "b48a86", "side": "a7ad62", "belly": "93ae5e", "vent": "93ae5e", "back": "578f49", "bill": "d2553a", "tip": "dd8450", "under": "9ab05a", "eye": "b0762f", "crown": "b43c3c", "scales": "d9d273", "ring": "f0ece0"},
+	{"id": "varied", "name": "Varied", "head": "8fa862", "face": "8fa862", "ear": "cfc65a", "lores": "b43c3c", "nape": "93ad55", "breast": "b48a86", "side": "a7ad62", "belly": "93ae5e", "vent": "93ae5e", "back": "578f49", "bill": "d2553a", "tip": "dd8450", "under": "9ab05a", "eye": "b0762f", "crown": "b43c3c", "scales": "d9d273", "ring": "f0ece0", "size": 0.70},
 ]
 const ABOUT := {"size": 0.32, "coat": "feather", "speed": 1.1, "gait": "skip", "stride": 0.13, "leap": 0.030, "tucks": true, "perch": true, "hidden": ["flower"],
 		"flap": {"rate": 6.5, "high": 0.65, "low": 0.55, "glide": 0.15, "rhythm": 0.5}}
@@ -18,7 +18,7 @@ static func build(a: Animal, kind: int) -> void:
 	var k: Dictionary = KINDS[kind]
 	var c := {}
 	for each: String in k:
-		if each != "id" and each != "name":
+		if k[each] is String and each != "id" and each != "name":
 			c[each] = Color(k[each])
 	var m := a.kit
 	m.glow = SMOOTH
@@ -49,11 +49,14 @@ static func build(a: Animal, kind: int) -> void:
 				var up := Figure.up_of(u)
 				var h: Color = c.head.lerp(c.face, smoothstep(0.55, 0.85, v) * smoothstep(0.7, 0.0, up))
 				if c.has("crown"):
-					h = h.lerp(c.crown, smoothstep(0.62, 0.80, up) * smoothstep(0.34, 0.50, v))
+					h = h.lerp(c.crown, smoothstep(0.62, 0.80, up + (0.25 if c.has("ear") else 0.0)) * smoothstep(0.34, 0.50, v))
 				if c.has("band"):  # Red from the bill, through the eye and back to the ear.
 					var line := 0.224 + (p.z - 0.045) * 0.10
 					h = h.lerp(c.band, smoothstep(0.012, 0.007, absf(p.y - line)) * smoothstep(0.004, 0.018, p.z))
 					h = h.lerp(c.band, smoothstep(0.76, 0.84, v))
+				if c.has("ear"):  # Red runs down in front of the eye, and a yellow patch lies over the ear.
+					h = h.lerp(c.lores, smoothstep(0.84, 0.92, v) * smoothstep(-0.55, -0.15, up))
+					h = h.lerp(c.ear, smoothstep(0.022, 0.012, Vector2(p.y - 0.216, (p.z - 0.038) * 0.8).length()) * smoothstep(0.018, 0.028, absf(p.x)))
 				var low := smoothstep(0.34, 0.24, v - 0.20 * smoothstep(-0.2, 0.5, up))
 				var neck: Color = c.breast.lerp(c.nape, smoothstep(-0.30, 0.15, up))
 				return h.lerp(neck, low), 14, 11)
@@ -61,7 +64,7 @@ static func build(a: Animal, kind: int) -> void:
 	# The bill hooks over like a parrot's, small and neat.
 	a.loft([Vector3(0, 0.226, 0.076), Vector3(0, 0.223, 0.096), Vector3(0, 0.211, 0.108), Vector3(0, 0.196, 0.107)],
 			[Vector2(0.0150, 0.0135), Vector2(0.0125, 0.0105), Vector2(0.0075, 0.0070), Vector2(0.0018, 0.0020)],
-			func(_u: float, v: float, _p: Vector3) -> Color: return c.bill.lerp(c.tip, smoothstep(0.55, 0.95, v)), 8, 6)
+			func(_u: float, v: float, _p: Vector3) -> Color: return c.bill.lerp(c.tip, smoothstep(0.45, 0.75, v)), 8, 6)
 	a.joint("jaw", Vector3(0, 0.213, 0.074), "head")
 	a.loft([Vector3(0, 0.212, 0.074), Vector3(0, 0.205, 0.090), Vector3(0, 0.203, 0.097)], [Vector2(0.0105, 0.0085), Vector2(0.0075, 0.0060), Vector2(0.0030, 0.0025)], c.bill.darkened(0.12), 7, 3)
 	m.glow = SMOOTH
@@ -76,9 +79,12 @@ static func build(a: Animal, kind: int) -> void:
 		Plumage.folded(a, s, [Vector3(0.040, 0.166, 0.018), Vector3(0.050, 0.126, -0.016), Vector3(0.033, 0.078, -0.078), Vector3(0.010, 0.050, -0.140)],
 				[Vector2(0.010, 0.020), Vector2(0.012, 0.036), Vector2(0.011, 0.021), Vector2(0.004, 0.005)],
 				func(u: float, v: float, _p: Vector3) -> Color: return c.back.darkened(0.10 * smoothstep(0.3, 0.9, v) + 0.10 * smoothstep(0.35, 0.05, u) * smoothstep(0.4, 0.6, v)).lightened(0.05 * sin(v * 26.0)), 7, 7)
+		# Green from above. What lights up in flight is the underside.
 		Plumage.spread(a, s, Vector3(0.034, 0.158, 0.004), 0.205, 0.092, func(along: float, across: float, _p: Vector3) -> Color:
+			return c.back.lerp(Color("39463a"), 0.8 * maxf(smoothstep(0.60, 0.95, along), smoothstep(0.75, 1.0, across))), 0.85, 0.55, 0, 8, 3)
+		Plumage.spread(a, s, Vector3(0.034, 0.1545, 0.004), 0.205, 0.092, func(along: float, across: float, _p: Vector3) -> Color:
 			var w: Color = c.back.lerp(c.under, 0.85 * smoothstep(0.35, 0.60, across) * smoothstep(0.92, 0.70, across) * smoothstep(0.92, 0.65, along))
-			return w.lerp(Color("39463a"), 0.8 * maxf(smoothstep(0.72, 0.95, along), smoothstep(0.80, 1.0, across))), 0.85, 0.55, 0, 10, 4)
+			return w.lerp(Color("39463a"), 0.8 * maxf(smoothstep(0.72, 0.95, along), smoothstep(0.80, 1.0, across))), 0.85, 0.55, 0, 8, 3)
 		_leg(a, s, Vector3(0.022, 0.062, -0.014), 0.0055, 0.024, Color("6f6a66"), 0.020, c.vent)
 	# A long pointed tail.
 	Plumage.tail(a, Vector3(0, 0.066, -0.088), Vector3(0, 0.020, -0.212), 0.032, 0.022, func(x: float, y: float, _p: Vector3) -> Color:
@@ -107,13 +113,14 @@ static func _leg(a: Animal, s: float, hip: Vector3, thick: float, toe: float, co
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	match what:
 		"habit":  # Hangs head down on a flower and licks it all over, wings half open.
 			var sway := 0.05 * sin(a.clock * 1.9)
 			var down := 2.35 + sway
 			a.open_wings(0.0)
 			a.tilt("all", Vector3(down, 1.85, 0))
-			a.slide("all", Vector3(0.035, 0.300, -0.010))
+			a.slide("all", Vector3(0.035, 0.300, -0.010) * float(KINDS[a.kind].get("size", 1.0)))
 			a.tilt("flower", Vector3(-down, 0, 0))
 			a.show_part("flower")
 			var lick := 0.5 + 0.5 * sin(a.clock * 17.0)

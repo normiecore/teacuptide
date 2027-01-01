@@ -151,7 +151,7 @@ func singers() -> Array:
 		if is_instance_valid(game.wildlife.at_home):
 			for one: Critters.One in game.wildlife.at_home.ones:
 				if not one.asleep and one.flight.is_empty() and not _sleeps(one.node):
-					add.call(one.node, one.id, "the " + Wildlife.all()[one.id].name.to_lower(), one.id, one.node)
+					add.call(one.node, one.id, Wildlife.mention(one.id, one.kind), one.id, one.node)
 		for id: String in game.home.animals:
 			var node: Node3D = game.home.animals[id]
 			if id == Residents.CRABLETS:
