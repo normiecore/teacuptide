@@ -131,8 +131,7 @@ static func by_id(id: String) -> Dictionary:
 
 ## Whether a scene takes the place of the words somebody would say. Not before the whole of the new story is in.
 static func may_show(id: String) -> bool:
-	var is_open: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
-	return is_open and not by_id(id).is_empty()
+	return Story.on and not by_id(id).is_empty()
 
 
 func is_on() -> bool:

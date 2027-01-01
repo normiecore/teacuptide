@@ -141,9 +141,9 @@ func told_first() -> void:
 	await _go()
 	var chapter: Dictionary = Named.about("nettle").chapters.filter(func(c: Dictionary) -> bool: return c.get("view", "") == "whose_hand")[0]
 	check(not SceneView.may_show("whose_hand"), "the words are only words until the new story is in")
-	ProjectSettings.set_setting("shellbound/chapter_one", true)
+	Story.on = true
 	main.neighbours._tell("nettle", main.person, chapter)
 	check(main.scene_view.is_on(), "she takes you up the hill")
 	check(Named.is_told(sim, "nettle", "hand"), "and it counts as heard already")
 	main.scene_view.skip()
-	ProjectSettings.set_setting("shellbound/chapter_one", null)
+	Story.on = false

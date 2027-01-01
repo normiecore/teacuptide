@@ -44,6 +44,7 @@ func enter(shore: Shore) -> void:
 		return
 	var first: bool = not game.sim.seen(seen_as)
 	game.sim.mark_seen(seen_as)
+	Story.goes_in(game.sim, seen_as, game.clock.now())
 	var greeting := _greeting(first)
 	if greeting != "":
 		say(greeting, words_for)
