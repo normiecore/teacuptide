@@ -42,7 +42,7 @@ func grounds() -> Array:
 			out.append([Groundwork.id_of(surface), SPOT, "drawn"])
 	var content: Content = phones.ann.sim.content
 	for id: String in content.objects:
-		if content.layer_of(id) == Content.GROUND and not ObjectModels.is_seat(id) and id != Friends.BLANKET or content.layer_of(id) == Content.RIM and not Inner.is_wall(id):
+		if content.layer_of(id) == Content.GROUND and not ObjectModels.is_seat(id) and id != Friends.BLANKET or content.layer_of(id) == Content.RIM and not Rims.stands(id):
 			out.append([id, SPOT, "by hand"])
 	return out
 

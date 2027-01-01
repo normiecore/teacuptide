@@ -1,0 +1,24 @@
+{
+  "part": {
+    "question": "Who looked after Sid?",
+    "place": "grass_shoulder",
+    "room": "told:shell",
+    "seen": "old_house",
+    "people": ["sid", "doris"],
+    "ends": [{"seen": "told:shell"}, {"heard": "doris:hers"}],
+    "steps": [
+      {"text": "Find Sid at the river mouth", "did": "You've met Sid", "done": [{"heard": "sid:met"}], "at": "river_mouth"},
+      {"text": "Sid is cross with everybody", "did": "Sid shouted for two nights, and nobody came", "after": [{"heard": "sid:met"}], "done": [{"heard": "sid:cold"}], "at": "river_mouth"},
+      {"text": "Dig with Doris", "did": "You dug with Doris", "after": [{"heard": "doris:wants"}], "done": [{"heard": "doris:digs"}], "at": "burrows"},
+      {"text": "Somebody else dug the burrow Sid sleeps in", "did": "Doris dug it", "after": [{"heard": "sid:cold"}], "done": [{"heard": "doris:hers"}], "at": "burrows"},
+      {"text": "The weathervanes disagree", "did": "You've been inside the old shell", "done": [{"seen": ["old_house", "told:shell"], "n": 1}], "at": "grass_shoulder"},
+      {"text": "Look round the old shell", "did": "The crab grew out of this one too", "after": [{"seen": "old_house"}], "done": [{"seen": "told:shell"}], "idea": "old_house_in", "at": "grass_shoulder"}
+    ]
+  },
+  "waits": {
+    "sid:shrug": {"aside": true},
+    "sid:spoon": {"aside": true},
+    "sid:leaf": {"aside": true},
+    "sid:cold": {"after": [{"story": 4}, {"chapter": "sid:rude"}], "nights": 1}
+  }
+}

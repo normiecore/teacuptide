@@ -4,6 +4,9 @@ extends Node
 ## and one button beside it grows it there. Grown, it says what it would take, and the button lays whatever the satchel has
 ## of that. The rules are in core/old_crust.gd and core/ledge.gd.
 
+const CRUST_SCENE := "old_crust"  ## In data/scenes.json.
+const LEDGE_SCENE := "ledge_comes_up"
+
 var game: Node
 
 
@@ -35,7 +38,9 @@ func touch_crust(id: String) -> void:
 		if game.person.action == "dig":
 			game.person.action = ""
 		if game.sim == sim and OldCrust.clear(sim, loose, game.clock.now()):
-			game.save())
+			game.save()
+			if loose != Growths.SUMMIT and SceneView.may_show(CRUST_SCENE):
+				game.scene_view.begin(CRUST_SCENE))
 
 
 func touch(id: String) -> void:
@@ -68,10 +73,18 @@ func _choose(id: String) -> void:
 	if game.growth.is_lifted():
 		game.growth.lift(id)
 		return
+	var shown := shows_ledge(game.sim)  # Asked first: once it is chosen, it is the next one's turn.
 	if Ledge.choose(game.sim, id, game.clock.now()):
 		game.save()
+		if shown and game.scene_view.begin(LEDGE_SCENE):
+			return
 		game.sound.play("rumble")
 		game.buzz(0.3)
+
+
+## Whether a scene shows how the next side comes up. It is the first, and the crab lies low in the scene and not before.
+static func shows_ledge(sim: Sim) -> bool:
+	return Growths.on() and Growths.of_side(sim) == Growths.LEDGE and Ledge.nth(sim) == 0 and SceneView.may_show(LEDGE_SCENE)
 
 
 func _say(which: String, id: String, more := "") -> void:

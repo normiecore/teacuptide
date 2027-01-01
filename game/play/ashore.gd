@@ -223,7 +223,7 @@ func step(dt: float) -> void:
 		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
 		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() and not game.scene_view.is_on() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	_shade_the_hill()
@@ -374,10 +374,16 @@ func rain() -> void:
 func pose(at_rest: Array) -> Array:
 	if near <= 0.0:
 		return at_rest
-	var here := Island.landing(game.sim.state.crab.place)
-	var step_at := land().at(land().spot("entry"))
-	var close := here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z)
-	return [(at_rest[0] as Vector3).lerp(close, smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], here.basis.get_euler().y + PI, smoothstep(0.0, 0.6, near))]
+	var close := pose_at(game.sim.state.crab.place)
+	return [(at_rest[0] as Vector3).lerp(close[0], smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], close[1], smoothstep(0.0, 0.6, near))]
+
+
+## Close in off a landing, facing the land.
+func pose_at(landing: String) -> Array:
+	var here := Island.landing(landing)
+	var beach: Shore = shores[landing]
+	var step_at := beach.at(beach.spot("entry"))
+	return [here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z), here.basis.get_euler().y + PI]
 
 
 ## Where the tip of the claw is held.
@@ -896,6 +902,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	add.call(game.wildlife.gap_ashore(at), INF, game.wildlife.tap_ashore.bind(at))
 	add.call(game.stories.gap_ashore(at), INF, game.stories.tap_ashore.bind(at))
 	add.call(game.new_shell.gap(at), reach, game.new_shell.tap_queue)
+	add.call(game.story_play.gap(at), INF, game.story_play.tap.bind(at))
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
 	add.call(game.field.gap(at), INF, game.field.tap.bind(at))
 	add.call(game.rack.gap(at), INF, game.rack.tap.bind(at))

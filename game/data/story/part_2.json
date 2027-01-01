@@ -1,0 +1,34 @@
+{
+  "part": {
+    "question": "Where do you put a crab that's too big for a teapot?",
+    "place": "green_pool",
+    "who": "folk:olive",
+    "room": "told:bath",
+    "seen": "bath",
+    "people": ["olive", "button"],
+    "pages": [
+      {"when": [{"heard": "button:fall"}], "scene": "fall", "shows": {"kind": "named", "id": "button"}, "says": "Button climbed the fig to see the rest of the island. The branch went, and he hurt his leg."},
+      {"when": [{"seen": "told:bath"}], "scene": "bath", "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."},
+      {"when": [{"heard": "button:up"}], "scene": "button_walks", "shows": {"kind": "named", "id": "button"}, "says": "Button walked to the fig and back. Everybody pretended not to watch."},
+      {"when": [{"seen": "story:lifted"}], "scene": "neighbours_lift", "shows": {"kind": "folk", "id": "olive"}, "says": "The neighbours carried a new side up to your home. It's for whoever needs a room."}
+    ],
+    "stands": {
+      "olive": [[[], "Looks after ten towels nobody uses."], [[{"heard": "button:fall"}], "She's sitting up with Button."], [[{"heard": "button:up"}], "Looks after ten towels nobody uses."], [[{"heard": "m_olive_eleventh"}], "She took Button in as a baby. Nobody asked her."], [[{"heard": "r_olive"}], "She's been once round the island."]],
+      "button": [[[], "Wants to see all of the island."], [[{"heard": "button:fall"}], "Fell out of the fig. His leg is hurt."], [[{"heard": "button:up"}], "Walks again. The list still says “all of it”."]]
+    },
+    "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}],
+    "steps": [
+      {"text": "Say hello to everybody by the pool", "did": "You've met Olive and Button", "done": [{"met": "olive"}, {"heard": "button:met"}], "idea": "olive", "at": "green_pool"},
+      {"text": "Button wants to see all of the island", "did": "Button fell, and is up again", "after": [{"heard": "button:met"}], "done": [{"heard": "button:up"}], "at": "green_pool"},
+      {"text": "Something is wrong with the pool", "did": "There's a room under the fall", "done": [{"seen": ["bath", "told:bath"], "n": 1}], "at": "green_pool"},
+      {"text": "Look round the room under the fall", "did": "The crab had the big bath", "after": [{"seen": "bath"}], "done": [{"seen": "told:bath"}], "idea": "bath_in", "at": "green_pool"},
+      {"text": "Ask Olive about the eleventh towel", "did": "Olive told you about the eleventh towel", "after": [{"heard": "button:up"}], "done": [{"heard": "m_olive_eleventh"}], "at": "green_pool"}
+    ]
+  },
+  "waits": {
+    "m_olive_fold": {"after": [{"heard": "button:up"}]},
+    "button:reasons": {"aside": true},
+    "button:fall": {"after": [{"story": 2}, {"chapter": "button:wants"}]},
+    "m_olive_eleventh": {"after": [{"heard": "m_olive_fold"}]}
+  }
+}

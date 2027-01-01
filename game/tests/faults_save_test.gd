@@ -442,7 +442,7 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "taro", "sky_daisy"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
-	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}}
+	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}, "jobs": {"pocket_bed": {"n": 1, "asked": true, "left": true, "at": [4, 6]}, "pocket_drink": {"n": 1, "spots": [0]}}}
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}
 	h.pack = {"driftwood": 2, "stone": 1}
@@ -539,6 +539,10 @@ func _lived_in() -> Dictionary:
 	h.kitchen.merge({"jars": [{"dish": "jam_red", "left": 2, "item": {"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"})}}], "last": "ginger_tea", "salted": {"ginger_tea": 1}, "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
+	for n: int in [1, 1, 2, 2]:
+		h.bag.stored_items.append({"id": [RopePosts.ZIP, RopePosts.BASKET][n - 1], "from_place": "long_sand", "skin": null, "look": {"ropes": [n]}})
+	h.bag.stored_items.append({"id": RopePosts.BASKET, "from_place": "long_sand", "skin": null, "look": {"ropes": [3, 4], "came": 1}})
+	h.bag.stored_items.append({"id": Ladders.ID, "from_place": "long_sand", "skin": null, "look": {"came": 1}})
 	h.wanted_parts = {"pot_lamp": ["clay_vase"]}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
@@ -640,7 +644,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 		var had := {}
 		for i: int in home[inside[0]][inside[1]].size():
 			var item: Dictionary = home[inside[0]][inside[1]][i]
-			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl"]:
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl", RopePosts.ZIP, RopePosts.BASKET, Ladders.ID]:
 				continue
 			had[item.id] = true
 			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:

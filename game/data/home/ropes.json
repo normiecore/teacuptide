@@ -1,0 +1,24 @@
+{"things": [
+{"id": "ledge_ladder", "name": "Ladder", "pocket": "ground", "cost": {"driftwood": 3, "fibre": 2}, "or": {"planks": 2, "rope": 1}, "tags": ["rim"], "joins": false, "turn": 34, "after": [{"any": [{"terrace": "terrace_2"}, {"made": "steps"}]}, {"made": "any", "n": 8}],
+ "about": "Leans on a ledge that's too high to step up. It takes no ground at the top or the bottom.",
+ "idea": "I get up that ledge with six legs and some bad language. You've got two. A ladder would even things out."},
+{"id": "zip_post", "name": "Zipline", "pocket": "ground", "cost": {"planks": 3, "rope": 2}, "gives": 2, "joins": false, "tags": [], "turn": 35, "after": [{"seen": "made:rope"}, {"seen": "made:planks"}, {"any": [{"terrace": "terrace_2"}, {"made": "ledge_ladder"}]}],
+ "about": "Two posts and a rope, with a seat to ride down on. One post goes up high, the other lower down.",
+ "idea": "You've got rope, and we live on a hill. Two posts and a seat, and you'd be at the bottom before I'd said mind the tea.",
+ "try": {"goal": "Ride the zipline", "say": "Touch the higher post and off you go. I'll watch from here, where the ground is.", "stuck": "It needs both its posts, one higher than the other. Touch the higher one to ride down."}},
+{"id": "basket_post", "name": "Rope basket", "pocket": "ground", "cost": {"planks": 4, "rope": 3}, "gives": 2, "joins": false, "tags": [], "turn": 36, "after": [{"seen": "made:rope"}, {"seen": "made:planks"}, {"any": [{"terrace": "terrace_3"}, {"made": "zip_post"}]}],
+ "about": "Two posts and a rope, with a basket that carries you over whatever lies between. It goes both ways.",
+ "idea": "It's a long walk from one end of this garden to the other. I've measured it, in naps. A basket on a rope would be one nap.",
+ "try": {"goal": "Ride in the rope basket", "say": "Touch either post and climb in. It goes straight up first, then along.", "stuck": "It needs both its posts, with nothing tall between them. Touch either one to ride."}}
+], "say": {
+ "other": "The other post is in your satchel. Put it where the rope should end.",
+ "near": "Too close together for a rope. Put this post further away.",
+ "far": "The rope doesn't reach this far. Put this post closer.",
+ "level": "A zipline needs one post higher than the other.",
+ "ground": "Higher ground is in the way of the rope.",
+ "thing": "{thing} is in the way of the rope.",
+ "up_only": "The seat only goes down. Touch the higher post to ride.",
+ "no_room": "Nobody can get on or off. Each post needs a free square beside it.",
+ "gone": "There's no rope to ride. This post's other one isn't up.",
+ "apart": "What it was made of is back in your satchel."
+}}

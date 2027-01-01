@@ -78,6 +78,9 @@ func start_new(now: float) -> void:
 	Then.keep(self, now)
 	_furnish(now)
 	_choose_heading(now)
+	if Story.on:  # It gets up once it has a name, and goes past somebody who knows it (play/story/part_0.gd).
+		mark_seen(Story.NEW)
+		state.crab.merge({"place": "washing_cove", "next_place": "long_sand", "last_visit_utc": {"washing_cove": now}}, true)
 	dirty = true
 
 
@@ -502,7 +505,7 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	match content.layer_of(id):
 		Content.LAND: return Land.fits(self, id, tile, ignore_uid)
-		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Rims.fits(self, tile, turn, ignore_uid)
+		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Ladders.fits(self, tile, turn, ignore_uid) if id == Ladders.ID else Rims.fits(self, tile, turn, ignore_uid)
 		Content.SURFACE: return Groundwork.fits(self, id, tile, ignore_uid)
 		Content.HOUSE: return House.fits(self, tile, ignore_uid)
 		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)

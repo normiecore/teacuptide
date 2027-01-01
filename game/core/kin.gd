@@ -196,7 +196,7 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 ## Whether it is time for somebody small to turn up: there is a garden to turn up in, and the first things to do are done.
 static func is_due(sim: Sim, now: float) -> bool:
 	return mine(sim).all(func(c: Dictionary) -> bool: return c.from != "alone") and not of(sim).get("came", false) \
-			and sim.seen("made") and sim.seen("planted") and sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL and now - sim.state.visit.started_utc >= SETTLED)
+			and sim.seen("made") and sim.seen("planted") and (Story.on and Story.part(sim) == 0 or sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL and now - sim.state.visit.started_utc >= SETTLED))
 
 
 static func arrive(sim: Sim, now: float) -> Dictionary:
@@ -248,10 +248,12 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 			return ""
 		if c.name == "":
 			return "name"
-	elif not c.made.has("bowl"):
+	elif not c.made.has("bowl") and not _is_in_story(sim, c):
 		return "bowl"
 	if c.name == "":
 		return "name"
+	if _is_in_story(sim, c):
+		return ""
 	if c.from != "born" and not c.made.has("nest") and int(c.cared) > 0:
 		return "nest"
 	if c.pleased or c.want == "":
@@ -260,6 +262,12 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 	if c.want == "water" and not _at_home(sim, HOUSE.bowl) or c.want == "food" and not _has_food(sim, c):
 		return "stroke"
 	return c.want
+
+
+## With the main story on, what the little one needs comes from that (data/story/jobs_0.json) until its first night is over, and its
+## own bowl once somebody has asked about it.
+static func _is_in_story(sim: Sim, c: Dictionary) -> bool:
+	return Story.on and c.who == "little_one" and not c.made.has("bowl") and not Deeds.met(sim, [{"chapter": "marram:room"}])
 
 
 static func _has_food(sim: Sim, c: Dictionary) -> bool:
@@ -352,6 +360,8 @@ static func give_name(sim: Sim, c: Dictionary, name: String, now: float) -> void
 static func use(sim: Sim, c: Dictionary, what: String, look: Dictionary, now: float) -> bool:
 	var first: bool = not c.made.has(what)
 	c.made[what] = Pottery.tidy(look)
+	if what == "bowl" and c.who == "little_one":
+		sim.mark_seen("story:bowl")
 	if first:
 		_note(c, what, now)
 	be_kind(sim, c, what)
@@ -415,6 +425,10 @@ static func step(sim: Sim, now: float) -> void:
 ## after the place is thriving. What comes of that is in core/named.gd.
 static func _seen_in_the_dunes(sim: Sim, now: float) -> void:
 	if Named.did(sim, "marram", "saw") > 0 or not mine(sim).any(func(c: Dictionary) -> bool: return c.who == "little_one" and c.name != ""):
+		return
+	if Story.on:  # There it is outside the hut, once she has come to look for the player.
+		if sim.seen("told:hut") and Named.is_met(sim, "marram"):
+			Named.do(sim, "marram", "saw", now)
 		return
 	var thriving := Revive.step(sim, "dunes") >= Revive.LAST and Crabs.day_of(float(sim.state.revive.dunes.since_utc)) < Crabs.day_of(now)
 	if sim.walked_in == "dunes" or thriving:

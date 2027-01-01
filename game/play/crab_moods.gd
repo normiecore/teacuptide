@@ -18,6 +18,7 @@ const ASK_AGAIN := 16.0
 const ASKS := 4  ## In one visit.
 const STROKE := {"eye": 1.0, "face": 1.0, "claw": 0.6, "shell": 0.45}  ## What can be stroked, and how fast at most.
 
+var lent := false  ## The story has one of its claws for a moment (play/story).
 var game: Node
 var habit := ""
 var stroking := ""  ## The part under the player's hand.
@@ -418,13 +419,15 @@ func _pose(dt: float) -> void:
 	if not _arms_busy():
 		crab.wipe_side = _side
 		crab.stretch_side = _side
-		crab.bump_side = _side
+		if not lent:
+			crab.bump_side = _side
 	var free: bool = is_free()
 	crab.wipe = move_toward(crab.wipe, _part("wipe", 1.2, 1.2), quick)
 	crab.stretch = move_toward(crab.stretch, _part("stretch", 1.5, 1.4), quick)
 	var reach := smoothstep(0.0, 0.5, _offer_for) if free and crab.wipe <= 0.0 and crab.stretch <= 0.0 and not game.less_motion() else 0.0
-	crab.bump = move_toward(crab.bump, reach, quick)
-	crab.bump_at = bump_place(crab.bump_side, crab.transform_here())
+	if not lent:
+		crab.bump = move_toward(crab.bump, reach, quick)
+		crab.bump_at = bump_place(crab.bump_side, crab.transform_here())
 	crab.yawn = move_toward(crab.yawn, _part("yawn", 1.0, 0.9), dt * 1.6)
 	crab.bubbling = float(habit == "bubbles")
 	crab.chew = move_toward(crab.chew, float(_chew_for > 0.0), dt * 4.0)

@@ -39,6 +39,7 @@ var cup := false  ## Holds a small cup and sips from it now and then.
 var burden := 0.0  ## How much they have to carry, up to 1. They lean into it.
 var pack := ""  ## What they carry on their back (PackModels), or "". dress() puts it on. It comes off while they sit or lie.
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
+var rungs_from := 0.0  ## How high the foot of the ladder is that they are on. Its rungs are counted from there.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
 var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", in the person's own space: left, then right.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
@@ -511,7 +512,7 @@ func _do(_dt: float) -> void:
 			_foot_to[1].z = -0.10
 		"climb":  # On the ladder at home. Each hand and foot stays on its rung while the body goes by, and then takes the next but one.
 			for i in 2:
-				var at := fposmod(position.y / (2.0 * Climbing.RUNG) + 0.5 * i, 1.0)
+				var at := fposmod((position.y - rungs_from) / (2.0 * Climbing.RUNG) + 0.5 * i, 1.0)
 				var gone := at if at < 0.6 else 0.6 * (1.0 - smoothstep(0.6, 1.0, at))
 				var step_ := fposmod(at + 0.5, 1.0)  # The foot on the other side.
 				var fell := step_ if step_ < 0.6 else 0.6 * (1.0 - smoothstep(0.6, 1.0, step_))
@@ -521,7 +522,7 @@ func _do(_dt: float) -> void:
 				_pole_to[i] = _side(Vector3(0.9, -0.4, -0.3), i)
 				_foot_to[i] = _side(Vector3(0.11, 0.62 - fell * 2.0 * Climbing.RUNG, 0.24 - 0.08 * lift), i)
 				_toe_to[i] = -0.15
-			_hips_to = Vector3(0.03 * sin(position.y / Climbing.RUNG * PI), 0.0, -0.05)
+			_hips_to = Vector3(0.03 * sin((position.y - rungs_from) / Climbing.RUNG * PI), 0.0, -0.05)
 			_nod_to.x = -0.12
 		"hold": _hands(Vector3(-0.13, 0.68, 0.33), Vector3(0.13, 0.68, 0.33))
 		"throw":

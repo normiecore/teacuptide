@@ -228,7 +228,7 @@ func case_every_ground_is_walked() -> void:
 		if surface not in ["boards", "grass", "water"]:
 			kinds_of.append([Groundwork.id_of(surface), false])
 	for id: String in main.content.objects:
-		if main.content.layer_of(id) == Content.GROUND and not ObjectModels.is_seat(id) and id != Friends.BLANKET or main.content.layer_of(id) == Content.RIM and not Inner.is_wall(id):
+		if main.content.layer_of(id) == Content.GROUND and not ObjectModels.is_seat(id) and id != Friends.BLANKET or main.content.layer_of(id) == Content.RIM and not Rims.stands(id):
 			kinds_of.append([id, true])
 	for id: String in main.content.objects:
 		sim.mark_seen("named:" + id)
