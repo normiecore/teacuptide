@@ -21,8 +21,8 @@ extends Node
 ##   over       past the shoulder of `past`, to the first of `on`
 ##   following  goes along with whoever moves, at the same distance and from the same side
 ##   still      as wide, and nobody moves
-## An act is {"at": seconds into the shot, "who": id} and one or more of
-##   "goes": [[x, y], ...] with "pace", "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who or [x, y]
+## An act is {"at": seconds into the shot, or nothing for how it is when the shot begins, "who": id} and one or more of
+##   "stands": [x, y], there from now on, "goes": [[x, y], ...] with "pace", "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who or [x, y]
 ##
 ## The view never sweeps, and never goes dark: a shot is cut to, or the picture melts. With less movement every shot is one still
 ## picture, everybody already where they were going, and they all melt.
@@ -152,6 +152,10 @@ func _next() -> void:
 	_speaks = s.get("who", "")
 	var words: String = game.islanders.fill(s.says) if s.has("says") else ""
 	_left = maxf(float(s.get("for", 3.0)), (READS[0] + words.length() * READS[1]) * maxf(1.0, Paper.text) if words != "" else 0.0)
+	while not _acts.is_empty() and not _acts[0].has("at"):  # So it was before anybody looked.
+		_act(_acts.pop_front())
+	for who: String in _turns:
+		actors[who].rotation.y = _turns[who]
 	if is_still():  # One picture of how the shot ends.
 		for a: Dictionary in _acts:
 			_act(a)
@@ -223,6 +227,8 @@ func step(dt: float) -> void:
 func _act(a: Dictionary) -> void:
 	var who: String = a.who
 	var node: Animal = actors[who]
+	if a.has("stands"):
+		node.position = _point(a.stands)
 	if a.has("mood"):
 		node.mood = a.mood
 	if a.has("does"):
@@ -302,7 +308,9 @@ func _aim(s: Dictionary) -> void:
 		box = box.merge(its) if box.has_volume() else its
 	var shape: Vector2 = game.get_viewport().get_visible_rect().size
 	var wide := maxf(box.size.x, box.size.z)
-	var high := maxf(box.size.y / float(s.get("share", SHARE[s.frame])), wide * 1.3 * shape.y / shape.x if s.on.size() > 1 else 0.0)
+	var high := box.size.y / float(s.get("share", SHARE[s.frame]))
+	if s.on.size() > 1 and not s.has("share"):
+		high = maxf(high, wide * 1.3 * shape.y / shape.x)
 	var far := high / (2.0 * tan(deg_to_rad(FOV) * 0.5))
 	var first: Node3D = actors[s.on[0]]
 	var yaw := deg_to_rad(float(s.get("from", 0.0)))
@@ -318,6 +326,11 @@ func _aim(s: Dictionary) -> void:
 	var up := float(s.get("up", UP[s.frame]))
 	_to = box.get_center()
 	_eye = _to + Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up)) * far
+	if s.frame == "over":  # A little over the top of their head, so that it stands low in the picture, whichever of the two is higher up.
+		var theirs := CloseUp.room_of(actors[s.past])
+		var top := Vector3(theirs.get_center().x, theirs.end.y, theirs.get_center().z)
+		var flat := Vector2(top.x - _to.x, top.z - _to.z).length()
+		_eye.y = lerpf(_to.y, top.y + theirs.size.y * (up + 0.15), far * cos(up) / maxf(flat, 0.1))
 	_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
 	_eye.y += _over_banks(_eye, Vector3(_to.x, box.position.y + 0.06, _to.z))
 	_to.y += high * (float(s.get("low", LOW)) - 0.5)

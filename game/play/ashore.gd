@@ -224,7 +224,7 @@ func step(dt: float) -> void:
 		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
 		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() and not game.scene_view.is_on() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	_shade_the_hill()
