@@ -128,6 +128,10 @@ def main():
     for what in ["start", "code", "publish", "bells_look", "invite", "nonsense"]:
         check(ask(what).get("can") is False, f"{what} isn't something this phone does by itself")
 
+    age = ask("age", {"quiet": False}, "age", 30)
+    check(age.get("says") in ("old", "store", "none", "unshared") and age.get("quiet") is False, "an age nobody has told is no yes", age)
+    check(ask("age", {"quiet": True}, "age", 30).get("says") in ("skip", "none", "old"), "and asked quietly it stays so", said("age", 0))
+
     phone = ask("phone", {}, "phone")
     print("        ", phone)
     check(phone.get("heat") in (0, 1, 2, 3) and phone.get("used", 0) > 5 and phone.get("room", 0) > 5 and phone.get("text") == 1

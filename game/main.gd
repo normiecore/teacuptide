@@ -736,6 +736,8 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
+	if postcards.lapse.is_on():
+		return postcards.lapse.hour()
 	if sleeping.is_on():
 		return sleeping.hour()
 	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
@@ -1403,6 +1405,8 @@ func _two_fingers() -> void:
 func _zoom(factor: float) -> void:
 	if not view.can_move():
 		return
+	if postcards.framing:
+		factor = postcards.zoomed(factor)
 	var past := view.pinch(factor)
 	var was := mode
 	if inside.pinched(past):
@@ -1740,16 +1744,31 @@ func _climb(tile: Vector2i) -> bool:
 ## A touch on a house with its roof on goes inside.
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
-	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	var floor: Array = here_home().houses.shut_round(tile)
+	free.assign(floor.filter(open_at_home))
 	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
 		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
-		return false
+		return _say_is_full(floor, tile)
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
 	arrange.clear()
 	sound.play("step")
 	walker.go([free[0]] as Array[Vector2i], false)
 	return true
+
+
+## A house with something on every square of its floor lets nobody in, and from outside nobody can see why.
+func _say_is_full(floor: Array, tile: Vector2i) -> bool:
+	var near := floor.duplicate()
+	near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
+	for t: Vector2i in near:
+		var item := here_sim().item_at(t)
+		if not item.is_empty():
+			arrange.clear()
+			sound.play("knock")
+			nipper.say((words.hints.house_no_standing as String).format({"thing": content.name_of(item.id).to_lower()}))
+			return true
+	return false
 
 
 ## Old crust with garden under it, which comes off once it is loose, or new shell.

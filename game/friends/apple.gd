@@ -13,7 +13,7 @@ extends Node
 signal happened(event: Dictionary)
 
 ## What is always a yes or a no. The iPhone may write it as 1 or 0, and 1 == true is a mistake that closes the finished app.
-const YES_OR_NO := ["ok", "found", "done", "chosen", "allowed", "personal", "saving", "charging", "other_sound", "less_motion", "may", "asked"]
+const YES_OR_NO := ["ok", "found", "done", "chosen", "allowed", "personal", "saving", "charging", "other_sound", "less_motion", "may", "asked", "quiet"]
 
 ## With our own server, Game Center only says whether somebody may play and write. An invite to its own kind of visit leads nowhere.
 const FROM_GAME_CENTER := ["accepted", "closed", "match", "joined", "left", "heard", "looking_failed", "failed"]
