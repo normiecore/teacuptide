@@ -278,6 +278,8 @@ const TOGETHER := [
 	preload("res://look/models/field_models.gd"),
 	preload("res://look/models/rack_models.gd"),
 	preload("res://look/models/shop_models.gd"),
+	preload("res://play/story/part_4.gd"),
+	preload("res://world/neighbours/part_4.gd"),
 	preload("res://world/shop_view.gd"),
 	preload("res://play/shop.gd"),
 	preload("res://look/models/fishing_models.gd"),
