@@ -887,6 +887,8 @@ func _come_back(now: float) -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
+	if scene_view.has_crab():
+		return scene_view.crab_pose()
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
@@ -901,14 +903,14 @@ func _wide_shell() -> int:
 
 
 func _move_crab(dt: float) -> void:
-	if crab_is_moving() and _approach > 0.0:
+	if crab_is_moving() and _approach > 0.0 and not scene_view.is_on():
 		_approach = maxf(0.0, _approach - dt * 1.5 * clampf(_approach / 4.0, 0.25, 1.0))
 		if _approach == 0.0:
 			hud.say(words.arrive.long_sand)
 			travel.arrived()
 	var rest := crab_pose()
 	_light_yaw = lerp_angle(_light_yaw, rest[1], 1.0 - exp(-dt * 3.0))
-	var pose := ashore.pose(rest)
+	var pose: Array = rest if scene_view.has_crab() else ashore.pose(rest)
 	var now := clock.now()
 	if mode not in [Mode.WAKING, Mode.NAMING]:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
@@ -936,6 +938,7 @@ func _move_crab(dt: float) -> void:
 		fit_shell(new_shell.sim, new_shell.home, now)
 	else:
 		fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
+	scene_view.pose_crab(dt)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))

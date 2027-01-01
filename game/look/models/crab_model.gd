@@ -69,6 +69,7 @@ var stare := 0.0  ## 1 turns the whole eye, so it can look anywhere, even behind
 var rise := 0.0  ## Lifts the body, as when it has made up its mind.
 var tap_claw := 0.0  ## Raises one claw and brings it down.
 var tap_side := 0
+var waving := 0.0  ## Swings the raised claw from side to side.
 var offer := 0.0  ## Lays the big claw flat beside the shore, as a step.
 var offer_at := Vector3.ZERO
 var lift := 0.0  ## Raises that claw level above the garden, as far as the arm reaches.
@@ -852,6 +853,8 @@ func _pose_arm(i: int, to_local: Transform3D, body: Transform3D, side: Vector3) 
 	if tapping > 0.0:
 		wrist += Vector3(0, 5.6, -1.4) * tapping
 		tip += Vector3(0, 10.2, -3.4) * tapping + body.basis * Vector3(s * 0.35, 0, 0.1) * tapping
+		if waving > 0.0:
+			tip += body.basis * Vector3(sin(_time * 2.6) * 1.9 * waving * tapping, 0, 0)
 	if i == 0 and offer > 0.0:
 		wrist = wrist.lerp(offer_at + (shoulder - offer_at).normalized() * 3.6 + Vector3(0, 0.9, 0), offer)
 		tip = tip.lerp(offer_at, offer)

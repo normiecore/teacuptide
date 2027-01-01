@@ -50,6 +50,7 @@ func skipped() -> void:
 			var over := [0]
 			check(main.scene_view.begin(s.id, func() -> void: over[0] += 1), "%s begins" % s.id)
 			check(not main.hud.visible, "nothing else lies over it")
+			await _opened()
 			for i in at:
 				main.scene_view._next()
 			await wait(0.3)
@@ -59,6 +60,13 @@ func skipped() -> void:
 			check(over[0] == 1 and not main.scene_view.is_on(), "it is over once after shot %d" % at)
 			check(_home() == before, "the home is the same after shot %d" % at)
 			check(main.view.shot == was and main.hud.visible and main.person.visible, "and so is the view after shot %d" % at)
+
+
+## Its first shot is there. The picture before it is kept first.
+func _opened() -> void:
+	while main.scene_view.is_on() and main.scene_view.shot < 0:
+		await process_frame
+	check(main.scene_view.actors.size() == main.scene_view.now.get("cast", {}).size() and is_instance_valid(main.scene_view._stage), "everybody is there")
 
 
 func less_movement() -> void:
@@ -72,6 +80,7 @@ func less_movement() -> void:
 
 func _stays_still(id: String) -> void:
 	main.scene_view.begin(id)
+	await _opened()
 	await wait(0.4)
 	for shot: Dictionary in main.scene_view.now.shots:
 		var stood: Array = main.scene_view.actors.values().map(func(a: Node3D) -> Transform3D: return a.global_transform)
@@ -93,9 +102,10 @@ func apart() -> void:
 			await home_again()
 			await land_at(s.place)
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
+		await _opened()
 		var said := {}
 		while main.scene_view.is_on():
-			for fault in SceneGaps.faults(main.scene_view):
+			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 else []:
 				said["shot %d of %s: %s" % [main.scene_view.shot, s.id, fault.rstrip("0123456789. m")]] = true
 			for i in 4:
 				await process_frame

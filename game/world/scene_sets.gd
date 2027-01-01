@@ -4,7 +4,7 @@ extends RefCounted
 ## the open sea, so that it can be shown from wherever the player is, as often as they like.
 ## In a scene "place" is "set:NAME" and points are [x, z] in metres from the middle, or [x, z, how high over the ground].
 
-const ALL := ["pool", "strand", "hut"]
+const ALL := ["pool", "strand", "hut", "village"]
 const INSIDE := ["hut"]  ## With walls round them: no sky, sun or rain.
 const AT := Vector3(900, 0, 900)  ## Out of sight of the island and of home.
 const POOL := 0.62  ## How far the rock pool reaches from the middle, in metres.
@@ -31,6 +31,7 @@ static func floor_at(place: String, x: float, z: float) -> float:
 	match place:
 		"set:pool": return _pool_ground(x, z)
 		"set:strand": return _sand(x, z)
+		"set:village": return _village_ground(x, z)
 	return 0.0
 
 
@@ -116,7 +117,50 @@ static func _strand(root: Node3D, look: Look) -> void:
 	look.put(m, root)
 
 
-static func _ground(m: MeshKit, height: Callable, half: float, cells: int) -> void:
+# --- Nell's village, as it is seen from the sea -----------------------------------------------------------------------------
+
+
+static func _village_ground(x: float, z: float) -> float:
+	var hill := 9.0 * smoothstep(-9.0, -34.0, z + 2.0 * sin(x * 0.16)) * (1.0 + 0.25 * sin(x * 0.11 + 1.0))
+	return 0.62 + 0.05 * sin(x * 0.7) * cos(z * 0.9) + 0.5 * smoothstep(-2.0, -8.0, z) + hill - 4.6 * smoothstep(3.0, 17.0, z)
+
+
+static func _village(root: Node3D, look: Look) -> void:
+	var m := MeshKit.new(615)
+	_ground(m, _village_ground, 44.0, 76, 7.0)
+	var houses := [[-4.6, -6.6, 0.25, "cf962f", "b9603f"], [0.2, -8.0, -0.05, "33687c", "a2452f"], [4.8, -6.2, -0.30, "e07a88", "b9603f"], [-9.4, -9.6, 0.35, "f3ead6", "a2452f"], [9.6, -9.0, -0.35, "8fb95a", "b9603f"], [3.0, -13.0, -0.1, "b9603f", "33687c"], [-3.4, -13.6, 0.1, "f3ead6", "b9603f"]]
+	for h: Array in houses:
+		CoveModels.hut(m, Vector3(h[0], _village_ground(h[0], h[1]), h[1]), h[2], Color(h[3]), Color(h[4]), CoveModels.SEA, 0.0)
+	# The one line that is full, with the scarf among the sheets.
+	var a := Vector3(-3.4, _village_ground(-3.4, -0.4), -0.4)
+	var b := Vector3(1.3, _village_ground(1.3, -0.4), -0.4)
+	CoveModels.pole(m, a, 2.0, CoveModels.SEA)
+	CoveModels.pole(m, b, 2.0, CoveModels.RED)
+	a.y += 1.9
+	b.y += 1.9
+	CoveModels.rope(m, a, b, 0.14)
+	for each: Array in [[0.04, "sheet", 1.05, 1.15, CoveModels.LINEN], [0.30, "sheet", 0.95, 1.10, Color("dfe6e6")], [0.535, "sheet", 0.26, 1.25, Color("d2513f")], [0.62, "sheet", 1.05, 1.15, CoveModels.LINEN], [0.87, "sheet", 0.45, 0.60, Color("a9c9d6")]]:
+		CoveModels.hang(m, a, b, 0.14, each[0], [each[1], each[2], each[3], each[4]])
+	m.stuff = "stone"
+	for each: Array in [[-6.4, 1.6, 0.6], [6.2, 1.2, 0.8], [8.8, 3.0, 0.6], [-9.5, 2.6, 0.9], [3.6, -3.2, 0.35]]:
+		m.ball(Vector3(each[0], _village_ground(each[0], each[1]), each[1]), Vector3(each[2], each[2] * 0.6, each[2] * 0.8), ROCK, 12, 8, 0.14)
+	m.stuff = ""
+	for i in 34:  # Trees up the hill.
+		var x := -24.0 + 48.0 * fposmod(i * 0.618, 1.0)
+		var z := -15.5 - 15.0 * fposmod(i * 0.377, 1.0)
+		var y := _village_ground(x, z)
+		var big := 1.1 + 0.6 * sin(i * 2.1)
+		m.stick(Vector3(x, y - 0.2, z), Vector3(x, y + big * 1.3, z), 0.13, Color("8a7560"), 6)
+		m.ball(Vector3(x, y + big * 1.9, z), Vector3(big * 1.15, big, big * 1.1), m.vary(Color("6f9150"), 0.07), 10, 7, 0.16)
+	for i in 14:
+		var x := -10.0 + 1.5 * i
+		var z := -4.4 - 0.9 * sin(i * 2.4)
+		m.tuft(Vector3(x, _village_ground(x, z), z), 9, 0.5, Color("7f9a55"), Color("b9c47c"))
+	look.put(m, root)
+
+
+## `green` is how far up the beach grass begins, if it does.
+static func _ground(m: MeshKit, height: Callable, half: float, cells: int, green := 99.0) -> void:
 	m.stuff = "sand"
 	m.surf(cells, cells, func(u: float, v: float) -> Vector3:
 		# Closer together in the middle, where all of it happens.
@@ -124,7 +168,7 @@ static func _ground(m: MeshKit, height: Callable, half: float, cells: int) -> vo
 		var z := (0.5 - v) * 2.0
 		x = x * lerpf(0.30, 1.0, x * x) * half
 		z = z * lerpf(0.30, 1.0, z * z) * half
-		return Vector3(x, height.call(x, z), z), func(_u: float, _v: float, p: Vector3) -> Color: return SAND.darkened(0.30 * smoothstep(0.34, 0.12, p.y)).lightened(0.05 * sin(p.x * 5.0 + p.z * 3.0)))
+		return Vector3(x, height.call(x, z), z), func(_u: float, _v: float, p: Vector3) -> Color: return SAND.darkened(0.30 * smoothstep(0.34, 0.12, p.y)).lerp(Color("86a25a"), smoothstep(-green + 2.0, -green - 2.0, p.z + sin(p.x))).lightened(0.05 * sin(p.x * 5.0 + p.z * 3.0)))
 	m.stuff = ""
 
 
