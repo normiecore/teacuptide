@@ -396,7 +396,9 @@
  },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
-  "frame": "Drag to turn, pinch to come closer or go further back.",
+  "frame": "Drag to turn, pinch to come closer. Touch an animal to see what it is.",
+  "lenses": {"wide": "Wide", "normal": "Normal", "long": "Long"}, "hand": "By hand", "page": "Read more",
+  "dark": "too dark", "light": "too light",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
   "no_room": "This phone has no room left for the picture.",
   "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",
@@ -432,7 +434,7 @@
   "shore": ["Wish you were here", "Out for a walk", "{crab} is waiting for me", "Look what the tide left", "All quiet here"],
   "crab": ["Look who I found", "Hello from a small crab", "Not for eating", "It came out to say hello"],
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
-  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
+  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg."},
   "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
