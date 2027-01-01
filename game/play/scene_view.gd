@@ -107,6 +107,7 @@ var _bubble: Bubble
 var _speaks := ""
 var _was := {}
 var _shot_before := ""
+var _framed_before := [{}, []]
 
 
 func _init(main: Node) -> void:
@@ -167,6 +168,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 	_done = done
 	_was = game.view.kept()
 	_shot_before = game.view.shot
+	_framed_before = [game.view.framed, game.view.reach]
 	_light = game.light_override
 	_place = ""
 	_past = 0.0
@@ -1135,6 +1137,9 @@ func _end() -> void:
 		game._light_yaw = game.crab_pose()[1]
 	game.view.near = NEAR
 	game.view.unframe(_shot_before, _was)
+	if _shot_before == "framed":  # In the middle of something that made up its own, such as the chamber under the caves.
+		game.view.framed = _framed_before[0]
+		game.view.reach = _framed_before[1]
 	game.view.blink(HOLD, MELT)
 	shown.emit(id, -1)
 	var then := _done

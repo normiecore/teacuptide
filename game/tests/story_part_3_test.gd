@@ -7,6 +7,7 @@ extends "res://tests/faults.gd"
 const StoryPath := preload("res://tests/story_path.gd")
 
 var began := {}
+var skipped := ""
 
 
 func _init() -> void:
@@ -14,7 +15,10 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 	process_frame.connect(func() -> void:  # What leads into a scene goes on after it. The scenes themselves have a test of their own.
-		if main and main.scene_view.is_on():
+		if main == null or not main.scene_view.is_on():
+			skipped = ""
+		elif main.scene_view.shot >= 0 and skipped != main.scene_view.now.id:  # Once, as by a finger.
+			skipped = main.scene_view.now.id
 			main.scene_view.skip())
 
 
