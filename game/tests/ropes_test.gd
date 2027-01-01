@@ -11,7 +11,7 @@ func play() -> void:
 			sim.state.home.terraces.append(id)
 			main.home.open_terrace(id)
 	main.home.refresh()
-	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["rules", "ladder", "basket", "zip", "walking", "by_hand", "apart"]:
+	for part: String in OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else ["rules", "raised", "ladder", "basket", "halfway", "zip", "walking", "by_hand", "apart"]:
 		await call(part)
 		clear()
 
@@ -76,6 +76,26 @@ func rules() -> void:
 	check(not Ladders.stand(sim, Vector2i(2, 0), 0, main.clock.now()).is_empty(), "and with a ladder")
 
 
+## A ledge that is only there because the player has raised the ground. The home is opened again, and the ladder still stands.
+func raised() -> void:
+	var second := Sim.new(sim.content, 3)
+	second.resume(preload("res://tests/homes.gd").full(sim.content), main.clock.now())
+	second.state.home.items = []
+	second.state.home.plants = []
+	second.state.home.terraces = Shell.SECOND.keys()
+	second.state.shell = Shell.fresh().merged({"nth": 2, "steps": {"terrace_2": 2, "terrace_3": 2, "terrace_4": -2}}, true)
+	var stood := 0
+	for level: String in second.state.home.terraces:
+		for tile: Vector2i in second.tiles_of(level):
+			for turn in 4:
+				var beyond := second.terrace_of(tile + Rims.SIDES[turn])
+				if stood < 8 and beyond != "" and not Ladders.is_rise(Shell.top({}, beyond) - Shell.top({}, level)) and not Ladders.stand(second, tile, turn, main.clock.now()).is_empty():
+					stood += 1
+	check(stood == 8, "ladders stand where the ground was raised: %d" % stood)
+	var said := Mend.home(second.state, sim.content, main.clock.now())
+	check(second.state.home.items.size() == stood, "and still do when the home is opened: %s" % said)
+
+
 func ladder() -> void:
 	var one := put(Ladders.ID, Vector2i(2, 0), 0)
 	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
@@ -127,6 +147,51 @@ func basket() -> void:
 	main.home.refresh()
 	await until(func() -> bool: return not main.walker.is_walking() and main.open_at_home(main.walker.tile), "if it is taken down on the way they are on the ground")
 	check(main.person.action == "", "and stand there")
+
+
+## A row of three posts is one ride, and from the one in the middle they go on the way they came.
+func halfway() -> void:
+	var posts := RopePosts.stand(sim, RopePosts.BASKET, [Vector2i(1, 3), Vector2i(1, -5), Vector2i(1, -12)], main.clock.now())
+	check(posts.size() == 3, "three posts stand in a row")
+	if posts.size() < 3:
+		return
+	main.home.refresh()
+	main.walker.enter(Vector2i(2, 3), main.home.tile_middle, main.open_at_home)
+	var ropes: Node = main.furniture.sets.ropes
+	var arrives := func(post: Dictionary, what: String) -> void:
+		await until(rides, what, 40.0)
+		await until(func() -> bool: return not rides() and not main.walker.is_walking(), what + " and get off", 60.0)
+		check((main.walker.tile - Sim.tile_of(post)).length_squared() <= 2, "%s: %s" % [what, main.walker.tile])
+		check(main.home.ropes._cars.values().all(func(c: Dictionary) -> bool: return c.rider == null), "and nobody is left in a basket")
+	ropes.touch(posts[2], Vector2.ZERO)
+	await until(func() -> bool: return rides() and main.person.position.z < main.home.tile_middle(Vector2i(1, -6)).z, "they ride on past the middle", 60.0)
+	await picture("halfway")
+	await arrives.call(posts[2], "to the far end")
+	ropes.touch(posts[1], Vector2.ZERO)
+	await arrives.call(posts[1], "back to the middle")
+	ropes.touch(posts[1], Vector2.ZERO)
+	await arrives.call(posts[0], "and on to the first")
+	ropes.touch(posts[0], Vector2.ZERO)
+	await until(rides, "once more the whole way", 40.0)
+	await wait(1.0)
+	await tap_at(Vector2(195, 400))
+	await until(func() -> bool: return not rides() and (main.walker.tile - Sim.tile_of(posts[2])).length_squared() <= 2, "a touch leaves out all of it", 1.5)
+	# Two who set off from both ends meet in the middle, and both get there.
+	var ways: RopeWays = main.home.ropes
+	var line := ways.row(posts[0])
+	var out := []
+	for going: Array in [[0, 2], [2, 0]]:
+		var who := PersonModel.new()
+		main.home.add_child(who)
+		who.position = main.home.tile_middle(Sim.tile_of(line.posts[going[0]]))
+		out.append([ways.board(who, RopeWays.legs(line, going[0], going[1])), main.home.tile_middle(Sim.tile_of(line.posts[going[1]])), false])
+	for i in 4000:
+		for one: Array in out:
+			one[2] = one[2] or ways.carry(one[0], one[1], 1.0 / 30.0)
+		ways.step(1.0 / 30.0)
+	check(out.all(func(one: Array) -> bool: return one[2]), "two who meet halfway both get there")
+	for one: Array in out:
+		one[0].who.queue_free()
 
 
 func zip() -> void:

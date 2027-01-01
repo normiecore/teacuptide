@@ -33,6 +33,7 @@ class Ride:
 	var n := 0
 	var who: PersonModel
 	var back := false  ## From b to a.
+	var rest := []  ## The ropes they go on by, without getting off: [[n, back], ...].
 	var stage := 0  ## 0 it comes, 1 in, 2 up, 3 along, 4 down, 5 out.
 	var t := 0.0
 	var from := Vector3.ZERO
@@ -161,7 +162,7 @@ func _new_car(id: String) -> Dictionary:
 	var hangs := Node3D.new()
 	node.add_child(hangs)
 	_look.put_mesh(Models.ride(id), hangs)
-	return {"id": id, "node": node, "line": _look.put(line, node, Vector3.ZERO, false), "hangs": hangs, "at": 0.0, "low": 1.0, "rider": null, "swing": 0.0, "speed": 0.0}
+	return {"id": id, "node": node, "line": _look.put(line, node, Vector3.ZERO, false), "hangs": hangs, "at": 0.0, "low": 1.0, "rider": null, "wanted": null, "swerve": 0.0, "speed": 0.0}
 
 
 ## How far it is let down at a post until it is where somebody can get in.
@@ -175,7 +176,7 @@ func _place_cars() -> void:
 		var car: Dictionary = _cars[n]
 		var at := RopePosts.hangs(w.from, w.to, car.at)
 		car.node.position = at
-		car.node.rotation.y = _faces(w, car.rider != null and car.rider.back)
+		car.node.rotation.y = _faces(w, car.rider != null and car.rider.back) + car.swerve
 		var low: float = maxf(0.02, car.low * lets_down(car.id))
 		car.line.scale = Vector3(1, low, 1)
 		car.hangs.position.y = -low
@@ -259,18 +260,55 @@ func set_off(who: PersonModel, from: Vector2i, to: Vector2i) -> Ride:
 			var a := Sim.tile_of(w.b if back else w.a)
 			var b := Sim.tile_of(w.a if back else w.b)
 			if (from - a).length_squared() <= 2 and (to - b).length_squared() <= 2:
-				return board(who, w.n, back)
+				return board(who, [[w.n, back]])
 	return null
 
 
-## Somebody sets off by this way.
-func board(who: PersonModel, n: int, back: bool) -> Ride:
+## Somebody sets off by these ropes, one after the other: [[n, back], ...].
+func board(who: PersonModel, legs: Array) -> Ride:
 	var ride := Ride.new()
-	ride.n = n
 	ride.who = who
-	ride.back = back
+	ride.rest = legs.duplicate()
+	_go_on(ride)
 	ride.from = who.position
 	return ride
+
+
+static func _go_on(ride: Ride) -> void:
+	var leg: Array = ride.rest.pop_front()
+	ride.n = leg[0]
+	ride.back = leg[1]
+
+
+## All the posts that hang together with this one, in order, and the ropes between them: {posts, ways}.
+func row(post: Dictionary) -> Dictionary:
+	var posts := [post]
+	var between := []
+	for ahead: bool in [true, false]:
+		while true:
+			var last: Dictionary = posts[-1] if ahead else posts[0]
+			var on: Array = of(last).filter(func(w: Dictionary) -> bool: return w.wrong.is_empty() and w not in between)
+			if on.is_empty() or not ahead and posts.size() > 1 and int(posts[0].uid) == int(posts[-1].uid):
+				break
+			var w: Dictionary = on[0]
+			var other: Dictionary = w.b if int(w.a.uid) == int(last.uid) else w.a
+			if ahead:
+				posts.append(other)
+				between.append(w)
+			else:
+				posts.push_front(other)
+				between.push_front(w)
+	return {"posts": posts, "ways": between}
+
+
+## The ropes from one post of a row to another, as board() takes them.
+static func legs(line: Dictionary, from: int, to: int) -> Array:
+	var out := []
+	var ahead := 1 if to > from else -1
+	for i in range(from, to, ahead):
+		var w: Dictionary = line.ways[i if ahead > 0 else i - 1]
+		out.append([w.n, int(w.a.uid) != int(line.posts[i].uid)])
+	return out
 
 
 ## The rest of somebody's ride is left out. They are there at the next step.
@@ -317,6 +355,8 @@ func carry(ride: Ride, to: Vector3, dt: float) -> bool:
 		_done(car, w)
 		who.position = to
 		return true
+	if not ride.rest.is_empty() and _cars.has(ride.rest[0][0]):
+		_cars[ride.rest[0][0]].wanted = 1.0 if ride.rest[0][1] else 0.0
 	match ride.stage:
 		0:
 			car.speed = 0.0
@@ -348,7 +388,11 @@ func carry(ride: Ride, to: Vector3, dt: float) -> bool:
 			if ride.t >= _glides(w.id, far):
 				car.at = 1.0 - start
 				car.speed = 0.0
-				_next(ride)
+				if ride.rest.is_empty():
+					_next(ride)
+				else:
+					_change_ropes(ride)
+					w = way(ride.n)
 		5:
 			var k := minf(1.0, ride.t / HOPS)
 			if k > 0.25:
@@ -360,11 +404,40 @@ func carry(ride: Ride, to: Vector3, dt: float) -> bool:
 	if ride.stage in [2, 3, 4]:
 		_place_cars()
 		who.position = _sits(car, w)
-		who.rotation.y = _faces(w, ride.back)
+		who.rotation.y = _faces(w, ride.back) + car.swerve
 		who.sway = 0.0 if calm else 0.35 * sin(_time * 1.9)
 		ride.from = who.position
 		who.action = POSE[w.id]
 	return false
+
+
+## At a post halfway what they sit in goes over onto the next rope, and the one that hung there takes its place. They wait for
+## it at the top. Two who meet there change places.
+func _change_ropes(ride: Ride) -> void:
+	var n: int = ride.rest[0][0]
+	if way(n).is_empty() or not _cars.has(n):
+		ride.cut = true
+		return
+	var other: Dictionary = _cars[n]
+	var meets: Ride = other.rider
+	if meets != null and not is_instance_valid(meets.who):
+		other.rider = null
+		meets = null
+	var near := 1.0 if ride.rest[0][1] else 0.0
+	if absf(other.at - near) > 0.001 or meets != null and (meets.stage != 3 or meets.rest.is_empty() or meets.rest[0][0] != ride.n):
+		return
+	var car: Dictionary = _cars[ride.n]
+	var here := ride.n
+	other.at = car.at
+	car.at = near
+	_cars[here] = other
+	_cars[n] = car
+	for one: Dictionary in [car, other]:
+		if one.rider != null:
+			var turned: float = one.node.rotation.y
+			_go_on(one.rider)
+			one.rider.t = 0.0
+			one.swerve = wrapf(turned - _faces(way(one.rider.n), one.rider.back), -PI, PI)
 
 
 func _next(ride: Ride) -> void:
@@ -392,10 +465,16 @@ func step(dt: float) -> void:
 	_time += dt
 	for n: int in _cars:
 		var car: Dictionary = _cars[n]
-		if car.rider == null and car.id == RopePosts.ZIP and car.at > 0.0:  # The seat goes back up by itself.
+		car.swerve *= exp(-dt * 3.0)
+		if car.rider == null and car.wanted != null and absf(car.at - car.wanted) > 0.001:  # Somebody is on their way to it.
+			car.low = move_toward(car.low, 0.0, dt / LIFTS)
+			if car.low <= 0.0:
+				car.at = move_toward(car.at, car.wanted, dt * QUICK[car.id] * FETCHES / way(n).from.distance_to(way(n).to))
+		elif car.rider == null and car.id == RopePosts.ZIP and car.at > 0.0:  # The seat goes back up by itself.
 			car.low = move_toward(car.low, 0.0, dt / LIFTS)
 			if car.low <= 0.0:
 				car.at = move_toward(car.at, 0.0, dt * 1.6 / way(n).from.distance_to(way(n).to))
 		elif car.rider == null:
 			car.low = move_toward(car.low, 1.0, dt / LIFTS)
+		car.wanted = null
 	_place_cars()

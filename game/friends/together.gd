@@ -810,7 +810,7 @@ func _tell_of_me() -> void:
 	if walker._roped != _rides:
 		_rides = walker._roped
 		if _rides != null:
-			party.tell("ride", {"n": _rides.n, "back": _rides.back, "t": [walker.tile.x, walker.tile.y]})
+			party.tell("ride", {"by": [[_rides.n, _rides.back]] + _rides.rest, "t": [walker.tile.x, walker.tile.y]})
 	var tile := company.tile_of("me")
 	if tile != party.my_tile:
 		party.walk(tile)
