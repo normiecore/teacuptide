@@ -188,7 +188,20 @@ func _spot(t: Vector2i) -> Vector3:
 		if not _goes_on(t, side):  # A wall or an edge on that side.
 			side = -side
 		off += Vector3(side.x, 0, side.y) * BETWEEN[by]
-	return middle + off
+	return _down_on(middle + off, t)
+
+
+## On the ground itself where that slopes, also between the middles of two tiles.
+func _down_on(p: Vector3, t: Vector2i) -> Vector3:
+	return (_middle.get_object() as Home).on_ground(p, t) if _middle.get_object() is Home else p
+
+
+## Whether both lie on the same piece of ground and it slopes: then it is walked up, and not jumped.
+func _is_slope(a: Vector2i, b: Vector2i) -> bool:
+	if _middle.get_object() is not Home:
+		return false
+	var sim := (_middle.get_object() as Home).sim
+	return Slope.has(sim, a) and sim.terrace_of(a) == sim.terrace_of(b)
 
 
 func _goes_on(t: Vector2i, side: Vector2i) -> bool:
@@ -468,7 +481,7 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 					continue
 				steps += WALL
 			var rise := absf(_middle.call(next).y - _middle.call(here).y)
-			if rise > (STEEP if d.x == 0 or d.y == 0 else HOP):
+			if rise > (STEEP if d.x == 0 or d.y == 0 or _is_slope(here, next) else HOP):
 				if d.x and d.y or not _can_climb(here, next):
 					continue
 				steps += ceili(rise) if Shell.has_way(here, next) else CLAMBER + ceili(rise)
@@ -547,6 +560,8 @@ func step(dt: float) -> void:
 	var rise := absf(to.y - _from.y)
 	if _leaps.has(_path[0]):
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.8, _t)) + sin(minf(_t, 1.0) * PI) * LEAP
+	elif _is_slope(tile, _path[0]):
+		p = _down_on(p, (_middle.get_object() as Home).tile_at(p))
 	elif rise > HOP:
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
 	person.position = p

@@ -116,6 +116,8 @@ static func tidy(it: Variant) -> Dictionary:
 		return out
 	if (it.get("nth") is int or it.get("nth") is float) and int(it.nth) == 2:
 		out.nth = 2
+	if not Slope.tidy(it.get("slopes")).is_empty():
+		out.slopes = Slope.tidy(it.slopes)
 	if it.get("moved_utc") is int or it.get("moved_utc") is float:
 		out.moved_utc = maxf(0.0, float(it.moved_utc))
 	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and PAINTS.has(c)):

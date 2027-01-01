@@ -15,6 +15,7 @@ var _buds := {}  ## New shell on every side there could be ground: terrace to no
 var _comes := {}  ## Ground that is only just coming out from under one.
 var _pieces := {}  ## On the larger shell: terrace to the piece of it that is under that.
 var _ways := {}  ## And to the steps up to it.
+var _slopes := {}  ## Terrace to what its ground was last drawn for, where it slopes (core/slope.gd).
 var _nth := 0  ## Which shell this was last drawn for.
 static var _lawns := {}  ## Terrace, or that on the larger shell, to mesh. A friend's garden has the same lawns as one's own,
 static var _grass := {}  ## and mostly the same long grass and tufts: by terrace and which, [what is laid against it, mesh], the last two.
@@ -40,6 +41,13 @@ func _kind(id: String) -> String:
 
 
 func _show_terrace(id: String) -> void:
+	if Slope.kind(home.sim.state, id) != "":
+		_slopes[id] = Slope.look(home.sim, id)
+		home._grounds[id] = home._look.put_mesh(_draw_slope(id), home, _lies(id))
+		Look.lighten_shadow(home._grounds[id])
+		_show_fringe(id)
+		_show_tufts(id)
+		return
 	if not _lawns.has(_kind(id)):
 		_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
 	home._grounds[id] = home._look.put_mesh(_lawns[_kind(id)], home, _lies(id))
@@ -59,12 +67,12 @@ func _show_fringe(id: String) -> void:
 			if home.sim.terrace_of(beside) == id and beside not in laid:
 				laid.append(beside)
 	laid.sort()
-	var now := str(laid)
+	var now := str(laid) + Slope.look(home.sim, id)
 	if _fringes.has(id):
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return Home._draw_fringe(id, laid, _drawn_at(id))), home, _lies(id))
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _on_slope(id, Home._draw_fringe(id, laid, _drawn_at(id)))), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -80,12 +88,12 @@ func _show_tufts(id: String) -> void:
 			var tile := from + Vector2i(x, y)
 			if [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].all(func(t: Vector2i) -> bool: return home._covered.has(t)) or [tile, tile - Vector2i.RIGHT, tile - Vector2i.DOWN, tile - Vector2i.ONE].any(func(t: Vector2i) -> bool: return House.is_room(home.sim, t)):
 				covered[Vector2i(x, y)] = true
-	var now := str(covered.keys())
+	var now := str(covered.keys()) + Slope.look(home.sim, id)
 	if home._tufts.has(id):
 		if home._tufts[id][1] == now:
 			return
 		home._tufts[id][0].queue_free()
-	home._tufts[id] = [home._look.put_mesh(_kept(_kind(id) + " tufts", now, _draw_tufts.bind(id, covered, _drawn_at(id))), home, _lies(id)), now]
+	home._tufts[id] = [home._look.put_mesh(_kept(_kind(id) + " tufts", now, func() -> Mesh: return _on_slope(id, _draw_tufts(id, covered, _drawn_at(id)))), home, _lies(id)), now]
 	_lay(id)
 
 
@@ -128,6 +136,75 @@ func _lay(id: String) -> void:
 		if _ways.has(id):
 			parts.append(_ways[id])
 		home._batch.lay(id, parts)
+
+
+# --- Ground that slopes (core/slope.gd) ------------------------------------------------------------------------------------
+
+
+const FINE := 4  ## Pieces to a square, each way. What is dug in under a thing needs them.
+
+
+## Draws whatever slopes again if something has come to stand there or gone. Returns whether it did.
+func slopes_again() -> bool:
+	if _slopes.is_empty() and not Slope.any(home.sim.state):
+		return false
+	var out := false
+	for id: String in home._grounds.keys():
+		var now := Slope.look(home.sim, id)
+		if _slopes.get(id, "") == now:
+			continue
+		_slopes[id] = now
+		home._grounds[id].queue_free()
+		_show_terrace(id)
+		out = true
+	return out
+
+
+func _high_at(id: String, x: float, z: float) -> float:
+	return Slope.at(home.sim, id, Vector2(x + 3.3, z + 6.0 - Home.FRONT))
+
+
+## The lawn as a net of small squares, pulled in to the same outline as level ground has, and the earth under its edge.
+func _draw_slope(id: String) -> ArrayMesh:
+	var b := Home._bounds(id)
+	var c := b.get_center()
+	var top := _drawn_at(id)
+	var out := b.grow(Home.MARGIN)
+	var m := MeshKit.new(hash(id) % 100)
+	m.glow = -1.75
+	m.stuff = "grass"
+	m.ground = top
+	var n := Vector2i(roundi(out.size.x * FINE), roundi(out.size.y * FINE))
+	m.surf(n.x, n.y, func(u: float, v: float) -> Vector3:
+		var p := Vector2(u - 0.5, v - 0.5) * out.size
+		var far := p.length()
+		if far > 0.01:
+			p *= minf(1.0, Home._edge(p.angle(), id).length() / far) if absf(p.x) > b.size.x * 0.3 or absf(p.y) > b.size.y * 0.3 else 1.0
+		return Vector3(c.x + p.x, top + _high_at(id, c.x + p.x, c.y + p.y), c.y + p.y),
+		func(_u: float, _v: float, p: Vector3) -> Color: return m.vary(HomeKit.grass_at(p), 0.015))
+	m.stuff = "soil"
+	var deep := Home.SOIL_DEEP if not Shell.is_second(home.sim.state) else SOIL
+	m.surf(64, 6, func(u: float, v: float) -> Vector3:
+		var e := Home._edge(u * TAU, id)
+		var pull := 1.0 + 0.03 * sin(v * PI) - 0.30 * v * v
+		return Vector3(c.x + e.x * pull, top + _high_at(id, c.x + e.x, c.y + e.y) * (1.0 - v) - 0.02 - deep * v - 0.2 * v * sin(u * TAU * 9.0), c.y + e.y * pull),
+		func(_u: float, v: float, p: Vector3) -> Color: return HomeKit.EARTH.lerp(HomeKit.SUBSOIL, v).lightened(0.06 * sin(p.y * 14.0)), true)
+	m.glow = 0.0
+	m.stuff = ""
+	m.ground = NAN
+	return m.mesh()
+
+
+## What was drawn for level ground, each point as much higher as the ground is there.
+func _on_slope(id: String, mesh: Mesh) -> Mesh:
+	if Slope.kind(home.sim.state, id) == "" or mesh.get_surface_count() == 0:
+		return mesh
+	var parts: Array = Better.parts_of(mesh)[0].duplicate()
+	var points: PackedVector3Array = parts[Mesh.ARRAY_VERTEX].duplicate()
+	for i in points.size():
+		points[i].y += _high_at(id, points[i].x, points[i].z)
+	parts[Mesh.ARRAY_VERTEX] = points
+	return Better.build(parts, Better.parts_of(mesh)[1])
 
 
 # --- Bare shell that has grown for more ground (core/ledge.gd) ----------------------------------------------------------

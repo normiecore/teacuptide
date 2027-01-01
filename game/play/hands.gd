@@ -733,7 +733,8 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		if level.begins_with("above_") and not is_high():
 			continue
 		var top: float = game.home.height_of(level)
-		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
+		var sloping := Slope.kind(game.sim.state, level) != "" and d.y < -0.02
+		var p: Vector3 = o + d * (game.home.meets(level, o, d, 0.85) if sloping else (top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
 		if level.begins_with("above_"):
 			for tile: Vector2i in game.sim.tiles_of(level):
@@ -743,9 +744,12 @@ func _point_over_ground(at: Vector2) -> Vector3:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)
 		var low := Home.at(r.position)
 		var high := Home.at(r.end - Vector2i.ONE)
-		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
+		var past := 0.5 if sloping else 0.9  # A slope goes up to the next piece of ground, and would reach over it.
+		var kept := Vector3(clampf(p.x, low.x - past, high.x + past), top, clampf(p.z, low.z - past, high.z + past))
+		if sloping:
+			kept.y += Slope.at(game.sim, level, Vector2(kept.x + 3.3, kept.z + 6.0 - Home.FRONT))
 		var gap := Vector2(p.x - kept.x, p.z - kept.z).length()
-		if gap < off - 0.01 or (gap < 0.01 and top > best.y):
+		if gap < off - 0.01 or (gap < 0.01 and kept.y > best.y):
 			off = gap
 			best = kept
 	return best

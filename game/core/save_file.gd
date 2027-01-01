@@ -12,7 +12,7 @@ extends RefCounted
 ## Writing takes longer the older a home is, so while the game goes on it is done beside it, by write_beside(). Everything
 ## else here first waits for that to be over, so no two ever happen at once.
 
-const CAN_READ := 10  ## The newest save_version this build can open. When to raise it is at version_of().
+const CAN_READ := 11  ## The newest save_version this build can open. When to raise it is at version_of().
 const DAYS := 7
 const BUILDS := 3
 const UNREAD := 10
@@ -243,6 +243,7 @@ func _thin_out(kind: String, most: int) -> void:
 ##   8  a thing of the player's own ashore (Outdoors), or a teapot in the middle of a dining table (Tea.since)
 ##   9  a plant in a garden bed, where two stand on a tile (GardenBed)
 ##   10 a home on the larger shell (Shell)
+##   11 ground that slopes (Slope)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
 	var squares := 0
@@ -262,6 +263,8 @@ static func version_of(state: Dictionary) -> int:
 		out = 9
 	if Shell.is_second(state):
 		out = 10
+	if Slope.any(state):
+		out = 11
 	return maxi(maxi(out, House.stands_since(state)), maxi(maxi(Hanging.since(state), Loft.since(state)), Tea.since(state)))
 
 
