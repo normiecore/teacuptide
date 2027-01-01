@@ -5,6 +5,10 @@ extends "res://tests/stories_test.gd"
 ## Also run with: VISITS=1 ID=half_shell
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""

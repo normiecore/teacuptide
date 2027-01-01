@@ -6,6 +6,10 @@ var frogs: Pastime
 var river: Shore
 
 
+func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
+
+
 func play() -> void:
 	frogs = pastime("frogs")
 	light("day")

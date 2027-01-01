@@ -102,7 +102,7 @@ func post_it(door: int) -> bool:
 	var left := IN_HAND.filter(func(i: int) -> bool: return i not in gone)
 	var note := ""
 	while left.size() > 1:
-		var which: int = await part._choose("Which one is for %s?" % DOORS[door], left.map(func(i: int) -> String: return FRONTS[i]), note)
+		var which: int = await part.game.story_play.chooses("Which one is for %s?" % DOORS[door], left.map(func(i: int) -> String: return FRONTS[i]), note)
 		if which < 0 or game.shore == null:
 			return false
 		if left[which] == door:

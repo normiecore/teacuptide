@@ -278,6 +278,8 @@ func _show_ledge() -> void:
 ## All sides that are to be had, or only this one.
 func close_to_ground(id: String) -> void:
 	var sides: Array = Ledge.sides(game.sim) if Ledge.is_budding(game.sim.state) else [id]
+	if sides.is_empty():  # With the story the crab grows by itself, and no side is asked about.
+		return
 	game.showing.place(func() -> Vector3: return sides.map(game.ledge.middle).reduce(func(a: Vector3, b: Vector3) -> Vector3: return a + b) / sides.size(), LEDGE_FROM)
 
 

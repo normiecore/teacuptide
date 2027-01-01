@@ -22,7 +22,6 @@ var _own := ""  ## What it was before.
 var _turns := 6.0
 var _knew := -1  ## Whether the old shell's own story had been told when this was last looked at. -1 before that.
 var _home := -1
-var _chosen := -1
 var _looked := false  ## The view was turned to the crab once. After that it is the player's.
 var _call_in := 0.0
 var _wanted := ""
@@ -317,29 +316,20 @@ func packs() -> bool:
 	var kept: Dictionary = StoryJobs.of(game.sim, "packing")
 	var mine: Array = kept.get("mine", []).map(func(n: Variant) -> int: return int(n))
 	var kinds := {}
-	var options := []
-	_chosen = -1
+	var names := []
 	for thing: Dictionary in game.sim.state.home.items:
 		var uid := int(thing.uid)
-		if uid in mine or kinds.has(thing.id) or options.size() >= 4 or House.is_house(thing) or game.sim.content.layer_of(thing.id) != Content.SOLID:
+		if uid in mine or kinds.has(thing.id) or names.size() >= 4 or House.is_house(thing) or game.sim.content.layer_of(thing.id) != Content.SOLID:
 			continue
-		kinds[thing.id] = true
-		options.append([game.sim.content.objects[thing.id].name, _choose.bind(uid)])
-	if not options.is_empty():
-		options.append([StoryJobs.words().later, _choose.bind(-2)])
-		game.hud.open_choice(game.words.story_part_4.arms[mini(mine.size(), CARRIES - 1)], options, _choose.bind(-2))
-		while _chosen == -1:
-			await get_tree().process_frame
-		game.hud.close()
-		if _chosen == -2:
+		kinds[thing.id] = uid
+		names.append(game.sim.content.objects[thing.id].name)
+	if not names.is_empty():
+		var which: int = await game.story_play.chooses(game.words.story_part_4.arms[mini(mine.size(), CARRIES - 1)], names + [StoryJobs.words().later])
+		if which < 0 or which == names.size():
 			return false
-		mine.append(_chosen)
+		mine.append(kinds.values()[which])
 		StoryJobs.take_along(game.sim, "packing", mine)
 	game.person.play("pat")
 	game.sound.effect("pad", 1.0, 0.8)
 	await get_tree().create_timer(0.9).timeout
 	return true
-
-
-func _choose(uid: int) -> void:
-	_chosen = uid

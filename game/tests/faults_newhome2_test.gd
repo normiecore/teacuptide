@@ -89,6 +89,7 @@ func case_a_full_blanket_says_so() -> void:
 
 ## A second dish touched while the first was being eaten went from the blanket into the satchel, unseen and uneaten.
 func case_a_dish_waits_on_the_blanket_until_the_last_is_eaten() -> void:
+	Story.switch(false)  # A new home that skips its first hour, in which the story holds things back.
 	await calm([["picnic_blanket", 2, 2]])
 	var dishes: Array = Kitchen.dishes().keys().slice(0, 3)
 	thing("picnic_blanket").look = {"dishes": dishes}

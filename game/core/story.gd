@@ -195,6 +195,7 @@ static func is_time_for_the_cup(sim: Sim) -> bool:
 ## small scenes, say in their own file. The main path waits only for its own people, and never for a number of days. `whose` is
 ## "button:" for chapters. Any field can be given another value this way, and null takes it away.
 static func weave(entries: Array, whose := "") -> void:
+	_be_first()
 	if on:
 		for entry: Dictionary in entries:
 			_weave(entry, _data.waits.get(whose + str(entry.id), {}))
@@ -202,10 +203,19 @@ static func weave(entries: Array, whose := "") -> void:
 
 ## The same for when people can first be met: "people" in a side story's file, or "who:bartle" among what a part waits for.
 static func weave_people(people: Dictionary) -> void:
+	_be_first()
 	if on:
 		for who: String in people:
 			_weave(people[who], _data.people.get(who, {}))
 			_weave(people[who], _data.waits.get("who:" + who, {}))
+
+
+## Godot may read Named, Folk, Favours or Scenes while it is still busy with this script. Then nothing above has been set yet, and
+## without this a game that was simply started had none of the story's changes to them (plain_start_test.gd).
+static func _be_first() -> void:
+	if _data.is_empty():
+		on = ProjectSettings.get_setting("shellbound/chapter_one", false)
+		_data = _read()
 
 
 static func _weave(entry: Dictionary, over: Dictionary) -> void:

@@ -247,6 +247,7 @@ func case_in_mind_leads_out_of_a_room_and_down() -> void:
 
 ## "Show me" from in there left Nipper pointing at something in a garden nobody could see.
 func case_in_mind_shows_things_in_the_garden() -> void:
+	Story.switch(false)  # With it no quest asks for more ground.
 	await calm([], [["potters_wheel", 3, 5]])
 	Kin.arrive(sim, main.clock.now())
 	await wait(1.0)

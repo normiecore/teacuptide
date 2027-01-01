@@ -154,6 +154,7 @@ func _of_hooks() -> int:
 ## Whoever has been told something in a scene has heard it from the scene's first moment.
 func told_first() -> void:
 	await _go()
+	Story.switch(false)
 	check(not SceneView.may_show("whose_hand"), "the words are only words until the new story is in")
 	Story.switch(true)
 	var chapter: Dictionary = Named.chapters("nettle").filter(func(c: Dictionary) -> bool: return c.id == "hand")[0]

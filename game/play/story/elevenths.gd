@@ -116,7 +116,7 @@ func _drifts(i: int, t: float) -> void:
 
 
 func names() -> bool:
-	var which: int = await part._choose("What does it say on the side?", NAMES)
+	var which: int = await part.game.story_play.chooses("What does it say on the side?", NAMES)
 	if which < 0:
 		return false
 	StoryJobs.answer(game.sim, "boat_name", which)

@@ -581,14 +581,15 @@ func tells(who: String, node: Node3D, lines: Array) -> void:
 	await _until_shut(over)
 
 
-## The same for a question. Returns which answer was touched, or -1 for none.
-func chooses(question: String, answers: Array) -> int:
+## The same for a question. Returns which answer was touched, or -1 for none: another page that took its place, and Android's own
+## way back, count as none, or every spot of the story would wait for an answer nobody can give any more.
+func chooses(question: String, answers: Array, note := "") -> int:
 	var over := [false]
 	var said := [-1]
 	game.hud.open_choice(question, answers.map(func(a: String) -> Array: return [a, func() -> void:
 		said[0] = answers.find(a)
 		over[0] = true
-		game.hud.close()]), game.hud.close)
+		game.hud.close()]), game.hud.close, note)
 	await _until_shut(over)
 	return said[0]
 
