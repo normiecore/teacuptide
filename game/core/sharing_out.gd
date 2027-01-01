@@ -13,6 +13,14 @@ const NEAR := 1.0  ## A garden may lie across ground whose height differs by thi
 ## {"moves": {tile: where it goes}, "away": {tile: true}, "gardens": how many had something in them, the first one too,
 ## "whole": how many of those stay as they are arranged, "open": the gardens there are then}. Tiles are on the ground floor.
 static func plan(sim: Sim, n: int, size := 0) -> Dictionary:
+	var out := _work_out(sim, n, size, false)
+	if out.away.is_empty():
+		return out
+	var other := _work_out(sim, n, size, true)  # A cottage may only find room if nothing smaller has gone before it.
+	return other if other.away.size() < out.away.size() else out
+
+
+static func _work_out(sim: Sim, n: int, size: int, large_first: bool) -> Dictionary:
 	var high: Dictionary = Shell.high_at(n, size if size > 0 else Shell.SIZES.size())
 	var open: Array = [Shell.FIXED] + high.keys().filter(func(id: String) -> bool: return id != Shell.FIXED)
 	var ground := {}
@@ -33,8 +41,25 @@ static func plan(sim: Sim, n: int, size := 0) -> Dictionary:
 	var count := func(id: String) -> int: return by_garden[id].reduce(func(sum: int, b: Array) -> int: return sum + b.size(), 0)
 	gardens.sort_custom(func(a: String, b: String) -> bool: return count.call(a) > count.call(b) or count.call(a) == count.call(b) and a < b)
 	var apart := []
+	var gone := {}  # Garden to how far its first large thing went.
+	if large_first:
+		var large := []
+		for id: String in gardens:
+			for bundle: Array in by_garden[id]:
+				if bundle.size() >= MakeSpace.LARGE:
+					large.append([bundle, id])
+		large.sort_custom(func(a: Array, b: Array) -> bool: return a[0].size() > b[0].size() or a[0].size() == b[0].size() and a[0][0] < b[0][0])
+		for one: Array in large:
+			var by: Variant = _place(paper, [one[0]], gone.get(one[1], Vector2i.ZERO), stops)
+			if by != null:
+				gone.get_or_add(one[1], by)
+				_put(paper, out, one[0], by, stops)
+				by_garden[one[1]].erase(one[0])
 	for id: String in gardens:  # The fullest first, while there is the most room.
 		out.gardens += 1
+		if gone.has(id):
+			apart.append(id)
+			continue
 		var by: Variant = _place(paper, by_garden[id], Vector2i.ZERO, stops)
 		if by == null:
 			apart.append(id)
@@ -43,7 +68,7 @@ static func plan(sim: Sim, n: int, size := 0) -> Dictionary:
 		for bundle: Array in by_garden[id]:
 			_put(paper, out, bundle, by, stops)
 	for id: String in apart:
-		var beside := Vector2i.ZERO
+		var beside: Vector2i = gone.get(id, Vector2i.ZERO)
 		for group: Array in _groups(by_garden[id]):
 			var by: Variant = _place(paper, group, beside, stops)
 			if by != null:
