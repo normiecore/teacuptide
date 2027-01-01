@@ -115,7 +115,7 @@
     "green_pool"
    ],
    "look": "Pale, with spots like a glazed bowl.",
-   "habit": "Naps in patches of sun and moves when they do."
+   "habit": "Stops for a nap wherever it is."
   },
   {
    "id": "button",
@@ -153,7 +153,7 @@
     "green_pool"
    ],
    "look": "Dark shell, always a bit splashed.",
-   "habit": "Digs one hole a day and looks pleased."
+   "habit": "Digs a hole and looks pleased with it."
   },
   {
    "id": "moss",
@@ -311,7 +311,7 @@
     "sounding_caves"
    ],
    "look": "Black glaze with an orange glow in the cracks.",
-   "habit": "Settles by the fire and keeps it warm overnight.",
+   "habit": "Naps beside fires and lamps.",
    "sure_way": "Share five different dishes with the big crab."
   },
   {
@@ -324,8 +324,8 @@
    "where": [
     "iceberg"
    ],
-   "look": "Pale crackle glaze, breathes mist.",
-   "habit": "Leaves small cold footprints that fade.",
+   "look": "Pale glaze, crackled like thin ice.",
+   "habit": "Waits beside water for it to freeze.",
    "needs": [
     "iceberg"
    ],

@@ -137,6 +137,8 @@
   "indoors_pot": "Indoors, plants grow in pots. Put an empty one down first.",
   "indoors_house": "A house won't go inside a house. Take it out to the garden.",
   "indoors_ground": "That's ground, and there's a floor in here already. It goes out in the garden.",
+  "no_ground": "That can't go there, so it's back in your satchel.",
+  "no_ground_made": "That can't go there. What it was made of is back in your satchel.",
   "no_room_boards": "There is no room for that now. Draw more ground past the edge with the trowel, or hold a plant and dig it up.",
   "dug": "The %s is in your satchel, just as it was. Pull it out to plant it somewhere else.",
   "no_boards": "Turf goes on garden boards. Draw some past the edge of the garden first.",
@@ -669,7 +671,7 @@
   "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
  },
  "kayak": {
-  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "over": "Over to the Middle",
+  "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "bottom": "Straight down", "up_back": "Go back up", "over": "Over to the Middle",
   "off": "Push off", "off_all": "Push off together", "load": "Take the clay and stones", "steer": "Hold left or right to steer",
   "again": "Go up again", "down": "Go back down", "stop": "Get out", "out": "Climb out",
   "first": "Two kayaks. The river runs all the way down to the Green Pool.",
@@ -850,7 +852,7 @@
  },
  "laundry": {
   "first": {"earth": "You've got the garden on you. It'll come out in the {tub}. Hold that and let go, then Wash.", "sand": "You've brought some beach home. It'll come out in the {tub}. Hold that and let go, then Wash."},
-  "bath": "What had earth on it is in the sewing basket, for the wash.",
+  "bath": "The clothes with marks wait beside the bath. They go back on when you get out.",
   "flower": "It floats. The next wash will smell of it.",
   "same_flower": "There's one of those in the water already.",
   "about_flowers": "Clean. A flower let go in the water first would make it smell nice, too.",
@@ -1965,6 +1967,7 @@
   "about": "All of it's there. It can be mended at home, with a little gold.",
   "bench": "Plates are mended at a workbench. You can make one.",
   "bench_in_bag": "Plates are mended at a workbench. There's one in your satchel.",
+  "bench_packed": "Plates are mended at a workbench. Yours is in the {house} in your satchel.",
   "bench_later": "Plates are mended at a workbench. You can make one after a few other things.",
   "mend": "Mend it",
   "none": "Nothing broken just now. I've seen bits of blue and white at {place}. If they come home with us, we'll mend them.",

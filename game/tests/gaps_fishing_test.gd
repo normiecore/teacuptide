@@ -103,6 +103,6 @@ func case_the_bucket_says_why_not_in_here() -> void:
 	main.pastimes.use({"id": "ferry_bucket"})
 	check(main.hud.toast_text().begins_with("Biscuit can't reach it"), "said: " + main.hud.toast_text())
 	main.pastimes.use({"id": "mending_tray"})
-	check(main.hud.toast_text() == main.words.quiet.indoors, "the others still want a seat")
+	check(main.hud.toast_text() != main.words.quiet.indoors, "the plates can be mended indoors, so the tray never sends anybody outside")
 	main.rooms.leave()
 	await until(func() -> bool: return not main.rooms.on() and main.mode == main.Mode.HOME, "out again")

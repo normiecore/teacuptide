@@ -104,16 +104,25 @@ static func sock_count(sim: Sim) -> int:
 	return clampi(int(sim.state.places.get("washing_cove", {}).get("visits", 0)), 1, 6)
 
 
+## Where each of them hangs from now, in the space of the beach.
+static func sock_places(s: Shore, sim: Sim) -> Array[Vector3]:
+	var a := s.at(Vector2i(4, 8)) + Vector3(0, 1.8, 0)
+	var b := s.at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
+	var out: Array[Vector3] = []
+	for i in sock_count(sim) - int(Tales.of(sim).sock != ""):
+		var t: float = [0.20, 0.40, 0.60, 0.80, 0.985, 0.012][i]
+		out.append(a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0))
+	return out
+
+
 static func _socks(s: Shore, sim: Sim) -> void:
 	if s.extras.has("socks"):
 		s.extras.socks.queue_free()
 	var m := MeshKit.new(52)
-	var a := s.at(Vector2i(4, 8)) + Vector3(0, 1.8, 0)
-	var b := s.at(Vector2i(8, 8)) + Vector3(0, 2.0, 0)
 	var taken := int(Tales.of(sim).sock != "")
-	for i in sock_count(sim) - taken:
-		var t: float = [0.20, 0.40, 0.60, 0.80, 0.985, 0.012][i]
-		sock(m, a.lerp(b, t) - Vector3(0, 0.8 * t * (1.0 - t), 0), SOCKS[(i + taken) % SOCKS.size()])
+	var at := sock_places(s, sim)
+	for i in at.size():
+		sock(m, at[i], SOCKS[(i + taken) % SOCKS.size()])
 	s.extras.socks = s._look.put(m, s)
 
 

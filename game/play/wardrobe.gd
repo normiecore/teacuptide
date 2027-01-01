@@ -9,7 +9,9 @@ const BARE := 12.0  ## An empty peg only counts when it is this much nearer than
 const DYE_REACH := 64.0
 const WEAR_REACH := 90.0
 const NAMED_REACH := 60.0  ## How near one of the animals with a name something has to be let go, in points.
-const CLOSE_TO := 0.28  ## How near the view comes to whoever is being dressed from the cloth.
+const CLOSE_TO := 0.28  ## How near the view comes at most to whoever is being dressed from the cloth, if they are large,
+const NEAREST := 0.085  ## and if they are very small.
+const FITS := 3.4  ## How many of them would fit in the picture from top to bottom.
 
 var game: Node
 var _basket := -1  ## The basket the clothes lie beside, or -1.
@@ -24,6 +26,7 @@ var _line := -1  ## The line the cloth was laid out for, and the peg that is nex
 var _peg := 0
 var _said_hang := false  ## Said once in a sitting.
 var _shown := ""  ## What the person has on now, as drawn.
+var off := []  ## Uids of what is worn but off for a moment, in the bath or in the wash. It is still theirs, also if the game is closed now.
 
 
 func _init(main: Node) -> void:
@@ -32,9 +35,7 @@ func _init(main: Node) -> void:
 
 ## Puts on the person whatever the rules say they wear.
 func refresh() -> void:
-	var worn := {}
-	for slot: String in Wardrobe.worn(game.sim):
-		worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+	var worn := seen_on()
 	worn.merge(Carry.worn(game.sim))
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
@@ -43,6 +44,15 @@ func refresh() -> void:
 		_shown = now
 		game.person.looks = looks
 		game.person.dress(worn, rosy)
+
+
+## What the person is seen in, by slot, for whoever draws them.
+func seen_on() -> Dictionary:
+	var worn := {}
+	for item: Dictionary in Wardrobe.worn(game.sim).values():
+		if int(item.uid) not in off:
+			worn[Wardrobe.about(item.id).slot] = Wardrobe.look_of(item)
+	return worn
 
 
 ## The page for choosing how you look, from the sewing basket or from Settings. `back` is for where it was opened from.
@@ -1003,6 +1013,46 @@ func dress_up(who: String) -> void:
 	if game.hud.cloth.things.is_empty():
 		game.hud.cloth.open = false
 		_says(Wardrobe.words().nothing, whose, {})
+		return
+	game.view.slide = Vector3.ZERO  # Wherever the player had moved it to, they are in the middle now.
+	_see_them_clear()
+
+
+## The view goes round to where nothing stands in front of them, if something does. From there it is the player's to turn.
+func _see_them_clear() -> void:
+	var room := _room_of(whose.who)
+	if not room.has_volume() or game.mode != game.Mode.HOME or game.rooms.on():
+		return
+	var view: View = game.view
+	var far: float = view.want().distance * close_to()
+	var now := view.global_rotation.y
+	var found: Array = game.close.clear_side({"at": room.get_center(), "tall": room.size.y, "wide": maxf(room.size.x, room.size.z), "high": room.size.y * FITS, "distance": far, "pitch": view.want().pitch + view.tilt, "now": now, "reach": View.WIDE,
+			"aside": INF, "front": _nodes_of(whose.who)[0].global_rotation.y, "eases": 1.3}, _nodes_of(whose.who))
+	view.swing(view.turn + wrapf(found[0] - now, -PI, PI), 1.2)
+
+
+## How near the view comes to whoever is being dressed: the smaller they are, the nearer.
+func close_to() -> float:
+	var room := _room_of(whose.get("who", ""))
+	if not room.has_volume():
+		return CLOSE_TO
+	var shot: Dictionary = game.view.want()
+	return clampf(maxf(room.size.y, maxf(room.size.x, room.size.z) * 0.8) * FITS / (2.0 * tan(deg_to_rad(shot.fov) * 0.5) * shot.distance), NEAREST, CLOSE_TO)
+
+
+## Who is drawn for somebody at home.
+func _nodes_of(who: String) -> Array:
+	if who.begins_with("crab:"):
+		var p := _pal_of(who)
+		return [p.node] if p != null and p.node.visible else []
+	var named := _named(who.get_slice(":", 1)) if who.begins_with("named:") else null
+	return [named] if named != null else _animals_of(_at_home(who)).filter(func(a: Animal) -> bool: return a.is_visible_in_tree())
+
+
+## How much room they take up there, or nothing if they can't be seen now.
+func _room_of(who: String) -> AABB:
+	var nodes := _nodes_of(who)
+	return CloseUp.room_of(nodes[0]) if not nodes.is_empty() else AABB()
 
 
 ## For CloseUp.also: after a talk with one of the animals with a name who has nothing on, something to wear is offered, once
@@ -1025,6 +1075,8 @@ func look_at_them(otherwise: Vector3, dt: float) -> Vector3:
 	var on: bool = game.satchel.mode == "dress" and not whose.is_empty() and (game.hud.cloth.open or game.satchel.linger > 0.0)
 	if on:
 		var at := _middle_of(whose.who)
+		if at != Vector3.INF and not whose.who.begins_with("crab:"):  # Some hang by their feet.
+			at = _room_of(whose.who).get_center()
 		on = at != Vector3.INF
 		if on:
 			_spot = at if _near < 0.05 else _spot.lerp(at, 1.0 - exp(-dt * 3.0))

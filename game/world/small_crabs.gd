@@ -64,6 +64,7 @@ class Pal:
 	var prop: MeshInstance3D
 	var tile := Vector2i.ZERO
 	var path: Array[Vector2i] = []
+	var past := {}  ## Tiles on its way, or the one it waits on, with something on them, and where beside that it goes: {tile: Vector3}.
 	var hop := {}  ## {from, to, t, high, secs}, in the home's own space.
 	var perch := {}  ## What it is sitting on: {uid, at, thing_at}.
 	var pose := ""
@@ -190,7 +191,7 @@ func show_these(list: Array, near: Vector2i) -> void:
 		if p == null:
 			p = add(c, free_near(near))
 			if home and not is_free(p.tile, p):  # Not a tile to be had, so it is up on something from the start.
-				_find_room(p)
+				_find_room(p, true)
 				p.hop = {}
 				p.node.position = p.perch.at if not p.perch.is_empty() else p.rides.node.position if p.rides else p.node.position
 				p.whole.settle(p.node.position, p.yaw)
@@ -417,9 +418,17 @@ func _get_off(p: Pal) -> void:
 
 
 ## Somewhere to be when its tile is taken: a tile, the top of something, or else somebody's shell. False if there is nothing.
-func _find_room(p: Pal) -> bool:
+## It squeezes past what is in the way, or hops if that is near. `at_once` is for somebody who has only just been put out.
+func _find_room(p: Pal, at_once := false) -> bool:
 	var to := free_near(p.tile, p)
-	if is_free(to, p):
+	if is_free(to, p) and not at_once and not _is_a_hop(p, _middle.call(to)):
+		var found := Squeeze.way(p.tile, p.node.position, self, func(t: Vector2i) -> bool: return is_free(t, p))
+		if not found.is_empty():
+			p.perch = {}
+			p.path = found.path
+			p.past = found.past
+			return true
+	elif is_free(to, p):
 		p.perch = {}
 		p.tile = to
 		_leap(p, _middle.call(to), 0.35)
@@ -438,7 +447,7 @@ func _find_room(p: Pal) -> bool:
 				or thing.position.distance_to(_now.get("person", Vector3.INF)) < 1.2:
 			continue
 		var top := top_of(thing, uid)
-		if top != Vector3.INF and top.y - thing.position.y < 1.2 and pals.all(func(o: Pal) -> bool: return o == p or o.perch.is_empty() or top.distance_to(o.perch.at) > 0.8):
+		if top != Vector3.INF and (at_once or _is_a_hop(p, top)) and top.y - thing.position.y < 1.2 and pals.all(func(o: Pal) -> bool: return o == p or o.perch.is_empty() or top.distance_to(o.perch.at) > 0.8):
 			seats.append([uid, top, thing.position])
 	if not seats.is_empty():
 		seats.sort_custom(func(a: Array, b: Array) -> bool: return a[1].distance_squared_to(p.node.position) < b[1].distance_squared_to(p.node.position))
@@ -450,7 +459,7 @@ func _find_room(p: Pal) -> bool:
 		return false
 	for choosy: bool in [true, false]:
 		for on in pals:
-			if _can_carry(on, p, choosy):
+			if (at_once or _is_a_hop(p, on.node.position)) and _can_carry(on, p, choosy):
 				climb_on(p, on, randf_range(12.0, 20.0))
 				return true
 	return false
@@ -465,6 +474,16 @@ func put_down(p: Pal) -> void:
 		p.rides = null
 		p.ride_for = INF
 		p.held = false
+
+
+## Whether one hop goes there, and not through a wall. Nobody sails over half the garden.
+func _is_a_hop(p: Pal, to: Vector3) -> bool:
+	return Vector2(to.x - p.node.position.x, to.z - p.node.position.z).length() < Critters.LEAP and (home == null or not home.is_walled(home.tile_at(p.node.position), home.tile_at(to)))
+
+
+## Whether somebody could stand there.
+func is_open(tile: Vector2i) -> bool:
+	return _open.call(tile)
 
 
 ## A hop as high and as long as the way there asks for.
@@ -489,6 +508,8 @@ func _move(p: Pal, dt: float) -> void:
 	elif not _open.call(p.tile) or p.tile == _now.tile and not _now.walking and not p.stay and not follows:  # Something has been put down where it stood, or the player stands there.
 		if _find_room(p):
 			return
+		if p.past.is_empty() and not _open.call(p.tile) and home and Squeeze.can_pass(self, p.tile):  # It waits beside what was put there.
+			p.past = {p.tile: Squeeze.spot(self, p.tile, Vector2i(0, 1))}
 		p.stuck = 1.0 + 0.13 * (int(p.c.uid) % 7)  # The garden is full, and looking through all of it takes a while.
 	elif _in_one_place(p):
 		return
@@ -499,7 +520,9 @@ func _move(p: Pal, dt: float) -> void:
 	var watcher: Vector3 = _now.person
 	var rest: Vector3 = p.node.position
 	if p.perch.is_empty():
-		rest = _middle.call(p.tile)
+		if not p.past.is_empty() and (not p.past.has(p.tile) or _open.call(p.tile)):
+			p.past = {}
+		rest = p.past.get(p.tile, _middle.call(p.tile))
 		var clear := Shore.out_of_the_way(rest + p.nudge, watcher)
 		var quick := 9.0
 		if p.pose == "foot" and _now.action == "" and rest.distance_to(watcher) < 1.15:  # Right up to the toe of a shoe.
@@ -518,7 +541,7 @@ func _move(p: Pal, dt: float) -> void:
 
 func _follow_path(p: Pal, dt: float) -> void:
 	p.offset = Vector3.ZERO
-	if p.path[0] == _now.tile or not p.sent.is_valid() and not _open.call(p.path[0]):
+	if p.path[0] == _now.tile or not p.sent.is_valid() and not p.past.has(p.path[0]) and not _open.call(p.path[0]):
 		p.path.clear()
 		p.sent = Callable()
 		p.next = {}
@@ -532,7 +555,7 @@ func _follow_path(p: Pal, dt: float) -> void:
 		return
 	if not p.sent.is_valid() and _give_way(p, dt):
 		return
-	var aim: Vector3 = _middle.call(p.path[0])
+	var aim: Vector3 = p.past.get(p.path[0], _middle.call(p.path[0]))
 	if absf(aim.y - p.node.position.y) > 0.3:
 		p.tile = p.path.pop_front()
 		hop_to(p, aim, 0.45)
