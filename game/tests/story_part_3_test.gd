@@ -1,0 +1,398 @@
+extends "res://tests/faults.gd"
+## The third part of the main story, played in the real game from where it begins (StoryPath.at_part): soap, a bow, a swimming
+## lesson, two benches and a walk, a bell, and a seat on a slope. Each case starts just before what it plays, so that one that fails
+## says where. The rules of it alone are in story_test.gd.
+##   scripts/test.py story_part_3      With a folder: a picture of each.
+
+const StoryPath := preload("res://tests/story_path.gd")
+
+var began := {}
+
+
+func _init() -> void:
+	Story.switch(true)
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
+func picture(what: String) -> void:
+	if pictures == "":
+		return
+	RenderingServer.render_loop_enabled = true  # Nothing is drawn in between. It needs --fixed-fps.
+	for i in 5:
+		await process_frame
+	await super(what)
+	RenderingServer.render_loop_enabled = false
+
+
+## A home that has just begun this part, at this place, where these have been heard and done already.
+func _at(place: String, heard := [], done := [], more := Callable()) -> void:
+	RenderingServer.render_loop_enabled = pictures == ""
+	if began.is_empty():
+		began = StoryPath.at_part(main.content, 3).state
+	var from := began.duplicate(true)
+	await home_at(place, func(s: Dictionary) -> void:
+		for key: String in ["neighbours", "story", "people", "favours", "secrets", "choices"]:
+			s[key] = from[key]
+		s.visit = {"started_utc": GameClock.time() - 600.0, "number": 20, "creature_stepped": true, "wonder_rolled": true, "flowers_rolled": true}
+		s.steps_seen = from.steps_seen.duplicate()
+		for step: String in Homes.seen_all(main.content):
+			if not step.get_slice(":", 0) in ["told", "story", "kept"] and step not in s.steps_seen:
+				s.steps_seen.append(step)
+		for who: String in ["walter", "pearl"]:
+			s.neighbours.erase(who))
+	var now: float = main.clock.now() - 90000.0
+	for which: String in heard:
+		var kept := Named._kept(sim, which.get_slice(":", 0))
+		kept.told[which.get_slice(":", 1)] = now
+	for job: String in done:
+		var it := StoryJobs.by_id(job)
+		StoryJobs._kept(sim, job).n = StoryJobs.need(it)
+		if it.has("did_for"):
+			Named.do(sim, it.did_for[0], it.did_for[1], now)
+		if it.has("of"):
+			StoryJobs._kept(sim, job).spots = [0, 2]
+	if more.is_valid():
+		more.call()
+	main.light_override = "day"
+	check(Story.part(sim) == 3 and not Story.has_ended(sim, 3), "the third part is going on")
+	if place != "home" and not main.shore:
+		await down()
+		await wait(1.0)
+	main.hud.hush()
+
+
+func _stand(tile: Vector2i) -> void:
+	main.walker.enter(tile, main.shore.at, main.shore.can_walk)
+	main.whereabouts.begin()
+	await wait(1.6)
+	main.hud.hush()
+
+
+const POOL := Vector2i(9, -4)
+
+
+## Touches somebody, listens to the end, and takes this answer if it is offered.
+func _talk(who: String, answer := "") -> void:
+	var node: Node3D = main.story_play.node_of(who)
+	check(node != null, who + " is there")
+	if node == null:
+		return
+	if Folk.people().has(who):
+		main.islanders.talk(who, node)
+	else:
+		main.whereabouts.talk(who)
+	await _through(answer)
+
+
+func _through(answer := "") -> void:
+	for i in 50:
+		await wait(0.3)
+		if answer != "" and button(answer) != null:
+			await press(answer)
+			return
+		if main.hud.has_bubble():
+			main.hud._outside.call()
+		elif i > 4 and answer == "" and not main.hud.is_open():
+			return
+	check(answer == "", "nobody offered: " + answer)
+
+
+func _finished(job: String, seconds := 20.0) -> void:
+	await until(func() -> bool: return StoryJobs.is_done(sim, job), job + " is done", seconds)
+
+
+func _steps() -> Array:
+	return Story.task(sim).steps.filter(func(s: Dictionary) -> bool: return not s.done).map(func(s: Dictionary) -> String: return s.text)
+
+
+func case_the_bath() -> void:
+	await _at("river_mouth", ["walter:met"])
+	check(StoryJobs.fault(main.content) == "", "every job can be done: " + StoryJobs.fault(main.content))
+	check(Story.task(sim).title == "Who is singing in the pipe?", "the first question: " + Story.task(sim).title)
+	await _stand(POOL)
+	check(main.story_play.waits("walter"), "Walter wants something")
+	await _talk("walter", "Pass it")
+	await picture("p3_flannel")
+	await _through("Pass it")
+	await _through("Pass it")
+	await _finished("walter_flannels")
+	await _through()
+	await _talk("walter")
+	check(StoryJobs.of(sim, "walter_soap").get("asked", false) and "soap" in main.hud.toast_text(), "he says what is missing: " + main.hud.toast_text())
+	check("Walter came for a bath, and has no soap" in _steps(), "it is in the list: %s" % [_steps()])
+	sim.state.bag.stored_items.append({"id": "soap", "from_place": "long_sand", "skin": null, "look": {"scent": "", "left": 4}})
+	await _talk("walter", "Give it to him")
+	await _finished("walter_soap")
+	await _through()
+	check(sim.stored_count("soap") == 0 and Named.did(sim, "walter", "soap") == 1, "he has it")
+	check(Named.ready(sim, "walter", main.clock.now()).is_empty(), "and the water isn't warm yet")
+	Named.do(sim, "walter", "warm", main.clock.now())
+	check(Named.ready(sim, "walter", main.clock.now()).get("id") == "bath", "warm, he says what he hears")
+
+
+func case_a_bow_and_two_feet() -> void:
+	await _at("river_mouth", ["walter:met", "walter:bath", "pearl:met", "walter:message", "pearl:answer", "walter:reply"], ["walter_flannels", "walter_soap", "pearl_slab"])
+	check(Story.task(sim).title == "Will Walter get out of the bath?", "the question now: " + Story.task(sim).title)
+	await _stand(POOL)
+	await _talk("walter")
+	check("bow" in main.hud.toast_text(), "what he would like: " + main.hud.toast_text())
+	Wardrobe._add(sim, "bow", 0.0)
+	await _talk("walter", "Do it up")
+	await _finished("walter_tie")
+	await _through()
+	check(Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == "bow").is_empty(), "the bow is his")
+	await wait(0.6)
+	check(main.story_play.node_of("walter").get_meta("worn", {}).has("tie"), "and he has it on")
+	await picture("p3_bow")
+	check(Named.ready(sim, "pearl", main.clock.now()).get("id") == "knows", "Pearl has seen it")
+	var now: float = main.clock.now()
+	Named._kept(sim, "pearl").told["knows"] = now
+	Named._kept(sim, "walter").told["june"] = now
+	await _talk("walter", "Shoes off")
+	await _finished("walter_feet")
+	check(main.person.action == "sit", "the player sits on the edge: " + main.person.action)
+	await _through()
+	await wait(1.0)
+	await picture("p3_feet")
+
+
+func case_the_swimming_lesson() -> void:
+	await _at("river_mouth", ["walter:met", "walter:bath", "pearl:met", "walter:message", "pearl:answer", "walter:reply", "pearl:knows", "walter:june"],
+			["walter_flannels", "walter_soap", "pearl_slab", "walter_tie", "walter_feet"], func() -> void:
+				var now: float = main.clock.now()
+				Named._kept(sim, "walter").told["june"] = now - 60.0
+				Named._kept(sim, "walter").told["quiet"] = now - 30.0)
+	await _stand(POOL)
+	check(Named.ready(sim, "pearl", main.clock.now()).is_empty(), "Pearl doesn't ask straight after that")
+	check("Button has a swimming lesson" in _steps(), "the lesson is in the list: %s" % [_steps()])
+	await _talk("walter", "Scrub his back")
+	await picture("p3_back")
+	await _finished("walter_back")
+	await _through()
+	check(main.story_play.waits("button"), "Button has his lesson")
+	await picture("p3_button")
+	await _talk("button", "Hold him up")
+	await wait(1.0)
+	await picture("p3_chin")
+	await _through("Hold him up")
+	await _through("Hold him up")
+	await _finished("button_swim")
+	await _through()
+	await picture("p3_laughs")
+	check(Named.ready(sim, "pearl", main.clock.now()).get("id") == "brings", "one light thing is enough, and Pearl may ask: %s" % [Named.was_tender(sim, main.clock.now())])
+
+
+const HEARD := ["walter:met", "walter:bath", "pearl:met", "walter:message", "pearl:answer", "walter:reply", "pearl:knows", "walter:june", "walter:quiet"]
+const DONE := ["walter_flannels", "walter_soap", "pearl_slab", "ines_leaning", "walter_tie", "walter_feet", "walter_back", "button_swim"]
+
+
+func _with_an_answer(which: String) -> Callable:
+	return func() -> void:
+		Named._kept(sim, "pearl").choice = {"tell": which}
+
+
+func _reach(spot: int) -> void:
+	var job := StoryJobs.by_id("benches")
+	var was := StoryJobs.count(sim, "benches")
+	main.story_play._go_to(job, spot, main.shore)
+	for i in 60:
+		await wait(0.25)
+		if button_spot("put") != Vector2.INF:
+			await touch_button("put")
+		if StoryJobs.count(sim, "benches") > was or "two-rest" in main.hud.toast_text() or "long bench" in main.hud.toast_text():
+			return
+
+
+func case_two_benches() -> void:
+	await _at("sounding_caves", HEARD + ["pearl:brings"], DONE, _with_an_answer("bring"))
+	await _stand(Vector2i(11, 13))
+	check("Walter can't walk as far as the caves" in _steps(), "in the list: %s" % [_steps()])
+	await picture("p3_marks")
+	await _reach(0)
+	check(StoryJobs.count(sim, "benches") == 0 and "long" in main.hud.toast_text(), "a long bench is needed: " + main.hud.toast_text())
+	for i in 2:
+		sim.state.bag.stored_items.append({"id": "long_bench", "from_place": "long_sand", "skin": null})
+	main.hud.hush()
+	await _reach(0)
+	check(StoryJobs.count(sim, "benches") == 1, "one stands at the foot of the path")
+	await wait(1.0)
+	check(main.story_play.node_of("button") != null, "Button tries it")
+	check(not main.shore.can_walk(Vector2i(12, 12)), "nobody walks through it")
+	await picture("p3_bench_one")
+	await wait(12.0)
+	main.hud.hush()
+	await _reach(1)
+	check(StoryJobs.count(sim, "benches") == 1, "another right beside it won't do")
+	await until(func() -> bool: return "two-rest" in main.hud.toast_text(), "Button says so", 10.0)
+	check(sim.stored_count("long_bench") == 1, "and it is still in the satchel")
+	main.hud.hush()
+	await _reach(2)
+	check(StoryJobs.is_done(sim, "benches"), "halfway is right")
+	await wait(1.0)
+	await picture("p3_bench_two")
+	var seat: Vector3 = main.shore.to_global(WalterOut.seat(sim, 1, 1.0))
+	main.story_play.parts[3].tap(on_screen(seat))
+	await until(func() -> bool: return main.person.action == "sit", "a bench is for anybody to sit on", 20.0)
+	check(main.shore.has_way(Vector2i(12, 5)) if main.shore.has_method("has_way") else main.walker.has_way([Vector2i(12, 5)] as Array[Vector2i]), "and there is still a way up")
+
+
+func case_out_of_the_bath() -> void:
+	await _at("river_mouth", HEARD + ["pearl:brings"], DONE + ["benches"], _with_an_answer("first"))
+	await _stand(POOL)
+	await _talk("walter")
+	check(StoryJobs.is_done(sim, "walter_far"), "how far he can walk")
+	await _talk("walter")
+	check("cloth" in main.hud.toast_text(), "a blanket is wanted: " + main.hud.toast_text())
+	sim.state.bag.materials.cloth = 2
+	sim.state.cloth = ["pigface", "moonflower"]
+	await _talk("walter", "Sew it")
+	await _finished("walter_blanket")
+	await _through()
+	await wait(0.6)
+	check(StoryJobs.of(sim, "walter_blanket").colours == ["pigface", "moonflower"] and main.story_play.node_of("walter").get_meta("worn", {}).has("wrap"), "he has it on, in the colours it was woven")
+	await picture("p3_blanket")
+	await _talk("walter", "Hold out a hand")
+	await _finished("walter_out")
+	await _through()
+	await wait(2.0)
+	check(PoolDays.here(sim, "green_pool", "day").get("walter") == null, "he isn't in the bath any more")
+	check(PoolDays.here(sim, "sounding_caves", "day").has("walter"), "he is on his way")
+
+
+func case_the_walk() -> void:
+	await _at("sounding_caves", HEARD + ["pearl:brings"], DONE + ["benches", "walter_far", "walter_blanket", "walter_out", "ines_order"], _with_an_answer("first"))
+	await _stand(Vector2i(10, 13))
+	await picture("p3_foot")
+	await _talk("walter", "Go with him")
+	await until(func() -> bool: return StoryJobs.count(sim, "walter_walk") == 1, "he gets to the first bench", 60.0)
+	await wait(1.5)
+	await picture("p3_sits")
+	var node: Node3D = main.story_play.node_of("walter")
+	check(node.position.distance_to(WalterOut.seat(sim, 0, 1.0)) < 0.3, "he sits on it: %s" % node.position)
+	await wait(6.0)
+	await _talk("walter", "Go with him")
+	await wait(6.0)
+	await picture("p3_walks")
+	await _through("Tell her about June")
+	await _through()
+	await _finished("walter_walk", 30.0)
+	await _through()
+	check(Named.did(sim, "walter", "walked") == 1, "he has walked all the way")
+	await wait(1.0)
+	await picture("p3_second")
+	await until(func() -> bool: return "s_marks" in sim.state.secrets, "the slab moves over", 30.0)
+	await _through()
+	check("Pearl doesn't know that Walter has come" in _steps(), "what is next: %s" % [_steps()])
+
+
+const OUT := ["benches", "walter_far", "walter_blanket", "walter_out", "ines_order", "walter_walk"]
+
+
+func case_the_bell() -> void:
+	await _at("sounding_caves", HEARD + ["pearl:brings"], DONE + OUT, func() -> void:
+		Named._kept(sim, "pearl").choice = {"tell": "first"}
+		sim.state.secrets.append("s_marks"))
+	await _stand(Vector2i(11, 4))
+	var chamber: Pastime = main.pastimes.named("chamber")
+	chamber.enter(main.shore)
+	await until(func() -> bool: return chamber.on, "down the steps")
+	await wait(1.0)
+	for i in 3:
+		chamber._strike()
+		await until(func() -> bool: return not chamber._busy, "it rings", 20.0)
+		await wait(1.0)
+	await until(func() -> bool: return chamber._answered(), "the crab has heard it", 30.0)
+	chamber.leave()
+	await until(func() -> bool: return sim.seen("told:below"), "what the room remembers is known", 20.0)
+	await until(func() -> bool: return main.mode == main.Mode.SHORE, "up again")
+	await _stand(Vector2i(11, 6))
+	await picture("p3_top")
+	check(main.story_play.waits("pearl"), "Pearl is waiting at the top")
+	await _talk("pearl")
+	check(StoryJobs.is_done(sim, "pearl_waits"), "she can't go out there by herself")
+	sim.state.bag.materials.stone = 2
+	main.story_play._go_to(StoryJobs.by_id("third_step"), 0, main.shore)
+	for i in 30:
+		await wait(0.3)
+		if button_spot("put") != Vector2.INF:
+			await touch_button("put")
+			break
+	await _finished("third_step")
+	check(Named.ready(sim, "walter", main.clock.now()).get("id") == "voice", "and the wall has something to say")
+	await _stand(Vector2i(10, 7))
+	await _talk("walter", "Go on")
+	await _through()
+	await until(func() -> bool: return Named.is_told(sim, "walter", "voice"), "June buys the tickets", 20.0)
+	await wait(2.0)
+	await _talk("pearl")
+	check(StoryJobs.is_done(sim, "pearl_bench"), "Pearl sits down outside")
+	await picture("p3_pearl_bench")
+
+
+func _moves(to: String) -> void:
+	var at_home := to == "crab"
+	await _at("river_mouth", HEARD + ["pearl:brings", "walter:voice"], DONE + OUT + ["pearl_waits", "third_step", "pearl_bench"], func() -> void:
+		Named._kept(sim, "pearl").choice = {"tell": "first"}
+		for what: String in ["told:below", "story:walked_back"]:
+			sim.mark_seen(what))
+	await _stand(POOL)
+	await picture("p3_out")
+	check(Named.ready(sim, "walter", main.clock.now()).get("id") == "after", "where they will live, the same day")
+	await _talk("walter", "Here on the crab" if at_home else "By the warm water")
+	await _through()
+	check(sim.state.neighbours.walter.choice.get("home") == to, "chosen: %s" % [sim.state.neighbours.walter.choice])
+	if at_home:
+		main.ashore.leave_now()
+		main.set_mode(main.Mode.HOME)
+		await wait(3.0)
+	main.whereabouts.begin()
+	await wait(1.5)
+	await _talk("walter", "Hang them up")
+	await _finished("moved_home" if at_home else "moved_pool")
+	await _through()
+	await wait(1.5)
+	check(is_instance_valid(main.story_play.parts[3]._hung), "two tickets hang there")
+	await picture("p3_tickets_" + to)
+
+
+func case_by_the_warm_water() -> void:
+	await _moves("bath_house")
+
+
+func case_on_the_crab() -> void:
+	await _moves("crab")
+	if main.mode != main.Mode.HOME:
+		return
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return not "seat" in main.content.objects[i.id].get("tags", []))
+	await until(func() -> bool: return sim.seen("story:slope"), "the crab has a slope", 20.0)
+	main.whereabouts.begin()
+	await wait(4.0)
+	await _talk("walter")
+	check(StoryJobs.is_done(sim, "slope_look"), "Walter has come to see it")
+	check("The crab has been lying on one side" in _steps(), "in the list: %s" % [_steps()])
+	sim.state.bag.stored_items.append({"id": "bench", "from_place": "long_sand", "skin": null})
+	sim.place_stored("bench", main.free_tile_near(Vector2i(2, 3)), 0, main.clock.now())
+	await until(func() -> bool: return sim.seen("story:seat_tips"), "a bench is put down on it", 10.0)
+	sim.state.bag.materials.stone = 1
+	await _talk("walter", "Put a stone under it")
+	await _finished("slope_seat")
+	await _through()
+	await picture("p3_slope")
+	await until(func() -> bool: return Story.has_ended(sim, 3), "the part is over", 10.0)
+
+
+func case_an_older_home() -> void:
+	await _at("sounding_caves", HEARD + ["pearl:brings", "walter:voice"], [], func() -> void:
+		sim.state.story.jobs = {}
+		sim.state.neighbours.walter.did = {"warm": [5.0]}
+		sim.state.neighbours.pearl.did = {"song": [5.0]}
+		Named._kept(sim, "button").did.erase("swum"))
+	for job: String in ["walter_soap", "walter_tie", "benches", "walter_blanket", "walter_walk", "button_swim"]:
+		check(StoryJobs.is_done(sim, job), job + " was before this")
+	check(Story.question(sim, 3) == "Will Walter get out of the bath?", "the question")
+	await _stand(Vector2i(11, 12))
+	check(main.shore.can_walk(Vector2i(13, 13)), "the beach is as it was")
+	sim.mark_seen("told:below")
+	check(StoryJobs.with(sim, "pearl", "sounding_caves").get("id", "") == "pearl_mud" or PoolDays.here(sim, "sounding_caves", "day").get("pearl") == null, "Pearl sees the mud")
+	await until(func() -> bool: return Story.has_ended(sim, 3), "and that is all of this part", 10.0)
