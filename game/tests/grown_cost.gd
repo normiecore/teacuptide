@@ -89,7 +89,10 @@ func _initialize() -> void:
 			continue
 		var v: Array = VIEWS[name]
 		if main.sim.terrace_of(v[0]) == "":
-			continue
+			if name not in ["plan", "above"]:
+				continue
+			v = v.duplicate()  # The whole shell is looked at, so any square near there will do.
+			v[0] = main.free_tile_near(v[0])
 		await _see(main, v, "budget" in args)
 		main.process_mode = Node.PROCESS_MODE_DISABLED  # Or something at home moves, and is drawn by itself.
 		var c := await _cost()
