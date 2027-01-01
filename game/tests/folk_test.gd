@@ -13,6 +13,7 @@ var content := everywhere()
 
 func _initialize() -> void:
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 7)
+	Story.switch(false)  # Months of looking in, with nobody doing what the story asks for by hand. With it: story_test.gd.
 	test_data()
 	test_cups()
 	test_first_words()

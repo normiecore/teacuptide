@@ -15,6 +15,7 @@ func check(name: String, ok: bool) -> void:
 
 
 func _initialize() -> void:
+	Story.switch(false)  # Nights go by, and nobody does by hand what the story asks for. With it: story_test.gd.
 	written()
 	rules()
 	one_after_another()
@@ -355,6 +356,8 @@ func _heard(upto: Dictionary, hour := 12.0) -> Sim:
 
 ## What can be seen before it is told is still there when somebody else has told something sad that day.
 func what_is_there_stays() -> void:
+	var was := Story.on
+	Story.switch(false)  # With it what can be seen follows what was done by hand.
 	for each: Array in [
 			[{"button": "fall", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolDays.here(sim, PoolDays.POOL, "day").button.act == "lie"],
 			[{"button": "sits", "monty": "stage_down"}, 12.0, func(sim: Sim) -> bool: return PoolStage.state(sim) == "down"],
@@ -368,6 +371,7 @@ func what_is_there_stays() -> void:
 		var before: bool = each[2].call(sim)
 		sim.state.neighbours.norris.told.low = float(sim.state.last_seen_utc)
 		check("%s: it is there before and after somebody else's sad story" % [each[0]], before and Named.was_tender(sim, sim.state.last_seen_utc) and each[2].call(sim))
+	Story.switch(was)
 
 
 ## What is told of the night before waits until that night is over, and midnight isn't the end of it.

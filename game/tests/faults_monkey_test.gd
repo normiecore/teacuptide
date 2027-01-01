@@ -49,6 +49,7 @@ func case_a_plant_lifted_while_it_is_being_picked() -> void:
 ## The seedling was on its way to being watered when something else came up into the hand. Nobody went back to it, and
 ## touching it did nothing any more, so the first morning never ended.
 func case_the_first_morning_goes_on_after_something_is_lifted() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
 	await open_home()
 	await tap_at(Vector2(195, 400))
 	await wait(0.6)

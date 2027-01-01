@@ -62,6 +62,7 @@ func case_the_seedling_comes_back_into_sight() -> void:
 
 ## Nipper sent somebody to Settings three seconds before the crab reached the first beach, and both were talked about at once.
 func case_nothing_new_just_before_the_beach() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
 	for looks: bool in [false, true]:
 		await open_home()
 		await water()

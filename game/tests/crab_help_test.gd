@@ -27,6 +27,7 @@ func _initialize() -> void:
 	root.add_child(main)
 	sim = main.sim
 	rules = sim.crabs
+	preload("res://tests/homes.gd").know_the_four(sim.state)  # Or they say who they are in the middle of it.
 	await until(func() -> bool: return main.mode == main.Mode.HOME, "the home opens")
 	await wait(3.0)
 	for step: String in ["nipper", "nudged", "turned", "picked", "made", "shore"]:

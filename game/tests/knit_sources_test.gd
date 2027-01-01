@@ -7,6 +7,10 @@ var knit: Pastime
 var k: Dictionary
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func play() -> void:
 	knit = pastime("knitting")
 	light("day")

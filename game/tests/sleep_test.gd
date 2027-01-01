@@ -5,6 +5,10 @@ extends "res://tests/pastime_kit.gd"
 const DAY := 86400.0
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func play() -> void:
 	if wants("rules"):
 		rules()

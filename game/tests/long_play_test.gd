@@ -4,6 +4,10 @@ extends "res://tests/house_test.gd"
 const WEEK := 7.0 * 86400.0
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func _initialize() -> void:
 	for test: String in ["on_the_way", "clock_back", "plan_after_growing", "passenger", "letters", "last_stair", "turf", "never_gives", "where_they_are", "no_room", "no_friends"]:
 		var before := failures
