@@ -357,6 +357,11 @@ func talk(who: String, where := "beach") -> void:
 		var way: Vector3 = game.person.position - person.position
 		person.rotation.y = atan2(way.x, way.z)
 	var what := Folk.next(game.sim, who, where)
+	var there: Node3D = _cast(who).get("node")
+	if Story.on and there and what.kind not in NEWS and what.say.all(func(l: String) -> bool: return _mark(l) == ""):  # Only company.
+		game.close.in_passing(there, Folk.name_of(who, game.sim), what.say.map(fill), {"cast": who_says, "who": who})
+		_heard(who, what, where)
+		return
 	var tell := _play.bind(who, what.say, _heard.bind(who, what, where))
 	if what.has("tender"):  # Something sad. They ask first.
 		_play(who, what.tender, func() -> void:
@@ -501,11 +506,11 @@ func about() -> Array:
 		if _caller_who != "":
 			here[_caller_who] = ["home", game.known.seek.up_to.bind(_caller, talk.bind(_caller_who, "home"))]
 		if is_instance_valid(game.home.bartle):
-			out.append({"node": game.home.bartle, "new": Folk.next(game.sim, "bartle", "home").kind in NEWS, "touch": game.known.seek.up_to.bind(game.home.bartle, talk.bind("bartle", "home"))})
+			out.append({"node": game.home.bartle, "new": Folk.next(game.sim, "bartle", "home").kind in NEWS, "who": "bartle", "touch": game.known.seek.up_to.bind(game.home.bartle, talk.bind("bartle", "home"))})
 	for who: String in here:
 		var there := _cast(who)
 		if not there.is_empty():
-			out.append({"node": there.node, "new": Folk.next(game.sim, who, here[who][0]).kind in NEWS, "touch": here[who][1]})
+			out.append({"node": there.node, "new": Folk.next(game.sim, who, here[who][0]).kind in NEWS, "who": who, "touch": here[who][1]})
 	return out
 
 

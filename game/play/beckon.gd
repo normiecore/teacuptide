@@ -2,9 +2,10 @@ class_name Beckon
 extends Node
 ## Shows who has something new to say, before anybody touches them. They look over and wave as the player comes near, and a
 ## small empty bubble with three dots waits over their head: the same paper as the bubble they talk in, so that it needs no
-## explaining. Touching it is touching them. Whoever has only everyday words has no dots, and whoever is only passing isn't
+## explaining. Touching it is touching them. Whoever the story is about now has a small teacup in it instead (core/story.gd),
+## and comes before the others. Whoever has only everyday words has no dots, and whoever is only passing isn't
 ## listed at all: what is said on touching those has no tail (see ui/bubble.gd), because it is about them and not from them.
-## Anything that can be talked to adds a function to `asks`, which gives [{node, new, touch}] for whoever is here now.
+## Anything that can be talked to adds a function to `asks`, which gives [{node, new, touch, who}] for whoever is here now.
 ## Somebody who was scenery until today simply turns up in that list.
 
 const NEAR := 12.0  ## Metres.
@@ -46,7 +47,7 @@ func step(dt: float) -> void:
 		for each: Dictionary in _here:
 			var at := _spot(each)
 			if at != Vector2.INF:
-				on.append(at)
+				on.append([at, each.main])
 	marks.still = game.view.still
 	marks.dark = game.hud.dark
 	marks.show_at(on, dt)
@@ -65,8 +66,9 @@ func _look_round() -> void:
 	for ask in asks:
 		for each: Dictionary in ask.call():
 			if each.new and is_instance_valid(each.node) and not game.scenes.has(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR:
+				each.main = Story.is_about(game.sim, each.get("who", ""))
 				_here.append(each)
-	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b.has("last") if a.has("last") != b.has("last") else a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
+	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b.has("last") if a.has("last") != b.has("last") else a.main if a.main != b.main else a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
 	_here = _here.slice(0, MOST)
 	for each: Dictionary in _here:
 		var id: int = each.node.get_instance_id()

@@ -1266,6 +1266,8 @@ func _paint(id: String, dye: String, key: String) -> void:
 ## each has the others along its top. A new book goes here, and never along the top of the satchel, which has to fit.
 func shelf() -> Array:
 	var out := []
+	if not game.together.away.on() and not Story.so_far(game.sim).is_empty():
+		out.append(["story", game.words.story.title])
 	if game.known.is_ready():
 		out.append(["neighbours", "Who's who"])
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
@@ -1292,6 +1294,7 @@ func open_shelf(id := "") -> void:
 		id = _read if _read in there else (there[0] if not there.is_empty() else "book")
 	_read = id
 	match id:
+		"story": _open_page(StoryBook.new(game.crabs, game.hud._safe), id)
 		"neighbours": game.known.open_page()
 		"animals": game.wildlife.open_page()
 		"tides": game.tides.open_page()

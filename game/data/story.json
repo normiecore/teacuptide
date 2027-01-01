@@ -1,17 +1,40 @@
 {
- "note": "The spine of the main story (core/story.gd). Parts are in order, the first hour is 0, and their numbers are permanent. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'opens' is what can be made from the day the part begins, whatever its turn. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
+ "note": "The spine of the main story (core/story.gd). Parts are in order, the first hour is 0, and their numbers are permanent. 'ends', 'over', 'cup' and every 'done' and 'after' are in the language of core/deeds.gd. 'room' is the step that says what one of the five rooms remembers has been told. 'seen' is the step of having gone in there, and 'takes' are tasks the question stands in for. 'opens' is what can be made from the day the part begins, whatever its turn. 'pages' is what The story so far says of each scene once 'when' holds, in two sentences, with a picture of 'shows'. A part without pages gives what its steps found out. 'stands' is how things are with its people: the last that holds. 'waits' is what a chapter or a moment waits for on the main path instead of what its own file says.",
  "takes": ["picture"],
  "over": [{"seen": "told:cup"}],
  "cup": [{"seen": ["told:hut", "told:bath", "told:below", "told:shell", "told:boathouse"]}, {"told": "r_bartle"}],
  "parts": [
-  {"question": "Why is a crab this big called the Teacup?", "place": "long_sand", "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}], "steps": [
+  {"question": "Why is a crab this big called the Teacup?", "place": "long_sand",
+   "pages": [
+    {"when": [{"any": [{"seen": "story:button"}, {"seen": "told:hut"}]}], "scene": "button", "shows": {"kind": "thing", "id": "cup"}, "says": "A girl in a red scarf found a crab in a rock pool, no bigger than a button. She took it home in her teacup."},
+    {"when": [{"seen": "story:waved"}], "scene": "somebody_waves", "shows": {"kind": "folk", "id": "nell"}, "says": "A woman in a red scarf waved from the shore and called, “Morning, Teacup!” The crab waved back."},
+    {"when": [{"seen": "story:crust"}], "scene": "old_crust", "shows": {"kind": "named", "id": "pim"}, "says": "You scrubbed the old crust off with four small crabs. There was a doorstep under it."}],
+   "ends": [{"any": [{"secret": "s_teapot"}, {"seen": "told:question"}, {"been": "any", "n": 3}]}], "steps": [
    {"text": "Look at the ring of shells on Long Sand", "did": "There was a teapot in the middle of the ring", "done": [{"secret": "s_teapot"}], "idea": "ring", "at": "long_sand"}]},
-  {"question": "Who was the girl with the teapot?", "place": "long_sand", "room": "told:hut", "seen": "hut", "people": ["marram", "nettle"], "ends": [{"seen": "told:hut"}, {"heard": "nettle:hand"}], "steps": [
+  {"question": "Who was the girl with the teapot?", "place": "long_sand", "room": "told:hut", "seen": "hut", "people": ["marram", "nettle"],
+   "pages": [
+    {"when": [{"seen": "told:hut"}], "scene": "teapot", "shows": {"kind": "thing", "id": "teapot"}, "says": "The girl took her crab for walks in a teapot. One day the teapot got up and walked by itself."},
+    {"when": [{"seen": "story:hooks"}], "scene": "hooks", "shows": {"kind": "folk", "id": "nell"}, "says": "You showed Nell the teapot, and she held it a long time. One of the hooks on her wall is empty."},
+    {"when": [{"heard": "nettle:hand"}], "scene": "whose_hand", "shows": {"kind": "named", "id": "nettle"}, "says": "Nettle was holding Pocket's hand the night the sand came down. The hill was steep, and she let go."},
+    {"when": [{"seen": "story:ledge"}], "scene": "ledge_comes_up", "shows": {"kind": "named", "id": "marram"}, "says": "The crab settled low in the water so that Marram's family could step aboard. She counted everybody, and the crab as well."}],
+   "stands": {
+    "marram": [[[], "Counts her family, and comes out one short."], [[{"heard": "marram:short"}], "Pocket is the little one she lost when the sand came down."], [[{"chose": "marram:room", "is": "visit"}], "You and Pocket go and see her often."], [[{"chose": "marram:room", "is": "two"}], "Pocket has a second home with her."]],
+    "nettle": [[[], "Does the falling-over joke, and looks to see who laughed."], [[{"heard": "nettle:hand"}], "Hasn't told her mum whose hand it was."], [[{"heard": "nettle:told_mum"}], "Told her mum about the hand. Marram had known since that night."]]},
+   "ends": [{"seen": "told:hut"}, {"heard": "nettle:hand"}], "steps": [
    {"text": "See who lives behind the beach", "did": "Marram's family lives in the dunes", "done": [{"heard": "marram:met"}], "idea": "dunes", "at": "dunes"},
    {"text": "Somebody is missing from Marram's family", "did": "Nettle was holding the little one's hand", "after": [{"heard": "marram:met"}], "done": [{"heard": "nettle:hand"}], "at": "dunes"},
    {"text": "Boot prints lead away from the ring of shells", "did": "The hill at the end of the prints is a hut", "done": [{"seen": ["hut", "told:hut"], "n": 1}], "at": "long_sand"},
    {"text": "Look round the buried hut", "did": "A girl kept the crab in a teapot here", "after": [{"seen": "hut"}], "done": [{"seen": "told:hut"}], "idea": "hut_in", "at": "long_sand"}]},
-  {"question": "Who was here first, the crab or the towels?", "place": "green_pool", "who": "folk:olive", "room": "told:bath", "seen": "bath", "people": ["olive", "button"], "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}], "steps": [
+  {"question": "Who was here first, the crab or the towels?", "place": "green_pool", "who": "folk:olive", "room": "told:bath", "seen": "bath", "people": ["olive", "button"],
+   "pages": [
+    {"when": [{"heard": "button:fall"}], "scene": "fall", "shows": {"kind": "named", "id": "button"}, "says": "Button climbed the fig to see the rest of the island. The branch went, and he hurt his leg."},
+    {"when": [{"seen": "told:bath"}], "scene": "bath", "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."},
+    {"when": [{"heard": "button:up"}], "scene": "button_walks", "shows": {"kind": "named", "id": "button"}, "says": "Button walked to the fig and back. Everybody pretended not to watch."},
+    {"when": [{"seen": "story:lifted"}], "scene": "neighbours_lift", "shows": {"kind": "folk", "id": "olive"}, "says": "The neighbours carried a new side up to your home. It's for whoever needs a room."}],
+   "stands": {
+    "olive": [[[], "Looks after ten towels nobody uses."], [[{"heard": "button:fall"}], "She's sitting up with Button."], [[{"heard": "button:up"}], "Looks after ten towels nobody uses."], [[{"heard": "m_olive_eleventh"}], "She took Button in as a baby. Nobody asked her."], [[{"heard": "r_olive"}], "She's been once round the island."]],
+    "button": [[[], "Wants to see all of the island."], [[{"heard": "button:fall"}], "Fell out of the fig. His leg is hurt."], [[{"heard": "button:up"}], "Walks again. The list still says “all of it”."]]},
+   "ends": [{"seen": "told:bath"}, {"heard": "button:up"}, {"heard": "m_olive_eleventh"}], "steps": [
    {"text": "Say hello to everybody by the pool", "did": "You've met Olive and Button", "done": [{"met": "olive"}, {"heard": "button:met"}], "idea": "olive", "at": "green_pool"},
    {"text": "Button wants to see all of the island", "did": "Button fell, and is up again", "after": [{"heard": "button:met"}], "done": [{"heard": "button:up"}], "at": "green_pool"},
    {"text": "Something is wrong with the pool", "did": "There's a room under the fall", "done": [{"seen": ["bath", "told:bath"], "n": 1}], "at": "green_pool"},

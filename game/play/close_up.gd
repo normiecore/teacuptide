@@ -61,6 +61,7 @@ var _desk: Node3D  ## Stands where somebody works. See work_at.
 var _tilt := 0.0  ## How steeply it looks down on them.
 var _shy := false  ## They won't talk, and look away.
 var _melted := false  ## It melted there, so it melts back.
+var _passing := []  ## Everyday words that are being said: [who, what they are called, the lines to come, about, this line].
 var _looked := false  ## Whether that has been seen to since the view came in.
 
 
@@ -125,6 +126,36 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	_say(bubble, left.pop_front(), whom, called, about)
 
 
+## Everyday words over somebody's head, a line at a time, which go by themselves. The view stays, nothing waits for a touch,
+## and the player can walk on. It is how whoever has nothing to tell is known from whoever has. Where something can be given
+## to them, they are still asked about it.
+func in_passing(whom: Node3D, called: String, lines: Array, about := {}) -> void:
+	if not _offers(whom, called, about).is_empty():
+		talk(whom, called, lines, Callable(), about.merged({"view": false}))
+		return
+	var told: bool = (lines[0] as String).begins_with(Sayings.TOLD)  # About them, so nobody says it.
+	var line: String = (lines[0] as String).trim_prefix(Sayings.TOLD)
+	_passing = [whom, called, lines.slice(1), about, line]
+	game.hud.say(line, (1.8 + line.length() * 0.055) * maxf(1.0, Paper.text), "" if told else called, false, [], Callable() if told else game.scenes.over.bind(whom))
+	said.emit(lines[0])
+	if told:
+		return
+	var mood: Variant = whom.get("mood")
+	game.sound.voice(str(about.get("who", "")), line, mood if mood is String else "", 1.0)
+	if "talking" in whom:
+		whom.talking = 0.6 + line.length() * 0.04
+
+
+## The next of them, once the one before has been up for as long as it takes to read. Anything else that is said ends it.
+func _pass_on() -> void:
+	if _passing.is_empty() or game.hud.toast_text() == _passing[4]:
+		return
+	var it := _passing
+	_passing = []
+	if game.hud.toast_text() == "" and not it[2].is_empty() and is_instance_valid(it[0]) and not game.hud.is_open():
+		in_passing(it[0], it[1], it[2], it[3])
+
+
 func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dictionary) -> void:
 	var who := _who_says(line, about)
 	var here := is_instance_valid(who.get("node"))
@@ -163,13 +194,13 @@ func _everybody(whom: Node3D, lines: Array, about: Dictionary) -> Array[Node3D]:
 func _offer(called: String, about: Dictionary) -> void:
 	if not is_instance_valid(node) or game.together.away.on():
 		return
-	var options := []
-	for each in also:
-		var o: Array = each.call({"node": node, "name": called, "who": about.get("who", "")})
-		if not o.is_empty():
-			options.append(o)
+	var options := _offers(node, called, about)
 	if not options.is_empty():
 		game.hud.open_choice(called, options + [["Goodbye", game.hud.close]], game.hud.close)
+
+
+func _offers(whom: Node3D, called: String, about: Dictionary) -> Array:
+	return also.map(func(each: Callable) -> Array: return each.call({"node": whom, "name": called, "who": about.get("who", "")})).filter(func(o: Array) -> bool: return not o.is_empty())
 
 
 ## Work seen by whoever does it: from where they stand or sit, and they aren't in the picture. `at` is the middle of it, in the
@@ -522,6 +553,7 @@ func step(_dt: float) -> void:
 		_clear.learn()
 	if not has_view() and (_way.is_on() or not (_left_out.is_empty() and _things_out.is_empty())) and not game.view.is_leaving():
 		_bring_back()
+	_pass_on()
 	if not _on:
 		return
 	if (game.hud.is_open() or _stays.is_valid() and _stays.call()) and is_instance_valid(node):

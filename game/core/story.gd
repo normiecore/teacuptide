@@ -62,6 +62,11 @@ static func part(sim: Sim) -> int:
 	return at
 
 
+## Whether the story is about this one now.
+static func is_about(sim: Sim, who: String) -> bool:
+	return on and who in about(part(sim)).get("people", []) and not has_ended(sim, part(sim))
+
+
 static func is_over(sim: Sim) -> bool:
 	return has_ended(sim, LAST)
 
@@ -201,6 +206,33 @@ static func _known(sim: Sim, place: String) -> String:
 ## Whether a task of a place is left to the story now: its question leads there itself.
 static func has_taken(sim: Sim, id: String) -> bool:
 	return on and id in _data.takes and not is_over(sim)
+
+
+# --- The story so far -------------------------------------------------------------------------------------------------------
+
+
+## What has happened, part by part from the first: [{question, pages: [{says, shows, scene}], people: [{id, kind, name, stands}]}].
+## Only what has been seen and who has been met. A part with nothing in it yet isn't there.
+static func so_far(sim: Sim) -> Array:
+	var out := []
+	for which: int in part(sim) + 1 if on else 0:
+		var it := about(which)
+		var pages: Array = it.get("pages", []).filter(func(p: Dictionary) -> bool: return Deeds.met(sim, p.when))
+		if not it.has("pages"):
+			pages = it.steps.filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.done)).map(func(s: Dictionary) -> Dictionary: return {"says": s.get("did", s.text) + "."})
+		var people: Array = it.get("people", []).filter(func(who: String) -> bool: return Folk.is_known(sim, who) if Folk.people().has(who) else Named.is_met(sim, who)).map(func(who: String) -> Dictionary: return _how_it_is(sim, it, who)).filter(func(one: Dictionary) -> bool: return one.stands != "")
+		if not pages.is_empty() or not people.is_empty():
+			out.append({"question": it.question, "pages": pages, "people": people})
+	return out
+
+
+static func _how_it_is(sim: Sim, it: Dictionary, who: String) -> Dictionary:
+	var stands := ""
+	for each: Array in it.get("stands", {}).get(who, []):
+		if Deeds.met(sim, each[0]):
+			stands = each[1]
+	var is_folk := Folk.people().has(who)
+	return {"id": who, "kind": "folk" if is_folk else "named", "name": Folk.name_of(who, sim) if is_folk else str(Named.about(who).name), "stands": stands}
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------

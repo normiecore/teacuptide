@@ -40,7 +40,7 @@ func about() -> Array:
 	for id: String in Named.all():
 		var there := node_of(id)
 		if there:
-			out.append({"node": there, "new": manner(id) == "news", "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
+			out.append({"node": there, "new": manner(id) == "news", "who": id, "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
 	return out
 
 
@@ -120,6 +120,9 @@ func _small_talk(id: String, node: Node3D) -> bool:
 		return false
 	Named.heard(game.sim, id, words)
 	Named.share(game.sim, id, game.clock.now())
+	if Story.on:
+		game.close.in_passing(node, Named.about(id).name, [game.islanders.fill(words)], {"cast": _who, "who": id})
+		return true
 	_say(id, node, [words], Callable(), func() -> String:
 		var more := Named.small_talk(game.sim, id, here)
 		if more != "":
