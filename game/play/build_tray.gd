@@ -191,7 +191,7 @@ func _settle() -> void:
 ## What there is to choose from on this tab.
 func choices() -> Array:
 	if shell.painting:
-		return ShellTools.colours()
+		return shell.colours()
 	match tab:
 		1:
 			var walls := House.walls(game.sim).map(func(id: String) -> String: return "wall_" + id)
@@ -215,10 +215,16 @@ func has_more_room() -> bool:
 	return Ledge.at(game.sim.state) != "" or OldCrust.next(game.sim) != "" or not Ledge.about(game.sim).is_empty() and not Ledge.sides(game.sim).is_empty()
 
 
-## Shows where that is and says what it waits for. What can be done there now has its button beside it, or goes by a touch.
+## Shows where that is. What can be done there now has its button beside it, or goes by a touch. While it waits for
+## something there is nothing to do there, so that is said and whoever is building goes on.
 func show_room() -> void:
-	close()
 	var sim: Sim = game.sim
+	var waits := Guide.more_room(sim)
+	if not waits.is_empty():
+		game.sound.play("knock")
+		game.hud.say(Guide.says_of_room(sim, game.words) if Growths.on() else game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
+		return
+	close()
 	var ledge := Ledge.at(sim.state)
 	var level: String = ledge if ledge != "" else OldCrust.next(sim)
 	if level == "":
@@ -227,12 +233,8 @@ func show_room() -> void:
 	if ledge != "":
 		game.ledge.touch(ledge)
 		return
-	var waits := Guide.more_room(sim)
-	if Growths.on() and not waits.is_empty():
-		game.nipper.say(Guide.says_of_room(sim, game.words))
-		return
-	var id: String = waits.get("id", "new_shell" if Ledge.is_budding(sim.state) else "crust")
-	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": waits if not waits.is_empty() else {"where": game.content.terraces[level].where}}))
+	var id := "new_shell" if Ledge.is_budding(sim.state) else "crust"
+	game.nipper.say(game.nipper._fill(game.words.guide[id].say, {"words": {"where": game.content.terraces[level].where}}))
 
 
 ## What takes away again what this tab puts there, or "".
@@ -905,6 +907,7 @@ func _choose(spot: String) -> void:
 		return
 	if spot.begins_with("band"):
 		shell.band = int(spot.trim_prefix("band"))
+		_slide = minf(_slide, _widest())
 		game.sound.effect("tap", 1.1, 0.5)
 		return
 	if ShellTools.is_colour(spot):
@@ -1002,11 +1005,11 @@ func _tab_box(i: int) -> Rect2:
 	return Rect2(Tray.PAD + tabs().find(i) * wide, b.position.y + Tray.LIP + 2.0, wide - 6.0, TAB)
 
 
-## The two bands of the shell, while it is painted.
+## The parts of the shell, while it is painted: itself and its two bands.
 func _band_box(i: int) -> Rect2:
 	var end := _remove_box()
-	var wide := minf((end.position.x - Tray.PAD * 2.0) * 0.5, _bold.get_string_size(ShellTools.BANDS[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(16)).x + 28.0)
-	return Rect2(Tray.PAD + i * wide, end.position.y, wide - 6.0, end.size.y)
+	var wide := minf((end.position.x - Tray.PAD * 2.0) / ShellTools.PARTS.size(), _bold.get_string_size(ShellTools.CALLED[0], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(16)).x + 28.0)
+	return Rect2(Tray.PAD + ShellTools.PARTS.find(i) * wide, end.position.y, wide - 6.0, end.size.y)
 
 
 ## The button above the tray that changes floors, or nothing where there is only one to draw on.
@@ -1045,7 +1048,7 @@ func _spot(at: Vector2) -> String:
 	if shell.painting:
 		if _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
 			return "back"
-		for i in 2:
+		for i: int in ShellTools.PARTS:
 			if _band_box(i).grow_individual(2, 2, 2, 4).has_point(at):
 				return "band%d" % i
 	elif remover() != "" and _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
@@ -1107,11 +1110,11 @@ func _draw_tray() -> void:
 		_text(_plain, Vector2(x + side + 1.0, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Cloth.THREAD if after.has(m) else Cloth.CREAM)
 		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 11.0
 	if shell.painting:
-		for i in 2:
+		for i: int in ShellTools.PARTS:
 			var band := _band_box(i)
 			Tray.well(_layer, band, i == shell.band, _pressed == "band%d" % i)
-			var size := _fitting(ShellTools.BANDS[i], Paper.pt(16), band.size.x - 10.0)
-			_text(_bold, Vector2(band.position.x, band.get_center().y + size * 0.33), ShellTools.BANDS[i], size, Cloth.CREAM, band.size.x)
+			var size := _fitting(ShellTools.CALLED[i], Paper.pt(16), band.size.x - 10.0)
+			_text(_bold, Vector2(band.position.x, band.get_center().y + size * 0.33), ShellTools.CALLED[i], size, Cloth.CREAM, band.size.x)
 		var end := _remove_box()
 		Tray.well(_layer, end, false, _pressed == "back")
 		_text(_bold, Vector2(end.position.x, end.get_center().y + Paper.pt(16) * 0.33), "Back", Paper.pt(16), Cloth.CREAM, end.size.x)
@@ -1135,13 +1138,13 @@ func _draw_tray() -> void:
 		elif id == ROOM:
 			_draw_room(box)
 		elif _is_shells(id):
-			ShellTools.draw(_layer, id, Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5))
+			ShellTools.draw(_layer, id, Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5), pictures.get("gift:" + id.trim_prefix(ShellTools.COLOUR)))
 		var picture: Texture2D = _picture(id) if id not in [House.WHOLE, ROOM] and not _is_shells(id) else null
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
 		var points := Paper.pt(15)
-		var called: String = ShellTools.NAMES[id.trim_prefix(ShellTools.COLOUR)] if ShellTools.is_colour(id) else NAMES[id]
+		var called: String = ShellTools.name_of(id) if ShellTools.is_colour(id) else NAMES[id]
 		points = _fitting(called, points, box.size.x - 8.0)
 		_text(_bold, Vector2(box.position.x, line), called, points, Cloth.CREAM, box.size.x)
 		var wants := _wants(id)

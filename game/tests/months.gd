@@ -829,7 +829,7 @@ func helped() -> void:
 	if Shell.is_second(sim.state) and r.randf() < 0.3:
 		Shell.step(sim, pick(Shell.SECOND.keys()), pick([-1, 1]))
 	if r.randf() < 0.05:
-		Shell.set_paint(sim, r.randi() % 2, pick(Shell.PAINTS.keys()))
+		Shell.set_paint(sim, r.randi() % 3, pick(Shell.PAINTS.keys() + Colours.known(sim)))
 
 
 ## The field here: rows that bear are picked, the rest watered, an empty one sown, and now and then another ploughed.

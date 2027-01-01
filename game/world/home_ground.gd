@@ -578,6 +578,6 @@ func show_ways() -> void:
 		var id := home.sim.terrace_of(way[1])
 		if not kits.has(id):
 			kits[id] = MeshKit.new(3)
-		ShellLook.draw_steps(kits[id], ends[0], ends[1])
+		ShellLook.draw_steps(kits[id], ends[0], ends[1], Shell.paint(home.sim.state))
 	for id: String in kits:
 		_ways[id] = home._look.put(kits[id], home)

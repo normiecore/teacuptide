@@ -355,9 +355,10 @@ func go_home() -> void:
 		await tap_at(found)
 		if main.mode == main.Mode.SHORE and main.time() - main.ashore._patted < 1.0:  # One stray touch does not end a visit.
 			leant = true
-			check(main.hud.toast_text() == main.words.steps.climb_again.format({"crab": main.crab_name()}), "the first touch says what a second does: %s" % main.hud.toast_text())
-			await wait(1.0)
-			await tap_at(found)
+			check(main.hud.toast_text() == main.words.steps.leans_in.format({"crab": main.crab_name()}), "a touch is only a pat: %s" % main.hud.toast_text())
+			await until(func() -> bool: return main.wild._out >= 1.0 and not main.wild.tokens.is_empty() and main.wild.tokens[0].kind == "home", "with the way home beside it", 4.0)
+			if not main.wild.tokens.is_empty():
+				await tap_at(main.wild.tokens[0].at)
 		if main.mode == main.Mode.SHORE:
 			await until(func() -> bool: return not main.walker.is_walking(), "standing still after a touch that was not for the crab")
 			await meet_on_the_way()

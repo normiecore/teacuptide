@@ -109,7 +109,7 @@ func _somebody_comes() -> void:
 func _build_front(paint: Array) -> void:
 	_front = Node3D.new()
 	game.look.stage.add_child(_front)
-	game.look.put(LodgingModels.outdoors(Color(Shell.PAINTS[paint[0]]), not _lived_in.is_empty()), _front, Vector3.ZERO, true)
+	game.look.put(LodgingModels.outdoors(Shell.colour(paint[0]), not _lived_in.is_empty()), _front, Vector3.ZERO, true)
 	_front.transform = LodgingModels.lies()
 
 

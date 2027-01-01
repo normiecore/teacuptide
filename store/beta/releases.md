@@ -14,9 +14,12 @@ page is not about it.
 
 New
 - You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
+- The big shell can take the colours of flowers you've picked. It's under Build, Paint shell.
 
 Changed
 - You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
+- The game looks softer and less shiny, with gentler light and deeper shadows.
+- On a beach, touching your big crab is a pat now. Go home is a button beside it.
 
 Fixed
 - Notifications about friends no longer switch themselves off when you close the game. If yours did, the game asks if you want them back on.
@@ -25,6 +28,9 @@ Fixed
 - A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
 - If something can't go where you let go of it, the game says so.
 - A burrow with its back to a higher garden now grows out of the bank.
+- When you dress somebody on a beach, you see them close up, like at home.
+- If a house is too full to walk into, the game says what is in the way.
+- Small crabs in a line stop walking while you talk to one of them.
 
 ## 20261230.521
 
