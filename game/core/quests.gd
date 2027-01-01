@@ -89,12 +89,12 @@ static func steps(sim: Sim, favour: String) -> Array:
 	return Favours.all().get(favour, {}).get("steps", []).map(func(s: Dictionary) -> Dictionary:
 		var want: Dictionary = s.done[0] if s.done.size() == 1 else {}
 		var need := Deeds.need(want) if not want.is_empty() else 0
-		var optional: bool = s.get("optional", false)
+		var optional: bool = s.get("optional", false) or s.get("one_of", false)
 		var left: Array = want.been.filter(func(p: String) -> bool: return not sim.been_to(p)) if want.get("been") is Array else []
 		var at: String = left[0] if not left.is_empty() else s.get("at", Tasks.ABOUT if want.has("letters") else Tasks.HOME)
 		var good: String = s.get("for", "") if left.is_empty() else "Not yet: %s" % ", ".join(left.map(func(p: String) -> String: return sim.content.name_of(p)))
 		return {"words": s.words, "for": good, "at": at, "done": Deeds.met(sim, s.done) or over and not optional, "have": Deeds.count(sim, want) if need > 1 else 0,
-			"need": need if need > 1 else 0, "card": s.get("card", ""), "optional": optional})
+			"need": need if need > 1 else 0, "card": s.get("card", ""), "optional": optional, "one_of": s.get("one_of", false)})
 
 
 # --- What the player picked for the home ------------------------------------------------------------------------------

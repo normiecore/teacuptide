@@ -66,6 +66,9 @@ first two change, and players see none of them.
 - With both switches on, friends who were let in find each other by themselves whenever both are playing
   (`friends/meeting.gd`): the kept copy a guest stands in becomes the home itself, and a copy again when the host goes.
   `meet_anytime_test.gd` plays that with up to three phones, and `two_devices_test.gd` has one home on a phone and a tablet.
+- Friends are for 16 and over, by the age group the phone has from the player's Apple or Google account: `friends/sixteen.gd`,
+  `native/apple_link/age.swift` and `Age.java`. Only a yes is kept, on the phone. Whatever reaches a friend or our server asks
+  `Sixteen.may()` first. `sixteen_test.gd` plays each answer.
 - Friends belong to the player, so they come along from one home to another: `core/along.gd`. `along_test.gd` checks the rules, and
   `two_homes_test.gd` plays two homes of one player, on one phone and on two. `HOPS=1` does it in `friends_months.gd`.
 - A deleted home stays on the phone for 30 days: `backup/home_bin.gd`, with its pages in `backup/delete_pages.gd`. Whatever lists homes
@@ -91,6 +94,8 @@ first two change, and players see none of them.
   (draws it), `ui/card_page.gd` (where it is made) and `play/stickers.gd` (cut out of what the home has made and met).
   `postcard_test.gd` does it by touch, `pictures_test.gd` damages the files, and `tests/camera_shot.gd` and
   `tests/postcard_shot.gd` save pictures of it.
+- Its lenses, aperture and shutter are `play/glass.gd`, and who is in the frame and what is said of them `play/spotting.gd`.
+  `tests/lens_shot.gd` takes pictures of all of it, and says what the blur costs.
 - The privacy page in Settings is `data/privacy.json`. A paragraph with `when` shows only while that feature is on. Change
   it, and the policy on the store page, together with anything that alters what leaves the phone.
 - The public privacy policy, the support page and the page behind an invitation's link are made by `scripts/public_pages.py`, the policy from that same file. They are

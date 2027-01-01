@@ -71,7 +71,7 @@ func called(pal: Dictionary) -> String:
 
 ## Whether this phone lets the player write to others at all. Apple says so once somebody has signed in.
 func is_allowed() -> bool:
-	return Visits.on() and together.chat.is_allowed()
+	return Visits.on() and Sixteen.may() and together.chat.is_allowed()
 
 
 func is_turned_on() -> bool:
