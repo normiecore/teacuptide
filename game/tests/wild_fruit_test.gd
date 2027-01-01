@@ -5,6 +5,11 @@ extends "res://tests/pastime_kit.gd"
 const PALM := "tree_2_10"
 
 
+## The game without the main story: the dunes are open from the start, as in every home from before the story.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	light("day")
 	sim.mark_seen("made")

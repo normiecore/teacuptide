@@ -11,6 +11,8 @@ var _run := 0
 var _busy := false
 var _since := 0.0
 var _puff := 0.0  ## More steam than usual for a moment after a pour.
+var _still := 2.0  ## Seconds until the jug rattles again.
+var _rocks: Tween
 var _sings := 14.0
 
 
@@ -37,6 +39,7 @@ func step(dt: float) -> void:
 	var river := _river()
 	if river == null or game.shore != river:
 		return
+	_rattle(dt)
 	PoolHome.set_day(river, 0.0 if game.light_now() == "night" else 0.6 if game.light_now() == "dusk" else 1.0)
 	if _puff > 0.0:
 		_puff = maxf(0.0, _puff - dt / 6.0)
@@ -80,7 +83,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 		return false
 	if _busy:
 		return true
-	if it[0] == "pipe":
+	if it[0] == "pipe" and not _is_wanted():
 		game.person.look_at_point(it[1], 2.0)
 		sound("clink", 0.35, 0.8)
 		game.buzz(0.08)
@@ -104,10 +107,29 @@ func _down_the_pipe(loud: float) -> void:
 			return
 
 
+## The story waits for the bath to be warm. Then any touch on it pours, and the jug gives itself away.
+func _is_wanted() -> bool:
+	return Story.on and _warmth() < 1.0 and Named.is_told(game.sim, "walter", "met")
+
+
+func _rattle(dt: float) -> void:
+	_still -= dt
+	if _still > 0.0 or _busy or _here() == null or not _is_wanted() or game.less_motion() or game.hud.is_open():
+		return
+	_still = 2.6
+	var jug: Node3D = _river().extras.jug
+	_rocks = jug.create_tween()
+	for lean: float in [0.13, -0.11, 0.08, -0.05, 0.0]:
+		_rocks.tween_property(jug, "rotation:z", lean, 0.09)
+
+
 ## It counts as soon as the jug is lifted.
 func _pour() -> void:
 	_busy = true
 	_since = 0.0
+	if _rocks:
+		_rocks.kill()
+	var wanted := _is_wanted()
 	var run := _run
 	var river := _river()
 	var on := _here()
@@ -134,7 +156,7 @@ func _pour() -> void:
 	if run != _run:
 		_put_down(jug, rests)
 		return
-	var lip: Vector3 = tips * Vector3(-0.15, 0.37, 0)
+	var lip: Vector3 = tips * (Vector3(-0.15, 0.37, 0) * SpringModels.JUG_BIG)
 	var stream := MeshInstance3D.new()
 	stream.mesh = SpringModels.pour(lip, Vector3(lip.x - 0.10, SpringModels.WATER, lip.z - 0.03))
 	stream.material_override = game.look.joined
@@ -169,6 +191,8 @@ func _pour() -> void:
 	game.person.be_glad(1.6)
 	game.whereabouts.begin()  # He may have something to say to that.
 	_busy = false
+	if wanted and walter and is_instance_valid(walter) and not game.hud.is_open() and not game.walker.is_walking():
+		game.whereabouts.talk("walter")
 
 
 ## At once, for when they were called away in the middle.

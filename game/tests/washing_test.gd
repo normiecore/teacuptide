@@ -4,6 +4,11 @@ extends "res://tests/pastime_kit.gd"
 var cove: Shore
 
 
+## The game without the main story: the washing and the jetty by their own rules, before the story had a part for them.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	light("day")
 	if wants("before"):

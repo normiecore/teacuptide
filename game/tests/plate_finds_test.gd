@@ -4,6 +4,11 @@ extends "res://tests/pastime_kit.gd"
 ##   scripts/test.py plate_finds
 
 
+## The game without the main story: nothing lies beyond a fence full of sand.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	main.nipper._visit = 4
 	sim.state.crab.leaves_utc = main.clock.now() + 9e6

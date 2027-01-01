@@ -193,6 +193,7 @@ func the_young() -> void:
 		if here == null:
 			continue
 		check(here.ones.size() == (3 if each[1] != "" else 0), "three of them")
+		check(main.whereabouts.young_by(main.whereabouts.node_of("walter")) == (here if each[1] != "" else null), "and the view can go to them when he speaks of them")
 		await picture("young_" + each[0])
 		if each[0] == "little":
 			var one: Array = here.nearest(main, on_screen(here.ones[2].global_position + Vector3(0, 0.08, 0)))

@@ -135,19 +135,38 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way()
 	if idea == "hook" and sim.ashore and sim.state.crab.place == task.place:
 		return _way("", Callable(), game.words.mind.from_home)
+	var next := Tasks.next_step(task)
+	if next.get("at", "") == Tasks.FAR and next.has("to"):  # The main story goes on somewhere new. It is gone to, and not named.
+		return _way_beyond(next.to, task)
 	var place: String = Tasks.leads_to(sim, task).place
-	var stop := Tasks.landing(game.content, task)
+	var stop: String = Tasks.landing(game.content, task) if place == "" else game.content.landing_of(place)  # The step's own, where that is known.
 	var lacks: String = StoryJobs.missing_at(sim, idea)
 	if lacks != "" and lacks != sim.here():
 		return _way_there(lacks, {})
-	if idea.begins_with(StoryJobs.IDEA) and place in ["", "home"] and sim.ashore:
+	if (idea.begins_with(StoryJobs.IDEA) or task.has("question")) and place in ["", "home"] and sim.ashore:
 		return _way("", Callable(), game.words.mind.from_home)
 	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
+	if Story.leads(puzzle.get("id", "")) and puzzle.at in ["beach", "face", "crab"]:  # The line has the story's next step also while it is somewhere else.
+		return _way_there(Tasks.leads_to(sim, task, puzzle.id).place, task)
 	if Quests.is_one(game.words, puzzle.get("id", "")):
 		return way_of(puzzle)
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
 		return _way(game.words.mind.show, _show.bind(task))
 	return _way_there(place, task) if stop != "" else _way()
+
+
+## To a place that nobody has been to, so its name isn't said.
+func _way_beyond(place: String, task: Dictionary) -> Dictionary:
+	if game.crab_is_moving():
+		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
+	var here: String = game.sim.state.crab.place
+	var stop: String = game.content.landing_of(place)
+	if stop != here and stop not in game.sim.can_go():  # One beach nearer, then.
+		stop = game.content.way_to(here, stop)
+		place = stop
+	if game.together.away.on() or stop != here and stop not in game.sim.can_go():
+		return _way()
+	return _way(game.words.quest.there, _go.bind(place, task))
 
 
 ## To a place, from wherever they are now.

@@ -5,6 +5,11 @@ extends "res://tests/home_base.gd"
 const T0 := 1782000000.0
 
 
+## The game without the main story: a new home begins at Long Sand.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	weighing()
 	never_refused()

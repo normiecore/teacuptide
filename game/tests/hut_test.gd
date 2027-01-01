@@ -6,6 +6,11 @@ var room: Pastime
 var beach: Shore
 
 
+## The game without the main story: the hut is looked round without the story waiting for its part.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	prints = pastime("prints")
 	room = pastime("hut")

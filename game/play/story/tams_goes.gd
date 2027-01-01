@@ -280,7 +280,7 @@ func pots() -> bool:
 		tam.action = ""
 		pot.create_tween().tween_property(pot, "position", spot, 0.35).set_trans(Tween.TRANS_SINE)
 		await part._for(0.4)
-		game.sound.effect("atplace_clay", 1.0, 0.7)
+		game.sound.effect("place_clay", 1.0, 0.7)
 		await part._for(0.4)
 	_looks_up()
 	_let_go()

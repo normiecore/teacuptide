@@ -5,6 +5,7 @@ extends "res://tests/evening_kit.gd"
 
 ## A story seen to its end was only counted by the door. With the phone put away or closed inside, Nell's never began.
 func case_a_story_counts_however_they_leave() -> void:
+	Story.switch(false)  # With it a room is told about in its own part.
 	var ends := {"hut": ["told:hut", "long_sand"], "boathouse": ["told:boathouse", "river_mouth"], "bath": ["told:bath", "river_mouth"], "house": ["told:shell", "grass_shoulder"], "chamber": ["told:below", "sounding_caves"]}
 	var all_seen := func(id: String) -> void: Calm.part(sim, id).merge({"told": 3, "seen": true} if id == "boathouse" else {"told": 3}, true)
 	for id: String in ends:
@@ -31,6 +32,7 @@ func case_a_story_counts_however_they_leave() -> void:
 
 ## Back from the steamed-up wall, a touch on it said the tiles were plain, and the wiping couldn't go on.
 func case_a_steamed_wall_can_be_gone_back_to() -> void:
+	Story.switch(false)  # With it a room is told about in its own part.
 	await quiet_home([], [], "river_mouth")
 	Calm.part(sim, "bath").erase("told")
 	await go_ashore()
