@@ -39,13 +39,13 @@ func _on_it() -> Array:
 ## The list, open at what is at hand. With `offers`, or while Nipper asks for a choice, it opens at the two to choose from.
 func open_page(offers := false) -> void:
 	offers = offers or game.nipper.idea.get("id", "") == "choose"
-	open_list({} if offers else game.nipper.at_hand())
+	open_list({} if offers else game.nipper.at_hand(), Callable(), not offers)
 	if offers:
 		page.go_to_offers()
 
 
 ## The list, with this one first and its steps under it. `back` leads to the page it was opened from.
-func open_list(first := {}, back := Callable()) -> void:
+func open_list(first := {}, back := Callable(), by_line := false) -> void:
 	game.sim.mark_seen("hopes")
 	if not first.is_empty():
 		game.sim.mark_seen("read")
@@ -54,7 +54,7 @@ func open_list(first := {}, back := Callable()) -> void:
 	if is_instance_valid(game.crabs.book):  # Opened from another page, that one would stay under it for good.
 		game.crabs.book.queue_free()
 	game.sound.effect("page", 1.0, 0.8)
-	page = HopePage.new(game.crabs, game.hud._safe, first, back)
+	page = HopePage.new(game.crabs, game.hud._safe, first, back, by_line)
 	game.crabs.book = page
 	game.hud.show_page(page)
 

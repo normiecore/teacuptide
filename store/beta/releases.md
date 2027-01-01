@@ -22,6 +22,10 @@ New
 - The big shell can take the colours of flowers you've picked. It's under Build, Paint shell.
 
 Changed
+- The line at the top says where you are, and its arrow opens your quests.
+- While you carry something at home, the free squares it fits on are marked.
+- The swinging saw can be made bigger.
+- The glaze book can be opened at the potter's wheel.
 - Friends are for players who are 16 or over now. Open Friends and touch Ask my phone: it has your age group from your Apple Account, and the game never gets your birthday. An iPhone needs iOS 26 for that. Your friends stay as they are until then. Everybody can still play everything else.
 - You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
 - The game looks softer and less shiny, with gentler light and deeper shadows.
@@ -33,6 +37,9 @@ Fixed
 - Animals and small crabs without wings walk round things or squeeze past. They no longer fly over them.
 - A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
 - If something can't go where you let go of it, the game says so.
+- Things let go beside a higher part of the garden land where you see them.
+- Names over the satchel no longer cover each other.
+- On iPhone: if you closed the Game Center sign-in, opening Friends looks again for whether you're signed in.
 - A burrow with its back to a higher garden now grows out of the bank.
 - When you dress somebody on a beach, you see them close up, like at home.
 - If a house is too full to walk into, the game says what is in the way.
