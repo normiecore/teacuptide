@@ -130,16 +130,11 @@ func _where_homes_land() -> void:
 	check(cup.state.story.ended.values().all(func(t: float) -> bool: return t == 0.0), "and none of them with a date of today")
 
 
-## Lets the story go on, as if everything there was to hear had been.
+## Lets the story go on, a minute later.
 func _on_to_next(sim: Sim, now: float) -> int:
-	_hear(sim, now)
 	Story.step(sim, now)
+	Story.step(sim, now + Story.BREATH + 1.0)
 	return Story.part(sim)
-
-
-func _hear(sim: Sim, now: float) -> void:
-	for i in Story.BREATH:
-		Favours.of(sim).told["test_%d_%d" % [int(now), i]] = now + 1.0
 
 
 # --- Rooms --------------------------------------------------------------------------------------------------------------
@@ -191,9 +186,8 @@ func _breath() -> void:
 	_tell(sim, ["walter:met", "walter:bath", "pearl:met"])
 	_does(sim, 2)
 	Story.step(sim, now)
-	check(Story.is_resting(sim), "Walter has more to tell, so the next part waits")
-	_hear(sim, now)
-	check(Story.step(sim, now) == 2, "and comes once eight more parts have been heard")
+	check(Story.is_resting(sim), "a part is over, and there is a moment's rest")
+	check(Story.step(sim, now + 20.0) == -1 and Story.step(sim, now + Story.BREATH) == 2, "the next comes by itself, whoever else has more to tell")
 	check(Deeds.met(sim, [{"story": 2}]) and not Deeds.met(sim, [{"story": 3}]), "{story: 2} holds from that day")
 
 

@@ -39,16 +39,8 @@ static func go(sim: Sim, which: int, looks: Callable) -> float:
 
 
 static func does_something(sim: Sim, now: float) -> bool:
-	if Story.is_resting(sim):  # Whoever is known has more to tell, or the next part would have begun.
-		for who: String in Named.all():
-			var next := Named.ready(sim, who, now) if Named.is_met(sim, who) else {}
-			if not next.is_empty():
-				return Named.tell(sim, who, now, next.choice.options[0].id if next.has("choice") else "", next)
-		for who: String in Folk.people():
-			if Folk.is_known(sim, who) and Folk.has_news(sim, who, Folk.usual_place(sim, who)):
-				Favours.of(sim).told["test_%s_%d" % [who, int(now)]] = now
-				return true
-		return false
+	if Story.is_resting(sim):
+		return true
 	var it := Story.about(Story.part(sim))
 	for job: Dictionary in StoryJobs.open(sim):
 		for what: String in job.get("takes", {}):  # Everything for it is to be had.

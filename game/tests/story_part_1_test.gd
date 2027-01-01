@@ -26,11 +26,15 @@ func begins(ashore := true) -> void:
 	state.last_seen_utc = now - 5.0
 	state.bag.materials.merge({"driftwood": 30, "stone": 12, "fibre": 30}, true)
 	await open_home(state)
+	RenderingServer.render_loop_enabled = pictures == ""  # Opening needs it, and after that only the pictures do.
 	main._approach = 0.0  # It has long walked in.
 	main.ideas_on = false
 	main.light_override = "day"
 	await wait(0.5)
 	if not ashore:
+		main._woken = true
+		main.set_mode(main.Mode.HOME)
+		await wait(2.5)
 		main.hud.close()
 		return
 	await down()
@@ -221,3 +225,12 @@ func case_after_the_hooks() -> void:
 	await goes_to("dunes", Vector2i(9, 7))
 	await picture("teapot_rope")
 	await tells("nettle", "told_mum")
+
+
+## On a screen only the moments of a picture are drawn. It needs --fixed-fps.
+func picture(what: String) -> void:
+	if pictures == "":
+		return
+	RenderingServer.render_loop_enabled = true
+	await super(what)
+	RenderingServer.render_loop_enabled = false

@@ -14,7 +14,7 @@ extends RefCounted
 const NEW := "story:new"  ## Among the steps of a home that began with the story on.
 const SAW := "saw:"  ## In front of a room, in the steps that have been seen: looked round in, and not told about yet.
 const LAST := 5
-const BREATH := 8  ## Parts of anybody's story heard between the end of one part and the next, unless there is nothing else to hear.
+const BREATH := 60.0  ## Seconds between the end of one part and the next: for what was just said, and for the crab to grow in.
 
 static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
 static var _data: Dictionary = _read()
@@ -89,7 +89,7 @@ static func is_over(sim: Sim) -> bool:
 	return has_ended(sim, LAST)
 
 
-## Between two parts: one is over, and the next hasn't been brought up.
+## Between two parts: one is over, and the next comes in a moment.
 static func is_resting(sim: Sim) -> bool:
 	return on and has_ended(sim, part(sim)) and not is_over(sim)
 
@@ -129,13 +129,8 @@ static func begin(sim: Sim, which: int, now: float) -> int:
 
 
 static func _may_go_on(sim: Sim, at: int, now: float) -> bool:
-	return at == 0 or Named.heard_since(sim, float(of(sim).ended[str(at)])) >= BREATH or not anybody_has_news(sim, now)
-
-
-## Whether anybody who is known has more to tell than the time of day.
-static func anybody_has_news(sim: Sim, now: float) -> bool:
-	return Named.all().keys().any(func(id: String) -> bool: return Named.is_met(sim, id) and not Named.ready(sim, id, now).is_empty()) \
-			or Folk.people().keys().any(func(who: String) -> bool: return Folk.is_known(sim, who) and Folk.has_news(sim, who, Folk.usual_place(sim, who)))
+	var since := now - float(of(sim).ended[str(at)])
+	return at == 0 or since < 0.0 or since >= BREATH
 
 
 # --- The five rooms -----------------------------------------------------------------------------------------------------
