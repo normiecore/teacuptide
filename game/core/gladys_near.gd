@@ -8,6 +8,7 @@ const LIGHT := "lighthouse"
 const LIT := "story:lit"
 const WAVED := "story:p_waved"
 const ROWED := "story:p_rowed"
+const BOAT := "story:p_boat_"  ## And which of the three names the paper boat has that was sent out with Wren, from 0.
 const LETTERS := 8  ## The one that asks whether that light was the player's.
 
 
@@ -51,3 +52,15 @@ static func comes_to_tea(sim: Sim) -> void:
 	sim.mark_seen(ROWED)
 	if not Folk.is_aboard(sim, "p"):
 		Folk.board(sim, "r_p")
+
+
+## The boat folded for Wren has come past P., who has it in the bag the next time they are here. It is kept with its name, from
+## "boat_name" in data/story/jobs_beside_4.json. Returns whether that is new.
+static func finds_boat(sim: Sim) -> bool:
+	if not Story.on or not Folk.is_aboard(sim, "p") or int(StoryJobs.of(sim, "boat_send").get("n", 0)) == 0:
+		return false
+	var named := int(StoryJobs.of(sim, "boat_name").get("chose", -1))
+	if named < 0 or sim.seen(BOAT + str(named)):
+		return false
+	sim.mark_seen(BOAT + str(named))
+	return true

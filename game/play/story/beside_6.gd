@@ -23,6 +23,8 @@ func step(dt: float) -> void:
 		_lay_ashore()
 		_lay_at_home()
 		_evening()
+		if GladysNear.finds_boat(game.sim):
+			game.save()
 	_wave_afar(dt)
 	for lies: Variant in [_ashore, _home]:
 		if is_instance_valid(lies):
@@ -31,6 +33,11 @@ func step(dt: float) -> void:
 			star.visible = s > 0.0 and s < 1.0 and not _busy
 			if star.visible:
 				star.scale = Vector3.ONE * maxf(0.01, sin(s * PI))
+
+
+## The four in the bow on the way over, so that it is them who talk and not those who stand in the line at home.
+func node_of(who: String) -> Node3D:
+	return game.pastimes.now.somebody(who) if who in Residents.LINE and game.pastimes.now == game.pastimes.named("sailing") else null
 
 
 # --- Another crab ---------------------------------------------------------------------------------------------------------

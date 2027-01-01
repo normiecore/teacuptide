@@ -335,6 +335,11 @@ func say_all(lines: Array) -> void:
 	_lines.append_array(lines)
 
 
+## Whether some of that is still to come, or still to be read.
+func is_saying() -> bool:
+	return not _lines.is_empty() or game.hud.toast_text() != ""
+
+
 func _speak() -> void:
 	if _lines.is_empty() or _saying != "" and game.hud.toast_text() == _saying or game.close.is_on() or game.hud.is_open():
 		return
@@ -346,10 +351,10 @@ func _speak() -> void:
 	var who := line.left(end) if end > 0 else ""
 	var node := node_of(who) if who not in ["", "nipper"] else null
 	if line.begins_with(Sayings.TOLD):
-		game.hud.say(game.islanders.fill(line.trim_prefix(Sayings.TOLD)), 4.5)
+		game.hud.say(game.islanders.fill(line.trim_prefix(Sayings.TOLD)), 4.5, "", game.mode == game.Mode.PASTIME)
 	elif node:
 		_saying = game.islanders.fill(line.substr(end + 2))
-		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), false, [], func() -> Vector2: return game.scenes.over(node_of(who)))
+		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), game.mode == game.Mode.PASTIME, [], func() -> Vector2: return game.scenes.over(node_of(who)))
 		game.sound.voice(who, _saying, "", 1.0)
 		return
 	elif who in ["", "nipper"]:

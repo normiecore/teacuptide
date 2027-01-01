@@ -115,6 +115,8 @@ func case_another_crab() -> void:
 		for place: String in s.places:
 			s.places[place].refills_utc = main.clock.now() + 9000.0
 		s.tides.replies = {"2": 0}
+		s.creatures.crablets = {"step": "settled", "since_utc": s.last_seen_utc - 9.0 * 86400.0, "home_uid": null}
+		s.story.jobs = {"boat_name": {"n": 1, "chose": 1}, "boat_send": {"n": 1}}
 		s.home.items.append({"id": "lighthouse", "uid": 9001, "tile": [1, 2], "turn": 0, "placed_utc": 0.0})
 		s.home.items.append({"id": "sail_boat", "uid": 9002, "tile": [0, 4], "turn": 0, "placed_utc": 0.0, "built": 1}))
 	check(not thing("lighthouse").is_empty() and not thing("sail_boat").is_empty(), "both stand there: %s" % [sim.state.home.items.map(func(i: Dictionary) -> String: return i.id)])
@@ -159,9 +161,14 @@ func case_another_crab() -> void:
 	await until(func() -> bool: return boat.on, "the boat goes out", 20.0)
 	await wait(2.0)
 	await picture("gladys_rows")
+	check(boat._four.size() == 4, "the four are in the bow")
 	boat._over()
 	await until(func() -> bool: return boat._r > boat._nearest() + 9.0, "over the water", 900.0)
 	await picture("gladys_halfway")
+	await until(func() -> bool: return "strokes" in main.hud.toast_text(), "somebody has counted", 60.0)
+	check("%d strokes" % boat._counted in main.hud.toast_text(), "the player has it right: %s, and it was %d" % [main.hud.toast_text(), boat._counted])
+	await until(func() -> bool: return "Tuck" in main.hud.toast_text(), "and Pim has another number", 30.0)
+	await picture("gladys_strokes")
 	await until(func() -> bool: return boat._has_p, "P. climbs in", 2500.0)
 	await wait(1.5)
 	await picture("gladys_in_the_boat")
@@ -177,7 +184,7 @@ func case_another_crab() -> void:
 	await until(func() -> bool: return main.islanders.seated.has("p") and main.islanders.seated.p.action == "sit", "up the ladder and sitting down", 2000.0)
 	await picture("gladys_tea")
 	for i in 12:
-		if Favours.is_told(sim, "m_p_street"):
+		if Favours.is_told(sim, "m_p_boat"):
 			break
 		await until(func() -> bool: return not main.close.is_on(), "free", 20.0)
 		main.islanders.talk("p", "aboard")
@@ -190,6 +197,7 @@ func case_another_crab() -> void:
 			elif n > 3:
 				break
 	check(Favours.is_told(sim, "m_p_rugs") and Favours.is_told(sim, "m_p_street"), "all of it on the first visit: %s" % [Folk.next(sim, "p", "aboard")])
+	check(Favours.is_told(sim, "m_p_boat"), "and the boat that came past: %s" % [Folk.next(sim, "p", "aboard")])
 
 
 ## Nothing is drawn between two pictures, or the way across the water takes a quarter of an hour. Needs --fixed-fps 60.

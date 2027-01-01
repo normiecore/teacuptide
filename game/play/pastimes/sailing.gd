@@ -66,10 +66,15 @@ var _was_deep := false
 const GLADYS_OFF := 28.0  ## Metres from where the boat sets out to the middle of the other crab.
 const BERTH := Vector3(6.6, 0.0, 12.2)  ## Where the boat lies to beside her, in the space of her back.
 const BOW := Vector3(0.84, 0.45, 0.0)  ## Where P. sits.
+const FOUR := [Vector3(1.14, 1.0, 0.0), Vector3(0.92, 0.94, 0.27), Vector3(0.92, 0.94, -0.27), Vector3(0.62, 0.90, 0.42)]  ## Where the four from the line sit in the bow, Pim in front.
+const MORE := 3  ## How many strokes Pim makes it more than there were.
 var _gladys: Gladys
 var _p: PersonModel
 var _has_p := false
 var _climbs := false
+var _four: Array[Animal] = []
+var _counted := 0
+var _listens := -1.0  ## Seconds left beside her at most, until Pim has said how many strokes it was. Below 0 before that.
 
 
 func words_of(key: String) -> String:
@@ -120,6 +125,7 @@ func began() -> void:
 		_root.add_child(_p)
 		_p.position = _gladys.foot()
 		_p.rotation.y = _gladys.crab.yaw()
+		_sit_four()
 	game.view.blink()
 	_look_out()
 	sound("splash", 0.6, 0.8)
@@ -160,6 +166,7 @@ func ended() -> void:
 	_root = null
 	_gladys = null
 	_p = null
+	_four.clear()
 	_oars.clear()
 	game.view.blink()
 	game.person.action = ""
@@ -392,6 +399,8 @@ func _after() -> void:
 
 
 func somebody(who: String) -> Node3D:
+	if who in Residents.LINE and not _four.is_empty():
+		return _four[Residents.LINE.find(who)]
 	return _p if who == "p" and is_instance_valid(_p) else null
 
 
@@ -406,10 +415,47 @@ func _over() -> void:
 	_go(to.x, to.y)
 
 
+## The four from the line come along in the bow, if they live here. They are told to sit still, and Pim counts.
+func _sit_four() -> void:
+	_counted = 0
+	_listens = -1.0
+	_stroke = 0.0
+	if not Residents.are_here(game.sim):
+		return
+	for i in Residents.LINE.size():
+		var one := CreatureModels.crablet(game.look, Residents.LINE[i])
+		_boat.add_child(one)
+		one.position = FOUR[i]
+		one.rotation.y = PI * 0.5
+		_four.append(one)
+	game.story_play.say_all([StoryJobs.words().beside_6.still])
+
+
+func _count_strokes(dt: float) -> void:
+	for one in _four:
+		one.step(dt, game.view.still)
+	if _listens < 0.0:
+		_counted = maxi(1, ceili(_stroke / TAU))
+	_listens = maxf(0.0, _listens - dt) if _listens >= 0.0 else -1.0
+
+
+## Beside her the strokes are added up, before P. climbs in. Returns whether that is over.
+func _has_added_up() -> bool:
+	if _four.is_empty():
+		return true
+	if _listens < 0.0:
+		_listens = 14.0
+		game.story_play.say_all(StoryJobs.words().beside_6.count.map(func(line: String) -> String: return line.format({"n": _counted, "more": _counted + MORE})))
+		return false
+	return _listens == 0.0 or not game.story_play.is_saying()
+
+
 func _with_gladys(dt: float) -> void:
 	_gladys.step(dt, game.view.still)
+	if not _four.is_empty():
+		_count_strokes(dt)
 	var to := _berth()
-	if not _climbs and absf(_r - to.y) < 0.7 and absf(_a - to.x) * _r < 0.9 and not game.close.is_on():
+	if not _climbs and absf(_r - to.y) < 0.7 and absf(_a - to.x) * _r < 0.9 and not game.close.is_on() and _has_added_up():
 		_climbs = true
 		_climb_in()
 	if _has_p:
