@@ -108,7 +108,9 @@ var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
+var story_play := StoryPlay.new(self)
 var scenes := ScenePlay.new(self)
+var scene_view := SceneView.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
 var tea_guests := TeaGuests.new(self)
@@ -182,6 +184,7 @@ func _ready() -> void:
 		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
 	content.give_words(words)
+	StoryJobs.give_words(words.guide)
 	add_child(cover)
 	add_child(feel)
 	add_child(look)
@@ -190,7 +193,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -665,6 +668,8 @@ func _process(dt: float) -> void:
 	islanders.step(dt)
 	whereabouts.step(dt)
 	scenes.step(dt)
+	scene_view.step(dt)
+	story_play.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
@@ -900,6 +905,8 @@ func _come_back(now: float) -> void:
 
 func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
+	if scene_view.puts_crab():
+		return scene_view.crab_pose()
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
@@ -914,14 +921,14 @@ func _wide_shell() -> int:
 
 
 func _move_crab(dt: float) -> void:
-	if crab_is_moving() and _approach > 0.0:
+	if crab_is_moving() and _approach > 0.0 and not scene_view.is_on():
 		_approach = maxf(0.0, _approach - dt * 1.5 * clampf(_approach / 4.0, 0.25, 1.0))
 		if _approach == 0.0:
 			hud.say(words.arrive.long_sand)
 			travel.arrived()
 	var rest := crab_pose()
 	_light_yaw = lerp_angle(_light_yaw, rest[1], 1.0 - exp(-dt * 3.0))
-	var pose := ashore.pose(rest)
+	var pose: Array = rest if scene_view.puts_crab() else ashore.pose(rest)
 	var now := clock.now()
 	if mode not in [Mode.WAKING, Mode.NAMING]:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
@@ -949,6 +956,7 @@ func _move_crab(dt: float) -> void:
 		fit_shell(new_shell.sim, new_shell.home, now)
 	else:
 		fit_shell(here_sim(), here_home(), together.away.now() if here_sim() != sim else now)
+	scene_view.pose_crab(dt)
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
@@ -977,7 +985,9 @@ func _look_over(at: Vector3) -> float:
 
 ## The parts of the island that hills hide from here aren't drawn.
 func _leave_out_hidden() -> void:
-	if pastimes.is_on() and pastimes.now.sees_far():
+	if scene_view.seen_ashore() != "":
+		island.seen_from(scene_view.seen_ashore())
+	elif pastimes.is_on() and pastimes.now.sees_far():
 		island.seen_from("")
 	elif mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
 		island.seen_from(shore.place)
@@ -996,7 +1006,7 @@ func _aim_view(dt: float) -> void:
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
 	inside.step(dt)
-	if sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
+	if scene_view.aims(dt) or sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -1070,6 +1080,8 @@ func buzz(how_hard: float) -> void:
 
 
 func _lamps() -> Array[Vector4]:
+	if scene_view.on_set():
+		return scene_view.lamps()
 	if pastimes.now and pastimes.now.hour() >= 0.0:
 		return pastimes.now.lamps()
 	var out := home.lamps()
@@ -1630,6 +1642,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if not ready.is_empty():
 		_tend(ready)
+		return
+	if not walled and story_play.tap_home(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return
