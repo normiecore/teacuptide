@@ -189,6 +189,11 @@ func _reached(job: Dictionary, i: int, area: Node3D) -> void:
 		return
 	var middle := area.to_global(_at(area, job.spots[i]))
 	game.person.look_at_point(middle, 1.0)
+	var but: String = parts[StoryJobs.owner_of(job)].may(job, i) if parts.has(StoryJobs.owner_of(job)) else ""
+	if but != "":
+		game.sound.play("tap")
+		say_all([but])
+		return
 	if not _could(job):
 		return
 	if job.get("takes", {}).is_empty() or area == game.home or StoryJobs.count(game.sim, job.id) > 0:
@@ -262,7 +267,7 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 	refresh()
 	game.buzz(0.3)
 	game.save()
-	var lines: Array = job.get("says", {}).get(str(did.n), []).duplicate()
+	var lines := StoryJobs.lines(game.sim, job.get("says", {}).get(str(did.n), []))
 	if did.done:
 		for part: StoryPart in parts.values():
 			part.did(job.id)
@@ -272,14 +277,17 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 			game.islanders._hand_over(job.get("who", ""), did.got, with)
 		begin_scene(job.get("scene", ""), func(was_shown: bool) -> void:
 			if not was_shown:
-				lines.append_array(job.get("instead", []))
+				lines.append_array(StoryJobs.lines(game.sim, job.get("instead", [])))
 			if job.id == CORNER:
 				game.kin.goes_to_bed()
-			lines.append_array(job.get("thanks", []))
+			lines.append_array(StoryJobs.lines(game.sim, job.get("thanks", [])))
 			if with and is_instance_valid(with):
 				_talk(job.who, with, lines, game.save)
 			else:
 				say_all(lines))
+		return
+	if with and is_instance_valid(with) and job.has("on"):
+		_talk(job.who, with, lines, _offer.bind(job, with))
 		return
 	say_all(lines)
 
@@ -289,6 +297,12 @@ func begin_scene(id: String, then: Callable) -> void:
 	var view: Variant = game.get("scene_view")
 	if id == "" or view == null or not view.may_show(id) or not view.begin(id, then.bind(true)):
 		then.call(false)
+
+
+## Whether that scene has the view now.
+func is_showing(id: String) -> bool:
+	var view: Variant = game.get("scene_view")
+	return view != null and view.is_on() and view.now.id == id
 
 
 # --- Words over the world -----------------------------------------------------------------------------------------------
@@ -385,17 +399,46 @@ func talk(who: String, node: Node3D) -> bool:
 	if not first and not can and not job.has("again"):  # They have said it, and go on with their day.
 		return false
 	var lines: Array = job.get("ask", []) if first else [] if can and not job.has("verb") else job.get("again", job.get("ask", []))
-	_talk(who, node, lines, func() -> void:
+	_talk(who, node, StoryJobs.lines(game.sim, lines), func() -> void:
 		StoryJobs.ask(game.sim, job.id)
 		game.save()
 		if can and not job.has("verb"):
 			_finish(job, node)
 		elif can:
-			game.hud.open_choice(job.get("question", job.get("text", "")), [[job.verb, _with.bind(job, node)], [StoryJobs.words().later, game.hud.close]], game.hud.close)
+			_offer(job, node)
 		elif job.has("verb"):
 			game.hud.close()
 			_could(job))
 	return true
+
+
+func _offer(job: Dictionary, node: Node3D) -> void:
+	game.hud.open_choice(job.get("question", job.get("text", "")), [[job.verb, _with.bind(job, node)], [StoryJobs.words().later, game.hud.close]], game.hud.close)
+
+
+## Talks that a part has in the middle of something of its own. Both come back when it is over, whether it was heard out or not.
+func tells(who: String, node: Node3D, lines: Array) -> void:
+	var over := [false]
+	_talk(who, node, lines, func() -> void: over[0] = true)
+	await _until_shut(over)
+
+
+## The same for a question. Returns which answer was touched, or -1 for none.
+func chooses(question: String, answers: Array) -> int:
+	var over := [false]
+	var said := [-1]
+	game.hud.open_choice(question, answers.map(func(a: String) -> Array: return [a, func() -> void:
+		said[0] = answers.find(a)
+		over[0] = true
+		game.hud.close()]), game.hud.close)
+	await _until_shut(over)
+	return said[0]
+
+
+func _until_shut(over: Array) -> void:
+	await get_tree().process_frame
+	while not over[0] and (game.hud.is_open() or game.close.is_on()):
+		await get_tree().process_frame
 
 
 ## The giant crab's face was touched, and there is something to show it. Returns whether that was the thing to do.

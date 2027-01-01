@@ -10,16 +10,19 @@ extends RefCounted
 ##                    One of a side story is in data/story/jobs_beside_N.json and has no part: it goes by `after` alone
 ##   place            a place, "home", or "any" for one done with somebody wherever they are
 ##   spots            where, in tiles. Each is done once. `times` is how often a single one is done, 1 unless it says so
+##   of               how many of its spots are enough, where the player chooses which. StoryPart.may() can turn one down, with a reason
+##   on               with somebody, and several times: the next time is offered at once
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}, {"wear:bow": 1} from the basket
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
 ##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd)
 ##   until            what stood there is gone once this holds
 ##   text, did        the step in the list, and what it says once done. Without `text` it is in no list
-##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
+##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done.
+##                    A line may also be {"after": [...], "say": "..."}, and is only said while that holds
 ##   marks, did_for, gives, learn   what comes of it: steps seen, [somebody, a thing done for them], as in Favours.hand_over, things to make
 ##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`, and `instead` what is said if it can't be shown
 ##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
@@ -82,7 +85,7 @@ static func _kept(sim: Sim, id: String) -> Dictionary:
 
 
 static func need(job: Dictionary) -> int:
-	return maxi(1, job.spots.size()) if job.get("spots", []).size() > 1 else int(job.get("times", 1))
+	return int(job.get("of", maxi(1, job.spots.size()))) if job.get("spots", []).size() > 1 else int(job.get("times", 1))
 
 
 static func count(sim: Sim, id: String) -> int:
@@ -137,12 +140,28 @@ static func _has_spot(sim: Sim, job: Dictionary, i: int) -> bool:
 	return is_done(sim, job.id) or job.spots.size() > 1 and of(sim, job.id).get("spots", []).any(func(k: Variant) -> bool: return int(k) == i)
 
 
+## Which of its spots the player has done, in the order of the list. A home that had it behind it has the first ones.
+static func chosen(sim: Sim, job: Dictionary) -> Array:
+	if _was_before(sim, job) and not of(sim, job.id).has("spots"):
+		return range(need(job))
+	var which: Array = of(sim, job.id).get("spots", []).map(func(k: Variant) -> int: return int(k))
+	which.sort()
+	return which
+
+
+## The lines that hold for this home, in order.
+static func lines(sim: Sim, from: Array) -> Array:
+	return from.filter(func(l: Variant) -> bool: return l is String or Deeds.met(sim, l.get("after", []))).map(func(l: Variant) -> String: return l if l is String else l.say)
+
+
 ## What stands on a spot now, or "".
 static func shown(sim: Sim, job: Dictionary, i: int) -> String:
 	if not Story.on or not job.has("shows") or job.has("until") and Deeds.met(sim, job.until):
 		return ""
 	var done := is_done(sim, job.id)
 	if not done and not is_open(sim, job):
+		return ""
+	if done and job.has("of") and not chosen(sim, job).has(i):
 		return ""
 	var at := int(_has_spot(sim, job, i)) if job.spots.size() > 1 else mini(count(sim, job.id), need(job))
 	return job.shows[mini(at, job.shows.size() - 1)]
@@ -177,6 +196,8 @@ static func _has(sim: Sim, what: String) -> int:
 			return int(sim.state.bag.gifts.get(id, 0))
 		"thing":
 			return sim.stored_count(id)
+		"wear":
+			return Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == id).size()
 		"dish":
 			return sim.state.kitchen.dishes.values().reduce(func(sum: int, n: Variant) -> int: return sum + int(n), 0)
 		"fruit":
@@ -197,6 +218,10 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 				var at: int = sim.state.bag.stored_items.find_custom(func(t: Dictionary) -> bool: return t.id == id)
 				if at >= 0:
 					sim.state.bag.stored_items.remove_at(at)
+		"wear":
+			for i in many:
+				var all := Wardrobe.in_basket(sim)
+				Wardrobe.items(sim).erase(all[all.find_custom(func(g: Dictionary) -> bool: return g.id == id)])
 		"dish":
 			for i in many:
 				Kitchen.take_bowl(sim, sim.state.kitchen.dishes.keys()[0])
@@ -224,9 +249,14 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 	var job := by_id(id)
 	if not is_open(sim, job) or not is_ready(sim, job) or not short(sim, job).is_empty() or i >= 0 and job.spots.size() > 1 and _has_spot(sim, job, i):
 		return {}
-	for what: String in job.get("takes", {}):
-		_take(sim, what, int(job.takes[what]))
 	var kept := _kept(sim, id)
+	for what: String in job.get("takes", {}):
+		if what.begins_with("wear:"):  # It is seen on whoever has it now (core/story_wear.gd).
+			var all := Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == what.get_slice(":", 1))
+			kept.look = Wardrobe.look_of(all[0])
+		elif what == Weaving.CLOTH:
+			kept.colours = Weaving.colours(sim)
+		_take(sim, what, int(job.takes[what]))
 	kept.n = int(kept.n) + 1
 	if job.get("spots", []).size() > 1:
 		kept.get_or_add("spots", []).append(i)
@@ -295,6 +325,10 @@ static func mend(story: Dictionary, said: PackedStringArray) -> void:
 		if kept.has("at") and not (kept.at is Array and kept.at.size() == 2 and kept.at.all(Mend.is_number)):
 			said.append("story.jobs.%s.at" % id)
 			kept.at = [3, 4]  # By the rug.
+		if kept.has("look") and not kept.look is Dictionary or kept.has("colours") and not kept.colours is Array:
+			said.append("story.jobs.%s.look" % id)
+			kept.erase("look")
+			kept.erase("colours")
 		for flag: String in ["asked", "left"]:
 			if kept.has(flag) and not kept[flag] is bool:
 				said.append("story.jobs.%s.%s" % [id, flag])
@@ -328,7 +362,7 @@ static func fault(content: Content) -> String:
 
 
 static func _lines(job: Dictionary) -> Array:
-	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", [])
+	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", []) + job.get("instead", [])
 	for at: String in job.get("says", {}):
 		out += job.says[at]
-	return out
+	return out.map(func(l: Variant) -> String: return l if l is String else l.say)
