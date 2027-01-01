@@ -4,6 +4,7 @@ shader_type canvas_item;
 // still while things move in it: the brush never shifts what is seen.
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float much = 1.0;
+uniform float lift = 1.0;  // Above 1, what is dark is painted thinner, for a place that is nearly all dark.
 uniform sampler2D brush : repeat_enable, filter_linear_mipmap;
 
 float dark(vec2 at) {
@@ -15,7 +16,7 @@ void fragment() {
 	vec4 rough = texture(brush, SCREEN_UV * wide * 1.7);
 	vec2 px = vec2(0.0011) / wide;
 	float a = dark(SCREEN_UV + px), b = dark(SCREEN_UV - px), c = dark(SCREEN_UV + vec2(px.x, -px.y)), d = dark(SCREEN_UV + vec2(-px.x, px.y));
-	float l = (a + b + c + d) * 0.25;
+	float l = pow((a + b + c + d) * 0.25, lift);
 	float line = smoothstep(0.07, 0.30, abs(a - b) + abs(c - d));
 	float wash = smoothstep(0.22, 0.46, l) * 0.26 + smoothstep(0.46, 0.66, l) * 0.34 + smoothstep(0.68, 0.90, l) * 0.40;
 	float paint = clamp(wash * (0.88 + 0.24 * rough.b) + line * 0.45, 0.0, 1.0);

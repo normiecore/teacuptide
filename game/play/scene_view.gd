@@ -15,6 +15,7 @@ extends Node
 ## Anybody may be "aboard": then all their points are in tiles of the first garden. "plates": [0, 1] in an act lets the old crust slide
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
+## "lift" of a scene, above 1, paints a dark place of the past lighter: 1 is as it is, 2 for a boathouse of tarred boards.
 ## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "young_bartle", "player" (with "wears" for other clothes than today's), "small_crab"
@@ -714,6 +715,7 @@ func _is_past() -> bool:
 
 func _show_past() -> void:
 	_glaze.set_shader_parameter("much", smoothstep(0.0, 1.0, _past))
+	_glaze.set_shader_parameter("lift", now.get("lift", 1.0))
 	_layer.get_child(0).visible = _past > 0.0  # Or the whole screen is read once more for nothing.
 
 
