@@ -154,12 +154,12 @@ func ask_patch(area: Shore, id: String) -> bool:
 
 
 ## The same for whatever else a touch would use something up for. `where` gives its place in the world, `offers` are
-## [kind, words, what it does].
-func ask(area: Shore, where: Callable, offers: Array) -> void:
+## [kind, words, what it does]. `far` is for what is large enough to be touched from anywhere.
+func ask(area: Shore, where: Callable, offers: Array, far := false) -> void:
 	_undo = {}
 	_bed = null
 	_tree = {}
-	_asks = {"where": where, "offers": offers}
+	_asks = {"where": where, "offers": offers, "far": far}
 	_show(area, "", STAY)
 
 
@@ -368,7 +368,7 @@ func step(dt: float) -> void:
 	if _held.is_empty() and not (game.walker.is_walking() and _left > 0.0):  # Not on the way there.
 		_left -= dt / maxf(1.0, Paper.text / Paper.NORMAL)
 	var middle: Vector3 = _asks.where.call() if not _asks.is_empty() else _tree.foot + Vector3(0, 0.8, 0) if not _tree.is_empty() else _bed.middle(_area.place, _id) if _bed else _middle(_area, _id)
-	var here: bool = _left > 0.0 and _is_calm() and middle.distance_to(game.person.global_position) < FAR and not game.view.is_position_behind(middle) and _place(dt)
+	var here: bool = _left > 0.0 and _is_calm() and (_asks.get("far", false) or middle.distance_to(game.person.global_position) < FAR) and not game.view.is_position_behind(middle) and _place(dt)
 	_out = move_toward(_out, float(here), dt * (5.0 if here else 1.6 if _left <= 0.0 and _left > GONE * 0.5 else 4.0))
 	_layer.visible = _out > 0.0
 	if _out <= 0.0 and _left <= 0.0:
