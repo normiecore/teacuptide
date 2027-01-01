@@ -27,7 +27,11 @@ func on_the_deck(older := {}) -> void:
 	for id: String in ["m_wrong_way", "m_fitch_asked", "m_fitch_top"]:
 		Favours.tell(sim, id, now - 9000.0)
 	await down()
-	await wait(1.0)
+	for i in 10:  # A part that has begun may take the view first.
+		if main.scene_view.is_on():
+			main.scene_view.skip()
+		await wait(0.2)
+	await until(func() -> bool: return not main.scene_view.is_on(), "the view is the player's", 10.0)
 	await sees()
 
 
@@ -119,6 +123,9 @@ func case_the_rod_and_the_tape() -> void:
 	await until(func() -> bool: return is_instance_valid(own()._float), "the rod is out", 15.0)
 	await until(func() -> bool: return own()._hooked, "somebody bites", 30.0)
 	await picture("chairs_rod")
+	main.view.turn = 2.0  # Looking the other way, the button is by the player.
+	await until(func() -> bool: return button_spot("take") != Vector2.INF, "it can be had from any side", 8.0)
+	main.view.turn = 0.0
 	for n in 3:
 		if n < 2:
 			await presses("take", func() -> bool: return is_instance_valid(own()._catch) and StoryJobs.count(sim, "chairs_rod") == n, "drawn in: %d" % n)

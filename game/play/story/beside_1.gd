@@ -114,6 +114,13 @@ func _sits() -> bool:
 	return _beach() != null and game.walker._seated
 
 
+## Where the button for a bite lies: by the float, or by the player if the view is turned so that the float is off the screen.
+func _bites_at(shore: Shore) -> Vector3:
+	var at := shore.to_global(EDGE.lerp(FLOATS, 0.7) + Vector3(0, 0.3, 0))
+	var seen: bool = not game.view.is_position_behind(at) and game.arrange._room().has_point(game.view.unproject_position(at))
+	return at if seen else game.person.global_position + Vector3(0, 0.8, 0)
+
+
 func _one_bite(shore: Shore, he: PersonModel) -> bool:
 	_hooked = false
 	_pulled = false
@@ -124,7 +131,7 @@ func _one_bite(shore: Shore, he: PersonModel) -> bool:
 		if not _sits() or not is_instance_valid(he):
 			return false
 		if _hooked and not game.wild._is_shown() and game.hud.toast_text() == "":
-			game.wild.ask(shore, func() -> Vector3: return shore.to_global(EDGE.lerp(FLOATS, 0.7) + Vector3(0, 0.3, 0)), [["take", _words().pull, _pull]])
+			game.wild.ask(shore, _bites_at.bind(shore), [["take", _words().pull, _pull]])
 	game.wild.leave()
 	game.sound.effect("splash" if game.sound.has("splash") else "plop", 0.9, 0.7)
 	var which := StoryJobs.count(game.sim, ROD)
