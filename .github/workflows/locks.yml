@@ -21,7 +21,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: python3 scripts/check_locks.py --keep build/made_by_apple.txt
       - name: Some made by Apple, for the tests that have no Mac
         run: cat build/made_by_apple.txt
@@ -41,7 +41,7 @@ jobs:
           - {system: 15, api: 35, image: "system-images;android-35;google_apis;x86_64"}
           - {system: 16, api: 36, image: "system-images;android-36;google_apis;x86_64"}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build
         run: |
           mkdir -p build/locks/dex
