@@ -2,7 +2,7 @@ class_name Shore
 extends Node3D
 ## One landing: a 16 by 16 tile diorama. In its own space +z is out to sea, where the crab waits.
 ## A layout is drawn in rows from inland to the sea. Digits, then letters, are ground height in steps of 0.35 m. Also:
-##   ~ water you can't enter   = a walkway over water   ^ blocked ground at the height to its left
+##   ~ water you can't enter   , water up to the ankles   = a walkway over water   ^ blocked ground at the height to its left
 
 const UP_CLOSE := 12.0  ## How much finer than elsewhere the ground is drawn while somebody stands on it.
 const SHARED := 6.0  ## The same with friends there, who are drawn as well. Any less, and gaps show along the edges.
@@ -27,6 +27,7 @@ static var LAYOUTS := Places.with("layout", {
 		"~~~~~~1111111~~~",
 		"~~~~~~~~1111~~~~",
 	],
+	"bay_far": Places.of("bay").layout_far,
 	# The rest of the same beach, past the palms at its right end: the columns here come after its last one.
 	"far_sand": [
 		"5556666677777888",
@@ -239,11 +240,12 @@ static var INLAND := Places.inland({"river_mouth": "green_pool", "long_sand": "d
 static var OUTER := Places.with("behind", {"green_pool": "river_mouth", "dunes": "long_sand", "middle": "dunes", "burrows": "grass_shoulder"})
 ## The rest of a beach that is longer than one grid. It isn't a place of its own: what lies there, who is there and what is
 ## kept all belong to the beach, whose tiles go on past its last column.
-const ASIDE := {"long_sand": "far_sand", "grass_shoulder": "far_shoulder"}
-const BESIDE := {"far_sand": "long_sand", "far_shoulder": "grass_shoulder"}
+const ASIDE := {"long_sand": "far_sand", "grass_shoulder": "far_shoulder", "bay": "bay_far"}
+const BESIDE := {"far_sand": "long_sand", "far_shoulder": "grass_shoulder", "bay_far": "bay"}
 const UP := {"far_shoulder": "terraces"}  ## Ground further up the hill behind that. It belongs to the same landing, and nobody has gone anywhere by standing on it.
-static var ORIGIN := Places.with("origin", {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE), "terraces": Vector2i(SIZE, -SIZE)})
+static var ORIGIN := Places.with("origin", {"far_sand": Vector2i(SIZE, 0), "far_shoulder": Vector2i(SIZE, 0), "bay_far": Vector2i(SIZE, 0), "green_pool": Vector2i(0, -SIZE), "dunes": Vector2i(0, -SIZE), "middle": Vector2i(0, -SIZE * 2), "burrows": Vector2i(0, -SIZE), "terraces": Vector2i(SIZE, -SIZE)})
 static var BASE := Places.with("base", {})  ## How many steps higher than its layout says a place lies, for one far up a hill.
+const WADE := -0.12  ## The bottom where the water is ankle deep. tools/make_ground.py has the same.
 const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
@@ -387,6 +389,8 @@ static func tile_height(at_place: String, tile: Vector2i) -> float:
 	var c: String = LAYOUTS[at_place][tile.y][tile.x]
 	if c == "~":
 		return -1.0
+	if c == ",":
+		return WADE
 	return 0.5 if c == "=" else 0.1 + 0.35 * (level_of(c) - 1 + BASE.get(at_place, 0)) + (0.15 if tile.y < 12 or OUTER.has(at_place) or at_place in UP.values() else 0.0)
 
 
@@ -502,12 +506,12 @@ func can_walk(tile: Vector2i) -> bool:
 		return true
 	if animals.has("tree_frog") and tile == spot("tree_frog") or animals.has("penguin") and tile == spot("penguin"):
 		return false
-	return tile_height(place, tile) > 0.0 and not _blocked.has(tile)
+	return tile_height(place, tile) >= WADE and not _blocked.has(tile)
 
 
 ## What stepping over whatever is on a tile counts as (Walker.over), or 0 in the water and where nobody may go.
 func step_over(tile: Vector2i) -> int:
-	return 12 if not _cut_off.has(tile) and tile.y >= _origin.y and not (aside and tile.x >= SIZE) and tile_height(place, tile) > 0.0 else 0
+	return 12 if not _cut_off.has(tile) and tile.y >= _origin.y and not (aside and tile.x >= SIZE) and tile_height(place, tile) >= WADE else 0
 
 
 func is_cut_off(tile: Vector2i) -> bool:

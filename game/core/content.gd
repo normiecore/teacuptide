@@ -89,7 +89,7 @@ func _init(path := "res://data/content.json", phase := "first") -> void:
 			if phase == "release" or entry.phase == "first" or entry.id in early:
 				into[entry.id] = entry
 	for id: String in Places.ALL:
-		var entry: Dictionary = Places.of(id).place.merged({"id": id, "walk_in_from": Places.of(id).behind, "neighbours": []})
+		var entry: Dictionary = Places.of(id).place.merged({"id": id, "walk_in_from": Places.of(id).behind, "neighbours": []} if Places.of(id).has("behind") else {"id": id})
 		if path == "res://data/content.json" and (phase == "release" or entry.phase == "first" or id in early):
 			places[id] = entry
 	for entry: Dictionary in data.plants:  # One that grows wild in a place comes with it, so that no book hints at it before.
