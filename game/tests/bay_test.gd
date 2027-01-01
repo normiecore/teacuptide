@@ -111,6 +111,15 @@ func there() -> void:
 	await by_then(func() -> bool: return sim.seen(Bay.NEWS) and Landmarks.nodes[Bay.PLACE].visible, 6.0)
 	check(Landmarks.nodes[Bay.PLACE].visible and sim.seen(Bay.NEWS), "the humps are on the horizon, and somebody says so")
 	check(tasks().size() == 1 and not tasks()[0].done and Quests.face(sim, tasks()[0]) == "named:nettle", "it is on the list, from Nettle")
+	var was: float = main.view.turn
+	main.view.turn = 2.1  # Out to sea, and low enough for the horizon.
+	main.view.tilt = -0.25
+	await wait(2.5)
+	var on: Vector2 = main.view.unproject_position(Landmarks.point(Bay.PLACE, 3.0) + Vector3(20, 0, 0))
+	var humps: String = main.travel.place_at(on)
+	check(on.y > 0.0 and humps == Bay.PLACE, "the humps answer a touch from the garden: '%s' at %s" % [humps, on])
+	main.view.turn = was
+	main.view.tilt = 0.0
 	check(main.travel.go_to_place(Bay.PLACE), "take me there")
 	await by_then(func() -> bool: return sim.is_walking(), 40.0)
 	check(sim.is_walking() and sim.state.crab.next_place == Bay.PLACE, "the crab wades out")

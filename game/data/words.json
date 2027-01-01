@@ -1707,25 +1707,25 @@
    "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
   },
   "bay": {
-    "news": "{crab} keeps staring out to sea, past Long Sand. There are some low humps out there.",
+    "news": "There are some low humps out past Long Sand. {crab} keeps staring at them.",
     "quest": {
       "title": "{crab} keeps staring out to sea",
-      "nettle": "Nettle pulled her best face at it, and it looked straight past her.",
+      "nettle": "It looked straight past Nettle, at some low humps beyond Long Sand.",
       "why": "There are low humps on the water, out past Long Sand.",
       "go": "Go and see what the humps are",
       "did_go": "The humps are empty shells, on sandbanks",
       "see": "Touch a shell to see our home on it",
-      "did_see": "You've seen our home on one of them"
+      "did_see": "Our home would fit on any of them"
     },
     "ground": {
-      "3": "Hills in a row, with sheltered dips between them.",
+      "3": "Hills in a row, with a dip between each.",
       "4": "A high back, then a dip, and a wide wing beyond it.",
       "5": "A low garden in the middle, with a high rim round it.",
       "6": "One broad walk that winds in to the middle."
     },
     "look": "See our home on it",
     "not_yet": "Not now",
-    "looking": "This is how large it gets. Nothing has moved. Touch anywhere to go back."
+    "looking": "This is how it could be by moving day. Nothing has moved yet. Touch anywhere to go back."
   },
   "new_shell": {
     "news": "{crab} keeps looking towards Long Sand. I can't see why from my cup.",

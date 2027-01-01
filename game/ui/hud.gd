@@ -87,6 +87,7 @@ var kept := []  ## That one: the words, for how long and whose.
 var keyboard := _keyboard_now  ## How much of the screen the phone's keyboard covers. A test puts its own here.
 var _over_keys := 0.0
 var notch := Vector2.ZERO  ## What to keep clear instead, for pictures of how it looks on an iPhone.
+var looking := false  ## Something is looked at from afar, and any touch goes back. Nothing else is on offer.
 var framing := false  ## A postcard is being made. Everything drawn over the world waits, and so do any words.
 var _fps := Label.new()  ## Shown in test versions only.
 
@@ -308,7 +309,7 @@ func _process(dt: float) -> void:
 	_bump = move_toward(_bump, 0.0, dt * 3.0)
 	dial.modulate.a = move_toward(dial.modulate.a, float(_dial_on and framing and _sheet == null), dt * 4.0)
 	cog.modulate.a = move_toward(cog.modulate.a, float(_dial_on and (not is_open() or _sheet is SettingsFold or _list_is_open() and note.low) and not cloth.open and not building and not framing and not _closer_on_cog()), dt * 4.0)
-	way_home.step(dt, not is_open() and not cloth.open and not building and not framing)
+	way_home.step(dt, not is_open() and not cloth.open and not building and not framing and not looking)
 	_cog_turn = lerpf(_cog_turn, float(_sheet is SettingsFold), 1.0 - exp(-dt * 9.0))
 	if cog.modulate.a > 0.0:  # Drawn again only while something about it moves.
 		var now := [cog_wants > 0.0, snappedf(_cog_turn, 0.001), Glyphs.sheet != null, thumbs.has("settings")]
@@ -317,7 +318,7 @@ func _process(dt: float) -> void:
 			cog.queue_redraw()
 	# The goal slips away when it changes, and the new one slides in.
 	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
-	var room_for_it: bool = not is_open() and not cloth.open and not building and not framing and (not note.low or under <= 0.0)
+	var room_for_it: bool = not is_open() and not cloth.open and not building and not framing and not looking and (not note.low or under <= 0.0)
 	var showing: bool = _goal_want != "" and _goal_on == _goal_want and room_for_it
 	if _goal_glow <= 0.0 or not room_for_it:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)

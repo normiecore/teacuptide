@@ -288,7 +288,10 @@ func _set_up(main: Node, shot: String) -> void:
 				main.sim.state.crab.walk_started_utc -= CrabWalk.walk_seconds(main.sim) * p.to_int() / 100.0
 		var at: Array = main.crab_pose()
 		main.crab.jump_to(at[0], at[1])
-		if "seat" in parts:
+		if "seat" in parts and "far" in parts:
+			main.travel.go_and_show(Bay.PLACE)
+			await create_timer(4.0).timeout
+		elif "seat" in parts:
 			main.travel.go()
 			await create_timer(6.0).timeout
 			main.view.turn = main.travel.bearing(Bay.PLACE if "back" not in shot else Bay.FROM)

@@ -141,11 +141,12 @@ func show_home(n: int) -> void:
 		game.view.frame(LOOKS.merged({"yaw": -LOOKS.yaw}, true) if Bay.bank_of(n)[1] > 0.0 else LOOKS, TURNS)  # Never with the crab in front.
 		game.person.visible = false
 		game.hud.show_dial(false)
+		game.hud.looking = true
 		game.hud.show_satchel(false)
 		game.view.cut())
 	_turning = false
 	if on():
-		game.hud.say(game.words.bay.looking, 6.0)
+		game.hud.say(game.words.bay.looking, 3600.0)  # Until they touch: it is what says how to go back.
 
 
 ## Where the view goes while the home is looked at.
@@ -165,6 +166,8 @@ func _put_away() -> void:
 	if not on():
 		return
 	shown = 0
+	game.hud.looking = false
+	game.hud.hush()
 	_grown.queue_free()
 	_grown = null
 	game.person.visible = true

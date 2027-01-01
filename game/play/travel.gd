@@ -283,9 +283,14 @@ func place_at(at: Vector2) -> String:
 			continue
 		var a: Vector2 = game.view.unproject_position(low)
 		var b: Vector2 = game.view.unproject_position(spot(p, Landmarks.TOP[p]))
-		if absf(at.x - a.x) < 44.0 and at.y < a.y + 20.0 and at.y > b.y - 24.0:
+		if absf(at.x - a.x) < _reach(p, 44.0) and at.y < a.y + 20.0 and at.y > b.y - 24.0:
 			return p
 	return ""
+
+
+## The bay lies wide on the water, and both its ends answer.
+func _reach(p: String, usual: float) -> float:
+	return maxf(usual, 110.0) if p == Bay.PLACE else usual
 
 
 ## Sit down and show it a place in one go.
@@ -441,7 +446,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 				continue
 			var a := view.unproject_position(low)
 			var b := view.unproject_position(spot(p, Landmarks.TOP[p] + 6.0))
-			if absf(at.x - a.x) < PLACE_REACH and at.y < a.y + 26.0 and at.y > b.y - 40.0:
+			if absf(at.x - a.x) < _reach(p, PLACE_REACH) and at.y < a.y + 26.0 and at.y > b.y - 40.0:
 				if p == place():
 					_here()
 				else:
