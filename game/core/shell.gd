@@ -8,11 +8,12 @@ extends RefCounted
 ## From the third on they are in data/shells.json: each has ground of its own, and none of it is raised or lowered by hand.
 ## Kept in state.shell as {"nth": which shell, from 1, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
 ## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
-## what the first one looked like when it was left (core/moving.gd).
+## what the first one looked like when it was left (core/moving.gd), and one of the newer may have "size", from 1, while it is not yet whole.
 
 const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
 const SECOND := {"terrace_1": 9.7, "terrace_2": 10.9, "terrace_3": 12.6, "terrace_4": 16.6, "terrace_5": 13.4, "terrace_6": 13.9, "terrace_7": 10.5, "terrace_8": 10.3, "terrace_9": 17.4, "terrace_10": 15.2}
 static var NEWER: Dictionary = _read()  ## Number to what data/shells.json says.
+static var SIZES: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/shells.json")).sizes  ## What each of them has in every size, the smallest first.
 const ELSEWHERE := 9.7  ## A floor inside a house.
 const STOREY := 2.3  ## From a floor to the one above.
 const STEP := 0.6  ## Metres that a piece of ground goes up or down at a time,
@@ -65,12 +66,36 @@ static func is_newer(state: Dictionary) -> bool:
 ## How high each garden of its shell lies, before any is raised.
 static func heights(state: Dictionary) -> Dictionary:
 	var n := nth(state)
-	return NEWER[n].high if NEWER.has(n) else SECOND if n == 2 else FIRST
+	if NEWER.has(n):
+		return high_at(n, size(state))
+	return SECOND if n == 2 else FIRST
+
+
+## The same for one of those in data/shells.json, in one of its sizes.
+static func high_at(n: int, size_: int) -> Dictionary:
+	var all: Dictionary = NEWER[n].high
+	if not SIZES[size_ - 1].has("ground"):
+		return all
+	var out := {}
+	for id: String in all:
+		if id in SIZES[size_ - 1].ground:
+			out[id] = all[id]
+	return out
+
+
+## How far one of those has grown, from 1 to SIZES.size(), when it is whole.
+static func size(state: Dictionary) -> int:
+	var it: Variant = state.get("shell")
+	return clampi(int(it.get("size", SIZES.size())), 1, SIZES.size()) if it is Dictionary else SIZES.size()
 
 
 ## The model it carries, where that is not one of the first shell's (CrabModel.grow).
-static func body(n: int) -> String:
-	return NEWER[n].body if NEWER.has(n) else "shell_two_body"
+static func body(state: Dictionary) -> String:
+	return body_at(nth(state), size(state))
+
+
+static func body_at(n: int, size_: int) -> String:
+	return "%s_%s" % [NEWER[n].body, "abcde"[size_ - 1]] if NEWER.has(n) else "shell_two_body"
 
 
 static func came_with(n: int) -> Array:
@@ -146,6 +171,13 @@ static func with_ground(n: int, terraces: Array) -> int:
 	return n
 
 
+## And the size it must have grown to for that.
+static func with_room(n: int, size_: int, terraces: Array) -> int:
+	while NEWER.has(n) and size_ < SIZES.size() and not terraces.all(func(id: String) -> bool: return id in high_at(n, size_)):
+		size_ += 1
+	return size_
+
+
 ## Whether two squares beside each other have steps between them.
 static func has_way(a: Vector2i, b: Vector2i) -> bool:
 	return [a, b] in WAYS or [b, a] in WAYS
@@ -166,6 +198,8 @@ static func tidy(it: Variant) -> Dictionary:
 		return out
 	if (it.get("nth") is int or it.get("nth") is float) and (int(it.nth) == 2 or NEWER.has(int(it.nth))):
 		out.nth = int(it.nth)
+	if NEWER.has(out.nth) and (it.get("size") is int or it.get("size") is float) and int(it.size) >= 1 and int(it.size) < SIZES.size():
+		out.size = int(it.size)
 	if not Slope.tidy(it.get("slopes")).is_empty():
 		out.slopes = Slope.tidy(it.slopes)
 	if it.get("moved_utc") is int or it.get("moved_utc") is float:

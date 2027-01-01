@@ -10,23 +10,26 @@ func play() -> void:
 	for n: int in Shell.NEWER:
 		drawn_where_it_is(n)
 		lies_gently(n)
-		lies_under_its_lawns(n)
+		for size in range(1, Shell.SIZES.size() + 1):
+			lies_under_its_lawns(n, size)
+		grows(n)
 		keeps_everything(n)
 		is_mended(n)
 	await walked()
 
 
-func on(n: int) -> Sim:
+func on(n: int, size := 0) -> Sim:
 	var it := Sim.new(sim.content, 3)
 	it.start_new(main.clock.now() - 9000000.0)
-	it.state.home.terraces = Shell.FIRST.keys()
-	Moving._across(it, main.clock.now(), n)
+	it.state.home.terraces = [Shell.FIXED] if size > 0 else Shell.FIRST.keys()
+	Moving._across(it, main.clock.now(), n, size)
 	return it
 
 
 func drawn_where_it_is(n: int) -> void:
 	var what: Dictionary = Shell.NEWER[n]
-	check(ResourceLoader.exists("res://look/better/%s.res" % what.body), "%s: is there" % what.name)
+	for size in range(1, Shell.SIZES.size() + 1):
+		check(ResourceLoader.exists("res://look/better/%s.res" % Shell.body_at(n, size)), "%s: size %d is there" % [what.name, size])
 	check(what.paint.all(func(c: String) -> bool: return Shell.OWN.has(c) or Shell.PAINTS.has(c)), "%s: its colours are known" % what.name)
 	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/newer.py")
 	for id: String in what.high if text != "" else {}:  # The kiln isn't in the game itself.
@@ -60,12 +63,12 @@ func lies_gently(n: int) -> void:
 
 
 ## Wherever a garden ends, the shell is close under its edge: no lawn hangs out over the sea.
-func lies_under_its_lawns(n: int) -> void:
-	var it := on(n)
+func lies_under_its_lawns(n: int, size: int) -> void:
+	var it := on(n, size)
 	it.state.home.items = it.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Land.LAWN)
 	it.state.home.plants = []
 	Land.forget()
-	var made := Better.parts_of(Sculpt.mesh(Shell.body(n)))[0] as Array
+	var made := Better.parts_of(Sculpt.mesh(Shell.body(it.state)))[0] as Array
 	var points: PackedVector3Array = made[Mesh.ARRAY_VERTEX]
 	var faces := PackedVector3Array()
 	for i: int in made[Mesh.ARRAY_INDEX]:
@@ -83,7 +86,25 @@ func lies_under_its_lawns(n: int) -> void:
 				var hit := body.intersect_ray(Vector3(p.x - 3.3, high + 0.5, p.y - 1.7), Vector3.DOWN)
 				if hit.is_empty() or hit.position.y < high - 1.6:
 					bare[t] = snappedf(hit.position.y - high, 0.1) if not hit.is_empty() else -99.0
-	check(bare.is_empty(), "%s: no shell under %s" % [Shell.NEWER[n].name, bare])
+	check(bare.is_empty(), "%s, size %d: no shell under %s" % [Shell.NEWER[n].name, size, bare])
+
+
+## From the smallest to the whole one, with what was planted on it.
+func grows(n: int) -> void:
+	var name_: String = Shell.NEWER[n].name
+	var it := on(n, 1)
+	it.state.bag.seeds = {"taro": 1}
+	it.plant_seed("taro", Vector2i(2, 2), main.clock.now())
+	var was := it.tiles_of(Shell.FIXED).size()
+	var all: Array = it.state.home.items.duplicate()
+	for size in range(1, Shell.SIZES.size() + 1):
+		Moving.grow_to(it, size, main.clock.now())
+		check(Shell.size(it.state) == size and all.all(func(i: Dictionary) -> bool: return i in it.state.home.items) and not it.plant_at(Vector2i(2, 2)).is_empty(), "%s: everything stays as it grows to size %d" % [name_, size])
+		var back := SaveFile.decode(SaveFile.encode(it.state))
+		Mend.home(back, sim.content, main.clock.now())
+		check(Shell.size(back) == size and back.home.terraces.size() == it.state.home.terraces.size(), "%s: and is saved in size %d" % [name_, size])
+		all = it.state.home.items.duplicate()
+	check(it.tiles_of(Shell.FIXED).size() == was and it.state.home.terraces.size() == Shell.NEWER[n].high.size(), "%s: then it is whole" % name_)
 
 
 func keeps_everything(n: int) -> void:

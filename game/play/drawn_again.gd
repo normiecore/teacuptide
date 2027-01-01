@@ -296,7 +296,8 @@ static func draw(game: Node, text: String) -> Image:
 		crab.build(game.look)
 		var c: Array = it.crab
 		var stands := Vector3(c[0], c[1], c[2])
-		crab.grow(clampf(c[7], 0.0, 3.0), Shell.paint({"shell": Shell.tidy(it.get("shell"))}))
+		var wears := {"shell": Shell.tidy(it.get("shell"))}
+		crab.grow(Shell.nth(wears) + 1.0 if Shell.has_moved(wears) else clampf(c[7], 0.0, 2.0), Shell.paint(wears), Shell.body(wears))
 		crab.stare = 1.0
 		crab.sit = clampf(c[4], 0.0, 1.0)
 		crab.peek = clampf(c[5], 0.0, 1.0)

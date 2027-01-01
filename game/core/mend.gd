@@ -182,6 +182,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.has("shell"):
 		var right := Shell.tidy(state.shell)
 		right.nth = Shell.with_ground(right.nth, state.home.terraces.filter(func(id: Variant) -> bool: return id in Grown.LATER))
+		if right.has("size"):
+			right.size = Shell.with_room(right.nth, right.size, state.home.terraces)
 		for key: String in right:  # What a newer build has put there stays.
 			if state.shell.get(key) != right[key]:
 				said.append("shell." + key)

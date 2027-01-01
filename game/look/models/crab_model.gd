@@ -53,6 +53,7 @@ const LIMB_PIECES := [[0, 1, 2, 6, 7, 8, 12, 13, 14], [3, 4, 5, 9, 10, 11, 15, 1
 var back := Node3D.new()
 var grown := 0.0  ## How far its shell has grown, see grow().
 var _paint: Array = Shell.CAME_WITH[1]  ## The colours its bands have now.
+var _wears := ""  ## Which body, from 3 on.
 var _growing := {}  ## The next step of that, while it is being made: {task, amount, parts, shade}.
 var _sizes := {}  ## What the shells it is between are made of.
 var _shell: MeshInstance3D
@@ -157,8 +158,8 @@ func build(look: Look) -> void:
 
 ## Its shell as far as it has grown (Grown.amount()), asked on every frame. Between two sizes it is put together out of both,
 ## beside the game, a little further each time: the points are the same ones, moved.
-## `paint` is what colours its bands are, and from 3 on it is a shell it moves into, the second and then those in data/shells.json.
-func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
+## `paint` is what colours its bands are, and from 3 on it is a shell it moves into, the second and then those in data/shells.json, as `body` (Shell.body).
+func grow(amount: float, paint: Array = Shell.CAME_WITH[1], body := "") -> void:
 	if not _growing.is_empty():
 		if not WorkerThreadPool.is_task_completed(_growing.task):
 			return
@@ -166,10 +167,11 @@ func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
 		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount, _growing.paint)
 		_growing = {}
 	amount = roundf(amount * STEPS) / STEPS
-	if amount == grown and paint == _paint or _shell == null:
+	if amount == grown and paint == _paint and (body == _wears or amount < 3.0) or _shell == null:
 		return
 	if amount == floorf(amount):
-		var made := ShellLook.painted("crab_shell" if amount == 0.0 else Shell.body(int(amount) - 1) if amount >= 3.0 else "crab_shell_%d" % int(amount), paint)
+		_wears = body
+		var made := ShellLook.painted("crab_shell" if amount == 0.0 else (body if body != "" else Shell.body_at(int(amount) - 1, Shell.SIZES.size())) if amount >= 3.0 else "crab_shell_%d" % int(amount), paint)
 		_wear(made, Look.shade_mesh(made), amount, paint)
 		_sizes = {}
 		return
