@@ -75,7 +75,7 @@ def ask(what, with_=None, e="asked", within=15):
 
 def touch(word, within=20, further=False):
     """Touches the first thing on the screen with this word on it, once it lies still. `further` looks below as well.
-    One look can take a slow phone several seconds and it takes two alike, so it looks at least four times."""
+    On a slow phone one look can take most of the time there is, so it always looks four times."""
     until, before, looks = time.time() + within, None, 0
     while time.time() < until or looks < 4:
         looks += 1
@@ -130,6 +130,10 @@ def main():
     for what in ["start", "code", "publish", "bells_look", "invite", "nonsense"]:
         check(ask(what).get("can") is False, f"{what} isn't something this phone does by itself")
 
+    age = ask("age", {"quiet": False}, "age", 30)
+    check(age.get("says") in ("old", "store", "none", "unshared") and age.get("quiet") is False, "an age nobody has told is no yes", age)
+    check(ask("age", {"quiet": True}, "age", 30).get("says") in ("skip", "none", "old"), "and asked quietly it stays so", said("age", 0))
+
     phone = ask("phone", {}, "phone")
     print("        ", phone)
     check(phone.get("heat") in (0, 1, 2, 3) and phone.get("used", 0) > 5 and phone.get("room", 0) > 5 and phone.get("text") == 1
@@ -165,7 +169,7 @@ def main():
     again("shared", "Save")
     check(said("shared").get("done") is True, "and is", said("shared", 0) or said("share_failed", 0))
     ask("open_file", {}, "")
-    found = touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
+    touch("Teacup Tide home.json", within=6) or to_downloads() and touch("Teacup Tide home.json")
     again("file", "23 B")
     if not said("file", 0) and touch("List view", within=4):  # Android 11's page of large pictures doesn't always hear a touch on the name.
         time.sleep(2)
@@ -173,7 +177,7 @@ def main():
     if not said("file", 0):  # The way somebody with a keyboard does it.
         for key in ["61", "61", "20", "66"]:
             adb("shell", "input", "keyevent", key)
-    check(found and said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
+    check(said("file").get("text") == "{\"home\": \"Zoë's crab\"}", "and opens again", said("file", 0))
     ask("open_file", {}, "")
     back()
     check(said("file").get("chosen") is False, "no file was picked", said("file", 0))

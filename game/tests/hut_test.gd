@@ -20,7 +20,13 @@ func play() -> void:
 	sim.state.secrets.append("s_teapot")
 	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "prints"), "then it is an idea")
 	sim.state.visit.number = 1
-	check(not prints.is_out(), "though never on the first day")
+	var heard := [sim.state.people, sim.state.neighbours]
+	sim.state.people = {}
+	sim.state.neighbours = {}
+	check(not prints.is_out(), "though not on the first visit, as long as nothing has been heard from anybody")
+	sim.state.people = heard[0]
+	sim.state.neighbours = heard[1]
+	check(prints.is_out() == (Named.heard_all(sim) >= 4), "what has been heard counts as visits, as it does in the list")
 	sim.state.visit.number = 4
 	if wants("prints"):
 		await follow()

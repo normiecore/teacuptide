@@ -71,6 +71,8 @@ import plistlib
 import sys
 signed = plistlib.load(open(sys.argv[1], "rb"))
 print("Signed with: " + ", ".join(sorted(signed)))
+if signed.get("com.apple.developer.declared-age-range") is not True:
+    sys.exit("::error::It was signed without Declared Age Range, so nobody could use friends")
 if sys.argv[2] == "1" and "CloudKit" not in signed.get("com.apple.developer.icloud-services", []):
     sys.exit("::error::It was signed without iCloud's CloudKit")
 if sys.argv[2] == "1" and signed.get("aps-environment") != "production":
