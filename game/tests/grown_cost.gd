@@ -40,9 +40,11 @@ const PLANS := {
 	"terrace_8": ["b..pb", "bk.pb", "bs.p.", "tblpb"],
 	"terrace_9": ["tb.b", "b..b", ".s.b", "p.bt"],
 	"terrace_10": ["bt.t", "b..b", "b.s.", "tb.p"],
-	"horn_1": ["tb..p.bb..t", "b...plbb.b.", "..k.p....s.", "tb..p.bb..b"],
-	"horn_2": ["t.bbp..t", "..bbp.hh", "b...pphh", "b.s.p.hh", "..k.pl.b", "tb..p.bt"],
-	"horn_3": ["t.b.t", "b..sb", "..pl.", "tb..p"],
+	"hill_1": ["tb..p.bb..t", "b...plbb.b.", "..k.p....s.", "tb..p.bb..b"],
+	"hill_2": ["t.bbp..t", "..bbp.hh", "b...pphh", "b.s.p.hh", "..k.pl.b", "tb..p.bt"],
+	"hill_6": ["bb.t", "b..b", "p.s.", "p..b", "pl.b", "p..t", "p.k.", "p..b", "b..b", "tb.t"],
+	"hill_8": ["t.bb", "b..b", ".hhp", ".hhp", "b.lp", "b..p", ".s.p", "b..p", "bb..", "t.bt"],
+	"hill_3": ["t.b.t", "b..sb", "..pl.", "tb..p"],
 }
 
 

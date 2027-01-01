@@ -29,11 +29,14 @@
    {"id": "terrace_8", "tiles": 20, "opens": null, "where": "down along the left side", "phase": "first"},
    {"id": "terrace_9", "tiles": 16, "opens": null, "where": "at the very top", "phase": "first"},
    {"id": "terrace_10", "tiles": 16, "opens": null, "where": "in the far left corner", "phase": "first"},
-   {"id": "horn_1", "tiles": 44, "opens": null, "where": "on the second hill", "phase": "first"},
-   {"id": "horn_2", "tiles": 48, "opens": null, "where": "on the third hill", "phase": "first"},
-   {"id": "horn_3", "tiles": 20, "opens": null, "where": "on the last hill", "phase": "first"},
-   {"id": "horn_4", "tiles": 3, "opens": null, "where": "at the back", "phase": "first"},
-   {"id": "horn_5", "tiles": 2, "opens": null, "where": "on the right side", "phase": "first"}
+   {"id": "hill_1", "tiles": 44, "opens": null, "where": "on the hill behind", "phase": "first"},
+   {"id": "hill_2", "tiles": 48, "opens": null, "where": "on the hill after that", "phase": "first"},
+   {"id": "hill_3", "tiles": 20, "opens": null, "where": "on the last hill", "phase": "first"},
+   {"id": "hill_4", "tiles": 3, "opens": null, "where": "at the back", "phase": "first"},
+   {"id": "hill_5", "tiles": 2, "opens": null, "where": "on the right side", "phase": "first"},
+   {"id": "hill_6", "tiles": 40, "opens": null, "where": "far out on the right", "phase": "first"},
+   {"id": "hill_7", "tiles": 6, "opens": null, "where": "on the right shoulder", "phase": "first"},
+   {"id": "hill_8", "tiles": 40, "opens": null, "where": "far out on the left", "phase": "first"}
   ],
   "ledges": [
    {"after": [{"been": ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"], "n": 3}], "wants": {"driftwood": 8, "stone": 7}},

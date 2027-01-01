@@ -163,6 +163,8 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 	var from := []
 	for part: MeshInstance3D in g.own:
 		g.parts.append(part)
+		if part.mesh.get_surface_count() == 0:  # The long grass of a garden with higher ones all round it.
+			continue
 		from.append([_asked(part), part.transform, Look.shade_of(part) != null or part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, part.mesh.get_aabb(), 0.25 if Look.shade_of(part) else 0.0])  # As light as Look.lighten_shadow() makes it.
 	for uid: int in things if at is Vector2i else {}:
 		if _in.get(uid) != at or not things[uid].visible or held.has(uid):

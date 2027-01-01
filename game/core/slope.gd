@@ -56,10 +56,10 @@ static func is_whole(state: Dictionary, level: String) -> bool:
 static func roll(n: int, p: Vector2) -> float:
 	var it: Dictionary = Shell.NEWER[n].roll
 	var d := maxf(absf(p.x - _bend(it.middle, p.y)) - it.level, 0.0)
-	return _bend(it.along, p.y) - it.down * (sqrt(d * d + 1.0) - 1.0)
+	return _bend(it.along, p.y) - it.down * (sqrt(d * d + 1.0) - 1.0) + (_bend(it.across, p.x) if it.has("across") else 0.0)
 
 
-## Through all of these points, level at each. They are told from the front to the back.
+## Through all of these points, level at each. They are told from the front to the back, or from right to left.
 static func _bend(knots: Array, y: float) -> float:
 	if y >= knots[0][0]:
 		return knots[0][1]

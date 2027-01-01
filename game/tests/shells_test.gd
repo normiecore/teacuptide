@@ -27,7 +27,7 @@ func drawn_where_it_is(n: int) -> void:
 	var what: Dictionary = Shell.NEWER[n]
 	check(ResourceLoader.exists("res://look/better/%s.res" % what.body), "%s: is there" % what.name)
 	check(what.paint.all(func(c: String) -> bool: return Shell.OWN.has(c) or Shell.PAINTS.has(c)), "%s: its colours are known" % what.name)
-	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/%s.py" % what.body)
+	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/newer.py")
 	for id: String in what.high if text != "" else {}:  # The kiln isn't in the game itself.
 		var r: Rect2i = Content.TERRACE_RECTS[id]
 		check("\"%s\": (%d, %d, %d, %d)" % [id, r.position.x, r.position.y, r.size.x, r.size.y] in text, "%s: %s is where the kiln thinks" % [what.name, id])
