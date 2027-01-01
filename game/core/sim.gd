@@ -498,7 +498,7 @@ func by_uid(uid: int) -> Dictionary:
 func can_place(id: String, tile: Vector2i, turn: int, ignore_uid := -1) -> bool:
 	match content.layer_of(id):
 		Content.LAND: return Land.fits(self, id, tile, ignore_uid)
-		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Rims.fits(self, tile, turn, ignore_uid)
+		Content.RIM: return Inner.fits(self, tile, turn, ignore_uid) if Inner.is_wall(id) else Ladders.fits(self, tile, turn, ignore_uid) if id == Ladders.ID else Rims.fits(self, tile, turn, ignore_uid)
 		Content.SURFACE: return Groundwork.fits(self, id, tile, ignore_uid)
 		Content.HOUSE: return House.fits(self, tile, ignore_uid)
 		Content.WALL: return Hanging.fits(self, tile, turn, ignore_uid, id)

@@ -40,7 +40,12 @@ static func _work_out(sim: Sim, n: int, size: int, large_first: bool) -> Diction
 		for tile: Vector2i in Content.tiles_in(id):
 			ground[tile] = id
 	var out := {"moves": {}, "away": {}, "gardens": 1, "whole": 1, "open": open}
-	var paper := {"ground": ground, "high": high, "taken": {}, "stops": {}}
+	var paper := {"ground": ground, "high": high, "taken": {}, "stops": {}, "under": ShellWays.rooms_under(n, high, ground), "tall": {}}
+	for thing: Array in RopePosts.stand_up(sim) if not paper.under.is_empty() else []:
+		var on := _down(thing[0])
+		paper.tall[on] = maxf(paper.tall.get(on, 0.0), thing[1])
+	for tile: Vector2i in ShellWays.squares(n):  # Its own ladders and ropes go up there.
+		paper.taken[tile] = true
 	var stops := _stops(sim)
 	var by_garden := {}
 	for bundle: Array in _bundles(sim):
@@ -227,7 +232,7 @@ static func _fits(paper: Dictionary, bundles: Array, by: Vector2i) -> bool:
 	for bundle: Array in bundles:
 		var level: String = paper.ground.get(bundle[0] + by, "")
 		for tile: Vector2i in bundle:
-			if level == "" or paper.ground.get(tile + by, "") != level or paper.taken.has(tile + by):
+			if level == "" or paper.ground.get(tile + by, "") != level or paper.taken.has(tile + by) or paper.tall.get(tile, 0.0) > paper.under.get(tile + by, INF):
 				return false
 		low = minf(low, paper.high[level])
 		top = maxf(top, paper.high[level])
