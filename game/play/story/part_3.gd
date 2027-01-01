@@ -107,6 +107,9 @@ func _three_notes(loud: float) -> void:
 
 
 func node_of(who: String) -> Node3D:
+	if who == "jug":  # Once it has poured, it is he who has something to say.
+		var river := _river()
+		return null if river == null or not river.extras.has("jug") else game.scenes.node_of("walter") if Named.did(game.sim, "walter", "warm") > 0 else river.extras.jug
 	var node: Variant = _extra.get(who)
 	return node if is_instance_valid(node) and node.is_visible_in_tree() else null
 

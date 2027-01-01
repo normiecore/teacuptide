@@ -532,7 +532,12 @@ func _elsewhere(task: Dictionary, step: String) -> String:
 	var to := Tasks.leads_to(play.game.sim, task)
 	if task.place == Tasks.HOME or to.home == (task.place == Tasks.HOME) and to.place in ["", task.place]:
 		return step
-	return "%s: %s" % [_said().home if to.home else play.game.content.name_of(to.place), step.left(1).to_lower() + step.substr(1)]
+	return "%s: %s" % [_said().home if to.home else play.game.content.name_of(to.place), step if _begins_with_a_name(step) else step.left(1).to_lower() + step.substr(1)]
+
+
+func _begins_with_a_name(line: String) -> bool:
+	var first := line.get_slice(" ", 0).trim_suffix("'s")
+	return (Folk.people().keys() + Named.all().keys()).any(func(id: String) -> bool: return first == (Folk.name_of(id) if Folk.people().has(id) else str(Named.about(id).get("name", ""))))
 
 
 ## A line that can be touched all over, however tall its words make it.

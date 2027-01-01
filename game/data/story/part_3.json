@@ -9,6 +9,7 @@
     "people": ["walter", "pearl"],
     "opens": ["soap", "saw_bench", "loom", "sewing_basket"],
     "grows": [{"did": "walter:moved"}],
+    "takes": ["do_walter_bath", "do_pearl_answer", "find_pearl"],
     "pages": [
       {"when": [{"heard": "walter:voice"}], "scene": "out_of_the_bath", "shows": {"kind": "named", "id": "walter"}, "says": "Walter got out of the bath. He had two tickets, and one was for June, his wife, who died before they could come."},
       {"when": [{"seen": "told:below"}], "scene": "the_bell", "says": "The crab lived in a bell under the caves. Then it went out to sea, and the girl waved until it was gone."},
@@ -23,8 +24,8 @@
     "steps": [
       {"text": "Somebody was shouting from the bath", "did": "Walter is only in for the one bath", "done": [{"heard": "walter:met"}], "at": "green_pool"},
       {"job": "walter_soap"},
-      {"text": "Walter's bath could be warmer", "did": "Walter hears somebody singing in the pipe", "hint": "There's a copper jug beside Walter's bath. It pours hot water.", "plain": "Touch the copper jug beside Walter's bath. It pours hot water.", "after": [{"job": "walter_soap"}, {"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "at": "green_pool"},
-      {"text": "Somebody sings at the other end of Walter's pipe", "did": "Pearl sings in the caves", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
+      {"text": "Walter's bath could be warmer", "with": "jug", "did": "Walter hears somebody singing in the pipe", "hint": "There's a copper jug beside Walter's bath. It pours hot water.", "plain": "Touch the copper jug beside Walter's bath. It pours hot water.", "after": [{"job": "walter_soap"}, {"heard": "walter:met"}], "done": [{"heard": "walter:bath"}], "at": "green_pool"},
+      {"text": "Somebody sings at the other end of Walter's pipe", "did": "Pearl sings in the caves", "hint": "Walter thinks she's up by the caves, further round the coast.", "after": [{"heard": "walter:bath"}], "done": [{"heard": "pearl:met"}], "at": "sounding_caves"},
       {"text": "Walter would like to say something to Pearl", "did": "Walter says good evening", "after": [{"heard": "pearl:met"}], "done": [{"heard": "walter:message"}], "at": "green_pool"},
       {"text": "Pearl doesn't do requests", "hint": "The three great shells beside her ring. Pearl sings which comes first.", "plain": "Touch the three great shells in the water beside her, in the order she sings.", "did": "You learnt Pearl's song", "after": [{"heard": "walter:message"}], "done": [{"heard": "pearl:answer"}], "at": "sounding_caves"},
       {"text": "Pearl sent an answer", "did": "Walter hums flat on Thursdays", "after": [{"heard": "pearl:answer"}], "done": [{"heard": "walter:reply"}], "at": "green_pool"},

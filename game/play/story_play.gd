@@ -654,8 +654,10 @@ func _talk(who: String, node: Node3D, lines: Array, done: Callable) -> void:
 
 ## "Show me" for a step that is a talk with somebody who is here: the player goes up to them. Returns whether there is anybody to go to.
 func walks_up(task: Dictionary) -> bool:
-	var who: String = Tasks.next_step(task).get("who", task.get("who", "")).trim_prefix("folk:").trim_prefix("named:")
-	var node := node_of(who) if Story.beside().any(func(it: Dictionary) -> bool: return it.id == task.id) else null
+	var next := Tasks.next_step(task)
+	var aside: bool = Story.beside().any(func(it: Dictionary) -> bool: return it.id == task.id)
+	var who: String = next.get("who", task.get("who", "")).trim_prefix("folk:").trim_prefix("named:") if aside else next.get("with", "")
+	var node := node_of(who) if who != "" else null
 	if node == null:
 		return false
 	game.known.seek.up_to(node, func() -> void:

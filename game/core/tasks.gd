@@ -293,7 +293,7 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 		for want: Dictionary in waits.get("after", []):
 			if want.has("did"):
 				var have := mini(Deeds.count(sim, want), Deeds.need(want))
-				if have < Deeds.need(want):
+				if have < Deeds.need(want) and not Story.has_taken(sim, "do_%s_%s" % [id, waits.id]):
 					var need := _need_of("do_%s_%s" % [id, waits.id], said.with.format(called))
 					_add(out, "do_%s_%s" % [id, waits.id], waits.get("at", place), "meet", need[0], [_step(waits.do, false, "", have, Deeds.need(want))], {"note": need[1]})
 		place = where_now(sim, id)
@@ -305,6 +305,8 @@ static func _named(sim: Sim, words: Dictionary, out: Array) -> void:
 			var there: Variant = next.get("at")  # They have gone ahead to where they will tell it.
 			_add(out, "news_" + id, there if there is String else place, "meet", _file.news.get("%s:%s" % [id, next.id], said.news.format(called)) if by_day else said.news.format(called), [_step(said.see.format(called), false)], {"note": "" if by_day else said.dark.format(called)})
 	for id: String in Named.to_find(sim):  # Somebody one of the others has spoken of. No name yet, because nobody has said it.
+		if Story.has_taken(sim, "find_" + id):
+			continue
 		_add(out, "find_" + id, Named.place_of(sim, id), "meet", _need_of("find_" + id, Named.about(id).find.do)[0], [_step(Named.about(id).find.do, false)])
 
 
