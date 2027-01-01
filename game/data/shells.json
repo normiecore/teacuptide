@@ -8,7 +8,8 @@
   {"wide": 1.0}
  ],
  "3": {
-  "name": "Long horn", "body": "shell_horn", "far": 24.0, "paint": ["rust", "slate"],
+  "name": "Long horn", "body": "shell_horn", "far": 24.0, "paint": ["rust", "slate"], "ridge": 0.1,
+  "ways": {"ladders": [[0, -8, 0], [-2, -20, 2], [11, -2, 3], [-1, -2, 1]], "basket_post": [[[9, 1], [4, -13], [-7, -27]]], "zip_post": [[[1, -11], [7, 2]]]},
   "high": {"terrace_1": 9.7, "horn_1": 9.7, "horn_2": 10.2, "horn_3": 9.3, "horn_4": 9.6, "horn_5": 9.0, "horn_6": 10.0, "horn_7": 10.7, "horn_8": 9.5, "horn_9": 10.0, "horn_10": 9.6, "horn_11": 8.8, "horn_12": 8.2, "horn_13": 7.6, "horn_14": 6.9},
   "parts": {
    "horn_1": [[6, 0, 4, 4], [10, 0, 1, 3]],
