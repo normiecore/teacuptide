@@ -96,7 +96,7 @@ SCENES = {
 
 # The rest of the story. Where it says nothing, nothing is heard on purpose.
 SCENES.update({
-    "the_fall": dict(loud=-23, name="The fall", shots=[5, 3, 3, 5, 4.5], keep=["A3+C4", "", "", "", "A3+C4"], parts=[
+    "fall": dict(loud=-23, name="The fall", shots=[5, 3, 3, 5, 4.5], keep=["A3+C4", "", "", "", "A3+C4"], parts=[
         [("harp", .4, .42, .66, "C5:1 E5:1 G5:1 C6:2 D6:1 E6:3"), ("guitar", .4, .42, .46, "C3+G3:3 F2+C4:3 C3+E4:3"), chord(.3, "C4+E4", loud=.28)],
         [("guitar", .5, 1, .44, "A2:2"), ("harp", 1.6, 1, .36, "B4:1")],
         [],
@@ -150,14 +150,14 @@ SCENES.update({
         [("horn", .5, 1, .46, "G4:2"), ("piano", .5, 1, .46, "C3+G3:3"), ("cup", 2.6, 1, .4, "G6:1")],
         [("guitar", .3, .32, .56, "C4:1 D4:1 E4:1 G4:1 A4:1 C5:1 D5:1 E5:1 G5:3"), ("guitar", .3, 1, .42, "C3:3"), chord(2.0, "C4+E4+G4", loud=.4)],
     ]),
-    "nobody_came": dict(loud=-25, name="Nobody came", shots=[5, 6, 5, 6, 8, 7.5], keep=["A3+E4", "", "A3+E4", "", "A3+C4", ""], parts=[
+    "nobody_came": dict(loud=-25, name="Nobody came", shots=[5, 6, 5, 6, 8, 4, 4, 4], keep=["A3+E4", "", "A3+E4", "", "A3+C4", "", "", ""], parts=[
         [chord(.3, "A3+E4", loud=.3), ("piano", 1.0, 1.3, .5, "A4:1 E4:2")],
         [("piano", .8, 1.6, .5, "E5:1 E5:1 D5:1")],
         [chord(.3, "A3+E4", loud=.3), ("piano", 1.0, 1.3, .42, "A4:1 E4:2")],
         [("piano", 1.0, 1.4, .44, "D4:1 C4:1 A3:2")],
         # Something very low, twice, for whoever listens.
         [chord(.3, "A3+C4", loud=.28), ("double_bass", 4.0, .5, .5, "C2:1 C2:3"), ("double_bass", 6.0, .5, .55, "C2:1 C2:1 E2:3")],
-        [],
+        [], [], [],
     ]),
     "ninth_door": dict(loud=-23, name="The ninth door", shots=[6, 5, 6, 7, 5, 6], keep=["", "", "A3+C4", "A3+C4", "", "C4+E4+G4"], parts=[
         [("pizzicato", .6, .5, .6, "C3:1 C3:1 C3:2 G2:1 C3:1 G2:1"), ("guitar", 2.6, .5, .4, "E4:1 D4:1 E4:2")],
@@ -210,14 +210,14 @@ SCENES.update({
         [("harp", .5, 1, .7, "G5:2"), ("piano", 1.3, 1, .6, "G5:2"), ("piano", 2.5, 1, .6, "G3+C3:3"), ("double_bass", 2.5, 1, .6, "C2:3"), chord(.3, "C4+E4"), chord(2.3, "C4+E4+G4", loud=.46), ("harp", 3.3, .28, .5, "C5:1 E5:1 G5:1 C6:1 A5:1 G5:3")],
     ]),
     # Only the sea, until the claw is in the cup. That is the note that was missing, and the tune goes on from it to its end.
-    "the_teacup": dict(loud=-22, name="The teacup", shots=[6, 6, 5, 5, 4, 7, 8, 6, 7, 6], keep=["", "", "", "", "", "", "C4+E4+G4", "C4+E4", "C4+E4", "C4+E4+G4"], parts=[[], [], [], [], [], [],
+    "teacup": dict(loud=-22, name="The teacup", shots=[6, 6, 5, 5, 6, 7, 8, 6, 7, 6], keep=["", "", "", "", "", "", "C4+E4+G4", "C4+E4", "C4+E4", "C4+E4+G4"], parts=[[], [], [], [], [], [],
         [("cup", 5.0, 1, .85, "C6:3"), ("piano", 5.0, 1, .5, "C3+G3+E4+C5:4"), ("harp", 5.25, .2, .44, "C4:1 E4:1 G4:1 C5:1 E5:1 G5:3"), chord(5.0, "C4+E4+G4", loud=.42)],
         [("piano", .5, 1.1, .5, "G4:1 A4:1 G4:2"), ("piano", .5, 2.2, .4, "F2+C4:1 C3+E4:2"), chord(.3, "A3+C4", loud=.3), chord(2.4, "C4+E4", loud=.34)],
         [("piano", .4, .72, .7, "C5:1 E5:1 G5:1 C6:2 A5:1 G5:3"), ("guitar", .4, .36, .4, "C3:1 G3:1 C4:1 E4:1 G4:1 E4:1 F2:1 C3:1 A3:1 C4:1 A4:1 C4:1 C3:1 G3:1 C4:1 E4:1 G4:2"), chord(.2, "C4+E4"), chord(2.4, "A3+C4"), chord(4.5, "C4+E4", loud=.38)],
         # High and low at once.
         [("cup", .6, 1.5, .7, "G6:1 G6:1"), ("piano", .6, 1.5, .66, "G4:1 G4:1"), ("harp", 3.5, .15, .46, "C4:1 E4:1 G4:1 C5:1 E5:1 G5:1 C6:3"), ("piano", 3.5, 1, .56, "C3+G3+E4:4"), ("double_bass", 3.5, 1, .6, "C2:3"), chord(.3, "C4+E4", loud=.38), chord(3.3, "C4+E4+G4", loud=.5)]]),
     # The line of the four, and the gap in it.
-    "place_in_the_line": dict(loud=-21.5, name="The place in the line", shots=[5.5, 7.2, 6, 5, 5], keep=["C4+E4", "", "C4+G4", "", "C4+E4+G4"], parts=[
+    "place_in_line": dict(loud=-21.5, name="The place in the line", shots=[5.5, 7.2, 6, 5, 5], keep=["C4+E4", "", "C4+G4", "", "C4+E4+G4"], parts=[
         [("harp", .5, .5, .7, "C5:1 D5:1 E5:1 -:1 G5:3"), ("pizzicato", .5, .5, .5, "C3:4 C3:2"), chord(.3, "C4+E4", loud=.28)],
         [("harp", .6, .7, .5, "G4:1 C5:1 E5:1 G5:1 C6:3"), ("guitar", .6, 2.1, .42, "C3+E4:1 A2+E4:1"), ("guitar", 5.0, .6, .42, "D4:1 G4:2")],
         [("double_bass", .5, 1.1, .7, "C2:1 D2:1 E2:1 F2:2"), ("piano", .5, 1.1, .6, "C3:1 D3:1 E3:1 F3:2"), chord(.3, "C4+G4", "horn", .34)],
@@ -233,7 +233,7 @@ SCENES.update({
         [],
         [("guitar", .4, .5, .6, "C5:1 E5:1 G5:1 C6:3"), ("guitar", .4, 1, .42, "C3+G3:3"), chord(.3, "C4+E4", loud=.34)],
     ]),
-    "the_sign": dict(loud=-20.5, name="The sign", shots=[6, 6, 6, 8, 9, 10], keep=["C4+G4", "", "", "C4+E4", "C4+E4+G4", ""], parts=[
+    "sign": dict(loud=-20.5, name="The sign", shots=[6, 6, 6, 8, 9, 10], keep=["C4+G4", "", "", "C4+E4", "C4+E4+G4", ""], parts=[
         [("piano", .5, 1.3, .5, "C4:1 E4:1 G4:2"), chord(.3, "C4+G4", loud=.3), ("cup", 4.4, 1, .5, "G6:1")],
         # Six people who aren't in step.
         [("pizzicato", .3, .44, .6, "C3:2 C3:1 G2:2 C3:2 G2:1 C3:2 C3:2"), ("guitar", .5, .44, .5, "E4:1 G4:2 E4:1 D4:2 F4:1 E4:2 G4:1 C5:2"), ("harp", .4, .66, .44, "-:2 C5:1 E5:1 G5:1 C6:1 A5:1")],
@@ -242,7 +242,7 @@ SCENES.update({
         [("double_bass", .3, 1.6, .85, "F2:1 G2:1 A2:1 C2:3"), ("harp", .3, .2667, .46, "F3:1 A3:1 C4:1 F4:1 A4:1 C5:1 G3:1 B3:1 D4:1 G4:1 B4:1 D5:1 A3:1 C4:1 E4:1 A4:1 C5:1 E5:1 C4:1 E4:1 G4:1 C5:1 E5:1 G5:1 C6:4"), ("piano", .3, .8, .84, "A5:1 C6:1 B5:1 D6:1 C6:1 E6:1 C6:4"), ("horn", .3, 1.6, .54, "C4:1 D4:1 E4:1 G4:3"), chord(.2, "A3+C4", loud=.44), chord(1.8, "D4+G4", loud=.46), chord(3.4, "C4+E4", loud=.48), chord(5.0, "C4+E4+G4", loud=.58)],
         [],
     ]),
-    "cup_comes_up": dict(loud=-23.5, name="The cup comes up", shots=[4, 3, 3, 5], keep=["", "", "", ""], parts=[
+    "label": dict(loud=-23.5, name="The cup comes up", shots=[4, 3, 3, 5], keep=["", "", "", ""], parts=[
         [("piano", .4, .6, .7, "C2:1 E2:1 G2:1 C3:2 A2:1"), ("double_bass", .4, 1, .4, "C2:3")],
         [("pizzicato", .6, .3, .6, "G2:1 G2:3 G2:2")],
         [("piano", .5, .7, .46, "D3:1 E3:2")],
@@ -279,6 +279,7 @@ SCENES.update({
         [("cup", .6, 1.6, .56, "G5:1 C6:3"), ("guitar", 2.2, 1, .46, "F2+C4+E4:3"), ("guitar", 2.2, 1, .4, "A4:2")],
     ]),
 })
+SCENES["hello_bartle"] = SCENES["hello_kenneth"]  # The same scene with other words.
 
 
 def line(voice, at, beat, loud, text):
