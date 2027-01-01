@@ -40,7 +40,7 @@ func about() -> Array:
 	for id: String in Named.all():
 		var there := node_of(id)
 		if there:
-			out.append({"node": there, "new": manner(id) == "news", "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
+			out.append({"node": there, "new": manner(id) == "news" or game.story_play.waits(id), "who": id, "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
 	return out
 
 
@@ -60,6 +60,8 @@ func _is_put_off(id: String, now: float) -> bool:
 
 ## Somebody was touched. Gives whether they had anything to say or do.
 func talk(id: String, node: Node3D) -> bool:
+	if not answers.has(id) and game.story_play.talk(id, node):
+		return true
 	if answers.has(id):
 		_say(id, node, answers[id])
 		answers.erase(id)
@@ -120,6 +122,9 @@ func _small_talk(id: String, node: Node3D) -> bool:
 		return false
 	Named.heard(game.sim, id, words)
 	Named.share(game.sim, id, game.clock.now())
+	if Story.on:
+		game.close.in_passing(node, Named.about(id).name, [game.islanders.fill(words)], {"cast": _who, "who": id})
+		return true
 	_say(id, node, [words], Callable(), func() -> String:
 		var more := Named.small_talk(game.sim, id, here)
 		if more != "":
@@ -130,12 +135,27 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
+	if Story.on and chapter.has("view"):
+		_tell_and_show(id, node, chapter)
+		return
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
 			_told(id, chapter)
 			return
 		game.hud.open_choice(chapter.choice.ask, chapter.choice.options.map(func(o: Dictionary) -> Array:
 			return [o.label, _answer.bind(id, node, o, chapter)]), game.hud.close, game.words.known.once))
+
+
+## One that leads into a scene: "view": {"scene": "nobody_came", "from": 1, "to": 3}. The lines up to `from` are said, it counts and is saved,
+## the scene runs, and the lines from `to` on are said. If the scene can't be shown, all that is left of them. Not for one with a choice.
+func _tell_and_show(id: String, node: Node3D, chapter: Dictionary) -> void:
+	var lines := Named.lines(game.sim, chapter)
+	var from := int(chapter.view.from)
+	_say(id, node, Locals.back(game.sim, id) + lines.slice(0, from), func() -> void:
+		_told(id, chapter)
+		game.hud.close()
+		game.story_play.begin_scene(chapter.view.scene, func(was_shown: bool) -> void:
+			_say(id, node if is_instance_valid(node) else node_of(id), lines.slice(int(chapter.view.to) if was_shown else from))))
 
 
 func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:

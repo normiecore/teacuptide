@@ -18,6 +18,8 @@ func _call(thing: Dictionary) -> void:
 ## What has just been put down says what a touch does, until one of its kind has been touched once. In no other way does a
 ## touch depend on when it comes: it always does what the thing is for, and turning is a token beside it.
 func introduce(thing: Dictionary) -> void:
+	if thing.id in RopePosts.IDS and not RopePosts.can_ride(game.sim, thing):
+		return
 	if game.words.touches.has(thing.id) and not game.sim.seen("touched:" + Sizes.kind(thing.id)):
 		game._called = {"uid": int(thing.uid), "left": Hands.WARM, "does": game.words.hints.touch_to % game.words.touches[thing.id]}
 
@@ -39,7 +41,7 @@ func says_hold(thing: Dictionary) -> void:
 
 ## What a tap walks to before it is about the thing itself: a path, and edging along a bed.
 func thing_to_walk_on(thing: Dictionary) -> bool:
-	return game.content.is_ground(thing.id) or game.content.layer_of(thing.id) == Content.RIM and not Inner.is_wall(thing.id)
+	return game.content.is_ground(thing.id) or game.content.layer_of(thing.id) == Content.RIM and not Rims.stands(thing.id)
 
 
 ## Such a thing gives its name the first time only, or a stroll along a path would be one name after another.

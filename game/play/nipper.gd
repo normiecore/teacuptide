@@ -1037,6 +1037,8 @@ func ask(line := false, chosen := false) -> void:
 		return
 	if line and _go_far():
 		return
+	if not line and game.story_play.talk("nipper", body):
+		return
 	if not line and has_news():
 		_hop_up()
 		game.hud.hush()
@@ -1125,7 +1127,7 @@ func ask(line := false, chosen := false) -> void:
 
 
 const NOT_IN_LIST := ["choose", "sky"]
-const AT_HOME := ["thing", "kin", "tile", "hook", "cup", "doorstep", "crust"]  ## What can be walked up to in the garden.
+const AT_HOME := ["thing", "kin", "job", "tile", "hook", "cup", "doorstep", "crust"]  ## What can be walked up to in the garden.
 const WAYS_ON := ["path", "spot:way_in", "spot:way_on", "spot:burrow_door"]  ## Ways to a place further in. Going there is going through.
 const PEOPLE := ["bartle", "nell", "ines", "olive"]
 

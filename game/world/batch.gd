@@ -10,7 +10,8 @@ extends Node3D
 
 const SIDE := 5.2  ## How wide and how deep a patch is, in metres. Smaller ones are no lighter, only more to draw.
 const CORNER := Vector2(-7.8, 4.0)  ## Where one of them begins: the left, and the edge towards the sea.
-const CALM := 1.0  ## Seconds without change before a patch is joined up.
+const CALM := 1.0  ## Seconds without change before a thing is joined to its patch.
+const SOON := 0.05  ## Seconds until what is left of a patch is joined up again without it. Often several things change at once.
 const STILL := 0.4  ## Seconds without the eye moving before each is fitted closely to what it sees.
 const STEADY := 0.6  ## Metres a second that things may drift before an eye that rests: the crab breathes.
 const ROOM := 0.7  ## Metres past the edge of the picture that are drawn as finely as inside it, for an eye that rests.
@@ -21,10 +22,12 @@ const AT_ONCE := 1  ## Patches at a time that are fitted only because less or mo
 const JUMP := 2.0  ## Metres in one picture: the view was cut and didn't move.
 const JUMP_LASTS := 0.5
 
-var _groups := {}  ## By patch, and the ground by its name: {piece, shade, wait, parts, own, job, done, patch, levels, sight, slack}.
+var _groups := {}  ## By patch, and the ground by its name: {piece, shade, wait, parts, own, job, next, done, more, patch, levels, sight, slack}. `next` is being
+## joined up, `job` only fitted to what the eye sees, and with `more` there is something that isn't in it yet.
 var _wide := {}  ## Shadows of several patches as one, by the patches: {node, of, job}. What each is of goes on having its own, for when only some fall in the picture.
 var _at_rest := false  ## Nothing is left to join.
 var _in := {}  ## The patch each thing is in, by uid.
+var _loose := {}  ## Things that changed or moved a moment ago, and how many seconds they are still drawn by themselves.
 var shades := true  ## Whether anything here throws a shadow. Not on a shell that is only seen from the beach.
 var held := {}  ## Things in the hand. They are never joined.
 var _look: Look
@@ -64,15 +67,18 @@ func _group(at: Variant) -> Dictionary:
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.set_meta("shade", true)
 		add_child(shade)
-		_groups[at] = {"piece": piece, "shade": shade, "wait": 0.0, "parts": [], "own": [], "job": {}, "done": true, "patch": null, "levels": PackedByteArray(), "sight": null, "slack": INF, "dark": true, "wide": ""}
+		_groups[at] = {"piece": piece, "shade": shade, "wait": 0.0, "parts": [], "own": [], "job": {}, "next": {}, "done": true, "patch": null, "levels": PackedByteArray(), "sight": null, "slack": INF, "dark": true, "wide": "", "more": false}
 	return _groups[at]
 
 
 ## Something about this thing is about to change, or it is about to move.
 func disturb(uid: int) -> void:
+	_loose[uid] = CALM
+	_at_rest = false
 	if _in.has(uid):
-		_open(_groups[_in[uid]])
+		var g: Dictionary = _groups[_in[uid]]
 		_in.erase(uid)
+		_open(g, SOON)
 
 
 ## Joins these meshes of their own, which belong to no thing: a piece of ground and what grows on it. Call it again when
@@ -84,11 +90,12 @@ func lay(called: String, ground: Array[MeshInstance3D]) -> void:
 	g.own = ground
 
 
-## Its things are drawn one by one again, until it has been calm for a while.
-func _open(g: Dictionary) -> void:
-	g.wait = CALM
+## Its things are drawn one by one again, for so many seconds.
+func _open(g: Dictionary, wait := CALM) -> void:
+	g.wait = wait
 	_at_rest = false
 	_drop(g)
+	g.more = false
 	if g.wide != "":
 		_part(g.wide)
 	Melt.stop(g.piece)
@@ -107,29 +114,28 @@ func _open(g: Dictionary) -> void:
 ## Call every frame. `things` is uid to node, all children of the same parent as this. Returns whether there was
 ## anything left to do.
 func step(dt: float, things: Dictionary) -> bool:
-	if _in.size() < things.size():
+	for uid: int in _loose.keys():
+		_loose[uid] -= dt
+		if _loose[uid] <= 0.0 or not things.has(uid):
+			_loose.erase(uid)
+	if _in.size() + _loose.size() < things.size():
 		for uid: int in things:
-			if not _in.has(uid):
+			if not _in.has(uid) and not _loose.has(uid):
 				_in[uid] = patch_of(things[uid].position)
-				_open(_group(_in[uid]))
+				_group(_in[uid]).more = true  # It is drawn by itself, and the rest as it was, until they are joined.
+				_at_rest = false
 	if _at_rest:
 		return false
+	for g: Dictionary in _groups.values():
+		if not g.done:
+			g.wait -= dt
 	for at: Variant in _groups:
 		var g: Dictionary = _groups[at]
-		if g.done:
+		if g.done and not g.more and g.next.is_empty() or not g.done and g.wait > 0.0:
 			continue
-		if g.wait == CALM and at is Vector2i:
-			for uid: int in things:
-				if _in.get(uid) == at:
-					_show_parts(things[uid], true)
-		g.wait -= dt
-	for at: Variant in _groups:
-		var g: Dictionary = _groups[at]
-		if g.done or g.wait > 0.0:
-			continue
-		if g.job.is_empty():
+		if g.next.is_empty():
 			_begin(g, at, things)
-		elif WorkerThreadPool.is_task_completed(g.job.task):
+		elif WorkerThreadPool.is_task_completed(g.next.task):
 			_finish(g)
 		return true  # A little each frame, so that joining never shows as a stutter.
 	_at_rest = is_joined() and not _widen()
@@ -138,7 +144,7 @@ func step(dt: float, things: Dictionary) -> bool:
 
 ## Whether everything is drawn as one that can be.
 func is_joined() -> bool:
-	return _groups.values().all(func(g: Dictionary) -> bool: return g.done)
+	return _loose.is_empty() and _groups.values().all(func(g: Dictionary) -> bool: return g.done and not g.more and g.next.is_empty())
 
 
 ## What has a picture painted on it can't be joined with what has only colours, so it is always drawn by itself.
@@ -161,22 +167,28 @@ func _show_parts(thing: Node3D, on: bool) -> void:
 ## The joining itself is done beside the game, so that it never shows as a stutter.
 func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 	var from := []
+	var parts := []
+	g.more = false
 	for part: MeshInstance3D in g.own:
-		g.parts.append(part)
+		parts.append(part)
+		if part.mesh.get_surface_count() == 0:  # The long grass of a garden with higher ones all round it.
+			continue
 		from.append([_asked(part), part.transform, Look.shade_of(part) != null or part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, part.mesh.get_aabb(), 0.25 if Look.shade_of(part) else 0.0])  # As light as Look.lighten_shadow() makes it.
 	for uid: int in things if at is Vector2i else {}:
 		if _in.get(uid) != at or not things[uid].visible or held.has(uid):
 			continue
-		g.parts.append(things[uid])
+		parts.append(things[uid])
 		for part in things[uid].get_children():
 			if part is MeshInstance3D and part.visible and part.mesh and part.mesh.get_surface_count() > 0 and not _has_own_paint(part):
 				from.append([_asked(part), things[uid].transform * part.transform, part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, part.mesh.get_aabb(), StillPatch.SHADE_OFF])
 	if from.is_empty():
+		if g.done:
+			_open(g)
 		g.done = true
 		return
 	var sight := _sight(ROOM)
 	var made := [null, null]  # The other thread writes here and nowhere else. Two that add to one dictionary at once can break it.
-	var job := {"sight": sight, "made": made}
+	var job := {"sight": sight, "made": made, "parts": parts}
 	job.task = WorkerThreadPool.add_task(func() -> void:
 		var read := {}
 		for each: Array in from:
@@ -187,7 +199,7 @@ func _begin(g: Dictionary, at: Variant, things: Dictionary) -> void:
 		var patch := StillPatch.new(from)
 		made[1] = patch
 		made[0] = patch.pick(sight, PackedByteArray()))
-	g.job = job
+	g.next = job
 
 
 ## Reading the improved copies from their files can wait for the other thread. Anything else has to be asked for here.
@@ -196,14 +208,23 @@ static func _asked(part: MeshInstance3D) -> Variant:
 
 
 func _drop(g: Dictionary) -> void:
-	if not g.job.is_empty():
-		WorkerThreadPool.wait_for_task_completion(g.job.task)
-		g.job = {}
+	for each: String in ["job", "next"]:
+		if not g.get(each, {}).is_empty():
+			WorkerThreadPool.wait_for_task_completion(g[each].task)
+			g[each] = {}
 
 
 func _finish(g: Dictionary) -> void:
-	WorkerThreadPool.wait_for_task_completion(g.job.task)
-	g.patch = g.job.made[1]
+	var made: Dictionary = g.next
+	WorkerThreadPool.wait_for_task_completion(made.task)
+	g.next = {}
+	_drop(g)
+	if g.wide != "":
+		_part(g.wide)
+	Melt.stop(g.piece)
+	g.job = made
+	g.parts = made.parts
+	g.patch = made.made[1]
 	g.shade.mesh = g.patch.shade if shades else null
 	_show(g)
 	g.piece.visible = true

@@ -34,10 +34,16 @@ func _init(main: Node) -> void:
 	game = main
 
 
-## Puts on the person whatever the rules say they wear.
-func refresh() -> void:
+## Whatever the rules say they wear, as PersonModel.dress takes it.
+func worn_now() -> Dictionary:
 	var worn := seen_on()
 	worn.merge(Carry.worn(game.sim))
+	return worn
+
+
+## Puts that on the person.
+func refresh() -> void:
+	var worn := worn_now()
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
@@ -834,7 +840,7 @@ func give_from_tray(who: String, uid: int) -> void:
 ## Everybody who lives at home or is about now and could have something on, as _known() gives them.
 func everybody() -> Array:
 	var keys := []
-	for c: Dictionary in game.crabs.rules.mine():
+	for c: Dictionary in game.crabs.rules.at_home():
 		keys.append(CrabPlay.key(c))
 	for c: Dictionary in Kin.mine(game.sim):
 		if Kin.key(c) not in keys:

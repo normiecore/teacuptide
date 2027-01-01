@@ -472,6 +472,7 @@ func show_kind(id: String) -> void:
 	body.add_child(_words(kind.name, 30))
 	body.add_child(_words(play.rules.rarity_names[kind.rarity], 17, THREAD))
 	body.add_child(_words("%s %s" % [kind.look, kind.habit], 18))
+	body.add_child(_words(_best(id), 17, Color(CREAM, 0.85)))
 	var yours := play.rules.mine().filter(func(c: Dictionary) -> bool: return c.kind == id and c.name != "").map(func(c: Dictionary) -> String: return c.name)
 	body.add_child(_words("Met at %s on %s.%s" % [_place(page.met_at), _date(page.met_utc), (" You call yours %s." % Content.listed(yours)) if not yours.is_empty() else ""], 16, Color(CREAM, 0.8)))
 	# How it has grown with you, and the colours you have seen.
@@ -682,29 +683,38 @@ func _postcard(job: Array, called: String, about: String) -> void:
 func show_mine() -> void:
 	_clear()
 	_heading("mine")
-	var mine := play.rules.mine()
+	var mine := play.rules.at_home()
+	var gone := play.rules.away()
+	gone.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return is_favourite(a) if is_favourite(a) != is_favourite(b) else int(a.uid) < int(b.uid))
+	var room := int(play.rules.rules.live_at_home_max)
 	var list := _scroll()
-	if mine.is_empty():
+	if mine.is_empty() and gone.is_empty():
 		list.add_child(_words(play.say("nobody"), 20))
 	else:
-		var out := play.rules.out().size()
-		list.add_child(_words(play.say("choose", {"count": out if out else "nobody"}) + (" " + play.say("resting") if out < mine.size() else ""), 16, Color(CREAM, 0.8)))
+		var rest := mine.size() - play.rules.out().size()
+		list.add_child(_words(play.say("choose" if mine.size() <= room else "too_many", {"count": mine.size()}) + (" " + play.say("resting", {"count": rest}) if rest > 0 else ""), 16, Color(CREAM, 0.8)))
+		if mine.size() > room:
+			list.add_child(_answer(play.say("keep"), show_who_stays.bind([]), 19))
 		mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: 
 			if is_favourite(a) != is_favourite(b):
 				return is_favourite(a)
 			return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
 		# Each look is painted once. A picture as tall as hundreds of crabs is more than a phone can hold.
 		var looks := {}
-		for c: Dictionary in mine:
+		var everybody: Array = mine + gone
+		for c: Dictionary in everybody:
 			looks[_own_job(c)] = null
 		var pictures := _paint(looks.keys())
 		for i in pictures.size():
 			looks[looks.keys()[i]] = pictures[i]
 		# The first of them are listed now, and more whenever the finger nears the end.
+		var listed := [0]
 		var more := func() -> void:
-			var from := list.get_child_count() - 1
-			for c: Dictionary in mine.slice(from, from + 30):
+			for c: Dictionary in everybody.slice(listed[0], listed[0] + 30):
+				if listed[0] == mine.size():
+					list.add_child(_words(play.say("gone_back"), 18, THREAD))
 				list.add_child(_row(c, looks[_own_job(c)]))
+				listed[0] += 1
 		more.call()
 		var bar := (list.get_parent() as ScrollContainer).get_v_scroll_bar()
 		bar.value_changed.connect(func(at: float) -> void:
@@ -721,7 +731,29 @@ static func is_favourite(c: Dictionary) -> bool:
 func _row(c: Dictionary, texture: Texture2D) -> Control:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var b := _answer("", show_crab.bind(int(c.uid)))
+	row.add_child(_who(c, texture, show_crab.bind(int(c.uid))))
+	var gone := Crabs.is_away(c)
+	var where := _answer(play.say("ask") if gone else "Out" if c.out else "Resting", _ask_home.bind(int(c.uid)) if gone else _switch.bind(int(c.uid)), 19 if not gone else 16)
+	where.custom_minimum_size = Vector2(minf(96 * Paper.text, 108), 76)
+	where.size_flags_horizontal = Control.SIZE_SHRINK_END
+	if not c.out and not gone:
+		where.modulate.a = 0.65
+	row.add_child(where)
+	return row
+
+
+## Home again from its beach, and the book opens on it once it is.
+func _ask_home(uid: int) -> void:
+	var on := play
+	on.ask_home(play.rules.by_uid(uid), func(_came: bool) -> void:
+		if on.book == null or not is_instance_valid(on.book):  # It made way for the question who goes.
+			on.open_book("mine")
+		on.book.show_crab(uid))
+
+
+## One of them in a list: its picture, name, kind, and what it is quickest at.
+func _who(c: Dictionary, texture: Texture2D, action: Callable) -> Button:
+	var b := _answer("", action)
 	b.custom_minimum_size = Vector2(0, 76)
 	var inside := HBoxContainer.new()
 	inside.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -731,20 +763,77 @@ func _row(c: Dictionary, texture: Texture2D) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inside.add_child(p)
 	var kind: String = play.rules.kinds[c.kind].name
-	var l := _words(play.rules.name_of(c) + ("\n" + kind if c.name != "" else "") + ("\nA favourite" if is_favourite(c) else ""), 19, CREAM, false)
+	var l := _words(play.rules.name_of(c) + ("\n" + kind if c.name != "" else "") + "\n" + _best(c.kind) + ("\nA favourite" if is_favourite(c) else ""), 17, CREAM, false)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	l.resized.connect(func() -> void: b.custom_minimum_size.y = maxf(76.0, l.get_line_count() * l.get_line_height()))  # Large words take more lines.
+	l.resized.connect(func() -> void: b.custom_minimum_size.y = maxf(76.0, l.get_line_count() * l.get_line_height() + 12.0))  # Large words take more lines.
 	inside.add_child(l)
-	row.add_child(b)
-	var where := _answer("Out" if c.out else "Resting", _switch.bind(int(c.uid)), 19)
-	where.custom_minimum_size = Vector2(minf(96 * Paper.text, 108), 76)
-	where.size_flags_horizontal = Control.SIZE_SHRINK_END
-	if not c.out:
-		where.modulate.a = 0.65
-	row.add_child(where)
-	return row
+	return b
+
+
+func _best(kind: String) -> String:
+	return play.game.words.small_crabs.best[play.rules.kinds[kind].best]
+
+
+## Somebody is coming, and there is no room: one of these goes back to its beach. Nothing has happened until the button says
+## who, and closing the page means that nobody goes.
+func show_who_goes(coming: String, uid := -1) -> void:
+	_clear()
+	_shelf.visible = false
+	_column.add_child(_words(play.say("who_goes", {"name": coming}), 22))
+	_column.add_child(_words(play.say("goes_keeps"), 16, Color(CREAM, 0.85)))
+	_pick_from(play.rules.at_home(), [uid], func(of: int) -> void: show_who_goes(coming, of))
+	var c := play.rules.by_uid(uid)
+	var send := _answer(play.say("choose_one") if c.is_empty() else play.say("send", {"name": play.rules.name_of(c), "place": play.beach_name(c)}), func() -> void: play.close_book(c))
+	send.disabled = c.is_empty()
+	send.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not send.disabled:
+		Tray.dress(send, true)
+	_column.add_child(send)
+	_foot("who_goes")
+	_shelf.visible = false
+
+
+## For a home that has more than there is room for since there was a limit: five stay, if the player wants that.
+func show_who_stays(stay: Array) -> void:
+	_clear()
+	var room := int(play.rules.rules.live_at_home_max)
+	_column.add_child(_words(play.say("keep_who"), 20))
+	_pick_from(play.rules.at_home(), stay, func(of: int) -> void:
+		var now := stay.filter(func(u: int) -> bool: return u != of)
+		if now.size() == stay.size() and stay.size() < room:
+			now.append(of)
+		show_who_stays(now))
+	var names := stay.map(func(u: int) -> String: return play.rules.name_of(play.rules.by_uid(u)))
+	var keep := _answer(play.say("keeps", {"names": Content.listed(names)}) if not stay.is_empty() else play.say("keep"), func() -> void:
+		play.rules.keep_only(stay)
+		show_mine())
+	keep.disabled = stay.is_empty()
+	keep.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not keep.disabled:
+		Tray.dress(keep, true)
+	_column.add_child(keep)
+	_foot("who_stays", show_mine)
+
+
+## A list to choose from, with those in `chosen` marked. Favourites first, then whoever is out.
+func _pick_from(all: Array, chosen: Array, then: Callable) -> void:
+	var list := _scroll()
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if is_favourite(a) != is_favourite(b):
+			return is_favourite(a)
+		return a.out and not b.out or a.out == b.out and int(a.uid) < int(b.uid))
+	var looks := {}
+	for c: Dictionary in all:
+		looks[_own_job(c)] = null
+	var pictures := _paint(looks.keys())
+	for i in pictures.size():
+		looks[looks.keys()[i]] = pictures[i]
+	for c: Dictionary in all:
+		var b := _who(c, looks[_own_job(c)], then.bind(int(c.uid)))
+		Tray.dress(b, int(c.uid) in chosen)
+		list.add_child(b)
 
 
 func _switch(uid: int, then := Callable()) -> void:
@@ -778,8 +867,12 @@ func show_crab(uid: int) -> void:
 	body.add_child(_words(play.rules.name_of(c), 30))
 	body.add_child(_words("%s, %s" % [{"little": "Little", "grown": "Grown", "grand": "Fully grown"}[c.age], kind.name.to_lower() if c.name != "" else play.rules.rarity_names[kind.rarity].to_lower()], 17, THREAD))
 	body.add_child(_words("Came home from %s on %s." % [_place(c.met_at), _date(c.met_utc)], 17, Color(CREAM, 0.85)))
-	if play.rules.wants_shell(c):
+	if play.rules.wants_shell(c) and not Crabs.is_away(c):
 		body.add_child(_words(play.say(("wants" if c.out else "wants_out") if int(c.for_uid) < 0 else "chosen", {"name": play.sentence(play.rules.name_of(c)), "when": play._when(c.ready_utc)}), 18))
+	var gone := Crabs.is_away(c)
+	if gone:
+		body.add_child(_words(play.say("lives_ice") if play.rules.beach_of(c) == "iceberg" else play.say("lives", {"place": play.beach_name(c)}), 18))
+	body.add_child(_words(_best(c.kind), 17, Color(CREAM, 0.85)))
 	var does := _jobs_of(c)
 	if not does.is_empty() and not CrabHelp.rests(c):
 		body.add_child(_words(". ".join(does) + ".", 17, Color(CREAM, 0.85)))
@@ -787,17 +880,26 @@ func show_crab(uid: int) -> void:
 	_add_caught(body, CrabPlay.key(c), c.kind, "crab", show_crab.bind(uid))
 	var under: Control = _column if Paper.text < 1.1 else body  # With large words they would leave no room to say who this is.
 	_add_way(body, under, c)
+	if gone:
+		var home := _answer(play.say("ask"), _ask_home.bind(uid))
+		Tray.dress(home, true)
+		under.add_child(home)
 	var name_it := _answer("Change its name", _name_it.bind(uid))
 	if c.out and play.game.shore == null and not play.game.together.away.on():
 		under.add_child(play.game.hud._side_by_side([name_it, _dress_button(CrabPlay.key(c))], 2 if Paper.text < 1.3 else 1))
 	else:
 		under.add_child(name_it)
-	under.add_child(_answer("No longer a favourite" if is_favourite(c) else "Make it a favourite", func() -> void:
+	var likes := _answer("No longer a favourite" if is_favourite(c) else "Make it a favourite", func() -> void:
 		c.favourite = not is_favourite(c)
 		play.game.sim.dirty = true
-		show_crab(uid)))
-	under.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
-	if not does.is_empty():
+		show_crab(uid))
+	if not gone:
+		under.add_child(_answer("Let it rest in the nook" if c.out else "Ask it out into the garden", _switch.bind(uid, show_crab.bind(uid))))
+		under.add_child(_answer(play.say("send", {"name": "it", "place": play.beach_name(c)}), func() -> void:
+			play.rules.send_back(c)
+			play.walked_off(c)
+			show_crab(uid)))
+	if not does.is_empty() and not gone:
 		under.add_child(_answer(play.say("help_again" if CrabHelp.rests(c) else "rest_from_jobs"), func() -> void:
 			CrabHelp.let_rest(play.game.sim, c, not CrabHelp.rests(c))
 			show_crab(uid)))
@@ -807,8 +909,9 @@ func show_crab(uid: int) -> void:
 			play.rules.data.walking_uid = -1 if with else uid
 			play.game.sim.dirty = true
 			show_crab(uid)))
-	under.add_child(_answer("Send a postcard", func() -> void:
-		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()])))
+	var card := _answer("Send a postcard", func() -> void:
+		_postcard(_own_job(c), c.name, "%s, %s" % [kind.name, play.rules.rarity_names[kind.rarity].to_lower()]))
+	under.add_child(play.game.hud._side_by_side([likes, card], 2 if Paper.text < 1.1 else 1))
 	_foot("crab:%d" % uid, show_mine)
 
 

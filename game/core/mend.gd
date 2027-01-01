@@ -40,8 +40,18 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_only(state.crabs.mine, "crabs.mine", said, func(c: Variant) -> bool: return c is Dictionary and c.get("kind") is String and is_number(c.get("uid")))
 		for c: Dictionary in state.crabs.mine:
 			_fill(c, SMALL_CRAB, "crabs.mine.%s" % c.kind, said)
+			if c.has("away") and not c.away is bool:  # Then it is at home, where nothing of it can be missed.
+				said.append("crabs.mine.%s.away" % c.kind)
+				c.erase("away")
 			CrabHelp.mend(c, said)
 		CrabHelp.mend_times(state.crabs, said)
+		if state.crabs.has("came_utc") and not is_number(state.crabs.came_utc):
+			said.append("crabs.came_utc")
+			state.crabs.erase("came_utc")
+		var corner: Variant = state.crabs.get("corner", [0, 0])
+		if not (corner is Array and corner.size() == 2 and is_number(corner[0]) and is_number(corner[1])):
+			said.append("crabs.corner")
+			state.crabs.erase("corner")
 		_keep(state.crabs.waiting, "crabs.waiting", said, func(w: Variant) -> bool: return w is Dictionary and w.get("kind") is String and is_number(w.get("from_utc")))
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
@@ -395,7 +405,7 @@ static func _garden(state: Dictionary, content: Content, now: float, said: Packe
 	_only(g.items, "home.items", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	_only(g.plants, "home.plants", said, func(v: Variant) -> bool: return v is Dictionary and v.get("id") is String)
 	var sim := Sim.new(content, 1)  # To ask what may stand where, one thing after another.
-	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}}
+	sim.state = {"home": {"terraces": g.terraces, "items": [], "plants": []}, "shell": state.get("shell", Shell.fresh())}
 	var taken := {}
 	var most := int(g.next_uid) - 1
 	for thing: Dictionary in g.items + g.plants:
@@ -550,6 +560,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	Salt.mend(item, said)
 	Boxes.mend(item, said)
 	Wheel.mend(item, said)
+	RopePosts.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")

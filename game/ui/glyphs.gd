@@ -44,6 +44,7 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 		_beckon(on, at, 1.6, Bubble.RIM)
 	jobs["beckon:paper"] = func(on: CanvasItem, at: Vector2) -> void: _beckon(on, at, 0.0, Color.WHITE)
 	jobs["beckon:dot"] = func(on: CanvasItem, at: Vector2) -> void: on.draw_circle(at, 2.8, Color.WHITE, true, -1.0, true)
+	jobs["beckon:cup"] = func(on: CanvasItem, at: Vector2) -> void: _small_cup(on, at)
 	jobs.daisy = func(on: CanvasItem, at: Vector2) -> void: Cloth.daisy(on, at)  # On whatever is new.
 	var names := jobs.keys() + SkyDial.LIGHTS
 	var size := Vector2(ACROSS, ceili(names.size() / float(ACROSS))) * CELL
@@ -160,6 +161,19 @@ static func _beckon(on: CanvasItem, at: Vector2, grown: float, color: Color) -> 
 	on.draw_style_box(s, Rect2(at - BeckonMarks.SIZE * 0.5, BeckonMarks.SIZE).grow(grown))
 	var tip := at - BeckonMarks.MIDDLE
 	on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-6 - grown, -12), tip + Vector2(6 + grown, -12), tip + Vector2(0, -2 + grown)]), color)
+
+
+## A blue teacup on its saucer, to lie in that bubble. Its shape says enough without the colour.
+static func _small_cup(on: CanvasItem, at: Vector2) -> void:
+	var blue := Color("2b6f9e")
+	on.draw_arc(at + Vector2(8.0, -2.6), 3.3, -PI * 0.55, PI * 0.6, 12, blue, 2.0, true)
+	var bowl := PackedVector2Array([at + Vector2(-8.5, -7.5), at + Vector2(8.5, -7.5)])
+	for i in 9:
+		var t := i / 8.0 * PI
+		bowl.append(at + Vector2(cos(t) * 8.0 if i in [0, 8] else cos(t) * 7.2, -5.0 + sin(t) * 9.5))
+	on.draw_colored_polygon(bowl, blue)
+	on.draw_line(at + Vector2(-8.5, -7.3), at + Vector2(8.5, -7.3), Bubble.RIM, 1.6, true)
+	on.draw_line(at + Vector2(-10.0, 7.6), at + Vector2(10.0, 7.6), blue, 2.4, true)
 
 
 ## `behind` is the colour it is drawn on, for the holes in it.

@@ -19,6 +19,7 @@ const DAYS := {
 		"night": [Vector2i(7, 5), 0.4, [["sleep", 40.0]]],
 	},
 }
+const OUTSIDE := Vector2i(10, 7)  ## Of the buried hut on Long Sand.
 const ON_THE_BANK := Vector2i(7, 6)  ## For whoever would stand where the swamp is.
 const SMALL := 0.62  ## Burr, beside a grown quokka.
 const BESIDE := Vector3(0.62, 0, 0.18)  ## Where he likes to be, from his mother.
@@ -28,11 +29,13 @@ const PACE := 0.9
 
 
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
+	if is_at_the_hut(sim) and place == "long_sand":
+		return {"marram": {"at": OUTSIDE, "yaw": -2.4, "acts": [["count", 9.0], ["", 6.0]], "with_them": _small_ones.bind(true, false)}}
 	if place != PLACE or not are_back(sim):
 		return {}
 	var out := {}
 	for id: String in DAYS:
-		if Named.all().has(id):
+		if Named.all().has(id) and not (id == "marram" and is_at_the_hut(sim)):
 			var now: Array = DAYS[id][light]
 			var at: Vector2i = ON_THE_BANK if Swamp.is_up(sim) and [now[0].x, now[0].y] in SwampView.TILES else now[0]
 			out[id] = {"at": at + Shore.ORIGIN[PLACE], "yaw": now[1], "acts": now[2]}
@@ -40,6 +43,11 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	for id: String in out:
 		out[id].with_them = _small_ones.bind(id == beside, light == "night")
 	return out
+
+
+## With the main story on she comes to look for the player, who went down a hole and was nowhere to be counted.
+static func is_at_the_hut(sim: Sim) -> bool:
+	return Story.on and Named.did(sim, "marram", "saw") > 0 and Named.ready(sim, "marram", float(sim.state.last_seen_utc)).get("id", "") == "ears"
 
 
 static func are_back(sim: Sim) -> bool:
