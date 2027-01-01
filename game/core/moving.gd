@@ -8,6 +8,9 @@ extends RefCounted
 ## The move is over in one step here. What is seen of it afterwards, with everybody carrying (play/moving_day.gd), changes
 ## nothing in the home, so it can be broken off at any moment.
 ##
+## As the story has it (core/story.gd), no shell turns up by itself. The one that was raised at the bay (core/raising.gd) is brought to the
+## same spot once its day has come, and the home moves onto that, with what was planted there.
+##
 ## Saved among the steps as "shell_found", "shell_looked" and "shell_moved", and in state.shell (core/shell.gd): `old` is what
 ## the first one looked like when it was left, {"paint": [...], "terraces": [...]}.
 
@@ -15,6 +18,7 @@ const PLACE := "long_sand"
 const FOUND := "shell_found"
 const LOOKED := "shell_looked"
 const MOVED := "shell_moved"
+const DAY := "moving_day"  ## The story has come to where the home may move. Whoever tells it marks this.
 const IN_TIME := "shell_in_time"  ## In the state of a home begun with a build that already had the second shell. It comes to it by its story, whatever the date.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moving.json"))
@@ -22,12 +26,10 @@ static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 
 ## Whether the shell may turn up: enough of everybody's story has been heard, and it has turned in enough places.
 static func is_time(sim: Sim) -> bool:
-	if not data.open or Shell.has_moved(sim.state):
+	if not data.open or Story.on or Shell.has_moved(sim.state):
 		return false
 	if not sim.state.has(IN_TIME) and float(sim.state.created_utc) < Time.get_unix_time_from_datetime_string(data.early.begun_before) and Deeds.met(sim, data.early.after):
 		return true
-	if Growths.on():
-		return Growths.is_ready(sim, Growths.SHELL)
 	return Named.heard_all(sim) >= int(data.heard) and Deeds.met(sim, data.after)
 
 
@@ -41,15 +43,20 @@ static func look_out(sim: Sim) -> bool:
 
 ## Whether the empty shell lies off the beach.
 static func is_there(sim: Sim) -> bool:
-	return sim.seen(FOUND) and not Shell.has_moved(sim.state)
+	return Raising.is_towed(sim) or sim.seen(FOUND) and not Shell.has_moved(sim.state)
+
+
+## Which one that is, as [its number, its size or 0 for whole].
+static func which(sim: Sim) -> Array:
+	return [Raising.mine(sim), Raising.size(sim)] if Raising.is_towed(sim) else [2, 0]
 
 
 ## A copy of the rules with everything on the new shell, to look at. Nothing done to it comes back to the home.
-static func preview(sim: Sim) -> Sim:
+static func preview(sim: Sim, n := 2, size := 0) -> Sim:
 	var out := Sim.new(sim.content, 1)
 	out.state = sim.state.duplicate(true)
 	Rooms.step_out(out)
-	_across(out, float(sim.state.last_seen_utc))
+	_across(out, float(sim.state.last_seen_utc), n, size)
 	return out
 
 
@@ -58,7 +65,10 @@ static func move(sim: Sim, now: float) -> bool:
 	if not is_there(sim):
 		return false
 	Then.keep(sim, now)  # As it stood on the old one, for the pictures of earlier days.
-	_across(sim, now)
+	var to := which(sim)
+	Raising.park(sim, now)
+	_across(sim, now, to[0], to[1])
+	Raising.moved_onto(sim, to[0])
 	sim.mark_seen(MOVED)
 	sim.dirty = true
 	return true
@@ -78,11 +88,14 @@ static func _across(sim: Sim, now: float, n := 2, size := 0) -> void:
 	ShellWays.leave(sim)
 	if Shell.is_patched(n):
 		SharingOut.carry_out(sim, SharingOut.plan(sim, n, size), now)
-	sim.state.shell = Shell.fresh().merged({"nth": n, "moved_utc": now, "old": Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": was})}, true)
+	var first: Variant = sim.state.shell.get("old") if Shell.has_moved(sim.state) else null  # The one that lies at Long Sand is the first, however often it moves.
+	sim.state.shell = Shell.fresh().merged({"nth": n, "moved_utc": now, "old": first if first is Dictionary else Shell.tidy_old({"paint": Shell.paint(sim.state), "terraces": was})}, true)
 	if size > 0 and size < Shell.SIZES.size():
 		sim.state.shell.size = size
 	_open(sim, now)
 	ShellWays.put_up(sim, [], now)
+	if Shell.NEWER.has(n):
+		Raising.bring_plants(sim, n, now)
 
 
 ## One of those in data/shells.json has grown to this size. Everything on it stays where it is.

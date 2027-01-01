@@ -57,6 +57,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	_fields(sim, words, out)
 	_fruits(sim, words, out)
 	_lump(sim, words, out)
+	_bay(sim, words, out)
 	_unseen(sim, words, out)
 	Rooms.step_in(sim, room)
 	return out
@@ -626,11 +627,24 @@ static func _beds(sim: Sim, words: Dictionary, out: Array) -> void:
 
 
 ## Places along the coast nobody has set foot in, once the crab can be asked to go there.
+## Out past Long Sand, where the crab keeps looking. It comes from Nettle, for whoever has had that talk with her.
+static func _bay(sim: Sim, words: Dictionary, out: Array) -> void:
+	if not Bay.is_open(sim):
+		return
+	var said: Dictionary = words.bay.quest
+	var been := sim.been_to(Bay.PLACE)
+	var steps := [_step(said.did_go if been else said.go, been)]
+	if been:
+		steps.append(_step(said.did_see if sim.seen(Bay.LOOKED) else said.see, sim.seen(Bay.LOOKED)))
+	_add(out, "bay", Bay.PLACE, "go", said.title.format({"crab": sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"}), steps,
+		{"note": said.nettle if Deeds.met(sim, Bay.AFTER) else said.why, "who": "named:nettle" if Deeds.met(sim, Bay.AFTER) else ""})
+
+
 static func _unseen(sim: Sim, words: Dictionary, out: Array) -> void:
 	if not sim.seen("nudged"):
 		return
 	for place: String in sim.can_go():
-		if not sim.been_to(place):
+		if not sim.been_to(place) and place != Bay.PLACE:
 			var line: String = words.mind.see.format({"place": sim.content.place_in(place)})
 			_add(out, "see_" + place, FAR, "go", line, [_step(line, false, "see")], {"to": place})
 

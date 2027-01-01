@@ -42,7 +42,7 @@ func step(dt: float) -> void:
 ## "skip_walk", "where_button", "turn_back" or "".
 func _offers() -> String:
 	if _turns:  # As soon as a walk can be seen to be one. What is being said has the room until then.
-		return "turn_back" if _for > WAITS_KNOWN and _may() and (visible or game.hud.toast_text() == "") else ""
+		return "turn_back" if _for > WAITS_KNOWN and not game.towing.is_under_way() and _may() and (visible or game.hud.toast_text() == "") else ""
 	if game.travel.seated and not game.travel.busy and game.travel.going() == "" and game.mode == game.Mode.PROW and _clear():
 		return "where_button"
 	return "skip_walk" if _for > (WAITS_KNOWN if game.sim.been_to(game.sim.bound_for()) else WAITS) and _may() else ""

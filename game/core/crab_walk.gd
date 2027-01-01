@@ -39,6 +39,8 @@ static func _choose_heading(sim: Sim, now: float) -> void:
 
 
 static func walk_seconds(sim: Sim) -> float:
+	if Bay.is_first_trip(sim):
+		return Bay.FIRST_MINUTES * 60.0
 	return (sim.content.rules.first_visit.walk_minutes if sim.is_first_visit() and int(sim.state.crab.walks) <= int(Story.on) else sim.content.rules.crab_walk_minutes) * 60.0
 
 
@@ -58,7 +60,7 @@ static func skip_walk(sim: Sim, now: float) -> bool:
 
 ## Back to the last place it was at, for whoever didn't mean to set off. That goes by at once as well, but for the end of it.
 static func turn_back(sim: Sim, now: float) -> bool:
-	if not sim.is_walking() or sim.walk_progress(now) >= NEARLY:
+	if not sim.is_walking() or sim.walk_progress(now) >= NEARLY or sim.state.crab.place == Bay.PLACE and Raising.is_towed(sim):  # Not with a shell behind it.
 		return false
 	var crab: Dictionary = sim.state.crab
 	var ahead: String = crab.next_place
@@ -86,10 +88,15 @@ static func walk_left(sim: Sim, now: float) -> float:
 	return left
 
 
+## The places next to this one, and the bay from where it is reached once it is open.
+static func beside(sim: Sim) -> Array:
+	return sim.content.ways_from(sim.state.crab.place).filter(func(p: String) -> bool: return p != Bay.PLACE or Bay.is_open(sim))
+
+
 ## The places the player can ask for from here: those next to this one, and any other that has been seen.
 static func can_go(sim: Sim) -> Array:
-	var near := sim.content.neighbours(sim.state.crab.place)
-	return near + sim.content.landings().filter(func(p: String) -> bool: return p != sim.state.crab.place and p not in near and sim.state.places.has(p))
+	var near := beside(sim)
+	return near + sim.content.landings().filter(func(p: String) -> bool: return p != sim.state.crab.place and p not in near and (Bay.is_open(sim) if p == Bay.PLACE else sim.state.places.has(p)))
 
 
 ## The player picks a place and it goes, whatever it had in mind and however long it has rested. Left alone, it goes where
@@ -153,7 +160,7 @@ static func _somebody_got_there(sim: Sim) -> bool:
 
 static func _depart(sim: Sim, at: float) -> void:
 	var crab: Dictionary = sim.state.crab
-	if crab.next_place == null or crab.next_place not in sim.content.neighbours(crab.place):
+	if crab.next_place == null or crab.next_place not in sim.content.ways_from(crab.place):
 		_choose_heading(sim, at)
 	crab.state = "walking"
 	crab.walk_started_utc = at

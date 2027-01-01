@@ -22,13 +22,13 @@ static func plan(sim: Sim, n: int, size := 0) -> Dictionary:
 
 ## What to tell somebody before they choose this shell: how many gardens they have things in, how many of those stay just as
 ## they are, and how many squares' worth of things would wait in the satchel.
-static func tells(sim: Sim, n: int) -> Dictionary:
+static func tells(sim: Sim, n: int, size := 0) -> Dictionary:
 	var out := Sim.new(sim.content, 1)
 	out.state = sim.state.duplicate(true)
 	Rooms.step_out(out)
 	if not Shell.is_patched(n):
 		return {"gardens": out.state.home.terraces.size(), "whole": out.state.home.terraces.size(), "away": 0}
-	var found := plan(out, n)
+	var found := plan(out, n, size)
 	return {"gardens": found.gardens, "whole": found.whole, "away": found.away.size()}
 
 

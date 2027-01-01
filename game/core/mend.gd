@@ -8,7 +8,7 @@ extends RefCounted
 const ALWAYS := ["content_version", "save_id", "created_utc", "last_seen_utc", "steps_seen", "player", "visit", "crab", "home", "bag",
 	"creatures", "places", "people", "choices", "secrets", "wonders", "events", "home_snapshots"]
 const SINCE := {"wardrobe": {}, "kitchen": {}, "berg": {}, "tales": {}, "tides": {}, "friends": {}, "crabs": {}, "options": {}, "postcards": {},
-	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "rack": {}, "deck": {}, "shop": {}, "swamp": {}, "unfold": {}, "sleep": {}, "ledge": {}, "shell": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wild_fruit": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}, "lenses": {}, "player_id": {}}
+	"rooms": {}, "links": {}, "crosses": {}, "revive": {}, "fields": {}, "bay": {}, "rack": {}, "deck": {}, "shop": {}, "swamp": {}, "unfold": {}, "sleep": {}, "ledge": {}, "shell": {}, "fruits": {}, "fishing": {}, "sea_finds": {}, "swaps": {}, "wild_fruit": {}, "wildlife": {}, "quiet": {}, "colours": [], "patterns_utc": {}, "sayings": {}, "looks": {}, "paintings": [], "layouts": {}, "guests": {}, "pottery": {}, "tune": {}, "tea": {}, "flowers": {}, "pack": {}, "packs": {}, "along": {}, "album": {}, "lenses": {}, "player_id": {}}
 const SMALL_CRAB := {"glaze": 0, "name": "", "met_utc": 0.0, "met_at": "long_sand", "age": "little", "shell": "", "shared": 0, "last_day": "",
 	"extra_day": "", "out": false, "ready_utc": null, "for_uid": -1}
 const GARMENT := {"uid": 0, "dye": null, "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null}
@@ -164,6 +164,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_revive(state.revive, said)
 	if state.has("fields"):
 		Fields.mend(state, said)
+	if state.has("bay"):
+		Raising.mend(state, said)
 	if state.has("rack"):
 		Rack.mend(state, said)
 	if state.has("shop"):
@@ -323,7 +325,7 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 	if crab.place not in content.landings():
 		said.append("crab.place")
 		crab.merge({"place": "long_sand", "state": "resting", "walk_started_utc": null, "next_place": null}, true)
-	if crab.next_place not in content.neighbours(crab.place):
+	if crab.next_place not in content.ways_from(crab.place):
 		if crab.next_place != null:
 			said.append("crab.next_place")
 		crab.next_place = content.neighbours(crab.place)[0]

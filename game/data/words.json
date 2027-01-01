@@ -697,7 +697,7 @@
     "green_pool": "The Green Pool. It is cooler here, and everything drips.",
   "long_sand": "Long Sand. A lot of sky.",
   "river_mouth": "River Mouth. The water is cool, and it moves slowly here.",
-  "washing_cove": "Washing Cove. The washing is out, and none of it matches.",
+  "bay": "The Bay. Sandbanks, and four shells with nobody in them.", "washing_cove": "Washing Cove. The washing is out, and none of it matches.",
   "grass_shoulder": "Grass Shoulder. The wind lives here. You are visiting.",
   "sounding_caves": "The Sounding Caves. They are already humming."
  },
@@ -1721,10 +1721,47 @@
    "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
    "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
   },
+  "bay": {
+    "news": "There are some low humps out past Long Sand. {crab} keeps staring at them.",
+    "quest": {
+      "title": "{crab} keeps staring out to sea",
+      "nettle": "It looked straight past Nettle, at some low humps beyond Long Sand.",
+      "why": "There are low humps on the water, out past Long Sand.",
+      "go": "Go and see what the humps are",
+      "did_go": "The humps are empty shells, on sandbanks",
+      "see": "Touch a shell to see our home on it",
+      "did_see": "Our home would fit on any of them"
+    },
+    "ground": {
+      "3": "Hills in a row, with a dip between each.",
+      "4": "A high back, then a dip, and a wide wing beyond it.",
+      "5": "A low garden in the middle, with a high rim round it.",
+      "6": "One broad walk that winds in to the middle."
+    },
+    "fits_all": "All {gardens} of our gardens would fit as they are.",
+    "fits_some": "{whole} of our {gardens} gardens would fit as they are. The rest would be spread round them.",
+    "fits_away": "What doesn't fit would wait in the satchel.",
+    "climb": "Climb up",
+    "down": "Climb down",
+    "tow": "Take it to Long Sand",
+    "left": "Our old shell. We don't move back, but the plants we took left seeds behind, and they've come up.",
+    "chosen": "We're raising {shell} now. To change, plant on another before moving day.",
+    "instead": "We're raising {shell} now. What's planted on the other one stays.",
+    "no_seeds": "No seeds or plants in the satchel. Picking flowers gives seeds.",
+    "full": "This shell is full. Another still has room.",
+    "full_all": "The shells out here are full. Dig something up to make room.",
+    "look": "See our home on it",
+    "not_yet": "Not now",
+    "looking": "This is how it could be by moving day. Nothing has moved yet. Touch anywhere to go back."
+  },
   "new_shell": {
     "news": "{crab} keeps looking towards Long Sand. I can't see why from my cup.",
     "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",
     "again": "All of our home fits on it, with room to spare.",
+    "raised": "The shell we raised, with everything we planted on it. {crab} keeps looking at it.",
+    "raised_again": "What we planted here stays too.",
+    "sure_last": "Everything at home comes along. The shell we leave goes to the bay, and we can't move back onto it.",
+    "sure_again": "Everything at home comes along. The shell we leave goes back to the bay. A few seedlings stay on it.",
     "queue": "They've lined up by size, and the first one has measured the big shell twice.",
     "queue_after": "Each of them has the shell of the one in front.",
     "look": "See our home on it",
@@ -1735,7 +1772,7 @@
     "looking": "Only a look. Nothing has moved. Touch anywhere to go back.",
     "move": "Move in",
     "not_yet": "Not now",
-    "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
+    "sure": "Everything at home comes along. The old shell stays on this beach, and we don't move back."
   },
   "growth": {
     "comes": {

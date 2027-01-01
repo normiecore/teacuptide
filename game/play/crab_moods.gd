@@ -144,6 +144,8 @@ func _hears_music() -> bool:
 func _somebody() -> Node3D:
 	if game.new_shell.is_out() and randf() < 0.6:
 		return game.new_shell.empty.body
+	if Bay.calls(game.sim) and not game.shore and Landmarks.nodes.has(Bay.PLACE) and Landmarks.nodes[Bay.PLACE].visible and randf() < 0.7:
+		return Landmarks.nodes[Bay.PLACE]
 	var all := []
 	var birds: Array = game.wildlife.in_sight()
 	var animals: Dictionary = game.shore.animals if game.shore else game.home.animals

@@ -18,6 +18,12 @@ func build(look: Look, content: Content, shell: Dictionary, terraces: Array, now
 	sim.state.home.terraces = terraces.duplicate()
 	sim.state.home.items = things.map(func(t: Array) -> Dictionary: return {"id": t[0], "from_place": Moving.PLACE, "skin": null, "uid": 1 + things.find(t), "tile": [t[1].x, t[1].y], "turn": t[2], "placed_utc": now, "placed_at": Moving.PLACE})
 	sim.state.home.plants = []
+	carry(look, sim)
+
+
+## The same with a home of somebody's own on it, by a copy of its rules.
+func carry(look: Look, sim: Sim) -> void:
+	var terraces: Array = sim.state.home.terraces
 	var paint := Shell.paint(sim.state)
 	body = look.put_mesh(ShellLook.painted(Shell.body(sim.state) if Shell.has_moved(sim.state) else first_body(terraces), paint), self)
 	body.scale = Vector3.ONE * CrabModel.SIZE

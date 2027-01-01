@@ -477,6 +477,11 @@ func join_now() -> void:
 		OS.delay_usec(200)  # The joining is done beside the game.
 
 
+## The same a little at a time, for one that nobody is near yet. False once all of it is joined.
+func join_some() -> bool:
+	return _batch.step(Batch.CALM + 0.1, things)
+
+
 ## How far a plant is and whether it wants picking or watering, as text that changes when any of them does.
 func _how_it_grows(plant: Dictionary, now: float, fits: float) -> String:
 	var out := str(plant.stage)

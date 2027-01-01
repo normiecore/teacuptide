@@ -695,7 +695,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			{"show": fresh, "names": Names.called(sim.content, fresh).merged(Names.called(sim.content, _who_wants(sim, fresh)))})
 	if not walking and sim.seen("nudged") and not sim.is_standing(now):
 		var ask: Array = sim.can_go()
-		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
+		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p) and p != Bay.PLACE)  # That one has a quest of its own.
 		var half_seen: Array = ask.filter(func(p: String) -> bool: return unfinished(sim, p))
 		if not fresh_place.is_empty():
 			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])}, {"to": fresh_place[0]})
