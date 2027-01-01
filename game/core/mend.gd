@@ -174,6 +174,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Swamp.mend(state, said)
 	if state.has("unfold"):
 		Unfold.mend(state, said)
+	if state.has("story"):
+		Story.mend(state, said)
 	if state.has("sleep"):
 		Sleep.mend(state, said)
 	if state.has("pottery"):
@@ -187,7 +189,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if Grown.LATER.any(func(id: String) -> bool: return id in state.home.terraces):  # Only the larger one has that ground.
 			right.nth = 2
 		for key: String in right:  # What a newer build has put there stays.
-			if state.shell.get(key) != right[key]:
+			if not Named._alike(state.shell.get(key), right[key]) or state.shell.get(key) != right[key]:  # Two kinds of thing can't be compared.
 				said.append("shell." + key)
 				state.shell[key] = right[key]
 	if state.has("fruits"):
