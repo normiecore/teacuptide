@@ -2,6 +2,10 @@ class_name Crabs
 extends RefCounted
 ## The rules of the small crabs: who is waiting in which shell, who lives at home, and how they grow. Knows nothing about
 ## how anything looks. Everything it remembers is in state.crabs. Nothing here ever goes down, and nothing is for sale.
+##
+## `live_at_home_max` of them live with the player, who chooses which. The others are back on their beaches: they have `away`
+## in the save, stay in the book with all they have, and can be asked home again. A home that had more from before keeps them
+## all, and from then on swaps one for another.
 
 const ORDER := ["common", "uncommon", "rare", "once_in_a_tide"]
 const SHELLS := ["shell_smooth", "shell_ridged"]  ## Bigger shells, as things that can be put down at home.
@@ -66,25 +70,80 @@ func is_abroad(place: String) -> bool:
 	return not abroad.is_empty() and place == abroad.key
 
 
-## The shell that is not empty at a place, or {} if there is none now. A new one comes `new_one_after_hours` after the
-## last. A rare one that was left there waits. {kind, glaze, from_utc, met, shell}, where `shell` is a bigger empty one.
+## The shell that is not empty at a place, or {} if there is none now. {kind, glaze, from_utc, met, shell}, where `shell` is a
+## bigger empty one.
+##
+## One new crab comes to the whole island `new_one_after_hours` after the last, and it comes to whichever beach the player
+## looks at first. Whoever was waiting elsewhere goes, but for a rare one that was met and left, and one that was earned. An
+## earned one comes at once, whenever the last was. Every beach has bigger empty shells of its own.
 func waiting_at(place: String, now: float, light := "") -> Dictionary:
+	if is_abroad(place):
+		return _waiting_abroad(place, now)
+	var all: Dictionary = data.waiting
+	if not data.has("came_utc"):
+		for at: String in all:  # A home from when every beach had one of its own.
+			if not at.begins_with(Visits.BEACH) and all[at].kind != "":
+				data.came_utc = maxf(float(data.get("came_utc", 0.0)), float(all[at].from_utc))
+	var here: Dictionary = all.get(place, {})
+	var there: Dictionary = kinds.get(here.get("kind", ""), {})
+	if _stays(here):
+		return here
+	if here.get("kind", "") != "" and here.kind == earned_at(place, light):
+		here.earned = true
+		return here
+	var soon: bool = now - float(data.get("came_utc", -INF)) < rules.new_one_after_hours * HOUR
+	var stale: bool = here.is_empty() or now - here.from_utc >= rules.new_one_after_hours * HOUR
+	var earned := earned_at(place, light)
+	var kind := ""
+	if earned != "" and not (there and here.met and not stale):
+		kind = earned
+	elif not soon:
+		kind = _draw(place)
+	if kind == "" and not stale:
+		return here
+	var shell: String = here.get("shell", "")
+	if stale and shell == "" and sim.rng.randf() < rules.shell_find_chance_per_beach:
+		shell = SHELLS[sim.rng.randi() % 2]
+	if kind == "":  # Nobody new, and whoever is here stays until somebody new comes to the island.
+		here.merge({"kind": "", "glaze": 0, "met": false})
+		here.merge({"from_utc": now, "shell": shell}, true)
+		all[place] = here
+		sim.dirty = true
+		return here
+	if kind != earned:
+		data.came_utc = now
+		for at: String in all:
+			if at != place and not at.begins_with(Visits.BEACH) and not _stays(all[at]):
+				all[at].kind = ""
+	here = {"kind": kind, "glaze": _new_glaze(kind), "from_utc": now, "met": false, "shell": shell}
+	if kind == earned:
+		here.earned = true
+	if data.book.get(kind, {}).has("waved"):
+		here.again = true
+		data.book[kind].erase("waved")
+	all[place] = here
+	sim.dirty = true
+	return here
+
+
+## Whether somebody here waits for as long as it takes.
+func _stays(here: Dictionary) -> bool:
+	var there: Dictionary = kinds.get(here.get("kind", ""), {})
+	return not there.is_empty() and (here.get("earned", false) or here.met and ORDER.find(there.rarity) >= 2)
+
+
+## On a friend's beach there is one for each friend, who comes as often as ever.
+func _waiting_abroad(place: String, now: float) -> Dictionary:
 	var all: Dictionary = data.waiting
 	var here: Dictionary = all.get(place, {})
 	var stale: bool = here.is_empty() or now - here.from_utc >= rules.new_one_after_hours * HOUR
 	var there: Dictionary = kinds.get(here.get("kind", ""), {})
 	if stale and there and here.met and ORDER.find(there.rarity) >= 2:
 		stale = false
-	var earned := earned_at(place, light) if not is_abroad(place) else ""
-	if stale or (earned != "" and here.kind != earned and not (there and here.met)):
-		var kind := earned if earned != "" else _draw(place)
-		if kind == "" and not stale:
-			return here
-		var shell: String = here.get("shell", "")
-		if stale and shell == "" and not is_abroad(place) and sim.rng.randf() < rules.shell_find_chance_per_beach:
-			shell = SHELLS[sim.rng.randi() % 2]
+	if stale:
+		var kind := _draw(place)
 		var again: bool = data.book.get(kind, {}).has("waved")
-		here = {"kind": kind, "glaze": _new_glaze(kind), "from_utc": now, "met": false, "shell": shell}
+		here = {"kind": kind, "glaze": _new_glaze(kind), "from_utc": now, "met": false, "shell": here.get("shell", "")}
 		if again:
 			here.again = true
 			data.book[kind].erase("waved")
@@ -230,12 +289,15 @@ func meet(place: String, now: float) -> Dictionary:
 	return {"kind": id, "glaze": int(here.glaze), "new": is_new, "new_glaze": new_glaze}
 
 
-func bring_home(place: String, now: float) -> Dictionary:
+## It comes to live with the player. With no room, `instead` is who goes back to its beach for it, and without that nobody
+## comes. {} if nobody did.
+func bring_home(place: String, now: float, instead := {}) -> Dictionary:
 	var here: Dictionary = data.waiting.get(place, {})
-	if not kinds.has(here.get("kind", "")):
+	var takes_over: bool = is_full() and instead.get("out", false)  # Then it is out in the garden too, also where more than usual are.
+	if not kinds.has(here.get("kind", "")) or not _make_room(instead):
 		return {}
 	var c := {"uid": int(data.next_uid), "kind": here.kind, "glaze": int(here.glaze), "name": "", "met_utc": now, "met_at": _said_place(place),
-		"age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "", "out": out().size() < int(rules.out_at_home_max),
+		"age": "little", "shell": "", "shared": 0, "last_day": "", "extra_day": "", "out": takes_over or out().size() < int(rules.out_at_home_max),
 		"ready_utc": null, "for_uid": -1, "keeps": []}
 	data.next_uid = int(data.next_uid) + 1
 	c.name = Given.pick(sim, [called[c.kind], more_names], int(c.uid))
@@ -271,8 +333,11 @@ func wave_off(place: String, now: float) -> bool:
 ## Nobody is here now. One that had waited a long time does not make room for the next at once.
 func _leave_empty(here: Dictionary, now: float) -> void:
 	here.kind = ""
+	here.erase("earned")
 	if now - here.from_utc >= rules.new_one_after_hours * HOUR:
 		here.from_utc = now
+		if not is_same(here, data.waiting.get(abroad.get("key", ""))):
+			data.came_utc = now
 
 
 func take_shell(place: String) -> String:
@@ -290,9 +355,76 @@ func take_shell(place: String) -> String:
 # --- Living with them ---------------------------------------------------------------------------------------------
 
 
-## Those this version knows how to show. Any others stay in the save untouched.
+## Everybody the player has ever brought home, also those back on their beaches. Those this version knows how to show: any
+## others stay in the save untouched.
 func mine() -> Array:
 	return data.mine.filter(func(c: Dictionary) -> bool: return kinds.has(c.kind))
+
+
+## Those who live with the player, out in the garden or in the nook.
+func at_home() -> Array:
+	return mine().filter(func(c: Dictionary) -> bool: return not is_away(c))
+
+
+## Those who went back to their beaches.
+func away() -> Array:
+	return mine().filter(is_away)
+
+
+static func is_away(c: Dictionary) -> bool:
+	return c.get("away") is bool and c.away and not c.out  # An older build, which knows nothing of beaches, may have asked it out.
+
+
+func is_full() -> bool:
+	return at_home().size() >= int(rules.live_at_home_max)
+
+
+## The beach it goes back to: where they met, or for one from a friend's beach where its kind lives.
+func beach_of(c: Dictionary) -> String:
+	return c.met_at if c.met_at in kinds[c.kind].where or sim.content.places.has(c.met_at) else kinds[c.kind].where[0]
+
+
+## Back to its beach. It keeps its name, clothes, size and all it has learnt, and doesn't change until it is asked home.
+func send_back(c: Dictionary) -> void:
+	set_out(c, false)
+	c.away = true
+	sim.dirty = true
+
+
+## Home again, out in the garden if there is room there. With no room at home, `instead` goes back for it. Whether it came.
+func ask_home(c: Dictionary, instead := {}) -> bool:
+	var takes_over: bool = is_full() and instead.get("out", false)
+	if not is_away(c) or not _make_room(instead):
+		return false
+	c.erase("away")
+	c.out = takes_over or out().size() < int(rules.out_at_home_max)
+	sim.dirty = true
+	return true
+
+
+## Whether there is room for one more at home, if need be because `instead` goes.
+func _make_room(instead: Dictionary) -> bool:
+	if not is_full():
+		return true
+	if instead.is_empty() or is_away(instead):
+		return false
+	send_back(instead)
+	return true
+
+
+## Only these stay, and everybody else goes back. For a home with more of them than there is room for now.
+func keep_only(uids: Array) -> void:
+	for c: Dictionary in at_home():
+		if int(c.uid) not in uids:
+			send_back(c)
+	for c: Dictionary in at_home():
+		set_out(c, true)
+
+
+## Which one of those who live on a beach is about there today, or {}. Never more than one, and another every day.
+func seen_at(place: String, now: float) -> Dictionary:
+	var there := away().filter(func(c: Dictionary) -> bool: return beach_of(c) == place)
+	return there[absi(hash("%s %s" % [place, day_of(now)])) % there.size()] if not there.is_empty() else {}
 
 
 func out() -> Array:
@@ -310,8 +442,10 @@ func name_of(c: Dictionary) -> String:
 	return c.name if c.name != "" else kinds[c.kind].name
 
 
-## Whether it went. There is room for six.
+## Whether it went. There is room in the garden for `out_at_home_max`.
 func set_out(c: Dictionary, on: bool) -> bool:
+	if on and is_away(c):
+		return false
 	if on and not c.out and out().size() >= int(rules.out_at_home_max):
 		return false
 	c.out = on
@@ -394,6 +528,9 @@ func _find_keepsake(c: Dictionary) -> void:
 ## Call about once a second while the game is open.
 func tick(now: float) -> void:
 	for c: Dictionary in out():
+		if c.has("away"):  # Asked out by an older build, so it is home.
+			c.erase("away")
+			sim.dirty = true
 		_share(c, now)
 		_find_keepsake(c)
 	_see_to_shells(now)
@@ -404,6 +541,8 @@ func shift(by: float) -> void:
 	var today := day_of(sim.state.last_seen_utc + by)
 	for w: Dictionary in data.waiting.values():
 		w.from_utc += by
+	if data.has("came_utc"):
+		data.came_utc += by
 	CrabHelp.shift(data, by)
 	for c: Dictionary in data.mine:
 		if c.ready_utc != null:
@@ -411,6 +550,90 @@ func shift(by: float) -> void:
 		for key: String in ["last_day", "extra_day"]:  # Or a day gone back over would count twice.
 			if c.get(key, "") > today:
 				c[key] = today
+
+
+# --- Their corner -------------------------------------------------------------------------------------------------
+
+
+const ROUND := 2  ## How many tiles round it are theirs.
+const ROOM := 6  ## Free tiles there have to be among those before they look for another.
+var _looked_at := ""
+
+
+## Where they keep to in the garden by themselves as long as no nook says where: a spot with bare ground round it, by the side.
+## It stays the same until it has been planted, built over or shut in. NOWHERE when there isn't a free tile.
+func corner() -> Vector2i:
+	var home: Dictionary = sim.state.home
+	var is_now := "%d %d %d" % [home.items.size(), home.plants.size(), home.terraces.size()]
+	var was := SmallCrabs.NOWHERE
+	if data.get("corner") is Array:
+		was = Vector2i(int(data.corner[0]), int(data.corner[1]))
+	if was != SmallCrabs.NOWHERE and is_now == _looked_at:
+		return was
+	_looked_at = is_now
+	_wide = {}
+	for level: String in home.terraces:
+		if not level.begins_with("above_"):
+			_wide.merge(_largest(sim.tiles_of(level)))
+	var has := _room_at(was) if _wide.has(was) else 0
+	if has >= ROOM:
+		return was
+	var best := was if has > 0 else SmallCrabs.NOWHERE
+	var most := has + 2.5 if has > 0 else 0.0  # It has to be worth moving for.
+	for level: String in home.terraces:
+		if level.begins_with("above_"):
+			continue
+		var wide := Content.rect_of(level)
+		for tile: Vector2i in sim.tiles_of(level):
+			if not _is_bare(tile):
+				continue
+			var side := absf(tile.x + 0.5 - wide.get_center().x) / maxf(1.0, wide.size.x)
+			var good := _room_at(tile) + side - (4.0 if level != home.terraces[0] else 0.0)
+			if good > most:
+				most = good
+				best = tile
+	if best != was and best != SmallCrabs.NOWHERE:
+		data.corner = [best.x, best.y]
+		sim.dirty = true
+	return best
+
+
+var _wide := {}  ## The ground of each terrace that hangs together, without what furniture shuts in.
+
+
+## The largest piece of these that can be walked from end to end. In a gap behind a bench they would never get out again.
+func _largest(all: Array) -> Dictionary:
+	var left := {}
+	for tile: Vector2i in all:
+		if sim.item_at(tile).is_empty():
+			left[tile] = true
+	var best := {}
+	while left.size() > best.size():
+		var piece := {left.keys()[0]: true}
+		var next: Array = piece.keys()
+		while not next.is_empty():
+			var tile: Vector2i = next.pop_back()
+			left.erase(tile)
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if left.has(tile + d) and not piece.has(tile + d):
+					piece[tile + d] = true
+					next.append(tile + d)
+		if piece.size() > best.size():
+			best = piece
+	return best
+
+
+func _room_at(tile: Vector2i) -> int:
+	var level := sim.terrace_of(tile)
+	var n := 0
+	for x in range(-ROUND, ROUND + 1):
+		for y in range(-ROUND, ROUND + 1):
+			n += int(sim.terrace_of(tile + Vector2i(x, y)) == level and _is_bare(tile + Vector2i(x, y)))
+	return n
+
+
+func _is_bare(tile: Vector2i) -> bool:
+	return _wide.has(tile) and not House.is_up(tile) and sim.plant_at(tile).is_empty()
 
 
 # --- Growing ------------------------------------------------------------------------------------------------------

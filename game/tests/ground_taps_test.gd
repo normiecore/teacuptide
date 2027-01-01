@@ -84,6 +84,7 @@ func walks(who: String) -> void:
 	main.nipper.body.visible = false
 	away(who).pals.pals.clear()  # Whoever stands in front is what a touch is for.
 	main.here_home().animals.values().map(func(a: Node3D) -> void: a.visible = false)
+	send_off(who, tile)
 	var before: Vector2i = main.walker.tile
 	var node: Node3D = main.here_home().things[int(laid.uid)]
 	await calm(who)
@@ -99,6 +100,16 @@ func walks(who: String) -> void:
 	await until(func() -> bool: return not main.walker.is_walking(), "the walk ends")
 	var off: int = (main.walker.tile - tile).length_squared()
 	check(main.walker.tile != before and off <= (1 if main.content.layer_of(laid.id) == Content.RIM else 0), "they walk there: %s, from %s to %s, for %s" % [called, before, main.walker.tile, tile])
+
+
+## The four small ones march about by themselves, and may stop on what is to be touched. They stand as far off as they can.
+func send_off(who: String, tile: Vector2i) -> void:
+	var line: Crablets = phones[who].main.here_home().crablets()
+	if line:
+		var all: Array = line.home.sim.tiles_of(line.home.sim.terrace_of(line.middle))
+		all.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() > (b - tile).length_squared())
+		line.settle(all[0])
+		line._next = 999.0
 
 
 func main_layer(id: String) -> int:

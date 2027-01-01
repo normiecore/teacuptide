@@ -906,6 +906,7 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	add.call(game.beds.gap(at), INF, game.beds.tap.bind(at))
 	add.call(game.field.gap(at), INF, game.field.tap.bind(at))
 	add.call(game.rack.gap(at), INF, game.rack.tap.bind(at))
+	add.call(game.crabs.settled.gap(at), INF, game.crabs.settled.tap)
 	add.call(game.shop.gap(at), INF, game.shop.tap.bind(at))
 	add.call(game.wild.gap(at), INF, game.wild.tap.bind(at))
 	add.call(game.pastimes.gap_ashore(at), reach * 1.3, game.pastimes.tap_ashore.bind(at, origin, ray))

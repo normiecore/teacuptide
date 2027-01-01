@@ -11,9 +11,9 @@ The page that tells earlier testers of the server, and the privacy policy, name 
 There is no list of strangers. Nobody can be found without their invitation or code, and a code only lets somebody ask.
 
 WRITING BETWEEN FRIENDS
-Off until both friends turn it on and agree to a page of rules. On a visit: speech button, Write to each other. From their own homes: Radio on the Friends page, once a player has a radio. A line left for a friend who isn't playing is kept, encrypted for that friend, until it is read or for 14 days. Writing is off where Game Center marks a player as underage or restricts messages.
+Off until both friends turn it on and agree to a page of rules. On a visit: speech button, Write to each other. From their own homes: Pager on the Friends page, once a player has a pager. A line left for a friend who isn't playing is kept, encrypted for that friend, until it is read or for 14 days. Writing is off where Game Center marks a player as underage or restricts messages.
 - Filter: links, phone numbers and rude words are stopped on both devices. Typed names are checked too.
-- Report a line: speech button, Emotes, Phrases, More, What was said, then the line. On the radio, touch the line. It opens an email to us and hides that friend's writing.
+- Report a line: speech button, Emotes, Phrases, More, What was said, then the line. On the pager, touch the line. It opens an email to us and hides that friend's writing.
 - Report a name: touch the friend on the Friends page, then Report this name.
 - Block: Remove friend, on the same page.
 - Contact: hello@teacuptide.com.
