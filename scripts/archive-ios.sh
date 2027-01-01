@@ -7,6 +7,9 @@ build_number="$1"
 shift
 # iCloud's entitlement has the team ID inside it, where Xcode's own settings do not reach.
 if [ -n "${APPLE_TEAM_ID:-}" ]; then sed -i '' "s/TEAMID0000/$APPLE_TEAM_ID/g" build/ios/Shellbound/*.entitlements; fi
+for file in build/ios/Shellbound/*.entitlements; do  # Friends are for 16 and over: native/apple_link/age.swift.
+  plutil -insert 'com\.apple\.developer\.declared-age-range' -bool true "$file"
+done
 if [ "${SHELLBOUND_CLOUDKIT:-0}" = 1 ]; then
   for file in build/ios/Shellbound/*.entitlements; do
     plutil -insert 'com\.apple\.developer\.icloud-container-identifiers' -json '["iCloud.com.normiecore.shellbound"]' "$file"

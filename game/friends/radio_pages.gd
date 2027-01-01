@@ -98,6 +98,9 @@ func _may(then: Callable) -> bool:
 
 ## The radio itself has been touched, or its name on the Friends page.
 func open() -> void:
+	if not Sixteen.may():
+		radio.together.sixteen.open_page(open)
+		return
 	if radio.is_on_call() or not radio.calling.is_empty():
 		open_call()
 		return

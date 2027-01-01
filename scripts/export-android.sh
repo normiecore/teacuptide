@@ -45,6 +45,16 @@ if [ -d "$link" ] || [ -n "${GRADLE:-}${BUNDLE:-}" ]; then
     cp -R "$link/src/." game/android/build/src/main/java/
     mkdir -p game/android/build/res
     cp -R "$link/res/." game/android/build/res/
+    # What our own code stands on, in the one place where Godot lists its own.
+    python3 - "$link/libraries.txt" game/android/build/build.gradle <<'PY'
+import re, sys
+wanted = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
+text = open(sys.argv[2]).read()
+text, n = re.subn(r"(?m)^dependencies \{\n", lambda m: m[0] + "".join(f'    implementation "{w}"\n' for w in wanted), text)
+if n != 1:
+    sys.exit(f"{sys.argv[2]}: expected one place for libraries, found {n}. Has Godot changed its template?")
+open(sys.argv[2], "w").write(text)
+PY
     python3 scripts/android_manifest.py "$link" game/android/build/src/main/AndroidManifest.xml
   fi
 fi

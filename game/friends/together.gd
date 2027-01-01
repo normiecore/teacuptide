@@ -7,6 +7,7 @@ extends Node
 ##   door.gd           Apple
 ##   company.gd        the other people, as they are seen
 ##   away.gd           the friend's home, while the player is a guest
+##   sixteen.gd        friends are for 16 and over, by what the phone says
 ##   neighbours.gd     friends who are away, and letters.gd, which carries what they leave
 ##   meeting.gd        friends who find each other by themselves when both are playing, once visits are on
 ##   radio.gd          writing to each other from home to home, and what is left for later
@@ -33,6 +34,7 @@ var party: Party
 var company: Company
 var away: Away
 var neighbours: Neighbours  ## Friends who are away.
+var sixteen: Sixteen  ## Whether this phone may use any of it.
 var answers: Answers
 var showing: Showing
 var portrait: Portrait
@@ -109,6 +111,10 @@ func build() -> void:
 	company.build()
 	away = Away.new(game)
 	add_child(away)
+	sixteen = Sixteen.new(game)
+	add_child(sixteen)
+	if Friends.on() or Visits.on():
+		sixteen.attach(game.backup.apple)
 	neighbours = Neighbours.new(game)
 	add_child(neighbours)
 	neighbours.build()
@@ -758,7 +764,8 @@ func step(dt: float) -> void:
 	pot.step()
 	_show_button(dt)
 	neighbours.step(dt)
-	if not _listens and Friends.on() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
+	sixteen.step(dt)
+	if not _listens and Friends.on() and Sixteen.may() and game.mode == game.Mode.HOME and Friends.shown(game.sim) != "":
 		_listens = true
 		door.listen()
 	_show_what_waits()

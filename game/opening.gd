@@ -229,6 +229,7 @@ const TOGETHER := [
 	preload("res://friends/tea_together.gd"),
 	preload("res://friends/together.gd"),
 	preload("res://friends/touches.gd"),
+	preload("res://friends/sixteen.gd"),
 	preload("res://friends/visit_pages.gd"),
 	preload("res://friends/visit_part.gd"),
 	preload("res://friends/visiting_crabs.gd"),
