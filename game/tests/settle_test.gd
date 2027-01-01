@@ -226,7 +226,7 @@ func nap_beside(who: String) -> void:
 	var s := settle("ann")
 	for uid: int in s._naps:
 		s._naps[uid].left = 0.0
-	await wait(1.2)
+	await until(func() -> bool: return s._naps.is_empty(), "those who napped are up again")
 	s._next_nap = 0.0
 	me("ann").together._next_meeting = 60.0
 	s._last_meeting = 60.0
@@ -246,7 +246,6 @@ func nap_beside(who: String) -> void:
 ## The host is at the beach, and the crabs still know where everybody is.
 func ashore() -> void:
 	var ann := me("ann")
-	ann.sim.crabs.data.walking_uid = -1  # Her own crab may be the one asleep beside Ben, and stays there.
 	ann.ashore.go_down()
 	await until(func() -> bool: return ann.mode == ann.Mode.SHORE, "Ann goes down to the beach", 40.0)
 	await until(func() -> bool: return company("ben").people.ann.down, "the others know")

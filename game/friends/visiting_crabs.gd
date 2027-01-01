@@ -69,7 +69,7 @@ func _pals() -> Array:
 
 func _tell_pals() -> void:
 	var group: SmallCrabs = game.crabs.at_home
-	if not is_instance_valid(group) or together.my_place() != 0:  # They rest while the host is in a room.
+	if not is_instance_valid(group) or not together.garden_goes_on():
 		return
 	group.went = _pal_went
 	var who := str(group.pals.map(func(p: SmallCrabs.Pal) -> Array: return [p.c.uid, p.looks]))
