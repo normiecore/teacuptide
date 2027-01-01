@@ -310,6 +310,8 @@ func _rethink() -> void:
 	if game.is_coming_in():  # The first walk in to Long Sand. There is no beach to go down to yet.
 		var time: bool = game.coming_in_for() > TIME_TO_TRY or idea.get("id", "") == "wear"  # Nothing is begun that the beach would cut short.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id in ["look", "pick", "water", "water_some", "rest"] or i.id == "wear" and time)
+	elif sim.is_walking() and int(sim.state.crab.walks) == 0 and not sim.seen("turned"):  # How to look round comes before where it is going.
+		_all = _all.filter(func(i: Dictionary) -> bool: return i.id == "look") + _all.filter(func(i: Dictionary) -> bool: return i.id != "look")
 	if game.shore and game.crabs.waiting_tile().x <= -90:  # Whoever waits at this beach keeps away while the one from the iceberg is here.
 		_all = _all.filter(func(i: Dictionary) -> bool: return i.id != "shell")
 	if not game.sea_lumps.can_be_fetched():

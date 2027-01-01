@@ -467,7 +467,7 @@ func _wake_up() -> void:
 	_watered = false
 	_nudges = 0
 	mode = Mode.WAKING
-	_approach = 30.0
+	_approach = 0.0 if sim.seen(Story.NEW) else 30.0  # With the story it begins beside the village, and walks there like any other time.
 	crab.sit = 1.0
 	crab.drowsy = true
 	var pose := crab_pose()

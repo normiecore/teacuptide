@@ -29,6 +29,9 @@ func case_somebody_waves() -> void:
 	main.set_mode(main.Mode.HOME)
 	main.story_play.parts[0].set_off()
 	check(sim.is_walking() and sim.bound_for() == "long_sand", "and sets off for Long Sand once it has a name")
+	check(main._approach == 0.0 and main.crab.global_position.distance_to(Island.crab_pose("washing_cove", "long_sand", 0.0)[0]) < 3.0, "from beside the village, where it is seen")
+	main.nipper._rethink()
+	check(main.nipper._all[0].id == "look", "first comes how to look round, not %s" % main.nipper._all[0].id)
 	for what: String in ["water", "turned"]:
 		sim.mark_seen(what)
 	sim.state.crab.walk_started_utc -= 0.05 * CrabWalk.walk_seconds(sim)  # Walks go by the real clock.
