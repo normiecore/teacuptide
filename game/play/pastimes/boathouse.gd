@@ -225,7 +225,7 @@ func _middle() -> Vector3:
 
 func _count() -> void:
 	if kept().get("seen", false):
-		count_told("told:boathouse", game.words.nipper.boathouse)
+		count_told("told:boathouse", game.words.nipper.boathouse_story if Story.on else game.words.nipper.boathouse)
 
 
 func _let_go() -> void:
@@ -370,6 +370,19 @@ func _looks_in() -> void:
 	_to = HIGH
 	_wants_up = 0.001
 	game.hud.hush()
+	if first and Story.on and Story.may_tell(game.sim, "told:boathouse") and game.story_play.may_show("first_crossing"):
+		kept().seen = true
+		_count()
+		game.sim.dirty = true
+		game.save()
+		game.story_play.begin_scene("first_crossing", func(_was_shown: bool) -> void:
+			if run != _run:
+				return
+			_drawn = 1.0
+			_wants_up = 1.0
+			_busy = false
+			say(words.done, 5.5))
+		return
 	if _drawn < 1.0:
 		await pause(0.7)
 		if run != _run:

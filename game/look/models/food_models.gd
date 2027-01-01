@@ -2,7 +2,7 @@ class_name FoodModels
 extends RefCounted
 ## Bowls of food, one shape for them all with its own colours, and one larger thing on top that says what it is.
 
-const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch"]  ## Finds from the headland, the cove, the gull and the tide, and from Wren.
+const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch", "k_label"]  ## Finds from the headland, the cove, the gull and the tide, and from Wren.
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
 const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
@@ -349,6 +349,8 @@ static func keepsake(id: String) -> ArrayMesh:
 				m.ball(Vector3(0, 0.23, 0), Vector3(0.125, 0.115, 0.125), Color("d9a94e"), 16, 10)
 				m.tube([Vector3(0, 0.02, 0), Vector3(0, 0.12, 0)], [0.055, 0.045], Color("b98a3c"), 12, 1)
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.12, 0.022, 0.12), Color("c99a44"), 14, 4)
+			"k_label":
+				(load("res://look/models/story/things_5.gd") as GDScript).label(m)
 			"k_spoon":
 				m.stick(Vector3(-0.02, 0.02, 0), Vector3(0.02, 0.25, 0), 0.013, Color("d3d8de"), 7)
 				m.ball(Vector3(0.028, 0.31, 0), Vector3(0.055, 0.075, 0.018), Color("e6eaee"), 11, 7)

@@ -14,6 +14,7 @@ extends RefCounted
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
 ##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}.
 ##                    `or` is something else that will do as well
+##   called           what it is packed for at home, as in "the oven", if it is done ashore with what lies there
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
@@ -26,6 +27,9 @@ extends RefCounted
 ##   anywhere         whoever it is with may be met in any place, and `place` is only where the list says they are
 ##   or               another answer beside `verb`, {"verb", "thanks", "runs"}, which does it as well. Which it was is kept as `chose`, 0 or 1
 ##   questions        instead of `question`: one for each time
+##   says_at          the same for one spot, whenever it is done: {"0": [...]}
+##   ask, thanks and the rest may be versions, as in data/folk.json: [{"after": [...], "say": [...]}, {"say": [...]}]. The first that fits is said
+##   early            a ride or a moment. Whoever had it before the part began had this behind them too
 ##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
 ##
 ## Kept in state.story.jobs: {id: {"n": how many, "spots": [which], "asked": true, "left": true, "at": [x, y]}}. `left` is once the player has gone somewhere
@@ -99,7 +103,21 @@ static func is_done(sim: Sim, id: String) -> bool:
 
 
 static func _was_before(sim: Sim, job: Dictionary) -> bool:
-	return job.has("passed") and Deeds.met(sim, job.passed) or job.has("part") and Story.of(sim).get("ended", {}).get(str(int(job.part)), -1.0) == 0.0
+	return job.has("passed") and Deeds.met(sim, job.passed) or job.has("early") and _was_early(sim, job) or job.has("part") and Story.of(sim).get("ended", {}).get(str(int(job.part)), -1.0) == 0.0
+
+
+static func _was_early(sim: Sim, job: Dictionary) -> bool:
+	return Favours.is_told(sim, job.early) and float(Favours.of(sim).told[job.early]) < float(Story.of(sim).get("began", {}).get(str(int(job.part)), 0.0))
+
+
+## Words that come in more than one version, as in core/folk.gd.
+static func fitting(sim: Sim, lines: Array) -> Array:
+	if lines.is_empty() or not lines[0] is Dictionary:
+		return lines
+	for version: Dictionary in lines:
+		if Deeds.met(sim, version.get("after", [])):
+			return version.say
+	return []
 
 
 ## Done, and the player has been somewhere else since.
@@ -255,7 +273,7 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 	if job.get("spots", []).size() > 1:
 		kept.get_or_add("spots", []).append(i)
 	sim.dirty = true
-	var out := {"n": int(kept.n), "done": int(kept.n) >= need(job), "got": {}}
+	var out := {"n": int(kept.n), "spot": i, "done": int(kept.n) >= need(job), "got": {}}
 	if out.done:
 		for step: String in job.get("marks", []):
 			sim.mark_seen(step)
@@ -351,6 +369,8 @@ static func fault(content: Content) -> String:
 		for want: Dictionary in job.get("after", []) + job.get("needs", []) + job.get("passed", []) + job.get("until", []):
 			if want.has("job") and by_id(want.job).is_empty():
 				return "%s waits for no such job: %s" % [job.id, want.job]
+		if job.has("early") and not Folk.moments().has(job.early) and not Folk.rides().has(job.early):
+			return "nobody tells " + job.early
 		for line: String in _lines(job):
 			if line.length() > 130:
 				return "too long to read in a bubble: " + line
@@ -358,9 +378,11 @@ static func fault(content: Content) -> String:
 
 
 static func _lines(job: Dictionary) -> Array:
-	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", []) + job.get("instead", [])
-	for at: String in job.get("says", {}):
-		out += job.says[at]
+	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", [])
+	for by: String in ["says", "says_at"]:
+		for at: String in job.get(by, {}):
+			out += job[by][at]
+	out += job.get("instead", [])
 	if job.has("or"):
 		out += job["or"].get("thanks", [])
-	return out
+	return out.reduce(func(all: Array, line: Variant) -> Array: return all + (line.say if line is Dictionary else [line]), [])

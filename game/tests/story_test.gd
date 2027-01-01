@@ -61,7 +61,7 @@ func _data_is_sound() -> void:
 			check(s.get("idea", "") == "" or _words().guide.has(s.idea), "there is an idea called %s" % s.get("idea", ""))
 		for id: String in p.get("opens", []):
 			check(Unfold.PARTS.has(id) or content.objects.has(id) or Wardrobe.garments().has(id), "%s can be made" % id)
-	var known := Folk.moments().keys() + Folk.rides().keys() + Deeds._chapters()
+	var known := Folk.moments().keys() + Folk.rides().keys() + Deeds._chapters() + Folk.people().keys().map(func(who: String) -> String: return "who:" + who)
 	for id: String in Story._data.waits:
 		check(id in known, "somebody tells %s" % id)
 		wants.append(Story._data.waits[id].get("after", []))
@@ -126,8 +126,8 @@ func _where_homes_land() -> void:
 			s.mark_seen("told:" + room))
 	check(_on_to_next(out_of_order, GameClock.time()) == 1, "every room seen and nobody heard is still the first part")
 	var cup := _comes_back(func(s: Sim) -> void: s.mark_seen("told:cup"))
-	check(Story.is_over(cup) and Story.part(cup) == Story.LAST and Story.task(cup).is_empty(), "the teacup back: all five are over, with no question left")
-	check(cup.state.story.ended.values().all(func(t: float) -> bool: return t == 0.0), "and none of them with a date of today")
+	check(not Story.is_over(cup) and _on_to_next(cup, GameClock.time()) == Story.LAST and not Story.task(cup).is_empty(), "the teacup back: the last part is there to be finished")
+	check(cup.state.story.ended.size() == Story.LAST and cup.state.story.ended.values().all(func(t: float) -> bool: return t == 0.0), "and none of them with a date of today")
 
 
 ## Lets the story go on, a minute later.

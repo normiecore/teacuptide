@@ -138,6 +138,12 @@ func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
 	if Story.on and chapter.get("view") is Dictionary:
 		_tell_and_show(id, node, chapter)
 		return
+	if Story.on and game.story_play.may_show(chapter.get("film", "")):  # It is seen instead, and what follows from it with it.
+		_told(id, chapter)
+		for next: Dictionary in Named.chapters(id).filter(func(c: Dictionary) -> bool: return c.id in chapter.get("films", [])):
+			_told(id, next)
+		game.story_play.begin_scene(chapter.film, func(_was_shown: bool) -> void: game.hud.close())
+		return
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
 			_told(id, chapter)

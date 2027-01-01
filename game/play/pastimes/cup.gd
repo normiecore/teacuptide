@@ -264,6 +264,10 @@ func _place_name() -> String:
 func _fill() -> void:
 	if _is_guest():  # Their phone says who it is.
 		return
+	if game.story_play.brings_up(_cup):  # Something else has come up with it.
+		_quick = false
+		_note_down()
+		return
 	var seen: Array = kept().get_or_add("seen", [])
 	inside = CupScenes.choose(_place_name(), game.light_now(), seen, _quick)
 	seen.append(inside)
@@ -545,6 +549,8 @@ func _move(dt: float) -> void:
 	if low == goal and _speed == 0.0:
 		if low == 0.0 and inside != "" and (on or not _friends().is_empty()) and not _held and not _is_guest():
 			_set_out()
+		elif low == 0.0 and on and not _held:
+			game.story_play.came_up()
 		return
 	if game.view.still and not _held:  # There behind a blink, and never seen to fly.
 		if _still_for < 0.0:

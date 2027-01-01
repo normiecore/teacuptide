@@ -1,6 +1,8 @@
 {
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
+ "label": {"seen": ["~ There's a label tied to the handle, folded very neatly. It's in a small, exact hand. IS THIS ANYBODY'S?", "~ On the back it says: It keeps coming down."],
+  "after": ["nipper: Well, it's ours.", "~ Nipper looks over the edge for some time.", "nipper: Who's asking?"]},
  "opens": {
   "title": "What opens it",
   "first": "First: {what}.",
@@ -234,6 +236,7 @@
   "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
   "old_house": "It knocked on its own front door. I'd have got locked out too, but I've never owned anything with a lock.",
   "boathouse": "It carried her out through the roof. And I've been asked to wipe my feet.",
+  "boathouse_story": "It carried him out through the roof. And I've been asked to wipe my feet.",
   "cupboard_open": "The washing line was the lock. I've been sitting under it all this time.",
   "cup_found": "She's gone to the end of the jetty. I'll be over here, looking at a shell.",
   "told_cup": "So that's why it was called the Teacup. I'd had it down as a joke. I've been laughing politely for years.",
@@ -2059,6 +2062,7 @@
   "s_marks": "The sharp stone somebody used to scratch the marks. It fits your hand.",
   "s_sock": "A darning needle that came with the second sock. It has been left in, for next time.",
   "s_doorway": "A door knob, worn smooth. It was under the step.",
+  "k_label": "A label, folded very small and very square. IS THIS ANYBODY'S?",
   "k_spoon": "A teaspoon, left by the gull in exchange for a fruit.",
   "k_key": "A small key from the gull. It has never opened anything you've met.",
   "ticket_punch": "It goes click, and leaves a small hole in the shape of a crab.",
