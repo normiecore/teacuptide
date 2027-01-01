@@ -237,24 +237,6 @@ static func beside() -> Array:
 	return _data.tasks if on else []
 
 
-<<<<<<< Updated upstream
-=======
-## The moments of people (data/folk.json) that a step of a side story waits for or ends with.
-static func first_said() -> Array:
-	if not on:
-		return []
-	if _first.is_empty():
-		for it: Dictionary in _data.tasks:
-			for step_: Dictionary in it.steps:
-				for want: Dictionary in step_.get("after", []) + (step_.get("done", []) if step_.get("done", []) is Array else [step_.done]):
-					var ids: Variant = want.get("heard", want.get("told", ""))
-					for id: String in ids if ids is Array else [ids]:
-						if Folk.moments().has(id) and id not in _first:
-							_first.append(id)
-	return _first
-
-
->>>>>>> Stashed changes
 static func _step_beside(sim: Sim, now: float) -> void:
 	for it: Dictionary in beside():
 		if not Deeds.met(sim, it.after):
