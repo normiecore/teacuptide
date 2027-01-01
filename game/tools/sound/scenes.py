@@ -262,11 +262,11 @@ SCENES.update({
         [("guitar", 1.0, .4, .46, "C4:1 E4:1 G4:2"), ("guitar", 3.2, .8, .44, "A3+C4:2")],
         [("guitar", .4, .5, .64, "C5:1 E5:1 G5:3"), ("guitar", .4, 1, .46, "C3+G3+E4:3"), chord(.3, "C4+E4+G4", loud=.38)],
     ]),
-    "opening_night": dict(loud=-21.5, name="Opening night", shots=[6, 5, 6, 7, 5, 8, 5, 3], keep=["", "", "", "", "", "", "C4+E4+G4", ""], parts=[
+    "opening_night": dict(loud=-21.5, name="Opening night", shots=[6, 5, 6, 7, 5, 6.6, 4.5, 5, 4], keep=["", "", "", "", "", "", "", "C4+E4+G4", ""], parts=[
         [("guitar", .4, .5, .6, "C3:1 E4+G4:1 E4+G4:1 F2:1 C4+A4:1 C4+A4:1 G2:1 D4+G4:1 D4+G4:1"), ("celesta", .4, .5, .56, "G5:2 E5:1 A5:2 C6:1 B5:3")],
         [("pizzicato", .6, .6, .5, "C3:1 D3:1 E3:1"), ("guitar", 3.0, 1, .4, "G4:2")],
         [("harp", .4, .16, .6, "C4:1 E4:1 G4:1 C5:1 E5:1 G5:1 -:3 C6:3"), ("piano", 1.9, 1, .5, "C3+G3+E4:3")],
-        [], [], [],
+        [], [], [], [],
         [("guitar", .4, .5, .66, "C5:1 E5:1 G5:1 C6:2 A5:1 G5:3"), ("guitar", .4, 1.5, .46, "C3+E4:1 F2+C4:1 C3+G3:1"), chord(.3, "C4+E4"), chord(3.2, "C4+E4+G4", loud=.38)],
         [("guitar", .6, 1, .4, "C4:2")],
     ]),
