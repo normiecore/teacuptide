@@ -7,10 +7,6 @@ name: Public pages
 on:
   workflow_dispatch:
   workflow_call:
-    secrets:
-      ASC_KEY_ID: {required: true}
-      ASC_ISSUER_ID: {required: true}
-      ASC_KEY_P8: {required: true}
   push:
     branches: [main]
     paths:
@@ -37,6 +33,7 @@ jobs:
     name: Ask Apple which version people can install
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    environment: apple  # Where the keys are. Only jobs run from main may have them.
     timeout-minutes: 5
     outputs:
       newest: ${{ steps.ask.outputs.newest }}
@@ -45,7 +42,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - id: ask
         run: |
           newest="$(python3 scripts/newest.py)"
@@ -59,14 +56,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: python3 scripts/public_pages.py build/site
       - run: python3 scripts/public_pages.py --old build/pages
       - if: needs.newest.outputs.newest != ''
         env:
           NEWEST: ${{ needs.newest.outputs.newest }}
         run: printf '%s\n' "$NEWEST" > build/pages/newest.json
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
         with:
           path: build/pages
 
@@ -84,4 +81,4 @@ jobs:
       url: ${{ steps.online.outputs.page_url }}
     steps:
       - id: online
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
