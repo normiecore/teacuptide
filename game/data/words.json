@@ -1462,7 +1462,7 @@
       "made:planks": "There's no kiln at home yet. It takes planks, and a swinging saw cuts those.", "planks_used": "There's no kiln at home yet. Build something with planks first, and it comes next.",
       "green_pool": "There's no kiln at home yet. It takes clay, and that lies up at the Green Pool.", "soon": "There's no kiln at home yet. Nipper is still thinking about how to build one."}
   },
-  "story": {"title": "The story so far", "offer": "If you've lost track of who did what, The story so far is with the books in the satchel."},
+  "story": {"title": "The story so far", "offer": "If you've lost track of who did what, it's all written down with the books in the satchel."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
