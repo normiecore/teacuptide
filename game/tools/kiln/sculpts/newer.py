@@ -80,12 +80,12 @@ def _body(n, which, low, high, shape, color, gap=0, ridge=None):
     if above is not None:
         if gap: above = -melt(-above, -(gap - q_[:, None]) * .75, 1.2)
         d = melt(d, above, .5)
+    d = carve(d, np.maximum(beds[:, None] - .30, under_[:, None] - y), .22)
+    d = carve(d, np.maximum(q_[:, None] - .30, (soft - .16)[:, None] - y), .22)  # Boards can be laid there, so it stays just under them.
     if ridge is not None:
         top = gaussian_filter(maximum_filter(ground, int(1.9 / SIZE)), .35 / SIZE)
         up = (y - (top + ridge(X, Z))[:, None]) * .75
         d = melt(d, np.maximum(up, solid - .2), .18)
-    d = carve(d, np.maximum(beds[:, None] - .30, under_[:, None] - y), .22)
-    d = carve(d, np.maximum(q_[:, None] - .30, (soft - .16)[:, None] - y), .22)  # Boards can be laid there, so it stays just under them.
     d = np.maximum(d, (.5 - y_) * s)
     side = step(8.5, 5.5, np.abs(x_))
     d = carve(d, (3.75 + 1.2 * (1 - side) - z_) * s, .5)

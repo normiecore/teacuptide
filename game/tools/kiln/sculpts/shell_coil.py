@@ -17,9 +17,9 @@ def _ridge(x, z):
     """Highest along its line, and gone half a square and a bit to either side. tests/sharing_out_test.gd knows the same gardens."""
     r, a = np.hypot(x - MIDDLE[0], z - MIDDLE[1]), _turn(x, z); out = np.full(np.shape(x), -9.0)
     for k in range(2):
-        off = np.abs(r - OUT * IN ** (a + k)); fades = step(ENDS + .02, ENDS - .10, a + k) * step(-.01, .05, a + k)
+        off = np.abs(r - OUT * IN ** (a + k)); fades = step(ENDS + .02, ENDS - .10, a + k) * step(-.01, .04, a + k)
         ribs = .05 * np.cos((a + k) * RIBS * 2 * np.pi)
-        out = np.maximum(out, np.where(a + k <= ENDS + .02, (.62 + ribs) * fades - 1.0 * off ** 2 * (1 + off), -9.0))
+        out = np.maximum(out, np.where(a + k <= ENDS + .02, (.80 + ribs) * fades - .6 * off ** 2 - 4 * np.maximum(off - .55, 0), -9.0))
     return out
 
 

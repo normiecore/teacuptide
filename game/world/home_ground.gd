@@ -687,7 +687,15 @@ func show_frost(on: bool) -> void:
 	var m := MeshKit.new(31)
 	for id: String in home._grounds:
 		var c := Home._bounds(id).get_center()
-		IceModels.frost(m, func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part, home.height_of(id),
+		var edge := func(a: float, part: float) -> Vector2: return c + Home._edge(a, id) * part
+		if Slope.is_whole(home.sim.state, id):  # Along wherever it ends.
+			var ends: Array = _open_sides(id).reduce(func(all: Array, run: Array) -> Array: return all + run, [])
+			if ends.is_empty():
+				continue
+			edge = func(a: float, part: float) -> Vector2:
+				var s: Dictionary = ends[int(fposmod(a / TAU, 1.0) * ends.size()) % ends.size()]
+				return s.to - s.n * (1.0 - part) * 3.0 - Vector2(3.3, 6.0 - Home.FRONT)
+		IceModels.frost(m, edge, home.height_of(id),
 				func(on: Vector2) -> bool: return not Land.at(home.sim, Vector2i(floori(on.x + 3.3), floori(on.y + 6.0 - Home.FRONT))).is_empty())
 	_frost = home._look.put(m, home, Vector3.ZERO, false)
 
@@ -771,7 +779,7 @@ func reshape() -> void:
 		_on_another()
 	_nth = Shell.nth(home.sim.state)
 	for id: String in home._grounds:
-		var lawn := _lawn(id)
+		var lawn: Mesh = _lawn(id) if Slope.kind(home.sim.state, id) == "" else home._grounds[id].mesh
 		if home._grounds[id].mesh != lawn:  # What lay above it may lie below it now.
 			home._grounds[id].mesh = lawn
 			Look.shade_of(home._grounds[id]).mesh = Look.shade_mesh(lawn)

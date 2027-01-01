@@ -1,6 +1,6 @@
 extends "res://tests/garden_cost.gd"
 ## What a grown crab costs to draw (core/grown.gd), and pictures of it.
-##   grown_cost.gd OUT [clean] [shell2] [shell3] [open3] [open4] [open5] [empty] [budget] [large] [both] [hillside] [split] [pictures] [who] [VIEW...]
+##   grown_cost.gd OUT [clean] [shell2] [shell3] [open3] [open4] [open5] [empty] [bare] [budget] [large] [both] [hillside] [split] [pictures] [who] [VIEW...]
 ## "open4" opens only the first four terraces, and all eight are open without it.
 ## "shell3" is the home on that shell (core/shell.gd), with its own ground lived on too.
 ## "large" puts everything that is built in stages there too, whole, in place of what stood where it goes.
@@ -25,6 +25,8 @@ const VIEWS := {  # Where the player stands, turn, zoom, and the scene.
 	"whole_left": [Vector2i(4, -2), 0.0, 1.0, {"yaw": -1.05, "pitch": 0.30, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
 	"whole": [Vector2i(3, -8), 0.0, 1.0, {"yaw": -0.62, "pitch": 0.36, "distance": 108.0, "fov": 40.0, "lift": -5.0}, 1.0],
 	"whole_right": [Vector2i(4, -2), 0.0, 1.0, {"yaw": 0.85, "pitch": 0.34, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
+	"plan": [Vector2i(3, -8), 0.0, 1.0, {"yaw": 0.45, "pitch": 0.62, "distance": 62.0, "fov": 40.0, "lift": -3.0}],  # As the shells were drawn when they were planned.
+	"above": [Vector2i(3, -8), 0.0, 1.0, {"yaw": 0.0, "pitch": 1.25, "distance": 56.0, "fov": 40.0, "lift": -3.0}],
 	"behind": [Vector2i(0, -20), 0.0, 1.0, {"yaw": 2.6, "pitch": 0.30, "distance": 90.0, "fov": 40.0, "lift": -2.0}],
 	"hills": [Vector2i(1, -21), 0.35, 0.9, "home"],
 	"hills_far": [Vector2i(1, -21), 0.0, 1.7, "home"],
@@ -56,6 +58,9 @@ func _initialize() -> void:
 		if "open%d" % n in args:
 			open = n
 	var main: Node = await _open(open - 3, "empty" in args)
+	if "bare" in args:  # Nothing on it but grass.
+		main.sim.state.home.items = []
+		main.sim.state.home.plants = []
 	for n in range(2, 7):
 		if "shell%d" % n in args:
 			Moving._across(main.sim, main.clock.now(), n)
