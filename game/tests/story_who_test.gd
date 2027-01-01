@@ -40,6 +40,19 @@ func case_only_what_has_happened() -> void:
 			check(who in part.people and part.stands[who][0][0].is_empty(), "%s always has a line" % who)
 
 
+## A first hour can be told again from it: whoever was met, what was given, and what was in the shell.
+func case_the_first_hour() -> void:
+	await home_at("long_sand", _bare)
+	sim.state.story = {"began": {"0": 0.0}, "ended": {}}
+	sim.state.crab.gifts = 1
+	for who: String in ["pim", "tuck"]:
+		Named._kept(sim, who).told["met"] = 5.0
+	for what: String in ["tall_shell", "shell_moon"]:
+		sim.mark_seen(what)
+	var says: String = "\n".join(Story.so_far(sim)[0].pages.map(func(p: Dictionary) -> String: return p.says))
+	check("Pim" in says and "something you had grown" in says and "moon was asleep" in says and not "Somebody lives in there" in says, "the four, the present and the moon are in it: " + says)
+
+
 func case_the_page() -> void:
 	await home_at("long_sand", _bare)
 	sim.state.story = {"began": {"0": 0.0, "1": 5.0, "2": 9.0}, "ended": {"0": 0.0, "1": 8.0}}

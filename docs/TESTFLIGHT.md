@@ -64,6 +64,10 @@ Needed once, for visits while a friend is away. Game Center and iCloud backup wo
    the same. A small page with CloudKit JS makes it: record type `Bell`, `to` equals something, on create and update.
 3. `scripts/check_apple_setup.py` turns on Push Notifications for the app ID. The next build needs a new profile, so sign
    that one with the workflow's own signing.
+
+**Friends are for 16 and over** (`game/friends/sixteen.gd`). Needed once, before a build that has it: on Apple's page
+Certificates, Identifiers & Profiles > Identifiers > the game's ID, tick Declared Age Range and save. The next build needs a new
+profile, as above. A build signed without it is not uploaded, since nobody could use friends in it.
 4. A phone never hears of what it did itself, and shows nothing while the game is in front. Try it on two phones with
    different Apple Accounts, and put the game away on the one that should hear.
 

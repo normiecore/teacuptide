@@ -275,6 +275,8 @@ func _enter() -> void:
 	show_room(ShellRooms.choose(seen))
 	seen.append(found)
 	game.sim.mark_seen("tall_shell")
+	if ShellRooms.kind(found) == 1:  # For The story so far (data/story/part_0.json).
+		game.sim.mark_seen("shell_" + found)
 	while seen.size() > 40:
 		seen.pop_front()
 	game.sim.dirty = true

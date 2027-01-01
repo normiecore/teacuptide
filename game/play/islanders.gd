@@ -7,7 +7,7 @@ extends Node
 const SEATS := [Vector3(-2.2, 9.35, Home.FRONT + 0.3), Vector3(-0.75, 9.35, Home.FRONT + 0.3), Vector3(0.7, 9.35, Home.FRONT + 0.3)]  ## Bartle takes the first when he visits.
 const NEAR_LADDER := Vector2i(5, 5)
 const CLAW := [Vector3(0.62, 0, -0.35), Vector3(-0.62, 0, -0.4)]  ## Beside the player on the claw.
-const NEWS := ["first", "parcel", "thanks", "off", "moment", "choice", "ride", "ask"]  ## What Folk.next gives that hasn't been heard yet and matters. The rest is company.
+const NEWS := ["first", "parcel", "thanks", "off", "moment", "choice", "ride", "ask", "lenses"]  ## What Folk.next gives that hasn't been heard yet and matters. The rest is company.
 const ONE_STEP := 3.0  ## Metres from the claw within which somebody gets on with one step.
 const ALOFT := 0.7  ## Middle of somebody sitting, above their seat.
 
@@ -455,12 +455,37 @@ func _heard(who: String, what: Dictionary, where: String) -> void:
 		"moment":
 			if what.has("asks"):
 				game.hud.open_choice(what.asks.question, what.asks.options.map(func(o: Dictionary) -> Array: return [o.label, _answer.bind(who, what.id, o)]))
+		"lenses", "list":
+			_which_list(who, what.asks)
 		"off":
 			if seated.has(who):
 				_see_off(who)
 	_hand_over(who, got)
 	if what.kind == "ask" and shore:
 		game.sound.effect("page", 1.1, 0.5)
+	game.save()
+
+
+## With a list open, whether to go on with it comes first.
+func _which_list(who: String, said: Dictionary, others := false) -> void:
+	var another := [said.later, game.hud.close]
+	if Lenses.open_list(game.sim) != "" and not others:
+		var on := [[said.go_on, game.hud.close]]
+		if not Lenses.to_pick(game.sim).is_empty():
+			on.append([said.change, _which_list.bind(who, said, true)])
+		game.hud.open_choice(said.how, on, game.hud.close)
+		return
+	game.postcards.spotting.count_old_ones()
+	game.hud.open_choice(said.question, Lenses.to_pick(game.sim).map(func(id: String) -> Array: return [Favours.all()[id].label, _picks.bind(who, id)]) + [another], game.hud.close)
+
+
+func _picks(who: String, list: String) -> void:
+	var said := Folk.picks(game.sim, list, game.clock.now())
+	game.wildlife.ask_again()
+	_play(who, said.say, func() -> void:
+		game.hud.close()
+		_hand_over(who, said.got))
+	game.sound.effect("page", 1.1, 0.5)
 	game.save()
 
 
@@ -549,6 +574,7 @@ func _what_it_is(kind: String, id: String) -> String:
 		"seed": return (words.cutting if Cuttings.is_one(id) else words.seed).format({"thing": game.content.name_of(id).to_lower()})
 		"keepsake": return game.words.keepsakes.get(id, "")
 		"cup": return words.cup
+		"lens": return words.tripod if id == "tripod" else words.lens.format({"thing": Glass.LENSES[id].name})
 	return ""
 
 
