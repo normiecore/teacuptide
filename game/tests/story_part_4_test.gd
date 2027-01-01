@@ -371,3 +371,42 @@ func case_button_speaks_for_himself() -> void:
 	check(main.islanders._speaker("olive", line) == "button", "and it is his")
 	check(main.islanders.who_says("button").name == "Button", "under his name")
 	check(main.islanders._speaker("olive", "It was a cat, love.") == "olive", "and hers stay hers")
+
+
+## Who wants a plate touches the plates, which stand beside the door, and not its middle. From wherever one looks.
+func case_the_plates_answer_a_touch() -> void:
+	await _home("grass_shoulder", KNOWN + ["sid:burrow"], ["lid", "what_lid", "good_evening", "follow"], ["story:lid"], {"sid:reason": 3, "sid:followed": 1})
+	await _ashore()
+	var on: Shore
+	for part: Shore in main.shore.parts():
+		if part.place == "grass_shoulder":
+			on = part
+	var job := StoryJobs.by_id("borrow_plate")
+	var door: Vector3 = main.story_play._at(on, [18, 1.5])
+	var foot := door + Vector3(-1.1, 0, 0.3)
+	foot.y = on.floor_at(foot.x, foot.z)
+	for turn: float in [-0.5, -0.2, 0.0, 0.2, 0.5]:
+		main.walker.enter(Vector2i(17, 4) + on._origin, main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		await wait(0.5)
+		main.view.turn += turn
+		await wait(0.8)
+		for up: float in [0.05, 0.2, 0.4]:
+			var at: Vector2 = main.view.unproject_position(on.to_global(foot + Vector3(0, up, 0)))
+			var under: Array = main.story_play._under(at)
+			check(under[1].get("id", "") == "borrow_plate" and under[0] < 16.0, "the plates are there to be touched, %.1f up with the view at %.1f: %.0f away" % [up, turn, under[0]])
+	await tap_at(main.view.unproject_position(on.to_global(foot + Vector3(0, 0.3, 0))))
+	await until(func() -> bool: return StoryJobs.is_done(sim, "borrow_plate"), "a touch on them borrows one", 25.0)
+	await _through()
+	var open: Array = Story.task(sim).steps.filter(func(s: Dictionary) -> bool: return not s.done and s.idea.begins_with("job_plate_")).map(func(s: Dictionary) -> String: return s.at)
+	check(open == ["green_pool", "dunes", "home"], "the list names everybody who has plates, each where they are: %s" % [open])
+	StoryJobs.ask(sim, "plate_olive")
+	StoryJobs.do(sim, "plate_olive", -1, main.clock.now())
+	check(Tasks.next_step(Story.task(sim)).at == "dunes", "and after Olive it goes on to the next: %s" % [Tasks.next_step(Story.task(sim))])
+
+
+## What the film has said isn't said again.
+func case_sid_says_it_once() -> void:
+	var view: Dictionary = Named.chapters("sid").filter(func(c: Dictionary) -> bool: return c.id == "burrow")[0].view
+	var says: Array = Named.chapters("sid").filter(func(c: Dictionary) -> bool: return c.id == "burrow")[0].says
+	check(says.slice(int(view.to)) == ["I never saw who. I thought it was meant for somebody else."], "only what the film leaves out is left: %s" % [says.slice(int(view.to))])

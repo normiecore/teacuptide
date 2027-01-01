@@ -189,6 +189,7 @@
       },
       {
         "job": "reason_olive",
+        "with": "olive",
         "did": "It wasn't a cat, he wasn't born like it, and he isn't shy",
         "done": [
           {
@@ -244,9 +245,53 @@
       },
       {
         "job": "plate_olive",
+        "with": "olive",
         "done": [
           {
             "any": [
+              {
+                "job": "plate_olive"
+              },
+              {
+                "did": "sid:plate",
+                "n": 3
+              },
+              {
+                "heard": "doris:ninth"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "job": "plate_marram",
+        "with": "marram",
+        "done": [
+          {
+            "any": [
+              {
+                "job": "plate_marram"
+              },
+              {
+                "did": "sid:plate",
+                "n": 3
+              },
+              {
+                "heard": "doris:ninth"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "job": "plate_own",
+        "with": "nipper",
+        "done": [
+          {
+            "any": [
+              {
+                "job": "plate_own"
+              },
               {
                 "did": "sid:plate",
                 "n": 3
@@ -452,12 +497,13 @@
       "view": {
         "scene": "nobody_came",
         "from": 1,
-        "to": 1
+        "to": 3
       },
       "says": [
         "Who dug this? I did. I've always said I did.",
         "I'd gone to sleep in the wind. I woke up with a roof on, and somebody's dinner next to me.",
-        "Eleven nights, it came. I never saw who. I thought it was meant for somebody else."
+        "Eleven nights, it came.",
+        "I never saw who. I thought it was meant for somebody else."
       ]
     },
     "doris:ninth": {
