@@ -15,7 +15,7 @@ func _init() -> void:
 
 func case_the_list_is_sound() -> void:
 	check(StoryJobs.fault(main.content) == "", "every job can be done: " + StoryJobs.fault(main.content))
-	for job: Dictionary in StoryJobs.all().filter(func(j: Dictionary) -> bool: return int(j.part) == 4 and j.has("runs")):
+	for job: Dictionary in StoryJobs.all().filter(func(j: Dictionary) -> bool: return int(j.get("part", -1)) == 4 and j.has("runs")):
 		check(main.story_play.parts[4].has_method(job.runs), "the part can do " + job.runs)
 
 
