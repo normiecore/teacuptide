@@ -74,9 +74,11 @@ def ask(what, with_=None, e="asked", within=15):
 
 
 def touch(word, within=20, further=False):
-    """Touches the first thing on the screen with this word on it, once it lies still. `further` looks below as well."""
-    until, before = time.time() + within, None
-    while time.time() < until:
+    """Touches the first thing on the screen with this word on it, once it lies still. `further` looks below as well.
+    On a slow phone one look can take most of the time there is, so it always looks four times."""
+    until, before, looks = time.time() + within, None, 0
+    while time.time() < until or looks < 4:
+        looks += 1
         now = next(((x, y) for text, x, y in things() if text.lower() == word.lower()), None)
         if now and now == before:
             adb("shell", "input", "swipe", *map(str, now + now), "90")  # As long as a finger rests. A tap of no length can be missed.
