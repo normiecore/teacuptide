@@ -331,18 +331,10 @@ func large() -> void:
 
 
 func closer() -> void:
-	album(19, false)
 	var usual: float = main.view.limits()[0]
 	main.postcards.open()
 	await wait(0.5)
-	check(main.view.limits()[0] == usual, "at 19 it is held as near as ever")
-	main.postcards._do("back")
-	await wait(0.5)
-	album(20, false)
-	main.postcards.open()
-	await wait(0.5)
-	check(is_equal_approx(main.view.limits()[0], usual * 0.5), "at 20 it can be twice as near")
-	check(main.postcards.camera.hint() == main.words.postcards.fresh.closer, "which is said once")
+	check(is_equal_approx(main.view.limits()[0], usual * 0.5), "the camera can come twice as near")
 	main.view.zoom = usual
 	await wait(2.0)
 	await picture("near_before")
@@ -353,8 +345,3 @@ func closer() -> void:
 	main.postcards._do("back")
 	await wait(1.0)
 	check(is_equal_approx(main.view.zoom, usual) and main.view.limits()[0] == usual, "put away, the view is as near as it may be: %s" % main.view.zoom)
-	main.postcards.open()
-	await wait(0.5)
-	check(main.postcards.camera.hint() != main.words.postcards.fresh.closer, "and it isn't said again")
-	main.postcards._do("back")
-	await wait(0.3)

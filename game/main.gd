@@ -735,6 +735,8 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
+	if postcards.lapse.is_on():
+		return postcards.lapse.hour()
 	if sleeping.is_on():
 		return sleeping.hour()
 	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
@@ -1399,6 +1401,8 @@ func _two_fingers() -> void:
 func _zoom(factor: float) -> void:
 	if not view.can_move():
 		return
+	if postcards.framing:
+		factor = postcards.zoomed(factor)
 	var past := view.pinch(factor)
 	var was := mode
 	if inside.pinched(past):

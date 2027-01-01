@@ -72,6 +72,10 @@ func garden() -> void:
 	await wait(1.0)
 	check(world() == was and cards.is_open() and main.hud._sheet == null, "nothing in the garden was used")
 	await until(func() -> bool: return not main.walker.is_walking(), "they stand where they were asked to")
+	main.postcards.camera.close_note()
+	main.postcards.slide_to("length", 50.0)  # A long one has gone to whoever was touched. This is back with the player.
+	await wait(1.5)
+	await tap_at(main.view.unproject_position(main.person.global_position + Vector3(0, 0.9, 0)))
 	await wait(1.2)
 	check(main.person.action == "wave", "they turn round and wave (doing \"%s\")" % main.person.action)
 	var light: String = main.light_now()
