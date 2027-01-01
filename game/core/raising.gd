@@ -86,9 +86,10 @@ static func lies_there(sim: Sim, n: int) -> bool:
 static func bring_plants(sim: Sim, n: int, now: float) -> void:
 	var home := Rooms.garden(sim)
 	var free := {}
+	var ways := ShellWays.squares(n)
 	for id: String in Shell.heights(sim.state):
 		for tile: Vector2i in Content.tiles_in(id):
-			if sim.can_plant(tile) and sim.item_at(tile).is_empty():
+			if tile not in ways and sim.can_plant(tile) and sim.item_at(tile).is_empty():
 				free[tile] = true
 	var all := as_at_home(sim, n, now)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(free.has(Sim.tile_of(a))) > int(free.has(Sim.tile_of(b))))  # Those that can stay first.
