@@ -1,22 +1,27 @@
 class_name ShellTools
 extends RefCounted
-## Raising and lowering the ground of the larger shell, and painting the bands of either. Both are on the first tab of the Build
+## Raising and lowering the ground of the larger shell, and painting either: the shell itself, and its bands. Both are on the first tab of the Build
 ## tray (play/build_tray.gd). The rules are in core/shell.gd. Nothing here costs anything, and all of it can be undone.
 
 const RAISE := "raise_ground"
 const LOWER := "lower_ground"
 const PAINT := "paint_shell"
 const BY := {RAISE: 1, LOWER: -1}
-const COLOUR := "paint_"  ## Before the name of one of Shell.PAINTS.
-const BANDS := ["Wide band", "Thin band"]
-const NAMES := {"russet": "Rust", "sea": "Sea green", "deep": "Deep blue", "coral": "Coral", "sun": "Yellow", "plum": "Plum"}
+const COLOUR := "paint_"  ## Before a colour (Shell.is_colour).
+const OWN := "paint_"  ## The colour that part came with.
+const PARTS := [Shell.ITSELF, 0, 1]  ## As they lie on the tray.
+const CALLED := ["Wide band", "Thin band", "Shell"]
+const NAMES := {"russet": "Rust", "sea": "Sea green", "deep": "Deep blue", "coral": "Coral", "sun": "Gold", "plum": "Plum",
+	"pigface": "Old rose", "sea_spinach": "Green", "lilly_pilly": "Crimson", "moonflower": "White", "taro": "Mauve", "sea_daisy": "Yellow", "beach_glory": "Violet", "ginger": "Red", "banksia": "Copper",
+	"paper_daisy": "Straw", "coast_rosemary": "Grey-blue", "silver_grass": "Silver", "finger_lime": "Lime", "coconut": "Brown", "pandanus": "Apricot", "grass_tree": "Sand", "coral_daisy": "Salmon",
+	"blue_glory": "Blue", "blush_moonflower": "Blush", "plum_ginger": "Wine", "sky_daisy": "Pale blue", "lagoon_daisy": "Turquoise", "midnight_glory": "Ink"}
 const CLEARED := 3  ## Pieces of ground, all of which show clean shell.
 const FROM := {"zoom": 2.2, "turn": -0.62, "tilt": -0.04, "slide": Vector3.ZERO}  ## Where both bands are in view.
 
 var game: Node
 var tray: BuildTray
 var painting := false  ## The colours lie on the tray.
-var band := 0
+var band := 0  ## Which part is being painted: a band, or Shell.ITSELF.
 var _was := {}  ## How the player had the view.
 
 
@@ -33,17 +38,27 @@ func choices() -> Array:
 	return out
 
 
-static func colours() -> Array:
-	return Shell.PAINTS.keys().map(func(id: String) -> String: return COLOUR + id)
+## What the part that is being painted came with, the six that everybody has, and the flowers that have been picked.
+func colours() -> Array:
+	var out := (Shell.PAINTS.keys() + Colours.known(game.sim)).map(func(id: String) -> String: return COLOUR + id)
+	return [OWN] + out if band == Shell.ITSELF or not Shell.PAINTS.has(_came_with()) else out
+
+
+func _came_with() -> String:
+	return "" if band == Shell.ITSELF else Shell.CAME_WITH[Shell.nth(game.sim.state)][band]
+
+
+static func name_of(id: String) -> String:
+	return "Cream" if id == OWN else NAMES[id.trim_prefix(COLOUR)]
 
 
 static func is_colour(id: String) -> bool:
-	return id.begins_with(COLOUR) and Shell.PAINTS.has(id.trim_prefix(COLOUR))
+	return id == OWN or id.begins_with(COLOUR) and Shell.is_colour(id.trim_prefix(COLOUR))
 
 
-## Whether that colour is on the band that is being painted.
+## Whether that colour is on the part that is being painted.
 func is_on(id: String) -> bool:
-	return is_colour(id) and Shell.paint(game.sim.state)[band] == id.trim_prefix(COLOUR)
+	return is_colour(id) and Shell.part(game.sim.state, band) == id.trim_prefix(COLOUR)
 
 
 # --- Paint ----------------------------------------------------------------------------------------------------------
@@ -51,7 +66,7 @@ func is_on(id: String) -> bool:
 
 func begin_paint() -> void:
 	painting = true
-	band = 0
+	band = PARTS[0]
 	_was = game.view.kept()
 	var to := FROM.duplicate()
 	to.slide = game.home.global_basis * Vector3(-1.0, 0.0, -8.0)  # The larger one's spire stands far back.
@@ -127,12 +142,17 @@ func _settle(level: String) -> void:
 # --- Pictures -------------------------------------------------------------------------------------------------------
 
 
-static func draw(on: CanvasItem, id: String, c: Vector2) -> void:
+## `flower` is the picture of the one a colour comes from: two colours can look the same to somebody.
+static func draw(on: CanvasItem, id: String, c: Vector2, flower: Texture2D = null) -> void:
 	if is_colour(id):
-		var colour := Color(Shell.PAINTS[id.trim_prefix(COLOUR)])
+		var colour := Shell.CREAM if id == OWN else Shell.colour(id.trim_prefix(COLOUR))
 		on.draw_circle(c, 17.0, colour, true, -1.0, true)
 		on.draw_arc(c + Vector2(-1, -1), 11.0, PI * 1.05, PI * 1.45, 12, colour.lightened(0.45), 3.0, true)
 		on.draw_arc(c, 17.0, 0.0, TAU, 40, Cloth.CREAM, 2.4, true)
+		if flower:
+			var by := c + Vector2(14, 10)
+			on.draw_circle(by, 11.5, Cloth.CREAM, true, -1.0, true)
+			on.draw_texture_rect(flower, Rect2(by - Vector2(10, 10.5), Vector2(20, 20)), false)
 		return
 	if id == PAINT:
 		on.draw_circle(c, 17.0, Color("e9d8bf"), true, -1.0, true)
