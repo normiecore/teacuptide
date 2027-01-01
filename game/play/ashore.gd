@@ -20,6 +20,9 @@ const NEAR_BY := 4.0  ## Metres from which somebody can have a look at it.
 const LOW := {"rock": 0.3, "log": 0.3, "pan": 0.0, "swamp": 0.0, "plot": 0.0, "stone_seat": 0.4, "mound": 0.6, "fence": 0.8, "burrow_bed": 0.5, "burrow_table": 0.5}  ## How high these take a touch. Anything else is taken for a trunk.
 const SEEN_FROM := 95.0  ## A beach is drawn when the crab is this near,
 const BAY_FROM := 175.0  ## and the bay, which has no hills to hide behind, from further off.
+const CROWN := {"quince": 0.95}  ## How far from the middle of its fruit, in metres, a touch is on a tree. Nuts and pandanus hang in one small bunch:
+const BUNCH := 0.4
+const RIGHT_ON := 14.0  ## Points from something seen between the fruit at which a touch is for that, and not for the tree.
 
 var game: Node
 var shores := {}  ## Every beach in this build, made once.
@@ -874,13 +877,18 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 			out.append([gap, out.size(), what])
 	var here: Array[Shore] = shore.parts()
 	here = here.filter(func(area: Shore) -> bool: return not is_hidden(area))  # Nothing on the hill overhead, and nothing under it.
+	var tree := _fruit_under(at)
+	if not tree.is_empty():
+		add.call(reach * 0.8, INF, _go_to_standing.bind(tree[1]))  # Whoever stands there, or something small in front of it, goes first.
+	# What lies behind it answers only for a finger right on it, and not through the leaves.
+	var behind := func(there: Vector3) -> bool: return not tree.is_empty() and there.distance_to(origin) > tree[0] and (is_in_leaves(game.view.unproject_position(there), tree) or _gap_to(there, at) > RIGHT_ON)
 	for area: Shore in here:
 		var spots: Array = game.sim.state.places[area.place].spots
 		for i in spots.size():
-			if not spots[i].taken:
+			if not spots[i].taken and not behind.call(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0)):
 				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
 		for id: String in area.patches:
-			if area.patches[id].gift.visible:
+			if area.patches[id].gift.visible and not behind.call(area.patch_middle(id)):
 				add.call(_gap_to(area.patch_middle(id), at), reach, game.wild.ask_patch.bind(area, id) if game.content.plants.has(area.patches[id].kind) else _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
 	var loose := not out.is_empty()
 	if shore in here:  # Everybody belongs to the landing, also who stands further in.
@@ -1072,6 +1080,56 @@ func _touch_crab(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	game.wild.ask(part(), func() -> Vector3: return crab.to_global(on), [["home", game.words.steps.go_home, walk_home]], true)
 
 
+func _go_to_standing(tile: Vector2i) -> bool:
+	game.sound.play("step")
+	_mean(tile)
+	game.walker.go([tile] as Array[Vector2i], true, _look_at.bind(tile))
+	return true
+
+
+## The big tree with something to pick whose crown is under the finger, the nearest to the eye, as [how far away it is, its
+## tile, where the middle of its fruit is in the picture and how wide that is], or nothing. Long grass behind a quince took every
+## touch on the fruit.
+func _fruit_under(at: Vector2) -> Array:
+	var found := []
+	if not game.sim.seen("made"):  # Nothing is picked from one before that (Wild.touched_fruit).
+		return found
+	for area: Shore in game.shore.grounds():
+		if is_hidden(area):
+			continue
+		for id: String in area.bears:
+			var kind := WildFruit.on(game.sim, Shore.BESIDE.get(area.place, area.place), id)
+			if id in area._bare or kind == "":
+				continue
+			var middle: Vector3 = area.landing().to_global(area.bears[id][1])
+			var away: float = middle.distance_to(game.view.global_position)
+			if game.view.is_position_behind(middle) or middle.distance_to(game.person.global_position) > CloseUp.FAR or not found.is_empty() and found[0] < away:
+				continue
+			var wide: float = game.view.unproject_position(middle).distance_to(game.view.unproject_position(middle + game.view.global_basis.x * CROWN.get(kind, BUNCH)))
+			var off: Vector2 = at - game.view.unproject_position(middle)
+			if Vector2(off.x, off.y * (2.2 if off.y > 0.0 else 1.0)).length() > wide:  # Under the leaves one sees through to the ground.
+				continue
+			var tile: Vector2i = game.wild._tile_of(area, id)
+			if not game.shore.is_cut_off(tile) and not _has_sunk(middle):
+				found = [away, tile, game.view.unproject_position(middle), wide]
+	return found
+
+
+## The fruit hangs under the leaves, and between it one sees through to the ground. Above it nothing can be seen.
+func is_in_leaves(at: Vector2, tree: Array) -> bool:
+	return at.y < tree[2].y - tree[3] * 0.1 and at.distance_to(tree[2]) < tree[3]
+
+
+## Whether a tree is out of the way just now, because the player is behind it. The same sum as in look/shaders/paint.gdshader.
+func _has_sunk(tree: Vector3) -> bool:
+	var eye: Vector3 = game.view.global_position
+	var ray: Vector3 = game.person.global_position + Vector3(0, 0.8, 0) - eye
+	var flat := Vector2(ray.x, ray.z)
+	var along := Vector2(tree.x - eye.x, tree.z - eye.z).dot(flat) / maxf(flat.length_squared(), 0.01)
+	var over := eye + ray * along
+	return along > -0.3 and along < 0.94 and over.y < 10.5 and Vector2(tree.x - over.x, tree.z - over.z).length() < 3.0
+
+
 ## The rock or tree a touch is on, or null. A tree counts all the way up its trunk.
 func _standing_at(at: Vector2) -> Variant:
 	var best := 30.0
@@ -1134,11 +1192,12 @@ func _sit_on_log(tile: Vector2i) -> void:
 			game.walker.take_seat(Transform3D(Basis(Vector3.UP, best.yaw), best.at - Vector3(0, LOG_SEAT, 0)), "sit")
 
 
-## A word about what stands there, once you are beside it. Never over somebody else's words.
+## A word about what stands there, once you are beside it. Never over somebody else's words, but what can be picked or cut
+## there is offered all the same.
 func _look_at(tile: Vector2i) -> void:
 	if game.shore:
 		_sit_on_log(tile)
-	if game.shore == null or game.hud.toast_text() != "":
+	if game.shore == null:
 		return
 	for part: Shore in game.shore.grounds():
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
@@ -1152,7 +1211,7 @@ func _look_at(tile: Vector2i) -> void:
 
 ## A line about something, and what else there is to say of it. What has buttons beside it now says enough.
 func _say_with(lines: Array, more: String) -> void:
-	if game.wild.has_tree():
+	if game.wild.has_tree() or game.hud.toast_text() != "":
 		return
 	game.hud.say(lines[_looked % lines.size()] + ("" if more == "" else " " + more), 0.0 if more == "" else 6.0)
 	_looked += 1
