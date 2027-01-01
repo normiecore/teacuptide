@@ -32,8 +32,53 @@ def coil():
     sizes = [[4], [3, 4], [2, 3, 4, 5], [2, 3, 4, 5, 6, 7]]
     return squares, high, [["coil_%d" % i for i in s] for s in sizes], lambda x, y: math.hypot(x + .5 - cx, y + .5 - cy) < edge + .84 and y < 3
 
+CONCH = """
+-22        +ii+
+-21      +iiii+
+-20      iiiii+
+-19     +iiiii+
+-18     +iiiii
+-17      iiiiii
+-16    +eeeeeeee   ++++++ggg+
+-15    +eeeeeeee  +ggggggggg+
+-14    +eeeeeeee###gggggggggg
+-13    +eeeeeeee####ggggggggggg
+-12    +eeee##cc###########gggggggg
+-11    +eeee##ccc########ddddddd#bb
+-10    +eeee##ccc####ddddddddddd#bb
+ -9   kkeeee##ccc####ddddddddddd#bb
+ -8  +kk#cccccccc####ddddddddddd#bb
+ -7  +kk#cccccccc####ddddddddddd#bb
+ -6  +kk#cccccccc####ddddddddddd#bb
+ -5  +kk#cccccccc#####dddddd####bbb
+ -4  +kk#ccccccc######qqqq###bbbb##
+ -3  +kk#ccccccc######qqqq###bbb###
+ -2  +kk##########ssbbbbbbbbbbbb#nn
+ -1  +kkkkkk######ssbbbbbbbbbbbb#nn
+  0   kkkkkk......ssbbbbbbbbbbbb#nn
+  1    +kkkk......ssbbbbbbbbbbbbooo
+  2     ++++......++++++++++++++ooo
+  3                             oo
+"""
 
-SHELLS = {6: coil}
+
+def conch():
+    """Drawn square by square from the plan's picture: a high back, a low dip behind the field, and a wing that turns up at its tip.
+    A letter is a garden, # bare shell, + where boards may lie, . the first garden. tools/kiln/sculpts/shell_conch.py has the same."""
+    squares, lay = {}, set()
+    for line in CONCH.strip("\n").split("\n"):
+        y = int(line[:3])
+        for i, c in enumerate(line[4:]):
+            at = (i - 8, y)
+            if c == "+": lay.add(at)
+            elif c == "#": squares[at] = None
+            elif c not in " .": squares[at] = "conch_%d" % ("ksecbqdgion".index(c) + 1)
+    high = dict(zip(["conch_%d" % i for i in range(1, 12)], [10.4, 8.9, 11.0, 11.6, 8.1, 7.3, 6.5, 7.3, 10.4, 8.9, 9.5]))
+    sizes = [[1], [1, 2, 3], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6, 7, 8, 9]]
+    return squares, high, [["conch_%d" % i for i in s] for s in sizes], lambda x, y: (x, y) in lay
+
+
+SHELLS = {4: conch, 6: coil}
 
 
 def rects(cells):
