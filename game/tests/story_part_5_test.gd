@@ -49,6 +49,14 @@ func _begin(place: String, done: Array, edit := Callable()) -> void:
 	check(Story.part(sim) == 5 and Story.is_about(sim, "nell"), "the story is about Nell now")
 
 
+## A scene that takes the view is passed over: what follows from it is what is tried here.
+func wait(seconds: float) -> void:
+	await super(seconds)
+	if main and main.scene_view.is_on():
+		main.scene_view.skip()
+		await super(0.5)
+
+
 func _gathers() -> void:
 	for kind: String in ["stone", "clay", "driftwood"]:
 		sim.state.bag.materials[kind] = int(sim.state.bag.materials.get(kind, 0)) + 5

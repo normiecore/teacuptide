@@ -277,7 +277,7 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 				lines.append_array(job.get("instead", []))
 			if job.id == CORNER:
 				game.kin.goes_to_bed()
-			lines.append_array(StoryJobs.fitting(game.sim, job.get("thanks", [])))
+			lines.append_array(StoryJobs.lines(game.sim, job.get("thanks", [])))
 			if with and is_instance_valid(with):
 				_talk(job.who, with, lines, game.save)
 			else:
@@ -409,7 +409,7 @@ func talk(who: String, node: Node3D) -> bool:
 	var can := _can(job)
 	if not first and not can and not job.has("again"):  # They have said it, and go on with their day.
 		return false
-	var lines := StoryJobs.fitting(game.sim, job.get("ask", []) if first else [] if can and not job.has("verb") else job.get("again", job.get("ask", [])))
+	var lines := StoryJobs.lines(game.sim, job.get("ask", []) if first else [] if can and not job.has("verb") else job.get("again", job.get("ask", [])))
 	_talk(who, node, lines, func() -> void:
 		StoryJobs.ask(game.sim, job.id)
 		game.save()

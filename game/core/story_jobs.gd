@@ -106,16 +106,6 @@ static func _was_early(sim: Sim, job: Dictionary) -> bool:
 	return Favours.is_told(sim, job.early) and float(Favours.of(sim).told[job.early]) < float(Story.of(sim).get("began", {}).get(str(int(job.part)), 0.0))
 
 
-## Words that come in more than one version, as in core/folk.gd.
-static func fitting(sim: Sim, lines: Array) -> Array:
-	if lines.is_empty() or not lines[0] is Dictionary:
-		return lines
-	for version: Dictionary in lines:
-		if Deeds.met(sim, version.get("after", [])):
-			return version.say
-	return []
-
-
 ## Done, and the player has been somewhere else since.
 static func has_left(sim: Sim, id: String) -> bool:
 	return is_done(sim, id) and (of(sim, id).get("left", false) or _was_before(sim, by_id(id)))
@@ -153,6 +143,16 @@ static func left_in(sim: Sim, job: Dictionary) -> Array:
 
 static func _has_spot(sim: Sim, job: Dictionary, i: int) -> bool:
 	return is_done(sim, job.id) or job.spots.size() > 1 and of(sim, job.id).get("spots", []).any(func(k: Variant) -> bool: return int(k) == i)
+
+
+## The lines that hold for this home, in order. Or whole versions, {"after": [...], "say": [lines]}: then only the first that holds.
+static func lines(sim: Sim, from: Array) -> Array:
+	if not from.is_empty() and from[0] is Dictionary and from[0].say is Array:
+		for version: Dictionary in from:
+			if Deeds.met(sim, version.get("after", [])):
+				return version.say.duplicate()
+		return []
+	return from.filter(func(l: Variant) -> bool: return l is String or Deeds.met(sim, l.get("after", []))).map(func(l: Variant) -> String: return l if l is String else l.say)
 
 
 ## What stands on a spot now, or "".
@@ -353,4 +353,4 @@ static func _lines(job: Dictionary) -> Array:
 		for at: String in job.get(by, {}):
 			out += job[by][at]
 	out += job.get("instead", [])
-	return out.reduce(func(all: Array, line: Variant) -> Array: return all + (line.say if line is Dictionary else [line]), [])
+	return out.reduce(func(all: Array, line: Variant) -> Array: return all + ([line] if line is String else line.say if line.say is Array else [line.say]), [])
