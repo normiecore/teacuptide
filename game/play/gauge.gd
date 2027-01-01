@@ -237,7 +237,7 @@ func _perhaps_ask(dt: float) -> void:
 
 func open_page(back: Callable) -> void:
 	var answers := []
-	if _apple and not OS.has_feature("android"):  # The privacy words for reports speak of iPhones only.
+	if _sends():
 		answers.append(["Send it", send])
 	else:
 		answers.append(["Copy it", func() -> void:
@@ -259,7 +259,7 @@ func send() -> void:
 	save()
 	game.hud.open_choice(ReportPost.SENDING, [["Close", game.hud.close]])
 	_waiting = game.hud._sheet
-	_post.send(report(true), _on_sent)
+	_post.send(report(), _on_sent)
 
 
 func _on_sent(arrived: bool) -> void:
@@ -271,8 +271,12 @@ func _on_sent(arrived: bool) -> void:
 		game.hud.open_choice(ReportPost.NOT_SENT, [["Try again", send], ["Close", game.hud.close]])
 
 
-## `sent` is what goes to us. How long opening took stays on the phone, because the privacy page doesn't speak of it.
-func report(sent := false) -> String:
+## Whether the page has Send it. The privacy words for reports speak of iPhones only, and not of how long opening took.
+func _sends() -> bool:
+	return _apple != null and not OS.has_feature("android")
+
+
+func report() -> String:
 	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
 		lines.append("%s, %s %s%s" % [phone.get("model", "iPhone"), "Android" if OS.has_feature("android") else "iOS", phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
@@ -284,10 +288,8 @@ func report(sent := false) -> String:
 	if game.look.full:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
-	var openings: Array = data.get("opening", []) if not sent else []
-	for i in openings.size():
-		lines.append("%s %s seconds: %s" % ["Opened the first time in" if i == 0 else "The last time in", _seconds(openings[i].reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0)),
-			", ".join(openings[i].map(func(s: Array) -> String: return "%s %s" % [s[0], _seconds(s[1])]))])
+	if not _sends():  # What is sent is what is on the page, so it stands on neither.
+		lines.append_array(_openings())
 	lines.append("")
 	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))
 	var some := false
@@ -331,6 +333,15 @@ func report(sent := false) -> String:
 
 static func _where(place: String) -> String:
 	return " while opening" if place == "opening" else " (%s)" % PLACES.get(place, "between places")
+
+
+func _openings() -> Array[String]:
+	var lines: Array[String] = []
+	var openings: Array = data.get("opening", [])
+	for i in openings.size():
+		lines.append("%s %s seconds: %s" % ["Opened the first time in" if i == 0 else "The last time in", _seconds(openings[i].reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0)),
+			", ".join(openings[i].map(func(s: Array) -> String: return "%s %s" % [s[0], _seconds(s[1])]))])
+	return lines
 
 
 static func _seconds(ms: float) -> String:

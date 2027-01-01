@@ -498,9 +498,9 @@ func numbers() -> void:
 	main.gauge.data.opening = [[["engine and scripts", 4200], ["small pictures", 7300]], [["engine and scripts", 4100.0], ["small pictures", 50.0]]]
 	main.gauge._on_apple({"e": "handed_back", "when": "opening", "from": 1835.2, "to": 1500.0})
 	report = main.gauge.report()
+	check(not "Opened the first time" in report, "how long opening took is not on a page that can be sent")
 	for part: String in ["Opened the first time in 11.5 seconds: engine and scripts 4.2, small pictures 7.3", "The last time in 4.2 seconds", "Handed back after opening: 1835 MB to 1500 MB"]:
-		check(part in report, "the numbers say \"%s\": %s" % [part, report])
-	check(not "Opened the first time" in main.gauge.report(true), "how long opening took is not sent")
+		check(part in report + "\n".join(main.gauge._openings()), "the numbers say \"%s\": %s" % [part, report])
 	check(not "Closed by itself" in report, "a game that was put away has not closed by itself")
 	check(not "Biscuit" in report and not main.crab_name() in report, "and nothing about the home")
 	var page := Page.new("{}")
