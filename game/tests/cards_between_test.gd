@@ -78,7 +78,7 @@ func radio_off() -> void:
 	check(read_page("ann").contains("yours is off") and button("ann", "Pip") == null, "she reads why not: " + read_page("ann"))
 	await picture("ann", "own_off")
 	await fits("ann", "her radio is off")
-	await press("ann", "Turn on the radio")
+	await press("ann", "Turn on the pager")
 	await press("ann", "Turn it on")
 	await press("ann", "I agree")
 	check(radio("ann").is_turned_on(), "and turns it on from there")
@@ -87,7 +87,7 @@ func radio_off() -> void:
 func his_is_off() -> void:
 	await look_at("ann", ann_card())
 	await press("ann", "Give to a friend")
-	check(button("ann", "Pip") == null and read_page("ann").contains("Pip's radio is off"), "Ben's isn't yet: " + read_page("ann"))
+	check(button("ann", "Pip") == null and read_page("ann").contains("Pip's pager is off"), "Ben's isn't yet: " + read_page("ann"))
 	await picture("ann", "his_off")
 	await fits("ann", "his radio is off")
 	await quiet("ann")

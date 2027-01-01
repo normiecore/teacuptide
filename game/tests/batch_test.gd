@@ -31,8 +31,19 @@ func _initialize() -> void:
 	check(g.piece.mesh == null and g.shade.mesh == null and not g.done, "a touch takes its patch apart")
 	check(other.done and other.piece.mesh != null, "and only that one")
 	check(range(12, 18).all(func(i: int) -> bool: return full.things[i].get_child(0).layers == 1), "and each thing in it is there by itself in the same frame")
+	for i in 2000:  # What was touched still moves, and the rest needn't wait for it.
+		full.batch.step(0.0 if i else Batch.SOON + 0.01, full.things)
+		if g.done:
+			break
+		OS.delay_usec(200)
+	check(g.piece.mesh != null and full.things[15].get_child(0).layers == 1 and full.things[14].get_child(0).layers == 0, "a moment later only what was touched is there by itself")
+	var without := _len(g.piece)
+	full.batch.disturb(15)
+	check(g.done and g.piece.mesh != null, "and as long as it goes on moving the rest stays joined")
+	full.batch.step(Batch.CALM + 0.1, full.things)
+	check(g.piece.mesh != null and full.things[15].get_child(0).layers == 1, "nothing is taken apart to take it in again")
 	_join(full)
-	check(full.batch.is_joined() and g.piece.mesh != null, "and then it is joined again")
+	check(full.batch.is_joined() and _len(g.piece) > without and full.things[15].get_child(0).layers == 0, "and then it is joined again")
 
 	# Land can be anywhere, and nothing about it is counted beforehand.
 	var wide: Array[Vector3] = []

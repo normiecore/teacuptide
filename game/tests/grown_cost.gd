@@ -210,9 +210,12 @@ func _see(main: Node, v: Array, budget: bool) -> void:
 	main.look.budget.at = 0
 	main.look.budget.now = 1.0
 	main.look.budget._wait = 0 if budget else 100000
-	for k in 150 if budget else 3:
+	var steady := 0
+	for k in 1500 if budget else 3:  # A full garden is put together again a piece at a time, and the count says too much until it is.
 		await process_frame
-		if main.look.budget._wait < -4:
+		var b: Budget = main.look.budget
+		steady = steady + 1 if b._wait < -4 and not b.waits and b.now == b.goal() else 0
+		if budget and steady > 20:
 			break
 	for k in 20:
 		var batch: Batch = main.home._batch
