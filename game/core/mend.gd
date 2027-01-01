@@ -40,8 +40,18 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		_only(state.crabs.mine, "crabs.mine", said, func(c: Variant) -> bool: return c is Dictionary and c.get("kind") is String and is_number(c.get("uid")))
 		for c: Dictionary in state.crabs.mine:
 			_fill(c, SMALL_CRAB, "crabs.mine.%s" % c.kind, said)
+			if c.has("away") and not c.away is bool:  # Then it is at home, where nothing of it can be missed.
+				said.append("crabs.mine.%s.away" % c.kind)
+				c.erase("away")
 			CrabHelp.mend(c, said)
 		CrabHelp.mend_times(state.crabs, said)
+		if state.crabs.has("came_utc") and not is_number(state.crabs.came_utc):
+			said.append("crabs.came_utc")
+			state.crabs.erase("came_utc")
+		var corner: Variant = state.crabs.get("corner", [0, 0])
+		if not (corner is Array and corner.size() == 2 and is_number(corner[0]) and is_number(corner[1])):
+			said.append("crabs.corner")
+			state.crabs.erase("corner")
 		_keep(state.crabs.waiting, "crabs.waiting", said, func(w: Variant) -> bool: return w is Dictionary and w.get("kind") is String and is_number(w.get("from_utc")))
 		_keep(state.crabs.book, "crabs.book", said, func(b: Variant) -> bool: return b is Dictionary)
 		for id: String in state.crabs.book:
@@ -184,7 +194,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if Grown.LATER.any(func(id: String) -> bool: return id in state.home.terraces):  # Only the larger one has that ground.
 			right.nth = 2
 		for key: String in right:  # What a newer build has put there stays.
-			if state.shell.get(key) != right[key]:
+			var had: Variant = state.shell.get(key)
+			if typeof(had) != typeof(right[key]) and not (is_number(had) and is_number(right[key])) or had != right[key]:
 				said.append("shell." + key)
 				state.shell[key] = right[key]
 	if state.has("fruits"):

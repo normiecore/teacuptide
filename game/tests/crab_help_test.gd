@@ -1,5 +1,5 @@
 extends "res://tests/play_test.gd"
-## Small crabs who water and bring things home, played with taps only: one offers and is told yes, one waters by itself,
+## Small crabs who water, bring things home and help at the saw, played with taps only: one offers and is told yes, one waters by itself,
 ## one is left alone and wanders off, one brings something, and one is picked up in the middle of it.
 ##   godot --headless --path game -s res://tests/crab_help_test.gd
 
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	for step: String in ["nipper", "nudged", "turned", "picked", "made", "shore"]:
 		sim.mark_seen(step)
 	if failures.is_empty():
-		for step: String in ["says_yes", "says_nothing", "by_itself", "together", "watches", "brings", "lifted"]:
+		for step: String in ["says_yes", "says_nothing", "by_itself", "together", "watches", "brings", "lifted", "saws", "saws_when_told"]:
 			var before := failures.size()
 			help.stop()
 			await call(step)
@@ -179,3 +179,45 @@ func lifted() -> void:
 	main.hands.carrying = {}
 	await wait(1.0)
 	check(p in main.crabs.at_home.pals and not p.held, "and is itself again")
+
+
+## A load in the saw, and nothing else for them to do.
+func loaded() -> Dictionary:
+	sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id != "saw_bench")
+	sim.state.bag.stored_items.append({"id": "saw_bench", "from_place": "", "skin": null})
+	var bench := sim.place_stored("saw_bench", main.free_tile_near(Vector2i(4, 4)), 0, main.clock.now())
+	sim.state.bag.materials.driftwood = 12
+	check(Refine.fill(sim, bench, 1, main.clock.now()) > 0, "there is a load in the saw")
+	main.home.refresh()
+	rules.data.erase("sawn_utc")
+	help._rest = 0.0
+	return bench
+
+
+func saws() -> void:
+	var c: Dictionary = with(["reed"], 0, {"reed": {"saw": 5}})[0]
+	var bench := loaded()
+	var until_done: float = bench.look.done_utc - main.clock.now()
+	await until(func() -> bool: return part() == "saws", "one that can goes to the saw unasked", 60.0)
+	check(pal_of(c).prop != null, "with a piece of wood")
+	await until(func() -> bool: return CrabHelp.times(c, "saw") > 5, "and helps", 30.0)
+	check(bench.look.done_utc - main.clock.now() < until_done * 0.6, "the planks are done sooner")
+	check(Refine.is_working(sim, bench, main.clock.now()), "and not at once")
+	await wait(15.0)
+	check(help.works.is_empty(), "and that is all for now")
+
+
+func saws_when_told() -> void:
+	var c: Dictionary = with(["reed"], 0)[0]
+	var bench := loaded()
+	var was: float = bench.look.done_utc
+	await until(func() -> bool: return part() == "by_the_saw" and CrabHelping._is_there(help.works[0].p) and help.works[0].t > 2.0, "a new one waits beside it", 60.0)
+	if part() != "by_the_saw":
+		return
+	check(bench.look.done_utc == was, "and does nothing by itself")
+	var p := pal_of(c)
+	await bring(func() -> Vector2: return on_screen(p.middle()))
+	await tap_at(on_screen(p.middle()))
+	check(part() in ["starts_to_saw", "saws"], "a touch says yes: %s" % part())
+	await until(func() -> bool: return CrabHelp.times(c, "saw") > 0, "it saws", 30.0)
+	check(bench.look.done_utc < was, "and it is done sooner")

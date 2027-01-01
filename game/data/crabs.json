@@ -9,9 +9,9 @@
    "once_in_a_tide": 2
   },
   "at_least": {
-   "uncommon": 4,
-   "rare": 10,
-   "once_in_a_tide": 40
+   "uncommon": 3,
+   "rare": 7,
+   "once_in_a_tide": 18
   },
   "at_least_note": "The longest run of meetings without this rarity or better.",
   "not_before": {
@@ -19,9 +19,10 @@
    "once_in_a_tide": 8
   },
   "not_before_note": "How many kinds are in the book before one this rare is met, so that it feels found.",
-  "prefer_new_kind_chance": 0.75,
+  "prefer_new_kind_chance": 0.85,
   "glazes_per_kind": 3,
   "new_one_after_hours": 20,
+  "new_one_note": "One for the whole island, on whichever beach is looked at first. On a friend's beach one for each friend.",
   "home_tide_kinds": 3,
   "home_tide_weight": 3,
   "home_tide_note": "Each home has three kinds that turn up three times as often, worked out from save_id. A friend's beach uses the friend's three, so visiting helps fill the book. Every kind can still be met alone.",
@@ -32,7 +33,8 @@
   },
   "ages_note": "Shared days needed. A shared day is any real day the crab was out at home or walked with you. Days need not be in a row and never count down.",
   "swap_after_hours": 8,
-  "out_at_home_max": 6,
+  "live_at_home_max": 5,
+  "out_at_home_max": 5,
   "shells": [
    "smooth",
    "ridged"
@@ -76,6 +78,7 @@
   {
    "id": "biscuit",
    "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "bold",
    "name": "Biscuit crab",
    "rarity": "common",
@@ -89,6 +92,7 @@
   {
    "id": "pebble",
    "helps": ["water"],
+   "best": "water",
    "learns": "shy",
    "name": "Pebble crab",
    "rarity": "common",
@@ -102,6 +106,7 @@
   {
    "id": "dapple",
    "helps": ["water", "bring"],
+   "best": "water",
    "name": "Dapple crab",
    "rarity": "common",
    "where": [
@@ -115,6 +120,7 @@
   {
    "id": "button",
    "helps": ["bring"],
+   "best": "bring",
    "name": "Button crab",
    "rarity": "common",
    "where": [
@@ -125,7 +131,8 @@
   },
   {
    "id": "reed",
-   "helps": ["bring"],
+   "helps": ["bring", "saw"],
+   "best": "saw",
    "name": "Reed crab",
    "rarity": "common",
    "where": [
@@ -137,6 +144,7 @@
   {
    "id": "mudpie",
    "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "bold",
    "name": "Mudpie crab",
    "rarity": "common",
@@ -150,6 +158,7 @@
   {
    "id": "moss",
    "helps": ["water"],
+   "best": "water",
    "name": "Moss crab",
    "rarity": "common",
    "where": [
@@ -160,7 +169,8 @@
   },
   {
    "id": "straw",
-   "helps": ["water"],
+   "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "company",
    "name": "Straw crab",
    "rarity": "common",
@@ -172,7 +182,8 @@
   },
   {
    "id": "barnacle",
-   "helps": ["bring"],
+   "helps": ["bring", "saw"],
+   "best": "saw",
    "name": "Barnacle crab",
    "rarity": "common",
    "where": [
@@ -185,6 +196,7 @@
   {
    "id": "teacup",
    "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "company",
    "name": "Teacup crab",
    "rarity": "uncommon",
@@ -198,6 +210,7 @@
   {
    "id": "berry",
    "helps": ["water"],
+   "best": "water",
    "learns": "shy",
    "name": "Berry crab",
    "rarity": "uncommon",
@@ -211,6 +224,7 @@
   {
    "id": "bottle",
    "helps": ["bring"],
+   "best": "bring",
    "name": "Bottle crab",
    "rarity": "uncommon",
    "where": [
@@ -222,7 +236,8 @@
   },
   {
    "id": "thimble",
-   "helps": ["bring"],
+   "helps": ["bring", "saw"],
+   "best": "saw",
    "name": "Thimble crab",
    "rarity": "uncommon",
    "where": [
@@ -234,6 +249,7 @@
   {
    "id": "fernlet",
    "helps": ["water"],
+   "best": "water",
    "learns": "shy",
    "name": "Fern crab",
    "rarity": "uncommon",
@@ -245,7 +261,8 @@
   },
   {
    "id": "thistle",
-   "helps": ["water", "bring"],
+   "helps": ["water", "bring", "saw"],
+   "best": "saw",
    "learns": "company",
    "name": "Thistle crab",
    "rarity": "uncommon",
@@ -257,7 +274,8 @@
   },
   {
    "id": "bell",
-   "helps": ["water"],
+   "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "bold",
    "name": "Bell crab",
    "rarity": "uncommon",
@@ -270,6 +288,7 @@
   {
    "id": "garden",
    "helps": ["water"],
+   "best": "water",
    "learns": "company",
    "name": "Garden crab",
    "rarity": "rare",
@@ -283,7 +302,8 @@
   },
   {
    "id": "ember",
-   "helps": ["bring"],
+   "helps": ["bring", "saw"],
+   "best": "saw",
    "name": "Ember crab",
    "rarity": "rare",
    "where": [
@@ -297,6 +317,7 @@
   {
    "id": "frost",
    "helps": ["water"],
+   "best": "water",
    "learns": "shy",
    "name": "Frost crab",
    "rarity": "rare",
@@ -312,7 +333,8 @@
   },
   {
    "id": "musicbox",
-   "helps": ["bring"],
+   "helps": ["bring", "saw"],
+   "best": "saw",
    "learns": "company",
    "name": "Music-box crab",
    "rarity": "rare",
@@ -326,6 +348,7 @@
   {
    "id": "moonmilk",
    "helps": ["water", "bring"],
+   "best": "water",
    "learns": "shy",
    "name": "Moonmilk crab",
    "rarity": "rare",
@@ -340,6 +363,7 @@
   {
    "id": "stargazer",
    "helps": ["bring"],
+   "best": "bring",
    "name": "Stargazer crab",
    "rarity": "once_in_a_tide",
    "where": [
@@ -353,6 +377,7 @@
   {
    "id": "lantern_keeper",
    "helps": ["water", "bring"],
+   "best": "bring",
    "learns": "bold",
    "name": "Lamp-keeper crab",
    "rarity": "once_in_a_tide",
@@ -366,7 +391,8 @@
   },
   {
    "id": "little_giant",
-   "helps": ["water", "bring"],
+   "helps": ["water", "bring", "saw"],
+   "best": "saw",
    "learns": "bold",
    "name": "Little Giant",
    "rarity": "once_in_a_tide",

@@ -68,6 +68,7 @@ const TELLS_WITHIN := 7.0 * 86400.0  ## How long a present waits for a home that
 const MOST_GIVEN_UP := 40
 const MOST_OUT := 24
 const HALF := "half_shell"
+const CRABS := 6  ## Small crabs shown at a friend's, at most. A home from before there was room for five may have six out.
 const BEACH := "friend:"  ## Whoever waits on a friend's beach is kept under this and the friend's number.
 const EMPTY := {"code": "", "lock": {}, "key": "", "pals": [], "knocks": [], "door": {}, "let_go": [], "prints": [], "paired": [], "gone": [], "back": [], "next_uid": 1, "given_up": [],
 	"invites": [], "turn": 0, "own": {}, "kept": false}
@@ -883,7 +884,7 @@ static func read_copy(text: String, sim: Sim, who: String) -> Dictionary:
 	if state.is_empty():
 		return {}
 	var crabs := []
-	for c: Variant in (json.data.crabs if json.data.get("crabs") is Array else []).slice(0, int(sim.crabs.rules.out_at_home_max)):
+	for c: Variant in (json.data.crabs if json.data.get("crabs") is Array else []).slice(0, CRABS):
 		var known := Friends.tidy_crab(c, sim)
 		if not known.is_empty():
 			var uid := _whole(c.get("uid"))  # What it wears is kept by its number.

@@ -404,6 +404,14 @@ func _hold(t: float, q: float) -> void:
 			_to[UP] = 0.018
 			_claw(0, 0.10 + 0.25 * maxf(0.0, a), -0.22 + 0.42 * a, 0.0, -0.10, 0.0)
 			_claw(1, 0.10 + 0.25 * maxf(0.0, -a), -0.16 - 0.36 * a, 0.0, -0.05, 0.0)
+		"saw":  # To and fro with the whole of itself, and both claws on the wood.
+			_quick = 14.0
+			var a := sin(t * 5.2)
+			_to[LEAN] = 0.05 * a
+			_to[PITCH] = 0.06 + 0.07 * a
+			_to[NOD] = 0.10
+			_to[LOW] = 0.15
+			_claws(-0.10 + 0.05 * a, 0.40, 0.18 * a, 0.10, 0.6)
 		"lean":  # Into a wind that only it can feel.
 			_to[ROLL] = 0.11 + 0.035 * sin(t * 1.3) + 0.015 * sin(t * 4.1)
 			_to[SPREAD] = -0.16 + 0.05 * sin(t * 3.1)

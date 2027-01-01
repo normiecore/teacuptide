@@ -636,7 +636,7 @@ func test_strange_things() -> void:
 	if c.is_empty():
 		return
 	check(c.state.home.items.size() + c.state.home.plants.size() < 150, "with a home's worth of things: %d" % (c.state.home.items.size() + c.state.home.plants.size()))
-	check(c.crabs.size() <= int(ann.crabs.rules.out_at_home_max), "and of crabs")
+	check(c.crabs.size() <= Visits.CRABS, "and of crabs")
 	var there := Sim.new(content)
 	there.state = c.state
 	check(not there.is_walking() or there.state.crab.next_place in Island.ORDER, "the giant crab is somewhere: %s" % [c.state.crab])

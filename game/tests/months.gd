@@ -579,7 +579,7 @@ func with_crabs() -> void:
 		else:
 			sim.crabs.be_kind(c, t)
 	# Those who are packed take turns with those who are out.
-	var packed := sim.crabs.mine().filter(func(c: Dictionary) -> bool: return not c.out)
+	var packed := sim.crabs.at_home().filter(func(c: Dictionary) -> bool: return not c.out)
 	if not packed.is_empty() and r.randf() < 0.3:
 		if here.size() >= int(sim.crabs.rules.out_at_home_max):
 			sim.crabs.set_out(here.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if int(a.shared) >= int(b.shared) else b), false)
@@ -885,7 +885,7 @@ func crab_in(place: String, light: String) -> void:
 	sim.crabs.waiting_at(place, t, light)
 	if r.randf() < 0.85 and not sim.crabs.meet(place, t).is_empty():
 		if r.randf() < 0.8:
-			sim.crabs.bring_home(place, t)
+			sim.crabs.bring_home(place, t, pick(sim.crabs.at_home()) if sim.crabs.is_full() else {})
 		else:
 			sim.crabs.wave_off(place, t)
 	sim.crabs.take_shell(place)

@@ -31,6 +31,8 @@ func way_to(c: Dictionary) -> Dictionary:
 		return seek.way_to(known)
 	if _node(c) != null:
 		return seek._way("here", game.words.known.to.format({"who": who}))
+	if not _is_kin(c) and Crabs.is_away(c):
+		return seek._way("")  # Its page says which beach it lives on.
 	if not _is_kin(c) and not c.out:
 		return _no("resting", c)
 	if _is_kin(c) and c.from == "settled" and not _is_in_garden(c):

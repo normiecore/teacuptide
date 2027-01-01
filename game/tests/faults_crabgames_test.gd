@@ -280,7 +280,24 @@ func case_they_keep_to_their_corner() -> void:
 	for p in group.pals:
 		p.wait = 0.1
 	await wait(1.0)
-	check(group._corner == SmallCrabs.NOWHERE, "without the nook the garden is theirs")
+	check(group._corner == sim.crabs.corner() and group._corner != SmallCrabs.NOWHERE, "without the nook they find a corner for themselves")
+
+
+func case_they_find_a_corner_without_the_nook() -> void:
+	await calm([["button", "little", 30], ["reed", "grown", 30], ["mudpie", "little", 3], ["garden", "little", 0], ["moss", "little", 3]], [["pot", 5, 5]])
+	var group: SmallCrabs = main.crabs.at_home
+	main.silly._next = INF
+	await wait(12.0)
+	var at := sim.crabs.corner()
+	check(at != SmallCrabs.NOWHERE and group._corner == at, "a spot of their own: %s" % at)
+	var strayed := 0
+	for i in 100:
+		await wait(0.5)
+		var far := group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.path.is_empty() and not group.in_corner(p.tile, SmallCrabs.TOYS + 1))
+		strayed = maxi(strayed, far.size())
+		if i == 50:
+			await picture("own_corner")
+	check(strayed <= 1, "they keep to it, but for one at a time: %d" % strayed)
 
 
 func tap_away_thing(id: String) -> void:
