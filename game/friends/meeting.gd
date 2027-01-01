@@ -33,7 +33,7 @@ func _init(of: Together) -> void:
 
 ## Whom to look for now, as Door.quietly takes it: [whether it is my home, the secret], or [].
 func _wanted() -> Array:
-	if not Friends.on() or not together.door.can() or not together.neighbours.is_open() or together.away.on() and _friend().is_empty():
+	if not Friends.on() or not Sixteen.may() or not together.door.can() or not together.neighbours.is_open() or together.away.on() and _friend().is_empty():
 		return []
 	if together.away.on():
 		if game.clock.now() < _host_differs:

@@ -1,0 +1,2 @@
+# Google's libraries that our own Android code uses, one a line. scripts/export-android.sh adds them to the app.
+com.google.android.play:age-signals:0.0.6
