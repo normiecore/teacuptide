@@ -49,8 +49,8 @@ def box(low, high):
     return space(low, high, SIZE)
 
 
-def body(n, P, solid, color, above=None, tris=15000):
-    """The shell: `solid` cut off level with the lawns beside it, `above` standing higher round them, and the crab's hole in front."""
+def body(n, P, solid, color, above=None, gap=0, tris=15000):
+    """The shell: `solid` cut off level with the lawns beside it, `above` standing higher round them from `gap` metres away, and the crab's hole in front."""
     from shell import _lip, _throat
     it = about(n); high = it["high"]; x, y, z = P[..., 0], P[..., 1], P[..., 2]
     X, Z = x[:, 0], z[:, 0]; rolled = roll(it["roll"], X, Z)
@@ -62,7 +62,9 @@ def body(n, P, solid, color, above=None, tris=15000):
     low = gaussian_filter(minimum_filter(ground, int(2.0 / SIZE)), .3 / SIZE) - .55
     rim = soft + .10 - .16 * np.maximum(q_ - .9, 0) ** 1.7  # Level with the lawn beside it, then over and down.
     d = -melt(-solid, -(y - rim[:, None]) * .8, 1.5)
-    if above is not None: d = melt(d, above, .5)
+    if above is not None:
+        if gap: above = -melt(-above, -(gap - q_[:, None]) * .75, 1.2)
+        d = melt(d, above, .5)
     d = carve(d, np.maximum(beds[:, None] - .30, low[:, None] - y), .22)
     d = carve(d, np.maximum(q_[:, None] - .30, (soft - .16)[:, None] - y), .22)  # Boards can be laid there, so it stays just under them.
     d = np.maximum(d, .5 - y)
@@ -76,7 +78,7 @@ def body(n, P, solid, color, above=None, tris=15000):
         return (map_coordinates(beds, at, order=1) < -.5) & (p[:, 1] > 6.5)
     def color_(p, n):
         y_ = p[:, 1]
-        return mix(color(p, n), "5c8f5e", .85 * step(4.0, 1.4, y_ + .7 * noise(p, 2.4, 3)))  # Weed where the sea reaches.
+        return mix(color(p, n), "9c9a72", .8 * step(4.0, 1.4, y_ + .7 * noise(p, 2.4, 3)))  # Weed where the sea reaches.
     parts = [cast(d, P, tris=tris, color=color_, stuff="crab_shell", keep=lambda p, n: (p[:, 1] < .62) | under(p), paint=.9, scale=1.6)]
     parts += [moved(each_, size=1.5) for each_ in [_lip(), _throat()]]
     return [moved(p, size=1 / 1.5) for p in parts]

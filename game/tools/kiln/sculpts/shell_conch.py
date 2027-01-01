@@ -10,12 +10,12 @@ WING = (6.0, -8.2)  # Where it fans out from.
 def _wing(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
     r, a = np.hypot(x - WING[0], z - WING[1]), np.arctan2(z - WING[1], x - WING[0])
-    edge = 11.0 + 1.5 * np.cos(a * 5.0 + .4) * step(1.9, 1.2, np.abs(a))  # Fingers.
-    edge = np.where(np.abs(a) < 1.9, edge, edge * np.maximum(1 - (np.abs(a) - 1.9) * .7, .1))
-    lift = 2.1 * step(.80, 1.02, r / edge) + .4 * np.cos(a * 5 + .4) * step(.6, 1, r / edge)
-    middle = 7.9 + .10 * np.minimum(r, 9) + lift
-    thick = 2.5 - 1.55 * step(.5, 1.0, r / edge)
-    return np.maximum(np.abs(y - middle) - thick, (r - edge) * .9) * .75
+    away = step(1.2, 2.3, np.abs(a))
+    edge = (12.6 + .9 * np.cos(a * 4.0 + .5) * (1 - away)) * (1 - .55 * away)  # Fingers, and none towards the spire and the crab.
+    k = r / edge
+    middle = 7.7 + .10 * np.minimum(r, 9) + 2.9 * step(.72, 1.05, k) + .35 * np.cos(a * 4 + .5) * step(.6, 1, k) * (1 - away)
+    thick = 2.5 - 1.2 * step(.5, .95, k)
+    return (np.sqrt((np.abs(y - middle) / thick) ** 2 + k ** 14) - 1) * thick * .7
 
 
 def _spire(P):
@@ -43,12 +43,11 @@ def _look(p, n):
 
 
 def shell_conch():
-    P = box((-16.5, .3, -31.5), (18.8, 15.2, 5.6))
+    P = box((-16.5, .3, -31.5), (21.3, 15.2, 6.2))
     solid = melt(egg(P, *WHORL), _wing(P), 1.4)
+    solid = melt(solid, melt(egg(P, (3.0, 5.8, -13.8), (10.6, 7.6, 9.4)), egg(P, (-4.8, 6.0, -11.0), (9.4, 7.4, 8.4)), .8), 1.2)  # Under the corners on both sides of the spire.
     solid = melt(solid, _spire(P), .6)
-    x, z = P[..., 0], P[..., 2]
-    above = np.maximum(melt(melt(_wing(P), _spire(P), .5), _knobs(P), .4), -(np.maximum(np.maximum(x - 13.9, -20.0 - z), np.maximum(-10.5 - x, -99))))
-    return body(4, P, solid, _look, above)
+    return body(4, P, solid, _look, melt(melt(_wing(P), _spire(P), .5), _knobs(P), .4), .35)
 
 
 FAR = {"shell_conch": (.5, .14, 900)}

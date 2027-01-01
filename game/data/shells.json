@@ -17,7 +17,7 @@
  },
  "6": {
   "name": "Flat coil", "body": "shell_coil", "paint": ["honey", "slate"],
-  "high": {"terrace_1": 9.7, "terrace_7": 9.7, "terrace_8": 9.7, "hill_5": 9.7, "hill_1": 9.7, "hill_6": 9.7, "terrace_2": 10.5, "terrace_4": 10.5, "terrace_5": 10.5, "terrace_6": 10.5, "terrace_9": 10.5, "terrace_10": 10.5, "hill_7": 10.5, "terrace_3": 11.3, "hill_4": 11.3},
+  "high": {"terrace_1": 9.7, "terrace_7": 9.7, "terrace_8": 9.7, "hill_5": 9.7, "terrace_2": 10.5, "terrace_4": 10.5, "terrace_5": 10.5, "terrace_6": 10.5, "terrace_9": 10.5, "terrace_10": 10.5, "hill_7": 10.5, "terrace_3": 11.3, "hill_4": 11.3},
   "roll": {"along": [[2, 0], [-6, 0.5], [-17.5, -0.3]], "middle": [[6, 2.5], [-18, 2.5]], "level": 6.0, "down": 0.08}
  }
 }

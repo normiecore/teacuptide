@@ -28,6 +28,7 @@ const VIEWS := {  # Where the player stands, turn, zoom, and the scene.
 	"behind": [Vector2i(0, -20), 0.0, 1.0, {"yaw": 2.6, "pitch": 0.30, "distance": 90.0, "fov": 40.0, "lift": -2.0}],
 	"hills": [Vector2i(1, -21), 0.35, 0.9, "home"],
 	"hills_far": [Vector2i(1, -21), 0.0, 1.7, "home"],
+	"over": [Vector2i(3, -6), 0.0, 1.0, {"yaw": 0.75, "pitch": 0.55, "distance": 82.0, "fov": 40.0, "lift": -3.0}],
 	"whole_above": [Vector2i(4, -2), 0.0, 1.0, {"yaw": -0.3, "pitch": 0.95, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
 }
 ## Letters on the ground of each new terrace, a row for each row of tiles, the back one first.

@@ -24,7 +24,7 @@ const WAYS := [[Vector2i(5, 0), Vector2i(5, -1)], [Vector2i(3, -4), Vector2i(3, 
 	[Vector2i(-5, -10), Vector2i(-5, -11)], [Vector2i(-4, -13), Vector2i(-3, -13)], [Vector2i(8, -12), Vector2i(9, -12)], [Vector2i(0, -10), Vector2i(0, -11)],
 	[Vector2i(8, -10), Vector2i(8, -11)], [Vector2i(10, -10), Vector2i(10, -11)], [Vector2i(10, -4), Vector2i(10, -5)], [Vector2i(-5, -4), Vector2i(-5, -5)]]
 const PAINTS := {"russet": "b4513f", "sea": "4f8d8c", "deep": "245f86", "coral": "dc8274", "sun": "dfa445", "plum": "6d4c79"}
-const OWN := {"rust": "9a5f46", "slate": "5f6f78", "blush": "c98474", "sand": "c8a06a", "heather": "8d6f92", "honey": "b5854a"}  ## Softer ones, which a shell in data/shells.json comes with.
+const OWN := {"rust": "9a5f46", "slate": "5f6f78", "blush": "c98474", "sand": "c8a06a", "heather": "a58a9c", "honey": "b5854a"}  ## Softer ones, which a shell in data/shells.json comes with.
 const CAME_WITH := {1: ["russet", "sea"], 2: ["sea", "deep"]}
 
 

@@ -35,7 +35,9 @@ def shell_coil():
     P = box((-20.0, .3, -25.5), (19.5, 13.4, 5.6))
     fill = ((np.hypot((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) - 12) * .9)
     solid = melt(_tube(P), np.maximum(fill, np.abs(P[..., 1] - 7.0) - 3.5), .6)
-    return body(6, P, solid, _look)
+    a = np.mod(np.arctan2((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) / (2 * np.pi), 1)
+    above = -melt(-_tube(P), -(P[..., 1] - 8.6 - 4.5 * step(.07, .27, a)) * .8, 1.6)  # It comes up out of the mouth gently.
+    return body(6, P, solid, _look, above, .7)
 
 
 FAR = {"shell_coil": (.5, .14, 900)}
