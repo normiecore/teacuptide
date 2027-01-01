@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "skipped", "less_movement", "apart", "told_first"]
+	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first"]
 
 
 func written() -> void:
@@ -110,6 +110,30 @@ func apart() -> void:
 			for i in 4:
 				await process_frame
 		check(said.is_empty(), "; ".join(said.keys()))
+
+
+## Watched from home, it plays where it was, and the crab is back afterwards. Only the first time leaves a picture.
+func from_afar() -> void:
+	if main.shore:
+		await home_again()
+	await land_at("long_sand")
+	await home_again()
+	for again in [false, true]:
+		var had := _of_hooks()
+		var at: Vector3 = main.crab.position
+		check(main.scene_view.begin("hooks", Callable(), again), "a scene ashore can be shown from home")
+		await _opened()
+		check(main.scene_view.seen_ashore() == "washing_cove" and main.crab.position.distance_to(at) > 20.0, "the crab waits off that beach")
+		while main.scene_view.is_on():
+			main.scene_view.clock += 0.3
+			await process_frame
+		await wait(0.3)
+		check(main.crab.position.distance_to(at) < 1.0 and main.shore == null and main.ashore.shores.washing_cove.is_far, "and is where it was")
+		check(_of_hooks() == had + int(not again), "one picture of it is kept")
+
+
+func _of_hooks() -> int:
+	return main.pictures.all().filter(func(p: Dictionary) -> bool: return p.get("scene", "") == "hooks").size()
 
 
 ## Whoever has been told something in a scene has heard it from the scene's first moment.

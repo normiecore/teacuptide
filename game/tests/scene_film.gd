@@ -25,7 +25,9 @@ func _initialize() -> void:
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)
-	if not SceneSets.has(s.place):
+	if "afar" in args:  # As when it is watched again from home.
+		Revive.set_step(sim, "dunes", 2, main.clock.now())
+	elif not SceneSets.has(s.place):
 		await _go_ashore(sim, s)
 	if "map" in args:
 		for y in 16:
@@ -69,6 +71,13 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
 		n += 1
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await process_frame
+	for p: Dictionary in main.pictures.all():
+		if p.get("scene", "") == s.id:
+			print("picture: ", ProjectSettings.globalize_path(main.pictures.path_of(p)))
+			break
 	quit()
 
 

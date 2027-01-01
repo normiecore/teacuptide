@@ -15,7 +15,7 @@ extends Node
 ## Anybody may be "aboard": then all their points are in tiles of the first garden. "plates": [0, 1] in an act lets the old crust slide
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
-## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, where the player has to be, or "set:NAME" (world/scene_sets.gd), which can be shown
+## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
@@ -23,7 +23,8 @@ extends Node
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
 ## of the picture's height they take; "low", how far down it their middle is; "past", over whose shoulder. With words it lasts at least
-## as long as they take to read.
+## as long as they take to read. With "picture": true the picture that the scene leaves in Pictures is of this shot, and else of the last one.
+## The scene's "title" stands under it.
 ## "model": "crab" is the giant crab itself, with the home on it, brought to where the scene wants it ("at", "yaw", and "pace" if it walks).
 ## It can "do" rest, wave (with "claw" 0 or 1 in the cast), sit, sleep, lie (asleep and over on one side), stand (on tiptoe), half (its eyes halfway shut),
 ## shut, peep (one eye open), shift (its weight, once) and shake (like a wet dog, for four seconds), and it "looks", "stands" and "turns" as anybody does,
@@ -87,7 +88,9 @@ var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
 var _past := 0.0  ## How far the picture is blue and white.
 var clock := 0.0  ## Seconds into the shot.
+var _pictured := false  ## It has left its picture, or is to leave none.
 var _stage: Node3D
+var _lent: Shore  ## A place ashore where the player isn't, while a scene plays there.
 var _done := Callable()
 var _left := 0.0
 var _acts := []  ## Those of this shot still to come.
@@ -145,11 +148,12 @@ func can_begin(id: String) -> bool:
 	var s := by_id(id)
 	if is_on() or s.is_empty() or game.together.away.on():
 		return false
-	return SceneSets.has(s.place) or game.shore != null and game.ashore.part().place == s.place
+	return SceneSets.has(s.place) or _is_there(s.place) or _place_ashore(s.place) != null and not game.crab_is_moving() and game.mode in [game.Mode.HOME, game.Mode.SHORE]
 
 
-## False if it can't be shown from where the player is. Then `done` has not been called.
-func begin(id: String, done := Callable()) -> bool:
+## False if it can't be shown from where the player is. Then `done` has not been called. `again`: somebody watches it once more,
+## and it leaves no second picture.
+func begin(id: String, done := Callable(), again := false) -> bool:
 	if not can_begin(id):
 		return false
 	var s := by_id(id)
@@ -160,6 +164,7 @@ func begin(id: String, done := Callable()) -> bool:
 		game.walker.stop()
 	now = s
 	shot = -1
+	_pictured = again
 	_done = done
 	_was = game.view.kept()
 	_shot_before = game.view.shot
@@ -201,6 +206,39 @@ func _once_kept(what: Callable) -> void:
 	_waits = 2
 
 
+## One goes into Pictures, without the words that lie over it. `scene` on it says which scene it is of.
+func _take_picture() -> void:
+	var about := {"t": game.clock.now(), "scene": now.id, "under": now.get("title", "")}
+	var glaze: ShaderMaterial = _glaze.duplicate() if _glaze and _past > 0.5 else null
+	var screen: Vector2 = game.get_viewport().get_visible_rect().size
+	var shape := Postcard.WINDOW.size
+	var seen := shape * minf(screen.x / shape.x, screen.y / shape.y)
+	var picture: Image = await game.postcards.photograph(game.postcards.lens_of(Rect2((screen - seen) * 0.5, seen)))
+	if glaze and picture and DisplayServer.get_name() != "headless":
+		picture = await _painted(picture, glaze)
+	game.pictures.keep(picture, about)
+
+
+## A picture of the past, in the same blue and white as the scene.
+func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
+	var sheet := SubViewport.new()
+	sheet.size = picture.get_size()
+	sheet.disable_3d = true
+	sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var under := TextureRect.new()
+	under.texture = ImageTexture.create_from_image(picture)
+	sheet.add_child(under)
+	var over := ColorRect.new()
+	over.size = sheet.size
+	over.material = glaze
+	sheet.add_child(over)
+	add_child(sheet)
+	await RenderingServer.frame_post_draw
+	var out := sheet.get_texture().get_image()
+	sheet.queue_free()
+	return out
+
+
 ## Over at once. The home is as it would be after watching it, because all of that was saved before.
 func skip() -> void:
 	if is_on():
@@ -210,6 +248,7 @@ func skip() -> void:
 ## The ground that they stand on, and everybody with it.
 func _go_to(place: String) -> void:
 	var before := _stage
+	_give_back()
 	if before:
 		_go_inside(false)
 	_place = place
@@ -219,13 +258,63 @@ func _go_to(place: String) -> void:
 		_stage.position = SceneSets.AT
 		_go_inside(SceneSets.is_inside(place))
 	else:
+		if not _is_there(place):
+			_lend(_place_ashore(place))
 		_stage = Node3D.new()
-		game.ashore.part().add_child(_stage)
+		_area().add_child(_stage)
 	for who: String in actors:
 		if actors[who].get_parent() == before:
 			actors[who].reparent(_stage, false)
 	if before:
 		before.queue_free()
+
+
+func _is_there(place: String) -> bool:
+	return game.shore != null and game.ashore.part().place == place
+
+
+## The place of that name ashore, or null.
+func _place_ashore(place: String) -> Shore:
+	for landing: Shore in game.ashore.shores.values():
+		for each: Shore in landing.parts():
+			if each.place == place:
+				return each
+	return null
+
+
+## Where a scene ashore plays.
+func _area() -> Shore:
+	return _lent if _lent else game.ashore.part()
+
+
+## The player isn't there, so the crab is shown waiting off that beach, and nobody but those of the scene is about.
+func _lend(area: Shore) -> void:
+	_lent = area
+	var landing: Shore = game.ashore.shores[Shore.landing_of(area.place)]
+	for each: Shore in landing.parts():
+		for i in each.still_to_grow():
+			each.grow_next()
+		each.show_revive(game.sim, game.clock.now())
+	if landing != game.shore:
+		landing.set_far(false)
+	landing.visible = true
+	_put_crab()
+
+
+func _give_back() -> void:
+	if _lent == null:
+		return
+	var landing: Shore = game.ashore.shores[Shore.landing_of(_lent.place)]
+	_lent = null
+	if landing != game.shore:
+		landing.set_far(true)
+	if _crab == "":
+		_put_crab()
+
+
+## The landing that is seen although the player isn't there, or "".
+func seen_ashore() -> String:
+	return Shore.landing_of(_lent.place) if _lent else ""
 
 
 ## Whether the scene that is on has a place made for it, and not one of the island's.
@@ -322,14 +411,14 @@ func _point(at: Array, level := []) -> Vector3:
 		return Vector3(_point(at).x, _point(level).y + over, _point(at).z)
 	if on_set():
 		return Vector3(float(at[0]), SceneSets.floor_at(_place, float(at[0]), float(at[1])) + over, float(at[1]))
-	var area: Shore = game.ashore.part()
+	var area := _area()
 	var from: Vector2i = Shore.ORIGIN.get(area.place, Vector2i.ZERO)
 	var p := Vector3(float(at[0]) + from.x - 7.5, 0, float(at[1]) + from.y - 7.5)
 	return Vector3(p.x, area.floor_at(p.x, p.z) + over, p.z)
 
 
 func _floor(x: float, z: float) -> float:
-	return SceneSets.floor_at(_place, x, z) if on_set() else game.ashore.part().floor_at(x, z)
+	return SceneSets.floor_at(_place, x, z) if on_set() else _area().floor_at(x, z)
 
 
 # --- The giant crab ------------------------------------------------------------------------------------------------------
@@ -339,15 +428,22 @@ func has_crab() -> bool:
 	return is_on() and _crab != ""
 
 
+## Whether the scene says where the crab is.
+func puts_crab() -> bool:
+	return has_crab() or _lent != null
+
+
 ## Where it stands and which way it faces, for the game, in place of where the home says that it is.
 func crab_pose() -> Array:
+	if _crab == "":
+		return game.ashore.pose_at(seen_ashore())
 	var at: Node3D = actors[_crab]
 	var yaw := at.global_rotation.y
 	return [Vector3(at.global_position.x, 0, at.global_position.z) + Vector3(sin(yaw), 0, cos(yaw)) * _crab_gone, yaw]
 
 
 func _put_crab() -> void:
-	var pose := crab_pose()
+	var pose: Array = crab_pose() if puts_crab() else game.ashore.pose(game.crab_pose())
 	game.crab.jump_to(pose[0], pose[1])
 	game._light_yaw = pose[1]
 
@@ -611,7 +707,7 @@ func step(dt: float) -> void:
 			_then = Callable()
 			what.call()
 		return
-	if not is_instance_valid(_stage) or not on_set() and game.shore == null:  # The ground went from under it.
+	if not is_instance_valid(_stage) or not on_set() and _area() == null:  # The ground went from under it.
 		_end()
 		return
 	_hide_others()
@@ -622,6 +718,9 @@ func step(dt: float) -> void:
 	if game.view.is_leaving():
 		return
 	clock += dt
+	if not _pictured and clock > _left * 0.6 and (now.shots[shot].get("picture", false) or shot + 1 == now.shots.size()):
+		_pictured = true
+		_take_picture()
 	if _glaze:  # The old picture melts, and its colours with it.
 		_past = move_toward(_past, float(_is_past()), dt / (MELT * 0.8))
 		_show_past()
@@ -980,7 +1079,7 @@ func _hide_others() -> void:
 				each.visible = false
 				_hidden.append(each)
 		return
-	for group: Node in game.ashore.part().find_children("*", "NeighbourSpots", false, false):
+	for group: Node in _area().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)
 	for each in there:
 		if is_instance_valid(each) and each.visible and each.get_parent() != _stage:
@@ -1017,6 +1116,7 @@ func _end() -> void:
 	if is_instance_valid(_stage):
 		_stage.queue_free()
 	_stage = null
+	_give_back()
 	_layer.queue_free()
 	game.hud.visible = true
 	if _crab != "":
