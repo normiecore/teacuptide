@@ -169,7 +169,7 @@
   "house_above": "There is a floor on top of that. Take it down first.",
   "house_under": "A floor above needs a room under it.",
   "house_full": "Something stands on it. Move that first.",
-  "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a band, wide or thin, then touch a colour for it.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
+  "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a part of the shell, then a colour. Most flowers and fruit you pick add a new one.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw on the ground for a roof on posts. Over a room, it changes the roof."},
   "house_only": "That's the only way in, so it stays open. Make a door somewhere else first.",
   "house_across": "Something stands across there, so it stays open. Move that first.",
@@ -1462,7 +1462,7 @@
       "made:planks": "There's no kiln at home yet. It takes planks, and a swinging saw cuts those.", "planks_used": "There's no kiln at home yet. Build something with planks first, and it comes next.",
       "green_pool": "There's no kiln at home yet. It takes clay, and that lies up at the Green Pool.", "soon": "There's no kiln at home yet. Nipper is still thinking about how to build one."}
   },
-  "story": {"title": "The story so far", "offer": "If you've lost track of who did what, The story so far is with the books in the satchel."},
+  "story": {"title": "The story so far", "offer": "If you've lost track of who did what, it's all written down with the books in the satchel."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
