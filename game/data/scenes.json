@@ -3,18 +3,18 @@
  "views": [
   {"id": "whose_hand", "place": "dunes",
    "cast": {
-    "nettle": {"model": "nettle", "at": [11.0, 4.0], "yaw": 20, "mood": "sad"},
-    "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [10.0, 6.2], "yaw": 150, "mood": "wary"}},
+    "nettle": {"model": "nettle", "at": [12.6, 1.6], "yaw": 10, "mood": "sad"},
+    "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [11.4, 3.4], "yaw": 140, "mood": "wary"}},
    "shots": [
-    {"frame": "wide", "on": ["nettle", "pocket"], "from": 35, "for": 4.5, "acts": [
+    {"frame": "wide", "on": ["nettle", "pocket"], "from": -20, "for": 4.5, "acts": [
      {"who": "pocket", "looks": "nettle"}]},
     {"frame": "near", "on": ["nettle"], "from": 25, "who": "nettle", "says": "Mum thinks she lost count. She didn't. I was holding its hand.", "acts": [
      {"at": 3.4, "who": "nettle", "looks": "pocket"}]},
-    {"frame": "over", "on": ["nettle"], "past": "pocket", "from": 24, "who": "nettle", "says": "The hill was steep and I needed both of mine. I was going to take it again at the top."},
+    {"frame": "over", "on": ["nettle"], "past": "pocket", "from": 16, "who": "nettle", "says": "The hill was steep and I needed both of mine. I was going to take it again at the top."},
     {"frame": "near", "on": ["pocket"], "from": -20, "for": 3.2, "acts": [
      {"who": "pocket", "mood": "", "looks": "nettle"}, {"at": 1.4, "who": "pocket", "does": "offers"}]},
     {"frame": "following", "on": ["pocket"], "from": 70, "for": 3.4, "acts": [
-     {"at": 0.3, "who": "pocket", "goes": [[10.75, 4.55]], "pace": 0.8}]},
+     {"at": 0.3, "who": "pocket", "goes": [[12.3, 2.15]], "pace": 0.8}]},
     {"frame": "near", "on": ["nettle", "pocket"], "from": 0, "share": 0.36, "for": 7.0, "join": "melt", "acts": [
      {"who": "pocket", "turns": "nettle", "looks": "nettle", "does": "offers"},
      {"at": 1.0, "who": "nettle", "mood": "surprised", "looks": "pocket"},

@@ -52,11 +52,14 @@ func _initialize() -> void:
 	var n := 0
 	var last := -2
 	while main.scene_view.is_on():
+		# Most frames of a quick look are never saved, so they aren't drawn. Needs --fixed-fps, and no GPU particles in the game.
+		RenderingServer.render_loop_enabled = every == 1 or n % every > every - 4 or n % every == 0 or main.scene_view.clock < 0.3
 		await process_frame
 		if main.scene_view.shot != last:
 			last = main.scene_view.shot
 			print("shot %d at frame %d: %d draws, %dk" % [last, n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
 		if n % every == 0:
+			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
 		n += 1

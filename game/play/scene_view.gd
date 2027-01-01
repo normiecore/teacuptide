@@ -55,6 +55,7 @@ var _looks := {}  ## {who: what}
 var _eye := Vector3.ZERO
 var _to := Vector3.ZERO
 var _off := Vector3.ZERO  ## From whoever is followed to the view.
+var _aim_off := Vector3.ZERO
 var _hidden: Array[Node3D] = []
 var _layer: CanvasLayer
 var _bubble: Bubble
@@ -318,12 +319,19 @@ func _aim(s: Dictionary) -> void:
 	_to = box.get_center()
 	_eye = _to + Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up)) * far
 	_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
+	_eye.y += _over_banks(_eye, Vector3(_to.x, box.position.y + 0.06, _to.z))
 	_to.y += high * (float(s.get("low", LOW)) - 0.5)
 	_off = _eye - first.global_position
 	_aim_off = _to - first.global_position
 
 
-var _aim_off := Vector3.ZERO
+## How much higher it must be for no bank to hide their feet.
+func _over_banks(eye: Vector3, foot: Vector3) -> float:
+	var up := 0.0
+	for i in range(3, 20):  # Right at their feet the ground is always as high as they are.
+		var k := i / 20.0
+		up = maxf(up, (_ground(foot.lerp(eye, k)) + 0.05 - lerpf(foot.y, eye.y, k)) / k)
+	return up
 
 
 func _ground(at: Vector3) -> float:
