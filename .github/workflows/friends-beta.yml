@@ -26,6 +26,7 @@ jobs:
   step:
     name: ${{ inputs.step }}
     runs-on: ubuntu-latest
+    environment: apple  # Where the keys are. Only jobs run from main may have them.
     timeout-minutes: 5
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -34,7 +35,7 @@ jobs:
       STEP: ${{ inputs.step }}
       VALUE: ${{ inputs.value }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Sending is not on hold
         if: inputs.step == 'send'
         env:
