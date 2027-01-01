@@ -197,6 +197,8 @@ func _begin(uid: int) -> void:
 	potting.changed.connect(_changed)
 	potting.felt.connect(_felt)
 	potting.done.connect(_leave)
+	potting.with_book = not lent
+	potting.book_wanted.connect(_open_glazes)
 	potting.kept.connect(_keep_pot)
 	potting.turned_into.connect(_says_what)
 	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return (what != "nest" or Kin.makes_for(game.sim)) and Firing.knows(game.sim, what))  # Nobody else needs a nest.
@@ -219,6 +221,26 @@ func _begin(uid: int) -> void:
 	game.hud.show_page(potting)
 	_tilted = INF
 	_see_clay()
+
+
+## The glaze book over the wheel. Back is to the same clay, and Close to the world, where the clay waits on the wheel.
+func _open_glazes() -> void:
+	var page := GlazePage.new(game.crabs, game.hud._safe, func() -> void: _back_from_glazes())
+	potting.visible = false
+	game.sound.effect("page", 1.0, 0.8)
+	if potting.shown.begins_with(Potting.FIRE) and potting.shown.trim_prefix(Potting.FIRE) in Glazes.fires():
+		page._turn_to(potting.shown.trim_prefix(Potting.FIRE))
+	game.crabs.book = page
+	game.hud.show_page(page)
+	page.tree_exiting.connect(func() -> void:
+		if is_instance_valid(potting) and not potting.visible:
+			_leave.call_deferred())
+
+
+func _back_from_glazes() -> void:
+	potting.visible = true
+	game.crabs.close_book()
+	game.hud.lay_open(potting)
 
 
 ## The fires as kinds of their own at the wheel, once there is any mixing. Without one at home the fire ring is still shown,
@@ -392,6 +414,8 @@ func _leave() -> void:
 	potting = null
 	_pot_part = null
 	if is_instance_valid(page):
+		if not page.visible and game.crabs.book is GlazePage:  # Called away with the glaze book open.
+			game.crabs.close_book()
 		page.closing = true
 		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		game.hud.show_page(null)

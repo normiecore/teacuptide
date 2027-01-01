@@ -1051,6 +1051,8 @@ func open_page() -> void:
 	if _is_to_be_told():
 		_tell_of_server(open_page)
 		return
+	if not is_instance_valid(_page):  # Opened by the player, and not drawn again because an answer has come.
+		together.door.ask_again()
 	_page_trouble = letters.trouble
 	_page_apart = _why_apart()
 	var here := _who_is_here()

@@ -37,13 +37,22 @@ const ALL := [
 	[{"id": "hung_picture_frame", "says": "Small", "worth": {"driftwood": 2}, "usual": true, "shape": [0.8, 0.6]}, {"id": "hung_large_picture_frame", "says": "Large", "worth": {"driftwood": 4}, "moments": 45, "shape": [0.9, 1.08]}],
 ]
 
+static var _by_id := _listed()
+
 
 ## Every size this thing comes in, or none.
 static func of(id: String) -> Array:
+	return _by_id.get(id, [])
+
+
+## Each id with the list it is in. This is asked about every thing at home, many times a second.
+static func _listed() -> Dictionary:
+	var out := {}
 	for sizes: Array in ALL:
-		if sizes.any(func(s: Dictionary) -> bool: return s.id == id):
-			return sizes
-	return []
+		for size: Dictionary in sizes:
+			if not out.has(size.id):
+				out[size.id] = sizes
+	return out
 
 
 ## Those that can be chosen now. Some wait until so many different `moments` are in the album (core/album.gd), and with only

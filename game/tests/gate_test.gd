@@ -11,7 +11,7 @@ func _initialize() -> void:
 	attacks()
 	losses()
 	old_builds()
-	for by_itself: Callable in [sent_home_unheard, invite_to_nobody, looks_after_goodbye, rests_behind_the_page, not_allowed, why_they_are_apart, nobody_answers, called_off, host_slips_at_the_door]:
+	for by_itself: Callable in [sent_home_unheard, invite_to_nobody, looks_after_goodbye, rests_behind_the_page, not_allowed, why_they_are_apart, asked_again_from_a_page, nobody_answers, called_off, host_slips_at_the_door]:
 		by_itself.call()
 	if not failures.is_empty():
 		finish("Gate test")
@@ -397,6 +397,38 @@ func why_they_are_apart() -> void:
 	d.stop_quietly()
 	check(d.why_apart() == "", "but not when nobody is looked for")
 	d.apple.free()
+
+
+## Somebody put Apple's page to sign in away. Opening a page about friends asks again, with the game never put away.
+func asked_again_from_a_page() -> void:
+	for host: bool in [true, false]:
+		var d := Door.new()
+		d.attach(Notebook.new())
+		d.ask_again()
+		check(d.apple.asked.is_empty(), "nobody is asked again who hasn't said no: %s" % [d.apple.asked])
+		d.quietly(host, "secret")
+		d.apple.says("sign_in_failed")
+		d.apple.asked.clear()
+		d.quietly(host, "another")
+		check(not "start" in d.apple.asked, "going out or home doesn't ask: %s" % [d.apple.asked])
+		d.apple.asked.clear()
+		d.ask_again()
+		check(d.apple.asked == ["start"], "a page about friends does: %s" % [d.apple.asked])
+		check(d.why_apart() == "no_apple", "and goes on saying why until the answer comes")
+		d.ask_again()
+		check(d.apple.asked == ["start"], "one question at a time: %s" % [d.apple.asked])
+		d.apple.says("sign_in_failed")
+		d.ask_again()
+		check(d.apple.asked == ["start"] and d.why_apart() == "no_apple", "and not at every page they turn: %s" % [d.apple.asked])
+		d._asked_again -= Door.ASK_AGAIN
+		d.ask_again()
+		d.apple.asked.clear()
+		d.apple.says("signed_in", {"id": "me", "allowed": 1.0})
+		check(d.why_apart() == "" and d.apple.asked == ["code"], "once they have signed in, friends are looked for: %s" % [d.apple.asked])
+		d._asked_again = -INF
+		d.ask_again()
+		check(d.apple.asked == ["code"], "and nobody is asked any more: %s" % [d.apple.asked])
+		d.apple.free()
 
 
 func nobody_answers() -> void:

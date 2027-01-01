@@ -21,6 +21,8 @@ const QUICK := 0.3
 const STORY := "story"
 const NOW := "now"  ## The id of what is at hand and is no task, such as something to water.
 
+static var left_on := STORY  ## The side it was left on away from home, for as long as the game is open.
+
 var side := STORY
 var _unrolled := ""  ## The id of the one whose steps show.
 var _first := {}  ## What the line showed when it was opened, as a task. It comes first.
@@ -29,6 +31,8 @@ var _fresh := []  ## Ids of those that had never been on the page when it was op
 var _list: VBoxContainer
 var _steps_shown: Control  ## The steps of that one.
 var _shade: Control
+var _by_line := false
+var _by_side := ""  ## The side it opened on then. What the line says stands there, whichever side it belongs to.
 var _low := false  ## It is at the bottom of the screen.
 var _reach := 0.0  ## Where the words end, or begin if it is low.
 var _back_to := Callable()
@@ -36,15 +40,20 @@ var _back_says := "Back"
 var _age := 0.0  ## Seconds since it opened. The second of two quick touches on the line must not land on it.
 
 
-## `first` is what it opens at, or {}.
-func _init(from: CrabPlay, safe: Vector2, first := {}, back := Callable()) -> void:
+## `first` is what it opens at, or {}. With `by_line` the line for what is at hand was touched: then it opens on the home's
+## side at home, and elsewhere where it was left.
+func _init(from: CrabPlay, safe: Vector2, first := {}, back := Callable(), by_line := false) -> void:
+	_by_line = by_line
 	_low = from.game.hud.note.low
 	_first = first
 	_back_to = back
 	if not first.is_empty():
 		_unrolled = Quests.HOME if Quests.is_for_home(first) else str(first.id)
 		side = Tasks.HOME if first.place == Tasks.HOME else STORY
-	elif from.game.mode == from.game.Mode.HOME:
+	if by_line:
+		side = left_on if from.game.sim.ashore else Tasks.HOME
+		_by_side = side
+	elif first.is_empty() and from.game.mode == from.game.Mode.HOME:
 		side = Tasks.HOME
 	super(from, "kinds", safe)
 	modulate.a = 0.0
@@ -167,6 +176,8 @@ func _heading(_here_now_: String) -> void:
 	for t: Array in [[STORY, _said().story], [Tasks.HOME, _said().home_side]]:
 		var b := _answer(t[1], func() -> void:
 			side = t[0]
+			if play.game.sim.ashore:
+				left_on = side
 			_folds.clear()
 			_lay(false), 17)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -269,13 +280,16 @@ func _lay_story(all: Array) -> void:
 	if not question.is_empty():  # What the story is about now stands over everything else.
 		_add(question)
 		tasks = tasks.filter(func(t: Dictionary) -> bool: return t.id != question.id)
-	var first := _at_hand(tasks) if _first.get("id", "") != question.get("id", "-") else {}
-	if not first.is_empty():
+	var first := _at_hand(tasks, all) if _first.get("id", "") != question.get("id", "-") else {}
+	var later: bool = _by_line and first.get("id", "") == NOW  # Such as the way back: whoever opens the list wants to see what else there is here.
+	if not first.is_empty() and not later:
 		_add(first)
 	var rest := tasks.filter(func(t: Dictionary) -> bool: return t.id != first.get("id", ""))
 	var near := rest.filter(func(t: Dictionary) -> bool: return here in [t.place, Tasks.leads_to(play.game.sim, t).place])  # Also what somebody elsewhere needs from here.
 	for task: Dictionary in near:
 		_add(task)
+	if later:
+		_add(first)
 	var far := rest.filter(func(t: Dictionary) -> bool: return t not in near)
 	if first.is_empty() and near.is_empty():
 		if far.is_empty():
@@ -299,7 +313,7 @@ func _lay_home(all: Array) -> void:
 	var rest := tasks.filter(func(t: Dictionary) -> bool: return not Quests.is_for_home(t))
 	if not picked.is_empty():
 		rest.append(picked)
-	var first := _at_hand(rest)
+	var first := _at_hand(rest, all)
 	if not first.is_empty():
 		_add(first)
 	for task: Dictionary in rest:
@@ -312,14 +326,14 @@ func _lay_home(all: Array) -> void:
 
 
 ## What the line showed, as it is now: one of these, or what is no task, or {}.
-func _at_hand(tasks: Array) -> Dictionary:
+func _at_hand(tasks: Array, all: Array) -> Dictionary:
 	if _first.is_empty():
 		return {}
 	var id: String = Quests.HOME if Quests.is_for_home(_first) else str(_first.id)
-	for task: Dictionary in tasks:
+	for task: Dictionary in tasks + (all if side == _by_side else []):
 		if task.id == id:
 			return task
-	return _first if _first.id == NOW and (_first.place == Tasks.HOME) == (side == Tasks.HOME) else {}
+	return _first if _first.id == NOW and (side == _by_side or (_first.place == Tasks.HOME) == (side == Tasks.HOME)) else {}
 
 
 ## Opens the steps of one, as after coming back to it.
@@ -338,7 +352,7 @@ func unroll(id: String) -> void:
 
 ## The place this side begins with: where what is at hand belongs, or else where we are.
 func _begins() -> String:
-	return _first.place if play.game.content.places.has(_first.get("place", "")) else _here()
+	return _first.place if not _by_line and play.game.content.places.has(_first.get("place", "")) else _here()
 
 
 ## Where we are comes first, then the others in the order they lie along the coast.
@@ -788,9 +802,10 @@ func _open_card(id: String, task: String) -> void:
 	var first := _first
 	var back := _back_to
 	var was := side
+	var line := _by_line
 	play.close_book()
 	game.cards.open(id, "", func() -> void:
-		game.hopes.open_list(first, back)
+		game.hopes.open_list(first, back, line)
 		game.hopes.page.side = was
 		game.hopes.page._unrolled = task
 		game.hopes.page._lay(false), true)

@@ -90,6 +90,8 @@ func step(dt: float) -> void:
 	if on and not _may():
 		close()
 	things.step()
+	if _here >= 1.0 and not on:
+		_tell_of_rooms()
 	_here = move_toward(_here, float(is_shown()), dt * 6.0)
 	_button.visible = _here > 0.0
 	_button.modulate.a = _here
@@ -107,6 +109,18 @@ func step(dt: float) -> void:
 		_layer.queue_redraw()
 	for tile: Vector2i in _ghosts:
 		_ghosts[tile].position.y = game.home.tile_middle(tile).y + 0.03
+
+
+## Nothing about walls and a roof says that the room in them can be used (a tester, 30 December). Nipper does, once, unless
+## they have been inside already.
+func _tell_of_rooms() -> void:
+	if game.sim.seen("told_rooms") or not House.map(game.sim).keys().any(func(t: Vector2i) -> bool: return House.is_room(game.sim, t)):
+		return
+	if not House.at(game.sim, game.walker.tile).is_empty():
+		game.sim.mark_seen("told_rooms")
+	elif game.sim.seen("placed_1") or game.sim.seen("made"):
+		game.sim.mark_seen("told_rooms")
+		game.nipper.sometime(game.words.nipper.rooms)
 
 
 func _may() -> bool:
@@ -222,7 +236,7 @@ func show_room() -> void:
 	var waits := Guide.more_room(sim)
 	if not waits.is_empty():
 		game.sound.play("knock")
-		game.hud.say(game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
+		game.hud.say(Guide.says_of_room(sim, game.words) if Growths.on() else game.nipper._fill(game.words.guide[waits.id].say, {"words": waits}), 7.0)
 		return
 	close()
 	var ledge := Ledge.at(sim.state)
@@ -355,6 +369,8 @@ func takes(event: InputEvent) -> bool:
 			if event is InputEventScreenTouch:
 				if tab == 0 and not is_removing() and not Land.can_grow(game.sim):  # It was the edge they touched, most likely.
 					game.hud.say(game.words.hints.land_all if Land.map(game.sim).size() < Land.MOST else no_more_ground(), 5.0)
+				elif ends_at(event.position):
+					game.hud.say(game.words.hints.ground_ends, 5.0)
 				elif is_high() and not _cabin_at(event.position).is_empty():
 					game.hud.say(game.words.hints.house_own, 5.0)
 				else:
@@ -823,7 +839,30 @@ func _why() -> String:
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
 			return said[reason]
+	if stroke.tiles.is_empty() and ends_at(_at):
+		return hints.ground_ends
 	return _how() if stroke.tiles.is_empty() else ""
+
+
+## Whether this is at the edge of a part of the garden, or just past it, with no room for boards there, though there is elsewhere.
+func ends_at(at: Vector2) -> bool:
+	if what not in Groundwork.SURFACES or is_removing() or not Land.can_grow(game.sim):
+		return false
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	var o: Vector3 = inv * game.view.project_ray_origin(at)
+	var d: Vector3 = inv.basis * game.view.project_ray_normal(at)
+	var high := -INF
+	var found := ""
+	for level: String in game.sim.state.home.terraces:
+		var far: float = (game.home.height_of(level) - o.y) / minf(d.y, -0.001)
+		var p := o + d * far
+		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
+		if far > 0.0 and Content.rect_of(level).grow(1).has_point(tile) and game.home.height_of(level) > high:
+			high = game.home.height_of(level)
+			found = level
+			if Content.rect_of(level).grow(-1).has_point(tile):  # Well inside it, where there is no edge.
+				found = ""
+	return found != "" and not Content.land_tiles(found).any(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t))
 
 
 ## What to do with what is chosen, in one line.

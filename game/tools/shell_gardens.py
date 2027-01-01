@@ -119,7 +119,7 @@ def bowl():
     for j, row in enumerate(rows):
         for i, c in enumerate(row.strip()):
             if c not in ".a": squares[i - 13, j - 20] = "bowl_%d" % (ord(c) - 97)
-    high = dict(zip(["bowl_%d" % i for i in range(1, 20)], [8.5, 9.2, 9.3, 9.9, 10.3, 9.6, 9.2, 9.9, 10.7, 11.5, 11.8, 12.6, 12.6, 13.4, 12.1, 12.7, 12.2, 12.9, 12.2]))
+    high = dict(zip(["bowl_%d" % i for i in range(1, 20)], [8.5, 9.3, 9.3, 9.9, 10.3, 9.6, 9.2, 9.9, 10.7, 11.5, 11.8, 12.6, 12.6, 13.4, 12.1, 12.7, 12.2, 12.9, 12.2]))
     sizes = [[2], [1, 2, 3], [1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16]]
     rim = lambda x, y: math.hypot((x - 3.8) / 18.0, (y + 6.5) / 14.4) < 1 and y < 3 and math.hypot((x - 3.8) / 15, (y + 6.5) / 11.8) > 1 and y > -19
     return squares, high, [["bowl_%d" % i for i in s] for s in sizes], rim

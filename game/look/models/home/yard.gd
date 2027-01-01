@@ -300,7 +300,8 @@ static func _on_the_saw(m: MeshKit, size: int, done: bool) -> void:
 	else:
 		m.stuff = "boards"
 		for i in size * 2:
-			m.box(Vector3(0.02 * (i % 2), 0.605 + i * 0.042, 0), Vector3(1.60, 0.036, 0.30), m.vary(PLANK, 0.05), Vector3(0, 0.025 * (i % 3 - 1), 0), 0.004)
+			var high := 0.605 + i * 0.042 if i < 8 else 0.285 + (i - 8) * 0.036  # What two blades cut lies under the rest, clear of them.
+			m.box(Vector3(0.02 * (i % 2), high, 0), Vector3(1.60, 0.036 if i < 8 else 0.032, 0.30), m.vary(PLANK, 0.05), Vector3(0, 0.025 * (i % 3 - 1), 0), 0.004)
 	m.stuff = "sand"
 	m.ball(Vector3(0.0, 0.0, 0.10), Vector3(0.26, 0.055, 0.22), Color("e8c98f"), 12, 4, 0.05)  # Sawdust.
 	m.stuff = ""
@@ -504,6 +505,9 @@ static func _heap(m: MeshKit, of: String, high: int) -> void:
 	m.stuff = ""
 
 
+const TWIN := 0.15  ## Metres from the middle that each blade hangs, once there are two.
+
+
 # --- The saw ----------------------------------------------------------------------------------------------------------
 
 
@@ -529,21 +533,51 @@ static func _saw_bench(m: MeshKit) -> void:
 	m.stuff = ""
 
 
-static func _saw_bench__saw(m: MeshKit) -> void:
+## With its second blade: braces that keep the frame from swinging along, and iron where both of them hang.
+static func _saw_bench_up(m: MeshKit, n: int, _of: int) -> void:
+	if n == 1:
+		_saw_bench(m)
+		return
 	m.stuff = "wood"
-	m.stick(Vector3(0, 1.72, 0), Vector3(0, 1.08, 0), 0.030, WOOD, 8)
-	m.stuff = "smooth"
-	m.tube([Vector3(0, 0.80, -0.50), Vector3(0, 0.98, -0.47), Vector3(0, 1.08, -0.25), Vector3(0, 1.10, 0), Vector3(0, 1.08, 0.25), Vector3(0, 0.98, 0.47), Vector3(0, 0.80, 0.50)], [0.026, 0.032, 0.034, 0.036, 0.034, 0.032, 0.026], HomeKit.CORAL, 9, 18)
+	for i in 4:
+		var x := 1.0 if i % 2 else -1.0
+		var z := 1.0 if i > 1 else -1.0
+		m.part(i + 1, "post")
+		m.stick(Vector3(x * 0.50, 0, z * 0.46), Vector3(x * 0.315, 1.20, z * 0.155), 0.026, WOOD.lightened(0.06), 7)
 	m.stuff = "iron"
-	m.box(Vector3(0, 0.845, 0), Vector3(0.012, 0.075, 0.98), Color("b9c0c4"), Vector3.ZERO, 0.0)
+	for x: float in [-TWIN, TWIN]:
+		m.part(5 if x < 0.0 else 6, "lay")
+		m.box(Vector3(x, 1.72, 0), Vector3(0.085, 0.13, 0.13), Color("8f979c"), Vector3.ZERO, 0.010)
+	m.stuff = ""
+
+
+static func _saw_bench_up__saw(m: MeshKit, n: int) -> void:
+	if n < 2:
+		_saw_bench__saw(m)
+		return
+	for x: float in [-TWIN, TWIN]:
+		_blade(m, x)
+
+
+static func _saw_bench__saw(m: MeshKit) -> void:
+	_blade(m, 0.0)
+
+
+static func _blade(m: MeshKit, side: float) -> void:
+	m.stuff = "wood"
+	m.stick(Vector3(side, 1.72, 0), Vector3(side, 1.08, 0), 0.030, WOOD, 8)
+	m.stuff = "smooth"
+	m.tube([Vector3(side, 0.80, -0.50), Vector3(side, 0.98, -0.47), Vector3(side, 1.08, -0.25), Vector3(side, 1.10, 0), Vector3(side, 1.08, 0.25), Vector3(side, 0.98, 0.47), Vector3(side, 0.80, 0.50)], [0.026, 0.032, 0.034, 0.036, 0.034, 0.032, 0.026], HomeKit.CORAL, 9, 18)
+	m.stuff = "iron"
+	m.box(Vector3(side, 0.845, 0), Vector3(0.012, 0.075, 0.98), Color("b9c0c4"), Vector3.ZERO, 0.0)
 	for i in 20:
-		m.box(Vector3(0, 0.806, -0.456 + i * 0.048), Vector3(0.011, 0.030, 0.030), Color("dfe4e6"), Vector3(PI * 0.25, 0, 0), 0.0)
+		m.box(Vector3(side, 0.806, -0.456 + i * 0.048), Vector3(0.011, 0.030, 0.030), Color("dfe4e6"), Vector3(PI * 0.25, 0, 0), 0.0)
 	m.stuff = "stone"
 	for z: float in [-0.50, 0.50]:  # What makes it swing.
-		m.ball(Vector3(0, 0.755, z), Vector3(0.075, 0.085, 0.060), HomeKit.STONE, 10, 7, 0.03)
+		m.ball(Vector3(side, 0.755, z), Vector3(0.075, 0.085, 0.060), HomeKit.STONE, 10, 7, 0.03)
 	m.stuff = "rope"
 	for z: float in [-0.50, 0.50]:
-		m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(cos(k * TAU / 8.0) * 0.078, 0.755, z + sin(k * TAU / 8.0) * 0.063)), range(9).map(func(_k: int) -> float: return 0.011), HomeKit.ROPE, 5, 8)
+		m.tube(range(9).map(func(k: int) -> Vector3: return Vector3(side + cos(k * TAU / 8.0) * 0.078, 0.755, z + sin(k * TAU / 8.0) * 0.063)), range(9).map(func(_k: int) -> float: return 0.011), HomeKit.ROPE, 5, 8)
 	m.stuff = ""
 
 

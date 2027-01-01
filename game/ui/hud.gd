@@ -35,6 +35,7 @@ var _unread := false  ## Said while something was open over it. Its time begins 
 var _who := Label.new()  ## Whose words those are, if they are somebody's.
 var dial := SkyDial.new()
 var _dial_on := false
+var arrived := PlaceName.new()  ## The name of a place, large, as they come to it.
 var note := GuideNote.new()  ## What stands round the goal: a face, the place, and what comes next.
 const COG := 44.0
 var cog := Control.new()  ## Settings, top right.
@@ -132,11 +133,12 @@ func _ready() -> void:
 	_goal.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal.modulate.a = 0.0
+	_root.add_child(note)  # Its strip lies under the words.
+	_root.add_child(arrived)
 	_root.add_child(_goal)
 	_goal.dotted = true
 	note.goal = _goal
 	note.thumbs = thumbs
-	_root.add_child(note)
 	_words(_got, 18)
 	_got.add_theme_constant_override("outline_size", 6)
 	_got.add_theme_color_override("font_outline_color", Color(NIGHT, 0.62))
@@ -208,8 +210,8 @@ func hint_at() -> Vector2:
 
 
 ## Words straight on the world are ink by day and cream by night, like the names on the sky, and cream over the deep sea. `warm` turns them amber.
-func _ink(l: Label, warm: float) -> void:
-	var now := Vector2(snappedf(maxf(dark, _sea), 0.02), snappedf(warm, 0.05))
+func _ink(l: Label, warm: float, on_dark := false) -> void:
+	var now := Vector2(1.0 if on_dark else snappedf(maxf(dark, _sea), 0.02), snappedf(warm, 0.05))
 	if l.get_meta("ink", Vector2(-1, -1)) == now:
 		return
 	l.set_meta("ink", now)
@@ -323,7 +325,7 @@ func _process(dt: float) -> void:
 	if _goal_glow <= 0.0 or not room_for_it:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
 	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
-	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow))
+	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow), true)  # It lies on its own dark strip.
 	note.ink = _goal.get_theme_color("font_color")
 	note.edge = Color(_goal.get_theme_color("font_outline_color"), 1.0)
 	_ink(_got, 0.0)
@@ -346,7 +348,9 @@ func _process(dt: float) -> void:
 		_goal.names = _goal_about.get("names", [])
 		note.shown = _goal_about if _goal_want != "" else {}
 		_goal_shift = 1.0
-	_goal_shift = lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
+	if not note.shown.is_empty() and _goal_about.has("here") and note.shown.get("here", "") != _goal_about.here:  # Where they are doesn't wait for the words to change.
+		note.shown = note.shown.merged({"here": _goal_about.here, "short": _goal_about.short}, true)
+	_goal_shift = 0.0 if still else lerpf(_goal_shift, 0.0, 1.0 - exp(-dt * 7.0))
 	note.beside = beside if note.low else 0.0
 	var laid := [_goal.text, note.room(size.x), _goal.get_theme_font_size("font_size")]
 	if laid != _goal_laid:
@@ -356,6 +360,7 @@ func _process(dt: float) -> void:
 	_goal.position = note.goal_at() - Vector2(16.0 * _goal_shift, 0)
 	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and room_for_it), dt * 4.0)
 	note.step(dt, size.x, still)
+	arrived.step(dt, size.x, _safe.x, room_for_it)
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
 	_fps.modulate.a = 0.8 * (1.0 - maxf(cloth.out, float(building or note.low or _list_is_open() or _dish.visible)))  # Or it would lie over the names of things.
 	satchel.modulate.a = move_toward(satchel.modulate.a, float(_satchel_on and not cloth.open and not building and not is_open() and not framing), dt * 6.0)
@@ -730,6 +735,11 @@ func show_page(page: Control) -> void:
 		_root.add_child(page)
 	if framing:
 		_root.move_child(dial, -1)  # The light can still be changed.
+
+
+## A page that lay under another is the open one again.
+func lay_open(page: Control) -> void:
+	_page = page
 
 
 ## Over whatever page is open.
