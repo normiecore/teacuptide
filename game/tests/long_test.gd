@@ -13,6 +13,7 @@ func _initialize() -> void:
 		await process_frame
 	var first := {}
 	var last := {}
+	var kb := []
 	var bad := 0
 	var rounds := int(OS.get_environment("ROUNDS")) if OS.has_environment("ROUNDS") else 2
 	for i in rounds + 3:
@@ -29,13 +30,18 @@ func _initialize() -> void:
 		main.hud.hush()
 		await _put_sounds_away(main.sound)
 		last = _count()
+		kb.append(last.KB)
 		main.sound.on = true
 		if i == 2:
 			first = last
 		print("round %d: %s" % [i + 1, last])
+	# Memory goes up and down by half a megabyte from one round to the next, also when nothing is kept (rounds 3 to 7 once: 698547,
+	# 698288, 698862, 698343, 698402). So the lower of two rounds is compared with the lower of two: what is kept is in both, and the limit is tighter for it (it was 150).
+	first.KB = mini(kb[1], kb[2])
+	last.KB = mini(kb[-2], kb[-1])
 	for what: String in first:
 		var each: float = (last[what] - first[what]) / float(rounds)
-		if each > {"things": 40, "nodes": 4, "kept files": 1, "left loose": 0.5, "KB": 150}[what]:
+		if each > {"things": 40, "nodes": 4, "kept files": 1, "left loose": 0.5, "KB": 100}[what]:
 			bad += 1
 			print("%s grow by %.1f a round" % [what, each])
 	print("Long test: %s" % ("fine" if bad == 0 else "%d problems" % bad))
