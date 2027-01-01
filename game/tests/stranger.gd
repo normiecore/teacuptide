@@ -299,6 +299,8 @@ func _among(area: Shore) -> void:
 				continue
 			var first: Callable = main.ashore._under_finger(at, main.view.project_ray_origin(at), main.view.project_ray_normal(at))[0][2]
 			touched += 1
+			if first.get_method() == "_go_to_standing" and main.ashore.is_in_leaves(at, main.ashore._fruit_under(at)):
+				continue  # Hidden by the leaves of the tree that answers.
 			if not each[2].call(first):
 				wrong[each[0]] = [wrong.get(each[0], [0])[0] + 1, tile, "%s %s" % [first.get_method(), first.get_bound_arguments()]]
 	print("  %s: %d touches" % [area.place, touched])
