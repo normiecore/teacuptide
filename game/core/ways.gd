@@ -7,9 +7,11 @@ extends RefCounted
 ##   after  what must have happened first (core/deeds.gd). With nothing there it is always open
 ##   shut   the lines for whoever tries it before that (ways in words.json)
 ##   sound  what is heard on the way
+##   led    there is no door to touch: somebody takes the player there, once
 
 const ALL := {
 	"hill": {"ends": [["middle", "burrow"], ["burrows", "far_door"]], "after": [{"chapter": "doris:hers"}], "shut": "hill", "sound": "dig"},
+	"gull": {"ends": [["river_mouth", "path"], ["grass_shoulder", "round_door"]], "after": [], "shut": "", "sound": "step", "led": true},
 	"rope": {"ends": [["green_pool", "rope"], ["middle", "rope"]], "after": [{"chapter": "monty:opening"}, {"heard": "doris:hers"}], "shut": "rope", "sound": "creak"},
 }
 const PULLS := 3  ## On the rope at the Green Pool, before the basket has come over for the first time.
@@ -40,6 +42,8 @@ static func can_be(sim: Sim, id: String) -> bool:
 static func at(place: String) -> Dictionary:
 	var out := {}
 	for id: String in ALL:
+		if ALL[id].get("led", false):
+			continue
 		for e: Array in ALL[id].ends:
 			if e[0] == place:
 				out[id] = e[1]

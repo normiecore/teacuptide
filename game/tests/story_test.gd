@@ -99,7 +99,7 @@ func _tell(sim: Sim, heard: Array) -> void:
 			Favours.of(sim).told[id] = sim.state.created_utc + 5.0
 
 
-const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers"]]
+const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers", "shell_moved"]]
 
 
 func _does(sim: Sim, upto: int) -> void:
@@ -107,7 +107,7 @@ func _does(sim: Sim, upto: int) -> void:
 		for id: String in ENDS[p]:
 			if id == "s_teapot":
 				sim.state.secrets.append(id)
-			elif id.begins_with("told:"):
+			elif id.begins_with("told:") or id == "shell_moved":
 				sim.mark_seen(id)
 			else:
 				_tell(sim, [id])

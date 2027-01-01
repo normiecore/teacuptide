@@ -17,13 +17,15 @@ extends RefCounted
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
-##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd). If that
-##                    returns false it was broken off, and doesn't count
+##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd). If it returns false it wasn't done
 ##   until            what stood there is gone once this holds
 ##   text, did        the step in the list, and what it says once done. Without `text` it is in no list
 ##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
 ##   marks, did_for, gives, learn   what comes of it: steps seen, [somebody, a thing done for them], as in Favours.hand_over, things to make
 ##   scene            one that takes the view once it is done (play/scene_view.gd), before `thanks`, and `instead` what is said if it can't be shown
+##   anywhere         whoever it is with may be met in any place, and `place` is only where the list says they are
+##   or               another answer beside `verb`, {"verb", "thanks", "runs"}, which does it as well. Which it was is kept as `chose`, 0 or 1
+##   questions        instead of `question`: one for each time
 ##   passed           a home where this holds had it behind it before there was any of this. One whose part was over by then always had
 ##
 ## Kept in state.story.jobs: {id: {"n": how many, "spots": [which], "asked": true, "left": true, "at": [x, y]}}. `left` is once the player has gone somewhere
@@ -108,7 +110,7 @@ static func has_left(sim: Sim, id: String) -> bool:
 ## Call when the player goes from one place to another.
 static func leaves(sim: Sim, place: String) -> void:
 	for job: Dictionary in all():
-		if job.place in [place, ANY] and of(sim, job.id).has("n") and is_done(sim, job.id) and not of(sim, job.id).get("left", false):
+		if (job.place in [place, ANY] or job.get("anywhere", false)) and of(sim, job.id).has("n") and is_done(sim, job.id) and not of(sim, job.id).get("left", false):
 			_kept(sim, job.id).left = true
 			sim.dirty = true
 
@@ -119,7 +121,7 @@ static func is_open(sim: Sim, job: Dictionary) -> bool:
 
 
 static func open(sim: Sim, place := "") -> Array:
-	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY]) and is_open(sim, job)) if Story.on else []
+	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY] or job.get("anywhere", false)) and is_open(sim, job)) if Story.on else []
 
 
 ## What somebody would like to do together now, or {}. `place` is where they are, or "home".
@@ -221,6 +223,18 @@ static func ask(sim: Sim, id: String) -> void:
 	sim.dirty = true
 
 
+## Which of two answers was given, where a job has two. The last one, if it is done several times.
+static func answer(sim: Sim, id: String, which: int) -> void:
+	_kept(sim, id).chose = which
+	sim.dirty = true
+
+
+## Things the player said they would carry themselves, by their uids.
+static func take_along(sim: Sim, id: String, uids: Array) -> void:
+	_kept(sim, id).mine = uids
+	sim.dirty = true
+
+
 ## Something that was made and lies about at home, on this tile.
 static func lies_at(sim: Sim, id: String, tile: Vector2i) -> void:
 	_kept(sim, id).at = [tile.x, tile.y]
@@ -301,6 +315,12 @@ static func mend(story: Dictionary, said: PackedStringArray) -> void:
 		if kept.has("at") and not (kept.at is Array and kept.at.size() == 2 and kept.at.all(Mend.is_number)):
 			said.append("story.jobs.%s.at" % id)
 			kept.at = [3, 4]  # By the rug.
+		if kept.has("chose") and not Mend.is_number(kept.chose):
+			said.append("story.jobs.%s.chose" % id)
+			kept.erase("chose")
+		if kept.has("mine") and not (kept.mine is Array and kept.mine.all(Mend.is_number)):  # What is to be carried on moving day.
+			said.append("story.jobs.%s.mine" % id)
+			kept.erase("mine")
 		for flag: String in ["asked", "left"]:
 			if kept.has(flag) and not kept[flag] is bool:
 				said.append("story.jobs.%s.%s" % [id, flag])
@@ -320,7 +340,7 @@ static func fault(content: Content) -> String:
 			return "%s has neither somebody nor somewhere" % job.id
 		if job.has("who") and job.who not in ["little_one", "nipper", "crab"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
 			return "nobody is called " + job.who
-		if job.has("spots") and not job.has("does"):
+		if job.has("spots") and not job.has("does") and not job.has("runs"):
 			return "%s doesn't say what to do" % job.id
 		if job.get("shows", []).size() not in [0, 2 if job.get("spots", []).size() > 1 else need(job) + 1]:
 			return "%s doesn't show each step" % job.id
@@ -334,7 +354,9 @@ static func fault(content: Content) -> String:
 
 
 static func _lines(job: Dictionary) -> Array:
-	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", [])
+	var out: Array = job.get("ask", []) + job.get("again", []) + job.get("thanks", []) + job.get("instead", [])
 	for at: String in job.get("says", {}):
 		out += job.says[at]
+	if job.has("or"):
+		out += job["or"].get("thanks", [])
 	return out

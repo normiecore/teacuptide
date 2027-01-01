@@ -26,6 +26,16 @@ func did(_job: String) -> void:
 	pass
 
 
+## What was said about a job has been heard to the end, if it was done with somebody.
+func said(_job: String) -> void:
+	pass
+
+
+## Where something lies that has no place of its own, such as beside a fire at home, as a tile [x, y]. [] leaves it where its job says.
+func where(_job: Dictionary, _i: int) -> Array:
+	return []
+
+
 ## Somebody this part has standing somewhere itself, or null.
 func node_of(_who: String) -> Node3D:
 	return null

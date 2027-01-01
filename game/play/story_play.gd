@@ -77,9 +77,9 @@ func _lay_out(place: String, on: Node3D) -> void:
 		for i: int in job.spots.size():
 			var what := StoryJobs.shown(game.sim, job, i)
 			if what != "":
-				all.append([what, job.spots[i], float(job.get("turn", 0.0))])
+				all.append([what, _spot(job, i), float(job.get("turn", 0.0))])
 				if StoryJobs.is_shut(game.sim, job, i):
-					for tile: Array in job.covers[i] if job.has("covers") else [job.spots[i]]:
+					for tile: Array in job.covers[i] if job.has("covers") else [_spot(job, i)]:
 						shut[_tile(on, tile)] = true
 	if place == "home" and bed() != Vector2i(-99, 0):
 		all.append(["grass_bed", [bed().x, bed().y], 0.4])
@@ -97,6 +97,12 @@ func _lay_out(place: String, on: Node3D) -> void:
 		StoryThings.draw(m, each[0], Transform3D(Basis(Vector3.UP, each[2]), middle), func(x: float, z: float) -> float:
 			return (on as Shore).floor_at(middle.x + x, middle.z + z) - middle.y if on is Shore else 0.0)
 	_drawn[place] = {"on": on, "what": now, "mesh": game.look.put(m, on) if not all.is_empty() else null}
+
+
+## Where one of a job's spots is. At home its part may have to look for it.
+func _spot(job: Dictionary, i: int) -> Array:
+	var own: Array = parts[StoryJobs.owner_of(job)].where(job, i) if parts.has(StoryJobs.owner_of(job)) else []
+	return own if not own.is_empty() else job.spots[i]
 
 
 ## Tiles are counted in the place's own rows. A spot may lie between two of them.
@@ -138,7 +144,7 @@ func _under(at: Vector2) -> Array:
 	for area: Node3D in areas:
 		for job: Dictionary in StoryJobs.open(game.sim, (area as Shore).place if area is Shore else "home"):
 			for i: int in StoryJobs.left_in(game.sim, job):
-				var gap: float = game.screen_gap(area.to_global(_at(area, job.spots[i]) + Vector3(0, float(job.get("high", 0.2)), 0)), at)
+				var gap: float = game.screen_gap(area.to_global(_at(area, _spot(job, i)) + Vector3(0, float(job.get("high", 0.2)), 0)), at)
 				if gap < best[0]:
 					best = [gap, job, i, area]
 	return best
@@ -179,7 +185,7 @@ func tap_home(at: Vector2, most: float) -> bool:
 
 func _go_to(job: Dictionary, i: int, area: Node3D) -> void:
 	var tiles: Array[Vector2i] = []
-	for tile: Array in job.covers[i] if job.has("covers") else [job.spots[i]]:
+	for tile: Array in job.covers[i] if job.has("covers") else [_spot(job, i)]:
 		tiles.append(_tile(area, tile))
 	game.walker.go(tiles, true, _reached.bind(job, i, area))
 
@@ -187,7 +193,7 @@ func _go_to(job: Dictionary, i: int, area: Node3D) -> void:
 func _reached(job: Dictionary, i: int, area: Node3D) -> void:
 	if _busy or not is_instance_valid(area) or not StoryJobs.is_open(game.sim, job):
 		return
-	var middle := area.to_global(_at(area, job.spots[i]))
+	var middle := area.to_global(_at(area, _spot(job, i)))
 	game.person.look_at_point(middle, 1.0)
 	if not _could(job):
 		return
@@ -229,18 +235,18 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 	if _busy:
 		return
 	_busy = true
-	var went: bool = await _by_hand(job)
+	var was_done: bool = await _by_hand(job)
 	_busy = false
-	if not went or not is_instance_valid(area):
+	if not was_done or not is_instance_valid(area):
 		return
 	_after(job, StoryJobs.do(game.sim, job.id, i, game.clock.now()), null)
 
 
-## Returns whether it was done. Something of a part's own that was broken off returns false, and then it doesn't count.
+## Returns whether it was done. What a part runs itself can be broken off.
 func _by_hand(job: Dictionary) -> bool:
 	if job.has("runs"):
-		var went: Variant = await parts[StoryJobs.owner_of(job)].call(job.runs)
-		return not (went is bool and not went)
+		var was: Variant = await parts[StoryJobs.owner_of(job)].call(job.runs)
+		return not (was is bool) or was
 	var what: String = job.get("does", "give")
 	if PersonModel.GESTURE_FOR.has(what):
 		game.person.play(what)
@@ -279,9 +285,14 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 				game.kin.goes_to_bed()
 			lines.append_array(job.get("thanks", []))
 			if with and is_instance_valid(with):
-				_talk(job.who, with, lines, game.save)
+				_talk(job.who, with, lines, func() -> void:
+					game.save()
+					parts[StoryJobs.owner_of(job)].said(job.id) if parts.has(StoryJobs.owner_of(job)) else null)
 			else:
 				say_all(lines))
+		return
+	if job.has("questions") and with and is_instance_valid(with):  # And the next one at once.
+		_talk(job.who, with, lines, talk.bind(job.who, with))
 		return
 	say_all(lines)
 
@@ -398,7 +409,11 @@ func talk(who: String, node: Node3D) -> bool:
 		if can and not job.has("verb"):
 			_finish(job, node)
 		elif can:
-			game.hud.open_choice(job.get("question", job.get("text", "")), [[job.verb, _with.bind(job, node)], [StoryJobs.words().later, game.hud.close]], game.hud.close)
+			var asks: String = job.questions[mini(StoryJobs.count(game.sim, job.id), job.questions.size() - 1)] if job.has("questions") else job.get("question", job.get("text", ""))
+			var answers := [[job.verb, _answers.bind(job, node, 0)], [StoryJobs.words().later, game.hud.close]]
+			if job.has("or"):
+				answers[1] = [job["or"].verb, _answers.bind(job.merged(job["or"], true), node, 1)]
+			game.hud.open_choice(asks, answers, game.hud.close)
 		elif job.has("verb"):
 			game.hud.close()
 			_could(job))
@@ -421,15 +436,22 @@ func shows_crab() -> bool:
 	return true
 
 
+## Either answer does it, if there are two.
+func _answers(job: Dictionary, node: Node3D, which: int) -> void:
+	if job.has("or"):
+		StoryJobs.answer(game.sim, job.id, which)
+	_with(job, node)
+
+
 func _with(job: Dictionary, node: Node3D) -> void:
 	game.hud.close()
 	_busy = true
 	if is_instance_valid(node):
 		game.person.look_at_point(node.global_position + Vector3(0, 0.3, 0), 1.2)
-	var went: bool = await _by_hand(job)
+	var was_done: bool = await _by_hand(job)
 	_busy = false
-	if went:
-		_finish(job, node)
+	if was_done:
+		_finish(job, node if is_instance_valid(node) else null)
 
 
 func _finish(job: Dictionary, node: Node3D) -> void:
@@ -478,4 +500,4 @@ func tile_of(idea: String) -> Vector2i:
 		for area: Shore in game.shore.parts():
 			if area.place == job.place:
 				on = area
-	return _tile(on, job.spots[left[0]]) if not left.is_empty() else game.walker.tile
+	return _tile(on, _spot(job, left[0])) if not left.is_empty() else game.walker.tile
