@@ -42,7 +42,7 @@ func crab(sim: Sim, kind := "biscuit", now := START, shared := -1) -> Dictionary
 
 
 func _initialize() -> void:
-	for test: String in ["odds", "not_at_first", "beaches", "sure_ways", "bringing_home", "days", "growing", "line", "changing", "old_home", "clock", "watering", "watching", "bringing", "helping_saved", "saving"]:
+	for test: String in ["odds", "not_at_first", "beaches", "sure_ways", "one_a_day", "filling_the_book", "bringing_home", "going_back", "too_many", "corner", "days", "growing", "line", "changing", "old_home", "clock", "watering", "watching", "bringing", "sawing", "helping_saved", "saving"]:
 		var before := failures
 		call("test_" + test)
 		print(("ok      " if failures == before else "FAILED  ") + test)
@@ -78,7 +78,7 @@ func test_odds() -> void:
 			# Where nobody that rare lives, it waits for the next beach.
 			check(worst[r] < int(sim.crabs.rules.at_least[r]) + 2, "never more than %d without %s or better: %d" % [sim.crabs.rules.at_least[r], r, worst[r]])
 		# The guarantees lift the rarer ones a little above their plain chance.
-		check(count.common in range(5000, 6400) and count.uncommon in range(2500, 3700) and count.rare in range(700, 1500) and count.once_in_a_tide in range(180, 620), "%s: %s" % [run[0], count])
+		check(count.common in range(4200, 5400) and count.uncommon in range(2500, 3700) and count.rare in range(1000, 1900) and count.once_in_a_tide in range(500, 950), "%s: %s" % [run[0], count])
 		print("        %s: %s, longest without: %s" % [run[0], count, worst])
 
 
@@ -173,14 +173,84 @@ func _grown(sim: Sim, id: String, i: int) -> void:
 	plant.stage = 2
 
 
+## One new crab on the whole island at a time. Nobody who was earned or is rare holds up the next.
+func test_one_a_day() -> void:
+	var coast := ["long_sand", "river_mouth", "green_pool", "grass_shoulder", "sounding_caves", "washing_cove"]
+	for s in 40:
+		var sim := home(s + 1)
+		var met := 0
+		for day in 14:
+			var now := START + day * 21.0 * H
+			var new := 0
+			for i in coast.size():
+				var place: String = coast[(i + day) % coast.size()]
+				var here := sim.crabs.waiting_at(place, now + i * 60.0)
+				if here.kind != "" and not here.met:
+					new += 1
+					sim.crabs.meet(place, now + i * 60.0)
+			met += new
+			check(new == 1, "day %d has %d new ones" % [day, new])
+			var common: int = coast.filter(func(place: String) -> bool: return sim.crabs.data.waiting[place].kind != "" and Crabs.ORDER.find(sim.crabs.kinds[sim.crabs.data.waiting[place].kind].rarity) < 2).size()
+			check(common <= 1, "and of those nobody took, only rare ones stay")
+		check(met == 14, "one a day")
+	var sim := home(4)
+	sim.crabs.waiting_at("long_sand", START)
+	check(sim.crabs.waiting_at("sounding_caves", START + 60).kind == "", "nobody else that day")
+	put(sim, "shell_chime", Vector2i(5, 5))
+	check(sim.crabs.waiting_at("sounding_caves", START + 120).kind == "musicbox", "but one that was earned comes at once")
+	check(sim.crabs.waiting_at("long_sand", START + 180).kind != "", "and sends nobody off")
+	check(sim.crabs.waiting_at("river_mouth", START + 21 * H).kind != "", "nor does it hold up the next")
+	check(sim.crabs.waiting_at("sounding_caves", START + 50 * H).kind == "musicbox", "and it stays for as long as it takes")
+	# A home from before, with somebody on every beach.
+	sim = home(5)
+	for place: String in coast:
+		sim.crabs.data.waiting[place] = {"kind": "biscuit", "glaze": 0, "from_utc": START, "met": true, "shell": ""}
+	check(sim.crabs.waiting_at("green_pool", START + 2 * H).kind == "biscuit", "whoever is there is still there")
+	check(sim.crabs.waiting_at("green_pool", START + 21 * H).kind != "" and sim.crabs.waiting_at("long_sand", START + 21 * H).kind == "", "until a new one comes")
+
+
+## How long it takes somebody who goes to one beach a day to fill the book when they never earn anybody, which is the longest way.
+func test_filling_the_book() -> void:
+	var took := []
+	var easy := []
+	for s in 60:
+		var sim := home(s + 1)
+		var sure: Array = sim.crabs.kinds.keys().filter(func(id: String) -> bool: return sim.crabs.kinds[id].has("sure_way"))
+		sim.crabs.kinds = sim.crabs.kinds.duplicate(true)
+		for id: String in sure:
+			sim.crabs.kinds[id].erase("sure_way")
+		var coast: Array = []
+		for k: Dictionary in sim.crabs.kinds.values():
+			for place: String in k.where:
+				if place not in coast:
+					coast.append(place)
+		var day := 0
+		while sim.crabs.data.book.size() < sim.crabs.kinds.size() and day < 400:
+			var now := START + day * 24.0 * H
+			var place: String = coast[sim.rng.randi() % coast.size()]
+			if sim.crabs.waiting_at(place, now).kind != "":
+				sim.crabs.meet(place, now)
+				sim.crabs.wave_off(place, now)
+			day += 1
+			if easy.size() == s and sim.crabs.kinds.keys().all(func(id: String) -> bool: return id in sure or sim.crabs.data.book.has(id)):
+				easy.append(day)
+		took.append(day)
+	took.sort()
+	easy.sort()
+	print("        days to fill the book: half by %d, all by %d. Without those who can be earned: half by %d, all by %d" % [took[30], took[-1], easy[30], easy[-1]])
+	check(easy[30] in range(25, 70) and took[30] <= 120, "more than a month of new ones, and not for ever")
+
+
 func test_bringing_home() -> void:
 	var sim := home()
-	for i in 8:
-		var c := crab(sim, sim.crabs.kinds.keys()[i])
-		check(c.out == (i < 6), "six are out, the rest are in the nook")
+	for i in 5:
+		check(not sim.crabs.is_full() and crab(sim, sim.crabs.kinds.keys()[i]).out, "there is room for five")
 	check(sim.stored_count("crab_nook") == 1, "one nook, once")
-	check(not sim.crabs.set_out(sim.crabs.by_uid(7), true), "no room for a seventh")
-	check(sim.crabs.set_out(sim.crabs.by_uid(1), false) and sim.crabs.set_out(sim.crabs.by_uid(7), true), "but they can swap")
+	check(sim.crabs.is_full() and crab(sim, sim.crabs.kinds.keys()[5]).is_empty() and sim.crabs.mine().size() == 5, "a sixth doesn't come unless somebody goes")
+	check(sim.crabs.data.waiting.long_sand.kind == sim.crabs.kinds.keys()[5], "and is still on its beach")
+	var sixth := sim.crabs.bring_home("long_sand", START, sim.crabs.by_uid(4))
+	check(sixth.out and Crabs.is_away(sim.crabs.by_uid(4)) and sim.crabs.at_home().size() == 5 and sim.crabs.out().size() == 5, "then one goes back for it")
+	check(sim.crabs.mine().size() == 6, "who still belongs to the player")
 	check(sim.crabs.companion().is_empty(), "nobody comes along on the first day")
 	sim.crabs.by_uid(2).shared = 5
 	check(int(sim.crabs.companion().uid) == 2, "the one who knows you best does")
@@ -189,6 +259,87 @@ func test_bringing_home() -> void:
 	sim.crabs.data.walking_uid = -1
 	check(sim.crabs.companion().is_empty(), "or nobody")
 	check(not sim.can_make("crab_nook") and not sim.can_make("shell_smooth"), "these can only be found")
+
+
+func test_going_back() -> void:
+	var sim := home()
+	var c := crab(sim, "reed", START, 9)
+	c.name = "Stilt"
+	c.age = "grown"
+	CrabHelp.more(sim, c, "saw", 5)
+	var had := c.duplicate(true)
+	sim.crabs.data.walking_uid = int(c.uid)
+	sim.crabs.send_back(c)
+	check(Crabs.is_away(c) and sim.crabs.at_home().is_empty() and sim.crabs.out().is_empty() and sim.crabs.away() == [c], "it lives on its beach")
+	check(sim.crabs.companion().is_empty() and not sim.crabs.set_out(c, true), "and neither walks along nor comes out at home")
+	check(sim.crabs.seen_at("long_sand", START) == c and sim.crabs.seen_at("washing_cove", START).is_empty(), "there it can be seen, and nowhere else")
+	put(sim, "shell_smooth", Vector2i(5, 5))
+	sim.tick(START + 30.0 * H)
+	reopen(sim, START + 60.0 * H)
+	c = sim.crabs.mine()[0]
+	check(Crabs.is_away(c) and c.shared == 9 and c.age == "grown", "it doesn't change while it is away")
+	check(sim.crabs.ask_home(c) and c.out and not c.has("away"), "and comes when it is asked")
+	check(c.name == had.name and c.skill == had.skill and c.keeps == had.keeps and c.kind == had.kind and c.glaze == had.glaze, "with all it had")
+	check(not sim.crabs.ask_home(c), "only once")
+	# Two of them on one beach: one a day.
+	sim = home()
+	for i in 3:
+		sim.crabs.send_back(crab(sim, "biscuit"))
+	var seen := {}
+	for day in 30:
+		var who := sim.crabs.seen_at("long_sand", START + day * 24.0 * H)
+		check(who == sim.crabs.seen_at("long_sand", START + day * 24.0 * H + 60.0), "the same one for the day")
+		seen[int(who.uid)] = true
+	check(seen.size() == 3, "and each of them some day")
+	# An older build asks it out without a word about beaches.
+	c = sim.crabs.mine()[0]
+	c.out = true
+	check(c in sim.crabs.at_home(), "then it is home")
+	sim.tick(START + 60)
+	check(not c.has("away"), "and stays so")
+
+
+## Updating sends nobody away. The player chooses, if they like.
+func test_too_many() -> void:
+	var sim := home()
+	var was: Dictionary = sim.crabs.rules
+	sim.crabs.rules = was.duplicate()
+	sim.crabs.rules.merge({"live_at_home_max": 99, "out_at_home_max": 6}, true)
+	for i in 8:
+		crab(sim, sim.crabs.kinds.keys()[i])
+	reopen(sim, START + 60)
+	sim.crabs.rules = was
+	sim.tick(START + 120)
+	check(sim.crabs.at_home().size() == 8 and sim.crabs.out().size() == 6 and sim.crabs.away().is_empty(), "everybody is still there")
+	check(crab(sim, "bottle").is_empty(), "a new one needs room")
+	var new := sim.crabs.bring_home("long_sand", START + 120, sim.crabs.by_uid(1))
+	check(new.out and sim.crabs.at_home().size() == 8, "and one goes for it, not three")
+	sim.crabs.keep_only([2, 3, 7, int(new.uid)])
+	check(sim.crabs.at_home().map(func(c: Dictionary) -> int: return int(c.uid)) == [2, 3, 7, int(new.uid)] and sim.crabs.out().size() == 4, "the player can choose who stays")
+	check(sim.crabs.mine().size() == 9 and not sim.crabs.is_full(), "nobody is lost")
+
+
+func test_corner() -> void:
+	var sim := home()
+	var at := sim.crabs.corner()
+	check(sim.terrace_of(at) != "" and sim.item_at(at).is_empty() and sim.plant_at(at).is_empty(), "they find a free spot: %s" % at)
+	reopen(sim, START + 60)
+	check(sim.crabs.corner() == at, "and it is the same one tomorrow")
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			if sim.terrace_of(at + Vector2i(x, y)) == sim.terrace_of(at) and sim.plant_at(at + Vector2i(x, y)).is_empty() and sim.item_at(at + Vector2i(x, y)).is_empty():
+				put(sim, "lantern", at + Vector2i(x, y))
+	var next := sim.crabs.corner()
+	check(next != at and sim.item_at(next).is_empty(), "built over, they go elsewhere: %s" % next)
+	# A gap with things all round it is no place to live, even if there is bare ground behind them.
+	sim = home()
+	sim.state.home.items.clear()
+	sim.state.home.plants.clear()
+	sim.crabs.data.corner = [1, 1]
+	for tile: Vector2i in [Vector2i(0, 1), Vector2i(2, 1), Vector2i(1, 0), Vector2i(1, 2)]:
+		put(sim, "lantern", tile)
+	next = sim.crabs.corner()
+	check(next != Vector2i(1, 1) and next != SmallCrabs.NOWHERE, "shut in, they move: %s" % next)
 
 
 func test_days() -> void:
@@ -322,7 +473,12 @@ func test_watering() -> void:
 		var reached := CrabHelp.did_water(sim, plain, START + i)
 		if reached > 0:
 			levels.append([i + 1, reached])
-	check(levels == [[3, 1], [8, 2], [16, 3]], "it gets better three times: %s" % [levels])
+	check(levels == [[2, 1], [4, 2], [8, 3]], "it gets better three times, and soon at what it does best: %s" % [levels])
+	var other := crab(sim, "biscuit", START, 4)
+	other.kind = "straw"
+	for i in 2:
+		CrabHelp.did_water(sim, other, START)
+	check(CrabHelp.times(other, "water") < CrabHelp.times(plain, "water"), "others take longer")
 	var bold := crab(sim, "mudpie", START, 4)
 	for i in 2:
 		CrabHelp.did_water(sim, bold, START)
@@ -336,9 +492,12 @@ func test_watering() -> void:
 	for id: String in sim.crabs.kinds:
 		var kind: Dictionary = sim.crabs.kinds[id]
 		check(not kind.helps.is_empty() and kind.helps.all(func(job: String) -> bool: return job in CrabHelp.JOBS) and kind.get("learns", "") in ["", "bold", "shy", "company"], "the %s crab likes something" % id)
+		check(kind.best in kind.helps, "and does best at one of those")
 	for place: String in ["long_sand", "river_mouth", "green_pool"]:
 		for job: String in CrabHelp.JOBS:
-			check(sim.crabs.kinds.values().any(func(k: Dictionary) -> bool: return place in k.where and k.rarity == "common" and job in k.helps), "somebody common at %s likes to %s" % [place, job])
+			check(job == "saw" or sim.crabs.kinds.values().any(func(k: Dictionary) -> bool: return place in k.where and k.rarity == "common" and job in k.helps), "somebody common at %s likes to %s" % [place, job])
+	for job: String in CrabHelp.JOBS:
+		check(sim.crabs.kinds.values().any(func(k: Dictionary) -> bool: return k.rarity == "common" and k.best == job), "somebody common is quickest to %s" % job)
 
 
 func test_watching() -> void:
@@ -384,6 +543,31 @@ func test_bringing() -> void:
 	check(CrabHelp.load_of(sim, c).is_empty(), "and nothing while there is enough")
 
 
+func test_sawing() -> void:
+	var sim := home()
+	var c := crab(sim, "reed", START, 0)
+	var bench := put(sim, "saw_bench", Vector2i(4, 5))
+	check(CrabHelp.saw_at_work(sim, START).is_empty(), "nothing in the saw")
+	bench.look = {"n": 1, "walks": int(sim.state.crab.walks), "done_utc": START + 800.0}
+	if CrabHelp.saw_at_work(sim, START).is_empty():
+		check(false, "a load in the saw: %s" % [bench.look])
+		return
+	check(not CrabHelp.would(sim, c, "saw"), "one that has only just come doesn't think of it")
+	c.shared = 2
+	check(CrabHelp.would(sim, c, "saw"), "one that knows the player a little does")
+	CrabHelp.did_saw(sim, c, bench, START)
+	check(is_equal_approx(bench.look.done_utc, START + 600.0), "it is done a quarter sooner: %s" % (bench.look.done_utc - START))
+	check(not CrabHelp.is_due(sim, "saw", START + 60.0) and CrabHelp.is_due(sim, "saw", START + 700.0), "not one after another")
+	check(CrabHelp.did_saw(sim, c, bench, START) == 1, "it learns")
+	for i in 8:
+		CrabHelp.did_saw(sim, c, bench, START)
+	c.shared = 30
+	bench.look.done_utc = START + 800.0
+	CrabHelp.did_saw(sim, c, bench, START)
+	check(is_equal_approx(bench.look.done_utc, START + 200.0), "and in the end only a quarter is left")
+	check(CrabHelp.saw_at_work(sim, START + 190.0).is_empty(), "nobody starts for the last seconds")
+
+
 func test_helping_saved() -> void:
 	var sim := home()
 	var c := crab(sim, "mudpie", START, 4)
@@ -392,7 +576,7 @@ func test_helping_saved() -> void:
 	CrabHelp.let_rest(sim, c, true)
 	reopen(sim, START + 60)
 	c = sim.crabs.mine()[0]
-	check(CrabHelp.times(c, "water") == 2 and CrabHelp.times(c, "bring") == 1 and CrabHelp.rests(c), "what it has learnt is kept")
+	check(CrabHelp.times(c, "water") == 2 and CrabHelp.times(c, "bring") == 2 and CrabHelp.rests(c), "what it has learnt is kept")
 	check(not CrabHelp.is_due(sim, "water", START + 60), "and when it last did it")
 	sim.tick(START - 100 * H)
 	check(CrabHelp.is_due(sim, "water", START - 100 * H + 700.0), "a clock moved back makes nobody wait longer")

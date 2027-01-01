@@ -562,9 +562,10 @@ func _lived_in() -> Dictionary:
 	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.crabs.mine[0].merge({"skill": {"water": 9, "bring": 4, "seen": 3}, "rests_from_jobs": true}, true)
-	h.crabs.merge({"watered_utc": now - 80.0, "brought_utc": now - 70.0}, true)
+	h.crabs.merge({"watered_utc": now - 80.0, "brought_utc": now - 70.0, "sawn_utc": now - 60.0, "came_utc": now - 60.0, "corner": [5, 4]}, true)
+	h.crabs.mine[-1].merge({"away": true, "out": false}, true)
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
-	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
+	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true, "earned": true}
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)

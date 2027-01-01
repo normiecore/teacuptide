@@ -109,6 +109,7 @@ func _offer(p: SmallCrabs.Pal, met: Dictionary, run: int) -> void:
 		question = "%s\n%s\n%s" % [kind.name, crabs.rules.rarity_names[kind.rarity], kind.look]
 	else:
 		question = crabs.say("new_glaze" if met.new_glaze else "again", {"kind": kind.name})
+	question += "\n" + str(game.words.small_crabs.best[kind.best])
 	var options := [["Bring it home", _bring.bind(p, run)], ["Not now", _not_now.bind(p, run)]]
 	if not met.new:  # On top: the page stands on its foot, so the two that are always there keep their places under a thumb.
 		options.push_front(["Wave goodbye", _wave_off.bind(p, run)])
@@ -247,8 +248,22 @@ func _bring(p: SmallCrabs.Pal, run: int) -> void:
 	game.hud.close()
 	if run != crabs._run:
 		return
+	if crabs.rules.is_full():
+		crabs.ask_who_goes("the " + str(crabs.rules.kinds[crabs._here.kind].name).to_lower(), func(goes: Dictionary) -> void:
+			if run == crabs._run:
+				if goes.is_empty():
+					_not_now(p, run)
+				else:
+					_brings(p, goes))
+		return
+	_brings(p)
+
+
+func _brings(p: SmallCrabs.Pal, instead := {}) -> void:
 	var first := crabs.rules.mine().is_empty()
-	var c := crabs.rules.bring_home(crabs._where, game.clock.now())
+	var c := crabs.rules.bring_home(crabs._where, game.clock.now(), instead)
+	if not instead.is_empty():
+		crabs.walked_off(instead)
 	_empty_spot()
 	_after_meeting()
 	game.sound.play("grow")
@@ -264,6 +279,8 @@ func _bring(p: SmallCrabs.Pal, run: int) -> void:
 	game.save()
 	if first:
 		game.nipper.later(crabs.say("nook"))
+	elif not instead.is_empty():
+		game.hud.say(crabs.say("brought_for", {"name": crabs.sentence(crabs.rules.name_of(c)), "other": crabs.rules.name_of(instead), "place": crabs.beach_name(instead)}), 6.0)
 	elif not c.out:
 		game.hud.say(crabs.say("full", {"name": crabs.sentence(crabs.rules.name_of(c))}), 5.0)
 	else:

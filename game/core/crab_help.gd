@@ -1,20 +1,24 @@
 class_name CrabHelp
 extends RefCounted
-## What the small crabs who live here do about the place, and how each gets better at it: watering, and bringing something
-## home. A third job, minding the wood rack at Long Sand ("mind" in its skill), is in core/rack.gd. How it looks is in
-## play/crab_helping.gd. What a kind likes to do (`helps`) and how it learns (`learns`) is in data/crabs.json: a bold one
-## tries at once, a shy one watches the player first, one that likes company watches another crab, and the rest just begin.
+## What the small crabs who live here do about the place, and how each gets better at it: watering, bringing something
+## home, and sawing. A fourth job, minding the wood rack at Long Sand ("mind" in its skill), is in core/rack.gd. How it looks
+## is in play/crab_helping.gd. What a kind likes to do (`helps`), which of that it takes to quickest (`best`) and how it
+## learns (`learns`) is in data/crabs.json: a bold one tries at once, a shy one watches the player first, one that likes
+## company watches another crab, and the rest just begin.
 ## What counts is what was done together, never days, and nothing here ever goes down.
 ##
 ## Saved on each crab as `skill`, {job: times, "seen": times}, only once there is some, and as `rests_from_jobs` when the
-## player asked it to stop. When somebody last did a job here is `watered_utc` and `brought_utc` in state.crabs.
+## player asked it to stop. When somebody last did a job here is `watered_utc`, `brought_utc` and `sawn_utc` in state.crabs.
 
-const JOBS := ["water", "bring"]
-const TIMES := ["watered_utc", "brought_utc"]
+const JOBS := ["water", "bring", "saw"]
+const TIMES := ["watered_utc", "brought_utc", "sawn_utc"]
 const WATER := [3, 8, 16]  ## How often it has watered before it sees to one plant by itself, to three, and to a whole row.
 const CAN := [1, 1, 3, 6]  ## And how many that is. The first is done with the player.
 const BRING := [4, 14]  ## How often it has brought something small before it brings what the player is short of, and then two.
-const KNOWS := {"water": 2, "bring": 1}  ## How well it has to know the player before it thinks of it (Crabs.closeness).
+const SAW := [4, 12]  ## How often it has helped at the saw before it does so unasked, and then faster still.
+const TAKES_OFF := [0.25, 0.5, 0.75]  ## And how much of what is left to wait for a load that saves.
+const WORTH := 45.0  ## Seconds there have to be left for it to start.
+const KNOWS := {"water": 2, "bring": 1, "saw": 1}  ## How well it has to know the player before it thinks of it (Crabs.closeness).
 const WATCHES := {"shy": 3, "company": 2}  ## How often those look on before they try.
 const BETWEEN := 600.0  ## Seconds between two crabs doing the same job, so that it stays a small help.
 const SMALL := 12  ## Nothing small is brought while there is this much of it,
@@ -23,6 +27,11 @@ const ENOUGH := 10  ## nor wood or stone.
 
 static func helps(sim: Sim, c: Dictionary, job: String) -> bool:
 	return job in sim.crabs.kinds.get(c.kind, {}).get("helps", [])
+
+
+## Whether it takes to this job quicker than to any other. Each time counts for one more.
+static func is_best(sim: Sim, c: Dictionary, job: String) -> bool:
+	return sim.crabs.kinds.get(c.kind, {}).get("best", "") == job
 
 
 static func learns(sim: Sim, c: Dictionary) -> String:
@@ -43,7 +52,7 @@ static func more(sim: Sim, c: Dictionary, what: String, by := 1) -> void:
 
 ## How good it is at a job, from 0.
 static func level(c: Dictionary, job: String) -> int:
-	return (WATER if job == "water" else BRING).filter(func(n: int) -> bool: return times(c, job) >= n).size()
+	return ({"water": WATER, "saw": SAW}.get(job, BRING) as Array).filter(func(n: int) -> bool: return times(c, job) >= n).size()
 
 
 static func rests(c: Dictionary) -> bool:
@@ -99,7 +108,7 @@ static func did_water(sim: Sim, c: Dictionary, now: float, praised := false) -> 
 	var was := level(c, "water")
 	if times(c, "water") == 0 and WATCHES.has(learns(sim, c)):  # It knows how it goes from looking on.
 		more(sim, c, "water", WATER[0] - 1)
-	more(sim, c, "water", (2 if learns(sim, c) == "bold" else 1) + int(praised))
+	more(sim, c, "water", (2 if learns(sim, c) == "bold" else 1) + int(praised) + int(is_best(sim, c, "water")))
 	sim.crabs.data.watered_utc = now
 	return level(c, "water") if level(c, "water") > was else 0
 
@@ -152,9 +161,35 @@ static func did_bring(sim: Sim, c: Dictionary, load_: Dictionary, now: float, pr
 	sim.state.bag.materials[load_.what] = int(sim.state.bag.materials.get(load_.what, 0)) + int(load_.n)
 	if not sim.state.bag.material_sources.has(load_.what):
 		sim.state.bag.material_sources[load_.what] = sim.state.crab.place
-	more(sim, c, "bring", 1 + int(praised))
+	more(sim, c, "bring", 1 + int(praised) + int(is_best(sim, c, "bring")))
 	sim.crabs.data.brought_utc = now
 	return level(c, "bring") if level(c, "bring") > was else 0
+
+
+# --- Sawing -------------------------------------------------------------------------------------------------------
+
+
+## The saw in the garden that has a load in it and a while to go, or {}. Only what was put in is sawn, so no wood goes that
+## the player meant to keep.
+static func saw_at_work(sim: Sim, now: float) -> Dictionary:
+	for item: Dictionary in sim.state.home.items:
+		if item.id == "saw_bench" and not House.is_up(Sim.tile_of(item)) and Refine.is_working(sim, item, now) and float(item.look.done_utc) - now >= WORTH:
+			return item
+	return {}
+
+
+## How well it saws: by practice, and no better than it knows the player.
+static func sawing(sim: Sim, c: Dictionary) -> int:
+	return clampi(mini(level(c, "saw"), sim.crabs.closeness(c) - 1), 0, TAKES_OFF.size() - 1)
+
+
+## It has helped with the load in the saw, which is done sooner now. Returns the level it has just reached, or 0.
+static func did_saw(sim: Sim, c: Dictionary, bench: Dictionary, now: float, praised := false) -> int:
+	var was := level(c, "saw")
+	bench.look.done_utc = now + maxf(0.0, float(bench.look.done_utc) - now) * (1.0 - float(TAKES_OFF[sawing(sim, c)]))
+	more(sim, c, "saw", 1 + int(praised) + int(is_best(sim, c, "saw")))
+	sim.crabs.data.sawn_utc = now
+	return level(c, "saw") if level(c, "saw") > was else 0
 
 
 # --- Saving -------------------------------------------------------------------------------------------------------

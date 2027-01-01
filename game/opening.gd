@@ -424,6 +424,7 @@ const TOGETHER := [
 	preload("res://play/crab_helping.gd"),
 	preload("res://play/crab_meeting.gd"),
 	preload("res://play/crab_moving.gd"),
+	preload("res://play/crab_settled.gd"),
 	preload("res://play/finding.gd"),
 	preload("res://play/first_touch.gd"),
 	preload("res://play/hold_ground.gd"),
