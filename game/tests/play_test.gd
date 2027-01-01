@@ -1121,7 +1121,9 @@ func tap_at(at: Vector2) -> void:
 ## A finger rests on something, trembles a little, and lets go where it was. Its buttons come up.
 func hold_at(at: Vector2) -> void:
 	touch(at, true)
-	await wait(Hands.HOLD + 0.2)
+	# Until it comes loose, as a player would. Now and then no buttons came up afterwards (December 2026), and this says
+	# whether the hold was missed or the buttons were.
+	await until(main.hands.busy, "holding at %s lifts something" % at, 3.0)
 	slide_to(at + Vector2(7, 5), at)
 	await wait(0.1)
 	touch(at + Vector2(7, 5), false)

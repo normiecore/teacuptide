@@ -45,7 +45,7 @@ def leaf():
     swell = 1 - np.exp(-(f / 0.22) ** 1.6) * step(1.0, 0.8, x)
     side = 0.030 * swell + 0.010 * f - 0.030 * step(0.26, 0.12, x)
     h = np.maximum(side, 0.050 * np.sqrt(np.clip(1 - (x / 0.11) ** 2, 0, 1)))
-    return dict(tile=1.0, whole=True, relief=1.0, pool=0.8, coat=0.8, height=blur(h, 1.3))
+    return dict(tile=1.0, whole=True, relief=1.0, pool=0.8, coat=0.475, height=blur(h, 1.3))
 
 
 def petal():
@@ -56,7 +56,7 @@ def petal():
     flute = np.abs(np.sin(r * np.pi * 2.5)) ** 0.7
     flute = 1 + (flute - 1) * step(1.0, 0.6, v)
     h = 0.030 * flute - 0.030 * step(0.45, 0.0, v) + 0.014 * step(0.80, 1.0, np.maximum(np.abs(x), v))
-    return dict(tile=1.0, whole=True, relief=0.8, pool=0.45, coat=0.9, height=blur(h, 2))
+    return dict(tile=1.0, whole=True, relief=0.8, pool=0.45, coat=0.49, height=blur(h, 2))
 
 
 def leaf_clump():
@@ -77,7 +77,7 @@ def leaf_clump():
             up = lift + 0.034 * np.clip(t, 0, 1) ** 1.5 + 0.016 * np.sqrt(np.clip(1 - d ** 2.2, 0, 1)) - 0.0015 * vein - 0.0035 * rib
             return np.where((t > 0) & (t < 1) & (d < 1), y + over + 1j * up, -99.0)
         stamp(h, at, s * 1.2, one, lambda old, new: np.where(new.real > old.real, new, old))
-    return dict(tile=0.95, relief=0.8, pool=0.85, coat=0.8, height=blur(h.imag, 0.8))
+    return dict(tile=0.95, relief=0.8, pool=0.85, coat=0.44, height=blur(h.imag, 0.8))
 
 
 def grass():
@@ -135,7 +135,7 @@ def frond():
     leaflet = np.sqrt(np.clip(1 - f ** 2.6, 0, 1)) - 0.18 * step(0.25, 0.0, f)
     stem = np.sqrt(np.clip(1 - (x / 0.085) ** 2, 0, 1))
     h = np.maximum(0.030 * leaflet * step(0.04, 0.14, x), 0.042 * stem)
-    return dict(tile=1.0, whole=True, relief=0.8, pool=0.6, coat=0.8, height=blur(h, 1.0))
+    return dict(tile=1.0, whole=True, relief=0.8, pool=0.6, coat=0.475, height=blur(h, 1.0))
 
 
 
@@ -161,4 +161,4 @@ def cactus():
                 return np.maximum(step(0.027, 0.018, d), ray)
             stamp(h, at, 0.03, pad)
             stamp(ink, at, 0.06, star)
-    return dict(tile=0.38, along=True, relief=0.8, pool=0.6, coat=0.8, ink_color="#f3e6c0", inked=0.85, ink=ink, height=blur(h, 1.0))
+    return dict(tile=0.38, along=True, relief=0.8, pool=0.6, coat=0.46, ink_color="#f3e6c0", inked=0.85, ink=ink, height=blur(h, 1.0))
