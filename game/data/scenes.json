@@ -52,6 +52,34 @@
      {"at": 2.6, "who": "nell", "does": "wave"}]},
     {"frame": "near", "on": ["nipper"], "for": 4, "about": "nipper", "eye": [3.2, 1.25, 0.6], "to": [0.0, 0.0, 0.34], "who": "nipper", "says": "It always does that along here. That's Nell. She does the washing.", "acts": [
      {"who": "nipper", "looks": "lens"}]}]},
+  {"id": "old_crust", "place": "set:strand", "light": "day",
+   "cast": {
+    "crab": {"model": "crab", "at": [0.0, 30.0], "yaw": -125},
+    "pim": {"model": "pim", "aboard": true, "at": [0.4, 0.3], "yaw": 180},
+    "bo": {"model": "bo", "aboard": true, "at": [1.1, 0.3], "yaw": 180},
+    "dilly": {"model": "dilly", "aboard": true, "at": [1.8, 0.3], "yaw": 180},
+    "tuck": {"model": "tuck", "aboard": true, "at": [2.9, -1.9, 0.3], "yaw": 80, "mood": "wary"}
+   },
+   "shots": [
+    {"frame": "near", "on": ["tuck"], "for": 3.6, "about": "home", "eye": [6.3, -3.2, 3.6], "to": [2.7, -1.6, 1.6], "acts": [{"at": 0.9, "who": "crab", "plates": [0, 0.03], "in": 0.35}, {"at": 1.0, "who": "tuck", "looks": [2.9, -1.0, -0.2]}, {"at": 1.7, "who": "tuck", "goes": [[2.9, 0.5]], "pace": 1.3}]},
+    {"frame": "wide", "on": ["tuck"], "for": 5, "fov": 48, "about": "crab", "eye": [22.0, -18.0, 22.0], "to": [1.0, -2.5, 7.0], "acts": [{"who": "crab", "does": "shake"}, {"who": "tuck", "gone": true}, {"at": 0.8, "who": "crab", "plates": [0.03, 1], "in": 3.2}]},
+    {"frame": "near", "on": ["tuck"], "for": 3, "fov": 40, "about": "crab", "eye": [3.0, 27.0, 9.5], "to": [0.0, 6.0, 6.8], "acts": [{"who": "crab", "does": "shut", "mood": "tired"}, {"at": 1.3, "who": "crab", "does": "peep", "mood": "surprised"}]},
+    {"frame": "wide", "on": ["pim"], "for": 4.5, "fov": 32, "about": "home", "eye": [8.9, -5.1, 3.0], "to": [2.0, -2.0, 1.4], "acts": [{"who": "crab", "does": "rest", "mood": "glad"}, {"who": "tuck", "gone": false, "stands": [1.15, -0.89], "turns": 115, "goes": [[1.95, -1.25]], "pace": 0.7, "mood": "proud", "looks": "lens"}, {"who": "pim", "turns": 115, "goes": [[2.24, -2.74]], "pace": 0.7, "mood": "proud", "stands": [1.44, -2.38], "looks": "lens"}, {"who": "bo", "turns": 115, "goes": [[2.58, -2.0]], "pace": 0.7, "mood": "proud", "stands": [1.78, -1.64], "looks": "lens"}, {"who": "dilly", "turns": 115, "goes": [[1.2, -2.75]], "pace": 0.7, "mood": "proud", "stands": [0.4, -2.39], "looks": "lens"}]}
+   ]},
+  {"id": "ledge_comes_up", "place": "set:strand", "light": "day",
+   "cast": {
+    "crab": {"model": "crab", "at": [3.0, 17.5], "yaw": 180},
+    "burr": {"model": "quokka", "kind": 1, "size": 0.72, "young": 0.5, "at": [-0.3, -0.9], "yaw": 20, "mood": "cross"},
+    "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [1.6, -2.6], "yaw": 10},
+    "nettle": {"model": "nettle", "at": [2.4, -2.7], "yaw": 0},
+    "marram": {"model": "marram", "at": [0.8, -3.4], "yaw": 10}
+   },
+   "shots": [
+    {"frame": "wide", "on": ["burr"], "for": 4, "eye": [-3.4, -3.2, 1.5], "to": [0.5, 0.9, 0.8], "acts": [{"who": "crab", "touches": [1.3, 2.2, -0.6], "looks": "burr"}, {"who": "burr", "goes": [[0.5, 0.9]], "pace": 1.0}, {"at": 2.2, "who": "burr", "goes": [[0.0, 0.1]], "pace": 0.7}]},
+    {"frame": "near", "on": ["burr"], "for": 4, "fov": 36, "about": "crab", "eye": [-6.0, 24.0, 6.0], "to": [0.0, 6.0, 8.0], "acts": [{"who": "crab", "mood": "curious"}, {"at": 2.0, "who": "crab", "does": "half"}]},
+    {"frame": "wide", "on": ["burr"], "for": 6, "fov": 50, "about": "side", "eye": [7.0, 24.0, 4.0], "to": [0.0, 0.0, -2.5], "acts": [{"who": "crab", "stands": [0, 30], "side_to": true, "does": "rest"}, {"at": 0.3, "who": "crab", "does": "sit"}, {"at": 2.2, "who": "crab", "side": [0, 1], "in": 3.2}]},
+    {"frame": "wide", "on": ["marram"], "for": 6, "about": "side", "eye": [0.5, 8.4, 2.6], "to": [0, 0, 0.55], "who": "marram", "says": "One, two, three. And you. And this one.", "acts": [{"who": "crab", "does": "rest"}, {"who": "marram", "aboard": "side", "stands": [-0.45, -0.7], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "nettle", "aboard": "side", "stands": [0.5, -0.75], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "pocket", "aboard": "side", "stands": [0.3, 0.25], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "burr", "aboard": "side", "stands": [-0.6, 0.3], "turns": "out", "mood": "shy", "looks": "lens"}], "fov": 38}
+   ]},
   {"id": "teapot", "place": "set:hut", "past": true, "light": "dusk", "cast": {
      "nell": {"model": "young_nell", "tall": 0.52, "at": [-1.0, -0.9], "yaw": 0},
      "cup": {"model": "small_crab", "kind": "pebble", "shell": "cup", "size": 0.62, "at": [0.14, 0.10, 0.62], "yaw": -10, "gone": true},
