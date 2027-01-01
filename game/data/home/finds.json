@@ -25,7 +25,7 @@
  "about": "It wheezes before it starts, like somebody getting out of a low chair."},
 {"id": "ship_compass", "name": "Ship's compass", "found": true, "cost": {}, "tags": ["compass"], "pocket": "show",
  "about": "Whichever way we go, it goes the other way round until it's right."},
-{"id": "washed_radio", "name": "Radio", "found": true, "cost": {}, "tags": ["radio"], "pocket": "show",
+{"id": "washed_radio", "name": "Pager", "found": true, "cost": {}, "tags": ["radio"], "pocket": "show",
  "about": "Write to friends who are at their own homes. Its light comes on when a line is waiting for you."},
 {"id": "ship_anchor", "name": "Ship's anchor", "short": "Anchor", "found": true, "cost": {}, "tags": ["anchor"], "pocket": "show",
  "about": "It held a ship still in all weathers. Now it holds down one corner of a garden on a crab that walks."},
