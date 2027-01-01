@@ -3,6 +3,7 @@ extends "res://tests/slope_test.gd"
 ##   NTH=6 scripts/test.py shell_ways
 ## Also run with: NTH=3
 ## Also run with: NTH=4
+## Also run with: NTH=5
 ## Give it a folder after `--`, and a real display, for pictures.
 
 

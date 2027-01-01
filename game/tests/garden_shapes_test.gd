@@ -7,6 +7,8 @@ extends "res://tests/slope_test.gd"
 ## Also run with: NTH=3 HALF=2
 ## Also run with: NTH=4
 ## Also run with: NTH=4 HALF=2
+## Also run with: NTH=5
+## Also run with: NTH=5 HALF=2
 
 var n := 6
 
