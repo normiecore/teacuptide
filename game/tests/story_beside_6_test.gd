@@ -190,3 +190,13 @@ func case_another_crab() -> void:
 			elif n > 3:
 				break
 	check(Favours.is_told(sim, "m_p_rugs") and Favours.is_told(sim, "m_p_street"), "all of it on the first visit: %s" % [Folk.next(sim, "p", "aboard")])
+
+
+## Nothing is drawn between two pictures, or the way across the water takes a quarter of an hour. Needs --fixed-fps 60.
+func picture(what: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	if pictures != "":
+		for i in 6:
+			await RenderingServer.frame_post_draw
+	await super(what)
+	RenderingServer.render_loop_enabled = pictures == ""
