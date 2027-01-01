@@ -853,7 +853,7 @@
  },
  "laundry": {
   "first": {"earth": "You've got the garden on you. It'll come out in the {tub}. Hold that and let go, then Wash.", "sand": "You've brought some beach home. It'll come out in the {tub}. Hold that and let go, then Wash."},
-  "bath": "What had earth on it is in the sewing basket, for the wash.",
+  "bath": "The clothes with marks wait beside the bath. They go back on when you get out.",
   "flower": "It floats. The next wash will smell of it.",
   "same_flower": "There's one of those in the water already.",
   "about_flowers": "Clean. A flower let go in the water first would make it smell nice, too.",
@@ -1970,6 +1970,7 @@
   "about": "All of it's there. It can be mended at home, with a little gold.",
   "bench": "Plates are mended at a workbench. You can make one.",
   "bench_in_bag": "Plates are mended at a workbench. There's one in your satchel.",
+  "bench_packed": "Plates are mended at a workbench. Yours is in the {house} in your satchel.",
   "bench_later": "Plates are mended at a workbench. You can make one after a few other things.",
   "mend": "Mend it",
   "none": "Nothing broken just now. I've seen bits of blue and white at {place}. If they come home with us, we'll mend them.",

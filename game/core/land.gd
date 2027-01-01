@@ -60,6 +60,14 @@ static func edges(sim: Sim, tile: Vector2i) -> Array:
 	return _edges[tile]
 
 
+## Those of them that are a wall to somebody: there is ground beyond, and it lies lower.
+static func walls(sim: Sim, tile: Vector2i) -> Array:
+	var high := Shell.top(sim.state, sim.terrace_of(tile))
+	return edges(sim, tile).filter(func(i: int) -> bool:
+		var level := sim.terrace_of(tile + WAYS[i])
+		return level != "" and Shell.top(sim.state, level) < high - 0.05)
+
+
 static func all(sim: Sim) -> Array:
 	return map(sim).values()
 

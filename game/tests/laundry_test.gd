@@ -5,7 +5,7 @@ extends "res://tests/faults_animals_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY").get_slice_count(",") != 1 or OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come", "whose_it_is", "given_back", "washed_from_their_page", "somebody_notices", "a_quilt", "a_towel", "linen_kept"]))
+		OS.set_environment("ONLY", ",".join(["marks", "drying", "rain", "odd_saves", "round_by_hand", "a_flower", "the_rail", "a_bath", "never_chosen", "taking_in", "nothing_to_tell", "in_the_wind", "crabs_come", "whose_it_is", "given_back", "washed_from_their_page", "somebody_notices", "a_quilt", "a_towel", "linen_kept"]))
 
 
 func set_up(more := []) -> void:
@@ -120,22 +120,23 @@ func case_round_by_hand() -> void:
 	var token: Dictionary = main.arrange.tokens.filter(func(t: Dictionary) -> bool: return t.kind == "wash")[0]
 	await tap_at(token.at)
 	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "it begins")
-	check(dress.at == "basket" and shirt.at == "worn", "the dress is off, and the clean shirt on")
+	check(dress.at == "worn" and drawn().is_empty() and shirt.at == "basket", "the dress is off, and nothing was put on instead")
 	await wait(1.5)
 	await swirl()
-	check(main.pastimes.named("suds").clean and not dress.has("marks") and Laundry.is_wet(dress), "clean and wet")
+	check(main.pastimes.named("suds").clean and not dress.has("marks") and Laundry.is_wet(dress) and dress.at == "basket" and shirt.at == "basket", "clean and wet, and the shirt still waits to be chosen")
 	await wait(1.2)
 	check(main.pastimes._step.get("say") == main.words.what_next.suds.hang, "what comes next is on show")
 	main.pastimes._step.do.call()
 	await until(func() -> bool: return dress.at == "line", "it hangs on the line")
 	check(int(dress.line_uid) == int(line().uid) and main.mode == main.Mode.HOME, "in the garden")
-	# Left half way, nothing is lost.
+	# Left half way, nothing is lost and nothing has changed.
+	Wardrobe.wear(sim, int(shirt.uid), main.clock.now())
 	Laundry.mark(sim, "sand")
 	main.wash_day.go(tub())
 	await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "it begins again")
 	main.pastimes.leave()
 	await wait(0.3)
-	check(shirt.at == "basket" and shirt.get("marks") == "sand" and Wardrobe.items(sim).size() == 2, "left half way, it is as it was")
+	check(shirt.at == "worn" and drawn().has("body") and shirt.get("marks") == "sand" and Wardrobe.items(sim).size() == 2, "left half way, it is on as it was")
 
 
 func case_a_flower() -> void:
@@ -181,13 +182,77 @@ func case_the_rail() -> void:
 	check(shirt.at == "basket" and Laundry.is_wet(shirt), "and without it, it is in the basket")
 
 
+## Puts this somewhere in the garden where there is room.
+func stand(id: String) -> Dictionary:
+	sim.state.bag.stored_items.append({"id": id, "from_place": "long_sand", "skin": null})
+	for y in range(8, -1, -1):
+		for x in 8:
+			if sim.can_place(id, Vector2i(x, y), 0):
+				var item := sim.place_stored(id, Vector2i(x, y), 0, main.clock.now())
+				main.home.refresh()
+				return item
+	check(false, "there is room for the %s" % id)
+	return {}
+
+
+## What the person is seen in.
+func drawn() -> Dictionary:
+	return main.dressing.seen_on()
+
+
 func case_a_bath() -> void:
+	for id: String in ["bath_tub", "bath_house"]:
+		await set_up()
+		if id == "bath_house":  # It takes four squares by three.
+			sim.state.home.terraces = ["terrace_1", "terrace_2"]
+			sim.state.home.items = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "ferry_bucket")
+		var bath := stand(id)
+		await wait(0.5)
+		var dress := add("sun_dress", true)
+		var shirt := add("striped_shirt")
+		var hat := add("straw_hat", true)
+		Laundry.mark(sim, "earth")
+		main._touch_thing(bath)
+		await until(func() -> bool: return not main.dressing.off.is_empty(), "they get into the %s" % id)
+		await wait(2.5)
+		check(main.furniture.sets.rest.is_on(bath) and drawn().keys() == ["head"], "what is marked lies beside the %s: %s" % [id, drawn()])
+		check(dress.at == "worn" and shirt.at == "basket", "and nothing else is put on them")
+		main.walker.go([main.free_tile_near(Vector2i(5, 5))] as Array[Vector2i], false)
+		await until(func() -> bool: return main.dressing.off.is_empty(), "they are out again")
+		check(drawn().get("body", {}).get("id") == "sun_dress" and dress.get("marks") == "earth" and hat.at == "worn", "the dress is back on, marks and all")
+		check(int(dress.uid) in Laundry.to_wash(sim), "and goes in the next wash")
+
+
+## Whatever they do with their clothes, they have on what they chose, also after the game was closed and opened again.
+func case_never_chosen() -> void:
 	await set_up()
+	stand("bath_tub")
 	var dress := add("sun_dress", true)
-	Laundry.mark(sim, "earth")
-	main.wash_day.bathing()
-	check(dress.at == "basket" and dress.get("marks") == "earth" and Wardrobe.worn(sim).is_empty(), "what is marked waits for the wash")
-	check(int(dress.uid) in Laundry.to_wash(sim), "and goes in next")
+	add("striped_shirt")
+	add("dungarees")
+	add("straw_hat", true)
+	var chosen := func() -> Array:
+		var out: Array = Wardrobe.worn(sim).values().map(func(i: Dictionary) -> String: return i.id)
+		out.sort()
+		return out
+	var states := {
+		"clean": func() -> void: pass,
+		"marked": func() -> void: Laundry.mark(sim, "earth"),
+		"in the bath": func() -> void:
+			main._touch_thing(thing("bath_tub"))
+			await until(func() -> bool: return not main.dressing.off.is_empty(), "into the bath"),
+		"half washed": func() -> void:
+			main.wash_day.go(tub())
+			await until(func() -> bool: return main.pastimes.now == main.pastimes.named("suds"), "the wash begins"),
+		"wet and worn": func() -> void:
+			Laundry.wash(sim, [int(Wardrobe.worn(sim).body.uid)], main.clock.now()),
+	}
+	for state: String in states:
+		await states[state].call()
+		for hours: float in [0.0, 30.0]:
+			await close_and_open(hours)
+			check(chosen.call() == ["straw_hat", "sun_dress"] and drawn().size() == 2, "%s, closed and opened %d hours later: %s, seen in %s" % [state, hours, chosen.call(), drawn()])
+	check(not dress.is_empty(), "it was there")
 
 
 func case_taking_in() -> void:
@@ -319,7 +384,7 @@ func case_whose_it_is() -> void:
 	var got: Array = await dressed_crab()
 	var who: String = got[0]
 	var bow: Dictionary = got[1]
-	Laundry.undress(sim, [int(bow.uid)], now)
+	Laundry.undress(sim, [int(bow.uid)])
 	check(bow.at == "basket" and not bow.has("who") and bow.get("whose") == who, "off for the wash, it is still somebody's")
 	Wardrobe.put_up(sim, int(bow.uid), int(line().uid), 0, now)
 	Wardrobe.ensure(sim, now)
