@@ -10,7 +10,7 @@ extends Node
 ## same home as watching it. This never touches the home. It has actors of its own, and those who live there are only not
 ## drawn meanwhile, so that watching it again is the same as the first time.
 ##
-## A scene is {"id", "place", "cast", "shots"}. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own
+## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own
 ## tiles. A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
@@ -371,9 +371,9 @@ func aims(dt: float) -> bool:
 	var s: Dictionary = now.shots[shot]
 	if s.frame == "following" and not is_still():  # Level, because a hop would shake it.
 		var at: Vector3 = actors[s.on[0]].global_position
-		_eye = _eye.lerp(at + _off, 1.0 - exp(-dt * 5.0))
+		_eye = _eye.lerp(at + _off, 1.0 - exp(-dt * 12.0))
 		_eye.y = maxf(_eye.y, _ground(_eye) + OFF_GROUND)
-		_to = _to.lerp(at + _aim_off, 1.0 - exp(-dt * 5.0))
+		_to = _to.lerp(at + _aim_off, 1.0 - exp(-dt * 12.0))
 	game.view.put(dt, _eye, _to, FOV)
 	return true
 
@@ -390,6 +390,16 @@ func _lay_over() -> void:
 	catch.set_anchors_preset(Control.PRESET_FULL_RECT)
 	catch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(catch)
+	if now.get("past", false):
+		var glaze := ColorRect.new()
+		glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
+		glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var painted := ShaderMaterial.new()
+		painted.shader = load("res://look/shaders/past.gdshader")
+		painted.set_shader_parameter("brush", game.look.brush)
+		glaze.material = painted
+		_layer.add_child(glaze)
+		_layer.move_child(glaze, 0)
 	var b := Button.new()
 	b.name = "Skip"
 	b.text = "Skip"

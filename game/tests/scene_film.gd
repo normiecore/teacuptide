@@ -1,6 +1,6 @@
 extends "res://tests/shot.gd"
 ## Films a scene that takes the view (play/scene_view.gd), a picture for every frame at 20 a second, for ffmpeg to join.
-##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [every=N]
+##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [every=N]
 ## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out.
 
 var main: Node
@@ -19,6 +19,7 @@ func _initialize() -> void:
 	half_way(main)
 	var sim: Sim = main.sim
 	var s: Dictionary = SceneView.by_id(args[1])
+	s["past"] = "past" in args or s.get("past", false)
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)

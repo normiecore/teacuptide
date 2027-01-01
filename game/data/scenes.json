@@ -5,13 +5,13 @@
    "cast": {
     "nettle": {"model": "nettle", "at": [12.9, 1.15], "yaw": 0, "mood": "sad"},
     "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [11.4, 3.4], "yaw": 140, "mood": "wary"},
-    "marram": {"model": "marram", "at": [4.0, 9.0], "yaw": 60, "does": "count"}},
+    "marram": {"model": "marram", "at": [7.0, 8.0], "yaw": 40, "does": "count"}},
    "shots": [
     {"frame": "wide", "on": ["nettle", "pocket"], "from": -20, "for": 4.5, "acts": [
      {"who": "pocket", "looks": "nettle"}]},
     {"frame": "near", "on": ["nettle"], "from": 25, "who": "nettle", "says": "Mum thinks she lost count. She didn't. I was holding its hand.", "acts": [
      {"at": 3.4, "who": "nettle", "looks": "pocket"}]},
-    {"frame": "over", "on": ["nettle"], "past": "pocket", "from": 7, "who": "nettle", "says": "The hill was steep and I needed both of mine. I was going to take it again at the top."},
+    {"frame": "over", "on": ["nettle"], "past": "pocket", "from": 4, "who": "nettle", "says": "The hill was steep and I needed both of mine. I was going to take it again at the top."},
     {"frame": "near", "on": ["pocket"], "from": -20, "for": 3.2, "acts": [
      {"who": "pocket", "looks": "nettle"}, {"at": 1.2, "who": "pocket", "mood": ""}, {"at": 1.4, "who": "pocket", "does": "offers"}]},
     {"frame": "following", "on": ["pocket"], "from": 70, "share": 0.2, "for": 3.4, "acts": [
