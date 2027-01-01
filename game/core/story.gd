@@ -2,7 +2,8 @@ class_name Story
 extends RefCounted
 ## The spine of the main story: a first hour and then five parts, in order, each about two people, with one question that stands
 ## at the top of the list. Every place is open all the time. The parts only say what the story is about now, and a room found
-## early is told about in its own part. Which parts there are, what ends each and how they begin is in data/story.json.
+## early is told about in its own part. What ends each part and how it begins is in data/story/part_N.json, and what goes for all of
+## them in data/story.json.
 ##
 ## Where a home is, is worked out from what the save already holds (core/deeds.gd), so a home from before this lands in the
 ## right part. Only what can't be worked out is kept, in state.story: {"began": {part: utc}, "ended": {part: utc}}, with 0.0
@@ -10,12 +11,35 @@ extends RefCounted
 ##
 ## All of it is off until it is whole: shellbound/chapter_one in project.godot. Off, nothing here changes anything.
 
+const NEW := "story:new"  ## Among the steps of a home that began with the story on.
 const SAW := "saw:"  ## In front of a room, in the steps that have been seen: looked round in, and not told about yet.
 const LAST := 5
-const BREATH := 8  ## Parts of anybody's story heard between the end of one part and the next, unless there is nothing else to hear.
+const BREATH := 60.0  ## Seconds between the end of one part and the next: for what was just said, and for the crab to grow in.
+const BESIDES := 6  ## Side stories, each in a file of its own beside the main path.
 
 static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
-static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+static var _data: Dictionary = _read()
+
+
+## The frame, and each part from a file of its own: data/story/part_N.json has {"part": {...}, "waits": {...}}.
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+	read.parts = []
+	read.waits = {}
+	for which: int in LAST + 1:
+		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/part_%d.json" % which))
+		read.parts.append(own.part)
+		read.waits.merge(own.get("waits", {}))
+	read.tasks = []
+	read.people = {}
+	for which: int in range(1, BESIDES + 1):
+		var at := "res://data/story/beside_%d.json" % which
+		if FileAccess.file_exists(at):
+			var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at))
+			read.tasks.append_array(own.get("tasks", []))
+			read.waits.merge(own.get("waits", {}))
+			read.people.merge(own.get("people", {}))
+	return read
 
 
 static func parts() -> Array:
@@ -43,7 +67,11 @@ static func ensure(sim: Sim) -> void:
 
 ## Whether all that ends a part has been done. Once Nell has had the cup everything before it is over, whatever was left out.
 static func is_met(sim: Sim, part: int) -> bool:
-	return Deeds.met(sim, _data.over) or Deeds.met(sim, about(part).ends)
+	return Deeds.met(sim, _data.over) or Deeds.met(sim, ends(sim, part))
+
+
+static func ends(sim: Sim, part: int) -> Array:
+	return about(part).get("from_new", about(part).ends) if sim.seen(NEW) else about(part).ends
 
 
 static func has_begun(sim: Sim, part: int) -> bool:
@@ -62,11 +90,16 @@ static func part(sim: Sim) -> int:
 	return at
 
 
+## Whether the story is about this one now.
+static func is_about(sim: Sim, who: String) -> bool:
+	return on and who in about(part(sim)).get("people", []) and not has_ended(sim, part(sim))
+
+
 static func is_over(sim: Sim) -> bool:
 	return has_ended(sim, LAST)
 
 
-## Between two parts: one is over, and the next hasn't been brought up.
+## Between two parts: one is over, and the next comes in a moment.
 static func is_resting(sim: Sim) -> bool:
 	return on and has_ended(sim, part(sim)) and not is_over(sim)
 
@@ -79,6 +112,7 @@ static func step(sim: Sim, now: float) -> int:
 	ensure(sim)
 	if not has_begun(sim, 0):
 		return begin(sim, 0, now)
+	_step_beside(sim, now)
 	var at := part(sim)
 	if not has_ended(sim, at):
 		if not is_met(sim, at):
@@ -93,11 +127,7 @@ static func step(sim: Sim, now: float) -> int:
 
 static func begin(sim: Sim, which: int, now: float) -> int:
 	of(sim).began[str(which)] = now
-	for id: String in about(which).get("opens", []):  # What the story needs can be made at once, whatever its turn.
-		if Unfold.PARTS.has(id):
-			Unfold.met_alone(sim, id, now)
-		else:
-			Patterns.learn(sim, id, now)
+	_opens(sim, about(which), now)
 	if which > 0:
 		Unfold.came(sim, now)
 	sim.dirty = true
@@ -105,14 +135,18 @@ static func begin(sim: Sim, which: int, now: float) -> int:
 	return which
 
 
+## What the story needs can be made at once, whatever its turn.
+static func _opens(sim: Sim, it: Dictionary, now: float) -> void:
+	for id: String in it.get("opens", []):
+		if Unfold.PARTS.has(id):
+			Unfold.met_alone(sim, id, now)
+		else:
+			Patterns.learn(sim, id, now)
+
+
 static func _may_go_on(sim: Sim, at: int, now: float) -> bool:
-	return at == 0 or Named.heard_since(sim, float(of(sim).ended[str(at)])) >= BREATH or not anybody_has_news(sim, now)
-
-
-## Whether anybody who is known has more to tell than the time of day.
-static func anybody_has_news(sim: Sim, now: float) -> bool:
-	return Named.all().keys().any(func(id: String) -> bool: return Named.is_met(sim, id) and not Named.ready(sim, id, now).is_empty()) \
-			or Folk.people().keys().any(func(who: String) -> bool: return Folk.is_known(sim, who) and Folk.has_news(sim, who, Folk.usual_place(sim, who)))
+	var since := now - float(of(sim).ended[str(at)])
+	return at == 0 or since < 0.0 or since >= BREATH
 
 
 # --- The five rooms -----------------------------------------------------------------------------------------------------
@@ -152,12 +186,32 @@ static func is_time_for_the_cup(sim: Sim) -> bool:
 # --- What waits for what ------------------------------------------------------------------------------------------------
 
 
-## Puts what the main path waits for in the place of what somebody's chapters, or the people's moments and rides, say in their
-## own file. The main path waits only for its own people, and never for a number of days. `whose` is "button:" for chapters.
+## Puts what the main path waits for in the place of what somebody's chapters, or the people's moments, rides and favours and the
+## small scenes, say in their own file. The main path waits only for its own people, and never for a number of days. `whose` is
+## "button:" for chapters. Any field can be given another value this way, and null takes it away.
 static func weave(entries: Array, whose := "") -> void:
 	if on:
 		for entry: Dictionary in entries:
-			entry.merge(_data.waits.get(whose + str(entry.id), {}), true)
+			_weave(entry, _data.waits.get(whose + str(entry.id), {}))
+
+
+## The same for when people can first be met: "people" in a side story's file.
+static func weave_people(people: Dictionary) -> void:
+	if on:
+		for who: String in people:
+			_weave(people[who], _data.people.get(who, {}))
+
+
+static func _weave(entry: Dictionary, over: Dictionary) -> void:
+	entry.merge(over, true)
+	for field: String in over:
+		if over[field] == null:
+			entry.erase(field)
+
+
+## Whether somebody has another beginning in the story. Whoever has been met by the older one goes on being met.
+static func begins_anew(who: String) -> bool:
+	return on and _data.people.has(who)
 
 
 ## For tests: the game with the story, or as it is without.
@@ -165,6 +219,39 @@ static func switch(to: bool) -> void:
 	on = to
 	Named._data = Named._read()
 	Folk._data = Folk._read()
+	Favours._data = Favours._read()
+	Scenes.data = Scenes._read()
+
+
+# --- Beside the main path -----------------------------------------------------------------------------------------------
+
+
+## The side stories: tasks as in data/tasks.json, from data/story/beside_N.json. They go by what has happened and not by which
+## part is open, several at a time, and nothing on the main path waits for them. What they have besides:
+##   takes        favours and other tasks that are a step in this one, and have no row of their own while it is in the list
+##   opens        what can be made from the day the task, or a single step, is heard of
+##   {"job": id}  a step done by hand (core/story_jobs.gd), which says for itself what it is and when
+##   hint         stands under a step from the start
+## A step's `done` may be a list.
+static func beside() -> Array:
+	return _data.tasks if on else []
+
+
+static func _step_beside(sim: Sim, now: float) -> void:
+	for it: Dictionary in beside():
+		if not Deeds.met(sim, it.after):
+			continue
+		_opens_once(sim, str(it.id), it, now)
+		for i: int in it.steps.size():
+			if it.steps[i].has("opens") and not of(sim).began.has("%s:%d" % [it.id, i]) and Deeds.met(sim, it.steps[i].get("after", [])):
+				_opens_once(sim, "%s:%d" % [it.id, i], it.steps[i], now)
+
+
+static func _opens_once(sim: Sim, key: String, it: Dictionary, now: float) -> void:
+	if it.has("opens") and not of(sim).began.has(key):
+		of(sim).began[key] = now
+		_opens(sim, it, now)
+		sim.dirty = true
 
 
 # --- In the list --------------------------------------------------------------------------------------------------------
@@ -172,7 +259,7 @@ static func switch(to: bool) -> void:
 
 ## The one question at the top, with what there is to do about it, as a task (core/tasks.gd). {} while the story rests.
 static func task(sim: Sim) -> Dictionary:
-	if not on or is_over(sim) or is_resting(sim):
+	if not on or is_over(sim) or is_resting(sim) or not Deeds.met(sim, about(part(sim)).get("asks", [])):
 		return {}
 	return _as_task(sim, part(sim), false)
 
@@ -182,25 +269,65 @@ static func finished(sim: Sim) -> Array:
 	return range(part(sim) + 1).filter(func(which: int) -> bool: return has_ended(sim, which)).map(func(which: int) -> Dictionary: return _as_task(sim, which, true)) if on else []
 
 
+## The steps of a part. One that is a job done by hand ({"job": id}) says for itself what it is and when.
+static func steps(it: Dictionary) -> Array:
+	return it.steps.map(func(s: Dictionary) -> Dictionary: return StoryJobs.as_step(s.job).merged(s, true) if s.has("job") else s)
+
+
+## What a part asks now. "early" has other questions that stand there first, each until something holds.
+static func question(sim: Sim, which: int) -> String:
+	for first: Dictionary in about(which).get("early", []):
+		if not Deeds.met(sim, first.until):
+			return first.question
+	return about(which).question
+
+
 static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	var it := about(which)
 	var steps := []
-	for s: Dictionary in it.steps:
+	for s: Dictionary in steps(it):
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
-	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
+	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 
 
 ## Nobody is told the name of a place they haven't been to.
 static func _known(sim: Sim, place: String) -> String:
-	return place if sim.been_to(place) else Tasks.FAR
+	return place if place == Tasks.HOME or sim.been_to(place) else Tasks.FAR
 
 
 ## Whether a task of a place is left to the story now: its question leads there itself.
 static func has_taken(sim: Sim, id: String) -> bool:
-	return on and id in _data.takes and not is_over(sim)
+	return on and (id in _data.takes and not is_over(sim) or beside().any(func(it: Dictionary) -> bool: return id in it.get("takes", []) and Deeds.met(sim, it.after)))
+
+
+# --- The story so far -------------------------------------------------------------------------------------------------------
+
+
+## What has happened, part by part from the first: [{question, pages: [{says, shows, scene}], people: [{id, kind, name, stands}]}].
+## Only what has been seen and who has been met. A part with nothing in it yet isn't there.
+static func so_far(sim: Sim) -> Array:
+	var out := []
+	for which: int in part(sim) + 1 if on else 0:
+		var it := about(which)
+		var pages: Array = it.get("pages", []).filter(func(p: Dictionary) -> bool: return Deeds.met(sim, p.when))
+		if not it.has("pages"):
+			pages = steps(it).filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.done)).map(func(s: Dictionary) -> Dictionary: return {"says": s.get("did", s.text) + "."})
+		var people: Array = it.get("people", []).filter(func(who: String) -> bool: return Folk.is_known(sim, who) if Folk.people().has(who) else Named.is_met(sim, who)).map(func(who: String) -> Dictionary: return _how_it_is(sim, it, who)).filter(func(one: Dictionary) -> bool: return one.stands != "")
+		if not pages.is_empty() or not people.is_empty():
+			out.append({"question": question(sim, which), "pages": pages, "people": people})
+	return out
+
+
+static func _how_it_is(sim: Sim, it: Dictionary, who: String) -> Dictionary:
+	var stands := ""
+	for each: Array in it.get("stands", {}).get(who, []):
+		if Deeds.met(sim, each[0]):
+			stands = each[1]
+	var is_folk := Folk.people().has(who)
+	return {"id": who, "kind": "folk" if is_folk else "named", "name": Folk.name_of(who, sim) if is_folk else str(Named.about(who).name), "stands": stands}
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------
@@ -228,3 +355,4 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 			if not Mend.is_number(state.story[key][which]):
 				said.append("story.%s.%s" % [key, which])
 				state.story[key][which] = 0.0
+	StoryJobs.mend(state.story, said)

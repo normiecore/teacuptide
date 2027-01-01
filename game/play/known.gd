@@ -50,6 +50,8 @@ func reminder() -> String:
 ## And where to look if the names have gone. Said once, and again after a very long time.
 func names() -> String:
 	var sim: Sim = game.sim
+	if sim.away_for >= LONG and not Story.so_far(sim).is_empty():  # That page has the people as well.
+		return game.words.story.offer
 	if sim.away_for < LONG or sim.seen("neighbours") and sim.away_for < LONGER or Known.how_many(sim) < SEVERAL:
 		return ""
 	sim.mark_seen("neighbours")

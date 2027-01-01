@@ -345,7 +345,7 @@ func plant_name() -> String:
 
 
 func _is_here(area: Shore) -> bool:
-	return game.shore != null and is_instance_valid(area) and (game.ashore.part() == area or not _tree.is_empty() and area in game.shore.grounds())
+	return game.shore != null and is_instance_valid(area) and (game.ashore.part() == area or not _asks.is_empty() and area in game.shore.parts() or not _tree.is_empty() and area in game.shore.grounds())
 
 
 func _is_calm() -> bool:

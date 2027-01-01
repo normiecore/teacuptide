@@ -537,6 +537,11 @@ func _move(dt: float) -> void:
 	if absf(_rod.rotation.y) > 0.25 and not game.view.still:  # Not before the rod is out over open water.
 		return
 	_wait_for_them(dt)
+	if on and goal > 0.0 and low < 0.12 and not _is_guest() and (game.story_play.parts[0].holds_cup() or game.story_play.parts[0].cup_goes_down(_cup, func() -> void: _swinging += Vector3(0.34, 0, 0.22))):
+		goal = minf(goal, 0.1) if _held else goal  # Somebody else would like a turn first.
+		low = minf(low, 0.1)
+		_speed = 0.0
+		return
 	if low == goal and _speed == 0.0:
 		if low == 0.0 and inside != "" and (on or not _friends().is_empty()) and not _held and not _is_guest():
 			_set_out()
