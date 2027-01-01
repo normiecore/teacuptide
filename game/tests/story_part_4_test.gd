@@ -348,3 +348,26 @@ func case_homes_from_before() -> void:
 	await _home("river_mouth", KNOWN + ["sid:burrow", "doris:met", "doris:wants", "doris:digs"], [], [], {"doris:dug": 3})
 	check(StoryJobs.is_done(sim, "lid"), "whoever heard about his burrow in the old order has no lid to look for")
 	check(StoryJobs.is_open(sim, StoryJobs.by_id("follow")), "and can still go there with him")
+
+
+## Whoever leaves his door before he has spoken finds him again: the list says Grass Shoulder from then on, and not the river mouth.
+func case_his_door_can_be_found_again() -> void:
+	await _home("river_mouth", KNOWN, ["lid", "what_lid", "good_evening", "follow"], ["story:lid"], {"sid:reason": 3, "sid:followed": 1})
+	var step: Dictionary = Tasks.next_step(Story.task(sim))
+	check(step.at == "grass_shoulder" and step.with == "sid", "the next step is at his door: %s" % [step])
+	check(not StoryJobs.is_open(sim, StoryJobs.by_id("follow")), "and nobody is asked to follow him again")
+	await _home("grass_shoulder", KNOWN, ["lid", "what_lid", "good_evening", "follow"], ["story:lid"], {"sid:reason": 3, "sid:followed": 1})
+	await _ashore()
+	await until(func() -> bool: return main.neighbours.node_of("sid") != null, "he is there", 12.0)
+	check(main.neighbours.manner("sid") == "news", "with something to say")
+	await _hears("sid", "burrow")
+	check(Tasks.next_step(Story.task(sim)).idea == "job_borrow_plate", "and then the plates are next")
+
+
+## An animal's word in somebody else's talk is said by the animal.
+func case_button_speaks_for_himself() -> void:
+	var line := "button: I think we'd know about a cat."
+	check(line in StoryJobs.by_id("reason_olive").ask, "he has a word to put in")
+	check(main.islanders._speaker("olive", line) == "button", "and it is his")
+	check(main.islanders.who_says("button").name == "Button", "under his name")
+	check(main.islanders._speaker("olive", "It was a cat, love.") == "olive", "and hers stay hers")

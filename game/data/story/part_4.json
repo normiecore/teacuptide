@@ -221,13 +221,23 @@
         "at": "river_mouth"
       },
       {
-        "job": "follow",
-        "did": "Sid woke up with a roof on, and dinner beside him",
+        "job": "follow"
+      },
+      {
+        "text": "Sid is home, and hasn't gone in yet",
+        "did": "Sid woke up with a roof over him, and dinner beside him",
+        "after": [
+          {
+            "did": "sid:followed"
+          }
+        ],
         "done": [
           {
             "heard": "sid:burrow"
           }
-        ]
+        ],
+        "hint": "Sid's door is on Grass Shoulder. He's standing outside it.",
+        "at": "grass_shoulder"
       },
       {
         "job": "borrow_plate"

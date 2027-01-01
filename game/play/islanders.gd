@@ -404,7 +404,7 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 			break
 		group.append(fill(line.substr(_mark(line).length())))
 	game.sound.voice(speaker, group[0], "", 0.5)  # Only heard: whoever is here has the closer view.
-	var called := "" if speaker == "" else ("Nipper" if speaker == "nipper" else Folk.name_of(speaker, game.sim))
+	var called := "" if speaker == "" else str(who_says(speaker).name)
 	game.hud.open_talk(called, group, _play.bind(who, lines.slice(group.size()), done))
 
 
@@ -424,6 +424,8 @@ func _cast(who: String) -> Dictionary:
 
 ## Whose line it is, for the closer view: as above, but somebody who isn't in sight is still known, and only heard.
 func who_says(who: String) -> Dictionary:
+	if Named.all().has(who):  # An animal with a word to put in.
+		return game.neighbours._who(who)
 	var there := _cast(who)
 	if there.is_empty() and (who == "nipper" or Folk.people().has(who)):
 		return {"node": null, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
@@ -440,7 +442,7 @@ func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Ca
 ## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
 static func _mark(line: String) -> String:
 	var end := line.find(": ")
-	return line.left(end + 2) if end == 0 or end > 0 and (line.left(end) == "nipper" or Folk.people().has(line.left(end))) else ""
+	return line.left(end + 2) if end == 0 or end > 0 and (line.left(end) == "nipper" or Folk.people().has(line.left(end)) or Named.all().has(line.left(end))) else ""
 
 
 static func _speaker(who: String, line: String) -> String:
