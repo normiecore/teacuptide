@@ -5,7 +5,7 @@ extends RefCounted
 const KINDS := [
 	{"id": "black", "name": "Black", "coat": "322e37", "edge": "7f7a86", "belly": "3a3640", "bill": "a64440", "band": "f0dcd2", "eye": "e0563c", "foot": "34313a", "wing": "f4efe4", "tip": "f4efe4"},
 	{"id": "display", "name": "Ruffled", "coat": "322e37", "edge": "8c8692", "belly": "3a3640", "bill": "ac4640", "band": "f0dcd2", "eye": "e0563c", "foot": "34313a", "wing": "f4efe4", "tip": "f4efe4"},
-	{"id": "young", "name": "Young", "coat": "70635a", "edge": "a89a8b", "belly": "94887b", "bill": "6f5753", "band": "a8968c", "eye": "5a4030", "foot": "4a464a", "wing": "e6ddd0", "tip": "4a433f"},
+	{"id": "young", "name": "Young", "coat": "6b6765", "edge": "aba49d", "belly": "928d88", "bill": "5f5557", "band": "a8968c", "eye": "5a4030", "foot": "4a464a", "wing": "e6ddd0", "tip": "4a433f"},
 	{"id": "silver", "name": "Silver", "coat": "b9b6b8", "edge": "e6e1dc", "belly": "d2cecb", "bill": "b05c56", "band": "f4e6de", "eye": "c04a38", "foot": "77737a", "wing": "f8f3ea", "tip": "f8f3ea"},
 ]
 const ABOUT := {"size": 1.05, "speed": 0.55, "gait": "strut", "stride": 0.26, "flap": {"rate": 2.1, "high": 0.55, "low": 0.42, "glide": 0.0}, "floats": true, "reach": 0.9}

@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "gannet", "name": "Australasian gannet", "head": "dfca9f", "back": "f4efe4", "belly": "f4efe4", "wing": "f4efe4", "flight": "2b272c", "lining": "f0ebdf", "tail": "f4efe4", "mid": "2b272c", "bill": "b4babb", "face": "2f3038", "ring": "93acb8", "eye": "d9d8cc", "feet": "4a4a4c", "big": 1.0},
 	{"id": "young", "name": "Young gannet", "head": "8f867e", "back": "675d56", "belly": "e6dfd2", "wing": "655b54", "flight": "3d3634", "lining": "b9afa2", "tail": "4a423f", "mid": "3d3634", "bill": "57545a", "face": "45434a", "ring": "6f757c", "eye": "4a4038", "feet": "4a4a4c", "big": 0.98},
 	{"id": "masked", "name": "Masked booby", "head": "f4efe4", "back": "f4efe4", "belly": "f4efe4", "wing": "f4efe4", "flight": "33292a", "lining": "f0ebdf", "tail": "33292a", "mid": "33292a", "bill": "cbbc82", "face": "2b2d38", "ring": "2b2d38", "eye": "d8c060", "feet": "7d8284", "big": 0.95},
-	{"id": "brown", "name": "Brown booby", "head": "5a4439", "back": "5a4439", "belly": "f4efe4", "wing": "5f493d", "flight": "493830", "lining": "ece5d8", "tail": "4f3c33", "mid": "4f3c33", "bill": "c9c5ae", "face": "71858f", "ring": "71858f", "eye": "cfc8b4", "feet": "b0b080", "big": 0.84},
+	{"id": "brown", "name": "Brown booby", "head": "5a4439", "back": "5a4439", "belly": "f4efe4", "wing": "5f493d", "flight": "493830", "lining": "ece5d8", "tail": "4f3c33", "mid": "4f3c33", "bill": "b3bdb9", "face": "71858f", "ring": "71858f", "eye": "cfc8b4", "feet": "b9b56a", "big": 0.84},
 ]
 const ABOUT := {"size": 0.62, "coat": "feather", "speed": 2.6, "gait": "waddle", "stride": 0.3, "only_flies": true, "floats": true, "flap": {"rate": 2.1, "high": 0.46, "low": 0.38, "glide": 0.62, "rhythm": 0.17}, "reach": 0.8}
 const PLAIN := -2.51

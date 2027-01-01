@@ -5,8 +5,8 @@ const KINDS := [
 	{"id": "yellow", "name": "Yellow-tailed", "cheek": "d3b74a", "panel": "d8c273", "bill": "bdb3a2", "ring": "8f868a", "scallop": "7d7440", "comb": 0.55, "speckle": true},
 	{"id": "red_male", "name": "Red-tailed, male", "panel": "c23a2c", "bill": "4a474c", "ring": "6d676e", "comb": 1.0},
 	{"id": "red_female", "name": "Red-tailed, female", "panel": "d98a3c", "bill": "bdb3a2", "ring": "6d676e", "spots": "d9c25c", "comb": 0.95, "bars": true},
-	{"id": "glossy", "name": "Glossy", "head": "5f4d43", "breast": "443b39", "panel": "bf3f2e", "bill": "55504f", "ring": "77706f", "comb": 0.18, "big": 1.18},
-	{"id": "carnaby", "name": "Carnaby's", "cheek": "ddd6c6", "panel": "e6dfcf", "bill": "bdb3a2", "ring": "8f868a", "scallop": "8b867d", "comb": 0.55},
+	{"id": "glossy", "name": "Glossy", "head": "5f4d43", "breast": "443b39", "panel": "bf3f2e", "bill": "55504f", "ring": "77706f", "comb": 0.18, "big": 1.18, "size": 0.82},
+	{"id": "carnaby", "name": "Carnaby's", "cheek": "ddd6c6", "panel": "e6dfcf", "bill": "bdb3a2", "ring": "8f868a", "scallop": "8b867d", "comb": 0.55, "size": 0.92},
 ]
 const ABOUT := {"size": 0.62, "coat": "feather", "speed": 0.5, "gait": "strut", "stride": 0.22, "tucks": true, "perch": true, "hidden": ["cone"],
 		"flap": {"rate": 1.5, "high": 0.72, "low": 0.55, "glide": 0.22, "rhythm": 0.22}}
@@ -117,6 +117,7 @@ static func _fan(a: Animal, k: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	match what:
 		"habit":  # Holds a cone up in one foot and takes it to bits, stopping now and then to look about.
 			a.open_wings(0.0)

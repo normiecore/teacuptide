@@ -4,9 +4,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "boobook", "name": "Southern boobook", "back": "6f5644", "belly": "a5866c", "mark": "ece2d0", "wing": "664e3e", "bar": "a08870", "face": "a78f78", "patch": "42312a", "brow": "e9dfcd", "ruff": "7a604c", "bill": "4a474c", "eye": "a9ad72", "leg": "b39a80"},
-	{"id": "barn", "name": "Barn owl", "back": "b99b78", "belly": "f7f2e7", "mark": "4f4038", "wing": "bd9f7b", "bar": "a39d99", "face": "fbf7ee", "patch": "d9c3a8", "brow": "fbf7ee", "ruff": "a5805f", "bill": "dcc9ae", "eye": "", "leg": "f1eadc", "tyto": true},
+	{"id": "barn", "name": "Barn owl", "back": "b99b78", "belly": "f7f2e7", "mark": "4f4038", "wing": "bd9f7b", "bar": "9a979a", "face": "fbf7ee", "patch": "d9c3a8", "brow": "fbf7ee", "ruff": "a5805f", "bill": "dcc9ae", "eye": "", "leg": "f1eadc", "tyto": true},
 	{"id": "sooty", "name": "Lesser sooty owl", "back": "4b474d", "belly": "77727a", "mark": "eeebe4", "wing": "49454c", "bar": "6b6770", "face": "b9b4b4", "patch": "5a545a", "brow": "d2cecb", "ruff": "2f2b32", "bill": "cbbda6", "eye": "", "leg": "8d878a", "tyto": true},
-	{"id": "red_boobook", "name": "Red boobook", "back": "6f4a3e", "belly": "8f6757", "mark": "e4c9ae", "wing": "66443a", "bar": "8f6a5a", "face": "957060", "patch": "38221e", "brow": "cfae95", "ruff": "6a3e30", "bill": "4a474c", "eye": "b4b47c", "leg": "9a705a"},
+	{"id": "red_boobook", "name": "Red boobook", "back": "6f4a3e", "belly": "8f6757", "mark": "e4c9ae", "wing": "66443a", "bar": "8f6a5a", "face": "957060", "patch": "38221e", "brow": "b28e78", "ruff": "6a3e30", "bill": "4a474c", "eye": "b4b47c", "leg": "9a705a"},
 ]
 const ABOUT := {"size": 0.40, "coat": "feather", "speed": 3.0, "gait": "skip", "stride": 0.16, "leap": 0.025, "flap": {"rate": 2.0, "high": 0.7, "low": 0.45, "glide": 0.55, "rhythm": 0.28}, "perch": true}
 const LEAN := 1.05  ## How far it tips forward to fly.
@@ -28,7 +28,7 @@ static func build(a: Animal, kind: int) -> void:
 		var up := Figure.up_of(u)
 		var c := belly.lerp(back, smoothstep(-0.10, 0.45, up))
 		if barn:  # Gold washed with grey, and only behind.
-			return belly.lerp(back.lerp(bar, 0.55 * smoothstep(0.2, 0.8, sin(p.y * 60.0 + u * 30.0))), smoothstep(0.10, 0.45, up))
+			return belly.lerp(back.lerp(bar, 0.80 * smoothstep(0.0, 0.7, sin(p.y * 60.0 + u * 30.0))), smoothstep(0.10, 0.45, up))
 		return c.lerp(back, 0.35 * smoothstep(0.2, 0.8, sin(p.y * 90.0 + u * 44.0)) + 0.35 * smoothstep(0.75, 1.0, v))
 	# Upright, broad at the shoulder. The heart-faced ones are slimmer and stand taller.
 	if tyto:
@@ -44,7 +44,7 @@ static func build(a: Animal, kind: int) -> void:
 				continue
 			var size := Vector2(0.0036, 0.0042) if barn else (Vector2(0.0056, 0.0066) if tyto else Vector2(0.0072, 0.0105))
 			_mark(m, skin, 14, fposmod(u, 1.0), 4.4 + row * 1.6 + 0.4 * (i % 2), size, mark, 5)
-	for i in 6 if not barn else 0:
+	for i in 6 if not barn and k.id != "red_boobook" else 0:  # The red one has few spots above.
 		_mark(m, skin, 14, 0.44 + 0.12 * (i % 2), 5.5 + 2.6 * (i / 2), Vector2(0.0050, 0.0056), mark, 5)
 	# A big round head, and a face laid on the front of it.
 	var mid := Vector3(0, 0.318, 0.0)
@@ -55,7 +55,7 @@ static func build(a: Animal, kind: int) -> void:
 			func(u: float, v: float, p: Vector3) -> Color: return Color(k.ruff).lerp(back, smoothstep(1.0, 0.75, v)).lerp(belly, (0.0 if tyto and not barn else 0.55) * smoothstep(-0.55, -0.95, Figure.up_of(u))), 14, 6, Vector3.RIGHT, 0.42)
 	if tyto:
 		for i in 8:
-			_mark(m, crown, 14, 0.5 + (i % 4 - 1.5) * 0.085, 4.0 + 2.6 * (i / 4) + 0.8 * (i % 2), Vector2(0.0028, 0.0032) if barn else Vector2(0.0042, 0.0046), mark if not barn else Color("f3ece0"), 5)
+			_mark(m, crown, 14, 0.5 + (i % 4 - 1.5) * 0.085, 4.0 + 2.6 * (i / 4) + 0.8 * (i % 2), Vector2(0.0028, 0.0032) if barn else Vector2(0.0042, 0.0046), mark if not barn or i % 2 else Color("f3ece0"), 5)
 	var face := Color(k.face)
 	var patch := Color(k.patch)
 	var brow := Color(k.brow)
@@ -109,7 +109,7 @@ static func build(a: Animal, kind: int) -> void:
 	# Wings.
 	var feathers := func(along: float, across: float) -> Color:
 		if barn:
-			return wing.lerp(bar, 0.65 * smoothstep(0.2, 0.8, sin(along * 26.0 + across * 6.0))).lerp(belly, 0.55 * smoothstep(0.45, 0.95, across))
+			return wing.lerp(bar, 0.85 * smoothstep(-0.1, 0.6, sin(along * 26.0 + across * 6.0))).lerp(belly, 0.55 * smoothstep(0.45, 0.95, across))
 		return wing.lerp(bar, 0.75 * smoothstep(0.35, 0.75, sin(along * 40.0)) * smoothstep(0.1, 0.4, across))
 	for s: float in [-1.0, 1.0]:
 		var w := 0.0 if tyto else 0.006
@@ -118,10 +118,10 @@ static func build(a: Animal, kind: int) -> void:
 				[Vector2(0.013, 0.030), Vector2(0.017, 0.050), Vector2(0.017, 0.040), Vector2(0.006, 0.012)],
 				func(u: float, v: float, _p: Vector3) -> Color: return feathers.call(v * 0.9, 0.42 - 0.42 * Figure.up_of(u)), 9, 7)
 		var middle := 0.25 if s > 0 else 0.75
-		for i in 12:
+		for i in range(0, 12, 3 if k.id == "red_boobook" else 1):
 			var u: float = middle + s * float([0.10, 0.0, -0.08][i % 3])
-			var size := Vector2(0.0040, 0.0044) if tyto else ([Vector2(0.0090, 0.0100), Vector2(0.0058, 0.0066), Vector2(0.0050, 0.0056)][i % 3] as Vector2)
-			_mark(m, from, 9, u, 2.8 + i * 0.52, size, Color("f3ece0") if barn else mark, 5)
+			var size := Vector2(0.0040, 0.0044) if barn else Vector2(0.0056, 0.0062) if tyto else ([Vector2(0.0090, 0.0100), Vector2(0.0058, 0.0066), Vector2(0.0050, 0.0056)][i % 3] as Vector2)
+			_mark(m, from, 9, u, 2.8 + i * 0.52, size, (Color("f3ece0") if i % 2 else mark) if barn else mark, 5)
 		Plumage.spread(a, s, Vector3(0.046, 0.232, -0.004), 0.44 if tyto else 0.38, 0.185, func(along: float, across: float, _p: Vector3) -> Color:
 			return feathers.call(along, across), 0.06, 0.08, 0, 12, 3)
 		if tyto:

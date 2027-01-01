@@ -77,8 +77,11 @@ static func build(a: Animal, kind: int) -> void:
 		Plumage.folded(a, s, [Vector3(0.060, 0.212, 0.026), Vector3(0.077, 0.160, -0.016), Vector3(0.050, 0.100, -0.096), Vector3(0.016, 0.068, -0.168)],
 				[Vector2(0.015, 0.030), Vector2(0.017, 0.055), Vector2(0.015, 0.033), Vector2(0.005, 0.008)],
 				func(u: float, v: float, _p: Vector3) -> Color: return c.wing.lerp(c.tips, maxf(smoothstep(0.60, 0.95, v), 0.75 * smoothstep(0.30, 0.02, u) * smoothstep(0.35, 0.55, v))), 7, 6)
+		# Seen from above the wing is plain. The colour is in its lining.
 		Plumage.spread(a, s, Vector3(0.052, 0.200, 0.008), 0.300, 0.150, func(along: float, across: float, _p: Vector3) -> Color:
-			return c.lining.lerp(c.wing, smoothstep(0.20, 0.45, across + along * 0.25)).lerp(c.tips, maxf(smoothstep(0.65, 0.95, across), smoothstep(0.60, 0.90, along))), 0.35, 0.25, 0, 10, 4)
+			return c.wing.lerp(c.tips, maxf(smoothstep(0.65, 0.95, across), smoothstep(0.60, 0.90, along))), 0.35, 0.25, 0, 8, 3)
+		Plumage.spread(a, s, Vector3(0.052, 0.195, 0.008), 0.300, 0.150, func(along: float, across: float, _p: Vector3) -> Color:
+			return c.lining.lerp(c.wing, smoothstep(0.35, 0.65, across + along * 0.25)).lerp(c.tips, maxf(smoothstep(0.65, 0.95, across), smoothstep(0.60, 0.90, along))), 0.35, 0.25, 0, 7, 3)
 		_leg(a, s, Vector3(0.034, 0.078, -0.012), 0.0085, 0.034, c.legs, 0.029, c.vent.lerp(c.front, 0.35))
 	Plumage.tail(a, Vector3(0, 0.090, -0.108), Vector3(0, 0.052, -0.222), 0.052, 0.080, func(_x: float, y: float, _p: Vector3) -> Color:
 		return c.vent.lerp(c.tail, smoothstep(0.1, 0.5, y)).lerp(c.tips, 0.7 * smoothstep(0.6, 1.0, y)), 0.45, 6, 5)

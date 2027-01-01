@@ -4,9 +4,9 @@ extends RefCounted
 const KINDS := [
 	{"id": "lace", "name": "Lace monitor, speckled", "back": "34363f", "mark": "dccf9f", "belly": "d3c9a6", "leg": "2f3038", "head": "2c2d35", "eye": "5e4a34"},
 	{"id": "banded", "name": "Lace monitor, banded", "back": "cdb983", "mark": "2f2a2c", "belly": "ddd0a4", "leg": "39332f", "head": "4a4136", "eye": "5e4a34"},
-	{"id": "sand", "name": "Sand goanna", "back": "6b5a49", "mark": "dcc27a", "belly": "e2d6ae", "leg": "4f4339", "head": "85715b", "eye": "6b5030"},
-	{"id": "perentie", "name": "Perentie", "back": "54483f", "mark": "e4d3a4", "belly": "eadfc0", "leg": "4b3a30", "head": "d6c59c", "eye": "6b5030"},
-	{"id": "emerald", "name": "Emerald tree monitor", "back": "6f9168", "mark": "23382c", "belly": "b7c19a", "leg": "678a62", "head": "7a9a6e", "eye": "6e5a34", "whole": 0.80, "slim": 0.84},
+	{"id": "sand", "name": "Sand goanna", "back": "6b5a49", "mark": "dcc27a", "belly": "e2d6ae", "leg": "4f4339", "head": "85715b", "eye": "6b5030", "whole": 0.76},
+	{"id": "perentie", "name": "Perentie", "back": "54483f", "mark": "e4d3a4", "belly": "eadfc0", "leg": "4b3a30", "head": "d6c59c", "eye": "6b5030", "whole": 1.15},
+	{"id": "emerald", "name": "Emerald tree monitor", "back": "6f9168", "mark": "23382c", "belly": "b7c19a", "leg": "678a62", "head": "7a9a6e", "eye": "6e5a34", "whole": 0.62, "slim": 0.84},
 ]
 const ABOUT := {"size": 1.05, "coat": "scale", "speed": 0.42, "stride": 0.27, "gait": "crawl", "hidden": ["tongue"], "reach": 0.5}
 const OFF := Vector3(0.266, 0, 2.70)  ## Where the glaze has no specks. See _clean().

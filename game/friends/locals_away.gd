@@ -379,7 +379,7 @@ func _touch(one: Critters.One) -> void:
 		return
 	var n := _count(one.id)
 	if one.own.is_empty():
-		var says: Array = Wildlife.words_for(one.id, game.together.away.light()).lines
+		var says: Array = Wildlife.words_for(one.id, game.together.away.light(), one.kind).lines
 		game.hud.say(says[n % says.size()], 4.5)
 	else:
 		game.hud.say(Locals.about_animal(n, game.together.host_name()), 4.5)
