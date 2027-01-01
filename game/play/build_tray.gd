@@ -350,6 +350,8 @@ func takes(event: InputEvent) -> bool:
 			if event is InputEventScreenTouch:
 				if tab == 0 and not is_removing() and not Land.can_grow(game.sim):  # It was the edge they touched, most likely.
 					game.hud.say(game.words.hints.land_all if Land.map(game.sim).size() < Land.MOST else no_more_ground(), 5.0)
+				elif ends_at(event.position):
+					game.hud.say(game.words.hints.ground_ends, 5.0)
 				elif is_high() and not _cabin_at(event.position).is_empty():
 					game.hud.say(game.words.hints.house_own, 5.0)
 				else:
@@ -818,7 +820,30 @@ func _why() -> String:
 	for reason: String in said:
 		if reason in stroke.refused.values() and (reason != "far" or stroke.tiles.is_empty()):
 			return said[reason]
+	if stroke.tiles.is_empty() and ends_at(_at):
+		return hints.ground_ends
 	return _how() if stroke.tiles.is_empty() else ""
+
+
+## Whether this is at the edge of a part of the garden, or just past it, with no room for boards there, though there is elsewhere.
+func ends_at(at: Vector2) -> bool:
+	if what not in Groundwork.SURFACES or is_removing() or not Land.can_grow(game.sim):
+		return false
+	var inv: Transform3D = game.home.global_transform.affine_inverse()
+	var o: Vector3 = inv * game.view.project_ray_origin(at)
+	var d: Vector3 = inv.basis * game.view.project_ray_normal(at)
+	var high := -INF
+	var found := ""
+	for level: String in game.sim.state.home.terraces:
+		var far: float = (game.home.height_of(level) - o.y) / minf(d.y, -0.001)
+		var p := o + d * far
+		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
+		if far > 0.0 and Content.rect_of(level).grow(1).has_point(tile) and game.home.height_of(level) > high:
+			high = game.home.height_of(level)
+			found = level
+			if Content.rect_of(level).grow(-1).has_point(tile):  # Well inside it, where there is no edge.
+				found = ""
+	return found != "" and not Content.land_tiles(found).any(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t))
 
 
 ## What to do with what is chosen, in one line.
