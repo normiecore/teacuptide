@@ -38,7 +38,10 @@ func _initialize() -> void:
 		if a.begins_with("every="):
 			every = int(a.trim_prefix("every="))
 	Engine.max_fps = 0
-	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")))
+	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")), " in ", main.ashore.part().place if main.shore else "")
+	if not main.scene_view.is_on():
+		quit(1)
+		return
 	while main.scene_view.shot < 0:
 		await process_frame
 	var end := 999
@@ -87,7 +90,8 @@ func _grown_for(id: String) -> void:
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	var on_the_way: bool = s.place in Island.ORDER
-	sim.state.crab.place = s.place if on_the_way else "long_sand"
+	var landing: String = s.place if on_the_way else Shore.landing_of(s.place)
+	sim.state.crab.place = landing
 	sim.state.crab.whims = {}
 	sim._choose_heading(main.clock.now())
 	var pose: Array = main.crab_pose()
@@ -101,6 +105,6 @@ func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	main.whereabouts.begin()
 	main.ashore.dress()
 	if not on_the_way:
-		main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
+		main.walker.enter(Vector2i(7, -6) if landing == "long_sand" else Shore.ORIGIN[s.place] + Vector2i(8, 13), main.shore.at, main.shore.can_walk)
 	for i in 60:
 		await process_frame

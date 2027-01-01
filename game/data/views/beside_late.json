@@ -1,0 +1,16 @@
+[
+  {"id": "the_way_up", "place": "hill_town", "light": "dawn", "cast": {
+    "you": {"model": "player", "at": [6.9, 18.8], "yaw": 180},
+    "table": {"model": "thing", "thing": "hill_table", "at": [10.0, 12.3], "yaw": 0},
+    "cup": {"model": "thing", "thing": "hill_cup", "at": [10.3, 12.13, 0.563], "yaw": 30},
+    "second": {"model": "thing", "thing": "hill_cup_two", "at": [10.62, 12.35, 0.563], "yaw": 150},
+    "keyholder": {"model": "keyholder", "at": [10.35, 11.5], "yaw": 0},
+    "donkey": {"model": "donkey", "at": [12.05, 12.3], "yaw": -90}},
+   "shots": [
+    {"frame": "following", "on": ["you"], "from": 180, "up": 0.16, "share": 0.30, "for": 5, "acts": [{"who": "you", "goes": [[7.0, 17.0], [7.0, 14.4]], "pace": 0.85}]},
+    {"frame": "still", "on": ["table"], "for": 6, "join": "melt", "eye": [8.3, 20.2, 4.6], "to": [9.9, 9.5, 1.3], "acts": [{"who": "you", "gone": true}, {"who": "keyholder", "looks": "donkey"}]},
+    {"frame": "near", "on": ["table"], "for": 4, "join": "melt", "eye": [10.6, 14.9, 1.6], "to": [10.45, 12.0, 0.78], "acts": [{"who": "keyholder", "looks": [10.62, 12.35, 0.6]}, {"at": 0.8, "who": "keyholder", "does": "pat"}, {"at": 1.5, "who": "second", "turns": 20}, {"at": 2.6, "who": "keyholder", "does": "rest"}]},
+    {"frame": "near", "on": ["keyholder", "donkey"], "eye": [9.7, 17.0, 1.7], "to": [11.3, 12.0, 0.85], "for": 5, "who": "keyholder", "says": "Eat up. Somebody might come.", "acts": [{"who": "keyholder", "mood": "glad", "turns": 35, "looks": "donkey"}, {"who": "donkey", "does": "munch"}]},
+    {"frame": "near", "on": ["keyholder"], "from": -12, "for": 5, "who": "keyholder", "says": "Somebody's come.", "acts": [{"who": "keyholder", "turns": 0, "looks": "donkey"}, {"at": 0.7, "who": "keyholder", "looks": "lens", "mood": "surprised"}, {"at": 3.0, "who": "keyholder", "mood": "wary"}]}
+   ]}
+]

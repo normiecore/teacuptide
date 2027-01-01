@@ -1,0 +1,22 @@
+{
+  "tasks": [
+    {"id": "own_doors", "who": "folk:keyholder", "place": "hill_town", "kind": "find", "title": "Nobody's home in Upper Washing", "after": [{"seen": "hill_post"}], "takes": ["f_nine_doors"], "steps": [
+      {"text": "There's post for nine houses, and nobody in", "did": "Everybody had been told their roof leaks", "done": {"favour": "f_nine_doors"}, "idea": "", "at": "hill_town", "hint": "Nine doors. They're the ones that are shut"},
+      {"text": "There's nothing wrong with the roofs", "did": "Edie wrote that they leaked, so nobody would come", "after": [{"favour": "f_nine_doors"}], "done": {"any": [{"told": ["m_edie_roof:write", "m_edie_roof:keep"], "n": 1}, {"job": "hill_letter"}, {"met": "roofer"}]}, "idea": "", "at": "hill_town", "hint": "Ask Edie about the cards"},
+      {"job": "hill_slates"},
+      {"text": "There's a dent in Gus's pillow", "did": "Edie sleeps in all nine houses", "after": [{"job": "hill_slates"}], "done": {"heard": "m_gus_slates"}, "idea": "", "at": "hill_town", "hint": "Look in the houses that are open"},
+      {"job": "hill_listen"},
+      {"text": "Wenna wants to know where it stopped", "did": "She walked out in the middle of bar four, two years ago", "after": [{"job": "hill_listen"}], "done": {"heard": "m_edie_tenth"}, "idea": "", "at": "hill_town", "hint": "She's still at her window"},
+      {"text": "Edie's things are in other people's houses", "did": "Edie has a drawer at Wenna's", "after": [{"heard": "m_edie_tenth"}], "done": {"heard": "m_edie_key"}, "idea": "", "at": "hill_town", "hint": "Go round the houses with her"},
+      {"job": "hill_breakfast"}
+    ]}
+  ],
+  "waits": {
+    "m_edie_roof": {"soon": true, "asks": {"question": "What do you do about the letters?", "options": [{"id": "write", "label": "Write and say it's dry", "reply": ["I can't stop you. You've got the post now.", "Put that the stairs are fine as well. I was hard on those stairs."]}, {"id": "help", "label": "Help her write it", "reply": ["There's paper on the table. I've made a start.", ": She has made three starts."]}, {"id": "keep", "label": "Keep it to yourself", "reply": ["Good.", ": Edie looks along the row of doors.", "Gus'll come anyway. You can't tell a roofer about a roof."]}]}},
+    "m_gus_pillow": {"after": [{"job": "hill_slates"}], "soon": true},
+    "m_gus_slates": {"after": [{"heard": "m_gus_pillow"}, {"job": "hill_cup"}, {"job": "hill_bed"}], "soon": true, "say": ["I've been over every inch of it. It's dry. It was always dry.", "And we carried all those up. I'm not laughing.", ": He has stacked them by his own step, very neatly."]},
+    "m_edie_tenth": {"after": [{"job": "hill_listened"}], "soon": true},
+    "m_edie_key": {"after": [{"heard": "m_edie_tenth"}, {"job": "hill_things"}], "soon": true},
+    "m_maud_quince": {"after": [{"told": "r_maud"}, {"job": "hill_breakfast"}], "soon": true}
+  }
+}

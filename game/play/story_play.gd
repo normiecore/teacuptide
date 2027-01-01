@@ -229,17 +229,18 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 	if _busy:
 		return
 	_busy = true
-	await _by_hand(job)
+	var went: bool = await _by_hand(job)
 	_busy = false
-	if not is_instance_valid(area):
+	if not went or not is_instance_valid(area):
 		return
 	_after(job, StoryJobs.do(game.sim, job.id, i, game.clock.now()), null)
 
 
-func _by_hand(job: Dictionary) -> void:
+## Returns whether it was done. Something of a part's own that was broken off returns false, and then it doesn't count.
+func _by_hand(job: Dictionary) -> bool:
 	if job.has("runs"):
-		await parts[StoryJobs.owner_of(job)].call(job.runs)
-		return
+		var went: Variant = await parts[StoryJobs.owner_of(job)].call(job.runs)
+		return not (went is bool and not went)
 	var what: String = job.get("does", "give")
 	if PersonModel.GESTURE_FOR.has(what):
 		game.person.play(what)
@@ -250,6 +251,7 @@ func _by_hand(job: Dictionary) -> void:
 	await get_tree().create_timer(float(job.get("for", 1.1))).timeout
 	if game.person.action == what:
 		game.person.action = ""
+	return true
 
 
 ## It has been done once more. `with` is whoever it was done with.
@@ -314,12 +316,17 @@ func _speak() -> void:
 		game.hud.say(game.islanders.fill(line.trim_prefix(Sayings.TOLD)), 4.5)
 	elif node:
 		_saying = game.islanders.fill(line.substr(end + 2))
-		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), false, [], game.scenes.over.bind(node))
+		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), false, [], _over.bind(node))
 		game.sound.voice(who, _saying, "", 1.0)
 		return
 	elif who in ["", "nipper"]:
 		game.nipper.say(game.islanders.fill(line.trim_prefix("nipper: ")), 0.0, game.mode == game.Mode.PASTIME)
 	_saying = game.hud.toast_text()
+
+
+## Over their head, or nowhere once they have gone: the player may leave while it is being said.
+func _over(node: Variant) -> Vector2:
+	return game.scenes.over(node) if is_instance_valid(node) else Vector2.INF
 
 
 # --- Somebody to do it with ---------------------------------------------------------------------------------------------
@@ -419,9 +426,10 @@ func _with(job: Dictionary, node: Node3D) -> void:
 	_busy = true
 	if is_instance_valid(node):
 		game.person.look_at_point(node.global_position + Vector3(0, 0.3, 0), 1.2)
-	await _by_hand(job)
+	var went: bool = await _by_hand(job)
 	_busy = false
-	_finish(job, node)
+	if went:
+		_finish(job, node)
 
 
 func _finish(job: Dictionary, node: Node3D) -> void:

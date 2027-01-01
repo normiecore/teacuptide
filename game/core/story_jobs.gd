@@ -12,11 +12,13 @@ extends RefCounted
 ##   spots            where, in tiles. Each is done once. `times` is how often a single one is done, 1 unless it says so
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}.
+##                    `or` is something else that will do as well
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
-##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd)
+##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd). If that
+##                    returns false it was broken off, and doesn't count
 ##   until            what stood there is gone once this holds
 ##   text, did        the step in the list, and what it says once done. Without `text` it is in no list
 ##   ask, again, thanks   what `who` says: the first time, after that, and when it is done. For a spot `says` is {"2": [...]} by how many are done
@@ -163,11 +165,18 @@ static func is_ready(sim: Sim, job: Dictionary) -> bool:
 ## What is still missing for it, as {what it takes: how many more}.
 static func short(sim: Sim, job: Dictionary) -> Dictionary:
 	var out := {}
-	for what: String in job.get("takes", {}):
-		var more := int(job.takes[what]) - _has(sim, what)
+	var wants := pays(sim, job)
+	for what: String in wants:
+		var more := int(wants[what]) - _has(sim, what)
 		if more > 0:
 			out[what] = more
 	return out
+
+
+## What it takes: `takes`, or `or` once there is enough for that and not for the other.
+static func pays(sim: Sim, job: Dictionary) -> Dictionary:
+	var has_all := func(wants: Dictionary) -> bool: return wants.keys().all(func(what: String) -> bool: return _has(sim, what) >= int(wants[what]))
+	return job["or"] if job.has("or") and not has_all.call(job.get("takes", {})) and has_all.call(job["or"]) else job.get("takes", {})
 
 
 static func _has(sim: Sim, what: String) -> int:
@@ -224,8 +233,9 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 	var job := by_id(id)
 	if not is_open(sim, job) or not is_ready(sim, job) or not short(sim, job).is_empty() or i >= 0 and job.spots.size() > 1 and _has_spot(sim, job, i):
 		return {}
-	for what: String in job.get("takes", {}):
-		_take(sim, what, int(job.takes[what]))
+	var wants := pays(sim, job)
+	for what: String in wants:
+		_take(sim, what, int(wants[what]))
 	var kept := _kept(sim, id)
 	kept.n = int(kept.n) + 1
 	if job.get("spots", []).size() > 1:
