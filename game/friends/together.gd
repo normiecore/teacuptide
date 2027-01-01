@@ -208,6 +208,18 @@ func my_place() -> int:
 	return away.room_number() if away.on() else game.rooms.number()
 
 
+## Whether the host's garden goes on by itself, crabs and all: while the host is in it or down on the beach. In a room it rests.
+func garden_goes_on() -> bool:
+	return my_place() in [0, BEACH]
+
+
+## Whether somebody is up in the garden, wherever the player is.
+func is_in_garden(id: String) -> bool:
+	if id == "me":
+		return my_place() == 0
+	return company.people.has(id) and company.people[id].place == 0 and not company.people[id].between
+
+
 ## Where somebody else is.
 func place_of(id: String) -> int:
 	return company.people[id].place if company.people.has(id) else 0

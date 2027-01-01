@@ -97,7 +97,7 @@ func step(dt: float) -> void:
 	_make_room()
 	if visit.hosting():
 		_tell_yours()
-		if visit.my_place() == 0:  # In a room the garden rests, crabs and all.
+		if visit.garden_goes_on():
 			_look_after_crabs()
 
 
@@ -323,7 +323,7 @@ func _look_after_crabs() -> void:
 
 func _time_sitters() -> void:
 	for id: String in ["me"] + visit.company.people.keys():
-		if _sits(id):
+		if visit.is_in_garden(id) and (_sits(id) if id == "me" else visit.company.people[id].stance.get("a", "") in Company.SITS):
 			_since[id] = float(_since.get(id, 0.0)) + 1.0
 		else:
 			_since.erase(id)
@@ -376,13 +376,22 @@ func _crab_for(group: SmallCrabs, id: String) -> SmallCrabs.Pal:
 	return best
 
 
+## Where everybody up in the garden stands, also while the player is down on the beach.
+func _tiles_taken() -> Dictionary:
+	var out := {}
+	for id: String in ["me"] + visit.company.people.keys():
+		if visit.is_in_garden(id):
+			out[visit.company.tile_of(id)] = id
+	return out
+
+
 ## A free tile close to somebody that it can walk to, sooner in front of them than behind their back. Its own if there is none.
 func _spot_by(group: SmallCrabs, p: SmallCrabs.Pal, id: String) -> Vector2i:
 	var where := _where(id)
 	var ahead := Basis(Vector3.UP, visit.company.body(id).rotation.y) * Vector3(0, 0, 1)
 	var around := visit.company.tile_of(id)
 	var level: float = game.home.tile_middle(around).y
-	var taken := visit.company.tiles("").merged(group.tiles(p)).merged(group._now.get("taken", {}))
+	var taken := _tiles_taken().merged(group.tiles(p)).merged(group._now.get("taken", {}))
 	var spots := []
 	for x in range(-2, 3):
 		for y in range(-2, 3):
@@ -405,7 +414,7 @@ func _spot_by(group: SmallCrabs, p: SmallCrabs.Pal, id: String) -> Vector2i:
 func _greet(group: SmallCrabs) -> void:
 	for uid: int in _greets.keys():
 		var p := group.find_pal(uid)
-		if p == null or not visit.company.people.has(_greets[uid]) or visit.company.people[_greets[uid]].down:
+		if p == null or not visit.is_in_garden(_greets[uid]):
 			_greets.erase(uid)
 		elif p.path.is_empty() and p.hop.is_empty():
 			if p.node.position.distance_to(_where(_greets[uid])) < 2.5:
@@ -414,7 +423,7 @@ func _greet(group: SmallCrabs) -> void:
 				visit.party.tell("joy", {"uids": [uid]})
 			_greets.erase(uid)
 	for id: String in _new.keys():
-		if visit.company.people.has(id) and visit.company.people[id].down:
+		if visit.company.people.has(id) and not visit.is_in_garden(id):
 			continue  # They have gone straight into a house. The crab waits for them.
 		_new[id] -= 1.0
 		if _new[id] > 0.0 or not visit.company.people.has(id):
