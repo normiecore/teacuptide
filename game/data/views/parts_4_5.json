@@ -196,9 +196,9 @@
 {"id": "wet_day", "place": "set:wet_sand", "past": true, "title": "The wet day",
  "cast": {
   "crab": {"model": "giant", "wears": "washing", "size": 0.45, "at": [-0.6, -6.5], "yaw": 18, "does": "rest", "mood": "sad"},
-  "c1": {"model": "baker", "at": [-3.4, 2.0], "yaw": 90, "does": "hold"},
+  "c1": {"model": "baker", "at": [-1.6, 2.0], "yaw": 90, "does": "hold"},
   "u1": {"model": "thing", "thing": "umbrella", "with": "c1", "off": [0, 0.0, 0.05]},
-  "c2": {"model": "postie", "at": [-4.9, 2.4], "yaw": 90, "does": "hold"},
+  "c2": {"model": "postie", "at": [-3.25, 2.9], "yaw": 90, "does": "hold"},
   "u2": {"model": "thing", "thing": "umbrella", "with": "c2", "off": [0, 0.0, 0.05]},
   "bartle": {"model": "bartle", "at": [0.0, 2.6], "yaw": 150, "does": "hold", "mood": "sad", "gone": true},
   "case": {"model": "thing", "thing": "case", "with": "bartle", "off": [0, 0, 0.05], "gone": true},
