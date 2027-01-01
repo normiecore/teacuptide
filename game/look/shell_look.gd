@@ -23,7 +23,7 @@ static func painted(id: String, paint: Array) -> Mesh:
 
 
 ## Whatever is on its way from the plain shell to a band goes as far towards the new colour of that band. How light or dark
-## each place is stays.
+## each place is stays. What lies between them goes to the colour of the shell itself, where it has one.
 ## `made` is what each point is made of, as the kit stores it: the lip and the barnacles are not painted.
 static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: Array) -> void:
 	var shells := [Stuffs.number("spiral_shell"), Stuffs.number("crab_shell")]
@@ -35,6 +35,7 @@ static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: 
 	var ab := a.dot(b)
 	var bb := b.dot(b)
 	var whole := aa * bb - ab * ab
+	var all_over := over(paint)
 	for i in colors.size():
 		if roundi(made[i * 2]) not in shells:
 			continue
@@ -44,15 +45,24 @@ static func recolour(colors: PackedColorArray, made: PackedFloat32Array, paint: 
 		var pb := off.dot(b)
 		var on_a := smoothstep(0.18, 0.92, (pa * bb - pb * ab) / whole)
 		var on_b := smoothstep(0.18, 0.92, (pb * aa - pa * ab) / whole)
-		if on_a + on_b <= 0.0:
+		var bare := maxf(0.0, 1.0 - on_a - on_b) if all_over != Vector3.ONE else 0.0
+		if on_a + on_b + bare <= 0.0:
 			continue
-		var now := Vector3(c.r, c.g, c.b) + to_a * on_a + to_b * on_b
+		var now := Vector3(c.r, c.g, c.b) * Vector3.ONE.lerp(all_over, bare) + to_a * on_a + to_b * on_b
 		colors[i] = Color(maxf(now.x, 0.0), maxf(now.y, 0.0), maxf(now.z, 0.0), c.a)
 
 
 static func _row(name: String) -> Vector3:
 	var c := Shell.colour(name)
 	return Vector3(c.r, c.g, c.b)
+
+
+## What the plain shell is multiplied by to come out in its own colour.
+static func over(paint: Array) -> Vector3:
+	if paint.size() <= Shell.ITSELF:
+		return Vector3.ONE
+	var c := Shell.colour(paint[Shell.ITSELF], true)
+	return Vector3(c.r, c.g, c.b) / PLAIN
 
 
 ## Where somebody's foot is on the way from the middle of one square, `from`, up or down to the next, part `k` of it (0 to 1).
@@ -65,8 +75,10 @@ static func climb(from: Vector3, to: Vector3, k: float) -> Vector3:
 	return Vector3(from.x, lerpf(from.y, to.y, up), from.z) + way * over
 
 
-## The steps cut in the wall between two squares, `low` and `high` being their middles.
-static func draw_steps(m: MeshKit, low: Vector3, high: Vector3) -> void:
+## The steps cut in the wall between two squares, `low` and `high` being their middles, in the colour of the shell.
+static func draw_steps(m: MeshKit, low: Vector3, high: Vector3, paint: Array) -> void:
+	var by := over(paint)
+	var tint := Color(by.x, by.y, by.z)
 	var rise := high.y - low.y
 	var way := Vector3(high.x - low.x, 0, high.z - low.z).normalized()
 	var count := ceili(rise / 0.36)
@@ -76,5 +88,5 @@ static func draw_steps(m: MeshKit, low: Vector3, high: Vector3) -> void:
 		var from := lerpf(0.10, 0.44, float(i) / count)
 		var deep := 0.56 - from
 		var at := low + way * (from + deep * 0.5)
-		m.box(Vector3(at.x, y - rise / (count + 1.0) * 0.5, at.z), Vector3(0.78, rise / (count + 1.0) + 0.02, deep), m.vary(STONE.lerp(TREAD, 0.5 * (i % 2)), 0.02), Vector3(0, atan2(way.x, way.z), 0), 0.0)
+		m.box(Vector3(at.x, y - rise / (count + 1.0) * 0.5, at.z), Vector3(0.78, rise / (count + 1.0) + 0.02, deep), m.vary(STONE.lerp(TREAD, 0.5 * (i % 2)) * tint, 0.02), Vector3(0, atan2(way.x, way.z), 0), 0.0)
 	m.stuff = ""

@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## Everything that asks how high something at home is asks here, by the home it is in: two can be drawn at once.
 ## From the third on they are in data/shells.json: each has ground of its own, and none of it is raised or lowered by hand.
-## Kept in state.shell as {"nth": which shell, from 1, "moved_utc": when it moved or null, "paint": [broad band, narrow band] or [] for
-## the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
+## Kept in state.shell as {"nth": which shell, from 1, "moved_utc": when it moved or null, "paint": [broad band, narrow band, and
+## the shell itself where that is no longer cream] or [] for the ones it came with, "steps": {terrace: how many steps up or down}}. Once it has moved also "old": {"paint", "terraces", "in": who lives there (core/lodgers.gd)},
 ## what the first one looked like when it was left (core/moving.gd), and one of the newer may have "size", from 1, while it is not yet whole.
 
 const FIRST := {"terrace_1": 9.7, "terrace_2": 10.75, "terrace_3": 11.8, "terrace_4": 12.85, "terrace_5": 10.4, "terrace_6": 10.4, "terrace_7": 8.9, "terrace_8": 9.0}
@@ -26,6 +26,8 @@ const WAYS := [[Vector2i(5, 0), Vector2i(5, -1)], [Vector2i(3, -4), Vector2i(3, 
 	[Vector2i(8, -10), Vector2i(8, -11)], [Vector2i(10, -10), Vector2i(10, -11)], [Vector2i(10, -4), Vector2i(10, -5)], [Vector2i(-5, -4), Vector2i(-5, -5)]]
 const PAINTS := {"russet": "b4513f", "sea": "4f8d8c", "deep": "245f86", "coral": "dc8274", "sun": "dfa445", "plum": "6d4c79"}
 const OWN := {"rust": "9a5f46", "slate": "5f6f78", "blush": "c98474", "sand": "c8a06a", "heather": "a58a9c", "honey": "b5854a"}  ## Softer ones, which a shell in data/shells.json comes with.
+const ITSELF := 2  ## Where the colour of the shell itself stands in its paint, after the two bands.
+const CREAM := Color("f6ead6")
 const CAME_WITH := {1: ["russet", "sea"], 2: ["sea", "deep"]}
 
 
@@ -36,6 +38,24 @@ static func _read() -> Dictionary:
 		if key.is_valid_int():
 			out[key.to_int()] = all[key]
 	return out
+
+
+## A colour is one of PAINTS or a flower whose colour the home knows (Colours), which comes out softer here than on cloth. For the
+## shell itself, `all_over`, it is softer again.
+static func is_colour(id: Variant) -> bool:
+	return id is String and (PAINTS.has(id) or OWN.has(id) or Wardrobe.dyes().has(id))
+
+
+static func colour(id: String, all_over := false) -> Color:
+	var c := Color(PAINTS.get(id, OWN.get(id, PAINTS.russet)))
+	if Wardrobe.dyes().has(id):
+		c = Color(Wardrobe.dyes()[id])
+		c = c.lerp(Color(c.get_luminance(), c.get_luminance(), c.get_luminance()), 0.38).lerp(CREAM, 0.06)
+	return c.lerp(CREAM, 0.30) if all_over else c
+
+
+static func _is_paint(it: Variant) -> bool:
+	return it is Array and it.size() in [2, 3] and it.all(is_colour)
 
 
 static func ensure(sim: Sim) -> void:
@@ -144,24 +164,43 @@ static func step(sim: Sim, level: String, by: int) -> bool:
 	return true
 
 
-static func colour(name: String) -> Color:
-	return Color(PAINTS.get(name, OWN.get(name, PAINTS.russet)))
-
-
-## The two colours of its bands, by name.
+## The two colours of its bands, by name, and a third for the shell itself unless that is cream.
 static func paint(state: Dictionary) -> Array:
 	var it: Variant = state.get("shell")
-	return it.paint if it is Dictionary and it.get("paint") is Array and it.paint.size() == 2 else came_with(nth(state))
+	return it.paint if it is Dictionary and _is_paint(it.get("paint")) else came_with(nth(state))
 
 
-static func set_paint(sim: Sim, band: int, colour: String) -> bool:
-	if not PAINTS.has(colour) or band not in [0, 1] or paint(sim.state)[band] == colour:
+## What one part of it has now: a band, or ITSELF, which is "" while it is cream.
+static func part(state: Dictionary, which: int) -> String:
+	var now := paint(state)
+	return now[which] if which < now.size() else ""
+
+
+## `to` is a colour, or "" for the one that part came with.
+static func set_paint(sim: Sim, which: int, to: String) -> bool:
+	if which not in [0, 1, ITSELF] or to != "" and not is_colour(to):
+		return false
+	if to == "" and which != ITSELF:
+		to = came_with(nth(sim.state))[which]
+	if part(sim.state, which) == to:
 		return false
 	var now := paint(sim.state).duplicate()
-	now[band] = colour
+	if which < now.size():
+		now[which] = to
+	else:
+		now.append(to)
+	if now.size() > ITSELF and now[ITSELF] == "":
+		now.pop_back()
 	sim.state.shell.paint = [] if now == came_with(nth(sim.state)) else now
 	sim.dirty = true
 	return true
+
+
+## Whether it, or the one it left, has a colour that builds before version 11 don't know. They would paint it over.
+static func is_dyed(state: Dictionary) -> bool:
+	var it: Variant = state.get("shell")
+	var was: Variant = it.get("old") if it is Dictionary else null
+	return [it, was].any(func(s: Variant) -> bool: return s is Dictionary and _is_paint(s.get("paint")) and (s.paint.size() > 2 or not s.paint.all(func(c: String) -> bool: return PAINTS.has(c))))
 
 
 ## Every piece of ground there is on this shell once all of it is open.
@@ -210,7 +249,7 @@ static func tidy(it: Variant) -> Dictionary:
 		out.slopes = Slope.tidy(it.slopes)
 	if it.get("moved_utc") is int or it.get("moved_utc") is float:
 		out.moved_utc = maxf(0.0, float(it.moved_utc))
-	if it.get("paint") is Array and it.paint.size() == 2 and it.paint.all(func(c: Variant) -> bool: return c is String and (PAINTS.has(c) or OWN.has(c))):
+	if _is_paint(it.get("paint")):
 		out.paint = it.paint.duplicate()
 	if out.nth > 1:
 		out.old = tidy_old(it.get("old"))
@@ -227,7 +266,7 @@ static func tidy_old(it: Variant) -> Dictionary:
 	var paint_: Variant = it.get("paint") if it is Dictionary else null
 	var land: Variant = it.get("terraces") if it is Dictionary else null
 	var lives: Variant = it.get("in") if it is Dictionary else null
-	return {"paint": paint_.duplicate() if paint_ is Array and paint_.size() == 2 and paint_.all(func(c: Variant) -> bool: return c is String and (PAINTS.has(c) or OWN.has(c))) else CAME_WITH[1].duplicate(),
+	return {"paint": paint_.duplicate() if _is_paint(paint_) else CAME_WITH[1].duplicate(),
 		"terraces": FIRST.keys().filter(func(id: String) -> bool: return id == FIXED or land is Array and id in land),
 		"in": Lodgers.WHO.filter(func(who: String) -> bool: return lives is Array and who in lives)}
 
