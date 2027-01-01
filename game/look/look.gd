@@ -52,6 +52,7 @@ var saving := false  ## In Low Power Mode an iPhone gives 30 frames a second how
 var wanted := 0  ## Frames a second the player asked for: 30 or 60, or 0 to leave it to the game.
 var _tired := false  ## It couldn't hold 60 even with the least to draw, so it does a steady 30, which looks smoother than a rate that jumps.
 ## Never draws less by itself, however slow or hot the phone is: only for trying what a phone can do (shellbound/full_picture).
+## A steady 30 is not less, so it still goes there.
 var full: bool = ProjectSettings.get_setting_with_override("shellbound/full_picture")
 var rate: Callable = Engine.get_frames_per_second  ## Frames a second just now. Tests say it themselves.
 var _slow := 0.0
@@ -190,6 +191,17 @@ func is_halved() -> bool:
 	return wanted == 30 or _tired
 
 
+## Whether it went down to 30 by itself.
+func is_tired() -> bool:
+	return _tired
+
+
+## Begins at 30, because this phone couldn't do more the last times. Whoever chose 60 still gets it.
+func start_tired() -> void:
+	_tired = true
+	_pace()
+
+
 func _pace() -> void:
 	Engine.max_fps = 30 if heat >= 3 or is_halved() else MOST
 
@@ -212,17 +224,19 @@ func _process(dt: float) -> void:
 	if not covered:
 		_keep_to_budget(dt)
 	_settle -= dt
-	if full or _settle > 0.0 or dt > 0.5 or heat >= 3:
+	if _settle > 0.0 or dt > 0.5 or heat >= 3:
 		return
 	_slow = maxf(0.0, _slow + (dt if rate.call() < (25.0 if saving or is_halved() else 50.0) else -dt))
 	if _slow <= 6.0:
 		return
-	if _sharp < SHARPNESS.size() - 1:
+	if not full and _sharp < SHARPNESS.size() - 1:
 		_sharp += 1
 		_fit()
 	elif wanted == 0 and not saving and not _tired:
 		_tired = true
+		_sharp = 0  # There is twice the time for each picture now, so it may be sharp again until that is too much as well.
 		_pace()
+		_fit()
 	_slow = 0.0
 	_settle = 4.0
 

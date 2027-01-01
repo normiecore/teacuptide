@@ -176,6 +176,7 @@ var choices := SettingsChoices.new(self)  ## What each choice in Settings does.
 
 
 func _ready() -> void:
+	gauge.step("starting")
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
 	if OS.get_name() == "Android":
 		HomeCopies.say_instead(words, words.android)
@@ -197,9 +198,12 @@ func _ready() -> void:
 	add_child(inside)
 	_connect_page()
 	await cover.begin(self)
+	gauge.step("getting ready")
 	await _build()
 	cover.end()
 	_start()
+	gauge.step("your home")
+	gauge.opened()
 	newer.begin()
 
 
@@ -208,9 +212,11 @@ func _build() -> void:
 	hud.thumbs = await Thumbs.make(look, content, self)
 	await Thumbs.prepare(look, self)
 	await Glyphs.paint(self, hud.thumbs)
+	gauge.step("small pictures")
 	hud.satchel.texture = hud.thumbs.get("satchel")
 	add_child(island)
 	await island.build(look)
+	gauge.step("the island")
 	await get_tree().process_frame
 	add_child(crab)
 	await Cover.breath()
@@ -236,7 +242,9 @@ func _build() -> void:
 	travel.build()
 	await Cover.breath()
 	hands.build()
+	gauge.step("the crab")
 	await ashore.build()
+	gauge.step("the beaches")
 	nipper.build()
 	hints.build()
 	cooking.build()
@@ -260,6 +268,7 @@ func _build() -> void:
 	hud.add_over(crab_button)
 	hud.add_over(turn_button)
 	await get_tree().process_frame
+	gauge.step("everybody else")
 
 
 func _start(begin_again := false) -> void:

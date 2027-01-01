@@ -9,6 +9,8 @@ const HEAT := ["normal", "a little warm", "hot", "very hot"]
 const SLOW := 0.025  ## A frame longer than this is seen as a stutter at 60 a second. At 30 it is twice as long.
 const ASK_AFTER := 720.0  ## Seconds of play before a tester is asked, once for each version.
 const CLOSED_KEPT := 5  ## How many times of closing by itself are remembered.
+const TIRED_TWICE := 2  ## After so many openings in which the phone couldn't do 60, the next begin at 30. Once may have been a bad start.
+const WORST := 6  ## How many of the worst seconds are kept.
 const JUST := 0.6  ## Seconds for which something that has happened may be the cause of a pause.
 const MOVES := {"HOME": "coming home", "PROW": "sitting down between the eyes", "LOOKING": "looking at the whole crab", "SHORE": "stepping ashore", "MOVING": "leaving", "PASTIME": "beginning a pastime"}
 static var PLACES := Places.with("gauge", {"home": "At home", "seat": "Between the eyes", "crab": "The whole crab", "book": "Crab book", "long_sand": "Long Sand", "river_mouth": "River Mouth",
@@ -22,6 +24,15 @@ var _apple: Node
 var _post := ReportPost.new()
 var _waiting: Control  ## The tray that says a report is on its way.
 var _before := 0
+var _steps := []  ## The opening so far: what was done, and in how many milliseconds.
+var _step_at := 0
+var _chip := 0.0  ## Milliseconds the last pictures cost the graphics chip, and the game's own work and handing it over.
+var _own := 0.0
+var _work_from := 0
+var _took := 0.0  ## The last frame's seconds.
+var _taught := -1
+var _told_tired := false
+var _second := {}  ## What this second was like so far. See _by_the_second.
 var _look_in := 0.0
 var _save_in := 30.0
 var _skip := 30  ## Frames left out, after starting or coming back.
@@ -38,6 +49,8 @@ func _init(main: Node) -> void:
 
 func _ready() -> void:
 	add_child(_post)
+	(Engine.get_main_loop() as SceneTree).process_frame.connect(func() -> void: _work_from = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(_on_worked)
 	_apple = game.backup.apple
 	if _apple:
 		_apple.happened.connect(_on_apple)
@@ -47,6 +60,9 @@ func _ready() -> void:
 		data = kept
 	else:
 		data = {"version": game.version_text(), "places": {}, "heat": [0.0, 0.0, 0.0, 0.0], "played": 0.0, "asked": false, "less_sharp": 0.0}
+	if int(data.get("tired", 0)) >= TIRED_TWICE:  # Forgotten with each new version, which may be lighter.
+		game.look.start_tired()
+		_told_tired = true
 	if data.get("open") is Dictionary:  # It was in front of the player and never put away, so it went by itself.
 		data["closed"] = (data.get("closed", []) + [data.open]).slice(-CLOSED_KEPT)
 	_mark("opening")
@@ -109,6 +125,9 @@ func _process(_dt: float) -> void:
 		return
 	data.played += took
 	_notice()
+	if game.look.is_tired() and not _told_tired:
+		_told_tired = true
+		data["tired"] = int(data.get("tired", 0)) + 1
 	data.heat[clampi(int(phone.get("heat", 0)), 0, 3)] += took
 	if game.look.sharpness() < Look.SHARPNESS[0]:
 		data.less_sharp += took
@@ -122,6 +141,9 @@ func _process(_dt: float) -> void:
 			p[3] = took
 			p.resize(5)
 			p[4] = _lately if data.played - _lately_at < JUST + took else ""
+		if game.look.full:  # Only in a trial of what a phone can do. The privacy words for reports don't speak of these.
+			_share_out(place)
+			_by_the_second(place, took)
 	_save_in -= took
 	if _save_in <= 0.0:
 		_save_in = 30.0
@@ -129,6 +151,86 @@ func _process(_dt: float) -> void:
 			_mark(place)
 		save()
 	_perhaps_ask(took)
+
+
+## One more step of the opening is done.
+func step(what: String) -> void:
+	var now := Time.get_ticks_msec()
+	_steps.append([what, now - _step_at])  # The first counts from when the engine began.
+	_step_at = now
+
+
+## The first opening of a version does more than the later ones, so both are kept.
+func opened() -> void:
+	data["opened"] = _steps
+	if not data.has("opened_first"):
+		data["opened_first"] = _steps
+	_steps = []
+	save()
+
+
+## Just before each picture is handed over: how long the game's own work for it took.
+func _on_worked() -> void:
+	_own = (Time.get_ticks_usec() - _work_from) / 1000.0
+
+
+## What a picture costs the graphics chip, and what it costs the rest of the phone. The slower of the two sets the pace.
+func _share_out(place: String) -> void:
+	var stage: RID = game.look.stage.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(stage, true)
+	_chip = RenderingServer.viewport_get_measured_render_time_gpu(stage)
+	var own := _own + RenderingServer.viewport_get_measured_render_time_cpu(stage) + RenderingServer.get_frame_setup_time_cpu()
+	var w: Array = data.get_or_add("work", {}).get_or_add(place, [0, 0.0, 0.0, 0])  # Frames, both in milliseconds, uneven frames.
+	w[0] += 1
+	w[1] += _chip
+	w[2] += own
+	_second["chip"] = _second.get("chip", 0.0) + _chip
+	_second["own"] = _second.get("own", 0.0) + own
+
+
+## Keeps the worst seconds, each with what it was made of, so that a dip can be told from a single long pause. A frame is
+## uneven when it stays much longer or shorter than the one before, which looks like a jerk at any rate.
+func _by_the_second(place: String, took: float) -> void:
+	if _took > 0.0 and absf(took - _took) > 0.006:
+		data.work[place][3] += 1
+	_took = took
+	if _second.get("place", place) != place:
+		_second = {}
+		return
+	_second["place"] = place
+	_second["frames"] = _second.get("frames", 0) + 1
+	_second["took"] = _second.get("took", 0.0) + took
+	_second["longest"] = maxf(_second.get("longest", 0.0), took)
+	_second["new"] = _second.get("new", 0) + _drawn_first()
+	if _second.took < 1.0:
+		return
+	var rate: float = _second.frames / _second.took
+	var worst: Array = data.get_or_add("worst", [])
+	var why := _lately if data.played - _lately_at < 1.0 + JUST else ""
+	var one := [rate, place, why, _second.longest, _second.chip / _second.frames, _second.own / _second.frames, _second.new, data.played, int(phone.get("heat", 0))]
+	_second = {}
+	if rate > (30.0 if game.look.is_halved() else 60.0) * 0.85:
+		return
+	for i in worst.size():  # One of each kind, so that one bad spot doesn't push out the others.
+		if worst[i][1] == place and worst[i][2] == why:
+			if rate < worst[i][0]:
+				worst[i] = one
+			one = []
+			break
+	if not one.is_empty():
+		worst.append(one)
+	worst.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	worst.resize(mini(worst.size(), WORST))
+
+
+## How many ways of drawing the graphics chip had to be taught since the last frame.
+func _drawn_first() -> int:
+	var all := 0
+	for each: int in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		all += int(Performance.get_monitor(each))
+	var more := all - _taught if _taught >= 0 else 0
+	_taught = all
+	return more
 
 
 ## What has changed since the last frame, in words for the tester's page, so that a long pause can be traced to its cause.
@@ -211,6 +313,8 @@ func open_page(back: Callable) -> void:
 	if _apple and not OS.has_feature("android"):  # The privacy words for reports speak of iPhones only.
 		answers.append(["Send it", send])
 	else:
+		if _apple:
+			answers.append(["Share it", func() -> void: _apple.ask("share", {"text": report()})])
 		answers.append(["Copy it", func() -> void:
 			DisplayServer.clipboard_set(report())
 			game.hud.close()
@@ -263,8 +367,21 @@ func report() -> String:
 			continue
 		some = true
 		lines.append("%s: %d, %s of frames slow, longest %d ms%s" % [PLACES.get(id, id), roundi(p[0] / p[1]), _share(p[2] / float(p[0])), roundi(p[3] * 1000.0), " after " + p[4] if p.size() > 4 and p[4] else ""])
+	for id: String in data.get("work", {}):
+		var w: Array = data.work[id]
+		if w[0] > 100:
+			lines.append("%s, each picture: graphics %.1f ms, the rest %.1f ms, %s uneven" % [PLACES.get(id, id), w[1] / w[0], w[2] / w[0], _share(w[3] / float(w[0]))])
 	if not some:
 		lines.append("Not counted yet. Play for a minute first.")
+	if data.get("worst", []):
+		lines.append("")
+		lines.append("The worst seconds:")
+	for one: Array in data.get("worst", []):
+		lines.append("%d a second, %s%s, %s in: longest %d ms, graphics %.1f, the rest %.1f, %d drawn for the first time%s" % [roundi(one[0]), PLACES.get(one[1], one[1]), " after " + one[2] if one[2] else "", _minutes(one[7]), roundi(one[3] * 1000.0), one[4], one[5], one[6], ", " + HEAT[clampi(int(one[8]), 0, 3)] if one[8] else ""])
+	for pair: Array in [["opened_first", "First opening"], ["opened", "Last opening"]]:
+		var steps: Array = data.get(pair[0], [])
+		if steps and game.look.full:
+			lines.append("%s: %.1f s (%s)" % [pair[1], steps.reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0) / 1000.0, ", ".join(steps.map(func(s: Array) -> String: return "%s %.1f" % [s[0], s[1] / 1000.0]))])
 	lines.append("")
 	if phone.is_empty():
 		lines.append("Heat: this phone doesn't say")

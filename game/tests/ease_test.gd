@@ -48,6 +48,7 @@ func _initialize() -> void:
 		await quiet()
 		await in_the_hand()
 		await hot()
+		await shared_out()
 		await steady_light()
 		await numbers()
 		went_by_itself()
@@ -454,6 +455,28 @@ func hot() -> void:
 		check(main.look.sharpness() < full if step[0] else main.look.sharpness() == full, "sharpness follows heat %d" % step[0])
 
 
+## A trial of what a phone can do counts what a picture costs the graphics chip and the rest.
+func shared_out() -> void:
+	main.look.full = true
+	main.gauge.data.erase("work")
+	await until(func() -> bool: return main.gauge.data.get("work", {}).get("home", [0])[0] > 100, "what pictures cost is counted")
+	check("each picture: graphics" in main.gauge.report(), "and said: %s" % main.gauge.report())
+	check("First opening: " in main.gauge.report() and "the beaches" in main.gauge.report(), "the opening is told step by step")
+	main.gauge.data.erase("worst")
+	main.gauge._second = {}
+	main.gauge._lately = "saving"
+	main.gauge._lately_at = main.gauge.data.played
+	for i in 20:
+		main.gauge._share_out("home")
+		main.gauge._by_the_second("home", 0.06)
+	check(main.gauge.data.worst.size() == 1 and "17 a second, At home after saving" in main.gauge.report(), "a slow second is kept with its cause: %s" % main.gauge.report())
+	main.look.full = false
+	check("First opening" not in main.gauge.report(), "outside a trial the opening isn't in the report")
+	main.gauge.data.erase("worst")
+	main.gauge.data.erase("work")
+	main.gauge.save()
+
+
 ## Nothing ashore may gain or lose its shadows, or change lights, while somebody walks about.
 func steady_light() -> void:
 	sim.state.crab.place = "river_mouth"
@@ -577,7 +600,21 @@ func again() -> void:
 	sim.state.options.erase("text")
 	sim.state.options.erase("still")
 	main.save()
+	main.gauge.data["tired"] = 1
 	main.queue_free()
 	await wait(0.5)
 	await open({"text": 1.22, "less_motion": true})
+	check(not main.look.is_tired(), "one bad opening doesn't leave a phone at 30")
 	check(is_equal_approx(Paper.text, 1.22) and main.view.still, "with nothing chosen, the phone's settings are used")
+	main.look.start_tired()
+	await wait(0.5)
+	check(main.gauge.data.tired == 2, "a second time is counted once")
+	main.queue_free()
+	await wait(0.5)
+	await open({"text": 1.22, "less_motion": true})
+	check(main.look.is_tired() and Engine.max_fps == 30, "after two, the next begins at 30")
+	main.look.want(60)
+	check(not main.look.is_tired(), "unless somebody wants 60")
+	main.look.want(0)
+	main.gauge.data.erase("tired")
+	main.gauge.save()
