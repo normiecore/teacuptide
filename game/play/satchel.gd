@@ -23,6 +23,7 @@ const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 const SELDOM := ["cook", "table", "twist", "either"]  ## Buttons that lie on the card behind Details, for whatever has one.
 const AT_A_PINCH := ["let_go", "mind", "see", "parts"]  ## These go there too where they would begin a second row.
+const TRIES_ON: Array[String] = ["dress", "sewing"]  ## Trays over which a finger on the world turns the view, to see how it looks on them.
 const LINES := 2  ## At most this many lines about a thing lie over the tray. The rest is on its card.
 
 var game: Node
@@ -36,12 +37,17 @@ const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it c
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "bring", "field", "who" for who something is given to and "food" for what somebody is given (play/give_to.gd), "place" and "ground" for a square that was held (play/hold_ground.gd), or "home:" and a set of furniture.
+var planting := false  ## It was opened for something to plant, and has only what would grow there.
+var _for_soil := {}  ## What the next one is opened for: {into}.
 var into := -1  ## The pot or bed at home that was touched for something to plant, by its uid.
 var _row := {}  ## What was planted last, and which way the row goes: {id, tile, way}. It ends when the tray is laid out for something else.
 var pocket := ""  ## Which kind of thing to make is laid out.
 var _sought := ""  ## What somebody was sent here for, by its id.
 var only := ""  ## The one kind of thing that is laid out (core/shelves.gd), or "" for all of them. Not where things are made, which has pockets.
 var linger := 0.0  ## Seconds the view stays close after the cloth is rolled up.
+var _own_zoom := -1.0  ## How near the player has brought the view themselves meanwhile.
+var _pair := {}  ## Two fingers that are on the world then, by number: where they are.
+var _at := Vector2.ZERO  ## Where the one finger is.
 var _zoom := -1.0  ## What the view goes back to.
 var _touching := false
 var _read := "book"  ## The book that was read last.
@@ -117,7 +123,8 @@ func _process(dt: float) -> void:
 	if cloth.open or game.hands.busy():
 		linger = maxf(linger, 0.3)
 	linger -= dt
-	var to := minf(_zoom, game.dressing.CLOSE_TO if mode == "dress" else CLOSE) if linger > 0.0 else _zoom
+	var close: float = game.dressing.close_to() if mode == "dress" else CLOSE
+	var to := (_own_zoom if _own_zoom > 0.0 else minf(_zoom, close)) if linger > 0.0 else _zoom
 	if game.dressing.is_for_others():  # Whoever it could go to has to be in the picture.
 		to = maxf(_zoom, 0.8)
 	if linger <= 0.0 and (game.fingers_down() > 1 or absf(game.view.zoom - to) < 0.01):
@@ -140,7 +147,9 @@ func open(what_for := "", show := "") -> void:
 	_sought = show
 	only = ""
 	many = 1
-	into = -1
+	into = _for_soil.get("into", -1)
+	planting = not _for_soil.is_empty()
+	_for_soil = {}
 	_row = {}
 	_let_go_of = []
 	_chosen = ""
@@ -149,6 +158,8 @@ func open(what_for := "", show := "") -> void:
 		mode = "making"
 	if mode == "making":
 		pocket = _pocket_of(show) if show != "" else _pocket_open()
+	_own_zoom = -1.0
+	_pair.clear()
 	if mode in ["sewing", "cooking", "dress"] and _zoom < 0.0:
 		_zoom = game.view.zoom
 	var cloth: Cloth = game.hud.cloth
@@ -188,6 +199,34 @@ func open(what_for := "", show := "") -> void:
 	game.sim.mark_seen("satchel")
 
 
+## For a pot, a bed, a glasshouse or a bare square: only what would grow in it lies there, and nothing else is offered.
+func open_to_plant(pot := -1, show := "") -> void:
+	_for_soil = {"into": pot}
+	open("", show)
+	_for_soil = {}
+
+
+## Whether this would grow in what the tray was laid out for.
+func grows_there(id: String) -> bool:
+	var pot: Dictionary = game.sim.by_uid(into)
+	if not pot.is_empty():
+		return UnderGlass.beds(game.sim, pot).any(func(t: Vector2i) -> bool: return game.sim.can_plant(t, -1, id))
+	return game.holding.aim == null or game.sim.can_plant(game.holding.aim, -1, id)
+
+
+func _lay_out_seeds(cloth: Cloth) -> void:
+	cloth.piles = []  # It takes no wood.
+	for id: String in game.sim.state.bag.seeds:
+		if int(game.sim.state.bag.seeds[id]) > 0 and grows_there(id):
+			add_seed(id)
+	for id: String in game.content.plants:
+		if MakeSpace.potted(game.sim, id) > 0 and grows_there(id):
+			add_potted(id)
+	only = ""
+	cloth.most = maxi(cloth.most, cloth.things.size())
+	cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+
+
 func fill() -> void:
 	if not game.hud.cloth.open:
 		_new_here = {}
@@ -207,7 +246,7 @@ func _lay_out() -> void:
 	cloth.chips.all = []
 	cloth.help = ""
 	cloth.brew.on = false
-	cloth.full = _how_full() if mode == "" else {}
+	cloth.full = _how_full() if mode == "" and not planting else {}
 	cloth.stuff = pictures
 	cloth.purse_of = Carry.all_at_hand(game.sim)  # On a beach only what was brought.
 	if mode in ["sewing", "dress"] and Tailoring.is_known(game.sim, Tailoring.WOOL):  # For a lining, counted in rows.
@@ -238,6 +277,9 @@ func _lay_out() -> void:
 		if mode != "making":  # Its pockets are kinds already.
 			_kinds_for_a_job(cloth)
 		cloth.slide = clampf(cloth.slide, 0.0, cloth.widest())
+		return
+	if planting:
+		_lay_out_seeds(cloth)
 		return
 	for id: String in Favours.parcels(game.sim):
 		_add("carry", id, pictures.get("carry:" + id, pictures.get("carry")), "for " + Folk.name_of(Favours.all()[id].to, game.sim).get_slice(",", 0), Favours.all()[id].carry)
@@ -1051,6 +1093,7 @@ func planted(kind: String, plant: Dictionary) -> void:
 	var row := _row
 	var of := only
 	var pots := into
+	var was_planting := planting
 	var before := maxi(0, cloth.things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == plant.id))
 	var was_open := cloth.open
 	var slid := cloth.slide
@@ -1060,9 +1103,13 @@ func planted(kind: String, plant: Dictionary) -> void:
 			return
 	only = of
 	into = pots
+	planting = was_planting
 	_row = row
 	_lay_out()
 	var things: Array = cloth.things
+	if planting and things.is_empty():  # What is left would not grow here.
+		cloth.open = false
+		return
 	var at := things.find_custom(func(t: Dictionary) -> bool: return t.kind == kind and t.id == plant.id)
 	if at < 0:  # That was the last of them. The next that could be planted, on from where it lay.
 		for i in things.size():
@@ -1439,8 +1486,41 @@ static func list(cost: Dictionary) -> String:
 	return ", ".join(parts)
 
 
+## Whether the finger that is down went down on the world while somebody is being dressed: it turns the view round them.
+func _looks_round() -> bool:
+	return mode in TRIES_ON and _from.y < game.hud.cloth.position.y and _pull < 0 and not _on_act and _on_more == "" and not _on_puller and not _on_help and _on_brew < 0
+
+
+## Two fingers on the world meanwhile bring the view closer or further off. True if the event was for that.
+func _two_look(event: InputEvent) -> bool:
+	if not _pair.is_empty():
+		if event is InputEventScreenDrag and _pair.has(event.index):
+			var before := _spread_of_pair()
+			_pair[event.index] = event.position
+			var limit: Array = game.view.limits()
+			if not limit.is_empty():
+				_own_zoom = clampf(game.view.zoom * before / _spread_of_pair(), game.dressing.NEAREST, limit[1] * 0.6)
+				game.view.zoom = _own_zoom
+		elif event is InputEventScreenTouch and not event.pressed and _pair.has(event.index):
+			_pair.clear()
+			_finger = event.index
+			lose_finger()
+			_finger = -1  # The one that is still down has done its part, and letting go of it is no touch.
+		return true
+	if event is InputEventScreenTouch and event.pressed and _touching and event.index != _finger and _looks_round() and event.position.y < game.hud.cloth.position.y:
+		_pair = {_finger: _at, event.index: event.position}
+		return true
+	return false
+
+
+func _spread_of_pair() -> float:
+	return maxf((_pair.values()[0] as Vector2).distance_to(_pair.values()[1]), 20.0)
+
+
 func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
+	if _two_look(event):
+		return
 	_pull = _pull if _pull < cloth.things.size() else -1  # Something may have been used up while the finger was on it.
 	_page_on = _page_on if _page_on < cloth.pages.size() else -1
 	if event is InputEventScreenTouch and event.pressed:
@@ -1450,6 +1530,7 @@ func _touch(event: InputEvent) -> void:
 		cloth.touched = true
 		_finger = event.index
 		_from = event.position
+		_at = event.position
 		_spent = false
 		_slid = false
 		_sizing = false
@@ -1486,6 +1567,7 @@ func _touch(event: InputEvent) -> void:
 		return
 	elif event is InputEventScreenDrag:
 		_slid_at = game.time()
+		_at = event.position
 		var by: Vector2 = event.position - _from
 		if by.length() > 8.0:
 			game.holding.unpress()
@@ -1499,7 +1581,10 @@ func _touch(event: InputEvent) -> void:
 				cloth.act_held = false
 				cloth.more_held = ""
 		var does := Pull.moves(cloth.spread, cloth.on_things(_from), by, cloth.down, _slid) if _from.y > cloth.position.y and cloth.can_spread() else ""
-		if cloth.lifted:
+		if _looks_round():
+			if _moved:
+				game.view.spin(event.relative)
+		elif cloth.lifted:
 			if by.length() > PULL * 0.6 and _pull >= 0:
 				var loose: Dictionary = cloth.things[_pull]
 				var which := _pull
@@ -1603,7 +1688,7 @@ func _loosen() -> void:
 		return
 	var thing: Dictionary = cloth.things[_pull] if _pull < cloth.things.size() else {}
 	if _can_carry(thing):
-		var back := {"mode": mode, "only": only, "into": into, "show": _key(thing), "thing": thing}
+		var back := {"mode": mode, "only": only, "into": into, "planting": planting, "show": _key(thing), "thing": thing}
 		var index := _pull
 		_hold_nothing()
 		_let_go()
@@ -1623,7 +1708,10 @@ func _can_carry(thing: Dictionary) -> bool:
 
 ## It was held for a moment and let go where it lay, so the tray is as it was.
 func come_back(was: Dictionary) -> void:
-	open(was.mode, was.show)
+	if was.planting:
+		open_to_plant(was.into, was.show)
+	else:
+		open(was.mode, was.show)
 	if not game.hud.cloth.open:
 		return
 	if was.only != "":

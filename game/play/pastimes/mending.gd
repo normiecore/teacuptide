@@ -162,27 +162,15 @@ func idea() -> Dictionary:
 func use(thing: Dictionary) -> bool:
 	if thing.get("id") != TRAY:
 		return false
-	var can := [["mend", to_the_bench]] if Plates.any_to_mend(game.sim) else []
+	var can := [["mend", game.plate_finds.to_a_bench]] if Plates.any_to_mend(game.sim) else []
 	if can.is_empty():
 		say(game.plate_finds.none_left(), 6.0, "Nipper")
 	if not Plates.at_tray(game.sim).is_empty():
 		can.append(["take", func() -> void: game.walker.go([Sim.tile_of(thing)] as Array[Vector2i], true, _take_all)])
 		game.arrange.ask(thing, can)
 	elif not can.is_empty():
-		to_the_bench()
+		game.plate_finds.to_a_bench()
 	return true
-
-
-## With no bench at home it says so, and opens the satchel where one is, or where one is made.
-func to_the_bench() -> void:
-	var bench: Dictionary = game.furniture.sets.craft.flowers.bench()
-	if not bench.is_empty():
-		game.furniture.sets.craft.go_and_make(int(bench.uid), "plate", "")
-		return
-	var has: bool = game.sim.stored_count(Arranging.BENCH) > 0
-	if has or Patterns.knows(game.sim, Arranging.BENCH):
-		game.satchel.open("" if has else "making", Arranging.BENCH)
-	say(game.plate_finds.no_bench(), 7.0, "Nipper")
 
 
 ## Every mended one into the satchel, to stand on a shelf or a table.
@@ -522,7 +510,7 @@ func began() -> void:
 
 ## Which way the table faces, as the crab sees it.
 func _yaw() -> float:
-	return wrapf(_tray().global_basis.get_euler().y - game.crab.yaw(), -PI, PI)
+	return wrapf(_tray().global_basis.get_euler().y - (game.rooms.room.rotation.y if game.rooms.on() else game.crab.yaw()), -PI, PI)
 
 
 ## Single pieces in place of the joined ones.

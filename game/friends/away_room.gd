@@ -346,7 +346,9 @@ func step(dt: float) -> void:
 ## A touch that was for nobody in here.
 func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var thing: Dictionary = game.hands.thing_at(at)
-	var near: float = game.hands.gap_to_thing
+	if away.is_underfoot(thing):
+		thing = {}
+	var near: float = game.hands.gap_to_thing if not thing.is_empty() else INF
 	var tile: Variant = room.tile_under(origin, ray)
 	for plant: Dictionary in (away.sim.plants_at(tile) if tile != null and not UnderGlass.is_overhead(away.sim, tile) else []) + [thing]:
 		if plant.has("stage") and game.content.plants.has(plant.id) and away.sim.can_care(plant):

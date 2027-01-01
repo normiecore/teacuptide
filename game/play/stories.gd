@@ -221,7 +221,9 @@ func points(shore: Shore) -> Array:
 			add.call("boulder", Headland.boulder_at(pushed), Vector2i(2, 9) if pushed else shore.spot("boulder"))
 			add.call("marks", shore.at(shore.spot("marks")) + Headland.OUT + Vector3(0.2, 0.9, 0.1), shore.spot("marks") + Vector2i(-1, 1))
 		"washing_cove":
-			add.call("socks", shore.at(shore.spot("socks")) + Vector3(-0.8, 1.35, 0), shore.spot("socks"))
+			for at in Cove.sock_places(shore, game.sim):  # Each answers, and whoever is playing walks to the one they touched.
+				for down: float in [0.15, 0.02, 0.28]:  # All of it, or the boat behind would take a touch on its toe.
+					add.call("socks", at - Vector3(0, down, 0), Vector2i(clampi(Shore.tile_under(at.x, at.z).x, 5, 7), shore.spot("socks").y))
 			add.call("nest", shore.extras.nest.position + Vector3(0, 0.3, 0), Vector2i(6, 12) if game.sim.state.choices.get("c_boat") == "move" else Vector2i(12, 12))
 	for what: String in Strand.WHOSE:
 		if shore.extras.has(what) and not Strand.words(game.sim, what).is_empty():
@@ -236,6 +238,8 @@ func _under(at: Vector2) -> Array:
 	var best := [[], game.REACH * 1.15]
 	for p: Array in points(game.shore) if game.ashore.walked_in() != Burrows.PLACE else []:
 		var gap: float = game.screen_gap(p[1], at)
+		if p[0] == "socks":  # Small, and with a boat and a pool right behind, which a touch on the sock itself isn't for.
+			gap = maxf(0.0, gap - 12.0)
 		if gap < best[1]:
 			best = [p, gap]
 	return best if best[0] else [[], INF]

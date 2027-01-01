@@ -39,10 +39,53 @@ func _kind(id: String) -> String:
 	return id + "+" if Shell.is_second(home.sim.state) else id
 
 
+## The ground beside a terrace that lies lower than it does, each piece as a rectangle in metres.
+func _below(id: String) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var near := Home._bounds(id).grow(0.5)
+	for other: String in Shell.ground(home.sim.state):
+		if other != id and home.height_of(other) < home.height_of(id) - 0.05:
+			for r: Rect2i in [Content.rect_of(other)] + Content.LAND_RECTS.get(other, []):
+				var lies := Home._in_metres(r)
+				if lies.intersects(near):
+					out.append(lies)
+	return out
+
+
+## The earth of a terrace bulges out a little and its grass hangs over, which is no good where somebody has furniture against
+## it from below: there it ends where its squares do. Everything else about it stays.
+static func _upright(mesh: Mesh, own: Rect2, below: Array[Rect2]) -> Mesh:
+	if below.is_empty():
+		return mesh
+	return Better.moved(mesh, func(at: PackedVector3Array, _colors: PackedColorArray) -> void:
+		for i in at.size():
+			var p := at[i]
+			for r in below + below:  # A corner comes in from two sides.
+				if not r.grow(0.5).has_point(Vector2(p.x, p.z)):
+					continue
+				if r.end.x <= own.position.x + 0.01:
+					p.x = maxf(p.x, own.position.x)
+				elif r.position.x >= own.end.x - 0.01:
+					p.x = minf(p.x, own.end.x)
+				elif r.end.y <= own.position.y + 0.01:
+					p.z = maxf(p.z, own.position.y)
+				elif r.position.y >= own.end.y - 0.01:
+					p.z = minf(p.z, own.end.y)
+			at[i] = p)
+
+
+func _lawn(id: String) -> Mesh:
+	var below := _below(id)
+	var kind := "%s %s" % [_kind(id), below]
+	if not _lawns.has(kind):
+		if not _lawns.has(_kind(id)):
+			_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
+		_lawns[kind] = _upright(_lawns[_kind(id)], Home._bounds(id), below)
+	return _lawns[kind]
+
+
 func _show_terrace(id: String) -> void:
-	if not _lawns.has(_kind(id)):
-		_lawns[_kind(id)] = Home._draw_terrace(id, _drawn_at(id), SOIL if Shell.is_second(home.sim.state) else 2.6)
-	home._grounds[id] = home._look.put_mesh(_lawns[_kind(id)], home, _lies(id))
+	home._grounds[id] = home._look.put_mesh(_lawn(id), home, _lies(id))
 	Look.lighten_shadow(home._grounds[id])
 	if Shell.is_second(home.sim.state):
 		_pieces[id] = home._look.put_mesh(ShellLook.painted(piece_of(id), Shell.paint(home.sim.state)), home, Vector3(0, home.height_of(id), 0))
@@ -59,12 +102,13 @@ func _show_fringe(id: String) -> void:
 			if home.sim.terrace_of(beside) == id and beside not in laid:
 				laid.append(beside)
 	laid.sort()
-	var now := str(laid)
+	var below := _below(id)
+	var now := "%s %s" % [laid, below]
 	if _fringes.has(id):
 		if _fringes[id][1] == now:
 			return
 		_fringes[id][0].queue_free()
-	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return Home._draw_fringe(id, laid, _drawn_at(id))), home, _lies(id))
+	var part := home._look.put_mesh(_kept(_kind(id) + " fringe", now, func() -> Mesh: return _upright(Home._draw_fringe(id, laid, _drawn_at(id)), Home._bounds(id), below)), home, _lies(id))
 	Look.lighten_shadow(part)
 	_fringes[id] = [part, now]
 	_lay(id)
@@ -433,6 +477,11 @@ func reshape() -> void:
 		_on_another()
 	_nth = Shell.nth(home.sim.state)
 	for id: String in home._grounds:
+		var lawn := _lawn(id)
+		if home._grounds[id].mesh != lawn:  # What lay above it may lie below it now.
+			home._grounds[id].mesh = lawn
+			Look.shade_of(home._grounds[id]).mesh = Look.shade_mesh(lawn)
+		_show_fringe(id)
 		for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
 			part.position = _lies(id)
 		if _pieces.has(id):

@@ -260,9 +260,7 @@ func _recipe(lens: Dictionary, cast: Array) -> Dictionary:
 	var out := {"eye": [eye.origin.x, eye.origin.y, eye.origin.z, q.x, q.y, q.z, q.w, lens.high, lens.off.x, lens.off.y], "hour": game.shown_hour(0.0), "cast": cast.map(_written_down.bind(back))}
 	var person: PersonModel = game.person
 	if person.is_visible_in_tree() and _in_card({"node": person, "high": 1.5}, lens).x >= 0.0:
-		var worn := {}
-		for slot: String in Wardrobe.worn(game.sim):
-			worn[slot] = Wardrobe.look_of(Wardrobe.worn(game.sim)[slot])
+		var worn: Dictionary = game.dressing.seen_on()
 		out.me = {"at": _place(back * person.global_transform), "act": person.action, "on": worn}
 	if game.shore:
 		return out

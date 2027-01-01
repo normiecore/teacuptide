@@ -276,7 +276,7 @@ func near(what: String, from: Dictionary) -> void:
 func sit() -> void:
 	main.view.recentre()
 	await wait(1.5)
-	m.to_the_bench()
+	main.plate_finds.to_a_bench()
 	await until(func() -> bool: return m.on, "at the bench it can be mended")
 	await wait(4.0)
 
