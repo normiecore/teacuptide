@@ -238,8 +238,8 @@ func _under(at: Vector2) -> Array:
 	var best := [[], game.REACH * 1.15]
 	for p: Array in points(game.shore) if game.ashore.walked_in() != Burrows.PLACE else []:
 		var gap: float = game.screen_gap(p[1], at)
-		if p[0] == "socks":  # Small, and with a boat and a pool right behind, which a touch on the sock itself isn't for.
-			gap = maxf(0.0, gap - 12.0)
+		if p[0] == "socks":  # Small, and with a boat and a pool right behind, which a touch on the sock itself isn't for. Beside it, it is for them.
+			gap = maxf(0.0, gap - 12.0) if gap < 22.0 else INF
 		if gap < best[1]:
 			best = [p, gap]
 	return best if best[0] else [[], INF]
