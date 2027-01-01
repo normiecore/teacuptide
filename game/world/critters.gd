@@ -9,6 +9,7 @@ extends Node3D
 const LOOKS_AGAIN := 2.0  ## Seconds between looks round for a free tile when there was none.
 const ENOUGH := 12  ## Tiles to walk about on, below which it looks for more elsewhere.
 const FURTHEST := 8  ## Tiles it looks round for one.
+const LEAP := 2.4  ## Metres that somebody without wings gets in one hop.
 const SEEN := 25.0  ## Further off than this nothing is posed.
 const NOTICE := 5.0  ## Metres from which they take an interest in somebody.
 const AROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
@@ -59,6 +60,7 @@ class One:
 	var scene_with := []  ## Who else is in it, as keys (Kin.key, CrabPlay.key).
 	var boxed := 0.0  ## Seconds until it looks again for somewhere to go, from under something in a garden that is full.
 	var far := 1  ## How many tiles off it looks next.
+	var past := {}  ## Tiles on its way, or the one it waits on, with something on them, and where beside that it goes: {tile: Vector3}.
 
 	func middle() -> Vector3:
 		return node.global_transform * Vector3(0, size * 0.4, 0)
@@ -568,7 +570,9 @@ func _stand(one: One, dt: float) -> void:
 			one.yaw = one.seat.yaw
 			one.node.position = one.seat.at - (Vector3(0, DEPTH.pool, 0) if one.spot == "pool" else Vector3.ZERO)
 		return
-	if not shut.has(one.tile) and not others.get(one.tile, false):
+	if one.past.has(one.tile) and is_open(one.tile):
+		one.past = {}
+	if not shut.has(one.tile) and not others.get(one.tile, false) and not one.past.has(one.tile):
 		one.boxed = 0.0
 		one.far = 1
 	elif one.boxed > 0.0:
@@ -579,7 +583,9 @@ func _stand(one: One, dt: float) -> void:
 	else:  # A little further off each time, so that it never holds up the picture.
 		one.boxed = 0.1 if one.far < FURTHEST else LOOKS_AGAIN
 		one.far = one.far % FURTHEST + 1
-	var rest: Vector3 = _middle.call(one.tile)
+		if not one.past.has(one.tile) and not is_open(one.tile) and Squeeze.can_pass(self, one.tile):  # Until there is a way it stands beside what was put here.
+			one.past = {one.tile: Squeeze.spot(self, one.tile, Vector2i(0, 1))}
+	var rest: Vector3 = one.past.get(one.tile, _middle.call(one.tile))
 	var clear := Shore.out_of_the_way(rest, now_person())
 	var here := one.node.position  # Off its place if it had to stop on the way there.
 	one.node.position = here.lerp(clear, 1.0 - exp(-dt * 8.0)) if clear != rest else here.move_toward(rest, dt * maxf(one.speed, 0.4))
@@ -629,13 +635,20 @@ func _wander(one: One) -> bool:
 	return true
 
 
-## Off a tile that something has been put on: to the nearest one it can get to, or straight out from under it.
+## Off a tile that something has been put on: to the nearest one it can get to. Only what has wings goes there through the
+## air. The rest squeeze past, and wait beside it if there is no way.
 func _make_room(one: One, rings: Array = range(1, FURTHEST + 1)) -> bool:
 	var can := one.range_.keys().filter(func(t: Vector2i) -> bool: return _is_free(t, one))
 	can.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - one.tile).length_squared() < (b - one.tile).length_squared())
 	for t: Vector2i in can.slice(0, 6):
 		if _go(one, t, "run"):
 			return true
+	if not _flies(one):
+		if rings[0] == 1 and squeeze(one):
+			return true
+		if rings[-1] < FURTHEST or one.past.has(one.tile) or is_open(one.tile):
+			return false
+		rings = range(1, FURTHEST + 1)  # Inside something, and shut in there.
 	for walled: bool in [false, true] if home and rings[-1] == FURTHEST else [false]:  # Through a wall only once there is no other way out.
 		for far: int in rings if not walled else range(1, FURTHEST + 1):
 			for x in range(-far, far + 1):
@@ -646,11 +659,34 @@ func _make_room(one: One, rings: Array = range(1, FURTHEST + 1)) -> bool:
 						one.range_ = _reach(one, shut)
 						_launch(one, _middle.call(t))
 						one.flight.tile = t
-						if not _has_wings(one):
-							one.act = "run"
-							one.node.play("run")
 						return true
 	return false
+
+
+## On foot to a tile, or to the nearest free one, between and past whatever stands in the way. Returns whether there is a way.
+func squeeze(one: One, to := Vector2i.MAX, how := "run") -> bool:
+	if one.spot in SWIMS:
+		return false
+	var found := Squeeze.way(one.tile, one.node.position, self, func(t: Vector2i) -> bool: return t == to if to != Vector2i.MAX else _is_free(t, one))
+	if found.is_empty():
+		return false
+	one.path = found.path
+	one.past = found.past
+	one.under_way = false
+	one.boxed = 0.0
+	var from := one.tile
+	one.tile = one.path[-1]
+	one.range_ = _reach(one, shut)
+	one.tile = from
+	one.act = how
+	one.node.play(how)
+	return true
+
+
+## Whether it can be in the air at all. Bats, gliders and insects have no feathers to fold away.
+func _flies(one: One) -> bool:
+	var about := one.node.about
+	return _has_wings(one) or about.get("only_flies", false) or about.get("hangs", false) or one.id == "glider"
 
 
 ## Whether there is a wall between it and a place it would hop or fly to. Whoever has wings goes over a house, but not in or
@@ -751,9 +787,9 @@ func _walk_on(one: One, dt: float) -> void:
 			return
 		one.node.play(one.act)
 	one.under_way = true
-	var aim: Vector3 = _middle.call(one.path[0])
+	var aim: Vector3 = one.past.get(one.path[0], _middle.call(one.path[0]))
 	var taken := (one.path.size() == 1 or go_round) and ones.any(func(o: One) -> bool: return o != one and (o.tile == one.path[0] and (o.path.is_empty() or go_round) and o.flight.is_empty() or go_round and o.flight.get("tile") == one.path[0]))
-	if taken or _hides_them(one.path[0], one) or not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)) or home and not home.can_cross(one.tile, one.path[0] - one.tile):
+	if taken or _hides_them(one.path[0], one) or not one.past.has(one.path[0]) and not _open.call(one.path[0]) or one.path[0] == _now.get("tile", Vector2i(-99, 0)) or home and not home.can_cross(one.tile, one.path[0] - one.tile):
 		one.path.clear()
 		_do(one, "rest", 1.0)
 		if ones.any(func(o: One) -> bool: return o != one and o.tile == one.tile and o.path.is_empty() and o.flight.is_empty()):
@@ -836,8 +872,8 @@ func _fly_to(one: One, seat: Dictionary) -> void:
 	one.flight.seat = seat
 
 
-## In the air from here to there. With a wall between, nobody sees how it got through: it draws itself in here, and comes
-## out there.
+## In the air from here to there, or up onto something in one hop. With a wall between, or too far for somebody without
+## wings, nobody sees how it got there: it draws itself in here, and comes out there.
 func _launch(one: One, to: Vector3) -> void:
 	var from := one.node.position
 	var far := from.distance_to(to)
@@ -845,11 +881,13 @@ func _launch(one: One, to: Vector3) -> void:
 		one.node.scale = Vector3.ONE * Regulars.grown(one.id) * one.as_big
 	var fast := 1.6 if one.spot == "flit" else 3.6
 	one.flight = {"from": from, "to": to, "t": 0.0, "secs": maxf(far / fast, 0.8), "high": clampf(far * 0.22, 0.25, 2.2), "wobble": 0.22 if one.spot == "flit" else 0.0}
-	if _is_walled(one, to):
+	var hops := not _flies(one)
+	if _is_walled(one, to) or hops and Vector2(to.x - from.x, to.z - from.z).length() > LEAP:
 		one.flight.slips = true
 	one.path.clear()
-	one.act = "fly"
-	one.node.play("fly")
+	one.past = {}
+	one.act = "go" if hops else "fly"
+	one.node.play(one.act)
 
 
 func _fly_on(one: One, dt: float) -> void:

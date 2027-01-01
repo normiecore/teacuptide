@@ -12,6 +12,9 @@ extends Node
 ## what it was asked to tell is taken away once (_leave_icloud). Whoever says Not now is told of nothing. Without an address
 ## for our server, which only tests have, iCloud still tells of everything.
 ##
+## Builds 20261229.2110 and 20261230.521 lost what the player had chosen each time the game opened. Whoever that happened to
+## is asked once more (has_lost).
+##
 ## Which are on is in state.options.bells as {kind: true}. What I have rung is with each friend: `bells` {kind: record},
 ## `rung` the last gift, `rung_page` the last page, `rang_utc` when I last came, `says_yes` while a yes still has to go.
 
@@ -19,6 +22,7 @@ const KINDS := ["visit", "gift", "page", "yes", "radio"]
 const SIGNS := {"visit": "home", "gift": "gift", "page": "text", "yes": "friends", "radio": "radio"}
 const VISIT_EVERY := 3.0 * 3600.0  ## Somebody who goes over again within this time isn't announced again.
 const SOON := 10.0  ## Seconds before a try that failed is made again while the page is open. Twice as long after each, up to LATER.
+const LOST_SINCE := 1798675200.0  ## 31 December 2026. See has_lost().
 const LATER := 120.0  ## And while it isn't.
 const MOST := Visits.PLACES  ## Friends whose bells are listened for: all of them. Each needs up to four.
 
@@ -315,14 +319,42 @@ func ask_first(then: Callable) -> void:
 ## Somebody whom iCloud tells already. Nothing of this goes to our server before they have said yes to it, also not for those
 ## who said yes to visits through it.
 func is_to_be_asked() -> bool:
-	return can() and Sixteen.may() and _heard and may and OurLink.is_on() and Friends.is_served(game.sim) and not game.sim.state.friends.has("pushes") and KINDS.any(is_on)
+	return can() and Sixteen.may() and _heard and OurLink.is_on() and Friends.is_served(game.sim) \
+		and (may and not game.sim.state.friends.has("pushes") and KINDS.any(is_on) or has_lost())
+
+
+## Somebody who had turned some on, and whose choice two builds threw away: nothing is chosen now, though they said Okay to
+## our server for it, or their iPhone lets the game show them, which it is only ever asked for this, and they had a friend by then.
+func has_lost() -> bool:
+	if not _chosen().is_empty() or asked and not may:
+		return false
+	var d: Dictionary = game.sim.state.friends
+	return by_ours() or may and not d.has("pushes") \
+		and Visits.friends(game.sim).any(func(pal: Dictionary) -> bool: return float(pal.since_utc) < LOST_SINCE)
 
 
 func ask_move(then: Callable) -> void:
+	if has_lost():
+		_ask_again(then)
+		return
 	game.hud.open_note(Friends.say("bells_move"), [["Okay", func() -> void:
 		_answer_move(true)
 		then.call()], ["Not now", func() -> void:
 		_answer_move(false)
+		then.call()]])
+
+
+func _ask_again(then: Callable) -> void:
+	var answer := func(yes: bool) -> void:
+		for kind: String in KINDS:
+			_choose(kind, yes)
+		_answer_move(yes or by_ours())  # Our server may still tell them of some, and has to hear that they want none.
+		_leave_icloud()
+	game.hud.open_note(Friends.say("bells_again", {"ours": "" if by_ours() else "\n\n" + Friends.say("bells_ours")}), [["Turn them on", func() -> void:
+		answer.call(true)
+		then.call()
+		_let_me()], ["Leave them off", func() -> void:
+		answer.call(false)
 		then.call()]])
 
 

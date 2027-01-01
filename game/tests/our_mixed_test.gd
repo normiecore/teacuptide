@@ -124,7 +124,7 @@ func read_page(who: String) -> String:
 
 
 func round_of(who: String) -> void:
-	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round")
+	await until(func() -> bool: return not near(who)._busy, who + " is done with the last round", 90.0)  # As long as any round may take, below.
 	near(who)._kept_at = -INF
 	near(who)._next = 0.0
 	await until(func() -> bool: return near(who)._busy, who + " starts a round")
@@ -333,6 +333,41 @@ func moved() -> void:
 	await until(func() -> bool: return at_ours().size() == 3, "and of the others that are turned on: %s" % [at_ours()], 20.0)
 	check(cloud.bells.is_empty(), "never iCloud")
 	await quiet_hands("ann")
+	await lost()
+
+
+## Two builds threw away which ones were on. Whoever had said Okay to our server is asked once more, and so is whoever had them
+## from iCloud and was never asked about ours.
+func lost() -> void:
+	var hers := near("ann").bells
+	var state: Dictionary = phones.ann.sim.state
+	for from: String in ["no", "ours", "iCloud"]:
+		await quiet_hands("ann")
+		state.options.erase("bells")
+		if from == "iCloud":
+			state.friends.erase("pushes")
+		phones.ann.main.travel.untouched = 10.0
+		near("ann")._told_of_server = false
+		await until(func() -> bool: return button("ann", "Turn them on") != null, "%s: she is asked once more" % from, 20.0)
+		var page := read_page("ann")
+		check("A fault in the game" in page and ("our server keeps a code" in page) == (from == "iCloud"), "%s: and told why: %s" % [from, page])
+		await picture("ann", "bells_again_" + from)
+		await fits("ann", "asking about notifications that were lost")
+		await press("ann", "Leave them off" if from == "no" else "Turn them on")
+		await wait(1.0)
+		check(Bells.KINDS.all(func(k: String) -> bool: return hers.is_on(k) == (from != "no")), "%s: and what she says is so" % from)
+		check(not hers.is_to_be_asked(), "%s: once" % from)
+		await until(func() -> bool: return at_ours().is_empty() == (from == "no") and not hers.trouble, "%s: and our server knows" % from, 40.0)
+	var was := [state.options.bells, Visits.friends(phones.ann.sim).map(func(pal: Dictionary) -> float: return pal.since_utc)]
+	state.options.erase("bells")
+	state.friends.erase("pushes")
+	for pal: Dictionary in Visits.friends(phones.ann.sim):
+		pal.since_utc = Bells.LOST_SINCE + 5.0
+	check(not hers.is_to_be_asked(), "somebody whose friends came later never lost any")
+	state.options.bells = was[0]
+	state.friends.pushes = true
+	for n: int in was[1].size():
+		Visits.friends(phones.ann.sim)[n].since_utc = was[1][n]
 
 
 func told_once() -> void:
