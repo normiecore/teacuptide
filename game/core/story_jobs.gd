@@ -281,7 +281,11 @@ static func give_words(guide: Dictionary) -> void:
 	for job: Dictionary in all():
 		if job.has("text"):
 			var hint: String = job.get("hint", job.text + ".")
-			guide[IDEA + job.id] = {"goal": job.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": job.get("plain", hint), "go": words().go}
+			guide[IDEA + job.id] = {"goal": job.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": job.get("plain", "%s Touch %s." % [hint, _called(job.who) if job.has("who") else "it"]), "go": words().go}
+
+
+static func _called(who: String) -> String:
+	return "the little one" if who == "little_one" else "Nipper" if who == "nipper" else Folk.name_of(who) if Folk.people().has(who) else str(Named.about(who).get("name", ""))
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------
