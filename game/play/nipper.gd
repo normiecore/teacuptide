@@ -259,6 +259,9 @@ func step(dt: float) -> void:
 	if _think <= 0.0:
 		_think = 0.4
 		_rethink()
+	elif _think <= dt and not idea.is_empty() and _time - _task_at > 0.6:  # Worked out one picture before the rest, so that no picture waits for both.
+		_task_for = ""
+		task_of(idea)
 	_since += dt
 	_since_bit += dt
 	var doing: bool = game.hud.cloth.open or game.build.on or game.hands.busy() or game.travel.busy or game.chores.busy() or game.crabs.busy() or _quiet > 0.0 \
