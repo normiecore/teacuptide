@@ -107,6 +107,7 @@ var _bubble: Bubble
 var _speaks := ""
 var _was := {}
 var _shot_before := ""
+var _framed := []  ## The view that was made up on the spot, if it was such a one, and how far it let the player go.
 
 
 func _init(main: Node) -> void:
@@ -167,6 +168,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 	_done = done
 	_was = game.view.kept()
 	_shot_before = game.view.shot
+	_framed = [game.view.framed, game.view.reach]
 	_light = game.light_override
 	_place = ""
 	_past = 0.0
@@ -1135,6 +1137,9 @@ func _end() -> void:
 		game._light_yaw = game.crab_pose()[1]
 	game.view.near = NEAR
 	game.view.unframe(_shot_before, _was)
+	if _shot_before == "framed":  # Or there would be nothing to look with.
+		game.view.framed = _framed[0]
+		game.view.reach = _framed[1]
 	game.view.blink(HOLD, MELT)
 	shown.emit(id, -1)
 	var then := _done
