@@ -60,7 +60,7 @@ static func crab_pose(from: String, to: String, t: float, grown := 0) -> Array:
 		yaw -= PI * (smoothstep(0.0, turning, t) - smoothstep(1.0 - turning, 1.0, t))
 	var far := lerpf(DOCK_AT, WALK_AT, out)
 	if grown > 0 and way < 0.0:  # It goes out before it turns, and in again once it has.
-		far = maxf(far, DOCK_AT + Grown.FURTHER[grown] * smoothstep(0.0, turning * 0.5, t) * (1.0 - smoothstep(1.0 - turning * 0.5, 1.0, t)))
+		far = maxf(far, DOCK_AT + Grown.further(grown) * smoothstep(0.0, turning * 0.5, t) * (1.0 - smoothstep(1.0 - turning * 0.5, 1.0, t)))
 	return [Vector3(sin(now), 0, cos(now)) * far, yaw]
 
 

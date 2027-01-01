@@ -1,7 +1,7 @@
 """Flat coil, as a ram's horn lies on its side: a fat tube that winds round once and a half and narrows, so its end tucks in
 under its own beginning."""
 from clay import *
-from newer import body, box, look
+from newer import _body, _look as _bands
 
 MIDDLE = (-.3, -8.0)
 TURNS = 2.4
@@ -28,16 +28,20 @@ def _tube(P):
 def _look(p, n):
     x, z = (p[:, 0] - MIDDLE[0]) / 1.17, p[:, 2] - MIDDLE[1]
     far = np.mod(np.arctan2(x, z) / (2 * np.pi), 1) * RIBS / 2 + .5
-    return look(far, p, (.08, .22, .40, .56), (.66, .74, .78, .88), .04)
+    return _bands(far, p, (.08, .22, .40, .56), (.66, .74, .78, .88), .04)
 
 
-def shell_coil():
-    P = box((-20.0, .3, -25.5), (19.5, 13.4, 5.6))
+def _shape(P):
     fill = ((np.hypot((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) - 12) * .9)
     solid = melt(_tube(P), np.maximum(fill, np.abs(P[..., 1] - 7.0) - 3.5), .6)
     a = np.mod(np.arctan2((P[..., 0] - MIDDLE[0]) / 1.17, P[..., 2] - MIDDLE[1]) / (2 * np.pi), 1)
     above = -melt(-_tube(P), -(P[..., 1] - 8.6 - 4.5 * step(.07, .27, a)) * .8, 1.6)  # It comes up out of the mouth gently.
-    return body(6, P, solid, _look, above, .7)
+    return solid, above
 
 
-FAR = {"shell_coil": (.5, .14, 900)}
+def shell_coil(which):
+    return _body(6, which, (-20.0, .3, -25.5), (19.5, 13.4, 5.6), _shape, _look, .7)
+
+
+VARIANTS = {"shell_coil": 5}  # Its sizes, the smallest first.
+FAR = {"shell_coil_" + k: (.5, .14, 900) for k in "abcde"}

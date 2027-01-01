@@ -11,7 +11,7 @@ const FIRST := "terrace_4"  ## With it comes the first swelling,
 const SECOND := ["terrace_5", "terrace_6", "terrace_7", "terrace_8"]  ## and with any of these the second.
 const GROUND := ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"]
 const LATER := ["terrace_9", "terrace_10", "hill_1", "hill_2", "hill_3", "hill_4", "hill_5", "hill_6", "hill_7", "hill_8"]  ## On a shell it moves into (core/shell.gd). It never comes as a ledge.
-const FURTHER := [0.0, 7.0, 9.0, 11.0, 24.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
+const FURTHER := [0.0, 7.0, 9.0, 11.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
 
 
 ## 0 as it always was, 1 and 2.
@@ -29,6 +29,11 @@ static func of(terraces: Array, state: Dictionary) -> int:
 static func amount(terraces: Array, state: Dictionary, now: float) -> float:
 	var out := stage(terraces)
 	return lerpf(out, of(terraces, state), Ledge.extent(state, now))
+
+
+## How many metres further out it has to go round, by CrabModel.grown.
+static func further(grown: int) -> float:
+	return Shell.NEWER[grown - 1].far if Shell.NEWER.has(grown - 1) else FURTHER[mini(grown, FURTHER.size() - 1)]
 
 
 ## Whether anything stands, lies or grows on ground that older builds don't know. See SaveFile.version_of().

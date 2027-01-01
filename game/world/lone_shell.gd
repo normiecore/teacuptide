@@ -25,7 +25,7 @@ func build(look: Look, content: Content, shell: Dictionary, terraces: Array, now
 func carry(look: Look, sim: Sim) -> void:
 	var terraces: Array = sim.state.home.terraces
 	var paint := Shell.paint(sim.state)
-	body = look.put_mesh(ShellLook.painted(Shell.body(Shell.nth(sim.state)) if Shell.has_moved(sim.state) else first_body(terraces), paint), self)
+	body = look.put_mesh(ShellLook.painted(Shell.body(sim.state) if Shell.has_moved(sim.state) else first_body(terraces), paint), self)
 	body.scale = Vector3.ONE * CrabModel.SIZE
 	Look.lighten_shadow(body)
 	home = Home.new()

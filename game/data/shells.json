@@ -1,22 +1,29 @@
 {
- "note": "The shells the giant crab can move into after its first, by number (core/shell.gd). `high` is how high each garden lies, in metres above the sea. `roll` is one shape that all of them share, so that a ledge between two is as high at one end as at the other: `along` is how much higher the ground is from the front (6) to the back, `middle` where its crown runs, and it goes down to both sides past `level` squares from there, by `down` metres a square at most, and `across`, where there is any, how much higher it is from the far right to the far left. Squares count as in Content.TERRACE_RECTS. tools/kiln/sculpts/shell_horn.py reads this too.",
+ "note": "The shells the giant crab can move into after its first, by number (core/shell.gd). `high` is how high each garden lies, in metres above the sea. `roll` is one shape that all of them share, so that a ledge between two is as high at one end as at the other: `along` is how much higher the ground is from the front (6) to the back, `middle` where its crown runs, and it goes down to both sides past `level` squares from there, by `down` metres a square at most, and `across`, where there is any, how much higher it is from the far right to the far left. `sizes` is how each grows, the smallest first: how wide it is beside the whole one, and which of its gardens it has by then. `far` is how many metres further out the crab turns round near a shore. Squares count as in Content.TERRACE_RECTS. tools/kiln/sculpts/shell_horn.py reads this too.",
+ "sizes": [
+  {"wide": 0.6, "ground": ["terrace_1"]},
+  {"wide": 0.72, "ground": ["terrace_1", "terrace_2"]},
+  {"wide": 0.88, "ground": ["terrace_1", "terrace_2", "terrace_3", "hill_4"]},
+  {"wide": 1.0, "ground": ["terrace_1", "terrace_2", "terrace_3", "terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8", "hill_4", "hill_5"]},
+  {"wide": 1.0}
+ ],
  "3": {
-  "name": "Long horn", "body": "shell_horn", "paint": ["rust", "slate"],
+  "name": "Long horn", "body": "shell_horn", "far": 24.0, "paint": ["rust", "slate"],
   "high": {"terrace_1": 9.7, "terrace_2": 10.3, "terrace_3": 10.9, "terrace_5": 10.3, "terrace_6": 10.3, "terrace_7": 9.7, "terrace_8": 9.7, "terrace_4": 10.3, "hill_1": 10.9, "hill_2": 10.3, "hill_3": 9.7, "hill_4": 10.9, "hill_5": 9.7},
   "roll": {"along": [[2, 0], [-6, 0.45], [-10.5, 0.1], [-15, 0.5], [-18.5, 0.15], [-21, 0.4], [-24.5, 0.05], [-26, 0.15], [-30, -0.3]], "middle": [[6, 2.5], [-10, 2.5], [-18, 2.2], [-24, 0.8], [-28, -0.5]], "level": 3.0, "down": 0.2}
  },
  "4": {
-  "name": "Winged conch", "body": "shell_conch", "paint": ["blush", "sand"],
+  "name": "Winged conch", "body": "shell_conch", "far": 18.0, "paint": ["blush", "sand"],
   "high": {"terrace_1": 9.7, "terrace_2": 9.7, "terrace_3": 10.5, "terrace_4": 11.4, "terrace_5": 11.4, "terrace_6": 10.5, "terrace_7": 9.7, "terrace_8": 10.5, "terrace_9": 11.4, "terrace_10": 11.4, "hill_1": 12.3, "hill_4": 10.5, "hill_5": 9.7, "hill_6": 10.5, "hill_7": 10.5},
   "roll": {"along": [[2, 0], [-7, 0.2], [-16, 0.9]], "middle": [[6, 2.5], [-18, 2.5]], "level": 9.0, "down": 0.1, "across": [[16.5, 0.7], [11, 0], [0, 0], [-7, 0.5]]}
  },
  "5": {
-  "name": "Open bowl", "body": "shell_bowl", "paint": ["heather", "sand"],
+  "name": "Open bowl", "body": "shell_bowl", "far": 14.0, "paint": ["heather", "sand"],
   "high": {"terrace_1": 9.7, "terrace_2": 9.7, "terrace_3": 9.7, "hill_4": 9.7, "hill_5": 9.7, "terrace_4": 10.6, "terrace_5": 10.6, "terrace_6": 10.6, "terrace_7": 10.6, "terrace_8": 10.6, "hill_7": 10.6, "terrace_9": 11.5, "terrace_10": 11.5, "hill_1": 11.5, "hill_6": 11.5, "hill_8": 11.5},
   "roll": {"along": [[2, 0], [-6, 0], [-17.5, 0.9]], "middle": [[6, 2.5], [-18, 2.5]], "level": 30.0, "down": 0.0, "across": [[16.5, 0.9], [7, 0], [-1, 0], [-10.5, 0.9]]}
  },
  "6": {
-  "name": "Flat coil", "body": "shell_coil", "paint": ["honey", "slate"],
+  "name": "Flat coil", "body": "shell_coil", "far": 14.0, "paint": ["honey", "slate"],
   "high": {"terrace_1": 9.7, "terrace_7": 9.7, "terrace_8": 9.7, "hill_5": 9.7, "terrace_2": 10.5, "terrace_4": 10.5, "terrace_5": 10.5, "terrace_6": 10.5, "terrace_9": 10.5, "terrace_10": 10.5, "hill_7": 10.5, "terrace_3": 11.3, "hill_4": 11.3},
   "roll": {"along": [[2, 0], [-6, 0.5], [-17.5, -0.3]], "middle": [[6, 2.5], [-18, 2.5]], "level": 6.0, "down": 0.08}
  }

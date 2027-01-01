@@ -947,7 +947,7 @@ func _move_crab(dt: float) -> void:
 
 ## The shell is as large as the garden on it, at home and at a friend's.
 func fit_shell(whose: Sim, garden: Home, now: float) -> void:
-	crab.grow(Shell.nth(whose.state) + 1.0 if Shell.has_moved(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state))
+	crab.grow(Shell.nth(whose.state) + 1.0 if Shell.has_moved(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state), Shell.body(whose.state))
 	view.grown = ceili(crab.grown)
 	garden.show_ledge(now)
 
@@ -982,7 +982,7 @@ func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
-	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5 + crab.grown) if shore else Vector4.ZERO
+	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5 + minf(crab.grown, 4.0)) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
