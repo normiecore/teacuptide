@@ -265,6 +265,8 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 			return 2
 	if _moment_for(sim, who, _around("beach", place, who)).has("starts"):  # Nobody else can begin that quest.
 		return 2
+	if Story.on and (not StoryJobs.with(sim, who, place).is_empty() or _ride_for(sim, who) in Story.about(Story.part(sim)).get("rides", [])):  # The story is about them now.
+		return 2
 	return int(has_news(sim, who, place))
 
 
@@ -317,7 +319,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 			var ride: Dictionary = rides()[seat.id]
 			if ride.has("stays") and not Favours.is_told(sim, ride.stays):
 				return _saying(sim, "moment", ride.stays, moments()[ride.stays].say)
-			return _saying(sim, "off", seat.id, ride.off)
+			if Deeds.met(sim, ride.get("until", [])):
+				return _saying(sim, "off", seat.id, ride.off)
 	var moment := _moment_for(sim, who, around)
 	if not moment.is_empty():
 		var out := _saying(sim, "moment", moment.id, moment.say)
@@ -405,7 +408,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 			else:
 				Favours.tell(sim, what.id, now)
 				for seat: Dictionary in seats(sim):
-					if rides()[seat.id].get("stays", "") == what.id:  # Not this time, but the next.
+					if rides()[seat.id].get("stays", "") == what.id and not rides()[seat.id].has("until"):  # Not this time, but the next.
 						seat.walks = int(sim.state.crab.walks)
 						seat.erase("landed")
 				return Favours.hand_over(sim, moments()[what.id].get("gives", {}), who, now)
@@ -605,7 +608,12 @@ static func get_off(sim: Sim, seat: Dictionary, now: float) -> Dictionary:
 
 ## How many windows in Washing Cove have somebody behind them again.
 static func windows(sim: Sim) -> Array:
-	return people().keys().filter(func(who: String) -> bool: return about(who).has("window") and is_home(sim, who)).map(func(who: String) -> int: return int(about(who).window))
+	return people().keys().filter(func(who: String) -> bool: return about(who).has("window") and is_home(sim, who) and not _is_still_dark(sim, who)).map(func(who: String) -> int: return int(about(who).window))
+
+
+## Whether somebody is home and hasn't got their light to burn yet. In the story there is something to put right first.
+static func _is_still_dark(sim: Sim, who: String) -> bool:
+	return Story.on and about(who).has("lights") and not StoryJobs.is_done(sim, about(who).lights)
 
 
 ## What there is to pass on, once.

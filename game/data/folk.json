@@ -385,19 +385,19 @@
    {"where": ["beach", "cove", "aboard"], "after": [{"told": "m_used_to"}, {"told": "m_boathouse"}, {"found": "ticket_punch"}], "say": "So there was a key. It wasn't the one I asked for. That's the ferry all over."},
    {"where": ["beach", "cove"], "after": [{"heard": "agnes:night"}], "say": "I stood on that sand till it got light. I've never waited for anything that turned up before."},
    {"where": ["beach", "cove"], "after": [{"favour": "f_bench"}], "say": "I had my sandwich in the boathouse. I sat down for it."},
-   {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."]},
+   {"after": [{"not": [{"told": "r_bartle"}]}, {"not": [{"story": 5}, {"seen": "told:boathouse"}]}], "say": ["No ferry today. I expect it's the tide.", "I brought two hats, in case the first one got tired."]},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "You came on that? Goodness. Does it take luggage?"},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "Somebody told me the last ferry was full. I found that encouraging."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "I made a sandwich for the journey. Then I made another for the wait."},
    {"after": [{"not": [{"seen": "boathouse_open"}]}, {"not": [{"told": "r_bartle"}]}], "say": "I'd go by the water, if you're looking at those lamps. The lamps say whatever they like."},
    {"where": ["aboard", "cove"], "after": [{"told": "m_used_to"}, {"told": "m_boathouse"}], "say": "Thirty years of the ferry, and nobody ever gave me the key to the ferry house. I did ask. I asked myself."},
    {"where": ["beach", "cove", "aboard"], "after": [{"placed": "ferry_bucket"}], "say": "That's a good bucket. I should think it's had somebody in it."},
-   {"after": [{"choice": "c_lamp", "is": "lit"}, {"not": [{"told": "r_bartle"}]}], "say": "Lovely and bright. It can't miss me now."},
+   {"after": [{"choice": "c_lamp", "is": "lit"}, {"not": [{"told": "r_bartle"}]}, {"not": [{"story": 5}, {"seen": "told:boathouse"}]}], "say": "Lovely and bright. It can't miss me now."},
    {"after": [{"choice": "c_lamp", "is": "lit"}, {"night": true}], "say": "I have started waving at stars. It's good practice."},
    {"after": [{"choice": "c_lamp", "is": "dark"}, {"night": true}], "say": "You can see the water think, on a night like this."},
-   {"after": [{"choice": "c_lamp", "is": "dark"}, {"not": [{"told": "r_bartle"}]}], "say": "I might come and sit up on your crab sometimes. Only until the ferry."},
+   {"after": [{"choice": "c_lamp", "is": "dark"}, {"not": [{"told": "r_bartle"}]}, {"not": [{"story": 5}, {"seen": "told:boathouse"}]}], "say": "I might come and sit up on your crab sometimes. Only until the ferry."},
    {"after": [{"not": [{"told": "r_bartle"}]}], "say": "I've counted my cases. Four. It was four yesterday, too."},
-   {"after": [{"not": [{"told": "r_bartle"}]}], "say": ["I've had the timetable out again. It says 'when it comes'.", "You can't argue with that."]},
+   {"after": [{"not": [{"told": "r_bartle"}]}, {"not": [{"story": 5}, {"seen": "told:boathouse"}]}], "say": ["I've had the timetable out again. It says 'when it comes'.", "You can't argue with that."]},
    "You meet a very good class of frog here.",
    "I did the crossword while I was waiting. Then I did it again with different answers.",
    "My other hat's in the third case. Or it's the case that's in the hat.",
@@ -441,7 +441,7 @@
    {"where": "home", "say": "You can see my line from here. I've never seen it from the front."},
    {"where": "home", "after": [{"hung": 1}], "say": "Oh, you've got washing out. I'll sit this side, then. I like to see how it gets on."},
    {"after": [{"not": [{"told": "r_hetty"}]}], "say": ["You've just missed the baker. And the choir.", "They'll be sorry."]},
-   {"after": [{"not": [{"told": "r_bartle"}]}], "say": "These socks? They're everybody's. We share."},
+   {"after": [{"not": [{"told": "r_bartle"}]}, {"not": [{"story": 5}, {"told": "m_wave"}]}], "say": "These socks? They're everybody's. We share."},
    {"after": [{"not": [{"told": "r_low"}]}], "say": ["There was dancing last night. You could hear it, I expect.", "Well. You'd have heard the sea, mostly."]},
    {"after": [{"not": [{"told": "r_hetty"}]}], "say": "I'd introduce you to the others, but then we'd never get anything done."},
    {"after": [{"choice": "c_boat", "is": "leave"}], "say": "They've named the boat. I don't speak penguin, but it was a ceremony."},
@@ -454,7 +454,8 @@
    "I always do eleven cups. You never know.",
    {"after": [{"seen": "told:bath"}, {"not": [{"seen": "told:cup"}]}], "say": "That ladder? I've had it years. I can't think what I'd have wanted it for."},
    {"after": [{"seen": "told:cup"}], "say": "It's looking well, isn't it? I don't remember feeding it that much."},
-   {"after": [{"seen": "told:cup"}], "say": ["I've left the washing the old way round.", "It was never that I couldn't remember it. I'd got out of the way of being seen."]},
+   {"after": [{"seen": "told:cup"}, {"not": [{"story": 5}]}], "say": ["I've left the washing the old way round.", "It was never that I couldn't remember it. I'd got out of the way of being seen."]},
+   {"after": [{"seen": "told:cup"}, {"story": 5}], "say": "I've left the washing the old way round."},
    "It was dry yesterday. I like it out, though. It's company.",
    {"after": [{"placed": "washing_line"}], "say": ["I can see your washing from here when you come in.", "You want to peg from the hem, love."]},
    {"where": ["beach", "cove"], "after": [{"hung": 3}], "say": "You've a proper line out today. You can tell what sort of week somebody's had."},
@@ -542,6 +543,7 @@
    {"after": [{"heard": "m_fitch_yes"}], "say": "Somebody's going about asking what everything means. I'd thought I was the only one who had to."}
   ],
   "baker": [
+   {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "I'm waiting for the ferry. I've a feeling I left something on."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}, {"not": [{"heard": "sid:stops"}]}], "say": "He's just grumpy, love. Everybody's got a reason for him. I've noticed it's never the same one."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:leaf"}, {"not": [{"heard": "sid:stops"}]}], "say": "I heard about the leaf. I'll go on putting a bun out. It isn't for being good. It's a bun."},
    {"where": ["beach", "cove"], "after": [{"heard": "norris:told"}], "say": "She ate the cake, then? That's all right. A cake doesn't know what it was for."},
@@ -571,6 +573,7 @@
    {"where": ["beach", "cove"], "after": [{"met": "tam"}, {"not": [{"told": "m_tam_tries"}]}], "say": "Fitch's Tam's back. I said, 'You haven't changed a bit, love.' I don't think it was the right thing."}
   ],
   "choir_low": [
+   {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "I thought I'd wait for the ferry. Low notes don't carry over sand."},
    {"after": [{"inkling": "page"}], "where": ["beach", "cove"], "say": "I dropped a page of the low part down a gap in the rocks. It came back dry. And folded."},
    {"where": "cove", "after": [{"heard": "monty:opening"}, {"chose": "monty:show", "is": "music"}], "say": "I was the wind, at Monty's. People said they'd felt it."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:rude"}, {"not": [{"heard": "sid:stops"}]}], "say": "That gull isn't grumpy. He's in the wrong key. It wears you out."},
@@ -594,6 +597,7 @@
    {"where": "cove", "after": [{"heard": "m_dominoes"}], "say": "I had the four-two the whole game. I hummed it. Nobody listens to the low part."}
   ],
   "choir_high": [
+   {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "The ferry's late. I've been through the whole of the spring concert twice."},
    {"where": "home", "after": [{"told": "m_scarf"}], "say": "Cyril's asleep. It's the only time he's in tune."},
    {"where": "home", "say": "I'll have it weak, please. Strong tea makes me sharp."},
    {"where": "home", "say": "What a lovely echo you haven't got."},
@@ -643,6 +647,7 @@
    {"after": [{"heard": "m_chairs_ink"}], "say": "He kissed me, up by the good hill. I've marked it on the map. I didn't have to write 'why?'"}
   ],
   "postie": [
+   {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "I go home on the ferry. It's on my timetable. It isn't on the ferry's."},
    {"after": [{"inkling": "damp"}], "where": ["beach", "cove"], "say": "I can't tell who this one's from. It says, 'Sorry about the damp.' I've had to peg it to my strap."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:shrug"}, {"not": [{"heard": "sid:brother"}]}], "say": "I've had a letter for Sid nine years. 'Sid, wherever'. He won't say who he is, so I can't hand it over."},
    {"where": ["beach", "cove"], "after": [{"heard": "sid:brother"}], "say": "I gave Sid his letter. It was from his brother. It said, 'Wait there.'"},
@@ -673,6 +678,7 @@
    {"where": "cove", "after": [{"heard": "m_dot_last"}, {"heard": "m_tam_quarter"}], "say": "I used to bring Fitch a card that said 'Going well.' I know one of those by the weight."}
   ],
   "gardener": [
+   {"after": [{"story": 1}, {"not": [{"story": 5}]}], "say": "We're waiting for the ferry, the pot and I. It's put out a leaf."},
    {"where": "town", "say": "Somebody left a ladder in that one. The tree's grown round it."},
    {"where": ["beach", "cove"], "after": [{"seen": "told:shell"}], "say": "The tea tree on the shoulder will take from a cutting. I came out for one, you know. I've been looking at it."},
    {"where": ["beach", "cove"], "after": [{"heard": "doris:met"}], "say": "Another pot's gone down. Straight down, as if somebody'd sent for it."},

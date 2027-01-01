@@ -152,7 +152,7 @@ func gap(at: Vector2) -> float:
 ## What a part has there of its own: [how far from the finger, the part].
 func _own(at: Vector2) -> Array:
 	var best := [INF, null]
-	for part: StoryPart in parts.values() if Story.on and game.shore else []:
+	for part: StoryPart in parts.values() if Story.on else []:
 		var off := part.gap(at)
 		if off < best[0]:
 			best = [off, part]
@@ -174,7 +174,7 @@ func tap(at: Vector2) -> bool:
 
 ## At home, before what else may lie under the finger: [how far, what to do].
 func tap_home(at: Vector2, most: float) -> bool:
-	return _under(at)[0] < most and tap(at)
+	return minf(_under(at)[0], _own(at)[0]) < most and tap(at)
 
 
 func _go_to(job: Dictionary, i: int, area: Node3D) -> void:
@@ -204,6 +204,8 @@ func _could(job: Dictionary) -> bool:
 		return false
 	var short := StoryJobs.short(game.sim, job)
 	if not short.is_empty():
+		if job.has("called"):  # Enough of it at home can be packed with one touch there.
+			Carry.want(game.sim, job.takes, job.called)
 		_tell(_missing(job, short))
 	return short.is_empty()
 
@@ -262,7 +264,7 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 	refresh()
 	game.buzz(0.3)
 	game.save()
-	var lines: Array = job.get("says", {}).get(str(did.n), []).duplicate()
+	var lines: Array = job.get("says", {}).get(str(did.n), []) + job.get("says_at", {}).get(str(did.spot), [])
 	if did.done:
 		for part: StoryPart in parts.values():
 			part.did(job.id)
@@ -275,7 +277,7 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 				lines.append_array(job.get("instead", []))
 			if job.id == CORNER:
 				game.kin.goes_to_bed()
-			lines.append_array(job.get("thanks", []))
+			lines.append_array(StoryJobs.fitting(game.sim, job.get("thanks", [])))
 			if with and is_instance_valid(with):
 				_talk(job.who, with, lines, game.save)
 			else:
@@ -286,9 +288,32 @@ func _after(job: Dictionary, did: Dictionary, with: Node3D) -> void:
 
 ## The view is taken for a moment, if this is a moment that has a scene and it can be shown from here. `then` is told whether it was.
 func begin_scene(id: String, then: Callable) -> void:
-	var view: Variant = game.get("scene_view")
-	if id == "" or view == null or not view.may_show(id) or not view.begin(id, then.bind(true)):
+	if not may_show(id) or not game.get("scene_view").begin(id, then.bind(true)):
 		then.call(false)
+
+
+func may_show(id: String) -> bool:
+	var view: Variant = game.get("scene_view")
+	return id != "" and view != null and view.may_show(id)
+
+
+# --- What only the last part needs of others --------------------------------------------------------------------------------
+
+
+## Somebody who has come up for the day, or null.
+func guest(who: String) -> Node3D:
+	return parts[5].node_of(who) if parts.has(5) else null
+
+
+## The cup comes up out of the sea. Returns whether the story has something on it, and then nobody is in it.
+func brings_up(cup: Node3D) -> bool:
+	return Story.on and parts.has(5) and parts[5].ties_on(cup)
+
+
+## The cup hangs on its string again.
+func came_up() -> void:
+	if Story.on and parts.has(5):
+		parts[5].label_comes()
 
 
 # --- Words over the world -----------------------------------------------------------------------------------------------
@@ -314,7 +339,7 @@ func _speak() -> void:
 		game.hud.say(game.islanders.fill(line.trim_prefix(Sayings.TOLD)), 4.5)
 	elif node:
 		_saying = game.islanders.fill(line.substr(end + 2))
-		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), false, [], game.scenes.over.bind(node))
+		game.hud.say(_saying, (1.8 + _saying.length() * 0.055) * maxf(1.0, Paper.text), _name(who), false, [], func() -> Vector2: return game.scenes.over(node_of(who)))
 		game.sound.voice(who, _saying, "", 1.0)
 		return
 	elif who in ["", "nipper"]:
@@ -384,7 +409,7 @@ func talk(who: String, node: Node3D) -> bool:
 	var can := _can(job)
 	if not first and not can and not job.has("again"):  # They have said it, and go on with their day.
 		return false
-	var lines: Array = job.get("ask", []) if first else [] if can and not job.has("verb") else job.get("again", job.get("ask", []))
+	var lines := StoryJobs.fitting(game.sim, job.get("ask", []) if first else [] if can and not job.has("verb") else job.get("again", job.get("ask", [])))
 	_talk(who, node, lines, func() -> void:
 		StoryJobs.ask(game.sim, job.id)
 		game.save()

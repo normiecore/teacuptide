@@ -24,7 +24,7 @@ static func is_at_the_end(sim: Sim) -> bool:
 ## off the crab. Whoever has just been said hello to finds her there for the rest of the visit.
 static func is_needed(sim: Sim) -> bool:
 	var told: Dictionary = Favours.of(sim).told
-	return is_at_the_end(sim) or Folk.is_aboard(sim, "bartle") or told.has("r_hetty") and not told.has("m_home_hetty") \
+	return is_at_the_end(sim) or Story.is_about(sim, "nell") or Folk.is_aboard(sim, "bartle") or told.has("r_hetty") and not told.has("m_home_hetty") \
 			or ["r_bartle", "m_home_hetty"].any(func(id: String) -> bool: return float(told.get(id, 0.0)) > float(sim.state.visit.started_utc))
 
 

@@ -31,7 +31,7 @@ func node_of(_who: String) -> Node3D:
 	return null
 
 
-## How far a finger is from something of this part's own, or INF, and the touch on it. Ashore.
+## How far a finger is from something of this part's own, or INF, and the touch on it. Ashore or at home.
 func gap(_at: Vector2) -> float:
 	return INF
 
