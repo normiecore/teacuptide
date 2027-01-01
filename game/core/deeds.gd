@@ -42,6 +42,10 @@ const BY_NAME := ["chose", "view", "tie", "berg", "inkling"]
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung", "inkling"]
 
 
+static var _lists := {}  ## What _dates has worked out, while met_of is at it.
+static var _keeps := false
+
+
 ## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
 static func fits_now(wants: Array) -> bool:
 	return wants.any(func(w: Dictionary) -> bool: return not w.has("not"))
@@ -50,6 +54,16 @@ static func fits_now(wants: Array) -> bool:
 ## Whether everything asked for is so. Nothing asked for is always so.
 static func met(sim: Sim, wants: Array) -> bool:
 	return wants.all(func(w: Dictionary) -> bool: return holds(sim, w))
+
+
+## Those ids of {id: wants} whose wants all hold. Many of them ask for the same long list, and here each is made once.
+static func met_of(sim: Sim, waiting: Dictionary) -> Array:
+	_lists = {}
+	_keeps = true  # Nothing happens at home until this is through, so a list stays right.
+	var out := waiting.keys().filter(func(id: String) -> bool: return met(sim, waiting[id]))
+	_keeps = false
+	_lists = {}
+	return out
 
 
 static func holds(sim: Sim, want: Dictionary) -> bool:
@@ -337,6 +351,15 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 
 ## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
 static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
+	if not _keeps:
+		return _work_out(sim, kind, at_home)
+	var key := kind + (":home" if at_home else "")
+	if not _lists.has(key):
+		_lists[key] = _work_out(sim, kind, at_home)
+	return _lists[key]
+
+
+static func _work_out(sim: Sim, kind: String, at_home: bool) -> Dictionary:
 	var out := {}
 	var event: String = EVENTS.get(kind, "")
 	if event != "":

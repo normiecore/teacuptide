@@ -853,12 +853,16 @@ static func next_to_make(sim: Sim) -> String:
 	var had := {}
 	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		had[thing.id] = true
-	var can: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not had.has(id) and sim.can_make(id))
+	# Only as many are looked at as it takes, because this is asked twice a second.
+	var new_here := func(id: String) -> bool: return not had.has(id) and sim.can_make(id)
 	for use: String in ["water", "fire", "rest", "table"]:  # Things that do something come before fences and paths.
-		for id: String in can:
-			if use in sim.content.objects[id].tags:
+		for id: String in sim.content.objects:
+			if use in sim.content.objects[id].tags and new_here.call(id):
 				return id
-	return "" if can.is_empty() else can[0]
+	for id: String in sim.content.objects:
+		if new_here.call(id):
+			return id
+	return ""
 
 
 ## Where each animal is first met, so nobody hears about one they have never seen.

@@ -58,6 +58,15 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	return out
 
 
+## Whether there is anything in `all`. Nearly always the four in a line are, and then nothing else is worked out.
+static func has_any(sim: Sim, words: Dictionary) -> bool:
+	var out := []
+	var room := Rooms.step_out(sim)
+	_newcomers(sim, words, out)
+	Rooms.step_in(sim, room)
+	return not out.is_empty() or not all(sim, words).is_empty()
+
+
 static func open(sim: Sim, words: Dictionary) -> Array:
 	return all(sim, words).filter(func(t: Dictionary) -> bool: return not t.done)
 
