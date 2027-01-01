@@ -101,7 +101,7 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var k := smoothstep(0.0, 0.7, t)
 			var arm := "arm_r" if what == "offers" else "arm_l"
 			a.tilt("body", Vector3(-0.10 * k, 0, 0))
-			a.tilt(arm, Vector3(-0.95 * k, 0, 0))
+			a.tilt(arm, Vector3((-0.72 if what == "offers" else -0.20) * k, 0, 0))  # So that a small one's paw and a grown one's meet.
 			a.watch("head", 0.5)
 		"sleep":
 			a.shut = true
