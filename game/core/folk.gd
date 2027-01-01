@@ -165,6 +165,8 @@ static func usual_place(sim: Sim, who: String) -> String:
 static func look_for(sim: Sim, who: String) -> String:
 	if Named.all().has(who):
 		return Tasks.where_now(sim, who)
+	if Lenses.keeps(sim, who) and not is_aboard(sim, who) and caller(sim) != who:
+		return Lenses.PLACE
 	return "" if who == "bartle" and Shore.bartle_is_visiting(sim) else usual_place(sim, who)
 
 
@@ -213,7 +215,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		var cove := place == "washing_cove"
 		var can: Array = people().keys().filter(func(who: String) -> bool:
 			var a := about(who)
-			return who not in elsewhere and who != caller(sim) and not _is_parted(sim, who) and (is_home(sim, who) and not is_up(sim, who) if cove else place in a.get("roams", []) and may_come(sim, who)))
+			return who not in elsewhere and (place == Lenses.PLACE or not Lenses.keeps(sim, who)) and who != caller(sim) and not _is_parted(sim, who) and (is_home(sim, who) and not is_up(sim, who) if cove else place in a.get("roams", []) and may_come(sim, who)))
 		can.sort_custom(func(a: String, b: String) -> bool:
 			var worth := [_worth(sim, a, place), _worth(sim, b, place)]
 			return worth[0] > worth[1] if worth[0] != worth[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
@@ -223,6 +225,8 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		var here := Scenes.brings(sim, place, can)
 		if here.is_empty() or cove:
 			here += can.filter(func(who: String) -> bool: return who not in here).slice(0, 2 + sure if cove else 1)
+		if place == Lenses.PLACE and Lenses.FROM in can and Lenses.keeps(sim, Lenses.FROM) and Lenses.FROM not in here:  # Whoever else is there, he waits.
+			here.append(Lenses.FROM)
 		for who: String in here.duplicate():  # And whoever is in what they are about to tell.
 			for other: String in _others_in(_moment_for(sim, who, _around("beach", place, who))):
 				if other in can and other not in here:
@@ -277,7 +281,7 @@ static func _is_parted(sim: Sim, who: String) -> bool:
 
 ## Whether somebody has more to say than the time of day.
 static func has_news(sim: Sim, who: String, place: String) -> bool:
-	return not is_known(sim, who) or Favours.next_from(sim, who) != "" or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
+	return not is_known(sim, who) or has_lenses(sim, who) and Lenses.open_list(sim) == "" and _lists_offered(sim) <= Lenses.owned(sim).size() - 1 or Favours.next_from(sim, who) != "" or Favours.ready_from(sim, who) != "" or Favours.parcel_for(sim, who) != "" \
 			or not _moment_for(sim, who, _around("beach", place, who)).is_empty() or _ride_for(sim, who) != ""
 
 
@@ -335,6 +339,8 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 		var ride := _ride_for(sim, who)
 		if ride != "":
 			return _saying(sim, "ride", ride, rides()[ride].ask).merged({"asks": rides()[ride]})
+		if has_lenses(sim, who) and not _said_today(sim, "lenses"):
+			return _lenses(sim)
 		var favour := Favours.next_from(sim, who)
 		if favour != "":
 			var f: Dictionary = Favours.all()[favour]
@@ -342,7 +348,7 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 				return _saying(sim, "thanks", favour, f.get("already", f.thanks))
 			return _saying(sim, "ask", favour, f.ask)
 		for id: String in Favours.open_ids(sim):
-			if Favours.all()[id].who == who and not _said_today(sim, "again " + id):
+			if Favours.all()[id].who == who and not Lenses.is_list(id) and not _said_today(sim, "again " + id):
 				return _saying(sim, "again", "again " + id, [Favours.all()[id].again])
 	var today := int(of(sim).today.get(who, 0))
 	if today < LINES:
@@ -351,6 +357,32 @@ static func next(sim: Sim, who: String, where := "beach") -> Dictionary:
 			return _saying(sim, "line", _name(who, line), line.say).merged({"level": _level(sim, who, around, line)})
 	var enough: Array = a.get("enough_aboard", a.enough) if where == "aboard" else a.enough
 	return _saying(sim, "enough", "", [enough[(int(of(sim).visit) + today) % enough.size()]])
+
+
+## Whether this person still has a lens for the player (core/lenses.gd).
+static func has_lenses(sim: Sim, who: String) -> bool:
+	return who == Lenses.FROM and Lenses.lists().any(func(id: String) -> bool: return not Favours.of(sim).done.has(id))
+
+
+## On how many visits he has asked. Once for each lens is news, and any more isn't.
+static func _lists_offered(sim: Sim) -> int:
+	return int(of(sim).said.get("lenses", 0))
+
+
+## He asks which list it is to be. Once one is open he asks how that is going, and it can be changed for another.
+static func _lenses(sim: Sim) -> Dictionary:
+	var said: Dictionary = _data.lenses
+	var now := Lenses.open_list(sim)
+	if now != "":
+		return _saying(sim, "list", "lenses", [Favours.all()[now].again]).merged({"asks": said})
+	return _saying(sim, "lenses", "lenses", said.say if _lists_offered(sim) == 0 else said.more).merged({"asks": said})
+
+
+## The player has picked a list. Returns what he says to that, and what was handed over if its four had been photographed before.
+static func picks(sim: Sim, id: String, now: float) -> Dictionary:
+	Lenses.pick(sim, id, now)
+	var f: Dictionary = Favours.all()[id]
+	return {"say": f.already, "got": Favours.finish(sim, id, now)} if Favours.is_met(sim, id) else {"say": f.ask, "got": {}}
 
 
 ## An everyday line for somebody who sits at the player's table, or [] if they have none left for today.
@@ -412,7 +444,7 @@ static func heard(sim: Sim, who: String, what: Dictionary, now: float) -> Dictio
 						seat.walks = int(sim.state.crab.walks)
 						seat.erase("landed")
 				return Favours.hand_over(sim, moments()[what.id].get("gives", {}), who, now)
-		"line", "choice", "again", "ride":
+		"line", "choice", "again", "ride", "lenses", "list":
 			f.said[what.id] = maxi(int(f.said.get(what.id, 0)), int(what.get("level", 0)))
 			_say(sim, what.id)
 			if what.kind == "line" and what.has("say"):
@@ -557,7 +589,7 @@ static func _may_ride(sim: Sim, id: String) -> bool:
 ## A walk this person would like to come along for, or "". It is asked once a visit.
 static func _ride_for(sim: Sim, who: String) -> String:
 	for id: String in rides():
-		if rides()[id].who == who and not rides()[id].get("comes", false) and not _said_today(sim, id) and _may_ride(sim, id):
+		if rides()[id].who == who and not Lenses.keeps(sim, who) and not rides()[id].get("comes", false) and not _said_today(sim, id) and _may_ride(sim, id):
 			return id
 	return ""
 

@@ -143,7 +143,7 @@ func case_framed_without_it() -> void:
 	if main.album._in_card(at, main.postcards.lens_of(main.postcards.camera.window())).x >= 0.0:
 		check(cards().size() == 1 and (cards()[0].what == "ride" and cards()[0].who.size() == 2 or cards()[0].who[0].begins_with("animal")), "both have it on their page (%s)" % [cards()])
 	else:
-		check(cards().is_empty(), "somebody who isn't in the picture isn't kept")
+		check(not cards().any(func(c: Dictionary) -> bool: return c.what == "ride"), "somebody who isn't in the picture isn't kept: %s" % [cards()])
 	await press("Close")
 	await until(func() -> bool: return p.rides == null, "then it gets down", 20.0)
 

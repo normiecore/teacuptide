@@ -82,6 +82,7 @@ var moods := CrabMoods.new(self)  ## The giant crab's.
 var cups := CupPlay.new(self)
 var sites := SitePlay.new(self)
 var ledge := LedgePlay.new(self)
+var growth := GrowthPlay.new(self)
 var new_shell := NewShell.new(self)
 var moving_day := MovingDay.new(self)
 var stages := StagePlay.new(self)
@@ -191,7 +192,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -630,6 +631,7 @@ func _process(dt: float) -> void:
 		sea_lumps.set_aside()
 		rooms.step(dt)
 		return
+	growth.step(dt)
 	_move_crab(dt)
 	if not hud.is_covered():  # What they went to do must not begin under a page, or on top of it.
 		walker.step(dt)
@@ -738,6 +740,8 @@ func time() -> float:
 
 ## The hour the light is showing. After a touch on the dial it runs forward through the day to the next one.
 func shown_hour(dt: float) -> float:
+	if postcards.lapse.is_on():
+		return postcards.lapse.hour()
 	if sleeping.is_on():
 		return sleeping.hour()
 	var to := Look.hour_of(light_override) if light_override != "" else clock.light_hour()
@@ -925,7 +929,7 @@ func _move_crab(dt: float) -> void:
 		var asleep: bool = not crab_is_moving() and not sim.is_standing(now) and (now < sim.state.crab.rest_until_utc or light_now() == "night")
 		crab.drowsy = asleep and mode in [Mode.HOME, Mode.LOOKING] and travel.untouched > 12.0  # A touch wakes it.
 		if mode in [Mode.HOME, Mode.LOOKING] and ashore.near <= 0.0:
-			crab.sit = 0.35 if crab.drowsy else 0.0
+			crab.sit = 1.0 if growth.is_low() else 0.35 if crab.drowsy else 0.0
 		travel.pose(dt)
 		if mode in [Mode.SHORE, Mode.MOVING]:
 			crab.lean = 0.0
@@ -1402,6 +1406,8 @@ func _two_fingers() -> void:
 func _zoom(factor: float) -> void:
 	if not view.can_move():
 		return
+	if postcards.framing:
+		factor = postcards.zoomed(factor)
 	var past := view.pinch(factor)
 	var was := mode
 	if inside.pinched(past):
@@ -1739,16 +1745,31 @@ func _climb(tile: Vector2i) -> bool:
 ## A touch on a house with its roof on goes inside.
 func _go_in(tile: Vector2i) -> bool:
 	var free: Array[Vector2i] = []
-	free.assign(here_home().houses.shut_round(tile).filter(open_at_home))
+	var floor: Array = here_home().houses.shut_round(tile)
+	free.assign(floor.filter(open_at_home))
 	if House.is_up(tile) and walker.find_path(walker.tile, free.reduce(func(all: Dictionary, t: Vector2i) -> Dictionary: return all.merged({t: true}), {}), {}, {}, true).is_empty():
 		return _go_in(House.down(tile))  # No stairs lead up there, so into the room below it.
 	if free.is_empty():
-		return false
+		return _say_is_full(floor, tile)
 	free.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
 	arrange.clear()
 	sound.play("step")
 	walker.go([free[0]] as Array[Vector2i], false)
 	return true
+
+
+## A house with something on every square of its floor lets nobody in, and from outside nobody can see why.
+func _say_is_full(floor: Array, tile: Vector2i) -> bool:
+	var near := floor.duplicate()
+	near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - tile).length_squared() < (b - tile).length_squared())
+	for t: Vector2i in near:
+		var item := here_sim().item_at(t)
+		if not item.is_empty():
+			arrange.clear()
+			sound.play("knock")
+			nipper.say((words.hints.house_no_standing as String).format({"thing": content.name_of(item.id).to_lower()}))
+			return true
+	return false
 
 
 ## Old crust with garden under it, which comes off once it is loose, or new shell.

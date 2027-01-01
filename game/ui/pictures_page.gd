@@ -117,6 +117,8 @@ func _small(p: Dictionary) -> Button:
 	on.set_anchors_preset(Control.PRESET_FULL_RECT)
 	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(on)
+	if _kept().has_film(p):
+		on.draw.connect(func() -> void: FilmView.mark(on, on.size * 0.5, 15.0))
 	return b
 
 
@@ -131,6 +133,14 @@ func show_one(p: Dictionary) -> void:
 	large.set_meta("side", 425.0)
 	large.mouse_filter = Control.MOUSE_FILTER_STOP
 	large.gui_input.connect(_swipe.bind(p))
+	var films: bool = _kept().has_film(p)
+	if films:
+		var film := FilmView.new(FileAccess.get_file_as_bytes(_kept().film_of(p)), large.texture, play.game.less_motion())
+		film.set_anchors_preset(Control.PRESET_FULL_RECT)
+		large.add_child(film)
+		large.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and absf(_slid) < FAR_ENOUGH and not film.is_playing():
+				film.play())
 	body.add_child(large)
 	var here := _kept().is_here(p)
 	if not here:
@@ -154,7 +164,7 @@ func show_one(p: Dictionary) -> void:
 		body.add_child(_words(_said().drawn, 15))
 	var send := _answer(_said().send, func() -> void: play.game.postcards.send_plain(p, _tell))
 	Tray.dress(send, true)
-	if here and p.by == "" and _post().can_offer():
+	if here and p.by == "" and not films and _post().can_offer():
 		var ways := HBoxContainer.new()
 		ways.add_theme_constant_override("separation", 8)
 		ways.add_child(send)

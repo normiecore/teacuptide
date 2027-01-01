@@ -99,6 +99,14 @@ var reach := []  ## How far that one lets the player go, as in LIMITS, or nothin
 var nearer := 1.0  ## See let_go_further().
 var further := 1.0
 var lowest := 1.0
+var glass := 0.0  ## How high the view is a metre away, with another lens on the camera (play/glass.gd), or 0 for the scene's own.
+var onto := Callable()  ## Whom that lens circles instead of the player: a point in the world, somewhere new each frame if they walk.
+var after := Callable()  ## Whom it only turns after, because they fly.
+var aim_up := 0.0  ## How far over the middle of the screen they are to be seen, as a part of its height.
+var _ratio := 1.0  ## The lens that is on, beside the scene's own.
+var _aims := 0.0
+var _turns := 0.0
+var _after := Vector3.ZERO
 var _over := 0.0  ## How much higher it has gone to see over a bank or a hill.
 var _fade_in := 0.0
 var _shown_shot := ""
@@ -144,6 +152,13 @@ func let_go_further(near := 1.0, far := 1.0, low := 1.0) -> void:
 		var limit := limits()
 		zoom = clampf(zoom, limit[0], limit[1])
 		tilt = maxf(tilt, limit[2] - want().pitch)
+
+
+## Takes the other lens off, and comes back to the player.
+func take_off() -> void:
+	glass = 0.0
+	onto = Callable()
+	after = Callable()
 
 
 ## One finger: the near side of the scene follows it.
@@ -351,6 +366,8 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 		return
 	if not _fresh and focus.distance_to(_focus) > 60.0:  # The crab came a long way while the phone was away.
 		_fresh = true
+	if onto.is_valid():
+		focus = onto.call()
 	var to := want()
 	if _fresh:
 		_now = to.duplicate()
@@ -362,10 +379,16 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 		_hand[key] = lerpf(_hand[key], get(key), quick)
 	_slide = _slide.lerp(slide, quick)
 	_yaw = base_yaw if _fresh else lerp_angle(_yaw, base_yaw, 1.0 - exp(-dt * 3.0))
-	_focus = focus if _fresh else _focus.lerp(focus, 1.0 - exp(-dt * 4.0))
+	_focus = focus if _fresh else _focus.lerp(focus, 1.0 - exp(-dt * lerpf(4.0, 14.0, _aims)))
 	var begun := _fresh
 	_fresh = false
-	fov = _now.fov
+	var own := 2.0 * tan(deg_to_rad(_now.fov) * 0.5)
+	var soon := 1.0 if begun else 1.0 - exp(-dt * 5.0)
+	_ratio = exp(lerpf(log(_ratio), log(glass / own) if glass > 0.0 else 0.0, soon))
+	if absf(_ratio - 1.0) < 0.001 and glass == 0.0:
+		_ratio = 1.0
+	_aims = lerpf(_aims, float(onto.is_valid()), soon)
+	fov = _now.fov if _ratio == 1.0 else rad_to_deg(2.0 * atan(own * _ratio * 0.5))
 	var yaw: float = _yaw + _now.yaw + _hand.turn
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	_lean = _lean.lerp(lean, quick if begun else 1.0 - exp(-dt * 2.0))
@@ -379,7 +402,15 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	position = middle + way * focus_distance
 	var floor_height: float = ground.call(position) if ground.is_valid() and not inside else -9.0 if inside else 0.0
 	position.y = maxf(position.y, floor_height + 1.2)
-	look_at(middle + Vector3(0, _now.lift * minf(_hand.zoom, 1.0), 0))
+	var to_see := middle + Vector3(0, lerpf(_now.lift * minf(_hand.zoom, 1.0), -aim_up * own * _ratio * focus_distance, _aims), 0)
+	if after.is_valid():
+		_after = after.call()
+	_turns = lerpf(_turns, float(after.is_valid()), soon) if after.is_valid() or _turns > 0.001 else 0.0
+	if _turns > 0.0:
+		var far := position.distance_to(_after)
+		var there := position + (_after - Vector3(0, aim_up * own * _ratio * far, 0) - position).normalized() * position.distance_to(to_see)
+		to_see = to_see.lerp(there, _turns)
+	look_at(to_see)
 
 
 ## Put exactly here by something that moves along with it, such as a kayak on a river. True while the old picture is still held.
