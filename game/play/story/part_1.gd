@@ -52,42 +52,78 @@ func _sit_at_the_fence(dt: float) -> void:
 # --- The teapot in its claw -----------------------------------------------------------------------------------------------
 
 
-## The player holds the teapot up, and the crab takes it, and keeps it for longer than it needs to.
+const POINTS := Vector3(0.10, 0.94, -0.33)  ## The way the claw comes up in front of the garden, in the space of the crab's body.
+const LONG := 3.4  ## From its wrist to its very end.
+
+var _up := 0.0  ## How high it has the teapot.
+
+
+## The player goes to the front of the garden and holds the teapot up. The crab takes it, and keeps it for longer than it needs to.
 func holds(job: Dictionary) -> void:
 	var crab: CrabModel = game.crab
 	var person: PersonModel = game.person
+	if game.travel.seated:
+		game.travel.leave(Callable())
+	game.walker.go(_front(), false)
+	for i in 40:
+		await get_tree().create_timer(0.2).timeout
+		if not game.walker.is_walking():
+			break
+	var out: Vector3 = game.home.global_basis.z.normalized()
+	person.look_at_point(person.global_position + out * 3.0, 3.0)
+	person.rotation.y = 0.0
 	var m := MeshKit.new(5)
 	Thumbs.teapot(m)
 	var pot: Node3D = game.look.put(m, game.home)
-	var from := person.global_position + Vector3(0, 1.25, 0) + person.global_basis.z * 0.45
-	pot.global_position = from
-	var sat: String = person.action
-	if sat != "sit":
-		person.action = "offer"
+	var hands := func() -> Vector3: return person.global_position + Vector3(0, 0.95, 0) + out * 0.42
+	pot.global_position = hands.call()
+	pot.scale = Vector3.ONE * 0.75
+	person.action = "offer"
 	game.sound.effect(job.sound, 0.9, 0.8)
-	crab.bump_side = 0 if crab.to_local(from).x < 0.0 else 1
-	crab.bump_at = from + Vector3(0, 0.25, 0)
-	crab.look_at_point(from, 0.6)
+	game.moods.lent = true
+	_up = 0.0
+	var has := [false]
+	var pose := func(k: float) -> void:
+		if not is_instance_valid(pot):
+			return
+		var end: Vector3 = hands.call() + out * 0.2 + Vector3(0, _up, 0)
+		var inside := (crab.global_transform * crab._body.transform).affine_inverse()
+		crab.give_wrist = inside * end - POINTS * LONG
+		crab.give_tip = inside * end
+		crab.give = k
+		crab.look_at_point(end, 0.5)
+		pot.global_position = (end - Vector3(0, 0.22, 0)) if has[0] else hands.call()
 	var t := create_tween()
-	t.tween_property(crab, "bump", 1.0, 2.6).set_trans(Tween.TRANS_SINE)
-	t.tween_callback(func() -> void: game.sound.effect("clay", 1.0, 0.5))
-	t.tween_method(func(k: float) -> void:
-		var up := Vector3(0, 1.3 * k, 0)
-		crab.bump_at = from + Vector3(0, 0.25, 0) + up
-		if is_instance_valid(pot):
-			pot.global_position = from + up, 0.0, 1.0, 1.8).set_trans(Tween.TRANS_SINE)
-	t.tween_interval(3.2)  # It goes quite still.
-	t.tween_method(func(k: float) -> void:
-		var up := Vector3(0, 1.3 * k, 0)
-		crab.bump_at = from + Vector3(0, 0.25, 0) + up
-		if is_instance_valid(pot):
-			pot.global_position = from + up, 1.0, 0.0, 2.0).set_trans(Tween.TRANS_SINE)
+	t.tween_method(pose, 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func() -> void:
+		has[0] = true
+		person.action = ""
+		game.sound.effect("clay", 1.0, 0.5))
+	t.tween_property(self, "_up", 0.7, 1.8).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_method(pose, 1.0, 1.0, 1.8)
+	t.tween_method(pose, 1.0, 1.0, 3.2)  # It goes quite still.
+	t.tween_callback(func() -> void: person.action = "offer")
+	t.tween_property(self, "_up", 0.0, 2.0).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_method(pose, 1.0, 1.0, 2.0)
+	t.tween_callback(func() -> void: has[0] = false)
+	t.tween_method(pose, 1.0, 0.0, 1.8).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	if is_instance_valid(pot):
 		pot.queue_free()
-	if person.action == "offer":
-		person.action = ""
-	create_tween().tween_property(crab, "bump", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	person.action = ""
+	crab.give = 0.0
+	game.moods.lent = false
+
+
+## Where there is nothing between the player and its face: the row of the garden nearest to it, a little to the side of its smaller claw.
+func _front() -> Array[Vector2i]:
+	var best := Vector2i(-99, -99)
+	for y in range(-4, 14):
+		for x in range(-6, 14):
+			var tile := Vector2i(x, y)
+			if game.walker._open.call(tile) and (y > best.y or y == best.y and absi(x - 2) < absi(best.x - 2)):
+				best = tile
+	return [best if best.x > -99 else game.walker.tile] as Array[Vector2i]
 
 
 # --- Down the dune on your face -----------------------------------------------------------------------------------------

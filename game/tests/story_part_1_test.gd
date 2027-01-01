@@ -22,6 +22,7 @@ func begins(ashore := true) -> void:
 	state.steps_seen.append_array(["shore", "story:nell_seen"])
 	state.crab.merge({"place": "long_sand", "next_place": "washing_cove", "state": "resting", "walk_started_utc": null, "arrived_utc": now - 100.0, "leaves_utc": now + 40.0 * 3600.0}, true)
 	state.crab.walks = 2
+	state.crab.name = "Pebble"
 	state.visit.number = 2
 	state.last_seen_utc = now - 5.0
 	state.bag.materials.merge({"driftwood": 30, "stone": 12, "fibre": 30}, true)
@@ -164,7 +165,7 @@ func case_the_teapot() -> void:
 	await picture("teapot_supper")
 	main.story_play.talk("nettle", main.story_play.node_of("nettle"))
 	await through("Go down")
-	await wait(0.6 + 1.6)
+	await wait(0.5)
 	await picture("teapot_slide")
 	await until(func() -> bool: return StoryJobs.is_done(sim, "slide"), "down on one's face", 15.0)
 	await through()
@@ -192,7 +193,9 @@ func case_shown_to_the_crab() -> void:
 	main.view.set("turn", 0.4)
 	check(main.story_play.shows_crab(), "its face was touched, with the teapot there")
 	await through("Show it")
-	await wait(5.5)
+	await until(func() -> bool: return main.crab.give > 0.9, "it puts a claw up", 20.0)
+	await picture("teapot_claw_comes")
+	await wait(2.0)
 	await picture("teapot_claw")
 	await until(func() -> bool: return StoryJobs.is_done(sim, "teapot_shown"), "it has seen it", 20.0)
 	await through()

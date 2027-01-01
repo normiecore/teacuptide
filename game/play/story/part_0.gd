@@ -106,6 +106,7 @@ func cup_goes_down(cup: Node3D, push: Callable) -> bool:
 
 func _try(cup: Node3D, push: Callable) -> void:
 	var crab: CrabModel = game.crab
+	game.moods.lent = true
 	crab.bump_side = 0 if crab.to_local(cup.global_position).x < 0.0 else 1
 	var aim := func(high: float) -> void:
 		if is_instance_valid(cup):
@@ -125,6 +126,7 @@ func _try(cup: Node3D, push: Callable) -> void:
 	t.tween_interval(0.7)
 	t.tween_property(crab, "bump", 0.0, 1.8).set_trans(Tween.TRANS_SINE)
 	await t.finished
+	game.moods.lent = false
 	_trying = false
 	game.sim.mark_seen(TRIED)
 	game.save()
