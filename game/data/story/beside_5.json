@@ -19,7 +19,7 @@
       {"text": "Dot will have the bag back in the morning", "did": "Dot wrote something true, and her sister wrote back", "after": [{"job": "dot_evening"}], "done": {"heard": "m_dot_reply"}, "idea": "", "at": "washing_cove", "hint": "Sleep on it, and then look in on Dot"},
       {"text": "There's always one letter left", "did": "That one's tomorrow's", "after": [{"heard": "m_dot_reply"}], "done": {"job": "dot_last"}, "idea": "", "at": "washing_cove", "hint": "It's nearly teatime"}
     ]},
-    {"id": "own_tam", "who": "folk:tam", "place": "about", "kind": "find", "title": "Tam's only back for a bit", "after": [{"met": "tam"}], "steps": [
+    {"id": "own_tam", "who": "folk:tam", "place": "washing_cove", "kind": "find", "title": "Tam's only back for a bit", "after": [{"met": "tam"}], "steps": [
       {"text": "Everybody here has a thing, except Tam", "did": "You told Tam how you got yours", "done": {"heard": "m_tam_thing"}, "idea": "", "at": "about", "hint": "Tam's out on the beaches with a good coat"},
       {"text": "Tam would like to try being useful", "did": "The bread got out, and the towel's a hat", "after": [{"heard": "m_tam_told"}], "done": [{"job": "tam_bread"}, {"job": "tam_pots"}, {"job": "tam_towels"}], "idea": "", "at": "washing_cove", "hint": "Bread at Hetty's, pots at Maud's, towels at Olive's"},
       {"text": "Fitch's glasses are still missing", "did": "Fitch can see who he's talking to", "after": [{"heard": "m_tam_told"}], "done": {"heard": "m_fitch_glasses"}, "idea": "", "at": "river_mouth", "hint": "Sid has been giving things back"},

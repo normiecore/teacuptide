@@ -98,9 +98,9 @@ func apart() -> void:
 	for s: Dictionary in SceneView.all():
 		if s.place == "dunes":
 			await _go()
-		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
+		elif not SceneSets.has(s.place) and (main.shore == null or main.ashore.land().place != Shore.landing_of(s.place)):
 			await home_again()
-			await land_at(s.place)
+			await land_at(Shore.landing_of(s.place))
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
 		await _opened()
 		var said := {}
@@ -146,11 +146,17 @@ func _of_hooks() -> int:
 ## Whoever has been told something in a scene has heard it from the scene's first moment.
 func told_first() -> void:
 	await _go()
-	var chapter: Dictionary = Named.about("nettle").chapters.filter(func(c: Dictionary) -> bool: return c.get("view", "") == "whose_hand")[0]
 	check(not SceneView.may_show("whose_hand"), "the words are only words until the new story is in")
-	Story.on = true
+	Story.switch(true)
+	var chapter: Dictionary = Named.chapters("nettle").filter(func(c: Dictionary) -> bool: return c.id == "hand")[0]
 	main.neighbours._tell("nettle", main.person, chapter)
+	check(Named.is_told(sim, "nettle", "hand"), "it counts as heard already")
+	for i in 60:
+		if main.scene_view.is_on():
+			break
+		if main.hud.has_bubble():
+			main.hud._outside.call()
+		await wait(0.3)
 	check(main.scene_view.is_on(), "she takes you up the hill")
-	check(Named.is_told(sim, "nettle", "hand"), "and it counts as heard already")
 	main.scene_view.skip()
-	Story.on = false
+	Story.switch(false)
