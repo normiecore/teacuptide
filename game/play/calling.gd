@@ -78,7 +78,7 @@ func label_called(dt: float) -> Dictionary:
 
 ## What a touch on it does, while its name is there to say so: {name: words}.
 func _does() -> Dictionary:
-	return {game.content.name_of(game.sim.by_uid(game._called.uid).id): game._called.does} if game._called.has("does") and not _called_at().is_empty() else {}
+	return {game._called.get("name", game.content.name_of(game.sim.by_uid(game._called.uid).get("id", ""))): game._called.does} if game._called.has("does") and not _called_at().is_empty() else {}
 
 
 ## Words that say to touch something are touched themselves, too, and must not lead to whatever stands behind them.

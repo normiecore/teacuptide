@@ -3,11 +3,11 @@ extends RefCounted
 ## it stands about with its wings hung out. The darter is a cousin with a neck like a snake, a dagger for a bill and silver wings.
 
 const KINDS := [
-	{"id": "little_pied", "name": "Little pied", "coat": "26232b", "wing": "2f2c34", "edge": "24212a", "belly": "f4efe4", "bill": "cda04a", "ridge": "6a5836", "skin": "d6a83e", "eye": "6d5a44", "legs": "302c33", "big": 0.93, "bill_long": 0.056},
-	{"id": "little_black", "name": "Little black", "coat": "26302f", "wing": "46544c", "edge": "1f2728", "belly": "26302f", "bill": "7f8389", "ridge": "50535b", "skin": "4b5057", "eye": "3f9c86", "legs": "2b292f", "big": 0.95, "bill_long": 0.074},
-	{"id": "pied", "name": "Pied", "coat": "25232b", "wing": "33323a", "edge": "221f27", "belly": "f4efe4", "bill": "a59d8d", "ridge": "77706a", "skin": "db9440", "eye": "3f9a78", "legs": "2b292f", "big": 1.04, "bill_long": 0.088},
-	{"id": "great", "name": "Great", "coat": "282a33", "wing": "64564b", "edge": "26232a", "belly": "282a33", "bill": "a39c90", "ridge": "66615e", "skin": "d9ab3c", "eye": "4aa07c", "legs": "2b292f", "big": 1.08, "bill_long": 0.082},
-	{"id": "darter", "name": "Darter", "coat": "2d2a2e", "wing": "2d2a2e", "edge": "c9c6bd", "belly": "2d2a2e", "bill": "d0ae5e", "ridge": "b7954c", "skin": "d2b45c", "eye": "e0b63c", "legs": "a68d84", "big": 0.98, "bill_long": 0.092},
+	{"id": "little_pied", "name": "Little pied", "coat": "26232b", "wing": "2f2c34", "edge": "24212a", "belly": "f4efe4", "bill": "cda04a", "ridge": "6a5836", "skin": "d6a83e", "eye": "6d5a44", "legs": "302c33", "big": 0.84, "bill_long": 0.056},
+	{"id": "little_black", "name": "Little black", "coat": "25292b", "wing": "353e3c", "edge": "1f2325", "belly": "25292b", "bill": "7f8389", "ridge": "50535b", "skin": "4b5057", "eye": "3f9c86", "legs": "2b292f", "big": 0.88, "bill_long": 0.074},
+	{"id": "pied", "name": "Pied", "coat": "25232b", "wing": "33323a", "edge": "221f27", "belly": "f4efe4", "bill": "a59d8d", "ridge": "77706a", "skin": "db9440", "eye": "3f9a78", "legs": "2b292f", "big": 1.05, "bill_long": 0.088},
+	{"id": "great", "name": "Great", "coat": "282a33", "wing": "50463f", "edge": "26232a", "belly": "282a33", "bill": "a39c90", "ridge": "66615e", "skin": "d9ab3c", "eye": "4aa07c", "legs": "2b292f", "big": 1.14, "bill_long": 0.082},
+	{"id": "darter", "name": "Darter", "coat": "2d2a2e", "wing": "2d2a2e", "edge": "c9c6bd", "belly": "2d2a2e", "bill": "d0ae5e", "ridge": "b7954c", "skin": "d2b45c", "eye": "e0b63c", "legs": "a68d84", "big": 1.06, "bill_long": 0.092},
 ]
 const ABOUT := {"size": 0.55, "speed": 0.28, "gait": "waddle", "stride": 0.13, "flap": {"rate": 3.4, "high": 0.55, "low": 0.50, "glide": 0.15}, "perch": true, "reach": 0.7}
 
@@ -95,6 +95,9 @@ static func build(a: Animal, kind: int) -> void:
 	a.loft([from + Vector3(0, -0.007, -0.004), from + Vector3(0, -0.009, far * 0.48), from + Vector3(0, -0.0075, far * 0.90)], [Vector3(0.0118, 0.004, 0.0080) * bh, Vector3(0.0078, 0.003, 0.0050) * bh, Vector3(0.0030, 0.0020, 0.0028)],
 			func(_u: float, v: float, _p: Vector3) -> Color: return (skin if not k.id == "pied" else bill).lerp(bill, smoothstep(0.05, 0.3, v)), 8, 5)
 	a.on("head")
+	if k.id == "pied":  # A ring of blue skin round each eye.
+		for s: float in [-1.0, 1.0]:
+			m.ball(top + Vector3(0.0225 * s, 0.0235, 0.0300), Vector3(0.0062, 0.0124, 0.0126), Color("4f7fb0"), 8, 4)
 	a.eyes(top + Vector3(0.0222, 0.0235, 0.030) * h, 0.0098 if not darter else 0.0085, Color(k.eye), Vector3(0.88, 0.08, 0.44), 0.58)
 	m.glow = -2.51
 	# Wings folded down the back. Each feather has a dark rim, except a darter's, which has a silver streak.

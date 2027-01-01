@@ -1,13 +1,14 @@
 extends RefCounted
 ## A kangaroo: narrow shoulders over heavy haunches, long feet, and a tail thick enough to sit on. The greys, both sexes of the
-## red, and a small ring-tailed cousin from the rocks, the yellow-footed rock wallaby, which is drawn at two thirds the size.
+## red, and a small ring-tailed cousin from the rocks, the yellow-footed rock wallaby, which is half the size. A red female is a good deal smaller than a
+## male, as they are.
 
 const KINDS := [
 	{"id": "eastern", "name": "Eastern grey", "back": "8d8478", "belly": "f0e8da", "limb": "a69c8f", "face": "b0a698", "muzzle": "938879", "paw": "3a3231", "tail": "4a413d", "ear": "7a6d61", "eye": 0.7, "long": 0.92, "big": 1.0, "chest": 1.0},
 	{"id": "western", "name": "Western grey", "back": "655548", "belly": "cfc0aa", "limb": "66544a", "face": "4f3d34", "muzzle": "3f312c", "paw": "2b2425", "tail": "2f2727", "ear": "3b302d", "eye": 0.0, "long": 1.04, "big": 0.96, "chest": 1.0},
 	{"id": "red", "name": "Red, male", "back": "9a6a50", "belly": "efe0cb", "limb": "c4a690", "face": "a57c65", "muzzle": "b3a192", "paw": "46332e", "tail": "cdb29c", "ear": "957364", "eye": 0.0, "long": 1.10, "big": 1.05, "chest": 1.20},
-	{"id": "flyer", "name": "Red, blue-grey female", "back": "8e9396", "belly": "f4efe4", "limb": "d6d3cc", "face": "a2a5a6", "muzzle": "c4c2bd", "paw": "4c4648", "tail": "dbd8d0", "ear": "888c8f", "eye": 0.0, "long": 1.14, "big": 0.92, "chest": 0.90},
-	{"id": "rock", "name": "Yellow-footed rock wallaby", "back": "9a8c7d", "belly": "f1e8d8", "limb": "bd9060", "face": "a18f7c", "muzzle": "94806c", "paw": "806250", "tail": "c0a078", "ear": "bd9468", "eye": 0.0, "long": 0.92, "big": 0.66, "chest": 0.95},
+	{"id": "flyer", "name": "Red, blue-grey female", "back": "8e9396", "belly": "f4efe4", "limb": "d6d3cc", "face": "a2a5a6", "muzzle": "c4c2bd", "paw": "4c4648", "tail": "dbd8d0", "ear": "888c8f", "eye": 0.0, "long": 1.14, "big": 0.80, "chest": 0.90},
+	{"id": "rock", "name": "Yellow-footed rock wallaby", "back": "9a8c7d", "belly": "f1e8d8", "limb": "bd9060", "face": "a18f7c", "muzzle": "94806c", "paw": "806250", "tail": "c0a078", "ear": "bd9468", "eye": 0.0, "long": 0.92, "big": 0.54, "chest": 0.95},
 ]
 const ABOUT := {"size": 1.35, "coat": "fur", "speed": 2.6, "stride": 1.5, "gait": "hop", "leap": 0.28, "reach": 0.8}
 const WHITE := Color("f4efe4")

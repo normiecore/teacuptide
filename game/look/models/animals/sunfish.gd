@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "silver", "name": "Silver-grey", "back": "777b80", "side": "a4a5a3", "belly": "d6d2c8", "mark": "c5c4be", "fin": "6a6d73", "much": 0.35, "lobes": 0.022, "lump": 0.0},
 	{"id": "blotched", "name": "Dark, pale-blotched", "back": "3f4248", "side": "565960", "belly": "a19f9b", "mark": "dcd9ce", "fin": "4a4d54", "much": 0.9, "lobes": 0.022, "lump": 0.0},
 	{"id": "southern", "name": "Southern, bump-headed", "back": "675f57", "side": "8c8278", "belly": "c9bfb0", "mark": "ada296", "fin": "585049", "much": 0.55, "lobes": 0.0, "lump": 1.0},
-	{"id": "young", "name": "Young one", "back": "72808a", "side": "b9c1bf", "belly": "efebdf", "mark": "f2efe4", "fin": "8a959b", "much": 0.45, "lobes": 0.034, "lump": 0.0, "whole": 0.46, "spiky": true},
+	{"id": "young", "name": "Young one", "back": "72808a", "side": "b9c1bf", "belly": "efebdf", "mark": "f2efe4", "fin": "8a959b", "much": 0.45, "lobes": 0.034, "lump": 0.0, "whole": 0.46, "deep": true},
 ]
 const ABOUT := {"size": 1.5, "coat": "wet_skin", "speed": 0.35, "gait": "swim", "swims": true, "reach": 0.9}
 const SMOOTH := -2.52  ## For kit.glow: plain wet skin, without the clay specks that pots have.
@@ -31,7 +31,7 @@ static func _row(k: Dictionary, v: float) -> Array:
 	out[1] += lump * 0.066 * exp(-pow((float(out[0]) - 0.335) / 0.080, 2.0))
 	out[2] -= lump * 0.050 * exp(-pow((float(out[0]) - 0.365) / 0.075, 2.0))
 	out[3] *= 1.0 + 0.10 * lump
-	if k.has("spiky"):  # Rounder, and deeper for its length.
+	if k.has("deep"):  # Rounder, and deeper for its length.
 		out[1] *= 1.10
 		out[2] *= 1.12
 	return out
@@ -76,13 +76,13 @@ static func build(a: Animal, kind: int) -> void:
 	var mark := Color(k.mark)
 	var fin := Color(k.fin)
 	var much: float = k.much
-	var spiky := k.has("spiky")
+	var deep := k.has("deep")
 	var m := a.kit
 	m.glow = SMOOTH
 	a.joint("body", Vector3.ZERO)
 	var ups := [-1.0, -0.94, -0.80, -0.60, -0.37, -0.13, 0.13, 0.37, 0.60, 0.80, 0.94, 1.0]
 	var n: int = ups.size() - 1
-	var rows := 16 if spiky else 19
+	var rows := 16 if deep else 19
 	m.surf(n * 2, rows + 1, func(u: float, v: float) -> Vector3:
 		var i := roundi(u * n * 2)
 		var up: float = ups[i] if i <= n else ups[n * 2 - i]
@@ -111,7 +111,7 @@ static func build(a: Animal, kind: int) -> void:
 			var ray := 0.5 + 0.5 * cos((v * 2.0 - 1.0) * PI * 4.0)
 			return side.lerp(fin, 0.45 + 0.35 * v).lerp(mark, 0.30 * much * _cloud(p, 4.0)).darkened(0.16 * (1.0 - ray) * c).lightened(0.10 * smoothstep(0.8, 1.0, c)), true)
 	# The two tall fins, each bending in two places. They lean back, with a hard front edge and a blunt tip.
-	var high := 0.44 if not spiky else 0.34
+	var high := 0.44 if not deep else 0.34
 	for s: float in [1.0, -1.0]:
 		var from: float = _row(k, _at(k, -0.180))[1 if s > 0.0 else 2]
 		var path := [Vector3(0, from - s * 0.055, -0.165), Vector3(0, from + s * high * 0.40, -0.218), Vector3(0, from + s * high * 0.76, -0.282), Vector3(0, from + s * high * (1.0 if s > 0.0 else 0.96), -0.345)]
@@ -140,28 +140,12 @@ static func build(a: Animal, kind: int) -> void:
 	m.ball(lips + Vector3(0, 0.0155, 0.013), Vector3(0.0125, 0.0070, 0.0090), Color("efe7d3"), 6, 4)
 	m.ball(lips + Vector3(0, -0.0155, 0.011), Vector3(0.0125, 0.0070, 0.0090), Color("efe7d3"), 6, 4)
 	# Big round eyes with a fleshy rim.
-	var big := 1.28 if spiky else 1.0
+	var big := 1.28 if deep else 1.0
 	var eye := skin(k, _at(k, 0.360), 0.22, 1.0, -0.014)
 	for s: float in [-1.0, 1.0]:
 		m.ball(Vector3((eye.x - 0.004) * s, eye.y, eye.z), Vector3(0.026, 0.047, 0.047) * big, side.lerp(back, 0.45), 11, 5)
 	m.glow = SMOOTH
 	a.eyes(eye, 0.034 * big, Color("c3b89f"), Vector3(0.93, 0.10, 0.36), 0.74, "body")
-	if spiky:  # Short blunt points all round the edge, which it loses as it grows.
-		var shade := side.lerp(belly, 0.5)
-		for i in 8:
-			for s: float in [1.0, -1.0]:
-				var z := 0.392 - i * 0.076
-				if z < -0.12:
-					continue
-				var r := _row(k, _at(k, z))
-				var at := Vector3(0, r[1 if s > 0.0 else 2], z)
-				var slope: float = float(_row(k, _at(k, z - 0.02))[1 if s > 0.0 else 2]) - at.y
-				var out := Vector3(0, s * 0.02, absf(slope) * signf(z)).normalized()
-				m.tube([at - out * 0.012, at + out * 0.036], [0.025, 0.004], shade, 3, 1)
-		for i in 5:
-			var y := lerpf(-0.24, 0.24, i / 4.0)
-			var z := -0.350 - 0.120 * pow(1.0 - pow(y / 0.33, 2.0), 0.42)
-			m.tube([Vector3(0, y, z + 0.02), Vector3(0, y * 1.10, z - 0.045)], [0.014, 0.003], shade, 3, 1)
 
 
 ## A small round patch on the skin. `shape` takes x and y, -1 to 1.

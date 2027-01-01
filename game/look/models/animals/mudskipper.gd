@@ -5,9 +5,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "blue", "name": "Blue-spotted", "main": "6f7258", "back": "565a48", "belly": "c4bfa2", "spot": "78bcd2", "fin": "56665a", "edge": "9ed0da", "arm": "7f7f62", "iris": "a59468", "high": 0.056, "wide": 0.94, "tip": 0.022},
-	{"id": "barred", "name": "Barred", "main": "9a8872", "back": "655443", "belly": "e2dccd", "spot": "dfe2dc", "fin": "a06a5a", "edge": "efe4d2", "arm": "a08c74", "iris": "b59a78", "high": 0.046, "wide": 0.95, "tip": 0.0},
-	{"id": "golden", "name": "Golden-spotted", "main": "b89f74", "back": "8d7756", "belly": "ecdfc2", "spot": "e39a35", "fin": "b8785a", "edge": "f0e2c4", "arm": "b89c70", "iris": "c0a26c", "high": 0.040, "wide": 0.95, "tip": 0.026},
-	{"id": "giant", "name": "Giant", "main": "a0968a", "back": "83786c", "belly": "ebe6db", "spot": "eeebe2", "fin": "6c6a70", "edge": "f0ece2", "arm": "9f958a", "iris": "9c7f62", "high": 0.030, "wide": 1.16, "tip": 0.0},
+	{"id": "barred", "name": "Barred", "main": "9a8872", "back": "655443", "belly": "e2dccd", "spot": "dfe2dc", "fin": "a06a5a", "edge": "efe4d2", "arm": "a08c74", "iris": "b59a78", "high": 0.046, "wide": 0.95, "tip": 0.0, "whole": 0.80},
+	{"id": "golden", "name": "Golden-spotted", "main": "a59a8a", "back": "80776c", "belly": "e6dfd0", "spot": "e8922c", "fin": "b0543f", "edge": "f2ebdc", "arm": "a2978a", "iris": "c0a26c", "high": 0.040, "wide": 0.95, "tip": 0.026, "whole": 0.84},
+	{"id": "giant", "name": "Giant", "main": "a0968a", "back": "83786c", "belly": "ebe6db", "spot": "eeebe2", "fin": "6c6a70", "edge": "f0ece2", "arm": "9f958a", "iris": "9c7f62", "high": 0.030, "wide": 1.16, "tip": 0.0, "whole": 1.35},
 ]
 const HULL := [[-0.078, 0.0225, 0.0050, 0.0035], [-0.060, 0.0255, 0.0035, 0.0065], [-0.030, 0.0335, 0.0030, 0.0110], [0.000, 0.0410, 0.0035, 0.0150], [0.030, 0.0490, 0.0070, 0.0180], [0.055, 0.0560, 0.0120, 0.0205], [0.076, 0.0570, 0.0160, 0.0215], [0.092, 0.0500, 0.0190, 0.0190], [0.102, 0.0400, 0.0220, 0.0130]]
 const ROWS := [-0.077, -0.066, -0.054, -0.042, -0.030, -0.018, -0.006, 0.006, 0.018, 0.030, 0.042, 0.054, 0.066, 0.076, 0.086, 0.094, 0.099, 0.1015]
@@ -194,7 +194,7 @@ static func build(a: Animal, kind: int) -> void:
 				var z := -0.050 + i * 0.0092
 				_mark(m, hull, 1, 3, func(u: float, v: float) -> Vector2: return Vector2(z + (u - 0.5) * 0.0022 * (1.0 - 0.6 * v) + 0.002 * v, lerpf(-0.75, 0.02, v)), spot, 0.0006)
 		"giant":  # One dark stripe from the eye to the tail, and white spots below it.
-			_mark(m, hull, 1, 14, func(u: float, v: float) -> Vector2: return Vector2(lerpf(-0.068, 0.076, v), 0.44 + (u - 0.5) * (0.30 - 0.06 * sin(v * 26.0)) * sqrt(sin(PI * clampf(v, 0.03, 0.94)))), Color("5a4a40"), 0.0005)
+			_mark(m, hull, 1, 14, func(u: float, v: float) -> Vector2: return Vector2(lerpf(-0.068, 0.076, v), 0.44 + (u - 0.5) * (0.30 - 0.06 * sin(v * 26.0)) * sqrt(sin(PI * clampf(v, 0.03, 0.94)))), Color("3a302c"), 0.0005)
 			for q: Vector2 in [Vector2(0.087, -0.10), Vector2(0.079, 0.06), Vector2(0.078, -0.28), Vector2(0.070, -0.10), Vector2(0.063, -0.34), Vector2(0.060, 0.08), Vector2(0.052, -0.14), Vector2(0.036, 0.00), Vector2(0.022, -0.16), Vector2(0.006, 0.02), Vector2(-0.012, -0.14), Vector2(-0.030, 0.02)]:
 				_dot(m, hull, q.x, q.y, 0.0017, 0.065, spot, 5)
 	# The low second fin, and one to match beneath.
@@ -286,6 +286,7 @@ static func _arms(a: Animal, by: Vector3, hand := 0.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))
 	match what:
 		"go", "run":  # Rows itself along: both arms forward, then both back, with the tail dragging a line in the mud.
 			var stride := a.way / (float(ABOUT.stride) * (1.0 if what == "go" else 1.5))

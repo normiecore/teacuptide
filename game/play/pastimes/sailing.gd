@@ -324,7 +324,7 @@ func _show() -> void:
 		game.sound.play("arrive")
 	elif got.largest and not met_now:
 		said = words.largest
-	var long := words.long.format({"name": Wildlife.all()[held.id].name, "cm": int(held.cm)}) as String
+	var long := words.long.format({"name": Wildlife.short(held.id, 0), "cm": int(held.cm)}) as String
 	say("%s %s" % [said, words.cm.format({"cm": int(held.cm)})] if met_now else "%s %s" % [long, said], 7.0)
 
 

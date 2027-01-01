@@ -5,8 +5,8 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "brown", "name": "Dark brown", "back": "57453a", "belly": "d3cdc0", "spot": "e3d8bd", "tail": "493a32", "tip": "3d302b", "bill": "565c63", "skin": "2e2a2f"},
-	{"id": "red", "name": "Reddish", "back": "85604a", "belly": "cfab82", "spot": "e6c998", "tail": "70503e", "tip": "5f3828", "bill": "50565d", "skin": "2e2a2f"},
-	{"id": "northern", "name": "Small northern", "back": "8b7a63", "belly": "e2d8c0", "spot": "efe5ca", "tail": "a58a5e", "tip": "8c7350", "bill": "6b7278", "skin": "3d3738", "whole": 0.80},
+	{"id": "red", "name": "Reddish", "back": "735444", "belly": "cbb08f", "spot": "e6c998", "tail": "644839", "tip": "523528", "bill": "50565d", "skin": "2e2a2f"},
+	{"id": "northern", "name": "Small northern", "back": "6e5848", "belly": "ddd0b6", "spot": "ebdfc4", "tail": "5f4b3e", "tip": "4f3e35", "bill": "6b7278", "skin": "3d3738", "whole": 0.80},
 	{"id": "white", "name": "White", "back": "fbf6ec", "belly": "f4eee0", "spot": "f4efe4", "tail": "f6f0e4", "tip": "5a473b", "bill": "52585f", "skin": "39343a"},
 ]
 const ABOUT := {"size": 0.48, "coat": "fur", "speed": 0.30, "stride": 0.15, "gait": "walk", "swims": false, "reach": 0.4}

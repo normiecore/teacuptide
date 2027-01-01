@@ -6,7 +6,7 @@ const KINDS := [
 	{"id": "satin_male", "name": "Satin, male", "back": "1f2239", "sheen": "343f74", "belly": "1c1d32", "wing": "1e2036", "tail": "1c1e34", "head": "212542", "bill": "bfc9b4", "eye": "7a5fd0", "leg": "a3a07c", "thing": "cap"},
 	{"id": "green", "name": "Satin, female", "back": "66704e", "sheen": "7b8560", "belly": "dcd9b4", "wing": "75614e", "tail": "7a624c", "head": "6c7558", "bill": "5b5348", "eye": "4b74cf", "leg": "9a9474", "thing": "feather"},
 	{"id": "changing", "name": "Satin, changing", "back": "66704e", "sheen": "7b8560", "belly": "d6d4b0", "wing": "726050", "tail": "75614e", "head": "6c7558", "bill": "a9ae92", "eye": "6466cc", "leg": "a09a78", "thing": "cap"},
-	{"id": "regent", "name": "Regent, male", "back": "25212a", "sheen": "38343f", "belly": "211d26", "wing": "25212a", "tail": "221e27", "head": "dfb040", "bill": "dcae52", "eye": "ecd06a", "leg": "4a4442", "thing": "feather"},
+	{"id": "regent", "name": "Regent, male", "back": "25212a", "sheen": "38343f", "belly": "211d26", "wing": "25212a", "tail": "221e27", "head": "dfb040", "bill": "dcae52", "eye": "ecd06a", "leg": "4a4442", "thing": "leaf"},
 ]
 const GOLD := Color("dda934")
 const INK := Color("20243f")
@@ -31,6 +31,7 @@ static func build(a: Animal, kind: int) -> void:
 		var n := sin(p.x * 61.0 + p.y * 74.0 + 0.6) + sin(p.z * 83.0 - p.y * 52.0 + p.x * 30.0) + 0.6 * sin(p.y * 118.0 + p.z * 47.0)
 		return c.lerp(INK, smoothstep(0.10, 0.38, n))
 	a.joint("body", Vector3(0, 0.075, -0.005))
+	var skin := m.points.size()
 	a.loft([Vector3(0, 0.084, -0.066), Vector3(0, 0.094, -0.022), Vector3(0, 0.115, 0.022), Vector3(0, 0.156, 0.050)],
 			[Vector2(0.022, 0.020), Vector2(0.045, 0.044), Vector2(0.049, 0.048), Vector2(0.0355, 0.036)], func(u: float, v: float, p: Vector3) -> Color:
 				var up := Figure.up_of(u)
@@ -39,8 +40,14 @@ static func build(a: Animal, kind: int) -> void:
 					return belly.lerp(top, smoothstep(-0.2, 0.4, up)).lerp(GOLD, smoothstep(0.62, 0.72, v) * smoothstep(-0.05, 0.25, up))
 				var under := belly
 				if scaled:  # Each pale feather has a dark edge, which makes a pattern of scales.
-					under = belly.lerp(Color("6f6a48"), 0.85 * _scale(roundi(u * 18.0), roundi(v * 16.0)) * smoothstep(0.02, 0.15, v))
+					under = belly.darkened(0.04)
 				return patch.call(under.lerp(top, smoothstep(0.0, 0.30, up)), p), 18, 10)
+	if scaled:
+		for row in 4:
+			for i in 7:
+				var u := (i - 3) * 0.066 + (0.033 if row % 2 else 0.0)
+				if absf(u) < 0.215 and (kind == 1 or (i + row) % 3):
+					_scallop(m, skin, fposmod(u, 1.0), 5.6 + row * 1.85, Color("756b46"))
 	# Head: round and smooth, with feathers coming down over the root of a stout bill.
 	a.joint("head", Vector3(0, 0.152, 0.048), "body")
 	m.glow = Figure.FACE
@@ -65,7 +72,7 @@ static func build(a: Animal, kind: int) -> void:
 	var feathers := func(along: float, across: float, p: Vector3) -> Color:
 		var c := wing.lerp(back, smoothstep(0.30, 0.10, along)).darkened(0.12 * smoothstep(0.1, 0.9, sin(across * 25.0)))
 		if kind == 3:
-			return c.lerp(GOLD, smoothstep(0.24, 0.34, along) * smoothstep(0.92, 0.82, along) * smoothstep(0.02, 0.12, across))
+			return c.lerp(GOLD, smoothstep(0.24, 0.34, along) * smoothstep(0.86, 0.76, along) * smoothstep(0.02, 0.12, across))
 		if kind == 0:
 			return c.lerp(sheen, 0.45 * smoothstep(0.5, 0.9, sin(across * 13.0 + along * 5.0)))
 		return patch.call(c, p)
@@ -84,14 +91,27 @@ static func build(a: Animal, kind: int) -> void:
 	_treasure(a, k.thing, GIFT, false)
 
 
-## A dark spot on every other feather, staggered from row to row like roof tiles.
-static func _scale(column: int, row: int) -> float:
-	return float(row % 2 == 0 and (column + row / 2) % 2 == 0)
+## The dark edge of one pale feather: a thin crescent on the breast, which was drawn just before from point `from`, 18 points
+## round. `row` counts along it, and the open side looks at the head.
+static func _scallop(m: MeshKit, from: int, u: float, row: float, color: Color) -> void:
+	var at := func(x: float, y: float) -> Vector3:
+		var along := clampf(y, 0.0, 15.99)
+		var i := int(fposmod(x, 1.0) * 18.0)
+		var k := from + int(along) * 19 + i
+		var across := fposmod(x, 1.0) * 18.0 - i
+		return m.points[k].lerp(m.points[k + 1], across).lerp(m.points[k + 19].lerp(m.points[k + 20], across), along - int(along))
+	var k0 := from + int(row) * 19 + int(u * 18.0)
+	var out := (m.normals[k0] + m.normals[k0 + 1] + m.normals[k0 + 19] + m.normals[k0 + 20]).normalized()
+	m.surf(4, 2, func(x: float, v: float) -> Vector3:  # Raised along its middle, which also tells surf which way is out.
+		var side := x * 2.0 - 1.0
+		var deep := 0.62 * side * side + v * 0.40 * (1.0 - side * side)
+		return (at.call(u + side * 0.029, row + deep) as Vector3) + out * (0.0008 + 0.0022 * sin(v * PI)), color)
 
 
-## A bottle top, or a parrot's blue feather.
+## A bottle top, a parrot's blue feather, or a green leaf: regents set out leaves, seeds and shells.
 static func _treasure(a: Animal, thing: String, at: Vector3, held: bool) -> void:
-	var blue := Color("3a6fc4")
+	var blue := Color("3a6fc4") if thing != "leaf" else Color("7f9a3e")
+	var vein := Color("28304f") if thing != "leaf" else Color("55692c")
 	if thing == "cap":
 		var round_ := [Vector2(0.0, 0.0055), Vector2(0.0135, 0.0055), Vector2(0.0160, 0.0030), Vector2(0.0165, -0.0055), Vector2(0.0135, -0.0055), Vector2(0.0125, 0.0020), Vector2(0.0, 0.0022)]
 		var turn_ := Basis.from_euler(Vector3(1.25, 0, 0)) if held else Basis.IDENTITY
@@ -105,7 +125,7 @@ static func _treasure(a: Animal, thing: String, at: Vector3, held: bool) -> void
 			var w := (u - 0.5) * 0.021 * sqrt(maxf(sin(clampf(v * 0.93 + 0.05, 0.0, 1.0) * PI), 0.01))
 			var hump := 0.0035 * (1.0 - pow(u * 2.0 - 1.0, 2.0)) + 0.012 * v * v
 			return at + (Vector3(x, hump - 0.002, w) if held else Vector3(x, hump, w)), func(u: float, v: float, _p: Vector3) -> Color:
-				return blue.lerp(Color("28304f"), 0.75 * smoothstep(0.3, 0.05, absf(u - 0.5)) if v > 0.85 or absf(u - 0.5) < 0.1 else 0.0).lightened(0.12 * u))
+				return blue.lerp(vein, 0.75 * smoothstep(0.3, 0.05, absf(u - 0.5)) if v > 0.85 or absf(u - 0.5) < 0.1 else 0.0).lightened(0.12 * u))
 
 
 ## Wings half open and swept back, k from 0 to 1.

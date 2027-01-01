@@ -21,7 +21,7 @@ const KINDS := [{
 	"tail": {"long": 0.048, "wide": 0.046, "fork": 0.85, "color": "d9c455", "tip": "a89a3e"},
 	"side": [Vector3(0.0165, -0.006, 0.042), Vector3(0.027, -0.016, 0.0), 0.007, "e2d58c", "efe7b4"],
 	"low_fin": [Vector3(0, -0.033, 0.036), Vector3(0, -0.044, 0.018), 0.006, "eee9cc", "f5f2e0"],
-	"marks": [{"stripe": [[-0.072, 0.02], [-0.02, 0.1], [0.045, 0.22]], "wide": 0.16, "color": "ecd45a"}, {"spots": [[0.047, 0.36, 0.0042, 0.13]], "color": "2f3a3e"}],
+	"marks": [{"stripe": [[-0.072, 0.02], [-0.02, 0.1], [0.045, 0.22]], "wide": 0.20, "color": "ddd596"}, {"spots": [[0.047, 0.36, 0.0042, 0.13]], "color": "2f3a3e"}],
 }]
 const ABOUT := {"size": 0.22, "coat": "scale", "speed": 0.4, "gait": "swim", "wave": 0.17, "beat": 1.4, "swims": true, "reach": 0.4, "bends": 0.9}
 

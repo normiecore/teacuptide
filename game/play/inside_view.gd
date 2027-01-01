@@ -560,6 +560,7 @@ func name_ways(at: Dictionary) -> void:
 			at[name_] = there
 			if does.is_empty():
 				does = {name_: game.words.hints.touch_to % ways[name_][1]}
+	game.hud.tells = game._called.name if game._called.get("tells", false) else ""
 	game.hud.show_labels(at, does)
 
 
