@@ -55,16 +55,22 @@ func build() -> void:
 		cove.add_child(node)
 		game.look.put(m, node, Vector3(-THINGS[i][1] * 0.5, 0, 0))
 		_hung.append(node)
-	var d := MeshKit.new(187)
-	CupboardModels.door(d)
 	var hut := CupboardModels.hut_xf(cove)
-	_door = game.look.put(d, cove, hut * CupboardModels.DOOR)
+	_door = Node3D.new()
+	cove.add_child(_door)
+	for open: float in [0.0, 1.0]:  # It gets out of the way with the hut, whose middle lies elsewhere from a door that stands open.
+		var d := MeshKit.new(187)
+		CupboardModels.door(d)
+		d.hangs_on(_door_xf(open).affine_inverse() * Vector3.ZERO)
+		game.look.put(d, _door).material_override = game.look.tall
 	var r := MeshKit.new(188)
 	r.keep_shape = true
 	var end := hut * CupboardModels.LATCH
 	CoveModels.rope(r, _b, end, 0.05)
 	r.tube([end, hut * (CupboardModels.LATCH + Vector3(-0.03, -0.55, 0.0))], [0.013, 0.013], Color("e6dcc4"), 3, 2)
+	r.hangs_on(hut.origin)
 	_tied = game.look.put(r, cove, Vector3.ZERO, false)
+	_tied.material_override = game.look.tall
 	_picture = Node3D.new()
 	cove.add_child(_picture)
 	var f := MeshKit.new(189)
@@ -153,6 +159,11 @@ func step(dt: float) -> void:
 	_show()
 
 
+## Where the door is in the hut's own space.
+static func _door_xf(open: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, 1.95 * open), CupboardModels.DOOR)
+
+
 func _show() -> void:
 	var along := (_b - _a).normalized()
 	var turned := Basis(along, Vector3.UP, along.cross(Vector3.UP).normalized())
@@ -161,7 +172,9 @@ func _show() -> void:
 		var lifted := 0.16 if i == _held else 0.0
 		var blows: float = _wind[i] * (0.42 + (0.0 if game.view.still else 0.13 * sin(_time * 2.1 + t * 5.0)))
 		_hung[i].transform = Transform3D(turned * Basis(Vector3.RIGHT, -blows), CoveModels.along(_a, _b, SAG, t) + Vector3(0, lifted, 0))
-	_door.transform = CupboardModels.hut_xf(cove) * Transform3D(Basis(Vector3.UP, 1.95 * _swung), CupboardModels.DOOR)
+	_door.transform = CupboardModels.hut_xf(cove) * _door_xf(_swung)
+	for i in 2:
+		(_door.get_child(i) as Node3D).visible = (_swung >= 0.5) == (i == 1)
 	_tied.visible = _swung < 0.5
 	var out: bool = _can_move() or on
 	_picture.visible = out

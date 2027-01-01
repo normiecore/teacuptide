@@ -89,4 +89,6 @@ static func _windows(s: Shore, sim: Sim) -> void:
 		m.xf = Transform3D(Basis(Vector3.UP, HOUSES[i][1]), s.at(HOUSES[i][0]))
 		for z: float in [1.18, -1.18]:
 			m.box(Vector3(-0.58, 1.10, z), Vector3(0.485, 0.485, 0.05), Color("ffd98a"), Vector3.ZERO, 0.0)
-	s.extras.windows = s._look.put(m, s)
+		m.hangs_on(m.xf.origin)
+	s.extras.windows = s._look.put(m, s, Vector3.ZERO, false)
+	s.extras.windows.material_override = s._look.tall

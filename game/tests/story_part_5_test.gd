@@ -168,6 +168,11 @@ func case_the_first_window() -> void:
 	await _with("stove_lit")
 	check(Folk.windows(sim) == [0], "a window is lit")
 	check(sim.seen("story:stove"), "and the story goes on")
+	var panes: MeshInstance3D = main.shore.extras.get("windows")
+	check(panes != null and panes.material_override == main.look.tall, "the light gets out of the way with its house")
+	await wait(3.0)
+	var sid: NeighbourSpots.One = main.whereabouts.spots.washing_cove.ones.get("sid")
+	check(Hoard.is_stopping(sim) and sid != null and is_same(sid.minds.get("at"), Strand.STEP_TILE), "Sid is at her step by the time the list says so")
 	await picture("five_window")
 
 

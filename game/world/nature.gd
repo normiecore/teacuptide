@@ -181,10 +181,7 @@ func scatter(ids: Array, count: int, area: Rect2, allowed := Callable(), sizes :
 
 ## Everything drawn into `tall` since the last call stands here, and sinks as one.
 func stands(at: Vector3) -> void:
-	var from := tall.anchors.size()
-	tall.anchors.resize(tall.points.size())
-	for i in range(from, tall.points.size()):
-		tall.anchors[i] = Vector2(at.x, at.z)
+	tall.hangs_on(at)
 
 
 func shore() -> Shore:
