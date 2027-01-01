@@ -361,6 +361,15 @@ func gap(at: Vector2) -> float:
 	return least
 
 
+## The young ones who lie near `node`, or null.
+func young_by(node: Node3D) -> Node3D:
+	for s: NeighbourSpots in _all():
+		var young := s.get_node_or_null("young") as PoolYoung
+		if young and young.how != "" and young.is_visible_in_tree() and young.global_position.distance_to(node.global_position) < CloseUp.TOGETHER:
+			return young
+	return null
+
+
 ## The same for their young ones on a beach, who are very small.
 func gap_young(at: Vector2) -> float:
 	return _young_at(at)[1]

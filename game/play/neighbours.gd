@@ -157,7 +157,16 @@ func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
 		talking_to = ""
 		game.scene_view.begin(chapter.view)
 		return
-	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
+	var lines: Array = Locals.back(game.sim, id) + Named.lines(game.sim, chapter)
+	var shown: Node3D = game.whereabouts.young_by(node) if chapter.get("shows", "") == "young" else null
+	if shown:  # Its first line is about them, and is read with them in the picture.
+		_say(id, shown, [lines.pop_front()], _tell_rest.bind(id, node, chapter, lines))
+	else:
+		_tell_rest(id, node, chapter, lines)
+
+
+func _tell_rest(id: String, node: Node3D, chapter: Dictionary, lines: Array) -> void:
+	_say(id, node, lines, func() -> void:
 		if not chapter.has("choice"):
 			_told(id, chapter)
 			return
