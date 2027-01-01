@@ -17,6 +17,7 @@ Changed
 
 Fixed
 - You step out of the basket onto the planks at the top.
+- Notifications about friends stay on after you close the game. If you had them on, you'll be asked once more.
 
 ## 20261230.521
 
