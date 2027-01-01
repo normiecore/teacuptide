@@ -188,7 +188,7 @@ func _gap(area: Node3D, job: Dictionary, i: int, at: Vector2) -> float:
 	var last := area.to_global(foot + Vector3(0, float(job.get("high", 0.2)), 0))
 	var out: float = game.screen_gap(last, at)
 	for by: Array in job.get("along", []):
-		var next := area.to_global(foot + Vector3(float(by[0]), float(by[1]), 0))
+		var next := area.to_global(foot + Vector3(float(by[0]), float(by[1]), float(by[2]) if by.size() > 2 else 0.0))
 		if not game.view.is_position_behind(last) and not game.view.is_position_behind(next):
 			out = minf(out, at.distance_to(Geometry2D.get_closest_point_to_segment(at, game.view.unproject_position(last), game.view.unproject_position(next))))
 		last = next
