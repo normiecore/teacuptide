@@ -19,10 +19,10 @@ const ROLL := 10.0  ## and how far past its rim it may come all the same.
 const STEPPED := ["flat_stone", "steps"]  ## Laid one after another too, though they don't join up.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
-	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "look": "Look inside", "closer": "Look closer"}
+	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "look": "Look inside", "closer": "Look closer", "photo": "Photograph", "about": "About"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "here": Color("4f9070"), "return": Color("4f9070"), "sow": Color("4f9070"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8"), "photo": Color("c9793f"), "about": Color("3f8790")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays if it is something new to do,
 const UNDO_FOR := 5.0  ## and if it is Undo, as beside everything else. Longer with larger words.
@@ -1633,6 +1633,8 @@ func _picture(kind: String, clear: float) -> void:
 		"food": _leaf_in_bowl(clear)
 		"look", "closer": _eye(clear)
 		"ground": _squares(clear)
+		"photo": _camera(clear)
+		"about": _book(clear)
 		"dress": _shirt(Vector2.ZERO, 1.0, clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
 		"all":
@@ -2075,3 +2077,24 @@ func _dab(id: String, color: Color, clear: float) -> void:
 			Glyphs.dot(_layer, Vector2(cos(a), sin(a)) * 8.6, shade[1], Color(shade[0], clear))
 	Glyphs.dot(_layer, Vector2.ZERO, 5.0, Color(color, clear))
 	Glyphs.dot(_layer, Vector2.ZERO, 3.8, Color(Color("8a5a2c") if color.get_luminance() > 0.45 else Color("f6d36b"), clear))
+
+
+## A small camera.
+func _camera(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		var box := PackedVector2Array([Vector2(-12, -5), Vector2(-5.5, -5), Vector2(-3.5, -8.5), Vector2(3.5, -8.5), Vector2(5.5, -5), Vector2(12, -5), Vector2(12, 8.5), Vector2(-12, 8.5), Vector2(-12, -5), Vector2(-5.5, -5)])
+		_layer.draw_polyline(Transform2D(0.0, pass_[0]) * box, pass_[1], 2.5, true)
+		_layer.draw_arc(Vector2(0, 1.4) + pass_[0], 4.1, 0.0, TAU, 20, pass_[1], 2.4, true)
+
+
+## An open book.
+func _book(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		for way: float in [-1.0, 1.0]:
+			var leaf := PackedVector2Array()
+			for i in 7:
+				leaf.append(Vector2(way * 2.0 * i, -6.0 - sin(PI * i / 6.0) * 2.4) + pass_[0])
+			for i in 7:
+				leaf.append(Vector2(way * (12.0 - 2.0 * i), 7.5 - sin(PI * (6 - i) / 6.0) * 2.4) + pass_[0])
+			leaf.append(leaf[0])
+			_layer.draw_polyline(leaf, pass_[1], 2.3, true)

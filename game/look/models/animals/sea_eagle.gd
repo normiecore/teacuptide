@@ -5,8 +5,8 @@ extends RefCounted
 const KINDS := [
 	{"id": "grown", "name": "Sea eagle", "head": "f2ede2", "front": "f2ede2", "back": "62646a", "wing": "6c6e73", "flight": "353338", "lining": "f0ebdf", "tail": "f2ede2", "root": "3d3c40", "bill": "84888b", "cere": "a7abb0", "hook": "3c3e47", "eye": "553a2a", "legs": "d8ceb4", "big": 1.0},
 	{"id": "young", "name": "Young sea eagle", "head": "c8b698", "front": "87705c", "back": "5c4b40", "wing": "6b584b", "flight": "382d2a", "lining": "857060", "tail": "e2d5bd", "root": "e2d5bd", "bill": "6d6a6c", "cere": "9d9994", "hook": "3b383d", "eye": "4b3324", "legs": "cfc3a6", "big": 0.98},
-	{"id": "osprey", "name": "Osprey", "head": "f2ede2", "front": "f2ede2", "back": "57453a", "wing": "5f4c40", "flight": "4a3d37", "lining": "eee6d6", "tail": "cbbca4", "root": "cbbca4", "bill": "34323a", "cere": "8f979c", "hook": "2a282f", "eye": "cfae52", "legs": "c3c8c4", "big": 0.88},
-	{"id": "brahminy", "name": "Brahminy kite", "head": "f4efe4", "front": "f4efe4", "back": "755247", "wing": "7d5a4c", "flight": "755247", "lining": "704d42", "tail": "a07a5e", "root": "845a45", "bill": "bfbfae", "cere": "cbc28e", "hook": "83898a", "eye": "4b2c1f", "legs": "c4ad6c", "big": 0.76},
+	{"id": "osprey", "name": "Osprey", "head": "f2ede2", "front": "f2ede2", "back": "57453a", "wing": "5f4c40", "flight": "4a3d37", "lining": "eee6d6", "tail": "cbbca4", "root": "cbbca4", "bill": "34323a", "cere": "8f979c", "hook": "2a282f", "eye": "cfae52", "legs": "c3c8c4", "big": 0.80},
+	{"id": "brahminy", "name": "Brahminy kite", "head": "f4efe4", "front": "f4efe4", "back": "755247", "wing": "7d5a4c", "flight": "755247", "lining": "704d42", "tail": "a07a5e", "root": "845a45", "bill": "bfbfae", "cere": "cbc28e", "hook": "83898a", "eye": "4b2c1f", "legs": "c4ad6c", "big": 0.68},
 ]
 const ABOUT := {"size": 0.60, "coat": "feather", "speed": 1.9, "gait": "strut", "stride": 0.22, "flap": {"rate": 1.15, "high": 0.50, "low": 0.34, "glide": 0.84, "rhythm": 0.10}, "perch": true, "reach": 0.95}
 const PLAIN := -2.51  ## Kit glow without the clay specks, which look like dirt on a white front.
@@ -60,8 +60,15 @@ static func build(a: Animal, kind: int) -> void:
 				if young:
 					f = f.lerp(c.back, 0.40 * smoothstep(0.35, 0.8, up) * smoothstep(0.11, 0.07, p.z)).lerp(c.back, 0.42 * smoothstep(0.45, 0.2, absf(up - 0.05)) * smoothstep(0.075, 0.055, p.z))
 				if osprey:  # The dark line through the eye, that runs down the side of the neck, and a smudge on the crown.
-					f = f.lerp(Color("46382f"), smoothstep(0.42, 0.26, absf(up - 0.18 - 2.2 * minf(p.z - 0.075, 0.0))) * smoothstep(0.122, 0.110, p.z))
+					f = f.lerp(Color("46382f"), smoothstep(0.46, 0.30, absf(up - 0.34 - 3.2 * minf(p.z - 0.095, 0.0))) * smoothstep(0.134, 0.122, p.z))
 				return f, 14, 9)
+	if osprey:  # The mask: a broad dark band from the bill through the eye and down to the nape.
+		for s: float in [-1.0, 1.0]:
+			var line := [Vector3(0.0360, 0.5540, 0.1260), Vector3(0.0560, 0.5640, 0.1030), Vector3(0.0665, 0.5610, 0.0750), Vector3(0.0690, 0.5500, 0.0450), Vector3(0.0570, 0.5300, 0.0120)]
+			a.sheet(1, 4, func(u: float, v: float) -> Vector3:
+				var i := roundi(v * 4.0)
+				var high: float = [0.0035, 0.0110, 0.0130, 0.0150, 0.0130][i]
+				return Vector3(line[i].x * s, line[i].y + (u * 2.0 - 1.0) * high, line[i].z), Color("46382f"))
 	if osprey:  # A short ragged crest at the nape.
 		a.loft([_h(0.582, 0.045), _h(0.578, 0.010), _h(0.560, -0.028)], [Vector2(0.026, 0.010), Vector2(0.024, 0.014), Vector2(0.006, 0.006)],
 				func(_u: float, v: float, _p: Vector3) -> Color: return Color(c.head).lerp(c.back, 0.75 * smoothstep(0.35, 0.9, v)), 7, 3)

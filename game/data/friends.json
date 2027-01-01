@@ -441,7 +441,7 @@
   "bells_ask": "Would you like your phone to tell you when a friend says yes, comes over, leaves a gift, writes in your guest book, calls you on the radio, or leaves you a line or a card?{ours}\n\nYou can change it under Friends, then More.",
   "bells_ours": "For notifications our server keeps a code for this phone, which ones you want and the words to show, with your friends' names. We could read those, and use them only for this. If you're a child, ask a grown-up first.",
   "bells_move": "Notifications about friends now come from our own server instead of Apple's iCloud, so that friends on Android can reach you later too. None come until you touch Okay.\n\nIf you do, our server keeps a code for this phone, which notifications you want and the words to show, with your friends' names. We could read those, and use them only for this.\n\nIf you touch Not now, they are turned off. You can turn them on again under Friends, then More.\n\nIf you're a child, please show this to a grown-up.",
-  "bells_again": "Notifications about friends were switched off by a fault in the game. It's mended now.{ours}\n\nWould you like them on again? You can change it under Friends, then More.",
+  "bells_again": "A fault in the game may have switched off your notifications about friends. It's mended now.{ours}\n\nWould you like them on again? You can change this later under Friends, then More.",
   "bells_visit": "A friend comes over",
   "bells_gift": "A gift arrives",
   "bells_page": "Guest book",

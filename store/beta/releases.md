@@ -13,12 +13,11 @@ page is not about it.
 ## Next build
 
 Changed
-- The basket at the Green Pool now rides up and back down. You can turn the view on the way.
+- You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
 
 Fixed
-- You step out of the basket onto the planks at the top.
-- Notifications about friends stay on after you close the game. If you had them on, you'll be asked once more.
-- The old burrow holes on the way inland are solid from behind too.
+- Notifications about friends no longer switch themselves off when you close the game. If yours did, the game asks if you want them back on.
+- The old burrow holes on the way inland no longer look cut off from behind.
 
 ## 20261230.521
 

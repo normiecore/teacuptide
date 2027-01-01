@@ -1474,6 +1474,8 @@ func _tap(at: Vector2) -> void:
 	var origin := view.project_ray_origin(at)
 	var ray := view.project_ray_normal(at)
 	var label := hud.label_at(at)
+	if wildlife.naming.tap_name(label):
+		return
 	if _called_at().has(label) or inside.names(label):  # The name of a thing leads nowhere. What is under it is wanted.
 		label = ""
 	if label in ["Go ashore", crab_name()] and (mode == Mode.SHORE or here_home().tile_under(origin, ray) != null or not hands.thing_at(at).is_empty()):
@@ -1552,7 +1554,7 @@ func _is_ready(plant: Dictionary) -> bool:
 
 
 func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
-	var said := sim.by_uid(_called.uid) if _says_what_to_do_at(at) else {}
+	var said := sim.by_uid(_called.get("uid", -1)) if _says_what_to_do_at(at) else {}
 	_called = {}
 	if arrange.tapped(at):
 		return
@@ -1612,7 +1614,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
-	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)):
+	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)) and not wildlife.visitor_at(at, minf(hands.gap_to_thing - 12.0, screen_gap(nipper.head(), at))):
 		nipper.ask()
 		return
 	if thing.is_empty() and not walled and pastimes.tap_home(at, origin, ray):
@@ -1633,15 +1635,18 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if kin.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 6.0)):
 		return
-	if wildlife.tap_home(at, minf(REACH * 0.75, hands.gap_to_thing - 12.0)):
+	if wildlife.tap_home(at, hands.gap_to_thing - 12.0):
 		return
 	# Moths sleep on the lantern and frogs sit in the bowl, and it is mostly the lantern or the bowl that is wanted.
 	for id: String in home.animals:
 		if wildlife.is_on(id, at):
 			if whereabouts.regular(id, home.animals[id]):
 				return
-			if Kin.settled(sim, id).is_empty():  # Only looking in. A hold is for that (play/hold_ground.gd).
-				continue
+			if Kin.settled(sim, id).is_empty():  # Only looking in. What it has to say is for a hold (play/hold_ground.gd).
+				if wildlife.naming.is_in_the_way():
+					continue
+				wildlife.naming.touch_regular(id, home.animals[id])
+				return
 			if not kin.touch_settled(id):
 				wildlife.regular(home.animals[id], id, Sayings.turn(sim, "touch " + id, words.creatures_home[id][sim.creature_step(id)]))
 			return

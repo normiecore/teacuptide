@@ -167,7 +167,7 @@ func _let_in() -> void:
 	if who.is_empty():
 		return
 	game.pastimes.named("sea_room").let_in(who.id, who.place, who.light)
-	var said: String = game.words.fishing.giant_home.format({"name": Wildlife.all()[who.id].name, "cm": int(who.cm), "crab": game.crab_name()})
+	var said: String = game.words.fishing.giant_home.format({"name": Wildlife.short(who.id, 0), "cm": int(who.cm), "crab": game.crab_name()})
 	if on:
 		_said = said  # Once it is over, or it would be hushed on the way out.
 	else:

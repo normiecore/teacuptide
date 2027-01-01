@@ -4,9 +4,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "turnstone", "name": "Ruddy turnstone", "shape": "stout", "big": 1.0, "back": "8d6350", "dark": "2a252b", "bill": "2b2730", "legs": "b07a5c", "tip": "2a252b"},
-	{"id": "stint", "name": "Red-necked stint", "shape": "neat", "big": 0.78, "back": "82756a", "dark": "463d39", "bill": "2b2730", "legs": "332e36", "tip": "3c3535"},
-	{"id": "sanderling", "name": "Sanderling", "shape": "neat", "big": 0.98, "back": "a8abad", "dark": "7d8184", "bill": "2b2730", "legs": "2b2730", "tip": "38353c"},
-	{"id": "curlew", "name": "Far eastern curlew", "shape": "curlew", "big": 1.0, "back": "98887a", "dark": "4d423b", "bill": "4a3c3a", "legs": "8c959b", "tip": "4b3e37"},
+	{"id": "stint", "name": "Red-necked stint", "shape": "neat", "big": 0.70, "back": "82756a", "dark": "463d39", "bill": "2b2730", "legs": "332e36", "tip": "3c3535"},
+	{"id": "sanderling", "name": "Sanderling", "shape": "neat", "big": 0.93, "back": "a8abad", "dark": "7d8184", "bill": "2b2730", "legs": "2b2730", "tip": "38353c"},
+	{"id": "curlew", "name": "Far eastern curlew", "shape": "curlew", "big": 1.14, "back": "98887a", "dark": "4d423b", "bill": "4a3c3a", "legs": "8c959b", "tip": "4b3e37"},
 ]
 const ABOUT := {"size": 0.24, "coat": "feather", "speed": 0.55, "gait": "strut", "stride": 0.085, "flap": {"rate": 5.5, "high": 0.62, "low": 0.55, "glide": 0.22}, "hidden": ["shell"], "reach": 0.6}
 const WHITE := Color("f4efe4")
@@ -77,7 +77,10 @@ static func build(a: Animal, kind: int) -> void:
 		Plumage.folded(a, s, w.map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]) * g), w.map(func(p: Array) -> Vector2: return Vector2(p[3], p[4]) * g),
 				_folded.bind(id, back, dark, tip), 8, 12)
 		Plumage.spread(a, s, Vector3(w[0][0] * 0.9, w[0][1], w[0][2] - 0.008) * g, float(f.span) * g, float(f.chord) * g, _open.bind(id, back, dark, tip), 0.85, 0.62, 0, 11, 4)
-		Plumage.leg(a, s, hip, Vector3(f.hip[0] * 1.1, 0, f.foot) * g, float(f.leg) * g, float(f.toe) * g, Color(k.legs), float(f.leg) * 2.3 * g, WHITE if id != "curlew" else Color("d8c5a6"))
+		if id == "sanderling":
+			_three_toes(a, s, hip, Vector3(f.hip[0] * 1.1, 0, f.foot) * g, float(f.leg) * g, float(f.toe) * g, Color(k.legs))
+		else:
+			Plumage.leg(a, s, hip, Vector3(f.hip[0] * 1.1, 0, f.foot) * g, float(f.leg) * g, float(f.toe) * g, Color(k.legs), float(f.leg) * 2.3 * g, WHITE if id != "curlew" else Color("c9bda9"))
 	var tail: Array = f.tail
 	Plumage.tail(a, Vector3(0, tail[0], tail[1]) * g, Vector3(0, tail[2], tail[3]) * g, 0.030 * g, 0.044 * g * (1.5 if id == "curlew" else 1.0), func(x: float, y: float, _p: Vector3) -> Color:
 		match id:
@@ -85,7 +88,7 @@ static func build(a: Animal, kind: int) -> void:
 				return WHITE.lerp(dark, smoothstep(0.42, 0.55, y))
 			"curlew":
 				return back.lerp(dark, 0.7 * smoothstep(0.1, 0.6, sin(y * 32.0)))
-		return Color("8f8a84").lerp(dark, smoothstep(0.42, 0.22, absf(x - 0.5))), 0.25, 5, 6 if id != "curlew" else 8)
+		return WHITE.darkened(0.12).lerp(dark, smoothstep(0.42, 0.22, absf(x - 0.5))), 0.25, 5, 6 if id != "curlew" else 8)
 	# A shell to turn over: a cockle, cream outside and pink within. It hinges at its far edge.
 	m.glow = 0.0
 	var r := 0.021
@@ -100,6 +103,18 @@ static func build(a: Animal, kind: int) -> void:
 			return Color("d9bfa4").lerp(Color("a9745c"), 0.55 * smoothstep(-0.2, 0.8, cos(v * 22.0))) if v < 0.6 else Color("e3b9ab"), true)
 
 
+## Plumage.leg without the toe behind, which no sanderling has.
+static func _three_toes(a: Animal, s: float, hip: Vector3, foot: Vector3, thick: float, toe: float, color: Color) -> void:
+	var from := Vector3(hip.x * s, hip.y, hip.z)
+	var to := Vector3(foot.x * s, thick * 0.8, foot.z)
+	a.joint("leg_l" if s < 0.0 else "leg_r", from, "all")
+	var knee := from.lerp(to, 0.42) + Vector3(0, 0, -(from.y - to.y) * 0.13)
+	a.kit.tube([from, knee, to], [thick * 1.15, thick * 0.95, thick], color, 5, 4)
+	a.kit.ball(from.lerp(knee, 0.25), Vector3(thick * 2.3, (from.y - knee.y) * 0.85, thick * 2.9), WHITE, 7, 5)
+	for j in 3:
+		a.kit.tube([to, to + Vector3((j - 1) * toe * 0.52, -thick * 0.3, toe * (1.0 if j == 1 else 0.82))], [thick * 0.85, thick * 0.55], color, 4, 1)
+
+
 static func _coat(u: float, v: float, p: Vector3, id: String, back: Color, dark: Color, g: float) -> Color:
 	var up := Figure.up_of(u)
 	var q := p / g
@@ -109,9 +124,11 @@ static func _coat(u: float, v: float, p: Vector3, id: String, back: Color, dark:
 			# Chestnut above with black bars; below it white, under a black bib that sends a lobe back along each side.
 			var c := WHITE.lerp(back.lerp(dark, smoothstep(0.1, 0.6, sin(q.z * 125.0 + 1.0))), top * smoothstep(0.80, 0.70, v))
 			var bib := smoothstep(0.50, 0.55, v + 0.07 * smoothstep(-0.75, -0.25, up)) * smoothstep(0.90, 0.84, v + 0.10 * smoothstep(-0.5, -1.0, up)) * smoothstep(0.42, 0.20, up)
+			c = c.lerp(WHITE, top * smoothstep(0.27, 0.20, v))  # The white back and rump that show as it flies.
 			return c.lerp(dark, bib)
 		"stint":
 			var c := WHITE.lerp(back.lerp(dark, 0.7 * smoothstep(0.2, 0.7, sin(q.z * 150.0) * cos(q.x * 190.0))), top)
+			c = c.lerp(WHITE.lerp(dark, smoothstep(0.80, 0.95, up)), top * smoothstep(0.24, 0.17, v))  # A dark line down a white rump.
 			return c.lerp(RUFOUS, smoothstep(0.62, 0.74, v + 0.05 * up))
 		"sanderling":
 			return WHITE.lerp(back, top * smoothstep(1.0, 0.8, v) + 0.5 * top * smoothstep(0.8, 1.0, v))

@@ -1,14 +1,14 @@
 extends RefCounted
-## Stick and leaf insects: a goliath with wings lined in pink, a plain brown twig, two spiny leaf insects with their tails
+## Stick and leaf insects: a goliath with wings lined in red, a plain brown twig, two spiny leaf insects with their tails
 ## curled over their backs, and a leaf-green one as broad as a gum leaf.
 
 const KINDS := [
-	{"id": "goliath", "name": "Goliath stick insect", "shape": "long", "skin": "83a054", "low": "a3b06a", "band": "cbbd6c", "head": "cdbd6e", "stripe": "68894a", "leg": "a9ad66", "ring": "72904e",
-			"wing": "769a50", "line": "e6e2cc", "lining": "b87f80", "wide": 0.0165, "wing_long": 0.088},
+	{"id": "goliath", "name": "Goliath stick insect", "whole": 1.15, "shape": "long", "skin": "83a054", "low": "a3b06a", "band": "cbbd6c", "head": "cdbd6e", "stripe": "68894a", "leg": "a9ad66", "ring": "72904e",
+			"wing": "769a50", "line": "e6e2cc", "lining": "b0423a", "wide": 0.0165, "wing_long": 0.088},
 	{"id": "twig", "name": "Margined-winged stick insect", "shape": "twig", "skin": "84705d", "low": "77644f", "band": "5c4d42", "head": "937e68", "stripe": "5f5044", "leg": "7c6955", "ring": "594b40",
 			"wing": "75624f", "line": "b5a184", "lining": "4a4048", "wide": 0.0082, "wing_long": 0.034},
 	{"id": "spiny", "name": "Spiny leaf insect", "shape": "spiny", "skin": "a08a6c", "low": "b5a184", "band": "786551", "head": "a89274", "stripe": "786551", "leg": "937e64", "ring": "705e4c"},
-	{"id": "leaf", "name": "Children's stick insect", "shape": "leaf", "skin": "9dbb62", "low": "b4c67c", "band": "cbc873", "head": "a9c26d", "stripe": "8aac57", "leg": "a5bf6c", "ring": "8dac58",
+	{"id": "leaf", "name": "Children's stick insect", "whole": 0.84, "shape": "leaf", "skin": "9dbb62", "low": "b4c67c", "band": "cbc873", "head": "a9c26d", "stripe": "8aac57", "leg": "a5bf6c", "ring": "8dac58",
 			"wing": "95b85a", "line": "cfcf80", "lining": "5b5c94", "wide": 0.0270, "wing_long": 0.074},
 	{"id": "lichen", "name": "Lichen spiny leaf insect", "shape": "spiny", "skin": "b9c3aa", "low": "ccd2bc", "band": "566150", "head": "c0c9b0", "stripe": "566150", "leg": "aab59c", "ring": "586352"},
 ]
@@ -247,6 +247,7 @@ static func _lift_wings(a: Animal, k: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	var spiny: bool = KINDS[a.kind].shape == "spiny"
 	match what:
 		"go", "run":  # Rocks forward, back a little, and forward again, as a twig would if it had somewhere to be.

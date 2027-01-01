@@ -118,10 +118,10 @@ func show_kinds() -> void:
 	grid.add_theme_constant_override("h_separation", 0)
 	grid.add_theme_constant_override("v_separation", 6)
 	_scroll().add_child(grid)
-	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.all()[id].name))
+	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.short(id, _best_kind(id))))
 	for i in ids.size():
 		var met := Wildlife.has_met(play.game.sim, ids[i])
-		grid.add_child(_cell(pictures[i], not met, Wildlife.all()[ids[i]].name if met else "", CREAM, show_kind.bind(ids[i]), two_lines))
+		grid.add_child(_cell(pictures[i], not met, Wildlife.short(ids[i], _best_kind(ids[i])) if met else "", CREAM, show_kind.bind(ids[i]), two_lines))
 	_foot("kinds:" + tab)
 
 
@@ -166,17 +166,20 @@ func show_kind(id: String, kind := -1) -> void:
 		if e is InputEventMouseButton and e.pressed and is_instance_valid(_animal):
 			play.game.sound.effect("tap", 1.0, 0.4)
 			_show_act(_act + 1))
-	body.add_child(_words(a.name, 30))
-	var called: String = a.kinds[kind].name
-	body.add_child(_words(called if a.kinds.size() > 1 else HOW_OFTEN[a.often], 17, THREAD))
-	body.add_child(_words(a.fact, 18))
-	body.add_child(_words(a.habit, 17, Color(CREAM, 0.88)))
+	var own := Wildlife.kind_of(id, kind)
+	var words := Wildlife.words_for(id, "", kind)
+	body.add_child(_words(Wildlife.called(id, kind), 30))
+	body.add_child(_words(own.latin, 17, THREAD))
+	body.add_child(_words(Wildlife.fact(id, kind), 18))
+	body.add_child(_words(own.mark, 17, Color(CREAM, 0.88)))
+	body.add_child(_words(". ".join([own.get("long", ""), own.range].filter(func(t: String) -> bool: return t != "").map(Sayings.capital)) + ".", 17, Color(CREAM, 0.88)))
+	body.add_child(_words(words.habit, 17, Color(CREAM, 0.88)))
 	if a.has("caught"):
 		body.add_child(_words(_size_of(id), 17, Color(CREAM, 0.88)))
 	if _likes(a) != "":
 		body.add_child(_words(_likes(a), 17, Color(CREAM, 0.88)))
 	if w.gentle_utc.has(id):
-		body.add_child(_words(a.gentle, 17, Color(CREAM, 0.88)))
+		body.add_child(_words(words.gentle, 17, Color(CREAM, 0.88)))
 	var where := "" if _wheres(a).is_empty() and not a.has("passes") else " " + _where(a)  # A hidden spot is not given away here.
 	body.add_child(_words("%s.%s Met on %s." % [HOW_OFTEN[a.often], where, _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
 	if a.kinds.size() > 1:
@@ -184,7 +187,7 @@ func show_kind(id: String, kind := -1) -> void:
 	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
 	_offer_light(a, body)
 	_column.add_child(_answer("Send a postcard", func() -> void:
-		_postcard([id, kind], "", a.name if a.kinds.size() < 2 else "%s: %s" % [a.name, called.to_lower()])))
+		_postcard([id, kind], "", Wildlife.called(id, kind))))
 	_foot("kind:" + id, show_kinds)
 
 
