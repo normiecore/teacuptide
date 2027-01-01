@@ -10,6 +10,7 @@ func play() -> void:
 	for n: int in Shell.NEWER:
 		drawn_where_it_is(n)
 		lies_gently(n)
+		lies_under_its_lawns(n)
 		keeps_everything(n)
 		is_mended(n)
 	await walked()
@@ -27,7 +28,7 @@ func drawn_where_it_is(n: int) -> void:
 	var what: Dictionary = Shell.NEWER[n]
 	check(ResourceLoader.exists("res://look/better/%s.res" % what.body), "%s: is there" % what.name)
 	check(what.paint.all(func(c: String) -> bool: return Shell.OWN.has(c) or Shell.PAINTS.has(c)), "%s: its colours are known" % what.name)
-	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/%s.py" % what.body)
+	var text := FileAccess.get_file_as_string("res://tools/kiln/sculpts/newer.py")
 	for id: String in what.high if text != "" else {}:  # The kiln isn't in the game itself.
 		var r: Rect2i = Content.TERRACE_RECTS[id]
 		check("\"%s\": (%d, %d, %d, %d)" % [id, r.position.x, r.position.y, r.size.x, r.size.y] in text, "%s: %s is where the kiln thinks" % [what.name, id])
@@ -56,6 +57,33 @@ func lies_gently(n: int) -> void:
 				check(absf(Shell.top(it.state, beside) - Shell.top(it.state, level)) <= HIGHEST, "%s: %s and %s are no cliff" % [name_, level, beside])
 	check(squares >= 300, "%s has %d squares" % [name_, squares])
 	print("SHELLS %s: %d squares" % [name_, squares])
+
+
+## Wherever a garden ends, the shell is close under its edge: no lawn hangs out over the sea.
+func lies_under_its_lawns(n: int) -> void:
+	var it := on(n)
+	it.state.home.items = it.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == Land.LAWN)
+	it.state.home.plants = []
+	Land.forget()
+	var made := Better.parts_of(Sculpt.mesh(Shell.body(n)))[0] as Array
+	var points: PackedVector3Array = made[Mesh.ARRAY_VERTEX]
+	var faces := PackedVector3Array()
+	for i: int in made[Mesh.ARRAY_INDEX]:
+		faces.append(points[i] * 1.5)  # It is made in the crab's own size.
+	var body := TriangleMesh.new()
+	body.create_from_faces(faces)
+	var bare := {}
+	for level: String in it.state.home.terraces:
+		for t: Vector2i in it.tiles_of(level):
+			for way: Vector2i in Land.WAYS:
+				if it.terrace_of(t + way) != "" or t.y >= 5:  # In front it lies over the crab's own head.
+					continue
+				var high := Shell.top(it.state, level) + Slope.rise(it, t)
+				var p := Vector2(t) + Vector2.ONE * 0.5 + Vector2(way) * 0.3
+				var hit := body.intersect_ray(Vector3(p.x - 3.3, high + 0.5, p.y - 1.7), Vector3.DOWN)
+				if hit.is_empty() or hit.position.y < high - 1.6:
+					bare[t] = snappedf(hit.position.y - high, 0.1) if not hit.is_empty() else -99.0
+	check(bare.is_empty(), "%s: no shell under %s" % [Shell.NEWER[n].name, bare])
 
 
 func keeps_everything(n: int) -> void:
@@ -88,9 +116,10 @@ func is_mended(n: int) -> void:
 		check(right.nth == n and right.steps.is_empty() and right.paint.is_empty() and not right.has("slopes"), "%s comes out whole: %s" % [wrong, right])
 	it.state.shell = {"nth": 1}
 	Mend.home(it.state, sim.content, main.clock.now())
-	check(Shell.nth(it.state) == n, "a home whose ground only this one has is on it")
+	check(it.state.home.terraces.all(func(id: String) -> bool: return id in Shell.heights(it.state)), "a home that doesn't say which shell it is on is on one with all of its ground")
 	check(Shell.tidy({"nth": 999}).nth == 1, "one that nobody knows is the first")
 	check(not Shell.step(it, "terrace_2", 1), "its ground is as it is")
+	it = on(n)
 	check(Shell.set_paint(it, 0, "plum") and Shell.paint(it.state) == ["plum", Shell.NEWER[n].paint[1]], "its bands can be painted")
 
 

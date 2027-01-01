@@ -195,7 +195,7 @@ func _let_in(i: int) -> void:
 	var known := Fishing.known_in_bucket(game.sim)
 	var f := Fishing.let_go(game.sim, Fishing.bucket(game.sim).find(known[i]))
 	_gone += 1
-	var called: String = Wildlife.all()[f.id].name
+	var called: String = Wildlife.short(f.id, 0)
 	if called not in _names:
 		_names.append(called)
 	game.pastimes.named("sea_room").let_in(f.id, f.place, f.light)

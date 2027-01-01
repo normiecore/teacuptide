@@ -67,7 +67,7 @@ static func shown(sim: Sim) -> String:
 static func outside(sim: Sim) -> String:
 	if _find(names(), sim.state.friends.name) != "":
 		return sim.state.friends.name
-	return _off_the_list(str(sim.state.save_id)) if is_same(sim.state.friends.get("shown"), true) else ""
+	return _off_the_list(Along.id_of(sim.state)) if is_same(sim.state.friends.get("shown"), true) else ""
 
 
 static func _off_the_list(instead_of: String) -> String:

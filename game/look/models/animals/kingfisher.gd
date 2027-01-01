@@ -2,9 +2,9 @@ extends RefCounted
 ## Kingfishers: a big head and a dagger of a bill on a small upright bird with hardly any feet.
 
 const KINDS := [
-	{"id": "azure", "name": "Azure", "cap": "47597f", "mask": "47597f", "cheek": "47597f", "collar": "47597f", "throat": "ecdcc4", "breast": "d6a27a", "belly": "c48a64", "back": "4f6a98", "rump": "5f86b4", "wing": "425580", "edge": "343f5e", "tail": "425580", "bill": "2a262c", "jaw": "3a3236", "feet": "b86a56", "lore": "dcab80", "stripe": "e8c39c", "catch": "fish"},
-	{"id": "sacred", "name": "Sacred", "cap": "5f8a80", "mask": "27323a", "cheek": "27323a", "collar": "ecdcbc", "throat": "f1e6cf", "breast": "ecd6ae", "belly": "e3c390", "back": "648c82", "rump": "66a3ac", "wing": "5c97a0", "edge": "45677c", "tail": "558a9c", "bill": "2f2b30", "jaw": "cdb59c", "feet": "6f625c", "lore": "e6c998"},
-	{"id": "forest", "name": "Forest", "cap": "404f86", "mask": "24222e", "cheek": "24222e", "collar": "f4efe4", "throat": "f4efe4", "breast": "f4efe4", "belly": "f1eadc", "back": "6590b2", "rump": "6596bc", "wing": "485f98", "edge": "364268", "tail": "44568c", "bill": "2a272d", "jaw": "cbb4a4", "feet": "5a5254", "lore": "f6f1e6", "big_lore": true, "patch": "f4efe4"},
+	{"id": "azure", "name": "Azure", "cap": "47597f", "mask": "47597f", "cheek": "47597f", "collar": "47597f", "throat": "ecdcc4", "breast": "d6a27a", "belly": "c48a64", "back": "4f6a98", "rump": "5f86b4", "wing": "425580", "edge": "343f5e", "tail": "425580", "bill": "2a262c", "jaw": "3a3236", "feet": "b86a56", "lore": "dcab80", "stripe": "e8c39c", "catch": "fish", "size": 0.84},
+	{"id": "sacred", "name": "Sacred", "cap": "5f8a80", "mask": "27323a", "cheek": "27323a", "collar": "ecdcbc", "throat": "f1e6cf", "breast": "ecd6ae", "belly": "e3c390", "back": "648c82", "rump": "66a3ac", "wing": "5c97a0", "edge": "45677c", "tail": "558a9c", "bill": "2f2b30", "jaw": "cdb59c", "feet": "6f625c", "lore": "e6c998", "size": 0.96},
+	{"id": "forest", "name": "Forest", "cap": "404f86", "mask": "24222e", "cheek": "24222e", "collar": "f4efe4", "throat": "f4efe4", "breast": "f4efe4", "belly": "f1eadc", "back": "6590b2", "rump": "6596bc", "wing": "485f98", "edge": "364268", "tail": "44568c", "bill": "2a272d", "jaw": "cbb4a4", "feet": "5a5254", "lore": "f6f1e6", "big_lore": true, "patch": "f4efe4", "size": 1.04},
 	{"id": "paradise", "name": "Buff-breasted paradise", "cap": "4c66a2", "mask": "25212b", "cheek": "25212b", "collar": "25212b", "throat": "e2b484", "breast": "d8a474", "belly": "dcb084", "back": "28242e", "rump": "f3ede1", "wing": "4a649e", "edge": "26284a", "tail": "4c669e", "bill": "b85a4a", "jaw": "c0685a", "feet": "bc7460", "streamers": "f6f1e7"},
 ]
 const ABOUT := {"size": 0.24, "coat": "feather", "speed": 2.6, "gait": "skip", "stride": 0.11, "leap": 0.022, "perch": true, "hidden": ["catch"], "reach": 0.8,
@@ -29,7 +29,7 @@ static func build(a: Animal, kind: int) -> void:
 			[Vector2(0.018, 0.016), Vector2(0.0345, 0.0320), Vector2(0.0365, 0.0350), Vector2(0.0290, 0.0275)],
 			func(u: float, v: float, _p: Vector3) -> Color:
 				var low: Color = c.belly.lerp(c.breast, smoothstep(0.35, 0.6, v)).lerp(c.throat, smoothstep(0.76, 0.88, v))
-				var top: Color = c.rump.lerp(c.back, smoothstep(0.40, 0.52, v)).lerp(c.collar, smoothstep(0.80, 0.86, v))
+				var top: Color = c.rump.lerp(c.back, smoothstep(0.62, 0.70, v) if regal else smoothstep(0.40, 0.52, v)).lerp(c.collar, smoothstep(0.80, 0.86, v))
 				return low.lerp(top, smoothstep(0.05, 0.36, Figure.up_of(u))), 14, 9)
 	a.joint("head", Vector3(0, 0.1120, 0.012), "body")
 	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.1040, 0.1200, p.y))
@@ -80,7 +80,7 @@ static func build(a: Animal, kind: int) -> void:
 				func(u: float, v: float, _p: Vector3) -> Color: return feathers.call(v, 1.0 - absf(u * 2.0 - 1.0) if u > 0.5 else 1.0 - u * 2.0), 7, 7)
 		Plumage.spread(a, s, Vector3(0.026, 0.0960, 0.002), 0.128, 0.074, func(along: float, across: float, _p: Vector3) -> Color:
 			var w: Color = feathers.call(maxf(along * 0.95, across * 0.8), across * 0.6)
-			return w.lerp(c.patch, 0.95 * smoothstep(0.52, 0.58, along) * smoothstep(0.82, 0.76, along) * smoothstep(0.2, 0.4, across)) if c.has("patch") else w, 0.30, 0.18, 0, 9, 4)
+			return w.lerp(c.patch, 0.95 * smoothstep(0.48, 0.56, along) * smoothstep(0.86, 0.78, along) * smoothstep(0.1, 0.25, across) * smoothstep(1.0, 0.8, across)) if c.has("patch") else w, 0.30, 0.18, 0, 9, 4)
 		Plumage.leg(a, s, Vector3(0.0135, 0.0300, -0.008), Vector3(0.0155, 0, 0.000), 0.0030, 0.0155, c.feet, 0.011, c.belly)
 	m.glow = SMOOTH
 	# A stub of a tail. The paradise kingfisher has two white feathers in the middle of it, longer than the rest of the bird.
@@ -104,6 +104,7 @@ static func _stare(a: Animal, t: float, much: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	var regal: bool = KINDS[a.kind].has("streamers")
 	match what:
 		"habit":

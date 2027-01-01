@@ -177,6 +177,15 @@ var PAGES := {
 			main.backup._put_by(other)
 		main.backup.open_page(false),
 	"homes_go": func() -> void: main.backup._confirm(main.backup.by_home()[-1][0], main.backup.open_page.bind(false)),
+	"homes_delete": func() -> void: main.backup.deleting.ask(main.backup.by_home()[-1][0]),
+	"homes_delete_this": func() -> void: main.backup.deleting.ask({}),
+	"homes_deleted": func() -> void:
+		_delete_one()
+		main.backup.deleting.open_recent(),
+	"homes_deleted_one": func() -> void:
+		_delete_one()
+		var one: Dictionary = main.backup.bin.all()[0]
+		main.backup.deleting._open_one(one, main.backup.bin.copy_of(one)),
 	"homes_days": func() -> void: main.backup.open_days(main.backup._id_of(main.backup.by_home()[-1][0]), 0),
 	"backups": func() -> void: main.backup.open_backups(false),
 	"name_crab": func() -> void: main.ask_name(func() -> void: pass),
@@ -418,6 +427,18 @@ func _shut(n: int) -> String:
 
 func _fill(most: int) -> void:
 	_pack(main.sim, most, true)
+
+
+func _delete_one() -> void:
+	if main.backup.bin.all().is_empty():
+		var homes: Array = main.backup.by_home().filter(func(days: Array) -> bool: return not main.backup._is_here(days[0]))
+		if homes.is_empty():
+			main.backup.put_by()
+			var other: Dictionary = main.backup.spares()[0].duplicate(true)
+			other.merge({"home": "gone", "writer": "gone", "crab": "Marmalade"}, true)
+			main.backup._put_by(other)
+			homes = main.backup.by_home().filter(func(days: Array) -> bool: return days[0].home == "gone")
+		main.backup.bin.put_in(homes[-1], [])
 
 
 ## A card being made, with words and a sticker on it, and one of its tabs open.
@@ -763,7 +784,7 @@ func look_at(top: Node) -> PackedStringArray:
 			elif c.get_visible_line_count() < c.get_line_count():
 				out.append("%s shows %d of %d lines" % [name_, c.get_visible_line_count(), c.get_line_count()])
 		elif c is Button:
-			if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
+			if not c.has_meta("drawn") and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
 				out.append("%s is wider than its button" % name_)
 			if box.size.y < FINGER:
 				out.append("%s is only %d high" % [name_, box.size.y])

@@ -3,6 +3,7 @@ extends "res://tests/undo_play_test.gd"
 ## building, moving, taking back. Once for a gentle slope and once for a steep one.
 ## Also run with: ONE=1
 ## Also run with: NTH=3
+## Also run with: NTH=5
 
 const MIDDLE := "terrace_2"
 const BACK := "terrace_3"
@@ -75,7 +76,7 @@ func _touches() -> void:
 	for y in range(-10, -4):
 		for x in range(-2, 4):
 			var at: Vector3 = main.home.to_global(main.home.tile_middle(Vector2i(x, y)))
-			var eye: Vector3 = at + Vector3(1.5, 6, 7)
+			var eye: Vector3 = at + (Vector3(0.5, 8, 1) if on_a_newer() else Vector3(1.5, 6, 7))  # There a higher garden hides the foot of its ledge.
 			check(main.home.tile_under(eye, (at - eye).normalized()) == Vector2i(x, y), "a touch on %s finds it, not %s" % [Vector2i(x, y), main.home.tile_under(eye, (at - eye).normalized())])
 
 

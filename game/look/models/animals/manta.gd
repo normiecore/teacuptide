@@ -5,7 +5,7 @@ const Ray := preload("res://look/models/animals/ray.gd")
 const KINDS := [
 	{"id": "reef", "name": "Reef manta", "back": "2c2e38", "patch": "f1ede3", "belly": "f4efe4", "spot": "35343b", "rim": "77767a"},
 	{"id": "pale", "name": "Pale-backed", "back": "777b82", "patch": "f6f2e8", "belly": "f4efe4", "spot": "55545a", "rim": "a3a2a1"},
-	{"id": "oceanic", "name": "Oceanic manta", "back": "22232b", "patch": "f0ece2", "belly": "f1ece0", "spot": "2b2a30", "rim": "3a3a42"},
+	{"id": "oceanic", "name": "Oceanic manta", "whole": 1.22, "back": "22232b", "patch": "f0ece2", "belly": "f1ece0", "spot": "2b2a30", "rim": "3a3a42"},
 	{"id": "black", "name": "Black manta", "back": "1f2028", "patch": "30313a", "belly": "2b2b33", "spot": "ece7dc", "rim": "1f2028"},
 ]
 const ABOUT := {"size": 2.6, "coat": "wet_skin", "speed": 0.8, "gait": "swim", "swims": true, "reach": 1.3}
@@ -119,6 +119,7 @@ static func beat(a: Animal, much: float, rate: float, glide := 0.0) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"habit":  # A slow roll right over, white belly to the light and round again, with the mouth lobes spread to feed.
 			var k := smoothstep(0.4, 4.6, t)

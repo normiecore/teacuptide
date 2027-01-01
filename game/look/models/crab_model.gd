@@ -165,7 +165,7 @@ func grow(amount: float, paint: Array = Shell.CAME_WITH[1]) -> void:
 		WorkerThreadPool.wait_for_task_completion(_growing.task)
 		_wear(Better.build(_growing.made[0][0], _growing.made[0][1]), Better.build(_growing.made[1], {}), _growing.amount, _growing.paint)
 		_growing = {}
-	amount = snappedf(amount, 1.0 / STEPS)
+	amount = roundf(amount * STEPS) / STEPS
 	if amount == grown and paint == _paint or _shell == null:
 		return
 	if amount == floorf(amount):

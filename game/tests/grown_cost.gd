@@ -28,6 +28,7 @@ const VIEWS := {  # Where the player stands, turn, zoom, and the scene.
 	"behind": [Vector2i(0, -20), 0.0, 1.0, {"yaw": 2.6, "pitch": 0.30, "distance": 90.0, "fov": 40.0, "lift": -2.0}],
 	"hills": [Vector2i(1, -21), 0.35, 0.9, "home"],
 	"hills_far": [Vector2i(1, -21), 0.0, 1.7, "home"],
+	"over": [Vector2i(3, -6), 0.0, 1.0, {"yaw": 0.75, "pitch": 0.55, "distance": 82.0, "fov": 40.0, "lift": -3.0}],
 	"whole_above": [Vector2i(4, -2), 0.0, 1.0, {"yaw": -0.3, "pitch": 0.95, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
 }
 ## Letters on the ground of each new terrace, a row for each row of tiles, the back one first.
@@ -40,9 +41,11 @@ const PLANS := {
 	"terrace_8": ["b..pb", "bk.pb", "bs.p.", "tblpb"],
 	"terrace_9": ["tb.b", "b..b", ".s.b", "p.bt"],
 	"terrace_10": ["bt.t", "b..b", "b.s.", "tb.p"],
-	"horn_1": ["tb..p.bb..t", "b...plbb.b.", "..k.p....s.", "tb..p.bb..b"],
-	"horn_2": ["t.bbp..t", "..bbp.hh", "b...pphh", "b.s.p.hh", "..k.pl.b", "tb..p.bt"],
-	"horn_3": ["t.b.t", "b..sb", "..pl.", "tb..p"],
+	"hill_1": ["tb..p.bb..t", "b...plbb.b.", "..k.p....s.", "tb..p.bb..b"],
+	"hill_2": ["t.bbp..t", "..bbp.hh", "b...pphh", "b.s.p.hh", "..k.pl.b", "tb..p.bt"],
+	"hill_6": ["bb.t", "b..b", "p.s.", "p..b", "pl.b", "p..t", "p.k.", "p..b", "b..b", "tb.t"],
+	"hill_8": ["t.bb", "b..b", ".hhp", ".hhp", "b.lp", "b..p", ".s.p", "b..p", "bb..", "t.bt"],
+	"hill_3": ["t.b.t", "b..sb", "..pl.", "tb..p"],
 }
 
 
