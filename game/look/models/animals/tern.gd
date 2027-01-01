@@ -4,9 +4,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "crested", "name": "Crested", "big": 0.96, "mantle": "a3a5a8", "quill": "71767e", "bill": "c9ad52", "tip": "d0b866", "legs": "2a272a"},
-	{"id": "fairy", "name": "Fairy", "big": 0.66, "mantle": "ccd0d3", "quill": "9ea4aa", "bill": "cf944a", "tip": "cf9c54", "legs": "c08a50"},
-	{"id": "noddy", "name": "White-capped noddy", "big": 0.84, "mantle": "3c3638", "quill": "2c282b", "bill": "2a272a", "tip": "2a272a", "legs": "6a4f42"},
-	{"id": "caspian", "name": "Caspian", "big": 1.10, "mantle": "b3b7bb", "quill": "6d727a", "bill": "b9503e", "tip": "5c3a38", "legs": "2a272a"},
+	{"id": "fairy", "name": "Fairy", "big": 0.58, "mantle": "ccd0d3", "quill": "9ea4aa", "bill": "cf944a", "tip": "cf9c54", "legs": "c08a50"},
+	{"id": "noddy", "name": "White-capped noddy", "big": 0.80, "mantle": "3c3638", "quill": "2c282b", "bill": "2a272a", "tip": "2a272a", "legs": "3b302d"},
+	{"id": "caspian", "name": "Caspian", "big": 1.14, "mantle": "b3b7bb", "quill": "6d727a", "bill": "b9503e", "tip": "3a2a2b", "legs": "2a272a"},
 ]
 const ABOUT := {"size": 0.36, "coat": "feather", "speed": 0.35, "gait": "strut", "stride": 0.075, "bob": 0.0, "flap": {"rate": 2.3, "high": 0.75, "low": 0.62, "glide": 0.10}, "hidden": ["fish"], "perch": true, "reach": 0.6}
 const WHITE := Color("f4efe4")
@@ -51,7 +51,9 @@ static func build(a: Animal, kind: int) -> void:
 				var edge := -0.09 - 0.45 * smoothstep(-0.25, -0.95, q.z)
 				var c := WHITE.lerp(BLACK, smoothstep(edge - 0.07, edge + 0.07, q.y))
 				if id == "fairy":
-					c = c.lerp(WHITE, smoothstep(0.55, 0.72, q.z - 0.10 * absf(q.x) + 0.25 * smoothstep(0.4, 0.9, q.y)))
+					c = c.lerp(WHITE, smoothstep(0.55, 0.72, q.z - 0.10 * absf(q.x) + 0.25 * smoothstep(0.4, 0.9, q.y) - 0.24 * smoothstep(0.30, 0.10, absf(q.y)) * smoothstep(0.15, 0.35, absf(q.x))))  # A black spot before the eye stops short of the bill.
+				elif id == "caspian":  # All the way to the bill.
+					c = c.lerp(BLACK, smoothstep(-0.30, -0.12, q.y) * smoothstep(0.55, 0.75, q.z))
 				elif id == "crested":
 					c = c.lerp(WHITE, smoothstep(1.02, 1.14, q.z))
 				return c, 16, 10)
@@ -60,7 +62,7 @@ static func build(a: Animal, kind: int) -> void:
 	var tip := Color(k.tip)
 	a.loft([Vector3(0, 0.1545, 0.112) * g, Vector3(0, 0.1530, 0.112 + 0.026 * long) * g, Vector3(0, 0.1485, 0.112 + 0.058 * long) * g],
 			[Vector2(0.0068, 0.0080) * g * heavy, Vector2(0.0048, 0.0062) * g * heavy, Vector2(0.0012, 0.0014) * g],
-			func(_u: float, v: float, _p: Vector3) -> Color: return Color(k.bill).lerp(tip, smoothstep(0.62, 0.78, v)), 8, 6)
+			func(_u: float, v: float, _p: Vector3) -> Color: return Color(k.bill).lerp(tip, smoothstep(0.62, 0.78, v) if id != "caspian" else smoothstep(0.55, 0.75, v)), 8, 6)
 	a.eyes(Vector3(0.0188 * slim, 0.1655, 0.0915) * g, 0.0068 * g, Color("5a4438"), Vector3(0.84, 0.10, 0.52), 0.78)
 	if noddy:  # A white crescent under the eye.
 		for s: float in [-1.0, 1.0]:

@@ -3,9 +3,9 @@ extends RefCounted
 ## a leaf behind it, the knob-tailed is nearly all head, and only the two climbers of smooth walls have padded toes.
 
 const KINDS := [
-	{"id": "leaf", "name": "Leaf-tailed", "back": "938a7b", "mark": "4b443f", "light": "bdb29c", "belly": "d3c9b4", "leg": "8a8174", "eye": "c0b390"},
-	{"id": "dtella", "name": "House dtella", "back": "b9aa94", "mark": "81705f", "light": "e2d8c2", "belly": "e8decb", "leg": "bdae98", "eye": "bba67c", "pads": true},
-	{"id": "velvet", "name": "Velvet gecko", "back": "40332f", "mark": "2a2224", "light": "d8c59c", "belly": "dccfb4", "leg": "4a3b35", "eye": "c2ae84", "pads": true},
+	{"id": "leaf", "name": "Leaf-tailed", "back": "8c7763", "mark": "493a31", "light": "b5a086", "belly": "d3c6b0", "leg": "836f5c", "eye": "c0b390"},
+	{"id": "dtella", "name": "House dtella", "back": "a0958a", "mark": "55483f", "light": "c4b9aa", "belly": "e2dacb", "leg": "a3988c", "eye": "bba67c", "pads": true},
+	{"id": "velvet", "name": "Velvet gecko", "back": "46353a", "mark": "2d2326", "light": "d8c59c", "belly": "dccfb4", "leg": "4a3b35", "eye": "c2ae84", "pads": true},
 	{"id": "knob", "name": "Knob-tailed", "back": "7f675e", "mark": "56443f", "light": "e3cfae", "belly": "eee3cf", "leg": "8f776c", "eye": "a18a66"},
 ]
 const ABOUT := {"size": 0.24, "coat": "scale", "speed": 0.20, "stride": 0.082, "gait": "crawl", "hidden": ["tongue"], "reach": 0.15}

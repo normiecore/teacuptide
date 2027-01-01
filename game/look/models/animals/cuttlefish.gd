@@ -3,9 +3,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "giant", "name": "Giant", "base": "dcc7a4", "mark": "694836", "arm": "a88c74", "fin": "e4d8c2", "eye": "e2c98e", "lid": "7c6252"},
-	{"id": "mourning", "name": "Mourning", "base": "d8c19a", "mark": "927450", "arm": "dcc8a6", "fin": "ede2cb", "eye": "d9c08a", "lid": "c2a67c", "wide": 0.92},
-	{"id": "reaper", "name": "Reaper", "base": "7c403a", "mark": "4f2a30", "arm": "84504a", "fin": "bb8f82", "eye": "e2a04a", "lid": "bf8a55", "wide": 0.98, "long": 0.94},
-	{"id": "flamboyant", "name": "Flamboyant", "base": "4a3038", "mark": "f0e8d8", "arm": "86587a", "fin": "cfb060", "eye": "e6cf9a", "lid": "5a3844", "wide": 1.16, "long": 0.80},
+	{"id": "mourning", "name": "Mourning", "whole": 0.74, "base": "d8c19a", "mark": "927450", "arm": "dcc8a6", "fin": "ede2cb", "eye": "d9c08a", "lid": "c2a67c", "wide": 0.92},
+	{"id": "reaper", "name": "Reaper", "whole": 0.72, "base": "7c403a", "mark": "4f2a30", "arm": "84504a", "fin": "bb8f82", "eye": "e2a04a", "lid": "bf8a55", "wide": 0.98, "long": 0.94},
+	{"id": "flamboyant", "name": "Flamboyant", "whole": 0.60, "base": "4a3038", "mark": "f0e8d8", "arm": "86587a", "fin": "cfb060", "eye": "e6cf9a", "lid": "5a3844", "wide": 1.16, "long": 0.80},
 ]
 const ABOUT := {"size": 0.45, "coat": "wet_skin", "speed": 0.42, "gait": "swim", "swims": true, "reach": 0.4}
 
@@ -114,7 +114,7 @@ static func build(a: Animal, kind: int) -> void:
 		var c := arm.lerp(Color(k.fin), 0.6 * smoothstep(0.2, 0.9, -Figure.up_of(u)))
 		if k.id == "giant":
 			return c.lerp(mark, 0.75 * smoothstep(0.0, 0.7, Figure.up_of(u)))
-		return c.lerp(Color("b07a98") if k.id == "flamboyant" else mark, 0.6 * smoothstep(0.55, 1.0, v))
+		return c.lerp(Color("b8443c") if k.id == "flamboyant" else mark, 0.6 * smoothstep(0.55, 1.0, v))
 	for s: float in [-1.0, 1.0]:
 		var flip := Vector3(s, 1, 1)
 		for i in 3:
@@ -147,6 +147,7 @@ static func _lift(a: Animal, s: float, k: float, wave: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("whole", 1.0)))  # How big it is beside the other kinds.
 	match what:
 		"swim", "go", "run", "fly":
 			var hard := clampf(a.pace / float(ABOUT.speed), 0.0, 1.5)

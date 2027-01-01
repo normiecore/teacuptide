@@ -2,9 +2,9 @@ extends RefCounted
 ## A quokka: a small round wallaby with short round ears, full cheeks and a mouth that turns up at the ends.
 
 const KINDS := [
-	{"id": "brown", "name": "Brown", "back": "85684c", "belly": "cfb594", "face": "99795a", "ear": "745a44"},
+	{"id": "brown", "name": "Brown", "back": "7b6552", "belly": "cdb89c", "face": "8f7661", "ear": "6b5646"},
 	{"id": "grey", "name": "Grey-brown", "back": "75685b", "belly": "c4b6a2", "face": "8d7d6b", "ear": "594c43"},
-	{"id": "ginger", "name": "Ginger", "back": "9a6a45", "belly": "dfc19a", "face": "ad7d54", "ear": "7a5238"},
+	{"id": "ginger", "name": "Ginger", "back": "7f5d4c", "belly": "cfb89e", "face": "8f6b59", "ear": "684b3d"},
 ]
 const ABOUT := {"size": 0.55, "coat": "fur", "speed": 1.5, "stride": 0.62, "gait": "hop", "hidden": ["leaf"],
 	"face": {"yaw": 0.42, "smile": 0.10}}

@@ -26,6 +26,11 @@ const ABOUT := {"size": 0.22, "coat": "scale", "speed": 0.4, "gait": "swim", "wa
 
 static func build(a: Animal, kind: int) -> void:
 	Kit.build(a, KINDS[kind])
+	# Down the middle: a dark blotch where the line along it straightens, and one more ringed spot towards the tail.
+	var hull: Array = KINDS[kind].hull
+	for each: Array in [[0.026, 0.0052, "4a3925"], [-0.040, 0.0062, "e6d6a8"], [-0.040, 0.0038, "3f3022"]]:
+		var high: float = Kit.Reef._at(hull, each[0]).x
+		a.kit.ball(Vector3(0, high, each[0]), Vector3(each[1], 0.0014 if each[1] > 0.006 else 0.0018, each[1]), Color(each[2]), 9, 4)
 	# The long fin on either edge, and a tail that lies flat like the rest.
 	var frill := func(_v: float, h: float) -> Color: return Color("a48c62").lerp(Color("cdb88c"), h)
 	for s: float in [-1.0, 1.0]:

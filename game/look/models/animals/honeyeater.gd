@@ -3,9 +3,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "new_holland", "name": "New Holland", "crown": "29252c", "throat": "29252c", "breast": "eee8dc", "streak": "2a262c", "belly": "eee8dc", "back": "4a423c", "wing": "38322f", "panel": "d8b444", "tail": "322d2e", "side": "d8b444", "tip": "eee8dc", "eye": "f4efe4", "bill_long": 0.030},
-	{"id": "spinebill", "name": "Eastern spinebill", "crown": "2d2c33", "throat": "f2ecdf", "breast": "f2ecdf", "belly": "c4a27e", "back": "7a6a5a", "nape": "9a5a3a", "bib": "8f4a2c", "wing": "5b5a5e", "panel": "77767a", "tail": "38363b", "side": "f0eadc", "tip": "38363b", "eye": "8a3c32", "bill_long": 0.045, "girth": 0.93},
-	{"id": "lewins", "name": "Lewin's", "crown": "565a45", "throat": "7d8064", "breast": "7a7f60", "belly": "8f9270", "back": "62683f", "wing": "5d6238", "panel": "8f9448", "tail": "5a5f38", "side": "7e8344", "tip": "5a5f38", "eye": "90a3b2", "bill_long": 0.026, "girth": 1.10},
-	{"id": "scarlet", "name": "Scarlet", "crown": "a83a30", "throat": "a83a30", "breast": "a83a30", "belly": "ddd6ca", "back": "a0372e", "wing": "2b272c", "panel": "d8d2c6", "tail": "2b272c", "side": "2b272c", "tip": "2b272c", "lores": "2b272c", "eye": "3f2a24", "bill_long": 0.026, "girth": 0.94, "tail_long": 0.80},
+	{"id": "spinebill", "name": "Eastern spinebill", "crown": "2d2c33", "throat": "f2ecdf", "breast": "f2ecdf", "belly": "c4a27e", "back": "7a6a5a", "nape": "9a5a3a", "bib": "8f4a2c", "wing": "5b5a5e", "panel": "77767a", "tail": "38363b", "side": "f0eadc", "tip": "38363b", "eye": "8a3c32", "bill_long": 0.047, "girth": 0.93, "size": 0.86},
+	{"id": "lewins", "name": "Lewin's", "crown": "585b4b", "throat": "7c7e6a", "breast": "7b7e68", "belly": "8d8f76", "back": "63674a", "wing": "5f6343", "panel": "8f9448", "tail": "5a5f38", "side": "7e8344", "tip": "5a5f38", "eye": "90a3b2", "bill_long": 0.026, "girth": 1.10, "size": 1.08},
+	{"id": "scarlet", "name": "Scarlet", "crown": "a83a30", "throat": "a83a30", "breast": "a83a30", "belly": "ddd6ca", "back": "a0372e", "wing": "2b272c", "panel": "d8d2c6", "tail": "2b272c", "side": "2b272c", "tip": "2b272c", "lores": "2b272c", "eye": "3f2a24", "bill_long": 0.026, "girth": 0.94, "tail_long": 0.80, "size": 0.66},
 ]
 const ABOUT := {"size": 0.22, "coat": "feather", "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.026, "tucks": true, "perch": true, "hidden": ["flower"], "reach": 0.3, "face": {"yaw": 0.74, "top": 0.10},
 		"flap": {"rate": 8.0, "high": 0.75, "low": 0.55, "glide": 0.20, "rhythm": 0.6}}
@@ -80,7 +80,7 @@ static func build(a: Animal, kind: int) -> void:
 				line.call([Vector3(0.0213, 0.1500, 0.0320), Vector3(0.0224, 0.1410, 0.0290), Vector3(0.0205, 0.1330, 0.0400)], [0.0016, 0.0052, 0.0016], Color("dcc765"))
 				line.call([Vector3(0.0095, 0.1410, 0.0640), Vector3(0.0170, 0.1395, 0.0520), Vector3(0.0202, 0.1385, 0.0430)], [0.0012, 0.0014, 0.0008], Color("ddd08c"))
 	m.glow = SMOOTH
-	Face.eyes(a, Vector3(0.0128, 0.1468, 0.0492), 0.0078, {"lid": c.crown.lightened(0.10), "iris": c.eye if c.eye != null else Color("5d4836"), "yaw": ABOUT.face.yaw, "pupil": 0.60})
+	Face.eyes(a, Vector3(0.0128, 0.1468, 0.0492), 0.0078, {"lid": c.crown.lightened(0.10), "iris": c.eye if c.eye != null else Color("5d4836"), "yaw": ABOUT.face.yaw, "pupil": 0.60, "white": (c.eye as Color).lightened(0.12)})
 	for s: float in [-1.0, 1.0]:
 		var feathers := func(along: float, across: float) -> Color:
 			var w: Color = c.back.lerp(c.wing, smoothstep(0.18, 0.40, along)).darkened(0.22 * smoothstep(0.75, 1.0, along))
@@ -114,6 +114,7 @@ static func build(a: Animal, kind: int) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	match what:
 		"habit":  # Bill deep in a flower, a few times over. Then it wipes it on the branch, one side and the other.
 			a.open_wings(0.0)

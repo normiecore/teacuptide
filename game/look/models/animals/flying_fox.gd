@@ -6,7 +6,7 @@ extends RefCounted
 const KINDS := [
 	{"id": "grey_headed", "name": "Grey-headed", "back": "726d6a", "belly": "8d8780", "collar": "a47a58", "head": "aaa59e", "face": "938d87", "wing": "554c4f", "bone": "8b7b79", "ear": "4b4244", "ring": "", "legs": "857d76", "scale": 1.0},
 	{"id": "black", "name": "Black", "back": "332e33", "belly": "413b3f", "collar": "5a423b", "head": "363136", "face": "39343a", "wing": "383338", "bone": "5c5358", "ear": "2c282d", "ring": "", "legs": "", "scale": 1.0},
-	{"id": "little_red", "name": "Little red", "back": "7e5647", "belly": "8a6555", "collar": "947260", "head": "85695d", "face": "7b665c", "wing": "6c5953", "bone": "8a736a", "ear": "57463f", "ring": "", "legs": "", "scale": 0.84},
+	{"id": "little_red", "name": "Little red", "back": "7e5647", "belly": "8a6555", "collar": "947260", "head": "857a72", "face": "7d736b", "wing": "6c5953", "bone": "8a736a", "ear": "57463f", "ring": "", "legs": "", "scale": 0.84},
 	{"id": "spectacled", "name": "Spectacled", "back": "423a3a", "belly": "4b4240", "collar": "b3a07e", "head": "453d3c", "face": "6b594b", "wing": "473e40", "bone": "705f5d", "ear": "332d2f", "ring": "d0bd9a", "legs": "", "scale": 0.96},
 ]
 const ABOUT := {"size": 0.38, "coat": "fur", "speed": 1.9, "gait": "skip", "stride": 0.12, "hidden": ["fruit"], "reach": 0.6, "perch": true, "hangs": true,

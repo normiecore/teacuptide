@@ -106,7 +106,7 @@ static func called(c: Dictionary) -> String:
 
 
 static func _plain(c: Dictionary) -> String:
-	var one: String = (Wildlife.all()[c.id].name as String).to_lower()
+	var one := Wildlife.inside(Wildlife.short(c.id, Wildlife.number(c.id, c.kind)))
 	return one + "s" if is_many(c) else one
 
 

@@ -3,15 +3,19 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "willie", "name": "Willie wagtail", "back": "2b272f", "head": "27232b", "throat": "27232b", "breast": "27232b", "belly": "f1ebdf", "brow": "f4efe4", "wing": "3a332f", "edge": "4a423c", "tail": "29252d", "tip": "29252d"},
-	{"id": "grey", "name": "Grey fantail", "back": "777a7e", "head": "686b70", "throat": "f0eadd", "breast": "63666b", "belly": "dccbaa", "brow": "f2ecdf", "wing": "66686b", "edge": "d8d4ca", "tail": "63666b", "tip": "f2ede2", "small": true},
-	{"id": "young", "name": "Young wagtail", "back": "514a47", "head": "45403f", "throat": "4a4442", "breast": "4a4442", "belly": "ebe2d1", "brow": "c9b08e", "wing": "574c44", "edge": "a88a6c", "tail": "3b3636", "tip": "3b3636"},
-	{"id": "rufous", "name": "Rufous fantail", "back": "8b7462", "head": "857060", "throat": "f2ecdf", "breast": "f0e8da", "belly": "dfc4a0", "brow": "aa6440", "wing": "6f5d50", "edge": "9a7a60", "rump": "a8623e", "tail": "4a413f", "root": "a8623e", "tip": "f0e8da", "scales": "2c272b", "small": true},
+	{"id": "grey", "name": "Grey fantail", "back": "777a7e", "head": "686b70", "throat": "f0eadd", "breast": "63666b", "belly": "dccbaa", "brow": "f2ecdf", "wing": "66686b", "edge": "d8d4ca", "tail": "63666b", "tip": "f2ede2", "small": true, "size": 0.80},
+	{"id": "young", "name": "Young wagtail", "back": "514a47", "head": "45403f", "throat": "4a4442", "breast": "4a4442", "belly": "ebe2d1", "brow": "c9b08e", "wing": "574c44", "edge": "98836f", "tail": "3b3636", "tip": "3b3636"},
+	{"id": "rufous", "name": "Rufous fantail", "back": "8a7565", "head": "84725f", "throat": "f2ecdf", "breast": "f0e8da", "belly": "dfc4a0", "brow": "8f6753", "wing": "6f5d50", "edge": "9a7a60", "rump": "986450", "tail": "4a413f", "root": "986450", "tip": "f0e8da", "scales": "2c272b", "small": true, "size": 0.80},
 ]
 const ABOUT := {"size": 0.22, "coat": "feather", "speed": 1.0, "gait": "skip", "stride": 0.12, "leap": 0.028, "tucks": true, "perch": true, "hidden": ["fly"], "reach": 0.3,
 		"flap": {"rate": 6.0, "high": 0.8, "low": 0.55, "glide": 0.25, "rhythm": 0.7}}
 
 const SMOOTH := -2.56  ## Kit glow for feathers: it keeps the glaze's clay specks off so small a bird.
 const FEATHERS := 9
+
+
+const WING := [Vector3(0.0210, 0.0950, 0.022), Vector3(0.0265, 0.0790, -0.006), Vector3(0.0200, 0.0660, -0.036), Vector3(0.0110, 0.0595, -0.066)]
+const WIDE := [Vector2(0.0050, 0.0080), Vector2(0.0058, 0.0165), Vector2(0.0050, 0.0105), Vector2(0.0020, 0.0028)]
 
 
 static func build(a: Animal, kind: int) -> void:
@@ -62,6 +66,8 @@ static func build(a: Animal, kind: int) -> void:
 		a.loft([Vector3(s * 0.0100, 0.1258, 0.0625), Vector3(s * 0.0150, 0.1312, 0.0520), Vector3(s * 0.0190, 0.1290, 0.0370)], [Vector2(0.0018, thin * 0.6), Vector2(0.0024, thin), Vector2(0.0018, thin * 0.6)], c.brow, 6, 6)
 		if k.id == "willie" or k.id == "young":  # A thin white moustache.
 			a.loft([Vector3(s * 0.0098, 0.1155, 0.0600), Vector3(s * 0.0165, 0.1115, 0.0500)], [Vector2(0.0014, 0.0016), Vector2(0.0014, 0.0009)], c.brow, 5, 2)
+		elif k.id == "rufous":  # A white arc under the eye.
+			a.loft([Vector3(s * 0.0165, 0.1168, 0.0530), Vector3(s * 0.0208, 0.1155, 0.0450), Vector3(s * 0.0218, 0.1180, 0.0390)], [Vector2(0.0012, 0.0008), Vector2(0.0014, 0.0012), Vector2(0.0012, 0.0008)], c.throat, 5, 3)
 		elif k.id == "grey":  # And a short white mark behind the eye.
 			a.loft([Vector3(s * 0.0205, 0.1205, 0.0410), Vector3(s * 0.0222, 0.1160, 0.0330)], [Vector2(0.0014, 0.0022), Vector2(0.0014, 0.0014)], c.brow, 5, 2)
 	a.on("head")
@@ -78,9 +84,11 @@ static func build(a: Animal, kind: int) -> void:
 			w = w.darkened(0.20 * smoothstep(0.7, 1.0, along))
 			var bar := (smoothstep(0.08, 0.04, absf(along - 0.43)) + smoothstep(0.08, 0.04, absf(along - 0.643))) * (0.0 if k.id == "willie" or k.id == "rufous" else (0.8 if small else 0.5))
 			return w.lerp(c.edge, clampf(maxf(bar * smoothstep(0.55, 0.35, across), smoothstep(0.13, 0.04, across) * smoothstep(0.5, 0.7, along)), 0.0, 1.0))
-		Plumage.folded(a, s, [Vector3(0.0210, 0.0950, 0.022), Vector3(0.0265, 0.0790, -0.006), Vector3(0.0200, 0.0660, -0.036), Vector3(0.0110, 0.0595, -0.066)],
-				[Vector2(0.0050, 0.0080), Vector2(0.0058, 0.0165), Vector2(0.0050, 0.0105), Vector2(0.0020, 0.0028)],
+		Plumage.folded(a, s, WING, WIDE,
 				func(u: float, v: float, _p: Vector3) -> Color: return feathers.call(v, u), 7, 7)
+		if k.id == "grey" or k.id == "young":  # Two thin pale bars across the wing, where the small feathers end.
+			for b: float in [0.95, 1.45]:
+				_bar(a, s, b, c.edge)
 		Plumage.spread(a, s, Vector3(0.018, 0.088, 0.008), 0.110, 0.056, func(along: float, across: float, _p: Vector3) -> Color:
 			return feathers.call(maxf(along * 0.9, across * 0.75), 1.0 - across), 0.35, 0.18, 0, 9, 4)
 		Plumage.leg(a, s, Vector3(0.0125, 0.058, -0.006), Vector3(0.0145, 0, 0.004), 0.0024, 0.015, Color("332d30"), 0.0088, c.belly)
@@ -88,7 +96,7 @@ static func build(a: Animal, kind: int) -> void:
 	m.glow = SMOOTH
 	a.joint("tail", Vector3(0, 0.074, -0.052), "body")
 	var root := Vector3(0, 0.0735, -0.044)
-	var long := 0.094 if small else 0.092
+	var long := 0.132 if small else 0.116  # Half of the whole bird, and a fantail's is the longer for its size.
 	a.sheet(FEATHERS * 2, 5, func(u: float, v: float) -> Vector3:
 		var x := u * 2.0 - 1.0
 		var turned := x * 0.36
@@ -106,6 +114,20 @@ static func build(a: Animal, kind: int) -> void:
 			return t)
 
 
+## A pale line across the folded wing, `at` points along it.
+static func _bar(a: Animal, s: float, at: float, color: Color) -> void:
+	var i := int(at)
+	var middle: Vector3 = (WING[i] as Vector3).lerp(WING[i + 1], at - i)
+	var wide: Vector2 = (WIDE[i] as Vector2).lerp(WIDE[i + 1], at - i)
+	var on: Vector3 = ((WING[i + 1] as Vector3) - (WING[i] as Vector3)).normalized()
+	var up := Vector3(0, -on.z, on.y).normalized()
+	var path := []
+	for h: float in [-0.80, -0.30, 0.25, 0.70]:
+		var p := middle + up * h * wide.y + on * 0.004 * (1.0 - h * h) + Vector3(wide.x * sqrt(1.0 - h * h) + 0.0004, 0, 0)
+		path.append(Vector3(p.x * s, p.y, p.z))
+	a.loft(path, [Vector2(0.0008, 0.0011), Vector2(0.0010, 0.0016), Vector2(0.0010, 0.0016), Vector2(0.0008, 0.0010)], color, 4, 3)
+
+
 ## The tail, opened by `wide` (1 as drawn) and swung to one side.
 static func _fan(a: Animal, wide: float, swing := 0.0, lift := 0.0) -> void:
 	a.swell("tail", Vector3(wide, 1.0, 1.0))
@@ -120,6 +142,12 @@ static func _swish(clock: float, every: float) -> float:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
+	if KINDS[a.kind].has("small"):  # Fantails are shorter in the leg: they live in the leaves, not on the ground.
+		a.slide("body", Vector3(0, -0.0165, 0))
+		for leg: String in ["leg_l", "leg_r"]:
+			a.slide(leg, Vector3(0, -0.0165, 0))
+			a.swell(leg, Vector3(1.0, 0.715, 1.0))
 	match what:
 		"habit":  # Fans its tail and twists left and right with it, to make something fly up. Then something does.
 			a.open_wings(0.0)
