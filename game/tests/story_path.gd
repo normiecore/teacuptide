@@ -61,6 +61,9 @@ static func does_something(sim: Sim, now: float) -> bool:
 			if want.has("built") and not Deeds.holds(sim, want):
 				sim.state.home.items.append({"uid": 91000, "id": want.built, "x": 90, "y": 90, "built": want.n, "placed_utc": now})
 				return true
+		if job.id == "tow":  # The page of the shells in the bay (play/bank_shells.gd).
+			sim.mark_seen("story:towed")
+			return true
 		if job.get("runs", "") == "at_the_shell":  # Its own page does the rest (play/new_shell.gd).
 			sim.mark_seen("shell_looked" if job.id == "look_on" else "shell_moved")
 			return true

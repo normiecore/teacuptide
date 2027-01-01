@@ -3,6 +3,10 @@ extends "res://tests/pastime_kit.gd"
 ## meet, so everything is checked here with the door open.
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func _initialize() -> void:
 	Content.early = ["burrows"]
 	await super()

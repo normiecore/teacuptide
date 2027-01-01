@@ -322,8 +322,9 @@ func _process(dt: float) -> void:
 	# The goal slips away when it changes, and the new one slides in.
 	_goal_glow = maxf(0.0, _goal_glow - dt / 1.1)
 	var room_for_it: bool = not is_open() and not cloth.open and not building and not framing and not looking and (not note.low or under <= 0.0)
-	var showing: bool = _goal_want != "" and _goal_on == _goal_want and room_for_it
-	if _goal_glow <= 0.0 or not room_for_it:
+	var room_for_line: bool = room_for_it and not _said_over_line()
+	var showing: bool = _goal_want != "" and _goal_on == _goal_want and room_for_line
+	if _goal_glow <= 0.0 or not room_for_line:
 		_goal.modulate.a = move_toward(_goal.modulate.a, float(showing), dt * 3.5)
 	_sea = move_toward(_sea, 1.0 if no_sky else 0.0, dt * 4.0)
 	_ink(_goal, smoothstep(0.0, 0.25, _goal_glow), true)  # It lies on its own dark strip.
@@ -359,7 +360,7 @@ func _process(dt: float) -> void:
 		_goal_wide = Paper.evenly(_goal.get_theme_font("font"), laid[0], laid[2], laid[1])
 	_goal.size = Vector2(_goal_wide, 0)
 	_goal.position = note.goal_at() - Vector2(16.0 * _goal_shift, 0)
-	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and room_for_it), dt * 4.0)
+	note.there = move_toward(note.there, float(_goal_want != "" and goal_gone <= 0.0 and room_for_line), dt * 4.0)
 	note.step(dt, size.x, still)
 	arrived.step(dt, size.x, _safe.x, room_for_it)
 	_goal.self_modulate.a = note.line_shows() * (1.0 - goal_gone)
@@ -450,6 +451,13 @@ func _lay_aside(dt: float) -> void:
 			_aside.queue_free()
 			_aside = null
 	_said.self_modulate.a = 0.0 if over else 1.0
+
+
+## With large words, a bubble over a head can reach up to the line at the top. The line makes way until it has been said.
+func _said_over_line() -> bool:
+	if _aside == null or note.low or _said_left <= 0.0 or _said.self_modulate.a > 0.0:
+		return false
+	return Rect2(_aside.position - Bubble.PAD * _aside.scale, (_aside.size + Bubble.PAD * 2.0) * _aside.scale).intersects(note.words_at())
 
 
 # --- Names ----------------------------------------------------------------------------------------------------------
@@ -1109,6 +1117,8 @@ func open_settings(version: String, options: Dictionary, act: Callable, more := 
 		if options.get("play_with", false):
 			fold.add_wide("friends", "Play with friends", act.bind("play_with"))
 		fold.add_wide("home", options.homes, act.bind("homes"))
+		if options.testing:
+			fold.add_foot("tell", options.tell_us, act.bind("tell_us"))
 	_open([], close, fold)
 
 

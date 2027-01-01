@@ -4,6 +4,10 @@ extends "res://tests/stories_test.gd"
 ## godot --headless --path game -s res://tests/folk_play_test.gd
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func parts() -> Array:
 	return ["visitor", "passenger", "favour", "tea", "asked_first"]
 

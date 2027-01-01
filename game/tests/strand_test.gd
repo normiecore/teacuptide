@@ -3,6 +3,10 @@ extends "res://tests/faults.gd"
 ## scripts/test.py strand
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func go_out(place: String, light: String, before := Callable()) -> void:
 	await open_home(Homes.full(main.content))
 	main.light_override = light

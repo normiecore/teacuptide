@@ -13,7 +13,7 @@ const FOOT := Color("b98a5c")  ## The bare clay under the glaze.
 const CELL := 72.0  ## Room for one, in points. The largest is a time of day.
 const ACROSS := 8
 const SHARP := 3.0
-const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home", "gift", "out", "map"]
+const MARKS := ["sound", "music", "touch", "labels", "ideas", "text", "still", "hand", "down", "right", "left", "ask", "tick", "more", "cloud", "friends", "volume", "nature", "touch_sound", "home", "gift", "out", "map", "tell"]
 
 static var sheet: Texture2D
 static var _place := {}
@@ -36,6 +36,8 @@ static func paint(parent: Node, pictures: Dictionary) -> void:
 	jobs.ring = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, 18.0, 0, TAU, 40, Color.WHITE, 7.0, true)
 	jobs.chosen = func(on: CanvasItem, at: Vector2) -> void: on.draw_arc(at, SkyDial.SIZE * 0.5 - 3.0, 0, TAU, 64, Cloth.THREAD, 5.0, true)
 	jobs.cog = func(on: CanvasItem, at: Vector2) -> void: disc(on, at, 22.0)
+	for way: String in ["down", "up"]:  # At the end of the line at the top (ui/guide_note.gd), which is always on show.
+		jobs["opens:" + way] = func(on: CanvasItem, at: Vector2) -> void: _opens(on, at, -1.0 if way == "up" else 1.0)
 	jobs.round = func(on: CanvasItem, at: Vector2) -> void: disc(on, at, Tray.CLOSER)
 	jobs.build = func(on: CanvasItem, at: Vector2) -> void: _trowel(on, at, pictures.get("build"))
 	# The bubble with three dots, in parts, because the paper is another colour at night. See ui/beckon_marks.gd.
@@ -138,6 +140,13 @@ static func disc(on: CanvasItem, at: Vector2, r: float) -> void:
 	on.draw_circle(at, r - 2.2, GLAZE.darkened(0.22), true, -1.0, true)
 	on.draw_circle(at - Vector2(0, 0.8), r - 3.2, GLAZE, true, -1.0, true)
 	on.draw_arc(at, r - 5.0, PI * 1.08, PI * 1.42, 10, Color(1, 1, 1, 0.5), 1.6, true)
+
+
+## A plain round button, 20 points from its middle to its edge, whose arrow points the way a list opens.
+static func _opens(on: CanvasItem, at: Vector2, way: float) -> void:
+	on.draw_circle(at, 20.0, Cloth.CREAM, true, -1.0, true)
+	on.draw_circle(at, 17.0, GLAZE, true, -1.0, true)
+	on.draw_polyline(PackedVector2Array([at + Vector2(-7.3, -3.3 * way), at + Vector2(0, 4.3 * way), at + Vector2(7.3, -3.3 * way)]), Cloth.CREAM, 4.0, true)
 
 
 ## The Build button: a larger disc, with a trowel on it.
@@ -288,6 +297,8 @@ static func _mark(on: CanvasItem, what: String, at: Vector2, r: float, ink: Colo
 			shape.call([Vector2(0.38, -0.62), Vector2(1.0, -0.82), Vector2(1.0, 0.60), Vector2(0.38, 0.80)])
 			for at_: Vector2 in [Vector2(-0.68, 0.36), Vector2(0.0, 0.10), Vector2(0.68, -0.30)]:
 				dot.call(at_.x, at_.y, 0.15, behind)
+		"tell":  # A speech bubble with its tail.
+			shape.call([Vector2(-0.90, -0.68), Vector2(0.90, -0.68), Vector2(0.90, 0.42), Vector2(-0.12, 0.42), Vector2(-0.56, 0.88), Vector2(-0.56, 0.42), Vector2(-0.90, 0.42)])
 		"gift":  # A parcel with its ribbon.
 			shape.call([Vector2(-0.86, -0.36), Vector2(0.86, -0.36), Vector2(0.86, 0.80), Vector2(-0.86, 0.80)])
 			on.draw_line(p.call(0, -0.36), p.call(0, 0.80), behind, w * 0.7, true)

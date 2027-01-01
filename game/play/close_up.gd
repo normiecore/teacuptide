@@ -541,10 +541,13 @@ func _to_view() -> float:
 ## Which way they turn, in the space of `inside`: to the view, and a little to the player. Without a view of their own it is
 ## between the two. `whom` is asked about when nobody has the view, for a word in passing: then it is to the player.
 func faces(inside: Node3D, whom: Node3D = null) -> float:
-	var at := (whom if node == null and whom else node).global_position
+	var them := node if is_instance_valid(node) else whom
+	if not is_instance_valid(them):  # Gone in the meantime.
+		return 0.0
+	var at := them.global_position
 	var to: Vector3 = game.person.global_position - at
 	var mine := atan2(to.x, to.z)
-	if node == null:
+	if them != node:
 		return mine - inside.global_rotation.y
 	var off := wrapf(_to_view() - mine, -PI, PI)
 	var yaw := _yaw - clampf(off, -ASIDE, ASIDE) if has_view() else mine + clampf(off, -SIDE, SIDE) * 0.6

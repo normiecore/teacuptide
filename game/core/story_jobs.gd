@@ -14,6 +14,7 @@ extends RefCounted
 ##   on               with somebody, and several times: the next time is offered at once
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   by               something that stands at home to do it at, such as "workbench". A touch on one offers it beside what it is for
+##   page             true for one that another page of the game does, such as the one of the shells in the bay. It is done once `passed` holds
 ##   puts             with `by`: what is seen on that thing from then on, `until` something holds (look/models/story)
 ##   options          instead of `verb`, for who chooses between a few things: [{"id", "label", "says": what comes of it, before `thanks`}]. Kept as "chose"
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
@@ -25,6 +26,7 @@ extends RefCounted
 ##   called           what it is packed for at home, as in "the oven", if it is done ashore with what lies there
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
+##   along            for something tall: points it goes through above `high`, in metres from its foot, as [to the side, up] or [to the side, up, to the front]. A touch on any of it counts
 ##   round            what shuts the way round it until it is done, and can't be worked on: [[what is drawn, [x, y], [its tiles]], ...]
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
 ##   runs             something of its own that the player does instead of `does` (a function of its part, play/story/part_N.gd). If it returns false it wasn't done
@@ -47,6 +49,8 @@ extends RefCounted
 ## else since it was done. In the language of deeds, {"job": id} is one that is done and {"left": id} one that was left behind.
 
 static var _data: Dictionary = _read()
+static var _ids: Dictionary = _by_ids()  ## The same jobs by name. They are asked for by name hundreds of times a second.
+static var _whose: Dictionary = _by_who()  ## And by who they are done with, in the order of the list.
 
 
 ## The words for all of them, and the jobs of each part from data/story/jobs_N.json, if it has any.
@@ -68,6 +72,20 @@ static func _read() -> Dictionary:
 	return read
 
 
+static func _by_ids() -> Dictionary:
+	var out := {}
+	for job: Dictionary in _data.jobs:
+		out.get_or_add(job.id, job)
+	return out
+
+
+static func _by_who() -> Dictionary:
+	var out := {}
+	for job: Dictionary in _data.jobs:
+		out.get_or_add(job.get("who", ""), []).append(job)
+	return out
+
+
 ## Whose code goes with it: 3 for play/story/part_3.gd, "beside_3" for play/story/beside_3.gd.
 static func owner_of(job: Dictionary) -> Variant:
 	return "beside_%d" % int(job.beside) if job.has("beside") else int(job.part)
@@ -78,10 +96,7 @@ static func all() -> Array:
 
 
 static func by_id(id: String) -> Dictionary:
-	for job: Dictionary in all():
-		if job.id == id:
-			return job
-	return {}
+	return _ids.get(id, {})
 
 
 static func words() -> Dictionary:
@@ -107,12 +122,16 @@ static func need(job: Dictionary) -> int:
 
 
 static func count(sim: Sim, id: String) -> int:
-	return need(by_id(id)) if _was_before(sim, by_id(id)) else int(of(sim, id).get("n", 0))
+	return _count(sim, by_id(id), id)
+
+
+static func _count(sim: Sim, job: Dictionary, id: String) -> int:
+	return need(job) if _was_before(sim, job) else int(of(sim, id).get("n", 0))
 
 
 static func is_done(sim: Sim, id: String) -> bool:
 	var job := by_id(id)
-	return not job.is_empty() and count(sim, id) >= need(job)
+	return not job.is_empty() and _count(sim, job, id) >= need(job)
 
 
 static func _was_before(sim: Sim, job: Dictionary) -> bool:
@@ -148,13 +167,17 @@ static func is_open(sim: Sim, job: Dictionary) -> bool:
 
 
 static func open(sim: Sim, place := "") -> Array:
-	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY] or job.get("anywhere", false)) and is_open(sim, job)) if Story.on else []
+	return _open_of(sim, all(), place)
+
+
+static func _open_of(sim: Sim, jobs: Array, place: String) -> Array:
+	return jobs.filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY] or job.get("anywhere", false)) and is_open(sim, job)) if Story.on else []
 
 
 ## What somebody would like to do together now, or {}. `place` is where they are, or "home". What they have asked for already, and
 ## what can't be done yet, is no reason to keep the rest to themselves.
 static func with(sim: Sim, who: String, place: String) -> Dictionary:
-	var theirs := open(sim, place).filter(func(job: Dictionary) -> bool: return job.get("who", "") == who)
+	var theirs := _open_of(sim, _whose.get(who, []), place)
 	for listed: bool in [true, false]:  # What is in the list comes before what is only said in passing.
 		for job: Dictionary in theirs:
 			if (job.has("text") or not listed) and (not of(sim, job.id).get("asked", false) or is_ready(sim, job) and short(sim, job).is_empty()):
@@ -469,7 +492,7 @@ static func fault(content: Content) -> String:
 		ids.append(job.id)
 		if job.place not in ["home", ANY] and not content.places.has(job.place):
 			return "%s is nowhere: %s" % [job.id, job.place]
-		if not job.has("who") and not job.has("spots") and not job.has("by"):
+		if not job.has("who") and not job.has("spots") and not job.has("by") and not (job.has("page") and job.has("passed")):
 			return "%s has neither somebody nor somewhere" % job.id
 		if job.has("who") and job.who not in ["little_one", "nipper", "crab"] and not Named.all().has(job.who) and not Folk.people().has(job.who):
 			return "nobody is called " + job.who

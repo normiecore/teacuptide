@@ -12,38 +12,20 @@ page is not about it.
 
 ## Next build
 
-Please try
-- The camera: switch Auto off, try the slider, and take a few pictures. Is it clear what each button does?
+This is a big one. There's a lot to find, so we won't say much.
 
-New
-- You can have more than one home. Settings has Your homes, with a picture of each, and Create a new home at the bottom. The homes you have stay as they are. Your friends come along, and find you at the home you played last. A home can be deleted too, and brought back for 30 days.
-- The camera has real lengths, aperture and shutter speed on one slider. Touch an animal in the frame to read about it.
-- Somebody on Long Sand knows about lenses.
-- The big shell can take the colours of flowers you've picked. It's under Build, Paint shell.
+Want to see it from the beginning?
+Your home carries on from where you've got to. If you've played a lot, you may like to start a second one, to meet everything new from the start.
+1. Touch the cog at the top right, then Your homes.
+2. At the bottom, touch Create a new home.
+Your old home stays just as it is. To go back, open Your homes and touch it.
 
-Changed
-- The line at the top says where you are, and its arrow opens your quests.
-- While you carry something at home, the free squares it fits on are marked.
-- The swinging saw can be made bigger.
-- The glaze book can be opened at the potter's wheel.
-- Friends are for players who are 16 or over now. Open Friends and touch Ask my phone: it has your age group from your Apple Account, and the game never gets your birthday. An iPhone needs iOS 26 for that. Your friends stay as they are until then. Everybody can still play everything else.
-- You can now ride the basket at the Green Pool back down as well as up, and look around on the way. At the top you step out onto the planks.
-- The game looks softer and less shiny, with gentler light and deeper shadows.
-- On a beach, touching your big crab is a pat now. Go home is a button beside it.
+Good to know
+- Friends are now for ages 16 and over. Open Friends and touch Ask my phone to check your age. An iPhone needs iOS 26 for that. Everybody can play everything else.
+- To leave a beach, touch Go home.
+- Stuck, or found something odd? Touch Tell us, at the bottom of Settings.
 
-Fixed
-- Notifications about friends no longer switch themselves off when you close the game. If yours did, the game asks if you want them back on.
-- The old burrow holes on the way inland no longer look cut off from behind.
-- Animals and small crabs without wings walk round things or squeeze past. They no longer fly over them.
-- A present let go over you, a small crab or a quokka at home goes to them, not to the big crab behind.
-- If something can't go where you let go of it, the game says so.
-- Things let go beside a higher part of the garden land where you see them.
-- Names over the satchel no longer cover each other.
-- On iPhone: if you closed the Game Center sign-in, opening Friends looks again for whether you're signed in.
-- A burrow with its back to a higher garden now grows out of the bank.
-- When you dress somebody on a beach, you see them close up, like at home.
-- If a house is too full to walk into, the game says what is in the way.
-- Small crabs in a line stop walking while you talk to one of them.
+We also fixed many of the things you told us about.
 
 ## 20261230.521
 

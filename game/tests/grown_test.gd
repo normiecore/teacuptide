@@ -7,6 +7,11 @@ const RoomRound := preload("res://tests/grown_room.gd")
 const CLEAR := -0.5  ## Metres. No ground under the shell is higher than this.
 
 
+## The game without the main story: the ground as it came before each part of the story brought some.
+func _init() -> void:
+	Story.switch(false)
+
+
 func play() -> void:
 	crust_comes_off()
 	one_at_a_time()

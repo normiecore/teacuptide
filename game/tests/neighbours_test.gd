@@ -50,6 +50,7 @@ func news(id: String) -> bool:
 
 
 func case_a_story_from_start_to_small_talk() -> void:
+	Story.switch(false)  # With it small talk is said in passing, and another day is soon.
 	var who: Node3D = (await ready_home())[0]
 	check(news("test_one") and main.neighbours.about().any(func(e: Dictionary) -> bool: return e.node == who and e.new), "One has news")
 	main.neighbours.talk("test_one", who)

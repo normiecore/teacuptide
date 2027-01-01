@@ -6,7 +6,8 @@ extends RefCounted
 const WIDE := 0.60  ## The water, from its middle.
 const DEEP := 0.80  ## How much shorter it is from front to back, so that people can stand on both sides.
 const WATER := 0.25  ## Its height over the ground.
-const JUG := Vector3(0.70, 0.0, 0.66)  ## Beside the ring, seen from its middle.
+const JUG := Vector3(-0.42, 0.27, 0.47)  ## On the stones in front, seen from the middle. Anywhere on the ground somebody hides it.
+const JUG_BIG := 1.3
 const MOUTH := Vector3(-0.62, 0.62, 0.10)  ## Of the pipe.
 const STONE := Color("a7ab9b")
 const DARK := Color("6d766c")
@@ -55,9 +56,9 @@ static func jug(m: MeshKit) -> void:
 		var row := roundi(v * 7.0)
 		var r: float = [0.0, 0.105, 0.145, 0.150, 0.095, 0.085, 0.115, 0.080][row]
 		var lip := 0.06 * maxf(0.0, -cos(u * TAU)) * float(row == 6)
-		return Vector3(cos(u * TAU) * (r + lip), [0.0, 0.0, 0.09, 0.19, 0.30, 0.34, 0.385, 0.35][row], sin(u * TAU) * r), func(_u: float, v: float, _p: Vector3) -> Color:
+		return Vector3(cos(u * TAU) * (r + lip), [0.0, 0.0, 0.09, 0.19, 0.30, 0.34, 0.385, 0.35][row], sin(u * TAU) * r) * JUG_BIG, func(_u: float, v: float, _p: Vector3) -> Color:
 			return Color("33241d") if v > 0.95 else COPPER.lerp(COPPER.lightened(0.25), smoothstep(0.3, 0.6, v)), true)
-	m.tube([Vector3(0.08, 0.35, 0), Vector3(0.20, 0.34, 0), Vector3(0.23, 0.22, 0), Vector3(0.14, 0.12, 0)], [0.018, 0.020, 0.020, 0.016], COPPER.darkened(0.12), 6, 7)
+	m.tube([Vector3(0.08, 0.35, 0), Vector3(0.20, 0.34, 0), Vector3(0.23, 0.22, 0), Vector3(0.14, 0.12, 0)].map(func(p: Vector3) -> Vector3: return p * JUG_BIG), [0.024, 0.026, 0.026, 0.021], COPPER.darkened(0.12), 6, 7)
 	m.stuff = ""
 
 

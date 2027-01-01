@@ -24,6 +24,8 @@ static func known(id: String) -> String:
 			return kind
 	if id.begins_with(StoryJobs.IDEA):
 		return StoryJobs.by_id(id.trim_prefix(StoryJobs.IDEA)).get("kind", "try")
+	if id.begins_with(Story.STEP):
+		return "meet" if Story.with_whom(Story.step_of(id)) != "" else "find"
 	if Guide.MET_AT.has(id):
 		return "animal"
 	if id.begins_with("hope_"):  # Any other is a crab to meet.

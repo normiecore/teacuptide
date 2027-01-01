@@ -153,8 +153,36 @@ func case_the_bath() -> void:
 	await _through()
 	check(sim.stored_count("soap") == 0 and Named.did(sim, "walter", "soap") == 1, "he has it")
 	check(Named.ready(sim, "walter", main.clock.now()).is_empty(), "and the water isn't warm yet")
-	Named.do(sim, "walter", "warm", main.clock.now())
-	check(Named.ready(sim, "walter", main.clock.now()).get("id") == "bath", "warm, he says what he hears")
+	check(not Tasks.open(sim, main.words).any(func(t: Dictionary) -> bool: return t.id == "do_walter_bath"), "it is in the list once")
+	check(main.hopes.way_to(Story.task(sim)).answer == StoryJobs.words().go, "there is a button: %s" % main.hopes.way_to(Story.task(sim)))
+	check(main.story_play.node_of("jug") == main.shore.extras.jug, "and it leads to the jug")
+	await picture("p3_jug")
+	await _close_by("p3_close_jug", main.shore.extras.jug, 4.0)
+	var river: Shore = main.shore
+	var pipe: Vector3 = river.extras.spring.global_transform * (SpringModels.MOUTH + Vector3(-0.10, 0.06, -0.16))
+	check(main.pastimes.named("warm").tap_ashore(on_screen(pipe), Vector3.ZERO, Vector3.DOWN), "a touch on the cold pipe")
+	await until(func() -> bool: return Named.did(sim, "walter", "warm") > 0, "pours the jug as well", 12.0)
+	await wait(1.1)
+	await picture("p3_pours")
+	await _close_by("p3_close_pours", main.shore.extras.jug, 4.0)
+	await until(func() -> bool: return main.hud.has_bubble(), "and he says what he hears without being asked", 12.0)
+	await _through()
+	check(Named.is_told(sim, "walter", "bath"), "the singing in the pipe")
+	await _on_to_the_caves()
+
+
+## A step somewhere nobody has been has a button that leads there, and the place isn't named.
+func _on_to_the_caves() -> void:
+	sim.state.places.erase("sounding_caves")
+	var task := Story.task(sim)
+	check(Tasks.next_step(task).at == Tasks.FAR, "the next step is somewhere new: %s" % [Tasks.next_step(task)])
+	for at: String in main.content.landings():
+		sim.state.crab.place = at
+		if "sounding_caves" in sim.can_go():
+			check(main.hopes.way_to(task).answer == main.words.quest.there, "from %s it can be gone to: %s" % [at, main.hopes.way_to(task)])
+		else:
+			print("no way yet from ", at)
+	sim.state.crab.place = "river_mouth"
 
 
 func case_a_bow_and_two_feet() -> void:

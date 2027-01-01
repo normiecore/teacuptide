@@ -58,7 +58,10 @@ func _initialize() -> void:
 			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
+		var with_story := Story.on
 		await call(name)
+		if Story.on != with_story:  # It was about the game without it, or with it.
+			Story.switch(with_story)
 		for line in odd():
 			failures.append("%s: afterwards, %s" % [name, line])
 		for line in ear.all():
@@ -304,6 +307,8 @@ func quiet_home(items := [], plants := [], place := "") -> void:
 	var now := GameClock.time()
 	var s := Homes.new_home(sim.content)
 	s.crab.merge({"name": "Biscuit", "arrived_utc": now - 4.0 * 3600.0, "leaves_utc": now + 20.0 * 3600.0, "rest_until_utc": now - 3600.0, "walks": 9}, true)
+	if place == "" and Story.on:  # There a new home begins on its way.
+		place = "long_sand"
 	if place != "":
 		s.crab.place = place
 		s.crab.next_place = sim.content.neighbours(place)[0]

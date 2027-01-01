@@ -4,6 +4,10 @@ extends "res://tests/home_base.gd"
 ## godot --headless --path game --fixed-fps 160 -s res://tests/kin_play_test.gd
 
 
+func _init() -> void:
+	Story.switch(false)  # A new home that skips its first hour: with the story, that hour and the parts after it still hold back what this is about.
+
+
 func play() -> void:
 	sim.state.visit.number = 2
 	main.nipper._hush = 99.0

@@ -96,6 +96,7 @@ func case_a_day_away_on_a_bench() -> void:
 
 ## Between the first water and the crab's name there are some seconds. Ended in them, the game never asked again.
 func case_closed_before_the_crab_has_a_name() -> void:
+	Story.switch(false)  # With it the first morning is another: story_hour_test.gd.
 	await open_home()
 	await tap_at(Vector2(200, 250))
 	await until(func() -> bool: return main._woken and main.person.action == "", "the first touch wakes you")

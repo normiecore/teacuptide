@@ -67,6 +67,7 @@ func case_an_idea_is_explained_once_in_a_home() -> void:
 
 
 func case_he_never_says_more_than_a_few_things_in_a_row() -> void:
+	Story.switch(false)  # With it a touch on him asks what the story wants to know first.
 	var nipper := await known_home()
 	for i in 7:
 		nipper.later("Remark number %d." % i)
@@ -83,6 +84,7 @@ func case_he_never_says_more_than_a_few_things_in_a_row() -> void:
 
 
 func case_small_news_waits_for_a_touch() -> void:
+	Story.switch(false)  # The same.
 	var nipper := await known_home()
 	nipper.sometime("Somebody found a stone.")
 	var said := await hear(60.0)

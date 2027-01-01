@@ -82,6 +82,10 @@ func way_of(idea: Dictionary) -> Dictionary:
 	var need := Quests.need_of(game.sim, idea)
 	if need != "":  # To where the next step is done, or to whoever asked. Each step at home says how.
 		return _way_for_favour(need)
+	if idea.at in ["beach", "face", "crab"]:  # It is somewhere else, and the idea only says how they get away from here.
+		var beyond := _way_to_step(idea.id)
+		if beyond.answer != "":
+			return beyond
 	if game.words.guide[idea.id].has("go"):
 		return _way(game.words.guide[idea.id].go, go)
 	if idea.at == "beach":
@@ -99,9 +103,29 @@ func way_at_hand(idea: Dictionary) -> Dictionary:
 	var lacks: String = StoryJobs.missing_at(game.sim, idea.id)
 	if lacks != "" and lacks != game.sim.here():
 		return _way_there(lacks, {})
+	if idea.at in ["beach", "face", "crab"]:  # It is somewhere else, and the idea only says how they get away from here.
+		var beyond := _way_to_step(idea.id)
+		if beyond.answer != "":
+			return beyond
 	if idea.at == "beach":
 		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
 	return _way(game.words.quest.there if game.nipper.can_walk_to(idea.at) else game.words.mind.show, go)
+
+
+## To where a step of the story is, in whichever task it stands. An empty answer if it is at home, or no step of one.
+func _way_to_step(idea: String) -> Dictionary:
+	if Story.on:
+		for task: Dictionary in Tasks.open(game.sim, game.words):
+			if not task.has("question") and not Story.leads(idea):
+				continue
+			for step: Dictionary in task.steps:
+				if step.done or step.get("idea", "") != idea:
+					continue
+				if step.get("at", "") == Tasks.FAR and step.has("to"):
+					return _way_beyond(step.to, task)
+				var place: String = Tasks.leads_to(game.sim, task, idea).place
+				return _way_there(place, task) if place != "" else _way()
+	return _way()
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------
@@ -135,19 +159,38 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way()
 	if idea == "hook" and sim.ashore and sim.state.crab.place == task.place:
 		return _way("", Callable(), game.words.mind.from_home)
+	var next := Tasks.next_step(task)
+	if next.get("at", "") == Tasks.FAR and next.has("to"):  # The main story goes on somewhere new. It is gone to, and not named.
+		return _way_beyond(next.to, task)
 	var place: String = Tasks.leads_to(sim, task).place
-	var stop := Tasks.landing(game.content, task)
+	var stop: String = Tasks.landing(game.content, task) if place == "" else game.content.landing_of(place)  # The step's own, where that is known.
 	var lacks: String = StoryJobs.missing_at(sim, idea)
 	if lacks != "" and lacks != sim.here():
 		return _way_there(lacks, {})
-	if idea.begins_with(StoryJobs.IDEA) and place in ["", "home"] and sim.ashore:
+	if (idea.begins_with(StoryJobs.IDEA) or task.has("question")) and place in ["", "home"] and sim.ashore:
 		return _way("", Callable(), game.words.mind.from_home)
 	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
+	if Story.leads(puzzle.get("id", "")) and puzzle.at in ["beach", "face", "crab"]:  # The line has the story's next step also while it is somewhere else.
+		return _way_there(Tasks.leads_to(sim, task, puzzle.id).place, task)
 	if Quests.is_one(game.words, puzzle.get("id", "")):
 		return way_of(puzzle)
 	if stop != "" and sim.ashore and place == sim.here() or _idea_for(task) != "":
 		return _way(game.words.mind.show, _show.bind(task))
 	return _way_there(place, task) if stop != "" else _way()
+
+
+## To a place that nobody has been to, so its name isn't said.
+func _way_beyond(place: String, task: Dictionary) -> Dictionary:
+	if game.crab_is_moving():
+		return _way("", Callable(), game.words.mind.going.format({"crab": game.crab_name()}))
+	var here: String = game.sim.state.crab.place
+	var stop: String = game.content.landing_of(place)
+	if stop != here and stop not in game.sim.can_go():  # One beach nearer, then.
+		stop = game.content.way_to(here, stop)
+		place = stop
+	if game.together.away.on() or stop != here and stop not in game.sim.can_go():
+		return _way()
+	return _way(game.words.quest.there, _go.bind(place, task))
 
 
 ## To a place, from wherever they are now.
@@ -259,6 +302,8 @@ func _show_ledge() -> void:
 ## All sides that are to be had, or only this one.
 func close_to_ground(id: String) -> void:
 	var sides: Array = Ledge.sides(game.sim) if Ledge.is_budding(game.sim.state) else [id]
+	if sides.is_empty():  # With the story the crab grows by itself, and no side is asked about.
+		return
 	game.showing.place(func() -> Vector3: return sides.map(game.ledge.middle).reduce(func(a: Vector3, b: Vector3) -> Vector3: return a + b) / sides.size(), LEDGE_FROM)
 
 

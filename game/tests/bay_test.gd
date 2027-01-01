@@ -4,6 +4,10 @@ extends "res://tests/home_base.gd"
 ##   scripts/test.py bay
 
 
+func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
+
+
 func play() -> void:
 	rest_at("long_sand")
 	sim.state.places.get_or_add("long_sand", {"spots": [], "visits": 0, "refills_utc": main.clock.now()}).visits = 2

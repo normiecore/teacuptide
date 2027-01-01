@@ -4,6 +4,7 @@ extends "res://tests/faults.gd"
 
 
 func _init() -> void:
+	Story.switch(false)  # With it the boot prints are a step of the question at the top, and no news.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 

@@ -105,7 +105,7 @@
   {"frame": "wide", "on": ["worn"], "for": 8, "join": "melt", "fov": 40, "eye": [4.0, 14.5, 2.0], "to": [2.4, 0.0, 1.75], "acts": [{"who": "bare", "gone": true}, {"who": "new", "gone": true}, {"who": "nell", "gone": true}, {"who": "player", "gone": true}, {"who": "sid", "gone": true}, {"who": "worn", "gone": false, "mood": "wary", "does": "sit"}, {"at": 1.6, "who": "worn", "does": "wriggle"}, {"at": 4.6, "who": "worn", "does": "sit"}, {"at": 5.6, "who": "worn", "mood": "glad"}]},
   {"frame": "near", "on": ["worn"], "for": 5, "eye": [3.2, 6.6, 1.9], "to": [2.5, 0.0, 1.95], "acts": [{"who": "worn", "looks": "lens", "mood": "curious"}, {"at": 2.2, "who": "worn", "mood": "glad", "does": "rest"}]},
   {"frame": "wide", "on": ["worn"], "for": 9, "join": "melt", "fov": 44, "eye": [0.6, 22.0, 3.0], "to": [0.0, 0.0, 2.3], "acts": [{"who": "worn", "looks": "", "does": "sit"}, {"at": 1.2, "who": "worn", "does": "stand", "mood": "proud"}, {"who": "nell", "gone": false, "stands": [-0.15, 12.2], "turns": 180, "looks": "worn"}, {"who": "player", "gone": false, "stands": [0.84, 12.5], "turns": 185, "looks": "worn"}, {"who": "doris", "gone": false, "looks": "worn"}, {"who": "sid", "gone": false, "stands": [-1.0, 12.6], "turns": 170, "looks": "worn"}, {"at": 4.0, "who": "player", "does": "cheer"}, {"at": 4.6, "who": "nell", "does": "wave"}], "picture": true}]},
-{"id": "first_crossing", "place": "set:boathouse", "past": true, "title": "The first crossing",
+{"id": "first_crossing", "place": "set:boathouse", "past": true, "lift": 2.0, "title": "The first crossing",
  "cast": {
   "wall": {"model": "thing", "thing": "wall", "at": [0, -0.5, 0.0]},
   "mark": {"model": "thing", "thing": "chalk", "at": [0.1, -0.49, 0.85], "gone": true},

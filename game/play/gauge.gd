@@ -276,7 +276,9 @@ func _sends() -> bool:
 	return _apple != null and not OS.has_feature("android")
 
 
-func report() -> String:
+## `told` is for Tell us. Its privacy words in data/privacy.json name how long opening took and, on Android, the graphics chip
+## and the size of the screen, and nothing else about the screen. Those for Test this phone don't name them.
+func report(told := false) -> String:
 	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
 		lines.append("%s, %s %s%s" % [phone.get("model", "iPhone"), "Android" if OS.has_feature("android") else "iOS", phone.get("system", "?"), ", Low Power Mode on" if phone.get("saving", false) else ""])
@@ -284,11 +286,11 @@ func report() -> String:
 		lines.append("%s, Android %s" % [OS.get_model_name(), OS.get_version()])
 	if OS.has_feature("android"):  # Phones differ far more than iPhones do, and one that can't use Vulkan draws another way.
 		var screen := DisplayServer.window_get_size()
-		lines.append("%s with %s, %d by %d dots, %d times a second" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), screen.x, screen.y, roundi(DisplayServer.screen_get_refresh_rate())])
+		lines.append("%s, %d by %d dots" % [RenderingServer.get_video_adapter_name(), screen.x, screen.y] if told else "%s with %s, %d by %d dots, %d times a second" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), screen.x, screen.y, roundi(DisplayServer.screen_get_refresh_rate())])
 	if game.look.full:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
-	if not _sends():  # What is sent is what is on the page, so it stands on neither.
+	if told or not _sends():  # What is sent from Test this phone is what is on its page, so there it stands on neither.
 		lines.append_array(_openings())
 	lines.append("")
 	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))

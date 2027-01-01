@@ -222,6 +222,7 @@ func case_what_is_said_of_a_small_crab_reads_well() -> void:
 ## What makes more room, at every step of it and without a name for the giant crab: "0 of 0" and holes in the words are
 ## looked for on the way.
 func case_what_more_room_takes_is_told_truly() -> void:
+	Story.switch(false)  # With it more room comes with the story.
 	await open_home(Homes.full(sim.content))
 	var real: Dictionary = sim.state
 	for open_now: int in [1, 2, 3, 4]:

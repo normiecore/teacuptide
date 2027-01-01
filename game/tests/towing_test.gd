@@ -6,6 +6,10 @@ extends "res://tests/home_base.gd"
 const N := 6
 
 
+func _init() -> void:
+	Story.switch(false)  # About what the story replaced. With it: story_part_N_test.gd.
+
+
 func play() -> void:
 	CrabWalk._depart(sim, main.clock.now() - 90000.0)
 	sim.state.crab.next_place = Bay.PLACE

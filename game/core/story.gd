@@ -29,6 +29,9 @@ static func _read() -> Dictionary:
 	read.waits = {}
 	for which: int in LAST + 1:
 		var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/part_%d.json" % which))
+		for i: int in own.part.steps.size() if which > 0 else 0:  # A talk has no idea of its own, and the line at the top needs one.
+			if not own.part.steps[i].has("job") and not own.part.steps[i].has("idea"):
+				own.part.steps[i].idea = "%s%d_%d" % [STEP, which, i]
 		read.parts.append(own.part)
 		read.waits.merge(own.get("waits", {}))
 	read.tasks = []
@@ -192,6 +195,7 @@ static func is_time_for_the_cup(sim: Sim) -> bool:
 ## small scenes, say in their own file. The main path waits only for its own people, and never for a number of days. `whose` is
 ## "button:" for chapters. Any field can be given another value this way, and null takes it away.
 static func weave(entries: Array, whose := "") -> void:
+	_be_first()
 	if on:
 		for entry: Dictionary in entries:
 			_weave(entry, _data.waits.get(whose + str(entry.id), {}))
@@ -199,10 +203,19 @@ static func weave(entries: Array, whose := "") -> void:
 
 ## The same for when people can first be met: "people" in a side story's file, or "who:bartle" among what a part waits for.
 static func weave_people(people: Dictionary) -> void:
+	_be_first()
 	if on:
 		for who: String in people:
 			_weave(people[who], _data.people.get(who, {}))
 			_weave(people[who], _data.waits.get("who:" + who, {}))
+
+
+## Godot may read Named, Folk, Favours or Scenes while it is still busy with this script. Then nothing above has been set yet, and
+## without this a game that was simply started had none of the story's changes to them (plain_start_test.gd).
+static func _be_first() -> void:
+	if _data.is_empty():
+		on = ProjectSettings.get_setting("shellbound/chapter_one", false)
+		_data = _read()
 
 
 static func _weave(entry: Dictionary, over: Dictionary) -> void:
@@ -296,9 +309,52 @@ static func finished(sim: Sim) -> Array:
 	return range(part(sim) + 1).filter(func(which: int) -> bool: return has_ended(sim, which)).map(func(which: int) -> Dictionary: return _as_task(sim, which, true)) if on else []
 
 
+const STEP := "step_"  ## In front of the part and the number of a step that is a talk, for the line at the top: "step_3_4".
+
+
 ## The steps of a part. One that is a job done by hand ({"job": id}) says for itself what it is and when.
 static func steps(it: Dictionary) -> Array:
 	return it.steps.map(func(s: Dictionary) -> Dictionary: return StoryJobs.as_step(s.job).merged(s, true) if s.has("job") else s)
+
+
+## Whether an idea is a step of the main path, or something done by hand in the story.
+static func leads(idea: String) -> bool:
+	return idea.begins_with(STEP) or idea.begins_with(StoryJobs.IDEA)
+
+
+## The step of a main part that goes by this idea, or {}.
+static func step_of(idea: String) -> Dictionary:
+	if not idea.begins_with(STEP):
+		return {}
+	var of_part := about(int(idea.get_slice("_", 1)))
+	var which := int(idea.get_slice("_", 2))
+	return of_part.steps[which] if of_part.has("steps") and which < of_part.steps.size() else {}
+
+
+## Puts what the line at the top and Nipper say of those where all ideas have theirs.
+static func give_words(guide: Dictionary) -> void:
+	for part: Dictionary in parts():
+		for s: Dictionary in part.get("steps", []):
+			if s.get("idea", "").begins_with(STEP):
+				var hint: String = s.get("hint", s.text + ".")
+				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": s.get("plain", _how(s)), "go": StoryJobs.words().go}
+
+
+static func _how(step: Dictionary) -> String:
+	var who := with_whom(step)
+	return StoryJobs.words().look if who == "" else StoryJobs.words().with.format({"who": StoryJobs._called(who)})
+
+
+## Whoever a step is done with, by its "with" or by who has to have said something.
+static func with_whom(step: Dictionary) -> String:
+	if step.has("with"):
+		return step["with"]
+	for deed: Dictionary in step.get("done", []):
+		for one: Dictionary in deed.get("any", [deed]):
+			var said: Variant = one.get("heard", one.get("chapter", one.get("told", "")))
+			if said is String and said != "":
+				return said.get_slice(":", 0) if ":" in said else Folk.moments().get(said, {}).get("who", "")
+	return ""
 
 
 ## What a part asks now. "early" has other questions that stand there first, each until something holds.
@@ -315,7 +371,7 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	for s: Dictionary in steps(it):
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
-			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)}.merged({"for": s.hint} if s.has("hint") and not done else {}))
+			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at), "to": s.at, "with": with_whom(s)}.merged({"for": s.hint} if s.has("hint") and not done else {}))
 	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": it.get("when_over", "") if over else "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 

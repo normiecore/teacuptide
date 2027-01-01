@@ -4,6 +4,7 @@ extends "res://tests/faults.gd"
 
 
 func _init() -> void:
+	Story.switch(false)  # The first hour with it is in story_hour_test.gd.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 

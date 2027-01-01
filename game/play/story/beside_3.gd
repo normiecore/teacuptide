@@ -204,7 +204,7 @@ func pages() -> void:
 		var node := play.node_of("ines")  # Each time: who is there may be drawn anew between two pages.
 		if node == null or not is_instance_valid(node):
 			return
-		game.sound.effect("paper" if game.sound.has("paper") else "cloth", 1.2, 0.6)
+		game.sound.effect("page", 1.2, 0.6)
 		await play.tells("ines", node, [line])
 		await play.chooses("That isn't it.", ["Turn the page"])
 

@@ -14,7 +14,7 @@ func case_start_again_just_after_a_change() -> void:
 	await open_home(Homes.early())
 	sim.scratch()
 	main.start_again()
-	check(main.mode == main.Mode.WAKING and sim.state.steps_seen.is_empty(), "starting again starts again")
+	check(main.mode == main.Mode.WAKING and sim.state.steps_seen in [[], [Story.NEW]], "starting again starts again")
 	check(main.save_file.read().save_id == sim.state.save_id, "and the new home is the one that is saved")
 
 

@@ -1,6 +1,6 @@
 extends StoryPart
 ## What only the fourth part of the main story needs (core/story.gd): walking home behind the gull, what lies beside the fire at home, the
-## crab that can't get comfortable, and bringing the new shell in. Everything else in it is a job in data/story/jobs_4.json.
+## crab that can't get comfortable, and packing. Everything else in it is a job in data/story/jobs_4.json.
 ## Who stands where meanwhile is in world/neighbours/part_4.gd.
 
 const Cast := preload("res://world/neighbours/part_4.gd")
@@ -8,6 +8,7 @@ const Gull := preload("res://world/neighbours/sid.gd")
 const WAY := "gull"  ## In core/ways.gd.
 const NEAR := 3.4  ## Metres at which he goes on.
 const TURNS := 13.0  ## Seconds from one try at getting comfortable to the next.
+const Things := preload("res://look/models/story/things_4.gd")
 const CARRIES := 3  ## How many things the player takes in their own arms.
 const SHOWN := "story:front_door"
 const ON_THE_WAY := [
@@ -21,10 +22,12 @@ var _own := ""  ## What it was before.
 var _turns := 6.0
 var _knew := -1  ## Whether the old shell's own story had been told when this was last looked at. -1 before that.
 var _home := -1
-var _chosen := -1
 var _looked := false  ## The view was turned to the crab once. After that it is the player's.
 var _call_in := 0.0
 var _wanted := ""
+var _star: MeshInstance3D  ## Over the feather, which is small and lies in the grass.
+var _pot: MeshInstance3D  ## The cooking pot, where there is no fire for it to hang over.
+var _plate := false  ## With a plate on top. It stands there until the player goes somewhere.
 
 
 func step(dt: float) -> void:
@@ -36,10 +39,12 @@ func step(dt: float) -> void:
 			_wanted = wanted
 			game.whereabouts.begin()
 	_show_front_door()
+	_show_pot()
 	_cannot_settle(dt)
 
 
 func arrives(place: String) -> void:
+	_plate = false
 	if place == "home" and _dusk:
 		_dusk = false
 		if game.light_override == "dusk":
@@ -61,14 +66,94 @@ func where(job: Dictionary, _i: int) -> Array:
 	elif not StoryJobs.is_open(game.sim, job):
 		return []
 	var near := MovingDay.FROM + Vector2i(0, 2)
+	var to: Vector2i
 	if job.id == "lid":
-		for item: Dictionary in game.sim.state.home.items:
-			if item.id in ["fire_ring", "stove"]:
-				near = Sim.tile_of(item)
-				break
-	var to: Vector2i = game.free_tile_near(near)
+		var fire := _fire()
+		to = _in_sight(near if fire.is_empty() else Sim.tile_of(fire))
+	else:
+		to = game.free_tile_near(near)
 	StoryJobs.lies_at(game.sim, job.id, to)
 	return [to.x, to.y]
+
+
+## The fire that the cooking pot hangs over, or {}.
+func _fire() -> Dictionary:
+	for item: Dictionary in game.sim.state.home.items:
+		if item.id == "fire_ring":
+			return item
+	return {}
+
+
+## The free tile nearest to this one that can be seen as home is first seen, with nothing tall before it and little round it.
+func _in_sight(near: Vector2i) -> Vector2i:
+	var best: Vector2i = game.free_tile_near(near)
+	var least := INF
+	var yaw: float = View.SHOTS.home.yaw
+	var eye := Vector2(sin(yaw), cos(yaw))
+	for x in range(-5, 6):
+		for y in range(-5, 6):
+			var tile := near + Vector2i(x, y)
+			if not game.open_at_home(tile):
+				continue
+			var cost := Vector2(x, y).length()
+			if _is_behind(tile, eye):
+				cost += 8.0
+			for next: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				cost += 1.0 if _high(tile + next) > 0.3 else 0.0
+			if cost < least:
+				least = cost
+				best = tile
+	return best
+
+
+## Whether anything that stands nearer to the eye lies over what is on the ground there.
+func _is_behind(tile: Vector2i, eye: Vector2) -> bool:
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			var ahead := Vector2(x, y).dot(eye)
+			if ahead > 0.3 and absf(Vector2(x, y).cross(eye)) < 0.95 and _high(tile + Vector2i(x, y)) > maxf(0.2, 0.55 * (ahead - 0.7)):
+				return true
+	return false
+
+
+func _high(tile: Vector2i) -> float:
+	var item: Dictionary = game.sim.item_at(tile)
+	var plant: Dictionary = game.sim.plant_at(tile)
+	return maxf(0.0 if item.is_empty() else ObjectModels.height_of(item), 0.0 if plant.is_empty() else PlantModels.height(plant.id, int(plant.stage)))
+
+
+## The pot without its lid, in a home with no fire, and a star over the feather. Afterwards the pot has a plate on it.
+func _show_pot() -> void:
+	var job := StoryJobs.by_id("lid")
+	var open: bool = Story.on and game.shore == null and not game.rooms.on() and not game.together.away.on() and StoryJobs.is_open(game.sim, job)
+	if not open and not _plate:
+		if is_instance_valid(_star):
+			_star.hide()
+		if is_instance_valid(_pot):
+			_pot.hide()
+		return
+	var at: Array = where(job, 0)
+	if at.is_empty():
+		return
+	var middle: Vector3 = game.home.tile_middle(Vector2i(at[0], at[1]))
+	if not is_instance_valid(_star):  # Another home has a ground of its own.
+		_star = Shore._star()
+		game.home.add_child(_star)
+	var stands := _fire().is_empty()
+	_star.position = middle + Vector3(0.0, 0.42, 0.0)
+	_star.hide()
+	if open:
+		game.nipper.shine(_star)
+	if stands and (not is_instance_valid(_pot) or _pot.get_meta("plate") != _plate):
+		if is_instance_valid(_pot):
+			_pot.queue_free()
+		var m := MeshKit.new(4)
+		Things.draw(m, "pot_plate" if _plate else "pot", Transform3D.IDENTITY, Callable())
+		_pot = game.look.put(m, game.home)
+		_pot.set_meta("plate", _plate)
+	if is_instance_valid(_pot):
+		_pot.position = middle + Vector3(0.0, 0.0, -0.24)
+		_pot.visible = stands
 
 
 func _is_free(tile: Vector2i) -> bool:
@@ -198,7 +283,9 @@ func _cannot_settle(dt: float) -> void:
 
 
 func did(job: String) -> void:
-	if job == "follow":
+	if job == "lid":
+		_plate = true
+	elif job == "follow":
 		Cast.is_home = false
 	elif job == "restless":
 		_turns = TURNS
@@ -215,17 +302,6 @@ func said(job: String) -> void:
 			game.neighbours.talk("doris", node)
 
 
-## The ropes are tied and it pulls. The page is turned for it, and then the shell lies in the shallows.
-func tows() -> void:
-	game.sound.play("rumble")
-	await game._turn_page(func() -> void:
-		game.sim.mark_seen("story:towed")
-		game.sim.mark_seen(Moving.FOUND)
-		game.new_shell.anew())
-	game.save()
-	_look_later(func() -> Vector3: return NewShell.EMPTY)
-
-
 ## At the edge of the water the new shell is asked about. It is over once the home was seen on it, or has moved.
 func at_the_shell() -> bool:
 	game.new_shell.ask()
@@ -240,29 +316,20 @@ func packs() -> bool:
 	var kept: Dictionary = StoryJobs.of(game.sim, "packing")
 	var mine: Array = kept.get("mine", []).map(func(n: Variant) -> int: return int(n))
 	var kinds := {}
-	var options := []
-	_chosen = -1
+	var names := []
 	for thing: Dictionary in game.sim.state.home.items:
 		var uid := int(thing.uid)
-		if uid in mine or kinds.has(thing.id) or options.size() >= 4 or House.is_house(thing) or game.sim.content.layer_of(thing.id) != Content.SOLID:
+		if uid in mine or kinds.has(thing.id) or names.size() >= 4 or House.is_house(thing) or game.sim.content.layer_of(thing.id) != Content.SOLID:
 			continue
-		kinds[thing.id] = true
-		options.append([game.sim.content.objects[thing.id].name, _choose.bind(uid)])
-	if not options.is_empty():
-		options.append([StoryJobs.words().later, _choose.bind(-2)])
-		game.hud.open_choice(game.words.story_part_4.arms[mini(mine.size(), CARRIES - 1)], options, _choose.bind(-2))
-		while _chosen == -1:
-			await get_tree().process_frame
-		game.hud.close()
-		if _chosen == -2:
+		kinds[thing.id] = uid
+		names.append(game.sim.content.objects[thing.id].name)
+	if not names.is_empty():
+		var which: int = await game.story_play.chooses(game.words.story_part_4.arms[mini(mine.size(), CARRIES - 1)], names + [StoryJobs.words().later])
+		if which < 0 or which == names.size():
 			return false
-		mine.append(_chosen)
+		mine.append(kinds.values()[which])
 		StoryJobs.take_along(game.sim, "packing", mine)
 	game.person.play("pat")
 	game.sound.effect("pad", 1.0, 0.8)
 	await get_tree().create_timer(0.9).timeout
 	return true
-
-
-func _choose(uid: int) -> void:
-	_chosen = uid

@@ -532,7 +532,12 @@ func _elsewhere(task: Dictionary, step: String) -> String:
 	var to := Tasks.leads_to(play.game.sim, task)
 	if task.place == Tasks.HOME or to.home == (task.place == Tasks.HOME) and to.place in ["", task.place]:
 		return step
-	return "%s: %s" % [_said().home if to.home else play.game.content.name_of(to.place), step.left(1).to_lower() + step.substr(1)]
+	return "%s: %s" % [_said().home if to.home else play.game.content.name_of(to.place), step if _begins_with_a_name(step) else step.left(1).to_lower() + step.substr(1)]
+
+
+func _begins_with_a_name(line: String) -> bool:
+	var first := line.get_slice(" ", 0).trim_suffix("'s")
+	return (Folk.people().keys() + Named.all().keys()).any(func(id: String) -> bool: return first == (Folk.name_of(id) if Folk.people().has(id) else str(Named.about(id).get("name", ""))))
 
 
 ## A line that can be touched all over, however tall its words make it.
@@ -557,6 +562,15 @@ func _idea_of(task: Dictionary, id: String) -> Dictionary:
 	return now if now.get("id", "") == id else {"id": id, "at": "", "uid": -1, "have": 0, "need": 0, "words": {}, "names": {}}
 
 
+const LATELY := 2  ## Steps that are done, of a quest that goes on. What came before those is folded away, or what is next lies under two screens of it.
+
+
+## The steps of a long quest that were done some time ago, unless they have been asked for.
+func _earlier(task: Dictionary) -> Array:
+	var over: Array = task.steps.filter(func(s: Dictionary) -> bool: return s.done)
+	return over.slice(0, -LATELY) if not task.done and over.size() > LATELY + 2 and not _folds.has("earlier " + str(task.id)) else []
+
+
 ## Why it matters, what has been done and what comes next, and what can be done about it from here.
 func _steps(task: Dictionary) -> Control:
 	var game: Node = play.game
@@ -576,7 +590,14 @@ func _steps(task: Dictionary) -> Control:
 	else:
 		if task.note != "" and not task.done:
 			column.add_child(_why(task.note))
+		var earlier := _earlier(task)
+		if not earlier.is_empty():
+			column.add_child(_go(_said().earlier.format({"n": earlier.size()}), func() -> void:
+				_folds["earlier " + str(task.id)] = true
+				_lay(false), false))
 		for step: Dictionary in task.steps:
+			if step in earlier:
+				continue
 			if step.text != task.title or step.need > 0:
 				column.add_child(_step(task, step))
 	if task.done:

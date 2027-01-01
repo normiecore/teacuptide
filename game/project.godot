@@ -26,9 +26,8 @@ home_backup=false
 friends=true
 visits=true
 chat=true
-; The main story in five parts (core/story.gd). Off until all of it is there.
-chapter_one=false
-chapter_one.trial=true
+; The main story in five parts (core/story.gd), and the giant crab's growths with it.
+chapter_one=true
 friends_server="https://friends.teacuptide.com"
 ; Never draws less sharply or 30 times a second by itself, to see what a phone can do. scripts/export-android.sh trial
 full_picture=false

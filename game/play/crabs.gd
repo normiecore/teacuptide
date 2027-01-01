@@ -225,7 +225,7 @@ func _every_second() -> void:
 		var p := at_home.find_pal(int(rules.found.uid))
 		if p == null:
 			rules.found = {}
-		elif not p.held and p.perch.is_empty() and at_home.games.game == "":  # Or it keeps until then.
+		elif not p.held and p.perch.is_empty() and at_home.games.game == "" and helping.works.is_empty():  # Or it keeps until then.
 			p.path.clear()
 			at_home.set_pose(p, "admire", 5.0)
 			at_home.face_us(p)

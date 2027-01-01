@@ -13,6 +13,8 @@ var _done := {}  ## Ways of playing already tried once, such as turning a thing.
 
 
 func _initialize() -> void:
+	if get_script().resource_path == "res://tests/play_test.gd":  # The first visit as it was without the main story. With it: story_hour_test.gd.
+		Story.switch(false)
 	InsideView.off = true  # inside_test.gd plays the closer view.
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
@@ -353,6 +355,10 @@ func go_home() -> void:
 			break
 		tried.append(found)
 		await tap_at(found)
+		if main.mode == main.Mode.PASTIME:  # That touch began something too. They leave it, and touch the crab elsewhere.
+			main.pastimes.leave()
+			await until(func() -> bool: return main.mode == main.Mode.SHORE, "what the touch began is left")
+			await wait(1.0)
 		if main.mode == main.Mode.SHORE and main.time() - main.ashore._patted < 1.0:  # One stray touch does not end a visit.
 			leant = true
 			check(main.hud.toast_text() == main.words.steps.leans_in.format({"crab": main.crab_name()}), "a touch is only a pat: %s" % main.hud.toast_text())

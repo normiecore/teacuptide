@@ -5,6 +5,7 @@ extends "res://tests/pastime_kit.gd"
 
 func _initialize() -> void:
 	Content.early = Places.ALL
+	Story.switch(false)  # With it the village comes home by its own scenes and post.
 	await super()
 
 
@@ -140,6 +141,33 @@ func the_quinces() -> void:
 	check(sim.state.bag.seeds.get("quince") == 1, "a cutting can be had")
 	main.wild._act("undo")
 	check(not sim.state.bag.seeds.has("quince"), "and put back")
+	await past_the_grass(orchard)
+
+
+## Long grass grows right behind one of the trees, and took every touch on its fruit.
+func past_the_grass(orchard: Shore) -> void:
+	var tree := "tree_13_12"
+	var tile: Vector2i = main.wild._tile_of(orchard, tree)
+	check(orchard.patches.patch_grass.gift.visible and orchard.spot("patch_grass") == tile - Vector2i(0, 1), "there is grass behind it")
+	for from: Vector2i in [Vector2i(-2, 1), Vector2i(-3, 0), Vector2i(-1, 2)]:
+		main.wild._forget()
+		main.hud.hush()
+		main.walker.enter(tile + from, main.shore.at, main.shore.can_walk)
+		main.view.recentre()
+		await wait(1.5)
+		var middle: Vector3 = orchard.landing().to_global(orchard.bears[tree][1])
+		var at: Vector2 = main.view.unproject_position(middle)
+		print("from %s: crown at %s, grass at %s" % [from, at, main.view.unproject_position(orchard.patch_middle("patch_grass"))])
+		check(Rect2(20, 100, 350, 560).has_point(at), "the tree is in view")
+		await picture("quince_%d_%d" % [from.x, from.y])
+		await tap_at(at)
+		await until(func() -> bool: return not main.walker.is_walking() and main.wild._tree.get("fruit", "") == tree, "a touch on its fruit goes to the tree", 12.0)
+		check("pick" in main.wild.tokens.map(func(t: Dictionary) -> String: return t.kind), "and offers a quince")
+	main.wild._forget()
+	var grass: Vector2 = main.view.unproject_position(orchard.patch_middle("patch_grass"))
+	if main.ashore._fruit_under(grass).is_empty():
+		await tap_at(grass)
+		await until(func() -> bool: return not orchard.patches.patch_grass.gift.visible, "and the grass can still be taken", 12.0)
 
 
 func told(who: String) -> Dictionary:

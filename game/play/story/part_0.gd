@@ -30,6 +30,8 @@ func set_off() -> void:
 func _opens() -> void:
 	if game.mode != game.Mode.WAKING or not game.sim.seen(Story.NEW) or game.sim.seen(OPENED) or int(game.sim.state.crab.walks) > 0:
 		return
+	if game.keeper.holding or game.hud.is_open():  # Something is being asked about the home that was here before.
+		return
 	_drawn += 1
 	if _drawn < 4:
 		return
