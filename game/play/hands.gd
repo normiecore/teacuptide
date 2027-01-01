@@ -204,7 +204,7 @@ func press(at: Vector2) -> void:
 ## Laid grass and boards, paths, and the edging that lies along them.
 func is_underfoot(id: String) -> bool:
 	var layer: int = game.content.layer_of(id)
-	return layer == Content.LAND or layer == Content.GROUND and not ObjectModels.is_seat(id) or layer == Content.RIM and not Inner.is_wall(id)
+	return layer == Content.LAND or layer == Content.GROUND and not ObjectModels.is_seat(id) or layer == Content.RIM and not Rims.stands(id)
 
 
 func unpress() -> void:
@@ -543,6 +543,8 @@ func _lines_for(job: Dictionary) -> Array:
 					continue
 				if inner and not Inner.is_inside(game.sim, t, side):
 					continue
+				if job.id == Ladders.ID and not Ladders.is_rise(Ladders.rise(game.sim, t, side)):
+					continue
 				if (side == 0 or side == 3 or game.sim.terrace_of(t + Rims.SIDES[side]) != level) and Rims.fits(game.sim, t, side, job.uid, known):
 					out.append([t, side])
 	return out
@@ -754,20 +756,28 @@ func _point_over_ground(at: Vector2) -> Vector3:
 		if level.begins_with("above_") and not is_high():
 			continue
 		var top: float = game.home.height_of(level)
-		var p := o + d * ((top + 0.85 - o.y) / minf(d.y, -0.02))
+		var sloping := Slope.kind(game.sim.state, level) != "" and d.y < -0.02
+		var p: Vector3 = o + d * (game.home.meets(level, o, d, 0.85) if sloping else (top + 0.85 - o.y) / minf(d.y, -0.02))
 		var r: Rect2i = Content.rect_of(level)
 		if level.begins_with("above_"):
 			for tile: Vector2i in game.sim.tiles_of(level):
 				r = r.expand(tile).expand(tile + Vector2i.ONE) if r.has_area() else Rect2i(tile, Vector2i.ONE)
-		for tile: Vector2i in Content.land_tiles(level) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
-			if Content.land_level(tile) == level:
+		for tile: Vector2i in Content.land_tiles(level, game.sim.state.home.terraces) if carrying.get("id") == Land.BOARDS else Land.map(game.sim).keys():
+			if Land.level_at(game.sim, tile) == level:
 				r = r.expand(tile).expand(tile + Vector2i.ONE)
+		if Content.PATCHES.has(level) and carrying.get("id") != Land.BOARDS:  # The nearest piece of it, or it would hang over what lies between them.
+			var on := Vector2(p.x + 3.3, p.z + 6.0 - Home.FRONT)
+			var near := func(a: Rect2i) -> float: return on.distance_squared_to(on.clamp(Vector2(a.position), Vector2(a.end)))
+			r = Content.PATCHES[level].reduce(func(a: Rect2i, b: Rect2i) -> Rect2i: return b if near.call(b) < near.call(a) else a)
 		var low := Home.at(r.position)
 		var high := Home.at(r.end - Vector2i.ONE)
-		var kept := Vector3(clampf(p.x, low.x - 0.9, high.x + 0.9), top, clampf(p.z, low.z - 0.9, high.z + 0.9))
+		var past := 0.5 if sloping else 0.9  # A slope goes up to the next piece of ground, and would reach over it.
+		var kept := Vector3(clampf(p.x, low.x - past, high.x + past), top, clampf(p.z, low.z - past, high.z + past))
+		if sloping:
+			kept.y += Slope.at(game.sim, level, Vector2(kept.x + 3.3, kept.z + 6.0 - Home.FRONT))
 		# How far it is from the ground itself. Just past the edge of a higher part, the row below that is in sight, and is what they mean.
 		var gap := Vector2(p.x - clampf(p.x, low.x - 0.5, high.x + 0.5), p.z - clampf(p.z, low.z - 0.5, high.z + 0.5)).length()
-		if gap < off - 0.01 or (gap < 0.01 and top > best.y):
+		if gap < off - 0.01 or (gap < 0.01 and kept.y > best.y):
 			off = gap
 			best = kept
 	return best
@@ -784,7 +794,7 @@ func _carry_gift(dt: float) -> void:
 	node.position = job.at
 	node.rotation = Vector3(job.swing.x, node.rotation.y + dt * 0.4, job.swing.z)
 	job.stow = game.hud.satchel_has(finger)
-	job.face = job.how in ["gift", "dish"] and not game.rooms.on() and not _is_over_somebody(job, at) and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
+	job.face = (job.how in ["gift", "dish"] or job.how == "keepsake" and game.story_play.would_show(job.id)) and not game.rooms.on() and not _is_over_somebody(job, at) and (near_face(at) or thing_at(at).is_empty() and (near_face(finger) or _on_crab(finger) and thing_at(finger).is_empty()))
 	var near_to: float = clampf(far / 14.0, 0.5, 1.0)  # Close to, it needs no help to be seen.
 	node.scale = node.scale.lerp(Vector3.ONE * (0.8 if job.stow else (2.2 if job.face else 1.8)) * near_to, 1.0 - exp(-dt * 12.0))
 	if job.how in ["garment", "dye"]:
@@ -1239,6 +1249,10 @@ func _let_go_gift(job: Dictionary) -> void:
 		node.queue_free()
 		return
 	if job.get("face", false) and not job.stow:
+		if job.how == "keepsake":
+			node.queue_free()
+			game.story_play.shows_crab.call_deferred()
+			return
 		_facing = FACING if _faced_from != INF else 0.0
 		if job.how == "dish":
 			game.give_dish(job.id)

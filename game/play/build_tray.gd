@@ -335,7 +335,7 @@ func _mark_out() -> void:
 	var free := []
 	if what in Groundwork.SURFACES:
 		for level: String in game.sim.state.home.terraces:
-			free.append_array(Content.land_tiles(level).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
+			free.append_array(Content.land_tiles(level, game.sim.state.home.terraces).filter(func(t: Vector2i) -> bool: return Land.fits(game.sim, Land.BOARDS, t)))
 	elif is_high() and tab == 1 and not is_removing():
 		for t: Vector2i in House.map(game.sim):
 			if not House.is_up(t) and not House.map(game.sim).has(House.up(t)):
@@ -649,16 +649,16 @@ func _tile_at(at: Vector2, lifted: bool) -> Variant:
 	for level: String in levels:
 		if d.y > -0.001:
 			continue
-		var far: float = (game.home.height_of(level) + (HouseView.STOREY + 0.3 if tab == 2 and lifted else 0.0) - o.y) / d.y
+		var far: float = game.home.meets(level, o, d, HouseView.STOREY + 0.3 if tab == 2 and lifted else 0.0)
 		var p := o + d * far
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - Home.FRONT))
 		if level.begins_with("above_"):
 			tile = House.up(tile)
-			if House.level_up(tile) == level and House.at(game.sim, House.down(tile)).has("wall") and far > 0.0 and far < best:
+			if House.level_up(tile, game.sim.state.home.terraces) == level and House.at(game.sim, House.down(tile)).has("wall") and far > 0.0 and far < best:
 				best = far
 				found = tile
 			continue
-		if far > 0.0 and far < best and (Content.rect_of(level).has_point(tile) or Content.land_level(tile) == level):
+		if far > 0.0 and far < best and (Content.has_tile(level, tile) or Land.level_at(game.sim, tile) == level):
 			best = far
 			found = tile
 	return found
@@ -1177,13 +1177,13 @@ func _draw_tray() -> void:
 		elif id == ROOM:
 			_draw_room(box)
 		elif _is_shells(id):
-			ShellTools.draw(_layer, id, Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5), pictures.get("gift:" + id.trim_prefix(ShellTools.COLOUR)))
+			shell.draw(_layer, id, Vector2(box.get_center().x, box.position.y + 2.0 + PICTURE * 0.5), pictures.get("gift:" + id.trim_prefix(ShellTools.COLOUR)))
 		var picture: Texture2D = _picture(id) if id not in [House.WHOLE, ROOM] and not _is_shells(id) else null
 		if picture:
 			_layer.draw_texture_rect(picture, Rect2(box.get_center().x - PICTURE * 0.5, box.position.y + 2.0, PICTURE, PICTURE), false)
 		var line := box.position.y + PICTURE + Paper.pt(14) + 1.0
 		var points := Paper.pt(15)
-		var called: String = ShellTools.name_of(id) if ShellTools.is_colour(id) else NAMES[id]
+		var called: String = shell.name_of(id) if ShellTools.is_colour(id) else NAMES[id]
 		points = _fitting(called, points, box.size.x - 8.0)
 		_text(_bold, Vector2(box.position.x, line), called, points, Cloth.CREAM, box.size.x)
 		var wants := _wants(id)

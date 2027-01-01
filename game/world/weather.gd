@@ -810,3 +810,9 @@ class Bits:
 
 	func _foam(i: int) -> void:
 		_gem(0.055 if i % 3 else 0.085, Color("fbfaf2"))
+
+
+## Whether what is in the air is drawn. Seen from close to the ground it is as large as a hand.
+func drifts(on: bool) -> void:
+	if is_instance_valid(_air):
+		_air.layers = int(on)

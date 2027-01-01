@@ -1,7 +1,8 @@
 extends "res://tests/garden_cost.gd"
 ## What a grown crab costs to draw (core/grown.gd), and pictures of it.
-##   grown_cost.gd OUT [open3] [open4] [open5] [empty] [budget] [large] [both] [split] [pictures] [who] [VIEW...]
+##   grown_cost.gd OUT [clean] [shell2] [shell3] [open3] [open4] [open5] [empty] [bare] [budget] [large] [both] [hillside] [split] [pictures] [who] [VIEW...]
 ## "open4" opens only the first four terraces, and all eight are open without it.
+## "shell3" is the home on that shell (core/shell.gd), with its own ground lived on too.
 ## "large" puts everything that is built in stages there too, whole, in place of what stood where it goes.
 ## The old ground is as in garden_cost.gd with "tall": every square laid and planted, and two houses. The new ground is what
 ## somebody would make of it: a house, beds, paths, somewhere to sit, trees and open lawn.
@@ -24,6 +25,12 @@ const VIEWS := {  # Where the player stands, turn, zoom, and the scene.
 	"whole_left": [Vector2i(4, -2), 0.0, 1.0, {"yaw": -1.05, "pitch": 0.30, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
 	"whole": [Vector2i(3, -8), 0.0, 1.0, {"yaw": -0.62, "pitch": 0.36, "distance": 108.0, "fov": 40.0, "lift": -5.0}, 1.0],
 	"whole_right": [Vector2i(4, -2), 0.0, 1.0, {"yaw": 0.85, "pitch": 0.34, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
+	"plan": [Vector2i(3, -8), 0.0, 1.0, {"yaw": 0.45, "pitch": 0.62, "distance": 62.0, "fov": 40.0, "lift": -3.0}],  # As the shells were drawn when they were planned.
+	"above": [Vector2i(3, -8), 0.0, 1.0, {"yaw": 0.0, "pitch": 1.25, "distance": 56.0, "fov": 40.0, "lift": -3.0}],
+	"behind": [Vector2i(0, -20), 0.0, 1.0, {"yaw": 2.6, "pitch": 0.30, "distance": 90.0, "fov": 40.0, "lift": -2.0}],
+	"hills": [Vector2i(1, -21), 0.35, 0.9, "home"],
+	"hills_far": [Vector2i(1, -21), 0.0, 1.7, "home"],
+	"over": [Vector2i(3, -6), 0.0, 1.0, {"yaw": 0.75, "pitch": 0.55, "distance": 82.0, "fov": 40.0, "lift": -3.0}],
 	"whole_above": [Vector2i(4, -2), 0.0, 1.0, {"yaw": -0.3, "pitch": 0.95, "distance": 74.0, "fov": 40.0, "lift": 0.0}],
 }
 ## Letters on the ground of each new terrace, a row for each row of tiles, the back one first.
@@ -34,6 +41,8 @@ const PLANS := {
 	"terrace_6": ["bt.bt", ".hhhb", ".hhhb", "pp..b", ".p.bb", "bpl.t"],
 	"terrace_7": ["p..b", "p.bb", "ps.t", "pw.b", "plbb", "bbtb"],
 	"terrace_8": ["b..pb", "bk.pb", "bs.p.", "tblpb"],
+	"terrace_9": ["tb.b", "b..b", ".s.b", "p.bt"],
+	"terrace_10": ["bt.t", "b..b", "b.s.", "tb.p"],
 }
 
 
@@ -44,8 +53,20 @@ func _initialize() -> void:
 		if "open%d" % n in args:
 			open = n
 	var main: Node = await _open(open - 3, "empty" in args)
+	if "bare" in args:  # Nothing on it but grass.
+		main.sim.state.home.items = []
+		main.sim.state.home.plants = []
+	for n in range(2, 7):
+		if "shell%d" % n in args:
+			Moving._across(main.sim, main.clock.now(), n)
+			main._build_home()
+			for id: String in Shell.heights(main.sim.state):
+				if id in PLANS and id not in Grown.GROUND:
+					_live_in(main, id)
 	if "large" in args:
 		_large(main)
+	if "hillside" in args:  # No steps between the gardens (core/slope.gd).
+		main.sim.state.shell.slopes = {"all": "one"}
 	main.home.refresh()
 	main.home.join_now()
 	for i in 60:
@@ -63,7 +84,10 @@ func _initialize() -> void:
 			continue
 		var v: Array = VIEWS[name]
 		if main.sim.terrace_of(v[0]) == "":
-			continue
+			if name not in ["plan", "above"]:
+				continue
+			v = v.duplicate()  # The whole shell is looked at, so any square near there will do.
+			v[0] = main.free_tile_near(v[0])
 		await _see(main, v, "budget" in args)
 		main.process_mode = Node.PROCESS_MODE_DISABLED  # Or something at home moves, and is drawn by itself.
 		var c := await _cost()
@@ -89,6 +113,9 @@ func _initialize() -> void:
 			if "pictures" in args:
 				root.get_texture().get_image().save_png("%s/%d_%s_budget.png" % [args[0], open, name])
 		if "pictures" in args:
+			if "clean" in args:  # Nothing over the view.
+				main.hud.visible = false
+				await _cost()
 			root.get_texture().get_image().save_png("%s/%d_%s.png" % [args[0], open, name])
 		if "who" in args:
 			await _who(main)
@@ -210,9 +237,12 @@ func _see(main: Node, v: Array, budget: bool) -> void:
 	main.look.budget.at = 0
 	main.look.budget.now = 1.0
 	main.look.budget._wait = 0 if budget else 100000
-	for k in 150 if budget else 3:
+	var steady := 0
+	for k in 1500 if budget else 3:  # A full garden is put together again a piece at a time, and the count says too much until it is.
 		await process_frame
-		if main.look.budget._wait < -4:
+		var b: Budget = main.look.budget
+		steady = steady + 1 if b._wait < -4 and not b.waits and b.now == b.goal() else 0
+		if budget and steady > 20:
 			break
 	for k in 20:
 		var batch: Batch = main.home._batch

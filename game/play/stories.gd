@@ -377,9 +377,12 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	game.person.strike = 1.0
 	_ring[id] = 1.0
 	_note(Headland.STONES[id][0], 0.9)
+	var listened: bool = game.story_play.rang(Headland.STONES[id][0], "stones")
 	await _wait(0.45)
 	if game.person.action == "pat":
 		game.person.action = ""
+	if listened:  # Somebody goes by the tune, and the cave keeps its answer for another time.
+		return
 	if "s_marks" in game.sim.state.secrets or game.shore != shore:
 		return
 	if id != Headland.HUM:
@@ -389,6 +392,11 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	_hum = HUM_EVERY + 5.0
 	_note(Headland.STONES[id][0], 0.9, true)
 	_note(Headland.STONES[id][0] + 7, 0.6, true)
+	await open_slab(shore)
+
+
+## The stone at the side of the cave rolls back, and the steps behind it are found.
+func open_slab(shore: Shore) -> void:
 	game.shake(1.6)
 	game.sound.play("rumble")
 	var slab: Node3D = shore.extras.slab

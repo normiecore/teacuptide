@@ -6,6 +6,7 @@ extends "res://tests/faults.gd"
 
 func _init() -> void:
 	Story.switch(true)
+	knows_them = false
 	var args := OS.get_cmdline_user_args()
 	pictures = args[0] if args.size() else ""
 
@@ -95,10 +96,16 @@ func case_pocket() -> void:
 	check(pocket.holds_out == 1.0, "one paw is out")
 	check(main.story_play.waits("little_one"), "and it wants something")
 	main.story_play.talk("little_one", pocket)
+	check(main.story_play.introduces.is_on(), "it is shown first, with its name")
+	await wait(5.6)
+	await picture("hour_met_pocket")
+	await until(func() -> bool: return not main.story_play.introduces.is_on(), "and then it asks", 10.0)
 	await _through()
 	check(StoryJobs.of(sim, "pocket_drink").get("asked", false) and not StoryJobs.is_done(sim, "pocket_drink"), "there is nothing for it to drink from")
 	check("coconut" in main.hud.toast_text(), "it is said what would do: " + main.hud.toast_text())
+	check(StoryJobs.missing_at(sim, StoryJobs.IDEA + "pocket_drink") == "long_sand", "the list leads to where coconuts are")
 	sim.state.bag.gifts.coconut = 2
+	check(StoryJobs.missing_at(sim, StoryJobs.IDEA + "pocket_drink") == "", "and not once there is one")
 	main.story_play.talk("little_one", pocket)
 	await _through("Open it")
 	await until(func() -> bool: return StoryJobs.is_done(sim, "pocket_drink"), "half a coconut does", 10.0)

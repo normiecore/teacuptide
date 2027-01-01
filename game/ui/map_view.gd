@@ -39,6 +39,7 @@ const ROW := 190.0  ## Points that friends may take up beside each other, before
 const FRIEND_LIT := 10.0  ## Around a friend who is where the player hasn't been.
 const LINES := 64  ## Of light, at most, as in the shader.
 const DOT := 18.0  ## How large a place is that has no room for its name.
+const BAY_FROM := Island.DOCK_AT
 const LOOKS := 0.4  ## Seconds between looks at where the friends are.
 
 var game: Node
@@ -102,7 +103,11 @@ func _init(main: Node, wide: float, high: float) -> void:
 
 
 ## Where something in the world lies on this page.
+## The bay lies further out than the picture goes, so it is brought in to where that ends, a little to one side.
 func on(at: Vector3) -> Vector2:
+	if at.z > BAY_FROM:
+		var far := (at.z - BAY_FROM) / (Bay.OUT - BAY_FROM)
+		at = Vector3(at.x * 0.3 - 62.0 * far, at.y, BAY_FROM + 4.0 * far)
 	var across := at.x / METRES + 0.5
 	var down := 0.5 + ((at.z - MIDDLE) * sin(TILT) - at.y * cos(TILT)) / (METRES * HIGH / WIDE)
 	return _island.position + (Vector2(across * WIDE, down * HIGH) - PART.position) * _island.size.x / PART.size.x
@@ -125,7 +130,7 @@ func _gather() -> void:
 	for p: String in IslandMap.beyond(sim):  # Out in the dark, on the side it lies. The crab would turn that way too.
 		var a: float = Island.angle_of(game.travel.place())
 		var to := a + wrapf(Island.angle_of(p) - a, -PI, PI) * 0.62
-		_names.append(_about(p, game.words.steps.map.new, on(Vector3(sin(to), 0, cos(to)) * Island.SHORE_AT), ""))
+		_names.append(_about(p, game.words.steps.map.new, on(IslandMap.spot(p) if p == Bay.PLACE else Vector3(sin(to), 0, cos(to)) * Island.SHORE_AT), ""))
 		_names[-1].new = true
 
 

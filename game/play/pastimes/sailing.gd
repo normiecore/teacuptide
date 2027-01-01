@@ -62,6 +62,21 @@ var _said_along := false
 var _was_deep := false
 
 
+# Rowing over to P. on her crab (core/gladys_near.gd).
+const GLADYS_OFF := 28.0  ## Metres from where the boat sets out to the middle of the other crab.
+const BERTH := Vector3(6.6, 0.0, 12.2)  ## Where the boat lies to beside her, in the space of her back.
+const BOW := Vector3(0.84, 0.45, 0.0)  ## Where P. sits.
+const FOUR := [Vector3(1.14, 1.0, 0.0), Vector3(0.92, 0.94, 0.27), Vector3(0.92, 0.94, -0.27), Vector3(0.62, 0.90, 0.42)]  ## Where the four from the line sit in the bow, Pim in front.
+const MORE := 3  ## How many strokes Pim makes it more than there were.
+var _gladys: Gladys
+var _p: PersonModel
+var _has_p := false
+var _climbs := false
+var _four: Array[Animal] = []
+var _counted := 0
+var _listens := -1.0  ## Seconds left beside her at most, until Pim has said how many strokes it was. Below 0 before that.
+
+
 func words_of(key: String) -> String:
 	return game.content.said.boat[key]
 
@@ -95,13 +110,31 @@ func began() -> void:
 	_said_along = false
 	_was_deep = false
 	_heading = _abeam()
+	_has_p = false
+	_climbs = false
+	if GladysNear.is_near(game.sim):
+		_gladys = Gladys.new()
+		_root.add_child(_gladys)
+		_gladys.build(game.look)
+		_gladys.lie(game.crab, _nearest() + GLADYS_OFF)
+		_gladys.step(0.02)
+		_a = -0.12
+		_r = _nearest() + 4.0
+		_to = Vector2(_a, _r)
+		_p = FolkModels.make(game.look, "p")
+		_root.add_child(_p)
+		_p.position = _gladys.foot()
+		_p.rotation.y = _gladys.crab.yaw()
+		_sit_four()
 	game.view.blink()
 	_look_out()
 	sound("splash", 0.6, 0.8)
 	sound("creak", 0.5, 0.9)
 	game.buzz(0.4)
 	var built := SailBoat.built(_thing)
-	if not _told("boat"):
+	if _gladys:
+		pass
+	elif not _told("boat"):
 		say(words_of("first"), 6.0)
 	elif built >= SailBoat.SAIL and not _told("boat_sail"):
 		say(words_of("sail"), 6.0)
@@ -131,6 +164,9 @@ func ended() -> void:
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
+	_gladys = null
+	_p = null
+	_four.clear()
 	_oars.clear()
 	game.view.blink()
 	game.person.action = ""
@@ -143,6 +179,11 @@ func ended() -> void:
 		game.home.show_thing(_uid, true)
 		game.hands.keep_warm(_uid)
 	_uid = -1
+	if _has_p:
+		_has_p = false
+		game.islanders._new["p"] = true
+		GladysNear.comes_to_tea(game.sim)
+		game.save()
 
 
 func _make() -> void:
@@ -186,10 +227,12 @@ func _drop_fish() -> void:
 
 
 func _nearest() -> float:
-	return NEAR + 1.6 * float(game.crab.grown)
+	return NEAR + 1.6 * minf(float(game.crab.grown), 4.0)
 
 
 func _furthest() -> float:
+	if _gladys:
+		return _nearest() + GLADYS_OFF
 	return SAILS if SailBoat.built(_thing) >= SailBoat.SAIL and not game.crab_is_moving() else maxf(ROWS, _nearest() + 6.0)
 
 
@@ -352,7 +395,98 @@ func _after() -> void:
 	_look_out()
 
 
+# --- Over to the other crab -------------------------------------------------------------------------------------------
+
+
+func somebody(who: String) -> Node3D:
+	if who in Residents.LINE and not _four.is_empty():
+		return _four[Residents.LINE.find(who)]
+	return _p if who == "p" and is_instance_valid(_p) else null
+
+
+## The berth beside her, as how far round and how far off.
+func _berth() -> Vector2:
+	var at: Vector3 = _gladys.crab.back.to_global(BERTH) - game.crab.position
+	return Vector2(wrapf(atan2(at.x, at.z) - atan2(game.crab.position.x, game.crab.position.z), -PI, PI), Vector2(at.x, at.z).length())
+
+
+func _over() -> void:
+	var to := _berth()
+	_go(to.x, to.y)
+
+
+## The four from the line come along in the bow, if they live here. They are told to sit still, and Pim counts.
+func _sit_four() -> void:
+	_counted = 0
+	_listens = -1.0
+	_stroke = 0.0
+	if not Residents.are_here(game.sim):
+		return
+	for i in Residents.LINE.size():
+		var one := CreatureModels.crablet(game.look, Residents.LINE[i])
+		_boat.add_child(one)
+		one.position = FOUR[i]
+		one.rotation.y = PI * 0.5
+		_four.append(one)
+	game.story_play.say_all([StoryJobs.words().beside_6.still])
+
+
+func _count_strokes(dt: float) -> void:
+	for one in _four:
+		one.step(dt, game.view.still)
+	if _listens < 0.0:
+		_counted = maxi(1, ceili(_stroke / TAU))
+	_listens = maxf(0.0, _listens - dt) if _listens >= 0.0 else -1.0
+
+
+## Beside her the strokes are added up, before P. climbs in. Returns whether that is over.
+func _has_added_up() -> bool:
+	if _four.is_empty():
+		return true
+	if _listens < 0.0:
+		_listens = 14.0
+		game.story_play.say_all(StoryJobs.words().beside_6.count.map(func(line: String) -> String: return line.format({"n": _counted, "more": _counted + MORE})))
+		return false
+	return _listens == 0.0 or not game.story_play.is_saying()
+
+
+func _with_gladys(dt: float) -> void:
+	_gladys.step(dt, game.view.still)
+	if not _four.is_empty():
+		_count_strokes(dt)
+	var to := _berth()
+	if not _climbs and absf(_r - to.y) < 0.7 and absf(_a - to.x) * _r < 0.9 and not game.close.is_on() and _has_added_up():
+		_climbs = true
+		_climb_in()
+	if _has_p:
+		_p.action = "sit"
+		_p.global_transform = Transform3D(Basis(Vector3.UP, _boat.rotation.y - PI * 0.5), _boat.transform * BOW)
+	elif not _climbs:
+		_p.position = _gladys.foot()
+		_p.look_at_point(_boat.position + Vector3(0, 1.0, 0), 0.5)
+	_p.step(dt, false)
+
+
+func _climb_in() -> void:
+	var words: Dictionary = StoryJobs.words().beside_6
+	var from := _p.position
+	var t := create_tween()
+	t.tween_method(func(k: float) -> void:
+		if is_instance_valid(_p) and is_instance_valid(_boat):
+			_p.position = from.lerp(_boat.transform * BOW, k) + Vector3(0, 0.5 * sin(k * PI), 0), 0.0, 1.0, 1.6 if not game.view.still else 0.1)
+	await t.finished
+	if not on or not is_instance_valid(_p):
+		return
+	_has_p = true
+	sound("creak", 0.5, 1.0)
+	game.islanders._play("p", [words.climbs, words.rowed] + ([words.answered] if GladysNear.has_answered(game.sim) else []), game.hud.close)
+
+
 func next_step() -> Dictionary:
+	if _gladys:
+		if _has_p:
+			return {"say": StoryJobs.words().beside_6.home, "do": leave} if not game.hud.is_open() and not game.close.is_on() else {}
+		return {"say": StoryJobs.words().beside_6.out, "do": _over} if not _climbs and _to.distance_to(_berth()) > 0.3 else {}
 	match stage:
 		FREE:
 			if _can_fish():
@@ -419,11 +553,12 @@ var _ring_at := Vector3.ZERO  ## Where the water was touched last.
 
 ## Counted from the way the crab faces, as every view at home is.
 func _yaw() -> float:
-	return wrapf(_way() - game.crab.yaw(), -PI, PI)
+	var round_ := lerpf(0.88, 1.08, clampf((_r - _nearest() - 4.0) / 12.0, 0.0, 1.0)) * PI if _gladys else 0.0  # Towards the other crab, over the boat.
+	return wrapf(_way() + round_ - game.crab.yaw(), -PI, PI)
 
 
 func _look_out() -> void:
-	look_from = {"at": func() -> Vector3: return here() + Vector3(0, 1.1, 0), "yaw": _yaw(), "pitch": 0.34, "distance": 14.5, "fov": 56.0, "lift": 2.5}
+	look_from = {"at": func() -> Vector3: return here() + Vector3(0, 1.1, 0), "yaw": _yaw(), "pitch": 0.34 if not _gladys else 0.24, "distance": 14.5, "fov": 56.0, "lift": 2.5}
 
 
 func _look_at_line() -> void:
@@ -463,6 +598,8 @@ func step(dt: float) -> void:
 		OUT: _wait(dt)
 		LANDING: _lift(dt)
 		HELD: _hold(dt)
+	if _gladys:
+		_with_gladys(dt)
 	_crew(dt)
 	_draw(dt)
 	game.view.turn = wrapf(_yaw() - (look_from.yaw if stage != LANDING and stage != HELD else look_from.yaw - 0.35), -PI, PI) + _look

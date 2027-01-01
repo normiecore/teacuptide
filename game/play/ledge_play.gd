@@ -6,6 +6,8 @@ extends Node
 
 const CRUST_SCENE := "old_crust"  ## In data/scenes.json.
 const LEDGE_SCENE := "ledge_comes_up"
+const LIFT_SCENE := "neighbours_lift"
+const LIFTED := "story:lifted"  ## The neighbours have brought a side up. A page of the story waits for it.
 
 var game: Node
 
@@ -71,15 +73,30 @@ func touch(id: String) -> void:
 
 func _choose(id: String) -> void:
 	if game.growth.is_lifted():
-		game.growth.lift(id)
+		game.sim.mark_seen(LIFTED)
+		if not _show_lift(id):
+			game.growth.lift(id)
 		return
 	var shown := shows_ledge(game.sim)  # Asked first: once it is chosen, it is the next one's turn.
+	var is_slope: bool = Growths.on() and Growths.of_side(game.sim) == Growths.SLOPE and Named.did(game.sim, "walter", "moved") > 0
 	if Ledge.choose(game.sim, id, game.clock.now()):
 		game.save()
 		if shown and game.scene_view.begin(LEDGE_SCENE):
 			return
 		game.sound.play("rumble")
 		game.buzz(0.3)
+		if is_slope:
+			game.story_play.parts[3].slope_came()
+
+
+## The scene in which friends lift it. It is garden before the scene begins, so nothing is lost if the game is closed in it.
+func _show_lift(id: String) -> bool:
+	if not SceneView.may_show(LIFT_SCENE) or not game.scene_view.can_begin(LIFT_SCENE) or not Ledge.choose(game.sim, id, game.clock.now()):
+		return false
+	game.growth.show_side(1.0)
+	Ledge.give(game.sim, game.clock.now())
+	game.save()
+	return game.scene_view.begin(LIFT_SCENE)
 
 
 ## Whether a scene shows how the next side comes up. It is the first, and the crab lies low in the scene and not before.

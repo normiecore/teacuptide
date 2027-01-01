@@ -1,8 +1,10 @@
 extends "res://tests/shot.gd"
 ## Films a scene that takes the view (play/scene_view.gd), a picture for every frame at 20 a second, for ffmpeg to join.
-##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [every=N] [shot=N] [to=N]
+##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [loose] [every=N] [shot=N] [to=N]
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
-## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out.
+## `loose` doesn't look whether any two go into each other, which takes long with something as large as the giant crab.
+## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out, or TEXT=1.45 for the largest.
+## KNOWS=baker,r_bartle has those met and told, for a scene whose shots go by it.
 
 var main: Node
 
@@ -16,12 +18,26 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
-	root.size = Vector2i(390, 844) * int(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1")
+	print("loaded after %d ms" % Time.get_ticks_msec())
+	root.size = Vector2i(Vector2(390, 844) * float(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1"))
+	RenderingServer.render_loop_enabled = false  # Nobody looks until the scene begins. Needs --fixed-fps.
 	half_way(main)
+	if OS.has_environment("TEXT"):  # Larger words, such as 1.45.
+		main.sim.state.get_or_add("options", {})["text"] = float(OS.get_environment("TEXT"))
+		main.apply_wishes()
 	var sim: Sim = main.sim
 	var s: Dictionary = SceneView.by_id(args[1])
 	s["past"] = "past" in args or s.get("past", false)
 	_grown_for(s.id)
+	for who in OS.get_environment("KNOWS").split(",", false):  # KNOWS=baker,r_bartle: people who have been met, and what has been told.
+		if "=" in who:  # monty:show=play, something that was chosen.
+			Named._kept(sim, who.get_slice(":", 0)).choice[who.get_slice(":", 1).get_slice("=", 0)] = who.get_slice("=", 1)
+		elif ":" in who:  # marram:met
+			Named._kept(sim, who.get_slice(":", 0)).told[who.get_slice(":", 1)] = 5.0
+		elif Folk.people().has(who):
+			sim.state.people[who] = {"talks": 3}
+		else:
+			Favours.of(sim).told[who] = 5.0
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)
@@ -40,7 +56,10 @@ func _initialize() -> void:
 		if a.begins_with("every="):
 			every = int(a.trim_prefix("every="))
 	Engine.max_fps = 0
-	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")))
+	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")), " in ", main.ashore.part().place if main.shore else "")
+	if not main.scene_view.is_on():
+		quit(1)
+		return
 	while main.scene_view.shot < 0:
 		await process_frame
 	var end := 999
@@ -54,6 +73,8 @@ func _initialize() -> void:
 				main.scene_view._next()
 			if main.scene_view.now.shots[main.scene_view.shot].get("join", "cut") == "cut":
 				main.view.blink(0.0, 0.01)
+	print("there after %d ms" % Time.get_ticks_msec())
+	RenderingServer.render_loop_enabled = true
 	var n := 0
 	var last := -2
 	while main.scene_view.is_on() and main.scene_view.shot <= end:
@@ -63,13 +84,16 @@ func _initialize() -> void:
 		if main.scene_view.shot != last:
 			last = main.scene_view.shot
 			print("shot %d at frame %d: %d draws, %dk" % [last, n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
-		if main.scene_view.is_on() and n % 5 == 0 and not main.view.is_leaving():
+		if "loose" not in args and main.scene_view.is_on() and n % 5 == 0 and not main.view.is_leaving():
 			for fault in SceneGaps.faults(main.scene_view):
 				print("  at %d: %s" % [n, fault])
 		if n % every == 0:
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
+			if "jpg" in args:  # Quicker to save, for a whole film.
+				root.get_texture().get_image().save_jpg("%s/%05d.jpg" % [args[0], n], 0.95)
+			else:
+				root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
 		n += 1
 	RenderingServer.render_loop_enabled = true
 	for i in 3:
@@ -86,7 +110,7 @@ func _grown_for(id: String) -> void:
 	var sim: Sim = main.sim
 	if id == "old_crust":
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
-	elif id == "ledge_comes_up":
+	elif id in ["ledge_comes_up", "the_slope"]:
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
 		sim.state.ledge.merge({"id": OS.get_environment("SIDE") if OS.has_environment("SIDE") else "terrace_7", "since_utc": main.clock.now(), "given": {}, "seen": false, "buds": false}, true)
 	else:
@@ -96,7 +120,8 @@ func _grown_for(id: String) -> void:
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	var on_the_way: bool = s.place in Island.ORDER
-	sim.state.crab.place = s.place if on_the_way else "long_sand"
+	var landing: String = s.place if on_the_way else Shore.landing_of(s.place)
+	sim.state.crab.place = landing
 	sim.state.crab.whims = {}
 	sim._choose_heading(main.clock.now())
 	var pose: Array = main.crab_pose()
@@ -110,6 +135,6 @@ func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	main.whereabouts.begin()
 	main.ashore.dress()
 	if not on_the_way:
-		main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
+		main.walker.enter(Vector2i(7, -6) if landing == "long_sand" else Shore.ORIGIN[s.place] + Vector2i(8, 13), main.shore.at, main.shore.can_walk)
 	for i in 60:
 		await process_frame

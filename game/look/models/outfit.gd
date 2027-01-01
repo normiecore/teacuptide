@@ -31,7 +31,7 @@ const SEATS := {
 	"bowerbird": {"head": ["head", Vector3(0, 0.202, 0.056), 0.031, -0.10], "neck": ["head", Vector3(0, 0.158, 0.048), Vector2(0.040, 0.040), 0.40]},
 	# Those with a name. What they came in is drawn on them, and only where there is room is there a place for something more.
 	"button": {"head": ["head", Vector3(0, 0.196, 0.062), 0.048, -0.16]},
-	"walter": {"head": ["head", Vector3(0, 0.366, 0.082), 0.092, -0.10]},
+	"walter": {"head": ["head", Vector3(0, 0.366, 0.082), 0.092, -0.10], "tie": ["head", Vector3(0, 0.104, 0.148), 0.052, -0.25], "wrap": ["body", Transform3D.IDENTITY]},
 	"pearl": {"head": ["head", Vector3(0, 0.366, 0.040), 0.062, -0.10]},
 	"doris": {"neck": ["body", Vector3(0, 0.205, 0.108), Vector2(0.140, 0.122), 1.10]},
 	"norris": {"head": ["head", Vector3(0, 0.400, 0.022), 0.060, -0.10, 0.416]},
@@ -51,7 +51,7 @@ static var _worn := {}
 
 ## Which slots stay on this kind of animal.
 static func slots(id: String) -> Array:
-	return SEATS.get(id, {}).keys() + (["body"] if KnittedModels.BODY.has(id) else [])
+	return SEATS.get(id, {}).keys().filter(func(slot: String) -> bool: return slot in ["head", "neck"]) + (["body"] if KnittedModels.BODY.has(id) else [])
 
 
 ## Who an animal is drawn as: its own name if it has one, or its kind.
@@ -92,7 +92,31 @@ static func parts(seats: Dictionary, worn: Dictionary) -> Array:
 			out.append_array(TaughtModels.ends(item.dye, s))
 		elif not Knitted.is_knitted(item.id):
 			out.append([front(item.id, item.dye), s[0], at])
+	if seats.has("tie") and worn.has("tie"):  # What the story has given somebody, over and above what the player can (core/story_wear.gd).
+		var s: Array = seats.tie
+		out.append([front("bow", worn.tie.get("dye", "")), s[0], Transform3D(Basis(Vector3.RIGHT, s[3]).scaled(Vector3.ONE * s[2]), s[1])])
+	if seats.has("wrap") and worn.has("wrap"):
+		out.append([_wrap(worn.wrap.colours), seats.wrap[0], seats.wrap[1]])
 	return out
+
+
+## A blanket of two colours round an old crab's back and over his shoulders, on top of the towel he always has there.
+static func _wrap(colours: Array) -> Mesh:
+	var m := MeshKit.new(77)
+	var of := func(c: String) -> Color: return Color(Wardrobe.dyes()[c]) if Wardrobe.dyes().has(c) else Color("efe6d2")
+	var one: Color = of.call(colours[0]) if colours.size() > 0 else Color("c9793f")
+	var two: Color = of.call(colours[1]) if colours.size() > 1 else one.lightened(0.35)
+	var mid := Vector3(0, 0.150, -0.015)
+	var wide := Vector3(0.172, 0.108, 0.130)
+	m.stuff = "cloth"
+	m.surf(16, 30, func(u: float, v: float) -> Vector3:
+		var turn := lerpf(-2.30, 2.30, v)
+		var low := lerpf(-0.30, 0.10, smoothstep(1.2, 2.2, absf(turn)))
+		var high := lerpf(low, 1.15, u)
+		var out := 0.020 + 0.005 * sin(turn * 11.0) * (1.0 - u) + 0.004 * u
+		return mid + Vector3(sin(turn) * cos(high), sin(high), -cos(turn) * cos(high)) * (wide + Vector3.ONE * out),
+		func(u: float, _v: float, _p: Vector3) -> Color: return one if int(u * 6.0) % 2 == 0 else two, false, false)
+	return m.mesh()
 
 
 ## Dresses an animal in exactly this and nothing else. With {} it is as it was born.

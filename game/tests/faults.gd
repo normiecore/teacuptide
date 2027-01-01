@@ -171,6 +171,9 @@ func _kept(was: Variant, now: Variant, where: String, out: PackedStringArray) ->
 		out.append("%s is %s, and reads back as %s" % [where, str(was).left(80), str(now).left(80)])
 
 
+var knows_them := true  ## With the story on, whoever it shows at a first meeting has been met, and the news from the bay is old.
+
+
 ## Opens this home in place of the one on the screen, as if the game had just been started with it. Nothing opens a new one.
 ## With `at_once` it does not wait for the view to have shown what changed.
 func open_home(state := {}, at_once := false) -> void:
@@ -178,6 +181,10 @@ func open_home(state := {}, at_once := false) -> void:
 		touch(Vector2(195, 5), false, id)
 	main.save_file.erase()
 	if not state.is_empty():
+		if knows_them and Story.on and state.has("steps_seen"):
+			for step: String in Introduces.SHOWS.keys().map(func(who: String) -> String: return Introduces.SEEN + who) + [Bay.NEWS]:
+				if step not in state.steps_seen:
+					state.steps_seen.append(step)
 		main.save_file.write(state)
 	main.swap_home(float(state.get("test_skip_seconds", 0.0)))
 	sim = main.sim

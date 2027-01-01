@@ -25,6 +25,7 @@ static func make_all() -> void:
 		wood(n + 1)
 	rag()
 	chair()
+	tape()
 	for n: int in [4, 8, LOGS]:
 		deck(n)
 	marks()
@@ -134,6 +135,21 @@ static func marks() -> ArrayMesh:
 		var a: Vector3 = at[i] + Vector3(0, 0.28, 0)
 		var b: Vector3 = at[(i + 1) % 4] + Vector3(0, 0.28, 0)
 		m.tube([a, a.lerp(b, 0.5) - Vector3(0, 0.07, 0), b], [0.014, 0.014, 0.014], CORD, 5, 8)
+	m.stuff = ""
+	return m.mesh()
+
+
+## A tape measure, hung over the arm of a chair: a round case, and the end of it dangling.
+static func tape() -> ArrayMesh:
+	var m := MeshKit.new(12)
+	var brown := Color("8a3f34")
+	m.usual = "wood"
+	m.surf(14, 4, func(u: float, v: float) -> Vector3:
+		var r := 0.075 * sqrt(maxf(0.0, sin(v * PI)))
+		return Vector3(0.05 + lerpf(-0.022, 0.022, v), -0.11 + cos(u * TAU) * r, sin(u * TAU) * r), brown, true)
+	m.stuff = "cloth"
+	m.surf(2, 10, func(u: float, v: float) -> Vector3:
+		return Vector3(0.05 - 0.10 * smoothstep(0.25, 0.55, v), (-0.05 if v < 0.25 else 0.01) - 0.34 * maxf(0.0, v - 0.5), (u - 0.5) * 0.035), Color("f0dca0"), false, true)
 	m.stuff = ""
 	return m.mesh()
 

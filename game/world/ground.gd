@@ -12,7 +12,7 @@ static var _heights := {}
 ## Where the hill begins beside a place, in the space of its landing: least x and z, most x and z. NEVER is a side where
 ## something else carries on. The Middle and the dunes run into each other in the same way.
 static func hill(place: String) -> Vector4:
-	if place == "burrows":  # Inside the hill.
+	if place in ["burrows", "bay", "bay_far"]:  # Inside the hill, and out at sea.
 		return Vector4(-NEVER, -NEVER, NEVER, NEVER)
 	var from: Vector2i = Shore.ORIGIN.get(place, Vector2i.ZERO)
 	return Vector4(-NEVER if Shore.BESIDE.has(place) else from.x - 8.0,

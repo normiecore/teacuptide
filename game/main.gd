@@ -85,6 +85,8 @@ var ledge := LedgePlay.new(self)
 var growth := GrowthPlay.new(self)
 var new_shell := NewShell.new(self)
 var moving_day := MovingDay.new(self)
+var towing := Towing.new(self)
+var bank_shells := BankShells.new(self)
 var stages := StagePlay.new(self)
 var tunes := TunePlay.new(self)
 var hopes := HopePlay.new(self)
@@ -193,11 +195,12 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
+	scene_view.shown.connect(sound.scene)
 	add_child(inside)
 	_connect_page()
 	gauge.opening("engine and scripts")
@@ -432,6 +435,7 @@ func _build_home() -> void:
 	dressing.refresh()
 	Walker.among = among_at_home
 	Walker.over = over_at_home
+	walker.ropes = true
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
@@ -617,8 +621,10 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0 and not save_file.is_writing():
 		save(true)
 	together.step(dt)
+	towing.step(dt)
 	new_shell.step(dt)
 	moving_day.step(dt)
+	bank_shells.step(dt)
 	weather.step(dt)
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
@@ -759,6 +765,14 @@ func turn_light() -> void:
 	set_light(SkyDial.LIGHTS[(SkyDial.LIGHTS.find(light_now()) + 1) % 4])
 
 
+## The light moves on by itself to this time of day, or back to the clock's with "".
+func light_goes(to: String) -> void:
+	_sweep_from = hud.dial.hour
+	_sweep = 0.0
+	light_override = to
+	home.show_animals()
+
+
 func light_says() -> String:
 	if pastimes.now and pastimes.now.hour() >= 0.0:  # Down there it is always the same hour.
 		return words.lights[light_now()] + words.lights.inside
@@ -767,11 +781,8 @@ func light_says() -> String:
 
 
 func set_light(next: String) -> void:
-	_sweep_from = hud.dial.hour
-	_sweep = 0.0
-	light_override = "" if next == GameClock.light_at(clock.light_hour()) else next
+	light_goes("" if next == GameClock.light_at(clock.light_hour()) else next)
 	sound.play("tap")
-	home.show_animals()
 	hud.show_light(light_now(), light_says())
 	sim.mark_seen("sky")
 
@@ -959,11 +970,12 @@ func _move_crab(dt: float) -> void:
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
+	island.show_floor(crab.position.z > Bay.NEAR)
 
 
 ## The shell is as large as the garden on it, at home and at a friend's.
 func fit_shell(whose: Sim, garden: Home, now: float) -> void:
-	crab.grow(3.0 if Shell.is_second(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state))
+	crab.grow(Shell.nth(whose.state) + 1.0 if Shell.has_moved(whose.state) else Grown.amount(Rooms.garden(whose).terraces, whose.state, now), Shell.paint(whose.state), Shell.body(whose.state))
 	view.grown = ceili(crab.grown)
 	garden.show_ledge(now)
 
@@ -1000,7 +1012,7 @@ func _aim_view(dt: float) -> void:
 	var base := Transform3D(Basis(Vector3.UP, crab.yaw()), Vector3(crab.position.x, 0, crab.position.z))
 	if walker.is_walking() and not hands.busy():  # Setting off brings the player back to the middle.
 		view.slide = view.slide.lerp(Vector3.ZERO, 1.0 - exp(-dt * 2.5))
-	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5 + crab.grown) if shore else Vector4.ZERO
+	view.keep_out = Vector4(crab.position.x, 6.0, crab.position.z, 9.5 + minf(crab.grown, 4.0)) if shore else Vector4.ZERO
 	view.ground = _floor_under
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
@@ -1011,6 +1023,8 @@ func _aim_view(dt: float) -> void:
 		pastimes.aim(dt)
 	elif travel.seated:
 		travel.aim(dt)
+	elif bank_shells.on():
+		bank_shells.aim(dt)
 	elif shore:
 		view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
 	elif view.shot == "lift":
@@ -1039,7 +1053,9 @@ func _aim_view(dt: float) -> void:
 		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
-		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
+		if Content.PATCHES.has(here_sim().terrace_of(walker.tile)):  # That can wind round the whole shell.
+			middle = person.global_position
+		var there := middle.lerp(person.global_position, 1.0 if here_home().ropes.is_riding(person) else clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	inside.settle(dt)
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
@@ -1228,6 +1244,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 func show_shelter(on: bool) -> void:
 	home.houses.visible = on
 	home.lines.visible = on
+	home.ropes.visible = on
 	for item: Dictionary in sim.state.home.items:
 		if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
@@ -1443,6 +1460,8 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	if mode in [Mode.HOME, Mode.VISITING] and furniture.sets.ropes.skip():
+		return
 	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
@@ -1542,7 +1561,10 @@ func _tap(at: Vector2) -> void:
 		Mode.HOME:
 			_tap_home(at, origin, ray)
 		Mode.SHORE:
-			ashore.tap(at, origin, ray)
+			if bank_shells.on():
+				bank_shells.tapped()
+			else:
+				ashore.tap(at, origin, ray)
 		Mode.LOOKING:
 			if moving_day.tap(at):
 				pass
@@ -1625,7 +1647,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_call(thing)
 		return
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
-	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
+	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Rims.stands(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
 	if tea_guests.tap(at, thing, hands.gap_to_thing):
 		return
@@ -2006,6 +2028,8 @@ func fill_satchel() -> void:
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
+	if story_play.touches(thing):
+		return
 	_call(thing)
 	if words.touches.has(thing.id):
 		sim.mark_seen("touched:" + Sizes.kind(thing.id))
@@ -2314,8 +2338,11 @@ func swap_home(skipped: float, begin_again := false) -> void:
 		together.company.clear()
 		together.away.close()
 	homes += 1
+	scene_view.leave()  # It hides the buttons, and they would stay away in the next home.
 	moving_day.finish()
+	towing.anew()
 	new_shell.anew()
+	bank_shells.anew()
 	hud.close()
 	rooms.out_now()
 	_called = {}

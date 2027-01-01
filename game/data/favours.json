@@ -147,7 +147,7 @@
    "carry": "A lantern with a luggage label", "gives": {"seed": "moonflower"}},
   {"id": "lost_boat", "to": "boat_child", "after": [{"favour": "f_boats"}], "line": "Take Wren's paper boat back",
    "find": "A paper boat. It's been a long way, and it's dry inside.",
-   "take": ["That's Unsinkable Four! It went all the way round.", "So it works. I'm going to need more paper."],
+   "take": ["That's one of mine! It went all the way round.", "So it works. I'm going to need more paper."],
    "carry": "A paper boat", "gives": {"seed": "sea_daisy"}},
   {"id": "lost_hat", "to": "holiday", "after": [{"met": "boat_child"}], "line": "Take Mr Dace's hat back",
    "find": "A straw hat, with salt on it. It floats, then.",

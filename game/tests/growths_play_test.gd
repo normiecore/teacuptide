@@ -23,6 +23,8 @@ func play() -> void:
 	await cut_short()
 	await held_back()
 	await top()
+	for n: int in Shell.NEWER:
+		await whole(n)
 	Story.switch(false)
 
 
@@ -132,8 +134,19 @@ func lifted() -> void:
 	await buds(2)
 	check(main.growth.is_lifted(), "friends come for the second")
 	var id: String = Ledge.sides(sim)[0]
+	var before: Dictionary = sim.state.ledge.duplicate(true)
 	ray_at(id)
 	main.arrange._bring_out()
+	check(id in sim.state.home.terraces, "it is garden before the scene begins")
+	check(sim.seen(LedgePlay.LIFTED), "and the story knows of it")
+	await scene_is_shown(LedgePlay.LIFT_SCENE, "the lift")
+	check(main.growth._who.is_empty() and main.growth.side == "" and Ledge.at(sim.state) == "", "and nobody lifts it a second time")
+	sim.state.home.terraces.erase(id)
+	sim.state.ledge = before
+	main._build_home()
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	await wait(0.5)
+	main.growth.lift(id)  # As it is where the scene can't be shown.
 	check(main.growth.side == id and Ledge.is_budding(sim.state), "nothing grows before they are there")
 	check(main.growth._who.size() == CREW.size(), "three are coming: %d" % main.growth._who.size())
 	await until(func() -> bool: return main.growth._phase == "lift", "they come up and take hold", 120.0)
@@ -165,6 +178,25 @@ func cut_short() -> void:
 	await wait(1.0)
 	check(id in sim.state.home.terraces, "and it can be raked over later")
 	main.person.action = ""
+	await on_the_slope(id)
+
+
+## Up to the highest square, a seat there and a plant beside it.
+func on_the_slope(id: String) -> void:
+	await until(func() -> bool: return main.home.ground._comes.is_empty(), "the slope comes up")
+	var tiles: Array = sim.tiles_of(id)
+	tiles.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Slope.rise(sim, a) > Slope.rise(sim, b))
+	var top: Vector2i = tiles[0]
+	check(Slope.rise(sim, top) > 0.2 and Growths.lies_on(sim, top, Growths.SLOPE), "%s goes up to %s: %.2f m" % [id, top, Slope.rise(sim, top)])
+	main.walker.go([top] as Array[Vector2i], false)
+	await until(func() -> bool: return main.walker.tile == top and not main.walker.is_walking(), "somebody walks up there", 60.0)
+	check(absf(main.person.position.y - main.home.tile_middle(top).y) < 0.05, "and stands on the ground: %.2f, not %.2f" % [main.person.position.y, main.home.tile_middle(top).y])
+	await picture("slope_top")
+	var seat: Vector2i = tiles[2]
+	put("log_stool", seat)
+	plant("pigface", tiles[4])
+	await wait(1.5)
+	check(absf(main.home.things[int(thing("log_stool").uid)].position.y - main.home.tile_middle(seat).y) < 0.05, "a seat stands on it")
 
 
 func held_back() -> void:
@@ -182,7 +214,7 @@ func top() -> void:
 	sim.state.story.ended.erase("5")
 	sim.state.ledge = Ledge.fresh(0)
 	sim.state.created_utc = Time.get_unix_time_from_datetime_string("2027-02-01T00:00:00")
-	Moving.look_out(sim)
+	sim.mark_seen(Moving.FOUND)  # As somebody who had found it before there was a story.
 	check(Moving.move(sim, main.clock.now()), "into the other shell")
 	main._build_home()
 	main.home.refresh()
@@ -197,3 +229,26 @@ func top() -> void:
 	await until(func() -> bool: return main.home.ground._comes.is_empty(), "and it comes up")
 	check(not main.home._crusts.has(Growths.SUMMIT), "no crust is left")
 	await picture("top_off")
+
+
+## One of the newer shells has its last growth at home, with everything where it was.
+func whole(n: int) -> void:
+	var name_: String = Shell.NEWER[n].name
+	sim.state.story.ended.erase("5")
+	Moving._across(sim, main.clock.now(), n, Shell.SIZES.size() - 1)
+	main._build_home()
+	main.home.refresh()
+	main.walker.enter(Vector2i(2, 2), main.home.tile_middle, main.open_at_home)
+	await wait(6.0)
+	check(main.crab.sit < 0.1 and not Growths.has_come(sim, Growths.TOP), "%s: nothing before the last part is over" % name_)
+	await picture("whole_%d_before" % n)
+	var stood: Vector2i = main.walker.tile
+	over(5)
+	await until(func() -> bool: return main.crab.sit > 0.5, "%s: the crab settles" % name_, 90.0)
+	await until(func() -> bool: return Growths.has_come(sim, Growths.TOP), "%s: and has grown" % name_, 30.0)
+	var came := Growths.last_gardens(sim)
+	await until(func() -> bool: return main.crab.sit < 0.1 and main.growth._sinks < 0.0, "%s: it gets up" % name_, 30.0)
+	await until(func() -> bool: return main.home.ground._comes.is_empty(), "%s: the gardens come up" % name_)
+	check(came.all(func(id: String) -> bool: return main.home._grounds.has(id) and absf(main.home._grounds[id].position.y - main.home.ground._lies(id).y) < 0.01), "%s: and lie where they belong: %s" % [name_, came])
+	check(main.walker.tile == stood and absf(main.person.position.y - main.home.tile_middle(stood).y) < 0.3, "%s: whoever stood there still does" % name_)
+	await picture("whole_%d" % n)

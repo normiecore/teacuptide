@@ -840,7 +840,7 @@ func give_from_tray(who: String, uid: int) -> void:
 ## Everybody who lives at home or is about now and could have something on, as _known() gives them.
 func everybody() -> Array:
 	var keys := []
-	for c: Dictionary in game.crabs.rules.mine():
+	for c: Dictionary in game.crabs.rules.at_home():
 		keys.append(CrabPlay.key(c))
 	for c: Dictionary in Kin.mine(game.sim):
 		if Kin.key(c) not in keys:
@@ -973,7 +973,7 @@ func show_friends() -> void:
 	for id: String in Named.all():
 		var a := _named(id)
 		if a != null and Outfit.who(a) == id:  # Not on somebody who is only drawn as one of their kind so far.
-			_show(a, Wardrobe.on(game.sim, "named:" + id))
+			_show(a, Wardrobe.on(game.sim, "named:" + id).merged(StoryWear.on(game.sim, id)))
 	if game.shore != null:
 		return
 	if game.crabs.at_home != null and is_instance_valid(game.crabs.at_home):

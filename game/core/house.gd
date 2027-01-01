@@ -81,12 +81,12 @@ static func down(tile: Vector2i) -> Vector2i:
 
 
 ## Which level a tile of the floor above is on, whether or not there is any floor.
-static func level_up(tile: Vector2i) -> String:
+static func level_up(tile: Vector2i, open := []) -> String:
 	var under := down(tile)
-	for id: String in Content.TERRACE_RECTS:
-		if Content.TERRACE_RECTS[id].has_point(under):
+	for id: String in open + Content.TERRACE_RECTS.keys():
+		if Content.has_tile(id, under):
 			return "above_" + id
-	var level := Content.land_level(under)
+	var level := Content.land_level(under, open)
 	return "above_" + level if level != "" else ""
 
 
@@ -564,7 +564,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 		return "same"
 	var level := sim.terrace_of(tile)
 	if not high and level == "" or Content.ROOM_RECTS.has(level):
-		return "out" if Content.land_level(tile) == "" else "bare"
+		return "out" if Land.level_at(sim, tile) == "" else "bare"
 	if there.is_empty() and not fits(sim, tile):
 		return "wet" if not high and Groundwork.is_wet(sim, tile) else "tall"
 	if there.is_empty() and map(sim).size() >= Grown.houses(sim.state.home.terraces):

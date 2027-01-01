@@ -1,7 +1,7 @@
 class_name CrabHelping
 extends RefCounted
 ## The small crabs who help, as it is seen: one comes with a watering can and waits to be asked, one waters by itself, one
-## looks on and learns, and one brings something home. Who does what and how well is in core/crab_help.gd. play/crabs.gd
+## looks on and learns, one brings something home, and one helps at the saw. Who does what and how well is in core/crab_help.gd. play/crabs.gd
 ## holds this and has the rest of what they do.
 ##
 ## Nobody is sent. One that is patted at it, picked up or wanted elsewhere just stops, and nothing is lost by that.
@@ -12,6 +12,7 @@ const HOLDS_UP := 16.0  ## Seconds it holds up what it brought before it puts it
 const SETTLED := 5.0  ## Seconds at home before any of them starts.
 const RESTS := 9.0  ## Seconds between one job and the next.
 const POURS := 2.4
+const SAWS := 7.0
 const LONGEST := 25.0  ## Seconds it tries to get to one plant.
 const SEES_FOR := 12.0
 const FAR := 3.2  ## Tiles from the player at which one with something for them comes after them.
@@ -92,6 +93,8 @@ func _begin() -> void:
 	if able.is_empty():
 		return
 	if CrabHelp.is_due(game.sim, "water", now) and not CrabHelp.is_taken(game.sim) and _begin_watering(able):
+		return
+	if CrabHelp.is_due(game.sim, "saw", now) and _begin_sawing(able):
 		return
 	if CrabHelp.is_due(game.sim, "bring", now) and _is_free_to_look():
 		_begin_bringing(able)
@@ -189,6 +192,9 @@ func touch(p: SmallCrabs.Pal) -> bool:
 		if w.part == "offers":
 			w.praised = false
 			_starts(w)
+		elif w.part == "by_the_saw":
+			w.praised = false
+			_go_on(w, "starts_to_saw")
 		elif w.part == "holds_up":
 			_gives(w)
 		elif first:
@@ -200,7 +206,7 @@ func touch(p: SmallCrabs.Pal) -> bool:
 ## Whether a touch landed on one that stands there for the player, before anything beside it is meant.
 func tap(at: Vector2, gap_to_thing: float) -> bool:
 	for w: Work in works:
-		if w.part in ["offers", "holds_up"] and is_instance_valid(w.p.node):
+		if w.part in ["offers", "holds_up", "by_the_saw"] and is_instance_valid(w.p.node):
 			var gap: float = game.screen_gap(w.p.middle(), at)
 			if gap < 34.0 and gap < gap_to_thing + 8.0 and not game.hands.hides(w.p.middle()):
 				return touch(w.p)
@@ -527,6 +533,97 @@ func _gives(w: Work) -> void:
 	game.sound.play("pick")
 	_got_better(p, "bring", CrabHelp.did_bring(game.sim, p.c, w.brings, game.clock.now(), w.praised))
 	game.save()
+
+
+# --- At the saw ---------------------------------------------------------------------------------------------------
+
+
+## The load the player put in the saw is done sooner with a crab at it. One that hasn't the knack yet stands there with a
+## piece of wood and waits for a touch. None of them puts anything in.
+func _begin_sawing(able: Array) -> bool:
+	var bench := CrabHelp.saw_at_work(game.sim, game.clock.now())
+	if bench.is_empty() or not game.home.things.has(int(bench.uid)):
+		return false
+	var p := _choose(able.filter(func(one: SmallCrabs.Pal) -> bool: return CrabHelp.would(game.sim, one.c, "saw")), "saw")
+	if p == null:
+		return false
+	var asks := CrabHelp.level(p.c, "saw") == 0
+	if asks and (game.time() - _asked < ASKS_AGAIN or not _is_free_to_look()):
+		return false
+	var at := group._beside(p, ["saw_bench"], false, false, true)
+	if at.is_empty():
+		return false
+	var w := _add(p, "saw", "by_the_saw" if asks else "walks_to_the_saw")
+	w.plants = [int(bench.uid)]
+	w.to = at[0]
+	if not group.go(p, at[0], {"face": at[1], "pose": "offer", "for": OFFERS + 10.0, "prop": "driftwood"}):
+		_is_done(w)
+		return false
+	if asks:
+		_asked = game.time()
+		_tell_once("saw", p)
+	return true
+
+
+## The load in the saw it is at, or {} once that is done or taken out.
+func _bench_of(w: Work) -> Dictionary:
+	var bench := CrabHelp.saw_at_work(game.sim, game.clock.now())
+	return bench if not bench.is_empty() and int(bench.uid) == int(w.plants[0]) and game.home.things.has(int(bench.uid)) else {}
+
+
+func _by_the_saw(w: Work) -> void:
+	if not _is_there(w.p):
+		w.t = minf(w.t, 1.0)
+	elif w.t > 1.5 and w.p.watch != "person":
+		group.look_at_person(w.p, OFFERS)
+	if w.t > OFFERS or _bench_of(w).is_empty() or _is_there(w.p) and w.p.tile != w.to:
+		_goes_off(w)
+
+
+func _goes_off(w: Work) -> void:
+	_is_done(w)
+	_rest = RESTS
+	group.go(w.p, group._somewhere(w.p), {"for": 3.0})
+
+
+func _walks_to_the_saw(w: Work) -> void:
+	if w.t > LONGEST or _bench_of(w).is_empty() or _is_there(w.p) and w.t > 0.1 and w.p.tile != w.to:
+		_goes_off(w)
+	elif w.t > 0.1 and _is_there(w.p):
+		_go_on(w, "starts_to_saw")
+
+
+func _starts_to_saw(w: Work) -> void:
+	if not _is_there(w.p):
+		return
+	if _bench_of(w).is_empty():
+		_goes_off(w)
+		return
+	group.face(w.p, game.home.things[int(w.plants[0])].position)
+	group.set_pose(w.p, "saw", SAWS * 2.0, "driftwood")
+	w.done = 0
+	_go_on(w, "saws")
+
+
+func _saws(w: Work) -> void:
+	var bench := _bench_of(w)
+	if bench.is_empty():
+		_goes_off(w)
+		return
+	if w.t > 0.4 + w.done * 1.6 and w.t < SAWS - 0.8:
+		w.done += 1
+		game.sound.effect("saw", 1.25, 0.35)
+		game.home.pop(int(bench.uid), 0.03, false)
+	if w.t < SAWS:
+		return
+	_is_done(w)
+	_rest = RESTS
+	game.hands.puff(game.home.things[int(bench.uid)].global_position + Vector3(0, 0.1, 0), 0.5)
+	_got_better(w.p, "saw", CrabHelp.did_saw(game.sim, w.p.c, bench, game.clock.now(), w.praised))
+	_tell_once("sawn", w.p)
+	game.save()
+	group.set_pose(w.p, "proud", 3.0)
+	group.look_at_person(w.p, 3.0)
 
 
 # --- Getting better -----------------------------------------------------------------------------------------------

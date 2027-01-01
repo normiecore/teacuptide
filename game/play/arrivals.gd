@@ -116,7 +116,7 @@ func step(dt: float) -> void:
 	if game.mode == game.Mode.HOME and not game.sim.seen("got"):  # A new home, once somebody is up and about in it. Until then it holds nothing.
 		game.sim.mark_seen("got")
 	_listen()
-	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.hud.cloth.open \
+	var quiet: bool = game.mode in [game.Mode.HOME, game.Mode.SHORE] and not game.hud.is_open() and not game.story_play.is_busy() and not game.hud.cloth.open \
 			and not game.hud.framing and not game.build.on and not game.rooms.on()
 	if sign.is_on():
 		if not quiet:

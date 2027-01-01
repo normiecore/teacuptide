@@ -17,6 +17,7 @@ const LAST := 5
 const BREATH := 60.0  ## Seconds between the end of one part and the next: for what was just said, and for the crab to grow in.
 const BESIDES := 6  ## Side stories, each in a file of its own beside the main path.
 
+static var _first := []
 static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
 static var _data: Dictionary = _read()
 
@@ -63,6 +64,7 @@ static func ensure(sim: Sim) -> void:
 			break
 		sim.state.story.began[str(part)] = 0.0
 		sim.state.story.ended[str(part)] = 0.0
+	ShoreLetters.of(sim)
 
 
 ## Whether all that ends a part has been done. Once Nell has had the cup everything before the last part is over, whatever was left out.
@@ -232,10 +234,25 @@ static func switch(to: bool) -> void:
 ##   takes        favours and other tasks that are a step in this one, and have no row of their own while it is in the list
 ##   opens        what can be made from the day the task, or a single step, is heard of
 ##   {"job": id}  a step done by hand (core/story_jobs.gd), which says for itself what it is and when
-##   hint         stands under a step from the start
+##   hint         stands under a step from the start; "or_hint": {"after", "say"} takes its place once that is so
 ## A step's `done` may be a list.
 static func beside() -> Array:
 	return _data.tasks if on else []
+
+
+## The moments of people (data/folk.json) that a step of a side story waits for or ends with.
+static func first_said() -> Array:
+	if not on:
+		return []
+	if _first.is_empty():
+		for it: Dictionary in _data.tasks:
+			for step_: Dictionary in it.steps:
+				for want: Dictionary in step_.get("after", []) + (step_.get("done", []) if step_.get("done", []) is Array else [step_.done]):
+					var said: Variant = want.get("heard", want.get("told", ""))
+					for id: String in said if said is Array else [said]:
+						if Folk.moments().has(id) and id not in _first:
+							_first.append(id)
+	return _first
 
 
 static func _step_beside(sim: Sim, now: float) -> void:
@@ -298,7 +315,7 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	for s: Dictionary in steps(it):
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
-			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
+			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)}.merged({"for": s.hint} if s.has("hint") and not done else {}))
 	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": it.get("when_over", "") if over else "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 
@@ -308,9 +325,9 @@ static func _known(sim: Sim, place: String) -> String:
 	return place if place == Tasks.HOME or sim.been_to(place) else Tasks.FAR
 
 
-## Whether a task of a place is left to the story now: its question leads there itself.
+## Whether a task of a place is left to the story now: its question leads there itself. A part's own "takes" holds while it is played.
 static func has_taken(sim: Sim, id: String) -> bool:
-	return on and (id in _data.takes and not is_over(sim) or beside().any(func(it: Dictionary) -> bool: return id in it.get("takes", []) and Deeds.met(sim, it.after)))
+	return on and (id in _data.takes and not is_over(sim) or id in about(part(sim)).get("takes", []) or beside().any(func(it: Dictionary) -> bool: return id in it.get("takes", []) and Deeds.met(sim, it.after)))
 
 
 # --- The story so far -------------------------------------------------------------------------------------------------------
@@ -365,4 +382,9 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 			if not Mend.is_number(state.story[key][which]):
 				said.append("story.%s.%s" % [key, which])
 				state.story[key][which] = 0.0
+	if state.story.has("bun") and not state.story.bun is String:
+		said.append("story.bun")
+		state.story.erase("bun")
 	StoryJobs.mend(state.story, said)
+	Chairs.mend(state.story, said)
+	ShoreLetters.mend(state.story, said)

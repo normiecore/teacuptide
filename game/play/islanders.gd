@@ -358,6 +358,14 @@ func talk(who: String, where := "beach") -> void:
 		person.rotation.y = atan2(way.x, way.z)
 	if _cast(who).get("node") and game.story_play.talk(who, _cast(who).node):
 		return
+	var there: Node3D = _cast(who).get("node")
+	if Story.on and there and int(game.sim.state.people.get(who, {}).get("talks", 0)) == 0:
+		game.story_play.introduces.first(who, there, _talk_to.bind(who, where))
+	else:
+		_talk_to(who, where)
+
+
+func _talk_to(who: String, where: String) -> void:
 	var what := Folk.next(game.sim, who, where)
 	var there: Node3D = _cast(who).get("node")
 	if Story.on and there and what.kind not in NEWS and what.say.all(func(l: String) -> bool: return _mark(l) == ""):  # Only company.
@@ -426,7 +434,7 @@ func who_says(who: String) -> Dictionary:
 func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Callable) -> void:
 	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who, "view": not game.pastimes.is_on()})
 	if whom is PersonModel and whom.action == "" and game.shore and not game.pastimes.is_on():
-		whom.rotation.y = game.close.faces(whom.get_parent())
+		whom.rotation.y = game.close.faces(whom.get_parent(), whom)
 
 
 ## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
@@ -523,11 +531,11 @@ func _answer(who: String, moment: String, option: Dictionary) -> void:
 
 
 ## They walk over to the crab and wait there, and come up when the player does.
-func _come_aboard(who: String, ride: String) -> void:
+func _come_aboard(who: String, ride: String, lines: Array = Folk.rides()[ride].yes) -> void:
 	Folk.board(game.sim, ride)
 	_new[who] = true
 	game.save()
-	_play(who, Folk.rides()[ride].yes, func() -> void:
+	_play(who, lines, func() -> void:
 		game.hud.close()
 		game.sound.play("crab")
 		game.crab.happy = 2.0

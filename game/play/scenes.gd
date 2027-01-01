@@ -243,6 +243,12 @@ func _head(who: String) -> Vector2:
 	return over(node_of(who))
 
 
+## The same for words that stay a while, when whoever says them may be drawn again or go in the meantime.
+func above(node: Node3D) -> Callable:
+	var id := node.get_instance_id()
+	return func() -> Vector2: return over(instance_from_id(id) as Node3D if is_instance_id_valid(id) else null)
+
+
 func over(node: Node3D) -> Vector2:
 	if node == null:
 		return Vector2.INF

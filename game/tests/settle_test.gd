@@ -226,7 +226,7 @@ func nap_beside(who: String) -> void:
 	var s := settle("ann")
 	for uid: int in s._naps:
 		s._naps[uid].left = 0.0
-	await wait(1.2)
+	await until(func() -> bool: return s._naps.is_empty(), "those who napped are up again")
 	s._next_nap = 0.0
 	me("ann").together._next_meeting = 60.0
 	s._last_meeting = 60.0

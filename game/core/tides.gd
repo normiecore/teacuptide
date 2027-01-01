@@ -50,7 +50,11 @@ static func fits(sim: Sim, id: String) -> bool:
 		return false
 	if all()[id].has("needs_out") and not sim.state.home.items.any(func(i: Dictionary) -> bool: return Sizes.kind(i.id) == all()[id].needs_out):
 		return false  # Butterflies come to the washing, so there has to be a line for it.
+	if id == "bottle" and Story.on and not of(sim).seen_utc.has(id):
+		return false  # The first lies on a shore: core/shore_letters.gd.
 	if Wares.opened_by(id) != "" and not of(sim).seen_utc.has(id) and _too_soon(sim):
+		return false
+	if Story.on and not Deeds.met(sim, all()[id].get("story_after", [])):  # Nobody sees it before the story has brought it.
 		return false
 	if not Deeds.met(sim, all()[id].get("after", [])) or all()[id].has("thing") and not sim.content.objects.has(all()[id].thing):
 		return false
@@ -105,14 +109,14 @@ static func _next_letter(sim: Sim, now: float) -> bool:
 
 
 static func _has_letters(sim: Sim) -> bool:
-	return of(sim).last_utc.has("bottle") and int(of(sim).letters) < int(_data.letters) and not sim.is_walking()
+	return of(sim).last_utc.has("bottle") and int(of(sim).letters) < int(_data.letters) and not sim.is_walking() and not ShoreLetters.lies_on(sim, sim.state.crab.place)
 
 
 ## The giant crab has come to another beach while the player was here, and once they have met what the day brought, the next
 ## letter can be lying on it. So whoever plays on needn't wait for it. Nothing that is still to be met makes way for one.
 static func landed(sim: Sim, now: float) -> void:
 	var t := of(sim)
-	if t.done and _has_letters(sim):
+	if t.done and _has_letters(sim) and not Story.on:
 		t.merge({"now": "bottle", "drawn_utc": now, "done": false}, true)
 
 
@@ -189,6 +193,22 @@ static func meet(sim: Sim, now: float) -> Dictionary:
 				_give(sim, out, {"fibre": 2})
 			"half_shell":
 				sim.state.bag.stored_items.append({"id": Visits.HALF, "from_place": sim.here(), "skin": null})
+	sim.dirty = true
+	return out
+
+
+## A letter that lay where the story left it (core/shore_letters.gd). What the day brought stays as it is. Returns what meet() does.
+static func reads(sim: Sim, now: float) -> Dictionary:
+	var t := of(sim)
+	var out := {"id": "bottle", "first": not t.seen_utc.has("bottle"), "time": int(t.times.get("bottle", 0)), "letter": int(t.letters)}
+	t.letters = int(t.letters) + 1
+	t.times.bottle = int(out.time) + 1
+	t.last_utc.bottle = now
+	if out.first:
+		t.seen_utc.bottle = now
+		sim._event("tide", "bottle", now)
+	if t.now == "bottle":  # One at a time: the next of them comes another day.
+		t.done = true
 	sim.dirty = true
 	return out
 

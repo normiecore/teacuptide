@@ -36,7 +36,7 @@ func as_players_have_it() -> void:
 
 
 func what_is_written() -> void:
-	for place: String in Places.ALL:
+	for place: String in Places.ALL.filter(func(id: String) -> bool: return Places.of(id).has("behind")):
 		check(sim.content.landing_of(place) == "washing_cove", "%s belongs to Washing Cove" % place)
 		check(main.words.arrive.has(place) and main.words.nipper.has(place) and CrabBook.FAR.has(place) and Gauge.PLACES.has(place) and main.words.home.stuff_where.has(place), "%s is announced" % place)
 		check((Places.of(place).layout as Array).all(func(row: String) -> bool: return row.length() == Shore.SIZE) and Places.of(place).layout.size() == Shore.SIZE, "%s has sixteen rows of sixteen" % place)

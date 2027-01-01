@@ -92,6 +92,12 @@ static func rail(m: MeshKit) -> void:
 	for x: float in [-0.58, 0.58]:
 		m.stick(RAIL + Vector3(x, 0, 0), RAIL + Vector3(x * 0.95, 1.30, 0), 0.040, wood)
 	m.stick(RAIL + Vector3(-0.68, 1.25, 0), RAIL + Vector3(0.68, 1.25, 0), 0.036, wood)
+	if not Story.on:
+		towels(m)
+
+
+## By themselves in the main story, where they don't always hang there (world/pool_home.gd).
+static func towels(m: MeshKit) -> void:
 	m.stuff = "cloth"
 	for t: Array in [[-0.42, 0.46, 0.72, Color("f4ecd9"), Color("d9694a")], [0.08, 0.42, 0.60, Color("dfeef0"), Color("3f83a8")], [0.50, 0.32, 0.78, Color("f6e3a8"), Color("c98a2e")]]:
 		m.surf(3, 12, func(u: float, v: float) -> Vector3:

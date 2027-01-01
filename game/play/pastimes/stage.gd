@@ -57,14 +57,14 @@ func _things() -> Array:
 	var down := PoolStage.state(game.sim) == "down"
 	if down:
 		for i in PoolStage.PLANKS:
-			if not PoolStage.is_up(game.sim, i):
+			if not PoolStage.is_up(game.sim, i) and PoolStage.is_here(game.sim, i):
 				var flat := PoolStage.lying(river, i)
 				var at := flat * Vector3(0, 0.5, 0)
 				out.append({"what": "plank", "which": i, "at": river.global_transform * at, "tile": Shore.tile_under(at.x, at.z), "far": 1.2})
 	var row: Array = StageModels.IN_ROW if down else StageModels.BLUES
 	for i in row.size():
 		out.append({"what": "blue", "which": i, "at": on.global_transform * row[i], "tile": PoolStage.TILE, "far": 0.7})
-	for i in StageModels.ROW.size():
+	for i in StageModels.ROW.size() if PoolStage.benches(game.sim) == 0 else [StageModels.KEPT]:
 		out.append({"what": "seat", "which": i, "at": on.global_transform * (StageModels.ROW[i] + Vector3(0, 0.12, 0)), "tile": PoolStage.FRONT, "far": 0.7})
 	return out
 
@@ -149,6 +149,8 @@ func _regard(at: Vector3, which: int) -> void:
 	game.person.look_at_point(at, 2.4)
 	if which == StageModels.KEPT and PoolStage.seat(game.sim) != "empty":
 		game.person.play("bow")
+		if Story.on and PoolStage.state(game.sim) == "down":
+			game.story_play.say_all(["monty: That one stays. That one isn't mine."])
 		sound("brush", 0.25, 1.5)
 	else:
 		sound("step_wood", 0.35, 1.5)
@@ -172,6 +174,8 @@ func _pick_up(i: int) -> void:
 	var m := MeshKit.new(173)
 	m.keep_shape = true
 	StageModels.branch(m, i)
+	if Story.on:
+		StageModels.given(m, i)
 	game.person.look_at_point(on.global_transform * Vector3(0, 0.6, 0), 2.6)
 	game.person.action = "pick"
 	did(i)

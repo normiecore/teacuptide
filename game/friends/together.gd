@@ -64,6 +64,7 @@ var _time := 0.0
 var _next_look := 0.0
 var _next_clock := 0.0
 var _next_second := 0.0
+var _rides: RopeWays.Ride = null  ## The ride the others have been told of.
 var _stood := ""  ## The last stance told, as text.
 var _between := false  ## I host, and am on the way up or down my crab.
 var _giving := {}  ## Presents on their way: n to {gift, mine, to, why, sent}.
@@ -205,6 +206,18 @@ func my_place() -> int:
 	if game.shore:
 		return BEACH
 	return away.room_number() if away.on() else game.rooms.number()
+
+
+## Whether the host's garden goes on by itself, crabs and all: while the host is in it or down on the beach. In a room it rests.
+func garden_goes_on() -> bool:
+	return my_place() in [0, BEACH]
+
+
+## Whether somebody is up in the garden, wherever the player is.
+func is_in_garden(id: String) -> bool:
+	if id == "me":
+		return my_place() == 0
+	return company.people.has(id) and company.people[id].place == 0 and not company.people[id].between
 
 
 ## Where somebody else is.
@@ -813,6 +826,10 @@ func _tell_of_me() -> void:
 	if between:
 		return
 	var walker: Walker = game.walker
+	if walker._roped != _rides:
+		_rides = walker._roped
+		if _rides != null:
+			party.tell("ride", {"by": [[_rides.n, _rides.back]] + _rides.rest, "t": [walker.tile.x, walker.tile.y]})
 	var tile := company.tile_of("me")
 	if tile != party.my_tile:
 		party.walk(tile)
@@ -868,7 +885,7 @@ func _goes_before_me(id: String) -> bool:
 ## What the host says of the home is about the garden, and what a guest asks is about the place they are in. Either way it is
 ## dealt with there, wherever the player is.
 func _told(id: String, what: String, with: Dictionary) -> void:
-	if not is_together() or what in ["down", "stance", "gesture", "say", "hand", "hands", "swap"]:  # Those are about the people themselves, wherever they are.
+	if not is_together() or what in ["down", "stance", "gesture", "say", "hand", "hands", "swap", "ride"]:  # Those are about the people themselves, wherever they are.
 		_hear(id, what, with)
 	elif hosting():
 		var at := place_of(id)
@@ -899,6 +916,8 @@ func _hear(id: String, what: String, with: Dictionary) -> void:
 			_tell_all_to(id)
 		"stance":
 			company.stand(id, with)
+		"ride":
+			company.ride(id, with)
 		"gesture":
 			company.gesture(id, str(with.get("id", "")))
 			if Friends.is_gesture(str(with.get("id", ""))):

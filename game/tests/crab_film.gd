@@ -7,6 +7,8 @@ extends "res://tests/film.gd"
 static func fill(main: Node, kinds: Array, ages := ["little", "grown", "grand"]) -> void:
 	var rules: Crabs = main.sim.crabs
 	var now: float = main.clock.now()
+	var usual := rules.rules
+	rules.rules = usual.merged({"live_at_home_max": 99}, true)  # However many there are.
 	rules.data.waiting.long_sand = {"kind": "", "glaze": 0, "from_utc": now, "met": true, "shell": ""}
 	for i in kinds.size():
 		rules.data.waiting.long_sand = {"kind": kinds[i], "glaze": i % 3, "from_utc": now, "met": false, "shell": ""}
@@ -16,6 +18,7 @@ static func fill(main: Node, kinds: Array, ages := ["little", "grown", "grand"])
 		c.shell = ["smooth", "ridged"][i % 2] if c.age == "grand" else ""
 		c.shared = {"little": 1, "grown": 5, "grand": 12}[c.age]
 		rules._stamp(c)
+	rules.rules = usual
 
 
 func kinds() -> Array:

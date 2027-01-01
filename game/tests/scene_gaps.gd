@@ -13,7 +13,7 @@ static var _kept := {}
 ## What is wrong in this moment, each as a line to read, or nothing.
 static func faults(view: SceneView) -> Array[String]:
 	var out: Array[String] = []
-	var who: Array = view.actors.keys()
+	var who: Array = view.actors.keys().filter(func(each: String) -> bool: return not view.now.cast[each].has("scenery"))  # What they sit on and stand in front of.
 	var clouds := {}
 	for i in who.size():
 		for j in range(i + 1, who.size()):
@@ -42,14 +42,18 @@ static func faults(view: SceneView) -> Array[String]:
 	return out
 
 
-## Those who belong together by being held.
+## Those who belong together by being held, or because one stands on or in the other: "on" in the cast is a list of those.
 static func _together(scene: Dictionary, a: String, b: String) -> bool:
+	for pair: Array in [[a, b], [b, a]]:
+		var on: Variant = scene.cast[pair[0]].get("on")
+		if on is Array and pair[1] in on:
+			return true
 	return b in _with(scene, a) or a in _with(scene, b)
 
 
 ## Whoever holds it at any time in the scene.
 static func _with(scene: Dictionary, a: String) -> Array:
-	var out := [scene.cast[a].get("with", "")]
+	var out := [scene.cast[a].get("with", ""), scene.cast[a].get("sits_on", "")]
 	for shot: Dictionary in scene.shots:
 		for act: Dictionary in shot.get("acts", []):
 			if act.who == a and act.has("with"):
@@ -62,6 +66,8 @@ static func cloud(node: Node3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for part: Node in [node] + node.find_children("*", "MeshInstance3D", true, false):
 		if not part is MeshInstance3D or part.mesh == null or part.mesh.get_surface_count() == 0 or not part.is_visible_in_tree() or part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if node is SceneGiant and (part == node.crab._limbs or node.crab._limbs.is_ancestor_of(part)):  # Legs and claws may touch.
 			continue
 		if part is Rig:
 			out.append_array(_of(part, func(joint: String) -> bool: return not MAY_TOUCH.any(func(t: String) -> bool: return joint.begins_with(t))))

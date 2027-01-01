@@ -17,8 +17,14 @@ extends Node
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
 ## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
-## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "player", "small_crab"
+## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "young_bartle", "player" (with "wears" for other clothes than today's), "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
+## "name" is what the words of somebody without one are said under, and "shows" which parts of an animal are seen: {"splint": 0}.
+## Some things move by themselves (SceneProp). "hides" of a scene is what the place has of its own (Shore.extras) that isn't drawn meanwhile.
+## A point to go to may have a third number too, and then they climb up to it or down.
+## "joint" on a thing with "with" is the one it is worn on. "slides" is for a thing that goes without turning, "hops" for somebody whose "goes" have heights.
+## "scenery" is a thing that others sit on or stand in, so that no test minds how close they are.
+## "hides" on a scene are things of the beach (Shore.extras) that it has of its own, and so aren't drawn.
 ## A shot is
 ##   {"frame": one of FRAMES, "on": [who, ...], "for": seconds, "join": "cut" or "melt", "acts": [...]}
 ## and may have "says" with "who"; "from", in degrees, the side it is seen from; "up", how steeply it looks down; "share", how much
@@ -28,9 +34,12 @@ extends Node
 ## "model": "crab" is the giant crab itself, with the home on it, brought to where the scene wants it ("at", "yaw", and "pace" if it walks).
 ## It can "do" rest, wave (with "claw" 0 or 1 in the cast), sit, sleep, lie (asleep and over on one side), stand (on tiptoe), half (its eyes halfway shut),
 ## shut, peep (one eye open), shift (its weight, once) and shake (like a wet dog, for four seconds), and it "looks", "stands" and "turns" as anybody does,
-## and has moods. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
+## and has moods. "rise" of a shot lifts its words that many metres, for an animal that is up on its hind legs. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
+## "model": "giant" is that crab again with a figure of its own and no home on it (SceneGiant), of any "size", for the past and for what it carries.
 ## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
-## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "fov" is how wide it sees.
+## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "new_side": true has it seen from the side that has come:
+## the points are then for one on the left, and turned over for one on the right. "fov" is how wide it sees.
+## "if" on somebody in the cast, or on a shot, are conditions as in core/deeds.gd: who hasn't been met isn't there, and what isn't known isn't said.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
@@ -38,8 +47,10 @@ extends Node
 ##   following  goes along with whoever moves, at the same distance and from the same side
 ##   still      as wide, and nobody moves
 ## An act is {"at": seconds into the shot, or nothing for how it is when the shot begins, "who": id} and one or more of
-##   "stands": [x, y], there from now on, "goes": [[x, y], ...] with "pace", "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who, [x, y], degrees, or "out" from the new side,
+##   "stands": [x, y], there from now on, "goes": [[x, y], ...] with "pace" (a third number is a height, for who flies), "does": what it plays, "mood": one of Face.MOODS, "looks": who, [x, y], "lens" or "", "turns": who, [x, y], degrees, or "out" from the new side,
 ##   "with": in whose hands it is from now on, or "", "gone": true or false,
+##   "hat": whether they have it on. In the cast "on": "head" keeps what is "with" somebody there and not in their hands,
+##   and "eye", "with" the giant crab, on one of its eyes.
 ##   "neck": how far the head turns at most, for two close together. SceneGaps in tests/ says when they go into each other
 ##
 ## The view never sweeps, and never goes dark: a shot is cut to, or the picture melts. With less movement every shot is one still
@@ -47,7 +58,8 @@ extends Node
 
 signal shown(id: String, shot: int)  ## A shot has begun. -1 is over, or skipped.
 
-const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
+const MORE := ["parts_2_3", "parts_4_5", "beside", "beside_late", "opening_night"]  ## Files in data/views, each an array of scenes, beside those in data/scenes.json.
+const WINGS := ["gull", "sid"]  ## Who flies to a height. Anybody else climbs or steps up there.
 const FRAMES := ["near", "wide", "over", "following", "still"]
 const FOV := 34.0
 const MELT := 1.2  ## Seconds.
@@ -107,6 +119,7 @@ var _bubble: Bubble
 var _speaks := ""
 var _was := {}
 var _shot_before := ""
+var _framed := []  ## The view that was made up on the spot, if it was such a one, and how far it let the player go.
 
 
 func _init(main: Node) -> void:
@@ -150,12 +163,32 @@ func can_begin(id: String) -> bool:
 	return SceneSets.has(s.place) or _is_there(s.place) or _place_ashore(s.place) != null and not game.crab_is_moving() and game.mode in [game.Mode.HOME, game.Mode.SHORE]
 
 
+## The scene without the people and shots that don't belong in this home.
+func _for_this_home(s: Dictionary) -> Dictionary:
+	var fits := func(what: Dictionary) -> bool: return Deeds.met(game.sim, what.get("if", []))
+	if s.shots.all(func(each: Dictionary) -> bool: return not each.has("if")) and s.cast.values().all(func(how: Dictionary) -> bool: return not how.has("if")):
+		return s
+	var out := s.duplicate(true)
+	for who: String in s.cast:
+		if not fits.call(s.cast[who]):
+			out.cast.erase(who)
+	out.shots = out.shots.filter(fits)
+	for each: Dictionary in out.shots:
+		each.on = each.on.filter(func(who: String) -> bool: return out.cast.has(who))
+		each.acts = each.get("acts", []).filter(func(a: Dictionary) -> bool: return out.cast.has(a.who))
+		for a: Dictionary in each.acts:  # Nor does anybody look at them.
+			for what: String in ["looks", "turns", "with"]:
+				if a.get(what) is String and s.cast.has(a[what]) and not out.cast.has(a[what]):
+					a.erase(what)
+	return out
+
+
 ## False if it can't be shown from where the player is. Then `done` has not been called. `again`: somebody watches it once more,
 ## and it leaves no second picture.
 func begin(id: String, done := Callable(), again := false) -> bool:
 	if not can_begin(id):
 		return false
-	var s := by_id(id)
+	var s := _for_this_home(by_id(id))
 	game.close.finish()
 	game.scenes.stop()
 	game.hud.hush()
@@ -167,6 +200,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 	_done = done
 	_was = game.view.kept()
 	_shot_before = game.view.shot
+	_framed = [game.view.framed, game.view.reach]
 	_light = game.light_override
 	_place = ""
 	_past = 0.0
@@ -195,6 +229,10 @@ func _open() -> void:
 	_next()
 	if _crab != "":
 		_put_crab()
+		var beside := _stage.get_node_or_null("Beside") as Node3D  # What the crab lies against is on the side with nothing new.
+		if beside and _way_of_side() > 0:
+			beside.scale.x = -1.0
+			beside.position.x = 2.0 * (actors[_crab] as Node3D).position.x
 
 
 ## Does this once the picture of how it looks now has been kept, which takes two frames. Or the old picture, as it melts, would
@@ -240,8 +278,15 @@ func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
 
 ## Over at once. The home is as it would be after watching it, because all of that was saved before.
 func skip() -> void:
-	if is_on():
+	if is_on() and _then != _end:  # Asked for again each frame, it would never come to it.
 		_once_kept(_end)
+
+
+## Another home is about to open: what this one was showing ends here, and nothing follows from it.
+func leave() -> void:
+	if is_on():
+		_done = Callable()
+		_end()
 
 
 ## The ground that they stand on, and everybody with it.
@@ -377,15 +422,21 @@ func _make(who: String, how: Dictionary) -> Node3D:
 			return one
 		"young_nell":
 			return FolkModels.young_nell(game.look, float(how.get("tall", 0.56)))
+		"young_bartle":
+			return FolkModels.young_bartle(game.look)
 		"player":
 			var p := PersonModel.new()
 			p.build(game.look)
 			p.looks = game.person.looks
-			p.dress(game.dressing.worn_now())
+			p.dress(how.get("wears", game.dressing.worn_now()))
 			return p
 		"small_crab":
 			return SceneCrab.new(game.look, how)
+		"giant":
+			return SceneGiant.new(game.look, how)
 		"thing":
+			if SceneProp.moves(how.thing):
+				return SceneProp.new(game.look, how)
 			var node := Node3D.new()
 			game.look.put_mesh(ViewThings.mesh(how.thing), node)
 			return node
@@ -400,6 +451,8 @@ func _make(who: String, how: Dictionary) -> Node3D:
 		return FolkModels.make(game.look, how.model)
 	var a := Regulars.make(game.look, how.model, int(how.get("kind", 0)))
 	a.young = float(how.get("young", 0.0))
+	for what: String in how.get("shows", {}):  # Such as a splint, or none.
+		a.set_meta(what, float(how.shows[what]))
 	return a
 
 
@@ -494,7 +547,7 @@ func _hold_crab() -> void:
 		"lie":
 			crab.sit = 1.0
 			crab.asleep = 1.0
-			crab.heel = 0.16
+			crab.heel = -0.16 if _way_of_side() > 0 else 0.16  # On the side where the new shell is to come.
 		"stand":
 			crab.rise = 1.0
 		"half":
@@ -527,6 +580,11 @@ func _hold_crab() -> void:
 func _way_out() -> Vector3:
 	var middle := Home._bounds(Ledge.at(game.sim.state)).get_center()
 	return Vector3.FORWARD if Ledge.at(game.sim.state) == "terrace_4" else Vector3(signf(middle.x), 0, 0)
+
+
+## The side of the home that came last: -1 or 1, and 0 when there is none, or the growths aren't in the game.
+func _way_of_side() -> int:
+	return game.growth.way_of_side() if "growth" in game and game.growth.has_method("way_of_side") else 0
 
 
 ## On the lantern, or on a free bit of ground where the first one stood.
@@ -592,7 +650,8 @@ func _view_point(at: Array, s: Dictionary) -> Vector3:
 	match s.get("about", ""):
 		"crab":
 			var pose := crab_pose()
-			return Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * Vector3(float(at[0]), float(at[2]), float(at[1]))
+			var over := -1.0 if s.get("new_side", false) and _way_of_side() > 0 else 1.0
+			return Transform3D(Basis(Vector3.UP, pose[1]), pose[0]) * Vector3(float(at[0]) * over, float(at[2]), float(at[1]))
 		"home":
 			var middle_of := Home.at(Vector2i.ZERO, game.home.height_of("terrace_1") + float(at[2]))
 			return game.home.to_global(middle_of + Vector3(float(at[0]), 0, float(at[1])))
@@ -675,7 +734,7 @@ func _say(words: String) -> void:
 	_layer.add_child(_bubble)
 	_bubble.put(words)
 	_bubble.modulate.a = 0.0
-	if actors.has(_speaks) and not is_still():
+	if actors.has(_speaks) and not is_still() and "talking" in actors[_speaks]:
 		actors[_speaks].talking = 0.6 + words.length() * 0.04
 	var mood: String = now.shots[shot].get("mood", "")
 	if actors.has(_speaks):
@@ -684,6 +743,8 @@ func _say(words: String) -> void:
 
 
 func _name(who: String) -> String:
+	if now.cast.get(who, {}).has("name"):
+		return now.cast[who].name
 	if Named.all().has(who):
 		return str(Named.about(who).name)
 	return str(game.sim.content.people.get(who, {}).get("name", ""))
@@ -694,7 +755,7 @@ func _head() -> Vector2:
 	if node == null:
 		return Vector2.INF
 	var box := CloseUp.room_of(node)
-	var at := Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	var at := Vector3(box.get_center().x, box.end.y + float(now.shots[shot].get("rise", 0.0)), box.get_center().z)
 	return Vector2.INF if game.view.is_position_behind(at) else game.view.unproject_position(at)
 
 
@@ -772,6 +833,8 @@ func _act(a: Dictionary) -> void:
 		_feel(node, a.mood)
 	if a.has("does"):
 		_play(node, a.does)
+	if a.has("hat"):
+		node.rig.stretch(node.rig.names.hat, Vector3.ONE * (1.0 if a.hat else 0.001))
 	if a.has("neck"):
 		node.neck = a.neck
 	if a.has("looks"):
@@ -825,6 +888,8 @@ func _finish_moves() -> void:
 		if not to.is_empty():
 			var from: Vector3 = to[-2] if to.size() > 1 else actors[who].position
 			actors[who].position = to[-1]
+			if now.cast[who].has("slides"):
+				continue
 			_turns[who] = atan2(to[-1].x - from.x, to[-1].z - from.z)
 			_play(actors[who], "rest")
 			if actors[who] is SceneCrab:
@@ -890,7 +955,20 @@ func _pose_person(p: PersonModel, who: String, dt: float, walks: bool) -> void:
 
 ## Between both hands, turned the way they face.
 func _carry(what: Node3D, whose: Node3D, how: Dictionary) -> void:
-	var at: Vector3 = (whose.hand(-1.0) + whose.hand(1.0)) * 0.5 if whose is PersonModel else whose.global_position
+	if how.has("joint"):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.joint])
+		return
+	if whose is Animal and how.has("on") and (whose as Animal).names.has(how.on):  # Worn, on one of its joints.
+		what.global_transform = whose.global_transform * (whose as Animal).of((whose as Animal).names[how.on])
+		return
+	var at: Vector3 = whose.global_position
+	if whose is PersonModel:
+		at = whose.face() if str(how.get("on", "")) == "head" else (whose.hand(-1.0) + whose.hand(1.0)) * 0.5
+	if str(how.get("on", "")) == "eye":  # On the giant crab's eye, towards whoever looks.
+		var eye: Vector3 = game.crab.eye(1)
+		var to_us: Vector3 = (game.view.global_position - eye).normalized()
+		what.look_at_from_position(eye + to_us * float(how.get("out", 0.8)), game.view.global_position, Vector3.UP, true)
+		return
 	var off: Array = how.get("off", [0, 0, 0])
 	what.global_position = at + whose.global_basis.orthonormalized() * Vector3(off[0], off[1], off[2])
 	what.global_rotation.y = whose.global_rotation.y + deg_to_rad(float(how.get("yaw", 0.0)))
@@ -918,24 +996,36 @@ func _draw_string(mesh: ImmediateMesh, how: Array) -> void:
 	mesh.surface_end()
 
 
+## A third number in "goes" is a height: a bird goes up to it, and what is under the ground comes out.
 func _go_on(a: Node3D, who: String, dt: float) -> float:
 	var to: Array = _goes[who][0]
+	var how: Dictionary = now.cast[who]
+	var over := a.position.y - _floor_of(who, a.position.x, a.position.z)
+	var high: float = to[0].y - _floor_of(who, to[0].x, to[0].z)
+	var rises := not how.has("slides") and not how.has("hops") and (maxf(over, high) > 0.05 or minf(over, high) < -0.02)
 	var off := Vector2(to[0].x - a.position.x, to[0].z - a.position.z)
-	var by := off.limit_length(float(_goes[who][1]) * dt)
+	var all := Vector3(off.x, high - over if rises else 0.0, off.y)
+	var by := all.limit_length(float(_goes[who][1]) * dt)
 	var x := a.position.x + by.x
-	var z := a.position.z + by.y
-	a.position = Vector3(x, _floor_of(who, x, z), z)
-	if not a is PersonModel and not a is SceneCrab:
-		_play(a, "go")
-	if off.length() > 0.02:
+	var z := a.position.z + by.z
+	if how.has("slides"):
+		a.position = Vector3(x, a.position.y, z)
+	elif how.has("hops"):  # Up on a seat, or down from one, as it goes.
+		over = lerpf(over, to[0].y - _floor_of(who, to[0].x, to[0].z), clampf(by.length() / maxf(off.length(), 0.001), 0.0, 1.0))
+		a.position = Vector3(x, _floor_of(who, x, z) + over, z)
+	else:
+		a.position = Vector3(x, _floor_of(who, x, z) + (over + by.y if rises else 0.0), z)
+	if not a is PersonModel and not a is SceneCrab and not how.has("slides"):
+		_play(a, "fly" if high > 0.3 and now.cast[who].model in WINGS else "go")
+	if off.length() > 0.02 and not how.has("slides"):
 		a.rotation.y = lerp_angle(a.rotation.y, atan2(off.x, off.y), 1.0 - exp(-dt * TURN))
-	if off.length() <= by.length() + 0.001:
+	if all.length() <= by.length() + 0.001:
 		to.pop_front()
 		if to.is_empty():
 			_goes.erase(who)
 			if a is Animal:
 				a.play("rest")
-	return by.length()
+	return Vector2(by.x, by.z).length()
 
 
 # --- The view --------------------------------------------------------------------------------------------------------------
@@ -1080,6 +1170,14 @@ func _hide_others() -> void:
 				each.visible = false
 				_hidden.append(each)
 		return
+	_let_it_rain(false)
+	for what: String in now.get("hides", []):  # What the scene has a copy of that moves.
+		var own: Variant = _area().extras.get(what)
+		if own is Node3D and own.visible:
+			own.visible = false
+			_hidden.append(own)
+	for what: String in now.get("hides", []):
+		there.append(game.ashore.shores[Shore.landing_of(_area().place)].extras.get(what))
 	for group: Node in _area().find_children("*", "NeighbourSpots", false, false):
 		there.append(group)
 	for each in there:
@@ -1088,7 +1186,15 @@ func _hide_others() -> void:
 			_hidden.append(each)
 
 
+## Drops are made for a view from far off. Close to somebody's face each is as large as an egg.
+func _let_it_rain(on: bool) -> void:
+	var drops: Variant = _area().get("_rain") if _area() else null
+	if drops is MultiMeshInstance3D:
+		drops.layers = 1 if on else 0
+
+
 func _end() -> void:
+	_let_it_rain(true)
 	var id: String = now.id
 	if on_set():
 		_go_inside(false)
@@ -1135,6 +1241,9 @@ func _end() -> void:
 		game._light_yaw = game.crab_pose()[1]
 	game.view.near = NEAR
 	game.view.unframe(_shot_before, _was)
+	if _shot_before == "framed":  # Or there would be nothing to look with.
+		game.view.framed = _framed[0]
+		game.view.reach = _framed[1]
 	game.view.blink(HOLD, MELT)
 	shown.emit(id, -1)
 	var then := _done

@@ -344,7 +344,7 @@ func case_no_part_of_the_words_hides_another() -> void:
 
 ## A star means "touch this, it's yours to take". Whoever gives it to something else teaches people to touch for nothing,
 ## as the bottle crab did. Anything new on this list must be there to be had, or be what the guide is asking for.
-const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/plate_finds.gd", "play/sea_lumps.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
+const WITH_A_STAR := ["play/ashore.gd", "play/crabs.gd", "play/links.gd", "play/pastimes/sand.gd", "play/pastimes/sea_room.gd", "play/plate_finds.gd", "play/sea_lumps.gd", "play/story/beside_6.gd", "play/tides.gd", "world/shore.gd", "world/shore_life.gd"]
 
 
 func case_a_star_only_shines_on_what_can_be_had() -> void:

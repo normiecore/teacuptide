@@ -42,6 +42,8 @@ var _joins := Joins.new()  ## Which way fences, walls and paths run on into each
 var company := HomeCompany.new(self)  ## The animals who live here.
 var ground := HomeGround.new(self)  ## The terraces and their edges.
 var lines := WheelLines.new(self)  ## What the water wheel sends about.
+var ropes := RopeWays.new(self)  ## Ziplines and baskets, and whoever is on them.
+var _ladders := {}  ## By line, as Ladders.all.
 
 
 func _init() -> void:
@@ -57,10 +59,12 @@ func build(look: Look, rules: Sim) -> void:
 	add_child(_contact)
 	add_child(lines)
 	lines.build(look)
+	add_child(ropes)
+	ropes.build(look)
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		elif id not in Grown.GROUND and id not in Grown.LATER or id == OldCrust.next(sim):
+		elif id in Shell.heights(sim.state) and id not in Grown.GROUND and not Grown.is_later(id) or id == OldCrust.next(sim):
 			_show_crust(id)
 	_build_ladder()
 	refresh()
@@ -83,13 +87,54 @@ func is_on_its_shell() -> bool:
 
 func tile_middle(tile: Vector2i) -> Vector3:
 	var level := sim.terrace_of(tile)
-	return at(tile, height_of(level if level != "" else (House.level_up(tile) if House.is_up(tile) else Content.land_level(tile))))  # Or where boards or a floor could go.
+	return at(tile, Slope.rise(sim, tile) + height_of(level if level != "" else (House.level_up(tile, sim.state.home.terraces) if House.is_up(tile) else Land.level_at(sim, tile))))  # Or where boards or a floor could go.
 
 
 ## Middle of everything a thing covers.
 func thing_middle(id: String, tile: Vector2i, turn: int, plant: bool) -> Vector3:
 	var size := Vector2i.ONE if plant else sim.content.size_of(id, turn)
-	return tile_middle(tile) + Vector3((size.x - 1) * 0.5, 0, (size.y - 1) * 0.5)
+	var out := tile_middle(tile) + Vector3((size.x - 1) * 0.5, 0, (size.y - 1) * 0.5)
+	if size != Vector2i.ONE and Slope.has(sim, tile):  # Where it will be once the ground has been made level under it.
+		var high := 0.0
+		for cell in sim.cells(id, tile, turn):
+			high += tile_middle(cell).y
+		out.y = high / (size.x * size.y)
+	return out
+
+
+## The ground under any place of a terrace that slopes, `p` in the home's own space. Elsewhere it is where it was.
+func on_ground(p: Vector3, tile: Vector2i) -> Vector3:
+	if not Slope.has(sim, tile):
+		return p
+	var level := sim.terrace_of(tile)
+	return Vector3(p.x, height_of(level) + Slope.at(sim, level, Vector2(p.x + 3.3, p.z + 6.0 - FRONT)), p.z)
+
+
+## How far along a ray the ground of a level is, or INF, `over` metres above it. Both in the home's own space.
+func meets(level: String, o: Vector3, d: Vector3, over := 0.0) -> float:
+	if absf(d.y) < 0.001:
+		return INF
+	var low := (height_of(level) + over - o.y) / d.y
+	if Slope.kind(sim.state, level) == "":
+		return low
+	var gap := func(t: float) -> float:
+		var p := o + d * t
+		return p.y - over - height_of(level) - Slope.at(sim, level, Vector2(p.x + 3.3, p.z + 6.0 - FRONT))
+	var t := (height_of(level) + over + 3.5 - o.y) / d.y  # Down from over the highest hill, a quarter of a metre at a time.
+	if d.y > 0.0:
+		return low
+	t = maxf(t, 0.0)
+	var step := 0.25 / d.length()
+	while t < low + 2.0 / d.length() and gap.call(t) > 0.0:
+		t += step
+	var from := t - step
+	for i in 7:
+		var half := (from + t) * 0.5
+		if gap.call(half) > 0.0:
+			from = half
+		else:
+			t = half
+	return t
 
 
 ## Which tile a ray meets first, or null. Give it in world space.
@@ -102,7 +147,7 @@ func tile_under(origin: Vector3, direction: Vector3) -> Variant:
 	for id: String in sim.levels():
 		if absf(d.y) < 0.001:
 			continue
-		var t: float = (height_of(id) - o.y) / d.y
+		var t: float = meets(id, o, d)
 		var p := o + d * t
 		var tile := Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))
 		if id.begins_with("above_"):
@@ -200,7 +245,7 @@ func is_under_ground(eye: Vector3, place: Vector3) -> bool:
 	for id: String in sim.state.home.terraces:
 		if absf(way.y) < 0.001:
 			continue
-		var t: float = (height_of(id) - from.y) / way.y
+		var t: float = meets(id, from, way)
 		var p := from + way * t
 		if t > 0.0 and t * way.length() < far and sim.terrace_of(Vector2i(floori(p.x + 3.3), floori(p.z + 6.0 - FRONT))) == id:
 			return true
@@ -210,6 +255,11 @@ func is_under_ground(eye: Vector3, place: Vector3) -> bool:
 ## Whether a step from this tile goes through no wall.
 func can_cross(from: Vector2i, d: Vector2i) -> bool:
 	return (d.x == 0 or d.y == 0 or not _posts.has(from * 2 + d)) and House.can_cross(sim, from, d)
+
+
+## Whether a ladder stands between two squares that touch.
+func has_ladder(a: Vector2i, b: Vector2i) -> bool:
+	return not _ladders.is_empty() and (b - a).length_squared() == 1 and _ladders.has(Ladders.between(a, b))
 
 
 ## The tile this place in the home's own space is on, on whichever floor.
@@ -295,7 +345,10 @@ static func _draw_fringe(id: String, laid: Array, top: float) -> ArrayMesh:
 	return m.mesh()
 
 
-static func _draw_terrace(id: String, top: float, deep := 2.6) -> ArrayMesh:
+const SOIL_DEEP := 2.6  ## Metres of earth under a terrace.
+
+
+static func _draw_terrace(id: String, top: float, deep := SOIL_DEEP) -> ArrayMesh:
 	var b := _bounds(id)
 	var c := b.get_center()
 	var m := MeshKit.new(hash(id) % 100)
@@ -337,7 +390,8 @@ func refresh(drying := false) -> void:
 	House.look_again(sim)
 	_hung = sim.state.home.items.filter(func(i: Dictionary) -> bool: return sim.content.layer_of(i.id) == Content.WALL)
 	_inner = sim.state.home.items.filter(func(i: Dictionary) -> bool: return Inner.is_wall(i.id))
-	var stirred := _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
+	Slope.look_again(sim)
+	var stirred := ground.slopes_again() or _stood != House._stood or not _batch.held.is_empty()  # Kept here as well: more than one home can be drawn at a time.
 	_stood = House._stood
 	if _shape.hash() != sim.state.get("shell", {}).hash():
 		_shape = sim.state.shell.duplicate(true)
@@ -380,7 +434,10 @@ func refresh(drying := false) -> void:
 		var before := node.transform
 		var rest := rest_of(thing, soils)
 		node.position = rest.origin
-		node.rotation.y = rest.basis.get_euler().y
+		if leans(thing):
+			node.transform = rest
+		else:
+			node.rotation = Vector3(0, rest.basis.get_euler().y, 0)
 		_rests[uid] = node.transform
 		if not node.transform.is_equal_approx(before):
 			_batch.disturb(uid)
@@ -407,6 +464,9 @@ func refresh(drying := false) -> void:
 			_shown.erase(uid)
 			_rests.erase(uid)
 	lines.read(sim, _batch.held)
+	ropes.calm = calm
+	ropes.read(sim, _batch.held)
+	_ladders = Ladders.all(sim)
 
 
 ## Joins everything that stands still at once, for a home that is about to be shown whole.
@@ -415,6 +475,11 @@ func join_now() -> void:
 		if not _batch.step(Batch.CALM + 0.1, things):
 			return
 		OS.delay_usec(200)  # The joining is done beside the game.
+
+
+## The same a little at a time, for one that nobody is near yet. False once all of it is joined.
+func join_some() -> bool:
+	return _batch.step(Batch.CALM + 0.1, things)
 
 
 ## How far a plant is and whether it wants picking or watering, as text that changes when any of them does.
@@ -439,6 +504,8 @@ func _what_is_on(item: Dictionary) -> String:
 	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
 		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
 	var out := drawn(item) + ("+" if sim.is_on(item) else "-") + FurnitureModels.state(item, sim)
+	if Story.on and item.has("uid"):
+		out += "".join(StoryJobs.put_on(sim, item))
 	if Workshop.is_channel(item.id):
 		return out + ("sunk" if _joins.is_sunk(item) else str(_joins.mouths(item)))
 	for part: String in CARRIES:  # Most things have none of these, and this is asked of everything in the garden.
@@ -473,7 +540,23 @@ func rest_of(thing: Dictionary, soils := _soils()) -> Transform3D:
 	if plant:
 		middle.y += soils.get(tile, Vector3.ZERO).x
 		middle += GardenBed.off(sim, thing)
-	return Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -int(_joins.shape_of(thing)[1]) * PI * 0.5), middle)
+	var out := Transform3D(Basis(Vector3.UP, int(thing.uid) * 1.3 if plant else -(RopePosts.side(sim, thing) if thing.id in RopePosts.IDS else int(_joins.shape_of(thing)[1])) * PI * 0.5), middle)
+	return along_ground(out, tile) if leans(thing) else out
+
+
+## What lies flat and what runs on into the next of its kind goes up and down with the ground. Everything else stands upright.
+func leans(thing: Dictionary) -> bool:
+	if thing.has("stage") or not Slope.has(sim, Sim.tile_of(thing)):
+		return false
+	return Joins.joins(thing.id) or sim.content.layer_of(thing.id) in [Content.GROUND, Content.LAND, Content.SURFACE, Content.RIM]
+
+
+## Pushed up and down as the ground of a tile goes, and not turned: posts stay upright and rails lean.
+func along_ground(at_rest: Transform3D, tile: Vector2i) -> Transform3D:
+	var by := Slope.lean(sim, tile)
+	if by == Vector2.ZERO:
+		return at_rest
+	return Transform3D(Basis(Vector3(1, by.x, 0), Vector3.UP, Vector3(0, by.y, 1)) * at_rest.basis, at_rest.origin)
 
 
 ## The top of the earth on a tile, in whatever pot stands or hangs there.
@@ -525,17 +608,23 @@ func _ground_things() -> void:
 			if shape == "picnic_blanket~bare":
 				continue  # Only its small basket stands there.
 			if Joins.joins(thing.id) and "~" in shape:
-				Joins.shade(_contact, rest_of(thing, soils), shape)
+				Joins.shade(_contact, _shade_of(thing, soils), shape)
 			else:
 				if thing.has("stage") and soils.get(Sim.tile_of(thing), Vector3.ZERO).x > OVERHEAD:
 					continue
 				if thing.has("stage") and Heap.richness(thing) > 0:
-					_contact.add_soil(rest_of(thing, soils), 0.27 if soils.has(Sim.tile_of(thing)) else 0.47)
+					_contact.add_soil(_shade_of(thing, soils), 0.27 if soils.has(Sim.tile_of(thing)) else 0.47)
 				if thing.has("spot"):  # Small enough to end at the boards.
-					_contact.add(rest_of(thing, soils), Vector2.ONE * 0.2, 0.72)
+					_contact.add(_shade_of(thing, soils), Vector2.ONE * 0.2, 0.72)
 					continue
-				_contact.add_thing(rest_of(thing, soils), thing.id, int(thing.get("stage", -1)))
+				_contact.add_thing(_shade_of(thing, soils), thing.id, int(thing.get("stage", -1)))
 	_contact.finish()
+
+
+## Where its shadow lies.
+func _shade_of(thing: Dictionary, soils: Dictionary) -> Transform3D:
+	var rest := rest_of(thing, soils)
+	return rest if leans(thing) else along_ground(rest, Sim.tile_of(thing))
 
 
 func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
@@ -571,6 +660,10 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 				var worn := Wardrobe.look_of(hung[peg])
 				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
 				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.lift(int(worn.get("wet", 0)), calm)), node, ObjectModels.peg(peg, thing.id))
+		for what: String in StoryJobs.put_on(sim, thing):
+			var theirs := MeshKit.new(72)
+			StoryThings.draw(theirs, what, Transform3D.IDENTITY)
+			_look.put(theirs, node)
 		if Loft.built(thing) == Loft.ROOF:
 			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
 			vane.position = BuildModels.VANE
@@ -774,6 +867,7 @@ static func _moved_house(node: Node3D, goal: Vector3) -> bool:
 func animate(time: float, dt: float, watcher: Vector3, night: bool, crab_is_moving: bool) -> void:
 	_batch.step(dt, things)
 	lines.step(dt, crab_is_moving)
+	ropes.step(dt)
 	_drink_for -= dt
 	for id: String in animals:
 		var node: Node3D = animals[id]

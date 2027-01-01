@@ -133,7 +133,7 @@ func turning_it_on() -> void:
 	await picture("ann", "list")
 	await fits("ann", "the friends on the radio")
 	await press("ann", "Pip")
-	check(field("ann") == null and read_page("ann").contains("once their radio is on"), "nothing can be left yet: " + read_page("ann"))
+	check(field("ann") == null and read_page("ann").contains("once their pager is on"), "nothing can be left yet: " + read_page("ann"))
 	await picture("ann", "friend_off")
 	await fits("ann", "a friend whose radio is off")
 	await quiet("ann")

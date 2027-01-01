@@ -45,6 +45,8 @@ var _star_at := Vector3.ZERO
 var moving := CrabMoving.new(self)  ## When they change shells in a line.
 var helping := CrabHelping.new(self)  ## When they water, and bring things home.
 var meeting := CrabMeeting.new(self)  ## When one comes out of a shell on a beach.
+var settled := CrabSettled.new(self)  ## The one on a beach who used to live at home.
+var _chosen: Callable  ## Who hears which one goes back, while the book asks that.
 
 
 func _init(main: Node) -> void:
@@ -110,6 +112,7 @@ func step(dt: float) -> void:
 		helping.step(dt)
 	if ashore:
 		ashore.step(game.time(), dt, here if on_beach else here.merged({"roam": false, "ahead": {}, "nipper": {}, "stood": {}, "named": {}}, true))
+	settled.step(dt)
 	_rock(dt)
 	if _pressed and game.hud.is_open():  # What has just opened hears of that finger now, and not the garden.
 		unpress()
@@ -278,6 +281,7 @@ func _leave_beach() -> void:
 	for node: Node in [ashore, shell, spare] + _others.values().map(func(o: Array) -> Node: return o[1]) + _others.values().map(func(o: Array) -> Node: return o[3]):
 		if node and is_instance_valid(node):
 			node.queue_free()
+	settled.leave()
 	_others.clear()
 	_part = null
 	ashore = null
@@ -297,11 +301,14 @@ func _dress_beach(beach: Shore) -> void:
 	ashore.build(game.look, rules, beach.at, _open_ashore, _way_ashore)
 	ashore.rung = _rung
 	ashore.clothes = worn_by
+	if rules.abroad.is_empty():  # The day's new one is where they land, before it is anywhere further in.
+		rules.waiting_at(beach.place, game.clock.now(), game.light_now())
 	for part in beach.parts():
 		if part != beach and rules.abroad.is_empty():
 			_lay(part)
 			_others[part] = [_here, shell, _shell_tile, spare, _spare_tile, _where]
 	_lay(beach)
+	settled.lay(beach)
 
 
 ## Makes the shells lying in one part of the beach the ones that are rocking, looked for and met.
@@ -454,7 +461,7 @@ static func shell_spots(beach: Shore, seed_value: int) -> Array:
 
 
 func _open_ashore(tile: Vector2i) -> bool:
-	return _on_beach.can_walk(tile) and tile != _shell_tile and tile != _spare_tile \
+	return _on_beach.can_walk(tile) and tile != _shell_tile and tile != _spare_tile and tile != settled.tile \
 			and not _others.values().any(func(o: Array) -> bool: return tile in [o[2], o[4]])
 
 
@@ -952,6 +959,55 @@ func _watch(at: Vector3, tile: Vector2i, line: Array) -> void:
 		at_home.look_at_spot(p, at + Vector3(0, 0.3, 0), 14.0)
 
 
+# --- Going back, and home again -----------------------------------------------------------------------------------
+
+
+## The beach one goes back to, as words say it.
+func beach_name(c: Dictionary) -> String:
+	var at := rules.beach_of(c)
+	return say("ice") if at == "iceberg" else game.content.place_in(at) if game.content.places.has(at) else CrabBook.FAR.get(at, "its beach")
+
+
+## One that was along on this walk has gone back, so it walks along no more.
+func walked_off(c: Dictionary) -> void:
+	var p := ashore.find_pal(int(c.uid)) if ashore and is_instance_valid(ashore) else null
+	if p:
+		ashore.remove(p)
+	if at_home and is_instance_valid(at_home) and game.shore == null:
+		_show_home()
+
+
+## One of those on the beaches is asked home. When there is no room, the book asks who goes instead. `then` hears whether it comes.
+func ask_home(c: Dictionary, then := Callable()) -> void:
+	if not rules.is_full():
+		_comes_home(c, {}, then)
+		return
+	ask_who_goes(rules.name_of(c), func(goes: Dictionary) -> void:
+		if goes.is_empty():
+			if then.is_valid():
+				then.call(false)
+			return
+		_comes_home(c, goes, then))
+
+
+func _comes_home(c: Dictionary, instead: Dictionary, then: Callable) -> void:
+	var came := rules.ask_home(c, instead)
+	if not instead.is_empty():
+		walked_off(instead)
+	elif at_home and is_instance_valid(at_home) and game.shore == null:
+		_show_home()
+	game.save()
+	if came:
+		game.sound.effect("chirp", 1.1, 0.8)
+		var words := {"name": sentence(rules.name_of(c))}
+		if not instead.is_empty():
+			words.merge({"other": rules.name_of(instead), "place": beach_name(instead)})
+		if book == null:
+			game.hud.say(say("asked" if instead.is_empty() else "asked_for", words), 5.0)
+	if then.is_valid():
+		then.call(came)
+
+
 # --- The book -----------------------------------------------------------------------------------------------------
 
 
@@ -964,7 +1020,15 @@ func open_book(page := "kinds") -> void:
 	book.stand_among(game.satchel.shelf(), "book")
 
 
-func close_book() -> void:
+## Asks who goes back, to make room for somebody called `coming`. `then` hears who, or {} if the book was closed without.
+func ask_who_goes(coming: String, then: Callable) -> void:
+	open_book("mine")
+	book.show_who_goes(coming)
+	_chosen = then
+
+
+## `goes` is who was chosen in the book.
+func close_book(goes := {}) -> void:
 	if book and is_instance_valid(book):
 		book.queue_free()
 	book = null
@@ -973,6 +1037,10 @@ func close_book() -> void:
 		_show_home()
 	if game.sim.dirty:
 		game.save()
+	if _chosen.is_valid():
+		var then := _chosen
+		_chosen = Callable()
+		then.call(goes)
 
 
 ## Something else has happened, such as coming back after hours away.

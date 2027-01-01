@@ -418,7 +418,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "bay", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -442,7 +442,8 @@ func _lived_in() -> Dictionary:
 	var corner := Content.rect_of("room_hut").position
 	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "taro", "sky_daisy"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
-	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}, "jobs": {"pocket_bed": {"n": 1, "asked": true, "left": true, "at": [4, 6]}, "pocket_drink": {"n": 1, "spots": [0]}}}
+	h.bay = {"mine": 5, "size": 2, "grown_utc": now - 50.0, "kept": {"4": {"size": 3, "paint": ["rust", "slate"]}}, "first": {"3": {"on": "2_3", "t": now - 900.0}, "5": {"on": "4_1", "t": now - 9000000.0}}, "at": {"3": {"2_3": {"id": "pigface", "t": now - 900.0, "from": "long_sand", "cared": 0}}, "5": {"4_1": {"id": "pigface", "t": now - 9000000.0, "gift_utc": now + 90.0}}}}
+	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}, "jobs": {"pocket_bed": {"n": 1, "asked": true, "left": true, "at": [4, 6]}, "pocket_drink": {"n": 1, "spots": [0]}, "tidy": {"n": 2, "chose": 1}, "packing": {"n": 1, "mine": [4, 9]}}}
 	h.hoard = {"pegs": 2, "visit": 9}
 	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}
 	h.pack = {"driftwood": 2, "stone": 1}
@@ -539,6 +540,10 @@ func _lived_in() -> Dictionary:
 	h.kitchen.merge({"jars": [{"dish": "jam_red", "left": 2, "item": {"id": "clay_jar", "from_place": "long_sand", "skin": null, "look": Pottery.tidy({"rings": Pottery.form("jar"), "glaze": "white"})}}], "last": "ginger_tea", "salted": {"ginger_tea": 1}, "last_good": "drink", "good_utc": {"drink": now + 900.0, "stew": now + 300.0}}, true)
 	h.tea = {"n": 9, "blends": {"ginger": now - 60.0, "coast_rosemary+ginger": now - 40.0}, "kept": ["coast_rosemary+ginger"], "told": {"two": true}, "wet": ["ginger", "lilly_pilly"]}
 	h.either = {"low_wall": true}
+	for n: int in [1, 1, 2, 2]:
+		h.bag.stored_items.append({"id": [RopePosts.ZIP, RopePosts.BASKET][n - 1], "from_place": "long_sand", "skin": null, "look": {"ropes": [n]}})
+	h.bag.stored_items.append({"id": RopePosts.BASKET, "from_place": "long_sand", "skin": null, "look": {"ropes": [3, 4], "came": 1}})
+	h.bag.stored_items.append({"id": Ladders.ID, "from_place": "long_sand", "skin": null, "look": {"came": 1}})
 	h.wanted_parts = {"pot_lamp": ["clay_vase"]}
 	h.bag.stored_items.append({"id": "low_wall", "from_place": "long_sand", "skin": null, "other": true})
 	h.handy = {"seed:pigface": 2.3, "made:path": 1.0}
@@ -557,9 +562,10 @@ func _lived_in() -> Dictionary:
 	h.wardrobe.items.append({"uid": 882, "id": "shawl", "dye": null, "other": true, "woven": ["pigface"], "at": "basket", "line_uid": null, "peg": null, "hung_utc": null, "worn_utc": null})
 	Wardrobe.arrive_in(rules, "crab:%d" % int(rules.crabs.out()[0].uid), "bow", "pigface")
 	h.crabs.mine[0].merge({"skill": {"water": 9, "bring": 4, "seen": 3}, "rests_from_jobs": true}, true)
-	h.crabs.merge({"watered_utc": now - 80.0, "brought_utc": now - 70.0}, true)
+	h.crabs.merge({"watered_utc": now - 80.0, "brought_utc": now - 70.0, "sawn_utc": now - 60.0, "came_utc": now - 60.0, "corner": [5, 4]}, true)
+	h.crabs.mine[-1].merge({"away": true, "out": false}, true)
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
-	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true}
+	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true, "earned": true}
 	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
@@ -639,7 +645,7 @@ func case_damaged_things_friends_and_quiet_things() -> void:
 		var had := {}
 		for i: int in home[inside[0]][inside[1]].size():
 			var item: Dictionary = home[inside[0]][inside[1]][i]
-			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl"]:
+			if had.has(item.id) or item.id not in ["table", "cabinet", "pantry", "picnic_blanket", "lantern", "dining_table", "dish_cupboard", "soap", "tune_box", "tea_box", "clay_bowl", RopePosts.ZIP, RopePosts.BASKET, Ladders.ID]:
 				continue
 			had[item.id] = true
 			for key: String in ["holds", "shows", "spots", "pots", "look", "on"]:

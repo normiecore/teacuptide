@@ -77,7 +77,7 @@ func _she_calls(was_shown: bool) -> void:
 	if was_shown:
 		_offers(nell)
 		return
-	game.hud.say(said.calls, 4.0, "Nell", true, [], game.scenes.over.bind(nell))
+	game.hud.say(said.calls, 4.0, "Nell", true, [], game.scenes.above(nell))
 	game.sound.voice("nell", said.calls, "", 1.0)
 	_crab_waves()
 	game.story_play.say_all([said.who])

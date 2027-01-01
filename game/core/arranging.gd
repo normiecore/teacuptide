@@ -58,6 +58,8 @@ static func count(sim: Sim) -> int:
 
 ## Whether this can be done here. Whatever isn't in LADDER always could be.
 static func knows(sim: Sim, id: String) -> bool:
+	if id == PAPER and Story.on and Named.is_told(sim, "button", "leaf"):  # Opening night needs one.
+		return true
 	return LADDER.all(func(s: Dictionary) -> bool: return s.id != id or count(sim) >= int(s.opens))
 
 

@@ -61,7 +61,7 @@ func _data_is_sound() -> void:
 			check(s.get("idea", "") == "" or _words().guide.has(s.idea), "there is an idea called %s" % s.get("idea", ""))
 		for id: String in p.get("opens", []):
 			check(Unfold.PARTS.has(id) or content.objects.has(id) or Wardrobe.garments().has(id), "%s can be made" % id)
-	var known := Folk.moments().keys() + Folk.rides().keys() + Deeds._chapters() + Folk.people().keys().map(func(who: String) -> String: return "who:" + who)
+	var known: Array = Folk.moments().keys() + Folk.rides().keys() + Favours.all().keys() + Deeds._chapters() + Folk.people().keys().map(func(who: String) -> String: return "who:" + who) + Scenes.all().map(func(s: Dictionary) -> String: return s.id)
 	for id: String in Story._data.waits:
 		check(id in known, "somebody tells %s" % id)
 		wants.append(Story._data.waits[id].get("after", []))
@@ -99,7 +99,7 @@ func _tell(sim: Sim, heard: Array) -> void:
 			Favours.of(sim).told[id] = sim.state.created_utc + 5.0
 
 
-const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers"]]
+const ENDS := [["s_teapot"], ["told:hut", "nettle:hand"], ["told:bath", "button:up", "m_olive_eleventh"], ["told:below", "walter:voice"], ["told:shell", "doris:hers", "shell_moved"]]
 
 
 func _does(sim: Sim, upto: int) -> void:
@@ -107,7 +107,7 @@ func _does(sim: Sim, upto: int) -> void:
 		for id: String in ENDS[p]:
 			if id == "s_teapot":
 				sim.state.secrets.append(id)
-			elif id.begins_with("told:"):
+			elif id.begins_with("told:") or id == "shell_moved":
 				sim.mark_seen(id)
 			else:
 				_tell(sim, [id])

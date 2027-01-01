@@ -382,7 +382,7 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
-	elif not Story.has_looked(sim, "told:bath"):
+	elif not Story.has_looked(sim, "told:bath") and (not Story.on or Story.part(sim) != 2 or StoryJobs.is_done(sim, "wash")):
 		_add(out, "bath_in", "spot:steps")
 
 
@@ -695,7 +695,7 @@ static func _at_home(sim: Sim, now: float, out: Array) -> void:
 			{"show": fresh, "names": Names.called(sim.content, fresh).merged(Names.called(sim.content, _who_wants(sim, fresh)))})
 	if not walking and sim.seen("nudged") and not sim.is_standing(now):
 		var ask: Array = sim.can_go()
-		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p))
+		var fresh_place: Array = ask.filter(func(p: String) -> bool: return not sim.state.places.has(p) and p != Bay.PLACE)  # That one has a quest of its own.
 		var half_seen: Array = ask.filter(func(p: String) -> bool: return unfinished(sim, p))
 		if not fresh_place.is_empty():
 			_add(out, "see", "face", {"place": sim.content.place_in(fresh_place[0])}, {"to": fresh_place[0]})
@@ -966,7 +966,7 @@ static func _later(sim: Sim, now: float, out: Array) -> void:
 		_add(out, "dresser", "satchel", {}, {"show": Cups.DRESSER})
 	if sim.seen("made") and OldCrust.is_loose(sim, OldCrust.next(sim)):
 		_add(out, "crust", "crust", {"where": sim.content.terraces[OldCrust.next(sim)].where}, {"level": OldCrust.next(sim)})
-	elif Ledge.is_budding(sim.state):
+	elif Ledge.is_budding(sim.state) and not Ledge.sides(sim).is_empty():
 		_add(out, "new_shell", "crust", {}, {"level": Ledge.sides(sim)[0]})
 	if sim.seen("made") and not sim.seen("postcard") and sim.things_placed() >= 8:
 		_add(out, "postcard", "satchel")
