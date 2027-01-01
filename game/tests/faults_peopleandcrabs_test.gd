@@ -70,6 +70,7 @@ func with_passenger(who: String, place_: String) -> void:
 ## Whoever had walked over to the crab to come along was still thought to stand where they were met. A touch on them sent
 ## the player away across the beach, to talk to nobody.
 func case_somebody_waiting_by_the_crab_is_talked_to_there() -> void:
+	Story.switch(false)  # With it she has other things to say on the way.
 	await with_passenger("baker", "grass_shoulder")
 	await until(func() -> bool: return main.islanders._along != null and not main.islanders._along.is_walking(), "Hetty walks over")
 	var hetty: Node3D = main.shore.people.baker
@@ -218,6 +219,7 @@ func case_a_touch_on_a_house_is_not_for_the_guest_behind_it() -> void:
 
 ## Called away while a leaf was blowing off, he had shrunk it for good. The next one he chased could not be seen.
 func case_the_next_leaf_is_as_large_as_the_last() -> void:
+	Story.switch(false)  # With it he has something to say, and drops the leaf.
 	await roomy()
 	var life: NipperLife = main.nipper.life
 	main.nipper._calm = 5.0

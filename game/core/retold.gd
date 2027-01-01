@@ -40,21 +40,27 @@ static func _chapters(sim: Sim, id: String) -> Array:
 		if not kept.told.has(c.id) or not c.get("recall", true):
 			continue
 		var at := float(kept.told[c.id])
-		var says := []
-		for l: Variant in c.get(_first_words(sim, at), c.says) if c.has("new") else c.says:
-			if l is String:
-				says.append(l)
-			elif _held(sim, l.get("after", []), at) == 1:
-				says.append(l.say)
+		var says := _said_then(sim, c.get(_first_words(sim, at), c.says) if c.has("new") else c.says, at)
 		var more := {}
 		for o: Dictionary in c.get("choice", {}).get("options", []):
 			if o.id == kept.choice.get(c.choice.id, ""):
-				more = {"question": c.choice.ask, "answer": o.label, "reply": o.get("says", [])}
+				more = {"question": c.choice.ask, "answer": o.label, "reply": _said_then(sim, o.get("says", []), at)}
 		out.append(_talk(at, says, more))
 	for f: String in Favours.all():
 		if Favours.is_washed(f) and Favours.all()[f].to == id and Favours.done(sim).has(f):
 			out.append(_talk(float(Favours.done(sim)[f]), Favours.all()[f].take))
 	return out
+
+
+## The lines there were at that time. Some are only said after something else.
+static func _said_then(sim: Sim, all: Array, at: float) -> Array:
+	var says := []
+	for l: Variant in all:
+		if l is String:
+			says.append(l)
+		elif _held(sim, l.get("after", []), at) == 1:
+			says.append(l.say)
+	return says
 
 
 ## As Residents.first_words was when the first of the four said hello: on the day the home began, days after they came, or neither.

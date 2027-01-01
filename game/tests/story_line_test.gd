@@ -103,3 +103,34 @@ func case_done_steps_fold_away() -> void:
 	await press(main.words.mind.earlier.format({"n": done.size() - HopePage.LATELY}))
 	await wait(0.6)
 	check(shown.call() == done.size(), "and all of them when asked for: %d of %d" % [shown.call(), done.size()])
+
+
+## "Go there" in the list led home, or to a seat, whenever the next step was in another place.
+func case_go_there_goes_there() -> void:
+	var gone := 0
+	for part: int in range(1, Story.LAST + 1):
+		for place: String in ["grass_shoulder" if part % 2 else "long_sand"]:
+			await begins(part, place)
+			main.person.action = ""  # Up, and not as on the first morning.
+			for ashore: bool in [false, true]:
+				if ashore:
+					await down()
+				var idea: Dictionary = Guide.ideas(sim, main.clock.now()).filter(func(i: Dictionary) -> bool: return not step_named(i.id).is_empty())[0]
+				var to: String = step_named(idea.id).at
+				if not main.content.places.has(to) or to == sim.here() or idea.at not in ["beach", "face", "crab"]:
+					continue
+				var way: Dictionary = main.hopes.way_at_hand(idea)
+				var tag := "part %d from %s%s to %s" % [part, place, " ashore" if ashore else "", to]
+				if not check_way(way, tag) or gone > 2:
+					continue
+				gone += 1
+				way.go.call()
+				var stop: String = main.content.landing_of(to)
+				await until(func() -> bool: return sim.here() == to or stop != place and sim.state.crab.next_place == main.content.way_to(place, stop) and main.crab_is_moving() or sim.state.crab.place == stop and stop != place, tag + ": there they go", 60.0)
+				break
+	check(gone > 1, "it was tried: %d" % gone)
+
+
+func check_way(way: Dictionary, tag: String) -> bool:
+	check(way.answer != "" and way.go.is_valid() and way.answer != main.words.mind.show, "%s: '%s' %s" % [tag, way.answer, way.says])
+	return way.go.is_valid()

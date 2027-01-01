@@ -4,6 +4,10 @@ extends "res://tests/faults.gd"
 ##   scripts/test.py sit_ashore
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func case_a_person_sits_down_too() -> void:
 	await _with_bartle(false)
 	await _with_bartle(true)

@@ -6,6 +6,10 @@ extends "res://tests/pastime_kit.gd"
 const DAY := 86400.0
 
 
+func _init() -> void:
+	Story.switch(false)  # The old beginning. With the story: story_hour_test.gd and story_test.gd.
+
+
 func play() -> void:
 	light("day")
 	var ids: Array = Favours.all().keys().filter(func(id: String) -> bool: return Favours.is_lost(id) and not Favours.is_washed(id))

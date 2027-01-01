@@ -82,6 +82,10 @@ func way_of(idea: Dictionary) -> Dictionary:
 	var need := Quests.need_of(game.sim, idea)
 	if need != "":  # To where the next step is done, or to whoever asked. Each step at home says how.
 		return _way_for_favour(need)
+	if idea.at in ["beach", "face", "crab"]:  # It is somewhere else, and the idea only says how they get away from here.
+		var beyond := _way_to_step(idea.id)
+		if beyond.answer != "":
+			return beyond
 	if game.words.guide[idea.id].has("go"):
 		return _way(game.words.guide[idea.id].go, go)
 	if idea.at == "beach":
@@ -99,9 +103,29 @@ func way_at_hand(idea: Dictionary) -> Dictionary:
 	var lacks: String = StoryJobs.missing_at(game.sim, idea.id)
 	if lacks != "" and lacks != game.sim.here():
 		return _way_there(lacks, {})
+	if idea.at in ["beach", "face", "crab"]:  # It is somewhere else, and the idea only says how they get away from here.
+		var beyond := _way_to_step(idea.id)
+		if beyond.answer != "":
+			return beyond
 	if idea.at == "beach":
 		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
 	return _way(game.words.quest.there if game.nipper.can_walk_to(idea.at) else game.words.mind.show, go)
+
+
+## To where a step of the story is, in whichever task it stands. An empty answer if it is at home, or no step of one.
+func _way_to_step(idea: String) -> Dictionary:
+	if Story.on:
+		for task: Dictionary in Tasks.open(game.sim, game.words):
+			if not task.has("question") and not Story.leads(idea):
+				continue
+			for step: Dictionary in task.steps:
+				if step.done or step.get("idea", "") != idea:
+					continue
+				if step.get("at", "") == Tasks.FAR and step.has("to"):
+					return _way_beyond(step.to, task)
+				var place: String = Tasks.leads_to(game.sim, task, idea).place
+				return _way_there(place, task) if place != "" else _way()
+	return _way()
 
 
 # --- What can be done about one from the page -------------------------------------------------------------------------
