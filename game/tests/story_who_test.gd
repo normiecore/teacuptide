@@ -27,7 +27,7 @@ func case_only_what_has_happened() -> void:
 	Named._kept(sim, "marram").told["met"] = 5.0
 	var told := Story.so_far(sim)
 	check(told.size() == 1 and told[0].people.map(func(o: Dictionary) -> String: return o.id) == ["marram"], "whoever has been met is there: %s" % [told])
-	check("one short" in told[0].people[0].stands, "with how things stand")
+	check("as well" in told[0].people[0].stands, "with how things stand")
 	check(not "Pocket" in JSON.stringify(told) and not "Nettle" in JSON.stringify(told), "and nothing that is still to come")
 	Named._kept(sim, "marram").told["short"] = 6.0
 	check("Pocket" in Story.so_far(sim)[0].people[0].stands, "that changes as the story goes on")
