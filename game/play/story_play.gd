@@ -294,7 +294,7 @@ func begin_scene(id: String, then: Callable) -> void:
 
 func may_show(id: String) -> bool:
 	var view: Variant = game.get("scene_view")
-	return id != "" and view != null and view.may_show(id)
+	return id != "" and view != null and view.may_show(id) and view.can_begin(id)
 
 
 # --- What only the last part needs of others --------------------------------------------------------------------------------
