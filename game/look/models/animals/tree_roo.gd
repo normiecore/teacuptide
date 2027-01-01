@@ -105,7 +105,7 @@ static func build(a: Animal, kind: int) -> void:
 	# Thick and furry and nearly even: a real one's doesn't taper as a ground kangaroo's does.
 	a.bend("tail", TAIL, "body")
 	a.loft(TAIL, [0.074, 0.060, 0.056, 0.048], func(u: float, v: float, _p: Vector3) -> Color:
-		var up := Figure.up_of(u)
+		var up := -Figure.up_of(u)  # It hangs, so its upper side is turned away from the bough.
 		var c := Color(k.tail)
 		if k.has("ring"):
 			return c.lerp(Color(k.ring), smoothstep(-0.1, 0.35, sin(v * TAU * 6.0 - 0.6)) * smoothstep(0.08, 0.16, v))

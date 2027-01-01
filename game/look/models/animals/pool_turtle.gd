@@ -4,12 +4,12 @@ extends RefCounted
 ## Every shell is drawn from the same few numbers: `long` and `wide` are half its size, `high` its dome, `neck` and `head` lengths.
 
 const KINDS := [
-	{"id": "longneck", "name": "Eastern long-necked", "shell": "61544a", "seam": "2f2a2b", "under": "ddd0ac", "skin": "57544f", "throat": "cfc3a6", "iris": "cfc4a0",
+	{"id": "longneck", "name": "Eastern long-necked", "shell": "453f3b", "seam": "262223", "under": "ddd0ac", "skin": "57544f", "throat": "cfc3a6", "iris": "cfc4a0",
 		"long": 0.104, "wide": 0.078, "high": 0.036, "neck": 0.122, "thick": 0.0150, "head": 0.046, "broad": 0.0185, "rump": 0.08, "saw": 0.0},
 	{"id": "murray", "name": "Murray short-necked", "shell": "85805a", "seam": "57543c", "under": "e6dab6", "skin": "7d7d68", "throat": "d3cba9", "iris": "d0b968", "stripe": "f0e6c4",
 		"long": 0.130, "wide": 0.098, "high": 0.052, "neck": 0.050, "thick": 0.0195, "head": 0.056, "broad": 0.0230, "rump": 0.10, "saw": 0.0},
-	{"id": "saw", "name": "Saw-shelled", "shell": "82603f", "seam": "4c382a", "under": "cdb98d", "skin": "69645f", "throat": "cbb98f", "iris": "bfa468", "cap": "4d4744",
-		"long": 0.126, "wide": 0.100, "high": 0.046, "neck": 0.050, "thick": 0.0210, "head": 0.062, "broad": 0.0275, "rump": 0.16, "saw": 0.075},
+	{"id": "saw", "name": "Saw-shelled", "shell": "6b543f", "seam": "3d2f25", "under": "cdb98d", "skin": "69645f", "throat": "cbb98f", "iris": "bfa468", "cap": "4d4744",
+		"long": 0.126, "wide": 0.100, "high": 0.046, "neck": 0.050, "thick": 0.0210, "head": 0.062, "broad": 0.0275, "rump": 0.16, "saw": 0.12},
 	{"id": "painted", "name": "Painted, red-bellied", "shell": "5b5a58", "seam": "39373b", "under": "cb5c4a", "skin": "66695c", "throat": "d0705c", "iris": "cfba72", "stripe": "f0dc8e", "rim": "c4513f", "brow": true,
 		"long": 0.130, "wide": 0.094, "high": 0.050, "neck": 0.050, "thick": 0.0185, "head": 0.055, "broad": 0.0215, "rump": 0.08, "saw": 0.0},
 ]

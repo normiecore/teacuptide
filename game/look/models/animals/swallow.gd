@@ -3,9 +3,9 @@ extends RefCounted
 
 const KINDS := [
 	{"id": "welcome", "name": "Welcome", "cap": "3c4458", "mask": "343a4a", "face": "a0705a", "throat": "a4735c", "breast": "d8d0c6", "belly": "e4ddd2", "back": "3e485e", "rump": "3e485e", "wing": "3a3f4e", "tip": "2b2d3c", "tail": "30343f", "spots": "efe9dc", "tail_long": 1.0, "fork": 0.62},
-	{"id": "fairy", "name": "Fairy martin", "cap": "aa7e66", "mask": "94705e", "throat": "ebe4d8", "breast": "eee7db", "belly": "f1ebe0", "back": "464c5c", "rump": "eee6d6", "wing": "57504e", "tip": "403b3c", "tail": "4a4648", "tail_long": 0.52, "fork": 0.14, "streaks": "a89c90", "small": 0.90},
-	{"id": "tree", "name": "Tree martin", "cap": "3a4052", "mask": "333845", "brow": "a0705a", "throat": "ddd3c4", "breast": "d9cdbc", "belly": "e2d8c8", "back": "3c4457", "rump": "cdbda8", "wing": "4c4846", "tip": "383436", "tail": "413e42", "tail_long": 0.58, "fork": 0.22, "small": 0.95},
-	{"id": "white_backed", "name": "White-backed", "cap": "a89c90", "mask": "4c4342", "brow": "f2ede2", "throat": "f4efe4", "breast": "f3eee3", "belly": "2c2830", "back": "f3eee4", "rump": "2c2932", "wing": "322e36", "tip": "26232b", "tail": "2b2831", "tail_long": 0.94, "fork": 0.60, "eye": "7c7470"},
+	{"id": "fairy", "name": "Fairy martin", "cap": "9f7460", "mask": "94705e", "throat": "ebe4d8", "breast": "eee7db", "belly": "f1ebe0", "back": "464c5c", "rump": "eee6d6", "wing": "57504e", "tip": "403b3c", "tail": "4a4648", "tail_long": 0.52, "fork": 0.0, "streaks": "a89c90", "size": 0.90},
+	{"id": "tree", "name": "Tree martin", "cap": "3a4052", "mask": "333845", "brow": "a0705a", "throat": "ddd3c4", "breast": "d9cdbc", "belly": "e2d8c8", "back": "3c4457", "rump": "cdbda8", "wing": "4c4846", "tip": "383436", "tail": "413e42", "tail_long": 0.58, "fork": 0.20, "size": 0.95},
+	{"id": "white_backed", "name": "White-backed", "cap": "9a8c80", "mask": "332c30", "brow": "f2ede2", "throat": "f4efe4", "breast": "f3eee3", "belly": "2c2830", "back": "f3eee4", "rump": "2c2932", "wing": "322e36", "tip": "26232b", "tail": "2b2831", "tail_long": 0.94, "fork": 0.60, "eye": "7c7470"},
 ]
 const ABOUT := {"size": 0.21, "coat": "feather", "speed": 3.4, "gait": "skip", "stride": 0.07, "leap": 0.012, "perch": true, "reach": 0.3,
 		"flap": {"rate": 6.5, "high": 0.75, "low": 0.55, "glide": 0.5, "rhythm": 0.55}}
@@ -54,7 +54,7 @@ static func build(a: Animal, kind: int) -> void:
 					return h.lerp(c.cap, smoothstep(0.0900, 0.0960, p.y)).lerp(c.cap, smoothstep(0.016, 0.006, p.z) * smoothstep(0.0760, 0.0840, p.y))
 				h = h.lerp(c.cap, maxf(smoothstep(0.0940, 0.1000, p.y), smoothstep(0.018, 0.008, p.z)))
 				# Rust on the forehead.
-				return h.lerp(c.get("face", c.get("brow", c.cap)), smoothstep(0.0455, 0.0515, p.z) * smoothstep(-0.2, 0.2, up)), 16, 12)
+				return h.lerp(c.get("face", c.get("brow", c.cap)), smoothstep(0.0455, 0.0515, p.z) * smoothstep(-0.2, 0.2, up)), 22, 14)
 	a.on("head")
 	# A tiny bill in a very wide mouth.
 	var bill := Color("29252c")
@@ -119,6 +119,7 @@ static func _shuffle(a: Animal, t: float, busy: float) -> void:
 
 
 static func act(a: Animal, what: String, t: float) -> void:
+	a.swell("all", Vector3.ONE * float(KINDS[a.kind].get("size", 1.0)))  # How big this kind is beside the others.
 	match what:
 		"habit":  # Twitters away with a shiver of the wings, then shuffles along and says it again.
 			a.open_wings(0.0)

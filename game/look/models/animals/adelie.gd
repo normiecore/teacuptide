@@ -182,7 +182,9 @@ static func act(a: Animal, what: String, t: float) -> void:
 			var muse := Animal.during(s, 2.2, 3.9, 0.3)
 			a.tilt("head", Vector3(0.62, 0, 0.28 * signf(sin(s * 3.6)) * smoothstep(0.0, 0.5, absf(sin(s * 3.6)))) * muse)
 			_fins(a, 0.12 + 0.3 * bow, 0.12 + 0.3 * bow, 0.0)
-			if down:
+			if KINDS[a.kind].id == "king":  # It builds no nest, so it carries no pebble. It bows all the same.
+				pass
+			elif down:
 				a.show_part("stone")
 			else:
 				a.show_part("pebble")
@@ -198,7 +200,9 @@ static func act(a: Animal, what: String, t: float) -> void:
 			_bow(a, bow)
 			_fins(a, 0.12 + 0.35 * bow, 0.12 + 0.35 * bow, 0.0)
 			a.watch("head", 0.8 * Animal.during(t, 2.4, 3.7, 0.4))
-			if t < 1.65:
+			if KINDS[a.kind].id == "king":
+				pass
+			elif t < 1.65:
 				a.show_part("pebble")
 			else:  # It stays where it was put while the bird steps back.
 				a.show_part("stone")

@@ -7,7 +7,7 @@ const KINDS := [
 	{"id": "coppery", "name": "Coppery brushtail", "back": "865f4c", "belly": "cfab88", "face": "94705a", "snout": "6f4d3f", "limb": "7f5a49", "hand": "8b6a5e", "ear": "8a5a45", "tail": "543429", "root": "835c4a", "chest": "bd8357"},
 	{"id": "black", "name": "Black brushtail", "back": "39312f", "belly": "75675b", "face": "453b38", "snout": "302928", "limb": "352d2c", "hand": "7a625b", "ear": "423836", "tail": "272124", "root": "332b2a", "chest": "84654f"},
 	{"id": "ringtail", "name": "White-tipped ringtail", "back": "7c6f66", "belly": "f1e9dc", "face": "8b7b6f", "snout": "85705f", "limb": "966b52", "hand": "b99486", "ear": "8b7568", "tail": "6b5a50", "root": "8a6a56", "tip": "f4efe4"},
-	{"id": "golden", "name": "Golden brushtail", "back": "d6b070", "belly": "f3e8cf", "face": "dfbf88", "snout": "cfa878", "limb": "d3ac6e", "hand": "dcae9e", "ear": "dcb98a", "tail": "c08c4c", "root": "d2a967", "chest": "cf9c5c"},
+	{"id": "golden", "name": "Golden brushtail", "back": "d9be90", "belly": "f3e8cf", "face": "e0c8a0", "snout": "d2b48e", "limb": "d5b88c", "hand": "dcae9e", "ear": "dcc09a", "tail": "c79f70", "root": "d5b887", "chest": "cda273"},
 ]
 const ABOUT := {"size": 0.46, "coat": "fur", "speed": 0.55, "stride": 0.34, "gait": "walk", "perch": true, "hidden": ["fruit"],
 	"face": {"yaw": 0.50, "top": 0.14, "low": -0.10, "slant": 0.05}}
@@ -54,7 +54,7 @@ static func build(a: Animal, kind: int) -> void:
 		a.loft([Vector3(s * 0.051, 0.262, 0.126), Vector3(s * 0.071, 0.256 + 0.036 * tall, 0.1235), Vector3(s * 0.084, 0.254 + 0.062 * tall, 0.117)],
 				[Vector2(0.015, 0.005), Vector2(0.023, 0.005), Vector2(0.011, 0.004)], Color("d8a898") if k.id != "black" else Color("a37d74"), 6, 3)
 		if ring:  # A white patch behind each ear.
-			m.ball(Vector3(s * 0.062, 0.252, 0.098), Vector3(0.020, 0.020, 0.013), Color("f4efe4"), 7, 4)
+			m.ball(Vector3(s * 0.062, 0.254, 0.103), Vector3(0.018, 0.016, 0.009), Color("f4efe4"), 7, 4)
 	a.on("head")
 	Face.eyes(a, Vector3(0.0425, 0.2350, 0.1700), 0.0265, {"lid": face.darkened(0.08), "iris": Color("6b4429"), "yaw": ABOUT.face.yaw, "pupil": 0.74})
 	# Front legs with elbows, for washing and for holding things.

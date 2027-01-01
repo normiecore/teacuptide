@@ -177,6 +177,13 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.open_wings(0.0)
 			a.breathe()
 			var u := fposmod(t, 9.0)
+			if KINDS[a.kind].id == "moorhen":  # It pecks at the ground and never holds its food up in a foot.
+				var down := Animal.during(u, 0.4, 7.6, 0.7)
+				a.tilt("body", Vector3((0.86 + 0.07 * maxf(0.0, sin(u * 7.0))) * down, 0, 0))
+				bow(a, 1.05, 0.45, -0.75, down)
+				a.tilt("jaw", Vector3(0.14 * maxf(0.0, sin(u * 7.0 + 1.0)) * down, 0, 0))
+				flick(a, 1.6, 0.6)
+				return
 			var pick := smoothstep(0.1, 0.8, u) * smoothstep(1.9, 1.2, u)
 			a.tilt("body", Vector3(0.62 * pick, 0, 0))
 			bow(a, 0.95, 0.55, 0.20, pick)
