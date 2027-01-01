@@ -546,6 +546,7 @@ static func _thing(item: Dictionary, said: PackedStringArray) -> void:
 	Salt.mend(item, said)
 	Boxes.mend(item, said)
 	Wheel.mend(item, said)
+	RopePosts.mend(item, said)
 	if item.has("egg") and not item.egg is bool:  # See core/young.gd.
 		said.append("%s.egg" % item.id)
 		item.erase("egg")

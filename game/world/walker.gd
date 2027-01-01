@@ -38,6 +38,9 @@ var strides := false  ## Something else moves them there, and they walk as they 
 var _leaps := {}  ## Tiles on the way that are reached by stepping over something.
 var _past := {}  ## Tiles on the way with a thing on them that they squeeze past, and where: {tile: Vector3}. `tile` stays the last open one.
 var _brink: Variant = null  ## Where they stopped on such a tile.
+var ropes := false  ## Whether they take ziplines and baskets (world/rope_ways.gd).
+var _roped: RopeWays.Ride = null  ## They are on one now, or about to be. `tile` is where they come off.
+var _on_at := Vector2i.ZERO  ## And where they got on.
 var _hop := {}  ## Getting on or off it: {from, to, turn, face, t, action}.
 
 
@@ -48,6 +51,7 @@ func _init(who: PersonModel) -> void:
 ## Changes which ground it walks on.
 func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 	_seated = false
+	_get_off()
 	stop()
 	_path.clear()
 	_past.clear()
@@ -63,6 +67,7 @@ func enter(at: Vector2i, middle: Callable, open: Callable) -> void:
 ## Goes no further, but for the step or jump they are in the middle of.
 func stop() -> void:
 	errand += 1
+	_change_mind()
 	if _t > 0.0:
 		var n := 1
 		while n < _path.size() and _is_stair(_path[n - 1]):  # Nobody stays on the stairs.
@@ -78,7 +83,7 @@ func stop() -> void:
 ## Nobody stays between two tiles: back onto the one they are on, if they had begun to leave it.
 func _way_back() -> Array[Vector2i]:
 	var back: Array[Vector2i] = []
-	if _middle.is_valid() and _hop.is_empty() and person.position.distance_to(_middle.call(tile)) > (0.05 if _among(tile) == 0 else 0.75):
+	if _middle.is_valid() and _hop.is_empty() and _roped == null and person.position.distance_to(_middle.call(tile)) > (0.05 if _among(tile) == 0 else 0.75):
 		back.append(tile)
 	return back
 
@@ -93,7 +98,8 @@ func take_seat(at: Transform3D, action: String) -> void:
 
 ## Back onto the tile they got on from.
 func get_up() -> void:
-	person.action = ""
+	if _roped == null:
+		person.action = ""
 	if _seated:
 		_seated = false
 		_hop = {"from": person.position, "to": _brink if _brink != null else _spot(tile), "turn": person.rotation.y, "face": person.rotation.y, "t": 0.0, "action": ""}
@@ -129,7 +135,7 @@ func way_ahead() -> Dictionary:
 
 
 func is_walking() -> bool:
-	return not _path.is_empty()
+	return not _path.is_empty() or _roped != null
 
 
 ## The tile they stand on, or the one they are just stepping onto.
@@ -238,6 +244,8 @@ func _is_out_of_reach(t: Vector2i) -> bool:
 ## Go to a tile, or beside it if `beside`, then face it and call `then`.
 func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	errand += 1
+	if tile not in targets or beside:
+		_change_mind()
 	get_up()
 	var climbed := _t if _is_climbing() else 0.0
 	var ends := {}
@@ -305,7 +313,9 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 	_brink = null
 	_t = 0.0
 	_then = then
-	if _path.is_empty():
+	if _roped != null:  # All that is for when they are off it.
+		pass
+	elif _path.is_empty():
 		_finish()
 	elif climbed > 0.0:  # On from where they are on the stairs, or back again.
 		if _path[0] != _other_end(tile):
@@ -424,6 +434,9 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 ## With `leaps` it also goes over things and walls, which counts as so many steps that it does so only where it must.
 func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false, leaps := false) -> Array[Vector2i]:
 	came[start] = start
+	var roped := {}
+	if climbs and ropes and _middle.is_valid() and _middle.get_object() is Home:
+		roped = (_middle.get_object() as Home).ropes.links(_open)
 	var rings := [[start]]  # By how many steps away they are.
 	var out: Array[Vector2i] = []
 	if ends.has(start):
@@ -438,8 +451,17 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			far += 1
 			head = 0
 			continue
-		var here: Vector2i = rings[far][head]
+		var by: Variant = rings[far][head]
 		head += 1
+		if by is Array:  # Somewhere a rope leads to, unless they are there sooner on foot.
+			if came.has(by[0]):
+				continue
+			came[by[0]] = by[1]
+			by = by[0]
+		var here: Vector2i = by
+		for link: Array in roped.get(here, []):
+			if not came.has(link[0]) and not avoid.has(link[0]):
+				_put(rings, far + link[1], [link[0], here])
 		if ends.has(here) and here != start:
 			return _back_along(came, here, start)
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
@@ -472,7 +494,7 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 			if rise > (STEEP if d.x == 0 or d.y == 0 else HOP):
 				if d.x and d.y or not _can_climb(here, next):
 					continue
-				steps += ceili(rise) if Shell.has_way(here, next) else CLAMBER + ceili(rise)
+				steps += ceili(rise) if Shell.has_way(here, next) or _has_ladder(here, next) else CLAMBER + ceili(rise)
 			came[next] = here
 			if steps == 1 and ends.has(next):
 				return _back_along(came, next, start)
@@ -485,7 +507,60 @@ func _can_climb(a: Vector2i, b: Vector2i) -> bool:
 	return _middle.is_valid() and _middle.get_object() is Home and not House.is_up(a) and not House.is_up(b)
 
 
-static func _put(rings: Array, far: int, t: Vector2i) -> void:
+func _has_ladder(a: Vector2i, b: Vector2i) -> bool:
+	return _middle.is_valid() and _middle.get_object() is Home and (_middle.get_object() as Home).has_ladder(a, b)
+
+
+## Whether the next square is one that only a rope leads to, and they set off on that.
+func _take_rope() -> bool:
+	if not ropes or _path.is_empty() or _t > 0.0 or (_path[0] - tile).length_squared() <= 2 or _leaps.has(_path[0]) or _middle.get_object() is not Home or House.is_up(tile) != House.is_up(_path[0]):
+		return false
+	_roped = (_middle.get_object() as Home).ropes.set_off(person, tile, _path[0])
+	if _roped == null:
+		return false
+	_on_at = tile
+	tile = _path.pop_front()
+	return true
+
+
+## From where they stand to a square that a rope leads to, whatever else would be quicker.
+func ride(to: Vector2i, then := Callable()) -> void:
+	errand += 1
+	get_up()
+	_path = [to]
+	_from = person.position
+	_face = null
+	_then = then
+	_t = 0.0
+
+
+## Somebody is seen to set off by rope from where they are, as another phone has said.
+func be_carried(n: int, back: bool, to: Vector2i) -> void:
+	if _roped != null or _middle.get_object() is not Home:
+		return
+	_path.clear()
+	_hop.clear()
+	_seated = false
+	_t = 0.0
+	_on_at = tile
+	tile = to
+	_roped = (_middle.get_object() as Home).ropes.board(person, n, back)
+
+
+## They were only waiting for the basket, and are wanted somewhere else.
+func _change_mind() -> void:
+	if _roped != null and _roped.stage == 0:
+		tile = _on_at
+		_get_off()
+
+
+func _get_off() -> void:
+	if _roped != null and _middle.is_valid() and _middle.get_object() is Home:
+		(_middle.get_object() as Home).ropes.leave(_roped)
+	_roped = null
+
+
+static func _put(rings: Array, far: int, t: Variant) -> void:
 	while rings.size() <= far:
 		rings.append([])
 	rings[far].append(t)
@@ -518,6 +593,15 @@ func _turn_to(point: Vector3, amount: float) -> void:
 
 func step(dt: float) -> void:
 	var stands := waits and _t == 0.0
+	if _roped != null or not stands and _hop.is_empty() and _take_rope():
+		person.step(dt, false)
+		if (_middle.get_object() as Home).ropes.carry(_roped, _spot(tile), dt):
+			_roped = null
+			_from = person.position
+			_t = 0.0
+			if _path.is_empty():
+				_finish()
+		return
 	person.step(dt, is_walking() and not stands or strides)
 	if not _hop.is_empty():
 		_get_on_with(dt)
@@ -535,10 +619,14 @@ func step(dt: float) -> void:
 		_climb(dt, to)
 		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
-	if absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]):  # Out of a room that has gone they only jump.
+	var laddered := absf(to.y - _from.y) > HOP and _has_ladder(tile, _path[0])
+	if laddered or absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]):  # Out of a room that has gone they only jump.
 		_t = minf(1.0, _t + dt / (0.5 + absf(to.y - _from.y) / UPHILL))
 		_turn_to(to if to.y > _from.y else to + (_from - to) * Vector3(4, 0, 4), 1.0 - exp(-dt * 14.0))  # Down they go backwards, as on a ladder.
-		person.position = ShellLook.climb(_from, to, _t)
+		person.position = Ladders.climb(_from, to, _t) if laddered else ShellLook.climb(_from, to, _t)
+		if laddered:
+			person.rungs_from = minf(_from.y, to.y)
+			person.action = "climb" if _t > 0.06 and _t < 0.9 else ""
 		if _t >= 1.0:
 			_arrive(to)
 		return
