@@ -144,7 +144,7 @@ static func change(sim: Sim, what: String, tile: Vector2i, now: float) -> String
 	if House.is_ours(what):
 		return House.change(sim, what, tile, now)
 	var laid := sim.terrace_of(tile) != ""
-	var level := sim.terrace_of(tile) if laid else Content.land_level(tile)
+	var level := sim.terrace_of(tile) if laid else Land.level_at(sim, tile)
 	if level == "" or level not in sim.state.home.terraces or Content.ROOM_RECTS.has(level):
 		return "out"
 	if what in PIECES:

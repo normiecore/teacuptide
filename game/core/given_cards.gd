@@ -228,7 +228,7 @@ static func _one(from: Dictionary) -> Dictionary:
 
 ## What stands and grows in it, and what hangs there.
 static func _home(out: Dictionary, it: Dictionary, content: Content, now: float) -> void:
-	var land := Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Content.TERRACE_RECTS.has(l) or Content.ROOM_RECTS.has(l))
+	var land := Array((it.land as String).split(",", false)).filter(func(l: String) -> bool: return Content.rect_of(l).has_area())
 	if out.has("room"):
 		land = land.filter(func(l: String) -> bool: return Content.ROOM_RECTS.has(l)).slice(0, 1)
 	out.land = ",".join(land)

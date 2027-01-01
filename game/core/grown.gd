@@ -10,7 +10,7 @@ extends RefCounted
 const FIRST := "terrace_4"  ## With it comes the first swelling,
 const SECOND := ["terrace_5", "terrace_6", "terrace_7", "terrace_8"]  ## and with any of these the second.
 const GROUND := ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"]
-const LATER := ["terrace_9", "terrace_10"]  ## On the larger shell (core/shell.gd). It never comes as a ledge.
+const LATER := ["terrace_9", "terrace_10"]  ## On a shell it moves into (core/shell.gd). It never comes as a ledge.
 const FURTHER := [0.0, 7.0, 9.0, 11.0]  ## Metres further out that it turns round near a shore, so that its shell clears the beach.
 
 
@@ -19,9 +19,9 @@ static func stage(terraces: Array) -> int:
 	return 2 if SECOND.any(func(id: String) -> bool: return id in terraces) else 1 if FIRST in terraces else 0
 
 
-## The same with the ledge that is there or on its way, and 3 for the larger shell.
+## The same with the ledge that is there or on its way, and from 3 on the shells it moves into.
 static func of(terraces: Array, state: Dictionary) -> int:
-	return 3 if Shell.is_second(state) else stage(terraces + [Ledge.at(state)])
+	return Shell.nth(state) + 1 if Shell.has_moved(state) else stage(terraces + [Ledge.at(state)])
 
 
 ## How far the shell has come now: 1.4 is almost half way from the first swelling to the second. A side that needs the
@@ -29,6 +29,11 @@ static func of(terraces: Array, state: Dictionary) -> int:
 static func amount(terraces: Array, state: Dictionary, now: float) -> float:
 	var out := stage(terraces)
 	return lerpf(out, of(terraces, state), Ledge.extent(state, now))
+
+
+## How many metres further out it has to go round, by CrabModel.grown.
+static func further(grown: int) -> float:
+	return Shell.NEWER[grown - 1].far if Shell.NEWER.has(grown - 1) else FURTHER[mini(grown, FURTHER.size() - 1)]
 
 
 ## Whether anything stands, lies or grows on ground that older builds don't know. See SaveFile.version_of().
@@ -41,9 +46,15 @@ static func is_lived_on(home: Dictionary) -> bool:
 
 
 static func is_new(tile: Vector2i) -> bool:
-	return (GROUND + LATER).any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))
+	return (GROUND + LATER).any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))  # Where gardens have shapes of their own, the shell itself says it (SaveFile.version_of).
 
 
 ## How many squares of house there may be: about as much of the garden as before.
 static func houses(terraces: Array) -> int:
-	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND or id in LATER).size()
+	var patches := terraces.filter(func(id: String) -> bool: return Content.PATCHES.has(id)).reduce(func(n: int, id: String) -> int: return n + Content.tiles_in(id).size(), 0) as int
+	return House.MOST + 5 * terraces.filter(func(id: String) -> bool: return id in GROUND or id in LATER).size() + 5 * mini(patches / 30, GROUND.size() + 2)
+
+
+## Ground that only a shell it moves into has.
+static func is_later(id: String) -> bool:
+	return id in LATER or Content.PATCHES.has(id)

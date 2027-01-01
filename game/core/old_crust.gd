@@ -15,10 +15,12 @@ const FIRST: Array[String] = ["terrace_2", "terrace_3"]
 
 ## The terrace whose crust goes next, or "" once both are open.
 static func next(sim: Sim) -> String:
+	if Shell.is_patched(Shell.nth(sim.state)):  # All of its ground is open from the start.
+		return ""
 	if Growths.on() and Shell.is_second(sim.state) and FIRST.all(func(id: String) -> bool: return id in Rooms.garden(sim).terraces):
 		return "" if Growths.SUMMIT in Rooms.garden(sim).terraces else Growths.SUMMIT
 	for id: String in sim.content.terraces:
-		if id not in Grown.GROUND and id not in Grown.LATER and id not in Rooms.garden(sim).terraces:
+		if id not in Grown.GROUND and not Grown.is_later(id) and id not in Rooms.garden(sim).terraces:
 			return id
 	return ""
 

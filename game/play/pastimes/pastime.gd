@@ -239,8 +239,13 @@ func count_told(step: String, after := "") -> void:
 		Story.saw(game.sim, step)
 		return
 	game.sim.mark_seen(step)
+	_remembers.call_deferred(step, after)  # Once they are out and the view is back: this is called in the middle of going.
+
+
+## What a room remembers, where the story has a scene of it.
+func _remembers(step: String, after: String) -> void:
 	var its := Story.part_of(step) if Story.on else -1
-	game.story_play.begin_scene(Story.about(its).get("room_scene", ""), func(_was_shown: bool) -> void:  # What it remembers.
+	game.story_play.begin_scene(Story.about(its).get("room_scene", ""), func(_was_shown: bool) -> void:
 		if after != "":
 			game.nipper.later(after))
 

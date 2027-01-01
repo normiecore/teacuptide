@@ -68,6 +68,12 @@ var _taken := {}  ## Which way each layer was played last time.
 var _score: Array = []  ## Notes to come: [heard at, written at, its part's beginning, loudness, sound, voice, midi].
 var _at := 0  ## The first note in the score that may still have to be started.
 var _shimmer_until := -INF
+var _in_scene := false  ## A scene has the view. Nothing of the place is played until it is over.
+var _scene := ""  ## Which one.
+var _shot := 0
+var _sections: Array = []  ## What is played in each of its shots: {"notes", "keep"}, each note [seconds, loudness, sound, voice, midi].
+var _every := 4.0
+var _again := INF  ## When the soft chord of this shot comes next, if the shot runs on.
 
 var _players: Array[AudioStreamPlayer] = []
 var _started := PackedFloat64Array()
@@ -111,6 +117,10 @@ func _process(dt: float) -> void:
 		_hush()
 		return
 	_hushed = false
+	if _in_scene:
+		_hold_on()
+		_start_due()
+		return
 	_write_ahead()
 	_go_on()
 	_start_due()
@@ -189,6 +199,32 @@ func stop_tune() -> void:
 func tune_name() -> String:
 	var words: String = _pieces.get(_piece, {}).get("name", _piece.replace("_", " "))
 	return Sayings.capital(words)
+
+
+## A shot of a scene that takes the view has begun (play/scene_view.gd), or with -1 the scene is over. `id` is the scene, and its
+## piece in scene_music.json. One without a piece there is quiet. Each shot has a section of its own, because shots with words last as long as those.
+func scene(id: String, shot: int) -> void:
+	if shot < 0:
+		if _in_scene:
+			_hushed = false
+			_hush()
+		_in_scene = false
+		_scene = ""
+		_sections = []
+		_again = INF
+		return
+	_shot = shot
+	if not _in_scene or id != _scene:
+		_hushed = false
+		_hush()
+		_in_scene = true
+		_scene = id
+		_sections = []
+		_again = INF
+		if on and not _others:
+			_later(_read_scene.bind(id), _open_scene.bind(id))
+	elif _sections:
+		_play_section()
 
 
 ## High, scattered notes that climb, for something quietly wonderful. They suit whatever piece is being played.
@@ -295,6 +331,35 @@ static func _is_note(note: Variant) -> bool:
 
 static func _all_numbers(list: Variant) -> bool:
 	return list is Array and list.all(func(one: Variant) -> bool: return one is float)
+
+
+## The notes of a scene with their sounds: {"every", "sections"}, or {} if there is no such piece.
+func _read_scene(id: String) -> Dictionary:
+	var path := folder + "/scene_music.json"
+	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	var piece: Variant = table.get(id) if table is Dictionary else null
+	if not piece is Dictionary or not piece.get("sections") is Array:
+		return {}
+	var files := {}
+	var sections := []
+	for written: Variant in piece.sections:
+		var section := {"notes": [], "keep": []}
+		for list: String in section:
+			var notes: Variant = written.get(list, []) if written is Dictionary else []
+			for note: Variant in notes if notes is Array else []:
+				if _is_note(note):
+					var sound := _sound_for(note[1], int(note[2]), files, [])
+					if sound:
+						section[list].append([note[0], note[3] * sound[3], sound, note[1], int(note[2])])
+		sections.append(section)
+	return {"every": maxf(1.0, float(piece.get("every", 4.0))), "sections": sections}
+
+
+func _open_scene(piece: Dictionary, id: String) -> void:
+	if _in_scene and id == _scene and piece:
+		_every = piece.every
+		_sections = piece.sections
+		_play_section()
 
 
 func _open_table(table: Dictionary) -> void:
@@ -468,7 +533,7 @@ func _pick(from: Array) -> Variant:
 # A performance
 
 func _begin(shelf: Dictionary) -> void:
-	if _piece != "" or (_wanted != "" and shelf.name != _wanted):
+	if _in_scene or _piece != "" or (_wanted != "" and shelf.name != _wanted):
 		return
 	_shelves.assign(_shelves.filter(func(old: Dictionary) -> bool: return old.name != shelf.name))
 	_shelves.push_front(shelf)
@@ -585,8 +650,38 @@ func _hush() -> void:
 			_fade_out(i, _time, 1.5)
 
 
+## What was still to come of the last shot isn't played. What rings goes on ringing.
+func _play_section() -> void:
+	_score.clear()
+	_at = 0
+	_again = INF
+	if _others or not on or _shot >= _sections.size():
+		return
+	var from := _time + 0.05
+	var end := from
+	for note: Array in _sections[_shot].notes:
+		end = maxf(end, from + note[0])
+		_add_to_scene(from, note)
+	if _sections[_shot].keep:
+		_again = end + _every - 1.0
+	_sort()
+
+
+func _hold_on() -> void:
+	if _time < _again - REACH:
+		return
+	for note: Array in _sections[_shot].keep:
+		_add_to_scene(_again, note)
+	_again += _every
+	_sort()
+
+
+func _add_to_scene(from: float, note: Array) -> void:
+	_score.append([from + note[0], -INF, -INF, note[1], note[2], note[3], note[4]])
+
+
 func _write_shimmer(seconds: float) -> void:
-	if _bells.is_empty() or _others or not on:
+	if _bells.is_empty() or _others or not on or _in_scene:
 		return
 	var from := maxf(_time + 0.1, _shimmer_until)
 	if from >= _time + seconds:  # One is under way that lasts longer.

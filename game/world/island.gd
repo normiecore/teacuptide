@@ -4,6 +4,7 @@ extends Node3D
 
 const LAND := "res://look/land.res"
 const ORDER := ["long_sand", "river_mouth", "grass_shoulder", "sounding_caves", "washing_cove"]
+const LANDINGS := ORDER + [Bay.PLACE]  ## Everywhere the crab can stop, also where no land joins it to the next.
 const SHORE_AT := 136.0  ## Middle of each landing, from the middle of the island.
 const WALK_AT := 171.0  ## How far out the crab walks.
 const DOCK_AT := 163.0  ## And where it stops.
@@ -16,6 +17,8 @@ const FURTHEST_IN := 62.0  ## No tile lies nearer the middle of the island.
 
 var stream: MeshInstance3D  ## The river as it is seen from afar.
 var _sights: Sights
+var _look: Look
+var _floor := -1
 var _left_out := []  ## What _leave_out was last asked for.
 var _pieces := {}  ## Each piece of land, and what grows on it, to its number (see Growth.piece_at).
 static var _spot_place := ""
@@ -23,10 +26,14 @@ static var _heights := PackedFloat32Array()
 
 
 static func angle_of(place: String) -> float:
+	if place == Bay.PLACE:
+		return angle_of(Bay.FROM)
 	return ORDER.find(place) * TAU / ORDER.size()
 
 
 static func landing(place: String) -> Transform3D:
+	if Shore.landing_of(place) == Bay.PLACE:
+		return Bay.landing()
 	var a := angle_of(Shore.landing_of(place))
 	return Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * SHORE_AT)
 
@@ -34,6 +41,10 @@ static func landing(place: String) -> Transform3D:
 ## Where the crab is and which way it faces, part of the way (0 to 1) from one landing to the next.
 ## At rest it always faces the same way round the island, so the view from home is the one you know.
 static func crab_pose(from: String, to: String, t: float, grown := 0) -> Array:
+	if Bay.PLACE in [from, to] and t > 0.0:
+		return Bay.crab_pose(from, t)
+	if from == Bay.PLACE:
+		return Bay.crab_pose(from, 0.0)
 	var a := angle_of(from)
 	if t <= 0.0 or to == "":
 		return [Vector3(sin(a), 0, cos(a)) * DOCK_AT, a + PI * 0.5]
@@ -49,7 +60,7 @@ static func crab_pose(from: String, to: String, t: float, grown := 0) -> Array:
 		yaw -= PI * (smoothstep(0.0, turning, t) - smoothstep(1.0 - turning, 1.0, t))
 	var far := lerpf(DOCK_AT, WALK_AT, out)
 	if grown > 0 and way < 0.0:  # It goes out before it turns, and in again once it has.
-		far = maxf(far, DOCK_AT + Grown.FURTHER[grown] * smoothstep(0.0, turning * 0.5, t) * (1.0 - smoothstep(1.0 - turning * 0.5, 1.0, t)))
+		far = maxf(far, DOCK_AT + Grown.further(grown) * smoothstep(0.0, turning * 0.5, t) * (1.0 - smoothstep(1.0 - turning * 0.5, 1.0, t)))
 	return [Vector3(sin(now), 0, cos(now)) * far, yaw]
 
 
@@ -77,11 +88,27 @@ func build(look: Look) -> void:
 	_sights.build(look)
 	heights()  # Asked for on every frame, and from the same file.
 	kept = null
-	look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
+	_look = look
+	show_floor(false)
+
+
+## The sea shows the floor round the island, or the one round the bay. It changes half way, where the water is deep on both.
+func show_floor(of_bay: bool) -> void:
+	if _floor == int(of_bay):
+		return
+	_floor = int(of_bay)
+	if of_bay:
+		_look.set_depth_map(load("res://look/tex/coast_bay.png") as Texture2D, Bay.SEA_MID, Bay.SEA_HALF)
+	else:
+		_look.set_depth_map(load("res://look/tex/coast.png") as Texture2D)
 
 
 ## From a landing the hills hide the far side of the island, so it isn't drawn while somebody is ashore. "" shows it all.
 func seen_from(place: String) -> void:
+	if place == Bay.PLACE:  # All of the side that looks that way.
+		_sights.visible = true
+		_leave_out(0, 1.5, 1.0)
+		return
 	var here := ORDER.find(Shore.landing_of(place))
 	_sights.visible = here < 0
 	_leave_out(here, 0.5, 0.0)
@@ -90,6 +117,9 @@ func seen_from(place: String) -> void:
 ## The same from home, while the crab rests at a landing. Looking down from the height the view starts at, the nearest
 ## hills hide nearly as much as they do from the beach. From lower or further off more shows over them, and all the middle.
 func seen_from_home(place: String, looking_down: bool) -> void:
+	if place == Bay.PLACE:
+		seen_from(place)
+		return
 	_sights.visible = true
 	if looking_down:
 		_leave_out(ORDER.find(place), 1.0, 0.0)
@@ -117,7 +147,7 @@ func height(x: float, z: float) -> float:
 ## Height of the land at a point, measured from the middle of the island. Below 0 is under water.
 static func ground(x: float, z: float) -> float:
 	if x * x + z * z > OUT_AT_SEA * OUT_AT_SEA:
-		return Growth.islet_height(x, z)
+		return Bay.ground(x, z) if z > Bay.NEAR else Growth.islet_height(x, z)
 	if x * x + z * z > FURTHEST_IN * FURTHEST_IN:
 		var spot := _in_landing(x, z)
 		if spot.x > -8.0 and spot.x < Shore.wide(_spot_place) - 8.0 and spot.y < 8.0 and (spot.x < 8.0 or spot.y > -8.0):

@@ -43,6 +43,11 @@ static func forget() -> void:
 	_known_of = []
 
 
+## The ground of this home that boards laid here would belong to, or "".
+static func level_at(sim: Sim, tile: Vector2i) -> String:
+	return Content.land_level(tile, sim.state.home.terraces)
+
+
 ## What another square like this one is made of.
 static func more(id: String) -> String:
 	return SEED if id == LAWN else Hanging.of(id)
@@ -79,7 +84,7 @@ static func fits(sim: Sim, id: String, tile: Vector2i, ignore_uid := -1) -> bool
 		return there.get("id") == BOARDS and Groundwork.at(sim, tile).is_empty() and sim.terrace_of(tile) != ""  # Not in under sand or a pond.
 	if ignore_uid >= 0 and int(there.get("uid", -1)) == ignore_uid:  # Where it is already.
 		return true
-	var level := Content.land_level(tile)
+	var level := level_at(sim, tile)
 	if ignore_uid < 0 and map(sim).size() >= MOST:
 		return false
 	if level == "" or level not in sim.state.home.terraces or not there.is_empty():
@@ -102,19 +107,18 @@ static func is_bare(sim: Sim, square: Dictionary) -> bool:
 
 static func is_needed(sim: Sim, square: Dictionary) -> bool:
 	var tile := Sim.tile_of(square)
-	var level := Content.land_level(tile)
+	var level := level_at(sim, tile)
 	var left := {}
 	for other: Dictionary in all(sim):
-		if int(other.uid) != int(square.uid) and Content.land_level(Sim.tile_of(other)) == level:
+		if int(other.uid) != int(square.uid) and level_at(sim, Sim.tile_of(other)) == level:
 			left[Sim.tile_of(other)] = true
 	return not cut_off(level, left).is_empty()
 
 
 ## Those of these tiles from which there is no way to the terrace itself.
 static func cut_off(level: String, tiles: Dictionary) -> Array:
-	var r := Content.rect_of(level)
 	var left := tiles.duplicate()
-	var reached := tiles.keys().filter(func(t: Vector2i) -> bool: return WAYS.any(func(way: Vector2i) -> bool: return r.has_point(t + way)))
+	var reached := tiles.keys().filter(func(t: Vector2i) -> bool: return WAYS.any(func(way: Vector2i) -> bool: return Content.has_tile(level, t + way)))
 	while not reached.is_empty():
 		var t: Vector2i = reached.pop_back()
 		if left.erase(t):
@@ -171,7 +175,7 @@ static func can_grow(sim: Sim) -> bool:
 	if map(sim).size() >= MOST:
 		return false
 	for level: String in sim.state.home.terraces:
-		for tile in Content.land_tiles(level):
+		for tile in Content.land_tiles(level, sim.state.home.terraces):
 			if at(sim, tile).is_empty():
 				return true
 	return false

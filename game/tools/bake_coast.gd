@@ -5,8 +5,12 @@ extends SceneTree
 ##   Blue: what lies on the bottom. 0 is sand, about a half is weed, 1 is reef.
 ## Run it again after any change to Island.ground() or to Shore.LAYOUTS, and then once with --import:
 ## godot --headless --path game -s res://tools/bake_coast.gd
+## With -- bay at the end it makes look/tex/coast_bay.png instead, of the sandbanks out at sea (core/bay.gd).
 
-const N := 1024
+static var N := 1024
+static var half := Look.SEA_HALF
+static var middle := Vector2.ZERO
+static var bay := false
 const REACH := 12.0  ## Furthest distance to the edge that is kept.
 const TILES := 8.0  ## Half the width of a landing.
 
@@ -15,9 +19,14 @@ var _landings: Array = []
 
 func _initialize() -> void:
 	var began := Time.get_ticks_msec()
+	bay = "bay" in OS.get_cmdline_user_args()
+	if bay:
+		N = 512
+		half = Bay.SEA_HALF
+		middle = Bay.SEA_MID
 	for place: String in Island.ORDER:
 		_landings.append([place, Island.landing(place).affine_inverse()])
-	var per := Look.SEA_HALF * 2.0 / N
+	var per := half * 2.0 / N
 	var height := PackedFloat32Array()
 	height.resize(N * N)
 	for j in N:
@@ -80,17 +89,19 @@ func _initialize() -> void:
 			bytes[k * 3] = int(clampf((h + 4.0) / 5.0, 0.0, 1.0) * 255.0 + 0.5)
 			bytes[k * 3 + 1] = int(clampf((far[k] + 4.0) / 16.0, 0.0, 1.0) * 255.0 + 0.5)
 			bytes[k * 3 + 2] = int(lies * 255.0 + 0.5)
-	var file := ProjectSettings.globalize_path("res://look/tex/coast.png")
+	var file := ProjectSettings.globalize_path("res://look/tex/coast%s.png" % ("_bay" if bay else ""))
 	Image.create_from_data(N, N, false, Image.FORMAT_RGB8, bytes).save_png(file)
 	print("coast.png: %d KB in %d ms" % [FileAccess.get_file_as_bytes(file).size() / 1024, Time.get_ticks_msec() - began])
 	quit()
 
 
 static func _at(i: int) -> float:
-	return ((i + 0.5) / N * 2.0 - 1.0) * Look.SEA_HALF
+	return ((i + 0.5) / N * 2.0 - 1.0) * half
 
 
 func _height(x: float, z: float) -> float:
+	if bay:
+		return Bay.ground(x + middle.x, z + middle.y)
 	var r := sqrt(x * x + z * z)
 	if r > 172.0:
 		return Island.SEA_FLOOR

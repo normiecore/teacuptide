@@ -188,6 +188,26 @@ func case_the_teapot() -> void:
 const Quokkas := preload("res://world/neighbours/quokkas.gd")
 
 
+## Out of the hut, with all of its pictures seen, and into what it remembers. Then the beach is there again.
+func case_out_of_the_hut() -> void:
+	await begins()
+	var hut: RoomPastime = main.pastimes.named("hut")
+	hut.enter(main.shore)
+	await until(func() -> bool: return hut.on, "in the hut", 15.0)
+	await wait(1.0)
+	hut.kept().told = 3
+	sim.state.secrets.append("s_teapot")
+	hut.back()
+	await until(func() -> bool: return main.scene_view.is_on(), "out of it, what it remembers is shown", 15.0)
+	check(main.scene_view.now.get("id") == "teapot", "the teapot: %s" % main.scene_view.now.get("id"))
+	await wait(2.0)
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "and it can be skipped", 10.0)
+	await wait(1.0)
+	check(main.view.shot == main.ashore.shot() and main.mode == main.Mode.SHORE, "the view is the beach's again: %s" % main.view.shot)
+	check(main.view.global_position.distance_to(main.person.global_position) < 40.0, "and it looks at whoever came out")
+
+
 func case_shown_to_the_crab() -> void:
 	await begins(false)
 	sim.state.secrets.append("s_teapot")

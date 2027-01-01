@@ -159,10 +159,9 @@ func _post_near(sim: Sim, from: Vector3, to: Vector3, by: Vector3, level: String
 	var best: Variant = null
 	var least := INF
 	for id: String in sim.state.home.terraces if level == "" else [level]:
-		var rect := Content.rect_of(id)
-		for x in rect.size.x:
-			for y in rect.size.y:
-				var tile := rect.position + Vector2i(x, y)
+		for rect: Rect2i in Content.parts_of(id):
+			for i in rect.get_area():
+				var tile := rect.position + Vector2i(i / rect.size.y, i % rect.size.y)
 				if taken.has(tile) or high.has(tile):
 					continue
 				var top := _home.tile_middle(tile) + CORNER + Vector3(0, POST, 0)

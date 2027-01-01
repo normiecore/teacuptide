@@ -45,11 +45,11 @@ func colours() -> Array:
 
 
 func _came_with() -> String:
-	return "" if band == Shell.ITSELF else Shell.CAME_WITH[Shell.nth(game.sim.state)][band]
+	return "" if band == Shell.ITSELF else Shell.came_with(Shell.nth(game.sim.state))[band]
 
 
-static func name_of(id: String) -> String:
-	return "Cream" if id == OWN else NAMES[id.trim_prefix(COLOUR)]
+func name_of(id: String) -> String:
+	return ("Cream" if band == Shell.ITSELF else "Its own") if id == OWN else NAMES[id.trim_prefix(COLOUR)]
 
 
 static func is_colour(id: String) -> bool:
@@ -58,7 +58,7 @@ static func is_colour(id: String) -> bool:
 
 ## Whether that colour is on the part that is being painted.
 func is_on(id: String) -> bool:
-	return is_colour(id) and Shell.part(game.sim.state, band) == id.trim_prefix(COLOUR)
+	return is_colour(id) and Shell.part(game.sim.state, band) == (_came_with() if id == OWN else id.trim_prefix(COLOUR))
 
 
 # --- Paint ----------------------------------------------------------------------------------------------------------
@@ -104,7 +104,7 @@ func that_can(way: String) -> Array:
 func step(way: String, tile: Vector2i) -> void:
 	var level: String = game.sim.terrace_of(tile)
 	if level == "":
-		level = Content.land_level(tile)
+		level = Land.level_at(game.sim, tile)
 	var before: Dictionary = game.sim.state.shell.duplicate(true)
 	if not Shell.step(game.sim, level, BY[way]):
 		game.sound.effect("tap", 0.7, 0.7)
@@ -145,9 +145,9 @@ func _settle(level: String) -> void:
 
 
 ## `flower` is the picture of the one a colour comes from: two colours can look the same to somebody.
-static func draw(on: CanvasItem, id: String, c: Vector2, flower: Texture2D = null) -> void:
+func draw(on: CanvasItem, id: String, c: Vector2, flower: Texture2D = null) -> void:
 	if is_colour(id):
-		var colour := Shell.CREAM if id == OWN else Shell.colour(id.trim_prefix(COLOUR))
+		var colour := Shell.CREAM if id == OWN and band == Shell.ITSELF else Shell.colour(_came_with() if id == OWN else id.trim_prefix(COLOUR))
 		on.draw_circle(c, 17.0, colour, true, -1.0, true)
 		on.draw_arc(c + Vector2(-1, -1), 11.0, PI * 1.05, PI * 1.45, 12, colour.lightened(0.45), 3.0, true)
 		on.draw_arc(c, 17.0, 0.0, TAU, 40, Cloth.CREAM, 2.4, true)

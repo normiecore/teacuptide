@@ -232,8 +232,8 @@ func _set_up(main: Node, shot: String) -> void:
 			main.sim.state.choices[c[1]] = c[0]
 	if "found" in parts or main.sim.state.choices.has("c_garden"):
 		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
-	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves"]:
-		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves", "bay"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth", "bay": "bay"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -277,6 +277,105 @@ func _set_up(main: Node, shot: String) -> void:
 				main.walker.enter(Vector2i(p.substr(1).split("y")[0].to_int(), p.split("y")[1].to_int()), main.shore.at, main.shore.can_walk)
 				await create_timer(1.6).timeout
 				main.hud.hush()
+	if parts[0] == "bay" and "ashore" not in parts:  # bay_far_day is from home at Long Sand, bay_trip50_day half way there, bay_back50_day half way back. With "seat" from between the eyes.
+		for i in 3:
+			Named.tell(main.sim, "nettle", main.clock.now(), "", Named.chapters("nettle")[i])
+		for p: String in parts:
+			if p == "far" or p.begins_with("trip"):
+				main.sim.state.crab.place = Bay.FROM
+			if p.begins_with("trip") or p.begins_with("back"):
+				main.sim.state.crab.merge({"next_place": Bay.PLACE if p.begins_with("trip") else Bay.FROM, "state": "walking", "walk_started_utc": main.clock.now()}, true)
+				main.sim.state.crab.walk_started_utc -= CrabWalk.walk_seconds(main.sim) * p.to_int() / 100.0
+		var at: Array = main.crab_pose()
+		main.crab.jump_to(at[0], at[1])
+		if "seat" in parts and "far" in parts:
+			main.travel.go_and_show(Bay.PLACE)
+			await create_timer(4.0).timeout
+		elif "seat" in parts:
+			main.travel.go()
+			await create_timer(6.0).timeout
+			main.view.turn = main.travel.bearing(Bay.PLACE if "back" not in shot else Bay.FROM)
+	if parts[0] == "bay" and "ashore" in parts:  # bay_ashore_see3_day has the home on the third shell. bay_ashore_ask3_day asks about it.
+		await _until(func() -> bool: return main.bank_shells.all_there() and main.ashore.is_dressed())
+		for p: String in parts:
+			if p.begins_with("see"):
+				await main.bank_shells.show_home(p.to_int())
+			elif p.begins_with("ask"):
+				main.bank_shells.ask(p.to_int())
+			elif p.begins_with("grown"):  # bay_ashore_grown6_day is the sixth in its second size, with the grass that it had.
+				main.sim.state.bag.seeds.merge({"ginger": 9, "banksia": 9}, true)
+				for x in 5:
+					Raising.plant(main.sim, p.to_int(), Vector2i(x, x), "seed", ["ginger", "banksia"][x % 2], main.clock.now() - 8640000.0)
+				main.sim.state.story = {"began": {}, "ended": {"2": 0.0}}
+				Story.on = true
+				await _until(main.bank_shells.on)
+				Story.on = false
+				await create_timer(1.0).timeout
+			elif p.begins_with("grass"):  # bay_ashore_grass6x20_day: twenty hours after the first was planted.
+				main.sim.state.bag.seeds.merge({"ginger": 9, "banksia": 9}, true)
+				var n := int(p.trim_prefix("grass").get_slice("x", 0))
+				Raising.plant(main.sim, n, Vector2i(1, 1), "seed", "ginger", main.clock.now() - 3600.0 * int(p.get_slice("x", 1)))
+				Raising.plant(main.sim, n, Vector2i(5, 4), "seed", "banksia", main.clock.now() - 3600.0)
+				main.bank_shells.show_plants(n)
+				main.pastimes.named("raise").climb(n)
+			elif p.begins_with("left"):  # bay_ashore_left5_day: a full home moved from the fifth onto the third. left2 had today's larger one.
+				var from := p.trim_prefix("left").to_int()
+				Moving._across(main.sim, main.clock.now(), from, 0)
+				main.sim.state.shell.paint = ["rust", "slate"]
+				Raising.park(main.sim, main.clock.now())
+				Moving._across(main.sim, main.clock.now(), 3, 0)
+				main.bank_shells.anew()
+				await _until(main.bank_shells.in_sight)
+				await create_timer(2.0).timeout
+				for n: int in main.bank_shells.shells:
+					var body: MeshInstance3D = main.bank_shells.shells[n].body
+					var box := Bay.landing().affine_inverse() * body.global_transform * body.get_aabb()
+					print("PLACE box ", n, " x ", snappedf(box.position.x, 0.1), " to ", snappedf(box.end.x, 0.1), " z ", snappedf(box.position.z, 0.1), " to ", snappedf(box.end.z, 0.1))
+				if from != 2:
+					main.pastimes.named("raise").climb(from)
+				print("PLACE left ", Raising.plants(main.sim, from).size(), " of ", main.sim.state.home.plants.size())
+			elif p.begins_with("busy"):  # bay_ashore_busy5_day: a planted one with whoever comes for that.
+				main.sim.state.bag.seeds.merge({"paper_daisy": 9, "banksia": 9, "sea_daisy": 9, "coast_rosemary": 9}, true)
+				for id: String in ["lorikeet", "fairy_wren", "galah", "butterfly"]:
+					Wildlife.meet(main.sim, id, 0, main.clock.now())
+				for x in 4:
+					for y in 3:
+						Raising.plant(main.sim, p.to_int(), Vector2i(x + 1, y + int(y > 0)), "seed", ["paper_daisy", "banksia", "sea_daisy", "coast_rosemary"][(x + y) % 4], main.clock.now() - 8640000.0)
+				main.bank_shells.show_plants(p.to_int())
+				main.pastimes.named("raise").climb(p.to_int())
+				await create_timer(3.0).timeout
+				print("PLACE visitors ", main.bank_shells.visitors.about.ones.map(func(o: Critters.One) -> String: return o.id))
+			elif p.begins_with("up"):  # bay_ashore_up5_day is on top of the fifth, with a few things planted.
+				for i in 7:
+					var id: String = ["pigface", "banksia", "pigface", "ginger", "pigface", "taro", "banksia"][i]
+					main.sim.state.bag.seeds[id] = 5
+					Raising.plant(main.sim, p.to_int(), Vector2i([0, 1, 1, 4, 5, 4, 0][i], [0, 1, 4, 1, 3, 4, 3][i]), "seed", id, main.clock.now() - 86400.0 * i)
+				main.bank_shells.show_plants(p.to_int())
+				main.pastimes.named("raise").climb(p.to_int())
+	if parts[0] == "tow":  # tow_50_day is half-way to Long Sand with the shell from the bay behind the crab. tow_100_day: it lies there.
+		main.sim.state.bag.seeds.merge({"sea_daisy": 9, "banksia": 9}, true)
+		main.sim.state.bay.size = 4
+		for x in 5:
+			Raising.plant(main.sim, 6, Vector2i(x, x), "seed", ["sea_daisy", "banksia"][x % 2], main.clock.now() - 8640000.0)
+		main.sim.state.bay.towed = true
+		var c: Dictionary = main.sim.state.crab
+		c.place = "bay" if parts[1] != "100" else "long_sand"
+		c.next_place = "long_sand" if parts[1] != "100" else "river_mouth"
+		if parts[1] != "100":
+			c.state = "walking"
+			c.walk_started_utc = main.clock.now() - CrabWalk.walk_seconds(main.sim) * parts[1].to_int() / 100.0
+		var at: Array = main.crab_pose()
+		main.crab.jump_to(at[0], at[1])
+		main.view.turn = float(parts[3]) if parts.size() > 3 and parts[3].is_valid_float() else 2.6
+		main.view.cut()
+		await create_timer(2.0).timeout
+		if parts.size() > 3 and parts[3] == "out":  # From a gull's place.
+			main.set_process(false)
+			main.view.set_process(false)
+			var middle: Vector3 = main.crab.global_position - main.crab.global_basis.z.normalized() * 15.0
+			main.view.fov = 50.0
+			main.view.look_at_from_position(middle + main.crab.global_basis.x.normalized() * (float(parts[4]) if parts.size() > 4 else 75.0) + Vector3(0, 26, 0), middle + Vector3(0, 6, 0))
+			await create_timer(1.0).timeout
 	match parts[0]:
 		"built", "indoors", "garden", "third":
 			_build(main, parts)
