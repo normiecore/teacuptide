@@ -43,11 +43,11 @@ static func is_there(sim: Sim) -> bool:
 
 
 ## A copy of the rules with everything on the new shell, to look at. Nothing done to it comes back to the home.
-static func preview(sim: Sim) -> Sim:
+static func preview(sim: Sim, n := 2) -> Sim:
 	var out := Sim.new(sim.content, 1)
 	out.state = sim.state.duplicate(true)
 	Rooms.step_out(out)
-	_across(out, float(sim.state.last_seen_utc))
+	_across(out, float(sim.state.last_seen_utc), n)
 	return out
 
 

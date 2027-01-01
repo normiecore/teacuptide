@@ -1706,6 +1706,12 @@
    "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
    "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
   },
+  "bay": {
+    "ground": {"3": "Hills in a row, with sheltered dips between them."},
+    "look": "See our home on it",
+    "not_yet": "Not now",
+    "looking": "This is how large it gets. Nothing has moved. Touch anywhere to go back."
+  },
   "new_shell": {
     "news": "{crab} keeps looking towards Long Sand. I can't see why from my cup.",
     "first": "An empty shell, and a good deal larger than ours. {crab} keeps looking at it.",

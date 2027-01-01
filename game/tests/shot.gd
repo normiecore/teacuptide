@@ -232,8 +232,8 @@ func _set_up(main: Node, shot: String) -> void:
 			main.sim.state.choices[c[1]] = c[0]
 	if "found" in parts or main.sim.state.choices.has("c_garden"):
 		main.sim.state.secrets = ["s_old_shell", "s_marks", "s_sock"]
-	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves"]:
-		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth"}[parts[0]]
+	if parts[0] in ["beach", "dunes", "middle", "burrows", "river", "cove", "hill", "pool", "hook", "grass", "caves", "bay"]:
+		main.sim.state.crab.place = {"grass": "grass_shoulder", "caves": "sounding_caves", "beach": "long_sand", "dunes": "long_sand", "middle": "long_sand", "burrows": "grass_shoulder", "river": "river_mouth", "cove": "washing_cove", "hill": "washing_cove", "pool": "river_mouth", "hook": "river_mouth", "bay": "bay"}[parts[0]]
 		main.sim.state.crab.whims = {}
 		main.sim._choose_heading(main.clock.now())
 		var pose: Array = main.crab_pose()
@@ -277,6 +277,13 @@ func _set_up(main: Node, shot: String) -> void:
 				main.walker.enter(Vector2i(p.substr(1).split("y")[0].to_int(), p.split("y")[1].to_int()), main.shore.at, main.shore.can_walk)
 				await create_timer(1.6).timeout
 				main.hud.hush()
+	if parts[0] == "bay" and "ashore" in parts:  # bay_ashore_see3_day has the home on the third shell. bay_ashore_ask3_day asks about it.
+		await _until(func() -> bool: return main.bank_shells.all_there() and main.ashore.is_dressed())
+		for p: String in parts:
+			if p.begins_with("see"):
+				await main.bank_shells.show_home(p.to_int())
+			elif p.begins_with("ask"):
+				main.bank_shells.ask(p.to_int())
 	match parts[0]:
 		"built", "indoors", "garden", "third":
 			_build(main, parts)

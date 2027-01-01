@@ -84,6 +84,7 @@ var sites := SitePlay.new(self)
 var ledge := LedgePlay.new(self)
 var new_shell := NewShell.new(self)
 var moving_day := MovingDay.new(self)
+var bank_shells := BankShells.new(self)
 var stages := StagePlay.new(self)
 var tunes := TunePlay.new(self)
 var hopes := HopePlay.new(self)
@@ -189,7 +190,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -605,6 +606,7 @@ func _process(dt: float) -> void:
 	together.step(dt)
 	new_shell.step(dt)
 	moving_day.step(dt)
+	bank_shells.step(dt)
 	weather.step(dt)
 	walker.pace = 1.0 if together.away.on() else Carry.pace(sim)
 	person.burden = (1.0 - walker.pace) / (1.0 - Carry.SLOWEST)
@@ -986,6 +988,8 @@ func _aim_view(dt: float) -> void:
 		pastimes.aim(dt)
 	elif travel.seated:
 		travel.aim(dt)
+	elif bank_shells.on():
+		bank_shells.aim(dt)
 	elif shore:
 		view.follow(dt, shore.rotation.y, shore.transform * (person.position + Vector3(0, 0.9, 0)))
 	elif view.shot == "lift":
@@ -1511,7 +1515,10 @@ func _tap(at: Vector2) -> void:
 		Mode.HOME:
 			_tap_home(at, origin, ray)
 		Mode.SHORE:
-			ashore.tap(at, origin, ray)
+			if bank_shells.on():
+				bank_shells.tapped()
+			else:
+				ashore.tap(at, origin, ray)
 		Mode.LOOKING:
 			if moving_day.tap(at):
 				pass
@@ -2264,6 +2271,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 	homes += 1
 	moving_day.finish()
 	new_shell.anew()
+	bank_shells.anew()
 	hud.close()
 	rooms.out_now()
 	_called = {}

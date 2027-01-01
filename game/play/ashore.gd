@@ -77,6 +77,8 @@ func wanted() -> Array:
 func shot() -> String:
 	if game.shore and walked_in() != "":
 		return shot_in(walked_in())
+	if game.here_sim().state.crab.place == Bay.PLACE:
+		return Bay.PLACE
 	return "cliff" if game.here_sim().state.crab.place in ["sounding_caves", "grass_shoulder"] else "shore"
 
 
@@ -804,6 +806,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == Moving.PLACE and game.sim.walked_in in ["", "far_sand"] and game.new_shell.tap(origin, ray, hit[1]):
 		return
+	elif shore.place == Bay.PLACE and game.bank_shells.tap(origin, ray, hit[1]):
+		return
 	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
 		game.sound.play("step")
 		game.walker.go([through_from(shore.spot("burrow_door"))] as Array[Vector2i], false)
@@ -1399,7 +1403,7 @@ func _tile_under(origin: Vector3, ray: Vector3) -> Array:
 	for y in range(shore.first_row(), Shore.SIZE):
 		for x in Shore.wide(shore.place):
 			var h := Shore.tile_height(shore.place, Vector2i(x, y))
-			if h < 0.0:
+			if h < Shore.WADE:
 				continue
 			var t := (h - o.y) / d.y
 			var p := o + d * t

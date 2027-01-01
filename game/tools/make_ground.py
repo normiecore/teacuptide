@@ -100,7 +100,7 @@ class Board:
         for y, r in enumerate(rows):
             p, own = (places[0], y-(self.n-16)) if self.wide else (places[y//16], y%16)
             for x, c in enumerate(r):
-                if c not in '~=,': self.tile[y, x] = .1+.35*(level(p, c)-1)+(.15 if own < 12 or p in INNER else 0)
+                if c not in '~=,': self.tile[y, x] = .1+.35*(level(p, c)-1)+(.15 if own < 12 or p in INNER or self.wide else 0)
         self.real = self.tile.copy()
         if places == ['grass_shoulder']:          # the old shell covers this ground, and its stair is built below
             self.tile[1:6, 9:14] = 1.65; self.tile[6:8, 11] = 1.65
@@ -109,7 +109,7 @@ class Board:
         first_sea = int(SIDE_SEA-self.z0)
         if places[0] not in ALONE:
             pads[PAD+self.n:] = -9
-            pads[PAD+first_sea:, :PAD] = -9; pads[PAD+first_sea:, PAD+16:] = -9
+            if not self.wide: pads[PAD+first_sea:, :PAD] = -9; pads[PAD+first_sea:, PAD+16:] = -9
         self.seams = []                          # sides where another board carries on, which have no wall and no sea of their own
         for here, there in BESIDE.items():
             t = lambda q: np.array([[-9. if c in '~=' else .1+.35*(int(c, 16)-1)+(.15 if y < 12 else 0) for c in r] for y, r in enumerate(LAYOUTS[q])])
@@ -402,9 +402,12 @@ def make_sand(b, soft, hard_shape):
     H = np.where(d > -.04, H*np.interp(d, [-.04, .12, .40, .70], [0, .52, .92, 1.]), np.interp(d, [-1.1, -.5, -.04], [-1.3, -.42, 0]))
     if b.places == ['middle']:                  # It goes over into the dunes without a step.
         x, there = back_of_dunes(); t = ramp(7.60, 7.96, b.Z); H = H*(1-t)+np.interp(b.X, x, there)*t
-    if b.wide:                                  # Between the banks it stays shallow, to wade through.
-        wade = gaussian_filter(np.kron(np.pad([[c == ',' for c in r] for r in LAYOUTS[b.places[0]]], PAD), np.ones((round(1/STEP),)*2)).astype(float), .5/STEP)
-        H = np.where(wade > .5, np.maximum(H, WADE), H)
+    if b.wide:                                  # A sandbank comes up slowly, and the bottom round it is the sea's own (core/bay.gd).
+        d = shore+.10*b.noise[.5]+.16*b.noise[1.3]; rise = np.interp(d, [-.04, .5, 1.3, 2.4], [0, .40, .78, 1.])
+        full = np.full(b.big.shape, low)
+        for h, under in zip(heights[1:], heights[:-1]):
+            k = np.clip((signed(b, soft[h])+1.3)/2.2, 0, 1); full += (h-under)*(k*k*(3-2*k))
+        H = np.where(d > -.04, full*rise, np.interp(d, [-1.3, -.04], [-.36, 0]))
     b.sand_height = H
     lines, dry_wave = [], None
     wave = np.zeros(H.shape)
@@ -412,7 +415,7 @@ def make_sand(b, soft, hard_shape):
     look = b.look(0)
     inland = signed(b, hard_shape) if hard_shape is not None and not hard_shape.is_empty else np.full(H.shape, -9.)
     is_open = (shore > 1.25) & flat & (inland < -.35)
-    if b.wide: is_open &= (b.X > -9) & (b.X < 25) & (b.Z > -9)        # no ripples where nobody gets near
+    if b.wide: is_open &= (b.X > -9) & (b.X < 25) & (b.Z > -9) & (shore > 2.2)        # no ripples where nobody gets near
     is_open &= distance_transform_edt(is_open)*STEP > .0
     trod = b.trod
     calm = gaussian_filter(is_open.astype(float), .16/STEP)+.13*b.noise[1.3]+.10*np.clip(trod-.9, -1, .6)
@@ -841,10 +844,7 @@ def store_wide(b, folder, t0):
     copies = simpler_copies(P, N, C, X, T); one = T[:1]
     for i, name in enumerate((place, place+'_far')):
         a = (np.arange(128)+.5)/8-8; GX, GZ = np.meshgrid(a+16*i, a); H = np.maximum(b.at(b.sand_height, GX.ravel(), GZ.ravel()), -1).reshape(GX.shape)
-        for y in range(16):
-            for x in range(16):
-                r, c = y-8-b.z0, x-8+16*i-b.x0; t = b.real[r, c]
-                H[y*8+2:y*8+6, x*8+2:x*8+6] = t if t > 0 else WADE if LAYOUTS[place][r][c] == ',' else -.3
+        H = np.maximum(H, WADE)                 # whoever wades doesn't sink in further than that
         whole = i == 0; tris = T if whole else np.zeros((1, 3), int); n = len(P) if whole else 1
         with open(Path(folder)/(name+'.bin'), 'wb') as f:
             f.write(struct.pack('II', n, len(tris)*3))

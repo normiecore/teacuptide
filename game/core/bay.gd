@@ -15,10 +15,45 @@ const NEAR := (Island.DOCK_AT + DOCK) * 0.5  ## Past here the sea shows the bott
 const AFTER := [{"heard": "nettle:hand"}]  ## The end of the first part.
 ## Where a shell lies, as the landing counts: what would be under the crab's middle, and which way its mouth looks. In the order they are met.
 const BANKS := [[Vector3(-1.0, 0.1, -14.5), 0.0], [Vector3(18.0, 0.1, -14.5), 0.0], [Vector3(-13.5, 0.1, -1.0), PI * 0.5], [Vector3(29.5, 0.1, 0.0), -PI * 0.5]]
+const LIES := Vector2(6.5, 5.0)  ## Half as wide as one lies, and how far its mouth comes out,
+const BEFORE := 7.0  ## and where whoever looks at it stands, both from that middle.
 const FIRST_MINUTES := 1.5  ## The first trip is as short as the very first walk.
 const SEA_MID := Vector2(-8, 409)  ## The middle of its picture of the sea floor, look/tex/coast_bay.png,
 const SEA_HALF := 64.0  ## and half of how wide that is.
 const SINKS := -0.30  ## The bottom where the water is ankle deep, as the sea is painted. People stand at Shore.WADE.
+
+
+## The shells that lie there, by number.
+static func lying() -> Array:
+	var all := Shell.NEWER.keys()
+	all.sort()
+	return all.slice(0, BANKS.size())
+
+
+## Where one lies: [middle, which way its mouth looks].
+static func bank_of(n: int) -> Array:
+	return BANKS[lying().find(n)]
+
+
+## The square somebody stands on to look at it.
+static func before(n: int) -> Vector2i:
+	var bank := bank_of(n)
+	var at: Vector3 = bank[0] + Basis(Vector3.UP, bank[1]) * Vector3(0, 0, BEFORE)
+	return Shore.tile_under(at.x, at.z)
+
+
+## The squares that they lie on.
+static func under() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for n: int in lying():
+		var bank := bank_of(n)
+		var back := Transform3D(Basis(Vector3.UP, bank[1]), bank[0]).affine_inverse()
+		for y in Shore.SIZE:
+			for x in Shore.SIZE * 2:
+				var p := back * Vector3(x - 7.5, bank[0].y, y - 7.5)
+				if absf(p.x) < LIES.x and p.z < LIES.y:
+					out.append(Vector2i(x, y))
+	return out
 
 
 ## Whether the player can be taken there. Whoever has been can always go back.
@@ -54,13 +89,19 @@ static func crab_pose(from: String, t: float) -> Array:
 static func ground(x: float, z: float) -> float:
 	var file := Places.of(PLACE)
 	var at := landing().affine_inverse() * Vector3(x, 0, z)
-	var i := floori(at.x) - int(file.corner[0])
-	var j := floori(at.z) - int(file.corner[1])
-	if j < 0 or j >= file.around.size() or i < 0 or i >= file.around[0].length():
+	var u := at.x - int(file.corner[0]) - 0.5
+	var v := at.z - int(file.corner[1]) - 0.5
+	var i := floori(u)
+	var j := floori(v)
+	return lerpf(lerpf(_level(file.around, i, j), _level(file.around, i + 1, j), u - i), lerpf(_level(file.around, i, j + 1), _level(file.around, i + 1, j + 1), u - i), v - j)
+
+
+static func _level(rows: Array, i: int, j: int) -> float:
+	if j < 0 or j >= rows.size() or i < 0 or i >= rows[0].length():
 		return Island.SEA_FLOOR
-	var c: String = file.around[j][i]
+	var c: String = rows[j][i]
 	if c == "~":
-		return -1.0 if _beside(file.around, i, j) else Island.SEA_FLOOR
+		return -1.0 if _beside(rows, i, j) else Island.SEA_FLOOR
 	return SINKS if c == "," else 0.25 + 0.35 * (c.to_int() - 1)
 
 
