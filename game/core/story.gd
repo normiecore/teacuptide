@@ -322,18 +322,17 @@ static func step_of(idea: String) -> Dictionary:
 
 
 ## Puts what the line at the top and Nipper say of those where all ideas have theirs.
-static func give_words(guide: Dictionary, content: Content) -> void:
+static func give_words(guide: Dictionary) -> void:
 	for part: Dictionary in parts():
 		for s: Dictionary in part.get("steps", []):
 			if s.get("idea", "").begins_with(STEP):
 				var hint: String = s.get("hint", s.text + ".")
-				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": s.get("plain", _how(s, content)), "go": StoryJobs.words().go}
+				guide[s.idea] = {"goal": s.text, "from": "", "why": "", "say": hint, "stuck": hint, "plain": s.get("plain", _how(s)), "go": StoryJobs.words().go}
 
 
-static func _how(step: Dictionary, content: Content) -> String:
+static func _how(step: Dictionary) -> String:
 	var who := with_whom(step)
-	var said: Dictionary = StoryJobs.words().step
-	return said.with.format({"who": StoryJobs._called(who), "where": "at home" if step.at == Tasks.HOME else said.at.format({"place": content.place_in(step.at)})}) if who != "" else said.look.format({"where": "at home" if step.at == Tasks.HOME else said.at.format({"place": content.place_in(step.at)})})
+	return StoryJobs.words().look if who == "" else StoryJobs.words().with.format({"who": StoryJobs._called(who)})
 
 
 ## Whoever a step is done with, by its "with" or by who has to have said something.
@@ -362,15 +361,9 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	for s: Dictionary in steps(it):
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
-			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at), "to": s.at, "with": _with(s)}.merged({"for": s.hint} if s.has("hint") and not done else {}))
+			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at), "to": s.at, "with": with_whom(s)}.merged({"for": s.hint} if s.has("hint") and not done else {}))
 	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": it.get("when_over", "") if over else "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
-
-
-## Who a step is done with, or what, as its part's node_of() knows it. Without "with" it is whoever it waits to hear from.
-static func _with(step: Dictionary) -> String:
-	var heard: Array = step.done.filter(func(d: Dictionary) -> bool: return d.get("heard") is String)
-	return step.get("with", heard[0].heard.get_slice(":", 0) if not heard.is_empty() else "")
 
 
 ## Nobody is told the name of a place they haven't been to.

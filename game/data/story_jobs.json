@@ -7,7 +7,7 @@
     "not_yet": "Not yet.",
     "short": "You need {what}.",
     "dish": "a bowl of something cooked",
-    "step": {"with": "Touch {who}, {where}.", "look": "Touch what has changed, {where}.", "at": "at {place}"},
+    "with": "Touch {who}.", "look": "Touch whatever looks new there.",
     "ended": "That's the end of “{question}”",
     "begins": "Next: “{question}”",
     "four": "Pim, Bo, Dilly and Tuck", "at_home": "At home",

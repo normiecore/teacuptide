@@ -58,7 +58,10 @@ func _initialize() -> void:
 			continue
 		var before := failures.size()
 		var from := Time.get_ticks_msec()
+		var with_story := Story.on
 		await call(name)
+		if Story.on != with_story:  # It was about the game without it, or with it.
+			Story.switch(with_story)
 		for line in odd():
 			failures.append("%s: afterwards, %s" % [name, line])
 		for line in ear.all():
