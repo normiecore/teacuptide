@@ -5,6 +5,7 @@ extends RefCounted
 ## In a scene "place" is "set:NAME" and points are [x, z] in metres from the middle, or [x, z, how high over the ground].
 
 const ALL := ["pool", "strand", "hut", "village"]
+const MORE := ["res://world/scene_sets_middle.gd", "res://world/scene_sets_late.gd"]  ## Others, with the same five functions, asked for what isn't here.
 const INSIDE := ["hut"]  ## With walls round them: no sky, sun or rain.
 const AT := Vector3(900, 0, 900)  ## Out of sight of the island and of home.
 const POOL := 0.62  ## How far the rock pool reaches from the middle, in metres.
@@ -14,20 +15,34 @@ const ROCK := Color("8b8579")
 
 
 static func has(place: String) -> bool:
-	return place.begins_with("set:") and place.trim_prefix("set:") in ALL
+	return place.begins_with("set:") and (place.trim_prefix("set:") in ALL or other(MORE, place) != null)
+
+
+## The first of these files whose has() knows the name, or null.
+static func other(files: Array, what: String) -> GDScript:
+	for path: String in files:
+		if ResourceLoader.exists(path) and load(path).call("has", what):
+			return load(path)
+	return null
 
 
 static func is_inside(place: String) -> bool:
+	if other(MORE, place):
+		return other(MORE, place).call("is_inside", place)
 	return place.trim_prefix("set:") in INSIDE
 
 
 static func make(look: Look, place: String) -> Node3D:
+	if other(MORE, place):
+		return other(MORE, place).call("make", look, place)
 	var root := Node3D.new()
 	Callable(SceneSets, "_" + place.trim_prefix("set:")).call(root, look)
 	return root
 
 
 static func floor_at(place: String, x: float, z: float) -> float:
+	if place.trim_prefix("set:") not in ALL:
+		return other(MORE, place).call("floor_at", place, x, z) if other(MORE, place) else 0.0
 	match place:
 		"set:pool": return _pool_ground(x, z)
 		"set:strand": return _sand(x, z)
@@ -37,6 +52,8 @@ static func floor_at(place: String, x: float, z: float) -> float:
 
 ## [x, y, z, how strong], in the set's own space.
 static func lamps(place: String) -> Array:
+	if other(MORE, place):
+		return other(MORE, place).call("lamps", place)
 	return [[0.42, TABLE + 0.25, 0.05, 1.5]] if place == "set:hut" else []
 
 
@@ -139,7 +156,7 @@ static func _village(root: Node3D, look: Look) -> void:
 	a.y += 1.9
 	b.y += 1.9
 	CoveModels.rope(m, a, b, 0.14)
-	for each: Array in [[0.04, "sheet", 1.05, 1.15, CoveModels.LINEN], [0.30, "sheet", 0.95, 1.10, Color("dfe6e6")], [0.535, "sheet", 0.26, 1.25, Color("d2513f")], [0.62, "sheet", 1.05, 1.15, CoveModels.LINEN], [0.87, "sheet", 0.45, 0.60, Color("a9c9d6")]]:
+	for each: Array in [[0.04, "sheet", 0.95, 1.10, CoveModels.LINEN], [0.27, "sheet", 0.50, 0.62, Color("a9c9d6")], [0.41, "sheet", 1.05, 1.15, CoveModels.LINEN], [0.665, "sheet", 0.26, 1.28, Color("d2513f")], [0.75, "sheet", 0.95, 1.10, Color("dfe6e6")]]:
 		CoveModels.hang(m, a, b, 0.14, each[0], [each[1], each[2], each[3], each[4]])
 	m.stuff = "stone"
 	for each: Array in [[-6.4, 1.6, 0.6], [6.2, 1.2, 0.8], [8.8, 3.0, 0.6], [-9.5, 2.6, 0.9], [3.6, -3.2, 0.35]]:

@@ -42,7 +42,7 @@
     "crab": {"model": "crab", "at": [11.0, 46.0], "yaw": -112, "pace": 0.7, "claw": 0},
     "nipper": {"model": "nipper", "aboard": true, "yaw": 69}},
    "shots": [
-    {"frame": "wide", "on": ["nell"], "for": 4, "eye": [1.4, 13.5, 6.3], "to": [1.15, 0.0, 1.9], "who": "nell", "says": "Morning, Teacup!", "acts": [
+    {"frame": "wide", "on": ["nell"], "for": 4, "eye": [1.9, 13.5, 6.3], "to": [1.6, 0.0, 1.9], "who": "nell", "says": "Morning, Teacup!", "acts": [
      {"who": "nell", "looks": "lens"},
      {"at": 0.9, "who": "nell", "does": "wave"}]},
     {"frame": "wide", "on": ["nell"], "for": 5, "fov": 46, "eye": [2.3, -3.2, 1.55], "to": [1.9, 20.0, 9.6], "acts": [
