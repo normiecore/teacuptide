@@ -181,9 +181,9 @@ static func shut_hole(m: MeshKit, p: Vector3, out: Vector3, r: float, stone: boo
 	m.glow = MATT
 	var plug := EARTH.lerp(TURF, 0.45)
 	var over := TURF.lerp(SUNNY, 0.35)
-	# Behind it the turf goes down into the bank in a round back, for whoever stands up there.
-	_rings(m, [[0.0, 0.0, -r * 3.30, over, "grass"], [r * 0.55, r * 0.55, -r * 3.20, over, "grass"], [r * 1.05, r * 1.02, -r * 2.80, over, "grass"], [r * 1.42, r * 1.38, -r * 2.10, over, "grass"],
-		 [r * 1.64, r * 1.58, -r * 1.20, over, "grass"], [r * 1.65, r * 1.60, -0.10, over, "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
+	# Behind it the turf goes down into the bank in a round back, for whoever stands up there. No further than that: a step behind one, somebody can stand.
+	_rings(m, [[0.0, 0.0, -r * 2.35, over, "grass"], [r * 0.55, r * 0.55, -r * 2.28, over, "grass"], [r * 1.05, r * 1.02, -r * 2.00, over, "grass"], [r * 1.42, r * 1.38, -r * 1.50, over, "grass"],
+		 [r * 1.64, r * 1.58, -r * 0.86, over, "grass"], [r * 1.65, r * 1.60, -0.10, over, "grass"], [r * 1.30, r * 1.32, 0.06, TURF.lerp(SUNNY, 0.6), "grass"], [r * 1.08, r * 1.10, 0.02, EARTH.darkened(0.30), "soil"],
 		[r * 0.92, r * 0.92, -0.07, plug.darkened(0.12), "soil"], [r * 0.5, r * 0.5, 0.0, plug, "soil"], [0.0, 0.0, 0.03, plug.lightened(0.05), "soil"]], 18, 0.06)
 	m.glow = 0.0
 	m.xf = was
@@ -196,9 +196,9 @@ static func shut_hole(m: MeshKit, p: Vector3, out: Vector3, r: float, stone: boo
 		var a := m.rng.randf_range(0.1, PI - 0.1)
 		m.tuft(p + side * cos(a) * r * 1.42 + out * 0.02 + Vector3(0, sin(a) * r * 1.42, 0), 4, 0.20, TURF.darkened(0.12), SUNNY, 0.026, 0.7)
 	for i in 12:  # And on its back.
-		var back := m.rng.randf_range(0.9, 2.7)
+		var back := m.rng.randf_range(0.65, 1.95)
 		var a := m.rng.randf_range(0.5, PI - 0.5)
-		var k := r * 1.60 * sqrt(1.0 - pow(back / 3.4, 4.0))
+		var k := r * 1.60 * sqrt(1.0 - pow(back / 2.42, 4.0))
 		m.tuft(p + side * cos(a) * k - out * r * back + Vector3(0, sin(a) * k - 0.02, 0), 4, 0.18, TURF, SUNNY, 0.026, 0.7)
 	for i in 5:
 		m.tuft(p + side * (i - 2) * r * 0.42 + out * (0.20 if stone else 0.10) + Vector3(0, -r * 0.92, 0), 5, 0.26, TURF.darkened(0.15), SUNNY, 0.028, 0.5)
