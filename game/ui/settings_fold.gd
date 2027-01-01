@@ -17,6 +17,7 @@ var _touched := {}  ## How far a time of day is pressed in.
 var _lights: Array[Button] = []
 var _rows: Array[Button] = []
 var _wide: Array[Button] = []  ## Those with a row of their own under the switches.
+var _foot: Button  ## One across the whole width, under everything else.
 var _pair := GridContainer.new()
 var _grid := GridContainer.new()
 var _caption := Label.new()
@@ -105,6 +106,13 @@ func add_wide(what: String, says: String, action: Callable) -> void:
 	_pair.columns = mini(_wide.size(), 2 if Paper.text < 1.2 else 1)
 
 
+## One across the whole tray, with its sign and its words in the middle.
+func add_foot(what: String, says: String, action: Callable) -> void:
+	_foot = _bare(says, maxf(46.0, 50.0 + 34.0 * (Paper.text - 1.0)), action)
+	_foot.set_meta("sign", what)
+	add_child(_foot)
+
+
 func _process(dt: float) -> void:
 	var was := out
 	out = 1.0 if still else move_toward(out, 1.0, dt * 4.5)
@@ -136,6 +144,12 @@ func _draw() -> void:
 		Tray.well(self, Rect2(_grid.position + b.position, b.size), not is_off(b), b.is_pressed())
 	for b in _wide:
 		Tray.well(self, Rect2(_pair.position + b.position, b.size), not is_off(b), b.is_pressed())
+	if _foot:
+		Tray.well(self, Rect2(_foot.position, _foot.size), false, _foot.is_pressed())
+		var wide := _bold.get_string_size(_foot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17))
+		var from := _foot.position + Vector2((_foot.size.x - wide.x - 30.0) * 0.5, _foot.size.y * 0.5)
+		Glyphs.mark(self, _foot.get_meta("sign"), from + Vector2(10, 0), 10.0, Cloth.CREAM, Tray.WELL)
+		draw_string(_bold, from + Vector2(30, 5.5 * Paper.text), _foot.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(17), Cloth.CREAM)
 	for b in _rows:
 		var off := is_off(b)
 		Glyphs.mark(self, b.get_meta("sign"), _grid.position + b.position + Vector2(b.size.x * 0.5, 16.0 if ": " in b.text else 21.0), 9.0, Cloth.SOFT if off and ": " in b.text else Cloth.CREAM, Tray.WELL if off else Tray.LIT)
