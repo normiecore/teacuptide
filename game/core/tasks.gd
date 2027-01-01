@@ -40,6 +40,7 @@ static func all(sim: Sim, words: Dictionary) -> Array:
 	var story := Story.task(sim)  # First, wherever it leads.
 	if not story.is_empty():
 		out.append(story)
+	out.append_array(Story.finished(sim))
 	_newcomers(sim, words, out)
 	_kin(sim, out)
 	_young(sim, out)

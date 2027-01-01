@@ -174,14 +174,23 @@ static func switch(to: bool) -> void:
 static func task(sim: Sim) -> Dictionary:
 	if not on or is_over(sim) or is_resting(sim):
 		return {}
-	var it := about(part(sim))
+	return _as_task(sim, part(sim), false)
+
+
+## The parts that are over, for the list of what is finished. Each keeps what came of it, so the story can be told again from there.
+static func finished(sim: Sim) -> Array:
+	return range(part(sim) + 1).filter(func(which: int) -> bool: return has_ended(sim, which)).map(func(which: int) -> Dictionary: return _as_task(sim, which, true)) if on else []
+
+
+static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
+	var it := about(which)
 	var steps := []
 	for s: Dictionary in it.steps:
 		var done := Deeds.met(sim, s.done)
-		if done or Deeds.met(sim, s.get("after", [])):
+		if done or not over and Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
-	return {"id": "story_%d" % part(sim), "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": 0.0,
-		"pin": "", "done": false, "question": true, "who": it.get("who", "")}
+	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
+		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 
 
 ## Nobody is told the name of a place they haven't been to.

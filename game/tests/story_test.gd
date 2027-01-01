@@ -151,6 +151,7 @@ func _early_rooms() -> void:
 	var words := _words()
 	sim.state.places.green_pool = {"spots": [], "visits": 1, "refills_utc": 0.0}
 	check(Tasks.all(sim, words)[0].id == "story_1", "the question comes first in the list")
+	check(Tasks.finished(sim, words).any(func(t: Dictionary) -> bool: return t.id == "story_0" and not t.steps.is_empty()), "and the first hour, which is over, can be read again")
 	Story.of(sim).ended["1"] = now
 	check(Story.is_resting(sim) and Story.task(sim).is_empty(), "between two parts there is no question")
 	Story.goes_in(sim, "old_house", now)
