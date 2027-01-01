@@ -331,7 +331,8 @@ func _thin_out(kind: String, most: int, home: Variant = null) -> void:
 ##   8  a thing of the player's own ashore (Outdoors), or a teapot in the middle of a dining table (Tea.since)
 ##   9  a plant in a garden bed, where two stand on a tile (GardenBed)
 ##   10 a home on the larger shell (Shell)
-##   11 ground that slopes (Slope), a home on one of the shells in data/shells.json, or the giant crab at the bay or on its way there (Bay)
+##   11 ground that slopes (Slope), a home on one of the shells in data/shells.json, a shell in the colour of a flower (Shell.is_dyed), or the giant
+##      crab at the bay or on its way there (Bay)
 static func version_of(state: Dictionary) -> int:
 	var out := 1
 	var squares := 0
@@ -351,7 +352,7 @@ static func version_of(state: Dictionary) -> int:
 		out = 9
 	if Shell.is_second(state):
 		out = 10
-	if Slope.any(state) or Shell.is_newer(state) or Bay.holds(state):
+	if Slope.any(state) or Shell.is_newer(state) or Shell.is_dyed(state) or Bay.holds(state):
 		out = 11
 	return maxi(maxi(out, House.stands_since(state)), maxi(maxi(Hanging.since(state), Loft.since(state)), Tea.since(state)))
 

@@ -80,6 +80,8 @@ func moves(path: String, n: int) -> void:
 	var since := Time.get_ticks_msec()
 	var plan := SharingOut.plan(it, n)
 	var took := Time.get_ticks_msec() - since
+	var told := SharingOut.tells(it, n)
+	check(told == {"gardens": plan.gardens, "whole": plan.whole, "away": plan.away.size()} and told.away == 0, "%s: what is said before it moves is what happens, and nothing has to wait" % name_)
 	Moving._across(it, main.clock.now(), n)
 	var after := count(it)
 	for id: String in before:

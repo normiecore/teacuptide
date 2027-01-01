@@ -154,10 +154,11 @@ func ask(n: int) -> void:
 
 ## How many of their gardens would stay as they are arranged (core/sharing_out.gd), for whoever has more than one.
 func how_it_fits(n: int) -> String:
-	var fit := SharingOut.plan(game.sim, n)
+	var fit := SharingOut.tells(game.sim, n)
+	var waits: String = game.words.bay.fits_away if fit.away > 0 else ""
 	if fit.gardens < 2:
-		return ""
-	return game.words.bay["fits_all" if fit.whole == fit.gardens else "fits_some"].format({"whole": fit.whole, "gardens": fit.gardens})
+		return waits
+	return game.words.bay["fits_all" if fit.whole == fit.gardens else "fits_some"].format({"whole": fit.whole, "gardens": fit.gardens}) + (" " + waits if waits != "" else "")
 
 
 func _climb(n: int) -> void:

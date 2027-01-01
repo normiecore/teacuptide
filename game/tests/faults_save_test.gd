@@ -440,7 +440,7 @@ func _lived_in() -> Dictionary:
 	rules.resume(Homes.full(sim.content), now)
 	var h := rules.state
 	var corner := Content.rect_of("room_hut").position
-	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "sun"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
+	h.shell = {"nth": 2, "moved_utc": now - 90.0, "paint": ["plum", "taro", "sky_daisy"], "steps": {"terrace_2": 1, "terrace_9": -2}, "old": {"paint": ["sea", "sun"], "terraces": ["terrace_1", "terrace_4"], "in": ["mapmaker"]}}
 	h.home.terraces = Shell.SECOND.keys()
 	h.bay = {"mine": 5, "size": 2, "at": {"3": {"2_3": {"id": "pigface", "t": now - 900.0, "from": "long_sand", "cared": 0}}, "5": {"4_1": {"id": "pigface", "t": now - 9000000.0, "gift_utc": now + 90.0}}}}
 	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}}

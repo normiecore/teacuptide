@@ -2,8 +2,6 @@ extends "res://tests/undo_play_test.gd"
 ## Everything that is done on level ground, done on ground that slopes (core/slope.gd), by touch: walking, planting, watering,
 ## building, moving, taking back. Once for a gentle slope and once for a steep one.
 ## Also run with: ONE=1
-## Also run with: NTH=3
-## Also run with: NTH=5
 
 const MIDDLE := "terrace_2"
 const BACK := "terrace_3"
