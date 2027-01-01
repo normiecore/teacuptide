@@ -14,7 +14,8 @@ extends RefCounted
 ##   on               with somebody, and several times: the next time is offered at once
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
-##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}, {"wear:bow": 1} from the basket
+##   takes            what it uses up each time: {"fibre": 1}, {"gift:coconut": 1}, {"dish": 1}, {"thing:clay_bowl": 1}, {"wear:bow": 1} from the basket,
+##                    {"knit:scarf": 1}, one that is as long as it was meant to be, or as a short one if it has no end
 ##   needs            what has to be so before it can be done, and `short` what is said until then
 ##   shows            what stands on a spot: [before, after], or one for each time on a single spot. look/models/story/story_things.gd draws them, or things_N.gd of its part
 ##   shut             "before", "after" or "both": when nobody walks there. `covers` has the tiles of each spot, if it isn't just its own
@@ -196,6 +197,8 @@ static func _has(sim: Sim, what: String) -> int:
 			return int(sim.state.bag.gifts.get(id, 0))
 		"thing":
 			return sim.stored_count(id)
+		"knit":
+			return Scarves.all(Knitted.kept(sim)).filter(_is_finished).size()
 		"wear":
 			return Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == id).size()
 		"dish":
@@ -218,6 +221,9 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 				var at: int = sim.state.bag.stored_items.find_custom(func(t: Dictionary) -> bool: return t.id == id)
 				if at >= 0:
 					sim.state.bag.stored_items.remove_at(at)
+		"knit":
+			for i in many:
+				Scarves.unravel(Knitted.part(sim), Scarves.id_of(_scarf(sim)))  # Gone, and its wool with it.
 		"wear":
 			for i in many:
 				var all := Wardrobe.in_basket(sim)
@@ -230,6 +236,18 @@ static func _take(sim: Sim, what: String, many: int) -> void:
 				_take(sim, "gift:" + sim.state.bag.gifts.keys().filter(func(g: String) -> bool: return Kitchen.is_fruit(sim.content, g))[0], 1)
 		_:
 			sim.state.bag.materials[what] = int(sim.state.bag.materials[what]) - many
+
+
+static func _is_finished(piece: Dictionary) -> bool:
+	return Scarves.is_scarf(piece) and (Scarves.is_full(piece) or Scarves.goal(piece) == 0 and Scarves.rows(piece) >= Scarves.FIRST)
+
+
+## The finished scarf that is given away: one the crab isn't wearing, if there is any.
+static func _scarf(sim: Sim) -> Dictionary:
+	var k := Knitted.part(sim)
+	var all := Scarves.all(k).filter(_is_finished)
+	var free := all.filter(func(p: Dictionary) -> bool: return not Scarves.is_worn(k, p))
+	return (free + all)[0] if not all.is_empty() else {}
 
 
 static func ask(sim: Sim, id: String) -> void:
@@ -254,6 +272,8 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 		if what.begins_with("wear:"):  # It is seen on whoever has it now (core/story_wear.gd).
 			var all := Wardrobe.in_basket(sim).filter(func(g: Dictionary) -> bool: return g.id == what.get_slice(":", 1))
 			kept.look = Wardrobe.look_of(all[0])
+		elif what.begins_with("knit:"):
+			kept.look = {"wool": Scarves.wools(_scarf(sim))[0]}
 		elif what == Weaving.CLOTH:
 			kept.colours = Weaving.colours(sim)
 		_take(sim, what, int(job.takes[what]))

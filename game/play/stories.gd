@@ -377,9 +377,12 @@ func _ring_stone(id: String, shore: Shore) -> void:
 	game.person.strike = 1.0
 	_ring[id] = 1.0
 	_note(Headland.STONES[id][0], 0.9)
+	var listened: bool = game.story_play.rang(Headland.STONES[id][0], "stones")
 	await _wait(0.45)
 	if game.person.action == "pat":
 		game.person.action = ""
+	if listened:  # Somebody goes by the tune, and the cave keeps its answer for another time.
+		return
 	if "s_marks" in game.sim.state.secrets or game.shore != shore:
 		return
 	if id != Headland.HUM:

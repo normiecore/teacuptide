@@ -305,6 +305,13 @@ func is_showing(id: String) -> bool:
 	return view != null and view.is_on() and view.now.id == id
 
 
+func rang(note: int, on: String) -> bool:
+	var was_heard := false
+	for part: StoryPart in parts.values() if Story.on else []:
+		was_heard = part.rang(note, on) or was_heard
+	return was_heard
+
+
 # --- Words over the world -----------------------------------------------------------------------------------------------
 
 

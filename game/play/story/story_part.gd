@@ -36,6 +36,11 @@ func node_of(_who: String) -> Node3D:
 	return null
 
 
+## The player has rung a note, in semitones above C, on the "stones" at the caves or a "marimba" at home. True if somebody here was listening for it.
+func rang(_note: int, _on: String) -> bool:
+	return false
+
+
 ## How far a finger is from something of this part's own, or INF, and the touch on it. Ashore.
 func gap(_at: Vector2) -> float:
 	return INF

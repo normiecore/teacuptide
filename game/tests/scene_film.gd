@@ -3,6 +3,7 @@ extends "res://tests/shot.gd"
 ##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [every=N] [shot=N] [to=N]
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
 ## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out.
+## KNOWS=baker,r_bartle has those met and told, for a scene whose shots go by it.
 
 var main: Node
 
@@ -22,6 +23,11 @@ func _initialize() -> void:
 	var s: Dictionary = SceneView.by_id(args[1])
 	s["past"] = "past" in args or s.get("past", false)
 	_grown_for(s.id)
+	for who in OS.get_environment("KNOWS").split(",", false):  # KNOWS=baker,r_bartle: people who have been met, and what has been told.
+		if Folk.people().has(who):
+			sim.state.people[who] = {"talks": 3}
+		else:
+			Favours.of(sim).told[who] = 5.0
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)

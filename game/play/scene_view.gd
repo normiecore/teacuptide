@@ -31,6 +31,7 @@ extends Node
 ## and has moods. "touches": [x, y, height] brings its smaller claw down to that point, slowly, until it does something else. "pace" in an act sets it walking the way it faces, or stops it at 0.
 ## "model": "nipper" with "aboard": true stands in that home, on the lantern if there is one. A shot with "about": "crab" or "home" has its
 ## "eye" and "to" measured from the crab, in metres, or in the tiles of the first garden. "fov" is how wide it sees.
+## "if" on somebody in the cast, or on a shot, are conditions as in core/deeds.gd: who hasn't been met isn't there, and what isn't known isn't said.
 ## "place" takes them all somewhere else from that shot on, and "light" to another hour. "eye" and "to", two points, put the view exactly there instead, and "of": "hands" looks at what somebody is doing.
 ##   near       one or two faces. `from` is measured from the way the first of `on` looks at the start of the shot
 ##   wide       all of them and where they are. `from` is measured from the way the place faces
@@ -150,12 +151,32 @@ func can_begin(id: String) -> bool:
 	return SceneSets.has(s.place) or _is_there(s.place) or _place_ashore(s.place) != null and not game.crab_is_moving() and game.mode in [game.Mode.HOME, game.Mode.SHORE]
 
 
+## The scene without the people and shots that don't belong in this home.
+func _for_this_home(s: Dictionary) -> Dictionary:
+	var fits := func(what: Dictionary) -> bool: return Deeds.met(game.sim, what.get("if", []))
+	if s.shots.all(func(each: Dictionary) -> bool: return not each.has("if")) and s.cast.values().all(func(how: Dictionary) -> bool: return not how.has("if")):
+		return s
+	var out := s.duplicate(true)
+	for who: String in s.cast:
+		if not fits.call(s.cast[who]):
+			out.cast.erase(who)
+	out.shots = out.shots.filter(fits)
+	for each: Dictionary in out.shots:
+		each.on = each.on.filter(func(who: String) -> bool: return out.cast.has(who))
+		each.acts = each.get("acts", []).filter(func(a: Dictionary) -> bool: return out.cast.has(a.who))
+		for a: Dictionary in each.acts:  # Nor does anybody look at them.
+			for what: String in ["looks", "turns", "with"]:
+				if a.get(what) is String and s.cast.has(a[what]) and not out.cast.has(a[what]):
+					a.erase(what)
+	return out
+
+
 ## False if it can't be shown from where the player is. Then `done` has not been called. `again`: somebody watches it once more,
 ## and it leaves no second picture.
 func begin(id: String, done := Callable(), again := false) -> bool:
 	if not can_begin(id):
 		return false
-	var s := by_id(id)
+	var s := _for_this_home(by_id(id))
 	game.close.finish()
 	game.scenes.stop()
 	game.hud.hush()

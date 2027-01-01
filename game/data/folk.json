@@ -177,6 +177,8 @@
    "say": ["Something's happened in volume nine. Page two hundred and six.", "It rains. Somebody goes up a ladder. Then there are forty pages of snoring.", "nipper: That's you. I'd know it anywhere."]},
   {"id": "m_ten", "who": "ines", "after": [{"told": "m_wet_1"}, {"days": 47}],
    "say": ["I've started volume ten. You're in it. I agree with most of it.", "And I've been keeping pencils in this. I gather it belongs to a teapot."], "gives": {"cup": "ines"}},
+  {"id": "m_ines_name", "who": "ines", "after": [{"story": 5}],
+   "say": [": It fits. There isn't any room left over.", "I'd left four letters. I never leave four. I generally leave about that much.", ": She holds her hands a yard apart.", "Ask her if she minds. No. Ask her how she'd like it spelt."]},
 
   {"id": "m_somebody", "who": "baker", "where": ["aboard", "beach"], "after": [{"any": [{"told": "r_hetty"}, {"not": [{"at": "any"}]}]}],
    "say": ["So you're Somebody now. I did wonder who it would be.", "Somebody ought to light that, people say. Somebody ought to give her a lift. It's a job, you know.", "nipper: Well, yes. We're the ferry. Did nobody say?"]},

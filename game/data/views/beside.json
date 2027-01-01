@@ -1,0 +1,1177 @@
+[
+ {
+  "id": "is_that_a_cake",
+  "place": "set:ice",
+  "cast": {
+   "ingrid": {
+    "model": "ingrid",
+    "at": [
+     -0.3,
+     -1.5
+    ],
+    "yaw": 25,
+    "mood": "glad"
+   },
+   "norris": {
+    "model": "norris",
+    "at": [
+     0.95,
+     1.5
+    ],
+    "yaw": -157,
+    "mood": "wary"
+   },
+   "player": {
+    "model": "player",
+    "at": [
+     2.35,
+     0.7
+    ],
+    "yaw": -120
+   },
+   "cake": {
+    "model": "thing",
+    "thing": "cake",
+    "size": 0.95,
+    "with": "norris",
+    "off": [
+     0,
+     0.13,
+     0.42
+    ]
+   }
+  },
+  "shots": [
+   {
+    "frame": "wide",
+    "on": [
+     "ingrid",
+     "cake"
+    ],
+    "eye": [
+     1.55,
+     4.9,
+     1.15
+    ],
+    "to": [
+     0.38,
+     0,
+     0.45
+    ],
+    "who": "ingrid",
+    "says": "Hello! Is that a cake? It's got my name on! Whose is it?",
+    "join": "melt",
+    "for": 6,
+    "acts": [
+     {
+      "who": "ingrid",
+      "does": "wave",
+      "looks": "cake"
+     },
+     {
+      "who": "player",
+      "looks": "ingrid"
+     },
+     {
+      "at": 3.2,
+      "who": "ingrid",
+      "does": "wave"
+     }
+    ]
+   },
+   {
+    "frame": "following",
+    "on": [
+     "norris"
+    ],
+    "from": 4,
+    "share": 0.34,
+    "for": 4,
+    "acts": [
+     {
+      "at": 0.2,
+      "who": "norris",
+      "goes": [
+       [
+        0.6,
+        0.3
+       ]
+      ],
+      "pace": 0.35
+     },
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "ingrid",
+      "gone": true
+     },
+     {
+      "at": 2.0,
+      "who": "norris",
+      "does": "check"
+     }
+    ]
+   },
+   {
+    "frame": "wide",
+    "on": [
+     "ingrid",
+     "norris"
+    ],
+    "from": 70,
+    "up": 0.42,
+    "share": 0.24,
+    "for": 5.5,
+    "who": "ingrid",
+    "says": "I don't think we've met. What's he called?",
+    "acts": [
+     {
+      "who": "ingrid",
+      "gone": false,
+      "stands": [
+       -0.52,
+       0.0
+      ],
+      "turns": "norris",
+      "mood": "curious",
+      "looks": "norris"
+     },
+     {
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 0.9,
+      "who": "ingrid",
+      "goes": [
+       [
+        -0.38,
+        -0.5
+       ],
+       [
+        0.1,
+        -0.9
+       ],
+       [
+        0.3,
+        -0.95
+       ]
+      ],
+      "pace": 0.42
+     },
+     {
+      "at": 1.4,
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 2.0,
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 2.6,
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 3.2,
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 3.9,
+      "who": "norris",
+      "turns": "ingrid"
+     },
+     {
+      "at": 4.0,
+      "who": "ingrid",
+      "turns": "norris"
+     }
+    ],
+    "eye": [
+     5.9,
+     0.7,
+     2.7
+    ],
+    "to": [
+     0.12,
+     -0.36,
+     0.42
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "norris"
+    ],
+    "from": -18,
+    "share": 0.36,
+    "for": 6,
+    "acts": [
+     {
+      "who": "cake",
+      "with": "",
+      "stands": [
+       0.1,
+       -0.9
+      ],
+      "turns": 25
+     },
+     {
+      "who": "ingrid",
+      "stands": [
+       -0.3,
+       -1.45
+      ],
+      "turns": "cake",
+      "looks": "cake"
+     },
+     {
+      "who": "norris",
+      "stands": [
+       1.1,
+       0.4
+      ],
+      "turns": 50,
+      "mood": "shy",
+      "looks": [
+       4,
+       2.5
+      ]
+     },
+     {
+      "at": 3.4,
+      "who": "norris",
+      "does": "sigh"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "ingrid",
+     "norris",
+     "player"
+    ],
+    "from": 25,
+    "for": 5,
+    "join": "melt",
+    "acts": [
+     {
+      "who": "player",
+      "gone": false,
+      "stands": [
+       1.3,
+       -1.2
+      ],
+      "turns": "ingrid",
+      "looks": "ingrid"
+     },
+     {
+      "who": "ingrid",
+      "mood": "glad",
+      "looks": "cake",
+      "does": "laugh"
+     },
+     {
+      "who": "norris",
+      "mood": "sad",
+      "looks": [
+       4,
+       2.5
+      ]
+     },
+     {
+      "at": 2.5,
+      "who": "player",
+      "looks": "norris"
+     }
+    ],
+    "eye": [
+     2.75,
+     6.0,
+     1.9
+    ],
+    "to": [
+     0.8,
+     -0.5,
+     0.62
+    ]
+   }
+  ]
+ },
+ {
+  "id": "norris_says_so",
+  "place": "sounding_caves",
+  "cast": {
+   "norris": {
+    "model": "norris",
+    "at": [
+     9.6,
+     11.25,
+     0.37
+    ],
+    "yaw": 5,
+    "mood": "wary"
+   },
+   "nell": {
+    "model": "nell",
+    "at": [
+     8.55,
+     11.4
+    ],
+    "yaw": 90
+   },
+   "player": {
+    "model": "player",
+    "at": [
+     10.3,
+     10.85
+    ],
+    "yaw": -60
+   },
+   "baker": {
+    "model": "baker",
+    "at": [
+     8.5,
+     13.35
+    ],
+    "yaw": 150,
+    "if": [
+     {
+      "talks": "baker",
+      "n": 1
+     }
+    ]
+   },
+   "bartle": {
+    "model": "bartle",
+    "at": [
+     11.0,
+     11.6
+    ],
+    "yaw": -90,
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     }
+    ]
+   },
+   "choir_low": {
+    "model": "choir_low",
+    "at": [
+     10.8,
+     13.4
+    ],
+    "yaw": -150,
+    "if": [
+     {
+      "talks": "choir_low",
+      "n": 1
+     }
+    ]
+   },
+   "table": {
+    "model": "thing",
+    "thing": "party_table",
+    "at": [
+     9.5,
+     12.4
+    ],
+    "yaw": 0
+   },
+   "chair": {
+    "model": "thing",
+    "thing": "chair",
+    "at": [
+     9.6,
+     11.25
+    ],
+    "yaw": 5
+   }
+  },
+  "shots": [
+   {
+    "frame": "wide",
+    "on": [
+     "norris"
+    ],
+    "for": 6,
+    "join": "melt",
+    "eye": [
+     9.95,
+     21.0,
+     3.5
+    ],
+    "to": [
+     9.7,
+     12.2,
+     0.72
+    ],
+    "acts": [
+     {
+      "who": "nell",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "baker",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "bartle",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "choir_low",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "player",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "nell",
+      "mood": "glad"
+     },
+     {
+      "who": "baker",
+      "mood": "glad"
+     },
+     {
+      "who": "bartle",
+      "mood": "glad"
+     },
+     {
+      "who": "choir_low",
+      "mood": "glad"
+     },
+     {
+      "at": 0.8,
+      "who": "norris",
+      "does": "check"
+     },
+     {
+      "at": 1.2,
+      "who": "chair",
+      "turns": 12
+     },
+     {
+      "at": 1.8,
+      "who": "chair",
+      "turns": 0
+     },
+     {
+      "at": 2.4,
+      "who": "chair",
+      "turns": 5
+     }
+    ],
+    "level": [
+     9,
+     12
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "norris"
+    ],
+    "from": 12,
+    "share": 0.34,
+    "for": 5,
+    "who": "norris",
+    "says": "I'd never met Ingrid. I saw her wave, once.",
+    "acts": [
+     {
+      "who": "norris",
+      "mood": "sad",
+      "looks": "table"
+     },
+     {
+      "at": 2.6,
+      "who": "norris",
+      "looks": "bartle"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "nell",
+     "baker"
+    ],
+    "for": 5,
+    "eye": [
+     9.5,
+     8.6,
+     2.1
+    ],
+    "to": [
+     9.5,
+     13.6,
+     0.68
+    ],
+    "acts": [
+     {
+      "who": "choir_low",
+      "gone": true
+     },
+     {
+      "who": "norris",
+      "gone": true
+     },
+     {
+      "who": "chair",
+      "gone": true
+     },
+     {
+      "who": "nell",
+      "stands": [
+       9.05,
+       13.55
+      ]
+     },
+     {
+      "who": "baker",
+      "stands": [
+       9.95,
+       13.65
+      ]
+     },
+     {
+      "who": "nell",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "baker",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "bartle",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "choir_low",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "baker",
+      "looks": "table"
+     }
+    ],
+    "level": [
+     9,
+     12
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "bartle"
+    ],
+    "from": -14,
+    "for": 5,
+    "who": "bartle",
+    "says": "Thirty years, I waved at mine.",
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     },
+     {
+      "told": "r_bartle"
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "bartle",
+      "mood": "glad",
+      "does": "laugh"
+     },
+     {
+      "at": 2.4,
+      "who": "bartle",
+      "mood": "sad"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "bartle"
+    ],
+    "from": -14,
+    "for": 5,
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     },
+     {
+      "not": [
+       {
+        "told": "r_bartle"
+       }
+      ]
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "bartle",
+      "mood": "glad",
+      "does": "laugh"
+     },
+     {
+      "at": 2.4,
+      "who": "bartle",
+      "mood": "sad"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "nell"
+    ],
+    "from": 14,
+    "for": 5,
+    "who": "nell",
+    "says": "It was never for Ingrid.",
+    "if": [
+     {
+      "not": [
+       {
+        "talks": "bartle",
+        "n": 1
+       }
+      ]
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "nell",
+      "mood": "",
+      "looks": "norris"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "norris",
+     "nell"
+    ],
+    "for": 5,
+    "join": "melt",
+    "eye": [
+     9.95,
+     21.0,
+     3.5
+    ],
+    "to": [
+     9.7,
+     12.2,
+     0.72
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": false
+     },
+     {
+      "who": "choir_low",
+      "gone": false
+     },
+     {
+      "who": "norris",
+      "gone": false
+     },
+     {
+      "who": "chair",
+      "gone": false
+     },
+     {
+      "who": "nell",
+      "stands": [
+       8.55,
+       11.4
+      ]
+     },
+     {
+      "who": "baker",
+      "stands": [
+       8.5,
+       13.35
+      ]
+     },
+     {
+      "who": "nell",
+      "mood": "glad"
+     },
+     {
+      "who": "baker",
+      "mood": "glad"
+     },
+     {
+      "who": "bartle",
+      "mood": "glad"
+     },
+     {
+      "who": "choir_low",
+      "mood": "glad"
+     },
+     {
+      "who": "norris",
+      "mood": "surprised",
+      "looks": "choir_low"
+     },
+     {
+      "who": "choir_low",
+      "does": "sing"
+     }
+    ],
+    "level": [
+     9,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "norris_says_so_doors",
+  "place": "washing_cove",
+  "cast": {
+   "norris": {
+    "model": "norris",
+    "at": [
+     11.5,
+     9.1
+    ],
+    "yaw": -30,
+    "mood": "wary"
+   },
+   "nell": {
+    "model": "nell",
+    "at": [
+     12.4,
+     8.35
+    ],
+    "yaw": -130
+   },
+   "player": {
+    "model": "player",
+    "at": [
+     10.2,
+     8.0
+    ],
+    "yaw": 60
+   },
+   "baker": {
+    "model": "baker",
+    "at": [
+     13.4,
+     8.95
+    ],
+    "yaw": -90,
+    "if": [
+     {
+      "talks": "baker",
+      "n": 1
+     }
+    ]
+   },
+   "bartle": {
+    "model": "bartle",
+    "at": [
+     13.1,
+     10.2
+    ],
+    "yaw": -90,
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     }
+    ]
+   },
+   "choir_low": {
+    "model": "choir_low",
+    "at": [
+     12.3,
+     10.9
+    ],
+    "yaw": -150,
+    "if": [
+     {
+      "talks": "choir_low",
+      "n": 1
+     }
+    ]
+   },
+   "blanket": {
+    "model": "thing",
+    "thing": "blanket",
+    "size": 1.15,
+    "with": "norris",
+    "off": [
+     0,
+     0.12,
+     0.36
+    ]
+   }
+  },
+  "shots": [
+   {
+    "frame": "wide",
+    "on": [
+     "norris"
+    ],
+    "for": 6,
+    "join": "melt",
+    "eye": [
+     9.35,
+     12.3,
+     1.15
+    ],
+    "to": [
+     11.9,
+     8.8,
+     0.7
+    ],
+    "acts": [
+     {
+      "who": "nell",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "baker",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "bartle",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "choir_low",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "player",
+      "looks": "norris",
+      "turns": "norris"
+     },
+     {
+      "who": "norris",
+      "does": "carry"
+     }
+    ],
+    "level": [
+     11,
+     9
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "norris"
+    ],
+    "from": 22,
+    "share": 0.34,
+    "for": 5,
+    "who": "norris",
+    "says": "I'd never met Ingrid. I saw her wave, once.",
+    "acts": [
+     {
+      "who": "blanket",
+      "with": "",
+      "stands": [
+       10.9,
+       8.6
+      ]
+     },
+     {
+      "who": "norris",
+      "mood": "sad",
+      "looks": [
+       11.1,
+       10.4
+      ]
+     },
+     {
+      "at": 2.6,
+      "who": "norris",
+      "looks": "nell"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "nell",
+     "baker"
+    ],
+    "for": 5,
+    "eye": [
+     9.2,
+     12.2,
+     1.3
+    ],
+    "to": [
+     12.72,
+     8.65,
+     0.78
+    ],
+    "acts": [
+     {
+      "who": "choir_low",
+      "gone": true
+     },
+     {
+      "who": "norris",
+      "gone": true
+     },
+     {
+      "who": "blanket",
+      "gone": true
+     },
+     {
+      "who": "nell",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "baker",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "bartle",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "choir_low",
+      "mood": "surprised",
+      "looks": "norris"
+     },
+     {
+      "who": "baker",
+      "looks": "blanket"
+     }
+    ],
+    "level": [
+     11,
+     9
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "bartle"
+    ],
+    "from": -14,
+    "for": 5,
+    "who": "bartle",
+    "says": "Thirty years, I waved at mine.",
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     },
+     {
+      "told": "r_bartle"
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "bartle",
+      "mood": "glad",
+      "does": "laugh"
+     },
+     {
+      "at": 2.4,
+      "who": "bartle",
+      "mood": "sad"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "bartle"
+    ],
+    "from": -14,
+    "for": 5,
+    "if": [
+     {
+      "talks": "bartle",
+      "n": 1
+     },
+     {
+      "not": [
+       {
+        "told": "r_bartle"
+       }
+      ]
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "bartle",
+      "mood": "glad",
+      "does": "laugh"
+     },
+     {
+      "at": 2.4,
+      "who": "bartle",
+      "mood": "sad"
+     }
+    ]
+   },
+   {
+    "frame": "near",
+    "on": [
+     "nell"
+    ],
+    "from": 14,
+    "for": 5,
+    "who": "nell",
+    "says": "It was never for Ingrid.",
+    "if": [
+     {
+      "not": [
+       {
+        "talks": "bartle",
+        "n": 1
+       }
+      ]
+     }
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": true
+     },
+     {
+      "who": "nell",
+      "mood": "",
+      "looks": "norris"
+     }
+    ]
+   },
+   {
+    "frame": "still",
+    "on": [
+     "norris",
+     "nell"
+    ],
+    "for": 5,
+    "join": "melt",
+    "eye": [
+     9.35,
+     12.3,
+     1.15
+    ],
+    "to": [
+     11.9,
+     8.8,
+     0.7
+    ],
+    "acts": [
+     {
+      "who": "player",
+      "gone": false
+     },
+     {
+      "who": "choir_low",
+      "gone": false
+     },
+     {
+      "who": "norris",
+      "gone": false
+     },
+     {
+      "who": "blanket",
+      "gone": false
+     },
+     {
+      "who": "nell",
+      "mood": "glad"
+     },
+     {
+      "who": "baker",
+      "mood": "glad"
+     },
+     {
+      "who": "bartle",
+      "mood": "glad"
+     },
+     {
+      "who": "choir_low",
+      "mood": "glad"
+     },
+     {
+      "who": "norris",
+      "mood": "surprised",
+      "looks": "nell"
+     },
+     {
+      "who": "blanket",
+      "with": "norris"
+     },
+     {
+      "who": "nell",
+      "does": "give",
+      "stands": [
+       12.15,
+       8.65
+      ],
+      "turns": "norris"
+     }
+    ],
+    "level": [
+     11,
+     9
+    ]
+   }
+  ]
+ }
+]

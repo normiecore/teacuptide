@@ -8,7 +8,7 @@ extends RefCounted
 const BURROW := Vector2i(2, 11)
 const POST := Vector2i(4, 13)  ## Where he waits, beside the water.
 const BY_INES := Vector2i(11, 10)
-const YAW := {BURROW: 0.9, POST: 0.25, BY_INES: 2.36}
+const YAW := {BURROW: 0.9, POST: 0.25, BY_INES: 2.36, NorrisWay.BY_TABLE: -1.2}
 const OUT := [Vector3(-3.0, 0, 7.4), Vector3(-1.8, 0, 9.2), Vector3(-1.5, 0, 12.0), Vector3(-1.5, -0.5, 13.6)]  ## Straight out, clear of the ice at the left.
 const SEA := Vector2i(4, 99)  ## Not a tile, only a stop in his day.
 const AWAY := 22.0  ## Seconds that he is out.
@@ -24,11 +24,15 @@ const ACTS := {
 	POST: [["", 4.0], ["check", 3.4], ["", 5.0], ["sigh", 2.6], ["", 3.0], ["complain", 3.4]],
 	BY_INES: [["complain", 5.0], ["", 5.0], ["complain", 3.4], ["", 4.0], ["sigh", 2.6]],
 	BURROW: [["", 7.0], ["complain", 3.4], ["", 6.0], ["habit", 4.6]],
+	NorrisWay.BY_TABLE: [["", 5.0], ["check", 3.4], ["", 4.0], ["sigh", 2.6]],
 }
 ## The same with something under his flipper, and on days when he would rather not be asked.
 const CARRIES := [["carry", 9.0], ["check", 3.4], ["carry", 6.0], ["check", 3.4]]
+const BESIDE := [["carry", 9.0], ["sigh", 2.6], ["carry", 6.0], ["check", 3.4]]  ## Come along to say something.
 const QUIET := [["stand", 11.0], ["sigh", 2.6], ["stand", 8.0], ["sigh", 2.6]]
 const QUIET_ROUND := [[POST, 60.0], [BURROW, 40.0]]
+const FLAG_ROUND := [[POST, 600.0]]
+const PARTY_ROUND := [[NorrisWay.BY_TABLE, 600.0]]
 const ASKS_INES := [[BY_INES, 60.0]]  ## One of the things he has to say, Ines has a word to say about too.
 const BESIDE_WREN := Vector2i(5, 11)
 const DOOR := Vector2i(12, 8)  ## As far as Wren goes, and how far Norris does.
@@ -39,7 +43,10 @@ const SETS_OFF := 7.0  ## Seconds that they are there before they go.
 static func here(sim: Sim, place: String, light: String) -> Dictionary:
 	if not Named.all().has("norris"):
 		return {}
-	if place == "sounding_caves" and not (sleeps_at_home(sim) and light in ["dusk", "night"]):
+	var beside := NorrisWay.beside(sim, place)
+	if not beside.is_empty():
+		return {"norris": {"at": beside[0], "yaw": beside[1], "acts": BESIDE}}
+	if place == "sounding_caves" and not (sleeps_at_home(sim) and light in ["dusk", "night"] and state(sim) not in ["flag", "party"]):
 		return {"norris": {"at": BURROW, "yaw": YAW[BURROW], "as": "penguin", "live": _go_about.bind(light, state(sim)), "with_them": GivenBack.queue.bind(SeaFinds.has_company(sim))}}
 	if walks_wren(sim, place, light):
 		return {"norris": {"at": BESIDE_WREN, "yaw": 0.6, "acts": ACTS[POST], "live": _see_home}}
@@ -56,12 +63,19 @@ static func sleeps_at_home(sim: Sim) -> bool:
 static func place_now(sim: Sim) -> String:
 	if sim.by_dusk and not sim.is_walking() and walks_wren(sim, sim.state.crab.place, "dusk"):
 		return sim.state.crab.place
+	if NorrisWay.is_at_flag(sim) or NorrisWay.has_party(sim):
+		return NorrisWay.CAVES
 	return "home" if sleeps_at_home(sim) and (sim.by_dusk or sim.by_night) else Named.place_of(sim, "norris")
 
 
 ## "" on most days, "ines" while his next news is for telling beside her, "carries" while he has something to deliver, and
-## "quiet" for the days after that until he has said why.
+## "quiet" for the days after that until he has said why. With the story on also "flag" while he sees to that, and "party" beside
+## the table that was laid for him.
 static func state(sim: Sim) -> String:
+	if NorrisWay.is_at_flag(sim):
+		return "flag"
+	if NorrisWay.has_party(sim):
+		return "party"
 	if Named.is_told(sim, "norris", "ice"):
 		return "" if Named.is_told(sim, "norris", "told") else "quiet"
 	if Named.is_told(sim, "norris", "presents"):
@@ -71,14 +85,14 @@ static func state(sim: Sim) -> String:
 
 ## Whether he is in Washing Cove, being on his way anyway.
 static func walks_wren(sim: Sim, place: String, light: String) -> bool:
-	return place == "washing_cove" and light == "dusk" and Named.is_met(sim, "norris") and state(sim) != "quiet" and "boat_child" in Folk.guests_at(sim, place)
+	return place == "washing_cove" and light == "dusk" and Named.is_met(sim, "norris") and state(sim) not in ["quiet", "flag", "party"] and "boat_child" in Folk.guests_at(sim, place)
 
 
 static func _go_about(spots: NeighbourSpots, one: NeighbourSpots.One, dt: float, person: Vector3, light: String, state_: String) -> void:
 	var m := one.minds
 	var quiet := state_ == "quiet"
 	var asks := state_ == "ines" and one.manner == "news"
-	var stops: Array = QUIET_ROUND if quiet else ASKS_INES if asks else ROUND[light]
+	var stops: Array = FLAG_ROUND if state_ == "flag" else PARTY_ROUND if state_ == "party" else QUIET_ROUND if quiet else ASKS_INES if asks else ROUND[light]
 	one.mood = "sad" if quiet else ""
 	m.does = QUIET if quiet else CARRIES if state_ == "carries" else []
 	if m.get("light", "") != light or m.get("stops", stops) != stops:

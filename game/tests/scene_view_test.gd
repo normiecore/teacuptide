@@ -110,7 +110,7 @@ func apart() -> void:
 				late[0] += 1
 		main.scene_view.shown.connect(look_up)
 		while main.scene_view.is_on():
-			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 else []:
+			for fault in SceneGaps.faults(main.scene_view) if main.scene_view.shot >= 0 and not main.view.is_leaving() else []:
 				said["shot %d of %s: %s" % [main.scene_view.shot, s.id, fault.rstrip("0123456789. m")]] = true
 			for i in 4:
 				await process_frame

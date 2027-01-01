@@ -269,6 +269,8 @@ static func _worth(sim: Sim, who: String, place: String) -> int:
 			return 2
 	if _moment_for(sim, who, _around("beach", place, who)).has("starts"):  # Nobody else can begin that quest.
 		return 2
+	if Story.on and not StoryJobs.with(sim, who, place).is_empty():  # The story has something to do with them.
+		return 2
 	return int(has_news(sim, who, place))
 
 

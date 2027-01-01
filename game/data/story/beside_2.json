@@ -1,0 +1,21 @@
+{
+ "people": {
+  "choir_low": {"after": [{"story": 2}]},
+  "choir_high": {"after": [{"story": 2}]}
+ },
+ "tasks": [
+  {"id": "own_tune", "who": "folk:choir_low", "place": "river_mouth", "kind": "find", "title": "Cyril and Mabel keep missing each other", "after": [{"story": 2}, {"any": [{"met": "choir_low"}, {"met": "choir_high"}]}], "opens": ["marimba", "knitting"], "steps": [
+   {"text": "Somebody is humming half a tune", "did": "You know the low half", "done": {"any": [{"did": "choir:low"}, {"told": "r_low"}]}, "idea": "", "at": "river_mouth", "hint": "Three notes. Anything that rings will do"},
+   {"text": "Mabel has the high half", "did": "Mabel knew who it was at once", "after": [{"did": "choir:low"}], "done": {"any": [{"did": "choir:high"}, {"told": "r_high"}]}, "idea": "", "at": "sounding_caves", "hint": "Play them on the stones by the caves"},
+   {"text": "Cyril hasn't heard Mabel for years", "did": "They know where to stand, at Washing Cove", "after": [{"did": "choir:high"}], "done": {"any": [{"did": "choir:both"}, {"told": "r_high"}]}, "idea": "", "at": "river_mouth", "hint": "Play him Mabel's three"},
+   {"text": "The knot in the scarf gives Mabel a crick", "did": "The scarf is in one piece", "after": [{"told": "r_low"}, {"told": "r_high"}], "done": {"any": [{"did": "choir:scarf"}, {"told": "m_scarf"}]}, "idea": "", "at": "washing_cove", "hint": "Knit the two ends together"},
+   {"text": "The choir is a voice short", "did": "The third voice can't read music", "after": [{"told": "m_scarf"}], "done": {"favour": "f_third"}, "idea": "", "at": "home", "hint": "A tree frog would do, or honeyeaters"}]}
+ ],
+ "waits": {
+  "r_low": {"after": [{"story": 5}]},
+  "r_high": {"after": [{"story": 5}]},
+  "m_scarf": {"after": [{"told": "r_low"}, {"told": "r_high"}, {"did": "choir:scarf"}], "soon": true},
+  "f_third": {"after": [{"told": "m_scarf"}]},
+  "m_cup_choir": {"after": [{"favour": "f_third"}], "soon": true}
+ }
+}
