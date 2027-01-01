@@ -4,7 +4,7 @@ extends "res://tests/hold_ground_test.gd"
 
 
 func _init() -> void:
-	OS.set_environment("ONLY", OS.get_environment("ONLY") if OS.get_environment("ONLY") != "" else ",".join(["a_touch_gives_the_name", "the_name_opens_the_page", "held_it_speaks", "things_come_first", "not_while_planting",
+	OS.set_environment("ONLY", OS.get_environment("ONLY") if OS.get_environment("ONLY") != "" else ",".join(["a_touch_gives_the_name", "the_name_opens_the_page", "photograph_opens_the_camera", "held_it_speaks", "things_come_first", "not_while_planting",
 			"large_ones_too", "a_frog_in_a_bowl", "who_lives_here_is_held"]))
 
 
@@ -63,6 +63,14 @@ func case_the_name_opens_the_page() -> void:
 	var label: Rect2 = main.hud.label_rect("Willie wagtail")
 	check(main.hud._labels["Willie wagtail"].dotted, "dots say that it can be touched")
 	await tap_at(label.get_center())
+	if main.postcards.has_method("open_at"):
+		await wait(0.8)
+		check(kinds() == ["about", "photo"], "About and Photograph come up under it: %s" % [kinds()])
+		check(main.arrange.tokens.all(func(t: Dictionary) -> bool: return t.at.y > label.end.y), "and not over the name")
+		await picture("animal_choices")
+		await wait(1.0)
+		check(said() == "Willie wagtail" and one.held, "the name stays as long as they do")
+		await tap_at(token("about").at)
 	await wait(0.4)
 	check(main.hud.is_open() and is_instance_valid(main.wildlife.page), "its page opens")
 	var words: Array = main.wildlife.page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
@@ -70,6 +78,29 @@ func case_the_name_opens_the_page() -> void:
 	check(not one.held, "and the bird is let go")
 	main.hud.close()
 	await wait(0.8)
+
+
+func case_photograph_opens_the_camera() -> void:
+	await full()
+	if not main.postcards.has_method("open_at"):
+		return
+	var one := await visitor("wagtail", 0)
+	await tap_at(on_screen(one.middle()))
+	await wait(0.3)
+	await tap_at(main.hud.label_rect("Willie wagtail").get_center())
+	await wait(5.0)
+	check(main.arrange._out == 0.0 and said() == "" and not one.held, "left alone they go, and the name with them: %s %s" % [main.arrange._out, said()])
+	await tap_at(on_screen(one.middle()))
+	await wait(0.3)
+	await tap_at(main.hud.label_rect("Willie wagtail").get_center())
+	await wait(0.8)
+	await tap_at(token("photo").at)
+	await wait(1.5)
+	check(main.postcards.framing and not one.held, "the camera is open, and the bird goes on with its day")
+	check(Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(-60).has_point(on_screen(one.middle())), "turned to it: %s" % on_screen(one.middle()))
+	await picture("animal_camera")
+	main.postcards.close()
+	await wait(1.0)
 
 
 func case_held_it_speaks() -> void:
@@ -128,7 +159,10 @@ func case_a_frog_in_a_bowl() -> void:
 	main.home.animals[who].visible = true
 	main.wildlife.naming.touch_regular(who, main.home.animals[who])
 	check(said() == Wildlife.called(Regulars.IDS[who], 0), "its kind: %s, %s" % [who, said()])
-	check(main.wildlife.naming.tap_name(said()) and main.hud.is_open(), "and its page opens too")
+	main.wildlife.naming.tap_name(said())
+	if main.postcards.has_method("open_at"):
+		main.arrange._beside.offers[0][1].call()
+	check(main.hud.is_open(), "and its page opens too")
 	main.hud.close()
 	await wait(0.8)
 

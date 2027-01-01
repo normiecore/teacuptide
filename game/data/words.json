@@ -120,7 +120,7 @@
   "show": "Drag to look along the coast. Touch a place to show it to %s.",
   "hold_beside": "It doesn't fit there, so it's next to it.",
   "hold_to_move": "Hold it to carry it somewhere else. Hold it and let go to turn it or put it away.",
-  "hold_pick": "Hold to pick", "hold_dig": "Hold to dig up", "hold_both": "Hold to pick or dig up", "hold_thing": "Hold to turn or move", "hold_animal": "Hold to hear more",
+  "hold_pick": "Hold to pick", "hold_dig": "Hold to dig up", "hold_both": "Hold to pick or dig up", "hold_thing": "Hold to turn or move", "hold_animal": "Hold to hear more", "animal_gone": "It has gone out of sight.",
   "touch_to": "Touch to %s",
   "no_room_turned": "There is no room for it side on here.",
   "no_room_turn": "There is no room to turn it here. Move what stands beside it, or carry it somewhere with more room.",
