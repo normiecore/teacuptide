@@ -5,10 +5,28 @@ extends StoryPart
 const Cast := preload("res://world/neighbours/beside_4.gd")
 const Things := preload("res://look/models/story/things_beside_4.gd")
 const TURNED_DOWN := 1.3  ## Seconds until the lamp is low,
+const ON_SAND := Vector3(0, -0.23, 0)
 const SITS := 6.0  ## and how long they sit there and say nothing.
 
 var _wanted := ""
+var _sands: TurtleScene
 var _look_in := 0.0
+
+
+func _ready() -> void:
+	game.scene_view.shown.connect(_shown)
+
+
+## Everything in that scene but the people is put out by this, on the scene's own stage.
+func _shown(id: String, shot: int) -> void:
+	if id != TurtleScene.SCENE:
+		return
+	game.weather.drifts(shot < 0)
+	if shot < 0 or game.scene_view._stage == null:
+		return
+	if not is_instance_valid(_sands):
+		_sands = TurtleScene.put_on(game.scene_view._stage, game.ashore.part(), game.sim)
+	_sands.shot(shot, game.scene_view.is_still())
 
 
 func step(dt: float) -> void:
@@ -48,18 +66,23 @@ func sit_with_her() -> bool:
 		return node)
 	person.action = "pat"
 	await get_tree().create_timer(TURNED_DOWN).timeout
-	if is_instance_valid(shore):
-		lamps[0].visible = false
-		lamps[1].visible = true
-	if person.action == "pat":
-		person.action = "floor"
+	if person.action != "pat" or game.shore != shore:
+		_clear(lamps)
+		return false
+	lamps[0].visible = false
+	lamps[1].visible = true
+	game.walker.take_seat(Transform3D(Basis(Vector3.UP, person.rotation.y), person.position + ON_SAND), "floor")
 	var left := SITS
-	while left > 0.0 and game.shore == shore and person.action == "floor":
+	while left > 0.0 and game.shore == shore and not game.walker.is_walking():
 		await get_tree().create_timer(0.25).timeout
 		left -= 0.25
-	if person.action == "floor":
-		person.action = ""
+	if left <= 0.0:
+		game.walker.get_up()
+	_clear(lamps)
+	return left <= 0.0  # Walking off breaks it off, and it can be done another time.
+
+
+func _clear(lamps: Array) -> void:
 	for lamp: Variant in lamps:
 		if is_instance_valid(lamp):
 			lamp.queue_free()
-	return left <= 0.0  # Walking off breaks it off, and it can be done another time.

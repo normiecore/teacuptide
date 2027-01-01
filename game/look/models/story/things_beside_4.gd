@@ -27,8 +27,10 @@ static func lamp(m: MeshKit, by: Vector3, glow: float) -> void:
 	m.box(by + Vector3(0, 0.015, 0), Vector3(0.12, 0.03, 0.12), IRON, Vector3.ZERO, 0.01)
 	m.box(by + Vector3(0, 0.175, 0), Vector3(0.13, 0.025, 0.13), IRON, Vector3.ZERO, 0.01)
 	m.tube([by + Vector3(-0.045, 0.18, 0), by + Vector3(0, 0.25, 0), by + Vector3(0.045, 0.18, 0)], [0.005, 0.005, 0.005], IRON, 4, 8)
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		m.stick(by + Vector3(c.x * 0.05, 0.02, c.y * 0.05), by + Vector3(c.x * 0.05, 0.17, c.y * 0.05), 0.006, IRON, 4)
 	m.glow = glow
-	m.ball(by + Vector3(0, 0.095, 0), Vector3(0.042, 0.064, 0.042) * lerpf(0.55, 1.0, glow), Color("ffcf86"), 8, 6)
+	m.ball(by + Vector3(0, 0.095, 0), Vector3(0.046, 0.066, 0.046) * lerpf(0.45, 1.0, glow), Color("ffcf86"), 8, 6)
 	m.glow = 0.0
 
 

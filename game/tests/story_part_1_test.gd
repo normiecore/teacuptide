@@ -59,6 +59,7 @@ func does(id: String) -> void:
 	if main.scene_view.is_on():  # One that took the view before this.
 		main.scene_view.skip()
 		await until(func() -> bool: return not main.scene_view.is_on(), "the scene before it is over", 10.0)
+		await through()
 	for round in 8:
 		if StoryJobs.is_done(sim, id):
 			break

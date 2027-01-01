@@ -1,7 +1,7 @@
 extends RefCounted
 ## What is held and touched in the later scenes beside the main story (data/views/beside_late.json), for play/view_things.gd.
 
-const THINGS := ["hill_table", "hill_cup", "hill_cup_two"]
+const THINGS := ["hill_table", "hill_cup", "hill_cup_two", "hatchling"]
 
 static var _made := {}
 
@@ -20,5 +20,6 @@ static func mesh(id: String) -> Mesh:
 				HillTable.laid_for_one(m)
 			"hill_cup": HillTable.cup(m, Vector3.ZERO, HillTable.BLUE)
 			"hill_cup_two": HillTable.cup(m, Vector3.ZERO, HillTable.CREAM)
+			"hatchling": StrandNight.hatchling(m)
 		_made[id] = m.mesh()
 	return _made[id]

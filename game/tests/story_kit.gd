@@ -19,6 +19,7 @@ func begins(edit := Callable(), which := 5) -> void:
 		state.places[place] = {"spots": [], "visits": 3, "refills_utc": floorf(now) + 50000.0}
 	state.crab.merge({"place": "washing_cove", "next_place": "long_sand", "state": "resting", "walk_started_utc": null, "arrived_utc": now - 100.0, "leaves_utc": now + 40.0 * 3600.0}, true)
 	state.crab.name = "Pebble"
+	state.crab.walks = 9
 	state.visit.number = 9
 	state.last_seen_utc = now - 5.0
 	if edit.is_valid():
