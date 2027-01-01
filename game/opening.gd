@@ -564,6 +564,7 @@ const TOGETHER := [
 	preload("res://play/ledge_play.gd"),
 	preload("res://play/new_shell.gd"),
 	preload("res://play/moving_day.gd"),
+	preload("res://play/towing.gd"),
 	preload("res://play/bank_shells.gd"),
 	preload("res://play/shell_visitors.gd"),
 	preload("res://play/pastimes/raise.gd"),

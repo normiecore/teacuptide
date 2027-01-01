@@ -11,6 +11,7 @@ extends RefCounted
 
 const WATERED := 0.25  ## Of what is left of a stage, as at home.
 const MOST := 60  ## Plants on one shell, and on all of them together twice that. All copies of a home share little room.
+const BY_THEN := 4  ## The size that it has on moving day.
 const STARTS := 1.4  ## Squares of grass round the first thing planted, at once.
 const SPREADS := 0.25  ## Squares further in an hour, so that the whole of it is green in two days.
 const ROUND := 1.1  ## and round any other.
@@ -36,11 +37,12 @@ static func size(sim: Sim) -> int:
 
 ## How large it may be by now: one size for each part of the story that is over, from the second on (core/story.gd).
 static func due(sim: Sim) -> int:
-	return 1 + range(2, Story.LAST + 1).filter(func(part: int) -> bool: return Story.has_ended(sim, part)).size()
+	var parts := range(2, Story.LAST + 1).filter(func(part: int) -> bool: return Story.has_ended(sim, part)).size()
+	return 1 + maxi(parts, BY_THEN - 1 if sim.seen(Moving.DAY) else 0)
 
 
-## One size up, if the story has come far enough for `most`. Once each time somebody comes, so that they see every one of them,
-## also in a home that is further on than the bay. Returns whether it grew.
+## One size up, if the story has come far enough for `most`. Whoever is further on than their shell sees one after another.
+## Returns whether it grew.
 static func grow(sim: Sim, most: int, now: float) -> bool:
 	ensure(sim)
 	if mine(sim) == 0 or size(sim) >= mini(most, Shell.SIZES.size()):
@@ -49,6 +51,71 @@ static func grow(sim: Sim, most: int, now: float) -> bool:
 	sim.state.bay.grown_utc = now
 	sim.dirty = true
 	return true
+
+
+## The size in which one of them is shown with the home on it: as it will be on moving day, or larger once it is.
+static func shown_at(sim: Sim, n: int) -> int:
+	return maxi(BY_THEN, size(sim) if mine(sim) == n else 0)
+
+
+## Whether the day has come for it to be taken to Long Sand, where the home moves onto it (core/moving.gd). It waits as long as they like.
+static func can_be_towed(sim: Sim) -> bool:
+	return mine(sim) != 0 and mine(sim) != Shell.nth(sim.state) and not is_towed(sim) and size(sim) >= mini(due(sim), Shell.SIZES.size()) and (sim.seen(Moving.DAY) or Story.has_ended(sim, 4))
+
+
+## Whether it has left the bay, behind the crab or at Long Sand.
+static func is_towed(sim: Sim) -> bool:
+	return sim.state.get("bay", {}).get("towed", false) and mine(sim) != 0
+
+
+static func tow(sim: Sim) -> bool:
+	if not can_be_towed(sim):
+		return false
+	sim.state.bay.towed = true
+	sim.dirty = true
+	return true
+
+
+## Whether a shell lies on its bank. The home is on it, or it is on its way there, and then the bank is empty.
+static func lies_there(sim: Sim, n: int) -> bool:
+	return n != Shell.nth(sim.state) and not (is_towed(sim) and mine(sim) == n)
+
+
+## What stands on it goes along into the home that has just moved there: on its own square if nothing from home is there, or the
+## nearest that is free, or else into the satchel.
+static func bring_plants(sim: Sim, n: int, now: float) -> void:
+	var home := Rooms.garden(sim)
+	var free := {}
+	for id: String in Shell.heights(sim.state):
+		for tile: Vector2i in Content.tiles_in(id):
+			if sim.can_plant(tile) and sim.item_at(tile).is_empty():
+				free[tile] = true
+	var all := as_at_home(sim, n, now)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(free.has(Sim.tile_of(a))) > int(free.has(Sim.tile_of(b))))  # Those that can stay first.
+	for plant: Dictionary in all:
+		var was := Sim.tile_of(plant)
+		plant.uid = sim._uid()
+		home.plants.append(plant)
+		if not free.erase(was):
+			var best: Variant = null
+			for tile: Vector2i in free:
+				if best == null or (tile - was).length_squared() < (best - was).length_squared():
+					best = tile
+			if best == null:
+				MakeSpace.lift_out(sim, plant, now)
+				continue
+			free.erase(best)
+			plant.tile = [best.x, best.y]
+	sim.dirty = true
+
+
+## The home is on it now, so nothing is raised until something is planted on another, which starts as large as this had grown.
+static func moved_onto(sim: Sim, n: int) -> void:
+	if mine(sim) == n:
+		for key: String in ["mine", "towed"]:
+			sim.state.bay.erase(key)
+		for of: String in ["at", "first"]:
+			sim.state.bay.get(of, {}).erase(str(n))
 
 
 # --- What stands on it ------------------------------------------------------------------------------------------------
@@ -77,6 +144,20 @@ static func has_ground(sim: Sim, n: int, tile: Vector2i) -> bool:
 	return Shell.NEWER.has(n) and Shell.high_at(n, size(sim)).keys().any(func(id: String) -> bool: return Content.has_tile(id, tile))
 
 
+## What stands there as the garden of a home has it, each with a number of its own.
+static func as_at_home(sim: Sim, n: int, now: float) -> Array:
+	var out := []
+	for at: String in plants(sim, n):
+		var tile := tile_of(at)
+		var p := plant_on(sim, n, tile)
+		if p.is_empty() or not has_ground(sim, n, tile):
+			continue
+		var stands := stage(sim, p, now)
+		out.append({"id": p.id, "uid": (tile.x + 50) * 100 + tile.y + 50, "tile": [tile.x, tile.y], "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE), "stage": stands, "cared_this_stage": int(p.get("cared", -1)) >= stands,
+			"stage_ready_utc": null if stands >= 2 else float(p.t) + _half(sim, p.id) * (stands + 1), "gift_ready_utc": float(p.get("gift_utc", now)) if stands >= 2 else null})
+	return out
+
+
 ## Whether nothing more goes on that shell, or with 0 on any of them.
 static func is_full(sim: Sim, n := 0) -> bool:
 	return plants(sim, n).size() >= MOST or sim.state.bay.at.values().reduce(func(all: int, on: Dictionary) -> int: return all + on.size(), 0) >= MOST * 2
@@ -84,7 +165,7 @@ static func is_full(sim: Sim, n := 0) -> bool:
 
 static func can_plant(sim: Sim, n: int, tile: Vector2i, id: String) -> bool:
 	ensure(sim)
-	return sim.content.plants.has(id) and id not in Cuttings.IN_WATER and has_ground(sim, n, tile) and not plants(sim, n).has(square(tile)) and not is_full(sim, n)
+	return not is_towed(sim) and sim.content.plants.has(id) and id not in Cuttings.IN_WATER and has_ground(sim, n, tile) and not plants(sim, n).has(square(tile)) and not is_full(sim, n)
 
 
 ## Puts in a seed, or a plant that was dug up and is in the satchel. It makes that shell the one they raise.
@@ -245,6 +326,9 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 	if not Mend.is_number(it.get("size")) or it.size < 1:
 		said.append("bay.size")
 		it.size = 1
+	if it.has("towed") and not it.towed is bool:
+		said.append("bay.towed")
+		it.erase("towed")
 	if it.has("grown_utc") and not Mend.is_number(it.grown_utc):
 		said.append("bay.grown_utc")
 		it.erase("grown_utc")

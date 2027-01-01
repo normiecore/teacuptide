@@ -84,6 +84,7 @@ var sites := SitePlay.new(self)
 var ledge := LedgePlay.new(self)
 var new_shell := NewShell.new(self)
 var moving_day := MovingDay.new(self)
+var towing := Towing.new(self)
 var bank_shells := BankShells.new(self)
 var stages := StagePlay.new(self)
 var tunes := TunePlay.new(self)
@@ -614,6 +615,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0 and not save_file.is_writing():
 		save(true)
 	together.step(dt)
+	towing.step(dt)
 	new_shell.step(dt)
 	moving_day.step(dt)
 	bank_shells.step(dt)
@@ -2290,6 +2292,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 		together.away.close()
 	homes += 1
 	moving_day.finish()
+	towing.anew()
 	new_shell.anew()
 	bank_shells.anew()
 	hud.close()

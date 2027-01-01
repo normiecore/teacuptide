@@ -336,6 +336,30 @@ func _set_up(main: Node, shot: String) -> void:
 					Raising.plant(main.sim, p.to_int(), Vector2i([0, 1, 1, 4, 5, 4, 0][i], [0, 1, 4, 1, 3, 4, 3][i]), "seed", id, main.clock.now() - 86400.0 * i)
 				main.bank_shells.show_plants(p.to_int())
 				main.pastimes.named("raise").climb(p.to_int())
+	if parts[0] == "tow":  # tow_50_day is half-way to Long Sand with the shell from the bay behind the crab. tow_100_day: it lies there.
+		main.sim.state.bag.seeds.merge({"sea_daisy": 9, "banksia": 9}, true)
+		main.sim.state.bay.size = 4
+		for x in 5:
+			Raising.plant(main.sim, 6, Vector2i(x, x), "seed", ["sea_daisy", "banksia"][x % 2], main.clock.now() - 8640000.0)
+		main.sim.state.bay.towed = true
+		var c: Dictionary = main.sim.state.crab
+		c.place = "bay" if parts[1] != "100" else "long_sand"
+		c.next_place = "long_sand" if parts[1] != "100" else "river_mouth"
+		if parts[1] != "100":
+			c.state = "walking"
+			c.walk_started_utc = main.clock.now() - CrabWalk.walk_seconds(main.sim) * parts[1].to_int() / 100.0
+		var at: Array = main.crab_pose()
+		main.crab.jump_to(at[0], at[1])
+		main.view.turn = float(parts[3]) if parts.size() > 3 and parts[3].is_valid_float() else 2.6
+		main.view.cut()
+		await create_timer(2.0).timeout
+		if parts.size() > 3 and parts[3] == "out":  # From a gull's place.
+			main.set_process(false)
+			main.view.set_process(false)
+			var middle: Vector3 = main.crab.global_position - main.crab.global_basis.z.normalized() * 15.0
+			main.view.fov = 50.0
+			main.view.look_at_from_position(middle + main.crab.global_basis.x.normalized() * (float(parts[4]) if parts.size() > 4 else 75.0) + Vector3(0, 26, 0), middle + Vector3(0, 6, 0))
+			await create_timer(1.0).timeout
 	match parts[0]:
 		"built", "indoors", "garden", "third":
 			_build(main, parts)

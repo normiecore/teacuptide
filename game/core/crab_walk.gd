@@ -60,7 +60,7 @@ static func skip_walk(sim: Sim, now: float) -> bool:
 
 ## Back to the last place it was at, for whoever didn't mean to set off. That goes by at once as well, but for the end of it.
 static func turn_back(sim: Sim, now: float) -> bool:
-	if not sim.is_walking() or sim.walk_progress(now) >= NEARLY:
+	if not sim.is_walking() or sim.walk_progress(now) >= NEARLY or sim.state.crab.place == Bay.PLACE and Raising.is_towed(sim):  # Not with a shell behind it.
 		return false
 	var crab: Dictionary = sim.state.crab
 	var ahead: String = crab.next_place

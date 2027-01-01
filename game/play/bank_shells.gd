@@ -64,7 +64,7 @@ func step(dt: float) -> void:
 	var near: bool = Bay.is_open(game.here_sim()) and game.crab.position.distance_to(Bay.landing().origin) < SOON
 	if near and not _begun:
 		_begun = true
-		_next = Bay.lying()
+		_next = Bay.lying().filter(func(n: int) -> bool: return Raising.lies_there(game.here_sim(), n))
 	elif near and not _next.is_empty():
 		var n: int = _next.pop_front()
 		shells[n] = _put(n)
@@ -108,20 +108,21 @@ func show_plants(n: int) -> void:
 	var now: float = game.clock.now()
 	var drawn: Sim = shells[n].home.sim
 	drawn.state.last_seen_utc = now
-	drawn.state.home.plants = []
-	for at: String in Raising.plants(sim, n):
-		var tile := Raising.tile_of(at)
-		var p := Raising.plant_on(sim, n, tile)
-		if p.is_empty() or not Raising.has_ground(sim, n, tile):
-			continue
-		var stage := Raising.stage(sim, p, now)
-		drawn.state.home.plants.append({"id": p.id, "uid": (tile.x + 50) * 100 + tile.y + 50, "tile": [tile.x, tile.y], "planted_utc": float(p.t), "from_place": p.get("from", Bay.PLACE),
-			"stage": stage, "cared_this_stage": stage >= 2 or int(p.get("cared", -1)) >= stage, "stage_ready_utc": null if stage >= 2 else now + 86400.0, "gift_ready_utc": float(p.get("gift_utc", 0.0)) if stage >= 2 else null})
+	drawn.state.home.plants = Raising.as_at_home(sim, n, now)
 	shells[n].home.refresh()
 	var green := "%s %s" % [shells[n].get_instance_id(), Raising.how_green(sim, n, now)]
 	if _green.get(n, "") != green:
 		_green[n] = green
 		ShellGrass.grow(shells[n].home, Raising.grass(sim, n, now))
+
+
+## The crab takes it along.
+func take_away(n: int) -> void:
+	if shells.has(n):
+		_to_join.erase(shells[n])
+		shells[n].queue_free()
+		shells.erase(n)
+	_next.erase(n)
 
 
 ## On its bank, with its underside in the sand.
@@ -158,12 +159,18 @@ func tap(origin: Vector3, ray: Vector3, gap := INF) -> bool:
 
 func ask(n: int) -> void:
 	var words: Dictionary = game.words.bay
-	game.hud.open_choice("%s. %s %s" % [Shell.NEWER[n].name, words.ground[str(n)], how_it_fits(n)], [[words.climb, _climb.bind(n)], [words.look, show_home.bind(n)], [words.not_yet, game.hud.close]])
+	game.hud.open_choice("%s. %s %s" % [Shell.NEWER[n].name, words.ground[str(n)], how_it_fits(n)], ([[words.tow, _tow]] if Raising.mine(game.sim) == n and Raising.can_be_towed(game.sim) else []) + [[words.climb, _climb.bind(n)], [words.look, show_home.bind(n)], [words.not_yet, game.hud.close]])
+
+
+## The crab takes it along to Long Sand. It is on its bank until the crab sets off, and behind it from then on (play/towing.gd).
+func _tow() -> void:
+	game.hud.close()
+	game.towing.begin()
 
 
 ## How many of their gardens would stay as they are arranged (core/sharing_out.gd), for whoever has more than one.
 func how_it_fits(n: int) -> String:
-	var fit := SharingOut.tells(game.sim, n)
+	var fit := SharingOut.tells(game.sim, n, Raising.shown_at(game.sim, n))
 	var waits: String = game.words.bay.fits_away if fit.away > 0 else ""
 	if fit.gardens < 2:
 		return waits
@@ -191,7 +198,7 @@ func show_home(n: int) -> void:
 		game.sim.mark_seen(Bay.LOOKED)
 		_grown = LoneShell.new()
 		game.look.stage.add_child(_grown)
-		_grown.carry(game.look, Moving.preview(game.sim, n))
+		_grown.carry(game.look, Moving.preview(game.sim, n, Raising.shown_at(game.sim, n)))
 		_lay(_grown, n)
 		_grown.home.join_now()
 		_was = game.view.kept()

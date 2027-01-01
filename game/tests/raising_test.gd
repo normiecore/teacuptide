@@ -24,6 +24,7 @@ func _initialize() -> void:
 	check(Raising.has_ground(sim, 3, here) and not Raising.plant_on(sim, 3, here).is_empty(), "what stood there still stands there")
 	_grass()
 	_picking()
+	_moving()
 	# Another one instead.
 	check(Raising.plant(sim, 5, here, "seed", "pigface", now) and Raising.mine(sim) == 5 and Raising.size(sim) == 3, "planting on another chooses that one, as large as the first was")
 	check(not Raising.plant_on(sim, 3, here).is_empty(), "and the first keeps its plants")
@@ -92,3 +93,38 @@ func _picking() -> void:
 	var grown := now + 200 * 3600.0
 	check(Raising.pick(sim, 3, here, grown).gift == "pigface" and int(sim.state.bag.gifts.pigface) == 1, "a grown one has")
 	check(Raising.pick(sim, 3, here, grown).is_empty() and Raising.has_gift(sim, 3, here, grown + 13 * 3600.0), "and again after a while")
+
+
+## The home moves onto it, and what was planted there comes along.
+func _moving() -> void:
+	for from: int in [1, 2]:
+		for n: int in Shell.NEWER:
+			var sim := Sim.new(Content.new(), 7)
+			sim.start_new(now)
+			if from == 2:
+				sim.mark_seen(Moving.FOUND)
+				check(Moving.move(sim, now), "it moves onto today's larger one first")
+			var old: Dictionary = Shell.old(sim.state).duplicate(true)
+			sim.state.bag.seeds = {"pigface": 90}
+			check(not Raising.can_be_towed(sim), "nothing to tow before one is raised")
+			sim.mark_seen(Moving.DAY)
+			for tile: Vector2i in Content.tiles_in(Shell.FIXED):
+				Raising.plant(sim, n, tile, "seed", "pigface", now)
+			var many := Raising.plants(sim, n).size()
+			check(many > 10 and not Raising.can_be_towed(sim), "it has to have grown first")
+			while Raising.grow(sim, Raising.due(sim), now):
+				pass
+			check(Raising.size(sim) == 4 and Raising.tow(sim) and Moving.which(sim) == [n, 4], "then it can be taken along")
+			check(not Raising.lies_there(sim, n) and not Raising.can_plant(sim, n, Vector2i(1, 2), "pigface") and Moving.is_there(sim), "and its bank is empty")
+			var things: int = sim.state.home.items.size()
+			var plants: int = sim.state.home.plants.size() + sim.state.bag.potted.size()
+			check(Moving.move(sim, now) and Shell.nth(sim.state) == n and Shell.size(sim.state) == 4, "the home moves onto it")
+			check(sim.state.home.plants.size() + sim.state.bag.potted.size() == plants + many, "with every plant from there and from home")
+			check(sim.state.home.items.size() >= things, "and every thing")
+			var at := {}
+			for p: Dictionary in sim.state.home.plants:
+				check(not at.has(Sim.tile_of(p)) and sim.terrace_of(Sim.tile_of(p)) != "", "each on ground of its own")
+				at[Sim.tile_of(p)] = true
+			check(Raising.mine(sim) == 0 and Raising.size(sim) == 4 and Raising.plants(sim, n).is_empty() and not Moving.is_there(sim), "and nothing is raised any more")
+			if from == 2:
+				check(Shell.old(sim.state) == old, "the first shell stays as it was left")
