@@ -277,6 +277,12 @@ func go_ashore() -> void:
 				break
 	if not (in_view(at) and touches_beach(at)):  # Its middle is behind something all the way round. Any sand will do.
 		at = await find_beach(at)
+	if not (in_view(at) and touches_beach(at)):  # Once in many runs on GitHub none shows all the way round. Then a player looks again a little later.
+		print("No beach showed: ", hides_beach(at), ", person ", on_screen(main.person.global_position))
+		main.view.recentre()
+		await wait(4.0)
+		await until(func() -> bool: return main.mode == main.Mode.HOME and main.ashore.can_go(), "the crab is resting by a beach again")
+		at = await find_beach(at)
 	await let_pass()
 	await until(func() -> bool: return main.time() - main._turned_at > main.TURNING, "a touch counts as one, and not as more turning")
 	var hidden := hides_beach(at)
@@ -318,7 +324,7 @@ func touches_beach(at: Vector2) -> bool:
 func hides_beach(at: Vector2) -> String:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return "in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
+	return "can go %s, in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [main.ashore.can_go(), in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
 			main.travel.eye_gap(at), main.home.animals.keys(), main.view.turn, main.view.zoom, main.view.shot]
 
 

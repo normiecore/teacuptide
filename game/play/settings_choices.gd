@@ -12,7 +12,7 @@ func _init(of: Node) -> void:
 func open_settings(more := false) -> void:
 	var testing: bool = ProjectSettings.get_setting("shellbound/test_version", false)
 	var options := {"sound": game.sound.on, "labels": game.hud.labels_on, "ideas": game.ideas_on, "text": game.text_size(), "still": game.less_motion(), "zoom": game.talks_by_zoom(), "left_hand": game.hud.left_hand, "quests_low": game.hud.note.low, "halved": game.look.is_halved(),
-		"light": game.light_now(), "light_says": game.light_says(), "light_wants": game.hud.cog_wants, "testing": testing, "privacy": not OS.has_feature("web")}
+		"light": game.light_now(), "light_says": game.light_says(), "light_wants": game.hud.cog_wants, "testing": testing, "privacy": not OS.has_feature("web"), "homes": game.words.backup.homes}
 	if game.feel.can():
 		options.touch = game.feel.on
 	if game.backup.can():
