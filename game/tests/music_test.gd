@@ -460,8 +460,7 @@ func written_scenes() -> void:
 		for i: int in table[id].sections.size():
 			for list: String in ["notes", "keep"]:
 				check(read.sections[i][list].size() == table[id].sections[i][list].size(), "every note of shot %d of %s has a sound" % [i + 1, id])
-	var views: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenes.json")).get("views", [])
-	for view: Dictionary in views:
+	for view: Dictionary in preload("res://play/scene_view.gd").all():
 		if table.has(view.id):
 			check(view.shots.size() == table[view.id].sections.size(), "%s has %d shots and music for %d: change tools/sound/scenes.py" % [view.id, view.shots.size(), table[view.id].sections.size()])
 
