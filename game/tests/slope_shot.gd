@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of a home with ground that slopes (core/slope.gd), which no player has, and what each view costs to draw.
 ##   ... -s res://tests/slope_shot.gd -- OUT_FOLDER KIND [NAME:yaw:zoom:x:y[:tilt] ...]
-## KIND is "flat", "one" (one hillside), "gentle" or "steep". BARE=1 leaves out everything that stands there, LAID=1 lays boards and lawn beside it.
+## KIND is "flat", "one" (one hillside), "both" (a hillside, and a level garden with a ledge behind it), "gentle" or "steep". BARE=1 leaves out everything that stands there, LAID=1 lays boards and lawn beside it.
 
 
 func _initialize() -> void:
@@ -64,6 +64,8 @@ static func lay_out(main: Node, kind: String, empty := false) -> void:
 			main.home.open_terrace(id)
 	if kind == "one":
 		sim.state.shell.slopes = {"all": "one"}
+	elif kind == "both":
+		sim.state.shell.slopes = {"terrace_1": "one", "terrace_2": "one"}
 	elif kind != "flat":
 		sim.state.shell.slopes = {"terrace_2": "lean", "terrace_3": "hill"} if kind == "gentle" else {"terrace_2": "steep", "terrace_3": "steep_hill"}
 	if empty:

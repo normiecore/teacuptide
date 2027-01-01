@@ -1,6 +1,6 @@
 extends "res://tests/together_test.gd"
 ## A friend at a home whose ground slopes: they see the same hill, walk over it, water on it and sit down on it.
-## Also run with: STEEP=1
+## Also run with: ONE=1
 ##   scripts/test.py slope_visit
 
 

@@ -10,7 +10,8 @@ extends RefCounted
 ##
 ## Kept in state.shell.slopes as {terrace: kind}, and only while there are any. {"all": "one"} is a whole home that is one
 ## hillside: no garden ends in a step, each runs on into the next. That is how ground is meant to be; the other kinds are
-## single terraces that lean, kept to test with.
+## single terraces that lean, kept to test with. {"terrace_1": "one", "terrace_2": "one"} is a hillside with level gardens
+## beside it: where one of those ends in a ledge, the hillside lies level along it, so that the ledge is as high all the way.
 
 const KINDS := {"lean": 0.25, "hill": 0.25, "steep": 0.45, "steep_hill": 0.45}  ## Metres up for each square along.
 const ALL := "all"
@@ -32,13 +33,13 @@ static func any(state: Dictionary) -> bool:
 static func kind(state: Dictionary, level: String) -> String:
 	if not any(state):
 		return ""
-	if state.shell.slopes.get(ALL) == ONE:
-		return ONE if Shell.FIRST.has(level) and not Shell.is_second(state) else ""
-	return state.shell.slopes.get(level, "")
+	var what: String = state.shell.slopes.get(level, state.shell.slopes.get(ALL, ""))
+	return "" if what == ONE and (not Shell.FIRST.has(level) or Shell.is_second(state)) else what
 
 
-static func is_one(state: Dictionary) -> bool:
-	return kind(state, Shell.FIXED) == ONE
+## Whether this piece of ground is part of the hillside. One that isn't is level, and may end in a ledge.
+static func is_one(state: Dictionary, level: String) -> bool:
+	return kind(state, level) == ONE
 
 
 ## One hillside, in metres above the sea: level at the front, where the ladder is, then up to the back and down to both sides.
@@ -53,7 +54,7 @@ static func _ramp(d: float) -> float:
 
 ## Whether two squares lie on one piece of ground that is walked over and not jumped.
 static func is_joined(sim: Sim, a: Vector2i, b: Vector2i) -> bool:
-	return has(sim, a) and has(sim, b) and (is_one(sim.state) or _level(sim, a) == _level(sim, b))
+	return has(sim, a) and has(sim, b) and (_level(sim, a) == _level(sim, b) or is_one(sim.state, _level(sim, a)) and is_one(sim.state, _level(sim, b)))
 
 
 static func tidy(it: Variant) -> Dictionary:
@@ -62,7 +63,9 @@ static func tidy(it: Variant) -> Dictionary:
 		return {ALL: ONE}
 	if it is Dictionary:
 		for level: Variant in it:
-			if level is String and level != Shell.FIXED and Shell.SECOND.has(level) and it[level] is String and KINDS.has(it[level]):
+			if level is String and Shell.FIRST.has(level) and it[level] is String and it[level] == ONE:
+				out[level] = ONE
+			elif level is String and level != Shell.FIXED and Shell.SECOND.has(level) and it[level] is String and KINDS.has(it[level]):
 				out[level] = it[level]
 	return out
 
@@ -109,7 +112,7 @@ static func at(sim: Sim, level: String, p: Vector2) -> float:
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			var t := here + Vector2i(x, y)
-			if flat.has(t) and (what == ONE or _level(sim, t) == level):
+			if flat.has(t) and (_level(sim, t) == level or what == ONE and is_one(sim.state, _level(sim, t))):
 				var k := 1.0 - smoothstep(0.0, REACH, (p - p.clamp(Vector2(t), Vector2(t + Vector2i.ONE))).length())
 				sum += k * (flat[t] + (Shell.FIRST[_level(sim, t)] - Shell.FIRST[level] if what == ONE else 0.0))
 				much += k
@@ -135,11 +138,11 @@ static func has(sim: Sim, tile: Vector2i) -> bool:
 ## Squares of lawn on boards whose grass has grown in. On one hillside they are drawn with the garden they lie beside.
 static func grown_over(sim: Sim) -> Array:
 	var map := Land.map(sim)
-	return map.keys().filter(func(t: Vector2i) -> bool: return is_ground(sim, map[t])) if is_one(sim.state) else []
+	return map.keys().filter(func(t: Vector2i) -> bool: return is_ground(sim, map[t])) if any(sim.state) else []
 
 
 static func is_ground(sim: Sim, square: Dictionary) -> bool:
-	return square.id == Land.LAWN and is_one(sim.state) and not Land.is_thin(square, sim.state.last_seen_utc)
+	return square.id == Land.LAWN and is_one(sim.state, _level(sim, Sim.tile_of(square))) and not Land.is_thin(square, sim.state.last_seen_utc)
 
 
 static func _level(sim: Sim, tile: Vector2i) -> String:
@@ -214,7 +217,7 @@ static func _flat(sim: Sim) -> Dictionary:
 				n += 1
 		for t: Vector2i in group if n else []:
 			if not flat.has(t) and kind(sim.state, _level(sim, t)) != "":
-				flat[t] = high / n - (Shell.FIRST[_level(sim, t)] if is_one(sim.state) else 0.0)
+				flat[t] = high / n - (Shell.FIRST[_level(sim, t)] if is_one(sim.state, _level(sim, t)) else 0.0)
 	_known[sim] = {"stood": 0, "count": items.size(), "newest": newest, "flat": flat}
 	return flat
 
