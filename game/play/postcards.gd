@@ -91,6 +91,35 @@ func open() -> void:
 	game.sound.effect("page", 1.0, 0.8)
 
 
+const THIRD := 3.0  ## How many times as high as somebody the picture is, when the camera is opened on them.
+
+
+## The same, turned to one animal, sharp on it and as near as makes it a third of the picture or as near as the lens goes. It goes on with
+## what it does. `node` is its node, as in Critters.One. Returns false if the camera can't be opened, or it is nowhere to be seen.
+func open_at(node: Node3D) -> bool:
+	var who := spotting.of(node)
+	if who.is_empty() or is_open():
+		return false
+	open()
+	if camera == null or not framing:
+		return false
+	_held_up = true
+	_far = _how_far()
+	glass.slid = glass.stops()[-1]
+	_let_go()
+	look_at_them(who)
+	var view: View = game.view
+	if view.can_move():
+		var far := float(view.want().distance) * view.zoom
+		view.zoom = clampf(view.zoom * glass.slid * float(who.high) * THIRD / Glass.FILM / maxf(far, 0.1), view.limits()[0], view.limits()[1])
+		far = float(view.want().distance) * view.zoom
+		if "long" in Lenses.owned(game.sim) and Glass.high_of(glass.slid) * far > float(who.high) * THIRD * 1.3:
+			glass.put("long")
+			glass.slid = clampf(Glass.FILM * far / (float(who.high) * THIRD), glass.stops()[0], glass.stops()[-1])
+			_aim()
+	return true
+
+
 ## A picture from this phone, to make a card of. The page it was opened from waits underneath, and `back` shows it again.
 func show_card(p: Dictionary, back: Callable) -> void:
 	if is_open():
@@ -630,7 +659,10 @@ func _take() -> void:
 		camera.tell(game.words.pictures.no_room)
 		return
 	camera.took(ImageTexture.create_from_image(picture))
-	if not card.is_empty():
+	var listed: String = spotting.count(lens)
+	if listed != "":
+		camera.tell(listed)
+	elif not card.is_empty():
 		camera.tell(game.album.kept_line(moment))
 	elif "kept" not in _kept().told:
 		_kept().told.append("kept")

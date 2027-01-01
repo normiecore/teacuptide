@@ -44,6 +44,14 @@ func everybody() -> Array[Dictionary]:
 	return out
 
 
+## Whoever this node is, as in everybody(), or {}.
+func of(node: Node3D) -> Dictionary:
+	for who in everybody():
+		if is_instance_valid(node) and (who.node == node or who.node.is_ancestor_of(node) or node.is_ancestor_of(who.node)):
+			return who
+	return {}
+
+
 func _add(out: Array[Dictionary], node: Node3D, who: Dictionary) -> void:
 	if is_instance_valid(node) and node.is_visible_in_tree():
 		out.append(who.merged({"node": node}))
@@ -125,3 +133,40 @@ static func full_name(id: String, kind: int) -> String:
 
 static func fact(id: String, kind: int) -> String:
 	return kind_of(id, kind).get("fact", Wildlife.all()[id].fact)
+
+
+# --- Who is on one of Mr Dace's lists (core/lenses.gd) ------------------------------------------------------------
+
+
+## A picture has been taken at home, so whoever can be made out in it counts. Returns what there is to say about the open list, or "".
+func count(lens: Dictionary) -> String:
+	if game.shore or not game.album._is_mine():
+		return ""
+	var new := Lenses.shot(game.sim, in_picture(lens), game.clock.now())
+	if new.is_empty():
+		return ""
+	var want: Dictionary = Favours.all()[Lenses.open_list(game.sim)].want[0]
+	var words: Dictionary = game.words.pictures
+	var have := Deeds.count(game.sim, want)
+	return words.list_done if have >= Deeds.need(want) else (words.on_list as String).format({"who": Wildlife.all()[new[0]].name, "have": have, "need": Deeds.need(want)})
+
+
+## The kinds of animal that can be made out in a picture.
+func in_picture(lens: Dictionary) -> Array:
+	var out := []
+	for who in everybody():
+		var there := middle(who)
+		if not who.has("id") or who.id in out or not there.is_finite():
+			continue
+		var at := Portrait._across(lens, there)
+		var high: float = float(who.high) / maxf(there.distance_to(lens.from.origin), 0.1) / float(lens.high)
+		if Rect2(0, 0, 1, 1).has_point(at) and high >= Lenses.SMALLEST and not _is_hidden(there, who):
+			out.append(who.id)
+	return out
+
+
+## Pictures taken at home before he had asked. Who is in them stands in the line that each can be drawn again from.
+func count_old_ones() -> void:
+	for p: Dictionary in game.pictures.all():
+		if p.get("place") == "home" and not p.has("by") and p.get("home", "") == "" and p.get("again", "") != "":
+			Lenses.shot(game.sim, DrawnAgain.read(p.again).get("cast", []).map(func(one: Dictionary) -> String: return one.id), float(p.t))

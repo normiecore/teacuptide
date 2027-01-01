@@ -21,6 +21,7 @@ extends RefCounted
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
+## {"shot": ["owl", "gecko"], "n": 1} is who has been photographed at home (core/lenses.gd).
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
@@ -35,7 +36,7 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part", "shot"]
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg", "inkling"]
 ## Kinds that can stop being so.
@@ -199,6 +200,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys() + content.coming
 		"made", "placed": return content.objects.keys()
+		"shot": return Wildlife.all().keys()
 		"built": return content.objects.keys().filter(func(id: String) -> bool: return Stages.has(content, id))
 		"part": return Unfold.PARTS.keys()
 		"terrace": return content.terraces.keys()
@@ -388,6 +390,8 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 		"part":
 			for id: String in s.get("unfold", {}).get("known", {}):
 				out[id] = float(s.unfold.known[id].t)
+		"shot":
+			out.merge(Lenses.of(sim).shot_utc)
 		"told":
 			out.merge(s.get("favours", {}).get("told", {}))
 		"chapter", "heard":

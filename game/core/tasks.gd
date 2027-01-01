@@ -388,7 +388,7 @@ static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 		elif about.has("steps"):
 			for s: Dictionary in Quests.steps(sim, id):
 				if not s.optional or s.done or not done:
-					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional, "at": s.at}))
+					steps.append(_step(s.words, s.done, "hope_favour", s.have, s.need).merged({"for": s["for"], "card": s.card, "optional": s.optional, "one_of": s.one_of, "at": s.at}))
 			steps.append(_step(words.mind.tell.format({"who": from}), done, "hope_favour"))
 		else:
 			var want: Dictionary = about.want[0] if about.want.size() == 1 else {}

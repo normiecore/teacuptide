@@ -397,8 +397,9 @@
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
   "frame": "Drag to turn, pinch to zoom.\nTouch an animal to see what it is.",
-  "auto": "Auto", "lenses": "Lenses", "page": "Read more",
+  "auto": "Auto", "page": "Read more",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
+  "on_list": "{who}, for Mr Dace's list. {have} of {need}.", "list_done": "That's four for Mr Dace. He's on Long Sand.",
   "no_room": "This phone has no room left for the picture.",
   "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",
   "change": "Change it",
@@ -1073,6 +1074,7 @@
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it? It stays that way.", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
  "handed": {
+  "lens": "Mr Dace's {thing}. In the camera, touch the lens's name to change it.",
   "thing": "{thing}. It's in your satchel, to put out at home.",
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",
