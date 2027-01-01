@@ -132,8 +132,14 @@ static func _wall(m: MeshKit, done: int) -> void:
 		m.surf(16, 5, func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var r := (1.0 - v) * (1.0 + 0.08 * sin(a * 4.0))
-			return Vector3(cos(a) * r * 0.55, -0.02 + 0.30 * k * (1.0 - r * r), 0.12 + sin(a) * r * 0.30), Burrow.EARTH.darkened(0.12), true)
+			return Vector3(cos(a) * r * 0.55, -0.02 + 0.42 * k * (1.0 - r * r), 0.12 + sin(a) * r * 0.30), Burrow.EARTH.darkened(0.12), true)
 		m.glow = 0.0
+		if done == 0:  # Somebody has tried to hold it up with what there was.
+			m.stuff = "wood"
+			for side: float in [-1.0, 1.0]:
+				m.box(Vector3(side * 0.27, 0.40, 0.14), Vector3(0.10, 0.95, 0.045), HomeKit.PALE_WOOD, Vector3(-0.50, 0, side * 0.10), 0.008)
+			m.box(Vector3(0.0, 0.60, 0.03), Vector3(0.96, 0.11, 0.045), HomeKit.PALE_WOOD.darkened(0.08), Vector3(-0.50, 0, 0.09), 0.008)
+			m.stuff = ""
 		for i in 5:
 			m.ball(Vector3(-0.45 + i * 0.23, 0.04, 0.36 + 0.06 * sin(i * 2.1)), Vector3.ONE * (0.035 + 0.02 * absf(sin(i * 1.3))), m.vary(Burrow.DAMP, 0.08), 7, 5, 0.15)
 	m.stuff = "stone"

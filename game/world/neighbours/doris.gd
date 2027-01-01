@@ -32,6 +32,8 @@ static func here(sim: Sim, place: String, light: String) -> Dictionary:
 		out.doris = {"at": _in("burrows", BESIDE[dug]), "yaw": PI, "acts": DIGGING}
 	else:
 		var now: Array = ROOMS[light]
+		if light == "day" and Story.on and Story.has_begun(sim, 4):  # The wall she can't get to stay up is there (data/story/jobs_4.json), and hers to look at.
+			now = [ROOMS.dusk[0], now[1], now[2]]
 		out.doris = {"at": _in("burrows", now[0]), "yaw": now[1], "acts": now[2]}
 	return out
 
