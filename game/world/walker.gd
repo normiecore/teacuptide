@@ -438,6 +438,7 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 	var roped := {}
 	if climbs and ropes and _middle.is_valid() and _middle.get_object() is Home:
 		roped = (_middle.get_object() as Home).ropes.links(_open)
+	var open := {}  # Which tiles are, once each has been asked about: round a corner the same one is asked about by all its neighbours.
 	var rings := [[start]]  # By how many steps away they are.
 	var out: Array[Vector2i] = []
 	if ends.has(start):
@@ -477,7 +478,9 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 					_put(rings, far + 1, top)
 				continue
 			var steps := 1
-			if not _open.call(next):
+			if not open.has(next):
+				open[next] = _open.call(next)
+			if not open[next]:
 				steps = _among(next) if climbs else 0
 				if steps == 0 and leaps:
 					steps = _over(next)
@@ -485,8 +488,11 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 				steps = maxi(1, _among(next))
 			if steps == 0 or d.x and d.y and (_is_stair(here) or climbs and (steps > 1 or _among(here) > 0)):
 				continue
-			if d.x and d.y and not (_open.call(here + Vector2i(d.x, 0)) and _open.call(here + Vector2i(0, d.y))):
-				continue
+			if d.x and d.y:
+				var along := here + Vector2i(d.x, 0)
+				var across := here + Vector2i(0, d.y)
+				if not (open[along] if open.has(along) else _open.call(along)) or not (open[across] if open.has(across) else _open.call(across)):
+					continue
 			if not can_cross(here, d):
 				if not leaps or d.x and d.y:
 					continue

@@ -92,7 +92,7 @@ static func _pieces() -> Array:
 	all.append(["Sounds by Leon Lin, from earshot (github.com/Leonxlnx/earshot), many of them made from public domain recordings by Joseph Sardin (BigSoundBank), Kenney, Andre_Desartistes, BenjaminNelan, CJspellsfish, dslrguide, KenRT, mhtaylor67, Mrguff, rombart, Stu5748, thatkellytrna, yossirafa100 and others.", 15])
 	all.append([_file.bind("res://audio/earshot-LICENSE.txt"), 13])
 	all.append([_file.bind("res://licences/instruments.txt"), 13])
-	all.append(["The flute, strings, horn, reeds, celesta and double bass are from the MuseScore General soundfont.", 15])
+	all.append(["The guitar, flute, strings, horn, reeds, celesta and double bass are from the MuseScore General soundfont.", 15])
 	all.append([_file.bind("res://audio/soundfont-LICENSE.txt"), 13])
 	all.append(["Public domain recordings by ahriik, amholma, conleec, Fission9, FlatHill, joseph.larralde, Kragnour, leonelmail, loopbasedmusic, Nox_Sound, PhilllChabbb, sengjinn and soundrecorder7, all from Freesound, and from the Versilian Community Sample Library. Public domain sounds by Wyzowl (SFX Kit).", 15])
 	all.append(["Also inside Godot", 22])

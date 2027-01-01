@@ -64,7 +64,7 @@ func build(look: Look, rules: Sim) -> void:
 	for id: String in sim.content.terraces:
 		if id in sim.state.home.terraces:
 			_show_terrace(id)
-		elif id not in Grown.GROUND and id not in Grown.LATER:
+		elif id not in Grown.GROUND and id not in Grown.LATER or id == OldCrust.next(sim):
 			_show_crust(id)
 	_build_ladder()
 	refresh()

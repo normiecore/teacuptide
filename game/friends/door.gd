@@ -21,6 +21,7 @@ const INVITE_GONE := 10.0  ## And how long we wait once whoever was there has go
 const SAY_BYE := 0.8  ## Seconds the last words get before the line is cut.
 const SETTLE := 4.0  ## And when a present has not been answered yet.
 const REST := 60.0  ## Seconds before we look by ourselves again for somebody who can't have us now.
+const ASK_AGAIN := 30.0  ## Seconds between two times of asking somebody who didn't sign in, as they open pages about friends.
 const CALLED_OFF := 2  ## Apple's number for a search that was cancelled.
 
 signal ready_to_host
@@ -39,6 +40,8 @@ var _want := ""
 var _signed_in := false
 var may_write := false  ## Whether Apple lets whoever is signed in write to others. Not for a child, nor where the phone's owner forbids it.
 var _no_sign_in := false  ## Somebody didn't sign in when asked. They are asked again when they look for a friend, or when the phone wakes.
+var _asked_again := -INF  ## When, in seconds of this phone, they were last asked because they opened a page about friends.
+var _asks_again := false  ## We wait for the answer to that, and what the page said stays until it comes.
 var _leave_in := -1.0
 var _look_in := -1.0
 var _apart := 0.0
@@ -79,6 +82,18 @@ func can() -> bool:
 func listen() -> void:
 	if can() and not _signed_in and _want == "":
 		_start("")
+
+
+## Somebody who didn't sign in opens a page about friends. They may have signed in since, or will now, so they needn't put
+## the game away first. Not for every page they turn, because Apple may show its own.
+func ask_again() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if not can() or not _no_sign_in or _want != "" or _asks_again or now - _asked_again < ASK_AGAIN:
+		return
+	_asked_again = now
+	_no_sign_in = false
+	_asks_again = true
+	_start(_quiet_want())
 
 
 func open_home() -> void:
@@ -126,6 +141,10 @@ func stop_quietly() -> void:
 	_stop_searching()
 	apple.ask("leave")
 	gate.left()
+
+
+func _quiet_want() -> String:
+	return "" if quiet_for == "" else ("host" if quiet_for.begins_with("host") else "visit")
 
 
 ## Whether Apple has said who plays here, and so whether they may write.
@@ -209,7 +228,7 @@ func is_unheard() -> bool:
 
 ## Why friends who are playing now can't meet me by themselves, as a line of data/friends.json, or "".
 func why_apart() -> String:
-	if quiet_for == "" or _want != "":
+	if quiet_for == "" or _want != "" and not _asks_again:
 		return ""
 	if not _signed_in:
 		return "no_apple"
@@ -246,7 +265,7 @@ func woke() -> void:
 		return
 	_no_sign_in = false
 	if quiet_for != "" and not _signed_in:  # They may have been in the phone's own Settings to sign in.
-		_start(quiet_for.get_slice(" ", 0).replace("guest", "visit"))
+		_start(_quiet_want())
 		return
 	_searching = false
 	if _open:
@@ -346,11 +365,12 @@ func step(dt: float, lost: bool) -> void:
 func _on_apple(e: Dictionary) -> void:
 	match e.get("e"):
 		"signed_in":
+			_asks_again = false
 			var is_new := not _signed_in
 			may_write = Friends.yes(e.get("personal"))
 			_signed_in = bool(e.get("allowed", true))  # Where the phone's owner forbids it, we ask again next time.
 			if is_new and _signed_in and _want == "" and quiet_for != "":  # Later than we waited for it.
-				_want = "host" if quiet_for.begins_with("host") else "visit"
+				_want = _quiet_want()
 			_me = str(e.get("id", ""))
 			if _signed_in or _want == "":
 				_go_on()
@@ -358,6 +378,7 @@ func _on_apple(e: Dictionary) -> void:
 				_want = ""
 				_complain("no_apple")
 		"sign_in_failed":
+			_asks_again = false
 			_no_sign_in = not Friends.yes(e.get("later"))  # Our own server may not know them yet. That is no answer of theirs, so we ask when we next look.
 			if _want != "":
 				_want = ""

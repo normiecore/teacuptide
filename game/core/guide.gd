@@ -312,20 +312,27 @@ static func wanted_plants(sim: Sim, only := "") -> Array:
 
 ## Whether there is something at a place that has been begun, or seen, and not done.
 static func unfinished(sim: Sim, place: String) -> bool:
+	return not left_there(sim, place).is_empty()
+
+
+## What that is, as ideas, the first to do first.
+static func left_there(sim: Sim, place: String) -> Array:
 	if not sim.been_to(place):
-		return false
+		return []
 	var out := []
-	if place == "river_mouth" and not (sim.state.people.has("bartle") and sim.state.choices.has("c_lamp")):
-		return true
+	if place == "river_mouth" and not sim.state.people.has("bartle"):
+		_add(out, "bartle", "bartle")
+	elif place == "river_mouth" and not sim.state.choices.has("c_lamp"):
+		_add(out, "lamp", "bartle")
 	if place == "long_sand" and "s_teapot" not in sim.state.secrets:
-		return true
+		_add(out, "ring", "secret")
 	_stories(sim, place, out)
 	var pool := sim.content.inland_of(place)
 	if pool == "green_pool" and sim.been_to(pool):
 		_pool(sim, out)
 	if place == "river_mouth":
 		_ferry(sim, out)
-	return not out.is_empty()
+	return out
 
 
 const FINDS := {"long_sand": ["shell", "listen", Vector2i(9, 13)], "grass_shoulder": ["string", "wind", Vector2i(5, 10)], "washing_cove": ["plug", "plug", Vector2i(2, 12)]}
@@ -853,12 +860,16 @@ static func next_to_make(sim: Sim) -> String:
 	var had := {}
 	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		had[thing.id] = true
-	var can: Array = sim.content.objects.keys().filter(func(id: String) -> bool: return not had.has(id) and sim.can_make(id))
+	# Only as many are looked at as it takes, because this is asked twice a second.
+	var new_here := func(id: String) -> bool: return not had.has(id) and sim.can_make(id)
 	for use: String in ["water", "fire", "rest", "table"]:  # Things that do something come before fences and paths.
-		for id: String in can:
-			if use in sim.content.objects[id].tags:
+		for id: String in sim.content.objects:
+			if use in sim.content.objects[id].tags and new_here.call(id):
 				return id
-	return "" if can.is_empty() else can[0]
+	for id: String in sim.content.objects:
+		if new_here.call(id):
+			return id
+	return ""
 
 
 ## Where each animal is first met, so nobody hears about one they have never seen.
@@ -976,6 +987,8 @@ static func _in_the_way(sim: Sim, now: float) -> Dictionary:
 ## `have` and `need` are beaches. New shell may be on any side, so that says no `where`. Once enough beaches have been seen
 ## it only wants the crab to walk again, and `need` is 0.
 static func more_room(sim: Sim) -> Dictionary:
+	if Growths.on():
+		return {"id": "growth", "have": 0, "need": 0, "where": ""} if Growths.waits_for(sim) >= 0 else {}
 	var crust := OldCrust.next(sim)
 	if crust != "":
 		var got := OldCrust.parts(sim, crust)
@@ -986,6 +999,13 @@ static func more_room(sim: Sim) -> Dictionary:
 	if parts[0] >= parts[1]:
 		return {"id": "shell_walk", "have": 0, "need": 0, "where": ""}
 	return {"id": "more_shell", "have": parts[0], "need": parts[1], "where": ""}
+
+
+## With the story on: what the next ground waits for, in Nipper's words. Only the question that is open already is named.
+static func says_of_room(sim: Sim, words: Dictionary) -> String:
+	var crab: String = sim.state.crab.name if sim.state.crab.name != "" else "The giant crab"
+	var it := Story.about(Growths.waits_for(sim)) if Growths.waits_for(sim) == Story.part(sim) else {}
+	return words.growth["first" if not it.is_empty() else "later"].format({"crab": crab, "question": it.get("question", "")})
 
 
 ## How much of what an animal wants is already here: [have, need].
