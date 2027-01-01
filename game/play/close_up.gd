@@ -49,6 +49,7 @@ var _yaw := 0.0
 var _idle := 0
 var _all: Array[Node3D] = []  ## Everybody who is in the picture.
 var _speaks: Node3D  ## Whose head the bubble is over just now.
+var _speaks_up := false  ## Whether they have a voice: a person, or somebody with a line of their own in this talk.
 var _told := false  ## Whether the line is about them, and isn't theirs.
 var _ended := Callable()
 var _left_out: Array[Node3D] = []  ## Who isn't drawn meanwhile, because they stood in front.
@@ -107,6 +108,7 @@ func talk(whom: Node3D, called: String, lines: Array, done := Callable(), about 
 	_idle = 0
 	_ended = about.get("ended", _ended)
 	var left := lines.duplicate()
+	_speaks_up = Folk.people().has(about.get("who", "")) or lines.any(func(line: String) -> bool: return not line.begins_with(Sayings.TOLD) and _who_says(line, about).is_empty())
 	_speaks = whom
 	var bubble: Bubble = game.hud.open_bubble(called, _head_on_screen)
 	bubble.waits = game.view.is_leaving
@@ -161,7 +163,8 @@ func _say(bubble: Bubble, line: String, whom: Node3D, called: String, about: Dic
 	var who := _who_says(line, about)
 	var here := is_instance_valid(who.get("node"))
 	_speaks = who.node if here else whom
-	bubble.speaker(who.name if not who.is_empty() else called)
+	# What somebody does is no line of theirs, so their name isn't over it. It stays for whoever never says a word, because there it tells who that is.
+	bubble.speaker(who.name if not who.is_empty() else "" if _speaks_up and line.begins_with(Sayings.TOLD) else called)
 	var words := line.substr(line.find(": ") + 2) if not who.is_empty() else line
 	bubble.put(words if here or who.is_empty() else Sayings.TOLD + words)  # Only heard, from somewhere: no tail.
 	game.hud.remind_later(bubble)

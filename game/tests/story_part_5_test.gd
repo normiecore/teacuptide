@@ -172,6 +172,7 @@ func case_the_first_window() -> void:
 	check(panes != null and panes.material_override == main.look.tall, "the light gets out of the way with its house")
 	await wait(3.0)
 	var sid: NeighbourSpots.One = main.whereabouts.spots.washing_cove.ones.get("sid")
+	print("PROBE ", Named.ready(sim, "sid", main.clock.now()).get("id"), " ", Named.of(sim).sid.told.keys(), " ", sid != null, " ", sid.minds.get("at") if sid else 0, main.talking_now() if main.has_method("talking_now") else "", main.close.is_on(), main.whereabouts.talking_to())
 	check(Hoard.is_stopping(sim) and sid != null and is_same(sid.minds.get("at"), Strand.STEP_TILE), "Sid is at her step by the time the list says so")
 	await picture("five_window")
 
