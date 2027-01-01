@@ -13,11 +13,11 @@ def _dents(count, seed, even, wide):
 
 def clay():  # Pressed out by thumb.
     h = 0.0022 * _dents(20, 5, 0.45, 9) + 0.0016 * noise(2, seed=1, octaves=2)
-    return dict(tile=0.8, relief=0.5, pool=0.16, coat=1.0, height=h)
+    return dict(tile=0.8, relief=0.5, pool=0.16, coat=0.57, height=h)
 
 
 def smooth():
-    return dict(tile=1.0, relief=0.5, pool=0.06, coat=1.0, height=0.0006 * noise(2, seed=3, octaves=2))
+    return dict(tile=1.0, relief=0.5, pool=0.06, coat=0.58, height=0.0006 * noise(2, seed=3, octaves=2))
 
 
 def thrown():  # The rings a potter's fingers leave on the wheel, no two the same width.
@@ -59,7 +59,7 @@ def crackle():  # Large cracks first, then finer ones that stop where they meet 
 
 
 def skin():
-    return dict(tile=0.4, relief=0.3, pool=0.04, coat=0.55, height=0.0008 * noise(4, seed=12, octaves=2))
+    return dict(tile=0.4, relief=0.3, pool=0.04, coat=0.3, height=0.0008 * noise(4, seed=12, octaves=2))
 
 
 def eye():
@@ -68,4 +68,4 @@ def eye():
 
 def iron():  # Cast, then beaten: broad hammer marks that meet in soft edges.
     h = 0.0026 * _dents(48, 14, 0.5, 1.8)
-    return dict(tile=0.48, relief=1.0, pool=0.10, coat=0.7, height=h)
+    return dict(tile=0.48, relief=1.0, pool=0.10, coat=0.525, height=h)

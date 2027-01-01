@@ -191,7 +191,7 @@ func eyes(at: Vector3, size: float, iris: Variant = null, out := Vector3(0.75, 0
 
 ## `reach` is how far a pose may stretch beyond the shape at rest.
 func done(look: Look, reach := 0.5) -> void:
-	material_override = look.joined
+	material_override = look.folk
 	put_on(_join(), reach)
 
 

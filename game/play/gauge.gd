@@ -28,6 +28,8 @@ var _skip := 30  ## Frames left out, after starting or coming back.
 var _asking := 0.0
 var _away := false  ## Put away, or under the phone's own pages. A game closed from there was closed by its player.
 var _was := {}  ## How things stood in the last frame. See _notice.
+var _steps := []  ## How long each part of opening took: [what, milliseconds].
+var _hand_in := INF  ## Seconds until memory used only for opening is handed back to the phone.
 var _lately := ""
 var _lately_at := -99.0  ## In seconds of play.
 
@@ -58,7 +60,27 @@ func _mark(place: String) -> void:
 	data["open"] = {"place": place, "after": _lately if data.played - _lately_at < 10.0 else "", "played": data.played, "used": float(phone.get("used", 0.0))}
 
 
+## A part of opening is done. The first also counts what came before the game's own code.
+func opening(what: String) -> void:
+	_steps.append([what, Time.get_ticks_msec() - _steps.reduce(func(sum: int, s: Array) -> int: return sum + int(s[1]), 0)])
+
+
+## The first opening of a version is kept beside the newest, because it has more to do.
+func opened() -> void:
+	data["opening"] = [data.opening[0], _steps] if data.get("opening") is Array and data.opening.size() else [_steps]
+	_hand_in = 4.0  # The loading picture has gone by then.
+	save()
+
+
+func _hand_back(when: String) -> void:
+	if _apple and OS.has_feature("android"):  # What an iPhone counts as in use has not been looked at.
+		_apple.ask("hand_back", {"when": when})
+
+
 func _on_apple(event: Dictionary) -> void:
+	if event.get("e") == "handed_back":
+		data.get_or_add("handed", {})[str(event.get("when", ""))] = [float(event.get("from", 0.0)), float(event.get("to", 0.0))]
+		_apple.ask("phone")
 	if event.get("e") != "phone":
 		return
 	var first := phone.is_empty()
@@ -104,6 +126,10 @@ func _process(_dt: float) -> void:
 		_look_in = 10.0
 		if _apple:
 			_apple.ask("phone")
+	_hand_in -= took
+	if _hand_in <= 0.0:
+		_hand_in = INF
+		_hand_back("opening")
 	if _skip > 0:  # Not the first frames, nor the gap while the phone was put away. However long any other pause is, it's the game's own.
 		_skip -= 1
 		return
@@ -179,11 +205,14 @@ func _notification(what: int) -> void:
 		_away = true
 		data.erase("open")
 		save()
+		if what == NOTIFICATION_APPLICATION_PAUSED:  # The less it holds, the longer the phone keeps it open.
+			_hand_back("put away")
 	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_away = false
 		_skip = 30
 		_save_in = 0.0
 	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		_hand_back("asked for")
 		data["low"] = int(data.get("low", 0)) + 1
 		save()
 
@@ -208,7 +237,7 @@ func _perhaps_ask(dt: float) -> void:
 
 func open_page(back: Callable) -> void:
 	var answers := []
-	if _apple and not OS.has_feature("android"):  # The privacy words for reports speak of iPhones only.
+	if _sends():
 		answers.append(["Send it", send])
 	else:
 		answers.append(["Copy it", func() -> void:
@@ -242,6 +271,11 @@ func _on_sent(arrived: bool) -> void:
 		game.hud.open_choice(ReportPost.NOT_SENT, [["Try again", send], ["Close", game.hud.close]])
 
 
+## Whether the page has Send it. The privacy words for reports speak of iPhones only, and not of how long opening took.
+func _sends() -> bool:
+	return _apple != null and not OS.has_feature("android")
+
+
 func report() -> String:
 	var lines: Array[String] = ["How %s runs" % GameName.text(), data.version]
 	if not phone.is_empty():
@@ -254,6 +288,8 @@ func report() -> String:
 	if game.look.full:
 		lines.append("Always the full picture")
 	lines.append("Played %s in this version" % _minutes(data.played))
+	if not _sends():  # What is sent is what is on the page, so it stands on neither.
+		lines.append_array(_openings())
 	lines.append("")
 	lines.append("Frames a second (%s):" % ("30 was chosen" if game.look.wanted == 30 else "30 now, because 60 was too much" if game.look.is_halved() else "60 is the aim"))
 	var some := false
@@ -280,6 +316,9 @@ func report() -> String:
 	var most: Array = data.get("memory", [])
 	if most.size() == 3 and float(most[0]) > 0.0:
 		lines.append("Memory: %d MB now, %d MB at most%s, with %d MB to spare" % [roundi(float(phone.get("used", 0.0))), roundi(float(most[0])), _where(most[2]), roundi(float(most[1]))])
+	var handed: Dictionary = data.get("handed", {})
+	for when: String in handed:
+		lines.append("Handed back %s: %d MB to %d MB" % [{"opening": "after opening", "put away": "when put away"}.get(when, "when asked"), roundi(handed[when][0]), roundi(handed[when][1])])
 	if data.get("low", 0) > 0:
 		lines.append("The phone asked for memory back: %d times" % data.low)
 	for one: Dictionary in data.get("closed", []):
@@ -294,6 +333,19 @@ func report() -> String:
 
 static func _where(place: String) -> String:
 	return " while opening" if place == "opening" else " (%s)" % PLACES.get(place, "between places")
+
+
+func _openings() -> Array[String]:
+	var lines: Array[String] = []
+	var openings: Array = data.get("opening", [])
+	for i in openings.size():
+		lines.append("%s %s seconds: %s" % ["Opened the first time in" if i == 0 else "The last time in", _seconds(openings[i].reduce(func(sum: float, s: Array) -> float: return sum + s[1], 0.0)),
+			", ".join(openings[i].map(func(s: Array) -> String: return "%s %s" % [s[0], _seconds(s[1])]))])
+	return lines
+
+
+static func _seconds(ms: float) -> String:
+	return "%.1f" % (ms / 1000.0)
 
 
 static func _share(of: float) -> String:
