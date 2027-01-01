@@ -27,7 +27,7 @@ static func has_come(sim: Sim, n: int) -> bool:
 	match n:
 		CRUST: return OldCrust.FIRST.all(func(id: String) -> bool: return id in open)
 		LEDGE, SIDE, SLOPE: return has_come(sim, SHELL) or Ledge.nth(sim) > BY_SIDE.find(n)
-		SHELL: return Shell.is_second(sim.state)
+		SHELL: return Shell.nth(sim.state) > 1
 		TOP: return SUMMIT in open
 	return false
 
@@ -75,7 +75,7 @@ static func of_side(sim: Sim) -> int:
 
 ## Whether there is a new side to come now, with everything before it done.
 static func is_side_due(sim: Sim) -> bool:
-	return on() and not Shell.is_second(sim.state) and OldCrust.next(sim) == "" and Ledge.at(sim.state) == "" and not Ledge.is_budding(sim.state) and Ledge.nth(sim) < sides(sim)
+	return on() and not has_come(sim, SHELL) and OldCrust.next(sim) == "" and Ledge.at(sim.state) == "" and not Ledge.is_budding(sim.state) and Ledge.nth(sim) < sides(sim)
 
 
 ## The ground whose crust is loose now, or "".
@@ -90,7 +90,7 @@ static func waits_for(sim: Sim) -> int:
 		return -1
 	if OldCrust.next(sim) != "":
 		return TOP if OldCrust.next(sim) == SUMMIT else CRUST
-	if Shell.is_second(sim.state) or Ledge.nth(sim) >= Grown.GROUND.size():
+	if has_come(sim, SHELL) or Ledge.nth(sim) >= Grown.GROUND.size():
 		return -1
 	return BY_SIDE[Ledge.nth(sim)] if Ledge.nth(sim) < BY_SIDE.size() else TOP
 

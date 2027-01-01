@@ -63,7 +63,7 @@ var took := {}  ## Milliseconds of the slowest and of all: {what: [slowest, sum,
 var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
 var knitted := {}  ## The day each thing to knit opened.
 var start_of := 0.0
-var lands := 0  ## How many terraces there have been.
+var lands := {}  ## How many terraces there have been, by home: several take turns in friends_months.gd.
 var moved := 0.0  ## When it changed its shell.
 
 
@@ -143,7 +143,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	start_of = began
 	hidden = {}
 	moved = 0.0
-	lands = 0
+	lands = {}
 	brood = {}
 	astray = {}
 	var open := {}  # {task: [how far, since which visit]}
@@ -306,9 +306,10 @@ func day_of(light: String, n: int) -> void:
 	if Growths.on():  # At home for a moment with nothing else to do: play/growth_play.gd.
 		Ledge.bud(sim, t)
 	var ground: int = Rooms.garden(sim).terraces.size()
-	if ground < lands:
+	var home: String = str(sim.state.get("save_id", ""))  # Not the player: one player can have two homes.
+	if ground < lands.get(home, 0):
 		fault("the garden has less ground than it had", "")
-	lands = ground
+	lands[home] = ground
 	if Ledge.is_budding(sim.state):  # Whichever side they fancy.
 		Ledge.choose(sim, pick(Ledge.sides(sim)), t - Ledge.GROWS)
 	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.

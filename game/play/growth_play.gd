@@ -436,7 +436,7 @@ func _tell_of_crust() -> void:
 	if id == "":
 		return
 	var n := Growths.TOP if id == Growths.SUMMIT else Growths.CRUST
-	if game.sim.seen(Growths.TOLD + str(n)) or not game.nipper.leaves_room():
+	if game.sim.seen(Growths.TOLD + str(n)) or game.hud.toast_text() != "" or game.quiet.hushes():  # This is news, and comes before small talk.
 		return
 	game.sim.mark_seen(Growths.TOLD + str(n))
 	game.home.rattle(id)
