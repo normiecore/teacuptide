@@ -1,7 +1,7 @@
 extends "res://tests/undo_play_test.gd"
 ## Everything that is done on level ground, done on ground that slopes (core/slope.gd), by touch: walking, planting, watering,
 ## building, moving, taking back. Once for a gentle slope and once for a steep one.
-## Also run with: STEEP=1
+## Also run with: ONE=1 STEEP=1
 
 const MIDDLE := "terrace_2"
 const BACK := "terrace_3"
@@ -10,7 +10,7 @@ var steep := OS.has_environment("STEEP")
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "no_bare_cuts", "nobody_floats"]))
+		OS.set_environment("ONLY", ",".join(["rules", "every_thing_stands_level", "saved_and_left_alone", "who_gets_where", "walking", "planting_and_watering", "a_bench_is_put_moved_and_taken_back", "a_room_is_built", "fences_and_paths_run_on", "one_hillside", "nobody_floats"]))
 
 
 func sloping(items := [], plants := []) -> Dictionary:
@@ -20,7 +20,7 @@ func sloping(items := [], plants := []) -> Dictionary:
 			s.home.terraces.append(id)
 	s.shell = Shell.fresh()
 	if not OS.has_environment("LEVEL"):  # To see whether a failure comes from the slope at all.
-		s.shell.slopes = {MIDDLE: "steep" if steep else "lean", BACK: "steep_hill" if steep else "hill"}
+		s.shell.slopes = {"all": "one"} if OS.has_environment("ONE") else {MIDDLE: "steep" if steep else "lean", BACK: "steep_hill" if steep else "hill"}
 	return s
 
 
@@ -45,10 +45,20 @@ func under(p: Vector3) -> float:
 
 func case_rules() -> void:
 	await open_sloping()
+	if OS.has_environment("ONE"):
+		var highest: float = main.home.tile_middle(Vector2i(2, -10)).y
+		check(highest > main.home.tile_middle(Vector2i(2, -5)).y and is_equal_approx(main.home.tile_middle(Vector2i(2, 3)).y, 9.7), "up to the back, and level in front")
+		check(Slope.tidy({"all": "x"}).is_empty() and Slope.tidy(sim.state.shell.slopes) == {"all": "one"}, "only what is known is taken")
+		_touches()
+		return
 	var by: float = Slope.KINDS[sim.state.shell.slopes[MIDDLE]]
 	check(is_equal_approx(main.home.tile_middle(Vector2i(2, -4)).y - main.home.tile_middle(Vector2i(2, -3)).y, by), "each square lies that much higher than the one before")
 	check(main.home.tile_middle(Vector2i(0, -8)).y > main.home.tile_middle(Vector2i(-2, -8)).y + by and main.home.tile_middle(Vector2i(1, -8)).y > main.home.tile_middle(Vector2i(3, -8)).y + by, "low to high to low")
 	check(Slope.rise(sim, Vector2i(2, 2)) == 0.0 and Slope.tidy({Shell.FIXED: "hill", BACK: "x", "terrace_9": 4}).is_empty(), "the front stays level, and only what is known is taken")
+	_touches()
+
+
+func _touches() -> void:
 	for y in range(-10, -4):
 		for x in range(-2, 4):
 			var at: Vector3 = main.home.to_global(main.home.tile_middle(Vector2i(x, y)))
@@ -233,33 +243,31 @@ func case_fences_and_paths_run_on() -> void:
 	check(worst < 0.03, "each piece meets the next: %.3f m apart at most" % worst)
 
 
-## Ground ends in a bank wherever it ends: no upright cut towards what lies lower, nothing of it over what stands there, and
-## all of it is still there after what is beside it has changed.
-func case_no_bare_cuts() -> void:
-	HomeGround.everywhere = true
-	await open_sloping([["lantern", 2, -4]], [], Vector2i(3, 2))
-	var g: HomeGround = main.home.ground
-	var steepest := 0.0
-	var high := 0
-	for id: String in [MIDDLE, BACK]:
-		for i in 160:
-			var r := g._rim(id, i / 160.0 * TAU)
-			if r.drop == INF or r.drop < 0.1:
-				continue
-			high += 1
-			steepest = maxf(steepest, r.drop / clampf(r.drop * 0.5, 0.12, HomeGround.BANK))
-	check(high > 40, "there are banks to look at: %d" % high)
-	check(steepest < 6.0, "none is as steep as a wall: %.1f up for each across" % steepest)
-	check(g._taken_beside(BACK).has(Vector2i(2, -4)), "stones keep off the lantern")
-	var was := g._around(BACK)
-	sim.put_away(thing("lantern"))
-	main.home.refresh()
-	await wait(1.0)
-	check(g._around(BACK) != was, "and may come when it has gone")
+## No garden ends in a step where another begins, nowhere on the hillside is steep, and the drawing of it has no gap.
+func case_one_hillside() -> void:
+	OS.set_environment("ONE", "1")
+	await open_sloping([["lantern", 2, -4], ["bench", 1, -1]], [], Vector2i(3, 2))
+	OS.unset_environment("ONE")
+	var most := 0.0
+	for y in range(-10, 6):
+		for x in range(-2, 7):
+			for way: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var a := Vector2i(x, y)
+				if sim.terrace_of(a) != "" and sim.terrace_of(a + way) != "" and sim.terrace_of(a) != sim.terrace_of(a + way):
+					most = maxf(most, absf(main.home.tile_middle(a).y - main.home.tile_middle(a + way).y))
+					check(Slope.is_joined(sim, a, a + way), "%s is walked from to the next, not jumped" % a)
+	check(most > 0.0 and most <= Slope.EASY, "from one garden to the next is no step: %.2f m at most" % most)
+	for x in range(0, 24):  # Both draw the same border.
+		var p := Vector2(x * 0.25, 0.0)
+		var one: float = main.home.height_of(Shell.FIXED) + Slope.at(sim, Shell.FIXED, p)
+		var two: float = main.home.height_of(MIDDLE) + Slope.at(sim, MIDDLE, p)
+		check(absf(one - two) < 0.002, "no gap at %s: %.3f and %.3f" % [p, one, two])
 	for id: String in main.home._grounds:
 		check(is_instance_valid(main.home._grounds[id]) and main.home._batch._groups.has(id), "%s is drawn" % id)
-	await picture("slope_banks")
-	HomeGround.everywhere = false
+	var to := Vector2i(0, -9)
+	main.walker.go([to] as Array[Vector2i], false)
+	await until(func() -> bool: return main.walker.tile == to and not main.walker.is_walking(), "from the front to the very back on foot", 30.0)
+	await picture("slope_one")
 
 
 ## Whoever is about at home, for a while.

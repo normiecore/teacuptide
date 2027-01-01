@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of a home with ground that slopes (core/slope.gd), which no player has, and what each view costs to draw.
 ##   ... -s res://tests/slope_shot.gd -- OUT_FOLDER KIND [NAME:yaw:zoom:x:y[:tilt] ...]
-## KIND is "flat", "gentle" or "steep". BARE=1 leaves out everything that stands there.
+## KIND is "flat", "one" (one hillside), "gentle" or "steep". BARE=1 leaves out everything that stands there.
 
 
 func _initialize() -> void:
@@ -14,9 +14,6 @@ func _initialize() -> void:
 	while main.mode == main.Mode.LOADING:
 		await process_frame
 	main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if OS.has_environment("EDGE"):
-		HomeGround.edge = OS.get_environment("EDGE")
-		HomeGround.everywhere = true
 	(load("res://tests/shot.gd") as Script).furnish(main)
 	lay_out(main, args[1], OS.has_environment("BARE"))
 	main.home.refresh()
@@ -47,7 +44,7 @@ func _initialize() -> void:
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/%s_%s.png" % [args[0], OS.get_environment("EDGE") + args[1], p[0]])
+		root.get_texture().get_image().save_png("%s/%s_%s.png" % [args[0], args[1], p[0]])
 		print("COST %s %s %d %d" % [args[1], p[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		main.look.stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	main.save_file.erase()
@@ -65,7 +62,9 @@ static func lay_out(main: Node, kind: String, empty := false) -> void:
 		if id not in sim.state.home.terraces:
 			sim.state.home.terraces.append(id)
 			main.home.open_terrace(id)
-	if kind != "flat":
+	if kind == "one":
+		sim.state.shell.slopes = {"all": "one"}
+	elif kind != "flat":
 		sim.state.shell.slopes = {"terrace_2": "lean", "terrace_3": "hill"} if kind == "gentle" else {"terrace_2": "steep", "terrace_3": "steep_hill"}
 	if empty:
 		return

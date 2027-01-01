@@ -201,7 +201,7 @@ func _is_slope(a: Vector2i, b: Vector2i) -> bool:
 	if _middle.get_object() is not Home:
 		return false
 	var sim := (_middle.get_object() as Home).sim
-	return Slope.has(sim, a) and sim.terrace_of(a) == sim.terrace_of(b)
+	return Slope.is_joined(sim, a, b)
 
 
 func _goes_on(t: Vector2i, side: Vector2i) -> bool:
@@ -212,7 +212,7 @@ func _is_level(a: Vector2i, b: Vector2i) -> bool:
 	if _middle.get_object() is not Home:
 		return absf(_middle.call(a).y - _middle.call(b).y) < 0.3
 	var sim := (_middle.get_object() as Home).sim
-	return sim.terrace_of(a) == sim.terrace_of(b)
+	return sim.terrace_of(a) == sim.terrace_of(b) or Slope.is_joined(sim, a, b)
 
 
 ## Tiles with a plant on or round these, on the same level, for when there is no better place to stand.

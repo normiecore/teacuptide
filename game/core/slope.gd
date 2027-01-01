@@ -8,9 +8,16 @@ extends RefCounted
 ## the ground is as it was once the thing has gone. Plants, people and animals stand upright on their own square. What lies
 ## flat and what runs on from square to square leans with the ground (Home.rest_of).
 ##
-## Kept in state.shell.slopes as {terrace: kind}, and only while there are any.
+## Kept in state.shell.slopes as {terrace: kind}, and only while there are any. {"all": "one"} is a whole home that is one
+## hillside: no garden ends in a step, each runs on into the next. That is how ground is meant to be; the other kinds are
+## single terraces that lean, kept to test with.
 
 const KINDS := {"lean": 0.25, "hill": 0.25, "steep": 0.45, "steep_hill": 0.45}  ## Metres up for each square along.
+const ALL := "all"
+const ONE := "one"
+const GENTLY := 0.25  ## Metres up for each square along, at most, on one hillside. About fourteen degrees.
+const LEVEL := Vector2(0.0, 6.0)  ## From left to right, what lies level in the middle of it. It goes down to both sides.
+const FOOT := 2.0  ## And from front to back, where it begins to go up. Then the shell lies under it everywhere.
 const EASY := 0.3  ## More than this from one square to the next, and animals and small crabs go round. People don't.
 const REACH := 0.45  ## How far past its squares the ground round a thing still gives way, in metres. Under half, so the next square keeps its height.
 
@@ -23,11 +30,36 @@ static func any(state: Dictionary) -> bool:
 
 
 static func kind(state: Dictionary, level: String) -> String:
-	return state.shell.slopes.get(level, "") if any(state) else ""
+	if not any(state):
+		return ""
+	if state.shell.slopes.get(ALL) == ONE:
+		return ONE if Shell.FIRST.has(level) and not Shell.is_second(state) else ""
+	return state.shell.slopes.get(level, "")
+
+
+static func is_one(state: Dictionary) -> bool:
+	return kind(state, Shell.FIXED) == ONE
+
+
+## One hillside, in metres above the sea: level at the front, where the ladder is, then up to the back and down to both sides.
+static func hillside(p: Vector2) -> float:
+	return Shell.FIRST[Shell.FIXED] + _ramp(FOOT - p.y) - _ramp(LEVEL.x - p.x) - _ramp(p.x - LEVEL.y)
+
+
+## Begins level and never gets steeper than it may be.
+static func _ramp(d: float) -> float:
+	return GENTLY * (sqrt(d * d + 1.0) - 1.0) if d > 0.0 else 0.0
+
+
+## Whether two squares lie on one piece of ground that is walked over and not jumped.
+static func is_joined(sim: Sim, a: Vector2i, b: Vector2i) -> bool:
+	return has(sim, a) and has(sim, b) and (is_one(sim.state) or _level(sim, a) == _level(sim, b))
 
 
 static func tidy(it: Variant) -> Dictionary:
 	var out := {}
+	if it is Dictionary and it.get(ALL) is String and it[ALL] == ONE:
+		return {ALL: ONE}
 	if it is Dictionary:
 		for level: Variant in it:
 			if level is String and level != Shell.FIXED and Shell.SECOND.has(level) and it[level] is String and KINDS.has(it[level]):
@@ -37,6 +69,8 @@ static func tidy(it: Variant) -> Dictionary:
 
 ## How high bare ground lies over the lowest it could be there. `p` counts in squares, and the middle of one is at a half.
 static func bare(what: String, level: String, p: Vector2) -> float:
+	if what == ONE:
+		return hillside(p) - Shell.FIRST[level]
 	var r := Content.rect_of(level)
 	var by: float = KINDS[what]
 	p = p.clamp(Vector2(r.position), Vector2(r.end))  # Past its edge it goes on level, so what is held out there is not lost.
@@ -67,7 +101,7 @@ static func at(sim: Sim, level: String, p: Vector2) -> float:
 	var out := bare(what, level, p)
 	var flat := _flat(sim)
 	var here := Vector2i(p.floor())
-	if flat.has(here):
+	if flat.has(here) and _level(sim, here) == level:
 		return flat[here]
 	var sum := 0.0
 	var much := 0.0
@@ -75,9 +109,9 @@ static func at(sim: Sim, level: String, p: Vector2) -> float:
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			var t := here + Vector2i(x, y)
-			if flat.has(t) and _level(sim, t) == level:
+			if flat.has(t) and (what == ONE or _level(sim, t) == level):
 				var k := 1.0 - smoothstep(0.0, REACH, (p - p.clamp(Vector2(t), Vector2(t + Vector2i.ONE))).length())
-				sum += k * flat[t]
+				sum += k * (flat[t] + (Shell.FIRST[_level(sim, t)] - Shell.FIRST[level] if what == ONE else 0.0))
 				much += k
 				most = maxf(most, k)
 	return lerpf(out, sum / much, most) if much > 0.0 else out
@@ -109,9 +143,10 @@ static func look(sim: Sim, level: String) -> String:
 	if what == "":
 		return ""
 	var flat := _flat(sim)
-	var here := flat.keys().filter(func(t: Vector2i) -> bool: return _level(sim, t) == level)
+	var near := Content.rect_of(level).grow(1)
+	var here := flat.keys().filter(func(t: Vector2i) -> bool: return near.has_point(t) if what == ONE else _level(sim, t) == level)
 	here.sort()
-	return what + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
+	return what + (str(sim.state.home.terraces) if what == ONE else "") + str(here.map(func(t: Vector2i) -> Array: return [t, snappedf(flat[t], 0.001)]))
 
 
 ## Forgets where things stand if any has moved. Home asks once a second.
@@ -165,11 +200,11 @@ static func _flat(sim: Sim) -> Dictionary:
 			var level := _level(sim, t)
 			var what := kind(sim.state, level)
 			if what != "" and not flat.has(t):
-				high += bare(what, level, Vector2(t) + Vector2.ONE * 0.5)
+				high += bare(what, level, Vector2(t) + Vector2.ONE * 0.5) + (Shell.FIRST[level] if what == ONE else 0.0)
 				n += 1
 		for t: Vector2i in group if n else []:
 			if not flat.has(t) and kind(sim.state, _level(sim, t)) != "":
-				flat[t] = high / n
+				flat[t] = high / n - (Shell.FIRST[_level(sim, t)] if is_one(sim.state) else 0.0)
 	_known[sim] = {"stood": 0, "count": items.size(), "newest": newest, "flat": flat}
 	return flat
 

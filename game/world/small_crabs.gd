@@ -544,7 +544,7 @@ func _follow_path(p: Pal, dt: float) -> void:
 		var here := home.tile_at(p.node.position)
 		if Slope.has(home.sim, here):  # Up a slope step by step, and not ahead of it.
 			ground = home.on_ground(p.node.position, here).y
-	p.node.position.y = lerpf(p.node.position.y, ground, 1.0 - exp(-dt * 12.0))
+	p.node.position.y = lerpf(p.node.position.y, ground, 1.0 - exp(-dt * 20.0))
 	if gap.length() <= stride:
 		p.node.position = Vector3(aim.x, p.node.position.y, aim.z)
 		p.tile = p.path.pop_front()

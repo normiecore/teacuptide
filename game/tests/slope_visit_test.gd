@@ -21,7 +21,7 @@ func home_for(who: String) -> Dictionary:
 	s.home.plants = []
 	s.shell = Shell.fresh()
 	var steep := OS.has_environment("STEEP")
-	s.shell.slopes = {"terrace_2": "steep" if steep else "lean", "terrace_3": "steep_hill" if steep else "hill"}
+	s.shell.slopes = {"all": "one"} if OS.has_environment("ONE") else {"terrace_2": "steep" if steep else "lean", "terrace_3": "steep_hill" if steep else "hill"}
 	return s
 
 
