@@ -24,7 +24,6 @@ extends RefCounted
 ## {"shot": ["owl", "gecko"], "n": 1} is who has been photographed at home (core/lenses.gd).
 ## {"story": 2} holds from the day the second part of the main story begins (core/story.gd), and never while that is switched off.
 ## {"job": "dig"} is something done by hand for the main story (core/story_jobs.gd), and {"left": "dig"} once the player has been elsewhere since.
-## {"shot": ["owl", "gecko"], "n": 1} is who has been photographed at home (core/lenses.gd).
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
