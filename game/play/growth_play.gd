@@ -9,6 +9,9 @@ extends Node
 ## changed in one step. Whatever cuts the rest short loses nothing of it.
 ##
 ## For a scene that shows one itself: hold() keeps it from beginning by itself, and begin() is called when the scene is there.
+## What it changes is saved first, in play/ledge_play.gd. Then the scene may show how it came about, on the real crab:
+## show_plates() and show_side(), with a share from 0 to 1, and `low` while the crab is to lie low. Each ends with 1, also
+## when it is skipped.
 
 const CALM := 4.0  ## Seconds at home with nothing going on before one begins,
 const DOWN := 3.4  ## how long the crab takes to settle,
@@ -27,6 +30,7 @@ const FROM := Vector2i(2, 4)  ## About where the ladder ends.
 
 var game: Node
 var side := ""  ## The side being lifted.
+var low := false  ## A scene has the crab lie low.
 var _held := false
 var _here := 0.0
 var _look_in := 0.0
@@ -39,6 +43,7 @@ var _who: Array[Helper] = []
 var _phase := ""  ## come, lift, rake, go.
 var _t := 0.0
 var _pulls := 0
+var _my_rope: MeshInstance3D
 
 
 ## Somebody who has come up to help.
@@ -61,6 +66,19 @@ func _init(main: Node) -> void:
 ## While a scene is about to show the next one, or while it shows it.
 func hold(on := true) -> void:
 	_held = on
+
+
+## The old crust as it slides off, both plates: at 0 they lie as they did, at 1 they are gone.
+func show_plates(share: float) -> void:
+	game.home.ground.show_plates(share)
+
+
+## The new side as it comes up: at 0 it is as it budded, at 1 it is all there.
+func show_side(share: float) -> void:
+	game.home.ground.show_side(share)
+	if share >= 1.0 and Ledge.at(game.sim.state) != "":
+		game.sim.state.ledge.since_utc = minf(float(game.sim.state.ledge.since_utc), game.clock.now() - Ledge.GROWS)
+		game.sim.dirty = true
 
 
 func step(dt: float) -> void:
@@ -132,7 +150,7 @@ func _settle(dt: float) -> void:
 
 ## While it lies low. Whoever poses the crab at home asks.
 func is_low() -> bool:
-	return _sinks >= 0.0 and _sinks < DOWN + STAYS
+	return low or _sinks >= 0.0 and _sinks < DOWN + STAYS
 
 
 func _bud() -> void:
@@ -213,7 +231,10 @@ func lift(id: String) -> void:
 	_pulls = 0
 	var mine: Vector2i = ground[ground.size() / 2]
 	var theirs := ground.filter(func(t: Vector2i) -> bool: return t != mine)
-	theirs.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - mine).length_squared() < (b - mine).length_squared())
+	var far := func(t: Vector2i) -> float:  # Every other square first, so that they have room to pull.
+		var d := t - mine
+		return d.length() + 100.0 * (absi(d.x + d.y) % 2)
+	theirs.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far.call(a) < far.call(b))
 	for who: String in _ready_to_come().slice(0, mini(MOST, theirs.size())):
 		var one := Helper.new()
 		one.id = who
@@ -236,6 +257,7 @@ func _lift(dt: float) -> void:
 		return
 	for one in _who:
 		_go_on(one, dt)
+	_my_rope = _hold_rope(game.person, _my_rope)
 	match _phase:
 		"come":
 			if _who.all(func(one: Helper) -> bool: return one.is_there) or _t > COMING:
@@ -324,6 +346,9 @@ func _clear() -> void:
 		if is_instance_valid(one.rope):
 			one.rope.queue_free()
 	_who.clear()
+	if is_instance_valid(_my_rope):
+		_my_rope.queue_free()
+	_my_rope = null
 	side = ""
 	_phase = ""
 
@@ -338,7 +363,7 @@ func _go_on(one: Helper, dt: float) -> void:
 			one.person.visible = true
 			one.climb = Climbing.up(one.person)
 		return
-	_hold_rope(one)
+	one.rope = _hold_rope(one.person, one.rope)
 	if one.climb:
 		if not one.climb.step(dt):
 			return
@@ -369,23 +394,23 @@ func _send_down(one: Helper) -> void:
 		one.climb = Climbing.down(one.person))
 
 
-## From their hands over the edge to what is coming up.
-func _hold_rope(one: Helper) -> void:
-	var shows := one.person.action == "haul" and _phase == "lift"
-	if not shows:
-		if is_instance_valid(one.rope):
-			one.rope.visible = false
-		return
-	if not is_instance_valid(one.rope):
+## From their hands over the edge to what is coming up. Returns the rope, made when it is first needed.
+func _hold_rope(who: PersonModel, rope: MeshInstance3D) -> MeshInstance3D:
+	if who.action != "haul" or _phase != "lift":
+		if is_instance_valid(rope):
+			rope.visible = false
+		return rope
+	if not is_instance_valid(rope):
 		var m := MeshKit.new(3)
-		m.tube([Vector3.ZERO, Vector3(0, 0, 1)], [0.022, 0.022], Color("c9a877"), 6, 2)
-		one.rope = game.look.put(m, game.home)
+		m.tube([Vector3.ZERO, Vector3(0, 0, 1)], [0.028, 0.028], Color("c9a877"), 6, 2)
+		rope = game.look.put(m, game.home)
 	var b := Home._bounds(side)
-	var from := one.person.position + one.person.basis * Vector3(0, 0.78, 0.30)
-	var low: float = game.home.height_of(side) - 0.15 - HomeGround.LOW * (1.0 - Ledge.extent(game.sim.state, game.clock.now()))
-	var to := Vector3(clampf(from.x, b.position.x + 0.4, b.end.x - 0.4), low, clampf(from.z, b.position.y + 0.4, b.end.y - 0.4))
-	one.rope.visible = true
-	one.rope.transform = Transform3D(Basis.looking_at(to - from, Vector3.UP, true).scaled_local(Vector3(1, 1, from.distance_to(to))), from)
+	var from := who.position + who.basis * Vector3(0, 0.78, 0.22)
+	var low: float = game.home.height_of(side) + 0.35 - HomeGround.LOW * (1.0 - Ledge.extent(game.sim.state, game.clock.now()))
+	var to := Vector3(clampf(from.x, b.position.x + 1.0, b.end.x - 1.0), low, clampf(from.z, b.position.y + 1.0, b.end.y - 1.0))
+	rope.visible = true
+	rope.transform = Transform3D(Basis.looking_at(to - from, Vector3.UP, true).scaled_local(Vector3(1, 1, from.distance_to(to))), from)
+	return rope
 
 
 # --- The old crust ------------------------------------------------------------------------------------------------------

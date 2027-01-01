@@ -7,7 +7,7 @@ extends "res://tests/month_test.gd"
 ## LONG=n multiplies how long it goes on, BUSY=n is how much they do in a visit (about that many beaches),
 ## FROM=res://tests/homes/x.json starts in a saved home, OUT=file writes all of it down,
 ## HOME_OUT=file.json writes the last home as it is saved, for the tests that draw one or press in it,
-## and LOG=1 prints every visit. Ends with 1 if there was a fault; what is only dull or slow is listed and is no fault.
+## STORY=1 plays with the main story switched on (core/story.gd), and LOG=1 prints every visit. Ends with 1 if there was a fault; what is only dull or slow is listed and is no fault.
 ##
 ## Something new in the game that people do by hand: let them do it in `day` or, on a beach, in `down`. What they are shown to do
 ## by Nipper's ideas is in FOUND_BY_HAND and `at_home`. An idea nobody here knows how to follow is listed at the end.
@@ -63,11 +63,14 @@ var took := {}  ## Milliseconds of the slowest and of all: {what: [slowest, sum,
 var hidden := {}  ## Somebody has news where the player is, and isn't there to tell it: {who: visits}.
 var knitted := {}  ## The day each thing to knit opened.
 var start_of := 0.0
+var lands := 0  ## How many terraces there have been.
 var moved := 0.0  ## When it changed its shell.
 
 
 func _initialize() -> void:
 	OS.add_logger(ear)
+	if OS.has_environment("STORY"):
+		Story.switch(true)
 	var kinds := OS.get_environment("KIND").split(",", false) if OS.has_environment("KIND") else PackedStringArray(KINDS.keys())
 	var homes := int(OS.get_environment("HOMES")) if OS.has_environment("HOMES") else 4
 	var first := int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1
@@ -140,6 +143,7 @@ func live(name: String, seed_value: int, file: String) -> Dictionary:
 	start_of = began
 	hidden = {}
 	moved = 0.0
+	lands = 0
 	brood = {}
 	astray = {}
 	var open := {}  # {task: [how far, since which visit]}
@@ -299,6 +303,12 @@ func day_of(light: String, n: int) -> void:
 		a_friend(n)
 	if OldCrust.clear(sim, OldCrust.next(sim), t):
 		print("CRUST visit %d: %d terraces" % [n, sim.state.home.terraces.size()])
+	if Growths.on():  # At home for a moment with nothing else to do: play/growth_play.gd.
+		Ledge.bud(sim, t)
+	var ground: int = Rooms.garden(sim).terraces.size()
+	if ground < lands:
+		fault("the garden has less ground than it had", "")
+	lands = ground
 	if Ledge.is_budding(sim.state):  # Whichever side they fancy.
 		Ledge.choose(sim, pick(Ledge.sides(sim)), t - Ledge.GROWS)
 	if Ledge.at(sim.state) != "" and Ledge.extent(sim.state, t) >= 1.0:  # A touch and the button, with whatever is in the satchel.
