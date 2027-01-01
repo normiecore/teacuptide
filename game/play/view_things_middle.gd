@@ -2,7 +2,7 @@ class_name ViewThingsMiddle
 extends RefCounted
 ## What people hold and touch in the scenes of parts 2 and 3: see ViewThings, which asks here for what it doesn't have.
 
-const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow", "steamed", "spill", "daylight", "crests"]
+const ALL := ["bath", "bath_water", "bell", "fig_branch", "leaf", "blues", "blues_down", "spoon", "brush", "stool", "suds", "prints", "wide_door", "ticket", "ticket_back", "flannel", "spring_water", "glow", "steamed", "spill", "daylight", "crests", "raft", "crook"]
 const BLUES := [Color("2f6fb5"), Color("5a9bd8"), Color("264f92"), Color("7db7e3"), Color("3b86a8")]
 const PAPER := Color("f3e7c8")
 
@@ -205,3 +205,34 @@ static func _crests(m: MeshKit) -> void:
 		for k in 5:
 			path.append(Vector3(x + (k - 2) * 0.5 * long, 0.03, z + 0.05 * sin(k * 1.7 + i)))
 		m.tube(path, [0.002, 0.012 + 0.001 * i, 0.016 + 0.001 * i, 0.012 + 0.001 * i, 0.002], Color("f4fafb"), 4, 8)
+
+
+## A side of the shell before it is joined on, 3 m by 2, with its middle at 0 and its top at 0.16. Sand and weed still lie on it.
+static func _raft(m: MeshKit) -> void:
+	m.stuff = "crab_shell"
+	m.surf(44, 12, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var square := pow(pow(absf(cos(a)), 5.0) + pow(absf(sin(a)), 5.0), -0.2)
+		var out := minf(v / 0.6, 1.0) if v < 0.6 else 1.0 - 0.55 * pow((v - 0.6) / 0.4, 1.6)
+		var down := 0.0 if v < 0.6 else 0.22 * pow((v - 0.6) / 0.4, 0.8)
+		var r := square * out * (1.0 + (0.018 * sin(a * 7.0 + 1.0) + 0.012 * sin(a * 13.0)) * out)
+		return Vector3(cos(a) * r * 1.5, 0.15 - down + 0.03 * smoothstep(0.75, 1.0, out) * float(v <= 0.6), sin(a) * r * 1.0), func(u: float, v: float, _p: Vector3) -> Color: return SceneSetsMiddle._rings(m, v, u), true)
+	m.stuff = ""
+	for i in 9:
+		m.ball(Vector3(1.1 * sin(i * 2.4), 0.15, 0.7 * cos(i * 1.7)), Vector3(0.20, 0.018, 0.13), m.vary(Color("dcb877"), 0.03), 11, 4, 0.1)
+	for i in 8:
+		var at := Vector3(1.2 * cos(i * 2.1), 0.172, 0.75 * sin(i * 2.7))
+		var way := Vector3(cos(i * 1.9), 0, sin(i * 1.9))
+		m.tube([at, at + way * 0.10 + Vector3(0.02, 0.006, 0.02), at + way * 0.22], [0.010, 0.016, 0.004], Color("55703a") if i % 3 else Color("7a4a3a"), 5, 5)
+
+
+## New shell that has grown overnight, crooked: a ridge 12 m long along z that leans over to -x, its foot at 0.
+static func _crook(m: MeshKit) -> void:
+	m.stuff = "crab_shell"
+	m.surf(44, 18, func(u: float, v: float) -> Vector3:
+		var z := (u - 0.5) * 12.0
+		var end := sqrt(maxf(0.0, 1.0 - pow(2.0 * u - 1.0, 2.0)))
+		var a := lerpf(-0.3, PI + 0.3, v)
+		var high := end * (3.2 + 1.5 * sin(u * 4.2 - 0.5))
+		return Vector3(cos(a) * 2.6 * end - 0.42 * maxf(0.0, sin(a)) * high, sin(a) * high, z + 0.7 * sin(a) * sin(u * 7.0)), func(u: float, v: float, _p: Vector3) -> Color: return SceneSetsMiddle._rings(m, u * 1.3, v).lightened(0.10), false, false)
+	m.stuff = ""

@@ -4,7 +4,7 @@ extends Node3D
 ## What it looks like is in ViewThings. Like anybody else in a scene it is told what to do and is asked where it is every frame.
 
 ## What each can do: {what: how long it takes}. At rest it is as it was made, and what it has done it stays.
-const CAN := {"fig_branch": {"bend": 1.6}, "leaf": {"fall": 2.6}, "suds": {"grow": 0.5}, "bath_water": {"sink": 4.5, "rise": 3.0}, "spring_water": {"sink": 5.0}, "glow": {"speak": 3.4}}
+const CAN := {"fig_branch": {"bend": 1.6}, "leaf": {"fall": 2.6}, "suds": {"grow": 0.5}, "bath_water": {"sink": 4.5, "rise": 3.0}, "spring_water": {"sink": 5.0}, "glow": {"speak": 3.4}, "raft": {"lift": 6.6, "join": 1.6}}
 const BRIGHT := ["steamed", "daylight", "crests"]  ## As light as they are painted, whatever falls on them.
 
 var gaze := Vector3.INF
@@ -76,6 +76,11 @@ func step(dt: float, _gone := 0.0) -> void:
 			_body.scale = Vector3.ONE * maxf(0.001, k)
 		"speak":  # It moves a little as the voice comes.
 			_body.scale = Vector3.ONE * (0.75 + sin(k * PI) * (0.28 + 0.09 * sin(t * 9.0) * sin(t * 3.7)))
+		"lift":  # Up it comes, one end goes down, it is put right, and it goes over to where it belongs.
+			_body.position = Vector3(0.52 * smoothstep(4.3, 6.0, t), 0.64 * smoothstep(0.3, 2.0, t) - 0.03 * smoothstep(6.0, 6.3, t), 0)
+			_body.rotation.z = 0.15 * smoothstep(1.7, 2.8, t) * smoothstep(4.2, 3.2, t)
+		"join":  # The last gap. It is the crab that comes over to it, but that is as seen from the crab.
+			_body.position = Vector3(0.52 + 0.14 * smoothstep(0.1, 1.0, k), 0.61 + 0.02 * sin(k * PI), 0)
 		"sink":
 			_body.position.y = -_deep * smoothstep(0.0, 1.0, k)
 		"rise":

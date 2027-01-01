@@ -2,7 +2,7 @@ class_name SceneSetsMiddle
 extends RefCounted
 ## The places made for the scenes of parts 2 and 3 of the story: see SceneSets, which asks here for what it doesn't have.
 
-const ALL := ["bath_then", "bell_cave"]
+const ALL := ["bath_then", "bell_cave", "lift_beach", "slope_foot", "rest_rock"]
 const INSIDE := ["bath_then"]
 const ROCK := [Color("7c6a78"), Color("94808a"), Color("6e6176"), Color("a08c90")]
 const SAND := Color("dcc9a0")
@@ -24,7 +24,11 @@ static func make(look: Look, place: String) -> Node3D:
 
 
 static func floor_at(place: String, x: float, z: float) -> float:
-	return _cave_floor(x, z) if place == "set:bell_cave" else 0.0
+	match place:
+		"set:bell_cave": return _cave_floor(x, z)
+		"set:lift_beach": return _beach(x, z)
+		"set:slope_foot": return _slope(x, z)
+	return 0.0
 
 
 static func lamps(place: String) -> Array:
@@ -110,3 +114,108 @@ static func _vault(u: float, v: float, wide: float) -> Vector3:
 static func _layer(p: Vector3) -> Color:
 	var n := p.y * 2.3 + 0.4 * sin(p.x * 1.1 + p.z * 0.9)
 	return ROCK[posmod(floori(n), 4)].lightened(0.05 * sin(n * 6.0))
+
+
+# --- The beach where the neighbours lift a side, beside the crab -----------------------------------------------------------------
+
+
+const TOP := 0.80  ## How high over the sand the ground of home is there.
+const CRUST := [Color("ecd9ba"), Color("d0a184"), Color("8fa58f")]
+
+
+static func _beach(x: float, z: float) -> float:
+	return 0.46 + 0.035 * sin(x * 0.9) * cos(z * 1.1) - 0.95 * smoothstep(-2.6, -7.0, z) - 0.10 * smoothstep(3.0, 9.0, z)
+
+
+static func _rings(m: MeshKit, v: float, u: float) -> Color:
+	return m.vary(CRUST[0].lerp(CRUST[1], smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(v * 40.0 + 0.5 * sin(u * TAU * 3.0))) * 0.55), 0.015)
+
+
+static func _lift_beach(root: Node3D, look: Look) -> void:
+	var m := MeshKit.new(644)
+	SceneSets._ground(m, _beach, 16.0, 64)
+	m.stuff = "stone"
+	for each: Array in [[-4.6, -3.0, 0.6], [-6.0, 1.0, 0.8], [0.8, -4.4, 0.5]]:
+		m.ball(Vector3(each[0], _beach(each[0], each[1]), each[1]), Vector3(each[2], each[2] * 0.6, each[2] * 0.8), SceneSets.ROCK, 13, 8, 0.14)
+	m.stuff = ""
+	for i in 6:
+		var x := -5.6 + 0.9 * i
+		m.tuft(Vector3(x, _beach(x, 3.3 + 0.5 * sin(i * 2.0)), 3.3 + 0.5 * sin(i * 2.0)), 9, 0.45, Color("7f9a55"), Color("b9c47c"))
+	look.put(m, root)
+	# The edge of home: shell, with the garden on it, going off to the right, and the crab's own shell behind.
+	var h := MeshKit.new(645)
+	var base := _beach(3.0, 0.0)
+	h.stuff = "crab_shell"
+	h.surf(40, 12, func(u: float, v: float) -> Vector3:
+		var a := PI * 0.5 + PI * u
+		var out := 1.0 - 0.42 * v * v
+		return Vector3(5.6 + cos(a) * 3.55 * out + 0.03 * sin(a * 9.0), base + TOP - 0.06 - (TOP + 0.5) * v, sin(a) * 4.2 * out), func(u: float, v: float, _p: Vector3) -> Color: return _rings(h, v, u), false, true)
+	h.stuff = "grass"
+	h.surf(26, 8, func(u: float, v: float) -> Vector3:
+		var a := PI * 0.5 + PI * u
+		return Vector3(5.6 + cos(a) * 3.58 * v, base + TOP - 0.05 * v * v, sin(a) * 4.25 * v), func(_u: float, _v: float, p: Vector3) -> Color: return Color("7c9f58").lerp(Color("93b268"), 0.5 + 0.5 * sin(p.x * 3.0 + p.z * 2.0)), false, true)
+	h.stuff = ""
+	for i in 22:
+		var a := PI * 0.5 + PI * (i + 0.5) / 22.0
+		var at := Vector3(5.6 + cos(a) * (3.2 - 0.5 * (i % 3)), base + TOP - 0.03, sin(a) * (3.9 - 0.6 * (i % 3)))
+		if absf(at.z) > 1.1 or at.x > 3.1:
+			h.tuft(at, 6, 0.20, Color("6b9450"), Color("bfd484"), 0.03)
+			if i % 3 == 0:
+				h.daisy(at + Vector3(0.06, 0.16, 0), 0.06, Color("fbf6e6"), Color("f6d36b"), 6)
+	h.stuff = "crab_shell"
+	h.surf(44, 20, func(u: float, v: float) -> Vector3:
+		var a := PI * 0.5 + PI * u
+		var up := v * PI * 0.5
+		return Vector3(8.6 + cos(a) * cos(up) * 4.6, base + 0.2 + sin(up) * 5.2, -0.8 + sin(a) * cos(up) * 4.4), func(u: float, v: float, _p: Vector3) -> Color: return h.vary(Color("e8b98a").lerp(Color("c9744f"), 0.5 + 0.5 * sin(v * 26.0 + 2.0 * sin(u * TAU))), 0.02), false, true)
+	h.stuff = ""
+	look.put(h, root)
+
+
+# --- The foot of a slope at home ------------------------------------------------------------------------------------------------
+
+
+static func _slope(x: float, z: float) -> float:
+	return 2.5 + 1.15 * smoothstep(-0.8, -5.4, z) * (1.0 - 0.10 * sin(x * 0.8)) + 0.02 * sin(x * 2.0 + z)
+
+
+static func _slope_foot(root: Node3D, look: Look) -> void:
+	var m := MeshKit.new(646)
+	m.stuff = "grass"
+	m.surf(40, 40, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 9.0
+		var z := lerpf(4.6, -6.4, v)
+		return Vector3(x, _slope(x, z), z), func(_u: float, _v: float, p: Vector3) -> Color: return Color("7c9f58").lerp(Color("93b268"), 0.5 + 0.5 * sin(p.x * 2.1 + p.z * 1.7)).lerp(Color("e2cf9f"), 0.55 * smoothstep(0.55, 0.9, sin(p.x * 1.7 + 1.0) * sin(p.z * 2.3))))
+	m.stuff = "crab_shell"  # Bare at the sides, and it leans.
+	for s: float in [-1.0, 1.0]:
+		m.surf(30, 8, func(u: float, v: float) -> Vector3:
+			var z := lerpf(4.6, -6.4, u)
+			return Vector3(s * (4.5 + 0.9 * sin(v * 2.0)), _slope(s * 4.5, z) + 0.06 - 3.4 * v, z), func(u: float, v: float, _p: Vector3) -> Color: return _rings(m, v, u), false, s < 0.0)
+	m.surf(30, 8, func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 9.0
+		return Vector3(x, _slope(x, -6.4) + 0.06 - 3.4 * v, -6.4 - 0.9 * sin(v * 2.0)), func(u: float, v: float, _p: Vector3) -> Color: return _rings(m, v, u), false, false)
+	m.stuff = ""
+	for i in 46:
+		var x := -4.1 + 8.2 * fposmod(i * 0.618, 1.0)
+		var z := 3.6 - 9.6 * fposmod(i * 0.377, 1.0)
+		if absf(x) < 1.0 and z > -5.2:
+			continue
+		m.tuft(Vector3(x, _slope(x, z), z), 6, 0.20 + 0.10 * (i % 3), Color("6b9450"), Color("bfd484"), 0.03)
+		if i % 5 == 0:
+			m.daisy(Vector3(x + 0.06, _slope(x, z) + 0.18, z), 0.06, Color("fbf6e6"), Color("f6d36b"), 6)
+	look.put(m, root)
+
+
+# --- The rock the crab rests against ------------------------------------------------------------------------------------------------
+
+
+## A headland with a cave in it, in deep water, as high as the crab. The light in the cave is where somebody sings.
+static func _rest_rock(root: Node3D, look: Look) -> void:
+	var m := MeshKit.new(647)
+	m.stuff = "stone"
+	for each: Array in [[0.0, 0.0, 14.0, 17.0], [-3.0, 15.0, 11.0, 12.0], [-13.0, -5.0, 14.0, 21.0], [-2.0, -14.0, 11.0, 12.0], [-12.0, 12.0, 12.0, 17.0]]:
+		m.ball(Vector3(each[0], -3.0, each[1]), Vector3(each[2], each[3], each[2] * 0.8), func(_u: float, _v: float, p: Vector3) -> Color: return _layer(p * 0.35), 26, 16, 0.12)
+	m.stuff = ""
+	look.put(m, root)
+	var hole := MeshKit.new(648)
+	hole.ball(Vector3(11.0, 2.4, -7.5), Vector3(3.6, 4.0, 3.2), Color("2a2130"), 18, 12)
+	look.put(hole, root)

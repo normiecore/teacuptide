@@ -893,6 +893,7 @@ func _hide_others() -> void:
 		_hidden.append(game.nipper.body)
 	if on_set():
 		return
+	_let_it_rain(false)
 	for what: String in now.get("hides", []):  # What the scene has a copy of that moves.
 		var own: Variant = game.ashore.part().extras.get(what)
 		if own is Node3D and own.visible:
@@ -907,7 +908,15 @@ func _hide_others() -> void:
 			_hidden.append(each)
 
 
+## Drops are made for a view from far off. Close to somebody's face each is as large as an egg.
+func _let_it_rain(on: bool) -> void:
+	var drops: Variant = game.ashore.part().get("_rain") if game.shore else null
+	if drops is MultiMeshInstance3D:
+		drops.layers = 1 if on else 0
+
+
 func _end() -> void:
+	_let_it_rain(true)
 	var id: String = now.id
 	if on_set():
 		_go_inside(false)
