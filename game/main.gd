@@ -64,6 +64,7 @@ var album := AlbumPlay.new(self)
 var pictures := Pictures.new(self)
 var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
+var tell_us := TellUs.new(self)
 var newer := Newer.new(self)
 var tides := Tideline.new(self)
 var sea_lumps := SeaLumps.new(self)
@@ -199,6 +200,7 @@ func _ready() -> void:
 	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
+	add_child(tell_us)
 	sim.happened.connect(_on_happened)
 	sound.heard.connect(_caption_call)
 	scene_view.shown.connect(sound.scene)
@@ -1480,6 +1482,7 @@ func _tap(at: Vector2) -> void:
 		return
 	if mode != Mode.WAKING and hud.cog_has(at):
 		sound.effect("tap", 1.0, 0.5)
+		tell_us.look()
 		open_settings()
 		return
 	if mode in [Mode.SHORE, Mode.VISITING] and hud.way_home.has(at):

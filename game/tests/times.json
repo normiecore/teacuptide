@@ -110,6 +110,7 @@
  "faults_save_test HALF=2": 310,
  "faults_smallcrabs_test": 262,
  "faults_taps_test": 194,
+ "faults_tell_us_test": 60,
  "faults_things_test": 35,
  "faults_timeandsaves_test": 182,
  "faults_today_bagui_test": 58,

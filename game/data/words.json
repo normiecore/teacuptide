@@ -1948,6 +1948,25 @@
   "day_note": "Plants grow, and the crab may move on",
   "back": "Back"
  },
+ "tell_us": {
+  "title": "Tell us",
+  "asks": "What happened, or what would you like?",
+  "picture": "Send the picture",
+  "report": "Phone report",
+  "read": "Read it",
+  "only": "The picture shows only the game. Nothing is sent until you touch Send it.",
+  "nothing_yet": "Nothing is sent until you touch Send it.",
+  "empty": "Write something first, or tick the picture.",
+  "empty_words": "Write something first.",
+  "done": "Done",
+  "close": "Close",
+  "back": "Back",
+  "send": "Send it",
+  "again": "Try again",
+  "thanks": "Sent. Thank you!",
+  "not_sent": "It couldn't be sent. Your note is still here. Check your signal, then try again.",
+  "not_sent_later": "Your note couldn't be sent. Until you close the game, it's under Tell us in Settings."
+ },
  "backup": {
   "homes": "Your homes",
   "home_of": "%s's home",

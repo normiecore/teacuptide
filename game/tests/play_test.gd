@@ -355,6 +355,10 @@ func go_home() -> void:
 			break
 		tried.append(found)
 		await tap_at(found)
+		if main.mode == main.Mode.PASTIME:  # That touch began something too. They leave it, and touch the crab elsewhere.
+			main.pastimes.leave()
+			await until(func() -> bool: return main.mode == main.Mode.SHORE, "what the touch began is left")
+			await wait(1.0)
 		if main.mode == main.Mode.SHORE and main.time() - main.ashore._patted < 1.0:  # One stray touch does not end a visit.
 			leant = true
 			check(main.hud.toast_text() == main.words.steps.leans_in.format({"crab": main.crab_name()}), "a touch is only a pat: %s" % main.hud.toast_text())

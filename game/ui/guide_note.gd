@@ -99,6 +99,11 @@ func _goal_high() -> float:
 	return goal.get_line_count() * (goal.get_line_height() + goal.get_theme_constant("line_spacing")) - goal.get_theme_constant("line_spacing")
 
 
+## Where the whole line is, or would be if it showed.
+func words_at() -> Rect2:
+	return Rect2(0.0, _top(), size.x, _high()) if not tucked and not shown.is_empty() else Rect2()
+
+
 ## The words, all of them.
 func _high() -> float:
 	return _place_high() + _goal_high() + _under_high()
