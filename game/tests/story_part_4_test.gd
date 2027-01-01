@@ -410,3 +410,50 @@ func case_sid_says_it_once() -> void:
 	var view: Dictionary = Named.chapters("sid").filter(func(c: Dictionary) -> bool: return c.id == "burrow")[0].view
 	var says: Array = Named.chapters("sid").filter(func(c: Dictionary) -> bool: return c.id == "burrow")[0].says
 	check(says.slice(int(view.to)) == ["I never saw who. I thought it was meant for somebody else."], "only what the film leaves out is left: %s" % [says.slice(int(view.to))])
+
+
+## What a touch is meant for can be seen from where "Go there" leads: on the screen, clear of its edges, and with no earth between.
+const TO_TOUCH := ["wall"]
+const ALL_DONE := ["lid", "what_lid", "good_evening", "follow", "borrow_plate", "plate_olive", "plate_marram", "plate_own", "scone", "scone_plate", "wall_ask", "wall", "plates_fit", "basket", "hole_1", "hole_2", "hole_3", "knock", "tidy"]
+
+
+func case_go_there_shows_it() -> void:
+	for id: String in TO_TOUCH:
+		var job := StoryJobs.by_id(id)
+		var heard := KNOWN + ["sid:burrow", "doris:met", "doris:wants"] + (["doris:digs"] if id != "borrow_plate" else []) + (["doris:ninth"] if id.begins_with("hole") or id == "restless" else []) + (["doris:hers"] if id == "restless" else [])
+		var did := {"sid:reason": 3, "sid:followed": 1, "sid:plate": 3, "doris:dug": 3}
+		await _home("grass_shoulder", heard, ALL_DONE.slice(0, ALL_DONE.find(id)) if id != "restless" else ALL_DONE, ["story:lid"] + (["told:shell"] if id == "restless" else []), did)
+		sim.state.bag.materials.bricks = 6
+		await _ashore()
+		check(StoryJobs.is_open(sim, job), id + " can be done")
+		for i in 2:  # To the place, and then to the thing itself.
+			var way: Dictionary = main.hopes.way_to(Story.task(sim))
+			if way.go.is_valid():
+				way.go.call()
+			await wait(2.0)
+			main.hud.close()
+			for k in 120:
+				if main.mode == main.Mode.SHORE and not main.walker.is_walking():
+					break
+				await wait(0.5)
+			await wait(2.5)
+		_sees(job)
+		await picture("see_" + id)
+
+
+func _sees(job: Dictionary) -> void:
+	for area: Shore in main.shore.parts():
+		if area.place != job.place:
+			continue
+		var at := area.to_global(main.story_play._at(area, job.spots[0]) + Vector3(0, float(job.high), 0))
+		var on: Vector2 = main.view.unproject_position(at)
+		check(Rect2(20, 100, 350, 600).has_point(on), "%s is on the screen: %s" % [job.id, on])
+		var eye: Vector3 = main.view.global_position
+		for k in range(1, 40):
+			var p := area.to_local(at.lerp(eye, k / 80.0))
+			if area.inside(p.x, p.z) and p.y < area.floor_at(p.x, p.z) - 0.05:
+				check(false, "%s lies behind the ground at %s" % [job.id, p])
+				return
+		check(main.story_play._under(on)[1].get("id", "") == job.id, "a touch there is for %s" % job.id)
+		return
+	check(false, job.id + " is in another place")
