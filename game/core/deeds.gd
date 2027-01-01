@@ -22,6 +22,7 @@ extends RefCounted
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
 ## {"story": 2} holds from the day the second part of the main story begins (core/story.gd), and never while that is switched off.
+## {"job": "dig"} is something done by hand for the main story (core/story_jobs.gd), and {"left": "dig"} once the player has been elsewhere since.
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
@@ -38,7 +39,7 @@ const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
 	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part"]
 ## Kinds that are asked for one at a time, by name.
-const BY_NAME := ["chose", "view", "tie", "berg", "inkling"]
+const BY_NAME := ["chose", "view", "tie", "berg", "inkling", "job", "left"]
 ## Kinds that can stop being so.
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung", "inkling"]
 
@@ -83,6 +84,10 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return int(answer != "" and answer == want.get("is", answer))
 	if kind in ["view", "tie"]:
 		return int(Ties.has_come(sim, kind, which))
+	if kind == "job":  # Begun too, with "n".
+		return mini(StoryJobs.count(sim, which), most) if want.has("n") else int(StoryJobs.is_done(sim, which))
+	if kind == "left":
+		return int(StoryJobs.has_left(sim, which))
 	if kind == "inkling":
 		return int(Inklings.may(sim, which, int(want.get("others", 0))))
 	if kind == "berg":

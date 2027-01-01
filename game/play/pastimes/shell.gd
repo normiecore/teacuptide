@@ -274,6 +274,7 @@ func _enter() -> void:
 	var seen: Array = kept().get_or_add("seen", [])
 	show_room(ShellRooms.choose(seen))
 	seen.append(found)
+	game.sim.mark_seen("tall_shell")
 	while seen.size() > 40:
 		seen.pop_front()
 	game.sim.dirty = true

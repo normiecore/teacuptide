@@ -40,7 +40,7 @@ func about() -> Array:
 	for id: String in Named.all():
 		var there := node_of(id)
 		if there:
-			out.append({"node": there, "new": manner(id) == "news", "who": id, "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
+			out.append({"node": there, "new": manner(id) == "news" or game.story_play.waits(id), "who": id, "touch": game.known.seek.up_to.bind(there, talk.bind(id, there))})
 	return out
 
 
@@ -60,6 +60,8 @@ func _is_put_off(id: String, now: float) -> bool:
 
 ## Somebody was touched. Gives whether they had anything to say or do.
 func talk(id: String, node: Node3D) -> bool:
+	if not answers.has(id) and game.story_play.talk(id, node):
+		return true
 	if answers.has(id):
 		_say(id, node, answers[id])
 		answers.erase(id)

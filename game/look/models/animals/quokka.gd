@@ -107,3 +107,5 @@ static func act(a: Animal, what: String, t: float) -> void:
 			a.watch("head", 0.6 * a.ease_)
 			for ear: String in ["ear_l", "ear_r"]:
 				a.tilt(ear, Vector3(0, 0.25 * a.chance(floorf(a.clock * 0.8)), 0))
+	if a.holds_out > 0.0 and what in ["rest", "sleep", "gentle", ""]:
+		a.tilt("arm_l", Vector3(-0.55, 0.0, -1.35) * a.holds_out)

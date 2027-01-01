@@ -107,6 +107,8 @@ var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
+var first_hour := FirstHour.new(self)
+var story_play := StoryPlay.new(self)
 var scenes := ScenePlay.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
@@ -181,6 +183,7 @@ func _ready() -> void:
 		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
 	content.give_words(words)
+	StoryJobs.give_words(words.guide)
 	add_child(cover)
 	add_child(feel)
 	add_child(look)
@@ -189,7 +192,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, story_play, first_hour, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -662,6 +665,8 @@ func _process(dt: float) -> void:
 	islanders.step(dt)
 	whereabouts.step(dt)
 	scenes.step(dt)
+	story_play.step(dt)
+	first_hour.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
@@ -1620,6 +1625,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if not ready.is_empty():
 		_tend(ready)
+		return
+	if not walled and story_play.tap_home(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return

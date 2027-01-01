@@ -62,13 +62,17 @@ const NOT_NOW := ["wait", "rest", "terrace", "more_shell", "shell_walk", "lift",
 ## It is hung out while they are on their first beach, so that somebody who came to fish can on the first evening. "The next
 ## time you come back" used to mean another day, and everybody took it to mean back from the beach.
 static func cup_is_out(sim: Sim) -> bool:
-	return int(sim.state.visit.number) >= 2 or sim.seen("shore")
+	return int(sim.state.visit.number) >= 2 or sim.seen("shore") or Story.on and sim.seen("story:waved")
 
 
 ## Among the few that are shown there is always one that can be done here and now, and is not only looking after plants.
 ## The cup is always there: whatever it brings up, somebody has got in.
 static func _something_now(sim: Sim, out: Array) -> void:
 	if not cup_is_out(sim):
+		return
+	if Story.on and sim.seen("story:waved") and not sim.seen("story:cup_tried"):  # The rest of the first walk.
+		_add(out, "cup", "cup")
+		out.push_front(out.pop_back())
 		return
 	if sim.seen("about_the_sea") and Calm.part(sim, "cup").get("seen", []).is_empty():  # They tried the sea and were told of it.
 		_add(out, "cup", "cup")

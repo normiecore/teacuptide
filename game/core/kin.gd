@@ -196,7 +196,7 @@ static func _new(sim: Sim, id: String, from: String, now: float, more := {}) -> 
 ## Whether it is time for somebody small to turn up: there is a garden to turn up in, and the first things to do are done.
 static func is_due(sim: Sim, now: float) -> bool:
 	return mine(sim).all(func(c: Dictionary) -> bool: return c.from != "alone") and not of(sim).get("came", false) \
-			and sim.seen("made") and sim.seen("planted") and sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL and now - sim.state.visit.started_utc >= SETTLED)
+			and sim.seen("made") and sim.seen("planted") and (Story.on and Story.part(sim) == 0 or sim.seen("nudged") and (int(sim.state.visit.number) > 1 or sim.things_placed() >= FULL and now - sim.state.visit.started_utc >= SETTLED))
 
 
 static func arrive(sim: Sim, now: float) -> Dictionary:
@@ -248,10 +248,12 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 			return ""
 		if c.name == "":
 			return "name"
-	elif not c.made.has("bowl"):
+	elif not c.made.has("bowl") and not _is_in_story(sim, c):
 		return "bowl"
 	if c.name == "":
 		return "name"
+	if _is_in_story(sim, c):
+		return ""
 	if c.from != "born" and not c.made.has("nest") and int(c.cared) > 0:
 		return "nest"
 	if c.pleased or c.want == "":
@@ -260,6 +262,12 @@ static func wish(sim: Sim, c: Dictionary) -> String:
 	if c.want == "water" and not _at_home(sim, HOUSE.bowl) or c.want == "food" and not _has_food(sim, c):
 		return "stroke"
 	return c.want
+
+
+## With the main story on, what the little one needs comes from that (data/story_jobs.json) until its first night is over, and its
+## own bowl once somebody has asked about it.
+static func _is_in_story(sim: Sim, c: Dictionary) -> bool:
+	return Story.on and c.who == "little_one" and not c.made.has("bowl") and not Deeds.met(sim, [{"chapter": "marram:room"}])
 
 
 static func _has_food(sim: Sim, c: Dictionary) -> bool:

@@ -31,6 +31,7 @@ var way := 0.0  ## Metres gone, so that feet keep up with the ground.
 var pace := 0.0  ## Metres a second just now.
 var climb := 0.0  ## Metres a second upwards, for wings.
 var near := Vector3.INF  ## What it is looking at, in its own space, or INF for nothing.
+var holds_out := 0.0  ## One paw held out to the side, as if somebody had hold of it. Only a quokka does.
 var gaze := Vector3.INF  ## A point in the world that it looks at whatever else is near, while it talks to whoever holds the phone.
 var lids := 0.0  ## How far they are down, 0 to 1. For act() to set, for those with a face.
 var shut := false  ## Eyes closed. Set by act() while it sleeps.

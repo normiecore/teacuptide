@@ -356,6 +356,8 @@ func talk(who: String, where := "beach") -> void:
 	if person:
 		var way: Vector3 = game.person.position - person.position
 		person.rotation.y = atan2(way.x, way.z)
+	if _cast(who).get("node") and game.story_play.talk(who, _cast(who).node):
+		return
 	var what := Folk.next(game.sim, who, where)
 	var there: Node3D = _cast(who).get("node")
 	if Story.on and there and what.kind not in NEWS and what.say.all(func(l: String) -> bool: return _mark(l) == ""):  # Only company.

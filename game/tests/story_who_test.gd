@@ -15,6 +15,7 @@ func _bare(s: Dictionary) -> void:
 	s.steps_seen = s.steps_seen.filter(func(what: String) -> bool: return not what.begins_with("told:") and not what.begins_with("story"))
 	s.neighbours = {}
 	s.people = {}
+	s.crab.gifts = 0
 	s.favours = {"asked": {}, "done": {}, "told": {}, "visit": 0, "owed": []}
 
 

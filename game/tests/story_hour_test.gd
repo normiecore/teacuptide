@@ -1,0 +1,111 @@
+extends "res://tests/faults.gd"
+## The first hour with the story switched on: past somebody who waves, a cup that doesn't fit, and a very small animal that is given
+## something to drink from, a bed, and a corner of a blanket.
+##   scripts/test.py story_hour      With a folder: a picture of each.
+
+
+func _init() -> void:
+	Story.switch(true)
+	var args := OS.get_cmdline_user_args()
+	pictures = args[0] if args.size() else ""
+
+
+func case_the_list_is_sound() -> void:
+	check(StoryJobs.fault(main.content) == "", "every job can be done: " + StoryJobs.fault(main.content))
+
+
+func case_somebody_waves() -> void:
+	await open_home()
+	check(sim.state.crab.place == "washing_cove" and sim.seen(Story.NEW), "it begins beside the village")
+	sim.state.crab.name = "Pebble"
+	main._woken = true
+	main._watered = true
+	main.set_mode(main.Mode.HOME)
+	main.first_hour.set_off()
+	check(sim.is_walking() and sim.bound_for() == "long_sand", "and sets off for Long Sand once it has a name")
+	for what: String in ["water", "turned"]:
+		sim.mark_seen(what)
+	sim.state.crab.walk_started_utc -= 0.05 * CrabWalk.walk_seconds(sim)  # Walks go by the real clock.
+	await until(func() -> bool: return sim.seen("story:waved"), "she calls", 20.0)
+	await wait(2.2)
+	await picture("hour_wave")
+	check("Teacup" in main.hud.toast_text(), "by the name she has for it: " + main.hud.toast_text())
+	await until(func() -> bool: return "Nell" in main.hud.toast_text() and "washing" in main.hud.toast_text(), "Nipper says who that is", 20.0)
+	await picture("hour_who")
+	main.nipper._rethink()
+	check(Guide.ideas(sim, main.clock.now()).any(func(i: Dictionary) -> bool: return i.id == "cup"), "the cup is among the next things to try")
+	var cup: Pastime = main.pastimes.named("cup")
+	cup.go_to()
+	await wait(4.0)
+	cup.goal = 1.0
+	await wait(4.5)
+	check(main.first_hour.holds_cup() and cup.low < 0.15, "the cup waits while the crab has a try")
+	await picture("hour_cup")
+	await until(func() -> bool: return sim.seen("story:cup_tried"), "it doesn't fit", 15.0)
+	await until(func() -> bool: return "every cup" in main.hud.toast_text(), "and never has", 15.0)
+	cup.goal = 1.0
+	await until(func() -> bool: return cup.low > 0.9, "then it goes down as always", 15.0)
+	cup.leave()
+	await wait(1.0)
+
+
+func case_pocket() -> void:
+	await home_at("long_sand", func(s: Dictionary) -> void:
+		s.visit.number = 1
+		s.kin = {"mine": [], "next_uid": 1, "news": []}
+		s.neighbours = {}
+		s.steps_seen = ["nipper", "met_crab", "water", "made", "planted", "shore", "turned", "packed", "unpacked", "went", "story:new", "story:waved", "story:cup_tried"]
+		s.story = {"began": {"0": 5.0}, "ended": {}}
+		s.bag.gifts = {}
+		s.bag.materials.fibre = 0)
+	check(Story.part(sim) == 0, "still the first hour")
+	await until(func() -> bool: return not main.kin.out.ones.is_empty(), "somebody very small is there, in the first visit", 120.0)
+	var pocket: Node3D = main.kin.out.ones[0].node
+	await wait(1.0)
+	main.point_view_at(pocket) if main.has_method("point_view_at") else main.turn_towards(pocket.global_position, 0.3)
+	main.kin._meet(main.kin.out.ones[0])
+	await until(func() -> bool: return main.kin.out.ones[0].own.name == "Pocket", "it is called Pocket", 40.0)
+	await wait(6.0)
+	await picture("hour_pocket")
+	check(pocket.holds_out == 1.0, "one paw is out")
+	check(main.story_play.waits("little_one"), "and it wants something")
+	main.story_play.talk("little_one", pocket)
+	await _through()
+	check(StoryJobs.of(sim, "pocket_drink").get("asked", false) and not StoryJobs.is_done(sim, "pocket_drink"), "there is nothing for it to drink from")
+	check("coconut" in main.hud.toast_text(), "it is said what would do: " + main.hud.toast_text())
+	sim.state.bag.gifts.coconut = 2
+	main.story_play.talk("little_one", pocket)
+	await _through("Open it")
+	await until(func() -> bool: return StoryJobs.is_done(sim, "pocket_drink"), "half a coconut does", 10.0)
+	check(sim.state.bag.gifts.coconut == 1, "one is used")
+	await _through()
+	sim.state.bag.materials.fibre = 6
+	main.story_play.talk("little_one", pocket)
+	await _through("Make it")
+	await until(func() -> bool: return StoryJobs.is_done(sim, "pocket_bed"), "a bed is made", 10.0)
+	await _through()
+	check(main.story_play.bed().x > -99 and sim.state.bag.materials.fibre == 2, "it lies in the garden")
+	await wait(1.0)
+	main.story_play.talk("little_one", pocket)
+	await _through("Give it a corner")
+	await until(func() -> bool: return StoryJobs.is_done(sim, "pocket_corner"), "it has something to hold", 10.0)
+	await picture("hour_thanks")
+	await _through()
+	await wait(3.0)
+	check(main.kin.out.ones[0].asleep, "and it sleeps")
+	await picture("hour_asleep")
+	check(not Story.task(sim).is_empty(), "the question is in the list")
+
+
+## Whatever is being said is touched on, and this answer given when it comes.
+func _through(answer := "") -> void:
+	for i in 40:
+		await wait(0.35)
+		if answer != "" and button(answer) != null:
+			await press(answer)
+			return
+		if main.hud.has_bubble():
+			main.hud._outside.call()
+		elif i > 3 and answer == "":
+			return
+	check(answer == "", "nobody offered: " + answer)

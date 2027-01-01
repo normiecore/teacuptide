@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## All of it is off until it is whole: shellbound/chapter_one in project.godot. Off, nothing here changes anything.
 
+const NEW := "story:new"  ## Among the steps of a home that began with the story on.
 const SAW := "saw:"  ## In front of a room, in the steps that have been seen: looked round in, and not told about yet.
 const LAST := 5
 const BREATH := 8  ## Parts of anybody's story heard between the end of one part and the next, unless there is nothing else to hear.
@@ -187,10 +188,15 @@ static func finished(sim: Sim) -> Array:
 	return range(part(sim) + 1).filter(func(which: int) -> bool: return has_ended(sim, which)).map(func(which: int) -> Dictionary: return _as_task(sim, which, true)) if on else []
 
 
+## The steps of a part. One that is a job done by hand ({"job": id}) says for itself what it is and when.
+static func steps(it: Dictionary) -> Array:
+	return it.steps.map(func(s: Dictionary) -> Dictionary: return StoryJobs.as_step(s.job).merged(s, true) if s.has("job") else s)
+
+
 static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 	var it := about(which)
 	var steps := []
-	for s: Dictionary in it.steps:
+	for s: Dictionary in steps(it):
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
@@ -219,7 +225,7 @@ static func so_far(sim: Sim) -> Array:
 		var it := about(which)
 		var pages: Array = it.get("pages", []).filter(func(p: Dictionary) -> bool: return Deeds.met(sim, p.when))
 		if not it.has("pages"):
-			pages = it.steps.filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.done)).map(func(s: Dictionary) -> Dictionary: return {"says": s.get("did", s.text) + "."})
+			pages = steps(it).filter(func(s: Dictionary) -> bool: return Deeds.met(sim, s.done)).map(func(s: Dictionary) -> Dictionary: return {"says": s.get("did", s.text) + "."})
 		var people: Array = it.get("people", []).filter(func(who: String) -> bool: return Folk.is_known(sim, who) if Folk.people().has(who) else Named.is_met(sim, who)).map(func(who: String) -> Dictionary: return _how_it_is(sim, it, who)).filter(func(one: Dictionary) -> bool: return one.stands != "")
 		if not pages.is_empty() or not people.is_empty():
 			out.append({"question": it.question, "pages": pages, "people": people})
@@ -260,3 +266,4 @@ static func mend(state: Dictionary, said: PackedStringArray) -> void:
 			if not Mend.is_number(state.story[key][which]):
 				said.append("story.%s.%s" % [key, which])
 				state.story[key][which] = 0.0
+	StoryJobs.mend(state.story, said)

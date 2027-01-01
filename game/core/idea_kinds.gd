@@ -22,6 +22,8 @@ static func known(id: String) -> String:
 	for kind: String in OF:
 		if id in OF[kind]:
 			return kind
+	if id.begins_with(StoryJobs.IDEA):
+		return StoryJobs.by_id(id.trim_prefix(StoryJobs.IDEA)).get("kind", "try")
 	if Guide.MET_AT.has(id):
 		return "animal"
 	if id.begins_with("hope_"):  # Any other is a crab to meet.

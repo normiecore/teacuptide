@@ -228,7 +228,7 @@ func _make_way() -> void:
 		for t: Vector2i in one.range_:
 			if not game.open_at_home(t):
 				taken[t] = true
-		if one.spot == "nest" and (not Haunts.follow(one.seat, _home) or House.is_up(Sim.tile_of(game.sim.by_uid(int(one.seat.uid))))):
+		if one.spot == "nest" and one.seat.has("uid") and (not Haunts.follow(one.seat, _home) or House.is_up(Sim.tile_of(game.sim.by_uid(int(one.seat.uid))))):
 			_get_up(one)
 	out.shut = taken
 
@@ -277,6 +277,7 @@ func _drop(one: Critters.One) -> void:
 
 
 func _go_on(one: Critters.One, dt: float) -> void:
+	one.node.holds_out = float(Story.on and one.own.who == "little_one" and not Named.is_told(game.sim, "nettle", "hand"))
 	if one.posing:
 		return
 	var c := one.own
@@ -684,6 +685,22 @@ func _settled_down(one: Critters.One, thing: Dictionary) -> void:
 		_tell(say("cosy_" + sort, one.own), 4.5)
 
 
+## Into the bed of long grass that was made for it in the first hour (play/story_play.gd).
+func goes_to_bed() -> void:
+	var at: Vector2i = game.story_play.bed()
+	for one in out.ones:
+		if one.own.who == "little_one" and at != Vector2i(-99, 0) and one.spot != "nest":
+			one.seat = Haunts.seat("nest", _home.tile_middle(at) + Vector3(0, 0.05, 0), 0.5).merged({"stay": 90.0})
+			one.spot = "nest"
+			_hop(one, one.seat.at)
+			one.flight.seat = one.seat
+			one.flight.tile = at
+			one.asleep = true
+			one.again = 99.0
+			out._do(one, "sleep", 60.0)
+			_idle[int(one.own.uid)] = 0.0
+
+
 func _hop(one: Critters.One, to: Vector3, secs := 0.5) -> void:
 	hop(out, one, to, secs)
 
@@ -802,13 +819,15 @@ func _twice_a_second() -> void:
 				game.sim.dirty = true
 				_home.refresh()
 			_send(one, "drink", bowl)
-		elif c.from != "born" and not c.made.has("bowl") and not _sipped.has(int(c.uid)) and not _any_water().is_empty():  # Thirsty is thirsty.
+		elif c.from != "born" and not Story.on and not c.made.has("bowl") and not _sipped.has(int(c.uid)) and not _any_water().is_empty():  # Thirsty is thirsty.
 			_sipped[int(c.uid)] = true
 			_send(one, "sip", _any_water())
-		elif c.made.has("bowl") and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
+		elif (c.made.has("bowl") or Story.on) and c.name == "" and _here > 6.0 and _lines.is_empty() and game.hud.toast_text() == "":
 			_name(c)
 		elif not nest.is_empty() and c.from != "born" and c.name != "" and (_is_new(c, "nest", nest) or one.spot != "nest" and _idle[int(c.uid)] > NAP_AFTER):
 			_send(one, "nest", nest)
+		elif nest.is_empty() and one.spot != "nest" and c.who == "little_one" and _idle[int(c.uid)] > NAP_AFTER and game.story_play.bed().x > -99:
+			goes_to_bed()
 		elif _here > 9.0 and _rests <= 0.0 and one.spot == "ground" and not Jobs.next(game.sim, c, game.clock.now(), _shut_off).is_empty():
 			_rests = 7.0
 			_send(one, "job", Jobs.next(game.sim, c, game.clock.now(), _shut_off))
@@ -909,7 +928,7 @@ func _meet(one: Critters.One) -> void:
 	one.yaw = atan2(to.x, to.z)
 	one.ease_ = 0.7
 	one.given = false
-	_tell(say("came", c), 5.5)
+	_tell(StoryJobs.words().first_hour.came if Story.on and c.who != "" else say("came", c), 5.5)
 	game.sound.play("arrive")
 	game.wildlife._call(one.id, 0.7)
 	game.save()
@@ -982,6 +1001,9 @@ func _touch(one: Critters.One) -> void:
 		game.walker.go([one.tile] as Array[Vector2i], true, func() -> void:
 			if is_instance_valid(one.node) and not c.met:
 				_meet(one))
+		return
+	if c.who != "" and game.story_play.waits(c.who) and not _busy(one):
+		game.known.seek.up_to(one.node, game.story_play.talk.bind(c.who, one.node))
 		return
 	if one.spot == "nest" and one.asleep:
 		_tell(say("asleep", c))
