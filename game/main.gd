@@ -108,6 +108,7 @@ var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
 var scenes := ScenePlay.new(self)
+var scene_view := SceneView.new(self)
 var neighbours := NamedTalk.new(self)
 var whereabouts := Whereabouts.new(self)
 var tea_guests := TeaGuests.new(self)
@@ -189,7 +190,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -652,6 +653,7 @@ func _process(dt: float) -> void:
 	islanders.step(dt)
 	whereabouts.step(dt)
 	scenes.step(dt)
+	scene_view.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
@@ -981,7 +983,7 @@ func _aim_view(dt: float) -> void:
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
 	inside.step(dt)
-	if sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
+	if scene_view.aims(dt) or sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)

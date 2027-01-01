@@ -1,5 +1,27 @@
 {
  "note": "Small scenes, and who stands about in them. What the parts mean is in core/scenes.gd, and the steps in play/scenes.gd. Read docs/WORDS.md in the private notes before adding a line: at most 110 letters, and only what that person would say.",
+ "views": [
+  {"id": "whose_hand", "place": "dunes",
+   "cast": {
+    "nettle": {"model": "nettle", "at": [11.0, 4.0], "yaw": 20, "mood": "sad"},
+    "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [10.0, 6.2], "yaw": 150, "mood": "wary"}},
+   "shots": [
+    {"frame": "wide", "on": ["nettle", "pocket"], "from": 35, "for": 4.5, "acts": [
+     {"who": "pocket", "looks": "nettle"}]},
+    {"frame": "near", "on": ["nettle"], "from": 25, "who": "nettle", "says": "Mum thinks she lost count. She didn't. I was holding its hand.", "acts": [
+     {"at": 3.4, "who": "nettle", "looks": "pocket"}]},
+    {"frame": "over", "on": ["nettle"], "past": "pocket", "from": 24, "who": "nettle", "says": "The hill was steep and I needed both of mine. I was going to take it again at the top."},
+    {"frame": "near", "on": ["pocket"], "from": -20, "for": 3.2, "acts": [
+     {"who": "pocket", "mood": "", "looks": "nettle"}, {"at": 1.4, "who": "pocket", "does": "offers"}]},
+    {"frame": "following", "on": ["pocket"], "from": 70, "for": 3.4, "acts": [
+     {"at": 0.3, "who": "pocket", "goes": [[10.75, 4.55]], "pace": 0.8}]},
+    {"frame": "near", "on": ["nettle", "pocket"], "from": 0, "share": 0.36, "for": 7.0, "join": "melt", "acts": [
+     {"who": "pocket", "turns": "nettle", "looks": "nettle", "does": "offers"},
+     {"at": 1.0, "who": "nettle", "mood": "surprised", "looks": "pocket"},
+     {"at": 2.4, "who": "nettle", "does": "takes", "mood": "sad"},
+     {"at": 4.8, "who": "nettle", "mood": "glad"}]},
+    {"frame": "still", "on": ["nettle", "pocket"], "from": 200, "share": 0.14, "for": 4.5, "join": "melt"}]}
+ ],
  "extras": {
   "hill_town": [{"id": "donkey", "model": "donkey", "kind": 0, "about": ["~ He's having a carrot. He doesn't look up.", "~ There's a smooth patch on the doorpost, just where he leans.", "~ That carrot's gone. Now he looks at your pockets."], "places": [{"after": [{"seen": "hill_post"}], "at": "step", "yaw": 0.0}]}],
   "river_mouth": [
