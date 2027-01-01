@@ -214,6 +214,7 @@ func case_opened_on_one() -> void:
 	for lenses: Array in [[], ["long"]]:
 		Lenses.of(sim).have = lenses
 		check(main.postcards.open_at(its.node), "it opens")
+		check(main.postcards.camera._told == 0.0 and main.postcards.camera._card.visible, "with its note, and no hint lying on it")
 		await wait(2.0)
 		var lens: Dictionary = main.postcards.lens_of(main.postcards.camera.window())
 		var there := Spotting.middle(main.postcards.subject)

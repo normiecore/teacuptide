@@ -111,6 +111,7 @@ func open_at(node: Node3D) -> bool:
 	glass.slid = glass.stops()[-1]
 	_let_go()
 	look_at_them(who)
+	camera.hush()  # Its note is open already, and would have the hint lying on it.
 	var view: View = game.view
 	if view.can_move():
 		var far := float(view.want().distance) * view.zoom

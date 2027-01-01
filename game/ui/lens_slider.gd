@@ -8,6 +8,9 @@ const RAIL := 20.0  ## How far down the line runs.
 const KNOB := 15.0
 const HOLDS := 0.022  ## How near a stop it is held there, as a part of the whole,
 const JUMPS := 0.08  ## and how near a touch counts as one on the stop.
+const ROUND := 96  ## Dots across the picture of a dot.
+
+static var _round: Texture2D
 
 signal slid(to: float)
 
@@ -75,18 +78,30 @@ func _draw() -> void:
 	var points := mini(Paper.pt(14), 17)
 	if stops.size() < 2:
 		return
-	draw_line(Vector2(SIDE, RAIL), Vector2(size.x - SIDE, RAIL), Color(Cloth.CREAM, 0.4), 4.0, true)
+	draw_rect(Rect2(SIDE, RAIL - 2.0, size.x - SIDE * 2.0, 4.0), Color(Cloth.CREAM, 0.4))
+	for stop: float in stops:
+		_dot(place_of(stop), 5.5, Cloth.CREAM)
+	var knob := place_of(at)
+	_dot(knob + Vector2(0, 1.5), KNOB + 1.0, Color(0, 0, 0, 0.3))
+	_dot(knob, KNOB, Cloth.CREAM)
+	_dot(knob, KNOB - 3.0, Tray.LIT)
 	var free := -INF  # Where the last number ended. One that would touch it is left out.
 	for stop: float in stops:
-		var there := place_of(stop)
-		draw_circle(there, 5.5, Cloth.CREAM, true, -1.0, true)
 		var word: String = says.call(stop)
 		var wide := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
-		var from := clampf(there.x - wide * 0.5, 0.0, size.x - wide)
+		var from := clampf(place_of(stop).x - wide * 0.5, 0.0, size.x - wide)
 		if from > free + 7.0:
 			draw_string(font, Vector2(from, RAIL + 20.0 + points * 0.8), word, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Cloth.CREAM if is_equal_approx(stop, at) else Color(Cloth.CREAM, 0.82))
 			free = from + wide
-	var knob := place_of(at)
-	draw_circle(knob + Vector2(0, 1.5), KNOB + 1.0, Color(0, 0, 0, 0.3), true, -1.0, true)
-	draw_circle(knob, KNOB, Cloth.CREAM, true, -1.0, true)
-	draw_circle(knob, KNOB - 3.0, Tray.LIT, true, -1.0, true)
+
+
+## Dots that share one picture are drawn in one go. As circles each would be two draws, and with a wide lens the world needs them.
+func _dot(middle: Vector2, r: float, color: Color) -> void:
+	if _round == null:
+		var image := Image.create_empty(ROUND, ROUND, false, Image.FORMAT_RGBA8)
+		for y in ROUND:
+			for x in ROUND:
+				image.set_pixel(x, y, Color(1, 1, 1, clampf(ROUND * 0.5 - Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * ROUND * 0.5), 0.0, 1.0)))
+		image.generate_mipmaps()
+		_round = ImageTexture.create_from_image(image)
+	draw_texture_rect(_round, Rect2(middle - Vector2(r, r), Vector2(r, r) * 2.0), false, color)
