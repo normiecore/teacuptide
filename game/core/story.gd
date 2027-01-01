@@ -1,0 +1,202 @@
+class_name Story
+extends RefCounted
+## The spine of the main story: a first hour and then five parts, in order, each about two people, with one question that stands
+## at the top of the list. Every place is open all the time. The parts only say what the story is about now, and a room found
+## early is told about in its own part. Which parts there are, what ends each and how they begin is in data/story.json.
+##
+## Where a home is, is worked out from what the save already holds (core/deeds.gd), so a home from before this lands in the
+## right part. Only what can't be worked out is kept, in state.story: {"began": {part: utc}, "ended": {part: utc}}, with 0.0
+## for a part that was over before this home had any of it. {"story": 2} in the language of deeds holds from the day part 2 begins.
+##
+## All of it is off until it is whole: shellbound/chapter_one in project.godot. Off, nothing here changes anything.
+
+const SAW := "saw:"  ## In front of a room, in the steps that have been seen: looked round in, and not told about yet.
+const LAST := 5
+const BREATH := 8  ## Parts of anybody's story heard between the end of one part and the next, unless there is nothing else to hear.
+
+static var on: bool = ProjectSettings.get_setting("shellbound/chapter_one", false)
+static var _data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+
+
+static func parts() -> Array:
+	return _data.parts
+
+
+static func about(part: int) -> Dictionary:
+	return parts()[part] if part >= 0 and part < parts().size() else {}
+
+
+static func of(sim: Sim) -> Dictionary:
+	return sim.state.get("story", {})
+
+
+static func ensure(sim: Sim) -> void:
+	if not on or sim.state.get("story") is Dictionary:
+		return
+	sim.state.story = {"began": {}, "ended": {}}
+	for part: int in parts().size():  # What was over before is over, without a day and without a word.
+		if not is_met(sim, part):
+			break
+		sim.state.story.began[str(part)] = 0.0
+		sim.state.story.ended[str(part)] = 0.0
+
+
+## Whether all that ends a part has been done. Once Nell has had the cup everything before it is over, whatever was left out.
+static func is_met(sim: Sim, part: int) -> bool:
+	return Deeds.met(sim, _data.over) or Deeds.met(sim, about(part).ends)
+
+
+static func has_begun(sim: Sim, part: int) -> bool:
+	return on and of(sim).get("began", {}).has(str(part))
+
+
+static func has_ended(sim: Sim, part: int) -> bool:
+	return on and of(sim).get("ended", {}).has(str(part))
+
+
+## The newest part that has begun: 0 for the first hour.
+static func part(sim: Sim) -> int:
+	var at := 0
+	while has_begun(sim, at + 1):
+		at += 1
+	return at
+
+
+static func is_over(sim: Sim) -> bool:
+	return has_ended(sim, LAST)
+
+
+## Between two parts: one is over, and the next hasn't been brought up.
+static func is_resting(sim: Sim) -> bool:
+	return on and has_ended(sim, part(sim)) and not is_over(sim)
+
+
+## Call about once a second, before Patterns.step, or something else always has its turn first. Returns the part that has just
+## begun, or -1.
+static func step(sim: Sim, now: float) -> int:
+	if not on:
+		return -1
+	ensure(sim)
+	if not has_begun(sim, 0):
+		return begin(sim, 0, now)
+	var at := part(sim)
+	if not has_ended(sim, at):
+		if not is_met(sim, at):
+			return -1
+		of(sim).ended[str(at)] = now
+		sim.dirty = true
+		sim.happened.emit("story_ended", str(at))
+	if at < LAST and _may_go_on(sim, at, now):
+		return begin(sim, at + 1, now)
+	return -1
+
+
+static func begin(sim: Sim, which: int, now: float) -> int:
+	of(sim).began[str(which)] = now
+	for id: String in about(which).get("opens", []):  # What the story needs can be made at once, whatever its turn.
+		if Unfold.PARTS.has(id):
+			Unfold.met_alone(sim, id, now)
+		else:
+			Patterns.learn(sim, id, now)
+	if which > 0:
+		Unfold.came(sim, now)
+	sim.dirty = true
+	sim.happened.emit("story", str(which))
+	return which
+
+
+static func _may_go_on(sim: Sim, at: int, now: float) -> bool:
+	return at == 0 or Named.heard_since(sim, float(of(sim).ended[str(at)])) >= BREATH or not anybody_has_news(sim, now)
+
+
+## Whether anybody who is known has more to tell than the time of day.
+static func anybody_has_news(sim: Sim, now: float) -> bool:
+	return Named.all().keys().any(func(id: String) -> bool: return Named.is_met(sim, id) and not Named.ready(sim, id, now).is_empty()) \
+			or Folk.people().keys().any(func(who: String) -> bool: return Folk.is_known(sim, who) and Folk.has_news(sim, who, Folk.usual_place(sim, who)))
+
+
+# --- The five rooms -----------------------------------------------------------------------------------------------------
+
+
+## The part a room is told in, by its step ("told:hut"), or -1 for what is no such room.
+static func part_of(step_told: String) -> int:
+	return parts().find_custom(func(p: Dictionary) -> bool: return p.get("room", "") == step_told)
+
+
+## Somebody goes in. Whoever goes on by themselves while the story rests has begun the next part.
+static func goes_in(sim: Sim, step_told: String, now: float) -> void:
+	if is_resting(sim) and part_of(step_told) == part(sim) + 1:
+		begin(sim, part(sim) + 1, now)
+
+
+## Whether what a room remembers may be told now. If not, the room has been looked at, and waits.
+static func may_tell(sim: Sim, step_told: String) -> bool:
+	var its := part_of(step_told)
+	return not on or its < 0 or has_begun(sim, its)
+
+
+static func saw(sim: Sim, step_told: String) -> void:
+	sim.mark_seen(SAW + step_told.trim_prefix("told:"))
+
+
+## Whether there is nothing to go in for just now: told, or looked at before its part has come.
+static func has_looked(sim: Sim, step_told: String) -> bool:
+	return sim.seen(step_told) or not may_tell(sim, step_told) and sim.seen(SAW + step_told.trim_prefix("told:"))
+
+
+## Whether the red door and the cup may come now.
+static func is_time_for_the_cup(sim: Sim) -> bool:
+	return has_begun(sim, LAST) and Deeds.met(sim, _data.cup)
+
+
+# --- What waits for what ------------------------------------------------------------------------------------------------
+
+
+## What somebody's chapter or moment says, with what it waits for on the main path, where that is something else. The main path
+## waits only for its own people and never for a number of days. `id` is "button:fall" or "m_wave".
+static func told_as(id: String, entry: Dictionary) -> Dictionary:
+	return entry.merged(_data.waits[id], true) if on and _data.waits.has(id) else entry
+
+
+# --- In the list --------------------------------------------------------------------------------------------------------
+
+
+## The one question at the top, with what there is to do about it, as a task (core/tasks.gd). {} while the story rests.
+static func task(sim: Sim) -> Dictionary:
+	if not on or is_over(sim) or is_resting(sim):
+		return {}
+	var it := about(part(sim))
+	var steps := []
+	for s: Dictionary in it.steps:
+		var done := Deeds.met(sim, s.done)
+		if done or Deeds.met(sim, s.get("after", [])):
+			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": s.at})
+	return {"id": "story_%d" % part(sim), "place": it.place, "kind": "find", "title": it.question, "note": "", "steps": steps, "when": 0.0,
+		"pin": "", "done": false, "who": it.get("who", "")}
+
+
+# --- The save -----------------------------------------------------------------------------------------------------------
+
+
+static func shift(sim: Sim, by: float) -> void:
+	for kept: Variant in of(sim).values():
+		if kept is Dictionary:
+			for which: String in kept:
+				if Mend.is_number(kept[which]) and float(kept[which]) > 0.0:
+					kept[which] = float(kept[which]) + by
+
+
+## A part with a broken day still began. Numbers nobody knows stay: they come from a newer build.
+static func mend(state: Dictionary, said: PackedStringArray) -> void:
+	if not state.story is Dictionary:
+		said.append("story")
+		state.erase("story")
+		return
+	for key: String in ["began", "ended"]:
+		if not state.story.get(key) is Dictionary:
+			said.append("story." + key)
+			state.story[key] = {}
+		for which: String in state.story[key]:
+			if not Mend.is_number(state.story[key][which]):
+				said.append("story.%s.%s" % [key, which])
+				state.story[key][which] = 0.0
