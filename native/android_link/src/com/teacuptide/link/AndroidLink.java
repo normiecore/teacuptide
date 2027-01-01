@@ -207,7 +207,7 @@ public class AndroidLink extends GodotPlugin {
 				send.setType("text/plain");
 			} else {
 				Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", file);
-				send.setType(file.getName().endsWith(".png") ? "image/png" : "image/jpeg").putExtra(Intent.EXTRA_STREAM, uri);
+				send.setType(file.getName().endsWith(".png") ? "image/png" : file.getName().endsWith(".mov") ? "video/quicktime" : "image/jpeg").putExtra(Intent.EXTRA_STREAM, uri);
 				send.setClipData(ClipData.newRawUri(null, uri));  // Without it the sheet can't show the picture.
 				send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 			}

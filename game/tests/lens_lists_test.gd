@@ -5,7 +5,7 @@ extends "res://tests/close_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["the_lists", "one_after_another", "before_he_asked", "they_come", "he_waits", "damaged", "from_talk_to_lens", "small_enough", "opened_on_one"]))
+		OS.set_environment("ONLY", ",".join(["the_lists", "one_after_another", "before_he_asked", "they_come", "he_waits", "damaged", "from_talk_to_lens", "small_enough", "opened_on_one", "a_film_is_a_file", "a_day_on_the_tripod"]))
 
 
 func a_home() -> Sim:
@@ -18,7 +18,7 @@ func a_home() -> Sim:
 
 ## Everybody on a list can come to a home, and no four of them wait for lights that never meet.
 func case_the_lists() -> void:
-	check(Lenses.lists().size() == Glass.LENSES.size() - 1, "a list for each lens")
+	check(Lenses.lists().size() == Glass.LENSES.size() - 2, "a list for each lens but the first and the tripod")
 	var on_one := []
 	var home := a_home()
 	for id: String in Lenses.lists():
@@ -40,7 +40,7 @@ func case_one_after_another() -> void:
 	var now := GameClock.time()
 	check(Folk.next(s, "holiday").kind != "first", "he is known")
 	var first := Folk._lenses(s)
-	check(first.say.size() == 3 and Lenses.to_pick(s).size() == 4, "he says what he has, and there are four")
+	check(first.say.size() == 4 and Lenses.to_pick(s).size() == 4, "he says what he has, and there are four")
 	Folk.heard(s, "holiday", first, now)
 	check(Folk._said_today(s, "lenses"), "he asks once a visit")
 	var said := Folk.picks(s, "l_long", now)
@@ -64,6 +64,11 @@ func case_one_after_another() -> void:
 		Lenses.shot(s, Lenses.animals(id).slice(0, 4), now)
 		Folk.heard(s, "holiday", Folk.next(s, "holiday"), now)
 	check(Lenses.owned(s).size() == 5 and not Folk.has_lenses(s, "holiday"), "and then he has none left")
+	Folk.of(s).today = {}
+	for other: String in ["m_plough", "m_rack"]:
+		Favours.tell(s, other, now)
+	check(Folk._moment_for(s, "holiday", ["beach"]).get("id") == "m_tripod", "but for his tripod: %s" % [Folk._moment_for(s, "holiday", ["beach"]).get("id")])
+	check(Folk.heard(s, "holiday", {"kind": "moment", "id": "m_tripod"}, now) == {"lens": "tripod"} and "tripod" in Lenses.owned(s), "which is theirs too")
 
 
 func case_before_he_asked() -> void:
@@ -218,3 +223,69 @@ func case_opened_on_one() -> void:
 		main.postcards.close()
 		await wait(0.5)
 	check(not main.postcards.open_at(null), "nobody is nobody")
+
+
+func case_a_film_is_a_file() -> void:
+	var frames := []
+	for i in 7:
+		var image := Image.create_empty(32, 40, false, Image.FORMAT_RGB8)
+		image.fill(Color.from_hsv(i / 7.0, 0.8, 0.9))
+		frames.append(image.save_jpg_to_buffer(0.8))
+	var file := FilmFile.written(frames, Vector2i(32, 40), 10)
+	check(FilmFile.frames(file) == frames, "what goes in comes out")
+	for cut: int in [0, 3, 9, 40, file.size() / 2, file.size() - 30]:
+		check(FilmFile.frames(file.slice(0, cut)).is_empty(), "%d bytes of it are no film" % cut)
+	for i in 300:
+		var odd := file.duplicate()
+		odd[file.size() - 1 - i] = 255
+		FilmFile.frames(odd)  # Nothing stops at it.
+	if OS.has_environment("FILM"):
+		FileAccess.open(OS.get_environment("FILM"), FileAccess.WRITE).store_buffer(file)
+
+
+## The day goes by, a film is kept with its picture, and everything is as it was.
+func case_a_day_on_the_tripod() -> void:
+	await calm_home()
+	Lenses.of(sim).have = ["tripod"]
+	main.postcards.open()
+	await wait(0.5)
+	await tap_at(main.postcards.camera._lens.get_global_rect().get_center())
+	await wait(0.2)
+	await press("Tripod")
+	await wait(1.0)
+	check(main.postcards.glass.is_on_tripod() and "eight seconds" in main.postcards.camera.hint(), "it says what it does: %s" % main.postcards.camera.hint())
+	check(not main.postcards.camera._row.aperture.visible and main.postcards.camera._row.length.visible, "only its length can be set")
+	var many: int = main.pictures.all().size()
+	var hours := {}
+	main.postcards._do("take")
+	while main.postcards.lapse.is_on():
+		hours[main.light_now()] = true
+		await process_frame
+	await wait(0.5)
+	check(hours.size() == 4, "through morning, day, evening and night: %s" % [hours.keys()])
+	check(main.light_override == "day" and not main.postcards._busy, "and then it is the hour it was")
+	check(main.pictures.all().size() == many + 1, "one more picture")
+	var p: Dictionary = main.pictures.all()[0]
+	check(main.pictures.has_film(p) and FilmFile.frames(FileAccess.get_file_as_bytes(main.pictures.film_of(p))).size() == Lapse.FRAMES, "with its film")
+	main.postcards._do("take")
+	await wait(0.2)
+	check(main.postcards.lapse.is_on(), "another is begun")
+	await press("Take the picture")
+	await wait(0.5)
+	check(not main.postcards.lapse.is_on() and main.pictures.all().size() == many + 1 and main.light_override == "day", "and left at that")
+	main.postcards._do("take")
+	await wait(0.2)
+	main.postcards.close()
+	await wait(0.5)
+	check(not main.postcards.lapse.is_on() and main.pictures.all().size() == many + 1 and main.light_override == "day", "the same when the camera is put away")
+	main.pictures.open_page(Callable(), p)
+	await wait(0.5)
+	var films: Array = main.crabs.book.find_children("*", "FilmView", true, false)
+	check(films.size() == 1 and films[0].is_playing(), "it plays on its page")
+	main.postcards.send_plain(p, func(_t: String) -> void: pass)
+	check(main.postcards.sent.ends_with("_film.mov"), "and the film is what is sent")
+	main.pictures.remove(p)
+	check(not main.pictures.has_film(p), "deleted with its picture")
+	main.pictures.undo()
+	check(main.pictures.has_film(p), "and back with it")
+	main.crabs.close_book()

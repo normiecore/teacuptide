@@ -18,6 +18,7 @@ const LENSES := {
 	"macro": {"name": "100 f/2.8 macro", "stops": [1.0, 1.5, 2.0], "wide": 2.8, "follows": true},
 	"wide": {"name": "16–35 f/2.8", "stops": [16.0, 20.0, 24.0, 35.0], "wide": 2.8},
 	"night": {"name": "50 f/1.2", "stops": [50.0], "wide": 1.2},
+	"tripod": {"name": "Tripod", "stops": [24.0, 35.0, 50.0, 85.0, 105.0], "wide": 4.0},  # The first lens, standing still for a whole day (play/lapse.gd).
 }
 const FOLLOWS := 85.0  ## From this length on, the view goes to whoever it is focused on. Shorter ones stay with the player.
 const APERTURES := [1.2, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
@@ -44,9 +45,13 @@ func stops() -> Array:
 
 func put(which: String) -> void:
 	lens = which
-	slid = LENSES[which].get("first", stops()[0]) if which != "kit" else 50.0
+	slid = LENSES[which].get("first", 35.0 if which == "tripod" else stops()[0]) if which != "kit" else 50.0
 	if aperture > 0.0:
 		aperture = maxf(aperture, LENSES[which].wide)
+
+
+func is_on_tripod() -> bool:
+	return lens == "tripod"
 
 
 func is_macro() -> bool:

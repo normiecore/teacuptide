@@ -33,6 +33,7 @@ var last: Texture2D:  ## The newest picture, for the corner.
 		queue_redraw()
 var still := false  ## No blink of light, and nothing flies.
 var glass := Glass.new()  ## These four are told every frame by play/postcards.gd.
+var films := -1.0  ## How much of a day the tripod has, or -1.
 var pair := {"aperture": 4.0, "time": 500.0, "off": 0.0}
 var length := 50.0
 var focus := Vector2.INF
@@ -220,6 +221,10 @@ func tell(text: String) -> void:
 	_told = TOLD
 
 
+func hush() -> void:
+	_told = 0.0
+
+
 func hint() -> String:
 	return _hint.text
 
@@ -299,7 +304,7 @@ func _process(dt: float) -> void:
 
 func _lay_row() -> void:
 	var at := window()
-	var covered := _new != null  # The picture just taken is looked at without buttons over it.
+	var covered := _new != null or films >= 0.0  # The picture just taken is looked at without buttons over it.
 	var from := 12.0
 	var wide := (size.x - from * 2.0 - 18.0) / 4.0
 	var macro := glass.is_macro()
@@ -309,12 +314,15 @@ func _lay_row() -> void:
 	for i in _row.size():
 		var what: String = _row.keys()[i]
 		var b: Button = _row[what]
-		_put(b, Rect2(from + i * (wide + 6.0), _row_top(), wide, ROW), true)
+		_put(b, Rect2(from + i * (wide + 6.0), _row_top(), wide, ROW), films < 0.0 and (what == "length" or not glass.is_on_tripod()))
 		b.add_theme_font_size_override("font_size", mini(Paper.pt(17), 20))
 		_light(b, glass.is_auto() if what == "auto" else _sets == what)
 	_ink(_row.aperture, SET if glass.aperture > 0.0 else Tray.RIM)
 	_ink(_row.time, SET if glass.time > 0.0 else Tray.RIM)
 	_ink(_row.auto, Color(Tray.RIM, 1.0 if glass.is_auto() else 0.75))
+	_slider.visible = films < 0.0
+	if glass.is_on_tripod():  # It looks after the light by itself, all day.
+		_sets = "length"
 	_slider.position = Vector2(8, _row_top() + ROW + 4.0)
 	_slider.size = Vector2(size.x - 16.0, SLIDES)
 	match _sets:
@@ -394,7 +402,11 @@ func _draw() -> void:
 	var middle := _middle()
 	var down := 0.93 if _take.button_pressed else 1.0
 	draw_arc(middle, SHUTTER * down - 2.0, 0, TAU, 64, Color.WHITE, 4.0, true)
-	draw_circle(middle, (SHUTTER - 8.0) * down, Color.WHITE, true, -1.0, true)
+	if films < 0.0:
+		draw_circle(middle, (SHUTTER - 8.0) * down, Color.WHITE, true, -1.0, true)
+	else:  # How far the day has got, and a square to stop it.
+		draw_arc(middle, SHUTTER - 7.0, -PI * 0.5, -PI * 0.5 + TAU * films, 48, SET, 5.0, true)
+		draw_style_box(Paper.box(Color.WHITE, 5), Rect2(middle - Vector2(11, 11), Vector2(22, 22)))
 	if _new:
 		if still or _since < HOLDS:
 			draw_texture_rect(_new, at, false)

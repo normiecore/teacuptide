@@ -21,6 +21,7 @@ var stickers: Stickers
 var camera: CameraPage
 var glass := Glass.new()  ## Its lens, and what that is focused on.
 var spotting: Spotting
+var lapse: Lapse
 var subject := {}  ## Whoever it is focused on, as Spotting.everybody() gives them, {at} for a place on the ground, or {} for the player.
 var framing := false  ## The world is being looked at through the camera.
 var sent := ""  ## Where the last one was written.
@@ -46,6 +47,8 @@ func _init(main: Node) -> void:
 	game = main
 	stickers = Stickers.new(main)
 	spotting = Spotting.new(main)
+	lapse = Lapse.new(main)
+	add_child(lapse)
 	add_child(stickers)
 
 
@@ -217,6 +220,7 @@ func close() -> void:
 	if stays:
 		return
 	if camera:
+		lapse.stop()
 		camera.queue_free()
 		camera = null
 		framing = false
@@ -374,7 +378,7 @@ func wave() -> void:
 
 ## A touch while framing: on yourself to wave, or on the ground to stand somewhere else. Nothing is picked up or used.
 func tap(at: Vector2) -> void:
-	if camera == null or not camera.window().has_point(at):
+	if camera == null or lapse.is_on() or not camera.window().has_point(at):
 		return
 	var who := spotting.at(at, Spotting.REACH, camera.window())
 	if not who.is_empty():
@@ -407,10 +411,13 @@ func tap(at: Vector2) -> void:
 
 
 func put_lens(which: String) -> void:
-	if which == glass.lens:
+	if which == glass.lens or lapse.is_on():
 		return
 	glass.put(which)
 	game.sound.effect("tap", 1.0, 0.5)
+	if glass.is_on_tripod():
+		_look_at_player()
+		camera.tell(game.words.pictures.lapse)
 	if glass.goes_to_them() and subject.is_empty():  # Somebody is what it is for.
 		_focus_on(_somebody())
 	_let_go()
@@ -431,6 +438,8 @@ func _somebody() -> Dictionary:
 
 ## The slider: how long the lens is, or the aperture or the shutter.
 func slide_to(what: String, to: float) -> void:
+	if lapse.is_on():
+		return
 	match what:
 		"length":
 			var went := glass.goes_to_them()
@@ -447,12 +456,16 @@ func slide_to(what: String, to: float) -> void:
 
 
 func set_auto(on: bool) -> void:
+	if lapse.is_on():
+		return
 	game.sound.effect("tap", 1.0, 0.5)
 	glass.set_auto(on, game.light_now())
 
 
 ## Two fingers slide the lens first, and past its end the camera itself comes nearer or goes back. Gives what is left for that.
 func zoomed(factor: float) -> float:
+	if lapse.is_on():
+		return 1.0
 	var ends := glass.stops()
 	var was: float = glass.slid if glass.slid > 0.0 else camera.length
 	var to := clampf(was / factor, minf(ends[0], was), maxf(ends[-1], was))
@@ -553,6 +566,7 @@ func _look_through(dt: float) -> void:
 	var lift := 0.5 - window.get_center().y / tall + (0.1 if camera.has_note() else 0.0)  # Nobody is to stand behind their own note.
 	view.aim_up = lift if view.still else lerpf(view.aim_up, lift, 1.0 - exp(-dt * 4.0))
 	camera.glass = glass
+	camera.films = lapse.done if lapse.is_on() else -1.0
 	camera.pair = glass.pair(game.light_now())
 	camera.length = Glass.length_of(lens.high)
 	camera.focus = view.unproject_position(_sharp) if not view.is_position_behind(_sharp) else Vector2.INF
@@ -609,8 +623,13 @@ func _do(what: String) -> void:
 			stays = false
 			close()
 		"take":
-			if not _busy and game.mode != game.Mode.MOVING:
-				await _take()
+			if lapse.is_on():
+				lapse.stop()
+			elif not _busy and game.mode != game.Mode.MOVING:
+				if glass.is_on_tripod():
+					await _film()
+				else:
+					await _take()
 		"page":
 			if not _busy and game.mode != game.Mode.MOVING:
 				_open_page_of(camera.note)
@@ -671,6 +690,38 @@ func _take() -> void:
 	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
 	await _then(lens, kept)
+
+
+## The tripod takes a whole day. A touch on the button while it does leaves it at that.
+func _film() -> void:
+	if game.rooms.on() or game.mode not in [game.Mode.HOME, game.Mode.LOOKING, game.Mode.SHORE] or game.crab_is_moving() or game.together.portrait.in_company():
+		camera.tell(game.words.pictures.lapse_not)
+		return
+	_busy = true
+	var here := camera
+	_look_at_player()
+	_aim()
+	glass.set_auto(true, game.light_now())
+	camera.close_note()
+	camera.hush()
+	var lens := lens_of(camera.window())
+	lens.erase("glass")  # Sharp all through, and as light as each hour is.
+	var about := _about(lens)
+	var made := await lapse.make(lens)
+	if camera == here:
+		_busy = false
+	if made.is_empty():
+		return
+	kept = game.pictures.keep_film(made.picture, made.film, about)
+	if camera != here:
+		return
+	if kept.is_empty():
+		camera.tell(game.words.pictures.no_room)
+		return
+	camera.took(ImageTexture.create_from_image(made.picture))
+	camera.tell(game.words.pictures.lapse_kept)
+	game.sound.effect("photo", 1.0, 0.8)
+	game.buzz(0.3)
 
 
 func _about(lens: Dictionary) -> Dictionary:
@@ -796,6 +847,23 @@ func photograph(lens: Dictionary) -> Image:
 	return picture
 
 
+## A small view of what the lens sees, which stands still, for play/lapse.gd to draw as often as it likes and then to free.
+func film_view(lens: Dictionary, size: Vector2i) -> SubViewport:
+	var view: Camera3D = game.view
+	var shot := SubViewport.new()
+	shot.size = size
+	shot.msaa_3d = game.look.stage.msaa_3d
+	shot.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(shot)
+	var its := Camera3D.new()
+	shot.add_child(its)
+	its.environment = view.environment  # The same one, because its light changes as the day goes by.
+	its.global_transform = lens.from
+	its.set_frustum(lens.high * view.near, lens.off * view.near, view.near, view.far)
+	its.make_current()
+	return shot
+
+
 ## A slow shutter: as many frames of the world as go by while it is open, one laid over the other, so that what moves is smeared
 ## just as far as it went.
 func _all_the_while(shot: SubViewport, seconds: float) -> SubViewport:
@@ -877,7 +945,7 @@ func paint(design: Dictionary, picture: Texture2D) -> Image:
 func send_plain(p: Dictionary, say: Callable) -> void:
 	game.sound.effect("page", 1.1, 0.8)
 	_say = say
-	_hand_over(game.pictures.path_of(p))
+	_hand_over(game.pictures.film_of(p) if game.pictures.has_film(p) else game.pictures.path_of(p))
 
 
 func _hand_over(file: String) -> void:
@@ -885,7 +953,7 @@ func _hand_over(file: String) -> void:
 	if game.backup.apple and game.backup.apple.ask("share", {"image": sent}):
 		return
 	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(sent), sent.get_file(), "image/jpeg")
+		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(sent), sent.get_file(), "video/quicktime" if sent.ends_with(".mov") else "image/jpeg")
 		_tell(game.words.postcards.saved)
 
 
