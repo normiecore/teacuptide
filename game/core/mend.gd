@@ -312,7 +312,7 @@ static func _crab(crab: Dictionary, content: Content, now: float, said: PackedSt
 	if crab.place not in content.landings():
 		said.append("crab.place")
 		crab.merge({"place": "long_sand", "state": "resting", "walk_started_utc": null, "next_place": null}, true)
-	if crab.next_place not in content.neighbours(crab.place):
+	if crab.next_place not in content.ways_from(crab.place):
 		if crab.next_place != null:
 			said.append("crab.next_place")
 		crab.next_place = content.neighbours(crab.place)[0]

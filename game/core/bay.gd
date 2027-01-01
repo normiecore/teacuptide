@@ -1,0 +1,73 @@
+class_name Bay
+extends RefCounted
+## The sandbanks out past Long Sand, where empty shells lie. The only landing that isn't on the island: it lies straight out
+## from Long Sand and is turned round to face it, so the giant crab stops between the two with the island behind it. The crab
+## goes there only when it is asked to, and nobody can ask before the first part of the story is done.
+##
+## What it looks like is in data/places/bay.json, and where the ground is drawn and how is in tools/make_ground.py.
+
+const PLACE := "bay"
+const FROM := "long_sand"  ## The landing next to it.
+const OUT := 397.0  ## From the middle of the island to the middle of the bay.
+const DOCK := OUT - (Island.DOCK_AT - Island.SHORE_AT)  ## Where the crab stops, as far from the banks as from any beach.
+const WIDE := 46.0  ## How far to one side it swings on the way. It walks half a ring there and the other half back, so it never has to turn on the spot.
+const NEAR := (Island.DOCK_AT + DOCK) * 0.5  ## Past here the sea shows the bottom round the banks, and before it the island's. Neither is near enough to be seen change.
+const AFTER := [{"heard": "nettle:hand"}]  ## The end of the first part.
+## Where a shell lies, as the landing counts: what would be under the crab's middle, and which way its mouth looks. In the order they are met.
+const BANKS := [[Vector3(-1.0, 0.1, -14.5), 0.0], [Vector3(18.0, 0.1, -14.5), 0.0], [Vector3(-13.5, 0.1, -1.0), PI * 0.5], [Vector3(29.5, 0.1, 0.0), -PI * 0.5]]
+const FIRST_MINUTES := 1.5  ## The first trip is as short as the very first walk.
+const SEA_MID := Vector2(-8, 409)  ## The middle of its picture of the sea floor, look/tex/coast_bay.png,
+const SEA_HALF := 64.0  ## and half of how wide that is.
+const SINKS := -0.30  ## The bottom where the water is ankle deep, as the sea is painted. People stand at Shore.WADE.
+
+
+## Whether the player can be taken there. Whoever has been can always go back.
+static func is_open(sim: Sim) -> bool:
+	return sim.content.places.has(PLACE) and (sim.been_to(PLACE) or sim.state.crab.place == PLACE or Deeds.met(sim, AFTER) or Moving.is_there(sim) or Shell.has_moved(sim.state))
+
+
+## Whether the walk it is on is the first there ever. It is the same one while it turns back.
+static func is_first_trip(sim: Sim) -> bool:
+	var crab: Dictionary = sim.state.crab
+	return PLACE in [crab.place, crab.next_place] and not crab.last_visit_utc.has(PLACE)
+
+
+## Where its middle is and which way its sea lies: back towards the island.
+static func landing() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, OUT))
+
+
+## Where the crab is and which way it faces, part of the way there or back.
+static func crab_pose(from: String, t: float) -> Array:
+	var out := from != PLACE
+	var eased := clampf(t, 0.0, 1.0)
+	eased = lerpf(eased, smoothstep(0.0, 1.0, eased), 0.6)
+	var a := eased * PI
+	var half := (DOCK - Island.DOCK_AT) * 0.5
+	var side := 1.0 if out else -1.0
+	var at := Vector3(sin(a) * WIDE * side, 0, NEAR - cos(a) * half * side)
+	var way := Vector3(cos(a) * WIDE * side, 0, sin(a) * half * side)
+	return [at, atan2(way.x, way.z)]
+
+
+## Height of the bottom or the banks at a point of the world, for the camera and for the picture of the sea floor.
+static func ground(x: float, z: float) -> float:
+	var file := Places.of(PLACE)
+	var at := landing().affine_inverse() * Vector3(x, 0, z)
+	var i := floori(at.x) - int(file.corner[0])
+	var j := floori(at.z) - int(file.corner[1])
+	if j < 0 or j >= file.around.size() or i < 0 or i >= file.around[0].length():
+		return Island.SEA_FLOOR
+	var c: String = file.around[j][i]
+	if c == "~":
+		return -1.0 if _beside(file.around, i, j) else Island.SEA_FLOOR
+	return SINKS if c == "," else 0.25 + 0.35 * (c.to_int() - 1)
+
+
+static func _beside(rows: Array, i: int, j: int) -> bool:
+	for d: Vector2i in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]:
+		var y := j + d.y
+		var x := i + d.x
+		if y >= 0 and y < rows.size() and x >= 0 and x < rows[0].length() and rows[y][x] != "~":
+			return true
+	return false

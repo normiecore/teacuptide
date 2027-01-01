@@ -185,7 +185,7 @@ func way_to(from: String, to: String) -> String:
 	var ahead := [from]
 	while not ahead.is_empty() and not came.has(to):
 		var at: String = ahead.pop_front()
-		for next: String in neighbours(at):
+		for next: String in ways_from(at):
 			if not came.has(next):
 				came[next] = at
 				ahead.append(next)
@@ -198,6 +198,13 @@ func way_to(from: String, to: String) -> String:
 
 func neighbours(place: String) -> Array:
 	return places[place].neighbours.filter(func(id: String) -> bool: return places.has(id))
+
+
+## The same and any place out at sea that is reached from there. Such a place names the landing beside it, and that one doesn't
+## name it back: nothing that looks round for somewhere to go comes upon it by itself. See core/bay.gd.
+func ways_from(place: String) -> Array:
+	var near := neighbours(place)
+	return near + landings().filter(func(id: String) -> bool: return id not in near and place in places[id].neighbours)
 
 
 ## The places the crab stops at. The others are reached on foot from one of these.

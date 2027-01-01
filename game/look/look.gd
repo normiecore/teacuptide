@@ -393,9 +393,11 @@ func whale_paint() -> ShaderMaterial:
 
 
 ## The sea floor, the edge of the land and what lies on the bottom, from tools/bake_coast.gd.
-func set_depth_map(texture: Texture2D) -> void:
+## There is one of the island and one of the bay, which lies further out than the first reaches.
+func set_depth_map(texture: Texture2D, middle := Vector2.ZERO, half := SEA_HALF) -> void:
 	water.set_shader_parameter("coast", texture)
-	water.set_shader_parameter("world_half", SEA_HALF)
+	water.set_shader_parameter("world_half", half)
+	water.set_shader_parameter("coast_mid", middle)
 
 
 func set_whale_shadow(at: Vector2, heading: float, strength: float) -> void:

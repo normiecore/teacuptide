@@ -935,6 +935,7 @@ func _move_crab(dt: float) -> void:
 	crab.step(dt, pose[0], pose[1])
 	look.water.set_shader_parameter("feet", crab.feet())
 	look.water.set_shader_parameter("crab", Vector2(crab.position.x, crab.position.z))
+	island.show_floor(crab.position.z > Bay.NEAR)
 
 
 ## The shell is as large as the garden on it, at home and at a friend's.

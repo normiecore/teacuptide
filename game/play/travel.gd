@@ -61,7 +61,7 @@ func wish() -> String:
 
 
 func ring() -> Array:
-	return game.content.neighbours(place())
+	return CrabWalk.beside(game.sim)
 
 
 func _other(p: String) -> String:
@@ -167,6 +167,9 @@ func step(dt: float) -> void:
 	for id: String in Landmarks.nodes:
 		var far := float(Landmarks.point(id, 0.0).distance_to(game.crab.position) > HIDE_LANDMARK)
 		var moved: bool = game.crab_is_moving() and _up.has(id)  # Otherwise nobody saw it there a moment ago.
+		if id == Bay.PLACE:  # It doesn't sink: the real one takes its place once that is drawn.
+			far = float(Bay.is_open(game.sim) and not game.ashore.shores[id].visible)
+			moved = false
 		_up[id] = move_toward(_up[id], far, dt / RISE) if moved else far
 		Landmarks.raise(id, _up[id])
 	_name_places(dt)
