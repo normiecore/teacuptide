@@ -253,6 +253,7 @@ func case_the_book_opens_with_hundreds_of_crabs() -> void:
 		state.crabs.mine.append(few[i % few.size()].merged({"uid": int(state.crabs.next_uid) + i, "out": false}, true))
 	state.crabs.next_uid += 700
 	await open_home(state)
+	sim.crabs.rules = sim.crabs.rules.merged({"live_at_home_max": 999}, true)  # Or there is a button to choose who stays, too.
 	main.crabs.open_book("mine")
 	await wait(0.3)
 	var book: CrabBook = main.crabs.book
@@ -275,10 +276,11 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 	await wait(1.0)
 	var group: SmallCrabs = main.crabs.at_home
 	var asked := [0]
+	var full := [true]  # The last few free squares count as taken, or five crabs find room on them.
 	group._open = func(tile: Vector2i) -> bool:
 		asked[0] += 1
-		return main.open_at_home(tile)
-	var crowded := func() -> int: return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.perch.is_empty() and p.hop.is_empty() and not main.open_at_home(p.tile)).size()
+		return not full[0] and main.open_at_home(tile)
+	var crowded := func() -> int: return group.pals.filter(func(p: SmallCrabs.Pal) -> bool: return p.perch.is_empty() and p.hop.is_empty() and (full[0] or not main.open_at_home(p.tile))).size()
 	check(crowded.call() > 0, "somebody has nowhere to stand")
 	for i in 160:
 		await process_frame
@@ -286,6 +288,7 @@ func case_a_full_garden_does_not_slow_the_game() -> void:
 	for item: Dictionary in sim.state.home.items.duplicate():
 		if sim.state.home.items.size() > 8 and item.id != "pot":
 			sim.put_away(item)
+	full[0] = false
 	main.home.refresh()
 	await wait(4.0)
 	check(crowded.call() == 0, "once there is room, they take it")

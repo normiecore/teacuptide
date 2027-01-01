@@ -1,0 +1,11 @@
+{
+  "note": "What the player does by hand in the main story, and what is said about it (core/story_jobs.gd says what each word means). Ids are permanent. 'words' are for all of them. The jobs themselves are in data/story/jobs_N.json, one file for each part.",
+  "words": {
+    "go": "Go there",
+    "later": "Not now",
+    "not_yet": "Not yet.",
+    "short": "You need {what}.",
+    "dish": "a bowl of something cooked",
+    "first_hour": {"calls": "Morning, Teacup!", "who": "It always does that along here. That's Nell. She does the washing.", "cup": "It does that with every cup.", "came": "That's a quokka, a very small one. It holds one paw out to the side, as if somebody had hold of it."}
+  }
+}

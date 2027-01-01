@@ -108,6 +108,7 @@ var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
 var beckon := Beckon.new(self)
+var story_play := StoryPlay.new(self)
 var scenes := ScenePlay.new(self)
 var scene_view := SceneView.new(self)
 var neighbours := NamedTalk.new(self)
@@ -183,6 +184,7 @@ func _ready() -> void:
 		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
 	content.give_words(words)
+	StoryJobs.give_words(words.guide)
 	add_child(cover)
 	add_child(feel)
 	add_child(look)
@@ -191,7 +193,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	sim.happened.connect(_on_happened)
@@ -431,6 +433,7 @@ func _build_home() -> void:
 	dressing.refresh()
 	Walker.among = among_at_home
 	Walker.over = over_at_home
+	walker.ropes = true
 	walker.enter(free_tile_near(Vector2i(5, 5)), home.tile_middle, open_at_home)
 
 
@@ -667,6 +670,7 @@ func _process(dt: float) -> void:
 	whereabouts.step(dt)
 	scenes.step(dt)
 	scene_view.step(dt)
+	story_play.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
@@ -1037,7 +1041,7 @@ func _aim_view(dt: float) -> void:
 		var middle := here_home().to_global((here_home().tile_middle(r.position) + here_home().tile_middle(r.end - Vector2i.ONE)) * 0.5)
 		if House.is_up(walker.tile):
 			middle.y += HouseView.STOREY
-		var there := middle.lerp(person.global_position, clampf(1.5 - view.zoom, 0.5, 1.0))
+		var there := middle.lerp(person.global_position, 1.0 if here_home().ropes.is_riding(person) else clampf(1.5 - view.zoom, 0.5, 1.0))
 		view.follow(dt, crab.yaw(), showing.focus(dressing.look_at_them(there + Vector3(0, 0.4, 0), dt)))
 	inside.settle(dt)
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
@@ -1226,6 +1230,7 @@ func free_tile_near(tile: Vector2i) -> Vector2i:
 func show_shelter(on: bool) -> void:
 	home.houses.visible = on
 	home.lines.visible = on
+	home.ropes.visible = on
 	for item: Dictionary in sim.state.home.items:
 		if Sizes.kind(item.id) in ["tarp_shelter", "washing_line", "hammock", "hut", "cottage", "arbour", "shell_chime", "perch_post"] or FurnitureModels.has(item.id) and ObjectModels.height(item.id) > 1.0:
 			home.show_thing(int(item.uid), on)
@@ -1441,6 +1446,8 @@ func screen_gap(world: Vector3, at: Vector2) -> float:
 
 
 func _tap(at: Vector2) -> void:
+	if mode in [Mode.HOME, Mode.VISITING] and furniture.sets.ropes.skip():
+		return
 	showing.tapped(at)
 	if postcards.framing:
 		if hud.dial_has(at):
@@ -1623,7 +1630,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		_call(thing)
 		return
 	var edge := thing if content.layer_of(thing.get("id", "")) == Content.RIM else {}
-	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Inner.is_wall(thing.id):  # Only ground, and what lies along it. Held, they lift.
+	if content.layer_of(thing.get("id", "")) in [Content.LAND, Content.RIM] and not Rims.stands(thing.id):  # Only ground, and what lies along it. Held, they lift.
 		thing = {}
 	if tea_guests.tap(at, thing, hands.gap_to_thing):
 		return
@@ -1636,6 +1643,8 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	# Something ready to tend comes first, whatever happens to be sitting beside it.
 	if not ready.is_empty():
 		_tend(ready)
+		return
+	if not walled and story_play.tap_home(at, minf(REACH, hands.gap_to_thing)):
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return

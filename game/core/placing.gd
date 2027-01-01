@@ -64,6 +64,7 @@ static func make(sim: Sim, id: String, for_other: Variant = null) -> bool:
 		if id == TuneBox.ID and HomeTune.has(sim):
 			TuneBox.learn(sim, item)
 		sim.state.bag.stored_items.append(item)
+	RopePosts.tie(sim, id)
 	sim.state.get("wanted_parts", {}).erase(id)
 	sim.dirty = true
 	return true
@@ -76,7 +77,7 @@ static func unmake(sim: Sim, id: String) -> void:
 	var last := next_stored(sim, id)
 	var other: bool = last.get("other", false)
 	var stored: Array = sim.state.bag.stored_items
-	var same := range(stored.size()).filter(func(i: int) -> bool: return stored[i].id == id and stored[i].get("other", false) == other)
+	var same := range(stored.size()).filter(func(i: int) -> bool: return stored[i].id == id and stored[i].get("other", false) == other and RopePosts.same(stored[i], last))
 	if last.is_empty() or same.size() < gives:
 		return
 	var back := Either.paid(sim.content, last)

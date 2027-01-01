@@ -47,4 +47,4 @@ func case_the_first_part() -> void:
 func case_the_second_part() -> void:
 	await _in_part(2)
 	check(Story.part(sim) == 2, "in part 2: %d" % Story.part(sim))
-	await _list("Who was here first, the crab or the towels?", "story_part_2")
+	await _list("Where do you put a crab that's too big for a teapot?", "story_part_2")

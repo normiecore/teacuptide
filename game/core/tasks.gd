@@ -337,23 +337,23 @@ static func _met(sim: Sim, wants: Array) -> bool:
 
 
 static func _places(sim: Sim, out: Array) -> void:
-	for about: Dictionary in _data:
+	for about: Dictionary in _data + Story.beside():
 		if not _met(sim, about.after) or Story.has_taken(sim, about.id):
 			continue
 		var steps := []
 		var title: String = about.get("early", about.title)
 		var whole := true
-		for s: Dictionary in about.steps:
-			var done := _met(sim, [s.done]) or Story.on and sim.seen(Story.SAW + str(s.done.get("seen", "")).trim_prefix("told:"))  # Looked round in early. Its story is the question at the top, later.
+		for s: Dictionary in Story.steps(about):
+			var done := _met(sim, _wants(s)) or Story.on and s.done is Dictionary and sim.seen(Story.SAW + str(s.done.get("seen", "")).trim_prefix("told:"))  # Looked round in early. Its story is the question at the top, later.
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": s.at} if s.has("at") else {}))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
 			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
-		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, about.steps[-1].done), "who": about.get("who", "")})
+		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, _wants(Story.steps(about)[-1])), "who": about.get("who", "")})
 
 
 ## Where an idea stands in its story: {n, of, did}, with what has been found out so far in words. A story is every task in
@@ -367,15 +367,31 @@ static func story_of(sim: Sim, idea: String) -> Dictionary:
 		for each: Dictionary in _data:
 			if each.id == about.id or about.has("story") and each.get("story", "") == about.story:
 				steps.append_array(each.steps)
-		var at := steps.find_custom(func(s: Dictionary) -> bool: return s.idea == idea and not _met(sim, [s.done]))
+		var at := steps.find_custom(func(s: Dictionary) -> bool: return s.idea == idea and not _met(sim, _wants(s)))
 		if at < 0:
 			return {}
-		return {"n": at + 1, "of": steps.size(), "did": steps.filter(func(s: Dictionary) -> bool: return _met(sim, [s.done])).map(func(s: Dictionary) -> String: return s.get("did", s.text))}
+		return {"n": at + 1, "of": steps.size(), "did": steps.filter(func(s: Dictionary) -> bool: return _met(sim, _wants(s))).map(func(s: Dictionary) -> String: return s.get("did", s.text))}
 	return {}
 
 
-static func _when(sim: Sim, want: Dictionary) -> float:
-	return 0.0 if want.has("seen") else Deeds.when(sim, [want])
+## Where a step is done. One with somebody who gets about is wherever they are now, and in a side story nobody is told the name
+## of a place they haven't been to.
+static func _where(sim: Sim, step: Dictionary, about: Dictionary) -> String:
+	var at: String = step.at
+	if at == StoryJobs.ANY:
+		at = Folk.look_for(sim, step.who)
+		if at == "":
+			at = HOME if Folk.people().has(step.who) and (Folk.is_aboard(sim, step.who) or Folk.caller(sim) == step.who) else ABOUT
+	return Story._known(sim, at) if about in Story.beside() and at != ABOUT else at
+
+
+## What settles a step: one want, or a list that must all hold.
+static func _wants(step: Dictionary) -> Array:
+	return step.done if step.done is Array else [step.done]
+
+
+static func _when(sim: Sim, wants: Array) -> float:
+	return 0.0 if wants.any(func(w: Dictionary) -> bool: return w.has("seen")) else Deeds.when(sim, wants)
 
 
 ## The odd sock at Washing Cove: taken, hung up at home, and looked at again another day.
@@ -393,7 +409,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 		steps.append(_step(said.hang, sock != "held", Guide.leads_to(house, "sock_inside", "sock")))
 		if sock != "held":
 			steps.append(_step(said.look, sock == "pair", Guide.leads_to(house, "sock_inside", "pair") if Tales.socks_at_home(sim) > 1 or sock == "pair" else RESTS))
-	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, {"secret": "s_sock"}), "who": "folk:nell"})
+	_add(out, "sock", "washing_cove" if sock == "" else HOME, "find", said.title, steps, {"done": sock == "pair", "when": _when(sim, [{"secret": "s_sock"}]), "who": "folk:nell"})
 
 
 # --- What people have asked for ---------------------------------------------------------------------------------------
@@ -402,7 +418,7 @@ static func _sock(sim: Sim, words: Dictionary, out: Array) -> void:
 static func _favours(sim: Sim, words: Dictionary, out: Array) -> void:
 	var f := Favours.of(sim)
 	for id: String in f.asked.keys() + f.done.keys().filter(func(d: String) -> bool: return not f.asked.has(d)):
-		if not Favours.all().has(id):
+		if not Favours.all().has(id) or Story.has_taken(sim, id):
 			continue
 		var about: Dictionary = Favours.all()[id]
 		var done: bool = f.done.has(id)

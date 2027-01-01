@@ -488,6 +488,8 @@ func case_nobody_climbs_on_nothing() -> void:
 		all[i].tile = Vector2i(1 + i, 3)
 		all[i].node.position = main.home.tile_middle(all[i].tile)
 		all[i].wait = 5.0
+		main.crabs.at_home.set_pose(all[i], "", 2.0)  # One of them may be trying on a hat.
+		all[i].scene = ""
 	check(main.crabs.at_home.games.begin("climb"), "a climb begins")
 	await until(func() -> bool: return all[1].rides != null, "the little one jumps up", 12.0)
 	main.crabs._lift(all[0])

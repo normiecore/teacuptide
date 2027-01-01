@@ -560,6 +560,8 @@ static func _tidy_look(thing: Dictionary) -> Dictionary:
 	out.merge(Boxes.tidy(thing))
 	if thing.get("id") == Wheel.ID:
 		out.merge(Wheel.tidy(look))
+	if thing.get("id") in RopePosts.IDS:
+		out.merge(RopePosts.tidy(look))
 	if thing.get("id") == "feeder":
 		out.merge(Workshop.tidy(look))
 		for part: String in ["food", "left"]:

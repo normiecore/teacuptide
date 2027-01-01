@@ -1,6 +1,6 @@
 extends "res://tests/shot.gd"
-## Pictures of the small crabs who water and bring things home, as they really do it. Run as shot.gd is, with any of: offer,
-## boots, watch, pour, row, small, wood, page.
+## Pictures of the small crabs who water, bring things home and help at the saw, as they really do it. Run as shot.gd is, with any of: offer,
+## boots, watch, pour, row, small, wood, page, sawing, saw_offer, corner.
 
 var main: Node
 
@@ -131,3 +131,44 @@ func page() -> void:
 	main.crabs.open_book("mine")
 	main.crabs.book.show_crab(int(main.sim.crabs.mine()[0].uid))
 	await create_timer(1.0).timeout
+
+
+## A load in the saw beside them.
+func _loaded() -> void:
+	var sim: Sim = main.sim
+	sim.state.bag.stored_items.append({"id": "saw_bench", "from_place": "", "skin": null})
+	var bench := {}
+	for x: int in [4, 3, 2, 1]:
+		if bench.is_empty():
+			bench = sim.place_stored("saw_bench", Vector2i(x, 5), 0, main.clock.now())
+	sim.state.bag.materials.driftwood = 12
+	Refine.fill(sim, bench, 1, main.clock.now())
+	sim.crabs.data.erase("sawn_utc")
+	main.home.refresh()
+
+
+func sawing() -> void:
+	with({"reed": {"saw": 5}}, 0, ["grown"])
+	_loaded()
+	await _near("saws", 1.5)
+
+
+func saw_offer() -> void:
+	with({"reed": {}}, 0, ["grown"])
+	_loaded()
+	await _near("by_the_saw", 3.0)
+
+
+## Five of them with no nook: where they keep to.
+func corner() -> void:
+	with({"reed": {}, "moss": {}, "biscuit": {}, "teacup": {}, "button": {}}, 4)
+	main.crabs.helping._rest = INF
+	await create_timer(25.0).timeout
+	print(main.crabs.at_home._corner)
+
+
+func _near(part: String, t: float) -> void:
+	main.walker.enter(Vector2i(2, 5), main.home.tile_middle, main.open_at_home)
+	main.view.zoom = 0.5
+	await until(func() -> bool: return main.crabs.helping._begin_sawing(main.crabs.helping._free()), 600.0)  # Before the person sits down.
+	await there(part, t)

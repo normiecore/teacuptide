@@ -39,7 +39,7 @@ static func _choose_heading(sim: Sim, now: float) -> void:
 
 
 static func walk_seconds(sim: Sim) -> float:
-	return (sim.content.rules.first_visit.walk_minutes if sim.is_first_visit() and int(sim.state.crab.walks) == 0 else sim.content.rules.crab_walk_minutes) * 60.0
+	return (sim.content.rules.first_visit.walk_minutes if sim.is_first_visit() and int(sim.state.crab.walks) <= int(Story.on) else sim.content.rules.crab_walk_minutes) * 60.0
 
 
 ## The rest of a walk goes by at once, but for the last few seconds, and so do any stops on the way.

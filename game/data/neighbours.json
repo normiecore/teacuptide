@@ -2847,6 +2847,13 @@
      "after": [
       {
        "chapter": "marram:short"
+      },
+      {
+       "not": [
+        {
+         "job": "bowl_shown"
+        }
+       ]
       }
      ],
      "say": "It never did grow when it was worried. It's that bowl that's doing it. I'd like a look at that bowl."
@@ -2948,7 +2955,6 @@
     },
     {
      "id": "hand",
-     "view": "whose_hand",
      "after": [
       {
        "heard": "marram:short"
