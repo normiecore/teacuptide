@@ -46,7 +46,7 @@ static func is_lived_on(home: Dictionary) -> bool:
 
 
 static func is_new(tile: Vector2i) -> bool:
-	return (GROUND + LATER + Content.PATCHES.keys()).any(func(id: String) -> bool: return Content.has_tile(id, tile))
+	return (GROUND + LATER).any(func(id: String) -> bool: return Content.TERRACE_RECTS[id].has_point(tile))  # Where gardens have shapes of their own, the shell itself says it (SaveFile.version_of).
 
 
 ## How many squares of house there may be: about as much of the garden as before.
