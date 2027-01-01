@@ -13,8 +13,8 @@
       {"when": [{"seen": "story:ledge"}], "scene": "ledge_comes_up", "shows": {"kind": "named", "id": "marram"}, "says": "The crab settled low in the water so that Marram's family could step aboard. She counted everybody, and the crab as well."}
     ],
     "stands": {
-      "marram": [[[], "Counts her family, and comes out one short."], [[{"heard": "marram:short"}], "Pocket is the little one she lost when the sand came down."], [[{"chose": "marram:room", "is": "visit"}], "You and Pocket go and see her often."], [[{"chose": "marram:room", "is": "two"}], "Pocket has a second home with her."]],
-      "nettle": [[[], "Does the falling-over joke, and looks to see who laughed."], [[{"heard": "nettle:hand"}], "Hasn't told her mum whose hand it was."], [[{"heard": "nettle:told_mum"}], "Told her mum about the hand. Marram had known since that night."]]
+      "marram": [[[], "Counts everybody, and you as well."], [[{"heard": "marram:short"}], "Pocket is the little one she lost when the sand came down."], [[{"chose": "marram:room", "is": "visit"}], "You and Pocket go and see her often."], [[{"chose": "marram:room", "is": "two"}], "Pocket has a second home with her."]],
+      "nettle": [[[], "Tells jokes, one after another."], [[{"chapter": "nettle:joke"}], "Does the falling-over joke, and looks to see who laughed."], [[{"heard": "nettle:hand"}], "Hasn't told her mum whose hand it was."], [[{"heard": "nettle:told_mum"}], "Told her mum about the hand. Marram had known since that night."]]
     },
     "opens": ["potters_wheel"],
     "ends": [{"seen": "told:hut"}, {"heard": "nettle:hand"}],
@@ -27,7 +27,8 @@
       {"job": "gap_clear"},
       {"job": "pebbles"},
       {"job": "grass"},
-      {"text": "Three faces looked over the top of the dune", "did": "Marram's family is back in the dunes", "after": [{"did": "marram:way", "n": 1}], "done": [{"heard": "marram:met"}], "at": "dunes"},
+      {"text": "Somebody is watching you from the top of the dune", "did": "Marram's family is back in the dunes", "after": [{"did": "marram:way", "n": 1}], "done": [{"heard": "marram:met"}], "at": "dunes"},
+      {"job": "marram_hungry"},
       {"job": "supper_fire"},
       {"job": "supper_table"},
       {"job": "supper"},
@@ -43,11 +44,11 @@
       {"job": "rope_up"},
       {"text": "Nettle has gone to tell her mum", "did": "Marram had known since that night", "after": [{"job": "rope_up"}], "done": [{"chapter": "nettle:told_mum"}], "at": "dunes"},
       {"text": "Marram has something to ask you about Pocket", "did": "You said where Pocket sleeps", "after": [{"chapter": "nettle:told_mum"}], "done": [{"chapter": "marram:room"}], "at": "dunes"},
-      {"text": "Pocket needs a bigger bowl", "did": "Pocket has a clay bowl of its own", "after": [{"chapter": "marram:room"}], "done": [{"seen": "story:bowl"}], "idea": "kin_bowl", "at": "home"}
+      {"text": "Pocket still has only half a coconut for a bowl", "did": "Pocket has a clay bowl of its own", "after": [{"chapter": "marram:room"}], "done": [{"seen": "story:bowl"}], "idea": "kin_bowl", "at": "home"}
     ]
   },
   "waits": {
-    "marram:ears": {"after": [{"did": "marram:saw", "n": 1}], "says": ["You went down a hole. I counted, and you weren't anywhere. One, two...", "~ She sees Pocket behind you, and stops.", "That little one. Somebody's been doing behind its ears. Was that you?", "~ She starts to say something else, and doesn't. She brushes the sand off Burr, who has none on him."]},
+    "marram:ears": {"after": [{"did": "marram:saw", "n": 1}], "says": ["You went down a hole. I counted, and you weren't anywhere. One, two...", "~ She sees Pocket behind you, and stops.", "That little one. Somebody's been washing behind its ears. Was that you?", "~ She starts to say something else, and doesn't. She brushes the sand off Burr, who has none on him.", "Take a leaf home for it. Not that one. That one."]},
     "marram:short": {"after": [{"job": "hooks"}]},
     "nettle:hand": {"after": [{"job": "bowl_shown"}], "view": {"scene": "whose_hand", "from": 0, "to": 2}},
     "nettle:told_mum": {"after": [{"job": "rope_up"}]},
