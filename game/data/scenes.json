@@ -1,7 +1,7 @@
 {
  "note": "Small scenes, and who stands about in them. What the parts mean is in core/scenes.gd, and the steps in play/scenes.gd. Read docs/WORDS.md in the private notes before adding a line: at most 110 letters, and only what that person would say.",
  "views": [
-  {"id": "whose_hand", "place": "dunes",
+  {"id": "whose_hand", "title": "Whose hand it was", "place": "dunes",
    "cast": {
     "nettle": {"model": "nettle", "at": [12.9, 1.15], "yaw": 0, "mood": "sad"},
     "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [11.4, 3.4], "yaw": 140, "mood": "wary"},
@@ -16,7 +16,7 @@
      {"who": "pocket", "looks": "nettle"}, {"at": 1.2, "who": "pocket", "mood": ""}, {"at": 1.4, "who": "pocket", "does": "offers"}]},
     {"frame": "following", "on": ["pocket"], "from": 70, "share": 0.2, "for": 3.4, "acts": [
      {"at": 0.3, "who": "pocket", "goes": [[11.75, 2.3], [11.98, 1.75]], "pace": 0.75}]},
-    {"frame": "near", "on": ["nettle", "pocket"], "from": 20, "share": 0.29, "for": 7.5, "join": "melt", "acts": [
+    {"picture": true, "frame": "near", "on": ["nettle", "pocket"], "from": 20, "share": 0.29, "for": 7.5, "join": "melt", "acts": [
      {"who": "nettle", "turns": -20, "neck": 0.16},
      {"who": "pocket", "stands": [12.31, 1.18], "turns": 24, "neck": 0.16, "looks": "nettle", "does": "offers"},
      {"at": 1.0, "who": "nettle", "mood": "surprised", "looks": "pocket"},
@@ -25,7 +25,7 @@
     {"frame": "wide", "on": ["nettle", "pocket"], "from": 168, "share": 0.13, "up": 0.34, "for": 5.5, "join": "melt", "acts": [
      {"who": "marram", "stands": [9.2, 7.6]},
      {"at": 1.6, "who": "marram", "does": "rest", "looks": "nettle", "turns": "nettle"}]}]},
-   {"id": "button", "place": "set:pool", "past": true, "light": "day", "cast": {
+   {"id": "button", "title": "No bigger than a button", "place": "set:pool", "past": true, "light": "day", "cast": {
      "nell": {"model": "young_nell", "tall": 0.5, "at": [-0.62, -0.42], "yaw": 55, "does": "pick"},
      "crab": {"model": "small_crab", "kind": "pebble", "shell": "bare", "size": 0.17, "at": [-0.19, -0.13], "yaw": 45},
      "cup": {"model": "thing", "thing": "cup", "size": 0.36, "at": [-0.20, -0.85], "yaw": 40},
@@ -36,7 +36,7 @@
     {"frame": "near", "on": ["crab"], "for": 5, "eye": [0.20, 0.34, 0.17], "to": [0.0, 0.05, 0.03], "acts": [{"at": 1.0, "who": "crab", "does": "wave"}, {"at": 2.8, "who": "crab", "does": "wave"}]},
     {"frame": "near", "on": ["nell"], "for": 5, "from": -12, "acts": [{"who": "nell", "looks": "crab"}, {"at": 0.8, "who": "nell", "mood": "surprised"}, {"at": 2.0, "who": "nell", "mood": "glad", "does": "wave"}]},
     {"frame": "near", "on": ["house"], "for": 5, "join": "melt", "eye": [0.46, 0.80, 0.52], "to": [0.03, 0.03, 0.12], "acts": [{"who": "crab", "gone": true}, {"who": "cup", "gone": true}, {"who": "house", "gone": false}, {"at": 1.8, "who": "house", "does": "wave"}]}]},
-   {"id": "somebody_waves", "place": "set:village", "light": "day",
+   {"id": "somebody_waves", "title": "Somebody waves", "place": "set:village", "light": "day",
    "cast": {
     "nell": {"model": "nell", "at": [2.75, 0.5], "yaw": 5, "mood": "glad"},
     "crab": {"model": "crab", "at": [11.0, 46.0], "yaw": -112, "pace": 0.7, "claw": 0},
@@ -52,7 +52,35 @@
      {"at": 2.6, "who": "nell", "does": "wave"}]},
     {"frame": "near", "on": ["nipper"], "for": 4, "about": "nipper", "eye": [3.2, 1.25, 0.6], "to": [0.0, 0.0, 0.34], "who": "nipper", "says": "It always does that along here. That's Nell. She does the washing.", "acts": [
      {"who": "nipper", "looks": "lens"}]}]},
-  {"id": "teapot", "place": "set:hut", "past": true, "light": "dusk", "cast": {
+  {"id": "old_crust", "title": "The old crust comes off", "place": "set:strand", "light": "day",
+   "cast": {
+    "crab": {"model": "crab", "at": [0.0, 30.0], "yaw": -125},
+    "pim": {"model": "pim", "aboard": true, "at": [0.4, 0.3], "yaw": 180},
+    "bo": {"model": "bo", "aboard": true, "at": [1.1, 0.3], "yaw": 180},
+    "dilly": {"model": "dilly", "aboard": true, "at": [1.8, 0.3], "yaw": 180},
+    "tuck": {"model": "tuck", "aboard": true, "at": [2.9, -1.9, 0.3], "yaw": 80, "mood": "wary"}
+   },
+   "shots": [
+    {"frame": "near", "on": ["tuck"], "for": 3.6, "about": "home", "eye": [6.3, -3.2, 3.6], "to": [2.7, -1.6, 1.6], "acts": [{"at": 0.9, "who": "crab", "plates": [0, 0.03], "in": 0.35}, {"at": 1.0, "who": "tuck", "looks": [2.9, -1.0, -0.2]}, {"at": 1.7, "who": "tuck", "goes": [[2.9, 0.5]], "pace": 1.3}]},
+    {"frame": "wide", "on": ["tuck"], "for": 5, "fov": 48, "about": "crab", "eye": [22.0, -18.0, 22.0], "to": [1.0, -2.5, 7.0], "acts": [{"who": "crab", "does": "shake"}, {"who": "tuck", "gone": true}, {"at": 0.8, "who": "crab", "plates": [0.03, 1], "in": 3.2}]},
+    {"frame": "near", "on": ["tuck"], "for": 3, "fov": 40, "about": "crab", "eye": [3.0, 27.0, 9.5], "to": [0.0, 6.0, 6.8], "acts": [{"who": "crab", "does": "shut", "mood": "tired"}, {"at": 1.3, "who": "crab", "does": "peep", "mood": "surprised"}]},
+    {"frame": "wide", "on": ["pim"], "for": 4.5, "fov": 36, "about": "home", "eye": [8.83, -5.25, 3.0], "to": [1.93, -2.15, 1.4], "acts": [{"who": "crab", "does": "rest", "mood": "glad"}, {"who": "tuck", "gone": false, "stands": [1.15, -0.89], "turns": 115, "goes": [[1.95, -1.25]], "pace": 0.7, "mood": "proud", "looks": "lens"}, {"who": "pim", "turns": 115, "goes": [[2.24, -2.74]], "pace": 0.7, "mood": "proud", "stands": [1.44, -2.38], "looks": "lens"}, {"who": "bo", "turns": 115, "goes": [[2.58, -2.0]], "pace": 0.7, "mood": "proud", "stands": [1.78, -1.64], "looks": "lens"}, {"who": "dilly", "turns": 115, "goes": [[1.2, -2.75]], "pace": 0.7, "mood": "proud", "stands": [0.4, -2.39], "looks": "lens"}]}
+   ]},
+  {"id": "ledge_comes_up", "title": "A ledge comes up", "place": "set:strand", "light": "day",
+   "cast": {
+    "crab": {"model": "crab", "at": [3.0, 17.5], "yaw": 180},
+    "burr": {"model": "quokka", "kind": 1, "size": 0.72, "young": 0.5, "at": [-0.3, -0.9], "yaw": 20, "mood": "cross"},
+    "pocket": {"model": "quokka", "size": 0.8, "young": 0.5, "at": [1.6, -2.6], "yaw": 10},
+    "nettle": {"model": "nettle", "at": [2.4, -2.7], "yaw": 0},
+    "marram": {"model": "marram", "at": [0.8, -3.4], "yaw": 10}
+   },
+   "shots": [
+    {"frame": "wide", "on": ["burr"], "for": 4, "eye": [-3.4, -3.2, 1.5], "to": [0.5, 0.9, 0.8], "acts": [{"who": "crab", "touches": [1.3, 2.2, -0.6], "looks": "burr"}, {"who": "burr", "goes": [[0.5, 0.9]], "pace": 1.0}, {"at": 2.2, "who": "burr", "goes": [[0.0, 0.1]], "pace": 0.7}]},
+    {"frame": "near", "on": ["burr"], "for": 4, "fov": 36, "about": "crab", "eye": [-6.0, 24.0, 6.0], "to": [0.0, 6.0, 8.0], "acts": [{"who": "crab", "mood": "curious"}, {"at": 2.0, "who": "crab", "does": "half"}]},
+    {"frame": "wide", "on": ["burr"], "for": 6, "fov": 50, "about": "side", "eye": [7.0, 24.0, 4.0], "to": [0.0, 0.0, -2.5], "acts": [{"who": "crab", "stands": [0, 30], "side_to": true, "does": "rest"}, {"at": 0.3, "who": "crab", "does": "sit"}, {"at": 2.2, "who": "crab", "side": [0, 1], "in": 3.2}]},
+    {"frame": "wide", "on": ["marram"], "for": 6, "about": "side", "eye": [0.5, 8.4, 2.6], "to": [0, 0, 0.55], "who": "marram", "says": "One, two, three. And you. And this one.", "acts": [{"who": "crab", "does": "rest"}, {"who": "marram", "aboard": "side", "stands": [-0.45, -0.7], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "nettle", "aboard": "side", "stands": [0.5, -0.75], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "pocket", "aboard": "side", "stands": [0.3, 0.25], "turns": "out", "mood": "glad", "looks": "lens"}, {"who": "burr", "aboard": "side", "stands": [-0.6, 0.3], "turns": "out", "mood": "shy", "looks": "lens"}], "fov": 38}
+   ]},
+  {"id": "teapot", "title": "The teapot", "place": "set:hut", "past": true, "light": "dusk", "cast": {
      "nell": {"model": "young_nell", "tall": 0.52, "at": [-1.0, -0.9], "yaw": 0},
      "cup": {"model": "small_crab", "kind": "pebble", "shell": "cup", "size": 0.62, "at": [0.14, 0.10, 0.62], "yaw": -10, "gone": true},
      "empty": {"model": "thing", "thing": "cup", "size": 0.40, "at": [-0.30, 0.16, 0.62], "gone": true},
@@ -72,7 +100,7 @@
      {"who": "pot", "stands": [1.9, 0.9], "goes": [[4.0, 0.5]], "pace": 0.6}, {"who": "nell", "stands": [0.6, 0.6], "turns": [5, 0.6], "mood": "glad", "goes": [[2.9, 0.6]], "pace": 0.8}]},
     {"frame": "near", "place": "set:hut", "light": "dusk", "on": ["pot"], "for": 5, "join": "melt", "eye": [0.35, 2.3, 1.55], "to": [-0.42, -0.60, 0.52], "acts": [
      {"who": "string", "gone": true}, {"who": "nell", "stands": [-0.95, -1.35, 0.45], "turns": -90, "does": "lie", "mood": "", "looks": ""}, {"who": "pot", "stands": [-0.26, 0.05, 0.62], "turns": 10, "does": "hide"}, {"at": 1.4, "who": "pot", "does": "peep", "looks": "nell"}, {"at": 3.9, "who": "pot", "does": "hide"}]}]},
-   {"id": "hooks", "place": "washing_cove", "cast": {
+   {"id": "hooks", "title": "Nell's row of hooks", "place": "washing_cove", "cast": {
      "nell": {"model": "nell", "at": [12.75, 7.95], "yaw": -60},
      "player": {"model": "player", "at": [11.75, 8.45], "yaw": 110},
      "pot": {"model": "thing", "thing": "teapot", "size": 0.55, "with": "nell", "off": [0, -0.12, 0.05], "yaw": 0},

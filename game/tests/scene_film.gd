@@ -21,10 +21,13 @@ func _initialize() -> void:
 	var sim: Sim = main.sim
 	var s: Dictionary = SceneView.by_id(args[1])
 	s["past"] = "past" in args or s.get("past", false)
+	_grown_for(s.id)
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)
-	if not SceneSets.has(s.place):
+	if "afar" in args:  # As when it is watched again from home.
+		Revive.set_step(sim, "dunes", 2, main.clock.now())
+	elif not SceneSets.has(s.place):
 		await _go_ashore(sim, s)
 	if "map" in args:
 		for y in 16:
@@ -60,7 +63,7 @@ func _initialize() -> void:
 		if main.scene_view.shot != last:
 			last = main.scene_view.shot
 			print("shot %d at frame %d: %d draws, %dk" % [last, n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
-		if main.scene_view.is_on() and n % 5 == 0:
+		if main.scene_view.is_on() and n % 5 == 0 and not main.view.is_leaving():
 			for fault in SceneGaps.faults(main.scene_view):
 				print("  at %d: %s" % [n, fault])
 		if n % every == 0:
@@ -68,7 +71,27 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%05d.png" % [args[0], n])
 		n += 1
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await process_frame
+	for p: Dictionary in main.pictures.all():
+		if p.get("scene", "") == s.id:
+			print("picture: ", ProjectSettings.globalize_path(main.pictures.path_of(p)))
+			break
 	quit()
+
+
+## The ground that a growth has brought, for a scene that shows how it came.
+func _grown_for(id: String) -> void:
+	var sim: Sim = main.sim
+	if id == "old_crust":
+		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
+	elif id == "ledge_comes_up":
+		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
+		sim.state.ledge.merge({"id": OS.get_environment("SIDE") if OS.has_environment("SIDE") else "terrace_7", "since_utc": main.clock.now(), "given": {}, "seen": false, "buds": false}, true)
+	else:
+		return
+	main._build_home()
 
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
