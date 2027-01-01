@@ -736,6 +736,11 @@ func show_page(page: Control) -> void:
 		_root.move_child(dial, -1)  # The light can still be changed.
 
 
+## A page that lay under another is the open one again.
+func lay_open(page: Control) -> void:
+	_page = page
+
+
 ## Over whatever page is open.
 func add_over(page: Control) -> void:
 	_root.add_child(page)

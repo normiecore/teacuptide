@@ -18,6 +18,7 @@ extends Control
 
 signal changed  ## The clay is not as it was saved.
 signal done
+signal book_wanted  ## The glaze book, to look up what came of a mixture.
 signal kept
 signal turned_into  ## The clay is for something else now.
 signal felt(speed: float)  ## A finger is moving the clay, for sound and wobble. Metres a second.
@@ -29,6 +30,7 @@ const NIGHT := Color("0d2230")
 const NAMES := {"pot": "Pot", "bowl": "Bowl", "plate": "Plate", "nest": "Nest", "vase": "Vase", "cup": "Cup", "jug": "Jug", "jar": "Jar", "teapot": "Teapot", "tiles": "Tiles",
 	"great_jar": "Great jar", "fountain": "Fountain"}
 const FIRE := "fire:"  ## Before the name of a fire, a kind of its own among the kinds.
+const BOOK := "book"  ## The round button that opens the glaze book.
 const MIXED := 43.0  ## Room for one thing to mix a glaze of. They slide along when they don't all fit.
 const ACROSS := 5  ## Shapes in a row, or one more once there are too many for one row.
 const NEXT := 2  ## Shapes that can be seen before they can be made.
@@ -77,6 +79,7 @@ var shore := ""
 var said := {}  ## The lines in data/home/craft.json.
 var has := {}  ## What there is of every material.
 var price := Callable()  ## A piece and what it is for to what it takes.
+var with_book := false  ## Not at a friend's wheel, where the book isn't at hand.
 var knows := Callable()  ## Whether a mixed glaze has come out of a fire here.
 var around := Callable()  ## An angle from the side that faces the camera to how far round the clay that is.
 var _turning := 1.0  ## How far the clay has come on its way to another shape.
@@ -263,9 +266,19 @@ func strip_box() -> Rect2:
 	return Rect2(10, picks_box().position.y - (64.0 if there else 0.0), size.x - 20.0, 60.0 if there else 0.0)
 
 
-## The ways to decorate, and behind them the next one that is still to come, once it is near.
+## Whether the glaze book is at hand here, for somebody choosing what to mix.
+func has_book() -> bool:
+	return with_book and kinds.any(func(k: Dictionary) -> bool: return k.id.begins_with(FIRE))
+
+
+## Whether one of the round buttons is for later.
+func _is_shut(i: int) -> bool:
+	return shown_ways()[i] not in ways + [BOOK]
+
+
+## The glaze book, the ways to decorate, and behind them the next one that is still to come, once it is near.
 func shown_ways() -> Array:
-	return ways + steps.slice(0, 3).filter(func(s: Dictionary) -> bool: return s.id in [Firing.TWO, Firing.DRAW, Firing.WAX]).map(func(s: Dictionary) -> String: return s.id).slice(0, 1)
+	return ([BOOK] if has_book() else []) + ways + steps.slice(0, 3).filter(func(s: Dictionary) -> bool: return s.id in [Firing.TWO, Firing.DRAW, Firing.WAX]).map(func(s: Dictionary) -> String: return s.id).slice(0, 1)
 
 
 func way_middle(i: int) -> Vector2:
@@ -605,10 +618,12 @@ func _end(at: Vector2) -> void:
 				_undo()
 			for i in shown_ways().size():
 				if absf(way_middle(i).x - at.x) < 28.0:
-					if i < ways.size():
-						use(ways[i])
-					else:
+					if shown_ways()[i] == BOOK:
+						book_wanted.emit()
+					elif _is_shut(i):
 						_say_when(shown_ways()[i])
+					else:
+						use(shown_ways()[i])
 		"colours" when is_mixing():
 			for i in choices().size():
 				if absf(colour_middle(i).x - at.x) < MIXED * 0.5 + 2.0:
@@ -801,15 +816,17 @@ func _draw_strip() -> void:
 	var there := shown_ways()
 	for i in there.size():
 		var at := way_middle(i)
-		var shut := i >= ways.size()
+		var shut := _is_shut(i)
 		var on: bool = not shut and (tool == there[i] or second and there[i] == Firing.TWO)
 		draw_circle(at, 21.0, CREAM if on else Color(DYE, 0.75 if not shut else 0.4), true, -1.0, true)
 		if on:
 			draw_circle(at, 18.8, DYE, true, -1.0, true)
+		if there[i] == BOOK and flowers.get("glazes") is Texture2D:
+			draw_texture_rect(flowers.glazes, Rect2(at - Vector2(17, 17), Vector2(34, 34)), false)
 		draw_way(self, there[i], at, CREAM if not shut else Color(CREAM, 0.35))
 		if shut:
 			BenchTray.lock(self, at + Vector2(14.0, -14.0))
-		draw_string(_font, Vector2(at.x - 29.0, box.position.y + 56.0), {Firing.TWO: "2 glazes", Firing.DRAW: "Draw", Firing.WAX: "Wax"}[there[i]], HORIZONTAL_ALIGNMENT_CENTER, 58, clampi(Paper.pt(13), LEAST, 15), CREAM if not shut else BenchTray.SHUT)
+		draw_string(_font, Vector2(at.x - 29.0, box.position.y + 56.0), {BOOK: "Book", Firing.TWO: "2 glazes", Firing.DRAW: "Draw", Firing.WAX: "Wax"}[there[i]], HORIZONTAL_ALIGNMENT_CENTER, 58, clampi(Paper.pt(13), LEAST, 15), CREAM if not shut else BenchTray.SHUT)
 
 
 ## A small sign for a way of decorating, which a pot can't show in its outline.
