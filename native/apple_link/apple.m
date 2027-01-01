@@ -7,6 +7,7 @@
 //          ring {id, to, n} | bells_look {} | bells_ask {} | bells_try {} as if Apple had given a code | bells_set {all: [{id, to, kind, text}]}
 //          new_lock {id} | lock {id, shut, text} | unlock {id, open, text}, see lock.h
 //          phone {} | open_file {} | touch {hard 0 to 1}
+//          age {quiet}: whether the player is 16 or over, by the age group of their Apple Account. See age.swift
 //          stay {on}: friends are together by way of our own server, so the game wants half a minute when somebody looks at another app
 // happens: signed_in {id, name, most} | sign_in_page | sign_in_failed {why, silent} | closed | looking_failed | match {players} | joined {id, name}
 //          left {id} | heard {from, text} | failed | kept {key, text, found} | all_kept {all} | keeping {ok} | kept_changed {why, keys}
@@ -14,6 +15,7 @@
 //          bells_may {may, asked}, whether the player lets the game show notifications | bells_set {ok, code} | bell_touched {kind}
 //          bells_code {phone, code} once Apple has given this phone a code to send notifications to, or {phone, code "", why}
 //          crafted {id, ok, open, shut, text}, the answer to the three about locks
+//          age {says, quiet}, see game/friends/sixteen.gd
 //          opened {url}, when the game was opened by a link such as teacuptide://visit/CODE. It comes without being asked for
 //          shared {done, to} | share_failed | file {text, found, chosen}
 //          phone {heat 0 to 3, saving, battery 0 to 1 or -1, charging, model, system, other_sound, less_motion, text,
@@ -52,6 +54,13 @@ static NSNumber *yes(BOOL it) {
 
 static NSDictionary *trouble(NSError *error) {
 	return @{@"why": error.localizedDescription ?: @"", @"domain": error.domain ?: @"", @"code": @(error.code)};
+}
+
+// In age.swift.
+extern void link_age(bool quiet, void *page, void (*say)(const char *says, bool quiet));
+
+static void sayAge(const char *says, bool quiet) {
+	tell(@"age", @{@"says": @(says), @"quiet": yes(quiet)});
 }
 
 static UIViewController *front(void) {
@@ -707,6 +716,12 @@ bool link_ask(const char *what, const char *with) {
 		@"leave": ^{ [side leave]; },
 		@"stay": ^{ side.onOurLine = [more[@"on"] boolValue]; [side stayAWhile]; },
 		@"share": ^{ [side share:more]; },
+		@"age": ^{
+			bool quiet = [more[@"quiet"] boolValue];
+			UIViewController *page = front();
+			if (page) link_age(quiet, (__bridge void *)page, sayAge);
+			else sayAge("none", quiet);
+		},
 		@"phone": ^{ [side phone]; },
 		@"touch": ^{ [side touch:more]; },
 		@"open_file": ^{ [side openFile]; },

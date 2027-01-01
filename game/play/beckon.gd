@@ -64,7 +64,7 @@ func _look_round() -> void:
 	var me: Vector3 = game.person.global_position
 	for ask in asks:
 		for each: Dictionary in ask.call():
-			if each.new and is_instance_valid(each.node) and not game.scenes.has(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR:
+			if each.new and is_instance_valid(each.node) and not game.scenes.has(each.node) and each.node.is_visible_in_tree() and each.node.global_position.distance_to(me) < NEAR and not _is_behind_walls(each.node):
 				_here.append(each)
 	_here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return b.has("last") if a.has("last") != b.has("last") else a.node.global_position.distance_squared_to(me) < b.node.global_position.distance_squared_to(me))
 	_here = _here.slice(0, MOST)
@@ -77,6 +77,14 @@ func _look_round() -> void:
 			each.node.look_at_point(game.person.face(), 3.0)
 			if each.node.gesture == "":
 				each.node.play("wave")
+
+
+## Whether the player is in a house and they aren't in there too. Dots would hang on the wall, with nobody under them.
+func _is_behind_walls(node: Node3D) -> bool:
+	if not game.inside.walls_in():
+		return false
+	var home: Home = game.here_home()
+	return not game.inside.reaches(home.tile_at(home.to_local(node.global_position)))
 
 
 ## Where its small bubble points on the screen.

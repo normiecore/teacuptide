@@ -66,6 +66,9 @@ first two change, and players see none of them.
 - With both switches on, friends who were let in find each other by themselves whenever both are playing
   (`friends/meeting.gd`): the kept copy a guest stands in becomes the home itself, and a copy again when the host goes.
   `meet_anytime_test.gd` plays that with up to three phones, and `two_devices_test.gd` has one home on a phone and a tablet.
+- Friends are for 16 and over, by the age group the phone has from the player's Apple or Google account: `friends/sixteen.gd`,
+  `native/apple_link/age.swift` and `Age.java`. Only a yes is kept, on the phone. Whatever reaches a friend or our server asks
+  `Sixteen.may()` first. `sixteen_test.gd` plays each answer.
 - Friends belong to the player, so they come along from one home to another: `core/along.gd`. `along_test.gd` checks the rules, and
   `two_homes_test.gd` plays two homes of one player, on one phone and on two. `HOPS=1` does it in `friends_months.gd`.
 - A deleted home stays on the phone for 30 days: `backup/home_bin.gd`, with its pages in `backup/delete_pages.gd`. Whatever lists homes
