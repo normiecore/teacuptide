@@ -65,7 +65,7 @@ func began() -> void:
 	if Story.on and game.story_play.may_show("teacup"):
 		_keeps()
 		game.story_play.begin_scene("teacup", func(_was_shown: bool) -> void:
-			if on:
+			if await _wait(0.6):  # By then she stands there again herself, and not as in the film.
 				_talk(words.reason + _gentleman(), _goes_in))
 		return
 	_begins()

@@ -257,6 +257,40 @@ func case_his_shoes() -> void:
 	check(Favours.is_told(sim, "r_bartle"), "then he goes down")
 
 
+## The film, and all that comes after it. Then once more without it, as for whoever can't be shown one.
+func case_the_teacup() -> void:
+	for film: bool in [true, false]:
+		await _begin("washing_cove", [{"seen": "cup_found"}], func(s: Dictionary) -> void:
+			s.steps_seen = s.steps_seen.filter(func(x: String) -> bool: return x != "told:cup")
+			s.bag.stored_items = s.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id != "first_cup"))
+		await _ashore()
+		var jetty: Pastime = main.pastimes.named("jetty")
+		check(jetty.is_next(), "she waits at the end of the jetty")
+		if not film:
+			SceneView._all = SceneView.all().filter(func(one: Dictionary) -> bool: return one.id != "teacup")
+		var said := []
+		var hears := func(line: String) -> void: said.append(line)
+		main.close.said.connect(hears)
+		jetty.meet()
+		check(jetty.on, "she is gone to")
+		if film:
+			check(main.scene_view.is_on(), "the film runs")
+		for i in 160:
+			await wait(0.35)
+			check(not main.hud.is_open() or main.hud.has_bubble(), "she says it herself, in a bubble")
+			if main.hud.has_bubble():
+				main.hud._outside.call()
+			if not jetty.on:
+				break
+		check(not jetty.on, "it ends by itself")
+		for line: String in main.words.jetty.reason:
+			check(line in said, "she gives her reason: %s" % [said])
+		check("You take this home. It'll want it somewhere it can see it." in said, "and gives the cup away")
+		check(sim.seen("told:cup") and sim.stored_count("first_cup") == 1, "one cup is in the satchel")
+		check(jetty._cup == null, "and none in her hands")
+	SceneView._all = []
+
+
 func case_a_cup_for_the_hook() -> void:
 	await _begin("washing_cove", [{"seen": "told:cup"}])
 	sim.state.bag.stored_items = sim.state.bag.stored_items.filter(func(t: Dictionary) -> bool: return t.id != "clay_cup")
