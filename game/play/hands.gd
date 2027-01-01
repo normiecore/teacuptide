@@ -409,7 +409,7 @@ func _lift_run(job: Dictionary) -> void:
 
 
 func _size_of(job: Dictionary) -> Vector2i:
-	return Vector2i.ONE if job.plant else game.content.size_of(job.id, job.turn)
+	return Vector2i.ONE if job.plant else game.content.size_of(job.id, int(job.get("turn", 0)))
 
 
 ## A friend has left something while a thing is in the hand.
