@@ -36,6 +36,7 @@ func case_the_answer_is_not_lost() -> void:
 
 ## A picture whose words nobody had seen yet counted as told.
 func case_a_picture_is_told_with_its_words() -> void:
+	Story.switch(false)  # With it the first touch shows the whole scene.
 	var it: Pastime = await ashore_for("chamber")
 	await begin(it)
 	await wait(2.0)
