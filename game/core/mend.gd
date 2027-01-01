@@ -187,7 +187,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		if Grown.LATER.any(func(id: String) -> bool: return id in state.home.terraces):  # Only the larger one has that ground.
 			right.nth = 2
 		for key: String in right:  # What a newer build has put there stays.
-			if state.shell.get(key) != right[key]:
+			if not _alike(state.shell.get(key), right[key]) or state.shell[key] != right[key]:
 				said.append("shell." + key)
 				state.shell[key] = right[key]
 	if state.has("fruits"):
@@ -689,6 +689,12 @@ static func _presents(state: Dictionary, content: Content, said: PackedStringArr
 	if away.has("off_icloud") and not away.off_icloud is bool:  # Then it is all listed once more.
 		said.append("friends.away.off_icloud")
 		away.erase("off_icloud")
+	if away.has("lapsed") and not away.lapsed is bool:
+		said.append("friends.away.lapsed")
+		away.erase("lapsed")
+	if away.has("gate_utc") and not is_number(away.gate_utc):
+		said.append("friends.away.gate_utc")
+		away.erase("gate_utc")
 	for p: Dictionary in away.get("prints", []):
 		if not p.has("tile"):
 			p.tile = null  # Then they are by the gate.
