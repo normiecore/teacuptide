@@ -21,7 +21,13 @@ extends RefCounted
 ## Nothing new is saved for it. A scene that has been seen is "scene:ID" among the steps, so other words can wait for it with
 ## {"seen": "scene:ID"}, and one that was set off and not yet seen is "due:ID".
 
-static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenes.json"))
+static var data: Dictionary = _read()
+
+
+static func _read() -> Dictionary:
+	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/scenes.json"))
+	Story.weave(read.scenes)
+	return read
 
 
 static func all() -> Array:

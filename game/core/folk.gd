@@ -23,6 +23,7 @@ static func _read() -> Dictionary:
 	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/folk.json"))
 	Story.weave(read.moments)
 	Story.weave(read.rides)
+	Story.weave_people(read.people)
 	_moments = {}
 	_rides = {}
 	return read
@@ -191,7 +192,12 @@ static func town_opens(sim: Sim) -> void:
 
 ## Whether somebody has come home to the town up the hill.
 static func _is_in_town(sim: Sim, who: String) -> bool:
-	return about(who).get("at", "") == TOWN and Deeds.met(sim, about(who).get("after", []))
+	return about(who).get("at", "") == TOWN and may_come(sim, who)
+
+
+## Whether somebody is about on the island yet.
+static func may_come(sim: Sim, who: String) -> bool:
+	return Deeds.met(sim, about(who).get("after", [])) or Story.begins_anew(who) and is_known(sim, who)
 
 
 ## Who else is on this beach. It is settled the first time anyone looks, and stays so for the visit.
@@ -207,7 +213,7 @@ static func guests_at(sim: Sim, place: String) -> Array:
 		var cove := place == "washing_cove"
 		var can: Array = people().keys().filter(func(who: String) -> bool:
 			var a := about(who)
-			return who not in elsewhere and who != caller(sim) and not _is_parted(sim, who) and (is_home(sim, who) and not is_up(sim, who) if cove else place in a.get("roams", []) and Deeds.met(sim, a.get("after", []))))
+			return who not in elsewhere and who != caller(sim) and not _is_parted(sim, who) and (is_home(sim, who) and not is_up(sim, who) if cove else place in a.get("roams", []) and may_come(sim, who)))
 		can.sort_custom(func(a: String, b: String) -> bool:
 			var worth := [_worth(sim, a, place), _worth(sim, b, place)]
 			return worth[0] > worth[1] if worth[0] != worth[1] else int(f.last.get(a, 0)) < int(f.last.get(b, 0)))
@@ -369,11 +375,11 @@ static func put_off(sim: Sim, moment: String) -> void:
 	_say(sim, moment)
 
 
-## When one of the people last told something sad, or 0. Named.was_tender asks.
-static func last_tender(sim: Sim) -> float:
+## When one of the people last told something with this mark, or 0. "tender" is something sad. Named.was_tender asks.
+static func last_of(sim: Sim, mark: String) -> float:
 	var out := 0.0
 	for id: String in moments():
-		if moments()[id].has("tender") and Favours.is_told(sim, id):
+		if moments()[id].has(mark) and Favours.is_told(sim, id):
 			out = maxf(out, float(Favours.of(sim).told[id]))
 	return out
 
@@ -449,6 +455,7 @@ static func _moment_for(sim: Sim, who: String, around: Array) -> Dictionary:
 		var m: Dictionary = moments()[id]
 		if m.who == who and _is_here(sim, m, around) and not Favours.is_told(sim, id) and not _said_today(sim, id) and (m.get("soon", false) or m.has("starts") or int(of(sim).today.get("moment " + who, 0)) < _at_once(sim)) \
 				and Deeds.met(sim, m.get("after", [])) and not (m.has("tender") and Named.was_tender(sim, float(sim.state.last_seen_utc))) \
+				and not (m.has("owns_up") and Named.has_owned_up(sim, float(sim.state.last_seen_utc))) \
 				and _others_in(m).all(func(other: String) -> bool: return _is_in_town(sim, other) if about(who).get("at", "") == TOWN else _is_in_cove(sim, other)):
 			return m
 	return {}

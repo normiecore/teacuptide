@@ -260,7 +260,7 @@ func _show(task: Dictionary) -> void:
 	elif key != "":
 		game.nipper.choose(key)
 		_close_to(game.nipper.idea)
-	else:
+	elif not game.story_play.walks_up(task):
 		game.nipper.say(game.words.mind.look)
 
 

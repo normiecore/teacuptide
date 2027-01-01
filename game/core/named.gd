@@ -154,19 +154,31 @@ static func ready(sim: Sim, id: String, now: float) -> Dictionary:
 static func _fits(sim: Sim, id: String, chapter: Dictionary, now: float) -> bool:
 	if is_met(sim, id) and _nights_to(sim, chapter, of(sim)[id].told.values().max(), now) < int(chapter.get("nights", 0)):
 		return false
-	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now):
+	if chapter.has("tender") and not chapter.get("scene", false) and was_tender(sim, now) or chapter.has("owns_up") and has_owned_up(sim, now):
 		return false
 	return chapter.get("with", []).all(func(other: String) -> bool: return is_met(sim, other)) and Deeds.met(sim, chapter.get("after", []))
 
 
 ## Whether something sad has been told just now, by anybody. A few other things come between two of them, or a night.
 static func was_tender(sim: Sim, now: float) -> bool:
-	var sad := Folk.last_tender(sim)
-	for id: String in of(sim):
-		for c: Dictionary in chapters(id):
-			if c.has("tender") and is_told(sim, id, c.id):
-				sad = maxf(sad, float(of(sim)[id].told[c.id]))
+	var sad := _last_of(sim, "tender")
 	return sad > 0.0 and nights(sim, sad, now) < 1 and heard_since(sim, sad) < LIGHTER and not (Story.on and _has_helped_since(sim, sad))
+
+
+## Whether somebody has just owned up to a fib ("owns_up" on a chapter or a moment). Nobody does so straight after somebody else:
+## one other thing is heard or done in between, or a night goes by.
+static func has_owned_up(sim: Sim, now: float) -> bool:
+	var at := _last_of(sim, "owns_up")
+	return Story.on and at > 0.0 and nights(sim, at, now) < 1 and heard_since(sim, at) < 1 and not _has_helped_since(sim, at)
+
+
+static func _last_of(sim: Sim, mark: String) -> float:
+	var out := Folk.last_of(sim, mark)
+	for id: String in all():
+		for c: Dictionary in chapters(id):
+			if c.has(mark) and is_told(sim, id, c.id):
+				out = maxf(out, float(of(sim)[id].told[c.id]))
+	return out
 
 
 ## Whether the player has done something by hand for anybody but whoever told the sad thing. In the main story one such is enough.

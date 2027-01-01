@@ -20,6 +20,9 @@ static func _own() -> Array:
 		for which: int in Story.LAST + 1:
 			if ResourceLoader.exists("res://look/models/story/things_%d.gd" % which):
 				_others.append(load("res://look/models/story/things_%d.gd" % which))
+		for which: int in range(1, Story.BESIDES + 1):
+			if ResourceLoader.exists("res://look/models/story/things_beside_%d.gd" % which):
+				_others.append(load("res://look/models/story/things_beside_%d.gd" % which))
 	return _others
 
 

@@ -6,7 +6,7 @@ extends Node
 const NEAR := 2.6  ## Metres from somebody at which they can be given something without a walk.
 
 var game: Node
-var parts := {}  ## What a part has of its own: {number: StoryPart}, from play/story/part_N.gd.
+var parts := {}  ## What a part has of its own: {number: StoryPart}, from play/story/part_N.gd, and a side story's {"beside_N": StoryPart}.
 var _look_in := 0.0
 var _was := ""  ## The place the player was in a moment ago.
 var _drawn := {}  ## What is drawn of them in each part of the land, and at home: {key: {"on": Node3D, "what": String, "mesh": Node3D}}.
@@ -22,6 +22,11 @@ func _init(main: Node) -> void:
 		if ResourceLoader.exists(at):
 			parts[which] = load(at).new(main)
 			add_child(parts[which])
+	for which: int in range(1, Story.BESIDES + 1):
+		var at := "res://play/story/beside_%d.gd" % which
+		if ResourceLoader.exists(at):
+			parts["beside_%d" % which] = load(at).new(main)
+			add_child(parts["beside_%d" % which])
 
 
 func step(dt: float) -> void:
@@ -233,7 +238,7 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 
 func _by_hand(job: Dictionary) -> void:
 	if job.has("runs"):
-		await parts[int(job.part)].call(job.runs)
+		await parts[StoryJobs.owner_of(job)].call(job.runs)
 		return
 	var what: String = job.get("does", "give")
 	if PersonModel.GESTURE_FOR.has(what):
@@ -432,6 +437,18 @@ func _talk(who: String, node: Node3D, lines: Array, done: Callable) -> void:
 			done.call())
 	else:
 		game.close.talk(node, _name(who) if who != "little_one" else Kin.data.characters.little_one.name, lines.map(game.islanders.fill), done, {"cast": game.neighbours._who, "who": who})
+
+
+## "Show me" for a step that is a talk with somebody who is here: the player goes up to them. Returns whether there is anybody to go to.
+func walks_up(task: Dictionary) -> bool:
+	var who: String = Tasks.next_step(task).get("who", task.get("who", "")).trim_prefix("folk:").trim_prefix("named:")
+	var node := node_of(who) if Story.beside().any(func(it: Dictionary) -> bool: return it.id == task.id) else null
+	if node == null:
+		return false
+	game.known.seek.up_to(node, func() -> void:
+		if is_instance_valid(node):
+			game.person.look_at_point(node.global_position, 1.0))
+	return true
 
 
 # --- For the line at the top --------------------------------------------------------------------------------------------

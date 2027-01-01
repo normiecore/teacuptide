@@ -7,7 +7,8 @@ extends RefCounted
 ##   {"id": "grass", "part": 1, "place": "dunes", "after": [...], "spots": [[3, 8], [5, 7]], "takes": {"fibre": 1}, ...}
 ##
 ##   part, after      it can be done from the day that part begins, once `after` holds (core/deeds.gd). One that has been begun goes on
-##   place            a place, or "home"
+##                    One of a side story is in data/story/jobs_beside_N.json and has no part: it goes by `after` alone
+##   place            a place, "home", or "any" for one done with somebody wherever they are
 ##   spots            where, in tiles. Each is done once. `times` is how often a single one is done, 1 unless it says so
 ##   who              somebody to do it with instead: it begins when they are touched. With neither verb nor spots they only say `ask`
 ##   verb, does, sound, for   the word on the button, what the player's hands do (PersonModel.action), its sound and how long
@@ -37,7 +38,18 @@ static func _read() -> Dictionary:
 		var at := "res://data/story/jobs_%d.json" % which
 		if FileAccess.file_exists(at):
 			read.jobs.append_array(JSON.parse_string(FileAccess.get_file_as_string(at)).jobs)
+	for which: int in range(1, Story.BESIDES + 1):
+		var at := "res://data/story/jobs_beside_%d.json" % which
+		if FileAccess.file_exists(at):
+			for job: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(at)).jobs:
+				job.beside = which
+				read.jobs.append(job)
 	return read
+
+
+## Whose code goes with it: 3 for play/story/part_3.gd, "beside_3" for play/story/beside_3.gd.
+static func owner_of(job: Dictionary) -> Variant:
+	return "beside_%d" % int(job.beside) if job.has("beside") else int(job.part)
 
 
 static func all() -> Array:
@@ -83,7 +95,7 @@ static func is_done(sim: Sim, id: String) -> bool:
 
 
 static func _was_before(sim: Sim, job: Dictionary) -> bool:
-	return job.has("passed") and Deeds.met(sim, job.passed) or Story.of(sim).get("ended", {}).get(str(int(job.part)), -1.0) == 0.0
+	return job.has("passed") and Deeds.met(sim, job.passed) or job.has("part") and Story.of(sim).get("ended", {}).get(str(int(job.part)), -1.0) == 0.0
 
 
 ## Done, and the player has been somewhere else since.
@@ -94,18 +106,18 @@ static func has_left(sim: Sim, id: String) -> bool:
 ## Call when the player goes from one place to another.
 static func leaves(sim: Sim, place: String) -> void:
 	for job: Dictionary in all():
-		if job.place == place and of(sim, job.id).has("n") and is_done(sim, job.id) and not of(sim, job.id).get("left", false):
+		if job.place in [place, ANY] and of(sim, job.id).has("n") and is_done(sim, job.id) and not of(sim, job.id).get("left", false):
 			_kept(sim, job.id).left = true
 			sim.dirty = true
 
 
 ## Whether it can be taken up now, or goes on.
 static func is_open(sim: Sim, job: Dictionary) -> bool:
-	return Story.on and Story.has_begun(sim, int(job.part)) and not is_done(sim, job.id) and (int(of(sim, job.id).get("n", 0)) > 0 or Deeds.met(sim, job.get("after", [])))
+	return Story.on and Story.has_begun(sim, int(job.get("part", 0))) and not is_done(sim, job.id) and (int(of(sim, job.id).get("n", 0)) > 0 or Deeds.met(sim, job.get("after", [])))
 
 
 static func open(sim: Sim, place := "") -> Array:
-	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place == place) and is_open(sim, job)) if Story.on else []
+	return all().filter(func(job: Dictionary) -> bool: return (place == "" or job.place in [place, ANY]) and is_open(sim, job)) if Story.on else []
 
 
 ## What somebody would like to do together now, or {}. `place` is where they are, or "home".
@@ -236,13 +248,14 @@ static func do(sim: Sim, id: String, i: int, now: float) -> Dictionary:
 # --- In the list --------------------------------------------------------------------------------------------------------
 
 
+const ANY := "any"
 const IDEA := "job_"  ## In front of its id, for the line at the top (core/guide.gd).
 
 
 ## A step of the question at the top, from the job it stands for.
 static func as_step(id: String) -> Dictionary:
 	var job := by_id(id)
-	return {"text": job.text, "did": job.get("did", job.text), "after": job.get("after", []) + job.get("needs", []), "done": [{"job": id}], "idea": IDEA + id, "at": job.place, "part": int(job.part)}
+	return {"text": job.text, "did": job.get("did", job.text), "after": job.get("after", []) + job.get("needs", []), "done": [{"job": id}], "idea": IDEA + id, "at": job.place, "who": job.get("who", "")}.merged({"hint": job.hint} if job.has("beside") and job.has("hint") else {})
 
 
 ## Puts what the line at the top and Nipper say of each where all ideas have theirs.
@@ -291,7 +304,7 @@ static func fault(content: Content) -> String:
 		if job.id in ids:
 			return "two are called " + job.id
 		ids.append(job.id)
-		if job.place != "home" and not content.places.has(job.place):
+		if job.place not in ["home", ANY] and not content.places.has(job.place):
 			return "%s is nowhere: %s" % [job.id, job.place]
 		if not job.has("who") and not job.has("spots"):
 			return "%s has neither somebody nor somewhere" % job.id
