@@ -63,7 +63,11 @@ static func lay_out(main: Node, kind: String, empty := false) -> void:
 			sim.state.home.terraces.append(id)
 			main.home.open_terrace(id)
 	if kind.begins_with("shell"):
-		Moving._across(sim, now, kind.trim_prefix("shell").to_int())
+		var which := kind.trim_prefix("shell").split("_")  # shell3_1 is its smallest size.
+		if which.size() > 1:
+			sim.state.home.terraces = [Shell.FIXED]
+		Moving._across(sim, now, which[0].to_int(), which[1].to_int() if which.size() > 1 else 0)
+		main._build_home()
 	elif kind == "one":
 		sim.state.shell.slopes = {"all": "one"}
 	elif kind == "both":
