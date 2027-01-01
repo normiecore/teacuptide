@@ -182,8 +182,11 @@ static func say_in(part: String, what: String, fill := {}) -> String:
 
 
 ## Whether this home may use our own server: nothing goes there before its player has read what does and said yes. Somebody
-## who had visits before there was a server is asked too (friends/neighbours.gd).
+## who had visits before there was a server is asked too (friends/neighbours.gd). Nor before the phone has said that they are 16
+## (friends/sixteen.gd), except to take away what is there once visits have stopped.
 static func is_served(sim: Sim) -> bool:
+	if not Sixteen.may() and Visits.of(sim).code != "":
+		return false
 	return OurLink.is_on() and (not Visits.on() or is_same(sim.state.get("friends", {}).get("served"), true))
 
 
