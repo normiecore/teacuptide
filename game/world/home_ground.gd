@@ -385,6 +385,7 @@ func show_plates(share: float) -> void:
 			for part: Node3D in [home._grounds[id], _fringes[id][0], home._tufts[id][0]]:
 				part.visible = share > 0.0
 				part.position.y = _lies(id).y - UNDER * (1.0 - smoothstep(0.0, 0.3, share))
+			_lay(id)  # Or it would stay joined as it lay a moment ago.
 
 
 ## It gives a little, and settles again.

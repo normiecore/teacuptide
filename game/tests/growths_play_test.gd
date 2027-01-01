@@ -51,12 +51,20 @@ func crust() -> void:
 	await until(func() -> bool: return sim.state.home.terraces.size() == 3, "one touch takes both off", 60.0)
 	await until(func() -> bool: return main.home.ground._comes.is_empty(), "and the ground comes up")
 	await wait(3.0)
+	var joined: Dictionary = main.home._batch._groups.terrace_2
+	await until(func() -> bool: return joined.done, "the new ground is joined into one piece", 60.0)
+	var high: float = joined.piece.mesh.get_aabb().end.y
 	main.growth.show_plates(0.0)
+	check(not joined.done, "sunk, it is in pieces again, or it would still be seen where it was")
 	check(main.home.ground._plates.size() == 2 and main.home._grounds.terrace_2.position.y < -0.1, "a scene can show both where they lay")
 	await picture("plates_0")
+	await wait(20.0)  # A scene stays on it, and what lies still is joined.
 	main.growth.show_plates(0.5)
 	await picture("plates_half")
 	main.growth.show_plates(1.0)
+	await wait(1.0)
+	await until(func() -> bool: return joined.done, "joined once more", 60.0)
+	check(absf(joined.piece.mesh.get_aabb().end.y - high) < 0.01, "as high as it was: %.2f, not %.2f" % [high, joined.piece.mesh.get_aabb().end.y])
 	check(main.home.ground._plates.is_empty() and absf(main.home._grounds.terrace_2.position.y) < 0.01, "and leaves the garden as it was")
 	check(not main.home._crusts.has("terrace_2") and not main.home._crusts.has("terrace_3"), "no crust is left")
 	await picture("crust_off")
