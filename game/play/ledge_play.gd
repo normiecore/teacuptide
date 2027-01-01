@@ -7,6 +7,7 @@ extends Node
 const CRUST_SCENE := "old_crust"  ## In data/scenes.json.
 const LEDGE_SCENE := "ledge_comes_up"
 const LIFT_SCENE := "neighbours_lift"
+const LIFTED := "story:lifted"  ## The neighbours have brought a side up. A page of the story waits for it.
 
 var game: Node
 
@@ -72,6 +73,7 @@ func touch(id: String) -> void:
 
 func _choose(id: String) -> void:
 	if game.growth.is_lifted():
+		game.sim.mark_seen(LIFTED)
 		if not _show_lift(id):
 			game.growth.lift(id)
 		return

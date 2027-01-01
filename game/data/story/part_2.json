@@ -4,11 +4,12 @@
     "place": "green_pool",
     "who": "folk:olive",
     "room": "told:bath",
+    "room_scene": "the_bath",
     "seen": "bath",
     "people": ["olive", "button"],
     "pages": [
       {"when": [{"heard": "button:fall"}], "scene": "fall", "shows": {"kind": "named", "id": "button"}, "says": "Button climbed the fig to see the rest of the island. The branch went, and he hurt his leg."},
-      {"when": [{"seen": "told:bath"}], "scene": "bath", "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."},
+      {"when": [{"seen": "told:bath"}], "scene": "the_bath", "says": "The crab lived in the big bath, and a girl in a red scarf scrubbed it. One day it stood up with the bath on and left."},
       {"when": [{"heard": "button:up"}], "scene": "button_walks", "shows": {"kind": "named", "id": "button"}, "says": "Button walked to the fig and back. Everybody pretended not to watch."},
       {"when": [{"seen": "story:lifted"}], "scene": "neighbours_lift", "shows": {"kind": "folk", "id": "olive"}, "says": "The neighbours carried a new side up to your home. It's for whoever needs a room."}
     ],

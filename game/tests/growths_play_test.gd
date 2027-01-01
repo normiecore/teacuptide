@@ -136,6 +136,7 @@ func lifted() -> void:
 	ray_at(id)
 	main.arrange._bring_out()
 	check(id in sim.state.home.terraces, "it is garden before the scene begins")
+	check(sim.seen(LedgePlay.LIFTED), "and the story knows of it")
 	await scene_is_shown(LedgePlay.LIFT_SCENE, "the lift")
 	check(main.growth._who.is_empty() and main.growth.side == "" and Ledge.at(sim.state) == "", "and nobody lifts it a second time")
 	sim.state.home.terraces.erase(id)
