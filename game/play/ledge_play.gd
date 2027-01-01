@@ -17,15 +17,21 @@ func touch_crust(id: String) -> void:
 	game.home.rattle(id)
 	game.sound.play("knock")
 	if not OldCrust.is_loose(sim, OldCrust.next(sim)):
-		game.nipper.say(game.nipper._fill(game.words.guide.terrace.stuck, {"words": Guide.more_room(sim)}))
+		game.nipper.say(Guide.says_of_room(sim, game.words) if Growths.on() else game.nipper._fill(game.words.guide.terrace.stuck, {"words": Guide.more_room(sim)}))
 		return
 	game.walker.go(_beside(OldCrust.next(sim)), false, func() -> void:
 		var loose := OldCrust.next(sim)
 		if not OldCrust.is_loose(sim, loose):
 			return
 		game.person.action = "dig"
-		game.sound.play("dig")
-		await get_tree().create_timer(0.8).timeout
+		if Growths.on():  # Years of it, and whoever is aboard lends a claw.
+			game.crabs.come_and_look(game.walker.tile, 6.0)
+			for i in 3:
+				game.sound.play("dig")
+				await get_tree().create_timer(0.8).timeout
+		else:
+			game.sound.play("dig")
+			await get_tree().create_timer(0.8).timeout
 		if game.person.action == "dig":
 			game.person.action = ""
 		if game.sim == sim and OldCrust.clear(sim, loose, game.clock.now()):
@@ -36,6 +42,8 @@ func touch(id: String) -> void:
 	var sim: Sim = game.sim
 	game.sound.play("knock")
 	if Ledge.is_budding(sim.state):
+		if game.growth.side != "":  # They are on their way up already.
+			return
 		_say("bud", id)
 		game.arrange.offer("here", middle.bind(id), _choose.bind(id))
 		return
@@ -45,6 +53,10 @@ func touch(id: String) -> void:
 	if not sim.state.ledge.seen:
 		sim.state.ledge.seen = true
 		sim.dirty = true
+	if Growths.on():
+		_say("bare", id)
+		game.arrange.offer("rake", middle.bind(id), _lay.bind(id))
+		return
 	var wants := Ledge.wants(sim)
 	var short: Array = wants.keys().filter(func(m: String) -> bool: return int(sim.state.bag.materials.get(m, 0)) < int(wants[m]))
 	_say("is" if sim.state.ledge.given.is_empty() else "still", id, "" if short.is_empty() else game.where_from(short[0]))
@@ -53,6 +65,9 @@ func touch(id: String) -> void:
 
 
 func _choose(id: String) -> void:
+	if game.growth.is_lifted():
+		game.growth.lift(id)
+		return
 	if Ledge.choose(game.sim, id, game.clock.now()):
 		game.save()
 		game.sound.play("rumble")
@@ -72,6 +87,9 @@ func middle(id: String) -> Vector3:
 ## Somebody walks to the edge of it, and it is laid from there.
 func _lay(id: String) -> void:
 	game.walker.go(_beside(id), false, func() -> void:
+		if Growths.on():
+			await _rake(id)
+			return
 		var went := Ledge.give(game.sim, game.clock.now()) if Ledge.at(game.sim.state) == id else {}
 		if went.is_empty():
 			return
@@ -90,6 +108,20 @@ func _lay(id: String) -> void:
 			await get_tree().create_timer(0.32).timeout
 		if game.person.action == "hammer":
 			game.person.action = "")
+
+
+## Sand and weed come off, and it is garden.
+func _rake(id: String) -> void:
+	game.person.action = "dig"
+	for i in 3:
+		game.sound.play("dig")
+		await get_tree().create_timer(0.7).timeout
+	if game.person.action == "dig":
+		game.person.action = ""
+	if Ledge.at(game.sim.state) == id:
+		Ledge.give(game.sim, game.clock.now())
+		game.save()
+		game.sound.shimmer(3.0)
 
 
 ## One square of that, for whoever only wants to go and look.

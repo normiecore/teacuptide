@@ -269,6 +269,16 @@ func call_all() -> int:
 	return n
 
 
+## Whoever is out and has nothing else to do goes to see what is at a tile. Returns who, or {}.
+func go_and_look(tile: Vector2i) -> Dictionary:
+	for one in out.ones:
+		if one.own.met and not _busy(one) and one.spot == "ground":
+			_send(one, "look")
+			_errand[int(one.own.uid)].spot_to_see = tile
+			return one.own
+	return {}
+
+
 func _drop(one: Critters.One) -> void:
 	_errand.erase(int(one.own.uid))
 	one.again = 12.0
@@ -352,12 +362,16 @@ func _tiles_under(job: Dictionary) -> Array[Vector2i]:
 
 
 func _middle_of(job: Dictionary) -> Vector3:
+	if job.has("spot_to_see"):
+		return _home.tile_middle(job.spot_to_see)
 	if job.uid < 0:
 		return game.person.position
 	return _home.things[job.uid].position if _home.things.has(job.uid) else Vector3.INF
 
 
 func _tile_of(job: Dictionary) -> Vector2i:
+	if job.has("spot_to_see"):
+		return job.spot_to_see
 	return game.walker.tile if job.uid < 0 else Sim.tile_of(game.sim.by_uid(job.uid))
 
 
