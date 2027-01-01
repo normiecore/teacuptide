@@ -73,7 +73,7 @@ func less_movement() -> void:
 	await _go()
 	var was: bool = main.view.still
 	main.view.still = true
-	for id: String in ["whose_hand", "button", "teapot", "moving_day", "teacup", "sign"]:
+	for id: String in ["whose_hand", "button", "teapot", "the_bath", "the_bell", "neighbours_lift", "the_slope", "moving_day", "teacup", "sign"]:
 		await _stays_still(id)
 	main.view.still = was
 
@@ -100,7 +100,10 @@ func apart() -> void:
 			await _go()
 		elif not SceneSets.has(s.place) and main.ashore.part().place != s.place:
 			await home_again()
-			await land_at(s.place)
+			await land_at(Shore.OUTER.get(s.place, s.place))  # What lies further in is there as soon as its beach is.
+			if Shore.OUTER.has(s.place):
+				main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
+				await wait(0.3)
 		check(main.scene_view.begin(s.id), "%s begins" % s.id)
 		await _opened()
 		var said := {}

@@ -561,7 +561,7 @@ static func _gardener(p: PersonModel, look: Look) -> void:
 		"things": {"pot": _keep("gardener pot", FolkThings.pot)},
 		"keeps": [{"thing": "pot", "a": Vector3(-0.160, 0.0, -0.060), "b": Vector3(0.175, -0.010, 0.0), "pole_a": Vector3(-1.0, 0.0, -0.6), "at": {
 			"": _at(-0.375, 0.575, 0.320, Vector3(0, 0, 0.05)), "turn": _at(0.0, 0.640, 0.480), "show": _at(0.0, 0.680, 0.500),
-			"sit": _at(0.0, 0.620, 0.480), "floor": _at(0.0, 0.660, 0.480), "eat": ["ground", _at(-0.55, 0.11, 0.10)]},
+			"sit": _at(0.0, 0.620, 0.480), "floor": _at(0.0, 0.660, 0.480), "eat": ["ground", _at(-0.55, 0.11, 0.10)], "haul": ["ground", _at(-0.55, 0.11, -0.30)], "dig": ["ground", _at(-0.55, 0.11, -0.30)]},
 			"free": {"": [1]}, "stir": _to_the_light}]})
 
 

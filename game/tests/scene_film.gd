@@ -17,7 +17,9 @@ func _initialize() -> void:
 	root.add_child(main)
 	while main.mode == main.Mode.LOADING:
 		await process_frame
+	print("loaded after %d ms" % Time.get_ticks_msec())
 	root.size = Vector2i(Vector2(390, 844) * float(OS.get_environment("SCALE") if OS.has_environment("SCALE") else "1"))
+	RenderingServer.render_loop_enabled = false  # Nobody looks until the scene begins. Needs --fixed-fps.
 	half_way(main)
 	if OS.has_environment("TEXT"):  # Larger words, such as 1.45.
 		main.sim.state.get_or_add("options", {})["text"] = float(OS.get_environment("TEXT"))
@@ -58,6 +60,8 @@ func _initialize() -> void:
 				main.scene_view._next()
 			if main.scene_view.now.shots[main.scene_view.shot].get("join", "cut") == "cut":
 				main.view.blink(0.0, 0.01)
+	print("there after %d ms" % Time.get_ticks_msec())
+	RenderingServer.render_loop_enabled = true
 	var n := 0
 	var last := -2
 	while main.scene_view.is_on() and main.scene_view.shot <= end:
@@ -93,7 +97,7 @@ func _grown_for(id: String) -> void:
 	var sim: Sim = main.sim
 	if id == "old_crust":
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
-	elif id == "ledge_comes_up":
+	elif id in ["ledge_comes_up", "the_slope"]:
 		sim.state.home.terraces = ["terrace_1", "terrace_2", "terrace_3"]
 		sim.state.ledge.merge({"id": OS.get_environment("SIDE") if OS.has_environment("SIDE") else "terrace_7", "since_utc": main.clock.now(), "given": {}, "seen": false, "buds": false}, true)
 	else:
@@ -103,7 +107,7 @@ func _grown_for(id: String) -> void:
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	var on_the_way: bool = s.place in Island.ORDER
-	sim.state.crab.place = s.place if on_the_way else "long_sand"
+	sim.state.crab.place = s.place if on_the_way else Shore.OUTER.get(s.place, "long_sand")
 	sim.state.crab.whims = {}
 	sim._choose_heading(main.clock.now())
 	var pose: Array = main.crab_pose()

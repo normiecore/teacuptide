@@ -263,13 +263,18 @@ static func unload(sim: Sim) -> Dictionary:
 	return out
 
 
+## Whether a pile is called for. Where it may not lie takes long to work out, so this is asked first.
+static func wants_pile(sim: Sim) -> bool:
+	if Rooms.is_inside(sim) or not sim.seen("made") or sim.is_first_visit() or stands(sim, PILE) or owned(sim) < PILE_FROM:
+		return false
+	var store := stands(sim, STORE)
+	return not (store and fits(sim) or sim.stored_count(PILE) > 0 and (store or not is_heavy(sim)))
+
+
 ## A pile, where one is wanted and there is none: with enough to put on it and no storehouse, or more than that holds. One
 ## that was put away stays away until it is needed to empty the satchel. Returns the new one, or {}.
 static func begin_pile(sim: Sim, now: float, near: Vector2i, avoid := {}) -> Dictionary:
-	if Rooms.is_inside(sim) or not sim.seen("made") or sim.is_first_visit() or stands(sim, PILE) or owned(sim) < PILE_FROM:
-		return {}
-	var store := stands(sim, STORE)
-	if store and fits(sim) or sim.stored_count(PILE) > 0 and (store or not is_heavy(sim)):
+	if not wants_pile(sim):
 		return {}
 	var tile: Variant = Friends.room_for(sim, PILE, near, avoid)
 	if tile == null:  # The garden is full.

@@ -53,7 +53,7 @@ static func _together(scene: Dictionary, a: String, b: String) -> bool:
 
 ## Whoever holds it at any time in the scene.
 static func _with(scene: Dictionary, a: String) -> Array:
-	var out := [scene.cast[a].get("with", "")]
+	var out := [scene.cast[a].get("with", ""), scene.cast[a].get("sits_on", "")]
 	for shot: Dictionary in scene.shots:
 		for act: Dictionary in shot.get("acts", []):
 			if act.who == a and act.has("with"):
