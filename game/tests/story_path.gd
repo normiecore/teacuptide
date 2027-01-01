@@ -52,7 +52,7 @@ static func does_something(sim: Sim, now: float) -> bool:
 				"dish":
 					sim.state.kitchen.dishes.broth = 9
 				"thing":
-					sim.store_item(what.get_slice(":", 1)) if sim.has_method("store_item") else sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "uid": 90000 + sim.state.bag.stored_items.size()})
+					sim.state.bag.stored_items.append({"id": what.get_slice(":", 1), "from_place": "", "skin": null})
 				_:
 					sim.state.bag.materials[what] = 40
 		if StoryJobs.is_ready(sim, job) and not StoryJobs.do(sim, job.id, (StoryJobs.left_in(sim, job) + [-1])[0], now).is_empty():
@@ -86,6 +86,28 @@ static func does_something(sim: Sim, now: float) -> bool:
 				if m.who == who and not Favours.is_told(sim, id) and (id in Story._data.waits or id == "r_bartle") and Deeds.met(sim, m.get("after", [])):
 					Favours.of(sim).told[id] = now
 					return true
+	if Story.part(sim) == Story.LAST:
+		for who: String in ["pim"]:  # Somebody of another part who has the next of it to tell.
+			var next := Named.ready(sim, who, now)
+			if not next.is_empty() and not next.get("aside", false):
+				Named.tell(sim, who, now, next.choice.options[0].id if next.has("choice") else "", next)
+				return true
+		for id: String in Story._data.waits:
+			var m: Dictionary = Folk.moments().get(id, Folk.rides().get(id, {}))
+			if m.is_empty() or Favours.is_told(sim, id) or not Deeds.met(sim, m.get("after", [])):
+				continue
+			if not Folk.is_known(sim, m.who):
+				sim.state.people[m.who] = {"talks": 1}
+				return true
+			if m.has("stays") and not Favours.is_told(sim, m.stays):
+				Favours.of(sim).told[m.stays] = now
+				return true
+			if Deeds.met(sim, m.get("until", [])):
+				Favours.of(sim).told[id] = now
+				return true
+		if Favours.is_told(sim, "m_board") and not sim.seen("story:label"):
+			sim.mark_seen("story:label")
+			return true
 	if Named.is_told(sim, "marram", "room") and not sim.seen("story:bowl"):
 		sim.mark_seen("story:bowl")
 		return true

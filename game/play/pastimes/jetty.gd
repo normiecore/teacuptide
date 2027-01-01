@@ -62,6 +62,12 @@ func began() -> void:
 	CupboardModels.cup(m, 0.24)
 	_cup = game.look.put(m, game, _hand())
 	_look_at_her()
+	if Story.on and game.story_play.may_show("teacup"):
+		_keeps()
+		game.story_play.begin_scene("teacup", func(_was_shown: bool) -> void:
+			if on:
+				_talk(words.reason + _gentleman(), _goes_in))
+		return
 	_begins()
 
 
@@ -171,23 +177,44 @@ func _she_lets_go() -> void:
 	if not await _wait(1.0):
 		return
 	_look_at_her()
-	_talk(words.waved_home if Favours.is_told(game.sim, "r_bartle") else words.waved, _all_wave)
+	_talk((words.reason if Story.on else []) + _gentleman(), _all_wave)
 
 
-func _all_wave() -> void:
+func _gentleman() -> Array:
+	return words.waved_home if Favours.is_told(game.sim, "r_bartle") else words.waved
+
+
+## Kept before anything else is shown, whatever calls them away now.
+func _keeps() -> void:
 	var sim: Sim = game.sim
-	# Kept before anything else is shown, whatever calls them away now.
 	sim.mark_seen("told:cup")
 	sim.state.bag.stored_items.append({"id": CUP, "from_place": "washing_cove", "skin": null, "memory": "given", "by": "nell"})
 	sim.dirty = true
 	game.save()
-	_holds = false
-	_look_at_both()
+
+
+func _into_the_satchel() -> void:
 	if is_instance_valid(_cup):
 		var cup := _cup
 		_cup = null
 		game.into_satchel(cup, cup.queue_free)
 	game.hud.got(words.got)
+
+
+## After the scene there is only this left to do.
+func _goes_in() -> void:
+	_into_the_satchel()
+	if not await _wait(1.6):
+		return
+	leave()
+	game.nipper.later(game.words.nipper.told_cup)
+
+
+func _all_wave() -> void:
+	_keeps()
+	_holds = false
+	_look_at_both()
+	_into_the_satchel()
 	if not await _wait(1.2):
 		return
 	_wave = 0.0

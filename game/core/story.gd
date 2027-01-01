@@ -67,9 +67,9 @@ static func ensure(sim: Sim) -> void:
 	ShoreLetters.of(sim)
 
 
-## Whether all that ends a part has been done. Once Nell has had the cup everything before it is over, whatever was left out.
+## Whether all that ends a part has been done. Once Nell has had the cup everything before the last part is over, whatever was left out.
 static func is_met(sim: Sim, part: int) -> bool:
-	return Deeds.met(sim, _data.over) or Deeds.met(sim, ends(sim, part))
+	return part < LAST and Deeds.met(sim, _data.over) or Deeds.met(sim, ends(sim, part))
 
 
 static func ends(sim: Sim, part: int) -> Array:
@@ -197,11 +197,12 @@ static func weave(entries: Array, whose := "") -> void:
 			_weave(entry, _data.waits.get(whose + str(entry.id), {}))
 
 
-## The same for when people can first be met: "people" in a side story's file.
+## The same for when people can first be met: "people" in a side story's file, or "who:bartle" among what a part waits for.
 static func weave_people(people: Dictionary) -> void:
 	if on:
 		for who: String in people:
 			_weave(people[who], _data.people.get(who, {}))
+			_weave(people[who], _data.waits.get("who:" + who, {}))
 
 
 static func _weave(entry: Dictionary, over: Dictionary) -> void:
@@ -270,6 +271,15 @@ static func _opens_once(sim: Sim, key: String, it: Dictionary, now: float) -> vo
 		sim.dirty = true
 
 
+## The scene that goes with a moment or a ride, as they stand in data/folk.json, or "". It may be one of several: the first that fits.
+static func film(sim: Sim, entry: Dictionary) -> String:
+	var which: Variant = entry.get("film", "")
+	for version: Dictionary in which if which is Array else []:
+		if Deeds.met(sim, version.get("after", [])):
+			return version.id
+	return which if which is String else ""
+
+
 # --- In the list --------------------------------------------------------------------------------------------------------
 
 
@@ -305,7 +315,7 @@ static func _as_task(sim: Sim, which: int, over: bool) -> Dictionary:
 		var done := Deeds.met(sim, s.done)
 		if done or not over and Deeds.met(sim, s.get("after", [])):
 			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
-	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
+	return {"id": "story_%d" % which, "place": _known(sim, it.place), "kind": "find", "title": it.question if over else question(sim, which), "note": it.get("when_over", "") if over else "", "steps": steps, "when": float(of(sim).ended.get(str(which), 0.0)),
 		"pin": "", "done": over, "question": true, "who": it.get("who", "")}
 
 

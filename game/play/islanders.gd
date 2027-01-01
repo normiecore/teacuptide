@@ -364,6 +364,9 @@ func talk(who: String, where := "beach") -> void:
 		game.close.in_passing(there, Folk.name_of(who, game.sim), what.say.map(fill), {"cast": who_says, "who": who})
 		_heard(who, what, where)
 		return
+	if what.kind == "off" and game.story_play.may_show(Story.film(game.sim, Folk.rides()[what.id])):
+		_gets_off(who, what, where)
+		return
 	var tell := _play.bind(who, what.say, _heard.bind(who, what, where))
 	if what.has("tender"):  # Something sad. They ask first.
 		_play(who, what.tender, func() -> void:
@@ -404,6 +407,8 @@ func _cast(who: String) -> Dictionary:
 		return {"node": inside, "name": Folk.name_of(who, game.sim)}
 	var visits: Variant = game.home.bartle if who == "bartle" and game.shore == null else null
 	var there: Variant = game.nipper.body if who == "nipper" else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
+	if Story.on and not is_instance_valid(there) and game.shore == null:
+		there = game.story_play.guest(who)
 	if not is_instance_valid(there) or not there.is_visible_in_tree():
 		return {}
 	return {"node": there, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
@@ -464,6 +469,26 @@ func _heard(who: String, what: Dictionary, where: String) -> void:
 	if what.kind == "ask" and shore:
 		game.sound.effect("page", 1.1, 0.5)
 	game.save()
+	if what.kind == "moment" and Story.on and (Folk.moments()[what.id].has("film") or Folk.moments()[what.id].has("then")):
+		_goes_on(who, what.id, where)
+
+
+## Somebody gets off, and the view is taken for it. Kept first, whatever calls the player away. Then they are both down on the sand.
+func _gets_off(who: String, what: Dictionary, where: String) -> void:
+	_heard(who, what, where)
+	game.story_play.begin_scene(Story.film(game.sim, Folk.rides()[what.id]), func(_was_shown: bool) -> void:
+		if game.ashore.can_go():
+			game.ashore.go_down())
+
+
+## After something of the main story was told: a scene, if it has one, what is said once that is over, and whatever follows at once.
+func _goes_on(who: String, moment: String, where: String) -> void:
+	var m: Dictionary = Folk.moments()[moment]
+	game.story_play.begin_scene(Story.film(game.sim, m), func(_was_shown: bool) -> void:
+		_play(who, m.get("closes", []), func() -> void:
+			game.hud.close()
+			if m.has("then") and Folk.next(game.sim, who, where).id == m.then:
+				talk(who, where)))
 
 
 ## With a list open, whether to go on with it comes first.
