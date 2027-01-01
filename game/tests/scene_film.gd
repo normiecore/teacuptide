@@ -1,7 +1,8 @@
 extends "res://tests/shot.gd"
 ## Films a scene that takes the view (play/scene_view.gd), a picture for every frame at 20 a second, for ffmpeg to join.
-##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [every=N] [shot=N] [to=N]
+##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [loose] [every=N] [shot=N] [to=N]
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
+## `loose` doesn't look whether any two go into each other, which takes long with something as large as the giant crab.
 ## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out.
 
 var main: Node
@@ -60,7 +61,7 @@ func _initialize() -> void:
 		if main.scene_view.shot != last:
 			last = main.scene_view.shot
 			print("shot %d at frame %d: %d draws, %dk" % [last, n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
-		if main.scene_view.is_on() and n % 5 == 0:
+		if "loose" not in args and main.scene_view.is_on() and n % 5 == 0:
 			for fault in SceneGaps.faults(main.scene_view):
 				print("  at %d: %s" % [n, fault])
 		if n % every == 0:
