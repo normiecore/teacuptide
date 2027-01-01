@@ -200,8 +200,8 @@ func cards() -> void:
 ## Three pages that aren't the one. Each is somebody.
 func pages() -> void:
 	var play: StoryPlay = game.story_play
-	var node := play.node_of("ines")
 	for line: String in PAGES:
+		var node := play.node_of("ines")  # Each time: who is there may be drawn anew between two pages.
 		if node == null or not is_instance_valid(node):
 			return
 		game.sound.effect("paper" if game.sound.has("paper") else "cloth", 1.2, 0.6)
