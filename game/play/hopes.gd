@@ -96,6 +96,9 @@ func way_at_hand(idea: Dictionary) -> Dictionary:
 	var go := func() -> void:
 		game.crabs.close_book()
 		game.nipper.go_to_it(game.nipper._key(idea))
+	var lacks: String = StoryJobs.missing_at(game.sim, idea.id)
+	if lacks != "" and lacks != game.sim.here():
+		return _way_there(lacks, {})
 	if idea.at == "beach":
 		return _way(game.words.mind.go.format({"place": game.content.place_in(game.sim.state.crab.place)}), go)
 	return _way(game.words.quest.there if game.nipper.can_walk_to(idea.at) else game.words.mind.show, go)
@@ -134,6 +137,11 @@ func way_to(task: Dictionary) -> Dictionary:
 		return _way("", Callable(), game.words.mind.from_home)
 	var place: String = Tasks.leads_to(sim, task).place
 	var stop := Tasks.landing(game.content, task)
+	var lacks: String = StoryJobs.missing_at(sim, idea)
+	if lacks != "" and lacks != sim.here():
+		return _way_there(lacks, {})
+	if idea.begins_with(StoryJobs.IDEA) and place in ["", "home"] and sim.ashore:
+		return _way("", Callable(), game.words.mind.from_home)
 	var puzzle: Dictionary = game.nipper.idea_of(_idea_for(task))
 	if Quests.is_one(game.words, puzzle.get("id", "")):
 		return way_of(puzzle)
@@ -145,6 +153,8 @@ func way_to(task: Dictionary) -> Dictionary:
 ## To a place, from wherever they are now.
 func _way_there(place: String, task: Dictionary) -> Dictionary:
 	var sim: Sim = game.sim
+	if place in ["", "home"]:
+		return _way("", Callable(), game.words.mind.from_home) if sim.ashore else _way()
 	var named: String = game.content.place_in(place)
 	var stop: String = game.content.landing_of(place)
 	if sim.ashore and not game.together.away.on() and (not _tiles_of(place).is_empty() if stop == sim.state.crab.place else stop in sim.can_go()):

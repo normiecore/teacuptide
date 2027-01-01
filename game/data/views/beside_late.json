@@ -1,0 +1,31 @@
+[
+  {"id": "the_way_up", "place": "hill_town", "light": "dawn", "cast": {
+    "you": {"model": "player", "at": [6.9, 18.8], "yaw": 180},
+    "table": {"model": "thing", "thing": "hill_table", "at": [10.0, 12.3], "yaw": 0},
+    "cup": {"model": "thing", "thing": "hill_cup", "on": ["table"], "at": [10.3, 12.13, 0.563], "yaw": 30},
+    "second": {"model": "thing", "thing": "hill_cup_two", "on": ["table"], "at": [10.62, 12.35, 0.563], "yaw": 150},
+    "keyholder": {"model": "keyholder", "at": [10.35, 11.33], "yaw": 0},
+    "donkey": {"model": "donkey", "at": [12.05, 12.3], "yaw": -90}},
+   "shots": [
+    {"frame": "following", "on": ["you"], "from": 180, "up": 0.16, "share": 0.30, "for": 5, "acts": [{"who": "you", "goes": [[7.0, 17.0], [7.0, 14.4]], "pace": 0.85}]},
+    {"frame": "still", "on": ["table"], "for": 6, "join": "melt", "eye": [8.3, 20.2, 4.6], "to": [9.9, 9.5, 1.3], "acts": [{"who": "you", "gone": true}, {"who": "keyholder", "looks": "donkey"}]},
+    {"frame": "near", "on": ["table"], "for": 4, "join": "melt", "eye": [10.6, 14.9, 1.6], "to": [10.45, 12.0, 0.78], "acts": [{"who": "keyholder", "looks": [10.62, 12.35, 0.6]}, {"at": 0.8, "who": "keyholder", "does": "pat"}, {"at": 1.5, "who": "second", "turns": 20}, {"at": 2.6, "who": "keyholder", "does": "rest"}]},
+    {"frame": "near", "on": ["keyholder", "donkey"], "eye": [9.8, 18.3, 1.95], "to": [11.1, 12.0, 0.9], "for": 5, "who": "keyholder", "says": "Eat up. Somebody might come.", "acts": [{"who": "keyholder", "mood": "glad", "turns": 35, "looks": "donkey"}, {"who": "donkey", "does": "munch"}]},
+    {"frame": "near", "on": ["keyholder"], "from": -12, "for": 5, "who": "keyholder", "says": "Somebody's come.", "acts": [{"who": "keyholder", "turns": 0, "looks": "donkey"}, {"at": 0.7, "who": "keyholder", "looks": "lens", "mood": "surprised"}, {"at": 3.0, "who": "keyholder", "mood": "wary"}]}
+   ]},
+  {"id": "far_enough", "place": "long_sand", "light": "night", "cast": {
+    "agnes": {"model": "agnes", "at": [12.95, 11.85], "yaw": -40},
+    "you": {"model": "player", "at": [12.1, 11.3, -0.23], "yaw": -35},
+    "doris": {"model": "doris", "at": [13.7, 10.9], "yaw": -40},
+    "sid": {"model": "sid", "at": [12.2, 12.7], "yaw": -90},
+    "one": {"model": "thing", "thing": "hatchling", "at": [10.0, 9.9], "yaw": 0}},
+   "shots": [
+    {"frame": "still", "on": ["agnes"], "for": 7, "eye": [3.2, 6.6, 2.3], "to": [13.0, 11.0, 0.3], "acts": [{"who": "one", "gone": true}, {"who": "you", "does": "floor"}]},
+    {"frame": "near", "on": ["one"], "for": 6, "join": "melt", "eye": [9.0, 11.3, 0.85], "to": [10.25, 9.4, 0.12]},
+    {"frame": "following", "on": ["one"], "from": 160, "up": 0.30, "share": 0.10, "for": 7, "acts": [{"who": "one", "gone": false, "goes": [[10.4, 10.5], [10.85, 11.4], [10.8, 13.6]], "pace": 0.42}]},
+    {"frame": "still", "on": ["sid"], "for": 6, "join": "melt", "eye": [12.6, 13.9, 1.3], "to": [7.0, 21.0, 0.9], "acts": [{"who": "one", "gone": true}]},
+    {"frame": "wide", "on": ["sid"], "for": 6, "eye": [11.2, 8.8, 1.2], "to": [9.9, 18.5, 0.15], "acts": [{"who": "sid", "stands": [11.3, 12.9]}, {"at": 0.4, "who": "sid", "goes": [[10.45, 13.2]], "pace": 0.3}, {"at": 4.0, "who": "sid", "turns": 0}]},
+    {"frame": "near", "on": ["sid"], "from": 25, "for": 6, "who": "sid", "says": "That's far enough, Trevor. I live here.", "acts": [{"who": "sid", "stands": [10.45, 13.2], "turns": 0, "mood": "cross"}]},
+    {"frame": "wide", "on": ["sid"], "for": 7, "join": "melt", "eye": [12.3, 9.3, 1.0], "to": [9.0, 16.5, 0.1], "acts": [{"who": "sid", "stands": [10.4, 13.3], "turns": 0}]}
+   ]}
+]

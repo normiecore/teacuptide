@@ -177,6 +177,15 @@ func _spot(beach: Shore, id: String) -> Vector2i:
 	return open[hash("%s %s" % [_laid, id]) % open.size()] if not open.is_empty() else Vector2i(-99, 0)
 
 
+## The same for something else, which never lies where the tide's find is.
+func spot_for(beach: Shore, what: String) -> Vector2i:
+	for i in 5:
+		var tile := _spot(beach, "%s %d" % [what, i])
+		if tile.x < 0 or _beach != beach or (tile - _find_tile).length_squared() > 2:
+			return tile
+	return Vector2i(-99, 0)
+
+
 func _roomy(beach: Shore, tile: Vector2i) -> bool:
 	for x in range(-1, 2):
 		for y in range(-1, 2):

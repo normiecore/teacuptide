@@ -140,14 +140,15 @@ static func _day(at: float) -> int:
 
 
 ## The chapter they would tell now, or {} if it isn't time or there are no more.
+## One that is `loose` doesn't wait for those in front of it, once they have been met: in the main story some belong to somebody else's.
 static func ready(sim: Sim, id: String, now: float) -> Dictionary:
+	var waits := false
 	for c: Dictionary in chapters(id):
-		if is_told(sim, id, c.id):
+		if is_told(sim, id, c.id) or waits and not (c.get("loose", false) and is_met(sim, id)):
 			continue
 		if _fits(sim, id, c, now):
 			return c
-		if not c.get("aside", false):
-			break
+		waits = waits or not c.get("aside", false)
 	return {}
 
 
@@ -324,7 +325,7 @@ static func _key(words: String) -> String:
 static func manner(sim: Sim, id: String, now: float) -> String:
 	if is_met(sim, id):
 		return "talks" if ready(sim, id, now).is_empty() and Favours.parcel_for(sim, id) == "" else "news"
-	var may_come := arriving(sim, now, place_of(sim, id)) == id if about(id).has("turn") else not ready(sim, id, now).is_empty()
+	var may_come := arriving(sim, now, place_of(sim, id)) == id if about(id).has("turn") and not Story.is_about(sim, id) else not ready(sim, id, now).is_empty()  # Nobody the main story is about now waits for a turn.
 	return "news" if may_come else "not_yet" if about(id).has("before") else ""
 
 

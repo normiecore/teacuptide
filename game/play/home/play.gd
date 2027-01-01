@@ -291,6 +291,7 @@ func _strike_bar(marimba: Dictionary, i: int) -> void:
 		game.sound.effect("knock", 1.5 + i * 0.09, 0.22)
 	game.home.pop(int(marimba.uid), 0.012, false)
 	game.person.strike = 1.0
+	game.story_play.rang(NOTES[i], "marimba")
 	var bar := node_of(marimba).get_node_or_null("bar_%d" % i) as MeshInstance3D
 	if bar == null:
 		return

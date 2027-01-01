@@ -33,6 +33,7 @@ static func draw(m: MeshKit, what: String, at: Transform3D, ground := func(_x: f
 		"grass_bed": _grass_bed(m)
 		"sand_heap": _heap(m, 0.62, 0.62, ground)
 		"sand_slid": _heap(m, 1.25, 0.42, ground)
+		"sand_drift": _heap(m, 1.75, 0.66, ground)
 		"stakes": _stakes(m, ground)
 		"boards": _boards(m, ground)
 		"pebbles": _pebbles(m, false, ground)

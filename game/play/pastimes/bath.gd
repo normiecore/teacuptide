@@ -63,6 +63,15 @@ func _told() -> int:
 	return clampi(int(kept().get("told", 0)), 0, 3)
 
 
+## In the main story there is no hot water until the copper has been lit again, and so nothing to be seen on the tiles.
+func _is_cold() -> bool:
+	return Story.on and not game.sim.seen("told:bath") and not StoryJobs.is_done(game.sim, "wash")
+
+
+func _greeting(first: bool) -> String:
+	return super(first) if not _is_cold() else words.cold.first if first else words.cold.water
+
+
 func _has_bath() -> bool:
 	return bool(kept().get("bath", false))
 
@@ -231,7 +240,7 @@ func step(dt: float) -> void:
 	_fogged = move_toward(_fogged, _fog_to, dt / (2.4 if _fog_to > _fogged else 1.6))
 	_tiles.set_shader_parameter("steam", _fogged)
 	_tiles.set_shader_parameter("turned", _turned)
-	_steam.set_shader_parameter("amount", 0.30 + 0.45 * _fogged * (0.2 if _wiping else 1.0))
+	_steam.set_shader_parameter("amount", 0.03 if _is_cold() else 0.30 + 0.45 * _fogged * (0.2 if _wiping else 1.0))
 	_beam = move_toward(_beam, 0.15 if _wiping else 1.0, dt * 0.8)  # Out of the way of the pictures.
 	_steam.set_shader_parameter("beam", _beam)
 	_step_water(dt)
@@ -305,7 +314,7 @@ func trail() -> Dictionary:
 
 
 func next_step() -> Dictionary:
-	if _busy or _told() >= 3:
+	if _busy or _is_cold() or _told() >= 3:
 		return {}
 	if _wiping:
 		return step_of("wipe") if _fogged > 0.9 and _cleared < ENOUGH else {}
@@ -380,7 +389,9 @@ func _tap_at(at: Vector2) -> void:
 		_touch_wall(wall)
 		return
 	if _touch_water(at, 0.8):
-		if not _sits and not game.walker.is_walking():
+		if _is_cold():
+			say(words.cold.water, 4.0)
+		elif not _sits and not game.walker.is_walking():
 			_get_in()
 		return
 	var hit := _under(at, 0.0)
@@ -455,6 +466,15 @@ func _turn_tap() -> void:
 	sound("bubble", 0.7, 0.6)
 	await pause(0.8)
 	if run != _run:
+		return
+	if _is_cold():
+		say(words.cold.tap, 5.0)
+		Story.saw(game.sim, "told:bath")
+		await pause(2.5)
+		if run == _run:
+			_runs = false
+			_spin = 0.6
+			_busy = false
 		return
 	if _told() == 0:
 		say(words.hot, 4.0)

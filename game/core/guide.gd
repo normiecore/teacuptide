@@ -382,7 +382,7 @@ static func _pool(sim: Sim, out: Array) -> void:
 			_add(out, "frogs", "spot:frog_%d" % (wet + 1))
 	elif not sim.seen("bath"):
 		_add(out, "bath", "spot:steps")
-	elif not Story.has_looked(sim, "told:bath"):
+	elif not Story.has_looked(sim, "told:bath") and (not Story.on or Story.part(sim) != 2 or StoryJobs.is_done(sim, "wash")):
 		_add(out, "bath_in", "spot:steps")
 
 

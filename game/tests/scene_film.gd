@@ -4,6 +4,7 @@ extends "res://tests/shot.gd"
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
 ## `loose` doesn't look whether any two go into each other, which takes long with something as large as the giant crab.
 ## With `every` only each Nth is kept, for a quick look. Set WORDS=0 to leave the words out, or TEXT=1.45 for the largest.
+## KNOWS=baker,r_bartle has those met and told, for a scene whose shots go by it.
 
 var main: Node
 
@@ -28,6 +29,15 @@ func _initialize() -> void:
 	var s: Dictionary = SceneView.by_id(args[1])
 	s["past"] = "past" in args or s.get("past", false)
 	_grown_for(s.id)
+	for who in OS.get_environment("KNOWS").split(",", false):  # KNOWS=baker,r_bartle: people who have been met, and what has been told.
+		if "=" in who:  # monty:show=play, something that was chosen.
+			Named._kept(sim, who.get_slice(":", 0)).choice[who.get_slice(":", 1).get_slice("=", 0)] = who.get_slice("=", 1)
+		elif ":" in who:  # marram:met
+			Named._kept(sim, who.get_slice(":", 0)).told[who.get_slice(":", 1)] = 5.0
+		elif Folk.people().has(who):
+			sim.state.people[who] = {"talks": 3}
+		else:
+			Favours.of(sim).told[who] = 5.0
 	main.cover.visible = false
 	main.light_override = "day"
 	main.set_mode(main.Mode.HOME)
@@ -46,7 +56,10 @@ func _initialize() -> void:
 		if a.begins_with("every="):
 			every = int(a.trim_prefix("every="))
 	Engine.max_fps = 0
-	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")))
+	print("begins: ", main.scene_view.begin(s.id, func() -> void: print("done")), " in ", main.ashore.part().place if main.shore else "")
+	if not main.scene_view.is_on():
+		quit(1)
+		return
 	while main.scene_view.shot < 0:
 		await process_frame
 	var end := 999
@@ -107,7 +120,8 @@ func _grown_for(id: String) -> void:
 
 func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	var on_the_way: bool = s.place in Island.ORDER
-	sim.state.crab.place = s.place if on_the_way else Shore.OUTER.get(s.place, "long_sand")
+	var landing: String = s.place if on_the_way else Shore.landing_of(s.place)
+	sim.state.crab.place = landing
 	sim.state.crab.whims = {}
 	sim._choose_heading(main.clock.now())
 	var pose: Array = main.crab_pose()
@@ -121,6 +135,6 @@ func _go_ashore(sim: Sim, s: Dictionary) -> void:
 	main.whereabouts.begin()
 	main.ashore.dress()
 	if not on_the_way:
-		main.walker.enter(Vector2i(7, -6), main.shore.at, main.shore.can_walk)
+		main.walker.enter(Vector2i(7, -6) if landing == "long_sand" else Shore.ORIGIN[s.place] + Vector2i(8, 13), main.shore.at, main.shore.can_walk)
 	for i in 60:
 		await process_frame

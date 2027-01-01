@@ -765,6 +765,14 @@ func turn_light() -> void:
 	set_light(SkyDial.LIGHTS[(SkyDial.LIGHTS.find(light_now()) + 1) % 4])
 
 
+## The light moves on by itself to this time of day, or back to the clock's with "".
+func light_goes(to: String) -> void:
+	_sweep_from = hud.dial.hour
+	_sweep = 0.0
+	light_override = to
+	home.show_animals()
+
+
 func light_says() -> String:
 	if pastimes.now and pastimes.now.hour() >= 0.0:  # Down there it is always the same hour.
 		return words.lights[light_now()] + words.lights.inside
@@ -773,11 +781,8 @@ func light_says() -> String:
 
 
 func set_light(next: String) -> void:
-	_sweep_from = hud.dial.hour
-	_sweep = 0.0
-	light_override = "" if next == GameClock.light_at(clock.light_hour()) else next
+	light_goes("" if next == GameClock.light_at(clock.light_hour()) else next)
 	sound.play("tap")
-	home.show_animals()
 	hud.show_light(light_now(), light_says())
 	sim.mark_seen("sky")
 
@@ -2023,6 +2028,8 @@ func fill_satchel() -> void:
 
 ## Tapping a thing that needs nothing: it answers with its own sound and one line, a different one each time.
 func _touch_thing(thing: Dictionary) -> void:
+	if story_play.touches(thing):
+		return
 	_call(thing)
 	if words.touches.has(thing.id):
 		sim.mark_seen("touched:" + Sizes.kind(thing.id))
@@ -2331,6 +2338,7 @@ func swap_home(skipped: float, begin_again := false) -> void:
 		together.company.clear()
 		together.away.close()
 	homes += 1
+	scene_view.leave()  # It hides the buttons, and they would stay away in the next home.
 	moving_day.finish()
 	towing.anew()
 	new_shell.anew()

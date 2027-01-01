@@ -1,6 +1,8 @@
 {
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
+ "label": {"seen": ["~ There's a label tied to the handle, folded very neatly. It's in a small, exact hand. IS THIS ANYBODY'S?", "~ On the back it says: It keeps coming down."],
+  "after": ["nipper: Well, it's ours.", "~ Nipper looks over the edge for some time.", "nipper: Who's asking?"]},
  "opens": {
   "title": "What opens it",
   "first": "First: {what}.",
@@ -238,6 +240,7 @@
   "shell_open": "A front door. In a hill. I've walked over somebody's house for years and never once wiped my feet.",
   "old_house": "It knocked on its own front door. I'd have got locked out too, but I've never owned anything with a lock.",
   "boathouse": "It carried her out through the roof. And I've been asked to wipe my feet.",
+  "boathouse_story": "It carried him out through the roof. And I've been asked to wipe my feet.",
   "cupboard_open": "The washing line was the lock. I've been sitting under it all this time.",
   "cup_found": "She's gone to the end of the jetty. I'll be over here, looking at a shell.",
   "told_cup": "So that's why it was called the Teacup. I'd had it down as a joke. I've been laughing politely for years.",
@@ -675,7 +678,7 @@
   "rope": "A rope goes up through the trees and over the hill. There's nothing hanging on it.",
   "rope_away": "The basket is at the other end. Get in at the Green Pool.",
   "rope_pull": ["You pull, hand over hand. Something creaks, a long way up.", "There it is, coming down through the leaves. It has a cushion.", "It bumps against the post. There's room to sit."],
-  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."]
+  "dug": ["The earth falls away, and there is lamplight on the other side.", "Through. There's a draught along it, and a smell of toast.", "Through again. Somebody has hung a lamp in there already."], "dug_wrong": ["You come up under a shelf of pots. 'Those are Maud's,' says Doris, and you go down again.", "You come up in the middle of a song. Monty stops, and says he'll take it from the top once you've gone.", "Through. There's lamplight on the other side, and a smell of toast."]
  },
  "kayak": {
   "up": "Go up", "up_all": "Go up together", "there": "Straight to the top", "bottom": "Straight down", "up_back": "Go back up", "over": "Over to the Middle",
@@ -1019,6 +1022,7 @@
   "again": "The tap drips, once, to say hello.",
   "after": "Warm, and nobody in the queue.",
   "dry": "Plain tiles, all a bit loose. They look as if they've been turned to the wall.",
+  "cold": {"first": "A bath house. The big one in the floor would do for a horse, and somebody has knocked the doorway wider.", "tap": "Stone cold. It runs brown, and then clear.", "water": "Stone cold. Nobody has been in it for years."},
   "hot": "It's hot! After all this time.",
   "wipe": "All steamed up. Try a finger.",
   "pictures": [
@@ -1471,7 +1475,7 @@
       "made:planks": "There's no kiln at home yet. It takes planks, and a swinging saw cuts those.", "planks_used": "There's no kiln at home yet. Build something with planks first, and it comes next.",
       "green_pool": "There's no kiln at home yet. It takes clay, and that lies up at the Green Pool.", "soon": "There's no kiln at home yet. Nipper is still thinking about how to build one."}
   },
-  "story": {"title": "The story so far", "offer": "If you've lost track of who did what, it's all written down with the books in the satchel."},
+  "story": {"title": "The story so far", "again": "Watch again", "offer": "If you've lost track of who did what, it's all written down with the books in the satchel."},
   "known": {"once": "You'll only be asked this once. Either is fine.","title": "Who's who", "about": "Here and there", "home": "At home", "aboard": "Riding with us", "last": "The last thing you talked about", "first": "When you met", "asks": "In mind: {what}",
     "all": "Everything {who} has told you", "you": "You: {what}", "room": "There's room", "day": "{first}, {date}",
     "go": "Go", "to": "Go to {who}", "up": "Climb up to {who}",
@@ -1721,6 +1725,7 @@
    "map": "This shell's on the map. It says 'here', and he's rubbed out 'sometimes'.",
    "kettle": "Still warm. There are two mugs, and one's on Mr Dace's newspaper."
   },
+  "story_part_4": {"arms": ["What goes in your own arms?", "And what else?", "One more. You've only got the two arms."]},
   "bay": {
     "news": "There are some low humps out past Long Sand. {crab} keeps staring at them.",
     "quest": {
@@ -2119,6 +2124,7 @@
   "s_marks": "The sharp stone somebody used to scratch the marks. It fits your hand.",
   "s_sock": "A darning needle that came with the second sock. It has been left in, for next time.",
   "s_doorway": "A door knob, worn smooth. It was under the step.",
+  "k_label": "A label, folded very small and very square. IS THIS ANYBODY'S?",
   "k_spoon": "A teaspoon, left by the gull in exchange for a fruit.",
   "k_key": "A small key from the gull. It has never opened anything you've met.",
   "ticket_punch": "It goes click, and leaves a small hole in the shape of a crab.",

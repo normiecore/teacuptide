@@ -6,8 +6,12 @@
     "room_scene": "teapot",
     "seen": "hut",
     "people": ["marram", "nettle"],
+    "takes": ["ring", "fence"],
     "pages": [
+      {"when": [{"secret": "s_teapot"}], "shows": {"kind": "thing", "id": "teapot"}, "says": "You found a chipped teapot under a ring of shells on Long Sand. A crab with a house on its back is scratched inside the lid."},
+      {"when": [{"seen": "story:teapot_shown"}], "shows": {"kind": "thing", "id": "teapot"}, "says": "Your crab held the teapot quite still, and didn't give it back until you asked."},
       {"when": [{"seen": "told:hut"}], "scene": "teapot", "shows": {"kind": "thing", "id": "teapot"}, "says": "The girl took her crab for walks in a teapot. One day the teapot got up and walked by itself."},
+      {"when": [{"seen": "scene:wc_bowls"}], "shows": {"kind": "folk", "id": "nell"}, "says": "Nell put out five bowls of soup in Washing Cove. Next time you looked they were empty. “They never finish it,” she said."},
       {"when": [{"seen": "story:hooks"}], "scene": "hooks", "shows": {"kind": "folk", "id": "nell"}, "says": "You showed Nell the teapot, and she held it a long time. One of the hooks on her wall is empty."},
       {"when": [{"heard": "nettle:hand"}], "scene": "whose_hand", "shows": {"kind": "named", "id": "nettle"}, "says": "Nettle was holding Pocket's hand the night the sand came down. The hill was steep, and she let go."},
       {"when": [{"seen": "story:new"}, {"terrace": ["terrace_4", "terrace_5", "terrace_6", "terrace_7", "terrace_8"], "n": 1}], "scene": "ledge_comes_up", "shows": {"kind": "named", "id": "marram"}, "says": "The crab settled low in the water so that Marram's family could step aboard. She counted everybody, and the crab as well."}

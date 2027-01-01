@@ -2,7 +2,7 @@ class_name Faces
 extends RefCounted
 ## A small round picture of whoever something is about, for the quest line and the list under it: a person, a neighbour, one of
 ## the little ones at home, an animal, or a thing. Who that is for a task is said in core/quests.gd (face), as "folk:nell",
-## "named:sid", "skin:quokka", "kin:12" or "thing:hammock". It is painted from the real model the first time it is wanted, and
+## "named:sid", "nipper:nipper", "skin:quokka", "kin:12" or "thing:hammock". It is painted from the real model the first time it is wanted, and
 ## until then, or for what has no face, the round sign for its kind stands there.
 
 const FROM := Vector3(0.9, 0.9, 6.0)  ## Nearly level. From higher up a hat hides the face under it.
@@ -73,6 +73,11 @@ static func _job(game: Node, who: String) -> Array:
 			holder.add_child(p)
 			p.step(0.1, false)
 			return [[], 1.0 * p._head * p.scale.y, Vector3(0, 0.97 * p._tall + 0.27 * p._head, 0) * p.scale.y, holder, FROM]
+		"nipper":
+			var n := CreatureModels.nipper(game.look)
+			holder.add_child(n)
+			holder.rotation.y = 0.25
+			return [[], 0.62, Vector3(0, 0.30, 0), holder, FROM]
 		"kin":
 			for c: Dictionary in Kin.mine(game.sim):
 				if str(int(c.uid)) == id:

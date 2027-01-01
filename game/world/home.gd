@@ -504,6 +504,8 @@ func _what_is_on(item: Dictionary) -> String:
 	if Groundwork.is_surface(item.id) or item.id in [Land.BOARDS, Land.LAWN]:
 		return FurnitureModels.drawn(item, sim, item.id) + FurnitureModels.state(item, sim)
 	var out := drawn(item) + ("+" if sim.is_on(item) else "-") + FurnitureModels.state(item, sim)
+	if Story.on and item.has("uid"):
+		out += "".join(StoryJobs.put_on(sim, item))
 	if Workshop.is_channel(item.id):
 		return out + ("sunk" if _joins.is_sunk(item) else str(_joins.mouths(item)))
 	for part: String in CARRIES:  # Most things have none of these, and this is asked of everything in the garden.
@@ -658,6 +660,10 @@ func _make_thing(thing: Dictionary, plant: bool, state: String) -> void:
 				var worn := Wardrobe.look_of(hung[peg])
 				var cloth := ClothesModels.as_it_is(ClothesModels.hung(worn.id, worn.dye), worn)
 				_look.put_mesh(ClothesModels.blowing(cloth, ClothesModels.lift(int(worn.get("wet", 0)), calm)), node, ObjectModels.peg(peg, thing.id))
+		for what: String in StoryJobs.put_on(sim, thing):
+			var theirs := MeshKit.new(72)
+			StoryThings.draw(theirs, what, Transform3D.IDENTITY)
+			_look.put(theirs, node)
 		if Loft.built(thing) == Loft.ROOF:
 			var vane := Node3D.new()  # It turns (world/weather.gd), so it is never joined with the rest.
 			vane.position = BuildModels.VANE

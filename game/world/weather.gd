@@ -24,6 +24,7 @@ const IN_WINTER := {"cloudy": 1.4, "breeze": 0.8, "mist": 1.1, "shower": 1.6}
 const STORMS := 0.45  ## Of the showers in the middle of winter.
 const FIRST_DAY := 86400.0  ## A new home has clear weather for this long.
 const COME := 45.0  ## Seconds that any change takes, so that the light never jumps.
+const COMES_ON := 15.0  ## The same for rain the story brings, which people have to run from.
 const DRY := 240.0  ## Seconds until the ground is dry again.
 const BOW := 80.0  ## Seconds a rainbow stays.
 
@@ -62,6 +63,7 @@ var _rained := ""  ## The hour and place whose shower is over.
 var _luck := RandomNumberGenerator.new()  ## The same for everybody in that hour.
 var _t := 0.0
 var _left := 0.0  ## Seconds of the shower still to come, from when it has begun in earnest.
+var _comes_on := false  ## This shower may begin over somebody who is ashore.
 var _bow_due := false
 var _bow_t := -1.0
 var _water_in := 0.0
@@ -174,7 +176,15 @@ func next_kind(minutes: float) -> String:
 	return want if want != "" else _expected(at, place)
 
 
+## It comes on to rain wherever the player is, because the story says so. Nothing happens if it rains already.
+func comes_on() -> void:
+	if not _comes_on and (kind != "shower" or rain == 0.0):
+		_become("shower")
+		_comes_on = true
+
+
 func _become(to: String) -> void:
+	_comes_on = false
 	if to == "shower":
 		_left = _luck.randf_range(180.0, 360.0) - COME
 		stormy = _storm_due()
@@ -249,7 +259,7 @@ func step(dt: float) -> void:
 	if kind != "shower" and rain == 0.0 and want == "" and not ashore and game.mode in [game.Mode.HOME, game.Mode.LOOKING] and not game.together.away.on() and Links.rained(game.sim):
 		_become("shower")  # Clouds from the kettle, which have followed it home.
 		game.nipper.later(game.words.links.rain)
-	var rate := dt / COME
+	var rate := dt / (COMES_ON if _comes_on else COME)
 	cover = move_toward(cover, _cover_of(kind), rate)
 	mist = move_toward(mist, float(kind == "mist"), rate)
 	var still: bool = game.less_motion()
@@ -272,10 +282,10 @@ func _breeze() -> float:
 
 
 func _shower(dt: float, ashore: bool) -> void:
-	var on := kind == "shower" and _left > 0.0 and cover > 0.6 and (rain > 0.0 or not ashore)
+	var on := kind == "shower" and _left > 0.0 and cover > 0.6 and (rain > 0.0 or not ashore or _comes_on)
 	if on and rain == 0.0:
 		game.caption("rain")
-	rain = move_toward(rain, float(on), dt / COME)
+	rain = move_toward(rain, float(on), dt / (COMES_ON if _comes_on and on else COME))
 	if kind != "shower" or rain < 1.0 and on:
 		return
 	_left -= dt if on else 0.0
@@ -800,3 +810,9 @@ class Bits:
 
 	func _foam(i: int) -> void:
 		_gem(0.055 if i % 3 else 0.085, Color("fbfaf2"))
+
+
+## Whether what is in the air is drawn. Seen from close to the ground it is as large as a hand.
+func drifts(on: bool) -> void:
+	if is_instance_valid(_air):
+		_air.layers = int(on)

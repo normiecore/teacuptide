@@ -1,0 +1,15 @@
+{
+ "tasks": [
+  {"id": "own_gladys", "who": "folk:p", "place": "home", "kind": "meet", "title": "Somebody called P. lives on a crab as well", "early": "Somebody called P. writes to whoever finds it", "after": [{"letters": 1}], "steps": [
+   {"text": "P. keeps writing to whoever finds it", "did": "P. saw a light going the way we go, and waved", "done": {"letters": 8}, "idea": "", "at": "about", "hint": "They wash up in bottles"},
+   {"text": "Bartle packed the light from the top", "did": "There's a light at the top again", "after": [{"told": "m_light"}], "done": {"seen": "story:lit"}, "idea": "", "at": "home", "hint": "Put the lighthouse as high up as you've got, and light it in the evening", "names_it": true},
+   {"text": "There's a lit window on the horizon", "did": "You waved, and it waved", "after": [{"seen": "story:lit"}, {"letters": 8}], "done": {"any": [{"seen": "story:p_waved"}, {"told": "r_p"}]}, "idea": "", "at": "home", "hint": "Wave back from the lighthouse, in the evening", "names_it": true},
+   {"text": "P. and Gladys won't come any nearer", "did": "You rowed out to them", "after": [{"seen": "story:p_waved"}], "done": {"any": [{"seen": "story:p_rowed"}, {"told": "r_p"}]}, "opens": ["sail_boat"], "idea": "", "at": "home", "hint": "Row out to them. The sailing boat's hull is enough", "names_it": true},
+   {"text": "P. has come to tea", "did": "Two's not a street. Three might be", "after": [{"seen": "story:p_rowed"}], "done": {"told": "m_p_street"}, "idea": "", "at": "home", "who": "p", "hint": "P. is sitting on the front edge, looking at the rugs"}]}],
+ "waits": {
+  "m_cup_bartle": {"after": [{"told": "r_bartle"}, {"told": "m_pairs"}, {"told": "m_wet_2"}], "soon": true},
+  "m_light": {"after": [{"told": "m_cup_bartle"}], "soon": true},
+  "r_p": {"after": [{"any": [{"seen": "story:p_rowed"}, {"told": "r_p"}]}, {"letters": 8}]},
+  "m_p_cup": {"soon": true},
+  "m_p_street": {"after": [{"told": "m_p_rugs"}], "soon": true, "say": ["I was going to say a lot of things. I'd written some of them down.", ": P. looks at the paper, and puts it back.", "It was mostly about the rugs.", "There was another light behind us last night. A long way back, going the same way.", "Two's not a street. Three might be."]}}
+}

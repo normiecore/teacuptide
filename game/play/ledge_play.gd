@@ -78,12 +78,15 @@ func _choose(id: String) -> void:
 			game.growth.lift(id)
 		return
 	var shown := shows_ledge(game.sim)  # Asked first: once it is chosen, it is the next one's turn.
+	var is_slope: bool = Growths.on() and Growths.of_side(game.sim) == Growths.SLOPE and Named.did(game.sim, "walter", "moved") > 0
 	if Ledge.choose(game.sim, id, game.clock.now()):
 		game.save()
 		if shown and game.scene_view.begin(LEDGE_SCENE):
 			return
 		game.sound.play("rumble")
 		game.buzz(0.3)
+		if is_slope:
+			game.story_play.parts[3].slope_came()
 
 
 ## The scene in which friends lift it. It is garden before the scene begins, so nothing is lost if the game is closed in it.

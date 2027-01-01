@@ -48,3 +48,29 @@ func case_the_second_part() -> void:
 	await _in_part(2)
 	check(Story.part(sim) == 2, "in part 2: %d" % Story.part(sim))
 	await _list("Where do you put a crab that's too big for a teapot?", "story_part_2")
+
+
+## What nobody has asked for comes from Nipper, who is the one who says it.
+func case_nobody_is_left_out() -> void:
+	await _in_part(1)
+	check(not Tasks.open(sim, main.words).any(func(t: Dictionary) -> bool: return t.id in ["ring", "fence"]), "the question has the hut and the fence in it, so they don't stand there twice")
+	sim.state.story = {"began": {"0": 0.0, "1": 0.0, "2": GameClock.time()}, "ended": {"0": 0.0, "1": 0.0}}
+	var tasks := Tasks.open(sim, main.words).filter(func(t: Dictionary) -> bool: return Tasks.place_ids().has(t.id))
+	check(not tasks.is_empty(), "there is something at the places")
+	for task: Dictionary in tasks:
+		check(Quests.from_whom(sim, task) != "" or Quests.face(sim, task) != "" or str(task.get("who", "")).begins_with("folk:"), "%s is from somebody" % task.id)
+	var his := tasks.filter(func(t: Dictionary) -> bool: return Quests.from_whom(sim, t) == "Nipper")
+	check(not his.is_empty(), "some of them from Nipper: %s" % [tasks.map(func(t: Dictionary) -> String: return t.id)])
+	if his.is_empty():
+		return
+	main.hopes.open_page()
+	await until(func() -> bool: return main.crabs.book is HopePage, "the list opens", 5.0)
+	var book: HopePage = main.crabs.book
+	book.side = HopePage.STORY
+	book.unroll(his[0].id)
+	book._lay(false)
+	await wait(1.5)
+	check(book._list.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "From Nipper"), "the page says so")
+	await picture("story_from_nipper")
+	main.crabs.close_book()
+	await wait(0.5)

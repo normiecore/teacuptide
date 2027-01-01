@@ -20,6 +20,7 @@ static func dress(river: Shore, sim: Sim) -> void:
 		_spring(river)
 	set_warm(river, 1.0 if Named.did(sim, "walter", "warm") > 0 else 0.25)
 	_bed(river, sim)
+	_towels(river, sim)
 	_olive(river, sim)
 
 
@@ -58,9 +59,9 @@ static func set_day(river: Shore, day: float) -> void:
 
 ## Made up while he needs it, and folded beside the rail for as long as he might again.
 static func _bed(river: Shore, sim: Sim) -> void:
-	var how := "made" if PoolDays.told(sim, "button:fall") and not PoolDays.told(sim, "button:up") else "folded" if PoolDays.told(sim, "button:up") else ""
+	var how := "made" if PoolDays.told(sim, "button:fall") and PoolDays.is_carried(sim) and not PoolDays.told(sim, "button:up") else "folded" if PoolDays.told(sim, "button:up") else ""
 	var old: Node3D = river.extras.get("bed")
-	if old and old.get_meta("how") == how and old.get_meta("cared") == Named.did(sim, "button", "splint"):
+	if old and old.get_meta("how") == how and old.get_meta("cared") == _cared(sim):
 		return
 	if old:
 		for node: Node in old.get_children():
@@ -73,7 +74,7 @@ static func _bed(river: Shore, sim: Sim) -> void:
 	var on := Node3D.new()
 	on.name = "bed"
 	on.set_meta("how", how)
-	on.set_meta("cared", Named.did(sim, "button", "splint"))
+	on.set_meta("cared", _cared(sim))
 	on.position = middle(river, PoolDays.BED)
 	river.inland.add_child(on)
 	river.extras.bed = on
@@ -82,13 +83,45 @@ static func _bed(river: Shore, sim: Sim) -> void:
 	var m := MeshKit.new(183)
 	SpringModels.bed(m, how == "folded")
 	_quiet(river, river._look.put(m, on, Vector3.ZERO if how == "made" else Vector3(0.36, 0, -0.38)))
-	if how == "made" and Named.did(sim, "button", "splint") == 0:  # Lying there since last night. Nobody saw who left it.
+	if how == "made" and Story.on and StoryJobs.is_done(sim, "bed_down"):
+		var b := MeshKit.new(185)
+		StoryThings.draw(b, "low_bed", Transform3D.IDENTITY)
+		_quiet(river, river._look.put(b, on))
+	if how == "made" and Named.did(sim, "button", "splint") == 0 and has_spoon(sim):  # Lying there since last night. Nobody saw who left it.
 		for each: Array in [["spoon", Vector3(-0.46, 0.0, 0.42), 0.5], ["strip", Vector3(-0.62, 0.0, 0.10), 0.9]]:
 			var k := MeshKit.new(184)
 			SpringModels.spoon(k) if each[0] == "spoon" else SpringModels.strip(k)
 			var node := _quiet(river, river._look.put(k, on, each[1]))
 			node.rotation.y = each[2]
 			node.name = each[0]
+
+
+## What changes how the bed looks: the spoon beside it, and the frame under it.
+static func _cared(sim: Sim) -> int:
+	return Named.did(sim, "button", "splint") + 100 * int(has_spoon(sim)) + 200 * int(Story.on and StoryJobs.is_done(sim, "bed_down"))
+
+
+## In the main story it is only found once other things have been tried.
+static func has_spoon(sim: Sim) -> bool:
+	return not Story.on or StoryJobs.is_done(sim, "try_comb")
+
+
+## Whether Olive's towels are on their rail. In the main story they are carried off twice: away from the frogs, and to be washed.
+static func has_towels(sim: Sim) -> bool:
+	if int(StoryJobs.of(sim, "towels_wet").get("n", 0)) > 0:
+		return StoryJobs.is_done(sim, "towels_home")
+	return not sim.seen("story:towels_up") or StoryJobs.is_done(sim, "towels_back")
+
+
+static func _towels(river: Shore, sim: Sim) -> void:
+	if not Story.on:
+		return
+	if not river.extras.has("towels"):
+		var m := MeshKit.new(186)
+		FrogModels.towels(m)
+		river.extras.towels = _quiet(river, river._look.put(m, river.inland))
+		river.details.erase(river.extras.towels)
+	river.extras.towels.visible = has_towels(sim)
 
 
 ## On the bad days somebody puts her towels down and gets in too.

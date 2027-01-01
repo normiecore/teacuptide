@@ -131,7 +131,8 @@ func _dig() -> void:
 	Named.do(game.sim, "doris", "dug", game.clock.now())
 	game.sound.play("found")
 	game.whereabouts.begin()  # She goes on to the next.
-	game.hud.say(game.words.ways.dug[mini(n, game.words.ways.dug.size() - 1)], 5.0)
+	var came_up: Array = game.words.ways.dug_wrong if Story.on else game.words.ways.dug
+	game.hud.say(came_up[mini(n, came_up.size() - 1)], 5.0)
 	game.save()
 
 

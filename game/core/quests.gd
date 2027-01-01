@@ -73,6 +73,8 @@ static func made_for(sim: Sim, thing: String) -> Dictionary:
 
 
 static func _is_known(sim: Sim, who: String) -> bool:
+	if who == Tasks.NIPPER:
+		return true
 	var one := who.get_slice(":", 1)
 	return Folk.is_known(sim, one) if who.begins_with("folk:") else Named.is_met(sim, one)
 
@@ -147,6 +149,8 @@ static func made_for_words(task: Dictionary) -> String:
 ## The same in words, for whoever doesn't know the face, or "" where the title says it already.
 static func from_whom(sim: Sim, task: Dictionary) -> String:
 	var who := face(sim, task)
+	if who == Tasks.NIPPER:
+		return "Nipper"
 	if who.get_slice(":", 0) not in ["folk", "named"]:
 		return ""
 	var called := Folk.called(who.get_slice(":", 1), sim)

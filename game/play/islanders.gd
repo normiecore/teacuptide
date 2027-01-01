@@ -358,11 +358,22 @@ func talk(who: String, where := "beach") -> void:
 		person.rotation.y = atan2(way.x, way.z)
 	if _cast(who).get("node") and game.story_play.talk(who, _cast(who).node):
 		return
+	var there: Node3D = _cast(who).get("node")
+	if Story.on and there and int(game.sim.state.people.get(who, {}).get("talks", 0)) == 0:
+		game.story_play.introduces.first(who, there, _talk_to.bind(who, where))
+	else:
+		_talk_to(who, where)
+
+
+func _talk_to(who: String, where: String) -> void:
 	var what := Folk.next(game.sim, who, where)
 	var there: Node3D = _cast(who).get("node")
 	if Story.on and there and what.kind not in NEWS and what.say.all(func(l: String) -> bool: return _mark(l) == ""):  # Only company.
 		game.close.in_passing(there, Folk.name_of(who, game.sim), what.say.map(fill), {"cast": who_says, "who": who})
 		_heard(who, what, where)
+		return
+	if what.kind == "off" and game.story_play.may_show(Story.film(game.sim, Folk.rides()[what.id])):
+		_gets_off(who, what, where)
 		return
 	var tell := _play.bind(who, what.say, _heard.bind(who, what, where))
 	if what.has("tender"):  # Something sad. They ask first.
@@ -404,6 +415,8 @@ func _cast(who: String) -> Dictionary:
 		return {"node": inside, "name": Folk.name_of(who, game.sim)}
 	var visits: Variant = game.home.bartle if who == "bartle" and game.shore == null else null
 	var there: Variant = game.nipper.body if who == "nipper" else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
+	if Story.on and not is_instance_valid(there) and game.shore == null:
+		there = game.story_play.guest(who)
 	if not is_instance_valid(there) or not there.is_visible_in_tree():
 		return {}
 	return {"node": there, "name": "Nipper" if who == "nipper" else Folk.name_of(who, game.sim)}
@@ -421,7 +434,7 @@ func who_says(who: String) -> Dictionary:
 func talks_to(who: String, whom: Node3D, called: String, lines: Array, after: Callable) -> void:
 	game.close.talk(whom, called, lines, after, {"cast": who_says, "who": who, "view": not game.pastimes.is_on()})
 	if whom is PersonModel and whom.action == "" and game.shore and not game.pastimes.is_on():
-		whom.rotation.y = game.close.faces(whom.get_parent())
+		whom.rotation.y = game.close.faces(whom.get_parent(), whom)
 
 
 ## The "nell: " or ": " at the start of a line that is not the speaker's own, or "".
@@ -464,6 +477,26 @@ func _heard(who: String, what: Dictionary, where: String) -> void:
 	if what.kind == "ask" and shore:
 		game.sound.effect("page", 1.1, 0.5)
 	game.save()
+	if what.kind == "moment" and Story.on and (Folk.moments()[what.id].has("film") or Folk.moments()[what.id].has("then")):
+		_goes_on(who, what.id, where)
+
+
+## Somebody gets off, and the view is taken for it. Kept first, whatever calls the player away. Then they are both down on the sand.
+func _gets_off(who: String, what: Dictionary, where: String) -> void:
+	_heard(who, what, where)
+	game.story_play.begin_scene(Story.film(game.sim, Folk.rides()[what.id]), func(_was_shown: bool) -> void:
+		if game.ashore.can_go():
+			game.ashore.go_down())
+
+
+## After something of the main story was told: a scene, if it has one, what is said once that is over, and whatever follows at once.
+func _goes_on(who: String, moment: String, where: String) -> void:
+	var m: Dictionary = Folk.moments()[moment]
+	game.story_play.begin_scene(Story.film(game.sim, m), func(_was_shown: bool) -> void:
+		_play(who, m.get("closes", []), func() -> void:
+			game.hud.close()
+			if m.has("then") and Folk.next(game.sim, who, where).id == m.then:
+				talk(who, where)))
 
 
 ## With a list open, whether to go on with it comes first.
@@ -498,11 +531,11 @@ func _answer(who: String, moment: String, option: Dictionary) -> void:
 
 
 ## They walk over to the crab and wait there, and come up when the player does.
-func _come_aboard(who: String, ride: String) -> void:
+func _come_aboard(who: String, ride: String, lines: Array = Folk.rides()[ride].yes) -> void:
 	Folk.board(game.sim, ride)
 	_new[who] = true
 	game.save()
-	_play(who, Folk.rides()[ride].yes, func() -> void:
+	_play(who, lines, func() -> void:
 		game.hud.close()
 		game.sound.play("crab")
 		game.crab.happy = 2.0

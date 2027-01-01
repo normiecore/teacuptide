@@ -339,6 +339,8 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 	var shore: Shore = game.shore
 	match found[0]:
 		"frog":
+			if game.story_play.stops("frogs"):
+				return true
 			game.view.reframe("frogs")
 			_walk(STAND[found[2]], shore, _turn.bind(found[2]))
 		"bowl":

@@ -137,7 +137,7 @@ func in_passing(whom: Node3D, called: String, lines: Array, about := {}) -> void
 	var told: bool = (lines[0] as String).begins_with(Sayings.TOLD)  # About them, so nobody says it.
 	var line: String = (lines[0] as String).trim_prefix(Sayings.TOLD)
 	_passing = [whom, called, lines.slice(1), about, line]
-	game.hud.say(line, (1.8 + line.length() * 0.055) * maxf(1.0, Paper.text), "" if told else called, false, [], Callable() if told else game.scenes.over.bind(whom))
+	game.hud.say(line, (1.8 + line.length() * 0.055) * maxf(1.0, Paper.text), "" if told else called, false, [], Callable() if told else game.scenes.above(whom))
 	said.emit(lines[0])
 	if told:
 		return
@@ -260,14 +260,14 @@ func look_at_thing(whom: Node3D, size: Vector3, how: Dictionary, stays: Callable
 
 
 ## Somebody is seen as in a talk, with nothing said, for as long as `stays` says so: whoever is being dressed ashore. Right after a
-## talk the view is there already. `low` leaves room for a tray under them.
-func stay_with(whom: Node3D, low: float, stays: Callable) -> void:
+## talk the view is there already. `low` leaves room for a tray under them. `shy`: they don't look into the view.
+func stay_with(whom: Node3D, low: float, stays: Callable, shy := false) -> void:
 	_let_go()
 	node = whom
 	_all = [whom]
 	_speaks = whom
 	_told = false
-	_shy = false
+	_shy = shy
 	_low = low
 	_measure()
 	_stays = stays
@@ -536,11 +536,13 @@ func _to_view() -> float:
 
 
 ## Which way they turn, in the space of `inside`: to the view, and a little to the player. Without a view of their own it is
-## between the two.
-func faces(inside: Node3D) -> float:
-	var at := node.global_position
+## between the two. `whom` is asked about when nobody has the view, for a word in passing: then it is to the player.
+func faces(inside: Node3D, whom: Node3D = null) -> float:
+	var at := (whom if node == null and whom else node).global_position
 	var to: Vector3 = game.person.global_position - at
 	var mine := atan2(to.x, to.z)
+	if node == null:
+		return mine - inside.global_rotation.y
 	var off := wrapf(_to_view() - mine, -PI, PI)
 	var yaw := _yaw - clampf(off, -ASIDE, ASIDE) if has_view() else mine + clampf(off, -SIDE, SIDE) * 0.6
 	return yaw - inside.global_rotation.y

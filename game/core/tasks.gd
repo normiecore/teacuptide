@@ -14,6 +14,7 @@ extends RefCounted
 ##
 ## Something new to do: give it steps in data/tasks.json if it belongs to a place, or add a function to `all`.
 
+const NIPPER := "nipper:nipper"  ## Who a task of a place comes from in the main story when nobody else asked. He is the one who says it (play/arrivals.gd).
 const HOME := "home"
 const FAR := "far"
 const ABOUT := "about"  ## With somebody who is on one beach today and another tomorrow.
@@ -337,6 +338,10 @@ static func _met(sim: Sim, wants: Array) -> bool:
 		return Deeds.holds(sim, w))
 
 
+static func place_ids() -> Array:
+	return _data.map(func(t: Dictionary) -> String: return t.id)
+
+
 static func _places(sim: Sim, out: Array) -> void:
 	for about: Dictionary in _data + Story.beside():
 		if not _met(sim, about.after) or Story.has_taken(sim, about.id):
@@ -349,12 +354,12 @@ static func _places(sim: Sim, out: Array) -> void:
 			if not done and not _met(sim, s.get("after", [])):
 				whole = false
 				continue
-			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
+			steps.append(_step(s.get("did", s.text) if done else s.text, done, s.idea).merged({"at": _where(sim, s, about)} if s.has("at") else {}).merged({"for": s.or_hint.say if s.has("or_hint") and Deeds.met(sim, s.or_hint.after) else s.hint} if s.has("hint") and not done else {}).merged({"who": s.who} if s.get("who", "") != "" else {}))
 			if s.get("names_it", false):  # From here on it can be called what it turned out to be.
 				title = about.title
 		if steps.is_empty() or not whole and steps.all(func(s: Dictionary) -> bool: return s.done):
 			continue  # Nothing to do about it just now, and more to come that nobody has heard of.
-		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, _wants(Story.steps(about)[-1])), "who": about.get("who", "")})
+		_add(out, about.id, about.place, about.kind, title, steps, {"when": _when(sim, _wants(Story.steps(about)[-1])), "who": about.get("who", NIPPER if Story.on and _data.has(about) else "")})
 
 
 ## Where an idea stands in its story: {n, of, did}, with what has been found out so far in words. A story is every task in

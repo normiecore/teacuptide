@@ -85,6 +85,14 @@ func talk(id: String, node: Node3D) -> bool:
 				next = Named.ready(game.sim, id, now)
 	if next.is_empty():
 		return _small_talk(id, node)
+	if next.id == "met":
+		game.story_play.introduces.first(id, node, _begin.bind(id, node, next))
+	else:
+		_begin(id, node, next)
+	return true
+
+
+func _begin(id: String, node: Node3D, next: Dictionary) -> void:
 	if next.get("tender", "") != "":
 		_say(id, node, [next.tender], func() -> void:
 			game.hud.open_choice(Named.about(id).name, [["Go on", _tell.bind(id, node, next)], ["Another day", func() -> void:
@@ -92,7 +100,6 @@ func talk(id: String, node: Node3D) -> bool:
 				game.hud.close()]], game.hud.close))
 	else:
 		_tell(id, node, next)
-	return true
 
 
 ## What the sea brought and the player mended, if it is theirs and in the satchel.
@@ -135,8 +142,20 @@ func _small_talk(id: String, node: Node3D) -> bool:
 
 ## A chapter counts once all of it has been heard, and one with a question once that has its answer.
 func _tell(id: String, node: Node3D, chapter: Dictionary) -> void:
-	if Story.on and chapter.has("view"):
+	if Story.on and chapter.get("view") is Dictionary:
 		_tell_and_show(id, node, chapter)
+		return
+	if Story.on and game.story_play.may_show(chapter.get("film", "")):  # It is seen instead, and what follows from it with it.
+		_told(id, chapter)
+		for next: Dictionary in Named.chapters(id).filter(func(c: Dictionary) -> bool: return c.id in chapter.get("films", [])):
+			_told(id, next)
+		game.story_play.begin_scene(chapter.film, func(_was_shown: bool) -> void: game.hud.close())
+		return
+	if chapter.get("view", "") is String and SceneView.may_show(chapter.get("view", "")) and game.scene_view.can_begin(chapter.view):
+		game.hud.close()
+		_told(id, chapter)  # First, so that whoever skips it or closes the game has heard it too.
+		talking_to = ""
+		game.scene_view.begin(chapter.view)
 		return
 	_say(id, node, Locals.back(game.sim, id) + Named.lines(game.sim, chapter), func() -> void:
 		if not chapter.has("choice"):
@@ -161,7 +180,7 @@ func _tell_and_show(id: String, node: Node3D, chapter: Dictionary) -> void:
 func _answer(id: String, node: Node3D, option: Dictionary, chapter: Dictionary) -> void:
 	_told(id, chapter, option.id)
 	game.hud.close()
-	_say(id, node, option.get("says", []))
+	_say(id, node, Named.lines(game.sim, option))
 
 
 func _told(id: String, chapter: Dictionary, answer := "") -> void:

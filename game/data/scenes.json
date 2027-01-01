@@ -173,7 +173,7 @@
    {"id": "mi_slate_after", "what": "slate_after", "at": [8.15, -25.7], "yaw": 0.15, "after": [{"seen": "scene:gs_names"}, {"told": "m_wrong_way"}], "about": ["~ It says 'SEA, THIS WAY'. The arrow has been rubbed out and drawn again, pointing the other way."]}
   ],
   "green_pool": [
-   {"id": "gp_sticks", "what": "sticks", "at": [5.8, -1.1], "yaw": 0.7, "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}], "about": ["~ One of them has a leaf on it."]}
+   {"id": "gp_sticks", "what": "sticks", "at": [5.8, -1.1], "yaw": 0.7, "after": [{"chapter": "monty:crooked"}, {"not": [{"chapter": "monty:opening"}]}, {"not": [{"job": "n2_seats"}]}], "about": ["~ One of them has a leaf on it."]}
   ]
  },
  "news": [

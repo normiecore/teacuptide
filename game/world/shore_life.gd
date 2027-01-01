@@ -197,6 +197,7 @@ func show_life(sim: Sim) -> void:
 			olive.position = shore.at(shore.spot("olive"))
 			olive.rotation.y = -0.7
 			shore.people.olive = olive
+			CoveStory.by_pool(shore, sim)
 		if _lamp_glow:
 			_lamp_glow.queue_free()
 		var glass := MeshKit.new(2)

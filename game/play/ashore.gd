@@ -349,7 +349,7 @@ func go_through(way: String) -> void:
 	game.person.scale = Vector3.ONE * 0.95
 	game.set_mode(game.Mode.SHORE)
 	game.view.rebase(shore.rotation.y)
-	game.view.shot = shot_in(to[0])
+	game.view.shot = shot() if to[0] == shore.place else shot_in(to[0])
 	game.view.recentre()
 	game.island.seen_from(shore.place)
 	if first:
@@ -1543,8 +1543,13 @@ func _found(id: String, area: Shore) -> void:
 		return
 	area.show_life(game.sim)
 	game.sound.play("grow")
+	var finder: PersonModel = game.person
+	if id in ["s_teapot", "s_steps", "s_hook"]:  # Held up, so that it can be seen.
+		finder.hold_bowl(game.look, FoodModels.keepsake(id))
+		finder.look_at_point(game.view.global_position, 3.0)
 	game.hud.open_talk("", game.words.teapot if id == "s_teapot" else game.words.secrets[id], func() -> void:
 		game.hud.close()
+		finder.hold_bowl(game.look, null)
 		game.hud.bump()
 		game.nipper.later(game.words.nipper["teapot" if id == "s_teapot" else id])
 		if id == "s_teapot":  # What the whole island is about, from the first beach on.
