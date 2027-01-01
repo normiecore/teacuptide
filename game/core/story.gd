@@ -124,8 +124,8 @@ static func part_of(step_told: String) -> int:
 
 
 ## Somebody goes in. Whoever goes on by themselves while the story rests has begun the next part.
-static func goes_in(sim: Sim, step_told: String, now: float) -> void:
-	if is_resting(sim) and part_of(step_told) == part(sim) + 1:
+static func goes_in(sim: Sim, room: String, now: float) -> void:
+	if is_resting(sim) and about(part(sim) + 1).get("seen", "") == room:
 		begin(sim, part(sim) + 1, now)
 
 
@@ -152,10 +152,19 @@ static func is_time_for_the_cup(sim: Sim) -> bool:
 # --- What waits for what ------------------------------------------------------------------------------------------------
 
 
-## What somebody's chapter or moment says, with what it waits for on the main path, where that is something else. The main path
-## waits only for its own people and never for a number of days. `id` is "button:fall" or "m_wave".
-static func told_as(id: String, entry: Dictionary) -> Dictionary:
-	return entry.merged(_data.waits[id], true) if on and _data.waits.has(id) else entry
+## Puts what the main path waits for in the place of what somebody's chapters, or the people's moments and rides, say in their
+## own file. The main path waits only for its own people, and never for a number of days. `whose` is "button:" for chapters.
+static func weave(entries: Array, whose := "") -> void:
+	if on:
+		for entry: Dictionary in entries:
+			entry.merge(_data.waits.get(whose + str(entry.id), {}), true)
+
+
+## For tests: the game with the story, or as it is without.
+static func switch(to: bool) -> void:
+	on = to
+	Named._data = Named._read()
+	Folk._data = Folk._read()
 
 
 # --- In the list --------------------------------------------------------------------------------------------------------
@@ -170,9 +179,19 @@ static func task(sim: Sim) -> Dictionary:
 	for s: Dictionary in it.steps:
 		var done := Deeds.met(sim, s.done)
 		if done or Deeds.met(sim, s.get("after", [])):
-			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": s.at})
-	return {"id": "story_%d" % part(sim), "place": it.place, "kind": "find", "title": it.question, "note": "", "steps": steps, "when": 0.0,
+			steps.append({"text": s.get("did", s.text) if done else s.text, "done": done, "idea": s.get("idea", ""), "have": 0, "need": 0, "at": _known(sim, s.at)})
+	return {"id": "story_%d" % part(sim), "place": _known(sim, it.place), "kind": "find", "title": it.question, "note": "", "steps": steps, "when": 0.0,
 		"pin": "", "done": false, "who": it.get("who", "")}
+
+
+## Nobody is told the name of a place they haven't been to.
+static func _known(sim: Sim, place: String) -> String:
+	return place if sim.been_to(place) else Tasks.FAR
+
+
+## Whether a task of a place is left to the story now: its question leads there itself.
+static func has_taken(sim: Sim, id: String) -> bool:
+	return on and id in _data.takes and not is_over(sim)
 
 
 # --- The save -----------------------------------------------------------------------------------------------------------

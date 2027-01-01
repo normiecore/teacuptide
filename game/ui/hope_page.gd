@@ -265,7 +265,11 @@ func _lay(done: bool) -> void:
 func _lay_story(all: Array) -> void:
 	var here := _begins()
 	var tasks := all.filter(func(t: Dictionary) -> bool: return t.place != Tasks.HOME)
-	var first := _at_hand(tasks)
+	var question := Story.task(play.game.sim)
+	if not question.is_empty():  # What the story is about now stands over everything else.
+		_add(question)
+		tasks = tasks.filter(func(t: Dictionary) -> bool: return t.id != question.id)
+	var first := _at_hand(tasks) if _first.get("id", "") != question.get("id", "-") else {}
 	if not first.is_empty():
 		_add(first)
 	var rest := tasks.filter(func(t: Dictionary) -> bool: return t.id != first.get("id", ""))

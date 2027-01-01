@@ -171,6 +171,8 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		Swamp.mend(state, said)
 	if state.has("unfold"):
 		Unfold.mend(state, said)
+	if state.has("story"):
+		Story.mend(state, said)
 	if state.has("sleep"):
 		Sleep.mend(state, said)
 	if state.has("pottery"):
