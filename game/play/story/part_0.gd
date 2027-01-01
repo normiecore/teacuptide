@@ -4,6 +4,7 @@ extends StoryPart
 ## Each happens once in a home and is never waited for: whoever looks away finds them again in The story so far.
 
 const WAVED := "story:waved"
+const OPENED := "story:opening"
 const TRIED := "story:cup_tried"
 const CALLS := 0.045  ## How far along the walk she calls.
 const PAST := 0.55  ## And how far it has to be before nobody can see her any more.
@@ -12,6 +13,7 @@ const LIFTS := 3.4  ## Seconds the claw takes to come up.
 const TRIES := 2.2  ## It tries for so long.
 
 var _wave_in := 0.0
+var _drawn := 0  ## Frames a new home has been looked at.
 var _trying := false
 
 
@@ -24,7 +26,20 @@ func set_off() -> void:
 	game.save()
 
 
+## How it all began, before anybody wakes up: once the new home has been drawn, or there is nothing to come back to.
+func _opens() -> void:
+	if game.mode != game.Mode.WAKING or not game.sim.seen(Story.NEW) or game.sim.seen(OPENED) or int(game.sim.state.crab.walks) > 0:
+		return
+	_drawn += 1
+	if _drawn < 4:
+		return
+	_drawn = 0
+	game.sim.mark_seen(OPENED)
+	game.story_play.begin_scene("button", func(_was_shown: bool) -> void: pass)
+
+
 func step(dt: float) -> void:
+	_opens()
 	if not game.sim.is_walking() or int(game.sim.state.crab.walks) > 0 or not game.sim.seen(Story.NEW):
 		return
 	var far: float = game.sim.walk_progress(game.clock.now())

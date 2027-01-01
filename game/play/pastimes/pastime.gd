@@ -239,8 +239,10 @@ func count_told(step: String, after := "") -> void:
 		Story.saw(game.sim, step)
 		return
 	game.sim.mark_seen(step)
-	if after != "":
-		game.nipper.later(after)
+	var its := Story.part_of(step) if Story.on else -1
+	game.story_play.begin_scene(Story.about(its).get("room_scene", ""), func(_was_shown: bool) -> void:  # What it remembers.
+		if after != "":
+			game.nipper.later(after))
 
 
 ## Something it keeps with the home.
