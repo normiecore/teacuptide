@@ -22,7 +22,7 @@ func written() -> void:
 			for a: Dictionary in shot.get("acts", []):
 				check(s.cast.has(a.who), "%s is in the cast" % a.who)
 				check(Face.MOODS.has(a.get("mood", "")), "%s is a mood" % a.get("mood", ""))
-	for n in 4:  # A name that isn't there is passed over, and nobody would notice.
+	for n: int in [0, 1, 3]:  # A name that isn't there is passed over, and nobody would notice. 2 joins them with its own scenes.
 		for which in ["part", "jobs"]:
 			var text := FileAccess.get_file_as_string("res://data/story/%s_%d.json" % [which, n])
 			for found in RegEx.create_from_string('"(?:room_)?scene": *"([^"]+)"').search_all(text):
