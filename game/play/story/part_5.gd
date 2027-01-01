@@ -111,6 +111,8 @@ func _take_in() -> void:
 func did(job: String) -> void:
 	if job == "stove_lit":
 		Whereabouts.ask_again = true
+		if game.shore and game.shore.place == "washing_cove":
+			Passers._windows(game.shore, game.sim)
 	if job != "wet_washing" or game.shore == null:
 		return
 	for who: String in game.shore.people:
