@@ -61,7 +61,7 @@ func hears(who: String, moment: String, answer := "") -> void:
 	main.islanders.talk(who)
 	await through(answer)
 	await through()
-	check(Favours.is_told(sim, moment), "%s has told %s" % [who, moment])
+	check(Favours.is_told(sim, moment), "%s has told %s, and not %s" % [who, moment, Favours.of(sim).told.keys().slice(-3)])
 
 
 func starts(who: String, id: String) -> void:

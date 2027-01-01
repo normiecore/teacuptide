@@ -17,6 +17,8 @@ static func draw(m: MeshKit, what: String, at: Transform3D, ground: Callable) ->
 		"ring_stick": _driftwood(m)
 		"ring_mark": _ring(m, 0, ground)
 		"ring_1", "ring_2", "ring_3": _ring(m, int(what.right(1)), ground)
+		"fold_0", "fold_1", "fold_2", "fold_3": _sheet(m, int(what.right(1)))
+		"fold_4": paper_boat(m, false)
 		"sea_litter": _litter(m, posmod(roundi(at.origin.z * 10.0), 5))
 		_: return false
 	return true
@@ -75,3 +77,49 @@ static func _litter(m: MeshKit, which: int) -> void:
 			for i in 6:
 				var a := i * 1.1 + which
 				m.tube([Vector3.ZERO + Vector3(0, 0.02, 0), Vector3(cos(a) * 0.14, 0.045, sin(a) * 0.12), Vector3(cos(a + 0.4) * 0.27, 0.014, sin(a + 0.4) * 0.22)], [0.030, 0.026, 0.008], WEED, 5, 6)
+
+
+const PAPER := Color("fff8e6")
+const LINE := Color("7f95bd")
+
+
+## One that somebody folded out of a letter, as long as a hand and a half, with a stump of candle that may be lit.
+static func paper_boat(m: MeshKit, lit: bool) -> void:
+	var was := m.xf
+	m.xf = was * Transform3D(Basis.IDENTITY.scaled(Vector3(0.24, 0.24, 0.24)), Vector3(0, 0.025, 0))
+	SeaCupModels._paper_boat(m)
+	m.xf = was
+	var foot := Vector3(0, 0.03, 0.095)
+	m.stick(foot, foot + Vector3(0, 0.10, 0), 0.014, Color("f2dfae"), 7)
+	if lit:
+		m.glow = 1.0
+		m.ball(foot + Vector3(0, 0.135, 0), Vector3(0.017, 0.034, 0.017), Color("ffcf86"), 8, 6)
+		m.glow = 0.0
+
+
+## The letter it is made from, on the sand, after so many folds: flat, in half, two corners down, and the hat.
+static func _sheet(m: MeshKit, folds: int) -> void:
+	const Y := 0.03
+	var shade := PAPER.darkened(0.10)
+	match folds:
+		0:
+			_flat(m, [Vector2(-0.24, -0.33), Vector2(0.24, -0.33), Vector2(0.24, 0.33), Vector2(-0.24, 0.33)], Y, PAPER)
+			for i in 6:
+				_flat(m, [Vector2(-0.17, -0.235 + 0.085 * i), Vector2(0.17 - 0.07 * (i % 3), -0.235 + 0.085 * i), Vector2(0.17 - 0.07 * (i % 3), -0.222 + 0.085 * i), Vector2(-0.17, -0.222 + 0.085 * i)], Y + 0.004, LINE)
+		1:
+			_flat(m, [Vector2(-0.24, -0.16), Vector2(0.24, -0.16), Vector2(0.24, 0.17), Vector2(-0.24, 0.17)], Y, shade)
+			_flat(m, [Vector2(-0.24, -0.16), Vector2(0.24, -0.16), Vector2(0.24, 0.155), Vector2(-0.24, 0.155)], Y + 0.02, PAPER)
+		2:
+			_flat(m, [Vector2(-0.24, 0.08), Vector2(0.0, -0.16), Vector2(0.24, 0.08), Vector2(0.24, 0.17), Vector2(-0.24, 0.17)], Y, PAPER)
+			for s: float in [-1.0, 1.0]:
+				_flat(m, [Vector2(0.006 * s, -0.15), Vector2(0.23 * s, 0.078), Vector2(0.006 * s, 0.078)], Y + 0.02, shade)
+		3:
+			_flat(m, [Vector2(-0.25, 0.14), Vector2(0.0, -0.16), Vector2(0.25, 0.14)], Y, shade)
+			_flat(m, [Vector2(-0.25, 0.06), Vector2(0.25, 0.06), Vector2(0.25, 0.14), Vector2(-0.25, 0.14)], Y + 0.03, PAPER)
+
+
+static func _flat(m: MeshKit, around: Array, y: float, c: Color) -> void:
+	var to := around.map(func(p: Vector2) -> Vector3: return Vector3(p.x, y, p.y))
+	for i in range(1, to.size() - 1, 2):
+		var last: Vector3 = to[i + 2] if i + 2 < to.size() else to[i + 1]
+		m.quad(to[0], to[i], to[i + 1], last, c, to[0] - Vector3(0, 1, 0))

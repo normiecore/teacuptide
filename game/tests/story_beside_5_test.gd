@@ -155,3 +155,79 @@ func case_a_card_now_and_then() -> void:
 	check(part()._card() == 2, "another comes, another day")
 	part()._comes_by()
 	check(not sim.seen("hill_mail_3"), "and never two together")
+
+
+# --- Dot ----------------------------------------------------------------------------------------------------------------
+
+
+const HOME := ["r_hetty", "r_dot", "r_low", "r_high", "r_maud"]
+
+
+func dot_at(told: Array, jobs := {}, age := 9000.0) -> void:
+	await so_far(HOME + told, ["baker", "postie", "choir_low", "choir_high", "gardener", "boat_child"], {"dot_asks": 1, "letterbox": 1}.merged(jobs))
+	for id: String in told:
+		sim.state.favours.told[id] = main.clock.now() - age
+	await goes_to("washing_cove", Vector2i(8, 9))
+	Folk.of(sim).about["washing_cove"] = ["baker", "postie", "choir_low", "choir_high", "gardener", "boat_child"]
+	Passers.life(main.shore, sim)
+
+
+func case_a_day_off() -> void:
+	await dot_at(["m_dot_card"])
+	sim.state.people.olive = {"talks": 3}
+	await hears("postie", "m_dot_doors")
+	await hears("postie", "m_dot_off", "Sit on the wall")
+	await until(func() -> bool: return main.shore.people.postie.action == "sit", "she sits on the wall", 30.0)
+	await picture("dot_wall")
+	await starts("baker", "dot_bag")
+	await job("dot_bag")
+	var round_job := StoryJobs.by_id("dot_round")
+	for door in 4:
+		main.story_play._go_to(round_job, door, main.shore)
+		if door < 3:
+			await until(func() -> bool: return main.hud.is_open(), "the letters are out at door %d" % door, 25.0)
+			if door == 0:
+				await wait(0.5)
+				await picture("dot_letters")
+				await press(DotsRound.FRONTS[3])
+				await wait(0.5)
+				check(main.hud.is_open() and StoryJobs.count(sim, "dot_round") == 0, "the wrong one comes back")
+			await press(DotsRound.FRONTS[door])
+		await until(func() -> bool: return StoryJobs.count(sim, "dot_round") == door + 1, "posted", 25.0)
+		await wait(3.0)
+	await job("dot_round")
+	await goes_to("washing_cove", Vector2i(9, 4))
+	main.story_play.talk("postie", main.story_play.node_of("postie"))
+	await through()
+	await job("dot_evening")
+	await until(func() -> bool: return sim.seen(DotsRound.TOWEL), "a towel", 40.0)
+	await wait(1.5)
+	await picture("dot_towel")
+	check(not main.story_play.waits("postie"), "and that's the day")
+
+
+func case_feet_in_the_sea() -> void:
+	await dot_at(["m_dot_card", "m_dot_doors", "m_dot_off", "m_dot_off:feet"], {"dot_bag": 1, "dot_round": 4}, 60.0)
+	check(main.shore.people.postie.position.z > 4.5, "she is in the sea")
+	await goes_to("washing_cove", Vector2i(4, 11))
+	await picture("dot_feet")
+	main.story_play.talk("postie", main.story_play.node_of("postie"))
+	await through()
+	await job("dot_evening")
+
+
+func case_one_left() -> void:
+	await dot_at(["m_dot_card", "m_dot_doors", "m_dot_off", "m_dot_off:wall"], {"dot_bag": 1, "dot_round": 4, "dot_evening": 1}, 200000.0)
+	check(main.shore.spot("postie") == Passers.HOME.postie[0], "she is at work again")
+	await hears("postie", "m_dot_same")
+	sim.state.favours.told["m_dot_same"] = main.clock.now() - 100000.0  # Another night.
+	Folk.of(sim).today = {}
+	await hears("postie", "m_dot_reply")
+	await hears("postie", "m_dot_last")
+	await wait(1.0)
+	await until(func() -> bool: return main.shore.spot("postie") == CoveStory.AT.door[0], "she goes to her door", 40.0)
+	main.story_play._go_to(StoryJobs.by_id("dot_last"), 0, main.shore)
+	await wait(3.0)
+	await picture("dot_door")
+	await job("dot_last")
+	check(not main.shore.people.postie.visible, "and she's in")

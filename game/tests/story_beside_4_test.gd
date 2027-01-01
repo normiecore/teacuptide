@@ -145,3 +145,44 @@ func case_the_night() -> void:
 	await wait(1.5)
 	check(main.shore.extras.night.stage == 3, "and they are in the sea")
 	check(StoryJobs.shown(sim, StoryJobs.by_id("agnes_ring"), 0) != "", "the ring stands until she goes")
+
+
+func case_eleven_boats() -> void:
+	await begins(func(state: Dictionary) -> void:
+		state.people.boat_child = {"talks": 3}
+		state.get_or_add("favours", {}).get_or_add("told", {})["r_maud"] = 5.0)
+	await goes_to("washing_cove", Vector2i(6, 10))
+	Folk.of(sim).about["washing_cove"] = ["boat_child", "gardener"]
+	Passers.life(main.shore, sim)
+	var boats: Elevenths = main.story_play.parts["beside_4"]._boats
+	await wait(0.5)
+	check(boats._boats.size() == 10, "ten in a row")
+	await starts("boat_child", "boat_asks")
+	await job("boat_asks")
+	for n in 4:
+		main.story_play._go_to(StoryJobs.by_id("boat_fold"), 0, main.shore)
+		await until(func() -> bool: return StoryJobs.count(sim, "boat_fold") == n + 1, "fold %d" % n, 12.0)
+		await wait(0.6)
+		await picture("boat_fold_%d" % n)
+	await wait(3.0)
+	check(boats._boats.size() == 11, "eleven in a row")
+	await starts("boat_child", "boat_name")
+	await until(func() -> bool: return button(Elevenths.NAMES[1]) != null, "three names", 8.0)
+	await press(Elevenths.NAMES[1])
+	await job("boat_name")
+	check(int(StoryJobs.of(sim, "boat_name").chose) == 1, "and it is kept")
+	await starts("boat_child", "boat_send")
+	await wait(14.0)
+	await picture("boats_half")
+	await until(func() -> bool: return boats._waits, "the last one waits", 40.0)
+	await picture("boats_yours")
+	boats.tap()
+	await wait(4.5)
+	await picture("boats_all")
+	await job("boat_send")
+	check(sim.by_dusk or sim.by_night, "it is evening")
+	check(Favours.open_ids(sim).has("f_boats"), "and Wren would like to hear")
+	main.ashore.walk_home()
+	await until(func() -> bool: return main.shore == null and main.mode == main.Mode.HOME, "home", 40.0)
+	await until(func() -> bool: return Tides.waiting(sim) == "paper_boats" or Deeds.met(sim, [{"tide": "paper_boats"}]), "they come past the same evening", 30.0)
+	await picture("boats_past")

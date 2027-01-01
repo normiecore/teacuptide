@@ -12,6 +12,7 @@ var _was := ""  ## The place the player was in a moment ago.
 var _drawn := {}  ## What is drawn of them in each part of the land, and at home: {key: {"on": Node3D, "what": String, "mesh": Node3D}}.
 var _lines := []  ## What is still to be said over the world: [who, line].
 var _saying := ""
+var spot := 0  ## Which of a job's spots is being done, for what a part runs itself.
 var _busy := false
 
 
@@ -237,6 +238,7 @@ func _do(job: Dictionary, i: int, area: Node3D) -> void:
 	if _busy:
 		return
 	_busy = true
+	spot = i
 	var was_done: bool = await _by_hand(job)
 	_busy = false
 	if not was_done or not is_instance_valid(area):

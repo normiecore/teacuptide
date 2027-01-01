@@ -16,9 +16,15 @@
       {"text": "Maud's cutting can't stand the wind", "did": "Maud's cutting lives under your glass", "hint": "It would like a glasshouse, small or large", "done": {"job": "maud_cutting"}, "idea": "", "at": "home"},
       {"text": "Maud can't get round for cuttings any more", "did": "You've grown six different plants", "after": [{"job": "maud_cutting"}], "done": {"favour": "f_boots"}, "idea": "", "at": "home", "hint": "Six different plants. What's grown before counts"},
       {"job": "maud_boots"}
+    ]},
+    {"id": "own_boats", "who": "folk:boat_child", "place": "washing_cove", "kind": "try", "title": "Wren has one boat too few", "after": [{"met": "boat_child"}], "takes": ["f_boats"], "steps": [
+      {"text": "It's supposed to be eleven", "did": "You folded the eleventh", "done": {"job": "boat_name"}, "idea": "", "at": "washing_cove", "hint": "Wren's by the jetty, with paper"},
+      {"text": "The boats are waiting in order", "did": "Eleven boats went out with a candle in each", "after": [{"job": "boat_name"}], "done": {"job": "boat_send"}, "idea": "", "at": "washing_cove", "hint": "Light them in order. Yours is last"},
+      {"text": "The boats go round first", "did": "All eleven went past your home", "after": [{"job": "boat_send"}], "done": {"favour": "f_boats"}, "idea": "", "at": "home", "hint": "Be at home when it's dark, and then tell Wren"}
     ]}
   ],
   "waits": {
+    "f_boats": {"after": [{"job": "boat_send"}]},
     "agnes:nest": {"after": [{"evening": true}, {"job": "agnes_sat"}]},
     "agnes:enough": {"after": [{"evening": true}, {"heard": "doris:sorry"}, {"any": [{"job": "doris_face"}, {"job": "doris_leave"}]}]},
     "doris:friends": {"says": ["She talked for four hours. Mostly about what I'd missed.", "I've missed ever such a lot. There was a whole business with a whale.", "~ There's a third cup on the side. It's for you."]},

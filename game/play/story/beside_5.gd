@@ -34,8 +34,24 @@ var _look_in := 0.0
 var _open_now := []  ## Houses whose doors stand open at this moment.
 var _touched := -1  ## The house whose door was just touched.
 
+var _round: DotsRound
+
+
+func _ready() -> void:
+	_round = DotsRound.new(game, self)
+
+
+## One of the four letters, at the door that was touched.
+func post_it() -> bool:
+	return await _round.post_it(game.story_play.spot)
+
+
+func said(job: String) -> void:
+	_round.said(job)
+
 
 func step(dt: float) -> void:
+	_round.step(dt)
 	if game.shore == null:
 		if carries:
 			_drop()

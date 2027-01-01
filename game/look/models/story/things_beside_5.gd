@@ -6,7 +6,7 @@ const PAPER := Color("fbf3df")
 const TEN := 10
 
 
-static func draw(m: MeshKit, what: String, _at: Transform3D, _ground: Callable) -> bool:
+static func draw(m: MeshKit, what: String, _at: Transform3D, ground: Callable) -> bool:
 	match what:
 		"hill_table":
 			HillTable.table(m)
@@ -16,6 +16,8 @@ static func draw(m: MeshKit, what: String, _at: Transform3D, _ground: Callable) 
 			HillTable.table(m)
 			HillTable.stools(m, ["keyholder", "roofer", "pianist"])
 			HillTable.laid_for_all(m)
+		"sitting_wall":
+			_wall(m, ground)
 		_:
 			return false
 	return true
@@ -61,3 +63,31 @@ static func ten(m: MeshKit, at: Transform3D) -> void:
 static func envelope(m: MeshKit, at: Vector3) -> void:
 	m.box(at, Vector3(0.17, 0.012, 0.20), PAPER, Vector3(0.45, 0.12, 0.06), 0.0)
 	m.box(at + Vector3(0.05, 0.035, 0.068), Vector3(0.035, 0.008, 0.035), Color("c4553c"), Vector3(0.45, 0.12, 0.06), 0.0)
+
+
+## A low dry wall, two tiles long, with flat stones on top, as high as a stool.
+static func _wall(m: MeshKit, ground: Callable) -> void:
+	for row in 2:
+		for i in 7 + row:
+			var x := -0.90 + 0.30 * i - 0.15 * row
+			var low: float = minf(ground.call(x, 0.12), ground.call(x, -0.12))
+			m.box(Vector3(x, low + 0.08 + 0.15 * row, 0.01 * sin(i * 2.7)), Vector3(0.285, 0.155 + (0.16 if row == 0 else 0.0), 0.30 + 0.02 * sin(i * 1.9 + row)), m.vary(StoryThings.STONE, 0.10), Vector3(0, 0.05 * sin(i * 3.1), 0), 0.035)
+	for i in 4:
+		m.box(Vector3(-0.78 + 0.52 * i, 0.355, 0), Vector3(0.50, 0.085, 0.40), m.vary(Color("b9b6a8"), 0.07), Vector3(0, 0.03 * sin(i * 2.0), 0.01 * sin(i * 3.0)), 0.03)
+
+
+static func shoe(m: MeshKit, at: Transform3D) -> void:
+	m.xf = at
+	m.tube([Vector3(0, 0.17, -0.05), Vector3(0, 0.07, -0.05), Vector3(0, 0.05, 0.0), Vector3(0, 0.042, 0.10)], [0.056, 0.054, 0.056, 0.042], Color("7a4a30"), 9, 10)
+	m.ball(Vector3(0, 0.172, -0.05), Vector3(0.048, 0.008, 0.048), Color("3f2f2a"), 9, 3)
+	m.xf = Transform3D.IDENTITY
+
+
+## Over somebody's head and shoulders, in their own space.
+static func towel(m: MeshKit) -> void:
+	var c := Color("3f8fa6")
+	m.surf(18, 9, func(u: float, v: float) -> Vector3:
+		var a := lerpf(0.30, TAU - 0.30, u)
+		var r: float = [0.02, 0.24, 0.37, 0.405, 0.40, 0.385, 0.38, 0.39, 0.41, 0.42][roundi(v * 9.0)]
+		var y: float = [1.66, 1.63, 1.52, 1.36, 1.24, 1.13, 1.06, 1.01, 0.96, 0.91][roundi(v * 9.0)]
+		return Vector3(sin(a) * r, y + 0.012 * sin(u * 23.0), cos(a) * r * 0.95), func(_u: float, v: float, _p: Vector3) -> Color: return Color("f4ead2") if v > 0.84 and v < 0.93 else c)

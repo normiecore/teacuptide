@@ -34,6 +34,9 @@ static func life(s: Shore, sim: Sim) -> void:
 		var at: Array = HOME[who] if s.place == "washing_cove" else far(who, sim) if Folk.is_far(sim, who) else SPOT.get(s.place, [])
 		if at.is_empty() or s.people.has(who):
 			continue
+		var held := CoveStory.stand(sim, who) if s.place == CoveStory.PLACE else []
+		if not held.is_empty():
+			at = held
 		if s.stands.values().has(at[0]):
 			at = BESIDE.get(s.place, at)
 		var p := FolkModels.today(FolkModels.make(s._look, who), who, sim)
@@ -44,6 +47,8 @@ static func life(s: Shore, sim: Sim) -> void:
 		p.rotation.y = at[1]
 		if at[0] == Deck.TILE:
 			RackView.sit(p, s.at(at[0]))
+		if s.place == CoveStory.PLACE:
+			CoveStory.settle(s, sim, who)
 	if s.place == "washing_cove":
 		_windows(s, sim)
 		if sim.content.places.has(Folk.TOWN):

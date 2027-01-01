@@ -11,9 +11,13 @@ const SITS := 6.0  ## and how long they sit there and say nothing.
 var _wanted := ""
 var _sands: TurtleScene
 var _look_in := 0.0
+var _boats: Elevenths
+
+signal _picked(which: int)
 
 
 func _ready() -> void:
+	_boats = Elevenths.new(game, self)
 	game.scene_view.shown.connect(_shown)
 
 
@@ -30,6 +34,7 @@ func _shown(id: String, shot: int) -> void:
 
 
 func step(dt: float) -> void:
+	_boats.step(dt)
 	_look_in -= dt
 	if _look_in > 0.0:
 		return
@@ -86,3 +91,58 @@ func _clear(lamps: Array) -> void:
 	for lamp: Variant in lamps:
 		if is_instance_valid(lamp):
 			lamp.queue_free()
+
+
+# --- Eleven boats (play/story/elevenths.gd) -----------------------------------------------------------------------------
+
+
+func name_boat() -> bool:
+	return await _boats.names()
+
+
+func send_boats() -> bool:
+	return await _boats.send()
+
+
+func arrives(place: String) -> void:
+	if place == "home":
+		_boats.night_at_home()
+
+
+func gap(at: Vector2) -> float:
+	return _boats.gap(at)
+
+
+func tap(_at: Vector2) -> void:
+	_boats.tap()
+
+
+func _for(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+## The player goes there, on the grid of the place. False if they were called away.
+func _walk(tiles: Array) -> bool:
+	var there := [false]
+	var to: Array[Vector2i] = []
+	for t: Vector2i in tiles:
+		to.append(t + game.shore._origin)
+	game.walker.go(to, false, func() -> void: there[0] = true)
+	var errand: int = game.walker.errand
+	var idle := 0  # It says so a frame or two after the last step.
+	while not there[0]:
+		await get_tree().process_frame
+		idle = 0 if game.walker.is_walking() else idle + 1
+		if not there[0] and (game.shore == null or game.walker.errand != errand or idle > 5):
+			return false
+	return true
+
+
+func _choose(question: String, answers: Array, note := "") -> int:
+	var options := []
+	for i in answers.size():
+		options.append([answers[i], func() -> void: _picked.emit(i)])
+	game.hud.open_choice(question, options, func() -> void: _picked.emit(-1), note)
+	var which: int = await _picked
+	game.hud.close()
+	return which

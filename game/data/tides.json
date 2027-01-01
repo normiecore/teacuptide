@@ -39,7 +39,7 @@
   {"id": "dolphins", "name": "Dolphins", "kind": "sea"},
   {"id": "jellyfish", "name": "A jellyfish night", "kind": "sea", "when": "night"},
   {"id": "flying_fish", "name": "Flying fish", "kind": "sea", "when": "day"},
-  {"id": "paper_boats", "name": "Paper boats with lights", "kind": "sea", "when": "night"},
+  {"id": "paper_boats", "name": "Paper boats with lights", "kind": "sea", "when": "night", "story_after": [{"job": "boat_send"}]},
   {"id": "falling_stars", "name": "Falling stars", "kind": "sea", "when": "night"},
   {"id": "rainbow", "name": "A rainbow", "kind": "sea", "when": "day"},
   {"id": "butterflies", "name": "Butterflies on the washing", "kind": "home", "when": "day", "needs_out": "washing_line"},
