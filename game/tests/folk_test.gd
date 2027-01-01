@@ -480,6 +480,10 @@ func test_story() -> void:
 						var with: Array = Folk._others_in(Folk._moment_for(sim, who, Folk._around("beach", place)))
 						check(with.all(func(other: String) -> bool: return other in there), "%s is there to have a word with %s, day %d" % [with, who, day])
 						_chat(sim, who, "beach", now, got, day)
+						if who == Lenses.FROM and Folk._said_today(sim, "lenses") and Lenses.open_list(sim) == "" and Folk.has_lenses(sim, who):
+							Lenses.pick(sim, Lenses.to_pick(sim)[0], now)
+				for animal: String in Lenses.wanted(sim).slice(0, 1):  # One of them on most visits.
+					Lenses.shot(sim, [animal], now)
 				if place == "washing_cove" and Hill.may_take(sim):  # Up the hill with the post.
 					sim.mark_seen(Hill.TAKEN)
 					for who: String in Folk.guests_at(sim, Folk.TOWN):

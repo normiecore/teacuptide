@@ -11,6 +11,7 @@ const WEAR_REACH := 90.0
 const NAMED_REACH := 60.0  ## How near one of the animals with a name something has to be let go, in points.
 const CLOSE_TO := 0.28  ## How near the view comes at most to whoever is being dressed from the cloth, if they are large,
 const NEAREST := 0.085  ## and if they are very small.
+const LOW_ASHORE := 0.34  ## How far down the screen their middle is on a beach, over the tray.
 const FITS := 3.4  ## How many of them would fit in the picture from top to bottom.
 
 var game: Node
@@ -33,10 +34,16 @@ func _init(main: Node) -> void:
 	game = main
 
 
-## Puts on the person whatever the rules say they wear.
-func refresh() -> void:
+## Whatever the rules say they wear, as PersonModel.dress takes it.
+func worn_now() -> Dictionary:
 	var worn := seen_on()
 	worn.merge(Carry.worn(game.sim))
+	return worn
+
+
+## Puts that on the person.
+func refresh() -> void:
+	var worn := worn_now()
 	var rosy := Kitchen.is_fed(game.sim, game.clock.now())
 	var looks := HeadModels.tidy(game.sim.state.get("looks"))
 	var now := "%s %s %s" % [worn, rosy, looks]
@@ -1013,6 +1020,11 @@ func dress_up(who: String) -> void:
 	if game.hud.cloth.things.is_empty():
 		game.hud.cloth.open = false
 		_says(Wardrobe.words().nothing, whose, {})
+		return
+	if game.mode == game.Mode.SHORE:  # The garden's own view isn't here to come in with.
+		var them := _nodes_of(who)
+		if not them.is_empty():
+			game.close.stay_with(them[0], LOW_ASHORE, func() -> bool: return game.satchel.mode == "dress" and whose.get("who", "") == who and game.hud.cloth.open)
 		return
 	game.view.slide = Vector3.ZERO  # Wherever the player had moved it to, they are in the middle now.
 	_see_them_clear()

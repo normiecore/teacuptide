@@ -21,6 +21,7 @@ extends RefCounted
 ## is how somebody sees the player and {"tie": "bo_pim:speaking"} how two of them get on, from that stage on. All of these stay true.
 ## {"built": "rope_walk", "n": 2} is something built in stages with that many of them done, once (core/stages.gd).
 ## {"part": "loft"} is a part of the game having had its turn (core/unfold.gd).
+## {"shot": ["owl", "gecko"], "n": 1} is who has been photographed at home (core/lenses.gd).
 ## {"story": 2} holds from the day the second part of the main story begins (core/story.gd), and never while that is switched off.
 ## {"job": "dig"} is something done by hand for the main story (core/story_jobs.gd), and {"left": "dig"} once the player has been elsewhere since.
 ## {"called": true} holds once the player has said what they are called, and a line that says {you} has to wait for it.
@@ -37,11 +38,15 @@ const COUNTS := ["letters", "walks", "visits", "days", "presents", "scratches", 
 ## Kinds where "n" is how many of the same one.
 const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did", "built"]
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
-	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part"]
+	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part", "shot"]
 ## Kinds that are asked for one at a time, by name.
 const BY_NAME := ["chose", "view", "tie", "berg", "inkling", "job", "left"]
 ## Kinds that can stop being so.
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung", "inkling"]
+
+
+static var _lists := {}  ## What _dates has worked out, while met_of is at it.
+static var _keeps := false
 
 
 ## Whether something waits for this and not only for its end: a line that could be said any day until then is no news.
@@ -52,6 +57,16 @@ static func fits_now(wants: Array) -> bool:
 ## Whether everything asked for is so. Nothing asked for is always so.
 static func met(sim: Sim, wants: Array) -> bool:
 	return wants.all(func(w: Dictionary) -> bool: return holds(sim, w))
+
+
+## Those ids of {id: wants} whose wants all hold. Many of them ask for the same long list, and here each is made once.
+static func met_of(sim: Sim, waiting: Dictionary) -> Array:
+	_lists = {}
+	_keeps = true  # Nothing happens at home until this is through, so a list stays right.
+	var out := waiting.keys().filter(func(id: String) -> bool: return met(sim, waiting[id]))
+	_keeps = false
+	_lists = {}
+	return out
 
 
 static func holds(sim: Sim, want: Dictionary) -> bool:
@@ -205,6 +220,7 @@ static func _known(content: Content, kind: String) -> Array:
 		"been", "at": return content.places.keys()
 		"grown": return content.plants.keys() + content.coming
 		"made", "placed": return content.objects.keys()
+		"shot": return Wildlife.all().keys()
 		"built": return content.objects.keys().filter(func(id: String) -> bool: return Stages.has(content, id))
 		"part": return Unfold.PARTS.keys()
 		"terrace": return content.terraces.keys()
@@ -344,6 +360,15 @@ static func _is_done(sim: Sim, kind: String, id: String) -> bool:
 
 ## Everything of a kind that has been done, with when: {id: utc}. 0 where the home never wrote down the day.
 static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
+	if not _keeps:
+		return _work_out(sim, kind, at_home)
+	var key := kind + (":home" if at_home else "")
+	if not _lists.has(key):
+		_lists[key] = _work_out(sim, kind, at_home)
+	return _lists[key]
+
+
+static func _work_out(sim: Sim, kind: String, at_home: bool) -> Dictionary:
 	var out := {}
 	var event: String = EVENTS.get(kind, "")
 	if event != "":
@@ -395,6 +420,8 @@ static func _dates(sim: Sim, kind: String, at_home := false) -> Dictionary:
 		"part":
 			for id: String in s.get("unfold", {}).get("known", {}):
 				out[id] = float(s.unfold.known[id].t)
+		"shot":
+			out.merge(Lenses.of(sim).shot_utc)
 		"told":
 			out.merge(s.get("favours", {}).get("told", {}))
 		"chapter", "heard":

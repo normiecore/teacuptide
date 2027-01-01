@@ -213,9 +213,18 @@ func _every_second() -> void:
 		game.home.refresh()
 	if not game.rooms.on():
 		_show_prints(now)
-	if not _told_of_server and _is_to_be_told() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
+	var is_quiet: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0
+	var sixteen: Sixteen = game.together.sixteen
+	if sixteen.said == "no":
+		sixteen.stop_visits()
+	if sixteen.is_to_be_told and is_quiet:
+		sixteen.tell_stopped()
+	elif not _told_of_server and is_quiet and is_open() and not Sixteen.may():
+		_told_of_server = true  # Once each time the game is opened.
+		sixteen.open_page(open_page)
+	elif not _told_of_server and _is_to_be_told() and is_quiet:
 		_tell_of_server(func() -> void: pass)
-	elif not _told_of_server and bells.is_to_be_asked() and game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0:
+	elif not _told_of_server and bells.is_to_be_asked() and is_quiet:
 		_told_of_server = true  # One question like this is enough for once.
 		bells.ask_move(game.hud.close)
 	if (letters.trouble != _page_trouble or _why_apart() != _page_apart) and is_instance_valid(_page) and game.hud._sheet != null and game.hud._sheet.is_ancestor_of(_page):
@@ -262,6 +271,9 @@ func make_round() -> void:
 	if is_open() and not letters.silent:  # First of all, because another home of mine on another phone may have read the door.
 		var began := _time
 		is_known = await _is_as_i_know()
+		if _is_to_be_told():  # Our server had let this home go.
+			_busy = false
+			return
 		if is_open() and _looked_at >= began:
 			await _read_door()
 		_tell_knocks()
@@ -300,7 +312,7 @@ func look_at_door(only_new := false) -> void:
 	var began := _time
 	if _has_others():  # Another home of mine may have read it. With only one that never matters, and would be a question for nothing.
 		await _is_as_i_know()
-	if is_open() and (_looked_at >= began or not _has_others()):
+	if is_open() and not _is_to_be_told() and (_looked_at >= began or not _has_others()):
 		await _read_door(only_new)
 	if _has_others() and _kept_at == -INF:
 		_next = minf(_next, 1.0)  # Something was found, which my gate should say before the other looks.
@@ -492,11 +504,16 @@ func _is_as_i_know() -> bool:
 	if not got.found:
 		if not Visits.of(sim).kept:
 			return true
+		if OurLink.is_on() and Visits.is_lapsed(sim, game.clock.now()):
+			_lapse()
+			return false
 		Visits.stop(sim)
 		_forget_kept()
 		game.nipper.later(Friends.say("stopped_elsewhere"))
 		game.save()
 		return false
+	Visits.of(sim).gate_utc = game.clock.now()
+	sim.dirty = true
 	var gate := Visits.read_gate(got.text, sim, code)
 	if Visits.take_up(sim, gate):  # Friends see the home that was played last, and now that is this one.
 		_kept = 0
@@ -512,6 +529,15 @@ func _is_as_i_know() -> bool:
 		_kept_gate = 0
 		game.save()
 	return true
+
+
+## Our server no longer has anything of this home, because nobody was here for a year. Nothing goes there again before the
+## player has said so, and then it all does: `_swap_over`. Friends and the code stay as they are.
+func _lapse() -> void:
+	game.sim.state.friends.served = false
+	Visits.of(game.sim).lapsed = true
+	_told_of_server = false
+	game.save()
 
 
 func _forget_kept() -> void:
@@ -550,6 +576,7 @@ func _keep(at_once: bool, again := true, is_known := false) -> bool:
 		_kept_gate = hash(gate)
 		if Visits.of(game.sim).code == code:
 			Visits.of(game.sim).kept = true
+			Visits.of(game.sim).gate_utc = game.clock.now()
 			game.sim.dirty = true
 		return true
 	if not got.has("taken") or not again or Visits.of(game.sim).code != code:
@@ -1012,6 +1039,9 @@ static func _midnight(t: float) -> float:
 func open_page() -> void:
 	var hud: Hud = game.hud
 	var together: Together = game.together
+	if not Sixteen.may():
+		together.sixteen.open_page(open_page)
+		return
 	if Friends.shown(game.sim) == "":
 		together._choose_name(open_page)
 		return
@@ -1021,6 +1051,8 @@ func open_page() -> void:
 	if _is_to_be_told():
 		_tell_of_server(open_page)
 		return
+	if not is_instance_valid(_page):  # Opened by the player, and not drawn again because an answer has come.
+		together.door.ask_again()
 	_page_trouble = letters.trouble
 	_page_apart = _why_apart()
 	var here := _who_is_here()
@@ -1173,7 +1205,7 @@ func _is_to_be_told() -> bool:
 
 func _tell_of_server(then: Callable) -> void:
 	_told_of_server = true
-	game.hud.open_note(Friends.say("server_new"), [["Okay", func() -> void:
+	game.hud.open_note(Friends.say("server_again" if Visits.of(game.sim).has("lapsed") else "server_new"), [["Okay", func() -> void:
 		_swap_over()
 		_told_of_server = false  # Their notifications wait for an answer too (bells.ask_move), so that comes in a moment.
 		game.hud.close()
@@ -1185,6 +1217,7 @@ func _swap_over() -> void:
 	if letters.had_icloud:
 		Visits.leave_icloud(game.sim)
 	Visits.of(game.sim).kept = false  # My gate has never been there. Not finding it would look as if another phone of mine had stopped visits, and every friend would go.
+	Visits.of(game.sim).erase("lapsed")
 	game.sim.state.friends.served = true
 	if game.together.party == null:  # A search that began without us begins again.
 		game.together.door.stop_quietly()
@@ -1327,17 +1360,29 @@ func send_parcel(pal: Dictionary, gift: Dictionary) -> void:
 
 func _ask_stop() -> void:
 	game.hud.open_choice(Friends.say("visits_stop"), [["Stop visits", func() -> void:
-		Visits.stop(game.sim)
-		if letters.had_icloud:  # Another phone with this home may have an older build, which still leaves things there.
-			Visits.sweep(game.sim, Visits.of(game.sim).gone)
-			_sweep()
-		_forget_kept()
-		bells.tell()
-		if game.together.meeting.is_on():
-			game.together.stop()
-		game.together.radio.moved_in()
+		_stop()
 		game.hud.close()
 		say("visits_stopped")], ["Keep them", open_page]])
+
+
+func _stop() -> void:
+	Visits.stop(game.sim)
+	if letters.had_icloud:  # Another phone with this home may have an older build, which still leaves things there.
+		Visits.sweep(game.sim, Visits.of(game.sim).gone)
+		_sweep()
+	_forget_kept()
+	bells.tell()
+	if game.together.meeting.is_on():
+		game.together.stop()
+	game.together.radio.moved_in()
+
+
+## The phone has said that the player is under 16 (friends/sixteen.gd).
+func close_for_good() -> void:
+	if is_open():
+		_stop()
+		soon(1.0)
+		game.save()
 
 
 ## Sending an invitation and using one, on one page. `words` say what was wrong with what was typed.
@@ -1420,7 +1465,10 @@ func keep_link() -> void:
 
 ## Whatever has to be asked before the first visit is asked on the way.
 func _say_yes(code: String) -> void:
-	if Friends.shown(game.sim) == "":
+	if not Sixteen.may():
+		game.together.sixteen.open_page(_say_yes.bind(code))
+		_link = [code, game.hud._sheet]
+	elif Friends.shown(game.sim) == "":
 		game.together._choose_name(_say_yes.bind(code))
 		_link = [code, game.hud._sheet]
 	elif not is_open():

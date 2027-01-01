@@ -120,9 +120,11 @@ func tells(who: String, chapter: String) -> void:
 		return
 	check(main.neighbours.talk(who, spots.ones[who].node), who + " can be talked to")
 	for i in 80:
-		if Named.is_told(sim, who, chapter) and not main.hud.is_open() and not main.close.is_on():
+		if Named.is_told(sim, who, chapter) and not main.hud.is_open() and not main.close.is_on() and not main.scene_view.is_on():
 			break
 		await wait(0.35)
+		if main.scene_view.is_on():  # Her words lead into one that takes the view.
+			main.scene_view.skip()
 		var first := buttons(main.hud).filter(func(b: Button) -> bool: return b.text in ["Yes", "All right", "Go on", "It can have two homes"])
 		if not first.is_empty():
 			await press(first[0].text)

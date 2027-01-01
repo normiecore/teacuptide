@@ -418,7 +418,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "player_id", "options", "story"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -448,6 +448,7 @@ func _lived_in() -> Dictionary:
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
 	h.packs = {"backpack": true}
+	h.lenses = {"have": ["long"], "shot_utc": {"owl": now - 60.0, "gecko": now - 50.0}}
 	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true, "whose": "crab:1", "of": 1}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
 		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {},
@@ -610,7 +611,7 @@ func _with_friends(now: float) -> Dictionary:
 	var others := range(4).map(func(i: int) -> String: return Visits.code_for("t%d" % i))
 	return {"code": code, "lock": {"open": "o", "shut": shut}, "key": Visits.new_code(Visits.KEY_LONG), "door": {"0": {"code": others[0], "n": 4, "g": 3}}, "let_go": [others[3]], "next_uid": 3,
 		"invites": [{"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now - 5.0, "over": true}, {"code": Visits.new_code(Visits.INVITE_LONG), "until_utc": now + 5000.0}],
-		"turn": 3, "own": {"key": "k", "text": "t"}, "kept": true,
+		"turn": 3, "own": {"key": "k", "text": "t"}, "kept": true, "gate_utc": now - 60.0, "lapsed": true,
 		"pals": [{"uid": 1, "code": others[0], "name": "n_fern", "since_utc": now - 9000.0, "slot": 2, "n": 5, "sent": 5, "tried": 5, "seen_utc": now - 90.0, "visited_utc": now - 80.0,
 				"key": "k", "has": "h", "shut": shut, "inv": "i", "yes": {"key": "a", "text": "b"}, "bells": {"gift": "bell-1"}, "rung": 4, "rung_page": 2, "rang_utc": now - 70.0,
 				"air": {"x": "a", "w": "0123456789abcdef0123456789abcdef"}, "air_out": {"key": "a", "text": "b"}, "mute": false, "lines": [{"n": 6, "at_utc": now - 60.0, "x": "locked"}], "heard": 3, "cards": [{"n": 6, "at_utc": now - 60.0, "r": "card-x", "x": "locked"}], "carded": 2, "aired_utc": now - 60.0, "rung_line": 6,

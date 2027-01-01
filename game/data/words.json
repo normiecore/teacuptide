@@ -133,7 +133,8 @@
   "whole_house": "Touch a house to take all of it down.",
   "give": "Pull it up and carry it to %s's big face, at the front.",
   "present": "%s would like that.",
-  "no_room": "There is no room for that now. Move something, or put it in your satchel. Plants can go in there too.",
+  "no_room": "There is no room for that now. Move something, or put something in your satchel. Plants can go in there too.",
+  "no_gap": "That needs a gap of {wide} by {long} squares, and there isn't one. Move something, or put something in your satchel.",
   "indoors_pot": "Indoors, plants grow in pots. Put an empty one down first.",
   "indoors_house": "A house won't go inside a house. Take it out to the garden.",
   "indoors_ground": "That's ground, and there's a floor in here already. It goes out in the garden.",
@@ -171,6 +172,7 @@
   "house_full": "Something stands on it. Move that first.",
   "build_how": {"raise_ground": "Touch a part of the garden to raise it a step, with all that stands on it.", "lower_ground": "Touch a part of the garden to lower it a step, with all that stands on it.", "paint_shell": "Choose a part of the shell, then a colour. Most flowers and fruit you pick add a new one.", "Ground": "Draw on the garden with a finger.", "Boards": "Draw past the edge of the garden. There's room for {squares}.", "Walls": "Draw a room on the ground with a finger.", "Roof": "Draw over a room to change its roof, or on the ground for a roof on posts.", "Doors": "Touch a wall to change it.", "Things": "Draw a finger over several things, then drag one of them.",
    "stairs": "Touch where the stairs should go.", "remove": "Draw over ground to take it up. To move what stands there, choose Things.", "remove_house": "Draw over a room to take it down, or touch a hut or a cottage to put it away.", "no_room": "Draw on the ground for a roof on posts. Over a room, it changes the roof."},
+  "house_no_standing": "There's nowhere to stand in there. The trowel opens it up. Then drag the {thing} out.",
   "house_only": "That's the only way in, so it stays open. Make a door somewhere else first.",
   "house_across": "Something stands across there, so it stays open. Move that first.",
   "house_door_moved": "There's always a way in, so the door is on another side now. You can move it.",
@@ -178,12 +180,14 @@
   "shell_fixed": "The ladder comes up here, so this part stays where it is.",
   "shell_top": "That's as high as this part goes.",
   "shell_bottom": "That's as low as this part goes.",
+  "ground_ends": "This part of the garden ends here. It can go on where you see string.",
   "ground_far": "Start at the edge of the garden and draw outwards.",
   "only_home": "Those are for the garden. They only stand on %s's back.",
   "bed_here": "That would grow down here. Touch an empty bed and it can go in.",
   "plant_later": "That keeps as long as you like. It can go in the garden, once we're back up."
  },
  "nipper": {
+  "rooms": "You can go in that room you built, you know. Touch it. You can put a chair in there, same as out here.",
   "hold_ground": "Hold a finger on bare ground and you can plant right there. I found out by leaning on it.",
   "home_kept": "Everything up here keeps itself, by the way. Close the game whenever you like, and it'll be just as you left it.",
   "home_copies": "If you ever get another phone, this home can come along. Touch the cog, then Save to iCloud.",
@@ -351,7 +355,7 @@
     "ginger": ["Red ginger. It smells like the kitchen drawer."],
     "nest_fern": ["A bird's nest fern. It catches falling leaves and lives on them."]
   },
-  "climb_again": "{crab} leans in. Touch again to climb back up.",
+  "leans_in": "{crab} leans in and has a look at you.",
   "no_beach": "No beach up there. Touch the name of a place, and {crab} will take you.",
   "walking": "{crab} is still walking. You can go down once it stops.",
   "no_further": {
@@ -398,8 +402,11 @@
  },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
-  "frame": "Drag to turn, pinch to come closer or go further back.",
+  "frame": "Drag to turn, pinch to zoom.\nTouch an animal to see what it is.",
+  "auto": "Auto", "page": "Read more",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
+  "lapse": "A whole day in eight seconds. The white button starts it.", "lapse_kept": "The day is in Pictures, and stays on this phone until you delete it.", "lapse_not": "It can't stand here. Try your garden or a beach, with nobody visiting and your crab standing still.",
+  "on_list": "{who}, for Mr Dace's list. {have} of {need}.", "list_done": "That's four. Tell Mr Dace, on Long Sand.",
   "no_room": "This phone has no room left for the picture.",
   "tab_all": "All", "tab_friends": "With friends", "tab_cards": "Cards",
   "change": "Change it",
@@ -434,7 +441,7 @@
   "shore": ["Wish you were here", "Out for a walk", "{crab} is waiting for me", "Look what the tide left", "All quiet here"],
   "crab": ["Look who I found", "Hello from a small crab", "Not for eating", "It came out to say hello"],
   "crab_named": ["Meet {name}", "{name} says hello", "Look who lives with me", "{name} misses you"],
-  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg.", "closer": "You can come much closer now. Pinch right in."},
+  "fresh": {"ferns": "New card paper: ferns, from the Green Pool.", "ice": "New card paper: ice, from the iceberg."},
   "sent": "Sent. Somebody will be pleased with that.", "in_photos": "That one is in your photos now.",
   "saved": "Saved with your downloads.",
   "trouble": "That didn't work. Give it another go in a moment."
@@ -1074,6 +1081,8 @@
   "c_stone": {"ask": "Your crab could push the big stone out of the cave mouth. Shall it? It stays that way.", "options": ["Push it aside", "Leave it where it is"], "results": ["Daylight goes all the way to the back wall. The caves think about it, then hum lower than before.", "The stone stays, and so does the dark. Look up. The glow worms are pleased."]}
  },
  "handed": {
+  "tripod": "Mr Dace's tripod. In the camera, it's in the list with the lenses.",
+  "lens": "Mr Dace's {thing}. In the camera, touch the lens's name to change it.",
   "thing": "{thing}. It's in your satchel, to put out at home.",
   "garment": "{thing}. It fits.",
   "dish": "{thing}. A bowl of it, in your satchel.",
@@ -1494,6 +1503,8 @@
     "kept_quietly": "What you're keeping in mind",
     "keep_quietly": "Keep this in mind",
     "home": "At home",
+    "home_at": "Home, at {place}",
+    "friends_home": "{host}'s home",
     "here": "{place}, where we are",
     "far": "Not seen yet",
     "for_today": "All it wants for today",
@@ -1503,6 +1514,7 @@
     "home_quest": "Do up the place",
     "next": "Next: {step}",
     "needs": "Needs {n}",
+    "growing": "{n} planted and growing",
     "story": "Story",
     "home_side": "Home",
     "island": "The island",
@@ -1725,7 +1737,23 @@
     "not_yet": "Not now",
     "sure": "{crab} moves once, and doesn't go back. Everything at home comes along, and the old shell stays on this beach."
   },
+  "growth": {
+    "comes": {
+      "0": "Nobody has scrubbed that crust since the ferry stopped. It's come loose at last. Give it a push.",
+      "1": "{crab} sat down so low that my cup floated. There's new shell at the edge. Touch the side you want.",
+      "2": "People are coming up to lift a new side for us. Touch the one you want.",
+      "olive": "Olive says we need a spare room. People are coming up to lift the new side. Touch the one you want.",
+      "5": "{crab} is standing as tall as it can, and the crust at the very top has cracked. Give it a push.",
+      "more": "Another new side. Touch the one you want."
+    },
+    "wait": "Wait for the others. I'd help, but I'm mostly cup.",
+    "first": "{crab} grows when we've found something out. {question}",
+    "later": "That's all the shell there is for now.",
+    "rake": "Rake it over",
+    "note": "Under the sand and weed it's garden."
+  },
   "ledge": {
+    "bare": "New shell, {where}. Raked over, it's garden.",
     "cleared": "More garden, {where}.",
     "bud": "New shell, {where}. It would make {squares} more squares of garden. {crab} grows one side at a time.",
     "is": "New shell. {crab} grew it, {where}. Laid with {wants}, it would be garden.",

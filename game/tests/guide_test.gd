@@ -130,7 +130,7 @@ func everything() -> void:
 ## Wherever the line is and however large its words are, it keeps clear of what stands round it.
 func large() -> void:
 	var note: GuideNote = main.hud.note
-	var row := {"key": "a", "text": "a", "head": "Bartle has forgotten what hot food smells like", "names": [], "kind": "meet", "have": 1, "need": 3, "place": "River Mouth", "next": "Next: cook three different things", "face": ""}
+	var row := {"key": "a", "text": "a", "head": "Bartle has forgotten what hot food smells like", "names": [], "kind": "meet", "have": 1, "need": 3, "here": "Home, at The Sounding Caves", "short": "At home", "list": true, "next": "Next: cook three different things, at River Mouth", "face": ""}
 	for low: bool in [false, true]:
 		for left: bool in [false, true]:
 			for size: float in Paper.SIZES:

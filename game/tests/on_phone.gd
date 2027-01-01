@@ -17,6 +17,7 @@ func _initialize() -> void:
 	OS.set_environment("OUR_SERVER", str(ProjectSettings.get_setting("shellbound/friends_server")))
 	print("On this phone: %s, %s, locks %s" % [PLAYS[begun], OS.get_environment("OUR_SERVER"), Engine.has_singleton("AndroidLink")])
 	Cover.unseen = true
+	Sixteen.needed = false  # A pretend phone has no account with an age.
 	(load("res://tests/together_test.gd") as Script).aloud = true
 	root.add_child(Pulse.new())
 	set_script.call_deferred(load("res://tests/%s.gd" % PLAYS[begun]))

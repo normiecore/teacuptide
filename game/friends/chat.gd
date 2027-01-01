@@ -49,7 +49,7 @@ static func on() -> bool:
 
 ## Whether this phone lets the player write to others at all.
 func is_allowed() -> bool:
-	return on() and visit.door.may_write
+	return on() and Sixteen.may() and visit.door.may_write
 
 
 func is_turned_on() -> bool:

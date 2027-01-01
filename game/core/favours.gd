@@ -96,7 +96,7 @@ static func next_from(sim: Sim, who: String) -> String:
 	if open_ids(sim).any(func(id: String) -> bool: return not is_lost(id) and not is_slow(id) and all()[id].who == who):
 		return ""
 	for id: String in all():
-		if all()[id].who == who and not is_lost(id) and not (is_full and not all()[id].get("apart", false)) and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
+		if all()[id].who == who and not is_lost(id) and not Lenses.is_list(id) and not (is_full and not all()[id].get("apart", false)) and not of(sim).asked.has(id) and Deeds.met(sim, all()[id].get("after", [])):
 			return id
 	return ""
 
@@ -194,7 +194,7 @@ static func is_told(sim: Sim, id: String) -> bool:
 	return of(sim).told.has(id)
 
 
-## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"}, {"dish"} or {"cup"}. A {"pattern"} needs
+## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"}, {"dish"}, {"lens"} or {"cup"}. A {"pattern"} needs
 ## no giving, because what can be made says itself which favour it waits for. Returns what was really handed over.
 static func hand_over(sim: Sim, gives: Dictionary, from: String, now: float) -> Dictionary:
 	var out := {}
@@ -220,6 +220,9 @@ static func hand_over(sim: Sim, gives: Dictionary, from: String, now: float) -> 
 				sim.state.bag.seed_sources[id] = sim.here()
 			"dish":
 				Kitchen.give_bowl(sim, id)
+			"lens":
+				if not Lenses.give(sim, id):
+					continue
 			"cup":  # Straight onto the dresser at home, with a plan of the home as it stands today.
 				Then.keep(sim, now)
 				if not Cups.give(sim, id, now):

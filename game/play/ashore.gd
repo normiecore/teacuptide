@@ -4,7 +4,6 @@ extends Node
 ## always there to see from the garden, so nothing has to be hidden while it happens.
 
 const BurrowsDress := preload("res://world/dress/burrows.gd")
-const PAT := 30.0  ## Seconds in which a second touch on it goes up. Slow hands and slow readers need more than a few.
 const CLAW_X := 3.6  ## Where the claw comes down, measured from the crab's middle.
 const CLAW_Z := 13.2
 const HIGH := Vector3(-6.6, 7.3, 5.8)  ## The claw held up to the front of the garden, in metres, as the crab faces.
@@ -224,7 +223,7 @@ func step(dt: float) -> void:
 		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
 		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
 		for shore: Shore in land().parts():
-			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() else 0.0, _wants, game.less_motion())
+			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() and not game.scene_view.is_on() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
 	_mark_hook()
 	_shade_the_hill()
@@ -287,7 +286,7 @@ func _walk_in(to: String) -> void:
 	game.view.reframe(shot_in(to))
 	if first:
 		_first_time(to)
-	game.save()
+	game.save(true)
 
 
 func _first_time(to: String) -> void:
@@ -355,7 +354,7 @@ func go_through(way: String) -> void:
 	elif way == "hill" and not game.sim.seen("through_" + way):
 		game.hud.say(Named.about("doris").things.through.trim_prefix("~ "), 5.0)
 	game.sim.mark_seen("through_" + way)
-	game.save()
+	game.save(true)
 
 
 ## Rain that goes up. It waits until the player has had a look round.
@@ -375,10 +374,16 @@ func rain() -> void:
 func pose(at_rest: Array) -> Array:
 	if near <= 0.0:
 		return at_rest
-	var here := Island.landing(game.sim.state.crab.place)
-	var step_at := land().at(land().spot("entry"))
-	var close := here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z)
-	return [(at_rest[0] as Vector3).lerp(close, smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], here.basis.get_euler().y + PI, smoothstep(0.0, 0.6, near))]
+	var close := pose_at(game.sim.state.crab.place)
+	return [(at_rest[0] as Vector3).lerp(close[0], smoothstep(0.1, 1.0, near)), lerp_angle(at_rest[1], close[1], smoothstep(0.0, 0.6, near))]
+
+
+## Close in off a landing, facing the land.
+func pose_at(landing: String) -> Array:
+	var here := Island.landing(landing)
+	var beach: Shore = shores[landing]
+	var step_at := beach.at(beach.spot("entry"))
+	return [here * Vector3(step_at.x - CLAW_X, 0, step_at.z + CLAW_Z), here.basis.get_euler().y + PI]
 
 
 ## Where the tip of the claw is held.
@@ -496,7 +501,7 @@ func go_down() -> void:
 			game.hud.say(game.words.arrive[land().place])
 	elif not game.ideas_on and Tides.waiting(game.sim, "find") != "":  # Nipper isn't there to say so.
 		game.hud.say(game.words.tides.find, 5.0)
-	game.save()
+	game.save(true)
 	_go_on_in(run)
 
 
@@ -633,7 +638,7 @@ func go_up() -> void:
 	_ease("offer", 0.0, 0.8, Tween.TRANS_SINE)
 	crab.sit = 0.0
 	_ease("near", 0.0, 3.4, Tween.TRANS_SINE)
-	game.save()
+	game.save(true)
 	await _wait(3.4)
 	if run == _run:
 		crab.settling = 0.7
@@ -801,7 +806,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		if game.person.action == "":
 			game.person.play("wave")
 	elif on_crab(origin, ray, hit[1]) or hit[0] == null and game.time() - _patted < 8.0 and at.distance_to(_patted_at) < 60.0:
-		_touch_crab(at)  # It moves as it leans in, so the same spot counts twice.
+		_touch_crab(at, origin, ray)  # It moves as it leans in, so the same spot counts twice.
 	elif shore.place == Moving.PLACE and game.sim.walked_in in ["", "far_sand"] and game.new_shell.tap(origin, ray, hit[1]):
 		return
 	elif _in_round_door(at):  # Anywhere in the opening, not only on the step: through it lies the hill, too steep to climb.
@@ -1044,19 +1049,19 @@ func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 	return true
 
 
-## The giant crab fills half the picture, so one stray touch must not end the visit. The first is a pat, and says what a
-## second does. When going up is what Nipper has just suggested, one is enough.
-func _touch_crab(at: Vector2) -> void:
-	var sure: bool = game.nipper.idea.get("id", "") in ["climb", "back", "bare", "bare_up", "full", "full_up"] and game.ideas_on
-	if sure or game.time() - _patted < PAT:
-		_patted = -99.0
-		walk_home()
-		return
+## The giant crab fills half the picture, and whoever touches it may only want to say hello. So a touch is always a pat: it
+## looks at the player, and the way home lies beside the finger for a while.
+func _touch_crab(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	_patted = game.time()
 	_patted_at = at
 	game.crab.slow_blink = 1.5
 	game.sound.play("tap")
-	game.hud.say((game.words.steps.climb_again as String).format({"crab": game.crab_name()}), 5.0)
+	game.hud.say((game.words.steps.leans_in as String).format({"crab": game.crab_name()}), 3.0)
+	var crab: CrabModel = game.crab
+	crab.look_at_point(game.person.face(), 3.0)
+	var along := crab_along(origin, ray)
+	var on := crab.to_local(origin + ray * minf(along, origin.distance_to(crab.position)))  # It has leaned away from a finger that is beside it now.
+	game.wild.ask(part(), func() -> Vector3: return crab.to_global(on), [["home", game.words.steps.go_home, walk_home]], true)
 
 
 ## The rock or tree a touch is on, or null. A tree counts all the way up its trunk.

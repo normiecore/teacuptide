@@ -92,12 +92,17 @@ func _may(then: Callable) -> bool:
 			radio.turn_on()
 			radio.together.neighbours.bells.ask_radio(then))], ["Not now", hud.close]])
 	else:
+		if Sixteen.may():
+			radio.together.door.ask_again()
 		hud.open_choice(words("not_allowed" if radio.together.door.may_know() else "no_sign_in"), [["Close", hud.close]])
 	return false
 
 
 ## The radio itself has been touched, or its name on the Friends page.
 func open() -> void:
+	if not Sixteen.may():
+		radio.together.sixteen.open_page(open)
+		return
 	if radio.is_on_call() or not radio.calling.is_empty():
 		open_call()
 		return
