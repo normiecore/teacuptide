@@ -21,6 +21,9 @@ const ACROSS := 5  ## Emotes in a row.
 const WATCHED := 2.4  ## Seconds somebody sees themselves do it at most, before the keyboard is back.
 const SMALL := 62.0  ## Points the buttons beside the line are wide.
 const HIGH := 52.0
+const KEYS := 291.0  ## Points a phone's keyboard is high, until this one's has been seen.
+const FADES := 8.0  ## Seconds a friend's line stays over the field.
+const FOLDED := 4  ## Lines of what was said that unfold over the field.
 
 static var switched_on: Variant = null  ## A test sets this. Otherwise it is `shellbound/chat` in project.godot.
 static var _unread := {}  ## Of every home opened since the game was, as reported names are.
@@ -32,6 +35,10 @@ var _said_ready := {}  ## Whom the player has been told about.
 var _open := ""  ## "line", "emotes" or "phrases" while that lies there.
 var _field: LineEdit
 var _note: Label
+var _keys := KEYS  ## How high the keyboard was when last seen, so that what takes its place is as high.
+var _unfolded := false  ## Whether the last lines lie open over the field.
+var _heard_at := -INF
+var _heard_shown := false  ## A friend's line lies over the field, until it is FADES old.
 var _back_at := INF  ## When the keyboard comes back after an emote.
 var _next := 0.0
 var _began := 0.0
@@ -150,6 +157,8 @@ func began() -> void:
 
 func ended() -> void:
 	lines.clear()
+	_unfolded = false
+	_heard_at = -INF
 	_reads.clear()
 	_said_ready.clear()
 	draft = ""
@@ -206,6 +215,7 @@ func _heard(id: String, text: Variant) -> void:
 	if not FitName.can_be_said(said):
 		return
 	_keep(id, said)
+	_heard_at = visit._time
 	visit.company.speak(id, said)
 	game.sound.effect("tap", 1.3, 0.35)
 	if is_open():
@@ -297,18 +307,27 @@ static func new_field(hint: String, begun: String) -> LineEdit:
 	return field
 
 
-## Things to do in the place of the keyboard, as pictures. It comes back by itself once one is done, with what was begun.
+## Everything to do and to say without writing, in the place of the keyboard and as high as it, so that the garden stays
+## where it is: all the emotes as pictures, and under them the phrases, which slide. For somebody who writes, the keyboard
+## comes back by itself once an emote is done, with what was begun. visit.pages.open_words() leads here too.
 func open_emotes() -> void:
 	_put_keyboard_away()
-	_lay("emotes", [_small("keyboard", open_line), _to_line(), _small("phrases", open_phrases)], [game.hud._side_by_side(Friends.gestures().map(_emote), ACROSS)])
-	game.hud._sheet.set_meta("naming", true)
-	game.hud._sheet.set_meta("lifts", LIFTS)  # As over the keyboard, so that the garden stays still.
+	var hud: Hud = game.hud
+	var writes := can_write()
+	var rows := ceili(Friends.gestures().size() / float(ACROSS))
+	var left := _keys - hud._safe.y - rows * 65.0 + (0.0 if writes else HIGH + 7.0)
+	_lay("emotes", [_small("keyboard", open_line), _to_line()] if writes else [], [hud._side_by_side(Friends.gestures().map(_emote), ACROSS), hud.many(visit.pages.to_say() + choices(), 1, maxf(110.0, left))])
+	hud._sheet.set_meta("naming", true)
+	hud._sheet.set_meta("lifts", LIFTS)  # As over the keyboard.
 
 
 func _emote(g: Array) -> Button:
 	var b: Button = game.hud._answer("", func() -> void:
 		visit.pages.perform(g[0])
-		_back_at = visit._time + minf(WATCHED, PersonModel.GESTURE_FOR[g[0]]), 19)
+		if can_write():
+			_back_at = visit._time + minf(WATCHED, PersonModel.GESTURE_FOR[g[0]])
+		else:
+			game.hud.close(), 19)
 	b.set_meta("says", g[1])
 	b.custom_minimum_size = Vector2(44, 58)
 	b.draw.connect(func() -> void: EmoteIcons.draw(b, g[0], b.size * 0.5, 1.2, Hud.CREAM, Hud.THREAD, Tray.WELL))
@@ -317,6 +336,10 @@ func _emote(g: Array) -> Button:
 
 
 func step(_dt: float) -> void:
+	if _open == "line" and is_open() and game.hud.keyboard.call() > 120.0:
+		_keys = game.hud.keyboard.call()
+	if _heard_shown and visit._time - _heard_at >= FADES:
+		_look_again()
 	if visit._time >= _back_at:
 		_back_at = INF
 		if _open == "emotes" and is_open():
@@ -332,18 +355,43 @@ func _to_line() -> Button:
 	return line
 
 
-## The phrases in the place of the keyboard.
-func open_phrases() -> void:
-	_put_keyboard_away()
-	_lay("phrases", [_small("keyboard", open_line), _to_line()], visit.pages.few())
-
-
 func _lay(what: String, row: Array, under: Array) -> void:
 	_note = game.hud._line("", 17)
-	game.hud.open_parts([_note, Paper.row(row, 7)] + under, _shut)
+	_note.mouse_filter = Control.MOUSE_FILTER_STOP
+	_note.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not lines.is_empty():
+			_fold(not _unfolded))
+	game.hud.open_parts(_said_here() + [_note] + ([Paper.row(row, 7)] if not row.is_empty() else []) + under, _shut)
 	_open = what
 	_back_at = INF
 	_look_again()
+
+
+## The last few lines of this visit, open over the field. A touch on the line over the field folds them away again.
+func _said_here() -> Array:
+	if not _unfolded or lines.is_empty():
+		return []
+	var hud: Hud = game.hud
+	var rows := lines.slice(-FOLDED).map(func(l: Dictionary) -> Control:
+		if l.id == "me":
+			var mine := hud._line(words("mine", {"text": l.text}), 16, Hud.THREAD)
+			mine.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			return mine
+		var b: Button = hud._answer("%s: %s" % [visit._start_name(l.name), l.text], _about_line.bind(l), 16)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.y = 44.0
+		b.add_theme_color_override("font_color", Hud.CREAM)
+		return b)
+	return [hud._side_by_side(rows, 1)]
+
+
+func _fold(open_: bool) -> void:
+	_unfolded = open_
+	if _open == "line":
+		open_line()
+	elif _open == "emotes":
+		open_emotes()
 
 
 func _shut() -> void:
@@ -371,6 +419,7 @@ func _look_again(wrong := "") -> void:
 	if not is_open():
 		return
 	var text := ""
+	_heard_shown = false
 	if wrong != "" and wrong != "nobody":
 		text = words(wrong)
 	else:
@@ -380,14 +429,20 @@ func _look_again(wrong := "") -> void:
 		var call_ := func(id: String) -> String: return visit.called(id)
 		if now.is_empty():
 			text = words("nobody_now")
-		elif not last.is_empty() and last.id != "me" and visit.company.is_speaking(last.id) and visit._is_out_of_sight(last.id):
+		elif _unfolded:
+			text = words("fold")
+		elif not last.is_empty() and last.id != "me" and visit._time - _heard_at < FADES:
 			text = "%s: %s" % [visit._start_name(last.name), last.text]
+			_heard_shown = true
 		elif now.size() < there.size():
 			text = words("only", {"names": Friends.listed(now.map(call_))})
 	_note.text = text
 	_note.visible_ratio = 1.0
 	_note.custom_minimum_size.y = 0.0
-	_note.modulate.a = float(text != "")
+	if text == "" and not lines.is_empty():
+		text = words("said")
+	_note.text = text
+	_note.modulate.a = 0.0 if text == "" else 0.62 if text in [words("said"), words("fold")] else 1.0
 	_note.add_theme_font_size_override("font_size", Paper.pt(17) if text != "" else 1)
 	game.hud._place_sheet.call_deferred()
 
@@ -433,19 +488,6 @@ func _draw_small(b: Button, what: String, font: Font, points: int) -> void:
 
 
 # --- Turning it on, and what was said -----------------------------------------------------------------------------
-
-
-## Under the few phrases, for whoever could write and hasn't yet.
-func first_choice() -> Array:
-	return [game.hud._answer(words("ask"), ask, 19)] if is_allowed() and not is_turned_on() else []
-
-
-## To where the page of all phrases was opened from.
-func back() -> void:
-	if can_write():
-		open_phrases()
-	else:
-		visit.pages.open_words()
 
 
 ## What the page of all phrases ends with.
@@ -509,4 +551,4 @@ func _about_line(l: Dictionary) -> void:
 		game.hud.close()
 		stop.call()], [words("stop", {"name": l.name}), func() -> void:
 		game.hud.close()
-		stop.call()], ["Back", open_said]])
+		stop.call()], ["Back", open_said if not _unfolded else open]])

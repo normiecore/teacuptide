@@ -221,6 +221,7 @@ static func for_friends(state: Dictionary) -> Dictionary:
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):
 		out.favours.told.r_bartle = 1.0
 	out.giant_scarf = scarf_of(state)
+	out.blankets = blankets_out(state)
 	out.merge(beach_for(state), true)
 	return out
 
@@ -291,6 +292,27 @@ static func clothes_out(state: Dictionary) -> Array:
 		for key: String in ["marks", "wet", "wet_utc", "scent", "aired", "given_utc", "thanked", "under", "whose", "of"]:  # They see it clean and dry. Drying would be news every second. And who gave what when is not theirs to know.
 			one.erase(key)
 		return one)
+
+
+## The knitted blankets that lie on a bed or in a nest: which bed, and the rows. Those in the basket stay at home.
+static func blankets_out(state: Dictionary) -> Array:
+	var out := []
+	for b: Variant in _list(_group(_group(state.get("quiet")).get("knitting")).get("blankets")):
+		if b is Dictionary and whole(b.get("on")) > 0:
+			out.append({"uid": whole(b.get("uid")), "on": whole(b.on), "runs": b.get("runs", [])})
+	return out
+
+
+## The same from another phone, as core/blankets.gd keeps them. One to a bed, and no more than a home can have.
+static func tidy_blankets(list: Variant) -> Array:
+	var out := []
+	var beds := []
+	for b: Variant in _list(list).slice(0, Blankets.MOST):
+		if not b is Dictionary or whole(b.get("on")) < 1 or whole(b.on) in beds or not _are_runs(b.get("runs")):
+			continue
+		beds.append(whole(b.on))
+		out.append({"uid": out.size() + 1, "id": Blankets.ID, "runs": Knitted.read(Knitted.code(b)), "on": whole(b.on), "was": 0})
+	return out
 
 
 ## The animals that live in a home, with only what is needed to draw them.
@@ -920,6 +942,7 @@ static func tidy_visit(state: Dictionary, content: Content) -> Dictionary:
 	if _group(_group(state.get("favours")).get("told")).has("r_bartle"):  # He has moved, and doesn't come to sit up here any more.
 		Favours.of(sim).told["r_bartle"] = 1.0
 	out.wardrobe.items = _tidy_clothes(_group(state.get("wardrobe")).get("items"))
+	Calm.part(sim, "knitting").blankets = tidy_blankets(state.get("blankets"))
 	out.cups_utc = Cups.tidy(state.get("cups_utc"))
 	out.last_seen_utc = moment(state.get("last_seen_utc"))
 	var visit := _group(state.get("visit"))
@@ -942,6 +965,8 @@ static func tidy_news(with: Dictionary, content: Content) -> Dictionary:
 		parts.shell = Shell.tidy(from.shell)
 	if from.get("scarf") is String:
 		parts.scarf = tidy_scarf(from.scarf)
+	if from.get("blankets") is Array:
+		parts.blankets = tidy_blankets(from.blankets)
 	if from.get("clothes") is Array:
 		parts.clothes = _tidy_clothes(from.clothes)
 	if from.get("kin") is Dictionary:

@@ -17,12 +17,14 @@ const FEW := ["lovely", "look_at", "grew", "sit", "next", "go_soon"]  ## Six tha
 const JUST_CAME := 90.0  ## Seconds in which a hello is still the first thing to say.
 
 
-## A few things to say and do, low on the screen, so that whoever they are for stays in view.
+## Things to say and do, low on the screen, so that whoever they are for stays in view. One page for everybody: the
+## emotes as pictures, then the phrases (friends/chat.gd).
 func open_words() -> void:
-	game.hud.open_parts(few() + together.chat.first_choice(), game.hud.close)
+	together.chat.open_emotes()
 
 
-func few() -> Array:
+## The phrases, those that fit most moments first, and then what else there is to do together.
+func to_say() -> Array:
 	var hud: Hud = game.hud
 	var ids := FEW.duplicate()
 	if together.chat.lasted() < JUST_CAME:
@@ -30,28 +32,19 @@ func few() -> Array:
 		ids.push_front(ids.pop_back())
 	elif game.clock.local_hour() >= 20.0 or game.clock.local_hour() < 4.0:
 		ids[5] = "goodnight"
-	return [hud._side_by_side(ids.map(_to_say), 2 if Paper.text < 1.4 else 1), hud._side_by_side([_to_do("wave"), _to_do("dance"), hud._answer("More", open_all, 19)], 3)]
+	for p: Array in Friends.phrases():
+		if p[0] not in ids:
+			ids.append(p[0])
+	var out: Array = [hud._side_by_side(ids.map(_to_say), 2 if Paper.text < 1.2 else 1)]
+	if together.outing.pages.is_ready():
+		out.append(hud._answer(together.outing.pages.words("go_somewhere"), together.outing.pages.open))
+	return out + together.portrait.answers()
 
 
 func _to_say(id: String) -> Button:
 	var b: Button = game.hud._answer(Friends.phrase(id), _speak.bind(id), 19)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return b
-
-
-func _to_do(id: String) -> Button:
-	return game.hud._answer(Friends._find(Friends.gestures(), id), _do.bind(id), 19)
-
-
-## Everything there is to do and to say.
-func open_all() -> void:
-	var hud: Hud = game.hud
-	var wide := 3 if Paper.text < 1.2 else 2
-	var acts := Friends.gestures().map(func(g: Array) -> Control: return _to_do(g[0]))
-	var says := Friends.phrases().map(func(p: Array) -> Control: return _to_say(p[0]))
-	for b: Button in acts:
-		b.add_theme_color_override("font_color", Hud.CREAM)
-	hud.open_parts([hud.many(([hud._answer(together.outing.pages.words("go_somewhere"), together.outing.pages.open)] if together.outing.pages.is_ready() else []) + together.portrait.answers() + [hud._side_by_side(acts, wide), hud._side_by_side(says, 2 if Paper.text < 1.2 else 1)] + together.chat.choices(), 1, 400.0), hud._side_by_side([hud._answer("Back", together.chat.back, 18), hud._answer("Close", hud.close, 18)], 2)], hud.close)
 
 
 ## `with` is somebody this answers, or "".
