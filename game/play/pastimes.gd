@@ -198,7 +198,7 @@ func _step_also(dt: float) -> void:
 	_press_also = move_toward(_press_also, 0.0, dt * 3.5)
 	_also.modulate.a = move_toward(_also.modulate.a, float(due), dt * 5.0)
 	_also.visible = _also.modulate.a > 0.0
-	game.hud.lifted = (ALSO + 12.0) * _also.modulate.a
+	game.hud.lifted = maxf((ALSO + 12.0) * _also.modulate.a, _over_speech())
 	if not _also.visible:
 		return
 	var screen := _also.get_viewport_rect().size
@@ -230,6 +230,15 @@ func _step_camera(dt: float, want: float) -> void:
 func place_to_talk(size: float) -> Vector2:
 	var middle := _middle()
 	return Vector2(_camera.get_viewport_rect().size.x - middle.x, middle.y - CAMERA * 0.5 - 14.0 - size * 0.5) - Vector2.ONE * size * 0.5
+
+
+## How far long words have to go up to stand over that button. Short ones fit beside it.
+func _over_speech() -> float:
+	var button: Control = game.together._button
+	var screen := _camera.get_viewport_rect().size
+	if now == null or not now.talks or not button.visible or game.hud.words_width() < screen.x - 2.0 * (button.position.x + button.size.x + 8.0 if button.position.x < screen.x * 0.5 else screen.x - button.position.x + 8.0):
+		return 0.0
+	return maxf(0.0, screen.y - game.hud._safe.y - 114.0 - button.position.y + 8.0) * button.modulate.a
 
 
 func _snap() -> void:
