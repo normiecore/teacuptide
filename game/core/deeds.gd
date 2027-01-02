@@ -27,6 +27,7 @@ extends RefCounted
 ## {"berg": "been"} is having stood on the iceberg, and stays true. {"berg": "near"} is while it is aground where the crab rests
 ## and {"berg": "on"} while the player stands on it.
 ## {"fished": 8} is so many fish held up, whoever they were and wherever they went next, and stays true.
+## {"outing": "cafe"} is having done that one (core/outings.gd), alone or with friends, and stays true.
 ## {"hung": 1} is so many pieces of washing out on the lines in the garden now.
 ## {"inkling": "tide"} is a line whose turn has come, and stops being so once it is said (core/inklings.gd).
 ## Only while it lasts: placed, tag, garden, things, worn, have, crabs, night, at, hung.
@@ -39,7 +40,7 @@ const OF_ONE := ["talks", "placed", "tag", "have", "crab_age", "neighbour", "did
 const LISTS := ["been", "grown", "made", "terrace", "settled", "cooked", "sewed", "found", "secret", "wonder", "choice", "tide", "met",
 	"crab", "favour", "told", "milestone", "cup", "seen", "worn", "at", "chapter", "heard", "slept_on", "revived", "part", "shot"]
 ## Kinds that are asked for one at a time, by name.
-const BY_NAME := ["chose", "view", "tie", "berg", "inkling", "job", "left"]
+const BY_NAME := ["chose", "view", "tie", "berg", "inkling", "job", "left", "outing"]
 ## Kinds that can stop being so.
 const PASSING := ["placed", "tag", "garden", "things", "worn", "have", "crabs", "crab_age", "night", "evening", "at", "hung", "inkling"]
 
@@ -102,6 +103,8 @@ static func count(sim: Sim, want: Dictionary) -> int:
 		return mini(StoryJobs.count(sim, which), most) if want.has("n") else int(StoryJobs.is_done(sim, which))
 	if kind == "left":
 		return int(StoryJobs.has_left(sim, which))
+	if kind == "outing":
+		return int(Outings.times(sim, which) > 0)
 	if kind == "inkling":
 		return int(Inklings.may(sim, which, int(want.get("others", 0))))
 	if kind == "berg":

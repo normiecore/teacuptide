@@ -16,6 +16,7 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	_pools(nature)
 	await Cover.breath()
 	_log(shore, nature)
+	_cart(shore)
 	for x in range(7, 10):  # The dune with something in it: look/models/hut_models.gd.
 		shore.kinds[Vector2i(x, 4)] = "pipe"
 	nature.stands(NEVER)  # Drawn together with the palms, but these stay where they are.
@@ -105,6 +106,26 @@ static func _pools(nature: Nature) -> void:
 		BeachModels.anemone(s, Vector3(a[0], a[1], a[2]), 0.13, Color(a[3]))
 	BeachModels.coral(s, Vector3(7.45, 0.36, 7.5), 0.9, Color("f0907c"))
 	BeachModels.coral(s, Vector3(-7.15, 0.40, 7.55), 1.0, Color("ef8f9c"))
+
+
+## The crab cart, past the left end of the beach, in the colour that play/pastimes/carts.gd last gave it.
+static func _cart(shore: Shore) -> void:
+	var at := Vector3(-9.5, shore.floor_at(-9.5, 2.5), 2.5)
+	var turn := Basis(Vector3.UP, -2.2)
+	var tub := shore._look.put_mesh(null, shore, at)
+	tub.name = "crab_cart"
+	tub.basis = turn
+	for w: Vector3 in CartModels.WHEELS:
+		shore._look.put_mesh(null, tub, w)
+	paint_cart(tub, "")
+
+
+static func paint_cart(tub: MeshInstance3D, paint: String) -> void:
+	var it := CartRun.paint_of(paint)
+	tub.mesh = CartModels.tub(it)
+	var wheel := CartModels.wheel(Color(it.trim))
+	for w: MeshInstance3D in tub.get_children():
+		w.mesh = wheel
 
 
 static func _log(shore: Shore, nature: Nature) -> void:

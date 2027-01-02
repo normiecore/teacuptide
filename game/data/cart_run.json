@@ -1,0 +1,46 @@
+{
+"note": "The crab cart's delivery run beside Long Sand (core/cart_run.gd, play/pastimes/carts.gd). loads: what goes to the stall and what comes back, each from the bottom up, as names in `things`; after: loads delivered before it is on offer; wobble: how easily it tips; drink: what the penguins' cafe makes of it from then on (cafe.json, by_cart). things: how high each is, in metres. paints: what the cart can be painted, and after how many loads.",
+"loads": [
+ {"id": "fruit", "after": 0, "wobble": 0.85, "there": ["oranges", "crate", "jar", "small_jar"], "back": ["crate", "crate", "jar"], "drink": "cafe_juice", "name": "fruit and jam"},
+ {"id": "cups", "after": 1, "wobble": 0.95, "there": ["crate", "plates", "cups", "teapot"], "back": ["crate", "plates", "small_jar"], "name": "cups and plates"},
+ {"id": "cushions", "after": 2, "wobble": 1.05, "there": ["crate", "cushion", "cushion", "cushion", "cushion"], "back": ["crate", "oranges"], "name": "cushions"},
+ {"id": "spice", "after": 3, "wobble": 1.0, "there": ["crate", "crate", "jar", "small_jar", "small_jar"], "back": ["crate", "cushion", "cushion"], "drink": "cafe_chai", "name": "ginger and pandanus"},
+ {"id": "lanterns", "after": 5, "wobble": 1.1, "there": ["crate", "lantern", "lantern", "lantern"], "back": ["crate", "crate", "plates", "cups"], "name": "lanterns"},
+ {"id": "cake", "after": 7, "wobble": 1.15, "there": ["crate", "cake", "cake_middle", "cake_top"], "back": ["crate", "plates", "teapot"], "name": "a cake with three layers"}
+],
+"things": {"crate": 0.28, "oranges": 0.40, "jar": 0.50, "small_jar": 0.34, "plates": 0.18, "cups": 0.34, "teapot": 0.34, "cushion": 0.24, "lantern": 0.40, "cake": 0.26, "cake_middle": 0.22, "cake_top": 0.24},
+"paints": [
+ {"id": "red", "after": 0, "tub": "d9563f", "trim": "f6e7c4"},
+ {"id": "teal", "after": 1, "tub": "3d8f92", "trim": "f0b93f"},
+ {"id": "plum", "after": 3, "tub": "8c6bb0", "trim": "f3a0b4"},
+ {"id": "sun", "after": 5, "tub": "e9b03c", "trim": "fbf3e0"},
+ {"id": "china", "after": 8, "tub": "f4efe4", "trim": "4a6fb5"}
+],
+"words": {
+ "not_yet": "The crab cart carries things for the penguins' café. Have a drink there first.",
+ "load": "Today's load: {load}.",
+ "set_off": "Set off",
+ "back_home": "Head back",
+ "swap": "Swap seats",
+ "waits": "Waiting for {name}",
+ "lean": "Slide to lean the cart",
+ "steady": "Hold to steady the load",
+ "lean_first": "When the load tips one way, slide your thumb the other way to lean the cart. {name} has hold of the load.",
+ "steady_first": "Keep a thumb down to hold the load, and slide it to push the load straight. {name} leans the cart.",
+ "fell": "There goes {thing}. It's beside the track. Touch it on the way past.",
+ "got": "You've got {thing} back.",
+ "gust": "Wind coming. Hold on.",
+ "galah": "A galah thinks it's a perch. Touch the galah.",
+ "birds": "A plover with chicks. The crab has seen them.",
+ "roller": "A melon's off. A small crab is after it.",
+ "all": "Keith takes the lot inside. He looks at it, and then at you.",
+ "some": "Keith takes what there is. He looks at the gap on top.",
+ "home_all": "All of it came back in one piece.",
+ "home_some": "Most of it came back.",
+ "drink": "The café can make {drink} now.",
+ "paint": "There's a new colour for the cart. Touch the cart to paint it.",
+ "out": "Get down",
+ "full": "All four places on the cart are taken."
+},
+"called": {"crate": "a crate", "oranges": "the oranges", "jar": "the big jar", "small_jar": "the small jar", "plates": "the plates", "cups": "the cups", "teapot": "the teapot", "cushion": "a cushion", "lantern": "a lantern", "cake": "the cake", "cake_middle": "the middle of the cake", "cake_top": "the top of the cake"}
+}

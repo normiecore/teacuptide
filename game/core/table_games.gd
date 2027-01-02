@@ -52,15 +52,9 @@ static func open_ones(sim: Sim) -> Array:
 	return data.games.filter(func(one: Dictionary) -> bool: return RULES.has(one.id) and is_open(sim, one)).map(func(one: Dictionary) -> String: return one.id)
 
 
-## `after` is as in core/deeds.gd, and {"outing": ID} besides.
+## `after` is as in core/deeds.gd.
 static func is_open(sim: Sim, one: Dictionary) -> bool:
-	return one.get("after", []).all(func(want: Dictionary) -> bool: return _holds(sim, want))
-
-
-static func _holds(sim: Sim, want: Dictionary) -> bool:
-	if want.has("any"):
-		return want.any.any(func(w: Dictionary) -> bool: return _holds(sim, w))
-	return Outings.times(sim, want.outing) > 0 if want.has("outing") else Deeds.holds(sim, want)
+	return Deeds.met(sim, one.get("after", []))
 
 
 # --- One game -------------------------------------------------------------------------------------------------------------

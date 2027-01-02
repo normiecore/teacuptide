@@ -415,7 +415,7 @@ func _open_menu() -> void:
 		return
 	var now: float = game.clock.now()
 	var rows := []
-	for id: String in Cafe.menu(now):
+	for id: String in Cafe.menu(now, game.sim):
 		var called: String = Kitchen.about(id).name
 		rows.append([words.special.format({"drink": called}) if id not in Cafe.data.menu else called, _order.bind(id)])
 	rows.append([words.away, _open_away])
