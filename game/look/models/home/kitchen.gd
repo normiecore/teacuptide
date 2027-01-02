@@ -61,7 +61,7 @@ static func grain(m: MeshKit, color: Color, along_x := true) -> Callable:
 
 ## Those that aren't drawn as a plain open flower, and don't have a shape of their own below.
 const SHAPED_AS := {"tree_fern": "nest_fern", "lilly_pilly": "coast_rosemary", "tea_tree": "coast_rosemary", "boronia": "coast_rosemary", "white_boronia": "coast_rosemary"}
-const PETALS := {"beach_hibiscus": "f3c548", "tea_tree": "fbe9ee", "boronia": "dc5a86", "white_boronia": "f7f1e6"}  ## Of those that no colour is made from.
+const PETALS := {"fan_flower": "9a7be0", "beach_hibiscus": "f3c548", "tea_tree": "fbe9ee", "boronia": "dc5a86", "white_boronia": "f7f1e6"}  ## Of those that no colour is made from.
 
 
 ## A flower or a few leaves on a stem from `at` towards `way`, `long` long. What has been dried has gone darker and thinner.

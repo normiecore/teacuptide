@@ -380,7 +380,7 @@ func _take_seat(which: int, run: int) -> void:
 			_tell()
 			return
 	seat = which
-	sound("place_wood", 0.35, 1.2)
+	sound("place", 0.35, 1.2)
 	game.view.blink(CloseUp.HOLD, CloseUp.MELT)
 	_sit_me()
 	if drink != "":
@@ -747,7 +747,7 @@ func heard(who: String, with: Dictionary) -> void:
 			_set_cup(f.s, "")
 		f.s = s
 		if on and s >= 0:
-			sound("place_wood", 0.3, 1.2)
+			sound("place", 0.3, 1.2)
 	if s >= 0 and s == seat and on and (f.r < _lot or f.r == _lot and who < "me"):  # Two sat down at the same moment.
 		_give_way()
 	var drinks: bool = on and d != "" and d == f.d and l < f.l

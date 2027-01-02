@@ -4,6 +4,7 @@ extends RefCounted
 
 const Near := preload("res://world/dress/long_sand.gd")
 const FREE := [Rect2i(18, 6, 8, 2)]  ## In front of the boat.
+const SIGN := Vector3(23.35, 0, 0.35)
 const SEATS := {"far_sand": [["pool", Vector3(14.2, 0.24, 5.3), 0.0], ["pool", Vector3(11.6, 0.22, 5.2), 0.0], ["post", Vector3(20.6, 1.15, 2.9), 0.4], ["post", Vector3(21.5, 0.95, 4.2), 0.2]]}
 
 
@@ -11,6 +12,8 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	_boat(shore, nature)
 	await Cover.breath()
 	_rocks(shore, nature)
+	PathSide.sign_post(nature.kit, SIGN, 0.35)  # Where the coast path begins (play/pastimes/coast_path.gd).
+	_solid(shore, Shore.tile_under(SIGN.x, SIGN.z), "coast_sign")
 	_palms(shore, nature)
 	await Cover.breath()
 	if not Shore.bare:
@@ -71,7 +74,7 @@ static func _rocks(shore: Shore, nature: Nature) -> void:
 	# Round the last of the sand, where it ends in the sea.
 	for r: Array in [["boulder_a", 20.6, 7.5, 0.85], ["boulder_c", 16.0, 7.7, 0.70], ["rock_mid_a", 19.2, 8.6, 0.8], ["rock_mid_b", 17.1, 8.8, 0.75], ["rock_small_a", 21.6, 6.9, 1.2], ["rock_mid_c", 14.7, 7.2, 0.6]]:
 		nature.put(r[0], Vector3(r[1], -0.25, r[2]), nature.rng.randf() * TAU, r[3], Nature.STANDS)
-	for r: Array in [["boulder_b", 23.3, -0.2, 0.9], ["rock_mid_a", 22.6, 0.9, 0.7], ["rock_small_c", 21.7, 1.1, 1.1]]:
+	for r: Array in [["boulder_b", 22.3, -2.4, 0.8], ["rock_mid_a", 23.0, 2.9, 0.7], ["rock_small_c", 21.7, 1.1, 1.1]]:
 		nature.put(r[0], Vector3(r[1], 0, r[2]), nature.rng.randf() * TAU, r[3], Nature.STANDS)
 		_solid(shore, Shore.tile_under(r[1], r[2]), "rock")
 	_solid(shore, Vector2i(30, 7), "rock")

@@ -186,6 +186,7 @@ func _settle_in(beach: Shore) -> Critters:
 	var c := Critters.new()
 	beach.add_child(c)
 	c.build(game.look, beach.at, beach.can_walk)
+	c.floor_at = beach.floor_at
 	c.seats = Haunts.of(beach)
 	var wet := Haunts.water(beach)
 	c.set_water(wet[0], wet[1])

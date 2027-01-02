@@ -2,7 +2,8 @@
 "note": "Things to do together, or alone, that somebody can choose from one list (core/outings.gd says how one plugs in). at: a place in content.json, or home. part: the file in play/pastimes that runs it, if that isn't the id. after: what has to have happened first, as in core/deeds.gd; without it, having been at the place is enough. most: people at once. ask: what a friend is asked. keeps: what both take home, for the list.",
 "outings": [
  {"id": "cafe", "name": "The penguins' café", "at": "river_mouth", "most": 4, "say": "Something warm by the window. Keith brings it over.", "ask": "Come for a coffee?", "keeps": "A drink you can make at home"},
- {"id": "kayak", "name": "Down the river", "at": "river_mouth", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?", "keeps": "What you pick up on the way"},
+ {"id": "kayak", "name": "Down the river", "at": "green_pool", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?", "keeps": "What you pick up on the way"},
+ {"id": "coast_path", "name": "The coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?", "keeps": "A page with your pictures, and seeds"},
  {"id": "sailing", "name": "Out in the boat", "at": "home", "most": 3, "after": [{"seen": "used:sail_boat"}], "say": "Row out, let a line down or just sit. The boat drifts by itself.", "ask": "Come out in the boat?", "keeps": "Whatever you catch"},
  {"id": "kite", "name": "Up with the kite", "at": "grass_shoulder", "most": 4, "say": "A swing for two under a big kite. It goes round by itself, high over home.", "ask": "Come up with the kite?", "keeps": "Any picture you take"}
 ]}

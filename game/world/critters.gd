@@ -76,6 +76,7 @@ var befriended: Callable  ## (one): it came close, or did its small thing.
 var called: Callable  ## (one): it makes itself heard.
 var _look: Look
 var _middle: Callable  ## tile to Vector3, in this space.
+var floor_at := Callable()  ## x and z to the height of the ground drawn there. Banks slope between the middle of a tile and its edge.
 var _open: Callable  ## tile to bool: somebody could stand there.
 var home: Home  ## Where walls may stand between two tiles. On a beach there are none.
 var shut := {}  ## Tiles that something has been put on since they came.
@@ -412,6 +413,15 @@ func _reach(one: One, keep_off: Dictionary) -> Dictionary:
 	return out
 
 
+## Where it steps aside to, on the ground that is drawn there. Beside a bank it would have stood in the air, and where there is
+## only water it stays.
+func _on_ground(rest: Vector3, aside: Vector3) -> Vector3:
+	if aside == rest or not floor_at.is_valid():
+		return aside
+	var high: float = floor_at.call(aside.x, aside.z)
+	return Vector3(aside.x, high, aside.z) if high > 0.0 and absf(high - rest.y) < 0.42 else rest
+
+
 ## Stands it where it belongs, with the paint for being under water if it is.
 func _settle(one: One) -> void:
 	match one.spot:
@@ -586,7 +596,7 @@ func _stand(one: One, dt: float) -> void:
 		if not one.past.has(one.tile) and not is_open(one.tile) and Squeeze.can_pass(self, one.tile):  # Until there is a way it stands beside what was put here.
 			one.past = {one.tile: Squeeze.spot(self, one.tile, Vector2i(0, 1))}
 	var rest: Vector3 = one.past.get(one.tile, _middle.call(one.tile))
-	var clear := Shore.out_of_the_way(rest, now_person())
+	var clear := _on_ground(rest, Shore.out_of_the_way(rest, now_person()))
 	var here := one.node.position  # Off its place if it had to stop on the way there.
 	one.node.position = here.lerp(clear, 1.0 - exp(-dt * 8.0)) if clear != rest else here.move_toward(rest, dt * maxf(one.speed, 0.4))
 	if _now.get("ahead", {}).has(one.tile):

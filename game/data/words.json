@@ -52,6 +52,7 @@
    "sea_spinach": "Something green that doesn't mind the salt.",
    "beach_glory": "Something that wanders along the sand, flowering as it goes.",
    "sea_daisy": "Something small and yellow that likes a salty wind.",
+   "fan_flower": "Something mauve beside the coast path, between Long Sand and River Mouth.",
    "coconut": "Something very tall that leans out over a beach.",
    "pandanus": "Something by the beach that stands on stilts.",
    "taro": "Something with big leaves, where the ground is damp.",
@@ -204,7 +205,7 @@
   "hello": "You're awake! I'm Nipper. Touch that seedling, would you? It's thirsty.",
   "nudge": "The dry little one, by the rug. Give it a touch.",
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
-  "named": "{crab}. Suits it. Everything up here is yours now.",
+  "named": "{crab}. Suits it. This is home now, up on its back. It's small, but there'll be more of it.",
   "renamed": "{crab} it is, then.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
@@ -308,6 +309,8 @@
    "plant": ["You've just picked this one. Give it a while, and there'll be more."]
   },
   "look_at": {
+   "cafe": ["The penguins' café. The door's open, and something's brewing."],
+   "coast_sign": ["A signpost for walkers. The path goes round to River Mouth."],
    "moored_boat": ["Somebody's boat, tied up short. This one isn't going anywhere."],
    "cairn": ["A pile of stones with a flag in it. It only means that you can't get any higher."],
    "rope_post": ["An old post. The rope goes to the next one, and that's all it does."],
@@ -565,7 +568,7 @@
   "give": {"goal": "Give {crab} a present", "say": "Take the {gift} from your satchel to {crab}. The big face at the front, not me.", "stuck": "{crab} still hasn't had the {gift}. Touch it in the satchel, then Give."},
   "travel": {"goal": "Touch {crab}'s eyes to choose where next", "say": "Time to see somewhere new? Touch {crab}'s big eyes, and it goes where you say.", "stuck": "We could go somewhere. Touch {crab}'s big eyes, at the front, then a place on the coast."},
   "show": {"goal": "Touch a place on the coast", "say": ""},
-  "ride": {"goal": "On the way to {place}", "say": "Next stop, {place}: {left}. Nothing to do but look.", "stuck": "{left}, I think. It gets there when it gets there."},
+  "ride": {"goal": "On the way to {place}", "say": "Next stop, {place}: {left}. We'll see what's washed up. Until then, have a look round.", "stuck": "{left}, I think. It gets there when it gets there."},
   "water": {"goal": "Water your {thing}", "say": "Your {thing} is thirsty. A drink helps it grow sooner.", "stuck": "This {thing}, here, could do with a drink. Touch it."},
   "new_beach": {"goal": "Explore {place}", "say": "{place}! You haven't been down there yet. Touch the shore.", "stuck": "We're at {place} and we haven't been down. Touch the shore."},
   "water_some": {"goal": "Water the garden, if you like", "say": "Some of these would grow sooner for a drink. They manage without, too.", "stuck": "This one, here, would like a drink. Touch it."},
@@ -1116,6 +1119,7 @@
  "plants": {
   "beach_glory": "Goes wherever it likes along the ground, and flowers when it gets there.",
   "sea_daisy": "Yellow, cheerful and entirely salt-proof.",
+  "fan_flower": "Five petals, and every one of them on the same side.",
   "coconut": "Two weeks to grow up. Stand somewhere else when it's windy.",
   "pandanus": "It stands on its own roots, as if the ground were wet.",
   "silver_grass": "It shows you what the wind is doing.",
@@ -1536,6 +1540,7 @@
     "places": "Other places",
     "finished": "Finished ({n})", "earlier": "{n} steps already done",
     "what": "About {thing}",
+    "wondered": "Nipper has always wondered", "lying": "{n} here", "lying_had": "{n} here, {had} in your satchel", "seedlings": "Seedlings to plant",
     "show": "Show me",
     "go": "Go to {place}",
     "keep": "Keep this in view",
@@ -1689,7 +1694,7 @@
     "sure": "Unravel this one? The wool goes back on its balls, and the knitting is gone.", "keep_it": "Keep it", "undo": "Undo", "redo": "Redo",
     "told_full": "That's as long as you wanted it. Finish it, or make it longer.", "told_finished": "It's on. To take it off, touch the scarf, or the basket.", "told_off": "Off it comes. It's folded in the basket, for when there's a chill.", "told_on": "And on it goes.",
     "two": "{a} & {b}", "one": "All {a}",
-    "wools": {"moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
+    "wools": {"fan_flower": "lilac", "moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
   "satchel": {
@@ -1958,6 +1963,16 @@
   "day": "Jump ahead a day",
   "day_note": "Plants grow, and the crab may move on",
   "back": "Back"
+ },
+ "counts": {
+  "asks": "May we count how far people get?",
+  "yes": "Yes",
+  "no": "No, thanks",
+  "read": "What is counted",
+  "back": "Back",
+  "title": "Count how far I get",
+  "on": "On, without your name",
+  "off": "Off"
  },
  "tell_us": {
   "title": "Tell us",

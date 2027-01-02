@@ -39,6 +39,7 @@ var _pivot := {}  ## What was last turned where it stands: {uid, tile, turn, abo
 var warmed := 0  ## How many times something has been set down or finished.
 var _patch := Node3D.new()  ## The dark patch where a carried thing will land.
 var free: FreeSquares  ## And every square near it that it could stand on.
+var water: WaterSquares  ## And those that it would water.
 var _patches: Array[Node3D] = []  ## The same for whatever goes along with it.
 var _sliding := Vector2.ZERO
 var _other := {}  ## Another finger, while one is carrying: {index, at, for}.
@@ -54,6 +55,7 @@ var _faced_from := INF  ## The turn the view goes back to afterwards.
 func _init(main: Node) -> void:
 	game = main
 	free = FreeSquares.new(main)
+	water = WaterSquares.new(main)
 
 
 func build() -> void:
@@ -249,6 +251,7 @@ func step(dt: float) -> void:
 		_show_patches([])
 		_sliding = Vector2.ZERO
 	free.step(carrying, dt)
+	water.step(carrying, dt)
 
 
 # --- Lifting ------------------------------------------------------------------------------------------------------

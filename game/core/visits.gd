@@ -241,6 +241,8 @@ static func pals(sim: Sim) -> Array:
 
 ## Those who have let me in, or I them.
 static func friends(sim: Sim) -> Array:
+	if not sim.state.get("friends", {}).has("away"):  # Asked for all the time, also by those who have nobody. Then nothing is made.
+		return []
 	return pals(sim).filter(func(p: Dictionary) -> bool: return not p.has("wait"))
 
 

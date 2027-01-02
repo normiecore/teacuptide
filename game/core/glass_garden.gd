@@ -6,7 +6,7 @@ extends RefCounted
 
 const ID := "glass_garden"
 ## What stays small enough. Each has its drawing in look/models/home/hung.gd.
-const SMALL := ["sea_daisy", "paper_daisy", "coral_daisy", "sky_daisy", "lagoon_daisy", "pigface", "sea_spinach", "silver_grass", "nest_fern", "tree_fern", "taro",
+const SMALL := ["sea_daisy", "fan_flower", "paper_daisy", "coral_daisy", "sky_daisy", "lagoon_daisy", "pigface", "sea_spinach", "silver_grass", "nest_fern", "tree_fern", "taro",
 	"beach_glory", "blue_glory", "midnight_glory", "moonflower", "blush_moonflower", "boronia", "white_boronia"]
 const FROM := ["potted", "seed", "gift"]
 

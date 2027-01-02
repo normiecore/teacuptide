@@ -12,6 +12,8 @@ extends "res://tests/explains_itself_test.gd"
 ## hearing   touches the same things and listens: nothing may stay silent. SAY=1 prints what each of them sounds like.
 ## everything  lets go of each kind of thing over each thing, plant, animal and person at home: something happens, or something is
 ##           said. SAY=1 prints every answer, to be read for what is wrong or silly.
+## hasty     touches the picture again and again while scenes, zooms, words and walks go on: each ends sooner, and nothing is
+##           picked, moved or opened by it.
 ## Quick rules about the same are in explains_itself_test.gd, which runs on every pull request.
 
 ## What isn't given back, and why.
@@ -438,6 +440,43 @@ func _listen(what: String, at: Vector2) -> void:
 	if OS.has_environment("SAY"):
 		print("  %s: %s" % [what, ", ".join(all.keys())])
 	check(not all.is_empty() or SILENT.has(what), "a touch on %s can be heard" % what)
+
+
+# --- Somebody in a hurry -------------------------------------------------------------------------------------------------
+
+## Five touches a second in the middle of the picture, for this long. What is carried and what stands at home stays the same.
+func _hurries_for(seconds: float) -> void:
+	var had := [sim.state.bag.duplicate(true), sim.state.home.items.map(func(i: Dictionary) -> Array: return [i.id, i.tile])]
+	for i in int(seconds * 5.0):
+		await tap_at(Vector2(150 + 45 * (i % 3), 330 + 30 * (i % 2)))
+		await wait(0.2)
+	check(str(had) == str([sim.state.bag, sim.state.home.items.map(func(i: Dictionary) -> Array: return [i.id, i.tile])]), "nothing was picked or moved by hurrying")
+
+
+func case_hasty() -> void:
+	# The opening, and what follows it.
+	main._wake_up()
+	await wait(1.0)
+	for i in 60:
+		if not main.scene_view.is_on():
+			break
+		await tap_at(Vector2(195, 420))
+		await wait(0.2)
+	check(not main.scene_view.is_on(), "touches bring the first scene to its end")
+	# Words, with nobody and nothing under the finger.
+	await alone_with("stool")
+	main.hud.say("One line for somebody in a hurry.", 9.0)
+	await _hurries_for(3.0)
+	check(main.mode == main.Mode.HOME, "and it is still home")
+	# Landing, with everything lying about.
+	await home_at("long_sand")
+	main.ashore.go_down()
+	for i in 40:
+		if main.mode == main.Mode.SHORE:
+			break
+		await tap_at(Vector2(195, 120))
+		await wait(0.2)
+	check(main.mode == main.Mode.SHORE, "going ashore still gets there")
 
 
 # --- Everything on everything --------------------------------------------------------------------------------------------

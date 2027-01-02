@@ -108,7 +108,7 @@ func began() -> void:
 	_t = 0.0
 	_down = false
 	_shore.show_trees(false)
-	look_from = {"at": _mouth, "yaw": TURNED + 0.30, "pitch": 0.20, "distance": 4.2, "fov": 50.0, "lift": 0.0}
+	look_from = {"at": _mouth, "yaw": TURNED + 0.30, "pitch": 0.20, "distance": 4.6, "fov": 50.0, "lift": 0.0, "keeps": []}  # Whoever stands between is left out meanwhile, or they fill the picture.
 	if not kept().has("told"):
 		kept().told = true
 		say(FIRST, 4.5)

@@ -64,6 +64,7 @@ var album := AlbumPlay.new(self)
 var pictures := Pictures.new(self)
 var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
+var counts := Counts.new(self)
 var tell_us := TellUs.new(self)
 var newer := Newer.new(self)
 var tides := Tideline.new(self)
@@ -132,6 +133,7 @@ var _save_in := 0.0
 var _leaving := false  ## One home is being changed for another.
 var homes := 0  ## Goes up each time that happens, so that what was being done in the last one knows to stop.
 var _touch_from := Vector2.ZERO
+var _hurrying := -1  ## The finger whose touch brought the view to where it was going.
 var _turned_at := -9.0  ## When the view was last turned by hand.
 var _touch_from_turn := 9.0  ## Seconds between that and this touch.
 var _turn_taken := -1
@@ -197,7 +199,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, counts, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	add_child(tell_us)
@@ -477,7 +479,7 @@ func _wake_up() -> void:
 	person.rotation.y = 0.9
 	person.action = "lie"
 	person.position.y += ObjectModels.SEATS.rug[0].y
-	view.shot = "wake"
+	view.shot = "look"  # Where home is can be seen before anybody is in it. Then it is in play/first_touch.gd.
 	view.recentre()
 	view.cut()
 	travel.touched()
@@ -679,6 +681,7 @@ func _process(dt: float) -> void:
 	scenes.step(dt)
 	scene_view.step(dt)
 	story_play.step(dt)
+	counts.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
@@ -921,6 +924,10 @@ func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
 	if scene_view.puts_crab():
 		return scene_view.crab_pose()
+	if pastimes.now and pastimes.now.has_method("crab_at"):  # It walks along with them.
+		var beside: Array = pastimes.now.crab_at()
+		if not beside.is_empty():
+			return beside
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
@@ -1041,6 +1048,8 @@ func _aim_view(dt: float) -> void:
 		view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 	elif mode == Mode.NAMING:
 		view.follow(dt, crab.yaw(), base * Vector3(0, 8.6, 6.5))
+	elif mode == Mode.WAKING and view.shot == "look":  # Until somebody wakes up: the whole crab, with the garden on it.
+		view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 	elif mode == Mode.WAKING:
 		view.follow(dt, crab.yaw(), base * Vector3(-0.2, 9.9, 1.4))
 	elif _close_for > 0.0:
@@ -1297,6 +1306,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		travel.touched()
+		if _hurries(event):
+			return
 		if event is InputEventScreenTouch and event.pressed:
 			hands.hand_over()
 		if not hands.busy():
@@ -1333,7 +1344,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_touch_for = 0.0
 				_slid = 0.0
 				hud.note.held = hud.note.at(event.position)
-				if hud.dial_has(event.position) or hud.cog_has(event.position) or hud.way_home.has(event.position) or hud.goal_has(event.position) or together.button_has(event.position) or together.answers.press(event.position) or crab_button.has(event.position) or turn_button.has(event.position) or hud.meal.has(event.position) or arrivals.has(event.position) \
+				if _is_button(event.position) or together.answers.press(event.position) or hud.words_have(event.position) \
 						or together.sewing.dyes_have(event.position) or postcards.framing or build.on:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and holding.press(event.position):  # Bare ground, and nobody on it.
@@ -1381,6 +1392,31 @@ func _unhandled_input(event: InputEvent) -> void:
 					_drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
+
+
+func _is_button(at: Vector2) -> bool:
+	return hud.dial_has(at) or hud.cog_has(at) or hud.way_home.has(at) or hud.goal_has(at) or together.button_has(at) or crab_button.has(at) or turn_button.has(at) or hud.meal.has(at) or arrivals.has(at)
+
+
+## The same, with those that have their name on them.
+func _leads_on(at: Vector2) -> bool:
+	return _is_button(at) or hud.label_at(at) in ["Satchel", "Build", "Go ashore"]
+
+
+## A touch while the view still comes in to something only brings it there. What is under the finger would be somewhere else by
+## the time it lifts, so the rest of that touch means nothing.
+func _hurries(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch and event.pressed and _hurrying < 0 and _touches.is_empty() and not hands.busy() and mode != Mode.WAKING and not postcards.framing and not pastimes.is_on() \
+			and not _leads_on(event.position) and view.hurry():
+		showing.hurried()
+		_hurrying = event.index
+		return true
+	if _hurrying < 0 or event.index != _hurrying:
+		return false
+	if event is InputEventScreenTouch:
+		_hurrying = -1
+		return not event.pressed
+	return true
 
 
 ## One finger turns the scene round the player.
@@ -1515,6 +1551,10 @@ func _tap(at: Vector2) -> void:
 	if crab_button.has(at):
 		crab_button.tap()
 		return
+	if hud.words_have(at) and not _leads_on(at):  # Read already. What is behind them was not meant, unless it is there to be touched on a beach.
+		hud.hush()
+		if mode != Mode.SHORE or not ashore.has_under(at):
+			return
 	if hud.meal.has(at):
 		cooking.tell()
 		return
@@ -2419,6 +2459,7 @@ func _notification(what: int) -> void:
 
 ## Whatever was touching the screen is never heard of again, so nothing may wait for it to let go.
 func _lose_fingers() -> void:
+	_hurrying = -1
 	_touches.clear()
 	_pair = []
 	_stepped = false
