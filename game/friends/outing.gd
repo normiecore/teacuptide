@@ -123,6 +123,8 @@ func told(from: String, what: String, with: Dictionary) -> bool:
 		"out_no":
 			if _coming.get(from, {}).get("i", "") == id:
 				_coming.erase(from)
+				if going == id or _is_at(id):
+					game.hud.say(_say("off", {"name": visit.called(from)}), 3.0)
 			_asked_by.erase(from)
 	return true
 
@@ -130,7 +132,7 @@ func told(from: String, what: String, with: Dictionary) -> bool:
 func _ask(from: String, id: String) -> void:
 	var one := Outings.about(id)
 	var far: bool = visit.hosting() and one.at != "home" and game.content.landing_of(one.at) != game.sim.state.crab.place
-	var words := _say("asks_far" if far else "asks", {"name": visit.called(from), "ask": one.ask, "place": game.content.place_in(one.at)})
+	var words := _say("asks_far" if far else "asks", {"name": visit.called(from), "ask": one.ask, "place": game.content.place_in(game.content.landing_of(one.at)) if far else ""})
 	visit.answers.offer(from, words, _yes.bind(id), ASKS_FOR, true, func() -> bool: return _asked_by.get(from, "") == id and going == "" and not _is_at(id), true)
 
 
@@ -154,12 +156,12 @@ func _set_off(id: String) -> void:
 	_by_crab = false
 	var at: String = Outings.about(id).at
 	if visit.away.on():
-		if at != "home" and _landing(at) != visit.away.sim.state.crab.place:
+		if at != "home" and _landing(at) != visit.away.sim.state.crab.place and _coming.get(visit.party.host, {}).get("i", "") != id:  # Whoever said yes to them knows.
 			game.hud.say(_say("host_first", {"name": visit.called(visit.party.host)}), 5.0)
 	elif at != "home" and not _is_there(at):
 		_by_crab = game.travel.go_to_place(at, func() -> void: _by_crab = false)
 		if not _by_crab:
-			game.hud.say(_say("cant", {"crab": game.sentence_name()}), 4.0)
+			game.hud.say(_say("cant", {"crab": game.sentence_name(), "place": game.content.place_in(at)}), 4.0)
 			stop()
 
 

@@ -94,7 +94,7 @@ func tap_ashore(at: Vector2, _origin: Vector3, _ray: Vector3) -> bool:
 
 
 func can_go() -> String:
-	return "" if game.together.away.on() or Outings.is_open(game.sim, id) else words.not_yet.format({"crab": game.sentence_name()})
+	return "" if game.together.away.on() or Outings.is_open(game.sim, id) else words.not_yet
 
 
 func may_join() -> bool:
@@ -640,7 +640,8 @@ func _arrive() -> void:
 	CoastWalk.walked(game.sim, now, _with.values(), _saw.duplicate(), _pics.duplicate())
 	Outings.did(game.sim, id, now, _friends.keys())
 	game.sound.shimmer(1.6)
-	var crab: String = game.sentence_name()
+	var crab: String = game.here_sim().state.crab.name
+	crab = Sayings.capital(crab if crab != "" else "the giant crab")
 	var comes: bool = not game.together.away.on() or _friends.has(game.together.party.host if game.together.party else "")
 	say((words.end if comes else words.end_alone).format({"crab": crab}), 5.0)
 	await pause(2.6)

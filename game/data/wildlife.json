@@ -26,7 +26,7 @@
    {"id": "long_nosed", "name": "Long-nosed", "share": 20, "full": "Long-nosed bandicoot", "latin": "Perameles nasuta", "long": "31 to 43 cm long", "range": "Eastern Australia, from Queensland to Victoria", "mark": "Grey-brown, with tall ears and the longest nose of them.", "fact": "Its holes are cone-shaped, just wide enough for its nose."},
    {"id": "barred", "name": "Eastern barred", "share": 10, "full": "Eastern barred bandicoot", "latin": "Perameles gunnii", "long": "About the size of a rabbit", "range": "Tasmania, and a few places in Victoria", "mark": "Three or four pale bars across the rump, and a white tail.", "fact": "On the mainland there were once about 150 left. People looked after them, and by 2021 there were about 1,500."}
   ], "where": [], "along": "coast_path",
-   "fact": "Bandicoots are born about 12 days after they are begun. Hardly any other mammal is so quick.",
+   "fact": "A bandicoot grows inside its mother for only about 12 days. Hardly any other mammal is so quick.",
    "meet": "A bandicoot. The nose got here first.",
    "lines": ["It has dug a hole the shape of its own nose.", "It looks into the hole, then at you, then into the hole.", "Something down there was crunchy."],
    "habit": "Digs small pointed holes with its front feet and puts its nose down each one.",

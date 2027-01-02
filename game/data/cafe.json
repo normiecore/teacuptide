@@ -26,22 +26,20 @@
  "words": {
   "see": "See the menu",
   "ask": "What will you have?",
-  "special": "{drink}, this season only",
+  "special": "{drink}, on the slate",
   "leave": "Not now",
-  "sit": "Sit down",
   "sip": "Drink",
-  "again": "See the menu",
   "cheers": "Clink cups",
   "coming": "{drink} is on its way.",
   "full": "All four chairs are taken. You can sit when somebody gets up.",
-  "recipe": "Beryl has written out {drink} for you. It's with your recipes at home."
+  "recipe": "Beryl has written out how to make {drink}. It's with your recipes at home."
  },
  "beryl": {
   "first": "Come in. I opened for the ferry crowd. So far that's {bartle}.",
   "nobody_yet": "one man and his cases",
   "only_you": "you",
   "again": [
-   "Sit by the window. Keith will bring it over.",
+   "Sit by the window. Keith does the walking.",
    "Eleven cups washed, none broken. Don't tell Keith it's a record.",
    "Mind the third chair. Keith has polished it."
   ],
@@ -52,6 +50,10 @@
    "Keith came in out of the rain once, and I handed him a tray."
   ]
  },
+ "keith_touch": [
+  "~ Keith is looking at something behind you. There's nothing behind you.",
+  "~ Keith looks at the counter, and then at you."
+ ],
  "keith": [
   "~ Keith puts the cup down and looks at the wall.",
   "~ The cup is down. Keith is halfway back already.",
@@ -61,7 +63,7 @@
   "bartle": {
    "drink": "cafe_coffee",
    "tip": "I have the pandanus coffee. I used to take it standing up.",
-   "pleased": "You had the coffee. Then there are two of us who'll be up all night.",
+   "pleased": "You had the coffee. Then there are two of us. I shall tell Beryl to expect us.",
    "says": [
     "I still sit facing the door. It's only habit now.",
     "I came without my cases. I keep looking round for them."
