@@ -1199,7 +1199,6 @@ func _let_it_rain(on: bool) -> void:
 
 func _end() -> void:
 	_let_it_rain(true)
-	game.travel.untouched = 0.0  # They were watching, and have only now got their hands free.
 	var id: String = now.id
 	if on_set():
 		_go_inside(false)
@@ -1231,6 +1230,7 @@ func _end() -> void:
 	_give_back()
 	_layer.queue_free()
 	game.hud.visible = true
+	game.travel.untouched = minf(game.travel.untouched, 0.0)  # Whatever waited to ask something gives them a moment first.
 	if _crab != "":
 		_crab = ""
 		game.crab.waving = 0.0

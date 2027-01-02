@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first", "watched"]
+	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first", "watched", "asked_meanwhile"]
 
 
 func written() -> void:
@@ -169,6 +169,9 @@ func told_first() -> void:
 ## Whoever watches touches nothing for a minute. Nobody rests meanwhile, and the eyes never shut over the picture: that made it all blue.
 func watched() -> void:
 	await _go()
+	await home_again()  # Where Nettle may have begun to talk, and nobody rests meanwhile.
+	main.close.finish()
+	main.hud.close()
 	for what: String in ["water", "nudged", "rested"]:
 		sim.mark_seen(what)
 	if sim.state.crab.name == "":
@@ -195,3 +198,71 @@ func watched() -> void:
 			main.scene_view._next()
 		await wait(0.3)
 		check(not main.scene_view.is_on() and main.travel.untouched < 5.0 and not main.quiet.resting(), "and not the moment it is over")
+
+
+## Nothing is measured while it is hidden. A question that came up during a scene was left with tiny words on a tray as high as the
+## screen once the scene was over. (A player's picture, 2 January 2027.)
+func asked_meanwhile() -> void:
+	await _go()
+	await home_again()  # Where Nettle may have begun to talk, which would close a question.
+	var said := []
+	var words := "%s\n\n%s" % ["Some words that take two or three lines, as most questions do.".repeat(2), "And some more under them."]
+	var open := func() -> void: main.hud.open_note(words, [["Yes", func() -> void: said.append("yes")], ["Not now", main.hud.close]])
+	main.close.finish()
+	main.hud.close()
+	await wait(0.3)
+	open.call()
+	await wait(0.5)
+	var usual: Rect2 = main.hud._sheet.get_global_rect()
+	main.hud.close()
+	await wait(0.2)
+	check(main.scene_view.begin("whose_hand"), "a scene begins")
+	await _opened()
+	main.travel.untouched = 10.0
+	check(not main.hud.may_ask(), "nothing asks by itself during a scene")
+	open.call()
+	await wait(0.5)
+	for to: Vector2 in [Vector2(200, 700), Vector2(200, 830)]:
+		if to.y < 800.0:
+			_finger(to, true)
+		else:
+			var drag := InputEventScreenDrag.new()
+			drag.position = to
+			root.push_input(drag, true)
+			_finger(to, false)
+	await wait(0.1)
+	check(main.hud._sheet != null, "a finger pulled down over the scene is no answer")
+	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "the scene ends")  # It takes a few frames, and they can be long ones.
+	await wait(0.5)
+	var now: Rect2 = main.hud._sheet.get_global_rect()
+	check(main.hud._sheet.scale == Vector2.ONE and now.is_equal_approx(usual), "a question from during a scene looks as ever after it: %s, and not %s" % [now, usual])
+	var yes: Button = main.hud._sheet.find_children("*", "Button", true, false)[0]
+	for down in [true, false]:
+		_finger(yes.get_global_rect().get_center(), down, true)
+		await wait(0.1)
+	check(said == ["yes"], "and its button answers: %s" % [said])
+	main.hud.close()
+	await wait(0.2)
+	# A list decides by its height whether it slides.
+	main.hud.visible = false
+	main.hud.open_list(main.hud._line("Where to?"), ["Long Sand", "The Green Pool", "Not now"].map(func(to: String) -> Button: return main.hud._answer(to, main.hud.close)))
+	await wait(0.3)
+	main.hud.visible = true
+	await wait(0.3)
+	check(main.hud._sheet.find_children("*", "ScrollContainer", true, false).is_empty() and main.hud._sheet.size.y > 150.0, "a short list doesn't slide after a scene either: %s" % main.hud._sheet.size)
+	main.hud.close()
+	await wait(0.2)
+
+
+func _finger(at: Vector2, down: bool, clicks := false) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.position = at
+	touch.pressed = down
+	root.push_input(touch, true)
+	if clicks:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = at
+		click.pressed = down
+		root.push_input(click, true)

@@ -57,7 +57,7 @@ func _initialize() -> void:
 		var key: String = KEYS[who].repeat(64)
 		phones[who] = Phone.new(server.address(), func() -> Dictionary: return {"key": key, "name": who.capitalize()})
 		root.add_child(phones[who])
-	for step: Callable in [switched_off, switched_on, names, find_each_other, talk, much_to_say, breaks, on_two_phones, too_many_calls, no_answer, strangers, notes, notes_fail, one_at_a_time]:
+	for step: Callable in [switched_off, switched_on, asks_apple_seldom, names, find_each_other, talk, much_to_say, breaks, on_two_phones, too_many_calls, no_answer, strangers, notes, notes_fail, one_at_a_time]:
 		var before := failures
 		await step.call()
 		print(("ok      " if failures == before else "FAILED  ") + step.get_method())
@@ -121,6 +121,88 @@ func switched_on() -> void:
 	check(heard.size() == 1, "all else from the phone arrives")
 	home.free()
 	ProjectSettings.set_setting(SETTING, "")
+
+
+## The iPhone's own side, which writes down what it is asked.
+class Iphone extends Object:
+	var asked := []
+
+	func ask(what: String, _with: String) -> bool:
+		asked.append(what)
+		return true
+
+	func take() -> String:
+		return ""
+
+
+## Apple shows a banner each time the game signs in to Game Center. So it does that seldom, and not each time it is opened.
+func asks_apple_seldom() -> void:
+	ProjectSettings.set_setting(SETTING, server.address() + "/")
+	Apple.kept_at = "user://game_center_test_%d.json" % OS.get_process_id()
+	Visits.switched_on = true
+	var yes := '{"e":"signed_in","id":"G:1","name":"Real","allowed":1,"personal":1}'
+	var phone := await _opened(false)
+	check(phone.side.ask("start") and phone.asked().is_empty(), "before a yes to our server there is nothing to ask Apple")
+	phone.home.free()
+	phone = await _opened()
+	check(phone.side.ask("start") and phone.asked() == ["start"], "the first time Apple is asked")
+	phone.side.hear(yes)
+	check(phone.heard.size() == 1 and phone.heard[0].personal, "and its yes arrives")
+	phone.home.free()
+	phone = await _opened()
+	check(phone.side.ask("start"), "the game is opened again")
+	await wait(func() -> bool: return not phone.heard.is_empty(), "an answer without Apple")
+	check(phone.asked().is_empty() and phone.heard[0].e == "signed_in" and phone.heard[0].allowed and phone.heard[0].personal, "and Apple isn't asked: %s" % [phone.heard])
+	check(not phone.side.ask("may_write") and phone.asked().is_empty(), "nor for writing on the same day")
+	_kept_ago(2.0)
+	check(phone.side.ask("may_write") and not phone.side.ask("may_write") and phone.asked() == ["start"], "after a day it is, once, by whoever is about to write")
+	phone.side.hear(yes.replace('"personal":1', '"personal":0'))
+	check(is_same(phone.heard[-1].personal, false) and not FileAccess.file_exists(Apple.kept_at), "a no arrives, and the old yes is gone")
+	phone.home.free()
+	for days: float in [8.0, -3.0]:
+		_kept_ago(days)
+		phone = await _opened()
+		check(phone.side.ask("start") and phone.asked() == ["start"], "a yes of %d days ago is too old, or from a wrong clock" % days)
+		phone.side.hear('{"e":"sign_in_failed","why":"x"}')
+		check(not FileAccess.file_exists(Apple.kept_at), "and without an answer it is gone")
+		phone.home.free()
+	for broken: String in ["", "[]", '{"yes_utc":"x"}', "{"]:
+		FileAccess.open(Apple.kept_at, FileAccess.WRITE).store_string(broken)
+		phone = await _opened()
+		check(phone.side.ask("start") and phone.asked() == ["start"], "a broken file is no yes")
+		phone.home.free()
+	DirAccess.remove_absolute(Apple.kept_at)
+	Apple.kept_at = Apple.KEPT
+	ProjectSettings.set_setting(SETTING, "")
+
+
+func _kept_ago(days: float) -> void:
+	FileAccess.open(Apple.kept_at, FileAccess.WRITE).store_string(JSON.stringify({"yes_utc": Time.get_unix_time_from_system() - days * 86400.0}))
+
+
+class Opened extends RefCounted:
+	var home := Place.new()
+	var side := Apple.new()
+	var iphone := Iphone.new()
+	var heard := []
+
+	func asked() -> Array:
+		return iphone.asked.filter(func(what: String) -> bool: return what == "start")
+
+
+func _opened(served := true) -> Opened:
+	var it := Opened.new()
+	it.side._link = it.iphone
+	it.side._is_apple = true
+	it.home.add_child(it.side)
+	it.home.game.sim.start_new(1700000000.0)
+	Friends.ensure(it.home.game.sim)
+	it.home.game.sim.state.friends.name = Friends.offered()[0][0]
+	it.home.game.sim.state.friends.served = served
+	it.side.happened.connect(func(e: Dictionary) -> void: it.heard.append(e))
+	root.add_child(it.home)
+	await process_frame
+	return it
 
 
 ## The server works these out for itself, so they can never change.

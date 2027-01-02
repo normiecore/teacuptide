@@ -15,12 +15,20 @@ signal happened(event: Dictionary)
 ## What is always a yes or a no. The iPhone may write it as 1 or 0, and 1 == true is a mistake that closes the finished app.
 const YES_OR_NO := ["ok", "found", "done", "chosen", "allowed", "personal", "saving", "charging", "other_sound", "less_motion", "may", "asked", "quiet"]
 
+## Game Center is only asked whether this player may play with others and write to them. Apple shows a banner each time a game
+## signs in there, and no app can turn that off, so a yes is kept on this phone and asked for again only when it is old.
+const KEPT := "user://game_center.json"
+const YES_LASTS := 7.0 * 86400.0
+const YES_TO_WRITING := 86400.0  ## For somebody about to write, because a parent may have forbidden it meanwhile.
+
 ## With our own server, Game Center only says whether somebody may play and write. An invite to its own kind of visit leads nowhere.
 const FROM_GAME_CENTER := ["accepted", "closed", "match", "joined", "left", "heard", "looking_failed", "failed"]
 
 var ours: OurLink  ## Null while the switch is off.
 var _link: Object
 var _is_apple := false
+var _has_asked := false  ## Whether Game Center has been asked before somebody wrote, since the game was opened.
+static var kept_at := KEPT  ## A test sets this.
 
 
 func _init() -> void:
@@ -73,9 +81,45 @@ func ask(what: String, with := {}) -> bool:
 		return take_from_icloud(str(with.get("id", "")))
 	if ours and _is_apple and what == "leave":
 		_stay(false)
-	if ours and what in OurLink.DOES and not (_is_apple and what == "start"):
+	if what == "may_write":
+		return _ask_about_writing()
+	if ours and what in OurLink.DOES and not (what == "start" and _needs_game_center()):
 		return ours.ask(what, with)
 	return _link != null and _link.call("ask", what, JSON.stringify(with))
+
+
+## Nobody meets by way of Game Center now, so before the player has said yes to our server there is nothing to ask it.
+func _needs_game_center() -> bool:
+	return _is_apple and not _who().is_empty() and _is_served() and not _has_yes(YES_LASTS)
+
+
+## Somebody is about to write to a friend. They needn't wait: if Apple says no, `signed_in` comes again and says so.
+func _ask_about_writing() -> bool:
+	if ours == null or not _is_apple or _has_asked or not _is_served() or _has_yes(YES_TO_WRITING):
+		return false
+	_has_asked = true
+	return _link.call("ask", "start", "{}")
+
+
+## Whether Game Center said yes to both in the last so many seconds.
+func _has_yes(lasts: float) -> bool:
+	if not FileAccess.file_exists(kept_at):
+		return false
+	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(kept_at))
+	if not kept is Dictionary or not kept.get("yes_utc") is float:
+		return false
+	var ago: float = Time.get_unix_time_from_system() - kept.yes_utc
+	return ago >= 0.0 and ago < lasts
+
+
+## Only a yes to both is kept. After anything else Game Center is asked the next time, as it was before.
+func _keep(yes: bool) -> void:
+	if yes:
+		var file := FileAccess.open(kept_at, FileAccess.WRITE)
+		if file:
+			file.store_string(JSON.stringify({"yes_utc": Time.get_unix_time_from_system()}))
+	elif FileAccess.file_exists(kept_at):
+		DirAccess.remove_absolute(kept_at)
 
 
 ## The place by a friend's door where this phone starts to look for an empty one. Notes that friends with an older build left
@@ -132,6 +176,8 @@ func hear(text: String) -> void:
 		if event.e == "accepted" and _link:
 			_link.call("ask", "leave", "{}")
 		return
+	if ours and _is_apple and event.get("e") in ["signed_in", "sign_in_failed"]:
+		_keep(Friends.yes(event.get("allowed")) and Friends.yes(event.get("personal")))
 	if ours and event.get("e") == "signed_in":
 		var me := _who()
 		if not me.is_empty():

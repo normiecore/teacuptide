@@ -418,7 +418,7 @@ func begin_at_home() -> void:
 func _show_what_waits() -> void:
 	if not hosting() or not others().is_empty():
 		_page_waits = false
-	if not _page_waits and _words_wait == "" or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open():
+	if not _page_waits and _words_wait == "" or not game.hud.may_ask() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open():
 		return
 	if _words_wait != "":
 		game.hud.say(_words_wait, 6.0)
