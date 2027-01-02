@@ -10,7 +10,7 @@ extends Node
 ## same home as watching it. This never touches the home. It has actors of its own, and those who live there are only not
 ## drawn meanwhile, so that watching it again is the same as the first time.
 ##
-## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup, and "light" for an
+## A scene is {"id", "place", "cast", "shots"}, with "past": true for one from long ago, with faded colours and white edges, and "light" for an
 ## hour of its own.
 ## Anybody may be "aboard": then all their points are in tiles of the first garden. "plates": [0, 1] in an act lets the old crust slide
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
@@ -99,7 +99,7 @@ var _waits := 0
 var _light := ""
 var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
-var _past := 0.0  ## How far the picture is blue and white.
+var _past := 0.0  ## How far the picture is painted as the past.
 var clock := 0.0  ## Seconds into the shot.
 var _pictured := false  ## It has left its picture, or is to leave none.
 var _stage: Node3D
@@ -191,6 +191,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 		return false
 	var s := _for_this_home(by_id(id))
 	game.close.finish()
+	game.quiet.wake_at_once()
 	game.scenes.stop()
 	game.hud.hush()
 	if game.walker.is_walking():
@@ -257,7 +258,7 @@ func _take_picture() -> void:
 	game.pictures.keep(picture, about)
 
 
-## A picture of the past, in the same blue and white as the scene.
+## A picture of the past, painted as the scene is.
 func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
 	var sheet := SubViewport.new()
 	sheet.size = picture.get_size()
@@ -786,7 +787,8 @@ func step(dt: float) -> void:
 		_pictured = true
 		_take_picture()
 	if _glaze:  # The old picture melts, and its colours with it.
-		_past = move_toward(_past, float(_is_past()), dt / (MELT * 0.8))
+		var goes: bool = shot + 1 == now.shots.size() and not is_still() and clock > _left - MELT * 0.6  # Its white edges go before it is over, or they would jump away.
+		_past = move_toward(_past, float(_is_past() and not goes), dt / (MELT * (0.5 if goes else 0.8)))
 		_show_past()
 	if not is_still():
 		while not _acts.is_empty() and float(_acts[0].get("at", 0.0)) <= clock:

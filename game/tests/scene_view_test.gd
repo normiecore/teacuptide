@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first", "asked_meanwhile"]
+	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first", "watched", "asked_meanwhile"]
 
 
 func written() -> void:
@@ -166,6 +166,40 @@ func told_first() -> void:
 	Story.switch(false)
 
 
+## Whoever watches touches nothing for a minute. Nobody rests meanwhile, and the eyes never shut over the picture: that made it all blue.
+func watched() -> void:
+	await _go()
+	await home_again()  # Where Nettle may have begun to talk, and nobody rests meanwhile.
+	main.close.finish()
+	main.hud.close()
+	for what: String in ["water", "nudged", "rested"]:
+		sim.mark_seen(what)
+	if sim.state.crab.name == "":
+		sim.state.crab.name = "Pebble"
+	main.uses.sit_here(0.0)
+	await wait(0.5)
+	main.quiet._hold = 0.0
+	for at: int in [0, 1]:  # Once rested before it began, and once only while it was on.
+		if at == 0:
+			main.nipper._queue.clear()
+			await until(func() -> bool:
+				main.travel.untouched = 400.0
+				return main.quiet.resting(), "somebody who sits there untouched rests")
+			main.quiet._shut = 0.5
+			await wait(0.2)
+			check(main.quiet.veil > 0.0, "and shuts their eyes")
+		check(main.scene_view.begin("teacup"), "a scene begins")
+		check(main.quiet.veil == 0.0, "nothing lies over it from the start")
+		await _opened()
+		for shot: Dictionary in main.scene_view.now.shots:
+			main.travel.untouched = 400.0
+			await wait(0.6)
+			check(not main.quiet.resting() and main.quiet.veil == 0.0 and main.view.veil == 0.0, "nobody rests in shot %d, and nothing lies over it" % main.scene_view.shot)
+			main.scene_view._next()
+		await wait(0.3)
+		check(not main.scene_view.is_on() and main.travel.untouched < 5.0 and not main.quiet.resting(), "and not the moment it is over")
+
+
 ## Nothing is measured while it is hidden. A question that came up during a scene was left with tiny words on a tray as high as the
 ## screen once the scene was over. (A player's picture, 2 January 2027.)
 func asked_meanwhile() -> void:
@@ -199,6 +233,7 @@ func asked_meanwhile() -> void:
 	await wait(0.1)
 	check(main.hud._sheet != null, "a finger pulled down over the scene is no answer")
 	main.scene_view.skip()
+	await until(func() -> bool: return not main.scene_view.is_on(), "the scene ends")  # It takes a few frames, and they can be long ones.
 	await wait(0.5)
 	var now: Rect2 = main.hud._sheet.get_global_rect()
 	check(main.hud._sheet.scale == Vector2.ONE and now.is_equal_approx(usual), "a question from during a scene looks as ever after it: %s, and not %s" % [now, usual])
