@@ -22,6 +22,10 @@ const PACE := 210.0  ## Points it slides in a second.
 const UP := 0.45
 const REST := 0.55
 const STANDS := 6.0  ## Seconds it is there for whoever wants less movement.
+const TALL := 1.6  ## Metres. What is lower hides nobody.
+const JUST := 40.0  ## Seconds after turning the view in which nobody needs to be shown how.
+const NEAR := 7.0  ## Metres from the line between the eye and somebody within which something built may hide them.
+const BEHIND := 1.5  ## Seconds that somebody has stood out of sight behind something, after which the view wants turning.
 const R := 17.0
 const LIGHT := Color("fff6d2")
 const EDGE := Color("0d2230")
@@ -38,6 +42,10 @@ var _lost := {}  ## Taps in a row on something that wants a drag.
 var _soon := false
 var _since := 0.0  ## Seconds since the last touch began or ended.
 var _visit := -1
+var _look_in := 0.0
+var _covered := false
+var turned_ago := 60.0  ## Seconds since a finger last turned the view.
+var _behind := 0.0  ## Seconds they have been out of sight.
 var _down := {}  ## The touch in progress: {index, from, want, done, for, slid}.
 
 
@@ -66,9 +74,11 @@ func wanted() -> Dictionary:
 		return game.pastimes.now.trail()
 	if hud.cloth.open or game.build.on:
 		return _pull_up() if hud.cloth.out > 0.95 and game.mode == game.Mode.HOME else {}
+	var size: Vector2 = game.get_viewport().get_visible_rect().size
+	if _behind > BEHIND and game.sim.seen("turned"):
+		return {"id": "round", "path": PackedVector2Array([size * Vector2(0.27, 0.60), size * Vector2(0.73, 0.60)]), "any": true}
 	if game.mode != game.Mode.HOME:
 		return {}
-	var size: Vector2 = game.get_viewport().get_visible_rect().size
 	if not game.sim.seen("turned"):
 		return {"id": "turn", "path": PackedVector2Array([size * Vector2(0.27, 0.60), size * Vector2(0.73, 0.60)]), "any": true}
 	if game.nipper.idea.get("id", "") == "lift":
@@ -220,6 +230,7 @@ func step(dt: float) -> void:
 		shown = ""
 	_since += dt
 	_again_in -= dt
+	_look_behind(dt)
 	if not _down.is_empty():  # Whoever has a finger down is trying something already.
 		_down.for += dt
 		_stop(dt)
@@ -248,6 +259,43 @@ func step(dt: float) -> void:
 		_soon = false
 		_again_in = APART if int(_runs[now.id]) % IN_A_ROW == 0 or game.less_motion() else REST
 	_show()
+
+
+## Somebody who walks about without ever turning the view loses themselves behind a house or a rock, and that is where it helps.
+func _look_behind(dt: float) -> void:
+	turned_ago += dt
+	if knows("round") or turned_ago < JUST or game.mode not in [game.Mode.HOME, game.Mode.SHORE]:
+		_behind = 0.0
+	else:
+		_look_in -= dt
+		if _look_in <= 0.0:
+			_look_in = 0.3
+			_covered = is_covered(game.person.global_position + Vector3(0, 0.9, 0))
+		_behind = _behind + dt if _covered else 0.0
+
+
+## Whether a hill or something large that was built stands between the eye and there. What only leaves hide doesn't count.
+func is_covered(place: Vector3) -> bool:
+	var eye: Vector3 = game.view.global_position
+	var far := eye.distance_to(place)
+	var ray := eye.direction_to(place)
+	if game.mode == game.Mode.SHORE:
+		return game.ashore._behind_a_hill(eye, ray, far - 0.5)
+	for item: Dictionary in game.sim.state.home.items:
+		var node: Node3D = game.home.things.get(int(item.uid))
+		if node == null or not node.is_visible_in_tree() or ObjectModels.height(item.id) < TALL:
+			continue
+		if Geometry3D.get_closest_point_to_segment(node.global_position, eye, place).distance_to(node.global_position) > NEAR:  # Nowhere near the line, so its parts needn't be looked through.
+			continue
+		for part: Node in node.find_children("*", "MeshInstance3D", true, false):
+			var skin := part as MeshInstance3D
+			if not skin.visible:
+				continue
+			var inv := skin.global_transform.affine_inverse()
+			var box := skin.get_aabb()
+			if AABB(box.position + box.size * 0.1, box.size * 0.8).intersects_segment(inv * eye, inv * (place - ray * 0.4)) != null:
+				return true
+	return false
 
 
 func _may_begin() -> bool:

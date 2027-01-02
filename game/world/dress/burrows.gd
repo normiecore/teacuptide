@@ -29,6 +29,7 @@ static func dress(shore: Shore, _n: Nature) -> void:
 	await Cover.breath()
 	var m := MeshKit.new(312)
 	_hall(m)
+	shore.tells("coat", _at(1.56, -15.46) + Vector3(0, 0.8, 0), 0.9, 26.0)
 	_bedroom(m)
 	await Cover.breath()
 	_pantry(m)

@@ -80,7 +80,7 @@ func open_page() -> void:
 	phone.add_child(_tick(words.report, with_report, func(yes: bool) -> void: with_report = yes))
 	var read: Button = hud._answer(words.read, _read, 17)
 	read.set_meta("bare", true)
-	read.custom_minimum_size = Vector2(56, 44)
+	read.custom_minimum_size = Vector2(56, 46)
 	read.size_flags_horizontal = Control.SIZE_SHRINK_END
 	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
 		read.add_theme_color_override(state, Hud.CREAM)
@@ -192,7 +192,7 @@ func _tick(says: String, now: bool, changed: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.set_meta("bare", true)
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 46)  # The page is drawn a little smaller with the largest words.
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var room := StyleBoxEmpty.new()
 	room.content_margin_left = 34.0

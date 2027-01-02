@@ -261,8 +261,30 @@ func _touch_room(at: Vector2) -> void:
 	if which >= 0 and which != _over:
 		room.touch(which)
 		game.buzz(0.12)
+		_gives()
 	if which >= 0:
 		_over = which
+
+
+## Whoever has touched what is in there finds a small shell on the floor that hums the same, once. So the place leads somewhere.
+func _gives() -> void:
+	if kept().has("gave") or room is ShellRooms.Moon and not (room as ShellRooms.Moon).on:  # There it comes with the stars.
+		return
+	kept().gave = true
+	game.sim.state.bag.stored_items.append({"id": "humming_shell", "from_place": PLACE, "skin": null})
+	game.sim.dirty = true
+	game.save()
+	var small: Node3D = game.look.put_mesh(ObjectModels.get_mesh("humming_shell"), room, Vector3(0.55, 0.12, 0.75), false)
+	small.scale = Vector3.ONE * 0.01
+	var t := small.create_tween()
+	t.tween_interval(1.4)
+	t.tween_callback(func() -> void: sound("plop", 0.3, 1.2))
+	t.tween_property(small, "scale", Vector3.ONE * 1.5, 0.01 if game.less_motion() else 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_callback(func() -> void: say(game.words.tall_shell.gives, 5.0))
+	t.tween_interval(2.6)
+	t.tween_callback(func() -> void:
+		game.into_satchel(small, small.queue_free)
+		game.hud.got(game.words.tall_shell.got))
 
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
@@ -272,8 +294,12 @@ func _enter() -> void:
 	stage = GOING
 	_t = 0.0
 	var seen: Array = kept().get_or_add("seen", [])
-	show_room(ShellRooms.choose(seen))
+	for id: String in seen:  # From before those were kept by themselves.
+		if ShellRooms.ALL.has(id):
+			game.sim.mark_seen(ShellRooms.ROOM + id)
+	show_room(ShellRooms.choose(seen, ShellRooms.ALL.keys().filter(func(id: String) -> bool: return id not in ShellRooms.heard(game.sim))))
 	seen.append(found)
+	game.sim.mark_seen(ShellRooms.ROOM + found)
 	game.sim.mark_seen("tall_shell")
 	if ShellRooms.kind(found) == 1:  # For The story so far (data/story/part_0.json).
 		game.sim.mark_seen("shell_" + found)

@@ -6,7 +6,7 @@ extends CanvasLayer
 const CREAM := Color("fff4dc")
 const INK := Color("1d3a52")
 const NIGHT := Color("0d2230")
-const THREAD := Color("e7c98c")
+const THREAD := Color("efd49c")
 const AMBER := Color("a4511b")  ## Thread, for words on a pale sky.
 const SATCHEL := 92.0
 

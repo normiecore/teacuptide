@@ -7,7 +7,7 @@ extends "res://tests/panels_shot.gd"
 const SMALLEST := 11  ## Letters, in points.
 static var _bare := RegEx.create_from_string("^\\s*\\d+ (of|/) \\d+\\s*$")  ## A count that doesn't say of what.
 const TRUE_OF_EACH := ["Home ", "Done on "]  ## A line like these may stand on many rows: it is a fact about each. Any other said three times goes over them, once.
-const FINGER := 40.0  ## A button less high than this is reported.
+const FINGER := 44.0  ## A button less high than this is reported.
 const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
 var main: Node
