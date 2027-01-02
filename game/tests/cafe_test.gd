@@ -99,3 +99,17 @@ func case_out_half_way() -> void:
 	cafe().leave()  # At once, as when a call comes.
 	await wait(4.0)
 	check(not cafe().on and not is_instance_valid(cafe()._root) and cafe().seat == -1, "nothing that was under way goes on")
+
+
+## Every chair, with its back and its feet, stands clear of the walls, of the sill and of the other chairs.
+func case_no_chair_is_in_a_wall() -> void:
+	var box := FurnitureModels.whole("dining_chair").get_aabb()
+	var all: Array = CafeModels.CHAIRS.map(func(c: Array) -> Array: return [CafeModels.TABLE + (c[0] as Vector3), c[1]]) + CafeModels.OTHERS.map(func(c: Array) -> Array: return [CafeModels.FAR + (c[0] as Vector3), c[1]])
+	var grounds: Array = []
+	for c: Array in all:
+		var around := Transform3D(Basis(Vector3.UP, c[1]), c[0]) * box
+		check(around.position.x > -CafeModels.SILL and around.end.x < CafeModels.SILL, "the chair at %s is clear of the walls: %s" % [c[0], around])
+		check(absf(around.position.z) < CafeModels.D and around.end.z < CafeModels.D, "and of the ends")
+		for other: AABB in grounds:
+			check(not around.grow(-0.06).intersects(other), "and not in another: %s and %s" % [around, other])
+		grounds.append(around)
