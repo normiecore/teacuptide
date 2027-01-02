@@ -3,7 +3,7 @@ extends "res://tests/either_test.gd"
 ## ten others. Every price is paid as it says and comes back when it is unpicked, and the cloth can be seen in it.
 
 const COAT := "winter_coat"
-const FINER := ["striped_shirt", "dungarees", "apron", "sun_dress", "shawl", "night_shirt", "bow", "neckerchief", "bell_ribbon", "night_cap"]
+const FINER := ["striped_shirt", "dungarees", "apron", "slippers", "walking_boots", "small_bag", "sun_dress", "shawl", "night_shirt", "bow", "neckerchief", "bell_ribbon", "night_cap"]
 
 
 ## A home that knows the coat, with this in the satchel, needles, and so much wool nobody has spun.

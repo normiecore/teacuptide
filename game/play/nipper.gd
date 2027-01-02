@@ -985,6 +985,14 @@ func _may_ask_you() -> bool:
 			and _queue.is_empty() and _hush > ROOM and game.mode == game.Mode.HOME and game.shore == null and game.travel.untouched > 1.2 and not game.hud.is_open()
 
 
+## He says once where looks are changed, some time after he has asked for a name, and the buttons for it come out as he does.
+## Whoever has found it by themselves doesn't hear it.
+func _may_tell_looks() -> bool:
+	var sim: Sim = game.sim
+	return game.ideas_on and (sim.seen("asked_you") or Friends.me(sim) != "") and sim.seen("made") and sim.seen("planted") and not _wonders and not sim.seen("looks_told") and not sim.state.has("looks") and _calm >= 0.9 and _queue.is_empty() and _hush > ROOM \
+			and game.mode == game.Mode.HOME and game.shore == null and game.travel.untouched > 1.2 and not game.hud.is_open() and not game.hud.cloth.open and not game.rooms.on()
+
+
 ## With the player's name in it, once they have said it.
 func _by_name(text: String) -> String:
 	if Friends.me(game.sim) != "":

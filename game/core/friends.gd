@@ -336,7 +336,7 @@ static func tidy_card(card: Variant, sim: Sim) -> Dictionary:
 		return out
 	out.name = str(card.get("name", ""))
 	out.rosy = yes(card.get("rosy"))
-	out.worn = tidy_worn(card.get("worn"), ["head", "neck", "body", "feet"])
+	out.worn = tidy_worn(card.get("worn"), Wardrobe.SLOTS)
 	var back: Variant = _group(_group(card.get("worn")).get("back")).get("id")
 	if back is String and back in Carry.PACKS:
 		out.worn.back = {"id": back, "dye": ""}

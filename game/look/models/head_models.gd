@@ -21,15 +21,19 @@ const CLOTH := {"chestnut": "b0603f", "black": "3d4f7c", "brown": "c98a3c", "aub
 const EYES := {"dark": "2b2430", "brown": "9a5a30", "green": "4fa05c", "blue": "4a8fd0", "grey": "93a3b2"}
 const STYLES := ["bob", "crop", "shave", "curls", "ponytail", "braids", "bun", "long", "waves", "locs", "quiff", "headscarf"]
 const BARE_EARS := ["crop", "shave", "ponytail", "braids", "bun", "quiff"]
-const EXTRAS := ["freckles", "glasses", "hearing_aid"]
-const MOST_EXTRAS := 3
+## A new one goes at the end, is drawn in _extra or _beard, and gets its place on a tab of ui/looks_page.gd. Older versions of the
+## game, and friends who have them, leave out what they don't know.
+const EXTRAS := ["freckles", "glasses", "hearing_aid", "square_glasses", "half_moons", "moustache", "goatee", "short_beard", "full_beard"]
+const GLASSES := ["glasses", "square_glasses", "half_moons"]
+const BEARDS := ["moustache", "goatee", "short_beard", "full_beard"]
+const ONE_OF := [GLASSES, BEARDS]  ## Of each of these somebody has one at most.
 const HANGS := ["long", "headscarf"]  ## Loose ends of these stay down the back when the head turns. Others go along with it.
 const USUAL := {"skin": 0, "hair": "bob", "shade": "chestnut", "eyes": "dark", "extras": []}
 
 static var _made := {}
 
 ## What each part of a head is made of, if not skin.
-const STUFFS := {"hair": "hair", "under": "hair", "back": "hair", "tail": "hair", "over": "hair", "brows": "hair", "scarf": "cloth", "eyes": "eye", "iris": "eye", "extra": "smooth"}
+const STUFFS := {"hair": "hair", "under": "hair", "back": "hair", "tail": "hair", "over": "hair", "brows": "hair", "scarf": "cloth", "eyes": "eye", "iris": "eye", "extra": "smooth", "beard": "hair"}
 
 
 ## Looks that can be drawn, whatever was given: a home saved by a newer game, or anything at all from somebody else's phone.
@@ -49,9 +53,14 @@ static func tidy(anything: Variant) -> Dictionary:
 	var extras: Variant = given.get("extras")
 	if extras is Array:
 		for id: String in EXTRAS:
-			if out.extras.size() < MOST_EXTRAS and id in extras:
+			if id in extras and not out.extras.any(rules_out.bind(id)):
 				out.extras.append(id)
 	return out
+
+
+## Whether two of the extras can't be had at once.
+static func rules_out(one: String, other: String) -> bool:
+	return one != other and ONE_OF.any(func(of: Array) -> bool: return one in of and other in of)
 
 
 ## The colour of somebody's skin, for their arms and hands too.
@@ -98,7 +107,9 @@ static func parts(looks: Dictionary, rosy := false) -> Array:
 			out.append([m, part])
 	var extras: Variant = looks.get("extras", [])
 	for id: String in EXTRAS:
-		if extras is Array and id in extras:
+		if extras is Array and id in extras and id in BEARDS:
+			out.append([tinted("beard:" + id, _beard.bind(id), HAIR, hair), "head"])
+		elif extras is Array and id in extras:
 			# Over the hair, for whoever has their ears covered.
 			var over_hair := "_over" if id == "hearing_aid" and style not in BARE_EARS else ""
 			var made := drawn("extra:" + id + over_hair, _extra.bind(id + over_hair))
@@ -226,8 +237,13 @@ static func _extra(m: MeshKit, id: String) -> void:
 				m.stick(Vector3(s * 0.192, 1.250, 0.288), Vector3(s * 0.290, 1.245, 0.15), 0.0115, brass, 6)
 				m.stick(Vector3(s * 0.288, 1.245, 0.155), Vector3(s * 0.320, 1.235, 0.02), 0.0110, brass, 6)
 			m.tube([Vector3(-0.037, 1.250, 0.303), Vector3(0, 1.262, 0.310), Vector3(0.037, 1.250, 0.303)], [0.0105, 0.0105, 0.0105], brass, 5, 4)
-
-
+		"square_glasses":  # Thick, and as red as a lacquered box.
+			_rims(m, Color("b8402f"), 0.0155, func(a: float) -> Vector2:
+				var c := Vector2(cos(a), sin(a))
+				return Vector2(signf(c.x) * pow(absf(c.x), 0.45) * 0.084, signf(c.y) * pow(absf(c.y), 0.45) * 0.066 + 0.002), 1.262)
+		"half_moons":  # For looking over.
+			_rims(m, Color("5f8fa0"), 0.0115, func(a: float) -> Vector2:
+				return Vector2(cos(a) * 0.076, (sin(a) * 0.058 if sin(a) < 0.0 else sin(a) * 0.006) - 0.026), 1.212)
 		"hearing_aid":  # Behind one ear, with a clear tube to a small mould inside it.
 			m.tube([Vector3(0.352, 1.262, 0.012), Vector3(0.366, 1.266, -0.035), Vector3(0.360, 1.215, -0.068), Vector3(0.345, 1.165, -0.062)], [0.014, 0.019, 0.022, 0.017], AID, 8, 8)
 			m.tube([Vector3(0.354, 1.262, 0.010), Vector3(0.366, 1.240, 0.022), Vector3(0.358, 1.212, 0.004)], [0.008, 0.008, 0.009], Color("f3e6c8"), 6, 6)
@@ -237,6 +253,68 @@ static func _extra(m: MeshKit, id: String) -> void:
 			m.ball(Vector3.ZERO, Vector3(0.020, 0.052, 0.052), AID, 14, 7)
 			m.ball(Vector3(0.012, 0, 0), Vector3(0.015, 0.026, 0.026), Color("f3e6c8"), 10, 6)
 			m.xf = Transform3D.IDENTITY
+
+
+## Two rims, a bridge and the sides. `rim` takes an angle and gives how far from the middle of the eye it goes, across and up.
+static func _rims(m: MeshKit, color: Color, thick: float, rim: Callable, bridge: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		var ring := []
+		var fat := []
+		for i in 17:
+			var at: Vector2 = rim.call(i * TAU / 16.0)
+			ring.append(Vector3(s * (EYE.x + at.x), 1.240 + at.y, 0.316 - 0.20 * maxf(0.0, at.x)))
+			fat.append(thick)
+		m.tube(ring, fat, color, 6, 32)
+		m.stick(Vector3(s * 0.195, bridge, 0.294), Vector3(s * 0.290, 1.245, 0.15), thick * 0.85, color, 6)
+		m.stick(Vector3(s * 0.288, 1.245, 0.155), Vector3(s * 0.320, 1.235, 0.02), thick * 0.80, color, 6)
+	m.tube([Vector3(-0.036, bridge, 0.312), Vector3(0, bridge + 0.008, 0.318), Vector3(0.036, bridge, 0.312)], [thick * 0.85, thick * 0.85, thick * 0.85], color, 5, 4)
+
+
+# --- Beards -------------------------------------------------------------------------------------------------------
+
+
+## The mouth opens under all of them, so none comes over it.
+static func _beard(m: MeshKit, id: String) -> void:
+	match id:
+		"moustache":
+			_moustache(m, 0.112, 0.031)
+		"goatee":
+			_moustache(m, 0.066, 0.019)
+			_on_chin(m, 0.46, 0.030, 0.955, 0.0)
+		"short_beard":
+			_moustache(m, 0.078, 0.021)
+			_on_chin(m, 1.50, 0.022, 0.960, 0.0)
+		"full_beard":
+			_moustache(m, 0.100, 0.029)
+			_on_chin(m, 1.50, 0.062, 0.900, 1.0)
+
+
+## Two drops that meet under the nose, with the ends turned up.
+static func _moustache(m: MeshKit, wide: float, fat: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		m.tube([Vector3(s * 0.002, 1.179, 0.293), Vector3(s * wide * 0.5, 1.174, 0.293), Vector3(s * wide, 1.160, 0.272), Vector3(s * wide * 1.25, 1.180, 0.252)],
+				[fat * 0.70, fat, fat * 0.72, fat * 0.20], func(_u: float, v: float, _p: Vector3) -> Color: return _tone(0.75 - 0.35 * v), 7, 8)
+
+
+## Hair over the chin and up the jaw, as far round as `reach`, an angle from the nose. `thick` is how far it stands off the face,
+## `low` where it ends, and `locks` how deep the creases in it go.
+static func _on_chin(m: MeshKit, reach: float, thick: float, low: float, locks: float) -> void:
+	m.surf(26, 9, func(u: float, v: float) -> Vector3:
+		var f := (u - 0.5) * 2.0 * reach
+		var a := absf(f)
+		var side := smoothstep(0.35, 1.25, a)  # From the chin to beside the ear.
+		var top := lerpf(1.112, 1.245, side) - 0.030 * exp(-pow((a - 0.52) / 0.20, 2.0))
+		var end := lerpf(low, 1.115, smoothstep(0.45, 1.5, a)) + 0.012 * locks * _lobes(f, 9.0)
+		if reach < 1.0:  # Only on the chin it is round.
+			var half := sqrt(maxf(0.0, 1.0 - pow(f / reach, 2.0)))
+			top = lerpf(1.04, top, half)
+			end = lerpf(1.04, end, half)
+		var y := lerpf(top, end, sin(v * PI * 0.5))
+		var k := sqrt(maxf(0.10, 1.0 - pow((MIDDLE.y - y) / 0.335, 2.0)))  # As the face goes, and a little fuller below.
+		var round_ := pow(sin(PI * clampf(v * 0.80 + 0.06, 0.0, 1.0)), 0.55) * (1.0 - 0.45 * side) * smoothstep(reach + 0.02, reach - 0.14, a)
+		var off := thick * (round_ + 0.16 * locks * _lobes(f, 9.0) * v) - 0.006
+		return MIDDLE + Vector3(sin(f) * (0.322 * k + off), y - MIDDLE.y, cos(f) * (0.296 * k + off)), func(u: float, v: float, _p: Vector3) -> Color:
+			return _tone(0.42 + 0.45 * _lobes((u - 0.5) * 2.0 * reach, 9.0) * (0.35 + 0.65 * locks) - 0.15 * v), false)
 
 
 # --- Hair ---------------------------------------------------------------------------------------------------------

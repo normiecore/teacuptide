@@ -10,7 +10,8 @@ extends RefCounted
 
 const PEGS := {"short_washing_line": 2, "washing_line": 4, "long_washing_line": 6, "towel_rail": 1}
 const OWN := "own"  ## Among the dyes, in place of a flower: the colour a garment came with.
-const SLOTS := ["head", "body", "neck", "feet"]
+const SLOTS := ["head", "body", "neck", "feet", "side"]  ## The last is a bag at the hip. What is on the back is a pack, in core/carry.gd.
+const ONLY_PEOPLE := ["feet", "side"]  ## Not for an animal or a scarecrow.
 const FITS_ANYONE := ["head", "neck"]  ## What a small crab or an animal can wear. The rest is cut for a person, or knitted.
 const SUN_DRIED := 3600.0  ## Hung this long, a thing is warm from the sun for the rest of the visit.
 
