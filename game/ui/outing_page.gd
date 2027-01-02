@@ -14,7 +14,7 @@ func _init(from: CrabPlay, safe: Vector2) -> void:
 
 ## [{id: the outing, utc, with: [names], saw: [animals], pics: [pictures]}], the last first.
 static func rows(sim: Sim) -> Array:
-	var out := CoastWalk.walks(sim).map(func(w: Dictionary) -> Dictionary: return w.merged({"id": CoastWalk.ID}))
+	var out := CoastWalk.walks(sim).map(func(w: Dictionary) -> Dictionary: return w.merged({"id": CoastWalk.ID}, true))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.utc > b.utc)
 	return out
 

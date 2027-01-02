@@ -51,7 +51,7 @@ func open_all() -> void:
 	var says := Friends.phrases().map(func(p: Array) -> Control: return _to_say(p[0]))
 	for b: Button in acts:
 		b.add_theme_color_override("font_color", Hud.CREAM)
-	hud.open_parts([hud.many(together.portrait.answers() + [hud._side_by_side(acts, wide), hud._side_by_side(says, 2 if Paper.text < 1.2 else 1)] + together.chat.choices(), 1, 400.0), hud._side_by_side([hud._answer("Back", together.chat.back, 18), hud._answer("Close", hud.close, 18)], 2)], hud.close)
+	hud.open_parts([hud.many(([hud._answer(together.outing.pages.words("go_somewhere"), together.outing.pages.open)] if together.outing.pages.is_ready() else []) + together.portrait.answers() + [hud._side_by_side(acts, wide), hud._side_by_side(says, 2 if Paper.text < 1.2 else 1)] + together.chat.choices(), 1, 400.0), hud._side_by_side([hud._answer("Back", together.chat.back, 18), hud._answer("Close", hud.close, 18)], 2)], hud.close)
 
 
 ## `with` is somebody this answers, or "".
