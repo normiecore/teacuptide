@@ -6,6 +6,7 @@ extends YardPage
 ## The numbers count what has gone in together with what is in the satchel, so they answer "have I got enough yet?".
 
 signal put
+signal see  ## The whole of it, as it would stand there.
 
 var called := ""  ## The stage.
 var brings := ""
@@ -13,6 +14,7 @@ var cost := {}
 var there := {}  ## Of every material: what is in it already and what is in the satchel, together.
 var can_give := false
 var list: Callable  ## {what: how many} in words.
+var can_see := false  ## Whether that can be shown (play/house_look.gd).
 var look := ""  ## The picture of it.
 
 
@@ -34,7 +36,13 @@ func lacks() -> Dictionary:
 
 func button_box() -> Rect2:
 	var high := 54.0 * _grown()
-	return Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
+	var box := Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
+	return box.grow_side(SIDE_LEFT, -box.size.x * 0.38 - 8.0) if can_see else box
+
+
+func see_box() -> Rect2:
+	var box := button_box()
+	return Rect2(Tray.PAD, box.position.y, box.position.x - Tray.PAD - 8.0, box.size.y) if can_see else Rect2()
 
 
 func row_box() -> Rect2:
@@ -56,7 +64,14 @@ func cell_box(i: int) -> Rect2:
 	return Rect2(Vector2(row_box().get_center().x + wide * (i - kinds.size() * 0.5), row_box().position.y), Vector2(wide, _cell())).grow(-2.5)
 
 
+func _at(at: Vector2) -> String:
+	return "see" if see_box().has_point(at) else super(at)
+
+
 func _do(what: String) -> void:
+	if what == "see":
+		see.emit()
+		return
 	if what != "button":
 		super(what)
 	elif can_give:
@@ -98,5 +113,8 @@ func _draw_shelves() -> void:
 		_middle(said.of.format({"n": n, "all": int(cost[of])}), under, 16, CREAM if enough else LACKS)
 		if not enough:
 			draw_line(Vector2(under.get_center().x - 22.0, under.end.y), Vector2(under.get_center().x + 22.0, under.end.y), LACKS, 1.6)
+	if can_see:
+		Tray.well(self, see_box(), false, _down and _on == "see")
+		_middle(said.finished, see_box(), 17, CREAM)
 	Tray.well(self, button_box(), can_give, _down and _on == "button")
 	_middle(said.finish if lacks().is_empty() else said.put if can_give else said.lacks.format({"wants": list.call(lacks())}), button_box(), 21, CREAM if can_give else LACKS)

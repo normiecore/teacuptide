@@ -29,6 +29,9 @@ const SHELF := {"keepsake_shelf": [Vector3(-0.20, 1.03, 0), Vector3(0.20, 1.03, 
 		Vector3(-0.66, 0.13, 0.02), Vector3(-0.22, 0.13, 0.02), Vector3(0.22, 0.13, 0.02), Vector3(0.66, 0.13, 0.02)]}
 
 
+static var roofed := ""  ## While a house is drawn with a roof of something else (look/models/coat_models.gd): of what.
+
+
 static func has(id: String) -> bool:
 	return HEIGHT.has(id)
 
@@ -56,13 +59,16 @@ static func _hut(m: MeshKit) -> void:
 	for x: float in [-1.09, 1.09]:
 		m.quad(Vector3(x, 1.80, -1.0), Vector3(x, 1.80, 1.0), Vector3(x, 2.52, 0.02), Vector3(x, 2.52, -0.02), boards.darkened(0.05), Vector3.ZERO)
 	m.part(4, "lay")
-	for s: float in [-1.0, 1.0]:  # Shingles, row over row.
+	if roofed != "":
+		CoatModels.roof(m, roofed, 1.20, 1.14, 1.78, 2.54)
+	for s: float in [-1.0, 1.0] if roofed == "" else []:  # Shingles, row over row.
 		for row in 5:
 			for i in 9:
 				var t := row / 5.0
 				m.box(Vector3(-1.16 + i * 0.29 + 0.06 * (row % 2), lerpf(1.78, 2.55, t) + 0.07, s * lerpf(1.10, 0.13, t)), Vector3(0.27, 0.045, 0.34),
 						m.vary(Color("a5674a").lerp(Color("7f9152"), 0.55 * float((i * 5 + row * 3) % 7 == 0)), 0.04), Vector3(s * 0.66, 0, 0), 0.010)
-	m.tube([Vector3(-1.34, 2.66, 0), Vector3(1.34, 2.66, 0)], [0.07, 0.07], DARK_WOOD, 7, 2)
+	if roofed == "":
+		m.tube([Vector3(-1.34, 2.66, 0), Vector3(1.34, 2.66, 0)], [0.07, 0.07], DARK_WOOD, 7, 2)
 	m.part(5, "set")
 	m.box(Vector3(-0.75, 2.45, -0.45), Vector3(0.34, 0.72, 0.34), STONE)
 	m.box(Vector3(-0.75, 2.80, -0.45), Vector3(0.42, 0.08, 0.42), STONE.darkened(0.1))
@@ -138,13 +144,16 @@ static func _cottage_roof(m: MeshKit, up: float) -> void:
 	for x: float in [-1.62, 1.62]:
 		m.quad(Vector3(x, 1.86 + up, -1.04), Vector3(x, 1.86 + up, 1.04), Vector3(x, 2.76 + up, 0.02), Vector3(x, 2.76 + up, -0.02), COTTAGE_WALL, Vector3.ZERO)
 	m.part(3, "set")
-	for s: float in [-1.0, 1.0]:
+	if roofed != "":
+		CoatModels.roof(m, roofed, 1.70, 1.20, 1.80 + up, 2.72 + up)
+	for s: float in [-1.0, 1.0] if roofed == "" else []:
 		for row in 6:
 			for i in 13:
 				var t := row / 6.0
 				m.tube([Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.05 + up, s * lerpf(1.20, 0.18, t) + s * 0.10), Vector3(-1.68 + i * 0.28, lerpf(1.80, 2.72, t) + 0.20 + up, s * lerpf(1.20, 0.18, t) - s * 0.12)], [0.135, 0.125],
 						m.vary(Color("c4603f"), 0.045), 7, 1)
-	m.tube([Vector3(-1.80, 2.86 + up, 0), Vector3(1.80, 2.86 + up, 0)], [0.10, 0.10], Color("a94f35"), 8, 2)
+	if roofed == "":
+		m.tube([Vector3(-1.80, 2.86 + up, 0), Vector3(1.80, 2.86 + up, 0)], [0.10, 0.10], Color("a94f35"), 8, 2)
 	m.part(4, "set")
 	_cottage_chimney(m, 2.30 + up, 3.145 + up)
 

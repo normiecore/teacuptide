@@ -85,11 +85,12 @@ static func up_so_far(content: Content, thing: Dictionary) -> Mesh:
 	if share <= 0.0 or not has(thing.id):
 		return null
 	var adds := "%s~+%d" % [thing.id, Stages.built(thing) + 1]
-	var all := ObjectModels.pieces(adds)
+	var skin := FurnitureModels.dye_of(thing) if Coat.is_one(thing.get("skin")) else ""
+	var all := ObjectModels.pieces(adds) if skin == "" else CoatModels.pieces(adds, skin)
 	var many_up := clampi(floori(share * all.size() + 0.35), 0, all.size() - 1)
 	if many_up == 0:
 		return null
-	var key := "%s:%d" % [adds, many_up]
+	var key := "%s:%d%s" % [adds, many_up, skin]
 	if not _so_far.has(key):
 		_so_far[key] = ClothesModels.joined(all.slice(0, many_up).map(func(piece: Dictionary) -> Mesh: return piece.mesh))
 	return _so_far[key]

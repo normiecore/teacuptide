@@ -10,10 +10,11 @@ var game: Node
 var id := ""  ## What is looked at, or "".
 var tile := Vector2i.ZERO
 var turn := 0
+var skin: Variant = null  ## How a house is to look (core/coat.gd), if that was chosen.
 var _job := {}  ## The same as something in the hand, for the rules on where it fits.
 var _node: Node3D
 var _finger := -1
-var _pressed := ""  ## "close", "turn", "make", "tray", or "ground" while it is moved.
+var _pressed := ""  ## "close", "turn", "look", "make", "tray", or "ground" while it is moved.
 var _from := Vector2.ZERO
 var _out := 0.0
 var _layer := Control.new()
@@ -46,6 +47,7 @@ func open(what: String) -> void:
 		return
 	id = what
 	turn = 0
+	skin = null
 	_look_for_room()
 	if _job.fits.is_empty():
 		id = ""
@@ -56,12 +58,44 @@ func open(what: String) -> void:
 	game.hud.building = true
 	_node = Node3D.new()
 	game.home.add_child(_node)
-	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id, FurnitureModels.dye_of(Layered.as_made(game.sim, id))), _node)
-	part.set_instance_shader_parameter("ghost", 1.0)
+	_dress()
 	tile = _in_sight()
 	_stand(true)
 	game.sound.effect("page", 1.1, 0.7)
 	game.hud.say(game.words.satchel.try, 5.0)
+
+
+func _dress() -> void:
+	for old: Node in _node.get_children():
+		old.queue_free()
+	var part: MeshInstance3D = game.look.put_mesh(ObjectModels.whole(id, FurnitureModels.dye_of(Layered.as_made(game.sim, id)) if skin == null else skin), _node)
+	part.set_instance_shader_parameter("ghost", 1.0)
+
+
+## A house is seen whole there, in the roof and the colours it would have.
+func _look() -> void:
+	_node.visible = false
+	game.house_look.open_for(id, skin, _node.global_transform, func(chosen: Variant) -> void:
+		if id != "":
+			skin = chosen
+			_dress())
+
+
+## What it takes, with another roof if one was chosen.
+func _cost() -> Dictionary:
+	var out: Dictionary = Either.price(game.sim, id).merged(Layered.wants(game.content, id))
+	return out if skin == null else Coat.with_roof(id, out, skin)
+
+
+func _short() -> Dictionary:
+	if skin == null:
+		return game.satchel._short_of(id)
+	var cost := _cost()
+	var out := {}
+	for m: String in cost:
+		if int(cost[m]) > Carry.at_hand(game.sim, m):
+			out[m] = int(cost[m]) - Carry.at_hand(game.sim, m)
+	return out
 
 
 func close() -> void:
@@ -75,11 +109,14 @@ func close() -> void:
 
 
 func step(dt: float) -> void:
-	if id != "" and (not can(id) or game.hud.is_open() or game.hud.cloth.open or game.hud.framing or game.travel.busy or game.travel.seated or game.crabs.busy()):
+	if id != "" and (not can(id) or (game.hud.is_open() or game.hud.framing) and not game.house_look.is_on() or game.hud.cloth.open or game.travel.busy or game.travel.seated or game.crabs.busy()):
 		close()
-	_out = lerpf(_out, float(id != ""), 1.0 - exp(-dt * 13.0))
-	if absf(_out - float(id != "")) < 0.004:
-		_out = float(id != "")
+	var away: bool = id == "" or game.house_look.is_on()
+	if id != "":
+		_node.visible = not away
+	_out = lerpf(_out, float(not away), 1.0 - exp(-dt * 13.0))
+	if absf(_out - float(not away)) < 0.004:
+		_out = float(not away)
 	_layer.visible = _out > 0.0
 	if _layer.visible:
 		game.hud.under = maxf(game.hud.under, _high() * _out)
@@ -125,7 +162,7 @@ func _stand(at_once := false) -> void:
 
 
 func takes(event: InputEvent) -> bool:
-	if id == "" and _finger < 0:
+	if (id == "" or game.house_look.is_on()) and _finger < 0:
 		return false
 	if event is InputEventScreenTouch and event.pressed:
 		if _finger >= 0 or game.fingers_down() > 0:
@@ -160,6 +197,7 @@ func takes(event: InputEvent) -> bool:
 				game.sound.effect("page", 0.9, 0.6)
 				close()
 			"turn": _turn()
+			"look": _look()
 			"make": _make()
 	return true
 
@@ -201,7 +239,7 @@ func _turn() -> void:
 
 
 func _make() -> void:
-	var short: Dictionary = game.satchel._short_of(id)
+	var short: Dictionary = _short()
 	if not short.is_empty():
 		game.sound.effect("tap", 0.7, 0.7)
 		var kind: String = short.keys()[0]
@@ -210,8 +248,14 @@ func _make() -> void:
 	var what := id
 	var where := tile
 	var way := turn
+	var looks: Variant = skin
 	close()
-	if game.hands.take_out("made", what, {"turn": way}):
+	if looks != null:
+		Coat.pay_roof(game.sim, what, looks)
+	if not game.hands.take_out("made", what, {"turn": way, "skin": looks}):
+		if looks != null:
+			Coat.pay_roof(game.sim, what, looks, true)
+	else:
 		Handy.used(game.sim, "made", what)
 		game.hands.carrying.tile = where if where in game.hands.carrying.fits else null
 		game.hands.let_go()
@@ -239,11 +283,16 @@ func _closer() -> Vector2:
 
 func _turn_box() -> Rect2:
 	var b := _box()
-	return Rect2(Tray.PAD, b.position.y + Tray.LIP + Paper.pt(18) + 14.0, (b.size.x - Tray.PAD * 2.0 - 8.0) * 0.36, _row())
+	return Rect2(Tray.PAD, b.position.y + Tray.LIP + Paper.pt(18) + 14.0, (b.size.x - Tray.PAD * 2.0 - 8.0) * (0.24 if Coat.has(id) else 0.36), _row())
+
+
+func _look_box() -> Rect2:
+	var side := _turn_box()
+	return Rect2(side.end.x + 8.0, side.position.y, side.size.x * 1.15, side.size.y) if Coat.has(id) else Rect2()
 
 
 func _make_box() -> Rect2:
-	var side := _turn_box()
+	var side := _look_box() if Coat.has(id) else _turn_box()
 	return Rect2(side.end.x + 8.0, side.position.y, _box().size.x - Tray.PAD - side.end.x - 8.0, side.size.y)
 
 
@@ -252,6 +301,8 @@ func _spot(at: Vector2) -> String:
 		return "close"
 	if _turn_box().has_point(at):
 		return "turn"
+	if _look_box().has_point(at):
+		return "look"
 	if _make_box().has_point(at):
 		return "make"
 	return "tray" if _box().has_point(at) else ""
@@ -266,9 +317,11 @@ func _draw() -> void:
 	var about: Dictionary = game.content.objects[id]
 	var line := b.position.y + Tray.LIP + Paper.pt(18)
 	_layer.draw_string(_bold, Vector2(Tray.PAD + 2.0, line), about.name, HORIZONTAL_ALIGNMENT_LEFT, b.size.x * 0.58, _fit(about.name, 18, b.size.x * 0.58), Cloth.CREAM)
-	Tray.cost(_layer, _bold, Vector2(b.size.x * 0.80, line - Paper.pt(6)), b.size.x * 0.32, Either.price(game.sim, id).merged(Layered.wants(game.content, id)), game.hud.thumbs, game.sim.state.bag.materials.merged(Layered.have(game.sim, id)))
+	Tray.cost(_layer, _bold, Vector2(b.size.x * 0.80, line - Paper.pt(6)), b.size.x * 0.32, _cost(), game.hud.thumbs, game.sim.state.bag.materials.merged(Layered.have(game.sim, id)))
 	var says: Dictionary = game.words.satchel
-	var short: Dictionary = game.satchel._short_of(id)
+	var short: Dictionary = _short()
+	if Coat.has(id):
+		_button(_look_box(), Arrange.SAYS.coat, "look", false, Cloth.CREAM)
 	_button(_turn_box(), says.turn, "turn", false, Cloth.CREAM)
 	_button(_make_box(), says.make if short.is_empty() else says.needs % Satchel.list(short), "make", short.is_empty(), Cloth.CREAM if short.is_empty() else Tray.LACKS)
 
