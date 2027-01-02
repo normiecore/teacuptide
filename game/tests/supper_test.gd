@@ -157,6 +157,25 @@ func case_an_evening_alone() -> void:
 	check(Outings.pages(sim).size() == 1, "one page for one evening")
 
 
+## What the crab cart has delivered lies on the shelf as well, and nothing of the player's own is taken for it.
+func case_from_the_cart() -> void:
+	await quiet_home([], [], "river_mouth")
+	await go_ashore()
+	sim.state.bag.gifts = {"banana": 2}
+	supper().start()
+	await wait(0.5)
+	check(Supper.by_cart(sim, supper().state, 0).is_empty(), "nothing before the first load")
+	CartRun.deliver(sim, "fruit", false)
+	check(Supper.by_cart(sim, supper().state, 0) == ["banana"], "the load of fruit puts bananas there")
+	check("banana" not in Supper.brought(sim, supper().state, 0), "so their own aren't asked for")
+	supper()._open_shelf()
+	supper()._hold("banana")
+	supper()._act("put")
+	check(supper().state.pot[0] == "banana" and Kitchen.held(sim, "banana") == 2, "in the pot, and they still have both")
+	supper().leave()
+	await wait(3.0)
+
+
 ## What was brought from home is gone only once it has been eaten.
 func case_from_home() -> void:
 	await quiet_home([], [], "river_mouth")

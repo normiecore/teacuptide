@@ -81,6 +81,11 @@ var _look_in := 0.0
 # --- Where it is -------------------------------------------------------------------------------------------------------
 
 
+func _init(main: Node) -> void:
+	super(main)
+	talks = true
+
+
 func _part() -> Shore:
 	if game.shore == null:
 		return null

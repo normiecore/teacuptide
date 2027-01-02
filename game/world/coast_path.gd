@@ -85,14 +85,19 @@ static func _course(from: String, to: String) -> PackedVector3Array:
 
 ## How high the land is there, as it is drawn once `read` has looked at it.
 static func ground(p: Vector3) -> float:
+	return ground_of(_land, p)
+
+
+## The same from what `land_near` has read.
+static func ground_of(land: Dictionary, p: Vector3) -> float:
 	var x := floori(p.x / GAP)
 	var z := floori(p.z / GAP)
 	var u := p.x / GAP - x
 	var v := p.z / GAP - z
-	var a: float = _land.get(Vector2i(x, z), NAN)
-	var b: float = _land.get(Vector2i(x + 1, z), NAN)
-	var c: float = _land.get(Vector2i(x, z + 1), NAN)
-	var d: float = _land.get(Vector2i(x + 1, z + 1), NAN)
+	var a: float = land.get(Vector2i(x, z), NAN)
+	var b: float = land.get(Vector2i(x + 1, z), NAN)
+	var c: float = land.get(Vector2i(x, z + 1), NAN)
+	var d: float = land.get(Vector2i(x + 1, z + 1), NAN)
 	var h := lerpf(lerpf(a, b, u), lerpf(c, d, u), v)
 	return Island.ground(p.x, p.z) if is_nan(h) else h
 
@@ -103,8 +108,13 @@ static func read(island: Node3D, id := "coast_path") -> void:
 	if not _land.is_empty():
 		return
 	_lines.erase(id)
+	_land = land_near(island, line(id))
+	_lines.erase(id)
+
+
+static func land_near(island: Node3D, points_: PackedVector3Array) -> Dictionary:
 	var near := {}  ## Squares of 4 m that come near it.
-	for p: Vector3 in line(id):
+	for p: Vector3 in points_:
 		for x in range(-2, 3):
 			for z in range(-2, 3):
 				near[Vector2i(floori(p.x / 4.0) + x, floori(p.z / 4.0) + z)] = true
@@ -119,8 +129,7 @@ static func read(island: Node3D, id := "coast_path") -> void:
 				var a := points[order[i]]
 				if near.has(Vector2i(floori(a.x / 4.0), floori(a.z / 4.0))):
 					_lay(found, a, points[order[i + 1]], points[order[i + 2]])
-	_land = found
-	_lines.erase(id)
+	return found
 
 
 static func _lay(found: Dictionary, a: Vector3, b: Vector3, c: Vector3) -> void:

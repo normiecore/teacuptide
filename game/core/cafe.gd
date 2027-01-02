@@ -32,7 +32,7 @@ static func carried(sim: Sim) -> int:
 
 
 static func drinks() -> Array:
-	return data.menu + data.specials.map(func(s: Dictionary) -> String: return s.id)
+	return data.menu + data.specials.map(func(s: Dictionary) -> String: return s.id) + data.by_cart
 
 
 ## What is on the slate now.
@@ -45,8 +45,9 @@ static func special(now: float) -> String:
 	return out
 
 
-static func menu(now: float) -> Array:
-	return data.menu + [special(now)]
+## With whatever the crab cart has brought them the makings of (core/cart_run.gd).
+static func menu(now: float, sim: Sim) -> Array:
+	return data.menu + [special(now)] + CartRun.drinks(sim)
 
 
 static func cups(sim: Sim, drink: String) -> int:

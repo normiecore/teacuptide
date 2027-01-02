@@ -566,6 +566,7 @@
   "how_alone": "Keith has the other half of the shelf. He holds up what he's got.",
   "shelf": "Look at the shelf",
   "from_home": "Your {what}, {taste}",
+  "from_cart": "{what} off the cart, {taste}",
   "put": "Put it in",
   "put_both": "Put both in",
   "out": "Take it out again",
