@@ -55,16 +55,17 @@ func look(text: String) -> void:
 		old.queue_free()
 	var found := SatchelFind.among(_all, text, game.words.find.also)
 	if found.is_empty():
-		var line: Label = game.hud._line(game.words.find.nothing if text.strip_edges() != "" else game.words.find.begin, 17)
-		_room.add_child(line)
-		line.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		if text.strip_edges() != "":
+			var line: Label = game.hud._line(game.words.find.nothing, 17)
+			_room.add_child(line)
+			line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		return
 	var rows := found.map(func(one: Dictionary) -> Control: return _row(one))
 	var list: ScrollContainer = game.hud.many(rows, 1, _room.custom_minimum_size.y)
 	for b: Button in list.find_children("*", "Button", true, false):
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 	_room.add_child(list)
-	list.set_anchors_preset(Control.PRESET_FULL_RECT)
+	list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _row(one: Dictionary) -> Control:
@@ -118,7 +119,7 @@ func everything() -> Array:
 		out.append({"id": id, "name": name, "says": says, "way": way, "tags": content.objects.get(id, {}).get("tags", [])}.merged(more))
 	for m: String in game.satchel.known_stuff():
 		var n := Carry.at_hand(game.sim, m)
-		add.call(m, game.words.cards.stuff[m], str(n) if n > 0 else said.none, "card")
+		add.call(m, Satchel.STUFF.get(m, game.words.cards.stuff[m]), said.count.format({"n": n}) if n > 0 else said.none, "card")
 	for thing: Dictionary in game.satchel.all_of_it():
 		if thing.kind != "material" and not (has.has(thing.id) and thing.kind == "stored"):
 			add.call(thing.id, thing.name, said.have, "have", {"key": Satchel._key(thing), "picture": thing.picture})

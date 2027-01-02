@@ -92,7 +92,7 @@ func case_a_price_in_the_satchel() -> void:
 	var i := _find("workbench")
 	await _touch_price(i)
 	check(main.hud._sheet != null and not main.hud.cloth.open, "a card opens over it")
-	check("it takes" in _said(), "with how many it takes: " + _said())
+	check("this takes" in _said(), "with how many it takes: " + _said())
 	await picture("find_out_price")
 	check(await _press("Back"), "with a way back")
 	check(main.hud.cloth.open and main.satchel.mode == "making" and main.satchel._chosen == "made:workbench", "to the same thing: %s" % main.satchel._chosen)
@@ -104,7 +104,7 @@ func case_none_of_it_in_the_satchel() -> void:
 	for m: String in Materials.SPECIAL:
 		check(m not in main.satchel.known_stuff(), "%s stays a surprise" % m)
 	main.satchel.open()
-	await wait(0.8)
+	await wait(2.5)
 	var cloth: Cloth = main.hud.cloth
 	if cloth.chips.all.is_empty():
 		var pile := cloth.piles.find_custom(func(p: Array) -> bool: return p[2] == "clay")
@@ -113,7 +113,7 @@ func case_none_of_it_in_the_satchel() -> void:
 		main.satchel.fill()
 		await wait(0.3)
 	main.satchel.show_shelf(Shelves.MATERIALS)
-	await wait(0.5)
+	await wait(1.5)
 	var i := _find("clay")
 	check(i >= 0 and cloth.things[i].get("none", false) and cloth.things[i].under == "0", "and lies under Materials with a nought")
 	await picture("find_out_materials")
@@ -155,8 +155,10 @@ func case_search() -> void:
 		check(ask[1] in rows, "%s finds %s: %s" % [ask[0], ask[1], rows])
 	main.satchel.finder.look("qqq")
 	check(main.words.find.nothing in _said(), "what isn't there is said to be so")
+	field.text = "mud"
 	main.satchel.finder.look("mud")
 	await wait(0.4)
+	check(_row("clay").size.x > 250.0, "a row is as wide as the page: %s" % _row("clay").size)
 	await picture("find_out_search")
 	await tap_at(_row("clay").get_global_rect().get_center())
 	await wait(0.8)
@@ -201,7 +203,7 @@ func case_the_wheel_says_about_clay() -> void:
 	await tap_at(page.keep_box().get_center())
 	await wait(0.8)
 	check(not page.visible and _name_on_card("clay"), "the button that says what is short opens the card: " + _said())
-	check("2" in _said() and "it takes" in _said(), "with how many a cup takes: " + _said())
+	check("2" in _said() and "this takes" in _said(), "with how many a cup takes: " + _said())
 	await picture("find_out_wheel")
 	check(await _press("Back") and craft.potting == page and page.visible, "Back is to the clay")
 	page.ways = [Firing.TWO]

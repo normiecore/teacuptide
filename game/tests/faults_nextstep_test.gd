@@ -108,7 +108,7 @@ func case_what_cannot_be_made_says_what_it_needs() -> void:
 	await tap_act()
 	await wait(0.6)
 	var card := on_panel()
-	check(not cloth().open and main.words.cards.stuff.fibre in card and "it takes" in card, "and a touch on it opens the card of what is missing, with where that is: " + card)
+	check(not cloth().open and main.words.cards.stuff.fibre in card and "this takes" in card, "and a touch on it opens the card of what is missing, with where that is: " + card)
 	for b: Button in main.hud._sheet.find_children("*", "Button", true, false) if main.hud._sheet else []:
 		if b.text == "Back":
 			b.pressed.emit()
