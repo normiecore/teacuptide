@@ -924,6 +924,10 @@ func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
 	if scene_view.puts_crab():
 		return scene_view.crab_pose()
+	if pastimes.now and pastimes.now.has_method("crab_at"):  # It walks along with them.
+		var beside: Array = pastimes.now.crab_at()
+		if not beside.is_empty():
+			return beside
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]

@@ -212,7 +212,7 @@ func step(dt: float) -> void:
 	_step_meant(dt)
 	var at: Vector3 = game.crab.position
 	for id: String in shores:
-		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM)
+		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM) or shores[id] == game.shore  # Whoever walks on along the coast still belongs to it.
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		_begin_dressing()
 	while game.mode == game.Mode.SHORE and not _to_dress.is_empty():  # Nobody walks about on half a beach.

@@ -51,6 +51,7 @@ const DOOR := Vector3(0, 0.56, 0.30)  ## Where bees go in.
 const BLOOMS := {
 	"pigface": ["daisy", Color("ea5a9d"), Color("fbe59a"), 11],
 	"sea_daisy": ["daisy", Color("f5c93a"), Color("c07a2c"), 9],
+	"fan_flower": ["daisy", Color("9a7be0"), Color("f2c94a"), 7],
 	"paper_daisy": ["daisy", Color("fbe9c0"), Color("e09a32"), 12],
 	"beach_glory": ["trumpet", Color("8456c2"), Color("f3dcf2"), 5],
 	"moonflower": ["trumpet", Color("fbf6e6"), Color("cfdf9a"), 5],

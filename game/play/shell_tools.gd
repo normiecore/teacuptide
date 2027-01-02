@@ -11,7 +11,7 @@ const COLOUR := "paint_"  ## Before a colour (Shell.is_colour).
 const OWN := "paint_"  ## The colour that part came with.
 const PARTS := [Shell.ITSELF, 0, 1]  ## As they lie on the tray.
 const CALLED := ["Wide band", "Thin band", "Shell"]
-const NAMES := {"russet": "Rust", "sea": "Sea green", "deep": "Deep blue", "coral": "Coral", "sun": "Gold", "plum": "Plum",
+const NAMES := {"fan_flower": "Lilac", "russet": "Rust", "sea": "Sea green", "deep": "Deep blue", "coral": "Coral", "sun": "Gold", "plum": "Plum",
 	"pigface": "Old rose", "sea_spinach": "Green", "lilly_pilly": "Crimson", "moonflower": "White", "taro": "Mauve", "sea_daisy": "Yellow", "beach_glory": "Violet", "ginger": "Red", "banksia": "Copper",
 	"paper_daisy": "Straw", "coast_rosemary": "Grey-blue", "silver_grass": "Silver", "finger_lime": "Lime", "coconut": "Brown", "pandanus": "Apricot", "grass_tree": "Sand", "coral_daisy": "Salmon",
 	"blue_glory": "Blue", "blush_moonflower": "Blush", "plum_ginger": "Wine", "sky_daisy": "Pale blue", "lagoon_daisy": "Turquoise", "midnight_glory": "Ink"}

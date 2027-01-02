@@ -307,6 +307,10 @@ func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
 	if _set_out < 0 or not sim.is_walking():  # As in main.gd: one that grows on the way goes on as it set out.
 		_set_out = Grown.of(sim.state.home.terraces, sim.state)
+	if game.pastimes.now and game.pastimes.now.has_method("crab_at"):  # It walks along with them.
+		var beside: Array = game.pastimes.now.crab_at()
+		if not beside.is_empty():
+			return beside
 	return Island.crab_pose(c.place, c.next_place if sim.is_walking() else "", sim.walk_progress(now()), _set_out)
 
 
