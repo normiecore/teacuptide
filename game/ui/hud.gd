@@ -864,9 +864,18 @@ func _place_sheet() -> void:
 	_sheet.custom_minimum_size.x = width
 	_sheet.reset_size()
 	# Large words may not all fit. Then the whole sheet is made just small enough.
-	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - below - 40.0) / _sheet.size.y))
+	var fits := _shrinks_to(size, below)
+	if 50.0 * fits < 44.0:  # Its buttons stay high enough for a finger.
+		for b: Button in _sheet.find_children("*", "Button", true, false):
+			b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 46.0 / fits)
+		_sheet.reset_size()
+		fits = _shrinks_to(size, below)
 	_sheet.scale = Vector2.ONE * fits
 	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - below - 14)
+
+
+func _shrinks_to(size: Vector2, below: float) -> float:
+	return minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - below - 40.0) / _sheet.size.y))
 
 
 ## As wide as the tray, made smaller only if large words wouldn't fit otherwise.
