@@ -10,13 +10,13 @@ extends Node
 ## same home as watching it. This never touches the home. It has actors of its own, and those who live there are only not
 ## drawn meanwhile, so that watching it again is the same as the first time.
 ##
-## A scene is {"id", "place", "cast", "shots"}, with "past": true for one in blue and white, as on a teacup, and "light" for an
+## A scene is {"id", "place", "cast", "shots"}, with "past": true for one from long ago, with faded colours and white edges, and "light" for an
 ## hour of its own.
 ## Anybody may be "aboard": then all their points are in tiles of the first garden. "plates": [0, 1] in an act lets the old crust slide
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
 ## "lift" of a scene, above 1, paints a dark place of the past lighter: 1 is as it is, 2 for a boathouse of tarred boards.
-## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
+## "cobalt": true on a shot of the past paints it blue and white, as on a teacup. "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "young_bartle", "player" (with "wears" for other clothes than today's), "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
@@ -99,7 +99,8 @@ var _waits := 0
 var _light := ""
 var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
-var _past := 0.0  ## How far the picture is blue and white.
+var _past := 0.0  ## How far the picture is painted as the past.
+var _cobalt := 0.0  ## How far that is blue and white.
 var clock := 0.0  ## Seconds into the shot.
 var _pictured := false  ## It has left its picture, or is to leave none.
 var _stage: Node3D
@@ -205,6 +206,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 	_light = game.light_override
 	_place = ""
 	_past = 0.0
+	_cobalt = 0.0
 	_on_board.clear()
 	_growing.clear()
 	for each: Dictionary in s.shots:
@@ -257,7 +259,7 @@ func _take_picture() -> void:
 	game.pictures.keep(picture, about)
 
 
-## A picture of the past, in the same blue and white as the scene.
+## A picture of the past, painted as the scene is.
 func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
 	var sheet := SubViewport.new()
 	sheet.size = picture.get_size()
@@ -701,6 +703,7 @@ func _next() -> void:
 	_aim(s)
 	if _glaze and shot > 0 and not is_still() and s.get("join", "cut") == "cut":
 		_past = float(_is_past())
+		_cobalt = float(_is_cobalt())
 		_show_past()
 	if shot == 0 or is_still() or s.get("join", "cut") == "melt":
 		game.view.blink(HOLD, MELT)
@@ -713,8 +716,13 @@ func _is_past() -> bool:
 	return now.shots[shot].get("past_now", now.get("past", false))
 
 
+func _is_cobalt() -> bool:
+	return now.shots[shot].get("cobalt", false)
+
+
 func _show_past() -> void:
 	_glaze.set_shader_parameter("much", smoothstep(0.0, 1.0, _past))
+	_glaze.set_shader_parameter("cobalt", smoothstep(0.0, 1.0, _cobalt))
 	_glaze.set_shader_parameter("lift", now.get("lift", 1.0))
 	_layer.get_child(0).visible = _past > 0.0  # Or the whole screen is read once more for nothing.
 
@@ -787,6 +795,7 @@ func step(dt: float) -> void:
 		_take_picture()
 	if _glaze:  # The old picture melts, and its colours with it.
 		_past = move_toward(_past, float(_is_past()), dt / (MELT * 0.8))
+		_cobalt = move_toward(_cobalt, float(_is_cobalt()), dt / (MELT * 0.8))
 		_show_past()
 	if not is_still():
 		while not _acts.is_empty() and float(_acts[0].get("at", 0.0)) <= clock:

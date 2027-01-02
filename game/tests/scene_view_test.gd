@@ -18,6 +18,7 @@ func written() -> void:
 			check(shot.get("join", "cut") in ["cut", "melt"], "nothing sweeps or goes dark in %s" % s.id)
 			check(shot.on.all(func(who: String) -> bool: return s.cast.has(who)) and (not shot.has("who") or s.cast.has(shot.who)), "everybody in a shot of %s is in its cast" % s.id)
 			check(shot.frame != "over" or s.cast.has(shot.get("past", "")), "it is somebody's shoulder")
+			check(not shot.get("cobalt", false) or shot.get("past_now", s.get("past", false)), "%s: only the past is painted blue and white" % s.id)
 			check(shot.get("says", "").length() <= 110, "%s fits its bubble" % shot.get("says", ""))
 			for a: Dictionary in shot.get("acts", []):
 				check(s.cast.has(a.who), "%s is in the cast" % a.who)
