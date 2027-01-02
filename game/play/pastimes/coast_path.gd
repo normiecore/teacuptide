@@ -69,6 +69,11 @@ var _ends := false
 # --- The signpost -------------------------------------------------------------------------------------------------------
 
 
+func _init(main: Node) -> void:
+	super(main)
+	talks = true
+
+
 func _sand() -> Shore:
 	if game.shore == null:
 		return null

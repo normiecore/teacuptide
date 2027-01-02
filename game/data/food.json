@@ -78,6 +78,8 @@
   {"id": "cafe_coffee", "good": "drink", "name": "Pandanus coffee", "from": ["coconut", "pandanus", "taro"], "form": "tea", "color": "6b4329", "bits": "c99a63", "say": "Roasted black, ground fine, and not a coffee bean in it."},
   {"id": "cafe_matcha", "good": "drink", "name": "Seaside matcha", "from": ["coast_rosemary", "coconut", "sea_spinach"], "form": "tea", "color": "8fae4f", "bits": "c3d47e", "say": "Green and frothy, and a little salty from the sea spinach."},
   {"id": "cafe_cold_brew", "good": "drink", "name": "Cold brew", "from": ["coast_rosemary", "pandanus", "taro"], "form": "drink", "color": "5a3a2a", "bits": "d9a066", "say": "Black, cold, and a bit like liquorice."},
+  {"id": "cafe_juice", "good": "drink", "name": "Breakfast juice", "from": ["banana", "finger_lime", "lilly_pilly"], "form": "drink", "color": "f0a04a", "bits": "e0698c", "say": "Thick enough to stand a spoon in."},
+  {"id": "cafe_chai", "good": "drink", "name": "Pandanus chai", "from": ["banana", "ginger", "pandanus"], "form": "tea", "color": "b9743e", "bits": "e9c98a", "say": "Hot, brown and sweet. The ginger gets you at the end."},
   {"id": "cafe_summer", "good": "drink", "name": "Coconut lime ice", "from": ["banana", "coconut", "finger_lime"], "form": "drink", "color": "eef0c4", "bits": "a9c25a", "say": "So cold it hurts if you drink it fast."},
   {"id": "cafe_autumn", "good": "drink", "name": "Spiced taro milk", "from": ["coast_rosemary", "coconut", "taro"], "form": "tea", "color": "b79ac0", "bits": "e6d3ea", "say": "It's purple, and it tastes of toast."},
   {"id": "cafe_winter", "good": "drink", "name": "Ginger milk", "from": ["banana", "coconut", "ginger"], "form": "tea", "color": "e9c98a", "bits": "d99a3e", "say": "Sweet at first. The ginger comes after."},

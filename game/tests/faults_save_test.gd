@@ -630,6 +630,7 @@ func _lived_in() -> Dictionary:
 			"lantern": item.on = false
 			"stool": item.look = {"photo": "1766000000123"}
 	h.quiet.campfire = {"plays": 2, "tunes": [{"notes": [2, -1, 3, 4, -1, -1, 1, -1], "utc": now - 70.0, "with": ["n_wren"]}], "had": {"coal_parcels": 2}}
+	h.quiet.carts = {"n": 3, "whole": 2, "had": {"fruit": 2, "cups": 1}, "paint": "teal", "lying": [{"w": "teapot", "s": 80.5, "u": 2.5}]}
 	h.quiet.table = {"by": [{"with": ["n_wren"], "who": ["me", "n_wren"], "s": _laid("sowing"), "utc": now - 90.0}], "isles": [{"isle": IslandTiles.as_kept(_laid("tiles")), "with": ["Wren"], "utc": now - 60.0}], "n": {"tiles": 1}}
 	return h
 

@@ -24,6 +24,11 @@ var _look := Vector2.ZERO
 var _looks_to := Vector2.ZERO
 
 
+func _init(main: Node) -> void:
+	super(main)
+	talks = true
+
+
 func build() -> void:
 	for one: Dictionary in data.benches:
 		var beach: Shore = game.ashore.shores.get(one.place)

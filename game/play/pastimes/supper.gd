@@ -511,7 +511,7 @@ func _take_from_home() -> void:
 	if half < 0:
 		return
 	var x: String = state.pot[half]
-	if x not in Supper.shelf(state, half) and Kitchen.held(game.sim, x) > 0:
+	if x not in Supper.shelf(state, half) + Supper.by_cart(game.sim, state, half) and Kitchen.held(game.sim, x) > 0:
 		game.sim.give_away(x)
 		_own[half] = x
 
@@ -627,6 +627,8 @@ func _open_shelf() -> void:
 	var rows := []
 	for x: String in Supper.shelf(state, half):
 		rows.append([words.thing.format({"what": _capital(x), "taste": Supper.taste_of(x)}), _hold.bind(x)])
+	for x: String in Supper.by_cart(game.sim, state, half):
+		rows.append([words.from_cart.format({"what": _capital(x), "taste": Supper.taste_of(x)}), _hold.bind(x)])
 	for x: String in Supper.brought(game.sim, state, half):
 		rows.append([words.from_home.format({"what": _what(x), "taste": Supper.taste_of(x)}), _hold.bind(x)])
 	var line: String = Supper.wish(state).say
