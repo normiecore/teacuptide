@@ -29,6 +29,8 @@ const DRIFTS_AFTER := 25.0
 const DRIFTS := 0.35  ## Metres a second, and no oar moves.
 const COUNTS := 40.0  ## Seconds out there that make it an outing.
 const SAYS := [16.0, 80.0]  ## When whoever came along says something.
+const PULLS := 2.0  ## Seconds until whoever came along lends a hand with a net.
+const CALLED := {"driftwood": "wood", "fibre": "long grass", "glass": "sea glass", "shells": "shells"}
 const HANDS_OFF := 45.0  ## After this long untouched a nudge is only seen.
 
 enum { FREE, CASTING, OUT, LANDING, HELD }
@@ -71,13 +73,16 @@ var _said_along := false
 var _was_deep := false
 var company: BoatCompany
 var visitors: BoatVisitors
+var finds: BoatFinds
+var _wants := -1  ## What the boat is going over to, because I touched it.
 var _hidden := -1  ## The boat in the garden that isn't to be seen while it is out.
 var _quiet := 0.0  ## Seconds since anybody wanted the boat to go anywhere.
 var _drifting := false
 var _drift_way := 1.0
 var _writes := 0.0
 var _out_for := 0.0
-var _was_with := []
+var _was_with := {}  ## Who was in it too, by the names I know them by.
+var _saw := {}
 var _helped := ""
 var _waits_said := -9.0
 var _mate: PersonModel
@@ -142,8 +147,11 @@ func began() -> void:
 	_look = 0.0
 	_idle = 0.0
 	_quiet = 0.0
+	_wants = -1
 	_out_for = 0.0
-	_was_with = []
+	_was_with = {}
+	_saw = {}
+	note_from_now()
 	_helped = ""
 	_writes = 0.0
 	_seat_now = Vector3.INF
@@ -216,10 +224,13 @@ func ended() -> void:
 	look_from = {}
 	game.view.further_off = 0.0
 	if _out_for > COUNTS and not _gladys:
-		Outings.did(game.sim, id, game.clock.now(), _was_with)
+		Outings.did(game.sim, id, game.clock.now(), _was_with.keys())
+		if not _was_with.is_empty() or not taken.is_empty():  # Going out to fish alone leaves none, or the book would be full of it.
+			Outings.leave_page(game.sim, id, game.clock.now(), _was_with.values(), _saw.keys(), taken.duplicate())
 	_gladys = null
 	_p = null
 	_four.clear()
+	_take_home()
 	_send_mate_home()
 	if company.people.is_empty():
 		_put_back()
@@ -252,6 +263,7 @@ func _put_back() -> void:
 	_root = null
 	_boat = null
 	visitors = null
+	finds = null
 	_oars.clear()
 	_hide(false)
 	company.placed = false
@@ -345,6 +357,8 @@ func _make() -> void:
 	_rings = bare_mesh(plane, paint, _root)
 	visitors = BoatVisitors.new(self)
 	_root.add_child(visitors)
+	finds = BoatFinds.new(self)
+	_root.add_child(finds)
 
 
 func _drop_fish() -> void:
@@ -714,13 +728,107 @@ func touched(event: InputEvent) -> void:
 		_pressed = event.position
 		_slid = 0.0
 	elif not event.canceled and _slid <= game.TAP_SLIP:
+		if stage in [FREE, OUT] and not _hooked and not _gladys and _touch_something(event.position):
+			return
 		if stage == OUT:
 			_pull()
 		elif stage == FREE:
 			_steer(event.position)
 
 
+## Something floating past, or whoever came up beside the boat. Returns whether the touch was for them.
+func _touch_something(at: Vector2) -> bool:
+	var n := finds.nearest(at, game.REACH * 1.2)
+	if n >= 0:
+		_scoop(n)
+		return true
+	if visitors.is_touched(at):
+		share({"t": 1})
+		visitors.answer()
+		return true
+	return false
+
+
+func _scoop(n: int) -> void:
+	if finds.is_full():
+		say(words_of("laden_all" if company.aboard().size() > 1 else "laden"), 4.0)
+		return
+	if not finds.in_reach(n):
+		if stage == FREE:
+			_wants = n
+			var to := finds.place(n)
+			_go(to.x, to.y)
+		else:
+			say(words_of("too_far"), 3.0)
+		return
+	var what := "u" if not finds.is_net(n) else "p" if finds.holder(n) != "" else "o"
+	if what == "p" and finds.holder(n) == "me" and (_mate or _pal or company.aboard().size() > 1):
+		game.sound.effect("rope", 1.0, 0.4)  # It takes somebody else.
+		if company.aboard().size() > 1:
+			say(words_of("two"), 3.0)
+		return
+	if did(what, n, "me"):
+		_wants = -1
+		share({what: n})
+		game.buzz(0.4)
+
+
+## Somebody aboard took hold of something, pulled it in or scooped it up.
+func did(what: String, n: int, who: String) -> bool:
+	if finds == null or not finds.do(what, n, who):
+		return false
+	match what:
+		"o":
+			game.sound.effect("rope", 0.9, 0.5)
+			sound("splash", 0.3)
+			if who != "me" and on:
+				say(words_of("pull").format({"name": Sayings.capital(game.together.called(who))}), 4.0)
+		"p":
+			sound("splash", 0.7, 0.8)
+			game.sound.effect("rope", 0.75, 0.5)
+			cheer()
+		"u": sound("plop", 0.6, 1.1)
+	return true
+
+
+## What floats past, and whoever reaches for it.
+func _find(dt: float) -> void:
+	for n: int in finds.step(dt):
+		if finds.holder(n) != "me":  # They have gone home with it in their hands.
+			if finds._there[n].held > BoatFinds.HOLDS + 4.0:
+				did("p", n, "me")
+		elif did("p", n, "me"):
+			share({"p": n})
+	for n: int in finds.all():  # Whoever came along pulls as well.
+		if finds.is_net(n) and finds.holder(n) == "me" and (_mate or _pal) and finds._there[n].held > PULLS:
+			did("p", n, "mate")
+	if _wants >= 0 and stage == FREE:
+		if _wants not in finds.all():
+			_wants = -1
+		elif finds.in_reach(_wants):
+			_scoop(_wants)
+			_wants = -1
+	if not finds.all().is_empty() and _out_for > 12.0 and stage == FREE and not _gladys and not _told("boat_finds"):
+		say(words_of("finds"), 6.0)
+
+
+## Everybody has all of it.
+func _take_home() -> void:
+	if finds == null or finds.got.is_empty():
+		return
+	var bag: Dictionary = game.sim.state.bag
+	var many := {}
+	for kind: String in finds.got:
+		many[kind] = many.get(kind, 0) + 1
+		bag.materials[kind] = int(bag.materials.get(kind, 0)) + 1
+		bag.material_sources.get_or_add(kind, game.sim.state.crab.place)
+	finds.got.clear()
+	game.sim.dirty = true
+	say(words_of("brought").format({"things": Content.listed(many.keys().map(func(kind: String) -> String: return CALLED[kind]))}), 6.0)
+
+
 func _steer(at: Vector2) -> void:
+	_wants = -1
 	var ray: Vector3 = game.view.project_ray_normal(at)
 	var eye: Vector3 = game.view.project_ray_origin(at)
 	if ray.y > -0.01:  # The sky, or home on the skyline: in that direction, and nearer.
@@ -775,9 +883,12 @@ func step(dt: float) -> void:
 	_out_for += dt
 	_splash += dt
 	_hide(true)
+	note_pictures()
+	if visitors.now != "":
+		_saw[visitors.now] = true
 	for who: String in company.people:
 		if who not in _was_with:
-			_was_with.append(who)
+			_was_with[who] = game.together.called(who)
 	if _gladys and game.together.in_company():  # A friend has come, and somebody should be at home.
 		leave.call_deferred()
 		return
@@ -804,6 +915,7 @@ func step(dt: float) -> void:
 		_move(dt)
 		if not _gladys:
 			visitors.look_out(dt, _r)
+			finds.look_out(dt)
 	else:
 		_drifting = false
 		company.follow(dt)
@@ -811,6 +923,7 @@ func step(dt: float) -> void:
 			_after()
 	visitors.step(dt)
 	_float_along(dt)
+	_find(dt)
 	match stage:
 		CASTING: _fly()
 		OUT: _wait(dt)
@@ -852,6 +965,7 @@ func _watch(dt: float) -> void:
 	_hide(true)
 	visitors.step(dt)
 	_float_along(dt)
+	finds.step(dt)
 	_row(dt)
 
 

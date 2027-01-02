@@ -5,7 +5,8 @@ extends Pastime
 ## write. Where it is comes from play/kite_flight.gd, and its shapes from look/models/kite_models.gd.
 ##
 ## Two friends share a swing, and the next two have a kite of their own. Whoever sets off takes along all who sit there. Everybody
-## comes down by themselves when they like. Between phones: {g: stage, l: my turn, t: seconds in it, a: animals known}, and {all: true} for setting off together.
+## comes down by themselves when they like. Seeds drift past all the while, to be caught together (play/kite_seeds.gd) or left.
+## Between phones: {g: stage, l: my turn, t: seconds in it, a: animals known, s: which seeds}, and {all: true} for setting off together.
 
 const Models := preload("res://look/models/kite_models.gd")
 const Flight := preload("res://play/kite_flight.gd")
@@ -29,6 +30,11 @@ const SEEN_LANDING := 0.84  ## From here on the way down it is seen from the wat
 const LIFTED := 8.0  ## Seconds after setting off until it is seen from behind, once it is clear of the hill. Before that it is seen from the slope in front.
 const ROO_FROM := 1.6  ## Metres before the swing.
 
+const BASKET := Vector3(1.10, 0.30, 0.05)  ## On the swing.
+const HAT := Vector3(0.06, 1.47, -0.04)  ## On somebody who sits there.
+const COARSE := 4.0  ## How many dots a shape in the distance may be off by up there. It is 1 elsewhere.
+const SHAKES := 1.8  ## Seconds until whoever comes along shakes a head that is held.
+
 enum { AWAY, SWING, FLY, DOWN }
 
 var stage := AWAY
@@ -48,7 +54,8 @@ var _pal: SmallCrabFigure
 var _said := 0
 var _clock := 0.0
 var _up_for := 0.0
-var _with := []
+var _with := {}  ## Who was up there too, by the names I know them by.
+var _saw := {}
 var _again_in := 0.0
 var _look := Vector2.ZERO
 var _writes := 0.0
@@ -56,6 +63,9 @@ var _pressed := Vector2.ZERO
 var _slid := 0.0
 var _cut := true
 var _landing := false
+var seeds: KiteSeeds
+var _which := 0  ## Which seeds come by: the same number for everybody up there.
+var _hats := {}  ## Who has a flower on the hat, to {node, colour}.
 var _second := -1  ## Which kite the player has: 0 or 1.
 var _two := 0.0  ## Whether both kites are in the view, and where the middle between them is from here.
 var _apart := Vector3.ZERO
@@ -144,6 +154,7 @@ func _stand() -> void:
 
 func began() -> void:
 	_open()
+	_drop_seeds()
 	_lot = 0.0
 	for id: String in _friends:
 		_lot = maxf(_lot, floorf(_friends[id].l) + 1.0)
@@ -152,7 +163,9 @@ func began() -> void:
 	t = 0.0
 	_off = false
 	_up_for = 0.0
-	_with = []
+	_with = {}
+	_saw = {}
+	note_from_now()
 	_look = Vector2.ZERO
 	_two = 0.0
 	_second = -1
@@ -166,6 +179,8 @@ func began() -> void:
 			stage = FLY
 			t = _friends[id].t
 			_off = t > LIFTED
+			_which = _friends[id].s
+			_let_seeds()
 			break
 	if _friends.is_empty() and not game.together.in_company():
 		_bring_somebody()
@@ -231,7 +246,21 @@ func _kite(whose: String, which: int) -> Dictionary:
 		bows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bows.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 120, 400))
 		_root.add_child(bows)
-		_kites[whose] = {"node": node, "seat": seat, "bows": bows, "which": which}
+		game.look.put_mesh(Models.basket(), seat, BASKET, false)
+		var in_it := MultiMesh.new()
+		in_it.transform_format = MultiMesh.TRANSFORM_3D
+		in_it.use_colors = true
+		in_it.mesh = Models.seed_lying()
+		in_it.instance_count = KiteSeeds.MOST
+		in_it.visible_instance_count = 0
+		var lying := MultiMeshInstance3D.new()
+		lying.multimesh = in_it
+		lying.material_override = game.look.paint
+		lying.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lying.custom_aabb = AABB(BASKET - Vector3.ONE * 0.5, Vector3.ONE)
+		seat.add_child(lying)
+		_kites[whose] = {"node": node, "seat": seat, "bows": bows, "which": which, "in_it": in_it}
+		_show_basket()
 	return _kites[whose]
 
 
@@ -272,10 +301,13 @@ func _send_mate_home() -> void:
 
 ## At any moment: back on the grass.
 func ended() -> void:
+	game.get_viewport().mesh_lod_threshold = 1.0
 	stage = AWAY
 	_tell()
 	if _up_for > COUNTS:
-		Outings.did(game.sim, id, game.clock.now(), _with)
+		Outings.did(game.sim, id, game.clock.now(), _with.keys())
+		Outings.leave_page(game.sim, id, game.clock.now(), _with.values(), _saw.keys(), taken.duplicate(), seeds.basket.duplicate() if seeds else [])
+	_take_home()
 	_send_mate_home()
 	_drop_kite("me")
 	game.view.blink()
@@ -293,6 +325,8 @@ func _close() -> void:
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
+	seeds = null
+	_hats.clear()
 	_kites.clear()
 	_eagle = null
 	_roo = null
@@ -336,6 +370,9 @@ func _set_off(all := false) -> void:
 		return
 	stage = FLY
 	t = 0.0
+	if all:  # Whoever sets off first says which seeds come by.
+		_which = int(_lot * 1000.0) * 2 + int(game.light_now() in ["dusk", "night"])
+	_let_seeds()
 	sound("creak", 0.5, 0.8)
 	game.buzz(0.5)
 	_tell({"all": true} if all else {})
@@ -412,7 +449,7 @@ func step(dt: float) -> void:
 		_up_for += dt
 		for who: String in _friends:
 			if who not in _with and _friends[who].g == FLY:
-				_with.append(who)
+				_with[who] = game.together.called(who)
 		_keep_time(dt)
 	_again_in -= dt
 	if _again_in <= 0.0:
@@ -435,6 +472,10 @@ func step(dt: float) -> void:
 			_cut = true
 			game.view.blink()
 		_second = second
+	note_pictures()
+	game.get_viewport().mesh_lod_threshold = COARSE if _off else 1.0  # The whole island is below.
+	if seeds:
+		_step_seeds(dt)
 	_writes = move_toward(_writes, float(game.hud.keyboard.call() > 40.0), dt * 1.5)
 	_fly_all(dt)
 	_company(dt)
@@ -509,6 +550,7 @@ func _sit(person: PersonModel, who: String, size := -1.0) -> void:
 	person._hand[1] = Models.HANDS[1]
 	person._bend()
 	person.rig.show_pose()
+	_wear(who, seat, place[2])
 
 
 ## The kangaroo hops down the hill with the line, and lets go.
@@ -521,6 +563,7 @@ func _pulls(dt: float) -> void:
 	_roo.visible = on_hill
 	if not on_hill:
 		return
+	_saw[HELPERS[0]] = true
 	var it := _of(who)
 	var run: float = maxf(it.t - 0.8, 0.0) if it.g == FLY else 0.0
 	var inward := -Flight.outward(Flight.angle(0.0))
@@ -560,13 +603,14 @@ func _leads(dt: float) -> void:
 	if not _eagle.visible:
 		return
 	var comes := 1.0 - smoothstep(LEADS[0], LEADS[0] + 9.0, now)
-	var goes := smoothstep(LEADS[1] - 12.0, LEADS[1], now)
+	var goes := smoothstep(LEADS[1] - 14.0, LEADS[1], now)
 	var ahead := Flight.angle(now) - 0.045
 	var a := Flight.at(now)
 	var flat := Vector3(a.x - Flight.MIDDLE.x, 0, a.z - Flight.MIDDLE.y).length()
-	var at := Vector3(Flight.MIDDLE.x, 0, Flight.MIDDLE.y) + Flight.outward(ahead) * (flat - 6.5 + 26.0 * goes - 18.0 * comes)
-	at.y = a.y - 2.2 + 0.5 * sin(now * 0.6) + 14.0 * comes + 10.0 * goes
+	var at := Vector3(Flight.MIDDLE.x, 0, Flight.MIDDLE.y) + Flight.outward(ahead) * (flat - 6.5 - 30.0 * goes - 18.0 * comes)
+	at.y = a.y - 2.2 + 0.5 * sin(now * 0.6) + 14.0 * comes + 12.0 * goes
 	var along := Flight.outward(ahead + PI * 0.5)
+	_saw[HELPERS[1]] = true
 	_eagle.transform = Transform3D((Basis(Vector3.UP, atan2(along.x, along.z)) * Basis(Vector3.BACK, 0.18)).scaled(Vector3.ONE * 2.2), at)
 	_eagle.play("fly")
 	_eagle.step(dt, 7.0 * dt)
@@ -592,6 +636,7 @@ func _company(dt: float) -> void:
 	_mate._hand[1] = Models.HANDS[1]
 	_mate._bend()
 	_mate.rig.show_pose()
+	_wear("mate", seat, 1)
 	var lines: Array = game.words.kite.with[_mate_id]
 	if _said < lines.size() and stage == FLY and t > [34.0, 95.0][mini(_said, 1)]:
 		say(lines[_said], 6.0, Folk.name_of(_mate_id, game.sim))
@@ -601,6 +646,133 @@ func _company(dt: float) -> void:
 		_said += 1
 
 
+# --- The seeds --------------------------------------------------------------------------------------------------------
+
+
+func _let_seeds() -> void:
+	_drop_seeds()
+	seeds = KiteSeeds.new(game.look, _which, _which % 2 == 1)
+	_root.add_child(seeds)
+
+
+func _drop_seeds() -> void:
+	if is_instance_valid(seeds):
+		seeds.queue_free()
+	seeds = null
+	for who: String in _hats:
+		if is_instance_valid(_hats[who]):
+			_hats[who].queue_free()
+	_hats.clear()
+
+
+func _step_seeds(dt: float) -> void:
+	var place := _place("me")
+	seeds.visible = stage == FLY
+	if stage != FLY or not _kites.has(place[0]):
+		return
+	for n: int in seeds.step(dt, t, _kites[place[0]].seat.transform * BASKET, game.view.still):
+		sound("cloth", 0.4, 1.3)
+	for n: int in seeds.about(t):  # Whoever comes along does the second half.
+		if seeds.holder(n) == "me" and (_mate or _pal) and t - seeds._held[n].t > SHAKES:
+			_did("b", n, "mate")
+	if t > KiteSeeds.FIRST + 4.0 and not kept().has("seeds"):
+		kept().seeds = true
+		game.sim.dirty = true
+		say(words_of("seeds"), 6.0)
+
+
+func _seed_at(at: Vector2) -> int:
+	var best := -1
+	var gap: float = game.REACH * 1.2
+	for n: int in seeds.about(t):
+		var there: Vector3 = _root.to_global(seeds.at(n, t))
+		var off: float = INF if game.view.is_position_behind(there) else game.screen_gap(there, at)
+		if off < gap:
+			gap = off
+			best = n
+	return best
+
+
+func _touch_seed(at: Vector2) -> void:
+	if seeds == null or stage != FLY:
+		return
+	var n := _seed_at(at)
+	if n < 0:
+		return
+	var what := "c" if not KiteSeeds.is_head(n) else "b" if seeds.is_held(n) else "h"
+	if what == "b" and seeds.holder(n) == "me" and (_mate or _pal or _up().size() > 1):
+		sound("cloth", 0.3)  # It takes somebody else.
+		if _up().size() > 1:
+			say(words_of("two"), 3.0)
+		return
+	if _did(what, n, "me"):
+		game.buzz(0.3)
+		share({what: n})
+
+
+func _did(what: String, n: int, who: String) -> bool:
+	var had := seeds.basket.size()
+	if not seeds.do(what, n, who):
+		return false
+	match what:
+		"h":
+			sound("cloth", 0.5, 1.2)
+			if who != "me":
+				say(words_of("shake").format({"name": Sayings.capital(game.together.called(who))}), 4.0)
+		"b":
+			sound("flap", 0.4, 1.3)
+			sound("chimes", 0.3)
+		"c":
+			sound("pick", 0.5, 1.0 + 0.05 * seeds.basket.size())
+			if had < seeds.basket.size():
+				_show_basket()
+				if seeds.basket.size() % 4 == 3:
+					_grow_on_a_hat(n)
+				if seeds.is_full():
+					say(words_of("full_basket_all" if _up().size() > 1 else "full_basket"), 5.0)
+	return true
+
+
+func _show_basket() -> void:
+	for whose: String in _kites:
+		var in_it: MultiMesh = _kites[whose].in_it
+		in_it.visible_instance_count = seeds.basket.size() if seeds else 0
+		for k in in_it.visible_instance_count:
+			in_it.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 1.9), BASKET + Vector3(0.14 * cos(k * 2.4), 0.0 + 0.014 * k, 0.14 * sin(k * 2.4))))
+			in_it.set_instance_color(k, KiteSeeds.colour(seeds.basket[k]))
+
+
+## Now and then one misses the basket as well, and takes root on a hat until they are down.
+func _grow_on_a_hat(n: int) -> void:
+	var all := _up()
+	if _mate:
+		all.append("mate")
+	var who: String = all[n / 5 % all.size()]
+	if _hats.has(who):
+		return
+	_hats[who] = game.look.put_mesh(Models.hat_flower(), _root, Vector3.ZERO, false)
+
+
+func _wear(who: String, seat: Transform3D, side: int) -> void:
+	if _hats.has(who):
+		_hats[who].global_transform = seat * Transform3D(Basis(Vector3.BACK, 0.12 * sin(_clock * 1.7)), Models.SEATS[side] + HAT)
+
+
+## Everybody has all of it.
+func _take_home() -> void:
+	if seeds == null:
+		return
+	var many := {}
+	for plant: String in seeds.basket:
+		many[plant] = many.get(plant, 0) + 1
+		game.sim.state.bag.seeds[plant] = int(game.sim.state.bag.seeds.get(plant, 0)) + 1
+		game.sim.state.bag.seed_sources[plant] = PLACE
+	_drop_seeds()
+	if not many.is_empty():
+		game.sim.dirty = true
+		say(words_of("home").format({"seeds": Content.listed(many.keys().map(func(plant: String) -> String: return game.content.plants[plant].name.to_lower()))}), 6.0)
+
+
 # --- Where the view is ------------------------------------------------------------------------------------------------
 
 
@@ -608,6 +780,8 @@ func touched(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
 		_pressed = event.position
 		_slid = 0.0
+	elif event is InputEventScreenTouch and _slid <= game.TAP_SLIP:
+		_touch_seed(event.position)
 	elif event is InputEventScreenDrag:
 		_slid = maxf(_slid, event.position.distance_to(_pressed))
 		if _slid > game.TAP_SLIP:
@@ -669,11 +843,11 @@ func visit_began() -> void:
 
 func _tell(more := {}) -> void:
 	_again_in = AGAIN
-	share({"g": stage, "l": snappedf(_lot, 0.001), "t": snappedf(t, 0.01), "a": _known()}.merged(more))
+	share({"g": stage, "l": snappedf(_lot, 0.001), "t": snappedf(t, 0.01), "a": _known(), "s": _which}.merged(more))
 
 
 func joined(who: String) -> void:
-	_friends[who] = {"g": AWAY, "l": 0.0, "t": 0.0, "a": 0, "from": Vector3.ZERO}
+	_friends[who] = {"g": AWAY, "l": 0.0, "t": 0.0, "a": 0, "s": 0, "from": Vector3.ZERO}
 	if on:
 		_tell()
 
@@ -692,7 +866,12 @@ func left_by(who: String) -> void:
 
 
 func heard(who: String, with: Dictionary) -> void:
-	if not _friends.has(who) or not with.has("g"):
+	if not _friends.has(who):
+		return
+	for what: String in ["c", "h", "b"]:
+		if with.has(what) and seeds and stage == FLY and _friends[who].g == FLY:
+			_did(what, Friends.whole(with[what], -1), who)
+	if not with.has("g"):
 		return
 	var f: Dictionary = _friends[who]
 	var g := clampi(Friends.whole(with.g), AWAY, DOWN)
@@ -700,6 +879,7 @@ func heard(who: String, with: Dictionary) -> void:
 	f.l = clampf(Friends.number(with.get("l")), 0.0, 1000.0)
 	if g == DOWN and f.g != DOWN:
 		f.from = _swing_at(who) if f.g == FLY else Flight.at(60.0)
+	f.s = clampi(Friends.whole(with.get("s", 0)), 0, 4000000)
 	if g != f.g or absf(then - f.t) > 1.0:
 		f.t = then
 	else:
@@ -709,6 +889,7 @@ func heard(who: String, with: Dictionary) -> void:
 	if is_instance_valid(_root):
 		_bring_animals()
 	if with.get("all") is bool and with.all and on and stage == SWING and g == FLY:
+		_which = f.s
 		_set_off()
 
 

@@ -687,8 +687,13 @@
   "off": "Off we go", "off_all": "Off together", "down": "Come down", "there": "Straight down", "out": "Get off", "waits": "{name} is coming",
   "full": "Both kites are full. There's a seat as soon as somebody gets off.",
   "first": "It goes round by itself. Slide a finger to look about.",
+  "seeds": "Touch a seed as it drifts by, and it goes in the basket.",
+  "shake": "{name} has hold of a seed head. Touch it to shake it.",
+  "two": "You're holding it. Somebody else has to shake it.",
+  "full_basket": "The basket is full. It all goes home with you.", "full_basket_all": "The basket is full. Everybody takes all of it home.",
+  "home": "In your satchel: seeds of {seeds}.",
   "with": {
-   "holiday": ["I was going to bring my chair. There's one already.", "I thought there'd be more to do up here. I'm glad there isn't."],
+   "holiday": ["I was going to bring my chair. There's one already.", "I brought a book. I haven't opened it."],
    "ines": ["Only wind up here. It doesn't say anything I could argue with.", "I could write all of it down from here. I've left my pencil on the ground."],
    "bartle": ["I've held on to this hat all the way up. The other one's going to hear about it.", "Do we stop anywhere, or is it straight round?"]
   }

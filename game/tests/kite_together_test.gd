@@ -7,7 +7,7 @@ extends "res://tests/alongside_test.gd"
 func _initialize() -> void:
 	OS.set_environment("PLACE", "grass_shoulder")
 	await set_up(["ann", "ben", "cat"])
-	await play([start, down_there, sit_down, off_together, writing, a_third, one_down, rubbish])
+	await play([start, down_there, sit_down, off_together, writing, a_third, seeds, one_down, rubbish])
 	finish("Kite together test")
 
 
@@ -101,6 +101,46 @@ func a_third() -> void:
 	await picture("cat", "e_three_cat")
 
 
+## A seed head needs two, and everybody has what is in the basket.
+func seeds() -> void:
+	check(kite("ann").seeds != null and kite("ann")._which == kite("ben")._which and kite("cat")._which == kite("ann")._which, "the same seeds come by for everybody")
+	var head := 75  # The sixteenth is a head.
+	check(KiteSeeds.is_head(head), "which is a head")
+	to("ann", kite("ann").seeds._born(15) + 5.0)
+	await until(func() -> bool: return absf(kite("ben").t - kite("ann").t) < 0.5 and head in kite("ben").seeds.about(kite("ben").t) and head in kite("ann").seeds.about(kite("ann").t), "it drifts past")
+	await wait(0.3)
+	var gap: float = kite("ann").seeds.at(head, kite("ann").t).distance_to(kite("ben").seeds.at(head, kite("ben").t))
+	check(gap < 0.8, "in the same place for both: %.2f" % gap)
+	touch_seed("ann", head)
+	await until(func() -> bool: return kite("ben").seeds.holder(head) == "ann", "Ann holds it, and Ben sees that")
+	touch_seed("ann", head)
+	check(not kite("ann").seeds._shaken.has(head), "she can't shake it as well")
+	await wait(1.6)
+	await picture("ben", "e_head")
+	touch_seed("ben", head)
+	await until(func() -> bool: return kite("ann").seeds._shaken.has(head), "Ben does, and it flies apart")
+	await wait(1.5)
+	await picture("ann", "e_four")
+	var had: int = kite("ann").seeds.basket.size()
+	touch_seed("ann", head + 2)
+	touch_seed("ben", head + 3)
+	await until(func() -> bool: return ["ann", "ben", "cat"].all(func(who: String) -> bool: return kite(who).seeds.basket.size() == had + 2), "what each catches is in everybody's basket")
+	await wait(1.0)
+	await picture("ann", "e_caught")
+	hush("ann")
+	hush("ben")
+	for who: String in phones:
+		kite(who)._up_for = 60.0
+
+
+func touch_seed(who: String, n: int) -> void:
+	var k := kite(who)
+	var main: Node = phones[who].main
+	var at: Vector2 = main.view.unproject_position(k._root.to_global(k.seeds.at(n, k.t)))
+	check(k._seed_at(at) == n, "%s can touch number %d at %s: %d" % [who, n, at, k._seed_at(at)])
+	k._touch_seed(at)
+
+
 func one_down() -> void:
 	kite("ben").next_step().do.call()
 	await until(func() -> bool: return kite("ann")._friends.ben.g == kite("ann").DOWN, "Ben goes down by himself")
@@ -111,6 +151,9 @@ func one_down() -> void:
 	await until(func() -> bool: return not kite("ann")._friends.has("ben"), "Ann knows")
 	await wait(1.0)
 	check(phones.ben.main.person.global_position.y < 8.0, "he stands on the beach")
+	var page: Dictionary = Outings.pages(phones.ben.sim)[-1]
+	check(int(phones.ben.sim.state.bag.seeds.get(page.seeds[0], 0)) >= 1, "and the seeds are in his satchel: %s" % [page.seeds])
+	check(page.id == "kite" and page.with.size() == 2 and "kangaroo" in page.saw and "sea_eagle" in page.saw, "with a page of who was up there: %s" % [page])
 	check(absf(phones.ann.main.together.company.people.ben.person.scale.x - 0.95) < 0.02, "the right way up")
 	kite("ann").leave()
 	kite("cat").leave()
@@ -125,7 +168,7 @@ func rubbish() -> void:
 	kite("ben").start()
 	await wait(1.0)
 	for bad: Variant in NONSENSE:
-		for key: String in ["g", "l", "t", "a", "all"]:
+		for key: String in ["g", "l", "t", "a", "s", "all", "c", "h", "b"]:
 			kite("ann").heard("ben", {"w": "kite", "g": 2, "l": 1, key: bad})
 			await process_frame
 	check(kite("ann").on, "nonsense from another phone does nothing")

@@ -3,7 +3,9 @@
 "outings": [
  {"id": "cafe", "name": "The penguins' café", "short": "Penguin café", "at": "river_mouth", "most": 4, "say": "A drink by the window. Keith brings it over.", "ask": "Come for a coffee?"},
  {"id": "kayak", "name": "Down the river", "at": "green_pool", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?"},
- {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?"}
+ {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?"},
+ {"id": "sailing", "name": "Out in the boat", "at": "home", "most": 3, "after": [{"seen": "used:sail_boat"}], "say": "Row out, let a line down or just sit. The boat drifts by itself.", "ask": "Come out in the boat?"},
+ {"id": "kite", "name": "Up with the kite", "at": "grass_shoulder", "most": 4, "say": "A swing for two under a big kite. It goes round by itself, high over home.", "ask": "Come up with the kite?"}
 ],
 "words": {
  "book": "Outings",
@@ -16,5 +18,5 @@
  "line": "{ask} We'd start from my place.",
  "asked": "Asked {name}. Once they're over, you can set off together.",
  "page_with": "With {who}",
- "page_met": "Met {who}"
+ "page_met": "Met {who}", "page_seeds": "Seeds of {what}"
 }}

@@ -8,7 +8,7 @@ var thing := {}
 
 func _initialize() -> void:
 	await set_up(["ann", "ben", "cat"])
-	await play([begin_here, two_out, lines, writing, great_one, visitors, three_out, one_goes, left_alone, rubbish, all_home])
+	await play([begin_here, two_out, finds, lines, writing, great_one, visitors, three_out, one_goes, left_alone, rubbish, all_home])
 	finish("Boat together test")
 
 
@@ -63,6 +63,46 @@ func two_out() -> void:
 	check(near("ann", "ben") < 1.0, "together: %.2f" % near("ann", "ben"))
 	var him: PersonModel = phones.ann.main.together.company.people.ben.person
 	check(him.global_position.distance_to(boat("ann").here()) < 1.5, "and Ben sits in the boat: %.2f" % him.global_position.distance_to(boat("ann").here()))
+
+
+## What floats past is there for both, a net takes two, and everybody has all of it.
+func finds() -> void:
+	var a := boat("ann")
+	var b := boat("ben")
+	a.finds._next = 999.0
+	for n: int in a.finds.all():
+		for who: String in phones:
+			if boat(who).finds and boat(who).finds._there.has(n):
+				boat(who).finds._lose(n)
+	a._to = Vector2(a._a, a._r)
+	await wait(2.5)
+	for one: Array in [[101, 1, 0.065, 0.6], [102, 4, -0.055, 0.4], [103, 0, 0.09, -5.0], [104, 2, -0.07, -3.0], [105, 3, 0.03, -3.4]]:
+		var it := [one[0], one[1], a._a + one[2], a._r + one[3]]
+		a.share({"j": it})
+		a.finds.comes(it[0], it[1], it[2], it[3])
+	await until(func() -> bool: return b.finds.all().size() == 5, "Ben sees what floats there")
+	await wait(1.7)
+	await picture("ann", "b_floats")
+	var at: Vector2 = phones.ben.main.view.unproject_position(b.finds._there[101].node.global_position)
+	check(b.finds.nearest(at, 30.0) == 101, "he can touch the float")
+	b._touch_something(at)
+	await until(func() -> bool: return a.finds.got == ["glass"] and b.finds.got == ["glass"], "it is in the boat for both")
+	a._scoop(102)
+	await until(func() -> bool: return b.finds.holder(102) == "ann", "Ann has hold of the net")
+	a._scoop(102)
+	check(102 in a.finds.all(), "and can't pull it in as well")
+	await wait(1.4)
+	await picture("ben", "b_net")
+	b._scoop(102)
+	await until(func() -> bool: return a.finds.got.size() == 4 and b.finds.got.size() == 4, "Ben does: %s" % [b.finds.got])
+	await wait(0.4)
+	await picture("ann", "b_pulled")
+	check(not a.finds.in_reach(103), "the wood is too far off to reach")
+	b._scoop(103)
+	await until(func() -> bool: return 103 not in a.finds.all() and a.finds.got.size() == 5, "so the boat goes over, and takes it there", 20.0)
+	check(a.finds.got == b.finds.got, "the same for both: %s %s" % [a.finds.got, b.finds.got])
+	for who: String in ["ann", "ben"]:
+		hush(who)
 
 
 func lines() -> void:
@@ -131,6 +171,11 @@ func visitors() -> void:
 		await until(func() -> bool: return boat("ben").visitors.now == id, "Ben sees the %s" % id)
 		await wait({"whale": 9.5, "sea_lion": 3.0, "pelican": 7.0, "manta": 3.7, "sea_turtle": 12.0}[id])
 		await picture("ann", "b_" + id)
+		if id != "manta":
+			check(boat("ben")._touch_something(phones.ben.main.view.unproject_position(boat("ben").visitors.sight())), "Ben touches the %s" % id)
+			await until(func() -> bool: return v._since < 3.0, "and Ann sees it answer")
+			await wait(0.5)
+			await picture("ann", "b_%s_answers" % id)
 		await until(func() -> bool: return v.now == "", "and it goes", 40.0)
 
 
@@ -153,6 +198,7 @@ func three_out() -> void:
 
 
 func one_goes() -> void:
+	var had_glass := int(phones.ann.sim.state.bag.materials.get("glass", 0))
 	var at: Vector3 = boat("ben").here()
 	boat("ann").leave()
 	await until(func() -> bool: return boat("ben").company.is_mine() and boat("cat").company.helm() == "ben", "Ann goes home, and Ben has the helm")
@@ -161,7 +207,9 @@ func one_goes() -> void:
 	await wait(1.5)
 	check(boat("ann")._root.visible and not boat("ann").on, "Ann sees them from the garden")
 	await picture("ann", "b_from_garden")
+	check(int(phones.ann.sim.state.bag.materials.get("glass", 0)) >= had_glass + 1, "what was in the boat is in her satchel")
 	check(int(Outings.times(phones.ann.sim, "sailing")) == 1, "it counts once for her")
+	check(Outings.pages(phones.ann.sim).size() == 1 and Outings.pages(phones.ann.sim)[0].with.size() == 2, "with a page that names both: %s" % [Outings.pages(phones.ann.sim)])
 	boat("cat")._go(-0.2, 30.0)
 	await until(func() -> bool: return absf(boat("cat")._r - 30.0) < 1.5, "Cat can still steer", 40.0)
 
@@ -179,8 +227,8 @@ func left_alone() -> void:
 
 func rubbish() -> void:
 	for bad: Variant in NONSENSE:
-		for key: String in ["g", "l", "z", "f", "go", "v", "s", "a", "r", "h", "x", "y"]:
-			for base: Dictionary in [{"g": 4, "l": 0.5}, {"a": 0.1, "r": 30.0}, {"go": [0.1, 30.0]}, {"v": "whale"}]:
+		for key: String in ["g", "l", "z", "f", "go", "v", "s", "a", "r", "h", "x", "y", "j", "u", "o", "p", "t"]:
+			for base: Dictionary in [{"g": 4, "l": 0.5}, {"a": 0.1, "r": 30.0}, {"go": [0.1, 30.0]}, {"v": "whale"}, {"j": [900, 1, 0.1, 30.0]}, {"u": 1}]:
 				boat("cat").heard("ben", base.merged({key: bad}, true))
 				boat("ben").heard("cat", base.merged({key: bad}, true))
 		await process_frame

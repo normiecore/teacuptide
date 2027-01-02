@@ -1,6 +1,6 @@
 {
 "note": "Who comes up beside the sailing boat (play/boat_visitors.gd). They come by themselves, and nobody has to do anything. met: only once this home has met that animal. off: metres out from the crab at least. lights: when, with how often against the others. lasts: seconds. aboard: who comes along when somebody goes out alone, once they have met. Each says one of these when the boat has been out for a while.",
-"first": [35, 60], "then": [90, 180],
+"first": [24, 40], "then": [60, 110],
 "visits": {
  "whale": {"off": 30, "lights": {"dawn": 2, "day": 1, "dusk": 4, "night": 3}, "lasts": 27},
  "sea_lion": {"met": "sea_lion", "off": 0, "lights": {"dawn": 2, "day": 3, "dusk": 3}, "lasts": 17},

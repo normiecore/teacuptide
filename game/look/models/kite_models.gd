@@ -77,6 +77,49 @@ static func bow_colour(i: int) -> Color:
 	return [CORAL, YELLOW, TEAL, CREAM, PLUM][i % 5]
 
 
+## A seed under its parachute. White, to be coloured.
+static func seed_puff() -> Mesh:
+	return _keep("seed", func(m: MeshKit) -> void:
+		m.stuff = "cloth"
+		for i in 9:
+			var a := TAU * i / 9.0
+			var out := Vector3(cos(a) * 0.19, 0.17 + 0.04 * (i % 2), sin(a) * 0.19)
+			m.stick(Vector3(0, 0.02, 0), out, 0.010, Color("fffaf0"), 3)
+			m.ball(out, 0.060, Color.WHITE, 4, 3)
+		m.ball(Vector3(0, 0.20, 0), 0.085, Color.WHITE, 6, 4)
+		m.stick(Vector3(0, 0.02, 0), Vector3(0, -0.13, 0), 0.008, Color("fffaf0"), 3)
+		m.ball(Vector3(0, -0.15, 0), 0.042, Color("8a5a34"), 6, 4))
+
+
+## The same lying in the basket, where nobody sees more of it than this.
+static func seed_lying() -> Mesh:
+	return _keep("lying", func(m: MeshKit) -> void:
+		m.stuff = "cloth"
+		m.ball(Vector3.ZERO, 0.075, Color.WHITE, 6, 4)
+		m.ball(Vector3(0.05, 0.05, 0.02), 0.045, Color("fffaf0"), 5, 3))
+
+
+## What they are caught in, at the end of the swing. Its rim is at 0.
+static func basket() -> Mesh:
+	return _keep("basket", func(m: MeshKit) -> void:
+		m.stuff = "straw"
+		m.tube([Vector3(0, -0.34, 0), Vector3(0, -0.30, 0), Vector3(0, -0.12, 0), Vector3(0, 0.0, 0)], [0.13, 0.19, 0.23, 0.25], Color("c89a5a"), 14, 6)
+		m.stuff = "wood"
+		for i in 2:
+			m.stick(Vector3(-0.22 + 0.44 * i, 0, 0), Vector3(0, 0.42, 0), 0.013, ROPE, 4))
+
+
+## One that took root on somebody's hat.
+static func hat_flower() -> Mesh:
+	return _keep("hat", func(m: MeshKit) -> void:
+		m.stuff = "cloth"
+		m.stick(Vector3.ZERO, Vector3(0.02, 0.20, 0), 0.014, Color("6f9f58"), 5)
+		for i in 7:
+			var a := TAU * i / 7.0
+			m.ball(Vector3(0.02 + cos(a) * 0.075, 0.22, sin(a) * 0.075), 0.045, Color.WHITE, 6, 4)
+		m.ball(Vector3(0.02, 0.24, 0), 0.045, Color("f2c94a"), 7, 5))
+
+
 ## A line one metre long, from where it is put towards +z.
 static func line() -> Mesh:
 	return _keep("line", func(m: MeshKit) -> void:

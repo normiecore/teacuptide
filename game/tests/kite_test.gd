@@ -32,6 +32,9 @@ func play() -> void:
 	k._cut = true
 	await wait(0.2)
 	await _steady(k, 6.0, "going round")
+	_seeds(k)
+	k._cut = true
+	await wait(0.2)
 	k.next_step().do.call()
 	await _steady(k, Flight.LANDS * k.SEEN_LANDING - 0.5, "coming down")
 	await until(func() -> bool: return not k.on, "they are down", 15.0)
@@ -39,11 +42,35 @@ func play() -> void:
 	check(main.person.global_position.y < 8.0, "on the ground")
 	check(absf(main.person.global_basis.y.normalized().y - 1.0) < 0.01, "and upright")
 	check(Outings.times(sim, "kite") == 2, "it counts as an outing once")
+	check(Outings.pages(sim).size() == 1 and OutingPage.rows(sim)[0].id == "kite", "and leaves a page in the book")
+	check(int(sim.state.bag.seeds.get(KiteSeeds.RARE, 0)) == 1 and int(sim.state.bag.seeds.get("paper_daisy", 0)) >= 9, "what was in the basket is in the satchel")
 	k.start()
 	await wait(0.5)
 	k.leave()
 	await wait(0.5)
 	check(not is_instance_valid(k._root) and Outings.times(sim, "kite") == 2, "sitting down and getting off is nothing")
+
+
+## Alone, whoever came along does the second half of a seed head. Ten fit in the basket, and all go home.
+func _seeds(k: Pastime) -> void:
+	var s: KiteSeeds = k.seeds
+	var head := 95
+	k.t = s._born(19) + 5.0
+	s.step(0.0, k.t, Vector3.ZERO, false)
+	check(KiteSeeds.is_head(head) and head in s.about(k.t), "a seed head drifts past")
+	check(k._did("h", head, "me"), "one touch holds it")
+	k.t += k.SHAKES + 0.1
+	k._step_seeds(0.0)
+	check(s._shaken.has(head), "and whoever is along shakes it")
+	k.t += 0.5
+	s.step(0.0, k.t, Vector3.ZERO, false)
+	check(s.plant_of(head + 1) == KiteSeeds.RARE and k._did("c", head + 1, "me"), "there is a rare one in it, this far on")
+	check(not k._did("c", head + 1, "me"), "which is caught once")
+	for i in 20:
+		s.basket.append("paper_daisy")
+	s.basket = s.basket.slice(0, KiteSeeds.MOST)
+	k._did("c", head + 2, "me")
+	check(s.basket.size() == KiteSeeds.MOST, "no more go in than fit")
 
 
 ## Everywhere on the way it is high over whatever lies under it.

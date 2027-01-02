@@ -265,9 +265,11 @@ func not_alone() -> void:
 	await wait(1.0)
 	check(main.hud._said.text in BoatVisitors.data.aboard.nell, "and says something: %s" % main.hud._said.text)
 	await picture("with_nell")
+	_floats(b)
 	b._quiet = 60.0
 	b._idle = 60.0
 	b.visitors._next = 999.0
+	b.finds._next = 999.0
 	var was: float = b._a
 	await wait(5.0)
 	check(b._drifting and absf(b._a - was) * b._r > 0.6 and absf(b._a - was) * b._r < 4.5, "left alone it drifts a little: %.2f m" % (absf(b._a - was) * b._r))
@@ -289,6 +291,26 @@ func not_alone() -> void:
 		await picture("with_crab")
 		await home_again()
 	light("day")
+
+
+## Something floats past by itself, and whoever came along pulls at the other end of a net.
+func _floats(b: Pastime) -> void:
+	b.finds._next = 0.0
+	b.finds.look_out(0.1)
+	check(not b.finds.all().is_empty(), "something floats past")
+	b.finds.comes(301, 4, b._a + 0.02, b._r + 2.5)
+	b.finds.comes(302, 1, b._a - 0.05, b._r + 2.5)
+	var had: int = b.finds.got.size()
+	b._scoop(301)
+	check(b.finds.holder(301) == "me", "one touch takes hold of a net")
+	for i in 30:
+		b._find(0.1)
+	check(b.finds.got.size() == had + 3, "and Nell pulls: %s" % [b.finds.got])
+	b._scoop(302)
+	check(b.finds.got.size() == had + 4, "a glass float comes aboard at one touch")
+	for i in 30:
+		b.finds._bring("shells", b.here(), 0)
+	check(b.finds.got.size() == BoatFinds.MOST, "no more than the boat holds")
 
 
 func no_going_now() -> void:

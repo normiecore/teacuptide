@@ -2,7 +2,8 @@ class_name BoatVisitors
 extends Node3D
 ## Who comes up beside the sailing boat: a whale between it and home, a sea lion, a pelican on the bow, rays that jump, a
 ## turtle. Data in data/sea_visits.json. Whoever has the helm chooses (play/boat_company.gd), and each phone plays it for
-## itself. They ask for nothing and take nothing. Laid out from the boat as it lay when they came: x along it, and z out to sea,
+## itself. They ask for nothing and take nothing, and a touch
+## on one gets an answer: another breath, a jump, wings shaken out, a turn in the water. Laid out from the boat as it lay when they came: x along it, and z out to sea,
 ## where the view is from.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sea_visits.json"))
@@ -22,6 +23,7 @@ var _done := {}
 var _spray: MultiMeshInstance3D
 var _drops: Array = []  ## [where, how fast, size] for each.
 var _sight := Vector3.ZERO
+var _since := 9.0  ## Seconds since somebody touched them.
 
 
 func _init(boat: Pastime) -> void:
@@ -88,6 +90,7 @@ func come(id: String, side: float) -> void:
 	_side = side
 	_last = id
 	_done.clear()
+	_since = 9.0
 	global_transform = Transform3D(Basis(Vector3.UP, _boat._way()), _boat.here())
 	match id:
 		"whale":
@@ -132,8 +135,36 @@ func sight() -> Vector3:
 	return to_global(_sight) if now != "" and _sight != Vector3.ZERO else Vector3.INF
 
 
+func is_touched(at: Vector2) -> bool:
+	if now == "" or _sight == Vector3.ZERO:
+		return false
+	var wide: float = {"whale": 3.0, "pelican": 1.3}.get(now, 1.6)
+	return _game.screen_gap(to_global(_sight), at) < _game.REACH * wide
+
+
+func answer() -> void:
+	if now == "" or _sight == Vector3.ZERO or _since < 2.6:
+		return
+	_since = 0.0
+	match now:
+		"whale":
+			sound("whale", 0.5)
+			sound("splash", 0.5)
+		"pelican": sound("flap", 0.5)
+		_:
+			sound("splash", 0.4)
+			_throw(_sight * Vector3(1, 0, 1), 16, 1.0)
+	_boat.cheer()
+
+
+## From 0 up to 1 and back, over so many seconds after a touch.
+func _bump(over: float) -> float:
+	return sin(clampf(_since / over, 0.0, 1.0) * PI)
+
+
 func step(dt: float) -> void:
 	_fall(dt)
+	_since += dt
 	_sight = Vector3.ZERO
 	if now == "":
 		return
@@ -167,7 +198,7 @@ func _whale(_dt: float) -> void:
 	_sight = it.position + Vector3(0, 2.0, 0)
 	if up > 0.15 and dive < 0.6 and randf() < 0.35:
 		_throw(Vector3(x + randf_range(-4.5, 4.5), 0.0, -6.6), 1, 0.5)
-	if t > 8.4 and t < 9.8:
+	if t > 8.4 and t < 9.8 or _since < 1.2:
 		_throw(it.transform * Vector3(0, 3.4, 9.0), 3, 1.0, 5.0)
 		if _once("breath"):
 			sound("splash", 0.55)
@@ -183,12 +214,16 @@ func _sea_lion(dt: float) -> void:
 	var up := smoothstep(1.0, 1.9, t) * (1.0 - smoothstep(8.5, 9.4, t)) + smoothstep(11.0, 11.8, t) * (1.0 - smoothstep(15.5, 16.6, t))
 	var second := t > 10.0
 	it.visible = up > 0.01
-	var at := Vector3(_side * (1.95 if not second else -2.1), -1.30 + 1.05 * up, 1.7 if not second else 2.3)
-	it.transform = Transform3D((Basis(Vector3.UP, atan2(-at.x, -at.z)) * Basis(Vector3.RIGHT, -0.50 - 0.10 * sin(t * 1.3))).scaled(Vector3.ONE * 1.3), at)
+	var leaps := _bump(1.3)
+	var at := Vector3(_side * (1.95 if not second else -2.1), -1.30 + 1.05 * up + 1.15 * leaps, 1.7 if not second else 2.3)
+	it.transform = Transform3D((Basis(Vector3.UP, atan2(-at.x, -at.z) + TAU * smoothstep(0.1, 1.2, _since)) * Basis(Vector3.RIGHT, -0.50 - 0.10 * sin(t * 1.3))).scaled(Vector3.ONE * 1.3), at)
 	it.play("rest")
 	it.gaze = _boat.here() + Vector3(0, 1.0, 0)
 	it.step(dt)
 	_sight = at + Vector3(0, 0.9, 0)
+	if _since > 1.2 and _since < 1.2 + dt * 1.5:
+		_throw(at * Vector3(1, 0, 1), 20, 1.0)
+		sound("splash", 0.45)
 	if t > 1.1 and _once("up") or t > 8.6 and _once("down") or t > 11.0 and _once("again") or t > 15.6 and _once("off"):
 		_throw(at * Vector3(1, 0, 1), 16, 0.8)
 		sound("splash", 0.35)
@@ -210,7 +245,8 @@ func _pelican(dt: float) -> void:
 	elif t < 24.5:
 		it.position = perch
 		it.rotation.y = lerp_angle(it.rotation.y, 0.5 * _side if t < 14.0 else -0.4 * _side, 1.0 - exp(-dt * 2.0))
-		it.play("habit" if t > 9.0 and t < 12.0 else "rest")
+		it.play("fly" if _since < 1.4 else "habit" if t > 9.0 and t < 12.0 else "rest")
+		it.position.y += 0.25 * _bump(1.4)
 		it.step(dt)
 		if _once("sits"):
 			sound("creak", 0.3)
@@ -247,7 +283,7 @@ func _turtle(dt: float) -> void:
 	it.visible = true
 	var k := t / 26.0
 	var up := smoothstep(5.0, 8.0, t) * (1.0 - smoothstep(18.0, 22.0, t))
-	it.transform = Transform3D((Basis(Vector3.UP, _side * PI * 0.5) * Basis(Vector3.RIGHT, -0.16 * up)).scaled(Vector3.ONE * 1.2), Vector3(_side * lerpf(-4.2, 4.2, k), lerpf(-0.75, 0.06, up), 2.0))
+	it.transform = Transform3D((Basis(Vector3.UP, _side * PI * 0.5) * Basis(Vector3.RIGHT, -0.16 * up) * Basis(Vector3.BACK, TAU * smoothstep(0.0, 2.2, _since))).scaled(Vector3.ONE * 1.2), Vector3(_side * lerpf(-4.2, 4.2, k), lerpf(-0.75, 0.06, up), 2.0))
 	it.play("swim")
 	it.step(dt, 0.3 * dt)
 	_sight = it.position + Vector3(0, 0.3, 0) if up > 0.1 else Vector3.ZERO

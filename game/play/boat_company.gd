@@ -7,6 +7,8 @@ extends RefCounted
 ##   sure:    {g, l, z, f}    what I am at, my turn (a lower one got in before me), whether I have been still for long, and who is in my hands
 ##            {go: [round, off]}    please go there
 ##            {v, s}          the helm: this one comes up beside us, on that side
+##            {t}             I touched whoever is beside us
+##            {j}, {u}, {o}, {p}    what floats past (play/boat_finds.gd)
 ##   unsure:  {a, r, h, s, x, y}    the helm: where the boat is, which way it points, how fast, and where it goes
 
 const MOST := 3
@@ -142,8 +144,18 @@ func heard(id: String, with: Dictionary) -> void:
 		var to: Variant = with.go
 		if to is Array and to.size() == 2 and is_mine() and Friends.is_number(to[0]) and Friends.is_number(to[1]):
 			boat.asked_to_go(id, Friends.number(to[0]), Friends.number(to[1]))
+	elif with.has("j"):
+		if helm() == id and boat.finds and with.j is Array and with.j.size() == 4:
+			var r := Friends.number(with.j[3])
+			boat.finds.comes(clampi(Friends.whole(with.j[0]), 0, 100000), Friends.whole(with.j[1]), clampf(Friends.number(with.j[2]), -boat.ROUND, boat.ROUND), clampf(r, boat.NEAR - 2.0, boat.SAILS + 14.0))
+	elif with.has("u") or with.has("o") or with.has("p"):
+		var what := "u" if with.has("u") else "o" if with.has("o") else "p"
+		boat.did(what, Friends.whole(with[what]), id)
+	elif with.has("t"):
+		if boat.visitors:
+			boat.visitors.answer()
 	elif with.has("v"):
-		if helm() == id and with.v is String:
+		if helm() == id and with.v is String and boat.visitors:
 			boat.visitors.come(with.v, 1.0 if Friends.number(with.get("s")) >= 0.0 else -1.0)
 	elif with.has("a"):
 		if helm() == id:
