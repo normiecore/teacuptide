@@ -3,6 +3,7 @@ extends "res://tests/look_over.gd"
 ## shapes of iPhone, with small, normal and largest words. The ways out are where they are on every other page, Back goes to
 ## the page before and Close to the world. See tests/look_over.gd, and scripts/look_over.py for the pictures.
 ## In two halves, how pages look and then their ways out, because the whole came near the time a test may take.
+## PAGE=runs,tell_us looks at those pages only.
 ## Also run with: HALF=2
 ## Also run with: PHONE=se
 ## Also run with: PHONE=se HALF=2
@@ -23,7 +24,7 @@ func _initialize() -> void:
 	OS.set_environment("NOTCH", "25,0" if small else "62,34")
 	for words: String in ["0.74", "0.85", "1.45"] if not second else []:
 		OS.set_environment("TEXT", words)
-		for page: String in PAGES:
+		for page: String in PAGES if not OS.has_environment("PAGE") else OS.get_environment("PAGE").split(","):
 			await _turn_to(page)
 			main.hud._fps.visible = false
 			for i in 40:

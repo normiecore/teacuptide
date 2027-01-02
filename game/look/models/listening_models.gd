@@ -69,14 +69,15 @@ static func _draw(m: MeshKit, id: String) -> void:
 const MOUTH := Vector3(0.34, 0.66, 0.62)
 
 
-static func _shell(m: MeshKit) -> void:
+## With fewer pieces round it and along it, for the small one that stands at home.
+static func _shell(m: MeshKit, round_ := 26, along := 110) -> void:
 	m.stuff = "thrown"
 	var turns := 3.4
 	var spine := func(t: float) -> Array:  # Middle of the tube, how thick it is.
 		var a := (t - 1.0) * turns * TAU + 0.0
 		var g := pow(2.05, (t - 1.0) * turns)
 		return [Vector3(cos(a) * 0.62 * g - 0.28, 0.66 + 1.02 * (1.0 - g), sin(a) * 0.62 * g), 0.60 * g, a, g]
-	m.surf(26, 110, func(u: float, v: float) -> Vector3:
+	m.surf(round_, along, func(u: float, v: float) -> Vector3:
 		var s: Array = spine.call(v)
 		var out := Vector3(cos(s[2]), 0, sin(s[2]))
 		var a := u * TAU

@@ -6,6 +6,7 @@ const DRINKING := 14.0  ## Seconds small animals stay round a bowl that has just
 
 var game: Node
 var _rung := -99.0
+var _hums := 0  ## Goes up with each touch on the humming shell, so that a second one begins again.
 var _answers := 0
 var _knocks := 0
 var _dips := 0
@@ -45,6 +46,7 @@ func touch(thing: Dictionary, at: Vector2) -> bool:
 		"shell_chime": game.stories.chime(thing)
 		"perch_post": game.stories.whistle(thing)
 		"deep_bell": _bell(thing)
+		"humming_shell": _humming(thing)
 		"first_cup": _first_cup(thing)
 		"tin_bath": _tin_bath(thing)
 		"big_teapot": _big_teapot(thing)
@@ -95,6 +97,30 @@ func _bell(bell: Dictionary) -> void:
 	var lines: Array = game.words.chamber.home
 	game.hud.say((lines[_answers % lines.size()] as String) % game.sentence_name(), 4.5)
 	_answers += 1
+
+
+## It hums a few notes for each room of the tall shell that has been found, and leans with each of them, for whoever can't hear it.
+func _humming(shell: Dictionary) -> void:
+	_hums += 1
+	var mine := _hums
+	var uid := int(shell.uid)
+	var here: int = game.homes
+	var heard := ShellRooms.heard(game.sim)
+	var told: int = int(shell.get("heard", 0))
+	game.sound.play("tap")
+	for id: String in heard:
+		for semitones: int in ShellRooms.HUMS[id]:
+			if mine != _hums or here != game.homes or not game.home.things.has(uid):
+				return
+			game.sound.effect("note", pow(2.0, (semitones - 12) / 12.0), 0.3)
+			game.home.pop(uid, 0.05, false)
+			await get_tree().create_timer(0.32).timeout
+		await get_tree().create_timer(0.3).timeout
+	if mine != _hums or here != game.homes or heard.size() <= told or game.mode != game.Mode.HOME or game.hud.is_open():
+		return
+	shell.heard = heard.size()
+	game.sim.dirty = true
+	game.hud.say(game.words.tall_shell.first if told == 0 else game.words.tall_shell.more, 4.5)
 
 
 ## The crab knows it at once, and says so with the claw that can be seen from here.
