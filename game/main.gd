@@ -1018,7 +1018,7 @@ func _leave_out_hidden() -> void:
 	elif mode in [Mode.SHORE, Mode.PASTIME, Mode.VISITING] and shore:
 		island.seen_from(shore.place)
 	elif (mode == Mode.HOME and not crab_is_moving() or mode == Mode.VISITING and not here_sim().is_walking()) and view.shot in ["home", "close"] and view.settled():
-		island.seen_from_home(here_sim().state.crab.place, view.looks_down())
+		island.seen_from_home(here_sim().state.crab.place, view.looks_down() and not postcards.eyes.on)
 	else:
 		island.seen_from("")
 
@@ -1032,7 +1032,7 @@ func _aim_view(dt: float) -> void:
 	view.sight = _look_over if shore else Callable()
 	view.raise(-maxf(maxf(hands.lift_view(), hud.lift_view()), build.lift_view()) * view.zoom if mode == Mode.HOME else -hud.lift_for_words() * view.zoom if mode == Mode.VISITING and shore == null else 0.0, dt)
 	inside.step(dt)
-	if scene_view.aims(dt) or sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
+	if postcards.eyes.aims(dt) or scene_view.aims(dt) or sleeping.aims(dt) or quiet.aims(dt) or close.aims(dt):
 		pass
 	elif mode == Mode.PASTIME:
 		pastimes.aim(dt)
@@ -1047,7 +1047,7 @@ func _aim_view(dt: float) -> void:
 	elif view.shot == "claw":
 		view.follow(dt, crab.yaw(), base * Vector3(-2.0, 4.6, 7.0))
 	elif mode == Mode.LOOKING:
-		if _touches.is_empty() and not postcards.is_open():
+		if _touches.is_empty():
 			view.turn += dt * 0.012 if not view.still else 0.0
 		view.follow(dt, crab.yaw(), base * Vector3(0, 7.5, 0))
 	elif mode == Mode.NAMING:
@@ -1078,7 +1078,7 @@ func _aim_view(dt: float) -> void:
 	view.pace = lerpf(view.pace, 2.2, 1.0 - exp(-dt * 0.8))
 	var close_to: bool = close.has_view() and is_instance_valid(close.node)
 	var seen := close.node.global_position + Vector3(0, 0.4, 0) if close_to else shore.transform * (person.position + Vector3(0, 0.7, 0)) if shore else Vector3.ZERO
-	RenderingServer.global_shader_parameter_set("g_feet", Vector4(person.global_position.x, person.global_position.y, person.global_position.z, float(person.is_visible_in_tree())))
+	RenderingServer.global_shader_parameter_set("g_feet", Vector4(person.global_position.x, person.global_position.y, person.global_position.z, float(person.is_visible_in_tree() or postcards.eyes.on)))
 	look.keep_clear(view.position, seen, close_to or view.shot in Places.ALL or view.shot in ["shore", "pool", "dunes", "middle", "burrows", "frogs", "lamps", "vanes", "hut", "behind", "cliff", "cave"] or view.shot == "framed" and view.framed.get("clear", false))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - dt)
@@ -1430,6 +1430,9 @@ func _hurries(event: InputEvent) -> bool:
 
 ## One finger turns the scene round the player.
 func _drag(by: Vector2) -> void:
+	if postcards.framing:
+		postcards.turned(by)
+		return
 	travel.dragged()
 	if view.can_move():
 		_turned_at = _time
@@ -1441,6 +1444,9 @@ func _drag(by: Vector2) -> void:
 ## A tap and then a slide on the same spot does what a pinch does, as in map apps, for whoever has one thumb free. Down is
 ## closer. It stops where a pinch would step into another view.
 func _slide_zoom(by: float) -> void:
+	if postcards.framing:
+		_zoom(exp(-by * 0.008))
+		return
 	if not view.can_move():
 		return
 	travel.dragged(false)
@@ -1461,6 +1467,11 @@ func _two_fingers() -> void:
 	if _pair.is_empty():
 		_twisted = 0.0
 		_pinched = 0.0
+	elif postcards.framing:
+		_pinched += log(_pair[1] / now[1])
+		postcards.turned(now[0] - _pair[0])
+		if absf(_pinched) > 0.05:
+			_zoom(_pair[1] / now[1])
 	elif view.can_move():
 		_turned_at = _time
 		var angle := wrapf(now[2] - _pair[2], -PI, PI)
@@ -1481,10 +1492,11 @@ func _two_fingers() -> void:
 ## Pulling right out from the garden steps back to see the whole crab, and pushing in from there comes home. From the
 ## front seat it stands you up again.
 func _zoom(factor: float) -> void:
+	if postcards.framing:
+		postcards.zoomed(factor)
+		return
 	if not view.can_move():
 		return
-	if postcards.framing:
-		factor = postcards.zoomed(factor)
 	var past := view.pinch(factor)
 	var was := mode
 	if inside.pinched(past):

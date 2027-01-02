@@ -23,6 +23,14 @@ static func _is(kept: Variant, word: String) -> bool:
 	return kept is String and kept == word
 
 
+const CARRIES := 2  ## Cups to take away that somebody has with them at most, one for a friend's islander or the crab.
+
+
+## How many of its drinks are in the satchel.
+static func carried(sim: Sim) -> int:
+	return drinks().reduce(func(n: int, id: String) -> int: return n + Kitchen.bowls(sim, id), 0)
+
+
 static func drinks() -> Array:
 	return data.menu + data.specials.map(func(s: Dictionary) -> String: return s.id)
 

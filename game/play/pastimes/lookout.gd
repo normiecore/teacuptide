@@ -74,6 +74,10 @@ func _others_up() -> Array:
 	return out
 
 
+func sits() -> bool:
+	return stage == THERE
+
+
 func begin() -> void:
 	stage = WAITING
 

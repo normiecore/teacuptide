@@ -94,7 +94,7 @@ func pantry() -> void:
 	await picture("pantry")
 	await tap_thing("pantry", Vector3(0.205, 0.72, 0.02))
 	await touch_button("eat")
-	await until(func() -> bool: return main.person.eating > 0.0, "one can be eaten from there", 30.0)
+	await until(func() -> bool: return main.person.eating > 0.0 or main.person.sipping, "one can be eaten from there", 30.0)
 	check(Holds.count(thing("pantry")) == 5, "and it has left the shelf")
 	await until(func() -> bool: return main.person.eating == 0.0, "eaten")
 	await tap_thing("pantry", Vector3(0.205, 0.72, 0.02))

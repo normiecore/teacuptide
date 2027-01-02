@@ -56,12 +56,14 @@ func garden() -> void:
 	if not cards.is_open():
 		return
 	var was := world()
-	var turned: float = main.view.turn
+	var ahead: Vector3 = -main.view.global_basis.z
 	await drag(WHERE, WHERE + Vector2(120, 0))
-	check(absf(main.view.turn - turned) > 0.5, "a finger turns the garden behind the card")
-	var zoom: float = main.view.zoom
+	await wait(0.5)
+	check((-main.view.global_basis.z).angle_to(ahead) > 0.15, "a finger turns the view behind the card")
+	var long: float = main.view.fov
 	await two_fingers(WHERE + Vector2(-40, 0), WHERE + Vector2(40, 0), WHERE + Vector2(-90, 0), WHERE + Vector2(90, 0))
-	check(main.view.zoom < zoom - 0.1, "two fingers come closer")
+	await wait(0.5)
+	check(main.view.fov < long - 5.0, "two fingers come closer")
 	for y in range(200, 540, 40):  # Everywhere in the window: nothing answers as it would in the garden.
 		for x in range(60, 340, 40):
 			await tap_at(Vector2(x, y))
@@ -73,7 +75,8 @@ func garden() -> void:
 	check(world() == was and cards.is_open() and main.hud._sheet == null, "nothing in the garden was used")
 	await until(func() -> bool: return not main.walker.is_walking(), "they stand where they were asked to")
 	main.postcards.camera.close_note()
-	main.postcards.slide_to("length", 50.0)  # A long one has gone to whoever was touched. This is back with the player.
+	main.postcards.slide_to("length", 35.0)
+	await press("Get in the picture")
 	await wait(1.5)
 	await tap_at(main.view.unproject_position(main.person.global_position + Vector3(0, 0.9, 0)))
 	await wait(1.2)

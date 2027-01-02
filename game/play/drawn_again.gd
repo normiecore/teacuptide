@@ -44,7 +44,7 @@ static func line(game: Node, lens: Dictionary) -> String:
 		it.me = _person(game.person, back, game.sim.state.get("looks"), _worn(game.sim), Kitchen.is_fed(game.sim, game.clock.now()))
 	var visit: Node = game.together
 	for id: String in visit.others() if visit.party else []:
-		if it.friends.size() < MOST_FRIENDS and visit.company.people.has(id) and not visit.company.people[id].down and _sees(lens, visit.company.body(id).global_position + Vector3(0, 0.8, 0)):
+		if it.friends.size() < MOST_FRIENDS and visit.company.people.has(id) and not visit.company.people[id].down and not Portrait.holds_it(lens, visit.company.body(id)) and _sees(lens, visit.company.body(id).global_position + Vector3(0, 0.8, 0)):
 			var card: Dictionary = visit._card(id)
 			it.friends.append(_person(visit.company.body(id), back, card.get("looks"), card.get("worn", {}), card.get("rosy", false)))
 	var nip: NipperModel = game.nipper.body

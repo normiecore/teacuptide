@@ -13,14 +13,9 @@ func cards() -> Array:
 	return Album.cards(sim)
 
 
-## The camera is held up, and the player turns and pinches the view until somebody is in it.
+## "Photograph" under somebody's name: the camera is up and on them.
 func hold_up(node: Node3D) -> void:
-	main.postcards.open()
-	var view: View = main.view
-	var zoom: float = view.limits()[0] if not main.rooms.on() and main.shore == null else maxf(view.limits()[0], 5.0 / float(View.SHOTS[view.shot].distance))
-	var round_it: Vector3 = main.rooms.circled(zoom) if main.rooms.on() else main.shore.transform * (main.person.position + Vector3(0, 0.9, 0)) if main.shore else main.home.to_global(main.person.position + Vector3(0, 0.9, 0))
-	var to: Vector3 = main.album._middle(main.album._by_node(node)) - Vector3(0, 0.2 + float(View.SHOTS[view.shot].lift) * minf(zoom, 1.0), 0)
-	view.glide({"turn": view.turn, "tilt": view.tilt, "zoom": zoom, "slide": (to - round_it).limit_length(view.limits()[4])}, 0.7)
+	check(main.postcards.open_at(node), "the camera opens on them")
 
 
 func take_it() -> void:
@@ -86,7 +81,7 @@ func case_caught_in_a_card() -> void:
 	check(main.postcards.is_open() and main.postcards.framing, "the camera is up")
 	await wait(3.0)
 	var on: Vector2 = main.album._in_card(main.album._by_node(p.node), main.postcards.lens_of(main.postcards.camera.window()))
-	check(on.distance_to(Vector2(0.5, 0.5)) < 0.2, "in the middle of the card (%s)" % on)
+	check(absf(on.x - 0.5) < 0.1 and on.y > 0.4 and on.y < 0.78, "in the middle of the card, or just over their note (%s)" % on)
 	await wait(11.0)
 	check(p.posing and p.scene == "ball" and p.perch.has("uid"), "it stays up there for as long as it takes (%s)" % p.scene)
 	await take_it()

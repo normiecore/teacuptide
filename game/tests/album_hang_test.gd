@@ -332,15 +332,14 @@ func large() -> void:
 
 func closer() -> void:
 	var usual: float = main.view.limits()[0]
-	main.postcards.open()
-	await wait(0.5)
-	check(is_equal_approx(main.view.limits()[0], usual * 0.5), "the camera can come twice as near")
 	main.view.zoom = usual
-	await wait(2.0)
+	main.postcards.open(true)
+	await wait(1.0)
+	var eyes: OwnEyes = main.postcards.eyes
 	await picture("near_before")
-	main.view.pinch(0.1)
+	eyes.pinch(0.1)
 	await wait(2.0)
-	check(is_equal_approx(main.view.zoom, usual * 0.5), "and no nearer than that")
+	check(is_equal_approx(eyes.far, OwnEyes.NEAREST), "two fingers bring the camera close to whoever is before it, and no nearer than that")
 	await picture("near")
 	main.postcards._do("back")
 	await wait(1.0)

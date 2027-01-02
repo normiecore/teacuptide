@@ -26,13 +26,16 @@ signal wants(what: String)  ## "take", "all", "back" or "page".
 signal picks(lens: String)
 signal slid(what: String, to: float)  ## "length", "aperture" or "time".
 signal auto(on: bool)
+signal turns  ## The camera is to stand in front of the player, or to be in their hands again.
 
 var last: Texture2D:  ## The newest picture, for the corner.
 	set(to):
 		last = to
 		queue_redraw()
 var still := false  ## No blink of light, and nothing flies.
-var glass := Glass.new()  ## These four are told every frame by play/postcards.gd.
+var glass := Glass.new()  ## These are told every frame by play/postcards.gd.
+var before := false
+var can_turn := true
 var films := -1.0  ## How much of a day the tripod has, or -1.
 var pair := {"aperture": 4.0, "time": 500.0, "off": 0.0}
 var length := 50.0
@@ -43,6 +46,7 @@ var _sets := "length"  ## What the slider is for just now.
 var _row := {}  ## {length, aperture, time, auto}
 var _slider: LensSlider
 var _lens: Button
+var _turns: Button  ## Puts the player in the picture, and takes them out.
 var _others: PanelContainer  ## The player's lenses, to choose from.
 var _card: PanelContainer
 var _name: Label
@@ -79,6 +83,7 @@ func _init(hud: Hud, words: Dictionary, lenses := ["kit"]) -> void:
 	add_child(_slider)
 	_lens = _glazed("", func() -> void: _others.visible = not _others.visible)
 	_lens.disabled = lenses.size() < 2
+	_turns = _glazed("", func() -> void: turns.emit())
 	_add_others(lenses)
 	_add_note()
 	_take = _button(words.take, "take")
@@ -336,6 +341,10 @@ func _lay_row() -> void:
 	_lens.text = Glass.LENSES[glass.lens].name
 	_lens.add_theme_font_size_override("font_size", mini(Paper.pt(16), 21))
 	_put(_lens, Rect2(at.position.x + IN, at.end.y - IN - LOW, _lens.get_minimum_size().x + 28.0, LOW), not covered)
+	_turns.text = _said.me_out if before else _said.me_in
+	_turns.add_theme_font_size_override("font_size", mini(Paper.pt(16), 21))
+	var its := _turns.get_minimum_size().x + 28.0
+	_put(_turns, Rect2(at.end.x - IN - its, at.end.y - IN - LOW, its, LOW), can_turn and not covered and not glass.is_on_tripod())
 	if _others.visible:
 		_others.size = Vector2(minf(maxf(_others.get_minimum_size().x + 24.0, 190.0), at.size.x - IN * 2.0), 0.0)
 		_others.position = Vector2(_lens.position.x, _lens.position.y - 6.0 - _others.size.y)

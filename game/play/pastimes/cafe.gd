@@ -338,8 +338,29 @@ func _open_menu() -> void:
 	for id: String in Cafe.menu(now):
 		var called: String = Kitchen.about(id).name
 		rows.append([words.special.format({"drink": called}) if id not in Cafe.data.menu else called, _order.bind(id)])
+	rows.append([words.away, _open_away])
 	rows.append([words.leave, game.hud.close])
 	game.hud.open_choice(words.ask, rows)
+
+
+## One with a lid on, for another seat.
+func _open_away() -> void:
+	if Cafe.carried(game.sim) >= Cafe.CARRIES:
+		game.hud.close()
+		say(words.enough_away, 4.5)
+		return
+	var rows: Array = Cafe.menu(game.clock.now()).map(func(id: String) -> Array: return [Kitchen.about(id).name, _take_away.bind(id)])
+	rows.append([words.leave, game.hud.close])
+	game.hud.open_choice(words.ask_away, rows)
+
+
+func _take_away(id: String) -> void:
+	game.hud.close()
+	if Cafe.carried(game.sim) >= Cafe.CARRIES:  # A second touch on the same row.
+		return
+	Kitchen.give_bowl(game.sim, id)
+	sound("clink", 0.4, 1.1)
+	say(words.taken.format({"drink": Kitchen.about(id).name}), 4.5)
 
 
 func _order(id: String) -> void:

@@ -69,7 +69,11 @@ static func middle(who: Dictionary) -> Vector3:
 	return who.node.global_position + Vector3(0, who.up, 0) if is_instance_valid(who.get("node")) and who.node.is_inside_tree() else Vector3.INF
 
 
-## Whoever is nearest to a point on the screen, or {}. Somebody who fills the picture is touched anywhere on them.
+const FARTHER := 0.02  ## How much each metre further off counts against somebody: from a beach, those at home on the giant crab can be seen too.
+
+
+## Whoever is nearest to a point on the screen, or {}. Somebody who fills the picture is touched anywhere on them, and a small one
+## behind them is still the one that is meant when the finger is right on it.
 func at(point: Vector2, reach := REACH, inside := Rect2()) -> Dictionary:
 	var best := {}
 	var least := INF
@@ -84,14 +88,18 @@ func at(point: Vector2, reach := REACH, inside := Rect2()) -> Dictionary:
 			continue
 		var large: float = float(who.high) * 0.6 * dots / maxf(there.distance_to(view.global_position), 0.5)
 		var gap := on.distance_to(point)
-		if gap < maxf(reach, large) and gap - large < least and not _is_hidden(there, who):
-			least = gap - large
+		if gap >= maxf(reach, large):
+			continue
+		var part := gap / maxf(reach, large) + there.distance_to(view.global_position) * FARTHER
+		if part < least and not is_hidden(there, who):
+			least = part
 			best = who
 	return best
 
 
-func _is_hidden(there: Vector3, who: Dictionary) -> bool:
-	return game.shore == null and not game.rooms.on() and not who.get("flies", false) and game.here_home().covers(game.view.global_position, there + Vector3(0, float(who.high) * 0.4, 0))
+## Whether ground or a house stands between them and an eye: the camera's own, if no other is given.
+func is_hidden(there: Vector3, who: Dictionary, eye := Vector3.INF) -> bool:
+	return game.shore == null and not game.rooms.on() and not who.get("flies", false) and game.here_home().covers(eye if eye.is_finite() else game.view.global_position, there + Vector3(0, float(who.high) * 0.4, 0))
 
 
 # --- What there is to say -----------------------------------------------------------------------------------------
@@ -140,7 +148,7 @@ func in_picture(lens: Dictionary) -> Array:
 			continue
 		var at := Portrait._across(lens, there)
 		var high: float = float(who.high) / maxf(there.distance_to(lens.from.origin), 0.1) / float(lens.high)
-		if Rect2(0, 0, 1, 1).has_point(at) and high >= Lenses.SMALLEST and not _is_hidden(there, who):
+		if Rect2(0, 0, 1, 1).has_point(at) and high >= Lenses.SMALLEST and not is_hidden(there, who):
 			out.append(who.id)
 	return out
 
