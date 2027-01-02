@@ -881,7 +881,7 @@ func does_as_it_says(text: String) -> bool:
 		if text == "Back" or not is_instance_valid(main.crabs.book):
 			break
 		await process_frame
-	return (main.hud.is_open() or is_instance_valid(main.crabs.book)) == (text == "Back")
+	return (main.hud.is_open() or main.hud.cloth.open or is_instance_valid(main.crabs.book)) == (text == "Back")  # Back may be to the satchel.
 
 
 func _named(top: Node, text: String) -> Button:

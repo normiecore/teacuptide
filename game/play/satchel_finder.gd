@@ -36,7 +36,7 @@ func _lay() -> void:
 	_field.keep_editing_on_text_submit = false  # Done on the keyboard puts it away, and the rows stay.
 	_field.text = _written
 	_field.text_changed.connect(look)
-	_room = Control.new()
+	_room = MarginContainer.new()  # Whatever lies in it is as large as it is.
 	_room.custom_minimum_size.y = (HIGH * maxf(1.0, Paper.text) + 4.0) * ROWS
 	_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,14 +58,13 @@ func look(text: String) -> void:
 		if text.strip_edges() != "":
 			var line: Label = game.hud._line(game.words.find.nothing, 17)
 			_room.add_child(line)
-			line.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+			line.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		return
 	var rows := found.map(func(one: Dictionary) -> Control: return _row(one))
 	var list: ScrollContainer = game.hud.many(rows, 1, _room.custom_minimum_size.y)
 	for b: Button in list.find_children("*", "Button", true, false):
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 	_room.add_child(list)
-	list.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _row(one: Dictionary) -> Control:
