@@ -106,7 +106,14 @@ func case_what_cannot_be_made_says_what_it_needs() -> void:
 	await wait(1.0)
 	check(says() == "Needs 4 grass" or says().begins_with("Needs "), "the button says what is missing: " + says())
 	await tap_act()
-	check(cloth().open and main.hud.toast_text() != "", "and a touch on it where that is: " + main.hud.toast_text())
+	await wait(0.6)
+	var card := on_panel()
+	check(not cloth().open and main.words.cards.stuff.fibre in card and "it takes" in card, "and a touch on it opens the card of what is missing, with where that is: " + card)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false) if main.hud._sheet else []:
+		if b.text == "Back":
+			b.pressed.emit()
+	await wait(0.6)
+	check(cloth().open and main.satchel._chosen == "made:hammock", "Back is to the hammock: " + main.satchel._chosen)
 	await choose("made", "bench")
 	check(says() == "Make", "there is enough for a bench: " + says())
 	await tap_act()

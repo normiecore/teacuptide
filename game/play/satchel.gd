@@ -34,6 +34,7 @@ const SUGGESTED := 6  ## At most this many things to make lie in the satchel its
 const MOST_COUNTS := 5  ## Counts of materials that lie side by side at their full size.
 const CROWDED := 6  ## With more than this in the satchel, and more than one kind, the kinds of things lie along its top.
 const LIFT := 0.35  ## Seconds a finger rests on a thing in the rows before it comes loose. Sooner, it slides the rows.
+const NEXT_TO_NOTHING := 2  ## A tab with no more than this says how there come to be more.
 const FEW := 3  ## Fewer than this aren't worth a place of their own among what came last.
 
 var mode := ""  ## What the cloth is laid out for: "" for the satchel itself, or "making", "sewing", "dress", "hang", "cooking", "shelf", "bed", "wild", "raise" for a shell at the bay, "bring", "field", "who" for who something is given to and "food" for what somebody is given (play/give_to.gd), "place" and "ground" for a square that was held (play/hold_ground.gd), or "home:" and a set of furniture.
@@ -82,6 +83,7 @@ var _on_act := false  ## The finger is on that button.
 var _on_brew := -1  ## Or on something in the teapot.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
 var _let_go_of := []  ## What has been thrown away since the satchel was opened, for Undo. See core/letting_go.gd.
+var finder: SatchelFinder  ## Looks for something by its name.
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
 
 
@@ -89,6 +91,7 @@ func _init(main: Node) -> void:
 	game = main
 	giving = GiveTo.new(main)
 	menu = HoldMenu.new(main)
+	finder = SatchelFinder.new(main)
 
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
@@ -248,6 +251,7 @@ func _lay_out() -> void:
 	cloth.pages = []
 	cloth.chips.all = []
 	cloth.help = ""
+	cloth.finds = mode in ["", "making"] and not planting and not game.together.away.on() and game.sim.seen("made")
 	cloth.brew.on = false
 	cloth.full = _how_full() if mode == "" and not planting else {}
 	cloth.stuff = pictures
@@ -257,6 +261,9 @@ func _lay_out() -> void:
 		cloth.purse_of[Tailoring.WOOL] = Tailoring.wool(game.sim)
 	for m: String in Materials.shown(game.sim):
 		cloth.piles.append([pictures.get(m), cloth.purse_of.get(m, 0), m])
+	if mode == "" and not planting:
+		for m: String in _asked_stuff().slice(0, maxi(0, MOST_COUNTS - cloth.piles.size())):  # With more, there is a tab for them.
+			cloth.piles.append([pictures.get(m), 0, m])
 	if mode != "":
 		match mode:
 			"sewing": game.dressing.fill(cloth)
@@ -410,12 +417,16 @@ func _sort_out(cloth: Cloth) -> void:
 		cloth.chips.all = Shelves.there(own)
 		if last.size() >= FEW:
 			cloth.chips.all.insert(1, {"id": Shelves.RECENT, "name": "Recent"})
+		if not game.together.away.on():
+			cloth.chips.all = Shelves.with_materials(cloth.chips.all)
 		if not cloth.chips.all.any(func(c: Dictionary) -> bool: return c.id == only):  # The last of its kind is gone.
 			only = ""
 		cloth.chips.on = only if only != "" else Shelves.ALL
 		cloth.most = maxi(cloth.most, cloth.things.size())
 		if only != "":
 			cloth.things = last if only == Shelves.RECENT else Shelves.on(only, own)
+		if only == Shelves.MATERIALS and not game.together.away.on():
+			_add_lacking()
 	else:
 		only = ""
 	cloth.most = maxi(cloth.most, cloth.things.size())
@@ -753,19 +764,49 @@ static func _detailed(id: String) -> String:
 
 ## Its card, over the world. Back lays the satchel out again as it was, with the same thing chosen.
 func _open_details(thing: Dictionary) -> void:
-	var was := [mode, thing.id, _key(thing), pocket, only]
 	_touching = false
 	game.hud.cloth.open = false
-	var before := func() -> void:
-		open(was[0], was[1] if was[0] == "making" else was[2])
-		if was[0] == "making" and pocket != was[3] or was[4] != "":
-			pocket = was[3]
-			only = was[4]
-			turn_to(was[2])
+	var before := as_it_is(thing)
 	var ways := []
 	for what: String in tucked:
-		ways.append([tucked[what], _do_tucked.bind(what, was[2], before)])
+		ways.append([tucked[what], _do_tucked.bind(what, _key(thing), before)])
 	game.cards.open(_detailed(thing.id), "", before, false, ways)
+
+
+## What lays the satchel out again as it is now, with this thing chosen.
+func as_it_is(thing := {}) -> Callable:
+	var was := [mode, thing.get("id", ""), _key(thing) if not thing.is_empty() else "", pocket, only]
+	return func() -> void:
+		open(was[0], was[1] if was[0] == "making" else was[2])
+		if was[0] == "making" and pocket != was[3]:
+			pocket = was[3]
+			turn_to(was[2])
+		if was[4] != "":
+			_crowded = true  # As it was, even if that kind is all that is left.
+			show_shelf(was[4])
+			_choose_again(was[2])
+
+
+## Among what lies there now, without doing anything with it.
+func _choose_again(key: String) -> void:
+	var cloth: Cloth = game.hud.cloth
+	var at := cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == key)
+	if at < 0 or cloth.things[at].get("none", false):
+		return
+	_chosen = key
+	_chosen_at = INF
+	_offer()
+	cloth.slide = clampf((at - 1) * Cloth.each(), 0.0, cloth.widest())
+
+
+## The card of a material: what it is, how much there is, where it comes from and the way there. `need` is how many something
+## takes of it.
+func open_stuff(kind: String, need := 0) -> void:
+	var cloth: Cloth = game.hud.cloth
+	_touching = false
+	var before := as_it_is(cloth.things[cloth.chosen] if cloth.chosen >= 0 else {})
+	cloth.open = false
+	game.cards.open(kind, "", before, false, [], need)
 
 
 ## One of those that lie on the card. It is done from the satchel, where the thing is chosen as it was.
@@ -1029,7 +1070,11 @@ func _do() -> void:
 		_twist(cloth.act.twist)
 		return
 	if thing.get("short", "") != "":
-		_refuse(thing, index)
+		if mode in ["", "making"] and thing.kind == "made" and thing.get("from", "") in Materials.ALL and not game.together.away.on():
+			Carry.want(game.sim, Either.price(game.sim, thing.id), thing.id)
+			open_stuff(thing.from, int(thing.cost[thing.from]))
+		else:
+			_refuse(thing, index)
 		return
 	if thing.kind == "lump":
 		_touching = false
@@ -1676,6 +1721,9 @@ func _touch(event: InputEvent) -> void:
 				game.furniture.sets.kitchen.take_out(_on_brew)
 			elif _on_puller:
 				_pull_up(not cloth.spread or cloth.pull.want < 0.9)
+			elif _on_help and cloth.finds:
+				_touching = false
+				finder.open()
 			elif _on_help:
 				game.hud.say(cloth.help, 14.0)
 			elif _page_on >= 0:
@@ -1683,6 +1731,7 @@ func _touch(event: InputEvent) -> void:
 			elif _on_chip >= 0 and _on_chip < cloth.chips.all.size():  # A friend may have filled the pot meanwhile, and then there are none.
 				game.sound.effect("page", 1.15, 0.5)
 				show_shelf(cloth.chips.all[_on_chip].id)
+				_say_of_shelf()
 			elif _from.y < cloth.position.y:
 				if _from.distance_to(Tray.closer_at(cloth.size.x, cloth.position.y)) <= Tray.CLOSER:  # Whatever lies behind that button.
 					_roll_up()
@@ -1692,11 +1741,18 @@ func _touch(event: InputEvent) -> void:
 					pass
 				else:
 					_roll_up()
+			elif _pull >= 0 and mode in ["", "making"] and not cloth.price_at(_from).is_empty():
+				var part := cloth.price_at(_from)
+				open_stuff(part[0], part[1])
 			elif _pull >= 0:
 				_choose(cloth.things[_pull], _pull)
 			elif cloth.pile_at(_from) >= 0:
 				game.sound.effect("tap", 1.0, 0.5)
-				_tell_stuff(cloth.piles[cloth.pile_at(_from)][2])
+				var stuff: String = cloth.piles[cloth.pile_at(_from)][2]
+				if mode in ["", "making"] and not game.together.away.on():
+					open_stuff(stuff)
+				else:
+					_tell_stuff(stuff)
 		_let_go()
 
 
@@ -1849,6 +1905,9 @@ func choose(key: String) -> void:
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel and where things are made it is chosen:
 ## it says what it is, and the button over the tray does something with it. So does touching it again.
 func _choose(thing: Dictionary, index: int) -> void:
+	if thing.get("none", false):  # There is nothing to do with it but to find out about it.
+		open_stuff(thing.id)
+		return
 	if mode in ["", "making", "scarves"] or thing.kind == "sew":  # Sewing uses things up, so it asks first too.
 		if _chosen == _key(thing) and game.time() - _chosen_at > 0.35 and not game.hud.cloth.act.is_empty():
 			_do()
@@ -2091,3 +2150,61 @@ func _tell(thing: Dictionary) -> void:
 				game.hud.say(game.words.sites.begin.format({"wants": list(game.content.objects[Sites.of(thing.id)].cost)}), 6.0)
 			else:
 				game.hud.say((_how_many(thing) + game.words.objects.get(thing.id, "")).strip_edges(), 5.0)
+
+
+# --- What there is none of --------------------------------------------------------------------------------------------
+
+
+## Materials that there is none of, and that the player has had before or has seen asked for: in the price of something they
+## know how to make, or of what stands on the wheel. Anything else stays a surprise.
+func _asked_stuff() -> Array:
+	var asked := {}
+	for id: String in _known():
+		asked.merge(Either.price(game.sim, id))
+	for id: String in ["potters_wheel"]:
+		if not Names.at_home(game.sim, id).is_empty():
+			asked.clay = 1
+	var shown := Materials.shown(game.sim)
+	return Materials.ALL.filter(func(m: String) -> bool: return asked.has(m) and m not in shown and not Materials.SPECIAL.has(m))
+
+
+## They lie after the rest under Materials, faint and with a nought. A touch says where they come from.
+func _add_lacking() -> void:
+	for m: String in Materials.shown(game.sim) + _asked_stuff():
+		if Carry.at_hand(game.sim, m) == 0 and not Materials.SPECIAL.has(m):
+			_add("material", m, game.hud.thumbs.get(m), "0", STUFF.get(m, Sayings.capital(m)))
+			game.hud.cloth.things[-1].none = true
+
+
+## A tab with next to nothing in it says how such things are come by.
+func _say_of_shelf() -> void:
+	var cloth: Cloth = game.hud.cloth
+	var says: String = game.words.satchel.few.get(only, "")
+	if says != "" and mode == "" and not game.together.away.on() and cloth.things.size() <= NEXT_TO_NOTHING:
+		game.hud.say(says, 6.0)
+
+
+## Every material they have had or have seen asked for, those they have some of first.
+func known_stuff() -> Array:
+	var all := Materials.shown(game.sim) + _asked_stuff()
+	var some := all.filter(func(m: String) -> bool: return Carry.at_hand(game.sim, m) > 0)
+	return some + all.filter(func(m: String) -> bool: return m not in some)
+
+
+## What lies in the satchel, of every kind, without what could be made. The tray has to be closed.
+func all_of_it() -> Array:
+	var was := [mode, only, planting]
+	mode = ""
+	only = ""
+	planting = false
+	_lay_out()
+	var out: Array = game.hud.cloth.things.filter(func(t: Dictionary) -> bool: return t.kind != "made")
+	mode = was[0]
+	only = was[1]
+	planting = was[2]
+	return out
+
+
+## What they know how to make, where they are.
+func can_be_made() -> Array:
+	return _known().filter(func(id: String) -> bool: return not _is_for_outside(id))

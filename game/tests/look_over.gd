@@ -259,6 +259,17 @@ var PAGES := {
 	"card_animal": func() -> void: main.cards.open("honeyeater"),
 	"card_material": func() -> void: main.cards.open("driftwood"),
 	"card_thing": func() -> void: main.cards.open("small_pond"),
+	"card_short": func() -> void:
+		main.sim.state.bag.materials.sandstone = 0
+		main.cards.open("sandstone", "", main.satchel.open, false, [], 12),
+	"satchel_none": func() -> void:
+		main.sim.state.bag.materials.clay = 0
+		main.satchel.open()
+		main.satchel._crowded = true
+		main.satchel.show_shelf("material"),
+	"find": func() -> void: _look_for(""),
+	"find_some": func() -> void: _look_for("wood"),
+	"find_none": func() -> void: _look_for("submarine"),
 	"card_unmet": func() -> void:  # A tool nobody here knows how to make yet.
 		main.sim.state.patterns_utc.erase("kiln")
 		main.cards.open("kiln"),
@@ -525,6 +536,13 @@ const LONG_LINE := "The figs are ripe and there are far too many of them, so tak
 
 
 ## Three friends and a radio. The first has left lines, and has some of mine waiting for them.
+func _look_for(what: String) -> void:
+	main.satchel.open()
+	main.satchel.finder.open()
+	main.satchel.finder._field.text = what
+	main.satchel.finder.look(what)
+
+
 func _radio(on := true) -> void:
 	Chat.switched_on = true
 	_pals(3, "open_page")

@@ -200,6 +200,7 @@ func _begin(uid: int) -> void:
 	potting.with_book = not lent
 	potting.book_wanted.connect(_open_glazes)
 	potting.kept.connect(_keep_pot)
+	potting.asked.connect(func(m: String, need: int) -> void: _tell_of(m, need, potting, _leave))
 	potting.turned_into.connect(_says_what)
 	potting.could = Pottery.MAKES.keys().filter(func(what: String) -> bool: return (what != "nest" or Kin.makes_for(game.sim)) and Firing.knows(game.sim, what))  # Nobody else needs a nest.
 	var was: Variant = own(wheel, "makes")
@@ -235,6 +236,27 @@ func _open_glazes() -> void:
 	page.tree_exiting.connect(func() -> void:
 		if is_instance_valid(potting) and not potting.visible:
 			_leave.call_deferred())
+
+
+## The card of a material over the wheel or the bench. The page beneath waits, and Back or a touch beside the card is to it.
+## At something a friend has lent there is none: what it says of the way there is about their own home.
+func _tell_of(material: String, need: int, page: Control, leave: Callable) -> bool:
+	if material not in Materials.ALL or game.mode != game.Mode.HOME:
+		return false
+	page.visible = false
+	game.cards.open(material, "", _lay_back.bind(page), false, [], need, leave)
+	return true
+
+
+func _lay_back(page: Control) -> void:
+	if is_instance_valid(page) and not page.visible and not page.closing:
+		page.visible = true
+
+
+## The card may have been shut by something else, such as somebody at the door.
+func _uncover(page: Control) -> void:
+	if is_instance_valid(page) and not page.visible and game.hud._sheet == null and game.crabs.book == null:
+		_lay_back(page)
 
 
 func _back_from_glazes() -> void:
@@ -314,6 +336,7 @@ func _turn_wheel(dt: float) -> void:
 	var node := node_of(_pot)
 	var on := is_on(_pot)
 	_seated = _seated or on
+	_uncover(potting)
 	if node == null or not is_instance_valid(potting) or _seated and not on or not game.close.is_at_work() or not may_go_on():  # Called away.
 		_leave()
 		return
@@ -622,6 +645,7 @@ func _to_make(job: String, of := "") -> void:
 	making.changed.connect(_on_bench.bind(true))
 	making.done.connect(_leave_bench)
 	making.made.connect(_make)
+	making.asked.connect(func(m: String, need: int) -> void: _tell_of(m, need, making, _leave_bench))
 	making.back.connect(_to_all)
 	making.unmade.connect(_unmake)
 	making.buttons = func(on: Control, buttons: Array) -> void: game.arrange.draw_for(on, buttons, [], 1.0)
@@ -669,6 +693,7 @@ func _at_bench(dt: float) -> void:
 		_leave_bench()
 		return
 	if making:
+		_uncover(making)
 		_piece.rotation.y = lerp_angle(_piece.rotation.y, _turned, 1.0 - exp(-dt * 12.0))
 	var to: Vector3 = node.global_position - game.person.global_position
 	game.person.global_rotation.y = lerp_angle(game.person.global_rotation.y, atan2(to.x, to.z), 1.0 - exp(-dt * 8.0))
@@ -685,6 +710,8 @@ func _make() -> void:
 		return
 	if got.is_empty():
 		var n: int = Workshop.COST[making.job] - making.counts.call(of)
+		if n > 0 and _tell_of(of, Workshop.COST[making.job], making, _leave_bench):
+			return
 		var from := Materials.home_of(of)
 		var where: String = game.where_from(of) if from == "" or game.sim.been_to(from) else ""
 		making.help = where if where != "" else said.short.format({"n": n, "what": game.words.cards.stuff[of].to_lower()})  # The button says how much.
@@ -772,6 +799,11 @@ func _keep_pot() -> void:
 	var clay := potting.clay()
 	var into_fire := Firing.needs(clay)
 	potting.help = _why_not(clay, makes, into_fire)
+	var price: Dictionary = Firing.price(game.sim, makes, clay)
+	for m: String in Firing.lacks(game.sim, price):
+		if _tell_of(m, int(price[m]), potting, _leave):
+			potting.help = ""
+			return
 	if potting.help != "":
 		game.sound.effect("tap", 0.8, 0.5)
 		return

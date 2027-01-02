@@ -5,6 +5,7 @@ extends RefCounted
 
 const ALL := "all"
 const RECENT := "recent"  ## What came in or was used last. Only the player's own satchel knows that. See core/recent.gd.
+const MATERIALS := "material"
 const ORDER := [["material", "Materials", ["material", "wool"]], ["dish", "Food", ["dish"]], ["plants", "Plants", ["seed", "potted"]], ["gift", "Picked", ["gift", "food"]], ["stored", "To place", ["stored", "thing"]],
 	["keepsake", "Keepsakes", ["keepsake"]],
 	["recipe", "Recipes", ["recipe", "new"]], ["pattern", "Patterns", ["pattern", "shadow"]], ["yarn", "Wool", ["raw", "ball"]], ["begun", "Begun", ["begun"]], ["clothes", "Clothes", ["garment", "lend", "scarf", "blanket"]], ["sew", "To sew", ["sew"]], ["dye", "Dyes", ["dye"]]]  ## These only lie on a tray laid out for a job.
@@ -35,3 +36,12 @@ static func there(lines: Array) -> Array:
 ## The lines that belong to one of them.
 static func on(shelf: String, lines: Array) -> Array:
 	return lines.duplicate() if shelf in ["", ALL] else lines.filter(func(line: Dictionary) -> bool: return of(line.kind) == shelf)
+
+
+## The same kinds with Materials among them, also when there are none: what is lacking can be looked up there.
+static func with_materials(all: Array) -> Array:
+	if all.is_empty() or all.any(func(c: Dictionary) -> bool: return c.id == MATERIALS):
+		return all
+	var out := all.duplicate()
+	out.insert(all.find_custom(func(c: Dictionary) -> bool: return c.id not in [ALL, RECENT]) if all.size() > 1 and all[-1].id not in [ALL, RECENT] else all.size(), {"id": MATERIALS, "name": "Materials"})
+	return out

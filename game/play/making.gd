@@ -8,6 +8,7 @@ extends Control
 signal changed
 signal done
 signal made
+signal asked(material: String, need: int)  ## The material that is chosen was touched again, to hear about it.
 signal unmade
 signal turned(by: float)
 signal back  ## To everything that can be done here.
@@ -184,6 +185,9 @@ func _end(at: Vector2) -> void:
 		"of":
 			for i in materials.size():
 				if BenchTray.cell(i, _cells(), of_box()).grow(4).has_point(at):
+					if look.of == materials[i]:  # It is chosen already, so they want to know about it.
+						asked.emit(look.of, Workshop.COST[job])
+						break
 					look.of = materials[i]
 					changed.emit()
 					break

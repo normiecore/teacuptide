@@ -116,14 +116,15 @@ static func wanted_by(sim: Sim, id: String) -> Dictionary:
 const MAKES := 6  ## As many as a card shows of what a material goes into.
 
 
-## All a card says: {id, kind, known, name, about, lines, uid, wants, takes, makes, opens}. `uid` is one in the garden that can
+## All a card says: {id, kind, known, name, have, about, lines, uid, wants, takes, makes, opens}. `uid` is one in the garden that can
 ## be shown, or -1. `takes` is what goes into a thing, as `wants` is for an animal, `makes` what a material goes into, and
-## `opens` what a thing that can't be made yet waits for (core/opens.gd).
+## `opens` what a thing that can't be made yet waits for (core/opens.gd). `have` is how much of a material there is, out of `need`
+## if the card was opened from what takes it.
 ## `where_from` tells where a material is to be had (main.gd).
-static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) -> Dictionary:
+static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable, need := 0) -> Dictionary:
 	var said: Dictionary = words.cards
 	var kind := kind_of(sim.content, id)
-	var out := {"id": id, "kind": kind, "known": known(sim, id), "name": "?", "about": "", "lines": [], "uid": -1, "wants": [], "takes": [], "makes": [], "opens": []}
+	var out := {"id": id, "kind": kind, "known": known(sim, id), "name": "?", "about": "", "lines": [], "uid": -1, "wants": [], "takes": [], "makes": [], "opens": [], "have": ""}
 	if kind == "":
 		return {}
 	if not out.known:
@@ -138,6 +139,7 @@ static func card(sim: Sim, words: Dictionary, id: String, where_from: Callable) 
 		return out
 	elif kind == "stuff":
 		out.name = said.stuff[id]
+		out.have = have(sim, words, id, need)
 		out.about = words.home.stuff[id]
 		var from: String = where_from.call(id)
 		if from != "":
@@ -219,3 +221,12 @@ static func goes_into(sim: Sim, material: String) -> Array:
 	for thing: Dictionary in Rooms.items(sim) + sim.state.bag.stored_items:
 		had[thing.id] = true
 	return (all.filter(func(id: String) -> bool: return not had.has(id)) + all.filter(func(id: String) -> bool: return had.has(id))).slice(0, MAKES)
+
+
+## How much of a material there is, in words. On a beach only what was brought can be used, so what lies at home is said too.
+static func have(sim: Sim, words: Dictionary, id: String, need := 0) -> String:
+	var said: Dictionary = words.cards.have
+	var here := Carry.at_hand(sim, id)
+	var at_home := int(sim.state.bag.materials.get(id, 0)) - here
+	var out: String = (said.of if need > 0 else said.some if here > 0 else said.none).format({"n": here, "need": need})
+	return out + (" " + said.at_home.format({"n": at_home}) if at_home > 0 else "")

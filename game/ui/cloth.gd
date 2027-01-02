@@ -44,6 +44,7 @@ var most := 0  ## How many things there are of all kinds, so that it stays as hi
 var puller_held := false
 var help := ""  ## What the question mark at the top says, on a tray that has one.
 var help_held := false
+var finds := false  ## Whether a looking glass lies there instead, to look for something by its name.
 var lifted := false  ## The thing that is held has come loose, and goes along with the finger.
 var screen := 844.0
 var foot: float:  ## What is kept clear under the things: how full the satchel is, and the home bar.
@@ -184,12 +185,12 @@ func help_at() -> Vector2:
 
 
 func help_has(p: Vector2) -> bool:
-	return help != "" and Rect2(help_at() - Vector2(22.0, 24.0), Vector2(HELP * 0.5 + 24.0, 46.0)).has_point(p - position)
+	return (help != "" or finds) and Rect2(help_at() - Vector2(22.0, 24.0), Vector2(HELP * 0.5 + 24.0, 46.0)).has_point(p - position)
 
 
 ## The width the counts or the kinds have, and where they begin.
 func _band() -> Vector2:
-	var takes := (Pull.MARK + 2.0 if can_spread() else 0.0) + (HELP + 6.0 if help != "" else 0.0)
+	var takes := (Pull.MARK + 2.0 if can_spread() else 0.0) + (HELP + 6.0 if help != "" or finds else 0.0)
 	return Vector2(Tray.PAD + (takes if Tray.left else 0.0), size.x - Tray.PAD * 2.0 - takes)
 
 
@@ -269,6 +270,18 @@ func at_point(p: Vector2) -> int:
 		return at if across >= 0 and across < columns() and at < things.size() else -1
 	var i := floori((q.x + slide - 10.0) / each())
 	return i if i >= 0 and i < things.size() else -1
+
+
+## The material in the price of a thing that is under a finger, as [what it is, how many it takes], or [].
+func price_at(p: Vector2) -> Array:
+	var i := at_point(p)
+	if i < 0 or not things[i].has("cost") or things[i].cost.is_empty():
+		return []
+	var line := middle_of(i) + Vector2(0, (LOW if spread else PICTURE) * 0.5 - 1.0 + 25.5 * Paper.text)
+	if absf(p.y - line.y) > 11.0 * maxf(1.0, Paper.text):
+		return []
+	var m := Tray.cost_at(_small, each() - 11.0, things[i].cost, p.x - line.x)
+	return [m, int(things[i].cost[m])] if m in Materials.ALL else []
 
 
 ## Middle of one thing on the cloth, on the screen.
@@ -444,7 +457,10 @@ func _draw() -> void:
 	_names.visible = not chips.all.is_empty()
 	if can_spread():
 		Pull.mark(self, puller(), puller_held, spread and pull.want > 0.9)
-	if help != "":
+	if finds:
+		Tray.well(self, Rect2(help_at() - Vector2.ONE * HELP * 0.5, Vector2.ONE * HELP), false, help_held)
+		Glyphs.mark(self, "find", help_at(), 9.0, CREAM, Tray.WELL)
+	elif help != "":
 		Tray.well(self, Rect2(help_at() - Vector2.ONE * HELP * 0.5, Vector2.ONE * HELP), false, help_held)
 		var points := mini(Paper.pt(19), 22)
 		draw_string(_bold, help_at() + Vector2(-HELP * 0.5, points * 0.33), "?", HORIZONTAL_ALIGNMENT_CENTER, HELP, points, CREAM)
@@ -527,7 +543,7 @@ func _draw_page(t: Dictionary, cx: float, room: float, down: bool) -> void:
 
 
 static func _faint(t: Dictionary) -> float:
-	return 0.45 if t.get("short", "") != "" else 1.0
+	return 0.45 if t.get("short", "") != "" or t.get("none", false) else 1.0
 
 
 ## The shade that things stand on, all in one piece, because each round by itself costs as much as a picture.

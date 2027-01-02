@@ -158,6 +158,39 @@ static func size_of(material: String) -> float:
 ## What something costs, as small pictures with how many of each: far quicker to read than words in a row. What there is
 ## not enough of is underlined as well as another colour. `stuff` gives the pictures, `have` what there is.
 static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants: Dictionary, stuff: Dictionary, have: Dictionary, faint := 1.0) -> void:
+	var laid := _cost_laid(font, wide, wants)
+	var points: int = laid.points
+	var side: float = laid.side
+	var x: float = middle.x - laid.long * 0.5
+	for m: String in wants:
+		var n := str(int(wants[m]))
+		var tall := side * size_of(m)
+		var lacks := int(have.get(m, 0)) < int(wants[m])
+		var face := Layered.face(m) if m.begins_with(Layered.MARK) else m
+		if stuff.get(face):
+			on.draw_texture_rect(stuff[face], Rect2(x + (side - tall) * 0.5, middle.y - tall * 0.5 - 1.0, tall, tall), false, Color(1, 1, 1, faint))
+		x += side
+		var long := font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+		if lacks:
+			on.draw_line(Vector2(x, middle.y + points * 0.5 + 2.0), Vector2(x + long, middle.y + points * 0.5 + 2.0), LACKS, 1.6)
+		on.draw_string(font, Vector2(x, middle.y + points * 0.35), n, HORIZONTAL_ALIGNMENT_LEFT, -1, points, LACKS if lacks else Cloth.SOFT)
+		x += long + laid.gap
+
+
+## Which part of a price is the nearest to a finger that is so far to the right of its middle, or "".
+static func cost_at(font: Font, wide: float, wants: Dictionary, off: float) -> String:
+	var laid := _cost_laid(font, wide, wants)
+	var x: float = -laid.long * 0.5
+	var found := ""
+	for m: String in wants:
+		if found == "" or off >= x - laid.gap * 0.5:
+			found = m
+		x += laid.side + font.get_string_size(str(int(wants[m])), HORIZONTAL_ALIGNMENT_LEFT, -1, laid.points).x + laid.gap
+	return found
+
+
+## How large a price is drawn: {points, side, gap, long}.
+static func _cost_laid(font: Font, wide: float, wants: Dictionary) -> Dictionary:
 	var points := Paper.pt(13)
 	var side := 25.0 * lerpf(1.0, Paper.text, 0.5)
 	var room := 0.0
@@ -171,17 +204,4 @@ static func cost(on: CanvasItem, font: Font, middle: Vector2, wide: float, wants
 	for m: String in wants:
 		numbers += font.get_string_size(str(int(wants[m])), HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
 	side = minf(side, (wide - numbers - gap * (wants.size() - 1)) / maxi(1, wants.size()))  # Letters stop shrinking at 11, so the pictures give way.
-	var x := middle.x - (numbers + side * wants.size() + gap * (wants.size() - 1)) * 0.5
-	for m: String in wants:
-		var n := str(int(wants[m]))
-		var tall := side * size_of(m)
-		var lacks := int(have.get(m, 0)) < int(wants[m])
-		var face := Layered.face(m) if m.begins_with(Layered.MARK) else m
-		if stuff.get(face):
-			on.draw_texture_rect(stuff[face], Rect2(x + (side - tall) * 0.5, middle.y - tall * 0.5 - 1.0, tall, tall), false, Color(1, 1, 1, faint))
-		x += side
-		var long := font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
-		if lacks:
-			on.draw_line(Vector2(x, middle.y + points * 0.5 + 2.0), Vector2(x + long, middle.y + points * 0.5 + 2.0), LACKS, 1.6)
-		on.draw_string(font, Vector2(x, middle.y + points * 0.35), n, HORIZONTAL_ALIGNMENT_LEFT, -1, points, LACKS if lacks else Cloth.SOFT)
-		x += long + gap
+	return {"points": points, "side": side, "gap": gap, "long": numbers + side * wants.size() + gap * (wants.size() - 1)}

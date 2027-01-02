@@ -312,7 +312,7 @@
  ],
  "words": {
   "open": "Open your home to friends, or go and see one of theirs. Everybody who comes is somebody you asked.",
-  "who": "What should your friends call you? They'll see this name. A nickname is best, and never your full name.",
+  "who": "What should your friends call you? They'll see this name. A nickname works well, and keeps your full name private.",
   "who_not": "That one can't be shown to friends. Is there another? A nickname is best.",
   "report": "Is {name} a name nobody should have to read? This opens an email to us, hello@teacuptide.com, with the name in it and nothing else, for you to send. From now on you'll see another name in its place.",
   "report_which": "Which name?",
