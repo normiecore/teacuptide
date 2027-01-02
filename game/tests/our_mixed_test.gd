@@ -80,7 +80,7 @@ func _initialize() -> void:
 	server.clock = shelf.clock
 	await set_up(["ann", "ben", "cat"])
 	Friends.switched_on = false
-	await play([open_up, not_before_told, an_older_friend, knock, come_in, gifts, back, moved, told_once, half_a_minute, server_away, another_home, a_year_away, stop, stopped_untold])
+	await play([open_up, not_before_told, an_older_friend, knock, come_in, gifts, strangers, back, moved, told_once, half_a_minute, server_away, another_home, a_year_away, stop, stopped_untold])
 	ProjectSettings.set_setting(SETTING, "")
 	finish("Our mixed test")
 
@@ -238,6 +238,21 @@ func come_in() -> void:
 			await round_of(who)
 	check(Visits.friends(phones.cat.sim).size() == 1 and near("cat").copies.size() == 1, "Cat is in, and has Ann's home to go to")
 	check(near("ann").copies.size() == 1, "Ann can go to Cat's")
+
+
+## Somebody who only has Ann's code has left things at places by her door. They go, and what a friend or a newer game left stays.
+func strangers() -> void:
+	var door := func(slot: int) -> String: return OurLink.note_name(Visits.door_record(code("ann"), slot))
+	var cats: String = door.call(int(pal("cat", "ann").slot))
+	check(Visits.locked_in(server.notes[cats].text) != "" and code("cat") not in server.notes[cats].text, "Cat's note by Ann's door is locked for Ann")
+	var free: Array = range(50, 100).filter(func(s: int) -> bool: return not server.notes.has(door.call(s))).slice(0, 3)
+	var left := ["not a note", JSON.stringify({"v": 3, "of": "x", "said": [], "x": "for nobody"}), JSON.stringify({"v": 9, "from": "later"})]
+	for i in 3:
+		server.notes[door.call(free[i])] = {"owner": "stranger", "text": left[i], "saved": 5, "kind": ""}
+	await round_of("ann")
+	check(not server.notes.has(door.call(free[0])) and not server.notes.has(door.call(free[1])), "what a stranger left by Ann's door is cleared away")
+	check(server.notes.has(door.call(free[2])) and server.notes.has(cats), "a newer game's note and Cat's stay")
+	server.notes.erase(door.call(free[2]))
 
 
 func gifts() -> void:
