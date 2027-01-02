@@ -82,6 +82,7 @@
   {"id": "cafe_autumn", "good": "drink", "name": "Spiced taro milk", "from": ["coast_rosemary", "coconut", "taro"], "form": "tea", "color": "b79ac0", "bits": "e6d3ea", "say": "It's purple, and it tastes of toast."},
   {"id": "cafe_winter", "good": "drink", "name": "Ginger milk", "from": ["banana", "coconut", "ginger"], "form": "tea", "color": "e9c98a", "bits": "d99a3e", "say": "Hot, sweet, and then the ginger turns up."},
   {"id": "cafe_spring", "good": "drink", "name": "Lilly pilly soda", "from": ["finger_lime", "ginger", "lilly_pilly"], "form": "drink", "color": "e0698c", "bits": "f4b9c8", "say": "Pink all the way down, and sharp at the bottom."},
+  {"id": "coal_parcels", "good": "stew", "name": "Coal parcels", "from": ["finger_lime", "pandanus", "taro"], "form": "parcels", "color": "9a8a4a", "bits": "e2ec9a", "say": "You open the leaf and the steam gets you first."},
   {"id": "far_shores_punch", "good": "drink", "name": "Far shores punch", "from": [], "islands": 3, "form": "drink", "color": "f28a5a", "bits": "f7e26a", "say": "Three islands in one cup, and they all get on."},
   {"id": "honey", "good": "sweet", "name": "Honey and bread", "from": [], "form": "honey", "color": "f0a228", "bits": "f6ead0", "say": "You find some on your elbow later."},
   {"id": "jam_red", "good": "sweet", "name": "Red jam", "from": [], "jam": ["lilly_pilly", "fig", "lychee"], "form": "jam", "color": "b52a4c", "bits": "f0cf6a", "say": "One jar for now, and one for somebody."},

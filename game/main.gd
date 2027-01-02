@@ -1107,6 +1107,7 @@ func _lamps() -> Array[Vector4]:
 	out.append_array(shore_lamps(sim))
 	out.append_array(pastimes.named("sailing").lights())
 	out.append_array(pastimes.named("kayak").lights())
+	out.append_array(pastimes.named("campfire").lights())
 	pastimes.named("hearth").flicker(out)
 	var glow := Vector3.ZERO
 	if sim.state.choices.get("c_lamp") == "dark":

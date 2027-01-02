@@ -1,0 +1,31 @@
+{
+"note": "Music round the fire in the Middle (core/fire_band.gd, play/pastimes/campfire.gd). bakes: the dish in food.json that lies in the coals. animals: who may come, the first always. at is metres across and towards the sea from the fire, from is where they come from, high is for whoever sits on something, flies for whoever comes through the air. plays: at is the slot of the bar, 0 to 15, four to a beat; every and on say which bars. hums is a bar of the marimba, sung with the throat. islanders: who may sit down with a player who is alone, and what they say.",
+"bakes": "coal_parcels",
+"words": {
+ "swap": {"marimba": "Play the marimba", "drum": "Play the drum", "harp": "Play the harp"},
+ "how": {"marimba": "Touch the bars", "drum": "Touch the drum", "harp": "Touch the strings"},
+ "keep": "Keep this tune",
+ "kept": "Kept. You can put it on the marimba at home.",
+ "hummed": "Kept. They'll be humming it at home.",
+ "take": "Take the parcels out",
+ "recipe": "Taro in pandanus leaf, done in the coals. You know how to make {dish} now.",
+ "again": "Taro in pandanus leaf, done in the coals. Too hot to hold, and you hold it.",
+ "first": "I've tried to hit a wrong note on these. There isn't one."
+},
+"animals": [
+ {"id": "tree_frog", "at": [-1.85, -0.05], "from": [-3.6, 0.6], "size": 1.7, "high": 0.33, "stone": true, "plays": [{"at": 2, "sound": "creature_tree_frog", "pitch": 0.85, "loud": 0.5}, {"at": 10, "sound": "creature_tree_frog", "pitch": 1.12, "loud": 0.4}]},
+ {"id": "owl", "at": [-1.25, -3.15], "from": [-6.0, -5.0], "size": 1.5, "high": 3.37, "flies": true, "plays": [{"at": 8, "every": 2, "on": 1, "sound": "creature_owl", "loud": 0.5}]},
+ {"id": "kangaroo", "at": [-1.45, -2.75], "from": [-5.2, -3.6], "size": 1.35, "plays": [{"at": 4, "sound": "drum", "pitch": 0.6, "loud": 0.6}, {"at": 12, "sound": "drum", "pitch": 0.6, "loud": 0.6}]},
+ {"id": "wombat", "at": [2.55, -0.55], "from": [5.0, -1.6], "size": 1.2, "throat": "low", "plays": [{"at": 0, "every": 2, "on": 0, "hums": 0, "loud": 0.5}, {"at": 0, "every": 2, "on": 1, "hums": 3, "loud": 0.5}]},
+ {"id": "possum", "at": [1.35, -2.75], "from": [3.4, -4.6], "size": 1.3, "throat": "soft", "plays": [{"at": 6, "every": 2, "on": 0, "hums": 4, "loud": 0.4}, {"at": 6, "every": 2, "on": 1, "hums": 2, "loud": 0.4}]},
+ {"id": "glider", "at": [-0.75, -3.3], "from": [-4.4, -6.5], "size": 1.5, "flies": true, "throat": "small", "plays": [{"at": 14, "every": 2, "on": 1, "hums": 5, "loud": 0.35}]},
+ {"id": "quokka", "at": [2.3, -1.9], "from": [4.8, -3.4], "size": 1.25, "plays": [{"at": 6, "sound": "clink", "loud": 0.25}, {"at": 14, "sound": "clink", "pitch": 1.2, "loud": 0.25}]},
+ {"id": "lyrebird", "at": [0.55, -3.5], "from": [2.2, -6.2], "size": 1.35, "copies": true}
+],
+"islanders": {
+ "postie": ["I heard it from the path. Is this anybody's seat?", "I've no ear at all. I've got hands, though."],
+ "holiday": ["I was only passing. I've been passing for an hour.", "Nobody's told me when this finishes. Good."],
+ "ines": ["It comes back off the hill a little late. Leave room for it.", "I wrote that bar down. I won't show you."],
+ "baker": ["I smelled the coals, love. Then I heard the rest.", "Go on. I'll keep the bottom of it steady."]
+}
+}

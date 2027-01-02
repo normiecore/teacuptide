@@ -65,6 +65,8 @@ func open(marimba: Dictionary) -> void:
 	_of = int(marimba.uid)
 	_was = HomeTune.notes(game.sim)
 	page = TunePage.new(_was.duplicate(), game.words.tune, game.hud._safe)
+	page.others = FireBand.tunes(game.sim).map(func(t: Dictionary) -> Array: return HomeTune.tidy(t.notes))
+	page.put_by.connect(func(was: Array) -> void: FireBand.remember(game.sim, was, game.clock.now()))
 	page.help = game.words.tune.how if HomeTune.count(_was) == 0 else ""
 	page.struck.connect(func(bar: int) -> void:
 		_heard_at = -1.0
