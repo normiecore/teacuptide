@@ -38,6 +38,10 @@ func _init(main: Node) -> void:
 func worn_now() -> Dictionary:
 	var worn := seen_on()
 	worn.merge(Carry.worn(game.sim))
+	if game.help_yourself.lent != "":  # It goes over everything, and there is no room for a pack.
+		worn.lent = {"id": game.help_yourself.lent}
+		worn.erase("back")
+		worn.erase("neck")
 	return worn
 
 

@@ -1,4 +1,11 @@
 {
+ "help_yourself": {
+  "coat": {"doris": ["There. You could keep a family in that.", "It's my good one. Don't dig in it."], "told": ["You put on Doris's coat. It's far too wide."]},
+  "coat_back": {"told": ["Back on its peg."]},
+  "coat_left": {"told": ["Doris's coat is back on its peg."]},
+  "cup": {"doris": ["Have the blue one. It's got the least mud in it.", "That's it. I've eight more cups when you've done."], "told": ["You pour yourself a cup of tea. It tastes a little of roots."]},
+  "stove": {"doris": ["Hands first, then toast."], "told": ["You warm your hands."]}
+ },
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
  "label": {"seen": ["~ There's a label tied to the handle, folded very neatly. It's in a small, exact hand. IS THIS ANYBODY'S?", "~ On the back it says: It keeps coming down."],
@@ -337,10 +344,7 @@
    "burrow_wall": ["Packed earth. You can see where it has been patted."],
    "shelf": ["Jars of seeds and things that might be turnips. All the labels face the front."],
    "burrow_bed": ["A round bed of dry grass, with a blanket folded on it."],
-   "burrow_table": ["A low table, and a good many cups for one person."],
-   "stove": ["A small stove with its pipe going up through the grass. It's warm."],
    "roots": ["Roots."],
-   "coat": ["Doris's coat. It's too wide for you."],
    "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "swamp": ["The bottom is soft, and it goes down further than it looks.", "Something under the lilies has just moved over to make room."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
       "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["A coconut palm. It's too big to dig up, but it grows from a seed, and those turn up on the beaches.", "Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. It creaks when the wind comes round."],

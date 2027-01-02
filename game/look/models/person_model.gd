@@ -222,6 +222,10 @@ func dress(worn: Dictionary, rosy := false) -> void:
 	var body: Dictionary = worn.get("body", {"id": "", "dye": ""})
 	pack = worn.get("back", {}).get("id", "")
 	var skin := HeadModels.skin(looks)
+	if worn.has("lent"):
+		_put_on(LentCoat.torso(), ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null, null, LentCoat.arm,
+			ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), ClothesModels.shoe(), ClothesModels.boot(worn.feet.id, worn.feet.dye) if worn.has("feet") else null, [], rosy)
+		return
 	var cut := ClothesModels.limbs(body.id)  # Bare arms and legs are neither wet nor marked.
 	_put_on(ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin), body),
 		ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null,
@@ -235,6 +239,13 @@ func dress(worn: Dictionary, rosy := false) -> void:
 func flash() -> void:
 	rig.set_instance_shader_parameter("flash", 0.8)
 	create_tween().tween_method(func(v: float) -> void: rig.set_instance_shader_parameter("flash", v), 0.8, 0.0, 0.6)
+
+
+## Rubs them for a moment, in front of something warm.
+func warm_hands() -> void:
+	_habit = "hands"
+	_habit_t = 0.0
+	_doing_for = 4.0
 
 
 ## A bowl to eat from, held in front with one hand.

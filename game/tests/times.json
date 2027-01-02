@@ -180,6 +180,7 @@
  "hard_versions_test": 176,
  "hard_wire_test": 254,
  "hard_wire_test HALF=2": 202,
+ "help_yourself_test": 30,
  "hill_test": 24,
  "hints_test": 58,
  "hold_ground_test": 49,

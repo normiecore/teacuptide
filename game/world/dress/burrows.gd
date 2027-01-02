@@ -40,6 +40,10 @@ static func dress(shore: Shore, _n: Nature) -> void:
 	node.set_meta("no_shadow", true)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Look.lighten_shadow(shore._look.put(m, rooms))
+	var coat := MeshKit.new(318)  # By itself, because it can be tried on.
+	Kit.coat(coat, _at(1.56, -15.46) + Vector3(0, 1.72, 0))
+	shore.extras.coat = shore._look.put(coat, rooms)
+	Look.lighten_shadow(shore.extras.coat)
 	_door(shore, rooms)
 	_digs(shore, rooms)
 	await Cover.breath()
@@ -181,7 +185,6 @@ static func _hall(m: MeshKit) -> void:
 	Kit.stove(m, STOVE, 2.62)
 	Kit.firewood(m, _at(-1.50, -15.55))
 	Kit.roots(m, _at(1.5, -15.78), TOP - FLOOR)
-	Kit.coat(m, _at(1.56, -15.46) + Vector3(0, 1.72, 0))
 	Kit.props(m, _at(-0.98, -11.02), _at(0.98, -11.02), 2.0)
 	Kit.props(m, _at(-3.02, -16.05), _at(-1.98, -16.05), 2.0)
 	Kit.props(m, _at(-3.12, -15.02), _at(-3.12, -13.98), 2.0)
