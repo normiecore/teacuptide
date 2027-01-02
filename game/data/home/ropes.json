@@ -20,5 +20,11 @@
  "up_only": "The seat only goes down. Touch the higher post to ride.",
  "no_room": "Nobody can get on or off. Each post needs a free square beside it.",
  "gone": "There's no rope to ride. This post's other one isn't up.",
- "apart": "What it was made of is back in your satchel."
+ "apart": "What it was made of is back in your satchel.",
+ "high": "Too high to step up.",
+ "deep": "Too far to jump down.",
+ "have": "{ledge} There's a ladder in your satchel.",
+ "costs": "{ledge} A ladder takes {price}.",
+ "short": "{ledge} For a ladder you still need {short}.",
+ "nipper": "I've put a ladder wherever you couldn't get up. I don't need them myself."
 }}

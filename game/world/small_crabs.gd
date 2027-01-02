@@ -6,6 +6,8 @@ extends Node3D
 
 const HomePlay := preload("res://look/models/home/play.gd")
 const SPEED := 1.5
+const CLIMBS := 0.7  ## Metres. A side higher than this is too high to hop: they walk up or down it.
+const OFF_WALL := 0.05  ## How far from such a side their feet are.
 const LAID := 0.03
 const NOWHERE := Vector2i(-99, -99)
 
@@ -65,7 +67,8 @@ class Pal:
 	var tile := Vector2i.ZERO
 	var path: Array[Vector2i] = []
 	var past := {}  ## Tiles on its way, or the one it waits on, with something on them, and where beside that it goes: {tile: Vector3}.
-	var hop := {}  ## {from, to, t, high, secs}, in the home's own space.
+	var hop := {}  ## {from, to, t, high, secs}, in the home's own space. With `climb` it is a walk up or down a steep side.
+	var paces_at := Vector3.INF  ## On such a side: where it would be by now if that lay flat, which is what its legs go by.
 	var perch := {}  ## What it is sitting on: {uid, at, thing_at}.
 	var pose := ""
 	var next := {}  ## What to do on getting there: {face, pose, for, on, prop}.
@@ -327,7 +330,7 @@ func _lay_shadows() -> void:
 	for p in pals:
 		if n < many.instance_count and p.node.visible:
 			var at := p.node.position
-			if p.pose == "held" or p.rides:
+			if p.pose == "held" or p.rides or p.paces_at != Vector3.INF:
 				continue
 			var s := p.size() * (1.0 - 0.5 * clampf(p.whole.lifted() * 2.0, 0.0, 1.0))
 			many.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(s, 1, s)), at + Vector3(0, p.whole.stand, 0)))
@@ -558,7 +561,10 @@ func _follow_path(p: Pal, dt: float) -> void:
 	var aim: Vector3 = p.past.get(p.path[0], _middle.call(p.path[0]))
 	if absf(aim.y - p.node.position.y) > 0.3:
 		p.tile = p.path.pop_front()
-		hop_to(p, aim, 0.45)
+		if absf(aim.y - p.node.position.y) > CLIMBS:
+			climb_to(p, aim)
+		else:
+			hop_to(p, aim, 0.45)
 		return
 	var gap := Vector3(aim.x - p.node.position.x, 0, aim.z - p.node.position.z)
 	var stride := dt * SPEED * CrabWays.of(p.c.kind, "pace") * (1.9 if p.path.size() > 3 else 1.0)
@@ -857,9 +863,48 @@ func hop_to(p: Pal, to: Vector3, high: float, secs := 0.42) -> void:
 		p.yaw = atan2(d.x, d.z)
 
 
+## Up or down a side that is too high to hop, on all six legs: to the foot of it, along the earth, and over the edge. Down it
+## goes head first.
+func climb_to(p: Pal, to: Vector3) -> void:
+	var from := p.node.position
+	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
+	if flat.length() < 0.3:
+		hop_to(p, to, 0.45)
+		return
+	var whole := flat.length() + absf(to.y - from.y)
+	p.hop = {"from": from, "to": to, "t": 0.0, "high": 0.0, "secs": whole / (SPEED * CrabWays.of(p.c.kind, "pace") * 0.8), "climb": true}
+	p.offset = Vector3.ZERO
+	p.yaw = atan2(flat.x, flat.z)
+	p.paces_at = from
+
+
+func _climb_on(p: Pal, k: float) -> void:
+	var from: Vector3 = p.hop.from
+	var to: Vector3 = p.hop.to
+	var flat := Vector3(to.x - from.x, 0, to.z - from.z)
+	var far := flat.length()
+	var way := flat / far
+	var up := to.y > from.y
+	var rise := absf(to.y - from.y)
+	var before := far * 0.5 + (-OFF_WALL if up else OFF_WALL)
+	var gone := k * (far + rise)
+	var high := clampf(gone - before, 0.0, rise)
+	p.node.position = from + way * (gone - high) + Vector3(0, high if up else -high, 0)
+	var on_it := smoothstep(before - 0.10, before + 0.06, gone) * (1.0 - smoothstep(before + rise - 0.06, before + rise + 0.10, gone))
+	p.node.rotation.x = on_it * (-0.5 if up else 0.5) * PI
+	p.paces_at = from + way * gone
+
+
 func _hop_on(p: Pal, dt: float) -> void:
 	p.hop.t = minf(1.0, p.hop.t + dt / p.hop.secs)
 	var k: float = p.hop.t
+	if p.hop.has("climb"):
+		_climb_on(p, k)
+		if k >= 1.0:
+			p.hop = {}
+			if p.path.is_empty() and not p.next.is_empty():
+				_arrive(p)
+		return
 	p.node.position = p.hop.from.lerp(p.hop.to, smoothstep(0.0, 1.0, k)) + Vector3(0, sin(k * PI) * p.hop.high, 0)
 	if p.hop.has("rail"):  # It looks down it for a moment first.
 		p.node.position = p.hop.rail * HomePlay.on_slide(pow(maxf(0.0, k - 0.35) / 0.65, 1.6))

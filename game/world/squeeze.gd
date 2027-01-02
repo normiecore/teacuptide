@@ -80,7 +80,7 @@ static func _cost(among: Node3D, here: Vector2i, d: Vector2i, under: Dictionary,
 	if steps == 0:
 		return 0
 	var rise := absf((among._middle.call(here) as Vector3).y - (among._middle.call(next) as Vector3).y)
-	if rise > (0.05 if slant else INF if among.home and Shell.has_way(here, next) else STEEP):
+	if rise > (0.05 if slant else INF if among.home and among.home.has_steps(here, next) else STEEP):
 		return 0
 	return steps + (LEDGE if rise > Walker.HOP else 0)
 

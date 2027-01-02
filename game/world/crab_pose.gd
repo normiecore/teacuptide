@@ -18,12 +18,17 @@ func _init(of: SmallCrabs) -> void:
 func _hold_pose(p: SmallCrabs.Pal, time: float, dt: float, eye: Camera3D) -> void:
 	var t := time + int(p.c.uid) * 1.7
 	var w := p.whole
-	var walk := not p.path.is_empty() and p.hop.is_empty() and not p.held and not p.halted
+	var climbs := p.hop.has("climb")
+	if not climbs and p.paces_at != Vector3.INF:  # Off the side, or taken off it.
+		p.paces_at = Vector3.INF
+		p.node.rotation.x = 0.0
+		w.settle(p.node.position, p.node.rotation.y)
+	var walk := climbs or not p.path.is_empty() and p.hop.is_empty() and not p.held and not p.halted
 	var idle := (p.path.is_empty() or p.rides != null) and p.hop.is_empty()
 	var before := w.since
 	w.pose = p.pose if idle else ""
 	w.walking = walk
-	w.airborne = p.flying or not p.hop.is_empty() or p.pose == "held"
+	w.airborne = p.flying or not p.hop.is_empty() and not climbs or p.pose == "held"
 	var stone := _on_stone(p)
 	w.stand = STONE_TOP * stone
 	w.dome = STONE_ROUND * stone if p.rides == null else 1.2
@@ -50,7 +55,7 @@ func _hold_pose(p: SmallCrabs.Pal, time: float, dt: float, eye: Camera3D) -> voi
 		var busy := not idle or p.held or p.joy > 0.0 or p.squash > 0.0 or w.playing() != ""
 		if busy or eye == null or group.pals.size() < 3 or (Engine.get_process_frames() + p.turn_at) % 2 == 0 \
 				or eye.global_position.distance_squared_to(p.node.global_position) < CLOSE_UP * CLOSE_UP:
-			w.step(p.owed, t, p.node.position, p.node.rotation.y)
+			w.step(p.owed, t, p.paces_at if climbs else p.node.position, p.node.rotation.y)
 			p.owed = 0.0
 	if w.pose == "play" and before <= 0.4 and w.since > 0.4 and group.rung.is_valid():
 		group.rung.call(p, "bar")

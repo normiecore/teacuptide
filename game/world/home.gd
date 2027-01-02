@@ -262,6 +262,11 @@ func has_ladder(a: Vector2i, b: Vector2i) -> bool:
 	return not _ladders.is_empty() and (b - a).length_squared() == 1 and _ladders.has(Ladders.between(a, b))
 
 
+## Whether steps are cut in the wall between two squares.
+func has_steps(a: Vector2i, b: Vector2i) -> bool:
+	return Shell.has_way(a, b) and Shell.is_second(sim.state)
+
+
 ## The tile this place in the home's own space is on, on whichever floor.
 func tile_at(place: Vector3) -> Vector2i:
 	var tile := Vector2i(roundi(place.x + 2.8), roundi(place.z + 5.5 - FRONT))

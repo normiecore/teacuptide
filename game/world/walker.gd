@@ -9,12 +9,16 @@ const POT := 5  ## The same past a pot.
 const TREE := 6  ## And past a trunk.
 const BETWEEN := {PLANT: 0.32, POT: 0.5, TREE: 0.36}  ## How far to the side of each they pass it, in metres.
 const HOP := 0.3  ## Height differences above this are jumped,
-const STEEP := 1.2  ## and above this climbed, on the larger shell (core/shell.gd).
+const STEEP := 1.2  ## and above this they need a ladder (core/ladders.gd), steps or a rope. Without one they can only slide down.
 const UPHILL := 1.9  ## Metres a second they climb.
+const DOWNHILL := 2.4  ## And slide.
+enum Bare { BOTH, DOWN, NONE, LADDERS }  ## How a steep side with no ladder and no steps can be taken. LADDERS: only where one could stand, to find the way there would be with them.
+const SLIDE := 12  ## Steps that sliding down one counts as, when the way is chosen,
+const SCRAMBLE := 60  ## and scrambling up one, for a guest or somebody in a scene, who can't put a ladder there and must not be cut off.
 const WALL := 40  ## Steps that going over a wall or a fence counts as, for somebody who is shut in.
 const SQUEEZE := 5  ## Steps that going past a thing of one square counts as, for them.
 const LEAP := 0.55  ## How high they step over what is in the way, in metres.
-const CLAMBER := 8  ## Steps that climbing where no steps are cut counts as, when the way is chosen.
+const CLAMBER := 8  ## Steps that either counts as for an animal, and a ladder that would have to be put up.
 
 var person: PersonModel
 var tile := Vector2i.ZERO
@@ -38,6 +42,10 @@ var strides := false  ## Something else moves them there, and they walk as they 
 var _leaps := {}  ## Tiles on the way that are reached by stepping over something.
 var _past := {}  ## Tiles on the way with a thing on them that they squeeze past, and where: {tile: Vector3}. `tile` stays the last open one.
 var _brink: Variant = null  ## Where they stopped on such a tile.
+var needs_ladder := Callable()  ## Whether a steep side takes a ladder now. Only for the player at home.
+var cut_off := Callable()  ## Whether they are somewhere that nothing leads away from. Then they slide down.
+var no_way := Callable()  ## Asked when only a ladder is missing, with the two squares it would join, the way to the first of them, and the targets and `beside` of go(). Says whether it has seen to that, and sent them somewhere itself.
+var _bare := -1  ## One of Bare for the moment, whatever needs_ladder says.
 var ropes := false  ## Whether they take ziplines and baskets (world/rope_ways.gd).
 var _roped: RopeWays.Ride = null  ## They are on one now, or about to be. `tile` is where they come off.
 var _legs := []  ## The ropes they have asked for, as RopeWays.board() takes them.
@@ -321,6 +329,18 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 			ends = between
 	_leaps.clear()
 	_past.clear()
+	if path.is_empty() and not ends.has(tile) and _bare_now() == Bare.NONE:
+		if cut_off.is_valid() and cut_off.call():
+			path = _way_if(Bare.DOWN, targets, ends, beside)
+		var whole := _way_if(Bare.LADDERS, targets, ends, beside) if path.is_empty() else path
+		for i in whole.size() if path.is_empty() and no_way.is_valid() else 0:
+			var from := tile if i == 0 else whole[i - 1]
+			if _is_bare(from, whole[i]):
+				if no_way.call(from, whole[i], targets, beside):
+					return
+				break
+		if path.is_empty():  # Nobody is shut in where no ladder can be had.
+			path = _way_if(Bare.BOTH, targets, ends, beside)
 	if path.is_empty() and not ends.has(tile):  # Shut in, or it is. They walk as far as they can and step over what is left.
 		path = _way_over(targets, ends)
 	if path.is_empty() and not ends.is_empty() and not ends.has(tile) and _leaps.is_empty():  # Not even so, from ground that has gone.
@@ -354,6 +374,36 @@ func go(targets: Array[Vector2i], beside: bool, then := Callable()) -> void:
 		_t = climbed
 	elif start != tile:
 		tile = start
+
+
+## The way there if steep sides could be taken like this.
+func _way_if(bare: Bare, targets: Array[Vector2i], ends: Dictionary, beside: bool) -> Array[Vector2i]:
+	_bare = bare
+	var out := _way_to(ends, beside, {})
+	if out.is_empty():
+		out = _way_to(_places_among(targets, beside), beside, {})
+	_bare = -1
+	return out
+
+
+func _bare_now() -> Bare:
+	if _bare >= 0:
+		return _bare as Bare
+	return Bare.NONE if needs_ladder.is_valid() and needs_ladder.call() else Bare.BOTH
+
+
+## Whether the step from one square to the next goes up or down a steep side with nothing to hold on to.
+func _is_bare(a: Vector2i, b: Vector2i) -> bool:
+	return (b - a).length_squared() == 1 and _can_climb(a, b) and absf(_middle.call(b).y - _middle.call(a).y) > STEEP and not _is_slope(a, b) and not _has_steps(a, b) and not _has_ladder(a, b)
+
+
+## Every square they can get to from `start`, {tile: true}, with `bare` for what they can do without a ladder.
+func reach(start: Vector2i, bare: Bare) -> Dictionary:
+	var came := {}
+	_bare = bare
+	find_path(start, {}, {}, came, true)
+	_bare = -1
+	return came
 
 
 ## The way to the nearest of `ends`, and `beside` something to one from which it can still be seen, unless that is much further.
@@ -461,6 +511,7 @@ func can_cross(from: Vector2i, d: Vector2i) -> bool:
 ## With `leaps` it also goes over things and walls, which counts as so many steps that it does so only where it must.
 func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climbs := false, leaps := false) -> Array[Vector2i]:
 	came[start] = start
+	var bare := _bare_now() if climbs else Bare.BOTH
 	var roped := {}
 	if climbs and ropes and _middle.is_valid() and _middle.get_object() is Home:
 		roped = (_middle.get_object() as Home).ropes.links(_open)
@@ -523,11 +574,16 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 				if not leaps or d.x and d.y:
 					continue
 				steps += WALL
-			var rise := absf(_middle.call(next).y - _middle.call(here).y)
+			var up: float = _middle.call(next).y - _middle.call(here).y
+			var rise := absf(up)
 			if rise > (STEEP if d.x == 0 or d.y == 0 or _is_slope(here, next) else HOP):
 				if d.x and d.y or not _can_climb(here, next):
 					continue
-				steps += ceili(rise) if Shell.has_way(here, next) or _has_ladder(here, next) else CLAMBER + ceili(rise)
+				steps += ceili(rise)
+				if not _has_steps(here, next) and not _has_ladder(here, next):
+					if bare == Bare.NONE or bare == Bare.DOWN and up > 0.0 or bare == Bare.LADDERS and not _has_room_for_ladder(here, next, up):
+						continue
+					steps += CLAMBER if not climbs or bare == Bare.LADDERS else SCRAMBLE if up > 0.0 else SLIDE
 			came[next] = here
 			if steps == 1 and ends.has(next):
 				return _back_along(came, next, start)
@@ -535,13 +591,22 @@ func find_path(start: Vector2i, ends: Dictionary, avoid := {}, came := {}, climb
 	return out
 
 
-## At home nobody is ever cut off by how high the ground lies: there is a way up everywhere, and the steps are the easy one.
+## Out of a garden at home somebody can always get, whatever lies round it.
 func _can_climb(a: Vector2i, b: Vector2i) -> bool:
 	return _middle.is_valid() and _middle.get_object() is Home and not House.is_up(a) and not House.is_up(b)
 
 
 func _has_ladder(a: Vector2i, b: Vector2i) -> bool:
 	return _middle.is_valid() and _middle.get_object() is Home and (_middle.get_object() as Home).has_ladder(a, b)
+
+
+## Whether steps are cut in the wall between two squares.
+func _has_steps(a: Vector2i, b: Vector2i) -> bool:
+	return _middle.is_valid() and _middle.get_object() is Home and (_middle.get_object() as Home).has_steps(a, b)
+
+
+func _has_room_for_ladder(a: Vector2i, b: Vector2i, up: float) -> bool:
+	return Ladders.fits((_middle.get_object() as Home).sim, a if up > 0.0 else b, Rims.SIDES.find(b - a if up > 0.0 else a - b))
 
 
 ## Whether the next square is one that only a rope leads to, and they set off on that.
@@ -656,11 +721,15 @@ func step(dt: float) -> void:
 		return
 	var flat := Vector2(to.x - _from.x, to.z - _from.z).length()
 	var laddered := absf(to.y - _from.y) > HOP and _has_ladder(tile, _path[0])
+	var bare := not laddered and absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]) and not _has_steps(tile, _path[0]) and not _is_slope(tile, _path[0])
+	if bare and to.y < _from.y:
+		_slide(dt, to)
+		return
 	if laddered or absf(to.y - _from.y) > STEEP and _can_climb(tile, _path[0]):  # Out of a room that has gone they only jump.
 		_t = minf(1.0, _t + dt / (0.5 + absf(to.y - _from.y) / UPHILL))
 		_turn_to(to if to.y > _from.y else to + (_from - to) * Vector3(4, 0, 4), 1.0 - exp(-dt * 14.0))  # Down they go backwards, as on a ladder.
 		person.position = Ladders.climb(_from, to, _t) if laddered else ShellLook.climb(_from, to, _t)
-		if laddered:
+		if laddered or bare:
 			person.rungs_from = minf(_from.y, to.y)
 			person.action = "climb" if _t > 0.06 and _t < 0.9 else ""
 		if _t >= 1.0:
@@ -677,6 +746,19 @@ func step(dt: float) -> void:
 	elif rise > HOP:
 		p.y = lerpf(_from.y, to.y, smoothstep(0.1, 0.75, _t)) + sin(minf(_t, 1.0) * PI) * 0.4
 	person.position = p
+	if _t >= 1.0:
+		_arrive(to)
+
+
+## Down a steep side with no ladder: to the edge, down on it, and down the side sitting.
+func _slide(dt: float, to: Vector3) -> void:
+	_t = minf(1.0, _t + dt / (1.3 + (_from.y - to.y) / DOWNHILL))
+	_turn_to(to, 1.0 - exp(-dt * 14.0))
+	var sits := smoothstep(0.14, 0.30, _t) * (1.0 - smoothstep(0.80, 0.92, _t))
+	var down := smoothstep(0.30, 0.82, _t)
+	var out := lerpf(0.0, 0.38, smoothstep(0.0, 0.26, _t)) + 0.32 * smoothstep(0.26, 0.46, _t) + 0.30 * smoothstep(0.78, 1.0, _t)
+	person.position = Vector3(lerpf(_from.x, to.x, out), lerpf(_from.y, to.y, down) - 0.30 * sits, lerpf(_from.z, to.z, out))
+	person.action = "floor" if _t > 0.14 and _t < 0.82 else ""
 	if _t >= 1.0:
 		_arrive(to)
 
