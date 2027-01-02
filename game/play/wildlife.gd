@@ -186,8 +186,11 @@ func _settle_in(beach: Shore) -> Critters:
 	var c := Critters.new()
 	beach.add_child(c)
 	var open := beach.can_walk
-	if beach._origin.y < 0:  # Ground behind a beach knows nothing of what stands on the beach, so its animals stay off that.
-		open = func(t: Vector2i) -> bool: return t.y < beach._origin.y + Shore.SIZE and beach.can_walk(t)
+	var front: Node = beach
+	while front.get_parent() is Shore:
+		front = front.get_parent()
+	if front != beach:  # Ground behind a beach knows nothing of what stands on the beach, which does.
+		open = func(t: Vector2i) -> bool: return beach.can_walk(t) and (t.y < beach._origin.y + Shore.SIZE or (front as Shore).can_walk(t))
 	c.build(game.look, beach.at, open)
 	c.floor_at = beach.floor_at
 	c.seats = Haunts.of(beach)
