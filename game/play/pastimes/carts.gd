@@ -17,7 +17,6 @@ enum { START, GO, STALL }
 
 const LONG_SAND := preload("res://world/dress/long_sand.gd")
 const SEATS := [Vector3(-0.86, 0.44, -0.10), Vector3(0.90, 0.44, -0.16), Vector3(-0.92, 0.44, -0.86), Vector3(0.92, 0.44, -0.86)]  ## In the cart's own space.
-const STANDS := Vector3(-9.5, 0, 2.5)  ## Where the cart is on the beach, in the space of Long Sand.
 const SLIDES := 84.0  ## Points a thumb goes for all of it.
 const REACHES := 11.0  ## Metres from the cart at which something beside the track can be grabbed.
 const TELLS := 0.1
@@ -104,7 +103,7 @@ func _parked() -> void:
 
 
 func to_see() -> Vector3:
-	return _beach().to_global(STANDS + Vector3(0, 1.1, 0)) if _beach() else Vector3.INF
+	return _beach().to_global(CartLoop.STANDS + Vector3(0, 1.1, 0)) if _beach() else Vector3.INF
 
 
 func gap_ashore(at: Vector2) -> float:
@@ -535,7 +534,7 @@ func _falls(one: Dictionary, sure := true) -> void:
 		one = {"w": one.w, "s": one.s + 0.8, "u": one.u}
 	if _lying.size() > CartRun.MOST_LYING:
 		_lying.pop_front().node.queue_free()
-	sound("tumble" if game.sound.has("tumble") else "place_clay", 0.7, 0.8)
+	sound("place_clay", 0.7, 0.8)
 	game.buzz(0.3)
 	if sure:
 		share({"fell": {"w": one.w, "s": snappedf(one.s, 0.01), "u": snappedf(one.u, 0.01)}})
@@ -653,7 +652,7 @@ func _drive(dt: float) -> void:
 
 func _begins(what: String) -> void:
 	if what == "gust":
-		sound("gust_sand" if game.sound.has("gust_sand") else "wind", 0.8)
+		sound("flap", 0.5, 0.8)
 	elif what == "bump":
 		sound("creak", 0.6, 0.8)
 		game.buzz(0.25)
@@ -685,7 +684,7 @@ func _show_cart(dt: float) -> void:
 		if not _is_flying(_load[i]):
 			_load[i].transform = _lies(i)
 	if stage == GO and ride.v > 0.3:
-		game.sound.keep("cart", 0.25 * ride.v / CartRun.QUICK)
+		game.sound.keep("wheel", 0.9 * ride.v / CartRun.QUICK)
 	_keith.near = _keith.to_local(_cart.position)
 	_keith.visible = absf(wrapf(ride.s - CartLoop.STALL, -CartLoop.long() * 0.5, CartLoop.long() * 0.5)) < 32.0
 	if _keith.visible:
@@ -821,7 +820,7 @@ func _shoo(mine := true) -> void:
 	if ride == null or ride.what() != "galah" or ride.shooed:
 		return
 	ride.shooed = true
-	sound("flutter" if game.sound.has("flutter") else "pop", 0.5)
+	sound("creature_galah", 0.5)
 	if mine:
 		share({"shoo": true})
 
@@ -849,7 +848,7 @@ func _head_back() -> void:
 
 func _goes() -> void:
 	stage = GO
-	sound("bell_toy" if game.sound.has("bell_toy") else "pop", 0.5)
+	sound("bell", 0.5)
 	_say_how()
 
 

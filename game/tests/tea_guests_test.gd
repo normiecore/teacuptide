@@ -43,7 +43,7 @@ var pot: Pot
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["in_the_garden", "a_person_and_a_story", "in_a_cottage", "going_out", "the_pot_itself"]))
+		OS.set_environment("ONLY", ",".join(["in_the_garden", "a_person_and_a_story", "what_was_cooked_for_them", "in_a_cottage", "going_out", "the_pot_itself"]))
 
 
 func lay_table(at: Vector2i) -> Dictionary:
@@ -165,6 +165,25 @@ func case_a_person_and_a_story() -> void:
 
 
 ## Touches until the talk is over.
+func case_what_was_cooked_for_them() -> void:
+	await quiet_home([])
+	for c: Dictionary in Named.chapters("walter"):
+		Named._kept(sim, "walter").told[c.id] = main.clock.now() - 90000.0
+	var table := lay_table(Vector2i(1, 2))
+	var id: String = Kitchen.dishes().keys().filter(func(d: String) -> bool: return d != "pot_luck")[0]
+	Kitchen.give_bowl(sim, id)
+	check(Holds.put(sim, table, "dish", id, main.clock.now(), 1) == 1, "a dish stands on the table")
+	pot.pour(table, "ginger")
+	await wait(5.0)
+	check(guests().is_empty(), "a dish nobody was cooked brings nobody")
+	Calm.part(sim, "supper").likes = {"walter": [id]}
+	await sits("walter")
+	main.tea_guests.thank("walter")
+	await until(func() -> bool: return guests().is_empty(), "thanked, he goes", 30.0)
+	await wait(6.0)
+	check(guests().is_empty(), "and doesn't come twice in a day")
+
+
 func hear_out() -> void:
 	for i in 30:
 		if not main.close.is_on():

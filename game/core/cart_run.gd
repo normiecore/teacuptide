@@ -97,6 +97,11 @@ static func drinks(sim: Sim) -> Array:
 	return data.loads.filter(func(l: Dictionary) -> bool: return l.has("drink") and times(sim, l.id) > 0).map(func(l: Dictionary) -> String: return l.drink)
 
 
+## What it has put on the shelf for the island supper (core/supper.gd).
+static func for_the_shelf(sim: Sim) -> Array:
+	return data.loads.filter(func(l: Dictionary) -> bool: return l.has("shelf") and times(sim, l.id) > 0).map(func(l: Dictionary) -> String: return l.shelf)
+
+
 static func paints(sim: Sim) -> Array:
 	return data.paints.filter(func(p: Dictionary) -> bool: return int(p.after) <= brought(sim)).map(func(p: Dictionary) -> String: return p.id)
 

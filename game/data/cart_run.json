@@ -1,10 +1,10 @@
 {
-"note": "The crab cart's delivery run beside Long Sand (core/cart_run.gd, play/pastimes/carts.gd). loads: what goes to the stall and what comes back, each from the bottom up, as names in `things`; after: loads delivered before it is on offer; wobble: how easily it tips; drink: what the penguins' cafe makes of it from then on (cafe.json, by_cart). things: how high each is, in metres. paints: what the cart can be painted, and after how many loads.",
+"note": "The crab cart's delivery run beside Long Sand (core/cart_run.gd, play/pastimes/carts.gd). loads: what goes to the stall and what comes back, each from the bottom up, as names in `things`; after: loads delivered before it is on offer; wobble: how easily it tips; drink: what the penguins' cafe makes of it from then on (cafe.json, by_cart); shelf: what of it is on the shelf at the island supper from then on (core/supper.gd). things: how high each is, in metres. paints: what the cart can be painted, and after how many loads.",
 "loads": [
- {"id": "fruit", "after": 0, "wobble": 0.85, "there": ["oranges", "crate", "jar", "small_jar"], "back": ["crate", "crate", "jar"], "drink": "cafe_juice", "name": "fruit and jam"},
+ {"id": "fruit", "after": 0, "wobble": 0.85, "there": ["oranges", "crate", "jar", "small_jar"], "back": ["crate", "crate", "jar"], "drink": "cafe_juice", "shelf": "banana", "name": "fruit and jam"},
  {"id": "cups", "after": 1, "wobble": 0.95, "there": ["crate", "plates", "cups", "teapot"], "back": ["crate", "plates", "small_jar"], "name": "cups and plates"},
  {"id": "cushions", "after": 2, "wobble": 1.05, "there": ["crate", "cushion", "cushion", "cushion", "cushion"], "back": ["crate", "oranges"], "name": "cushions"},
- {"id": "spice", "after": 3, "wobble": 1.0, "there": ["crate", "crate", "jar", "small_jar", "small_jar"], "back": ["crate", "cushion", "cushion"], "drink": "cafe_chai", "name": "ginger and pandanus"},
+ {"id": "spice", "after": 3, "wobble": 1.0, "there": ["crate", "crate", "jar", "small_jar", "small_jar"], "back": ["crate", "cushion", "cushion"], "drink": "cafe_chai", "shelf": "pandanus", "name": "ginger and pandanus"},
  {"id": "lanterns", "after": 5, "wobble": 1.1, "there": ["crate", "lantern", "lantern", "lantern"], "back": ["crate", "crate", "plates", "cups"], "name": "lanterns"},
  {"id": "cake", "after": 7, "wobble": 1.15, "there": ["crate", "cake", "cake_middle", "cake_top"], "back": ["crate", "plates", "teapot"], "name": "a cake with three layers"}
 ],

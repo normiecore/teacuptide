@@ -6,6 +6,7 @@ extends RefCounted
 ## world/cart_side.gd. The longer road there may be one day is another list of CORNERS.
 
 const PLACE := "long_sand"
+const STANDS := Vector3(-9.7, 0, 0.8)  ## Where the cart is on the beach, in the space of Long Sand: behind where an iceberg comes to lie (world/berg.gd).
 const GAP := 0.5
 const HALF := 1.9  ## Half as wide as it is.
 const START := 53.0  ## Where the cart waits,

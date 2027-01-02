@@ -76,6 +76,13 @@ func case_how_the_load_lies() -> void:
 			check(f.kind in ["driftwood", "fibre", "shells"], "a find is a material")
 
 
+## An iceberg can come to lie at the left end of any beach.
+func case_clear_of_the_ice() -> void:
+	var away := Vector2(CartLoop.STANDS.x - Iceberg.MIDDLE.x, CartLoop.STANDS.z - Iceberg.MIDDLE.z).abs()
+	check(away.x > Iceberg.HALF.x + 1.9 or away.y > Iceberg.HALF.y + 1.9, "the cart stands beside it")
+	check(Shore.LAYOUTS.long_sand[Shore.SPOTS.long_sand.carts[1]][Shore.SPOTS.long_sand.carts[0]] == "1", "and is got onto from the flat sand")
+
+
 func case_what_is_kept() -> void:
 	await quiet_home([], [], "long_sand")
 	for one: Dictionary in Outings.all():

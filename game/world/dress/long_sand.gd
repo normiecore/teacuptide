@@ -110,17 +110,21 @@ static func _pools(nature: Nature) -> void:
 
 ## The crab cart, past the left end of the beach, in the colour that play/pastimes/carts.gd last gave it.
 static func _cart(shore: Shore) -> void:
-	var at := Vector3(-9.5, shore.floor_at(-9.5, 2.5), 2.5)
 	var turn := Basis(Vector3.UP, -2.2)
+	var feet := CartModels.WHEELS.map(func(w: Vector3) -> Vector3:
+		var p := CartLoop.STANDS + turn * Vector3(w.x, 0, w.z)
+		return Vector3(p.x, shore.floor_at(p.x, p.z), p.z))
+	var at: Vector3 = (feet[0] + feet[1] + feet[2] + feet[3]) * 0.25
+	var along: Vector3 = (feet[2] + feet[3] - feet[0] - feet[1]).normalized()  # It leans with the sand it stands on.
+	var side: Vector3 = (feet[1] + feet[3] - feet[0] - feet[2]).normalized()
+	var up := along.cross(side).normalized()
+	turn = Basis(up.cross(along).normalized(), up, along)
 	var tub := shore._look.put_mesh(null, shore, at)
 	tub.name = "crab_cart"
 	tub.basis = turn
 	for w: Vector3 in CartModels.WHEELS:
 		shore._look.put_mesh(null, tub, w)
 	paint_cart(tub, "")
-	for x in range(-4, 0):  # One can walk a little way past the end of the beach, but not through its sides.
-		for y in range(9, 13):
-			shore.block(Vector2i(x, y))
 
 
 static func paint_cart(tub: MeshInstance3D, paint: String) -> void:
@@ -157,6 +161,8 @@ static func _dunes(shore: Shore, nature: Nature) -> void:
 			var p := Vector3(c[0] + off.x, 0, c[1] + off.y)
 			p.y = shore.floor_at(p.x, p.z)
 			if p.y < 0.0 or shore.inside(p.x, p.z) and not _is_clear(shore, p, 0.6):
+				continue
+			if Vector2(p.x - CartLoop.STANDS.x, p.z - CartLoop.STANDS.z).length() < 2.3:  # Not up through the cart.
 				continue
 			var open := shore.inside(p.x, p.z) and not shore.is_blocked(p)
 			var high := (0.30 if open else 0.85) * lerpf(1.2, 0.6, off.length() / c[2])
