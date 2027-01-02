@@ -332,7 +332,8 @@ func _next_print() -> void:
 	next[0].texture = _made[key]
 
 
-## The square round the animal, never so near that it is only a blur, with a cream edge.
+## The square round the animal, never so near that it is only a blur, with a cream edge. Round it stays a clear margin,
+## the widest below, where the name comes up close to the painted ones.
 static func _cut(whole: Image, who: Array) -> Texture2D:
 	var size := Vector2(whole.get_size())
 	var side := size.x
@@ -342,11 +343,15 @@ static func _cut(whole: Image, who: Array) -> Texture2D:
 		middle = Vector2(who[0][2], who[0][3]) * size
 	var at := (middle - Vector2.ONE * side * 0.5).clamp(Vector2.ZERO, size - Vector2.ONE * side)
 	var piece := whole.get_region(Rect2i(at, Vector2.ONE * side))
-	piece.convert(Image.FORMAT_RGB8)
-	piece.resize(PRINT - 20, PRINT - 20, Image.INTERPOLATE_LANCZOS)
-	var out := Image.create_empty(PRINT, PRINT, false, Image.FORMAT_RGB8)
-	out.fill(PAPER)
-	out.blit_rect(piece, Rect2i(Vector2i.ZERO, piece.get_size()), Vector2i(10, 10))
+	piece.convert(Image.FORMAT_RGBA8)
+	var paper := roundi(PRINT * 0.86)
+	var left := (PRINT - paper) / 2
+	var top := roundi(PRINT * 0.02)
+	piece.resize(paper - 20, paper - 20, Image.INTERPOLATE_LANCZOS)
+	var out := Image.create_empty(PRINT, PRINT, false, Image.FORMAT_RGBA8)
+	out.fill(Color(PAPER, 0.0))
+	out.fill_rect(Rect2i(left, top, paper, paper), PAPER)
+	out.blit_rect(piece, Rect2i(Vector2i.ZERO, piece.get_size()), Vector2i(left + 10, top + 10))
 	return ImageTexture.create_from_image(out)
 
 

@@ -463,6 +463,15 @@ func clear_side(who: Dictionary, out: Array) -> Array:
 	return _clear.best(who, out)
 
 
+## Whether somebody can be made out from an eye. See ClearSide.can_see and ClearSide.solid_round.
+func can_see(eye: Vector3, at: Vector3, high: float, things: Array) -> bool:
+	return _clear.can_see(eye, at, high, things)
+
+
+func solid_round(at: Vector3, far: float) -> Array:
+	return _clear.solid_round(at, far)
+
+
 ## See ClearSide.open_way.
 func open_way(eye: Vector3, yaw: float, room: float, turns: Array) -> float:
 	return _clear.open_way(eye, yaw, room, turns)

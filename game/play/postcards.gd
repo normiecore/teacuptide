@@ -122,7 +122,7 @@ func open_at(node: Node3D) -> bool:
 	camera.hush()  # Its note is open already, and would have the hint lying on it.
 	_fit()
 	var longest: float = glass.stops()[-1]
-	if Glass.high_of(longest) * _gap() > float(who.high) * SMALL or spotting.is_hidden(Spotting.middle(who), who):
+	if Glass.high_of(longest) * _gap() > float(who.high) * SMALL or spotting.is_behind(Spotting.middle(who), who, spotting.solid(eyes.eye(), _gap()), eyes.eye()):
 		_walk_up(longest * float(who.high) * (SMALL - 1.0) / Glass.FILM)
 	return true
 
@@ -145,9 +145,12 @@ func _fit() -> void:
 
 ## On foot to the nearest place that is no further than this from whoever it is focused on, with nothing in between.
 func _walk_up(within: float) -> void:
-	if game.mode == game.Mode.PROW or not subject.has("node") or _gap() <= within and not spotting.is_hidden(Spotting.middle(subject), subject):
+	if game.mode == game.Mode.PROW or not subject.has("node"):
 		return
 	var at := Spotting.middle(subject)
+	var things := spotting.solid(at, maxf(within, _gap()))
+	if _gap() <= within and not spotting.is_behind(at, subject, things, eyes.eye()):
+		return
 	var ends: Array[Vector2i] = []
 	var others := []
 	var round_ := mini(ceili(within), 6)
@@ -160,7 +163,7 @@ func _walk_up(within: float) -> void:
 				continue
 			var there: Vector3 = ground.to_global(game.shore.at(tile) if game.shore else game.here_home().tile_middle(tile)) + Vector3(0, eyes.eye().y - game.person.global_position.y, 0)
 			var gap := there.distance_to(at)
-			if gap < 0.9 or spotting.is_hidden(at, subject, there):
+			if gap < 0.9 or spotting.is_behind(at, subject, things, there):
 				continue
 			if gap <= within:
 				ends.append(tile)

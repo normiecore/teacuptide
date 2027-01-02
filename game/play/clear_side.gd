@@ -209,6 +209,53 @@ func covers(thing: Node3D, who: Dictionary, eye: Vector3) -> bool:
 	return false
 
 
+const PARTS := [Vector2.ZERO, Vector2(0, 0.3), Vector2(0, -0.25), Vector2(-0.35, 0), Vector2(0.35, 0)]  ## Where on somebody small it looks, as parts of their height,
+const ENOUGH := 2  ## and how many of these must be free, for them to be made out.
+
+
+## Whether somebody can be made out from an eye, past whatever solid stands about. `at` is their middle. `things` is from
+## solid_round(), for who asks from several places.
+func can_see(eye: Vector3, at: Vector3, high: float, things: Array) -> bool:
+	var across := Vector3(eye.z - at.z, 0, at.x - eye.x).normalized()
+	var free := 0
+	for part: Vector2 in PARTS:
+		var to := at + (across * part.x + Vector3(0, part.y, 0)) * high
+		if not things.any(func(each: Array) -> bool: return _is_in_the_way(each, eye, to)):
+			free += 1
+	return free >= ENOUGH
+
+
+## What could hide somebody within so many metres of a point, as [mesh, its way back from the world, its box]. Water, glass and
+## mist can be seen through.
+func solid_round(at: Vector3, far: float) -> Array:
+	_keep_to(_place())
+	var out := []
+	for m in _standing(at, far, [game.person, game.nipper.body], AABB(at - Vector3.ONE * far, Vector3.ONE * far * 2.0)):
+		if not _is_seen_through(m):
+			out.append([m.mesh, m.global_transform.affine_inverse(), m.get_aabb()])
+	return out
+
+
+## Its box first: only a shape that may be in the way is made.
+func _is_in_the_way(each: Array, eye: Vector3, to: Vector3) -> bool:
+	var from_: Vector3 = each[1] * eye
+	var to_: Vector3 = each[1] * to
+	if not (each[2] as AABB).has_point(from_) and not (each[2] as AABB).intersects_segment(from_, to_):
+		return false
+	var shape := _shape_of(each[0])
+	return shape != null and not shape.intersect_segment(from_, to_).is_empty()
+
+
+static func _is_seen_through(m: MeshInstance3D) -> bool:
+	for i in m.mesh.get_surface_count():
+		var made_of := m.get_active_material(i)
+		if made_of is BaseMaterial3D and made_of.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			return true
+		if made_of is ShaderMaterial and made_of.shader and made_of.shader.code.contains("ALPHA ="):
+			return true
+	return false
+
+
 func _is_shut(eye: Vector3, to: Vector3, near: Array) -> bool:
 	for each: Array in near:
 		var its: Transform3D = each[1]
@@ -221,8 +268,9 @@ func _is_shut(eye: Vector3, to: Vector3, near: Array) -> bool:
 
 
 ## Everything drawn near there that isn't somebody in `out`.
-func _standing(at: Vector3, far: float, out: Array) -> Array[MeshInstance3D]:
-	var about := AABB(at - Vector3(far, 2.0, far), Vector3(far * 2.0, 8.0, far * 2.0))
+func _standing(at: Vector3, far: float, out: Array, about := AABB()) -> Array[MeshInstance3D]:
+	if not about.has_volume():
+		about = AABB(at - Vector3(far, 2.0, far), Vector3(far * 2.0, 8.0, far * 2.0))
 	var found: Array[MeshInstance3D] = []
 	for m: MeshInstance3D in _of.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh and m.is_visible_in_tree() and about.intersects(m.global_transform * m.get_aabb()) and not _is_alive(m) \
