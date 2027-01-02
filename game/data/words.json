@@ -414,6 +414,14 @@
   "full": "The card is full. Take something off first.",
   "full_lines": "The card is full of lines. Rub one out first."
  },
+ "journal": {
+  "title": "Field Journal",
+  "first": "{who} is in your Field Journal.", "first_more": "{who} are in your Field Journal.",
+  "none_yet": "No picture of it yet.",
+  "to_take": "A picture of it adds its full name, where it lives and when it's about.",
+  "taken": "Photographed on {date}.", "met": "Met on {date}.",
+  "others": "Touch another picture to put it on this page."
+ },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
   "frame": "Drag to turn, pinch to zoom.\nTouch an animal for its name.",
@@ -1718,9 +1726,14 @@
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
   "tall_shell": {"got": "A humming shell", "gives": "It's got the same hum.", "first": "It knows one tune, so far.", "more": "It knows another tune now."},
+  "throw": {"give": "Give", "throw": "Throw away", "keep": "Keep it", "many": "Throw away %d", "gone": "Thrown away: {what}.", "gone_many": "Thrown away: {n} × {what}.",
+    "whole": "This counts all of it, at home and in your satchel.",
+    "ask_given": "A friend gave you this. Throw it away?", "ask_by": "A friend helped to build this. Throw it away?", "ask_past": "This has been with your home since the start. Throw it away?",
+    "ask_house": "That's a whole house. Throw it away?", "ask_last": "After this you'll have none, and none is growing at home. Throw it away?", "ask_find": "You found this. Throw it away?",
+    "away": "{name} is at {place}. Give it to them there.", "who": "Who should have the {what}?"},
   "satchel": {
     "has": {"out": "{n} at home.", "kept": "{kept} in your satchel.", "both": "{n} at home, {kept} in your satchel."},
-    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "drink": "Drink", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "to_clay": "Back to clay", "to_stone": "Back to stone", "to_neighbour": "To a neighbour", "to_known": "Give to {who}", "undo": "Undo", "seed_of": "%s seed", "a_neighbour": "a neighbour", "is_clay": "That's {what} again.", "is_clay_home": "That's {what} again, at the {where}.", "is_theirs": "The {what} goes to {who}.",
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "drink": "Drink", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "undo": "Undo", "seed_of": "%s seed", "is_clay": "That's {what} again.", "is_clay_home": "That's {what} again, at the {where}.",
     "room": {"store": "storehouse", "pile": "pile", "left": "Room for {n} more wood", "one": "Room for 1 more wood", "full": "Full. Any more and you'll walk slower.", "empty": "Room for {n} wood. What you have is at the {where}.", "over": "Too full, so you walk slower. Touch the {where} to empty it.", "over_ashore": "Too full, so you walk slower. The {where} at home takes it all.", "over_nowhere": "Too full, so you walk slower. Build with some of it."},
     "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "instead": "%s instead", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "giving": {
@@ -2049,6 +2062,7 @@
   "to_cloud": "Save to iCloud",
   "to_files": "Save a copy to Files",
   "to_files_note": "A spare of %s",
+  "files_care": "Anyone with a copy from Files can visit your friends as you. Don't pass it on.",
   "from_files": "Open a copy from Files",
   "stays": "%s stays in the list",
   "no_cloud": "There is no iCloud here. Your homes are kept on this phone.",
@@ -2310,6 +2324,7 @@
    "keeps": "Google saves these about once a day, on Wi-Fi. Check that backup is on in the phone's own settings.",
    "cloud_goes": "Its copy in your Google backup goes with your phone's next backup.",
    "to_files": "Save a copy as a file",
+   "files_care": "Anyone with a copy saved as a file can visit your friends as you. Don't pass it on.",
    "from_files": "Open a copy from a file",
    "full": "There is no room for more copies in the backup. Your home is still safe on this phone.",
    "refused": "This phone could not keep the last copy for its backup. Your home is still safe on this phone.",

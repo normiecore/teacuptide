@@ -805,6 +805,8 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	if game.crabs.hurry():
 		return
 	game.wild.leave()
+	game.arrange.leave_beside()
+	game._called = {}
 	_means = false
 	var shore: Shore = game.shore
 	var sim: Sim = game.sim

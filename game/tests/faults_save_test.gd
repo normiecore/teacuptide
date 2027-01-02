@@ -463,7 +463,7 @@ func _lived_in() -> Dictionary:
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
 	h.packs = {"backpack": true}
-	h.lenses = {"have": ["long"], "shot_utc": {"owl": now - 60.0, "gecko": now - 50.0}}
+	h.lenses = {"have": ["long"], "shot_utc": {"owl": now - 60.0, "gecko": now - 50.0}, "on": "long", "at": {"long": 210.0, "kit": 50.0}}
 	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true, "whose": "crab:1", "of": 1}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],
 		"best": {"mulloway": {"cm": 84.0, "place": "long_sand", "light": "dusk", "t": now - 90.0}}, "first": {"mulloway": {"place": "long_sand", "light": "dusk", "t": now - 90.0}}, "dry": 2, "n": 9, "told": {},
@@ -580,7 +580,8 @@ func _lived_in() -> Dictionary:
 	h.crabs.mine[-1].merge({"away": true, "out": false}, true)
 	h.crabs.book.values()[0].waved = 1  # Waved off once, and not back yet.
 	h.crabs.waiting.long_sand = {"kind": h.crabs.book.keys()[1], "glaze": 1, "from_utc": now - 60.0, "met": false, "shell": "", "again": true, "earned": true}
-	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1}
+	h.wildlife = {"met_utc": {"quokka": now - 1000.0}, "last_utc": {"quokka": now - 1000.0}, "gentle_utc": {"quokka": now - 900.0}, "kinds": {"quokka": {"brown": 2}}, "lines": {"quokka": 1}, "dry": 1,
+		"shots": {"quokka": {"brown": {"t_utc": now - 800.0, "pic": "1700000000000", "high": 0.3, "own": true}}}, "known": {"quokka": ["brown", "grey"]}, "looked_back": true}
 	var little: Dictionary = Kin.USUAL.duplicate(true)
 	little.merge({"uid": 1, "name": "Clover", "came_utc": now - 5000.0, "age": "young", "cared": 3, "want": "water", "moments": [{"what": "came", "t": now - 5000.0, "thing": ""}], "who": "little_one"}, true)
 	h.kin = {"mine": [little], "next_uid": 2, "news": [{"uid": 1, "what": "grew", "thing": ""}], "came": true,
@@ -624,6 +625,7 @@ func _lived_in() -> Dictionary:
 			"lantern": item.on = false
 			"stool": item.look = {"photo": "1766000000123"}
 	h.quiet.campfire = {"plays": 2, "tunes": [{"notes": [2, -1, 3, 4, -1, -1, 1, -1], "utc": now - 70.0, "with": ["n_wren"]}], "had": {"coal_parcels": 2}}
+	h.quiet.carts = {"n": 3, "whole": 2, "had": {"fruit": 2, "cups": 1}, "paint": "teal", "lying": [{"w": "teapot", "s": 80.5, "u": 2.5}]}
 	h.quiet.table = {"by": [{"with": ["n_wren"], "who": ["me", "n_wren"], "s": _laid("sowing"), "utc": now - 90.0}], "isles": [{"isle": IslandTiles.as_kept(_laid("tiles")), "with": ["Wren"], "utc": now - 60.0}], "n": {"tiles": 1}}
 	return h
 

@@ -389,6 +389,16 @@ func notes() -> void:
 	check((await ben.remove("home-ABC")).get("done") != true, "or takes it away")
 	check(await ann.remove("home-ABC") == {"done": true} and await ann.remove("home-ABC") == {"done": true}, "whoever left it can, twice")
 	check(server.notes.is_empty(), "then it is gone")
+	ann.two_rows = true  # As it is with the game's own link, which these stand in for.
+	ben.two_rows = true
+	check(await ann.write("home-BCD", "gate") == {"done": true} and await ben.write("door-BCD-50", "x") == {"done": true} and await ben.write("copy-K", "y") == {"done": true}, "Ben leaves a note by Ann's door")
+	check((await ann.remove("door-BCD-50")).get("done") != true and await ben.clear("door-BCD-50") == {"done": true} and await ben.write("door-BCD-50", "x") == {"done": true}, "which is his to take away, and not hers just like that")
+	check(await ben.clear("home-BCD") == {"taken": true} and await ann.clear("copy-K") == {"taken": true} and server.notes.size() == 3, "nobody clears what isn't by their own door")
+	check(await ann.clear("door-BCD-50") == {"done": true} and not server.notes.has(OurLink.note_name("door-BCD-50")), "whoever lives there can clear a place by her door")
+	check(server.asked.filter(func(a: Dictionary) -> bool: return a.headers.has("door")).size() == 4, "and the server hears which door only then")
+	check(await ann.remove("home-BCD") == {"done": true} and await ben.remove("copy-K") == {"done": true} and server.notes.is_empty(), "and all of it can be taken away again")
+	ann.two_rows = false
+	ben.two_rows = false
 	check(await ann.write("invite-Q", "x") == {"done": true} and server.notes.values()[0].kind == "invite", "an invitation is marked as one")
 	check(await ann.ring("bell-1", "to-ben", 7) == {"done": true} and server.bells.values()[0] == {"to": "to-ben", "n": 7.0}, "a bell rings")
 	var long := "é".repeat(450000)

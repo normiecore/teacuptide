@@ -288,7 +288,9 @@ func _about_friend(name: String) -> String:
 		return words("is_mute", {"name": name})
 	if not RadioLines.can_write(_pal):
 		return words("cannot_leave", {"name": name})
-	return "" if RadioLines.can_leave(_pal) else words("full_up", {"name": name})
+	if not RadioLines.can_leave(_pal):
+		return words("full_up", {"name": name})
+	return words("which", {"name": name}) if _pal.get("key", "") != "" else ""
 
 
 func _my_line(text: String) -> Label:

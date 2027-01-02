@@ -52,6 +52,8 @@ var _card: PanelContainer
 var _name: Label
 var _under: Label
 var _fact: Label
+var _none: Label  ## Says that there is no picture of it yet.
+var _on_top := false
 var _its_page: Button
 var _reads := 0.0
 var _marked := 0.0
@@ -67,7 +69,7 @@ var _flash := 0.0
 var _shown := 0.0
 
 
-func _init(hud: Hud, words: Dictionary, lenses := ["kit"]) -> void:
+func _init(hud: Hud, words: Dictionary, lenses := ["kit"], none_yet := "") -> void:
 	_hud = hud
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -85,7 +87,7 @@ func _init(hud: Hud, words: Dictionary, lenses := ["kit"]) -> void:
 	_lens.disabled = lenses.size() < 2
 	_turns = _glazed("", func() -> void: turns.emit())
 	_add_others(lenses)
-	_add_note()
+	_add_note(none_yet)
 	_take = _button(words.take, "take")
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		_take.add_theme_color_override(state, Color.TRANSPARENT)  # Everybody knows it. The word is for a phone that reads aloud.
@@ -150,7 +152,7 @@ func show_length() -> void:
 	_sets = "length"
 
 
-func _add_note() -> void:
+func _add_note(none_yet: String) -> void:
 	_card = PanelContainer.new()
 	var paper := Paper.box(Bubble.PAPER, 14)
 	paper.set_content_margin_all(10.0)
@@ -177,13 +179,15 @@ func _add_note() -> void:
 	_name = _hud._line("", 20, Bubble.NAME)
 	_under = _hud._line("", 14, Color(Bubble.INK, 0.8))
 	_fact = _hud._line("", 16, Bubble.INK)
-	for l: Label in [_name, _under, _fact]:
+	_none = _hud._line("", 14, Color(Bubble.INK, 0.8))
+	for l: Label in [_name, _under, _fact, _none]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		l.remove_theme_color_override("font_shadow_color")
 		l.remove_theme_color_override("font_outline_color")
 		l.remove_theme_constant_override("outline_size")
 		l.mouse_filter = MOUSE_FILTER_IGNORE
-		(column if l == _fact else names).add_child(l)
+		(column if l in [_fact, _none] else names).add_child(l)
+	_none.text = none_yet
 	_its_page = _hud._answer(_said.page, func() -> void: wants.emit("page"), 17)
 	_its_page.custom_minimum_size = Vector2(110, LOW)
 	_its_page.size_flags_horizontal = SIZE_SHRINK_END
@@ -201,7 +205,10 @@ func show_note(about: Dictionary) -> void:
 	_under.visible = about.under != ""
 	_fact.text = about.fact
 	_fact.visible = about.fact != ""
+	_none.visible = about.get("new", false)
 	_its_page.visible = about.has("id")
+	if not _card.visible:
+		_on_top = false
 	_card.visible = true
 	_lay_note()
 
@@ -378,11 +385,16 @@ func _light(b: Button, on: bool) -> void:
 		b.remove_meta("ink")
 
 
-## Over the lens, and never higher than it takes for its words.
+## Over the lens, and never higher than it takes for its words. If whoever it is about would lie under it, it goes to the other end
+## of the picture, and stays there until they would lie under it again. It never lies on the white button.
 func _lay_note() -> void:
 	var at := window()
 	_card.size = Vector2(at.size.x - IN * 2.0, 0.0)
-	_card.position = Vector2(at.position.x + IN, at.end.y - IN * 2.0 - LOW - _card.size.y)
+	var top := at.position.y + IN
+	var low := at.end.y - IN * 2.0 - LOW - _card.size.y
+	if focus.y > (top if _on_top else low) - 16.0 and focus.y < (top if _on_top else low) + _card.size.y + 16.0:
+		_on_top = not _on_top and low > top + _card.size.y
+	_card.position = Vector2(at.position.x + IN, top if _on_top else low)
 
 
 ## The words lie at the foot of what is touched.

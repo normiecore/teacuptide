@@ -2,7 +2,7 @@ class_name Glass
 extends RefCounted
 ## What is screwed on the front of the camera: one of the player's lenses, how long it is, what it is focused on, and the aperture
 ## and the shutter, which look after themselves until somebody sets them. play/postcards.gd holds it and ui/camera_page.gd shows
-## it. Nothing of it is saved, but for three numbers in a picture's own line (play/drawn_again.gd).
+## it. Which one was on and how long each was is in state.lenses (core/lenses.gd). Of the rest nothing is saved but three numbers in a picture's own line (play/drawn_again.gd).
 ##
 ## Lengths are those of a camera with full-frame film, 24 by 36 mm, as photographers count them, and each sees what it would there,
 ## measured from corner to corner: 84 degrees with 24 mm, 23 with 105. Blur is worked out as in a real lens, too.
@@ -18,7 +18,7 @@ const LENSES := {
 	"night": {"name": "50 f/1.2", "stops": [50.0], "wide": 1.2},
 	"tripod": {"name": "Tripod", "stops": [24.0, 35.0, 50.0, 85.0, 105.0], "wide": 4.0},  # The first lens, standing still for a whole day (play/lapse.gd).
 }
-const FIRST := 35.0  ## How long the first lens is when the camera comes up.
+const FIRST := 35.0  ## How long the first lens is until somebody has slid it.
 const FOLLOWS := 85.0  ## From this length on, the view turns after whoever it is focused on.
 const APERTURES := [1.2, 2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
 const TIMES := [8000.0, 4000.0, 2000.0, 1000.0, 500.0, 250.0, 125.0, 60.0, 30.0, 15.0, 8.0]
@@ -41,9 +41,10 @@ func stops() -> Array:
 	return LENSES[lens].stops
 
 
-func put(which: String) -> void:
+## `at` is how long it was the last time, if it has been on before.
+func put(which: String, at := 0.0) -> void:
 	lens = which
-	slid = LENSES[which].get("first", FIRST if which in ["kit", "tripod"] else stops()[0])
+	slid = clampf(at, stops()[0], stops()[-1]) if at > 0.0 else LENSES[which].get("first", FIRST if which in ["kit", "tripod"] else stops()[0])
 	if aperture > 0.0:
 		aperture = maxf(aperture, LENSES[which].wide)
 

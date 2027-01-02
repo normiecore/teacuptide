@@ -5,6 +5,7 @@
   "cafe_matcha",
   "cafe_cold_brew"
  ],
+ "by_cart": ["cafe_juice", "cafe_chai"],
  "specials": [
   {
    "id": "cafe_autumn",

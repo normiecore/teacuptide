@@ -18,6 +18,7 @@ var trouble := 0  ## Why the last thing written didn't arrive: SIGNED_OUT, or 1 
 var silent := false  ## Whether nothing at all came back for the last thing asked, not even a no.
 var patience := PATIENCE  ## A test has less.
 var first_place := 0  ## Where to start looking for an empty place by a friend's door: Apple.first_place.
+var refused := false  ## Whether the phone answered the last lock or unlock with a no. False too if it didn't answer.
 var two_rows := false  ## Whether some start further on, so that my own door has two rows of places to look at.
 var had_icloud := false  ## Whether an older build may have left something in iCloud from this phone.
 var _swept := {}  ## Name to whether iCloud no longer has it, for what is being asked about.
@@ -55,6 +56,11 @@ func ring(id: String, to: String, n: int) -> Dictionary:
 
 func remove(id: String) -> Dictionary:
 	return await _ask("unpublish", {"id": id})
+
+
+## Takes away a note by my own door that isn't mine. {taken} if the server won't, as one from before 2027 doesn't.
+func clear(id: String) -> Dictionary:
+	return await _ask("unpublish", {"id": id, "door": true}) if two_rows else {}
 
 
 ## Whether what an older build left in iCloud under this name has gone from there. It keeps nothing else waiting.
@@ -97,6 +103,7 @@ func _craft(what: String, with: Dictionary) -> Dictionary:
 			await get_tree().process_frame
 	var out: Dictionary = _crafted[id]
 	_crafted.erase(id)
+	refused = not out.is_empty() and not Friends.yes(out.get("ok"))
 	return out if Friends.yes(out.get("ok")) else {}
 
 

@@ -227,7 +227,10 @@ func spot_on(id: String, on: Vector3) -> Vector2:
 func hold_at(at: Vector2) -> void:
 	main.hands.finger = at
 	touch(at, true)
-	await until(func() -> bool: return main.hands.busy(), "it comes loose")
+	await until(func() -> bool: return main.hands.busy() or main.satchel.menu.is_on(), "it comes loose")
+	if main.satchel.menu.is_on():  # In the satchel it is carried once the finger moves.
+		slide_to(at - Vector2(0, 12), at)
+		await until(func() -> bool: return main.hands.busy(), "and comes along")
 
 
 ## A touch on the shelf shows it from close by, with a ring in each free place.

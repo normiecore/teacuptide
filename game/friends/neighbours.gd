@@ -32,6 +32,8 @@ var _known := {}  ## A friend's number to when their home was kept that I last r
 var _list: FriendList
 var _list_at := 0  ## How far down the list somebody was when they touched a friend.
 var _gates := {}  ## The number of whoever has a gate to leave a note by.
+var _cant_clear := false  ## The server has refused to take a stranger's note from my door. Not asked again until the game is opened anew.
+var _opened := {}  ## Place by my door > {of, text}: the locked note that stood there last, and what it says.
 var _told_of_server := false  ## Once each time the game is opened, and again on the page of friends.
 var _whole_door := true  ## Every place by the door is looked at once after the game opens.
 var _sent_after := {}  ## A friend's number to when the copy was made that made me send my note again.
@@ -163,6 +165,7 @@ func moved_in(before: Array) -> void:
 	copies.clear()
 	_known.clear()
 	_gates.clear()
+	_opened.clear()
 	_newer.clear()
 	_told_newer.clear()
 	_full.clear()
@@ -428,14 +431,23 @@ func _read_row(only_new: bool, code: String, from: int, to: int) -> bool:
 			return false
 		if got.found:
 			empty = 0
-			var news := Visits.read_note(game.sim, slot, got.text, game.clock.now())
+			var text := await _unlocked(slot, got.text)
+			if Visits.of(game.sim).code != code:
+				return false
+			if text == "":  # Locked, and not to be opened just now, or not for this home at all.
+				if (letters.refused or Visits.locked_in(got.text) == "") and not await _clear_place(code, slot):
+					return false
+				continue
+			var news := Visits.read_note(game.sim, slot, text, game.clock.now())
 			if news.has("knock"):
 				_heard.append(news.knock)
 			else:
 				_tell(news)
-			await game.together.radio.found(got.text)
-			await game.together.radio.cards.found(got.text)
+			await game.together.radio.found(text)
+			await game.together.radio.cards.found(text)
 			if Visits.of(game.sim).code != code:
+				return false
+			if Visits.is_nobodys(game.sim, text) and not await _clear_place(code, slot):
 				return false
 		else:
 			Visits.nobody_at(game.sim, slot)
@@ -443,6 +455,35 @@ func _read_row(only_new: bool, code: String, from: int, to: int) -> bool:
 			if slot > last and empty >= (EMPTY_FOR if _whole_door else 2) and (slot - from >= 23 or not _whole_door):
 				break
 	return true
+
+
+## Somebody's note that is nobody's stands at a place by my door, where a friend's could be. False if it can't go on.
+func _clear_place(code: String, slot: int) -> bool:
+	if _cant_clear:
+		return true
+	var got := await letters.clear(Visits.door_record(code, slot))
+	if Visits.of(game.sim).code != code:
+		return false
+	if got.has("taken"):
+		_cant_clear = true  # The server doesn't do this yet. Nothing is lost by leaving it.
+	elif got.has("done"):
+		_opened.erase(slot)
+		Visits.nobody_at(game.sim, slot)
+	return true
+
+
+## A note by my door as it can be read. One that is locked for me is unlocked, and "" if that can't be done. The same
+## note is looked at again and again, so the last one from each place is kept in mind.
+func _unlocked(slot: int, text: String) -> String:
+	var locked := Visits.locked_in(text)
+	if locked == "":
+		return text
+	if _opened.get(slot, {}).get("of") == text:
+		return _opened[slot].text
+	var plain := await letters.unlock(locked, Visits.of(game.sim).lock.get("open", ""))
+	if plain != "":
+		_opened[slot] = {"of": text, "text": plain}
+	return plain
 
 
 ## Nipper mentions it once. After that they are on the page of friends, and nobody is reminded.
@@ -549,6 +590,7 @@ func _forget_kept() -> void:
 	copies.clear()
 	_known.clear()
 	_gates.clear()
+	_opened.clear()
 
 
 ## The copy goes first, so that the key at the gate always opens something, and the gate after it, so that friends can tell
@@ -708,6 +750,8 @@ func _read_gate(pal: Dictionary, gate: Dictionary, saved: float) -> void:
 		game.hud.bump()
 		game.nipper.later(game.together._start_name(Friends.say("pal_in", {"name": called(pal)})))
 		game.save()
+	if Visits.take_locks(pal, gate):
+		pal.sent = -1  # It goes again, locked now.
 	Visits.take_read(game.sim, pal, gate)
 	RadioLines.take_read(game.sim, pal, gate)
 	GivenCards.take_read(game.sim, pal, gate)
@@ -778,12 +822,20 @@ func _send_note(pal: Dictionary, code: String) -> bool:
 				return false
 			if not _may_send(pal, code):
 				return true
-			if there.found and not Visits.is_from(there.text, code):
+			if there.found and not Visits.is_mine(game.sim, pal, there.text):
 				continue
 		Visits.claim(game.sim, pal, slot)
 		game.save()  # Now, because the game may be closed before the answer comes.
 		var key: String = pal.get("key", "")
-		var got := await letters.write(id, Visits.note(game.sim, pal, game.together._me().crab))
+		var text := Visits.note(game.sim, pal, game.together._me().crab)
+		if Visits.locks_for(game.sim, pal):  # Then nobody else who has their code can read it.
+			var locked := await letters.lock(text, pal.shut)
+			if not _may_send(pal, code):
+				return true
+			if locked == "":
+				return false
+			text = Visits.wrap(game.sim, pal, locked)
+		var got := await letters.write(id, text)
 		if not _may_send(pal, code):
 			return true  # Whoever changed that has seen to the note.
 		if got.has("done"):

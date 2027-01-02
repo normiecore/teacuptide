@@ -35,6 +35,8 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 		var close := CoastPath.passes(at, 12.0)
 		if close and what == CLUMP:  # Its flowers are single squares. The path has plants of its own.
 			continue
+		if CartLoop.passes(at, CartLoop.HALF + (1.9 if what in [BROADLEAF, BOULDER, HUT] else 1.0)):  # The crab carts go there.
+			continue
 		var key := Vector3i(what, (i / 6) % LOOKS, int(close or _beside_landing(at) or what == HUT))  # The simplest copy of a hut has a door in splinters.
 		if not models.has(key):
 			models[key] = _simpler(_model(what, key.y), 0.045 if key.z else INF)

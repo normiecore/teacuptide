@@ -8,7 +8,7 @@ extends VisitPart
 ## Said between phones: writes {on, a}, whether I write and read, and with `a` that I'd like to know the same of you.
 ## line {t}, something written, to each one who reads it.
 ## Saved in state.friends: `writes` is true once the player has turned it on, `agreed` the number of the rules they said
-## yes to before (raise RULES when the rules change, and everybody is asked again; the radio asks for them too), `unread` are those whose words they don't
+## yes to before (raise RULES when the rules change, not for plainer words, and everybody is asked again; the radio asks for them too), `unread` are those whose words they don't
 ## want, never by name.
 
 const RULES := 1

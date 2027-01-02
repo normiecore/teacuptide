@@ -1,6 +1,6 @@
 class_name KinBook
 extends AnimalBook
-## The animal book, opened at those who live with you: each with its name, how it is at the age it is now, what it likes, what
+## The Field Journal, opened at those who live with you: each with its name, how it is at the age it is now, what it likes, what
 ## you made for it and what has happened, with the dates. The rules are in core/kin.gd and the words in data/kin.json.
 
 const MINE := "home"
@@ -131,7 +131,7 @@ func _name_of(c: Dictionary) -> String:
 
 
 func _what(c: Dictionary) -> String:
-	var called: String = Wildlife.short(c.id, Wildlife.number(c.id, c.kind))
+	var called: String = Wildlife.everyday(c.id, Wildlife.number(c.id, c.kind))
 	return called if c.from == "settled" else "%s, %s" % [called, (Kin.data.ages[c.age] as String).to_lower()]
 
 

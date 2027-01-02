@@ -38,3 +38,9 @@ static func lock_keys(sim: Sim) -> void:
 ## What somebody finds at a gate that is for them, or "".
 static func unlock(sim: Sim, gate: Dictionary) -> String:
 	return craft("unlock", {"open": sim.state.friends.away.lock.get("open", ""), "text": gate.yes}).get("text", "")
+
+
+## A note by a door as whoever lives there reads it. One that is locked for `sim` is unlocked, "" if it is for somebody else.
+static func as_read(sim: Sim, text: String) -> String:
+	var locked := Visits.locked_in(text)
+	return str(craft("unlock", {"open": Visits.of(sim).lock.get("open", ""), "text": locked}).get("text", "")) if locked != "" else text

@@ -26,7 +26,7 @@ var slips := Slips.new()
 func _initialize() -> void:
 	OS.add_logger(slips)
 	Visits.switched_on = true
-	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense", "note_from_the_tablet", "words_once"]:
+	for test: String in ["codes", "old_home", "private", "pair", "glow", "round_trip", "found", "one_gift", "bundle", "made_gift", "no_room", "too_many", "goodbye", "stopping", "clock", "nonsense", "indoors", "tide", "same_beach", "alone", "wrong_types", "their_words", "only_seen", "strange_things", "full_home", "clock_put_back", "somebody_elses_place", "same_door_twice", "never_found", "other_account", "comes_back", "old_copy", "far_future", "newer_present", "huge_numbers", "friends_again", "how_often", "newer_copy", "newer_gift", "knocking", "nobody_answers", "turned_away", "both_knock", "keys", "friends_before", "gate_nonsense", "borrowed_code", "gone_meanwhile", "moved_knock", "given_up", "stopped_since", "guest_book", "codes_in_words", "invited", "invited_again", "invite_ends", "invite_withdrawn", "two_phones", "stopped_meanwhile", "invite_nonsense", "note_from_the_tablet", "locked_note", "words_once"]:
 		ann = home("ann", "n_fern")
 		ben = home("ben", "n_wren")
 		var before := failures.size()
@@ -874,7 +874,7 @@ func test_knocking() -> void:
 	check(ann.stored_count(Visits.HALF) == 0, "and nothing has changed")
 	check(deliver(pal).is_empty() and Visits.knocks(ann).size() == 1, "she hears it once")
 	check(Visits.of(ann).key not in Visits.gate_of(ann) and gate().yes == "" and not Visits.opens(pal, gate()), "the key isn't at the gate")
-	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes", "mark", "turn", "own"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
+	check(gate().keys().all(func(k: String) -> bool: return k in ["v", "name", "at", "shut", "read", "yes", "mark", "turn", "own", "notes"]) and "home" not in JSON.parse_string(Visits.gate_of(ann)), "nor is her home")
 	ann = through_disk(ann, NOW + 50.0)
 	check(Visits.knocks(ann).size() == 1, "it keeps")
 	var friend := Visits.let_in(ann, Visits.of(ben).code, NOW + 60.0)
@@ -1293,6 +1293,46 @@ func pal_stops() -> void:
 
 
 ## JSON keeps only the last of two with one name, so the first would never be said.
+## A note goes locked once the friend's gate says that their game opens one, and says nothing to anybody else.
+func test_locked_note() -> void:
+	var pal: Dictionary = meet()[0]
+	check(Visits.is_theirs(ben, pal, gate().shut) and not Visits.locks_for(ben, pal), "to a game from before, a note goes as it always did")
+	var old: Dictionary = JSON.parse_string(Visits.gate_of(ann))
+	old.erase("notes")
+	check(not Visits.take_locks(pal, Visits.read_gate(JSON.stringify(old), ben, Visits.of(ann).code)) and not Visits.locks_for(ben, pal), "and an older gate changes nothing")
+	check(Visits.take_locks(pal, gate()) and Visits.locks_for(ben, pal), "her gate says she can open a locked one")
+	check(not Visits.take_locks(pal, gate()), "which is news once")
+	check(knock(home("cat", "n_pip"), ann).get("locks") == true, "somebody who knocks knows it from the start")
+	Visits.leave_print(ben, pal, Vector2i(3, 4), NOW + 10.0)
+	var plain := Visits.note(ben, pal, {"kind": "moss"})
+	var text := Visits.wrap(ben, pal, PretendLock.craft("lock", {"shut": pal.shut, "text": plain}).text)
+	for secret: String in [Visits.of(ben).code, "n_wren", Visits.of(ben).lock.shut, Visits.of(ben).lock.open, "print", "moss"]:
+		check(secret not in text, "a locked note doesn't show " + secret)
+	check(Visits.read_note(ann, 0, text, NOW + 20.0).is_empty(), "and isn't read as it stands")
+	var opened: String = PretendLock.craft("unlock", {"open": Visits.of(ann).lock.open, "text": Visits.locked_in(text)}).text
+	check(opened == plain and Visits.read_note(ann, 0, opened, NOW + 20.0).get("printed") == true, "Ann unlocks it and reads the same note")
+	check(Visits.locked_in(plain) == "" and Visits.locked_in("{") == "" and Visits.locked_in(JSON.stringify({"v": 3, "x": 5})) == "", "a plain one has nothing locked in it")
+	check(Visits.is_mine(ben, pal, text) and Visits.is_mine(ben, pal, plain), "Ben knows his own note, locked or not")
+	var cat := home("cat", "n_pip")
+	var hers := knock(cat, ann)
+	check(not Visits.is_mine(cat, hers, text) and not Visits.is_mine(cat, hers, plain) and not Visits.is_mine(ben, pal, "[]"), "and nobody else's")
+	var standing: int = pal.acts.size()
+	Visits.leave_print(ben, pal, Vector2i(2, 2), NOW + 30.0)
+	Visits.move_place(ben, pal, text)
+	check(int(pal.slot) == -1 and standing == 1 and pal.acts.size() == 1 and int(pal.acts[0].tile[0]) == 2, "what stands in a locked note isn't said again at another place")
+	Visits.take_locks(pal, Visits.read_gate(JSON.stringify(old), ben, Visits.of(ann).code))
+	check(not Visits.locks_for(ben, pal) and not pal.has("locks"), "a gate that no longer says so gets a plain one again")
+	for nobodys: String in ["", "x", "[]", "{}", JSON.stringify({"v": 3, "of": "a"}), JSON.stringify({"v": 1, "from": Visits.of(ann).code}), JSON.stringify({"v": 1, "from": "ABC"}), JSON.stringify({"v": 2, "from": 5})]:
+		check(Visits.is_nobodys(ann, nobodys), "this is nobody's note: " + nobodys)
+	for somebodys: String in [plain, text, JSON.stringify({"v": 4, "from": "later"}), Visits.note(cat, hers, {})]:
+		check(not Visits.is_nobodys(ann, somebodys), "and this is somebody's: " + somebodys.left(60))
+	Visits.read_note(ann, 1, Visits.note(cat, hers, {}), NOW)
+	Visits.turn_away(ann, Visits.of(cat).code)
+	check(Visits.is_nobodys(ann, Visits.note(cat, hers, {})) and not Visits.is_nobodys(ann, plain), "once she has turned somebody away, their note is nobody's")
+	var through := through_disk(ben, NOW)
+	check(Visits.take_locks(Visits.pals(through)[0], gate()) and Visits.locks_for(through, Visits.pals(through)[0]), "and it is kept with the home")
+
+
 func test_words_once() -> void:
 	var text := FileAccess.get_file_as_string("res://data/friends.json")
 	var from := text.find("\"words\": {")

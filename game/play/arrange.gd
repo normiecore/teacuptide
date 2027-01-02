@@ -19,10 +19,10 @@ const ROLL := 10.0  ## and how far past its rim it may come all the same.
 const STEPPED := ["flat_stone", "steps"]  ## Laid one after another too, though they don't join up.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "mate": "Other post", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
-	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "rake": "Rake it", "look": "Look inside", "closer": "Look closer", "photo": "Photograph", "about": "About", "wave": "Wave", "looks": "Your look", "coat": "Its look", "clothes": "Clothes"}
+	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "rake": "Rake it", "look": "Look inside", "closer": "Look closer", "photo": "Photograph", "about": "About", "wave": "Wave", "looks": "Your look", "coat": "Its look", "clothes": "Clothes", "throw": "Throw away", "unload": "Put it all back", "sow_row": "Plant the row", "present": "Give"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "mate": Color("4f9070"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "here": Color("4f9070"), "return": Color("4f9070"), "sow": Color("4f9070"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8"), "photo": Color("c9793f"), "about": Color("3f8790"), "home": Color("c9793f"), "wave": Color("c9793f"), "map": Color("3f8790"), "looks": Color("c9793f"), "coat": Color("4f9070"), "clothes": Color("c9587c")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8"), "photo": Color("c9793f"), "about": Color("3f8790"), "home": Color("c9793f"), "wave": Color("c9793f"), "map": Color("3f8790"), "looks": Color("c9793f"), "coat": Color("4f9070"), "clothes": Color("c9587c"), "throw": Color("7d6a9c"), "unload": Color("a8567a"), "sow_row": Color("4f9070"), "present": Color("6f8f45")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays if it is something new to do,
 const UNDO_FOR := 5.0  ## and if it is Undo, as beside everything else. Longer with larger words.
@@ -30,6 +30,7 @@ const BESIDE := -8  ## Instead of a uid: somebody or somewhere that has buttons 
 const ASKED_FOR := 5.0  ## Seconds those stay that a finger was held down for.
 const TALKED := 1.5  ## And those beside somebody, once they have finished talking.
 const HELD := "held_thing"  ## Seen once somebody has held a thing for its buttons. Until then its name says that it can be held.
+const ROW := 12  ## The most that are planted at once.
 const REST := 2  ## This many others have to want something before one touch does for all of them.
 const WAYS := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
@@ -216,7 +217,7 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and (not game.hud.is_open() or _is_talking()) and not game.hud.cloth.open and not game.hud.building \
+	return (ready() or is_asking(_ask.get("uid", -1))) and (game.mode == game.Mode.HOME or game.mode == game.Mode.SHORE and not _beside.is_empty()) and not game.hands.busy() and (not game.hud.is_open() or _is_talking()) and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
 
 
@@ -314,8 +315,8 @@ func _fill() -> void:
 				want.append({"kind": "flowers"})
 			if not Sizes.open(game.sim, thing.id).is_empty():
 				want.append({"kind": "size"})
-			# Only where many are laid beside each other. A second table comes from Make, or from holding bare ground.
-			var goes_on: bool = Groups.joins(game.content, thing.id) or thing.id in STEPPED or game.content.layer_of(thing.id) == Content.LAND
+			# By itself only where many are laid beside each other. Another table comes up once the first is held.
+			var goes_on: bool = is_open(_uid) or Groups.joins(game.content, thing.id) or thing.id in STEPPED or game.content.layer_of(thing.id) == Content.LAND
 			if goes_on and can_more(thing.id, thing):
 				want.append({"kind": "another"})
 			elif goes_on and _is_made(Land.more(thing.id)):
@@ -813,10 +814,60 @@ func for_plant(plant: Dictionary) -> Array:
 		if ready() and rest(plant).size() >= REST:
 			offers.append(["all", _pick_all.bind(plant)])
 	if not game.sim.is_first_visit():
+		if ready() and not row_from(plant).is_empty():
+			offers.append(["sow_row", _plant_row.bind(plant)])
 		offers.append(["dig", game.hands.dig_up.bind(plant)])
 		if can_feed(plant):
 			offers.append(["feed", game.furniture.sets.garden.feed.bind(plant)])
 	return offers
+
+
+## Where more of the same seeds would go in line with this plant: on to both ends of its row, or through the rest of its bed.
+## Never more than there are seeds for, and nothing for a plant in a pot.
+func row_from(plant: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var seeds := int(game.sim.state.bag.seeds.get(plant.id, 0))
+	var from := Sim.tile_of(plant)
+	var under: Dictionary = game.sim.item_at(from)
+	if seeds < 1 or not under.is_empty() and game.content.is_planter(under.id) and not GardenBed.is_one(game.content, under.id):
+		return out
+	if GardenBed.is_one(game.content, under.get("id", "")):
+		out.assign(UnderGlass.beds(game.sim, under).filter(func(t: Vector2i) -> bool: return game.sim.can_plant(t, -1, plant.id)).slice(0, seeds))
+		return out
+	var way := row_on(plant, Vector2i.ZERO)
+	for to: Vector2i in [way, -way] if way != Vector2i.ZERO else []:
+		var tile := from + to
+		while out.size() < seeds and out.size() < ROW and game.sim.item_at(tile).is_empty() and _takes_seed(plant.id, tile, from):
+			out.append(tile)
+			tile += to
+	return out
+
+
+## The rest of its row is sown, one after another to look at. Undo beside the plant takes up what hasn't come up yet.
+func _plant_row(plant: Dictionary) -> void:
+	var sim: Sim = game.sim
+	var new := []
+	for tile in row_from(plant):
+		var one := sim.plant_seed(plant.id, tile, game.clock.now())
+		if not one.is_empty():
+			new.append(one)
+	if new.is_empty():
+		return
+	game.home.refresh()
+	for i in new.size():
+		game.home.pop(int(new[i].uid), 0.10 + 0.04 * i, false)
+	game.sound.effect("plant", 1.0, 0.8)
+	game.buzz(0.25)
+	game.hud.bump()
+	game.save()
+	changed(plant, func() -> void:
+		for one: Dictionary in new:
+			if not sim.by_uid(int(one.uid)).is_empty():
+				sim.unplant(sim.by_uid(int(one.uid)))
+		game.home.refresh()
+		game.sound.effect("pick", 0.9, 0.7)
+		game.hud.bump()
+		game.save())
 
 
 ## Whether there is dark soil on a leaf heap for this plant.
@@ -855,6 +906,11 @@ func lay_beside(about: Dictionary) -> void:
 		tokens.clear()
 		_out = 0.0
 		_uid = -1
+
+
+## Something else was touched on a beach.
+func leave_beside() -> void:
+	_beside = {}
 
 
 ## The square of ground that has them, or null.
@@ -1638,7 +1694,9 @@ func _picture(kind: String, clear: float) -> void:
 		"wash", "strip", "bath_salt": _suds(clear)
 		"cover", "uncover": _folded(clear)
 		"size": _boxes(clear)
-		"stow", "down": _into(clear)
+		"stow", "down", "unload": _into(clear)
+		"throw": _bin(clear)
+		"present": Glyphs.mark(_layer, "gift", Vector2.ZERO, 12.0, Color(Hud.CREAM, clear), Color(GLAZE.present, clear))
 		"apart": _out_of_each_other(clear)
 		"mate": _two_posts(clear)
 		"put": _stool(clear)
@@ -1653,6 +1711,9 @@ func _picture(kind: String, clear: float) -> void:
 		"colour": _flowers(clear)
 		"clear": _sickle(clear)
 		"grow", "cut", "plant", "sow", "feed", "replant": _sprout(clear)
+		"sow_row":
+			for x: float in [-9.0, 0.0, 9.0]:
+				_small_sprout(Vector2(x, 7), clear)
 		"food": _leaf_in_bowl(clear)
 		"look", "closer": _eye(clear)
 		"ground": _squares(clear)
@@ -1911,6 +1972,16 @@ func _into(clear: float) -> void:
 	_layer.draw_polyline(line, Color(Hud.CREAM, clear), 3.0, true)
 
 
+## A bin with its lid on.
+func _bin(clear: float) -> void:
+	var ink := Color(Hud.CREAM, clear)
+	_layer.draw_line(Vector2(-10, -7), Vector2(10, -7), ink, 3.0, true)
+	_layer.draw_line(Vector2(-3.5, -10), Vector2(3.5, -10), ink, 3.0, true)
+	_layer.draw_polyline(PackedVector2Array([Vector2(-8, -4), Vector2(-6.5, 11), Vector2(6.5, 11), Vector2(8, -4)]), ink, 3.0, true)
+	for x: float in [-2.5, 2.5]:
+		_layer.draw_line(Vector2(x, -2), Vector2(x * 0.9, 7), ink, 2.0, true)
+
+
 ## A rope from a high post to a low one.
 func _two_posts(clear: float) -> void:
 	var ink := Color(Hud.CREAM, clear)
@@ -2002,6 +2073,15 @@ func _sickle(clear: float) -> void:
 
 
 ## Two leaves on a stalk, out of the earth.
+## One of several in a row.
+func _small_sprout(at: Vector2, clear: float) -> void:
+	Glyphs.dot(_layer, at + Vector2(0, 2), 3.2, Color(Color("5b3d2a"), clear))
+	var ink := Color(Hud.CREAM, clear)
+	_layer.draw_line(at, at - Vector2(0, 9), ink, 2.2, true)
+	for way: float in [-1.0, 1.0]:
+		_layer.draw_line(at - Vector2(0, 8), at + Vector2(way * 4.2, -12.5), ink, 3.2, true)
+
+
 func _sprout(clear: float) -> void:
 	Glyphs.dot(_layer, Vector2(-3, 11), 4.4, Color(Color("5b3d2a"), clear))
 	Glyphs.dot(_layer, Vector2(3, 11), 4.4, Color(Color("6d4a33"), clear))

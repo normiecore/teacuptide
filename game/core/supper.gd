@@ -161,12 +161,19 @@ static func shelf(s: Dictionary, half: int) -> Array:
 	return out
 
 
+## What the crab cart has brought to the cafe for it. It never runs out, like the rest of the shelf.
+static func by_cart(sim: Sim, s: Dictionary, half: int) -> Array:
+	var on := shelf(s, half)
+	return CartRun.for_the_shelf(sim).filter(func(x: String) -> bool: return data.tastes.has(x) and x not in on)
+
+
 ## What of the player's own could go in, with a taste to it: two kinds at most, those there are most of.
 static func brought(sim: Sim, s: Dictionary, half: int) -> Array:
-	var on := shelf(s, half)
+	var carted := by_cart(sim, s, half)
+	var on := shelf(s, half) + carted
 	var own := Kitchen.larder(sim).filter(func(x: String) -> bool: return data.tastes.has(x) and x not in on)
 	own.sort_custom(func(a: String, b: String) -> bool: return Kitchen.held(sim, a) > Kitchen.held(sim, b))
-	return own.slice(0, 2)
+	return own.slice(0, mini(2, 3 - carted.size()))  # Six rows at most, so that they all show.
 
 
 static func dish(s: Dictionary) -> String:

@@ -21,8 +21,8 @@ const KEPT := {"s_teapot": "Teapot", "ticket_punch": "Ticket punch", "s_steps": 
 const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "salt": "Sea salt", "bark": "Paperbark"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
-const SELDOM := ["cook", "table", "twist", "either"]  ## Buttons that lie on the card behind Details, for whatever has one.
-const AT_A_PINCH := ["let_go", "mind", "see", "parts"]  ## These go there too where they would begin a second row.
+const SELDOM := ["cook", "table", "twist", "either", "let_go"]  ## Buttons that lie on the card behind Details, for whatever has one.
+const AT_A_PINCH := ["mind", "see", "parts"]  ## These go there too where they would begin a second row.
 const TRIES_ON: Array[String] = ["dress", "sewing"]  ## Trays over which a finger on the world turns the view, to see how it looks on them.
 const LINES := 2  ## At most this many lines about a thing lie over the tray. The rest is on its card.
 
@@ -74,19 +74,21 @@ var _counted_in := {}
 var _on_chip := -1  ## The kind of thing under the finger.
 var _on_puller := false  ## The finger is on the button that pulls the tray up.
 var giving: GiveTo  ## Who something picked is for.
+var menu: HoldMenu  ## What lies over a thing that is held.
 var tucked := {}  ## What lies on the card behind Details, and what each says.
 var many := 1  ## How many of it are made or cooked at once.
 var _on_help := false  ## Or on the question mark.
 var _on_act := false  ## The finger is on that button.
 var _on_brew := -1  ## Or on something in the teapot.
 var _on_more := ""  ## Or on one of the small ones beside it: "see" or "many".
-var _let_go_of := []  ## What has gone back to clay or to a neighbour since the satchel was opened, for Undo. See core/letting_go.gd.
+var _let_go_of := []  ## What has been thrown away since the satchel was opened, for Undo. See core/letting_go.gd.
 var _to_paint := []  ## Pictures of things nobody has looked at yet: [id, dye, key].
 
 
 func _init(main: Node) -> void:
 	game = main
 	giving = GiveTo.new(main)
+	menu = HoldMenu.new(main)
 
 
 ## Whether a touch belongs to the satchel. Call before anything else looks at it.
@@ -361,6 +363,17 @@ func _lay_out() -> void:
 func _how_full() -> Dictionary:
 	if game.together.away.on() or not game.sim.seen("made"):
 		return {}
+	return _how_much().merged({"then": next_size(game)})
+
+
+## The next size there is, and what it takes: "More room with straps: 10 grass, 2 wood". Said from the start, and never asked for.
+static func next_size(game: Node) -> String:
+	var id := Carry.next(game.sim)
+	var said: Dictionary = game.content.said.yard
+	return "" if id == "" else (said.pack_next as String).format({"name": said["pack_short_" + id], "cost": list(game.content.rules.gathering.packs[id].cost)})
+
+
+func _how_much() -> Dictionary:
 	var says: Dictionary = game.words.satchel.room
 	var part := Carry.part(game.sim)
 	var at_home := Carry.place(game.sim)
@@ -677,10 +690,8 @@ func _offer() -> void:
 		if not _full_house(thing).is_empty():
 			cloth.more.see = game.words.satchel.inside
 		if mode == "" and not game.together.away.on() and game.sim.seen("made"):
-			var way := LettingGo.way(game.sim, thing)
-			if way != "":
-				var who := LettingGo.somebody(game.sim) if way == "neighbour" else ""
-				cloth.more.let_go = game.words.satchel["to_" + way] if who == "" else game.words.satchel.to_known.format({"who": Folk.called(who, game.sim)})
+			if cloth.more.has("details") and LettingGo.refuses(game.sim, thing) == "":  # Holding it has the same. See play/hold_menu.gd.
+				cloth.more.let_go = game.words.throw.throw
 		if game.mode == game.Mode.HOME and not game.together.away.on():
 			if thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
 				cloth.more.cook = game.words.satchel.cook
@@ -809,7 +820,7 @@ func _do_more(what: String) -> void:
 	elif what == "undo":
 		_have_back()
 	elif what == "let_go":
-		_give_up(game.hud.cloth.things[game.hud.cloth.chosen])
+		menu.throw(game.hud.cloth.things[game.hud.cloth.chosen])
 	elif what == "details":
 		_open_details(game.hud.cloth.things[game.hud.cloth.chosen])
 	elif what == "keep":
@@ -865,21 +876,24 @@ func _do_more(what: String) -> void:
 		game.trying.open(id)
 
 
-## One of it is clay again, or a neighbour's. The satchel stays open, with Undo beside the rest.
-func _give_up(thing: Dictionary) -> void:
-	var done := LettingGo.go(game.sim, thing)
+## So many of it are clay again, or gone. The satchel stays open, with Undo beside the rest.
+func give_up(thing: Dictionary, n := 1) -> void:
+	var done := LettingGo.go(game.sim, thing, n)
 	if done.is_empty():
 		return
 	_let_go_of.append(done)
 	var says: Dictionary = game.words.satchel
-	var name_: String = game.content.name_of(thing.id).to_lower() if thing.kind != "seed" else says.seed_of % game.content.name_of(thing.id).to_lower()
-	game.sound.effect("clay" if done.who == "" and not done.got.is_empty() else "cloth", 1.0, 0.7)
+	var name_: String = (game.content.name_of(thing.id) if thing.kind in ["seed", "potted", "stored"] else thing.name).to_lower()
+	if thing.kind == "seed":
+		name_ = says.seed_of % name_
+	game.sound.effect("clay" if not done.got.is_empty() else "cloth", 1.0, 0.7)
 	game.buzz(0.2)
 	var place := Carry.place(game.sim)
 	var kept := {"what": list(done.got).replace(", ", " and "), "where": says.room.store if place.get("id", "") == Carry.STORE else says.room.pile}
 	game.hud.say((says.is_clay if place.is_empty() or game.sim.ashore else says.is_clay_home).format(kept) if not done.got.is_empty() \
-			else says.is_theirs.format({"what": name_, "who": Folk.called(done.who, game.sim) if done.who != "" else says.a_neighbour}), 5.0)
+			else (game.words.throw.gone_many if done.n > 1 else game.words.throw.gone).format({"what": name_, "n": done.n}), 5.0)
 	fill()
+	game.fill_satchel()
 	game.save()
 
 
@@ -891,6 +905,7 @@ func _have_back() -> void:
 	if back:
 		game.hud.hush()
 	fill()
+	game.fill_satchel()
 	game.save()
 
 
@@ -1281,7 +1296,7 @@ func shelf() -> Array:
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		out.append(["book", "Crabs"])
 	if not Wildlife.met(game.sim).is_empty():
-		out.append(["animals", "Animals"])
+		out.append(["animals", game.words.journal.title])
 	if game.sim.seen("made"):  # What each plant is good for, also one that hasn't been picked.
 		out.append(["plants", "Plants"])
 	if not Tides.met(game.sim).is_empty():
@@ -1533,6 +1548,12 @@ func _spread_of_pair() -> float:
 
 func _touch(event: InputEvent) -> void:
 	var cloth: Cloth = game.hud.cloth
+	if menu.is_on():
+		menu.touch(event)
+		if event is InputEventScreenTouch and not event.pressed:  # That finger has gone, whoever it was for.
+			_hold_nothing()
+			_let_go()
+		return
 	if _two_look(event):
 		return
 	_pull = _pull if _pull < cloth.things.size() else -1  # Something may have been used up while the finger was on it.
@@ -1701,18 +1722,37 @@ func _loosen() -> void:
 	if not _touching or not cloth.open or _pull < 0 or _moved or cloth.lifted or game.time() - _since <= LIFT:
 		return
 	var thing: Dictionary = cloth.things[_pull] if _pull < cloth.things.size() else {}
-	if _can_carry(thing):
-		var back := {"mode": mode, "only": only, "into": into, "planting": planting, "show": _key(thing), "thing": thing}
-		var index := _pull
-		_hold_nothing()
-		_let_go()
-		_touching = true
-		_pull_out(thing, index, true)
-		if game.hands.busy():
-			game.hands.carrying.tray = back
+	if menu.has_for(thing):  # It is carried once the finger moves.
+		menu.open(thing, _finger)
+	elif _can_carry(thing):
+		_lift_out(thing)
 	elif cloth.spread:
 		cloth.lifted = true
 		game.buzz(0.2)
+
+
+## The finger that holds it has moved on.
+func carry_off(thing: Dictionary) -> void:
+	_pull = game.hud.cloth.things.find_custom(func(t: Dictionary) -> bool: return _key(t) == _key(thing))
+	if _pull < 0:
+		return
+	if _can_carry(thing):
+		_lift_out(thing)
+		return
+	var index := _pull  # It says why not.
+	spend_finger()
+	_pull_out(thing, index)
+
+
+func _lift_out(thing: Dictionary) -> void:
+	var back := {"mode": mode, "only": only, "into": into, "planting": planting, "show": _key(thing), "thing": thing}
+	var index := _pull
+	_hold_nothing()
+	_let_go()
+	_touching = true
+	_pull_out(thing, index, true)
+	if game.hands.busy():
+		game.hands.carrying.tray = back
 
 
 func _can_carry(thing: Dictionary) -> bool:
@@ -1796,6 +1836,14 @@ func _let_go() -> void:
 	_touching = false
 	_pull = -1
 	_page_on = -1
+
+
+## Chosen, as if it had been touched.
+func choose(key: String) -> void:
+	_chosen = key
+	_chosen_at = game.time()
+	many = 1
+	_offer()
 
 
 ## A touch on something. On a cloth laid out for a job, that does it. In the satchel and where things are made it is chosen:
