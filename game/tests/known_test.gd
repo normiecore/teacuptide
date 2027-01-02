@@ -420,6 +420,7 @@ func case_news_is_told_once() -> void:
 	# Once the first hour is over he keeps it, with three dots over him, until somebody touches him.
 	check(heard.is_empty() and main.nipper._small_news.filter(func(l: String) -> bool: return line in l).size() == 1, "he keeps it once: %s, %s" % [heard, main.nipper._small_news])
 	for i in 6:
+		await hear_out()  # What the story has for him comes first.
 		main.nipper.ask()
 		await wait(0.5)
 		if line in main.hud.toast_text():

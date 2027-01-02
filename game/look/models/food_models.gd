@@ -2,7 +2,7 @@ class_name FoodModels
 extends RefCounted
 ## Bowls of food, one shape for them all with its own colours, and one larger thing on top that says what it is.
 
-const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch", "k_label"]  ## Finds from the headland, the cove, the gull and the tide, and from Wren.
+const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch", "k_label", "k_cowrie", "k_sand_dollar", "k_urchin", "k_stopper", "k_argonaut", "k_golden_cowrie"]  ## Finds from the headland, the cove, the gull the tide and Wren, and what lies on a beach now and then (core/washed.gd).
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
 const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
@@ -313,6 +313,51 @@ static func plate(id: String) -> ArrayMesh:
 	return _made[id]
 
 
+## Tipped back a little, so that the long toothed mouth underneath can be seen. Without it, it could be an egg.
+static func _cowrie(m: MeshKit, golden: bool) -> void:
+	var back := Color("ea9a3e") if golden else Color("e3c79c")
+	var rim := Color("fff3dd")
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -1.15), Vector3(0, 0.085, 0.03))
+	m.surf(24, 14, func(u: float, v: float) -> Vector3:
+		var r := sin(PI * v)
+		var fat := 1.0 + 0.10 * cos(PI * v)
+		var y := cos(u * TAU) * r * 0.105 * fat
+		return Vector3(-cos(PI * v) * 0.175, 0.085 + (y if y > 0.0 else y * 0.6), sin(u * TAU) * r * 0.118 * fat),
+		func(_u: float, _v: float, p: Vector3) -> Color: return rim.lerp(back, smoothstep(0.035, 0.062, p.y)), true)
+	m.ball(Vector3(0, 0.0235, 0), Vector3(0.140, 0.006, 0.014), Color("6b4130"), 12, 4)
+	for i in 11:  # The teeth along both lips.
+		var x := (i - 5) * 0.022
+		for side: float in [-1.0, 1.0]:
+			m.ball(Vector3(x, 0.0215, side * 0.013), Vector3(0.006, 0.006, 0.014), Color("fffaf0"), 5, 3)
+	if not golden:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for i in 44:  # Its spots, flat on the back.
+			var along := rng.randf_range(-0.82, 0.82)
+			var over := rng.randf_range(-1.6, 1.6)
+			var r := sqrt(1.0 - along * along) * (1.0 - 0.10 * along)
+			m.ball(Vector3(along * 0.175, 0.085 + cos(over) * r * 0.105, sin(over) * r * 0.118), Vector3(0.016, 0.008, 0.016) * rng.randf_range(0.7, 1.2), Color("5a3523"), 7, 4)
+	m.xf = Transform3D.IDENTITY
+
+
+## The egg case of an argonaut: a thin white coil, ribbed from the middle outwards, with a row of dark knobs along its keel.
+static func _argonaut(m: MeshKit) -> void:
+	m.xf = Transform3D(Basis(Vector3.RIGHT, -0.35), Vector3(0, 0.0, 0.03))
+	var far := func(u: float) -> float: return 0.026 * exp(2.05 * u)
+	for side: float in [-1.0, 1.0]:
+		m.surf(56, 6, func(u: float, v: float) -> Vector3:
+			var turn := u * TAU * 1.35 + 0.9
+			var out: float = far.call(u) * v * (1.0 + 0.045 * sin(u * 150.0) * v)
+			return Vector3(-cos(turn) * out - 0.02, 0.165 + sin(turn) * out, side * (0.006 + 0.50 * far.call(u) * (1.0 - v * v) * minf(1.0, v * 2.5 + 0.35))),
+			func(u: float, v: float, _p: Vector3) -> Color: return Color("fffaf0").lerp(Color("cdb896"), (0.5 - 0.5 * sin(u * 150.0)) * v), false, side < 0.0)
+	for i in 20:
+		var u := 0.18 + 0.78 * i / 19.0
+		var turn := u * TAU * 1.35 + 0.9
+		var out: float = far.call(u)
+		m.ball(Vector3(-cos(turn) * out - 0.02, 0.165 + sin(turn) * out, 0), Vector3.ONE * (0.004 + 0.006 * u), Color("7a5a44").lerp(Color("e9dcc4"), u), 5, 4)
+	m.xf = Transform3D.IDENTITY
+
+
 # --- Keepsakes --------------------------------------------------------------------------------------------------------
 
 
@@ -351,6 +396,29 @@ static func keepsake(id: String) -> ArrayMesh:
 				m.ball(Vector3(0, 0.02, 0), Vector3(0.12, 0.022, 0.12), Color("c99a44"), 14, 4)
 			"k_label":
 				(load("res://look/models/story/things_5.gd") as GDScript).label(m)
+			"k_cowrie", "k_golden_cowrie":
+				_cowrie(m, id == "k_golden_cowrie")
+			"k_sand_dollar":  # Leaning back a little, or its flower couldn't be seen.
+				m.xf = Transform3D(Basis(Vector3.RIGHT, 0.95), Vector3(0, 0.13, 0))
+				m.ball(Vector3.ZERO, Vector3(0.155, 0.032, 0.150), Color("efe6d6"), 22, 7)
+				for i in 5:
+					var a := i * TAU / 5.0 - PI * 0.5
+					m.ball(Vector3(cos(a) * 0.068, 0.027, sin(a) * 0.068), Vector3(0.016, 0.009, 0.016) + Vector3(absf(cos(a)), 0, absf(sin(a))) * 0.028, Color("b79f86"), 8, 4)
+				m.ball(Vector3(0, 0.031, 0), Vector3(0.012, 0.007, 0.012), Color("b79f86"), 7, 4)
+				m.xf = Transform3D.IDENTITY
+			"k_urchin":
+				m.surf(30, 12, func(u: float, v: float) -> Vector3:
+					var up := PI * (0.06 + 0.90 * v)
+					var r := 0.150 * sin(up) * (1.0 + 0.030 * cos(u * TAU * 10.0))
+					return Vector3(cos(u * TAU) * r, 0.100 - 0.092 * cos(up), sin(u * TAU) * r),
+					func(u: float, _v: float, _p: Vector3) -> Color: return Color("8d5aa6").lerp(Color("e6cfe6"), 0.5 + 0.5 * cos(u * TAU * 10.0)), true)
+				m.ball(Vector3(0, 0.190, 0), Vector3(0.020, 0.008, 0.020), Color("4b2f60"), 8, 4)
+			"k_stopper":
+				m.ball(Vector3(0, 0.26, 0), Vector3(0.095, 0.095, 0.095), Color("7fc7d9"), 9, 6)
+				m.tube([Vector3(0, 0.18, 0), Vector3(0, 0.15, 0)], [0.050, 0.075], Color("a9dfe8"), 10, 1)
+				m.tube([Vector3(0, 0.15, 0), Vector3(0, 0.01, 0)], [0.056, 0.038], Color("66b3c8"), 10, 1)
+			"k_argonaut":
+				_argonaut(m)
 			"k_spoon":
 				m.stick(Vector3(-0.02, 0.02, 0), Vector3(0.02, 0.25, 0), 0.013, Color("d3d8de"), 7)
 				m.ball(Vector3(0.028, 0.31, 0), Vector3(0.055, 0.075, 0.018), Color("e6eaee"), 11, 7)

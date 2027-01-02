@@ -418,7 +418,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "bay", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story", "post"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "bay", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "packed", "washed", "along", "album", "lenses", "player_id", "options", "story", "post"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -463,6 +463,11 @@ func _lived_in() -> Dictionary:
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
 	h.packs = {"backpack": true}
+	h.packed = {"chosen": true}
+	h.washed = {"uncommon": 2, "rare": 5, "once_in_a_tide": 40}
+	h.places.long_sand.merge({"lies": 77, "find": {"id": "k_cowrie", "rarity": "rare", "taken": false}}, true)
+	if h.creatures.get("crablets") is Dictionary:
+		h.creatures.crablets.stands = [4, 5]
 	h.lenses = {"have": ["long"], "shot_utc": {"owl": now - 60.0, "gecko": now - 50.0}}
 	h.wardrobe.items[-1].merge({"marks": "earth", "wet": 90.0, "wet_utc": now - 5.0, "scent": "pigface", "aired": true, "whose": "crab:1", "of": 1}, true)
 	h.fishing = {"along": true, "bucket": [{"id": "sand_whiting", "cm": 28.0, "place": "long_sand", "light": "dawn", "t": now - 60.0}],

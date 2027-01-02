@@ -149,6 +149,7 @@ func _furnish(now: float) -> void:
 	HomeTune.ensure(self)
 	Recent.ensure(self)
 	Carry.ensure(self)
+	Washed.ensure(self)
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 	Arranging.ensure(self)

@@ -249,6 +249,12 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			else:
 				said.append("places.picked")
 				v.erase("picked")
+		if v is Dictionary and v.has("lies") and not is_number(v.lies):
+			said.append("places.lies")
+			v.erase("lies")
+		if v is Dictionary and v.has("find") and not (v.find is Dictionary and v.find.get("id") is String and v.find.get("taken") is bool):
+			said.append("places.find")
+			v.erase("find")
 		return v is Dictionary and is_number(v.get("refills_utc")) and is_number(v.get("visits")) and v.get("spots") is Array \
 				and v.spots.all(func(s: Variant) -> bool: return s is Dictionary and s.get("kind") is String and s.get("taken") is bool))
 	return said

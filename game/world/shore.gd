@@ -250,49 +250,50 @@ const POOL_AT := 0.30  ## Height of the pool's water.
 const POOL_FALLS := 1.12  ## How far it sinks once the frogs have sent it elsewhere (play/pastimes/frogs.gd).
 const FALL := Vector3(0, 5.4, -22.4)  ## Where the water comes over.
 const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the flying fox hangs.
-## Where you step ashore, where things lie, and who is where. Tiles are [across, towards the sea].
+## Where you step ashore, where things lie, and who is where. What lies loose uses the first of its tiles on the first evening,
+## and any of them after that (ShoreLife._spread), so each has to be in plain sight and in reach. Tiles are [across, towards the sea].
 static var SPOTS := Places.with("spots", {
 	"long_sand": {
-		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
+		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [13, 6], [1, 6], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5], "rack": [16, 12], "deck": [27, 12], "coast": [30, 8],
 	},
 	"river_mouth": {
-		"entry": [2, 13], "pickups": [[1, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
+		"entry": [2, 13], "pickups": [[1, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8], [4, 7], [10, 8], [11, 4]],
 		"patch_grass": [3, 6], "patch_flower": [3, 9], "patch_found": [6, 10], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [3, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
 		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12], "coast": [0, 8],
 	},
 	"green_pool": {
-		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12]], "patch_grass": [10, 15], "patch_flower": [13, 12], "patch_found": [3, 14], "secret": [2, 8],
+		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12], [5, 12], [10, 12], [11, 14], [2, 15]], "patch_grass": [10, 15], "patch_flower": [13, 12], "patch_found": [3, 14], "secret": [2, 8],
 		"water_dragon": [10, 6], "flying_fox": [10, 8], "pool_frogs": [5, 10],
 		"frog_1": [11, 10], "frog_2": [5, 11], "frog_3": [10, 11], "frog_4": [4, 10], "steps": [3, 9], "rope": [1, 12],
 	},
 	"dunes": {
-		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6]], "patch_grass": [11, 13], "patch_flower": [2, 9], "patch_found": [13, 13],
+		"entry": [7, 15], "pickups": [[3, 8], [8, 6], [12, 11], [6, 13], [10, 13], [12, 6], [1, 13], [8, 13], [12, 3], [14, 7]], "patch_grass": [11, 13], "patch_flower": [2, 9], "patch_found": [13, 13],
 		"plot_1": [6, 11], "plot_2": [10, 11], "plot_3": [4, 9], "plot_4": [12, 9], "plot_5": [6, 7], "plot_6": [10, 7], "way_on": [7, 1], "gate": [4, 2],
 	},
 	"middle": {
-		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6]], "patch_grass": [5, 10], "patch_flower": [11, 10], "patch_found": [4, 12],
+		"entry": [7, 15], "pickups": [[5, 8], [10, 9], [9, 4], [6, 11], [11, 6], [8, 13], [13, 12], [4, 14], [1, 11]], "patch_grass": [5, 10], "patch_flower": [11, 10], "patch_found": [4, 12],
 		"burrow": [13, 7], "doris": [12, 8], "seat": [5, 6], "meet_1": [6, 9], "meet_2": [8, 9], "meet_3": [9, 7], "meet_4": [7, 5],
 		"rope": [3, 9],
 	},
 	"burrows": {
-		"entry": [3, 15], "pickups": [[8, 10], [2, 9], [5, 3], [3, 3]],
+		"entry": [3, 15], "pickups": [[8, 10], [2, 9], [5, 3], [3, 3], [5, 9], [7, 12], [5, 5]],
 		"far_door": [12, 1], "inner_door": [11, 9], "doris": [8, 8], "bedroom": [2, 8], "pantry": [4, 2], "ninth": [13, 8],
 		"dig_1": [4, 13], "dig_2": [3, 8], "dig_3": [6, 1],
 	},
 	"grass_shoulder": {
-		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8]],
+		"entry": [6, 13], "pickups": [[3, 12], [8, 11], [4, 9], [12, 10], [6, 7], [2, 9], [10, 12], [9, 8], [13, 8], [6, 10]],
 		"patch_grass": [1, 11], "patch_flower": [12, 12], "patch_found": [1, 9],
 		"secret": [11, 8], "honeyeater": [3, 6], "bench": [11, 2],
 		"vane_1": [5, 8], "vane_2": [10, 10], "vane_3": [12, 9], "front_door": [8, 8], "burrow_door": [3, 0], "round_door": [18, 2],
 	},
 	"sounding_caves": {
-		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9]],
+		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9], [6, 9], [13, 5]],
 		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5], "stop": [2, 13],
 	},
 	"washing_cove": {
-		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10]],
+		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10], [2, 8], [8, 4]],
 		"patch_wood": [4, 10], "patch_flower": [13, 9], "patch_found": [5, 12], "nell": [10, 9], "nest": [13, 12], "gull": [8, 13], "socks": [6, 8], "line": [8, 7], "cupboard": [11, 5], "way_on": [7, 1],
 	},
 })
@@ -1417,8 +1418,8 @@ static func fly_moth(moth: Node3D, time: float, i: int, radius: float, about: Ve
 # --- In world/shore_life.gd -----------------------------------------------------------------------------------
 
 
-func show_pickups(spots: Array, growing := {}) -> void:
-	life.show_pickups(spots, growing)
+func show_pickups(spots: Array, growing := {}, lies := 0, find := {}) -> void:
+	life.show_pickups(spots, growing, lies, find)
 
 
 func set_patch(id: String, ready: bool) -> void:
