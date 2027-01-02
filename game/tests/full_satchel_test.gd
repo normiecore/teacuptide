@@ -265,6 +265,7 @@ func load_up(amounts: Dictionary) -> void:
 		sim.state.bag.materials[kind] = has(sim, kind) + int(amounts[kind])
 	if not sim.ashore:
 		sim.state.pack = amounts.duplicate()
+		sim.state.packed = {}  # As if it had been carried home, and not chosen at the shelves.
 	main.fill_satchel()
 
 
