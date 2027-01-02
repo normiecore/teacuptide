@@ -67,7 +67,7 @@ func case_a_cup_by_the_window() -> void:
 	await until(func() -> bool: return cafe().seat == 0, "they sit down by the window")
 	check(cafe().next_step().is_empty(), "nothing is asked while Keith is on his way")
 	await until(func() -> bool: return cafe()._served, "the cup is set down")
-	check(cafe().also().is_empty(), "alone there is nobody to clink with")
+	check(cafe().also().get("say", "") == TableGames.data.words.play, "alone there is nobody to clink with, but something to play")
 	for i in cafe().SIPS:
 		await until(func() -> bool: return cafe().next_step().get("say", "") == Cafe.data.words.sip, "sip %d" % i)
 		cafe().next_step().do.call()

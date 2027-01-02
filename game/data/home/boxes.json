@@ -1,4 +1,6 @@
 {"things": [
+{"id": "tile_island", "name": "Island of tiles", "found": true, "pocket": "play", "cost": {"driftwood": 1}, "tags": [],
+ "about": "An island you laid at the café table. Touch it to see the next one."},
 {"id": "soap", "name": "Soap", "some": "some soap", "found": true, "pocket": "kitchen", "cost": {"driftwood": 1}, "tags": [],
  "about": "A coconut and a little ash, pressed while it was soft. It's good for four washes."},
 {"id": "tune_box", "name": "Tune box", "cost": {"planks": 1, "copper": 1}, "or": {"driftwood": 2, "copper": 1}, "tags": [], "after": [{"seen": "tune"}, {"been": "sounding_caves"}], "turn": 68, "pocket": "play",
@@ -31,5 +33,8 @@
 "tea_alone": "Nobody about. There's a cup spare all the same.",
 "tea_joined": "{name} has come for a cup.",
 "tea_warm": "That'll keep you warm for a while.",
+"isle_none": "There's no island on it yet. Lay one at the café.",
+"isle_with": "You laid this one with {who}.",
+"isle_one": "The next island you finish comes here too.",
 "tea_home": "At home it opens where it stands. Put it down first."
 }}

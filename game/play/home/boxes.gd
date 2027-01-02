@@ -1,5 +1,6 @@
 extends HomeSet
-## Sea salt in a bowl (core/salt.gd), soap (core/soap.gd), the tune box (core/tune_box.gd) and the tea box (core/tea_box.gd).
+## Sea salt in a bowl (core/salt.gd), soap (core/soap.gd), the tune box (core/tune_box.gd), the tea box (core/tea_box.gd) and the
+## island of tiles that came home from the table (core/table_games.gd).
 
 const Models := preload("res://look/models/home/boxes.gd")
 const LOOK := 1.0  ## Seconds between looks at what is drying.
@@ -15,8 +16,31 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"soap": _soap(thing)
 		"tune_box": go_to(thing, _wind.bind(int(thing.uid)))
 		"tea_box": go_to(thing, _open_tea.bind(int(thing.uid)))
+		TableGames.ISLE: go_to(thing, _next_isle.bind(int(thing.uid)))
 		_: return false
 	return true
+
+
+## The next of the islands that were finished, and who it was laid with.
+func _next_isle(uid: int) -> void:
+	var thing: Dictionary = game.sim.by_uid(uid)
+	var to := TableGames.next_isle(game.sim, TableGames.isle_of(thing))
+	if thing.is_empty() or to.is_empty():
+		say("isle_none")
+		return
+	if to.isle != TableGames.isle_of(thing):
+		if not thing.get("look") is Dictionary:
+			thing.look = {}
+		thing.look.isle = to.isle
+		game.sim.dirty = true
+		game.home.refresh(true)
+		game.home.pop(uid, 0.05, false)
+		game.sound.effect("place_clay", 1.3, 0.5)
+	var all := TableGames.isles(game.sim)
+	if not to.with.is_empty():
+		say("isle_with", 4.0, {"who": Content.listed(to.with)})
+	elif all.size() == 1:
+		say("isle_one")
 
 
 ## For play/arrange.gd: what lies beside a thing, whichever set it is from.

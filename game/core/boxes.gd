@@ -1,8 +1,8 @@
 class_name Boxes
 extends RefCounted
-## What soap, a tune box and a tea box keep of their own in their look, for core/friends.gd and core/mend.gd.
+## What soap, a tune box, a tea box and an island of tiles keep of their own in their look, for core/friends.gd and core/mend.gd.
 
-const OURS := [Soap.ID, TuneBox.ID, TeaBox.ID]  ## They stand on a shelf as well.
+const OURS := [Soap.ID, TuneBox.ID, TeaBox.ID, TableGames.ISLE]  ## They stand on a shelf as well.
 
 
 ## Only what this game knows, whoever it came from.
@@ -14,6 +14,7 @@ static func tidy(thing: Dictionary) -> Dictionary:
 		Soap.ID: return Soap.tidy(look)
 		TuneBox.ID: return {} if TuneBox.checked(look.get("notes")).is_empty() else {"notes": TuneBox.checked(look.notes)}
 		TeaBox.ID: return {"blend": look.blend} if Tea.is_blend(look.get("blend")) else {}
+		TableGames.ISLE: return {"isle": look.isle} if IslandTiles.is_kept(look.get("isle")) else {}
 	return {}
 
 
@@ -35,6 +36,9 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 		TeaBox.ID:
 			if look.has("blend") and not look.blend is String:
 				bad.append("blend")
+		TableGames.ISLE:
+			if look.has("isle") and not IslandTiles.is_kept(look.isle):
+				bad.append("isle")
 	for key: String in bad:
 		said.append("%s.look.%s" % [item.id, key])
 		look.erase(key)
