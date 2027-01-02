@@ -219,6 +219,8 @@ func _show_people() -> void:
 		var chair: Array = CafeModels.OTHERS[i]
 		var p := FolkModels.make(game.look, in_[i])
 		_root.add_child(p)
+		if in_[i] == "holiday":  # His own folded chair stays outside, or it lies across the table.
+			RackView.set_down(p)
 		_sit(p, CafeModels.FAR + (chair[0] as Vector3), chair[1])
 		p.cup = true
 		_people[in_[i]] = p
