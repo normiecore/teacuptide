@@ -787,7 +787,7 @@ func step(dt: float) -> void:
 		_pictured = true
 		_take_picture()
 	if _glaze:  # The old picture melts, and its colours with it.
-		var goes := shot + 1 == now.shots.size() and not is_still() and clock > _left - MELT * 0.6  # Its white edges go before it is over, or they would jump away.
+		var goes: bool = shot + 1 == now.shots.size() and not is_still() and clock > _left - MELT * 0.6  # Its white edges go before it is over, or they would jump away.
 		_past = move_toward(_past, float(_is_past() and not goes), dt / (MELT * (0.5 if goes else 0.8)))
 		_show_past()
 	if not is_still():

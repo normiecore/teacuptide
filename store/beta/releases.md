@@ -15,6 +15,7 @@ page is not about it.
 Fixed
 - Scenes from long ago now have their real colours.
 - The screen no longer turns blue while you watch a scene.
+- You can plant everywhere again.
 - A message that comes up during a scene waits until it's over, and no longer ends up tiny.
 
 ## 20270101.2229
