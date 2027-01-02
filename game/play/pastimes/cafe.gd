@@ -6,6 +6,8 @@ extends RoomPastime
 ## chairs in it. Said between phones: {s: my chair, -1 while standing, r: a lot, lower goes first when two took the same
 ## chair, d: my drink, "" for none, l: what is left in it}, and {clink: true}. From the host to whoever comes: {in: who else
 ## is sitting in there}.
+## Games can be played at their table: play/table/table_play.gd. All this has to do with them is who sits where, who comes over to
+## play with somebody who is alone, and that cups and flowers stand out of the way.
 ## What is kept with the home is in core/cafe.gd.
 
 const UP := 460.0  ## It stands this far over the beach, where nothing else is.
@@ -22,6 +24,7 @@ const WIDE_WRITING := 86.0  ## and with the keyboard up, when only the top of th
 const ROUND := 1.15  ## How far somebody can look to either side.
 const SIP_FOR := 3.0
 
+var _far := 1200.0  ## How far one sees outside.
 var seat := -1  ## The chair I have, or -1.
 var drink := ""  ## What stands before me, or is on its way.
 var left := 0  ## Sips.
@@ -48,6 +51,11 @@ var _writes := 0.0
 var _pressed := Vector2.INF
 var _moved := 0.0
 var _day := 1.0
+var table: TablePlay
+var _flowers: Node3D  ## On my table.
+var _box: Node3D  ## With the games.
+var _mate := ""  ## Who would play with somebody who is alone: one of the regulars, or "keith".
+var _mate_at := -1  ## The chair where they play, or -1.
 
 
 func build() -> void:
@@ -172,7 +180,9 @@ func _make() -> void:
 		look.put_mesh(FurnitureModels.whole("round_table"), _root, at)
 		m = MeshKit.new(46)
 		CafeModels.flowers(m)
-		look.put(m, _root, at)
+		var vase := look.put(m, _root, at)
+		if at == CafeModels.TABLE:
+			_flowers = vase
 	for i in CafeModels.CHAIRS.size():
 		look.put_mesh(FurnitureModels.whole("dining_chair"), _root, CafeModels.chair(i)).rotation.y = CafeModels.CHAIRS[i][1]
 	_beryl = Animal.make(look, "little_penguin", 0)
@@ -189,6 +199,9 @@ func _make() -> void:
 	_gull.position = GULL
 	_gull.rotation.y = 1.9
 	_show_people()
+	_box = look.put_mesh(TableModels.box(), _root, CafeModels.BOX)
+	_box.rotation.y = CafeModels.BOX_YAW
+	table = TablePlay.new(self, CafeModels.TABLE + Vector3(0, CafeModels.TOP + 0.002, 0), CafeModels.CHAIRS, _who_plays, _mate_sits)
 
 
 ## The window, with the landing and the other bank. The sun is out there, and the lamps of the room are not.
@@ -226,6 +239,10 @@ func _show_people() -> void:
 		_people[in_[i]] = p
 	for i in in_.size():
 		game.look.put_mesh(FurnitureModels.whole("dining_chair"), _root, CafeModels.FAR + (CafeModels.OTHERS[i][0] as Vector3)).rotation.y = CafeModels.OTHERS[i][1]
+	if _mate_at >= 0:  # Made anew while one of them was playing.
+		var chair := _mate_at
+		_mate_at = -1
+		_mate_sits(chair)
 
 
 func _sit(p: PersonModel, at: Vector3, yaw: float) -> void:
@@ -236,6 +253,54 @@ func _sit(p: PersonModel, at: Vector3, yaw: float) -> void:
 func _seat_of(at: Vector3, yaw: float, size := 1.0) -> Transform3D:
 	var turn := Basis(Vector3.UP, yaw)
 	return Transform3D(turn.scaled(Vector3.ONE * size), at + turn * Vector3(0, AtTable.seat_height("bartle"), 0.10))
+
+
+func _who_plays() -> String:
+	if _mate_at < 0:
+		_mate = _people.keys()[0] if not _people.is_empty() else "keith"
+	return _mate
+
+
+## Whoever plays with somebody who is alone has come over to that chair, or for -1 goes back. Keith plays standing up, on the chair.
+func _mate_sits(chair: int) -> void:
+	_show_table()
+	if chair == _mate_at or not is_instance_valid(_root):
+		return
+	_who_plays()
+	_mate_at = chair
+	if _people.has(_mate):
+		if on and seat >= 0:
+			game.view.blink(CloseUp.HOLD, CloseUp.MELT)
+		var i: int = _people.keys().find(_mate)
+		var where: Array = CafeModels.CHAIRS[chair] if chair >= 0 else CafeModels.OTHERS[i]
+		var at: Vector3 = where[0]
+		if chair >= 0:
+			at *= 1.14  # A little back, or the cards furthest off would be under a big jumper.
+		_sit(_people[_mate], (CafeModels.TABLE if chair >= 0 else CafeModels.FAR) + at, where[1])
+		_people[_mate].cup = chair < 0
+	elif chair >= 0:
+		_speaks(_keith, "", TableGames.data.words.keith[int(game.sim.state.visit.number) % TableGames.data.words.keith.size()])
+
+
+## Where he stands while he has nothing to carry.
+func _keith_waits() -> Array:
+	if _mate_at < 0 or _mate != "keith":
+		return [CafeModels.WAITS, 0.6]
+	var c: Array = CafeModels.CHAIRS[_mate_at]
+	var at: Vector3 = CafeModels.TABLE + (c[0] as Vector3) * 0.98 + Vector3(0, CafeModels.ON_CHAIR, 0)  # Or he couldn't see over the edge.
+	return [at, c[1]]
+
+
+## While a game is on, the cups stand at the edge and the flowers have been put away.
+func _show_table() -> void:
+	if not is_instance_valid(_root):
+		return
+	_flowers.visible = not table.is_out()
+	_box.visible = not table.is_out()
+	for chair: int in _cups:
+		if chair >= 0:
+			_cups[chair].position = _cup_at(chair)
+			_saucers[chair].position = _cup_at(chair)
 
 
 func somebody(who: String) -> Node3D:
@@ -259,10 +324,13 @@ func began() -> void:
 	_queue.clear()
 	_round = {}
 	_lot = randi() % 1000000
+	_mate_at = -1
 	_make()
 	_root.global_transform = game.shore.global_transform.translated(Vector3(0, UP, 0))
 	game.look.show_outside(false)
 	game.weather.visible = false
+	_far = game.view.far
+	game.view.far = 240.0  # As far as the sky outside the window. Or looking down at the table would draw the whole beach below.
 	game.view.environment.background_color = Color("a9d8e0") if _day > 0.5 else Color("2a2f55")
 	game.person.reparent(_root, false)
 	game.person.visible = false  # In here it is seen with their own eyes.
@@ -274,6 +342,9 @@ func began() -> void:
 
 
 func _let_go() -> void:
+	game.view.far = _far
+	if table:
+		table.close()
 	for who: String in _in_hand.keys():
 		_put_down(who)
 	game.person.visible = true
@@ -292,6 +363,9 @@ func _forget() -> void:
 	_gull = null
 	_tray = null
 	_front = null
+	_flowers = null
+	_box = null
+	table = null
 	seat = -1
 
 
@@ -314,6 +388,9 @@ func lamps() -> Array[Vector4]:
 func next_step() -> Dictionary:
 	if _busy or game.walker.is_walking():
 		return {}
+	var play := table.next_step()
+	if not play.is_empty():  # Their cup still answers a touch.
+		return play
 	if seat >= 0 and _served and left > 0:
 		return {} if _in_hand.has("me") else {"say": words.sip, "do": _drink}
 	if drink == "":
@@ -322,12 +399,15 @@ func next_step() -> Dictionary:
 
 
 func also() -> Dictionary:
-	if _busy or seat < 0 or not _served or left <= 0 or _in_hand.has("me"):
+	if _busy or seat < 0 or _in_hand.has("me"):
 		return {}
-	for f: Dictionary in _friends.values():
-		if f.s >= 0 and f.d != "" and f.l > 0:
-			return {"say": words.cheers, "do": _clink}
-	return {}
+	if not table.is_out() and _can_clink():
+		return {"say": words.cheers, "do": _clink}
+	return table.also()
+
+
+func _can_clink() -> bool:
+	return _served and left > 0 and _friends.values().any(func(f: Dictionary) -> bool: return f.s >= 0 and f.d != "" and f.l > 0)
 
 
 func _open_menu() -> void:
@@ -443,9 +523,12 @@ func _what_for(chair: int) -> String:
 
 ## From the counter to the table with a cup, and back without a word.
 func _step_keith(dt: float) -> void:
+	var rest := _keith_waits()
 	if _round.is_empty():
 		if _queue.is_empty():
 			_tray.visible = false
+			if _keith.position.distance_to(rest[0]) > 0.01:
+				_put_keith(_keith.position.move_toward(rest[0], dt * 0.9), rest[1])
 			return
 		var to: int = _queue.pop_front()
 		if _what_for(to) == "":
@@ -506,6 +589,8 @@ func _set_cup(chair: int, id: String) -> void:
 func _cup_at(chair: int) -> Vector3:
 	var c: Array = CafeModels.CHAIRS[chair]
 	var turn := Basis(Vector3.UP, c[1])
+	if table and table.is_out():
+		return CafeModels.TABLE + turn * CafeModels.ASIDE + Vector3(0, CafeModels.TOP, 0)
 	return CafeModels.TABLE + (c[0] as Vector3) * 0.26 + turn * Vector3(-0.14, 0, 0) + Vector3(0, CafeModels.TOP, 0)
 
 
@@ -601,6 +686,7 @@ func step(dt: float) -> void:
 	_step_keith(dt)
 	_tray.transform = _keith.transform * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0, 0.455, 0.01))
 	_step_cups(dt)
+	table.step(dt)
 	_again_in -= dt
 	if _again_in <= 0.0:
 		_tell()
@@ -637,7 +723,8 @@ func aims(dt: float) -> bool:
 		to = CafeModels.TABLE + Basis(Vector3.UP, CafeModels.CHAIRS[seat][1]) * Vector3(0, lerpf(0.98, 0.66, w), 0.6)
 	var way := Basis(Vector3.UP, _look.x) * (to - eye)
 	way.y = way.y * (1.0 - 0.75 * smoothstep(0.15, 0.9, absf(_look.x)) * (1.0 - w)) + _look.y * way.length()
-	game.view.put(dt, _root.global_transform * eye, _root.global_transform * (eye + way), lerpf(_wide(), WIDE_WRITING, w) if seat >= 0 else DOOR_WIDE)
+	var seen := table.aims(eye, eye + way, lerpf(_wide(), WIDE_WRITING, w) if seat >= 0 else DOOR_WIDE)
+	game.view.put(dt, _root.global_transform * (seen[0] as Vector3), _root.global_transform * (seen[1] as Vector3), seen[2])
 	return true
 
 
@@ -647,6 +734,8 @@ func aims(dt: float) -> bool:
 func touched(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		_moved += event.relative.length()
+		if table.is_out():
+			return  # The view rests on the table.
 		var most := ROUND if seat >= 0 else 0.45
 		_look_to.x = clampf(_look_to.x + event.relative.x * 0.0042, -most, most)
 		_look_to.y = clampf(_look_to.y + event.relative.y * 0.0030, -0.35, 0.40)
@@ -662,6 +751,11 @@ func touched(event: InputEvent) -> void:
 
 
 func _tap_at(at: Vector2) -> void:
+	if table.tap(at):
+		return
+	if seat >= 0 and not table.is_out() and gap_in(_root, _box.position + Vector3(0, 0.05, 0), at) < game.REACH:
+		table.open()
+		return
 	var near := [[_beryl.position + Vector3(0, 0.3, 0), _touch_beryl], [_keith.position + Vector3(0, 0.3, 0), _touch_keith], [CafeModels.SLATE, _open_menu if drink == "" else Callable()]]
 	for who: String in _people:
 		near.append([_people[who].position + Vector3(0, 0.8, 0), _touch_regular.bind(who)])
@@ -721,7 +815,7 @@ func for_newcomer() -> Dictionary:
 func _tell() -> void:
 	_again_in = TELLS
 	if on and not game.together.others().is_empty():
-		share({"s": seat, "r": _lot, "d": drink if _served else "", "l": left})
+		share({"s": seat, "r": _lot, "d": drink if _served else "", "l": left}.merged(table.about()))
 
 
 func joined(who: String) -> void:
@@ -757,6 +851,12 @@ func heard(who: String, with: Dictionary) -> void:
 	if not _friends.has(who):
 		return
 	var f: Dictionary = _friends[who]
+	if with.has("tb"):
+		if table:
+			table.heard(with)
+		return
+	if with.has("tn") and table:
+		table.heard(with)
 	if Friends.yes(with.get("clink")):
 		if on and seat >= 0:
 			_clinks()
@@ -822,4 +922,4 @@ func beside(who: String, guest: Company.Guest, _dt: float) -> void:
 	person.global_transform = _root.global_transform * _seat_of(CafeModels.TABLE + (c[0] as Vector3), c[1], size)
 	person.action = "sit"
 	if seat >= 0:
-		person.look_at_point(_root.global_transform * _eye(), 1.0)
+		person.look_at_point(_root.global_transform * (_eye() if not table.is_out() else CafeModels.TABLE + Vector3(0, CafeModels.TOP, 0)), 1.0)

@@ -20,7 +20,7 @@ const CLAY := ["clay_pot", "clay_vase", "clay_bowl", "clay_plate", "clay_nest", 
 const FINDS := ["washed_bottle", "washed_jar", "washed_tin", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab",
 	"diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "washed_radio"]  ## What the sea brought and was mended (core/sea_finds.gd). They stand there just as pots do.
 
-const LATER := ["glass_garden", "soap", "tune_box", "tea_box", "humming_shell"]  ## Made from something else, and stood there the same way.
+const LATER := ["glass_garden", "soap", "tune_box", "tea_box", "humming_shell", "tile_island"]  ## Made from something else, and stood there the same way.
 
 
 static var open_chest := -1  ## The uid of the chest somebody is looking into. Never saved: play/home/inlay.gd shuts it again.

@@ -433,6 +433,19 @@ func case_any_newer_piece_can_be_wrong() -> void:
 		_go_wrong(whole, where)
 
 
+## A game for the cafe table, part of the way.
+func _laid(id: String) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var fresh := Sim.new(sim.content, 7)
+	fresh.start_new(GameClock.time())
+	var s := TableGames.begin(id, [0, 1], fresh, 1, rng)
+	while not TableGames.is_over(s) and (id == "tiles" or int(s.n) < 5):
+		var place := TableGames.whose(s, [0, 1])
+		TableGames.play(s, place, TableGames.RULES[id].think(s, place, rng), rng)
+	return s
+
+
 ## A home with something in each of the parts that came later.
 func _lived_in() -> Dictionary:
 	var now := GameClock.time()
@@ -611,6 +624,7 @@ func _lived_in() -> Dictionary:
 			"lantern": item.on = false
 			"stool": item.look = {"photo": "1766000000123"}
 	h.quiet.campfire = {"plays": 2, "tunes": [{"notes": [2, -1, 3, 4, -1, -1, 1, -1], "utc": now - 70.0, "with": ["n_wren"]}], "had": {"coal_parcels": 2}}
+	h.quiet.table = {"by": [{"with": ["n_wren"], "who": ["me", "n_wren"], "s": _laid("sowing"), "utc": now - 90.0}], "isles": [{"isle": IslandTiles.as_kept(_laid("tiles")), "with": ["Wren"], "utc": now - 60.0}], "n": {"tiles": 1}}
 	return h
 
 

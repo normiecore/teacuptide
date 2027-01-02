@@ -255,7 +255,12 @@ func job_of(id: String) -> Array:
 			var one := what.get_slice(" ", 0)
 			if Animal.exists(one) and Wildlife.all().has(one):
 				var of: Array = Wildlife.all()[one].kinds
-				return Faces._of_animal(holder, Animal.make(game.look, one, maxi(0, of.find_custom(func(k: Dictionary) -> bool: return k.id == what.get_slice(" ", 1)))))
+				var job := Faces._of_animal(holder, Animal.make(game.look, one, maxi(0, of.find_custom(func(k: Dictionary) -> bool: return k.id == what.get_slice(" ", 1)))))
+				if what.get_slice(" ", 2) == "side":  # A fish on a playing card (play/table/fish_look.gd).
+					var middle: Vector3 = holder.basis.inverse() * (job[2] as Vector3)
+					holder.rotation.y = 1.35
+					job[2] = holder.basis * middle
+				return job
 	holder.free()
 	return []
 

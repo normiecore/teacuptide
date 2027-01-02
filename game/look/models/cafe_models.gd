@@ -15,6 +15,10 @@ const FAR := Vector3(0.94, 0, 0.0)  ## The one where others sit.
 ## Round the table by the window: where each chair stands and which way it faces. Across first, then the ends.
 const CHAIRS := [[Vector3(0.60, 0, 0.0), -PI * 0.5], [Vector3(-0.58, 0, 0.0), PI * 0.5], [Vector3(0.0, 0, 0.62), PI], [Vector3(0.0, 0, -0.62), 0.0]]
 const OTHERS := [[Vector3(-0.10, 0, -0.64), -0.1], [Vector3(0.54, 0, 0.16), -PI * 0.5 - 0.35]]
+const BOX := Vector3(-1.95, 0.835, -0.45)  ## The games, on the sill of the window beside that table.
+const BOX_YAW := 1.45
+const ON_CHAIR := 0.50
+const ASIDE := Vector3(-0.275, 0, -0.335)  ## Where a cup stands while a game is on, for somebody who faces +z, from the middle of the table.
 const ENTRY := Vector2i(0, 4)
 const COUNTER := Vector3(0.10, 0.66, -2.42)  ## Whoever runs the place, on the plank.
 const WAITS := Vector3(-0.95, 0, -1.25)  ## And whoever carries the cups, until there is one.
