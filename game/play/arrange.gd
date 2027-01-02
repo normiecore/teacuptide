@@ -19,10 +19,10 @@ const ROLL := 10.0  ## and how far past its rim it may come all the same.
 const STEPPED := ["flat_stone", "steps"]  ## Laid one after another too, though they don't join up.
 const SAYS := {"turn": "Turn", "colour": "Colour", "another": "One more", "back": "Undo", "dig": "Dig up", "rest": "The rest", "take": "Take off", "mend": "Mend", "stow": "Put away", "apart": "Take apart", "mate": "Other post", "wash": "Wash", "strip": "Wash", "make": "Put it back", "door": "Doorway", "fill": "Fill in", "size": "Size", "build": "Build on", "belt": "Belt off",
 	"pick": "Pick", "all": "Pick all", "eat": "Eat", "add": "Put more in", "wear": "Wear", "down": "Take down", "gather": "Take all", "give": "Lay it", "here": "Grow here", "return": "Give back", "flowers": "Arrange", "tea": "Make tea", "drink": "Drink", "ask": "Ask someone", "bye": "Goodbye", "feed": "Feed", "replant": "Replant", "spread": "Spread", "tune": "Tune", "flow": "Water off", "cover": "Blanket", "uncover": "Blanket off", "bath_salt": "Salt", "bath_soap": "Soap", "pattern": "Pattern", "other_way": "Another way", "undo_lay": "Undo", "keep": "Keep it", "sea": "Sea water", "soap": "With soap", "this_tune": "This tune", "blend": "Its tea",
-	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "rake": "Rake it", "look": "Look inside", "closer": "Look closer", "photo": "Photograph", "about": "About", "wave": "Wave"}
+	"plant": "Plant", "put": "Place", "craft": "Make", "ground": "Ground", "food": "Feed", "dress": "Dress", "rake": "Rake it", "look": "Look inside", "closer": "Look closer", "photo": "Photograph", "about": "About", "wave": "Wave", "looks": "Your look", "clothes": "Clothes"}
 const GLAZE := {"turn": Color("3f8790"), "colour": Color("f2dfb4"), "another": Color("e0a03a"), "back": Color("a8567a"), "dig": Color("6f8f45"), "rest": Color("4f93a8"), "take": Color("c9793f"), "stow": Color("7d6a9c"), "apart": Color("b0763c"), "mate": Color("4f9070"), "wash": Color("4f93a8"), "strip": Color("4f93a8"), "make": Color("a8567a"), "door": Color("c9793f"), "fill": Color("c9793f"), "build": Color("b5573c"), "belt": Color("6f8f45"), "clear": Color("b0763c"), "grow": Color("4f9070"), "size": Color("4f9070"), "one": Color("3f8790"),
 	"pick": Color("c9587c"), "all": Color("a8567a"), "eat": Color("d08a3a"), "add": Color("6f8f45"), "cut": Color("4f9070"), "plant": Color("6f8f45"), "mend": Color("3f8790"), "rake": Color("b0763c"), "wear": Color("c9587c"), "down": Color("c9793f"), "gather": Color("a8567a"), "give": Color("6f8f45"), "here": Color("4f9070"), "return": Color("4f9070"), "sow": Color("4f9070"), "flowers": Color("c9587c"), "tea": Color("b5573c"), "drink": Color("d08a3a"), "ask": Color("6f8f45"), "bye": Color("c9793f"), "feed": Color("b0763c"), "replant": Color("6f8f45"), "spread": Color("b0763c"), "tune": Color("e0a03a"), "put": Color("c9793f"), "lay": Color("6f8f45"), "flow": Color("4f93a8"),
-	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8"), "photo": Color("c9793f"), "about": Color("3f8790"), "home": Color("c9793f"), "wave": Color("c9793f"), "map": Color("3f8790")}
+	"cover": Color("4f93a8"), "uncover": Color("c9793f"), "bath_salt": Color("4f93a8"), "bath_soap": Color("a8567a"), "pattern": Color("4f93a8"), "other_way": Color("4f93a8"), "undo_lay": Color("a8567a"), "keep": Color("6f8f45"), "sea": Color("2f7f96"), "soap": Color("c9587c"), "this_tune": Color("e0a03a"), "blend": Color("b5573c"), "craft": Color("3f8790"), "ground": Color("8a6a45"), "food": Color("6f8f45"), "dress": Color("c9587c"), "look": Color("4f93a8"), "closer": Color("4f93a8"), "photo": Color("c9793f"), "about": Color("3f8790"), "home": Color("c9793f"), "wave": Color("c9793f"), "map": Color("3f8790"), "looks": Color("c9793f"), "clothes": Color("c9587c")}
 const AWAY := -7  ## Instead of a uid: the place where something stood until it was put away, with Undo beside it.
 const AWAY_FOR := 9.0  ## Seconds that stays if it is something new to do,
 const UNDO_FOR := 5.0  ## and if it is Undo, as beside everything else. Longer with larger words.
@@ -875,6 +875,18 @@ func beside_somebody(node: Node3D, food: String, clothes: String) -> void:
 	lay_beside({"key": clothes, "offers": offers, "node": node, "rect": _box_on_screen.bind(node, room)})
 
 
+## The player touched themselves, or was told that they can. How they look and what they have on lies beside them.
+func beside_me(seconds := 0.0) -> bool:
+	if not ready() or game.mode != game.Mode.HOME or game.together.away.on() or game.travel.seated:
+		return false
+	var about := {"key": "me", "node": game.person, "rect": _box_on_screen.bind(game.person, AABB(Vector3(-0.35, 0, -0.35), Vector3(0.7, 1.6, 0.7))),
+		"offers": [["looks", game.dressing.open_looks], ["clothes", game.dressing.open_clothes]]}
+	if seconds > 0.0:
+		about.left = seconds * _slowly()
+	lay_beside(about)
+	return true
+
+
 func _box_on_screen(node: Node3D, room: AABB) -> Rect2:
 	if not is_instance_valid(node) or not node.is_visible_in_tree():
 		return Rect2()
@@ -1642,7 +1654,8 @@ func _picture(kind: String, clear: float) -> void:
 		"ground": _squares(clear)
 		"photo": _camera(clear)
 		"about": _book(clear)
-		"dress": _shirt(Vector2.ZERO, 1.0, clear)
+		"dress", "clothes": _shirt(Vector2.ZERO, 1.0, clear)
+		"looks": _face(clear)
 		"pick": _bloom(Vector2(0, -4), 1.0, clear)
 		"all":
 			for one: Array in [[Vector2(-8, -1), 0.66], [Vector2(8, -1), 0.66], [Vector2(0, -7), 0.72]]:
@@ -1995,6 +2008,17 @@ func _shirt(at: Vector2, big: float, clear: float) -> void:
 	var cut := [Vector2(-4, -10), Vector2(0, -7), Vector2(4, -10), Vector2(12, -5), Vector2(9, 1), Vector2(6, -1), Vector2(6, 11), Vector2(-6, 11), Vector2(-6, -1), Vector2(-9, 1), Vector2(-12, -5)]
 	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
 		_layer.draw_colored_polygon(PackedVector2Array(cut.map(func(p: Vector2) -> Vector2: return at + p * big + pass_[0])), pass_[1])
+
+
+## A face under a head of hair.
+func _face(clear: float) -> void:
+	for pass_: Array in [[Vector2(0, 1.2), Color(0.04, 0.14, 0.18, 0.45 * clear)], [Vector2.ZERO, Color(Hud.CREAM, clear)]]:
+		_layer.draw_circle(pass_[0] + Vector2(0, 2), 9.5, pass_[1], true, -1.0, true)
+	var hair := Color(Color("5a3b33"), clear)
+	_layer.draw_colored_polygon(PackedVector2Array([Vector2(-11, 5), Vector2(-11.5, -2), Vector2(-8, -9), Vector2(0, -12), Vector2(8, -9), Vector2(11.5, -2), Vector2(11, 5), Vector2(8, 1), Vector2(6, -4), Vector2(-2, -3.5), Vector2(-7, -1), Vector2(-8.5, 1)]), hair)
+	for s: float in [-1.0, 1.0]:
+		_layer.draw_circle(Vector2(s * 3.6, 3), 1.5, hair, true, -1.0, true)
+	_layer.draw_arc(Vector2(0, 4.5), 3.4, 0.5, PI - 0.5, 8, hair, 1.4, true)
 
 
 ## Two wheels with a belt round them.

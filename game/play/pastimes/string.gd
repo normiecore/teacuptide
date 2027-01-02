@@ -326,6 +326,7 @@ func step(dt: float) -> void:
 	if game.shore != _shore and not on:
 		if stage != BELOW or up > 0.0:
 			_put_away()
+		keep_white()
 		return
 	_clock += dt
 	_paint_white()
@@ -415,6 +416,12 @@ func _stay(dt: float) -> void:
 	if _hum <= 0.0 and _t < 90.0:
 		_hum = randf_range(9.0, 15.0)
 		note([4, 7, 12, 16].pick_random(), 0.05)
+
+
+## Now and then, while it is only seen from somewhere else or by a guest. It would be black otherwise.
+func keep_white() -> void:
+	if _shore and Engine.get_process_frames() % 20 == 0:
+		_paint_white()
 
 
 ## The colours of the clouds in the sky, whatever the hour. Above them the weather is always fine.

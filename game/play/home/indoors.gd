@@ -19,7 +19,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"dresser":
 			go_to(thing, _clothes.bind(thing))
 		"mirror":
-			_before(thing, _clothes.bind(thing))
+			_before(thing, look_in.bind(thing))
 		"bookcase", "low_bookcase", "wide_bookcase":
 			go_to(thing, _read)
 		_:
@@ -39,6 +39,12 @@ func _clothes(thing: Dictionary) -> void:
 	game.home.pop(int(thing.uid), 0.06, false)
 	game.sound.effect("cloth", 1.0, 0.8)
 	game.dressing.open_clothes()
+
+
+## What somebody sees in a mirror is themselves. The clothes are one tab further.
+func look_in(thing: Dictionary) -> void:
+	game.home.pop(int(thing.uid), 0.06, false)
+	game.dressing.open_looks()
 
 
 ## Stands in front of a thing rather than anywhere beside it, if there is room, and turns to it.

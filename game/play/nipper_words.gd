@@ -6,6 +6,7 @@ const GAP_EARLY := 4.0
 const GAP_IDEA := 30.0  ## The same before he explains an idea.
 const GAP_IDEA_EARLY := 8.0
 const SMALL_NEWS := 18.0  ## Seconds nobody has said anything before small news from home.
+const LOOKS_FOR := 12.0  ## Seconds the buttons for how you look stay, while he tells of them.
 const HOW := 2  ## Times he explains each step of making and planting, ever.
 
 var nipper: Nipper
@@ -167,6 +168,10 @@ func _talk(dt: float) -> void:
 		game.sim.mark_seen("asked_you")
 		nipper._wonders = true
 		_say_unasked(game.words.nipper.you_hint)
+		return
+	if nipper._may_tell_looks() and not _has_said_enough() and game.arrange.beside_me(LOOKS_FOR):
+		game.sim.mark_seen("looks_told")
+		_say_unasked(game.words.nipper.looks_hint)
 		return
 	if not game.ideas_on and nipper._queue.is_empty():
 		return

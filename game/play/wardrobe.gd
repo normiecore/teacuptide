@@ -42,6 +42,7 @@ func worn_now() -> Dictionary:
 		worn.lent = {"id": game.help_yourself.lent}
 		worn.erase("back")
 		worn.erase("neck")
+		worn.erase("side")
 	return worn
 
 
@@ -68,10 +69,16 @@ func seen_on() -> Dictionary:
 
 ## The page for choosing how you look, from the sewing basket or from Settings. `back` is for where it was opened from.
 func open_looks(back := Callable()) -> void:
+	game.sim.mark_seen("looks_told")
 	game.hud.close()
 	game.sound.effect("page", 1.0, 0.8)
 	game.crabs.book = LooksPage.new(game.crabs, game.hud._safe, back)
 	game.hud.show_page(game.crabs.book)
+
+
+## Whether the clothes can be laid out here. They are at home.
+func can_change() -> bool:
+	return game.mode == game.Mode.HOME and game.shore == null and not game.travel.seated and not game.together.away.on()
 
 
 ## Back in the garden, in whatever was chosen.
@@ -386,7 +393,7 @@ func _laid_out(item: Dictionary) -> Dictionary:
 
 static func short_name(called: String) -> String:
 	return {"Patchwork jacket": "Jacket", "Flower crown": "Crown", "Fisher's jumper": "Jumper", "Bell ribbon": "Bell", "Pair of socks": "Socks",
-		"Winter coat": "Coat", "Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
+		"Winter coat": "Coat", "Walking boots": "Boots", "Shoulder bag": "Bag", "Patterned jumper": "Patterned", "Cable jumper": "Cables", "Hat with ears": "Ear hat", "Knitted blanket": "Blanket", "Bobble hat": "Bobble hat"}.get(called, called)
 
 
 ## Its picture, painting a dyed one the first time it is asked for.
@@ -586,7 +593,7 @@ func _clothes_at(at: Vector2, reach := DYE_REACH) -> Dictionary:
 	var person: PersonModel = game.person
 	var best := {}
 	var near := reach
-	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62, "feet": 0.12}
+	var spots := {"head": 1.5, "neck": 0.95, "body": 0.62, "feet": 0.12, "side": 0.56}
 	for slot: String in Wardrobe.worn(sim):
 		var gap: float = game.screen_gap(person.global_transform * Vector3(0, spots[slot], 0), at)
 		if gap < near:
@@ -754,7 +761,7 @@ func drop_garment(uid: int, at: Vector2, finger: Vector2) -> bool:
 
 ## The scarecrow something was let go over, if it would fit one and the player isn't nearer. Or {}.
 func _crow_under(item: Dictionary, at: Vector2, finger: Vector2, to_them: float) -> Dictionary:
-	if item.at == "worn" or Wardrobe.about(item.id).slot == "feet" or game.mode != game.Mode.HOME:
+	if item.at == "worn" or Wardrobe.about(item.id).slot in Wardrobe.ONLY_PEOPLE or game.mode != game.Mode.HOME:
 		return {}
 	for where: Vector2 in [at, finger]:
 		var under: Dictionary = game.hands.thing_at(where)

@@ -629,13 +629,17 @@ func hush() -> void:
 	_said_left = 0.0
 
 
+func words_width() -> float:
+	return minf(_said.get_theme_font("font").get_string_size(_said.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _said.get_theme_font_size("font_size")).x, _said.size.x)
+
+
 ## Whether a touch here is on words that are being said, at the foot of the screen or over somebody's head.
 func words_have(at: Vector2) -> bool:
 	if _said_left <= 0.0 or _said.modulate.a < 0.5:
 		return false
 	if _said.self_modulate.a <= 0.0:
 		return _aside != null and Rect2(_aside.position - Bubble.PAD * _aside.scale, (_aside.size + Bubble.PAD * 2.0) * _aside.scale).has_point(at)
-	var wide := minf(_said.get_theme_font("font").get_string_size(_said.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _said.get_theme_font_size("font_size")).x, _said.size.x)
+	var wide := words_width()
 	return Rect2(_said.position + Vector2((_said.size.x - wide) * 0.5, 0.0), Vector2(wide, _said.size.y)).has_point(at)
 
 

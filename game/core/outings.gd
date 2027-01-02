@@ -24,6 +24,9 @@ extends RefCounted
 ## the millimetre. Nobody is ever moved by somebody else's phone, and everybody can leave at any time.
 ## It works alone as well. Nothing keeps a score, and nothing is lost by staying away.
 ## Kept in Calm.part(sim, "outings"): {ID: {n, with, utc}}: how often, whom with the last time (ids of ours), and when.
+## And {pages: [{id, utc, with: [names], saw: [animals], pics: [pictures], seeds: [plants]}]}, for the book (ui/outing_page.gd): leave_page().
+
+const PAGES := 24  ## The oldest goes first.
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/outings.json"))
 
@@ -62,6 +65,19 @@ static func times(sim: Sim, id: String) -> int:
 	var kept: Variant = Calm.part(sim, "outings").get(id)
 	var n: Variant = kept.get("n") if kept is Dictionary else null
 	return maxi(int(n), 0) if Friends.is_number(n) else 0
+
+
+static func pages(sim: Sim) -> Array:
+	var all: Variant = Calm.part(sim, "outings").get("pages")
+	return all.filter(func(p: Variant) -> bool: return p is Dictionary and Friends.is_number(p.get("utc")) and p.get("id") is String and not about(p.id).is_empty()) if all is Array else []
+
+
+## A page of it for the book. `with` are names, as the player knows them.
+static func leave_page(sim: Sim, id: String, now: float, with: Array, saw: Array, pics: Array, seeds: Array = []) -> void:
+	var all := pages(sim)
+	all.append({"id": id, "utc": now, "with": with, "saw": saw, "pics": pics, "seeds": seeds})
+	Calm.part(sim, "outings").pages = all.slice(-PAGES)
+	sim.dirty = true
 
 
 static func did(sim: Sim, id: String, now: float, with: Array = []) -> void:

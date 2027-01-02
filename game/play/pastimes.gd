@@ -4,8 +4,8 @@ extends Node
 ## words while one is being done, and has its buttons: what comes next, in the middle under a thumb, the way out in the
 ## satchel's place, and the camera across from it. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "benches", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const AT_A_FRIENDS := ["fishing", "lookout", "benches", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "benches", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "kite", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const AT_A_FRIENDS := ["fishing", "lookout", "benches", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire", "sailing", "kite"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
 const INDOORS := ["mending"]
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
@@ -48,6 +48,7 @@ var _said_out := ""  ## While it fades.
 var _camera := Control.new()
 var _on_camera := false
 var _press_camera := 0.0
+var _on_speech := false
 var _new: Texture2D  ## The picture just taken, for a moment.
 var _new_for := 0.0
 
@@ -128,6 +129,7 @@ func step_away(dt: float) -> void:
 	for id: String in AT_A_FRIENDS:
 		named(id).step(dt)
 	named("knitting").step_scarf(dt)
+	named("string").keep_white()
 	_step_view(dt)
 
 
@@ -198,7 +200,7 @@ func _step_also(dt: float) -> void:
 	_press_also = move_toward(_press_also, 0.0, dt * 3.5)
 	_also.modulate.a = move_toward(_also.modulate.a, float(due), dt * 5.0)
 	_also.visible = _also.modulate.a > 0.0
-	game.hud.lifted = (ALSO + 12.0) * _also.modulate.a
+	game.hud.lifted = maxf((ALSO + 12.0) * _also.modulate.a, _over_speech())
 	if not _also.visible:
 		return
 	var screen := _also.get_viewport_rect().size
@@ -224,6 +226,21 @@ func _step_camera(dt: float, want: float) -> void:
 	_camera.position = Vector2(_camera.get_viewport_rect().size.x - middle.x, middle.y) - _camera.size * 0.5
 	_camera.scale = Vector2.ONE * (1.0 - 0.14 * sin(_press_camera * PI))
 	_camera.queue_redraw()
+
+
+## Where the speech button goes: over the camera, a thumb away from the way out.
+func place_to_talk(size: float) -> Vector2:
+	var middle := _middle()
+	return Vector2(_camera.get_viewport_rect().size.x - middle.x, middle.y - CAMERA * 0.5 - 14.0 - size * 0.5) - Vector2.ONE * size * 0.5
+
+
+## How far long words have to go up to stand over that button. Short ones fit beside it.
+func _over_speech() -> float:
+	var button: Control = game.together._button
+	var screen := _camera.get_viewport_rect().size
+	if now == null or not now.talks or not button.visible or game.hud.words_width() < screen.x - 2.0 * (button.position.x + button.size.x + 8.0 if button.position.x < screen.x * 0.5 else screen.x - button.position.x + 8.0):
+		return 0.0
+	return maxf(0.0, screen.y - game.hud._safe.y - 114.0 - button.position.y + 8.0) * button.modulate.a
 
 
 func _snap() -> void:
@@ -338,6 +355,7 @@ func takes(event: InputEvent) -> bool:
 		_on_also = not _on_button and not _on_next and _has_also(event.position)
 		_on_camera = not _on_button and not _on_next and not _on_also and _has_camera(event.position)
 		_on_cog = game.hud.cog_has(event.position)
+		_on_speech = now.talks and not _on_button and not _on_next and not _on_also and not _on_camera and game.together.button_has(event.position)
 	elif event.index != _finger:  # One thumb is all it takes, and all it listens to.
 		return true
 	_last = event.position
@@ -367,6 +385,11 @@ func takes(event: InputEvent) -> bool:
 			game.sound.play("tap")
 			_other.do.call()
 		return true
+	if _on_speech:
+		_on_speech = not ends
+		if ends and not event.canceled and game.together.button_has(event.position):
+			game.together.tap(event.position)
+		return true
 	if _on_camera:
 		_on_camera = not ends
 		if ends and not event.canceled and _has_camera(event.position):
@@ -378,12 +401,13 @@ func takes(event: InputEvent) -> bool:
 
 ## The phone has taken the finger away. Whatever it held is put down where it was, and a button is not pressed.
 func lose_finger() -> void:
-	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next and not _on_also and not _on_camera
+	var held := _finger != NONE and now != null and not _on_button and not _on_cog and not _on_next and not _on_also and not _on_camera and not _on_speech
 	_finger = NONE
 	_on_button = false
 	_on_next = false
 	_on_also = false
 	_on_camera = false
+	_on_speech = false
 	_on_cog = false
 	if held:
 		var up := InputEventScreenTouch.new()

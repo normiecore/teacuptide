@@ -442,10 +442,18 @@ func _set_up(main: Node, shot: String) -> void:
 				main.ashore.dress()
 			main.walker.enter(main.ashore.hook_tile(), main.home.tile_middle, main.open_at_home)
 			await process_frame
-		"looks":  # looks, or looks_chosen for somebody quite different.
+		"looks":  # looks, or looks_chosen for somebody quite different. looks_hair and looks_extras for the other tabs.
 			if "chosen" in parts:
 				main.sim.state.looks = {"skin": 5, "hair": "curls", "shade": "black", "eyes": "green", "extras": ["glasses"]}
 			main.dressing.open_looks()
+			for tab: String in ["hair", "extras"]:
+				if tab in parts:
+					main.crabs.book._turn_to(tab)
+		"beside":  # What lies beside yourself, and Nipper telling of it: beside_day.
+			main.view.recentre()
+			await create_timer(1.5).timeout
+			main.arrange.beside_me(12.0)
+			main.nipper.say(main.words.nipper.looks_hint)
 		"sewing":
 			main.satchel.open("sewing")
 		"book":  # book, book_kind, book_new or book_mine.

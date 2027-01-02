@@ -1,0 +1,16 @@
+{
+"note": "Who comes up beside the sailing boat (play/boat_visitors.gd). They come by themselves, and nobody has to do anything. met: only once this home has met that animal. off: metres out from the crab at least. lights: when, with how often against the others. lasts: seconds. aboard: who comes along when somebody goes out alone, once they have met. Each says one of these when the boat has been out for a while.",
+"first": [24, 40], "then": [60, 110],
+"visits": {
+ "whale": {"off": 30, "lights": {"dawn": 2, "day": 1, "dusk": 4, "night": 3}, "lasts": 27},
+ "sea_lion": {"met": "sea_lion", "off": 0, "lights": {"dawn": 2, "day": 3, "dusk": 3}, "lasts": 17},
+ "pelican": {"met": "pelican", "off": 0, "lights": {"dawn": 2, "day": 3, "dusk": 2}, "lasts": 30},
+ "manta": {"met": "manta", "off": 24, "lights": {"day": 3, "dusk": 3, "night": 1}, "lasts": 9},
+ "sea_turtle": {"met": "sea_turtle", "off": 0, "lights": {"dawn": 2, "day": 3, "dusk": 2, "night": 1}, "lasts": 26}
+},
+"aboard": {
+ "nell": ["I didn't bring any pegs. I keep thinking something wants holding down.", "It's all drying wind out here, and nobody's hung anything in it."],
+ "bartle": ["I left the cases behind. Four of them. I've counted the gaps.", "I keep listening for the whistle. There isn't one, is there."],
+ "holiday": ["I've only looked at this from a chair. It's wetter close up.", "We needn't catch anything. I'd only have to carry it."]
+}
+}

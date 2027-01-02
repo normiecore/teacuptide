@@ -511,9 +511,9 @@ func _take_back(crow: Dictionary, item: Dictionary) -> void:
 	_fly_home(ClothesModels.hung(look.id, look.dye), node_of(crow).global_position + Vector3(0, 1.2, 0))
 
 
-## Clothes nobody has on that would fit it. It has no feet.
+## Clothes nobody has on that would fit it. It has no feet, and nobody to carry a bag.
 func _spare() -> Array:
-	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot not in ["feet", Linen.SLOT])
+	return Wardrobe.items(game.sim).filter(func(i: Dictionary) -> bool: return i.at in ["basket", "line"] and Wardrobe.about(i.id).slot not in Wardrobe.ONLY_PEOPLE + [Linen.SLOT])
 
 
 # --- The hive ----------------------------------------------------------------------------------------------------------
