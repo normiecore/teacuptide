@@ -862,11 +862,16 @@ func _place_sheet() -> void:
 	var width := minf(size.x - 52.0, 440.0)
 	var below := maxf(_safe.y, _over_keys)
 	_sheet.custom_minimum_size.x = width
+	var buttons := _sheet.find_children("*", "Button", true, false)
+	for b: Button in buttons:  # As high as it was made. What the last look at the sheet came to may not hold any more.
+		if not b.has_meta("made_high"):
+			b.set_meta("made_high", b.custom_minimum_size.y)
+		b.custom_minimum_size.y = b.get_meta("made_high")
 	_sheet.reset_size()
 	# Large words may not all fit. Then the whole sheet is made just small enough.
 	var fits := _shrinks_to(size, below)
 	if 50.0 * fits < 44.0:  # Its buttons stay high enough for a finger.
-		for b: Button in _sheet.find_children("*", "Button", true, false):
+		for b: Button in buttons:
 			b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 46.0 / fits)
 		_sheet.reset_size()
 		fits = _shrinks_to(size, below)

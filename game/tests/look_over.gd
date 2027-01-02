@@ -801,7 +801,7 @@ func look_at(top: Node) -> PackedStringArray:
 				out.append("%s is wider than its button" % name_)
 			if box.size.y < FINGER - 0.1:
 				out.append("%s is only %d high" % [name_, box.size.y])
-		elif c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x - 12.0:
+		elif c.get_theme_font("font").get_string_size(text, 0, -1, size).x > c.size.x - 12.0:
 			out.append("%s is wider than its field" % name_)
 		if not c is LineEdit:
 			words.append(c)
