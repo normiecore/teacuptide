@@ -73,6 +73,9 @@ static func _fig(shore: Shore, n: Nature, thin: Nature) -> void:
 
 static func _middle(shore: Shore, n: Nature) -> void:
 	Kit.worn_round(n.small, RING, 1.55)
+	var fire := Vector3(RING.x, shore.floor_at(RING.x, RING.z), RING.z)
+	CampfireModels.ring(n.kit, fire)
+	shore.shade(Transform3D(Basis.IDENTITY, fire), Vector2(0.85, 0.80), 0.7)
 	for t: Array in Middle.STONES:
 		var p := shore.at(Vector2i(t[0], t[1]) + shore._origin)
 		var turn := atan2(p.x - RING.x, p.z - RING.z)
