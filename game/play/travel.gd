@@ -546,10 +546,18 @@ func open_map() -> void:
 		here = Shore.part_at(here, game.walker.tile.y) if game.shore else here
 	var title: Label = game.hud._line(said.format({"crab": Sayings.capital(game.together.host_name()) + "'s crab" if guest else game.sentence_name(), "place": game.content.name_of(here)}), 21)
 	title.add_theme_font_size_override("font_size", mini(Paper.pt(21), 24))  # On one line, or the map is a line shorter.
-	var words := title.get_theme_font("font").get_multiline_string_size(title.text, HORIZONTAL_ALIGNMENT_CENTER, minf(screen.x - 52.0, 440.0), title.get_theme_font_size("font_size")).y
-	var map := MapView.new(game, minf(screen.x - 52.0, 440.0), screen.y * MapView.MOST - words - game.hud._safe.y - 14.0 - 7.0 - Tray.LIP - 8.0)
+	var outings: OutingPages = game.together.outing.pages
+	var map := MapView.new(game, minf(screen.x - 52.0, 440.0), room_for_map(title))
 	map.chosen.connect(_from_map)
-	game.hud.open_parts([title, map], game.hud.close)
+	game.hud.open_parts([title, outings.tabs(false), map] if outings.is_ready() else [title, map], game.hud.close)
+
+
+## How high the map may be, under its title and the row with its two sides.
+func room_for_map(title: Label) -> float:
+	var screen: Vector2 = game.view.get_viewport().get_visible_rect().size
+	var words := title.get_theme_font("font").get_multiline_string_size(title.text, HORIZONTAL_ALIGNMENT_CENTER, minf(screen.x - 52.0, 440.0), title.get_theme_font_size("font_size")).y
+	var tabs: float = OutingPages.TABS if game.together.outing.pages.is_ready() else 0.0
+	return screen.y * (MapView.MOST + (0.03 if tabs > 0.0 else 0.0)) - words - game.hud._safe.y - 14.0 - 7.0 - Tray.LIP - 8.0 - tabs
 
 
 func _from_map(to: String) -> void:

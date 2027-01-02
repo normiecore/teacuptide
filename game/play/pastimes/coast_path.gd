@@ -276,7 +276,7 @@ func _place(lane: int) -> Transform3D:
 			return PathSide.seat(lane)
 		"garden":
 			var middle := PathSide.garden()
-			var p := middle + CoastPath.across(PathSide.GARDEN) * 1.45 + CoastPath.ahead(PathSide.GARDEN) * ([-0.5, 0.5, -1.3, 1.3][lane % 4] as float)
+			var p := middle + CoastPath.across(PathSide.GARDEN) * 1.45 + CoastPath.ahead(PathSide.GARDEN) * ([-0.8, 0.8, -1.7, 1.7][lane % 4] as float)
 			p.y = CoastPath.ground(p)
 			return _facing(p, middle)
 		"top":
@@ -287,7 +287,7 @@ func _place(lane: int) -> Transform3D:
 	var one := _animal_here()
 	if not one.is_empty():  # Off the path and near, one beside the other.
 		var its: Vector3 = (one.body as Node3D).position
-		var near := its - CoastPath.across(one.at) * signf(one.side) * 1.2 + CoastPath.ahead(one.at) * ([-0.5, 0.45, -1.25, 1.2][lane % 4] as float)
+		var near := its - CoastPath.across(one.at) * signf(one.side) * ([1.2, 0.7, 1.7, -0.3][lane % 4] as float) + CoastPath.ahead(one.at) * ([-0.5, 1.5, 0.9, 1.9][lane % 4] as float)
 		near.y = CoastPath.ground(near)
 		return _facing(near, its)
 	return _facing(at, at + CoastPath.ahead(on))
@@ -648,7 +648,9 @@ func _arrive() -> void:
 		return
 	leave()
 	if not game.together.away.on():
-		game.ashore.go_through("coast")
+		await game.ashore.go_through("coast")
+	if CoastWalk.walks(game.sim).size() == 1:
+		say(words.page, 7.0)
 
 
 func _note_pictures() -> void:
@@ -688,12 +690,12 @@ func aims(dt: float) -> bool:
 		"garden":
 			sea = CoastPath.across(PathSide.GARDEN)
 			to = PathSide.garden() + Vector3(0, 0.4, 0)
-			eye = to + sea * 5.4 - CoastPath.ahead(PathSide.GARDEN) * 2.4 + Vector3(0, 2.2, 0)
+			eye = to + sea * 6.4 - CoastPath.ahead(PathSide.GARDEN) * 0.3 + Vector3(0, 2.6, 0)
 		"top":
 			to = PathSide.heap() + Vector3(0, 0.7, 0)
 			eye = CoastPath.at(PathSide.TOP) - CoastPath.ahead(PathSide.TOP) * 3.4 - CoastPath.across(PathSide.TOP) * 3.6 + Vector3(0, 2.5, 0)
 		"start":  # From the side of the sea, past the signpost.
-			to = here + ahead * 1.6 + Vector3(0, 0.9, 0)
+			to = here + ahead * 1.6 - sea * 0.5 + Vector3(0, 0.9, 0)
 			eye = here - ahead * 4.4 + sea * 1.7 + Vector3(0, 2.2, 0)
 		"end":
 			to += ahead * 2.0

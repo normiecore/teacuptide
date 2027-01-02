@@ -590,6 +590,9 @@
   "yes": "{name} is coming.",
   "waits": "Waiting for {name}",
   "host_first": "Asked {name}. It's their crab that has to walk there.",
+  "now": "{name} is here. Set off? {what}",
+  "skips": "{name} would like to skip the walk.",
+  "skips_too": "It skips once {names} touch it too.",
   "cant": "{crab} can't go there just now.",
   "off": "{name} isn't coming after all."
  },

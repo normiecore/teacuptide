@@ -44,6 +44,7 @@
  "push_friend": "{name} is ready to push.",
  "end": "River Mouth. {crab} walked along in the water and got here first.",
  "end_alone": "River Mouth. {crab} is still at Long Sand, so that's where you go back to.",
+ "page": "This walk has a page now. It's with the Books in your satchel, under Outings.",
  "out": "Turn back"
 }
 }

@@ -13,6 +13,7 @@ const FAR_ENOUGH := 48.0  ## Points a finger goes across a large picture before 
 static var side := "all"  ## "all", "friends" or "cards".
 
 var from_camera := Callable()  ## Back to the camera, if that is where this was opened.
+var _from_page := Callable()  ## Back to another page, which one picture was opened from.
 var _list: VBoxContainer
 var _left := []  ## Those that aren't on the page yet.
 var _day := ""
@@ -20,8 +21,9 @@ var _grid: GridContainer
 var _slid := 0.0
 
 
-func _init(from: CrabPlay, safe: Vector2, to_camera := Callable(), first := {}) -> void:
+func _init(from: CrabPlay, safe: Vector2, to_camera := Callable(), first := {}, from_page := Callable()) -> void:
 	from_camera = to_camera
+	_from_page = from_page
 	super(from, "kinds", safe)
 	if not first.is_empty():
 		show_one(first)
@@ -189,7 +191,7 @@ func show_one(p: Dictionary) -> void:
 				play.game.postcards.show_card(p, again)))
 	both.add_child(_answer(_said().delete, _delete.bind(p)))
 	_column.add_child(both)
-	_foot("picture:" + p.id, show_kinds)
+	_foot("picture:" + p.id, _from_page if _from_page.is_valid() else show_kinds)
 
 
 func _post() -> CardPost:
