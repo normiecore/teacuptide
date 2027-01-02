@@ -176,6 +176,7 @@ func open_friend(pal: Dictionary) -> void:
 
 
 func _writing(does: String, do: Callable) -> Control:
+	radio.together.door.about_to_write()
 	_field = Chat.new_field(words("hint"), _draft)
 	_field.text_changed.connect(func(t: String) -> void: _draft = t)
 	_field.text_submitted.connect(func(_t: String) -> void: do.call())
