@@ -154,6 +154,12 @@ func _is_gliding() -> bool:
 	return _slides != null and _slides.is_running()
 
 
+## A touch has hurried the view, so it circles what it was sent to as well.
+func hurried() -> void:
+	if _is_gliding():
+		_slides.custom_step(GLIDES + 1.0)
+
+
 ## Whether the player has left the view where it was sent.
 func _is_as_sent() -> bool:
 	return _is_gliding() or absf(game.view.turn - _aim.turn) < 0.05

@@ -187,6 +187,11 @@ func _lay_out(shore: Shore) -> void:
 	game.wild.lay_out(shore)
 
 
+## Whether anything lies here to be picked up, and nobody has picked any of it yet.
+func _shown_lying() -> bool:
+	return not part().pickup_nodes.is_empty() and part().pickup_nodes.all(func(n: Node3D) -> bool: return n.visible)
+
+
 ## What was picked has grown back, and once a beach is bare the sea has brought more, also for somebody who never left.
 func _grow_back() -> void:
 	var now: float = game.clock.now()
@@ -228,6 +233,9 @@ func step(dt: float) -> void:
 		_left = left
 		# While one certain thing is asked for, only that shines. See asks_for in play/nipper.gd.
 		var busy: bool = game.nipper.asks_for("shell") or game.nipper.asks_for("tide") or game.crabs.busy() or game.hud.is_open() or game.mode != game.Mode.SHORE  # Never over somebody being met, or a talk.
+		if not busy and _shown_lying() and game.mode == game.Mode.SHORE and not game.scene_view.is_on() and not game.sim.seen("lies:" + part().place):
+			game.sim.mark_seen("lies:" + part().place)
+			part().life.greet(game.time())
 		for shore: Shore in land().parts():
 			shore.glimmer(game.time(), _lying if shore == part() and not busy and not game.close.has_view() and not game.scene_view.is_on() else 0.0, _wants, game.less_motion())
 		land().animate(game.time(), dt, game.person.position if game.shore else Vector3(99, 0, 99))
@@ -1066,7 +1074,7 @@ func look_at_animal(area: Shore, id: String, node: Node3D) -> bool:
 
 
 ## The giant crab fills half the picture, and whoever touches it may only want to say hello. So a touch is always a pat: it
-## looks at the player, and the way home lies beside the finger for a while.
+## looks at the player, and the way home and the way to somewhere else lie beside the finger for a while.
 func _touch_crab(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	_patted = game.time()
 	_patted_at = at
@@ -1077,7 +1085,7 @@ func _touch_crab(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 	crab.look_at_point(game.person.face(), 3.0)
 	var along := crab_along(origin, ray)
 	var on := crab.to_local(origin + ray * minf(along, origin.distance_to(crab.position)))  # It has leaned away from a finger that is beside it now.
-	game.wild.ask(part(), func() -> Vector3: return crab.to_global(on), [["home", game.words.steps.go_home, walk_home]], true)
+	game.wild.ask(part(), func() -> Vector3: return crab.to_global(on), [["home", game.words.steps.go_home, walk_home]] + ([["map", game.words.steps.where_button, game.travel.choose_from_beach]] if not game.sim.can_go().is_empty() else []), true)
 
 
 func _go_to_standing(tile: Vector2i) -> bool:

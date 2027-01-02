@@ -1,14 +1,14 @@
 class_name CrabButton
 extends Control
 ## A strip of cloth at the bottom of the screen for what the giant crab can be asked for. While it walks, "Skip the walk",
-## for whoever would rather be there: after a few seconds, so that a walk begins as a walk, sooner on the way back to a place, not with friends about, whose
-## walk it is too, and not on the first ride until the large thing has gone over. While you sit between its eyes,
+## for whoever would rather be there: as soon as it sets off, on the first ride too, because people think that they have to wait. Not with friends
+## about, whose walk it is too. While you sit between its eyes,
 ## "Where to?", which opens the map, or a list of places before there is one. A second one over it says "Turn back", for whoever set off by mistake.
 
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
-const WAITS := 6.0  ## Seconds of a walk before it comes,
-const WAITS_KNOWN := 2.5  ## and on the way to somewhere they have been.
+const BESIDE := 6.0  ## Seconds that "Where to?" stays by a finger that touched an eye.
+const WAITS := 2.5  ## Seconds of a walk before "Turn back" comes.
 
 var game: Node
 var _font: Font
@@ -16,6 +16,8 @@ var _letters := 0
 var _words := ""
 var _what := ""  ## What it says, a key in words.steps.
 var _turns := false  ## Whether this is the one that turns back.
+var _by := Vector2.INF  ## The finger that touched an eye, and how long it still stays there.
+var _by_for := 0.0
 var _for := 0.0  ## Seconds this walk has been watched.
 
 
@@ -29,6 +31,10 @@ func _init(main: Node, turns := false) -> void:
 
 func step(dt: float) -> void:
 	_for = _for + dt if game.sim.is_walking() else 0.0
+	_by_for = maxf(0.0, _by_for - dt)
+	if _by != Vector2.INF and (_by_for <= 0.0 or not game.travel.seated):
+		_by = Vector2.INF
+		modulate.a = 0.0  # It comes back where it always lies, and doesn't slide across the picture.
 	var now := _offers()
 	if now != "" and now != _what and modulate.a <= 0.0:
 		_what = now
@@ -44,10 +50,10 @@ func step(dt: float) -> void:
 ## "skip_walk", "where_button", "turn_back" or "".
 func _offers() -> String:
 	if _turns:  # As soon as a walk can be seen to be one. What is being said has the room until then.
-		return "turn_back" if _for > WAITS_KNOWN and not game.towing.is_under_way() and _may() and (visible or game.hud.toast_text() == "") else ""
+		return "turn_back" if _for > WAITS and not game.towing.is_under_way() and _may() and (visible or game.hud.toast_text() == "") else ""
 	if game.travel.seated and not game.travel.busy and game.travel.going() == "" and game.mode == game.Mode.PROW and _clear():
 		return "where_button"
-	return "skip_walk" if _for > (WAITS_KNOWN if game.sim.been_to(game.sim.bound_for()) else WAITS) and _may() else ""
+	return "skip_walk" if _may() else ""
 
 
 func _clear() -> bool:
@@ -57,7 +63,7 @@ func _clear() -> bool:
 
 func _may() -> bool:
 	return game.sim.is_walking() and game.mode in [game.Mode.HOME, game.Mode.PROW] and game.sim.walk_progress(game.clock.now()) < 0.9 \
-			and (game.sim.seen("shadow") or int(game.sim.state.crab.walks) > 0) and game.together.party == null and _clear()
+			and game.together.party == null and _clear()
 
 
 func _lay() -> void:
@@ -70,6 +76,18 @@ func _lay() -> void:
 		queue_redraw()
 	position = Vector2(get_viewport_rect().size.x - 18.0 - size.x if game.hud.left_hand else 18.0, game.hud.satchel.position.y + (game.hud.satchel.size.y - size.y) * 0.5 - (size.y + 12.0 if _turns else 0.0)).round()
 	position.y = game.hud.note.clear_of(position.y + (size.y + 12.0 if _turns else 0.0), size.y) - (size.y + 12.0 if _turns else 0.0)
+	if _by != Vector2.INF:
+		var room := get_viewport_rect().size
+		position = Vector2(clampf(_by.x - size.x * 0.5, 14.0, room.x - size.x - 14.0), clampf(_by.y + 34.0, 120.0, room.y - size.y - 130.0)).round()
+
+
+## Whoever touches an eye may want to go somewhere. It is a pat, and the way to ask comes to the finger.
+func come_to(at: Vector2) -> void:
+	if _offers() != "where_button":
+		return
+	_by = at
+	_by_for = BESIDE
+	modulate.a = 0.0
 
 
 func _draw() -> void:
@@ -87,6 +105,7 @@ func tap() -> void:
 		game.travel.choose()
 		return
 	game.sound.effect("tap", 1.0, 0.5)
+	game.sim.mark_seen("shadow")  # On the first ride it would go over just as they get there.
 	if game.sim.turn_back(game.clock.now()) if _turns else game.sim.skip_walk(game.clock.now()):
 		game.view.blink()
 		game.save()

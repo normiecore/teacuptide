@@ -68,6 +68,7 @@ const STEEPEST := 1.3  ## As far down as it looks to see over something.
 const WHOLE := 0.7  ## Metres below the point it circles that it still looks over a hill at, so that more than a hat shows.
 const BLINK := 0.2  ## Seconds the old picture is held while the next view is made ready behind it.
 const MELT := 0.5  ## Seconds it then takes to melt into that.
+const WORTH := 0.4  ## Seconds of a zoom. With less than this left, a touch isn't about that.
 const WIDE := 1.3  ## Radians. A view never swings further than this in one quick sweep, which makes people dizzy. It melts instead.
 const QUICK := 1.1  ## Radians a second, above which a sweep is quick.
 
@@ -121,6 +122,7 @@ var _fresh := true
 var borrowed := {}  ## How the player had it, as kept() gives it, while they are being shown something (play/look_in.gd).
 var _swinging: Tween  ## What is turning or moving the view by itself just now. It ends when the view is put back.
 var _easing: Tween
+var _still_goes := 0.0  ## Seconds that this one has left.
 
 func cut() -> void:
 	_fresh = true
@@ -319,6 +321,23 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 	_easing = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for what: String in where:
 		_easing.tween_property(self, what, where[what], seconds)
+	_still_goes = seconds
+
+
+## Whoever touches while it comes in to something needn't wait for it. The picture melts to where it was going, which is never a
+## quicker zoom: those make people dizzy. True if there was enough of it left to be worth that.
+func hurry() -> bool:
+	if _fade_in > 0.0 or held > 0.3 or still:
+		return false
+	var eases := _easing != null and _easing.is_running() and _still_goes > WORTH
+	var comes_in := shot == "framed" and not _now.is_empty() and absf(log(_now.distance / maxf(want().distance, 0.1))) > 0.3
+	if not eases and not comes_in:
+		return false
+	blink(0.06, 1.1)
+	if eases:
+		_easing.custom_step(_still_goes + 1.0)
+		_still_goes = 0.0
+	return true
 
 
 ## The same, slowly, to something the player wants to see. Where that would be a wide sweep it melts instead, and with less
@@ -362,6 +381,7 @@ func middle() -> Vector3:
 
 ## `base_yaw` is which way the crab or landing faces, `focus` the point to circle.
 func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
+	_still_goes = maxf(_still_goes - dt, 0.0)
 	if _melts(dt, base_yaw):
 		return
 	if not _fresh and focus.distance_to(_focus) > 60.0:  # The crab came a long way while the phone was away.
