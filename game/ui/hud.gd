@@ -183,6 +183,7 @@ func _ready() -> void:
 	_fps.visible = ProjectSettings.get_setting("shellbound/test_version", false)
 	_root.add_child(_fps)
 	get_viewport().size_changed.connect(_layout)
+	visibility_changed.connect(_seen_again)
 	_layout()
 
 
@@ -257,6 +258,20 @@ func _layout() -> void:
 	note.foot = _safe.y
 	note.tall = size.y
 	note.left_hand = left_hand
+	_place_sheet()
+
+
+## Godot lays out nothing while it is hidden. What was opened meanwhile, or had its words changed, is measured only now.
+func _seen_again() -> void:
+	if not visible or _sheet == null:
+		return
+	_fresh = 0.25  # A finger that was skipping a scene must not answer it.
+	_root.move_child(_catch, -1)
+	if not _sheet is Bubble:  # It comes up as if it had opened now.
+		_sheet.modulate.a = 0.0
+		_dish_out = 0.0
+	_place_sheet()
+	await get_tree().process_frame  # Only then do words know how many lines they take.
 	_place_sheet()
 
 
@@ -411,6 +426,9 @@ func _pulls() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if not visible:  # Nobody pulls down what they can't see, and that would be an answer.
+		_pull_from = Vector2.INF
 		return
 	if is_instance_valid(_reading):  # What is read lies over the tray, and its words are pulled down to go back up.
 		_pull_from = Vector2.INF
@@ -712,6 +730,11 @@ func is_open() -> bool:
 	return _sheet != null or _page_is_open()
 
 
+## Whether something may open by itself now. During a scene that takes the view it waits.
+func may_ask() -> bool:
+	return visible and not is_open()
+
+
 ## A page hides the whole world. A postcard is a page the world is seen through.
 func is_covered() -> bool:
 	return (_page_is_open() and not _list_is_open() or is_instance_valid(_reading)) and not framing
@@ -911,7 +934,10 @@ func open_parts(parts: Array, outside := Callable()) -> void:
 func open_list(title: Control, rows: Array, outside := Callable()) -> void:
 	_open([title] + rows, outside)
 	var sheet := _sheet
+	while not visible and sheet == _sheet:  # Nothing is measured while it is hidden.
+		await get_tree().process_frame
 	await get_tree().process_frame  # Only then is it known which words take two lines.
+	await get_tree().process_frame
 	var most := _root.get_viewport_rect().size.y * Cloth.HIGHEST - _safe.y - 14.0
 	if not is_instance_valid(sheet) or sheet != _sheet or sheet.size.y <= most:
 		return

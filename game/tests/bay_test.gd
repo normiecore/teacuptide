@@ -230,6 +230,8 @@ func seen() -> void:
 ## Up onto it, something planted, watered and dug up, and down again.
 func raised(n: int) -> void:
 	var w: Dictionary = main.words.bay
+	for id: String in main.content.plants.keys().slice(0, 30):  # Enough that the tray can be pulled up.
+		sim.state.bag.seeds[id] = 2
 	sim.state.bag.seeds.pigface = 3
 	main.bank_shells.ask(n)
 	await wait(0.3)
@@ -245,13 +247,31 @@ func raised(n: int) -> void:
 	await by_then(func() -> bool: return main.walker.tile == to and not main.walker.is_walking(), 20.0)
 	check(main.walker.tile == to, "they walk about on it: %s" % main.walker.tile)
 	check(up.next_step().get("say", "") == main.words.wild.plant, "and can plant where they stand")
-	up.next_step().do.call()
+	await _lay_out_to_plant()
+	var cloth: Cloth = main.hud.cloth
+	check(cloth.things.any(func(t: Dictionary) -> bool: return t.id == "pigface"), "what can be planted is laid out")
+	check(cloth.piles.is_empty(), "without wood and stone, which it doesn't take")
+	check(not main.pastimes._button.visible and not main.pastimes._next.visible and not main.pastimes._camera.visible, "and no button lies over it")
+	# The tray hears fingers up here as it does anywhere. (In one build it heard none, and nobody could plant.)
+	await tap_at(Tray.closer_at(cloth.size.x, cloth.position.y))
 	await wait(0.6)
-	check(main.hud.cloth.open and main.hud.cloth.things.any(func(t: Dictionary) -> bool: return t.id == "pigface"), "what can be planted is laid out")
-	for t: Dictionary in main.hud.cloth.things:
-		if t.id == "pigface":
-			main.satchel._choose(t, 0)
-			break
+	check(not cloth.open and main.pastimes.now == up, "the round button closes it, and they are still up there")
+	await _lay_out_to_plant()
+	await tap_at(Vector2(195, 120))
+	await wait(0.6)
+	check(not cloth.open and main.pastimes.now == up, "and so does a touch on the world")
+	await _lay_out_to_plant()
+	var low := cloth.position.y
+	await drag(Vector2(195, low + 12), Vector2(195, low - 260))
+	await wait(0.6)
+	check(cloth.open and cloth.position.y < low - 40.0, "it is pulled up: %s, from %s" % [cloth.position.y, low])
+	main.hud.cloth.open = false
+	await wait(0.6)
+	await _lay_out_to_plant()
+	var i := cloth.things.find_custom(func(t: Dictionary) -> bool: return t.id == "pigface")
+	cloth.slide = clampf((i - 1) * Cloth.each(), 0.0, cloth.widest())
+	await wait(0.1)
+	await tap_at(cloth.middle_of(i))
 	await wait(0.6)
 	check(Raising.mine(sim) == n and sim.state.bag.seeds.pigface == 2 and main.bank_shells.shells[n].home.things.size() == 1, "the first plant makes it theirs, and is there to be seen")
 	up._tap(main.view.unproject_position(main.bank_shells.shells[n].home.to_global(main.bank_shells.shells[n].home.tile_middle(to))))
@@ -287,6 +307,14 @@ func raised(n: int) -> void:
 	await by_then(func() -> bool: return not main.bank_shells.on(), 10.0)
 	check(not main.bank_shells.on() and main.view.shot == main.ashore.shot(), "and then the beach is back")
 	check(main.bank_shells.shells[n].home.things.size() == 1 and Raising.plants(sim, n).size() == 1, "with their plant on it")
+
+
+## As a finger does it.
+func _lay_out_to_plant() -> void:
+	await by_then(func() -> bool: return main.pastimes._next.modulate.a > 0.9, 5.0)
+	await tap_at(main.pastimes._next.position + main.pastimes._next.size * 0.5)
+	await wait(1.0)
+	check(main.hud.cloth.open, "Plant here opens the tray")
 
 
 func pick(label: String) -> void:

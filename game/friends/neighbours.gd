@@ -213,7 +213,7 @@ func _every_second() -> void:
 		game.home.refresh()
 	if not game.rooms.on():
 		_show_prints(now)
-	var is_quiet: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and game.travel.untouched > 3.0
+	var is_quiet: bool = game.mode == game.Mode.HOME and game.hud.may_ask() and game.travel.untouched > 3.0
 	var sixteen: Sixteen = game.together.sixteen
 	if sixteen.said == "no":
 		sixteen.stop_visits()

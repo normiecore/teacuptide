@@ -1228,6 +1228,7 @@ func _end() -> void:
 	_give_back()
 	_layer.queue_free()
 	game.hud.visible = true
+	game.travel.untouched = minf(game.travel.untouched, 0.0)  # Whatever waited to ask something gives them a moment first.
 	if _crab != "":
 		_crab = ""
 		game.crab.waving = 0.0

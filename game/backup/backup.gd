@@ -312,7 +312,7 @@ func _process(dt: float) -> void:
 
 ## Nothing else is being said, carried, made or watched.
 func _is_calm() -> bool:
-	if game.hud.is_open() or game.hud.cloth.open or game.cover.visible:
+	if not game.hud.may_ask() or game.hud.cloth.open or game.cover.visible:
 		return false
 	if game.mode == game.Mode.WAKING:
 		return not game._watered

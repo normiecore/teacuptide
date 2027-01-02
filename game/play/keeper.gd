@@ -36,7 +36,7 @@ func saved(well: bool) -> void:
 
 
 func _process(_dt: float) -> void:
-	if game.cover.visible or game.hud.is_open() or game.hud.cloth.open or game.mode == game.Mode.LOADING:
+	if game.cover.visible or not game.hud.may_ask() or game.hud.cloth.open or game.mode == game.Mode.LOADING:
 		return
 	var words: Dictionary = game.words.saving
 	if holding:

@@ -455,7 +455,7 @@ func asked_over(pal: Dictionary) -> void:
 func step(dt: float) -> void:
 	if is_up("calling") and not radio.calling.is_empty():
 		_note.text = _how_calling()
-	if not _asks_over.is_empty() and (is_idle() or not hud.is_open()):
+	if not _asks_over.is_empty() and hud.visible and (is_idle() or not hud.is_open()):
 		var pal := _asks_over
 		_asks_over = {}
 		_put_keyboard_away()

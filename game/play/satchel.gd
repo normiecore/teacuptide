@@ -410,13 +410,14 @@ func _sort_out(cloth: Cloth) -> void:
 
 ## Thirteen counts in one row were too small to tell apart. With more than fit, only what these things are made of is counted.
 func _count_what_it_takes(cloth: Cloth) -> void:
+	if mode in ["raise", "bed", "field"]:  # Planting takes none of it.
+		cloth.piles = []
 	if cloth.piles.size() <= MOST_COUNTS:
 		return
 	var takes := {}
 	for t: Dictionary in cloth.things:
 		takes.merge(t.get("cost", {}))
-	if not takes.is_empty():
-		cloth.piles = cloth.piles.filter(func(pile: Array) -> bool: return takes.has(pile[2]))
+	cloth.piles = cloth.piles.filter(func(pile: Array) -> bool: return takes.has(pile[2]))
 
 
 ## The same along the top of a tray laid out for cooking, sewing or filling a shelf. What isn't a thing, such as the way to
