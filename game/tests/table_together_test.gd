@@ -58,6 +58,7 @@ func in_turn() -> void:
 	check(table("ann").is_my_turn() != table("ben").is_my_turn(), "one of them is next")
 	var waits := "ann" if table("ben").is_my_turn() else "ben"
 	check(not table(waits).move({"i": 0}), "and the other can't play")
+	check(phones.ann.main.together._button.visible, "they can write to each other meanwhile")
 	await until(func() -> bool: return "turn" in str(table(waits).next_step().get("say", "")), "it says whose turn it is")
 
 
@@ -66,6 +67,7 @@ func every_game() -> void:
 		table("ben").begin(id)
 		await until(func() -> bool: return table("ann").is_out() and table("ann").s.g == id and same(["ann", "ben"]), "%s is out for both" % id)
 		check(TableGames.ISLANDER not in table("ann").s.at, "friends need nobody else")
+		await picture("ann", "table_" + id)
 		for i in 400:
 			if TableGames.is_over(table("ann").s) and TableGames.is_over(table("ben").s):
 				break

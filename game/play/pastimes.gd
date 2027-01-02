@@ -4,8 +4,8 @@ extends Node
 ## words while one is being done, and has its buttons: what comes next, in the middle under a thumb, the way out in the
 ## satchel's place, and the camera across from it. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "supper", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "benches", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "kite", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const AT_A_FRIENDS := ["fishing", "lookout", "benches", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire", "supper", "sailing", "kite"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "carts", "supper", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "benches", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "kite", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const AT_A_FRIENDS := ["fishing", "lookout", "benches", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire", "carts", "supper", "sailing", "kite"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
 const INDOORS := ["mending"]
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.

@@ -72,7 +72,7 @@ func open(before := false) -> void:
 		game.walker.stop()
 	if game.mode == game.Mode.LOOKING:  # Nobody holds a camera out there.
 		game.set_mode(game.Mode.HOME)
-	camera = CameraPage.new(game.hud, game.words.pictures, Lenses.owned(game.sim))
+	camera = CameraPage.new(game.hud, game.words.pictures, Lenses.owned(game.sim), game.words.journal.none_yet)
 	camera.still = game.view.still
 	var there: Array = game.pictures.all()
 	camera.last = game.pictures.small(there[0]) if not there.is_empty() else null
@@ -83,6 +83,7 @@ func open(before := false) -> void:
 	camera.turns.connect(func() -> void: stand_before(not eyes.before))
 	camera.can_turn = game.mode != game.Mode.PROW
 	glass = Glass.new()
+	_put_as_left(Lenses.last_on(game.sim))
 	subject = {}
 	_fits = false
 	framing = true
@@ -114,6 +115,8 @@ func open_at(node: Node3D) -> bool:
 	if camera == null or not framing:
 		return false
 	_fits = true
+	if glass.lens != "long":  # Whatever this shot needs isn't what the player chose, so it isn't remembered either.
+		glass.put("kit")
 	glass.slid = glass.stops()[-1]
 	look_at_them(who)
 	camera.hush()  # Its note is open already, and would have the hint lying on it.
@@ -134,6 +137,8 @@ func _fit() -> void:
 	var wants := Glass.FILM * _gap() / (float(subject.get("high", 0.3)) * THIRD)
 	if wants > glass.stops()[-1] and glass.lens == "kit" and "long" in Lenses.owned(game.sim):
 		glass.put("long")
+	elif wants < glass.stops()[0] and glass.lens == "long":
+		glass.put("kit")
 	glass.slid = clampf(wants, glass.stops()[0], glass.stops()[-1])
 	_suit()
 
@@ -411,6 +416,8 @@ func stand_before(there: bool) -> void:
 		glass.put("kit")
 	elif there:
 		glass.slid = minf(glass.slid, 50.0)
+	else:
+		_put_as_left(Lenses.last_on(game.sim))
 	_suit()
 	eyes.go_before(there)
 	_greeting = 0.7 if there else 0.0
@@ -460,7 +467,10 @@ func tap(at: Vector2) -> void:
 func put_lens(which: String) -> void:
 	if which == glass.lens or lapse.is_on():
 		return
-	glass.put(which)
+	_put_as_left(which)
+	if not eyes.before and not glass.is_on_tripod():
+		Lenses.of(game.sim).on = which
+		game.sim.dirty = true
 	game.sound.effect("tap", 1.0, 0.5)
 	if glass.is_on_tripod():
 		_look_ahead()
@@ -469,6 +479,12 @@ func put_lens(which: String) -> void:
 		look_at_them(_somebody())
 	_fits = false
 	_aim()
+
+
+## The camera comes up with the lens that was on, as long as it was left. Only what the player slid counts, and only while they
+## hold it: not what one shot needed, or a picture with them in it.
+func _put_as_left(which: String) -> void:
+	glass.put(which, float(Lenses.of(game.sim).at.get(which, 0.0)))
 
 
 func _somebody() -> Dictionary:
@@ -491,6 +507,9 @@ func slide_to(what: String, to: float) -> void:
 		"length":
 			var went := glass.goes_to_them()
 			glass.slid = to
+			if not eyes.before and not glass.is_on_tripod():
+				Lenses.of(game.sim).at[glass.lens] = snappedf(to, 0.1)
+				game.sim.dirty = true
 			_fits = false
 			if glass.goes_to_them() == went:
 				_suit()
@@ -738,18 +757,29 @@ func _take() -> void:
 		camera.tell(game.words.pictures.no_room)
 		return
 	camera.took(ImageTexture.create_from_image(picture))
-	var listed: String = spotting.count(lens)
-	if listed != "":
-		camera.tell(listed)
-	elif not card.is_empty():
-		camera.tell(game.album.kept_line(moment))
-	elif "kept" not in _kept().told:
+	var new := FieldJournal.add(game.sim, about.who, kept.id, game.clock.now())
+	var says := spotting.count(lens)
+	if says == "" and not card.is_empty():
+		says = game.album.kept_line(moment)
+	elif says == "" and "kept" not in _kept().told:
 		_kept().told.append("kept")
 		game.sim.dirty = true
-		camera.tell(game.words.pictures.kept)
+		says = game.words.pictures.kept
+	says = "\n".join([_in_journal(new), says].filter(func(t: String) -> bool: return t != ""))
+	if says != "":
+		camera.tell(says)
 	game.sound.effect("photo", 1.0, 0.8)
 	game.buzz(0.3)
 	await _then(lens, kept)
+
+
+## What is said when somebody is in the Field Journal for the first time, under their full names.
+func _in_journal(new: Array) -> String:
+	if new.is_empty():
+		return ""
+	var names := new.slice(0, 3).map(func(one: Array) -> String: return Wildlife.short(one[0], one[1]))
+	var words: Dictionary = game.words.journal
+	return (words.first if names.size() == 1 else words.first_more).format({"who": Content.listed(names.map(func(n: String) -> String: return n if n == names[0] else Wildlife.inside(n)))})
 
 
 ## The tripod takes a whole day. A touch on the button while it does leaves it at that.
@@ -778,6 +808,7 @@ func _film() -> void:
 	if kept.is_empty():
 		camera.tell(game.words.pictures.no_room)
 		return
+	FieldJournal.add(game.sim, about.who, kept.id, game.clock.now())
 	camera.took(ImageTexture.create_from_image(made.picture))
 	camera.tell(game.words.pictures.lapse_kept)
 	game.sound.effect("photo", 1.0, 0.8)
@@ -786,7 +817,7 @@ func _film() -> void:
 
 func _about(lens: Dictionary) -> Dictionary:
 	var portrait: Portrait = game.together.portrait
-	return {"t": game.clock.now(), "place": game.ashore.part().place if game.shore else "home", "under": under(lens), "lines": lines(), "with": portrait.friends_in(lens), "home": portrait.whose_home()}
+	return {"t": game.clock.now(), "place": game.ashore.part().place if game.shore else "home", "under": under(lens), "lines": lines(), "with": portrait.friends_in(lens), "home": portrait.whose_home(), "who": spotting.seen(lens)}
 
 
 ## One of what is on the screen while something is being done (play/pastimes.gd), without stopping it. It has no line to be
@@ -811,6 +842,8 @@ func snap() -> Texture2D:
 	var picture: Image = await photograph(lens)
 	_busy = false
 	kept = game.pictures.keep(picture, about)
+	if not kept.is_empty():
+		FieldJournal.add(game.sim, about.who, kept.id, game.clock.now())
 	if kept.is_empty():
 		game.hud.say(game.words.pictures.no_room, 4.0, "", true)
 		return null

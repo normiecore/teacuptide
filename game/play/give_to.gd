@@ -11,7 +11,9 @@ const CRAB := "crab"
 
 var game: Node
 var plant := ""  ## What is being given.
+var _painting := {}
 var whom := ""  ## Or who it is for.
+var line := {}  ## What is being given, if it was held in the satchel (play/hold_menu.gd): {kind, id, key}. Then friends and neighbours who want it are here too.
 
 
 func _init(main: Node) -> void:
@@ -52,16 +54,65 @@ func says(id: String) -> String:
 
 func open(id: String) -> void:
 	plant = id
+	line = {}
 	game.satchel.open(MODE)
 	game.hud.say((game.words.giving.who as String).format({"gift": _gift()}), 5.0)
 
 
+## Whether anybody who is here could have this, for the button over a thing that is held.
+func can_give(t: Dictionary) -> bool:
+	return _all_for(t).any(func(e: Dictionary) -> bool: return not e.get("no", false) and not e.has("place"))
+
+
+func open_thing(t: Dictionary) -> void:
+	line = {"kind": t.kind, "id": t.id}.merged({"key": t.key} if t.has("key") else {})
+	plant = t.id
+	game.satchel.open(MODE)
+	game.hud.say((game.words.throw.who as String).format({"what": str(t.name).to_lower()}), 5.0)
+
+
+## Everybody who could have it: whoever eats it, a friend who is visiting, and the neighbours who have asked for it. Those who
+## are somewhere else come last, with the `place`.
+func _all_for(t: Dictionary) -> Array:
+	var out := everybody(t.id) if t.kind == "gift" and game.mode == game.Mode.HOME and not game.travel.seated else []
+	if game.together.hosting() and game.mode == game.Mode.HOME and LettingGo.refuses(game.sim, t) == "" and Friends.can_be_given(game.content, {"kind": t.kind, "id": t.id}):
+		for id: String in game.together.others():
+			out.append({"who": "friend:" + id, "name": game.together.called(id)})
+	var away := []
+	for who: String in _asked(t):
+		if who == "little_one" or not out.any(func(e: Dictionary) -> bool: return e.who == "folk:" + who):
+			var here: bool = is_instance_valid(game.story_play.node_of(who))
+			var one: Dictionary = game.known.seek.one_of(who)
+			if here and (who == "little_one" or not one.is_empty()):
+				out.append({"who": "folk:" + who, "name": one.get("name", "The little one")})
+			elif not one.is_empty() and game.content.places.has(one.place):
+				away.append({"who": "folk:" + who, "name": one.name, "place": game.content.place_in(one.place)})
+	return out + away
+
+
+## The neighbours who have asked for this very thing (core/story_jobs.gd).
+func _asked(t: Dictionary) -> Array:
+	var kinds := {"stored": ["thing:" + t.id], "gift": ["gift:" + t.id, "fruit"], "dish": ["dish:" + t.id, "dish"], "material": [t.id]}
+	var wants: Array = kinds.get(t.kind, [])
+	if t.kind == "gift" and not Kitchen.is_fruit(game.content, t.id):
+		wants.erase("fruit")
+	var out := []
+	for job: Dictionary in StoryJobs.open(game.sim):
+		if job.get("who") is String and StoryJobs.of(game.sim, job.id).get("asked", false) and (job.get("takes", {}).keys() + job.get("or", {}).keys() if job.get("or") is Dictionary else job.get("takes", {}).keys()).any(func(what: String) -> bool: return what in wants) and job.who not in out:
+			out.append(job.who)
+	return out
+
+
 func fill(cloth: Cloth) -> void:
-	for each: Dictionary in everybody(plant):
+	for each: Dictionary in _all_for(line.merged({"name": ""})) if not line.is_empty() else everybody(plant):
 		var thing := {"kind": "who", "id": each.who, "picture": _picture(each.who), "name": each.name, "under": ""}
 		if each.get("no", false):
 			thing.short = game.words.giving.no
 			thing.under = thing.short
+		if each.has("place"):
+			thing.short = "at " + each.place
+			thing.under = thing.short
+			thing.place = each.place
 		cloth.things.append(thing)
 
 
@@ -141,6 +192,13 @@ func _middle_of(who: String) -> Vector3:
 func act(thing: Dictionary) -> void:
 	game.hud.cloth.open = false
 	game.hud.hush()
+	if thing.id.begins_with("friend:"):
+		if game.together.giving.give_to(thing.id.trim_prefix("friend:"), line.duplicate()):
+			game.save()
+		return
+	if thing.id.begins_with("folk:"):
+		_go_to_neighbour(thing.id.trim_prefix("folk:"))
+		return
 	if int(game.sim.state.bag.gifts.get(plant, 0)) < 1:
 		return
 	if thing.id == CRAB:
@@ -156,7 +214,37 @@ func act(thing: Dictionary) -> void:
 
 ## `short` was touched: they don't eat that, which they would show by handing it back.
 func refuse(thing: Dictionary) -> void:
+	if thing.has("place"):
+		game.hud.say((game.words.throw.away as String).format({"name": thing.name, "place": thing.place}), 5.0)
+		return
 	game.hud.say((game.words.giving.not_that as String).format({"name": thing.name}), 5.0)
+
+
+## Painted the first time it is wanted (ui/faces.gd), and the tray is laid out again with it.
+func _face(who: String) -> Texture2D:
+	var has := Faces.picture(game.hud.thumbs, who)
+	if has == null and not _painting.has(who):
+		_painting[who] = true
+		_paint_face(who)
+	return has
+
+
+func _paint_face(who: String) -> void:
+	await Faces.paint(game, who, game.hud.cloth)
+	_painting.erase(who)
+	if Faces.picture(game.hud.thumbs, who) != null and game.hud.cloth.open and game.satchel.mode == MODE:
+		game.satchel.fill()
+
+
+## They take it themselves once they are spoken to, and say what they have to say.
+func _go_to_neighbour(who: String) -> void:
+	var node: Node3D = game.story_play.node_of(who)
+	if not is_instance_valid(node):
+		game.hud.say((game.words.giving.gone as String).format({"name": game.words.giving.somebody}), 4.0)
+	elif who == "little_one":
+		game.known.seek.up_to(node, game.story_play.talk.bind(who, node))
+	else:
+		game.known.seek.go_to(game.known.seek.one_of(who))
 
 
 func _hand_over(who: String, id: String) -> void:
@@ -265,6 +353,8 @@ func _picture(who: String) -> Texture2D:
 	if who.begins_with("kin:"):
 		var c := Kin.by_uid(game.sim, int(who.get_slice(":", 1)))
 		return game.dressing.face_of({"who": who, "kind": c.id})
+	if who.begins_with("folk:") or who.begins_with("friend:"):
+		return _face(who)
 	return game.dressing.face_of({"who": who, "kind": ""})
 
 

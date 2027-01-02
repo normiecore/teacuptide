@@ -536,7 +536,7 @@ func _radio(on := true) -> void:
 	radio.cut()
 	main.together.door._signed_in = true
 	main.together.door.may_write = true
-	main.sim.state.friends.merge({"writes": on, "airs": on}, true)
+	main.sim.state.friends.merge({"writes": on, "airs": on, "agreed": Chat.RULES if on else 0}, true)
 	var pal: Dictionary = Visits.of(main.sim).pals[0]
 	pal.merge({"key": "k", "shut": "s", "air": {"x": "x", "w": "w"}, "lines": []}, true)
 	for n in RadioLines.MOST - 1:

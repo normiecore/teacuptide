@@ -146,7 +146,13 @@ func _note(line: Line, ask: Dictionary, owner_: String) -> void:
 	if ask.how == "GET":
 		_answer(line, 200 if there else 404, there.text if there else "", "Saved: %d\r\n" % there.saved if there else "")
 	elif there and there.owner != owner_:
-		_answer(line, 403)
+		# Whoever lives there may take a note from a place by their own door, as the real one has it.
+		var door: String = ask.headers.get("door", "")
+		var gate: Variant = notes.get(OurLink.note_name("home-" + door.get_slice("-", 1)))
+		var may: bool = ask.how == "DELETE" and door.begins_with("door-") and OurLink.note_name(door) == name and gate != null and gate.owner == owner_
+		if may:
+			notes.erase(name)
+		_answer(line, 204 if may else 403)
 	elif ask.how == "DELETE":
 		_answer(line, 204 if notes.erase(name) or bells.erase(name) else 404)
 	else:

@@ -265,6 +265,8 @@ func overhang() -> void:
 func around(land: Node3D, place: String, middle: Callable, open: Callable, things: Array) -> void:
 	var meshes := []
 	for node: MeshInstance3D in land.find_children("*", "MeshInstance3D", true, false):
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:  # A rough copy that is never seen.
+			continue
 		if not node is Gather and node.is_visible_in_tree() and not person.is_ancestor_of(node) and not main.nipper.body.is_ancestor_of(node) and node.mesh and not node.name.begins_with("ground") and not (node.material_override is ShaderMaterial and node.get_aabb().size.y < 0.02):
 			meshes.append(node)
 	person.rotation = Vector3.ZERO

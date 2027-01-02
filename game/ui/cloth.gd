@@ -465,7 +465,7 @@ func _draw() -> void:
 	if spread and down > 1.0:
 		Tray.line(self, _head() - 1.0, w)
 	if not full.is_empty():
-		Tray.gauge(self, _bold, Vector2(Tray.PAD, size.y - foot + 2.0), size.x - Tray.PAD * 2.0, full.part, full.says)
+		Tray.gauge(self, _bold, Vector2(Tray.PAD, size.y - foot + 2.0), size.x - Tray.PAD * 2.0, full.part, full.says, full.get("then", ""))
 	if spread and widest_down() > 1.0:  # No row is cut in half, so this is what tells that there are more.
 		var room := size.y - _head() - foot - 12.0
 		var long := room * room / (room + widest_down())

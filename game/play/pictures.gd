@@ -5,9 +5,9 @@ extends Node
 ## play/postcards.gd takes them.
 ##
 ## Each is three files beside the home: ID.jpg as it was taken, ID_small.jpg for the page, and ID.json with what is known of it:
-##   {t, place, under, lines, with, home, moment, again, drawn}
+##   {t, place, under, lines, with, home, moment, again, drawn, who}
 ## `place` is where in the game, `under` the line for beneath it, `lines` what a card made from it can say, `with` the names of
-## friends in it, `home` whose home it was if it was a friend's, and `moment` the card in the album it is also on, if it is.
+## friends in it, `who` the animals that can be made out in it (Spotting.seen), `home` whose home it was if it was a friend's, and `moment` the card in the album it is also on, if it is.
 ## `again` is a line from which it can be drawn once more (play/drawn_again.gd). One that came to this phone as only that line
 ## has no pictures of its own until somebody looks at it. Then it is drawn, and `drawn` says that this was how.
 ## One from the tripod (play/lapse.gd) has ID_film.mov, a day in eight seconds. That is never in any copy the game makes.
@@ -357,7 +357,7 @@ func want(p: Dictionary, then: Callable) -> void:
 	while not _queue.is_empty():
 		for i in 4:
 			await get_tree().process_frame
-		if not (is_instance_valid(game.crabs.book) and game.crabs.book is PicturesPage):
+		if not (is_instance_valid(game.crabs.book) and (game.crabs.book is PicturesPage or game.crabs.book is AnimalBook)):
 			break
 		if game.fingers_down() > 0:
 			continue
@@ -518,6 +518,8 @@ static func _tidy(from: Dictionary, id: String, t: float) -> Dictionary:
 		out[key] = (from[key] as String).left(LONGEST) if from.get(key) is String else ""
 	for key: String in ["lines", "with"]:
 		out[key] = (from[key] as Array).filter(func(l: Variant) -> bool: return l is String and l != "").slice(0, LINES) if from.get(key) is Array else []
+	if from.has("who"):
+		out.who = (from.who as Array).filter(func(one: Variant) -> bool: return one is Array and one.size() == 5 and one[0] is String and one[1] is String and one.slice(2).all(Mend.is_number)).slice(0, Spotting.MOST) if from.who is Array else []
 	if out.under == "":
 		out.under = Postcards._date(t)
 	return out

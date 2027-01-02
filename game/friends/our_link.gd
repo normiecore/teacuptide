@@ -113,7 +113,7 @@ func ask(what: String, with := {}) -> bool:
 		"leave": _leave()
 		"publish": _put_note(str(with.get("id", "")), str(with.get("text", "")))
 		"visit": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_GET, "/v1/notes/")
-		"unpublish": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_DELETE, "/v1/notes/")
+		"unpublish": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_DELETE, "/v1/notes/", "", Friends.yes(with.get("door")))
 		"ring": _ask(what, str(with.get("id", "")), HTTPClient.METHOD_PUT, "/v1/bells/", JSON.stringify({"to": str(with.get("to", "")), "n": int(with.get("n", 0))}))
 		"bells_here": _ask(what, "", HTTPClient.METHOD_PUT, "/v1/phone", JSON.stringify(with))
 		_: return false
@@ -170,12 +170,13 @@ func _put_note(id: String, text: String) -> void:
 
 
 ## The key is that of the home which is open now, also when the question has to wait and another is opened meanwhile.
-func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "") -> void:
+## `door`: the note is by my own door and may be somebody else's. The server takes it away for whoever lives there.
+func _ask(what: String, id: String, how: HTTPClient.Method, path: String, body := "", door := false) -> void:
 	var me := _me()
 	if me.is_empty() or not is_inside_tree():
 		_note_failed(what, id, NO_ANSWER, "No home is open.")
 		return
-	_queue.append({"what": what, "id": id, "how": how, "path": path, "body": body, "key": me.key, "since": _now()})
+	_queue.append({"what": what, "id": id, "how": how, "path": path, "body": body, "key": me.key, "since": _now(), "door": door})
 	_ask_next()
 
 
@@ -191,6 +192,8 @@ func _go(of: Dictionary) -> void:
 		headers.append("Content-Type: " + ("application/json" if of.what in ["ring", "bells_here"] else "text/plain; charset=utf-8"))
 	if of.what == "publish" and of.id.begins_with("invite-"):
 		headers.append("Kind: invite")
+	if of.get("door") == true:
+		headers.append("Door: " + of.id)
 	var web := HTTPRequest.new()
 	web.use_threads = false  # With a thread, Godot 4.8 stops the whole game for good when the server never answers and we give up: play/newer.gd.
 	web.max_redirects = 0  # The key goes along with every request, and nowhere else.

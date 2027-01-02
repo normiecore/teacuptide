@@ -60,6 +60,7 @@ const OPENS := "teacuptide://visit/"
 const INVITE_LONG := 12
 const INVITE_FOR := 14.0 * 86400.0
 const INVITE_LEFT := 7.0 * 86400.0  ## One with less time than this isn't sent any more.
+const LOCKED := 3  ## The kind of note that is locked for whoever lives there. A gate says so if its game opens them.
 const MOST_INVITES := 6  ## Kept in mind. Somebody may have come by one that has run out since.
 const HOME_FOR := 20.0 * 3600.0  ## A friend who was at home this recently has a light on, and the shells glow.
 const PRINTS_LAST := 3.0 * 86400.0
@@ -288,6 +289,7 @@ static func knock(sim: Sim, code: String, gate: Dictionary, now: float) -> Dicti
 	if not pal.is_empty():
 		pal.shut = gate.shut
 		pal.wait = true
+		take_locks(pal, gate)
 		greet(pal, now)
 	return pal
 
@@ -732,7 +734,8 @@ static func gate_of(sim: Sim) -> String:
 		if pal.get("has") != _seal(d.key) and pal.get("yes", {}).get("key") == _seal(d.key):
 			yes[_seal(pal.code + d.code)] = pal.yes.text
 	return JSON.stringify({"v": 2, "name": Friends.outside(sim), "at": _seal(d.key), "shut": d.lock.get("shut", ""), "read": read, "yes": yes,
-		"mark": Along.mark_of(sim.state), "turn": int(d.turn), "own": d.own.get("text", "") if d.own.get("key") == _seal(d.key) else ""})
+		"mark": Along.mark_of(sim.state), "turn": int(d.turn), "own": d.own.get("text", "") if d.own.get("key") == _seal(d.key) else "",
+		"notes": LOCKED if d.lock.get("open", "") != "" and d.lock.get("shut", "") != "" else 2})
 
 
 ## My key, and who had been let go when it was new. Nobody can tell from the gate when somebody is turned away later.
@@ -813,7 +816,7 @@ static func locked(sim: Sim, pal: Dictionary, key: String, text: String) -> void
 	sim.dirty = true
 
 
-## {v, name, at, shut, read, yes, mark, turn, own}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
+## {v, name, at, shut, read, yes, mark, turn, own, notes}, or {} if it makes no sense. `yes` is there for somebody who was let in. The first version had
 ## the whole home here.
 static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 	var json := JSON.new()
@@ -822,7 +825,8 @@ static func read_gate(text: String, sim: Sim, whose: String) -> Dictionary:
 	var yes: Variant = Friends._group(json.data.get("yes")).get(_seal(of(sim).code + whose))
 	return {"v": _whole(json.data.v), "name": _known_name(json.data.get("name")), "at": json.data.at if json.data.get("at") is String else "",
 		"shut": _known_shut(json.data.get("shut")), "read": _read_places(json.data), "yes": yes if yes is String and yes.length() < 400 else "",
-		"mark": known_mark(json.data.get("mark")), "turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else ""}
+		"mark": known_mark(json.data.get("mark")), "turn": _whole(json.data.get("turn")), "own": json.data.own if json.data.get("own") is String and json.data.own.length() < 1000 else "",
+		"notes": _whole(json.data.get("notes"))}
 
 
 ## Whether it was kept by a game newer than this one, which knows records up to `known`. Then it is this game that has to be
@@ -1052,8 +1056,9 @@ static func claim(sim: Sim, pal: Dictionary, slot: int) -> void:
 static func move_place(sim: Sim, pal: Dictionary, standing: String) -> void:
 	var json := JSON.new()
 	var there := Friends._list(json.data.get("acts")) if json.parse(standing) == OK and json.data is Dictionary else []
+	var said := Friends._list(json.data.get("said")) if json.data is Dictionary and is_mine(sim, pal, standing) else []  # A locked one.
 	pal.acts = pal.acts.filter(func(a: Dictionary) -> bool:
-		return not there.any(func(b: Variant) -> bool: return b is Dictionary and _whole(b.get("n")) == int(a.n) and is_same(b.get("do"), a.do)))
+		return _said(sim, a) not in said and not there.any(func(b: Variant) -> bool: return b is Dictionary and _whole(b.get("n")) == int(a.n) and is_same(b.get("do"), a.do)))
 	pal.slot = -1
 	sim.dirty = true
 
@@ -1134,6 +1139,74 @@ static func note(sim: Sim, pal: Dictionary, crab: Dictionary) -> String:
 static func is_from(text: String, code: String) -> bool:
 	var json := JSON.new()
 	return json.parse(text) == OK and json.data is Dictionary and is_same(json.data.get("from"), code)
+
+
+# --- A note only the friend can read ----------------------------------------------------------------------------------
+#
+# A note by a door is locked for whoever lives there, once their gate says that their game can open one. A game from
+# before that gets it as it always was. Around the locked words are only a mark by which I know my own note again, and
+# one for each thing in it, so that I can tell what stands there already. Both are made with my half of my own lock,
+# which never leaves this phone, so they mean nothing to anybody else.
+
+
+## The gate says whether their game opens a locked note. True if that is news, so that my note has to go again.
+static func take_locks(pal: Dictionary, gate: Dictionary) -> bool:
+	var can: bool = int(gate.get("notes", 0)) >= LOCKED and gate.get("shut", "") != ""
+	if can == (pal.get("locks") == true):
+		return false
+	if can:
+		pal.locks = true
+	else:
+		pal.erase("locks")
+	return true
+
+
+## Whether my note to them is to be locked.
+static func locks_for(sim: Sim, pal: Dictionary) -> bool:
+	return pal.get("locks") == true and pal.get("shut", "") != "" and of(sim).lock.get("open", "") != ""
+
+
+## `locked` is my note, locked for them. What goes by their door.
+static func wrap(sim: Sim, pal: Dictionary, locked: String) -> String:
+	return JSON.stringify({"v": LOCKED, "of": _mine(sim, pal.code), "said": pal.acts.map(func(a: Dictionary) -> String: return _said(sim, a)), "x": locked})
+
+
+## The locked words of a note, or "" if it is one that can be read as it is.
+static func locked_in(text: String) -> String:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) != LOCKED:
+		return ""
+	return json.data.x if json.data.get("x") is String else ""
+
+
+## Whether a note by their door is my own, locked or not.
+static func is_mine(sim: Sim, pal: Dictionary, text: String) -> bool:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary:
+		return false
+	return is_same(json.data.get("of"), _mine(sim, pal.code)) if _whole(json.data.get("v")) == LOCKED else is_same(json.data.get("from"), of(sim).code)
+
+
+## Whether a note by my door, as it can be read, is nobody's: not a note at all, or from somebody I turned away or let go.
+## Its place can be cleared for somebody else. One that only a newer game understands is left.
+static func is_nobodys(sim: Sim, text: String) -> bool:
+	var json := JSON.new()
+	if json.parse(text) != OK or not json.data is Dictionary or _whole(json.data.get("v")) < 1:
+		return true
+	if _whole(json.data.v) > 2:
+		return _whole(json.data.v) == LOCKED and not json.data.get("x") is String
+	var code: String = json.data.from if json.data.get("from") is String else ""
+	if code == "" or code == of(sim).code or read_code(code) != code:
+		return true
+	return code in of(sim).let_go and find_pal(sim, code).is_empty() and not _was_invited(sim, code, json.data.get("inv"))
+
+
+static func _mine(sim: Sim, their_code: String) -> String:
+	return ("mine %s %s" % [of(sim).lock.get("open", ""), their_code]).sha256_text().left(16)
+
+
+static func _said(sim: Sim, act: Dictionary) -> String:
+	return ("said %s %d %s" % [of(sim).lock.get("open", ""), int(act.n), act.do]).sha256_text().left(16)
 
 
 ## Reads one of the notes at my door. Returns what came of it: {pal, new, invited, gifts, watered, printed}, {knock} for

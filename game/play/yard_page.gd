@@ -16,6 +16,7 @@ signal no_more  ## More was asked for than it can be filled with.
 signal swap  ## To the other thing that it takes.
 signal make(id: String)
 signal make_pack
+signal take(kind: String, n: int)  ## So much of it is to come along.
 
 const CREAM := Tray.RIM
 const LACKS := Tray.LACKS
@@ -44,6 +45,10 @@ var place_of := Callable()  ## A material to where it lies on the screen, or INF
 var full := {}  ## How full it is, for Tray.gauge: part and says. Nothing for the pile, which holds any amount.
 var next := {}  ## {id, name, line, known} of what comes after, or nothing.
 var pack := {}  ## {id, name, line, can} of something larger to carry things in (core/carry.gd), or nothing. With `now` the first touch does it.
+var packs := Callable()  ## Whether a material can be chosen to come along, or nothing where nothing can.
+var along := {}  ## What is in the satchel of every material.
+var sack := {}  ## How full that is, for Tray.gauge, with the next size there is.
+var took := false  ## Something was chosen here.
 var _asked := false  ## It has been touched and has said what it is and takes. The next touch makes it.
 
 var _down := false
@@ -84,15 +89,28 @@ func is_open_shelf() -> bool:
 	return pile_at.is_valid()
 
 
+## Whether the slider for how much comes along is there, in place of what could be made.
+func is_packing() -> bool:
+	return is_open_shelf() and chosen != "" and packs.is_valid() and packs.call(chosen) and int(counts.get(chosen, 0)) > 0
+
+
+func slider_box() -> Rect2:
+	return low_box() if is_packing() else Rect2()
+
+
+func _slider() -> Vector2:
+	return AmountBar.line_in(slider_box().position.x, slider_box().end.x, int(counts.get(chosen, 0)))
+
+
 ## The button of a machine, or what comes after in the storehouse. With a pack to be made as well, each has half.
 func button_box() -> Rect2:
 	var low := low_box()
-	return low if pack.is_empty() else Rect2(low.position.x + low.size.x * 0.5 + 3.0, low.position.y, low.size.x * 0.5 - 3.0, low.size.y) if not next.is_empty() else Rect2()
+	return Rect2() if is_packing() else low if pack.is_empty() else Rect2(low.position.x + low.size.x * 0.5 + 3.0, low.position.y, low.size.x * 0.5 - 3.0, low.size.y) if not next.is_empty() else Rect2()
 
 
 func pack_box() -> Rect2:
 	var low := low_box()
-	return Rect2() if pack.is_empty() else low if next.is_empty() else Rect2(low.position, Vector2(low.size.x * 0.5 - 3.0, low.size.y))
+	return Rect2() if pack.is_empty() or is_packing() else low if next.is_empty() else Rect2(low.position, Vector2(low.size.x * 0.5 - 3.0, low.size.y))
 
 
 ## The lowest thing on the tray, or beside the button that closes the shelves.
@@ -100,7 +118,7 @@ func low_box() -> Rect2:
 	if is_open_shelf():
 		var tall := maxf(Tray.CLOSER * 2.0, 50.0 * _grown())
 		var wide := size.x - Tray.PAD * 2.0 - Tray.CLOSER * 2.0 - 8.0
-		return Rect2(size.x - Tray.PAD - wide if Tray.left else Tray.PAD, size.y - _safe.y - 10.0 - tall, wide, tall if not next.is_empty() or not pack.is_empty() else 0.0)
+		return Rect2(size.x - Tray.PAD - wide if Tray.left else Tray.PAD, size.y - _safe.y - 10.0 - tall, wide, tall if is_packing() or not next.is_empty() or not pack.is_empty() else 0.0)
 	var high := 54.0 * _grown()
 	return Rect2(Tray.PAD, size.y - _safe.y - 12.0 - high, size.x - Tray.PAD * 2.0, high)
 
@@ -158,6 +176,8 @@ func _gui_input(event: InputEvent) -> void:
 			_from = event.position
 			_slid = 0.0
 			_on = _at(event.position)
+			if _on == "slider":
+				_slide(event.position.x)
 		elif event.canceled:
 			_down = false
 		elif _down:
@@ -166,10 +186,18 @@ func _gui_input(event: InputEvent) -> void:
 				_do(_on)
 	elif event is InputEventMouseMotion and _down:
 		_slid = maxf(_slid, event.position.distance_to(_from))
+		if _on == "slider":
+			_slide(event.position.x)
+			return
 		var way: Vector2 = event.position - _from
 		if not is_open_shelf() and _from.y > tray_top() and way.y > Tray.PULLED and way.y > absf(way.x):
 			_down = false
 			done.emit()
+
+
+func _slide(x: float) -> void:
+	took = true
+	take.emit(chosen, AmountBar.pick(x, _slider(), 0, int(counts.get(chosen, 0))))
 
 
 func _at(at: Vector2) -> String:
@@ -177,6 +205,8 @@ func _at(at: Vector2) -> String:
 		return "away"
 	if not is_open_shelf() and at.y < tray_top():
 		return "away"
+	if is_packing() and slider_box().grow(6.0).has_point(at):
+		return "slider"
 	if pack_box().size.y > 0.0 and pack_box().has_point(at):
 		return "pack"
 	if button_box().size.y > 0.0 and button_box().grow(4).has_point(at):
@@ -207,6 +237,7 @@ func _do(what: String) -> void:
 				chosen = ""
 				help = pack.line
 		"away": done.emit()
+		"slider": pass
 		"swap": swap.emit()
 		"less": times = maxi(1, times - 1)
 		"more":
@@ -266,7 +297,12 @@ func _say(foot: float, wide: float, left: float) -> void:
 
 ## Where the words end, over the gauge and the buttons.
 func words_foot() -> float:
-	return low_box().position.y - 10.0 - (Tray.gauge_high() + 10.0 if not full.is_empty() else 0.0)
+	return low_box().position.y - 10.0 - (Tray.gauge_high() + 10.0 if not _bar().is_empty() else 0.0)
+
+
+## The satchel while something is being packed, and the shelves otherwise.
+func _bar() -> Dictionary:
+	return sack if is_packing() else full
 
 
 func _draw_open_shelf() -> void:
@@ -276,14 +312,18 @@ func _draw_open_shelf() -> void:
 		_offer(pack_box(), pack.id, said.pack_make if makes else pack.name, true, pack.can and (_asked or pack.get("now", false)), "pack")
 	if not next.is_empty():
 		_offer(button_box(), next.id, said.next.format({"name": next.name}), next.known, next.known, "button")
-	if not full.is_empty():
+	if is_packing():
+		Tray.well(self, slider_box(), false)
+		AmountBar.draw(self, _font, _slider(), slider_box().get_center().y, int(along.get(chosen, 0)), 0, int(counts.get(chosen, 0)))
+	var bar := _bar()
+	if not bar.is_empty():
 		var box := Rect2(Tray.PAD - 4.0, low_box().position.y - 14.0 - Tray.gauge_high(), size.x - Tray.PAD * 2.0 + 8.0, Tray.gauge_high() + 8.0)
 		Tray.well(self, box, false, true)
-		Tray.gauge(self, _font, box.position + Vector2(8.0, 5.0), box.size.x - 16.0, full.part, full.says)
+		Tray.gauge(self, _font, box.position + Vector2(8.0, 5.0), box.size.x - 16.0, bar.part, bar.says, bar.get("then", ""))
 	_say(words_foot(), size.x - 40.0, 20.0)
 	var at: Vector2 = place_of.call(chosen) if chosen != "" else Vector2.INF
 	if at != Vector2.INF:
-		var many := str(int(counts.get(chosen, 0)))
+		var many := str(int(counts.get(chosen, 0))) if int(along.get(chosen, 0)) < 1 or not is_packing() else (said.yours as String).format({"n": int(along[chosen]), "have": int(counts.get(chosen, 0))})
 		var points := Paper.pt(18)
 		var wide := maxf(30.0 * _grown(), _font.get_string_size(many, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + 18.0)
 		var tag := Rect2(at - Vector2(wide * 0.5, 34.0 + 15.0 * _grown()), Vector2(wide, 30.0 * _grown()))
