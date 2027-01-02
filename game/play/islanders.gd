@@ -390,6 +390,8 @@ func _play(who: String, lines: Array, done: Callable) -> void:
 	if lines.is_empty():
 		done.call()
 		return
+	if lines.any(func(line: String) -> bool: return line.begins_with("nipper: ")):
+		game.nipper.come()
 	var whom: Node3D = _cast(who).get("node")
 	if whom:
 		talks_to(who, whom, Folk.name_of(who, game.sim), lines.map(func(line: String) -> String:
@@ -414,7 +416,7 @@ func _cast(who: String) -> Dictionary:
 	if inside:
 		return {"node": inside, "name": Folk.name_of(who, game.sim)}
 	var visits: Variant = game.home.bartle if who == "bartle" and game.shore == null else null
-	var there: Variant = game.nipper.body if who == "nipper" else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
+	var there: Variant = game.nipper.body if who == "nipper" and game.nipper.is_here() else visits if is_instance_valid(visits) else seated.get(who, _caller if who == _caller_who else (game.shore.people.get(who) if game.shore else null))
 	if Story.on and not is_instance_valid(there) and game.shore == null:
 		there = game.story_play.guest(who)
 	if not is_instance_valid(there) or not there.is_visible_in_tree():

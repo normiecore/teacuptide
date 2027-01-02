@@ -1355,7 +1355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and holding.press(event.position):  # Bare ground, and nobody on it.
 					pass
-				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and (crabs.press(event.position) or residents.press(event.position)):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
@@ -1366,10 +1366,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_pair = []
 				hands.unpress()
 				crabs.unpress()
+				residents.unpress()
 				moods.let_go()
 		else:
 			hands.unpress()
 			crabs.unpress()
+			residents.unpress()
 			moods.let_go()
 			var was_down := _touches.erase(event.index)
 			_stepped = false
@@ -1391,6 +1393,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
+			residents.unpress()
 			if not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				if _zooms:
 					_slide_zoom(event.relative.y)
@@ -2495,6 +2498,7 @@ func _lose_fingers() -> void:
 	hud.note.held = ""
 	hands.unpress()
 	crabs.unpress()
+	residents.unpress()
 	hands.lay_down()
 	arrange.lose_finger()
 	holding.lose_finger()

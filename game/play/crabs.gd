@@ -837,6 +837,9 @@ func _lift(p: SmallCrabs.Pal) -> void:
 
 ## Called while one is in the hand.
 func carry(job: Dictionary, dt: float) -> void:
+	if job.has("line"):  # Pim, Bo, Dilly and Tuck, all at once.
+		game.residents.carry(job, dt)
+		return
 	var p: SmallCrabs.Pal = job.pal
 	if not is_instance_valid(p.node):
 		game.hands.carrying = {}
@@ -847,6 +850,9 @@ func carry(job: Dictionary, dt: float) -> void:
 
 
 func let_go(job: Dictionary) -> void:
+	if job.has("line"):  # Pim, Bo, Dilly and Tuck, all at once.
+		game.residents.let_go(job)
+		return
 	var p: SmallCrabs.Pal = job.pal
 	if not is_instance_valid(p.node):
 		return
@@ -883,6 +889,9 @@ func let_go(job: Dictionary) -> void:
 
 ## The finger was taken away, for a call or another home. It is back where it was picked up.
 func put_back(job: Dictionary) -> void:
+	if job.has("line"):  # Pim, Bo, Dilly and Tuck, all at once.
+		game.residents.put_back(job)
+		return
 	var p: SmallCrabs.Pal = job.pal
 	if not is_instance_valid(p.node):
 		return

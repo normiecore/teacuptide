@@ -28,7 +28,10 @@ func say(text: String, seconds := 0.0, aloud := false, over_him := false) -> voi
 	var line := nipper._fill(text, nipper.idea)
 	nipper._last = line
 	var held := seconds if seconds > 0.0 else 2.8 + line.length() * 0.05
-	game.hud.say(line, held, "Nipper", aloud, Names.spans(line, nipper._names_in(nipper.idea)), _head_on_screen if over_him else Callable())
+	var here := nipper.is_here()  # From up at home nobody hears him, so it is only to be read.
+	game.hud.say(line, held, "Nipper" if here else "", aloud, Names.spans(line, nipper._names_in(nipper.idea)), _head_on_screen if over_him else Callable())
+	if not here:
+		return
 	if game.hud.hushed and not aloud:
 		return
 	nipper._talking = minf(held, 0.5 + line.length() * 0.035)
@@ -51,6 +54,8 @@ func later(text: String) -> void:
 ## The same for something that is over there: not said any more once the player has gone up or down in the meantime. With
 ## `place`, nor once they have walked on from there.
 func later_here(text: String, place := "") -> void:
+	if not nipper.is_here():
+		return
 	if text not in nipper._queue:  # It is dropped by its words, so it must not wait there twice.
 		nipper._queue.append(text)
 	nipper._only_at[text] = [game.shore, place]
@@ -129,7 +134,7 @@ func _coach(dt: float) -> void:
 	var sim: Sim = game.sim
 	_beckon -= dt
 	# How to get home, told once while there is still plenty to do, so that it is known before it is wanted.
-	if game.mode == game.Mode.SHORE and sim.walked_in == "" and nipper.idea.get("id", "") == "gather" and int(nipper.idea.have) >= 2 and nipper._queue.is_empty() and not sim.seen("way_back"):
+	if game.mode == game.Mode.SHORE and sim.walked_in == "" and nipper.idea.get("id", "") == "gather" and int(nipper.idea.have) >= 2 and nipper._queue.is_empty() and not sim.seen("way_back") and nipper.is_here():
 		sim.mark_seen("way_back")
 		if int(sim.state.visit.number) < 3:
 			later(game.words.nipper.way_back.format({"crab": game.sentence_name()}))
@@ -183,12 +188,14 @@ func _talk(dt: float) -> void:
 	if not nipper._queue.is_empty():
 		if _has_said_enough():
 			_keep_for_later()
+		elif not nipper.is_here():
+			nipper.come()
 		elif nipper._time - nipper._own_ends > (GAP_EARLY if _is_early() else Nipper.GAP) and (nipper._hush > Nipper.BREATH or game.shore or _is_early()):
 			_say_unasked(nipper._queue.pop_front())
 		return
 	if nipper._told > 0 or not game.ideas_on or nipper.idea.is_empty():
 		return
-	if nipper.idea.id in Nipper.SILENT or _was_told(_name_of(nipper.idea)):  # The line at the top is enough. He goes and stands by it.
+	if nipper.stays_home() or nipper.idea.id in Nipper.SILENT or _was_told(_name_of(nipper.idea)):  # The line at the top is enough. He goes and stands by it.
 		nipper._told = 1
 		nipper.life.show_place()
 		return

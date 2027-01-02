@@ -417,7 +417,14 @@ func case_news_is_told_once() -> void:
 		var said: String = main.hud.toast_text()
 		if line in said and (heard.is_empty() or heard[-1] != said):
 			heard.append(said)
-	check(heard.size() == 1, "once: %s" % [heard])
+	# Once the first hour is over he keeps it, with three dots over him, until somebody touches him.
+	check(heard.is_empty() and main.nipper._small_news.filter(func(l: String) -> bool: return line in l).size() == 1, "he keeps it once: %s, %s" % [heard, main.nipper._small_news])
+	for i in 6:
+		main.nipper.ask()
+		await wait(0.5)
+		if line in main.hud.toast_text():
+			heard.append(main.hud.toast_text())
+	check(heard.size() == 1, "and tells it once: %s" % [heard])
 
 
 func case_after_a_very_long_time() -> void:

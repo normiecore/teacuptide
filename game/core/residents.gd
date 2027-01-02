@@ -18,6 +18,18 @@ static func are_here(sim: Sim) -> bool:
 	return sim.creature_step(CRABLETS) == "settled"
 
 
+## The middle of the place the player has put their line, or null while they stand where they like. Kept beside when they came, as
+## "stands": [x, y].
+static func stands(sim: Sim) -> Variant:
+	var at: Variant = sim.state.creatures.get(CRABLETS, {}).get("stands")
+	return Vector2i(int(at[0]), int(at[1])) if at is Array and at.size() == 2 else null
+
+
+static func stand_at(sim: Sim, tile: Vector2i) -> void:
+	sim.state.creatures[CRABLETS].stands = [tile.x, tile.y]
+	sim.dirty = true
+
+
 ## Those who are here and have not said hello, in the order of the line.
 static func unmet(sim: Sim) -> Array:
 	return LINE.filter(func(id: String) -> bool: return not Named.is_met(sim, id)) if are_here(sim) else []

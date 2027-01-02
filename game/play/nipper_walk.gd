@@ -6,6 +6,8 @@ const SPEED := 3.6
 
 var nipper: Nipper
 var _hop_high := 0.7
+var _goes := false  ## He is on his way home from a beach.
+var _at_home := Vector2i(2, 5)  ## The tile he left there.
 var _watched := -1  ## The thing being made that he has already stepped back from.
 var game: Node:
 	get: return nipper.game
@@ -17,7 +19,15 @@ func _init(of: Nipper) -> void:
 
 func _stand(dt: float) -> void:
 	var parent: Node3D = game.home
-	if game.mode == game.Mode.MOVING:
+	var stays := nipper.stays_home()
+	var size := Nipper.SMALLER if stays else 1.0
+	if nipper.body.scale.x != size:  # Too slowly to be noticed.
+		nipper.body.scale = Vector3.ONE * (move_toward(nipper.body.scale.x, size, dt * 0.02) if nipper.is_here() and nipper.body.scale.x > size else size)
+	if stays:
+		if _stays_out(dt):
+			return
+		parent = game.shore if game.shore else game.home
+	elif game.mode == game.Mode.MOVING:
 		parent = game.person
 	elif game.shore:
 		parent = game.shore
@@ -26,14 +36,18 @@ func _stand(dt: float) -> void:
 		nipper._hop = 0.0
 		nipper.life.stop()
 		nipper.body.reparent(parent)
-		nipper.body.scale = Vector3.ONE
+		nipper.body.scale = Vector3.ONE * size
 		nipper._path.clear()
-		if parent != game.person:
+		if stays and parent == game.home:
+			nipper._tile = _at_home
+			nipper.body.position = nipper._middle(_at_home)
+			nipper._hop = 1.0
+		elif parent != game.person:
 			nipper._tile = _beside(game.walker.tile, 2)
 	var rest := Vector3.ZERO
 	if parent == game.person:
 		rest = nipper.life.on_hat()
-	elif game.travel.seated:
+	elif nipper.sits_along():
 		rest = Travel.SEAT + Vector3(0.95, 0.02, -0.15)
 	else:
 		if nipper._hop >= 1.0:
@@ -56,6 +70,72 @@ func _stand(dt: float) -> void:
 			return
 		nipper.body.position = rest
 		nipper._tile = game.walker.tile
+
+
+## Once he lives at home. Returns whether there is nothing to do for him: he is up there while the player is on a beach, or
+## just leaving it.
+func _stays_out(dt: float) -> bool:
+	var body := nipper.body
+	var out: bool = body.get_parent() != game.home
+	if game.shore == null or game.mode == game.Mode.MOVING:
+		_goes = false
+		nipper._with = 0.0
+		if out:
+			_go_up()
+		return false if game.shore == null else true
+	if _goes:
+		nipper._hop = minf(1.0, nipper._hop + dt / 0.5)
+		body.global_position = nipper._hop_from.lerp(_behind_us(), smoothstep(0.0, 1.0, nipper._hop)) + Vector3(0, sin(nipper._hop * PI) * _hop_high, 0)
+		if nipper._hop >= 1.0:
+			_goes = false
+			_go_up()
+		return true
+	if not out:
+		return true
+	if nipper._with <= 0.0 and nipper._hop >= 1.0 and nipper._talking <= 0.0 and nipper._queue.is_empty() and not game.close.is_on() and not game.hud.is_open() and not game.story_play.is_saying():
+		nipper.life.stop()
+		nipper._path.clear()
+		_goes = true
+		nipper._hop_from = body.global_position
+		nipper._hop = 0.0
+		body.flying = true
+		return true
+	return false
+
+
+## To the player on a beach, in one hop from just out of the picture.
+func come_down() -> void:
+	_goes = false
+	var body := nipper.body
+	if body.get_parent() != game.home or game.mode == game.Mode.MOVING:
+		return
+	_at_home = nipper._tile
+	nipper.life.stop()
+	nipper._path.clear()
+	body.reparent(game.shore)
+	body.scale = Vector3.ONE * Nipper.SMALLER
+	body.global_position = _behind_us()
+	nipper._tile = _beside(game.walker.tile, 2)
+	nipper._hop_from = body.global_position
+	nipper._hop = 0.0
+
+
+func _go_up() -> void:
+	nipper.life.stop()
+	nipper._path.clear()
+	nipper.body.reparent(game.home, false)
+	nipper.body.scale = Vector3.ONE * Nipper.SMALLER
+	nipper.body.flying = false
+	nipper._tile = _at_home
+	nipper._hop = 1.0
+	nipper.body.position = game.home.tile_middle(_at_home)
+
+
+## Just out of the picture, behind whoever is looking.
+func _behind_us() -> Vector3:
+	var at: Vector3 = game.person.global_position
+	var way: Vector3 = game.view.global_position - at
+	return at + Vector3(way.x, 0, way.z).limit_length(5.0)
 
 
 ## Whether this one thing is what the line at the top asks for: "shell", "tide" or "lump". Then its star comes more often and
@@ -219,6 +299,10 @@ func _walk(dt: float) -> void:
 			if nipper._path.is_empty():
 				return
 		var goal := nipper._tile if not nipper._path.is_empty() else _goal_tile()
+		if nipper._path.is_empty() and not nipper._is_needed():  # Where he likes, unless somebody is standing on him.
+			if nipper._tile != game.walker.tile and nipper._open(nipper._tile):
+				return
+			goal = nipper._tile
 		if House.is_up(goal):  # He leaves the stairs to whoever lives here, as the small crabs do.
 			goal = House.down(goal)
 		# He waits by the thing, or stays within a few steps of the player if it is nothing in particular.
@@ -263,6 +347,8 @@ func _walk(dt: float) -> void:
 
 ## Out of the picture, to somewhere he can still see it from. `eye` is where the camera is.
 func stand_back(middle: Vector3, eye: Vector3, at_once := false) -> void:
+	if not nipper.is_here():
+		return
 	var front := Vector2(eye.x - middle.x, eye.z - middle.z).normalized()
 	var best := nipper._tile
 	var least := INF
