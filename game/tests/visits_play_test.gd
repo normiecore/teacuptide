@@ -169,6 +169,8 @@ func a_code() -> void:
 	await press("ben", "Close")
 	check(phones.ben.sim.stored_count(Visits.HALF) == 0, "nothing else has happened")
 	await until(func() -> bool: return shelf.records.has(Visits.door_record(code("ann"), 0)), "his note is at Ann's door")
+	var standing: String = shelf.records[Visits.door_record(code("ann"), 0)].text
+	check(Visits.locked_in(standing) != "" and code("ben") not in standing and "shut" not in standing, "locked, so that only Ann's phone can read it")
 	await round_of("ben")
 	check(near("ben").copies.is_empty() and Visits.friends(phones.ben.sim).is_empty(), "he can't see her home")
 	await friends_page("ben")

@@ -128,6 +128,9 @@ func on_two_phones() -> void:
 	check(parcels("ann") == had + 1 and parcels("pad") == 0, "a present comes to one of them: %d and %d" % [parcels("ann") - had, parcels("pad")])
 	await round_of("ben")
 	check(Visits.can_leave_gift(pal("ben")), "Ben hears that it was found")
+	# While an invitation is out a phone looks at its door once a minute by itself. If that falls in the tablet's round, both
+	# read the door before either gate says so, and the present is at both: two phones at the same second, which this isn't about.
+	near("ann")._next_door = Neighbours.DOOR_EVERY
 	give("ben", true)
 	await round_of("ben")
 	await round_of("pad")

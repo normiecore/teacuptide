@@ -160,6 +160,9 @@ func recentre() -> void:
 		await tap_at(at)
 		await hear_out()
 	await wait(0.8)
+	if main.mode == main.Mode.HOME and v.zoom != 1.0:  # Something stood in front of them each time. What follows needs the whole garden in view.
+		v.recentre()
+		await wait(0.8)
 
 
 ## A touch may have been for somebody who stood in front, and then the view is close to them. Whoever plays hears them out
