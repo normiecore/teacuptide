@@ -319,7 +319,8 @@ func light() -> String:
 
 
 func step(dt: float) -> void:
-	hour = fposmod(hour + wrapf(_hour_to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
+	var to: float = game.pastimes.named("campfire").hour_there(_hour_to)
+	hour = fposmod(hour + wrapf(to - hour, -12.0, 12.0) * (1.0 - exp(-dt * 1.5)), 24.0)
 	if indoors.on():
 		indoors.step(dt)
 		return
@@ -380,6 +381,7 @@ func step(dt: float) -> void:
 	look.set_veil(game.view.veil, game.view.held)
 	var lamps: Array[Vector4] = home.lamps() + game.shore_lamps(sim) + game.pastimes.named("sailing").lights()
 	look.water.set_shader_parameter("glow_at", game.pastimes.named("sailing").sea_glow)
+	lamps.append_array(game.pastimes.named("campfire").lights())
 	game.pastimes.named("hearth").flicker(lamps)
 	look.set_lamps(lamps, game.view.middle())
 	game.hud.dark = look.night

@@ -41,7 +41,7 @@ var pack := ""  ## What they carry on their back (PackModels), or "". dress() pu
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var rungs_from := 0.0  ## How high the foot of the ladder is that they are on. Its rungs are counted from there.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
-var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", in the person's own space: left, then right.
+var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", or on what they play in "sit", in the person's own space: left, then right.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
 var talking := 0.0  ## Seconds left of saying something.
 var looks := {}  ## Skin, hair and face, see HeadModels.
@@ -417,7 +417,11 @@ func _crouch(down := 1.0) -> void:
 func _sit_down() -> void:
 	var t := _time
 	match _seated:
-		"sit": _sit(1.0)
+		"sit":
+			_sit(1.0)
+			if grip.size() == 2:
+				_hands(grip[0], grip[1])
+				_pole_to = [Vector3(-1, -0.35, -0.3), Vector3(1, -0.35, -0.3)]
 		"point": _sit(0.6)
 		"swing":
 			_sit(0.0)
