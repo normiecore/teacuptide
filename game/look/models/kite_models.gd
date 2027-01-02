@@ -116,7 +116,7 @@ static func hat_flower() -> Mesh:
 		m.stick(Vector3.ZERO, Vector3(0.02, 0.20, 0), 0.014, Color("6f9f58"), 5)
 		for i in 7:
 			var a := TAU * i / 7.0
-			m.ball(Vector3(0.02 + cos(a) * 0.075, 0.22, sin(a) * 0.075), 0.045, Color.WHITE, 6, 4)
+			m.ball(Vector3(0.02 + cos(a) * 0.075, 0.22, sin(a) * 0.075), 0.045, Color("ff8fb0"), 6, 4)
 		m.ball(Vector3(0.02, 0.24, 0), 0.045, Color("f2c94a"), 7, 5))
 
 
