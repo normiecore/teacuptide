@@ -590,10 +590,16 @@ static func _may_ride(sim: Sim, id: String) -> bool:
 	return true
 
 
-## A walk this person would like to come along for, or "". It is asked once a visit.
+## A lift the story's part is about now. Whoever said "Another day" and touches them again has most likely changed their mind,
+## and the list would otherwise stand still until the crab had been somewhere else.
+static func _is_waited_for(sim: Sim, id: String) -> bool:
+	return Story.on and not Favours.is_told(sim, id) and id in Story.about(Story.part(sim)).get("rides", [])
+
+
+## A walk this person would like to come along for, or "". It is asked once a visit, and one the story waits for at every touch.
 static func _ride_for(sim: Sim, who: String) -> String:
 	for id: String in rides():
-		if rides()[id].who == who and not Lenses.keeps(sim, who) and not rides()[id].get("comes", false) and not _said_today(sim, id) and _may_ride(sim, id):
+		if rides()[id].who == who and not Lenses.keeps(sim, who) and not rides()[id].get("comes", false) and (not _said_today(sim, id) or _is_waited_for(sim, id)) and _may_ride(sim, id):
 			return id
 	return ""
 

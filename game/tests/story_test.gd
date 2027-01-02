@@ -66,9 +66,37 @@ func _data_is_sound() -> void:
 	for id: String in Story._data.waits:
 		check(id in known, "somebody tells %s" % id)
 		wants.append(Story._data.waits[id].get("after", []))
+	_every_step_says_how()
 	for w: Array in wants:
 		check(Deeds.fault(content, w) == "", Deeds.fault(content, w))
 		check(not w.any(func(one: Dictionary) -> bool: return one.has("days") or one.has("visits")), "the main path waits for no date: %s" % [w])
+
+
+## Whoever is stuck on a step and asks is told what to do, and never its name again. A step that waits for a lift says more as
+## the lift goes on, and one that nobody can be touched for has words of its own.
+func _every_step_says_how() -> void:
+	var sim := _sim()
+	for p: Dictionary in Story.parts():
+		for s: Dictionary in p.get("steps", []):
+			if s.has("job") or not s.get("idea", "").begins_with(Story.STEP):
+				continue
+			var how := Story.how(sim, s, content.name_of)
+			check(how != "" and how != s.text and how != s.text + ".", "“%s” says what to do: %s" % [s.text, how])
+			check("{" not in how, "with every name in it: %s" % how)
+			var by: String = Story.with_whom(s)
+			var told: Variant = s.done[0].get("told", "") if s.done.size() == 1 else ""
+			if told is String and Folk.moments().get(told, {}).get("where", "") is String and Folk.moments().get(told, {}).get("where", "") == "never":
+				check(s.has("plain"), "“%s” ends with something nobody says when touched (%s, %s), so it needs its own “plain”" % [s.text, told, by])
+	for id: String in Folk.rides():
+		var ride: Dictionary = Folk.rides()[id]
+		var fresh := _sim()
+		check("There's room" in Story._how_to_bring(fresh, id, content.name_of), "%s: who to touch, and the answer" % id)
+		for i in Folk.SEATS:
+			fresh.state.folk.aboard.append({"id": "nobody_%d" % i, "who": "nobody_%d" % i, "walks": 0, "visit": 0})
+		Folk.of(fresh).aboard = Folk.rides().keys().filter(func(other: String) -> bool: return other != id and Folk.rides()[other].who != ride.who).slice(0, Folk.SEATS).map(func(other: String) -> Dictionary: return {"id": other, "who": Folk.rides()[other].who, "walks": 0, "visit": 0})
+		check("seats" in Story._how_to_bring(fresh, id, content.name_of), "%s: that the crab is full" % id)
+		Folk.of(fresh).aboard = [{"id": id, "who": ride.who, "walks": 0, "visit": 0}]
+		check("up on the crab" in Story._how_to_bring(fresh, id, content.name_of), "%s: and where they are once aboard" % id)
 
 
 func _words() -> Dictionary:

@@ -345,6 +345,46 @@ static func _how(step: Dictionary) -> String:
 	return StoryJobs.words().look if who == "" else StoryJobs.words().with.format({"who": StoryJobs._called(who)})
 
 
+## Exactly what to do about a step now, for whoever asks in the list or asks Nipper on the spot: its own "plain", or worked
+## out from what ends it and how far that has come. `named` gives a place its name. A lift takes three things in three places,
+## and this says the one that is next. Nobody is sent to a place they haven't been told of.
+static func how(sim: Sim, step: Dictionary, named: Callable) -> String:
+	if step.is_empty() or step.has("plain"):
+		return step.get("plain", "")
+	for deed: Dictionary in step.get("done", []):  # Not one of several ways to end it: then the lift is only how it is passed by.
+		var ride: Variant = deed.get("told", "")
+		if ride is String and Folk.rides().has(ride) and not Favours.is_told(sim, ride):
+			return _how_to_bring(sim, ride, named)
+	var who := with_whom(step)
+	var said := StoryJobs.words()
+	var at: String = step.get("at", "")
+	if who == "":
+		return said.look
+	if at == Tasks.HOME:
+		return said.with_home.format({"who": StoryJobs._called(who)})
+	if at != "" and sim.been_to(at):
+		return said.with_at.format({"who": StoryJobs._called(who), "place": named.call(at)})
+	return said.with.format({"who": StoryJobs._called(who)})
+
+
+static func _how_to_bring(sim: Sim, id: String, named: Callable) -> String:
+	var ride: Dictionary = Folk.rides()[id]
+	var said := StoryJobs.words()
+	var names := {"who": StoryJobs._called(ride.who)}
+	if not Folk.is_aboard(sim, ride.who):
+		if Folk.seats(sim).size() >= Folk.SEATS:
+			return said.lift_full.format(names)
+		var at := Folk.usual_place(sim, ride.who)
+		return (said.lift_at if at != "" and sim.been_to(at) else said.lift).format(names.merged({"place": named.call(at) if at != "" else ""}))
+	for deed: Dictionary in ride.get("until", []) if Favours.is_told(sim, ride.get("stays", "")) else []:
+		if deed.has("job") and not Deeds.met(sim, [deed]):  # Something keeps them up there, and it has its own words.
+			var job := StoryJobs.by_id(deed.job)
+			if job.has("plain"):
+				return job.plain
+	var to: String = ride.get("to", "")
+	return (said.lift_to if to != "" and sim.been_to(to) else said.lift_on).format(names.merged({"place": named.call(to) if to != "" else ""}))
+
+
 ## Whoever a step is done with, by its "with" or by who has to have said something.
 static func with_whom(step: Dictionary) -> String:
 	if step.has("with"):

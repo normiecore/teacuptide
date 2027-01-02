@@ -610,6 +610,9 @@ func _steps(task: Dictionary) -> Control:
 	var way := _way(task)
 	if way.says != "":
 		column.add_child(_words(way.says, 16, Cloth.SOFT, false))
+	var next := Tasks.next_step(task)
+	if task.get("question", false) and not next.is_empty() and _shown_how != next.get("idea", "") and _how(next) != "":
+		column.add_child(_go(game.words.quest.how, _show_how.bind(next.idea), false))
 	if puzzle != "" and _help(puzzle) < Quests.Help.TOLD:
 		column.add_child(_go(game.words.quest.hint if _help(puzzle) == Quests.Help.NONE else game.words.quest.how, _ask.bind(puzzle), false))
 	if way.answer != "":
@@ -746,6 +749,26 @@ func _add_help(column: Control, title: String, line: String, idea: Dictionary) -
 	column.add_child(box)
 
 
+var _shown_how := ""  ## The step of the story whose "how" is open under it.
+
+
+## Exactly what to do about a step of the story now, or "" where nothing can be said.
+func _how(step: Dictionary) -> String:
+	var game: Node = play.game
+	var idea: String = step.get("idea", "")
+	if idea.begins_with(Story.STEP):
+		return Story.how(game.sim, Story.step_of(idea), game.content.name_of)
+	return game.words.guide.get(idea, {}).get("plain", "")
+
+
+## A touch on a step of the story, or "Show me how": what to do stands under it, and a second touch puts it away.
+func _show_how(idea: String) -> void:
+	_shown_how = "" if _shown_how == idea else idea
+	if _shown_how != "":
+		play.game.nipper.help(idea, Quests.Help.TOLD)
+	_lay(false)
+
+
 func _ask(id: String) -> void:
 	var nipper: Nipper = play.game.nipper
 	nipper.help(id, Quests.Help.HINT if _help(id) == Quests.Help.NONE else Quests.Help.TOLD)
@@ -798,6 +821,8 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 	elif not step.done and step.has("of"):
 		var way: Dictionary = game.hopes.way_to(step.of)
 		action = way.go if way.answer != "" and way.get("main", true) else Callable()  # A touch on what to do never takes it out of sight, or keeps it.
+	elif not step.done and task.get("question", false) and _how(step) != "":  # In the story a touch says how. The button below walks.
+		action = _show_how.bind(step.idea)
 	elif not step.done and not step.get("optional", false) and step == Tasks.next_step(task):
 		var way := _way(task)
 		if way.answer != "" and way.get("main", true):
@@ -829,6 +854,8 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 		both.add_child(_words(_said().needs.format({"n": int(step.need)}), 16, Cloth.SOFT, false))
 	if int(step.get("growing", 0)) > 0 and not step.done:  # Or it would look as if what was planted hadn't counted.
 		both.add_child(_words(_said().growing.format({"n": int(step.growing)}), 16, Cloth.SOFT, false))
+	if not step.done and task.get("question", false) and step.get("idea", "") != "" and _shown_how == step.idea:
+		_add_help(both, "", _how(step), {})
 	var row := _marked(step.done, both, both)
 	if not action.is_valid():
 		return row
