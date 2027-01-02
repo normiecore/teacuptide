@@ -256,6 +256,8 @@ func leaving() -> void:
 	await press("ann", "Pip")
 	await write("ann", "The figs are ripe", "Leave line")
 	await until(func() -> bool: return read_page("ann").contains("left for Pip"), "it is left: " + read_page("ann"))
+	radio("ann").pages.look_again()  # As when a look at all friends ends just then.
+	check(read_page("ann").contains("left for Pip"), "and still says so: " + read_page("ann"))
 	await write("ann", "Take as many as you like", "Leave line")
 	await until(func() -> bool: return pal("ann").get("lines", []).size() == 2, "and another")
 	await picture("ann", "left")
