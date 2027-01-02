@@ -110,7 +110,7 @@ static func gauge_high() -> float:
 
 ## How full something is, `part` from 0 to 1 and over. Too full, there is a notch where it was meant to end, so that it shows
 ## without its colour too.
-static func gauge(on: CanvasItem, font: Font, at: Vector2, wide: float, part: float, says: String) -> void:
+static func gauge(on: CanvasItem, font: Font, at: Vector2, wide: float, part: float, says: String, then := "") -> void:
 	var over := part > 1.0
 	var ink := LACKS if over else RIM
 	on.draw_style_box(_plain(WELL, 4), Rect2(at, Vector2(wide, 6.0)))
@@ -121,7 +121,14 @@ static func gauge(on: CanvasItem, font: Font, at: Vector2, wide: float, part: fl
 	var points := Paper.pt(14)
 	while points > Paper.LEAST and font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > wide:
 		points -= 1
-	on.draw_string(font, at + Vector2(0, 7.0 + font.get_ascent(points)), says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, ink)
+	var foot := 7.0 + font.get_ascent(points)
+	on.draw_string(font, at + Vector2(0, foot), says, HORIZONTAL_ALIGNMENT_LEFT, -1, points, ink)
+	var left := wide - 14.0 - font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x  # What comes next, if there is room for it.
+	while points > Paper.LEAST and font.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > left:
+		points -= 1
+	var long := font.get_string_size(then, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+	if then != "" and long <= left:
+		on.draw_string(font, at + Vector2(wide - long, foot), then, HORIZONTAL_ALIGNMENT_LEFT, -1, points, Color(RIM, 0.72))
 
 
 static func line(on: CanvasItem, y: float, wide: float) -> void:

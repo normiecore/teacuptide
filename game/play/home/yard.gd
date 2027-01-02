@@ -59,7 +59,10 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 func offers(thing: Dictionary) -> Array:
 	if thing.id not in [Carry.STORE, Carry.PILE]:
 		return []
-	return [["look" if thing.id == Carry.STORE else "closer", func() -> void: go_to(thing, _shelves.bind(thing), false)]]
+	var out := [["look" if thing.id == Carry.STORE else "closer", func() -> void: go_to(thing, _shelves.bind(thing), false)]]
+	if Carry.is_chosen(game.sim):
+		out.append(["unload", func() -> void: go_to(thing, _empty.bind(thing), false)])
+	return out
 
 
 func _splash(pool: Dictionary) -> void:
@@ -353,11 +356,17 @@ func _explain(key: String) -> void:
 
 
 ## One touch, and everything in the satchel goes to where the rest is, and nothing else happens. With
-## nothing in the satchel for it, the same touch goes up close to what is there.
+## nothing in the satchel for it, or only what was chosen here for the next time ashore, the same touch goes up close.
 func _put_down(to: Dictionary) -> void:
+	if Carry.is_chosen(game.sim) or Carry.pack(game.sim).is_empty():
+		_shelves(to)
+	else:
+		_empty(to)
+
+
+func _empty(to: Dictionary) -> void:
 	var put := Carry.unload(game.sim)
 	if put.is_empty():
-		_shelves(to)
 		return
 	gesture("pick", 0.7)
 	var corner: Vector2 = game.hud.satchel.position + game.hud.satchel.size * 0.5
@@ -454,8 +463,13 @@ func _shelves(store: Dictionary, of := "") -> void:
 	used(store)
 	_see_shelves(store)
 	it.kinds = Materials.shown(game.sim).filter(func(of: String) -> bool: return int(it.counts.get(of, 0)) > 0)
-	it.about = func(of: String) -> String: return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
+	it.about = _about
 	it.help = line("none_yet" if it.kinds.is_empty() else "shelves")
+	it.along = Carry.pack(game.sim)
+	it.packs = Carry.counts
+	it.take.connect(_take_along)
+	_weigh(it)
+	_think_ahead()
 	it.make.connect(func(id: String) -> void:
 		_close()
 		game.satchel.open("making", id))
@@ -481,6 +495,51 @@ func _shelves(store: Dictionary, of := "") -> void:
 	var known := Patterns.knows(game.sim, id)
 	var waits := Refine.waits_for(game.sim, id).filter(func(w: Array) -> bool: return not w[1])
 	it.next = {"id": id, "name": game.content.name_of(id), "known": known, "line": line("known" if known else "wait_turn" if waits.is_empty() else waits[0][0])}
+
+
+## What it is for, or who ashore is waiting for some.
+func _about(of: String) -> String:
+	var wanted := Carry.asked(game.sim, of)
+	if not wanted.is_empty():
+		return line("pack_asked").format({"who": Sayings.capital(Folk.called(wanted.who, game.sim)), "n": wanted.n})
+	return "%s %s" % [game.words.home.stuff[of], game.where_from(of)]
+
+
+## So much of it comes along now. Nothing is used up and nothing is asked: the slider takes it back.
+func _take_along(of: String, n: int) -> void:
+	var was := int(Carry.pack(game.sim).get(of, 0))
+	Carry.choose(game.sim, of, n)
+	if was == int(Carry.pack(game.sim).get(of, 0)):
+		return
+	page.along = Carry.pack(game.sim)
+	game.sound.effect("tap", 1.0 + 0.3 * minf(1.0, Carry.part(game.sim)), 0.3)
+	_weigh(page)
+
+
+## The bar for the satchel, beside the slider.
+func _weigh(it: YardPage) -> void:
+	var left := (Carry.pack_room(game.sim) - Carry.weight(Carry.pack(game.sim))) / int(Carry.WEIGHT.get("driftwood", 2))
+	var part := Carry.part(game.sim)
+	var says: Dictionary = game.words.satchel.room
+	it.sack = {"part": part, "says": line("pack_over") if part > 1.0 else says.full if left < 1 else says.one if left == 1 else says.left.format({"n": left}), "then": Satchel.next_size(game)}
+
+
+## What somebody ashore has asked for is packed with one touch before they go, if there is enough of it.
+func _think_ahead() -> void:
+	if Carry.wants(game.sim):
+		return
+	for job: Dictionary in StoryJobs.open(game.sim):
+		if job.place != "home" and job.has("called") and StoryJobs.of(game.sim, job.id).get("asked", false):
+			var cost := {}
+			for kind: String in job.get("takes", {}):
+				if Carry.counts(kind):
+					cost[kind] = int(job.takes[kind]) * (StoryJobs.need(job) - StoryJobs.count(game.sim, job.id))
+			if cost.values().any(func(n: int) -> bool: return n > 0):
+				var was: Dictionary = game.sim.state.along
+				game.sim.state.along = {"cost": cost, "what": job.called}
+				if Carry.wants(game.sim):
+					return
+				game.sim.state.along = was
 
 
 func _see_shelves(store: Dictionary) -> void:
@@ -537,7 +596,7 @@ func _place_of(of: String) -> Vector2:
 
 ## The next larger thing to carry it all in, as the page shows it.
 func _larger() -> Dictionary:
-	var id := Carry.offer(game.sim)
+	var id := Carry.next(game.sim)
 	if id == "":
 		return {}
 	var short := Carry.needs(game.sim, id)
@@ -557,7 +616,7 @@ func _make_pack() -> void:
 		say("along_done", 4.0)
 		game.save()
 		return
-	var id := Carry.offer(game.sim)
+	var id := Carry.next(game.sim)
 	if not Carry.make(game.sim, id):
 		return
 	_close()
@@ -619,6 +678,11 @@ func _close() -> void:
 	if not is_instance_valid(was):
 		return
 	was.closing = true
+	if was.took:
+		game.fill_satchel()
+		game.hud.bump()
+		_explain("pack_kept")
+		game.save()
 	was.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	game.hud.show_page(null)
 	was.create_tween().tween_callback(was.queue_free).set_delay(0.3)

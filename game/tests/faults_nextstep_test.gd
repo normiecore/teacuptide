@@ -439,7 +439,7 @@ func case_a_thing_can_be_pulled_out_of_the_rows() -> void:
 	var at := cloth().middle_of(cloth().things.find_custom(func(t: Dictionary) -> bool: return t.id == "lantern"))
 	touch(at, true)
 	await wait(0.6)
-	check(main.hands.busy(), "it has come loose, into the hand")
+	check(main.satchel.menu.is_on(), "what can be done with it is there")
 	for i in 6:
 		slide_to(at - Vector2(0, 12.0 * (i + 1)), at - Vector2(0, 12.0 * i))
 		await process_frame

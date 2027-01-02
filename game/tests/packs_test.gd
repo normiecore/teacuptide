@@ -7,11 +7,13 @@ const T0 := 1782000000.0
 
 func play() -> void:
 	in_order()
+	chosen_at_home()
 	what_a_storehouse_holds()
 	saved()
 	what_friends_see()
 	what_nipper_says()
 	await made_by_touch()
+	await packed_by_touch()
 	await seen_on_the_back()
 	await it_grows()
 
@@ -55,14 +57,36 @@ func in_order() -> void:
 	check(Carry.pack_room(s) == 120 and Carry.on_back(s) == "backpack" and not Carry.make(s, "backpack"), "it holds twice as much, and there is only one")
 	Carry.unload(s)
 	s.mark_seen("made:planks")
-	check(Carry.offer(s) == "", "the next one waits until that is too little")
+	check(Carry.offer(s) == "" and Carry.next(s) == "framed_pack", "nobody brings the next one up until that is too little, but it can be seen")
 	s.state.bag.materials.fibre = 160
 	s.state.pack = {"fibre": 150}
 	Carry.come_home(s)
-	check(Carry.offer(s) == "framed_pack" and Carry.make(s, "framed_pack") and Carry.pack_room(s) == 200 and Carry.offer(s) == "", "then a framed pack, and that is the last")
+	check(Carry.offer(s) == "framed_pack" and Carry.make(s, "framed_pack") and Carry.pack_room(s) == 200 and Carry.offer(s) == "", "then a framed pack")
+	s.state.bag.materials.merge({"planks": 12, "rope": 9, "cloth": 10}, true)
+	check(not Carry.make(s, "tall_pack") and Carry.make(s, "side_pack") and Carry.pack_room(s) == 300 and Carry.make(s, "tall_pack") and Carry.pack_room(s) == 450, "then two more, one after the other")
+	check(Carry.next(s) == "" and Carry.on_back(s) == "tall_pack" and s.state.bag.materials.rope == 0, "and that is the last")
 	var looked := fresh()
 	looked.mark_seen("used:storehouse")
 	check(Carry.offer(looked) == "backpack" and Carry.needs(looked, "backpack") == {"fibre": 10, "driftwood": 2} and not Carry.make(looked, "backpack"), "somebody with a storehouse hears of it too, and it takes what it takes")
+
+
+func chosen_at_home() -> void:
+	var s := fresh({"fibre": 90, "driftwood": 20, "ship_wheel": 1})
+	Carry.choose(s, "fibre", 50)
+	Carry.choose(s, "driftwood", 99)
+	Carry.choose(s, "ship_wheel", 1)
+	check(Carry.pack(s) == {"fibre": 50, "driftwood": 20} and Carry.is_chosen(s), "so much as was chosen, and never more than there is: %s" % Carry.pack(s))
+	check(Carry.is_heavy(s) and s.state.bag.materials.fibre == 90, "too much is not refused, and nothing is used up")
+	Carry.choose(s, "driftwood", 0)
+	check(Carry.pack(s) == {"fibre": 50}, "and it can be put back")
+	var again := Sim.new(main.content, 7)
+	again.resume(SaveFile.decode(SaveFile.encode(s.state)), T0 + 60.0)
+	check(Carry.is_chosen(again) and Carry.at_hand(again, "fibre") == 90, "it is still chosen after the game was closed")
+	s.ashore = true
+	s.had = s.state.bag.materials.duplicate()
+	check(Carry.at_hand(s, "fibre") == 50, "ashore there is what came along")
+	s.come_home(T0)
+	check(not Carry.is_chosen(s) and Carry.unload(s) == {"fibre": 50}, "home again a touch empties it as ever")
 
 
 func what_a_storehouse_holds() -> void:
@@ -170,6 +194,42 @@ func made_by_touch() -> void:
 	await picture("made")
 
 
+## A pile on the shelves is touched, and a slider says how much of it comes along.
+func packed_by_touch() -> void:
+	await open_shelves("shelves")
+	var it := page()
+	check(it.pack.get("id", "") != "" and it.pack_box().size.y > 0.0, "the next size can be seen from the start")
+	var at: Vector2 = it.place_of.call("driftwood")
+	check(at != Vector2.INF, "the wood can be seen")
+	await tap_at(at)
+	check(it.chosen == "driftwood" and it.is_packing() and it.pack_box().size.y == 0.0, "a touch on the wood brings up how much comes along")
+	check(at.y < it.words_foot() - 40.0, "and the shelves stay in view")
+	var line := it._slider()
+	var y := it.slider_box().get_center().y
+	var has := int(sim.state.bag.materials.driftwood)
+	touch(Vector2(line.x, y), true)
+	slide_to(Vector2((line.x + line.y) * 0.5, y), Vector2(line.x, y))
+	await wait(0.2)
+	touch(Vector2((line.x + line.y) * 0.5, y), false)
+	await wait(0.2)
+	var n := int(Carry.pack(sim).get("driftwood", 0))
+	check(absi(n - has / 2) <= 1 and page() != null, "half way is half of it: %d of %d" % [n, has])
+	check(it.sack.part > 0.0 and it.sack.then != "", "a bar says how full that makes it, and what the next size takes: %s" % it.sack)
+	await picture("packing")
+	await tap_at(it.closer())
+	await until(func() -> bool: return page() == null, "it closes")
+	await wait(1.0)
+	await open_shelves("shelves_again")
+	check(int(Carry.pack(sim).get("driftwood", 0)) == n, "a touch on the storehouse doesn't take it out again")
+	await tap_at(page().closer())
+	await until(func() -> bool: return page() == null, "it closes again")
+	await wait(0.6)
+	check(main.furniture.sets.yard.offers(thing("storehouse")).any(func(o: Array) -> bool: return o[0] == "unload"), "held, it can all be put back")
+	main.furniture.sets.yard._empty(thing("storehouse"))
+	check(Carry.pack(sim).is_empty(), "and is")
+	await wait(1.5)
+
+
 ## From behind, on a beach and in every kind of coat. It comes off to sit.
 func seen_on_the_back() -> void:
 	var rig: Rig = main.person.rig
@@ -190,7 +250,7 @@ func seen_on_the_back() -> void:
 	main.view.set_process(false)
 	var worn := {"body": {"id": "yellow_coat", "dye": ""}, "head": {"id": "rain_hat", "dye": ""}}
 	for each: Array in [["", "yellow_coat", "bob", 2.85], ["backpack", "yellow_coat", "bob", 2.85], ["framed_pack", "yellow_coat", "bob", 2.85], ["backpack", "yellow_coat", "bob", 0.5], ["framed_pack", "yellow_coat", "bob", 1.6],
-			["backpack", "striped_shirt", "long", 2.4], ["framed_pack", "sun_dress", "long", 2.4], ["framed_pack", "patchwork_jacket", "braids", 2.85], ["framed_pack", "fishers_jumper", "bun", 0.3]]:
+			["backpack", "striped_shirt", "long", 2.4], ["framed_pack", "sun_dress", "long", 2.4], ["framed_pack", "patchwork_jacket", "braids", 2.85], ["framed_pack", "fishers_jumper", "bun", 0.3], ["side_pack", "yellow_coat", "bob", 2.85], ["side_pack", "yellow_coat", "bob", 1.6], ["side_pack", "striped_shirt", "long", 2.4], ["tall_pack", "yellow_coat", "bob", 2.85], ["tall_pack", "yellow_coat", "bob", 1.6], ["tall_pack", "sun_dress", "long", 2.4], ["tall_pack", "fishers_jumper", "bun", 0.3]]:
 		var on := worn.duplicate(true)
 		on.body.id = each[1]
 		if each[1] == "sun_dress":
