@@ -246,7 +246,7 @@ func case_more_names_than_room() -> void:
 	await _list()
 	var map := _map()
 	var before := "washing_cove"
-	for i in 12:
+	for i in 20:
 		var id := "further_%d" % i
 		main.content.places[id] = {"id": id, "name": "A Place Further In", "walk_in_from": before, "neighbours": []}
 		before = id
@@ -266,7 +266,7 @@ func case_more_names_than_room() -> void:
 	check(main.hud.is_open() and not one.folded, "a touch on a dot writes its name and goes nowhere")
 	_clear_of_each_other(map)
 	await picture("asking_dot_touched")
-	for i in 12:
+	for i in 20:
 		main.content.places.erase("further_%d" % i)
 	main.hud.close()
 
