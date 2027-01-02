@@ -136,7 +136,7 @@ func _step_view(dt: float) -> void:
 		_way.bring_back()
 	_press = move_toward(_press, 0.0, dt * 3.5)
 	# It stays faintly there, so nobody has to look for the way out.
-	var want := 0.0 if now == null or game.hud.is_open() else (1.0 if game.travel.untouched < 8.0 else 0.6)
+	var want := 0.0 if now == null or _is_covered() else (1.0 if game.travel.untouched < 8.0 else 0.6)
 	_button.modulate.a = move_toward(_button.modulate.a, want, dt * 2.5)
 	_button.visible = _button.modulate.a > 0.0
 	if _button.visible:
@@ -148,9 +148,14 @@ func _step_view(dt: float) -> void:
 	_step_camera(dt, want)
 
 
+## Something from the satchel can be chosen up on a shell in the bay. The fingers are that tray's then, and no button lies over it.
+func _is_covered() -> bool:
+	return game.hud.is_open() or game.hud.cloth.open
+
+
 ## The button or line for what comes next. One gives way to another by fading, never by changing under a finger.
 func _step_next(dt: float) -> void:
-	var step_: Dictionary = {} if now == null or game.hud.is_open() else now.next_step()
+	var step_: Dictionary = {} if now == null or _is_covered() else now.next_step()
 	if not step_.is_empty() and not step_.has("do") and step_.has("id") and game.hints.knows(step_.id):
 		step_ = {}
 	var says: String = step_.get("say", "")
@@ -184,7 +189,7 @@ func _step_next(dt: float) -> void:
 
 ## The one over it, for as long as there is something else to do.
 func _step_also(dt: float) -> void:
-	var want: Dictionary = {} if now == null or game.hud.is_open() else now.also()
+	var want: Dictionary = {} if now == null or _is_covered() else now.also()
 	var due: bool = not want.is_empty() and (_also.modulate.a <= 0.0 or _other.get("say", "") == want.say)
 	if due:
 		_other = want
@@ -319,7 +324,7 @@ func aim(dt: float) -> void:
 
 
 func takes(event: InputEvent) -> bool:
-	if now == null or game.hud.is_open():
+	if now == null or _is_covered():
 		return false
 	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
 		return false

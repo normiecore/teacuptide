@@ -934,7 +934,10 @@ func open_parts(parts: Array, outside := Callable()) -> void:
 func open_list(title: Control, rows: Array, outside := Callable()) -> void:
 	_open([title] + rows, outside)
 	var sheet := _sheet
+	while not visible and sheet == _sheet:  # Nothing is measured while it is hidden.
+		await get_tree().process_frame
 	await get_tree().process_frame  # Only then is it known which words take two lines.
+	await get_tree().process_frame
 	var most := _root.get_viewport_rect().size.y * Cloth.HIGHEST - _safe.y - 14.0
 	if not is_instance_valid(sheet) or sheet != _sheet or sheet.size.y <= most:
 		return

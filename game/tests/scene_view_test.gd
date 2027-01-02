@@ -209,6 +209,15 @@ func asked_meanwhile() -> void:
 	check(said == ["yes"], "and its button answers: %s" % [said])
 	main.hud.close()
 	await wait(0.2)
+	# A list decides by its height whether it slides.
+	main.hud.visible = false
+	main.hud.open_list(main.hud._line("Where to?"), ["Long Sand", "The Green Pool", "Not now"].map(func(to: String) -> Button: return main.hud._answer(to, main.hud.close)))
+	await wait(0.3)
+	main.hud.visible = true
+	await wait(0.3)
+	check(main.hud._sheet.find_children("*", "ScrollContainer", true, false).is_empty() and main.hud._sheet.size.y > 150.0, "a short list doesn't slide after a scene either: %s" % main.hud._sheet.size)
+	main.hud.close()
+	await wait(0.2)
 
 
 func _finger(at: Vector2, down: bool, clicks := false) -> void:
