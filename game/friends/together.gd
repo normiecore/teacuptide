@@ -378,6 +378,9 @@ func _new_party() -> void:
 ## It comes a second time when something was lost on the way.
 func _home_came(state: Dictionary) -> void:
 	var tidy := Friends.tidy_visit(state, game.content)
+	if party and not party.has_meta("met") and not tidy.is_empty():  # Once for each visit, also when their home comes again.
+		party.set_meta("met", true)
+		game.counts.visit("visit_met")
 	if away.on() and _there == party:  # And not still on the way out of another.
 		if not tidy.is_empty():
 			away.renew(tidy)
@@ -475,6 +478,7 @@ func _trouble(what: String) -> void:
 	if what != "no_apple" and (party == null or not others().is_empty()):
 		return
 	if party:
+		game.counts.visit({"full": "visit_not_let_in", "no": "visit_not_let_in", "version": "visit_other_version", "not_found": "visit_nobody"}.get(what, "visit_no_line"))
 		stop()
 	_words_wait = Friends.say({"no_apple": "no_apple", "full": "over_full", "version": "over_version", "no": "over_no"}.get(what, "not_found" if door.code != "" else "invite_lost"))
 	if [_wait_line, _home_page, _question].any(_is_up):
@@ -539,6 +543,8 @@ func _over(why: String) -> void:
 		if why == "version":  # They brought their game up to date while I was there.
 			meeting.host_differs()
 		return
+	if why == "dropped":
+		game.counts.visit("visit_line_lost")
 	var host := str(_last_names.get(party.host, "your friend"))
 	_last_code = door.gate.code if why == "dropped" else ""
 	why = "left" if why == "sent" else why

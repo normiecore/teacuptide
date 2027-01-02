@@ -3,9 +3,12 @@ extends RefCounted
 ## What changes on a beach: what lies there to be picked up, and the animals. world/shore.gd lays out the ground.
 
 const FURTHER := {"long_sand": 5}  ## How many of a place's pickups, the last ones, lie further off. See goes_far.
+const GREETS_AFTER := 0.8
+const GREETS_APART := 0.22  ## Seconds between one and the next.
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
 var shore: Shore
+var _greets := INF  ## When what lies here caught the light for whoever has just come for the first time.
 var _lamp_glow: MeshInstance3D
 var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
 
@@ -90,6 +93,11 @@ func patch_middle(id: String) -> Vector3:
 	return (shore.patches[id].stem as Node3D).global_position + Vector3(0, PatchModels.high(shore.patches[id].kind) * 0.45, 0)
 
 
+## Once, one after another, everything that can be picked up here shines, so that somebody who is new here knows what can be.
+func greet(time: float) -> void:
+	_greets = time + GREETS_AFTER
+
+
 ## Things left lying catch the light one after another, so the last few are easy to spot. `idle` is how long it is
 ## since anything was picked up. Seen through whatever is in front of them, because those are the ones people miss.
 ## Those of the kinds in `wanted` do from the start. With `still` the light stays on instead of coming and going.
@@ -104,6 +112,9 @@ func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 			continue
 		var t := fposmod(time - i * 0.8, 3.6) / 0.85
 		star.visible = (still or t < 1.0) and (idle > GLIMMER_AFTER or idle > 0.0 and node.get_meta("kind", "") in wanted)
+		if i < shore.pickup_nodes.size() and idle > 0.0 and time >= _greets + i * GREETS_APART and time < _greets + i * GREETS_APART + 0.85:
+			t = (time - _greets - i * GREETS_APART) / 0.85
+			star.visible = true
 		if star.visible:
 			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
 

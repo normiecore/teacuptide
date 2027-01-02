@@ -1,0 +1,49 @@
+{
+"note": "The walk along the coast path from Long Sand to River Mouth (play/pastimes/coast_path.gd, core/coast_walk.gd). animals: who may be met at each of the three places along it. at: metres along. side: metres from the middle, towards the sea above 0. light, months and weather as in wildlife.json; whoever fits and is first after a turn of the day's own is there. always: on somebody's first walk.",
+"animals": [
+ {"at": 26.0, "side": 2.5, "who": [
+  {"id": "fairy_wren", "light": ["dawn", "day"]},
+  {"id": "bluetongue", "light": ["day"]},
+  {"id": "kangaroo", "light": ["dawn", "dusk"]},
+  {"id": "plover", "light": ["dawn", "day", "dusk"]},
+  {"id": "quokka", "light": ["dusk", "night"]},
+  {"id": "little_penguin", "light": ["night"]}
+ ]},
+ {"at": 60.0, "side": -2.3, "who": [
+  {"id": "bandicoot", "light": ["dawn", "day", "dusk", "night"], "always": true},
+  {"id": "echidna", "light": ["day", "dusk"]},
+  {"id": "wagtail", "light": ["dawn", "day"]},
+  {"id": "wombat", "light": ["dusk", "night"]}
+ ]},
+ {"at": 122.0, "side": 2.4, "who": [
+  {"id": "galah", "light": ["day", "dusk"]},
+  {"id": "bandicoot", "light": ["dusk", "night", "dawn"]},
+  {"id": "goanna", "light": ["day"]},
+  {"id": "lorikeet", "light": ["dawn", "day"]},
+  {"id": "gull", "light": ["dawn", "day", "dusk"]}
+ ]}
+],
+"words": {
+ "not_yet": "The path goes round to River Mouth. Go there with {crab} first, and then you can walk it.",
+ "set_off": "Set off",
+ "waits": "Waiting for {name}",
+ "begins": "You walk by yourself now, so your hands are free. Touch something to stop at it.",
+ "on": "Walk on",
+ "seat": "Sit down",
+ "garden": "Into the garden",
+ "seeds": "Take some seeds",
+ "got_seeds": "Fan-flower seeds. They grow only beside this path, and now at yours too.",
+ "no_seeds": "You have some from here already. The rest can stay for whoever comes next.",
+ "top": "Add a shell",
+ "added": ["That makes one more. From here you can see both beaches.", "Yours is the one on top, for now.", "It wobbled, and stayed."],
+ "log": "There's a log across the path. It takes two.",
+ "push": "Push",
+ "help": "That's a two-person log. Lucky I'm walking this way.",
+ "helped": "Mind how you go. I've letters to carry.",
+ "rolled": "It rolled off the path. There's a little garden behind it.",
+ "push_friend": "{name} is ready to push.",
+ "end": "River Mouth. {crab} walked along in the water and got here first.",
+ "end_alone": "River Mouth. {crab} is still at Long Sand, so that's where you go back to.",
+ "out": "Turn back"
+}
+}

@@ -6,8 +6,8 @@ extends VisitPart
 ## Said between phones: quiet {w}, I am at `w` now, or "" for no longer. quiet_do {w, ...}, something I did in it. What was
 ## drawn or joined before a friend came is the home's, and the host tells it: quiet_do {w, all}.
 
-const SHARED := ["stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "campfire"]
-const ASHORE := ["stones", "sand", "kayak", "cafe", "campfire"]
+const SHARED := ["stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire"]
+const ASHORE := ["stones", "sand", "kayak", "cafe", "coast_path", "campfire"]
 
 var who := {}  ## Who is at what: id to one of SHARED.
 var _told := ""

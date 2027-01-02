@@ -35,10 +35,17 @@ func _choosing() -> void:
 func _went_in() -> void:
 	await stand_on("long_sand")
 	check(not it.idea().is_empty(), "Nipper can mention it")
-	await tap_at(on_screen(it._shell.to_global(Vector3(-0.1, 0.85, 0))))
+	var touched := on_screen(it._shell.to_global(Vector3(-0.1, 0.85, 0)))
+	await until(func() -> bool: return not main.close.who_is_about([main.person]).is_empty(), "somebody is about")
+	var somebody: Node3D = main.close.who_is_about([main.person])[0]
+	var stands := func() -> void: if is_instance_valid(somebody): somebody.global_position = it._mouth() + Vector3(0.5, 0.3, -2.0)
+	process_frame.connect(stands)
+	await tap_at(touched)
 	await until(func() -> bool: return it.on, "a touch begins it")
 	await wait(1.0)
 	check(it.stage == it.LISTENING, "it waits to be gone into")
+	check(not somebody.visible, "whoever stands between is left out of the picture")
+	process_frame.disconnect(stands)
 	for i in 14:
 		if it.goal == 1.0:
 			break

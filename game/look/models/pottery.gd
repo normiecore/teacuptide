@@ -345,7 +345,7 @@ static func _over(coats: Array, low: float, high: float, color: Color) -> Array:
 # --- One flower -------------------------------------------------------------------------------------------------------
 
 ## What stands well in a vase, and how it is drawn.
-const FLOWERS := {"pigface": "daisy", "sea_daisy": "daisy", "paper_daisy": "daisy", "beach_glory": "trumpet", "moonflower": "trumpet", "ginger": "torch",
+const FLOWERS := {"pigface": "daisy", "sea_daisy": "daisy", "fan_flower": "daisy", "paper_daisy": "daisy", "beach_glory": "trumpet", "moonflower": "trumpet", "ginger": "torch",
 	"banksia": "torch", "coast_rosemary": "sprig", "lilly_pilly": "sprig", "silver_grass": "plume", "grass_tree": "plume"}
 
 

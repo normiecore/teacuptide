@@ -6,6 +6,7 @@ extends Node
 const SITE := "https://teacuptide.com/report"
 const HEADERS := ["User-Agent: TeacupTide", "Content-Type: application/json"]  ## Instead of Godot's own, which names the kind of phone.
 const NOTES := "https://teacuptide.com/feedback"  ## For what somebody writes under Tell us (play/tell_us.gd).
+const COUNTS := "https://teacuptide.com/count"  ## For how far somebody is, if they said yes to that (play/counts.gd).
 const PATIENCE := 12.0  ## Seconds before it stops waiting,
 const PATIENCE_PICTURE := 45.0  ## and with a picture to send.
 const SENDING := "Sending..."
@@ -14,6 +15,7 @@ const NOT_SENT := "It couldn't be sent just now. Your report is still here, so t
 
 static var to := SITE  ## A test sets this. Only an iPhone ever writes to the real one.
 static var notes_to := NOTES  ## The same, and here an Android phone may too.
+static var counts_to := COUNTS
 var _ask: HTTPRequest
 
 
@@ -28,6 +30,10 @@ func send(report: String, done: Callable) -> void:
 
 func send_to(address: String, note: Dictionary, done: Callable) -> void:
 	_send(address, note, done, address != NOTES or OS.get_name() in ["iOS", "Android"], PATIENCE_PICTURE)
+
+
+func send_count(count: Dictionary, done: Callable) -> void:
+	_send(counts_to, count, done, counts_to != COUNTS or OS.get_name() in ["iOS", "Android"], PATIENCE)
 
 
 func _send(address: String, what: Dictionary, done: Callable, may: bool, patience: float) -> void:

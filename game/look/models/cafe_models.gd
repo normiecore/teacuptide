@@ -22,10 +22,10 @@ const STANDS := Vector3(-0.15, 0, -1.25)  ## Where a friend waits who has not sa
 const SLATE := Vector3(-0.90, 1.80, -3.12)
 
 ## The house outside, as the beach counts.
-const HOUSE := Vector3(7.05, 0.25, 2.0)
-const DOOR := Vector3(7.47, 0.25, 1.02)
+const HOUSE := Vector3(7.05, 0.25, 2.56)
+const DOOR := Vector3(7.47, 0.25, 1.58)
 const BY_DOOR := Vector2i(14, 8)
-const BLOCKS := [Vector2i(14, 9), Vector2i(15, 9), Vector2i(14, 10), Vector2i(15, 10)]
+const BLOCKS := [Vector2i(13, 10), Vector2i(14, 9), Vector2i(15, 9), Vector2i(14, 10), Vector2i(15, 10), Vector2i(14, 11), Vector2i(15, 11)]
 
 
 static func at(t: Vector2i) -> Vector3:
@@ -299,7 +299,7 @@ static func house(m: MeshKit) -> void:
 		m.ball(Vector3(x, 1.36, d + 0.55), Vector3(wide * 0.5, 0.09, 0.02), c, 7, 4)
 	# The sign on its post, where the path comes by: a penguin with a cup.
 	m.stuff = "wood"
-	var p := Vector3(1.28, 0, d + 0.30)
+	var p := Vector3(1.37, 0, 0.06)
 	m.stick(p + Vector3(0, -0.1, 0), p + Vector3(0, 1.10, 0), 0.045, HomeKit.DARK_WOOD, 6)
 	m.box(p + Vector3(0, 1.26, 0), Vector3(0.58, 0.58, 0.06), HomeKit.PALE_WOOD, Vector3.ZERO, 0.008)
 	m.stuff = "clay"
