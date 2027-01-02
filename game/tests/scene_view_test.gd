@@ -170,9 +170,13 @@ func told_first() -> void:
 ## screen once the scene was over. (A player's picture, 2 January 2027.)
 func asked_meanwhile() -> void:
 	await _go()
+	await home_again()  # Where Nettle may have begun to talk, which would close a question.
 	var said := []
 	var words := "%s\n\n%s" % ["Some words that take two or three lines, as most questions do.".repeat(2), "And some more under them."]
 	var open := func() -> void: main.hud.open_note(words, [["Yes", func() -> void: said.append("yes")], ["Not now", main.hud.close]])
+	main.close.finish()
+	main.hud.close()
+	await wait(0.3)
 	open.call()
 	await wait(0.5)
 	var usual: Rect2 = main.hud._sheet.get_global_rect()
