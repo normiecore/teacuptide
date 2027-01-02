@@ -49,6 +49,7 @@ var tea: TeaTogether  ## Tea at the host's table.
 var shore_folk: ShoreFolk  ## Who is ashore at the host's, for guests down there.
 var lent: Lent  ## The host's wheel and workbench in a guest's hands.
 var rods: Rods  ## Who else is fishing.
+var outing: Outing  ## Asking a friend along to something, and getting there.
 var alongside: Alongside  ## Who else is at one of the small quiet things.
 var start: SharedStart  ## Beginning something together, wherever it is.
 var parts: Array[VisitPart] = []  ## The fifteen above. A touch goes to the first that wants it.
@@ -134,7 +135,8 @@ func build() -> void:
 	lent = Lent.new(self)
 	rods = Rods.new(self)
 	alongside = Alongside.new(self)
-	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk, lent, rods, alongside]
+	outing = Outing.new(self)
+	parts = [start, answers, showing, portrait, settle, sewing, touches, guests, swapping, chat, tea, shore_folk, lent, rods, alongside, outing]
 	for part in parts:
 		add_child(part)
 		part.build()
@@ -819,7 +821,7 @@ func step(dt: float) -> void:
 ## Where I walk, how I sit and what I do with my hands.
 func _tell_of_me() -> void:
 	var between: bool = hosting() and game.mode == game.Mode.MOVING and game._page_to == 0.0 and not game.rooms.is_turning()  # Not when getting up at another hour.
-	between = between or game.pastimes.now is RoomPastime  # In there nobody else can come along yet.
+	between = between or game.pastimes.now is RoomPastime and game.pastimes.now.id not in Alongside.SHARED  # In there nobody else can come along yet.
 	if between != _between:
 		_between = between
 		_tell_place()

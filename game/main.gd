@@ -624,6 +624,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0 and not save_file.is_writing():
 		save(true)
 	together.step(dt)
+	together.outing.step_always(dt)
 	towing.step(dt)
 	new_shell.step(dt)
 	moving_day.step(dt)

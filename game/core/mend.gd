@@ -145,7 +145,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.get("patterns_new") is Array:
 		_only(state.patterns_new, "patterns_new", said, func(v: Variant) -> bool: return v is String)
 	if state.has("quiet"):
-		for pastime: String in Pastimes.ALL:
+		for pastime: String in Pastimes.ALL + ["outings"]:
 			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
 				said.append("quiet." + pastime)
 				state.quiet.erase(pastime)
