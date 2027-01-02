@@ -86,7 +86,7 @@ func to_and_fro() -> void:
 func call_up(who: String, name: String) -> void:
 	await touch_radio(who)
 	await press(who, name)
-	await press(who, "Call")
+	await press(who, "Chat now")
 
 
 func befriend(who: String, name: String) -> void:
@@ -141,15 +141,15 @@ func turning_it_on() -> void:
 
 func he_answers() -> void:
 	await call_up("ann", "Pip")
-	check(read_page("ann").contains("Calling Pip") or read_page("ann").contains("ringing at Pip's"), "it says so: " + read_page("ann"))
+	check(read_page("ann").contains("Asking Pip") or read_page("ann").contains("beeping at Pip's"), "it says so: " + read_page("ann"))
 	await picture("ann", "calling")
 	await fits("ann", "calling")
-	await until(func() -> bool: return button("ben", "Turn it on and answer") != null, "Ben hears it, and is asked first", 60.0)
+	await until(func() -> bool: return button("ben", "Turn it on and chat") != null, "Ben hears it, and is asked first", 60.0)
 	check(phones.ben.main.mode == phones.ben.main.Mode.HOME and party("ben") == null, "nobody is in his garden")
-	await until(func() -> bool: return read_page("ann").contains("ringing at Pip's"), "Ann sees that it rings: " + read_page("ann"))
+	await until(func() -> bool: return read_page("ann").contains("beeping at Pip's"), "Ann sees that it rings: " + read_page("ann"))
 	await picture("ben", "rings_new")
 	await fits("ben", "the first call")
-	await press("ben", "Turn it on and answer")
+	await press("ben", "Turn it on and chat")
 	check(read_page("ben").contains("agree to these rules") and party("ben") == null, "the rules come first for him too")
 	await press("ben", "I agree")
 	await until(func() -> bool: return is_on_the_phone("ann") and is_on_the_phone("ben"), "they are on the radio", 30.0)
@@ -185,7 +185,7 @@ func writing() -> void:
 	await until(func() -> bool: return radio("ann").pages._button.modulate.a > 0.9, "the round button is there")
 	await picture("ann", "button")
 	await tap_at("ann", radio("ann").pages._button.position + radio("ann").pages._button.size * 0.5)
-	await until(func() -> bool: return field("ann") != null and button("ann", "Hang up") != null, "and opens the call")
+	await until(func() -> bool: return field("ann") != null and button("ann", "End chat") != null, "and opens the call")
 
 
 func wrong_words() -> void:
@@ -222,15 +222,15 @@ func over_to_hers() -> void:
 
 func talk(from: String, to: String, name: String) -> void:
 	await call_up(from, name)
-	await until(func() -> bool: return button(to, "Answer") != null, to + " hears it ring", 60.0)
-	await press(to, "Answer")
+	await until(func() -> bool: return button(to, "Chat") != null, to + " hears it ring", 60.0)
+	await press(to, "Chat")
 	await until(func() -> bool: return is_on_the_phone(from) and is_on_the_phone(to), "they are on the radio", 30.0)
 
 
 func she_hangs_up() -> void:
 	await stand_radio("ben")
 	await call_up("ann", "Pip")
-	await until(func() -> bool: return button("ben", "Answer") != null, "it rings", 60.0)
+	await until(func() -> bool: return button("ben", "Chat") != null, "it rings", 60.0)
 	check(radio("ben").is_lit(), "its light is on")
 	await picture("ben", "rings")
 	await fits("ben", "a call")
@@ -242,9 +242,9 @@ func she_hangs_up() -> void:
 	await quiet("ann")
 	await wait(3.0)
 	await talk("ben", "ann", "Fern")
-	await press("ann", "Hang up")
+	await press("ann", "End chat")
 	await until(func() -> bool: return not radio("ann").is_on_call() and not radio("ben").is_on_call(), "it is over for both", 20.0)
-	check(toast("ben").contains("Fern has hung up"), "he hears so: " + toast("ben"))
+	check(toast("ben").contains("Fern has ended the chat"), "he hears so: " + toast("ben"))
 	await quiet("ben")
 
 
@@ -363,12 +363,12 @@ func busy() -> void:
 	await call_up("ann", "Pip")
 	await until(func() -> bool: return not radio("ben").ringing.is_empty(), "it rings at his home", 60.0)
 	await wait(2.0)
-	check(button("ben", "Answer") == null, "no page comes over what he does")
+	check(button("ben", "Chat") == null, "no page comes over what he does")
 	phones.ben.main.postcards.close()
-	await until(func() -> bool: return button("ben", "Answer") != null, "then he is asked", 20.0)
-	await press("ann", "Stop calling")
-	await until(func() -> bool: return button("ben", "Answer") == null, "she gives up, and his page goes", 30.0)
-	check(toast("ben").contains("was calling"), "he hears who it was: " + toast("ben"))
+	await until(func() -> bool: return button("ben", "Chat") != null, "then he is asked", 20.0)
+	await press("ann", "Stop asking")
+	await until(func() -> bool: return button("ben", "Chat") == null, "she gives up, and his page goes", 30.0)
+	check(toast("ben").contains("wanted to chat"), "he hears who it was: " + toast("ben"))
 	await quiet("ben")
 	await wait(3.0)
 
@@ -389,7 +389,7 @@ func put_away_on_a_call() -> void:
 	await wait(6.0)
 	check(is_on_the_phone("ann"), "a moment away doesn't end it")
 	await write("ann", "Still there?")
-	check(read_page("ann").contains("Nobody on the call"), "she hears that he can't read it: " + read_page("ann"))
+	check(read_page("ann").contains("Nobody in the chat"), "she hears that he can't read it: " + read_page("ann"))
 	phones.ben.main.together._slept_at = phones.ben.main.clock.now() - 6.0
 	sleep("ben", false)
 	await until(func() -> bool: return not radio("ann").party.is_away("ben"), "he is back", 30.0)
@@ -413,7 +413,7 @@ func other_version() -> void:
 	await until(func() -> bool: return radio("ann").calling.is_empty(), "nothing comes of it", 60.0)
 	check(read_page("ann").contains("different versions"), "she hears why: " + read_page("ann"))
 	await wait(4.0)
-	check(party("ben") == null and button("ben", "Answer") == null, "and nobody walks in on Ben")
+	check(party("ben") == null and button("ben", "Chat") == null, "and nobody walks in on Ben")
 	wire.differ.erase("ben")
 	await quiet("ann")
 	await quiet("ben")
@@ -464,10 +464,10 @@ func three_on_it() -> void:
 	radio("cat").turn_on()
 	await talk("ben", "ann", "Fern")
 	radio("cat").call_friend(pal("cat"))
-	await until(func() -> bool: return button("ann", "Answer") != null, "Cat rings while they talk", 60.0)
-	check(read_page("ann").contains("calling too"), "Ann is asked: " + read_page("ann"))
+	await until(func() -> bool: return button("ann", "Chat") != null, "Cat rings while they talk", 60.0)
+	check(read_page("ann").contains("wants to chat too"), "Ann is asked: " + read_page("ann"))
 	await picture("ann", "a_third")
-	await press("ann", "Answer")
+	await press("ann", "Chat")
 	await until(func() -> bool: return radio("ann").others().size() == 2 and radio("ben").others().size() == 2 and radio("cat").others().size() == 2, "all three are on it", 40.0)
 	await write("cat", "Hello both")
 	await until(func() -> bool: return "Hello both" in lines_of("ann") and "Hello both" in lines_of("ben"), "and everybody reads everybody")
