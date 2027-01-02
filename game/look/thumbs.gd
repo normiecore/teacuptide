@@ -32,6 +32,8 @@ static func make(look: Look, content: Content, parent: Node) -> Dictionary:
 		jobs[kind] = [jobs[kind][0], maxf(jobs[kind][1], tall * 1.2), tall * 1.15]
 	for kind: String in Materials.DRIED:
 		jobs[kind] = [[PatchModels.gift(kind)], 0.62, 0.16]
+	for kind: String in Materials.SEA:
+		jobs[kind] = [[PatchModels.gift(kind)], 0.80, 0.20]
 	for kind: String in Materials.SPECIAL:  # Whatever shape it has, all of it is in the picture.
 		var high := PatchModels.gift(kind).get_aabb().end.y
 		jobs[kind] = [[PatchModels.gift(kind)], maxf(1.0, high * 1.25), high]

@@ -2,7 +2,7 @@
 {"id": "bath_house", "name": "Bath house", "pocket": "garden", "size": [4, 3], "tags": [], "turn": 80, "after": [{"seen": "made:bricks"}, {"been": "sounding_caves"}],
  "stages": [
   {"name": "The pool", "about": "A round-cornered pool with room for four. The water is cool, and you can get in straight away.", "cost": {"bricks": 8, "stone": 5}},
-  {"name": "The stove", "about": "The pool is heated now, and it steams. In the evening you may not be the only one in it.", "cost": {"copper": 4, "clay": 4, "stone": 4}, "after": [{"been": "sounding_caves"}, {"been": "green_pool"}]},
+  {"name": "The stove", "about": "A stove at the corner heats the pool until it steams. In the evening you may not be the only one in it.", "cost": {"copper": 4, "clay": 4, "stone": 4}, "after": [{"been": "sounding_caves"}, {"been": "green_pool"}]},
   {"name": "The tiles", "about": "Your own tiles, all round the rim and over the ground, in the glazes you gave them.", "cost": {"bricks": 4, "clay_tile": 8}, "after": [{"seen": "clay_tiles"}]},
   {"name": "The roof", "about": "Rain runs off the reeds while you sit in the warm. The warmth stays with you longer.", "cost": {"planks": 8, "reeds": 6}, "after": [{"been": "river_mouth"}]}],
  "about": "A pool to sit in up to the chest, with room for whoever comes along.",

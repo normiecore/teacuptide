@@ -216,6 +216,32 @@ static func make(sim: Sim, gear: String) -> bool:
 	return true
 
 
+const FOR_POT := "pot_fish"  ## In state.bag.materials, whichever kind it was.
+const EATEN := ["sand_whiting", "yellowfin_bream", "sea_mullet", "luderick", "yellowtail_scad"]  ## Everyday kinds, all common. None is anybody in the stories.
+
+
+## Those in the bucket that could go in the pot, the largest of each kind. Nothing ever says so but the bucket itself, to
+## somebody who has cooked before.
+static func for_pot(sim: Sim) -> Array:
+	var out := {}
+	for fish: Dictionary in known_in_bucket(sim):
+		if fish.id in EATEN and (not out.has(fish.id) or float(fish.cm) > float(out[fish.id].cm)):
+			out[fish.id] = fish
+	return out.values() if sim.seen("cooked") else []
+
+
+static func put_by(sim: Sim, fish: Dictionary) -> bool:
+	var i := bucket(sim).find_custom(func(f: Variant) -> bool: return is_same(f, fish))
+	if i < 0 or fish.id not in EATEN:
+		return false
+	let_go(sim, i)
+	var bag: Dictionary = sim.state.bag
+	bag.materials[FOR_POT] = int(bag.materials.get(FOR_POT, 0)) + 1
+	bag.material_sources[FOR_POT] = sim.here()
+	sim.dirty = true
+	return true
+
+
 static func has_room(sim: Sim, fish: Dictionary) -> bool:
 	return filled(sim) + takes(fish) <= room(sim)
 

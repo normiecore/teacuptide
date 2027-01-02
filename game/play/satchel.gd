@@ -18,7 +18,7 @@ const SHORT_NAMES := {"Coloured window": "Sea window", "Driftwood bench for one"
 	"Hibiscus flowers": "Hibiscus", "Midnight flowers": "Midnight", "Pale blue flowers": "Pale blue", "Sea-green flowers": "Sea-green", "Patterned jumper": "Patterned"}  ## Whatever is wider than one place on the tray at small words. look_over_test measures them all.
 
 const KEPT := {"k_cowrie": "Tiger cowrie", "k_sand_dollar": "Sand dollar", "k_urchin": "Urchin shell", "k_stopper": "Glass stopper", "k_argonaut": "Paper nautilus", "k_golden_cowrie": "Golden cowrie", "s_teapot": "Teapot", "ticket_punch": "Ticket punch", "s_steps": "Worn tile", "s_hook": "Lamp glass", "k_glass_float": "Glass float", "k_ice_bell": "Ship's bell", "k_blue_feather": "Blue feather", "k_old_mitten": "Old mitten", "s_old_shell": "Old flowerpot", "s_marks": "Sharp stone", "s_sock": "Needle", "s_doorway": "Door knob", "k_spoon": "Teaspoon", "k_key": "Small key", "k_button": "Blue button", "k_sea_glass": "Sea glass", "k_kite_bow": "Kite bow", "k_paper_boat": "Paper boat", "k_label": "Folded label"}
-const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "salt": "Sea salt", "bark": "Paperbark"}
+const STUFF := {"driftwood": "Wood", "fibre": "Long grass", "glass": "Sea glass", "wax": "Beeswax", "salt": "Sea salt", "bark": "Paperbark", "pot_fish": "Fish"}
 const MANY := [1, 2, 3, 5]  ## What the button for how many goes through.
 const FIRSTS := ["make", "unpack", "give"]  ## Ideas of Nipper's that are about one thing in the satchel, each said until it has been done once.
 const SELDOM := ["cook", "table", "twist", "either", "let_go"]  ## Buttons that lie on the card behind Details, for whatever has one.
@@ -693,7 +693,7 @@ func _offer() -> void:
 			if cloth.more.has("details") and LettingGo.refuses(game.sim, thing) == "":  # Holding it has the same. See play/hold_menu.gd.
 				cloth.more.let_go = game.words.throw.throw
 		if game.mode == game.Mode.HOME and not game.together.away.on():
-			if thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
+			if (thing.kind == "gift" and thing.id in Kitchen.larder(game.sim) or thing.kind == "material" and thing.id in Kitchen.sea(game.sim)) and not game.together.sharing_pot() and not game.cooking.a_fire().is_empty():
 				cloth.more.cook = game.words.satchel.cook
 			if thing.kind in ["gift", "dish"] and not _table_for(thing.kind).is_empty():
 				cloth.more.table = game.words.satchel.table

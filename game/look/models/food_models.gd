@@ -5,7 +5,7 @@ extends RefCounted
 const FINDS := ["s_old_shell", "s_marks", "s_sock", "s_doorway", "k_spoon", "k_key", "k_button", "k_sea_glass", "k_kite_bow", "k_paper_boat", "ticket_punch", "k_label", "k_cowrie", "k_sand_dollar", "k_urchin", "k_stopper", "k_argonaut", "k_golden_cowrie"]  ## Finds from the headland, the cove, the gull the tide and Wren, and what lies on a beach now and then (core/washed.gd).
 
 ## Dishes with a `form` share one drawing in these two colours, repainted for each, so they add little to the download.
-const FORMS := ["soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
+const FORMS := ["mussels", "soup", "roast", "cakes", "toasted", "sweets", "pudding", "baked", "salad", "tea", "drink", "parcels", "skewers", "squares", "chips", "loaf",
 	"crumble", "cake", "honey", "jam"]
 const FOOD := Color(1.0, 0.0, 0.0)
 const BITS := Color(0.0, 0.0, 1.0)
@@ -145,6 +145,15 @@ static func _form(m: MeshKit, id: String) -> void:
 				var p := Vector3(0, 0.138 + 0.012 * float(z == 0.0), z)
 				m.tube([p + Vector3(-0.10, 0.028, 0), p + Vector3(0, 0, 0.012), p + Vector3(0.10, 0.028, 0)], [0.016, 0.032, 0.016], FOOD, 7, 7)
 				m.ball(p + Vector3(0.02, 0.032, 0.012), Vector3(0.030, 0.010, 0.016), BITS, 7, 4)
+		"mussels":
+			for i in 7:
+				var a := i * 2.4
+				var at := Vector3(cos(a), 0, sin(a)) * 0.040 * sqrt(float(i)) + Vector3(0, 0.150 - 0.004 * i, 0)
+				for side: float in [-1.0, 1.0]:  # Open, with what is in it between the two halves.
+					m.xf = Transform3D(Basis(Vector3.UP, a * 1.7) * Basis(Vector3.RIGHT, 0.45 * side), at + Vector3(0, 0.008, 0))
+					m.ball(Vector3(0, 0.0, 0.020 * side), Vector3(0.050, 0.030, 0.012), Color("2f3b58"), 9, 5)
+				m.xf = Transform3D.IDENTITY
+				m.ball(at + Vector3(0, 0.014, 0), Vector3(0.026, 0.016, 0.018), BITS, 7, 4)
 		"salad":
 			for i in 9:
 				var a := i * 2.4

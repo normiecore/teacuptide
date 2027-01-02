@@ -255,7 +255,7 @@ const BOUGH := Vector3(2.6, 4.45, -15.6)  ## The branch over the pool, where the
 static var SPOTS := Places.with("spots", {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [13, 6], [1, 6], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
-		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
+		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_weed": [2, 13], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
 		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5], "rack": [16, 12], "deck": [27, 12], "coast": [30, 8],
 	},
 	"river_mouth": {
@@ -290,7 +290,7 @@ static var SPOTS := Places.with("spots", {
 	},
 	"sounding_caves": {
 		"entry": [11, 13], "pickups": [[4, 12], [12, 10], [8, 7], [11, 7], [3, 4], [12, 4], [3, 10], [13, 12], [10, 9], [6, 9], [13, 5]],
-		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5], "stop": [2, 13],
+		"patch_wood": [5, 11], "patch_flower": [14, 11], "patch_found": [5, 13], "patch_rocks": [13, 14], "ines": [12, 9], "stone_1": [9, 6], "stone_2": [11, 5], "stone_3": [11, 2], "marks": [13, 3], "boulder": [4, 8], "penguin": [2, 11], "pearl": [5, 5], "stop": [2, 13],
 	},
 	"washing_cove": {
 		"entry": [7, 14], "pickups": [[3, 11], [11, 11], [6, 9], [9, 7], [12, 10], [2, 10], [6, 10], [2, 8], [8, 4]],

@@ -65,7 +65,8 @@ const HANGS := ["shells", "glass", "copper", "reeds", "wax", "bark", "salt"]
 const BASKET := Vector3(-0.78, 1.62, 0.72)  ## where the first of those has its bottom,
 const APART := 0.26  ## and how far it is to the next.
 ## and on the floor along the front.
-const STANDS := {"cloth": Vector3(-0.66, 0.11, 0.66), "copper_crab": Vector3(-0.36, 0.11, 0.67), "ship_window": Vector3(-0.16, 0.11, 0.67), "sandstone": Vector3(0.36, 0.11, 0.66), "ship_wheel": Vector3(0.70, 0.11, 0.66)}
+const STANDS := {"cloth": Vector3(-0.66, 0.11, 0.66), "copper_crab": Vector3(-0.36, 0.11, 0.67), "ship_window": Vector3(-0.16, 0.11, 0.67), "sandstone": Vector3(0.36, 0.11, 0.66), "ship_wheel": Vector3(0.70, 0.11, 0.66),
+	"mussels": Vector3(-0.42, 0.0, 0.94), "seaweed": Vector3(-0.08, 0.0, 0.96), "pot_fish": Vector3(0.28, 0.0, 0.94)}  ## The last three drip, so they are on the ground before it.
 const LYING := 0.27  ## How wide each of these is drawn,
 const HANGING := 0.225  ## and what is in a basket.
 ## On the ground round the pile, from the front on. There the places are taken in turn.

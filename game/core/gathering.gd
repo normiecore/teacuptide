@@ -137,6 +137,8 @@ static func where_is(sim: Sim, kind: String, now: float) -> Dictionary:
 		return Refine.where_is(sim, kind, now)
 	if kind == Salt.ID:
 		return Salt.where_is(sim, now)
+	if kind == Fishing.FOR_POT:
+		return {"how": "pot_fish", "place": sim.state.crab.place, "when": ""}
 	var at := sim.here()
 	if sim.ashore and has_lying(sim, at, kind, now):
 		return {"how": "down_here", "place": at, "when": ""}

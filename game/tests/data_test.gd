@@ -314,12 +314,17 @@ func test_dishes() -> void:
 			var dish := Kitchen.dish_from([id] if id == other else [id, other])
 			check(Kitchen.dishes().has(dish) and dish != "pot_luck", "%s and %s make a dish" % [id, other])
 			check(id == other or Kitchen.dish_from([other, id]) == dish, "%s and %s make the same dish either way round" % [id, other])
+	for id: String in Materials.SEA:  # What the sea gives goes with itself, with each other, and with what the first garden grows.
+		for other: String in Materials.SEA + ["taro", "sea_spinach", "finger_lime", "coconut", "ginger", "coast_rosemary"]:
+			if other == "sea_spinach" and id == "mussels" or other == "coast_rosemary" and id != "pot_fish" or other == "coconut" and id == "seaweed":
+				continue
+			check(Kitchen.dish_from([id, other]) not in ["pot_luck", "sea_pot"], "%s and %s make a dish" % [id, other])
 	var names := {}
 	for id: String in Kitchen.dishes():
 		var about := Kitchen.about(id)
 		check(not names.has(about.name), "two dishes are called %s" % about.name)
 		names[about.name] = true
-		check(about.from.all(func(f: String) -> bool: return f in things or f == Kitchen.ANY_JAM and about.get("oven", false)), "%s is made of what can be eaten" % id)
+		check(about.from.all(func(f: String) -> bool: return f in things or f in Materials.SEA or f == Kitchen.ANY_JAM and about.get("oven", false)), "%s is made of what can be eaten" % id)
 		check(about.get("say", "").ends_with("."), "%s has a line for the first taste" % id)
 		check(about.get("form", "bowl") in FoodModels.FORMS + ["bowl"], "%s has a shape" % id)
 		check(about.has("color") and holds_something(FoodModels.bowl(id)), "%s can be seen" % id)
