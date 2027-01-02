@@ -1132,33 +1132,49 @@ func pull_up(plant: Dictionary) -> void:
 
 ## Out of the ground and into the satchel, exactly as it is, with its earth.
 func dig_up(plant: Dictionary) -> void:
-	var uid := int(plant.uid)
-	game.chores.finish_now(uid)
-	var flying := Node3D.new()
-	game.add_child(flying)
-	game.look.put_mesh(PlantModels.body(plant.id, int(plant.stage)), flying)
-	flying.global_transform = game.home.global_transform * game.home.rest_of(plant)
-	puff(flying.global_position, 0.7)
+	_dig([plant])
+
+
+## It and all that stand in line with it. Undo brings the whole row back.
+func dig_row(plant: Dictionary) -> void:
+	_dig([plant] + game.arrange.in_line(plant))
+
+
+func _dig(plants: Array) -> void:
+	var out := []  # What went, for Undo: {kept, tile, stood}.
+	for plant: Dictionary in plants:
+		game.chores.finish_now(int(plant.uid))
+		var flying := Node3D.new()
+		game.add_child(flying)
+		game.look.put_mesh(PlantModels.body(plant.id, int(plant.stage)), flying)
+		flying.global_transform = game.home.global_transform * game.home.rest_of(plant)
+		puff(flying.global_position, 0.7)
+		var stood: Vector3 = game.home.rest_of(plant).origin + Vector3(0, 0.3, 0)
+		var tile := Sim.tile_of(plant)
+		MakeSpace.lift_out(game.sim, plant, game.clock.now())
+		out.append({"kept": game.sim.state.bag.potted.back(), "tile": tile, "stood": stood})
+		game.into_satchel(flying, flying.queue_free)
 	game.sound.effect("scoop", 0.95, 0.8)
 	game.buzz(0.4)
-	var stood: Vector3 = game.home.rest_of(plant).origin + Vector3(0, 0.3, 0)
-	var tile := Sim.tile_of(plant)
-	MakeSpace.lift_out(game.sim, plant, game.clock.now())
-	var kept: Dictionary = game.sim.state.bag.potted.back()
 	game.home.refresh()
-	game.into_satchel(flying, flying.queue_free)
-	game.arrange.offer_undo(func() -> Vector3: return game.home.to_global(stood), func() -> void:
-		if MakeSpace.put_back(game.sim, kept, tile, game.clock.now()):
-			game.home.refresh()
-			puff(game.home.to_global(stood), 0.5)
-			game.sound.effect("pick", 0.9, 0.7)
-		else:
-			game.hud.say(game.words.hints.undo_not, 4.0), func() -> bool: return MakeSpace.could_put_back(game.sim, kept, tile))
-	var called: String = game.content.name_of(plant.id)
+	var could := func(one: Dictionary) -> bool: return MakeSpace.could_put_back(game.sim, one.kept, one.tile)
+	game.arrange.offer_undo(func() -> Vector3: return game.home.to_global(out[0].stood), func() -> void:
+		var back := out.filter(func(one: Dictionary) -> bool: return MakeSpace.put_back(game.sim, one.kept, one.tile, game.clock.now()))
+		if back.is_empty():
+			game.hud.say(game.words.hints.undo_not, 4.0)
+			return
+		game.home.refresh()
+		for one: Dictionary in back:
+			puff(game.home.to_global(one.stood), 0.5)
+		game.sound.effect("pick", 0.9, 0.7), func() -> bool: return out.any(could))
+	game.arrange.dug()
 	if game.sim.seen("dug"):
-		game.hud.got(called)
+		var many := {}  # Each kind once, with how many: "3 Taro".
+		for plant: Dictionary in plants:
+			many[plant.id] = int(many.get(plant.id, 0)) + 1
+		game.hud.got("\n".join(many.keys().map(func(id: String) -> String: return ("%d %s" % [many[id], game.content.name_of(id)]) if many[id] > 1 else str(game.content.name_of(id)))))
 	else:
-		game.hud.say(game.words.hints.dug % called.to_lower(), 5.0)
+		game.hud.say(game.words.hints.dug % str(game.content.name_of(plants[0].id)).to_lower(), 5.0)
 	game.sim.mark_seen("dug")
 
 

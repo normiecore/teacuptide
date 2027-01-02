@@ -132,3 +132,58 @@ func case_a_garden_full_of_plants_is_told() -> void:
 	sim.state.bag.stored_items.append({"id": "boards", "from_place": "long_sand", "skin": null})
 	check(not sim.place_stored("boards", Vector2i(6, 2), 0, main.clock.now()).is_empty() and sim.can_plant(Vector2i(6, 2)), "which it can")
 	main.home.refresh()
+
+
+func kinds() -> Array:
+	return main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)
+
+
+func case_the_next_plant_can_be_dug_up_at_once() -> void:
+	await open_home(home_with([["taro", 2, 2, 1], ["banana", 5, 3, 1]]))
+	sim.mark_seen("dug")
+	await hold_at(await spot(int(thing("taro").uid)))
+	await tap_at(await wait_for_token("dig"))
+	await wait(0.8)
+	check(kinds() == ["back"], "Undo lies where the taro was: %s" % [kinds()])
+	await hold_at(await spot(int(thing("banana").uid)))
+	await wait_for_token("dig")
+	check(kinds() == ["dig"], "held while Undo lies there, the next has Dig up and no Undo: %s" % [kinds()])
+	await tap_at(token("dig").at)
+	check(sim.state.home.plants.is_empty() and MakeSpace.potted(sim, "banana") == 1, "and it goes too")
+
+
+func case_after_one_a_touch_is_enough_and_a_row_goes_at_once() -> void:
+	await open_home(home_with([["banana", 1, 2, 1], ["taro", 3, 2, 1], ["taro", 4, 2, 2], ["banana", 5, 2, 1], ["taro", 4, 4, 1]]))
+	sim.mark_seen("dug")
+	var first: Dictionary = sim.plant_at(Vector2i(1, 2))
+	var next: Dictionary = sim.plant_at(Vector2i(4, 2))
+	await hold_at(await spot(int(first.uid)))
+	await wait_for_token("dig")
+	check(kinds() == ["dig"], "the first has no row beside it: %s" % [kinds()])
+	check(main.arrange.in_line(next).size() == 2, "two stand in line with the middle one, and the one past the gap doesn't: %d" % main.arrange.in_line(next).size())
+	await tap_at(token("dig").at)
+	await wait(0.8)
+	await tap_at(await spot(int(next.uid)))
+	await wait_for_token("dig_row")
+	check(kinds() == ["pick", "dig", "dig_row"], "a touch on the next, which is ripe, brings all it has: %s" % [kinds()])
+	await tap_at(token("dig_row").at)
+	check(sim.state.home.plants.size() == 1 and int(sim.state.home.plants[0].tile[1]) == 4, "the row of three is gone, and the one behind it stands")
+	check(MakeSpace.potted(sim, "taro") == 2 and MakeSpace.potted(sim, "banana") == 2, "all in the satchel")
+	await wait(0.8)
+	check(kinds() == ["back"], "one Undo for the row: %s" % [kinds()])
+	await tap_at(token("back").at)
+	await wait(0.4)
+	check(sim.state.home.plants.size() == 4 and MakeSpace.potted(sim, "banana") == 1, "and it brings all three back, not the first one")
+	var again: Dictionary = sim.plant_at(Vector2i(4, 2))
+	check(again.get("id") == "taro" and int(again.stage) == 2, "each where it stood, as large as it was")
+
+
+func case_a_touch_digs_nothing_once_the_moment_has_passed() -> void:
+	await open_home(home_with([["taro", 2, 2, 1], ["banana", 5, 3, 1]]))
+	sim.mark_seen("dug")
+	await hold_at(await spot(int(thing("taro").uid)))
+	await tap_at(await wait_for_token("dig"))
+	await wait(Arrange.UNDO_FOR + 1.5)
+	await tap_at(await spot(int(thing("banana").uid)))
+	await wait(1.0)
+	check(token("dig").is_empty(), "a later touch is a touch again: %s" % [kinds()])
