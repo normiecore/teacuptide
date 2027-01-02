@@ -10,6 +10,8 @@ const TURF_DARK := Color("a89c56")
 const TIMBER := Color("a5794f")
 const ROOT := Color("8a6a4e")
 const PAINT := Color("2f7f86")  ## The front door and the one within are painted from the same pot.
+const COAT := Color("e0a63c")
+const COLLAR := Color("7a5a78")
 const MATT := -1.75
 const DAYLIGHT := Color("fff3cf")
 
@@ -289,7 +291,7 @@ static func roots(m: MeshKit, p: Vector3, top: float) -> void:
 
 ## A coat on a peg, hanging down from `at`: a broad yellow one with a turned-up collar.
 static func coat(m: MeshKit, at: Vector3) -> void:
-	var c := Color("e0a63c")
+	var c := COAT
 	m.stuff = "cloth"
 	m.surf(16, 7, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
@@ -299,7 +301,7 @@ static func coat(m: MeshKit, at: Vector3) -> void:
 		func(u: float, v: float, _q: Vector3) -> Color: return c.darkened(0.22 * (0.5 + 0.5 * sin(u * TAU * 5.0 + PI)) * v), true)
 	for side: float in [-1.0, 1.0]:
 		m.tube([at + Vector3(side * 0.15, -0.16, 0), at + Vector3(side * 0.29, -0.42, 0.03), at + Vector3(side * 0.30, -0.66, 0.05)], [0.075, 0.068, 0.072], c.darkened(0.06), 7, 5)
-	m.tube([at + Vector3(-0.11, -0.05, 0.05), at + Vector3(0, -0.12, 0.09), at + Vector3(0.11, -0.05, 0.05)], [0.045, 0.040, 0.045], Color("7a5a78"), 6, 6)
+	m.tube([at + Vector3(-0.11, -0.05, 0.05), at + Vector3(0, -0.12, 0.09), at + Vector3(0.11, -0.05, 0.05)], [0.045, 0.040, 0.045], COLLAR, 6, 6)
 	m.stuff = "brass"
 	for i in 3:
 		m.ball(at + Vector3(0.02, -0.28 - 0.18 * i, 0.088 + 0.018 * i), 0.022, HomeKit.CREAM, 6, 4)

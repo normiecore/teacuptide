@@ -227,6 +227,9 @@ static func joined(meshes: Array) -> Mesh:
 ## Everything a build needs an improved copy of. For tests/collect.gd.
 static func make_all() -> void:
 	Outfit.make_all()
+	LentCoat.torso()
+	for s: float in [-1.0, 1.0]:
+		LentCoat.arm(s)
 	cheeks()
 	shoe()
 	torso("")

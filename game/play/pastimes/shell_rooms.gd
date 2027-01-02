@@ -12,6 +12,9 @@ const SELDOM := ["moon", "reader"]
 const RARE := ["train"]
 const ODDS := [0.32, 0.10]
 const DRY := 3  ## After this many everyday ones a seldom one comes by itself.
+const SURE := 5  ## After so many visits, those that were never found come first.
+const ROOM := "shell_room:"
+const HUMS := {"bottles": [12, 14, 16], "band": [7, 12, 7, 16], "rain": [19, 16, 14], "moon": [4, 7, 11, 14], "reader": [9, 7, 4], "train": [0, 7, 0, 7]}  ## What the small shell at home makes of each.
 const SCALE := [0, 2, 4, 7, 9, 12, 14, 16, 19]  ## In tune with everything else here.
 
 
@@ -19,8 +22,15 @@ static func kind(id: String) -> int:
 	return 2 if id in RARE else int(id in SELDOM)
 
 
+## The rooms somebody has found, in the order of ALL. "shell_room:moon" and so on are kept for good, unlike the list of visits.
+static func heard(sim: Sim) -> Array:
+	return ALL.keys().filter(func(id: String) -> bool: return sim.seen(ROOM + id))
+
+
 ## Never the same twice running, those heard longest ago first. The first one ever is a seldom one.
-static func choose(seen: Array) -> String:
+static func choose(seen: Array, left := []) -> String:
+	if seen.size() >= SURE and not left.is_empty():  # Nobody has to be lucky to find them all.
+		return left.pick_random()
 	var luck := randf()
 	var of := 2 if luck < ODDS[1] else int(luck < ODDS[1] + ODDS[0])
 	var lately := seen.slice(-DRY)
