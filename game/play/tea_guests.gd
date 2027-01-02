@@ -43,6 +43,7 @@ var _place := -1  ## The one whose chair was touched.
 var _spoke := false  ## Somebody has told something over this pot.
 var _tea: Object
 var _look_in := 0.0
+var _smell_in := 2.0
 
 
 func _init(main: Node) -> void:
@@ -575,6 +576,10 @@ func step(dt: float) -> void:
 		_tea = game.get("tea")
 		if _tea:
 			_tea.poured.connect(_on_poured)
+	_smell_in -= dt
+	if _smell_in <= 0.0:
+		_smell_in = 2.0
+		_follow_the_smell()
 	if guests.is_empty():
 		return
 	var table := _tea_table()
@@ -596,6 +601,21 @@ func step(dt: float) -> void:
 				_leave(g)
 		if g.there and not g.leaves:
 			_drink(g, dt)
+
+
+## Somebody who was cooked the right thing at the penguins' cafe comes by themselves when it stands beside the tea, once a day.
+func _follow_the_smell() -> void:
+	var table := _tea_table()
+	if table.is_empty() or not _is_quiet() or _friends_are_over():
+		return
+	var now: float = game.clock.now()
+	for place: int in Holds.ROOM.get(table.id, 0):  # While the player goes in or out it can be the cottage, which holds nothing.
+		var who := TeaParty.comes_for(game.sim, Meals.dish_at(table, place).get("id", ""), now)
+		if who == "" or has(who) or not invite({"kind": TeaParty.kind_of(who), "id": who, "name": TeaParty.name_of(game.sim, who)}):
+			continue
+		TeaParty.came_for(game.sim, who, now)
+		game.hud.say(words("smelt").format({"name": TeaParty.name_of(game.sim, who), "dish": Kitchen.about(Meals.dish_at(table, place).id).name.to_lower()}), 4.5)
+		return
 
 
 func _drink(g: Guest, dt: float) -> void:

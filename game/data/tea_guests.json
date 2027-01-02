@@ -264,6 +264,7 @@
   "nobody": "Everybody is busy today. The tea is just as good.",
   "no_chair": "There's no free chair. One more would go by the table.",
   "comes": "{name} is on the way.",
+  "smelt": "{name} knows that smell. It's the {dish} from the café.",
   "friends": "You have company already. The others will come another day.",
   "seat": "Sit here"
  },

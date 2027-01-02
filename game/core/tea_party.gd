@@ -57,6 +57,21 @@ static func _is_needed(sim: Sim, who: String, now: float) -> bool:
 	return not Folk.is_known(sim, who) or Folk.is_aboard(sim, who) or Folk._is_parted(sim, who) or Folk.has_news(sim, who, Folk.usual_place(sim, who))
 
 
+## Who would come for a dish by themselves today, or "". They had it at the penguins' cafe, and it was right (core/supper.gd).
+static func comes_for(sim: Sim, dish: String, now: float) -> String:
+	if dish == "":
+		return ""
+	for who: String in data.guests:
+		if dish in Supper.likes(sim, who) and Tea.of(sim).told.get("supper:" + who, "") != Crabs.day_of(now) and may_come(sim, who, now):
+			return who
+	return ""
+
+
+static func came_for(sim: Sim, who: String, now: float) -> void:
+	Tea.of(sim).told["supper:" + who] = Crabs.day_of(now)
+	sim.dirty = true
+
+
 # --- Who sits where -----------------------------------------------------------------------------------------------
 
 
