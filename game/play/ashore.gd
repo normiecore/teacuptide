@@ -944,6 +944,11 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 	return out
 
 
+## Whether anything here answers to a touch at this place on the screen.
+func has_under(at: Vector2) -> bool:
+	return _under_finger(at, game.view.project_ray_origin(at), game.view.project_ray_normal(at)).any(func(one: Array) -> bool: return one[0] < INF)
+
+
 ## Whether what the line at the top sends somebody to pick up is under their finger. Then the touch is for that.
 func is_asked_for(at: Vector2) -> bool:
 	var idea: Dictionary = game.nipper.idea

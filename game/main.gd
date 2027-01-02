@@ -1393,11 +1393,16 @@ func _is_button(at: Vector2) -> bool:
 	return hud.dial_has(at) or hud.cog_has(at) or hud.way_home.has(at) or hud.goal_has(at) or together.button_has(at) or crab_button.has(at) or turn_button.has(at) or hud.meal.has(at) or arrivals.has(at)
 
 
+## The same, with those that have their name on them.
+func _leads_on(at: Vector2) -> bool:
+	return _is_button(at) or hud.label_at(at) in ["Satchel", "Build", "Go ashore"]
+
+
 ## A touch while the view still comes in to something only brings it there. What is under the finger would be somewhere else by
 ## the time it lifts, so the rest of that touch means nothing.
 func _hurries(event: InputEvent) -> bool:
-	if event is InputEventScreenTouch and event.pressed and _hurrying < 0 and _touches.is_empty() and not hands.busy() and mode != Mode.WAKING and not postcards.framing \
-			and not _is_button(event.position) and hud.label_at(event.position) != "Satchel" and view.hurry():
+	if event is InputEventScreenTouch and event.pressed and _hurrying < 0 and _touches.is_empty() and not hands.busy() and mode != Mode.WAKING and not postcards.framing and not pastimes.is_on() \
+			and not _leads_on(event.position) and view.hurry():
 		showing.hurried()
 		_hurrying = event.index
 		return true
@@ -1541,9 +1546,10 @@ func _tap(at: Vector2) -> void:
 	if crab_button.has(at):
 		crab_button.tap()
 		return
-	if hud.words_have(at):  # Read already. What is behind them was not meant.
+	if hud.words_have(at) and not _leads_on(at):  # Read already. What is behind them was not meant, unless it is there to be touched on a beach.
 		hud.hush()
-		return
+		if mode != Mode.SHORE or not ashore.has_under(at):
+			return
 	if hud.meal.has(at):
 		cooking.tell()
 		return

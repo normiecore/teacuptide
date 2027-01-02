@@ -327,10 +327,10 @@ func ease_to(where: Dictionary, seconds: float) -> void:
 ## Whoever touches while it comes in to something needn't wait for it. The picture melts to where it was going, which is never a
 ## quicker zoom: those make people dizzy. True if there was enough of it left to be worth that.
 func hurry() -> bool:
-	if _fade_in > 0.0 or held > 0.3 or still:
+	if shot != "framed" or _fade_in > 0.0 or held > 0.3 or still:  # Out of a close view, a touch is about what is under it.
 		return false
 	var eases := _easing != null and _easing.is_running() and _still_goes > WORTH
-	var comes_in := shot == "framed" and not _now.is_empty() and absf(log(_now.distance / maxf(want().distance, 0.1))) > 0.3
+	var comes_in := not _now.is_empty() and absf(log(_now.distance / maxf(want().distance, 0.1))) > 0.3
 	if not eases and not comes_in:
 		return false
 	blink(0.06, 1.1)
