@@ -10,6 +10,7 @@ extends Node
 ## from before this already had doesn't arrive again.
 
 const GOT := "got:"
+const FIRST := "got:first"  ## The question of the first hour, once it has come. It is large, and then stands in the line.
 const NO_NEWS := ["terrace", "more_shell", "shell_walk", "see", "rest", "kin_water", "kin_food", "kin_stroke", "young_warm"]  ## On the page, but looking after somebody or a suggestion.
 const ASKED := ["do_", "find_"]  ## How the ids of tasks begin that come out of a talk with somebody who has a name.
 const CALM := 0.35  ## Seconds of quiet before one comes.
@@ -50,6 +51,8 @@ func begin() -> void:
 	if not game.sim.seen("got") and (game.sim.seen("made") or int(game.sim.state.visit.number) > 1):
 		game.sim.mark_seen("got")
 		know_all()
+	if not game.sim.seen(FIRST) and (game.sim.seen("made") or int(game.sim.state.visit.number) > 1):
+		game.sim.mark_seen(FIRST)
 
 
 ## Everything there is to do has been seen, on the page or before. A look at the page isn't being told about an animal,
@@ -79,6 +82,16 @@ func _news(idea: Dictionary) -> String:
 			var got: String = GOT + task.id + ":" + id
 			return "" if game.sim.seen(got) else got
 	return ""
+
+
+## The first quest of a new home: the question that the first hour is about, as soon as there is one. Nobody noticed the line at
+## the top before they had seen something go into it.
+func _first() -> Dictionary:
+	if not Story.on or game.sim.seen(FIRST) or not game.ideas_on or Story.part(game.sim) != 0:
+		return {}
+	var task := Story.task(game.sim)
+	var step := Tasks.next_step(task) if not task.is_empty() else {}
+	return {"got": FIRST, "key": "first", "idea": step.get("idea", ""), "over": game.words.mind.wondered, "who": null, "row": {"text": task.title, "names": [], "kind": task.kind}} if not step.is_empty() else {}
 
 
 ## Whether this idea is news that has still to arrive. Until then it isn't at the top of the screen.
@@ -123,12 +136,15 @@ func step(dt: float) -> void:
 			sign.drop()
 		sign.step(dt)
 		return
-	if not quiet or game.quiet.hushes() or _next.is_empty() and _asked.is_empty():
+	var first := _first() if quiet else {}
+	if not quiet or game.quiet.hushes() or _next.is_empty() and _asked.is_empty() and first.is_empty():
 		return
 	_waited += dt
 	if game.hud.toast_text() != "" or game.nipper.calm_for() < CALM or game.nipper.has_something_to_say() and _waited < PATIENCE:
 		return
-	if not _asked.is_empty():
+	if not first.is_empty():
+		_show(first)
+	elif not _asked.is_empty():
 		var one: Dictionary = _asked.pop_front()
 		for task: Dictionary in Tasks.open(game.sim, game.words):  # It may have been done in the meantime, in a room for one, or have come a step further.
 			if _name_of(task) == one.got:
@@ -151,7 +167,7 @@ func _show(what: Dictionary) -> void:
 		from = _on_screen(game.nipper.body)
 		game.nipper.points_out()
 	var to: Vector2 = game.hud.note.middle() if what.has("key") else game.hud.satchel.position + game.hud.satchel.size * 0.5
-	sign.bring(what.row, what.over, from, to, game.hud._safe.x + 91.0)
+	sign.bring(what.row, what.over, from, to, game.hud._safe.x + 91.0, what.got == FIRST)
 	game.sound.effect("note", 1.0, 0.45)
 	create_tween().tween_callback(func() -> void: game.sound.effect("note", 1.335, 0.45)).set_delay(0.16)
 	game.buzz(0.2)
@@ -161,7 +177,10 @@ func _on_leaving() -> void:
 	if _now.is_empty():
 		return
 	game.sim.mark_seen(_now.got)
-	if _now.has("key"):
+	if _now.got == FIRST:  # The line is about it from now on, and about nothing else that happens to be at hand.
+		game.hud.note.land()
+		game.nipper.choose_idea(_now.idea)
+	elif _now.has("key"):
 		game.hud.note.land()
 		game.nipper.show_line()
 	else:
@@ -177,7 +196,9 @@ func tap() -> void:
 	var what := _now
 	sign.hurry()
 	sign.step(0.0)
-	if what.has("key"):
+	if what.get("got", "") == FIRST:
+		game.nipper.touched_line()
+	elif what.has("key"):
 		game.nipper.touched(what.key)
 	elif game.hopes.is_ready():
 		game.hopes.open_page()

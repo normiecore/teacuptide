@@ -2,13 +2,15 @@ class_name Arrival
 extends Control
 ## The small glazed sign that shows somebody has something new to do: who brought it up, and what it is. It comes up out of
 ## whoever that was, stays long enough to be read, and goes where it is kept from then on: the line at the top, or the
-## satchel. When it comes and what it says is up to play/arrivals.gd.
+## satchel. The very first is large and in the middle, so that everybody sees where such things go. When it comes and what it says is up to play/arrivals.gd.
 
 signal leaving  ## It has been read and is on its way.
 signal gone  ## It is where it is kept.
 
 const COMES := 0.5  ## Seconds.
 const STAYS := 2.6
+const LARGE := 1.3  ## How much larger the first is, and
+const LONGER := 1.6  ## how many seconds longer it stays.
 const GOES := 0.55
 const WIDE := 330.0
 const SIGN := 22.0
@@ -19,6 +21,7 @@ var still := false  ## Less movement: it is there, and then it isn't.
 var _t := -1.0
 var _stays := STAYS
 var _left := false
+var _by := 1.0
 var _from := Vector2.ZERO
 var _to := Vector2.ZERO
 var _at := Vector2.ZERO  ## Its middle while it is being read.
@@ -38,20 +41,21 @@ func is_on() -> bool:
 
 
 ## `row` is a row of the note. `from` may be Vector2.INF for somebody who can't be seen.
-func bring(row: Dictionary, over: String, from: Vector2, to: Vector2, top: float) -> void:
+func bring(row: Dictionary, over: String, from: Vector2, to: Vector2, top: float, large := false) -> void:
+	_by = LARGE if large else 1.0
 	_kind = row.kind
 	_over = over
 	_small = Paper.font("Nunito", 750)
 	var screen := get_viewport_rect().size
-	var wide := minf(WIDE, screen.x - 28.0)
-	var room := wide - PAD * 2.0 - SIGN * 2.0 - 12.0
-	_title = NameMarks.paragraph(row.text, row.get("names", []), Paper.font("Alegreya", 700), Paper.font("Alegreya", 900), Paper.pt(20), room)
-	size = Vector2(wide, maxf(SIGN * 2.0, _small.get_height(Paper.pt(14)) + _title.get_size().y) + 20.0)
+	var wide := minf(WIDE * _by, screen.x - 28.0)
+	var room := wide - PAD * 2.0 - SIGN * _by * 2.0 - 12.0
+	_title = NameMarks.paragraph(row.text, row.get("names", []), Paper.font("Alegreya", 700), Paper.font("Alegreya", 900), roundi(Paper.pt(20) * _by), room)
+	size = Vector2(wide, maxf(SIGN * _by * 2.0, _small.get_height(roundi(Paper.pt(14) * _by)) + _title.get_size().y) + 20.0 * _by)
 	pivot_offset = size * 0.5
-	_at = Vector2(screen.x * 0.5, top + size.y * 0.5)
+	_at = Vector2(screen.x * 0.5, screen.y * 0.42 if large else top + size.y * 0.5)
 	_from = from if from != Vector2.INF else _at
 	_to = to
-	_stays = STAYS * maxf(1.0, Paper.text) + 0.02 * row.text.length()
+	_stays = STAYS * maxf(1.0, Paper.text) + 0.02 * row.text.length() + (LONGER if large else 0.0)
 	_t = 0.0
 	_left = false
 	visible = true
@@ -109,9 +113,9 @@ func _draw() -> void:
 	draw_style_box(Paper.box(Tray.CLAY, 20), Rect2(Vector2(0, 3), size))
 	draw_style_box(Paper.box(Tray.RIM, 20), box)
 	draw_style_box(Paper.box(Tray.DEEP, 18), box.grow(-2.0))
-	Glyphs.button(self, _kind, Vector2(PAD + SIGN, size.y * 0.5), SIGN)
-	var x := PAD + SIGN * 2.0 + 12.0
-	var points := Paper.pt(14)
+	Glyphs.button(self, _kind, Vector2(PAD + SIGN * _by, size.y * 0.5), SIGN * _by)
+	var x := PAD + SIGN * _by * 2.0 + 12.0
+	var points := roundi(Paper.pt(14) * _by)
 	var high := _small.get_height(points)
 	var y := (size.y - high - _title.get_size().y) * 0.5
 	draw_string(_small, Vector2(x, y + _small.get_ascent(points)), _over, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - PAD, points, Cloth.THREAD)

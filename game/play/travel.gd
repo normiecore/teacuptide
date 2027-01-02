@@ -333,8 +333,25 @@ func go_to_place(to: String, then := Callable()) -> bool:
 	return true
 
 
-## Back to the crab and into the front seat, and there it asks. Whatever they do for themselves on the way calls it off.
+## Somewhere else, asked for at the crab from a beach. Before there is a map they are up in the front seat for it, where the
+## places can be seen.
+func choose_from_beach() -> void:
+	game.sound.play("tap")
+	if can_map():
+		open_map()
+	else:
+		_up_and(func() -> void:
+			facing_it = false
+			choose())
+
+
+## Back to the crab and into the front seat, and there it asks.
 func _up_and_ask(stop: String, to: String, then: Callable) -> void:
+	_up_and(_ask.bind(stop, to, then))
+
+
+## Back to the crab and into the front seat, and then this. Whatever they do for themselves on the way calls it off.
+func _up_and(what: Callable) -> void:
 	_asked += 1
 	var mine := _asked
 	var up := [false]
@@ -359,7 +376,7 @@ func _up_and_ask(stop: String, to: String, then: Callable) -> void:
 			return
 		busy = false
 		if going() == "":
-			_ask(stop, to, then)
+			what.call()
 		else:
 			facing_it = false)
 
@@ -459,6 +476,7 @@ func tap(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			return
 		game.moods.touch(at)
 		pet()
+		game.crab_button.come_to(at)
 		return
 	if game.pastimes.named("knitting").tap_worn(at):
 		return

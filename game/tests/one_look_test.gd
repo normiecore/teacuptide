@@ -29,6 +29,7 @@ func _look_at_leads() -> void:
 				var near := INF
 				for i in range(0, things.size(), 6):
 					near = minf(near, Vector2(things[i + 1] - at.x, things[i + 3] - at.z).length() / maxf(things[i + 5], 0.5))
+				_check(not each[1].begins_with("driftwood"), "%s: no log sticks out of the hill" % on)
 				_check(near > (0.35 if each[3] == Nature.SMALL else 0.7), "%s: %s has %.1f m to itself" % [on, each[1], near])
 
 

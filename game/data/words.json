@@ -204,7 +204,7 @@
   "hello": "You're awake! I'm Nipper. Touch that seedling, would you? It's thirsty.",
   "nudge": "The dry little one, by the rug. Give it a touch.",
   "name": "Ah. That. We live on a giant crab. What shall we call it?",
-  "named": "{crab}. Suits it. Everything up here is yours now.",
+  "named": "{crab}. Suits it. This is home now, up on its back. It's small, but there'll be more of it.",
   "renamed": "{crab} it is, then.",
   "met": ["Oh! Hello. I'm Nipper. I've been asleep in the shell.", "I know this crab rather well. If you're ever stuck, touch me."],
   "you_hint": "I've never asked what to call you. Touch me, if you'd like to say.",
@@ -565,7 +565,7 @@
   "give": {"goal": "Give {crab} a present", "say": "Take the {gift} from your satchel to {crab}. The big face at the front, not me.", "stuck": "{crab} still hasn't had the {gift}. Touch it in the satchel, then Give."},
   "travel": {"goal": "Touch {crab}'s eyes to choose where next", "say": "Time to see somewhere new? Touch {crab}'s big eyes, and it goes where you say.", "stuck": "We could go somewhere. Touch {crab}'s big eyes, at the front, then a place on the coast."},
   "show": {"goal": "Touch a place on the coast", "say": ""},
-  "ride": {"goal": "On the way to {place}", "say": "Next stop, {place}: {left}. Nothing to do but look.", "stuck": "{left}, I think. It gets there when it gets there."},
+  "ride": {"goal": "On the way to {place}", "say": "Next stop, {place}: {left}. We'll see what's washed up. Until then, have a look round.", "stuck": "{left}, I think. It gets there when it gets there."},
   "water": {"goal": "Water your {thing}", "say": "Your {thing} is thirsty. A drink helps it grow sooner.", "stuck": "This {thing}, here, could do with a drink. Touch it."},
   "new_beach": {"goal": "Explore {place}", "say": "{place}! You haven't been down there yet. Touch the shore.", "stuck": "We're at {place} and we haven't been down. Touch the shore."},
   "water_some": {"goal": "Water the garden, if you like", "say": "Some of these would grow sooner for a drink. They manage without, too.", "stuck": "This one, here, would like a drink. Touch it."},
@@ -1526,6 +1526,7 @@
     "places": "Other places",
     "finished": "Finished ({n})", "earlier": "{n} steps already done",
     "what": "About {thing}",
+    "wondered": "Nipper has always wondered", "lying": "{n} here", "lying_had": "{n} here, {had} in your satchel", "seedlings": "Seedlings to plant",
     "show": "Show me",
     "go": "Go to {place}",
     "keep": "Keep this in view",
@@ -1948,6 +1949,16 @@
   "day": "Jump ahead a day",
   "day_note": "Plants grow, and the crab may move on",
   "back": "Back"
+ },
+ "counts": {
+  "asks": "May we count how far people get?",
+  "yes": "Yes",
+  "no": "No, thanks",
+  "read": "What is counted",
+  "back": "Back",
+  "title": "Count how far I get",
+  "on": "On, without your name",
+  "off": "Off"
  },
  "tell_us": {
   "title": "Tell us",

@@ -526,7 +526,7 @@ func case_the_page() -> void:
 	check(not main.hud.is_open(), "and it closes")
 
 
-func case_a_known_way_is_shorter() -> void:
+func case_any_walk_can_be_skipped_at_once() -> void:
 	for known: bool in [true, false]:
 		var s := _half_way(3600.0)
 		if not known:
@@ -535,5 +535,5 @@ func case_a_known_way_is_shorter() -> void:
 		sim.go_to("river_mouth", main.clock.now())
 		sim.state.crab.rest_until_utc = 0.0
 		sim.set_off(main.clock.now())
-		await wait(CrabButton.WAITS_KNOWN + 1.2)
-		check(sim.is_walking() and (main.crab_button._offers() == "skip_walk") == known, "after a moment, a walk %s" % ("back somewhere can be skipped" if known else "to somewhere new can't be yet"))
+		await wait(0.6)
+		check(sim.is_walking() and main.crab_button._offers() == "skip_walk", "a walk %s can be skipped at once" % ("back somewhere" if known else "to somewhere new"))
