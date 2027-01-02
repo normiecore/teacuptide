@@ -46,10 +46,15 @@ static func deck_tiles() -> Array:
 
 ## Down in his chair, which stands there opened (`chairs`). The folded one isn't in his hand then.
 static func sit(p: PersonModel, at: Vector3) -> void:
-	p.keeps = p.keeps.duplicate(true)
-	p.keeps[0].at = {}
+	set_down(p)
 	p.action = "sit"
 	p.position = at + Basis(Vector3.UP, p.rotation.y) * Vector3(0, -0.02, 0.06)
+
+
+## Without the folded chair he carries everywhere.
+static func set_down(p: PersonModel) -> void:
+	p.keeps = p.keeps.duplicate(true)
+	p.keeps[0].at = {}
 
 
 ## And the other, on whatever seat was left there.
