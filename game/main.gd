@@ -1994,6 +1994,9 @@ func turn_towards(world: Vector3, aside := 0.0, at := "") -> void:
 func _tend(plant: Dictionary) -> void:
 	_call(plant)
 	var now := clock.now()
+	var thirsty: bool = content.plants.has(plant.id) and sim.can_care(plant) and not sim.has_gift(plant, now)
+	if mode == Mode.HOME and not thirsty and arrange.is_digging() and arrange.held(plant):  # One has just been dug up, and this may be the next.
+		return
 	if not content.plants.has(plant.id) or not (sim.has_gift(plant, now) or sim.can_care(plant)):
 		_touch_thing(plant)
 		calling.says_hold(plant)
