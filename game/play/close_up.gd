@@ -463,6 +463,11 @@ func clear_side(who: Dictionary, out: Array) -> Array:
 	return _clear.best(who, out)
 
 
+## See ClearSide.open_way.
+func open_way(eye: Vector3, yaw: float, room: float, turns: Array) -> float:
+	return _clear.open_way(eye, yaw, room, turns)
+
+
 ## Done behind the old picture, so that nobody is seen to vanish.
 func _leave_out() -> void:
 	_looked = true

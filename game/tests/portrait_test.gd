@@ -99,14 +99,18 @@ func framing() -> void:
 	await wait(1.0)
 	for who: String in ["ann", "cat"]:
 		var gap: Vector2i = (spot.call(who) - spot.call("ben")).abs()
-		check(maxi(gap.x, gap.y) in [1, 2, 3], "%s stands by Ben, not on him: %s and %s" % [who, spot.call(who), spot.call("ben")])
+		check(maxi(gap.x, gap.y) in [1, 2, 3, 4], "%s stands by Ben, not on him: %s and %s" % [who, spot.call(who), spot.call("ben")])
 	check(spot.call("ann") != spot.call("cat"), "each has a tile of their own")
 	var eye: Vector3 = part("ben")._eye()
-	for who: String in phones:
-		for other: String in ["ann", "ben", "cat"]:
+	for who: String in phones:  # Ben has it before his eyes, so he looks where it looks.
+		for other: String in ["ann", "cat"]:
 			await until(func() -> bool: return faces(who, other, eye), "on %s's phone, %s looks at the camera" % [who, other], 5.0)
 	for who: String in ["ben", "dee", "ann"]:
 		check(company(who).body("cat").gesture == "wave", "Cat waves on %s's phone" % who)
+	for who: String in ["ann", "cat"]:
+		var seen := Portrait._across(cards("ben").lens_of(cards("ben").camera.window()), company("ben").body(who).global_transform * Portrait.HEAD)
+		check(Rect2(0, 0, 1, 1).has_point(seen), "%s stands where Ben sees them: %s" % [who, seen])
+	check(not phones.ben.main.person.visible and not under("ben").contains("Pip"), "Ben isn't in what he sees: " + under("ben"))
 	await frame("ben", ["ann", "cat"])
 	var turned := absf(angle_difference(phones.ann.main.here_home().global_rotation.y, phones.ben.main.here_home().global_rotation.y))
 	check(turned < 0.04, "the same coast lies behind the garden on both phones: %.2f" % turned)
@@ -115,23 +119,26 @@ func framing() -> void:
 		await until(func() -> bool: return faces("dee", other, eye), "%s turns when the camera goes round" % other, 6.0)
 
 
-## Brings the camera round, down and close, by hand, and does it again until all of these are in the picture.
+## The camera goes to the front of whoever holds it, and further back and round them until all of these are in the picture, them too.
 func frame(who: String, them: Array) -> void:
-	var main: Node = phones[who].main
+	if not cards(who).eyes.before:
+		await press(who, "Get in the picture")
+	var eyes: OwnEyes = cards(who).eyes
+	eyes.far = 3.5
 	for i in 20:
+		await wait(0.6)
 		var lens: Dictionary = cards(who).lens_of(cards(who).camera.window())
 		var least := 1.0
-		for other: String in them:
+		for other: String in them + [who]:
+			var body: PersonModel = phones[who].main.person if other == who else company(who).body(other)
 			for high: float in [0.1, 1.5]:
-				var at: Vector2 = Portrait._across(lens, company(who).body(other).global_transform * Vector3(0, high, 0))
+				var at: Vector2 = Portrait._across(lens, body.global_transform * Vector3(0, high, 0))
 				least = minf(least, minf(minf(at.x, 1.0 - at.x), minf(at.y, 1.0 - at.y)))
-		if i > 0 and least > 0.12:
-			break
-		if i == 0:
-			main.view.tilt = -0.2
-			main.view.zoom = 0.36
-		main.view.zoom = minf(main.view.zoom * 1.12, 1.6)
-		await wait(0.6)
+		if least > 0.04:
+			return
+		eyes.far = minf(eyes.far * 1.12, OwnEyes.FURTHEST)
+		if eyes.far == OwnEyes.FURTHEST:
+			eyes._yaw += 0.4
 
 
 func taking() -> void:

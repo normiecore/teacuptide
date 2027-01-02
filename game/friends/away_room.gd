@@ -317,7 +317,7 @@ func step(dt: float) -> void:
 	# The whole room from further off, and the person from close by.
 	var there: Vector3 = room.to_global(room.middle).lerp(game.person.global_position, smoothstep(1.0, 0.5, view.zoom))
 	game.inside.step(dt)
-	if not game.close.aims(dt):
+	if not game.postcards.eyes.aims(dt) and not game.close.aims(dt):
 		view.follow(dt, room.rotation.y, game.inside.circled(there + Vector3(0, 0.75, 0)))
 	game.inside.settle(dt)
 	room.show_inner(game.walker.tile, room.to_local(view.global_position), false)

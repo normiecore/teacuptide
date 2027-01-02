@@ -23,6 +23,7 @@ class Guest:
 	var said := -1.0  ## When.
 	var stance := {}  ## {a, at, r, eat}
 	var seated := false
+	var unseen := false  ## They hold the camera of a picture that is being drawn.
 	var eats := ""
 	var goal := Vector2i.ZERO  ## Where they say they are.
 	var wants: Variant = null  ## A tile they have gone to where something still seems to stand. Word of it is on its way.
@@ -467,7 +468,7 @@ func step(dt: float) -> void:
 		_catch_up(g)
 		_hold(g)
 		g.walker.step(dt)
-		g.person.visible = (not g.down or g.above) and _shows(g.walker.tile, _ground_of(g))
+		g.person.visible = (not g.down or g.above) and not g.unseen and _shows(g.walker.tile, _ground_of(g))
 	_share()
 	_join_hands()
 	_place_words()
@@ -504,8 +505,12 @@ func _hold(g: Guest) -> void:
 	var eats: String = g.stance.get("eat", "")
 	if eats != g.eats:
 		g.eats = eats
-		g.person.hold_bowl(game.look, FoodModels.bowl(eats) if eats != "" else null)
-		g.person.eating = float(eats != "")
+		g.person.sipping = false
+		if eats != "" and Cooking.is_drink(eats):
+			Cooking.hold_cup(game.look, g.person, eats)
+		else:
+			g.person.hold_bowl(game.look, FoodModels.bowl(eats) if eats != "" else null)
+			g.person.eating = float(eats != "")
 
 
 func _place_words() -> void:

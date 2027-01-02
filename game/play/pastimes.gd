@@ -4,8 +4,8 @@ extends Node
 ## words while one is being done, and has its buttons: what comes next, in the middle under a thumb, the way out in the
 ## satchel's place, and the camera across from it. They never change places, and each says what it does.
 
-const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "kite", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
-const AT_A_FRIENDS := ["fishing", "lookout", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire", "sailing", "kite"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
+const ALL := ["passing", "cup", "sea_room", "mending", "stars", "stones", "string", "shell", "plug", "sand", "knitting", "hearth", "chamber", "frogs", "bath", "lamps", "boathouse", "cafe", "coast_path", "campfire", "bucket", "perch", "vanes", "house", "doors", "prints", "hut", "lookout", "benches", "washing", "cupboard", "jetty", "drift", "flag", "ice_seat", "kayak", "kite", "ways", "hill", "stage", "song", "warm", "nurse", "suds", "lodging", "fish_bucket", "fishing", "open_sea", "sailing", "giant", "wave", "raise"]  ## In the order they are asked about a touch: a bubble floats in front of everything.
+const AT_A_FRIENDS := ["fishing", "lookout", "benches", "stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "coast_path", "campfire", "sailing", "kite"]  ## What a guest can do at somebody else's, with something of their own or with nothing.
 const INDOORS := ["mending"]
 const LEAVE := 54.0  ## Size of the button that ends it.
 const NEXT := 54.0  ## Height of the one for what comes next.
@@ -192,6 +192,8 @@ func _step_next(dt: float) -> void:
 ## The one over it, for as long as there is something else to do.
 func _step_also(dt: float) -> void:
 	var want: Dictionary = {} if now == null or _is_covered() else now.also()
+	if want.is_empty() and now != null and not _is_covered() and now.sits() and game.cooking.may_sip():
+		want = {"say": game.words.steps.drink_button, "do": func() -> void: game.cooking.eat(game.cooking.to_drink())}
 	var due: bool = not want.is_empty() and (_also.modulate.a <= 0.0 or _other.get("say", "") == want.say)
 	if due:
 		_other = want
