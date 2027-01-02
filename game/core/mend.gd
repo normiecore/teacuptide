@@ -262,6 +262,8 @@ static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
 		_fill(state.lenses, {"have": [], "shot_utc": {}}, "lenses", said)
 		_only(state.lenses.have, "lenses.have", said, func(v: Variant) -> bool: return v is String)
 		_keep(state.lenses.shot_utc, "lenses.shot_utc", said, is_number)
+	if state.has("post"):
+		Post.mend(state.post, said)
 	if state.has("crosses"):
 		_keep(state.crosses, "crosses", said, is_number)
 	if state.has("patterns_utc"):

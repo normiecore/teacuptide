@@ -98,6 +98,7 @@ func found(text: String) -> void:
 			var p: Dictionary = game.pictures.keep_given(it.again, it.card, name)
 			if p.is_empty():
 				return
+			Post.card_came(sim, p.id, name)
 			radio.give(name)
 			game.nipper.later(radio.words("card_came" if Pictures.is_card(p) else "picture_came", {"name": name}))
 		GivenCards.taken(sim, pal, c.n)

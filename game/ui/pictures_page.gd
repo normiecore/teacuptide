@@ -124,6 +124,7 @@ func _small(p: Dictionary) -> Button:
 
 ## One of them, as large as it goes. A finger across it, or an arrow, brings the next.
 func show_one(p: Dictionary) -> void:
+	Post.card_seen(play.game.sim, p.id)
 	_clear()
 	var body := _body()
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
