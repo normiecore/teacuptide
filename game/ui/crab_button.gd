@@ -8,6 +8,7 @@ extends Control
 const HIGH := 50.0  ## At least, for thumbs.
 const SIDE := 18.0
 const BESIDE := 6.0  ## Seconds that "Where to?" stays by a finger that touched an eye.
+const SEATED := 7.0  ## Seconds after sitting down in which a drink from the satchel is offered.
 const WAITS := 2.5  ## Seconds of a walk before "Turn back" comes.
 
 var game: Node
@@ -18,6 +19,7 @@ var _what := ""  ## What it says, a key in words.steps.
 var _turns := false  ## Whether this is the one that turns back.
 var _by := Vector2.INF  ## The finger that touched an eye, and how long it still stays there.
 var _by_for := 0.0
+var _sat := 0.0  ## Seconds since they sat down.
 var _for := 0.0  ## Seconds this walk has been watched.
 
 
@@ -32,6 +34,7 @@ func _init(main: Node, turns := false) -> void:
 func step(dt: float) -> void:
 	_for = _for + dt if game.sim.is_walking() else 0.0
 	_by_for = maxf(0.0, _by_for - dt)
+	_sat = _sat + dt if game.person.action in PersonModel.SITS else 0.0
 	if _by != Vector2.INF and (_by_for <= 0.0 or not game.travel.seated):
 		_by = Vector2.INF
 		modulate.a = 0.0  # It comes back where it always lies, and doesn't slide across the picture.
@@ -53,7 +56,9 @@ func _offers() -> String:
 		return "turn_back" if _for > WAITS and not game.towing.is_under_way() and _may() and (visible or game.hud.toast_text() == "") else ""
 	if game.travel.seated and not game.travel.busy and game.travel.going() == "" and game.mode == game.Mode.PROW and _clear():
 		return "where_button"
-	return "skip_walk" if _may() else ""
+	if _may():
+		return "skip_walk"
+	return "drink_button" if _sat > 0.0 and _sat < SEATED and game.mode in [game.Mode.HOME, game.Mode.VISITING, game.Mode.SHORE] and not game.pastimes.is_on() and _is_bare() and game.cooking.may_sip() else ""
 
 
 func _clear() -> bool:
@@ -109,6 +114,9 @@ func has(at: Vector2) -> bool:
 func tap() -> void:
 	if _what == "where_button":
 		game.travel.choose()
+		return
+	if _what == "drink_button":
+		game.cooking.eat(game.cooking.to_drink())
 		return
 	game.sound.effect("tap", 1.0, 0.5)
 	if game.together.party:

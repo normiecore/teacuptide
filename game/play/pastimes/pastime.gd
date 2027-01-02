@@ -119,6 +119,11 @@ func also() -> Dictionary:
 	return {}
 
 
+## Whether they sit there with a hand free and a view. Then a drink from the satchel is offered where also() would be.
+func sits() -> bool:
+	return false
+
+
 ## What the way out is called. It never does anything else.
 func way_out() -> String:
 	return game.words.what_next.get(id, {}).get("out", game.words.what_next.out)

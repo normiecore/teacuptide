@@ -6,7 +6,10 @@ extends Node
 const TAKES := 4.0  ## Seconds a pot takes, less for each touch.
 const HURRY := 0.8
 const SEAT_NEAR := 4.6  ## Metres to a seat worth walking to with a bowl.
+const CUP_FOR := 75.0  ## Seconds a cup is held and sipped from. Getting up from a seat ends it sooner.
+const FIRST_SIP := 2.6  ## And after how many of them it is said what it does.
 const SHOWN := 12  ## Old recipes on the cloth at once, the ones that can be made now first.
+const CUP_SIZE := 0.62
 const HUM := [0, 4, 7, 4, 9, 7]
 
 var game: Node
@@ -21,6 +24,9 @@ var _new := false
 var _puffs: Array[MeshInstance3D] = []
 var _time := 0.0
 var _bites := 0.0  ## Seconds of eating still to go.
+var _cup_left := 0.0  ## Seconds that the cup in the hand still lasts.
+var _cup: Node3D  ## It, as the person holds it. Whoever takes something else into that hand has put it down.
+var _cup_sat := false
 var _eating := ""
 var _first_meal := false
 var _begun := ""  ## What the meal has begun, of Kitchen.GOODS.
@@ -69,6 +75,8 @@ func _top() -> Vector3:
 func stop() -> void:
 	_left = 0.0
 	_bites = 0.0
+	_cup_left = 0.0
+	game.person.sipping = false
 	_then = Callable()
 	leave_pot()
 	game.person.hold_bowl(game.look, null)
@@ -463,6 +471,7 @@ func is_on(thing: Dictionary) -> bool:
 func step(dt: float) -> void:
 	_time += dt
 	_step_pot(dt)
+	_step_cup(dt)
 	if _bites > 0.0:
 		_bites -= dt
 		if _bites <= 0.0:
@@ -592,8 +601,68 @@ func _seat_near() -> Dictionary:
 
 
 func _tuck_in(dish: String) -> void:
-	if _bites <= 0.0 and Kitchen.take_bowl(game.sim, dish):
+	if _bites > 0.0 or not Kitchen.take_bowl(game.sim, dish):
+		return
+	if is_drink(dish):
+		_sip_at(dish)
+	else:
 		begin(dish, FoodModels.bowl(dish))
+
+
+static func is_drink(dish: String) -> bool:
+	return Kitchen.about(dish).get("good", "") == "drink"
+
+
+## Something to drink in the satchel, or "". What was taken away from a café goes first.
+func to_drink() -> String:
+	var all: Array = game.sim.state.kitchen.dishes.keys().filter(is_drink)
+	var away := all.filter(func(id: String) -> bool: return id in Cafe.drinks())
+	return away[0] if not away.is_empty() else all[0] if not all.is_empty() else ""
+
+
+## Whether there is something to drink, and a hand free for it.
+func may_sip() -> bool:
+	return _bites <= 0.0 and game.person._bowl == null and not game.person.cup and to_drink() != ""
+
+
+## A drink isn't gone in three bites. It stays in the hand, with a sip now and then, for as long as they sit there.
+func _sip_at(dish: String) -> void:
+	_take_in(dish)
+	_then = Callable()
+	hold_cup(game.look, game.person, dish)
+	_cup = game.person._bowl
+	_cup_left = CUP_FOR
+	_cup_sat = game.person.action in PersonModel.SITS
+	game.sound.effect("cup", 1.1, 0.4)
+
+
+static func hold_cup(look: Look, person: PersonModel, dish: String) -> void:
+	person.hold_bowl(look, FoodModels.bowl(dish))
+	(person._bowl.get_child(0) as Node3D).transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * CUP_SIZE), Vector3.ZERO)
+	person.sipping = true
+
+
+## What is in the hand for friends to see: a dish being eaten, or a cup.
+func in_hand() -> String:
+	return _eating if _bites > 0.0 or _cup_left > 0.0 else ""
+
+
+func _step_cup(dt: float) -> void:
+	if _cup_left <= 0.0:
+		return
+	_cup_left -= dt
+	var mine: bool = is_instance_valid(_cup) and game.person._bowl == _cup
+	var sits: bool = game.person.action in PersonModel.SITS
+	if mine and _cup_left > 0.0 and (sits or not _cup_sat):
+		_cup_sat = _cup_sat or sits
+		if _cup_left < CUP_FOR - FIRST_SIP:
+			_tell_good()
+		return
+	_cup_left = 0.0
+	_cup = null
+	if mine:
+		game.person.sipping = false
+		_finish_eating()
 
 
 func is_eating() -> bool:
@@ -609,14 +678,20 @@ func mouth_full() -> bool:
 
 ## Eats something that is no longer in the satchel, holding `held`: the bowl, or a spoon at a table.
 func begin(dish: String, held: Mesh, then := Callable()) -> void:
+	_take_in(dish)
 	_then = then
-	_eating = dish
 	_bites = 2.6
-	_first_meal = not game.sim.seen("ate")
-	_begun = Kitchen.eaten(game.sim, game.clock.now(), dish)  # With the bowl gone it has done its good, even if the game ends before the last bite.
+	game.person.sipping = false
 	game.person.hold_bowl(game.look, held)
 	game.person.eating = 1.0
 	game.munch(4, 1.0, 0.45)
+
+
+func _take_in(dish: String) -> void:
+	_cup_left = 0.0
+	_eating = dish
+	_first_meal = not game.sim.seen("ate")
+	_begun = Kitchen.eaten(game.sim, game.clock.now(), dish)  # With the bowl gone it has done its good, even if the game ends before the last bite.
 
 
 ## They got up before the last bite.
@@ -634,6 +709,11 @@ func _finish_eating() -> void:
 	for i in 4:
 		_notes_in(0.16 * i, [7, 9, 12, 16][i], 0.35)
 	_hum = 9.0
+	_tell_good()
+
+
+## What it has done for them, once.
+func _tell_good() -> void:
 	if _first_meal:
 		game.hud.say(game.words.home.ate, 5.0)
 	elif _begun != "" and (not game.sim.seen("good:" + _begun) or _last() == "pot_luck"):  # Once for each kind. After that the bowl says it.
@@ -642,6 +722,7 @@ func _finish_eating() -> void:
 	if _begun == "sweet":
 		game.wildlife.crumbs()
 	_begun = ""
+	_first_meal = false
 
 
 ## Someone who has eaten hums to themselves now and then.

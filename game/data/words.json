@@ -389,6 +389,7 @@
   "where_button": "Where to?",
   "right_here": "{place}, right here",
   "present": {"ask": "{crab} has seen the {gift} in your satchel.", "give": "Give the {gift}", "sit": "Sit by its eyes", "stay": "Not now"},
+  "drink_button": "Drink",
   "skip_walk": "Skip the walk",
   "turn_back": "Turn back",
   "sure": "Off to {place}?", "sure_ashore": "Off to {place}? That brings {names} back up from the beach.",
@@ -673,6 +674,7 @@
   "nurse": {"wind": "Wind it round"},
   "prints": {"pull": "Slide the water up"},
   "lookout": {"out": "Climb down"},
+  "benches": {"out": "Get up", "full": "This one seats two."},
   "drift": {"out": "Pull in"},
   "perch": {"out": "Hop back"}
  },
@@ -1717,7 +1719,7 @@
   "tall_shell": {"got": "A humming shell", "gives": "It's got the same hum.", "first": "It knows one tune, so far.", "more": "It knows another tune now."},
   "satchel": {
     "has": {"out": "{n} at home.", "kept": "{kept} in your satchel.", "both": "{n} at home, {kept} in your satchel."},
-    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "to_clay": "Back to clay", "to_stone": "Back to stone", "to_neighbour": "To a neighbour", "to_known": "Give to {who}", "undo": "Undo", "seed_of": "%s seed", "a_neighbour": "a neighbour", "is_clay": "That's {what} again.", "is_clay_home": "That's {what} again, at the {where}.", "is_theirs": "The {what} goes to {who}.",
+    "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "drink": "Drink", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "to_clay": "Back to clay", "to_stone": "Back to stone", "to_neighbour": "To a neighbour", "to_known": "Give to {who}", "undo": "Undo", "seed_of": "%s seed", "a_neighbour": "a neighbour", "is_clay": "That's {what} again.", "is_clay_home": "That's {what} again, at the {where}.", "is_theirs": "The {what} goes to {who}.",
     "room": {"store": "storehouse", "pile": "pile", "left": "Room for {n} more wood", "one": "Room for 1 more wood", "full": "Full. Any more and you'll walk slower.", "empty": "Room for {n} wood. What you have is at the {where}.", "over": "Too full, so you walk slower. Touch the {where} to empty it.", "over_ashore": "Too full, so you walk slower. The {where} at home takes it all.", "over_nowhere": "Too full, so you walk slower. Build with some of it."},
     "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "instead": "%s instead", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},
   "giving": {

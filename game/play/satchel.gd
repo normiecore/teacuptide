@@ -959,7 +959,7 @@ func _what_to_do(thing: Dictionary) -> Dictionary:
 	if thing.kind == CraftSteps.KIND:
 		return {}
 	if thing.kind == "dish":
-		return {"says": says.eat}
+		return {"says": says.drink if game.cooking.is_drink(thing.id) else says.eat}
 	if thing.kind == "material":
 		return {"says": says.make_with} if game.mode == game.Mode.HOME and not game.together.away.on() and game.sim.seen("made") and _known().any(func(id: String) -> bool: return game.content.objects[id].cost.has(thing.id) or Either.second(game.content, id).has(thing.id)) else {}  # Not for what only the workbench or a wall takes.
 	if thing.kind == "lump":

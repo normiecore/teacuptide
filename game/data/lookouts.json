@@ -1,0 +1,9 @@
+{
+ "note": "Benches with a view, one to a place, for two side by side (play/pastimes/benches.gd). at: where it stands, in the beach's own metres, and its height if it isn't the ground's. yaw: the way it faces, 0 is out to sea. stand: the tile they sit down from. deck: it has boards of its own over the water. eye: how far the view lies behind and above it, and how far round and down it looks.",
+ "benches": [
+  {"id": "headland", "place": "grass_shoulder", "at": [15.0, 0.5], "yaw": -1.0, "stand": [22, 9], "eye": {"back": 6.0, "up": 3.0, "round": 0.25, "down": 0.12, "fov": 58}},
+  {"id": "dunes", "place": "long_sand", "at": [-1.5, -23.3], "yaw": 0.15, "stand": [6, -15], "eye": {"back": 6.5, "up": 3.6, "round": 0.2, "down": 0.14, "fov": 58}},
+  {"id": "rocks", "place": "sounding_caves", "at": [-4.5, 4.8], "yaw": -0.75, "stand": [4, 12], "eye": {"back": 5.5, "up": 2.4, "round": -0.3, "down": 0.07, "fov": 58}},
+  {"id": "jetty", "place": "washing_cove", "at": [-1.4, 6.9], "high": 0.5, "deck": true, "yaw": -2.75, "stand": [7, 14], "eye": {"back": 5.5, "up": 2.4, "round": -0.3, "down": 0.06, "fov": 58}}
+ ]
+}

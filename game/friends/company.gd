@@ -505,8 +505,12 @@ func _hold(g: Guest) -> void:
 	var eats: String = g.stance.get("eat", "")
 	if eats != g.eats:
 		g.eats = eats
-		g.person.hold_bowl(game.look, FoodModels.bowl(eats) if eats != "" else null)
-		g.person.eating = float(eats != "")
+		g.person.sipping = false
+		if eats != "" and Cooking.is_drink(eats):
+			Cooking.hold_cup(game.look, g.person, eats)
+		else:
+			g.person.hold_bowl(game.look, FoodModels.bowl(eats) if eats != "" else null)
+			g.person.eating = float(eats != "")
 
 
 func _place_words() -> void:
