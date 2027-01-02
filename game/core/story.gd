@@ -362,7 +362,7 @@ static func how(sim: Sim, step: Dictionary, named: Callable) -> String:
 		return said.look
 	if at == Tasks.HOME:
 		return said.with_home.format({"who": StoryJobs._called(who)})
-	if at != "" and sim.been_to(at):
+	if at != "" and sim.been_to(at) and at != sim.state.crab.place:  # Whoever is there needn't be told where.
 		return said.with_at.format({"who": StoryJobs._called(who), "place": named.call(at)})
 	return said.with.format({"who": StoryJobs._called(who)})
 
@@ -375,7 +375,7 @@ static func _how_to_bring(sim: Sim, id: String, named: Callable) -> String:
 		if Folk.seats(sim).size() >= Folk.SEATS:
 			return said.lift_full.format(names)
 		var at := Folk.usual_place(sim, ride.who)
-		return (said.lift_at if at != "" and sim.been_to(at) else said.lift).format(names.merged({"place": named.call(at) if at != "" else ""}))
+		return (said.lift_at if at != "" and sim.been_to(at) and at != sim.state.crab.place else said.lift).format(names.merged({"place": named.call(at) if at != "" else ""}))
 	for deed: Dictionary in ride.get("until", []) if Favours.is_told(sim, ride.get("stays", "")) else []:
 		if deed.has("job") and not Deeds.met(sim, [deed]):  # Something keeps them up there, and it has its own words.
 			var job := StoryJobs.by_id(deed.job)

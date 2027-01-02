@@ -611,7 +611,7 @@ func _steps(task: Dictionary) -> Control:
 	if way.says != "":
 		column.add_child(_words(way.says, 16, Cloth.SOFT, false))
 	var next := Tasks.next_step(task)
-	if task.get("question", false) and not next.is_empty() and _shown_how != next.get("idea", "") and _how(next) != "":
+	if task.get("question", false) and not next.is_empty() and _shown_how == "" and _how(next) != "":  # With one open, a second button under it would read as that step's.
 		column.add_child(_go(game.words.quest.how, _show_how.bind(next.idea), false))
 	if puzzle != "" and _help(puzzle) < Quests.Help.TOLD:
 		column.add_child(_go(game.words.quest.hint if _help(puzzle) == Quests.Help.NONE else game.words.quest.how, _ask.bind(puzzle), false))
@@ -855,6 +855,10 @@ func _step(task: Dictionary, step: Dictionary) -> Control:
 	if int(step.get("growing", 0)) > 0 and not step.done:  # Or it would look as if what was planted hadn't counted.
 		both.add_child(_words(_said().growing.format({"n": int(step.growing)}), 16, Cloth.SOFT, false))
 	if not step.done and task.get("question", false) and step.get("idea", "") != "" and _shown_how == step.idea:
+		var gap := Control.new()  # The rows here overlap a little, and the dots under the step would touch the well.
+		gap.custom_minimum_size.y = 8
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.add_child(gap)
 		_add_help(both, "", _how(step), {})
 	var row := _marked(step.done, both, both)
 	if not action.is_valid():

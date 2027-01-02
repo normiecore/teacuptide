@@ -247,7 +247,10 @@ func case_the_lift_says_what_is_next() -> void:
 	check("Bartle" in how.call() and "There's room" in how.call() and "River Mouth" not in how.call(), "a place nobody has been to isn't named: " + how.call())
 	for place: String in ["river_mouth", "washing_cove"]:
 		sim.state.places[place] = sim.state.places.get(place, {}).merged({"visits": 1}, true)
-	check("Bartle" in how.call() and "River Mouth" in how.call() and "There's room" in how.call(), "who, where and the answer: " + how.call())
+	check("Bartle" in how.call() and "River Mouth" not in how.call() and "There's room" in how.call(), "who and the answer, and not where to whoever is there: " + how.call())
+	sim.state.crab.place = "long_sand"
+	check("River Mouth" in how.call(), "from somewhere else, where he is: " + how.call())
+	sim.state.crab.place = "river_mouth"
 	main.hopes.open_page()
 	await until(func() -> bool: return main.crabs.book is HopePage, "the list opens", 5.0)
 	var book: HopePage = main.crabs.book
