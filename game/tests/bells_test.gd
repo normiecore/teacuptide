@@ -82,7 +82,7 @@ func he_comes_over() -> void:
 	await quiet("ben")
 	await pull_out("ben", "gift", "ginger")
 	await until(func() -> bool: return told("gift").size() == 1, "and that he left a gift", 60.0)
-	check(by("ben").any(func(id: String) -> bool: return id.begins_with("door-") and "ginger" in shelf.records[id].text), "which is there by then")
+	check(by("ben").any(func(id: String) -> bool: return id.begins_with("door-") and "ginger" in PretendLock.as_read(phones.ann.sim, shelf.records[id].text)), "which is there by then")
 	phones.ben.main.together.guests.write("moon", "")
 	await until(func() -> bool: return told("page").size() == 1, "and that he wrote in her book", 60.0)
 	phones.ben.main.together.go_home()
