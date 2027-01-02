@@ -30,7 +30,9 @@ const NEAR := 46.0  ## Points from a finger to the wall it means.
 var game: Node
 var on := false  ## The tray is out.
 var what := "boards"  ## Chosen: one of what is on this tab, or what takes away.
+const STUFF := "stuff:"  ## Before the name of a material that is counted at the top.
 var tab := 0  ## One of TABS.
+var _counted := []  ## Where each of those lies: [[material, Rect2]].
 var _indoors := false  ## Whether that was in a hut or a cottage.
 var high := false  ## Walls and doors are drawn on the floor above.
 var roof := "shingle"  ## The roof chosen last, for new rooms.
@@ -912,6 +914,10 @@ func _choose(spot: String) -> void:
 		return
 	if spot == "tray":
 		return
+	if spot.begins_with(STUFF):  # What is counted has a card too. Back is to the same tab.
+		close()
+		game.cards.open(spot.trim_prefix(STUFF), "", open)
+		return
 	if spot == "floor":
 		set_high(not high)
 		return
@@ -1092,6 +1098,9 @@ func _spot(at: Vector2) -> String:
 				return "band%d" % i
 	elif remover() != "" and _remove_box().grow_individual(6, 2, 14, 4).has_point(at):
 		return remover()
+	for each: Array in _counted:
+		if on and each[1].has_point(at):
+			return STUFF + each[0]
 	var all := choices()
 	for i in all.size():
 		if _chip_box(i).has_point(at):
@@ -1141,13 +1150,16 @@ func _draw_tray() -> void:
 		var room := (_remove_box().position.x if remover() != "" else b.size.x) - Tray.PAD * 2.0
 		var size := _fitting(things.line(), Paper.pt(16), room)
 		_text(_bold, Vector2(Tray.PAD + 2.0, y + size * 0.35), things.line(), size, Cloth.CREAM)
+	_counted = []
 	for m: String in _purse():
 		if pictures.get(m):
 			var tall := side * Tray.size_of(m)
 			_layer.draw_texture_rect(pictures[m], Rect2(x + (side - tall) * 0.5, y - tall * 0.5, tall, tall), false)
 		var n := str(int(bag.get(m, 0)) - int(after.get(m, 0)))
 		_text(_plain, Vector2(x + side + 1.0, y + Paper.pt(15) * 0.35), n, Paper.pt(15), Cloth.THREAD if after.has(m) else Cloth.CREAM)
-		x += side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x + 11.0
+		var wide := side + _plain.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x
+		_counted.append([m, Rect2(x - 4.0, y - 20.0, wide + 10.0, 40.0)])
+		x += wide + 11.0
 	if shell.painting:
 		for i: int in ShellTools.PARTS:
 			var band := _band_box(i)

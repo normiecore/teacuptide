@@ -94,7 +94,8 @@ func by_hand() -> void:
 		await tap_job(job)
 		check(making().job == job, "%s is chosen" % job)
 		for of in making().materials.size():
-			await tap_at(making().of_middle(of))
+			if making().look.of != making().materials[of]:  # A touch on the one that is chosen opens its card.
+				await tap_at(making().of_middle(of))
 			await wait(0.6)
 			await picture("bench_%s_%s" % [job, making().look.of])
 			await tap_at(making().make_box().get_center())

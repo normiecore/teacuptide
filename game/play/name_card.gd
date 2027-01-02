@@ -13,15 +13,22 @@ var _trail := []  ## The cards this one was opened through, the first one first.
 var _to_make := false  ## Whether the first of them is about something the player was asked to make.
 var _ways := []  ## [[what it says, what it does]]: what else can be done with the thing of the first card.
 var _before := Callable()  ## What lies behind the first card, such as the satchel it was opened from. Nothing if that was the world.
+var _needs := {}  ## How many a thing takes of a material whose card was opened from it.
+var _leave := Callable()  ## Gets up from the work the first card lies over. Until then a touch beside the card goes back to it.
+var _stuff: StuffWay
 
 
 func _init(main: Node) -> void:
 	game = main
+	_stuff = StuffWay.new(main)
 
 
 ## The card of something. `back` is one that this was opened from, such as an animal's, and `before` opens what lay there before
 ## any card did. With `to_make` it leads on to where that is made. `ways` are buttons for what else can be done with it.
-func open(id: String, back := "", before := Callable(), to_make := false, ways := []) -> void:
+## `need` is how many are wanted of a material, and `leave` gets up from the work that the card lies over.
+func open(id: String, back := "", before := Callable(), to_make := false, ways := [], need := 0, leave := Callable()) -> void:
+	_needs = {id: need}
+	_leave = leave
 	_ways = ways
 	_to_make = to_make
 	_trail = [back] if back != "" else []
@@ -46,7 +53,7 @@ func _back() -> void:
 
 func _lay(id: String) -> void:
 	var said: Dictionary = game.words.cards
-	var card := Names.card(game.sim, game.words, id, game.where_from)
+	var card := Names.card(game.sim, game.words, id, game.where_from, _needs.get(id, 0))
 	if card.is_empty():
 		return
 	game.sound.effect("page", 1.1, 0.6)
@@ -61,7 +68,7 @@ func _lay(id: String) -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 1)
-	for line: Label in [game.hud._line(card.name, 25), game.hud._line(card.about, 18)] + card.lines.map(func(l: String) -> Label: return game.hud._line(l, 16, Cloth.THREAD)):
+	for line: Label in [game.hud._line(card.name, 25)] + ([game.hud._line(card.have, 18, Cloth.THREAD)] if card.have != "" else []) + [game.hud._line(card.about, 18)] + card.lines.map(func(l: String) -> Label: return game.hud._line(l, 16, Cloth.THREAD)):
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.add_child(line)
 	top.add_child(words)
@@ -93,6 +100,10 @@ func _lay(id: String) -> void:
 		answers.append(game.hud._answer(said.show, _show.bind(card.uid)))
 	elif _to_make and _trail.is_empty() and _can_be_made(card):
 		answers.append(game.hud._answer(game.words.quest.make, _make.bind(id)))
+	elif card.kind == "stuff":
+		var way := _stuff.to(id)
+		if not way.is_empty():
+			answers.append(game.hud._answer(way.says, _go.bind(way.go)))
 	answers.append(game.hud._answer(said.back, _back) if not _trail.is_empty() or _before.is_valid() else game.hud._answer(said.close, _close))
 	parts.append(game.hud._side_by_side(answers, answers.size()))
 	game.hud.open_parts(parts, _close)
@@ -101,6 +112,17 @@ func _lay(id: String) -> void:
 func _close() -> void:
 	game.sound.play("tap")
 	game.hud.close()
+	if _leave.is_valid():
+		_before.call()
+
+
+## Away from whatever the card lay over, and off.
+func _go(there: Callable) -> void:
+	game.sound.play("tap")
+	game.hud.close()
+	if _leave.is_valid():
+		_leave.call()
+	there.call()
 
 
 ## Whether it lies among what can be made here, short of something or not.
@@ -123,23 +145,31 @@ func _show(uid: int) -> void:
 func _want(want: Dictionary, animal: String) -> Control:
 	var said: Dictionary = game.words.cards
 	var known := Names.known(game.sim, want.id)
+	var called: String = said.wants[want.tag] if want.tag != "" else (said.stuff.get(want.id, game.content.name_of(want.id)) if known else said.not_found.trim_suffix("."))
+	_needs[want.id] = int(want.need)
+	var whole := row_of(_picture(want.id, SMALL, known), called, "%d of %d" % [want.have, want.need], _on_to.bind(want.id, animal))
+	whole.set_meta("want", want.id)
+	return whole
+
+
+## A picture, a name and a word at the end, to touch.
+func row_of(picture: Control, called: String, aside: String, then: Callable) -> MarginContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
-	row.add_child(_picture(want.id, SMALL, known))
-	var name: Label = game.hud._line(said.wants[want.tag] if want.tag != "" else (said.stuff.get(want.id, game.content.name_of(want.id)) if known else said.not_found.trim_suffix(".")), 19)
+	row.add_child(picture)
+	var name: Label = game.hud._line(called, 19)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(name)
-	var count: Label = game.hud._line("%d of %d" % [want.have, want.need], 17, Cloth.THREAD)
+	var count: Label = game.hud._line(aside, 17, Cloth.THREAD)
 	count.autowrap_mode = TextServer.AUTOWRAP_OFF
 	count.size_flags_horizontal = Control.SIZE_SHRINK_END
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(count)
 	var whole := MarginContainer.new()
 	whole.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	whole.set_meta("want", want.id)
-	whole.add_child(game.hud._answer("", _on_to.bind(want.id, animal)))
+	whole.add_child(game.hud._answer("", then))
 	whole.add_child(row)
 	return whole
 
@@ -238,13 +268,27 @@ func _good_for(signs: Array) -> Control:
 # --- Pictures -------------------------------------------------------------------------------------------------------
 
 
-func _picture(id: String, side: float, known: bool) -> TextureRect:
+## For a row: one that is painted already, or else the one its card has.
+func picture_for(id: String, side: float, painted: Texture2D) -> TextureRect:
+	if painted == null:
+		return _picture(id, side, true)
+	var out := _frame(side)
+	out.texture = painted
+	return out
+
+
+func _frame(side: float) -> TextureRect:
 	var out := TextureRect.new()
 	out.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	out.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	out.custom_minimum_size = Vector2(side, side)
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return out
+
+
+func _picture(id: String, side: float, known: bool) -> TextureRect:
+	var out := _frame(side)
 	if not known:
 		out.material = CrabBook.as_outline()
 	_paint(out, id)

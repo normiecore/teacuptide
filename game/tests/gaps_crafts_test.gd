@@ -106,7 +106,19 @@ func case_the_bench_tells_the_truth() -> void:
 	page.choose("bell")
 	check(Pottery.WHITE not in page.colours and page.look.paint == "", "a bell can't, and isn't said to be")
 	page.made.emit()
-	check(page.lacking() == "6 more old copper" and page.help == main.where_from("copper"), "what is short, and where there is some or when: " + page.help)
+	var said := " ".join(main.hud._sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)) if main.hud._sheet else ""
+	check(page.lacking() == "6 more old copper" and main.where_from("copper") in said and not page.visible, "what is short, and where there is some or when: " + said)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false):
+		if b.text == "Back":
+			b.pressed.emit()
+	await wait(0.3)
+	check(page.visible and not page.is_queued_for_deletion(), "and Back is to the bench")
+	await tap_at(page.of_middle(page.materials.find(page.look.of)))
+	await wait(0.5)
+	check(not page.visible and main.hud._sheet != null, "a touch on the material that is chosen opens its card too")
+	main.hud.close()
+	await wait(0.3)
+	check(page.visible, "and the bench is there again when the card goes")
 	page.done.emit()
 	await wait(1.0)
 

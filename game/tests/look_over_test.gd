@@ -36,7 +36,7 @@ func _initialize() -> void:
 			for wrong: String in ways_out(page):
 				failures.append("%s, words %s: %s" % [page, words, wrong])
 	OS.set_environment("TEXT", "0.85")
-	for page: String in PAGES if second else []:
+	for page: String in (PAGES.keys() if not OS.has_environment("PAGE") else Array(OS.get_environment("PAGE").split(","))) if second else []:
 		for text: String in ["Back", "Close"]:
 			await _turn_to(page)
 			for i in 60 if main.crabs.book is HopePage else 10:  # The list of quests takes no touch in its first third of a second.

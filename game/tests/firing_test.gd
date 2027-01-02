@@ -130,7 +130,13 @@ func _wheel() -> void:
 	sim.state.bag.materials.copper = 0
 	await tap_at(page().keep_box().get_center())
 	await wait(0.5)
-	check(page() != null and "copper" in page().help and "1" in page().help, "too little copper is said, and how much: %s" % page().help)
+	var said := " ".join(main.hud._sheet.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)) if main.hud._sheet else ""
+	check(page() != null and "copper" in said.to_lower() and "this takes 1" in said, "too little copper is said, and how much: %s" % said)
+	for b: Button in main.hud._sheet.find_children("*", "Button", true, false) if main.hud._sheet else []:
+		if b.text == "Back":
+			b.pressed.emit()
+	await wait(0.5)
+	check(page() != null and page().visible, "and Back is to the clay")
 	sim.state.bag.materials.merge(missing, true)
 	await tap_at(page().keep_box().get_center())
 	await until(func() -> bool: return page() == null, "it goes into the fire")

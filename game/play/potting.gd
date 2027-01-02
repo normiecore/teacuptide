@@ -20,6 +20,7 @@ signal changed  ## The clay is not as it was saved.
 signal done
 signal book_wanted  ## The glaze book, to look up what came of a mixture.
 signal kept
+signal asked(material: String, need: int)  ## Something in the price was touched, to hear about it.
 signal turned_into  ## The clay is for something else now.
 signal felt(speed: float)  ## A finger is moving the clay, for sound and wobble. Metres a second.
 signal spun(by: float)  ## While somebody draws, a slide beside the clay turns it. Points on the screen.
@@ -258,6 +259,21 @@ func lacking() -> String:
 		if short > 0:
 			return BenchTray.more(short, said.get("of_" + m, m))
 	return ""
+
+
+## How wide the price is, left of the buttons beside it.
+func _price_wide() -> float:
+	return strip_box().size.x - 58.0 * shown_ways().size() - 6.0
+
+
+## The material in the price that is under a finger, as [what it is, how many it takes], or [].
+func price_at(at: Vector2) -> Array:
+	var cost: Dictionary = price.call(clay(), makes) if price.is_valid() else {}
+	var wide := _price_wide()
+	if tool != "" or cost.is_empty() or not strip_box().has_point(at) or at.x > strip_box().position.x + wide:
+		return []
+	var m := Tray.cost_at(_font, wide, cost, at.x - strip_box().position.x - wide * 0.5)
+	return [m, int(cost[m])]
 
 
 ## What it takes, and the buttons for a second glaze and for drawing. It is there as soon as there is any use for it.
@@ -616,6 +632,9 @@ func _end(at: Vector2) -> void:
 		"strip":
 			if tool != "" and undo_box().has_point(at):
 				_undo()
+			var part := price_at(at)
+			if not part.is_empty():
+				asked.emit(part[0], part[1])
 			for i in shown_ways().size():
 				if absf(way_middle(i).x - at.x) < 28.0:
 					if shown_ways()[i] == BOOK:
@@ -811,7 +830,7 @@ func _draw_strip() -> void:
 		Tray.well(self, undo)
 		draw_string(_font, Vector2(undo.position.x, undo.get_center().y + 6.0), "Undo", HORIZONTAL_ALIGNMENT_CENTER, undo.size.x, mini(Paper.pt(18), 24), Color(CREAM, 1.0 if not _mine().is_empty() else 0.5))
 	else:
-		var wide := box.size.x - 58.0 * shown_ways().size() - 6.0
+		var wide := _price_wide()
 		Tray.cost(self, _font, Vector2(box.position.x + wide * 0.5, box.position.y + 27.0), wide, price.call(clay(), makes), flowers, has)
 	var there := shown_ways()
 	for i in there.size():
