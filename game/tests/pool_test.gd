@@ -86,6 +86,7 @@ func the_fall() -> void:
 	await picture("behind")
 	frogs._walk(FrogModels.BEHIND, river, frogs._slip_behind)  # As a second touch on the fall does.
 	await wait(3.0)
+	main.hud.hush()  # A touch on words only puts those away.
 	await tap_at(Vector2(195, 700))
 	await wait(3.0)
 	check(not frogs._behind and main.view.near == near, "out again, with nothing near them cut away (%.2f)" % main.view.near)

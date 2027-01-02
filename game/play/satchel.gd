@@ -894,6 +894,11 @@ func _have_back() -> void:
 	game.save()
 
 
+## The seed, or the plant that was dug up, that lies chosen in the open satchel at home, or "".
+func seed_chosen() -> String:
+	return _chosen.get_slice(":", 1) if game.hud.cloth.open and mode == "" and into < 0 and game.mode == game.Mode.HOME and _chosen.get_slice(":", 0) in ["seed", "potted"] else ""
+
+
 ## The satchel closes, and somebody goes and does something with what was chosen in it.
 func _leave_with(kind: String, then: Callable) -> void:
 	var id: String = game.hud.cloth.things[game.hud.cloth.chosen].id

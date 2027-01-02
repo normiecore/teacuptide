@@ -40,7 +40,8 @@ func _on_volume(part: String, value: float) -> void:
 
 func open_testing() -> void:
 	var words: Dictionary = game.words.testing
-	game.hud.open_rows(words.title, "", [
+	var rows := [["right", game.words.counts.title, game.words.counts.on if game.counts.is_counting() else game.words.counts.off, game.counts.is_counting(), _on_settings.bind("counts")]] if Counts.on() else []
+	game.hud.open_rows(words.title, "", rows + [
 		["still", words.phone, words.phone_note, false, _on_settings.bind("runs")],
 		["right", words.day, words.day_note, false, _on_settings.bind("day")]], [[[words.back, _on_settings.bind("back")]]])
 
@@ -110,6 +111,14 @@ func _on_settings(what: String) -> void:
 			game.hud._reading.tree_exiting.connect(func() -> void: game.look.covered = false)  # However it goes.
 		"testing":
 			open_testing()
+		"counts":
+			if game.counts.is_counting():
+				game.counts.answer(false)
+				open_testing()
+			else:
+				game.counts.open_words(open_testing, func() -> void:
+					game.counts.answer(true)
+					open_testing())
 		"tell_us":
 			game.tell_us.open_page()
 		"runs":

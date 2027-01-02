@@ -537,7 +537,7 @@ func _elsewhere(task: Dictionary, step: String) -> String:
 
 func _begins_with_a_name(line: String) -> bool:
 	var first := line.get_slice(" ", 0).trim_suffix("'s")
-	return (Folk.people().keys() + Named.all().keys()).any(func(id: String) -> bool: return first == (Folk.name_of(id) if Folk.people().has(id) else str(Named.about(id).get("name", ""))))
+	return first == "Nipper" or (Folk.people().keys() + Named.all().keys()).any(func(id: String) -> bool: return first == (Folk.name_of(id) if Folk.people().has(id) else str(Named.about(id).get("name", ""))))
 
 
 ## A line that can be touched all over, however tall its words make it.
@@ -585,6 +585,9 @@ func _steps(task: Dictionary) -> Control:
 	var puzzle := _puzzle(task)
 	if task.id == NOW and int(task.idea.need) > 0:
 		column.add_child(_bar(int(task.idea.have), int(task.idea.need)))
+	if task.id == NOW and task.idea.id in PICKING:
+		for row: Control in _lying_here(task.id):
+			column.add_child(row)
 	if puzzle != "":
 		_add_puzzle(column, puzzle, _idea_of(task, puzzle))
 	else:
@@ -618,6 +621,53 @@ func _steps(task: Dictionary) -> Control:
 	if not beside.is_empty():
 		column.add_child(_go(beside.answer, beside.go, false))
 	return out
+
+
+const PICKING := ["gather", "gather_in", "one_more", "one_seed"]  ## What is at hand when it is about what lies on this beach.
+
+
+## What those things are: each kind that still lies here, with its picture, how many, and how many they have. A touch opens its
+## page, with what it is for. Never where on the beach, and nothing that grows.
+func _lying_here(task: String) -> Array:
+	var game: Node = play.game
+	var counts := {}
+	var looks := {}
+	for spot: Dictionary in game.sim.state.places.get(game.ashore.part().place, {}).get("spots", []) if game.mode == game.Mode.SHORE else []:
+		if not spot.taken:
+			var kind: String = spot.kind.get_slice(":", 0)
+			counts[kind] = int(counts.get(kind, 0)) + 1
+			looks[kind] = looks.get(kind, spot.kind)
+	return counts.keys().map(func(kind: String) -> Control: return _lying(kind, looks[kind], counts[kind], task))
+
+
+func _lying(kind: String, looks: String, n: int, task: String) -> Control:
+	var game: Node = play.game
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.custom_minimum_size.y = 46
+	var picture := TextureRect.new()
+	picture.texture = game.hud.thumbs.get(looks)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(40, 40)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(picture)
+	var both := VBoxContainer.new()
+	both.add_theme_constant_override("separation", -2)
+	both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(both)
+	var called: String = _said().seedlings if kind == "seed" else game.words.cards.stuff.get(kind, game.content.name_of(kind))
+	var had := int(game.sim.state.bag.materials.get(kind, 0))
+	both.add_child(_words(called, 19, CREAM, false))
+	both.add_child(_words((_said().lying_had if had > 0 else _said().lying).format({"n": n, "had": had}), 16, Cloth.SOFT, false))
+	for c: Control in [row, picture, both] + both.get_children():
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+	if kind == "seed" or Names.card(game.sim, game.words, kind, game.where_from).is_empty():
+		return row
+	for c: Control in [row, picture, both] + both.get_children():
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return _whole_row(row, called, _open_card.bind(kind, task))
 
 
 ## What can be done about it. For what is at hand Nipper knows the way, and the list only what it is a step of.

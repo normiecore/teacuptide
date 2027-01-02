@@ -6,6 +6,12 @@ extends RefCounted
 ## anybody's information must never change without this file, and the policy on the store page says the same.
 
 
+## What is counted, for whoever is asked about it: the very words of the policy.
+static func about_counts() -> String:
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/privacy.json"))
+	return GameName.put_in(words.parts.filter(func(p: Dictionary) -> bool: return p.get("counts", false))[0].text)
+
+
 ## `homes` is whether Settings > Homes is there.
 static func pieces(homes: bool) -> Array:
 	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/privacy.json"))

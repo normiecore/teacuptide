@@ -649,6 +649,16 @@ func _take_up(at: int) -> void:
 	_picked_id = idea.id
 
 
+## This one is at the top from now on, as if they had picked it, and nothing is said about it. The name is all that is needed.
+func choose_idea(id: String) -> void:
+	_rethink()
+	var at := _all.find_custom(func(i: Dictionary) -> bool: return i.id == id)
+	if at >= 0:
+		_take_up(at)
+		game.arrivals.know(idea)
+		show_line()
+
+
 ## What was kept at the top goes there at once, before anything the game would have shown first. Returns whether it is one
 ## of the things that can be done where they are.
 func put_first(of: Dictionary) -> bool:

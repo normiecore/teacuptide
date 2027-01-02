@@ -73,6 +73,7 @@ const TURN := 6.0
 const CRAB_FEELS := {"glad": "delighted", "proud": "delighted", "curious": "curious", "wary": "curious", "surprised": "startled", "tired": "sleepy", "shy": "blissful", "sad": "sad", "cross": "wincing"}
 const ON_LANTERN := 1.24  ## Metres up, where Nipper stands on one.
 const NEAR := 0.5  ## What is closer than this isn't drawn, in the rest of the game.
+const SOONEST := 0.25  ## Seconds into a shot before a touch goes on, so that one touch too many doesn't.
 const READS := [1.6, 0.06]  ## Seconds for any words, and for each letter.
 
 static var _all := []
@@ -101,6 +102,7 @@ var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
 var _past := 0.0  ## How far the picture is painted as the past.
 var clock := 0.0  ## Seconds into the shot.
+var _hurried := false  ## The next shot comes because of a touch, so it melts in.
 var _pictured := false  ## It has left its picture, or is to leave none.
 var _stage: Node3D
 var _lent: Shore  ## A place ashore where the player isn't, while a scene plays there.
@@ -282,6 +284,18 @@ func _painted(picture: Image, glaze: ShaderMaterial) -> Image:
 func skip() -> void:
 	if is_on() and _then != _end:  # Asked for again each frame, it would never come to it.
 		_once_kept(_end)
+
+
+## A touch anywhere but on Skip goes on to what comes next, as it does when somebody talks. What was still to happen in this shot
+## has happened by then. Touches while one picture melts into the next are let go by, or the melts would pile up.
+func hurry() -> void:
+	if not is_on() or shot < 0 or _then.is_valid() or game.view.held > 0.3 or game.view.is_leaving() or clock < SOONEST:
+		return
+	for a: Dictionary in _acts:
+		_act(a)
+	_acts.clear()
+	_hurried = true
+	_once_kept(_end if shot + 1 >= now.shots.size() else _next)
 
 
 ## Another home is about to open: what this one was showing ends here, and nothing follows from it.
@@ -700,11 +714,12 @@ func _next() -> void:
 			_pose(0.05)
 	_say(words)
 	_aim(s)
-	if _glaze and shot > 0 and not is_still() and s.get("join", "cut") == "cut":
+	if _glaze and shot > 0 and not is_still() and not _hurried and s.get("join", "cut") == "cut":
 		_past = float(_is_past())
 		_show_past()
-	if shot == 0 or is_still() or s.get("join", "cut") == "melt":
+	if shot == 0 or is_still() or _hurried or s.get("join", "cut") == "melt":
 		game.view.blink(HOLD, MELT)
+	_hurried = false
 	if not game.view.is_leaving():  # The view was put for this frame before they moved.
 		aims(0.0)
 	shown.emit(now.id, shot)
@@ -1126,7 +1141,7 @@ func aims(dt: float) -> bool:
 # --- What lies over it, and the end -----------------------------------------------------------------------------------------
 
 
-## Nothing under it can be touched, and the one thing that can is Skip.
+## Nothing under it can be touched. Skip ends it, and a touch anywhere else goes on to the next shot.
 func _lay_over() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 50
@@ -1134,6 +1149,9 @@ func _lay_over() -> void:
 	var catch := Control.new()
 	catch.set_anchors_preset(Control.PRESET_FULL_RECT)
 	catch.mouse_filter = Control.MOUSE_FILTER_STOP
+	catch.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventScreenTouch and not e.pressed and not e.canceled and not e.long_press:
+			hurry())
 	_layer.add_child(catch)
 	if now.get("past", false) or now.shots.any(func(s: Dictionary) -> bool: return s.get("past_now", false)):
 		var glaze := ColorRect.new()
@@ -1206,6 +1224,7 @@ func _end() -> void:
 	now = {}
 	shot = -1
 	_then = Callable()
+	_hurried = false
 	for what: String in _growing:
 		_show_grown(what, 1.0)
 	for each in _hidden:

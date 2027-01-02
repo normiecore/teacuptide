@@ -13,6 +13,10 @@ func _init(of: Node) -> void:
 func _first_touch(at: Vector2) -> void:
 	if not game._woken:
 		game._woken = true
+		if game.view.shot == "look":  # From the whole crab to whoever lies on it.
+			game.view.recentre()
+			game.view.shot = "wake"
+			game.view.blink(0.06, 1.2)
 		game.person.action = ""
 		game.walker.enter(game.walker.tile, game.home.tile_middle, game.open_at_home)
 		game.sound.play("step")
