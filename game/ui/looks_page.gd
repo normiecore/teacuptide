@@ -1,12 +1,18 @@
 class_name LooksPage
 extends CrabBook
-## How you look: your person, large, who turns under a finger, over rows of skins, hair, colours, eyes and extras to touch.
-## Everything is a picture or a colour, so there is nothing to read and nobody is called anything. Whatever is touched is
-## worn at once and kept. Laid out like the crab book, whose stage and buttons it uses.
+## How you look: your person, large, who turns under a finger, over rows of things to touch: the face, the hair, and
+## what goes on them, each on a tab of its own, and a last tab that leads to the clothes.
+## Everything to choose is a picture or a colour, so nobody is called anything. Whatever is touched is worn at once and kept.
+## Laid out like the crab book, whose stage and buttons it uses. Something new: HeadModels, then a row in _lay().
 
+const TABS := {"face": "Face", "hair": "Hair", "extras": "Extras", "clothes": "Clothes"}
 const HEADS := 5  ## Heads side by side in the picture that all the small ones are cut from.
+const DOWN := 9
 const ACROSS := 6  ## Ways of wearing hair in one row.
 const WIDE := 380.0  ## Room for the rows, in points, however wide the screen is.
+const HIGH := 176.0  ## The rows of each tab have as much room as the most, so that the person stays as large.
+## How each extra is seen in its small picture: how near, at what height, and turned how far.
+const SEEN := {"freckles": [2.0, 1.22, 0.0], "hearing_aid": [1.7, 1.23, -1.15], "moustache": [1.45, 1.17, 0.0], "goatee": [1.45, 1.10, 0.0], "short_beard": [1.30, 1.12, 0.35], "full_beard": [1.30, 1.10, 0.35]}
 
 var person := PersonModel.new()
 var _looks := {}
@@ -17,7 +23,10 @@ var _heads: SubViewport
 var _holders: Array[Node3D] = []
 var _to_draw: Array[int] = []  ## Small heads that are out of date.
 var _filled := false  ## Every small head has been drawn once.
-var _picks := []
+var _picks := []  ## On the tab that is open.
+var _tab := "face"
+var _tabs := HBoxContainer.new()
+var _rows := VBoxContainer.new()
 var _changed := false
 var _back: Callable  ## To the page before, if there was one.
 
@@ -30,25 +39,75 @@ func _init(from: CrabPlay, safe: Vector2, back := Callable()) -> void:
 
 func show_kinds() -> void:
 	_column.add_child(_portrait())
-	_heads = _view(Vector2i(HEADS, 5) * CELL, SubViewport.UPDATE_DISABLED)
+	_heads = _view(Vector2i(HEADS, DOWN) * CELL, SubViewport.UPDATE_DISABLED)
 	var camera: Camera3D = _heads.get_node("camera")
-	camera.size = 5.0
+	camera.size = DOWN
 	camera.look_at_from_position(Vector3(0, 41.2, 12), Vector3(0, 40, 0))
 	for i in HeadModels.STYLES.size() + HeadModels.EXTRAS.size():
 		var holder := Node3D.new()
 		_heads.add_child(holder)
 		_holders.append(holder)
-	var skins := range(HeadModels.SKINS.size())
-	skins.sort_custom(func(a: int, b: int) -> bool: return Color(HeadModels.SKINS[a]).get_luminance() > Color(HeadModels.SKINS[b]).get_luminance())
-	_add_row(skins.map(func(i: int) -> Button: return _dot("skin", i, Color(HeadModels.SKINS[i]))))
-	for from in range(0, HeadModels.STYLES.size(), ACROSS):
-		_add_row(range(from, from + ACROSS).map(func(i: int) -> Button: return _head("hair", HeadModels.STYLES[i], i)))
-	_add_row(HeadModels.SHADES.keys().map(func(id: String) -> Button: return _dot("shade", id, Color(HeadModels.SHADES[id]))))
-	_add_row(HeadModels.EYES.keys().map(func(id: String) -> Button: return _eye(id))
-			+ range(HeadModels.EXTRAS.size()).map(func(i: int) -> Button: return _head("extras", HeadModels.EXTRAS[i], HeadModels.STYLES.size() + i)))
+	_column.add_child(_tabs)
+	_rows.custom_minimum_size.y = HIGH
+	_rows.add_theme_constant_override("separation", 4)
+	_column.add_child(_rows)
+	_lay()
+	resized.connect(_fit_rows)
 	_foot("", _back)
-	_to_draw.assign(range(_holders.size()))
-	_heads.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _turn_to(tab: String) -> void:
+	if tab == "clothes":
+		play.close_book()
+		play.game.dressing.open_clothes()
+	elif tab != _tab:
+		_tab = tab
+		_lay()
+
+
+## What lies on the tab that is open.
+func _lay() -> void:
+	for box: Node in [_tabs, _rows]:
+		for old: Node in box.get_children():
+			box.remove_child(old)
+			old.queue_free()
+	_picks.clear()
+	_filled = false
+	for id: String in TABS:
+		if id == "clothes" and not play.game.dressing.can_change():
+			continue
+		var b := _answer(TABS[id], _turn_to.bind(id), 19 if Paper.text < 1.3 else 16)
+		Tray.dress(b, id == _tab)
+		_tabs.add_child(b)
+	match _tab:
+		"face":
+			var skins := range(HeadModels.SKINS.size())
+			skins.sort_custom(func(a: int, b: int) -> bool: return Color(HeadModels.SKINS[a]).get_luminance() > Color(HeadModels.SKINS[b]).get_luminance())
+			_add_row(skins.map(func(i: int) -> Button: return _dot("skin", i, Color(HeadModels.SKINS[i]))))
+			_add_row(HeadModels.EYES.keys().map(_eye) + [_extra("freckles")])
+			_add_row(HeadModels.BEARDS.map(_extra))
+		"hair":
+			for from in range(0, HeadModels.STYLES.size(), ACROSS):
+				_add_row(range(from, from + ACROSS).map(func(i: int) -> Button: return _head("hair", HeadModels.STYLES[i], i)))
+			_add_row(HeadModels.SHADES.keys().map(func(id: String) -> Button: return _dot("shade", id, Color(HeadModels.SHADES[id]))))
+		"extras":
+			_add_row((HeadModels.GLASSES + ["hearing_aid"]).map(_extra))
+	_fit_rows()
+	_draw_again()
+
+
+func _fit_rows() -> void:
+	for row: Control in _rows.get_children():
+		row.custom_minimum_size.x = minf(WIDE, size.x - 36.0)
+
+
+func _extra(id: String) -> Button:
+	return _head("extras", id, HeadModels.STYLES.size() + HeadModels.EXTRAS.find(id))
+
+
+## The small heads on this tab, in the looks there are now.
+func _draw_again() -> void:
+	_to_draw.assign(_picks.filter(func(b: Button) -> bool: return b.has_meta("cell")).map(func(b: Button) -> int: return b.get_meta("cell")))
 
 
 func _exit_tree() -> void:
@@ -123,6 +182,7 @@ func _choose(what: String, id: Variant) -> void:
 		if id in on:
 			on.erase(id)
 		else:
+			on = on.filter(func(other: String) -> bool: return not HeadModels.rules_out(other, id))
 			on.append(id)
 		_looks.extras = on
 	elif _looks[what] == id:
@@ -139,7 +199,7 @@ func _choose(what: String, id: Variant) -> void:
 	for b: Button in _picks:
 		b.queue_redraw()
 	if what != "extras":
-		_to_draw.assign(range(_holders.size()))
+		_draw_again()
 
 
 ## New hair is shown off from every side, and new eyes are opened wide.
@@ -164,11 +224,10 @@ func _be_pleased(what: String) -> void:
 func _add_row(picks: Array) -> void:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	resized.connect(func() -> void: row.custom_minimum_size.x = minf(WIDE, size.x - 36.0))
 	row.add_theme_constant_override("separation", 0)
 	for b: Button in picks:
 		row.add_child(b)
-	_column.add_child(row)
+	_rows.add_child(row)
 
 
 ## Something to touch. `draw` paints it, given itself and whether it is chosen.
@@ -222,6 +281,7 @@ func _head(what: String, id: String, i: int) -> Button:
 			b.draw_style_box(card, Rect2(Vector2(1, 1), b.size - Vector2(2, 2)))
 		var side := minf(b.size.x, b.size.y) - 4.0
 		b.draw_texture_rect(piece, Rect2((b.size - Vector2.ONE * side) * 0.5, Vector2.ONE * side), false))
+	made.set_meta("cell", i)
 	made.size_flags_stretch_ratio = 1.0 if what == "hair" else 1.45
 	return made
 
@@ -229,7 +289,7 @@ func _head(what: String, id: String, i: int) -> Button:
 ## Where in the large picture a small one is. The extras are seen from closer, so they have empty places all round.
 func _cell_of(i: int) -> Vector2:
 	var extra := i - HeadModels.STYLES.size()
-	return Vector2(i % HEADS, i / HEADS) if extra < 0 else Vector2(extra * 2, 4)
+	return Vector2(i % HEADS, i / HEADS) if extra < 0 else Vector2(extra % 3 * 2, 4 + extra / 3 * 2)
 
 
 func _draw_head(i: int) -> void:
@@ -246,9 +306,9 @@ func _draw_head(i: int) -> void:
 	for part: Array in HeadModels.parts(looks):
 		if part[1] not in ["shut", "mouth"]:
 			_look.put_mesh(part[0], holder)
-	var seen: Array = [1.12, 1.29, {"ponytail": 1.05, "bun": 1.05, "braids": 0.3}.get(looks.hair, 0.45)] if extra < 0 else [[2.0, 1.22, 0.0], [1.25, 1.24, 0.0], [1.7, 1.23, -1.15]][extra]
+	var seen: Array = [1.12, 1.29, {"ponytail": 1.05, "bun": 1.05, "braids": 0.3}.get(looks.hair, 0.45)] if extra < 0 else SEEN.get(HeadModels.EXTRAS[extra], [1.25, 1.24, 0.0])
 	if looks.hair == "long" and extra < 0:
 		seen = [0.98, 1.15, 0.45]
 	holder.transform = Transform3D(Basis(Vector3.UP, seen[2]).scaled(Vector3.ONE * seen[0]), Vector3.ZERO)
-	var at := _cell_of(i) - Vector2(HEADS * 0.5 - 0.5, 2.0)
+	var at := _cell_of(i) - Vector2(HEADS * 0.5 - 0.5, DOWN * 0.5 - 0.5)
 	holder.position = Vector3(0, 40, 0) + (_heads.get_node("camera") as Camera3D).basis * Vector3(at.x, -at.y, 0) - holder.basis * Vector3(0, seen[1], 0)

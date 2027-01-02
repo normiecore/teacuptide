@@ -57,6 +57,11 @@ func _card(row: Dictionary) -> Control:
 		for id: String in seeds:
 			each[id] = true
 		all.add_child(_words(says.page_seeds.format({"what": Content.listed(each.keys().map(func(id: String) -> String: return play.game.content.plants[id].name.to_lower()))}), 17, Bubble.INK, false))
+	for a: Variant in row.came if row.get("came") is Array else []:  # Who came to supper, and what was right for them.
+		if a is Array and a.size() == 2 and a[0] is String and Supper.data.people.has(a[0]) and a[1] is String and Kitchen.dishes().has(a[1]):
+			all.add_child(_words(says.page_came.format({"dish": Kitchen.about(a[1]).name, "who": Supper.name_of(a[0], play.game.sim)}), 17, Bubble.INK, false))
+	if row.get("came") is Array and row.came.any(func(a: Variant) -> bool: return a is Array and not a.is_empty() and TeaParty.data.guests.has(a[0])):
+		all.add_child(_words(says.page_home, 15, Bubble.INK, false))
 	var kept: Pictures = play.game.pictures
 	var pics := _strings(row.get("pics")).map(func(id: String) -> Dictionary: return kept.by_id(id)).filter(func(p: Dictionary) -> bool: return not p.is_empty())
 	if not pics.is_empty():

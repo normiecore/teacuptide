@@ -48,6 +48,12 @@ func test_data() -> void:
 			check(line.length() < 130 and not "—" in line, "%s: a line that fits: %s" % [id, line])
 
 
+## Whether any of it glows like the sea at night: paint.gdshader takes a glow between -1.5 and 0 for that. A player asked whether
+## the water rat had something on.
+func _shines_blue(arrays: Array) -> bool:
+	return Array(arrays[Mesh.ARRAY_TEX_UV2]).any(func(how: Vector2) -> bool: return how.y < -0.001 and how.y > -1.5)
+
+
 func test_drawn() -> void:
 	for id: String in Wildlife.all():
 		var d := Skins.of(id)
@@ -55,6 +61,7 @@ func test_drawn() -> void:
 		if d.is_empty():
 			continue
 		check(d.kinds.size() == Wildlife.all()[id].kinds.size(), "%s: every colouring is stored" % id)
+		check(not _shines_blue(Skins.parts(id, 0)[0]), "%s doesn't shine blue at night" % id)
 		var faced: bool = Animal.code(id).ABOUT.has("face")  # Those who may be somebody. There are few of them at a time.
 		var most := 4000 if faced else 3000
 		for shape: Dictionary in d.shapes:
@@ -131,6 +138,11 @@ func test_somebody() -> void:
 			check(box.is_finite() and box.size.length() < 6.0 * float(a.about.size), "%s holds together: %s" % [id, what])
 		a.free()
 	look.free()
+
+
+func test_blankets_keep_their_colours_at_night() -> void:
+	for id: String in ["patchwork", "patchwork_cushion"]:
+		check(not _shines_blue(SewingModels.get_mesh(id, SewingModels.SAMPLE).surface_get_arrays(0)), "%s doesn't shine blue at night" % id)
 
 
 func test_who_comes() -> void:

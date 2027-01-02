@@ -1,0 +1,605 @@
+{
+ "note": "An evening at the penguins' cafe, where two cook for somebody who says how they are (core/supper.gd, play/pastimes/supper.gd). tastes: what each thing that can go in the pot brings to it. basics: what is always on the shelf. people: who may come in. needs: the two tastes that would be right, which the words never name. say: how they are. right: what they say once both are in it. near: what they say while that one is missing. lost: when both are. tasted: what each taste is called on the shelf. A line that begins with '~ ' is what somebody does. names and cloths: what the evenings can be called and the colours, for whoever has given three of them: numbers in a save point at these, so only add at the end. newcomers: who comes while the player knows nobody else. seasonal: one more basic, for summer, autumn, winter and spring.",
+ "tastes": {
+  "taro": [
+   "filling"
+  ],
+  "banana": [
+   "filling",
+   "sweet"
+  ],
+  "ginger": [
+   "hot"
+  ],
+  "sea_spinach": [
+   "green"
+  ],
+  "coconut": [
+   "creamy"
+  ],
+  "pandanus": [
+   "sweet"
+  ],
+  "lilly_pilly": [
+   "sweet"
+  ],
+  "coast_rosemary": [
+   "scented"
+  ],
+  "finger_lime": [
+   "sharp"
+  ],
+  "mango": [
+   "sweet"
+  ],
+  "fig": [
+   "sweet"
+  ],
+  "lychee": [
+   "sweet"
+  ],
+  "papaya": [
+   "sweet",
+   "creamy"
+  ],
+  "starfruit": [
+   "sharp"
+  ],
+  "quince": [
+   "sharp",
+   "scented"
+  ]
+ },
+ "basics": [
+  "taro",
+  "ginger",
+  "sea_spinach",
+  "coconut",
+  "lilly_pilly",
+  "coast_rosemary",
+  "finger_lime"
+ ],
+ "seasonal": [
+  "mango",
+  "fig",
+  "pandanus",
+  "lychee"
+ ],
+ "newcomers": [
+  "beryl",
+  "keith",
+  "sid"
+ ],
+ "names": [
+  "Two Spoons",
+  "The Late Pot",
+  "After the Ferry",
+  "The Warm End",
+  "Keith's",
+  "The Third Bowl"
+ ],
+ "cloths": [
+  [
+   "Red",
+   "e8604c"
+  ],
+  [
+   "Sea green",
+   "3c8796"
+  ],
+  [
+   "Gold",
+   "e0a93a"
+  ],
+  [
+   "Leaf green",
+   "6f9f58"
+  ],
+  [
+   "Plum",
+   "8a5a86"
+  ]
+ ],
+ "people": {
+  "beryl": {
+   "wishes": [
+    {
+     "needs": [
+      "hot",
+      "filling"
+     ],
+     "say": "I've been on this plank all day. My feet are cold, and I've had half a bun.",
+     "right": "That's the first thing I've eaten sitting down since I opened.",
+     "near": {
+      "hot": "That fills a penguin. It's cool, mind, and I've had a whole day of cool.",
+      "filling": "Hot. I can feel it in both feet. I could still eat a ferry."
+     }
+    },
+    {
+     "needs": [
+      "sweet",
+      "creamy"
+     ],
+     "say": "Everybody has the buns. I'd like something nobody has to chew.",
+     "right": "I don't know what's in that. Don't tell me.",
+     "near": {
+      "sweet": "Smooth. A bit serious. It wants icing.",
+      "creamy": "Sweet. It's got edges, like a bun. I'm off edges."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "sharp"
+     ],
+     "say": "The urn whistled all day. I can still hear it. I want something louder.",
+     "right": "I can't hear the urn.",
+     "near": {
+      "hot": "That's loud. It's cold, though, and the urn's still going.",
+      "sharp": "That's as warm as the urn. It isn't any louder than the urn."
+     }
+    }
+   ],
+   "lost": "I've eaten it. I'd have eaten the plank. That wasn't it, though.",
+   "sits": "So this is what it looks like from here. I'd move that lamp."
+  },
+  "keith": {
+   "wishes": [
+    {
+     "needs": [
+      "green",
+      "hot"
+     ],
+     "say": "~ Keith looks at the green tiles, then at the lamp, and then at you.",
+     "right": "~ Keith has finished. He turns the bowl over to make sure.",
+     "near": {
+      "green": "~ Keith eats it all. Then he pulls a leaf out of the vase and eats that.",
+      "hot": "~ Keith eats it all, and holds one foot up to the lamp."
+     }
+    },
+    {
+     "needs": [
+      "scented",
+      "creamy"
+     ],
+     "say": "~ Keith sniffs the flowers on the table. Then he strokes his own white front.",
+     "right": "~ Keith lays one flipper on the table, next to yours.",
+     "near": {
+      "scented": "~ Keith eats it, and leans over to the flowers again.",
+      "creamy": "~ Keith eats it, and pats his white front twice, so that you see it."
+     }
+    }
+   ],
+   "lost": "~ Keith eats it, and turns round to see if there's another bowl behind him.",
+   "sits": "~ Keith has fallen asleep sitting up. His eyes are open."
+  },
+  "sid": {
+   "wishes": [
+    {
+     "needs": [
+      "sweet",
+      "filling"
+     ],
+     "say": "I don't want anything. I had a whole bun off somebody once. I still think about it.",
+     "right": "I've had worse. I had some of it while you were looking at the pot.",
+     "near": {
+      "sweet": "Filling. So's sand. What's for afters?",
+      "filling": "Sweet. I've had bigger things off a plate somebody was holding."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "sharp"
+     ],
+     "say": "Everything in here tastes of nice. Make me one that bites.",
+     "right": "Ow. Again.",
+     "near": {
+      "hot": "That nipped. My gran could nip. Light a fire under it.",
+      "sharp": "Hot. That's not biting, that's breathing on me."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "creamy"
+     ],
+     "say": "It's blowing out there. Not that I feel it. I've got feathers. They're wet.",
+     "right": "It's all right. Don't tell the penguin.",
+     "near": {
+      "hot": "Smooth. Cold. It's like the weather, only I have to swallow it.",
+      "creamy": "That's hot. It's got elbows."
+     }
+    }
+   ],
+   "lost": "What was that? No, don't tell me. I'll finish it out of spite.",
+   "sits": "Nobody's sat next to me. Oh, you have. Mind my wing."
+  },
+  "bartle": {
+   "wishes": [
+    {
+     "needs": [
+      "filling",
+      "hot"
+     ],
+     "say": "It's been sandwiches all week. I'd like something that needs a spoon.",
+     "right": "I had forgotten what a spoon is for. Thank you.",
+     "near": {
+      "filling": "It's very nice. It was gone before I had sat up straight.",
+      "hot": "My compliments. I kept my coat on, you'll notice."
+     }
+    },
+    {
+     "needs": [
+      "scented",
+      "sharp"
+     ],
+     "say": "The cases smell of mothballs. So do my shirts. So do I, I'm afraid.",
+     "right": "I can't smell the cases at all.",
+     "near": {
+      "scented": "A clean taste. The mothballs are still ahead, by a nose.",
+      "sharp": "It smells lovely. It might be a little braver on the tongue."
+     }
+    },
+    {
+     "needs": [
+      "sweet",
+      "creamy"
+     ],
+     "say": "I had a pudding on a ferry once. It came with a small flag. I kept the flag.",
+     "right": "That's the pudding. I shall put the flag in it.",
+     "near": {
+      "sweet": "It's smooth, like that one. That one had sugar in it.",
+      "creamy": "Sweet, yes. The other one wobbled when the ferry did."
+     }
+    }
+   ],
+   "lost": "Most interesting. It isn't at all what I said, but I enjoyed the walk.",
+   "sits": "I'm sitting with my back to the door. I only noticed just now."
+  },
+  "nell": {
+   "wishes": [
+    {
+     "needs": [
+      "hot",
+      "creamy"
+     ],
+     "say": "Nine sheets, and the water was like ice. I can't feel which hand this is.",
+     "right": "That's the first time my hands have been warm since the washing.",
+     "near": {
+      "hot": "That's kind on the throat. My fingers haven't heard about it yet.",
+      "creamy": "That's woken my fingers. It's woken my tongue as well. Ow."
+     }
+    },
+    {
+     "needs": [
+      "green",
+      "sharp"
+     ],
+     "say": "Everything I've touched today was white. I'd like a supper the colour of grass.",
+     "right": "Green! And it answers back. A sheet never does.",
+     "near": {
+      "green": "It's got a snap to it. It isn't the colour of grass, though.",
+      "sharp": "Now that's a colour. It lies there, like a sheet before the wind."
+     }
+    },
+    {
+     "needs": [
+      "scented",
+      "filling"
+     ],
+     "say": "You know how a pillowcase smells when it's dried outdoors? I'd eat one.",
+     "right": "That's the pillowcase. Don't tell Olive I said so.",
+     "near": {
+      "scented": "That'll hold me till the next load. It doesn't smell of the line, though.",
+      "filling": "Oh, that smell. I'm still hungry, mind. You can't live on a pillowcase."
+     }
+    }
+   ],
+   "lost": "Well, that's gone. I don't think it was listening, mind.",
+   "sits": "Leave the dishes. No, I mean it. Somebody else's dishes! I could cry."
+  },
+  "ines": {
+   "wishes": [
+    {
+     "needs": [
+      "hot",
+      "sharp"
+     ],
+     "say": "The caves say everything twice and mean none of it. I'd like a supper that means it.",
+     "right": "It said one thing, loudly. I've written it down, and I agree with it.",
+     "near": {
+      "hot": "Clear. I'm still the temperature of a cave.",
+      "sharp": "It's warm. It mumbles."
+     }
+    },
+    {
+     "needs": [
+      "filling",
+      "creamy"
+     ],
+     "say": "I wrote through lunch. Then I wrote down that I'd missed lunch.",
+     "right": "That's lunch. I've crossed out the note.",
+     "near": {
+      "filling": "Smooth. I've read footnotes with more in them.",
+      "creamy": "Solid. It's rather dry. I know, I've been told the same."
+     }
+    },
+    {
+     "needs": [
+      "sweet",
+      "green"
+     ],
+     "say": "Pudding says one thing and salad says another. I'd like to hear them together.",
+     "right": "Both at once. They've confessed.",
+     "near": {
+      "sweet": "That's the salad, and it's told me nothing.",
+      "green": "That's the pudding, and it's hiding something."
+     }
+    }
+   ],
+   "lost": "I've made a note of it. The note says no.",
+   "sits": "Nothing in here has repeated itself. I may write that down twice."
+  },
+  "baker": {
+   "wishes": [
+    {
+     "needs": [
+      "green",
+      "sharp"
+     ],
+     "say": "Bread for breakfast, bread for lunch, and I tasted the bread. Anything but bread, love.",
+     "right": "Nothing in that ever rose. Lovely.",
+     "near": {
+      "green": "That's sharp, love. It wants a leaf or two. I never see a leaf.",
+      "sharp": "It's a leaf! It's a quiet one. I was after one with a bit of cheek."
+     }
+    },
+    {
+     "needs": [
+      "sweet",
+      "filling"
+     ],
+     "say": "Everybody asks me for cake. Nobody's ever made me one.",
+     "right": "Somebody else did that. I'm going to sit here and not work out how.",
+     "near": {
+      "sweet": "That's a good plain dinner. I was hoping for the other end of the meal, love.",
+      "filling": "Sweet, and gone in one bite. I do big slices, me."
+     }
+    },
+    {
+     "needs": [
+      "scented",
+      "creamy"
+     ],
+     "say": "I've smelt nothing but yeast all day. I'd like a supper I can smell.",
+     "right": "I'd put that in a loaf. No. No, I wouldn't. I'm sitting down.",
+     "near": {
+      "scented": "That's soft as dough, love. All I can smell is still me.",
+      "creamy": "Now I can smell something. It's scratchy going down."
+     }
+    }
+   ],
+   "lost": "I never leave a plate, love. It's not what I was after, mind.",
+   "sits": "I brought a loaf. I know what I said."
+  },
+  "postie": {
+   "wishes": [
+    {
+     "needs": [
+      "filling",
+      "green"
+     ],
+     "say": "Four hills today. Or five. My legs say six.",
+     "right": "That's gone straight to my legs. Both of them. I counted.",
+     "near": {
+      "filling": "That's fresh. I could carry it up a hill. I couldn't get up a hill on it.",
+      "green": "That'll get me up four. I'd like a leaf in it for the fifth."
+     }
+    },
+    {
+     "needs": [
+      "sweet",
+      "sharp"
+     ],
+     "say": "I licked forty stamps. Or sixty. I can't taste anything but glue.",
+     "right": "That's got past the glue. Twice.",
+     "near": {
+      "sweet": "Sharp as a paper cut. A bit of sugar, and I'd post it to myself.",
+      "sharp": "Sweet. So's the glue on the red ones. It needs something to make me blink."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "scented"
+     ],
+     "say": "Rain got into the bag. I've dried the letters. Nobody's dried the postie.",
+     "right": "I'm steaming! Look! Like an envelope!",
+     "near": {
+      "hot": "It smells like the top of the hill. I'm as cold as I was up there.",
+      "scented": "Warm, good. I still smell of wet bag."
+     }
+    }
+   ],
+   "lost": "I think that one was for next door.",
+   "sits": "I had a letter for this table. Or a table for this letter."
+  },
+  "holiday": {
+   "wishes": [
+    {
+     "needs": [
+      "creamy",
+      "sharp"
+     ],
+     "say": "I'd like a holiday, but on a spoon.",
+     "right": "I've gone somewhere. I haven't moved. Ideal.",
+     "near": {
+      "creamy": "Bracing. That's a swim. I'd like something soft to lie on after.",
+      "sharp": "That's the chair. I'd like a splash in the face as well."
+     }
+    },
+    {
+     "needs": [
+      "scented",
+      "sweet"
+     ],
+     "say": "At the office we had tea at four. It tasted of the tin, and smelt of the drawer.",
+     "right": "That never saw a tin. I'll have it at four tomorrow. Or five. Nobody's checking.",
+     "near": {
+      "scented": "Sweet. We had sugar at the office. We never had flowers.",
+      "sweet": "It smells of outdoors. It tastes like the day the sugar ran out."
+     }
+    },
+    {
+     "needs": [
+      "filling",
+      "sharp"
+     ],
+     "say": "I meant to do nothing all day. I got halfway and had to stop for a rest.",
+     "right": "That's set me up. I'll start on nothing again after this.",
+     "near": {
+      "filling": "That's a jump. I'd like something to land on as well.",
+      "sharp": "That's sat me down. I was sitting already. Is there one with a jump in it?"
+     }
+    }
+   ],
+   "lost": "I'd call that a cloudy day. I've still had the day.",
+   "sits": "I've decided where to go next year. Here."
+  },
+  "gardener": {
+   "wishes": [
+    {
+     "needs": [
+      "filling",
+      "creamy"
+     ],
+     "say": "I've fed every seedling since dawn, and tucked them in soft. Nobody's fed me.",
+     "right": "That's me tucked in.",
+     "near": {
+      "filling": "That's soft. I'm still as empty as a pot.",
+      "creamy": "That's fed me. It wants something soft over the top."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "sweet"
+     ],
+     "say": "Frost on the top bed. I talked to them till it went. Now I need talking to.",
+     "right": "That's a good talking to. Kind, with a bit of a scold in it.",
+     "near": {
+      "hot": "That's very kind. I'm still frosty at the roots.",
+      "sweet": "That's the scolding. I came for the kind half."
+     }
+    },
+    {
+     "needs": [
+      "green",
+      "creamy"
+     ],
+     "say": "The bottom bed's gone mad. It's all leaf. It's over the path. It wants eating, and it knows.",
+     "right": "That's what it wanted. It's quiet now.",
+     "near": {
+      "green": "Lovely. There's no leaf in it. They'll ask me where I've been.",
+      "creamy": "That's the leaf. It's still arguing. Put something soft round it."
+     }
+    }
+   ],
+   "lost": "It's trying. I've had seedlings like that. Plant me another.",
+   "sits": "Those flowers want turning to the window. They don't like to ask."
+  },
+  "olive": {
+   "wishes": [
+    {
+     "needs": [
+      "sharp",
+      "sweet"
+     ],
+     "say": "Forty towels. I've been in steam all day, and my hair's twice the size.",
+     "right": "That's cooled me down. You're a love.",
+     "near": {
+      "sharp": "That's a nice sweet thing. I want something that opens a window.",
+      "sweet": "That's opened the window. A bit of sugar, love, my teeth."
+     }
+    },
+    {
+     "needs": [
+      "hot",
+      "scented"
+     ],
+     "say": "Everybody gets a hot bath here but the one who runs it.",
+     "right": "There. That's a bath, and I didn't have to fold anything.",
+     "near": {
+      "hot": "It smells like the good soap. The water's gone cold, love.",
+      "scented": "Hot, good. I'd never send out a bath without something in it."
+     }
+    },
+    {
+     "needs": [
+      "filling",
+      "green"
+     ],
+     "say": "I told three people to eat something today. Then I saw to their towels, and forgot to.",
+     "right": "I'd have told me to eat that.",
+     "near": {
+      "filling": "That's a garnish, love. I meant a dinner.",
+      "green": "That's a dinner. Where's the green? I sound like my own mother."
+     }
+    }
+   ],
+   "lost": "You've a kind face and a strange pot, love. Have another go.",
+   "sits": "Somebody's folded these napkins wrong, and I'm leaving them."
+  }
+ },
+ "words": {
+  "first": "Hands! Good. I'd like to sit down. The pot's yours.",
+  "again": [
+   "The pot's clean. Mostly.",
+   "Somebody's in already. I'll be over there, sitting."
+  ],
+  "ours": [
+   "Evening. The pot's on.",
+   "It's your place till morning. I only live here."
+  ],
+  "how": "You each have half of the shelf. One thing from each goes into the pot.",
+  "how_alone": "Keith has the other half of the shelf. He holds up what he's got.",
+  "shelf": "Look at the shelf",
+  "from_home": "Your {what}, {taste}",
+  "put": "Put it in",
+  "put_both": "Put both in",
+  "out": "Take it out again",
+  "asks": "{name} would like you to hold up something else.",
+  "holds": "{name} holds up {what}. It's {taste}.",
+  "in": "{name} put in {what}.",
+  "stir": "Stir",
+  "lay": "Lay the table",
+  "carry": "Carry it over",
+  "dish": "{dish}, for {who}.",
+  "once_more": "Cook once more",
+  "next": "See who's next",
+  "sit": "Sit down with them",
+  "wait": "Waiting for {name}",
+  "without": "Start without them",
+  "recipe": "{dish} is with your recipes now.",
+  "three": "That's three evenings. They're yours now. I'll keep the days. What do we call the place?",
+  "cloth": "What colour for the cloths and the flags?",
+  "called": "{name}. Keith held the ladder.",
+  "change": "Change the name",
+  "plate": "Tonight's plate is on the wall.",
+  "stay": "Help with supper",
+  "keep_name": "Leave it as it is",
+  "asked": "You ask {name} for something else.",
+  "not_now": "Not now",
+  "thing": "{what}, {taste}"
+ },
+ "tasted": {
+  "filling": "filling",
+  "hot": "hot",
+  "green": "leafy",
+  "creamy": "smooth",
+  "sweet": "sweet",
+  "scented": "fragrant",
+  "sharp": "sharp"
+ }
+}
