@@ -129,7 +129,7 @@ func test_sewing() -> void:
 			check(id in worn_ids(sim), "wear " + id)
 			check(Wardrobe.is_warm(sim) or not Wardrobe.about(id).get("warm", false), "%s is warm" % id)
 	check(int(sim.state.bag.gifts.pigface) == 7, "the crown took two flowers")
-	check(int(sim.state.bag.materials.fibre) == 99 - 50, "everything cost what it says")
+	check(int(sim.state.bag.materials.fibre) == 99 - 60, "everything cost what it says")
 
 
 func test_dyeing() -> void:

@@ -39,6 +39,7 @@ func _initialize() -> void:
 	for who: String in ["ann", "ben"]:
 		await turn_on(who)
 		phones[who].main.nipper.body.visible = true
+		Kin.of(phones[who].sim).came = true  # Or somebody small may turn up, and be told of, over what is read here.
 	for step: Callable in [asking, a_code, knocking, news, going_over, their_beach, walking_home, found, shells, no_signal, cancelling, both, letting_go, postcard, new_home, stopping, after]:
 		var before := failures.size()
 		await step.call()

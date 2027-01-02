@@ -61,7 +61,7 @@ static func to_wash(sim: Sim) -> Array:
 		if Linen.waits(item):
 			out.append(int(item.uid))
 	if out.is_empty():
-		for slot: String in ["body", "neck", "feet", "head"]:
+		for slot: String in ["body", "neck", "feet", "head", "side"]:
 			var item: Dictionary = Wardrobe.worn(sim).get(slot, {})
 			if not item.is_empty() and not is_wet(item):
 				return [int(item.uid)]
