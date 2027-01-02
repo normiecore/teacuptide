@@ -75,9 +75,12 @@ static func reeds(m: MeshKit, p: Vector3, high: float, count := 9) -> void:
 	for i in 1 if high > 0.7 else 0:
 		var a := i * 2.8 + high * 9.0
 		var top := p + Vector3(cos(a) * 0.12, high * (0.88 + 0.12 * i), sin(a) * 0.12)
-		var way := (top - p).normalized()  # Seen from where somebody stands: a round stalk right up to the head, and its thin end on top.
-		m.tube([p, top + way * 0.22], [0.013, 0.006], Color("7a8a4a"), 4, 1)
-		m.tube([top - way * 0.12, top - way * 0.105, top - way * 0.05, top + way * 0.06, top + way * 0.105, top + way * 0.12], [0.008, 0.024, 0.028, 0.027, 0.021, 0.006], Color("6e3f26"), 7, 5)
+		# Seen from where somebody stands: a round stalk right up to the head, and its thin end on top.
+		m.tube([p, top, top + Vector3(0, 0.20, 0)], [0.013, 0.010, 0.006], Color("7a8a4a"), 4, 2)
+		var head := []  # Upright, and nearly as wide at the top: birds and dragonflies sit on it (SEATS in world/dress).
+		for h: float in [-0.12, -0.105, -0.05, 0.06, 0.11, 0.12]:
+			head.append(top + Vector3(0, h, 0))
+		m.tube(head, [0.008, 0.024, 0.028, 0.028, 0.025, 0.008], Color("6e3f26"), 7, 5)
 
 
 static func lily(m: MeshKit, p: Vector3, r: float, flower: bool) -> void:
