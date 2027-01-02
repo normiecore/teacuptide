@@ -34,6 +34,10 @@ func open(thing: Dictionary) -> void:
 	var n := Stages.built(thing) + 1
 	page = StagePage.new(thing.id, game.words.stages, game.hud._safe)
 	page.called = stage.name
+	var goal: String = game.content.objects[thing.id].get("goal", "")
+	if goal != "":  # What it is all for, before anything is paid.
+		page.help = goal
+		page.called = game.words.stages.step.format({"n": n - 1, "all": Stages.of(game.content, thing.id).size() - 1, "stage": stage.name})
 	page.brings = stage.about
 	page.cost = stage.cost
 	page.kinds = stage.cost.keys()
@@ -46,6 +50,10 @@ func open(thing: Dictionary) -> void:
 	page.list = func(wants: Dictionary) -> String: return Stages.list(game.content, wants)
 	page.done.connect(close)
 	page.put.connect(_put)
+	page.can_see = game.house_look.can(thing)
+	page.see.connect(func() -> void:
+		close()
+		game.house_look.open(thing, true))
 	game.hud.hush()
 	game.hud.framing = true
 	game.hud.show_dial(false)

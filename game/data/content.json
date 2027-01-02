@@ -114,7 +114,7 @@
   {"id": "hammock", "name": "Hammock", "phase": "first", "cost": {"driftwood": 2, "fibre": 4}, "or": {"rope": 1, "cloth": 2}, "tags": ["rest"], "size": [3, 1]},
   {"id": "sewing_basket", "name": "Sewing basket", "phase": "first", "cost": {"driftwood": 1, "fibre": 1}, "tags": ["sewing"]},
   {"id": "hut", "name": "Hut with a window", "phase": "first", "big": true, "cost": {"driftwood": 12, "stone": 6, "fibre": 6}, "tags": ["shelter", "lamp"], "size": [3, 3]},
-  {"id": "cottage", "name": "Cottage", "phase": "first", "tags": ["shelter", "lamp"], "size": [4, 3], "stages": [
+  {"id": "cottage", "name": "Cottage", "phase": "first", "tags": ["shelter", "lamp"], "size": [4, 3], "goal": "Built on four times, it gets a room upstairs with 29 more squares of floor. Everything downstairs stays where it is.", "stages": [
     {"name": "The cottage", "about": "One room, and a door that opens.", "cost": {"driftwood": 24, "stone": 18, "fibre": 10}},
     {"name": "Posts and beams", "about": "Something for a floor to lie on, up where the roof is.", "cost": {"driftwood": 10, "fibre": 6}, "after": [{"part": "loft"}]},
     {"name": "A floor and stairs", "about": "Stairs inside, and a floor at the top of them with the sky over it.", "cost": {"planks": 8, "driftwood": 4}},

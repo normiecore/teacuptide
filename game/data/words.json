@@ -1227,8 +1227,8 @@
   "tile_island": "Is that us? We're in a very small sea.",
   "tune_box": "Eight notes, and they're all yours.",
   "tea_box": "Two cups. One's for company.",
-  "hut": "One room, one window, one hook for a coat. Go in, the door's open.",
-  "cottage": "A proper chimney and room for a second chair.",
+  "hut": "Sixteen squares of floor and one window. Go in, the door's open.",
+  "cottage": "Thirty squares of floor, nearly twice the hut's. It can be built on later, up to a room upstairs.",
   "perch_post": "For birds, or for leaning on.",
   "small_pond": "Someone will be in it by morning.",
   "burrow_box": "A front door, about so high.",
@@ -1878,7 +1878,22 @@
     "cleared": "All quiet. Nobody hums without a tune.",
     "tries": "{name} has it already."
   },
+  "house_look": {
+    "roof": "Roof",
+    "walls": "Walls and door",
+    "try": "Touch one to see it on the house. Colours cost nothing.",
+    "back": "The old roof comes back as {back}.",
+    "site": "It can have another roof once it's built. Colours can be chosen now.",
+    "keep": "Keep it",
+    "keep_for": "Build it: {cost}",
+    "lacks": "Still to find: {wants}",
+    "finished": "See it finished",
+    "now": "See it now",
+    "names": {"tile": "Tiles", "shingle": "Shingles", "thatch": "Thatch", "turf": "Grass", "copper": "Copper", "terracotta": "Terracotta", "brick": "Brick", "sand": "Sand", "slate": "Slate", "moss": "Moss", "teal": "Teal", "cedar": "Cedar", "honey": "Honey", "silver": "Silver", "driftwood": "Driftwood", "charcoal": "Charcoal", "sea": "Sea", "straw": "Straw", "weathered": "Grey", "reed": "Reed", "green": "Green", "summer": "Dry", "seagrass": "Seagrass", "new": "Bright", "brown": "Brown", "white": "White", "ochre": "Ochre", "red": "Red", "pink": "Pink", "sage": "Sage", "sky": "Sky", "coral": "Coral", "blue": "Blue", "mustard": "Mustard", "leaf": "Leaf", "plum": "Plum", "cream": "Cream"}
+  },
   "stages": {
+    "step": "Step {n} of {all}: {stage}",
+    "finished": "See it finished",
     "title": "{thing}: {stage}",
     "note": "Hold it, let go, then Build on.",
     "of": "{n} of {all}",

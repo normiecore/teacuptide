@@ -462,6 +462,8 @@ static func story_of(thing: Dictionary) -> Dictionary:
 	var out := {"by": tidy_names(thing.by), "built_utc": moment(thing.get("built_utc"))} if thing.has("by") else {}
 	if thing.get("skin") is String and Wardrobe.dyes().has(thing.skin):
 		out.skin = thing.skin
+	elif Coat.tidy(thing) != null:
+		out.skin = Coat.tidy(thing)
 	if is_same(thing.get("other"), true):  # What it is made of, core/either.gd.
 		out.other = true
 	var woven := Weaving.tidy(thing.get("woven"))

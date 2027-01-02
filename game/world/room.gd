@@ -295,10 +295,13 @@ func look_from(eye: Vector3) -> void:
 func roofed_with() -> String:
 	if _deck:
 		return ""
-	match level:
-		"room_hut": return "hut"
-		Loft.LEVEL: return "canvas" if int(sim.state.home.get("built", Loft.ROOF)) < Loft.ROOF else "tile"
-	return "floor" if Loft.stair(sim.state.home) != null else "tile"
+	if level != Loft.LEVEL and level != "room_hut" and Loft.stair(sim.state.home) != null:
+		return "floor"
+	if level == Loft.LEVEL and int(sim.state.home.get("built", Loft.ROOF)) < Loft.ROOF:
+		return "canvas"
+	var usual := "hut" if level == "room_hut" else "tile"
+	var of: String = Coat.of_room(sim).get("roof", usual)  # What the player had put on it (core/coat.gd).
+	return usual if of == "shingle" and level == "room_hut" else of
 
 
 ## The roof of a hut or a cottage is as steep from below as it is from outside (look/models/build_models.gd), and its ridge runs
@@ -310,18 +313,21 @@ func _look_up() -> void:
 		return
 	var r := Content.rect_of(level)
 	var stair: Variant = Loft.stair(sim.state.home) if kind == "floor" else null
+	var coat := Coat.of_room(sim) if kind == "tile" else {}
+	var tint: Variant = Color(Coat.TINTS.tile[coat.tint]) if coat.get("roof") == "tile" and coat.tint != "terracotta" else null  # Tiles are fired right through, so they are that colour below too.
 	var cells := []
 	for x in r.size.x:
 		for y in r.size.y:
-			cells.append({"at": Vector3(x + 0.5 - r.size.x * 0.5, 0, y + 0.5 - r.size.y * 0.5), "tile": Vector2i(x, y), "kind": kind,
+			cells.append({"at": Vector3(x + 0.5 - r.size.x * 0.5, 0, y + 0.5 - r.size.y * 0.5), "tile": Vector2i(x, y), "kind": kind, "tint": tint,
 				"wall": RoomModels.GABLE[style], "bands": RoomModels.bands(style), "stairs": stair != null and stair - r.position == Vector2i(x, y)})
 	var covers := []
 	if kind != "floor":
 		var c := Overhead.Lid.new()
 		c.size = Vector2(r.size)
 		c.half = r.size.y * 0.5 + 0.12
-		c.high = c.half * {"hut": 0.74, "tile": 0.88, "canvas": 0.62}[kind]
+		c.high = c.half * (0.62 if kind == "canvas" else 0.74 if level == "room_hut" else 0.88)
 		c.sags = 0.16 if kind == "canvas" else 0.0
+		c.tint = tint
 		covers.append(c)
 	for part: Dictionary in Overhead.make(cells, covers, RoomModels.TALL + (0.07 if kind != "floor" else 0.10), 5) + Overhead.around(cells, RoomModels.TALL + 0.07, [0.0, 0.03, 0.01, 0.045].map(RoomModels.wood_of(below).darkened), 5):
 		part.node = _look.put_mesh(part.mesh, self, middle, false)

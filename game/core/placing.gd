@@ -81,6 +81,8 @@ static func unmake(sim: Sim, id: String) -> void:
 	if last.is_empty() or same.size() < gives:
 		return
 	var back := Either.paid(sim.content, last)
+	if Coat.is_one(last.get("skin")):
+		back = Coat.with_roof(id, back, last.skin)
 	for i in gives:  # Those made of the same, and never one of the other kind that lies among them.
 		var gone: Dictionary = stored.pop_at(same.pop_back())
 		Layered.give_back(sim, gone)

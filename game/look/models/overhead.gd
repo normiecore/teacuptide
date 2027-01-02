@@ -36,6 +36,7 @@ class Lid:
 	var more := [0.0, 0.0]
 	var round_ := false  ## A turret.
 	var sags := 0.0  ## How far cloth hangs in the middle.
+	var tint: Variant = null  ## A colour instead of its usual one, as in the `tint` of a cell.
 
 	func over(p: Vector2) -> float:
 		var d := p - at
@@ -112,6 +113,8 @@ static func make(cells: Array, covers: Array, tall: float, seed_value := 1) -> A
 					tone = Color(tones[posmod(roundi(x / 0.5 - 0.25), 2)])
 				elif c.kind == "shell":
 					tone = Color(tones[posmod(floori(up.call(Vector2(x + step * 0.5, z + step * 0.5)) * 2.2 + atan2(z + step * 0.5 - covers[0].at.y, x + step * 0.5 - covers[0].at.x) / TAU), 2)])
+				if c.get("tint") != null:
+					tone = _in(c.tint, tone)
 				var k := 1.0 - 0.035 * float((lies + i * 3 + j) % 2) if c.kind != "canvas" else 1.0
 				m.quad(p[0], p[1], p[2], p[3], Color(tone.r * k, tone.g * k, tone.b * k), middle + face.normalized())
 		_gable_ends(kits, c, by, up, tall, on, out, much)
@@ -202,14 +205,14 @@ static func _beyond(parts: Array, cells: Array, covers: Array, tall: float, seed
 			var edge := (middle * over * s).dot(Vector3.ONE) + deep
 			# The slope on the eye's side, drawn out until it is over the eye.
 			var m := MeshKit.new(seed_value)
-			_sheet(m, middle, along * (long + FURTHER), over * s * (deep + FURTHER), top, OVER_EYE, kind, c.sags)
+			_sheet(m, middle, along * (long + FURTHER), over * s * (deep + FURTHER), top, OVER_EYE, kind, c.sags, c.tint)
 			var out := (Vector3.UP * (deep + FURTHER) + over * s * (top - OVER_EYE)).normalized()
 			parts.append({"mesh": _stays(m), "out": out, "on": middle + Vector3(0, top, 0), "past": [[over * s, edge, true]], "over": here})
 			for e: float in [-1.0, 1.0]:
 				var end := (middle * along * e).dot(Vector3.ONE) + long
 				# Past the end of the ridge the slopes that are seen from below go on.
 				var on_ := MeshKit.new(seed_value)
-				_sheet(on_, middle + along * e * (long + FURTHER * 0.5), along * FURTHER * 0.5, over * s * deep, top, maxf(0.0, c.high * (1.0 - deep / c.half) - UNDER), kind, c.sags)
+				_sheet(on_, middle + along * e * (long + FURTHER * 0.5), along * FURTHER * 0.5, over * s * deep, top, maxf(0.0, c.high * (1.0 - deep / c.half) - UNDER), kind, c.sags, c.tint)
 				var slope := (Vector3.UP * deep + over * s * top).normalized()
 				parts.append({"mesh": _stays(on_), "out": slope, "on": middle + Vector3(0, top, 0), "past": [[along * e, end, true]], "over": here})
 				# And the end wall goes up to the slope that was drawn out.
@@ -306,7 +309,11 @@ static func _stays(m: MeshKit) -> ArrayMesh:
 
 
 ## A slope of the roof's own stuff with its rafters, from the ridge at `top` over `middle` out to `to` metres over the walls.
-static func _sheet(m: MeshKit, middle: Vector3, half_long: Vector3, out: Vector3, top: float, to: float, kind: String, sags: float) -> void:
+static func _in(tint: Color, tone: Color) -> Color:
+	return tint.lerp(tone, 0.25).lightened(0.16)
+
+
+static func _sheet(m: MeshKit, middle: Vector3, half_long: Vector3, out: Vector3, top: float, to: float, kind: String, sags: float, tint: Variant = null) -> void:
 	m.glow = EVEN
 	var tones: Array = LINING[kind][1]
 	var rows := maxi(4, roundi(out.length() * FINE))
@@ -322,6 +329,8 @@ static func _sheet(m: MeshKit, middle: Vector3, half_long: Vector3, out: Vector3
 			var v1 := float(j + 1) / rows
 			var k := 1.0 - 0.035 * float((j + i * 3) % 2) if kind != "canvas" else 1.0
 			var tone := Color(tones[j % tones.size()] if kind != "canvas" else tones[i % 2])
+			if tint != null:
+				tone = _in(tint, tone)
 			m.quad(at.call(u0, v0), at.call(u1, v0), at.call(u1, v1), at.call(u0, v1), Color(tone.r * k, tone.g * k, tone.b * k), at.call((u0 + u1) * 0.5, (v0 + v1) * 0.5) + Vector3.UP)
 	m.stuff = "wood"
 	if kind != "canvas":

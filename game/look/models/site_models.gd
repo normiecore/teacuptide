@@ -27,6 +27,7 @@ static func draw(m: MeshKit, id: String, size: Vector2) -> void:
 
 ## How many of the thing's own pieces are up, by how much has been put in.
 static func up(content: Content, site: Dictionary) -> Array:
-	var all := ObjectModels.pieces(PartBuilt.shown(Sites.of(site.id), 1))
+	var shown := PartBuilt.shown(Sites.of(site.id), 1)
+	var all := CoatModels.pieces(shown, site.skin) if Coat.has(site.id) and Coat.is_one(site.get("skin")) else ObjectModels.pieces(shown)
 	var share := Sites.share(content, site)
 	return all.slice(0, mini(floori(share * all.size() + 0.35) if share > 0.0 else 0, all.size() - 1))

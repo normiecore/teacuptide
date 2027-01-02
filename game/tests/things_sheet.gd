@@ -57,13 +57,14 @@ func _initialize() -> void:
 				things.append([node, 1.0, -0.4])
 	if FurnitureModels.SETS.has(what) or OS.has_environment("ONLY"):
 		var ids: Array = OS.get_environment("ONLY").split(",") if OS.has_environment("ONLY") else FurnitureModels.SETS[what].HEIGHT.keys()
-		for id: String in ids:
+		for each: String in ids:  # "hut@=coat/tile.slate.white.leaf" for one in a colour of its own.
+			var id := each.get_slice("@", 0)
 			var node := Node3D.new()
-			look.put_mesh(ObjectModels.whole(id, OS.get_environment("DYE")), node)
-			var size := Content.new().size_of(id.trim_suffix("_off"), 0)
-			var wide := maxf(maxf(size.x, size.y) * 1.15, ObjectModels.height(id) * 1.3)
-			things.append([node, wide, ObjectModels.height(id) * 0.42])
-			print("%s: %d triangles" % [id, ObjectModels.whole(id).surface_get_array_index_len(0) / 3])
+			look.put_mesh(ObjectModels.whole(id, each.get_slice("@", 1) if "@" in each else OS.get_environment("DYE")), node)
+			var size := Content.new().size_of(id.trim_suffix("_off").get_slice("~", 0), 0)
+			var wide := maxf(maxf(size.x, size.y) * 1.15, ObjectModels.whole(id).get_aabb().end.y * 1.15)
+			things.append([node, wide, ObjectModels.whole(id).get_aabb().end.y * 0.42])
+			print("%s: %d triangles" % [each, ObjectModels.whole(id).surface_get_array_index_len(0) / 3])
 	var columns := mini(8, maxi(1, things.size()))
 	var rows := ceili(things.size() / float(columns))
 	var view := SubViewport.new()
