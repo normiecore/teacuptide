@@ -654,7 +654,7 @@ func older_overtakes() -> void:
 	shelf.on_way.append([0.1, phones.ben.apple, {"e": "published", "id": id}])
 	await wait(0.5)
 	await round_of("ben")
-	check(JSON.parse_string(shelf.records[id].text).acts.size() == 1, "the newer note is there again")
+	check(JSON.parse_string(as_ann_reads(shelf.records[id].text)).acts.size() == 1, "the newer note is there again")
 	await round_of("ann")
 	one_ginger("ann", "an older note overtaking")
 
@@ -715,10 +715,15 @@ func page_of(who: String) -> String:
 
 
 ## Everything of theirs in iCloud, with the home unpacked.
+## A note by Ann's door as she reads it: what is locked for her, unlocked.
+func as_ann_reads(text: String) -> String:
+	return PretendLock.as_read(phones.ann.sim, text)
+
+
 func all_of(who: String) -> String:
 	var out := ""
 	for id: String in by(who):
-		out += shelf.records[id].text + JSON.stringify(Party.unpack(str(JSON.parse_string(shelf.records[id].text).get("home", ""))))
+		out += as_ann_reads(shelf.records[id].text) + JSON.stringify(Party.unpack(str(JSON.parse_string(shelf.records[id].text).get("home", ""))))
 	return out
 
 
@@ -774,6 +779,7 @@ func another_name() -> void:
 		phones.ben.main.together.tell_name()
 		await round_of("ben")
 		check(all_of("ben").count("=" + name) == 2, "%s stands in the note and with the home" % name)
+		check(by("ben").all(func(id: String) -> bool: return not id.begins_with("door-") or "=" + name not in shelf.records[id].text), "and nobody but Ann can read it in the note")
 	check("Firstname" not in all_of("ben"), "and the name before is gone")
 
 
