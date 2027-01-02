@@ -345,7 +345,7 @@ func step(dt: float) -> void:
 	view.sight = Callable()
 	# The whole room from further off, and the person from close by.
 	game.inside.step(dt)
-	if game.close.aims(dt):
+	if game.postcards.eyes.aims(dt) or game.close.aims(dt):
 		pass
 	elif game.pastimes.is_on():
 		game.pastimes.aim(dt)

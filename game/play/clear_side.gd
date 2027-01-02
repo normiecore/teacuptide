@@ -129,6 +129,28 @@ func nearest(at: Vector3, front: float, pitch: float, distance: float, plain := 
 	return found
 
 
+## How far to turn from `yaw` so that whoever looks out from there has so many metres before them: the first of these turns that
+## does, or else the one with the most room.
+func open_way(eye: Vector3, yaw: float, room: float, turns: Array) -> float:
+	_keep_to(_place())
+	var near := _shapes_near(eye, [game.person, game.nipper.body])
+	var most := -1.0
+	var found := 0.0
+	for off: float in turns:
+		var free := 1.0
+		for side: float in [-0.2, 0.0, 0.2]:
+			for down: float in [0.0, 0.25]:
+				var to := Vector3(-sin(yaw + off + side), -down, -cos(yaw + off + side)) * room
+				while free > 0.1 and (_is_shut(eye, eye + to * free, near) or game.shore == null and game.home.covers(eye, eye + to * free)):
+					free -= 0.25
+		if free > most + 0.01:
+			most = free
+			found = off
+		if free >= 1.0:
+			break
+	return found
+
+
 ## The giant crab, which can't be left out of any picture.
 func _crab() -> Array:
 	var near := []
