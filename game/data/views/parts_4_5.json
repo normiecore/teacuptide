@@ -54,8 +54,8 @@
   "open": {"model": "thing", "thing": "label", "at": [0.0, -0.5], "gone": true}},
  "shots": [
   {"frame": "wide", "on": ["player"], "eye": [-1.25, -3.3, 1.8], "to": [0.22, 0.5, 0.8], "for": 4, "join": "melt", "light": "dusk", "acts": [{"who": "player", "mood": "curious", "looks": "string"}]},
-  {"frame": "wide", "on": ["string"], "for": 3, "eye": [-0.55, 0.1, 1.35], "to": [0.05, 1.22, 8.75], "acts": [{"who": "player", "gone": true}, {"at": 0.7, "who": "string", "goes": [[0.05, 1.22, 9.03], [0.05, 1.22, 9.1]], "pace": 0.6}, {"at": 1.1, "who": "string", "goes": [[0.05, 1.22, 9.03], [0.05, 1.22, 9.1]], "pace": 0.6}, {"at": 2.1, "who": "string", "goes": [[0.05, 1.22, 9.0], [0.05, 1.22, 9.1]], "pace": 0.6}]},
-  {"frame": "near", "on": ["cup"], "for": 3, "eye": [-0.55, 0.1, 1.35], "to": [0.04, 1.22, 8.62], "acts": [{"who": "string", "stands": [0.05, 1.22, 15.7]}, {"who": "cup", "gone": false}, {"who": "shut", "gone": false}]},
+  {"frame": "wide", "on": ["string"], "for": 3, "eye": [-0.5, 0.0, 0.7], "to": [0.05, 1.22, 8.85], "acts": [{"who": "player", "gone": true}, {"at": 0.7, "who": "string", "goes": [[0.05, 1.22, 9.03], [0.05, 1.22, 9.1]], "pace": 0.6}, {"at": 1.1, "who": "string", "goes": [[0.05, 1.22, 9.03], [0.05, 1.22, 9.1]], "pace": 0.6}, {"at": 2.1, "who": "string", "goes": [[0.05, 1.22, 9.0], [0.05, 1.22, 9.1]], "pace": 0.6}]},
+  {"frame": "near", "on": ["cup"], "for": 3, "eye": [-0.55, 0.1, 0.95], "to": [0.04, 1.22, 8.72], "acts": [{"who": "string", "stands": [0.05, 1.22, 15.7]}, {"who": "cup", "gone": false}, {"who": "shut", "gone": false}]},
   {"frame": "near", "on": ["open"], "for": 5, "eye": [0.0, 0.25, 0.8], "to": [0.0, -0.52, 0.06], "acts": [{"who": "string", "stands": [0.05, 1.22, 9.1]}, {"who": "cup", "stands": [-0.02, -1.02]}, {"who": "shut", "gone": true}, {"who": "half", "gone": false}, {"at": 1.5, "who": "half", "gone": true}, {"at": 1.5, "who": "open", "gone": false}], "picture": true}]},
 {"id": "front_door", "place": "set:hill", "past": true, "title": "The front door",
  "cast": {
