@@ -38,6 +38,9 @@ var _again := 0.0  ## Seconds until they look for room again.
 var _spoken := 0.0  ## Seconds since somebody began to talk to Tuck.
 var _down := 1.0  ## How deep Tuck is.
 var _swell := 0.0
+var held := false  ## All four are in the player's hand.
+var _falls := Vector3.INF  ## Where they were let go, while they come down from there.
+var _down_for := 1.0  ## How much of that is done, 0 to 1.
 
 
 func _init(look: Look) -> void:
@@ -73,6 +76,8 @@ func _behind(i: int) -> float:
 ## The tiles that are theirs, for everybody else to keep off.
 func tiles() -> Dictionary:
 	var out := {}
+	if held:
+		return out
 	if home and middle.x > -99:
 		for t: Vector2i in _row(middle) if _wide else [middle]:
 			out[t] = true
@@ -183,13 +188,67 @@ func climb_in(top: Vector2i, about: Vector2i) -> void:
 
 func _march() -> void:
 	_next = randf_range(STAY[0], STAY[1])
-	if not _wide or not hails.is_empty() or talking != "":
+	if not hails.is_empty() or talking != "":
+		return
+	var kept: Variant = Residents.stands(home.sim)
+	if kept != null:  # There they stay, and there they go back to.
+		if middle != kept and not _in_the_way(kept) and _fits(kept):
+			if not _wide or not _has_row(kept, home.sim.terrace_of(kept)) or not _march_to(kept):
+				put(kept, position)
+		return
+	if not _wide:
 		return
 	var level := home.sim.terrace_of(middle)
 	var near: Array = home.sim.tiles_of(level).filter(func(t: Vector2i) -> bool: return t != middle and Vector2(t - middle).length() < 4.5 and _has_row(t, level) and not _in_the_way(t))
 	if near.is_empty():
 		return
 	_march_to(near.pick_random())
+
+
+func _fits(at: Vector2i) -> bool:
+	var level := home.sim.terrace_of(at)
+	return level != "" and (_has_row(at, level) or _is_free(at, level))
+
+
+## The tile their line would have its middle on if it were let go here, in the garden's own space. A row nearby, or else one
+## tile where they stand two by two.
+func spot_for(at: Vector3) -> Vector2i:
+	var best := middle
+	var near := INF
+	for level: String in home.sim.state.home.terraces:
+		for t: Vector2i in home.sim.tiles_of(level):
+			if House.is_up(t) or not _is_free(t, level) or keep_off.has(t):
+				continue
+			var gap := home.tile_middle(t).distance_to(at) + (0.0 if _has_row(t, level) and not _in_the_way(t) else 1.2)
+			if gap < near:
+				near = gap
+				best = t
+	return best
+
+
+## The tiles they would take there.
+func spot_tiles(at: Vector2i) -> Array:
+	return _row(at) if _has_row(at, home.sim.terrace_of(at)) and not _in_the_way(at) else [at]
+
+
+func lift() -> void:
+	held = true
+	_trail.clear()
+	_arriving = false
+	_down_for = 1.0
+
+
+## Down on this tile, coming from `from`.
+func put(at: Vector2i, from: Vector3) -> void:
+	held = false
+	_trail.clear()
+	middle = at
+	_wide = spot_tiles(at).size() > 1
+	_squeezed = false
+	position = from
+	_falls = from
+	_down_for = 0.0
+	_next = randf_range(STAY[0], STAY[1])
 
 
 ## All four in a line to a row near this tile, on the ground they are on. False if they stay where they are.
@@ -301,7 +360,10 @@ func _walk_on(dt: float) -> void:
 
 ## `watcher` is where the player is, in the space this stands in. `dt` 0 puts everybody in place at once.
 func step(time: float, dt: float, watcher: Vector3, about := Vector2i(-99, 0), crab_moves := false) -> void:
-	if home:
+	if _down_for < 1.0 and home:
+		_down_for = minf(1.0, _down_for + maxf(dt, 0.02) / 0.32)
+		position = _falls.lerp(home.tile_middle(middle), smoothstep(0.0, 1.0, _down_for)) + Vector3(0, 0.25 * sin(_down_for * PI), 0)
+	elif home and not held:
 		_check -= dt
 		if not is_marching() and (_check <= 0.0 or dt <= 0.0):
 			_check = 0.15  # Soon enough to look like at once.
@@ -346,7 +408,7 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 				facing = atan2(to.x, to.z)
 	else:
 		c.visible = true
-	var aside := Shore.out_of_the_way(position + spot, watcher) - position - spot
+	var aside := Shore.out_of_the_way(position + spot, watcher) - position - spot if not held else Vector3.ZERO
 	spot += aside * (1.35 if who == "bo" else 1.0)  # He has more claw to keep clear.
 	var near := (position + c.position).distance_to(watcher)
 	var beat := 0.0
@@ -368,6 +430,10 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 		if near < 6.0:
 			var to := watcher - position - c.position
 			facing = atan2(to.x, to.z)
+	if held:  # Feet off the ground, each a little behind the one before.
+		up = 0.05 * sin(time * 5.0 - i * 0.8)
+		left = 0.7 + 0.3 * sin(time * 9.0 + i)
+		right = 0.7 + 0.3 * sin(time * 9.0 + i + 1.5)
 	match who:
 		"bo":  # Everybody and everything gets a wave.
 			right = 0.8 + 0.2 * sin(time * 8.0) if fmod(time, 5.0) < 3.4 else 0.55
@@ -381,7 +447,7 @@ func _move(i: int, who: String, time: float, dt: float, watcher: Vector3, crab_m
 				facing += 0.9 * sin(time * 1.1)
 		"tuck":
 			var deep := 0.0
-			if not walks:
+			if not walks and not held:
 				_spoken = _spoken + dt if talking == who else 0.0
 				# Whoever he hasn't met sees two eyes and a hat. Spoken to, he comes up a little.
 				deep = (1.0 if _spoken < COMES_UP else 0.4) if talking == who else 1.0 if near < SHY or hails.has(who) else 0.0

@@ -194,7 +194,7 @@ func _notes(page: Node) -> String:
 
 func _press(page: Node, text: String) -> void:
 	for b: Button in page._panel.find_children("*", "Button", true, false):
-		if b.text == text:
+		if b.text == text or (b.text == "" and b.get_meta("says", "") == text):
 			b.pressed.emit()
 			await _wait(0.3)
 			return

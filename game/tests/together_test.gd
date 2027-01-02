@@ -968,7 +968,7 @@ func buttons(who: String) -> Array:
 
 func button(who: String, text: String) -> Button:
 	for b: Button in buttons(who):
-		if b.text == text:
+		if b.text == text or (b.text == "" and b.get_meta("says", "") == text):  # An emote is a picture, and says its name so.
 			return b
 	return null
 

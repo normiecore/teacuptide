@@ -183,7 +183,8 @@ func _lay_out(shore: Shore) -> void:
 	for id: String in there:
 		growing[id] = [there[id], Patches.is_ready(game.sim, shore.place, id, now), Wild.is_own(game.sim, shore.place, id), Outdoors.lift(game.sim, shore.place, id), Fleece.has_tuft(game.sim, shore.place, id)]
 	shore.goes_far = game.sim.seen("made")
-	shore.show_pickups(game.sim.pickups(shore.place, now), growing)
+	var loose: Array = game.sim.pickups(shore.place, now)
+	shore.show_pickups(loose, growing, int(game.sim.state.places[shore.place].get("lies", 0)), Washed.lying(game.sim, shore.place))
 	game.wild.lay_out(shore)
 
 
@@ -897,6 +898,9 @@ func _under_finger(at: Vector2, origin: Vector3, ray: Vector3) -> Array:
 		for i in spots.size():
 			if not spots[i].taken and not behind.call(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0)):
 				add.call(_gap_to(area.pickup_nodes[i].global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.pickup_tile(i), _take.bind(area, i)))
+		var rarer := area.life.find()
+		if rarer and not behind.call(rarer.global_position + Vector3(0, 0.15, 0)):
+			add.call(_gap_to(rarer.global_position + Vector3(0, 0.15, 0), at), reach, _go_and.bind(area.life.find_tile(), _take_find.bind(area)))
 		for id: String in area.patches:
 			if area.patches[id].gift.visible and not behind.call(area.patch_middle(id)):
 				add.call(_gap_to(area.patch_middle(id), at), reach, game.wild.ask_patch.bind(area, id) if game.content.plants.has(area.patches[id].kind) else _go_and.bind(area.spot(id), _take_patch.bind(area, id)))
@@ -1534,6 +1538,31 @@ func _take(area: Shore, index: int) -> void:
 		named = (game.words.meal.find as String).format({"what": named})
 	game.hud.got("%s seed" % game.content.name_of(kind.trim_prefix("seed:")) if kind.begins_with("seed:") else (Satchel.list({kind: many}) if many > 1 else named))
 	_went_in()
+
+
+## The rarer thing among it. Its name and how rare it is are said, as for a small crab.
+func _take_find(area: Shore) -> void:
+	game.person.action = "pick"
+	await _wait(0.35)
+	if game.person.action == "pick":
+		game.person.action = ""
+	if game.shore == null or not is_instance_valid(area):
+		return
+	var node := area.life.find()
+	var got := Washed.take(game.sim, area.place, game.clock.now())
+	if got.is_empty():
+		return
+	if node:
+		game.into_satchel(node, node.hide)
+	game.sound.play("pick")
+	_lying = 0.0
+	if got.id in Washed.BITS:
+		game.hud.got(Satchel.list({got.id: 1}))
+		_went_in()
+		return
+	game.sound.effect("note", 1.5, 0.4)
+	game.hud.say((game.words.steps.washed_up as String).format({"name": Satchel.KEPT[got.id], "rarity": (game.crabs.rules.rarity_names[got.rarity] as String).to_lower(), "says": game.words.keepsakes[got.id]}), 6.0)
+	game.save()
 
 
 ## From something that grows back. What is taken flies into the satchel, and the rest stays.

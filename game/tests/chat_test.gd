@@ -20,12 +20,20 @@ func press_words(who: String) -> void:
 	await speech_button(who)
 	if field(who):
 		await to_phrases(who)
-	await press(who, "More")
 
 
+
+## The phrases lie under the emotes, on the one page.
 func to_phrases(who: String) -> void:
 	await press_small(who, "Emotes")
-	await press_small(who, "Phrases")
+
+
+## Whether it lies where it can be touched, and not further down a list that slides.
+func in_sight(b: Control) -> bool:
+	var p := b.get_parent()
+	while p != null and not p is ScrollContainer:
+		p = p.get_parent()
+	return p == null or (p as Control).get_global_rect().grow(1.0).encloses(b.get_global_rect())
 
 
 func field(who: String) -> LineEdit:
@@ -70,7 +78,8 @@ func off_at_first() -> void:
 	await speech_button("ben")
 	check(field("ben") == null and button("ben", "Write to each other") != null, "phrases come first, and writing is offered")
 	await picture("ben", "off")
-	await fits("ben", "the few phrases")
+	await fits("ben", "the phrases and emotes")
+	check(small("ben", "Wave") != null and button("ben", "It's lovely here") != null, "with the emotes over them, on one page")
 	check(chat("ben").write("hello there") == "nobody" and sent("hello there") == 0, "nothing can be written yet")
 	await press("ben", "Write to each other")
 	await picture("ben", "ask")
@@ -136,7 +145,7 @@ func emotes() -> void:
 		check(button("ben", "half a") != null, "what was begun is still on show")
 		check(ids.size() == buttons("ben").filter(func(b: Button) -> bool: return b.text == "" and b.get_meta("says", "") in Friends.gestures().map(func(g: Array) -> String: return g[1])).size(), "all of them, without words")
 		await fits("ben", "the emotes")
-		for b: Button in buttons("ben"):
+		for b: Button in buttons("ben").filter(in_sight):
 			check(Rect2(0, 0, 390, 844).encloses(b.get_global_rect()) and b.size.x >= 44.0 and b.size.y >= 44.0, "%s can be touched: %s" % [b.get_meta("says", b.text), b.get_global_rect()])
 		var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
 		var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
@@ -177,7 +186,8 @@ func name_stays_clear() -> void:
 
 func phrases_too() -> void:
 	await to_phrases("ben")
-	check(field("ben") == null and button("ben", "Wave") != null and button("ben", "It's lovely here") != null, "the phrases take the keyboard's place")
+	check(field("ben") == null and small("ben", "Wave") != null and button("ben", "It's lovely here") != null and button("ben", "Goodnight, sleep well") != null, "the phrases take the keyboard's place, all of them, under the emotes")
+	var high: float = phones.ben.main.hud._sheet.get_global_rect().position.y
 	await wait(0.4)
 	await picture("ben", "phrases")
 	await fits("ben", "the phrases")
@@ -187,12 +197,10 @@ func phrases_too() -> void:
 	await speech_button("ben")
 	field("ben").text_changed.emit("half a")
 	await to_phrases("ben")
-	await press("ben", "More")
-	await fits("ben", "all phrases")
-	await picture("ben", "all")
-	await press("ben", "Back")
 	await press_small("ben", "Keyboard")
 	await wait(0.3)
+	var top: float = phones.ben.main.hud._sheet.get_global_rect().position.y
+	check(absf(top - high) < 12.0, "the keyboard and what takes its place are one height: %s, %s" % [top, high])
 	check(field("ben") != null and field("ben").text == "half a", "what was begun is still there")
 	chat("ben").draft = ""
 	phones.ben.main.hud.close()
@@ -245,7 +253,6 @@ func a_child() -> void:
 	check(not chat("dee").is_allowed() and not chat("dee").is_turned_on(), "Apple doesn't let her write, whatever her home says")
 	await speech_button("dee")
 	check(field("dee") == null and button("dee", "Write to each other") == null, "nothing speaks of it")
-	await press("dee", "More")
 	check(button("dee", "Turn writing off") == null, "there neither")
 	phones.dee.main.hud.close()
 	check("dee" not in chat("ann").readers(), "and nobody writes to her")
@@ -257,9 +264,31 @@ func a_child() -> void:
 	check(not company("dee").is_speaking("ann"), "nor is she shown it")
 
 
+## What was written on this visit lies folded over the line to write in, and is nowhere else.
+func folded() -> void:
+	await speech_button("ben")
+	var note: Label = chat("ben")._note
+	check(note.text == "Fern: One more for the list", "her line lies over the field at first: %s" % note.text)
+	await until(func() -> bool: return not chat("ben")._note.text.begins_with("Fern:"), "and makes room again after a few seconds", 12.0)
+	note = chat("ben")._note
+	await tap_at("ben", note.get_global_rect().get_center())
+	await wait(0.5)
+	check(chat("ben")._unfolded and button("ben", "Fern: One more for the list") != null and field("ben") != null, "a touch unfolds the last lines, with the field still there")
+	await picture("ben", "unfolded")
+	await fits("ben", "the last lines")
+	var body: Vector2 = on_screen("ben", phones.ben.main.person.global_position + Vector3(0, 0.6, 0))
+	check(body.y > 70.0, "Ben is still in view: %s" % body)
+	await tap_at("ben", chat("ben")._note.get_global_rect().get_center())
+	await wait(0.5)
+	check(not chat("ben")._unfolded and button("ben", "Fern: One more for the list") == null, "and another folds them away")
+	check(not JSON.stringify(phones.ben.sim.state).contains("One more for the list"), "none of it is in the home")
+	phones.ben.main.hud.close()
+
+
 func not_read() -> void:
 	await until(func() -> bool: return chat("ann").write("One more for the list") == "", "Ann writes")
 	await until(func() -> bool: return sees("ben", "ann", "One more for the list"), "Ben reads")
+	await folded()
 	await press_words("ben")
 	await press("ben", "What was said")
 	await picture("ben", "said")
@@ -318,7 +347,7 @@ func off_again() -> void:
 	await press("ben", "Turn writing off")
 	await until(func() -> bool: return not chat("ann").can_write(), "Ann has nobody to write to")
 	await speech_button("ann")
-	check(field("ann") == null and button("ann", "Wave") != null, "so phrases come first again")
+	check(field("ann") == null and small("ann", "Wave") != null and button("ann", "It's lovely here") != null, "so phrases come first again")
 	phones.ann.main.hud.close()
 	chat("ben").turn(true)
 	await until(func() -> bool: return chat("ann").can_write(), "until he turns it on again")

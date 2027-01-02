@@ -120,7 +120,10 @@ static func _dyed(mesh: ArrayMesh, id: String, dye: String) -> ArrayMesh:
 	var of := id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit").trim_suffix("_shut")
 	if dye.begins_with(FurnitureModels.BANDS):
 		return _woven(mesh, of, dye.trim_prefix(FurnitureModels.BANDS).split(","))
-	var from: Variant = paint(id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit"))
+	var own := id.get_slice("~", 0).get_slice("__", 0).trim_suffix("_off").trim_suffix("_lit")
+	var from: Variant = paint(own)
+	if from != null and TwoShades.has(own) and Wardrobe.dyes().has(dye):
+		return TwoShades.repaint(mesh, own, from, Color(Wardrobe.dyes()[dye]))
 	return ClothesModels._repaint(mesh, from, Color(Wardrobe.dyes()[dye])) if from != null and Wardrobe.dyes().has(dye) else mesh
 
 

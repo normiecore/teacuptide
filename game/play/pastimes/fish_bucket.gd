@@ -106,7 +106,40 @@ func next_step() -> Dictionary:
 
 
 func also() -> Dictionary:
-	return {} if _tipping or Fishing.known_in_bucket(game.sim).is_empty() else _larger()
+	if _tipping or Fishing.known_in_bucket(game.sim).is_empty():
+		return {}
+	var gear := Fishing.offer(game.sim)
+	if (gear == "" or not Fishing.needs(game.sim, gear).is_empty()) and not Fishing.for_pot(game.sim).is_empty():
+		return {"say": game.words.fishing.pot, "do": _one_for_pot}
+	return _larger()
+
+
+func _one_for_pot() -> void:
+	var those := Fishing.for_pot(game.sim)
+	if those.size() == 1:
+		_put_by(those[0])
+		return
+	var words: Dictionary = game.words.fishing
+	var options := those.map(func(f: Dictionary) -> Array: return [words.swap.format({"name": Wildlife.short(f.id, 0), "cm": int(f.cm)}), func() -> void:
+		game.hud.close()
+		_put_by(f)])
+	options.append(["Back", game.hud.close])
+	game.hud.open_choice(words.pot_which, options, game.hud.close)
+
+
+func _put_by(fish: Dictionary) -> void:
+	if _tipping or not Fishing.put_by(game.sim, fish):
+		return
+	game.sound.effect("rustle", 1.1, 0.6)
+	game.save()
+	_node.fill(Fishing.bucket(game.sim), Fishing.vessel(game.sim))
+	_shown = _what()
+	var said: String = game.words.fishing.pot_kept.format({"name": Wildlife.short(fish.id, 0)})
+	if Fishing.known_in_bucket(game.sim).is_empty() and Fishing.offer(game.sim) == "":
+		leave.call_deferred()
+		game.hud.say.call_deferred(said, 5.0)
+	else:
+		say(said, 5.0)
 
 
 ## What fishing has shown to be missing can be made right here: something larger, a net or a better rod, one at a time.

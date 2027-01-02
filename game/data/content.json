@@ -6,7 +6,7 @@
   "growth_stages": 2,
   "harvest_gives": {"gift": 1, "seed": 1},
   "harvest_seed_only_if_holding_fewer_than": 3,
-  "gathering": {"heap": 1, "patch_gives": {"driftwood": 6, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "pack_holds": 60, "store_holds": [400, 800, 1600], "packs": {
+  "gathering": {"heap": 1, "patch_gives": {"driftwood": 6, "fibre": 4, "shells": 4, "clay": 4, "glass": 4, "copper": 4, "reeds": 4, "wax": 4, "sandstone": 4, "bark": 4, "mussels": 4, "seaweed": 4}, "patch_back_minutes": 30, "beach_back_minutes": 30, "pack_holds": 60, "store_holds": [400, 800, 1600], "packs": {
    "backpack": {"holds": 120, "cost": {"fibre": 10, "driftwood": 2}, "after": [{"any": [{"seen": "heavy:satchel"}, {"seen": "used:storehouse"}]}]},
    "framed_pack": {"holds": 200, "cost": {"planks": 4, "fibre": 8}, "after": [{"seen": "made:planks"}, {"any": [{"seen": "heavy:backpack"}, {"built": "storehouse", "n": 2}]}]},
    "side_pack": {"holds": 300, "cost": {"planks": 4, "rope": 3, "cloth": 4}, "after": [{"seen": "made:rope"}, {"seen": "heavy:framed_pack"}]},

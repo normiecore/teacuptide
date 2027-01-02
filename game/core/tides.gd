@@ -240,7 +240,7 @@ static func _give(sim: Sim, out: Dictionary, what: Dictionary) -> void:
 ## A dish they have never made, so a crate is also an idea.
 static func _lunch(sim: Sim) -> String:
 	var known: Dictionary = sim.state.kitchen.recipes_utc
-	var ids: Array = Kitchen.dishes().keys().filter(func(d: String) -> bool: return d != "pot_luck" and Kitchen.about(d).from.size() == 2 and not Kitchen.about(d).get("oven", false))
+	var ids: Array = Kitchen.dishes().keys().filter(func(d: String) -> bool: return d != "pot_luck" and Kitchen.about(d).from.size() == 2 and not Kitchen.about(d).from.any(func(f: String) -> bool: return f in Materials.SEA) and not Kitchen.about(d).get("oven", false))
 	var fresh := ids.filter(func(d: String) -> bool: return not known.has(d))
 	var from: Array = ids if fresh.is_empty() else fresh
 	return from[sim.rng.randi() % from.size()]

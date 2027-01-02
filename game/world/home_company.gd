@@ -119,8 +119,11 @@ func crablet_tiles() -> Dictionary:
 	return line.tiles() if line and line.visible else {}
 
 
-## What the crablets stand near: a bowl somebody has just splashed in, or else the pigface. They don't climb stairs.
+## What the crablets stand near: where the player has put them, a bowl somebody has just splashed in, or else the pigface. They don't climb stairs.
 func _parade() -> Vector2i:
+	var put: Variant = Residents.stands(home.sim)
+	if put != null:
+		return put
 	if home._drink_for > 0.0 and not House.is_up(_drink_at) and home.sim.item_at(_drink_at).get("id") in ["water_bowl", "tin_bath"]:
 		return _drink_at
 	for plant: Dictionary in home.sim.state.home.plants:

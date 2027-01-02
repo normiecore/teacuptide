@@ -132,16 +132,25 @@ func damaged() -> void:
 	k.blankets = was if was is Array else []
 
 
-## Friends' phones are sent nothing of it: a visitor sees the bed as it is without.
+## Friends see a blanket that lies on a bed, with its rows, and nothing of those in the basket.
 func friends() -> void:
 	var bed := put("bed", Vector2i(3, 0))
 	var b := a_blanket()
 	Blankets.lay(sim, int(b.uid), int(bed.uid))
 	var sent := Friends.for_friends(Rooms.whole(sim))
-	check(not JSON.stringify(sent).contains(Blankets.ID) and not sent.has("blankets"), "no blanket goes to a friend's phone")
+	var spare := a_blanket()
+	check(sent.blankets.size() == 1 and int(sent.blankets[0].on) == int(bed.uid) and not sent.has("quiet"), "only the one that is laid goes to a friend's phone: %s" % [sent.blankets])
 	var there := Sim.new(sim.content, 1)
 	there.state = Friends.tidy_visit(SaveFile.tidy(JSON.parse_string(JSON.stringify(sent))), sim.content)
-	check(Blankets.items(there).is_empty() and Blankets.code_on(there, int(bed.uid)) == "", "and a visitor's phone does well without")
+	check(Blankets.items(there).size() == 1 and Blankets.code_on(there, int(bed.uid)) == Knitted.code(b), "and a visitor sees it on the bed, with its rows: %s" % Blankets.code_on(there, int(bed.uid)))
+	for odd: Variant in [null, "x", [1, "a", {}], [{"on": int(bed.uid), "runs": "no"}], [{"on": -3, "runs": []}], [{"on": int(bed.uid), "runs": [["ginger", 4]]}, {"on": int(bed.uid), "runs": [["ginger", 9]]}]]:
+		check(Friends.tidy_blankets(odd).size() <= 1, "what another phone sends wrong is dropped: %s" % [odd])
+	var news := Mirror.new()
+	news.changes(Rooms.whole(sim))
+	Blankets.take_off(sim, int(b.uid))
+	var told: Array = news.changes(Rooms.whole(sim))
+	check(told.any(func(n: Dictionary) -> bool: return n.get("parts", {}).get("blankets") == []), "taking it off is news for whoever is there: %s" % [told])
+	k.blankets.erase(spare)
 	k.blankets = []
 	sim.put_away(bed)
 	main.home.refresh()

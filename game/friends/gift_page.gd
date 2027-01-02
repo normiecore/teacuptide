@@ -189,6 +189,9 @@ func _wrap_for(id: String, pal := {}) -> void:
 		game.hud.close()
 		giving.together.say("wrap_empty")
 		return
+	# What came or went last leads, as in the satchel, because that is most often what is being given.
+	var lately := Recent.among(game.sim, all.filter(func(l: Dictionary) -> bool: return l.why == ""))
+	all = lately + all.filter(func(l: Dictionary) -> bool: return l not in lately)
 	_tiles = all.map(func(l: Dictionary) -> Tile:
 		var t := _tile(l, int(l.have))
 		t.faint = l.why != ""

@@ -26,7 +26,7 @@
 {"id": "brick_arch", "name": "Brick arch", "pocket": "garden", "cost": {"bricks": 14}, "size": [3, 1], "under": [1], "tags": ["climb", "lamp"], "turn": 40, "after": [{"seen": "made:bricks"}],
  "about": "You walk through it and you've arrived, even if you were only going to water something.",
  "idea": "I've seen an arch stand in a field with no wall on either side. People still went through it. You could build one of those."},
-{"id": "tiled_pool", "name": "Tiled pool", "pocket": "garden", "cost": {"bricks": 12, "stone": 4}, "size": [2, 2], "tags": ["water", "damp", "seat"], "turn": 42, "after": [{"seen": "made:bricks"}],
+{"id": "tiled_pool", "name": "Tiled pond", "pocket": "garden", "cost": {"bricks": 12, "stone": 4}, "size": [2, 2], "tags": ["water", "damp", "seat"], "turn": 42, "after": [{"seen": "made:bricks"}],
  "about": "Just deep enough for feet. The rim stays warm long after the sun has gone.",
  "idea": "With bricks you can hold water up off the ground, where feet can get at it. I speak as somebody who lives in a cup."},
 {"id": "brick_path", "name": "Brick paving", "short": "Paving", "many": true, "pocket": "ground", "cost": {"bricks": 1}, "gives": 3, "tags": ["ground"], "after": [{"seen": "made:bricks"}],

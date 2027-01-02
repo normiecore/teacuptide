@@ -8,7 +8,8 @@ const PLAIN := ["driftwood", "stone", "fibre"]
 const FOUND := ["shells", "clay", "glass", "copper", "reeds", "wax", "sandstone", "bark"]
 const MADE := ["planks", "bricks", "rope", "cloth"]  ## Never found anywhere: a machine makes them of the others (core/refine.gd), and cloth is woven (core/weaving.gd).
 const DRIED := ["salt"]  ## Left behind by sea water in a bowl (core/salt.gd).
-const ALL := PLAIN + FOUND + MADE + DRIED + ["ship_wheel", "ship_window", "copper_crab"]
+const SEA := ["mussels", "seaweed", "pot_fish"]  ## Only for the pot (core/kitchen.gd). The first two are gathered off the rocks. The last is a fish the player picked out of the bucket for it, wrapped in a leaf (core/fishing.gd).
+const ALL := PLAIN + FOUND + MADE + DRIED + SEA + ["ship_wheel", "ship_window", "copper_crab"]
 
 ## One-of-a-kind pieces for something built in stages (core/stages.gd), each at one spot of one place (core/patches.gd). One
 ## lies there for as long as the next stage of something at home wants it and there is none in the satchel. Before and after
@@ -20,11 +21,11 @@ const SPECIAL := {"ship_wheel": ["sounding_caves", "patch_wood"], "ship_window":
 ## Those the satchel counts: the plain ones, and any other that has been found.
 static func shown(sim: Sim) -> Array:
 	var bag: Dictionary = sim.state.bag
-	return PLAIN + (FOUND + MADE + DRIED + SPECIAL.keys()).filter(func(m: String) -> bool: return bag.material_sources.has(m) or int(bag.materials.get(m, 0)) > 0)
+	return PLAIN + (FOUND + MADE + DRIED + SEA + SPECIAL.keys()).filter(func(m: String) -> bool: return bag.material_sources.has(m) or int(bag.materials.get(m, 0)) > 0)
 
 
 static func can_give(kind: String) -> bool:
-	return kind in ALL and not SPECIAL.has(kind)
+	return kind in ALL and not SPECIAL.has(kind) and kind not in SEA  # A build that doesn't know those would have no name for them.
 
 
 ## The place where one of the others is found.

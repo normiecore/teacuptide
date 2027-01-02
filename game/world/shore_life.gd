@@ -8,6 +8,9 @@ const GREETS_APART := 0.22  ## Seconds between one and the next.
 const GLIMMER_AFTER := 5.0  ## Seconds since the last thing was picked up.
 
 var shore: Shore
+var _near := []  ## The tiles of what lies loose, in order,
+var _far := []  ## and those for every third thing, further off.
+var _find: Node3D
 var _greets := INF  ## When what lies here caught the light for whoever has just come for the first time.
 var _lamp_glow: MeshInstance3D
 var _hung: Node3D  ## The lamp on the hook, once somebody has hung one there again.
@@ -17,8 +20,9 @@ func _init(of: Shore) -> void:
 	shore = of
 
 
-## `growing` is what can be picked again and again here: {id: [what it gives, whether it is ready]}.
-func show_pickups(spots: Array, growing := {}) -> void:
+## `lies` is how it is spread this time, or 0 for the first evening. `growing` is what can be picked again and again here: {id: [what it gives, whether it is ready]}.
+func show_pickups(spots: Array, growing := {}, lies := 0, find := {}) -> void:
+	_spread(lies)
 	for node in shore.pickup_nodes:
 		node.queue_free()
 	shore.pickup_nodes.clear()
@@ -36,6 +40,9 @@ func show_pickups(spots: Array, growing := {}) -> void:
 		node.add_child(Shore._star())
 		node.set_meta("kind", spots[i].kind)
 		shore.pickup_nodes.append(node)
+	_find = null
+	if not find.is_empty():
+		_lay_find(find, spots.size())
 	_show_patches(growing)
 	var all := Gather.under(shore._lying, shore._look)
 	if all:
@@ -52,7 +59,7 @@ func _show_patches(growing: Dictionary) -> void:
 	shore.add_child(shore._stands_there)
 	for id: String in growing:
 		var kind: String = growing[id][0]
-		var turn := 0.25 if kind in Materials.FOUND or kind in Materials.SPECIAL else hash(shore.place + id) % 7 * 0.9  # Those have a front.
+		var turn := 0.25 if kind in Materials.FOUND + Materials.SEA or kind in Materials.SPECIAL else hash(shore.place + id) % 7 * 0.9  # Those have a front.
 		var own: bool = growing[id].size() > 2 and growing[id][2]
 		var stem := shore._look.put_mesh(PatchModels.stem(kind) if not own else PlantModels.body(kind, 2), shore._stands_there, shore.at(shore.spot(id)), false) if id != "patch_boat" else FarSand.hold(shore._look, shore._stands_there)
 		stem.rotation.y = turn
@@ -105,6 +112,8 @@ func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 	var nodes: Array[Node3D] = shore.pickup_nodes.duplicate()
 	for id: String in shore.patches:
 		nodes.append(shore.patches[id].gift)
+	if find():
+		nodes.append(_find)
 	for i in nodes.size():
 		var node := nodes[i]
 		var star: MeshInstance3D = node.get_node_or_null("star")
@@ -119,10 +128,53 @@ func glimmer(time: float, idle: float, wanted := [], still := false) -> void:
 			star.scale = Vector3.ONE * (0.7 if still else maxf(0.01, sin(t * PI)))
 
 
-func pickup_tile(i: int) -> Vector2i:
-	var tiles: Array = Shore.SPOTS[shore.place].pickups
+## Something rarer among it, on a tile of its own (core/washed.gd).
+func _lay_find(it: Dictionary, i: int) -> void:
+	_find = Node3D.new()
+	shore._lying.add_child(_find)
+	_find.position = shore.at(pickup_tile(i))
+	_find.rotation.y = i * 1.7
+	shore._look.put_mesh(PatchModels.gift(it.id) if it.id in Washed.BITS else FoodModels.keepsake(it.id), _find)
+	_find.add_child(Shore._star())
+	if it.id not in Washed.BITS:  # On a shelf they are smaller than anything that lies here.
+		_find.scale = Vector3.ONE * 1.5
+	_find.set_meta("kind", it.id)
+
+
+## The one that lies here, or null, and its tile.
+func find() -> Node3D:
+	return _find if is_instance_valid(_find) and _find.visible else null
+
+
+func find_tile() -> Vector2i:
+	return pickup_tile(shore.pickup_nodes.size())
+
+
+## Deals out the tiles afresh. One that something stands on now comes last.
+func _spread(lies: int) -> void:
+	_near = Shore.SPOTS[shore.place].pickups.duplicate()
 	var far: int = FURTHER.get(shore.place, 0)
-	var t: Array = tiles[tiles.size() - far + i / 3 % far] if shore.goes_far and far > 0 and i % 3 == 2 else tiles[i % tiles.size()]
+	_far = _near.slice(_near.size() - far) if far > 0 else []
+	if lies == 0:
+		return
+	_near.resize(_near.size() - far)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%s %d" % [shore.place, lies])
+	for tiles: Array in [_near, _far]:
+		for i in range(tiles.size() - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var was: Array = tiles[i]
+			tiles[i] = tiles[j]
+			tiles[j] = was
+		for t: Array in tiles.filter(func(t: Array) -> bool: return not shore.can_walk(Vector2i(t[0], t[1]) + shore._origin)):
+			tiles.erase(t)
+			tiles.append(t)
+
+
+func pickup_tile(i: int) -> Vector2i:
+	if _near.is_empty():
+		_spread(0)
+	var t: Array = _far[i / 3 % _far.size()] if shore.goes_far and not _far.is_empty() and i % 3 == 2 else _near[i % _near.size()]
 	return Vector2i(t[0], t[1]) + shore._origin
 
 
