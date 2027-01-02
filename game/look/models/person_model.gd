@@ -41,7 +41,7 @@ var pack := ""  ## What they carry on their back (PackModels), or "". dress() pu
 var sipping := false  ## Drinks from whatever hold_bowl() put in the hand, every few seconds.
 var rungs_from := 0.0  ## How high the foot of the ladder is that they are on. Its rungs are counted from there.
 var sway := 0.0  ## Where a swing or a rocking chair is, from -1 at the back to 1 at the front.
-var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", in the person's own space: left, then right.
+var grip: Array[Vector3] = []  ## Where both hands are on the paddle in "paddle", or on what they play in "sit", in the person's own space: left, then right.
 var low_roof := false  ## Sits under something. The head and the back keep still enough for any hat to clear it.
 var talking := 0.0  ## Seconds left of saying something.
 var looks := {}  ## Skin, hair and face, see HeadModels.
@@ -222,17 +222,21 @@ func dress(worn: Dictionary, rosy := false) -> void:
 	var body: Dictionary = worn.get("body", {"id": "", "dye": ""})
 	pack = worn.get("back", {}).get("id", "")
 	var skin := HeadModels.skin(looks)
+	var foot := ClothesModels.on_foot(worn.get("feet"), skin)
+	var carried := [[PackModels.worn(pack), "back"]] if pack != "" else []
+	if worn.has("side"):
+		carried.append([ClothesModels.as_it_is(ClothesModels.side(worn.side.id, worn.side.dye, body.id), worn.side), "chest"])
 	if worn.has("lent"):
 		_put_on(LentCoat.torso(), ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null, null, LentCoat.arm,
-			ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), ClothesModels.shoe(), ClothesModels.boot(worn.feet.id, worn.feet.dye) if worn.has("feet") else null, [], rosy)
+			ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), foot[0], foot[1], [], rosy)
 		return
 	var cut := ClothesModels.limbs(body.id)  # Bare arms and legs are neither wet nor marked.
 	_put_on(ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin), body),
 		ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null,
 		ClothesModels.as_it_is(ClothesModels.neck(worn.neck.id, worn.neck.dye), worn.neck) if worn.has("neck") else null,
 		func(s: float) -> Mesh: return ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.arm(body.id, body.dye, s), skin), body if cut[0] != ClothesModels.SKIN else {}, false),
-		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}), ClothesModels.shoe(),
-		ClothesModels.as_it_is(ClothesModels.boot(worn.feet.id, worn.feet.dye), worn.feet) if worn.has("feet") else null, [[PackModels.worn(pack), "back"]] if pack != "" else [], rosy)
+		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}),
+		foot[0], foot[1], carried, rosy)
 
 
 ## A moment of brightness, as a thing has when touched.
@@ -417,7 +421,11 @@ func _crouch(down := 1.0) -> void:
 func _sit_down() -> void:
 	var t := _time
 	match _seated:
-		"sit": _sit(1.0)
+		"sit":
+			_sit(1.0)
+			if grip.size() == 2:
+				_hands(grip[0], grip[1])
+				_pole_to = [Vector3(-1, -0.35, -0.3), Vector3(1, -0.35, -0.3)]
 		"point": _sit(0.6)
 		"swing":
 			_sit(0.0)

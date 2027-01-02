@@ -12,7 +12,7 @@ func touch(thing: Dictionary, _at: Vector2) -> bool:
 		"painted_drawers", "shell_wardrobe":
 			go_to(thing, indoors._clothes.bind(thing))
 		"oval_mirror":
-			indoors._before(thing, indoors._clothes.bind(thing))
+			indoors._before(thing, indoors.look_in.bind(thing))
 		"letter_desk":
 			go_to(thing, func() -> void:
 				if indoors.tales().is_empty():

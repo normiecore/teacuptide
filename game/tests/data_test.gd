@@ -328,9 +328,9 @@ func test_dishes() -> void:
 func test_garments() -> void:
 	for id: String in Wardrobe.garments():
 		var about := Wardrobe.about(id)
-		check(about.slot in ["head", "body", "neck", "feet"], "%s is worn somewhere" % id)
+		check(about.slot in Wardrobe.SLOTS, "%s is worn somewhere" % id)
 		check(holds_something(ClothesModels.hung(id)), "%s can hang on the line" % id)
-		var worn: Mesh = {"head": ClothesModels.hat, "body": ClothesModels.torso, "neck": ClothesModels.neck, "feet": ClothesModels.boot}[about.slot].call(id)
+		var worn: Mesh = {"head": ClothesModels.hat, "body": ClothesModels.torso, "neck": ClothesModels.neck, "feet": ClothesModels.boot, "side": ClothesModels.side}[about.slot].call(id)
 		check(holds_something(worn), "%s can be seen on somebody" % id)
 		for m: String in about.get("cost", {}):
 			check(m in MATERIALS + ["flower"] or m in Materials.MADE and about.has("after"), "%s is sewn from %s, which there is none of" % [id, m])

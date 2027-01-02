@@ -18,7 +18,7 @@ const MOST_OUT := 20  ## and for all of them.
 const LARGEST := 60000  ## Letters of one, unpacked,
 const PACKED := 40000  ## and packed and locked.
 const PLACE := 24  ## Letters in the name of a place, as Friends._is_id has it.
-const WORN := ["head", "neck", "body", "feet"]
+const WORN := ["head", "neck", "body", "feet", "side"]
 const FAR := 100000.0  ## Nothing in the world is further away than this.
 
 

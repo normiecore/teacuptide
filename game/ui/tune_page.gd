@@ -9,16 +9,19 @@ signal struck(bar: int)  ## A note was put there, so it is heard.
 signal changed
 signal hear
 signal done
+signal put_by(was: Array)  ## Another was asked for, and this is the one that was there.
 
 const CREAM := Tray.RIM
 const Models := preload("res://look/models/home/play.gd")
 const SLIP := 12.0
 const ROW := 19.0  ## Points from one bar to the next.
 const BEAD := 10.0
+const BUTTONS := ["hear", "undo", "clear", "other"]
 const KEPT := 30  ## Steps back that can be taken.
 
 var notes := []
 var past := []  ## How it was before each change.
+var others := []  ## Tunes kept by the fire (core/fire_band.gd). With any of them there is a fourth button, which brings the next.
 var said := {}  ## The lines in words.json.
 var help := ""
 var step := -1  ## The one being heard, or -1.
@@ -49,11 +52,13 @@ func _init(tune: Array, words: Dictionary, safe: Vector2) -> void:
 # --- Where things are ---------------------------------------------------------------------------------------------
 
 
-## The lowest: Hear it, Undo, Clear.
+## The lowest: Hear it, Undo, Clear, and Another if there is one.
 func button_box(i: int) -> Rect2:
 	var high := 48.0 * maxf(1.0, Paper.text)
 	var wide := (size.x - Tray.PAD * 2.0 - 16.0) / 4.0
 	var top := size.y - _safe.y - 12.0 - high
+	if not others.is_empty():
+		return Rect2(Tray.PAD + (wide + 16.0 / 3.0) * i, top, wide, high)
 	return Rect2(Tray.PAD, top, wide * 2.0, high) if i == 0 else Rect2(Tray.PAD + wide * (i + 1) + 8.0 * i, top, wide, high)
 
 
@@ -127,9 +132,9 @@ func _at(at: Vector2) -> String:
 		return "away"
 	if board().grow(5).has_point(at):
 		return "board"
-	for i in 3:
+	for i in BUTTONS.size() - int(others.is_empty()):
 		if button_box(i).grow(4).has_point(at):
-			return ["hear", "undo", "clear"][i]
+			return BUTTONS[i]
 	return ""
 
 
@@ -186,6 +191,21 @@ func press(what: String) -> void:
 				notes.fill(HomeTune.QUIET)
 				help = said.cleared
 				_changed_from(was)
+		"other": _bring_next()
+
+
+## The one after this among those that were kept. What was there goes in with them, so that none is lost by looking.
+func _bring_next() -> void:
+	var was := notes.duplicate()
+	var at := others.find(was)
+	if at < 0 and HomeTune.count(was) > 0:
+		others.append(was)
+		at = others.size() - 1
+		put_by.emit(was)
+	notes.assign(others[posmod(at + 1, others.size())])
+	help = ""
+	_changed_from(was)
+	hear.emit()
 
 
 func _changed_from(was: Array) -> void:
@@ -215,6 +235,8 @@ func _draw() -> void:
 	_button(0, said.hear, some, some)
 	_button(1, said.undo, false, not past.is_empty())
 	_button(2, said.clear, false, some)
+	if not others.is_empty():
+		_button(3, said.other, false, true)
 	Glyphs.closer(self, closer(), "tick" if some else "down", _down and _on == "away" and _from.y > tray_top() - 60.0)
 	if help != "":
 		var points := Paper.pt(20)
@@ -258,7 +280,7 @@ static func _paint(bar: int) -> Color:
 
 func _button(i: int, text: String, lit: bool, can: bool) -> void:
 	var box := button_box(i)
-	Tray.well(self, box, lit, can and _down and _on == ["hear", "undo", "clear"][i], 1.0 if can else 0.45)
+	Tray.well(self, box, lit, can and _down and _on == BUTTONS[i], 1.0 if can else 0.45)
 	var points := Paper.pt(20 if i == 0 else 18)
 	while points > Paper.LEAST and _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x > box.size.x - 10.0:
 		points -= 1

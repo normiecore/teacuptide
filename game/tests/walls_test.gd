@@ -187,4 +187,5 @@ func in_a_cottage() -> void:
 	await wait(1.0)
 	var glass: Array = sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "hung_mirror")
 	await tap_it(glass[0])
-	await until(func() -> bool: return main.hud.cloth.open, "the mirror shows the clothes")
+	await until(func() -> bool: return main.crabs.book is LooksPage, "the mirror shows how you look")
+	main.crabs.close_book()

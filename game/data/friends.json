@@ -595,11 +595,15 @@
   "cant": "{crab} can't set off for {place} from here. Ask again at home.",
   "off": "{name} isn't coming after all."
  },
+ "campfire": {
+  "keep_theirs": "Keep {name}'s tune"
+ },
  "alongside": {
   "stones": "Skim stones too",
   "kayak": "Go up the rope too",
   "cafe": "Come into the café too",
   "coast_path": "Walk along too",
+  "campfire": "Play by the fire too",
   "sand": "Draw in the sand too",
   "stars": "Join up the stars too",
   "cup": "Sit by the cup too",
