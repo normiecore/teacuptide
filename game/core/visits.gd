@@ -241,6 +241,8 @@ static func pals(sim: Sim) -> Array:
 
 ## Those who have let me in, or I them.
 static func friends(sim: Sim) -> Array:
+	if not sim.state.get("friends", {}).has("away"):  # Asked for all the time, also by those who have nobody. Then nothing is made.
+		return []
 	return pals(sim).filter(func(p: Dictionary) -> bool: return not p.has("wait"))
 
 
@@ -1192,7 +1194,7 @@ static func _read_note(sim: Sim, slot: int, text: String, now: float) -> Diction
 			"gift":
 				# Without room it stays unread, and comes in when there is some. So does something only a newer game knows.
 				if out.gifts == 0:
-					var parcel := Friends.leave_parcel(sim, act.gift, _tile(act if here else {}), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
+					var parcel := Friends.leave_parcel(sim, act.gift, Post.foot(sim, Vector2i(2, 4)) if act.get("sent") == true else _tile(act if here else {}), name, now) if Friends.can_be_given(sim.content, act.get("gift")) else {}
 					if parcel.is_empty():
 						out.newer = Friends.is_too_new(sim.content, act.get("gift"))
 						break

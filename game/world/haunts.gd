@@ -13,7 +13,7 @@ const SEATS := {
 const POOL := "green_pool"
 const FAR_ROWS := 3  ## Rows of open sea past the edge of the grid that swimmers may use.
 const FLOWERS := {"moonflower": 0.75, "banksia": 0.95, "pigface": 0.30, "finger_lime": 0.80, "passionfruit": 0.9, "flax_lily": 0.7, "ginger": 0.9,
-	"sea_daisy": 0.27, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8, "boronia": 0.72, "white_boronia": 0.72, "beach_hibiscus": 1.72, "tea_tree": 1.60}
+	"sea_daisy": 0.27, "fan_flower": 0.24, "paper_daisy": 0.31, "beach_glory": 0.26, "coast_rosemary": 0.78, "grass_tree": 0.8, "boronia": 0.72, "white_boronia": 0.72, "beach_hibiscus": 1.72, "tea_tree": 1.60}
 const IN_FRONT := {"coast_rosemary": 0.32, "beach_hibiscus": 0.66, "tea_tree": 0.30}  ## How far forward, where the honeyeaters have the top.
 
 ## What there is to sit on in the garden: [kind, where on the thing, which way to face]. bowl is the rim of a fish bowl, basin the

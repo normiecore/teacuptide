@@ -273,6 +273,18 @@ func may_join() -> bool:
 	return true
 
 
+## "" if it can be gone to, or why not, in words for the player: nobody has built the boat yet. Asked before anybody sets off
+## for it (friends/outing.gd), wherever they stand.
+func can_go() -> String:
+	return ""
+
+
+## The same as go_to(), for somebody who comes late to a friend who is at it already. Where there is a way to sit down beside
+## them at once, this is it.
+func join(_id: String) -> void:
+	go_to()
+
+
 ## Tells the others who are here something I did in it. Nothing happens while I am alone.
 func share(with: Dictionary, sure := true) -> void:
 	game.together.alongside.tell(id, with, "", sure)

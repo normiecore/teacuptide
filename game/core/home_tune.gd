@@ -14,7 +14,7 @@ const ENOUGH := 3  ## Fewer notes than this are hummed whole. It would hardly be
 ## Who hums, and with which kind of throat (tools/sound/hums.py). Whoever isn't here has no voice to hum with, such as a
 ## butterfly. Named ones and people are by their own id, all others by their kind.
 const THROATS := {
-	"quokka": "soft", "kangaroo": "low", "wombat": "low", "echidna": "reed", "possum": "soft", "glider": "small", "bluetongue": "low", "goanna": "low",
+	"quokka": "soft", "kangaroo": "low", "wombat": "low", "echidna": "reed", "bandicoot": "small", "possum": "soft", "glider": "small", "bluetongue": "low", "goanna": "low",
 	"water_dragon": "round", "gecko": "small", "tree_frog": "round", "platypus": "round", "water_rat": "small", "pool_turtle": "low", "mudskipper": "round",
 	"lyrebird": "pipe", "bowerbird": "reed", "kingfisher": "pipe", "lorikeet": "reed", "galah": "reed", "bee_eater": "pipe", "fairy_wren": "small", "wagtail": "pipe",
 	"honeyeater": "pipe", "frogmouth": "low", "owl": "soft", "flying_fox": "soft", "oystercatcher": "pipe", "plover": "pipe", "tern": "reed", "turnstone": "pipe",

@@ -418,7 +418,7 @@ func case_any_newer_piece_can_be_wrong() -> void:
 	var whole := SaveFile.encode(_lived_in())
 	var home: Dictionary = JSON.parse_string(whole)
 	var places := []
-	for part: String in ["rooms", "links", "crosses", "revive", "fields", "bay", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story"]:
+	for part: String in ["rooms", "links", "crosses", "revive", "fields", "bay", "rack", "deck", "shop", "swamp", "unfold", "sleep", "ledge", "shell", "fruits", "swaps", "wild", "cuttings", "wild_fruit", "wildlife", "kitchen", "favours", "folk", "paintings", "colours", "patterns_utc", "quiet", "sayings", "berg", "kin", "hoard", "friends", "neighbours", "layouts", "guests", "fishing", "sea_finds", "tea", "flowers", "pack", "packs", "along", "album", "lenses", "player_id", "options", "story", "post"]:
 		places.append([part])
 		_of(home[part], [part], places)
 	_of(home.places.long_sand.picked, ["places", "long_sand", "picked"], places)
@@ -445,6 +445,7 @@ func _lived_in() -> Dictionary:
 	h.bay = {"mine": 5, "size": 2, "grown_utc": now - 50.0, "kept": {"4": {"size": 3, "paint": ["rust", "slate"]}}, "first": {"3": {"on": "2_3", "t": now - 900.0}, "5": {"on": "4_1", "t": now - 9000000.0}}, "at": {"3": {"2_3": {"id": "pigface", "t": now - 900.0, "from": "long_sand", "cared": 0}}, "5": {"4_1": {"id": "pigface", "t": now - 9000000.0, "gift_utc": now + 90.0}}}}
 	h.story = {"began": {"0": 0.0, "1": now - 80.0}, "ended": {"0": 0.0}, "jobs": {"pocket_bed": {"n": 1, "asked": true, "left": true, "at": [4, 6]}, "pocket_drink": {"n": 1, "spots": [0]}, "tidy": {"n": 2, "chose": 1}, "packing": {"n": 1, "mine": [4, 9]}}}
 	h.hoard = {"pegs": 2, "visit": 9}
+	h.post = {"came": true, "cards": [{"p": "1790000000000", "by": "n_wren"}]}
 	h.options = {"text": 1.2, "still": true, "loud_nature": 0.5, "bells": {"visit": true, "gift": false, "radio": true}}
 	h.pack = {"driftwood": 2, "stone": 1}
 	h.along = {"cost": {"driftwood": 3, "stone": 2}, "what": "plough"}
@@ -590,7 +591,9 @@ func _lived_in() -> Dictionary:
 	h.quiet = {"knitting": {"runs": [["ginger", 12], ["pigface", 8]], "wool": "pigface", "stitches": 3, "on": true, "shown": true, "told": true, "id": 2, "goal": 55, "done": false, "wears": 1,
 		"more": [{"id": 1, "runs": [["sea_daisy", 55]], "stitches": 0, "goal": 55, "done": true}, {"id": 3, "runs": [["silk.ginger", 4]], "stitches": 0, "goal": 62, "done": false, "what": "knit_hat"}],
 		"raw": {"wool": 30, "cotton": 20}, "balls": {"ginger": 12, "tweed.pigface": 30}, "total": 300, "counted": 5, "wish": "knit_jumper", "taught": ["knit_robe", "knit_collar"], "brushed": {"day": "2026-12-20", "who": ["animal:3"]}, "blankets": [{"uid": 1, "id": "knit_blanket", "runs": [["ginger", 160]], "on": 2, "was": 0}, {"uid": 2, "id": "knit_blanket", "runs": [["silk.ginger", 160]], "on": 0, "was": 2}]}, "suds": {"flower": "pigface", "uid": 1}, "lodging": {"stay": "long_sand 3"}, "mending": {"plates": ["wave", "heron"], "taken": [0], "found": ["wave", "heron", "crab_tree", "fox_boat"], "on": "crab_tree", "on_n": 2, "stop": "long_sand 3", "told": true,
-			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "boathouse": {"told": 3.0, "bench": {"id": "bench", "from_place": "river_mouth", "skin": null}, "bench_at": 2}, "vanes": {"right": [1]}}
+			"open": true, "at": range(Plates.pieces(2)).map(func(i: int) -> Variant: return null if i == 0 else [0.1, 0.2]), "order": range(1, Plates.pieces(2))}, "brought": ["sand"], "sand": {"stop": "long_sand 1"}, "prints": {"at": 1}, "cup": {"seen": ["fish"]}, "lamps": {"aims": [1]}, "boathouse": {"told": 3.0, "bench": {"id": "bench", "from_place": "river_mouth", "skin": null}, "bench_at": 2}, "vanes": {"right": [1]},
+		"cafe": {"had": {"cafe_coffee": 2}, "tip": {"who": "postie", "drink": "cafe_matcha"}}, "outings": {"cafe": {"n": 2, "with": ["the-first-home"], "utc": now - 800.0}},
+		"coast_path": {"log": true, "walks": [{"utc": now - 900.0, "with": ["Wren"], "saw": ["bandicoot"], "pics": ["1790000000000"]}]}}
 	for item: Dictionary in h.home.items.filter(func(i: Dictionary) -> bool: return i.id in ["cabinet", "table"]):
 		item.shows = ["k_button", "s_teapot"]
 		item.spots = [2, 0]

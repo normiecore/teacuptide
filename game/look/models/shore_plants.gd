@@ -4,8 +4,8 @@ extends RefCounted
 ## what can be picked, `k` its size. Crowns that spread past their own tile stay above head height.
 
 const LEAF := {"coconut": Color("9fbf58"), "pandanus": Color("7f9f58"), "silver_grass": Color("aab38a"), "banksia": Color("8d9f78"), "coast_rosemary": Color("93a68a"),
-	"paper_daisy": Color("a3b27f"), "grass_tree": Color("7f9a52"), "beach_glory": Color("6fa85a"), "sea_daisy": Color("7fae5a"), "finger_lime": Color("5f8f4a"), "cotton": Color("7f9f5c")}
-const HEIGHT := {"beach_glory": 0.45, "sea_daisy": 0.55, "coconut": 3.0, "pandanus": 2.3, "silver_grass": 0.95, "paper_daisy": 0.6, "coast_rosemary": 1.0,
+	"paper_daisy": Color("a3b27f"), "grass_tree": Color("7f9a52"), "beach_glory": Color("6fa85a"), "sea_daisy": Color("7fae5a"), "fan_flower": Color("6f9f58"), "finger_lime": Color("5f8f4a"), "cotton": Color("7f9f5c")}
+const HEIGHT := {"beach_glory": 0.45, "sea_daisy": 0.55, "fan_flower": 0.4, "coconut": 3.0, "pandanus": 2.3, "silver_grass": 0.95, "paper_daisy": 0.6, "coast_rosemary": 1.0,
 	"finger_lime": 1.45, "cotton": 0.85, "banksia": 2.4, "grass_tree": 2.3}
 
 const PERCH := {"coast_rosemary": 0.93, "banksia": 2.26, "grass_tree": 1.12, "ginger": 1.02, "boronia": 0.92, "white_boronia": 0.92}  ## Where a small bird would sit.
@@ -57,6 +57,34 @@ static func _sea_daisy(g: MeshKit, f: MeshKit, k: float) -> void:
 		var top := Vector3(cos(a) * r * 1.1, 0.36 + 0.05 * (i % 3), sin(a) * r * 1.1)
 		f.stick(Vector3(cos(a) * r, 0.12, sin(a) * r), top, 0.010, Color("7fae5a"), 5)
 		f.daisy(top, 0.105, Color("fbd23c"), Color("d98a2b"), 11)
+
+
+## Close to the ground, with flowers like half a wheel: all five petals on one side. It grows wild beside the coast path and nowhere else.
+static func _fan_flower(g: MeshKit, f: MeshKit, k: float) -> void:
+	for i in int(34 * k):
+		var a := i * 2.4
+		var r := 0.064 * sqrt(i) * k
+		g.blade(Vector3(cos(a) * r, 0.03, sin(a) * r), Vector3(cos(a) * 0.95, 0.55, sin(a) * 0.95) * 0.17 * k, 0.075 * k, g.vary(Color("5b8f4c")), Color("a5cc74"), 0.15, 0.02)
+	for i in 10:
+		var a := i * 2.4 + 0.5
+		var r := 0.105 * sqrt(i + 0.4)
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a))
+		var at := out * r * 1.08 + Vector3(0, 0.215 + 0.045 * (i % 3), 0)
+		var up := (Vector3.UP + out * 0.45).normalized()
+		var down := up.cross(side).normalized()
+		f.stick(out * r * 0.9 + Vector3(0, 0.07, 0), at, 0.010, Color("6f9f58"), 5)
+		for p in 5:
+			var turn := lerpf(-1.15, 1.15, p / 4.0)
+			var way := (down * -cos(turn) + side * sin(turn)).normalized()
+			if way.dot(out) < 0.0:
+				way = (down * cos(turn) + side * sin(turn)).normalized()
+			var wide := way.cross(up).normalized()
+			f.surf(3, 3, func(u: float, v: float) -> Vector3:
+				var w := 0.034 * sin(PI * minf(0.16 + 0.80 * v, 0.95))
+				return at + way * 0.125 * v + wide * (u * 2.0 - 1.0) * w + up * (0.020 * sin(v * 2.6) + 0.006 * absf(u * 2.0 - 1.0)),
+				func(u: float, v: float, _p: Vector3) -> Color: return Color("fff3c4").lerp(Color("9a7be0") if absf(u - 0.5) > 0.2 else Color("7c5ac8"), smoothstep(0.05, 0.34, v)), false, false)
+		f.ball(at + up * 0.012, Vector3(0.018, 0.014, 0.018), Color("f2c94a"), 6, 4)
 
 
 static func _coconut(g: MeshKit, f: MeshKit, k: float) -> void:

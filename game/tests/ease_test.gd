@@ -478,7 +478,7 @@ func steady_light() -> void:
 
 
 func numbers() -> void:
-	main.gauge.data.played = 800.0
+	main.gauge.data.played = 790.0
 	main.gauge.data.asked = false  # An earlier run on this computer has answered already.
 	main.gauge.data.heat = [600.0, 200.0, 0.0, 0.0]
 	main.gauge.data.places = {"home": [36000, 600.0, 36, 0.05, "opening the satchel"], "long_sand": [36000, 600.0, 36, 0.05]}

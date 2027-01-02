@@ -1292,6 +1292,8 @@ func shelf() -> Array:
 		out.append(["glazes", "Glazes"])
 	if GuestBook.has_any(game.sim):
 		out.append(["guests", Friends.say_in("guest_book", "tab")])
+	if not OutingPage.rows(game.sim).is_empty():
+		out.append(["outings", Outings.data.words.book])
 	return out
 
 
@@ -1310,6 +1312,7 @@ func open_shelf(id := "") -> void:
 		"glazes": _open_page(GlazePage.new(game.crabs, game.hud._safe), id)
 		"plants": _open_page(PlantBook.new(game.crabs, game.hud._safe), id)
 		"guests": game.together.guests.open_page()
+		"outings": _open_page(OutingPage.new(game.crabs, game.hud._safe), id)
 		_: game.crabs.open_book()
 
 

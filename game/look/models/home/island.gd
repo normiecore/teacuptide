@@ -226,6 +226,34 @@ static func _postbox__flag(m: MeshKit) -> void:
 	Kitchenware.slab(m, at + Vector3(0.012, 0.265, 0.085), Vector3(0.022, 0.125, 0.17), HomeKit.GOLD, 5.0, Vector3.ZERO, 12)
 
 
+static var _plates := {}
+
+
+## What its plate says, or "" before it has one. Nobody has to have typed a name of their own: then it is the giant crab's.
+static func _on_plate(sim: Sim) -> String:
+	if not Post.has_plate(sim):
+		return ""
+	var called := Friends.name_of(Friends.shown(sim)) if is_same(sim.state.friends.get("shown"), true) else ""
+	for name: String in [called, str(sim.state.crab.name)]:
+		if name not in ["", "<null>"] and CarvedLetters.can_write(name):
+			return name
+	return "HOME"
+
+
+## Hangs under the shelf, in Dot's own paint.
+static func _plate(called: String) -> Mesh:
+	if not _plates.has(called):
+		var m := MeshKit.new(61)
+		Relief.slab(m, Vector3(0, 0.625, 0.285), Vector3(0.44, 0.17, 0.030), HomeKit.CREAM, 5.0, 20)
+		for x: float in [-0.15, 0.15]:
+			m.tube([Vector3(x, 0.70, 0.285), Vector3(x, 0.745, 0.285)], [0.010, 0.010], HomeKit.IRON, 5, 1)
+		Relief.facing(m, Vector3(0, 0.625, 0.300))
+		CarvedLetters.write(m, called, Vector2(0.37, 0.105), 0.012, HomeKit.SEA.darkened(0.35), Relief.flat(1.0))
+		m.xf = Transform3D.IDENTITY
+		_plates = {called: m.mesh()}  # There is one postbox, so only the last is kept.
+	return _plates[called]
+
+
 # --- The suitcase ---------------------------------------------------------------------------------------------------------
 
 
@@ -484,11 +512,6 @@ static func _flower_boots(m: MeshKit) -> void:
 # --- What is on them ------------------------------------------------------------------------------------------------------
 
 
-static func has_unread(thing: Dictionary, sim: Sim) -> bool:
-	var look: Variant = thing.get("look")
-	return int(Tides.of(sim).letters) > (0 if look == null else int(look.get("read", 0)))
-
-
 ## Where the crab stands on the map: at a place, or some of the way round the coast to the next.
 static func crab_on_map(sim: Sim) -> Array:
 	var crab: Dictionary = sim.state.crab
@@ -504,7 +527,7 @@ static func crab_on_map(sim: Sim) -> Array:
 
 static func state(thing: Dictionary, sim: Sim) -> String:
 	match thing.id:
-		"postbox": return str(has_unread(thing, sim))
+		"postbox": return "%s %s" % [Post.has_news(sim, thing), _on_plate(sim)]
 		"map_table": return str(crab_on_map(sim))
 	return ""
 
@@ -512,7 +535,10 @@ static func state(thing: Dictionary, sim: Sim) -> String:
 static func dress(node: Node3D, thing: Dictionary, look: Look, sim: Sim) -> void:
 	match thing.id:
 		"postbox":
-			node.get_node("flag").rotation.x = 0.0 if has_unread(thing, sim) else 1.62
+			node.get_node("flag").rotation.x = 0.0 if Post.has_news(sim, thing) else 1.62
+			var called := _on_plate(sim)
+			if called != "":
+				look.put_mesh(_plate(called), node)
 		"map_table":
 			var at := crab_on_map(sim)
 			node.get_node("crab").position = at[0]
