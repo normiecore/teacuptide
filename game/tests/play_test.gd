@@ -996,6 +996,9 @@ func visit_crab(suggest: bool) -> void:
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.6)
 	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
+	if main.hud.words_have(eye):  # The first touch only puts the words away.
+		await tap_at(eye)
+		await wait(0.3)
 	await tap_at(eye)
 	await wait(1.0)
 	var sit: Button = null
