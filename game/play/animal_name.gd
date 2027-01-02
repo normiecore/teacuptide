@@ -1,6 +1,6 @@
 class_name AnimalName
 extends RefCounted
-## A touch on an animal at home that has no story of its own: it looks up and answers, and its name lies over it for a moment.
+## A touch on an animal at home or on a beach that has no story of its own: it looks up and answers, and its name lies over it for a moment.
 ## The view and the player stay where they are, and there is nothing to close. The name has dots under it, because a touch on
 ## it brings up what can be done: read its page, or photograph it. What the animal has to say is for a finger that is held (Wildlife.held_at).
 ## Only the animal itself is touched like this. Whatever can be used under the finger comes first, and while something is
@@ -36,21 +36,21 @@ func is_in_the_way() -> bool:
 	return not game.holding.lies_open() or game.arrange.is_waiting()
 
 
-## One that looks in was touched.
+## One that looks in, or is about on a beach, was touched.
 func touch(one: Critters.One, where: Critters) -> void:
 	_let_go()
 	one.noted = true
 	if one.spot not in ["air", "flit"] and one.flight.is_empty():
 		where.hold(one, _to_view(one.node, where))
 		one.node.mood = "curious"
-	_show({"id": one.id, "kind": one.kind, "name": Wildlife.called(one.id, one.kind), "node": one.node, "one": one})
+	_show({"id": one.id, "kind": one.kind, "name": Wildlife.everyday(one.id, one.kind), "node": one.node, "one": one})
 
 
 ## One with a place of its own, such as a frog in a bowl. `called` is what data/creatures.json calls it.
 func touch_regular(called: String, node: Node3D) -> void:
 	_let_go()
 	var id: String = Regulars.IDS.get(called, "")
-	_show({"id": id, "kind": 0, "name": Wildlife.called(id, 0) if id != "" else game.content.creatures[called].name, "node": node})
+	_show({"id": id, "kind": 0, "name": Wildlife.everyday(id, 0) if id != "" else game.content.creatures[called].name, "node": node})
 
 
 func _show(who: Dictionary) -> void:
@@ -74,7 +74,7 @@ func tap_name(label: String) -> bool:
 	var offers := [["about", _read.bind(_who)]]
 	if game.postcards.has_method("open_at"):  # That comes with the camera for birds.
 		offers.append(["photo", _photograph.bind(_who)])
-	if offers.size() == 1:
+	if offers.size() == 1 or not game.arrange.ready():  # On the first visit there are no buttons beside anything yet.
 		offers[0][1].call()
 		return true
 	game.sound.effect("tap", 1.2, 0.6)

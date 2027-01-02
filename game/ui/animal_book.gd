@@ -1,7 +1,8 @@
 class_name AnimalBook
 extends CrabBook
-## The animal book: everybody there is to meet, by where they live, with those not met yet as outlines and a hint. A page of
-## its own for each says when it was met, what it does when it is left in peace, where to see it and which colourings came by.
+## The Field Journal: everybody there is to meet, by where they live, with those not met yet as outlines and a hint. A page of
+## its own for each has its everyday name and a fact once it was met. The player's picture of it goes there, and with that its full name,
+## what it does when it is left in peace, where and when to see it (core/field_journal.gd).
 ## Laid out like the crab book, whose pictures and buttons it uses.
 
 const TABS := [["land", "Land"], ["shore", "Shore"], ["sea", "Sea"], ["sky", "Sky"], ["small", "Small"], ["fish", "Fish"]]
@@ -22,6 +23,8 @@ func _init(from: CrabPlay, safe: Vector2) -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
+	if not _prints.is_empty():
+		_next_print()
 	if is_instance_valid(_animal):
 		_act_left -= dt
 		if _act_left <= 0.0:
@@ -32,6 +35,7 @@ func _process(dt: float) -> void:
 func _clear() -> void:
 	super()
 	_animal = null
+	_prints.clear()
 
 
 func _all_tabs() -> Array:
@@ -118,16 +122,21 @@ func show_kinds() -> void:
 	grid.add_theme_constant_override("h_separation", 0)
 	grid.add_theme_constant_override("v_separation", 6)
 	_scroll().add_child(grid)
-	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.short(id, _best_kind(id))))
+	var two_lines := ids.any(func(id: String) -> bool: return Wildlife.has_met(play.game.sim, id) and _is_wide(Wildlife.everyday(id, _best_kind(id))))
 	for i in ids.size():
 		var met := Wildlife.has_met(play.game.sim, ids[i])
-		grid.add_child(_cell(pictures[i], not met, Wildlife.short(ids[i], _best_kind(ids[i])) if met else "", CREAM, show_kind.bind(ids[i]), two_lines))
+		var kind := _best_kind(ids[i])
+		var cell := _cell(pictures[i], not met, Wildlife.everyday(ids[i], kind) if met else "", CREAM, show_kind.bind(ids[i]), two_lines)
+		grid.add_child(cell)
+		_print_later(cell.get_child(0).get_child(0), ids[i], kind)
 	_foot("kinds:" + tab)
 
 
-## The colouring to show it in: the rarest one that has been seen.
+## The kind to show it as: the rarest one there is a picture of, or that has been seen.
 func _best_kind(id: String) -> int:
-	var seen := Wildlife.kinds_met(play.game.sim, id)
+	var seen: Dictionary = Wildlife.of(play.game.sim).shots.get(id, {})
+	if seen.is_empty():
+		seen = Wildlife.kinds_met(play.game.sim, id)
 	var kinds: Array = Wildlife.all()[id].kinds
 	var best := 0
 	for i in kinds.size():
@@ -147,8 +156,23 @@ func show_kind(id: String, kind := -1) -> void:
 	var w := Wildlife.of(sim)
 	var met := Wildlife.has_met(sim, id)
 	kind = kind if kind >= 0 else _best_kind(id)
-	var large := _large([id, kind], 250 if met else 290, not met)
-	body.add_child(large)
+	var photo := _photo_of(id, kind) if met else {}
+	var large := _large([id, kind], 290 if not met else 250 if photo.is_empty() else 150, not met)
+	if photo.is_empty():
+		body.add_child(large)
+	else:
+		var both := HBoxContainer.new()
+		both.alignment = BoxContainer.ALIGNMENT_CENTER
+		both.mouse_filter = Control.MOUSE_FILTER_PASS
+		both.add_theme_constant_override("separation", 10)
+		var back := func() -> void:
+			AnimalBook.tab = a.tab
+			play.game.wildlife.open_page_of(id, kind)
+		both.add_child(_print_of(photo, 236.0, func() -> void:
+			play.close_book()
+			play.game.pictures.open_page(Callable(), photo, back)))
+		both.add_child(large)
+		body.add_child(both)
 	if not met:
 		body.add_child(_words("Not met yet", 28))
 		body.add_child(_words(HOW_OFTEN[a.often], 17, THREAD))
@@ -166,8 +190,12 @@ func show_kind(id: String, kind := -1) -> void:
 		if e is InputEventMouseButton and e.pressed and is_instance_valid(_animal):
 			play.game.sound.effect("tap", 1.0, 0.4)
 			_show_act(_act + 1))
+	var said: Dictionary = play.game.words.journal
 	var own := Wildlife.kind_of(id, kind)
 	var words := Wildlife.words_for(id, "", kind)
+	if not FieldJournal.is_whole(sim, id, kind):
+		_show_met(body, id, kind)
+		return
 	body.add_child(_words(Wildlife.called(id, kind), 30))
 	body.add_child(_words(own.latin, 17, THREAD))
 	body.add_child(_words(Wildlife.fact(id, kind), 18))
@@ -181,7 +209,12 @@ func show_kind(id: String, kind := -1) -> void:
 	if w.gentle_utc.has(id):
 		body.add_child(_words(words.gentle, 17, Color(CREAM, 0.88)))
 	var where := "" if _wheres(a).is_empty() and not a.has("passes") else " " + _where(a)  # A hidden spot is not given away here.
-	body.add_child(_words("%s.%s Met on %s." % [HOW_OFTEN[a.often], where, _date(w.met_utc[id])], 16, Color(CREAM, 0.72)))
+	var shot := FieldJournal.shot(sim, id, kind)
+	var when: String = said.met.format({"date": _date(w.met_utc[id])}) if shot.is_empty() else said.taken.format({"date": _date(shot.t_utc)})
+	body.add_child(_words("%s.%s %s" % [HOW_OFTEN[a.often], where, when], 16, Color(CREAM, 0.72)))
+	if shot.is_empty() and a.tab != "fish":
+		body.add_child(_words(said.none_yet, 16, THREAD))
+	_add_others(body, id, kind, photo)
 	if a.kinds.size() > 1:
 		body.add_child(_kinds_row(id, kind))
 	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
@@ -189,6 +222,132 @@ func show_kind(id: String, kind := -1) -> void:
 	_column.add_child(_answer("Send a postcard", func() -> void:
 		_postcard([id, kind], "", Wildlife.called(id, kind))))
 	_foot("kind:" + id, show_kinds)
+
+
+## Somebody who was met and not photographed: what it is called and the fact, and what a picture would add.
+func _show_met(body: Control, id: String, kind: int) -> void:
+	var a: Dictionary = Wildlife.all()[id]
+	var said: Dictionary = play.game.words.journal
+	body.add_child(_words(Wildlife.everyday(id, kind), 30))
+	body.add_child(_words(Wildlife.fact(id, kind), 18))
+	body.add_child(_words(said.to_take, 17, THREAD))
+	body.add_child(_words(said.met.format({"date": _date(Wildlife.of(play.game.sim).met_utc[id])}), 16, Color(CREAM, 0.72)))
+	if a.kinds.size() > 1:
+		body.add_child(_kinds_row(id, kind))
+	_add_caught(body, "wild:" + id, id, "wild", show_kind.bind(id, kind))
+	_offer_light(a, body)
+	_column.add_child(_answer("Send a postcard", func() -> void:
+		_postcard([id, kind], "", Wildlife.everyday(id, kind))))
+	_foot("kind:" + id, show_kinds)
+
+
+# --- The player's pictures of them --------------------------------------------------------------------------------
+
+
+const PRINT := 240  ## Dots of a small one, with its cream edge.
+const PAPER := Color("f3e6c8")
+
+static var _made := {}  ## Small ones that were cut out before: {"picture animal kind": texture}.
+var _prints: Array = []  ## To be cut out, one a frame: [where it goes, animal, kind].
+
+
+## The picture on its page, or {} if there is none on this phone. If that one was deleted, the newest other.
+func _photo_of(id: String, kind: int) -> Dictionary:
+	var shot := FieldJournal.shot(play.game.sim, id, kind)
+	if shot.is_empty():
+		return {}
+	var its: Dictionary = play.game.pictures.by_id(shot.pic)
+	if not its.is_empty():
+		return its
+	var others: Array = play.game.postcards.spotting.pictures_of(id, kind)
+	return others[0] if not others.is_empty() else {}
+
+
+## One of them as a cream print that can be touched.
+func _print_of(p: Dictionary, high: float, action: Callable) -> Button:
+	var b := _answer("", action)
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, Paper.box(PAPER, 4))
+	b.custom_minimum_size = Vector2(roundf((high - 12.0) * Pictures.SMALL.x / Pictures.SMALL.y) + 12.0, high)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var on := TextureRect.new()
+	on.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	on.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	on.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(on)
+	var kept: Pictures = play.game.pictures
+	var show_it := func(there: bool) -> void:
+		if there and is_instance_valid(on):
+			on.texture = kept.large(p) if high > 200.0 else kept.small(p)
+	if kept.is_here(p):
+		show_it.call(true)
+	else:
+		kept.want(p, show_it)
+	return b
+
+
+## The player's other pictures of it. A touch on one puts it on the page.
+func _add_others(body: Control, id: String, kind: int, now: Dictionary) -> void:
+	if now.is_empty():
+		return
+	var others: Array = play.game.postcards.spotting.pictures_of(id, kind).filter(func(p: Dictionary) -> bool: return p.id != now.id).slice(0, 12)
+	if others.is_empty():
+		return
+	body.add_child(_words(play.game.words.journal.others, 16, THREAD))
+	var grid := HFlowContainer.new()
+	grid.alignment = FlowContainer.ALIGNMENT_CENTER
+	grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	for p: Dictionary in others:
+		grid.add_child(_print_of(p, 96.0, func() -> void:
+			FieldJournal.pick(play.game.sim, id, kind, p.id)
+			_left_at.erase("kind:" + id)
+			show_kind(id, kind)))
+	body.add_child(grid)
+
+
+## Puts the player's own picture in place of the painted one, if there is one.
+func _print_later(where: TextureRect, id: String, kind: int) -> void:
+	if not FieldJournal.shot(play.game.sim, id, kind).is_empty():
+		_prints.append([where, id, kind])
+
+
+func _next_print() -> void:
+	var next: Array = _prints.pop_front()
+	if not is_instance_valid(next[0]):
+		return
+	var p := _photo_of(next[1], next[2])
+	if p.is_empty() or not play.game.pictures.is_here(p):
+		return
+	var key := "%s %s %d" % [p.id, next[1], next[2]]
+	if not _made.has(key):
+		var texture: Texture2D = play.game.pictures.large(p)
+		if texture == null:
+			return
+		if _made.size() > 80:
+			_made.clear()
+		_made[key] = _cut(texture.get_image(), play.game.postcards.spotting.who_in(p).filter(func(one: Array) -> bool: return one[0] == next[1] and one[1] == Wildlife.kind_id(next[1], next[2])))
+	next[0].texture = _made[key]
+
+
+## The square round the animal, never so near that it is only a blur, with a cream edge.
+static func _cut(whole: Image, who: Array) -> Texture2D:
+	var size := Vector2(whole.get_size())
+	var side := size.x
+	var middle := size * 0.5
+	if not who.is_empty():
+		side = clampf(float(who[0][4]) * size.y * 1.7, size.x * 0.3, size.x)
+		middle = Vector2(who[0][2], who[0][3]) * size
+	var at := (middle - Vector2.ONE * side * 0.5).clamp(Vector2.ZERO, size - Vector2.ONE * side)
+	var piece := whole.get_region(Rect2i(at, Vector2.ONE * side))
+	piece.convert(Image.FORMAT_RGB8)
+	piece.resize(PRINT - 20, PRINT - 20, Image.INTERPOLATE_LANCZOS)
+	var out := Image.create_empty(PRINT, PRINT, false, Image.FORMAT_RGB8)
+	out.fill(PAPER)
+	out.blit_rect(piece, Rect2i(Vector2i.ZERO, piece.get_size()), Vector2i(10, 10))
+	return ImageTexture.create_from_image(out)
 
 
 ## Its colourings, small. One that has been seen can be touched, to see it large.
@@ -208,6 +367,7 @@ func _kinds_row(id: String, now: int) -> Control:
 		p.set_anchors_preset(Control.PRESET_FULL_RECT)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.modulate.a = 1.0 if i == now or not has else 0.7
+		_print_later(p, id, i)
 		b.add_child(p)
 		row.add_child(b)
 	return row

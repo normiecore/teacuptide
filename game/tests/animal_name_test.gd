@@ -41,8 +41,8 @@ func case_a_touch_gives_the_name() -> void:
 	var stood: Vector2i = main.walker.tile
 	await tap_at(on_screen(one.middle()))
 	await wait(0.3)
-	check(said() == "Grey fantail", "its own name, not the group's: %s" % said())
-	check(main.hud.label_rect("Grey fantail").has_area(), "and it can be seen")
+	check(said() == "Fantail", "what most people would say, not the group's name: %s" % said())
+	check(main.hud.label_rect("Fantail").has_area(), "and it can be seen")
 	check("Hold" in main.hud._does.text and main.hud._does.visible, "under it how to hear more, the first time")
 	await picture("animal_name")
 	check(not main.hud.has_bubble() and main.hud.toast_text() == "" and not main.hud.is_open(), "nothing is there to close")
@@ -74,7 +74,7 @@ func case_the_name_opens_the_page() -> void:
 	await wait(0.4)
 	check(main.hud.is_open() and is_instance_valid(main.wildlife.page), "its page opens")
 	var words: Array = main.wildlife.page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	check("Willie wagtail" in words and "Rhipidura leucophrys" in words, "the right one: %s" % [words.slice(0, 6)])
+	check("Willie wagtail" in words and Wildlife.fact("wagtail", 0) in words, "the right one: %s" % [words.slice(0, 6)])
 	check(not one.held, "and the bird is let go")
 	main.hud.close()
 	await wait(0.8)
@@ -147,7 +147,7 @@ func case_large_ones_too() -> void:
 	var stood: Vector3 = main.person.position
 	await tap_at(on_screen(one.middle()))
 	await wait(1.0)
-	check(said() == Wildlife.called("kangaroo", 2), "a kangaroo has its name: %s" % said())
+	check(said() == Wildlife.everyday("kangaroo", 2), "a kangaroo has its name: %s" % said())
 	check(main.person.position.distance_to(stood) < 0.05, "and nobody walks off to it")
 
 
@@ -158,7 +158,7 @@ func case_a_frog_in_a_bowl() -> void:
 	var who := "tree_frog"
 	main.home.animals[who].visible = true
 	main.wildlife.naming.touch_regular(who, main.home.animals[who])
-	check(said() == Wildlife.called(Regulars.IDS[who], 0), "its kind: %s, %s" % [who, said()])
+	check(said() == Wildlife.everyday(Regulars.IDS[who], 0), "its kind: %s, %s" % [who, said()])
 	main.wildlife.naming.tap_name(said())
 	if main.postcards.has_method("open_at"):
 		main.arrange._beside.offers[0][1].call()

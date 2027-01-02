@@ -99,7 +99,7 @@ func case_nobody_announces_a_new_animal() -> void:
 	check(Wildlife.has_met(sim, "bluetongue") and [main.nipper.has_something_to_say(), main.hud.toast_text()] == before, "seen from close by, it is in the book and nothing is said")
 	main.wildlife.tell("bluetongue", 0)
 	var words: String = main.hud.toast_text()
-	check(words.begins_with(Wildlife.short("bluetongue", 0)) and words.ends_with(Wildlife.all().bluetongue.meet), "touched, it has its name and its first words: %s" % main.hud.toast_text())
+	check(words.begins_with(Wildlife.everyday("bluetongue", 0)) and words.ends_with(Wildlife.all().bluetongue.meet), "touched, it has its name and its first words: %s" % main.hud.toast_text())
 
 
 ## Bees and butterflies were sent to gardens with rosemary or daisies in flower, and found nowhere to sit.

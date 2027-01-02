@@ -88,7 +88,7 @@ func garden() -> void:
 	await press("Take the picture")
 	await wait(1.0)
 	check(main.pictures.all().size() == 1 and cards.framing, "the picture is taken and kept, and the camera stays up")
-	check(cards.camera.hint() == main.words.pictures.kept, "where it went is said the first time: " + cards.camera.hint())
+	check(cards.camera.hint().ends_with(main.words.pictures.kept), "where it went is said the first time: " + cards.camera.hint())
 	await press("Take the picture")
 	await wait(1.0)
 	check(main.pictures.all().size() == 2, "and so is another")

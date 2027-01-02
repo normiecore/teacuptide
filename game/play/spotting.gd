@@ -1,7 +1,7 @@
 class_name Spotting
 extends RefCounted
-## Who is under a finger while the camera is up, and what there is to say about them: their kind's own name, its scientific name
-## and a fact, for somebody who knows their birds. Nobody runs off or comes over because of it.
+## Who is under a finger while the camera is up, and what there is to say about them: their kind's own name, its scientific name,
+## how long it is and a fact, for somebody who knows their birds. Also who is in a picture, for the Field Journal. Nobody runs off or comes over because of it.
 
 const REACH := 46.0  ## Points round somebody small that still count as them.
 
@@ -105,7 +105,7 @@ func is_hidden(there: Vector3, who: Dictionary, eye := Vector3.INF) -> bool:
 # --- What there is to say -----------------------------------------------------------------------------------------
 
 
-## {name, under, fact, id, kind} for whoever it is, or {} for somebody who hasn't been met and will say it themselves.
+## {name, under, fact, id, kind, new} for whoever it is, or {} for somebody who hasn't been met and will say it themselves. `new` is for a kind there is no picture of.
 ## A name the player gave comes first, with the kind under it.
 func about(who: Dictionary) -> Dictionary:
 	if who.has("id"):
@@ -115,8 +115,8 @@ func about(who: Dictionary) -> Dictionary:
 		if kind.get("latin", "") != "":
 			under.append(kind.latin)
 		if kind.get("long", "") != "":
-			under.append(kind.long)
-		return {"name": who.called if who.called != "" else full, "under": ", ".join(under), "fact": Wildlife.fact(who.id, who.kind), "id": who.id, "kind": who.kind}
+			under.append(Wildlife.inside(kind.long) if not under.is_empty() else kind.long)
+		return {"name": who.called if who.called != "" else full, "under": ", ".join(under), "fact": Wildlife.fact(who.id, who.kind), "id": who.id, "kind": who.kind, "new": FieldJournal.shot(game.sim, who.id, who.kind).is_empty()}
 	if who.has("crab"):
 		var its: String = game.crabs.rules.kinds[who.crab].name
 		return {"name": who.called if who.called != "" else its, "under": its if who.called != "" else "", "fact": ""}
@@ -142,15 +142,85 @@ func count(lens: Dictionary) -> String:
 ## The kinds of animal that can be made out in a picture.
 func in_picture(lens: Dictionary) -> Array:
 	var out := []
+	for one: Array in seen(lens):
+		if one[0] not in out:
+			out.append(one[0])
+	return out
+
+
+const EDGE := 0.06  ## Somebody whose middle is nearer to the edge than this is half out of the picture.
+const MOST := 12  ## So many are written down with a picture.
+
+
+## Who can be made out in a picture, the largest first: [animal, kind, how far across its middle is, how far down, how much of the
+## height it takes up]. One of each kind.
+func seen(lens: Dictionary) -> Array:
+	var out := []
 	for who in everybody():
 		var there := middle(who)
-		if not who.has("id") or who.id in out or not there.is_finite():
+		if who.has("id") and there.is_finite() and not is_hidden(there, who):
+			_make_out(out, lens, there, who.id, who.kind, who.high)
+	return _each_once(out)
+
+
+func _make_out(out: Array, lens: Dictionary, there: Vector3, id: String, kind: int, size: float) -> void:
+	var at := Portrait._across(lens, there)
+	var high := size / maxf(there.distance_to(lens.from.origin), 0.1) / float(lens.high)
+	if Rect2(EDGE, EDGE, 1.0 - EDGE * 2.0, 1.0 - EDGE * 2.0).has_point(at) and high >= Lenses.SMALLEST:
+		out.append([id, Wildlife.kind_id(id, kind), snappedf(at.x, 0.001), snappedf(1.0 - at.y, 0.001), snappedf(high, 0.001)])
+
+
+static func _each_once(all: Array) -> Array:
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[4] > b[4])
+	var had := {}
+	return all.filter(func(one: Array) -> bool:
+		var key: String = one[0] + ":" + one[1]
+		var first := not had.has(key)
+		had[key] = true
+		return first).slice(0, MOST)
+
+
+## Who is in a picture on this phone. One from before that was written down has them in the line it can be drawn again from.
+func who_in(p: Dictionary) -> Array:
+	if not p.has("who"):
+		p.who = _from_line(DrawnAgain.read(p.again)) if p.get("again", "") != "" else []
+	return p.who
+
+
+func _from_line(it: Dictionary) -> Array:
+	if it.is_empty():
+		return []
+	var e: Array = it.eye
+	var lens := {"from": Transform3D(Basis(Quaternion(e[3], e[4], e[5], e[6]).normalized()), Vector3(e[0], e[1], e[2])), "high": clampf(e[7], 0.02, 4.0), "off": Vector2(e[8], e[9])}
+	var out := []
+	for one: Dictionary in it.cast:
+		if one.has("crab") or not Wildlife.all().has(one.id) or not Animal.exists(one.id):
 			continue
-		var at := Portrait._across(lens, there)
-		var high: float = float(who.high) / maxf(there.distance_to(lens.from.origin), 0.1) / float(lens.high)
-		if Rect2(0, 0, 1, 1).has_point(at) and high >= Lenses.SMALLEST and not is_hidden(there, who):
-			out.append(who.id)
-	return out
+		var size: float = float(Animal.code(one.id).ABOUT.size) * float(one.get("big", 1.0))
+		_make_out(out, lens, Vector3(one.at[0], one.at[1] + size * 0.4, one.at[2]), one.id, clampi(int(one.n), 0, Wildlife.all()[one.id].kinds.size() - 1), size)
+	return _each_once(out)
+
+
+## The player's own pictures with one of this kind in them, the newest first.
+func pictures_of(id: String, kind: int) -> Array:
+	var its := Wildlife.kind_id(id, kind)
+	return game.pictures.all().filter(func(p: Dictionary) -> bool:
+		return p.by == "" and not Pictures.is_card(p) and who_in(p).any(func(one: Array) -> bool: return one[0] == id and one[1] == its))
+
+
+## The pictures from before there was a place for them in the Field Journal go in, once, from the first that belongs to this home.
+func look_back() -> void:
+	var w := Wildlife.of(game.sim)
+	if w.has("looked_back"):
+		return
+	w.looked_back = true
+	game.sim.dirty = true
+	var since: float = w.met_utc.values().reduce(func(a: float, b: float) -> float: return minf(a, b), INF)
+	var all: Array = game.pictures.all().duplicate()
+	all.reverse()
+	for p: Dictionary in all:
+		if p.by == "" and not Pictures.is_card(p) and float(p.t) >= since:
+			FieldJournal.add(game.sim, who_in(p), p.id, float(p.t))
 
 
 ## Pictures taken at home before he had asked. Who is in them stands in the line that each can be drawn again from.

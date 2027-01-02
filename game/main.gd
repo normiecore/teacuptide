@@ -1354,6 +1354,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass  # What is behind them must not be lifted, and nothing is while a postcard is being framed.
 				elif mode == Mode.HOME and holding.press(event.position):  # Bare ground, and nobody on it.
 					pass
+				elif mode == Mode.SHORE and holding.press_ashore(event.position):  # An animal, to hear more.
+					pass
 				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
