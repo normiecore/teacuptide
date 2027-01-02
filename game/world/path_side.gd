@@ -110,7 +110,7 @@ static func _plants(look: Look, root: Node3D, from: float, to: float) -> void:
 		s += 1.05
 	var t := from + 5.0
 	while t < to:  # A post with a painted shell on it every so often, so that nobody loses the way.
-		if _is_free(t, 1.0) and t > 4.0 and t < CoastPath.long() - 6.0:
+		if _is_free(t, 1.0) and not CoastWalk.data.animals.any(func(one: Dictionary) -> bool: return absf(t + 2.5 - one.at) < 3.5) and t > 4.0 and t < CoastPath.long() - 6.0:
 			_post(m, CoastPath.beside(t, CoastPath.HALF + 0.42))
 		t += PART
 	_add(look, root, m, "beside_%d" % int(from))

@@ -10,7 +10,7 @@ func _initialize() -> void:
 	root.add_child(shelf)
 	shelf.clock = func() -> float: return phones.values()[0].main.clock.now()
 	await set_up(["ann", "ben"])
-	await play([friends_first, turning_it_on, he_answers, writing, wrong_words, over_to_hers, she_hangs_up, leaving, he_reads, taking_back, nobody_there, instead_a_line, busy, same_thought, put_away_on_a_call, line_lost, other_version, stops_reading, three_on_it, off_again])
+	await play([friends_first, turning_it_on, he_answers, writing, wrong_words, over_to_hers, she_hangs_up, leaving, he_reads, asked_along, taking_back, nobody_there, instead_a_line, busy, same_thought, put_away_on_a_call, line_lost, other_version, stops_reading, three_on_it, off_again])
 	finish("Radio test")
 
 
@@ -299,6 +299,25 @@ func he_reads() -> void:
 	check(not pal("ann").has("lines"), "they are gone from her phone once he has read them")
 	await round_of("ann")
 	check(not shelf.records.values().any(func(r: Dictionary) -> bool: return "\"lines\":[{" in r.text), "and from iCloud")
+
+
+## Ann would like company on an outing, and Ben is at his own home. The line on the pager is all that goes to him.
+func asked_along() -> void:
+	var outing: Outing = phones.ann.main.together.outing
+	check(outing.pages.may_ask(), "friends who aren't here can be asked")
+	outing.pages._ask_pal("cafe", pal("ann"))
+	await until(func() -> bool: return pal("ann").get("lines", []).size() == 1, "she has asked him")
+	check(outing.hopes_for.get("i", "") == "cafe", "and hopes for him")
+	await round_of("ann")
+	await round_of("ben")
+	await until(func() -> bool: return radio("ben").unread(pal("ben")).size() == 1, "it waits on his pager", 60.0)
+	check("Come for a coffee?" in radio("ben").unread(pal("ben"))[0].text, "and says what to: %s" % [radio("ben").unread(pal("ben"))])
+	radio("ben").mark_read(pal("ben"))
+	await round_of("ben")
+	await round_of("ann")
+	outing.hopes_for = {}
+	await quiet("ann")
+	await quiet("ben")
 
 
 func taking_back() -> void:

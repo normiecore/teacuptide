@@ -57,11 +57,17 @@ func _offers() -> String:
 
 
 func _clear() -> bool:
-	return not game.together.away.on() and not game.rooms.on() and not game.quiet.hushes() and not game.postcards.is_open() \
+	return not game.together.away.on() and _is_bare()
+
+
+func _is_bare() -> bool:
+	return not game.rooms.on() and not game.quiet.hushes() and not game.postcards.is_open() \
 			and not game.hud.is_open() and not game.hud.cloth.open and not game.build.on and not game.hands.busy()
 
 
 func _may() -> bool:
+	if not _turns and game.together.party and game.together.outing.may_skip():
+		return _is_bare() and game.shore == null and game.mode in [game.Mode.HOME, game.Mode.PROW, game.Mode.VISITING]
 	return game.sim.is_walking() and game.mode in [game.Mode.HOME, game.Mode.PROW] and game.sim.walk_progress(game.clock.now()) < 0.9 \
 			and game.together.party == null and _clear()
 
@@ -105,6 +111,9 @@ func tap() -> void:
 		game.travel.choose()
 		return
 	game.sound.effect("tap", 1.0, 0.5)
+	if game.together.party:
+		game.together.outing.skip()
+		return
 	game.sim.mark_seen("shadow")  # On the first ride it would go over just as they get there.
 	if game.sim.turn_back(game.clock.now()) if _turns else game.sim.skip_walk(game.clock.now()):
 		game.view.blink()

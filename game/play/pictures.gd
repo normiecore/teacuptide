@@ -45,12 +45,13 @@ func _init(main: Node) -> void:
 	game = main
 
 
-## Over whatever is there. `to_camera` leads back to the camera, and `first` is one to open at.
-func open_page(to_camera := Callable(), first := {}) -> void:
+## Over whatever is there. `to_camera` leads back to the camera, `first` is one to open at, and `from_page` leads back from that
+## one to the page it was touched on.
+func open_page(to_camera := Callable(), first := {}, from_page := Callable()) -> void:
 	game.hud.close()
 	game.hud.hush()
 	game.sound.effect("page", 1.0, 0.8)
-	var page := PicturesPage.new(game.crabs, game.hud._safe, to_camera, first)
+	var page := PicturesPage.new(game.crabs, game.hud._safe, to_camera, first, from_page)
 	game.crabs.book = page
 	game.hud.show_page(page)
 

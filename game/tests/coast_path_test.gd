@@ -95,6 +95,11 @@ func case_all_the_way() -> void:
 	check(Outings.times(sim, "coast_path") == 1, "and it counts as an outing")
 	await wait(0.5)
 	check_outside("after the walk")
+	main.satchel.open()
+	main.satchel.open_shelf("outings")
+	await wait(0.5)
+	check(main.crabs.book is OutingPage, "the page is among the books")
+	main.crabs.close_book()
 
 
 func case_turning_back() -> void:
