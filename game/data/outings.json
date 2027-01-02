@@ -7,7 +7,7 @@
  {"id": "sailing", "name": "Out in the boat", "at": "home", "most": 3, "after": [{"seen": "used:sail_boat"}], "say": "Row out, let a line down or just sit. The boat drifts by itself.", "ask": "Come out in the boat?"},
  {"id": "kite", "name": "Up with the kite", "at": "grass_shoulder", "most": 4, "say": "A swing for two under a big kite. It goes round by itself, high over home.", "ask": "Come up with the kite?"},
  {"id": "campfire", "name": "Music round the fire", "at": "middle", "most": 4, "say": "A drum, a marimba and a harp. Evening comes when you sit down.", "ask": "Come and play by the fire?"},
- {"id": "carts", "name": "The crab cart", "short": "Crab cart", "at": "long_sand", "after": [{"outing": "cafe"}], "most": 4, "say": "A wobbly load, a crab to pull it, and a stall at the other end.", "ask": "Come and help me with the cart?"}
+ {"id": "carts", "name": "The crab cart", "short": "Crab cart", "at": "long_sand", "after": [{"outing": "cafe"}], "most": 4, "say": "Take a wobbly load to Keith's stall, behind a crab.", "ask": "Come and help me with the cart?"}
 ],
 "words": {
  "book": "Outings",
