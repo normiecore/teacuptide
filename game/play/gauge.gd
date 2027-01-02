@@ -221,7 +221,7 @@ func _notification(what: int) -> void:
 func _perhaps_ask(dt: float) -> void:
 	if data.asked or data.played < ASK_AFTER or _apple == null or OS.has_feature("android") or not ProjectSettings.get_setting("shellbound/test_version", false):
 		return
-	var calm: bool = game.mode == game.Mode.HOME and not game.hud.is_open() and not game.hud.cloth.open and game.hud.toast_text() == "" \
+	var calm: bool = game.mode == game.Mode.HOME and game.hud.may_ask() and not game.hud.cloth.open and game.hud.toast_text() == "" \
 			and not game.hands.busy() and not game.chores.busy() and not game.crabs.busy() and not game.postcards.is_open() and game.travel.untouched > 4.0 and game.travel.untouched < 40.0
 	_asking = _asking + dt if calm else 0.0
 	if _asking < 1.5:

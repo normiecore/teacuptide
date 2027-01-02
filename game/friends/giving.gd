@@ -251,7 +251,7 @@ func _wrap_up(from: String, gift: Dictionary) -> bool:
 
 ## Every frame of a visit, and after it.
 func step() -> void:
-	if _unopened.is_empty() or game.hud.is_open() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open() or together._turning:
+	if _unopened.is_empty() or not game.hud.may_ask() or game.hud.cloth.open or game.hands.busy() or game.postcards.is_open() or together._turning:
 		return
 	var parcel: Dictionary = _unopened.pop_front()
 	if together.away.on() and game.sim.state.home.items.has(parcel):

@@ -205,7 +205,7 @@ func _answer_door() -> void:
 	if asking and not _asked_about in together._knocks:
 		game.hud.close()  # They have gone again.
 		return
-	if asking or together._knocks.is_empty() or game.mode == game.Mode.MOVING or game.hud.is_open() and not (is_instance_valid(together._home_page) and together._home_page.is_visible_in_tree()):
+	if asking or together._knocks.is_empty() or not game.hud.visible or game.mode == game.Mode.MOVING or game.hud.is_open() and not (is_instance_valid(together._home_page) and together._home_page.is_visible_in_tree()):
 		return
 	var id: String = together._knocks[0]
 	var hud: Hud = game.hud
