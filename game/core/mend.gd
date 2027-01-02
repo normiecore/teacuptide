@@ -145,7 +145,7 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 	if state.get("patterns_new") is Array:
 		_only(state.patterns_new, "patterns_new", said, func(v: Variant) -> bool: return v is String)
 	if state.has("quiet"):
-		for pastime: String in Pastimes.ALL:
+		for pastime: String in Pastimes.ALL + ["outings"]:
 			if state.quiet.has(pastime) and not state.quiet[pastime] is Dictionary:
 				said.append("quiet." + pastime)
 				state.quiet.erase(pastime)
@@ -262,6 +262,8 @@ static func _newer_parts(state: Dictionary, said: PackedStringArray) -> void:
 		_fill(state.lenses, {"have": [], "shot_utc": {}}, "lenses", said)
 		_only(state.lenses.have, "lenses.have", said, func(v: Variant) -> bool: return v is String)
 		_keep(state.lenses.shot_utc, "lenses.shot_utc", said, is_number)
+	if state.has("post"):
+		Post.mend(state.post, said)
 	if state.has("crosses"):
 		_keep(state.crosses, "crosses", said, is_number)
 	if state.has("patterns_utc"):

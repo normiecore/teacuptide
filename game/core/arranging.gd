@@ -30,7 +30,7 @@ const SHORE := "shore"
 ## Cutting stems and bending them is there from the first: it is what makes one arrangement unlike another.
 const LADDER := [{"id": GREEN, "opens": 6}, {"id": PAPER, "opens": 15}, {"id": NINE, "opens": 30}, {"id": SHORE, "opens": 45}]
 
-const FLOWERS := ["pigface", "sea_daisy", "paper_daisy", "beach_glory", "moonflower", "ginger", "banksia", "coast_rosemary", "lilly_pilly", "grass_tree", "beach_hibiscus", "tea_tree", "boronia", "white_boronia",
+const FLOWERS := ["pigface", "sea_daisy", "fan_flower", "paper_daisy", "beach_glory", "moonflower", "ginger", "banksia", "coast_rosemary", "lilly_pilly", "grass_tree", "beach_hibiscus", "tea_tree", "boronia", "white_boronia",
 	"coral_daisy", "blue_glory", "blush_moonflower", "plum_ginger", "sky_daisy", "lagoon_daisy", "midnight_glory"]
 const GREENS := ["nest_fern", "tree_fern", "sea_spinach", "silver_grass"]
 const STUFF := ["driftwood", "shells"]  ## These two are materials,

@@ -76,6 +76,8 @@ func can_be_grown(id: String) -> bool:
 		return true
 	if Cuttings.is_one(id):
 		return Cuttings.AT.keys().any(func(p: String) -> bool: return id in Cuttings.AT[p].values() and content.places.has(p) and Cuttings.AFTER.has(p))
+	if id == "fan_flower":  # Beside the coast path (core/coast_walk.gd).
+		return true
 	var first: String = content.plants[id].get("first_at", "")
 	return content.places.keys().any(func(p: String) -> bool:
 		return content.places[p].spots.get("seed", 0) > 0 and content.plants[id].area in content.places[p].get("seed_areas", [content.places[p].area])) and (first == "" or content.places.has(first))

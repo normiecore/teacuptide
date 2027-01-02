@@ -139,6 +139,19 @@ func is_walking() -> bool:
 	return not _path.is_empty() or _roped != null
 
 
+## Whether they walk to a place on the ground because it was touched, and not to do something there.
+func is_going_to_ground() -> bool:
+	return is_walking() and not _path.is_empty() and _face == null and (not _then.is_valid() or _then.get_method() == &"_look_at")
+
+
+func ends_at() -> Vector2i:
+	return _path[-1] if not _path.is_empty() else tile
+
+
+func middle_of(t: Vector2i) -> Vector3:
+	return _middle.call(t)
+
+
 ## The tile they stand on, or the one they are just stepping onto.
 func next_tile() -> Vector2i:
 	return _path[0] if _t > 0.0 and not _path.is_empty() else tile

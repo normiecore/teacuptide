@@ -483,6 +483,7 @@
    "wont": [
     "shoes"
    ],
+   "busy": "~ He shuts one eye. The other one is still looking.",
    "chapters": [
     {
      "id": "met",
@@ -866,6 +867,7 @@
    "wont": [
     "fuss"
    ],
+   "busy": "~ He lifts one corner of the flannel, and has a look at you.",
    "chapters": [
     {
      "id": "met",
@@ -1227,6 +1229,7 @@
    "wont": [
     "requests"
    ],
+   "busy": "~ She holds up her gold claw for quiet, and goes on singing.",
    "chapters": [
     {
      "id": "met",
@@ -1406,6 +1409,7 @@
    "wont": [
     "any_other_colour"
    ],
+   "busy": "~ He bows to the reeds beside you, and doesn't look up.",
    "chapters": [
     {
      "id": "met",
@@ -1744,6 +1748,7 @@
      "keeps": 1
     }
    ],
+   "busy": "~ He turns his crooked wing to you and looks out to sea.",
    "chapters": [
     {
      "id": "met",
@@ -2011,6 +2016,7 @@
    "wont": [
     "hats"
    ],
+   "busy": "~ She's head down in the hole. All you get is sand.",
    "chapters": [
     {
      "id": "met",
@@ -2592,6 +2598,7 @@
    "wont": [
     "clothes"
    ],
+   "busy": "~ A big round rock.",
    "chapters": [
     {
      "id": "met",

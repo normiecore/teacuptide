@@ -65,6 +65,7 @@ var pictures := Pictures.new(self)
 var silly := SillyPlay.new(self)
 var gauge := Gauge.new(self)
 var counts := Counts.new(self)
+var walk_mark := WalkMark.new(self)
 var tell_us := TellUs.new(self)
 var newer := Newer.new(self)
 var tides := Tideline.new(self)
@@ -108,6 +109,7 @@ var space := SpacePlay.new(self)
 var surroundings := Surroundings.new(self)
 var build := BuildTray.new(self)
 var trying := Trying.new(self)
+var help_yourself := HelpYourself.new(self)
 var weather := Weather.new(self)
 var close := CloseUp.new(self)
 var shelf := ShelfView.new(self)
@@ -199,7 +201,7 @@ func _ready() -> void:
 	view.environment = Look.environment()
 	view.near = 0.5
 	view.far = 1200.0
-	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, counts, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
+	for part: Node in [hud, sound, travel, hands, sleeping, satchel, ashore, nipper, noticing, hints, chores, arrange, holding, on_walls, build, trying, help_yourself, dressing, wash_day, cooking, uses, furniture, tea, chill, crabs, residents, stories, rooms, backup, keeper, postcards, gauge, counts, walk_mark, newer, tides, sea_lumps, plate_finds, islanders, wildlife, kin, housemates, quiet, pastimes, together, moods, cups, sites, stages, ledge, growth, new_shell, moving_day, bank_shells, tunes, hopes, arrivals, bond, links, beds, field, rack, shop, wild, space, surroundings, close, shelf, beckon, scenes, scene_view, story_play, whereabouts, neighbours, album, pictures, tea_guests, silly, going_back]:
 		add_child(part)
 	add_child(known)
 	add_child(tell_us)
@@ -626,6 +628,7 @@ func _process(dt: float) -> void:
 	if sim.dirty and _save_in <= 0.0 and not save_file.is_writing():
 		save(true)
 	together.step(dt)
+	together.outing.step_always(dt)
 	towing.step(dt)
 	new_shell.step(dt)
 	moving_day.step(dt)
@@ -681,10 +684,12 @@ func _process(dt: float) -> void:
 	scene_view.step(dt)
 	story_play.step(dt)
 	counts.step(dt)
+	walk_mark.step(dt)
 	wildlife.step(dt)
 	kin.step(dt)
 	silly.step(dt)
 	dressing.step(dt)
+	help_yourself.step(dt)
 	wash_day.step(dt)
 	tunes.step(dt)
 	links.step(dt)
@@ -923,6 +928,10 @@ func crab_pose() -> Array:
 	var c: Dictionary = sim.state.crab
 	if scene_view.puts_crab():
 		return scene_view.crab_pose()
+	if pastimes.now and pastimes.now.has_method("crab_at"):  # It walks along with them.
+		var beside: Array = pastimes.now.crab_at()
+		if not beside.is_empty():
+			return beside
 	if _approach > 0.0:
 		var a := Island.angle_of("long_sand") - _approach / Island.DOCK_AT
 		return [Vector3(sin(a), 0, cos(a)) * Island.DOCK_AT, a + PI * 0.5]
@@ -1389,6 +1398,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_zoom(1.08 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.92)
 
 
+func since_tap() -> float:
+	return _time - _tapped
+
+
 func _is_button(at: Vector2) -> bool:
 	return hud.dial_has(at) or hud.cog_has(at) or hud.way_home.has(at) or hud.goal_has(at) or together.button_has(at) or crab_button.has(at) or turn_button.has(at) or hud.meal.has(at) or arrivals.has(at)
 
@@ -1424,6 +1437,7 @@ func _drag(by: Vector2) -> void:
 		_turned_at = _time
 		view.spin(by)
 		sim.mark_seen("turned")
+		hints.turned_ago = 0.0
 
 
 ## A tap and then a slide on the same spot does what a pinch does, as in map apps, for whoever has one thumb free. Down is
@@ -1470,6 +1484,7 @@ func _two_fingers() -> void:
 		if absf(_pinched) > 0.05 and not _stepped:
 			_zoom(exp(spread))
 		sim.mark_seen("turned")
+		hints.turned_ago = 0.0
 	_pair = now
 
 

@@ -212,7 +212,7 @@ func step(dt: float) -> void:
 	_step_meant(dt)
 	var at: Vector3 = game.crab.position
 	for id: String in shores:
-		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM)
+		shores[id].visible = Island.landing(id).origin.distance_to(at) < (BAY_FROM if id == Bay.PLACE else SEEN_FROM) or shores[id] == game.shore  # Whoever walks on along the coast still belongs to it.
 	if not game.sim.is_walking() and _dressed != game.sim.state.crab.place:
 		_begin_dressing()
 	while game.mode == game.Mode.SHORE and not _to_dress.is_empty():  # Nobody walks about on half a beach.
@@ -1213,6 +1213,8 @@ func _look_at(tile: Vector2i) -> void:
 	if game.shore == null:
 		return
 	for part: Shore in game.shore.grounds():
+		if game.help_yourself.touch(part.kinds.get(tile, "")):
+			return
 		var lines: Array = game.words.steps.look_at.get(part.kinds.get(tile, ""), [])
 		if not lines.is_empty():
 			if game.wild.touched_fruit(part, tile):  # What lies beside it says enough.
@@ -1284,6 +1286,8 @@ func _say_about(what: String, there: Vector3) -> void:
 		return
 	var way: Vector3 = there - game.person.global_position
 	game.person.rotation.y = atan2(way.x, way.z) - game.shore.rotation.y
+	if game.help_yourself.touch(what):
+		return
 	var lines: Array = game.neighbours.bringing.about(what) if what.begins_with(BroughtPlants.MARK) else game.words.steps.look_at[what]
 	if game.hud.toast_text() == "":
 		_say_with(lines, game.wild.touched_tree(part(), what, there, 2.2))

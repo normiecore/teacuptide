@@ -37,7 +37,7 @@ func enter(shore: Shore) -> void:
 		return
 	if not on:
 		if game.mode == game.Mode.MOVING and game.shore == shore:
-			game.set_mode(game.Mode.SHORE)
+			game.set_mode(game.Mode.VISITING if game.together.away.on() else game.Mode.SHORE)
 		return
 	await pause(0.9)
 	if run != _run:

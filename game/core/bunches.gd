@@ -11,7 +11,7 @@ const STEMS := 3
 ## dark. soft: the animals would rather sleep in there. Everything with a stem is in one of them (tests/bunches_test.gd).
 const KINDS := {
 	"herbs": ["coast_rosemary", "ginger", "plum_ginger", "tea_tree", "sea_spinach"],
-	"day": ["sea_daisy", "coral_daisy", "sky_daisy", "lagoon_daisy", "paper_daisy", "pigface", "beach_glory", "blue_glory", "midnight_glory", "boronia", "white_boronia", "beach_hibiscus"],
+	"day": ["sea_daisy", "fan_flower", "coral_daisy", "sky_daisy", "lagoon_daisy", "paper_daisy", "pigface", "beach_glory", "blue_glory", "midnight_glory", "boronia", "white_boronia", "beach_hibiscus"],
 	"night": ["moonflower", "blush_moonflower"],
 	"soft": ["silver_grass", "nest_fern", "tree_fern", "banksia", "grass_tree"],
 }

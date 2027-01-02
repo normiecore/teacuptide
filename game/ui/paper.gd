@@ -3,7 +3,7 @@ extends RefCounted
 ## Fonts, colours and small parts shared by every panel.
 
 const INK := Color("33405a")
-const SOFT_INK := Color("6b7084")
+const SOFT_INK := Color("5a5f73")
 const PAGE := Color("fbf3e2")
 const EDGE := Color("e6d5b4")
 const WARM := Color("d9694a")

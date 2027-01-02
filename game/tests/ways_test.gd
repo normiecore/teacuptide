@@ -70,7 +70,7 @@ func the_places() -> void:
 			lying += int(sim.content.places[place].spots[kind])
 		check(lying <= Shore.SPOTS[place].pickups.size(), "%s: there is room for the %d things that lie there" % [place, lying])
 		for s: Array in (Middle.SOLID if place == "middle" else Burrows.SOLID):
-			check(s[2] == "" or main.words.steps.look_at.has(s[2]), "there is a word about a %s" % s[2])
+			check(s[2] == "" or main.words.steps.look_at.has(s[2]) or HelpYourself.USED.has(s[2]), "there is a word about a %s" % s[2])
 			check(not taken.has([s[0], s[1]]) or place == "middle" and [s[0], s[1]] in [Shore.SPOTS.middle.seat, Shore.SPOTS.middle.patch_grass], "%s: nothing is put down inside the %s at %s" % [place, s[2], s])
 		main.walker.enter(at, main.home.tile_middle, main.open_at_home)
 		shore.queue_free()

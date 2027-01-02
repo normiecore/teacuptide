@@ -61,6 +61,36 @@ func post() -> void:
 	main.home.refresh()
 	check(flag.call() > 1.0, "and the flag is down once they are read")
 	await wait(0.5)
+	await _post_from_friends(flag)
+
+
+## A friend, and something of each kind that has come.
+func _post_from_friends(flag: Callable) -> void:
+	Visits.switched_on = true
+	var pal := Visits.add_pal(sim, Visits.new_code(), "n_wren", main.clock.now())
+	check(not pal.is_empty(), "there is a friend")
+	var parcel := Friends.leave_parcel(sim, {"kind": "material", "id": "driftwood", "n": 2}, Post.foot(sim, Vector2i(6, 6)), "n_wren", main.clock.now())
+	var far := Vector2(Sim.tile_of(parcel) - Vector2i(2, 2))
+	check(not parcel.is_empty() and far.length() <= 2.3, "a parcel stands at the foot of the box")
+	var card: Dictionary = main.pictures.keep_given("{}", {}, "Wren")
+	Post.card_came(sim, card.id, "Wren")
+	Post.card_came(sim, "12", "Wren")  # One that isn't on this phone.
+	await until(func() -> bool: return absf(flag.call()) < 0.1, "the flag goes up by itself")
+	await tap_thing("postbox", Vector3(0, 1.0, 0))
+	await until(func() -> bool: return main.hud.is_open(), "the post is laid out")
+	await wait(0.4)
+	await picture("post_list")
+	check(main.furniture.sets.island._post_rows(thing("postbox")).size() == 3, "a row for the parcel, the picture and the letters")
+	check(Post.cards(sim).size() == 1, "and a card that isn't here is let go")
+	Post.card_seen(sim, card.id)
+	main.hud.close()
+	sim.state.home.items.erase(sim.by_uid(int(parcel.uid)))
+	main.home.refresh()
+	await until(func() -> bool: return flag.call() > 1.0, "and it goes down again")
+	Favours.finish(sim, "f_post", main.clock.now())
+	main.home.refresh()
+	await wait(0.4)
+	await picture("post_plate")
 
 
 func case() -> void:

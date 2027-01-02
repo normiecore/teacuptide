@@ -448,7 +448,7 @@ static func _dome(m: MeshKit) -> void:
 
 
 const GROWS := {
-	"sea_daisy": ["daisy", Color("f4c22f"), Color("a8622a")], "paper_daisy": ["daisy", Color("fff3d2"), Color("e3a32c")], "coral_daisy": ["daisy", Color("ee6a4c"), Color("f6cf6a")], "sky_daisy": ["daisy", Color("8cc4ee"), Color("f2c94a")],
+	"sea_daisy": ["daisy", Color("f4c22f"), Color("a8622a")], "fan_flower": ["daisy", Color("9a7be0"), Color("f2c94a")], "paper_daisy": ["daisy", Color("fff3d2"), Color("e3a32c")], "coral_daisy": ["daisy", Color("ee6a4c"), Color("f6cf6a")], "sky_daisy": ["daisy", Color("8cc4ee"), Color("f2c94a")],
 	"lagoon_daisy": ["daisy", Color("4fc4b0"), Color("f7e3a0")], "pigface": ["pigface", Color("e2509a"), Color("f7d558")], "sea_spinach": ["spinach", Color("5f9e4a"), Color("a9cf6a")], "silver_grass": ["grass", Color("86a878"), Color("f1ead4")],
 	"nest_fern": ["nest", Color("4fa544"), Color("a4d05a")], "tree_fern": ["fern", Color("3f8f46"), Color("8a5f3c")], "taro": ["taro", Color("3d9060"), Color("a8d49a")],
 	"beach_glory": ["climber", Color("8a4fc4"), Color("4f9a46")], "blue_glory": ["climber", Color("3f74d0"), Color("4a9450")], "midnight_glory": ["climber", Color("3a2f7a"), Color("3f7f4c")], "moonflower": ["climber", Color("fdf8e6"), Color("3f8a50")],

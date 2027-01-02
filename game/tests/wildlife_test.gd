@@ -37,7 +37,7 @@ func test_data() -> void:
 	for id: String in Wildlife.all():
 		var a: Dictionary = Wildlife.all()[id]
 		check(ResourceLoader.exists("res://look/models/animals/%s.gd" % id), "%s has a model" % id)
-		check((a.where.size() > 0 or a.has("passes") or a.has("caught")) and a.lines.size() >= 2 and a.meet != "" and a.gentle != "" and a.fact != "", "%s has a place to be and things to be said about it" % id)
+		check((a.where.size() > 0 or a.has("passes") or a.has("caught") or CoastWalk.data.animals.any(func(p: Dictionary) -> bool: return p.who.any(func(w: Dictionary) -> bool: return w.id == a.get("along", "") or w.id == id and a.has("along")))) and a.lines.size() >= 2 and a.meet != "" and a.gentle != "" and a.fact != "", "%s has a place to be and things to be said about it" % id)
 		check(Wildlife.OFTEN.has(a.often), "%s: how often is known" % id)
 		check(Deeds.fault(content, a.get("after", [])) == "" and Deeds.is_lasting(a.get("after", [])), "%s: what it waits for can be done, and stays done: %s" % [id, Deeds.fault(content, a.get("after", []))])
 		var kinds: Array = Animal.code(id).KINDS

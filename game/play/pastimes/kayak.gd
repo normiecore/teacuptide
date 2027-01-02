@@ -721,6 +721,7 @@ func _run(dt: float) -> void:
 		stage = FALL
 		_t = 0.0
 		boat.fall()
+		Outings.did(game.sim, id, game.clock.now(), _friends.keys().filter(func(w: String) -> bool: return _friends[w].g != AWAY))
 		game.person.play("cheer")
 		_tell()
 

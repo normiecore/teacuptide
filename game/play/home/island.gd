@@ -70,14 +70,77 @@ func _play(thing: Dictionary) -> void:
 
 
 func _open_post(thing: Dictionary) -> void:
-	var letters := int(Tides.of(game.sim).letters)
-	if letters < 1:
+	var sim: Sim = game.sim
+	var rows := _post_rows(thing)
+	var letters := int(Tides.of(sim).letters)
+	var friends: bool = not Visits.friends(sim).is_empty()
+	if rows.is_empty():
 		game.sound.effect("knock", 1.1, 0.6)
-		say("post_none")
+		say("post_none_friends" if friends else "post_none")
 		return
-	keep(thing, "read", letters)
+	if rows.size() == 1 and letters > 0 and not friends:
+		_open_letters(thing)
+		return
+	game.sound.effect("creak", 1.3, 0.5)
+	var hud: Hud = game.hud
+	var last := [hud._answer("Close", hud.close, 18)]
+	if friends:
+		last.push_front(hud._answer(line("post_friends"), game.together.neighbours.open_page, 18))
+	hud.open_parts([hud._line(line("post_title"), 21), FriendList.new(rows, hud._root.get_viewport_rect().size.y), hud._side_by_side(last, last.size())], hud.close)
+
+
+## A row for each thing that has come, whatever is new first. Parcels stay until they are opened, and letters in bottles for good.
+func _post_rows(thing: Dictionary) -> Array:
+	var sim: Sim = game.sim
+	var radio: Radio = game.together.radio
+	var rows := []
+	for pal: Dictionary in Visits.friends(sim):
+		if not radio.unread(pal).is_empty():
+			rows.append(_post_row(radio.called(pal), line("post_line"), radio.pages.open_friend.bind(pal)))
+	for card: Dictionary in Post.cards(sim).duplicate():
+		var at: int = game.pictures.all().find_custom(func(p: Dictionary) -> bool: return p.id == card.p)
+		if at < 0:  # Deleted, or it came to the player's other phone.
+			Post.card_seen(sim, card.p)
+			continue
+		var p: Dictionary = game.pictures.all()[at]
+		rows.append(_post_row(card.by, line("post_card" if Pictures.is_card(p) else "post_picture"), game.pictures.open_page.bind(Callable(), p)))
+	for parcel: Dictionary in Post.parcels(sim):
+		rows.append(_post_row(Friends.name_of(str(parcel.get("from", ""))), line("post_parcel"), func() -> void:
+			game.hud.close()
+			game.together.open_parcel(parcel)))
+	var letters := int(Tides.of(sim).letters)
+	if letters > 0:
+		var is_new := Post.has_new_letter(sim, thing)
+		var row := _post_row(line("post_letters"), line("post_letters_new") if is_new else line("post_letter" if letters == 1 else "post_letters_n").format({"n": letters}), _open_letters.bind(thing))
+		row.lit = is_new
+		rows.append(row)
+	return rows
+
+
+func _post_row(from: String, says: String, open: Callable) -> Dictionary:
+	return {"name": game.together._start_name(from), "says": says, "lit": true, "dye": "", "open": open}
+
+
+func _open_letters(thing: Dictionary) -> void:
+	keep(thing, "read", int(Tides.of(game.sim).letters))
 	game.tides.open_page()
 	game.tides.page.show_mine()
+
+
+## Brings the box when it is time, and keeps its flag right. Once a second.
+func _see_to_post() -> void:
+	var sim: Sim = game.sim
+	if game.together.away.on():
+		return
+	if Post.bring(sim):
+		game.nipper.later(line("post_came"))
+	sim.lines_wait = Visits.friends(sim).any(func(p: Dictionary) -> bool: return not game.together.radio.unread(p).is_empty())
+	var box := Post.standing(sim)
+	if box.is_empty():
+		return
+	var flag := part_of(box, "flag")
+	if flag and (flag.rotation.x < 0.8) != Post.has_news(sim, box):
+		game.home.refresh()
 
 
 # --- The suitcase: a seat until somebody asks for more ------------------------------------------------------------------------
@@ -155,6 +218,7 @@ func step(dt: float) -> void:
 	_look_again = 1.0
 	if game.mode != game.Mode.HOME or game.hud.cloth.open:
 		return
+	_see_to_post()
 	_cases = game.sim.state.home.items.filter(func(i: Dictionary) -> bool: return i.id == "old_case" and own(i, "open", false))
 	for thing: Dictionary in _cases:  # It shuts by itself when they have gone.
 		var node := node_of(thing)

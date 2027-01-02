@@ -147,7 +147,7 @@
  ],
  "report_to": "hello@teacuptide.com",
  "taken": ["n_wren", "n_marram"],
- "once": ["tea_dresser", "crab_nook", "deep_bell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab", "diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "washed_radio", "ship_anchor", "figurehead"],
+ "once": ["tea_dresser", "crab_nook", "deep_bell", "humming_shell", "door_lamp", "ferry_bucket", "big_teapot", "first_cup", "tin_bath", "half_shell", "guest_book", "knitting_basket", "mending_tray", "teacup_sign", "somebody_sign", "music_stand", "postbox", "old_case", "map_table", "peg_basket", "writing_box", "lighthouse", "diver_helmet", "copper_kettle", "ship_lamp", "clockwork_crab", "diver_boots", "sea_globe", "musical_box", "weather_glass", "concertina", "ship_compass", "washed_radio", "ship_anchor", "figurehead"],
  "gestures": [
   [
    "wave",
@@ -583,9 +583,23 @@
   "begun": "They've started. You can join in next time.",
   "full": "It's full this time."
  },
+ "outing": {
+  "asks": "{name}: {ask}",
+  "asks_far": "{name}: {ask} (Your crab walks to {place} first.)",
+  "asked": "Asked. You set off now, and whoever says yes comes too.",
+  "yes": "{name} is coming.",
+  "host_first": "Asked {name}. It's their crab, so you go when they say yes.",
+  "now": "{what}: {name} is here. Set off?",
+  "skips": "{name} would like to skip the walk. Touch Skip the walk if you would too.",
+  "skips_too": "Waiting for {names} to touch Skip the walk too.",
+  "cant": "{crab} can't set off for {place} from here. Ask again at home.",
+  "off": "{name} isn't coming after all."
+ },
  "alongside": {
   "stones": "Skim stones too",
   "kayak": "Go up the rope too",
+  "cafe": "Come into the café too",
+  "coast_path": "Walk along too",
   "sand": "Draw in the sand too",
   "stars": "Join up the stars too",
   "cup": "Sit by the cup too",

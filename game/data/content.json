@@ -85,6 +85,7 @@
   {"id": "tree_fern", "name": "Tree fern", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "curled fronds", "tags": ["tree", "leaf", "damp", "tall"]},
   {"id": "quince", "name": "Quince tree", "area": "home", "phase": "later", "with": "hill_terraces", "grow_hours": 72, "bear_hours": 48, "gift": "quinces", "tags": ["tree", "fruit", "tall", "food"]},
   {"id": "tea_tree", "name": "Coast tea tree", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 24, "gift": "tea tree sprigs", "tags": ["tree", "flower", "tall"]},
+  {"id": "fan_flower", "name": "Fan-flower", "area": "home", "phase": "first", "grow_hours": 20, "bear_hours": 24, "gift": "mauve flowers", "tags": ["flower", "low"]},
   {"id": "boronia", "name": "Pink boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "pink bells", "tags": ["flower", "nectar", "low"]},
   {"id": "white_boronia", "name": "White boronia", "area": "home", "phase": "first", "grow_hours": 48, "bear_hours": 24, "gift": "white bells", "tags": ["flower", "nectar", "low"]},
   {"id": "mangrove", "name": "Mangrove", "area": "home", "phase": "first", "grow_hours": 96, "bear_hours": 48, "gift": "mangrove pods", "tags": ["tree", "leaf", "tall"]}
@@ -146,6 +147,7 @@
   {"id": "patchwork", "name": "Patchwork blanket", "phase": "first", "found": true, "cost": {}, "tags": ["ground"], "size": [2, 2]},
   {"id": "patchwork_cushion", "name": "Patchwork cushion", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "deep_bell", "name": "Bell from below", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "humming_shell", "name": "Humming shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "door_lamp", "name": "Doorway lamp", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake", "lamp"]},
   {"id": "ferry_bucket", "name": "Ferry bucket", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "big_teapot", "name": "Big teapot", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
