@@ -638,6 +638,7 @@ const TOGETHER := [
 	preload("res://ui/garment_shape.gd"),
 	preload("res://ui/map_view.gd"),
 	preload("res://ui/place_name.gd"),
+	preload("res://ui/outing_page.gd"),
 	preload("res://ui/pictures_page.gd"),
 	preload("res://ui/scarf_side.gd"),
 	preload("res://ui/spotted_page.gd"),
