@@ -1717,7 +1717,9 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
 	if thing.is_empty():  # The head too, which is far from the middle when seen from close by. What stands behind it goes first.
-		on_me = minf(on_me, screen_gap(person.face(), at))
+		var on_head := screen_gap(person.face(), at)
+		if not wildlife.visitor_at(at, on_head):
+			on_me = minf(on_me, on_head)
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
 	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)) and not wildlife.visitor_at(at, minf(hands.gap_to_thing - 12.0, screen_gap(nipper.head(), at))):

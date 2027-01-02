@@ -556,11 +556,11 @@ static func _sandal_alone(m: MeshKit) -> void:
 		var a := u * TAU
 		var b := v * TAU
 		var r := 1.0 + 0.10 * cos(b)
-		return Vector3(cos(a) * 0.088 * r, -0.408 + 0.013 * sin(b), 0.052 + sin(a) * 0.150 * r), Color("7a4a30"), true)
-	m.ball(Vector3(0, -0.408, 0.052), Vector3(0.090, 0.012, 0.152), Color("c79a68"), 14, 4)
+		return Vector3(cos(a) * 0.088 * r, -0.408 + 0.012 * sin(b), 0.060 + sin(a) * 0.136 * r), Color("7a4a30"), true)
+	m.ball(Vector3(0, -0.408, 0.060), Vector3(0.090, 0.012, 0.138), Color("c79a68"), 14, 4)
 	for band: Array in [[0.098, 0.084, 0.060], [0.020, 0.082, 0.066]]:  # Over the toes, and over the top of the foot.
 		_hoop(m, band[0], band[1], band[2], strap)
-	m.tube([Vector3(-0.076, -0.345, 0.005), Vector3(-0.050, -0.325, -0.066), Vector3(0, -0.320, -0.086), Vector3(0.050, -0.325, -0.066), Vector3(0.076, -0.345, 0.005)], [0.013, 0.014, 0.014, 0.014, 0.013], strap, 5, 8)
+	m.tube([Vector3(-0.076, -0.345, 0.005), Vector3(-0.050, -0.325, -0.054), Vector3(0, -0.320, -0.071), Vector3(0.050, -0.325, -0.054), Vector3(0.076, -0.345, 0.005)], [0.013, 0.012, 0.011, 0.012, 0.013], strap, 5, 8)
 	m.ball(Vector3(0.060, -0.322, 0.020), Vector3(0.016, 0.018, 0.018), Color("f3d078"), 7, 4)
 
 
@@ -586,13 +586,13 @@ static func _slipper(m: MeshKit) -> void:
 ## To just over the ankle, with a thick sole, a padded edge and laces up the front.
 static func _walking_boot(m: MeshKit) -> void:
 	var hide := Color(Wardrobe.about("walking_boots").base)
-	m.tube([Vector3(0, -0.335, 0.008), Vector3(0, -0.28, 0.006), Vector3(0, -0.225, 0.008)], [0.098, 0.097, 0.099], hide, 12, 4)
+	m.tube([Vector3(0, -0.335, 0.008), Vector3(0, -0.28, 0.006), Vector3(0, -0.225, 0.020)], [0.098, 0.096, 0.094], hide, 12, 4)
 	m.ball(Vector3(0, -0.345, 0.059), Vector3(0.113, 0.080, 0.164), hide, 14, 8)
 	m.ball(Vector3(0, -0.362, 0.150), Vector3(0.092, 0.052, 0.080), hide.darkened(0.22), 11, 6)  # The toe cap.
 	m.surf(14, 6, func(u: float, v: float) -> Vector3:
 		var a := v * TAU
-		return Vector3(cos(u * TAU) * (0.100 + 0.014 * cos(a)), -0.222 + 0.019 * sin(a), 0.010 + sin(u * TAU) * (0.098 + 0.014 * cos(a))), CREAM, true)
-	m.ball(Vector3(0, -0.400, 0.060), Vector3(0.122, 0.024, 0.172), Color("4a3a34"), 14, 4)
+		return Vector3(cos(u * TAU) * (0.100 + 0.014 * cos(a)), -0.222 + 0.019 * sin(a), 0.022 + sin(u * TAU) * (0.094 + 0.012 * cos(a))), CREAM, true)
+	m.ball(Vector3(0, -0.402, 0.064), Vector3(0.118, 0.022, 0.160), Color("4a3a34"), 14, 4)
 	for i in 3:
 		var at := [Vector3(0, -0.245, 0.112), Vector3(0, -0.285, 0.132), Vector3(0, -0.302, 0.166)][i] as Vector3
 		m.tube([at + Vector3(-0.042, 0, -0.016), at, at + Vector3(0.042, 0, -0.016)], [0.009, 0.010, 0.009], Color("f3d078"), 5, 4)
