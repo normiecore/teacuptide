@@ -235,6 +235,58 @@ func case_socks_and_a_name() -> void:
 	check(Favours.is_told(sim, "m_name:quiet"), "and he has a name")
 
 
+## Somebody stood beside Bartle on "Bartle asked if you take luggage", and the list and Nipper said only that again.
+func case_the_lift_says_what_is_next() -> void:
+	await _begin("river_mouth", [{"told": "m_name"}], func(s: Dictionary) -> void:
+		s.favours.told.erase("r_bartle")
+		s.favours.told.erase("m_slippers")
+		s.choices.c_lamp = "lit"
+		s.folk.aboard = [])
+	var step: Dictionary = Story.about(5).steps.filter(func(s: Dictionary) -> bool: return s.get("done", []) == [{"told": "r_bartle"}])[0]
+	var how := func() -> String: return Story.how(sim, step, main.content.name_of)
+	check("Bartle" in how.call() and "There's room" in how.call() and "River Mouth" not in how.call(), "a place nobody has been to isn't named: " + how.call())
+	for place: String in ["river_mouth", "washing_cove"]:
+		sim.state.places[place] = sim.state.places.get(place, {}).merged({"visits": 1}, true)
+	check("Bartle" in how.call() and "River Mouth" not in how.call() and "There's room" in how.call(), "who and the answer, and not where to whoever is there: " + how.call())
+	sim.state.crab.place = "long_sand"
+	check("River Mouth" in how.call(), "from somewhere else, where he is: " + how.call())
+	sim.state.crab.place = "river_mouth"
+	main.hopes.open_page()
+	await until(func() -> bool: return main.crabs.book is HopePage, "the list opens", 5.0)
+	var book: HopePage = main.crabs.book
+	book.side = HopePage.STORY
+	book.unroll(Story.task(sim).id)
+	book._lay(false)
+	await wait(1.0)
+	var said := func() -> Array: return book._list.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	check(step.text in said.call() and how.call() not in said.call(), "the step stands there, and nothing is said before anybody asks")
+	check(button("Show me how") != null, "with a button for how, for the first of them")
+	book._show_how(step.idea)
+	await wait(0.6)
+	check(how.call() in said.call(), "a touch says how: %s" % [said.call().slice(0, 12)])
+	await picture("five_lift_how")
+	main.crabs.close_book()
+	await wait(0.5)
+	await _ashore()
+	for i in 8:
+		if button("Another day") != null:
+			break
+		main.islanders.talk("bartle")
+		await _through("")
+		await wait(0.4)
+	main.islanders.talk("bartle")
+	await _through("Another day")
+	await wait(1.0)
+	check(not Folk.is_aboard(sim, "bartle") and Folk._ride_for(sim, "bartle") == "r_bartle", "after “Another day” he asks again at the next touch")
+	Folk.of(sim).aboard = [{"id": "r_hetty", "who": "baker", "walks": 0, "visit": 0}, {"id": "r_dot", "who": Folk.rides().r_dot.who, "walks": 0, "visit": 0}]
+	check("seats" in how.call(), "with the crab full it says so: " + how.call())
+	Folk.of(sim).aboard = []
+	Folk.board(sim, "r_bartle")
+	check("Washing Cove" in how.call(), "aboard, where he gets off: " + how.call())
+	Favours.tell(sim, "m_slippers", GameClock.time())
+	check("cases" in how.call(), "in his slippers, where his shoes are: " + how.call())
+
+
 func case_his_shoes() -> void:
 	await _begin("washing_cove", [{"told": "m_name"}], func(s: Dictionary) -> void:
 		s.favours.told.erase("r_bartle")

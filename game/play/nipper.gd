@@ -619,7 +619,15 @@ func go_to_it(key: String) -> void:
 ## The hint for what is at hand, or what it takes where that is no secret.
 func _hint() -> String:
 	var lines: Dictionary = game.words.guide[idea.id]
+	if idea.id.begins_with(Story.STEP) and not Story.step_of(idea.id).has("hint"):  # Its hint would be its name again.
+		return _plain()
 	return lines.plain if lines.get("open", false) else lines.stuck
+
+
+## Exactly how. A step of the story says what is next in it now (Story.how).
+func _plain() -> String:
+	var how := Story.how(game.sim, Story.step_of(idea.id), game.content.name_of) if idea.id.begins_with(Story.STEP) else ""
+	return how if how != "" else game.words.guide[idea.id].plain
 
 
 ## Somebody has got no further with it for some minutes.
@@ -1130,7 +1138,7 @@ func ask(line := false, chosen := false) -> void:
 	var words: String = _hint() if (beside or _fill(lines.say, idea) == _last) and lines.has("stuck") else Sayings.next(game.sim, "guide " + idea.id, lines.say)
 	if Quests.is_one(game.words, idea.id):
 		if help_with(idea.id) == Quests.Help.TOLD:
-			words = lines.plain
+			words = _plain()
 		elif words == _hint():
 			help(idea.id, Quests.Help.HINT)
 	if not line:

@@ -53,7 +53,7 @@
       {"text": "Bartle's socks are all on the line", "did": "Nell was very pleased with the socks", "after": [{"heard": "pim:place"}, {"told": "r_bartle"}], "done": [{"told": "m_pairs"}], "at": "washing_cove"},
       {"job": "wet_washing"},
       {"text": "Bartle has stopped under the last sheet", "did": "The day you came, you were the one who got the washing in", "after": [{"job": "wet_washing"}], "done": [{"told": "m_wet_1"}], "at": "washing_cove"},
-      {"text": "Everybody has something behind their back", "did": "They made you a sign: SOMEBODY LIVES HERE", "after": [{"told": "m_wet_1"}, {"told": ["r_hetty", "r_dot", "r_low", "r_high", "r_maud"]}], "done": [{"told": "m_board"}], "at": "home"},
+      {"text": "Everybody has something behind their back", "did": "They made you a sign: SOMEBODY LIVES HERE", "plain": "At home, touch your hammock or bed and sleep until the morning. Everybody comes up then.", "after": [{"told": "m_wet_1"}, {"told": ["r_hetty", "r_dot", "r_low", "r_high", "r_maud"]}], "done": [{"told": "m_board"}], "at": "home"},
       {"text": "Nothing to do today", "plain": "Touch the cup on its string at home, and let it down.", "did": "Something came up with the cup", "after": [{"told": "m_board"}], "done": [{"seen": "story:label"}], "at": "home"}
     ]
   },
