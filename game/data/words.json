@@ -1165,7 +1165,7 @@
  "touches": {"ledge_ladder": "climb it", "zip_post": "ride down", "basket_post": "ride across",
   "hoop_chair": "sit down", "painted_drawers": "change clothes", "frilled_lamp": "light it or put it out", "oval_mirror": "change clothes", "button_couch": "sit down", "shell_wardrobe": "change clothes", "letter_desk": "read what's in it",
   "paper_lantern": "light it or put it out", "picnic_hamper": "open or close it",
-  "soap": "wash something with it", "tune_box": "hear its tune", "tea_box": "open or shut it",
+  "soap": "wash something with it", "tile_island": "see the next island", "tune_box": "hear its tune", "tea_box": "open or shut it",
   "wall_lamp": "light it or put it out", "wall_hanging": "weave another pattern", "pot_lamp": "light it or put it out", "coloured_window": "see another picture", "framed_painting": "look closer", "fruit_garland": "make it swing", "bunch_hook": "hang a bunch", "washstand": "wash your face", "folding_screen": "change clothes", "towel_rail": "dry your hands", "sofa": "sit down", "long_sofa": "sit down", "low_table": "put your finds on it", "curtains": "open or close them",
   "washed_bottle": "put a flower in it", "washed_jar": "light it or put it out", "washed_tin": "keep something in it", "diver_helmet": "fill it with water", "copper_kettle": "make tea", "ship_lamp": "light it or put it out", "clockwork_crab": "wind it up",
   "diver_boots": "put flowers in them", "sea_globe": "turn it over", "musical_box": "wind it up", "weather_glass": "see what's coming", "concertina": "play it", "ship_compass": "see where the crab is going", "washed_radio": "write to a friend", "ship_anchor": "ring it", "figurehead": "look up at her",
@@ -1195,6 +1195,7 @@
  },
  "objects": {
   "soap": "It smells better than either of us.",
+  "tile_island": "Is that us? We're in a very small sea.",
   "tune_box": "Eight notes, and they're all yours.",
   "tea_box": "Two cups. One's for company.",
   "hut": "One room, one window, one hook for a coat. Go in, the door's open.",

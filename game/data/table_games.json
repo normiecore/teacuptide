@@ -1,0 +1,56 @@
+{
+"note": "Games for the table by the window in the penguins' café (core/table_games.gd says how one plugs in). least and most: how many play. after: what has to have happened before it lies in the box, as in core/deeds.gd, or {\"outing\": ID}. patience: after so many seconds without a move anybody else may go on; without it everybody waits. how: said when it is put out, until the player has finished one. words: what the buttons and lines of this game say. {who} is whoever moved, {name} and {n} what it was about. In tiles, animals has who can come to live in a water (w), a wood (g) or on the sand (s); the first of each comes even if the player has met none. specials: what may stand on a tile, which ground it needs, and where somebody has to have been first.",
+"games": [
+ {"id": "tiles", "name": "Island tiles", "least": 1, "most": 4, "patience": 40, "how": "Lay a tile where its edges match. Close a wood, a beach or some water in all round, and somebody moves in.",
+  "words": {"pick": "Choose a tile", "where": "Touch where it goes", "turn": "Touch it again to turn it.", "do": "Lay it", "new": "It's closed all round now, and the {name} has moved in.", "over": "The island is whole. It goes home with you."}},
+ {"id": "pairs", "name": "Pairs", "least": 1, "most": 4, "patience": 40, "how": "Turn over two cards. If it's the same animal twice, you go again.",
+  "words": {"pick": "Turn over two cards", "second": "And one more", "pair": "Two {name} cards, so another go.", "over": "Everybody has been found."}},
+ {"id": "dominoes", "name": "Shell dominoes", "least": 2, "most": 4, "how": "Join ends with the same number of shells. It's over when somebody has none left to lay.",
+  "words": {"pick": "Choose a domino", "do": "Lay it", "take": "Nothing fits. Take one", "pass": "Nothing fits. Pass", "took": "{who} took one.", "none": "{who} had none that fit.", "over": "{who} ran out of dominoes first.", "stuck": "Nobody can lay one, so the game is over."}},
+ {"id": "fish", "name": "Go fish", "least": 2, "most": 4, "after": [{"fished": 1}], "how": "Ask for a fish you hold, and go again if you get one. Four the same go down on the table.",
+  "words": {"pick": "Choose a fish to ask for", "whom": "Who will you ask?", "do": "Ask for {name}", "asks": "{who} asked {whom} for {name}.", "got": "{n} handed over, so another go.", "fished": "None there, so {who} took a card from the pool.", "lucky": "None there, but {who} fished one out of the pool. Another go.", "none": "None there, and the pool is empty.", "set": "{who} put down all four {name}.", "over": "All the fish have been found."}},
+ {"id": "sowing", "name": "Shell sowing", "least": 2, "most": 2, "how": "Touch a hollow on your side. Its shells go round one by one, and if the last lands in your bowl, you go again.",
+  "words": {"pick": "Touch a hollow on your side", "again": "The last shell landed in the bowl, so {who} can go again.", "took": "{who} ended in an empty hollow and took {n} shells.", "over": "All the shells are in. {who} has the most, {n}.", "over_me": "All the shells are in. You have the most, {n}.", "even": "All the shells are in, 24 each."}}
+],
+"words": {
+ "play": "Play something",
+ "ask": "What shall we play?",
+ "alone": "{who} will play with you.",
+ "left": "{name}: carry on",
+ "not_now": "Not now",
+ "turn": "{who}'s turn",
+ "watch": "You can play the next one",
+ "stop": "Stop for now",
+ "stopped": "The game is kept as it lies.",
+ "gone": "The game is kept for when you're both here.",
+ "gone_all": "The game is kept for when everybody's here.",
+ "clear": "Clear the table",
+ "another": "Play another",
+ "you": "you",
+ "You": "You",
+ "keith": [
+  "~ Keith has put his tray down. He's looking at the table.",
+  "~ Keith sits in, standing up."
+ ]
+},
+"tiles": {
+ "animals": {
+  "w": ["reef_fish", "pool_turtle", "platypus", "swan", "pelican", "egret", "swamphen", "octopus", "sea_turtle", "seahorse", "ray", "mudskipper", "dugong"],
+  "g": ["wagtail", "quokka", "kangaroo", "wombat", "echidna", "possum", "cassowary", "lyrebird", "galah", "kookaburra", "tree_frog", "goanna", "bluetongue", "tree_roo", "bandicoot"],
+  "s": ["gull", "oystercatcher", "plover", "little_penguin", "sea_lion", "tern", "turnstone", "spoonbill", "cormorant"]
+ },
+ "specials": [
+  {"id": "driftwood", "on": "s"},
+  {"id": "cafe", "on": "s", "after": [{"outing": "cafe"}]},
+  {"id": "fire", "on": "s", "after": [{"outing": "campfire"}]},
+  {"id": "signpost", "on": "g", "after": [{"outing": "coast_path"}]},
+  {"id": "kayak", "on": "w", "after": [{"outing": "kayak"}]},
+  {"id": "lilies", "on": "w", "after": [{"been": "green_pool"}]},
+  {"id": "rocks", "on": "w", "after": [{"been": "sounding_caves"}]},
+  {"id": "washing", "on": "g", "after": [{"been": "washing_cove"}]},
+  {"id": "flowers", "on": "g", "after": [{"been": "grass_shoulder"}]}
+ ]
+},
+"pairs": {"animals": ["gull", "oystercatcher", "plover", "wagtail", "tree_frog", "pool_turtle", "kingfisher", "quokka"]},
+"fish": {"fish": ["sand_whiting", "garfish", "yellowfin_bream", "dusky_flathead", "sea_mullet", "rainbowfish", "luderick", "john_dory", "leatherjacket"]}
+}

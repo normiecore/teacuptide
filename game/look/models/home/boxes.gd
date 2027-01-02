@@ -1,9 +1,9 @@
 extends RefCounted
-## Soap, a tune box and a tea box. See FurnitureModels for what the constants here mean, and core/layered.gd for things made of other things.
+## Soap, a tune box, a tea box and an island of tiles. See FurnitureModels for what the constants here mean, and core/layered.gd for things made of other things.
 
-const HEIGHT := {"soap": 0.26, "tune_box": 0.44, "tea_box": 0.87}
-const UNDER := {"soap": [0.30, 0.22, 0.75], "tune_box": [0.38, 0.28, 0.82], "tea_box": [0.40, 0.30, 0.82]}
-const MATTER := {"soap": "stone", "tune_box": "wood", "tea_box": "wood"}
+const HEIGHT := {"soap": 0.26, "tune_box": 0.44, "tea_box": 0.87, "tile_island": 0.34}
+const UNDER := {"soap": [0.30, 0.22, 0.75], "tune_box": [0.38, 0.28, 0.82], "tea_box": [0.40, 0.30, 0.82], "tile_island": [0.40, 0.40, 0.62]}
+const MATTER := {"soap": "stone", "tune_box": "wood", "tea_box": "wood", "tile_island": "wood"}
 
 const Play := preload("res://look/models/home/play.gd")
 const PLAIN := Color("ffe9b8")  ## Soap with nothing in it but a coconut.
@@ -40,10 +40,13 @@ static func own_look(thing: Dictionary) -> String:
 			var it := Soap.tidy(thing.get("look"))
 			return "" if it.scent == "" and it.left == Soap.WASHES else JSON.stringify(it)
 		"tea_box": return Layered.own_look(thing)
+		"tile_island": return TableGames.isle_of(thing)
 	return ""
 
 
 static func own_mesh(id: String, own: String) -> ArrayMesh:
+	if id == "tile_island":
+		return TableModels.isle(own)
 	var it: Variant = JSON.parse_string(own)
 	if not it is Dictionary:
 		it = {}
@@ -53,6 +56,14 @@ static func own_mesh(id: String, own: String) -> ArrayMesh:
 			return _drawn(3, func(m: MeshKit) -> void: _bar_on_dish(m, bar.scent, bar.left))
 		"tea_box": return _tea(it.get("parts", []) if it.get("parts") is Array else [], it.get("look", {}) if it.get("look") is Dictionary else {})
 	return ObjectModels.get_mesh(id)
+
+
+# --- An island of tiles -------------------------------------------------------------------------------------------
+
+
+## Before it has one it is only what it stands on.
+static func _tile_island(m: MeshKit) -> void:
+	TableModels.stand(m)
 
 
 # --- Soap ---------------------------------------------------------------------------------------------------------
