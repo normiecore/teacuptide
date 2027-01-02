@@ -405,7 +405,10 @@
  },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
-  "frame": "Drag to turn, pinch to zoom.\nTouch an animal to see what it is.",
+  "frame": "Drag to turn, pinch to zoom.\nTouch an animal for its name.",
+  "walks": "Touch the ground to walk there.",
+  "me_in": "Get in the picture",
+  "me_out": "Step out of shot",
   "auto": "Auto", "page": "Read more",
   "kept": "It's in Pictures, and stays on this phone until you delete it.",
   "lapse": "A whole day in eight seconds. The white button starts it.", "lapse_kept": "The day is in Pictures, and stays on this phone until you delete it.", "lapse_not": "It can't stand here. Try your garden or a beach, with nobody visiting and your crab standing still.",

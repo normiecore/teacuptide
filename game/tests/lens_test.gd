@@ -5,7 +5,7 @@ extends "res://tests/close_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["light", "blur", "plain", "slider", "pinch", "swaps", "a_bird", "gone", "its_page", "auto", "lines", "slow_phone", "fits_large"]))
+		OS.set_environment("ONLY", ",".join(["light", "blur", "angles", "eyes", "walks", "before", "walks_up", "plain", "slider", "pinch", "swaps", "a_bird", "gone", "its_page", "auto", "lines", "slow_phone", "fits_large"]))
 
 
 func camera() -> CameraPage:
@@ -68,11 +68,115 @@ func case_light() -> void:
 
 
 func case_blur() -> void:
-	var open := Glass.blur_of(300.0, 2.8, 10.0)
-	check(open > Glass.blur_of(300.0, 16.0, 10.0) * 4.0, "a wide aperture blurs more than a small one")
-	check(open > Glass.blur_of(28.0, 2.8, 10.0) * 2.0, "a long lens more than a wide one")
-	check(Glass.blur_of(300.0, 2.8, 20.0) < open, "and somebody near more than somebody far")
+	var open := Glass.blur_of(105.0, 4.0, 5.0)
+	check(absf(open - 105.0 * 105.0 / (4.0 * 5000.0 * Glass.FILM)) < 0.0001, "as in a real lens: %s" % open)
+	check(open > Glass.blur_of(105.0, 16.0, 5.0) * 3.9, "a wide aperture blurs more than a small one")
+	check(open > Glass.blur_of(24.0, 4.0, 5.0) * 15.0, "a long lens much more than a wide one")
+	check(Glass.blur_of(105.0, 4.0, 10.0) < open, "and somebody near more than somebody far")
 	check(Glass.blur_of(300.0, 2.8, 0.0) <= Glass.SOFTEST, "never so much that nothing is left")
+
+
+## From corner to corner each length sees what it does on a full-frame camera.
+func case_angles() -> void:
+	var wide := Postcard.WINDOW.size.x / Postcard.WINDOW.size.y
+	for real: Array in [[16.0, 107.0], [24.0, 84.1], [35.0, 63.4], [50.0, 46.8], [85.0, 28.6], [105.0, 23.3], [400.0, 6.2]]:
+		var across := rad_to_deg(2.0 * atan(Glass.high_of(real[0]) * sqrt(1.0 + wide * wide) * 0.5))
+		check(absf(across - real[1]) < 0.3, "%d mm sees %.1f degrees: %.1f" % [real[0], real[1], across])
+
+
+func eyes() -> OwnEyes:
+	return main.postcards.eyes
+
+
+## The picture is taken from the player's eyes, they aren't in it, and a finger turns it as far as the picture moves.
+func case_eyes() -> void:
+	await calm_home()
+	var turn: float = main.view.turn
+	var zoom: float = main.view.zoom
+	main.postcards.open()
+	await wait(1.0)
+	check(main.view.global_position.distance_to(main.person.global_position + Vector3(0, 1.25, 0)) < 0.25, "it is at their eyes: %s over %s" % [main.view.global_position, main.person.global_position])
+	check(not main.person.visible and not DrawnAgain.read(DrawnAgain.line(main, lens_now())).has("me"), "and they aren't in the picture")
+	var turned := []
+	for mm: float in [24.0, 105.0]:
+		main.postcards.slide_to("length", mm)
+		await wait(1.5)
+		var was := eyes().way()
+		main.postcards.turned(Vector2(40, 0))
+		await wait(0.6)
+		turned.append(was.angle_to(eyes().way()))
+	check(absf(turned[0] / turned[1] - 105.0 / 24.0) < 0.3, "the longer the lens, the less a finger turns it: %s" % [turned])
+	for i in 60:
+		main.postcards.turned(Vector2(0, 300))
+	await wait(0.5)
+	check(eyes().way().y < 0.98, "it doesn't tip over: %s" % eyes().way())
+	await press("Close")
+	await wait(1.5)
+	check(main.person.visible and is_equal_approx(main.view.near, 0.5) and is_equal_approx(main.view.turn, turn) and is_equal_approx(main.view.zoom, zoom), "put away, all is as it was")
+
+
+## A touch on the ground walks there, and the eyes go along.
+func case_walks() -> void:
+	await ashore_with_a_bird()
+	main.postcards._look_ahead()
+	main.postcards.slide_to("length", 35.0)
+	eyes()._pitch = -0.5
+	await wait(1.0)
+	var from: Vector3 = main.view.global_position
+	for i in 8:
+		var at: Vector2 = camera().window().get_center()
+		if main.postcards.spotting.at(at).is_empty():
+			main.postcards.tap(at)
+			if main.walker.is_walking():
+				break
+		main.postcards.turned(Vector2(300, 0))
+		await wait(0.7)
+	check(main.walker.is_walking(), "they set off")
+	await until(func() -> bool: return not main.walker.is_walking(), "they get there", 20.0)
+	await wait(1.0)
+	check(main.view.global_position.distance_to(from) > 0.7 and main.view.global_position.distance_to(eyes().eye()) < 0.05, "and see from there")
+	main.postcards.close()
+
+
+## The camera stands in front of them for a picture with them in it.
+func case_before() -> void:
+	await calm_home()
+	main.postcards.open()
+	await wait(0.6)
+	await press("Get in the picture")
+	await wait(1.5)
+	var on := Portrait._across(lens_now(), main.person.face())
+	check(main.person.visible and Rect2(0.1, 0.05, 0.8, 0.8).has_point(on), "they are in the picture: %s" % on)
+	check(DrawnAgain.read(DrawnAgain.line(main, lens_now())).has("me"), "and in its line")
+	await until(func() -> bool: return main.person.action == "wave", "and wave", 3.0)
+	var off: float = eyes().far
+	main.postcards.slide_to("length", 24.0)
+	main._zoom(1.5)
+	check(eyes().far > off, "two fingers bring it further off")
+	await press("Step out of shot")
+	await wait(1.0)
+	check(not main.person.visible and main.view.global_position.distance_to(eyes().eye()) < 0.05, "and it is in their hands again")
+	main.postcards.open()
+	main.postcards.close()
+	await wait(0.5)
+	check(main.person.visible, "put away, they can be seen")
+
+
+## Photograph on somebody far off: the player walks nearer until they are large enough.
+func case_walks_up() -> void:
+	await ashore_with_a_bird()
+	main.postcards.close()
+	Lenses.of(sim).have = []
+	await wait(0.5)
+	check(main.postcards.open_at(bird().node), "the camera is up")
+	await wait(0.5)
+	await until(func() -> bool: return not main.walker.is_walking(), "they are there", 25.0)
+	await wait(1.5)
+	var who := bird()
+	var part: float = float(who.high) / Spotting.middle(who).distance_to(main.view.global_position) / lens_now().high
+	check(part > 0.15 and part < 0.5, "it is %.2f of the picture" % part)
+	check(Portrait._across(lens_now(), Spotting.middle(who)).distance_to(Vector2(0.5, 0.5)) < 0.3, "and in it: %s" % Portrait._across(lens_now(), Spotting.middle(who)))
+	main.postcards.close()
 
 
 ## Whoever touches none of it has the camera they always had.
@@ -82,12 +186,12 @@ func case_plain() -> void:
 	var fov: float = main.view.fov
 	main.postcards.open()
 	await wait(1.0)
-	check(is_equal_approx(main.view.fov, fov) and main.view.attributes == null and not lens_now().has("glass"), "the view is as it was, with nothing blurred")
+	check(main.view.attributes == null and not lens_now().has("glass"), "nothing is blurred")
 	check("glass" not in DrawnAgain.read(DrawnAgain.line(main, lens_now())), "and its line says nothing of a lens")
 	check(camera()._lens.disabled, "with one lens there is nothing to choose")
 	await press("Close")
 	await wait(1.5)
-	check(absf(main.view.fov - fov) < 0.1 and main.view.attributes == null and not main.view.onto.is_valid() and main.view.environment.tonemap_exposure == 1.0, "put away, all of it is off (%.2f, %.2f)" % [main.view.fov, fov])
+	check(absf(main.view.fov - fov) < 0.1 and main.view.attributes == null and not eyes().on and main.view.environment.tonemap_exposure == 1.0, "put away, all of it is off (%.2f, %.2f)" % [main.view.fov, fov])
 
 
 func on_slider(to: float) -> Vector2:
@@ -97,7 +201,7 @@ func on_slider(to: float) -> Vector2:
 ## A touch on a stop goes there, for the length, the aperture and the shutter.
 func case_slider() -> void:
 	await ashore_with_a_bird()
-	main.postcards._look_at_player()
+	main.postcards._look_ahead()
 	for mm: float in [24.0, 105.0, 50.0]:
 		await tap_at(on_slider(mm))
 		await wait(1.5)
@@ -108,8 +212,8 @@ func case_slider() -> void:
 	await wait(0.1)
 	await tap_at(on_slider(4.0))
 	await wait(0.2)
-	check(main.postcards.glass.aperture == 4.0 and main.postcards.glass.slid == 50.0 and lens_now().glass.blur > 0.0, "the same slider sets the aperture")
-	check(lens_now().glass.light == 0.0 and camera().pair.time == 1000.0, "and the shutter follows")
+	check(main.postcards.glass.aperture == 4.0 and main.postcards.glass.slid == 50.0, "the same slider sets the aperture")
+	check(lens_now().get("glass", {"light": 0.0}).light == 0.0 and camera().pair.time == 1000.0, "and the shutter follows")
 	await tap_at(camera()._row.time.get_global_rect().get_center())
 	await wait(0.1)
 	var was: float = main.view.environment.tonemap_exposure
@@ -119,22 +223,20 @@ func case_slider() -> void:
 	main.postcards.close()
 
 
-## Two fingers slide the lens, and past its end the camera comes nearer.
+## Two fingers slide the lens, and nothing else: the camera stays in the player's hands.
 func case_pinch() -> void:
 	await ashore_with_a_bird()
-	main.postcards._look_at_player()
-	var near: float = main.view.zoom
+	main.postcards._look_ahead()
 	main.postcards.slide_to("length", 50.0)
 	await wait(0.2)
 	main._zoom(0.5)
-	check(absf(main.postcards.glass.slid - 100.0) < 0.1 and is_equal_approx(main.view.zoom, near), "the lens first")
+	check(absf(main.postcards.glass.slid - 100.0) < 0.1, "twice as far apart, twice as long")
 	main._zoom(0.5)
-	check(main.postcards.glass.slid == 105.0 and main.view.zoom < near * 0.6, "and then it comes nearer: %.2f" % main.view.zoom)
+	check(main.postcards.glass.slid == 105.0, "to its end")
 	main._zoom(10.0)
 	check(main.postcards.glass.slid == 24.0, "and back to its other end")
+	check(main.view.global_position.distance_to(eyes().eye()) < 0.05, "from where they stand")
 	main.postcards.close()
-	await wait(0.2)
-	check(main.view.zoom <= main.view.limits()[1], "put away, the view is where it may be")
 
 
 ## The lenses are behind the name of the one that is on.
@@ -158,7 +260,7 @@ func case_swaps() -> void:
 func case_a_bird() -> void:
 	await ashore_with_a_bird()
 	var at: Vector2 = main.view.unproject_position(Spotting.middle(bird()))
-	if not camera().window().has_point(at):
+	if not camera().window().has_point(at) or main.view.is_position_behind(Spotting.middle(bird())):
 		main.postcards.put_lens("long")
 		main.postcards.look_at_them(bird())
 		await wait(2.0)
@@ -190,16 +292,16 @@ func case_gone() -> void:
 	main.postcards.put_lens("long")
 	main.postcards.look_at_them(bird())
 	await wait(1.5)
-	var was: Vector3 = main.view.middle()
+	var was := eyes().way()
 	for c: Critters in main.wildlife.ashore.values():
 		for one: Critters.One in c.ones.duplicate():
 			c.ones.erase(one)
 			one.node.queue_free()
 	await wait(1.0)
-	check(main.view.middle().distance_to(was) < 1.5, "the view stays there")
+	check(eyes().way().angle_to(was) < 0.1, "the view stays there")
 	main.postcards.put_lens("kit")
 	await wait(1.5)
-	check(main.view.middle().distance_to(main.person.global_position) < 3.0, "and the first lens is back with the player")
+	check(not eyes().toward.is_valid(), "and the first lens looks where it is turned")
 	main.wildlife.begin()
 
 

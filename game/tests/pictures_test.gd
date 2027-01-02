@@ -273,34 +273,30 @@ func case_with_friends() -> void:
 	main.crabs.close_book()
 
 
+## The camera is in the player's own hands, so the usual view stays as it was, and a second one never pulls it further away.
 func case_further() -> void:
 	await yard("", [["bench", 4, 1]])
-	var was: Array = main.view.limits().duplicate()
+	var was: Array = [main.view.limits().duplicate(), main.view.zoom, main.view.tilt, main.view.turn, main.view.near]
 	main.postcards.open()
 	await wait(0.5)
-	var up: Array = main.view.limits().duplicate()
-	check(up[1] > was[1] * 1.2 and up[2] < was[2] and up[0] < was[0], "the camera goes further back, nearer and lower: %s, %s" % [was, up])
-	var tower := MeshInstance3D.new()  # As tall as a home may one day be.
-	tower.mesh = BoxMesh.new()
-	(tower.mesh as BoxMesh).size = Vector3(2, 18, 2)
-	tower.position.y = 9.0
-	(main.home.things.values()[0] as Node3D).add_child(tower)
+	check(main.view.global_position.distance_to(main.postcards.eyes.eye()) < 0.05, "seen from where they stand")
 	await press("Close")
-	await wait(1.0)
-	check(main.view.limits() == was, "put away, the view is as it was")
-	main.postcards.open()
-	await wait(0.5)
-	main.view.zoom = main.view.limits()[1]
-	main.view.tilt = main.view.limits()[2] - main.view.want().pitch
-	await wait(2.0)
-	var top: Vector3 = tower.global_transform * Vector3(0, 9, 0)
-	check(main.view.limits()[1] > up[1], "with something tall it goes further still: %s" % [main.view.limits()])
-	var at := Portrait._across(main.postcards.lens_of(main.postcards.camera.window()), top)
-	check(at.y > 0.0 and at.y < 1.0, "and a tower fits: %s" % at)
-	tower.queue_free()
-	await press("Close")
-	await wait(1.0)
-	check(main.view.zoom <= was[1] + 0.01 and main.view.tilt + main.view.want().pitch >= was[2] - 0.01, "and comes back (%s, %s)" % [main.view.zoom, main.view.tilt])
+	await wait(1.5)
+	check([main.view.limits(), main.view.zoom, main.view.tilt, main.view.turn, main.view.near] == was, "put away, the view is as it was")
+	check(main.person.visible, "with the player in it")
+
+
+## Before the player, who stands at one side of the garden with the rest of it behind them.
+func before_it_all() -> void:
+	main.postcards.open(true)
+	await wait(0.6)
+	var eyes: OwnEyes = main.postcards.eyes
+	main.postcards.slide_to("length", 24.0)
+	var to: Vector3 = main.home.to_global(main.home.tile_middle(Vector2i(2, 1))) - main.person.global_position
+	eyes.far = OwnEyes.FURTHEST
+	eyes._yaw = atan2(-to.x, -to.z) - eyes._ground()
+	eyes._pitch = -0.25
+	await wait(1.5)
 
 
 ## While something is being done the camera lies across from the way out, and what is being done goes on.
@@ -345,8 +341,7 @@ func case_drawn_again() -> void:
 	await yard("", [["bench", 4, 1], ["washing_line", 1, 1], ["lantern", 2, 4]])
 	Wardrobe._add(sim, "scarf", main.clock.now()).merge({"at": "line", "line_uid": int(sim.item_at(Vector2i(1, 1)).uid), "peg": 1, "hung_utc": main.clock.now()}, true)
 	main.home.refresh()
-	main.postcards.open()
-	await wait(0.6)
+	await before_it_all()
 	await press("Take the picture")
 	await wait(1.0)
 	await press("Close")
@@ -391,8 +386,7 @@ func case_drawn_again() -> void:
 func case_nonsense() -> void:
 	await empty()
 	await yard("", [["bench", 4, 1]])
-	main.postcards.open()
-	await wait(0.6)
+	await before_it_all()
 	var line := DrawnAgain.line(main, main.postcards.lens_of(main.postcards.camera.window()))
 	await press("Close")
 	var whole: Dictionary = JSON.parse_string(line)
