@@ -13,6 +13,10 @@ var on := false  ## Whether it is being done now.
 ## Callable that gives one. `yaw` is measured from the way the crab faces, or the beach when ashore. Changing it moves
 ## the view gently. Add "cut": true to go there behind a short blink instead.
 var look_from := {}
+var talks := false  ## Nobody needs their hands for long, so friends who are here can write while it goes on: the speech button is there.
+
+var taken := []  ## Ids of the pictures taken since note_from_now(), for a page about an outing.
+var _last_taken: Variant = null
 
 
 func _init(main: Node) -> void:
@@ -27,6 +31,19 @@ func build() -> void:
 ## A home has been opened or a new visit has begun. Read what was kept: Calm.part(game.sim, id).
 func begin() -> void:
 	pass
+
+
+func note_from_now() -> void:
+	taken = []
+	_last_taken = game.postcards.kept.get("id")
+
+
+func note_pictures() -> void:
+	var last: Variant = game.postcards.kept.get("id")
+	if last != _last_taken:
+		_last_taken = last
+		if last is String:
+			taken.append(last)
 
 
 ## Every frame, whether or not it is being done.

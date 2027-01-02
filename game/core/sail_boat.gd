@@ -83,9 +83,7 @@ static func mend(item: Dictionary, said: PackedStringArray) -> void:
 
 
 ## Why it can't go out now, as a line in data/home/boat.json, or "".
-static func stops(thing: Dictionary, light: String, walking: bool, company: bool) -> String:
-	if company:
-		return "company"
+static func stops(thing: Dictionary, light: String, walking: bool) -> String:
 	if walking:
 		return "walking"
 	return "dark" if light == "night" and built(thing) < LANTERN else ""

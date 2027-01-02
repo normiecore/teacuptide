@@ -2,7 +2,7 @@ class_name OutingPage
 extends CrabBook
 ## A page for each outing that leaves one: when it was, who was there, who was met on the way and the pictures taken on it,
 ## the last first. The pictures are those on this phone (play/pictures.gd), so a page outlives the ones that were deleted.
-## Another outing with pages of its own adds them in rows().
+## The coast path keeps its own. Any other outing leaves one with Outings.leave_page().
 
 const GAP := 6.0
 const ACROSS := 3
@@ -14,7 +14,7 @@ func _init(from: CrabPlay, safe: Vector2) -> void:
 
 ## [{id: the outing, utc, with: [names], saw: [animals], pics: [pictures]}], the last first.
 static func rows(sim: Sim) -> Array:
-	var out := CoastWalk.walks(sim).map(func(w: Dictionary) -> Dictionary: return w.merged({"id": CoastWalk.ID}, true))
+	var out := CoastWalk.walks(sim).map(func(w: Dictionary) -> Dictionary: return w.merged({"id": CoastWalk.ID}, true)) + Outings.pages(sim)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.utc > b.utc)
 	return out
 
@@ -51,6 +51,12 @@ func _card(row: Dictionary) -> Control:
 	var saw := _strings(row.get("saw")).filter(func(id: String) -> bool: return Wildlife.all().has(id))
 	if not saw.is_empty():
 		all.add_child(_words(says.page_met.format({"who": Content.listed(saw.map(func(id: String) -> String: return Wildlife.mention(id, 0)))}), 17, Bubble.INK, false))
+	var seeds := _strings(row.get("seeds")).filter(func(id: String) -> bool: return play.game.content.plants.has(id))
+	if not seeds.is_empty():
+		var each := {}
+		for id: String in seeds:
+			each[id] = true
+		all.add_child(_words(says.page_seeds.format({"what": Content.listed(each.keys().map(func(id: String) -> String: return play.game.content.plants[id].name.to_lower()))}), 17, Bubble.INK, false))
 	var kept: Pictures = play.game.pictures
 	var pics := _strings(row.get("pics")).map(func(id: String) -> Dictionary: return kept.by_id(id)).filter(func(p: Dictionary) -> bool: return not p.is_empty())
 	if not pics.is_empty():

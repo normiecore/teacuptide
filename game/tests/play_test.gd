@@ -287,6 +287,7 @@ func go_ashore() -> void:
 	await until(func() -> bool: return main.time() - main._turned_at > main.TURNING, "a touch counts as one, and not as more turning")
 	var hidden := hides_beach(at)
 	await tap_at(at)
+	hidden += ", " + _last_tap
 	for more: Vector2 in [Vector2(-80, 0), Vector2(80, 0), Vector2(0, -80), Vector2(0, 80)]:  # A visitor in the garden may have been in front of it.
 		await wait(0.5)
 		await hear_out()
@@ -315,7 +316,7 @@ func find_beach(or_else: Vector2) -> Vector2:
 func touches_beach(at: Vector2) -> bool:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return main.ashore.beach_under(o, d) and main.hud.label_at(at) == "" and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.home.crust_under(o, d) == "" and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 \
+	return main.ashore.beach_under(o, d) and main.hud.label_at(at) == "" and not is_for_the_four(at) and main.home.tile_under(o, d) == null and main.home.crust_under(o, d) == "" and main.hands.thing_at(at).is_empty() and main.travel.eye_gap(at) > 70.0 and not main.nipper.touched_by(at) \
 			and not main.home.animals.keys().any(func(id: String) -> bool: return main.screen_gap(main.home.animal_middle(id), at) < 40.0) \
 			and not (is_instance_valid(main.tides._pelican) and main.screen_gap(main.tides._pelican.global_position + Vector3(0, 0.75, 0), at) < main.REACH + 10.0)
 
@@ -324,8 +325,8 @@ func touches_beach(at: Vector2) -> bool:
 func hides_beach(at: Vector2) -> String:
 	var o: Vector3 = main.view.project_ray_origin(at)
 	var d: Vector3 = main.view.project_ray_normal(at)
-	return "in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, animals %s, turn %.2f, zoom %.2f, shot %s" % [in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
-			main.travel.eye_gap(at), main.home.animals.keys(), main.view.turn, main.view.zoom, main.view.shot]
+	return "in view %s, beach %s, four %s, tile %s, thing %s, eye %.0f, nipper %s, animals %s, turn %.2f, zoom %.2f, shot %s" % [in_view(at), main.ashore.beach_under(o, d), is_for_the_four(at), main.home.tile_under(o, d), main.hands.thing_at(at).get("id", ""),
+			main.travel.eye_gap(at), main.nipper.touched_by(at), main.home.animals.keys(), main.view.turn, main.view.zoom, main.view.shot]
 
 
 ## Back onto the crab by tapping whatever part of it shows.
