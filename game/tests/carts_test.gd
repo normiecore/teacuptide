@@ -78,6 +78,8 @@ func case_how_the_load_lies() -> void:
 
 func case_what_is_kept() -> void:
 	await quiet_home([], [], "long_sand")
+	for one: Dictionary in Outings.all():
+		check(pastime(Outings.part_of(one.id)).talks or one.id == "kayak", "friends can write while they are at %s" % one.id)  # Both hands are on a paddle.
 	check(CartRun.next_load(sim) == "fruit" and CartRun.drinks(sim).is_empty() and CartRun.paints(sim) == ["red"], "at first there's fruit, one colour, and no new drink")
 	check("cafe_juice" not in Cafe.menu(0.0, sim), "nor on the menu")
 	check(CartRun.deliver(sim, "fruit", true) == {"drink": "cafe_juice", "paint": "teal"}, "the first load opens a drink and a colour")

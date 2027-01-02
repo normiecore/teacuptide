@@ -58,6 +58,11 @@ var _mate := ""  ## Who would play with somebody who is alone: one of the regula
 var _mate_at := -1  ## The chair where they play, or -1.
 
 
+func _init(main: Node) -> void:
+	super(main)
+	talks = true
+
+
 func build() -> void:
 	seen_as = "cafe"
 	words = Cafe.data.words
@@ -429,7 +434,7 @@ func _open_away() -> void:
 		game.hud.close()
 		say(words.enough_away, 4.5)
 		return
-	var rows: Array = Cafe.menu(game.clock.now()).map(func(id: String) -> Array: return [Kitchen.about(id).name, _take_away.bind(id)])
+	var rows: Array = Cafe.menu(game.clock.now(), game.sim).map(func(id: String) -> Array: return [Kitchen.about(id).name, _take_away.bind(id)])
 	rows.append([words.leave, game.hud.close])
 	game.hud.open_choice(words.ask_away, rows)
 

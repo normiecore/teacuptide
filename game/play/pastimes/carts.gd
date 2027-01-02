@@ -80,6 +80,11 @@ var _told := {}
 # --- On the beach ---------------------------------------------------------------------------------------------------------
 
 
+func _init(main: Node) -> void:
+	super(main)
+	talks = true
+
+
 func _beach() -> Shore:
 	if game.shore == null:
 		return null

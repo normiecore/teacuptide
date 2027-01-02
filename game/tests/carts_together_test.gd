@@ -73,6 +73,15 @@ func something_falls() -> void:
 	# Ben writes. The cart goes on.
 	cart("ben")._down = false
 	cart("ben")._x = 0.0
+	var t: Together = phones.ben.main.together
+	t.door.may_write = true
+	phones.ann.main.together.door.may_write = true
+	await until(func() -> bool: return t._button.visible and t._button.modulate.a > 0.9, "the speech button is there")
+	await picture("ben", "carts_button")
+	await tap_at("ben", t._button.position + t._button.size * 0.5)
+	await until(func() -> bool: return phones.ben.main.hud.is_open(), "it opens the line")
+	check(cart("ben").on and not cart("ben")._down, "and doesn't lean the cart")
+	hush("ben")
 
 
 func at_the_stall() -> void:
