@@ -118,6 +118,9 @@ static func _cart(shore: Shore) -> void:
 	for w: Vector3 in CartModels.WHEELS:
 		shore._look.put_mesh(null, tub, w)
 	paint_cart(tub, "")
+	for x in range(-4, 0):  # One can walk a little way past the end of the beach, but not through its sides.
+		for y in range(9, 13):
+			shore.block(Vector2i(x, y))
 
 
 static func paint_cart(tub: MeshInstance3D, paint: String) -> void:

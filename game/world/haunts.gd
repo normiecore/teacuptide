@@ -87,7 +87,7 @@ static func keep_off(beach: Shore, game: Node) -> Dictionary:
 	var spots: Dictionary = Shore.SPOTS[beach.place]
 	var origin: Vector2i = Shore.ORIGIN.get(beach.place, Vector2i.ZERO)
 	for what: String in spots:
-		if what.begins_with("patch_"):  # Small enough to sit beside.
+		if what.begins_with("patch_") or what == "carts":  # Small enough to sit beside. The cart stands past the end of the beach, and the herons need its wet corner.
 			out[beach.spot(what)] = true
 		elif what == "pickups":
 			for p: Array in spots.pickups:
