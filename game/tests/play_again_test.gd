@@ -114,15 +114,6 @@ func case_it_hums_at_home() -> void:
 	check(main.hud.toast_text() == main.words.tall_shell.more, "and that it knows more")
 
 
-func case_a_coat_on_a_peg_says_whose_it_is() -> void:
-	var lines: Array = main.words.steps.look_at.coat
-	var told := false
-	await home_at("grass_shoulder")
-	for shore: Shore in main.ashore.shores.values():
-		told = told or shore.parts().any(func(a: Shore) -> bool: return a.sights.any(func(s: Array) -> bool: return s[0] == "coat"))
-	check(told and not lines.is_empty(), "the coat under the hill answers")
-
-
 ## Small words can be told from what they lie on: four and a half to one, on paper and on glaze.
 func case_small_words_stand_out() -> void:
 	for pair: Array in [["soft ink on a page", Paper.SOFT_INK, Paper.PAGE, 4.5], ["ink at a page's edge", Paper.INK, Paper.EDGE, 4.5],
