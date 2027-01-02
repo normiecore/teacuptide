@@ -20,7 +20,9 @@ enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITIN
 var clock := GameClock.new()
 var content := Content.new()
 var sim := Sim.new(content)
+var _day_noted := false
 var save_file := SaveFile.new()
+var days := DayRecord.new()  ## What changed each day, on this phone only.
 var words: Dictionary
 var mode := Mode.LOADING
 var look := Look.new()
@@ -187,6 +189,9 @@ var choices := SettingsChoices.new(self)  ## What each choice in Settings does.
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	days.keep_out = func(folder: String) -> void:
+		if backup and backup.apple and backup.apple.has_method("keep_out_of_backup"):
+			backup.apple.keep_out_of_backup(folder)
 	if OS.get_name() == "Android":
 		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
@@ -1357,7 +1362,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					pass
 				elif mode == Mode.SHORE and holding.press_ashore(event.position):  # An animal, to hear more.
 					pass
-				elif mode == Mode.HOME and not rooms.on() and crabs.press(event.position):
+				elif mode == Mode.HOME and not rooms.on() and (crabs.press(event.position) or residents.press(event.position)):
 					pass
 				elif mode == Mode.HOME or (mode == Mode.WAKING and _woken and not _watered):  # Lifting something would stop the walk to the seedling.
 					hands.press(event.position)
@@ -1368,10 +1373,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_pair = []
 				hands.unpress()
 				crabs.unpress()
+				residents.unpress()
 				moods.let_go()
 		else:
 			hands.unpress()
 			crabs.unpress()
+			residents.unpress()
 			moods.let_go()
 			var was_down := _touches.erase(event.index)
 			_stepped = false
@@ -1393,6 +1400,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _slid >= TAP_SLIP:
 			hands.unpress()
 			crabs.unpress()
+			residents.unpress()
 			if not nipper.rub(_touch_from, event.position, event.relative) and not moods.strokes(event.position, _slid / maxf(_touch_for, 0.01)):
 				if _zooms:
 					_slide_zoom(event.relative.y)
@@ -2456,6 +2464,9 @@ func save(beside := false) -> void:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
+	if sim.dirty or not _day_noted:
+		_day_noted = true
+		days.note(Rooms.whole(sim), clock.now())
 	sim.dirty = false
 	if beside and not _bridge:  # A browser gives the game nobody to do it.
 		save_file.write_beside(Rooms.whole(sim))
@@ -2497,6 +2508,7 @@ func _lose_fingers() -> void:
 	hud.note.held = ""
 	hands.unpress()
 	crabs.unpress()
+	residents.unpress()
 	hands.lay_down()
 	arrange.lose_finger()
 	holding.lose_finger()

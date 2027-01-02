@@ -403,6 +403,7 @@ func case_words_about_a_place_stay_there() -> void:
 	await through("rope", "green_pool")
 	check(main.hud.toast_text() != hill, "a ride isn't a walk through the hill")
 	await through("rope", "middle")
+	main.nipper.come(60.0)  # Since the first hour he has stayed at home.
 	main.ashore._first_time("middle")
 	check(main.words.nipper.middle in main.nipper._queue, "there is something to say about the Middle")
 	await through("hill", "burrows")

@@ -8,13 +8,13 @@ extends RefCounted
 ## them all.
 
 static var AT := Places.with("patches", {
-	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface", "patch_found": "shells"},
+	"long_sand": {"patch_wood": "driftwood", "patch_flower": "pigface", "patch_found": "shells", "patch_weed": "seaweed"},
 	"river_mouth": {"patch_grass": "fibre", "patch_flower": "moonflower", "patch_found": "reeds"},
 	"dunes": {"patch_grass": "fibre", "patch_flower": "beach_glory", "patch_found": "sandstone"},
 	"middle": {"patch_grass": "fibre", "patch_flower": "nest_fern", "patch_found": "bark"},
 	"green_pool": {"patch_grass": "fibre", "patch_flower": "taro", "patch_found": "clay"},
 	"grass_shoulder": {"patch_grass": "fibre", "patch_flower": "coast_rosemary", "patch_found": "wax"},
-	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy", "patch_found": "copper"},
+	"sounding_caves": {"patch_wood": "driftwood", "patch_flower": "paper_daisy", "patch_found": "copper", "patch_rocks": "mussels"},
 	"washing_cove": {"patch_wood": "driftwood", "patch_flower": "sea_daisy", "patch_found": "glass"},
 })
 

@@ -294,6 +294,8 @@ static func _colours(own: String) -> Dictionary:
 		out[SECOND] = Color(one.thin) if Color(one.thin).get_luminance() > Color(one.coat).get_luminance() + 0.06 else Color(one.coat).lightened(0.30)
 		if tiles.size() > 1:
 			out[SECOND] = Color(WareModels.about(tiles[1].get_slice("/", 0), tiles[1].get_slice("/", 1)).coat)
+		out[BRICK] = TwoShades.beside(out[FIRST])  # The wall goes with its tiles.
+		out[COPPER] = COPPER  # So near to brick that it has to be told apart.
 	var milky := own.get_slice("|", 1)
 	if milky != "":
 		var hint := Color("a9d3da")

@@ -104,7 +104,7 @@ func touch_fire(fire: Dictionary) -> void:
 			if not game.together.sharing_pot():
 				leave_pot()
 			game.satchel.open("cooking")
-			if Kitchen.larder(game.sim).is_empty():
+			if Kitchen.larder(game.sim).is_empty() and Kitchen.sea(game.sim).is_empty():
 				game.hud.say(game.words.home.no_food, 4.5)
 		else:
 			_switch(fire))
@@ -135,7 +135,7 @@ func start_with(id: String) -> void:
 		if not game.together.sharing_pot():  # Begun meanwhile.
 			leave_pot()
 		game.satchel.open("cooking")
-		if game.hud.cloth.open and id in Kitchen.larder(game.sim, _at_oven()) and pot.size() < Kitchen.MOST:
+		if game.hud.cloth.open and id in Kitchen.larder(game.sim, _at_oven()) + Kitchen.sea(game.sim) and pot.size() < Kitchen.MOST:
 			pot.append(id)
 			game.satchel.fill())
 
@@ -174,6 +174,11 @@ func fill(cloth: Cloth) -> void:
 				continue
 			if left > 0 and (not jam or Kitchen.is_fruit(sim.content, id)):
 				cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get("gift:" + id), "under": "%d picked" % left, "name": "Ginger" if id == "ginger" else game.content.plants[id].gift.left(1).to_upper() + game.content.plants[id].gift.substr(1)})
+		if not jam and not game.together.sharing_pot():
+			for id: String in Kitchen.sea(sim):
+				var left := Kitchen.held(sim, id) - pot.count(id)
+				if left > 0:
+					cloth.things.append({"kind": "food", "id": id, "picture": thumbs.get(id), "under": ("%d caught" if id == Fishing.FOR_POT else "%d gathered") % left, "name": Sayings.capital(_word(id))})
 	var salt := int(sim.state.bag.materials.get(Salt.ID, 0))
 	if salt > 0 and not jam and not game.together.sharing_pot():
 		cloth.things.append({"kind": "pinch", "id": "pinch", "picture": thumbs.get(Salt.ID), "under": game.words.meal.salt_in if pinch else "%d in the satchel" % salt, "name": game.words.meal.salt})
@@ -279,6 +284,8 @@ func made_from(dish: String) -> String:
 	if Kitchen.about(dish).has("jam"):  # Of these, only what has been picked here.
 		var some: Array = Kitchen.about(dish).jam.filter(func(id: String) -> bool: return UsesOf.has_had(game.sim, id))
 		return (game.words.recipes.jam as String).format({"what": Content.listed((some if not some.is_empty() else Kitchen.about(dish).jam.slice(0, 1)).map(_word), "or")})
+	if Kitchen.about(dish).has("sea"):
+		return game.words.recipes.sea
 	if from.is_empty():
 		return game.words.recipes.get("islands_%d" % int(Kitchen.about(dish).get("islands", 0)), game.words.recipes.any)
 	return Sayings.capital(game.words.recipes["oven" if is_baked(dish) else "pot"].format({"what": Content.listed(from.map(_word))}))
@@ -401,7 +408,7 @@ func _toss(id: String, turn: int, by: PersonModel = null) -> void:
 		return
 	var node := Node3D.new()
 	game.home.add_child(node)
-	var drawn: ArrayMesh = FoodModels.bowl(id) if Kitchen.is_jam(id) else PlantModels.gift(id)
+	var drawn: ArrayMesh = FoodModels.bowl(id) if Kitchen.is_jam(id) else PatchModels.gift(id) if id in Materials.SEA else PlantModels.gift(id)
 	var mesh: MeshInstance3D = game.look.put_mesh(drawn, node)
 	mesh.position.y = -drawn.get_aabb().get_center().y
 	var to := _pot_at()

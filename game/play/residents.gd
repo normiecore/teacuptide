@@ -11,6 +11,8 @@ const HAILS := 14.0  ## And when somebody is. The small bubble over them can be 
 var game: Node
 var _coming := false  ## They have just turned up, and have still to climb in.
 var _shows := false  ## The view comes round to them once they are all up.
+var _pressed := false  ## A finger rests on one of them,
+var _pressed_for := 0.0  ## for so many seconds.
 var _at := 0  ## Which of the lines for the beach is next.
 
 
@@ -43,10 +45,17 @@ func arrive() -> void:
 		beach.animals.erase(Residents.CRABLETS)
 
 
-func step(_dt: float) -> void:
+func step(dt: float) -> void:
 	var here := line()
 	if here == null:
+		_pressed = false
 		return
+	if _pressed and game.hud.is_open():
+		_pressed = false
+	if _pressed:
+		_pressed_for += dt
+		if _pressed_for > Hands.HOLD:
+			_lift(here)
 	here.is_whole = Named.is_told(game.sim, "pim", "place") or Named.is_told(game.sim, "pim", "gap") and PoolDays.next(game.sim, "pim") == "place"  # They have closed up when she tells of it.
 	here.copies = game.crab.happy > 0.0 or game.moods.habit in ["wipe", "yawn", "stretch"]
 	if game.shore:
@@ -70,6 +79,68 @@ func step(_dt: float) -> void:
 	if here.talking == "" and game.mode == game.Mode.HOME:
 		for id: String in _waiting():
 			here.hails[id] = true
+
+
+# --- Somewhere else -------------------------------------------------------------------------------------------------
+
+
+## A finger has landed. True if it is on one of them, and resting there lifts all four.
+func press(at: Vector2) -> bool:
+	var here := line()
+	if game.shore or here == null or here.home != game.home or not here.is_visible_in_tree() or here.talking != "" or here.is_marching() or game.together.away.on():
+		return false
+	var thing: Dictionary = game.hands.thing_at(at)
+	var reach := NEAR if thing.is_empty() else minf(NEAR, game.hands.gap_to_thing)
+	_pressed = _touched(here, at, reach) not in ["", "gap"]
+	_pressed_for = 0.0
+	return _pressed
+
+
+func unpress() -> void:
+	_pressed = false
+
+
+func _lift(here: Crablets) -> void:
+	_pressed = false
+	game.forget_tap()
+	here.lift()
+	game.hands.carrying = {"id": "crab", "how": "crab", "plant": false, "line": here, "uid": -1}
+	game.hud.hush()
+	game.sound.effect("chirp", 1.5, 0.7)
+	game.buzz(0.3)
+
+
+## Called while they are in the hand. The squares they would stand on are marked.
+func carry(job: Dictionary, dt: float) -> void:
+	var here: Variant = job.line
+	if not is_instance_valid(here) or here.home != game.home:
+		game.hands.carrying = {}
+		game.home.stake_out([])
+		return
+	var at: Vector3 = game.hands._point_over_ground(game.hands.finger - Vector2(0, Hands.ABOVE * 0.8))
+	here.position = here.position.lerp(at + Vector3(0, 0.1, 0), 1.0 - exp(-dt * 13.0))
+	var to: Vector2i = here.spot_for(at - Vector3(0, 0.85, 0))
+	if job.get("to") != to:
+		job.to = to
+		game.home.stake_out(here.spot_tiles(to))
+
+
+func let_go(job: Dictionary) -> void:
+	var here: Variant = job.line
+	if not is_instance_valid(here):
+		return
+	var to: Vector2i = job.get("to", here.middle)
+	here.put(to, here.position)
+	Residents.stand_at(game.sim, to)
+	game.sound.effect("step", 1.5, 0.7)
+	game.save()
+
+
+## The finger was taken away. They are back where they stood.
+func put_back(job: Dictionary) -> void:
+	var here: Variant = job.line
+	if is_instance_valid(here):
+		here.put(here.middle, here.position)
 
 
 ## Turns the view, no further than it must, to where nobody stands in front of them.
@@ -183,7 +254,8 @@ func talk(who: String) -> void:
 		Named.tell(sim, who, now, "", chapter)
 		game.save()
 		if not all_met and Residents.unmet(sim).is_empty():
-			game.nipper.well_done(Residents.words().all))
+			game.nipper.well_done(Residents.words().all)
+			game.nipper.sometime(Residents.words().moved))
 
 
 func _answer(who: String, option: Dictionary, chapter: Dictionary) -> void:

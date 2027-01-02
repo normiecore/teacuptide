@@ -289,6 +289,7 @@ func _could(job: Dictionary) -> bool:
 func _tell(line: String) -> void:
 	game.sound.play("tap")
 	if line.begins_with("nipper: "):
+		game.nipper.come()
 		game.nipper.say(line.trim_prefix("nipper: "))
 	else:
 		game.hud.say(game.islanders.fill(line), 5.0)
@@ -469,6 +470,7 @@ func _speak() -> void:
 		game.sound.voice(who, _saying, "", 1.0)
 		return
 	elif who in ["", "nipper"]:
+		game.nipper.come()
 		game.nipper.say(game.islanders.fill(line.trim_prefix("nipper: ")), 0.0, game.mode == game.Mode.PASTIME)
 	_saying = game.hud.toast_text()
 

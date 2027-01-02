@@ -729,6 +729,9 @@ bool link_ask(const char *what, const char *with) {
 		@"kept": ^{ [side kept:more]; },
 		@"all_kept": ^{ [side allKept:more]; },
 		@"forget": ^{ [side forget:more]; },
+		@"keep_here": ^{  // A folder that is left out of the phone's backup, with all that is in it.
+			if ([more[@"path"] isKindOfClass:NSString.class]) [[NSURL fileURLWithPath:more[@"path"] isDirectory:YES] setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+		},
 #if SHELLBOUND_CLOUDKIT
 		@"new_lock": ^{ [side craft:name with:more]; },
 		@"lock": ^{ [side craft:name with:more]; },

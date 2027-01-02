@@ -5,7 +5,7 @@ extends RefCounted
 
 const FINE := 0.016  ## How far a wild plant may be from the one at home, in metres. River Mouth has little to spare.
 
-const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "salt", "sandstone", "bark", "ship_wheel", "ship_window", "copper_crab"]
+const OURS := ["driftwood", "fibre", "shells", "clay", "glass", "copper", "reeds", "wax", "salt", "sandstone", "bark", "mussels", "seaweed", "pot_fish", "ship_wheel", "ship_window", "copper_crab"]
 
 static var _made := {}
 
@@ -20,7 +20,7 @@ static func gift(kind: String) -> Mesh:
 
 ## Where the star goes over it.
 static func high(kind: String) -> float:
-	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "salt": 0.40, "sandstone": 0.56, "bark": 0.72, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
+	var own := {"driftwood": 0.62, "fibre": 0.85, "shells": 0.42, "clay": 0.52, "glass": 0.40, "copper": 0.62, "reeds": 1.15, "wax": 0.62, "salt": 0.40, "sandstone": 0.56, "bark": 0.72, "mussels": 0.56, "seaweed": 0.50, "pot_fish": 0.30, "ship_wheel": 1.05, "ship_window": 0.95, "copper_crab": 1.0}
 	if Favours.is_lost(kind):
 		return 0.55
 	return own[kind] if own.has(kind) else PlantModels.height(kind, 2) + 0.1
@@ -300,6 +300,99 @@ static func _wax_gift() -> MeshKit:
 	for each: Array in [[Vector3(-0.26, 0.17, 0.16), Vector3(-0.35, 0.25, 0.10), 0.185], [Vector3(0.05, 0.19, 0.22), Vector3(-0.45, -0.15, -0.08), 0.205], [Vector3(0.32, 0.13, 0.20), Vector3(-0.60, 0.50, 0.0), 0.150]]:
 		_comb(m, each[0], each[1], each[2])
 	m.stuff = ""
+	return m
+
+
+## A rock the tide goes over, rough with barnacles.
+static func _mussels_stem() -> MeshKit:
+	var m := MeshKit.new(98)
+	m.stuff = "rock"
+	m.ball(Vector3(-0.02, 0.07, -0.04), Vector3(0.50, 0.24, 0.36), Color("6f6d68"), 12, 6, 0.08)
+	m.ball(Vector3(0.34, 0.03, 0.14), Vector3(0.20, 0.12, 0.18), Color("7d7a72"), 9, 4, 0.08)
+	m.stuff = ""
+	for i in 9:
+		var a := 0.9 * i + 2.2
+		m.ball(Vector3(cos(a) * 0.40, 0.14 + 0.03 * (i % 3), sin(a) * 0.27 - 0.06), Vector3(0.030, 0.026, 0.030), Color("e4ddcc"), 6, 3)
+	return m
+
+
+## A clump of them, sharp end down, as they hold on to each other.
+static func _mussels_gift() -> MeshKit:
+	var m := MeshKit.new(99)
+	m.stuff = "smooth"
+	for i in 20:
+		var a := i * 2.4
+		var out := 0.072 * sqrt(float(i))
+		var at := Vector3(cos(a) * out * 1.15, 0.35 - out * 0.50, sin(a) * out * 0.85 + 0.05)
+		mussel(m, Transform3D(Basis.from_euler(Vector3(0.9 * sin(a) * out / 0.24, a * 1.3, -0.9 * cos(a) * out / 0.24)), at), 0.145 + 0.016 * (i % 3), m.vary(Color("2f3b58"), 0.05))
+	m.stuff = ""
+	return m
+
+
+## One of them, standing on its sharp end, `high` tall.
+static func mussel(m: MeshKit, at: Transform3D, high: float, color: Color) -> void:
+	m.surf(8, 5, func(u: float, v: float) -> Vector3:
+		var r := pow(sin(PI * pow(v, 0.72)), 0.8) * high
+		return at * Vector3(cos(u * TAU) * r * 0.42, (v - 0.35) * high * 1.5, sin(u * TAU) * r * 0.27),
+		func(_u: float, v: float, _p: Vector3) -> Color: return color.lerp(Color("7f86a8"), 0.45 * (1.0 - v)), true)
+
+
+## A flat rock at the edge of the water, with the stumps of what was cut.
+static func _seaweed_stem() -> MeshKit:
+	var m := MeshKit.new(100)
+	m.stuff = "rock"
+	m.ball(Vector3(0.0, 0.04, -0.02), Vector3(0.48, 0.17, 0.36), Color("77736b"), 12, 5, 0.08)
+	m.stuff = "leaf"
+	for i in 7:
+		var a := i * 2.4
+		var at := Vector3(cos(a), 0, sin(a) * 0.75) * 0.10 * sqrt(float(i)) + Vector3(0, 0.17, 0)
+		m.stick(at, at + Vector3(0.01, 0.06, 0), 0.014, Color("5d5a2c"), 4)
+	m.stuff = ""
+	return m
+
+
+## Long wet ribbons of it, lying over the rock and down its sides.
+static func _seaweed_gift() -> MeshKit:
+	var m := MeshKit.new(101)
+	m.stuff = "leaf"
+	for i in 15:
+		var a := i * TAU / 15.0 + 0.3 * sin(i * 3.0)
+		var long := 0.50 + 0.07 * (i % 3)
+		var side := Vector3(-sin(a), 0, cos(a)) * (0.058 + 0.014 * (i % 2))
+		var out := Vector3(cos(a), 0, sin(a) * 0.78)
+		var tone := m.vary([Color("7c7a2e"), Color("5f6b2c"), Color("94803a")][i % 3], 0.05)
+		m.surf(2, 7, func(u: float, v: float) -> Vector3:
+			var wave := 0.020 * sin(v * 15.0 + i * 1.7)
+			return out * long * v + side * (u - 0.5) * 2.0 * sin(PI * clampf(v * 0.88 + 0.10, 0.0, 1.0)) + Vector3(0, 0.215 + 0.07 * sin(PI * minf(1.0, v * 1.5)) * (1.0 - v) - 0.20 * v * v + wave * (2.0 * u - 1.0) + 0.01 * (i % 4), 0),
+			func(u: float, v: float, _p: Vector3) -> Color: return tone.lightened(0.16 * v + 0.10 * absf(u - 0.5)), false, true)
+	m.stuff = ""
+	return m
+
+
+## Never lies ashore.
+static func _pot_fish_stem() -> MeshKit:
+	return MeshKit.new(102)
+
+
+## A fish rolled in a broad leaf and tied, with its tail out at one end.
+static func _pot_fish_gift() -> MeshKit:
+	var m := MeshKit.new(103)
+	m.stuff = "leaf"
+	var green := Color("5f9a50")
+	m.surf(14, 9, func(u: float, v: float) -> Vector3:
+		var r := 0.085 * pow(sin(PI * clampf(v * 0.90 + 0.05, 0.0, 1.0)), 0.55)
+		return Vector3((v - 0.5) * 0.50, 0.085 + sin(u * TAU) * r, cos(u * TAU) * r * 1.15),
+		func(u: float, _v: float, _p: Vector3) -> Color: return green.lightened(0.16 * float(roundi(u * 14.0) % 2)), true)
+	m.stuff = "smooth"
+	for side: float in [-1.0, 1.0]:
+		m.tube([Vector3(0.20, 0.085, 0), Vector3(0.28, 0.090 + 0.022 * side, 0), Vector3(0.35, 0.090 + 0.075 * side, 0)], [0.026, 0.022, 0.006], Color("aebfc4"), 6, 4)
+	m.stuff = ""
+	for x: float in [-0.10, 0.09]:
+		var ring := []
+		for i in 13:
+			var a := i * TAU / 12.0
+			ring.append(Vector3(x, 0.085 + sin(a) * 0.088, cos(a) * 0.101))
+		m.tube(ring, ring.map(func(_p: Vector3) -> float: return 0.007), Color("e2cfa4"), 5, 12)
 	return m
 
 

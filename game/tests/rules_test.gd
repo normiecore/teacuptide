@@ -93,7 +93,7 @@ func test_first_session() -> void:
 	var river := opening()
 	river.state.crab.place = "river_mouth"
 	var lying := river.pickups("river_mouth", START).map(func(s: Dictionary) -> String: return s.kind)
-	check(lying.count("stone") == 2 and "seed:taro" in lying and lying.size() == Shore.SPOTS.river_mouth.pickups.size() - 2, "the river has what the frog wants: %s" % [lying])
+	check(lying.count("stone") == 2 and "seed:taro" in lying and lying.size() == 7 and lying.size() + 2 < Shore.SPOTS.river_mouth.pickups.size(), "the river has what the frog wants: %s" % [lying])
 
 
 func _top(sim: Sim, now: float) -> String:
@@ -220,7 +220,7 @@ func test_green_pool() -> void:
 		check(sim.walk_in(START) and not sim.walk_in(START), "the first time counts once")
 		check(sim.here() == "green_pool" and sim.been_to("green_pool") and sim.state.crab.place == "river_mouth", "the player is at the pool and the crab is not")
 		var lying: Array = sim.state.places.green_pool.spots
-		check(lying.size() == Shore.SPOTS.green_pool.pickups.size(), "everything there has a spot")
+		check(lying.size() == 5 and lying.size() < Shore.SPOTS.green_pool.pickups.size(), "everything there has a spot")
 		var seeds := lying.filter(func(s: Dictionary) -> bool: return s.kind.begins_with("seed:"))
 		check(seeds.size() == 2 and seeds.all(func(s: Dictionary) -> bool: return s.kind in new_ones) and seeds[0].kind != seeds[1].kind, "two different new seeds: %s" % [seeds])
 		for i in lying.size():

@@ -84,7 +84,7 @@ func step(dt: float) -> void:
 	if _mood_for <= 0.0 and habit == "":
 		body.mood = ""
 	var riding: bool = body.get_parent() == game.person
-	body.ground.visible = not riding and not game.travel.seated and nipper._hop >= 1.0
+	body.ground.visible = not riding and not nipper.sits_along() and nipper._hop >= 1.0
 	var calm: bool = nipper._calm > 0.0 and nipper._queue.is_empty()
 	if habit != "":
 		_go_on(dt)
@@ -94,7 +94,7 @@ func step(dt: float) -> void:
 			_begin(_choose())
 	_copy(dt)
 	if habit == "":
-		body.pose = "ride" if riding else "sit" if game.travel.seated and nipper._talking <= 0.0 else ""
+		body.pose = "ride" if riding else "sit" if nipper.sits_along() and nipper._talking <= 0.0 else ""
 	if riding:
 		body.rotation = Vector3.ZERO
 	elif nipper._path.is_empty() or nipper._rest > 0.0:
@@ -117,7 +117,7 @@ func go_sideways(way: Vector3, dt: float) -> void:
 func _turn(dt: float) -> void:
 	var out: Vector3 = game.view.global_position - body.global_position
 	var d := Vector3(out.x, 0, out.z).normalized()
-	if game.travel.seated:
+	if nipper.sits_along():
 		if nipper._talking <= 0.0:
 			d = body.get_parent().global_basis.z
 	elif _show_for > 0.0 and _meant != Vector3.INF:  # First what he means, over his shoulder to you.
@@ -171,7 +171,7 @@ func speak(seconds: float) -> void:
 
 ## Where in the world an idea is, if that is somewhere to look.
 func _place_of(idea: Dictionary) -> Vector3:
-	if nipper.keeps_it_to_himself() or game.travel.seated and idea.get("at", "") not in ["face", "crab"]:
+	if nipper.keeps_it_to_himself() or nipper.sits_along() and idea.get("at", "") not in ["face", "crab"]:
 		return Vector3.INF
 	match idea.get("at", ""):
 		"thing":
@@ -278,7 +278,7 @@ func _choose() -> String:
 	var all := ["polish", "peer"]
 	if game.light_now() in ["day", "night"] and game.travel.untouched > 15.0:
 		all.append("nap")
-	if game.mode == game.Mode.HOME and game.shore == null and not game.travel.seated and nipper._since > 20.0:
+	if game.mode == game.Mode.HOME and game.shore == null and not nipper.sits_along() and nipper._since > 20.0:
 		all.append_array(["sea", "sea"])
 		if not body.still:
 			all.append("leaf")
@@ -540,7 +540,7 @@ func _copy(dt: float) -> void:
 				"bow": body.tap_hat()
 				"twirl", "dance", "cheer", "clap": body.hop(0.18)
 				"laugh": body.tickle(1.0)
-	_with_them = _with_them + dt if person.action in PersonModel.SITS and not game.travel.seated and game.shore == null and game.mode == game.Mode.HOME else 0.0
+	_with_them = _with_them + dt if person.action in PersonModel.SITS and not nipper.sits_along() and game.shore == null and game.mode == game.Mode.HOME else 0.0
 	if _with_them > 3.0 and habit != "with_you" and not body.asleep and nipper._path.is_empty() and nipper._talking <= 0.0 and nipper._hop >= 1.0:
 		_with_them = 0.0
 		_begin("with_you")

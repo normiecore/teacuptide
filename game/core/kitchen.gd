@@ -41,11 +41,13 @@ static func about(id: String) -> Dictionary:
 
 
 static func is_edible(content: Content, id: String) -> bool:
-	return id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
+	return id in Materials.SEA or id in _data.edible or "food" in content.plants.get(id, {}).get("tags", [])
 
 
 ## What picking a plant gives, in the one word it has on the fire's tray and in the recipes.
 static func word_for(content: Content, id: String) -> String:
+	if id in Materials.SEA:
+		return "fish" if id == Fishing.FOR_POT else id
 	return "ginger" if id == "ginger" else "jam" if id == ANY_JAM or is_jam(id) else content.plants.get(id, {}).get("gift", "something").split(" ")[-1]
 
 
@@ -62,6 +64,12 @@ static func larder(sim: Sim, oven := false) -> Array:
 	return (sim.state.kitchen.dishes.keys().filter(is_jam) if oven else []) + sim.state.bag.gifts.keys().filter(func(id: String) -> bool: return int(sim.state.bag.gifts[id]) > 0 and is_edible(sim.content, id))
 
 
+## What there is out of the sea for the pot. Apart from the larder, because only a pot takes it: no feeder, no teapot, and not
+## a pot shared with friends.
+static func sea(sim: Sim) -> Array:
+	return Materials.SEA.filter(func(id: String) -> bool: return held(sim, id) > 0)
+
+
 const ANY_JAM := "jam"  ## In what a bake is made from: a jar of whichever there is.
 
 
@@ -74,6 +82,8 @@ static func is_jam(id: String) -> bool:
 static func held(sim: Sim, id: String) -> int:
 	if id == ANY_JAM:
 		return sim.state.kitchen.dishes.keys().filter(is_jam).reduce(func(sum: int, j: String) -> int: return sum + bowls(sim, j), 0)
+	if id in Materials.SEA:
+		return int(sim.state.bag.materials.get(id, 0))
 	return bowls(sim, id) if is_jam(id) else int(sim.state.bag.gifts.get(id, 0))
 
 
@@ -97,6 +107,8 @@ static func dish_from(what: Array, oven := false) -> String:
 		return "jam_tarts"
 	if oven:
 		return dish_from(what)
+	if in_pot.any(func(id: String) -> bool: return id in Materials.SEA):
+		return "sea_pot"
 	var islands := in_pot.filter(Fruits.is_one).size()
 	for id: String in dishes():
 		if islands > 0 and dishes()[id].get("islands", 0) == islands:
@@ -105,7 +117,7 @@ static func dish_from(what: Array, oven := false) -> String:
 
 
 ## Something they hold the makings of and have never made: one thing first, then two, then the threes that have a name.
-## What they hold most of goes in first. An empty list when there is nothing new to try.
+## What they hold most of goes in first. Nothing out of the sea: nobody is asked to cook that. An empty list when there is nothing new to try.
 static func untried(sim: Sim, oven := false) -> Array:
 	var have := larder(sim, oven)
 	if held(sim, ANY_JAM) > 0:
@@ -141,6 +153,8 @@ static func cook(sim: Sim, what: Array, now: float, oven := false, pinch := fals
 	for id: String in what:
 		if is_jam(id):
 			take_bowl(sim, id)
+		elif id in Materials.SEA:
+			sim.state.bag.materials[id] = held(sim, id) - 1
 		else:
 			sim.give_away(id)
 	var k: Dictionary = sim.state.kitchen

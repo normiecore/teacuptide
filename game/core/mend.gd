@@ -235,6 +235,10 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 		return v is Dictionary and is_number(v.get("t")) and v.get("terraces") is Array and (v.get("layout") is String or v.get("layout") is Array \
 				and v.layout.all(func(p: Variant) -> bool: return p is Array and p.size() >= 4 and p[0] is String and p.slice(1).all(is_number))))
 	_keep(state.creatures, "creatures", said, func(v: Variant) -> bool: return v is Dictionary and v.get("step") in content.rules.creature_steps and is_number(v.get("since_utc")))
+	var line: Variant = state.creatures.get(Residents.CRABLETS, {}).get("stands")
+	if line != null and not (line is Array and line.size() == 2 and line.all(is_number)):
+		state.creatures[Residents.CRABLETS].erase("stands")
+		said.append("creatures.stands")
 	_keep(state.people, "people", said, func(v: Variant) -> bool: return v is Dictionary and is_number(v.get("talks")))
 	_keep(state.choices, "choices", said, func(v: Variant) -> bool: return v is String)
 	_keep(state.wonders, "wonders", said, func(v: Variant) -> bool: return is_number(v))
@@ -245,6 +249,12 @@ static func home(state: Dictionary, content: Content, now: float) -> PackedStrin
 			else:
 				said.append("places.picked")
 				v.erase("picked")
+		if v is Dictionary and v.has("lies") and not is_number(v.lies):
+			said.append("places.lies")
+			v.erase("lies")
+		if v is Dictionary and v.has("find") and not (v.find is Dictionary and v.find.get("id") is String and v.find.get("taken") is bool):
+			said.append("places.find")
+			v.erase("find")
 		return v is Dictionary and is_number(v.get("refills_utc")) and is_number(v.get("visits")) and v.get("spots") is Array \
 				and v.spots.all(func(s: Variant) -> bool: return s is Dictionary and s.get("kind") is String and s.get("taken") is bool))
 	return said

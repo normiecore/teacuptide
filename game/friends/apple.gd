@@ -88,6 +88,13 @@ func ask(what: String, with := {}) -> bool:
 	return _link != null and _link.call("ask", what, JSON.stringify(with))
 
 
+## A folder that stays on this phone: out of its iCloud backup. Android keeps nothing of the game in its own backup anyway
+## (user_data_backup in export_presets.cfg).
+func keep_out_of_backup(folder: String) -> void:
+	if _is_apple and _link:
+		_link.call("ask", "keep_here", JSON.stringify({"path": folder}))
+
+
 ## Nobody meets by way of Game Center now, so before the player has said yes to our server there is nothing to ask it.
 func _needs_game_center() -> bool:
 	return _is_apple and not _who().is_empty() and _is_served() and not _has_yes(YES_LASTS)

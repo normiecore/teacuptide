@@ -11,6 +11,7 @@ static func pickups(sim: Sim, place: String, now: float) -> Array:
 		here.refills_utc = minf(here.refills_utc, full_by)  # The first builds kept a beach bare for half a day.
 	if here.is_empty() or now >= here.refills_utc:
 		var first := here.is_empty()
+		var was: Variant = here.get("find")
 		here = {"refills_utc": full_by, "spots": [], "visits": here.get("visits", 0), "picked": here.get("picked", {})}
 		sim.state.places[place] = here
 		for kind: String in sim.content.places[place].spots:
@@ -30,6 +31,12 @@ static func pickups(sim: Sim, place: String, now: float) -> Array:
 			var taro: bool = here.spots.any(func(s: Dictionary) -> bool: return s.kind == "seed:taro")
 			for kind: String in ["stone", _pick_seed(sim, place) if taro else "seed:taro"]:
 				here.spots.append({"kind": kind, "taken": false})
+		if not first:  # Somewhere else than the last time, and now and then with something rarer among it. See Washed.
+			if sim.seen("made"):
+				here.lies = 1 + sim.rng.randi() % 9999
+			var find: Variant = Washed.comes(sim, was)
+			if find != null:
+				here.find = find
 		sim.dirty = true
 	return here.spots
 
@@ -130,6 +137,8 @@ static func where_is(sim: Sim, kind: String, now: float) -> Dictionary:
 		return Refine.where_is(sim, kind, now)
 	if kind == Salt.ID:
 		return Salt.where_is(sim, now)
+	if kind == Fishing.FOR_POT:
+		return {"how": "pot_fish", "place": sim.state.crab.place, "when": ""}
 	var at := sim.here()
 	if sim.ashore and has_lying(sim, at, kind, now):
 		return {"how": "down_here", "place": at, "when": ""}

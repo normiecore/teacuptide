@@ -33,6 +33,8 @@ const STILL := 4.0  ## Seconds without a touch before he may turn the view.
 const LOOK_IN_SOON := 16.0  ## The first time, when it is a matter of finding something.
 const LONGER := 9.0  ## Seconds more each time after that. Somebody half watching the news doesn't want telling at every shell.
 const PUZZLED := [150.0, 300.0]  ## The same for a quest, which is there to be worked out: first the hint, and then he goes and stands by it.
+const STAYS_BY := 60.0  ## Seconds he stays with somebody on a beach who was stuck, once he stays at home otherwise.
+const SMALLER := 0.72  ## His size once he stays at home: that of the other small crabs.
 const AWAY := 90.0  ## Seconds without a touch after which nobody is watching, and he keeps quiet.
 const SILENT := ["wait", "rest", "ride", "extra", "hut_in", "boathouse_in", "bath_in", "below_in", "old_house_in"]  ## Ideas with nothing to explain. He says them only when he is asked.
 
@@ -91,6 +93,8 @@ var _task := {}
 var _helped := {}  ## How far they have been helped with each quest (Quests.Help), since the game was opened.
 var _quiet := 0.0  ## Seconds to leave the player with something just finished.
 var _last := ""  ## What he said last, so as not to say it twice running.
+var _with := 0.0  ## Seconds he still stays on the beach he came to.
+var _wanted_by := false  ## He came because they were stuck, so he goes once they are on their way.
 var legs := NipperWalk.new(self)  ## Where he stands and how he gets there.
 var voice := NipperWords.new(self)  ## When he says what.
 
@@ -134,6 +138,7 @@ func begin() -> void:
 	_told = 0
 	_ride_line = 0
 	_visit = 0
+	_with = 0.0
 	_think = 0.0
 	_calm = 0.0
 	body.reparent(game.home, false)
@@ -150,8 +155,43 @@ func _place(tile: Vector2i) -> void:
 	body.position = _middle(tile)
 
 
+## Once the first hour is over he lives at home and no longer walks along: he comes to a beach only for the story, or to
+## somebody who has been stuck there for some minutes, and goes again. At home he speaks when he is touched.
+func stays_home() -> bool:
+	return Story.has_ended(game.sim, 0)
+
+
+## Whether he is where the player is. Not while they are on a beach and he has stayed up there.
+func is_here() -> bool:
+	return game.shore == null or body.get_parent() != game.home
+
+
+## Down to the beach for a while, if he isn't there. For what the story has him say.
+func come(seconds := 14.0) -> void:
+	if game.shore != null and stays_home():
+		_with = maxf(_with, seconds)
+		legs.come_down()
+
+
+## Whether he sits beside the player on the front seat.
+func sits_along() -> bool:
+	return game.travel.seated and not stays_home()
+
+
+## Whether he has gone up to something the player asked him about, or is stuck with, instead of sitting where he likes.
+func _is_needed() -> bool:
+	return not stays_home() or game.shore != null or _looked_in > 0 or _asked and _time - _asked_at < 20.0
+
+
+## Where the player is: the beach, or home.
+func _ground() -> Node3D:
+	return game.shore if game.shore else game.home
+
+
 ## Where he stands, or will in a moment.
 func stands_at() -> Vector3:
+	if not is_here():
+		return body.global_position
 	return body.get_parent().global_transform * _middle(_path[-1] if not _path.is_empty() else _tile) if body.get_parent() else Vector3.INF
 
 
@@ -170,7 +210,7 @@ func _is_walled(way: Vector2i) -> bool:
 
 ## Whether he is down on the ground, and not on somebody's hat, on the front seat or out of sight.
 func _on_foot() -> bool:
-	return body.visible and body.get_parent() != game.person and not game.travel.seated
+	return body.visible and is_here() and body.get_parent() != game.person and not sits_along()
 
 
 ## The tiles that are his, for the small crabs to keep off: where he stands and, if `ahead`, where he is going.
@@ -218,7 +258,7 @@ func arrive() -> void:
 
 ## Whether a touch is on him rather than on something beside him.
 func touched_by(at: Vector2, thing := {}) -> bool:
-	if not body.visible or body.get_parent() == game.person:
+	if not body.visible or not is_here() or body.get_parent() == game.person:
 		return false
 	var gap: float = game.screen_gap(head(), at)
 	if not thing.is_empty() and game.home.things.has(int(thing.uid)):
@@ -244,8 +284,13 @@ func step(dt: float) -> void:
 	_quiet -= dt
 	if not body.visible:
 		return
+	_with -= dt
+	if _wanted_by and _still <= 0.0:  # They are getting on again.
+		_wanted_by = false
+		_with = minf(_with, 5.0)
 	_stand(dt)
-	life.step(dt)
+	if is_here():
+		life.step(dt)
 	var asleep: bool = game.mode in [game.Mode.WAKING, game.Mode.NAMING]
 	if asleep:
 		game.hud.set_goal("")
@@ -630,15 +675,22 @@ func _look_in_on_quest() -> void:
 		if _has_said_enough():
 			return
 		help(idea.id, Quests.Help.HINT)
+		_come_to_help()
 		_hop_up()
 		_say_unasked(_hint())
 	elif help_with(idea.id) == Quests.Help.HINT:
 		help(idea.id, Quests.Help.SHOWN)
+		_come_to_help()
 		_move_in = 0.0
 		_calling = 6.0
 		life.show_place()
 	_still = 0.0
 	_looked_in += 1
+
+
+func _come_to_help() -> void:
+	come(STAYS_BY)
+	_wanted_by = true
 
 
 func _take_up(at: int) -> void:
@@ -821,13 +873,14 @@ func _look_in() -> void:
 	if not puzzle.is_empty() and not (puzzle.has("go") and _is_early()):  # Early on, somebody who only has to go up to a thing isn't left to wonder.
 		_look_in_on_quest()
 		return
-	var patience: float = LOOK_IN[_looked_in]
-	if _looked_in == 0 and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
+	var patience: float = PUZZLED[_looked_in] if stays_home() else LOOK_IN[_looked_in]
+	if _looked_in == 0 and not stays_home() and is_ashore(idea.get("at", "")) and idea.at not in ["shell", "berg", "tide", "lump"]:
 		patience = minf(LOOK_IN_SOON + LONGER * _pointed, LOOK_IN[-1])
-	if not _is_early():
+	if not _is_early() and not stays_home():
 		patience *= PATIENT
 	if _still < patience or _calm < 0.9 or not _queue.is_empty() or _told == 0:
 		return
+	_come_to_help()
 	_still = 0.0
 	_looked_in += 1
 	_pointed += int(is_ashore(idea.get("at", "")))
@@ -893,9 +946,9 @@ func _in_view() -> bool:
 
 ## Whether he stands over what he points at, or in front of it.
 func _hides_it() -> bool:
-	var at: Vector3 = body.get_parent().global_transform * _middle(_goal_tile())
+	var at: Vector3 = _ground().global_transform * _middle(_goal_tile())
 	var eye: Vector3 = game.view.global_position
-	return not game.view.is_position_behind(at) and head().distance_to(eye) < at.distance_to(eye) + 0.6 and game.screen_gap(head(), game.view.unproject_position(at + Vector3(0, 0.15, 0))) < 50.0
+	return is_here() and not game.view.is_position_behind(at) and head().distance_to(eye) < at.distance_to(eye) + 0.6 and game.screen_gap(head(), game.view.unproject_position(at + Vector3(0, 0.15, 0))) < 50.0
 
 
 ## Whether something tall in the garden, or the player, stands between the camera and this tile.
@@ -928,8 +981,11 @@ func _greet() -> void:
 	_hush = 0.0
 	if not news.is_empty() and sim.seen("nipper"):  # Instead of what they did last time.
 		life.glad()
-		_hello(_by_name(Sayings.next(sim, "news", game.words.nipper.news.hello)), news[0])
-		_small_news.append_array(news.slice(1))
+		if stays_home():
+			_small_news.append_array(news)
+		else:
+			_hello(_by_name(Sayings.next(sim, "news", game.words.nipper.news.hello)), news[0])
+			_small_news.append_array(news.slice(1))
 		news.clear()
 		_said_once.clear()
 		_told = 0
@@ -940,8 +996,10 @@ func _greet() -> void:
 	_said_once.clear()
 	_told = 0
 	life.glad()
-	if sim.away_for < HELLO:  # They were here not long ago.
+	if sim.away_for < HELLO or stays_home():  # They were here not long ago.
 		body.wave(2.0)
+		if stays_home() and sim.away_for >= HELLO:
+			_remind()
 		return
 	var did := Guide.last_time(sim)
 	var how := "both" if did.made != "" and did.planted != "" else ("made" if did.made != "" else ("planted" if did.planted != "" else "neither"))
@@ -959,7 +1017,10 @@ func _greet() -> void:
 func _remind() -> void:
 	var where: String = game.known.reminder()
 	if where != "":
-		_queue.append(where)
+		if stays_home():
+			_small_news.append(where)
+		else:
+			_queue.append(where)
 	var names: String = game.known.names()
 	if names != "":
 		_small_news.append(names)
@@ -1030,13 +1091,13 @@ func _first_ride(dt: float) -> void:
 
 ## Touched while he waits by something a few steps off. That means "I'm coming", not "something else".
 func lead() -> bool:
-	if game.shore == null or not game.ideas_on or keeps_it_to_himself() or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
+	if game.shore == null or not is_here() or not game.ideas_on or keeps_it_to_himself() or not is_ashore(idea.get("at", "")) or Vector2(game.walker.tile - _tile).length() < 3.5:
 		return false
 	_hop_up()
 	game.sound.play("chirp")
 	game.walker.go([_goal_tile() if not _path.is_empty() else _tile] as Array[Vector2i], true, func() -> void:
 		if game.shore and is_ashore(idea.get("at", "")):  # So that neither of us hides it.
-			game.turn_towards(body.get_parent().global_transform * _middle(_goal_tile()), 0.6, idea.at))
+			game.turn_towards(_ground().global_transform * _middle(_goal_tile()), 0.6, idea.at))
 	return true
 
 
@@ -1131,13 +1192,14 @@ func ask(line := false, chosen := false) -> void:
 	if Quests.is_one(game.words, idea.id):
 		if help_with(idea.id) == Quests.Help.TOLD:
 			words = lines.plain
-		elif words == _hint():
+		elif words == _hint() or stays_home() and not line:  # By now a tip is worth more than what was said.
+			words = _hint()
 			help(idea.id, Quests.Help.HINT)
 	if not line:
 		words = _from_here(words)
 	say(game.pastimes.suggest(words) if idea.id in ["rest", "wait"] else words + _where_from(), 0.0, false, not line)
 	if beside and idea.at == "pickup" and _hides_it():  # They can't find it, so he gets out of the way.
-		stand_back(_middle(_goal_tile()), body.get_parent().to_local(game.view.global_position))
+		stand_back(_middle(_goal_tile()), _ground().to_local(game.view.global_position))
 		_move_in = 10.0
 	if not goes:
 		show_it()
@@ -1300,7 +1362,7 @@ func show_it() -> void:
 			if _look_round_to(_goal_tile()):
 				return
 		_:
-			to = body.get_parent().global_transform * _middle(_goal_tile())
+			to = _ground().global_transform * _middle(_goal_tile())
 	if to != Vector3.INF:
 		game.turn_towards(to, 0.0 if idea.at in ["beach", "crab", "hook", "cup", "doorstep", "crust"] else 0.6, idea.at)
 
@@ -1347,7 +1409,7 @@ static func is_ashore(at: String) -> bool:
 
 ## A finger that came down at `from` has moved: true while it strokes or tickles him, and is not for the view.
 func rub(from: Vector2, at: Vector2, by: Vector2) -> bool:
-	return body.visible and body.get_parent() != game.person and life.rub(from, at, by)
+	return body.visible and is_here() and body.get_parent() != game.person and life.rub(from, at, by)
 
 
 ## Something loud and sudden, such as the giant crab sneezing, at this place in the world.
