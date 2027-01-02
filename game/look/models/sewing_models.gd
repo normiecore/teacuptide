@@ -214,7 +214,7 @@ static func _part(what: String, fine: bool) -> Array:
 	if not _parts.has(key):
 		var m := MeshKit.new(hash(what) % 1000)
 		m.stuff = "cloth"
-		m.glow = -1.2  # Cloth doesn't mirror the sky, which would wash its colours out.
+		m.glow = -1.75  # Cloth doesn't mirror the sky, which would wash its colours out. Between -1.5 and 0 it would shine blue at night.
 		m.keep_shape = true  # Many of them lie side by side, and cloth has no hard edges to soften.
 		match what:
 			"cloth": _cloth(m)

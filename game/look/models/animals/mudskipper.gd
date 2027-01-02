@@ -167,7 +167,7 @@ static func build(a: Animal, kind: int) -> void:
 			return behind.call(p)
 		var f := smoothstep(0.022, 0.056, p.z)
 		return PackedVector2Array([Vector2(body, 1.0 - f), Vector2(head, f)]))
-	m.glow = Figure.FACE * 0.5
+	m.glow = lerpf(-2.0, Figure.FACE, 0.5)  # Between -1.5 and 0 it would shine blue at night.
 	_hull(m, hull, ROWS, 14, func(_z: float, _up: float) -> float: return 0.0, func(_band: int, z: float, up: float) -> Color:
 		var c := main.lerp(back, smoothstep(0.35, 0.95, up)).lerp(belly, smoothstep(-0.25, -0.72, up))
 		match k.id:
