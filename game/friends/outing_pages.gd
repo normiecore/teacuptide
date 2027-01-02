@@ -83,6 +83,7 @@ func ask(id: String) -> void:
 	var pals: Array = Visits.in_order(game.sim, now).filter(func(p: Dictionary) -> bool: return not p.has("wait")) if may_ask() else []
 	var alone := hud._answer(words("alone" if not pals.is_empty() else "go"), _go.bind(id), 18)
 	if not pals.is_empty():
+		parts.append(hud._line(words("touch"), 17))
 		parts.append(FriendList.new(pals.map(func(p: Dictionary) -> Dictionary:
 			return near._row(outing.visit.radio.called(p), near._how_is(p, now), p, _ask_pal.bind(id, p), Visits.is_home(p, now))), hud._root.get_viewport_rect().size.y))
 	parts.append(hud._side_by_side([alone, back], 2))

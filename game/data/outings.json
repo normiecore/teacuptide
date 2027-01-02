@@ -11,6 +11,7 @@
  "where": "Where to?",
  "go_somewhere": "Go somewhere",
  "ask_here": "Ask {who} along",
+ "touch": "Touch a friend to ask them along.",
  "alone": "Go alone",
  "go": "Set off",
  "line": "{ask} We'd start from my place.",
