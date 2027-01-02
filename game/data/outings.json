@@ -3,5 +3,5 @@
 "outings": [
  {"id": "cafe", "name": "The penguins' café", "at": "river_mouth", "most": 4, "say": "Something warm by the window. Keith brings it over.", "ask": "Come for a coffee?", "keeps": "A drink you can make at home"},
  {"id": "kayak", "name": "Down the river", "at": "river_mouth", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?", "keeps": "What you pick up on the way"},
- {"id": "campfire", "name": "Music round the fire", "at": "middle", "most": 4, "say": "A drum, a marimba and a harp. Evening comes when you sit down.", "ask": "Come and play by the fire?", "keeps": "The tune, and something from the coals"}
+ {"id": "campfire", "name": "Music round the fire", "at": "middle", "most": 4, "say": "A drum, a marimba and a harp. Evening comes when you sit down.", "ask": "Come and play by the fire?", "keeps": "The tune, and how to cook in the coals"}
 ]}

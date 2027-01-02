@@ -6,10 +6,10 @@
  "how": {"marimba": "Touch the bars", "drum": "Touch the drum", "harp": "Touch the strings"},
  "keep": "Keep this tune",
  "kept": "Kept. You can put it on the marimba at home.",
- "hummed": "Kept. They'll be humming it at home.",
+ "hummed": "Kept. You'll hear it hummed at home.",
  "take": "Take the parcels out",
  "recipe": "Taro in pandanus leaf, done in the coals. You know how to make {dish} now.",
- "again": "Taro in pandanus leaf, done in the coals. Too hot to hold, and you hold it.",
+ "again": "Taro in pandanus leaf, done in the coals.",
  "first": "I've tried to hit a wrong note on these. There isn't one."
 },
 "animals": [
@@ -23,9 +23,9 @@
  {"id": "lyrebird", "at": [0.55, -3.5], "from": [2.2, -6.2], "size": 1.35, "copies": true}
 ],
 "islanders": {
- "postie": ["I heard it from the path. Is this anybody's seat?", "I've no ear at all. I've got hands, though."],
- "holiday": ["I was only passing. I've been passing for an hour.", "Nobody's told me when this finishes. Good."],
+ "postie": ["I've a letter for the fire. No. For somebody near the fire."],
+ "holiday": ["Nobody's told me when this finishes. Good."],
  "ines": ["It comes back off the hill a little late. Leave room for it.", "I wrote that bar down. I won't show you."],
- "baker": ["I smelled the coals, love. Then I heard the rest.", "Go on. I'll keep the bottom of it steady."]
+ "baker": ["I smelled the coals."]
 }
 }
