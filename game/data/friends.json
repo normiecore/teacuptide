@@ -585,15 +585,14 @@
  },
  "outing": {
   "asks": "{name}: {ask}",
-  "asks_far": "{name}: {ask} Your crab would walk to {place}.",
-  "asked": "Asked. Whoever wants to comes along.",
+  "asks_far": "{name}: {ask} (Your crab walks to {place} first.)",
+  "asked": "Asked. You set off now, and whoever says yes comes too.",
   "yes": "{name} is coming.",
-  "waits": "Waiting for {name}",
-  "host_first": "Asked {name}. It's their crab that has to walk there.",
-  "now": "{name} is here. Set off? {what}",
-  "skips": "{name} would like to skip the walk.",
-  "skips_too": "It skips once {names} touch it too.",
-  "cant": "{crab} can't go there just now.",
+  "host_first": "Asked {name}. It's their crab, so you go when they say yes.",
+  "now": "{what}: {name} is here. Set off?",
+  "skips": "{name} would like to skip the walk. Touch Skip the walk if you would too.",
+  "skips_too": "Waiting for {names} to touch Skip the walk too.",
+  "cant": "{crab} can't set off for {place} from here. Ask again at home.",
   "off": "{name} isn't coming after all."
  },
  "alongside": {

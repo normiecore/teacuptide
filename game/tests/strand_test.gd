@@ -152,7 +152,7 @@ func case_keith_keeps_himself_to_himself() -> void:
 	await go_out("river_mouth", "day")
 	var keith := one("river_mouth", "keith")
 	check(keith != null and keith.manner == "not_yet", "he is there, and won't talk")
-	main.walker.enter(Vector2i(14, 9), main.shore.at, main.shore.can_walk)
+	main.walker.enter(Vector2i(13, 9), main.shore.at, main.shore.can_walk)
 	await wait(4.0)
 	var to: Vector3 = main.person.position - keith.node.position
 	check(absf(wrapf(keith.node.rotation.y - atan2(to.x, to.z), -PI, PI)) > 1.4 or keith.is_busy(), "he turns his back")

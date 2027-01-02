@@ -67,7 +67,7 @@ func case_the_shell_is_painted() -> void:
 	await picture("paint")
 	for id: String in Wardrobe.dyes():
 		Colours.learn(sim, id)
-	check(tray.choices().size() == 30, "each flower that was picked adds its colour")
+	check(tray.choices().size() == 31, "each flower that was picked adds its colour")
 	await wait(0.3)
 	await picture("flowers")
 	tray._slide = tray._widest()

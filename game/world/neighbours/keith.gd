@@ -3,7 +3,7 @@ extends RefCounted
 ## change it, and nobody needs to do anything about it: he turns his back, moves along a bit, and looks at something else.
 
 const WHO := "keith"
-const PLACES := [Vector2i(14, 10), Vector2i(12, 10), Vector2i(13, 11)]
+const PLACES := [Vector2i(13, 12), Vector2i(12, 10), Vector2i(13, 11)]  ## Beside the café, and never in front of its door.
 const YAW := [0.5, -0.4, 0.1]  ## Out over the water.
 const STAYS := 38.0  ## Seconds.
 const ACTS := [["stand", 14.0], ["ignore", 11.0], ["", 6.0], ["stand", 9.0]]

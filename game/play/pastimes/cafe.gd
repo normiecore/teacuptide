@@ -673,7 +673,7 @@ func _touch_beryl() -> void:
 func _touch_keith() -> void:
 	var n: int = _times.get("keith", 0)
 	_times.keith = n + 1
-	_speaks(_keith, "", "~ " + ["He's looking at something behind you. There's nothing behind you.", "He moves the tray to his other side."][n % 2])
+	_speaks(_keith, "", Cafe.data.keith_touch[n % Cafe.data.keith_touch.size()])
 
 
 func _touch_regular(who: String) -> void:

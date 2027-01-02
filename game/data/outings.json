@@ -1,9 +1,9 @@
 {
-"note": "Things to do together, or alone, that somebody can choose from one list (core/outings.gd says how one plugs in). at: a place in content.json, or home. part: the file in play/pastimes that runs it, if that isn't the id. after: what has to have happened first, as in core/deeds.gd; without it, having been at the place is enough. most: people at once. ask: what a friend is asked. short: its name on the map, if that is long. keeps: what both take home, for the list. words: the pages in Books (ui/outing_page.gd).",
+"note": "Things to do together, or alone, that somebody can choose from one list (core/outings.gd says how one plugs in). at: a place in content.json, or home. part: the file in play/pastimes that runs it, if that isn't the id. after: what has to have happened first, as in core/deeds.gd; without it, having been at the place is enough. most: people at once. ask: what a friend is asked. short: its name on the map, if that is long. words: the pages in Books (ui/outing_page.gd).",
 "outings": [
- {"id": "cafe", "name": "The penguins' café", "short": "Penguin café", "at": "river_mouth", "most": 4, "say": "Something warm by the window. Keith brings it over.", "ask": "Come for a coffee?", "keeps": "A drink you can make at home"},
- {"id": "kayak", "name": "Down the river", "at": "green_pool", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?", "keeps": "What you pick up on the way"},
- {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?", "keeps": "A page with your pictures, and seeds"}
+ {"id": "cafe", "name": "The penguins' café", "short": "Penguin café", "at": "river_mouth", "most": 4, "say": "A drink by the window. Keith brings it over.", "ask": "Come for a coffee?"},
+ {"id": "kayak", "name": "Down the river", "at": "green_pool", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?"},
+ {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?"}
 ],
 "words": {
  "book": "Outings",
@@ -13,7 +13,7 @@
  "ask_here": "Ask {who} along",
  "alone": "Go alone",
  "go": "Set off",
- "line": "{ask} {what}, from my place.",
+ "line": "{ask} We'd start from my place.",
  "asked": "Asked {name}. Once they're over, you can set off together.",
  "page_with": "With {who}",
  "page_met": "Met {who}"
