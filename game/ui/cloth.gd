@@ -6,7 +6,7 @@ extends Control
 
 const DYE := Color("1f4a55")
 const DYE_DARK := Color("173a45")
-const THREAD := Color("e7c98c")
+const THREAD := Color("efd49c")
 const CREAM := Color("fff4dc")
 const SOFT := Color("b4d3ce")
 const PICTURE := 74.0

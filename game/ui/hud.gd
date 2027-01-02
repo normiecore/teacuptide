@@ -6,7 +6,7 @@ extends CanvasLayer
 const CREAM := Color("fff4dc")
 const INK := Color("1d3a52")
 const NIGHT := Color("0d2230")
-const THREAD := Color("e7c98c")
+const THREAD := Color("efd49c")
 const AMBER := Color("a4511b")  ## Thread, for words on a pale sky.
 const SATCHEL := 92.0
 
@@ -862,11 +862,25 @@ func _place_sheet() -> void:
 	var width := minf(size.x - 52.0, 440.0)
 	var below := maxf(_safe.y, _over_keys)
 	_sheet.custom_minimum_size.x = width
+	var buttons := _sheet.find_children("*", "Button", true, false)
+	for b: Button in buttons:  # As high as it was made. What the last look at the sheet came to may not hold any more.
+		if not b.has_meta("made_high"):
+			b.set_meta("made_high", b.custom_minimum_size.y)
+		b.custom_minimum_size.y = b.get_meta("made_high")
 	_sheet.reset_size()
 	# Large words may not all fit. Then the whole sheet is made just small enough.
-	var fits := minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - below - 40.0) / _sheet.size.y))
+	var fits := _shrinks_to(size, below)
+	if 50.0 * fits < 44.0:  # Its buttons stay high enough for a finger.
+		for b: Button in buttons:
+			b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 46.0 / fits)
+		_sheet.reset_size()
+		fits = _shrinks_to(size, below)
 	_sheet.scale = Vector2.ONE * fits
 	_sheet.position = Vector2((size.x - _sheet.size.x * fits) * 0.5, size.y - _sheet.size.y * fits - below - 14)
+
+
+func _shrinks_to(size: Vector2, below: float) -> float:
+	return minf(1.0, minf((size.x - 24.0) / _sheet.size.x, (size.y - _safe.x - below - 40.0) / _sheet.size.y))
 
 
 ## As wide as the tray, made smaller only if large words wouldn't fit otherwise.

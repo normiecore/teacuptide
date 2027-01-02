@@ -2,7 +2,7 @@ class_name SharedModels
 extends RefCounted
 ## What friends build together, the little copies they take home, and the parcels they leave. Drawn like ObjectModels.
 
-const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "guest_book": 0.95, "half_shell": 0.5, "deep_bell": 0.95, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "door_lamp": 1.35, "door_lamp_off": 1.35, "mending_tray": 0.95,
+const HEIGHT := {"sandcastle": 1.05, "driftwood_arch": 2.2, "lantern_string": 2.1, "feast_table": 0.55, "parcel": 0.4, "guest_book": 0.95, "half_shell": 0.5, "deep_bell": 0.95, "humming_shell": 0.42, "tin_bath": 0.40, "big_teapot": 0.80, "ferry_bucket": 1.1, "first_cup": 0.70, "door_lamp": 1.35, "door_lamp_off": 1.35, "mending_tray": 0.95,
 	"small_sandcastle": 0.5, "small_driftwood_arch": 0.75, "small_lantern_string": 0.75, "small_feast_table": 0.3,
 	"patchwork": SewingModels.HEIGHT.patchwork, "patchwork_cushion": SewingModels.HEIGHT.patchwork_cushion}
 const WOOD := Color("a98a66")
@@ -42,6 +42,16 @@ static func _deep_bell(m: MeshKit) -> void:
 	ChamberModels.bell(m, 0.70)
 	m.xf = Transform3D()
 	m.tube([Vector3(-0.05, 0.94, 0), Vector3(0, 0.955, 0.05), Vector3(0.05, 0.94, 0), Vector3(0, 0.82, 0)], [0.016, 0.016, 0.016, 0.016], ROPE, 5, 10)
+
+
+## A small one of the tall shell on Long Sand, in a saucer of sand so that it stands up.
+static func _humming_shell(m: MeshKit) -> void:
+	m.stuff = "stone"
+	m.ball(Vector3(0, 0.02, 0), Vector3(0.19, 0.035, 0.17), SAND, 14, 5)
+	m.xf = Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * 0.21), Vector3(0.02, 0.02, 0))
+	ListeningModels._shell(m, 14, 46)
+	m.xf = Transform3D()
+	m.stuff = ""
 
 
 ## The tin bath from behind the Green Pool, with whatever rain there has been in it.

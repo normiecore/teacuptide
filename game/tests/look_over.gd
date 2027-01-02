@@ -7,7 +7,7 @@ extends "res://tests/panels_shot.gd"
 const SMALLEST := 11  ## Letters, in points.
 static var _bare := RegEx.create_from_string("^\\s*\\d+ (of|/) \\d+\\s*$")  ## A count that doesn't say of what.
 const TRUE_OF_EACH := ["Home ", "Done on "]  ## A line like these may stand on many rows: it is a fact about each. Any other said three times goes over them, once.
-const FINGER := 40.0  ## A button less high than this is reported.
+const FINGER := 44.0  ## A button less high than this is reported.
 const DEEPER := ["one", "told", "kind", "unmet", "out"]  ## A page whose name ends so was opened from another one, and has a way back to it.
 
 var main: Node
@@ -797,11 +797,11 @@ func look_at(top: Node) -> PackedStringArray:
 			elif c.get_visible_line_count() < c.get_line_count():
 				out.append("%s shows %d of %d lines" % [name_, c.get_visible_line_count(), c.get_line_count()])
 		elif c is Button:
-			if not c.has_meta("drawn") and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x + 2.0:
+			if not c.has_meta("drawn") and c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.get_theme_font("font").get_string_size(text, 0, -1, size).x > c.size.x + 2.0:  # By its own measure: a whole page may be drawn smaller.
 				out.append("%s is wider than its button" % name_)
-			if box.size.y < FINGER:
+			if box.size.y < FINGER - 0.1:
 				out.append("%s is only %d high" % [name_, box.size.y])
-		elif c.get_theme_font("font").get_string_size(text, 0, -1, size).x > box.size.x - 12.0:
+		elif c.get_theme_font("font").get_string_size(text, 0, -1, size).x > c.size.x - 12.0:
 			out.append("%s is wider than its field" % name_)
 		if not c is LineEdit:
 			words.append(c)

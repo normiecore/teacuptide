@@ -1,4 +1,11 @@
 {
+ "help_yourself": {
+  "coat": {"doris": ["There. You could keep a family in that.", "It's my good one. Don't dig in it."], "told": ["You put on Doris's coat. It's far too wide."]},
+  "coat_back": {"told": ["Back on its peg."]},
+  "coat_left": {"told": ["Doris's coat is back on its peg."]},
+  "cup": {"doris": ["Have the blue one. It's got the least mud in it.", "That's it. I've eight more cups when you've done."], "told": ["You pour yourself a cup of tea. It tastes a little of roots."]},
+  "stove": {"doris": ["Hands first, then toast."], "told": ["You warm your hands."]}
+ },
   "note": {"go": "Somewhere to go", "find": "Something to find", "meet": "People", "make": "Making", "grow": "The garden", "cook": "Food", "animal": "Visitors, no rush", "crab": "Crabs", "try": "Something to try", "wait": "On its way"},
   "lights": {"dawn": "First light", "day": "Daytime", "dusk": "Evening", "night": "Night", "own": ", as where you are", "other": ". Other animals are about", "inside": ". You'll see it once you're outside", "about": "Only about {when}.", "go": {"dawn": "Make it first light", "day": "Make it daytime", "dusk": "Make it evening", "night": "Make it night"}},
  "label": {"seen": ["~ There's a label tied to the handle, folded very neatly. It's in a small, exact hand. IS THIS ANYBODY'S?", "~ On the back it says: It keeps coming down."],
@@ -340,9 +347,7 @@
    "burrow_wall": ["Packed earth. You can see where it has been patted."],
    "shelf": ["Jars of seeds and things that might be turnips. All the labels face the front."],
    "burrow_bed": ["A round bed of dry grass, with a blanket folded on it."],
-   "burrow_table": ["A low table, and a good many cups for one person."],
-   "stove": ["A small stove with its pipe going up through the grass. It's warm."],
-   "roots": ["Roots, coming through from the top. Somebody has hung a coat on one."],
+   "roots": ["Roots."],
    "fence": ["An old sand fence. The sand has nearly won.", "Somebody put this fence up to keep the sand where it was."], "plot": ["Somebody has scooped out a hollow here. The sand is darker in it, and a little damp."], "swamp": ["The bottom is soft, and it goes down further than it looks.", "Something under the lilies has just moved over to make room."], "pan": ["A dip with a clay floor. Rain would stay in it for a while.", "Clay, under all this sand. It is where the lowest ground is."], "dune_tree": ["The roots go down a long way. They have to."], "bush": ["It leans the way the wind blows, even when there isn't any."],
       "pipe": ["A bit of stovepipe, sticking out of a dune. There may be a stove on the end of it.", "A stovepipe. The rest is under a good deal of sand."],
     "palm": ["A coconut palm. It's too big to dig up, but it grows from a seed, and those turn up on the beaches.", "Coconut palm. They lean towards the sea so the nuts can float off.", "A palm. It creaks when the wind comes round."],
@@ -725,6 +730,7 @@
  "rain": "The rain is going up. The frogs act as if this is normal.",
  "shell": ["{crab} likes that. Both eyes come round to see who it was.", "{crab} is warm, and rougher than it looks.", "A long way down, something hums.", "{crab} holds very still, so that you will do that again.", "There is a barnacle just there that likes to be left alone. This was next to it."],
  "hook": {"below": "A lamp hook, on a dead tree. Nobody could reach that. Not from down here.", "lit": "Your lamp, right up there. It shows them where the river is."},
+ "passed_over": "~ No answer.",
  "creatures_ashore": {
   "gull": ["A silver gull. It is looking at your pockets.", "It would like a post to stand on and some fruit to disapprove of.", "It has put a bottle top down in front of you. This may be payment for something."],
   "honeyeater": ["Two honeyeaters, both talking.", "They are working through every flower with any nectar in it, and arguing about the order.", "You could have two of the same flower at home. They would still argue."],
@@ -1181,7 +1187,7 @@
   "pot": "plant in it", "rug": "sit down", "small_rug": "sit down", "large_rug": "sit down", "table": "lay something on it", "long_table": "lay something on it", "hammock": "lie down", "sewing_basket": "make and wear clothes", "hut": "go in",
   "cottage": "go in", "perch_post": "whistle for birds", "small_pond": "splash", "shell_chime": "play its tune", "arbour": "swing", "low_wall": "sit down",
   "fire_ring": "cook", "little_boat": "sit down", "keepsake_shelf": "put finds and pots on it", "one_wall_shelf": "put finds and pots on it", "three_wall_shelf": "put finds and pots on it", "low_shelf": "put finds and pots on it", "tall_shelf": "put finds and pots on it", "wide_shelf": "put finds and pots on it", "tea_dresser": "see your cups", "crab_nook": "see your crabs", "shell_smooth": "see who wants it",
-  "shell_ridged": "see who wants it", "lantern_string": "light it or put it out", "small_lantern_string": "light it or put it out", "feast_table": "sit down", "patchwork": "sit down", "guest_book": "see who has been", "deep_bell": "ring it",
+  "shell_ridged": "see who wants it", "lantern_string": "light it or put it out", "small_lantern_string": "light it or put it out", "feast_table": "sit down", "patchwork": "sit down", "guest_book": "see who has been", "deep_bell": "ring it", "humming_shell": "listen",
   "door_lamp": "light it or put it out", "ferry_bucket": "let it down", "big_teapot": "knock", "first_cup": "say hello", "tin_bath": "splash", "knitting_basket": "knit",
   "mending_tray": "mend a plate", "workbench": "make things", "storehouse": "see what everything is for", "loose_pile": "see what everything is for", "saw_bench": "saw some planks", "kiln": "bake some bricks", "pergola": "sit down", "brick_arch": "light it or put it out", "tiled_pool": "put your feet in", "easel": "paint the view", "loom": "weave a rug", "potters_wheel": "shape some clay", "clay_pot": "plant in it",
   "clay_vase": "put a flower in it", "bouquet": "do it over or take it apart", "clay_bowl": "put food in it", "clay_plate": "give it a spin", "clay_nest": "look in", "clay_cup": "take a sip", "clay_jug": "water what is beside it", "clay_jar": "look in", "clay_teapot": "pour some tea", "clay_great_jar": "plant in it", "clay_fountain": "put a hand in the water", "painting": "hang it or take it down", "woven_rug": "sit down", "rope_walk": "twist some rope", "bath_house": "get into the water", "water_wheel": "give it a push", "swing_bench": "sit down and swing", "awning": "sit in the shade", "net_bed": "lie down", "hanging_bridge": "sit in the middle", "small_woven_rug": "sit down", "large_woven_rug": "sit down", "bird_bath": "splash",
@@ -1248,6 +1254,7 @@
   "small_driftwood_arch": "The right height for a small crab.",
   "small_lantern_string": "As bright as six fireflies.",
   "half_shell": "Half a shell. Somebody somewhere has the other half.",
+  "humming_shell": "It hums what you heard in the tall shell on Long Sand.",
   "deep_bell": "Somebody small lived in this until they weren't. There's a crab scratched on it.",
   "door_lamp": "It goes out when you do, and lights when you come home.",
   "big_teapot": "Somebody small lived in it, and kept a smaller one as a hat. The lid stays off.",
@@ -1702,7 +1709,9 @@
     "wools": {"fan_flower": "lilac", "moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
+  "tall_shell": {"got": "A humming shell", "gives": "It's got the same hum.", "first": "It knows one tune, so far.", "more": "It knows another tune now."},
   "satchel": {
+    "has": {"out": "{n} at home.", "kept": "{kept} in your satchel.", "both": "{n} at home, {kept} in your satchel."},
     "sit_tea": "Sit down for tea","cook": "Cook it", "table": "Set on the table", "make_with": "Make something", "eat": "Eat", "leave": "Leave it here", "needs": "Needs %s", "twist": "Use %d %s", "fronds": "fronds", "to_grass": "Make %d long grass", "twisted": "%d more long grass.", "begin": "Mark it out", "make": "Make", "sew": "Sew it", "plant": "Plant", "place": "Put it out", "give": "Give to %s", "details": "Details", "see": "See it", "to_clay": "Back to clay", "to_stone": "Back to stone", "to_neighbour": "To a neighbour", "to_known": "Give to {who}", "undo": "Undo", "seed_of": "%s seed", "a_neighbour": "a neighbour", "is_clay": "That's {what} again.", "is_clay_home": "That's {what} again, at the {where}.", "is_theirs": "The {what} goes to {who}.",
     "room": {"store": "storehouse", "pile": "pile", "left": "Room for {n} more wood", "one": "Room for 1 more wood", "full": "Full. Any more and you'll walk slower.", "empty": "Room for {n} wood. What you have is at the {where}.", "over": "Too full, so you walk slower. Touch the {where} to empty it.", "over_ashore": "Too full, so you walk slower. The {where} at home takes it all.", "over_nowhere": "Too full, so you walk slower. Build with some of it."},
     "other_parts": "Use another", "add_part": "Add a %s", "no_part": "Leave it plain", "mind": "Keep in mind", "either": "Use %s", "instead": "%s instead", "or_else": "Or %s would do.", "others": "%d more are in your satchel, to put out.", "inside": "Empty it", "emptied": "Everything from the %s is in your satchel now.", "turn": "Turn", "try": "This is only to look at. Touch where it should stand."},

@@ -1841,6 +1841,16 @@ func _refuse(thing: Dictionary, index: int) -> void:
 	_say_short(thing)
 
 
+## How many of what could be made are there already, so that nobody makes a second one by mistake. Not for what is laid in rows.
+func _how_many(thing: Dictionary) -> String:
+	if thing.kind != "made" or not game.content.objects.has(thing.id) or game.content.layer_of(thing.id) in [Content.GROUND, Content.LAND, Content.RIM]:
+		return ""
+	var out: int = Rooms.items(game.sim).filter(func(i: Dictionary) -> bool: return i.id == thing.id).size()
+	var kept: int = game.sim.stored_count(thing.id)
+	var has: Dictionary = game.words.satchel.has
+	return (has.both.format({"n": out, "kept": kept}) if out > 0 and kept > 0 else has.out.format({"n": out}) if out > 0 else has.kept.format({"kept": kept}) if kept > 0 else "") + " " if out + kept > 0 else ""
+
+
 ## What else it could be made of, if that has been found before.
 func or_else(id: String) -> String:
 	var out: String = " " + game.words.satchel.or_else % list(Either.second(game.content, id)) if Either.is_known(game.sim, id) else ""
@@ -2032,4 +2042,4 @@ func _tell(thing: Dictionary) -> void:
 			elif Sites.is_site(thing.id):
 				game.hud.say(game.words.sites.begin.format({"wants": list(game.content.objects[Sites.of(thing.id)].cost)}), 6.0)
 			else:
-				game.hud.say(game.words.objects.get(thing.id, ""), 5.0)
+				game.hud.say((_how_many(thing) + game.words.objects.get(thing.id, "")).strip_edges(), 5.0)

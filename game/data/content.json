@@ -147,6 +147,7 @@
   {"id": "patchwork", "name": "Patchwork blanket", "phase": "first", "found": true, "cost": {}, "tags": ["ground"], "size": [2, 2]},
   {"id": "patchwork_cushion", "name": "Patchwork cushion", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "deep_bell", "name": "Bell from below", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
+  {"id": "humming_shell", "name": "Humming shell", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "door_lamp", "name": "Doorway lamp", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake", "lamp"]},
   {"id": "ferry_bucket", "name": "Ferry bucket", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},
   {"id": "big_teapot", "name": "Big teapot", "phase": "first", "found": true, "cost": {}, "tags": ["keepsake"]},

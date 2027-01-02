@@ -373,9 +373,9 @@ func case_what_only_stands_there_says_so() -> void:
 		await down()
 		for area: Shore in main.shore.grounds():
 			for tile: Vector2i in area.kinds:
-				check(words.has(area.kinds[tile]), "%s: there is a word about a %s" % [area.place, area.kinds[tile]])
+				check(words.has(area.kinds[tile]) or HelpYourself.USED.has(area.kinds[tile]), "%s: there is a word about a %s" % [area.place, area.kinds[tile]])
 			for sight: Array in area.sights:
-				check(words.has(sight[0]), "%s: there is a word about %s" % [area.place, sight[0]])
+				check(words.has(sight[0]) or HelpYourself.USED.has(sight[0]), "%s: there is a word about %s" % [area.place, sight[0]])
 				if tried.has(sight[0]):
 					continue
 				var from: Variant = main.ashore._seen_from(area.global_transform * (sight[1] as Vector3))

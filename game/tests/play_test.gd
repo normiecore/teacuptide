@@ -432,6 +432,7 @@ func gather() -> void:
 			await until(func() -> bool: return not main.walker.is_walking(), "walking towards %s at %s" % [spots[i].kind, area.place], 30.0)
 			await meet_on_the_way()
 			await bring(at)
+		await until(func() -> bool: return not main.view.is_on_its_way(), "the view has come to rest ashore", 20.0)
 		await tap_at(at.call())
 		await until(func() -> bool: return spots[i].taken, "picking up %s at %s %s" % [spots[i].kind, area.place, area.pickup_tile(i)], 30.0)
 		await wait(0.6)
@@ -980,12 +981,13 @@ func plant_all() -> void:
 func visit_crab(suggest: bool) -> void:
 	await recentre()
 	await put_tray_away()
+	await until(func() -> bool: return not main.view.is_on_its_way(), "the view has come to rest", 20.0)  # A touch before that only hurries it.
 	var eye := Vector2.ZERO
 	var near := 30.0  # The middle of it: they look about, and an edge has moved on before the finger lands.
 	for i in 14:
 		for y in range(130, 720, 10):
 			for x in range(20, 380, 10):
-				if main.travel.eye_gap(Vector2(x, y)) < near and not main.nipper.touched_by(Vector2(x, y)) and not main.arrivals.has(Vector2(x, y)) and main.arrange.token_at(Vector2(x, y)) < 0 and not is_for_the_four(Vector2(x, y)):  # Somebody may stand in front of one, or a sign that something is new or a button lie over it.
+				if main.travel.eye_gap(Vector2(x, y)) < near and not main.nipper.touched_by(Vector2(x, y)) and not main._is_button(Vector2(x, y)) and not main.hud.satchel_has(Vector2(x, y)) and main.arrange.token_at(Vector2(x, y)) < 0 and not is_for_the_four(Vector2(x, y)):  # Somebody may stand in front of one, or a sign, a button or the bowl of a meal lie over it.
 					eye = Vector2(x, y)
 					near = main.travel.eye_gap(eye)
 		if eye != Vector2.ZERO:
@@ -994,6 +996,9 @@ func visit_crab(suggest: bool) -> void:
 		await drag(Vector2(120, 380), Vector2(200, 380))
 		await wait(0.6)
 	check(eye != Vector2.ZERO, "one of its eyes can be found from the garden")
+	if main.hud.words_have(eye):  # The first touch only puts the words away.
+		await tap_at(eye)
+		await wait(0.3)
 	await tap_at(eye)
 	await wait(1.0)
 	var sit: Button = null
@@ -1126,9 +1131,10 @@ func tap_at(at: Vector2) -> void:
 		check(false, "a tap at %s is on the screen (mode %s, view %s, slide %s, person %s), asked for by %s" % [at.round(), main.mode, main.view.shot, main.view.slide, main.walker.tile, by])
 	var from := Time.get_ticks_msec()
 	touch(at, true)
+	var hurried: bool = main._hurrying >= 0
 	await process_frame
 	touch(at, false)
-	_last_tap = "last tap at %s took %d ms and said \"%s\"" % [at.round(), Time.get_ticks_msec() - from, main.hud.toast_text()]
+	_last_tap = "last tap at %s took %d ms%s and said \"%s\"" % [at.round(), Time.get_ticks_msec() - from, ", only hurried the view" if hurried else "", main.hud.toast_text()]
 	await process_frame
 
 
