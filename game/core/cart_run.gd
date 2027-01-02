@@ -293,7 +293,7 @@ static func finds(back: bool, starts: float, ends: float, seed_: int) -> Array:
 	rng.seed = 7919 + seed_ * 2 + int(back)
 	var out := []
 	for at: float in ([0.36, 0.88] if back else [0.33, 0.60, 0.87]):
-		out.append({"kind": FINDS[rng.randi() % FINDS.size()], "s": lerpf(starts, ends, at), "u": (1.0 if rng.randf() < 0.5 else -1.0) * 2.35})
+		out.append({"kind": FINDS[rng.randi() % FINDS.size()], "s": lerpf(starts, ends, at), "u": (1.0 if rng.randf() < 0.5 else -1.0) * 2.1})
 	return out
 
 

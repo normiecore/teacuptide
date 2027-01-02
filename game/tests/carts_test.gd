@@ -166,7 +166,7 @@ func case_there_and_back() -> void:
 	await wait(0.8)
 	check(it._lying.size() == 1 and it._load.size() == it.ride.on, "what falls lies beside the track")
 	await picture("fell")
-	it._lying[0].s = fposmod(it.ride.s + 4.0, CartLoop.long())
+	it._lying[0].s = fposmod(it.ride.s + 8.0, CartLoop.long())
 	it._lying[0].node.transform = it._in_sand(it._lying[0])
 	await wait(0.5)
 	var at: Vector2 = main.view.unproject_position(it._lying[0].node.position + Vector3(0, 0.2, 0))

@@ -19,7 +19,7 @@ const LONG_SAND := preload("res://world/dress/long_sand.gd")
 const SEATS := [Vector3(-0.86, 0.44, -0.10), Vector3(0.90, 0.44, -0.16), Vector3(-0.92, 0.44, -0.86), Vector3(0.92, 0.44, -0.86)]  ## In the cart's own space.
 const STANDS := Vector3(-9.5, 0, 2.5)  ## Where the cart is on the beach, in the space of Long Sand.
 const SLIDES := 84.0  ## Points a thumb goes for all of it.
-const REACHES := 6.5  ## Metres from the cart at which something beside the track can be grabbed.
+const REACHES := 11.0  ## Metres from the cart at which something beside the track can be grabbed.
 const TELLS := 0.1
 const SURE := 1.0
 const EACH := 0.34  ## Seconds between one thing going over and the next.
@@ -636,7 +636,7 @@ func _drive(dt: float) -> void:
 	if ride.now != knew and ride.now >= 0:
 		_begins(ride.what())
 	for one: Dictionary in ride.fell:
-		_falls({"w": one.w, "s": fposmod(ride.s + 1.2, CartLoop.long()), "u": one.way * 2.5})
+		_falls({"w": one.w, "s": fposmod(ride.s + 1.2, CartLoop.long()), "u": one.way * 2.1})
 	ride.fell.clear()
 	if not ride.is_there():
 		return
