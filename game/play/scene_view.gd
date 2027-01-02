@@ -16,7 +16,7 @@ extends Node
 ## off, and "side": [0, 1] brings up the side that was chosen, in "in" seconds (play/growth_play.gd). "side_to" turns that side to the beach.
 ## "aboard": "side" counts from the middle of the new side: [along it, out, height]. In an act it takes somebody up there from the beach, with "stands".
 ## "lift" of a scene, above 1, paints a dark place of the past lighter: 1 is as it is, 2 for a boathouse of tarred boards.
-## "cobalt": true on a shot of the past paints it blue and white, as on a teacup. "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
+## "past_now": true or false on a shot overrides that for as long as it lasts. "place" is one ashore, wherever the player is, or "set:NAME" (world/scene_sets.gd), which can be shown
 ## from anywhere. `cast` is {who: {model, kind, size, young, at, yaw}}, `at` in the place's own tiles, and with a third number so
 ## much over the ground. "model" is an animal, "nell" or anybody else of FolkModels.ALL, "young_nell" with "tall", "young_bartle", "player" (with "wears" for other clothes than today's), "small_crab"
 ## (SceneCrab, with "shell"), "thing" with "thing" (ViewThings), or "string" with "from" and "to". "with" says whose hands hold it.
@@ -100,7 +100,6 @@ var _light := ""
 var _place := ""  ## Where the shot is. Most scenes stay where they began.
 var _glaze: ShaderMaterial
 var _past := 0.0  ## How far the picture is painted as the past.
-var _cobalt := 0.0  ## How far that is blue and white.
 var clock := 0.0  ## Seconds into the shot.
 var _pictured := false  ## It has left its picture, or is to leave none.
 var _stage: Node3D
@@ -192,6 +191,7 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 		return false
 	var s := _for_this_home(by_id(id))
 	game.close.finish()
+	game.quiet.wake_at_once()
 	game.scenes.stop()
 	game.hud.hush()
 	if game.walker.is_walking():
@@ -206,7 +206,6 @@ func begin(id: String, done := Callable(), again := false) -> bool:
 	_light = game.light_override
 	_place = ""
 	_past = 0.0
-	_cobalt = 0.0
 	_on_board.clear()
 	_growing.clear()
 	for each: Dictionary in s.shots:
@@ -703,7 +702,6 @@ func _next() -> void:
 	_aim(s)
 	if _glaze and shot > 0 and not is_still() and s.get("join", "cut") == "cut":
 		_past = float(_is_past())
-		_cobalt = float(_is_cobalt())
 		_show_past()
 	if shot == 0 or is_still() or s.get("join", "cut") == "melt":
 		game.view.blink(HOLD, MELT)
@@ -716,13 +714,8 @@ func _is_past() -> bool:
 	return now.shots[shot].get("past_now", now.get("past", false))
 
 
-func _is_cobalt() -> bool:
-	return now.shots[shot].get("cobalt", false)
-
-
 func _show_past() -> void:
 	_glaze.set_shader_parameter("much", smoothstep(0.0, 1.0, _past))
-	_glaze.set_shader_parameter("cobalt", smoothstep(0.0, 1.0, _cobalt))
 	_glaze.set_shader_parameter("lift", now.get("lift", 1.0))
 	_layer.get_child(0).visible = _past > 0.0  # Or the whole screen is read once more for nothing.
 
@@ -794,8 +787,8 @@ func step(dt: float) -> void:
 		_pictured = true
 		_take_picture()
 	if _glaze:  # The old picture melts, and its colours with it.
-		_past = move_toward(_past, float(_is_past()), dt / (MELT * 0.8))
-		_cobalt = move_toward(_cobalt, float(_is_cobalt()), dt / (MELT * 0.8))
+		var goes := shot + 1 == now.shots.size() and not is_still() and clock > _left - MELT * 0.6  # Its white edges go before it is over, or they would jump away.
+		_past = move_toward(_past, float(_is_past() and not goes), dt / (MELT * (0.5 if goes else 0.8)))
 		_show_past()
 	if not is_still():
 		while not _acts.is_empty() and float(_acts[0].get("at", 0.0)) <= clock:
@@ -1206,6 +1199,7 @@ func _let_it_rain(on: bool) -> void:
 
 func _end() -> void:
 	_let_it_rain(true)
+	game.travel.untouched = 0.0  # They were watching, and have only now got their hands free.
 	var id: String = now.id
 	if on_set():
 		_go_inside(false)

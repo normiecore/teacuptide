@@ -158,7 +158,8 @@ func _place() -> String:
 func _busy() -> bool:
 	return game.hud.is_open() or game.hud.cloth.open or game.build.on or game.hands.busy() or game.chores.busy() or game.cooking.busy() or game.crabs.busy() \
 			or game.postcards.is_open() or game.travel.busy or game.walker.is_walking() or game.stories.inside >= 0 or game.is_coming_in() \
-			or game.together.party != null or game._close_for > 0.0 or game.showing.is_on() or game.person.eating > 0.0
+			or game.together.party != null or game._close_for > 0.0 or game.showing.is_on() or game.person.eating > 0.0 \
+			or game.scene_view.is_on()  # Nobody touches anything while they watch, and the eyes would shut over the scene.
 
 
 func _may_settle() -> bool:
@@ -325,6 +326,14 @@ func wake(tell := true) -> void:
 		game.hud.say(news[0], news[1], news[2])
 	if _brought != "":
 		game.nipper.later(_brought)
+
+
+## Wide awake, with nothing left over the picture, for a scene that is about to take the view.
+func wake_at_once() -> void:
+	wake(false)
+	_open = 0.0
+	_dim = 0.0
+	veil = 0.0
 
 
 ## Every touch while resting comes here first. Early on it wakes everything and does what it always does. Later the

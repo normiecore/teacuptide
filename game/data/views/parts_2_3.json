@@ -20,10 +20,10 @@
   "cast": {
    "nell": {"model": "young_nell", "tall": 0.56, "at": [-0.98, 0.12, 0.5], "yaw": 80, "mood": "glad", "does": "hold", "looks": "crab", "sits_on": "stool"},
    "stool": {"model": "thing", "thing": "stool", "at": [-0.98, 0.12], "sits_on": "spill"},
-   "brush": {"model": "thing", "thing": "brush", "size": 1.0, "with": "nell", "off": [0, 0, 0.16], "sits_on": "crab"},
+   "brush": {"model": "thing", "thing": "brush", "size": 1.0, "with": "nell", "off": [0, 0, -0.145], "sits_on": "bath"},
    "bath": {"model": "thing", "thing": "bath", "at": [0, 0], "sits_on": "crab"},
    "water": {"model": "thing", "thing": "bath_water", "at": [0, 0], "sits_on": "bath"},
-   "crab": {"model": "small_crab", "kind": "pebble", "shell": "bare", "size": 1.5, "at": [0, 0, 0.2], "yaw": 0, "mood": "glad"},
+   "crab": {"model": "small_crab", "kind": "pebble", "shell": "bare", "size": 1.5, "at": [0.08, 0, 0.2], "yaw": 0, "mood": "glad"},
    "worn": {"model": "small_crab", "kind": "pebble", "shell": "bath", "size": 1.6, "wide": 0.64, "at": [0, 0], "yaw": 10, "gone": true},
    "suds": {"model": "thing", "thing": "suds", "at": [-0.72, 0.15, 1.2], "gone": true, "size": 2.0, "sits_on": "nell"},
    "glass": {"model": "thing", "thing": "steamed", "at": [-0.47, 2.1, 0.98]},
@@ -32,7 +32,7 @@
    "door": {"model": "thing", "thing": "wide_door", "at": [-2.95, -2.47], "yaw": -40, "gone": true},
    "daylight": {"model": "thing", "thing": "daylight", "at": [-2.95, -2.47], "yaw": -40, "gone": true, "sits_on": "door"}},
   "shots": [
-   {"frame": "wide", "on": ["nell", "crab"], "for": 4, "join": "melt", "eye": [-0.5, 3.6, 1.1], "to": [-0.4, 0, 0.72]},
+   {"frame": "wide", "on": ["nell", "crab"], "for": 4, "join": "melt", "eye": [-0.54, 3.6, 1.1], "to": [-0.36, 0, 0.72]},
    {"frame": "wide", "on": ["nell", "crab"], "for": 6, "eye": [0.5, 4.6, 1.5], "to": [-0.42, 0, 0.6], "acts": [{"who": "glass", "gone": true}, {"who": "crab", "looks": "nell"}, {"at": 0.6, "who": "crab", "does": "wave"}, {"at": 3.2, "who": "crab", "does": "point"}], "fov": 38},
    {"frame": "near", "on": ["nell"], "for": 5, "from": -25, "acts": [{"who": "brush", "gone": true}, {"who": "crab", "does": "wave", "stands": [-0.12, 0, 0.2]}, {"at": 1.6, "who": "suds", "gone": false, "does": "grow"}, {"at": 2.4, "who": "nell", "mood": "glad"}, {"who": "nell", "does": "rest"}]},
    {"picture": true, "frame": "wide", "on": ["nell", "worn"], "for": 5, "eye": [0.5, 5.0, 1.5], "to": [-0.38, 0, 0.7], "acts": [{"who": "suds", "gone": true}, {"who": "bath", "gone": true}, {"who": "water", "gone": true}, {"who": "crab", "gone": true}, {"who": "worn", "gone": false, "mood": "curious"}, {"who": "spill", "gone": false}, {"who": "nell", "mood": "surprised", "looks": "worn", "does": "rest"}], "fov": 38},

@@ -1,5 +1,6 @@
 extends "res://tests/shot.gd"
 ## Films a scene that takes the view (play/scene_view.gd), a picture for every frame at 20 a second, for ffmpeg to join.
+## `joins` instead keeps what has to be looked at: each change of shot, drawn frame by frame so that a melt is right, and a picture every second and a half.
 ##   (as shot.gd) -s res://tests/scene_film.gd -- OUT_FOLDER SCENE [still] [past] [loose] [every=N] [shot=N] [to=N]
 ## `shot` begins with that one, everybody where the shots before it leave them, and `to` ends after that one, so that parts can be filmed side by side.
 ## `loose` doesn't look whether any two go into each other, which takes long with something as large as the giant crab.
@@ -79,7 +80,9 @@ func _initialize() -> void:
 	var last := -2
 	while main.scene_view.is_on() and main.scene_view.shot <= end:
 		# Most frames of a quick look are never saved, so they aren't drawn. Needs --fixed-fps, and no GPU particles in the game.
-		RenderingServer.render_loop_enabled = every == 1 or n % every > every - 4 or n % every == 0 or main.scene_view.clock < 0.3
+		var v: SceneView = main.scene_view
+		var changes: bool = "joins" in args and (v.clock < 1.5 or v.clock > v._left - 0.25 or main.view.is_leaving())
+		RenderingServer.render_loop_enabled = every == 1 or n % every > every - 4 or n % every == 0 or v.clock < 0.3 or changes
 		await process_frame
 		if main.scene_view.shot != last:
 			last = main.scene_view.shot
@@ -87,7 +90,7 @@ func _initialize() -> void:
 		if "loose" not in args and main.scene_view.is_on() and n % 5 == 0 and not main.view.is_leaving():
 			for fault in SceneGaps.faults(main.scene_view):
 				print("  at %d: %s" % [n, fault])
-		if n % every == 0:
+		if n % every == 0 or changes and n % 4 == 0:
 			RenderingServer.render_loop_enabled = true
 			await RenderingServer.frame_post_draw
 			if "jpg" in args:  # Quicker to save, for a whole film.

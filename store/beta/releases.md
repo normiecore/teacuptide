@@ -10,6 +10,13 @@ page is not about it.
 - Everybody can read this page, so no names and nothing private.
 - What stands under **Please try** is shown only while that release is the newest.
 
+## Next build
+
+Fixed
+- Scenes from long ago now have their real colours.
+- The screen no longer turns blue while you watch a scene.
+- A message that comes up during a scene waits until it's over, and no longer ends up tiny.
+
 ## 20270101.2229
 
 This is a big one. There's a lot to find, so we won't say much.

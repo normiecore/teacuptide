@@ -5,7 +5,7 @@ extends "res://tests/stories_test.gd"
 
 
 func parts() -> Array:
-	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first"]
+	return ["written", "skipped", "less_movement", "apart", "from_afar", "told_first", "watched"]
 
 
 func written() -> void:
@@ -18,7 +18,6 @@ func written() -> void:
 			check(shot.get("join", "cut") in ["cut", "melt"], "nothing sweeps or goes dark in %s" % s.id)
 			check(shot.on.all(func(who: String) -> bool: return s.cast.has(who)) and (not shot.has("who") or s.cast.has(shot.who)), "everybody in a shot of %s is in its cast" % s.id)
 			check(shot.frame != "over" or s.cast.has(shot.get("past", "")), "it is somebody's shoulder")
-			check(not shot.get("cobalt", false) or shot.get("past_now", s.get("past", false)), "%s: only the past is painted blue and white" % s.id)
 			check(shot.get("says", "").length() <= 110, "%s fits its bubble" % shot.get("says", ""))
 			for a: Dictionary in shot.get("acts", []):
 				check(s.cast.has(a.who), "%s is in the cast" % a.who)
@@ -165,3 +164,34 @@ func told_first() -> void:
 	check(Named.is_told(sim, "nettle", "hand"), "and it counts as heard already")
 	main.scene_view.skip()
 	Story.switch(false)
+
+
+## Whoever watches touches nothing for a minute. Nobody rests meanwhile, and the eyes never shut over the picture: that made it all blue.
+func watched() -> void:
+	await _go()
+	for what: String in ["water", "nudged", "rested"]:
+		sim.mark_seen(what)
+	if sim.state.crab.name == "":
+		sim.state.crab.name = "Pebble"
+	main.uses.sit_here(0.0)
+	await wait(0.5)
+	main.quiet._hold = 0.0
+	for at: int in [0, 1]:  # Once rested before it began, and once only while it was on.
+		if at == 0:
+			main.nipper._queue.clear()
+			await until(func() -> bool:
+				main.travel.untouched = 400.0
+				return main.quiet.resting(), "somebody who sits there untouched rests")
+			main.quiet._shut = 0.5
+			await wait(0.2)
+			check(main.quiet.veil > 0.0, "and shuts their eyes")
+		check(main.scene_view.begin("teacup"), "a scene begins")
+		check(main.quiet.veil == 0.0, "nothing lies over it from the start")
+		await _opened()
+		for shot: Dictionary in main.scene_view.now.shots:
+			main.travel.untouched = 400.0
+			await wait(0.6)
+			check(not main.quiet.resting() and main.quiet.veil == 0.0 and main.view.veil == 0.0, "nobody rests in shot %d, and nothing lies over it" % main.scene_view.shot)
+			main.scene_view._next()
+		await wait(0.3)
+		check(not main.scene_view.is_on() and main.travel.untouched < 5.0 and not main.quiet.resting(), "and not the moment it is over")
