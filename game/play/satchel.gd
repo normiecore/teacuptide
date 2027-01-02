@@ -1281,7 +1281,7 @@ func shelf() -> Array:
 	if game.sim.seen("made") or game.sim.seen("met_crab"):
 		out.append(["book", "Crabs"])
 	if not Wildlife.met(game.sim).is_empty():
-		out.append(["animals", "Animals"])
+		out.append(["animals", game.words.journal.title])
 	if game.sim.seen("made"):  # What each plant is good for, also one that hasn't been picked.
 		out.append(["plants", "Plants"])
 	if not Tides.met(game.sim).is_empty():

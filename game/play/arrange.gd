@@ -216,7 +216,7 @@ func _wanted() -> int:
 
 
 func _is_calm() -> bool:
-	return (ready() or is_asking(_ask.get("uid", -1))) and game.mode == game.Mode.HOME and not game.hands.busy() and (not game.hud.is_open() or _is_talking()) and not game.hud.cloth.open and not game.hud.building \
+	return (ready() or is_asking(_ask.get("uid", -1))) and (game.mode == game.Mode.HOME or game.mode == game.Mode.SHORE and not _beside.is_empty()) and not game.hands.busy() and (not game.hud.is_open() or _is_talking()) and not game.hud.cloth.open and not game.hud.building \
 			and not game.hud.framing and not game.crabs.busy() and not game.travel.busy and not game.travel.seated
 
 
@@ -851,6 +851,11 @@ func lay_beside(about: Dictionary) -> void:
 		tokens.clear()
 		_out = 0.0
 		_uid = -1
+
+
+## Something else was touched on a beach.
+func leave_beside() -> void:
+	_beside = {}
 
 
 ## The square of ground that has them, or null.

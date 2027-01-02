@@ -5,7 +5,8 @@ extends RefCounted
 ## A list is a favour (data/favours.json, those with "lens"), so it stands in the quests like any other. One is open at a time, and it can
 ## be changed for another with nothing lost: who has been photographed is kept whether or not anybody has asked. While a list is open
 ## he stays where he is, and animals on it that the home has something for come as soon as the light is right (Wildlife.about).
-## Saved in state.lenses as {have: [lens], shot_utc: {animal: when}}. Nothing of it leaves the phone but in the player's own copies.
+## Saved in state.lenses as {have: [lens], shot_utc: {animal: when}, on: the lens the camera was last used with,
+## at: {lens: how long it was then, or how large the macro showed somebody}}. Nothing of it leaves the phone but in the player's own copies.
 
 const FROM := "holiday"  ## Who has them.
 const PLACE := "long_sand"  ## Where he waits while a list is open.
@@ -20,14 +21,19 @@ static func of(sim: Sim) -> Dictionary:
 	if not sim.state.has("lenses"):
 		sim.state.lenses = {}
 	var l: Dictionary = sim.state.lenses
-	if l.size() < 2:
-		l.merge({"have": [], "shot_utc": {}})
+	if l.size() < 4:
+		l.merge({"have": [], "shot_utc": {}, "on": "kit", "at": {}})
 	return l
 
 
 ## The one everybody has, and then the others in the order they came.
 static func owned(sim: Sim) -> Array:
 	return ["kit"] + (of(sim).have as Array).filter(func(id: Variant) -> bool: return id is String and id != "kit" and Glass.LENSES.has(id))
+
+
+## The lens that was on last. One that isn't the player's any more, or never was, makes it the first.
+static func last_on(sim: Sim) -> String:
+	return of(sim).on if of(sim).on in owned(sim) else "kit"
 
 
 static func give(sim: Sim, lens: String) -> bool:

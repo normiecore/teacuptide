@@ -414,6 +414,14 @@
   "full": "The card is full. Take something off first.",
   "full_lines": "The card is full of lines. Rub one out first."
  },
+ "journal": {
+  "title": "Field Journal",
+  "first": "{who} is in your Field Journal.", "first_more": "{who} are in your Field Journal.",
+  "none_yet": "No picture of it yet.",
+  "to_take": "A picture of it adds its full name, where it lives and when it's about.",
+  "taken": "Photographed on {date}.", "met": "Met on {date}.",
+  "others": "Touch another picture to put it on this page."
+ },
  "pictures": {
   "take": "Take the picture", "all": "Pictures", "camera": "Camera",
   "frame": "Drag to turn, pinch to zoom.\nTouch an animal for its name.",

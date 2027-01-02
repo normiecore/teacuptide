@@ -6,7 +6,8 @@ extends RefCounted
 ## somebody new turns up only now and then, one at a time, and never while an animal with a name has news (core/named.gd).
 ## A larger one has "after" in the data, which is what a home has to have done (core/deeds.gd) before it first comes.
 ## Saved in state.wildlife as {met_utc: {id: first time}, last_utc: {id: latest}, gentle_utc: {id: first time it came close},
-## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: times in a row that nobody new was about}.
+## kinds: {id: {colouring: times}}, lines: {id: which was said last}, dry: times in a row that nobody new was about}, and what
+## has been photographed (core/field_journal.gd).
 
 const OFTEN := {"common": 10.0, "sometimes": 5.0, "rare": 1.6}
 const HOW_MANY := {"long_sand": 4, "river_mouth": 5, "green_pool": 5, "grass_shoulder": 5, "sounding_caves": 3, "washing_cove": 5, "iceberg": 2, "home": 2}
@@ -38,6 +39,8 @@ static func of(sim: Sim) -> Dictionary:
 	var w: Dictionary = sim.state.wildlife
 	if w.size() < 6:
 		w.merge({"met_utc": {}, "last_utc": {}, "gentle_utc": {}, "kinds": {}, "lines": {}, "dry": 0})
+	if not w.has("shots"):
+		FieldJournal.begin(w)
 	return w
 
 
@@ -131,6 +134,13 @@ static func number(id: String, called_: String) -> int:
 	return maxi(0, all()[id].kinds.find_custom(func(k: Dictionary) -> bool: return k.id == called_))
 
 
+## What most people would say on seeing it: "Fantail", "Hawk moth". This is what it is called at a touch and in what others say
+## of it. Kinds that only differ by where they live, their colour, sex or age share one. Those that people know as different animals
+## don't. Every kind has to have one. Whoever wants to know which of them it is looks through the camera, or in the Field Journal.
+static func everyday(id: String, kind: int) -> String:
+	return kind_of(id, kind).get("everyday", all()[id].name)
+
+
 ## Its own true name: "Grey fantail", "Superb lyrebird, female".
 static func called(id: String, kind: int) -> String:
 	return kind_of(id, kind).get("full", all()[id].name)
@@ -141,9 +151,9 @@ static func short(id: String, kind: int) -> String:
 	return called(id, kind).get_slice(",", 0)
 
 
-## The same inside a sentence: "the grey fantail", "the New Holland honeyeater".
+## The everyday one inside a sentence: "the fantail", "the Adélie penguin".
 static func mention(id: String, kind: int) -> String:
-	return "the " + inside(short(id, kind))
+	return "the " + inside(everyday(id, kind))
 
 
 static func inside(name: String) -> String:

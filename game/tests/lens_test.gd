@@ -5,7 +5,7 @@ extends "res://tests/close_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["light", "blur", "angles", "eyes", "walks", "before", "walks_up", "plain", "slider", "pinch", "swaps", "a_bird", "gone", "its_page", "auto", "lines", "slow_phone", "fits_large"]))
+		OS.set_environment("ONLY", ",".join(["light", "blur", "angles", "eyes", "walks", "before", "walks_up", "plain", "slider", "pinch", "swaps", "a_bird", "gone", "its_page", "as_left", "auto", "lines", "slow_phone", "fits_large"]))
 
 
 func camera() -> CameraPage:
@@ -318,6 +318,39 @@ func case_its_page() -> void:
 	check(main.postcards.framing and main.postcards.glass.lens == "long" and main.postcards.subject.get("id", "") == "wagtail", "Back leads to the camera, still on it")
 	await press("Close")
 	check(not main.postcards.is_open() and not main.hud.is_open(), "and Close to the world")
+
+
+## The camera comes up as it was left, with each lens as long as it was. What one shot needed isn't remembered.
+func case_as_left() -> void:
+	await ashore_with_a_bird()
+	main.postcards.put_lens("kit")
+	main.postcards.slide_to("length", 50.0)
+	main.postcards.put_lens("long")
+	main.postcards.slide_to("length", 210.0)
+	main.postcards.close()
+	await wait(0.5)
+	var state: Dictionary = JSON.parse_string(JSON.stringify(sim.state.lenses))
+	sim.state.lenses = state
+	main.postcards.open()
+	await wait(0.5)
+	check(main.postcards.glass.lens == "long" and main.postcards.glass.slid == 210.0, "the lens that was on, as long as it was: %s %s" % [main.postcards.glass.lens, main.postcards.glass.slid])
+	main.postcards.put_lens("kit")
+	check(main.postcards.glass.slid == 50.0, "and the other as it was")
+	main.postcards.stand_before(true)
+	main.postcards.slide_to("length", 24.0)
+	main.postcards.stand_before(false)
+	check(main.postcards.glass.slid == 50.0, "a picture with the player in it changes nothing")
+	main.postcards.close()
+	await wait(0.5)
+	main.postcards.open_at(bird().node)
+	await wait(1.5)
+	main.postcards.close()
+	check(Lenses.last_on(sim) == "kit" and sim.state.lenses.at.kit == 50.0, "nor does what one shot needed")
+	sim.state.lenses.have = []
+	sim.state.lenses.on = "long"
+	main.postcards.open()
+	check(main.postcards.glass.lens == "kit", "a lens that isn't there is not put on")
+	all_lenses()
 
 
 ## Auto is a switch.

@@ -319,7 +319,7 @@ func _who(key: String) -> String:
 		return line("card") if crab.is_empty() else sim.crabs.name_of(crab)
 	for c: Dictionary in Kin.of(sim).get("mine", []):
 		if Kin.key(c) == key:
-			return c.name if c.name != "" else Wildlife.short(c.id, Wildlife.number(c.id, c.kind))
+			return c.name if c.name != "" else Wildlife.everyday(c.id, Wildlife.number(c.id, c.kind))
 	return Wildlife.all()[id].name if Wildlife.all().has(id) else line("card")
 
 

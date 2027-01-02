@@ -53,6 +53,15 @@ func press(at: Vector2) -> bool:
 	return true
 
 
+## A finger has landed on a beach. Held on an animal, it brings its words, as at home.
+func press_ashore(at: Vector2) -> bool:
+	_press = {}
+	var says: Callable = game.wildlife.held_ashore(at) if lies_open() else Callable()
+	if says.is_valid():
+		_press = {"says": says, "for": 0.0}
+	return says.is_valid()
+
+
 ## The same while the seeds are out for the next one: held, a bare square gets that one, with the tray still open.
 func press_next(at: Vector2, kind: String, id: String) -> void:
 	_press = {}
