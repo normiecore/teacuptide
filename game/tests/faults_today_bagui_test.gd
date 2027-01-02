@@ -114,25 +114,25 @@ func case_today_a_second_finger_while_it_is_pulled() -> void:
 	await whole("after a second finger")
 
 
-## A thing has come loose under one finger, and another slides the rows.
+## A thing is held under one finger, and another comes down on the rows.
 func case_today_a_second_finger_while_a_thing_is_loose() -> void:
 	await full()
 	for kind: String in Array(Materials.PLAIN) + Array(Materials.FOUND) + Array(Materials.DRIED) + Array(Materials.MADE):
 		sim.state.bag.materials[kind] = 5
 	await satchel()
 	main.satchel.show_shelf("material")
-	cloth().begin(2)  # What goes to a place at home is in the hand at once: undo_play_test, held in the tray.
+	cloth().begin(2)
 	await wait(0.5)
 	var at := cloth().middle_of(0)
 	touch(at, true)
 	await wait(0.6)
-	check(cloth().lifted, "it is loose")
+	check(main.satchel.menu.is_on(), "what can be done with it is there")
 	var other := cloth().middle_of(1)
 	touch(other, true, 1)
 	for i in 6:
 		slide_to(other - Vector2(0, 12.0 * (i + 1)), other - Vector2(0, 12.0 * i), 1)
 		await process_frame
-	check(not main.hands.busy() and cloth().open and cloth().down > 20.0, "it slides the rows, and takes nothing out: %d" % cloth().down)
+	check(not main.hands.busy() and cloth().open and main.satchel.menu.is_on(), "it takes nothing out, and puts nothing away")
 	touch(other - Vector2(0, 72), false, 1)
 	touch(at, false)
 	await wait(1.0)

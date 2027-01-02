@@ -269,10 +269,14 @@ func dropped_flower() -> void:
 
 func more() -> void:
 	var table := put("table", Vector2i(2, 2))
+	main.hands.keep_warm(int(table.uid))
+	await until(func() -> bool: return not token("turn").is_empty(), "a table that was just used has its buttons")
+	check(token("another").is_empty(), "and not one for another table")
+	await wait(6.0)
 	await lift(table)
 	await let_go()
-	await until(func() -> bool: return not token("turn").is_empty(), "a table has its buttons")
-	check(token("another").is_empty(), "and not one for another table, which comes from Make")
+	await until(func() -> bool: return not token("another").is_empty(), "held, it has one for another table too")
+	await picture("held_table")
 	sim.state.home.items.clear()
 	main.home.refresh()
 	var one := put("flat_stone", Vector2i(2, 2))
@@ -527,7 +531,7 @@ func large() -> void:
 	await let_go()
 	await until(func() -> bool: return not token("turn").is_empty(), "tokens with the largest text")
 	await wait(0.4)
-	check(main.arrange.tokens.size() == 3, "all three: %s" % [main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)])
+	check(main.arrange.tokens.size() == 4, "all four: %s" % [main.arrange.tokens.map(func(t: Dictionary) -> String: return t.kind)])
 	well_placed("largest text")
 	for t: Dictionary in main.arrange.tokens:
 		var wide: float = main.arrange._bold.get_string_size(Arrange.SAYS[t.kind], HORIZONTAL_ALIGNMENT_LEFT, -1, Paper.pt(15)).x

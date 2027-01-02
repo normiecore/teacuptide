@@ -346,6 +346,9 @@ static func take_out(sim: Sim, item: Dictionary, wanted: Array) -> Array:
 	taken = taken.filter(func(l: Dictionary) -> bool: return knows(sim.content, l))
 	for line: Dictionary in taken:
 		receive(sim, line)
+		if line.kind == "stored":  # Throwing away what somebody gave is asked about (core/letting_go.gd).
+			for thing: Dictionary in sim.state.bag.stored_items.slice(-many(line)):
+				thing.gifted = true
 	if left.is_empty():
 		_lift(sim.state.home.items, item)
 	else:

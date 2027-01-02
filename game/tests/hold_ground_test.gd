@@ -6,7 +6,7 @@ extends "res://tests/undo_play_test.gd"
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
 		OS.set_environment("ONLY", ",".join(["the_four_buttons", "plant_on_the_spot", "place_on_the_spot", "make_on_the_spot", "ground_on_the_spot", "sliding_onto_a_button",
-				"a_tap_and_a_drag_are_as_before", "not_on_things", "on_laid_grass", "every_ground_is_walked", "feed_and_dress_a_crab", "seeds_in_a_garden_bed", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
+				"a_tap_and_a_drag_are_as_before", "not_on_things", "on_laid_grass", "every_ground_is_walked", "feed_and_dress_a_crab", "seeds_in_a_garden_bed", "plant_the_row", "feed_an_animal", "the_nearer_one_gets_it", "fade_into_each_other", "undo_only_while_it_can"]))
 
 
 func kinds() -> Array:
@@ -92,6 +92,28 @@ func case_plant_on_the_spot() -> void:
 	await tap_at(await on_tray("beach_glory"))
 	await wait(1.0)
 	check(sim.plant_at(Vector2i(2, 4)).get("id", "") == "beach_glory", "and the one chosen goes there")
+
+
+## A plant that is held has the rest of its row, while there are seeds and room.
+func case_plant_the_row() -> void:
+	await full([["bench", 5, 2]], [["taro", 1, 3, 1]])
+	sim.state.bag.seeds = {"taro": 3}
+	var first: Dictionary = sim.state.home.plants[0]
+	check(kinds().is_empty(), "nothing lies beside it by itself")
+	var row: Array = main.arrange.row_from(first)
+	check(row.size() == 3 and row.all(func(t: Vector2i) -> bool: return t.x == 1 or t.y == 3), "as many as there are seeds, all in line: %s" % [row])
+	await hold(await spot(int(first.uid)))
+	await wait(0.6)
+	check("sow_row" in kinds(), "held, it says Plant the row: %s" % [kinds()])
+	await picture("hold_plant")
+	await tap_at(await wait_for_token("sow_row"))
+	await wait(0.6)
+	check(sim.state.home.plants.size() == 4 and int(sim.state.bag.seeds.get("taro", 0)) == 0, "one touch plants it")
+	await picture("row_planted")
+	await tap_at(await wait_for_token("back"))
+	await wait(0.6)
+	check(sim.state.home.plants.size() == 1 and int(sim.state.bag.seeds.get("taro", 0)) == 3, "and Undo has the seeds back")
+	check("sow_row" not in kinds(), "then it is done: %s" % [kinds()])
 
 
 func case_seeds_in_a_garden_bed() -> void:
