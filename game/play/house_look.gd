@@ -56,6 +56,7 @@ func _open(thing: Dictionary, at: Transform3D, finished: bool) -> void:
 	page.coat = page.was.duplicate()
 	page.grows = Stages.has(game.content, page.id) and not (Stages.is_whole(game.content, thing) and _uid >= 0) or Sites.is_site(thing.id)
 	page.finished = (finished or Sites.is_site(thing.id)) and page.grows  # Stakes and string show no colours.
+	page.later = _uid < 0
 	page.can_roof = Coat.can_reroof(thing)
 	page.help = game.words.house_look.try
 	page.lacks_for = func(coat: Dictionary) -> Dictionary: return Coat.lacks(game.sim, thing, coat)

@@ -12,6 +12,7 @@ var was := {}  ## As the house is now.
 var walls := false  ## Which of the two halves is open.
 var finished := false  ## Seen with every stage built.
 var grows := false  ## It has stages still to come, so that there is a finished one to see.
+var later := false  ## It isn't made yet, and is paid for when it is.
 var can_roof := true
 var lacks_for := Callable()  ## A look to what there is too little of for it.
 var asks_for := Callable()  ## And to what it takes, [asked, back].
@@ -104,7 +105,7 @@ func _do(what: String) -> void:
 		"button":
 			if not is_changed():
 				return
-			var short: Dictionary = lacks_for.call(coat)
+			var short: Dictionary = {} if later else lacks_for.call(coat)
 			if short.is_empty():
 				kept.emit()
 			else:
@@ -157,8 +158,8 @@ func _draw_shelves() -> void:
 	if grows:
 		Tray.well(self, ahead_box(), false, _down and _on == "ahead")
 		_middle(said.now if finished else said.finished, ahead_box(), 17, CREAM)
-	var short: Dictionary = lacks_for.call(coat)
-	var asked: Dictionary = asks_for.call(coat)[0]
+	var short: Dictionary = {} if later else lacks_for.call(coat)
+	var asked: Dictionary = {} if later else asks_for.call(coat)[0]
 	var changed := is_changed()
 	var words: String = said.keep if not changed else said.lacks.format({"wants": list.call(short)}) if not short.is_empty() else said.keep if asked.is_empty() else said.keep_for.format({"cost": list.call(asked)})
 	Tray.well(self, button_box(), changed and short.is_empty(), changed and _down and _on == "button", 1.0 if changed else 0.5)

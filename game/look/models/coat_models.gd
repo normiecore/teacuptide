@@ -18,7 +18,7 @@ static func is_roofed(drawn_as: String) -> bool:
 
 ## From here up it is roof, and no flowers.
 static func _eaves(drawn_as: String) -> float:
-	return 1.74 + (BuildModels.STOREY if drawn_as.ends_with("5") else 0.0)
+	return 1.62 + (BuildModels.STOREY if drawn_as.ends_with("5") else 0.0)
 
 
 static func _with_roof(drawn_as: String, roof: String, draw: Callable) -> Variant:
@@ -89,7 +89,7 @@ static func _painted(mesh: ArrayMesh, drawn_as: String, id: String, coat: Dictio
 				var from: Color = each[0]
 				var top := maxf(c.r, maxf(c.g, c.b))
 				var bright := maxf(from.r, maxf(from.g, from.b))
-				if top > bright * 0.62 and (Vector3(c.r, c.g, c.b) / top).distance_to(Vector3(from.r, from.g, from.b) / bright) < each[2]:
+				if top > bright * (0.3 if points[i].y > eaves and each != walls else 0.62) and (Vector3(c.r, c.g, c.b) / top).distance_to(Vector3(from.r, from.g, from.b) / bright) < each[2]:
 					var to: Color = each[1]
 					var k := top / bright
 					colors[i] = Color(minf(to.r * k, 1.0), minf(to.g * k, 1.0), minf(to.b * k, 1.0), c.a)
