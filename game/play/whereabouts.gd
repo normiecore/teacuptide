@@ -456,6 +456,8 @@ func _is_only_an_animal(place: String, s: NeighbourSpots, id: String) -> bool:
 	var called: String = _told.get(place, {}).get(id, {}).get("as", "")
 	if called != "":
 		return game.ashore.look_at_animal(s.get_parent(), called, s.ones[id].node)
+	if place == "home":  # There the touch goes on to what lies under them.
+		return false
 	game.sound.answer(id)
 	game.close.talk(s.ones[id].node, Named.about(id).name if Named.is_met(game.sim, id) else "", [Named.about(id).get("busy", game.words.passed_over)], Callable(), {"who": id, "view": false})
 	return true

@@ -92,7 +92,7 @@ func _is_behind_walls(node: Node3D) -> bool:
 
 ## Where its small bubble points on the screen.
 func _spot(each: Dictionary) -> Vector2:
-	if not is_instance_valid(each.node):
+	if not is_instance_valid(each.node) or not each.node.is_visible_in_tree():  # Gone since the last look round.
 		return Vector2.INF
 	var top: Vector3 = each.node.face() + Vector3(0, 0.42, 0) if each.node.has_method("face") else each.node.global_position + Vector3(0, each.up, 0)
 	if game.view.is_position_behind(top):
