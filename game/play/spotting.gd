@@ -102,6 +102,17 @@ func is_hidden(there: Vector3, who: Dictionary, eye := Vector3.INF) -> bool:
 	return game.shore == null and not game.rooms.on() and not who.get("flies", false) and game.here_home().covers(eye if eye.is_finite() else game.view.global_position, there + Vector3(0, float(who.high) * 0.4, 0))
 
 
+## Whether a tree, a rock or a wall hides them, as well as all that is_hidden() knows of. It takes longer, so not for every frame.
+## `things` is from solid(), for who asks from several places.
+func is_behind(there: Vector3, who: Dictionary, things: Array, eye := Vector3.INF) -> bool:
+	return is_hidden(there, who, eye) or not game.close.can_see(eye if eye.is_finite() else game.view.global_position, there, float(who.high), things)
+
+
+## All that could hide somebody within so many metres of a point.
+func solid(round_: Vector3, far: float) -> Array:
+	return [] if game.rooms.on() or game.together.away.on() else game.close.solid_round(round_, far)
+
+
 # --- What there is to say -----------------------------------------------------------------------------------------
 
 
@@ -155,11 +166,19 @@ const MOST := 12  ## So many are written down with a picture.
 ## Who can be made out in a picture, the largest first: [animal, kind, how far across its middle is, how far down, how much of the
 ## height it takes up]. One of each kind.
 func seen(lens: Dictionary) -> Array:
-	var out := []
+	var eye: Vector3 = lens.from.origin
+	var near := []
+	var far := 0.0
 	for who in everybody():
 		var there := middle(who)
-		if who.has("id") and there.is_finite() and not is_hidden(there, who):
-			_make_out(out, lens, there, who.id, who.kind, who.high)
+		var its := []
+		if who.has("id") and there.is_finite():
+			_make_out(its, lens, there, who.id, who.kind, who.high)
+		if not its.is_empty():
+			near.append([who, there, its[0]])
+			far = maxf(far, there.distance_to(eye))
+	var things := solid(eye, far) if not near.is_empty() else []
+	var out := near.filter(func(one: Array) -> bool: return not is_behind(one[1], one[0], things, eye)).map(func(one: Array) -> Array: return one[2])
 	return _each_once(out)
 
 

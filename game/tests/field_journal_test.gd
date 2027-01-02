@@ -111,6 +111,32 @@ func case_a_picture() -> void:
 	main.crabs.close_book()
 
 
+## Somebody right behind a rock isn't in the picture, and behind water or glass they are.
+func case_behind_something() -> void:
+	await calm_home()
+	await go_out("washing_cove", "", "wagtail")
+	main.postcards.open()
+	await wait(0.5)
+	var who := bird()
+	main.postcards.look_at_them(who)
+	main.postcards._fit()
+	await wait(0.5)
+	var is_in := func() -> bool: return main.postcards.spotting.seen(main.postcards.lens_of(main.postcards.camera.window())).any(func(one: Array) -> bool: return one[0] == "wagtail")
+	check(is_in.call(), "in the open it is in the picture")
+	var rock := MeshInstance3D.new()
+	rock.mesh = BoxMesh.new()
+	rock.mesh.size = Vector3.ONE * 0.8
+	main.shore.add_child(rock)
+	rock.global_position = Spotting.middle(who).lerp(main.view.global_position, 0.4)
+	check(not is_in.call(), "right behind a rock it isn't")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rock.material_override = glass
+	check(is_in.call(), "behind glass it is")
+	rock.queue_free()
+	main.postcards.close()
+
+
 ## Pictures from before go in by the line they can be drawn again from.
 func case_looks_back() -> void:
 	var shots: Dictionary = Wildlife.of(sim).shots
