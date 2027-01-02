@@ -22,7 +22,7 @@ static var _knitted: Array[String] = []  ## Which of them are knitted or of clot
 const MOST_KNITTED := 60
 
 ## What a garment is made of, if it isn't cloth. Oilskin is as shiny as a glazed pot.
-const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "shell_hat": "spiral_shell",
+const STUFFS := {"straw_hat": "straw", "yellow_coat": "smooth", "rain_hat": "smooth", "rain_boots": "smooth", "sandals": "smooth", "walking_boots": "smooth", "shell_hat": "spiral_shell",
 	"woolly_hat": "knit", "fishers_jumper": "knit", "scarf": "knit", "shawl": "knit", "gumnut_hat": "smooth", "night_cap": "knit", "odd_socks": "knit"}
 
 
@@ -65,9 +65,36 @@ static func drawn(key: String, id: String, dye: String, draw: Callable) -> Mesh:
 	return _keep(key, id, dye, draw, 9)
 
 
+const SHOES := ["sandals", "slippers"]  ## In place of the usual shoe. Anything else for the feet goes over it.
+
+
+## What is on one foot, for PersonModel: [the shoe, what goes over it or null].
+static func on_foot(worn: Variant, skin: Color) -> Array:
+	if worn == null:
+		return [shoe(), null]
+	var made := as_it_is(boot(worn.id, worn.dye), worn)
+	return [on_skin(made, skin), null] if worn.id in SHOES else [shoe(), made]
+
+
+## A bag at the hip, with its strap over the other shoulder.
+## It hangs over a poncho, which is wider than anything else.
+static func side(id: String, dye := "", over := "") -> Mesh:
+	var wide := over == "knit_poncho"
+	return _keep("side:" + id + (":wide" if wide else ""), id, dye, func(m: MeshKit) -> void: _bag(m, 1.0 if wide else 0.0), 9)
+
+
 ## Over the shoe of one leg.
 static func boot(id: String, dye := "") -> Mesh:
-	return _keep("boot:" + id, id, dye, func(m: MeshKit) -> void: _sock(m) if id == "odd_socks" else _boot(m), 9)
+	return _keep("boot:" + id, id, dye, func(m: MeshKit) -> void: _footwear(m, id), 9)
+
+
+static func _footwear(m: MeshKit, id: String) -> void:
+	match id:
+		"odd_socks": _sock(m)
+		"sandals": _sandal(m)
+		"slippers": _slipper(m)
+		"walking_boots": _walking_boot(m)
+		_: _boot(m)
 
 
 ## Hanging from a peg at its own middle, facing +z.
@@ -239,6 +266,9 @@ static func make_all() -> void:
 			"head": hat(id)
 			"neck": neck(id)
 			"feet": boot(id)
+			"side":
+				side(id)
+				side(id, "", "knit_poncho")
 			"body": torso(id)
 	for id: String in [""] + Wardrobe.garments().keys().filter(func(g: String) -> bool: return Wardrobe.about(g).slot == "body"):
 		leg(id, "")
@@ -509,6 +539,65 @@ static func _boot(m: MeshKit) -> void:
 	m.ball(Vector3(0, -0.402, 0.060), Vector3(0.118, 0.022, 0.166), Color("7f624c"), 12, 4)
 
 
+## A bare foot on a sole, with a band over the toes and one round the heel.
+static func _sandal(m: MeshKit) -> void:
+	m.stuff = "skin"
+	m.ball(Vector3(0, -0.362, 0.045), Vector3(0.082, 0.052, 0.132), SKIN, 10, 6)
+	m.tube([Vector3(0, -0.36, 0.0), Vector3(0, -0.29, 0.0)], [0.066, 0.062], SKIN, 9, 1)
+	for i in 3:  # Toes.
+		m.ball(Vector3((i - 1) * 0.045, -0.380, 0.172 - 0.014 * absf(i - 1.0)), Vector3(0.026, 0.024, 0.026), SKIN, 6, 4)
+	m.stuff = ""
+	_sandal_alone(m)
+
+
+static func _sandal_alone(m: MeshKit) -> void:
+	var strap := Color(Wardrobe.about("sandals").base)
+	m.surf(16, 4, func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var b := v * TAU
+		var r := 1.0 + 0.10 * cos(b)
+		return Vector3(cos(a) * 0.088 * r, -0.408 + 0.013 * sin(b), 0.052 + sin(a) * 0.150 * r), Color("7a4a30"), true)
+	m.ball(Vector3(0, -0.408, 0.052), Vector3(0.090, 0.012, 0.152), Color("c79a68"), 14, 4)
+	for band: Array in [[0.098, 0.084, 0.060], [0.020, 0.082, 0.066]]:  # Over the toes, and over the top of the foot.
+		_hoop(m, band[0], band[1], band[2], strap)
+	m.tube([Vector3(-0.076, -0.345, 0.005), Vector3(-0.050, -0.325, -0.066), Vector3(0, -0.320, -0.086), Vector3(0.050, -0.325, -0.066), Vector3(0.076, -0.345, 0.005)], [0.013, 0.014, 0.014, 0.014, 0.013], strap, 5, 8)
+	m.ball(Vector3(0.060, -0.322, 0.020), Vector3(0.016, 0.018, 0.018), Color("f3d078"), 7, 4)
+
+
+## A band over a foot, from one side of the sole to the other.
+static func _hoop(m: MeshKit, z: float, wide: float, high: float, color: Color) -> void:
+	m.surf(8, 4, func(u: float, v: float) -> Vector3:
+		var a := PI * u
+		var b := v * TAU
+		return Vector3(cos(a) * (wide + 0.008 * cos(b)), -0.402 + sin(a) * (high + 0.040 + 0.008 * cos(b)), z + 0.024 * sin(b)), color, true)
+
+
+## Soft and low, with a cream lining that shows at the heel and a tuft on the toes.
+static func _slipper(m: MeshKit) -> void:
+	var felt := Color(Wardrobe.about("slippers").base)
+	m.ball(Vector3(0, -0.352, 0.052), Vector3(0.108, 0.070, 0.160), felt, 14, 8)
+	m.surf(16, 6, func(u: float, v: float) -> Vector3:  # The lining, rolled over.
+		var a := v * TAU
+		return Vector3(cos(u * TAU) * (0.082 + 0.021 * cos(a)), -0.300 + 0.022 * sin(a) - 0.030 * maxf(0.0, sin(u * TAU)), 0.012 + sin(u * TAU) * (0.086 + 0.021 * cos(a))), CREAM, true)
+	m.ball(Vector3(0, -0.284, 0.150), 0.032, CREAM, 9, 6, 0.10)
+	m.ball(Vector3(0, -0.408, 0.054), Vector3(0.106, 0.014, 0.158), felt.darkened(0.30), 12, 4)
+
+
+## To just over the ankle, with a thick sole, a padded edge and laces up the front.
+static func _walking_boot(m: MeshKit) -> void:
+	var hide := Color(Wardrobe.about("walking_boots").base)
+	m.tube([Vector3(0, -0.335, 0.008), Vector3(0, -0.28, 0.006), Vector3(0, -0.225, 0.008)], [0.098, 0.097, 0.099], hide, 12, 4)
+	m.ball(Vector3(0, -0.345, 0.059), Vector3(0.113, 0.080, 0.164), hide, 14, 8)
+	m.ball(Vector3(0, -0.362, 0.150), Vector3(0.092, 0.052, 0.080), hide.darkened(0.22), 11, 6)  # The toe cap.
+	m.surf(14, 6, func(u: float, v: float) -> Vector3:
+		var a := v * TAU
+		return Vector3(cos(u * TAU) * (0.100 + 0.014 * cos(a)), -0.222 + 0.019 * sin(a), 0.010 + sin(u * TAU) * (0.098 + 0.014 * cos(a))), CREAM, true)
+	m.ball(Vector3(0, -0.400, 0.060), Vector3(0.122, 0.024, 0.172), Color("4a3a34"), 14, 4)
+	for i in 3:
+		var at := [Vector3(0, -0.245, 0.112), Vector3(0, -0.285, 0.132), Vector3(0, -0.302, 0.166)][i] as Vector3
+		m.tube([at + Vector3(-0.042, 0, -0.016), at, at + Vector3(0.042, 0, -0.016)], [0.009, 0.010, 0.009], Color("f3d078"), 5, 4)
+
+
 ## Pulled up over the trousers, in the stripes they had on the line.
 static func _sock(m: MeshKit) -> void:
 	var wool := Color(Wardrobe.about("odd_socks").base)
@@ -520,6 +609,37 @@ static func _sock(m: MeshKit) -> void:
 	m.surf(14, 6, func(u: float, v: float) -> Vector3:
 		var a := v * TAU
 		return Vector3(cos(u * TAU) * (0.094 + 0.008 * cos(a)), -0.156 + 0.016 * sin(a), 0.020 + sin(u * TAU) * (0.092 + 0.008 * cos(a))), CREAM, true)
+
+
+const BAG := Vector3(-0.205, 0.560, 0.215)  ## Its middle, in front of the hip, where the arm beside it swings free.
+
+
+## The strap lies a little off any coat, as that of a pack does.
+static func _bag(m: MeshKit, wide := 0.0) -> void:
+	var cloth := Color(Wardrobe.about("small_bag").base)
+	var strap := [BAG + Vector3(-0.075, 0.055, -0.045), Vector3(-0.268, 0.66, 0.050), Vector3(-0.240, 0.74, -0.105), Vector3(-0.110, 0.86, -0.200), Vector3(0.050, 0.965, -0.140), Vector3(0.140, 1.000, -0.010), Vector3(0.118, 0.935, 0.125), Vector3(0.020, 0.800, 0.218), Vector3(-0.085, 0.690, 0.250), BAG + Vector3(0.062, 0.060, 0.015)]
+	var out := func(p: Vector3) -> Vector3:
+		var k := 1.0 + wide * 0.34 * smoothstep(1.00, 0.72, p.y)
+		return Vector3(p.x * k, p.y + wide * 0.02, p.z * k)
+	m.stuff = "smooth"
+	m.tube(strap.map(out), [0.014, 0.015, 0.016, 0.016, 0.016, 0.017, 0.016, 0.016, 0.015, 0.014], Color("7a4a30"), 5, 26)
+	_pouch(m, Transform3D(Basis(Vector3.UP, -0.62), out.call(BAG)), cloth)
+	m.stuff = ""
+
+
+## The bag itself: a round pouch with a flap, a cream edge and one button.
+static func _pouch(m: MeshKit, at: Transform3D, cloth: Color) -> void:
+	m.xf = at
+	m.stuff = "cloth"
+	m.ball(Vector3.ZERO, Vector3(0.100, 0.088, 0.050), cloth, 16, 10)
+	m.surf(14, 8, func(u: float, v: float) -> Vector3:  # The flap, over the top and half way down.
+		var x := (u - 0.5) * 2.0
+		var a := lerpf(-0.75, 1.75 - 0.55 * x * x, v)
+		return Vector3(x * 0.094 * (1.0 - 0.10 * v), cos(a) * 0.095 * sqrt(1.0 - 0.55 * x * x), sin(a) * 0.060 * sqrt(1.0 - 0.45 * x * x)), func(_u: float, v: float, _p: Vector3) -> Color:
+			return CREAM if v > 0.90 else cloth.darkened(0.16), false, false)
+	m.stuff = "smooth"
+	m.ball(Vector3(0, -0.006, 0.062), Vector3(0.019, 0.019, 0.010), Color("f3d078"), 9, 5)
+	m.xf = Transform3D.IDENTITY
 
 
 static func _arm(m: MeshKit, sleeve: Color, s: float, sleeved: bool) -> void:
@@ -628,6 +748,23 @@ static func _hung(m: MeshKit, id: String) -> void:
 				_boot(m)
 				m.xf = Transform3D.IDENTITY
 				m.box(Vector3(s * 0.150, -0.02, 0.02), Vector3(0.03, 0.11, 0.05), Color("e2cfa4"))
+		"sandals", "slippers", "walking_boots":  # By the heel, soles to the back.
+			for s: float in [-1.0, 1.0]:
+				m.xf = Transform3D(Basis(Vector3.BACK, 0.12 * s) * Basis(Vector3.RIGHT, 1.35), Vector3(s * 0.125, -0.16, 0.06)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.36, 0))
+				if id == "sandals":
+					_sandal_alone(m)
+				elif id == "slippers":
+					_slipper(m)
+				else:
+					_walking_boot(m)
+				m.xf = Transform3D.IDENTITY
+				m.box(Vector3(s * 0.125, -0.02, 0.02), Vector3(0.03, 0.11, 0.05), Color("e2cfa4"))
+		"small_bag":
+			_pouch(m, Transform3D(Basis.from_scale(Vector3.ONE * 2.0), Vector3(0, -0.46, 0.03)), Color(Wardrobe.about(id).base))
+			m.stuff = "smooth"
+			m.tube([Vector3(-0.17, -0.38, 0.02), Vector3(-0.13, -0.18, 0.01), Vector3(0, 0.0, 0), Vector3(0.13, -0.18, 0.01), Vector3(0.17, -0.38, 0.02)], [0.018, 0.018, 0.018, 0.018, 0.018], Color("7a4a30"), 6, 20)
+			m.stuff = ""
+			m.box(Vector3(0, 0.02, 0), Vector3(0.03, 0.09, 0.05), Color("e2cfa4"))
 		"odd_socks":
 			for s: float in [-1.0, 1.0]:
 				Cove.sock(m, Vector3(s * 0.085, -0.03, 0.0), Color(Wardrobe.about(id).base), 1.35)

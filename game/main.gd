@@ -1715,7 +1715,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 		return
 	if residents.tap_home(at) or crabs.tap_home(at, thing):
 		return
-	var on_me := screen_gap(person.global_position + Vector3(0, 0.9, 0), at)
+	var on_me := minf(screen_gap(person.global_position + Vector3(0, 0.9, 0), at), screen_gap(person.face(), at))  # The head too, which is far from the middle when seen from close by.
 	# A touch on yourself puts the view back, unless it is nearer the middle of something beside you.
 	var me: bool = (person.action == "" or person.action in PersonModel.SITS) and on_me < 24.0 and on_me < hands.gap_to_thing and not hands.hides(person.global_position)
 	if nipper.touched_by(at, thing) and not (me and on_me < screen_gap(nipper.head(), at)) and not wildlife.visitor_at(at, minf(hands.gap_to_thing - 12.0, screen_gap(nipper.head(), at))):
@@ -1734,6 +1734,7 @@ func _tap_home(at: Vector2, origin: Vector3, ray: Vector3) -> void:
 			walker.stop()
 		else:
 			noticing.greet()
+			arrange.beside_me()
 		sound.play("tap")
 		view.recentre()
 		return

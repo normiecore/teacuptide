@@ -222,17 +222,21 @@ func dress(worn: Dictionary, rosy := false) -> void:
 	var body: Dictionary = worn.get("body", {"id": "", "dye": ""})
 	pack = worn.get("back", {}).get("id", "")
 	var skin := HeadModels.skin(looks)
+	var foot := ClothesModels.on_foot(worn.get("feet"), skin)
+	var carried := [[PackModels.worn(pack), "back"]] if pack != "" else []
+	if worn.has("side"):
+		carried.append([ClothesModels.as_it_is(ClothesModels.side(worn.side.id, worn.side.dye, body.id), worn.side), "chest"])
 	if worn.has("lent"):
 		_put_on(LentCoat.torso(), ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null, null, LentCoat.arm,
-			ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), ClothesModels.shoe(), ClothesModels.boot(worn.feet.id, worn.feet.dye) if worn.has("feet") else null, [], rosy)
+			ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), foot[0], foot[1], [], rosy)
 		return
 	var cut := ClothesModels.limbs(body.id)  # Bare arms and legs are neither wet nor marked.
 	_put_on(ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.torso(body.id, body.dye), skin), body),
 		ClothesModels.as_it_is(ClothesModels.hat(worn.head.id, worn.head.dye), worn.head) if worn.has("head") else null,
 		ClothesModels.as_it_is(ClothesModels.neck(worn.neck.id, worn.neck.dye), worn.neck) if worn.has("neck") else null,
 		func(s: float) -> Mesh: return ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.arm(body.id, body.dye, s), skin), body if cut[0] != ClothesModels.SKIN else {}, false),
-		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}), ClothesModels.shoe(),
-		ClothesModels.as_it_is(ClothesModels.boot(worn.feet.id, worn.feet.dye), worn.feet) if worn.has("feet") else null, [[PackModels.worn(pack), "back"]] if pack != "" else [], rosy)
+		ClothesModels.as_it_is(ClothesModels.on_skin(ClothesModels.leg(body.id, body.dye), skin), body if cut[1] != ClothesModels.SKIN else {}),
+		foot[0], foot[1], carried, rosy)
 
 
 ## A moment of brightness, as a thing has when touched.
